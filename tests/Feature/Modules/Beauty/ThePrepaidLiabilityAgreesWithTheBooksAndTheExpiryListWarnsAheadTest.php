@@ -135,6 +135,23 @@ final class ThePrepaidLiabilityAgreesWithTheBooksAndTheExpiryListWarnsAheadTest 
         $this->get(route('beauty.report.index', ['tab' => 'expiry', 'export' => 'xlsx']))->assertOk();
     }
 
+    /** the menu offers the two rows to a holder of the prepaid key alone - the route lets them in, and only there */
+    public function test_the_prepaid_key_alone_opens_the_two_reports_and_nothing_else(): void
+    {
+        $company = (int) CompanyContext::id();
+        $clerk = User::factory()->create(['current_company_id' => $company]);
+        $clerk->companies()->attach($company, ['is_active' => true]);
+        foreach (['beauty.view', 'beauty.report.view', 'beauty.report.prepaid'] as $key) {
+            Permission::findOrCreate($key, 'web');
+        }
+        $clerk->givePermissionTo(['beauty.view', 'beauty.report.prepaid']);
+
+        $this->actingAs($clerk)->get(route('beauty.report.index', ['tab' => 'liability']))->assertOk();
+        $this->actingAs($clerk)->get(route('beauty.report.index', ['tab' => 'expiry']))->assertOk();
+        $this->actingAs($clerk)->get(route('beauty.report.index', ['tab' => 'staff']))->assertForbidden();
+        $this->actingAs($clerk)->get(route('beauty.report.index'))->assertForbidden();
+    }
+
     public function test_the_two_reports_need_their_own_key(): void
     {
         $company = (int) CompanyContext::id();

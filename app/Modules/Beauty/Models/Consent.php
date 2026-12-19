@@ -22,6 +22,7 @@ class Consent extends Model
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+    use \App\Core\Concerns\ScopedToUserDealers;
     use ScopedToUserBranch;
 
     protected $table = 'bw_consents';

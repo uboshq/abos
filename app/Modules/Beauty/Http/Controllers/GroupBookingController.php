@@ -70,7 +70,8 @@ final class GroupBookingController extends Controller
             'tz' => $tz,
             'q' => $q,
             'filters' => Panel::of($filters, fn () => clone $whole, $request),
-            'customers' => \App\Modules\Customer\Models\Customer::query()->whereIn('id', $rows->pluck('customer_id')->filter())->get()->keyBy('id'),
+            // the guests through each booking (company wall, no branch wall)
+            'customers' => $rows->getCollection()->load('customer')->pluck('customer')->filter()->keyBy('id'),
             'services' => Service::query()->where('active', true)->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn']),
             'professionals' => Professional::query()->where('active', true)->orderBy('display_name')->get(['id', 'display_name']),
             'formKey' => (string) Str::uuid7(),
@@ -117,12 +118,13 @@ final class GroupBookingController extends Controller
         }
 
         $branch = (int) CompanyContext::branchId();
-        $customer = app()->bound(CustomerByPhone::class)
-            ? app(CustomerByPhone::class)->forPhone((int) $cid, (string) $data['phone'], $data['name'] ?? null, $branch) : null;
         $tz = $this->tz($branch);
         $starts = CarbonImmutable::parse($data['date'].' '.$data['time'], $tz);
         // ⭐ পেছনের সময়ে দলের বুকিং নিয়মের বাইরে — কেবল beauty.appointment.override-এ (একক বুকিংয়ের একই নিয়ম, [[NewBookingController]])
+        // ⓘ গ্রাহক খোলার আগেই (bq2, 20 Dec 2026): ফেরানো অনুরোধ কোনো গ্রাহক রেখে যায় না
         abort_if($starts->lt(CarbonImmutable::now()->subMinutes(15)) && ! $request->user()->can('beauty.appointment.override'), 403);
+        $customer = app()->bound(CustomerByPhone::class)
+            ? app(CustomerByPhone::class)->forPhone((int) $cid, (string) $data['phone'], $data['name'] ?? null, $branch) : null;
 
         try {
             $id = DB::transaction(function () use ($cid, $branch, $customer, $starts, $guests, $together, $request, $data): int {

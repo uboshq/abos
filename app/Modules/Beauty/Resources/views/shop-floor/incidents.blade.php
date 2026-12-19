@@ -12,7 +12,7 @@
          'render' => fn ($r) => view('beauty::shop-floor._badge', ['tone' => $sev[$r->severity] ?? 'draft', 'text' => __('beauty::shopfloor.severities.'.$r->severity)])],
         ['key' => 'summary', 'label' => __('beauty::shopfloor.f.summary'), 'width' => '18rem', 'wrap' => true],
         ['key' => 'who', 'label' => __('beauty::shopfloor.f.professional'), 'width' => '10rem',
-         'render' => fn ($r) => trim(($r->professional?->display_name ?? '').($r->customer ? ' · '.$r->customer->name() : ''), ' ·') ?: '—'],
+         'render' => fn ($r) => trim(($r->professional?->display_name ?? '').($r->customer ? ' · '.$r->customer->nameWithPoint() : ''), ' ·') ?: '—'],
         ['key' => 'action_taken', 'label' => __('beauty::shopfloor.f.action_taken'), 'width' => '16rem', 'wrap' => true, 'render' => fn ($r) => $r->action_taken ?? '—'],
         ['key' => 'state', 'label' => __('beauty::shopfloor.f.state'), 'width' => '7rem',
          'render' => fn ($r) => view('beauty::shop-floor._badge', ['tone' => $r->state === 'open' ? 'pending' : 'success', 'text' => __('beauty::shopfloor.states.'.$r->state)])],

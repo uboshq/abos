@@ -1,11 +1,11 @@
 {{-- ⭐ বিউটি — কোটেশন বানানো (সারি 52; [[QuoteController::create()]]): বুকিংয়ের লাইন, মেয়াদ, কিস্তির সূচি (সমান ভাগের প্রস্তাব, বদলানো যায়), শর্ত --}}
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::quote.new') }}</x-slot:title>
-    <x-ui.page-header :title="__('beauty::quote.new')" :subtitle="__('beauty::quote.customer').': '.($customer?->name() ?? '—')" />
+    <x-ui.page-header :title="__('beauty::quote.new')" :subtitle="__('beauty::quote.customer').': '.($customer?->nameWithPoint() ?? '—')" />
     <x-ui.errors />
 
     <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
-        <p class="mb-2">{{ __('beauty::quote.customer') }}: <strong>{{ $customer?->name() ?? '—' }}</strong>
+        <p class="mb-2">{{ __('beauty::quote.customer') }}: <strong>{{ $customer?->nameWithPoint() ?? '—' }}</strong>
             @if ($lines->isNotEmpty()) · {{ __('beauty::quote.event_on') }}: {{ $lines->first()['at']->format('d/m/Y') }} @endif
         </p>
         <table class="ui-list w-full">

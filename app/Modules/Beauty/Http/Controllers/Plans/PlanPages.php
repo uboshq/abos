@@ -39,7 +39,7 @@ trait PlanPages
     protected function taxOptions(): array
     {
         return Tax::query()->where('kind', 'vat')->orderBy('rate')->get()
-            ->mapWithKeys(fn ($t) => [(int) $t->id => $t->name_en.' · '.(float) $t->rate.'%'])->all();
+            ->mapWithKeys(fn ($t) => [(int) $t->id => $t->name_en.' · '.rtrim(rtrim(bcadd((string) $t->rate, '0', 4), '0'), '.').'%'])->all();
     }
 
     /** @return array<int, array{name: string, price: string}> সক্রিয় সেবা — সারির ঘরে আর মূল্যমানের প্রস্তাবে */

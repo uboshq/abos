@@ -15,7 +15,6 @@ use App\Modules\Beauty\Journey\SpaJourney;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Support\BranchWall;
 use App\Modules\Beauty\Support\Lists\JourneyListFilters;
-use App\Modules\Customer\Models\Customer;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -49,7 +48,7 @@ final class JourneyController extends Controller implements HasMiddleware
         return view('beauty::journey.show', [
             'menu' => $this->menu->forUser($request->user()),
             'appointment' => $appointment, 'steps' => $steps,
-            'guest' => $appointment->customer_id ? Customer::query()->find($appointment->customer_id)?->name() : null,
+            'guest' => $appointment->customer?->name(),
             'branch' => Branch::query()->find($appointment->branch_id)?->name(),
         ]);
     }
@@ -65,7 +64,8 @@ final class JourneyController extends Controller implements HasMiddleware
         $branch = (int) ($data['branch'] ?? ($options->contains('id', $here) ? $here : $options->first()->id));
 
         $all = $this->journey->today($branch);
-        $guests = Customer::query()->whereIn('id', collect($all)->pluck('appointment.customer_id')->filter()->unique()->all() ?: [0])->get()->keyBy('id');
+        // the guests through today's bookings (company wall, no branch wall)
+        $guests = \Illuminate\Database\Eloquent\Collection::make(array_column($all, 'appointment'))->load('customer')->pluck('customer')->filter()->keyBy('id');
         // ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026) — শাখা প্যানেলে, অবস্থা আর খোঁজা সারিতে ([[JourneyListFilters]])
         $branchNames = $options->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all();
         $filters = JourneyListFilters::set($branchNames, $branch);

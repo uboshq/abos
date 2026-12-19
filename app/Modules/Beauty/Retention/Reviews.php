@@ -30,7 +30,7 @@ final class Reviews
 
         return DB::transaction(function () use ($review, $rating, $comment): Review {
             /** @var Review $locked */
-            $locked = Review::query()->lockForUpdate()->findOrFail($review->id);
+            $locked = Review::acrossBranches()->lockForUpdate()->findOrFail($review->id);
             if ($locked->answered_at !== null) {
                 throw ValidationException::withMessages(['rating' => __('beauty::retention.already_answered')]);
             }

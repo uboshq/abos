@@ -65,6 +65,7 @@ final class OrderController implements HasMiddleware
             'oldest' => fn ($w) => $w->oldest('id'),
             'number' => fn ($w) => $w->orderBy('order_no'),
         ]);
+        $grand = RestOrder::grandOf($query);
         $orders = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         $states = $floor->statesFor($branchId);
@@ -72,6 +73,7 @@ final class OrderController implements HasMiddleware
         return view('restaurant::orders.index', [
             'menu' => $this->menu->forUser($request->user()),
             'orders' => $orders,
+            'grand' => $grand,
             'sort' => $sort,
             'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
             'status' => $status,

@@ -77,7 +77,7 @@ final class AnEmptyHourSoonIsOfferedOnlineAtALastMinutePriceTest extends TestCas
         $plain = [];
         foreach (array_slice(explode('data-start>', $html), 1) as $chunk) {
             $label = strstr($chunk, '</label>', true);
-            $this->assertSame(1, preg_match('/\b(\d\d:\d\d)\b/', (string) $label, $t));
+            $this->assertSame(1, preg_match('/\b(\d\d:\d\d)\b/', (string) preg_replace('/<input[^>]*>/', '', (string) $label), $t));
             str_contains((string) $label, 'data-last-minute') ? $tagged[] = $t[1] : $plain[] = $t[1];
         }
         $this->assertContains('10:00', $tagged);

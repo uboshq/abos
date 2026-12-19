@@ -175,7 +175,7 @@ final class BeautyReports
                 'busy_minutes' => (int) ($busy[$id] ?? 0),
                 'shift_minutes' => (int) ($shift[$id] ?? 0),
                 'utilisation' => self::percent((int) ($busy[$id] ?? 0), (int) ($shift[$id] ?? 0)),
-                'stars' => isset($stars[$id]) ? number_format((float) $stars[$id]->stars, 1, '.', '') : null,
+                'stars' => isset($stars[$id]) ? bcadd((string) $stars[$id]->stars, '0.05', 1) : null,
                 'reviews' => (int) ($stars[$id]->reviews ?? 0),
             ];
         }
@@ -245,7 +245,7 @@ final class BeautyReports
                 'name' => $s === null ? '#'.$id : (string) (($bn && filled($s->name_bn)) ? $s->name_bn : $s->name_en),
                 'done' => $count,
                 'revenue' => $revenue,
-                'minutes' => isset($done[$id]) ? (int) round((float) $done[$id]->minutes) : 0,
+                'minutes' => isset($done[$id]) ? (int) bcadd((string) $done[$id]->minutes, '0.5', 0) : 0,
                 'cost' => $spent,
                 'profit' => $profit,
                 'profit_each' => $count > 0 ? bcdiv($profit, (string) $count, 4) : '0.0000',
@@ -527,6 +527,23 @@ final class BeautyReports
     private static function local(CarbonInterface $t): CarbonImmutable
     {
         return CarbonImmutable::instance($t)->setTimezone((string) config('app.timezone'));
+    }
+
+    /**
+     * The guest report's rows with the guest's name and public key, read once for the page (company wall).
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    public function named(array $rows): array
+    {
+        $people = \App\Modules\Customer\Models\Customer::query()->where('company_id', $this->company())
+            ->whereIn('id', array_column($rows, 'customer_id'))->get()->keyBy('id');
+
+        return array_map(fn (array $r): array => [...$r,
+            'customer' => ($p = $people->get($r['customer_id'])) !== null ? $p->name() : '—',
+            'customer_key' => $p?->public_id,
+        ], $rows);
     }
 
     private function company(): int

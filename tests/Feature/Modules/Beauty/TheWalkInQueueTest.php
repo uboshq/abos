@@ -77,7 +77,9 @@ final class TheWalkInQueueTest extends TestCase
 
         $gone = $desk->issue($this->branch, ['name' => 'Late']);
         $this->post(route('beauty.queue.leave', QueueTicket::query()->findOrFail($gone)->public_id), ['reason' => 'late'])->assertSessionHasNoErrors();
-        $this->assertSame(['waiting' => 0, 'serving' => 0, 'done' => 1, 'left' => 1], array_slice($desk->stats($this->branch), 0, 4));
+        // ⓘ Quiet-কে ডাকা হয়েছে, চেয়ারে বসেনি — এখনও অপেক্ষায় গোনা (bq2, 20 Dec 2026)
+        $this->assertSame(QueueTicket::CALLED, $quiet->fresh()->state);
+        $this->assertSame(['waiting' => 1, 'serving' => 0, 'done' => 1, 'left' => 1], array_slice($desk->stats($this->branch), 0, 4));
     }
 
     public function test_the_tv_shows_numbers_only_and_wants_the_key(): void

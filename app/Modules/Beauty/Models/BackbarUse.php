@@ -27,5 +27,11 @@ class BackbarUse extends Model
 
     protected $table = 'bw_backbar_uses';
 
+    /** money and shares come back as exact decimal strings, never a float */
+    protected function casts(): array
+    {
+        return ['qty' => 'decimal:4', 'unit_cost' => 'decimal:4'];
+    }
+
     protected $guarded = ['id', 'public_id', 'company_id'];
 }

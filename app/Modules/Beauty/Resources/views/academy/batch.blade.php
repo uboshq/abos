@@ -9,9 +9,9 @@
     $columns = [
         ['key' => 'student', 'label' => __('beauty::academy.f.student'), 'width' => '14rem',
          'render' => fn ($e) => new \Illuminate\Support\HtmlString(e((string) $e->student?->name).' <span class="text-xs text-(--color-ink-muted)">'.e((string) $e->student?->phone).'</span>')],
-        ['key' => 'net', 'label' => __('beauty::academy.f.net'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($e) => $money($netOf($e))],
-        ['key' => 'paid', 'label' => __('beauty::academy.f.paid'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($e) => $money($e->paid ?? '0')],
-        ['key' => 'due', 'label' => __('beauty::academy.f.due'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($e) => $money($dueOf($e))],
+        ['key' => 'net', 'label' => __('beauty::academy.f.net'), 'numeric' => true, 'total' => 'money', 'width' => '8rem', 'render' => fn ($e) => $money($netOf($e))],
+        ['key' => 'paid', 'label' => __('beauty::academy.f.paid'), 'numeric' => true, 'total' => 'money', 'width' => '8rem', 'render' => fn ($e) => $money($e->paid ?? '0')],
+        ['key' => 'due', 'label' => __('beauty::academy.f.due'), 'numeric' => true, 'total' => 'money', 'width' => '8rem', 'render' => fn ($e) => $money($dueOf($e))],
         ['key' => 'attendance', 'label' => __('beauty::academy.f.attendance'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($e) => (int) $e->present_days.'/'.(int) $e->days],
         ['key' => 'state', 'label' => __('beauty::academy.f.state'), 'width' => '9rem',
          'render' => fn ($e) => $e->certificate_no ? $e->certificate_no
@@ -39,7 +39,7 @@
         <form id="list-form" method="GET" class="contents">
             <x-ui.toolbar :title="__('beauty::academy.f.students')" :count="(string) $rows->total()" :columns="$columns" :search="false" :facets="$filters" />
         </form>
-        <x-ui.table :empty="__('beauty::academy.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+        <x-ui.table :empty="__('beauty::academy.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="['net' => $totals['net'], 'paid' => $totals['paid'], 'due' => $totals['due']]"
                     :row-attributes="fn ($e) => ['data-academy-enrolment' => $e->id]"
                     :row-menu="fn ($e) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::enrolment($batch, $e, $dueOf($e))])" />
         <x-ui.list-totals :rows="$rows->total()" :totals="[

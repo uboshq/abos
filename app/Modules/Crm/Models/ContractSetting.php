@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Models;
 
 use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 class ContractSetting extends Model
 {
     use BelongsToCompany;
+    use HasPublicId;
     use IsAudited;
 
     protected $table = 'crm_contract_settings';
@@ -22,6 +24,6 @@ class ContractSetting extends Model
 
     protected function casts(): array
     {
-        return ['renew_days_before' => 'integer', 'draft_renewal' => 'boolean'];
+        return ['renew_days_before' => 'integer', 'draft_renewal' => 'boolean', 'renew_uplift_pct' => 'decimal:2'];
     }
 }

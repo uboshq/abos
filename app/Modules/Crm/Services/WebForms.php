@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
+use App\Core\Concerns\ReadsTheRowUnderLock;
 use App\Core\Services\PermissionSyncer;
 use App\Core\Support\CompanyContext;
 use App\Models\User;
@@ -32,6 +33,8 @@ use LogicException;
  */
 final class WebForms
 {
+    use ReadsTheRowUnderLock;
+
     public const DUPLICATE_DAYS = 30;
 
     /** ⓘ sal_leads-এর ঘরের মাপ */
@@ -193,8 +196,11 @@ final class WebForms
 
     public function close(WebForm $form): void
     {
-        $form->is_active = false;
-        $form->save();
+        DB::transaction(function () use ($form): void {
+            $this->lockFresh($form);
+            $form->is_active = false;
+            $form->save();
+        });
     }
 
     /**

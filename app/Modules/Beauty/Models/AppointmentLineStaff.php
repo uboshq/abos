@@ -20,5 +20,11 @@ class AppointmentLineStaff extends Model
 
     protected $table = 'bw_appointment_line_staff';
 
+    /** money and shares come back as exact decimal strings, never a float */
+    protected function casts(): array
+    {
+        return ['share_percent' => 'decimal:2'];
+    }
+
     protected $guarded = ['id', 'public_id', 'company_id'];
 }

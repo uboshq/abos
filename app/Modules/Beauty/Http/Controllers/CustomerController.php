@@ -39,7 +39,7 @@ final class CustomerController extends Controller
         $visits = fn ($w) => $w->selectRaw('COUNT(*)')->from('bw_appointments')->whereColumn('bw_appointments.customer_id', 'customers.id')
             ->where('bw_appointments.state', BookingFlow::COMPLETED);
 
-        $list = Customer::query()
+        $list = Customer::query()->inViewedBranch() // the salon's guest list follows the branch chosen in the header
             ->when($q !== '', function ($w) use ($q): void {
                 $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $q).'%';
                 $w->where(fn ($x) => $x->where('name_en', 'like', $like)->orWhere('name_bn', 'like', $like)->orWhere('phone', 'like', $like));
@@ -83,8 +83,6 @@ final class CustomerController extends Controller
             'flags' => app(\App\Modules\Beauty\Customers\GuestFlags::class)->for([(int) $customer->id],
                 \App\Modules\Beauty\Support\BranchClock::today(CompanyContext::branchId() ?? $request->user()->branch_id))[(int) $customer->id] ?? null,
             'anniversary' => \App\Modules\Beauty\Models\CustomerProfile::query()->where('customer_id', $customer->id)->value('anniversary_on'),
-            // ⓘ পরিবারের সদস্যের public_id — সারি-প্রতি খোঁজ নয়, এক খোঁজে
-            'members' => Customer::query()->whereIn('id', array_column($card['family'], 'customer_id'))->get()->keyBy('id'),
             // ⭐ নিজের সদস্যপদ — চালু বা স্থগিত, স্থগিত/খোলার জন্য (পরিকল্পনা §৭-১০)
             'memberships' => $request->user()->can('beauty.membership.view')
                 ? \App\Modules\Beauty\Models\Membership::query()->where('customer_id', $customer->id)

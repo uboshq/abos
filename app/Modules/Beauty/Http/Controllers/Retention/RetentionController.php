@@ -39,8 +39,8 @@ final class RetentionController extends Controller
         $base = Review::query()->answered()->when($bad, fn ($q) => $q->where('rating', '<=', Review::BAD_AT_MOST))
             ->when(isset($data['rating']), fn ($q) => $q->where('rating', (int) $data['rating']))
             ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('comment', 'like', '%'.$term.'%')
-                ->orWhereIn('customer_id', \App\Modules\Customer\Models\Customer::query()->where(fn ($c) => $c->where('name_en', 'like', '%'.$term.'%')
-                    ->orWhere('name_bn', 'like', '%'.$term.'%')->orWhere('phone', 'like', '%'.$term.'%'))->select('id'))));
+                ->orWhereHas('customer', fn ($c) => $c->where(fn ($c) => $c->where('name_en', 'like', '%'.$term.'%')
+                    ->orWhere('name_bn', 'like', '%'.$term.'%')->orWhere('phone', 'like', '%'.$term.'%')))));
         $query = (clone $base)->with([]);
         $sort = $this->applySort($query, $request, [
             'latest' => fn ($q) => $q->orderByDesc('answered_at')->orderByDesc('id'),
@@ -62,7 +62,7 @@ final class RetentionController extends Controller
             ], $request),
             'average' => (clone $base)->avg('rating'),
             'asked' => Review::query()->count(),
-            'names' => \App\Modules\Customer\Models\Customer::query()->whereKey($rows->getCollection()->pluck('customer_id')->all())->get()->keyBy('id'),
+            'names' => $rows->getCollection()->load('customer')->pluck('customer')->filter()->keyBy('id'),
         ]);
     }
 

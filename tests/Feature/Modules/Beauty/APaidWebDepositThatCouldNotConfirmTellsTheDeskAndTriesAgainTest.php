@@ -162,7 +162,8 @@ final class APaidWebDepositThatCouldNotConfirmTellsTheDeskAndTriesAgainTest exte
         $try = $this->startTry($token);
         $this->post(route('api.beauty.pay.ipn', $try->tran_id), ['status' => 'VALID', 'val_id' => 'NONE', 'amount' => '200.00', 'currency' => 'BDT'])->assertOk();
         $this->assertSame(WebPayment::PAID, $try->fresh()?->status, 'real money: not "duplicate_gateway_ref"');
-        $this->assertNull($try->fresh()?->failed_reason);
+        // the only note is the books one (this fake gateway names no money account), never a duplicate
+        $this->assertSame('books: '.__('beauty::pay.refuse.no_money_account'), $try->fresh()?->failed_reason);
         $this->assertSame('confirmed', $booking->fresh()?->state);
 
         // an empty number is kept as none, and a second booking paid the same way is not a duplicate either

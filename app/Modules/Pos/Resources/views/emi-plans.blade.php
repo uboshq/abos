@@ -1,18 +1,46 @@
 {{--
     ⭐ EMI প্ল্যান — রিটেইল › সেটিং (মালিক, ১৭ ডিসেম্বর ২০২৬)। ব্যাংকের কার্ড × মেয়াদ × দোকানের চার্জ ([[EmiPlanController]])।
+    ⭐ ২০ ডিসেম্বর ২০২৬ (CO): তালিকা নিয়মের ছাঁচে — ছাঁকনি, খোঁজা, সাজানো, x-ui.table, প্রতি সারিতে ⋮, নিচে মোট আর পাতা; বদল নিজের পাতায়।
 --}}
+@php
+    use Illuminate\Support\HtmlString;
+
+    $plain = fn ($v) => $v === null ? '—' : rtrim(rtrim((string) $v, '0'), '.');
+    $columns = [
+        ['key' => 'method', 'label' => __('pos::emi.method'), 'render' => fn ($p) => new HtmlString('<a href="'.e(route('pos.emi_plans.edit', $p)).'" class="font-medium text-(--color-link) hover:underline">'.e((string) $p->paymentMethod?->name()).'</a>')],
+        ['key' => 'months', 'label' => __('pos::emi.months'), 'numeric' => true, 'render' => fn ($p) => $p->months],
+        ['key' => 'rate', 'label' => __('pos::emi.rate'), 'numeric' => true, 'render' => fn ($p) => $plain($p->merchant_rate).'%'],
+        ['key' => 'min', 'label' => __('pos::emi.min'), 'numeric' => true, 'render' => fn ($p) => $p->min_amount === null ? '—' : '৳'.\App\Core\Support\Money::format((string) $p->min_amount, 2)],
+        ['key' => 'state', 'label' => __('pos::emi.state'), 'render' => fn ($p) => new HtmlString(($p->is_active
+            ? '<span class="rounded-full bg-(--color-badge-success-bg) px-2 py-0.5 text-xs font-semibold text-(--color-badge-success-ink)">'.e(__('pos::emi.on')).'</span>'
+            : '<span class="rounded-full bg-(--color-badge-draft-bg) px-2 py-0.5 text-xs font-semibold text-(--color-badge-draft-ink)">'.e(__('pos::emi.off')).'</span>'))],
+    ];
+    $menuOf = function ($p): array {
+        $items = [\App\Core\Support\RowMenu::head($p->label(), __($p->is_active ? 'pos::emi.on' : 'pos::emi.off')), \App\Core\Support\RowMenu::group('work')];
+        $items[] = ['label' => __('pos::emi.edit'), 'icon' => 'edit', 'url' => route('pos.emi_plans.edit', $p), 'peek' => false];
+        $items[] = $p->is_active
+            ? ['label' => __('pos::emi.turn_off'), 'icon' => 'close', 'url' => route('pos.emi_plans.toggle', $p), 'method' => 'POST', 'tone' => 'danger', 'confirm' => __('pos::emi.turn_off')]
+            : ['label' => __('pos::emi.turn_on'), 'icon' => 'star', 'url' => route('pos.emi_plans.toggle', $p), 'method' => 'POST', 'tone' => 'success'];
+        if (auth()->user()?->can('governance.audit.view') && \Illuminate\Support\Facades\Route::has('governance.audit.index')) {
+            $items[] = \App\Core\Support\RowMenu::group('look');
+            $items[] = ['label' => __('core.row_menu.history'), 'icon' => 'clock', 'url' => route('governance.audit.index', ['q' => $p->label()]), 'peek' => false];
+        }
+
+        return $items;
+    };
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('pos::emi.title') }}</x-slot:title>
 
+    <x-ui.page-header :title="__('pos::emi.title')" :subtitle="__('pos::emi.lead')" />
+
     <div class="space-y-4" data-emi-plans>
-        <div>
-            <h1 data-page-title class="text-xl font-semibold">{{ __('pos::emi.title') }}</h1>
-            <p class="text-sm text-(--color-ink-muted)">{{ __('pos::emi.lead') }}</p>
-        </div>
-
         <x-ui.errors />
+        @if (session('saved'))
+            <p class="rounded-(--radius-card) border border-(--color-success) bg-(--color-surface-card) p-3 text-sm font-semibold text-(--color-success)" role="status">{{ session('saved') }}</p>
+        @endif
 
-        <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <section id="emi-add" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-3 text-base font-semibold">{{ __('pos::emi.add') }}</h2>
             @if ($methods->isEmpty())
                 <p class="text-sm text-(--color-ink-muted)" data-emi-no-card>{{ __('pos::emi.no_card') }}</p>
@@ -44,35 +72,25 @@
             @endif
         </section>
 
-        <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            @if ($plans->isEmpty())
-                <p class="text-sm text-(--color-ink-muted)">{{ __('pos::emi.none') }}</p>
-            @else
-                {{-- ⓘ সারির ফর্ম টেবিলের বাইরে (tr-এর ভিতরে form বৈধ HTML নয়) — ঘরগুলো `form=` দিয়ে যুক্ত --}}
-                @foreach ($plans as $plan)
-                    <form method="POST" action="{{ route('pos.emi_plans.update', $plan) }}" id="emi-{{ $plan->id }}">@csrf @method('PUT')</form>
-                @endforeach
-                <table class="ui-list w-full text-sm" data-emi-list>
-                    <thead class="text-start text-(--color-ink-muted)">
-                        <tr><th class="text-start">{{ __('pos::emi.method') }}</th><th class="text-end">{{ __('pos::emi.months') }}</th>
-                            <th class="text-end">{{ __('pos::emi.rate') }}</th><th class="text-end">{{ __('pos::emi.min') }}</th><th class="text-center">{{ __('pos::emi.active') }}</th><th></th></tr>
-                    </thead>
-                    <tbody class="divide-y divide-(--color-border)">
-                        @foreach ($plans as $plan)
-                            <tr data-emi-plan="{{ $plan->id }}">
-                                <td>{{ $plan->paymentMethod?->name() }}</td>
-                                <td class="text-end tabular-nums">{{ $plan->months }}</td>
-                                <td class="text-end"><input form="emi-{{ $plan->id }}" name="merchant_rate" value="{{ rtrim(rtrim((string) $plan->merchant_rate, '0'), '.') }}" inputmode="decimal" aria-label="{{ __('pos::emi.rate') }}" class="w-24 rounded-(--radius-field) border border-(--color-border) px-2 py-1 text-end tabular-nums"></td>
-                                <td class="text-end"><input form="emi-{{ $plan->id }}" name="min_amount" value="{{ $plan->min_amount === null ? '' : rtrim(rtrim((string) $plan->min_amount, '0'), '.') }}" inputmode="decimal" aria-label="{{ __('pos::emi.min') }}" class="w-28 rounded-(--radius-field) border border-(--color-border) px-2 py-1 text-end tabular-nums"></td>
-                                <td class="text-center"><input form="emi-{{ $plan->id }}" type="checkbox" name="is_active" value="1" @checked($plan->is_active) aria-label="{{ __('pos::emi.active') }}" class="size-5"></td>
-                                <td class="text-end"><x-ui.button type="submit" form="emi-{{ $plan->id }}">{{ __('pos::emi.save') }}</x-ui.button></td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            @endif
-        </section>
-        <x-ui.list-totals :rows="$plans" />
-        <x-ui.pager :rows="$plans" />
+        <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('pos::emi.noun')">
+            <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+                <form id="list-form" method="GET" class="contents">
+                    <x-ui.toolbar :title="__('pos::emi.title')" :count="(string) $plans->total()" :columns="$columns" :search-placeholder="__('pos::emi.search')" :facets="$filters"
+                        :sort="\App\Core\ListFilter\ListSort::labels(['code', 'newest', 'oldest', 'amount_high', 'amount_low'])">
+                        @if ($methods->isNotEmpty())
+                            <x-slot:actions>
+                                <x-ui.button href="#emi-add" tone="primary" icon="plus" data-emi-new>{{ __('pos::emi.add') }}</x-ui.button>
+                            </x-slot:actions>
+                        @endif
+                    </x-ui.toolbar>
+                </form>
+                <x-ui.table :empty="__('pos::emi.none')" :rows="$plans" :columns="$columns" :compact="\App\Core\Support\Ui::compact()"
+                    :view-url="fn ($p) => route('pos.emi_plans.edit', $p)"
+                    :row-attributes="fn ($p) => ['data-emi-plan' => $p->id]"
+                    :row-menu="fn ($p) => view('pos::partials.row-menu', ['items' => $menuOf($p)])" />
+                <x-ui.list-totals :rows="$plans" :columns="$columns" />
+                <x-ui.pager :rows="$plans" />
+            </div>
+        </x-ui.filter-layout>
     </div>
 </x-layouts.app>

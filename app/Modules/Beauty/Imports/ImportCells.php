@@ -79,6 +79,15 @@ final class ImportCells
             ->first(fn (Customer $c) => DuplicateGuard::normalisePhone((string) $c->phone) === $needle);
     }
 
+    /** one customer by its exact code, anywhere in the company (the same rule as customerByPhone); a removed one is not picked */
+    public static function customerByCode(?string $code): ?Customer
+    {
+        $code = trim((string) $code);
+
+        return $code === '' ? null : Customer::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->whereNull('deleted_at')
+            ->where('code', $code)->first();
+    }
+
     public static function phoneLooksRight(?string $phone): bool
     {
         $digits = DuplicateGuard::normalisePhone((string) $phone);

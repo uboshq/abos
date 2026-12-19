@@ -53,6 +53,9 @@ final class ReportController extends Controller implements HasMiddleware
 
     public function __invoke(Request $request, BeautyReports $reports, BeautyPrepaidReports $books, DataScope $scope): View
     {
+        // the prepaid tabs (liability, expiry) have their own key - the menu offers them to its holder; every other tab
+        // needs the report key (Architecture: the menu asks what the route asks)
+        $this->authorize(in_array((string) $request->query('tab'), self::PREPAID_TABS, true) ? 'beauty.report.prepaid' : 'beauty.report.view');
         $reach = $scope->idsFor($request->user(), UserDataScope::BRANCH);
         $options = Branch::query()->where('company_id', CompanyContext::id())
             ->when($reach !== null, fn ($q) => $q->whereIn('id', $reach))
@@ -74,7 +77,6 @@ final class ReportController extends Controller implements HasMiddleware
         $branch = filled($data['branch'] ?? null) ? (int) $data['branch'] : null;
         $branches = $branch !== null ? [$branch] : $reach;
         $tab = (string) ($data['tab'] ?? 'overview');
-        abort_if(in_array($tab, self::PREPAID_TABS, true) && ! $request->user()?->can(self::PREPAID_KEY), 403);
         $range = DateRange::label($from, $to);
 
         $named = $options->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all();
@@ -130,7 +132,7 @@ final class ReportController extends Controller implements HasMiddleware
         }
 
         if ($tab === 'guests') {
-            $rows = $this->named($reports->guests($to, $branches));
+            $rows = $reports->named($reports->guests($to, $branches));
             $view['sort'] = $this->sortRows($rows, $request, ['value' => ['value', true], 'visits' => ['visits', true], 'last' => ['last', true], 'customer' => ['customer', false]]);
             $this->capture(__('beauty::report.tab.guests'), __('beauty::report.as_on', ['day' => $to->format('d/m/Y')]), $branchName, $this->guestsTable($rows));
 
@@ -340,22 +342,6 @@ final class ReportController extends Controller implements HasMiddleware
             (string) $t['came_back'], \App\Modules\Beauty\Reports\BeautyReports::percent($t['came_back'], $t['guests']).'%']];
     }
 
-    /**
-     * অতিথির নাম আর পাতার চাবি — এক প্রশ্নে, কোম্পানির ভেতরে।
-     *
-     * @param  list<array<string, mixed>>  $rows
-     * @return list<array<string, mixed>>
-     */
-    private function named(array $rows): array
-    {
-        $people = \App\Modules\Customer\Models\Customer::query()->where('company_id', CompanyContext::id())
-            ->whereIn('id', array_column($rows, 'customer_id'))->get()->keyBy('id');
-
-        return array_map(fn (array $r): array => [...$r,
-            'customer' => ($p = $people->get($r['customer_id'])) !== null ? $p->name() : '—',
-            'customer_key' => $p?->public_id,
-        ], $rows);
-    }
 
     /**
      * @param  list<array<string, mixed>>  $rows

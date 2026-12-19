@@ -83,7 +83,7 @@ final class CustomerProfileApiController extends Controller
             'relation' => ['nullable', 'string', 'max:20'],
             'may_use' => ['required', 'boolean'],
         ]);
-        $member = Customer::query()->where('public_id', $data['member'])->firstOrFail();
+        $member = Customer::findByPublicId($data['member']) ?? abort(404);
         $this->profiles->addFamily((int) $customer->id, (int) $member->id, $data['relation'] ?? null, (bool) $data['may_use'], $request->user());
 
         return response()->json(['ok' => true]);
@@ -91,7 +91,7 @@ final class CustomerProfileApiController extends Controller
 
     public function unfamily(Request $request, Customer $customer, string $member): JsonResponse
     {
-        $other = Customer::query()->where('public_id', $member)->firstOrFail();
+        $other = Customer::findByPublicId($member) ?? abort(404);
         $this->profiles->removeFamily((int) $customer->id, (int) $other->id, $request->user());
 
         return response()->json(['ok' => true]);
@@ -117,7 +117,7 @@ final class CustomerProfileApiController extends Controller
             'merge' => ['required', 'string', 'max:40'],
             'reason' => ['required', 'string', 'max:255'],
         ]);
-        $drop = Customer::query()->where('public_id', $data['merge'])->firstOrFail();
+        $drop = Customer::findByPublicId($data['merge']) ?? abort(404);
 
         return response()->json(['moved' => $this->profiles->merge((int) $customer->id, (int) $drop->id, $request->user(), $data['reason'])]);
     }

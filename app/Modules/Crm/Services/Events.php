@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
+use App\Core\Concerns\ReadsTheRowUnderLock;
 use App\Core\Support\CompanyContext;
 use App\Models\User;
 use App\Modules\Crm\Models\Event;
@@ -25,6 +26,8 @@ use LogicException;
  */
 final class Events
 {
+    use ReadsTheRowUnderLock;
+
     public function __construct(
         private readonly LeadService $leads,
         private readonly WebForms $forms,
@@ -57,8 +60,11 @@ final class Events
 
     public function close(Event $event): void
     {
-        $event->is_open = false;
-        $event->save();
+        DB::transaction(function () use ($event): void {
+            $this->lockFresh($event);
+            $event->is_open = false;
+            $event->save();
+        });
     }
 
     public function seatsLeft(Event $event): ?int
@@ -137,11 +143,15 @@ final class Events
     {
         $now ??= CarbonImmutable::now();
         $event = Event::query()->withoutGlobalScopes()->findOrFail($reg->event_id);
-        if ($reg->status !== 'registered' || ! $event->starts_at->isAfter($now)) {
-            throw new LogicException('This sign-up can no longer be cancelled.');
-        }
-        $reg->status = 'cancelled';
-        $reg->save();
+        // ⓘ তালাসহ আবার পড়া — দুই ট্যাবে দুবার "বাতিল" একটাই বাতিল ([[ReadsTheRowUnderLock]])
+        DB::transaction(function () use ($reg, $event, $now): void {
+            $this->lockFresh($reg);
+            if ($reg->status !== 'registered' || ! $event->starts_at->isAfter($now)) {
+                throw new LogicException('This sign-up can no longer be cancelled.');
+            }
+            $reg->status = 'cancelled';
+            $reg->save();
+        });
     }
 
     /** দরজায়: কোড মিলিয়ে উপস্থিত */

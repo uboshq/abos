@@ -219,14 +219,15 @@ final class BeautyProfileCard
     private function family(int $customerId): array
     {
         $rows = FamilyMember::query()->where('head_customer_id', $customerId)->orWhere('member_customer_id', $customerId)->limit(50)->get();
-        $names = Customer::query()->whereKey($rows->pluck('head_customer_id')->merge($rows->pluck('member_customer_id'))->unique())
-            ->get()->mapWithKeys(fn (Customer $c) => [(int) $c->id => $c->name()]);
+        $people = Customer::query()->whereKey($rows->pluck('head_customer_id')->merge($rows->pluck('member_customer_id'))->unique())
+            ->get()->keyBy('id');
 
-        return $rows->map(function (FamilyMember $f) use ($customerId, $names) {
+        return $rows->map(function (FamilyMember $f) use ($customerId, $people) {
             $head = (int) $f->head_customer_id === $customerId;
             $other = $head ? (int) $f->member_customer_id : (int) $f->head_customer_id;
 
-            return ['customer_id' => $other, 'name' => (string) ($names[$other] ?? ''), 'relation' => $f->relation,
+            // public_id: the screen's "remove from the family" link needs it; read here once, not again on the screen
+            return ['customer_id' => $other, 'public_id' => $people->get($other)?->public_id, 'name' => (string) ($people->get($other)?->name() ?? ''), 'relation' => $f->relation,
                 'role' => $head ? 'member' : 'head', 'may_use' => (bool) $f->may_use];
         })->values()->all();
     }

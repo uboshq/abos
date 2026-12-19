@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Models;
 
+use App\Core\Concerns\ScopedToUserDealers;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 /** ⭐ CRM পঞ্চম ফাঁক ৩২ — একটা কেনার জন্য একবারের মনে করানো, আর তার কাজ ([[Repurchase::run()]]) */
 class RepurchaseReminder extends Model
 {
+    use ScopedToUserDealers;
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;

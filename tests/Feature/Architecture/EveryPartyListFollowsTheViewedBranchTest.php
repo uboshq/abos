@@ -38,6 +38,9 @@ final class EveryPartyListFollowsTheViewedBranchTest extends TestCase
         'app/Modules/Commerce/Http/Controllers/TradeCatalogController.php' => 'একজন গ্রাহক কোড ধরে, দোকানের নিজের শাখায় (branch_id = দোকানের) — তালিকা নয়',
         'app/Modules/Commerce/Http/Controllers/TradeMemberController.php' => 'একজন গ্রাহক কোড ধরে দোকানগুলোর শাখায়, আর ফোন আগে নেওয়া কি না সেই শাখায় — দেখা শাখায় ছাঁকলে অন্য শাখার একই ফোন ধরা পড়ত না',
         'app/Modules/Supplier/Dashboard/SupplierCharts.php' => 'চার্টের নাম — আইডিগুলো আগেই দেখা শাখায় ছাঁকা ক্রয় থেকে ([[DataScope::inView()]])',
+        // CRM (Architecture reds ba3, CO, 19 Dec 2026) - each line read: names for ids already listed, not a picker
+        'app/Modules/Crm/Http/Controllers/ActivityController.php' => 'names for the customers of the activities listed - the picker asks inViewedBranch() at save',
+        'app/Modules/Crm/Http/Controllers/PersonalDataController.php' => 'names for the requests listed and the one request shown - the picker itself asks inViewedBranch()',
     ];
 
     public function test_every_party_list_asks_for_the_viewed_branch(): void

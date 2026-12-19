@@ -181,7 +181,7 @@ final class QuoteController extends Controller
                 'pro' => $l->professional_id ? (string) ($pros[$l->professional_id] ?? '') : null,
                 'price' => (string) $l->price,
             ]),
-            'customer' => $appointment->customer_id ? Customer::query()->find($appointment->customer_id) : null,
+            'customer' => $appointment->customer,
             'tz' => $tz,
         ];
     }

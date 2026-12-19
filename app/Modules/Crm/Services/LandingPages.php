@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
+use Illuminate\Support\Facades\DB;
+use App\Core\Concerns\ReadsTheRowUnderLock;
 use App\Modules\Crm\Models\LandingPage;
 use App\Modules\Crm\Models\WebForm;
 use App\Modules\Crm\Models\WebFormEntry;
@@ -19,6 +21,8 @@ use InvalidArgumentException;
  */
 final class LandingPages
 {
+    use ReadsTheRowUnderLock;
+
     /** @param array{title:string, web_form_id:int, intro?:?string, points?:?string, button_label?:?string} $data */
     public function create(int $companyId, int $branchId, array $data, ?int $by = null): LandingPage
     {
@@ -45,8 +49,11 @@ final class LandingPages
 
     public function close(LandingPage $page): void
     {
-        $page->is_active = false;
-        $page->save();
+        DB::transaction(function () use ($page): void {
+            $this->lockFresh($page);
+            $page->is_active = false;
+            $page->save();
+        });
     }
 
     /** দেখা গোনা — সরাসরি সারিতে (audit-এর সারি নয়) */

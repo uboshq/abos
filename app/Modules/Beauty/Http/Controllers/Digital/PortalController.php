@@ -12,7 +12,6 @@ use App\Modules\Beauty\Models\BranchProfile;
 use App\Modules\Beauty\Models\Brand;
 use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Services\Digital\CustomerPortal;
-use App\Modules\Customer\Models\Customer;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -76,7 +75,7 @@ final class PortalController extends Controller
 
         return view('beauty::digital.me', [
             'brand' => $this->brandOf($request),
-            'customer' => Customer::query()->findOrFail($customerId),
+            'customer' => $this->portal->guest($customerId),
             'upcoming' => $upcoming,
             'past' => $past,
             'changeable' => $upcoming->mapWithKeys(fn (Appointment $a) => [$a->id => $this->portal->changeable($a)]),

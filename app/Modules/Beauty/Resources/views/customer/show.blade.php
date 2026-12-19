@@ -196,8 +196,8 @@
                         <span>{{ $m['name'] }} @if ($m['relation']) · {{ $m['relation'] }} @endif
                             <span class="text-xs text-(--color-ink-muted)">{{ __('beauty::guest.role.'.$m['role']) }} · {{ $m['may_use'] ? __('beauty::guest.may_use') : __('beauty::guest.may_not_use') }}</span></span>
                         @can('beauty.customer.family')
-                            @if ($members->has($m['customer_id']))
-                                <form method="POST" action="{{ route('beauty.customer.unfamily', [$customer, $members->get($m['customer_id'])]) }}">
+                            @if (filled($m['public_id'] ?? null))
+                                <form method="POST" action="{{ route('beauty.customer.unfamily', [$customer, $m['public_id']]) }}">
                                     @csrf @method('DELETE')
                                     <x-ui.button type="submit">{{ __('beauty::guest.remove') }}</x-ui.button>
                                 </form>

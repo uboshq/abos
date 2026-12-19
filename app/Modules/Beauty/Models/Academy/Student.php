@@ -15,6 +15,7 @@ class Student extends Model
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+    use \App\Core\Concerns\ScopedToUserDealers;
 
     protected $table = 'bw_students';
 

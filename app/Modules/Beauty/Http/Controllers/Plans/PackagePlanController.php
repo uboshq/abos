@@ -64,6 +64,8 @@ final class PackagePlanController extends Controller implements HasMiddleware
             ->when($request->filled('service'), fn ($q) => $q->whereNotNull('lines->'.(int) $request->query('service')))
             ->withCount(['sold as sold_count' => fn ($q) => $q]);
         $sort = $this->applySort($query, $request, $this->sorts());
+        // the whole filtered list's packages sold (every page) - the price column is a price list, it is not added up
+        $grand = ['sold' => (int) (clone $query)->reorder()->get(['id'])->sum('sold_count')];
         $plans = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         $services = $this->serviceOptions();
@@ -73,6 +75,7 @@ final class PackagePlanController extends Controller implements HasMiddleware
         return view('beauty::plans.package.index', [
             'menu' => $this->menu->forUser($request->user()),
             'plans' => $plans,
+            'grand' => $grand,
             'q' => $term,
             'sort' => $sort,
             'sortOptions' => $this->sortLabels(),

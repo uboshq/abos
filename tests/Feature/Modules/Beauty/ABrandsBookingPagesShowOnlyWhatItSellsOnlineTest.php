@@ -89,7 +89,7 @@ final class ABrandsBookingPagesShowOnlyWhatItSellsOnlineTest extends TestCase
         $this->brand->forceFill(['active' => false])->save();
         $this->get(route('beauty.public.book', 'glow'))->assertNotFound();
 
-        $this->brand->forceFill(['active' => true, 'accent' => 'red;} body{display:none'])->save();
+        $this->brand->forceFill(['active' => true, 'accent' => 'x;}body{display:none'])->save();
         $this->get(route('beauty.public.book', 'glow'))->assertOk()->assertDontSee('data-brand-accent', false);
 
         app(SettingsService::class)->set('beauty.enabled', false);
