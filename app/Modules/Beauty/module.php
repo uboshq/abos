@@ -18,6 +18,8 @@ $menu = [
         ['label' => 'beauty::menu.calendar', 'icon' => 'calendar', 'route' => 'beauty.calendar', 'permission' => 'beauty.appointment.view'],
         ['label' => 'beauty::menu.today', 'icon' => 'clock', 'route' => 'beauty.today', 'permission' => 'beauty.appointment.update'],
         ['label' => 'beauty::menu.waitlist', 'icon' => 'inbox', 'route' => 'beauty.waitlist.index', 'permission' => 'beauty.appointment.create'],
+        // plan rows 17/73 - the guests' "1" / "2" replies
+        ['label' => 'beauty::menu.replies', 'icon' => 'chat', 'route' => 'beauty.replies.index', 'permission' => 'beauty.appointment.view'],
         ['label' => 'beauty::menu.group', 'icon' => 'people', 'route' => 'beauty.group.index', 'permission' => 'beauty.appointment.create'],
         ['label' => 'beauty::menu.classes', 'icon' => 'people', 'route' => 'beauty.classes', 'permission' => 'beauty.appointment.view'],
         ['label' => 'beauty::menu.queue', 'icon' => 'list', 'route' => 'beauty.queue.index', 'permission' => 'beauty.queue.manage'],
@@ -191,6 +193,11 @@ return [
         \App\Core\Events\PrepaidUseReversed::class => [\App\Modules\Beauty\Listeners\TakeCommissionBackWhenASessionIsReversed::class],
     ],
 
+    // plan rows 17/73 - a guest's "1" / "2" reply ([[\App\Core\Services\InboundReplyBook]])
+    'inbound_replies' => [
+        \App\Modules\Beauty\Services\Digital\TwoWayReplies::class,
+    ],
+
     'bindings' => [
         \App\Core\Engines\Booking\Contracts\BookingStore::class => \App\Modules\Beauty\Booking\BeautyBookingStore::class,
         \App\Core\Engines\Booking\Contracts\ReminderSource::class => \App\Modules\Beauty\Booking\BeautyReminders::class,
@@ -246,6 +253,8 @@ return [
         ['key' => 'beauty.web_wallet_amounts', 'label' => 'beauty::settings.web_wallet_amounts', 'type' => 'string', 'default' => '1000,2000,5000', 'group' => 'beauty'],
         ['key' => 'beauty.web_gift_days', 'label' => 'beauty::settings.web_gift_days', 'type' => 'integer', 'default' => 365, 'group' => 'beauty'],
         // plan row 74 - fill an empty hour: online times within these hours at this percent off (0 = off)
+        // plan rows 17/73 - the guest answers the WhatsApp reminder: 1 confirms, 2 cancels (default off)
+        ['key' => 'beauty.two_way', 'label' => 'beauty::settings.two_way', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
         ['key' => 'beauty.last_minute_percent', 'label' => 'beauty::settings.last_minute_percent', 'type' => 'string', 'default' => '0', 'group' => 'beauty'],
         ['key' => 'beauty.last_minute_hours', 'label' => 'beauty::settings.last_minute_hours', 'type' => 'integer', 'default' => 3, 'group' => 'beauty'],
         ['key' => 'beauty.remind_hours', 'label' => 'beauty::settings.remind_hours', 'type' => 'integer', 'default' => 24, 'group' => 'beauty'],

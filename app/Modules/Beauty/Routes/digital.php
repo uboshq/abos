@@ -9,6 +9,7 @@ use App\Modules\Beauty\Http\Controllers\Digital\PayLinkSendController;
 use App\Modules\Beauty\Http\Controllers\Digital\PayPageController;
 use App\Modules\Beauty\Http\Controllers\Digital\PortalController;
 use App\Modules\Beauty\Http\Controllers\Digital\PwaController;
+use App\Modules\Beauty\Http\Controllers\Digital\RepliesController;
 use App\Modules\Beauty\Http\Controllers\Digital\ShopController;
 use App\Modules\Beauty\Http\Controllers\Digital\StaffCalendarController;
 use App\Modules\Beauty\Http\Middleware\OpensTheBrandDoor;
@@ -84,4 +85,11 @@ Route::middleware(['auth', 'can:beauty.commission.view_own'])->prefix('beauty/my
     Route::get('/', [StaffCalendarController::class, 'show']);
     Route::post('/link', [StaffCalendarController::class, 'issue'])->middleware('throttle:10,1,beauty.my_calendar.issue')->name('.issue');
     Route::post('/link/remove', [StaffCalendarController::class, 'revoke'])->middleware('throttle:10,1,beauty.my_calendar.revoke')->name('.revoke');
+});
+
+// plan rows 17/73 - the guests' "1" / "2" replies the desk must look at (and every reply, with what it did)
+Route::middleware(['auth', 'can:beauty.appointment.view'])->prefix('beauty/replies')->name('replies.')->group(function () {
+    Route::get('/', [RepliesController::class, 'index'])->name('index');
+    Route::post('/{reply}/seen', [RepliesController::class, 'seen'])->whereNumber('reply')
+        ->middleware(['can:beauty.appointment.update', 'throttle:60,1,beauty.replies.seen'])->name('seen');
 });

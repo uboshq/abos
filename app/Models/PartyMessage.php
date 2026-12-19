@@ -61,6 +61,9 @@ class PartyMessage extends Model
     /** ⓘ a due reminder is about the party's account, not one paper — its document_type */
     public const PARTY_ACCOUNT = 'party_account';
 
+    /** not a paper: a booking's reminder (plan rows 17/73) - the text a booking module sends by an approved WhatsApp template */
+    public const BOOKING_REMINDER = 'booking_reminder';
+
     protected $fillable = [
         'company_id', 'branch_id', 'channel', 'document_type', 'document_id', 'document_no',
         'party_type', 'party_id', 'party_name', 'phone', 'locale', 'template_id', 'body', 'share_id', 'sent_by',

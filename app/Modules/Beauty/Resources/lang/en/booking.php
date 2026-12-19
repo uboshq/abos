@@ -90,4 +90,28 @@ return [
         'tag' => ':p% off',
         'given' => 'Last-minute price: :p% off, already in the prices above.',
     ],
+    // plan rows 17/73 - two-way replies
+    'two_way' => [
+        'cancel_reason' => 'The guest replied to cancel',
+        'confirm_reason' => 'The guest replied to confirm',
+        'template_name' => 'Booking reminder (reply 1 / 2)',
+        'template' => "Dear {party},\nA reminder of your booking at {company}: {date}.\nReply 1 to confirm or 2 to cancel.",
+        'for_desk' => 'For the desk',
+        'all' => 'All replies',
+        'none' => 'No reply waits for the desk',
+        'several' => 'Several bookings',
+        'seen' => 'Dealt with',
+        'seen_done' => 'Marked as dealt with.',
+        'col_at' => 'When',
+        'col_guest' => 'Guest',
+        'col_reply' => 'Reply',
+        'col_booking' => 'Booking',
+        'col_outcome' => 'What it did',
+        'outcome' => [
+            'confirmed' => 'Confirmed',
+            'cancelled' => 'Cancelled',
+            'already' => 'Was already confirmed',
+            'for_desk' => 'The desk must look',
+        ],
+    ],
 ];
