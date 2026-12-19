@@ -115,8 +115,11 @@ class TheDeskBooksAWholeVisitOfManyServicesAtOnceTest extends TestCase
         $rumana = $this->pro('Rumana');
         $cut = $this->service('CUT', 30, '500');
 
+        // ⓘ ফেরালে কারণটাই দেখাক — Mac রান bq1-এ কেবল "0 সারি" দেখা গিয়েছিল
+        $this->withoutExceptionHandling();
         $this->post(route('beauty.booking.store'), ['service_id' => $cut->id, 'professional_id' => $rumana->id,
-            'starts_at' => '2028-03-06T04:00:00+00:00', 'phone' => '01711000078', 'name' => 'Rumi', 'form_key' => (string) Str::uuid7()])->assertRedirect();
+            'starts_at' => '2028-03-06T04:00:00+00:00', 'phone' => '01711000078', 'name' => 'Rumi', 'form_key' => (string) Str::uuid7()])
+            ->assertSessionHasNoErrors()->assertRedirect();
 
         $this->assertSame(1, AppointmentLine::query()->count());
     }

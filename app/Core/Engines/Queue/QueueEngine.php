@@ -53,7 +53,8 @@ final class QueueEngine
     public function issue(int $branchId, array $data, string $source = 'desk'): int
     {
         $day = CarbonImmutable::today();
-        $data['priority'] = in_array($data['priority'] ?? 'normal', self::PRIORITIES, true) ? $data['priority'] : 'normal';
+        $priority = $data['priority'] ?? 'normal';
+        $data['priority'] = in_array($priority, self::PRIORITIES, true) ? $priority : 'normal';
         $source = in_array($source, self::SOURCES, true) ? $source : 'desk';
         $data['phone'] = self::phone($data['phone'] ?? null);
         // ⭐ সারি 25: গ্রাহক নিজে কর্মী চাইলেন = "request" — পালায় গোনা হয় না; সেবার id থাকলে কেবল দক্ষ কর্মী
