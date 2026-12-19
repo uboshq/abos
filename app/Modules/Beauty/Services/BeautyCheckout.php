@@ -16,6 +16,7 @@ use App\Core\Engines\Prepaid\Contracts\PrepaidStore;
 use App\Core\Engines\Prepaid\Holding;
 use App\Core\Engines\Prepaid\PrepaidEngine;
 use App\Core\Engines\Prepaid\PrepaidRefused;
+use App\Modules\Beauty\Booking\StaffTierPrice;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\AppointmentLine;
 use App\Modules\Beauty\Models\BillLine;
@@ -60,7 +61,7 @@ final class BeautyCheckout
      */
     public function bill(QueueTicket $ticket, int $warehouseId, array $services, array $products = [], array $tips = [], ?int $moneyAccountId = null, ?int $customerId = null): array
     {
-        $lines = [...$this->serviceLines($services, $ticket->professional_id !== null ? (int) $ticket->professional_id : null), ...$this->productLines($products)];
+        $lines = [...$this->serviceLines($services, $ticket->professional_id !== null ? (int) $ticket->professional_id : null, (int) $ticket->branch_id), ...$this->productLines($products)];
         if ($lines === []) {
             throw ValidationException::withMessages(['services' => __('beauty::foh.checkout.nothing')]);
         }
@@ -489,7 +490,7 @@ final class BeautyCheckout
      * @param  list<array<string, mixed>>  $rows
      * @return list<array{product_id: int, qty: string, rate: string, narration: ?string}>
      */
-    private function serviceLines(array $rows, ?int $tokenProfessional = null): array
+    private function serviceLines(array $rows, ?int $tokenProfessional = null, ?int $branchId = null): array
     {
         $out = [];
         foreach ($rows as $row) {
@@ -500,7 +501,17 @@ final class BeautyCheckout
             if ($product === null || ! $product->isService()) {
                 throw ValidationException::withMessages(['services' => __('beauty::foh.checkout.not_a_service')]);
             }
-            $out[] = $this->line($product, '1', $row['rate'] ?? null, $row['professional_id'] ?? $tokenProfessional, $row['by'] ?? null, BillLine::SERVICE);
+            $pro = $row['professional_id'] ?? $tokenProfessional;
+            $rate = $row['rate'] ?? null;
+            // ⭐ সারি 50: হাতে দাম না লিখলে — যিনি করলেন তাঁর স্তরের দাম (বুকিংয়ের মতোই [[StaffTierPrice]]);
+            //    স্তরের সারি দাম না বদলালে আগের মতো পণ্যের দাম
+            if (! filled($rate) && filled($pro)) {
+                $serviceId = Service::query()->where('product_id', $product->id)->value('id');
+                if ($serviceId !== null) {
+                    $rate = app(StaffTierPrice::class)->onlyIfTierChangesIt((int) $serviceId, $branchId, (int) $pro);
+                }
+            }
+            $out[] = $this->line($product, '1', $rate, $pro, $row['by'] ?? null, BillLine::SERVICE);
         }
 
         return $out;

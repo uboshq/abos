@@ -215,7 +215,8 @@ final class BookingEngine
                 resourceIds: $resources,
                 startsAt: $lineStart,
                 endsAt: $lineEnd,
-                price: $shape['price'],
+                // ⭐ সারি 50: দাম কর্মী বসার পরে — তাঁর স্তরের দাম (স্তরের সারি না থাকলে সাধারণ দাম)
+                price: $this->store->linePrice((int) $line['service_id'], $line['variant_id'] ?? null, $branchId, $pro),
                 proCells: $proCells,
                 resourceCells: $resCells,
                 sharedCells: $shared,

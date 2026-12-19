@@ -24,6 +24,12 @@ interface BookingStore
      */
     public function shape(int $serviceId, ?int $variantId): array;
 
+    /**
+     * লাইনের আসল দাম — কে করছেন জানার পরে: কর্মীর স্তর (জুনিয়র/সিনিয়র/মাস্টার), শাখা আর ব্র্যান্ডের দাম ধরে
+     * (পরিকল্পনা §13 সারি 50)। কর্মী ছাড়া লাইন (শুধু রুম) পায় শাখার দাম।
+     */
+    public function linePrice(int $serviceId, ?int $variantId, int $branchId, ?int $professionalId): string;
+
     /** এই শাখায় এই দিনে এই সেবা দিতে পারেন এমন কর্মী (দক্ষতা ≥ সেবার দাবি, শাখায় আছেন), পছন্দের ক্রমে। @return list<int> */
     public function candidates(int $branchId, int $serviceId, CarbonImmutable $day): array;
 
