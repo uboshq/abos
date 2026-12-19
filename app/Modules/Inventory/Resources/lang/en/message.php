@@ -137,7 +137,7 @@ return [
     'lot_assigned' => ':qty of :product now belongs to lot :lot — the stock figure has not moved.',
     'lot_assign_note' => 'Nothing is moved — only the lot is recorded. The quantity and the value do not change.',
     'lot_waiting_title' => 'Still without a lot',
-    'lot_waiting_none' => 'Nothing is lot-less any more — all of it has been assigned.',
+    'lot_waiting_none' => 'No stock is without a lot — every lot-tracked product\'s stock is in a lot. Stock from before lot tracking was turned on would show here.',
     'no_counts' => 'No counts yet.',
     'count_note' => 'Counting changes nothing on its own - the difference is only settled when someone accepts it.',
     'count_needs_warehouse' => 'Pick a warehouse to load its sheet.',
