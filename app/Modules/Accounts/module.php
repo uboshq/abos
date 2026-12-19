@@ -129,7 +129,7 @@ return [
              * থাকে। রোজকার লেনদেন তার কিস্তিগুলো, আর সেগুলো ঋণের নিজের
              * পাতা থেকেই দেওয়া হয়।
              */
-            ['label' => 'accounts::menu.loans', 'icon' => 'handover', 'route' => 'accounts.loan.index', 'permission' => 'accounts.loan.view'],
+            ['label' => 'accounts::menu.loans', 'icon' => 'handover', 'route' => 'accounts.loan.index', 'permission' => 'accounts.loan.view', 'needs_setting' => 'accounts.full_process'],
         ],
         /*
          * পাঁচটা সারিই `accounts.report` চায়, `accounts.voucher.create` নয়।
@@ -172,27 +172,28 @@ return [
             ['label' => 'accounts::menu.payment', 'cluster' => 'vouchers', 'icon' => 'outbox', 'route' => 'accounts.voucher.index', 'route_params' => ['type' => 'payment'], 'permission' => 'accounts.report'],
             ['label' => 'accounts::menu.expense', 'cluster' => 'vouchers', 'icon' => 'wallet', 'route' => 'accounts.voucher.index', 'route_params' => ['type' => 'expense'], 'permission' => 'accounts.report'],
             ['label' => 'accounts::menu.journal', 'cluster' => 'vouchers', 'icon' => 'edit', 'route' => 'accounts.voucher.index', 'route_params' => ['type' => 'journal'], 'permission' => 'accounts.report'],
-            ['label' => 'accounts::menu.contra', 'cluster' => 'vouchers', 'icon' => 'swap', 'route' => 'accounts.voucher.index', 'route_params' => ['type' => 'contra'], 'permission' => 'accounts.report'],
+            // ⓘ Managio-তে নাম "ব্যাংক জমা ও টাকা স্থানান্তর" — কেবল নাম, ভাউচারের ধরন একই (মালিক, ২০ ডিসেম্বর ২০২৬)
+            ['label' => config('abos.edition') === 'managio' ? 'accounts::menu.contra_shop' : 'accounts::menu.contra', 'cluster' => 'vouchers', 'icon' => 'swap', 'route' => 'accounts.voucher.index', 'route_params' => ['type' => 'contra'], 'permission' => 'accounts.report'],
             ['label' => 'accounts::menu.voucher_list', 'cluster' => 'vouchers', 'icon' => 'list', 'route' => 'accounts.voucher.list', 'permission' => 'accounts.report'],
             /*
              * ⭐ স্টক ছাড়া বিক্রয় ভাউচার (SV) আর ক্রয় ভাউচার (PUV) — মালিকের নকশা v5, ২৩ নভেম্বর ২০২৬। ⓘ কোম্পানির সুইচ
              * (`accounts.stock_free_vouchers`) বন্ধ থাকলে সারি নেই, ঠিকানাও বন্ধ ([[RefuseSwitchedOffScreens]]); মজুদ চালু কোম্পানিতে ডিফল্ট বন্ধ।
              */
             ['label' => 'accounts::trade.menu_sale', 'cluster' => 'vouchers', 'icon' => 'receipt', 'route' => 'accounts.trade_voucher.index',
-                'route_params' => ['kind' => 'sale'], 'permission' => 'accounts.report', 'setting' => 'accounts.stock_free_vouchers'],
+                'route_params' => ['kind' => 'sale'], 'permission' => 'accounts.report', 'setting' => 'accounts.stock_free_vouchers', 'needs_setting' => 'accounts.full_process'],
             ['label' => 'accounts::trade.menu_purchase', 'cluster' => 'vouchers', 'icon' => 'receipt', 'route' => 'accounts.trade_voucher.index',
-                'route_params' => ['kind' => 'purchase'], 'permission' => 'accounts.report', 'setting' => 'accounts.stock_free_vouchers'],
-            ['label' => 'accounts::menu.money_custody', 'icon' => 'lock', 'route' => 'accounts.custody', 'permission' => 'accounts.till.view'],
-            ['label' => 'accounts::menu.money_transfer', 'icon' => 'share', 'route' => 'accounts.transfer.index', 'permission' => 'accounts.transfer.create'],
+                'route_params' => ['kind' => 'purchase'], 'permission' => 'accounts.report', 'setting' => 'accounts.stock_free_vouchers', 'needs_setting' => 'accounts.full_process'],
+            ['label' => 'accounts::menu.money_custody', 'icon' => 'lock', 'route' => 'accounts.custody', 'permission' => 'accounts.till.view', 'needs_setting' => 'accounts.full_process'],
+            ['label' => 'accounts::menu.money_transfer', 'icon' => 'share', 'route' => 'accounts.transfer.index', 'permission' => 'accounts.transfer.create', 'needs_setting' => 'accounts.full_process'],
             /*
              * ⓘ টাকা সরানোর ঠিক পাশে, আর সেটা ইচ্ছাকৃত: দুইটাই "টাকা এক
              * জায়গা থেকে আরেক জায়গায়"। ⚠️ পার্থক্য একটাই, আর সেটাই সব —
              * এটা **কোম্পানির সীমানা** পেরোয়, তাই চাবিও আলাদা।
              */
-            ['label' => 'accounts::menu.inter_company', 'icon' => 'handover', 'route' => 'accounts.inter_company.index', 'permission' => 'accounts.inter_company'],
-            ['label' => 'accounts::menu.cash_count', 'icon' => 'cash', 'route' => 'accounts.count.index', 'permission' => 'accounts.count.create'],
+            ['label' => 'accounts::menu.inter_company', 'icon' => 'handover', 'route' => 'accounts.inter_company.index', 'permission' => 'accounts.inter_company', 'needs_setting' => 'accounts.full_process'],
+            ['label' => 'accounts::menu.cash_count', 'icon' => 'cash', 'route' => 'accounts.count.index', 'permission' => 'accounts.count.create', 'needs_setting' => 'accounts.full_process'],
             // ⭐ করণীয় — কোষাগারে জমা, মূসক-৬.৬, শেষ তারিখসহ (টাকা দেওয়ার মিল-তালিকা #৩; fe, ২২ অক্টোবর ২০২৬)
-            ['label' => 'accounts::menu.obligations', 'icon' => 'clock', 'route' => 'accounts.obligation.index', 'permission' => 'accounts.obligation.view'],
+            ['label' => 'accounts::menu.obligations', 'icon' => 'clock', 'route' => 'accounts.obligation.index', 'permission' => 'accounts.obligation.view', 'needs_setting' => 'accounts.full_process'],
         ],
         'reports' => [
             // ⭐ দৈনিক খতিয়ান — জার্নাল ধরে, মালিকের অনুমোদিত নমুনা (১৬ ও ১৮ নভেম্বর ২০২৬; [[DayBookController]]); তারিখের পরিসরের পুরনো
@@ -204,35 +205,37 @@ return [
              * ⭐ মাস শেষের হিসাব — দিন-খাতার পাশে (মালিক, ১৭ নভেম্বর ২০২৬: নমুনা "Ok", "Sob ok")। ⓘ পাতাটা মালিকের কেন্দ্রের
              * ([[MonthCloseController]]) — বিক্রয়, মজুদ, ক্রয়, বেতন একসাথে পড়ে, আর হিসাব কারও উপর দাঁড়ায় না; দরজা এখানে।
              */
-            ['label' => 'accounts::menu.month_close', 'icon' => 'calendar', 'route' => 'executive.month_close', 'permission' => 'accounts.report.month_close'],
+            ['label' => 'accounts::menu.month_close', 'icon' => 'calendar', 'route' => 'executive.month_close', 'permission' => 'accounts.report.month_close', 'needs_setting' => 'accounts.full_process'],
             ['label' => 'accounts::menu.cash_book', 'icon' => 'cash', 'route' => 'accounts.report.show', 'route_params' => ['slug' => 'cash-book'], 'permission' => 'accounts.report'],
             ['label' => 'accounts::menu.bank_book', 'icon' => 'building', 'route' => 'accounts.report.show', 'route_params' => ['slug' => 'bank-book'], 'permission' => 'accounts.report'],
 
             // "আজ কত টাকা ঢুকল" — নগদ বই বলে কোন ড্রয়ারে, এটা বলে কোন কাগজে
             ['label' => 'accounts::menu.inflow', 'icon' => 'refresh', 'route' => 'accounts.report.show',
-                'route_params' => ['slug' => 'inflow'], 'permission' => 'accounts.report'],
+                'route_params' => ['slug' => 'inflow'], 'permission' => 'accounts.report', 'needs_setting' => 'accounts.full_process'],
 
             // ⭐ মাসওয়ারি টাকা আসা-যাওয়া — মাস ধরে কোথা থেকে এল, কোথায় গেল, কত রইল (১ অক্টোবর ২০২৬)
             ['label' => 'accounts::menu.monthly_cash', 'icon' => 'calendar', 'route' => 'accounts.report.show',
-                'route_params' => ['slug' => 'monthly-cash'], 'permission' => 'accounts.report'],
+                'route_params' => ['slug' => 'monthly-cash'], 'permission' => 'accounts.report', 'needs_setting' => 'accounts.full_process'],
 
             // ⭐ চেকের খাতা — কোন চেক কবে জমা, কোনটা ফেরত, হাতে আগামী তারিখের কত (রিপোর্ট সেন্টার ধাপ ৪)
             ['label' => 'accounts::menu.cheque_register', 'icon' => 'book', 'route' => 'accounts.report.show',
-                'route_params' => ['slug' => 'cheque-register'], 'permission' => 'accounts.report'],
+                'route_params' => ['slug' => 'cheque-register'], 'permission' => 'accounts.report',
+                // ⓘ চেক চললে নিজে থেকে ফেরে — নইলে কেউ চেক ভাঙাতে পারত না ([[AccountsProcess::chequesShown()]])
+                'shown_when' => [\App\Modules\Accounts\Support\AccountsProcess::class, 'chequesShown']],
 
             // ⭐ মালিকের নিজে পাকা করা কাগজ — নিজে লিখে নিজে অনুমোদন বা পোস্ট (মালিক, ২০ নভেম্বর ২০২৬; [[OwnerSelfApprovedReport]])
             ['label' => 'accounts::menu.owner_self_approved', 'icon' => 'check-circle', 'route' => 'accounts.report.show',
-                'route_params' => ['slug' => 'owner-self-approved'], 'permission' => 'accounts.report'],
+                'route_params' => ['slug' => 'owner-self-approved'], 'permission' => 'accounts.report', 'needs_setting' => 'accounts.full_process'],
 
             // ⭐ পক্ষভিত্তিক লক্ষ্য বনাম আদায় — মালিক, ১৪ অক্টোবর ২০২৬ (রিপোর্টটা Sales-এর, দরজা এখানেও)
             ['label' => 'accounts::menu.party_target', 'icon' => 'wallet', 'route' => 'accounts.report.show',
-                'route_params' => ['slug' => 'party-target'], 'permission' => 'accounts.report'],
+                'route_params' => ['slug' => 'party-target'], 'permission' => 'accounts.report', 'needs_setting' => 'accounts.full_process'],
             ['label' => 'accounts::menu.party_target_areas', 'icon' => 'globe', 'route' => 'accounts.report.show',
-                'route_params' => ['slug' => 'party-target-areas'], 'permission' => 'accounts.report'],
+                'route_params' => ['slug' => 'party-target-areas'], 'permission' => 'accounts.report', 'needs_setting' => 'accounts.full_process'],
 
             // ⭐ খরচের বিশ্লেষণ — কোন খাতে হঠাৎ বাড়ল, সবচেয়ে বড় খরচ কত (রিপোর্ট সেন্টার ধাপ ৪)
             ['label' => 'accounts::expense.title', 'icon' => 'reports', 'route' => 'accounts.report.show',
-                'route_params' => ['slug' => 'expense-analysis'], 'permission' => 'accounts.report'],
+                'route_params' => ['slug' => 'expense-analysis'], 'permission' => 'accounts.report', 'needs_setting' => 'accounts.full_process'],
 
             /*
              * কোন কেন্দ্রে কত — "কোন রুট লাভজনক" প্রশ্নের কাগজ।
@@ -244,7 +247,7 @@ return [
              * খুঁজে বেড়ায় (৩ সেপ্টেম্বর ২০২৬, A3 ফাইল পড়তে গিয়ে ধরে)।
              */
             ['label' => 'accounts::menu.by_cost_centre', 'icon' => 'columns', 'route' => 'accounts.report.show',
-                'route_params' => ['slug' => 'by-cost-centre'], 'permission' => 'accounts.report'],
+                'route_params' => ['slug' => 'by-cost-centre'], 'permission' => 'accounts.report', 'needs_setting' => 'accounts.full_process'],
 
             /*
              * ⭐ প্রকল্পভিত্তিক খতিয়ান — মানচিত্র §১৮, ২০ সেপ্টেম্বর ২০২৬।
@@ -256,7 +259,7 @@ return [
              * রিপোর্ট তৈরি থেকেও পর্দায় পৌঁছায়নি।
              */
             ['label' => 'accounts::menu.project_ledger', 'icon' => 'columns', 'route' => 'accounts.report.show',
-                'route_params' => ['slug' => 'project-ledger'], 'permission' => 'accounts.report'],
+                'route_params' => ['slug' => 'project-ledger'], 'permission' => 'accounts.report', 'needs_setting' => 'accounts.full_process'],
 
             /*
              * ⭐ কোন খাতে কত খরচ — অর্থ মডিউল থেকে এখানে।
@@ -274,7 +277,7 @@ return [
              * গেল, আর কোন খাত থেকে কত এল।
              */
             ['label' => 'accounts::menu.income_by_head', 'icon' => 'star', 'route' => 'accounts.report.show',
-                'route_params' => ['slug' => 'income-by-head'], 'permission' => 'accounts.report.final'], // ⛔ অডিট ম১৩/ম১৮
+                'route_params' => ['slug' => 'income-by-head'], 'permission' => 'accounts.report.final', 'needs_setting' => 'accounts.full_process'], // ⛔ অডিট ম১৩/ম১৮
             ['label' => 'accounts::menu.ledger', 'icon' => 'list', 'route' => 'accounts.report.show', 'route_params' => ['slug' => 'ledger'], 'permission' => 'accounts.report'],
             // ⭐ কাস্টমার ও সাপ্লায়ার লেজার — খতিয়ানের পাশে (মালিক, ৩ অক্টোবর ২০২৬: "একাউন্টসে কাস্টমার লেজার দিতে হবে জরুরি")
             ['label' => 'accounts::party_ledger.customer_title', 'icon' => 'customer', 'route' => 'accounts.report.show', 'route_params' => ['slug' => 'customer-ledger'], 'permission' => 'accounts.report'],
@@ -288,9 +291,9 @@ return [
              */
             ['label' => 'accounts::menu.trial_balance', 'icon' => 'scale', 'route' => 'accounts.report.show', 'route_params' => ['slug' => 'trial-balance'], 'permission' => 'accounts.report.final'], // ⛔ অডিট ম১৩/ম১৮
             // ⭐ বছর-শেষের রেওয়ামিল — সমন্বয়ের আগে, সমন্বয়, পরে, আগের বছর-শেষ (মালিক, ১৭ নভেম্বর ২০২৬)
-            ['label' => 'accounts::fs.ytb.title', 'icon' => 'scale', 'route' => 'accounts.year_end_trial_balance', 'permission' => 'accounts.report.final'],
+            ['label' => 'accounts::fs.ytb.title', 'icon' => 'scale', 'route' => 'accounts.year_end_trial_balance', 'permission' => 'accounts.report.final', 'needs_setting' => 'accounts.full_process'],
             // ⭐ খাতা মেলানো — রিপোর্ট সেন্টার ধাপ ৬ (মালিক, ১ অক্টোবর ২০২৬)
-            ['label' => 'accounts::branch_dues.title', 'icon' => 'scale', 'route' => 'accounts.report.show', 'route_params' => ['slug' => 'branch-dues'], 'permission' => 'accounts.report'],
+            ['label' => 'accounts::branch_dues.title', 'icon' => 'scale', 'route' => 'accounts.report.show', 'route_params' => ['slug' => 'branch-dues'], 'permission' => 'accounts.report', 'needs_setting' => 'accounts.full_process'],
 
             /*
              * খাতা নিজেই মেলে কি না — রেওয়ামিলের ঠিক নিচে।
@@ -299,19 +302,19 @@ return [
              * বলে দেয় কোথায় ভেঙেছে। উপরে বসালে রোজকার রিপোর্টগুলোর
              * আগে একটা পর্দা পড়ত যেটা বছরে কয়েকবার লাগে।
              */
-            ['label' => 'accounts::menu.books_check', 'icon' => 'check-circle', 'route' => 'accounts.integrity', 'permission' => 'accounts.report'],
+            ['label' => 'accounts::menu.books_check', 'icon' => 'check-circle', 'route' => 'accounts.integrity', 'permission' => 'accounts.report', 'needs_setting' => 'accounts.full_process'],
             /*
              * খাতার নিয়ন্ত্রণ — এক গুচ্ছে, খাতার যাচাইয়ের পাশে (২০ সেপ্টেম্বর
              * ২০২৬)। নম্বর সিরিজের পর্দা সেটিংসের চাবিতে, তাই সেটা মেনুতে নেই;
              * নম্বর সিরিজের পাতা আর ফিন্যান্স মানচিত্র থেকে যাওয়া যায়।
              */
-            ['label' => 'accounts::menu.posting_monitor', 'cluster' => 'control', 'icon' => 'refresh', 'route' => 'accounts.control.posting', 'permission' => 'accounts.report'],
+            ['label' => 'accounts::menu.posting_monitor', 'cluster' => 'control', 'icon' => 'refresh', 'route' => 'accounts.control.posting', 'permission' => 'accounts.report', 'needs_setting' => 'accounts.full_process'],
             ['label' => 'accounts::menu.month_end', 'cluster' => 'control', 'icon' => 'calendar', 'route' => 'accounts.control.month_end', 'permission' => 'accounts.report'],
-            ['label' => 'accounts::menu.background_jobs', 'cluster' => 'control', 'icon' => 'clock', 'route' => 'accounts.control.jobs', 'permission' => 'accounts.report'],
+            ['label' => 'accounts::menu.background_jobs', 'cluster' => 'control', 'icon' => 'clock', 'route' => 'accounts.control.jobs', 'permission' => 'accounts.report', 'needs_setting' => 'accounts.full_process'],
             ['label' => 'accounts::menu.profit_loss', 'icon' => 'star', 'route' => 'accounts.report.final.profit_loss', 'permission' => 'accounts.report.final'],
             // ⭐ শাখা পাশাপাশি — নির্বাহী পাতা আর শাখাভিত্তিক লাভ-ক্ষতি (রিপোর্ট সেন্টার ধাপ ২, ২ অক্টোবর ২০২৬)
             ['label' => 'accounts::branches.title', 'icon' => 'building', 'route' => 'accounts.report.show',
-                'route_params' => ['slug' => 'branches'], 'permission' => 'accounts.report.final'],
+                'route_params' => ['slug' => 'branches'], 'permission' => 'accounts.report.final', 'needs_setting' => 'accounts.full_process'],
             /*
              * স্থিতিপত্রের নিজের রুট — সাধারণ রিপোর্টের slug নয়।
              *
@@ -320,15 +323,15 @@ return [
              * মোট শূন্য না হয়ে। মালিক ৩০ আগস্ট ২০২৬-এ ধরিয়ে দিলেন।
              */
             ['label' => 'accounts::menu.balance_sheet', 'icon' => 'grid', 'route' => 'accounts.balance_sheet', 'permission' => 'accounts.report.final'],
-            ['label' => 'accounts::menu.cash_flow', 'icon' => 'refresh', 'route' => 'accounts.report.final.cash_flow', 'permission' => 'accounts.report.final'],
+            ['label' => 'accounts::menu.cash_flow', 'icon' => 'refresh', 'route' => 'accounts.report.final.cash_flow', 'permission' => 'accounts.report.final', 'needs_setting' => 'accounts.full_process'],
             // ⭐ মালিকানা-স্বত্বের পরিবর্তনের বিবরণী — IAS 1.10(c), 1.106 (ERP ১০০%-এর হিসাবের ফাঁক #৬, ২০ অক্টোবর ২০২৬)
-            ['label' => 'accounts::menu.equity_statement', 'icon' => 'grid', 'route' => 'accounts.equity_statement', 'permission' => 'accounts.report.final'],
+            ['label' => 'accounts::menu.equity_statement', 'icon' => 'grid', 'route' => 'accounts.equity_statement', 'permission' => 'accounts.report.final', 'needs_setting' => 'accounts.full_process'],
             /*
              * ⓘ চূড়ান্ত হিসাবগুলোর পরেই, আর সেটা ইচ্ছাকৃত: গ্রুপের ছবিটা
              * এক কোম্পানির লাভ-ক্ষতি ও স্থিতিপত্র পড়ার **পরের** প্রশ্ন,
              * আগের নয়।
              */
-            ['label' => 'accounts::menu.group_report', 'icon' => 'building', 'route' => 'accounts.group_report', 'permission' => 'accounts.report.group'],
+            ['label' => 'accounts::menu.group_report', 'icon' => 'building', 'route' => 'accounts.group_report', 'permission' => 'accounts.report.group', 'needs_setting' => 'accounts.full_process'],
         ],
         'settings' => [
             // বছর সমাপনী রোজকার কাজ নয়, তাই সেটিংসের সাথে — আর অনুমতিও
@@ -339,11 +342,11 @@ return [
              * "আজ কোন চেকগুলো পাশ হওয়ার কথা" প্রশ্নটা প্রতিদিন সকালে
              * ওঠে, বছরে একবার নয়।
              */
-            ['label' => 'accounts::menu.cheques', 'icon' => 'challan', 'route' => 'accounts.cheque.index', 'permission' => 'accounts.cheque.view'],
+            ['label' => 'accounts::menu.cheques', 'icon' => 'challan', 'route' => 'accounts.cheque.index', 'permission' => 'accounts.cheque.view', 'shown_when' => [\App\Modules\Accounts\Support\AccountsProcess::class, 'chequesShown']],
             // ⭐ চেক ছাপা — চেকের খাতার পাশে (মালিকের নমুনা, ১০ নভেম্বর ২০২৬): ছাপা চেকের খাতা, শুধু চেক ছাপা (হিসাব ছাড়া), বই ও মাপ
-            ['label' => 'accounts::cheque_print.menu_log', 'icon' => 'book', 'route' => 'accounts.cheque.print.log', 'permission' => 'accounts.cheque.view'],
-            ['label' => 'accounts::cheque_print.menu', 'icon' => 'challan', 'route' => 'accounts.cheque.print.free', 'permission' => 'accounts.cheque.print_free'],
-            ['label' => 'accounts::cheque_print.menu_setup', 'icon' => 'settings', 'route' => 'accounts.cheque.print.setup', 'permission' => 'accounts.cheque.layout'],
+            ['label' => 'accounts::cheque_print.menu_log', 'icon' => 'book', 'route' => 'accounts.cheque.print.log', 'permission' => 'accounts.cheque.view', 'shown_when' => [\App\Modules\Accounts\Support\AccountsProcess::class, 'chequesShown']],
+            ['label' => 'accounts::cheque_print.menu', 'icon' => 'challan', 'route' => 'accounts.cheque.print.free', 'permission' => 'accounts.cheque.print_free', 'shown_when' => [\App\Modules\Accounts\Support\AccountsProcess::class, 'chequesShown']],
+            ['label' => 'accounts::cheque_print.menu_setup', 'icon' => 'settings', 'route' => 'accounts.cheque.print.setup', 'permission' => 'accounts.cheque.layout', 'shown_when' => [\App\Modules\Accounts\Support\AccountsProcess::class, 'chequesShown']],
             /*
              * ⭐ ডেবিট ও ক্রেডিট নোট — মানচিত্র §৭, ২০ সেপ্টেম্বর ২০২৬।
              *
@@ -355,13 +358,13 @@ return [
              * ⭐ তিন সারি, তিনটা তালিকা — মালিকের নকশা v5 (২৩ নভেম্বর ২০২৬): ক্রেডিট নোট আর গ্রাহকের ডেবিট নোট "পাওনা"-য়, সরবরাহকারীর
              * ডেবিট নোট "দেনা"-য় ([[resources/menu-look.php]])। ⓘ চাবি একই (`accounts.note.view`); পুরনো ঠিকানা দিক ধরে নতুনটায় যায়।
              */
-            ['label' => 'accounts::note.menu_cn', 'icon' => 'challan', 'route' => 'accounts.note.cn.index', 'permission' => 'accounts.note.view'],
-            ['label' => 'accounts::note.menu_cdn', 'icon' => 'challan', 'route' => 'accounts.note.cdn.index', 'permission' => 'accounts.note.view'],
-            ['label' => 'accounts::note.menu_dn', 'icon' => 'challan', 'route' => 'accounts.note.dn.index', 'permission' => 'accounts.note.view'],
+            ['label' => 'accounts::note.menu_cn', 'icon' => 'challan', 'route' => 'accounts.note.cn.index', 'permission' => 'accounts.note.view', 'needs_setting' => 'accounts.full_process'],
+            ['label' => 'accounts::note.menu_cdn', 'icon' => 'challan', 'route' => 'accounts.note.cdn.index', 'permission' => 'accounts.note.view', 'needs_setting' => 'accounts.full_process'],
+            ['label' => 'accounts::note.menu_dn', 'icon' => 'challan', 'route' => 'accounts.note.dn.index', 'permission' => 'accounts.note.view', 'needs_setting' => 'accounts.full_process'],
 
-            ['label' => 'accounts::menu.reconciliations', 'icon' => 'check-circle', 'route' => 'accounts.reconciliation.index', 'permission' => 'accounts.reconciliation.view'],
+            ['label' => 'accounts::menu.reconciliations', 'icon' => 'check-circle', 'route' => 'accounts.reconciliation.index', 'permission' => 'accounts.reconciliation.view', 'needs_setting' => 'accounts.full_process'],
             // ⓘ স্থায়ী সম্পদের পর্দা আর রিপোর্ট নিজের রেলে — সিস্টেম অ্যাডমিনের ঠিক নিচে ([[FixedAssets/module.php]]; মালিক, ১০ অক্টোবর ২০২৬)
-            ['label' => 'accounts::menu.periods', 'icon' => 'clock', 'route' => 'accounts.period.index', 'permission' => 'accounts.period.close'],
+            ['label' => 'accounts::menu.periods', 'icon' => 'clock', 'route' => 'accounts.period.index', 'permission' => 'accounts.period.close', 'needs_setting' => 'accounts.full_process'],
             ['label' => 'accounts::menu.year_end', 'route' => 'accounts.year_end.index', 'permission' => 'accounts.report.final'],
             ['label' => 'accounts::menu.settings', 'route' => 'accounts.settings', 'permission' => 'accounts.manage'],
         ],
@@ -980,6 +983,18 @@ return [
          * ⭐ স্টক ছাড়া বিক্রয় ভাউচার ও ক্রয় ভাউচার — কোম্পানির সুইচ (মালিকের নকশা v5, ২৩ নভেম্বর ২০২৬)। ⓘ মজুদ চালু কোম্পানিতে বন্ধ
          * (ডিফল্ট); মজুদ বন্ধ কোম্পানিতে মাইগ্রেশন চালু করেছে। চালু থাকলে আর মজুদও চালু হলে পর্দায় ছোট সতর্কতা — থামায় না।
          */
+        [
+            /*
+             * ⭐ পূর্ণ হিসাব পদ্ধতি — Managio-র ছাঁটা মেনু (মালিক, ২০ ডিসেম্বর ২০২৬, [[AccountsProcess]])। কেবল মেনু আর দরজা: বন্ধে
+             *   ব্যবসার ভাউচার, টাকার জিম্মা ও হাতবদল, আন্তঃকোম্পানি, নগদ গোনা, দায়, ঋণ, নোট, ব্যাংক মিলকরণ, মাস বন্ধ আর বাকি রিপোর্ট
+             *   সরে (৪০৪); চেকের পর্দা চেক চললে নিজে ফেরে। কোনো দাখিলা বা খাতার নিয়ম বদলায় না।
+             */
+            'key' => 'accounts.full_process',
+            'label' => 'accounts::settings.full_process',
+            'type' => 'boolean',
+            'default' => config('abos.edition') !== 'managio',
+            'group' => 'entry',
+        ],
         [
             'key' => 'accounts.stock_free_vouchers',
             'label' => 'accounts::settings.stock_free_vouchers',

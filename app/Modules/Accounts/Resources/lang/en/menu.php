@@ -12,6 +12,7 @@ return [
     'payment' => 'Payment',
     'expense' => 'Expense',
     'journal' => 'Journal',
+    'contra_shop' => 'Bank deposit & transfer',
     'contra' => 'Contra',
     'money_custody' => 'Money & custody',
     'money_transfer' => 'Money Transfer',

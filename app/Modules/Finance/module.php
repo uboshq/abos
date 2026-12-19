@@ -767,5 +767,16 @@ return [
             'default' => 0,
             'group' => 'capital',
         ],
+        /*
+         * ⭐ মডিউলের সুইচ — Managio-তে ডিফল্ট বন্ধ (মালিক, ২০ ডিসেম্বর ২০২৬: দোকানে সিএফও, বাজেট, ঋণ, মূলধন, জামানত, লিজ, বিমা লাগে না)।
+         *   ⓘ হিসাব, বিক্রয় আর কাউন্টার এর পর্দার উপর দাঁড়ায় না; দরকার হলে কন্ট্রোল প্যানেলে চালু করা যায়।
+         */
+        [
+            'key' => 'finance.enabled',
+            'label' => 'finance::settings.enabled',
+            'type' => 'boolean',
+            'default' => config('abos.edition') !== 'managio',
+            'group' => 'capital',
+        ],
     ],
 ];

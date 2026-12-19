@@ -280,6 +280,14 @@ final class DayChecklist
     /** গত মাস বন্ধ হয়নি — মাস শেষ হয়ে গেছে, তালা নেই, আর সেই মাসে খাতায় কিছু ছিল */
     public function openMonth(Carbon $today): ?Carbon
     {
+        /*
+         * ⓘ মাস বন্ধের পর্দা লুকানো থাকলে (Managio-র দোকান, accounts.full_process বন্ধ) মনে করানোরও কিছু নেই —
+         *   নইলে পপআপ এমন পাতার লিংক দেখাত যেটা ৪০৪ বলে। বছর বন্ধ বা দিন বন্ধ মাস বন্ধ চায় না, তাই কিছু আটকায় না।
+         */
+        if (! \App\Modules\Accounts\Support\AccountsProcess::full()) {
+            return null;
+        }
+
         $last = $today->copy()->startOfMonth()->subMonthNoOverflow();
 
         if (PeriodLock::query()->where('year', $last->year)->where('month', $last->month)->exists()) {
