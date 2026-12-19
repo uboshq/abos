@@ -745,6 +745,11 @@ return [
             'beauty::menu.day_end' => ['reports', 'moon'],
             'beauty::menu.liability_report' => ['reports', 'piggy-bank'],
             'beauty::menu.expiry_report' => ['reports', 'calendar-x'],
+            'beauty::menu.rc_bookings' => ['reports', 'calendar-check'],
+            'beauty::menu.rc_prepaid_sold' => ['reports', 'receipt-text'],
+            'beauty::menu.rc_commission' => ['reports', 'percent'],
+            'beauty::menu.rc_by_brand' => ['reports', 'tags'],
+            'beauty::menu.group_report' => ['reports', 'building-2'],
         ],
         // ⭐ সার্ভিস ম্যানেজমেন্ট (১৬ ডিসেম্বর ২০২৬) — শুরু → জব কার্ড → ফেরত/দাবি → মজুদ → তালিকা → রিপোর্ট → সেটিংস
         'service' => [

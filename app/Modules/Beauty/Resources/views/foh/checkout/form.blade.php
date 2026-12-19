@@ -4,6 +4,7 @@
 
     <x-ui.page-header :title="__('beauty::foh.checkout.title').' · '.($ticket ? $ticket->token() : __('beauty::foh.today.booking'))" :subtitle="__('beauty::foh.checkout.hint')" />
 
+    @include('beauty::foh._settle-stuck')
     <form method="POST" action="{{ $ticket ? route('beauty.checkout.store', $ticket->public_id) : route('beauty.checkout.booking.store', $booking->public_id) }}" data-beauty-checkout class="space-y-4">
         @csrf
         @if ($booking)
@@ -17,7 +18,7 @@
                     <div class="mb-2" data-checkout-guest>
                         <x-ui.select name="guest" :label="__('beauty::foh.group.bill_for')" :options="collect($guests)->mapWithKeys(fn ($g) => [$g => $g])->all()"
                                      :selected="old('guest')" :placeholder="__('beauty::foh.group.all_guests')" />
-                        @error('guest') <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+                        @error('guest') <p role="alert" class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
                     </div>
                 @endif
                 <ul class="divide-y divide-(--color-border) text-sm">
@@ -31,7 +32,7 @@
                                                  :selected="old('prepaid.'.$l['id'])" :placeholder="__('beauty::prepaid.pay_at_counter')" />
                                 </div>
                             @endif
-                            @error('prepaid.'.$l['id']) <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+                            @error('prepaid.'.$l['id']) <p role="alert" class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
                         </li>
                     @endforeach
                 </ul>
@@ -41,7 +42,7 @@
                         {{ __('beauty::prepaid.at_counter', ['gift' => \App\Core\Support\Money::format($balances['gift_cards']), 'points' => $balances['points']]) }}
                     </p>
                 @endif
-                @error('services') <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+                @error('services') <p role="alert" class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
             </section>
         @else
         <section data-boxed data-checkout-services class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
@@ -58,7 +59,7 @@
                     </div>
                 @endfor
             </div>
-            @error('services') <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+            @error('services') <p role="alert" class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
         </section>
         @endif
 
@@ -75,7 +76,7 @@
                     </div>
                 @endfor
             </div>
-            @error('products') <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+            @error('products') <p role="alert" class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
         </section>
 
         <section data-boxed data-checkout-tips class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
@@ -91,15 +92,15 @@
                     @endif
                 @endfor
             </div>
-            @error('tips') <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
-            @error('money_account_id') <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+            @error('tips') <p role="alert" class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+            @error('money_account_id') <p role="alert" class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
         </section>
 
         <div class="flex flex-wrap items-end gap-3">
             <div class="w-60"><x-ui.select name="warehouse_id" :label="__('beauty::foh.checkout.warehouse')" :options="$warehouses" :selected="old('warehouse_id', array_key_first($warehouses))" /></div>
             <x-ui.button type="submit">{{ __('beauty::foh.checkout.submit') }}</x-ui.button>
         </div>
-        @error('state') <p class="text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+        @error('state') <p role="alert" class="text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
     </form>
 
     @if ($booking && ($records ?? []) !== [])
@@ -134,7 +135,7 @@
                                         :value="$l['shares'][$i]['share_percent'] ?? ''" />
                         @endfor
                     </div>
-                    @error('share_'.$l['public_id']) <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+                    @error('share_'.$l['public_id']) <p role="alert" class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
                     <div class="mt-2"><x-ui.button type="submit" data-share-save>{{ __('beauty::foh.shares.save') }}</x-ui.button></div>
                 </form>
             @endforeach
@@ -145,7 +146,7 @@
         {{-- ⓘ বিল কাউন্টারে না নিয়ে গ্রাহক ফোনে দিতে চাইলে — আলাদা ফর্ম (ফর্মের ভেতরে ফর্ম চলে না) --}}
         <section data-boxed data-checkout-pay-link class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
             <h2 class="mb-2 font-semibold">{{ __('beauty::foh.pay_link.title') }}</h2>
-            @error('amount') <p class="mb-2 text-(--color-danger)" data-pay-link-error>{{ $message }}</p> @enderror
+            @error('amount') <p role="alert" class="mb-2 text-(--color-danger)" data-pay-link-error>{{ $message }}</p> @enderror
             @if (session('beauty_pay_link'))
                 <p class="mb-2 text-(--color-success)" role="status" data-pay-link-sent>{{ session('status') }} <span class="break-all text-(--color-ink-muted)">{{ session('beauty_pay_link') }}</span></p>
             @endif

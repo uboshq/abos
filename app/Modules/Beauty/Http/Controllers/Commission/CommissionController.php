@@ -63,8 +63,11 @@ final class CommissionController extends Controller implements HasMiddleware
         $page = $rows->paginate(PerPage::of())->withQueryString();
         $people = Professional::query()->whereIn('id', $page->getCollection()->pluck('professional_id'))->get(['id', 'display_name', 'engagement'])->keyBy('id');
 
+        // ⓘ মাসের লক্ষ্য কতটা হলো — মাস বন্ধের একই মাপে ([[CommissionEngine::target()]])
+        $targets = $page->getCollection()->mapWithKeys(fn ($r): array => [(int) $r->professional_id => $this->engine->target((int) $r->professional_id, $period)])->all();
+
         return view('beauty::commission.index', ['menu' => $this->menu->forUser($request->user()), 'period' => $period, 'rows' => $page,
-            'grand' => $grand, 'people' => $people, 'all' => $all]);
+            'grand' => $grand, 'people' => $people, 'all' => $all, 'targets' => $targets]);
     }
 
     public function statement(Request $request, Professional $professional): View

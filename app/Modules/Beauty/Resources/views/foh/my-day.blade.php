@@ -10,7 +10,7 @@
     @if (session('status')) <p class="mb-3 text-sm text-(--color-success)" role="status">{{ session('status') }}</p> @endif
     {{-- plan row 18 - her bookings in her phone calendar --}}
     <p class="mb-3 text-sm"><a href="{{ route('beauty.my_calendar') }}" class="inline-flex min-h-6 items-center underline" data-my-calendar-link>{{ __('beauty::booking.staff_calendar.link') }}</a></p>
-    @error('state') <p class="mb-3 text-sm text-(--color-danger)">{{ $message }}</p> @enderror
+    @error('state') <p role="alert" class="mb-3 text-sm text-(--color-danger)">{{ $message }}</p> @enderror
 
     @if ($next)
         {{-- ⭐ পরের গ্রাহক — আগের নোট, ফর্মুলা, অ্যালার্জির লাল দাগ (লেখা কেবল গোপন অংশের চাবিতে) --}}
@@ -81,6 +81,17 @@
         <h2 class="mb-2 font-semibold">{{ __('beauty::foh.my_day.month') }}</h2>
         <p><span>{{ __('beauty::foh.my_day.commission') }}</span> <b class="tabular-nums" data-my-commission-amount>৳{{ \App\Core\Support\Money::format($month['commission']) }}</b></p>
         <p><span>{{ __('beauty::foh.my_day.pool_tips') }}</span> <b class="tabular-nums" data-my-pool-tips>৳{{ \App\Core\Support\Money::format($month['tips']) }}</b></p>
+        @if (! empty($target))
+            {{-- ⭐ মাসের লক্ষ্য — কতটা হলো, কত বাকি, পেলে কত বোনাস (পরিকল্পনা §13-64) --}}
+            <div data-my-target class="mt-3">
+                <p><span>{{ __('beauty::foh.my_day.target') }}</span>
+                    <b class="tabular-nums">৳{{ \App\Core\Support\Money::format($target['base']) }} / ৳{{ \App\Core\Support\Money::format($target['target']) }} ({{ $target['percent'] }}%)</b></p>
+                <progress class="mt-1 w-full" max="100" value="{{ min(100, (float) $target['percent']) }}" aria-label="{{ __('beauty::foh.my_day.target') }}">{{ $target['percent'] }}%</progress>
+                <p class="text-(--color-ink-muted)">{{ $target['met']
+                    ? __('beauty::foh.my_day.target_met', ['bonus' => \App\Core\Support\Money::format($target['bonus'])])
+                    : __('beauty::foh.my_day.target_left', ['left' => \App\Core\Support\Money::format($target['left']), 'bonus' => \App\Core\Support\Money::format($target['bonus'])]) }}</p>
+            </div>
+        @endif
     </section>
     @endif
 </x-layouts.app>

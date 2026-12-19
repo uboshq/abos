@@ -8,18 +8,18 @@ use App\Core\Engines\Prepaid\PrepaidEngine;
 use App\Core\Engines\Prepaid\PrepaidRefused;
 use App\Core\Engines\Prepaid\UseLine;
 use App\Modules\Beauty\Models\AppointmentLine;
+use App\Modules\Beauty\Models\BillLine;
 use App\Modules\Beauty\Models\PrepaidUse;
-use App\Modules\Beauty\Models\Service;
-use App\Modules\Sales\Models\SalesInvoiceLine;
 use App\Modules\Sales\Models\SalesReturn;
 
 /**
  * ⭐ বিল ফেরত হলে আগাম থেকে দেওয়া সেবা ফেরে (abos-64-এর review, CO ১৯ ডিসেম্বর ২০২৬) — প্যাকেজের সেশন বা ওয়ালেটের টাকা
  *   ফেরে, আয়ের ভাউচার উল্টায়: [[PrepaidEngine::reverse()]] (একবারই — একটা ব্যবহার একবারই ফেরে)।
  *
- * ⓘ বিলের লাইন ↔ বুকিংয়ের লাইন: চেকআউট সেবার লাইনগুলো বুকিংয়ের লাইনের ক্রমেই প্রথমে বসায় (`BeautyCheckout::billBooking`),
- *   তাই ক্রমে জোড়া, পণ্য মিলিয়ে; না মিললে জোড়া নয় (ভুল সেবা ফেরানোর চেয়ে না-ফেরানো ভালো, খবর ডেস্কে হাতে)।
- * ⓘ ফেরত-লাইন মূল বিলের লাইন না জানলে: সেই পণ্যের আগাম-দেওয়া লাইন, ক্রমে, ফেরতের পরিমাণ যতটা।
+ * ⓘ বিলের লাইন ↔ বুকিংয়ের লাইন: `bw_bill_lines.appointment_line_id` — চেকআউট প্রতিটা বুকিং-লাইনের নিজের সারি রাখে
+ *   (abos-64-এর 255238e5d)। ⛔ আগে ক্রমে জোড়া হত — কাউন্টারে লাইনের ক্রম বদলালে ভুল সেশন ফিরত (CO, ১৯ ডিসেম্বর ২০২৬)।
+ *   সারি না থাকলে (পুরনো বিল) জোড়া নয় — ভুল সেবা ফেরানোর চেয়ে না-ফেরানো ভালো, খবর ডেস্কে হাতে।
+ * ⓘ ফেরত-লাইন মূল বিলের লাইন না জানলে: সেই পণ্যের আগাম-দেওয়া লাইন (পণ্য বিলের সারি থেকে), ফেরতের পরিমাণ যতটা।
  * ⓘ জিনিস বন্ধ বা মেয়াদ-পেরোনো হলে ইঞ্জিন নিজে টাকা অন্যান্য আয়ে নেয়, জিনিস খোলে না।
  */
 final class PrepaidReturns
@@ -36,19 +36,21 @@ final class PrepaidReturns
         }
 
         $invoiceId = (int) $return->sales_invoice_id;
-        $booked = AppointmentLine::query()->where('sales_invoice_id', $invoiceId)->orderBy('starts_at')->orderBy('id')->get(['id', 'service_id', 'prepaid_pick']);
+        $booked = AppointmentLine::query()->where('sales_invoice_id', $invoiceId)->orderBy('starts_at')->orderBy('id')
+            ->get(['id', 'service_id', 'prepaid_pick'])->keyBy('id');
         if ($booked->whereNotNull('prepaid_pick')->isEmpty()) {
             return 0;
         }
 
-        $billLines = SalesInvoiceLine::query()->where('sales_invoice_id', $invoiceId)->orderBy('line_no')->orderBy('id')->get(['id', 'product_id'])->values();
+        // ⭐ বিলের সারি থেকে সরাসরি — বিলের লাইন => বুকিংয়ের লাইন, আর বুকিংয়ের লাইনের পণ্য
         $byInvoiceLine = [];
         $productOf = [];
-        foreach ($booked->values() as $i => $line) {
-            $productOf[(int) $line->id] = (int) Service::query()->whereKey($line->service_id)->value('product_id');
-            $row = $billLines->get($i);
-            if ($row !== null && (int) $row->product_id === $productOf[(int) $line->id]) {
-                $byInvoiceLine[(int) $row->id] = $line;
+        foreach (BillLine::query()->where('sales_invoice_id', $invoiceId)->whereNotNull('appointment_line_id')
+            ->get(['sales_invoice_line_id', 'appointment_line_id', 'product_id']) as $row) {
+            $line = $booked->get((int) $row->appointment_line_id);
+            if ($line !== null) {
+                $byInvoiceLine[(int) $row->sales_invoice_line_id] = $line;
+                $productOf[(int) $line->id] = (int) $row->product_id;
             }
         }
 

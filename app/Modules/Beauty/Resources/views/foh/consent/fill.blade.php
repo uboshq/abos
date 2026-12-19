@@ -22,7 +22,7 @@
                         @foreach (['no', 'yes'] as $a)
                             <label class="mr-4 inline-flex items-center gap-1"><input type="radio" name="answers[{{ $q['key'] }}]" value="{{ $a }}" @checked(old('answers.'.$q['key']) === $a)> {{ __('beauty::foh.consent.'.$a) }}</label>
                         @endforeach
-                        @error('answers.'.$q['key']) <p class="text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+                        @error('answers.'.$q['key']) <p role="alert" class="text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
                     </fieldset>
                 @endforeach
                 @if ($consent->form?->photo_question)
@@ -36,7 +36,7 @@
                         x-on:pointerdown="down" x-on:pointermove="move" x-on:pointerup="up" x-on:pointerleave="up"></canvas>
                     <input type="hidden" name="signature" x-ref="out">
                     <button type="button" class="mt-1 text-xs font-medium text-(--color-link) hover:underline" x-on:click="clear()">{{ __('beauty::foh.consent.sign_clear') }}</button>
-                    @error('signature') <p class="text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+                    @error('signature') <p role="alert" class="text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
                 </div>
                 <x-ui.button type="submit">{{ __('beauty::foh.consent.submit') }}</x-ui.button>
             </form>

@@ -53,6 +53,12 @@ $menu = [
         // ⭐ আগাম দায় (খাতার সাথে) আর মেয়াদ — একই পাতার ভাগ, নিজের চাবিতে
         ['label' => 'beauty::menu.liability_report', 'icon' => 'wallet', 'route' => 'beauty.report.index', 'route_params' => ['tab' => 'liability'], 'permission' => 'beauty.report.prepaid'],
         ['label' => 'beauty::menu.expiry_report', 'icon' => 'clock', 'route' => 'beauty.report.index', 'route_params' => ['tab' => 'expiry'], 'permission' => 'beauty.report.prepaid'],
+        // ⭐ রিপোর্ট সেন্টারের তিনটা — সূচি করে ইমেইলে (পরিকল্পনা §13-80); স্লাগ [[BeautyReportCenterController::SLUGS]]-এর হুবহু
+        ['label' => 'beauty::menu.rc_bookings', 'icon' => 'calendar-check', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'bookings'], 'permission' => 'beauty.report.view'],
+        ['label' => 'beauty::menu.rc_prepaid_sold', 'icon' => 'receipt-text', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'prepaid-sold'], 'permission' => 'beauty.report.view'],
+        ['label' => 'beauty::menu.group_report', 'icon' => 'building-2', 'route' => 'beauty.report.group', 'permission' => 'beauty.report.view'],
+        ['label' => 'beauty::menu.rc_by_brand', 'icon' => 'tags', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'by-brand'], 'permission' => 'beauty.report.view'],
+        ['label' => 'beauty::menu.rc_commission', 'icon' => 'percent', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'commission'], 'permission' => 'beauty.commission.view'],
     ],
 ];
 
@@ -111,6 +117,8 @@ return [
         'beauty.commission.view',
         'beauty.commission.approve',
         'beauty.consent.view_sensitive',
+        // ⭐ পুরনো খাতার প্যাকেজের বাকি আমদানি — খাতায় খোলা জের বসায় (পরিকল্পনা §৭-১৮; [[PackageBalanceImporter]])
+        'beauty.package.import',
         'beauty.franchise.view',
         'beauty.franchise.manage',
         'beauty.franchise.royalty',
@@ -133,6 +141,11 @@ return [
 
     'menu' => $menu,
 
+    // ⭐ রিপোর্ট সেন্টারে নিবন্ধন — সূচি, রপ্তানি, ফোন একই সংজ্ঞা থেকে ([[BeautyCenterReports]])
+    'reports' => [
+        \App\Modules\Beauty\Reports\BeautyCenterReports::class,
+    ],
+
     /*
      * ⭐ Core ইঞ্জিনের দরজা — ইঞ্জিন এক জায়গায় (Core), টেবিল এখানে (মালিক, ১৯ ডিসেম্বর ২০২৬: "ইঞ্জিন দিয়ে চালাও সব কিছু, সেন্ট্রালি")।
      */
@@ -141,6 +154,17 @@ return [
     'events' => [
         \App\Core\Events\PrepaidUseReversed::class,
     ],
+    /* ⭐ গ্রাহকের তথ্যের অনুরোধে বিউটির ভাগ — অ্যালার্জি, ফর্মুলা, সম্মতিপত্র, ছবি, রিভিউ (পরিকল্পনা ৪৩; [[BeautyPersonalData]]) */
+    'personal_data' => [
+        \App\Modules\Beauty\Customers\BeautyPersonalData::class,
+    ],
+
+    /* ⭐ পুরনো সেলুনের খাতা — অতিথি আর প্যাকেজের বাকি, Core-এর ইমপোর্টে (আগে দেখা, ভুল সারির তালিকা; পরিকল্পনা §৭-১৮, ১৯ ডিসেম্বর ২০২৬) */
+    'imports' => [
+        'beauty_guests' => \App\Modules\Beauty\Imports\GuestImporter::class,
+        'beauty_packages' => \App\Modules\Beauty\Imports\PackageBalanceImporter::class,
+    ],
+
     'listeners' => [
         // ⛔ আবার বাঁধা সবার আগে — কমিশন তার পরে "কে করলেন" পড়ে (দুটোই sync)
         \App\Modules\Sales\Events\InvoiceConfirmed::class => [\App\Modules\Beauty\Listeners\RebindWhoDidItWhenTheBillIsConfirmed::class, \App\Modules\Beauty\Listeners\SettleTheSalonBillWhenItIsConfirmed::class, \App\Modules\Beauty\Listeners\EarnCommissionWhenTheBillIsPaid::class],
@@ -235,7 +259,9 @@ return [
         ['key' => 'beauty.offer.winback.valid_days', 'label' => 'beauty::settings.offer_winback_valid_days', 'type' => 'integer', 'default' => 30, 'group' => 'beauty'],
         ['key' => 'beauty.freelance_wht_percent', 'label' => 'beauty::settings.freelance_wht_percent', 'type' => 'string', 'default' => '0', 'group' => 'beauty'],
         // ⓘ নমুনা সালন একবারই বসেছে কি না ([[BeautyDemoSeeder::MARK]]) — কমান্ড লেখে, কেউ হাতে বদলায় না
-        ['key' => 'beauty.demo_seeded_at', 'label' => 'beauty::settings.demo_seeded_at', 'type' => 'string', 'default' => '', 'group' => 'beauty'],
+        // ⓘ বসায় কেবল `beauty:demo` — সেটিংসের পাতায় লেখার ঘর নয় (CO 19 ডিসেম্বর; owned_by: পাতা আঁকে না, পাঠালে স্পষ্ট "না")
+        ['key' => 'beauty.demo_seeded_at', 'label' => 'beauty::settings.demo_seeded_at', 'type' => 'string', 'default' => '', 'group' => 'beauty',
+            'owned_by' => 'beauty.demo', 'owned_where' => 'beauty::settings.demo_seeded_where'],
     ],
     // ⓘ নামওয়ালা মাস্টারের নকল-পাহারা ([[EveryMasterNamesItsDuplicateGuardTest]])
     'duplicates' => [

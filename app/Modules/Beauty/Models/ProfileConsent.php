@@ -22,7 +22,10 @@ class ProfileConsent extends Model
 
     public const CHANNELS = ['sms', 'email', 'whatsapp', 'photo'];
 
-    public const SOURCES = ['reception', 'online', 'phone', 'paper'];
+    /** ⓘ পুরনো খাতার আমদানি থেকে ([[GuestImporter]]) — হাতের পথে (API/ফর্ম) বাছা যায় না */
+    public const IMPORT = 'import';
+
+    public const SOURCES = ['reception', 'online', 'phone', 'paper', self::IMPORT];
 
     protected $table = 'bw_profile_consents';
 

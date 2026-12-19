@@ -49,6 +49,7 @@ return [
     'active' => 'Active',
     'person_rates' => 'Each person',
     'f' => [
+        'target_progress' => 'Target progress',
         'professional' => 'Person', 'engagement' => 'Type', 'sales' => 'Sales', 'bonus' => 'Bonus', 'tips' => 'Tips', 'freelance' => 'Freelance',
         'rent' => 'Chair rent', 'total' => 'Total', 'open' => 'Open', 'source' => 'From', 'ref' => 'Reference', 'base' => 'Base', 'amount' => 'Amount',
         'state' => 'State', 'paid_ref' => 'Paid with', 'date' => 'Date', 'name' => 'Plan name', 'service' => 'Service', 'product' => 'Product',

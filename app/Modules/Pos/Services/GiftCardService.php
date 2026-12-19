@@ -59,6 +59,31 @@ final class GiftCardService
         });
     }
 
+    /**
+     * ⭐ পুরনো ব্যবস্থার কার্ড — নম্বর আর বাকি টাকা যেমন ছিল (আমদানি, বিউটি পরিকল্পনা §৭-১৮; ১৯ ডিসেম্বর ২০২৬; [[GiftCardOpeningImporter]])।
+     * ⓘ খাতায় খোলা জের: ক্রেডিট ২১৫১ / ডেবিট খোলা মূলধন ([[OpeningBalanceService::forLiability()]]) — কেউ আজ টাকা দেননি।
+     * ⛔ নম্বর কোম্পানিতে একটাই (টেবিলের অনন্য চাবি) — একই কার্ড দুবার বসে না।
+     */
+    public function opening(string $code, string $amount, ?Customer $customer, ?string $expiresOn, ?int $branchId): GiftCard
+    {
+        $amount = $this->amount($amount);
+
+        return DB::transaction(function () use ($code, $amount, $customer, $expiresOn, $branchId): GiftCard {
+            $card = GiftCard::query()->create([
+                'company_id' => CompanyContext::id(), 'branch_id' => $branchId, 'kind' => GiftCard::GIFT, 'code' => trim($code),
+                'customer_id' => $customer?->id, 'amount' => $amount, 'balance' => $amount, 'status' => GiftCard::ACTIVE,
+                'expires_on' => $expiresOn, 'note' => __('pos::gift.opening_note'), 'created_by' => auth()->id(),
+            ]);
+            app(\App\Modules\Accounts\Services\OpeningBalanceService::class)->forLiability(
+                'pos_gift_card', (int) $card->id, $card->code, $amount, StandardChart::GIFT_CARD_LIABILITY, null, $branchId);
+
+            $this->move($card, GiftCardMove::ISSUE, $amount, null, null, __('pos::gift.opening_note'));
+            $card->auditAction('gift_card_opening', __('pos::gift.audit', ['code' => $card->code, 'amount' => $amount]));
+
+            return $card;
+        });
+    }
+
     /** স্টোর ক্রেডিট — নামের ক্রেতার নিজের জমা (অগ্রিম/ফেরতের পাওনা) কার্ডে তুলে দেওয়া */
     public function credit(Customer $customer, string $amount, ?string $expiresOn, string $note): GiftCard
     {
