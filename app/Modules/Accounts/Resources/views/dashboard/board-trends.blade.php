@@ -7,18 +7,20 @@
     $short = fn (string $v) => \App\Modules\Accounts\Dashboard\AccountsBoard::short($v);
     $monthShort = __('accounts::board.months_short');
     $typePaint = ['receipt' => 'var(--color-dash-10b981)', 'payment' => 'var(--color-dash-f97316)', 'expense' => 'var(--color-dash-ef4444)', 'journal' => 'var(--color-dash-6366f1)', 'contra' => 'var(--color-dash-06b6d4)'];
-    $dayTotal = fn (array $d) => array_reduce($d['by'], fn (float $c, string $v) => $c + (float) $v, 0.0);
-    $peak = max(1.0, ...array_map($dayTotal, $flow['days']));
+    // ⓘ money stays in bcmath; only the drawing (heights, points) leaves it as a rounded string
+    $dayTotal = fn (array $d) => array_reduce($d['by'], fn (string $c, $v) => bcadd($c, (string) $v, 4), '0');
+    $larger = fn (string $a, string $b) => bccomp($a, $b, 4) >= 0 ? $a : $b;
+    $peak = array_reduce(array_map($dayTotal, $flow['days']), $larger, '1');
     $ticks = array_values(array_filter($flow['days'], fn ($d, $i) => $i % 7 === 0 || $i === count($flow['days']) - 1, ARRAY_FILTER_USE_BOTH));
 
     $pts = $ie;
-    $hi = max(1.0, ...array_map(fn ($m) => max((float) $m['income'], (float) $m['expense']), $pts));
+    $hi = array_reduce($pts, fn (string $c, $m) => $larger($larger($c, (string) $m['income']), (string) $m['expense']), '1');
     // ⓘ যত মাস, তত ভাগে 20–340 জুড়ে — এখন গ্রাফের বোর্ডের আগের ছয় মাস ([[AccountsBoard::incomeVsExpense()]])
     $mx = fn (int $i) => round(20 + $i * 320 / max(1, count($pts) - 1), 1);
-    $my = fn (float $v) => round(196 - max(0, $v) / $hi * 180, 1);
-    $incomeLine = implode(' ', array_map(fn ($m, $i) => $mx($i).','.$my((float) $m['income']), $pts, array_keys($pts)));
-    $expenseLine = implode(' ', array_map(fn ($m, $i) => $mx($i).','.$my((float) $m['expense']), $pts, array_keys($pts)));
-    $incomeArea = 'M'.$mx(0).',196 '.implode(' ', array_map(fn ($m, $i) => 'L'.$mx($i).','.$my((float) $m['income']), $pts, array_keys($pts))).' L'.$mx(count($pts) - 1).',196 Z';
+    $my = fn (string $v) => \App\Core\Support\Money::round(bcsub('196', bcdiv(bcmul($larger($v, '0'), '180', 8), $hi, 8), 8), 1);
+    $incomeLine = implode(' ', array_map(fn ($m, $i) => $mx($i).','.$my((string) $m['income']), $pts, array_keys($pts)));
+    $expenseLine = implode(' ', array_map(fn ($m, $i) => $mx($i).','.$my((string) $m['expense']), $pts, array_keys($pts)));
+    $incomeArea = 'M'.$mx(0).',196 '.implode(' ', array_map(fn ($m, $i) => 'L'.$mx($i).','.$my((string) $m['income']), $pts, array_keys($pts))).' L'.$mx(count($pts) - 1).',196 Z';
 @endphp
 <div data-acc-board-trends style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; width: 100%">
     <section data-acc-flow style="grid-column: span 2; {{ $card }} gap: 0.625rem; border-top: 0.25rem solid var(--color-dash-6366f1)">
@@ -32,7 +34,7 @@
             @foreach ($flow['days'] as $d)
                 <div data-flow-day title="{{ \Illuminate\Support\Carbon::parse($d['date'])->day }} {{ $monthShort[\Illuminate\Support\Carbon::parse($d['date'])->month] }} · {{ $short((string) $dayTotal($d)) }}" style="flex: 1 1 0; display: flex; flex-direction: column-reverse; gap: 1px">
                     @foreach ($typePaint as $t => $c)
-                        @php $h = round((float) $d['by'][$t] / $peak * 240, 1); @endphp
+                        @php $h = \App\Core\Support\Money::round(bcdiv(bcmul((string) $d['by'][$t], '240', 8), $peak, 8), 1); @endphp
                         @if ($h > 0)<span style="height: {{ $h / 16 }}rem; background: {{ $c }}"></span>@endif
                     @endforeach
                 </div>
@@ -47,7 +49,7 @@
             @php
                 $c = $b['pct'] === null ? 'var(--color-dash-f59e0b)' : ($b['pct'] > 10 ? 'var(--color-dash-ef4444)' : ($b['pct'] > 0 ? 'var(--color-dash-f59e0b)' : 'var(--color-dash-6366f1)'));
                 $cText = $b['pct'] === null ? 'var(--color-dash-text-f59e0b)' : ($b['pct'] > 10 ? 'var(--color-dash-ef4444)' : ($b['pct'] > 0 ? 'var(--color-dash-text-f59e0b)' : 'var(--color-dash-text-6366f1)')); // ⓘ লেখার রং (৮ ডিসেম্বর ২০২৬)
-                $w = bccomp($b['last'], '0', 4) > 0 ? min(100, round((float) $b['now'] / (float) $b['last'] * 75)) : 100;
+                $w = bccomp($b['last'], '0', 4) > 0 ? min(100, (int) \App\Core\Support\Money::round(bcdiv(bcmul($b['now'], '75', 8), $b['last'], 8), 0)) : 100;
             @endphp
             <div data-bullet style="display: flex; flex-direction: column; gap: 3px">
                 <span style="display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.75rem"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ $b['name'] }}</span><b style="flex: none; color: {{ $cText }}">{{ $b['pct'] === null ? __('accounts::board.r5.new') : ($b['pct'] > 0 ? '▲ ' : ($b['pct'] < 0 ? '▼ ' : '— ')).abs($b['pct']).'%' }}</b></span>
