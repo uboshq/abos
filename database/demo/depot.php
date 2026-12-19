@@ -57,7 +57,7 @@ for ($day = -60; $day <= 0; $day++) {
                     $lines[] = [$p, in_array($p, ['FM-004', 'FM-016'], true) ? 600 : 120];
                 }
             }
-            $story[] = ['day' => $day, 'do' => 'purchase', 'supplier' => $sup, 'lines' => $lines, 'paid' => $k % 2 === 0 ? 'all' : 0];
+            $story[] = ['day' => $day, 'do' => 'purchase', 'supplier' => $sup, 'lines' => $lines, 'paid' => 0]; // ⓘ বড় চালান বাকিতে — পরিশোধ ব্যাংকে, নিচে (টিলে এত নগদ থাকে না)
         }
     }
 
@@ -75,15 +75,15 @@ for ($day = -60; $day <= 0; $day++) {
     // দিনে একটা কাউন্টার-বিক্রি (ডিপোর গেটে খুচরা ক্রেতা, নগদে)
     $story[] = ['day' => $day, 'do' => 'sale', 'lines' => [[$products[$n % count($products)][0], 2]], 'paid' => 'all'];
 
-    // সপ্তাহে দুই দোকান থেকে আদায় (একটা ব্যাংকে)
-    if ($n % 7 === 5) {
-        $story[] = ['day' => $day, 'do' => 'collect', 'customer' => $shops[$n % count($shops)], 'amount' => '6000'];
-        $story[] = ['day' => $day, 'do' => 'collect', 'customer' => $shops[($n + 3) % count($shops)], 'amount' => '4500', 'method' => 'bank'];
+    // রোজ দুই দোকান থেকে আদায় (SR-এর হাতে নগদ, একটা ব্যাংকে) — বাকি যেন মেয়াদ না পেরোয়
+    if ($n > 0) {
+        $story[] = ['day' => $day, 'do' => 'collect', 'customer' => $shops[$n % count($shops)], 'amount' => '7000'];
+        $story[] = ['day' => $day, 'do' => 'collect', 'customer' => $shops[($n + 4) % count($shops)], 'amount' => '6000', 'method' => 'bank'];
     }
 
     // প্রিন্সিপালকে পরিশোধ
-    if ($n % 10 === 7) {
-        $story[] = ['day' => $day, 'do' => 'pay', 'supplier' => ['S-002', 'S-004'][intdiv($n, 10) % 2], 'amount' => '25000', 'method' => 'bank'];
+    if ($n % 5 === 4) {
+        $story[] = ['day' => $day, 'do' => 'pay', 'supplier' => ['S-001', 'S-002', 'S-003', 'S-004', 'S-005'][intdiv($n, 5) % 5], 'amount' => '40000', 'method' => 'bank'];
     }
 
     // মাসের খরচ
@@ -111,7 +111,7 @@ return [
     'kind' => 'depot',
 
     'company' => [
-        'code' => 'DEMODEPOT', 'name_en' => 'Meghna Consumer Distribution Ltd', 'name_bn' => 'মেঘনা কনজিউমার ডিস্ট্রিবিউশন লিমিটেড',
+        'code' => 'DEMOFMCG', 'name_en' => 'Meghna Consumer Distribution Ltd', 'name_bn' => 'মেঘনা কনজিউমার ডিস্ট্রিবিউশন লিমিটেড',
         'address_en' => 'Plot 14, Tejgaon Industrial Area, Dhaka', 'address_bn' => 'প্লট ১৪, তেজগাঁও শিল্প এলাকা, ঢাকা',
         'phone' => '01000700000', 'email' => 'depot@demo.invalid', 'bin' => null,
         'business_kind' => 'distributor',
@@ -149,14 +149,14 @@ return [
     ],
 
     'customers' => [
-        ['code' => 'C-001', 'name_en' => 'Bismillah General Store', 'name_bn' => 'বিসমিল্লাহ জেনারেল স্টোর', 'phone' => '01000710001', 'address_en' => 'Tejkunipara, Tejgaon, Dhaka', 'credit_limit' => '80000', 'credit_days' => 15, 'opening_due' => '12500', 'type' => 'RETAILER'],
-        ['code' => 'C-002', 'name_en' => 'Maa Enterprise', 'name_bn' => 'মা এন্টারপ্রাইজ', 'phone' => '01000710002', 'address_en' => 'Karwan Bazar, Dhaka', 'credit_limit' => '150000', 'credit_days' => 21, 'opening_due' => '38000', 'type' => 'SUBDEALER'],
-        ['code' => 'C-003', 'name_en' => 'Rahman Departmental Store', 'name_bn' => 'রহমান ডিপার্টমেন্টাল স্টোর', 'phone' => '01000710003', 'address_en' => 'Moghbazar, Dhaka', 'credit_limit' => '100000', 'credit_days' => 15, 'opening_due' => '21000', 'type' => 'RETAILER'],
-        ['code' => 'C-004', 'name_en' => 'Shapla Mudi Ghar', 'name_bn' => 'শাপলা মুদি ঘর', 'phone' => '01000710004', 'address_en' => 'Tejturi Bazar, Dhaka', 'credit_limit' => '50000', 'credit_days' => 10, 'opening_due' => '7800', 'type' => 'RETAILER'],
-        ['code' => 'C-005', 'name_en' => 'New Al-Amin Traders', 'name_bn' => 'নিউ আল-আমিন ট্রেডার্স', 'phone' => '01000710005', 'address_en' => 'Malibagh, Dhaka', 'credit_limit' => '200000', 'credit_days' => 30, 'opening_due' => '54000', 'type' => 'SUBDEALER'],
-        ['code' => 'C-006', 'name_en' => 'Jonaki Store', 'name_bn' => 'জোনাকি স্টোর', 'phone' => '01000710006', 'address_en' => 'Nakhalpara, Dhaka', 'credit_limit' => '40000', 'credit_days' => 7, 'opening_due' => '0', 'type' => 'RETAILER'],
-        ['code' => 'C-007', 'name_en' => 'Bhai Bhai Store', 'name_bn' => 'ভাই ভাই স্টোর', 'phone' => '01000710007', 'address_en' => 'Rampura, Dhaka', 'credit_limit' => '60000', 'credit_days' => 15, 'opening_due' => '9400', 'type' => 'RETAILER'],
-        ['code' => 'C-008', 'name_en' => 'Sonar Bangla Super Store', 'name_bn' => 'সোনার বাংলা সুপার স্টোর', 'phone' => '01000710008', 'address_en' => 'Banasree, Dhaka', 'credit_limit' => '120000', 'credit_days' => 21, 'opening_due' => '26500', 'type' => 'RETAILER'],
+        ['code' => 'C-001', 'name_en' => 'Bismillah General Store', 'name_bn' => 'বিসমিল্লাহ জেনারেল স্টোর', 'phone' => '01000710001', 'address_en' => 'Tejkunipara, Tejgaon, Dhaka', 'credit_limit' => '80000', 'credit_days' => 60, 'opening_due' => '12500', 'type' => 'RETAILER'],
+        ['code' => 'C-002', 'name_en' => 'Maa Enterprise', 'name_bn' => 'মা এন্টারপ্রাইজ', 'phone' => '01000710002', 'address_en' => 'Karwan Bazar, Dhaka', 'credit_limit' => '150000', 'credit_days' => 60, 'opening_due' => '38000', 'type' => 'SUBDEALER'],
+        ['code' => 'C-003', 'name_en' => 'Rahman Departmental Store', 'name_bn' => 'রহমান ডিপার্টমেন্টাল স্টোর', 'phone' => '01000710003', 'address_en' => 'Moghbazar, Dhaka', 'credit_limit' => '100000', 'credit_days' => 60, 'opening_due' => '21000', 'type' => 'RETAILER'],
+        ['code' => 'C-004', 'name_en' => 'Shapla Mudi Ghar', 'name_bn' => 'শাপলা মুদি ঘর', 'phone' => '01000710004', 'address_en' => 'Tejturi Bazar, Dhaka', 'credit_limit' => '50000', 'credit_days' => 60, 'opening_due' => '7800', 'type' => 'RETAILER'],
+        ['code' => 'C-005', 'name_en' => 'New Al-Amin Traders', 'name_bn' => 'নিউ আল-আমিন ট্রেডার্স', 'phone' => '01000710005', 'address_en' => 'Malibagh, Dhaka', 'credit_limit' => '200000', 'credit_days' => 60, 'opening_due' => '54000', 'type' => 'SUBDEALER'],
+        ['code' => 'C-006', 'name_en' => 'Jonaki Store', 'name_bn' => 'জোনাকি স্টোর', 'phone' => '01000710006', 'address_en' => 'Nakhalpara, Dhaka', 'credit_limit' => '40000', 'credit_days' => 60, 'opening_due' => '0', 'type' => 'RETAILER'],
+        ['code' => 'C-007', 'name_en' => 'Bhai Bhai Store', 'name_bn' => 'ভাই ভাই স্টোর', 'phone' => '01000710007', 'address_en' => 'Rampura, Dhaka', 'credit_limit' => '60000', 'credit_days' => 60, 'opening_due' => '9400', 'type' => 'RETAILER'],
+        ['code' => 'C-008', 'name_en' => 'Sonar Bangla Super Store', 'name_bn' => 'সোনার বাংলা সুপার স্টোর', 'phone' => '01000710008', 'address_en' => 'Banasree, Dhaka', 'credit_limit' => '120000', 'credit_days' => 60, 'opening_due' => '26500', 'type' => 'RETAILER'],
     ],
 
     'suppliers' => [
@@ -176,7 +176,7 @@ return [
         ['code' => 'E-006', 'name_en' => 'Abdul Kader', 'mobile' => '01000730006', 'department' => 'Logistics', 'designation' => 'Delivery Man', 'branch' => 'GZP', 'gender' => 'male', 'joining_date' => '2024-05-20'],
     ],
 
-    'opening' => ['cash' => '500000'],
+    'opening' => ['cash' => '1500000'],
 
     'story' => $story,
 

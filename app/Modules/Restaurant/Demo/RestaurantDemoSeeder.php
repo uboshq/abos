@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Modules\Accounts\Services\CashTillService;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Inventory\Services\BatchService;
 use App\Modules\Inventory\Services\StockAdjustmentService;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\Inventory\Services\WarehouseService;
@@ -159,6 +160,77 @@ final class RestaurantDemoSeeder
     /** @var array<string, Product> */
     private array $products = [];
 
+    /**
+     * ⓘ নমুনার ফোনের শুরু — `restaurant:demo` আগের মতো 0171; Managio-র ধরন-ধরন ডেমো বিজনেসে 010 (CO, ২০ ডিসেম্বর ২০২৬) —
+     *   [[usePhonePrefix()]]। তালিকায় লেখা নম্বরগুলো (0171…) এখান দিয়েই যায়, শেষের অঙ্ক একই থাকে, নম্বর সবসময় ১১ অঙ্ক।
+     */
+    private string $phonePrefix = '0171';
+
+    public function usePhonePrefix(string $prefix): static
+    {
+        $this->phonePrefix = $prefix;
+
+        return $this;
+    }
+
+    /**
+     * ⓘ নমুনার কোন খাবার দোকানের নিজের পণ্য — নমুনার কোড => দোকানের পণ্য-কোড (ডেমো বিজনেসের ফাইলে একই খাবার আগেই আছে, যেমন
+     *   KACCHI => RD-KACCHI); তখন নতুন RDM- পণ্য নয়, ওটাই — নইলে মেনুতে একই কাচ্চি দুবার। সেবা-পণ্যে মজুদ বসানো হয় না।
+     *
+     * @var array<string, string>
+     */
+    private array $adopt = [];
+
+    /** @param  array<string, string>  $map */
+    public function adopt(array $map): static
+    {
+        $this->adopt = $map;
+
+        return $this;
+    }
+
+    /**
+     * ⓘ রেসিপি এই চালানোর জন্য — খাবার => [উপকরণ => পরিমাণ], চাবি নমুনার কোড (BIRYANI, I-RICE) বা দোকানের পণ্য-কোড (RD-MOROG,
+     *   RI-MUTTON); না দিলে নমুনার নিজের ([[self::RECIPES]])। ডেমো বিজনেসের মাটন কাচ্চি গরুর মাংসে রান্না হয় না।
+     *
+     * @var array<string, array<string, string>>|null
+     */
+    private ?array $recipes = null;
+
+    /** @param  array<string, array<string, string>>  $recipes */
+    public function useRecipes(array $recipes): static
+    {
+        $this->recipes = $recipes;
+
+        return $this;
+    }
+
+    /** ⓘ ডেমো বিজনেসের মূল শাখার গুদাম — ছাঁচ শুরুর মজুদ যেখানে রেখেছে; না দিলে নমুনার নিজের খোঁজ ([[warehouse()]]) */
+    private ?Warehouse $store = null;
+
+    public function useWarehouse(Warehouse $store): static
+    {
+        $this->store = $store;
+
+        return $this;
+    }
+
+    /** নমুনার কোড বা দোকানের পণ্য-কোড → পণ্য */
+    private function productFor(string $key): Product
+    {
+        return $this->products[$key] ?? Product::query()->where('code', $key)->firstOrFail();
+    }
+
+    private function phone(string $listed): string
+    {
+        if ($this->phonePrefix === '0171') {
+            return $listed;
+        }
+        $tail = substr($listed, 4);
+
+        return $this->phonePrefix.str_pad($tail, 11 - strlen($this->phonePrefix), '0', STR_PAD_LEFT);
+    }
+
     /** @var array<string, int> */
     private array $tables = [];
 
@@ -294,7 +366,8 @@ final class RestaurantDemoSeeder
             return 0;
         }
         $made = 0;
-        foreach (self::TODAY as $phone => [$guest, $party, $table]) {
+        foreach (self::TODAY as $listed => [$guest, $party, $table]) {
+            $phone = $this->phone((string) $listed);
             if (TableBooking::query()->where('guest_phone', $phone)->whereDate('starts_at', $at->toDateString())->exists()) {
                 continue;
             }
@@ -309,6 +382,10 @@ final class RestaurantDemoSeeder
     /** The branch's own store - made through Inventory's service when the branch has none. */
     private function warehouse(Company $company): Warehouse
     {
+        // ⓘ ডেমো বিজনেস যে গুদামে মাল রেখেছে সেটাই — অন্য খালি গুদাম ধরলে নমুনা সেখানে "মজুদ নেই" দেখে লট ছাড়া মাল ঢোকাতে চাইত
+        if ($this->store !== null) {
+            return $this->store;
+        }
         $branchId = (int) CompanyContext::branchId();
         $here = fn () => Warehouse::query()->withoutGlobalScopes(['user-warehouse', Warehouse::VIEWED_BRANCH])->where('branch_id', $branchId)->where('is_active', true);
 
@@ -321,10 +398,20 @@ final class RestaurantDemoSeeder
     private function catalogue(): void
     {
         foreach (self::DISHES as $code => [$en, $bn, , $price]) {
+            if (isset($this->adopt[$code])) {
+                $this->products[$code] = Product::query()->where('code', $this->adopt[$code])->firstOrFail();
+
+                continue;
+            }
             $this->products[$code] = Product::query()->firstOrCreate(['code' => self::PREFIX.$code],
                 ['name_en' => $en, 'name_bn' => $bn, 'is_service' => false, 'sale_price' => $price, 'status' => DocumentStatus::CONFIRMED, 'is_active' => true]);
         }
         foreach (self::INGREDIENTS as $code => [$en, $cost]) {
+            if (isset($this->adopt[$code])) {
+                $this->products[$code] = Product::query()->where('code', $this->adopt[$code])->firstOrFail();
+
+                continue;
+            }
             $this->products[$code] = Product::query()->firstOrCreate(['code' => self::PREFIX.$code],
                 ['name_en' => $en, 'is_service' => false, 'sale_price' => '0', 'status' => DocumentStatus::CONFIRMED, 'is_active' => true]);
         }
@@ -344,17 +431,30 @@ final class RestaurantDemoSeeder
             }
         }
         foreach ($costs as $code => $cost) {
+            /*
+             * ⓘ দোকানের নিজের পণ্য (ডেমো বিজনেসের ফাইল, [[adopt()]]) — তার মজুদ ফাইলের (শুরুর লট, ক্রয়); এখানে ভরা নয়: গল্প তাক
+             *   খালি করে ফেললে লট নম্বর ছাড়া ২০০টা ঢোকাতে চাইত (mgo রান: "Mineral water … লট নম্বরটা লিখতে হবে")। সেবা-খাবারে মজুদই নেই।
+             */
+            if (isset($this->adopt[$code]) || (bool) $this->products[$code]->is_service) {
+                continue;
+            }
             if (bccomp(app(StockService::class)->floorQty($this->products[$code], $this->warehouse), '0', 4) > 0) {
                 continue;
             }
-            app(StockAdjustmentService::class)->settle($this->products[$code], $this->warehouse, '200', $reason, null, null, $cost);
+            // ⓘ a lot-tracked good (a demo business's own drinks and raw stock) comes in with its lot - "no goods in without a lot"
+            //   ([[OpeningStockService]]'s rule; mgo restaurant run, CO 20 Dec 2026: "Mineral water 500ml ... lot number")
+            $product = $this->products[$code];
+            $lot = $product->track_batch
+                ? app(BatchService::class)->receive($product, 'DEMO-SHELF-'.$code, now()->addDays(180)->toDateString())
+                : null;
+            app(StockAdjustmentService::class)->settle($product, $this->warehouse, '200', $reason, null, null, $cost, $lot);
         }
     }
 
     private function recipes(): void
     {
-        foreach (self::RECIPES as $dish => $lines) {
-            $recipe = Recipe::query()->firstOrCreate(['product_id' => $this->products[$dish]->id],
+        foreach ($this->recipes ?? self::RECIPES as $dish => $lines) {
+            $recipe = Recipe::query()->firstOrCreate(['product_id' => $this->productFor($dish)->id],
                 ['company_id' => CompanyContext::id(), 'kind' => Recipe::TO_ORDER, 'yield_qty' => '1', 'is_active' => true, 'note' => 'demo']);
             if ($recipe->lines()->exists()) {
                 continue;
@@ -362,7 +462,7 @@ final class RestaurantDemoSeeder
             $sort = 0;
             foreach ($lines as $ingredient => $qty) {
                 RecipeLine::query()->create(['company_id' => CompanyContext::id(), 'recipe_id' => $recipe->id,
-                    'product_id' => $this->products[$ingredient]->id, 'qty' => $qty, 'waste_pct' => '0', 'sort' => $sort++]);
+                    'product_id' => $this->productFor($ingredient)->id, 'qty' => $qty, 'waste_pct' => '0', 'sort' => $sort++]);
             }
         }
     }
@@ -403,7 +503,7 @@ final class RestaurantDemoSeeder
             $order = RestOrder::query()->where('note', $key)->first();
             if ($order === null) {
                 $order = $this->orders->open(['kind' => $kind, 'table_id' => $table === null ? null : $this->tables[$table],
-                    'covers' => $kind === RestOrder::DINE_IN ? 2 + $n % 3 : 1, 'guest_name' => $guest, 'guest_phone' => sprintf('0171555%04d', 800 + $n),
+                    'covers' => $kind === RestOrder::DINE_IN ? 2 + $n % 3 : 1, 'guest_name' => $guest, 'guest_phone' => $this->phone(sprintf('0171555%04d', 800 + $n)),
                     'delivery_address' => $address, 'note' => $key], $by);
                 foreach ($lines as $dish => $qty) {
                     $this->orders->addLine($order, $this->products[$dish], (string) $qty, $dish === 'SOUP' || $dish === 'ROLL' ? 1 : 2, null, $by);
@@ -444,7 +544,8 @@ final class RestaurantDemoSeeder
     private function bookings(User $by): int
     {
         $made = 0;
-        foreach (self::BOOKINGS as $phone => [$guest, $party, $ahead, $time, $table]) {
+        foreach (self::BOOKINGS as $listed => [$guest, $party, $ahead, $time, $table]) {
+            $phone = $this->phone((string) $listed);
             if (TableBooking::query()->where('guest_phone', $phone)->exists()) {
                 $made++;
 
@@ -468,6 +569,11 @@ final class RestaurantDemoSeeder
         foreach (self::WASTE as $n => [$code, $qty, $cause]) {
             $note = 'demo:'.$n;
             if (Wastage::query()->where('note', $note)->exists()) {
+                continue;
+            }
+            // ⓘ রেসিপি ছাড়া সেবা-খাবার (ফাইলের ফিরনি) — তাক থেকে কিছু যায় না, নষ্টের খাতাও নয়
+            $product = $this->products[$code];
+            if ((bool) $product->is_service && ! Recipe::query()->where('product_id', $product->id)->where('is_active', true)->exists()) {
                 continue;
             }
             $this->wastage->record(['product_id' => $this->products[$code]->id, 'qty' => $qty, 'cause' => $cause,

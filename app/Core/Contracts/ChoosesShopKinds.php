@@ -19,6 +19,12 @@ interface ChoosesShopKinds
     public function known(Company $company, array $keys): array;
 
     /**
+     * @param  list<string>  $keys
+     * @return array<string, string> key => name in the reader's language (unknown keys show as they are)
+     */
+    public function names(array $keys): array;
+
+    /**
      * Exactly these kinds on at the company level, every other company-level row off. Branch and counter rows are left alone.
      *
      * @param  list<string>  $keys

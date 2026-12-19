@@ -11,9 +11,12 @@ use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Accounts\Services\CashTillService;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\VoucherService;
+use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\StockMovement;
 use App\Modules\Inventory\Models\SerialNumber;
 use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Inventory\Services\StockService;
 use App\Modules\MasterData\Models\ReasonCode;
 use App\Modules\Purchase\Models\Payment;
 use App\Modules\Purchase\Models\PurchaseBill;
@@ -63,6 +66,7 @@ final class Story implements DemoStep
         private readonly SalesReturnService $returns,
         private readonly ShiftService $shifts,
         private readonly CashTillService $tills,
+        private readonly StockService $stock,
     ) {}
 
     public function run(DemoRun $run): void
@@ -72,10 +76,17 @@ final class Story implements DemoStep
         $story = $run->file->story();
         $closes = $this->closesByDay($story);
 
+        // ⓘ an earlier run's purchases (before the put-away step) still wait unplaced - shelved now, once (nothing waits after)
+        $earlier = PurchaseBill::query()->where('supplier_bill_no', 'like', 'demo:'.$run->file->kind.':%')->orderBy('id')->get();
+        foreach ($earlier as $bill) {
+            $this->putAway($bill, $bill->trx_date?->toDateString() ?? now()->toDateString());
+        }
+
         foreach ($story as $i => $row) {
             $day = (int) $row['day'];
-            // the day's shift opens before its first row, so the close counts that day's cash
-            if (isset($closes[$day]) && $closes[$day] > $i && $this->firstRowOf($story, $day) === $i && ! $this->done($run, $story[$closes[$day]], $closes[$day])) {
+            // the day's shift opens before its first row, so the close counts that day's cash - also a quiet day whose only row
+            // is its close (mgo run 2: five such days in electronics found no shift)
+            if (isset($closes[$day]) && $closes[$day] >= $i && $this->firstRowOf($story, $day) === $i && ! $this->done($run, $story[$closes[$day]], $closes[$day])) {
                 $this->openShift($run, $closes[$day]);
             }
             if ($this->done($run, $row, $i)) {
@@ -144,7 +155,7 @@ final class Story implements DemoStep
             ], fn ($v) => $v !== null);
             $total = bcadd($total, bcmul((string) $line[1], $rate, 4), 4);
         }
-        $this->purchases->complete([
+        $bought = $this->purchases->complete([
             'supplier_id' => $run->suppliers[$row['supplier']]->id,
             'warehouse_id' => $run->warehouse($row['branch'] ?? null)->id,
             'trx_date' => $date->toDateString(),
@@ -152,6 +163,37 @@ final class Story implements DemoStep
             'paid_now' => $this->paid($row['paid'] ?? 0, $total),
             'paid_from_account_id' => $this->tillAccount,
         ] + $this->unloading($row), $lines);
+        $this->putAway($bought['bill'], $date->toDateString());
+    }
+
+    /**
+     * The shop shelves what it bought the same day - the Stock Placement screen's own step ([[StockService::place()]], as
+     * [[StockPlacementController::placeLines()]] calls it). Without it a direct purchase's goods wait "unplaced" and are not
+     * sellable (mgo run 2, CO 20 Dec 2026: every branch sold its opening stock, then "available 0" though it had bought more).
+     */
+    private function putAway(PurchaseBill $bill, string $day): void
+    {
+        $waiting = StockMovement::query()->withoutGlobalScopes(StockService::VIEW_WALLS)
+            ->where('company_id', $bill->company_id)->where('source_id', $bill->id)->where('source_type', 'like', PurchaseBill::STOCK_SOURCE.'%')
+            ->groupBy('product_id', 'warehouse_id', 'batch_id', 'source_type')
+            ->selectRaw('product_id, warehouse_id, batch_id, source_type, SUM(unplaced_change) AS qty, SUM(unplaced_free_change) AS free')
+            ->get();
+        foreach ($waiting as $row) {
+            if (bccomp((string) $row->qty, '0', 4) <= 0 && bccomp((string) $row->free, '0', 4) <= 0) {
+                continue;
+            }
+            $this->stock->place(
+                product: Product::query()->findOrFail($row->product_id),
+                warehouse: Warehouse::query()->withoutGlobalScopes()->findOrFail($row->warehouse_id),
+                qty: bccomp((string) $row->qty, '0', 4) > 0 ? (string) $row->qty : '0',
+                sourceType: (string) $row->source_type,
+                sourceId: (int) $bill->id,
+                date: $day,
+                documentNo: (string) $bill->document_no,
+                batch: $row->batch_id === null ? null : Batch::query()->withoutGlobalScopes()->find($row->batch_id),
+                freeQty: bccomp((string) $row->free, '0', 4) > 0 ? (string) $row->free : '0',
+            );
+        }
     }
 
     /** @param array<string, mixed> $row */

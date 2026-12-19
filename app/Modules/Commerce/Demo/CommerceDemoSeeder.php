@@ -109,6 +109,24 @@ final class CommerceDemoSeeder
 
     private Rider $rider;
 
+    /**
+     * ⓘ The demo businesses use only 010 numbers (CO, 20 Dec 2026: a number that can't reach anyone - [[\App\Core\DemoBusiness\BusinessFile]]);
+     *   the sample shop of commerce:demo keeps its 0171 ones. Always 11 digits: the prefix replaces the first four.
+     */
+    private string $phonePrefix = '0171';
+
+    public function usePhonePrefix(string $prefix): static
+    {
+        $this->phonePrefix = $prefix;
+
+        return $this;
+    }
+
+    private function phone(string $number): string
+    {
+        return $this->phonePrefix.substr($number, 4);
+    }
+
     public function __construct(
         private readonly SettingsService $settings,
         private readonly WalkInCustomer $walkIn,
@@ -219,7 +237,7 @@ final class CommerceDemoSeeder
         $hub = Hub::query()->firstOrCreate(['storefront_id' => $this->shop->id, 'name' => 'Dhaka hub'], ['company_id' => $company->id,
             'warehouse_id' => $this->warehouse->id, 'areas' => $areas, 'promise_minutes' => 60, 'max_open' => 0, 'is_active' => true]);
         $this->rider = Rider::query()->firstOrCreate(['hub_id' => $hub->id, 'name' => 'Rafiq (demo rider)'],
-            ['company_id' => $company->id, 'phone' => '01715550799', 'pay_per_drop' => '40', 'is_active' => true]);
+            ['company_id' => $company->id, 'phone' => $this->phone('01715550799'), 'pay_per_drop' => '40', 'is_active' => true]);
         // ⓘ রাইডারের নগদ বসে কোম্পানির চালু নগদ পদ্ধতির খাতে — কমার্স হিসাব মডিউলের ভেতরে হাত দেয় না (depends_on-এ নেই; ba1 লাল, 20 Dec 2026);
         //   নগদ পদ্ধতি না থাকলে নিজের কুরিয়ার বসে না, ডেমো তবু চলে
         $cash = PaymentMethod::query()->where('kind', 'cash')->where('is_active', true)->whereNotNull('account_id')->orderBy('id')->first();
@@ -235,6 +253,7 @@ final class CommerceDemoSeeder
     {
         $count = 0;
         foreach (self::ORDERS as $n => [$name, $phone, $fulfilment, $area, $lines, $end]) {
+            $phone = $this->phone($phone);
             $key = 'demo:'.$n;
             $order = OnlineOrder::query()->where('storefront_id', $this->shop->id)->where('note', $key)->first();
             if ($order === null) {

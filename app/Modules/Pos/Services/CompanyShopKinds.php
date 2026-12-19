@@ -7,6 +7,7 @@ namespace App\Modules\Pos\Services;
 use App\Core\Contracts\ChoosesShopKinds;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
+use App\Modules\Pos\Catalogue\KindCatalogue;
 use App\Modules\Pos\Models\BusinessKind;
 use App\Modules\Pos\Models\KindSetting;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,20 @@ final class CompanyShopKinds implements ChoosesShopKinds
             ->pluck('key')->map(fn ($k): string => (string) $k)->all();
 
         return array_values(array_filter($keys, fn ($k): bool => in_array($k, $visible, true)));
+    }
+
+    public function names(array $keys): array
+    {
+        $out = [];
+        foreach (KindCatalogue::KINDS as $kinds) {
+            foreach ($kinds as $key => $name) {
+                if (in_array($key, $keys, true)) {
+                    $out[$key] = app()->getLocale() === 'bn' ? $name[0] : $name[1];
+                }
+            }
+        }
+
+        return array_merge(array_combine($keys, $keys), $out);
     }
 
     public function choose(Company $company, array $keys, ?int $by): int

@@ -92,14 +92,15 @@ return [
     ],
 
     // নিয়মিত অতিথি আর প্রতিষ্ঠান (কনে সাজানোর স্টুডিও আর একটা অফিস — মাস শেষে বিল); সেলুনের সাধারণ অতিথি SalonDemoStep-এ
+    // ⓘ বাকির মেয়াদ ৭০ দিন — গল্পের ৬০ দিনের বেশি: কাউন্টারের মেয়াদ-নিয়ম আজ থেকে মাপে, পেছনের বিল আগে ফুরোলে পরের বাকি-বিক্রি আটকাত
     'customers' => [
         ['code' => 'SHB-C-001', 'name_en' => 'Nabila Rahman', 'name_bn' => 'নাবিলা রহমান', 'phone' => '01055501001', 'address_en' => 'Road 7, Dhanmondi, Dhaka', 'type' => 'B2C'],
         ['code' => 'SHB-C-002', 'name_en' => 'Farzana Haque', 'name_bn' => 'ফারজানা হক', 'phone' => '01055501002', 'address_en' => 'Sector 6, Uttara, Dhaka', 'type' => 'B2C'],
         ['code' => 'SHB-C-003', 'name_en' => 'Sanjida Islam', 'name_bn' => 'সানজিদা ইসলাম', 'phone' => '01055501003', 'address_en' => 'Section 10, Mirpur, Dhaka', 'type' => 'B2C'],
         ['code' => 'SHB-C-010', 'name_en' => 'Kone Saaj Bridal Studio', 'name_bn' => 'কনে সাজ ব্রাইডাল স্টুডিও', 'phone' => '01055501010', 'address_en' => 'Satmasjid Road, Dhanmondi, Dhaka',
-            'credit_limit' => '60000', 'credit_days' => 30, 'opening_due' => '18500', 'type' => 'B2B'],
+            'credit_limit' => '60000', 'credit_days' => 70, 'opening_due' => '18500', 'type' => 'B2B'],
         ['code' => 'SHB-C-011', 'name_en' => 'Meghna Software Ltd (staff grooming)', 'name_bn' => 'মেঘনা সফটওয়্যার লিমিটেড (কর্মীদের সাজ)', 'phone' => '01055501011', 'address_en' => 'Sector 7, Uttara, Dhaka',
-            'credit_limit' => '40000', 'credit_days' => 30, 'opening_due' => '9200', 'type' => 'B2B'],
+            'credit_limit' => '40000', 'credit_days' => 70, 'opening_due' => '9200', 'type' => 'B2B'],
     ],
 
     'suppliers' => [
