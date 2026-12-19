@@ -130,11 +130,14 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
 
         $this->in($company, function (): void {
             $store = \App\Modules\Inventory\Models\Warehouse::query()->withoutGlobalScopes(['user-warehouse', \App\Modules\Inventory\Models\Warehouse::VIEWED_BRANCH])->get();
-            $this->assertCount(1, $store, 'one store, made through the Inventory service');
-            $this->assertSame('WH-SALON', (string) $store->first()->code);
-            $this->assertTrue((bool) $store->first()->is_default);
+            $this->assertEqualsCanonicalizing(['WH-SALON', 'WH-SALON-2'], $store->pluck('code')->all(), 'a store in each salon branch, made through the Inventory service');
+            $this->assertSame(2, $store->where('is_default', true)->count(), 'each the main store of its branch');
             $paid = Appointment::query()->where('notes', 'demo')->where('state', BookingFlow::COMPLETED)->whereNotNull('sales_invoice_id')->get();
             $this->assertCount(6, $paid);
+            foreach ($paid as $booking) {
+                // ⓘ গুলশানের গ্রাহকের বিল গুলশানে — প্রধান শাখায় খাতা নিত না (abos ডেমো 19 ডিসেম্বর)
+                $this->assertSame((int) $booking->branch_id, (int) SalesInvoice::query()->whereKey($booking->sales_invoice_id)->value('branch_id'));
+            }
             $this->assertSame(6, SalesInvoice::query()->whereIn('id', $paid->pluck('sales_invoice_id'))->where('status', DocumentStatus::CONFIRMED)->count());
             $this->assertNotNull(app(\App\Core\Services\SettingsService::class)->get(BeautyDemoSeeder::MARK));
         });

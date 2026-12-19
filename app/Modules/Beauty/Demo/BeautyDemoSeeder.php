@@ -118,7 +118,8 @@ final class BeautyDemoSeeder
     /** @var list<int> */
     private array $customers = [];
 
-    private ?Warehouse $warehouse = null;
+    /** @var array<int, Warehouse> শাখা => সেই শাখার গুদাম (বিল নেয় গুদামের শাখা — গ্রাহকও সেই শাখার) */
+    private array $warehouses = [];
 
     public function __construct(
         private readonly SettingsService $settings,
@@ -140,7 +141,7 @@ final class BeautyDemoSeeder
         return DB::transaction(function () use ($company, $userId): array {
             $prefix = 'BWD-';
             $this->branches = $this->branches($company);
-            $this->warehouse = $this->warehouse($company);
+            $this->warehouses = $this->warehouses($company);
             $this->catalogue($prefix);
             $this->resources();
             $this->staff($userId);
@@ -202,35 +203,45 @@ final class BeautyDemoSeeder
     }
 
     /**
-     * কোম্পানির প্রধান গুদাম — না থাকলে প্রধান শাখায় একটা, Inventory-র নিজের সেবা দিয়ে (সিস্টেম অ্যাডমিনে খোলা কোম্পানিতে গুদাম থাকে না)।
-     * ⓘ দেখা-শাখার scope বাদ — নমুনা কোম্পানির সব শাখার বিল এই গুদাম থেকেই।
+     * প্রতিটা নমুনা শাখার গুদাম — না থাকলে সেই শাখায় একটা, Inventory-র নিজের সেবা দিয়ে (সিস্টেম অ্যাডমিনে খোলা কোম্পানিতে গুদাম
+     *   থাকে না; শাখার প্রথম গুদাম নিজেই প্রধান হয়)।
+     * ⛔ একটা গুদাম সব শাখার জন্য নয়: বিল বসে গুদামের শাখায়, আর গ্রাহক শাখার — গুলশানের গ্রাহকের বিল প্রধান শাখায় খাতা নেয় না
+     *   ("party customer belongs to branch #11, not #10", abos ডেমো 19 ডিসেম্বর)।
+     * ⓘ দেখা-শাখার scope বাদ।
+     *
+     * @return array<int, Warehouse>
      */
-    private function warehouse(Company $company): Warehouse
+    private function warehouses(Company $company): array
     {
-        $all = fn () => Warehouse::query()->withoutGlobalScopes(['user-warehouse', Warehouse::VIEWED_BRANCH]);
-        $found = $all()->where('is_default', true)->where('is_active', true)->orderBy('id')->first()
-            ?? $all()->where('is_active', true)->orderBy('id')->first();
+        $out = [];
+        foreach ($this->branches as $i => $branchId) {
+            $here = fn () => Warehouse::query()->withoutGlobalScopes(['user-warehouse', Warehouse::VIEWED_BRANCH])->where('branch_id', $branchId)->where('is_active', true);
+            $out[$branchId] = $here()->where('is_default', true)->orderBy('id')->first()
+                ?? $here()->orderBy('id')->first()
+                ?? app(WarehouseService::class)->create([
+                    'company_id' => $company->id, 'branch_id' => $branchId, 'code' => $i === 0 ? 'WH-SALON' : 'WH-SALON-'.($i + 1),
+                    'name_en' => 'Salon store'.($i === 0 ? '' : ' '.($i + 1)), 'name_bn' => 'সালনের গুদাম'.($i === 0 ? '' : ' '.($i + 1)),
+                ]);
+        }
 
-        return $found ?? app(WarehouseService::class)->create([
-            'company_id' => $company->id, 'branch_id' => $this->branches[0], 'code' => 'WH-SALON',
-            'name_en' => 'Salon store', 'name_bn' => 'সালনের গুদাম', 'is_default' => true,
-        ]);
+        return $out;
     }
 
     /** পেছনের তাকে মাল — নইলে রেসিপি "কম" সারি লিখত; একবারই: তাকে মাল থাকলে আর ভরা নয় (আবার চালালেও দ্বিগুণ নয়) */
     private function stockIn(string $prefix): void
     {
-        $warehouse = $this->warehouse;
         $reason = ReasonCode::query()->where('context', ReasonCode::STOCK_ADJUSTMENT)->first();
-        if ($warehouse === null || $reason === null) {
+        if ($reason === null) {
             return;
         }
-        foreach (self::GOODS as $code => [, $cost]) {
-            $product = Product::query()->findOrFail($this->products[$code]);
-            if (bccomp(app(StockService::class)->floorQty($product, $warehouse), '0', 4) > 0) {
-                continue;
+        foreach ($this->warehouses as $warehouse) {
+            foreach (self::GOODS as $code => [, $cost]) {
+                $product = Product::query()->findOrFail($this->products[$code]);
+                if (bccomp(app(StockService::class)->floorQty($product, $warehouse), '0', 4) > 0) {
+                    continue;
+                }
+                app(StockAdjustmentService::class)->settle($product, $warehouse, '200', $reason, null, null, $cost);
             }
-            app(StockAdjustmentService::class)->settle($product, $warehouse, '200', $reason, null, null, $cost);
         }
     }
 
@@ -326,7 +337,6 @@ final class BeautyDemoSeeder
      */
     private function billedDays(?int $by): int
     {
-        $warehouse = (int) $this->warehouse?->id;
         $till = app(CashTillService::class)->ensurePrimaryTill();
         $billed = 0;
         foreach ([3, 2, 1] as $back) {
@@ -337,6 +347,8 @@ final class BeautyDemoSeeder
                     continue;
                 }
                 $state = (string) Appointment::query()->whereKey($id)->value('state');
+                // ⓘ বুকিংয়ের শাখার গুদাম — বিল সেই শাখায় বসে
+                $warehouse = (int) ($this->warehouses[(int) Appointment::query()->whereKey($id)->value('branch_id')] ?? reset($this->warehouses))->id;
                 if (in_array($state, [BookingFlow::REQUESTED, BookingFlow::CONFIRMED], true)) {
                     if ($state === BookingFlow::REQUESTED) {
                         $this->flow->move($id, BookingFlow::CONFIRMED, $by);
