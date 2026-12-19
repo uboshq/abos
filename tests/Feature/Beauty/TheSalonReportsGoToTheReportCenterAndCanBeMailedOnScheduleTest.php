@@ -114,6 +114,30 @@ final class TheSalonReportsGoToTheReportCenterAndCanBeMailedOnScheduleTest exten
         $this->get(route('beauty.report.show', ['slug' => 'nothing']))->assertNotFound();
     }
 
+    public function test_two_branches_of_one_brand_add_up_under_the_brand(): void
+    {
+        $company = (int) CompanyContext::id();
+        $glow = DB::table('bw_brands')->insertGetId(['company_id' => $company, 'name_en' => 'Glow', 'booking_slug' => 'glow-'.Str::lower(Str::random(6)),
+            'active' => true, 'public_id' => (string) Str::uuid(), 'created_at' => now(), 'updated_at' => now()]);
+        foreach ([$this->home, $this->away] as $branch) {
+            DB::table('bw_branch_profiles')->updateOrInsert(['branch_id' => $branch], ['company_id' => $company, 'brand_id' => $glow, 'public_id' => (string) Str::uuid()]);
+        }
+        $today = CarbonImmutable::now(config('app.timezone'))->startOfDay();
+        $this->booking($this->home, 'completed', $today->setTime(10, 0));
+        $this->booking($this->home, 'no_show', $today->setTime(11, 0));
+        $this->booking($this->away, 'completed', $today->setTime(12, 0), 'web');
+        $this->booking($this->away, 'completed', $today->setTime(13, 0));
+        $this->sale($this->away, 'package', '1000', '0');
+
+        $rows = $this->rows(BeautyCenterReports::BY_BRAND);
+        $this->assertCount(1, $rows, '⛔ এক ব্র্যান্ডের দুই শাখা দুই সারিতে।');
+        $r = $rows[0];
+        $this->assertSame('Glow', $r['brand_name']);
+        $this->assertSame([2, 4, 3, 1, 1, 1], array_map('intval', [$r['branches'], $r['booked'], $r['served'], $r['no_show'], $r['online'], $r['prepaid_sales']]));
+        $this->assertSame('25.0', number_format((float) $r['no_show_rate'], 1, '.', ''));
+        $this->get(route('beauty.report.show', ['slug' => 'by-brand']))->assertOk()->assertSee('Glow');
+    }
+
     public function test_a_one_branch_person_sees_only_that_branchs_rows_and_without_the_key_not_the_page(): void
     {
         $this->sale($this->home, 'package', '1000', '0');
