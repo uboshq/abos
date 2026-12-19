@@ -266,27 +266,6 @@ final class BeautyRowMenu
         return $items;
     }
 
-    /** @return list<array<string, mixed>> একটা স্পা-যাত্রা (বুকিং) */
-    public static function journey(object $appointment, ?object $customer): array
-    {
-        $url = route('beauty.journey.show', ['appointment' => $appointment->public_id]);
-        $items = [RowMenu::head((string) ($customer?->name() ?? __('beauty::journey.walk_in')), (string) ($appointment->state ?? ''))];
-        $items[] = RowMenu::group('look');
-        $items[] = ['label' => __('core.row_menu.view'), 'icon' => 'eye', 'url' => $url, 'peek' => false, 'key' => 'Enter', 'opens' => true];
-        $items[] = ['label' => __('core.row_menu.preview'), 'icon' => 'search', 'url' => $url];
-        if ($customer && Route::has('customer.show')) {
-            $items[] = ['label' => __('beauty::rowmenu.customer'), 'icon' => 'person', 'url' => route('customer.show', $customer->id), 'peek' => false];
-        }
-        if (Route::has('beauty.checkout.booking')) {
-            $items[] = RowMenu::group('work');
-            $items[] = ['label' => __('beauty::rowmenu.checkout'), 'icon' => 'cash', 'peek' => false,
-                'url' => route('beauty.checkout.booking', ['appointment' => $appointment->public_id]),
-                'off' => auth()->user()?->can('beauty.checkout') ? null : __('core.row_menu.why_no_key')];
-        }
-
-        return $items;
-    }
-
     /** @return list<array<string, mixed>> দিন-শেষ: এক খরচের ভাউচার */
     public static function dayEndExpense(array $r): array
     {

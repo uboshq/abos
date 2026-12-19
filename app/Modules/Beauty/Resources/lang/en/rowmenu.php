@@ -19,5 +19,4 @@ return [
     'checklist' => 'Checklists',
     'customer' => 'Customer',
     'again' => 'Same move again',
-    'checkout' => 'Bill',
 ];

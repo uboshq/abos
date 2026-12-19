@@ -138,12 +138,6 @@ final class BeautyListFilters
     }
 
     /** @param array<int, string> $branches */
-    public static function journeys(Request $r, array $branches, int $branch): array
-    {
-        return Facets::panel([Facets::one('branch', __('beauty::lists.branch'), $branches, (string) $branch)], $r);
-    }
-
-    /** @param array<int, string> $branches */
     public static function dayEnd(Request $r, array $branches, int $branch, string $day): array
     {
         return Facets::panel([

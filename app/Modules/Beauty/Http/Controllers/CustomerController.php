@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Beauty\Http\Controllers;
 
 use App\Core\Engines\Booking\BookingFlow;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
@@ -12,6 +14,7 @@ use App\Modules\Beauty\Customers\BeautyProfileCard;
 use App\Modules\Beauty\Customers\CustomerProfiles;
 use App\Modules\Beauty\Models\CustomerProfile;
 use App\Modules\Beauty\Models\ProfileConsent;
+use App\Modules\Beauty\Support\Lists\GuestListFilters;
 use App\Modules\Customer\Models\Customer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,20 +39,24 @@ final class CustomerController extends Controller
         $visits = fn ($w) => $w->selectRaw('COUNT(*)')->from('bw_appointments')->whereColumn('bw_appointments.customer_id', 'customers.id')
             ->where('bw_appointments.state', BookingFlow::COMPLETED);
 
-        $rows = Customer::query()
+        $list = Customer::query()
             ->when($q !== '', function ($w) use ($q): void {
                 $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $q).'%';
                 $w->where(fn ($x) => $x->where('name_en', 'like', $like)->orWhere('name_bn', 'like', $like)->orWhere('phone', 'like', $like));
             })
-            ->select('customers.*')
-            ->selectSub($visits, 'beauty_visits')
-            ->orderByDesc('id')
+            ->tap(fn ($w) => ListSort::apply($w, $request, GuestListFilters::SORTS, 'customers.id'));
+        // ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026) — ছাঁকনি নিজের শ্রেণিতে ([[GuestListFilters]])
+        $filters = GuestListFilters::set();
+        $whole = clone $list;
+        $filters->apply($list, $request);
+        $rows = $list->select('customers.*')->selectSub($visits, 'beauty_visits')
             ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('beauty::customer.index', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $rows,
             'q' => $q,
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'totals' => ['count' => $rows->total(), 'visits' => (int) $rows->getCollection()->sum('beauty_visits')],
         ]);
     }

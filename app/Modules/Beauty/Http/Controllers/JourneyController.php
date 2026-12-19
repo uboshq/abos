@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Http\Controllers;
 
+use App\Core\ListFilter\Panel;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -13,6 +14,7 @@ use App\Models\UserDataScope;
 use App\Modules\Beauty\Journey\SpaJourney;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Support\BranchWall;
+use App\Modules\Beauty\Support\Lists\JourneyListFilters;
 use App\Modules\Customer\Models\Customer;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -64,6 +66,12 @@ final class JourneyController extends Controller implements HasMiddleware
 
         $all = $this->journey->today($branch);
         $guests = Customer::query()->whereIn('id', collect($all)->pluck('appointment.customer_id')->filter()->unique()->all() ?: [0])->get()->keyBy('id');
+        // ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026) — শাখা প্যানেলে, অবস্থা আর খোঁজা সারিতে ([[JourneyListFilters]])
+        $branchNames = $options->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all();
+        $filters = JourneyListFilters::set($branchNames, $branch);
+        $counts = ['now' => count(array_filter($all, fn ($j) => $j['current'] !== null)),
+            'waiting' => count(array_filter($all, fn ($j) => $j['current'] === null && $j['next'] !== null))];
+        $all = JourneyListFilters::keep($all, $request, $guests);
         $page = LengthAwarePaginator::resolveCurrentPage();
         $per = 50;
         $rows = new LengthAwarePaginator(array_map(fn ($j) => (object) $j, array_slice($all, ($page - 1) * $per, $per)), count($all), $per, $page,
@@ -71,11 +79,9 @@ final class JourneyController extends Controller implements HasMiddleware
 
         return view('beauty::journey.desk', [
             'menu' => $this->menu->forUser($request->user()),
-            'branches' => $options->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all(), 'branch' => $branch,
-            'rows' => $rows, 'guests' => $guests,
-            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::journeys($request, $options->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all(), $branch),
-            'counts' => ['now' => count(array_filter($all, fn ($j) => $j['current'] !== null)),
-                'waiting' => count(array_filter($all, fn ($j) => $j['current'] === null && $j['next'] !== null))],
+            'branches' => $branchNames, 'branch' => $branch,
+            'rows' => $rows, 'guests' => $guests, 'counts' => $counts,
+            'filters' => Panel::plain($filters, $request), 'q' => trim((string) $request->query('q', '')),
         ]);
     }
 }

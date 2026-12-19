@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Beauty\Http\Controllers\Masters;
 
 use App\Core\Engines\Duplication\DuplicationEngine;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\User;
@@ -14,6 +17,7 @@ use App\Modules\Beauty\Models\Professional;
 use App\Modules\Beauty\Models\ProfessionalBranch;
 use App\Modules\Beauty\Models\ProfessionalSkill;
 use App\Modules\Beauty\Models\Skill;
+use App\Modules\Beauty\Support\Lists\ProfessionalListFilters;
 use App\Modules\Hr\Models\Employee;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,21 +48,37 @@ final class ProfessionalController extends Controller
     public function index(Request $request): View
     {
         $q = trim((string) $request->query('q', ''));
-        $rows = Professional::query()
+        $list = Professional::query()
             ->when($q !== '', fn ($w) => $w->where('display_name', 'like', '%'.$q.'%'))
-            ->orderByDesc('active')->orderBy('display_name')->paginate(50)->withQueryString();
+            ->tap(fn ($w) => ListSort::apply($w, $request, ProfessionalListFilters::SORTS));
+        // ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026) — ছাঁকনি নিজের শ্রেণিতে ([[ProfessionalListFilters]])
+        $filters = ProfessionalListFilters::set();
+        $whole = clone $list;
+        $filters->apply($list, $request);
+        $rows = $list->paginate(PerPage::of())->withQueryString();
         $ids = $rows->pluck('id');
         $soon = Carbon::today()->addDays(self::CERT_WARN_DAYS)->toDateString();
 
         return view('beauty::masters.professional.index', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $rows,
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
+            'q' => $q,
             'branches' => Branch::query()->get()->keyBy('id'),
             'skillCount' => ProfessionalSkill::query()->whereIn('professional_id', $ids)->selectRaw('professional_id, count(*) as n')->groupBy('professional_id')->pluck('n', 'professional_id'),
             'expiring' => ProfessionalSkill::query()->whereIn('professional_id', $ids)->whereNotNull('certified_until')->where('certified_until', '<=', $soon)
                 ->selectRaw('professional_id, min(certified_until) as d')->groupBy('professional_id')->pluck('d', 'professional_id'),
             'canEdit' => (bool) $request->user()?->can('beauty.professional.manage'),
         ]);
+    }
+
+
+    /** ⭐ চালু/বন্ধ — তালিকার সারির ⋮ মেনু থেকে (মালিকের আদেশ, 19 ডিসেম্বর 2026); বদল ইতিহাসে থাকে (IsAudited) */
+    public function toggle(Professional $professional): RedirectResponse
+    {
+        $professional->forceFill(['active' => ! $professional->active])->save();
+
+        return back()->with('status', __($professional->active ? 'beauty::list.action.activated' : 'beauty::list.action.deactivated', ['name' => $professional->display_name]));
     }
 
     public function create(Request $request): View

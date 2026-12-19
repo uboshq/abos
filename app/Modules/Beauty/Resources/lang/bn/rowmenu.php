@@ -19,5 +19,4 @@ return [
     'checklist' => 'চেকলিস্ট',
     'customer' => 'গ্রাহক',
     'again' => 'আবার একই চলাচল',
-    'checkout' => 'বিল',
 ];

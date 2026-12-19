@@ -1,4 +1,14 @@
 {{-- ⭐ ক্যালেন্ডারের সপ্তাহ আর মাস (পরিকল্পনা §13 সারি ১) — দিনে চাপলে সেই দিনের ক্যালেন্ডার --}}
+@php
+    $weekColumns = [['key' => 'name', 'label' => __('beauty::calendar.professional'), 'render' => fn ($r) => $r['name']]];
+    foreach ($days as $i => $d) {
+        $weekColumns[] = ['key' => 'd'.$i, 'label' => $d->translatedFormat('D j'), 'numeric' => true,
+            'render' => fn ($r) => new \Illuminate\Support\HtmlString($r['cells'][$i]['busy'] === null
+                ? '<span class="text-(--color-ink-muted)" data-calendar-cell="'.e($r['cells'][$i]['date']).'">'.e(__('beauty::calendar.off')).'</span>'
+                : '<span class="block" data-calendar-cell="'.e($r['cells'][$i]['date']).'">'.e(__('beauty::calendar.n_bookings', ['n' => $r['cells'][$i]['count']])).'</span>'
+                    .'<span class="block text-xs '.($r['cells'][$i]['busy'] >= 85 ? 'text-(--color-danger)' : 'text-(--color-ink-muted)').'">'.e(__('beauty::calendar.busy', ['p' => $r['cells'][$i]['busy']])).'</span>')];
+    }
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::menu.calendar') }}</x-slot:title>
 
@@ -17,46 +27,20 @@
         </nav>
     </div>
 
-    @if ($span === 'week')
-        <div class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)" data-boxed data-calendar-week>
-            <table class="w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-start">{{ __('beauty::calendar.professional') }}</th>
-                        @foreach ($days as $d)
-                            <th scope="col" class="text-center">
-                                <a href="{{ route('beauty.calendar', ['date' => $d->toDateString()]) }}" class="underline">{{ $d->translatedFormat('D j') }}</a>
-                            </th>
-                        @endforeach
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($rows as $row)
-                        <tr>
-                            <th scope="row" class="text-start font-medium">{{ $row['name'] }}</th>
-                            @foreach ($row['cells'] as $cell)
-                                <td class="text-center tabular-nums" data-calendar-cell="{{ $cell['date'] }}">
-                                    @if ($cell['busy'] === null)
-                                        <span class="text-(--color-ink-muted)">{{ __('beauty::calendar.off') }}</span>
-                                    @else
-                                        <span class="block">{{ __('beauty::calendar.n_bookings', ['n' => $cell['count']]) }}</span>
-                                        <span class="block text-xs {{ $cell['busy'] >= 85 ? 'text-(--color-danger)' : 'text-(--color-ink-muted)' }}">{{ __('beauty::calendar.busy', ['p' => $cell['busy']]) }}</span>
-                                    @endif
-                                </td>
-                            @endforeach
-                        </tr>
-                    @endforeach
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <th scope="row" class="text-start">{{ __('beauty::calendar.day_total') }}</th>
-                        @foreach ($days as $d)
-                            <td class="text-center font-semibold tabular-nums">{{ $totals[$d->toDateString()] }}</td>
-                        @endforeach
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
+    {{-- ⭐ মালিক ১৯ ডিসেম্বর: নিয়মের তালিকা — ছাঁকনি-বার, টুলবার, ডানে "অ্যাকশন" ⋮, যোগফলের পট্টি --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::calendar.professional')">
+        <form id="list-form" method="GET" class="contents">
+            <input type="hidden" name="span" value="{{ $span }}">
+            <input type="hidden" name="date" value="{{ $first->toDateString() }}">
+            <x-ui.toolbar :title="__('beauty::menu.calendar')" :count="(string) ($span === 'week' ? count($rows) : collect($totals)->sum())"
+                :columns="$span === 'week' ? $weekColumns : []" :search-placeholder="__('beauty::calendar.professional')" :facets="$filters" />
+        </form>
+        @if ($span === 'week')
+            <div data-calendar-week>
+                <x-ui.table :empty="__('beauty::calendar.no_people')" :rows="$rows" :columns="$weekColumns" :compact="\App\Core\Support\Ui::compact()"
+                    :row-menu="fn ($r) => view('beauty::partials.calendar-pro-menu', ['r' => $r, 'first' => $first])" />
+            </div>
+            <x-ui.list-totals :rows="count($rows)" :totals="collect($days)->map(fn ($d) => ['label' => $d->translatedFormat('D j'), 'value' => (string) $totals[$d->toDateString()]])->all()" />
     @else
         <div class="grid grid-cols-7 gap-1 text-sm" data-calendar-month>
             @foreach (array_slice($days, 0, 7) as $d)
@@ -75,5 +59,7 @@
                 </a>
             @endforeach
         </div>
-    @endif
+            <x-ui.list-totals :rows="collect($totals)->sum()" />
+        @endif
+    </x-ui.filter-layout>
 </x-layouts.app>

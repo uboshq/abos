@@ -40,6 +40,12 @@ interface QuoteStore
     /** কিস্তির টাকার লিংক খুলে গ্রাহককে পাঠানো (মডিউলের পে-লিংক); লিংকের ঠিকানা ফেরে */
     public function sendLink(int $quoteId, int $seq, string $amount, string $dueOn, ?int $by): string;
 
+    /**
+     * কিস্তির টাকা ডেস্কে (নগদ/কার্ড/MFS): রসিদ (খাতা চালু থাকলে), কিস্তি "জমা", বুকিংয়ের জমা বাড়ে, খোলা লিংক বন্ধ।
+     * টাকার খাত ঠিক না হলে মডিউল নিজের ভাষায় থামায়।
+     */
+    public function takeAtDesk(int $quoteId, int $seq, string $amount, int $moneyAccountId, ?int $by): void;
+
     /** এক সারির তালায় — একই কোটেশন দুজনে একসাথে বদলাতে না পারেন */
     public function lock(int $quoteId): void;
 }

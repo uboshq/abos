@@ -169,10 +169,36 @@ final class TheBridePaysInPartsAgainstOneQuotationTest extends TestCase
         $this->assertNotSame(Quote::query()->findOrFail($first)->number, Quote::query()->findOrFail($second)->number);
     }
 
+    public function test_the_desk_takes_an_installment_without_a_link_and_it_is_not_asked_again(): void
+    {
+        $id = (int) $this->booking->id;
+        $quoteId = $this->engine()->draft($id, $this->today->addDays(7)->toDateString(),
+            [['due_on' => $this->today->toDateString(), 'amount' => '4000'], ['due_on' => $this->today->addDays(20)->toDateString(), 'amount' => '6000']], null, $this->today, null);
+        $quote = Quote::query()->findOrFail($quoteId);
+        $cash = (int) app(\App\Modules\Accounts\Services\VoucherService::class)->moneyAccounts()->first()->id;
+
+        $this->assertSame('not_accepted', $this->refusal(fn () => $this->engine()->takeAtDesk($quoteId, 1, $cash, null)));
+        $this->engine()->accept($quoteId, $this->today, null);
+        // ⓘ আগে একটা লিংক খোলা — ডেস্কে টাকা নিলে সেটা বন্ধ হয়
+        $this->engine()->sendInstallment($quoteId, 1, null);
+        $this->post(route('beauty.quote.desk', [$quote->public_id, 1]), ['money_account_id' => $cash])->assertSessionHasNoErrors();
+
+        $row = \App\Modules\Beauty\Models\QuoteInstallment::query()->where('quote_id', $quoteId)->where('seq', 1)->firstOrFail();
+        $this->assertNotNull($row->paid_at);
+        $this->assertNotNull(PayLink::query()->findOrFail($row->pay_link_id)->cancelled_at);
+        $this->assertSame('4000.00', bcadd((string) $this->booking->fresh()->deposit_paid, '0', 2));
+        $this->assertSame('already_paid', $this->refusal(fn () => $this->engine()->takeAtDesk($quoteId, 1, $cash, null)));
+        $this->assertSame('has_paid', $this->refusal(fn () => $this->engine()->draft($id, $this->today->addDays(7)->toDateString(),
+            [['due_on' => $this->today->toDateString(), 'amount' => '6000']], null, $this->today, null)));
+        $this->get(route('beauty.quote.show', $quote->public_id))->assertOk()
+            ->assertSee('data-quote-installment="1" data-status="paid"', false)->assertSee('data-quote-desk="2"', false);
+    }
+
     public function test_the_create_page_and_the_group_button_open(): void
     {
         $this->get(route('beauty.quote.create', $this->booking->public_id))->assertOk()
             ->assertSee('data-quote-form', false)->assertSee('data-quote-row="3"', false);
-        $this->get(route('beauty.group.index'))->assertOk()->assertSee('data-group-quote', false);
+        // ⓘ কোটেশন এখন সারির ⋮ মেনুতে (মালিকের আদেশ, 19 ডিসেম্বর 2026)
+        $this->get(route('beauty.group.index'))->assertOk()->assertSee(route('beauty.quote.create', $this->booking->public_id), false);
     }
 }
