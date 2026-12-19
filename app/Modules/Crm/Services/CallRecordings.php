@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Services;
 
 use App\Core\Engines\Attachment\AttachmentEngine;
+use App\Core\Platform\StorageUsage;
 use App\Core\Services\SettingsService;
 use App\Models\Attachment;
 use App\Modules\Crm\Models\Activity;
@@ -97,6 +98,7 @@ final class CallRecordings
     {
         if ($recording->stored_path) {
             Storage::disk('local')->delete((string) $recording->stored_path);
+            StorageUsage::freed((int) $recording->company_id, (int) $recording->size_bytes);
         }
         $recording->forceDelete();
     }

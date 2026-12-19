@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Engines\Attachment;
 
 use App\Core\Engines\Image\ImageEngine;
+use App\Core\Platform\StorageUsage;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
@@ -205,6 +206,11 @@ final class AttachmentEngine
         $companyId = CompanyContext::id();
         $extension = strtolower($file->getClientOriginalExtension());
 
+        // ⛔ প্ল্যানের জায়গা ভরে গেছে → নতুন ফাইল নয় (মালিক, ২০ ডিসেম্বর ২০২৬; [[StorageUsage]]); কাগজটা নিজে থামে না
+        if ($companyId !== null) {
+            StorageUsage::assertRoom((int) $companyId, 1);
+        }
+
         // ব্যবহারকারীর দেওয়া নাম কখনো পথ তৈরিতে ব্যবহার হয় না। "../../.env"
         // নামের একটা ফাইল আপলোড করে অ্যাপের বাইরে লেখা যায় — এই একটা
         // সিদ্ধান্তেই সেটা অসম্ভব হয়ে যায়।
@@ -222,6 +228,17 @@ final class AttachmentEngine
         // ⓘ `$imageBudget` — ডাকার জায়গা নিজের ছাদ দিলে সেটাই (পণ্যের গ্যালারি ≤300 KB, [[ProductGallery]], 12 Dec 2026)
         $kept = $this->keep($file, $directory, $storedName, $extension, $imageBudget ?? $this->budgetFor($only));
 
+        // ⛔ ছোট করার পরের আসল মাপে আবার দেখা — এই ফাইলটাই সীমা পেরোলে ডিস্ক থেকে সরিয়ে থামা
+        if ($companyId !== null) {
+            try {
+                StorageUsage::assertRoom((int) $companyId, $kept['bytes']);
+            } catch (AttachmentException $full) {
+                Storage::disk($this->disk)->delete($kept['path']);
+
+                throw $full;
+            }
+        }
+
         $version = 1;
 
         if ($replacesId !== null) {
@@ -229,7 +246,7 @@ final class AttachmentEngine
             $version = $previous->version + 1;
         }
 
-        return Attachment::create([
+        $attachment = Attachment::create([
             'company_id' => $companyId,
             'source_module' => $module,
             'source_entity' => $entity,
@@ -254,6 +271,13 @@ final class AttachmentEngine
             // ⛔ কেবল কর্মী — পোর্টালে গ্রাহক তুললে null ([[Actor]])
             'uploaded_by' => $userId ?? \App\Core\Support\Actor::userId(),
         ]);
+
+        // ⭐ কোম্পানির চলতি মোটে যোগ — ৮০% পেরোলে একবার খবর ([[StorageUsage::added()]])
+        if ($companyId !== null) {
+            StorageUsage::added((int) $companyId, $kept['bytes']);
+        }
+
+        return $attachment;
     }
 
     /**
@@ -446,19 +470,19 @@ final class AttachmentEngine
                 $bytes = $this->images->paper($source, $budget);
 
                 /*
-                 * ⓘ যা বের হয় সেটা সবসময় JPEG, তাই নামের লেজও তাই — নাহলে
-                 * `.png` নামের ভিতরে JPEG থাকত, আর একদিন কেউ নাম দেখে
-                 * সিদ্ধান্ত নিয়ে ভুল করত।
+                 * ⓘ যা বের হয় সেটা WebP (স্টোরেজ, ২০ ডিসেম্বর ২০২৬; GD-তে WebP না থাকলে JPEG), তাই নামের লেজ আর ধরন বাইট
+                 * দেখে — নাহলে `.png` নামের ভিতরে অন্য কিছু থাকত, আর একদিন কেউ নাম দেখে সিদ্ধান্ত নিয়ে ভুল করত।
                  */
-                $name = preg_replace('/\.[^.]+$/', '', $storedName).'.jpg';
+                [$ext, $mime] = ImageEngine::isWebp($bytes) ? ['webp', 'image/webp'] : ['jpg', 'image/jpeg'];
+                $name = preg_replace('/\.[^.]+$/', '', $storedName).'.'.$ext;
                 $path = $directory.'/'.$name;
 
                 Storage::disk($this->disk)->put($path, $bytes);
 
                 return [
                     'path' => $path,
-                    'extension' => 'jpg',
-                    'mime' => 'image/jpeg',
+                    'extension' => $ext,
+                    'mime' => $mime,
                     'bytes' => strlen($bytes),
                 ];
             } catch (\Throwable) {

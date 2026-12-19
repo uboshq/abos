@@ -230,9 +230,15 @@ final class PlatformCompanyController extends PlatformController
         $data = $request->validate([
             'max_users' => ['nullable', 'integer', 'min:1', 'max:100000'],
             'max_branches' => ['nullable', 'integer', 'min:1', 'max:10000'],
+            // ⭐ নিজের স্টোরেজ, MB — খালি = প্ল্যানের ([[StorageUsage]], ২০ ডিসেম্বর ২০২৬)
+            'storage_mb' => ['nullable', 'integer', 'min:100', 'max:10000000'],
         ]);
 
-        foreach (['max_users', 'max_branches'] as $field) {
+        foreach (['max_users', 'max_branches', 'storage_mb'] as $field) {
+            // ⓘ পুরনো ফর্ম স্টোরেজের ঘর পাঠায় না — তখন যেমন আছে থাকে, খালি হয়ে যায় না
+            if ($field === 'storage_mb' && ! $request->has('storage_mb')) {
+                continue;
+            }
             $new = isset($data[$field]) ? (int) $data[$field] : null;
             $old = $company->{$field} === null ? null : (int) $company->{$field};
             if ($new !== $old) {

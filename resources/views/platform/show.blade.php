@@ -5,6 +5,8 @@
     $maxUsers = $company->max_users ?? $plan?->max_users;
     $ownPrice = $company->monthly_price;
     $maxBranches = $company->max_branches ?? $plan?->max_branches;
+    // ⭐ স্টোরেজ — "320 MB / 1 GB" (মালিক, ২০ ডিসেম্বর ২০২৬; [[StorageUsage]])
+    $storage = \App\Core\Platform\StorageUsage::for($company);
     $th = 'border-b border-(--color-border) px-3 py-2 text-left text-xs font-semibold text-(--color-ink-muted)';
     $td = 'border-b border-(--color-border) px-3 py-2 text-sm';
 @endphp
@@ -20,13 +22,14 @@
         <x-ui.button tone="secondary" :href="route('platform.company.modules', $company)" data-platform-modules-link>{{ __('platform.modules') }}</x-ui.button>
     </div>
 
-    <div class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-platform-summary data-figures>
+    <div class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5" data-platform-summary data-figures>
         <div class="{{ $card }}"><p class="text-xs text-(--color-ink-muted)">{{ __('platform.col_plan') }}</p><p class="text-lg font-semibold">{{ $plan?->name() ?? '—' }}</p>
             @if ($plan)<p class="text-xs text-(--color-ink-muted)" data-platform-price><x-ui.amount :value="$ownPrice ?? $plan->monthly_price" />{{ __('platform.per_month') }}@if ($ownPrice !== null) · {{ __('platform.plan_price') }} <x-ui.amount :value="$plan->monthly_price" />@endif</p>
                 @if ($company->price_note)<p class="text-xs text-(--color-ink-muted)">{{ $company->price_note }}</p>@endif
             @endif</div>
         <div class="{{ $card }}"><p class="text-xs text-(--color-ink-muted)">{{ __('platform.col_people') }}</p><p class="text-lg font-semibold tabular-nums">{{ $people }} / {{ $maxUsers ?? '—' }}</p></div>
         <div class="{{ $card }}"><p class="text-xs text-(--color-ink-muted)">{{ __('platform.col_branches') }}</p><p class="text-lg font-semibold tabular-nums">{{ $branches }} / {{ $maxBranches ?? '—' }}</p></div>
+        <div class="{{ $card }}" data-platform-storage><p class="text-xs text-(--color-ink-muted)">{{ __('platform.storage.title') }}</p><p class="text-lg font-semibold tabular-nums">{{ \App\Core\Platform\StorageUsage::human($storage['used']) }} / {{ $storage['max'] === null ? __('platform.storage.no_limit') : \App\Core\Platform\StorageUsage::human($storage['max']) }}</p></div>
         <div class="{{ $card }}"><p class="text-xs text-(--color-ink-muted)">{{ __('platform.opened_from') }}</p><p class="text-lg font-semibold">{{ $company->platform_origin ? __('platform.origin.'.$company->platform_origin) : '—' }}</p>
             @if ($company->platform_status === 'trial' && $company->trial_ends_at)<p class="text-xs text-(--color-ink-muted)">{{ __('platform.trial_until') }}: {{ \Illuminate\Support\Carbon::parse($company->trial_ends_at)->translatedFormat('j M Y') }}</p>@endif</div>
     </div>
@@ -68,7 +71,7 @@
         <section id="limits" class="{{ $card }} scroll-mt-20" data-platform-limits>
             <h2 class="mb-1 font-semibold">{{ __('platform.limits') }}</h2>
             <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.limits_note') }}</p>
-            <form method="POST" action="{{ route('platform.company.limits', $company) }}" class="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+            <form method="POST" action="{{ route('platform.company.limits', $company) }}" class="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
                 @csrf
                 @method('PUT')
                 @foreach (['users' => $plan?->max_users, 'branches' => $plan?->max_branches] as $kind => $fromPlan)
@@ -78,6 +81,11 @@
                                class="h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 tabular-nums">
                     </label>
                 @endforeach
+                <label class="text-sm">
+                    <span class="mb-1 block text-(--color-ink-muted)">{{ __('platform.limit_storage') }}</span>
+                    <input type="number" min="100" name="storage_mb" value="{{ old('storage_mb', $company->storage_mb) }}" placeholder="{{ $plan?->storage_mb ?? '—' }}" @disabled(! auth()->user()->can('platform.shape'))
+                           class="h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 tabular-nums" data-platform-storage-limit>
+                </label>
                 @can('platform.shape')<x-ui.button tone="primary" type="submit">{{ __('platform.save') }}</x-ui.button>@endcan
             </form>
         </section>

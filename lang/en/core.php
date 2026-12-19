@@ -1826,6 +1826,7 @@ return [
             'hand_loan_due' => 'When a hand loan falls due',
             'hand_loan_due_note' => 'Overdue, or due within thirty days. ⓘ Loans with no date never send one.',
             'backup_failed' => 'When a backup fails',
+            'storage_near_full' => 'When storage is 80% full',
             'sms_overdue' => 'When the SMS phone is off (SMS stuck over 2 hours)',
             'assistant_brief' => 'Copilot morning watch',
             'signed_challan_stuck' => 'When an approved challan could not be confirmed',
@@ -1865,6 +1866,7 @@ return [
             'rent_overdue_note' => 'A month of rent not yet in the books, once a week until it is paid.',
             'rental_anniversary_note' => 'Thirty days before the anniversary, once a year, when the contract names a yearly increase. The rent does not change by itself.',
             'backup_failed_note' => 'The nightly backup could not be taken or could not reach a destination, with the reason. ⛔ Off means you learn about it on the day you need the backup.',
+            'storage_near_full_note' => 'Once, when 80% of the plan\'s space is used. ⛔ Off means you learn about it the day uploads stop.',
         ],
     ],
     'look' => [

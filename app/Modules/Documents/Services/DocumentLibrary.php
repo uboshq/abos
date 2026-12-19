@@ -8,6 +8,7 @@ use App\Core\Engines\Attachment\AttachmentEngine;
 use App\Core\Engines\Attachment\AttachmentException;
 use App\Core\Engines\Attachment\NotASlip;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
+use App\Core\Platform\StorageUsage;
 use App\Core\Support\Actor;
 use App\Core\Support\CompanyContext;
 use App\Models\Attachment;
@@ -348,8 +349,9 @@ final class DocumentLibrary
          * ⭐ এখন আগে সারি, পাকা হলে তবে ফাইল; ফাইল মোছায় কিছু হলে বড়জোর একটা অনাথ ফাইল থাকে, ভাঙা কাগজ নয়।
          */
         $paths = [];
+        $freed = [];
 
-        DB::transaction(function () use ($document, &$paths) {
+        DB::transaction(function () use ($document, &$paths, &$freed) {
             $document->auditAction('document_purged', $document->document_no.' · '.$document->name);
 
             $attachments = DB::table('dms_document_versions')
@@ -376,6 +378,7 @@ final class DocumentLibrary
 
             foreach (Attachment::query()->withTrashed()->whereIn('id', $attachments)->get() as $file) {
                 $paths[] = (string) $file->stored_path;
+                $freed[(int) $file->company_id] = ($freed[(int) $file->company_id] ?? 0) + (int) $file->size_bytes;
                 $file->forceDelete();
             }
 
@@ -387,6 +390,9 @@ final class DocumentLibrary
 
         foreach ($paths as $path) {
             Storage::disk('local')->delete($path);
+        }
+        foreach ($freed as $companyId => $bytes) {
+            StorageUsage::freed($companyId, $bytes);
         }
     }
 
