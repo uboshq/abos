@@ -124,6 +124,12 @@ return [
         // whether the sample shop is in ([[CommerceDemoSeeder::MARK]]) - only `commerce:demo` writes it, never a box on the settings page
         ['key' => 'commerce.demo_seeded_at', 'label' => 'commerce::settings.demo_seeded_at', 'type' => 'string', 'default' => '', 'group' => 'limits',
             'owned_by' => 'commerce.demo', 'owned_where' => 'commerce::settings.demo_seeded_where'],
+        // whether the sample shop's second batch is in ([[CommerceDemoExtras::MARK]]) - the same: only `commerce:demo` writes it
+        ['key' => 'commerce.demo_extras_at', 'label' => 'commerce::settings.demo_extras_at', 'type' => 'string', 'default' => '', 'group' => 'limits',
+            'owned_by' => 'commerce.demo', 'owned_where' => 'commerce::settings.demo_seeded_where'],
+        // and its third batch ([[CommerceDemoBuyers::MARK]]) - the buyer-side screens; only `commerce:demo` writes it
+        ['key' => 'commerce.demo_buyers_at', 'label' => 'commerce::settings.demo_buyers_at', 'type' => 'string', 'default' => '', 'group' => 'limits',
+            'owned_by' => 'commerce.demo', 'owned_where' => 'commerce::settings.demo_seeded_where'],
         [
             'key' => 'commerce.enabled',
             'label' => 'commerce::settings.enabled',
