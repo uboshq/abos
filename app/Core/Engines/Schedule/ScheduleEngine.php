@@ -39,9 +39,13 @@ final class ScheduleEngine
     /** জানালাটা পুরোপুরি কাজের সময়ের ভেতরে কি না। */
     public function covers(int $professionalId, int $branchId, CarbonImmutable $from, CarbonImmutable $to): bool
     {
-        foreach ($this->workable($professionalId, $branchId, $from->startOfDay()) as [$a, $b]) {
-            if ($a <= $from && $to <= $b) {
-                return true;
+        // ⛔ $from UTC-তে; শাখার স্থানীয় তারিখ আগের/পরের দিন হতে পারে — জানালাগুলো আসল মুহূর্ত, তাই তিন দিনই দেখা (Tab2-র review)
+        $day = $from->utc()->startOfDay();
+        foreach ([$day->subDay(), $day, $day->addDay()] as $d) {
+            foreach ($this->workable($professionalId, $branchId, $d) as [$a, $b]) {
+                if ($a <= $from && $to <= $b) {
+                    return true;
+                }
             }
         }
 

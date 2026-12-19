@@ -55,7 +55,16 @@ class AppointmentLine extends Model
     public function setShares(array $shares): void
     {
         $sum = '0.00';
+        $seen = [];
         foreach ($shares as $s) {
+            // ⛔ ঘর (৫,২) গোল করে, bcadd কাটে — দুই ঘরের বেশি দশমিক আগেই ফেরানো; একই কর্মী দুবার নয় (Tab2-র review)
+            if (preg_match('/^\d{1,3}(\.\d{1,2})?$/', (string) $s['share_percent']) !== 1) {
+                throw new InvalidArgumentException('share_percent must have at most two decimals');
+            }
+            if (isset($seen[(int) $s['professional_id']])) {
+                throw new InvalidArgumentException('a professional can have only one share');
+            }
+            $seen[(int) $s['professional_id']] = true;
             if (bccomp((string) $s['share_percent'], '0', 2) <= 0) {
                 throw new InvalidArgumentException('share_percent must be above zero');
             }

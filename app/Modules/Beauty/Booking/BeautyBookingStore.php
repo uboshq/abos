@@ -69,6 +69,8 @@ final class BeautyBookingStore implements BookingStore
     public function candidates(int $branchId, int $serviceId, CarbonImmutable $day): array
     {
         $needs = ServiceSkill::query()->where('service_id', $serviceId)->pluck('min_level', 'skill_id')->all();
+        // ⓘ ইঞ্জিন আসল মুহূর্ত দেয় — শাখার নিজের তারিখে পালা/সনদ দেখা (Tab2-র review)
+        $day = $day->setTimezone((string) (\App\Modules\Beauty\Models\BranchProfile::query()->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka'));
 
         $query = Professional::query()->where('active', true)
             ->where(fn ($q) => $q->where('home_branch_id', $branchId)
@@ -123,7 +125,9 @@ final class BeautyBookingStore implements BookingStore
 
     public function lockBranch(int $branchId): void
     {
-        DB::table('branches')->where('company_id', CompanyContext::id())->where('id', $branchId)->lockForUpdate()->first(['id']);
+        // ⛔ কোম্পানি ছাড়া ডাকলে চুপচাপ তালা-ছাড়া বুকিং নয়
+        $companyId = CompanyContext::id() ?? throw new \RuntimeException('booking needs a company context');
+        DB::table('branches')->where('company_id', $companyId)->where('id', $branchId)->lockForUpdate()->first(['id']);
     }
 
     public function persist(BookingRequest $request, array $lines, string $idempotencyKey): int
@@ -168,6 +172,8 @@ final class BeautyBookingStore implements BookingStore
                 }
             }
 
+            $this->sweepLapsed($holds);
+
             // ⛔ ঘরের unique সূচি এখানে ভাঙলে ইঞ্জিন SlotTaken ছোড়ে — দেয়ালের দ্বিতীয় স্তর
             foreach (array_chunk($holds, 500) as $chunk) {
                 SlotHold::query()->insert($chunk);
@@ -199,8 +205,42 @@ final class BeautyBookingStore implements BookingStore
 
     public function confirmHolds(int $bookingId): void
     {
+        // ⛔ মেয়াদ পেরোনোর পরে ঘর অন্য বুকিং নিয়ে থাকলে ([[sweepLapsed()]]) পাকা করা যাবে না — নইলে এক চেয়ারে দুজন
+        $lines = AppointmentLine::query()->where('appointment_id', $bookingId)->select('id');
+        if (! SlotHold::query()->whereIn('appointment_line_id', $lines)->exists()
+            && AppointmentLine::query()->where('appointment_id', $bookingId)->whereNotNull('professional_id')->exists()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['state' => __('beauty::booking.refuse.taken')]);
+        }
+
         SlotHold::query()->whereIn('appointment_line_id', AppointmentLine::query()->where('appointment_id', $bookingId)->select('id'))
             ->update(['expires_at' => null]);
+    }
+
+    /**
+     * ⛔ মেয়াদ-পেরোনো hold সারি টেবিলে থেকে গেলে ঘর "খালি" দেখায় কিন্তু unique ভেঙে বুক হয় না (Tab2-র review)।
+     * শাখার তালার ভেতরে: যে বুকিংয়ের পেরোনো ঘর এই নতুন ঘরের সঙ্গে মেলে, তার সব ঘর ছাড়া — সে বুকিং পরে আর পাকা হবে না ([[confirmHolds()]])।
+     *
+     * @param  list<array<string, mixed>>  $holds
+     */
+    private function sweepLapsed(array $holds): void
+    {
+        if ($holds === []) {
+            return;
+        }
+
+        $lapsedLines = SlotHold::query()->whereNotNull('expires_at')->where('expires_at', '<=', now()->utc()->toDateTimeString())
+            ->where(function ($q) use ($holds): void {
+                foreach ($holds as $h) {
+                    $q->orWhere(fn ($w) => $w->where('holder', $h['holder'])->where('holder_id', $h['holder_id'])->where('slot_minute', $h['slot_minute']));
+                }
+            })->distinct()->pluck('appointment_line_id');
+
+        if ($lapsedLines->isEmpty()) {
+            return;
+        }
+
+        $bookings = AppointmentLine::query()->whereIn('id', $lapsedLines)->distinct()->pluck('appointment_id');
+        SlotHold::query()->whereIn('appointment_line_id', AppointmentLine::query()->whereIn('appointment_id', $bookings)->select('id'))->delete();
     }
 
     /** @return array<string, mixed> */
