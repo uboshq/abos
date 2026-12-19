@@ -47,6 +47,8 @@ final class TheSalonBillGoesToTheCounterTest extends TestCase
         $this->branch = (int) $company->defaultBranch()?->id;
         CompanyContext::set($company->id, $this->branch);
         app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
+        // ⓘ সেলুনের বিল কাউন্টারে শেষ হয় — সেলুনের ধরনে কাউন্টার চালু (PlatformModules), ডিপোর নমুনা কোম্পানিতে হাতে (bq2: POST /sales/pos 404)
+        app(\App\Core\Services\SettingsService::class)->set('sales.screen_pos', true);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         $this->facial = Product::query()->create([
             'code' => 'BW-FACIAL', 'name_en' => 'Facial', 'name_bn' => 'ফেসিয়াল', 'is_service' => true, 'sale_price' => '2500',
@@ -99,7 +101,7 @@ final class TheSalonBillGoesToTheCounterTest extends TestCase
         $this->assertNotNull($tip->voucher_id);
         $this->assertDatabaseHas('voucher_lines', ['voucher_id' => $tip->voucher_id, 'account_id' => $tipsAccount]);
         $this->assertSame(1, Tip::query()->count());
-        $this->assertSame(['prepaid' => 0, 'tips' => 0], app(\App\Modules\Beauty\Services\BeautyCheckout::class)->settle((int) $invoice->id), 'দুবার নয়');
+        $this->assertSame(['prepaid' => 0, 'tips' => 0, 'failed' => 0], app(\App\Modules\Beauty\Services\BeautyCheckout::class)->settle((int) $invoice->id), 'দুবার নয়');
     }
 
     public function test_a_dropped_held_bill_leaves_nothing_in_the_books(): void
@@ -117,7 +119,7 @@ final class TheSalonBillGoesToTheCounterTest extends TestCase
 
         $this->assertDatabaseMissing('voucher_lines', ['account_id' => StandardChart::accountFor(StandardChart::TIPS_PAYABLE)->id]);
         $this->assertSame(0, Tip::query()->count());
-        $this->assertSame(['prepaid' => 0, 'tips' => 0], app(\App\Modules\Beauty\Services\BeautyCheckout::class)->settle((int) $invoice->id));
+        $this->assertSame(['prepaid' => 0, 'tips' => 0, 'failed' => 0], app(\App\Modules\Beauty\Services\BeautyCheckout::class)->settle((int) $invoice->id));
     }
 
     /**

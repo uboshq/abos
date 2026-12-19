@@ -76,6 +76,10 @@ final class QuoteEngine
         if (! $b['customer']) {
             throw new QuoteRefused('no_customer', 'booking');
         }
+        // ⓘ টাকা-পাওয়া কাগজ আর বদলায় না — সারি মেলানোর আগেই এই কারণ (bq2, 20 Dec 2026); লেনদেনের ভেতরের পরীক্ষা দৌড়ের পাহারা
+        if ($this->store->hasPaidInstallment($bookingId)) {
+            throw new QuoteRefused('has_paid', 'booking');
+        }
         $total = $this->owed($bookingId);
         if (bccomp($total, '0', 2) <= 0) {
             throw new QuoteRefused('nothing_owed', 'booking');
