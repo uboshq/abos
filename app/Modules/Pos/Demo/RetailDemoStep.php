@@ -112,8 +112,8 @@ final class RetailDemoStep implements DemoStep
     }
 
     /**
-     * ⓘ one counter bill on the card in instalments: the card part is the bill's price (at least the plan's minimum), a cash part
-     *   covers the rest (VAT) and gives the change - the counter's own split ([[PosService::split()]]). Its own savepoint.
+     * ⓘ one counter bill on the card in instalments: one card part of exactly the bill's total (read from a rolled-back trial),
+     *   at least the plan's minimum - no change to give. Its own savepoint.
      */
     private function emiSale(DemoRun $run, CashTill $till): void
     {
@@ -122,9 +122,8 @@ final class RetailDemoStep implements DemoStep
         }
         $card = PaymentMethod::query()->active()->with('account')->where('code', self::CARD_CODE)->first();
         $plan = $card === null ? null : EmiPlan::query()->active()->where('payment_method_id', $card->id)->orderBy('months')->first();
-        $cash = PaymentMethod::query()->active()->where('code', 'CASH')->first();
-        if ($card === null || $plan === null || $cash === null || ! EmiPlanService::takesEmi($card)) {
-            $run->note('retail: no EMI bill - it needs the demo card, its EMI plan and the CASH method');
+        if ($card === null || $plan === null || ! EmiPlanService::takesEmi($card)) {
+            $run->note('retail: no EMI bill - it needs the demo card and its EMI plan');
 
             return;
         }
@@ -149,7 +148,12 @@ final class RetailDemoStep implements DemoStep
                  *   trial checkout in a savepoint that is always rolled back (nothing of it stays: rows, numbers, after-commit work),
                  *   then the real bill is one card part of exactly that total, no change.
                  */
-                $total = $this->trialTotal(fn () => $bill([['payment_method_id' => $cash->id, 'amount' => bcmul(bcmul($rate, $qty, 2), '2', 2)]], 'trial'));
+                /*
+                 * ⓘ the trial's money is a part with no method - the counter's own "cash into the till" ([[PosService::takeChangeFromCash()]]
+                 *   counts a method-less part as cash). ⛔ Not the CASH method: in the demo it has no ledger, so PaymentMethod::isCash() is
+                 *   false and its change was refused (CO, mgo run of 7de5acfcd).
+                 */
+                $total = $this->trialTotal(fn () => $bill([['amount' => bcmul(bcmul($rate, $qty, 2), '2', 2)]], 'trial'));
                 if (bccomp($total, $min, 4) < 0) {
                     $refused[] = 'bill total '.$total.' is below the plan minimum';
 
