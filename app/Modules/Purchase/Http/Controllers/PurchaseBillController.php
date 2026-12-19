@@ -393,6 +393,8 @@ class PurchaseBillController extends Controller implements HasMiddleware
                     'sale' => (string) ($p->sale_price ?? ''),
                     'anchor' => (string) ($p->pricing_anchor ?? ''),
                     'pct' => $p->pricing_pct !== null ? (string) $p->pricing_pct : '',
+                    // ⭐ the product's wholesale price (owner, 20 Dec 2026)
+                    'wsale' => $p->wholesale_price !== null ? (string) $p->wholesale_price : '',
                 ]])
                 ->all(),
         ];

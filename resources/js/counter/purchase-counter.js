@@ -263,6 +263,8 @@ export default function purchaseCounter({ catalogue, extras, packs, urls, texts,
                     key: this.nextKey++, modelId: String(model.id), name: model.name, code: model.code, track: !!x.track,
                     kind: x.track ? (x.kind === 'serial' ? 'serial' : 'imei') : '', rate: model.last_rate ? String(model.last_rate) : '', sales: model.sales_price ? String(model.sales_price) : '',
                     oldSales: model.sales_price ? String(model.sales_price) : '', mrp: '', unitId: model.unit_id || '',
+                    // ⭐ the wholesale price beside the sale price (owner, 20 Dec 2026) - starts from the product's own
+                    wsale: Number(model.wholesale_price) > 0 ? String(Number(model.wholesale_price)) : '',
                     colours: [], pieces: [], active: '', cartons: {},
                 }
                 this.lines.push(line)
@@ -323,7 +325,7 @@ export default function purchaseCounter({ catalogue, extras, packs, urls, texts,
                 }
                 const model = byId.get(String(line.modelId))
                 const p = { id: j.colour.id, name: j.colour.name, name_en: j.colour.name, name_bn: j.colour.name, code: j.colour.code,
-                    unit_id: model?.unit_id, sales_price: model?.sales_price, last_rate: model?.last_rate }
+                    unit_id: model?.unit_id, sales_price: model?.sales_price, wholesale_price: model?.wholesale_price, last_rate: model?.last_rate }
                 catalogue.push(p)
                 byId.set(String(p.id), p)
                 extras[String(p.id)] = { barcode: '', track: !!j.colour.track_serial, of: Number(line.modelId), label: j.colour.label, swatch: j.colour.swatch, photos: 0 }
@@ -749,6 +751,16 @@ export default function purchaseCounter({ catalogue, extras, packs, urls, texts,
             const r = paisa(line.rate)
             const s = paisa(line.sales)
             return r > 0 && s > 0 ? Math.round(((s - r) / r) * 1000) / 10 : null
+        },
+        /** the wholesale price's markup on the rate - the same reading as the sale price's (owner, 20 Dec 2026) */
+        wmargin(line) {
+            const r = paisa(line.rate)
+            const w = paisa(line.wsale)
+            return r > 0 && w > 0 ? Math.round(((w - r) / r) * 1000) / 10 : null
+        },
+        wmarginText(line) {
+            const m = this.wmargin(line)
+            return m === null ? '' : texts.wholesaleShort + ' ' + m + '%'
         },
         priceChanged(line) {
             return paisa(line.oldSales) > 0 && paisa(line.sales) !== paisa(line.oldSales)

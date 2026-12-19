@@ -80,6 +80,7 @@
                   {{-- ⛔ দর ০ বা বিক্রয়দর ছাড়া — কার্টে নয়, পাঠানোও নয় (মালিক, ৩ অক্টোবর ২০২৬) --}}
                   'needRate' => __('purchase::message.need_rate'),
                   'needSalesPrice' => __('purchase::message.need_sales_price'),
+                  'wholesaleShort' => __('purchase::field.wholesale_short'),
                   'needPricedLines' => __('purchase::message.need_priced_lines'),
 
                   {{-- ⭐ অনেক পণ্যের শীট (মালিকের ok, ৩০ নভেম্বর ২০২৬) — কেন খুলল না, কোন সারিতে থামল --}}

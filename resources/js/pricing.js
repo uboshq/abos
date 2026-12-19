@@ -133,3 +133,23 @@ export function reprice(row, edited) {
 
     return patch
 }
+
+/*
+ * ⭐ The wholesale price, the same maths (owner, 20 Dec 2026): a purchase row also names a wholesale price with its own
+ *   markup and margin. The row keeps them in `wholesale_price`, `wmarkup`, `wmargin` and its own anchor `wanchor` - the
+ *   sale price's anchor is never touched. `edited` is 'rate', 'wholesale_price', 'wmarkup' or 'wmargin'.
+ */
+const WHOLESALE = { rate: 'rate', wholesale_price: 'sales_price', wmarkup: 'markup', wmargin: 'margin' }
+
+export function wreprice(row, edited) {
+    const patch = reprice({ rate: row.rate, sales_price: row.wholesale_price, markup: row.wmarkup, margin: row.wmargin, anchor: row.wanchor },
+        WHOLESALE[edited] || edited)
+    const out = {}
+
+    if ('anchor' in patch) out.wanchor = patch.anchor === 'sales_price' ? 'wholesale_price' : patch.anchor
+    if ('sales_price' in patch) out.wholesale_price = patch.sales_price
+    if ('markup' in patch) out.wmarkup = patch.markup
+    if ('margin' in patch) out.wmargin = patch.margin
+
+    return out
+}

@@ -43,6 +43,28 @@ final class SalesPriceSetter
         return $changed;
     }
 
+    /**
+     * ⭐ The wholesale price's twin of [[apply()]] (owner, 20 Dec 2026): the same door, the same audit ("old → new, which paper").
+     *   Called inside the paper's posting transaction, only when the line names a wholesale price - blank never clears the product's.
+     *
+     * @return bool whether the price changed
+     */
+    public function applyWholesale(Product $product, string $newPrice, string $paperNo): bool
+    {
+        $old = $product->wholesale_price === null ? null : (string) $product->wholesale_price;
+        $changed = $old === null || bccomp($old, $newPrice, 4) !== 0;
+        if (! $changed) {
+            return false;
+        }
+
+        $product->forceFill(['wholesale_price' => $newPrice])->save();
+        $this->audit->recordAction($product, 'price_changed', __('inventory::message.wholesale_price_changed', [
+            'old' => $old === null ? '-' : self::plain($old), 'new' => self::plain($newPrice), 'paper' => $paperNo,
+        ]));
+
+        return true;
+    }
+
     private static function plain(string $n): string
     {
         return str_contains($n, '.') ? rtrim(rtrim($n, '0'), '.') : $n;

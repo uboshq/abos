@@ -519,6 +519,8 @@ final class DirectPurchaseService
              */
             'tax' => ($line['tax'] ?? null) === null ? null : (string) $line['tax'],
             'sales_price' => filled($line['sales_price'] ?? null) ? (string) $line['sales_price'] : null,
+            // ⭐ wholesale price beside it (owner, 20 Dec 2026) - blank = leave the product's own
+            'wholesale_price' => filled($line['wholesale_price'] ?? null) ? (string) $line['wholesale_price'] : null,
 
             /*
              * দামের নীতি — কোন ঘরটা মানুষ নিজে লিখেছিলেন।
@@ -743,6 +745,11 @@ final class DirectPurchaseService
              * তাই কার্টনের দাম পিসের ঘরে বসার ভয় নেই।
              */
             $line->product->forceFill(['purchase_price' => (string) $line->rate])->save();
+
+            // ⭐ wholesale price beside the sale price (owner, 20 Dec 2026): set when the line names one - blank never clears it
+            if ($line->wholesale_price !== null) {
+                app(\App\Modules\Inventory\Services\SalesPriceSetter::class)->applyWholesale($line->product, (string) $line->wholesale_price, (string) $bill->document_no);
+            }
 
             if ($line->sales_price === null) {
                 continue;
@@ -988,6 +995,8 @@ final class DirectPurchaseService
             // শেষ যে দামে কেনা হয়েছিল — নতুন দর বসানোর সময় এটাই মাপকাঠি
             'last_rate' => (float) ($product->purchase_price ?? 0),
             'sales_price' => (float) ($product->sale_price ?? 0),
+            // ⭐ the product's wholesale price - the purchase screens start from it (owner, 20 Dec 2026); '' = none yet
+            'wholesale_price' => $product->wholesale_price !== null ? (string) $product->wholesale_price : '',
 
             /*
              * পণ্যের **নীতি** — কেবল দাম নয়।

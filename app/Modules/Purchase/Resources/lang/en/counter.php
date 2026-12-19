@@ -26,6 +26,8 @@ return [
     'col_pieces' => 'IMEI / serial',
     'col_rate' => 'Cost',
     'col_sales' => 'Sale price',
+    'col_wholesale' => 'Wholesale',
+    'wholesale_short' => 'Wholesale',
     'col_mrp' => 'MRP',
     'col_margin' => 'Margin',
     'col_total' => 'Total',

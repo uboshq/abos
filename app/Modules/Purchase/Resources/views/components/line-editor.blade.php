@@ -18,6 +18,8 @@
     // ⓘ ভ্যাটের ঘর — কোম্পানির সুইচ ধরে (মালিক, ২৮ সেপ্টেম্বর ২০২৬: বন্ধ মানে বন্ধ); null মানে সুইচটাই পড়ো
     'showTax' => null,
     'showSalesPrice' => false,
+    // ⭐ the wholesale price with its markup and margin (owner, 20 Dec 2026) - the bill only
+    'showWholesale' => false,
 
     /*
      * ফ্রি পরিমাণের ঘর আঁকা হবে কি না।
@@ -169,6 +171,7 @@
         + ($packs !== [] ? 1 : 0)
         + ($lots && $lotProducts->isNotEmpty() ? 3 : 0)
         + ($showSalesPrice ? 3 : 0)
+        + ($showWholesale ? 3 : 0)
         + ($showDiscount ? ($showTax ? 2 : 1) : 0)
         + ($unload ? 1 : 0);
 @endphp
@@ -208,6 +211,11 @@
                         <th class="text-end">{{ __('purchase::field.sales_price') }}</th>
                         <th class="text-end">{{ __('purchase::field.markup') }}</th>
                         <th class="text-end">{{ __('purchase::field.margin') }}</th>
+                    @endif
+                    @if ($showWholesale)
+                        <th class="text-end">{{ __('purchase::field.wholesale_price') }}</th>
+                        <th class="text-end">{{ __('purchase::field.wholesale_markup') }}</th>
+                        <th class="text-end">{{ __('purchase::field.wholesale_margin') }}</th>
                     @endif
                     @if ($showDiscount)
                         <th class="text-end">{{ __('purchase::field.discount') }}</th>
@@ -404,6 +412,29 @@
                             <td class="cell-input" data-label="{{ __('purchase::field.margin') }}">
                                 <input aria-label="{{ __('purchase::field.margin') }}" :id="'pl-' + i + '-margin'" :aria-labelledby="'pl-' + i + '-margin' + ' ' + 'pl-' + i + '-product'" type="number" step="any" inputmode="decimal"
                                        x-model="row.margin" @input="priced(row, 'margin')"
+                                       class="num h-(--spacing-field-compact) w-full sm:w-20 rounded-(--radius-field) border border-(--color-border)
+                                              bg-(--color-surface-card) px-2 text-end">
+                            </td>
+                        @endif
+
+                        {{-- ⭐ wholesale price beside the sale price (owner, 20 Dec 2026): only the price goes to the server; markup and margin are its windows --}}
+                        @if ($showWholesale)
+                            <td class="cell-input" data-label="{{ __('purchase::field.wholesale_price') }}">
+                                <input aria-label="{{ __('purchase::field.wholesale_price') }}" :id="'pl-' + i + '-wholesale_price'" :aria-labelledby="'pl-' + i + '-wholesale_price' + ' ' + 'pl-' + i + '-product'" type="number" step="0.01" min="0" inputmode="decimal"
+                                       :name="'lines[' + (i) + '][wholesale_price]'"
+                                       x-model="row.wholesale_price" @input="wpriced(row, 'wholesale_price')"
+                                       class="num h-(--spacing-field-compact) w-full sm:w-28 rounded-(--radius-field) border border-(--color-border)
+                                              bg-(--color-surface-card) px-2 text-end">
+                            </td>
+                            <td class="cell-input" data-label="{{ __('purchase::field.wholesale_markup') }}">
+                                <input aria-label="{{ __('purchase::field.wholesale_markup') }}" :id="'pl-' + i + '-wmarkup'" :aria-labelledby="'pl-' + i + '-wmarkup' + ' ' + 'pl-' + i + '-product'" type="number" step="any" inputmode="decimal"
+                                       x-model="row.wmarkup" @input="wpriced(row, 'wmarkup')"
+                                       class="num h-(--spacing-field-compact) w-full sm:w-20 rounded-(--radius-field) border border-(--color-border)
+                                              bg-(--color-surface-card) px-2 text-end">
+                            </td>
+                            <td class="cell-input" data-label="{{ __('purchase::field.wholesale_margin') }}">
+                                <input aria-label="{{ __('purchase::field.wholesale_margin') }}" :id="'pl-' + i + '-wmargin'" :aria-labelledby="'pl-' + i + '-wmargin' + ' ' + 'pl-' + i + '-product'" type="number" step="any" inputmode="decimal"
+                                       x-model="row.wmargin" @input="wpriced(row, 'wmargin')"
                                        class="num h-(--spacing-field-compact) w-full sm:w-20 rounded-(--radius-field) border border-(--color-border)
                                               bg-(--color-surface-card) px-2 text-end">
                             </td>
