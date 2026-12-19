@@ -15,6 +15,7 @@ use App\Modules\Inventory\Models\StockTransfer;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\Inventory\Services\StockTransferService;
+use App\Modules\Inventory\Services\WarehouseService;
 use App\Modules\Sales\Models\DeliveryChallan;
 use App\Modules\Sales\Services\DeliveryChallanService;
 use App\Modules\Sales\Services\SalesInvoiceService;
@@ -269,11 +270,10 @@ class BatchOnPaperTest extends TestCase
      */
     public function test_a_transfer_carries_the_lots_with_it(): void
     {
-        $to = Warehouse::query()->whereKeyNot($this->warehouse->id)->first();
-
-        if ($to === null) {
-            $this->markTestSkipped('ডেমোতে দ্বিতীয় গুদাম নেই।');
-        }
+        // ⓘ the demo has one store here - the test opens a second one in the same branch instead of stepping aside
+        //   (ASkippedTestReadsAsAPassingOneTest, 20 Dec 2026)
+        $to = Warehouse::query()->whereKeyNot($this->warehouse->id)->first()
+            ?? app(WarehouseService::class)->create(['code' => 'WH-SECOND', 'name_en' => 'Second store', 'branch_id' => $this->warehouse->branch_id]);
 
         $batch = $this->lot('B1', now()->addMonths(8)->toDateString(), '50');
 

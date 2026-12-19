@@ -6,9 +6,11 @@ namespace Tests\Feature\Core;
 
 use App\Core\Services\LedgerBalances;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\DocumentStatus;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Accounts\Models\Account;
+use App\Modules\Accounts\Services\StandardChart;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -142,14 +144,17 @@ final class TheChartCountedEveryAccountOneAtATimeTest extends TestCase
          */
         $used = DB::table('ledger_entries')->distinct()->pluck('account_id')->all();
 
+        // ⓘ every demo leaf may carry entries - the test then opens an empty bank leaf of its own instead of stepping aside
+        //   (ASkippedTestReadsAsAPassingOneTest, 20 Dec 2026; the same leaf HasABankLeaf makes)
         $empty = Account::query()
             ->where('is_group', false)
             ->whereNotIn('id', $used ?: [0])
-            ->first();
-
-        if ($empty === null) {
-            $this->markTestSkipped('ডেমোতে এন্ট্রিহীন খাত নেই — তুলনাটা অর্থহীন।');
-        }
+            ->first()
+            ?? Account::query()->create([
+                'company_id' => CompanyContext::id(), 'code' => '1102-EMPTY', 'name_en' => 'Empty bank', 'name_bn' => 'Empty bank',
+                'parent_id' => StandardChart::find(StandardChart::BANK)->id, 'type' => Account::ASSET, 'nature' => Account::DEBIT,
+                'money_kind' => Account::BANK, 'is_active' => true, 'status' => DocumentStatus::CONFIRMED,
+            ]);
 
         app(LedgerBalances::class)->preload([(int) $empty->id]);
 

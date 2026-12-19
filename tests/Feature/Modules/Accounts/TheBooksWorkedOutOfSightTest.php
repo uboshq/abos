@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Accounts;
 
+use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\NumberSeries;
@@ -113,16 +114,15 @@ final class TheBooksWorkedOutOfSightTest extends TestCase
 
     public function test_a_series_left_behind_is_brought_forward(): void
     {
-        $series = NumberSeries::query()->where('company_id', $this->company->id)->where('doc_type', 'CUS')->first()
-            ?? NumberSeries::query()->where('company_id', $this->company->id)->orderBy('id')->firstOrFail();
+        // ⓘ no customer series in the demo - the engine sets up a declared one on its first number, so the test asks for
+        //   it instead of stepping aside (ASkippedTestReadsAsAPassingOneTest, 20 Dec 2026)
+        $customers = fn () => NumberSeries::query()->where('company_id', $this->company->id)->where('doc_type', 'CUS')->first();
+        $series = $customers() ?? (app(NumberSeriesEngine::class)->next('CUS') !== '' ? $customers() : null);
+        $this->assertNotNull($series, 'the customer number series could not be set up');
 
         $taken = $series->prefix.'-'.str_pad((string) ($series->next_number + 40), (int) $series->padding, '0', STR_PAD_LEFT);
 
         DB::table('customers')->where('company_id', $this->company->id)->orderBy('id')->limit(1)->update(['code' => $taken]);
-
-        if ($series->doc_type !== 'CUS') {
-            $this->markTestSkipped('ডেমোতে গ্রাহকের সিরিজ নেই।');
-        }
 
         $this->get(route('accounts.control.numbers'))->assertOk()->assertSee($series->prefix);
 
