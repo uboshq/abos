@@ -43,7 +43,6 @@ final class EveryListSummaryAddsDecimalsTest extends TestCase
         //   একটা সারির নিজের হিসাব, তালিকার মোট নয়; তালিকার মোটটা আগের মতোই একটা (ListSummary-তে সরবে)
         'app/Modules/Sales/Http/Controllers/CollectionApiController.php' => [2, 'a6 → fe — আদায়ের মোট ListSummary-তে সরবে; অন্যটা সারির নিজের বাকি, স্থায়ী'],
         'app/Modules/Sales/Http/Controllers/CustomerLedgerApiController.php' => [2, 'স্থায়ী — কাগজের তালিকা নয়: খতিয়ানের বাকি (SUM ডেবিট − SUM ক্রেডিট, এক লাইনে দুটো)'],
-        'app/Modules/Sales/Http/Controllers/SalesPaperApiController.php' => [2, 'a6 — ফোনের বিল (sum) আর চালানের মোট; ListSummary-তে সরবে'],
     ];
 
     private const ADDS_ITSELF = '/->sum\(|SUM\(|grandTotals\(/';

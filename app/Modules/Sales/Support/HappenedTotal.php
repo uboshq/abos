@@ -25,4 +25,21 @@ final class HappenedTotal
 
         return bcadd($total, '0', 2);
     }
+
+    /**
+     * ছাঁকনি যা রেখেছে তার সবটা — প্রতিটা দল (open দল নয়, counted-এর ভিতরের অংশ), চার দশমিকে; যে তালিকা নিজের ছাঁকনিতেই
+     * বাতিল লুকায় ([[SalesPaperApiController]]), তার আগের `SUM(total)`-এর একই অঙ্ক।
+     *
+     * @param  array<string, mixed>  $summary  [[ListSummary::of()]]-এর ফল
+     */
+    public static function everyGroup(array $summary): string
+    {
+        $total = '0';
+
+        foreach (ListSummary::GROUPS as $group) {
+            $total = bcadd($total, (string) ($summary[$group]['total'] ?? '0'), 4);
+        }
+
+        return $total;
+    }
 }
