@@ -21,6 +21,7 @@ use App\Modules\MasterData\Models\Unit;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Writer;
 use Tests\TestCase;
@@ -118,8 +119,10 @@ final class AShopsOldListComesInFromOneExcelFileTest extends TestCase
         $this->assertSame(ImportRunner::headerOf('product_code', OpeningStockImporter::columns()['product_code']), $header[0]);
         $this->assertStringEndsWith('(product_code)', $header[0]);
         $this->assertStringContainsString(' / ', $header[0], '⛔ শিরোনাম দুই ভাষায় নয়।');
-        $this->assertStringStartsWith('# ', $lines[1]);
-        $this->assertStringContainsString('Text', $lines[1], '⛔ নোটে IMEI কলাম Text রাখার কথা নেই।');
+        // ⓘ নোটে কমা আছে, তাই CSV ঘরটা উদ্ধৃতিতে — ঘর হিসেবে পড়ে দেখা (Mac রান imp1)
+        $note = str_getcsv($lines[1], ',', '"', '');
+        $this->assertStringStartsWith('# ', $note[0]);
+        $this->assertStringContainsString('Text', $note[0], '⛔ নোটে IMEI কলাম Text রাখার কথা নেই।');
 
         // ⓘ নমুনাটাই ভরে ফেরত — শিরোনাম চেনা, নোট সারি বাদ
         $phone = $this->phone('XL-PH-0');
@@ -208,6 +211,32 @@ final class AShopsOldListComesInFromOneExcelFileTest extends TestCase
         $this->assertSame(2, $this->pieces($c));
         $this->assertSame(2.0, $this->brought($c), '⛔ এক পিস এক সারি — দুই সারির মজুদ বসেনি।');
         $this->assertSame(SerialNumber::query()->numbered(self::C1)->value('id'), SerialNumber::query()->numbered('BOX-9')->value('id'));
+    }
+
+    public function test_one_phone_per_row_is_placed_once_at_the_average_cost_and_rows_with_other_dates_are_refused(): void
+    {
+        $d = $this->phone('XL-PH-D');
+
+        // ⓘ দুই ফোন, দুই দর — এক দাখিলা, দর গড়ে (৯,০০০ + ১০,০০০) ÷ ২
+        $result = $this->runner()->run('opening_stock', $this->csv([
+            $this->openingHeader(),
+            [$d->code, $this->store->code, '1', '9000', '', '', '', self::A1, ''],
+            [$d->code, $this->store->code, '1', '10000', '', '', '', self::C1, ''],
+        ]));
+        $this->assertSame(2, $result['imported'], json_encode($result['failed'], JSON_UNESCAPED_UNICODE));
+        $this->assertSame(2.0, $this->brought($d));
+        $this->assertSame(1, StockMovement::query()->where('product_id', $d->id)->where('source_type', OpeningStockService::SOURCE_TYPE)->count(), '⛔ এক পণ্য-গুদামে দুই দাখিলা।');
+        $this->assertSame(0, bccomp((string) DB::table('inv_cost_layers')->where('product_id', $d->id)->value('unit_cost'), '9500', 4));
+
+        // ⛔ একই পণ্য-গুদামে আলাদা তারিখ — কোনটা নেওয়া হবে বলা যায় না, তাই কিছুই নয়
+        $e = $this->phone('XL-PH-E');
+        $refused = $this->runner()->run('opening_stock', $this->csv([
+            $this->openingHeader(),
+            [$e->code, $this->store->code, '1', '9000', now()->subDays(2)->toDateString(), '', '', self::A2, ''],
+            [$e->code, $this->store->code, '1', '9000', now()->subDay()->toDateString(), '', '', self::B1, ''],
+        ]));
+        $this->assertSame(0, $refused['imported']);
+        $this->assertSame(0.0, $this->brought($e));
     }
 
     public function test_a_count_mismatch_a_number_twice_or_an_excel_figure_keeps_the_whole_file_out(): void

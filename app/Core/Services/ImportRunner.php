@@ -249,6 +249,15 @@ final class ImportRunner
             }
         }
 
+        // ⭐ জমানো সারি শেষে ([[GathersItsRows]]) — সারি-ধরা পথেও
+        if ($importer instanceof \App\Core\Contracts\GathersItsRows) {
+            try {
+                DB::transaction(fn () => $importer->finish());
+            } catch (\Throwable $e) {
+                $failed[] = ['line' => 0, 'error' => $e->getMessage()];
+            }
+        }
+
         return ['imported' => $imported, 'failed' => $failed];
     }
 
@@ -306,6 +315,11 @@ final class ImportRunner
                 foreach ($rows() as $data) {
                     $importer->import($data);
                     $done++;
+                }
+
+                // ⭐ জমানো সারি একবারে — একই লেনদেনে ([[GathersItsRows]])
+                if ($importer instanceof \App\Core\Contracts\GathersItsRows) {
+                    $importer->finish();
                 }
 
                 return $done;
