@@ -205,7 +205,7 @@ final class BeautyPrepaidStore implements PrepaidStore
     /** ⓘ সদস্যপদের মেয়াদ — পরিকল্পনার `period` থেকে মাস */
     public const PERIOD_MONTHS = ['month' => 1, 'quarter' => 3, 'half' => 6, 'year' => 12];
 
-    public function quote(string $kind, int $planId, int $branchId): ?array
+    public function quote(string $kind, int $planId, int $branchId, ?int $customerId = null): ?array
     {
         $plan = match ($kind) {
             Holding::PACKAGE => PackagePlan::query()->find($planId),
@@ -216,11 +216,17 @@ final class BeautyPrepaidStore implements PrepaidStore
             return null;
         }
         // ⓘ শাখার সীমা থাকলে এই শাখায় বিক্রি
-        if ($kind === Holding::PACKAGE && is_array($plan->branches) && $plan->branches !== [] && ! in_array($branchId, array_map('intval', $plan->branches), true)) {
+        // ⓘ সদস্যপদেও শাখার সীমা (পরিকল্পনার পাতা, ২০ ডিসেম্বর ২০২৬)
+        if (is_array($plan->branches) && $plan->branches !== [] && ! in_array($branchId, array_map('intval', $plan->branches), true)) {
             return null;
         }
 
         $price = bcadd((string) $plan->price, '0', 4);
+        // ⭐ ভর্তি ফি — গ্রাহকের প্রথম সদস্যপদেই (আগে কোনো সদস্যপদ নেই); নবায়নে নয়। দায়ের সাথেই মেয়াদ জুড়ে আয় (IFRS 15)
+        if ($kind === Holding::MEMBERSHIP && $customerId !== null && bccomp((string) ($plan->joining_fee ?? '0'), '0', 4) > 0
+            && ! Membership::query()->where('customer_id', app(\App\Modules\Beauty\Customers\CustomerProfiles::class)->current($customerId))->exists()) {
+            $price = bcadd($price, (string) $plan->joining_fee, 4);
+        }
         $tax = $plan->vat_rate_id !== null ? Tax::query()->find((int) $plan->vat_rate_id) : null;
         if ($tax === null || bccomp((string) $tax->rate, '0', 4) <= 0) {
             return ['net' => $price, 'vat' => '0.0000', 'total' => $price, 'vat_account_id' => null];
@@ -251,6 +257,8 @@ final class BeautyPrepaidStore implements PrepaidStore
             return (int) Package::query()->create([
                 'plan_id' => $plan->id, 'customer_id' => $customerId, 'sold_branch_id' => $branchId, 'price' => $net,
                 'units_total' => array_sum($lines), 'units_left' => array_sum($lines), 'lines' => $lines, 'branches' => $plan->branches,
+                // ⭐ প্রতি-সেশন মূল্য, বিক্রির দিনে — পরিকল্পনা পরে বদলালেও এই জিনিস বদলায় না ([[PlanBuilder::unitValues()]])
+                'unit_values' => PlanBuilder::unitValues($plan->items, $net),
                 'starts_on' => $today->toDateString(),
                 'expires_on' => $plan->validity_days ? $today->addDays((int) $plan->validity_days)->toDateString() : null,
                 'state' => Holding::ACTIVE, 'created_by' => $by,
@@ -266,7 +274,21 @@ final class BeautyPrepaidStore implements PrepaidStore
             'starts_on' => $today->toDateString(),
             'ends_on' => $today->addMonthsNoOverflow(self::PERIOD_MONTHS[(string) $plan->period])->subDay()->toDateString(),
             'state' => Holding::ACTIVE, 'created_by' => $by,
+            // ⭐ সুবিধা বিক্রির দিনের — পরিকল্পনা পরে বদলালেও এই সদস্যের মেয়াদে বদলায় না ([[\App\Modules\Beauty\Services\MembershipBenefits]])
+            'benefits' => $plan->benefits, 'auto_renew' => (bool) ($plan->auto_renew ?? false),
         ])->id;
+    }
+
+    public function unitShare(Holding $holding, ?int $serviceId): ?string
+    {
+        if ($holding->kind !== Holding::PACKAGE || $serviceId === null) {
+            return null;
+        }
+        $values = Package::query()->whereKey($holding->id)->value('unit_values');
+        $values = is_string($values) ? json_decode($values, true) : $values;
+        $share = is_array($values) ? ($values[(string) $serviceId] ?? null) : null;
+
+        return is_numeric($share) ? bcadd((string) $share, '0', 4) : null;
     }
 
     public function findSale(string $idempotencyKey): ?int

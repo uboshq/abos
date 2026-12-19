@@ -73,7 +73,8 @@ final class MembershipBenefits
         if ($membership === null || $plan === null || bccomp($price, '0', 4) <= 0) {
             return $none;
         }
-        $benefits = (array) ($plan->benefits ?? []);
+        // ⭐ বিক্রির দিনের সুবিধা (snapshot) আগে — পরিকল্পনা পরে বদলালে পুরোনো সদস্যের মেয়াদে বদলায় না; পুরোনো সদস্যপদে snapshot নেই, তখন পরিকল্পনা
+        $benefits = (array) ($membership->benefits ?? $plan->benefits ?? []);
 
         $free = (int) (((array) ($benefits['free'] ?? []))[(string) $serviceId] ?? 0);
         if ($free > 0 && $this->freeUsed((int) $membership->id, $serviceId, $exceptLineId) + $freeInThisBill < $free) {
@@ -88,6 +89,29 @@ final class MembershipBenefits
 
         return ['rate' => bcsub($price, $off, 4), 'kind' => MembershipBenefitUse::DISCOUNT, 'membership_id' => (int) $membership->id,
             'off' => bcadd($off, '0', 4), 'percent' => bcadd($percent, '0', 2)];
+    }
+
+    /**
+     * ⭐ সদস্যের পণ্যে ছাড় — সেবার ছাড়ের থেকে আলাদা হার (`product_discount_percent`; পরিকল্পনার পাতা, ২০ ডিসেম্বর ২০২৬)।
+     *
+     * @return array{rate: string, off: string, percent: ?string}
+     */
+    public function productPriceOf(string $price, int $customerId, CarbonImmutable $today): array
+    {
+        $price = bcadd($price, '0', 4);
+        $none = ['rate' => $price, 'off' => '0.0000', 'percent' => null];
+        $membership = $this->current($customerId, $today);
+        if ($membership === null || bccomp($price, '0', 4) <= 0) {
+            return $none;
+        }
+        $plan = MembershipPlan::query()->find($membership->plan_id);
+        $percent = (string) (((array) ($membership->benefits ?? $plan?->benefits ?? []))['product_discount_percent'] ?? '0');
+        if (! is_numeric($percent) || bccomp($percent, '0', 4) <= 0 || bccomp($percent, '100', 4) > 0) {
+            return $none;
+        }
+        $off = bcadd(bcadd(bcdiv(bcmul($price, $percent, 8), '100', 8), '0.005', 8), '0', 2);
+
+        return ['rate' => bcsub($price, $off, 4), 'off' => bcadd($off, '0', 4), 'percent' => bcadd($percent, '0', 2)];
     }
 
     /** বিল বসার পরে — কোন লাইনে কী সুবিধা গেল (একটা লাইনে একবারই; বিল আবার হলে নতুন বিলে) */

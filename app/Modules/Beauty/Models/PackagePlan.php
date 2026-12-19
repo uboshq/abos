@@ -22,8 +22,14 @@ class PackagePlan extends Model
 
     protected $guarded = ['id', 'public_id', 'company_id'];
 
+    /** @return \Illuminate\Database\Eloquent\Relations\HasMany<Package, $this> বিক্রি হওয়া জিনিস (নিজের snapshot-এ চলে) */
+    public function sold(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Package::class, 'plan_id');
+    }
+
     protected function casts(): array
     {
-        return ['price' => 'decimal:4', 'lines' => 'array', 'branches' => 'array', 'transferable' => 'boolean', 'is_active' => 'boolean'];
+        return ['price' => 'decimal:4', 'lines' => 'array', 'items' => 'array', 'branches' => 'array', 'transferable' => 'boolean', 'is_active' => 'boolean', 'sell_online' => 'boolean'];
     }
 }

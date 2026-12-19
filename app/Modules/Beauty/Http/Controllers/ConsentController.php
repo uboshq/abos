@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace App\Modules\Beauty\Http\Controllers;
 
 use App\Core\Engines\Consent\ConsentEngine;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
+use App\Modules\Beauty\Consent\ConsentErrors;
 use App\Modules\Beauty\Models\Consent;
 use App\Modules\Beauty\Models\ConsentForm;
-use App\Modules\Beauty\Consent\ConsentErrors;
+use App\Modules\Beauty\Support\Lists\ConsentListFilters;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -27,13 +31,24 @@ final class ConsentController extends Controller
 
     public function index(Request $request): View
     {
-        $editing = $request->filled('form') ? ConsentForm::query()->find((int) $request->query('form')) : null;
+        $editing = $request->filled('edit') ? ConsentForm::query()->find((int) $request->query('edit')) : null;
+        // ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026) — আগে শেষ 50টা <ul>-এ; এখন ছাঁকনি, খোঁজা, পাতা ([[ConsentListFilters]]).
+        //   ⓘ ফর্ম সম্পাদনার চাবি এখন `?edit=` — `form` নামটা ছাঁকনির (কোন ফর্মের সম্মতি)
+        $q = trim((string) $request->query('q', ''));
+        $list = Consent::query()->with('form')
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('signer_name', 'like', '%'.str_replace(['%', '_'], ['\\%', '\\_'], $q).'%')->orWhere('phone', 'like', '%'.str_replace(['%', '_'], ['\\%', '\\_'], $q).'%')))
+            ->tap(fn ($w) => ListSort::apply($w, $request, ConsentListFilters::SORTS));
+        $filters = ConsentListFilters::set();
+        $whole = clone $list;
+        $filters->apply($list, $request);
 
         return view('beauty::foh.consent.index', [
             'menu' => $this->menu->forUser($request->user()),
             'forms' => ConsentForm::query()->orderByDesc('is_active')->orderBy('name')->get(),
             'editing' => $editing,
-            'consents' => Consent::query()->with('form')->latest('id')->limit(50)->get(),
+            'consents' => $list->paginate(PerPage::of())->withQueryString(),
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
+            'q' => $q,
             'canManage' => (bool) $request->user()?->can('beauty.service.manage'),
             'canSee' => (bool) $request->user()?->can('beauty.consent.view_sensitive'),
         ]);

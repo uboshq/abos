@@ -24,6 +24,6 @@ class Package extends Model
 
     protected function casts(): array
     {
-        return ['price' => 'decimal:4', 'released' => 'decimal:4', 'lines' => 'array', 'branches' => 'array', 'starts_on' => 'date', 'expires_on' => 'date'];
+        return ['price' => 'decimal:4', 'released' => 'decimal:4', 'lines' => 'array', 'unit_values' => 'array', 'branches' => 'array', 'starts_on' => 'date', 'expires_on' => 'date'];
     }
 }

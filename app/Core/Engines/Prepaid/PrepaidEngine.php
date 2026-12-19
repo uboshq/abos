@@ -68,7 +68,7 @@ final class PrepaidEngine
             $this->mustBe($this->store->covers($holding, $serviceId), 'not_covered');
 
             [$units, $value] = $holding->kind === Holding::PACKAGE
-                ? [1, $this->shareOfOneSession($holding)]
+                ? [1, $this->shareOfOneSession($holding, $this->store->unitShare($holding, $serviceId))]
                 : [0, $this->walletAmount($holding, $amount)];
 
             $revenueBranch = $this->store->revenueBranchRule() === 'sold' ? $holding->soldBranchId : $branchId;
@@ -90,7 +90,7 @@ final class PrepaidEngine
      *
      * @return array{net: string, vat: string, total: string, vat_account_id: ?int}
      */
-    public function quote(string $kind, ?int $planId, int $branchId, ?string $amount = null): array
+    public function quote(string $kind, ?int $planId, int $branchId, ?string $amount = null, ?int $customerId = null): array
     {
         $this->mustBe(in_array($kind, [Holding::PACKAGE, Holding::MEMBERSHIP, Holding::WALLET], true), 'wrong_kind');
 
@@ -101,7 +101,8 @@ final class PrepaidEngine
             return ['net' => $amount, 'vat' => '0.0000', 'total' => $amount, 'vat_account_id' => null];
         }
 
-        $quote = $planId === null ? null : $this->store->quote($kind, $planId, $branchId);
+        // ⓘ গ্রাহক জানা থাকলে প্রথম সদস্যপদে ভর্তি ফি দোকান নিজে যোগ করে ([[PrepaidStore::quote()]])
+        $quote = $planId === null ? null : $this->store->quote($kind, $planId, $branchId, $customerId);
         $this->mustBe($quote !== null, 'no_plan');
 
         return $quote;
@@ -129,7 +130,7 @@ final class PrepaidEngine
                     return $done;
                 }
 
-                $quote = $paidQuote !== null ? $this->paid($kind, $planId, $branchId, $paidQuote) : $this->quote($kind, $planId, $branchId, $kind === Holding::WALLET ? $total : null);
+                $quote = $paidQuote !== null ? $this->paid($kind, $planId, $branchId, $paidQuote) : $this->quote($kind, $planId, $branchId, $kind === Holding::WALLET ? $total : null, $customerId);
                 $this->mustBe(is_numeric($total) && bccomp($quote['total'], $total, 4) === 0, 'price_changed');
 
                 $holdingId = $this->store->issueHolding($kind, $planId, $customerId, $branchId, $quote['net'], $today, $by);
@@ -346,7 +347,7 @@ final class PrepaidEngine
     }
 
     /** এক সেশনের দাম — দাম ÷ মোট সেশন (২ ঘর), শেষ সেশনে বাকিটা, কখনো বাকির বেশি নয়। */
-    public function shareOfOneSession(Holding $holding): string
+    public function shareOfOneSession(Holding $holding, ?string $unit = null): string
     {
         $this->mustBe($holding->unitsLeft > 0, 'nothing_left');
         $left = $holding->left();
@@ -355,7 +356,10 @@ final class PrepaidEngine
             return $left;
         }
 
-        $share = bcadd(bcdiv($holding->price, (string) max(1, $holding->unitsTotal), 2), '0', 4);
+        // ⭐ সারির নিজের ভাগ (বিক্রির দিনে বসা) থাকলে সেটাই; নইলে সমান ভাগ — শেষ সেশনে বাকি পুরোটা, তাই যোগফল দামেই মেলে
+        $share = $unit !== null && is_numeric($unit) && bccomp($unit, '0', 4) >= 0
+            ? bcadd($unit, '0', 4)
+            : bcadd(bcdiv($holding->price, (string) max(1, $holding->unitsTotal), 2), '0', 4);
 
         return bccomp($share, $left, 4) > 0 ? $left : $share;
     }
