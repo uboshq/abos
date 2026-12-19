@@ -60,7 +60,8 @@ final class TheSalonIsCheckedEveryMorningAndEveryAccidentIsWrittenDownTest exten
         $check = ShopCheck::query()->sole();
         $this->assertSame(BranchClock::today($this->branch)->toDateString(), substr((string) $check->getRawOriginal('day'), 0, 10), '⛔ দিন শাখার ঘড়িতে নয়।');
         $this->assertSame([2, 3], [$check->done_count, $check->item_count]);
-        $this->assertSame(['item' => 'Towels clean', 'done' => false, 'note' => 'Laundry late'], $check->answers[1]);
+        // ⓘ MySQL-এর JSON ঘর চাবির ক্রম নিজে সাজায় — মান মেলে, ক্রম নয়
+        $this->assertEquals(['item' => 'Towels clean', 'done' => false, 'note' => 'Laundry late'], $check->answers[1]);
 
         // ⓘ একই দিনে দ্বিতীয়বার — আগেরটাই থাকে
         $this->post(route('beauty.shop_check.store', ['checklist' => $list->public_id]), ['branch_id' => $this->branch, 'done' => [0 => '1', 1 => '1', 2 => '1']])

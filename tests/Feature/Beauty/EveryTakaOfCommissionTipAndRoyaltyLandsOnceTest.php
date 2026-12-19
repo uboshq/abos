@@ -201,7 +201,7 @@ final class EveryTakaOfCommissionTipAndRoyaltyLandsOnceTest extends TestCase
             $voucher = $vouchers->post($vouchers->create(['type' => \App\Modules\Accounts\Models\Voucher::RECEIPT, 'trx_date' => $day, 'branch_id' => $branch, 'narration' => 'Tip'],
                 $vouchers->twoLineEntry(type: \App\Modules\Accounts\Models\Voucher::RECEIPT, fromAccountId: (int) StandardChart::accountFor(StandardChart::TIPS_PAYABLE)->id,
                     toAccountId: (int) $vouchers->moneyAccounts()->first()->id, amount: $amount)));
-            $t = Tip::query()->create(['branch_id' => $branch, 'professional_id' => null, 'professional_name' => 'Pool', 'amount' => $amount, 'voucher_id' => $voucher->id]);
+            $t = Tip::query()->create(['branch_id' => $branch, 'professional_id' => null, 'professional_name' => 'Pool', 'amount' => $amount, 'voucher_id' => $voucher->id, 'posted_on' => $day]); // ⓘ পুলের দিন = ভাউচারের দিন (posted_on)
             Tip::unposted()->whereKey($t->id)->update(['created_at' => $day.' 12:00:00']);
         };
         $share = fn (Professional $p): string => bcadd((string) CommissionLine::query()->where('professional_id', $p->id)->where('source', 'tip')->sum('amount'), '0', 4);
@@ -229,8 +229,13 @@ final class EveryTakaOfCommissionTipAndRoyaltyLandsOnceTest extends TestCase
         $this->assertTrue($store->addLine($line));
         $this->assertFalse($store->addLine($line));
 
-        $this->expectException(QueryException::class);
-        $store->addLine([...$line, 'source_ref' => 'u:2', 'public_id' => (string) CommissionLine::query()->where('source_ref', 'u:1')->value('public_id')]);
+        // ⓘ অন্য চাবির ভুল চাপা পড়ে না — public_id এখন mass-assign-এই থামে (fillable নয়), নইলে unique-এর দেয়ালে; দুটোই বাইরে আসে
+        try {
+            $store->addLine([...$line, 'source_ref' => 'u:2', 'public_id' => (string) CommissionLine::query()->where('source_ref', 'u:1')->value('public_id')]);
+            $this->fail('⛔ অন্য চাবির ভুল চুপচাপ গিলে ফেলা হল।');
+        } catch (QueryException|\Illuminate\Database\Eloquent\MassAssignmentException) {
+            $this->addToAssertionCount(1);
+        }
     }
 
     public function test_a_new_break_over_a_booking_does_not_slip_into_the_rota(): void
