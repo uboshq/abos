@@ -88,10 +88,10 @@ class FlashSale extends Model implements ShowsItselfForSigning
                 ['label' => (string) __('commerce::flash.window'), 'value' => $this->starts_at->format('d M Y H:i').' – '.$this->ends_at->format('d M Y H:i')],
             ],
             'columns' => [
-                'product' => (string) __('commerce::flash.product'),
-                'price' => (string) __('commerce::flash.price'),
-                'cap' => (string) __('commerce::flash.units_cap'),
-                'per_buyer' => (string) __('commerce::flash.per_buyer'),
+                ['key' => 'product', 'label' => (string) __('commerce::flash.product')],
+                ['key' => 'price', 'label' => (string) __('commerce::flash.price'), 'numeric' => true],
+                ['key' => 'cap', 'label' => (string) __('commerce::flash.units_cap'), 'numeric' => true],
+                ['key' => 'per_buyer', 'label' => (string) __('commerce::flash.per_buyer'), 'numeric' => true],
             ],
             'rows' => $this->lines->map(fn (FlashSaleLine $l) => [
                 'product' => (string) ($l->product?->name_en ?? '#'.$l->product_id),
