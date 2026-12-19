@@ -12,14 +12,12 @@
     @if (session('status')) <p class="mb-3 text-sm text-(--color-success)" role="status">{{ session('status') }}</p> @endif
     <x-ui.errors />
 
-    @if ($branches->count() > 1)
-        <nav aria-label="{{ __('beauty::booking.off_peak.branch') }}" class="mb-3 flex flex-wrap gap-2 text-sm">
-            @foreach ($branches as $b)
-                <a href="{{ route('beauty.off_peak', ['branch' => $b->public_id]) }}" @if ($branch && $b->id === $branch->id) aria-current="page" @endif
-                   @class(['inline-flex min-h-8 items-center rounded-(--radius-field) border px-2 py-1', 'border-(--color-accent) font-semibold' => $branch && $b->id === $branch->id, 'border-(--color-border)' => ! ($branch && $b->id === $branch->id)])>{{ $b->name() }}</a>
-            @endforeach
-        </nav>
-    @endif
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">
+    <div data-boxed class="mb-3 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents" data-off-peak-filter>
+            <x-ui.toolbar :title="__('beauty::menu.off_peak')" :search="false" :facets="$filters" :density="false" :export="false" />
+        </form>
+    </div>
 
     @if ($profile === null)
         <section data-boxed class="{{ $box }} text-sm" data-no-profile>
@@ -61,4 +59,5 @@
             <x-ui.form-actions :cancel="route('beauty.off_peak', ['branch' => $branch->public_id])" :save="__('beauty::booking.off_peak.save')" />
         </form>
     @endif
+    </x-ui.filter-layout>
 </x-layouts.app>

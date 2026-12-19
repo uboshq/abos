@@ -98,7 +98,7 @@
                         <dt class="text-(--color-ink-muted)">{{ __('beauty::plan.line.sessions') }}</dt><dd class="num text-end" x-text="sessions()"></dd>
                         <dt class="text-(--color-ink-muted)">{{ __('beauty::plan.line.total_value') }}</dt><dd class="num text-end" x-text="total()"></dd>
                         <dt class="text-(--color-ink-muted)">{{ __('beauty::plan.line.package_price') }}</dt><dd class="num text-end" x-text="priceShown()"></dd>
-                        <dt class="font-semibold">{{ __('beauty::plan.line.saving') }}</dt><dd class="num text-end font-semibold" x-text="saving()"></dd>
+                        <dt class="font-semibold">{{ __('beauty::plan.line.saving') }}</dt><dd class="num text-end font-semibold" x-bind:class="overPriced() ? 'text-(--color-danger)' : ''" data-plan-saving x-text="saving()"></dd>
                     </dl>
                 </div>
                 <p x-show="overPriced()" x-cloak class="mt-2 text-sm text-(--color-danger)" role="alert">{{ __('beauty::plan.line.over_priced') }}</p>

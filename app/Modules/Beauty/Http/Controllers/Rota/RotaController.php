@@ -42,8 +42,20 @@ final class RotaController extends Controller implements HasMiddleware
         $pick = $request->integer('professional_id') ?: null;
         $day = (string) $request->query('date', '');
 
+        $grid = $this->rota->week($branchId, $monday);
+        // ⭐ ছাঁকনির বার (ডেমো অডিট, CO ২০ ডিসেম্বর ২০২৬) — সপ্তাহ (আগের `week` চাবি) আর ঘরের ধরন; ছক নিজেই হিসাব, তাই গোনা ছাড়া প্যানেল
+        $kinds = ['shift' => __('beauty::rota.f.has_shift'), 'leave' => __('beauty::rota.leave'), 'elsewhere' => __('beauty::rota.elsewhere'), 'off' => __('beauty::rota.off')];
+        $has = is_string($request->query('has')) && isset($kinds[$request->query('has')]) ? (string) $request->query('has') : null;
+        if ($has !== null) {
+            $grid['people'] = array_values(array_filter($grid['people'], fn (array $p) => collect($p['cells'])->contains(fn ($c) => $c['kind'] === $has)));
+        }
+
         return view('beauty::rota.index', ['menu' => $this->menu->forUser($request->user()), 'monday' => $monday,
-            'grid' => $this->rota->week($branchId, $monday), 'branchId' => $branchId,
+            'grid' => $grid, 'branchId' => $branchId,
+            'filters' => \App\Core\ListFilter\Facets::panel([
+                \App\Core\ListFilter\Facets::day('week', __('beauty::rota.f.week'), $monday->toDateString()),
+                \App\Core\ListFilter\Facets::pick('has', __('beauty::rota.f.has'), $kinds),
+            ], $request),
             'branches' => \App\Models\Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all(),
             'professionals' => Professional::query()->where('active', true)->orderBy('display_name')->pluck('display_name', 'id')->all(),
             'pick' => $pick, 'day' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) === 1 ? $day : $monday->toDateString()]);

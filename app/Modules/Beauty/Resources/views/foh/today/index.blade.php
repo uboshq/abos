@@ -1,4 +1,7 @@
 {{-- ⭐ বিউটি — রিসেপশনের আজকের দিন ([[FrontDeskController]]); অবস্থা কেবল BookingFlow দিয়ে --}}
+@php
+    $canCheckout = (bool) auth()->user()?->can('beauty.checkout');
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::foh.today.title') }}</x-slot:title>
 
@@ -41,45 +44,29 @@
                             {{ collect($b['lines'])->map(fn ($l) => $l['service'].' · '.($l['pro'] ?? __('beauty::foh.today.any_pro')))->implode(' + ') }}
                         </span>
                     </span>
+                    {{-- ⓘ সারিতে কেবল অবস্থা + মূল একটা বোতাম + ⋮ (ডেমো অডিট, CO ২০ ডিসেম্বর ২০২৬); বাকি কাজ মেনুতে, লেখার ঘর লাগলে পাশের ড্রয়ারে --}}
+                    @php
+                        $primary = match (true) {
+                            $a->state === 'confirmed' => 'arrive',
+                            $a->state === 'arrived' => 'start',
+                            ($a->state === 'in_service' || ($a->state === 'completed' && ! $a->sales_invoice_id)) && $canCheckout => 'bill',
+                            $a->state === 'completed' && $a->sales_invoice_id && $canCheckout => 'receipt',
+                            default => null,
+                        };
+                    @endphp
                     <span class="flex flex-wrap items-center gap-1">
                         <x-ui.badge :tone="in_array($a->state, ['cancelled', 'no_show'], true) ? 'danger' : ($a->state === 'completed' ? 'success' : 'pending')">{{ __('beauty::foh.today.state_is.'.$a->state) }}</x-ui.badge>
-                        @foreach (['confirmed' => ['arrive'], 'arrived' => ['start'], 'requested' => []][$a->state] ?? [] as $go)
+                        @if (in_array($primary, ['arrive', 'start'], true))
                             <form method="POST" action="{{ route('beauty.today.move', $a->id) }}">
-                                @csrf <input type="hidden" name="action" value="{{ $go }}">
-                                <x-ui.button type="submit" data-today-action="{{ $go }}">{{ __('beauty::foh.today.'.$go) }}</x-ui.button>
+                                @csrf <input type="hidden" name="action" value="{{ $primary }}">
+                                <x-ui.button type="submit" tone="primary" data-today-action="{{ $primary }}">{{ __('beauty::foh.today.'.$primary) }}</x-ui.button>
                             </form>
-                        @endforeach
-                        @if ($a->state === 'completed' && $a->sales_invoice_id)
-                            @can('beauty.checkout')
-                                <x-ui.button :href="route('beauty.checkout.receipt', $a->sales_invoice_id)" target="_blank" data-today-action="receipt">{{ __('beauty::foh.receipt.print') }}</x-ui.button>
-                            @endcan
+                        @elseif ($primary === 'bill')
+                            <x-ui.button tone="primary" :href="route('beauty.checkout.booking', $a->public_id)" data-today-action="bill">{{ __('beauty::foh.today.bill') }}</x-ui.button>
+                        @elseif ($primary === 'receipt')
+                            <x-ui.button :href="route('beauty.checkout.receipt', $a->sales_invoice_id)" target="_blank" data-today-action="receipt">{{ __('beauty::foh.receipt.print') }}</x-ui.button>
                         @endif
-                        @if ($a->state === 'in_service' || ($a->state === 'completed' && ! $a->sales_invoice_id))
-                            @can('beauty.checkout')
-                                <x-ui.button :href="route('beauty.checkout.booking', $a->public_id)" data-today-action="bill">{{ __('beauty::foh.today.bill') }}</x-ui.button>
-                            @endcan
-                        @endif
-                        {{-- ⭐ কর্মী দেরিতে — পরের গ্রাহককে SMS --}}
-                        @if (in_array($a->state, ['arrived', 'in_service'], true))
-                            <form method="POST" action="{{ route('beauty.today.late', $a->id) }}" class="flex items-end gap-1" data-today-late="{{ $a->id }}">
-                                @csrf
-                                <x-ui.select name="minutes" :id="'late-'.$a->id" :label="__('beauty::foh.today.late')" :options="collect(\App\Modules\Beauty\Http\Controllers\FrontDeskController::LATE_MINUTES)->mapWithKeys(fn ($m) => [$m => __('beauty::foh.today.late_min', ['n' => $m])])->all()" />
-                                <x-ui.button type="submit" tone="secondary" data-today-action="late">{{ __('beauty::foh.today.late_send') }}</x-ui.button>
-                            </form>
-                        @endif
-                        @if (in_array($a->state, ['requested', 'confirmed', 'arrived', 'in_service'], true))
-                            @include('beauty::foh._pay-link', ['appointment' => $a, 'purpose' => in_array($a->state, ['requested', 'confirmed'], true) ? 'deposit' : 'balance'])
-                        @endif
-                        @if (in_array($a->state, ['confirmed', 'requested', 'arrived'], true))
-                            <form method="POST" action="{{ route('beauty.today.move', $a->id) }}" class="flex items-end gap-1">
-                                @csrf
-                                <x-ui.field name="reason" :id="'reason-'.$a->id" :label="__('beauty::foh.today.reason')" />
-                                @if ($a->state === 'confirmed')
-                                    <x-ui.button type="submit" tone="secondary" name="action" value="no_show">{{ __('beauty::foh.today.no_show') }}</x-ui.button>
-                                @endif
-                                <x-ui.button type="submit" tone="danger" name="action" value="cancel">{{ __('beauty::foh.today.cancel') }}</x-ui.button>
-                            </form>
-                        @endif
+                        @include('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::today($a, $primary, $canCheckout, $canCheckout && $a->customer_id !== null)])
                     </span>
                 </li>
             @empty
@@ -87,6 +74,45 @@
             @endforelse
         </ul>
     </section>
+
+    {{-- ⭐ পাশের ড্রয়ার (`:target`) — দেরির খবর, পে-লিংক, কারণসহ বাতিল; সারির ⋮ এখানে আনে, বন্ধ = "#" --}}
+    @foreach ($bookings as $b)
+        @php $a = $b['model']; $who = $b['customer']?->name() ?? '—'; @endphp
+        @if (in_array($a->state, ['arrived', 'in_service'], true))
+            <aside id="late-{{ $a->id }}" role="dialog" aria-label="{{ __('beauty::foh.today.late') }} — {{ $who }}" data-today-drawer
+                   class="fixed inset-y-0 end-0 z-50 hidden w-full max-w-sm overflow-y-auto border-s border-(--color-border) bg-(--color-surface-card) p-4 shadow-lg target:block">
+                <div class="mb-3 flex items-start justify-between gap-2"><p class="font-semibold">{{ $who }} · {{ $b['at']->format('H:i') }}</p><x-ui.button tone="secondary" href="#">{{ __('beauty::calendar.close') }}</x-ui.button></div>
+                <form method="POST" action="{{ route('beauty.today.late', $a->id) }}" class="space-y-3" data-today-late="{{ $a->id }}">
+                    @csrf
+                    <x-ui.select name="minutes" :id="'late-min-'.$a->id" :label="__('beauty::foh.today.late')" :options="collect(\App\Modules\Beauty\Http\Controllers\FrontDeskController::LATE_MINUTES)->mapWithKeys(fn ($m) => [$m => __('beauty::foh.today.late_min', ['n' => $m])])->all()" />
+                    <x-ui.button type="submit" tone="primary" data-today-action="late">{{ __('beauty::foh.today.late_send') }}</x-ui.button>
+                </form>
+            </aside>
+        @endif
+        @if (in_array($a->state, ['requested', 'confirmed', 'arrived', 'in_service'], true))
+            <aside id="pay-{{ $a->id }}" role="dialog" aria-label="{{ __('beauty::foh.pay_link.title') }} — {{ $who }}" data-today-drawer
+                   class="fixed inset-y-0 end-0 z-50 hidden w-full max-w-sm overflow-y-auto border-s border-(--color-border) bg-(--color-surface-card) p-4 shadow-lg target:block">
+                <div class="mb-3 flex items-start justify-between gap-2"><p class="font-semibold">{{ $who }} · {{ $b['at']->format('H:i') }}</p><x-ui.button tone="secondary" href="#">{{ __('beauty::calendar.close') }}</x-ui.button></div>
+                @include('beauty::foh._pay-link', ['appointment' => $a, 'purpose' => in_array($a->state, ['requested', 'confirmed'], true) ? 'deposit' : 'balance'])
+            </aside>
+        @endif
+        @if (in_array($a->state, ['confirmed', 'requested', 'arrived'], true))
+            <aside id="cancel-{{ $a->id }}" role="dialog" aria-label="{{ __('beauty::foh.today.cancel_reason') }} — {{ $who }}" data-today-drawer
+                   class="fixed inset-y-0 end-0 z-50 hidden w-full max-w-sm overflow-y-auto border-s border-(--color-border) bg-(--color-surface-card) p-4 shadow-lg target:block">
+                <div class="mb-3 flex items-start justify-between gap-2"><p class="font-semibold">{{ $who }} · {{ $b['at']->format('H:i') }}</p><x-ui.button tone="secondary" href="#">{{ __('beauty::calendar.close') }}</x-ui.button></div>
+                <form method="POST" action="{{ route('beauty.today.move', $a->id) }}" class="space-y-3">
+                    @csrf
+                    <x-ui.field name="reason" :id="'reason-'.$a->id" :label="__('beauty::foh.today.reason')" />
+                    <div class="flex flex-wrap gap-2">
+                        @if ($a->state === 'confirmed')
+                            <x-ui.button type="submit" tone="secondary" name="action" value="no_show">{{ __('beauty::foh.today.no_show') }}</x-ui.button>
+                        @endif
+                        <x-ui.button type="submit" tone="danger" name="action" value="cancel">{{ __('beauty::foh.today.cancel') }}</x-ui.button>
+                    </div>
+                </form>
+            </aside>
+        @endif
+    @endforeach
 
     <section data-boxed data-today-walkins class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 text-sm font-semibold">{{ __('beauty::foh.today.walkins') }} <x-ui.badge>{{ $walkins->count() }}</x-ui.badge></h2>
