@@ -17,7 +17,11 @@ final class CrmPanels implements ContributesPanels
 {
     public static function panelsFor(string $entity, Model $record): array
     {
-        /* ⭐ দ্বিতীয় ফাঁক ৪ — লিড, গ্রাহক আর সুযোগের পাতায় "মেইল লিখুন" আর পাঠানো মেইলের খোলা/ক্লিক */
+        /* ⛔ পোর্টালে লগইন গ্রাহক (Customer), কর্মী নন — কর্মীর প্যানেল (can()) এখানে নয়, কেবল পোর্টালের নিজের কার্ড */
+        if ($entity === 'portal_home' || ! (auth()->user() instanceof \App\Models\User)) {
+            return self::own($entity, $record);
+        }
+        /* ⭐ দ্বিতীয় ফাঁক ৪ —লিড, গ্রাহক আর সুযোগের পাতায় "মেইল লিখুন" আর পাঠানো মেইলের খোলা/ক্লিক */
         $mail = self::mailPanel($entity, $record);
         $docs = self::docPanel($entity, $record);
         $team = self::teamPanel($entity, $record);
