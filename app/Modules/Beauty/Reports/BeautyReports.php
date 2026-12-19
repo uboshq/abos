@@ -12,6 +12,7 @@ use App\Core\Support\DocumentStatus;
 use App\Modules\Beauty\Commission\BeautyCommissionFeed;
 use App\Modules\Beauty\Models\BackbarUse;
 use App\Modules\Beauty\Models\BillLine;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +67,7 @@ final class BeautyReports
 
         $prepaid = (string) DB::table('bw_prepaid_uses')->where('company_id', $company)
             ->whereIn('reason', [UseLine::USE, UseLine::REVERSAL, UseLine::ACCRUAL])
-            ->whereBetween('created_at', [$from, $to])
+            ->whereBetween('created_at', [self::local($from), self::local($to)])
             ->when($branches !== null, fn ($q) => $q->whereIn('revenue_branch_id', $branches))
             ->sum('value');
 
@@ -85,7 +86,7 @@ final class BeautyReports
                 .' COUNT(DISTINCT CASE WHEN EXISTS (SELECT 1 FROM bw_appointments r WHERE r.company_id = a.company_id'
                 .' AND r.customer_id = a.customer_id AND r.state IN (?, ?) AND r.starts_at > a.starts_at'
                 .' AND r.starts_at <= DATE_ADD(a.starts_at, INTERVAL '.self::RETURN_DAYS.' DAY)) THEN a.customer_id END) AS came_back',
-                [...self::SERVED, $from->toDateTimeString(), ...self::SERVED])
+                [...self::SERVED, self::utc($from)->toDateTimeString(), ...self::SERVED])
             ->first();
 
         $busy = $this->bookedMinutes($from, $to, $branches)->get()->sum(fn ($r) => (int) $r->minutes);
@@ -147,7 +148,7 @@ final class BeautyReports
             ->join('bw_appointment_lines as l', 'l.appointment_id', '=', 'r.appointment_id')
             ->where('r.company_id', $company)->where('l.company_id', $company)
             ->whereNotNull('r.rating')->whereNotNull('l.professional_id')
-            ->whereBetween('r.answered_at', [$from, $to])
+            ->whereBetween('r.answered_at', [self::local($from), self::local($to)])
             ->when($branches !== null, fn ($q) => $q->whereIn('r.branch_id', $branches))
             ->groupBy('l.professional_id')
             ->selectRaw('l.professional_id AS pro, AVG(r.rating) AS stars, COUNT(DISTINCT r.id) AS reviews')
@@ -211,7 +212,7 @@ final class BeautyReports
 
         $prepaid = DB::table('bw_prepaid_uses')->where('company_id', $company)
             ->whereIn('reason', [UseLine::USE, UseLine::REVERSAL])->whereNotNull('service_id')
-            ->whereBetween('created_at', [$from, $to])
+            ->whereBetween('created_at', [self::local($from), self::local($to)])
             ->when($branches !== null, fn ($q) => $q->whereIn('revenue_branch_id', $branches))
             ->groupBy('service_id')->selectRaw('service_id AS service, SUM(value) AS value')->pluck('value', 'service');
 
@@ -219,7 +220,7 @@ final class BeautyReports
             ->join('bw_appointment_lines as l', 'l.id', '=', 'u.appointment_line_id')
             ->where('u.company_id', $company)->where('l.company_id', $company)
             ->where('u.state', '<>', BackbarUse::RETURNED)
-            ->whereBetween('u.created_at', [$from, $to])
+            ->whereBetween('u.created_at', [self::local($from), self::local($to)])
             ->when($branches !== null, fn ($q) => $q->whereIn('u.branch_id', $branches))
             ->groupBy('l.service_id')
             ->selectRaw('l.service_id AS service, COALESCE(SUM(u.qty * u.unit_cost), 0) AS cost')
@@ -271,7 +272,7 @@ final class BeautyReports
         ];
 
         $flows = DB::table('bw_prepaid_uses')->where('company_id', $company)
-            ->whereBetween('created_at', [$from, $to])
+            ->whereBetween('created_at', [self::local($from), self::local($to)])
             ->when($branches !== null, fn ($q) => $q->whereIn('revenue_branch_id', $branches))
             ->groupBy('holding_kind')
             ->selectRaw('holding_kind AS kind,'
@@ -281,7 +282,7 @@ final class BeautyReports
             ->get()->keyBy('kind');
 
         $sold = DB::table('bw_prepaid_sales')->where('company_id', $company)
-            ->whereBetween('created_at', [$from, $to])
+            ->whereBetween('created_at', [self::local($from), self::local($to)])
             ->when($branches !== null, fn ($q) => $q->whereIn('branch_id', $branches))
             ->groupBy('kind')->selectRaw('kind, COALESCE(SUM(net), 0) AS net')->pluck('net', 'kind');
 
@@ -353,6 +354,20 @@ final class BeautyReports
         return preg_match('/^(\d{1,2}):(\d{2})/', trim($time), $m) === 1 ? ((int) $m[1]) * 60 + (int) $m[2] : null;
     }
 
+    /**
+     * ⭐ সময়ের দুই ঘড়ি (Tab2-এর review, CO ১৯ ডিসেম্বর ২০২৬): বুকিংয়ের starts_at UTC-তে রাখা, আর created_at/answered_at
+     *   অ্যাপের ঘড়িতে (config app.timezone) — সীমা দুটোকে যার যার ঘড়িতে বদলে তবে তুলনা; নাহলে ঢাকার শাখাতেও ৬ ঘণ্টা সরে থাকে।
+     */
+    private static function utc(CarbonInterface $t): CarbonImmutable
+    {
+        return CarbonImmutable::instance($t)->utc();
+    }
+
+    private static function local(CarbonInterface $t): CarbonImmutable
+    {
+        return CarbonImmutable::instance($t)->setTimezone((string) config('app.timezone'));
+    }
+
     private function company(): int
     {
         return (int) CompanyContext::id();
@@ -362,7 +377,7 @@ final class BeautyReports
     private function appointments(CarbonInterface $from, CarbonInterface $to, ?array $branches): Builder
     {
         return DB::table('bw_appointments as a')->where('a.company_id', $this->company())
-            ->whereBetween('a.starts_at', [$from, $to])
+            ->whereBetween('a.starts_at', [self::utc($from), self::utc($to)])
             ->when($branches !== null, fn ($q) => $q->whereIn('a.branch_id', $branches));
     }
 
@@ -372,7 +387,7 @@ final class BeautyReports
         return DB::table('bw_appointment_lines as l')
             ->join('bw_appointments as a', 'a.id', '=', 'l.appointment_id')
             ->where('l.company_id', $this->company())->where('a.company_id', $this->company())
-            ->whereBetween('l.starts_at', [$from, $to])
+            ->whereBetween('l.starts_at', [self::utc($from), self::utc($to)])
             ->when($branches !== null, fn ($q) => $q->whereIn('a.branch_id', $branches));
     }
 
