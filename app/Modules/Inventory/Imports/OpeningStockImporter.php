@@ -34,7 +34,7 @@ use Illuminate\Validation\ValidationException;
  * মূল্য শূন্য হত, আর প্রথম বিক্রিতেই মুনাফা পুরো বিক্রয়মূল্যের সমান
  * দেখাত।
  */
-final class OpeningStockImporter implements \App\Core\Contracts\ImportNeedsKeys, \App\Core\Contracts\RefusesAPartialImport, Importer
+final class OpeningStockImporter implements \App\Core\Contracts\GathersItsRows, \App\Core\Contracts\ImportNeedsKeys, \App\Core\Contracts\RefusesAPartialImport, Importer
 {
     /** ⭐ খোলা মজুদ দলিল — সব সারি ঠিক না হলে একটাও বসে না (MRG, ২১ ডিসেম্বর ২০২৬; [[RefusesAPartialImport]]) */
     public function refusalNotice(): string
@@ -51,6 +51,20 @@ final class OpeningStockImporter implements \App\Core\Contracts\ImportNeedsKeys,
 
     /** @var array<string, true> */
     private array $seenNumbers = [];
+
+    /**
+     * ⓘ নম্বর-ধরা পণ্যের প্রথম সারির তারিখ আর লট, পণ্য-গুদাম ধরে — পরের সারিতে আলাদা হলে থামা (এক দাখিলায় এক তারিখ, এক লট)।
+     *
+     * @var array<string, string>
+     */
+    private array $firstOf = [];
+
+    /**
+     * ⭐ নম্বর-ধরা পণ্যের সারি, পণ্য-গুদাম ধরে জমা — [[finish()]] একবারে বসায় (এক ফোন এক সারি, MRG ২১ ডিসেম্বর ২০২৬)।
+     *
+     * @var array<string, array{product: Product, warehouse: Warehouse, row: array<string, string>, qty: string, value: string, pieces: list<array<string, string>>}>
+     */
+    private array $gathered = [];
 
     /** ⛔ এই ইমপোর্টের চাবি — পর্দার একই কাজের (পুরো ERP অডিট, ৬ অক্টোবর ২০২৬, SystemAdmin ⛔৫; [[ImportNeedsKeys]]) */
     public static function requiredPermissions(): array
@@ -201,9 +215,13 @@ final class OpeningStockImporter implements \App\Core\Contracts\ImportNeedsKeys,
 
         // ⓘ একই পণ্য-গুদাম ফাইলে আবার — কেবল নম্বর-ধরা পণ্যে চলে (এক পিস এক সারি); নইলে মজুদ দ্বিগুণ
         $key = $product !== null && $warehouse !== null ? $product->id.'|'.$warehouse->id : null;
+        $same = implode('|', [trim((string) ($row['trx_date'] ?? '')), trim((string) ($row['batch_no'] ?? '')), trim((string) ($row['expiry_date'] ?? ''))]);
         if ($key !== null && isset($this->seenOpenings[$key])) {
             if (! $product->track_serial) {
                 $errors[] = __('inventory::import_file.twice_in_file', ['product' => $product->name(), 'warehouse' => $warehouse->name()]);
+            } elseif (($this->firstOf[$key] ?? $same) !== $same) {
+                // ⓘ সারিগুলো এক দাখিলায় বসে — তারিখ আর লট এক না হলে কোনটা নেওয়া হবে বলা যায় না
+                $errors[] = __('inventory::import_file.rows_differ', ['product' => $product->name(), 'warehouse' => $warehouse->name()]);
             }
         } elseif ($product !== null && $warehouse !== null && $this->alreadyOpened($product, $warehouse)) {
             $errors[] = __('inventory::validation.opening_already_set', [
@@ -215,6 +233,7 @@ final class OpeningStockImporter implements \App\Core\Contracts\ImportNeedsKeys,
         if ($errors === []) {
             if ($key !== null) {
                 $this->seenOpenings[$key] = true;
+                $this->firstOf[$key] ??= $same;
             }
             foreach ($pieces as $p) {
                 foreach (array_filter([$p['imei1'], $p['imei2'], $p['serial']]) as $n) {
@@ -292,13 +311,49 @@ final class OpeningStockImporter implements \App\Core\Contracts\ImportNeedsKeys,
 
         $pieces = [];
         $this->piecesOf($row, $product, $pieces);
+
+        /*
+         * ⭐ নম্বর-ধরা পণ্য: এক ফোন এক সারি চলে, তাই একই পণ্য-গুদামের সারিগুলো জমিয়ে [[finish()]]-এ একবারে — খোলা মজুদ
+         *   পণ্য-গুদামে একবারই বসে ([[OpeningStockService::bringIn()]]), আলাদা বসাতে গেলে দ্বিতীয় সারি "আগেই বসানো" বলে থামত
+         *   (Mac রান imp1, ২১ ডিসেম্বর ২০২৬)। দর = সারিগুলোর মোট মূল্য ÷ মোট পরিমাণ।
+         */
+        if ($product->track_serial) {
+            $key = $product->id.'|'.$warehouse->id;
+            $this->gathered[$key] ??= ['product' => $product, 'warehouse' => $warehouse, 'row' => $row, 'qty' => '0', 'value' => '0', 'pieces' => []];
+            $this->gathered[$key]['qty'] = bcadd($this->gathered[$key]['qty'], (string) $row['qty'], 4);
+            $this->gathered[$key]['value'] = bcadd($this->gathered[$key]['value'], bcmul((string) $row['qty'], (string) $row['unit_cost'], 4), 4);
+            $this->gathered[$key]['pieces'] = [...$this->gathered[$key]['pieces'], ...$pieces];
+
+            return;
+        }
+
+        $this->place($product, $warehouse, $row, (string) $row['qty'], (string) $row['unit_cost'], $pieces);
+    }
+
+    public function finish(): void
+    {
+        $gathered = $this->gathered;
+        $this->gathered = [];
+
+        foreach ($gathered as $g) {
+            $qty = rtrim(rtrim($g['qty'], '0'), '.');
+            $this->place($g['product'], $g['warehouse'], $g['row'], $qty, bcdiv($g['value'], $g['qty'], 4), $g['pieces']);
+        }
+    }
+
+    /**
+     * @param  array<string, string>  $row  তারিখ আর লটের ঘর এখান থেকে
+     * @param  list<array<string, string>>  $pieces
+     */
+    private function place(Product $product, Warehouse $warehouse, array $row, string $qty, string $unitCost, array $pieces): void
+    {
         $date = filled($row['trx_date']) ? Carbon::parse($row['trx_date'])->toDateString() : null;
 
         $movement = $this->opening->bringIn(
             product: $product,
             warehouse: $warehouse,
-            qty: (string) $row['qty'],
-            unitCost: (string) $row['unit_cost'],
+            qty: $qty,
+            unitCost: $unitCost,
             date: filled($row['trx_date']) ? Carbon::parse($row['trx_date'])->toDateString() : null,
             narration: __('inventory::message.opening_from_file'),
             batch: $product->track_batch
