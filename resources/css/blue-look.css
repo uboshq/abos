@@ -472,7 +472,7 @@
    ফন্ট আর রং কোম্পানির প্রোফাইলে বাছা ([[BarName]] — মাথার <style data-bar-name>-এ --bar-name-font / --bar-name-colour) */
 :root[data-ui='blue'] header[data-topbar] [data-company-text] { flex-direction: row !important; align-items: center !important; gap: 10px; }
 :root[data-ui='blue'] header[data-topbar] [data-company-name] {
-    font-size: var(--bar-name-size, 26px) !important; font-weight: 800 !important; line-height: 1.15 !important;
+    font-size: var(--bar-name-size, 40px) !important; font-weight: 800 !important; line-height: 1 !important;
     font-family: var(--bar-name-font, inherit); color: var(--bar-name-colour, var(--color-ink));
     display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: none !important; white-space: nowrap; overflow: hidden; text-overflow: clip !important;
 }

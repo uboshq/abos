@@ -26,12 +26,12 @@ export function fitSize (measure, available, max, min = 12) {
     return lo / 2
 }
 
-/** বারের উচ্চতা থেকে নামের সবচেয়ে বড় মাপ — উচ্চতার ৫৫%, ৩৬px-এর বেশি নয় */
+/** বারের উচ্চতা থেকে নামের সবচেয়ে বড় মাপ — উচ্চতার ৮৫% (মালিক, ২০ ডিসেম্বর ২০২৬: "টপ বারের উচ্চতার ৮৫% বড়") */
 export function maxForBar (barHeight) {
     const h = Number(barHeight) || 0
-    if (h <= 0) return 26
+    if (h <= 0) return 40
 
-    return Math.min(36, Math.round(h * 0.55))
+    return Math.round(h * 0.85)
 }
 
 /** খোঁজা — প্রতিটা শব্দ নামে থাকতে হবে, বড়-ছোট হরফ নির্বিশেষে */

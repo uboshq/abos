@@ -21,10 +21,10 @@ describe('company name in the top bar', () => {
         expect(fitSize(text(200), 400, 34, 12)).toBe(12)
     })
 
-    it('a bar 64 high allows a 35px name, never above 36', () => {
-        expect(maxForBar(64)).toBe(35)
-        expect(maxForBar(100)).toBe(36)
-        expect(maxForBar(0)).toBe(26)
+    it('the name may fill 85% of the bar height (owner, 20 Dec)', () => {
+        expect(maxForBar(64)).toBe(54)
+        expect(maxForBar(100)).toBe(85)
+        expect(maxForBar(0)).toBe(40)
     })
 
     it('finds fonts by every word in any order', () => {
