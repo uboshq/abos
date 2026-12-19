@@ -27,4 +27,10 @@ final class DealerScreens
     {
         return (bool) app(SettingsService::class)->get(self::SETTING, true);
     }
+
+    /** ডিলারের পর্দা বন্ধ — মেনুতে তখন একই তালিকা "সব গ্রাহক" নামে */
+    public static function off(): bool
+    {
+        return ! self::on();
+    }
 }

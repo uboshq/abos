@@ -102,6 +102,9 @@ return [
             //   list, so it only leaves the menu; the two below also close their doors (404) through their setting
             ['label' => 'customer::menu.dealer_list', 'icon' => 'customer', 'route' => 'customer.index', 'permission' => 'customer.view',
                 'shown_when' => [DealerScreens::class, 'on', []]],
+            // ⓘ ডিলার না থাকলে একই তালিকা নিজের নামে — "সব গ্রাহক"; নাহলে ধরন-না-বাছা গ্রাহকের মেনুতে কোনো পথ থাকত না (CO, ২০ ডিসেম্বর ২০২৬)
+            ['label' => 'customer::menu.all_list', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['all' => 1],
+                'permission' => 'customer.view', 'shown_when' => [DealerScreens::class, 'off', []]],
             // ⭐ কোন কর্মী কোন ডিলারের — চালুর আগে এই পর্দা (⛔১৬, ২ অক্টোবর ২০২৬)
             ['label' => 'customer::binding.menu', 'icon' => 'customer', 'route' => 'customer.binding.index', 'permission' => 'customer.binding.manage',
                 'setting' => DealerScreens::SETTING],
@@ -398,7 +401,8 @@ return [
             'key' => DealerScreens::SETTING,
             'label' => 'customer::settings.dealer_screens',
             'type' => 'boolean',
-            'default' => true,
+            // ⛔ Managio is a shop's product - no dealers, no distributors (owner, 20 Dec 2026: "ম্যানেজিওতে তো ডিলার ব্যবস্থাপনা থাকার কথা না")
+            'default' => config('abos.edition') !== 'managio',
             'group' => 'entry',
         ],
         [

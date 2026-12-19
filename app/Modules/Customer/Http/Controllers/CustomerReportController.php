@@ -123,7 +123,7 @@ class CustomerReportController extends Controller implements HasMiddleware
              * সরবরাহকারী হতে পারেন (মডেলে কারণটা লেখা)।
              */
             'partyTypes' => $definition->hasFilter('party_type')
-                ? PartyType::query()->active()->for(PartyType::CUSTOMER)->orderBy('code')->get()
+                ? PartyType::query()->active()->shownHere()->for(PartyType::CUSTOMER)->orderBy('code')->get()
                 : collect(),
         ]);
     }
