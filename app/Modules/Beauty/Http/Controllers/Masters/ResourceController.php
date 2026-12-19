@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace App\Modules\Beauty\Http\Controllers\Masters;
 
 use App\Core\Engines\Duplication\DuplicationEngine;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Beauty\Models\Resource;
 use App\Modules\Beauty\Models\ResourceType;
+use App\Modules\Beauty\Support\Lists\ResourceListFilters;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,16 +34,32 @@ final class ResourceController extends Controller
 
     public function index(Request $request): View
     {
-        $branch = $request->integer('branch') ?: null;
-        $rows = Resource::query()->when($branch !== null, fn ($q) => $q->where('branch_id', $branch))
-            ->orderBy('branch_id')->orderBy('type_id')->orderBy('name')->paginate(50)->withQueryString();
+        $q = trim((string) $request->query('q', ''));
+        $list = Resource::query()->when($q !== '', fn ($w) => $w->where('name', 'like', '%'.$q.'%'))
+            ->tap(fn ($w) => ListSort::apply($w, $request, ResourceListFilters::SORTS));
+        // ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026) — ছাঁকনি নিজের শ্রেণিতে ([[ResourceListFilters]]); পুরনো `?branch=` এখনো খাটে
+        $filters = ResourceListFilters::set();
+        $whole = clone $list;
+        $filters->apply($list, $request);
+        $rows = $list->paginate(PerPage::of())->withQueryString();
 
         return view('beauty::masters.resource.index', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $rows,
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
+            'q' => $q,
             'types' => ResourceType::query()->orderBy('kind')->orderBy('name')->get(),
             'branches' => Branch::query()->get()->keyBy('id'),
         ]);
+    }
+
+
+    /** ⭐ চালু/বন্ধ — তালিকার সারির ⋮ মেনু থেকে (মালিকের আদেশ, 19 ডিসেম্বর 2026); বদল ইতিহাসে থাকে (IsAudited) */
+    public function toggle(Resource $resource): RedirectResponse
+    {
+        $resource->forceFill(['active' => ! $resource->active])->save();
+
+        return back()->with('status', __($resource->active ? 'beauty::list.action.activated' : 'beauty::list.action.deactivated', ['name' => $resource->name]));
     }
 
     public function create(Request $request): View

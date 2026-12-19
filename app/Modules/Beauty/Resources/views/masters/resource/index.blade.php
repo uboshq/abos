@@ -3,7 +3,18 @@
     use Illuminate\Support\Carbon;
     use Illuminate\Support\HtmlString;
 
+    use App\Modules\Beauty\Support\Lists\BeautyRowMenus;
+    use App\Modules\Beauty\Support\Lists\ResourceListFilters;
+
     $typeOf = $types->keyBy('id');
+    // ⓘ এই পাতার পথ নিজেই beauty.resource.manage চাবির পেছনে — যে দেখে সে বদলাতেও পারে
+    $rowMenu = fn ($r) => view('beauty::partials.row-menu', ['items' => BeautyRowMenus::build(
+        (string) $r->name, BeautyRowMenus::state((bool) $r->active),
+        route('beauty.resource.edit', $r->public_id), (string) $r->name, [
+            BeautyRowMenus::edit(route('beauty.resource.edit', $r->public_id), true),
+            BeautyRowMenus::toggle(route('beauty.resource.active', $r->public_id), (bool) $r->active, true),
+            BeautyRowMenus::deleteKept(),
+        ])]);
     $columns = [
         ['key' => 'name', 'label' => __('beauty::master.resource.name'), 'width' => '12rem', 'render' => fn ($r) => new HtmlString(
             '<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('beauty.resource.edit', $r->public_id)).'">'.e($r->name).'</a>')],
@@ -19,16 +30,26 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::menu.resources') }}</x-slot:title>
     @if (session('status')) <p class="mb-3 text-sm text-(--color-success)" role="status">{{ session('status') }}</p> @endif
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::menu.resources')">
     <div data-boxed data-resource-list class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('beauty::menu.resources')" :count="(string) $rows->total()" :columns="$columns">
-            <x-slot:actions>
-                <x-ui.button tone="primary" icon="plus" :href="route('beauty.resource.create')">{{ __('beauty::master.resource.new') }}</x-ui.button>
-            </x-slot:actions>
-        </x-ui.toolbar>
-        <x-ui.table :empty="__('beauty::master.resource.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
-        <x-ui.list-totals :rows="$rows" />
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :title="__('beauty::menu.resources')" :count="(string) $rows->total()" :columns="$columns"
+                :search-placeholder="__('beauty::list.search.resource')"
+                :sort="\App\Core\ListFilter\ListSort::labels(array_keys(ResourceListFilters::SORTS))"
+                :facets="$filters" view>
+                <x-slot:actions>
+                    @can('beauty.resource.manage')
+                        <x-ui.button tone="primary" icon="plus" :href="route('beauty.resource.create')">{{ __('beauty::master.resource.new') }}</x-ui.button>
+                    @endcan
+                </x-slot:actions>
+            </x-ui.toolbar>
+        </form>
+        <x-ui.table :empty="$q !== '' ? __('core.empty.no_results') : __('beauty::master.resource.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+            :row-menu="$rowMenu" />
+        <x-ui.list-totals :rows="$rows" :columns="$columns" />
         <x-ui.pager :rows="$rows" />
     </div>
+    </x-ui.filter-layout>
 
     <section data-boxed data-resource-types class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <h2 class="mb-2 font-semibold">{{ __('beauty::master.resource.types') }}</h2>

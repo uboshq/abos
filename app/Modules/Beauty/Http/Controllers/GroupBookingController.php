@@ -8,13 +8,17 @@ use App\Core\Contracts\CustomerByPhone;
 use App\Core\Engines\Booking\BookingEngine;
 use App\Core\Engines\Booking\BookingRequest;
 use App\Core\Engines\Booking\SlotTaken;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\AppointmentLine;
 use App\Modules\Beauty\Models\Professional;
 use App\Modules\Beauty\Models\Service;
+use App\Modules\Beauty\Support\Lists\GroupListFilters;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,16 +47,29 @@ final class GroupBookingController extends Controller
     public function index(Request $request): View
     {
         $branch = (int) CompanyContext::branchId();
-        $rows = Appointment::query()->where('branch_id', $branch)->whereNotNull('group_name')
-            ->where('starts_at', '>=', now()->utc()->subDays(1)->format('Y-m-d H:i:s'))
-            ->orderBy('starts_at')->orderBy('id')->paginate(30)->withQueryString();
+        $tz = $this->tz($branch);
+        $q = trim((string) $request->query('q', ''));
+        $list = Appointment::query()->where('branch_id', $branch)->whereNotNull('group_name')
+            ->when($q !== '', fn ($w) => $w->where('group_name', 'like', '%'.str_replace(['%', '_'], ['\\%', '\\_'], $q).'%'))
+            ->tap(fn ($w) => ListSort::apply($w, $request, GroupListFilters::SORTS));
+        // ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026) — ছাঁকনি নিজের শ্রেণিতে ([[GroupListFilters]]);
+        //   তারিখ না বাছলে আগের মতো গতকাল থেকে সামনের দিকে
+        $filters = GroupListFilters::set($tz);
+        $whole = clone $list;
+        $filters->apply($list, $request);
+        if ($request->query('from') === null && $request->query('to') === null) {
+            $list->where('starts_at', '>=', now()->utc()->subDays(1)->format('Y-m-d H:i:s'));
+        }
+        $rows = $list->paginate(PerPage::of())->withQueryString();
         $lines = AppointmentLine::query()->whereIn('appointment_id', $rows->pluck('id'))->orderBy('starts_at')->orderBy('id')->get()->groupBy('appointment_id');
 
         return view('beauty::foh.group.index', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $rows,
             'lines' => $lines,
-            'tz' => $this->tz($branch),
+            'tz' => $tz,
+            'q' => $q,
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'customers' => \App\Modules\Customer\Models\Customer::query()->whereIn('id', $rows->pluck('customer_id')->filter())->get()->keyBy('id'),
             'services' => Service::query()->where('active', true)->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn']),
             'professionals' => Professional::query()->where('active', true)->orderBy('display_name')->get(['id', 'display_name']),
