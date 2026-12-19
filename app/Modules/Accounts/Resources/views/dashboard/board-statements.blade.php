@@ -9,18 +9,19 @@
 
     // ── সেতু: শুরু থেকে ধাপে ধাপে (নিজের রূপে সেতু উপরের বোর্ডে — `pnl` null; তখন বাকি দুইটা অর্ধেক-অর্ধেক)
     $p = $pnl ?? ['sales' => '0', 'cogs' => '0', 'gross' => '0', 'people' => '0', 'other_cost' => '0', 'other_income' => '0', 'net' => '0', 'last_net' => '0'];
-    $run0 = (float) $p['sales'];
-    $run1 = $run0 - (float) $p['cogs'];
-    $run2 = $run1 - (float) $p['people'];
-    $run3 = $run2 - (float) $p['other_cost'];
-    $run4 = $run3 + (float) $p['other_income'];
-    $top = max(1.0, $run0, $run1, $run4, abs($run4));
-    $px = fn (float $v) => max(0, round($v / $top * 210));
-    $step = fn (float $from, float $to) => ['h' => max(2, abs($px($to) - $px($from))), 'mb' => min($px($from), $px($to))];
+    // ⓘ the bridge's running figures are money - worked in bcmath; only the pixel heights are whole numbers
+    $run0 = bcadd((string) $p['sales'], '0', 4);
+    $run1 = bcsub($run0, (string) $p['cogs'], 4);
+    $run2 = bcsub($run1, (string) $p['people'], 4);
+    $run3 = bcsub($run2, (string) $p['other_cost'], 4);
+    $run4 = bcadd($run3, (string) $p['other_income'], 4);
+    $top = array_reduce([$run0, $run1, $run4, ltrim($run4, '-')], fn (string $c, string $v) => bccomp($v, $c, 4) > 0 ? $v : $c, '1');
+    $px = fn (string $v): int => max(0, (int) \App\Core\Support\Money::round(bcdiv(bcmul($v, '210', 4), $top, 4), 0));
+    $step = fn (string $from, string $to) => ['h' => max(2, abs($px($to) - $px($from))), 'mb' => min($px($from), $px($to))];
     $bars = [
         ['t' => __('accounts::board.st.sales'), 'v' => $short($p['sales']), 'h' => $px($run0), 'mb' => 0, 'bg' => ['var(--color-dash-34d399)', 'var(--color-dash-10b981)'], 'c' => 'var(--color-dash-text-059669)'],
         ['t' => __('accounts::board.st.cogs'), 'v' => '−'.$short($p['cogs'])] + $step($run0, $run1) + ['bg' => ['var(--color-dash-fb7185)', 'var(--color-dash-e11d48)'], 'c' => 'var(--color-dash-e11d48)'],
-        ['t' => __('accounts::board.st.gross'), 'v' => $short($p['gross']), 'h' => $px(max(0, $run1)), 'mb' => 0, 'bg' => ['var(--color-dash-60a5fa)', 'var(--color-dash-2563eb)'], 'c' => 'var(--color-dash-2563eb)'],
+        ['t' => __('accounts::board.st.gross'), 'v' => $short($p['gross']), 'h' => $px(bccomp($run1, '0', 4) > 0 ? $run1 : '0'), 'mb' => 0, 'bg' => ['var(--color-dash-60a5fa)', 'var(--color-dash-2563eb)'], 'c' => 'var(--color-dash-2563eb)'],
         ['t' => __('accounts::board.st.people'), 'v' => '−'.$short($p['people'])] + $step($run1, $run2) + ['bg' => ['var(--color-dash-fb923c)', 'var(--color-dash-ea580c)'], 'c' => 'var(--color-dash-text-ea580c)'],
         ['t' => __('accounts::board.st.other_cost'), 'v' => '−'.$short($p['other_cost'])] + $step($run2, $run3) + ['bg' => ['var(--color-dash-fbbf24)', 'var(--color-dash-d97706)'], 'c' => 'var(--color-dash-text-d97706)'],
         ['t' => __('accounts::board.st.other_income'), 'v' => $sign($p['other_income'], true)] + $step($run3, $run4) + ['bg' => ['var(--color-dash-2dd4bf)', 'var(--color-dash-0d9488)'], 'c' => 'var(--color-dash-0d9488)'],
@@ -30,18 +31,19 @@
 
     // ── স্থিতিপত্র
     $bs = $balance;
-    $total = max(1.0, abs((float) $bs['total']));
-    $unit = $total >= 10000000 ? 10000000 : 100000;
-    $fig = fn (string $v) => number_format((float) $v / $unit, 2, '.', '');
+    $total = ltrim(bcadd((string) $bs['total'], '0', 4), '-');
+    $total = bccomp($total, '1', 4) > 0 ? $total : '1';
+    $unit = bccomp($total, '10000000', 4) >= 0 ? 10000000 : 100000;
+    $fig = fn (string $v) => \App\Core\Support\Money::round(bcdiv($v, (string) $unit, 6), 2);
     $aPaint = ['fixed' => 'var(--color-dash-64748b)', 'stock' => 'var(--color-dash-text-f59e0b)', 'receivable' => 'var(--color-dash-text-10b981)', 'advances' => 'var(--color-dash-a855f7)', 'money' => 'var(--color-dash-text-0ea5e9)'];
     $cPaint = ['capital' => 'var(--color-dash-text-6366f1)', 'retained' => 'var(--color-dash-818cf8)', 'long_term' => 'var(--color-dash-be123c)', 'payable' => 'var(--color-dash-text-f43f5e)', 'other_current' => 'var(--color-dash-fb7185)'];
     $col = function (array $parts, array $paint) use ($total, $fig) {
         $out = [];
         foreach ($paint as $k => $c) {
-            $v = (float) ($parts[$k] ?? '0');
-            if ($v <= 0) { continue; }
-            $h = round($v / $total * 240);
-            $out[] = ['k' => $k, 'h' => max(2, $h), 'c' => $c, 's' => $h >= 26 ? __('accounts::board.st.short.'.$k).' '.$fig((string) $v) : ''];
+            $v = bcadd((string) ($parts[$k] ?? '0'), '0', 4);
+            if (bccomp($v, '0', 4) <= 0) { continue; }
+            $h = (int) \App\Core\Support\Money::round(bcdiv(bcmul($v, '240', 4), $total, 4), 0);
+            $out[] = ['k' => $k, 'h' => max(2, $h), 'c' => $c, 's' => $h >= 26 ? __('accounts::board.st.short.'.$k).' '.$fig($v) : ''];
         }
         return $out;
     };

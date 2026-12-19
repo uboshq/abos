@@ -6,12 +6,15 @@
     $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = fn (string $v) => \App\Modules\Accounts\Dashboard\AccountsBoard::short($v);
 
-    $maxAmount = max(1.0, ...array_map(fn ($b) => (float) $b['amount'], $bubbles ?: [['amount' => '1']]));
+    // ⓘ money-sized marks in bcmath like the figures: the largest (at least 1), a bubble's place and size, a bar's width
+    $largest = fn (array $rows, string $key): string => array_reduce($rows, fn (string $c, $r) => bccomp((string) $r[$key], $c, 4) > 0 ? (string) $r[$key] : $c, '1');
+    $plus = fn ($v): string => ltrim(bcadd((string) $v, '0', 4), '-');
+    $maxAmount = $largest($bubbles, 'amount');
     $maxHours = max(16.0, ...array_map(fn ($b) => $b['hours'], $bubbles ?: [['hours' => 0]]));
     $dots = array_map(fn ($b) => [
-        'x' => round(48 + (float) $b['amount'] / $maxAmount * 290, 1),
+        'x' => \App\Core\Support\Money::round(bcadd('48', bcdiv(bcmul($plus($b['amount']), '290', 4), $maxAmount, 6), 6), 1),
         'y' => round(200 - min($b['hours'], $maxHours) / $maxHours * 190, 1),
-        'r' => round(4 + 10 * sqrt((float) $b['amount'] / $maxAmount), 1),
+        'r' => \App\Core\Support\Money::round(bcadd('4', bcmul('10', bcsqrt(bcdiv($plus($b['amount']), $maxAmount, 8), 8), 8), 8), 1),
         'c' => $b['hours'] > 8 ? 'var(--color-dash-ef4444)' : ($b['approved'] ? 'var(--color-dash-d946ef)' : 'var(--color-dash-94a3b8)'),
         'h' => $b['hours'], 'a' => $b['amount'],
     ], $bubbles);
@@ -29,7 +32,7 @@
     }
 
     $topPaint = ['var(--color-dash-0ea5e9)', 'var(--color-dash-6366f1)', 'var(--color-dash-10b981)', 'var(--color-dash-f59e0b)', 'var(--color-dash-ec4899)', 'var(--color-dash-8b5cf6)', 'var(--color-dash-64748b)'];
-    $topMax = max(1.0, ...array_map(fn ($a) => (float) $a['value'], $top ?: [['value' => '1']]));
+    $topMax = $largest($top, 'value');
     $workPaint = ['created' => ['var(--color-dash-10b981)', 'var(--color-dash-d1fae5)'], 'updated' => ['var(--color-dash-6366f1)', 'var(--color-dash-e0e7ff)'], 'deleted' => ['var(--color-dash-ef4444)', 'var(--color-dash-fee2e2)']];
 @endphp
 <div data-acc-board-review style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; width: 100%">
@@ -69,7 +72,7 @@
         @forelse ($top as $i => $a)
             <div data-top-account style="display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 0.625rem; align-items: center; font-size: 0.8125rem">
                 <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap" title="{{ $a['name'] }}">{{ $a['name'] }}</span>
-                <span style="display: block; height: 0.875rem; border-radius: 999px; background: var(--color-dash-f1f2f7)"><span style="display: block; height: 0.875rem; width: {{ round((float) $a['value'] / $topMax * 100) }}%; background: {{ $topPaint[$i % count($topPaint)] }}; border-radius: 999px"></span></span>
+                <span style="display: block; height: 0.875rem; border-radius: 999px; background: var(--color-dash-f1f2f7)"><span style="display: block; height: 0.875rem; width: {{ \App\Core\Support\Money::round(bcdiv(bcmul($plus($a['value']), '100', 4), $topMax, 4), 0) }}%; background: {{ $topPaint[$i % count($topPaint)] }}; border-radius: 999px"></span></span>
                 <b style="text-align: right">{{ $short($a['value']) }}</b>
             </div>
         @empty

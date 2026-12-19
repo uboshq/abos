@@ -256,8 +256,6 @@ class MoneyIsNeverAFloatTest extends TestCase
         //   দেখানো টাকার অঙ্ক নিজে bcmath-এ আসে (Money), float কেবল আঁকার মাপে — জমা, খাতা বা মেলানোয় যায় না
         'app/Modules/Executive/Services/HomeBoard.php' => self::BOARD_FIGURES,
         'app/Modules/Accounts/Resources/views/dashboard/board-pipeline.blade.php' => self::BOARD_FIGURES,
-        'app/Modules/Accounts/Resources/views/dashboard/board-review.blade.php' => self::BOARD_FIGURES,
-        'app/Modules/Accounts/Resources/views/dashboard/board-statements.blade.php' => self::BOARD_FIGURES,
         'app/Modules/Accounts/Resources/views/dashboard/board-trends.blade.php' => self::BOARD_FIGURES,
         'app/Modules/Finance/Dashboard/FinanceBoard.php' => self::BOARD_FIGURES,
         'app/Modules/Finance/Resources/views/dashboard/board-capital.blade.php' => self::BOARD_FIGURES,
