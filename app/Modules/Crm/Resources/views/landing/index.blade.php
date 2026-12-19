@@ -1,4 +1,17 @@
 {{-- ল্যান্ডিং পেজ — কর্মীর দিক: পাতা, দেখা-লিড-হার, নতুন ([[LandingPageController]]) --}}
+@php
+    $columns = [
+        ['key' => 'title', 'label' => __('crm::landing.page_title'), 'render' => fn ($p) => $p->title],
+        ['key' => 'address', 'label' => __('crm::landing.address'), 'width' => '17rem',
+         'render' => fn ($p) => $p->is_active ? new \Illuminate\Support\HtmlString('<span class="break-all text-xs">'.e(route('crm.landing.public', $p->slug)).'</span>') : '-'],
+        ['key' => 'views', 'label' => __('crm::landing.views'), 'numeric' => true, 'width' => '6rem', 'total' => 'quantity', 'raw' => fn ($p) => (string) $stats[$p->id]['views'], 'render' => fn ($p) => (string) $stats[$p->id]['views']],
+        ['key' => 'leads', 'label' => __('crm::landing.leads'), 'numeric' => true, 'width' => '6rem', 'total' => 'quantity', 'raw' => fn ($p) => (string) $stats[$p->id]['leads'], 'render' => fn ($p) => (string) $stats[$p->id]['leads']],
+        ['key' => 'rate', 'label' => __('crm::landing.rate'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($p) => $stats[$p->id]['rate'] === null ? '-' : $stats[$p->id]['rate'].'%'],
+        ['key' => 'sources', 'label' => __('crm::landing.sources'), 'wrap' => true, 'render' => fn ($p) => collect($stats[$p->id]['sources'])->map(fn ($n, $k) => $k.' '.$n)->implode(', ') ?: '-'],
+        ['key' => 'state', 'label' => __('crm::landing.state'), 'width' => '7rem',
+         'render' => fn ($p) => view('crm::partials.badge', ['tone' => $p->is_active ? 'success' : 'draft', 'text' => $p->is_active ? __('crm::page.state.on') : __('crm::landing.closed')])],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::landing.title') }}</x-slot:title>
 
@@ -12,53 +25,22 @@
 
     <x-ui.errors />
 
-    <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <table class="ui-list w-full text-sm" data-landing>
-            <thead>
-                <tr>
-                    <th scope="col" class="text-left">{{ __('crm::landing.page_title') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::landing.address') }}</th>
-                    <th scope="col" class="text-right">{{ __('crm::landing.views') }}</th>
-                    <th scope="col" class="text-right">{{ __('crm::landing.leads') }}</th>
-                    <th scope="col" class="text-right">{{ __('crm::landing.rate') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::landing.sources') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::landing.state') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($pages as $p)
-                    @php($s = $stats[$p->id])
-                    <tr>
-                        <td>{{ $p->title }}</td>
-                        <td>
-                            @if ($p->is_active)
-                                <x-ui.field cell readonly name="link" id="crm-landing-index-link-1" label="{{ __('crm::landing.address') }}" type="text" value="{{ route('crm.landing.public', $p->slug) }}" class="w-64 text-xs" />
-                            @else
-                                -
-                            @endif
-                        </td>
-                        <td class="text-right tabular-nums">{{ $s['views'] }}</td>
-                        <td class="text-right tabular-nums">{{ $s['leads'] }}</td>
-                        <td class="text-right tabular-nums">{{ $s['rate'] === null ? '-' : $s['rate'] . '%' }}</td>
-                        <td class="text-xs">{{ collect($s['sources'])->map(fn ($n, $k) => $k . ' ' . $n)->implode(', ') ?: '-' }}</td>
-                        <td>
-                            @if ($p->is_active && $canManage)
-                                <form method="POST" action="{{ route('crm.landing.close', $p->id) }}">
-                                    @csrf
-                                    <x-ui.button type="submit" tone="secondary">{{ __('crm::landing.close') }}</x-ui.button>
-                                </form>
-                            @elseif (! $p->is_active)
-                                <x-ui.badge tone="draft">{{ __('crm::landing.closed') }}</x-ui.badge>
-                            @endif
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="7" class="text-(--color-ink-muted)">{{ __('crm::landing.none') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-        <p class="mt-2 text-xs text-(--color-ink-muted)">{{ __('crm::landing.utm_help') }}</p>
-    </section>
+    <div class="mb-4">
+    {{-- ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), বার (খোঁজা, সাজানো, কলাম), ⋮, পাতা, সর্বমোট (CO ২০ ডিসেম্বর ২০২৬) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest', 'name_az'])" :title="__('crm::landing.title')"
+                          :columns="$columns" :search-placeholder="__('crm::landing.page_title')" :share="false" :print="false" />
+        </form>
+        <x-ui.table :rows="$pages" :columns="$columns" :row-menu="fn ($p) => view('crm::landing.row-menu', ['p' => $p, 'canManage' => $canManage])" :empty="__('crm::landing.none')" />
+    </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$pages" /></div>
+    <x-ui.list-totals :rows="$pages" :columns="$columns" />
+    <p class="mt-2 text-xs text-(--color-ink-muted)">{{ __('crm::landing.utm_help') }}</p>
+    </div>
 
     @if ($canManage)
         <form method="POST" action="{{ route('crm.landing.store') }}" data-boxed

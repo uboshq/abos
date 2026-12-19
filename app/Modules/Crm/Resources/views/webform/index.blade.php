@@ -31,10 +31,11 @@
         </div>
     @endif
 
+    <x-ui.filter-layout :filters="$filters" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border)
                 bg-(--color-surface-card)">
         <form id="list-form" method="GET" class="contents">
-            <x-ui.toolbar :title="__('crm::webform.forms')"
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['name_az', 'newest'])" :title="__('crm::webform.forms')"
                           :info="\App\Core\Support\AbosHead::on() ? __('crm::webform.forms_note') : null"
                           :columns="$columns" :search="false"
                           :share="false" :print="false">
@@ -50,7 +51,9 @@
 
         <x-ui.table :view-url="fn ($r) => route('crm.webform.show', $r->id)" :rows="$forms" :columns="$columns"
                     :empty="__('crm::webform.none')" />
-
-        <x-ui.pager :rows="$forms" />
     </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$forms" /></div>
+    <x-ui.list-totals :rows="$forms" :columns="$columns" />
 </x-layouts.app>

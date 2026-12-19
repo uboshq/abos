@@ -42,13 +42,24 @@ final class PersonalDataController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $requests = DataRequest::query()->orderByDesc('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নম্বর), ধরন আর অবস্থা প্যানেলে (গোনাসহ), সাজানো
+        $base = fn () => DataRequest::query()
+            ->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('request_no', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('kind', __('crm::privacy.kind'), 'kind', (array) __('crm::privacy.kinds')),
+            \App\Core\ListFilter\Columns::is('status', __('crm::privacy.status_label'), 'status', (array) __('crm::privacy.status')),
+        ]);
+        $query = $base();
+        $filters->apply($query, $request);
+        $requests = \App\Core\ListFilter\ListSort::apply($query, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']])
+            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
         $names = Customer::query()->withoutGlobalScopes()->whereIn('id', $requests->getCollection()->pluck('customer_id'))->get()
             ->mapWithKeys(fn (Customer $c) => [(int) $c->id => $c->drillLabel()]);
 
         return view('crm::privacy.index', [
             'menu' => $this->menu->forUser($request->user()),
             'requests' => $requests,
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
             'names' => $names,
             'customers' => Customer::query()->inViewedBranch()->orderBy('name_en')->limit(1000)->get()
                 ->mapWithKeys(fn (Customer $c) => [(int) $c->id => $c->drillLabel()]),

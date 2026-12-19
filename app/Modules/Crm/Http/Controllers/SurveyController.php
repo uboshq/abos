@@ -46,17 +46,25 @@ final class SurveyController extends Controller implements HasMiddleware
         $companyId = (int) CompanyContext::id();
         [$from, $to] = [$month->startOfMonth(), $month->endOfMonth()];
         $set = $this->surveys->settings($companyId);
+        $lowOf = fn () => Survey::query()->where('company_id', $companyId)->where('status', 'answered')
+            ->whereBetween('answered_at', [$from->startOfDay(), $to->endOfDay()])
+            ->where(fn ($q) => $q->where(fn ($c) => $c->where('kind', 'csat')->where('score', '<=', $set->csat_low_score))
+                ->orWhere(fn ($n) => $n->where('kind', 'nps')->where('score', '<=', $set->nps_low_score)));
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('kind', __('crm::survey.kind'), 'kind', ['csat' => 'CSAT', 'nps' => 'NPS']),
+        ]);
+        $low = $lowOf();
+        $filters->apply($low, $request);
 
         return view('crm::survey.index', [
             'menu' => $this->menu->forUser($request->user()),
             'ym' => $month->format('Y-m'),
             'nps' => $this->surveys->nps($companyId, $from, $to),
             'csat' => $this->surveys->csat($companyId, $from, $to),
-            'low' => Survey::query()->where('company_id', $companyId)->where('status', 'answered')
-                ->whereBetween('answered_at', [$from->startOfDay(), $to->endOfDay()])
-                ->where(fn ($q) => $q->where(fn ($c) => $c->where('kind', 'csat')->where('score', '<=', $set->csat_low_score))
-                    ->orWhere(fn ($n) => $n->where('kind', 'nps')->where('score', '<=', $set->nps_low_score)))
-                ->orderByDesc('answered_at')->limit(50)->get(),
+            // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — ধরন প্যানেলে (গোনাসহ), সাজানো, পাতা
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $lowOf, $request),
+            'low' => \App\Core\ListFilter\ListSort::apply($low, $request, ['newest' => ['answered_at', 'desc'], 'oldest' => ['answered_at', 'asc']])
+                ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'settings' => $set,
             'canManage' => $request->user()->can('crm.survey.manage'),
         ]);

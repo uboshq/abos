@@ -39,10 +39,12 @@
 
     <x-ui.errors />
 
+    <x-ui.filter-layout :filters="$filters" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border)
                 bg-(--color-surface-card)">
         <form id="list-form" method="GET" class="contents">
-            <x-ui.toolbar :title="__('crm::inbox.canned_replies')"
+            <x-ui.toolbar :title="__('crm::inbox.canned_replies')" :facets="$filters"
+                          :sort="\App\Core\ListFilter\ListSort::labels(['code', 'name_az', 'newest'])"
                           :info="\App\Core\Support\AbosHead::on() ? __('crm::inbox.canned_note') : null"
                           :columns="$columns"
                           :search-placeholder="__('crm::inbox.search')"
@@ -57,7 +59,9 @@
 
         <x-ui.table :view-url="fn ($r) => route('crm.canned.edit', $r->id)" :rows="$replies" :columns="$columns"
                     :empty="$q ? __('core.empty.no_results') : __('crm::inbox.no_canned')" />
-
-        <x-ui.pager :rows="$replies" />
     </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$replies" /></div>
+    <x-ui.list-totals :rows="$replies" :columns="$columns" />
 </x-layouts.app>

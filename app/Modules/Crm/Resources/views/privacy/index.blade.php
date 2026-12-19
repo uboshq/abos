@@ -37,8 +37,17 @@
         </div>
     </form>
 
+    {{-- ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল, বার (খোঁজা, সাজানো, কলাম), পাতা, সর্বমোট (CO ২০ ডিসেম্বর ২০২৬) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest'])" :title="__('crm::privacy.title')"
+                          :columns="$columns" :search-placeholder="__('crm::privacy.no')" :share="false" :print="false" />
+        </form>
         <x-ui.table :view-url="fn ($r) => route('crm.privacy.show', $r->id)" :rows="$requests" :columns="$columns" :empty="__('crm::privacy.none')" />
-        <x-ui.pager :rows="$requests" />
     </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$requests" /></div>
+    <x-ui.list-totals :rows="$requests" :columns="$columns" />
 </x-layouts.app>

@@ -53,19 +53,24 @@ class CampaignController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $status = $request->query('status');
-        $campaigns = Campaign::query()
+        // ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), সাজানো, পাতা (CO ২০ ডিসেম্বর ২০২৬, মালিকের অডিট); অবস্থা এখন প্যানেলে
+        $base = fn () => Campaign::query()
             ->when(CompanyContext::branchId() !== null, fn ($q) => $q->where('branch_id', CompanyContext::branchId()))
             ->when($request->filled('q'), function ($q) use ($request) {
                 $like = '%'.str_replace(['%', '_'], ['\%', '\_'], trim((string) $request->query('q'))).'%';
                 $q->where(fn ($w) => $w->where('document_no', 'like', $like)->orWhere('name', 'like', $like));
-            })
-            ->when(in_array($status, self::STATUSES, true), fn ($q) => $q->where('status', $status))
-            ->orderByDesc('id')
+            });
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('status', __('crm::campaign.status_label'), 'status', collect(self::STATUSES)->mapWithKeys(fn ($s) => [$s => __('crm::campaign.status.'.$s)])->all()),
+        ]);
+        $query = $base();
+        $filters->apply($query, $request);
+        $campaigns = \App\Core\ListFilter\ListSort::apply($query, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc'], 'name_az' => ['name', 'asc']])
             ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('crm::campaign.index', [
             'menu' => $this->menu->forUser($request->user()),
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
             'campaigns' => $campaigns,
             'q' => $request->query('q'),
         ]);

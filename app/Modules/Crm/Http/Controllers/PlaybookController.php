@@ -41,10 +41,19 @@ class PlaybookController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $base = Playbook::query()->where('company_id', CompanyContext::id());
+        $list = fn () => (clone $base)->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('active', __('crm::playbook.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
+        ]);
+        $query = $list()->withCount('questions');
+        $filters->apply($query, $request);
 
         return view('crm::playbook.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'books' => (clone $base)->withCount('questions')->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নাম), চালু/বন্ধ প্যানেলে (গোনাসহ), সাজানো
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
+            'books' => \App\Core\ListFilter\ListSort::apply($query, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc'], 'name_az' => ['name', 'asc']])
+                ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'stages' => OpportunityStage::query()->withTrashed()->pluck('name_en', 'id'),
             'answeredDeals' => PlaybookAnswer::query()->where('company_id', CompanyContext::id())
                 ->groupBy('playbook_id')->selectRaw('playbook_id, COUNT(DISTINCT opportunity_id) as deals')->pluck('deals', 'playbook_id'),
