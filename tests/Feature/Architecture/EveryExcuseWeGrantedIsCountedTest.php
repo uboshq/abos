@@ -671,7 +671,8 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
      */
     // ⭐ 743 → 737, 20 Dec 2026: Sales Intel's 7 ext addresses behind their key door (AuthenticatesAnApiKey), one door row
     // ⭐ 737 → 725, 20 Dec 2026: the repair shop's 13 open pages with a company code behind OpensTheRepairDoor, one door row
-    private const CEILING = 725;
+    // ⭐ 725 → 720, 20 Dec 2026: the repair status link's 5 pages behind TokenDoor (RepairTrackDoor, the job's public id)
+    private const CEILING = 720;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

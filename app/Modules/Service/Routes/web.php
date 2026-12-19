@@ -386,9 +386,9 @@ Route::group(['prefix' => 'repair/my', 'as' => 'portal.', 'middleware' => [\App\
 Route::group(['prefix' => 'repair', 'as' => 'track.', 'middleware' => 'throttle:20,1,service-track', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/', [TrackController::class, 'form'])->name('form');
     Route::post('/', [TrackController::class, 'find'])->name('find');
-    Route::get('/{code}', [TrackController::class, 'show'])->name('show');
-    Route::post('/{code}/consent', [TrackController::class, 'consent'])->name('consent');
-    Route::post('/{code}/rate', [TrackController::class, 'rate'])->name('rate');
-    Route::post('/{code}/pickup', [TrackController::class, 'pickup'])->name('pickup'); // ⭐ ফাঁক ১৪৫
-    Route::get('/{code}/photo/{photo}', [TrackController::class, 'photo'])->whereNumber('photo')->name('photo'); // ⭐ ফাঁক ১১৮
+    Route::get('/{code}', [TrackController::class, 'show'])->middleware(\App\Http\Middleware\TokenDoor::for(\App\Modules\Service\TokenDoors\RepairTrackDoor::class))->name('show');
+    Route::post('/{code}/consent', [TrackController::class, 'consent'])->middleware(\App\Http\Middleware\TokenDoor::for(\App\Modules\Service\TokenDoors\RepairTrackDoor::class))->name('consent');
+    Route::post('/{code}/rate', [TrackController::class, 'rate'])->middleware(\App\Http\Middleware\TokenDoor::for(\App\Modules\Service\TokenDoors\RepairTrackDoor::class))->name('rate');
+    Route::post('/{code}/pickup', [TrackController::class, 'pickup'])->middleware(\App\Http\Middleware\TokenDoor::for(\App\Modules\Service\TokenDoors\RepairTrackDoor::class))->name('pickup'); // ⭐ ফাঁক ১৪৫
+    Route::get('/{code}/photo/{photo}', [TrackController::class, 'photo'])->whereNumber('photo')->middleware(\App\Http\Middleware\TokenDoor::for(\App\Modules\Service\TokenDoors\RepairTrackDoor::class))->name('photo'); // ⭐ ফাঁক ১১৮
 });
