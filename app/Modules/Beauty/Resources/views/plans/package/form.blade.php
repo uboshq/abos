@@ -41,6 +41,8 @@
                 @error('items') <p class="mb-2 text-sm text-(--color-danger)" role="alert">{{ $message }}</p> @enderror
 
                 {{-- ⭐ সারির ছক — লাইন-এডিটর, তালিকা নয়: ঘরের CSS ছক (role=table); ঘরগুলো x-ui.field/select `cell` --}}
+                {{-- ⓘ ফোনে (390px) ছক পাশে সরে, পাতা নয় — সারির ঘরগুলো চওড়া --}}
+                <div class="-mx-1 overflow-x-auto px-1" data-lines-scroll>
                 <div role="table" aria-label="{{ __('beauty::plan.section.lines') }}" class="grid min-w-[36rem] grid-cols-[3rem_8rem_minmax(14rem,2fr)_6rem_8rem_8rem_3rem] items-center gap-x-3 gap-y-2 text-sm">
                         <div role="row" class="contents text-2xs uppercase text-(--color-ink-muted)">
                             <div role="columnheader" class="text-end">{{ __('beauty::plan.line.serial') }}</div>
@@ -85,6 +87,7 @@
                                 </div>
                             </div>
                         </template>
+                </div>
                 </div>
 
                 <div class="mt-3 flex flex-wrap items-start justify-between gap-4">
