@@ -120,9 +120,9 @@ final class RestaurantRowMenu
     public static function wastage(object $w): array
     {
         $items = [RowMenu::head((string) $w->waste_no, (string) ($w->product?->name() ?? '')), ...self::look(null, (string) $w->waste_no)];
-        if ($w->product && \Illuminate\Support\Facades\Route::has('inventory.product.show')) {
-            $items[] = ['label' => (string) $w->product->name(), 'icon' => 'eye', 'url' => route('inventory.product.show', $w->product->id), 'peek' => false];
-        }
+        $has = $w->product && \Illuminate\Support\Facades\Route::has('inventory.product.show');
+        $items[] = ['label' => __('restaurant::wastage.item'), 'icon' => 'eye', 'url' => $has ? route('inventory.product.show', $w->product->id) : '#', 'peek' => false,
+            'off' => $has ? null : __('restaurant::rowmenu.why_off')];
 
         return $items;
     }

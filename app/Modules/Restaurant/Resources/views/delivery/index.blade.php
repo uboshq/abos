@@ -2,10 +2,10 @@
     ⭐ ডেলিভারি ও নিয়ে যাওয়া — প্রতিটা অর্ডারের এখনকার ধাপ আর পরের ধাপের বোতাম (মালিক, ১৭ ডিসেম্বর ২০২৬; [[DeliveryController]])।
     ⓘ Alpine নেই — CSP-নিরাপদ।
 --}}
-@php($field = 'rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-normal')
-@php($money = fn ($v) => '৳'.\App\Core\Support\Money::format((string) $v, 2))
-@php($tone = ['preparing' => 'pending', 'ready' => 'info', 'out' => 'info', 'delivered' => 'success', 'collected' => 'success'])
 @php
+    $field = 'rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-normal';
+    $money = fn ($v) => '৳'.\App\Core\Support\Money::format((string) $v, 2);
+    $tone = ['preparing' => 'pending', 'ready' => 'info', 'out' => 'info', 'delivered' => 'success', 'collected' => 'success'];
     $columns = [
         ['key' => 'order_no', 'label' => __('restaurant::orders.order'), 'width' => '9rem',
          'render' => fn ($o) => new \Illuminate\Support\HtmlString('<a class="font-semibold text-(--color-link) hover:underline" href="'.e(route('restaurant.order.show', $o->id)).'">'.e($o->order_no).'</a>'

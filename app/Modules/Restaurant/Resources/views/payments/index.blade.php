@@ -2,8 +2,8 @@
     ⭐ রেস্টুরেন্টের পেমেন্ট — দিনের বিল, এসেছে, বাকি, পথ আর ওয়েটার ধরে (মালিক, ১৭ ডিসেম্বর ২০২৬; [[PaymentController]])।
     ⓘ কেবল পড়া — টাকা নেওয়া কাউন্টারে। Alpine নেই — CSP-নিরাপদ।
 --}}
-@php($money = fn ($v) => '৳'.\App\Core\Support\Money::format((string) $v, 2))
 @php
+    $money = fn ($v) => '৳'.\App\Core\Support\Money::format((string) $v, 2);
     $columns = [
         ['key' => 'order', 'label' => __('restaurant::payments.order'), 'width' => '9rem',
          'render' => fn ($r) => new \Illuminate\Support\HtmlString('<a class="text-(--color-link) hover:underline" href="'.e(route('restaurant.order.show', $r['order']->id)).'">'.e($r['order']->order_no).'</a>')],

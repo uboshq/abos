@@ -2,8 +2,8 @@
     ⭐ অপচয় — লেখা, তারিখ ধরে তালিকা, কারণ ধরে খরচ (মালিক, ১৭ ডিসেম্বর ২০২৬; [[WastageController]])।
     ⓘ Alpine নেই — CSP-নিরাপদ; পণ্য বাছা datalist দিয়ে।
 --}}
-@php($money = fn ($v) => '৳'.\App\Core\Support\Money::format((string) $v, 2))
 @php
+    $money = fn ($v) => '৳'.\App\Core\Support\Money::format((string) $v, 2);
     $columns = [
         ['key' => 'waste_no', 'label' => __('restaurant::wastage.no'), 'width' => '8rem'],
         ['key' => 'trx_date', 'label' => __('restaurant::wastage.date'), 'width' => '7rem', 'render' => fn ($w) => $w->trx_date->format('d-m-Y')],

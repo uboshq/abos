@@ -2,10 +2,10 @@
     ⭐ অর্ডার ব্যবস্থাপনা — নতুন অর্ডার আর চলা/পুরোনো অর্ডারের তালিকা (মালিক, ১৭ ডিসেম্বর ২০২৬; [[OrderController]])।
     ⓘ Alpine নেই — CSP-নিরাপদ; টেবিল কেবল বসে খাওয়ায়, ঠিকানা কেবল ডেলিভারিতে (সার্ভার দেখে)।
 --}}
-@php($field = 'rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-normal')
-@php($money = fn ($v) => '৳'.\App\Core\Support\Money::format((string) $v, 2))
-@php($tone = ['open' => 'info', 'billed' => 'pending', 'paid' => 'success', 'cancelled' => 'danger'])
 @php
+    $field = 'rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-normal';
+    $money = fn ($v) => '৳'.\App\Core\Support\Money::format((string) $v, 2);
+    $tone = ['open' => 'info', 'billed' => 'pending', 'paid' => 'success', 'cancelled' => 'danger'];
     $columns = [
         ['key' => 'order_no', 'label' => __('restaurant::orders.order'), 'width' => '10rem',
          'render' => fn ($o) => new \Illuminate\Support\HtmlString('<a class="font-semibold text-(--color-link) hover:underline" href="'.e(route('restaurant.order.show', $o->id)).'">'.e($o->order_no).'</a>'

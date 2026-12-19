@@ -2,11 +2,11 @@
     ⭐ একটা অর্ডার — পদ (কোর্স ধরে), রান্নাঘরে পাঠানো, সরানো, টেবিল বদল, বিলে তোলা, বাতিল (মালিক, ১৭ ডিসেম্বর ২০২৬; [[OrderController]])।
     ⓘ Alpine নেই — CSP-নিরাপদ; পদ বাছা datalist দিয়ে (কার্ড থাকলে কার্ডের পদ, নাহলে পণ্য)।
 --}}
-@php($field = 'rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-normal')
-@php($money = fn ($v) => '৳'.\App\Core\Support\Money::format((string) $v, 2))
-@php($open = $order->status === \App\Modules\Restaurant\Models\RestOrder::OPEN)
-@php($courses = $order->lines->whereNull('voided_at')->whereNull('fired_at')->pluck('course')->unique()->sort()->values())
 @php
+    $field = 'rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-normal';
+    $money = fn ($v) => '৳'.\App\Core\Support\Money::format((string) $v, 2);
+    $open = $order->status === \App\Modules\Restaurant\Models\RestOrder::OPEN;
+    $courses = $order->lines->whereNull('voided_at')->whereNull('fired_at')->pluck('course')->unique()->sort()->values();
     $columns = [
         ['key' => 'course', 'label' => __('restaurant::orders.course'), 'numeric' => true, 'width' => '5rem'],
         ['key' => 'dish', 'label' => __('restaurant::orders.dish'), 'width' => '16rem', 'wrap' => true,

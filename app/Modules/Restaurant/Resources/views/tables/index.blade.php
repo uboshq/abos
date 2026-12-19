@@ -3,8 +3,8 @@
     উপরে: এলাকা ধরে মেঝের ছবি (এখনকার অবস্থা, "পরিষ্কার হলো") । নিচে: টেবিল সাজানোর ছক।
     ⓘ Alpine নেই — সাধারণ ফর্ম, তাই CSP-নিরাপদ।
 --}}
-@php($tones = \App\Modules\Restaurant\Services\FloorBoard::TONES)
 @php
+    $tones = \App\Modules\Restaurant\Services\FloorBoard::TONES;
     // ⓘ টেবিল সাজানোর ঘর সারির ভেতরেই — প্রতিটা সারির নিজের ফর্ম (`tbl-{id}`); লেবেল পর্দায় কলামের মাথা
     $cell = fn (string $which) => fn ($t) => view('restaurant::tables._cell', ['t' => $t, 'which' => $which, 'shapes' => $shapes]);
     $columns = [

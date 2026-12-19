@@ -2,8 +2,8 @@
     ⭐ একটা মেনু কার্ডের পদ — অংশ ধরে, দাম (ফাঁকা = পণ্যের দাম), "শেষ" (86) (মালিক, ১৭ ডিসেম্বর ২০২৬; [[MenuCardController]])।
     ⓘ Alpine নেই — CSP-নিরাপদ; পণ্য বাছা datalist দিয়ে, কোড ধরে খোঁজা।
 --}}
-@php($money = fn ($v) => '৳'.\App\Core\Support\Money::format((string) $v, 2))
 @php
+    $money = fn ($v) => '৳'.\App\Core\Support\Money::format((string) $v, 2);
     $cell = fn (string $which) => fn ($i) => view('restaurant::cards._item', ['i' => $i, 'which' => $which, 'canManage' => $canManage, 'money' => $money]);
     $columns = [
         ['key' => 'section', 'label' => __('restaurant::cards.section'), 'width' => '10rem', 'render' => $cell('section')],

@@ -2,8 +2,8 @@
     ⭐ টেবিল বুকিং — দিন ধরে তালিকা, নতুন বুকিং, টেবিল দেওয়া, বসানো, না-আসা, বাতিল (মালিক, ১৭ ডিসেম্বর ২০২৬; [[ReservationController]])।
     ⓘ Alpine নেই — CSP-নিরাপদ।
 --}}
-@php($tone = ['booked' => 'info', 'seated' => 'success', 'no_show' => 'danger', 'cancelled' => 'danger'])
 @php
+    $tone = ['booked' => 'info', 'seated' => 'success', 'no_show' => 'danger', 'cancelled' => 'danger'];
     $tableOptions = $tables->mapWithKeys(fn ($t) => [$t->id => $t->label().' ('.$t->seats.')'])->all();
     $columns = [
         ['key' => 'when', 'label' => __('restaurant::bookings.when'), 'width' => '8rem', 'render' => fn ($b) => $b->starts_at->format('H:i').'–'.$b->endsAt()->format('H:i')],
