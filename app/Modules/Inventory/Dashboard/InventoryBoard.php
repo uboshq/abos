@@ -7,6 +7,7 @@ namespace App\Modules\Inventory\Dashboard;
 use App\Core\Contracts\StockDemand;
 use App\Core\Contracts\StockSupply;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\Money;
 use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\StockCount;
@@ -339,7 +340,7 @@ final class InventoryBoard
                 'cover' => $out ? '0' : ($days ?? '99'),
                 'out' => $out,
             ];
-        })->filter()->sortBy(fn (array $r) => (float) $r['cover'])->values();
+        })->filter()->sort(fn (array $a, array $b) => bccomp($a['cover'], $b['cover'], 4))->values();
 
         $lostAll = $this->demand->lostByProduct(Carbon::today()->subDays(30)->toDateString());
         $open = $this->demand->openByProduct();
@@ -348,9 +349,11 @@ final class InventoryBoard
         return [
             'count' => $rows->count(),
             'rows' => $rows->take($limit)->map(function (array $r) {
-                $c = (float) $r['cover'];
-                $r['tone'] = $r['out'] ? 'var(--color-dash-dc2626)' : ($c <= 3 ? 'var(--color-dash-ef4444)' : ($c <= 7 ? 'var(--color-dash-f97316)' : ($c <= 10 ? 'var(--color-dash-eab308)' : 'var(--color-dash-84cc16)')));
-                $r['width'] = $r['out'] ? '0%' : min(100, (int) round($c / 20 * 100)).'%';
+                // ⓘ days of cover come from bcdiv, so they are compared and scaled in bcmath too
+                $c = (string) $r['cover'];
+                $upTo = fn (string $days): bool => bccomp($c, $days, 4) <= 0;
+                $r['tone'] = $r['out'] ? 'var(--color-dash-dc2626)' : ($upTo('3') ? 'var(--color-dash-ef4444)' : ($upTo('7') ? 'var(--color-dash-f97316)' : ($upTo('10') ? 'var(--color-dash-eab308)' : 'var(--color-dash-84cc16)')));
+                $r['width'] = $r['out'] ? '0%' : min(100, (int) Money::round(bcmul($c, '5', 4), 0)).'%';
                 $r['row'] = $r['out'] ? 'var(--color-dash-fef2f2)' : 'transparent';
 
                 return $r;
@@ -406,7 +409,7 @@ final class InventoryBoard
             'summary' => $pick === 0
                 ? __('inventory::board.s.summary_all', ['n' => $over->count(), 'amount' => self::short($overValue)])
                 : __('inventory::board.s.summary', ['days' => $pick, 'n' => $over->count(), 'amount' => self::short($overValue)]),
-            'bands' => collect($bands)->map(fn (string $v) => bccomp($totalHeld, '0', 4) > 0 ? max(1, (int) round((float) bcdiv(bcmul($v, '1000', 4), $totalHeld, 4))) : 0)->all(),
+            'bands' => collect($bands)->map(fn (string $v) => bccomp($totalHeld, '0', 4) > 0 ? max(1, (int) Money::round(bcdiv(bcmul($v, '1000', 4), $totalHeld, 4), 0)) : 0)->all(),
             'picks' => collect([0, 15, 30, 60, 90])->map(fn (int $d) => [
                 'label' => $d === 0 ? __('inventory::board.t.all') : ($d === 15 ? __('inventory::board.s.days_plus', ['n' => $d]) : $d.'+'),
                 'on' => $d === $pick,
@@ -494,10 +497,11 @@ final class InventoryBoard
                 continue;
             }
 
+            // ⓘ no sales in 30 days = no end in sight, the last bucket; otherwise the days are compared in bcmath
             $c = self::daysOfCover($p);
-            $d = $c === null ? 9999.0 : (float) $c;
+            $upTo = fn (string $days): bool => $c !== null && bccomp($c, $days, 4) <= 0;
             $i = match (true) {
-                $d <= 7 => 1, $d <= 14 => 2, $d <= 30 => 3, $d <= 45 => 4, $d <= 60 => 5, default => 6,
+                $upTo('7') => 1, $upTo('14') => 2, $upTo('30') => 3, $upTo('45') => 4, $upTo('60') => 5, default => 6,
             };
             $n[$i]++;
         }
@@ -529,10 +533,13 @@ final class InventoryBoard
         $cells = [];
 
         foreach ($snap as $p) {
-            $w = array_pad($weekly->get($p->id, collect())->map(fn ($r) => (float) $r->qty)->values()->all(), 12, 0.0);
-            $mean = array_sum($w) / 12;
-            $cv = $mean > 0 ? sqrt(array_sum(array_map(fn ($v) => ($v - $mean) ** 2, $w)) / 12) / $mean : 9.0;
-            $key = ($abc[(int) $p->id] ?? 'C').($cv < 0.5 ? 'X' : ($cv < 1.0 ? 'Y' : 'Z'));
+            // ⓘ the weeks' spread (CV = standard deviation / mean) in bcmath, the quantities never leave their strings
+            $w = array_pad($weekly->get($p->id, collect())->map(fn ($r) => bcadd((string) $r->qty, '0', 4))->values()->all(), 12, '0');
+            $mean = bcdiv(array_reduce($w, fn (string $c, string $v) => bcadd($c, $v, 4), '0'), '12', 8);
+            $cv = bccomp($mean, '0', 8) > 0
+                ? bcdiv(bcsqrt(bcdiv(array_reduce($w, fn (string $c, string $v) => bcadd($c, bcpow(bcsub($v, $mean, 8), '2', 8), 8), '0'), '12', 8), 8), $mean, 8)
+                : '9';
+            $key = ($abc[(int) $p->id] ?? 'C').(bccomp($cv, '0.5', 8) < 0 ? 'X' : (bccomp($cv, '1', 8) < 0 ? 'Y' : 'Z'));
             $cells[$key] ??= ['n' => 0, 'value' => '0'];
             $cells[$key]['n']++;
             $cells[$key]['value'] = bcadd($cells[$key]['value'], self::valueOf($p, (string) $p->getAttribute('on_hand_qty')), 4);
@@ -566,7 +573,7 @@ final class InventoryBoard
             'bubbles' => collect($lots)->take(24)->values()->map(fn (array $l, int $i) => [
                 'x' => 12 + (int) round(min($l['days'], 60) / 60 * 336),
                 'y' => 26 + ($i * 37) % 96,
-                'r' => bccomp($max, '0', 4) > 0 ? 8 + (int) round(sqrt((float) bcdiv($l['value'], $max, 4)) * 12) : 10,
+                'r' => bccomp($max, '0', 4) > 0 ? 8 + (int) Money::round(bcmul(bcsqrt(bcdiv($l['value'], $max, 4), 8), '12', 8), 0) : 10,
                 'c' => $l['days'] <= 20 ? 'var(--color-dash-ef4444)' : ($l['days'] <= 40 ? 'var(--color-dash-f97316)' : 'var(--color-dash-eab308)'),
             ])->all(),
             'rows' => collect($lots)->take(3)->map(fn (array $l) => [
@@ -757,7 +764,7 @@ final class InventoryBoard
     /**
      * ⭐ ব্র্যান্ড ধরে মজুদ (ট্রিম্যাপ) — বড় ছয়টা ব্র্যান্ড আর বাকি "অন্যান্য"; ঘরের মাপ সারি-ভাগ পদ্ধতিতে (slice-and-dice), শতাংশে।
      *
-     * @return list<array{name: string, value: string, x: float, y: float, w: float, h: float}>
+     * @return list<array{name: string, value: string, x: string, y: string, w: string, h: string}>
      */
     public function byBrand(): array
     {
@@ -784,27 +791,28 @@ final class InventoryBoard
 
         // ⓘ সারি-ভাগ: প্রথমটা বাঁয়ে পুরো উচ্চতায়, বাকিগুলো ডানে — পালা করে উল্লম্ব/আনুভূমিক
         $out = [];
-        $box = ['x' => 0.0, 'y' => 0.0, 'w' => 100.0, 'h' => 100.0];
-        $left = (float) $total;
+        // ⓘ box edges are shares of the money, so they stay in bcmath (8 places); the view rounds them to 2
+        $box = ['x' => '0', 'y' => '0', 'w' => '100', 'h' => '100'];
+        $left = $total;
         $vertical = true;
 
         foreach ($top as $i => $g) {
-            $share = $left > 0 ? (float) $g['value'] / $left : 1.0;
+            $share = bccomp($left, '0', 4) > 0 ? bcdiv($g['value'], $left, 8) : '1';
             $last = $i === count($top) - 1;
 
             if ($vertical) {
-                $w = $last ? $box['w'] : $box['w'] * $share;
+                $w = $last ? $box['w'] : bcmul($box['w'], $share, 8);
                 $out[] = $g + ['x' => $box['x'], 'y' => $box['y'], 'w' => $w, 'h' => $box['h']];
-                $box['x'] += $w;
-                $box['w'] -= $w;
+                $box['x'] = bcadd($box['x'], $w, 8);
+                $box['w'] = bcsub($box['w'], $w, 8);
             } else {
-                $h = $last ? $box['h'] : $box['h'] * $share;
+                $h = $last ? $box['h'] : bcmul($box['h'], $share, 8);
                 $out[] = $g + ['x' => $box['x'], 'y' => $box['y'], 'w' => $box['w'], 'h' => $h];
-                $box['y'] += $h;
-                $box['h'] -= $h;
+                $box['y'] = bcadd($box['y'], $h, 8);
+                $box['h'] = bcsub($box['h'], $h, 8);
             }
 
-            $left -= (float) $g['value'];
+            $left = bcsub($left, $g['value'], 4);
             $vertical = ! $vertical;
         }
 
@@ -835,11 +843,11 @@ final class InventoryBoard
         $out = [];
 
         foreach ($byDay as $id => $days) {
-            $values = $days->map(fn ($d) => (float) $d->qty)->all();
-            $values = array_pad($values, 90, 0.0);
-            $mean = array_sum($values) / 90;
-            $var = array_sum(array_map(fn ($v) => ($v - $mean) ** 2, $values)) / 90;
-            $out[(int) $id] = number_format(sqrt($var), 4, '.', '');
+            // ⓘ standard deviation in bcmath; the quantities never leave their strings
+            $values = array_pad($days->map(fn ($d) => bcadd((string) $d->qty, '0', 4))->values()->all(), 90, '0');
+            $mean = bcdiv(array_reduce($values, fn (string $c, string $v) => bcadd($c, $v, 4), '0'), '90', 8);
+            $var = bcdiv(array_reduce($values, fn (string $c, string $v) => bcadd($c, bcpow(bcsub($v, $mean, 8), '2', 8), 8), '0'), '90', 8);
+            $out[(int) $id] = Money::round(bcsqrt($var, 8), 4);
         }
 
         return $out;
@@ -864,7 +872,7 @@ final class InventoryBoard
             ->groupBy('product_id', 'warehouse_id')
             ->selectRaw('product_id, warehouse_id, SUM(floor_change + unplaced_change) as qty')
             ->get()->groupBy('product_id')
-            ->map(fn ($rows) => $names[(int) $rows->sortByDesc(fn ($r) => (float) $r->qty)->first()->warehouse_id] ?? '')
+            ->map(fn ($rows) => $names[(int) $rows->sort(fn ($a, $b) => bccomp((string) $b->qty, (string) $a->qty, 4))->first()->warehouse_id] ?? '')
             ->mapWithKeys(fn ($v, $k) => [(int) $k => $v])->all();
     }
 
@@ -1238,7 +1246,7 @@ final class InventoryBoard
 
             $out[] = [
                 'name' => (string) $w->drillLabel(),
-                'pct' => $cap === null || bccomp($cap, '0', 4) <= 0 ? null : (int) round((float) bcdiv(bcmul($held, '100', 4), $cap, 4)),
+                'pct' => $cap === null || bccomp($cap, '0', 4) <= 0 ? null : (int) Money::round(bcdiv(bcmul($held, '100', 4), $cap, 4), 0),
                 'edit' => self::link('inventory.warehouse.edit', [$w]),
             ];
         }
@@ -1378,10 +1386,16 @@ final class InventoryBoard
             return array_fill(0, count($values), 0);
         }
 
-        $raw = array_map(fn (string $v) => (float) $v * 100 / (float) $total, $values);
-        $floor = array_map(fn (float $r) => (int) floor($r), $raw);
+        // ⓘ each share in bcmath; floor = the whole part, one lower for a negative share with a fraction
+        $raw = array_map(fn (string $v) => bcdiv(bcmul($v, '100', 8), $total, 8), $values);
+        $floor = array_map(function (string $r): int {
+            $whole = bcadd($r, '0', 0);
+
+            return (int) (bccomp($r, $whole, 8) < 0 ? bcsub($whole, '1', 0) : $whole);
+        }, $raw);
+        $rest = array_map(fn (string $r, int $f) => bcsub($r, (string) $f, 8), $raw, $floor);
         $order = array_keys($raw);
-        usort($order, fn (int $a, int $b) => ($raw[$b] - $floor[$b]) <=> ($raw[$a] - $floor[$a]));
+        usort($order, fn (int $a, int $b) => bccomp($rest[$b], $rest[$a], 8));
 
         for ($i = 0, $left = 100 - array_sum($floor); $left > 0; $i++, $left--) {
             $floor[$order[$i % count($order)]]++;
