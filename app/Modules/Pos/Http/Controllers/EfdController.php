@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Pos\Http\Controllers;
 
+use App\Core\ListFilter\ChoiceFacet;
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Models\Branch;
@@ -12,6 +16,8 @@ use App\Modules\Pos\Models\EfdDevice;
 use App\Modules\Pos\Models\EfdSend;
 use App\Modules\Pos\Services\EfdLink;
 use App\Modules\Pos\Support\EfdDrivers;
+use App\Modules\Sales\Models\SalesInvoice;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -34,8 +40,31 @@ final class EfdController implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $status = (string) $request->query('status', '');
         $statuses = [EfdSend::AWAITING, EfdSend::FAILED, EfdSend::PENDING, EfdSend::SENT];
+        $q = trim((string) $request->query('q', ''));
+
+        // ⭐ ২০ ডিসেম্বর ২০২৬ (CO): পাঠানোর লগ নিয়মের ছাঁচে — অবস্থার ছাঁকনি (চাবি `status` আগের মতোই), খোঁজা (বিল, EFD নম্বর, যন্ত্র),
+        //   সাজানো, ⋮ (বিল, আবার পাঠানো, ইতিহাস), সর্বমোট বিলের টাকা
+        $list = fn () => EfdSend::query()->with(['device', 'invoice'])
+            ->when($q !== '', function (Builder $w) use ($q): void {
+                $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q).'%';
+                $w->where(fn (Builder $any) => $any->where('efd_no', 'like', $like)
+                    ->orWhereHas('invoice', fn (Builder $i) => $i->where('document_no', 'like', $like))
+                    ->orWhereHas('device', fn (Builder $d) => $d->where('device_no', 'like', $like)));
+            });
+        $tones = [EfdSend::AWAITING => 'warning', EfdSend::FAILED => 'danger', EfdSend::PENDING => 'info', EfdSend::SENT => 'success'];
+        $options = [];
+        foreach ($statuses as $one) {
+            $options[$one] = ['label' => __('pos::efd.status_'.$one), 'tone' => $tones[$one], 'apply' => fn (Builder $w) => $w->where('status', $one)];
+        }
+        $filters = Columns::set([(new ChoiceFacet('status', __('pos::efd.status'), $options))->look('teal', '●')]);
+        $query = $list();
+        $filters->apply($query, $request);
+        ListSort::apply($query, $request, [
+            'newest' => ['id', 'desc'],
+            'oldest' => ['id', 'asc'],
+        ]);
+        $grand = ['amount' => (string) SalesInvoice::acrossBranches()->whereIn('id', (clone $query)->reorder()->select('sales_invoice_id'))->sum('total')];
 
         return view('pos::efd', [
             'menu' => $this->menu->forUser($request->user()),
@@ -43,12 +72,9 @@ final class EfdController implements HasMiddleware
             'branches' => Branch::query()->where('company_id', CompanyContext::id())->orderBy('id')->get(),
             'tills' => CashTill::query()->orderBy('code')->get(),
             'drivers' => app(EfdDrivers::class)->keys(),
-            'statuses' => $statuses,
-            'status' => in_array($status, $statuses, true) ? $status : '',
-            'counts' => EfdSend::query()->selectRaw('status, COUNT(*) AS n')->groupBy('status')->pluck('n', 'status'),
-            'sends' => EfdSend::query()->with(['device', 'invoice'])
-                ->when(in_array($status, $statuses, true), fn ($q) => $q->where('status', $status))
-                ->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'filters' => Panel::of($filters, $list, $request),
+            'grand' => $grand,
+            'sends' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'canManage' => (bool) $request->user()?->can('pos.efd.manage'),
         ]);
     }

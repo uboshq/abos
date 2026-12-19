@@ -17,4 +17,10 @@ return [
     'already' => 'This bill\'s feedback is already taken.',
     'empty' => 'No feedback yet.',
     'col' => ['when' => 'When', 'bill_no' => 'Bill', 'customer' => 'Customer', 'rating' => 'Stars', 'comment' => 'Comment', 'by' => 'Recorded by'],
+    'noun' => 'feedback',
+    'search' => 'Search bill no., words or customer',
+    'band' => ['good' => 'Good (4–5 stars)', 'middle' => 'Middling (3 stars)', 'bad' => 'Poor (1–2 stars)', 'with_comment' => 'With words', 'no_comment' => 'No words'],
+    'open_bill' => 'Open the bill',
+    'open_customer' => 'Customer page',
+    'no_bill_head' => 'Feedback without a bill',
 ];

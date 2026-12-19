@@ -110,6 +110,9 @@ Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(functi
     Route::get('/emi-plans', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'index'])->name('emi_plans');
     Route::post('/emi-plans', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'store'])->name('emi_plans.store');
     Route::put('/emi-plans/{plan}', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'update'])->whereNumber('plan')->name('emi_plans.update');
+    Route::get('/emi-plans/{plan}/edit', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'edit'])->whereNumber('plan')->name('emi_plans.edit');
+    Route::post('/emi-plans/{plan}/toggle', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'toggle'])->whereNumber('plan')
+        ->middleware('throttle:30,1,pos-emi-toggle')->name('emi_plans.toggle');
     // ⭐ সদস্যপদ ও স্তর, EFD/SDC সংযোগ — "শীঘ্রই" থেকে আসল পাতা (মালিক, ১৭ ডিসেম্বর ২০২৬)
     Route::get('/memberships', [\App\Modules\Pos\Http\Controllers\MembershipController::class, 'index'])->name('memberships');
     Route::post('/memberships/tiers', [\App\Modules\Pos\Http\Controllers\MembershipController::class, 'saveTier'])->name('memberships.tiers');

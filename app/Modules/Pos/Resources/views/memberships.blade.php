@@ -2,9 +2,46 @@
     ⭐ সদস্যপদ ও স্তর (মালিক, ১৭ ডিসেম্বর ২০২৬; ১৫ ডিসেম্বরের points+membership নমুনা; [[MembershipController]])।
     উপরে: স্তরের সারি (সীমা · পয়েন্টের গুণ · ছাড় %) । মাঝে: কোন ক্রেতা কোন স্তরে । নিচে: হাতে বদল (সইয়ে) আর অপেক্ষার তালিকা।
     ⓘ Alpine নেই — সাধারণ ফর্ম, তাই CSP-নিরাপদ।
+    ⭐ ২০ ডিসেম্বর ২০২৬ (CO): সদস্যের তালিকা নিয়মের ছাঁচে — স্তর/উৎসের ছাঁকনি, খোঁজা, সাজানো, x-ui.table, ⋮ (গ্রাহক, পয়েন্ট, স্তর বদল),
+      সর্বমোট কেনা, পাতা; অপেক্ষার তালিকাও x-ui.table। স্তরের সারি বসানোর ছক (builder) আগের মতো।
 --}}
-@php($money = fn ($v) => '৳'.\App\Core\Support\Money::format((string) $v, 0))
-@php($field = 'rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-normal')
+@php
+    use Illuminate\Support\HtmlString;
+
+    $money = fn ($v) => '৳'.\App\Core\Support\Money::format((string) $v, 0);
+    $field = 'rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-normal';
+    $dot = fn (?string $colour) => '<svg class="mr-1 inline-block size-3 align-middle" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="6" fill="'.e($colour ?? \App\Modules\Promotion\Models\MemberTier::DEFAULT_COLOUR).'"/></svg>';
+    $memberColumns = [
+        ['key' => 'customer', 'label' => __('promotion::tiers.customer'), 'render' => fn ($m) => trim(($m->customer?->code ?? '').' · '.($m->customer?->name() ?? ''), ' ·')],
+        ['key' => 'tier', 'label' => __('promotion::tiers.col_code'), 'render' => fn ($m) => new HtmlString('<span class="font-semibold">'.$dot($m->tier?->swatch()).e((string) $m->tier?->name()).'</span>')],
+        ['key' => 'spend', 'label' => __('promotion::tiers.col_spend'), 'numeric' => true, 'total' => 'money', 'render' => fn ($m) => $money($m->spend_12m)],
+        ['key' => 'source', 'label' => __('promotion::tiers.col_source'), 'render' => fn ($m) => __('promotion::tiers.source_'.$m->source)],
+        ['key' => 'since', 'label' => __('promotion::tiers.col_since'), 'render' => fn ($m) => $m->since?->format('d-m-Y')],
+    ];
+    $memberMenu = function ($m) use ($canManage): array {
+        $items = [\App\Core\Support\RowMenu::head((string) $m->customer?->name(), (string) $m->tier?->name()), \App\Core\Support\RowMenu::group('look')];
+        if (\Illuminate\Support\Facades\Route::has('customer.show') && auth()->user()?->can('customer.view')) {
+            $items[] = ['label' => __('promotion::tiers.open_customer'), 'icon' => 'customer', 'url' => route('customer.show', $m->customer_id), 'peek' => false];
+        }
+        if (\Illuminate\Support\Facades\Route::has('promotion.loyalty.show') && auth()->user()?->can('promotion.loyalty')) {
+            $items[] = ['label' => __('promotion::tiers.open_points'), 'icon' => 'star', 'url' => route('promotion.loyalty.show', $m->customer_id), 'peek' => false];
+        }
+        if ($canManage && $m->customer) {
+            $items[] = \App\Core\Support\RowMenu::group('work');
+            $items[] = ['label' => __('promotion::tiers.change_btn'), 'icon' => 'edit', 'url' => route('pos.memberships', ['customer' => $m->customer->code]).'#tier-change', 'peek' => false];
+        }
+
+        return $items;
+    };
+    $changeColumns = [
+        ['key' => 'word', 'label' => __('promotion::tiers.word'), 'render' => fn ($c) => $c->drillDocumentNo()],
+        ['key' => 'customer', 'label' => __('promotion::tiers.customer'), 'render' => fn ($c) => (string) $c->customer?->name()],
+        ['key' => 'from_to', 'label' => __('promotion::tiers.from_to'), 'render' => fn ($c) => ($c->fromTier?->name() ?? '—').' → '.($c->toTier?->name() ?? __('promotion::tiers.auto'))],
+        ['key' => 'reason', 'label' => __('promotion::tiers.reason'), 'render' => fn ($c) => (string) $c->reason],
+        ['key' => 'asked_by', 'label' => __('promotion::tiers.asked_by'), 'render' => fn ($c) => (string) $c->requester?->name],
+        ['key' => 'status', 'label' => __('promotion::tiers.col_status'), 'render' => fn ($c) => __('promotion::tiers.status_'.$c->status)],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('pos::menu.memberships') }}</x-slot:title>
 
@@ -97,58 +134,36 @@
             </div>
         </section>
 
-        <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-tier-members>
-            <div class="mb-3 flex flex-wrap items-end justify-between gap-3">
-                <h2 class="font-semibold">{{ __('promotion::tiers.members_h') }}</h2>
-                <form method="GET" class="flex flex-wrap items-end gap-2">
-                    <select name="tier" class="{{ $field }}" aria-label="{{ __('promotion::tiers.col_code') }}">
-                        <option value="0">{{ __('promotion::tiers.filter_all') }}</option>
-                        @foreach ($tiers as $t)
-                            <option value="{{ $t->id }}" @selected($tierId === $t->id)>{{ $t->name() }}</option>
-                        @endforeach
-                    </select>
-                    <input name="q" value="{{ $q }}" placeholder="{{ __('promotion::tiers.search') }}" class="{{ $field }}" aria-label="{{ __('promotion::tiers.search') }}">
-                    <x-ui.button type="submit">{{ __('promotion::tiers.filter') }}</x-ui.button>
-                </form>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="ui-list w-full text-sm">
-                    <thead class="text-left text-(--color-ink-muted)">
-                        <tr>
-                            <th>{{ __('promotion::tiers.customer') }}</th>
-                            <th>{{ __('promotion::tiers.col_code') }}</th>
-                            <th class="text-right">{{ __('promotion::tiers.col_spend') }}</th>
-                            <th>{{ __('promotion::tiers.col_source') }}</th>
-                            <th>{{ __('promotion::tiers.col_since') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($members as $m)
-                            <tr class="border-t border-(--color-border)" data-member-row>
-                                <td>{{ $m->customer?->code }} · {{ $m->customer?->name() }}</td>
-                                <td class="font-semibold"><svg class="mr-1 inline-block size-3 align-middle" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="6" fill="{{ $m->tier?->swatch() ?? \App\Modules\Promotion\Models\MemberTier::DEFAULT_COLOUR }}"/></svg>{{ $m->tier?->name() }}</td>
-                                <td class="text-right tabular-nums">{{ $money($m->spend_12m) }}</td>
-                                <td>{{ __('promotion::tiers.source_'.$m->source) }}</td>
-                                <td class="tabular-nums">{{ $m->since?->format('d-m-Y') }}</td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="5" class="p-3 text-center text-(--color-ink-muted)">{{ __('promotion::tiers.none') }}</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-            <x-ui.list-totals :rows="$members" />
-            <div class="mt-3">{{ $members->links() }}</div>
-        </section>
+        <div data-tier-members>
+            <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('promotion::tiers.noun')">
+                <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+                    <form id="list-form" method="GET" class="contents">
+                        <x-ui.toolbar :title="__('promotion::tiers.members_h')" :count="(string) $members->total()" :columns="$memberColumns" :search-placeholder="__('promotion::tiers.search')" :facets="$filters"
+                            :sort="\App\Core\ListFilter\ListSort::labels(['amount_high', 'amount_low', 'newest', 'oldest'])">
+                            @if ($canManage)
+                                <x-slot:actions>
+                                    <x-ui.button href="#tier-change" tone="primary" icon="plus" data-tier-change-new>{{ __('promotion::tiers.change_btn') }}</x-ui.button>
+                                </x-slot:actions>
+                            @endif
+                        </x-ui.toolbar>
+                    </form>
+                    <x-ui.table :empty="__('promotion::tiers.none')" :rows="$members" :columns="$memberColumns" :compact="\App\Core\Support\Ui::compact()" :grand="$grand"
+                        :row-attributes="fn ($m) => ['data-member-row' => (string) $m->customer?->code]"
+                        :row-menu="fn ($m) => view('pos::partials.row-menu', ['items' => $memberMenu($m)])" />
+                    <x-ui.list-totals :rows="$members" :grand="$grand" :columns="$memberColumns" />
+                    <x-ui.pager :rows="$members" />
+                </div>
+            </x-ui.filter-layout>
+        </div>
 
         @if ($canManage)
-            <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-tier-change>
+            <section id="tier-change" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-tier-change>
                 <h2 class="font-semibold">{{ __('promotion::tiers.change_h') }}</h2>
                 <p class="mb-3 text-xs text-(--color-ink-muted)">{{ __('promotion::tiers.change_lead') }}</p>
                 <form method="POST" action="{{ route('pos.memberships.change') }}" class="grid gap-3 sm:grid-cols-4">
                     @csrf
                     <label class="flex flex-col gap-1 text-sm font-medium">{{ __('promotion::tiers.change_customer') }}
-                        <input name="customer" value="{{ old('customer') }}" required maxlength="40" autocomplete="off" class="{{ $field }}">
+                        <input name="customer" value="{{ old('customer', (string) request()->query('customer', '')) }}" required maxlength="40" autocomplete="off" class="{{ $field }}">
                     </label>
                     <label class="flex flex-col gap-1 text-sm font-medium">{{ __('promotion::tiers.change_to') }}
                         <select name="tier_id" class="{{ $field }}">
@@ -168,32 +183,9 @@
 
         <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-tier-changes>
             <h2 class="mb-3 font-semibold">{{ __('promotion::tiers.waiting_h') }}</h2>
-            <table class="ui-list w-full text-sm">
-                <thead class="text-left text-(--color-ink-muted)">
-                    <tr>
-                        <th>{{ __('promotion::tiers.word') }}</th>
-                        <th>{{ __('promotion::tiers.customer') }}</th>
-                        <th>{{ __('promotion::tiers.from_to') }}</th>
-                        <th>{{ __('promotion::tiers.reason') }}</th>
-                        <th>{{ __('promotion::tiers.asked_by') }}</th>
-                        <th>{{ __('promotion::tiers.col_status') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($changes as $c)
-                        <tr class="border-t border-(--color-border)" data-tier-change-row="{{ $c->status }}">
-                            <td class="tabular-nums">{{ $c->drillDocumentNo() }}</td>
-                            <td>{{ $c->customer?->name() }}</td>
-                            <td>{{ $c->fromTier?->name() ?? '—' }} → {{ $c->toTier?->name() ?? __('promotion::tiers.auto') }}</td>
-                            <td>{{ $c->reason }}</td>
-                            <td>{{ $c->requester?->name }}</td>
-                            <td>{{ __('promotion::tiers.status_'.$c->status) }}</td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="6" class="p-3 text-center text-(--color-ink-muted)">{{ __('promotion::tiers.none') }}</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+            <x-ui.table :empty="__('promotion::tiers.none')" :rows="$changes" :columns="$changeColumns"
+                :row-attributes="fn ($c) => ['data-tier-change-row' => $c->status]" />
+            <x-ui.list-totals :rows="$changes" :columns="$changeColumns" />
         </section>
     </div>
 </x-layouts.app>

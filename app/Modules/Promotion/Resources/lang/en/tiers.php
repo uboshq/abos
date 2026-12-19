@@ -58,4 +58,7 @@ return [
     'asked_by' => 'Asked by',
     'approval_action' => 'Change a membership tier by hand',
     'col_status' => 'Status',
+    'noun' => 'members',
+    'open_customer' => 'Customer page',
+    'open_points' => 'Points ledger',
 ];

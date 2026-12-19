@@ -17,4 +17,11 @@ return [
     'no_card' => 'No bank card method yet — add a card with a bank account under Master data › Payment methods first.',
     'on' => 'Active',
     'off' => 'Off',
+    'state' => 'State',
+    'noun' => 'plans',
+    'search' => 'Search card name or months',
+    'edit' => 'Change charge',
+    'back' => 'Back to EMI plans',
+    'turn_on' => 'Switch on',
+    'turn_off' => 'Switch off',
 ];
