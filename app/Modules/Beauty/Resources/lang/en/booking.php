@@ -64,4 +64,22 @@ return [
         'deposit' => 'A deposit of :p% of the price is paid by link to confirm the booking.',
         'accept' => 'I have read and accept these terms.',
     ],
+    // plan row 18 - the professional's own calendar link
+    'staff_calendar' => [
+        'title' => 'My calendar',
+        'hint' => 'Your bookings in your phone calendar - it updates by itself.',
+        'link' => 'Bookings in my phone calendar',
+        'make' => 'Make my calendar link',
+        'new' => 'Make a new link (the old one stops)',
+        'remove' => 'Remove the link',
+        'made' => 'Your calendar link is ready - copy it now.',
+        'removed' => 'The calendar link is removed; calendars that used it stop updating.',
+        'your_link' => 'Your calendar link',
+        'once' => 'This link is shown only now. Keep it to yourself - anyone with it sees your booking times.',
+        'on' => 'Your calendar link is on.',
+        'off' => 'You have no calendar link yet.',
+        'how_google' => 'Google Calendar: Other calendars, From URL, paste the link.',
+        'how_phone' => 'iPhone or Outlook: add a subscribed calendar and paste the link.',
+        'private' => 'The calendar shows the time, the service and the branch - never the client\'s name or phone.',
+    ],
 ];
