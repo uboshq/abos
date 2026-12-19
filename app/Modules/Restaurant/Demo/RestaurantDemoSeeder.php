@@ -172,6 +172,44 @@ final class RestaurantDemoSeeder
         return $this;
     }
 
+    /**
+     * ⓘ নমুনার কোন খাবার দোকানের নিজের পণ্য — নমুনার কোড => দোকানের পণ্য-কোড (ডেমো বিজনেসের ফাইলে একই খাবার আগেই আছে, যেমন
+     *   KACCHI => RD-KACCHI); তখন নতুন RDM- পণ্য নয়, ওটাই — নইলে মেনুতে একই কাচ্চি দুবার। সেবা-পণ্যে মজুদ বসানো হয় না।
+     *
+     * @var array<string, string>
+     */
+    private array $adopt = [];
+
+    /** @param  array<string, string>  $map */
+    public function adopt(array $map): static
+    {
+        $this->adopt = $map;
+
+        return $this;
+    }
+
+    /**
+     * ⓘ রেসিপি এই চালানোর জন্য — খাবার => [উপকরণ => পরিমাণ], চাবি নমুনার কোড (BIRYANI, I-RICE) বা দোকানের পণ্য-কোড (RD-MOROG,
+     *   RI-MUTTON); না দিলে নমুনার নিজের ([[self::RECIPES]])। ডেমো বিজনেসের মাটন কাচ্চি গরুর মাংসে রান্না হয় না।
+     *
+     * @var array<string, array<string, string>>|null
+     */
+    private ?array $recipes = null;
+
+    /** @param  array<string, array<string, string>>  $recipes */
+    public function useRecipes(array $recipes): static
+    {
+        $this->recipes = $recipes;
+
+        return $this;
+    }
+
+    /** নমুনার কোড বা দোকানের পণ্য-কোড → পণ্য */
+    private function productFor(string $key): Product
+    {
+        return $this->products[$key] ?? Product::query()->where('code', $key)->firstOrFail();
+    }
+
     private function phone(string $listed): string
     {
         if ($this->phonePrefix === '0171') {
@@ -345,10 +383,20 @@ final class RestaurantDemoSeeder
     private function catalogue(): void
     {
         foreach (self::DISHES as $code => [$en, $bn, , $price]) {
+            if (isset($this->adopt[$code])) {
+                $this->products[$code] = Product::query()->where('code', $this->adopt[$code])->firstOrFail();
+
+                continue;
+            }
             $this->products[$code] = Product::query()->firstOrCreate(['code' => self::PREFIX.$code],
                 ['name_en' => $en, 'name_bn' => $bn, 'is_service' => false, 'sale_price' => $price, 'status' => DocumentStatus::CONFIRMED, 'is_active' => true]);
         }
         foreach (self::INGREDIENTS as $code => [$en, $cost]) {
+            if (isset($this->adopt[$code])) {
+                $this->products[$code] = Product::query()->where('code', $this->adopt[$code])->firstOrFail();
+
+                continue;
+            }
             $this->products[$code] = Product::query()->firstOrCreate(['code' => self::PREFIX.$code],
                 ['name_en' => $en, 'is_service' => false, 'sale_price' => '0', 'status' => DocumentStatus::CONFIRMED, 'is_active' => true]);
         }
@@ -368,6 +416,10 @@ final class RestaurantDemoSeeder
             }
         }
         foreach ($costs as $code => $cost) {
+            // ⓘ দোকানের নিজের সেবা-খাবার (ডেমো বিজনেসের ফাইল) — রান্না হয়, গোনা নয়; মজুদ বসে না
+            if ((bool) $this->products[$code]->is_service) {
+                continue;
+            }
             if (bccomp(app(StockService::class)->floorQty($this->products[$code], $this->warehouse), '0', 4) > 0) {
                 continue;
             }
@@ -377,8 +429,8 @@ final class RestaurantDemoSeeder
 
     private function recipes(): void
     {
-        foreach (self::RECIPES as $dish => $lines) {
-            $recipe = Recipe::query()->firstOrCreate(['product_id' => $this->products[$dish]->id],
+        foreach ($this->recipes ?? self::RECIPES as $dish => $lines) {
+            $recipe = Recipe::query()->firstOrCreate(['product_id' => $this->productFor($dish)->id],
                 ['company_id' => CompanyContext::id(), 'kind' => Recipe::TO_ORDER, 'yield_qty' => '1', 'is_active' => true, 'note' => 'demo']);
             if ($recipe->lines()->exists()) {
                 continue;
@@ -386,7 +438,7 @@ final class RestaurantDemoSeeder
             $sort = 0;
             foreach ($lines as $ingredient => $qty) {
                 RecipeLine::query()->create(['company_id' => CompanyContext::id(), 'recipe_id' => $recipe->id,
-                    'product_id' => $this->products[$ingredient]->id, 'qty' => $qty, 'waste_pct' => '0', 'sort' => $sort++]);
+                    'product_id' => $this->productFor($ingredient)->id, 'qty' => $qty, 'waste_pct' => '0', 'sort' => $sort++]);
             }
         }
     }
