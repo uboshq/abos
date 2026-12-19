@@ -10,20 +10,22 @@
     $agePaint = ['var(--color-dash-22c55e)', 'var(--color-dash-eab308)', 'var(--color-dash-f97316)', 'var(--color-dash-ef4444)'];
 
     $dotPaint = ['var(--color-dash-10b981)', 'var(--color-dash-6366f1)', 'var(--color-dash-f59e0b)', 'var(--color-dash-0ea5e9)', 'var(--color-dash-ef4444)', 'var(--color-dash-a855f7)'];
-    $maxValue = array_reduce($suppliers, fn (float $c, array $s) => max($c, (float) $s['value']), 0.0);
+    // ⓘ money compared and scaled in bcmath; only pixel positions leave it
+    $larger = fn (string $a, string $b): string => bccomp($a, $b, 4) >= 0 ? $a : $b;
+    $maxValue = array_reduce($suppliers, fn (string $c, array $s) => $larger($c, (string) $s['value']), '0');
     $dots = [];
     $worst = null;
     foreach ($suppliers as $i => $s) {
         if ($s['otif'] === null) { continue; }
-        $r = $maxValue > 0 ? (int) round(8 + 12 * (float) $s['value'] / $maxValue) : 8;
+        $r = bccomp($maxValue, '0', 4) > 0 ? (int) \App\Core\Support\Money::round(bcadd('8', bcdiv(bcmul('12', (string) $s['value'], 8), $maxValue, 8), 8), 0) : 8;
         $x = max($r, min(340 - $r, 200 + ($s['otif'] - 85) * 10));
         $y = max($r, min(200 - $r - 12, ($s['lead'] ?? 0) * 22));
         $dots[] = ['x' => $x, 'y' => $y, 'r' => $r, 'ty' => $y + $r + 11, 'c' => $dotPaint[$i % count($dotPaint)], 'n' => $s['name'], 'otif' => $s['otif']];
         if ($s['otif'] < 85 && ($worst === null || $s['otif'] < $worst['otif'])) { $worst = $s; }
     }
 
-    $peak = array_reduce($flow['days'], fn (float $c, array $d) => max($c, (float) $d['in'], (float) $d['out']), 0.0);
-    $bar = fn (string $v) => $peak > 0 ? round((float) $v / $peak * 11.25, 3) : 0;
+    $peak = array_reduce($flow['days'], fn (string $c, array $d) => $larger($larger($c, (string) $d['in']), (string) $d['out']), '0');
+    $bar = fn (string $v) => bccomp($peak, '0', 4) > 0 ? \App\Core\Support\Money::round(bcdiv(bcmul($v, '11.25', 8), $peak, 8), 3) : 0;
 @endphp
 <div data-inv-board-yard style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; width: 100%">
     <section data-inv-ageing style="{{ $card }} gap: 0.625rem; border-top: 0.3125rem solid var(--color-dash-f59e0b)">

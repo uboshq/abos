@@ -262,8 +262,6 @@ class MoneyIsNeverAFloatTest extends TestCase
         'app/Modules/Finance/Resources/views/dashboard/board-performance.blade.php' => self::BOARD_FIGURES,
         'app/Modules/Finance/Resources/views/dashboard/board-position.blade.php' => self::BOARD_FIGURES,
         'app/Modules/Finance/Services/FinanceCharts.php' => self::BOARD_FIGURES,
-        'app/Modules/Inventory/Resources/views/dashboard/board-trend.blade.php' => self::BOARD_FIGURES,
-        'app/Modules/Inventory/Resources/views/dashboard/board-yard.blade.php' => self::BOARD_FIGURES,
         'app/Modules/Sales/Dashboard/SalesBoard.php' => self::BOARD_FIGURES,
         'app/Modules/Sales/Resources/views/dashboard/board-customers.blade.php' => self::BOARD_FIGURES,
         'app/Modules/Sales/Resources/views/dashboard/board-mix.blade.php' => self::BOARD_FIGURES,
