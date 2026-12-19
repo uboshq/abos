@@ -23,6 +23,7 @@ return [
     'rc_prepaid_sold' => 'আগাম বিক্রি',
     'rc_commission' => 'কমিশন, কর্মী ধরে',
     'rc_by_brand' => 'ব্র্যান্ড ধরে',
+    'rc_batch_trace' => 'কে কোন ব্যাচ পেলেন',
     'rc_walk_ins_lost' => 'হারানো ওয়াক-ইন',
     'group_report' => 'গ্রুপ — সব কোম্পানি',
     'reports' => 'রিপোর্ট',
