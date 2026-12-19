@@ -13,6 +13,7 @@ use App\Models\ApprovalFlowStep;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Commerce\Demo\CommerceDemoBuyers;
 use App\Modules\Commerce\Demo\CommerceDemoExtras;
 use App\Modules\Commerce\Demo\CommerceDemoSeeder;
 use App\Modules\Commerce\Models\Bundle;
@@ -22,12 +23,17 @@ use App\Modules\Commerce\Models\FlashSale;
 use App\Modules\Commerce\Models\FreeDeliveryRule;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OnlineReturn;
+use App\Modules\Commerce\Models\QuoteRequest;
+use App\Modules\Commerce\Models\Referral;
 use App\Modules\Commerce\Models\SearchWord;
 use App\Modules\Commerce\Models\Shipment;
 use App\Modules\Commerce\Models\ShopNotice;
 use App\Modules\Commerce\Models\ShopPause;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
+use App\Modules\Commerce\Models\Subscription;
+use App\Modules\Commerce\Models\TradeCatalog;
+use App\Modules\Commerce\Models\TradeMember;
 use App\Modules\Commerce\Services\ShopPauses;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
 use App\Modules\Commerce\Support\ShipmentStatus;
@@ -142,10 +148,24 @@ final class TheDemoShopFillsOnlyADemoCompanyOnceTest extends TestCase
         $this->assertSame(1, ShopPause::query()->where('storefront_id', $shop->id)->count(), 'a closing day is planned');
         $this->assertNull(app(ShopPauses::class)->current($shop), 'the demo shop stays open today');
 
+        // third batch - the buyer-side screens, on the orders the first batch placed
+        $this->assertNotNull(app(SettingsService::class)->get(CommerceDemoBuyers::MARK), 'the third batch finished');
+        $referral = Referral::query()->where('storefront_id', $shop->id)->sole();
+        $this->assertSame(Referral::PENDING, $referral->status, 'the friend is brought, the reward waits for the bill');
+        $this->assertSame((int) $referral->referrer_id, (int) Customer::query()->findOrFail($referral->customer_id)->referred_by_id);
+        $this->assertSame(1, Subscription::query()->where('storefront_id', $shop->id)->where('status', Subscription::ACTIVE)->count());
+        $asked = QuoteRequest::query()->where('storefront_id', $shop->id)->sole();
+        $this->assertNotNull($asked->sales_quotation_id, 'the price asked is a real quotation');
+        $trade = Customer::query()->where('branch_id', $shop->branch_id)->where('is_active', true)
+            ->whereHas('partyType', fn ($q) => $q->where('segment', \App\Modules\MasterData\Support\PartyKinds::B2B))->exists();
+        $this->assertSame($trade ? 2 : 0, TradeMember::query()->count(), 'trade people only on a trade customer that is already there');
+        $this->assertSame($trade ? 1 : 0, TradeCatalog::query()->where('storefront_id', $shop->id)->count());
+
         $counts = fn (): array => [OnlineOrder::query()->count(), Shipment::query()->count(), OnlineReturn::query()->count(), SalesInvoice::query()->count(),
             SalesReturn::query()->count(), FlashSale::query()->count(), StorefrontProduct::query()->count(), FreeDeliveryRule::query()->count(),
             Experiment::query()->count(), Bundle::query()->count(), ContentPage::query()->count(), SearchWord::query()->count(),
-            ShopNotice::query()->count(), ShopPause::query()->count()];
+            ShopNotice::query()->count(), ShopPause::query()->count(), Referral::query()->count(), Subscription::query()->count(),
+            QuoteRequest::query()->count(), TradeMember::query()->count(), TradeCatalog::query()->count()];
         $before = $counts();
         $this->artisan('commerce:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $this->owner->id])->assertExitCode(0);
         $this->assertSame($before, $counts(), 'a second run adds nothing');
@@ -153,6 +173,7 @@ final class TheDemoShopFillsOnlyADemoCompanyOnceTest extends TestCase
         // without the mark (a run stopped half way) every step finds what is there and goes on from it
         app(SettingsService::class)->set(CommerceDemoSeeder::MARK, '');
         app(SettingsService::class)->set(CommerceDemoExtras::MARK, '');
+        app(SettingsService::class)->set(CommerceDemoBuyers::MARK, '');
         $this->artisan('commerce:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $this->owner->id])->assertExitCode(0);
         $this->assertSame($before, $counts(), 'step by step, nothing twice');
     }

@@ -169,8 +169,10 @@ final class AStylistIsPaidOnAMembersFreeSessionTest extends TestCase
         $this->artisan('beauty:commission-free-sessions', ['company' => $code, '--apply' => true])->assertSuccessful();
         $this->assertSame('400.0000', bcadd((string) $row->fresh()->amount, '0', 4), 'a second run changes nothing');
 
-        // ⓘ refresh আগে — হাতের মডেলে আগের 0/0-ই আছে, তাই forceFill কেবল state-কে বদল দেখত আর অঙ্ক খাতায় 400-ই থাকত (Mac রান bq3)
-        $row->refresh()->forceFill(['base' => '0', 'amount' => '0', 'state' => 'approved'])->save();
+        // the row read again: the copy in hand still holds 0 from above, so a forceFill of 0 on it is no change and only the
+        // state would be written
+        $row = $row->fresh();
+        $row->forceFill(['base' => '0', 'amount' => '0', 'state' => 'approved'])->save();
         $this->assertSame(0, app(BeautyCommissionFeed::class)->invoice($invoice->fresh(), true), 'an approved row is never touched');
         $this->assertSame('0.0000', bcadd((string) $row->fresh()->amount, '0', 4));
     }

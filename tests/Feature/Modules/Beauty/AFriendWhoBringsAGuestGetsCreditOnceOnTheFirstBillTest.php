@@ -113,6 +113,25 @@ final class AFriendWhoBringsAGuestGetsCreditOnceOnTheFirstBillTest extends TestC
         return $offer;
     }
 
+    /**
+     * Why the listener wrote nothing (it reports and swallows errors): the reward is tried again inside a transaction that
+     * is rolled back, so the test still fails - it only names the reason.
+     */
+    private function whyNoReward(SalesInvoice $bill): string
+    {
+        $guest = Customer::query()->find($bill->customer_id);
+        $facts = sprintf('[live reward %s, bill status %s, guest referred_by %s]',
+            app(\App\Core\Contracts\SalesOffers::class)->liveReferralReward(), $bill->fresh()?->status, $guest?->referred_by_id ?? 'none');
+        DB::beginTransaction();
+        try {
+            return (app(GuestReferrals::class)->reward((int) $bill->id) === null ? 'reward() returns null ' : 'reward() works when called again ').$facts;
+        } catch (\Throwable $e) {
+            return get_class($e).': '.$e->getMessage().' '.$facts;
+        } finally {
+            DB::rollBack();
+        }
+    }
+
     private function refused(callable $fn, string $why): void
     {
         try {
@@ -177,6 +196,7 @@ final class AFriendWhoBringsAGuestGetsCreditOnceOnTheFirstBillTest extends TestC
         // ⓘ প্রচারে "বন্ধু আনুন" চালু — Lina-র প্রথম বিলে ৩০০
         $this->referralOffer(300);
         $first = $this->paidBill($lina, 11);
+        $this->assertSame(1, ReferralReward::query()->count(), 'no reward row after the first bill - '.$this->whyNoReward($first));
         $reward = ReferralReward::query()->sole();
         $this->assertSame($lina->id, (int) $reward->referred_customer_id);
         $this->assertSame($rima->id, (int) $reward->referrer_customer_id);
