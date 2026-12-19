@@ -79,27 +79,51 @@ final class CommissionEngine
         return $made;
     }
 
-    /** শাখার এক দিনের পুলের টিপ কাজের মিনিট ধরে ভাগ (শেষ জনের ভাগে পয়সার বাকি, যাতে যোগ মেলে)। @return array<int, string> */
+    /**
+     * শাখার এক দিনের পুলের টিপ কাজের মিনিট ধরে ভাগ (শেষ জনের ভাগে পয়সার বাকি, যাতে যোগ মেলে)।
+     * ⓘ আবার ডাকলে (পরে আসা টিপ, পরে বসা শিফট) আগের ভাগ বাদ দিয়ে কেবল তফাতটা নতুন সারি ("pool:…:r<n>") — কর্মী ধরে মোট ভাগ
+     *   সবসময় নতুন হিসাবের সমান, দিনের মোট সবসময় পুলের টিপের সমান (Tab2-এর review, CO ১৯ ডিসেম্বর)। তালা দিয়ে, এক লেনদেনে।
+     *
+     * @return array<int, string> কর্মী ধরে এবার যোগ হওয়া তফাত
+     */
     public function tipPool(int $branchId, CarbonImmutable $day): array
     {
-        $tips = $this->store->pooledTips($branchId, $day);
-        $minutes = array_filter($this->store->minutesWorked($branchId, $day), fn (int $m): bool => $m > 0);
-        if (bccomp($tips, '0', self::SCALE) <= 0 || $minutes === []) {
-            return [];
-        }
-        $all = (string) array_sum($minutes);
-        $left = $tips;
-        $out = [];
-        $ids = array_keys($minutes);
-        foreach ($ids as $i => $pro) {
-            $share = $i === count($ids) - 1 ? $left : bcadd(bcdiv(bcmul($tips, (string) $minutes[$pro], 8), $all, 8), '0', 2);
-            $left = bcsub($left, $share, self::SCALE);
-            $out[$pro] = $share;
-            $this->store->addLine(['branch_id' => $branchId, 'professional_id' => $pro, 'source' => 'tip', 'source_ref' => 'pool:'.$branchId.':'.$day->toDateString(),
-                'base' => $tips, 'amount' => $share, 'period' => $day->format('Y-m')]);
-        }
+        return DB::transaction(function () use ($branchId, $day): array {
+            ['shares' => $before, 'rounds' => $rounds] = $this->store->poolShares($branchId, $day);
+            $tips = $this->store->pooledTips($branchId, $day);
+            $minutes = array_filter($this->store->minutesWorked($branchId, $day), fn (int $m): bool => $m > 0);
+            $want = [];
+            if (bccomp($tips, '0', self::SCALE) > 0 && $minutes !== []) {
+                $all = (string) array_sum($minutes);
+                $left = $tips;
+                $ids = array_keys($minutes);
+                foreach ($ids as $i => $pro) {
+                    $share = $i === count($ids) - 1 ? $left : self::round2(bcdiv(bcmul($tips, (string) $minutes[$pro], 8), $all, 8));
+                    $left = bcsub($left, $share, self::SCALE);
+                    $want[$pro] = $share;
+                }
+            }
+            $ref = 'pool:'.$branchId.':'.$day->toDateString().($rounds > 0 ? ':r'.($rounds + 1) : '');
+            $out = [];
+            foreach (array_unique([...array_keys($before), ...array_keys($want)]) as $pro) {
+                $delta = bcsub($want[$pro] ?? '0', $before[$pro] ?? '0', self::SCALE);
+                if (bccomp($delta, '0', self::SCALE) === 0) {
+                    continue;
+                }
+                if ($this->store->addLine(['branch_id' => $branchId, 'professional_id' => (int) $pro, 'source' => 'tip', 'source_ref' => $ref,
+                    'base' => $tips, 'amount' => $delta, 'period' => $day->format('Y-m')])) {
+                    $out[(int) $pro] = $delta;
+                }
+            }
 
-        return $out;
+            return $out;
+        });
+    }
+
+    /** দুই ঘরে গোল — অর্ধেক হলে শূন্য থেকে দূরে (bcmath নিজে কাটে, গোল করে না) */
+    public static function round2(string $amount): string
+    {
+        return bcadd($amount, bccomp($amount, '0', 8) < 0 ? '-0.005' : '0.005', 2);
     }
 
     /** মাসের টিপ সারিতে: নাম-ধরা টিপ যার যার, পুলের টিপ দিন ধরে মিনিটে ভাগ। আবার ডাকলে কিছু বাড়ে না। @return int */

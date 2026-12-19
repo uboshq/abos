@@ -140,13 +140,42 @@ final class BeautySettlementStore implements SettlementStore
             throw \Illuminate\Validation\ValidationException::withMessages(['period' => array_map(fn (string $m): string => $franchisee->name().': '.$m, \Illuminate\Support\Arr::flatten($e->errors()))]);
         }
 
-        return ['ours' => (int) $ours->id, 'theirs' => (int) $theirs->id];
+        $refs = ['ours' => (int) $ours->id, 'theirs' => (int) $theirs->id];
+
+        // ⓘ ওপরের স্তরের ভাগ (মাস্টার → হেড-অফিস, মূল চুক্তির master_share_percent): এই রানের কোম্পানি (মাস্টার) খরচ আর পাওনা,
+        //   মূল চুক্তির ফ্র্যাঞ্চাইজর (হেড-অফিস) আয় আর পাবে — দুই খাতা মেলে (Tab2-এর review, CO ১৯ ডিসেম্বর)
+        $share = (string) $run->master_share;
+        $parent = $agreement->parent_agreement_id !== null ? FranchiseAgreement::acrossAllCompanies()->find((int) $agreement->parent_agreement_id) : null;
+        if ($parent !== null && bccomp($share, '0', 4) > 0 && (int) $parent->company_id !== (int) $agreement->company_id) {
+            $upNarration = __('beauty::franchise.rs.master_narration', ['no' => (string) $agreement->document_no, 'period' => (string) $run->period]);
+            $up = fn (string $code, string $debit, string $credit): array => [...$line($code, $debit, $credit), 'narration' => $upNarration];
+            $refs['master'] = (int) $vouchers->post($vouchers->create(['type' => Voucher::JOURNAL, 'trx_date' => $date, 'narration' => $upNarration, 'branch_id' => null], [
+                $up(StandardChart::FRANCHISE_ROYALTY_EXPENSE, $share, '0'),
+                $up(StandardChart::INTER_COMPANY, '0', $share),
+            ]))->id;
+            $headOffice = \App\Models\Company::query()->withoutGlobalScopes()->findOrFail((int) $parent->company_id);
+            try {
+                $refs['head_office'] = (int) CompanyContext::forCompany((int) $headOffice->id, function () use ($vouchers, $date, $upNarration, $up, $share) {
+                    app(StandardChart::class)->install();
+
+                    return $vouchers->post($vouchers->create(['type' => Voucher::JOURNAL, 'trx_date' => $date, 'narration' => $upNarration, 'branch_id' => null], [
+                        $up(StandardChart::INTER_COMPANY, $share, '0'),
+                        $up(StandardChart::FRANCHISE_ROYALTY_INCOME, '0', $share),
+                    ]));
+                })->id;
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['period' => array_map(fn (string $m): string => $headOffice->name().': '.$m, \Illuminate\Support\Arr::flatten($e->errors()))]);
+            }
+        }
+
+        return $refs;
     }
 
     public function markRunInvoiced(int $runId, array $refs): void
     {
         RoyaltyRun::query()->findOrFail($runId)->forceFill(['state' => 'invoiced', 'franchisor_voucher_id' => $refs['ours'],
-            'franchisee_voucher_id' => $refs['theirs'], 'invoiced_at' => now()])->save();
+            'franchisee_voucher_id' => $refs['theirs'], 'master_voucher_id' => $refs['master'] ?? null, 'head_office_voucher_id' => $refs['head_office'] ?? null,
+            'invoiced_at' => now()])->save();
     }
 
     public function redemptionRate(int $companyId, int $otherCompanyId): ?string
@@ -158,6 +187,18 @@ final class BeautySettlementStore implements SettlementStore
         $r = $a !== null ? (((array) $a->royalty)['redemption_percent'] ?? null) : null;
 
         return is_numeric($r) ? (string) $r : null;
+    }
+
+    public function inNetwork(int $companyId, int $otherCompanyId): bool
+    {
+        $live = fn () => FranchiseAgreement::acrossAllCompanies()->whereIn('state', ['signed', 'active']);
+        if ($live()->where(fn ($q) => $q->where(fn ($x) => $x->where('company_id', $companyId)->where('franchisee_company_id', $otherCompanyId))
+            ->orWhere(fn ($x) => $x->where('company_id', $otherCompanyId)->where('franchisee_company_id', $companyId)))->exists()) {
+            return true;
+        }
+        $franchisors = fn (int $c) => $live()->where('franchisee_company_id', $c)->pluck('company_id')->map(fn ($id): int => (int) $id)->all();
+
+        return array_intersect($franchisors($companyId), $franchisors($otherCompanyId)) !== [];
     }
 
     public function addRedemption(array $row, ?int $by): int

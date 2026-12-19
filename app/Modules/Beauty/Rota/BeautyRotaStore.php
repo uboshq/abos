@@ -46,7 +46,7 @@ final class BeautyRotaStore implements RotaStore
         return BeautyWorkingTime::onLeave($professionalId, $date);
     }
 
-    public function bookingsOutside(int $professionalId, int $branchId, string $date, ?string $start, ?string $end): int
+    public function bookingsOutside(int $professionalId, int $branchId, string $date, ?string $start, ?string $end, array $breaks = []): int
     {
         $tz = $this->tz($branchId);
         $dayStart = CarbonImmutable::parse($date.' 00:00', $tz);
@@ -60,7 +60,23 @@ final class BeautyRotaStore implements RotaStore
         $from = CarbonImmutable::parse($date.' '.$start, $tz)->utc();
         $to = CarbonImmutable::parse($date.' '.$end, $tz)->utc();
 
-        return $lines->filter(fn ($l): bool => CarbonImmutable::parse((string) $l->starts_at, 'UTC')->lt($from) || CarbonImmutable::parse((string) $l->ends_at, 'UTC')->gt($to))->count();
+        // ⓘ বিরতির ভেতরে (একটুও ছুঁলে) পড়া বুকিংও বাইরে — নইলে ক্যালেন্ডারে বুকিং বিরতির ওপর বসে থাকে (Tab2-এর review, CO ১৯ ডিসেম্বর)
+        $gaps = array_map(fn (array $b): array => [CarbonImmutable::parse($date.' '.$b[0], $tz)->utc(), CarbonImmutable::parse($date.' '.$b[1], $tz)->utc()], $breaks);
+
+        return $lines->filter(function ($l) use ($from, $to, $gaps): bool {
+            $s = CarbonImmutable::parse((string) $l->starts_at, 'UTC');
+            $e = CarbonImmutable::parse((string) $l->ends_at, 'UTC');
+            if ($s->lt($from) || $e->gt($to)) {
+                return true;
+            }
+            foreach ($gaps as [$a, $b]) {
+                if ($s->lt($b) && $a->lt($e)) {
+                    return true;
+                }
+            }
+
+            return false;
+        })->count();
     }
 
     public function shiftsBetween(int $branchId, CarbonImmutable $from, CarbonImmutable $to): array

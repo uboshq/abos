@@ -42,6 +42,9 @@ interface SettlementStore
     /** দুই কোম্পানির চালু চুক্তিতে লেখা ক্রস-রিডেম্পশনের হার (যেকোনো দিকে), না থাকলে null। */
     public function redemptionRate(int $companyId, int $otherCompanyId): ?string;
 
+    /** দুই কোম্পানি এক নেটওয়ার্কে কি না: তাদের মধ্যে সই করা/চালু চুক্তি, নয়তো দুজনেরই চালু চুক্তি একই ফ্র্যাঞ্চাইজরের সাথে */
+    public function inNetwork(int $companyId, int $otherCompanyId): bool;
+
     /** @param array{to_company_id: int, to_branch_id: ?int, kind: string, source_id: ?int, reference: ?string, value: string, rate_percent: string, payable: string, period: string, redeemed_at: CarbonImmutable} $row */
     public function addRedemption(array $row, ?int $by): int;
 

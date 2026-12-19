@@ -98,6 +98,14 @@ final class AFreelancerIsPaidPerJobNotByPayrollTest extends TestCase
         app(SettingsService::class)->set('beauty.freelance_settle', 'daily');
         app(SettingsService::class)->set('beauty.freelance_wht_percent', '10');
         $cash = (int) app(VoucherService::class)->moneyAccounts()->first()->id;
+        // ⓘ অনুমোদন ছাড়া টাকায় নয় (Tab2-এর review, CO ১৯ ডিসেম্বর)
+        try {
+            $engine->settleFreelance((int) $free->id, CarbonImmutable::now(), $cash, null);
+            $this->fail('⛔ অনুমোদন না পাওয়া ফ্রিল্যান্স সারি টাকায় গেল।');
+        } catch (CommissionRefused $e) {
+            $this->assertSame('nothing_due', $e->reason);
+        }
+        $engine->approve(self::PERIOD, (int) $free->id, null);
         $paid = $engine->settleFreelance((int) $free->id, CarbonImmutable::now(), $cash, null);
         $this->assertSame(['950.0000', '95.0000', '855.0000'], [$paid['gross'], $paid['wht'], $paid['net']]);
         $this->assertSame(0, CommissionLine::query()->where('professional_id', $free->id)->whereNull('payroll_ref')->count());
@@ -146,6 +154,7 @@ final class AFreelancerIsPaidPerJobNotByPayrollTest extends TestCase
         } catch (CommissionRefused $e) {
             $this->assertSame('nothing_due', $e->reason);
         }
+        $engine->approve(self::PERIOD, (int) $free->id, null);
         $this->assertSame('400.0000', $engine->settleFreelance((int) $free->id, CarbonImmutable::now()->addWeek(), $cash, null)['gross']);
 
         $this->expectException(CommissionRefused::class);

@@ -58,8 +58,9 @@ final class BeautyCommissionStore implements CommissionStore
         try {
             CommissionLine::query()->create([...$line, 'state' => 'open']);
         } catch (QueryException $e) {
-            // ⓘ একই মুহূর্তে দুই ডাক — unique (bwcml_once) দেয়াল; দ্বিতীয়টা কিছু না করে ফেরে
-            if (str_contains($e->getMessage(), 'bwcml_once') || str_contains(strtolower($e->getMessage()), 'unique')) {
+            // ⓘ একই মুহূর্তে দুই ডাক — unique (bwcml_once) দেয়াল; দ্বিতীয়টা কিছু না করে ফেরে। অন্য যেকোনো ভাঙা (public_id …) ছুড়ে দেয়:
+            //   সারিটা সত্যিই আছে কি না আবার দেখে ঠিক করে (বার্তার ভাষা ডাটাবেস ভেদে আলাদা)
+            if (CommissionLine::query()->where('professional_id', $line['professional_id'])->where('source', $line['source'])->where('source_ref', $line['source_ref'])->exists()) {
                 return false;
             }
             throw $e;
@@ -113,6 +114,19 @@ final class BeautyCommissionStore implements CommissionStore
             ->whereDate('created_at', $day->toDateString())->sum('amount') ?: '0'), '0', 4);
     }
 
+    public function poolShares(int $branchId, CarbonImmutable $day): array
+    {
+        $ref = 'pool:'.$branchId.':'.$day->toDateString();
+        $lines = CommissionLine::query()->lockForUpdate()->where('source', 'tip')
+            ->where(fn ($q) => $q->where('source_ref', $ref)->orWhere('source_ref', 'like', $ref.':%'))->get(['professional_id', 'source_ref', 'amount']);
+        $shares = [];
+        foreach ($lines as $l) {
+            $shares[(int) $l->professional_id] = bcadd($shares[(int) $l->professional_id] ?? '0', (string) $l->amount, 4);
+        }
+
+        return ['shares' => $shares, 'rounds' => $lines->pluck('source_ref')->unique()->count()];
+    }
+
     public function poolDays(string $period): array
     {
         [$from, $to] = \App\Core\Engines\Commission\CommissionEngine::month($period);
@@ -156,14 +170,71 @@ final class BeautyCommissionStore implements CommissionStore
         CommissionLine::query()->whereKey($ids)->where('state', 'open')->update(['state' => 'approved', 'approved_by' => $by, 'approved_at' => now()]);
     }
 
+    /** ⓘ এই মাস আর আগের মাসের এখনো-না-দেওয়া অনুমোদিত সারি — খসড়ার পরে অনুমোদিত বা নিট ≤ ০ বলে খোলা রাখা সারি পরের বেতনে আসে */
     public function payable(int $employeeId, string $period): array
     {
-        $pros = Professional::query()->where('employee_id', $employeeId)->where('engagement', 'staff')->pluck('id');
-        $lines = CommissionLine::query()->whereIn('professional_id', $pros)->where('period', $period)->where('state', 'approved')->whereNull('payroll_ref')->get(['id', 'source', 'amount']);
+        $lines = $this->payableQuery($employeeId, $period)->get(['id', 'source', 'amount']);
 
         return ['commission' => $lines->where('source', '!=', 'tip')->reduce(fn (string $s, CommissionLine $l): string => bcadd($s, (string) $l->amount, 4), '0'),
             'tips' => $lines->where('source', 'tip')->reduce(fn (string $s, CommissionLine $l): string => bcadd($s, (string) $l->amount, 4), '0'),
             'ids' => $lines->pluck('id')->map(fn ($id): int => (int) $id)->all()];
+    }
+
+    /**
+     * বেতনের খসড়ায় ওঠা সারিতে দাগ ("<employee>:<YYYY-MM>"); আগের খসড়ার দাগ (এখনো না-দেওয়া সারিতে) মুছে নতুন করে —
+     *   আবার খসড়া বানালে শেষেরটাই সত্য। @param list<int> $ids
+     */
+    public function hold(int $employeeId, string $period, array $ids): void
+    {
+        $key = self::holdKey($employeeId, $period);
+        CommissionLine::query()->where('payroll_hold', $key)->whereNull('payroll_ref')->update(['payroll_hold' => null]);
+        if ($ids !== []) {
+            CommissionLine::query()->whereKey($ids)->whereNull('payroll_ref')->update(['payroll_hold' => $key]);
+        }
+    }
+
+    /** খসড়ায় ওঠা, এখনো অনুমোদিত আর না-দেওয়া সারি। @return list<array{id: int, professional_id: int, source: string, amount: string}> */
+    public function held(int $employeeId, string $period): array
+    {
+        return CommissionLine::query()->lockForUpdate()->where('payroll_hold', self::holdKey($employeeId, $period))
+            ->where('state', 'approved')->whereNull('payroll_ref')->orderBy('id')->get(['id', 'professional_id', 'source', 'amount'])
+            ->map(fn (CommissionLine $l): array => ['id' => (int) $l->id, 'professional_id' => (int) $l->professional_id,
+                'source' => (string) $l->source, 'amount' => (string) $l->amount])->all();
+    }
+
+    /** @return list<array{id: int, professional_id: int, source: string, amount: string}> */
+    public function payableLines(int $employeeId, string $period): array
+    {
+        return $this->payableQuery($employeeId, $period)->orderBy('id')->get(['id', 'professional_id', 'source', 'amount'])
+            ->map(fn (CommissionLine $l): array => ['id' => (int) $l->id, 'professional_id' => (int) $l->professional_id,
+                'source' => (string) $l->source, 'amount' => (string) $l->amount])->all();
+    }
+
+    /**
+     * পয়সার বাকি: payslip দুই ঘরে গোল করা টাকা দিল, সারিগুলো চার ঘরের — বাকিটা (±) পরের মাসের অনুমোদিত সারি হয়ে থাকে,
+     *   তাই এক পয়সাও হারায় না। বাতিলে [[unpay()]] তা ফিরিয়ে নেয়।
+     */
+    public function carry(int $professionalId, string $source, string $amount, string $period, string $payrollRef): void
+    {
+        $next = CarbonImmutable::createFromFormat('Y-m-d', $period.'-01')->addMonthNoOverflow()->format('Y-m');
+        $ref = mb_substr('carry:'.$payrollRef.':'.$source, 0, 60);
+        if (CommissionLine::query()->where('professional_id', $professionalId)->where('source', $source)->where('source_ref', $ref)->exists()) {
+            return;
+        }
+        CommissionLine::query()->create(['branch_id' => null, 'professional_id' => $professionalId, 'source' => $source, 'source_ref' => $ref,
+            'base' => '0', 'amount' => $amount, 'period' => $next, 'state' => 'approved', 'approved_at' => now(), 'note' => 'rounding '.$payrollRef]);
+    }
+
+    private function payableQuery(int $employeeId, string $period): \Illuminate\Database\Eloquent\Builder
+    {
+        $pros = Professional::query()->where('employee_id', $employeeId)->where('engagement', 'staff')->pluck('id');
+
+        return CommissionLine::query()->whereIn('professional_id', $pros)->where('period', '<=', $period)->where('state', 'approved')->whereNull('payroll_ref');
+    }
+
+    private static function holdKey(int $employeeId, string $period): string
+    {
+        return $employeeId.':'.$period;
     }
 
     public function markPaid(array $ids, string $payrollRef): void
@@ -184,6 +255,15 @@ final class BeautyCommissionStore implements CommissionStore
     public function unpay(string $payrollRef): void
     {
         CommissionLine::query()->where('payroll_ref', $payrollRef)->update(['state' => 'approved', 'payroll_ref' => null]);
+        // ⓘ সেই রানের পয়সার বাকি ([[carry()]]) — এখনো না-দেওয়া হলে সরে যায়; দেওয়া হয়ে থাকলে উল্টো সারি
+        foreach (CommissionLine::query()->where('source_ref', 'like', 'carry:'.$payrollRef.':%')->get() as $c) {
+            if ($c->payroll_ref === null) {
+                $c->delete();
+            } else {
+                $this->addLine(['branch_id' => null, 'professional_id' => (int) $c->professional_id, 'source' => (string) $c->source,
+                    'source_ref' => mb_substr('uncarry:'.$c->id, 0, 60), 'base' => '0', 'amount' => bcmul('-1', (string) $c->amount, 4), 'period' => (string) $c->period]);
+            }
+        }
         Tip::acrossBranches()->where('paid_ref', $payrollRef)->update(['paid_ref' => null]);
     }
 
@@ -203,8 +283,9 @@ final class BeautyCommissionStore implements CommissionStore
 
     public function lockFreelanceDue(int $professionalId, CarbonImmutable $upTo): array
     {
+        // ⓘ কেবল অনুমোদিত সারি টাকায় যায় (Tab2-এর review, CO ১৯ ডিসেম্বর) — খোলা সারি আগে অনুমোদন পায়
         $lines = CommissionLine::query()->lockForUpdate()->where('professional_id', $professionalId)->where('source', 'freelance')
-            ->whereNull('payroll_ref')->where('created_at', '<=', $upTo)->get(['id', 'amount']);
+            ->where('state', 'approved')->whereNull('payroll_ref')->where('created_at', '<=', $upTo)->get(['id', 'amount']);
 
         return ['ids' => $lines->pluck('id')->map(fn ($id): int => (int) $id)->all(),
             'gross' => $lines->reduce(fn (string $s, CommissionLine $l): string => bcadd($s, (string) $l->amount, 4), '0')];

@@ -52,7 +52,8 @@ final class RotaEngine
                     throw new RotaRefused('overlap', ['from' => $other['start'], 'to' => $other['end']]);
                 }
             }
-            $outside = $this->store->bookingsOutside($professionalId, $branchId, $date, self::hm($s), self::hm($e));
+            $outside = $this->store->bookingsOutside($professionalId, $branchId, $date, self::hm($s), self::hm($e),
+                array_map(fn (array $b): array => [self::hm($b[0]), self::hm($b[1])], $clean));
             if ($outside > 0) {
                 throw new RotaRefused('bookings_outside', ['n' => (string) $outside]);
             }
