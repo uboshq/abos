@@ -33,6 +33,7 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
      * এই তালিকায় নেই। ⚠️ নতুন প্যারামিটারহীন POST এলে এখানে বা CREATE_DOORS-এ বসাতেই হবে, নইলে দাবি লাল।
      */
     private const EXCLUDED = [
+        'inventory.label.print.post' => 'prints stickers for the products picked (opens the print page in a new tab); writes nothing, no paper, no money (CO, ba4, 19 Dec 2026)',
         // CRM (Architecture red ba4, CO, 19 Dec 2026) - each door read: settings, a person's own setup, or read-only
         'crm.activity.recording.rules' => 'company rule for which calls are recorded; a setting, no paper, no money, no branch',
         'crm.builder.save' => 'a person saves their own report layout; no paper, no money, no branch',
