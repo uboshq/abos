@@ -5,6 +5,8 @@ declare(strict_types=1);
 /* Beauty list bar - filters and row actions (owner's order, 19 Dec 2026) */
 return [
     'filter' => [
+        'booking_state' => 'Booking state',
+        'mode' => 'Group mode',
         'sent' => 'Sent',
         'teacher' => 'Teacher',
         'when' => 'When',
@@ -55,7 +57,7 @@ return [
         'deactivated' => ':name is inactive.',
     ],
     'why' => [
-        'kept' => 'Cannot be deleted - past bookings and bills keep the name; deactivate it instead',
+        'kept' => 'Kept by past bookings and bills - deactivate instead',
         'billed' => 'Already billed',
         'not_in_service' => 'Billing opens once the service starts',
         'quote_before' => 'A quotation comes before the booking',
