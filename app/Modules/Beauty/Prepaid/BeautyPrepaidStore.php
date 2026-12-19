@@ -157,7 +157,7 @@ final class BeautyPrepaidStore implements PrepaidStore
     /** ⓘ চালু, বা সব সেশন গিয়ে 'used_up' (ফেরত এলে আবার চলে); 'expired', 'merged' ইত্যাদি বন্ধ */
     public function stillOpen(Holding $holding): bool
     {
-        return in_array($holding->state, [Holding::ACTIVE, self::USED_UP], true);
+        return in_array($holding->state, [Holding::ACTIVE, self::USED_UP, \App\Modules\Beauty\Services\MembershipBenefits::FROZEN], true);
     }
 
     public function close(string $kind, int $id, string $state): void

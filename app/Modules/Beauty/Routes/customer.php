@@ -18,4 +18,9 @@ Route::middleware(['auth', 'can:beauty.view'])->prefix('beauty/customers')->name
     Route::post('/{customer:public_id}/family', [CustomerController::class, 'family'])->name('family');
     Route::delete('/{customer:public_id}/family/{member:public_id}', [CustomerController::class, 'unfamily'])->name('unfamily');
     Route::post('/{customer:public_id}/consents', [CustomerController::class, 'consent'])->name('consent');
+    // ⭐ সদস্যপদ স্থগিত আর আগে খোলা (পরিকল্পনা §৭-১০; [[MembershipBenefits]])
+    Route::middleware('can:beauty.membership.sell')->group(function () {
+        Route::post('/{customer:public_id}/memberships/{membership}/freeze', [CustomerController::class, 'freeze'])->whereUuid('membership')->name('membership.freeze');
+        Route::post('/{customer:public_id}/memberships/{membership}/unfreeze', [CustomerController::class, 'unfreeze'])->whereUuid('membership')->name('membership.unfreeze');
+    });
 });

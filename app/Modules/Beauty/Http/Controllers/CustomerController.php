@@ -65,6 +65,12 @@ final class CustomerController extends Controller
             'anniversary' => \App\Modules\Beauty\Models\CustomerProfile::query()->where('customer_id', $customer->id)->value('anniversary_on'),
             // ⓘ পরিবারের সদস্যের public_id — সারি-প্রতি খোঁজ নয়, এক খোঁজে
             'members' => Customer::query()->whereIn('id', array_column($card['family'], 'customer_id'))->get()->keyBy('id'),
+            // ⭐ নিজের সদস্যপদ — চালু বা স্থগিত, স্থগিত/খোলার জন্য (পরিকল্পনা §৭-১০)
+            'memberships' => $request->user()->can('beauty.membership.view')
+                ? \App\Modules\Beauty\Models\Membership::query()->where('customer_id', $customer->id)
+                    ->whereIn('state', [\App\Core\Engines\Prepaid\Holding::ACTIVE, \App\Modules\Beauty\Services\MembershipBenefits::FROZEN])
+                    ->orderBy('id')->limit(20)->get()
+                : collect(),
             'professionals' => \Illuminate\Support\Facades\DB::table('bw_professionals')->where('company_id', CompanyContext::id())
                 ->orderBy('display_name')->pluck('display_name', 'id')->all(),
         ]);
@@ -113,6 +119,29 @@ final class CustomerController extends Controller
         $this->card->addFormula((int) $customer->id, (int) (CompanyContext::branchId() ?? $request->user()->branch_id), $data, $request->user());
 
         return back()->with('status', __('beauty::guest.formula_added'));
+    }
+
+    public function freeze(Request $request, Customer $customer, string $membership): RedirectResponse
+    {
+        $data = $request->validate(['days' => ['required', 'integer', 'between:1,365']]);
+        app(\App\Modules\Beauty\Services\MembershipBenefits::class)->freeze($this->membershipOf($customer, $membership), (int) $data['days'],
+            $request->user(), \App\Modules\Beauty\Support\BranchClock::today(CompanyContext::branchId() ?? $request->user()->branch_id));
+
+        return back()->with('status', __('beauty::prepaid.frozen_saved'));
+    }
+
+    public function unfreeze(Request $request, Customer $customer, string $membership): RedirectResponse
+    {
+        app(\App\Modules\Beauty\Services\MembershipBenefits::class)->unfreeze($this->membershipOf($customer, $membership),
+            $request->user(), \App\Modules\Beauty\Support\BranchClock::today(CompanyContext::branchId() ?? $request->user()->branch_id));
+
+        return back()->with('status', __('beauty::prepaid.unfrozen_saved'));
+    }
+
+    /** ⛔ এই গ্রাহকেরই সদস্যপদ — অন্যেরটা ৪০৪ */
+    private function membershipOf(Customer $customer, string $publicId): \App\Modules\Beauty\Models\Membership
+    {
+        return \App\Modules\Beauty\Models\Membership::query()->where('public_id', $publicId)->where('customer_id', $customer->id)->firstOrFail();
     }
 
     public function family(Request $request, Customer $customer): RedirectResponse

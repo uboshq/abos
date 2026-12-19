@@ -23,6 +23,7 @@ use App\Modules\Beauty\Models\Professional;
 use App\Modules\Beauty\Models\QueueTicket;
 use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Models\Tip;
+use App\Modules\Beauty\Support\BranchClock;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesInvoiceLine;
@@ -119,14 +120,30 @@ final class BeautyCheckout
                 throw ValidationException::withMessages(['guest' => __('beauty::foh.group.no_open_lines')]);
             }
             $lines = [];
+            $benefits = [];
             foreach ($mine as $l) {
                 $service = Service::query()->find($l->service_id);
                 $product = $service?->product_id === null ? null : Product::query()->find((int) $service->product_id);
                 if ($product === null) {
                     throw ValidationException::withMessages(['services' => __('beauty::foh.checkout.service_without_product', ['service' => (string) $service?->name_en])]);
                 }
-                $rate = isset($prepaid[(int) $l->id]) ? $this->checkPrepaid($prepaid[(int) $l->id], $booking, $l) : (string) $l->price;
-                $lines[] = [...$this->line($product, '1', $rate, $l->professional_id, null, BillLine::SERVICE), 'appointment_line_id' => (int) $l->id];
+                // ⭐ সদস্যের সুবিধা — আগাম থেকে না দিলে: ফ্রি সেশন বা ছাড় (পরিকল্পনা §৭-১০; [[MembershipBenefits]])
+                $member = null;
+                if (isset($prepaid[(int) $l->id])) {
+                    $rate = $this->checkPrepaid($prepaid[(int) $l->id], $booking, $l);
+                } elseif ($booking->customer_id !== null) {
+                    $member = app(MembershipBenefits::class)->priceFor($l, (int) $booking->customer_id, BranchClock::today((int) $booking->branch_id));
+                    $rate = $member['rate'];
+                } else {
+                    $rate = (string) $l->price;
+                }
+                $row = $this->line($product, '1', $rate, $l->professional_id, null, BillLine::SERVICE);
+                if (($member['kind'] ?? null) !== null) {
+                    $row['narration'] = trim(($row['narration'] ?? '').' '.($member['kind'] === \App\Modules\Beauty\Models\MembershipBenefitUse::FREE
+                        ? __('beauty::prepaid.member_free') : __('beauty::prepaid.member_off', ['percent' => $member['percent']])));
+                    $benefits[(int) $l->id] = [$member, (int) $l->service_id];
+                }
+                $lines[] = [...$row, 'appointment_line_id' => (int) $l->id];
             }
             $lines = [...$lines, ...$this->productLines($products)];
             if ($lines === []) {
@@ -141,6 +158,9 @@ final class BeautyCheckout
                 __('beauty::foh.checkout.booking_narration', ['at' => \Illuminate\Support\Carbon::parse((string) $booking->starts_at)->format('d/m H:i')]),
                 (int) $booking->branch_id, $tips, $tipTotal, $moneyAccountId, 'B-'.$booking->id, ['appointment_id' => $booking->id]);
             AppointmentLine::query()->whereIn('id', $mine->pluck('id'))->update(['sales_invoice_id' => $invoice->id, 'prepaid_pick' => null]);
+            foreach ($benefits as $lineId => [$member, $serviceId]) {
+                app(MembershipBenefits::class)->record($lineId, $member, (int) $invoice->id, $serviceId);
+            }
             // ⓘ বাছা প্যাকেজ/ওয়ালেট কেবল লেখা — কাটা বিল নিশ্চিত হলে ([[settle()]])
             foreach ($mine as $l) {
                 if (isset($prepaid[(int) $l->id])) {
