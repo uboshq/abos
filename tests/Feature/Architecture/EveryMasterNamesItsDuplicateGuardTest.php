@@ -88,12 +88,6 @@ class EveryMasterNamesItsDuplicateGuardTest extends TestCase
         Account::class => 'ব্যাকলগ — Accounts মডিউল, নিজ-সার্ভিস',
         CashTill::class => 'ব্যাকলগ — Accounts মডিউল',
 
-        /*
-         * ⏳ CostCenter — MasterListController-ই ম্যানেজ করে ও দরজা পেয়ে গেছে,
-         * কিন্তু মডেলটা Accounts-এর; ঘোষণা তার নিজের ফাইলে (Accounts/module.php)
-         * যাবে — মডেল যেখানে, নিয়ম সেখানে। ওই ফাইল এখন অন্য হাতে, ছাড়লে
-         * ঘোষণা সরে যাবে। **ভুলে বাদ নয়, অপেক্ষমাণ।**
-         */
     ];
 
     public function test_every_name_bearing_master_is_declared_or_exempt(): void
