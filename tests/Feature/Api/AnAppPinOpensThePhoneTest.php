@@ -136,6 +136,12 @@ final class AnAppPinOpensThePhoneTest extends TestCase
         $hash = (string) $this->phone()->getAttribute('pin_hash');
         $this->assertNotSame('2580', $hash);
         $this->assertTrue(Hash::check('2580', $hash));
+
+        // ⭐ কে কবে কোন ফোনে PIN বসাল — অডিটে, আঙুলের চাবির একই নিয়মে; ⛔ PIN নিজে অডিটেও নয়
+        $trail = \App\Models\AuditTrail::query()->where('action', 'app_pin_set')->latest('id')->first();
+        $this->assertNotNull($trail, 'PIN বসানো অডিটে ওঠেনি');
+        $this->assertSame(self::PHONE, $trail->reason);
+        $this->assertStringNotContainsString('2580', (string) json_encode($trail->toArray()));
     }
 
     public function test_the_right_pin_opens_and_resets_the_count(): void
@@ -172,6 +178,8 @@ final class AnAppPinOpensThePhoneTest extends TestCase
         $this->assertNotContains('refresh:'.self::PHONE, $names);
         $this->assertNull($this->phone()->getAttribute('pin_hash'));
         $this->phoneApi($token)->getJson('/api/v1/me')->assertUnauthorized();
+        $this->assertTrue(\App\Models\AuditTrail::query()->where('action', 'app_pin_wiped')->where('reason', self::PHONE)->exists(),
+            'পঞ্চম ভুলে PIN মোছা অডিটে ওঠেনি');
 
         // ⓘ অন্য ফোন চলতে থাকে
         $this->assertContains('sync:handset-other', $names);
@@ -219,6 +227,8 @@ final class AnAppPinOpensThePhoneTest extends TestCase
         $this->setPin((string) $pair['accessToken'], '2580')->assertOk();
         $this->phoneApi((string) $pair['accessToken'])->deleteJson(route('api.auth.pin.destroy'))->assertOk();
         $this->assertNull($this->phone()->getAttribute('pin_hash'));
+        $this->assertTrue(\App\Models\AuditTrail::query()->where('action', 'app_pin_removed')->where('reason', self::PHONE)->exists(),
+            'PIN সরানো অডিটে ওঠেনি');
     }
 
     public function test_my_devices_shows_which_phone_opens_with_a_pin(): void

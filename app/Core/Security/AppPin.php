@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Security;
 
+use App\Core\Engines\Audit\AuditEngine;
 use App\Core\Services\LoginJournal;
 use App\Models\LoginAttempt;
 use App\Models\SyncDevice;
@@ -38,6 +39,7 @@ final class AppPin
     public function __construct(
         private readonly LoginWays $ways,
         private readonly LoginJournal $journal,
+        private readonly AuditEngine $audit,
     ) {}
 
     /**
@@ -67,6 +69,9 @@ final class AppPin
             ->where('company_id', $companyId)
             ->whereKey($device->getKey())
             ->update(['pin_hash' => Hash::make($pin), 'pin_tries' => 0, 'pin_set_at' => now()]);
+        // ⭐ কে কবে কোন ফোনে PIN বসাল — ব্যবহারকারীর নিজের অডিটে, আঙুলের চাবি আর বিশ্বস্ত কম্পিউটারের একই নিয়মে (passkey_added);
+        //   সারিটা mass update, তাই মডেলের অডিট এটা দেখত না। ⛔ PIN বা ছাপ নয় — কেবল ঘটনা আর ফোনের নাম
+        $this->audit->recordAction($user, 'app_pin_set', $deviceId);
 
         return 'set';
     }
@@ -116,6 +121,8 @@ final class AppPin
                     ->whereIn('name', ['sync:'.$deviceId, 'refresh:'.$deviceId])
                     ->delete();
                 $this->journal->failed($name, $user, LoginAttempt::PIN_LOCKED);
+                // ⓘ পঞ্চম ভুলে PIN মুছে গেল — চেষ্টাগুলো লগইনের খাতায়, মোছাটা মানুষের নিজের অডিটে (কোন ফোন)
+                $this->audit->recordAction($user, 'app_pin_wiped', $deviceId);
 
                 return ['locked'];
             }
@@ -131,11 +138,17 @@ final class AppPin
     /** নিজের ফোনের PIN সরানো — আবার পাসওয়ার্ড দিয়ে খোলা */
     public function remove(User $user, string $deviceId, int $companyId): bool
     {
-        return SyncDevice::query()->withoutGlobalScopes()
+        $removed = SyncDevice::query()->withoutGlobalScopes()
             ->where('company_id', $companyId)
             ->where('user_id', $user->getKey())
             ->where('device_id', $deviceId)
             ->update(['pin_hash' => null, 'pin_tries' => 0, 'pin_set_at' => null]) === 1;
+
+        if ($removed) {
+            $this->audit->recordAction($user, 'app_pin_removed', $deviceId);
+        }
+
+        return $removed;
     }
 
     /**

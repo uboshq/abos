@@ -65,6 +65,9 @@ return [
     'two_step_codes_renewed' => 'Eight new backup codes',
     'passkey_added' => 'Fingerprint or face turned on',
     'passkey_removed' => 'Fingerprint or face key removed',
+    'app_pin_set' => 'Phone app PIN set',
+    'app_pin_removed' => 'Phone app PIN removed',
+    'app_pin_wiped' => 'Five wrong PINs — the phone PIN was wiped',
     // the profile photo and the phones on the app's profile menu (a6, 20 Oct 2026) — no file bytes in the trail
     'photo_changed' => 'Profile photo changed',
     'photo_removed' => 'Profile photo removed',
