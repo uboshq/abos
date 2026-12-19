@@ -99,6 +99,11 @@ final class MenuBuilder
                 continue;
             }
 
+            // ⭐ এই সংস্করণে মেনু ছাড়া চলা মডিউল (`nav.headless_in`) — টাইল নেই, সারি নেই; দরজা আর অতিথি সারি আগের মতো
+            if ($module->isHeadless()) {
+                continue;
+            }
+
             $groups = [];
             // ⓘ রেলের শুরুর ক্রমের জন্য — মডিউলের কতগুলো পাতা এই মানুষ খুলতে পারেন ([[arranged()]])
             $offered = 0;

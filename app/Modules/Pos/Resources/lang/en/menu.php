@@ -50,6 +50,7 @@ return [
     'stock_count' => 'Store stock count',
     'stock_transfer' => 'Store-to-store transfer',
     'reorder' => 'Low stock and reorder',
+    'offer_report' => 'Offers & discounts report',
     'coupons' => 'Coupons',
     'memberships' => 'Memberships and tiers',
     'markdowns' => 'Markdowns (clearance)',

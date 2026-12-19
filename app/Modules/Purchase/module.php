@@ -133,7 +133,7 @@ return [
              * চাওয়া → আদেশ → গ্রহণ → বিল।
              */
             ['label' => 'purchase::menu.requisitions', 'icon' => 'list', 'route' => 'purchase.requisition.index',
-                'permission' => 'purchase.requisition.view', 'setting' => 'purchase.screen_requisitions'],
+                'permission' => 'purchase.requisition.view', 'setting' => 'purchase.screen_requisitions', 'needs_setting' => 'purchase.full_process'],
 
             /*
              * ⭐ দরপত্র — চাহিদার সাথেই ডিফল্টে চালু, ২৫ সেপ্টেম্বর ২০২৬।
@@ -144,7 +144,7 @@ return [
              * অন্যটা বন্ধ রেখে অর্ধেক পথ পেত।
              */
             ['label' => 'purchase::menu.rfqs', 'icon' => 'megaphone', 'route' => 'purchase.rfq.index',
-                'permission' => 'purchase.rfq.view', 'setting' => 'purchase.screen_requisitions'],
+                'permission' => 'purchase.rfq.view', 'setting' => 'purchase.screen_requisitions', 'needs_setting' => 'purchase.full_process'],
 
             /*
              * ⭐ চুক্তি — ২৪ সেপ্টেম্বর ২০২৬।
@@ -155,7 +155,7 @@ return [
              * ওটা লিখে রাখার জায়গা তারও লাগে।
              */
             ['label' => 'purchase::menu.contracts', 'icon' => 'handover', 'route' => 'purchase.contract.index',
-                'permission' => 'purchase.contract.view', 'setting' => 'purchase.screen_contracts'],
+                'permission' => 'purchase.contract.view', 'setting' => 'purchase.screen_contracts', 'needs_setting' => 'purchase.full_process'],
 
             /*
              * ⭐ "সরাসরি মাল গ্রহণ" — ডিপো/ডিলার/পাইকারির ইনভয়েস দেখে সরাসরি গুদামে নেওয়া (মালিক, ১৬ ডিসেম্বর ২০২৬)।
@@ -171,10 +171,11 @@ return [
              *   কাউন্টারটা POS-এর অতিথি সারি (`'from' => 'pos'`), POS বন্ধ থাকলে লুকায়।
              */
             ['label' => 'pos::menu.purchase_counter', 'icon' => 'cash', 'route' => 'pos.purchase', 'permission' => 'pos.purchase', 'from' => 'pos'],
+            // ⓘ তালিকার ছাঁকনি-সারি — দরজাটা বিলের তালিকাই, তাই কেবল মেনু থেকে সরে (Managio-র ছাঁটা মেনু, [[PurchaseProcess]])
             ['label' => 'purchase::menu.store_direct', 'icon' => 'purchase', 'route' => 'purchase.bill.index', 'route_params' => ['channel' => 'store_counter'],
-                'permission' => 'purchase.bill.view'],
+                'permission' => 'purchase.bill.view', 'shown_when' => [\App\Modules\Purchase\Support\PurchaseProcess::class, 'full']],
             ['label' => 'purchase::menu.orders', 'icon' => 'book', 'route' => 'purchase.order.index', 'permission' => 'purchase.order.view',
-                'setting' => 'purchase.screen_orders'],
+                'setting' => 'purchase.screen_orders', 'needs_setting' => 'purchase.full_process'],
             /*
              * ⛔ "মাল গ্রহণ" এখান থেকে তোলা হলো — মালিকের নির্দেশ,
              * ২৫ সেপ্টেম্বর ২০২৬: *"মাল বুঝে নেওয়া purches theke tule
@@ -211,12 +212,12 @@ return [
             ['label' => 'purchase::menu.returns', 'icon' => 'refresh', 'route' => 'purchase.return.index', 'permission' => 'purchase.return.view'],
 
             // ⭐ কোম্পানির সাথে সংযোগ — দিনশেষে কেনা, বেচা আর পরিশোধ কোম্পানির সেলস ইন্টেলিজেন্সে (নমুনা v5, ৫ ডিসেম্বর ২০২৬)
-            ['label' => 'purchase::company_link.title', 'icon' => 'link', 'route' => 'purchase.company_link.index', 'permission' => 'purchase.manage'],
+            ['label' => 'purchase::company_link.title', 'icon' => 'link', 'route' => 'purchase.company_link.index', 'permission' => 'purchase.manage', 'needs_setting' => 'purchase.full_process'],
         ],
         'reports' => [
             // ⭐ কাগজের খাতা — রিপোর্ট সেন্টার ধাপ ৬ (মালিক, ১ অক্টোবর ২০২৬)
             ['label' => 'purchase::register.title', 'icon' => 'list', 'route' => 'purchase.report.show',
-                'route_params' => ['slug' => 'register'], 'permission' => 'purchase.report'],
+                'route_params' => ['slug' => 'register'], 'permission' => 'purchase.report', 'needs_setting' => 'purchase.full_process'],
             // ⭐ পরিশোধের সূচি — আজ কাকে দিতে হবে, সপ্তাহে কত যাবে (রিপোর্ট সেন্টার ধাপ ৪)
             ['label' => 'purchase::due.title', 'icon' => 'calendar', 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'payment-due'], 'permission' => 'purchase.report'],
@@ -224,9 +225,9 @@ return [
             ['label' => 'purchase::analysis.title', 'icon' => 'scale', 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'analysis'], 'permission' => 'purchase.report'],
             ['label' => 'purchase::analysis.price_title', 'icon' => 'scale', 'route' => 'purchase.report.show',
-                'route_params' => ['slug' => 'price-analysis'], 'permission' => 'purchase.report'],
+                'route_params' => ['slug' => 'price-analysis'], 'permission' => 'purchase.report', 'needs_setting' => 'purchase.full_process'],
             ['label' => 'purchase::menu.pending_orders', 'icon' => 'clock', 'route' => 'purchase.report.show',
-                'route_params' => ['slug' => 'pending-orders'], 'permission' => 'purchase.report'],
+                'route_params' => ['slug' => 'pending-orders'], 'permission' => 'purchase.report', 'needs_setting' => 'purchase.full_process'],
             /*
              * ⭐ মিলকরণের ব্যতিক্রম — ২৪ সেপ্টেম্বর ২০২৬।
              *
@@ -236,10 +237,10 @@ return [
              */
             ['label' => 'purchase::menu.match_exceptions', 'icon' => 'alert-triangle',
                 'route' => 'purchase.report.show',
-                'route_params' => ['slug' => 'match-exceptions'], 'permission' => 'purchase.report'],
+                'route_params' => ['slug' => 'match-exceptions'], 'permission' => 'purchase.report', 'needs_setting' => 'purchase.full_process'],
 
             ['label' => 'purchase::menu.uninvoiced', 'icon' => 'alert-triangle', 'route' => 'purchase.report.show',
-                'route_params' => ['slug' => 'uninvoiced'], 'permission' => 'purchase.report'],
+                'route_params' => ['slug' => 'uninvoiced'], 'permission' => 'purchase.report', 'needs_setting' => 'purchase.full_process'],
             /*
              * ⭐ দরের ইতিহাস — ২৪ সেপ্টেম্বর ২০২৬।
              *
@@ -254,7 +255,7 @@ return [
              */
             ['label' => 'purchase::menu.supplier_performance', 'icon' => 'clock',
                 'route' => 'purchase.report.show',
-                'route_params' => ['slug' => 'supplier-performance'], 'permission' => 'purchase.report'],
+                'route_params' => ['slug' => 'supplier-performance'], 'permission' => 'purchase.report', 'needs_setting' => 'purchase.full_process'],
 
             ['label' => 'purchase::menu.price_history', 'icon' => 'scale',
                 'route' => 'purchase.report.show',
@@ -265,7 +266,7 @@ return [
 
             // ⭐ ক্রয়ের খরচ — ক্রয় ইনভয়েস অনুযায়ী (নমুনা v6 গ, ২১ নভেম্বর ২০২৬); নিজের চাবি — প্রতিটা সারিতে ক্রয় মূল্য
             ['label' => 'purchase::cost_report.menu', 'icon' => 'scale', 'route' => 'purchase.cost_report.index',
-                'permission' => 'purchase.cost.report'],
+                'permission' => 'purchase.cost.report', 'needs_setting' => 'purchase.full_process'],
 
             /*
              * মাসের নিষ্পত্তি — পরিবেশক ডিপোর সবচেয়ে দরকারি কাগজ।
@@ -277,7 +278,7 @@ return [
              * চাবিটাও আলাদা।
              */
             ['label' => 'supplier::menu.settlement', 'icon' => 'check-circle', 'route' => 'purchase.report.show',
-                'route_params' => ['slug' => 'settlement'], 'permission' => 'purchase.settlement.view'],
+                'route_params' => ['slug' => 'settlement'], 'permission' => 'purchase.settlement.view', 'needs_setting' => 'purchase.full_process'],
 
             /*
              * পুঁজির উপর ফেরত — নিষ্পত্তির ঠিক পাশে, আর একই চাবিতে।
@@ -286,7 +287,7 @@ return [
              * এল", আর এটা বলে "ওই টাকা খেটে বছরে কত আনছে"।
              */
             ['label' => 'supplier::menu.return_on_capital', 'icon' => 'scale', 'route' => 'purchase.report.show',
-                'route_params' => ['slug' => 'return-on-capital'], 'permission' => 'purchase.settlement.view'],
+                'route_params' => ['slug' => 'return-on-capital'], 'permission' => 'purchase.settlement.view', 'needs_setting' => 'purchase.full_process'],
         ],
     ],
 
@@ -715,6 +716,17 @@ return [
             'label' => 'purchase::settings.screen_requisitions',
             'type' => 'boolean',
             'default' => true,
+            'group' => 'screens',
+        ],
+        [
+            /*
+             * ⭐ পূর্ণ ক্রয় পদ্ধতি — Managio-র ছাঁটা মেনু (মালিক, ২০ ডিসেম্বর ২০২৬, [[PurchaseProcess]])। বন্ধ থাকলে চাহিদা, দরপত্র, চুক্তি,
+             *   আদেশ, সরাসরি ক্রয়ের তালিকা, কোম্পানির সংযোগ আর নয়টা রিপোর্ট সরে (দরজাও ৪০৪); নিজ নিজ সুইচ চালুতে আগের মতোই কাজ করে।
+             */
+            'key' => 'purchase.full_process',
+            'label' => 'purchase::settings.full_process',
+            'type' => 'boolean',
+            'default' => config('abos.edition') !== 'managio',
             'group' => 'screens',
         ],
         [

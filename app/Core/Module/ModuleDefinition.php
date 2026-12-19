@@ -782,6 +782,27 @@ final class ModuleDefinition
                     );
                 }
 
+                /*
+                 * ⭐ `needs_setting` — সারির নিজের সুইচের **পাশে** আরেকটা শর্ত: এই সুইচও চালু থাকলে তবেই সারি দেখায় আর দরজা খোলে
+                 *   (Managio-র ছাঁটা মেনু, মালিক ২০ ডিসেম্বর ২০২৬: "পূর্ণ ক্রয় পদ্ধতি" বন্ধ থাকলে চাহিদা, আদেশ… সরে, আর ঠিকানা ৪০৪)।
+                 * ⛔ কেবল নিজের সারিতে, আর নিজের ঘোষিত সুইচ — অতিথি সারির দরজা অন্য মডিউলের, তাই সেখানে `shown_when` (কেবল মেনু)।
+                 */
+                if (array_key_exists('needs_setting', $item)) {
+                    if ($host !== null) {
+                        throw new InvalidArgumentException(
+                            "{$path}: menu item '{$item['route']}' is borrowed from '{$host}' and has 'needs_setting'. The door "
+                            .'belongs to the other module, so this module cannot close it — use shown_when to hide the row.'
+                        );
+                    }
+                    if (! is_string($item['needs_setting'])
+                        || ! in_array($item['needs_setting'], array_column($raw['settings'] ?? [], 'key'), true)) {
+                        throw new InvalidArgumentException(
+                            "{$path}: menu item '{$item['route']}' needs setting '".(is_string($item['needs_setting']) ? $item['needs_setting'] : gettype($item['needs_setting']))
+                            ."', which this module does not declare. The item would never appear, and nothing would say why."
+                        );
+                    }
+                }
+
                 if (isset($item['setting']) && $host === null) {
                     $declared = array_column($raw['settings'] ?? [], 'key');
 
@@ -1183,6 +1204,21 @@ final class ModuleDefinition
          *   `dashboard_label` — অতিথি হয়ে বসলে তার ড্যাশবোর্ড-সারির নাম (অনুবাদের চাবি); একা থাকলে (SAP/Dynamic) সারির নিজের নাম
          * ⓘ সবই কেবল নাম — রুট, চাবি, ঠিকানা কিছুই বদলায় না ([[MenuBuilder::settleGuestsIntoTheirHosts()]])।
          */
+        /*
+         * ⭐ `headless_in` — এই সংস্করণগুলোতে মডিউলটা মেনু, টাইল আর মডিউলের তালিকায় নেই, অথচ চালু থাকে (Managio-তে প্রমোশন,
+         *   মালিক ২০ ডিসেম্বর ২০২৬: কাউন্টারের অফার আর পয়েন্টের ইঞ্জিন এটাই, পর্দাগুলো রিটেইল ম্যানেজমেন্টের মেনুতে অতিথি সারি)।
+         * ⓘ কেবল দেখানো — দরজা, চাবি, সুইচ আগের মতো ([[MenuBuilder]], [[ModuleBoard]])।
+         */
+        if (isset($nav['headless_in'])) {
+            $in = $nav['headless_in'];
+            if (! is_array($in) || $in === [] || array_diff($in, self::EDITIONS) !== []) {
+                throw new InvalidArgumentException(
+                    "{$path}: nav 'headless_in' must be a list of editions (".implode(', ', self::EDITIONS).') where the module works but shows no tile or menu.'
+                );
+            }
+            $validated['headless_in'] = array_values($in);
+        }
+
         foreach (['merged_label', 'tab', 'dashboard_label'] as $labelKey) {
             if (isset($nav[$labelKey])) {
                 if (! is_string($nav[$labelKey]) || $nav[$labelKey] === '') {
@@ -2119,6 +2155,12 @@ final class ModuleDefinition
     }
 
     /** এখন চলা ব্র্যান্ড — config না থাকলে (বুটের আগে) abos। */
+    /** ⓘ এই সংস্করণে মডিউলটা মেনু ছাড়া চলে কি না (`nav.headless_in`) */
+    public function isHeadless(): bool
+    {
+        return in_array(self::currentEdition(), (array) ($this->nav['headless_in'] ?? []), true);
+    }
+
     private static function currentEdition(): string
     {
         return function_exists('app') && app()->bound('config') ? (string) config('abos.edition', 'abos') : 'abos';

@@ -61,7 +61,8 @@ $retail = [
                 ['label' => 'pos::menu.held_bills', 'icon' => 'clock', 'route' => 'pos.held_bills', 'permission' => 'pos.view', 'section' => 'selling'],
                 ['label' => 'pos::menu.layaway', 'icon' => 'calendar', 'route' => 'pos.layaway', 'permission' => 'pos.view', 'section' => 'selling', 'setting' => 'pos.advance_screens'],
                 ['label' => 'pos::menu.preorders', 'icon' => 'book', 'route' => 'pos.preorders', 'permission' => 'pos.view', 'section' => 'selling', 'setting' => 'pos.advance_screens'],
-                ['label' => 'pos::menu.gift_cards', 'icon' => 'wallet', 'route' => 'pos.gift_cards', 'permission' => 'pos.view', 'section' => 'selling'],
+                ['label' => 'pos::menu.gift_cards', 'icon' => 'wallet', 'route' => 'pos.gift_cards', 'permission' => 'pos.view', 'section' => 'selling',
+                    'shown_when' => [\App\Modules\Pos\Support\MoreRewards::class, 'on']],
                 ['label' => 'pos::menu.store_credit', 'icon' => 'wallet', 'route' => 'pos.store_credit', 'permission' => 'pos.view', 'section' => 'selling'],
                 ['label' => 'pos::menu.credit_sales', 'icon' => 'receipt', 'route' => 'customer.report.show', 'route_params' => ['slug' => 'ageing'], 'permission' => 'customer.report', 'from' => 'customer', 'section' => 'selling'],
                 ['label' => 'pos::menu.installments', 'icon' => 'calendar', 'route' => 'pos.installments', 'permission' => 'pos.view', 'section' => 'selling', 'setting' => 'pos.device_screens'],
@@ -94,16 +95,25 @@ $retail = [
                 ['label' => 'pos::menu.offers', 'icon' => 'star', 'route' => 'promotion.index',
                     'permission' => 'promotion.view', 'from' => 'promotion', 'section' => 'loyalty'],
                 ['label' => 'pos::menu.coupons', 'icon' => 'star', 'route' => 'promotion.coupon.index', 'permission' => 'promotion.coupon', 'from' => 'promotion', 'section' => 'loyalty'],
-                ['label' => 'pos::menu.memberships', 'icon' => 'people', 'route' => 'pos.memberships', 'permission' => 'pos.view', 'section' => 'loyalty'],
-                ['label' => 'pos::menu.gift_with_purchase', 'icon' => 'star', 'route' => 'promotion.gift.index', 'permission' => 'promotion.gift', 'from' => 'promotion', 'section' => 'loyalty'],
-                ['label' => 'pos::menu.stamp_cards', 'icon' => 'star', 'route' => 'pos.stamp_cards', 'permission' => 'pos.view', 'section' => 'loyalty'],
-                ['label' => 'pos::menu.cashback', 'icon' => 'wallet', 'route' => 'pos.cashback', 'permission' => 'pos.view', 'section' => 'loyalty'],
-                ['label' => 'pos::menu.referrals', 'icon' => 'people', 'route' => 'pos.referrals', 'permission' => 'pos.view', 'section' => 'loyalty'],
-                ['label' => 'pos::menu.birthday_rewards', 'icon' => 'calendar', 'route' => 'pos.birthday_rewards', 'permission' => 'pos.view', 'section' => 'loyalty'],
-                ['label' => 'pos::menu.bundles', 'icon' => 'inventory', 'route' => 'pos.bundles', 'permission' => 'pos.view', 'section' => 'loyalty'],
-                ['label' => 'pos::menu.happy_hours', 'icon' => 'clock', 'route' => 'pos.happy_hours', 'permission' => 'pos.view', 'section' => 'loyalty'],
-                ['label' => 'pos::menu.special_discounts', 'icon' => 'people', 'route' => 'pos.special_discounts', 'permission' => 'pos.view', 'section' => 'loyalty'],
-                ['label' => 'pos::menu.feedback', 'icon' => 'star', 'route' => 'pos.feedback', 'permission' => 'pos.view', 'section' => 'loyalty'],
+                /*
+                 * ⭐ ছাঁটা পুরস্কারের ভাগ (Managio, মালিক ২০ ডিসেম্বর ২০২৬; [[MoreRewards]]) — অফার, কুপন, পয়েন্টের সাথে গিফট কার্ড আর
+                 *   একটা রিপোর্ট। ⓘ কেবল "আরও পুরস্কার" বন্ধ থাকলে দেখায়, তাই ABOS/আদির মেনু আগের মতোই (গিফট কার্ড সেখানে বিক্রির ভাগে)।
+                 */
+                ['label' => 'pos::menu.gift_cards', 'icon' => 'wallet', 'route' => 'pos.gift_cards', 'permission' => 'pos.view', 'section' => 'loyalty',
+                    'shown_when' => [\App\Modules\Pos\Support\MoreRewards::class, 'off']],
+                ['label' => 'pos::menu.offer_report', 'icon' => 'reports', 'route' => 'promotion.report.show', 'route_params' => ['slug' => 'discounts'],
+                    'permission' => 'promotion.report', 'from' => 'promotion', 'section' => 'loyalty', 'shown_when' => [\App\Modules\Pos\Support\MoreRewards::class, 'off']],
+                ['label' => 'pos::menu.memberships', 'icon' => 'people', 'route' => 'pos.memberships', 'permission' => 'pos.view', 'section' => 'loyalty', 'needs_setting' => 'pos.more_rewards'],
+                ['label' => 'pos::menu.gift_with_purchase', 'icon' => 'star', 'route' => 'promotion.gift.index', 'permission' => 'promotion.gift', 'from' => 'promotion', 'section' => 'loyalty',
+                    'shown_when' => [\App\Modules\Pos\Support\MoreRewards::class, 'on']],
+                ['label' => 'pos::menu.stamp_cards', 'icon' => 'star', 'route' => 'pos.stamp_cards', 'permission' => 'pos.view', 'section' => 'loyalty', 'needs_setting' => 'pos.more_rewards'],
+                ['label' => 'pos::menu.cashback', 'icon' => 'wallet', 'route' => 'pos.cashback', 'permission' => 'pos.view', 'section' => 'loyalty', 'needs_setting' => 'pos.more_rewards'],
+                ['label' => 'pos::menu.referrals', 'icon' => 'people', 'route' => 'pos.referrals', 'permission' => 'pos.view', 'section' => 'loyalty', 'needs_setting' => 'pos.more_rewards'],
+                ['label' => 'pos::menu.birthday_rewards', 'icon' => 'calendar', 'route' => 'pos.birthday_rewards', 'permission' => 'pos.view', 'section' => 'loyalty', 'needs_setting' => 'pos.more_rewards'],
+                ['label' => 'pos::menu.bundles', 'icon' => 'inventory', 'route' => 'pos.bundles', 'permission' => 'pos.view', 'section' => 'loyalty', 'needs_setting' => 'pos.more_rewards'],
+                ['label' => 'pos::menu.happy_hours', 'icon' => 'clock', 'route' => 'pos.happy_hours', 'permission' => 'pos.view', 'section' => 'loyalty', 'needs_setting' => 'pos.more_rewards'],
+                ['label' => 'pos::menu.special_discounts', 'icon' => 'people', 'route' => 'pos.special_discounts', 'permission' => 'pos.view', 'section' => 'loyalty', 'needs_setting' => 'pos.more_rewards'],
+                ['label' => 'pos::menu.feedback', 'icon' => 'star', 'route' => 'pos.feedback', 'permission' => 'pos.view', 'section' => 'loyalty', 'needs_setting' => 'pos.more_rewards'],
                 // ⭐ দাম বদল — মালিকের ok করা নমুনা (১২ ডিসেম্বর ২০২৬, [[PriceChangeController]])
                 ['label' => 'pos::menu.price_change', 'icon' => 'swap', 'route' => 'sales.price_change.create',
                     'permission' => 'sales.price_change.create', 'from' => 'sales', 'section' => 'pricing'],
@@ -223,6 +233,8 @@ return [
          */
         ['key' => 'pos.device_screens', 'label' => 'pos::settings.device_screens', 'type' => 'boolean', 'default' => true, 'group' => 'screens'],
         ['key' => 'pos.advance_screens', 'label' => 'pos::settings.advance_screens', 'type' => 'boolean', 'default' => true, 'group' => 'screens'],
+        // ⭐ আরও পুরস্কার পদ্ধতি — Managio-তে বন্ধ, ভাগে পাঁচটা সারি (মালিক, ২০ ডিসেম্বর ২০২৬; [[MoreRewards]])
+        ['key' => 'pos.more_rewards', 'label' => 'pos::settings.more_rewards', 'type' => 'boolean', 'default' => config('abos.edition') !== 'managio', 'group' => 'screens'],
         /*
          * ⭐ কাউন্টারের রসিদের কাগজ — রিটেইল সেটিং (নমুনা ২, পর্দা ৬)। ⓘ আগে কাউন্টার সবসময় 80mm ধরে নিত; এখন দোকান বাছে
          * 58mm রোল, A5 বা A4। ⓘ সব POS সেটিং `owned_by` এই পর্দা — সেটিংসের পাতা আঁকে না, এক ঘর দুই পাতা থেকে বদলায় না।
