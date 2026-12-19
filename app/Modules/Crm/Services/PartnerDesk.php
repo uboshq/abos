@@ -64,7 +64,7 @@ final class PartnerDesk
     {
         $door = Str::random(40);
         DB::transaction(function () use ($partner, $door): void {
-            $row = Partner::query()->whereKey($partner->id)->lockForUpdate()->firstOrFail();
+            $row = Partner::acrossBranches()->whereKey($partner->id)->lockForUpdate()->firstOrFail();
             $row->forceFill(['door_hash' => hash('sha256', $door), 'password' => null, 'invite_until' => now()->addDays(self::INVITE_DAYS)])->save();
         });
 
@@ -171,7 +171,7 @@ final class PartnerDesk
     public function approve(DealRegistration $reg, User $actor, ?string $note): DealRegistration
     {
         return DB::transaction(function () use ($reg, $actor, $note): DealRegistration {
-            $row = DealRegistration::query()->whereKey($reg->id)->lockForUpdate()->firstOrFail();
+            $row = DealRegistration::acrossBranches()->whereKey($reg->id)->lockForUpdate()->firstOrFail();
             if ($row->status !== DealRegistration::PENDING) {
                 throw new LogicException('decided');
             }
@@ -209,7 +209,7 @@ final class PartnerDesk
     public function reject(DealRegistration $reg, User $actor, string $note): DealRegistration
     {
         return DB::transaction(function () use ($reg, $actor, $note): DealRegistration {
-            $row = DealRegistration::query()->whereKey($reg->id)->lockForUpdate()->firstOrFail();
+            $row = DealRegistration::acrossBranches()->whereKey($reg->id)->lockForUpdate()->firstOrFail();
             if ($row->status !== DealRegistration::PENDING) {
                 throw new LogicException('decided');
             }
