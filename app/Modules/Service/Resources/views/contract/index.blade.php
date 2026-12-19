@@ -19,12 +19,20 @@
     if ($ending && auth()->user()?->can('service.contract.manage')) {
         $columns[] = ['key' => 'renew', 'label' => '', 'width' => '7rem', 'render' => fn ($c) => view('service::contract.partials.renew', ['contract' => $c])];
     }
+    // ⭐ তালিকার ছাঁচ — ছাঁকনি প্যানেল (পুরোনো চাবি ending) আর সারির ⋮ (মালিক, 19 Dec 2026)
+    $facetPanel = \App\Core\ListFilter\Facets::panel([\App\Core\ListFilter\Facets::flag('ending', __('service::field.contracts_ending'))]);
+    $rowMenu = fn ($c) => \App\Modules\Service\Support\ServiceRowMenu::render(\App\Modules\Service\Support\ServiceRowMenu::build((string) $c->document_no, __('service::field.contract_state_is.'.$c->state()),
+        route('service.contract.show', ['contract' => $c->id]), (string) $c->document_no, [
+            auth()->user()?->can('update', $c) ? ['label' => __('core.row_menu.edit'), 'icon' => 'edit', 'url' => route('service.contract.edit', ['contract' => $c->id])] : null,
+        ]));
 @endphp
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::menu.contracts') }}</x-slot:title>
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('service::menu.contracts')" :count="(string) $contracts->total()" :columns="$columns">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :title="__('service::menu.contracts')" :count="(string) $contracts->total()" :columns="$columns">
             <x-slot:actions>
                 <x-ui.button tone="secondary" :href="route('service.contract.visits')">{{ __('service::field.visits_due') }}</x-ui.button>
                 <x-ui.button tone="secondary" :href="route('service.contract.index', $ending ? [] : ['ending' => 1])" data-contracts-ending>{{ __('service::field.contracts_ending') }}</x-ui.button>
@@ -33,8 +41,10 @@
                 @endcan
             </x-slot:actions>
         </x-ui.toolbar>
-        <x-ui.table :empty="__('service::message.no_contracts')" :rows="$contracts" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand ?? []" />
+        </form>
+        <x-ui.table :row-menu="$rowMenu" :empty="__('service::message.no_contracts')" :rows="$contracts" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand ?? []" />
         <x-ui.list-totals :rows="$contracts" :grand="$grand ?? []" :columns="$columns" />
         <x-ui.pager :rows="$contracts" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>
