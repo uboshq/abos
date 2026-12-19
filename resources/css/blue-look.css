@@ -497,14 +497,10 @@
 :root[data-ui='blue'] header[data-topbar] [data-company-name] {
     font-size: var(--bar-name-size, 40px) !important; font-weight: 800 !important; line-height: 1 !important;
     font-family: var(--bar-name-font, inherit); color: var(--bar-name-colour, var(--color-ink));
-<<<<<<< HEAD
+    background-image: var(--bar-name-fill, none); -webkit-background-clip: text; background-clip: text;
     display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: none !important; white-space: nowrap; text-overflow: clip !important;
     /* ⓘ বাংলার কার-চিহ্ন (ু ূ ৃ) আর মাত্রা উপরে-নিচে বেরোয় — কেবল পাশে কাটা, উপর-নিচ খোলা; মাপ কমিয়ে নয় (CO, ২০ ডিসেম্বর ২০২৬) */
     overflow: visible; overflow-x: clip; padding-block: 2px;
-=======
-    background-image: var(--bar-name-fill, none); -webkit-background-clip: text; background-clip: text;
-    display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: none !important; white-space: nowrap; overflow: hidden; text-overflow: clip !important;
->>>>>>> origin/fe/bar-name-2
 }
 /* ⭐ শাখা — নামের পাশে, একই লাইনে, বারের ঠিক মাঝে, সরু দাগের গোল পিলে; লেখা আর দাগ শাখার রঙে, না বাছলে সাদা
    (মালিক, ২০ ডিসেম্বর ২০২৬: "নামের বাক্স নয়, কেবল শাখায় বাক্স; শাখা মাঝখানে"; রং কোম্পানির প্রোফাইলে — [[BarName]] --bar-branch-colour) */
