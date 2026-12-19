@@ -17,6 +17,7 @@ return [
     'restored' => 'Restored',
     'confirmed' => 'Confirmed',
     'cancelled' => 'Cancelled',
+    'bill_dropped' => 'Bill dropped, products used',
     'approved' => 'Approved',
     'rejected' => 'Rejected',
     'end_session' => 'Sign it out',

@@ -151,4 +151,14 @@ final class MemoryQueue implements QueueStore
     }
 
     public function announceCalled(array $ticket): void {}
+
+    public function droppedBills(int $branchId): array
+    {
+        return [];
+    }
+
+    public function noteDroppedBill(int $ticketId, string $bill): bool
+    {
+        return false;
+    }
 }

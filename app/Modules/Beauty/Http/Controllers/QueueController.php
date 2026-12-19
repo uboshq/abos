@@ -30,6 +30,7 @@ final class QueueController extends Controller
     public function index(Request $request): View
     {
         $branch = $this->branch();
+        $this->desk->noteDroppedBills($branch); // ⓘ ফেলা বিল → টোকেনের ইতিহাসে এক লাইন (মাল ফেরে না; CO, সিদ্ধান্ত ক)
         $today = QueueTicket::query()->where('branch_id', $branch)->whereDate('day', today());
 
         return view('beauty::foh.queue.index', [

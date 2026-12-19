@@ -9,6 +9,7 @@ use App\Core\Engines\Booking\BookingFlow;
 use App\Core\Engines\Queue\QueueEngine;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
+use App\Models\AuditTrail;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Beauty\Models\Appointment;
@@ -42,6 +43,7 @@ use Tests\TestCase;
  * - বুকিংয়ের বিল ফেরত হলে (আসল SalesReturnService নিশ্চিত → SalesReturnConfirmed) মাল মজুদে ফেরে — বের হওয়ার দরে,
  *   মাঝখানে নতুন দামি মাল এলেও; ফেরত দুবার চললেও একবারই।
  * - ওয়াক-ইনের বিল ফেরত হলেও টোকেনের মাল ফেরে।
+ * - ধরে রাখা ওয়াক-ইন বিল ফেলে দিলে মাল ফেরে না (CO, সিদ্ধান্ত ক) — কেবল টোকেনের ইতিহাসে একবার "বিল ফেলা হয়েছে, মাল খরচ হয়েছে"।
  */
 final class AWalkInsTubesLeaveOnceAndComeBackWithTheBillTest extends TestCase
 {
@@ -214,5 +216,30 @@ final class AWalkInsTubesLeaveOnceAndComeBackWithTheBillTest extends TestCase
         $this->assertSame('500.00', $this->onHand('DYE'));
         $this->assertSame('1000.00', $this->onHand('DEV'));
         $this->assertSame(2, BackbarUse::query()->where('queue_ticket_id', $id)->where('state', BackbarUse::RETURNED)->count());
+    }
+
+    public function test_a_dropped_walk_in_bill_keeps_the_tubes_used_and_says_so_once_in_the_token_history(): void
+    {
+        $desk = app(QueueEngine::class);
+        $id = $desk->issue($this->branch, ['name' => 'Nasrin', 'services' => ['COLOUR']]);
+        $desk->serve($id, 'Chair 3');
+        $bill = app(BeautyCheckout::class)->bill(QueueTicket::query()->findOrFail($id), (int) $this->warehouse->id, [['product_id' => $this->colourSale->id]])['invoice'];
+        $this->assertSame(DocumentStatus::DRAFT, $bill->fresh()->status, 'ধরে রাখা বিল');
+        $this->assertSame('440.00', $this->onHand('DYE'));
+
+        $this->get(route('beauty.queue.index'))->assertOk();
+        $this->assertSame(0, AuditTrail::query()->forRecord(QueueTicket::class, $id)->where('action', 'bill_dropped')->count(), 'বিল বেঁচে আছে — কিছু লেখা নয়');
+
+        app(SalesInvoiceService::class)->cancel($bill->fresh(), 'guest walked away');
+        $this->get(route('beauty.queue.index'))->assertOk();
+        $this->get(route('beauty.queue.index'))->assertOk();
+
+        $notes = AuditTrail::query()->forRecord(QueueTicket::class, $id)->where('action', 'bill_dropped')->get();
+        $this->assertCount(1, $notes, 'একবারই, পর্দা দুবার খুললেও');
+        $this->assertStringContainsString((string) $bill->document_no, (string) $notes->first()->reason);
+        $this->assertSame('440.00', $this->onHand('DYE'), 'মাল ফেরে না — সেবায় খরচ হয়েছে');
+        $this->assertSame('910.00', $this->onHand('DEV'));
+        $this->assertSame(2, BackbarUse::query()->where('queue_ticket_id', $id)->where('state', BackbarUse::USED)->count());
+        $this->assertSame(QueueTicket::DONE, QueueTicket::query()->findOrFail($id)->state);
     }
 }
