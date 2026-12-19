@@ -32,8 +32,7 @@
                         <td>{{ $p->title }}</td>
                         <td>
                             @if ($p->is_active)
-                                <input type="text" readonly value="{{ route('crm.landing.public', $p->slug) }}" aria-label="{{ __('crm::landing.address') }}"
-                                       class="w-64 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-xs">
+                                <x-ui.field cell readonly name="link" id="crm-landing-index-link-1" label="{{ __('crm::landing.address') }}" type="text" value="{{ route('crm.landing.public', $p->slug) }}" class="w-64 text-xs" />
                             @else
                                 -
                             @endif

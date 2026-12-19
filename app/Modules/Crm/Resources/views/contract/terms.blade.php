@@ -49,16 +49,10 @@
                         <tr>
                             <th scope="row" class="text-start font-normal">{{ __('crm::desk.priority.' . $priority) }}</th>
                             <td>
-                                <input type="number" min="1" name="hours[{{ $priority }}][first]"
-                                       aria-label="{{ __('crm::desk.priority.' . $priority) }} · {{ __('crm::desk.first_hours') }}"
-                                       value="{{ old('hours.' . $priority . '.first', $hours[$priority]->first_hours ?? '') }}"
-                                       class="w-28 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1">
+                                <x-ui.field cell numeric name="hours[{{ $priority }}][first]" id="crm-contract-terms-hours-first-1-{{ $priority }}" label="{{ __('crm::desk.priority.' . $priority) }} · {{ __('crm::desk.first_hours') }}" type="number" min="1" value="{{ old('hours.' . $priority . '.first', $hours[$priority]->first_hours ?? '') }}" class="w-28" />
                             </td>
                             <td>
-                                <input type="number" min="1" name="hours[{{ $priority }}][resolve]"
-                                       aria-label="{{ __('crm::desk.priority.' . $priority) }} · {{ __('crm::desk.resolve_hours') }}"
-                                       value="{{ old('hours.' . $priority . '.resolve', $hours[$priority]->resolve_hours ?? '') }}"
-                                       class="w-28 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1">
+                                <x-ui.field cell numeric name="hours[{{ $priority }}][resolve]" id="crm-contract-terms-hours-resolve-2-{{ $priority }}" label="{{ __('crm::desk.priority.' . $priority) }} · {{ __('crm::desk.resolve_hours') }}" type="number" min="1" value="{{ old('hours.' . $priority . '.resolve', $hours[$priority]->resolve_hours ?? '') }}" class="w-28" />
                             </td>
                         </tr>
                     @endforeach

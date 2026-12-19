@@ -107,10 +107,8 @@
                 @foreach ($priorities as $p)
                     <tr>
                         <td>{{ __('crm::desk.priority.' . $p) }}</td>
-                        <td><input type="number" min="1" max="8760" name="first[{{ $p }}]" value="{{ old('first.' . $p, $hours[$p][0]) }}"
-                                   aria-label="{{ __('crm::deskset.first_hours') }}" class="w-24 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 tabular-nums"></td>
-                        <td><input type="number" min="1" max="8760" name="resolve[{{ $p }}]" value="{{ old('resolve.' . $p, $hours[$p][1]) }}"
-                                   aria-label="{{ __('crm::deskset.resolve_hours') }}" class="w-24 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 tabular-nums"></td>
+                        <td><x-ui.field cell numeric name="first[{{ $p }}]" id="crm-desk-setup-first-1-{{ $p }}" label="{{ __('crm::deskset.first_hours') }}" type="number" min="1" max="8760" value="{{ old('first.' . $p, $hours[$p][0]) }}" class="w-24 tabular-nums" /></td>
+                        <td><x-ui.field cell numeric name="resolve[{{ $p }}]" id="crm-desk-setup-resolve-2-{{ $p }}" label="{{ __('crm::deskset.resolve_hours') }}" type="number" min="1" max="8760" value="{{ old('resolve.' . $p, $hours[$p][1]) }}" class="w-24 tabular-nums" /></td>
                     </tr>
                 @endforeach
             </tbody>
