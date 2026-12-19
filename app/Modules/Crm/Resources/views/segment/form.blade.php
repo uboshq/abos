@@ -67,6 +67,17 @@
                 <x-ui.field :name="'rules[' . $days . ']'" :id="'rule-' . $days" type="number" min="1" max="3650"
                             :label="__('crm::segment.rule.' . $days)" :value="old('rules.' . $days, $now[$days] ?? null)" />
             @endforeach
+            {{-- ⭐ অন্য মডিউলের নিয়ম — যেমন বিউটির শেষ আসা, সেবা, খরচ (পরিকল্পনা ৭১; [[\App\Core\Contracts\ContributesSegmentRules]]) --}}
+            @foreach (($contributed ?? []) as $key => $r)
+                @if ($r['kind'] === 'choice')
+                    <x-ui.select :name="'rules[' . $key . ']'" :id="'rule-' . $key" :label="$r['label']"
+                                 :options="$r['options'] ?? []" :placeholder="__('crm::segment.any')"
+                                 :selected="old('rules.' . $key, $now[$key] ?? null)" />
+                @else
+                    <x-ui.field :name="'rules[' . $key . ']'" :id="'rule-' . $key" type="number" min="1" :step="$r['kind'] === 'money' ? 'any' : '1'"
+                                :label="$r['label']" :value="old('rules.' . $key, $now[$key] ?? null)" />
+                @endif
+            @endforeach
         </section>
 
         <div class="flex flex-wrap gap-2">

@@ -143,6 +143,12 @@ class SegmentController extends Controller implements HasMiddleware
             'rules.created_within_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
             'rules.bought_within_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
             'rules.not_bought_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
+            // ⭐ অন্য মডিউলের নিয়ম (পরিকল্পনা ৭১) — ধরন দেখে ([[Segments::contributedRules()]])
+            ...collect($this->segments->contributedRules($companyId))->mapWithKeys(fn (array $r, string $key): array => ['rules.'.$key => match ($r['kind']) {
+                'days' => ['nullable', 'integer', 'min:1', 'max:3650'],
+                'money' => ['nullable', 'numeric', 'gt:0', 'max:999999999'],
+                default => ['nullable', Rule::in(array_map('strval', array_keys($r['options'] ?? [])))],
+            }])->all(),
         ]);
 
         $rules = [];
@@ -181,6 +187,7 @@ class SegmentController extends Controller implements HasMiddleware
             'marks' => Mark::query()->where('is_active', true)->orderBy('name_en')->get()->mapWithKeys(fn (Mark $m) => [$m->id => $m->name()]),
             'tiers' => CustomerTier::query()->where('is_active', true)->orderBy('rank')->get()->mapWithKeys(fn (CustomerTier $t) => [$t->id => $t->name()]),
             'customers' => $picker,
+            'contributed' => $this->segments->contributedRules((int) CompanyContext::id()),
             'members' => collect(),
             'count' => null,
         ];

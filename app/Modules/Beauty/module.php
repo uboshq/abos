@@ -190,6 +190,11 @@ return [
         \App\Modules\Beauty\Customers\BeautyPersonalData::class,
     ],
 
+    /* ⭐ CRM-এর ভাগে বিউটির নিয়ম — শেষ আসা, হারিয়ে যাওয়া, সেবা, জীবনভর খরচ (পরিকল্পনা ৭১; [[BeautySegmentRules]]) */
+    'segment_rules' => [
+        \App\Modules\Beauty\Customers\BeautySegmentRules::class,
+    ],
+
     /* ⭐ পুরনো সেলুনের খাতা — অতিথি আর প্যাকেজের বাকি, Core-এর ইমপোর্টে (আগে দেখা, ভুল সারির তালিকা; পরিকল্পনা §৭-১৮, ১৯ ডিসেম্বর ২০২৬) */
     'imports' => [
         'beauty_guests' => \App\Modules\Beauty\Imports\GuestImporter::class,

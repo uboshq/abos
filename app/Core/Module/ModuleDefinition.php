@@ -551,6 +551,13 @@ final class ModuleDefinition
         public readonly array $personalData = [],
 
         /**
+         * ⭐ CRM-এর ভাগে এই মডিউলের নিয়ম ([[\App\Core\Contracts\ContributesSegmentRules]]; পরিকল্পনা ৭১, ১৯ ডিসেম্বর ২০২৬)।
+         *
+         * @var list<class-string<\App\Core\Contracts\ContributesSegmentRules>>
+         */
+        public readonly array $segmentRules = [],
+
+        /**
          * ⭐ পূর্বাভাসের উৎস — দিন ধরে ইতিহাস ([[ForecastSource]]); হিসাবের নিয়ম একটাই, [[ForecastEngine]]-এ।
          *
          * @var list<class-string<\App\Core\Engines\Forecast\ForecastSource>>
@@ -859,6 +866,7 @@ final class ModuleDefinition
             approvalFallbacks: self::validateApprovalFallbacks($raw['approval_fallbacks'] ?? [], $raw['approvals'] ?? [], $path),
             assistantTools: self::validateImplements($raw['assistant_tools'] ?? [], \App\Core\Engines\Assistant\AssistantTool::class, 'assistant tool', $path),
             personalData: self::validateImplements($raw['personal_data'] ?? [], \App\Core\Contracts\HoldsCustomerPersonalData::class, 'personal data holder', $path),
+            segmentRules: self::validateImplements($raw['segment_rules'] ?? [], \App\Core\Contracts\ContributesSegmentRules::class, 'segment rule provider', $path),
             forecasts: self::validateImplements($raw['forecasts'] ?? [], \App\Core\Engines\Forecast\ForecastSource::class, 'forecast source', $path),
             profile: self::validateImplements($raw['profile'] ?? [], \App\Core\Contracts\ContributesToAProfile::class, 'profile provider', $path),
             approvalRules: self::validateApprovalRules(

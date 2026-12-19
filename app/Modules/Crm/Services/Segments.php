@@ -23,6 +23,8 @@ use InvalidArgumentException;
  *   created_within_days, bought_within_days, not_bought_days।
  * - কেনার নিয়ম (bought_/not_bought_) Sales বন্ধ থাকলে চলে না — শুধু-CRM সংস্করণে বিক্রির খাতা নেই।
  * - বাতিল (retired) ভাগে নতুন প্রচারণা হয় না, কিন্তু পুরনো প্রচারণার হিসাব থাকে।
+ * - ⭐ অন্য মডিউলের নিয়ম (পরিকল্পনা ৭১) — যেমন বিউটির শেষ আসা/সেবা/খরচ ([[ContributesSegmentRules]], module.php `segment_rules`);
+ *   এখানে কেবল যাচাই আর জোড়া, প্রশ্নটা মডিউলের নিজের।
  */
 final class Segments
 {
@@ -32,6 +34,23 @@ final class Segments
 
     public function __construct(private readonly ModulesOn $modules) {}
 
+    /**
+     * ⭐ অন্য মডিউলের নিয়ম, ফর্মের জন্য — চাবি => লেবেল/ধরন/বাছাই।
+     *
+     * @return array<string, array{label: string, kind: string, options?: array<int|string, string>}>
+     */
+    public function contributedRules(int $companyId): array
+    {
+        $out = [];
+        foreach ($this->providers() as $provider) {
+            foreach ($provider->segmentRules($companyId) as $key => $rule) {
+                $out[$key] = $rule;
+            }
+        }
+
+        return $out;
+    }
+
     /** @param list<array{rule:string, value?:mixed}> $rules */
     public function save(int $companyId, string $name, string $kind, array $rules = [], ?int $by = null, ?Segment $segment = null): Segment
     {
@@ -39,11 +58,18 @@ final class Segments
         $this->mustBe($name !== '', 'A segment needs a name.');
         $this->mustBe(in_array($kind, ['dynamic', 'static'], true), "Unknown segment kind: {$kind}");
         $clean = [];
+        $theirs = $this->contributedRules($companyId);
         foreach ($rules as $rule) {
             $key = (string) ($rule['rule'] ?? '');
-            $this->mustBe(in_array($key, self::RULES, true), "Unknown segment rule: {$key}");
+            $this->mustBe(in_array($key, self::RULES, true) || isset($theirs[$key]), "Unknown segment rule: {$key}");
             $value = $rule['value'] ?? true;
-            if (str_ends_with($key, '_days')) {
+            if (isset($theirs[$key]) && $theirs[$key]['kind'] === 'money') {
+                $this->mustBe(is_numeric($value) && bccomp((string) $value, '0', 4) > 0, "{$key} needs an amount above 0.");
+                $value = bcadd((string) $value, '0', 4);
+            } elseif (isset($theirs[$key]) && $theirs[$key]['kind'] === 'choice') {
+                $this->mustBe(array_key_exists((string) $value, $theirs[$key]['options'] ?? []), "{$key} needs one of its choices.");
+                $value = (string) $value;
+            } elseif (str_ends_with($key, '_days')) {
                 $this->mustBe(is_numeric($value) && (int) $value > 0, "{$key} needs a number of days above 0.");
                 $value = (int) $value;
             }
@@ -128,6 +154,20 @@ final class Segments
             return;
         }
 
+        if (! in_array($rule, self::RULES, true)) {
+            // ⓘ অন্য মডিউলের নিয়ম — মডিউল এখন না থাকলে কেউ মেলে না
+            foreach ($this->providers() as $provider) {
+                if (array_key_exists($rule, $provider->segmentRules($companyId))) {
+                    $provider->applySegmentRule($query, $companyId, $rule, $value, $now);
+
+                    return;
+                }
+            }
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
         match ($rule) {
             'branch' => $query->where('customers.branch_id', (int) $value),
             'customer_type' => $query->where('customers.customer_type', (string) $value),
@@ -150,6 +190,38 @@ final class Segments
     private function buyers(int $companyId, CarbonImmutable $since): ?Builder
     {
         return app(CustomerSalesPapers::class)->buyersSince($companyId, $since->toDateString());
+    }
+
+    /**
+     * ⭐ ভাগে অন্য মডিউলের নিয়ম থাকলে সেই মডিউলের নিজের সম্মতিও "হ্যাঁ" কিনা — প্রচারণা পাঠানোর আগে ([[Campaigns::send()]])।
+     * ⓘ যেমন বিউটি: কিছু না বলা মানে বিজ্ঞাপন নয় ([[\App\Modules\Beauty\Customers\BeautySegmentRules::mayPromote()]])।
+     */
+    public function contributorsAllow(Segment $segment, int $customerId, string $channel): bool
+    {
+        if ($segment->kind !== 'dynamic') {
+            return true;
+        }
+        $used = array_map(fn ($r): string => (string) ($r['rule'] ?? ''), (array) $segment->rules);
+        foreach ($this->providers() as $provider) {
+            if (array_intersect($used, array_keys($provider->segmentRules((int) $segment->company_id))) !== [] && ! $provider->mayPromote($customerId, $channel)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** @return list<\App\Core\Contracts\ContributesSegmentRules> */
+    private function providers(): array
+    {
+        $out = [];
+        foreach (app(\App\Core\Module\ModuleRegistry::class)->all() as $module) {
+            foreach ($module->segmentRules as $class) {
+                $out[] = app($class);
+            }
+        }
+
+        return $out;
     }
 
     private function mustBe(bool $ok, string $message): void
