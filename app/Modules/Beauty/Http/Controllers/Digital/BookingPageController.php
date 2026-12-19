@@ -63,10 +63,29 @@ final class BookingPageController extends Controller
             'days' => $days, 'day' => $day,
             'starts' => $this->bookings->freeStarts($row['profile'], $services, $pro?->id, $day),
             'prices' => $this->catalog->prices($b, (int) $row['branch']->id, array_map(fn ($s) => (int) $s->id, $services)),
+            'policy' => $this->policy($row['profile']),
         ]);
     }
 
     /** D2 — hold the time and send the phone code */
+    /**
+     * Plan row 34 - what the customer accepts before holding a time: the branch's cancel window (bw_branch_profiles,
+     * the same number the customer portal enforces) and the web deposit percent when one is asked.
+     *
+     * @return array{window_hours: int|null, window_minutes: int, deposit_percent: string|null}
+     */
+    private function policy(\App\Modules\Beauty\Models\BranchProfile $profile): array
+    {
+        $window = (int) ($profile->cancel_window_min ?? 240);
+        $payLinks = app(\App\Modules\Beauty\Services\Digital\PayLinks::class);
+
+        return [
+            'window_hours' => $window % 60 === 0 ? intdiv($window, 60) : null,
+            'window_minutes' => $window,
+            'deposit_percent' => $payLinks->asksDeposit() ? (string) app(\App\Core\Services\SettingsService::class)->get('beauty.web_deposit_percent', '0') : null,
+        ];
+    }
+
     public function hold(Request $request, string $brand, string $branch): RedirectResponse
     {
         [$b, $row] = $this->branchOf($request, $branch);
@@ -78,7 +97,9 @@ final class BookingPageController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'phone' => ['required', 'string', 'max:20'],
             'website' => ['nullable', 'max:0'],
-        ]);
+            // plan row 34 - the branch's cancel window (and deposit) must be accepted before a time is held
+            'policy' => ['accepted'],
+        ], ['policy.accepted' => __('beauty::booking.refuse.policy')]);
         $services = $this->servicesAsked($b, (int) $row['branch']->id, $data['s']);
         abort_if($services === [] || count($services) !== count(array_unique($data['s'])), 422);
         $pro = $this->proAsked((int) $row['branch']->id, $data['pro'] ?? null);
@@ -93,6 +114,7 @@ final class BookingPageController extends Controller
         $appointment = $this->bookings->hold($row['profile'], $services, $pro?->id, $startsAt, $data['name'], $data['phone'], $request->session()->getId());
         // D6 - the channel that brought this booking (Book Now on Facebook / Instagram / Google, the website widget ...)
         app(\App\Modules\Beauty\Services\Digital\BookNowLinks::class)->stamp($request, $appointment);
+        $appointment->forceFill(['policy_accepted_at' => now()])->saveQuietly();
         $mine = (array) $request->session()->get(self::MINE, []);
         $request->session()->put(self::MINE, array_values(array_unique([...$mine, (string) $appointment->public_id])));
 

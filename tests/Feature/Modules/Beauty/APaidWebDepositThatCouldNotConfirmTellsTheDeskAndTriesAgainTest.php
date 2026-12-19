@@ -182,7 +182,7 @@ final class APaidWebDepositThatCouldNotConfirmTellsTheDeskAndTriesAgainTest exte
         $this->assertGreaterThan(0, (int) preg_match_all('/name="starts" value="([^"]+)"/', $html, $m));
         // a different time for every booking: the last offered one
         $this->post(route('beauty.public.book.hold', ['glow', $this->branch->public_id]), [
-            's' => [$this->cut->public_id], 'pro' => '', 'starts' => html_entity_decode(end($m[1])), 'name' => 'Sadia', 'phone' => $phone,
+            's' => [$this->cut->public_id], 'pro' => '', 'starts' => html_entity_decode(end($m[1])), 'name' => 'Sadia', 'phone' => $phone, 'policy' => '1',
         ])->assertRedirect();
         $booking = Appointment::query()->latest('id')->firstOrFail();
         $page = route('beauty.public.book.booking', ['glow', $this->branch->public_id, $booking->public_id]);
