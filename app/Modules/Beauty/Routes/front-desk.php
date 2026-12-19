@@ -20,7 +20,7 @@ use App\Modules\Beauty\TokenDoors\BeautyKioskDoor;
 use Illuminate\Support\Facades\Route;
 
 /*
- * ⭐ বিউটি — সামনের ডেস্ক (abos-64-এর ভাগ; B0 নকশা ৫)। ⓘ CO-র `Routes/web.php` এটা `require` করে —
+ * ⭐ বিউটি — সামনের ডেস্ক (abos-64-এর ভাগ; B0 নকশা 5)। ⓘ CO-র `Routes/web.php` এটা `require` করে —
  * ModuleServiceProvider কেবল web.php পড়ে, তাই নামের উপসর্গ "beauty." সেখান থেকেই বসে।
  */
 Route::middleware(['auth', 'can:beauty.queue.manage'])->prefix('beauty/queue')->name('queue.')->group(function () {
@@ -33,7 +33,7 @@ Route::middleware(['auth', 'can:beauty.queue.manage'])->prefix('beauty/queue')->
     Route::post('/{ticket:public_id}/leave', [QueueController::class, 'leave'])->whereUuid('ticket')->name('leave');
 });
 
-// ⭐ সেবা শেষে বিল (নমুনা ট্যাব ৫) — কাউন্টারে ধরে রাখা বিল + টিপ
+// ⭐ সেবা শেষে বিল (নমুনা ট্যাব 5) — কাউন্টারে ধরে রাখা বিল + টিপ
 Route::middleware(['auth', 'can:beauty.checkout'])->prefix('beauty/checkout')->name('checkout.')->group(function () {
     Route::get('/queue/{ticket:public_id}', [CheckoutController::class, 'create'])->whereUuid('ticket')->name('create');
     Route::post('/queue/{ticket:public_id}', [CheckoutController::class, 'store'])->whereUuid('ticket')->middleware('throttle:30,1,beauty-checkout')->name('store');
@@ -51,7 +51,7 @@ Route::middleware(['auth', 'can:beauty.appointment.update'])->prefix('beauty/tod
     Route::post('/{appointment}/move', [FrontDeskController::class, 'move'])->whereNumber('appointment')->middleware('throttle:60,1,beauty-today-move')->name('today.move');
 });
 
-// ⭐ সম্মতি ফর্ম (নমুনা ট্যাব ৮) — পাঠানো লাইনের ডেস্ক থেকে; ছাঁচ বদল আর গোপন উত্তর দেখা নিজের চাবিতে (কন্ট্রোলারে)
+// ⭐ সম্মতি ফর্ম (নমুনা ট্যাব 8) — পাঠানো লাইনের ডেস্ক থেকে; ছাঁচ বদল আর গোপন উত্তর দেখা নিজের চাবিতে (কন্ট্রোলারে)
 Route::middleware(['auth', 'can:beauty.queue.manage'])->prefix('beauty/consent')->name('consent.')->group(function () {
     Route::get('/', [ConsentController::class, 'index'])->name('index');
     Route::post('/forms', [ConsentController::class, 'saveForm'])->name('form.save');
@@ -95,7 +95,7 @@ Route::middleware(['auth', 'can:beauty.appointment.create'])->prefix('beauty/gro
 });
 
 // ⭐ শাখার ট্যাবলেটে নিজে চেক-ইন (abos-64): ডেস্ক নতুন চাবি দেয়; ট্যাবলেটের পাতা টোকেন-দরজার পেছনে (শাখার চাবি, রাখা কেবল sha256;
-//   কোম্পানি চালু, শাখা চালু, বিউটি চালু, লাইসেন্স — সব না-উত্তর ৪০৪)
+//   কোম্পানি চালু, শাখা চালু, বিউটি চালু, লাইসেন্স — সব না-উত্তর 404)
 Route::middleware(['auth', 'can:beauty.queue.manage'])->post('/beauty/kiosk/key', [KioskController::class, 'key'])
     ->middleware('throttle:10,1,beauty-kiosk-key')->name('kiosk.key');
 Route::group(['prefix' => 'salon/kiosk', 'as' => 'kiosk.', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
@@ -103,6 +103,11 @@ Route::group(['prefix' => 'salon/kiosk', 'as' => 'kiosk.', RefuseSwitchedOffScre
         ->middleware(['throttle:60,1,beauty-public-kiosk-view', TokenDoor::for(BeautyKioskDoor::class)])->name('show');
     Route::post('/{token}', [KioskController::class, 'checkIn'])->where('token', '[A-Za-z0-9]{40}')
         ->middleware(['throttle:20,1,beauty-public-kiosk', TokenDoor::for(BeautyKioskDoor::class)])->name('check_in');
+    // ⓘ ধাপ 2 — তালিকা থেকে "হ্যাঁ, আমি", বা ওয়াক-ইন টোকেন; ফোন আর বুকিং সেশনে (পাতায় নয়)
+    Route::post('/{token}/pick', [KioskController::class, 'pick'])->where('token', '[A-Za-z0-9]{40}')
+        ->middleware(['throttle:20,1,beauty-public-kiosk-pick', TokenDoor::for(BeautyKioskDoor::class)])->name('pick');
+    Route::post('/{token}/walk-in', [KioskController::class, 'walkIn'])->where('token', '[A-Za-z0-9]{40}')
+        ->middleware(['throttle:10,1,beauty-public-kiosk-walk-in', TokenDoor::for(BeautyKioskDoor::class)])->name('walk_in');
 });
 
 // ⭐ সেবার পরের নোট আর আগে/পরের ছবি (abos-64, B3): লেখা — রিসেপশন বা লাইনের নিজের কর্মী (নিয়ন্ত্রকে); ছবি private disk থেকে

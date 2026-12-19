@@ -29,15 +29,42 @@
                 @endif
                 <div><x-ui.button :href="$home">{{ __('beauty::foh.kiosk.next_guest') }}</x-ui.button></div>
             </section>
+        @elseif ($step && $step['rows'] !== [])
+            {{-- ⓘ ধাপ 2: ঢাকা নাম আর সময় — "হ্যাঁ, আমি" চাপলে তবেই "এসেছেন"; বুকিংয়ের id সেশনে, এখানে কেবল সারির ক্রম --}}
+            <section data-kiosk-pick class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-6">
+                <h1 class="text-xl font-semibold">{{ __('beauty::foh.kiosk.pick_title') }}</h1>
+                <p class="text-(--color-ink-muted)">{{ __('beauty::foh.kiosk.pick_note') }}</p>
+                <x-ui.errors />
+                @foreach ($step['rows'] as $i => $row)
+                    <form method="POST" action="{{ $pickAction }}" class="flex items-center justify-between gap-3 border-t border-(--color-border) pt-3" data-kiosk-pick-row>
+                        @csrf
+                        <input type="hidden" name="pick" value="{{ $i }}">
+                        <span class="text-lg font-semibold tabular-nums">{{ $row['who'] }} · {{ $row['at'] }}</span>
+                        <x-ui.button type="submit" tone="primary">{{ __('beauty::foh.kiosk.yes_me') }}</x-ui.button>
+                    </form>
+                @endforeach
+                <div><x-ui.button :href="$home.'?new=1'" data-kiosk-start-over>{{ __('beauty::foh.kiosk.start_over') }}</x-ui.button></div>
+            </section>
         @else
             <h1 class="mb-1 text-2xl font-semibold">{{ __('beauty::foh.kiosk.title') }}</h1>
             <p class="mb-4 text-(--color-ink-muted)">{{ __('beauty::foh.kiosk.hint') }}</p>
             <x-ui.errors />
+            @if ($step)
+                {{-- ⓘ না মিললে কেবল "পাওয়া যায়নি" — কয়টা বা কার, কিছু নয় --}}
+                <section data-kiosk-none class="mb-4 space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" role="status">
+                    <h2 class="text-lg font-semibold">{{ __('beauty::foh.kiosk.not_found') }}</h2>
+                    <p class="text-(--color-ink-muted)">{{ __('beauty::foh.kiosk.not_found_note') }}</p>
+                    <form method="POST" action="{{ $walkInAction }}" data-kiosk-walk-in class="space-y-3">
+                        @csrf
+                        <x-ui.field name="name" :label="__('beauty::foh.kiosk.name')" :hint="__('beauty::foh.kiosk.name_hint')" autocomplete="off" />
+                        <x-ui.field name="services" :label="__('beauty::foh.kiosk.services')" :hint="__('beauty::foh.queue.services_hint')" autocomplete="off" />
+                        <x-ui.button type="submit" tone="primary">{{ __('beauty::foh.kiosk.take_token') }}</x-ui.button>
+                    </form>
+                </section>
+            @endif
             <form method="POST" action="{{ $action }}" data-kiosk-form class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 @csrf
                 <x-ui.field name="phone" :label="__('beauty::foh.kiosk.phone')" inputmode="tel" autocomplete="off" required />
-                <x-ui.field name="name" :label="__('beauty::foh.kiosk.name')" :hint="__('beauty::foh.kiosk.name_hint')" autocomplete="off" />
-                <x-ui.field name="services" :label="__('beauty::foh.kiosk.services')" :hint="__('beauty::foh.queue.services_hint')" autocomplete="off" />
                 <x-ui.button type="submit" tone="primary">{{ __('beauty::foh.kiosk.check_in') }}</x-ui.button>
             </form>
         @endif

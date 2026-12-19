@@ -37,30 +37,39 @@ final class BeautyKioskStore implements KioskStore
 
     public function __construct(private readonly NotificationService $notices) {}
 
-    public function todaysBooking(int $branchId, string $phone): ?array
+    public function bookingsNear(int $branchId, string $phone, CarbonImmutable $from, CarbonImmutable $to): array
     {
         $needle = DuplicateGuard::normalisePhone($phone);
         if (strlen($needle) < 9) {
-            return null;
+            return [];
         }
         $customers = Customer::query()->where('phone', 'like', '%'.$needle)->orderBy('id')->get(['id', 'phone'])
             ->filter(fn (Customer $c) => DuplicateGuard::normalisePhone($c->phone) === $needle)
             ->map(fn (Customer $c) => app(CustomerProfiles::class)->current((int) $c->id))->unique()->values()->all();
         if ($customers === []) {
-            return null;
+            return [];
         }
+        $names = Customer::query()->whereKey($customers)->get()->mapWithKeys(fn (Customer $c) => [(int) $c->id => (string) $c->name()]);
 
-        $tz = $this->tz($branchId);
-        $from = CarbonImmutable::now($tz)->startOfDay()->utc()->format('Y-m-d H:i:s');
-        $to = CarbonImmutable::now($tz)->endOfDay()->utc()->format('Y-m-d H:i:s');
-        $open = [BookingFlow::REQUESTED, BookingFlow::CONFIRMED];
-        $row = Appointment::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->where('branch_id', $branchId)
-            ->whereIn('customer_id', $customers)->whereBetween('starts_at', [$from, $to])
-            ->whereIn('state', [...$open, BookingFlow::ARRIVED, BookingFlow::IN_SERVICE])
-            ->orderByRaw('CASE WHEN state IN (?, ?) THEN 0 ELSE 1 END', $open)->orderBy('starts_at')->orderBy('id')
-            ->first(['id', 'state', 'customer_id']);
+        return Appointment::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->where('branch_id', $branchId)
+            ->whereIn('customer_id', $customers)
+            ->whereBetween('starts_at', [$from->utc()->format('Y-m-d H:i:s'), $to->utc()->format('Y-m-d H:i:s')])
+            ->whereIn('state', [BookingFlow::REQUESTED, BookingFlow::CONFIRMED, BookingFlow::ARRIVED, BookingFlow::IN_SERVICE])
+            ->orderBy('starts_at')->orderBy('id')->limit(5)->get(['id', 'state', 'customer_id', 'starts_at'])
+            ->map(fn (Appointment $a): array => [
+                'id' => (int) $a->id, 'state' => (string) $a->state,
+                'customer_id' => $a->customer_id !== null ? (int) $a->customer_id : null,
+                'name' => $a->customer_id !== null ? ($names[(int) $a->customer_id] ?? null) : null,
+                'starts_at' => CarbonImmutable::parse((string) $a->getRawOriginal('starts_at'), 'UTC'),
+            ])->values()->all();
+    }
 
-        return $row === null ? null : ['id' => (int) $row->id, 'state' => (string) $row->state, 'customer_id' => $row->customer_id !== null ? (int) $row->customer_id : null];
+    public function booking(int $bookingId): ?array
+    {
+        $a = Appointment::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->find($bookingId, ['id', 'state', 'customer_id', 'branch_id']);
+
+        return $a === null ? null : ['id' => (int) $a->id, 'state' => (string) $a->state,
+            'customer_id' => $a->customer_id !== null ? (int) $a->customer_id : null, 'branch_id' => (int) $a->branch_id];
     }
 
     public function requiredForms(int $bookingId): array
