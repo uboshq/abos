@@ -208,6 +208,28 @@ final class BeautyBackbarStore implements BackbarStore
         return $out;
     }
 
+    /**
+     * A cancelled bill: every service line it billed - the booking lines (own bill, else the booking's), else the walk-in
+     * ticket's lines - so all their back-bar goods go back on the shelf ([[giveBack()]], once each).
+     *
+     * @return list<array{line_id: ?int, ticket_id: ?int, seq: ?int}>
+     */
+    public function cancelledLines(int $invoiceId): array
+    {
+        $lines = AppointmentLine::query()->where('sales_invoice_id', $invoiceId)->orderBy('id')->pluck('id');
+        if ($lines->isEmpty()) {
+            $booking = Appointment::query()->where('sales_invoice_id', $invoiceId)->value('id');
+            $lines = $booking === null ? collect() : AppointmentLine::query()->where('appointment_id', $booking)->orderBy('id')->pluck('id');
+        }
+        if ($lines->isNotEmpty()) {
+            return $lines->map(fn ($id): array => ['line_id' => (int) $id, 'ticket_id' => null, 'seq' => null])->values()->all();
+        }
+        $ticket = QueueTicket::query()->withoutGlobalScope('user-branch')->where('sales_invoice_id', $invoiceId)->value('id');
+
+        return $ticket === null ? [] : array_map(fn (array $l): array => ['line_id' => null, 'ticket_id' => $l['ticket_id'], 'seq' => $l['seq']],
+            $this->ticketLines((int) $ticket));
+    }
+
     public function giveBack(array $key): int
     {
         $n = 0;

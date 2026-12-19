@@ -122,10 +122,28 @@ final class APackageShampooIsGivenAtTheBillAndCountedOffThePackageTest extends T
         ]);
     }
 
+    /**
+     * The cashier finishes the held bill on the counter - the real checkout route, with the lines as they stand and the
+     * money they come to (nothing when the package covered it all); a forceFill(CONFIRMED) here skipped the counter and the
+     * books (Abos CO, 19 Dec 2026).
+     */
     private function confirm(SalesInvoice $invoice): void
     {
-        $invoice->forceFill(['status' => DocumentStatus::CONFIRMED])->save();
-        event(\App\Modules\Sales\Events\InvoiceConfirmed::from($invoice->fresh()));
+        if ($invoice->fresh()->status !== DocumentStatus::DRAFT) { // a bill already done: the counter will not take it again, the event comes twice at most
+            event(\App\Modules\Sales\Events\InvoiceConfirmed::from($invoice->fresh()));
+
+            return;
+        }
+        app(\App\Core\Services\SettingsService::class)->set('sales.screen_pos', true);
+        $resumed = app(\App\Modules\Sales\Services\PosService::class)->resume($invoice->fresh());
+        $lines = $resumed->lines->map(fn ($l): array => ['product_id' => $l->product_id, 'qty' => (string) $l->qty, 'rate' => (string) $l->rate,
+            'discount' => (string) ($l->discount ?? '0')])->values()->all();
+        $total = (string) $resumed->fresh()->total;
+        $sum = $resumed->lines->reduce(fn (string $c, $l): string => bcadd($c, bcsub(bcmul((string) $l->qty, (string) $l->rate, 4), (string) ($l->discount ?? '0'), 4), 4), '0');
+        $total = bccomp($sum, $total, 4) > 0 ? $sum : $total; // a price put on a line pays for what the line now says
+        $this->post(route('sales.pos.checkout'), ['resumed_invoice_id' => $invoice->id, 'warehouse_id' => $this->warehouse, 'lines' => $lines]
+            + (bccomp($total, '0', 4) > 0 ? ['paid' => $total] : []))->assertSessionHasNoErrors();
+        $this->assertSame(DocumentStatus::CONFIRMED, $invoice->fresh()->status, 'confirmed through the counter');
     }
 
     private function shampooLine(SalesInvoice $invoice): SalesInvoiceLine
