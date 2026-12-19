@@ -92,9 +92,10 @@ final class CommerceDemoBuyers
         return OnlineOrder::query()->where('storefront_id', $shop->id)->where('note', 'demo:'.$n)->first();
     }
 
-    private function product(string $suffix): Product
+    /** ⓘ PHP turns a key like '12' into the integer 12 (only '01'-'09' stay strings) - so a code suffix may come as either */
+    private function product(int|string $suffix): Product
     {
-        return Product::query()->where('code', 'CDM-'.$suffix)->firstOrFail();
+        return Product::query()->where('code', 'CDM-'.str_pad((string) $suffix, 2, '0', STR_PAD_LEFT))->firstOrFail();
     }
 
     private function referral(Storefront $shop): int
