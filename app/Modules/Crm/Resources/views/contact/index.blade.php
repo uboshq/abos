@@ -9,7 +9,7 @@
         ['key' => 'email', 'label' => __('crm::contact.email'), 'width' => '13rem', 'render' => fn ($c) => $fieldGuard->email($c->email)],
         ['key' => 'of', 'label' => __('crm::contact.of'),
          'render' => fn ($c) => $c->customer_id !== null
-            ? new \Illuminate\Support\HtmlString('<a class="text-(--color-link) underline" href="'.e(route('customer.show', $c->customer_id)).'">'.e((string) $c->customer?->name()).'</a>')
+            ? new \Illuminate\Support\HtmlString('<a class="text-(--color-link) underline" href="'.e(route('customer.show', $c->customer_id)).'">'.e((string) $c->customer?->nameWithPoint()).'</a>')
             : new \Illuminate\Support\HtmlString('<a class="text-(--color-link) underline" href="'.e(route('sales.lead.show', $c->lead_id)).'">'.e(trim(($c->lead?->document_no ?? '').' · '.($c->lead?->name ?? ''))).'</a>')],
     ];
 @endphp

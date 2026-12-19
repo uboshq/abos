@@ -233,7 +233,7 @@ final class ReportBuilder
             ->orderByDesc($table.'.id')->paginate($perPage)->withQueryString();
     }
 
-    /** @return array{count: int, total: ?string} সব সারির মোট (পাতা নয়) */
+    /** @return array{count: int, total: ?string, field: ?string} সব সারির মোট (পাতা নয়); field — যে টাকার ঘরের যোগ */
     public function totals(array $s, User $user): array
     {
         $query = $this->query($s, $user);
@@ -243,6 +243,7 @@ final class ReportBuilder
         return [
             'count' => (clone $query)->count(),
             'total' => $money !== [] ? \App\Core\Support\Money::round((clone $query)->sum($table.'.'.$money[0]), 2) : null,
+            'field' => $money[0] ?? null,
         ];
     }
 

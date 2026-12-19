@@ -352,6 +352,7 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::get('/morning', [\App\Modules\Crm\Http\Controllers\MorningController::class, 'index'])->name('morning.index');
     /* ⭐ পঞ্চম ফাঁক ৩৪ — কোহর্ট */
     Route::get('/cohorts', [\App\Modules\Crm\Http\Controllers\CohortController::class, 'index'])->name('cohort.index');
+    Route::get('/cohorts/{month}', [\App\Modules\Crm\Http\Controllers\CohortController::class, 'month'])->where('month', '\d{4}-\d{2}')->name('cohort.month');
     Route::post('/outlets/settings', [\App\Modules\Crm\Http\Controllers\OutletController::class, 'settings'])->name('outlet.settings');
     /* ⭐ পঞ্চম ফাঁক ৩১ — আজকের কাজ */
     Route::get('/today', [TodayController::class, 'index'])->name('today.index');

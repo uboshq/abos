@@ -50,6 +50,8 @@ class RevenueController extends Controller implements HasMiddleware
             'from' => $from,
             'months' => $outlook['months'],
             'total' => $outlook['total'],
+            // ⓘ সব পাতার চুক্তির সময়ের-ভেতরের কিস্তি — তালিকার সর্বমোট (পাতা ভাগের আগের গোটা তালিকা থেকে)
+            'grand' => ['in_window' => $list->reduce(fn (string $c, array $d): string => bcadd($c, (string) $d['total'], 2), '0')],
             'rows' => new LengthAwarePaginator($list->forPage($page, $per)->values(), $list->count(), $per, $page,
                 ['path' => $request->url(), 'query' => $request->query()]),
         ]);

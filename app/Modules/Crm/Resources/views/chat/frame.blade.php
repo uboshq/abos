@@ -10,6 +10,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ $widget->name }}</title>
+    {{-- ⓘ app.css-এর পাতা-বদলের ফেড বাদ পড়লে কনসোলে ভুল নয় ([[ASkippedPageFadeNeverReachesTheConsoleTest]], ba3) --}}
+    <x-view-transition-quiet />
     @vite(['resources/css/base.css', 'resources/css/app.css'])
 </head>
 <body class="bg-(--color-surface-card)">

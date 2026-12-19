@@ -19,7 +19,7 @@
         <h2 class="text-sm font-semibold sm:col-span-2 xl:col-span-3">{{ __('crm::assignment.rule') }}</h2>
         @include('crm::assignment._rule-fields', ['rule' => $rule])
         <div class="sm:col-span-2 xl:col-span-3">
-            <x-ui.button type="submit" tone="primary">{{ __('crm::assignment.save') }}</x-ui.button>
+            <x-ui.form-actions :cancel="route('crm.assignment.index')" :save="__('crm::assignment.save')" />
         </div>
     </form>
 
@@ -31,34 +31,30 @@
         @if ($rule->members->isEmpty())
             <x-ui.empty-state :message="__('crm::assignment.no_members')" />
         @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::assignment.person') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::assignment.turn') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::assignment.max_open') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::assignment.open_now') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::assignment.keep') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($rule->members as $i => $m)
-                        <tr data-assignment-member="{{ $m->user_id }}">
-                            <td>
-                                <input type="hidden" name="members[{{ $i }}][user_id]" value="{{ $m->user_id }}">
-                                {{ $m->user?->name ?? '—' }}
-                            </td>
-                            <td><input type="number" min="0" max="9999" name="members[{{ $i }}][sort_order]" value="{{ $m->sort_order }}" aria-label="{{ __('crm::assignment.turn') }} — {{ $m->user?->name }}"></td>
-                            <td><input type="number" min="1" max="9999" name="members[{{ $i }}][max_open]" value="{{ $m->max_open }}" placeholder="{{ __('crm::assignment.no_limit') }}" aria-label="{{ __('crm::assignment.max_open') }} — {{ $m->user?->name }}"></td>
-                            <td class="text-right tabular-nums">{{ $open[$m->user_id] ?? 0 }}</td>
-                            <td>
-                                <input type="hidden" name="members[{{ $i }}][keep]" value="0">
-                                <input type="checkbox" name="members[{{ $i }}][keep]" value="1" checked aria-label="{{ __('crm::assignment.keep') }} — {{ $m->user?->name }}">
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            {{-- ⓘ সদস্যের ঘরগুলো ফর্মের ঘর (পালার ক্রম, সীমা, রাখা) — তালিকা নয়, তাই x-ui.field-এর সারি; মাথার লেখাই চোখের লেবেল,
+                 প্রতিটা ঘরের নিজের লেবেল পর্দা-পাঠকের জন্য (`cell`), ভুলের বার্তা ঘরের পাশে (ba3, 20 Dec 2026) --}}
+            <div class="grid grid-cols-[minmax(8rem,1fr)_7rem_8rem_6rem_5rem] items-center gap-x-3 gap-y-2 text-sm">
+                <span class="font-medium">{{ __('crm::assignment.person') }}</span>
+                <span class="font-medium">{{ __('crm::assignment.turn') }}</span>
+                <span class="font-medium">{{ __('crm::assignment.max_open') }}</span>
+                <span class="text-end font-medium">{{ __('crm::assignment.open_now') }}</span>
+                <span class="font-medium">{{ __('crm::assignment.keep') }}</span>
+                @foreach ($rule->members as $i => $m)
+                    <span data-assignment-member="{{ $m->user_id }}">
+                        <input type="hidden" name="members[{{ $i }}][user_id]" value="{{ $m->user_id }}">
+                        {{ $m->user?->name ?? '—' }}
+                    </span>
+                    <x-ui.field cell type="number" min="0" max="9999" name="members[{{ $i }}][sort_order]" id="member-turn-{{ $i }}" :error-key="'members.'.$i.'.sort_order'"
+                                :label="__('crm::assignment.turn').' — '.($m->user?->name ?? '')" :value="$m->sort_order" />
+                    <x-ui.field cell type="number" min="1" max="9999" name="members[{{ $i }}][max_open]" id="member-max-{{ $i }}" :error-key="'members.'.$i.'.max_open'"
+                                :placeholder="__('crm::assignment.no_limit')" :label="__('crm::assignment.max_open').' — '.($m->user?->name ?? '')" :value="$m->max_open" />
+                    <span class="text-end tabular-nums">{{ $open[$m->user_id] ?? 0 }}</span>
+                    <span>
+                        <input type="hidden" name="members[{{ $i }}][keep]" value="0">
+                        <input type="checkbox" name="members[{{ $i }}][keep]" value="1" checked aria-label="{{ __('crm::assignment.keep') }} — {{ $m->user?->name }}">
+                    </span>
+                @endforeach
+            </div>
         @endif
         <div class="mt-3 flex flex-wrap items-end gap-2">
             <x-ui.select name="add_user_id" :label="__('crm::assignment.add_person')" :options="array_diff_key($people, array_flip($rule->members->pluck('user_id')->all()))" :placeholder="__('crm::assignment.nobody')" />

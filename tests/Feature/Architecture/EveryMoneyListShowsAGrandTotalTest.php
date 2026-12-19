@@ -32,7 +32,6 @@ final class EveryMoneyListShowsAGrandTotalTest extends TestCase
         'Accounts/Resources/views/year-end/index.blade.php' => 'বছর-শেষের পূর্বরূপ — তালিকা নয়, একটা হিসাব',
         'Approval/Resources/views/limit/index.blade.php' => 'সইয়ের সীমা — প্রতিটা একটা দেয়াল, দেয়ালের যোগ অর্থহীন',
         'Commerce/Resources/views/free_delivery/index.blade.php' => 'ফ্রি ডেলিভারির নিয়ম — ন্যূনতম পণ্যমূল্য একটা দেয়াল, দেয়ালের যোগ অর্থহীন (সইয়ের সীমার একই কারণ)',
-        'Commerce/Resources/views/listing/index.blade.php' => 'অনলাইন পণ্যের তালিকা — বিক্রির দাম আর মজুদ, দামের যোগ অর্থহীন (Inventory-র পণ্য তালিকার একই কারণ)',
         'Finance/Resources/views/account-analysis/index.blade.php' => 'মাসের প্রারম্ভিক/সমাপনী স্থিতি — স্থিতির যোগ অর্থহীন',
         'Finance/Resources/views/carrier-labour/index.blade.php' => 'চলমান স্থিতির খতিয়ান — শেষ সারিটাই মোট',
         'Finance/Resources/views/hand-loan/index.blade.php' => 'উপরে নিজের স্থিতির ঘর (আমাদের পাওনা · আমাদের দেনা) — দুই দিকের টাকা এক যোগে মেলানো যায় না',
@@ -53,6 +52,9 @@ final class EveryMoneyListShowsAGrandTotalTest extends TestCase
         'Sales/Resources/views/commission/index.blade.php',
         // ⓘ আজকের বন্ধ শিফট — সারির নিজের "দেখুন" আগে থেকেই আছে ([[shift/partials/view]])
         'Sales/Resources/views/shift/index.blade.php',
+        // ⓘ CRM-এর মাসের কৃতিত্ব আর পূর্বাভাস (ba3, 20 Dec 2026) — সারি মানুষ, রেকর্ড নয়; খোলার পাতা নেই, দলের সর্বমোট আছে
+        'Crm/Resources/views/credit/index.blade.php',
+        'Crm/Resources/views/forecast/index.blade.php',
     ];
 
     public function test_every_money_list_has_a_grand_total_or_is_named_pending(): void

@@ -51,6 +51,9 @@ class OutletController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'on' => $board['on'],
             'view' => $view,
+            // ⭐ ABOS-এর তালিকার ছাঁচ (ba3, 20 Dec 2026) — বোর্ড মুহূর্তে গোনা (OutletBoard), তাই প্যানেল গোনা ছাড়া; ঘর পুরোনো `view` চাবিই
+            'filters' => \App\Core\ListFilter\Facets::panel([\App\Core\ListFilter\Facets::one('view', __('crm::outlet.title'),
+                collect(self::VIEWS)->mapWithKeys(fn (string $v) => [$v => __('crm::outlet.views.'.$v, ['n' => $this->board->setting('crm.outlet.quiet_days')])])->all(), $view)], $request),
             'rows' => $rows,
             'names' => $names,
             'categories' => $board['categories'],

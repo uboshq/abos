@@ -39,6 +39,8 @@ return [
     'when' => 'When',
     'what' => 'What',
     'paper' => 'Paper',
+    'open_ticket' => 'Open the complaint',
+    'open_deal' => 'Open the deal',
     'amount' => 'Amount',
     'about' => 'About',
     'cancelled' => 'Cancelled',

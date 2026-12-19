@@ -32,7 +32,9 @@
     <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 font-semibold">{{ __('crm::pipeline.changes') }}</h2>
         {{-- ⓘ সময়ের ভেতরে বদলানো ডিল — মুহূর্তে গোনা রিপোর্ট (PipelineInspection), ⋮ থেকে সুযোগ খোলা --}}
+        {{-- ⓘ শেষ সারি: সময়ের সব বদলানো ডিলের (সব পাতার) মূল্যের নিট বদল — PipelineInspection-এর গোনা, মূল্য-দেখার পাহারা মেনে --}}
         <x-ui.table :rows="$rows" :empty="__('crm::pipeline.no_changes')" :row-attributes="fn ($d) => ['data-deal' => $d['document_no']]"
+                    :totals="['value' => $fieldGuard->money($totals['net'])]" :totals-label="__('crm::pipeline.net_total')"
                     :view-url="fn ($d) => route('sales.opportunity.show', $d['id'])" :columns="[
             ['key' => 'deal', 'label' => __('crm::pipeline.deal'),
              'render' => fn ($d) => new \Illuminate\Support\HtmlString(e((string) $d['document_no']).'<span class=\'block text-xs text-(--color-ink-muted)\'>'.e((string) $d['title']).'</span>')],
@@ -41,13 +43,16 @@
             ['key' => 'stages', 'label' => __('crm::pipeline.stages'), 'wrap' => true, 'render' => fn ($d) => view('crm::pipeline.inspect-cell', ['d' => $d, 'part' => 'path', 'fieldGuard' => $fieldGuard])],
         ]" />
         <div class="mt-3"><x-ui.pager :rows="$rows" /></div>
+        <x-ui.list-totals :rows="$rows" />
     </section>
 
     <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-1 font-semibold">{{ __('crm::pipeline.velocity') }}</h2>
         <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('crm::pipeline.velocity_note') }}</p>
         {{-- ⓘ ধাপের গতি — হিসাবের রিপোর্ট, সারি ধাপ, রেকর্ড নয় --}}
-        <x-ui.table :rows="$velocity" :empty="__('crm::pipeline.no_stages')" :columns="[
+        {{-- ⓘ শেষ সারি: সব ধাপের ঢোকা, বেরোনো, এগোনো আর হারানো; গড় দিন আর হার যোগ হয় না --}}
+        <x-ui.table :rows="$velocity" :empty="__('crm::pipeline.no_stages')" :totals-label="__('crm::pipeline.velocity_total')"
+                    :totals="collect(['entered', 'left', 'forward', 'lost'])->mapWithKeys(fn ($k) => [$k => (string) collect($velocity)->sum($k)])->all()" :columns="[
             ['key' => 'stage', 'label' => __('crm::pipeline.stage'), 'render' => fn ($v) => $v['stage']],
             ['key' => 'entered', 'label' => __('crm::pipeline.entered'), 'numeric' => true, 'render' => fn ($v) => (string) $v['entered']],
             ['key' => 'left', 'label' => __('crm::pipeline.left'), 'numeric' => true, 'render' => fn ($v) => (string) $v['left']],

@@ -40,5 +40,6 @@
             ['key' => 'value', 'label' => __('crm::alert.value'), 'numeric' => true, 'width' => '9rem', 'render' => fn ($r) => $fieldGuard->money($r['deal']->estimated_value)],
         ]" />
         <div class="mt-3">{{ $rows->links() }}</div>
+        <x-ui.list-totals :rows="$rows" />
     </section>
 </x-layouts.app>

@@ -1,4 +1,16 @@
 {{-- ⭐ লিড বণ্টনের নিয়ম — তালিকা আর নতুন নিয়ম ([[AssignmentController]], [[LeadAssignment]]) --}}
+@php
+    $columns = [
+        ['key' => 'sort_order', 'label' => __('crm::assignment.sort_order'), 'numeric' => true, 'width' => '5rem', 'render' => fn ($r) => (string) $r->sort_order],
+        ['key' => 'name', 'label' => __('crm::assignment.name'),
+         'render' => fn ($r) => new \Illuminate\Support\HtmlString('<a class="text-(--color-link) underline" href="'.e(route('crm.assignment.edit', $r->public_id)).'">'.e($r->name).'</a>')],
+        ['key' => 'method', 'label' => __('crm::assignment.method'), 'render' => fn ($r) => $methods[$r->method] ?? $r->method],
+        ['key' => 'source', 'label' => __('crm::assignment.source'), 'render' => fn ($r) => $r->source ? ($sources[$r->source] ?? $r->source) : __('crm::assignment.any_source')],
+        ['key' => 'members', 'label' => __('crm::assignment.members'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($r) => (string) $r->members_count],
+        ['key' => 'state', 'label' => __('crm::assignment.state'), 'width' => '7rem',
+         'render' => fn ($r) => view('crm::partials.badge', ['tone' => $r->is_active ? 'success' : 'draft', 'text' => $r->is_active ? __('crm::assignment.on') : __('crm::assignment.off')])],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::assignment.title') }}</x-slot:title>
 
@@ -13,44 +25,21 @@
 
     <p data-assignment-totals class="mb-4 text-sm">{{ __('crm::assignment.totals', $totals) }}</p>
 
-    <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        @if ($rules->isEmpty())
-            <x-ui.empty-state :message="__('crm::assignment.none')" />
-        @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-right">{{ __('crm::assignment.sort_order') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::assignment.name') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::assignment.method') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::assignment.source') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::assignment.members') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::assignment.state') }}</th>
-                        <th scope="col" class="text-right"><span class="sr-only">{{ __('crm::assignment.toggle') }}</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($rules as $rule)
-                        <tr data-assignment-rule="{{ $rule->public_id }}">
-                            <td class="text-right tabular-nums">{{ $rule->sort_order }}</td>
-                            <td><a class="text-(--color-link) underline" href="{{ route('crm.assignment.edit', $rule->public_id) }}">{{ $rule->name }}</a></td>
-                            <td>{{ $methods[$rule->method] ?? $rule->method }}</td>
-                            <td>{{ $rule->source ? ($sources[$rule->source] ?? $rule->source) : __('crm::assignment.any_source') }}</td>
-                            <td class="text-right tabular-nums">{{ $rule->members_count }}</td>
-                            <td><x-ui.badge :tone="$rule->is_active ? 'success' : 'draft'">{{ $rule->is_active ? __('crm::assignment.on') : __('crm::assignment.off') }}</x-ui.badge></td>
-                            <td class="text-right">
-                                <form method="POST" action="{{ route('crm.assignment.toggle', $rule->public_id) }}">
-                                    @csrf
-                                    <x-ui.button type="submit" tone="secondary">{{ $rule->is_active ? __('crm::assignment.turn_off') : __('crm::assignment.turn_on') }}</x-ui.button>
-                                </form>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            <x-ui.pager :rows="$rules" />
-        @endif
-    </section>
+    <div class="mb-4">
+    {{-- ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), বার (কলাম), ⋮ থেকে খোলা আর চালু/বন্ধ, পাতা, সর্বমোট (ba3) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$filters" :title="__('crm::assignment.title')" :columns="$columns" :share="false" :print="false" :search="false" />
+        </form>
+        <x-ui.table :rows="$rules" :columns="$columns" :row-attributes="fn ($r) => ['data-assignment-rule' => $r->public_id]"
+                    :row-menu="fn ($r) => view('crm::assignment.row-menu', ['r' => $r])" :empty="__('crm::assignment.none')" />
+    </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$rules" /></div>
+    <x-ui.list-totals :rows="$rules" :columns="$columns" />
+    </div>
 
     <form method="POST" action="{{ route('crm.assignment.store') }}" data-boxed
           class="grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-2 xl:grid-cols-3">

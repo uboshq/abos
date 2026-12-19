@@ -9,6 +9,8 @@
         <meta http-equiv="refresh" content="15;url={{ $home }}">
     @endif
     <title>{{ __('beauty::foh.kiosk.title') }}</title>
+    {{-- ⓘ app.css-এর পাতা-বদলের ফেড বাদ পড়লে কনসোলে ভুল নয় ([[ASkippedPageFadeNeverReachesTheConsoleTest]], ba3) --}}
+    <x-view-transition-quiet />
     @vite(['resources/css/base.css', 'resources/css/app.css'])
 </head>
 <body class="min-h-screen bg-(--color-surface-app) text-(--color-ink)" data-beauty-kiosk>

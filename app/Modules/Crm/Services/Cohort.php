@@ -23,7 +23,9 @@ final class Cohort
     public function __construct(private readonly CustomerSalesFilters $sales) {}
 
     /**
-     * @return array{on: bool, months: list<string>, rows: list<array{month: string, size: int, cells: list<array{n: int, pct: int}|null>}>, totals: array{customers: int, came_back: int, pct: int}}
+     * ⓘ members — প্রতিটা দলের গ্রাহক (id => পরে আবার কিনেছেন কি না); দলের সারি থেকে খোলা তালিকা এটাই পড়ে (ba3, 20 Dec 2026)
+     *
+     * @return array{on: bool, months: list<string>, rows: list<array{month: string, size: int, cells: list<array{n: int, pct: int}|null>}>, totals: array{customers: int, came_back: int, pct: int}, members: array<string, array<int, bool>>}
      */
     public function build(int $span = 12, ?CarbonImmutable $today = null): array
     {
@@ -34,7 +36,7 @@ final class Cohort
         for ($m = $start; $m <= $today; $m = $m->addMonth()) {
             $months[] = $m->format('Y-m');
         }
-        $empty = ['on' => false, 'months' => $months, 'rows' => [], 'totals' => ['customers' => 0, 'came_back' => 0, 'pct' => 0]];
+        $empty = ['on' => false, 'months' => $months, 'rows' => [], 'totals' => ['customers' => 0, 'came_back' => 0, 'pct' => 0], 'members' => []];
 
         $data = $this->sales->monthsBought($start->toDateString(), $today->toDateString());
         if ($data === null) {
@@ -90,7 +92,13 @@ final class Cohort
             $rows[] = ['month' => $month, 'size' => $size, 'cells' => $cells];
         }
 
+        $members = [];
+        foreach ($cohortOf as $id => $month) {
+            $members[$month][$id] = isset($cameBack[$id]);
+        }
+
         return ['on' => true, 'months' => $months, 'rows' => $rows,
-            'totals' => ['customers' => $customers, 'came_back' => count($cameBack), 'pct' => $customers === 0 ? 0 : intdiv(count($cameBack) * 100, $customers)]];
+            'totals' => ['customers' => $customers, 'came_back' => count($cameBack), 'pct' => $customers === 0 ? 0 : intdiv(count($cameBack) * 100, $customers)],
+            'members' => $members];
     }
 }

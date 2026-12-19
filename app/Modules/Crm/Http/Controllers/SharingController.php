@@ -40,11 +40,20 @@ class SharingController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $rules = SharingRule::query()->inViewedBranch()->with(['fromTeam', 'toTeam'])->orderBy('id')
+        // ⭐ ABOS-এর তালিকার ছাঁচ (ba3, 20 Dec 2026) — চালু/বন্ধ আর দেখা/বদল প্যানেলে (গোনাসহ), সাজানো, পাতা
+        $list = fn () => SharingRule::query()->inViewedBranch();
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('active', __('crm::sharing.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
+            \App\Core\ListFilter\Columns::is('access', __('crm::sharing.access'), 'access', ['view' => __('crm::sharing.access_view'), 'edit' => __('crm::sharing.access_edit')]),
+        ]);
+        $query = $list()->with(['fromTeam', 'toTeam']);
+        $filters->apply($query, $request);
+        $rules = \App\Core\ListFilter\ListSort::apply($query, $request, ['oldest' => ['id', 'asc'], 'newest' => ['id', 'desc']])
             ->paginate(PerPage::of())->withQueryString();
 
         return view('crm::sharing.index', [
             'menu' => $this->menu->forUser($request->user()),
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
             'rules' => $rules,
             'totals' => [
                 'rules' => SharingRule::query()->inViewedBranch()->count(),

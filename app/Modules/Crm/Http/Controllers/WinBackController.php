@@ -37,10 +37,19 @@ class WinBackController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $since = CarbonImmutable::now()->subDays(30);
+        // ⭐ ABOS-এর তালিকার ছাঁচ (ba3, 20 Dec 2026) — চালু/বন্ধ প্যানেলে (গোনাসহ), সাজানো, পাতা; আবার-কেনার নিয়মের মতো
+        $list = fn () => WinBackRule::query()->inViewedBranch();
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('active', __('crm::winback.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
+        ]);
+        $query = $list();
+        $filters->apply($query, $request);
 
         return view('crm::winback.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'rules' => WinBackRule::query()->inViewedBranch()->orderBy('id')->paginate(PerPage::of())->withQueryString(),
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
+            'rules' => \App\Core\ListFilter\ListSort::apply($query, $request, ['oldest' => ['id', 'asc'], 'newest' => ['id', 'desc']])
+                ->paginate(PerPage::of())->withQueryString(),
             'totals' => [
                 'rules' => WinBackRule::query()->inViewedBranch()->count(),
                 'active' => WinBackRule::query()->inViewedBranch()->where('is_active', true)->count(),
