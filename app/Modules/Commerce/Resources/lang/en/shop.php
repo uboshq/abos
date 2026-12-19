@@ -129,4 +129,5 @@ return [
     ],
     'robots_txt' => 'robots.txt for search engines',
     'robots_txt_hint' => 'Leave empty for the safe default. Only User-agent, Allow, Disallow, Crawl-delay and Sitemap lines are kept. A shop that is not live always says Disallow: /.',
+    'new_buyers_blocked' => 'New buyers cannot order: no online payment gateway is on, so the only way to pay is cash on delivery, and a new buyer\'s starting credit limit is 0, so the limit refuses it. Turn on a gateway, or set "Starting credit limit for a new online buyer" in the settings.',
 ];

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Services;
 
 use App\Core\Services\SettingsService;
-use App\Core\Support\Money;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\Money;
 use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\Storefront;
@@ -238,6 +238,9 @@ final class OnlineOrders
                 'buyer_bin' => ($bin = BuyerBin::normalize(isset($data['buyer_bin']) ? (string) $data['buyer_bin'] : null)) !== null && BuyerBin::valid($bin) ? $bin : null,
                 'created_by' => auth()->id(),
             ]);
+
+            // ⭐ দোকানের রাখা দর — বিলে মান দাম এটাই, আদেশে কেউ হাতে বদলালে নয় ([[ShopAgreedRates]], CO 20 Dec 2026)
+            $online->forceFill(['placed_rates' => ShopAgreedRates::snapshot($order)])->save();
 
             if ($freeRule !== null) {
                 $online->auditAction('free_delivery', (string) __('commerce::free_delivery.line', ['code' => $freeRule->code()]).' — '.Money::format($waived, 2));
