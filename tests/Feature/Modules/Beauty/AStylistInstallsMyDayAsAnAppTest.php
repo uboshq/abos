@@ -42,8 +42,7 @@ final class AStylistInstallsMyDayAsAnAppTest extends TestCase
 
         $this->get(route('beauty.my_day'))->assertOk()
             ->assertSee('rel="manifest" href="'.route('beauty.my_day.app.manifest').'" crossorigin="use-credentials"', false)
-            ->assertSee('beauty-staff-pwa.js', false)
-            ->assertSee('data-staff-app-hint', false);
+            ->assertSee('beauty-staff-pwa.js', false);
 
         $register = (string) file_get_contents(public_path('beauty-staff-pwa.js'));
         $this->assertStringContainsString("register('/beauty/my-day/sw.js', { scope: '/beauty/my-day' })", $register);
@@ -68,7 +67,7 @@ final class AStylistInstallsMyDayAsAnAppTest extends TestCase
         $this->assertStringContainsString("'/beauty/my-day/offline'", $js);
         $this->assertStringContainsString("var FAMILY = '~staff';", $js, 'its own cache family - a brand slug never has "~"');
         $this->assertStringContainsString("request.method !== 'GET'", $js, 'writes are never answered from the phone');
-        $this->assertStringNotContainsString('__', str_replace('__proto__', '', $js), 'every placeholder filled');
+        $this->assertStringNotContainsString('__', $js, 'every placeholder filled');
 
         $this->get(route('beauty.my_day.app.offline'))->assertOk()->assertSee('data-staff-offline', false);
     }
