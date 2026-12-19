@@ -82,7 +82,7 @@
             <p role="status" data-people-cut class="mb-2 rounded-(--radius-field) bg-(--color-badge-pending-bg) px-3 py-2 text-xs text-(--color-badge-pending-ink)">{{ __('crm::event.people_cut', ['n' => \App\Modules\Crm\Http\Controllers\EventController::PEOPLE_MAX]) }}</p>
         @endif
         <div data-event-people>
-            <x-ui.table :rows="$people" :columns="$peopleColumns" :empty="__('crm::event.nobody')" />
+            <x-ui.table :rows="$people" :columns="$peopleColumns" :view-url="fn ($p) => $p->lead_id && auth()->user()?->can('sales.lead.view') ? route('sales.lead.show', $p->lead_id) : null" :empty="__('crm::event.nobody')" />
         </div>
     </section>
 </x-layouts.app>

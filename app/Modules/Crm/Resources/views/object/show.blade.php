@@ -50,7 +50,7 @@
         @if ($cut)
             <p role="status" data-records-cut class="mb-2 rounded-(--radius-field) bg-(--color-badge-pending-bg) px-3 py-2 text-xs text-(--color-badge-pending-ink)">{{ __('crm::object.cut', ['n' => $cut]) }}</p>
         @endif
-        <x-ui.table :rows="$rows" :columns="$columns" :empty="__('crm::object.no_records')" />
+        <x-ui.table :rows="$rows" :columns="$columns" :view-url="fn ($r) => $canWrite ? route('crm.object.edit', [$kind->id, $r->id]) : null" :empty="__('crm::object.no_records')" />
     </section>
 
     @if ($canWrite && $kind->is_active)

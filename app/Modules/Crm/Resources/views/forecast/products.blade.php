@@ -1,7 +1,9 @@
 {{--
     ⭐ CRM দ্বিতীয় ফাঁক ৮ — পণ্য ধরে পাইপলাইন আর পূর্বাভাস। নিয়ম [[Forecasts::byProduct()]]-এ; এখানে কেবল চেহারা।
 --}}
-@php($ym = $month->format('Y-m'))
+@php
+    $ym = $month->format('Y-m');
+@endphp
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::forecast.products_title') }}</x-slot:title>
@@ -23,39 +25,25 @@
     @if ($rows === [])
         <x-ui.empty-state :message="__('crm::forecast.none_products')" />
     @else
-        <div class="overflow-x-auto">
-            <table class="ui-list w-full text-sm" data-forecast-products>
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-start">{{ __('crm::forecast.product') }}</th>
-                        <th scope="col" class="text-end">{{ __('crm::forecast.qty') }}</th>
-                        <th scope="col" class="text-end">{{ __('crm::forecast.deals') }}</th>
-                        @foreach ($cols as $col)
-                            <th scope="col" class="text-end">{{ __('crm::forecast.col.' . $col) }}</th>
-                        @endforeach
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($rows as $productId => $row)
-                        <tr>
-                            <td>{{ $productId === 0 ? __('crm::forecast.no_product') : ($names[$productId] ?? '-') }}</td>
-                            <td class="text-end tabular-nums">{{ $productId === 0 ? '-' : rtrim(rtrim(number_format($row['qty'], 4, '.', ','), '0'), '.') }}</td>
-                            <td class="text-end tabular-nums">{{ $row['deals'] }}</td>
-                            @foreach ($cols as $col)
-                                <td class="text-end"><x-ui.amount :value="$row[$col]" dash-on-zero /></td>
-                            @endforeach
-                        </tr>
-                    @endforeach
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <th scope="row" colspan="3" class="text-start">{{ __('crm::forecast.total') }}</th>
-                        @foreach ($cols as $col)
-                            <td class="text-end font-semibold"><x-ui.amount :value="$totals[$col]" dash-on-zero /></td>
-                        @endforeach
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
+        @php
+            $money = fn ($v) => $v === null || bccomp((string) $v, '0', 2) === 0 ? '-' : \App\Core\Support\Money::format($v);
+            $productRows = collect($rows)->map(fn ($row, $productId) => $row + ['product_id' => (int) $productId])->values();
+            $columns = array_merge([
+                ['key' => 'product', 'label' => __('crm::forecast.product'), 'render' => fn ($r) => $r['product_id'] === 0 ? __('crm::forecast.no_product') : ($names[$r['product_id']] ?? '-')],
+                ['key' => 'qty', 'label' => __('crm::forecast.qty'), 'numeric' => true, 'width' => '7rem',
+                 'render' => fn ($r) => $r['product_id'] === 0 ? '-' : rtrim(rtrim(number_format((float) $r['qty'], 4, '.', ','), '0'), '.')],
+                ['key' => 'deals', 'label' => __('crm::forecast.deals'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($r) => (string) $r['deals']],
+            ], array_map(fn ($col) => ['key' => 'c_'.$col, 'label' => __('crm::forecast.col.'.$col), 'numeric' => true, 'render' => fn ($r) => $money($r[$col])], $cols));
+        @endphp
+        {{-- ⓘ পণ্য ধরে পূর্বাভাস — হিসাবের রিপোর্ট ([[Forecasts::byProduct()]]), সারি পণ্য, রেকর্ড নয়; সর্বমোট নিচে --}}
+        <section data-boxed data-forecast-products class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <x-ui.table :rows="$productRows" :columns="$columns" :empty="__('crm::forecast.none_products')" />
+            <dl class="flex flex-wrap justify-end gap-x-6 gap-y-1 border-t border-(--color-border) px-4 py-2 text-sm">
+                <dt class="font-semibold">{{ __('crm::forecast.total') }}</dt>
+                @foreach ($cols as $col)
+                    <dd><span class="text-(--color-ink-muted)">{{ __('crm::forecast.col.' . $col) }}</span> <b class="tabular-nums">{{ $money($totals[$col]) }}</b></dd>
+                @endforeach
+            </dl>
+        </section>
     @endif
 </x-layouts.app>
