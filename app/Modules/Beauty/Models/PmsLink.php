@@ -7,7 +7,9 @@ namespace App\Modules\Beauty\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Modules\Customer\Models\Customer;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * ⭐ বিউটি শাখার হোটেল-PMS সংযোগ (পরিকল্পনার সারি 95; [[\App\Modules\Beauty\Pms\RoomCharges]]) — শাখাপ্রতি একটা, ডিফল্ট বন্ধ।
@@ -47,5 +49,15 @@ class PmsLink extends Model
     public function nameWithPoint(): string
     {
         return 'PMS · '.(string) \App\Models\Branch::query()->whereKey($this->branch_id)->value('name_en');
+    }
+
+    /**
+     * The hotel (a customer) the spa bills go to. Company wall (and dealer wall), no branch wall.
+     *
+     * @return BelongsTo<Customer, $this>
+     */
+    public function hotel(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'hotel_customer_id');
     }
 }

@@ -132,7 +132,7 @@ final class ReportController extends Controller implements HasMiddleware
         }
 
         if ($tab === 'guests') {
-            $rows = $this->named($reports->guests($to, $branches));
+            $rows = $reports->named($reports->guests($to, $branches));
             $view['sort'] = $this->sortRows($rows, $request, ['value' => ['value', true], 'visits' => ['visits', true], 'last' => ['last', true], 'customer' => ['customer', false]]);
             $this->capture(__('beauty::report.tab.guests'), __('beauty::report.as_on', ['day' => $to->format('d/m/Y')]), $branchName, $this->guestsTable($rows));
 
@@ -342,22 +342,6 @@ final class ReportController extends Controller implements HasMiddleware
             (string) $t['came_back'], \App\Modules\Beauty\Reports\BeautyReports::percent($t['came_back'], $t['guests']).'%']];
     }
 
-    /**
-     * অতিথির নাম আর পাতার চাবি — এক প্রশ্নে, কোম্পানির ভেতরে।
-     *
-     * @param  list<array<string, mixed>>  $rows
-     * @return list<array<string, mixed>>
-     */
-    private function named(array $rows): array
-    {
-        $people = \App\Modules\Customer\Models\Customer::query()->where('company_id', CompanyContext::id())
-            ->whereIn('id', array_column($rows, 'customer_id'))->get()->keyBy('id');
-
-        return array_map(fn (array $r): array => [...$r,
-            'customer' => ($p = $people->get($r['customer_id'])) !== null ? $p->name() : '—',
-            'customer_key' => $p?->public_id,
-        ], $rows);
-    }
 
     /**
      * @param  list<array<string, mixed>>  $rows

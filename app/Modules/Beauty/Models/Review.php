@@ -9,7 +9,9 @@ use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\ScopedToUserBranch;
 use Illuminate\Database\Eloquent\Builder;
+use App\Modules\Customer\Models\Customer;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * ⭐ বিউটি B4 — ভিজিটের পরে গ্রাহকের মতামত: ১–৫ তারা আর মন্তব্য, একবারই ([[\App\Modules\Beauty\Retention\Reviews]])।
@@ -49,5 +51,15 @@ class Review extends Model
     public function scopeAnswered(Builder $q): void
     {
         $q->whereNotNull('answered_at');
+    }
+
+    /**
+     * The guest who answered. Company wall (and dealer wall), no branch wall.
+     *
+     * @return BelongsTo<Customer, $this>
+     */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'customer_id');
     }
 }

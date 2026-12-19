@@ -529,6 +529,23 @@ final class BeautyReports
         return CarbonImmutable::instance($t)->setTimezone((string) config('app.timezone'));
     }
 
+    /**
+     * The guest report's rows with the guest's name and public key, read once for the page (company wall).
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    public function named(array $rows): array
+    {
+        $people = \App\Modules\Customer\Models\Customer::query()->where('company_id', $this->company())
+            ->whereIn('id', array_column($rows, 'customer_id'))->get()->keyBy('id');
+
+        return array_map(fn (array $r): array => [...$r,
+            'customer' => ($p = $people->get($r['customer_id'])) !== null ? $p->name() : '—',
+            'customer_key' => $p?->public_id,
+        ], $rows);
+    }
+
     private function company(): int
     {
         return (int) CompanyContext::id();

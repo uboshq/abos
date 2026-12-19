@@ -44,8 +44,8 @@ final class WaitlistController extends Controller
         $q = trim((string) $request->query('q', ''));
         $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $q).'%';
         $list = WaitlistEntry::query()->where('branch_id', $branch)
-            ->when($q !== '', fn ($w) => $w->whereIn('customer_id', \App\Modules\Customer\Models\Customer::query()
-                ->where(fn ($x) => $x->where('name_en', 'like', $like)->orWhere('name_bn', 'like', $like)->orWhere('phone', 'like', $like))->select('id')))
+            ->when($q !== '', fn ($w) => $w->whereHas('customer',
+                fn ($x) => $x->where(fn ($x) => $x->where('name_en', 'like', $like)->orWhere('name_bn', 'like', $like)->orWhere('phone', 'like', $like))))
             ->tap(fn ($w) => ListSort::apply($w, $request, WaitlistListFilters::SORTS));
         // ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026) — অবস্থার ছাঁকনি আগে থেকে "অপেক্ষায়" ([[WaitlistListFilters]])
         $filters = WaitlistListFilters::set($tz);
@@ -61,7 +61,7 @@ final class WaitlistController extends Controller
             'q' => $q,
             'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'offers' => $offers,
-            'customers' => \App\Modules\Customer\Models\Customer::query()->whereIn('id', $rows->pluck('customer_id')->filter())->get()->keyBy('id'),
+            'customers' => $rows->getCollection()->load('customer')->pluck('customer')->filter()->keyBy('id'),
             'services' => Service::query()->where('active', true)->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn']),
             'professionals' => Professional::query()->where('active', true)->orderBy('display_name')->get(['id', 'display_name']),
         ]);

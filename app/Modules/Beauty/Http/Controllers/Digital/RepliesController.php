@@ -13,7 +13,6 @@ use App\Core\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\InboundReply;
-use App\Modules\Customer\Models\Customer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -58,7 +57,8 @@ final class RepliesController extends Controller
             'filters' => Panel::of($filters, $base, $request),
             'sortOptions' => collect(self::SORTS)->keys()->mapWithKeys(fn ($k) => [$k => __('core.list_sort.'.$k)])->all(),
             'bookings' => Appointment::query()->whereIn('id', $rows->pluck('appointment_id')->filter())->get()->keyBy('id'),
-            'customers' => Customer::query()->whereIn('id', $rows->pluck('customer_id')->filter())->get()->keyBy('id'),
+            // the guests through each reply (company wall, no branch wall)
+            'customers' => $rows->getCollection()->load('customer')->pluck('customer')->filter()->keyBy('id'),
         ]);
     }
 

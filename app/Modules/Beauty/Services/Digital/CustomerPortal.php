@@ -143,6 +143,12 @@ final class CustomerPortal
         return Customer::query()->whereKey($id)->where('is_active', true)->exists() ? $id : null;
     }
 
+    /** the signed-in guest's own row - the id comes from the proved phone (RequiresTheProvedPhone), never from the request */
+    public function guest(int $customerId): Customer
+    {
+        return Customer::query()->findOrFail($customerId);
+    }
+
     /** @return Collection<int, Appointment> own bookings still to come (soonest first) */
     public function upcoming(int $customerId): Collection
     {
