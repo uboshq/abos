@@ -1374,7 +1374,12 @@ final class PosService
              * আর আদায়ের সেবা প্রধান নগদ কাউন্টার বেছে নেয়। সেই
              * ভাগটাও এখানে নগদ হিসেবেই গোনা হয়।
              */
-            $isCash = $part['method'] === null || $part['method']->isCash();
+            /*
+             * ⭐ নগদ-ধরনের উপায়ও নগদ — খাতহীন `cash` ধরন ([[PaymentMethod::isCashKind()]]; CO, ২০ ডিসেম্বর ২০২৬: নতুন কোম্পানির CASH
+             *   খাতহীন বসে, তাই `isCash()` false আর তার ভাগ থেকে ফেরত দেওয়া যেত না — "ফেরত দিতে হলে নগদের ভাগ লাগবে")। ⓘ এমন ভাগের
+             *   টাকা ক্যাশিয়ারের টিলে যায় ([[moneyAccountOf()]]), তাই ফেরতও ড্রয়ার থেকে। ⛔ ব্যাংক/MFS/কার্ড আগের মতোই নয়।
+             */
+            $isCash = $part['method'] === null || $part['method']->isCashKind();
 
             if (! $isCash || bccomp($part['amount'], $change, 4) < 0) {
                 continue;
