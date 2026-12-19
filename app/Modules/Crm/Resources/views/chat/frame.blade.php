@@ -47,12 +47,12 @@
                        placeholder="{{ __('crm::chat.your_name') }}"
                        class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm">
             </label>
-            <label class="block">
-                <span class="sr-only">{{ __('crm::chat.message') }}</span>
-                <textarea data-chat-body name="body" rows="2" maxlength="{{ \App\Modules\Crm\Services\LiveChat::MAX_BODY }}" required
+            <div class="block">
+                <label for="crm-chat-frame-body" class="sr-only">{{ __('crm::chat.message') }}</label>
+                <textarea id="crm-chat-frame-body" data-chat-body name="body" rows="2" maxlength="{{ \App\Modules\Crm\Services\LiveChat::MAX_BODY }}" required
                           placeholder="{{ __('crm::chat.message') }}"
                           class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm"></textarea>
-            </label>
+            </div>
             <p data-chat-error role="alert" class="hidden text-xs text-(--color-danger)"></p>
             <x-ui.button type="submit" tone="primary">{{ __('crm::chat.send') }}</x-ui.button>
         </form>

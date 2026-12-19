@@ -66,12 +66,12 @@
                                              :placeholder="__('crm::inbox.canned_pick')" :selected="old('canned_reply_id')"
                                              :hint="__('crm::inbox.canned_hint')" />
                             @endif
-                            <label class="block">
-                                <span class="mb-1 block text-sm font-medium">{{ __('crm::inbox.reply') }}</span>
-                                <textarea name="body" rows="3" maxlength="5000"
+                            <div class="block">
+                                <label for="crm-inbox-show-body" class="mb-1 block text-sm font-medium">{{ __('crm::inbox.reply') }}</label>
+                                <textarea id="crm-inbox-show-body" name="body" rows="3" maxlength="5000"
                                           class="w-full rounded-(--radius-field) border border-(--color-border)
                                                  bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('body') }}</textarea>
-                            </label>
+                            </div>
                             <x-ui.button type="submit" tone="primary">{{ __('crm::inbox.send_reply') }}</x-ui.button>
                         </form>
                     @else
@@ -82,13 +82,13 @@
 
                     <form method="POST" action="{{ route('crm.inbox.note', $conversation->id) }}" class="mt-4 space-y-2">
                         @csrf
-                        <label class="block">
-                            <span class="mb-1 block text-sm font-medium">{{ __('crm::inbox.note') }}</span>
-                            <textarea name="note" rows="2" maxlength="5000" required
+                        <div class="block">
+                            <label for="crm-inbox-show-note" class="mb-1 block text-sm font-medium">{{ __('crm::inbox.note') }}</label>
+                            <textarea id="crm-inbox-show-note" name="note" rows="2" maxlength="5000" required
                                       class="w-full rounded-(--radius-field) border border-(--color-border)
                                              bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('note') }}</textarea>
                             <span class="mt-1 block text-xs text-(--color-ink-muted)">{{ __('crm::inbox.note_hint') }}</span>
-                        </label>
+                        </div>
                         <x-ui.button type="submit" tone="secondary">{{ __('crm::inbox.add_note') }}</x-ui.button>
                     </form>
                 @endif

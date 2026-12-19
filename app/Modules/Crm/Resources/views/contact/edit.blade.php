@@ -12,8 +12,6 @@
         @csrf
         @method('PUT')
         @include('crm::contact.fields', ['contact' => $contact, 'prefix' => 'contact-edit', 'bosses' => $bosses])
-        <div class="sm:col-span-2">
-            <x-ui.button type="submit" tone="primary">{{ __('crm::contact.save') }}</x-ui.button>
-        </div>
+        <x-ui.form-actions class="sm:col-span-2" :save="__('crm::contact.save')" />
     </form>
 </x-layouts.app>

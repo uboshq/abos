@@ -92,11 +92,11 @@
             <x-ui.select name="network" :label="__('crm::social.network')" :hint="__('crm::social.network_limits')" required
                          :options="collect(\App\Modules\Crm\Services\SocialPosts::NETWORKS)->mapWithKeys(fn ($n, $k) => [$k => __('crm::social.networks.' . $k) . ($readyOn[$k] ? '' : ' — ' . __('crm::social.not_joined'))])->all()"
                          :selected="old('network', 'facebook')" />
-            <label class="block sm:col-span-2">
-                <span class="mb-1 block text-sm font-medium">{{ __('crm::social.message') }}</span>
-                <textarea name="message" rows="5" maxlength="5000" required
+            <div class="block sm:col-span-2">
+                <label for="crm-social-index-message" class="mb-1 block text-sm font-medium">{{ __('crm::social.message') }}</label>
+                <textarea id="crm-social-index-message" name="message" rows="5" maxlength="5000" required
                           class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('message') }}</textarea>
-            </label>
+            </div>
             <x-ui.field name="link" type="url" :label="__('crm::social.link')" :value="old('link')" />
             <x-ui.field name="publish_at" type="datetime-local" :label="__('crm::social.when')" :hint="__('crm::social.asap')" :value="old('publish_at')" />
             @if ($branches !== [])

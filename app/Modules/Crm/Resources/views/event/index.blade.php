@@ -53,11 +53,11 @@
             <x-ui.field name="place" :label="__('crm::event.place')" :value="old('place')" />
             <x-ui.field name="online_link" :label="__('crm::event.online_link')" :value="old('online_link')" />
             <x-ui.field name="seats" type="number" min="1" :label="__('crm::event.seats')" :value="old('seats')" />
-            <label class="block sm:col-span-2">
-                <span class="mb-1 block text-sm font-medium">{{ __('crm::event.about') }}</span>
-                <textarea name="about" rows="4" maxlength="3000"
+            <div class="block sm:col-span-2">
+                <label for="crm-event-index-about" class="mb-1 block text-sm font-medium">{{ __('crm::event.about') }}</label>
+                <textarea id="crm-event-index-about" name="about" rows="4" maxlength="3000"
                           class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('about') }}</textarea>
-            </label>
+            </div>
             <div class="sm:col-span-2">
                 <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
             </div>

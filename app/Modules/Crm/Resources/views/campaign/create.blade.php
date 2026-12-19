@@ -37,18 +37,18 @@
                 <x-ui.field name="subject" :label="__('crm::campaign.subject')" :value="old('subject')" />
             @endif
 
-            <label class="block sm:col-span-2 xl:col-span-3">
-                <span class="mb-1 block text-sm font-medium">{{ __('crm::campaign.body') }}</span>
-                <textarea name="body" rows="4" maxlength="5000" required
+            <div class="block sm:col-span-2 xl:col-span-3">
+                <label for="crm-campaign-create-body" class="mb-1 block text-sm font-medium">{{ __('crm::campaign.body') }}</label>
+                <textarea id="crm-campaign-create-body" name="body" rows="4" maxlength="5000" required
                           class="w-full rounded-(--radius-field) border border-(--color-border)
                                  bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('body') }}</textarea>
-            </label>
-            <label class="block sm:col-span-2">
-                <span class="mb-1 block text-sm font-medium">{{ __('crm::campaign.body_b') }}</span>
-                <textarea name="body_b" rows="3" maxlength="5000"
+            </div>
+            <div class="block sm:col-span-2">
+                <label for="crm-campaign-create-body_b" class="mb-1 block text-sm font-medium">{{ __('crm::campaign.body_b') }}</label>
+                <textarea id="crm-campaign-create-body_b" name="body_b" rows="3" maxlength="5000"
                           class="w-full rounded-(--radius-field) border border-(--color-border)
                                  bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('body_b') }}</textarea>
-            </label>
+            </div>
             <x-ui.field name="ab_share" type="number" min="5" max="50" :label="__('crm::campaign.ab_share')"
                         :hint="__('crm::campaign.ab_hint')" :value="old('ab_share')" />
             <label class="flex items-center gap-2 text-sm sm:col-span-2">
@@ -58,9 +58,6 @@
             </label>
         </section>
 
-        <div class="flex flex-wrap gap-2">
-            <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
-            <x-ui.button tone="secondary" :href="route('crm.campaign.index')">{{ __('core.action.cancel') }}</x-ui.button>
-        </div>
+        <x-ui.form-actions :cancel="route('crm.campaign.index')" />
     </form>
 </x-layouts.app>

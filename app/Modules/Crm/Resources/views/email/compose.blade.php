@@ -34,13 +34,13 @@
         <section data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <x-ui.field name="to" type="email" :label="__('crm::email.to')" required maxlength="200" :value="old('to', $record['email'])" />
             <x-ui.field name="subject" :label="__('crm::email.subject')" required maxlength="200" :value="old('subject', $subject)" />
-            <label class="block">
-                <span class="mb-1 block text-sm font-medium">{{ __('crm::email.body') }}</span>
-                <textarea name="body" rows="10" maxlength="20000" required
+            <div class="block">
+                <label for="crm-email-compose-body" class="mb-1 block text-sm font-medium">{{ __('crm::email.body') }}</label>
+                <textarea id="crm-email-compose-body" name="body" rows="10" maxlength="20000" required
                           class="w-full rounded-(--radius-field) border border-(--color-border)
                                  bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('body', $body) }}</textarea>
                 <span class="mt-1 block text-2xs text-(--color-ink-muted)">{{ __('crm::email.tracking_note') }}</span>
-            </label>
+            </div>
         </section>
 
         <div class="flex flex-wrap gap-2">

@@ -59,13 +59,13 @@
             <h2 class="font-semibold">{{ __('crm::email.new_template') }}</h2>
             <x-ui.field name="name" :label="__('crm::email.template_name')" required maxlength="120" :value="old('name')" />
             <x-ui.field name="subject" :label="__('crm::email.subject')" required maxlength="200" :value="old('subject')" />
-            <label class="block">
-                <span class="mb-1 block text-sm font-medium">{{ __('crm::email.body') }}</span>
-                <textarea name="body" rows="6" maxlength="20000" required
+            <div class="block">
+                <label for="crm-email-templates-body" class="mb-1 block text-sm font-medium">{{ __('crm::email.body') }}</label>
+                <textarea id="crm-email-templates-body" name="body" rows="6" maxlength="20000" required
                           class="w-full rounded-(--radius-field) border border-(--color-border)
                                  bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('body') }}</textarea>
                 <span class="mt-1 block text-2xs text-(--color-ink-muted)">{{ __('crm::email.fields_hint') }}</span>
-            </label>
+            </div>
             @if ($mayShare)
                 <label class="flex items-center gap-2 text-sm">
                     <input type="hidden" name="shared" value="0">

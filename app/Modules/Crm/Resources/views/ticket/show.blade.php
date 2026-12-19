@@ -58,12 +58,12 @@
                 @if ($open && $canManage)
                     <form method="POST" action="{{ route('crm.ticket.reply', $ticket->id) }}" class="mt-4 space-y-2">
                         @csrf
-                        <label class="block">
-                            <span class="mb-1 block text-sm font-medium">{{ __('crm::desk.reply') }}</span>
-                            <textarea name="body" rows="3" maxlength="5000" required
+                        <div class="block">
+                            <label for="crm-ticket-show-body" class="mb-1 block text-sm font-medium">{{ __('crm::desk.reply') }}</label>
+                            <textarea id="crm-ticket-show-body" name="body" rows="3" maxlength="5000" required
                                       class="w-full rounded-(--radius-field) border border-(--color-border)
                                              bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('body') }}</textarea>
-                        </label>
+                        </div>
                         <label class="flex items-center gap-2 text-sm">
                             <input type="hidden" name="internal" value="0">
                             <input type="checkbox" name="internal" value="1" @checked(old('internal'))>

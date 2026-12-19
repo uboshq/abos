@@ -14,12 +14,12 @@
             <x-ui.field name="name" :label="__('crm::playbook.name')" required maxlength="120" :value="old('name')" />
             <x-ui.select name="stage_id" id="playbook-stage" :label="__('crm::playbook.stage')"
                          :options="$stages->all()" :placeholder="__('crm::playbook.every_stage')" :selected="old('stage_id')" />
-            <label class="block sm:col-span-2">
-                <span class="mb-1 block text-sm font-medium">{{ __('crm::playbook.guidance') }}</span>
-                <textarea name="guidance" rows="3" maxlength="2000"
+            <div class="block sm:col-span-2">
+                <label for="crm-playbook-create-guidance" class="mb-1 block text-sm font-medium">{{ __('crm::playbook.guidance') }}</label>
+                <textarea id="crm-playbook-create-guidance" name="guidance" rows="3" maxlength="2000"
                           class="w-full rounded-(--radius-field) border border-(--color-border)
                                  bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('guidance') }}</textarea>
-            </label>
+            </div>
         </section>
 
         <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
@@ -45,9 +45,6 @@
             </div>
         </section>
 
-        <div class="flex flex-wrap gap-2">
-            <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
-            <x-ui.button tone="secondary" :href="route('crm.playbook.index')">{{ __('core.action.cancel') }}</x-ui.button>
-        </div>
+        <x-ui.form-actions :cancel="route('crm.playbook.index')" />
     </form>
 </x-layouts.app>
