@@ -2,141 +2,72 @@
     ⭐ মেনু ব্যবস্থাপনা — কার্ডের তালিকা (মালিক, ১৭ ডিসেম্বর ২০২৬; [[MenuCardController]])।
     প্রতিটা সারি নিজেই ফর্ম: নাম, শাখা, পথ, দিন, সময়, চালু। ⓘ Alpine নেই — CSP-নিরাপদ।
 --}}
-@php($field = 'rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-normal')
+@php
+    // ⓘ কার্ডের ঘর সারির ভেতরেই — প্রতিটা সারির নিজের ফর্ম (`card-{id}`); যার চাবি নেই সে কেবল পড়ে
+    $cell = fn (string $which) => fn ($c) => view('restaurant::cards._cell', ['c' => $c, 'which' => $which, 'branches' => $branches, 'channels' => $channels, 'canManage' => $canManage, 'openNow' => $openNow]);
+    $columns = [
+        ['key' => 'code', 'label' => __('restaurant::cards.code'), 'width' => '8rem', 'render' => $cell('code')],
+        ['key' => 'name', 'label' => __('restaurant::cards.name_bn').' / '.__('restaurant::cards.name_en'), 'width' => '12rem', 'render' => $cell('name')],
+        ['key' => 'branch', 'label' => __('restaurant::cards.branch'), 'width' => '10rem', 'render' => $cell('branch')],
+        ['key' => 'channel', 'label' => __('restaurant::cards.channel'), 'width' => '9rem', 'render' => $cell('channel')],
+        ['key' => 'days', 'label' => __('restaurant::cards.days'), 'width' => '12rem', 'render' => $cell('days')],
+        ['key' => 'hours', 'label' => __('restaurant::cards.hours'), 'width' => '12rem', 'render' => $cell('hours')],
+        ['key' => 'items', 'label' => __('restaurant::cards.items'), 'numeric' => true, 'width' => '5rem', 'render' => fn ($c) => $c->items_count],
+        ['key' => 'active', 'label' => __('restaurant::cards.active'), 'width' => '7rem', 'render' => $cell('active')],
+        ['key' => 'save', 'label' => __('restaurant::cards.save'), 'width' => '6rem', 'render' => $cell('save')],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('restaurant::menu.menu_cards') }}</x-slot:title>
 
-    <div class="space-y-4" data-menu-cards>
-        <div>
-            <h1 data-page-title class="text-xl font-semibold">{{ __('restaurant::menu.menu_cards') }}</h1>
-            <p class="text-sm text-(--color-ink-muted)">{{ __('restaurant::cards.lead') }}</p>
-        </div>
+    <x-ui.page-header :title="__('restaurant::menu.menu_cards')" :subtitle="__('restaurant::cards.lead')" />
 
+    <div class="space-y-4" data-menu-cards>
         <x-ui.errors />
         @if (session('status'))
             <p class="rounded-(--radius-card) border border-(--color-success) bg-(--color-surface-card) p-3 text-sm font-semibold text-(--color-success)" role="status">{{ session('status') }}</p>
         @endif
 
-        <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('restaurant::lists.noun')">
+        <div data-boxed data-card-list class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :title="__('restaurant::menu.menu_cards')" :count="(string) $cards->total()" :columns="$columns" search :search-placeholder="__('restaurant::cards.code')"
+                    :sort="\App\Modules\Restaurant\Support\RestaurantLists::sorts(['code', 'name', 'recent'])" :facets="$filters" />
+            </form>
             @if ($canManage)
                 @foreach ($cards as $c)
                     <form id="card-{{ $c->id }}" method="POST" action="{{ route('restaurant.card.update', $c->id) }}">@csrf @method('PUT')</form>
                 @endforeach
-                <form id="card-new" method="POST" action="{{ route('restaurant.card.store') }}">@csrf</form>
             @endif
-            <div class="overflow-x-auto">
-                <table class="{{ $canManage ? 'ui-grid is-dense' : 'ui-list' }} w-full text-sm">
-                    <thead class="text-left text-(--color-ink-muted)">
-                        <tr>
-                            <th>{{ __('restaurant::cards.code') }}</th>
-                            <th>{{ __('restaurant::cards.name_bn') }} / {{ __('restaurant::cards.name_en') }}</th>
-                            <th>{{ __('restaurant::cards.branch') }}</th>
-                            <th>{{ __('restaurant::cards.channel') }}</th>
-                            <th>{{ __('restaurant::cards.days') }}</th>
-                            <th>{{ __('restaurant::cards.hours') }}</th>
-                            <th class="text-right">{{ __('restaurant::cards.items') }}</th>
-                            <th>{{ __('restaurant::cards.active') }}</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($cards as $c)
-                            @php($f = 'card-'.$c->id)
-                            <tr data-card-row="{{ $c->code }}">
-                                @if ($canManage)
-                                    <td><input form="{{ $f }}" name="code" value="{{ $c->code }}" required maxlength="20" class="{{ $field }} w-24 uppercase" aria-label="{{ __('restaurant::cards.code') }}"></td>
-                                    <td>
-                                        <input form="{{ $f }}" name="name_bn" value="{{ $c->name_bn }}" maxlength="80" class="{{ $field }} w-36" aria-label="{{ __('restaurant::cards.name_bn') }}">
-                                        <input form="{{ $f }}" name="name_en" value="{{ $c->name_en }}" required maxlength="80" class="{{ $field }} mt-1 w-36" aria-label="{{ __('restaurant::cards.name_en') }}">
-                                    </td>
-                                    <td>
-                                        <select form="{{ $f }}" name="branch_id" class="{{ $field }}" aria-label="{{ __('restaurant::cards.branch') }}">
-                                            <option value="">{{ __('restaurant::cards.all_branches') }}</option>
-                                            @foreach ($branches as $b)
-                                                <option value="{{ $b->id }}" @selected($c->branch_id === $b->id)>{{ $b->name() }}</option>
-                                            @endforeach
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <select form="{{ $f }}" name="channel" class="{{ $field }}" aria-label="{{ __('restaurant::cards.channel') }}">
-                                            @foreach ($channels as $ch)
-                                                <option value="{{ $ch }}" @selected($c->channel === $ch)>{{ __('restaurant::cards.channel_'.$ch) }}</option>
-                                            @endforeach
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <fieldset class="flex flex-wrap gap-1 text-xs" aria-label="{{ __('restaurant::cards.days') }}">
-                                            @for ($d = 1; $d <= 7; $d++)
-                                                <label class="flex items-center gap-0.5"><input form="{{ $f }}" type="checkbox" name="days[]" value="{{ $d }}" @checked(str_contains($c->days, (string) $d))>{{ __('restaurant::cards.day_'.$d) }}</label>
-                                            @endfor
-                                        </fieldset>
-                                    </td>
-                                    <td class="whitespace-nowrap">
-                                        <input form="{{ $f }}" name="starts_at" type="time" value="{{ $c->starts_at ? substr($c->starts_at, 0, 5) : '' }}" class="{{ $field }}" aria-label="{{ __('restaurant::cards.starts_at') }}">
-                                        <input form="{{ $f }}" name="ends_at" type="time" value="{{ $c->ends_at ? substr($c->ends_at, 0, 5) : '' }}" class="{{ $field }}" aria-label="{{ __('restaurant::cards.ends_at') }}">
-                                    </td>
-                                    <td class="text-right tabular-nums">{{ $c->items_count }}</td>
-                                    <td><input form="{{ $f }}" type="checkbox" name="is_active" value="1" @checked($c->is_active) aria-label="{{ __('restaurant::cards.active') }}">
-                                        @if (in_array($c->id, $openNow, true))<x-ui.badge tone="success">{{ __('restaurant::cards.open_now') }}</x-ui.badge>@endif</td>
-                                    <td class="whitespace-nowrap"><x-ui.button type="submit" form="{{ $f }}" tone="primary">{{ __('restaurant::cards.save') }}</x-ui.button>
-                                        <x-ui.button :href="route('restaurant.card.show', $c->id)">{{ __('restaurant::cards.open') }}</x-ui.button></td>
-                                @else
-                                    <td class="font-semibold">{{ $c->code }}</td>
-                                    <td>{{ $c->name() }}</td>
-                                    <td>{{ $c->branch?->name() ?? __('restaurant::cards.all_branches') }}</td>
-                                    <td>{{ __('restaurant::cards.channel_'.$c->channel) }}</td>
-                                    <td>{{ collect(str_split($c->days))->map(fn ($d) => __('restaurant::cards.day_'.$d))->implode(' ') }}</td>
-                                    <td>{{ $c->starts_at ? substr($c->starts_at, 0, 5).'–'.substr((string) $c->ends_at, 0, 5) : __('restaurant::cards.all_day') }}</td>
-                                    <td class="text-right tabular-nums">{{ $c->items_count }}</td>
-                                    <td>@if (in_array($c->id, $openNow, true))<x-ui.badge tone="success">{{ __('restaurant::cards.open_now') }}</x-ui.badge>@else{{ $c->is_active ? '✓' : '—' }}@endif</td>
-                                    <td><x-ui.button :href="route('restaurant.card.show', $c->id)">{{ __('restaurant::cards.open') }}</x-ui.button></td>
-                                @endif
-                            </tr>
-                        @endforeach
-                        @if ($canManage)
-                            <tr data-card-new>
-                                <td><input form="card-new" name="code" required maxlength="20" class="{{ $field }} w-24 uppercase" aria-label="{{ __('restaurant::cards.code') }}"></td>
-                                <td>
-                                    <input form="card-new" name="name_bn" maxlength="80" placeholder="{{ __('restaurant::cards.name_bn') }}" class="{{ $field }} w-36" aria-label="{{ __('restaurant::cards.name_bn') }}">
-                                    <input form="card-new" name="name_en" required maxlength="80" placeholder="{{ __('restaurant::cards.name_en') }}" class="{{ $field }} mt-1 w-36" aria-label="{{ __('restaurant::cards.name_en') }}">
-                                </td>
-                                <td>
-                                    <select form="card-new" name="branch_id" class="{{ $field }}" aria-label="{{ __('restaurant::cards.branch') }}">
-                                        <option value="">{{ __('restaurant::cards.all_branches') }}</option>
-                                        @foreach ($branches as $b)
-                                            <option value="{{ $b->id }}">{{ $b->name() }}</option>
-                                        @endforeach
-                                    </select>
-                                </td>
-                                <td>
-                                    <select form="card-new" name="channel" class="{{ $field }}" aria-label="{{ __('restaurant::cards.channel') }}">
-                                        @foreach ($channels as $ch)
-                                            <option value="{{ $ch }}">{{ __('restaurant::cards.channel_'.$ch) }}</option>
-                                        @endforeach
-                                    </select>
-                                </td>
-                                <td>
-                                    <fieldset class="flex flex-wrap gap-1 text-xs" aria-label="{{ __('restaurant::cards.days') }}">
-                                        @for ($d = 1; $d <= 7; $d++)
-                                            <label class="flex items-center gap-0.5"><input form="card-new" type="checkbox" name="days[]" value="{{ $d }}" checked>{{ __('restaurant::cards.day_'.$d) }}</label>
-                                        @endfor
-                                    </fieldset>
-                                </td>
-                                <td class="whitespace-nowrap">
-                                    <input form="card-new" name="starts_at" type="time" class="{{ $field }}" aria-label="{{ __('restaurant::cards.starts_at') }}">
-                                    <input form="card-new" name="ends_at" type="time" class="{{ $field }}" aria-label="{{ __('restaurant::cards.ends_at') }}">
-                                </td>
-                                <td></td>
-                                <td></td>
-                                <td><x-ui.button type="submit" form="card-new" tone="primary">{{ __('restaurant::cards.add') }}</x-ui.button></td>
-                            </tr>
-                        @endif
-                        @if ($cards->isEmpty() && ! $canManage)
-                            <tr><td colspan="9" class="p-3 text-center text-(--color-ink-muted)">{{ __('restaurant::cards.none') }}</td></tr>
-                        @endif
-                    </tbody>
-                </table>
-            </div>
-        </section>
+            <x-ui.table :empty="__('restaurant::cards.none')" :rows="$cards" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+                        :row-attributes="fn ($c) => ['data-card-row' => $c->code]"
+                        :row-menu="fn ($c) => view('restaurant::partials.row-menu', ['items' => \App\Modules\Restaurant\Support\RestaurantRowMenu::card($c)])" />
+            <x-ui.list-totals :rows="$cards" />
+            <x-ui.pager :rows="$cards" />
+        </div>
+        </x-ui.filter-layout>
+
+        @if ($canManage)
+            <form method="POST" action="{{ route('restaurant.card.store') }}" class="grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-4" data-card-new>
+                @csrf
+                <h2 class="font-semibold sm:col-span-4">{{ __('restaurant::cards.add') }}</h2>
+                <x-ui.field id="new-card-code" name="code" required maxlength="20" class="uppercase" :label="__('restaurant::cards.code')" />
+                <x-ui.field id="new-card-bn" name="name_bn" maxlength="80" :label="__('restaurant::cards.name_bn')" />
+                <x-ui.field id="new-card-en" name="name_en" required maxlength="80" :label="__('restaurant::cards.name_en')" />
+                <x-ui.select id="new-card-branch" name="branch_id" :label="__('restaurant::cards.branch')" :placeholder="__('restaurant::cards.all_branches')"
+                    :options="$branches->mapWithKeys(fn ($b) => [$b->id => $b->name()])->all()" />
+                <x-ui.select id="new-card-channel" name="channel" :label="__('restaurant::cards.channel')"
+                    :options="collect($channels)->mapWithKeys(fn ($ch) => [$ch => __('restaurant::cards.channel_'.$ch)])->all()" />
+                <fieldset class="flex flex-wrap items-end gap-2 text-sm sm:col-span-2">
+                    <legend class="mb-1 font-medium">{{ __('restaurant::cards.days') }}</legend>
+                    @for ($d = 1; $d <= 7; $d++)
+                        <label class="flex items-center gap-1"><input type="checkbox" name="days[]" value="{{ $d }}" checked>{{ __('restaurant::cards.day_'.$d) }}</label>
+                    @endfor
+                </fieldset>
+                <x-ui.field id="new-card-start" name="starts_at" type="time" :label="__('restaurant::cards.starts_at')" />
+                <x-ui.field id="new-card-end" name="ends_at" type="time" :label="__('restaurant::cards.ends_at')" />
+                <div class="flex items-end"><x-ui.button type="submit" tone="primary">{{ __('restaurant::cards.add') }}</x-ui.button></div>
+            </form>
+        @endif
     </div>
 </x-layouts.app>

@@ -62,11 +62,13 @@ class RecipeController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $query = Recipe::query()
-            ->with(['product', 'lines'])
+        // ⭐ ABOS-এর তালিকার ছাঁচ — ধরন ধরে গোনা ছাঁকনি ([[Panel::of()]]); "নিষ্ক্রিয়ও দেখান" আগের মতোই base-এ (`?inactive=1`)
+        $set = new \App\Core\ListFilter\FilterSet([
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('kind', __('inventory::field.recipe_kind'), ['to_order' => __('inventory::field.recipe_to_order'), 'batch' => __('inventory::field.recipe_batch')], 'kind', 'violet'),
+            \App\Core\ListFilter\Facets::flag('inactive', __('inventory::action.show_inactive')),
+        ]);
+        $base = fn () => Recipe::query()
             ->when(! $request->boolean('inactive'), fn ($q) => $q->where('is_active', true))
-            ->when((string) $request->query('kind') !== '' && in_array($request->query('kind'), Recipe::KINDS, true),
-                fn ($q) => $q->where('kind', $request->query('kind')))
             /*
              * খোঁজাটা খাবারের নামে — কারণ মানুষ ওটাই মনে রাখেন।
              *
@@ -82,6 +84,8 @@ class RecipeController extends Controller implements HasMiddleware
                     ->orWhere('name_bn', 'like', $term)
                     ->orWhere('code', 'like', $term));
             });
+        $query = $base()->with(['product', 'lines']);
+        $set->apply($query, $request);
 
         $sort = $this->applySort($query, $request, [
             'recent' => fn ($q) => $q->orderByDesc('id'),
@@ -93,6 +97,7 @@ class RecipeController extends Controller implements HasMiddleware
         return view('restaurant::recipe.index', [
             'menu' => $this->menu->forUser($request->user()),
             'recipes' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
             'q' => $request->query('q'),
             'kind' => $request->query('kind'),
             'showInactive' => $request->boolean('inactive'),

@@ -40,14 +40,23 @@ class HygieneController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $day = $this->day($request);
-        $checks = HygieneCheck::query()->with(['branch', 'checker'])
-            ->whereBetween('checked_at', [$day->startOfDay(), $day->endOfDay()])
-            ->when($request->boolean('failed'), fn ($q) => $q->where('passed', false))
-            ->orderByDesc('checked_at')->get();
+        // ⭐ ABOS-এর তালিকার ছাঁচ — দিন (আগের `day` চাবি), ফল, জায়গা ধরে গোনা ছাঁকনি ([[Panel::of()]]); `?failed=1` পুরনো লিংকে "কেবল ব্যর্থ"
+        $set = new \App\Core\ListFilter\FilterSet([
+            \App\Core\ListFilter\Facets::day('day', __('restaurant::screen.hy_day'), $day->toDateString()),
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('failed', __('restaurant::screen.hy_result'), ['1' => __('restaurant::screen.hy_only_failed')], 'passed', 'red', '!', fn ($q, string $v) => $q->where('passed', false)),
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('area', __('restaurant::screen.hy_area'), collect(HygieneCheck::AREAS)->mapWithKeys(fn ($a) => [$a => __('restaurant::screen.hy_area_is.'.$a)])->all(), 'area', 'teal', '▦'),
+        ]);
+        $base = fn () => HygieneCheck::query()->whereBetween('checked_at', [$day->startOfDay(), $day->endOfDay()]);
+        $query = $base()->with(['branch', 'checker']);
+        $set->apply($query, $request);
+        $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($query, $request, ['recent' => fn ($q) => $q->orderByDesc('checked_at'), 'oldest' => fn ($q) => $q->orderBy('checked_at')]);
+        $checks = $query->get();
 
         return view('restaurant::hygiene.index', [
             'menu' => $this->menu->forUser($request->user()),
             'checks' => $checks,
+            'sort' => $sort,
+            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
             'day' => $day,
             'perDay' => max(0, (int) $this->settings->get('restaurant.hygiene.checks_per_day', 2)),
             'branches' => Branch::query()->get()->mapWithKeys(fn (Branch $b) => [$b->id => $b->name()])->all(),
