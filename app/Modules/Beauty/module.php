@@ -204,10 +204,17 @@ return [
         \App\Modules\Beauty\Customers\BeautySegmentRules::class,
     ],
 
+    /* ⭐ "নিজের রিপোর্ট"-এ বিউটির তথ্য — বুকিং, সেবার সারি, কমিশন, আগাম বিক্রি (পরিকল্পনার সারি ৮১; [[BeautyBuilderObjects]]) */
+    'builder_objects' => [
+        \App\Modules\Beauty\Reports\BeautyBuilderObjects::class,
+    ],
+
     /* ⭐ পুরনো সেলুনের খাতা — অতিথি আর প্যাকেজের বাকি, Core-এর ইমপোর্টে (আগে দেখা, ভুল সারির তালিকা; পরিকল্পনা §৭-১৮, ১৯ ডিসেম্বর ২০২৬) */
     'imports' => [
         'beauty_guests' => \App\Modules\Beauty\Imports\GuestImporter::class,
         'beauty_packages' => \App\Modules\Beauty\Imports\PackageBalanceImporter::class,
+        // ⭐ পুরনো খাতার আগাম বুকিং (§৭-১৮) — ডেস্কের বুকিং-ইঞ্জিন দিয়ে, সারি ধরে
+        'beauty_bookings' => \App\Modules\Beauty\Imports\BookingImporter::class,
     ],
 
     'listeners' => [
