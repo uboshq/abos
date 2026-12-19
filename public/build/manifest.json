@@ -1,7 +1,7 @@
 {
-  "_mail-Du49m7xz.css": {
-    "file": "assets/mail-Du49m7xz.css",
-    "src": "_mail-Du49m7xz.css"
+  "_mail-C8KU_Iux.css": {
+    "file": "assets/mail-C8KU_Iux.css",
+    "src": "_mail-C8KU_Iux.css"
   },
   "_preload-helper-BPf9s95w.js": {
     "file": "assets/preload-helper-BPf9s95w.js",
@@ -188,12 +188,12 @@
     ]
   },
   "resources/js/mail-admin.js": {
-    "file": "assets/mail-admin-DHMCzyiQ.js",
+    "file": "assets/mail-admin-KWhDJspV.js",
     "name": "mail-admin",
     "src": "resources/js/mail-admin.js",
     "isEntry": true,
     "css": [
-      "assets/mail-Du49m7xz.css"
+      "assets/mail-C8KU_Iux.css"
     ]
   },
   "resources/js/mail-badge.js": {
@@ -203,12 +203,12 @@
     "isEntry": true
   },
   "resources/js/mail-page.js": {
-    "file": "assets/mail-page-AAuHNasc.js",
+    "file": "assets/mail-page-aEtPARFT.js",
     "name": "mail-page",
     "src": "resources/js/mail-page.js",
     "isEntry": true,
     "css": [
-      "assets/mail-Du49m7xz.css"
+      "assets/mail-C8KU_Iux.css"
     ]
   },
   "resources/js/meeting-page.js": {
