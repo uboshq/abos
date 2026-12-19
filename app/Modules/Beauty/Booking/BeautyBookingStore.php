@@ -208,7 +208,9 @@ final class BeautyBookingStore implements BookingStore
         // ⛔ মেয়াদ পেরোনোর পরে ঘর অন্য বুকিং নিয়ে থাকলে ([[sweepLapsed()]]) পাকা করা যাবে না — নইলে এক চেয়ারে দুজন
         $lines = AppointmentLine::query()->where('appointment_id', $bookingId)->select('id');
         if (! SlotHold::query()->whereIn('appointment_line_id', $lines)->exists()
-            && AppointmentLine::query()->where('appointment_id', $bookingId)->whereNotNull('professional_id')->exists()) {
+            && (AppointmentLine::query()->where('appointment_id', $bookingId)->whereNotNull('professional_id')->exists()
+                // ⓘ কেবল চেয়ার/রুম ধরা সেবাও (কর্মী নেই) — Tab2-র follow-up
+                || ServiceNeed::query()->whereIn('service_id', AppointmentLine::query()->where('appointment_id', $bookingId)->select('service_id'))->exists())) {
             throw \Illuminate\Validation\ValidationException::withMessages(['state' => __('beauty::booking.refuse.taken')]);
         }
 
