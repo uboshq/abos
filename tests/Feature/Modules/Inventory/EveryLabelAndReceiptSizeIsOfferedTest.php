@@ -63,7 +63,8 @@ final class EveryLabelAndReceiptSizeIsOfferedTest extends TestCase
 
         // ⛔ দাগ mPDF-এর নিজের ট্যাগে — inline-block ঘর mPDF আঁকত না, লেবেলে দাগ উঠত না (১৩ ডিসেম্বর ২০২৬)
         $bars = Barcode::pdf('T-PRD-01', 13.5, 4);
-        $this->assertStringContainsString('<barcode code="T-PRD-01" type="C128B"', $bars);
+        // ⓘ ছক আমাদের নিজের (সংখ্যা জোড়ায়, MRG ২০ ডিসেম্বর ২০২৬) — mPDF-কে C128RAW হয়ে ([[Barcode::symbols()]])
+        $this->assertStringContainsString('<barcode code="'.implode(' ', Barcode::symbols('T-PRD-01')).'" type="C128RAW"', $bars);
         preg_match('/size="([\d.]+)"/', $bars, $m);
         $this->assertLessThanOrEqual(13.5, (array_sum(Barcode::bars('T-PRD-01')) + 8) * 0.381 * (float) $m[1],
             '১৫mm স্টিকারে দাগ স্টিকারের বাইরে যায়');

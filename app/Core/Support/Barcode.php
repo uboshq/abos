@@ -57,7 +57,150 @@ final class Barcode
     /** স্টার্ট-B — অক্ষর, সংখ্যা ও চিহ্ন সবই বইতে পারে। */
     private const START_B = 104;
 
+    /** স্টার্ট-C — দুই অঙ্ক এক ছকে (০০–৯৯); সংখ্যার কোড অর্ধেক চওড়া */
+    private const START_C = 105;
+
+    /** চলতি ছক বদল: C থেকে B-তে, B থেকে C-তে */
+    private const CODE_B = 100;
+
+    private const CODE_C = 99;
+
     private const STOP = 106;
+
+    /**
+     * ⭐ ২০৩ dpi থার্মাল প্রিন্টারের এক ডট, মিমিতে (25.4 / 203)। সবচেয়ে সরু দাগ (X) ডটের পূর্ণ গুণিতক না হলে কোনো দাগ ১ ডট, কোনোটা
+     *   ২ ডট ছাপে — চওড়ার অনুপাত ভাঙে, স্ক্যানার পড়ে না (MRG, ২০ ডিসেম্বর ২০২৬: ৩৮×২৫-এ ১৩ অঙ্কের কোড X = ০.১৮৪mm = ১.৪৭ ডট)।
+     */
+    public const DOT = 0.125;
+
+    /** নিচে নামার আগে সবচেয়ে সরু দাগ — ২ ডট; এর কমে ছাপা দাগ ছড়িয়ে যায় */
+    public const MIN_X = 0.25;
+
+    /** EAN-13/EAN-8-এর নিয়মের ফাঁকা অংশ (GS1): বাঁয়ে ১১ X, ডানে ৭ X (EAN-8: ৭ আর ৭) — mPDF নিজেই রাখে */
+    private const EAN_QUIET = [13 => [11, 7], 8 => [7, 7]];
+
+    /** mPDF-এর Code 128-এর নামমাত্র X (মিমি) — `size` এর গুণক */
+    private const NOMINAL_C128 = 0.381;
+
+    /** EAN-এর অঙ্কের ছক (GS1 General Specifications 5.2.1.2): L (বিজোড় প্যারিটি), G (জোড়), R (ডানের, L-এর উল্টো) */
+    private const EAN_L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
+
+    private const EAN_G = ['0100111', '0110011', '0011011', '0100001', '0011101', '0111001', '0000101', '0010001', '0001001', '0010111'];
+
+    private const EAN_R = ['1110010', '1100110', '1101100', '1000010', '1011100', '1001110', '1010000', '1000100', '1001000', '1110100'];
+
+    /** EAN-13-এর প্রথম অঙ্ক বাঁয়ের ছয়টার প্যারিটিতে লুকানো থাকে — দাগে নিজে আঁকা হয় না */
+    private const EAN13_PARITY = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
+
+    /**
+     * ⭐ কোন ধরনে আঁকা: দোকানের কেনা মালের নম্বর বৈধ EAN-13/EAN-8 হলে সেটাই (খুচরার বিশ্বজোড়া নিয়ম, সবচেয়ে কম চওড়া, প্রতিটা স্ক্যানার পড়ে);
+     *   বাকি সব Code 128 — সংখ্যার অংশ জোড়ায় জোড়ায় (Code C)। ⓘ চেক-ডিজিট ভুল এমন ১৩ অঙ্ক EAN নয় — Code 128-এ হুবহু, যাতে স্ক্যানে
+     *   পণ্যের নিজের নম্বরটাই আসে (EAN-এ আঁকলে mPDF চেক-ডিজিট বদলে দিত, স্ক্যানে অন্য নম্বর)।
+     *
+     * @return 'EAN13'|'EAN8'|'C128'
+     */
+    public static function kind(string $value): string
+    {
+        $value = trim($value);
+        if (preg_match('/^\d{13}$/', $value) === 1 && self::eanCheckDigit(substr($value, 0, 12)) === (int) $value[12]) {
+            return 'EAN13';
+        }
+        if (preg_match('/^\d{8}$/', $value) === 1 && self::eanCheckDigit(substr($value, 0, 7)) === (int) $value[7]) {
+            return 'EAN8';
+        }
+
+        return 'C128';
+    }
+
+    /** GS1-এর চেক-ডিজিট (EAN-8/EAN-13/UPC): ডান থেকে পালা করে ৩ আর ১ দিয়ে গুণ, যোগফল ১০-এর গুণিতকে তুলতে যা লাগে */
+    public static function eanCheckDigit(string $digits): int
+    {
+        if (preg_match('/^\d+$/', $digits) !== 1) {
+            throw new InvalidArgumentException('A check digit needs digits only.');
+        }
+        $sum = 0;
+        foreach (array_reverse(str_split($digits)) as $i => $d) {
+            $sum += (int) $d * ($i % 2 === 0 ? 3 : 1);
+        }
+
+        return (10 - $sum % 10) % 10;
+    }
+
+    /**
+     * ⭐ Code 128-এর ছকের মান (স্টার্ট থেকে, চেক আর থামা ছাড়া) — যত কম ছক তত চওড়া দাগ:
+     *   পুরোটা সংখ্যা হলে Code C (বিজোড় হলে শেষ অঙ্কটা Code B-তে বদলে); অক্ষর থাকলে Code B, তবে ভেতরে লম্বা সংখ্যার সারি (শুরুতে বা
+     *   শেষে ৪+, মাঝে ৬+) Code C-তে — ISO/IEC 15417-এর পরিশিষ্টের সর্বনিম্ন-চওড়ার নিয়ম।
+     *
+     * @return list<int>
+     */
+    public static function symbols(string $value): array
+    {
+        $value = trim($value);
+        if ($value === '') {
+            throw new InvalidArgumentException('A barcode needs something to encode.');
+        }
+        foreach (str_split($value) as $character) {
+            $point = ord($character);
+            /*
+             * Code 128-B ৩২ থেকে ১২৬ পর্যন্ত ASCII বইতে পারে।
+             *
+             * এর বাইরের অক্ষর — বাংলা নাম, বাংলা অঙ্ক, ট্যাব — নীরবে বাদ দিলে স্ক্যান করে অন্য একটা পণ্য বেরোত। তাই থামানো হয়,
+             * আর ডাকা জায়গায় কোডটাই পাঠানো হয়, নাম নয়।
+             */
+            if ($point < 32 || $point > 126) {
+                throw new InvalidArgumentException(
+                    "Code 128-B cannot carry the character '{$character}'. Encode the product code, not its name."
+                );
+            }
+        }
+
+        $len = strlen($value);
+        $out = [];
+        $set = null;
+        $i = 0;
+        while ($i < $len) {
+            $run = strspn($value, '0123456789', $i);
+            $atStart = $i === 0;
+            $atEnd = $i + $run === $len;
+            $worthC = $atStart && $atEnd ? $run >= 2 : $run >= ($atStart || $atEnd ? 4 : 6);
+            if (! $worthC) {
+                $out = [...$out, ...self::inB($set, $value[$i])];
+                $set = 'B';
+                $i++;
+
+                continue;
+            }
+            // ⓘ বিজোড় সারি: শুরুতে হলে শেষ অঙ্কটা পরের পালায় B-তে যায়; মাঝে বা শেষে হলে প্রথম অঙ্কটা B-তে আগে
+            if ($run % 2 === 1 && ! $atStart) {
+                $out = [...$out, ...self::inB($set, $value[$i])];
+                $set = 'B';
+                $i++;
+                $run--;
+            }
+            $out[] = match ($set) {
+                null => self::START_C,
+                'B' => self::CODE_C,
+            };
+            $set = 'C';
+            for ($k = 0, $pairs = intdiv($run, 2); $k < $pairs; $k++, $i += 2) {
+                $out[] = (int) substr($value, $i, 2);
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return list<int> একটা অক্ষর Code B-তে — দরকার হলে আগে স্টার্ট-B বা B-তে বদল */
+    private static function inB(?string $set, string $character): array
+    {
+        $head = match ($set) {
+            null => [self::START_B],
+            'C' => [self::CODE_B],
+            default => [],
+        };
+
+        return [...$head, ord($character) - 32];
+    }
 
     /**
      * একটা লেখা থেকে দাগের চওড়াগুলো।
@@ -69,35 +212,10 @@ final class Barcode
      */
     public static function bars(string $value): array
     {
-        $value = trim($value);
-
-        if ($value === '') {
-            throw new InvalidArgumentException('A barcode needs something to encode.');
-        }
-
-        $codes = [self::START_B];
-        $sum = self::START_B;
-        $position = 1;
-
-        foreach (str_split($value) as $character) {
-            $point = ord($character);
-
-            /*
-             * Code 128-B ৩২ থেকে ১২৬ পর্যন্ত ASCII বইতে পারে।
-             *
-             * এর বাইরের অক্ষর — বাংলা নাম, ট্যাব — নীরবে বাদ দিলে
-             * স্ক্যান করে অন্য একটা পণ্য বেরোত। তাই থামানো হয়, আর
-             * ডাকা জায়গায় কোডটাই পাঠানো হয়, নাম নয়।
-             */
-            if ($point < 32 || $point > 126) {
-                throw new InvalidArgumentException(
-                    "Code 128-B cannot carry the character '{$character}'. Encode the product code, not its name."
-                );
-            }
-
-            $code = $point - 32;
-            $codes[] = $code;
-            $sum += $code * $position++;
+        $codes = self::symbols($value);
+        $sum = $codes[0];
+        foreach (array_slice($codes, 1) as $position => $code) {
+            $sum += $code * ($position + 1);
         }
 
         // চেক ডিজিট — ১০৩ দিয়ে ভাগশেষ; ছাড়া কোনো স্ক্যানার পড়বে না
@@ -145,17 +263,94 @@ final class Barcode
      * ⭐ PDF-এর জন্য — mPDF-এর নিজের `<barcode>` ট্যাগ (১৩ ডিসেম্বর ২০২৬)।
      *
      * ⛔ [[html()]]-এর inline-block ঘর mPDF আঁকে না: লেবেলের PDF-এ নাম আর নম্বর উঠত, দাগ একটাও না (ডেমোর ছাপা ছবি করে ধরা)।
-     * ⓘ একই Code 128 — দাগের পুরুত্ব `$unit` মিমি, তবে `$maxWidth` মিমির মধ্যে আঁটে (ছোট স্টিকারে সরু হয়);
-     * দুই পাশের ফাঁকা অংশ ৪ X — স্টিকারে ১০ X-এর জায়গা নেই, আর স্ক্যানার ৪ X-এ পড়ে।
+     * ⭐ ধরন [[kind()]] দেখে: বৈধ EAN-13/EAN-8 → mPDF-এর EAN13/EAN8 (নিয়মের ফাঁকা অংশ, গার্ড, প্যারিটি mPDF-এর); বাকি সব Code 128 —
+     *   ছক আমাদের নিজের ([[symbols()]], সংখ্যা জোড়ায়), mPDF-কে দেওয়া C128RAW হয়ে, চেক-ডিজিট mPDF বসায়।
+     * ⭐ সবচেয়ে সরু দাগ ([[moduleWidth()]]) ২০৩ dpi-র পূর্ণ ডটে — ০.২৫mm (২ ডট), চাওয়া `$unit` বড় হলে তার নিচের পূর্ণ ডট; জায়গা না
+     *   থাকলে তবেই সরু (MRG, ২০ ডিসেম্বর ২০২৬: ৩৮×২৫-এ ১৩ অঙ্ক C128B-তে ১.৪৭ ডট — স্ক্যানার পড়ত না)।
+     * ⓘ Code 128-এর দুই পাশের ফাঁকা অংশ ৪ X — স্টিকারে ১০ X-এর জায়গা নেই, আর স্ক্যানার ৪ X-এ পড়ে।
      */
     public static function pdf(string $value, float $maxWidth, float $height = 12, float $unit = 0.33): string
     {
-        $modules = array_sum(self::bars($value)) + 8;
-        $nominal = 0.381; // mPDF-এর Code 128 নামমাত্র X মিমিতে
-        // ⓘ নিচের দিকে কাটা — round() উপরে তুললে দাগ স্টিকারের কিনার ছাড়াত (১৫mm-এ ১৩.৫১ মিমি)
-        $size = floor(max(0.1, min($unit / $nominal, $maxWidth / ($modules * $nominal))) * 10000) / 10000;
+        $value = trim($value);
+        $kind = self::kind($value);
 
-        return '<barcode code="'.e($value).'" type="C128B" size="'.$size.'" height="'
+        if ($kind !== 'C128') {
+            // ⓘ mPDF-এর নিজের EAN দাগের নিচে OCR-B অঙ্ক ছাপে (বন্ধ করার উপায় নেই) — দাগ খাটো হত আর নম্বর দুবার; তাই দাগ নিজেরা,
+            //   কেবল কালো আয়তক্ষেত্রের SVG (mPDF ভেক্টরে আঁকে), নম্বর নিচে লেবেলের নিজের সারিতে (মালিকের OK নকশা)
+            $modules = self::eanModules($value);
+            [$left, $right] = self::EAN_QUIET[strlen($value)];
+            $x = self::moduleWidth($unit, $maxWidth, strlen($modules) + $left + $right);
+
+            return self::svg($modules, $x, $height, $left, $right);
+        }
+
+        $x = self::moduleWidth($unit, $maxWidth, array_sum(self::bars($value)) + 8);
+        $size = $x / self::NOMINAL_C128;
+
+        return '<barcode code="'.implode(' ', self::symbols($value)).'" type="C128RAW" size="'.self::down($size).'" height="'
             .round($height / (10 * $size), 4).'" quiet_zone_left="4" quiet_zone_right="4" />';
+    }
+
+    /**
+     * সবচেয়ে সরু দাগের চওড়া (মিমি): চাওয়া মাপের নিচের পূর্ণ ডট (অন্তত ২ ডট); গোটা কোড `$maxWidth`-এ না আঁটলে আঁটে এমন সবচেয়ে বড়
+     * পূর্ণ ডট; তাও না হলে (১৫×১০-এর মতো ছোট স্টিকার) যতটুকু ধরে — ডটে মেলে না, তবু স্টিকার ছাড়ায় না।
+     */
+    public static function moduleWidth(float $unit, float $maxWidth, int $modules): float
+    {
+        $wanted = max(self::MIN_X, floor($unit / self::DOT + 1e-9) * self::DOT);
+        $fits = $maxWidth / $modules;
+        if ($fits >= $wanted) {
+            return $wanted;
+        }
+        $dots = floor($fits / self::DOT + 1e-9) * self::DOT;
+
+        return $dots >= self::MIN_X ? $dots : floor($fits * 10000) / 10000;
+    }
+
+    /**
+     * EAN-13/EAN-8-এর ৯৫/৬৭টা ঘর ('1' কালো, '0' সাদা): শুরুর গার্ড 101, বাঁয়ের অঙ্ক (EAN-13-এ প্রথম অঙ্ক ধরে L/G প্যারিটি; EAN-8-এ
+     * সব L), মাঝের গার্ড 01010, ডানের অঙ্ক R, শেষের গার্ড 101।
+     */
+    public static function eanModules(string $value): string
+    {
+        $kind = self::kind($value);
+        if ($kind === 'C128') {
+            throw new InvalidArgumentException("'{$value}' is not a valid EAN-13 or EAN-8 (length or check digit).");
+        }
+        $d = array_map('intval', str_split(trim($value)));
+        if ($kind === 'EAN13') {
+            $parity = self::EAN13_PARITY[$d[0]];
+            $left = '';
+            for ($k = 0; $k < 6; $k++) {
+                $left .= ($parity[$k] === 'L' ? self::EAN_L : self::EAN_G)[$d[$k + 1]];
+            }
+            $right = implode('', array_map(fn (int $n): string => self::EAN_R[$n], array_slice($d, 7)));
+        } else {
+            $left = implode('', array_map(fn (int $n): string => self::EAN_L[$n], array_slice($d, 0, 4)));
+            $right = implode('', array_map(fn (int $n): string => self::EAN_R[$n], array_slice($d, 4)));
+        }
+
+        return '101'.$left.'01010'.$right.'101';
+    }
+
+    /** কালো ঘরগুলো মিলিয়ে আয়তক্ষেত্র — SVG (মিমি), দুই পাশে ফাঁকা অংশসহ; mPDF data-URI ছবি হিসেবে ভেক্টরে আঁকে */
+    private static function svg(string $modules, float $x, float $height, int $quietLeft, int $quietRight): string
+    {
+        $width = round((strlen($modules) + $quietLeft + $quietRight) * $x, 4);
+        $rects = '';
+        preg_match_all('/1+/', $modules, $runs, PREG_OFFSET_CAPTURE);
+        foreach ($runs[0] as [$run, $at]) {
+            $rects .= '<rect x="'.round(($quietLeft + $at) * $x, 4).'" y="0" width="'.round(strlen($run) * $x, 4).'" height="'.$height.'"/>';
+        }
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="'.$width.'mm" height="'.$height.'mm" viewBox="0 0 '.$width.' '.$height.'"'
+            .' shape-rendering="crispEdges"><g fill="#000">'.$rects.'</g></svg>';
+
+        return '<img src="data:image/svg+xml;base64,'.base64_encode($svg).'" alt="" style="width:'.$width.'mm;height:'.$height.'mm" />';
+    }
+
+    /** ⓘ নিচের দিকে কাটা — উপরে তুললে দাগ স্টিকারের কিনার ছাড়াত (১৫mm-এ ১৩.৫১ মিমি) */
+    private static function down(float $size): float
+    {
+        return floor($size * 10000) / 10000;
     }
 }
