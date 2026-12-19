@@ -1,6 +1,17 @@
 {{-- ⭐ বিউটি — গ্রুপের এক পাতা ([[GroupReportController]], [[BeautyGroupReport]]): কোম্পানি ধরে এক সারি, নিচে যোগ; খাতা মেশে না --}}
 @php
     $money = fn ($v) => \App\Core\Support\Money::format((string) $v);
+    $columns = [
+        ['key' => 'name', 'label' => __('beauty::group.company'), 'width' => '14rem'],
+        ['key' => 'service', 'label' => __('beauty::group.service'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($c) => $money($c['service'])],
+        ['key' => 'product', 'label' => __('beauty::group.product'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($c) => $money($c['product'])],
+        ['key' => 'billed', 'label' => __('beauty::group.billed'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($c) => $money($c['billed'])],
+        ['key' => 'bills', 'label' => __('beauty::group.bills'), 'numeric' => true, 'width' => '5rem'],
+        ['key' => 'booked', 'label' => __('beauty::group.booked'), 'numeric' => true, 'width' => '5rem'],
+        ['key' => 'served', 'label' => __('beauty::group.served'), 'numeric' => true, 'width' => '5rem'],
+        ['key' => 'no_show', 'label' => __('beauty::group.no_show'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($c) => $c['no_show'].' ('.$c['no_show_rate'].'%)'],
+        ['key' => 'guests', 'label' => __('beauty::group.guests'), 'numeric' => true, 'width' => '5rem'],
+    ];
 @endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::group.title') }}</x-slot:title>
@@ -15,30 +26,9 @@
     </form>
 
     <section data-boxed data-group-companies class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) text-sm">
-        <table class="ui-list w-full">
-            <thead><tr>
-                <th>{{ __('beauty::group.company') }}</th><th class="num">{{ __('beauty::group.service') }}</th><th class="num">{{ __('beauty::group.product') }}</th>
-                <th class="num">{{ __('beauty::group.billed') }}</th><th class="num">{{ __('beauty::group.bills') }}</th><th class="num">{{ __('beauty::group.booked') }}</th>
-                <th class="num">{{ __('beauty::group.served') }}</th><th class="num">{{ __('beauty::group.no_show') }}</th><th class="num">{{ __('beauty::group.guests') }}</th>
-            </tr></thead>
-            <tbody>
-                @forelse ($companies as $c)
-                    <tr data-group-company="{{ $c['id'] }}">
-                        <td class="font-medium">{{ $c['name'] }}</td>
-                        <td class="num tabular-nums">{{ $money($c['service']) }}</td>
-                        <td class="num tabular-nums">{{ $money($c['product']) }}</td>
-                        <td class="num tabular-nums">{{ $money($c['billed']) }}</td>
-                        <td class="num tabular-nums">{{ $c['bills'] }}</td>
-                        <td class="num tabular-nums">{{ $c['booked'] }}</td>
-                        <td class="num tabular-nums">{{ $c['served'] }}</td>
-                        <td class="num tabular-nums">{{ $c['no_show'] }} ({{ $c['no_show_rate'] }}%)</td>
-                        <td class="num tabular-nums">{{ $c['guests'] }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="9" class="text-(--color-ink-muted)">{{ __('beauty::group.empty') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+        {{-- ⓘ কোম্পানি ধরে যোগফলের সারি — কোনো একটা রেকর্ড নয়, তাই ⋮ মেনু নেই (মালিকের নিয়ম: শুধু মোটের ছকে মেনু লাগে না) --}}
+        <x-ui.table :empty="__('beauty::group.empty')" :rows="$companies" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+                    :row-attributes="fn ($c) => ['data-group-company' => $c['id']]" />
         <x-ui.list-totals :rows="count($companies)" :totals="[
             ['label' => __('beauty::group.billed'), 'value' => $money($total['billed']), 'tone' => 'ok'],
             ['label' => __('beauty::group.booked'), 'value' => (string) $total['booked']],

@@ -7,8 +7,6 @@
         ['key' => 'item_count', 'label' => __('beauty::shopfloor.f.item_count'), 'width' => '6rem', 'numeric' => true, 'render' => fn ($r) => count((array) $r->items)],
         ['key' => 'active', 'label' => __('beauty::shopfloor.f.active'), 'width' => '7rem',
          'render' => fn ($r) => view('beauty::shop-floor._badge', ['tone' => $r->active ? 'success' : 'draft', 'text' => __($r->active ? 'beauty::shopfloor.yes' : 'beauty::shopfloor.no')])],
-        ['key' => 'toggle', 'label' => '', 'width' => '8rem',
-         'render' => fn ($r) => view('beauty::shop-floor._toggle', ['list' => $r])],
     ];
 @endphp
 <x-layouts.app :menu="$menu">
@@ -17,7 +15,8 @@
 
     <div data-boxed data-shop-checklists class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <x-ui.toolbar :title="__('beauty::shopfloor.lists_title')" :count="(string) $rows->total()" :columns="$columns" :search="false" :filter="false" />
-        <x-ui.table :empty="__('beauty::shopfloor.no_lists')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.table :empty="__('beauty::shopfloor.no_lists')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+                    :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::shopChecklist($r)])" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" />
         <x-ui.pager :rows="$rows" />
     </div>
