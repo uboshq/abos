@@ -27,11 +27,12 @@
 
     <nav class="print-hide mb-3 flex flex-wrap gap-2" aria-label="{{ __('beauty::report.title') }}">
         @foreach (\App\Modules\Beauty\Http\Controllers\ReportController::TABS as $t)
+            @continue (in_array($t, \App\Modules\Beauty\Http\Controllers\ReportController::PREPAID_TABS, true) && ! auth()->user()?->can(\App\Modules\Beauty\Http\Controllers\ReportController::PREPAID_KEY))
             <x-ui.button :href="route('beauty.report.index', [...$keep, 'tab' => $t])" :tone="$t === $tab ? 'primary' : 'secondary'">{{ __('beauty::report.tab.'.$t) }}</x-ui.button>
         @endforeach
     </nav>
 
-    <p class="mb-3 text-sm text-(--color-ink-muted)" data-report-range>{{ $range }} · {{ $branch !== null ? ($branches[$branch] ?? '') : __('beauty::report.all_branches') }}</p>
+    <p class="mb-3 text-sm text-(--color-ink-muted)" data-report-range>{{ in_array($tab, \App\Modules\Beauty\Http\Controllers\ReportController::PREPAID_TABS, true) ? __('beauty::report.as_on', ['day' => $to->format('d/m/Y')]) : $range }} · {{ $branch !== null ? ($branches[$branch] ?? '') : __('beauty::report.all_branches') }}</p>
 
     @if ($tab === 'overview')
         <section data-boxed data-report-kpis class="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -58,6 +59,10 @@
                 </div>
             @endforeach
         </section>
+    @elseif ($tab === 'liability')
+        @include('beauty::report._liability')
+    @elseif ($tab === 'expiry')
+        @include('beauty::report._expiry')
     @else
         <section data-boxed data-report-table="{{ $tab }}" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
             @if ($tab === 'prepaid') <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('beauty::report.prepaid_hint') }}</p> @endif
