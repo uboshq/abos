@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Http\Controllers\Digital;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\InboundReply;
@@ -21,21 +25,38 @@ use Illuminate\View\View;
  */
 final class RepliesController extends Controller
 {
+    /** newest first, as before */
+    private const SORTS = ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']];
+
     public function index(Request $request, MenuBuilder $menu): View
     {
         $all = $request->query('show') === 'all';
         $branch = CompanyContext::branchId();
-        $rows = InboundReply::query()
+        // owner order 19 Dec: the full list frame - filter panel, search, sort, columns ([[Panel::of()]])
+        $base = fn () => InboundReply::query()
             ->when(! $all, fn ($q) => $q->where('outcome', InboundReply::FOR_DESK)->whereNull('seen_at'))
             // a reply tied to a booking shows in that booking's branch; one with several bookings shows everywhere
             ->when($branch !== null, fn ($q) => $q->where(fn ($w) => $w->whereNull('appointment_id')
                 ->orWhereIn('appointment_id', Appointment::query()->where('branch_id', $branch)->select('id'))))
-            ->orderByDesc('id')->paginate(50)->withQueryString();
+            ->when(trim((string) $request->query('q')) ?: null, fn ($q, $term) => $q->where(
+                fn ($w) => $w->where('phone', 'like', "%{$term}%")->orWhere('body', 'like', "%{$term}%")));
+        $filters = Columns::set([
+            Columns::between(__('beauty::booking.two_way.col_at'), 'created_at'),
+            $all ? Columns::is('outcome', __('beauty::booking.two_way.col_outcome'), 'outcome', collect(InboundReply::OUTCOMES)
+                ->mapWithKeys(fn ($o) => [$o => __('beauty::booking.two_way.outcome.'.$o)])->all()) : null,
+        ]);
+        $query = $base();
+        $filters->apply($query, $request);
+        $rows = $query
+            ->tap(fn ($q) => ListSort::apply($q, $request, self::SORTS))
+            ->paginate(PerPage::of())->withQueryString();
 
         return view('beauty::digital.replies', [
             'menu' => $menu->forUser($request->user()),
             'rows' => $rows,
             'all' => $all,
+            'filters' => Panel::of($filters, $base, $request),
+            'sortOptions' => collect(self::SORTS)->keys()->mapWithKeys(fn ($k) => [$k => __('core.list_sort.'.$k)])->all(),
             'bookings' => Appointment::query()->whereIn('id', $rows->pluck('appointment_id')->filter())->get()->keyBy('id'),
             'customers' => Customer::query()->whereIn('id', $rows->pluck('customer_id')->filter())->get()->keyBy('id'),
         ]);
