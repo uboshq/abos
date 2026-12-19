@@ -15,8 +15,8 @@
             ? ['label' => __('beauty::booking.two_way.open_day'), 'icon' => 'calendar', 'url' => route('beauty.calendar', ['date' => \Carbon\CarbonImmutable::parse((string) $booking->getRawOriginal('starts_at'), 'UTC')->setTimezone(config('app.timezone'))->toDateString()])]
             : ['label' => __('beauty::booking.two_way.open_day'), 'icon' => 'calendar', 'off' => __('beauty::booking.two_way.off_several')],
         $guest !== null && $user?->can('beauty.view')
-            ? ['label' => __('beauty::booking.two_way.open_guest'), 'icon' => 'user', 'url' => route('beauty.customer.show', $guest)]
-            : ['label' => __('beauty::booking.two_way.open_guest'), 'icon' => 'user', 'off' => __('beauty::booking.two_way.off_no_guest')],
+            ? ['label' => __('beauty::booking.two_way.open_guest'), 'icon' => 'person', 'url' => route('beauty.customer.show', $guest)]
+            : ['label' => __('beauty::booking.two_way.open_guest'), 'icon' => 'person', 'off' => __('beauty::booking.two_way.off_no_guest')],
     ];
 @endphp
 <x-ui.row-actions :items="$items" :label="__('core.table.action_menu')" />

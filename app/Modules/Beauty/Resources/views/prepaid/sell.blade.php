@@ -2,7 +2,7 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::prepaid.sell_title') }}</x-slot:title>
 
-    <x-ui.page-header :title="__('beauty::prepaid.sell_title').' · '.$customer->name()" :subtitle="__('beauty::prepaid.sell_hint')" />
+    <x-ui.page-header :title="__('beauty::prepaid.sell_title').' · '.$customer->nameWithPoint()" :subtitle="__('beauty::prepaid.sell_hint')" />
     <x-ui.errors />
 
     @if ($accounts === [])

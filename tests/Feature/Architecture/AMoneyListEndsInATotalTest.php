@@ -42,6 +42,11 @@ final class AMoneyListEndsInATotalTest extends TestCase
         'app/Modules/Commerce/Resources/views/trade/index.blade.php',
         'app/Modules/Service/Resources/views/package/index.blade.php',
         'resources/views/platform/catalog.blade.php',
+        // Beauty and Restaurant price lists (Architecture reds ba1, Tab2, 19 Dec 2026) - each row's price, adding prices up means
+        // nothing (like Service/price/index): a course's fee, a service's price at this branch, a menu card's dish prices
+        'app/Modules/Beauty/Resources/views/academy/courses.blade.php',
+        'app/Modules/Beauty/Resources/views/masters/service/index.blade.php',
+        'app/Modules/Restaurant/Resources/views/cards/show.blade.php',
         // ⓘ কমার্স (sv23, ১৯ ডিসেম্বর ২০২৬): দোকানে তোলা পণ্যের তালিকা — প্রতি পণ্যের বিক্রির দাম, দামের তালিকা; যোগ অর্থহীন
         //   (যেমন Inventory/product/index); সারির সংখ্যা নিচের পট্টিতে আছে
         'app/Modules/Commerce/Resources/views/listing/index.blade.php',

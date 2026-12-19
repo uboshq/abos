@@ -53,6 +53,9 @@ final class ReportController extends Controller implements HasMiddleware
 
     public function __invoke(Request $request, BeautyReports $reports, BeautyPrepaidReports $books, DataScope $scope): View
     {
+        // the prepaid tabs (liability, expiry) have their own key - the menu offers them to its holder; every other tab
+        // needs the report key (Architecture: the menu asks what the route asks)
+        $this->authorize(in_array((string) $request->query('tab'), self::PREPAID_TABS, true) ? 'beauty.report.prepaid' : 'beauty.report.view');
         $reach = $scope->idsFor($request->user(), UserDataScope::BRANCH);
         $options = Branch::query()->where('company_id', CompanyContext::id())
             ->when($reach !== null, fn ($q) => $q->whereIn('id', $reach))
@@ -74,7 +77,6 @@ final class ReportController extends Controller implements HasMiddleware
         $branch = filled($data['branch'] ?? null) ? (int) $data['branch'] : null;
         $branches = $branch !== null ? [$branch] : $reach;
         $tab = (string) ($data['tab'] ?? 'overview');
-        abort_if(in_array($tab, self::PREPAID_TABS, true) && ! $request->user()?->can(self::PREPAID_KEY), 403);
         $range = DateRange::label($from, $to);
 
         $named = $options->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all();

@@ -12,15 +12,20 @@
     @vite(['resources/css/base.css', 'resources/css/app.css'])
 </head>
 <body class="min-h-screen bg-(--color-surface-app) text-(--color-ink)" data-beauty-kiosk>
+    @php
+        // one heading for the page, whichever step it is on
+        $heading = $result
+            ? ($result['kind'] === 'ticket' ? __('beauty::foh.kiosk.ticket_title') : ($result['kind'] === 'arrived' ? __('beauty::foh.kiosk.arrived_title') : __('beauty::foh.kiosk.already_title')))
+            : ($step && $step['rows'] !== [] ? __('beauty::foh.kiosk.pick_title') : __('beauty::foh.kiosk.title'));
+    @endphp
     <main class="mx-auto max-w-lg p-6">
+        <h1 @class(['mb-3 font-semibold', 'text-center text-xl' => $result, 'text-xl' => ! $result && $step && $step['rows'] !== [], 'text-2xl' => ! $result && ! ($step && $step['rows'] !== [])])>{{ $heading }}</h1>
         @if ($result)
             <section data-kiosk-result="{{ $result['kind'] }}" class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-6 text-center" role="status">
                 @if ($result['kind'] === 'ticket')
-                    <h1 class="text-xl font-semibold">{{ __('beauty::foh.kiosk.ticket_title') }}</h1>
                     <p class="text-5xl font-semibold tabular-nums" data-kiosk-token>{{ $result['token'] }}</p>
                     <p class="text-(--color-ink-muted)">{{ __('beauty::foh.kiosk.ticket_note') }}</p>
                 @else
-                    <h1 class="text-xl font-semibold">{{ $result['kind'] === 'arrived' ? __('beauty::foh.kiosk.arrived_title') : __('beauty::foh.kiosk.already_title') }}</h1>
                     @if ($result['at']) <p class="text-(--color-ink-muted)">{{ __('beauty::foh.kiosk.your_time', ['at' => $result['at']]) }}</p> @endif
                 @endif
                 @if ($result['consent_url'])
@@ -32,7 +37,6 @@
         @elseif ($step && $step['rows'] !== [])
             {{-- ⓘ ধাপ 2: ঢাকা নাম আর সময় — "হ্যাঁ, আমি" চাপলে তবেই "এসেছেন"; বুকিংয়ের id সেশনে, এখানে কেবল সারির ক্রম --}}
             <section data-kiosk-pick class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-6">
-                <h1 class="text-xl font-semibold">{{ __('beauty::foh.kiosk.pick_title') }}</h1>
                 <p class="text-(--color-ink-muted)">{{ __('beauty::foh.kiosk.pick_note') }}</p>
                 <x-ui.errors />
                 @foreach ($step['rows'] as $i => $row)
@@ -46,7 +50,6 @@
                 <div><x-ui.button :href="$home.'?new=1'" data-kiosk-start-over>{{ __('beauty::foh.kiosk.start_over') }}</x-ui.button></div>
             </section>
         @else
-            <h1 class="mb-1 text-2xl font-semibold">{{ __('beauty::foh.kiosk.title') }}</h1>
             <p class="mb-4 text-(--color-ink-muted)">{{ __('beauty::foh.kiosk.hint') }}</p>
             <x-ui.errors />
             @if ($step)

@@ -94,7 +94,7 @@
             <div data-my-target class="mt-3">
                 <p><span>{{ __('beauty::foh.my_day.target') }}</span>
                     <b class="tabular-nums">৳{{ \App\Core\Support\Money::format($target['base']) }} / ৳{{ \App\Core\Support\Money::format($target['target']) }} ({{ $target['percent'] }}%)</b></p>
-                <progress class="mt-1 w-full" max="100" value="{{ min(100, (float) $target['percent']) }}" aria-label="{{ __('beauty::foh.my_day.target') }}">{{ $target['percent'] }}%</progress>
+                <progress class="mt-1 w-full" max="100" value="{{ bccomp((string) $target['percent'], '100', 2) > 0 ? '100' : bcadd((string) $target['percent'], '0', 2) }}" aria-label="{{ __('beauty::foh.my_day.target') }}">{{ $target['percent'] }}%</progress>
                 <p class="text-(--color-ink-muted)">{{ $target['met']
                     ? __('beauty::foh.my_day.target_met', ['bonus' => \App\Core\Support\Money::format($target['bonus'])])
                     : __('beauty::foh.my_day.target_left', ['left' => \App\Core\Support\Money::format($target['left']), 'bonus' => \App\Core\Support\Money::format($target['bonus'])]) }}</p>

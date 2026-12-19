@@ -14,6 +14,9 @@
         ['key' => 'last_error', 'label' => __('beauty::pms.error'), 'width' => '14rem', 'wrap' => true, 'render' => fn ($r) => $r->last_error ?? '—'],
     ];
     $totals = [];
+    // the whole filtered day's amount (every page), by the states picked
+    $picked = (array) request('state', []);
+    $grand = ['amount' => $counts->filter(fn ($c, $s) => $picked === [] || in_array($s, $picked, true))->reduce(fn (string $t, $c) => bcadd($t, (string) ($c->amount ?? '0'), 4), '0')];
     foreach (\App\Modules\Beauty\Models\RoomCharge::LISTED as $s) {
         $c = $counts->get($s);
         $totals[] = ['label' => __('beauty::pms.states.'.$s), 'tone' => $s === 'failed' ? 'bad' : 'ink',
@@ -38,7 +41,7 @@
         <form id="list-form" method="GET" class="contents">
             <x-ui.toolbar :title="__('beauty::pms.title')" :count="(string) $rows->total()" :columns="$columns" :search="false" :facets="$filters" view />
         </form>
-        <x-ui.table :grid="request('view') === 'grid'" :empty="__('beauty::pms.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+        <x-ui.table :grid="request('view') === 'grid'" :empty="__('beauty::pms.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand"
                     :row-attributes="fn ($r) => ['data-room-charge' => $r->public_id, 'data-state' => $r->state]"
                     :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::roomCharge($r, $bills[$r->sales_invoice_id] ?? null)])" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" :totals="$totals" />

@@ -8,6 +8,7 @@ use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\FilterSet;
 use Illuminate\Database\Eloquent\Builder;
+use App\Core\Support\CompanyContext;
 use Illuminate\Support\Facades\DB;
 
 /** ⭐ শাখার প্রোফাইল-তালিকার ছাঁকনি আর সাজানো ([[BranchProfileController::index()]]) — প্রোফাইল আছে/নেই, শুধু নারী, চালু/বন্ধ */
@@ -17,7 +18,7 @@ final class BranchListFilters
 
     public static function set(): FilterSet
     {
-        $profile = fn () => DB::table('bw_branch_profiles')->whereColumn('bw_branch_profiles.branch_id', 'branches.id');
+        $profile = fn () => DB::table('bw_branch_profiles')->where('bw_branch_profiles.company_id', CompanyContext::id())->whereColumn('bw_branch_profiles.branch_id', 'branches.id');
 
         return Columns::set([
             (new ChoiceFacet('profile', __('beauty::list.filter.profile'), [

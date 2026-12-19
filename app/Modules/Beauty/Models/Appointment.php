@@ -20,6 +20,12 @@ class Appointment extends Model
 
     protected $table = 'bw_appointments';
 
+    /** money and shares come back as exact decimal strings, never a float */
+    protected function casts(): array
+    {
+        return ['deposit_due' => 'decimal:4', 'deposit_paid' => 'decimal:4', 'last_minute_percent' => 'decimal:2'];
+    }
+
     protected $guarded = ['id', 'public_id', 'company_id'];
 
     /** Beauty digital D7 - the company's webhooks hear every booking and each step, whatever path made it (after the commit) */

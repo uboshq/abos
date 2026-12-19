@@ -16,7 +16,7 @@
         ['key' => 'waiter', 'label' => __('restaurant::orders.waiter'), 'width' => '9rem', 'render' => fn ($o) => $o->waiter?->name],
         ['key' => 'since', 'label' => __('restaurant::orders.since'), 'width' => '7rem',
          'render' => fn ($o) => $o->isLive() ? __('restaurant::orders.minutes', ['n' => $o->minutesOpen()]) : $o->created_at?->format('d-m H:i')],
-        ['key' => 'total', 'label' => __('restaurant::orders.total'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($o) => $money($o->total())],
+        ['key' => 'total', 'label' => __('restaurant::orders.total'), 'numeric' => true, 'total' => 'money', 'width' => '8rem', 'render' => fn ($o) => $money($o->total())],
         ['key' => 'status', 'label' => __('restaurant::orders.status'), 'width' => '8rem',
          'render' => fn ($o) => view('restaurant::partials.badge', ['tone' => $tone[$o->status] ?? 'draft', 'text' => __('restaurant::orders.status_'.$o->status)])],
     ];
@@ -58,7 +58,7 @@
                     :search-placeholder="__('restaurant::orders.order').' · '.__('restaurant::orders.guest_name').' · '.__('restaurant::orders.guest_phone')"
                     :sort="\App\Modules\Restaurant\Support\RestaurantLists::sorts(['recent', 'oldest', 'number'])" :facets="$filters" view />
             </form>
-            <x-ui.table :grid="request('view') === 'grid'" :empty="__('restaurant::orders.none')" :rows="$orders" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+            <x-ui.table :grid="request('view') === 'grid'" :empty="__('restaurant::orders.none')" :rows="$orders" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand"
                         :row-attributes="fn ($o) => ['data-order-row' => $o->order_no]"
                         :row-menu="fn ($o) => view('restaurant::partials.row-menu', ['items' => \App\Modules\Restaurant\Support\RestaurantRowMenu::order($o)])" />
             <x-ui.list-totals :rows="$orders" />

@@ -1,6 +1,7 @@
 {{-- ⭐ বিউটি — ব্যাকবারে মাল তোলা ([[BackbarRestockController]]): রেসিপির মাল, প্রধান গুদামে আর ব্যাকবারে কত; সংখ্যা লিখলে Inventory-র স্থানান্তর (§13-66) --}}
 @php
-    $num = fn ($v) => \App\Core\Support\Money::format((string) $v);
+    // quantities, not money: up to 3 places, trailing zeros dropped
+    $num = fn ($v) => rtrim(rtrim(bcadd((string) ($v ?? '0'), '0', 3), '0'), '.');
     $columns = [
         ['key' => 'name_en', 'label' => __('beauty::backbar.f.product'), 'width' => '16rem', 'render' => fn ($p) => $p->name()],
         ['key' => 'main_qty', 'label' => __('beauty::backbar.f.main'), 'width' => '8rem', 'numeric' => true, 'render' => fn ($p) => $num($p->main_qty)],

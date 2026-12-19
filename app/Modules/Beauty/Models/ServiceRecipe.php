@@ -20,5 +20,11 @@ class ServiceRecipe extends Model
 
     protected $table = 'bw_service_recipes';
 
+    /** money and shares come back as exact decimal strings, never a float */
+    protected function casts(): array
+    {
+        return ['qty' => 'decimal:4'];
+    }
+
     protected $guarded = ['id', 'public_id', 'company_id'];
 }

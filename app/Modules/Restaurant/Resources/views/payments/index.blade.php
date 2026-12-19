@@ -9,9 +9,9 @@
          'render' => fn ($r) => new \Illuminate\Support\HtmlString('<a class="text-(--color-link) hover:underline" href="'.e(route('restaurant.order.show', $r['order']->id)).'">'.e($r['order']->order_no).'</a>')],
         ['key' => 'table', 'label' => __('restaurant::payments.table'), 'width' => '7rem', 'render' => fn ($r) => $r['order']->table?->code ?? __('restaurant::orders.kind_'.$r['order']->kind)],
         ['key' => 'bill', 'label' => __('restaurant::payments.bill'), 'width' => '9rem', 'render' => fn ($r) => $r['order']->invoice?->document_no],
-        ['key' => 'total', 'label' => __('restaurant::payments.total'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($r) => $money($r['total'])],
-        ['key' => 'paid', 'label' => __('restaurant::payments.received'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($r) => $money($r['paid'])],
-        ['key' => 'due', 'label' => __('restaurant::payments.due'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($r) => $money($r['due'])],
+        ['key' => 'total', 'label' => __('restaurant::payments.total'), 'numeric' => true, 'total' => 'money', 'width' => '8rem', 'render' => fn ($r) => $money($r['total'])],
+        ['key' => 'paid', 'label' => __('restaurant::payments.received'), 'numeric' => true, 'total' => 'money', 'width' => '8rem', 'render' => fn ($r) => $money($r['paid'])],
+        ['key' => 'due', 'label' => __('restaurant::payments.due'), 'numeric' => true, 'total' => 'money', 'width' => '8rem', 'render' => fn ($r) => $money($r['due'])],
         ['key' => 'receipts', 'label' => __('restaurant::payments.receipts'), 'width' => '16rem', 'wrap' => true,
          'render' => fn ($r) => collect($r['receipts'])->map(fn ($v) => $v->document_no.' · '.\Illuminate\Support\Str::headline((string) ($v->instrument ?: 'cash')).' · '.$money($v->amount))->implode(' / ')],
         ['key' => 'status', 'label' => __('restaurant::payments.status'), 'width' => '8rem',
@@ -66,7 +66,7 @@
                 <x-ui.toolbar :title="__('restaurant::menu.payments')" :count="(string) $rows->total()" :columns="$columns" search :search-placeholder="__('restaurant::payments.order')"
                     :sort="\App\Modules\Restaurant\Support\RestaurantLists::sorts(['time', 'recent'])" :facets="$filters" />
             </form>
-            <x-ui.table :empty="__('restaurant::payments.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+            <x-ui.table :empty="__('restaurant::payments.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="['total' => $sum['billed'], 'paid' => $sum['paid'], 'due' => bcsub((string) $sum['billed'], (string) $sum['paid'], 4)]"
                         :row-attributes="fn ($r) => ['data-payment-row' => $r['order']->order_no]"
                         :row-menu="fn ($r) => view('restaurant::partials.row-menu', ['items' => \App\Modules\Restaurant\Support\RestaurantRowMenu::payment($r)])" />
             <x-ui.list-totals :rows="$rows" :totals="[
