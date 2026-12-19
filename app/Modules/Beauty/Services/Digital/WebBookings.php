@@ -13,6 +13,7 @@ use App\Core\Services\DuplicateGuard;
 use App\Core\Services\SettingsService;
 use App\Core\Services\SmsOutboxService;
 use App\Modules\Beauty\Models\Appointment;
+use App\Modules\Beauty\Models\AppointmentLine;
 use App\Modules\Beauty\Models\BranchProfile;
 use App\Modules\Beauty\Models\PayLink;
 use App\Modules\Beauty\Models\Service;
@@ -43,6 +44,9 @@ final class WebBookings
 
     public const REQUEST_HOLD_HOURS = 24;
 
+    /** plan row 32 - people a web booker may bring along on the one booking (the desk takes larger groups) */
+    public const MAX_GUESTS = 3;
+
     public function __construct(
         private readonly BookingEngine $engine,
         private readonly BookingFlow $flow,
@@ -62,9 +66,10 @@ final class WebBookings
 
     /**
      * @param  list<Service>  $services
+     * @param  list<array{name: string, service: Service}>  $guests  plan row 32 - the people brought along, one service each
      * @return list<array{starts_at: CarbonImmutable, lines: list<\App\Core\Engines\Booking\PlacedLine>}>
      */
-    public function freeStarts(BranchProfile $profile, array $services, ?int $professionalId, CarbonImmutable $localDay): array
+    public function freeStarts(BranchProfile $profile, array $services, ?int $professionalId, CarbonImmutable $localDay, array $guests = [], bool $together = false): array
     {
         $tz = $profile->timezone ?: 'Asia/Dhaka';
         $days = $this->days($profile);
@@ -74,7 +79,7 @@ final class WebBookings
         }
 
         $earliest = CarbonImmutable::now()->addMinutes((int) $profile->booking_lead_min);
-        $starts = $this->engine->freeStarts((int) $profile->branch_id, $this->lines($services, $professionalId), CarbonImmutable::parse($localDay->toDateString(), $tz));
+        $starts = $this->engine->freeStarts((int) $profile->branch_id, $this->lines($services, $professionalId, $guests), CarbonImmutable::parse($localDay->toDateString(), $tz), $together);
 
         return array_values(array_filter($starts, fn (array $s) => $s['starts_at'] >= $earliest));
     }
@@ -85,13 +90,14 @@ final class WebBookings
      *
      * @param  list<Service>  $services
      * @param  list<int>  $professionalIds
+     * @param  list<array{name: string, service: Service}>  $guests
      * @return list<array<string, mixed>>
      */
-    public function freeStartsWithOneOf(BranchProfile $profile, array $services, array $professionalIds, CarbonImmutable $localDay): array
+    public function freeStartsWithOneOf(BranchProfile $profile, array $services, array $professionalIds, CarbonImmutable $localDay, array $guests = [], bool $together = false): array
     {
         $byTime = [];
         foreach ($professionalIds as $id) {
-            foreach ($this->freeStarts($profile, $services, $id, $localDay) as $s) {
+            foreach ($this->freeStarts($profile, $services, $id, $localDay, $guests, $together) as $s) {
                 $byTime[$s['starts_at']->getTimestamp()] ??= $s;
             }
         }
@@ -105,12 +111,13 @@ final class WebBookings
      *
      * @param  list<Service>  $services
      * @param  list<int>  $professionalIds
+     * @param  list<array{name: string, service: Service}>  $guests
      */
-    public function oneOfFreeAt(BranchProfile $profile, array $services, array $professionalIds, CarbonImmutable $startsAt): ?int
+    public function oneOfFreeAt(BranchProfile $profile, array $services, array $professionalIds, CarbonImmutable $startsAt, array $guests = [], bool $together = false): ?int
     {
         $day = $startsAt->setTimezone($profile->timezone ?: 'Asia/Dhaka')->startOfDay();
         foreach ($professionalIds as $id) {
-            if (collect($this->freeStarts($profile, $services, $id, $day))->contains(fn (array $s) => $s['starts_at']->equalTo($startsAt))) {
+            if (collect($this->freeStarts($profile, $services, $id, $day, $guests, $together))->contains(fn (array $s) => $s['starts_at']->equalTo($startsAt))) {
                 return $id;
             }
         }
@@ -121,37 +128,46 @@ final class WebBookings
     /**
      * Hold the time; returns the appointment. Sends the phone code.
      *
+     * Plan row 32 - $guests are the people the booker brings along (one service each, the engine's own pick of who does
+     * it); "together" places every person's line at the same start (the engine's parallel placing, as the desk group
+     * booking does), otherwise one after another. One booking, one phone code, one deposit over all lines.
+     *
      * @param  list<Service>  $services
+     * @param  list<array{name: string, service: Service}>  $guests
      */
-    public function hold(BranchProfile $profile, array $services, ?int $professionalId, CarbonImmutable $startsAt, string $name, string $phone, string $sessionKey): Appointment
+    public function hold(BranchProfile $profile, array $services, ?int $professionalId, CarbonImmutable $startsAt, string $name, string $phone, string $sessionKey, array $guests = [], bool $together = false): Appointment
     {
         if (strlen(DuplicateGuard::normalisePhone($phone)) < 9) {
             throw ValidationException::withMessages(['phone' => __('beauty::booking.refuse.phone')]);
         }
 
         // the start must be one the engine offers right now (lead time and horizon included)
-        $offered = collect($this->freeStarts($profile, $services, $professionalId, $startsAt->setTimezone($profile->timezone ?: 'Asia/Dhaka')->startOfDay()))
+        $offered = collect($this->freeStarts($profile, $services, $professionalId, $startsAt->setTimezone($profile->timezone ?: 'Asia/Dhaka')->startOfDay(), $guests, $together))
             ->contains(fn (array $s) => $s['starts_at']->equalTo($startsAt));
 
         if (! $offered) {
             throw ValidationException::withMessages(['starts' => __('beauty::booking.refuse.taken')]);
         }
 
-        $requestOnly = collect($services)->contains(fn (Service $s) => (bool) $s->clinical);
+        $requestOnly = collect([...$services, ...array_column($guests, 'service')])->contains(fn (Service $s) => (bool) $s->clinical);
         $holdUntil = $requestOnly
             ? CarbonImmutable::now()->addHours(self::REQUEST_HOLD_HOURS)->min($startsAt)
             : CarbonImmutable::now()->addMinutes(max(1, (int) $this->settings->get('beauty.hold_minutes', 10)) + ($this->payLinks->asksDeposit() ? PayLinks::PAY_MINUTES : 0));
-        $lines = $this->lines($services, $professionalId);
-        $key = 'web:'.hash('sha256', $sessionKey.'|'.$profile->branch_id.'|'.$startsAt->utc()->toIso8601String().'|'.json_encode($lines).'|'.DuplicateGuard::normalisePhone($phone));
+        $lines = $this->lines($services, $professionalId, $guests);
+        $parallel = $together && $guests !== [];
+        $key = 'web:'.hash('sha256', $sessionKey.'|'.$profile->branch_id.'|'.$startsAt->utc()->toIso8601String().'|'.json_encode($lines).'|'.($parallel ? 'p' : 's').'|'.DuplicateGuard::normalisePhone($phone));
 
         try {
             $id = $this->engine->book(new BookingRequest((int) $profile->company_id, (int) $profile->branch_id, null, 'web', $startsAt, $lines,
-                notes: mb_substr(trim($name), 0, 120), holdUntil: $holdUntil), $key);
+                parallel: $parallel, notes: mb_substr(trim($name), 0, 120), holdUntil: $holdUntil), $key);
         } catch (SlotTaken) {
             throw ValidationException::withMessages(['starts' => __('beauty::booking.refuse.taken')]);
         }
 
         $appointment = Appointment::query()->findOrFail($id);
+        if ($guests !== []) {
+            $this->nameTheParty($appointment, $name, count($lines) - count($guests), $guests, $parallel);
+        }
         // plan row 74 - a start within the last-minute hours: the lines carry the lower price (once)
         app(LastMinuteOffers::class)->apply($appointment);
         $this->sendCode($appointment, $phone, $name);
@@ -273,12 +289,34 @@ final class WebBookings
 
     /**
      * @param  list<Service>  $services
+     * @param  list<array{name: string, service: Service}>  $guests
      * @return list<array{service_id: int, variant_id: null, professional_id: ?int}>
      */
-    public function lines(array $services, ?int $professionalId): array
+    public function lines(array $services, ?int $professionalId, array $guests = []): array
     {
         // owner decision 19 Dec: "anyone" = the first one free (the engine's own pick when no professional is asked)
-        return array_map(fn (Service $s) => ['service_id' => (int) $s->id, 'variant_id' => null, 'professional_id' => $professionalId], array_slice($services, 0, self::MAX_SERVICES));
+        $own = array_map(fn (Service $s) => ['service_id' => (int) $s->id, 'variant_id' => null, 'professional_id' => $professionalId], array_slice($services, 0, self::MAX_SERVICES));
+        // plan row 32 - each person brought along: one line, whoever is free (the asked professional serves the booker only)
+        $along = array_map(fn (array $g) => ['service_id' => (int) $g['service']->id, 'variant_id' => null, 'professional_id' => null], array_slice($guests, 0, self::MAX_GUESTS));
+
+        return [...$own, ...$along];
+    }
+
+    /**
+     * Plan row 32 - the same marks the desk group booking leaves (GroupBookingController): each line carries whose it is,
+     * the booking carries the group's name and mode. Lines are written in the asked order, so the line ids keep it.
+     *
+     * @param  list<array{name: string, service: Service}>  $guests
+     */
+    private function nameTheParty(Appointment $appointment, string $name, int $ownLines, array $guests, bool $together): void
+    {
+        $who = [...array_fill(0, $ownLines, mb_substr(trim($name), 0, 80)), ...array_map(fn (array $g) => mb_substr($g['name'], 0, 80), $guests)];
+
+        foreach (AppointmentLine::query()->where('appointment_id', $appointment->id)->orderBy('id')->get() as $n => $line) {
+            $line->forceFill(['guest_name' => $who[$n] ?? null])->save();
+        }
+
+        $appointment->forceFill(['group_name' => mb_substr(trim($name), 0, 120), 'group_mode' => $together ? 'together' : 'sequential'])->save();
     }
 
     private function cacheKey(Appointment $appointment): string
