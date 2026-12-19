@@ -637,10 +637,13 @@ trait DemoExtras
      */
     private function franchise(Company $company, ?int $by): int|string
     {
+        // ⓘ ফ্র্যাঞ্চাইজি আরেকটা সালন — বিউটি চালু এমন নমুনা কোম্পানি; Managio ডেমোয় অন্য ধরনের ডেমো বিজনেস (মোবাইল, ফার্মেসি…)
+        //   DEMO দিয়েই শুরু, ওদের কাউকে ফ্র্যাঞ্চাইজি বানানো নয় (CO, ২০ ডিসেম্বর ২০২৬)
         $partner = Company::query()->withoutGlobalScopes()->where('id', '!=', $company->id)->where('is_active', true)
-            ->whereRaw("UPPER(code) LIKE 'DEMO%'")->orderBy('id')->first();
+            ->whereRaw("UPPER(code) LIKE 'DEMO%'")->orderBy('id')->get()
+            ->first(fn (Company $c): bool => (bool) CompanyContext::forCompany((int) $c->id, fn () => app(\App\Core\Services\SettingsService::class)->get('beauty.enabled', false)));
         if ($partner === null) {
-            return 'skipped: no second DEMO company to be the franchisee (franchise and redemptions touch both books)';
+            return 'skipped: no second DEMO salon (Beauty on) to be the franchisee (franchise and redemptions touch both books)';
         }
         $made = 0;
         $agreement = FranchiseAgreement::query()->where('franchisee_company_id', $partner->id)->where('renewal_terms', 'demo')->first();
