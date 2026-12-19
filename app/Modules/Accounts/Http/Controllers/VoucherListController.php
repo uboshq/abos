@@ -124,12 +124,15 @@ class VoucherListController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
+        $counts = $this->counts($request);
+        // ⓘ with no tab asked for, open the first tab that has rows: a shop's receipts are all against sales bills, so the plain
+        //   receipt tab was empty while 400 deposits sat one tab over (mgo demo shops, 19 Dec 2026); nothing anywhere = receipt as before
         $tab = in_array($request->query('tab'), self::TABS, true)
             ? (string) $request->query('tab')
-            : Voucher::RECEIPT;
+            : (collect(self::TABS)->first(fn (string $each) => ($counts[$each] ?? 0) > 0) ?? Voucher::RECEIPT);
 
         if (isset(self::DOCUMENT_TABS[$tab])) {
-            return $this->documents($request, $tab);
+            return $this->documents($request, $tab, $counts);
         }
 
         [$from, $to] = $this->range($request);
@@ -157,7 +160,7 @@ class VoucherListController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'tab' => $tab,
             'tabs' => self::TABS,
-            'counts' => $this->counts($request),
+            'counts' => $counts,
             'vouchers' => $vouchers,
             // ⭐ নম্বরের পাশে পক্ষ — "নাম · পয়েন্ট" (মালিক, ১৯ অক্টোবর ২০২৬); গোটা পাতার একবারে ([[VoucherParties]])
             'partyNames' => app(VoucherParties::class)->of($vouchers->getCollection()),
@@ -178,7 +181,8 @@ class VoucherListController extends Controller implements HasMiddleware
     /**
      * খাতায় বসা ক্রয় বা বিক্রয় বিল — কেবল দেখার জন্য।
      */
-    private function documents(Request $request, string $tab): View
+    /** @param  array<string, int>  $counts */
+    private function documents(Request $request, string $tab, array $counts): View
     {
         $term = trim((string) $request->query('q', ''));
 
@@ -198,7 +202,7 @@ class VoucherListController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'tab' => $tab,
             'tabs' => self::TABS,
-            'counts' => $this->counts($request),
+            'counts' => $counts,
             'vouchers' => $bills,
             /*
              * ⭐ বিলের পাশে গ্রাহক/সরবরাহকারী (মালিক, ১৯ অক্টোবর ২০২৬) — খাতার পক্ষ-ওয়ালা সারি থেকে, পাতার একবারে
