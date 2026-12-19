@@ -29,7 +29,7 @@
             <input type="hidden" name="s[]" value="{{ $s->public_id }}">
         @endforeach
         <input type="hidden" name="pro" value="{{ $pro?->public_id }}">
-        <div class="hidden" aria-hidden="true"><label>Website <input type="text" name="website" value="" tabindex="-1" autocomplete="off"></label></div>
+        <div class="hidden" aria-hidden="true"><input type="text" name="website" value="" tabindex="-1" autocomplete="off"></div>
         <x-ui.errors />
         <section data-boxed class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="text-sm font-semibold">{{ __('beauty::booking.free_times') }}</h2>
