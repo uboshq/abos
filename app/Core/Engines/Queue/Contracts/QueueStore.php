@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
  * ⓘ ইঞ্জিন ([[\App\Core\Engines\Queue\QueueEngine]]) কোনো মডিউলের নাম জানে না; মডিউল এটা বাস্তবায়ন করে module.php-র 'bindings'-এ বাঁধে।
  *
  * এক টোকেনের আকার (array): id, branch_id, number, state, priority, phone, station, professional_id, created_at, called_at,
- * serving_at, done_at, left_at, eta_min — সময়গুলো CarbonImmutable|null।
+ * serving_at, done_at, left_at, eta_min, service_ids (list<int>), requested (bool) — সময়গুলো CarbonImmutable|null।
  */
 interface QueueStore
 {
@@ -35,6 +35,21 @@ interface QueueStore
 
     /** @return list<int> শাখার কর্মীরা (যাঁরা লাইনের সেবা দেন) — পালার ক্রমে বাছতে */
     public function professionals(int $branchId): array;
+
+    /**
+     * ⭐ পালার দক্ষতা (সারি 25) — এই সেবাগুলো সবকটা যাঁরা করতে পারেন। সেবা না থাকলে null = কোনো বাধা নেই।
+     *
+     * @param  list<int>  $serviceIds
+     * @return list<int>|null
+     */
+    public function canServe(int $branchId, array $serviceIds, CarbonImmutable $at): ?array;
+
+    /**
+     * যাঁদের এই সময়ের মধ্যে বুকিং আছে (বা বুকিংয়ের অতিথি এখন চেয়ারে) — ওয়াক-ইনে পালা পান না, বুকিং আগে।
+     *
+     * @return list<int>
+     */
+    public function bookedNear(int $branchId, CarbonImmutable $from, CarbonImmutable $to): array;
 
     /** কাজের সময় অজানা হলে এক সেবার গড় মিনিট */
     public function defaultServiceMinutes(): int;

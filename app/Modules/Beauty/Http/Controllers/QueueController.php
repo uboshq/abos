@@ -10,13 +10,16 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
+use App\Modules\Beauty\Models\Professional;
 use App\Modules\Beauty\Models\QueueTicket;
+use App\Modules\Beauty\Models\Service;
 use App\Core\Engines\Queue\QueueEngine;
 use App\Modules\Beauty\Queue\QueueErrors;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -32,8 +35,12 @@ final class QueueController extends Controller
         $branch = $this->branch();
         $this->desk->noteDroppedBills($branch); // ⓘ ফেলা বিল → টোকেনের ইতিহাসে এক লাইন (মাল ফেরে না; CO, সিদ্ধান্ত ক)
         $today = QueueTicket::query()->where('branch_id', $branch)->whereDate('day', today());
+        $pros = Professional::query()->where('active', true)->orderBy('display_name')->pluck('display_name', 'id');
 
         return view('beauty::foh.queue.index', [
+            'services' => self::serviceNames(Service::query()->where('active', true)->orderBy('name_en')->get(['id', 'name_en', 'name_bn'])),
+            'pros' => $pros,
+            'turns' => $this->desk->turns($branch),
             'menu' => $this->menu->forUser($request->user()),
             'waiting' => self::models($this->desk->waiting($branch)),
             'serving' => (clone $today)->where('state', QueueTicket::SERVING)->orderBy('serving_at')->get(),
@@ -50,9 +57,16 @@ final class QueueController extends Controller
             'phone' => ['nullable', 'string', 'max:20'],
             'customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')->where('company_id', CompanyContext::id())],
             'services' => ['nullable', 'string', 'max:200'],
+            'service_ids' => ['nullable', 'array', 'max:6'],
+            'service_ids.*' => ['integer', Rule::exists('bw_services', 'id')->where('company_id', CompanyContext::id())],
+            'professional_id' => ['nullable', 'integer', Rule::exists('bw_professionals', 'id')->where('company_id', CompanyContext::id())],
             'priority' => ['nullable', Rule::in(QueueTicket::PRIORITIES)],
         ]);
         $data['services'] = array_values(array_filter(array_map('trim', explode('+', (string) ($data['services'] ?? '')))));
+        // ⓘ তালিকা থেকে সেবা বাছলে নামগুলোও টোকেনে — পর্দা আর টিভি আগের মতোই নাম দেখায়
+        if ($data['services'] === [] && ($data['service_ids'] ?? []) !== []) {
+            $data['services'] = array_values(self::serviceNames(Service::query()->whereKey($data['service_ids'])->get(['id', 'name_en', 'name_bn']))->all());
+        }
 
         $id = QueueErrors::wrap(fn () => $this->desk->issue($this->branch(), [...$data, 'created_by' => $request->user()?->id]));
 
@@ -68,7 +82,16 @@ final class QueueController extends Controller
 
     public function serve(Request $request, QueueTicket $ticket): RedirectResponse
     {
-        QueueErrors::wrap(fn () => $this->desk->serve((int) $ticket->id, $request->string('station')->toString()));
+        // ⓘ ভুলটা সেই টোকেনের সারিতেই দেখায় (seat_<id>), পাতার সব কর্মী-ঘরে নয়
+        $key = 'seat_'.$ticket->id;
+        try {
+            $pro = $request->validate([
+                'professional_id' => ['nullable', 'integer', Rule::exists('bw_professionals', 'id')->where('company_id', CompanyContext::id())],
+            ])['professional_id'] ?? null;
+            QueueErrors::wrap(fn () => $this->desk->serve((int) $ticket->id, $request->string('station')->toString(), $pro === null ? null : (int) $pro));
+        } catch (ValidationException $e) {
+            throw ValidationException::withMessages([$key => collect($e->errors())->flatten()->first()]);
+        }
 
         return back();
     }
@@ -114,6 +137,17 @@ final class QueueController extends Controller
         $found = QueueTicket::query()->withoutGlobalScope('user-branch')->whereIn('id', $ids)->get()->keyBy('id');
 
         return collect($ids)->map(fn (int $id) => $found->get($id))->filter()->values();
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, Service>  $services
+     * @return \Illuminate\Support\Collection<int, string> id => নাম (ভাষা দেখে)
+     */
+    private static function serviceNames(\Illuminate\Support\Collection $services): \Illuminate\Support\Collection
+    {
+        $bn = app()->getLocale() === 'bn';
+
+        return $services->mapWithKeys(fn (Service $s) => [(int) $s->id => (string) ($bn && filled($s->name_bn) ? $s->name_bn : $s->name_en)]);
     }
 
     private function branch(): int
