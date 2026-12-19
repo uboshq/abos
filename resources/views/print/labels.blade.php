@@ -40,7 +40,7 @@
     .code { font-size: {{ max(7, $paper->fontSize + 1.5) }}pt; font-weight: bold; letter-spacing: 0.3mm; }
     .price { font-weight: bold; font-size: {{ $paper->fontSize + 5 }}pt; line-height: 1; }
     .bars { line-height: 0; }
-    .shop { font-weight: bold; font-size: {{ $paper->fontSize + 2 }}pt; letter-spacing: 0.2mm; text-transform: uppercase; line-height: 1.1; }
+    .shop { font-weight: bold; font-size: {{ $paper->fontSize + 2 }}pt; letter-spacing: 0.2mm; text-transform: uppercase; line-height: 1.1; white-space: nowrap; overflow: hidden; }
     /* ⭐ QR-এর রূপ — বাঁয়ে বর্গ QR, ডানে লেখা; লেখার মাপ বারকোডের রূপের একই (মালিকের OK নকশা) */
     table.qr { width: 100%; border-collapse: collapse; }
     table.qr td { vertical-align: middle; padding: 0; }
@@ -64,7 +64,13 @@
             <td style="width: {{ round($qrSide, 2) }}mm">{!! Barcode::qr($label['payload'], $qrSide) !!}</td>
             <td class="text">
                 @if (! $small && ($show['shop'] ?? true) && filled($company?->name_en))
-                    <div class="shop">{{ \Illuminate\Support\Str::limit($company->name_en, 16, '') }}</div>
+                    {{-- ⭐ দোকানের নাম এক লাইনে — সরু ঘরে মাপ নিজে ছোট হয় (৫pt পর্যন্ত), তারপর অক্ষরের ফাঁক ([[LabelText::fit()]]; মালিক, MRG,
+                         ২০ ডিসেম্বর ২০২৬: "MR. GADGET" / "CITY" দুই লাইনে ভেঙেছিল) --}}
+                    @php
+                        $shopName = mb_strtoupper(\Illuminate\Support\Str::limit((string) $company->name_en, 40, ''));
+                        $shopFit = \App\Core\Support\LabelText::fit($shopName, $textWidth - 1, $paper->fontSize + 2);
+                    @endphp
+                    <div class="shop" style="font-size: {{ $shopFit['pt'] }}pt; letter-spacing: {{ $shopFit['spacing'] }}mm">{{ $shopFit['text'] }}</div>
                 @endif
                 @if (! $small && ($show['name'] ?? true))
                     <div class="name" style="font-size: {{ $paper->fontSize + 1.5 }}pt">{{ \Illuminate\Support\Str::limit((string) $label['name'], $nameFit) }}</div>
@@ -80,7 +86,12 @@
         {{-- ⓘ নাম এক লাইনে ধরে এমন করে ছাঁটা (৪০mm-এর বেশি উঁচু স্টিকারে দুই লাইন) — উপচালে স্টিকার পরের পাতায় গড়াত --}}
         {{-- ⓘ দোকানের নাম সবার উপরে, ছোট করে (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
         @if (! $small && ($show['shop'] ?? true) && filled($company?->name_en))
-            <div class="shop">{{ \Illuminate\Support\Str::limit($company->name_en, 28, '') }}</div>
+            {{-- ⓘ বারকোডের ধরনেও এক লাইনে — মালিকের "done" মাপই সবচেয়ে বড়, লম্বা নামে নিজে ছোট হয় ([[LabelText::fit()]]) --}}
+            @php
+                $shopName = mb_strtoupper(\Illuminate\Support\Str::limit((string) $company->name_en, 40, ''));
+                $shopFit = \App\Core\Support\LabelText::fit($shopName, $sw - 2 * $paper->margin, $paper->fontSize + 2);
+            @endphp
+            <div class="shop" style="font-size: {{ $shopFit['pt'] }}pt; letter-spacing: {{ $shopFit['spacing'] }}mm">{{ $shopFit['text'] }}</div>
         @endif
         {{-- ⓘ নকশা মালিকের "done" (১৮ ডিসেম্বর) — পাতার ঘরে বন্ধ করলে কেবল সেই অংশ বাদ, বাকি মাপ যেমন ছিল --}}
         @if (! $small && ($show['name'] ?? true))
