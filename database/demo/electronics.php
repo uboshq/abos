@@ -1886,7 +1886,7 @@ return [
             ],
             'price' => 'wholesale',
             'customer' => 'C006',
-            'paid' => 0,
+            'paid' => 'all',
         ],
         ['day' => -8, 'do' => 'return', 'of' => 250, 'lines' => [
     ['EL-STV55', 1, null, ['ELSTV50000262']],
