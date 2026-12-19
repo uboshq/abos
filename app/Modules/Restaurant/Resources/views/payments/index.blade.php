@@ -2,25 +2,29 @@
     ⭐ রেস্টুরেন্টের পেমেন্ট — দিনের বিল, এসেছে, বাকি, পথ আর ওয়েটার ধরে (মালিক, ১৭ ডিসেম্বর ২০২৬; [[PaymentController]])।
     ⓘ কেবল পড়া — টাকা নেওয়া কাউন্টারে। Alpine নেই — CSP-নিরাপদ।
 --}}
-@php($field = 'rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-normal')
 @php($money = fn ($v) => '৳'.\App\Core\Support\Money::format((string) $v, 2))
+@php
+    $columns = [
+        ['key' => 'order', 'label' => __('restaurant::payments.order'), 'width' => '9rem',
+         'render' => fn ($r) => new \Illuminate\Support\HtmlString('<a class="text-(--color-link) hover:underline" href="'.e(route('restaurant.order.show', $r['order']->id)).'">'.e($r['order']->order_no).'</a>')],
+        ['key' => 'table', 'label' => __('restaurant::payments.table'), 'width' => '7rem', 'render' => fn ($r) => $r['order']->table?->code ?? __('restaurant::orders.kind_'.$r['order']->kind)],
+        ['key' => 'bill', 'label' => __('restaurant::payments.bill'), 'width' => '9rem', 'render' => fn ($r) => $r['order']->invoice?->document_no],
+        ['key' => 'total', 'label' => __('restaurant::payments.total'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($r) => $money($r['total'])],
+        ['key' => 'paid', 'label' => __('restaurant::payments.received'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($r) => $money($r['paid'])],
+        ['key' => 'due', 'label' => __('restaurant::payments.due'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($r) => $money($r['due'])],
+        ['key' => 'receipts', 'label' => __('restaurant::payments.receipts'), 'width' => '16rem', 'wrap' => true,
+         'render' => fn ($r) => collect($r['receipts'])->map(fn ($v) => $v->document_no.' · '.\Illuminate\Support\Str::headline((string) ($v->instrument ?: 'cash')).' · '.$money($v->amount))->implode(' / ')],
+        ['key' => 'status', 'label' => __('restaurant::payments.status'), 'width' => '8rem',
+         'render' => fn ($r) => view('restaurant::partials.badge', ['tone' => $r['order']->status === 'paid' ? 'success' : 'pending', 'text' => __('restaurant::orders.status_'.$r['order']->status)])],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('restaurant::menu.payments') }}</x-slot:title>
 
+    <x-ui.page-header :title="__('restaurant::menu.payments')" :subtitle="__('restaurant::payments.lead')" />
+
     <div class="space-y-4" data-rest-payments>
         @include('restaurant::partials.no-branch')
-        <div class="flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h1 data-page-title class="text-xl font-semibold">{{ __('restaurant::menu.payments') }}</h1>
-                <p class="text-sm text-(--color-ink-muted)">{{ __('restaurant::payments.lead') }}</p>
-            </div>
-            <form method="GET" class="flex items-end gap-2">
-                <label class="flex flex-col gap-1 text-sm font-medium">{{ __('restaurant::payments.day') }}
-                    <x-ui.date name="date" :value="$day->toDateString()" />
-                </label>
-                <x-ui.button type="submit">{{ __('restaurant::payments.show') }}</x-ui.button>
-            </form>
-        </div>
 
         <section class="grid gap-3 sm:grid-cols-3" data-payments-summary>
             <div class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
@@ -56,39 +60,21 @@
             </section>
         </div>
 
-        <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-payments-list>
-            <div class="overflow-x-auto">
-                <table class="ui-list w-full text-sm">
-                    <thead class="text-left text-(--color-ink-muted)">
-                        <tr>
-                            <th>{{ __('restaurant::payments.order') }}</th>
-                            <th>{{ __('restaurant::payments.table') }}</th>
-                            <th>{{ __('restaurant::payments.bill') }}</th>
-                            <th class="text-right">{{ __('restaurant::payments.total') }}</th>
-                            <th class="text-right">{{ __('restaurant::payments.received') }}</th>
-                            <th class="text-right">{{ __('restaurant::payments.due') }}</th>
-                            <th>{{ __('restaurant::payments.receipts') }}</th>
-                            <th>{{ __('restaurant::payments.status') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($rows as $r)
-                            <tr data-payment-row="{{ $r['order']->order_no }}">
-                                <td><a class="underline" href="{{ route('restaurant.order.show', $r['order']->id) }}">{{ $r['order']->order_no }}</a></td>
-                                <td>{{ $r['order']->table?->code ?? __('restaurant::orders.kind_'.$r['order']->kind) }}</td>
-                                <td class="tabular-nums">{{ $r['order']->invoice?->document_no }}</td>
-                                <td class="text-right tabular-nums">{{ $money($r['total']) }}</td>
-                                <td class="text-right tabular-nums">{{ $money($r['paid']) }}</td>
-                                <td class="text-right tabular-nums">{{ $money($r['due']) }}</td>
-                                <td class="text-xs">@foreach ($r['receipts'] as $v){{ $v->document_no }} · {{ \Illuminate\Support\Str::headline((string) ($v->instrument ?: 'cash')) }} · {{ $money($v->amount) }}<br>@endforeach</td>
-                                <td><x-ui.badge :tone="$r['order']->status === 'paid' ? 'success' : 'pending'">{{ __('restaurant::orders.status_'.$r['order']->status) }}</x-ui.badge></td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="8" class="p-3 text-center text-(--color-ink-muted)">{{ __('restaurant::payments.none') }}</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </section>
+        <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('restaurant::lists.noun')">
+        <div data-boxed data-payments-list class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :title="__('restaurant::menu.payments')" :count="(string) $rows->total()" :columns="$columns" search :search-placeholder="__('restaurant::payments.order')"
+                    :sort="\App\Modules\Restaurant\Support\RestaurantLists::sorts(['time', 'recent'])" :facets="$filters" />
+            </form>
+            <x-ui.table :empty="__('restaurant::payments.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+                        :row-attributes="fn ($r) => ['data-payment-row' => $r['order']->order_no]"
+                        :row-menu="fn ($r) => view('restaurant::partials.row-menu', ['items' => \App\Modules\Restaurant\Support\RestaurantRowMenu::payment($r)])" />
+            <x-ui.list-totals :rows="$rows" :totals="[
+                ['label' => __('restaurant::payments.billed'), 'value' => $money($sum['billed'])],
+                ['label' => __('restaurant::payments.paid'), 'value' => $money($sum['paid']), 'tone' => 'ok'],
+            ]" />
+            <x-ui.pager :rows="$rows" />
+        </div>
+        </x-ui.filter-layout>
     </div>
 </x-layouts.app>

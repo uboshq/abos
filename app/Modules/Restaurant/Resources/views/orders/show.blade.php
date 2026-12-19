@@ -6,25 +6,33 @@
 @php($money = fn ($v) => '৳'.\App\Core\Support\Money::format((string) $v, 2))
 @php($open = $order->status === \App\Modules\Restaurant\Models\RestOrder::OPEN)
 @php($courses = $order->lines->whereNull('voided_at')->whereNull('fired_at')->pluck('course')->unique()->sort()->values())
+@php
+    $columns = [
+        ['key' => 'course', 'label' => __('restaurant::orders.course'), 'numeric' => true, 'width' => '5rem'],
+        ['key' => 'dish', 'label' => __('restaurant::orders.dish'), 'width' => '16rem', 'wrap' => true,
+         'render' => fn ($l) => new \Illuminate\Support\HtmlString('<span class="'.($l->voided_at ? 'line-through text-(--color-ink-muted)' : '').'">'.e((string) $l->product?->name()).'</span>'
+            .($l->note ? '<span class="block text-xs">'.e($l->note).'</span>' : '')
+            .($l->voided_at ? '<span class="block text-xs">'.e(__('restaurant::orders.void_note', ['reason' => $l->void_reason])).'</span>' : ''))],
+        ['key' => 'qty', 'label' => __('restaurant::orders.qty'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($l) => \App\Core\Support\Money::quantity((string) $l->qty, 3)],
+        ['key' => 'rate', 'label' => __('restaurant::orders.rate'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($l) => $money($l->rate)],
+        ['key' => 'amount', 'label' => __('restaurant::orders.amount'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($l) => $money($l->amount())],
+        ['key' => 'kitchen', 'label' => __('restaurant::orders.kitchen'), 'width' => '8rem',
+         'render' => fn ($l) => $l->fired_at ? __('restaurant::orders.sent_at', ['time' => $l->fired_at->format('H:i')]) : __('restaurant::orders.not_sent')],
+        // ⓘ রান্নাঘরে যাওয়া পদ সরাতে কারণ লাগে — লেখার ঘর সারিতেই; মেনু এখানে নিয়ে আসে
+        ['key' => 'void', 'label' => __('restaurant::orders.void_reason'), 'width' => '14rem',
+         'render' => fn ($l) => $open && $canManage && $canVoid && $l->fired_at && ! $l->voided_at ? view('restaurant::orders._void', ['l' => $l]) : ''],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $order->order_no }}</x-slot:title>
 
+    <x-ui.page-header :more="\App\Modules\Restaurant\Support\RestaurantRowMenu::orderMore($order)"
+        :title="$order->order_no.' · '.__('restaurant::orders.kind_'.$order->kind).($order->table ? ' · '.$order->table->label() : '')"
+        :subtitle="collect([__('restaurant::service.guests', ['n' => $order->covers]), $order->guest_name, $order->guest_phone, $order->waiter?->name, $order->card?->name() ?? '—',
+            __('restaurant::orders.status_'.$order->status), $order->invoice ? __('restaurant::orders.bill_no').' '.$order->invoice->document_no : null])->filter()->implode(' · ')" />
+
     <div class="space-y-4" data-rest-order="{{ $order->order_no }}" data-status="{{ $order->status }}">
-        <div class="flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h1 data-page-title class="text-xl font-semibold">{{ $order->order_no }} · {{ __('restaurant::orders.kind_'.$order->kind) }}{{ $order->table ? ' · '.$order->table->label() : '' }}</h1>
-                <p class="text-sm text-(--color-ink-muted)">
-                    {{ __('restaurant::service.guests', ['n' => $order->covers]) }}
-                    @if ($order->guest_name) · {{ $order->guest_name }}@endif
-                    @if ($order->guest_phone) · {{ $order->guest_phone }}@endif
-                    · {{ $order->waiter?->name }} · {{ $order->card?->name() ?? '—' }}
-                    · {{ __('restaurant::orders.status_'.$order->status) }}
-                    @if ($order->invoice) · {{ __('restaurant::orders.bill_no') }} {{ $order->invoice->document_no }}@endif
-                </p>
-                @if ($order->delivery_address)<p class="text-sm">{{ __('restaurant::orders.address') }}: {{ $order->delivery_address }}</p>@endif
-            </div>
-            <x-ui.button :href="route('restaurant.order.index')">{{ __('restaurant::orders.back') }}</x-ui.button>
-        </div>
+        @if ($order->delivery_address)<p class="text-sm">{{ __('restaurant::orders.address') }}: {{ $order->delivery_address }}</p>@endif
 
         <x-ui.errors />
         @if (session('status'))
@@ -34,9 +42,7 @@
         @if ($open && $canManage)
             <form method="POST" action="{{ route('restaurant.order.line.add', $order->id) }}" class="grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-6" data-order-add>
                 @csrf
-                <label class="flex flex-col gap-1 text-sm font-medium sm:col-span-3">{{ __('restaurant::orders.dish') }}
-                    <input name="product" list="order-dishes" required maxlength="120" autocomplete="off" placeholder="{{ __('restaurant::orders.pick_dish') }}" class="{{ $field }}">
-                </label>
+                <div class="sm:col-span-3"><x-ui.field name="product" list="order-dishes" required maxlength="120" autocomplete="off" :placeholder="__('restaurant::orders.pick_dish')" :label="__('restaurant::orders.dish')" /></div>
                 <datalist id="order-dishes">
                     @foreach ($items as $i)
                         @if ($i->is_available && $i->product)
@@ -47,64 +53,27 @@
                         <option value="{{ $p->code }} · {{ $p->name() }}"></option>
                     @endforeach
                 </datalist>
-                <label class="flex flex-col gap-1 text-sm font-medium">{{ __('restaurant::orders.qty') }}
-                    <input name="qty" type="number" min="0.5" step="0.5" value="1" required class="{{ $field }} text-right">
-                </label>
-                <label class="flex flex-col gap-1 text-sm font-medium">{{ __('restaurant::orders.course') }}
-                    <input name="course" type="number" min="1" max="9" value="1" class="{{ $field }} text-right">
-                </label>
-                <label class="flex flex-col gap-1 text-sm font-medium">{{ __('restaurant::orders.note') }}
-                    <input name="note" maxlength="120" class="{{ $field }}">
-                </label>
+                <x-ui.field name="qty" type="number" min="0.5" step="0.5" value="1" required numeric :label="__('restaurant::orders.qty')" />
+                <x-ui.field name="course" type="number" min="1" max="9" value="1" numeric :label="__('restaurant::orders.course')" />
+                <x-ui.field name="note" maxlength="120" :label="__('restaurant::orders.note')" />
                 <div class="sm:col-span-6"><x-ui.button type="submit" tone="primary">{{ __('restaurant::orders.add_btn') }}</x-ui.button></div>
             </form>
         @endif
 
-        <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-order-lines>
-            <h2 class="mb-3 font-semibold">{{ __('restaurant::orders.lines_h') }}</h2>
-            <div class="overflow-x-auto">
-                <table class="ui-list w-full text-sm">
-                    <thead class="text-left text-(--color-ink-muted)">
-                        <tr>
-                            <th>{{ __('restaurant::orders.course') }}</th>
-                            <th>{{ __('restaurant::orders.dish') }}</th>
-                            <th class="text-right">{{ __('restaurant::orders.qty') }}</th>
-                            <th class="text-right">{{ __('restaurant::orders.rate') }}</th>
-                            <th class="text-right">{{ __('restaurant::orders.amount') }}</th>
-                            <th>{{ __('restaurant::orders.kitchen') }}</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($order->lines as $l)
-                            <tr data-order-line="{{ $l->product?->code }}" data-fired="{{ $l->fired_at ? '1' : '0' }}" data-voided="{{ $l->voided_at ? '1' : '0' }}" class="{{ $l->voided_at ? 'line-through text-(--color-ink-muted)' : '' }}">
-                                <td class="tabular-nums">{{ $l->course }}</td>
-                                <td>{{ $l->product?->name() }}@if ($l->note)<br><span class="text-xs">{{ $l->note }}</span>@endif
-                                    @if ($l->voided_at)<br><span class="text-xs">{{ __('restaurant::orders.void_note', ['reason' => $l->void_reason]) }}</span>@endif</td>
-                                <td class="text-right tabular-nums">{{ \App\Core\Support\Money::quantity((string) $l->qty, 3) }}</td>
-                                <td class="text-right tabular-nums">{{ $money($l->rate) }}</td>
-                                <td class="text-right tabular-nums">{{ $money($l->amount()) }}</td>
-                                <td>{{ $l->fired_at ? __('restaurant::orders.sent_at', ['time' => $l->fired_at->format('H:i')]) : __('restaurant::orders.not_sent') }}</td>
-                                <td>
-                                    @if ($open && $canManage && ! $l->voided_at && (! $l->fired_at || $canVoid))
-                                        <form method="POST" action="{{ route('restaurant.order.line.void', $l->id) }}" class="flex flex-wrap items-end gap-2">
-                                            @csrf
-                                            @if ($l->fired_at)
-                                                <input name="reason" required maxlength="200" placeholder="{{ __('restaurant::orders.void_reason') }}" aria-label="{{ __('restaurant::orders.void_reason') }}" class="{{ $field }} w-40">
-                                            @endif
-                                            <x-ui.button type="submit" tone="danger">{{ __('restaurant::orders.void') }}</x-ui.button>
-                                        </form>
-                                    @endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="7" class="p-3 text-center text-(--color-ink-muted)">{{ __('restaurant::orders.none') }}</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-            <p class="mt-3 text-right text-lg font-bold tabular-nums" data-order-total>{{ __('restaurant::orders.total') }}: {{ $money($order->total()) }}</p>
-        </section>
+        <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('restaurant::lists.noun')">
+        <div data-boxed data-order-lines class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :title="__('restaurant::orders.lines_h')" :count="(string) $lines->total()" :columns="$columns" :search="false"
+                    :sort="\App\Modules\Restaurant\Support\RestaurantLists::sorts(['time', 'recent'])" :facets="$filters" />
+            </form>
+            <x-ui.table :empty="__('restaurant::orders.none')" :rows="$lines" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+                        :row-attributes="fn ($l) => ['data-order-line' => $l->product?->code, 'data-fired' => $l->fired_at ? '1' : '0', 'data-voided' => $l->voided_at ? '1' : '0']"
+                        :row-menu="fn ($l) => view('restaurant::partials.row-menu', ['items' => \App\Modules\Restaurant\Support\RestaurantRowMenu::orderLine($order, $l, $canManage, $canVoid)])" />
+            <x-ui.list-totals :rows="$lines" :totals="[['label' => __('restaurant::orders.total'), 'value' => $money($order->total()), 'tone' => 'ok']]" />
+            <x-ui.pager :rows="$lines" />
+            <p class="px-4 pb-3 text-right text-lg font-bold tabular-nums" data-order-total>{{ __('restaurant::orders.total') }}: {{ $money($order->total()) }}</p>
+        </div>
+        </x-ui.filter-layout>
 
         @if ($open && $canManage)
             <section class="flex flex-wrap items-end gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-order-actions>
@@ -124,11 +93,8 @@
                 @if ($order->kind === 'dine_in')
                     <form method="POST" action="{{ route('restaurant.order.move', $order->id) }}" class="flex items-end gap-2">
                         @csrf
-                        <select name="table_id" class="{{ $field }}" aria-label="{{ __('restaurant::orders.move') }}">
-                            @foreach ($freeTables as $t)
-                                @if ($t->id !== $order->table_id)<option value="{{ $t->id }}">{{ $t->label() }}</option>@endif
-                            @endforeach
-                        </select>
+                        <x-ui.select name="table_id" :label="__('restaurant::orders.move')"
+                            :options="$freeTables->reject(fn ($t) => $t->id === $order->table_id)->mapWithKeys(fn ($t) => [$t->id => $t->label()])->all()" />
                         <x-ui.button type="submit">{{ __('restaurant::orders.move') }}</x-ui.button>
                     </form>
                 @endif
@@ -136,9 +102,9 @@
                     @csrf
                     <x-ui.button type="submit" tone="success">{{ __('restaurant::orders.bill_btn') }}</x-ui.button>
                 </form>
-                <form method="POST" action="{{ route('restaurant.order.cancel', $order->id) }}" class="ml-auto flex items-end gap-2">
+                <form id="order-cancel" method="POST" action="{{ route('restaurant.order.cancel', $order->id) }}" class="ml-auto flex items-end gap-2">
                     @csrf
-                    <input name="reason" required maxlength="300" placeholder="{{ __('restaurant::orders.cancel_reason') }}" aria-label="{{ __('restaurant::orders.cancel_reason') }}" class="{{ $field }}">
+                    <x-ui.field name="reason" required maxlength="300" :placeholder="__('restaurant::orders.cancel_reason')" :label="__('restaurant::orders.cancel_reason')" />
                     <x-ui.button type="submit" tone="danger">{{ __('restaurant::orders.cancel') }}</x-ui.button>
                 </form>
             </section>

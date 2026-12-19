@@ -32,9 +32,19 @@ final class PaymentController implements HasMiddleware
     {
         $day = $request->filled('date') ? rescue(fn () => Carbon::parse((string) $request->query('date')), today(), false) : today();
 
-        $orders = RestOrder::query()->with(['invoice', 'table', 'waiter'])->where('branch_id', RestaurantBranch::current() ?? 0)
+        $q = trim((string) $request->query('q', ''));
+        // ⭐ ABOS-এর তালিকার ছাঁচ — দিনের ঘর (আগের `date` চাবি) আর অবস্থা ধরে গোনা ছাঁকনি ([[Panel::of()]])
+        $set = new \App\Core\ListFilter\FilterSet([
+            \App\Core\ListFilter\Facets::day('date', __('restaurant::payments.day'), $day->toDateString()),
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('status', __('restaurant::payments.status'), [RestOrder::BILLED => __('restaurant::orders.status_billed'), RestOrder::PAID => __('restaurant::orders.status_paid')], 'status', 'violet'),
+        ]);
+        $base = fn () => RestOrder::query()->where('branch_id', RestaurantBranch::current() ?? 0)
             ->whereIn('status', [RestOrder::BILLED, RestOrder::PAID])->whereDate('billed_at', $day->toDateString())
-            ->orderBy('billed_at')->get();
+            ->when($q !== '', fn ($w) => $w->where('order_no', 'like', '%'.$q.'%'));
+        $query = $base()->with(['invoice', 'table', 'waiter']);
+        $set->apply($query, $request);
+        $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($query, $request, ['time' => fn ($w) => $w->orderBy('billed_at'), 'recent' => fn ($w) => $w->orderByDesc('billed_at')]);
+        $orders = $query->get();
 
         $rows = [];
         $sum = ['billed' => '0', 'paid' => '0', 'waiting' => 0, 'by_way' => [], 'by_waiter' => []];
@@ -42,7 +52,7 @@ final class PaymentController implements HasMiddleware
             $invoice = $o->invoice;
             $total = (string) ($invoice?->total ?? '0');
             $paid = $invoice !== null && $o->status === RestOrder::PAID ? $invoice->paidByReceiptVouchers() : '0';
-            $receipts = $invoice !== null && $o->status === RestOrder::PAID ? $invoice->receiptVouchers()->get(['id', 'document_no', 'amount', 'instrument']) : collect();
+            $receipts = $invoice !== null && $o->status === RestOrder::PAID ? $invoice->receiptVouchers()->get(['id', 'public_id', 'document_no', 'amount', 'instrument']) : collect();
 
             $sum['billed'] = bcadd($sum['billed'], $total, 4);
             $sum['paid'] = bcadd($sum['paid'], $paid, 4);
@@ -57,10 +67,16 @@ final class PaymentController implements HasMiddleware
             $rows[] = ['order' => $o, 'total' => $total, 'paid' => $paid, 'due' => bcsub($total, $paid, 4), 'receipts' => $receipts];
         }
 
+        // ⓘ যোগফল গোটা ছাঁকা দিনের; তালিকা পাতা ধরে
+        $page = new \Illuminate\Pagination\LengthAwarePaginator(array_slice($rows, (\Illuminate\Pagination\Paginator::resolveCurrentPage() - 1) * \App\Core\Support\PerPage::of(), \App\Core\Support\PerPage::of()),
+            count($rows), \App\Core\Support\PerPage::of(), null, ['path' => $request->url(), 'query' => $request->query()]);
+
         return view('restaurant::payments.index', [
             'menu' => $this->menu->forUser($request->user()),
             'day' => $day,
-            'rows' => $rows,
+            'rows' => $page,
+            'sort' => $sort,
+            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
             'sum' => $sum,
         ]);
     }

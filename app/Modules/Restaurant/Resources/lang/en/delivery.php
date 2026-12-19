@@ -5,6 +5,8 @@ declare(strict_types=1);
 // ⭐ Delivery and takeaway — 17 Dec 2026 ([[DeliveryController]], [[DeliveryDesk]])
 return [
     'lead' => 'From the kitchen to the guest. Food leaves only after the order is billed; cash on delivery is settled at the counter when the rider returns.',
+    'step' => 'Step',
+    'next' => 'Next step',
     'running' => 'Running',
     'done_today' => 'Done today',
     'all' => 'All',
