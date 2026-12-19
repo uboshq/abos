@@ -34,6 +34,7 @@ return [
     'freelance_settle' => 'ফ্রিল্যান্সার: কখন নিষ্পত্তি',
     'freelance_wht_percent' => 'ফ্রিল্যান্সার: উৎসে কর %',
     'demo_seeded_at' => 'নমুনা সালন বসানোর সময়',
+    'demo_seeded_where' => 'এটা বসায় কেবল নমুনা সালন ভরার কাজ (beauty:demo), হাতে বদলানো যায় না।',
     'settle' => [
         'per_job' => 'প্রতি কাজে',
         'daily' => 'প্রতিদিন শেষে',

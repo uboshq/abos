@@ -89,4 +89,93 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
         $this->assertSame($before, Appointment::query()->count(), 'আবার চালালে কিছুই বাড়ে না');
         $this->assertNotNull(app(\App\Core\Services\SettingsService::class)->get(BeautyDemoSeeder::MARK));
     }
+
+    public function test_the_mark_is_not_a_box_on_the_settings_page(): void
+    {
+        $this->get(route('system_admin.settings'))->assertOk()->assertDontSee('settings[beauty.demo_seeded_at]', false);
+        $this->get(route('system_admin.control-panel'))->assertOk()->assertDontSee('settings[beauty.demo_seeded_at]', false);
+    }
+
+    /** ⓘ সিস্টেম অ্যাডমিনে খোলা নতুন কোম্পানি — গুদাম নেই (abos ডেমোর DEMOSALON, CO 19 ডিসেম্বর) */
+    private function bareDemoCompany(User $owner): Company
+    {
+        $company = app(\App\Core\Services\CompanyProvisioner::class)->create(
+            ['code' => 'DEMOSALON', 'name_en' => 'Sample salon'],
+            ['code' => 'MAIN', 'name_en' => 'Main', 'is_default' => true],
+            \App\Core\Services\CompanyProvisioner::currentBangladeshiYear(),
+        );
+        app(\App\Core\Services\CompanyProvisioner::class)->grantAccess($company, $owner);
+        \App\Modules\Inventory\Models\Warehouse::query()->withoutGlobalScopes()->where('company_id', $company->id)->delete();
+
+        return $company;
+    }
+
+    /** @param  \Closure(): mixed  $read */
+    private function in(Company $company, \Closure $read): mixed
+    {
+        return CompanyContext::forCompany((int) $company->id, function () use ($company, $read): mixed {
+            CompanyContext::set((int) $company->id, $company->defaultBranch()?->id);
+
+            return $read();
+        });
+    }
+
+    public function test_a_company_without_a_store_gets_one_from_inventory_and_its_bills_are_paid(): void
+    {
+        $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        $company = $this->bareDemoCompany($owner);
+        $this->assertSame(0, \App\Modules\Inventory\Models\Warehouse::query()->withoutGlobalScopes()->where('company_id', $company->id)->count());
+
+        $this->artisan('beauty:demo', ['company' => 'DEMOSALON', '--demo' => true, '--user' => $owner->id])->assertExitCode(0);
+
+        $this->in($company, function (): void {
+            $store = \App\Modules\Inventory\Models\Warehouse::query()->withoutGlobalScopes(['user-warehouse', \App\Modules\Inventory\Models\Warehouse::VIEWED_BRANCH])->get();
+            $this->assertCount(1, $store, 'one store, made through the Inventory service');
+            $this->assertSame('WH-SALON', (string) $store->first()->code);
+            $this->assertTrue((bool) $store->first()->is_default);
+            $paid = Appointment::query()->where('notes', 'demo')->where('state', BookingFlow::COMPLETED)->whereNotNull('sales_invoice_id')->get();
+            $this->assertCount(6, $paid);
+            $this->assertSame(6, SalesInvoice::query()->whereIn('id', $paid->pluck('sales_invoice_id'))->where('status', DocumentStatus::CONFIRMED)->count());
+            $this->assertNotNull(app(\App\Core\Services\SettingsService::class)->get(BeautyDemoSeeder::MARK));
+        });
+    }
+
+    public function test_a_second_run_with_the_mark_gone_adds_nothing_and_pays_nothing_twice(): void
+    {
+        $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        $this->artisan('beauty:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $owner->id])->assertExitCode(0);
+        $count = fn (): array => [Appointment::query()->count(), SalesInvoice::query()->count(), Service::query()->count(), Professional::query()->count(),
+            \App\Modules\Inventory\Models\StockMovement::query()->count(), CommissionLine::query()->count()];
+        $before = $count();
+
+        app(\App\Core\Services\SettingsService::class)->set(BeautyDemoSeeder::MARK, '');
+        $this->artisan('beauty:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $owner->id])->assertExitCode(0);
+
+        $this->assertSame($before, $count(), 'bookings, bills, services, staff, stock moves and commission all as they were');
+    }
+
+    public function test_a_run_that_breaks_half_way_leaves_nothing_and_the_next_run_fills_it(): void
+    {
+        $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        $break = true;
+        \Illuminate\Support\Facades\Event::listen('eloquent.creating: '.Appointment::class, function () use (&$break): void {
+            if ($break) {
+                throw new \RuntimeException('stopped half way');
+            }
+        });
+
+        try {
+            $this->artisan('beauty:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $owner->id])->run();
+        } catch (\RuntimeException) {
+            // ⓘ থেমে গেল — নিচে দেখা হচ্ছে কিছু থাকল কি না
+        }
+        $this->assertSame(0, Service::query()->where('code', 'like', 'BWD-%')->count(), 'one transaction: nothing of the half run stays');
+        $this->assertSame(0, Appointment::query()->where('notes', 'demo')->count());
+        $this->assertFalse(filled(app(\App\Core\Services\SettingsService::class)->get(BeautyDemoSeeder::MARK)), 'the mark only after the end');
+
+        $break = false;
+        $this->artisan('beauty:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $owner->id])->assertExitCode(0);
+        $this->assertSame(12, Service::query()->where('code', 'like', 'BWD-%')->count());
+        $this->assertCount(6, Appointment::query()->where('notes', 'demo')->where('state', BookingFlow::COMPLETED)->whereNotNull('sales_invoice_id')->get());
+    }
 }

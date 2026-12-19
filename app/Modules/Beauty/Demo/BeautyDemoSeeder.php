@@ -38,10 +38,13 @@ use App\Modules\Beauty\Services\BeautyCheckout;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\StockAdjustmentService;
+use App\Modules\Inventory\Services\StockService;
+use App\Modules\Inventory\Services\WarehouseService;
 use App\Modules\MasterData\Models\ReasonCode;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Services\PosService;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 /**
  * ⭐ বিউটির নমুনা সালন (মালিক ডেমোতে দেখবেন, CO ১৯ ডিসেম্বর ২০২৬) — `php artisan beauty:demo {company} --demo`:
@@ -52,6 +55,11 @@ use Carbon\CarbonImmutable;
  *   (কাউন্টারে ধরে রাখা) → [[PosService::checkout()]] (ক্যাশিয়ার তুলে টাকা নেন) — তাই কমিশন, রিপোর্ট আর রসিদ আসল ক্রমে চলে।
  * ⓘ একবারই: কোম্পানির সেটিং `beauty.demo_seeded_at` থাকলে কিছুই করে না; প্রতিটা সারিও কোড/নাম ধরে খুঁজে তারপর বানায়, বুকিং idempotency চাবিতে।
  * ⛔ কোম্পানি বাছাইয়ের পাহারা ডাকার জায়গায় ([[\App\Console\Commands\BeautyDemo]]) — এই ক্লাস ধরে নেয় কোম্পানিটা নমুনার।
+ * ⭐ আবার চালানো নিরাপদ (CO, 19 ডিসেম্বর — abos ডেমোর DEMOSALON-এ গুদাম না থাকায় প্রথম বিলে থেমে অর্ধেক ডাটা পড়ে ছিল):
+ *   - পুরোটা এক ট্রানজ্যাকশনে; ভুল হলে কিছুই থাকে না, চিহ্ন (`MARK`) বসে কেবল সব শেষ হলে।
+ *   - গুদাম না থাকলে Inventory-র নিজের [[WarehouseService::create()]] দিয়ে প্রধান শাখায় একটা (প্রথমটাই প্রধান হয়)।
+ *   - প্রতিটা ধাপ যা আছে তা ধরে বাকিটা করে: বুকিং চাবিতে আগে খোঁজা, বুকিং যে অবস্থায় আছে সেখান থেকেই এগোনো
+ *     (পেরিয়ে গেলে move নয়), বিল আগে থাকলে সেটাই, টাকা নেওয়া হয়ে গেলে আর নয়, তাকে মাল থাকলে আর ভরা নয়।
  */
 final class BeautyDemoSeeder
 {
@@ -110,6 +118,8 @@ final class BeautyDemoSeeder
     /** @var list<int> */
     private array $customers = [];
 
+    private ?Warehouse $warehouse = null;
+
     public function __construct(
         private readonly SettingsService $settings,
         private readonly BookingEngine $booking,
@@ -125,18 +135,23 @@ final class BeautyDemoSeeder
         if (filled($this->settings->get(self::MARK))) {
             return ['done' => false, 'bookings' => 0, 'billed' => 0, 'note' => 'already'];
         }
-        $prefix = 'BWD-';
-        $this->branches = $this->branches($company);
-        $this->catalogue($prefix);
-        $this->resources();
-        $this->staff($userId);
-        $this->plans();
-        $this->customers();
-        $billed = $this->billedDays($userId);
-        $booked = $this->bookings($userId);
-        $this->settings->set(self::MARK, now()->toIso8601String());
 
-        return ['done' => true, 'bookings' => $booked, 'billed' => $billed, 'note' => 'ok'];
+        // ⓘ বিল, টিপ আর কমিশনের afterCommit শ্রোতারা এই ট্রানজ্যাকশন জমা হওয়ার পরে চলে — সেটাই চাওয়া
+        return DB::transaction(function () use ($company, $userId): array {
+            $prefix = 'BWD-';
+            $this->branches = $this->branches($company);
+            $this->warehouse = $this->warehouse($company);
+            $this->catalogue($prefix);
+            $this->resources();
+            $this->staff($userId);
+            $this->plans();
+            $this->customers();
+            $billed = $this->billedDays($userId);
+            $booked = $this->bookings($userId);
+            $this->settings->set(self::MARK, now()->toIso8601String());
+
+            return ['done' => true, 'bookings' => $booked, 'billed' => $billed, 'note' => 'ok'];
+        });
     }
 
     /** @return list<int> দুটো শাখা — না থাকলে বানানো, প্রতিটার খোলার সময় (প্রোফাইল আগে থাকলে বদলায় না) */
@@ -186,16 +201,36 @@ final class BeautyDemoSeeder
         }
     }
 
-    /** পেছনের তাকে মাল — নইলে রেসিপি "কম" সারি লিখত; একবারই (নমুনার কোম্পানিতে মজুদ সমন্বয়) */
+    /**
+     * কোম্পানির প্রধান গুদাম — না থাকলে প্রধান শাখায় একটা, Inventory-র নিজের সেবা দিয়ে (সিস্টেম অ্যাডমিনে খোলা কোম্পানিতে গুদাম থাকে না)।
+     * ⓘ দেখা-শাখার scope বাদ — নমুনা কোম্পানির সব শাখার বিল এই গুদাম থেকেই।
+     */
+    private function warehouse(Company $company): Warehouse
+    {
+        $all = fn () => Warehouse::query()->withoutGlobalScopes(['user-warehouse', Warehouse::VIEWED_BRANCH]);
+        $found = $all()->where('is_default', true)->where('is_active', true)->orderBy('id')->first()
+            ?? $all()->where('is_active', true)->orderBy('id')->first();
+
+        return $found ?? app(WarehouseService::class)->create([
+            'company_id' => $company->id, 'branch_id' => $this->branches[0], 'code' => 'WH-SALON',
+            'name_en' => 'Salon store', 'name_bn' => 'সালনের গুদাম', 'is_default' => true,
+        ]);
+    }
+
+    /** পেছনের তাকে মাল — নইলে রেসিপি "কম" সারি লিখত; একবারই: তাকে মাল থাকলে আর ভরা নয় (আবার চালালেও দ্বিগুণ নয়) */
     private function stockIn(string $prefix): void
     {
-        $warehouse = Warehouse::query()->where('is_default', true)->first();
+        $warehouse = $this->warehouse;
         $reason = ReasonCode::query()->where('context', ReasonCode::STOCK_ADJUSTMENT)->first();
         if ($warehouse === null || $reason === null) {
             return;
         }
         foreach (self::GOODS as $code => [, $cost]) {
-            app(StockAdjustmentService::class)->settle(Product::query()->findOrFail($this->products[$code]), $warehouse, '200', $reason, null, null, $cost);
+            $product = Product::query()->findOrFail($this->products[$code]);
+            if (bccomp(app(StockService::class)->floorQty($product, $warehouse), '0', 4) > 0) {
+                continue;
+            }
+            app(StockAdjustmentService::class)->settle($product, $warehouse, '200', $reason, null, null, $cost);
         }
     }
 
@@ -285,10 +320,13 @@ final class BeautyDemoSeeder
         return $made;
     }
 
-    /** আগের ৩ দিনে প্রতিদিন ২টা — আসা, শুরু, বিল (কাউন্টারে ধরে রাখা), তারপর ক্যাশিয়ার টাকা নেন; একটায় চেয়ারে বেচা শ্যাম্পু */
+    /**
+     * আগের 3 দিনে প্রতিদিন 2টা — আসা, শুরু, বিল (কাউন্টারে ধরে রাখা), তারপর ক্যাশিয়ার টাকা নেন; একটায় চেয়ারে বেচা শ্যাম্পু।
+     * ⭐ বুকিং যে অবস্থায় আছে সেখান থেকে এগোয় — আগের থেমে-যাওয়া চালানোয় "চলছে" অবস্থায় পড়ে থাকা বুকিংও এবার বিল হয়; বিল থাকলে সেটাই।
+     */
     private function billedDays(?int $by): int
     {
-        $warehouse = (int) Warehouse::query()->where('is_default', true)->value('id');
+        $warehouse = (int) $this->warehouse?->id;
         $till = app(CashTillService::class)->ensurePrimaryTill();
         $billed = 0;
         foreach ([3, 2, 1] as $back) {
@@ -298,12 +336,31 @@ final class BeautyDemoSeeder
                 if ($id === null) {
                     continue;
                 }
-                $this->flow->move($id, BookingFlow::ARRIVED, $by);
-                $this->flow->move($id, BookingFlow::IN_SERVICE, $by);
-                $pro = (int) \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $id)->value('professional_id');
-                $products = $k === 0 ? [['product_id' => $this->products['SHAMPOO'], 'qty' => '1', 'rate' => null, 'by' => null, 'professional_id' => $pro]] : [];
-                $made = app(BeautyCheckout::class)->billBooking($id, $warehouse, $products);
-                $this->takePayment($made['invoice'], $warehouse, (int) $till->account_id, 'bwdemo:pay:'.$n);
+                $state = (string) Appointment::query()->whereKey($id)->value('state');
+                if (in_array($state, [BookingFlow::REQUESTED, BookingFlow::CONFIRMED], true)) {
+                    if ($state === BookingFlow::REQUESTED) {
+                        $this->flow->move($id, BookingFlow::CONFIRMED, $by);
+                    }
+                    $this->flow->move($id, BookingFlow::ARRIVED, $by);
+                    $state = BookingFlow::ARRIVED;
+                }
+                if ($state === BookingFlow::ARRIVED) {
+                    $this->flow->move($id, BookingFlow::IN_SERVICE, $by);
+                    $state = BookingFlow::IN_SERVICE;
+                }
+                if ($state === BookingFlow::IN_SERVICE) {
+                    $pro = (int) \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $id)->value('professional_id');
+                    $products = $k === 0 ? [['product_id' => $this->products['SHAMPOO'], 'qty' => '1', 'rate' => null, 'by' => null, 'professional_id' => $pro]] : [];
+                    app(BeautyCheckout::class)->billBooking($id, $warehouse, $products);
+                }
+                $invoiceId = Appointment::query()->whereKey($id)->value('sales_invoice_id');
+                $invoice = $invoiceId === null ? null : SalesInvoice::query()->find((int) $invoiceId);
+                if ($invoice === null) {
+                    continue; // ⓘ বাতিল বা অন্য পথে শেষ — নমুনা সেটা ছোঁয় না
+                }
+                if ($invoice->status === DocumentStatus::DRAFT) {
+                    $this->takePayment($invoice, $warehouse, (int) $till->account_id, 'bwdemo:pay:'.$n);
+                }
                 $billed++;
             }
         }
@@ -325,6 +382,11 @@ final class BeautyDemoSeeder
     private function book(int $branchIndex, string $code, CarbonImmutable $day, int $n, string $key, ?int $by): ?int
     {
         $branch = $this->branches[$branchIndex];
+        // ⓘ আগের চালানোয় বসা বুকিং — খালি সময় খোঁজার আগে (নিজের জায়গাটা নিজেই আটকে রাখে, তাই পরে খুঁজলে পাওয়া যেত না)
+        $existing = Appointment::query()->where('idempotency_key', $key)->value('id');
+        if ($existing !== null) {
+            return (int) $existing;
+        }
         $lines = [['service_id' => $this->services[$code]]];
         $free = $this->booking->freeStarts($branch, $lines, $day, false, 15, 60);
         if ($free === []) {
