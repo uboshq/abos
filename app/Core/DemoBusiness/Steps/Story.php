@@ -74,6 +74,7 @@ final class Story implements DemoStep
         $this->till = $this->tills->ensurePrimaryTill();
         $this->tillAccount = (int) $this->till->account_id;
         $story = $run->file->story();
+        $this->assertSameOrder($run, $story);
         $closes = $this->closesByDay($story);
 
         // ⓘ an earlier run's purchases (before the put-away step) still wait unplaced - shelved now, once (nothing waits after)
@@ -116,6 +117,90 @@ final class Story implements DemoStep
             'return' => $this->giveBack($run, $row, $i),
             'close_day' => $this->closeDay($run, $row, $i),
         };
+    }
+
+    /**
+     * A row is found again by its place in the story ([[DemoRun::mark()]]), so a file whose rows were moved, added in the
+     * middle or taken out would silently match the wrong rows and place some twice (CO 20 Dec 2026, mgo run 2). Before any
+     * row runs, every row an earlier run made must still be the same row: the same action, the same goods and quantities,
+     * or the same amount. One that is not stops the whole run - the command's transaction takes back everything.
+     *
+     * @param  list<array<string, mixed>>  $story
+     */
+    private function assertSameOrder(DemoRun $run, array $story): void
+    {
+        $prefix = 'demo:'.$run->file->kind.':';
+        // the first table to claim a mark owns it: a sale's own cash receipt or voucher may carry the sale's narration
+        $sources = [
+            'purchase' => [PurchaseBill::query()->with('lines'), 'supplier_bill_no'],
+            'sale' => [SalesInvoice::query()->with('lines'), 'narration'],
+            'return' => [SalesReturn::query()->with('lines'), 'narration'],
+            'collect' => [Collection::query(), 'narration'],
+            'pay' => [Payment::query(), 'narration'],
+            'close_day' => [CounterShift::query(), 'narration'],
+            'expense' => [Voucher::query()->where('type', Voucher::PAYMENT), 'narration'],
+        ];
+        $made = [];
+        foreach ($sources as $do => [$query, $column]) {
+            foreach ($query->where($column, 'like', $prefix.'%')->get() as $record) {
+                $index = substr((string) $record->{$column}, strlen($prefix));
+                if (ctype_digit($index) && ! isset($made[(int) $index])) {
+                    $made[(int) $index] = [$do, $record];
+                }
+            }
+        }
+
+        $changed = [];
+        foreach ($made as $i => [$do, $record]) {
+            $row = $story[$i] ?? null;
+            $why = match (true) {
+                $row === null => 'the file has no such row any more',
+                $row['do'] !== $do => "an earlier run made a {$do} here, the file now says {$row['do']}",
+                default => $this->differs($run, $row, $do, $record),
+            };
+            if ($why !== null) {
+                $changed[] = "story[{$i}]: {$why}";
+            }
+        }
+        if ($changed !== []) {
+            ksort($changed);
+            throw new \RuntimeException('The story order changed since an earlier run on this company - rows would be placed twice. '
+                .'Load the file into a new company code (or put the rows back in their old order). '.implode('; ', array_slice($changed, 0, 5))
+                .(count($changed) > 5 ? ' (and '.(count($changed) - 5).' more)' : ''));
+        }
+    }
+
+    /**
+     * Why a row an earlier run made is not this file row - null when it is the same.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function differs(DemoRun $run, array $row, string $do, object $record): ?string
+    {
+        if (in_array($do, ['purchase', 'sale', 'return'], true)) {
+            $want = [];
+            foreach ($row['lines'] as $line) {
+                $id = $run->products[$line[0]]->id ?? null;
+                if ($id === null) {
+                    return "product {$line[0]} is not in the company";
+                }
+                $want[$id] = bcadd($want[$id] ?? '0', (string) $line[1], 4);
+            }
+            $have = [];
+            foreach ($record->lines as $line) {
+                $have[$line->product_id] = bcadd($have[$line->product_id] ?? '0', (string) $line->qty, 4);
+            }
+            ksort($want);
+            ksort($have);
+
+            return $want === $have ? null : 'its goods or quantities are not the ones in the file';
+        }
+        if (in_array($do, ['collect', 'pay', 'expense'], true)) {
+            return bccomp((string) $record->amount, (string) $row['amount'], 4) === 0
+                ? null : 'it was '.$record->amount.', the file now says '.$row['amount'];
+        }
+
+        return null;
     }
 
     /** @param array<string, mixed> $row */
