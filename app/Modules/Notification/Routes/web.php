@@ -45,7 +45,7 @@ Route::middleware('auth')->prefix('notification')->group(function () {
     Route::put('/channels/{channel}', [NotificationChannelController::class, 'update'])
         ->where('channel', $channel)->middleware('can:notification.channels')->name('channels.update');
     Route::post('/channels/{channel}/test', [NotificationChannelController::class, 'test'])
-        ->where('channel', $channel)->middleware(['can:notification.channels', 'throttle:6,1'])->name('channels.test');
+        ->where('channel', $channel)->middleware(['can:notification.channels', 'throttle:6,1,notification.channels.test'])->name('channels.test');
 
     // ⭐ ধাপ ২ — ডেলিভারি: কিউ, লগ, ব্যর্থ-তালিকা, স্বাস্থ্য; হাতে আবার চেষ্টা আর বাতিল আলাদা চাবিতে
     Route::get('/deliveries/queue', [NotificationDeliveryController::class, 'queue'])
@@ -70,7 +70,7 @@ Route::middleware('auth')->prefix('notification')->group(function () {
     Route::put('/rules/{rule}', [NotificationRuleController::class, 'update'])
         ->whereNumber('rule')->middleware('can:notification.rules')->name('rules.update');
     Route::post('/rules/{rule}/test', [NotificationRuleController::class, 'test'])
-        ->whereNumber('rule')->middleware(['can:notification.rules', 'throttle:30,1'])->name('rules.test');
+        ->whereNumber('rule')->middleware(['can:notification.rules', 'throttle:30,1,notification.rules.test'])->name('rules.test');
 
     // ⭐ ধাপ ৩ — টেমপ্লেট স্টুডিও; প্রকাশ আলাদা চাবিতে
     Route::get('/templates', [NotificationTemplateController::class, 'index'])->middleware('can:notification.templates')->name('templates.index');
@@ -83,7 +83,7 @@ Route::middleware('auth')->prefix('notification')->group(function () {
     Route::post('/templates/{template}/publish', [NotificationTemplateController::class, 'publish'])
         ->whereNumber('template')->middleware('can:notification.templates.publish')->name('templates.publish');
     Route::post('/templates/{template}/test', [NotificationTemplateController::class, 'test'])
-        ->whereNumber('template')->middleware(['can:notification.templates', 'throttle:6,1'])->name('templates.test');
+        ->whereNumber('template')->middleware(['can:notification.templates', 'throttle:6,1,notification.templates.test'])->name('templates.test');
 
     // ⭐ ধাপ ৩ — প্রাপক-দল আর সূচি
     Route::get('/groups', [NotificationGroupController::class, 'index'])->middleware('can:notification.recipients')->name('groups.index');
@@ -133,9 +133,9 @@ Route::middleware('auth')->prefix('notification')->group(function () {
     Route::get('/party-messages/{message}', [PartyMessageController::class, 'message'])
         ->whereNumber('message')->middleware('can:notification.party_messages')->name('party_messages.show');
     Route::post('/party-messages/{message}/resend', [PartyMessageController::class, 'resend'])
-        ->whereNumber('message')->middleware(['can:notification.party_messages', 'throttle:30,1'])->name('party_messages.resend');
+        ->whereNumber('message')->middleware(['can:notification.party_messages', 'throttle:30,1,notification.party_messages.resend'])->name('party_messages.resend');
     Route::post('/party-messages/{message}/other-road', [PartyMessageController::class, 'otherRoad'])
-        ->whereNumber('message')->middleware(['can:notification.party_messages', 'throttle:30,1'])->name('party_messages.other_road');
+        ->whereNumber('message')->middleware(['can:notification.party_messages', 'throttle:30,1,notification.party_messages.other_road'])->name('party_messages.other_road');
 
     // ⭐ অফিসের SMS ফোন — নমুনা ধাপ ২ (মালিকের "ok", ১০ নভেম্বর ২০২৬); চাবিটা কেবল মালিকের (migration-এ super_admin)
     Route::get('/sms-phones', [SmsPhoneController::class, 'index'])
@@ -145,7 +145,7 @@ Route::middleware('auth')->prefix('notification')->group(function () {
     Route::put('/sms-phones/{phone}', [SmsPhoneController::class, 'update'])
         ->whereNumber('phone')->middleware('can:notification.sms_gateway')->name('sms_phones.update');
     Route::post('/sms-phones/{phone}/token', [SmsPhoneController::class, 'token'])
-        ->whereNumber('phone')->middleware(['can:notification.sms_gateway', 'throttle:6,1'])->name('sms_phones.token');
+        ->whereNumber('phone')->middleware(['can:notification.sms_gateway', 'throttle:6,1,notification.sms_phones.token'])->name('sms_phones.token');
 
     // ⭐ বার্তার পথ — wa.me, Meta Cloud API, অফিসের ফোন; কোন পথ আগে; খরচ (নমুনা HUXqpfhxng8823eEFrvH54 ট্যাব ঘ; [[PartyRoadsController]])
     Route::get('/party-roads', [PartyRoadsController::class, 'index'])
@@ -153,10 +153,10 @@ Route::middleware('auth')->prefix('notification')->group(function () {
     Route::put('/party-roads', [PartyRoadsController::class, 'save'])
         ->middleware('can:notification.party_roads')->name('party_roads.save');
     Route::post('/party-roads/check', [PartyRoadsController::class, 'check'])
-        ->middleware(['can:notification.party_roads', 'throttle:6,1'])->name('party_roads.check');
+        ->middleware(['can:notification.party_roads', 'throttle:6,1,notification.party_roads.check'])->name('party_roads.check');
     // ⓘ লেখার ছকের "Meta-র অনুমোদনে পাঠান" — লেখার চাবিতে
     Route::post('/party-templates/{template}/meta', [PartyRoadsController::class, 'submitTemplate'])
-        ->whereNumber('template')->middleware(['can:notification.party_templates', 'throttle:6,1'])->name('party_templates.meta_submit');
+        ->whereNumber('template')->middleware(['can:notification.party_templates', 'throttle:6,1,notification.party_templates.meta_submit'])->name('party_templates.meta_submit');
 
     // ⭐ নিজে থেকে পাঠানো — বাকির তাগাদা, টাকা পাওয়ার খবর, বাদ রাখা পার্টি (নমুনা HUXqpfhxng8823eEFrvH54 ট্যাব ঙ; [[PartyAutoController]])
     Route::get('/party-auto', [PartyAutoController::class, 'index'])
