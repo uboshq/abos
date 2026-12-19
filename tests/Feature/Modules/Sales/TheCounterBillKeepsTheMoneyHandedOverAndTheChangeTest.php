@@ -81,6 +81,36 @@ final class TheCounterBillKeepsTheMoneyHandedOverAndTheChangeTest extends TestCa
         $this->assertStringContainsString('data-tender', $printed);
     }
 
+    /**
+     * ⭐ ৮০মিমির আসল রসিদ — যে নকশা কোম্পানির চলতি, সেটাই আঁকা হয় আর তাতে "নগদ জমা · ফেরত" (mgo হাঁটা, ২১ ডিসেম্বর ২০২৬;
+     *   কাউন্টারে হাতে চালানো মালিক নিজে করবেন — PIN অন্য কেউ বসায় না)।
+     * ⓘ ছাপার পথ PDF ফেরায়, তাই নকশার ভিউটা ধরে তার উপাত্তে HTML আঁকা হয় ([[TheGadgetCounterFindsAndPrintsThePieceTest]]-এর মতো)।
+     */
+    public function test_the_thermal_receipt_of_a_counter_bill_prints_the_money_handed_over_and_the_change(): void
+    {
+        $this->checkout('700', ['paid' => '1000'])->assertSessionHasNoErrors()->assertRedirect();
+        $invoice = SalesInvoice::query()->latest('id')->firstOrFail();
+
+        $name = null;
+        $data = null;
+        \Illuminate\Support\Facades\View::composer('sales::print.invoice-thermal*', function ($v) use (&$name, &$data) {
+            $name ??= $v->getName();
+            $data ??= $v->getData();
+        });
+
+        $this->get(route('sales.print.invoice', ['invoice' => $invoice->id, 'paper' => '80mm']))->assertOk();
+        $this->assertNotNull($name, '⛔ ৮০মিমির রসিদের কোনো নকশা আঁকা হয়নি।');
+
+        $html = \Illuminate\Support\Facades\View::make($name, $data)->render();
+        $extra = InvoiceExtra::query()->where('invoice_id', $invoice->id)->firstOrFail();
+        $line = (string) $extra->tenderLine((string) $invoice->total, fn (string $a): string => \App\Core\Support\Money::format($a));
+
+        $this->assertStringContainsString('data-tender', $html, "⛔ {$name}: রসিদে জমা/ফেরতের লাইন নেই।");
+        $this->assertStringContainsString(\App\Core\Support\Money::format('1000'), $html, '⛔ রসিদে নগদ জমা নেই।');
+        $this->assertStringContainsString(\App\Core\Support\Money::format(bcsub('1000', (string) $invoice->total, 4)), $html, '⛔ রসিদে ফেরত নেই।');
+        $this->assertNotSame('', $line);
+    }
+
     public function test_exact_money_leaves_no_line(): void
     {
         $this->checkout('700', ['paid' => '1000'])->assertSessionHasNoErrors()->assertRedirect();
