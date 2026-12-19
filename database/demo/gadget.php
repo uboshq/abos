@@ -10,7 +10,7 @@ declare(strict_types=1);
  */
 return [
     'kind' => 'gadget',
-    'company' => ['code' => 'DEMOGAD', 'name_en' => 'Pixel Point Gadgets', 'name_bn' => 'পিক্সেল পয়েন্ট গ্যাজেটস', 'address_en' => 'Shop 5-12, Level 5, Bashundhara City, Panthapath, Dhaka', 'address_bn' => 'দোকান ৫-১২, লেভেল ৫, বসুন্ধরা সিটি, পান্থপথ, ঢাকা', 'phone' => '01000000201', 'email' => 'info.gadget@demo.invalid', 'bin' => '000000201-0101'],
+    'company' => ['code' => 'DEMOGADGET', 'name_en' => 'Pixel Point Gadgets', 'name_bn' => 'পিক্সেল পয়েন্ট গ্যাজেটস', 'address_en' => 'Shop 5-12, Level 5, Bashundhara City, Panthapath, Dhaka', 'address_bn' => 'দোকান ৫-১২, লেভেল ৫, বসুন্ধরা সিটি, পান্থপথ, ঢাকা', 'phone' => '01000000201', 'email' => 'info.gadget@demo.invalid', 'bin' => '000000201-0101'],
     'branches' => [
         ['code' => 'BCM', 'name_en' => 'Bashundhara City', 'name_bn' => 'বসুন্ধরা সিটি', 'address_en' => 'Level 5, Bashundhara City, Panthapath, Dhaka', 'phone' => '01000000202'],
         ['code' => 'ECB', 'name_en' => 'ECB Chattar', 'name_bn' => 'ইসিবি চত্বর', 'address_en' => 'Matikata Road, ECB Chattar, Dhaka Cantonment', 'phone' => '01000000203'],

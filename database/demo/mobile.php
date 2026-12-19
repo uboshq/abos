@@ -10,7 +10,7 @@ declare(strict_types=1);
  */
 return [
     'kind' => 'mobile',
-    'company' => ['code' => 'DEMOMOB', 'name_en' => 'Nokshi Mobile Corner', 'name_bn' => 'নকশী মোবাইল কর্নার', 'address_en' => 'Shop 214, Level 2, Jamuna Tower, Mirpur Road, Dhaka', 'address_bn' => 'দোকান ২১৪, লেভেল ২, যমুনা টাওয়ার, মিরপুর রোড, ঢাকা', 'phone' => '01000000101', 'email' => 'info.mobile@demo.invalid', 'bin' => '000000101-0101'],
+    'company' => ['code' => 'DEMOMOBILE', 'name_en' => 'Nokshi Mobile Corner', 'name_bn' => 'নকশী মোবাইল কর্নার', 'address_en' => 'Shop 214, Level 2, Jamuna Tower, Mirpur Road, Dhaka', 'address_bn' => 'দোকান ২১৪, লেভেল ২, যমুনা টাওয়ার, মিরপুর রোড, ঢাকা', 'phone' => '01000000101', 'email' => 'info.mobile@demo.invalid', 'bin' => '000000101-0101'],
     'branches' => [
         ['code' => 'MIR', 'name_en' => 'Mirpur', 'name_bn' => 'মিরপুর', 'address_en' => 'Shop 214, Jamuna Tower, Mirpur-10, Dhaka', 'phone' => '01000000102'],
         ['code' => 'UTR', 'name_en' => 'Uttara', 'name_bn' => 'উত্তরা', 'address_en' => 'House 12, Road 7, Sector 4, Uttara, Dhaka', 'phone' => '01000000103'],

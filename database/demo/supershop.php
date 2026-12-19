@@ -10,7 +10,7 @@ declare(strict_types=1);
  */
 return [
     'kind' => 'supershop',
-    'company' => ['code' => 'DEMOSUP', 'name_en' => 'Prottoy Super Shop', 'name_bn' => 'প্রত্যয় সুপার শপ', 'address_en' => 'House 21, Road 2, Block C, Lalmatia, Dhaka', 'address_bn' => 'বাড়ি ২১, রোড ২, ব্লক সি, লালমাটিয়া, ঢাকা', 'phone' => '01000000401', 'email' => 'info.supershop@demo.invalid', 'bin' => '000000401-0101'],
+    'company' => ['code' => 'DEMOSUPER', 'name_en' => 'Prottoy Super Shop', 'name_bn' => 'প্রত্যয় সুপার শপ', 'address_en' => 'House 21, Road 2, Block C, Lalmatia, Dhaka', 'address_bn' => 'বাড়ি ২১, রোড ২, ব্লক সি, লালমাটিয়া, ঢাকা', 'phone' => '01000000401', 'email' => 'info.supershop@demo.invalid', 'bin' => '000000401-0101'],
     'branches' => [
         ['code' => 'LMT', 'name_en' => 'Lalmatia', 'name_bn' => 'লালমাটিয়া', 'address_en' => 'House 21, Road 2, Block C, Lalmatia, Dhaka', 'phone' => '01000000402'],
         ['code' => 'BSD', 'name_en' => 'Bashundhara R/A', 'name_bn' => 'বসুন্ধরা আ/এ', 'address_en' => 'Plot 340, Block D, Bashundhara R/A, Dhaka', 'phone' => '01000000403'],

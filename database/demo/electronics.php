@@ -10,7 +10,7 @@ declare(strict_types=1);
  */
 return [
     'kind' => 'electronics',
-    'company' => ['code' => 'DEMOELC', 'name_en' => 'Sonali Electronics & Home Appliances', 'name_bn' => 'সোনালী ইলেকট্রনিক্স অ্যান্ড হোম অ্যাপ্লায়েন্সেস', 'address_en' => '47 Nawabpur Road, Dhaka', 'address_bn' => '৪৭ নবাবপুর রোড, ঢাকা', 'phone' => '01000000301', 'email' => 'info.electronics@demo.invalid', 'bin' => '000000301-0101'],
+    'company' => ['code' => 'DEMOELEC', 'name_en' => 'Sonali Electronics & Home Appliances', 'name_bn' => 'সোনালী ইলেকট্রনিক্স অ্যান্ড হোম অ্যাপ্লায়েন্সেস', 'address_en' => '47 Nawabpur Road, Dhaka', 'address_bn' => '৪৭ নবাবপুর রোড, ঢাকা', 'phone' => '01000000301', 'email' => 'info.electronics@demo.invalid', 'bin' => '000000301-0101'],
     'branches' => [
         ['code' => 'NWB', 'name_en' => 'Nawabpur', 'name_bn' => 'নবাবপুর', 'address_en' => '47 Nawabpur Road, Dhaka', 'phone' => '01000000302'],
         ['code' => 'NGJ', 'name_en' => 'Narayanganj', 'name_bn' => 'নারায়ণগঞ্জ', 'address_en' => '12 BB Road, Chashara, Narayanganj', 'phone' => '01000000303'],
