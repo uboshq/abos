@@ -7,6 +7,7 @@ return [
     'more' => [
         'list' => 'Back to the list',
         'print' => 'Print',
+        'open_customer' => 'Open the customer',
         'edit' => 'Edit',
     ],
     'state' => [
