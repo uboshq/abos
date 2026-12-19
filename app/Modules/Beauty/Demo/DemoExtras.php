@@ -12,7 +12,7 @@ use App\Core\Engines\Enrolment\EnrolmentEngine;
 use App\Core\Engines\Queue\QueueEngine;
 use App\Core\Engines\Rota\RotaRefused;
 use App\Core\Engines\Settlement\SettlementEngine;
-use App\Core\Support\BranchClock;
+use App\Modules\Beauty\Support\BranchClock;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Modules\Accounts\Services\CashTillService;
