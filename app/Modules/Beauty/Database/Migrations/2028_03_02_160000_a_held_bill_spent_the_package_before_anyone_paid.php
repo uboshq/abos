@@ -25,6 +25,10 @@ return new class extends Migration
         if (! Schema::hasColumn('bw_tips', 'money_account_id')) {
             Schema::table('bw_tips', function (Blueprint $t): void {
                 $t->foreignId('money_account_id')->nullable()->constrained('accounts', 'id', 'bwt_money_account_fk')->nullOnDelete();
+            });
+        }
+        if (! Schema::hasColumn('bw_tips', 'tip_ref')) {
+            Schema::table('bw_tips', function (Blueprint $t): void {
                 $t->string('tip_ref', 40)->nullable();
             });
         }

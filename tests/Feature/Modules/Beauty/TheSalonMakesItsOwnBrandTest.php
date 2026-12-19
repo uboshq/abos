@@ -6,6 +6,7 @@ namespace Tests\Feature\Modules\Beauty;
 
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Models\Branch;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Beauty\Models\Brand;
@@ -37,7 +38,7 @@ final class TheSalonMakesItsOwnBrandTest extends TestCase
 
     public function test_a_brand_is_made_on_its_screen_with_a_checked_address_and_its_off_switch_closes_the_pages(): void
     {
-        $this->get(route('beauty.brand.index'))->assertOk()->assertSee(__('beauty::master.brand.none'));
+        $this->get(route('beauty.brand.index'))->assertOk()->assertSee(__('beauty::master.brands.none'));
         $this->get(route('beauty.brand.create'))->assertOk()->assertSee('name="booking_slug"', false);
 
         $this->post(route('beauty.brand.store'), ['name_en' => 'Glow', 'booking_slug' => 'Glow Salon!', 'active' => '1'])
@@ -54,6 +55,12 @@ final class TheSalonMakesItsOwnBrandTest extends TestCase
 
         $this->post(route('beauty.brand.store'), ['name_en' => 'Glow two', 'booking_slug' => 'glow-salon', 'active' => '1'])
             ->assertSessionHasErrors('booking_slug');
+
+        // the brand screen's own words once took the one-word "Brand" label's key: the branch list and form gave 500 (demo, 19 Dec 2026)
+        $this->assertIsString(__('beauty::master.brand'));
+        $branch = Branch::query()->findOrFail(CompanyContext::branchId());
+        $this->get(route('beauty.branch.index'))->assertOk();
+        $this->get(route('beauty.branch.edit', $branch->public_id))->assertOk()->assertSee('Glow');
 
         $this->get(route('beauty.brand.index'))->assertOk()->assertSee('Glow')->assertSee('/book/glow-salon')
             ->assertSee(route('beauty.brand.active', $brand->public_id), false);

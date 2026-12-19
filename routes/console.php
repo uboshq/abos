@@ -729,3 +729,8 @@ Schedule::command('commerce:visits-prune')->dailyAt('03:40')->withoutOverlapping
 Schedule::command('booking:remind')
     ->everyFifteenMinutes()
     ->withoutOverlapping();
+
+// ⭐ হোটেলের স্পা (বিউটি সারি 95) — PMS-এ না-পৌঁছানো রুমের চার্জ আবার সারিতে ([[BeautyRoomChargesResend]])
+Schedule::command('beauty:room-charges-resend')
+    ->everyTenMinutes()
+    ->withoutOverlapping();

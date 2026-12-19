@@ -34,8 +34,6 @@ final class EveryBeautyListHasItsFilterBarAndActionMenuTest extends TestCase
         'report/center-table' => 'the table body of the shared report page (accounts::report.show, $statementTable) - the page around it carries the filter panel, the toolbar, schedule and email; the rows keep their ⋮',
         'print/receipt' => 'the guest receipt (roll, A5, A4) - a printed document',
         // ⓘ CO 20 Dec 2026 (Abos3): a plan's rows live inside the one plan being edited or shown - the record itself, not a list
-        'plans/package/form' => "the plan's own lines, edited inside one record (the \"+ add row\" grid of the package being built)",
-        'plans/membership/form' => "the plan's own lines, edited inside one record (the free-session rows of the membership being built)",
         'plans/package/show' => "the plan's own lines, shown inside one record (what this one package holds, with its total value)",
         'plans/membership/show' => "the plan's own lines, shown inside one record (the free sessions this one membership gives)",
     ];

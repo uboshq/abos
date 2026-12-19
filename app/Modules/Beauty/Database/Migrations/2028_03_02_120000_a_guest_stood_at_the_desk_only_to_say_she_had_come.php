@@ -14,12 +14,16 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('bw_branch_profiles', function (Blueprint $t): void {
-            if (! Schema::hasColumn('bw_branch_profiles', 'kiosk_token_hash')) {
+        if (! Schema::hasColumn('bw_branch_profiles', 'kiosk_token_hash')) {
+            Schema::table('bw_branch_profiles', function (Blueprint $t): void {
                 $t->string('kiosk_token_hash', 64)->nullable();
+            });
+        }
+        if (! Schema::hasIndex('bw_branch_profiles', 'bwbp_kiosk_once')) {
+            Schema::table('bw_branch_profiles', function (Blueprint $t): void {
                 $t->unique('kiosk_token_hash', 'bwbp_kiosk_once');
-            }
-        });
+            });
+        }
     }
 
     public function down(): void

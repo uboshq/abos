@@ -14,13 +14,21 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('bw_appointment_lines', function (Blueprint $t): void {
-            if (! Schema::hasColumn('bw_appointment_lines', 'after_note')) {
+        if (! Schema::hasColumn('bw_appointment_lines', 'after_note')) {
+            Schema::table('bw_appointment_lines', function (Blueprint $t): void {
                 $t->string('after_note', 1000)->nullable();
+            });
+        }
+        if (! Schema::hasColumn('bw_appointment_lines', 'after_note_by')) {
+            Schema::table('bw_appointment_lines', function (Blueprint $t): void {
                 $t->unsignedBigInteger('after_note_by')->nullable();
+            });
+        }
+        if (! Schema::hasColumn('bw_appointment_lines', 'after_note_at')) {
+            Schema::table('bw_appointment_lines', function (Blueprint $t): void {
                 $t->timestamp('after_note_at')->nullable();
-            }
-        });
+            });
+        }
     }
 
     public function down(): void

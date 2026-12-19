@@ -40,7 +40,30 @@ Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(functi
     // ⭐ গিফট কার্ড ও স্টোর ক্রেডিট (১৮ ডিসেম্বর ২০২৬; [[GiftCardService]])
     Route::get('/gift-cards', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'index'])->name('gift_cards');
     Route::post('/gift-cards', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'sell'])->middleware(['can:sales.pos', 'throttle:30,1'])->name('gift_cards.sell');
+    // ⭐ গিফট কার্ডের পুরো জীবন (CO/মালিক, ২০ ডিসেম্বর ২০২৬) — নতুন কার্ডের পাতা, দায়ের হিসাব, আর প্রতিটা কার্ডের পাতা ও কাজ;
+    //   ⚠️ `/new` আর `/liability` `{card}`-এর আগে। ⓘ গতির সীমায় নিজের নাম — খালি throttle সব পথে এক গোনা ভাগ করে
+    Route::get('/gift-cards/new', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'create'])->name('gift_cards.create');
+    Route::get('/gift-cards/liability', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'liability'])->name('gift_cards.liability');
+    Route::post('/gift-cards/breakage', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'breakage'])
+        ->middleware(['can:pos.settings.manage', 'throttle:6,1,pos-gift-breakage'])->name('gift_cards.breakage');
+    Route::get('/gift-cards/{card}', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'show'])->name('gift_cards.show');
+    Route::get('/gift-cards/{card}/print', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'print'])->name('gift_cards.print');
+    Route::post('/gift-cards/{card}/reload', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'reload'])
+        ->middleware(['can:sales.pos', 'throttle:30,1,pos-gift-reload'])->name('gift_cards.reload');
+    Route::post('/gift-cards/{card}/resend', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'resend'])
+        ->middleware(['can:sales.pos', 'throttle:10,1,pos-gift-resend'])->name('gift_cards.resend');
+    Route::post('/gift-cards/{card}/block', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'block'])
+        ->middleware(['can:pos.settings.manage', 'throttle:30,1,pos-gift-manage'])->name('gift_cards.block');
+    Route::post('/gift-cards/{card}/unblock', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'unblock'])
+        ->middleware(['can:pos.settings.manage', 'throttle:30,1,pos-gift-manage'])->name('gift_cards.unblock');
+    Route::post('/gift-cards/{card}/close', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'close'])
+        ->middleware(['can:pos.settings.manage', 'throttle:30,1,pos-gift-manage'])->name('gift_cards.close');
+    Route::post('/gift-cards/{card}/pin', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'pin'])
+        ->middleware(['can:pos.settings.manage', 'throttle:10,1,pos-gift-pin'])->name('gift_cards.pin');
+    Route::post('/gift-cards/{card}/transfer', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'transfer'])
+        ->middleware(['can:pos.settings.manage', 'throttle:30,1,pos-gift-manage'])->name('gift_cards.transfer');
     Route::get('/store-credit', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'credits'])->name('store_credit');
+    Route::get('/store-credit/new', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'createCredit'])->middleware('can:pos.settings.manage')->name('store_credit.create');
     Route::post('/store-credit', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'credit'])->middleware('throttle:30,1')->name('store_credit.give');
     Route::get('/feedback', [\App\Modules\Pos\Http\Controllers\FeedbackController::class, 'index'])->name('feedback');
     Route::post('/feedback', [\App\Modules\Pos\Http\Controllers\FeedbackController::class, 'store'])->middleware('throttle:60,1')->name('feedback.store');

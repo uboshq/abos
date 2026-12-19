@@ -14,12 +14,16 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('bw_commission_lines', function (Blueprint $t) {
-            if (! Schema::hasColumn('bw_commission_lines', 'payroll_hold')) {
+        if (! Schema::hasColumn('bw_commission_lines', 'payroll_hold')) {
+            Schema::table('bw_commission_lines', function (Blueprint $t): void {
                 $t->string('payroll_hold', 40)->nullable();
+            });
+        }
+        if (! Schema::hasIndex('bw_commission_lines', 'bwcml_payroll_hold')) {
+            Schema::table('bw_commission_lines', function (Blueprint $t): void {
                 $t->index(['company_id', 'payroll_hold'], 'bwcml_payroll_hold');
-            }
-        });
+            });
+        }
     }
 
     public function down(): void

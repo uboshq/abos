@@ -63,7 +63,7 @@ final class BeautyCheckout
      * @param  bool  $toCompany  ⭐ ওয়াক-ইন কর্মীর বিল তাঁর প্রতিষ্ঠানের নামে — Sales-এর বাকি-বিক্রি (পরিকল্পনা ৫৭; [[\App\Modules\Beauty\Customers\CorporateAccounts]])
      * @return array{invoice: SalesInvoice, tips: list<Tip>}
      */
-    public function bill(QueueTicket $ticket, int $warehouseId, array $services, array $products = [], array $tips = [], ?int $moneyAccountId = null, ?int $customerId = null, bool $toCompany = false): array
+    public function bill(QueueTicket $ticket, int $warehouseId, array $services, array $products = [], array $tips = [], ?int $moneyAccountId = null, ?int $customerId = null, bool $toCompany = false, ?array $room = null): array
     {
         $lines = [...$this->serviceLines($services, $ticket->professional_id !== null ? (int) $ticket->professional_id : null, (int) $ticket->branch_id), ...$this->productLines($products)];
         if ($lines === []) {
@@ -75,7 +75,7 @@ final class BeautyCheckout
             throw ValidationException::withMessages(['money_account_id' => __('beauty::foh.checkout.tip_account')]);
         }
 
-        return DB::transaction(function () use ($ticket, $warehouseId, $lines, $tips, $tipTotal, $moneyAccountId, $customerId, $toCompany): array {
+        return DB::transaction(function () use ($ticket, $warehouseId, $lines, $tips, $tipTotal, $moneyAccountId, $customerId, $toCompany, $room): array {
             /** @var QueueTicket $locked */
             $locked = QueueTicket::query()->withoutGlobalScope('user-branch')->lockForUpdate()->findOrFail($ticket->id);
             if ($locked->state !== QueueTicket::SERVING || $locked->sales_invoice_id !== null) {
@@ -123,9 +123,13 @@ final class BeautyCheckout
                 }
                 $narration .= ' · '.__('beauty::corporate.narration', ['name' => (string) \App\Modules\Customer\Models\Customer::query()->whereKey($guestId)->first()?->name()]);
             }
+            $roomTo = $this->roomTo($room, $toCompany, (int) $locked->branch_id, $narration);
 
-            [$invoice, $made] = $this->park($lines, $corporate !== null ? (int) $corporate['account']->customer_id : $guestId, $warehouseId,
+            [$invoice, $made] = $this->park($lines, $roomTo !== null ? $roomTo['customer_id'] : ($corporate !== null ? (int) $corporate['account']->customer_id : $guestId), $warehouseId,
                 $narration, (int) $locked->branch_id, $tips, $tipTotal, $moneyAccountId, $locked->token(), ['queue_ticket_id' => $locked->id]);
+            if ($roomTo !== null) {
+                app(\App\Modules\Beauty\Pms\RoomCharges::class)->record($roomTo['link'], $invoice, $roomTo['room'], $roomTo['guest'], null);
+            }
             if ($corporate !== null) {
                 app(\App\Modules\Beauty\Customers\CorporateAccounts::class)->charge($corporate['account'], (int) $guestId, $invoice->fresh() ?? $invoice,
                     null, BranchClock::today((int) $locked->branch_id));
@@ -150,7 +154,7 @@ final class BeautyCheckout
      * @param  bool  $toCompany  ⭐ কর্মীর বিল তাঁর প্রতিষ্ঠানের নামে — Sales-এর বাকি-বিক্রি (পরিকল্পনা ৫৭; [[\App\Modules\Beauty\Customers\CorporateAccounts]])
      * @return array{invoice: SalesInvoice, tips: list<Tip>}
      */
-    public function billBooking(int $appointmentId, int $warehouseId, array $products = [], array $tips = [], ?int $moneyAccountId = null, array $prepaid = [], ?string $guest = null, bool $toCompany = false): array
+    public function billBooking(int $appointmentId, int $warehouseId, array $products = [], array $tips = [], ?int $moneyAccountId = null, array $prepaid = [], ?string $guest = null, bool $toCompany = false, ?array $room = null): array
     {
         $tips = $this->cleanTips($tips);
         $tipTotal = array_reduce($tips, fn (string $sum, array $t) => bcadd($sum, $t['amount'], 4), '0');
@@ -158,7 +162,7 @@ final class BeautyCheckout
             throw ValidationException::withMessages(['money_account_id' => __('beauty::foh.checkout.tip_account')]);
         }
 
-        return DB::transaction(function () use ($appointmentId, $warehouseId, $products, $tips, $tipTotal, $moneyAccountId, $prepaid, $guest, $toCompany): array {
+        return DB::transaction(function () use ($appointmentId, $warehouseId, $products, $tips, $tipTotal, $moneyAccountId, $prepaid, $guest, $toCompany, $room): array {
             /** @var Appointment $booking */
             $booking = Appointment::query()->lockForUpdate()->findOrFail($appointmentId);
             $this->freeDeadDrafts($booking);
@@ -227,7 +231,7 @@ final class BeautyCheckout
             }
 
             // ⭐ রেফারেলের স্বাগত কুপন (পরিকল্পনা ৪৫) — প্রথম বিলে, প্রথম পুরো-দামের সেবার লাইনে; প্রতিষ্ঠানের নামের বিলে নয়
-            $welcome = $corporate === null ? $this->welcomeOn($lines, $booking, $warehouseId, $prepaid, $benefits) : null;
+            $welcome = $corporate === null && $room === null ? $this->welcomeOn($lines, $booking, $warehouseId, $prepaid, $benefits) : null;
             if ($welcome !== null) {
                 $lines = $welcome['lines'];
             }
@@ -242,8 +246,12 @@ final class BeautyCheckout
             if ($corporate !== null) {
                 $narration .= ' · '.__('beauty::corporate.narration', ['name' => (string) \App\Modules\Customer\Models\Customer::query()->whereKey($booking->customer_id)->first()?->name()]);
             }
-            [$invoice, $made] = $this->park($lines, $corporate !== null ? (int) $corporate['account']->customer_id : ($booking->customer_id === null ? null : (int) $booking->customer_id), $warehouseId,
+            $roomTo = $this->roomTo($room, $toCompany, (int) $booking->branch_id, $narration);
+            [$invoice, $made] = $this->park($lines, $roomTo !== null ? $roomTo['customer_id'] : ($corporate !== null ? (int) $corporate['account']->customer_id : ($booking->customer_id === null ? null : (int) $booking->customer_id)), $warehouseId,
                 $narration, (int) $booking->branch_id, $tips, $tipTotal, $moneyAccountId, 'B-'.$booking->id, ['appointment_id' => $booking->id]);
+            if ($roomTo !== null) {
+                app(\App\Modules\Beauty\Pms\RoomCharges::class)->record($roomTo['link'], $invoice, $roomTo['room'], $roomTo['guest'], (int) $booking->id);
+            }
             if ($welcome !== null) {
                 $this->seatWelcome($welcome, $invoice);
             }
@@ -669,6 +677,27 @@ final class BeautyCheckout
      * @param  array<string, int>  $link
      * @return array{0: SalesInvoice, 1: list<Tip>}
      */
+    /**
+     * ⭐ হোটেলের স্পা — বিল রুমে (পরিকল্পনার সারি 95; [[\App\Modules\Beauty\Pms\RoomCharges]]): বিলের গ্রাহক হোটেল (টাকা হোটেলের
+     *   পাওনায়, নগদ নয়), বর্ণনায় রুম আর অতিথি। ⛔ প্রতিষ্ঠানের নামে আর রুমে একসাথে নয় — একটা বিলের একজনই দেনাদার।
+     *
+     * @param  array{room_no?: string|null, guest_name?: string|null}|null  $room
+     * @return array{link: \App\Modules\Beauty\Models\PmsLink, customer_id: int, room: string, guest: string}|null
+     */
+    private function roomTo(?array $room, bool $toCompany, int $branchId, string &$narration): ?array
+    {
+        if ($room === null) {
+            return null;
+        }
+        if ($toCompany) {
+            throw ValidationException::withMessages(['room_no' => __('beauty::pms.not_both')]);
+        }
+        $to = app(\App\Modules\Beauty\Pms\RoomCharges::class)->prepare($branchId, (string) ($room['room_no'] ?? ''), (string) ($room['guest_name'] ?? ''));
+        $narration .= ' · '.__('beauty::pms.narration', ['room' => $to['room'], 'guest' => $to['guest']]);
+
+        return $to;
+    }
+
     private function park(array $lines, ?int $customerId, int $warehouseId, string $narration, int $branchId, array $tips, string $tipTotal, ?int $moneyAccountId, string $ref, array $link): array
     {
         $charge = $this->serviceCharge($lines);

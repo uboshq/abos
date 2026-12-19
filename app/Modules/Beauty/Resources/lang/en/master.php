@@ -100,8 +100,8 @@ return [
         'tab' => ['skill' => 'Skills and certificates', 'branch' => 'Temporary transfers'],
     ],
 
-    // the salon's brands - the online booking address (19 Dec 2026)
-    'brand' => [
+    // the salon's brands - the online booking address (19 Dec 2026); 'brand' above is the one-word label
+    'brands' => [
         'new' => 'New brand',
         'none' => 'No brand yet - make one to open the online booking pages',
         'name' => 'Brand name',

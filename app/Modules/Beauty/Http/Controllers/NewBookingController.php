@@ -249,7 +249,7 @@ class NewBookingController extends Controller implements HasMiddleware
                     $id = $book($at, $series.':r'.$i);
                     Appointment::query()->whereKey($id)->update(['series_key' => $series]);
                 } catch (SlotTaken) {
-                    $missed[] = $at->setTimezone($this->tz($branchId))->format('d M');
+                    $missed[] = $at->setTimezone($this->tz($branchId))->translatedFormat('d M');
                 }
             }
             $saved = $missed === []

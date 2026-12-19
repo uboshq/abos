@@ -14,9 +14,16 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (Schema::hasTable('bw_professionals') && ! Schema::hasColumn('bw_professionals', 'calendar_token_hash')) {
+        if (! Schema::hasTable('bw_professionals')) {
+            return;
+        }
+        if (! Schema::hasColumn('bw_professionals', 'calendar_token_hash')) {
             Schema::table('bw_professionals', function (Blueprint $t): void {
                 $t->string('calendar_token_hash', 64)->nullable();
+            });
+        }
+        if (! Schema::hasIndex('bw_professionals', 'bwpro_cal_token_uq')) {
+            Schema::table('bw_professionals', function (Blueprint $t): void {
                 $t->unique('calendar_token_hash', 'bwpro_cal_token_uq');
             });
         }

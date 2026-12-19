@@ -16,13 +16,23 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (Schema::hasTable('customers') && ! Schema::hasColumn('customers', 'home_branch_id')) {
-            Schema::table('customers', function (Blueprint $t): void {
-                $t->unsignedBigInteger('home_branch_id')->nullable();
-                $t->foreign('home_branch_id', 'cust_home_branch_fk')->references('id')->on('branches')->nullOnDelete();
-                $t->index('home_branch_id', 'cust_home_branch_idx');
-            });
-        }
+        if (Schema::hasTable('customers')) {
+            if (! Schema::hasColumn('customers', 'home_branch_id')) {
+                Schema::table('customers', function (Blueprint $t): void {
+                    $t->unsignedBigInteger('home_branch_id')->nullable();
+                });
+            }
+            if (! Schema::hasIndex('customers', 'cust_home_branch_idx')) {
+                Schema::table('customers', function (Blueprint $t): void {
+                    $t->index('home_branch_id', 'cust_home_branch_idx');
+                });
+            }
+            if (! Schema::hasForeignKey('customers', 'cust_home_branch_fk')) {
+                Schema::table('customers', function (Blueprint $t): void {
+                    $t->foreign('home_branch_id', 'cust_home_branch_fk')->references('id')->on('branches')->nullOnDelete();
+                });
+            }
+}
 
         if (! Schema::hasTable('bw_profile_merges')) {
             Schema::create('bw_profile_merges', function (Blueprint $t): void {
