@@ -15,7 +15,7 @@
         @csrf
         <x-ui.button type="submit" icon="grid">{{ __('beauty::foh.kiosk.open_tablet') }}</x-ui.button>
         <span class="text-(--color-ink-muted)">{{ __('beauty::foh.kiosk.open_tablet_note') }}</span>
-        @error('kiosk') <span class="text-(--color-danger)">{{ $message }}</span> @enderror
+        @error('kiosk') <span role="alert" class="text-(--color-danger)">{{ $message }}</span> @enderror
     </form>
 
     <form method="POST" action="{{ route('beauty.queue.store') }}" data-queue-issue

@@ -35,7 +35,7 @@
                     <label class="flex items-center gap-2 text-sm"><input type="hidden" name="photo_question" value="0"><input type="checkbox" name="photo_question" value="1" @checked(old('photo_question', $editing?->photo_question ?? true))> {{ __('beauty::foh.consent.photo_question') }}</label>
                     <label class="flex items-center gap-2 text-sm"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $editing?->is_active ?? true))> {{ __('beauty::foh.consent.active') }}</label>
                     <x-ui.button type="submit">{{ __('beauty::foh.consent.save') }}</x-ui.button>
-                    @error('questions') <p class="text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+                    @error('questions') <p role="alert" class="text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
                 </form>
             </section>
         @endif
