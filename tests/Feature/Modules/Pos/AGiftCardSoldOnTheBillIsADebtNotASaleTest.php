@@ -20,7 +20,9 @@ use App\Modules\Pos\Models\GiftCard;
 use App\Modules\Pos\Models\GiftCardMove;
 use App\Modules\Pos\Services\BillGiftCards;
 use App\Modules\Sales\Models\SalesInvoice;
-use App\Modules\Sales\Services\SalesInvoiceService;
+use App\Modules\MasterData\Models\ReasonCode;
+use App\Modules\Sales\Models\SalesReturn;
+use App\Modules\Sales\Services\SalesReturnService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
@@ -140,12 +142,13 @@ final class AGiftCardSoldOnTheBillIsADebtNotASaleTest extends TestCase
         $this->assertNull($again[0]['pin'], '⛔ আবার ছাপায় গোপন কোড এল।');
     }
 
-    public function test_cancelling_the_bill_closes_the_card_and_turns_the_journal_back(): void
+    /** ⓘ নিশ্চিত বিল বাতিল হয় না (মালিক, ২ অক্টোবর ২০২৬; [[SalesInvoiceService::assertNotPosted()]]) — কার্ড ফেরে বিক্রয় ফেরতে */
+    public function test_returning_the_card_line_closes_the_card_and_turns_the_journal_back(): void
     {
         $this->checkout([['product_id' => $this->cardProduct, 'qty' => '1', 'rate' => '900']], 'card-cancel')->assertSessionHasNoErrors();
         $invoice = SalesInvoice::query()->latest('id')->firstOrFail();
 
-        app(SalesInvoiceService::class)->cancel($invoice, 'Wrong bill');
+        app(SalesReturnService::class)->confirm($this->returnOf($invoice));
 
         $card = GiftCard::query()->sole();
         $this->assertSame([GiftCard::CLOSED, '0.0000'], [$card->status, (string) $card->balance]);
@@ -154,7 +157,7 @@ final class AGiftCardSoldOnTheBillIsADebtNotASaleTest extends TestCase
         $this->assertSame('900.0000', $this->sum($back, StandardChart::SALES, 'credit'));
     }
 
-    public function test_a_card_already_spent_from_stops_the_cancel(): void
+    public function test_a_card_already_spent_from_stops_the_return(): void
     {
         $this->checkout([['product_id' => $this->cardProduct, 'qty' => '1', 'rate' => '900']], 'card-spent')->assertSessionHasNoErrors();
         $invoice = SalesInvoice::query()->latest('id')->firstOrFail();
@@ -162,11 +165,23 @@ final class AGiftCardSoldOnTheBillIsADebtNotASaleTest extends TestCase
         $card->forceFill(['balance' => '400'])->save();
 
         try {
-            app(SalesInvoiceService::class)->cancel($invoice, 'Too late');
-            $this->fail('⛔ খরচ হওয়া কার্ডের বিল বাতিল হয়ে গেল।');
+            app(SalesReturnService::class)->confirm($this->returnOf($invoice));
+            $this->fail('⛔ খরচ হওয়া কার্ড ফেরত হয়ে গেল।');
         } catch (\Illuminate\Validation\ValidationException) {
             $this->addToAssertionCount(1);
         }
         $this->assertSame(GiftCard::ACTIVE, $card->fresh()->status);
+    }
+
+    private function returnOf(SalesInvoice $invoice): SalesReturn
+    {
+        $line = $invoice->lines()->firstOrFail();
+
+        return app(SalesReturnService::class)->create(
+            ['customer_id' => $invoice->customer_id, 'warehouse_id' => $invoice->warehouse_id, 'sales_invoice_id' => $invoice->id,
+                'trx_date' => now()->toDateString(),
+                'reason_code_id' => ReasonCode::query()->inContext(ReasonCode::SALES_RETURN)->where('code', 'DAMAGE')->firstOrFail()->id],
+            [['product_id' => $line->product_id, 'sales_invoice_line_id' => $line->id, 'qty' => '1', 'rate' => (string) $line->rate]],
+        );
     }
 }

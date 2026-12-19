@@ -158,7 +158,7 @@ final class LeadService
         }
 
         return DB::transaction(function () use ($lead, $customerData, $actor) {
-            $locked = Lead::query()->whereKey($lead->id)->lockForUpdate()->firstOrFail();
+            $locked = Lead::acrossBranches()->whereKey($lead->id)->lockForUpdate()->firstOrFail();
 
             $this->assertStillALead($locked);
 

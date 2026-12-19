@@ -145,6 +145,7 @@ return [
     'moved' => 'Balance moved from :from to :to.',
     'resent' => 'Card :code sent.',
     'page' => [
+        'balance_now' => 'Balance now',
         'facts' => 'Card details', 'moves' => 'Movement ledger', 'actions' => 'Actions', 'issued' => 'Issued', 'made' => 'Created',
         'by' => 'Created by', 'batch' => 'Batch', 'reload' => 'Reload', 'reload_btn' => 'Reload', 'block' => 'Block (lost/stolen)',
         'block_btn' => 'Block', 'unblock_btn' => 'Unblock', 'close' => 'Close the card', 'close_note' => 'The balance is refunded — gift card from the chosen account, store credit to the customer\'s advance. A closed card never reopens.',
@@ -158,7 +159,9 @@ return [
     'print_title' => 'Gift card',
     'print_value' => 'Value',
     'print_pin_note' => 'The PIN is given separately.',
+    'bulk_total' => ':count cards',
     'liab' => [
+        'total' => 'Total', 'net' => 'Net change (issued − spent − refunded − breakage)',
         'title' => 'Gift card liability', 'lead' => 'IFRS 15: card money is a liability, revenue when spent; unspent money on expired cards (breakage) goes to income (B44–B47).',
         'by_kind' => 'Open liability by kind', 'cards' => 'Cards', 'balance' => 'Balance', 'age' => 'By age', 'ages' => ['0_90' => '0–90 days', '91_180' => '91–180 days', '181_365' => '181–365 days', 'over_365' => 'Over 365 days'],
         'flow' => 'In the period', 'issued' => 'Sold/issued', 'spent' => 'Spent (to revenue)', 'refunded' => 'Refunded', 'breakage' => 'Breakage income',
