@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Crm\Http\Controllers;
+
+use App\Core\Services\DataScope;
+use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
+use App\Http\Controllers\Controller;
+use App\Models\Branch;
+use App\Modules\Crm\Models\WinBackReminder;
+use App\Modules\Crm\Models\WinBackRule;
+use App\Modules\Crm\Services\WinBack;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+/** ⭐ CRM পঞ্চম ফাঁক ৩৯ — হারানো ডিল ফেরানোর নিয়ম ([[WinBack]]; চাবি crm.winback.manage) */
+class WinBackController extends Controller implements HasMiddleware
+{
+    public function __construct(
+        private readonly MenuBuilder $menu,
+        private readonly WinBack $winBack,
+    ) {}
+
+    public static function middleware(): array
+    {
+        return [new Middleware('can:crm.winback.manage')];
+    }
+
+    public function index(Request $request): View
+    {
+        $since = CarbonImmutable::now()->subDays(30);
+
+        return view('crm::winback.index', [
+            'menu' => $this->menu->forUser($request->user()),
+            'rules' => WinBackRule::query()->inViewedBranch()->orderBy('id')->paginate(PerPage::of())->withQueryString(),
+            'totals' => [
+                'rules' => WinBackRule::query()->inViewedBranch()->count(),
+                'active' => WinBackRule::query()->inViewedBranch()->where('is_active', true)->count(),
+                'tasks' => WinBackReminder::query()->inViewedBranch()->where('created_at', '>=', $since)->count(),
+            ],
+            'branches' => CompanyContext::branchId() === null ? $this->branches($request) : [],
+            'branchNames' => Branch::query()->pluck('name_en', 'id')->all(),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'branch_id' => [CompanyContext::branchId() === null ? 'required' : 'nullable', 'integer'],
+            'reason' => ['nullable', 'string', 'max:120'],
+            'days' => ['required', 'integer', 'between:1,'.WinBack::MOST_DAYS],
+        ]);
+        $branchId = CompanyContext::branchId() ?? (int) $data['branch_id'];
+        if (! array_key_exists($branchId, $this->branches($request))) {
+            throw ValidationException::withMessages(['branch_id' => __('crm::winback.branch_not_allowed')]);
+        }
+        $this->winBack->save((int) CompanyContext::id(), $branchId, $data['reason'] ?? null, (int) $data['days'], (int) $request->user()->id);
+
+        return back()->with('saved', __('crm::winback.saved'));
+    }
+
+    public function toggle(int $rule): RedirectResponse
+    {
+        $this->winBack->toggle(WinBackRule::query()->inViewedBranch()->findOrFail($rule));
+
+        return back()->with('saved', __('crm::winback.saved'));
+    }
+
+    /** @return array<int, string> নিজের নাগালের শাখা */
+    private function branches(Request $request): array
+    {
+        $reach = app(DataScope::class)->viewBranchIds($request->user());
+
+        return Branch::query()->when($reach !== null, fn ($q) => $q->whereIn('id', $reach ?: [0]))->orderBy('name_en')->get()
+            ->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all();
+    }
+}

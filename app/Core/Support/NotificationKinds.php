@@ -167,6 +167,8 @@ final class NotificationKinds
             'beauty.bad_review' => 'core.notify.kind.bad_review',
             // ⭐ বিউটি — অতিথি শাখার ট্যাবলেটে নিজে চেক-ইন করলেন, বা ট্যাবলেট থেকে ওয়াক-ইন টোকেন নিলেন ([[\App\Core\Engines\Kiosk\KioskEngine]])
             'beauty.arrived' => 'core.notify.kind.beauty_arrived',
+            // ⭐ গ্রাহকের রাগ বাড়ছে — টিকিট আবার খুলল, বারবার লিখলেন, বা বিপদের শব্দ ([[AngerWatch]], পঞ্চম ফাঁক ৩৬)
+            'crm.ticket_anger' => 'core.notify.kind.ticket_anger',
         ];
     }
 

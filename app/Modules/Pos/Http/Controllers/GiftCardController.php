@@ -70,6 +70,8 @@ final class GiftCardController extends Controller
         return view('pos::gift-cards', [
             'menu' => $this->menu->forUser($request->user()),
             'kind' => $kind,
+            // ⓘ সর্বমোট — ছাঁকা গোটা তালিকার বাকি (সব পাতার; টাকার তালিকার নিচে মোট)
+            'grand' => ['balance' => (string) (clone $query)->reorder()->sum('balance')],
             'cards' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'filters' => Panel::of($filters, $list, $request),
             'liability' => (string) GiftCard::query()->inViewedBranch()->where('kind', $kind)

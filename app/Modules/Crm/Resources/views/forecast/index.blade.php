@@ -52,6 +52,15 @@
                 ['key' => 'final', 'label' => __('crm::forecast.final'), 'numeric' => true,
                  'render' => fn ($r) => $r['final'] ? new \Illuminate\Support\HtmlString('<b>'.e($money($r['final']->final_amount)).'</b>') : '-'],
             ],
+            // ⓘ লক্ষ্য আর অর্জন Sales থেকে (SalesQuotas) — Sales বন্ধ থাকলে কলামগুলো নেই
+            $hasQuotas ? [
+                ['key' => 'quota', 'label' => __('crm::forecast.quota'), 'numeric' => true,
+                 'render' => fn ($r) => new \Illuminate\Support\HtmlString('<span data-quota>'.e($r['quota'] !== null ? \App\Core\Support\Money::format($r['quota']) : '-').'</span>')],
+                ['key' => 'achieved', 'label' => __('crm::forecast.achieved'), 'numeric' => true,
+                 'render' => fn ($r) => new \Illuminate\Support\HtmlString('<span data-achieved>'.e($money($r['achieved'])).'</span>')],
+                ['key' => 'reach', 'label' => __('crm::forecast.reach'), 'numeric' => true,
+                 'render' => fn ($r) => new \Illuminate\Support\HtmlString('<span data-reach>'.e($r['reach_pct'] !== null ? $r['reach_pct'].'%' : '-').'</span>')],
+            ] : [],
         );
     @endphp
     {{-- ⓘ মাসের পূর্বাভাস, জন প্রতি — হিসাবের রিপোর্ট (Forecasts থেকে গোনা), সারি মানুষ, রেকর্ড নয়; ডাক দেওয়া নিচের ফর্মে --}}

@@ -155,6 +155,35 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
         $this->assertSame($walkIn, (int) $settings->get('sales.walkin_customer_id', 0));
     }
 
+    /**
+     * A paid salon bill cancelled by its cancellation paper turns back its commission in full and puts its back-bar goods
+     * on the shelf, each once (InvoiceCancelled; Abos CO, 19 Dec 2026 - before, only a return did).
+     */
+    public function test_a_cancelled_salon_bill_turns_back_its_commission_and_its_back_bar_goods_once(): void
+    {
+        $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        $this->artisan('beauty:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $owner->id])->assertExitCode(0);
+
+        // a paid bill whose service used back-bar goods (root colour, keratin, facial, gel)
+        $use = \App\Modules\Beauty\Models\BackbarUse::query()->where('state', \App\Modules\Beauty\Models\BackbarUse::USED)->whereNotNull('appointment_line_id')->firstOrFail();
+        $invoiceId = (int) \App\Modules\Beauty\Models\AppointmentLine::query()->whereKey($use->appointment_line_id)->value('sales_invoice_id')
+            ?: (int) Appointment::query()->whereKey($use->appointment_id)->value('sales_invoice_id');
+        $invoice = SalesInvoice::query()->findOrFail($invoiceId);
+        $this->assertSame(DocumentStatus::CONFIRMED, $invoice->status);
+        $refs = $invoice->lines()->pluck('id')->map(fn ($id): string => \App\Modules\Beauty\Commission\BeautyCommissionFeed::ref((int) $id))->all();
+        $earned = fn (): string => bcadd((string) CommissionLine::query()->where(fn ($q) => $q->whereIn('source_ref', $refs)
+            ->orWhere(fn ($q) => collect($refs)->each(fn ($r) => $q->orWhere('source_ref', 'like', '%@'.$r))))->sum('amount'), '0', 2);
+        $this->assertSame(1, bccomp($earned(), '0', 2), 'the bill earned commission');
+
+        app(\App\Modules\Sales\Services\SalesInvoiceCancellationService::class)->request($invoice->fresh(), $owner, 'wrong guest');
+        $this->assertSame(DocumentStatus::CANCELLED, $invoice->fresh()->status);
+        $this->assertSame('0.00', $earned(), 'commission turned back in full');
+        $this->assertSame(\App\Modules\Beauty\Models\BackbarUse::RETURNED, $use->fresh()->state, 'the goods went back on the shelf');
+
+        $this->assertSame(0, app(\App\Modules\Beauty\Commission\BeautyCommissionFeed::class)->cancelled($invoiceId, now()->format('Y-m')), 'heard twice, turned back once');
+        $this->assertSame('0.00', $earned());
+    }
+
     public function test_the_mark_is_not_a_box_on_the_settings_page(): void
     {
         $this->get(route('system_admin.settings'))->assertOk()->assertDontSee('settings[beauty.demo_seeded_at]', false);

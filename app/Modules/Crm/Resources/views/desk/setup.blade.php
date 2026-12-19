@@ -86,6 +86,10 @@
         <x-ui.field name="skill_wait_minutes" type="number" min="0" max="1440" :label="__('crm::deskset.skill_wait_minutes')" :value="old('skill_wait_minutes', $settings?->skill_wait_minutes ?? 30)" />
         <x-ui.field name="warn_percent" type="number" min="0" max="99" :label="__('crm::deskset.warn_percent')" :value="old('warn_percent', $settings?->warn_percent ?? 75)" />
         <x-ui.select name="supervisor_user_id" :label="__('crm::deskset.supervisor')" :options="$workers" :placeholder="__('crm::deskset.no_lead')" :selected="old('supervisor_user_id', $settings?->supervisor_user_id)" />
+        {{-- ⭐ পঞ্চম ফাঁক ৩৬ — রাগ বাড়লে সতর্কতা ([[AngerWatch]]) --}}
+        <x-ui.field name="anger_repeat_count" type="number" min="0" max="50" :label="__('crm::deskset.anger_repeat_count')" :value="old('anger_repeat_count', $settings?->anger_repeat_count ?? 0)" />
+        <x-ui.field name="anger_repeat_days" type="number" min="1" max="30" :label="__('crm::deskset.anger_repeat_days')" :value="old('anger_repeat_days', $settings?->anger_repeat_days ?? 2)" />
+        <x-ui.field name="anger_words" :label="__('crm::deskset.anger_words')" :value="old('anger_words', $settings?->anger_words)" />
         <div class="sm:col-span-3">
             <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
         </div>

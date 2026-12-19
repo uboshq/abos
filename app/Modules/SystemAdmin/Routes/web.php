@@ -529,6 +529,8 @@ Route::middleware('auth')->prefix('system')->group(function () {
 Route::middleware('auth')->prefix('import')->name('import.')->group(function () {
     Route::get('/', [ImportController::class, 'index'])->name('index');
     Route::get('/template/{kind}', [ImportController::class, 'template'])->name('template');
+    /* ⭐ CRM ষষ্ঠ তালিকা ৫০ — ভুল সারির ফাইল (নিজের সেশনের চাবিতে) */
+    Route::get('/errors/{token}', [ImportController::class, 'errors'])->where('token', '[A-Za-z0-9]{40}')->name('errors');
     Route::post('/check', [ImportController::class, 'check'])->name('check');
     Route::post('/', [ImportController::class, 'store'])->name('store');
 });

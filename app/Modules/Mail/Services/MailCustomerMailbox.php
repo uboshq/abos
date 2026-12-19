@@ -36,9 +36,9 @@ final class MailCustomerMailbox implements CustomerMailbox
         return $this->box($user) !== null;
     }
 
-    public function send(User $user, string $to, string $subject, string $text, array $tracking = []): string
+    public function send(User $user, string $to, string $subject, string $text, array $tracking = [], ?string $fromBox = null): string
     {
-        $box = $this->box($user);
+        $box = $this->branchBox($user, $fromBox) ?? $this->box($user);
 
         if ($box === null) {
             throw new LogicException('You have no mailbox to send from — ask for one in Mail.');
@@ -53,6 +53,17 @@ final class MailCustomerMailbox implements CustomerMailbox
                     .(isset($tracking['open']) ? '<img src="'.e($tracking['open']).'" width="1" height="1" alt="">' : ''),
             'signature' => 'reply',
         ]);
+    }
+
+    public function sharedBoxes(): array
+    {
+        return MailAccount::query()->where('kind', MailAccount::SHARED)->usable()->orderBy('label')->orderBy('email')->get()
+            ->mapWithKeys(fn (MailAccount $box): array => [(string) $box->public_id => $box->boxTitle()])->all();
+    }
+
+    public function stopped(string $to): bool
+    {
+        return $this->optOuts->stopped($to);
     }
 
     public function canSendPromotions(): bool
@@ -122,6 +133,17 @@ final class MailCustomerMailbox implements CustomerMailbox
         $box = $from !== '' ? MailAccount::query()->where('public_id', $from)->first() : null;
 
         return $box !== null && $box->isUsable() ? $box : null;
+    }
+
+    /** ⓘ শাখার প্রেরক — ভাগের বাক্স, চালু, আর কর্মীর সেখান থেকে পাঠানোর অধিকার আছে; না হলে null (তখন নিজের বাক্স) */
+    private function branchBox(User $user, ?string $fromBox): ?MailAccount
+    {
+        if ($fromBox === null || $fromBox === '') {
+            return null;
+        }
+        $box = MailAccount::query()->where('public_id', $fromBox)->where('kind', MailAccount::SHARED)->first();
+
+        return $box !== null && $box->isUsable() && $this->access->canSendFrom($user, $box) ? $box : null;
     }
 
     private function box(User $user): ?MailAccount

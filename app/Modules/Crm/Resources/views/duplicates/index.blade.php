@@ -19,6 +19,9 @@
     </nav>
 
     <p data-duplicates-totals class="mb-1 text-sm">{{ __('crm::duplicates.totals', $totals) }}</p>
+    @if ($kind === 'leads')
+        <p data-merge-on-lead class="mb-3 text-xs text-(--color-ink-muted)">{{ __('crm::duplicates.merge_on_lead') }}</p>
+    @endif
     @if ($capped)
         <p class="mb-3 text-xs text-(--color-ink-muted)">{{ __('crm::duplicates.capped', ['n' => \App\Modules\Crm\Services\PossibleDuplicates::MOST]) }}</p>
     @endif
