@@ -1,4 +1,23 @@
 {{-- ⭐ গ্যাপ ৫ — B2B প্রতিষ্ঠানের লোক ([[TradeMemberController]]) --}}
+@php
+    use App\Modules\Commerce\Support\CommerceRowMenu;
+
+    $who = fn ($m) => trim(($m->customer?->code ?? '').' · '.($m->customer?->nameWithPoint() ?? ''), ' ·');
+    $state = fn ($m) => $m->is_active ? __('commerce::trade.active') : __('commerce::trade.stopped_state');
+    $columns = [
+        ['key' => 'customer', 'label' => __('commerce::trade.col.customer'), 'width' => '14rem', 'render' => $who],
+        ['key' => 'name', 'label' => __('commerce::trade.col.name'), 'width' => '11rem'],
+        ['key' => 'phone', 'label' => __('commerce::trade.col.phone'), 'width' => '9rem'],
+        ['key' => 'role', 'label' => __('commerce::trade.col.role'), 'width' => '8rem', 'render' => fn ($m) => __('commerce::trade.role.'.$m->role)],
+        ['key' => 'order_limit', 'label' => __('commerce::trade.col.limit'), 'width' => '9rem', 'align' => 'end',
+         'render' => fn ($m) => $m->order_limit === null ? __('commerce::trade.no_limit') : \App\Core\Support\Money::format($m->order_limit, 2)],
+        ['key' => 'is_active', 'label' => __('commerce::trade.col.state'), 'width' => '7rem', 'render' => $state],
+    ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $rowMenu = fn ($m) => CommerceRowMenu::menu((string) $m->name, $state($m), null, null, [
+        $canManage ? ['label' => __('commerce::trade.edit'), 'icon' => 'edit', 'url' => route('commerce.trade.index', ['edit' => $m->id])] : null,
+    ]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('commerce::trade.list_title') }}</x-slot:title>
 
@@ -11,42 +30,16 @@
 
         <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::trade.intro') }}</p>
 
-        <section data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            @if ($rows->isEmpty())
-                <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::trade.none') }}</p>
-            @else
-                <table class="ui-grid">
-                    <thead>
-                        <tr>
-                            <th scope="col">{{ __('commerce::trade.col.customer') }}</th>
-                            <th scope="col">{{ __('commerce::trade.col.name') }}</th>
-                            <th scope="col">{{ __('commerce::trade.col.phone') }}</th>
-                            <th scope="col">{{ __('commerce::trade.col.role') }}</th>
-                            <th scope="col" class="text-right">{{ __('commerce::trade.col.limit') }}</th>
-                            <th scope="col">{{ __('commerce::trade.col.state') }}</th>
-                            @if ($canManage)<th scope="col"><span class="sr-only">{{ __('commerce::trade.edit') }}</span></th>@endif
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($rows as $m)
-                            <tr>
-                                <td>{{ $m->customer?->code }} · {{ $m->customer?->nameWithPoint() }}</td>
-                                <td>{{ $m->name }}</td>
-                                <td class="tabular-nums">{{ $m->phone }}</td>
-                                <td>{{ __('commerce::trade.role.'.$m->role) }}</td>
-                                <td class="text-right tabular-nums">{{ $m->order_limit === null ? __('commerce::trade.no_limit') : \App\Core\Support\Money::format($m->order_limit, 2) }}</td>
-                                <td>{{ $m->is_active ? __('commerce::trade.active') : __('commerce::trade.stopped_state') }}</td>
-                                @if ($canManage)
-                                    <td><a href="{{ route('commerce.trade.index', ['edit' => $m->id]) }}" class="underline">{{ __('commerce::trade.edit') }}</a></td>
-                                @endif
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-                {{ $rows->links() }}
-                <x-ui.list-totals :rows="$rows" />
-            @endif
-        </section>
+        <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+        <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::trade.list_title')" :count="(string) $rows->total()" :columns="$columns" />
+            </form>
+            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::trade.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+            <x-ui.list-totals :rows="$rows" />
+            <x-ui.pager :rows="$rows" />
+        </div>
+        </x-ui.filter-layout>
 
         @if ($canManage)
             <section data-boxed aria-labelledby="trade-form-h" class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

@@ -94,6 +94,39 @@ final class RestaurantRowMenu
         return $items;
     }
 
+    /** @return list<array<string, mixed>> এক টেবিল বুকিং — বসানো, না-আসা, বাতিল; টেবিল দেওয়া সারির ঘরে (বাছাই লাগে) */
+    public static function booking(object $b, bool $canManage, bool $canSeat): array
+    {
+        $booked = $b->status === 'booked';
+        $items = [RowMenu::head((string) $b->guest_name, __('restaurant::bookings.status_'.$b->status)), ...self::look(null, (string) $b->guest_name)];
+        if ($b->order) {
+            $items[] = ['label' => (string) $b->order->order_no, 'icon' => 'eye', 'url' => route('restaurant.order.show', $b->order->id), 'peek' => false];
+        }
+        $items[] = RowMenu::group('work');
+        $state = $booked ? null : __('restaurant::rowmenu.why_state');
+        $items[] = ['label' => __('restaurant::bookings.give_table'), 'icon' => 'swap', 'url' => '#assign-'.$b->id, 'peek' => false,
+            'off' => $state ?? ($canManage ? null : __('core.row_menu.why_no_key'))];
+        $items[] = self::post(__('restaurant::bookings.seat'), 'check', route('restaurant.reservation.seat', $b->id),
+            $state ?? (! $canSeat ? __('core.row_menu.why_no_key') : ($b->table_id ? null : __('restaurant::bookings.give_table'))));
+        $items[] = self::post(__('restaurant::bookings.no_show_btn'), 'clock', route('restaurant.reservation.close', $b->id),
+            $state ?? ($canManage ? null : __('core.row_menu.why_no_key')), __('restaurant::rowmenu.sure'), null, ['status' => 'no_show']);
+        $items[] = self::post(__('restaurant::bookings.cancel_btn'), 'x', route('restaurant.reservation.close', $b->id),
+            $state ?? ($canManage ? null : __('core.row_menu.why_no_key')), __('restaurant::rowmenu.sure'), 'danger', ['status' => 'cancelled']);
+
+        return $items;
+    }
+
+    /** @return list<array<string, mixed>> এক অপচয় — পণ্যের পাতা, ইতিহাস; লেখা হয়ে গেলে খাতায় গেছে, তাই বদল নেই */
+    public static function wastage(object $w): array
+    {
+        $items = [RowMenu::head((string) $w->waste_no, (string) ($w->product?->name() ?? '')), ...self::look(null, (string) $w->waste_no)];
+        $has = $w->product && \Illuminate\Support\Facades\Route::has('inventory.product.show');
+        $items[] = ['label' => __('restaurant::wastage.item'), 'icon' => 'eye', 'url' => $has ? route('inventory.product.show', $w->product->id) : '#', 'peek' => false,
+            'off' => $has ? null : __('restaurant::rowmenu.why_off')];
+
+        return $items;
+    }
+
     /** @return list<array<string, mixed>> one table - edit (its own form), cleaned (when waiting for it), in use on/off, history (CO, 19 Dec 2026) */
     public static function table(object $t, string $state): array
     {

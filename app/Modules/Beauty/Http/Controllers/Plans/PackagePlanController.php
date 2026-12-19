@@ -103,13 +103,19 @@ final class PackagePlanController extends Controller implements HasMiddleware
     {
         $items = $this->itemsOf($plan);
         $total = PlanBuilder::totalValue($items);
+        // ⓘ সারির ধরন ধরে ছাঁকনি (সেবা/পণ্য) — ABOS-এর তালিকার ছাঁচ; মোট মূল্যমান আর সাশ্রয় পুরো প্যাকেজের, ছাঁকনির নয়
+        $type = in_array($request->query('type'), ['service', 'product'], true) ? (string) $request->query('type') : null;
+        $shown = $type === null ? $items : array_values(array_filter($items, fn (array $r) => $r['type'] === $type));
         $sold = Package::query()->where('plan_id', $plan->id);
 
         return view('beauty::plans.package.show', [
             'menu' => $this->menu->forUser($request->user()),
             'plan' => $plan,
-            'items' => $items,
+            'items' => $shown,
             'names' => $this->names($items),
+            'filters' => \App\Core\ListFilter\Facets::panel([
+                \App\Core\ListFilter\Facets::pick('type', __('beauty::plan.line.type'), ['service' => __('beauty::plan.types.service'), 'product' => __('beauty::plan.types.product')]),
+            ], $request),
             'total' => $total,
             'saving' => PlanBuilder::savingPercent($total, bcadd((string) $plan->price, '0', 4)),
             'sold' => (clone $sold)->count(),
