@@ -49,12 +49,12 @@
         <form method="POST" action="{{ route('crm.quote.answer', $token) }}" class="mt-4 grid gap-3">
             @csrf
             <x-ui.field name="name" :label="__('crm::quote.your_name')" required :value="old('name')" autocomplete="name" />
-            <label class="block">
-                <span class="mb-1 block text-sm font-medium">{{ __('crm::quote.note') }}</span>
-                <textarea name="note" rows="2" maxlength="1000"
+            <div class="block">
+                <label for="crm-quote-public-note" class="mb-1 block text-sm font-medium">{{ __('crm::quote.note') }}</label>
+                <textarea id="crm-quote-public-note" name="note" rows="2" maxlength="1000"
                           class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('note') }}</textarea>
                 <span class="mt-1 block text-xs text-(--color-ink-muted)">{{ __('crm::quote.note_hint') }}</span>
-            </label>
+            </div>
             <label class="flex items-start gap-2 text-sm">
                 <input type="checkbox" name="agree" value="1" @checked(old('agree'))>
                 {{ __('crm::quote.agree') }}

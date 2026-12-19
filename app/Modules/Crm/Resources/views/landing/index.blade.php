@@ -32,8 +32,7 @@
                         <td>{{ $p->title }}</td>
                         <td>
                             @if ($p->is_active)
-                                <input type="text" readonly value="{{ route('crm.landing.public', $p->slug) }}" aria-label="{{ __('crm::landing.address') }}"
-                                       class="w-64 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-xs">
+                                <x-ui.field cell readonly name="link" id="crm-landing-index-link-1" label="{{ __('crm::landing.address') }}" type="text" value="{{ route('crm.landing.public', $p->slug) }}" class="w-64 text-xs" />
                             @else
                                 -
                             @endif
@@ -72,16 +71,16 @@
                 <x-ui.select name="branch_id" :label="__('crm::landing.branch')" :options="$branches" :selected="old('branch_id')" required />
             @endif
             <x-ui.field name="button_label" :label="__('crm::landing.button')" :value="old('button_label')" />
-            <label class="block sm:col-span-2">
-                <span class="mb-1 block text-sm font-medium">{{ __('crm::landing.intro') }}</span>
-                <textarea name="intro" rows="4" maxlength="3000"
+            <div class="block sm:col-span-2">
+                <label for="crm-landing-index-intro" class="mb-1 block text-sm font-medium">{{ __('crm::landing.intro') }}</label>
+                <textarea id="crm-landing-index-intro" name="intro" rows="4" maxlength="3000"
                           class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('intro') }}</textarea>
-            </label>
-            <label class="block sm:col-span-2">
-                <span class="mb-1 block text-sm font-medium">{{ __('crm::landing.points') }}</span>
-                <textarea name="points" rows="4" maxlength="1500"
+            </div>
+            <div class="block sm:col-span-2">
+                <label for="crm-landing-index-points" class="mb-1 block text-sm font-medium">{{ __('crm::landing.points') }}</label>
+                <textarea id="crm-landing-index-points" name="points" rows="4" maxlength="1500"
                           class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('points') }}</textarea>
-            </label>
+            </div>
             <div class="sm:col-span-2">
                 <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
             </div>

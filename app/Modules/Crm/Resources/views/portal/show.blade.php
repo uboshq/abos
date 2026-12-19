@@ -19,11 +19,11 @@
     @if ($ticket->status !== 'closed')
         <form method="POST" action="{{ route('crm.portal.reply', $ticket->public_id) }}" class="grid gap-2">
             @csrf
-            <label class="block">
-                <span class="mb-1 block text-sm font-medium">{{ __('crm::portal.write') }}</span>
-                <textarea name="body" rows="3" maxlength="5000" required
+            <div class="block">
+                <label for="crm-portal-show-body" class="mb-1 block text-sm font-medium">{{ __('crm::portal.write') }}</label>
+                <textarea id="crm-portal-show-body" name="body" rows="3" maxlength="5000" required
                           class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('body') }}</textarea>
-            </label>
+            </div>
             <x-ui.button type="submit" tone="primary">{{ __('crm::portal.send') }}</x-ui.button>
         </form>
     @endif

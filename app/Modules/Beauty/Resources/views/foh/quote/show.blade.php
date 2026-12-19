@@ -5,6 +5,13 @@
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::quote.title') }} · {{ $quote->number }}</x-slot:title>
+    {{-- ⭐ মাথা আর "⋯" — ছাপা, নতুন করে বানানো, দলের বুকিং, ইতিহাস (Tab2-এর ফর্ম-পাহারা, 19 Dec 2026) --}}
+    <x-ui.page-header :more="array_values(array_filter([
+        ['label' => __('beauty::quote.print'), 'icon' => 'paper', 'url' => route('beauty.quote.paper', $quote->public_id), 'blank' => true],
+        $quote->state !== QuoteEngine::REPLACED && bccomp($paid, '0', 4) === 0 ? ['label' => __('beauty::quote.remake'), 'icon' => 'edit', 'url' => route('beauty.quote.create', $appointment->public_id)] : null,
+        ['label' => __('beauty::quote.back'), 'icon' => 'list', 'url' => route('beauty.group.index')],
+        ...\App\Core\Support\RowMenu::look(null, (string) $quote->number, 'beauty'),
+    ]))" :title="__('beauty::quote.title').' · '.$quote->number" />
     @if (session('status'))
         <p class="mb-3 text-sm text-(--color-success)" role="status">{{ session('status') }}
             @if (session('beauty_pay_link')) <span class="break-all text-(--color-ink-muted)" data-pay-link-sent>{{ session('beauty_pay_link') }}</span> @endif
@@ -20,11 +27,6 @@
                 <x-ui.button type="submit" icon="check">{{ __('beauty::quote.accept') }}</x-ui.button>
             </form>
         @endif
-        <x-ui.button :href="route('beauty.quote.paper', $quote->public_id)" tone="secondary" icon="printer" target="_blank" data-quote-print>{{ __('beauty::quote.print') }}</x-ui.button>
-        @if ($quote->state !== QuoteEngine::REPLACED && bccomp($paid, '0', 4) === 0)
-            <x-ui.button :href="route('beauty.quote.create', $appointment->public_id)" tone="secondary">{{ __('beauty::quote.remake') }}</x-ui.button>
-        @endif
-        <x-ui.button :href="route('beauty.group.index')" tone="secondary">{{ __('beauty::quote.back') }}</x-ui.button>
     </div>
 
     <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

@@ -193,6 +193,10 @@ final class BeautyCheckout
                 } else {
                     $rate = (string) $l->price;
                 }
+                // ⭐ সুবিধা না খাটলে — বুকিংয়ের দাম ইঞ্জিনের (তালিকা, স্তর, শেষ-মুহূর্তের অফার) হলে তবেই মাফ; হাতে লেখা বা অজানা নয়
+                if ($pricedBy === null && ($member['kind'] ?? null) === null && bccomp($rate, (string) $l->price, 4) === 0) {
+                    $pricedBy = $this->bookedPriceReason($booking, $l);
+                }
                 $row = $this->line($product, '1', $rate, $l->professional_id, null, BillLine::SERVICE);
                 if ($pricedBy !== null) {
                     $row[self::PRICED] = $pricedBy;
@@ -619,6 +623,17 @@ final class BeautyCheckout
         }
 
         return $lines;
+    }
+
+    /** বুকিংয়ের লাইনের দাম ইঞ্জিনের হলে তার কারণ ([[StaffTierPrice::sourceOf()]], [[\App\Modules\Beauty\Services\Digital\LastMinuteOffers]]); নইলে null */
+    private function bookedPriceReason(Appointment $booking, AppointmentLine $line): ?string
+    {
+        $source = (string) ($line->price_source ?? '');
+        if (! in_array($source, ['list', 'tier'], true)) {
+            return null;
+        }
+
+        return __($booking->last_minute_percent !== null ? 'beauty::prepaid.priced_offer' : 'beauty::prepaid.priced_'.$source);
     }
 
     private function freeDeadDrafts(Appointment $booking): void

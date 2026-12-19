@@ -6,9 +6,14 @@
     <x-slot:title>{{ $campaign->document_no }} · {{ $campaign->name }}</x-slot:title>
 
     <x-slot:header>
-        <x-ui.page-header :title="$campaign->document_no . ' · ' . $campaign->name"
+        {{-- ⓘ "⋯" — সম্পাদনা · ছাপা (?print=1 নিজে ছাপে) · তালিকা (House-Rules, CO ২০ ডিসেম্বর) --}}
+        <x-ui.page-header :more="[
+            ['label' => __('crm::page.more.print'), 'url' => request()->fullUrlWithQuery(['print' => 1]), 'icon' => 'printer', 'blank' => true],
+            ['label' => __('crm::page.more.list'), 'url' => route('crm.campaign.index'), 'icon' => 'list'],
+        ]" :title="$campaign->document_no . ' · ' . $campaign->name"
                           :subtitle="__('crm::campaign.status.' . $campaign->status)" />
     </x-slot:header>
+    @if (request()->boolean('print'))<span hidden data-print-on-load></span>@endif
 
     @if (session('saved'))
         <div role="status"

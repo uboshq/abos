@@ -35,6 +35,7 @@ return [
     'f' => ['guests' => 'Guests', 'token' => 'Token', 'version' => 'Version'],
     'consent_none' => 'No consent sent yet.',
     'action' => [
+        'all_consents' => 'All consents',
         'activate' => 'Activate',
         'deactivate' => 'Deactivate',
         'deactivate_confirm' => 'Once inactive it no longer comes up for new bookings; past bookings and bills stay as they are. Deactivate?',

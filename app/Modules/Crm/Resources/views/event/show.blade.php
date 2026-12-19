@@ -20,8 +20,13 @@
     <x-slot:title>{{ $event->title }}</x-slot:title>
 
     <x-slot:header>
-        <x-ui.page-header :title="$event->title" :subtitle="$event->starts_at->format('d M Y, H:i') . ' – ' . $event->ends_at->format('H:i')" />
+        {{-- ⓘ "⋯" — সম্পাদনা · ছাপা (?print=1 নিজে ছাপে) · তালিকা (House-Rules, CO ২০ ডিসেম্বর) --}}
+        <x-ui.page-header :more="[
+            ['label' => __('crm::page.more.print'), 'url' => request()->fullUrlWithQuery(['print' => 1]), 'icon' => 'printer', 'blank' => true],
+            ['label' => __('crm::page.more.list'), 'url' => route('crm.event.index'), 'icon' => 'list'],
+        ]" :title="$event->title" :subtitle="$event->starts_at->format('d M Y, H:i') . ' – ' . $event->ends_at->format('H:i')" />
     </x-slot:header>
+    @if (request()->boolean('print'))<span hidden data-print-on-load></span>@endif
 
     @if (session('saved'))
         <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
@@ -32,8 +37,7 @@
     <section data-boxed class="mb-4 grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-2">
         <div>
             <p class="text-xs text-(--color-ink-muted)">{{ __('crm::event.address') }}</p>
-            <input type="text" readonly value="{{ $link }}" aria-label="{{ __('crm::event.address') }}"
-                   class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-xs">
+            <x-ui.field cell readonly name="link" id="crm-event-show-link-1" label="{{ __('crm::event.address') }}" type="text" value="{{ $link }}" class="w-full text-xs" />
         </div>
         <div class="text-sm" data-event-counts>
             @foreach ($counts as $status => $n)

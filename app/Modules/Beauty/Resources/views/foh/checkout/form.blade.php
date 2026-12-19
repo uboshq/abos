@@ -39,7 +39,7 @@
                 @if ($balances)
                     {{-- ⓘ গিফট কার্ড আর পয়েন্ট কাউন্টারের টেন্ডারে কাটে, পয়েন্ট জমাও সেখানে — এখানে কেবল জের দেখানো --}}
                     <p class="mt-2 text-xs text-(--color-ink-muted)" data-checkout-balances>
-                        {{ __('beauty::prepaid.at_counter', ['gift' => \App\Core\Support\Money::format($balances['gift_cards']), 'points' => $balances['points']]) }}
+                        {{ __('beauty::prepaid.at_counter', ['gift' => \App\Core\Support\Money::format($balances['gift_cards']), 'points' => str_contains((string) $balances['points'], '.') ? rtrim(rtrim((string) $balances['points'], '0'), '.') : $balances['points']]) }}
                     </p>
                 @endif
                 @error('services') <p role="alert" class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
@@ -110,11 +110,10 @@
             </section>
         @endif
 
-        <div class="flex flex-wrap items-end gap-3">
-            <div class="w-60"><x-ui.select name="warehouse_id" :label="__('beauty::foh.checkout.warehouse')" :options="$warehouses" :selected="old('warehouse_id', array_key_first($warehouses))" /></div>
-            <x-ui.button type="submit">{{ __('beauty::foh.checkout.submit') }}</x-ui.button>
-        </div>
+        <div class="w-60"><x-ui.select name="warehouse_id" :label="__('beauty::foh.checkout.warehouse')" :options="$warehouses" :selected="old('warehouse_id', array_key_first($warehouses))" /></div>
         @error('state') <p role="alert" class="text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+        {{-- ⭐ ঘরের সেভ-বার — বাতিল আজকের পাতায়, প্রধান কাজ "বিল কাউন্টারে পাঠাও" (Tab2-এর ফর্ম-পাহারা, 19 Dec 2026) --}}
+        <x-ui.form-actions :cancel="\Illuminate\Support\Facades\Route::has('beauty.today') ? route('beauty.today') : null" :save="__('beauty::foh.checkout.submit')" />
     </form>
 
     @if ($booking && ($records ?? []) !== [])

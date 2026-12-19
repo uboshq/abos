@@ -3,8 +3,13 @@
     <x-slot:title>{{ $widget->name }}</x-slot:title>
 
     <x-slot:header>
-        <x-ui.page-header :title="$widget->name" :subtitle="__('crm::chat.show_note')" />
+        {{-- ⓘ "⋯" — সম্পাদনা · ছাপা (?print=1 নিজে ছাপে) · তালিকা (House-Rules, CO ২০ ডিসেম্বর) --}}
+        <x-ui.page-header :more="[
+            ['label' => __('crm::page.more.print'), 'url' => request()->fullUrlWithQuery(['print' => 1]), 'icon' => 'printer', 'blank' => true],
+            ['label' => __('crm::page.more.list'), 'url' => route('crm.chat.index'), 'icon' => 'list'],
+        ]" :title="$widget->name" :subtitle="__('crm::chat.show_note')" />
     </x-slot:header>
+    @if (request()->boolean('print'))<span hidden data-print-on-load></span>@endif
 
     @if (session('saved'))
         <div role="status"
