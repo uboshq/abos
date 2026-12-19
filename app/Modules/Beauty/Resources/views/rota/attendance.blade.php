@@ -35,7 +35,8 @@
 
     <div data-boxed data-rota-attendance class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <x-ui.toolbar :title="__('beauty::rota.att.title')" :count="(string) $rows->total()" :columns="$columns" :search="false" :filter="false" />
-        <x-ui.table :empty="__('beauty::rota.att.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.table :empty="__('beauty::rota.att.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+                    :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::rotaShift($r)])" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" :totals="$totals" />
         <x-ui.pager :rows="$rows" />
     </div>

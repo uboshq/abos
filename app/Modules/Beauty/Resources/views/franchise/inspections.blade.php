@@ -4,6 +4,11 @@
 
     $field = 'w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm';
     $tone = fn ($s) => bccomp((string) $s, '80', 2) >= 0 ? 'success' : (bccomp((string) $s, '60', 2) >= 0 ? 'pending' : 'danger');
+    $listColumns = [
+        ['key' => 'name', 'label' => __('beauty::franchise.insp.f.name'), 'width' => '16rem',
+         'render' => fn ($c) => $c->active ? $c->name : new HtmlString(e($c->name).' '.view('beauty::shop-floor._badge', ['tone' => 'draft', 'text' => __('beauty::franchise.insp.off')])->render())],
+        ['key' => 'items', 'label' => __('beauty::franchise.insp.items'), 'width' => '10rem', 'render' => fn ($c) => __('beauty::franchise.insp.questions', ['n' => count((array) $c->items)])],
+    ];
     $columns = [
         ['key' => 'inspected_at', 'label' => __('beauty::franchise.insp.f.inspected_at'), 'width' => '8rem',
          'render' => fn ($i) => new HtmlString('<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('beauty.franchise.inspection', ['inspection' => $i->id])).'">'.e($i->inspected_at?->format('d/m/Y')).'</a>')],
@@ -21,29 +26,11 @@
     {{-- চেকলিস্ট --}}
     <section data-boxed data-checklists class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <h2 class="font-semibold">{{ __('beauty::franchise.insp.checklists') }}</h2>
-        <table class="ui-list mt-2 w-full">
-            <tbody>
-                @forelse ($checklists as $c)
-                    <tr class="border-t border-(--color-border)" data-checklist="{{ $c->id }}">
-                        <td class="font-medium">{{ $c->name }} @unless ($c->active)<x-ui.badge tone="draft">{{ __('beauty::franchise.insp.off') }}</x-ui.badge>@endunless</td>
-                        <td class="text-(--color-ink-muted)">{{ __('beauty::franchise.insp.questions', ['n' => count((array) $c->items)]) }}</td>
-                        <td class="text-end">
-                            @can('beauty.inspection.manage')
-                                @if ($c->active)
-                                    <x-ui.button tone="primary" :href="route('beauty.franchise.inspections.create', ['checklist' => $c->id])" data-inspect>{{ __('beauty::franchise.insp.start') }}</x-ui.button>
-                                @endif
-                                <form method="POST" action="{{ route('beauty.franchise.checklists.toggle', ['checklist' => $c->id]) }}" class="print-hide inline">
-                                    @csrf
-                                    <button type="submit" class="text-(--color-link) hover:underline">{{ $c->active ? __('beauty::franchise.insp.switch_off') : __('beauty::franchise.insp.switch_on') }}</button>
-                                </form>
-                            @endcan
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td class="text-(--color-ink-muted)">{{ __('beauty::franchise.empty') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+        <div class="mt-2">
+            <x-ui.table :empty="__('beauty::franchise.empty')" :rows="$checklists" :compact="\App\Core\Support\Ui::compact()" :columns="$listColumns"
+                        :row-attributes="fn ($c) => ['data-checklist' => $c->id]"
+                        :row-menu="fn ($c) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::inspectionChecklist($c)])" />
+        </div>
         <x-ui.list-totals :rows="$checklists" />
         @can('beauty.inspection.manage')
             <details class="print-hide mt-2" @if ($errors->has('items') || $errors->has('name')) open @endif>
@@ -76,7 +63,8 @@
             <x-ui.toolbar :title="__('beauty::franchise.insp.title')" :count="(string) $rows->total()" :columns="$columns" :search-placeholder="__('beauty::franchise.insp.search')" />
         </form>
         <x-ui.table :empty="$q ? __('core.empty.no_results') : __('beauty::franchise.insp.empty')"
-                    :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+                    :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+                    :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::inspection($r)])" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" />
         <x-ui.pager :rows="$rows" />
     </div>

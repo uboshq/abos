@@ -75,7 +75,7 @@ final class TheOwnersDayEndShowsOneBranchOnOneScreenTest extends TestCase
 
         $d = app(BeautyDayEnd::class)->for($this->branch, $today);
         $this->assertSame(['n' => 1, 'total' => '200.0000', 'pooled' => '200.0000'], $d['tips'], '⛔ ধরে রাখা বিলের টিপ গোনা হলো।');
-        $this->assertSame([['professional' => 'Rumi', 'open' => '150.0000', 'approved' => '50.0000', 'total' => '200.0000']], $d['commission']);
+        $this->assertSame([['professional_id' => $pro->id, 'professional' => 'Rumi', 'open' => '150.0000', 'approved' => '50.0000', 'total' => '200.0000']], $d['commission']);
         $this->assertSame(['no_show', 'cancelled'], array_column($d['missed'], 'state'));
         $this->assertSame(1, $d['tomorrow']['bookings'], '⛔ বাতিল বুকিং কালকের গোনায়।');
 

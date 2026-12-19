@@ -20,7 +20,8 @@
 
     <div data-boxed data-journey-desk class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <x-ui.toolbar :title="__('beauty::journey.desk_title')" :count="(string) $rows->total()" :columns="$columns" :search="false" :filter="false" />
-        <x-ui.table :empty="__('beauty::journey.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.table :empty="__('beauty::journey.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+                    :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::journey($r->appointment, $guests->get($r->appointment->customer_id))])" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" :totals="[['label' => __('beauty::journey.states.now'), 'value' => (string) $counts['now'], 'tone' => 'ok'], ['label' => __('beauty::journey.waiting'), 'value' => (string) $counts['waiting']]]" />
         <x-ui.pager :rows="$rows" />
     </div>

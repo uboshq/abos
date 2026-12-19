@@ -69,7 +69,8 @@
             <x-ui.toolbar :title="__('beauty::franchise.xr.title')" :count="(string) $rows->total()" :columns="$columns" :search-placeholder="__('beauty::franchise.xr.search')" />
         </form>
         <x-ui.table :empty="$q ? __('core.empty.no_results') : __('beauty::franchise.xr.empty')"
-                    :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand ?? []" />
+                    :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand ?? []"
+                    :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::redemption($r)])" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" :grand="$grand ?? []" />
         <x-ui.pager :rows="$rows" />
     </div>

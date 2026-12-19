@@ -8,6 +8,25 @@
     $owed = $sum($d['commission'], 'total');
     $spent = $sum($d['expenses'], 'amount');
     $sold = $sum($d['prepaid_sold'], 'total');
+    // ⓘ যে সারি কোনো রেকর্ড দেখায় (ভাউচার, কর্মী, বুকিং), তার ⋮ মেনু আছে; কেবল যোগফলের ছক (টাকা, ড্রয়ার, কাল) মেনু ছাড়া
+    $expenseColumns = [
+        ['key' => 'no', 'label' => __('beauty::dayend.no'), 'width' => '9rem'],
+        ['key' => 'narration', 'label' => __('beauty::dayend.narration'), 'width' => '16rem', 'wrap' => true],
+        ['key' => 'amount', 'label' => __('beauty::dayend.amount'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($r) => $money($r['amount'])],
+    ];
+    $commissionColumns = [
+        ['key' => 'professional', 'label' => __('beauty::dayend.professional'), 'width' => '12rem'],
+        ['key' => 'open', 'label' => __('beauty::dayend.open'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($r) => $money($r['open'])],
+        ['key' => 'approved', 'label' => __('beauty::dayend.approved'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($r) => $money($r['approved'])],
+        ['key' => 'total', 'label' => __('beauty::dayend.amount'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($r) => $money($r['total'])],
+    ];
+    $missedColumns = [
+        ['key' => 'time', 'label' => __('beauty::dayend.time'), 'width' => '5rem'],
+        ['key' => 'customer', 'label' => __('beauty::dayend.customer'), 'width' => '12rem'],
+        ['key' => 'phone', 'label' => __('beauty::dayend.phone'), 'width' => '9rem'],
+        ['key' => 'state', 'label' => __('beauty::dayend.state'), 'width' => '8rem',
+         'render' => fn ($r) => view('beauty::shop-floor._badge', ['tone' => $r['state'] === 'no_show' ? 'danger' : 'draft', 'text' => __('beauty::dayend.states.'.$r['state'])])],
+    ];
 @endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::dayend.title') }}</x-slot:title>
@@ -56,16 +75,8 @@
         {{-- ৩) খরচ --}}
         <section data-boxed data-day-end-expenses class="{{ $box }}">
             <h2 class="{{ $head }}">{{ __('beauty::dayend.expenses') }}</h2>
-            <table class="ui-list w-full">
-                <thead><tr><th>{{ __('beauty::dayend.no') }}</th><th>{{ __('beauty::dayend.narration') }}</th><th class="num">{{ __('beauty::dayend.amount') }}</th></tr></thead>
-                <tbody>
-                    @forelse ($d['expenses'] as $r)
-                        <tr><td>{{ $r['no'] }}</td><td>{{ $r['narration'] }}</td><td class="num tabular-nums">{{ $money($r['amount']) }}</td></tr>
-                    @empty
-                        <tr><td colspan="3" class="text-(--color-ink-muted)">{{ __('beauty::dayend.none') }}</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+            <x-ui.table :empty="__('beauty::dayend.none')" :rows="$d['expenses']" :compact="\App\Core\Support\Ui::compact()" :columns="$expenseColumns"
+                        :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::dayEndExpense($r)])" />
             <x-ui.list-totals :rows="count($d['expenses'])" :totals="[['label' => __('beauty::dayend.amount'), 'value' => $money($spent), 'tone' => 'bad']]" />
         </section>
 
@@ -88,33 +99,16 @@
         {{-- ৫) কমিশনের দায় --}}
         <section data-boxed data-day-end-commission class="{{ $box }}">
             <h2 class="{{ $head }}">{{ __('beauty::dayend.commission') }}</h2>
-            <table class="ui-list w-full">
-                <thead><tr><th>{{ __('beauty::dayend.professional') }}</th><th class="num">{{ __('beauty::dayend.open') }}</th><th class="num">{{ __('beauty::dayend.approved') }}</th><th class="num">{{ __('beauty::dayend.amount') }}</th></tr></thead>
-                <tbody>
-                    @forelse ($d['commission'] as $r)
-                        <tr><td>{{ $r['professional'] }}</td><td class="num tabular-nums">{{ $money($r['open']) }}</td><td class="num tabular-nums">{{ $money($r['approved']) }}</td><td class="num tabular-nums font-medium">{{ $money($r['total']) }}</td></tr>
-                    @empty
-                        <tr><td colspan="4" class="text-(--color-ink-muted)">{{ __('beauty::dayend.none') }}</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+            <x-ui.table :empty="__('beauty::dayend.none')" :rows="$d['commission']" :compact="\App\Core\Support\Ui::compact()" :columns="$commissionColumns"
+                        :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::dayEndCommission($r, $day->format('Y-m'))])" />
             <x-ui.list-totals :rows="count($d['commission'])" :totals="[['label' => __('beauty::dayend.amount'), 'value' => $money($owed), 'tone' => 'bad']]" />
         </section>
 
         {{-- ৬) আসেননি আর বাতিল --}}
         <section data-boxed data-day-end-missed class="{{ $box }}">
             <h2 class="{{ $head }}">{{ __('beauty::dayend.missed') }}</h2>
-            <table class="ui-list w-full">
-                <thead><tr><th>{{ __('beauty::dayend.time') }}</th><th>{{ __('beauty::dayend.customer') }}</th><th>{{ __('beauty::dayend.phone') }}</th><th>{{ __('beauty::dayend.state') }}</th></tr></thead>
-                <tbody>
-                    @forelse ($d['missed'] as $r)
-                        <tr><td class="tabular-nums">{{ $r['time'] }}</td><td>{{ $r['customer'] }}</td><td class="tabular-nums">{{ $r['phone'] }}</td>
-                            <td><x-ui.badge :tone="$r['state'] === 'no_show' ? 'danger' : 'draft'">{{ __('beauty::dayend.states.'.$r['state']) }}</x-ui.badge></td></tr>
-                    @empty
-                        <tr><td colspan="4" class="text-(--color-ink-muted)">{{ __('beauty::dayend.none') }}</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+            <x-ui.table :empty="__('beauty::dayend.none')" :rows="$d['missed']" :compact="\App\Core\Support\Ui::compact()" :columns="$missedColumns"
+                        :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::dayEndMissed($r)])" />
             <x-ui.list-totals :rows="count($d['missed'])" />
         </section>
     </div>

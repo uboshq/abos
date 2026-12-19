@@ -5,6 +5,19 @@
     $canManage = auth()->user()?->can('beauty.linen.manage') ?? false;
     $active = $items->where('active', true);
     $sum = fn (string $box) => $active->sum(fn ($i) => (int) ($stocks->get($i->id)?->{$box} ?? 0));
+    $stockColumns = [
+        ['key' => 'name', 'label' => __('beauty::linen.f.item'), 'width' => '12rem'],
+        ['key' => 'clean', 'label' => __('beauty::linen.boxes.clean'), 'width' => '6rem', 'numeric' => true, 'render' => fn ($i) => (int) ($stocks->get($i->id)?->clean ?? 0)],
+        ['key' => 'dirty', 'label' => __('beauty::linen.boxes.dirty'), 'width' => '6rem', 'numeric' => true, 'render' => fn ($i) => (int) ($stocks->get($i->id)?->dirty ?? 0)],
+        ['key' => 'at_laundry', 'label' => __('beauty::linen.boxes.at_laundry'), 'width' => '6rem', 'numeric' => true, 'render' => fn ($i) => (int) ($stocks->get($i->id)?->at_laundry ?? 0)],
+        ['key' => 'min_clean', 'label' => __('beauty::linen.f.min_clean'), 'width' => '6rem', 'numeric' => true],
+        ['key' => 'today', 'label' => __('beauty::linen.f.today'), 'width' => '14rem', 'wrap' => true,
+         'render' => fn ($i) => collect($today->get($i->id, []))->map(fn ($q, $k) => __('beauty::linen.kinds.'.$k).' '.$q)->implode(' · ') ?: '—'],
+        ['key' => 'state', 'label' => __('beauty::linen.f.state'), 'width' => '7rem',
+         'render' => fn ($i) => \App\Modules\Beauty\Linen\LinenBook::low($i, $stocks->get($i->id))
+            ? view('beauty::shop-floor._badge', ['tone' => 'danger', 'text' => __('beauty::linen.low')])
+            : view('beauty::shop-floor._badge', ['tone' => 'success', 'text' => __('beauty::linen.ok')])],
+    ];
     $columns = [
         ['key' => 'day', 'label' => __('beauty::linen.f.day'), 'width' => '8rem', 'render' => fn ($m) => \Carbon\CarbonImmutable::parse((string) $m->day)->format('d/m/Y')],
         ['key' => 'item', 'label' => __('beauty::linen.f.item'), 'width' => '12rem', 'render' => fn ($m) => $m->item?->name],
@@ -29,43 +42,20 @@
 
     <section data-boxed data-linen-stock class="{{ $box }}">
         <h2 class="border-b border-(--color-border) px-4 py-2 font-semibold">{{ __('beauty::linen.stock') }}</h2>
-        <table class="ui-list w-full">
-            <thead><tr>
-                <th>{{ __('beauty::linen.f.item') }}</th><th class="num">{{ __('beauty::linen.boxes.clean') }}</th><th class="num">{{ __('beauty::linen.boxes.dirty') }}</th>
-                <th class="num">{{ __('beauty::linen.boxes.at_laundry') }}</th><th class="num">{{ __('beauty::linen.f.min_clean') }}</th>
-                <th>{{ __('beauty::linen.f.today') }}</th><th>{{ __('beauty::linen.f.state') }}</th>
-            </tr></thead>
-            <tbody>
-                @forelse ($active as $item)
-                    @php
-                        $s = $stocks->get($item->id);
-                        $t = $today->get($item->id, []);
-                    @endphp
-                    <tr data-linen-item="{{ $item->public_id }}">
-                        <td>{{ $item->name }}</td>
-                        <td class="num tabular-nums">{{ (int) ($s?->clean ?? 0) }}</td>
-                        <td class="num tabular-nums">{{ (int) ($s?->dirty ?? 0) }}</td>
-                        <td class="num tabular-nums">{{ (int) ($s?->at_laundry ?? 0) }}</td>
-                        <td class="num tabular-nums">{{ $item->min_clean }}</td>
-                        <td>{{ collect($t)->map(fn ($q, $k) => __('beauty::linen.kinds.'.$k).' '.$q)->implode(' · ') ?: '—' }}</td>
-                        <td>@if (\App\Modules\Beauty\Linen\LinenBook::low($item, $s))<x-ui.badge tone="danger">{{ __('beauty::linen.low') }}</x-ui.badge>@else<x-ui.badge tone="success">{{ __('beauty::linen.ok') }}</x-ui.badge>@endif</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="7" class="text-(--color-ink-muted)">{{ __('beauty::linen.no_items') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+        <x-ui.table :empty="__('beauty::linen.no_items')" :rows="$active->values()" :compact="\App\Core\Support\Ui::compact()" :columns="$stockColumns"
+                    :row-attributes="fn ($i) => ['data-linen-item' => $i->public_id]"
+                    :row-menu="fn ($i) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::linenItem($i, \App\Modules\Beauty\Linen\LinenBook::low($i, $stocks->get($i->id)))])" />
         <x-ui.list-totals :rows="$active->count()" :totals="[['label' => __('beauty::linen.boxes.clean'), 'value' => (string) $sum('clean'), 'tone' => 'ok'], ['label' => __('beauty::linen.boxes.dirty'), 'value' => (string) $sum('dirty')], ['label' => __('beauty::linen.boxes.at_laundry'), 'value' => (string) $sum('at_laundry')], ['label' => __('beauty::linen.low'), 'value' => (string) $low, 'tone' => 'bad']]" />
     </section>
 
     @if ($active->isNotEmpty())
-        <section data-boxed data-linen-move class="{{ $box }} p-4">
+        <section id="linen-move" data-boxed data-linen-move class="{{ $box }} p-4">
             <h2 class="mb-2 font-semibold">{{ __('beauty::linen.new_move') }}</h2>
             <form method="POST" action="{{ route('beauty.linen.move') }}" class="flex flex-wrap items-end gap-2">
                 @csrf
                 <input type="hidden" name="branch_id" value="{{ $branch }}">
-                <x-ui.select name="item_id" :label="__('beauty::linen.f.item')" :options="$active->pluck('name', 'id')->all()" :selected="old('item_id')" required />
-                <x-ui.select name="kind" :label="__('beauty::linen.f.kind')" :selected="old('kind', 'use')" required
+                <x-ui.select name="item_id" :label="__('beauty::linen.f.item')" :options="$active->pluck('name', 'id')->all()" :selected="old('item_id', request('item'))" required />
+                <x-ui.select name="kind" :label="__('beauty::linen.f.kind')" :selected="old('kind', request('kind', 'use'))" required
                     :options="collect(array_keys(\App\Modules\Beauty\Linen\LinenBook::EFFECT))->mapWithKeys(fn ($k) => [$k => __('beauty::linen.kinds.'.$k)])->all()" />
                 <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::linen.f.qty') }}</span><input type="number" name="qty" min="1" max="10000" required value="{{ old('qty') }}" class="{{ $field }} w-28"></label>
                 <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::linen.f.note') }}</span><input name="note" maxlength="200" value="{{ old('note') }}" class="{{ $field }}"></label>
@@ -76,7 +66,8 @@
 
     <div data-boxed data-linen-history class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <x-ui.toolbar :title="__('beauty::linen.history')" :count="(string) $rows->total()" :columns="$columns" :search="false" :filter="false" />
-        <x-ui.table :empty="__('beauty::linen.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.table :empty="__('beauty::linen.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+                    :row-menu="fn ($m) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::linenMove($m)])" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" />
         <x-ui.pager :rows="$rows" />
     </div>
@@ -86,7 +77,7 @@
             <h2 class="mb-2 font-semibold">{{ __('beauty::linen.items') }}</h2>
             <ul class="mb-3 grid gap-2">
                 @foreach ($items as $item)
-                    <li>
+                    <li id="linen-item-{{ $item->public_id }}">
                         <form method="POST" action="{{ route('beauty.linen.items.update', ['item' => $item->public_id]) }}" class="flex flex-wrap items-center gap-2">
                             @csrf
                             <span class="min-w-40 font-medium">{{ $item->name }}</span>
