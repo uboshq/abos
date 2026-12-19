@@ -1,4 +1,12 @@
 {{-- CSAT আর NPS — মাসের ফল, কম নম্বরের উত্তর, নিয়ম ([[SurveyController]]) --}}
+@php
+    $columns = [
+        ['key' => 'when', 'label' => __('crm::survey.when'), 'width' => '8rem', 'render' => fn ($r) => $r->answered_at?->format('d M Y')],
+        ['key' => 'kind', 'label' => __('crm::survey.kind'), 'width' => '6rem', 'render' => fn ($r) => strtoupper((string) $r->kind)],
+        ['key' => 'score', 'label' => __('crm::survey.score'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($r) => (string) $r->score],
+        ['key' => 'comment', 'label' => __('crm::survey.comment'), 'wrap' => true, 'render' => fn ($r) => $r->comment ?: '-'],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::survey.title') }}</x-slot:title>
 
@@ -30,31 +38,22 @@
         </div>
     </section>
 
-    <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h2 class="mb-2 text-sm font-semibold">{{ __('crm::survey.low_answers') }}</h2>
-        <table class="ui-list w-full text-sm">
-            <thead>
-                <tr>
-                    <th scope="col" class="text-left">{{ __('crm::survey.when') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::survey.kind') }}</th>
-                    <th scope="col" class="text-right">{{ __('crm::survey.score') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::survey.comment') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($low as $row)
-                    <tr>
-                        <td>{{ $row->answered_at?->format('d M Y') }}</td>
-                        <td>{{ strtoupper($row->kind) }}</td>
-                        <td class="text-right tabular-nums">{{ $row->score }}</td>
-                        <td>{{ $row->comment ?: '-' }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="4" class="text-(--color-ink-muted)">{{ __('crm::survey.no_low') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </section>
+    <div class="mb-4">
+    {{-- ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), বার (খোঁজা, সাজানো, কলাম), ⋮, পাতা, সর্বমোট (CO ২০ ডিসেম্বর ২০২৬) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <input type="hidden" name="month" value="{{ $ym }}">
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest'])" :title="__('crm::survey.low_answers')"
+                          :columns="$columns" :share="false" :print="false" />
+        </form>
+        <x-ui.table :rows="$low" :columns="$columns" :view-url="fn ($r) => $r->customer_id !== null ? route('customer.show', $r->customer_id) : null" :empty="__('crm::survey.no_low')" />
+    </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$low" /></div>
+    <x-ui.list-totals :rows="$low" :columns="$columns" />
+    </div>
 
     @if ($canManage)
         <form method="POST" action="{{ route('crm.survey.settings') }}" data-boxed

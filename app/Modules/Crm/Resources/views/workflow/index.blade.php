@@ -1,4 +1,28 @@
 {{-- নিয়মের ছক — নিয়ম, চলার গোনা, শেষ ৫০ বার চলা ([[WorkflowController]]) --}}
+@php
+    $num = fn ($v) => (string) $v;
+    $columns = [
+        ['key' => 'name', 'label' => __('crm::workflow.name'), 'render' => fn ($r) => $r->name],
+        ['key' => 'when', 'label' => __('crm::workflow.when'), 'width' => '12rem', 'render' => fn ($r) => __('crm::workflow.triggers.'.$r->trigger)],
+        ['key' => 'if', 'label' => __('crm::workflow.if_count'), 'numeric' => true, 'width' => '5rem', 'render' => fn ($r) => $num(count((array) $r->conditions))],
+        ['key' => 'then', 'label' => __('crm::workflow.then_count'), 'numeric' => true, 'width' => '5rem', 'render' => fn ($r) => $num(count((array) $r->actions))],
+        ['key' => 'waiting', 'label' => __('crm::workflow.waiting'), 'numeric' => true, 'width' => '7rem',
+         'render' => fn ($r) => new \Illuminate\Support\HtmlString('<span data-waiting>'.e((string) ($waiting[$r->id] ?? 0)).'</span>'.($r->wait_days > 0 ? '<span class="block text-xs text-(--color-ink-muted)">'.e(__('crm::workflow.after_days', ['n' => $r->wait_days])).'</span>' : ''))],
+        ['key' => 'done', 'label' => __('crm::workflow.done'), 'numeric' => true, 'width' => '5rem', 'render' => fn ($r) => $num($counts[$r->id]['done'] ?? 0)],
+        ['key' => 'skipped', 'label' => __('crm::workflow.skipped'), 'numeric' => true, 'width' => '5rem', 'render' => fn ($r) => $num($counts[$r->id]['skipped'] ?? 0)],
+        ['key' => 'failed', 'label' => __('crm::workflow.failed'), 'numeric' => true, 'width' => '5rem', 'render' => fn ($r) => $num($counts[$r->id]['failed'] ?? 0)],
+        ['key' => 'state', 'label' => __('crm::workflow.state'), 'width' => '7rem',
+         'render' => fn ($r) => view('crm::partials.badge', ['tone' => $r->is_active ? 'success' : 'draft', 'text' => __($r->is_active ? 'crm::workflow.on' : 'crm::workflow.off')])],
+    ];
+    $runColumns = [
+        ['key' => 'at', 'label' => __('crm::workflow.at'), 'width' => '10rem', 'render' => fn ($run) => $run->at?->format('d M Y, H:i')],
+        ['key' => 'name', 'label' => __('crm::workflow.name'), 'render' => fn ($run) => $names[$run->workflow_id] ?? '-'],
+        ['key' => 'on_what', 'label' => __('crm::workflow.on_what'), 'width' => '12rem', 'render' => fn ($run) => $run->subject_type.' #'.$run->subject_id],
+        ['key' => 'state', 'label' => __('crm::workflow.state'), 'width' => '7rem',
+         'render' => fn ($run) => view('crm::partials.badge', ['tone' => match ($run->status) { 'done' => 'success', 'failed' => 'danger', default => 'draft' }, 'text' => __('crm::workflow.'.$run->status)])],
+        ['key' => 'detail', 'label' => __('crm::workflow.detail'), 'wrap' => true, 'render' => fn ($run) => \Illuminate\Support\Str::limit((string) json_encode($run->detail, JSON_UNESCAPED_UNICODE), 160)],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::workflow.title') }}</x-slot:title>
 
@@ -20,83 +44,25 @@
         </form>
     @endif
 
-    <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <table class="ui-list w-full text-sm" data-workflows>
-            <thead>
-                <tr>
-                    <th scope="col" class="text-left">{{ __('crm::workflow.name') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::workflow.when') }}</th>
-                    <th scope="col" class="text-right">{{ __('crm::workflow.if_count') }}</th>
-                    <th scope="col" class="text-right">{{ __('crm::workflow.then_count') }}</th>
-                    <th scope="col" class="text-right">{{ __('crm::workflow.waiting') }}</th>
-                    <th scope="col" class="text-right">{{ __('crm::workflow.done') }}</th>
-                    <th scope="col" class="text-right">{{ __('crm::workflow.skipped') }}</th>
-                    <th scope="col" class="text-right">{{ __('crm::workflow.failed') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::workflow.state') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($rules as $r)
-                    @php($n = $counts[$r->id] ?? [])
-                    <tr>
-                        <td>
-                            @if ($canManage)
-                                <a class="text-(--color-link) hover:underline" href="{{ route('crm.workflow.edit', $r->id) }}">{{ $r->name }}</a>
-                            @else
-                                {{ $r->name }}
-                            @endif
-                        </td>
-                        <td>{{ __('crm::workflow.triggers.' . $r->trigger) }}</td>
-                        <td class="text-right tabular-nums">{{ count((array) $r->conditions) }}</td>
-                        <td class="text-right tabular-nums">{{ count((array) $r->actions) }}</td>
-                        <td class="text-right tabular-nums" data-waiting>{{ $waiting[$r->id] ?? 0 }}@if ($r->wait_days > 0)<span class="block text-xs text-(--color-ink-muted)">{{ __('crm::workflow.after_days', ['n' => $r->wait_days]) }}</span>@endif</td>
-                        <td class="text-right tabular-nums">{{ $n['done'] ?? 0 }}</td>
-                        <td class="text-right tabular-nums">{{ $n['skipped'] ?? 0 }}</td>
-                        <td class="text-right tabular-nums">{{ $n['failed'] ?? 0 }}</td>
-                        <td>
-                            <x-ui.badge :tone="$r->is_active ? 'success' : 'draft'">{{ __($r->is_active ? 'crm::workflow.on' : 'crm::workflow.off') }}</x-ui.badge>
-                            @if ($canManage)
-                                <form method="POST" action="{{ route('crm.workflow.toggle', $r->id) }}" class="inline">
-                                    @csrf
-                                    <x-ui.button type="submit" tone="secondary">{{ __($r->is_active ? 'crm::workflow.turn_off' : 'crm::workflow.turn_on') }}</x-ui.button>
-                                </form>
-                            @endif
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="8" class="text-(--color-ink-muted)">{{ __('crm::workflow.none') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </section>
+<div class="mb-4" data-workflows>
+    {{-- ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), বার (খোঁজা, সাজানো, কলাম), ⋮, পাতা, সর্বমোট (CO ২০ ডিসেম্বর ২০২৬) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['code', 'name_az', 'newest'])" :title="__('crm::workflow.title')"
+                          :columns="$columns" :search-placeholder="__('crm::workflow.name')" :share="false" :print="false" />
+        </form>
+        <x-ui.table :rows="$rules" :columns="$columns" :row-menu="fn ($r) => view('crm::workflow.row-menu', ['r' => $r, 'canManage' => $canManage])" :empty="__('crm::workflow.none')" />
+    </div>
+    </x-ui.filter-layout>
 
-    <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h2 class="mb-2 text-sm font-semibold">{{ __('crm::workflow.last_runs') }}</h2>
-        <table class="ui-list w-full text-sm" data-workflow-runs>
-            <thead>
-                <tr>
-                    <th scope="col" class="text-left">{{ __('crm::workflow.at') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::workflow.name') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::workflow.on_what') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::workflow.state') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::workflow.detail') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($runs as $run)
-                    <tr>
-                        <td class="tabular-nums">{{ $run->at?->format('d M Y, H:i') }}</td>
-                        <td>{{ $names[$run->workflow_id] ?? '-' }}</td>
-                        <td>{{ $run->subject_type }} #{{ $run->subject_id }}</td>
-                        <td>
-                            <x-ui.badge :tone="match ($run->status) { 'done' => 'success', 'failed' => 'danger', default => 'draft' }">{{ __('crm::workflow.' . $run->status) }}</x-ui.badge>
-                        </td>
-                        <td class="text-xs">{{ \Illuminate\Support\Str::limit(json_encode($run->detail, JSON_UNESCAPED_UNICODE), 160) }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="5" class="text-(--color-ink-muted)">{{ __('crm::workflow.no_runs') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+    <div class="mt-3"><x-ui.pager :rows="$rules" /></div>
+    <x-ui.list-totals :rows="$rules" :columns="$columns" />
+    </div>
+
+    {{-- ⓘ শেষ ৫০ বার চলা — একই পাতার দ্বিতীয় তালিকা; ছাঁকনি উপরের নিয়মের তালিকায়, এখানে ⋮ থেকে নিয়মটা খোলা --}}
+    <section data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)" data-workflow-runs>
+        <h2 class="px-4 pt-3 pb-2 text-sm font-semibold">{{ __('crm::workflow.last_runs') }}</h2>
+        <x-ui.table :rows="$runs" :columns="$runColumns" :view-url="fn ($run) => $canManage && isset($names[$run->workflow_id]) ? route('crm.workflow.edit', $run->workflow_id) : null" :empty="__('crm::workflow.no_runs')" />
     </section>
 </x-layouts.app>

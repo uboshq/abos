@@ -38,10 +38,21 @@ class RecordRuleController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $base = RecordRule::query()->where('company_id', CompanyContext::id())->inViewedBranch();
+        // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (বার্তা), কীসের নিয়ম আর চালু/বন্ধ প্যানেলে (গোনাসহ), সাজানো
+        $list = fn () => (clone $base)->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('message', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('object', __('crm::rules.object'), 'object',
+                collect(RecordRuleBook::FIELDS)->keys()->mapWithKeys(fn ($o) => [$o => __('crm::rules.objects.'.$o)])->all()),
+            \App\Core\ListFilter\Columns::is('active', __('crm::rules.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
+        ]);
+        $query = $list()->with('branch');
+        $filters->apply($query, $request);
 
         return view('crm::rules.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'rows' => (clone $base)->with('branch')->orderBy('object')->orderBy('field')->orderBy('id')->paginate(PerPage::of())->withQueryString(),
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
+            'rows' => \App\Core\ListFilter\ListSort::apply($query, $request, ['code' => [['object', 'asc'], ['field', 'asc'], ['id', 'asc']], 'newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']])
+                ->paginate(PerPage::of())->withQueryString(),
             'totals' => ['all' => (clone $base)->count(), 'on' => (clone $base)->where('is_active', true)->count()],
             'branches' => Branch::query()->where('company_id', CompanyContext::id())->ordered()->get()->mapWithKeys(fn (Branch $b) => [$b->id => $b->name()])->all(),
         ]);

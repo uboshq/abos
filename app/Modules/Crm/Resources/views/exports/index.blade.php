@@ -25,7 +25,7 @@
             <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest'])" :title="__('crm::exports.title')"
                           :columns="$columns" :search-placeholder="__('crm::exports.page')" :share="false" :print="false" />
         </form>
-        <x-ui.table :rows="$rows" :columns="$columns" :row-menu="fn ($r) => view('crm::exports.row-menu', ['row' => $r])" :empty="__('crm::exports.none')" />
+        <x-ui.table :rows="$rows" :columns="$columns" :row-attributes="fn ($r) => ['data-export-row' => true]" :row-menu="fn ($r) => view('crm::exports.row-menu', ['row' => $r])" :empty="__('crm::exports.none')" />
     </div>
     </x-ui.filter-layout>
 

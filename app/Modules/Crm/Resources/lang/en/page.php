@@ -9,7 +9,12 @@ return [
         'print' => 'Print',
         'edit' => 'Edit',
     ],
+    'state' => [
+        'on' => 'On',
+        'off' => 'Off',
+    ],
     'row' => [
+        'open_public' => 'Open the public page',
         'open_to' => 'Open who it went to',
         'open_page' => 'Open the page as exported',
     ],

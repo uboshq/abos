@@ -43,7 +43,7 @@
                 </x-slot:actions>
             </x-ui.toolbar>
         </form>
-        <x-ui.table :rows="$emails" :columns="$columns" :row-menu="fn ($e) => view('crm::email.row-menu', ['email' => $e])" :empty="__('crm::email.none')" />
+        <x-ui.table :rows="$emails" :columns="$columns" :row-attributes="fn ($e) => ['data-email' => $e->public_id]" :row-menu="fn ($e) => view('crm::email.row-menu', ['email' => $e])" :empty="__('crm::email.none')" />
     </div>
     </x-ui.filter-layout>
 
