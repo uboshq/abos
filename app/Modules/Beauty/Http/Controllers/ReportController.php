@@ -31,7 +31,10 @@ use Illuminate\View\View;
  */
 final class ReportController extends Controller implements HasMiddleware
 {
-    public const TABS = ['overview', 'staff', 'services', 'prepaid', 'liability', 'expiry'];
+    public const TABS = ['overview', 'staff', 'services', 'prepaid', 'guests', 'liability', 'expiry'];
+
+    /** ⓘ এই ভাগগুলো "অমুক দিন পর্যন্ত" — সময়ের শুরু নেই (দায়, মেয়াদ, অতিথির জীবনভর মূল্য) */
+    public const AS_ON_TABS = ['guests', 'liability', 'expiry'];
 
     /** ⓘ খাতার সাথে মেলানো দায় আর মেয়াদ — আলাদা চাবি (`beauty.report.prepaid`), হিসাবের লোকের জন্য */
     public const PREPAID_TABS = ['liability', 'expiry'];
@@ -112,6 +115,13 @@ final class ReportController extends Controller implements HasMiddleware
 
             return view('beauty::report.index', [...$view, 'rows' => [...$lists['soon'], ...$lists['gone']], 'soon' => $lists['soon'], 'gone' => $lists['gone'],
                 'totals' => ['soon' => $this->totals($lists['soon'], ['left'])['left'], 'gone' => $this->totals($lists['gone'], ['left'])['left']]]);
+        }
+
+        if ($tab === 'guests') {
+            $rows = $this->named($reports->guests($to, $branches));
+            $this->capture(__('beauty::report.tab.guests'), __('beauty::report.as_on', ['day' => $to->format('d/m/Y')]), $branchName, $this->guestsTable($rows));
+
+            return view('beauty::report.index', [...$view, 'rows' => $rows, 'totals' => $this->totals($rows, ['bills', 'returns', 'prepaid', 'value'])]);
         }
 
         if ($tab === 'prepaid') {
@@ -251,6 +261,43 @@ final class ReportController extends Controller implements HasMiddleware
             $this->money($r['profit']), $this->money($r['profit_each']),
         ], $rows), [__('beauty::report.total'), (string) array_sum(array_column($rows, 'done')), $this->money($t['revenue']), '',
             $this->money($t['cost']), $this->money($t['profit']), '']];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @return array{0: list<array{0: string, 1: bool}>, 1: list<list<string>>, 2: list<string>|null}
+     */
+    private function guestsTable(array $rows): array
+    {
+        $t = $this->totals($rows, ['bills', 'returns', 'prepaid', 'value']);
+        $day = fn (?string $d): string => $d !== null ? CarbonImmutable::parse($d)->format('d/m/Y') : '—';
+
+        return [[
+            [__('beauty::report.customer'), false], [__('beauty::report.visits'), true], [__('beauty::report.first_visit'), false],
+            [__('beauty::report.last_visit'), false], [__('beauty::report.guest_bills'), true], [__('beauty::report.guest_returns'), true],
+            [__('beauty::report.guest_prepaid'), true], [__('beauty::report.guest_value'), true], [__('beauty::report.guest_average'), true],
+        ], array_map(fn (array $r): array => [
+            $r['customer'], (string) $r['visits'], $day($r['first']), $day($r['last']), $this->money($r['bills']), $this->money($r['returns']),
+            $this->money($r['prepaid']), $this->money($r['value']), $this->money($r['average']),
+        ], $rows), [__('beauty::report.total'), (string) array_sum(array_column($rows, 'visits')), '', '', $this->money($t['bills']),
+            $this->money($t['returns']), $this->money($t['prepaid']), $this->money($t['value']), '']];
+    }
+
+    /**
+     * অতিথির নাম আর পাতার চাবি — এক প্রশ্নে, কোম্পানির ভেতরে।
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function named(array $rows): array
+    {
+        $people = \App\Modules\Customer\Models\Customer::query()->where('company_id', CompanyContext::id())
+            ->whereIn('id', array_column($rows, 'customer_id'))->get()->keyBy('id');
+
+        return array_map(fn (array $r): array => [...$r,
+            'customer' => ($p = $people->get($r['customer_id'])) !== null ? $p->name() : '—',
+            'customer_key' => $p?->public_id,
+        ], $rows);
     }
 
     /**
