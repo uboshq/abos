@@ -115,7 +115,7 @@ return [
     'kind' => 'service',
 
     'company' => [
-        'code' => 'DEMOFIXIT', 'name_en' => 'Fixit Mobile & Electronics Care', 'name_bn' => 'ফিক্সইট মোবাইল অ্যান্ড ইলেকট্রনিক্স কেয়ার',
+        'code' => 'DEMOSERVICE', 'name_en' => 'Fixit Mobile & Electronics Care', 'name_bn' => 'ফিক্সইট মোবাইল অ্যান্ড ইলেকট্রনিক্স কেয়ার',
         'address_en' => 'Shop 3/21, Multiplan Center, Elephant Road, Dhaka', 'address_bn' => 'দোকান 3/21, মাল্টিপ্ল্যান সেন্টার, এলিফ্যান্ট রোড, ঢাকা',
         'phone' => '01000600000', 'email' => 'service@demo.invalid', 'bin' => null,
         'business_kind' => 'service_centre',
