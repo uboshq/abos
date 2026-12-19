@@ -42,7 +42,7 @@ return [
         'too_many' => 'No more tokens for this phone today.',
         'not_skilled' => 'This professional cannot do the service on :token (no skill or certificate). Pick someone else, or leave it to the turn.',
         'service_pick' => 'Services from the list',
-        'service_pick_hint' => 'When picked, the turn goes only to someone skilled for them. Hold Ctrl to pick several.',
+        'service_pick_hint' => 'When picked, the turn goes only to someone skilled for them. Tick as many as needed.',
         'asked_for' => 'Guest asked for',
         'asked_for_hint' => 'A requested job does not count as a turn.',
         'asked' => 'Asked for: :name',

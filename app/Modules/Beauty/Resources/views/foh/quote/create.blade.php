@@ -1,6 +1,7 @@
 {{-- ⭐ বিউটি — কোটেশন বানানো (সারি 52; [[QuoteController::create()]]): বুকিংয়ের লাইন, মেয়াদ, কিস্তির সূচি (সমান ভাগের প্রস্তাব, বদলানো যায়), শর্ত --}}
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::quote.new') }}</x-slot:title>
+    <x-ui.page-header :title="__('beauty::quote.new')" :subtitle="__('beauty::quote.customer').': '.($customer?->name() ?? '—')" />
     <x-ui.errors />
 
     <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
@@ -59,7 +60,10 @@
                 <textarea id="quote-terms" name="terms" rows="3" maxlength="2000" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm">{{ old('terms') }}</textarea>
                 <span class="text-xs text-(--color-ink-muted)">{{ __('beauty::quote.terms_hint') }}</span>
             </label>
-            <x-ui.button type="submit" tone="primary" data-quote-save>{{ __('beauty::quote.save') }}</x-ui.button>
+            {{-- ⭐ ঘরের সেভ-বার — বাতিল দলের বুকিংয়ে (Tab2-এর ফর্ম-পাহারা, 19 Dec 2026) --}}
+            <x-ui.form-actions :cancel="route('beauty.group.index')">
+                <x-slot:submit><x-ui.button type="submit" tone="primary" data-quote-save>{{ __('beauty::quote.save') }}</x-ui.button></x-slot:submit>
+            </x-ui.form-actions>
         </form>
     @endif
 </x-layouts.app>

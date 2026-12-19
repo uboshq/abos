@@ -84,13 +84,18 @@
         <x-ui.field name="services" :label="__('beauty::foh.queue.services')" :hint="__('beauty::foh.queue.services_hint')" />
         {{-- ⭐ সারি 25: তালিকার সেবা বাছলে পালা কেবল দক্ষ কর্মীকে দেয়; কর্মী বাছলে সেটা গ্রাহকের চাওয়া, পালায় গোনা হয় না --}}
         <div data-queue-pick-services>
-            <label for="queue-service-ids" class="mb-1 block text-sm font-medium">{{ __('beauty::foh.queue.service_pick') }}</label>
-            <select id="queue-service-ids" name="service_ids[]" multiple size="3" aria-describedby="queue-service-ids-hint"
-                    class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-1 text-sm">
-                @foreach ($services as $id => $label)
-                    <option value="{{ $id }}" @selected(in_array((string) $id, (array) old('service_ids', []), true))>{{ $label }}</option>
-                @endforeach
-            </select>
+            {{-- ⓘ কয়েকটা সেবা — টিক দেওয়ার তালিকা (x-ui.select একটাই বাছে; Tab2-এর ফর্ম-পাহারা, 19 Dec 2026) --}}
+            <fieldset aria-describedby="queue-service-ids-hint">
+                <legend class="mb-1 block text-sm font-medium">{{ __('beauty::foh.queue.service_pick') }}</legend>
+                <div class="grid max-h-40 gap-1 overflow-y-auto rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2 text-sm sm:grid-cols-2">
+                    @foreach ($services as $id => $label)
+                        <label class="flex items-center gap-2">
+                            <input type="checkbox" name="service_ids[]" value="{{ $id }}" @checked(in_array((string) $id, array_map('strval', (array) old('service_ids', [])), true))>
+                            <span>{{ $label }}</span>
+                        </label>
+                    @endforeach
+                </div>
+            </fieldset>
             <p id="queue-service-ids-hint" class="mt-1 text-xs text-(--color-ink-muted)">{{ __('beauty::foh.queue.service_pick_hint') }}</p>
             @error('service_ids') <p role="alert" class="mt-1 text-xs text-(--color-danger)">{{ $message }}</p> @enderror
             @error('service_ids.*') <p role="alert" class="mt-1 text-xs text-(--color-danger)">{{ $message }}</p> @enderror
