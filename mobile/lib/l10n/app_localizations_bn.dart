@@ -741,7 +741,7 @@ class AppL10nBn extends AppL10n {
   String get authLoginPasswordMissing => 'পাসওয়ার্ড দিন';
 
   @override
-  String get authLoginSignIn => 'প্রবেশ করুন';
+  String get authLoginSignIn => 'লগইন করুন';
 
   @override
   String get authLoginVerify => 'যাচাই করুন';

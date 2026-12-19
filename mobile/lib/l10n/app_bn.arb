@@ -976,7 +976,7 @@
   "@authLoginPasswordMissing": {
     "description": "Sign-in screen: the password is empty"
   },
-  "authLoginSignIn": "প্রবেশ করুন",
+  "authLoginSignIn": "লগইন করুন",
   "@authLoginSignIn": {
     "description": "Sign-in screen: the sign-in button"
   },

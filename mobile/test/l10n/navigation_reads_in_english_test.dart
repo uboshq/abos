@@ -113,7 +113,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.text('Good morning'), findsOneWidget);
-    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('Log in'), findsOneWidget);
     expect(find.text('Forgot password?'), findsOneWidget);
     // ⓘ কেবল ভাষার নিজের নাম "বাংলা" (পাদটীকার বাছাই) বাংলায় থাকে
     expect(_shown(tester).where(_bengali.hasMatch).toSet(), {'বাংলা'});
@@ -132,6 +132,6 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.text('শুভ সকাল'), findsOneWidget);
-    expect(find.text('প্রবেশ করুন'), findsOneWidget);
+    expect(find.text('লগইন করুন'), findsOneWidget);
   });
 }

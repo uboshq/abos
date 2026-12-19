@@ -749,7 +749,7 @@ class AppL10nEn extends AppL10n {
   String get authLoginPasswordMissing => 'Enter your password';
 
   @override
-  String get authLoginSignIn => 'Sign in';
+  String get authLoginSignIn => 'Log in';
 
   @override
   String get authLoginVerify => 'Verify';

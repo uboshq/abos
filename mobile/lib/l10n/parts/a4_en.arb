@@ -218,7 +218,7 @@
   "authLoginIdentifierMissing": "Enter your name or email",
   "authLoginPassword": "Password",
   "authLoginPasswordMissing": "Enter your password",
-  "authLoginSignIn": "Sign in",
+  "authLoginSignIn": "Log in",
   "authLoginVerify": "Verify",
   "authLoginBack": "Go back",
   "authLoginRemember": "Remember me",
