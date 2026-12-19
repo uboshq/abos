@@ -37,19 +37,22 @@ final class CheckoutController extends Controller
     /** ⭐ বুকিং থেকে বিল — সেবার লাইন বুকিং থেকেই আসে, এখানে কেবল বাড়তি পণ্য আর টিপ */
     public function createBooking(Request $request, \App\Modules\Beauty\Models\Appointment $appointment): View
     {
+        // ⛔ বুকিংয়ে শাখার scope নেই — অন্য শাখার বুকিং (প্রিপেইডের হিসাবসহ) ৪০৪ (Tab3-এর review)
+        \App\Modules\Beauty\Support\BranchWall::guard($request->user(), $appointment->branch_id);
         return view('beauty::foh.checkout.form', [
             'menu' => $this->menu->forUser($request->user()),
             'ticket' => null,
             'booking' => $appointment,
             // ⓘ দলের বুকিং: কেবল বিল-না-হওয়া লাইন, অতিথির নামসহ; অতিথি বাছলে কেবল তাঁর বিল ([[BeautyCheckout::billBooking()]])
             'bookingLines' => \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $appointment->id)->whereNull('sales_invoice_id')->orderBy('starts_at')->orderBy('id')->get()
-                ->map(fn ($l) => ['id' => (int) $l->id, 'service' => (string) \App\Modules\Beauty\Models\Service::query()->find($l->service_id)?->name_en, 'price' => (string) $l->price,
+                ->map(fn ($l) => ['id' => (int) $l->id, 'public_id' => (string) $l->public_id, 'shares' => $l->shares(), 'service' => (string) \App\Modules\Beauty\Models\Service::query()->find($l->service_id)?->name_en, 'price' => (string) $l->price,
                     'guest' => $l->guest_name !== null ? (string) $l->guest_name : null, 'prepaid' => $this->prepaidFor($appointment, $l)])->all(),
             'records' => \App\Modules\Beauty\VisitRecord\BeautyVisitRecordStore::forLines(
                 \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $appointment->id)->whereNull('sales_invoice_id')->pluck('id')->map(fn ($id) => (int) $id)->all(),
                 $appointment->customer_id !== null ? (int) $appointment->customer_id : null),
             'guests' => \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $appointment->id)->whereNull('sales_invoice_id')
                 ->whereNotNull('guest_name')->orderBy('id')->pluck('guest_name')->unique()->values()->all(),
+            'pros' => \App\Modules\Beauty\Models\Professional::query()->where('active', true)->orderBy('display_name')->pluck('display_name', 'id')->all(),
             'balances' => $appointment->customer_id === null ? null : app(\App\Core\Engines\Prepaid\PrepaidEngine::class)->balances((int) $appointment->customer_id),
             ...$this->lists(),
         ]);
@@ -57,7 +60,8 @@ final class CheckoutController extends Controller
 
     public function storeBooking(Request $request, \App\Modules\Beauty\Models\Appointment $appointment, BeautyCheckout $checkout): RedirectResponse
     {
-        [$data, $products] = $this->read($request);
+        \App\Modules\Beauty\Support\BranchWall::guard($request->user(), $appointment->branch_id);
+        [$data, $products] = $this->read($request, (int) $appointment->branch_id);
         if ($products instanceof RedirectResponse) {
             return $products;
         }
@@ -68,12 +72,43 @@ final class CheckoutController extends Controller
 
         // ⓘ দলের বাকি অতিথিরা এখনো বিলের বাইরে — একই পাতায় ফেরা, পরের জনের বিল
         if (! ($made['done'] ?? true)) {
-            return redirect()->route('beauty.checkout.booking', $appointment->id)->with('status', __('beauty::foh.group.billed_part', ['no' => $made['invoice']->document_no, 'guest' => (string) $guest]))
+            return redirect()->route('beauty.checkout.booking', $appointment->public_id)->with('status', __('beauty::foh.group.billed_part', ['no' => $made['invoice']->document_no, 'guest' => (string) $guest]))
                 ->with('beauty_receipt', route('beauty.checkout.receipt', $made['invoice']->id));
         }
 
         return redirect()->route('beauty.today')->with('status', __('beauty::foh.checkout.billed', ['no' => $made['invoice']->document_no]))
             ->with('beauty_receipt', route('beauty.checkout.receipt', $made['invoice']->id));
+    }
+
+    /**
+     * ⭐ এক সেবায় দুই-তিন কর্মী (যেমন রং: একজন মূল, একজন সহকারী) — ভাগ শতাংশে, যোগফল ঠিক ১০০; কমিশন এখান থেকেই ভাগ হয়।
+     * ⛔ বিল হয়ে যাওয়া লাইনে আর বদল নয় — কমিশন তখন লেখা হয়ে গেছে।
+     */
+    public function saveShares(Request $request, \App\Modules\Beauty\Models\Appointment $appointment, \App\Modules\Beauty\Models\AppointmentLine $line): RedirectResponse
+    {
+        \App\Modules\Beauty\Support\BranchWall::guard($request->user(), $appointment->branch_id);
+        abort_unless((int) $line->appointment_id === (int) $appointment->id && $line->sales_invoice_id === null, 404);
+
+        $data = $request->validate([
+            'share' => ['required', 'array', 'max:3'],
+            'share.*.professional_id' => ['nullable', 'integer', Rule::exists('bw_professionals', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())->where('active', true)],
+            'share.*.percent' => ['nullable', 'required_with:share.*.professional_id', 'regex:/^\d{1,3}(\.\d{1,2})?$/'],
+        ]);
+
+        $shares = [];
+        foreach ($data['share'] as $i => $row) {
+            if (filled($row['professional_id'] ?? null)) {
+                $shares[] = ['professional_id' => (int) $row['professional_id'], 'share_percent' => (string) $row['percent'], 'role' => $i === 0 ? 'main' : 'assistant'];
+            }
+        }
+
+        try {
+            $line->setShares($shares);
+        } catch (\InvalidArgumentException) {
+            return back()->withErrors(['share_'.$line->public_id => __('beauty::foh.shares.bad')]);
+        }
+
+        return back()->with('status', __('beauty::foh.shares.saved'));
     }
 
     /**
@@ -116,7 +151,7 @@ final class CheckoutController extends Controller
 
     public function store(Request $request, QueueTicket $ticket, BeautyCheckout $checkout): RedirectResponse
     {
-        [$data, $products] = $this->read($request);
+        [$data, $products] = $this->read($request, (int) $ticket->branch_id);
         if ($products instanceof RedirectResponse) {
             return $products;
         }
@@ -132,19 +167,20 @@ final class CheckoutController extends Controller
      *
      * @return array{0: array<string, mixed>, 1: list<array<string, mixed>>|RedirectResponse}
      */
-    private function read(Request $request): array
+    private function read(Request $request, int $branchId): array
     {
         $data = $request->validate([
-            'warehouse_id' => ['required', 'integer', Rule::in(Warehouse::query()->pluck('id')->all())],
+            // ⛔ গুদাম কেবল এই শাখার; হাতে লেখা দর ০ নয় — বিনা দামে দিতে চাইলে ছাড়ের পথ (Tab3-এর review, ১৯ ডিসেম্বর)
+            'warehouse_id' => ['required', 'integer', Rule::in(Warehouse::query()->where('branch_id', $branchId)->pluck('id')->all())],
             'services' => ['array', 'max:12'],
             'services.*.product_id' => ['nullable', 'integer'],
-            'services.*.rate' => ['nullable', 'numeric', 'min:0'],
+            'services.*.rate' => ['nullable', 'numeric', 'gt:0'],
             'services.*.by' => ['nullable', 'string', 'max:60'],
             'services.*.professional_id' => ['nullable', 'integer', Rule::exists('bw_professionals', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())],
             'products' => ['array', 'max:12'],
             'products.*.code' => ['nullable', 'string', 'max:64'],
             'products.*.qty' => ['nullable', 'numeric', 'gt:0'],
-            'products.*.rate' => ['nullable', 'numeric', 'min:0'],
+            'products.*.rate' => ['nullable', 'numeric', 'gt:0'],
             'products.*.by' => ['nullable', 'string', 'max:60'],
             'products.*.professional_id' => ['nullable', 'integer', Rule::exists('bw_professionals', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())],
             'tips' => ['array', 'max:6'],

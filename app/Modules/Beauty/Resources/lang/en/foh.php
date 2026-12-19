@@ -170,6 +170,15 @@ return [
         'finished' => 'Service finished; the desk bills it.',
         'desk_finishes' => 'Another stylist is on this booking too; the desk finishes it',
     ],
+    'shares' => [
+        'title' => 'Work split',
+        'hint' => 'When more than one professional did a service, give each a percent - they must add up to exactly 100. Leave empty and the line\'s professional gets it all.',
+        'pro' => 'Professional',
+        'percent' => 'Share %',
+        'save' => 'Keep split',
+        'saved' => 'Work split kept.',
+        'bad' => 'Shares must add up to exactly 100, at most two decimals, each professional once.',
+    ],
     'pay_link' => [
         'title' => 'Pay link by SMS',
         'purpose' => 'For',

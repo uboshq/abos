@@ -107,11 +107,11 @@ final class TheStylistWritesWhatSheDidAndSeesWhoIsNextTest extends TestCase
         $this->post(route('beauty.visit.photo', $mine->public_id), ['side' => 'after', 'photo' => $photo()])->assertSessionHasNoErrors();
         $kept = Attachment::query()->where('source_module', 'beauty')->where('source_entity', 'line_after')->where('source_entity_id', $mine->id)->firstOrFail();
         Storage::disk('local')->assertExists($kept->stored_path);
-        $this->get(route('beauty.visit.photo.show', $kept->id))->assertOk()->assertHeader('Cache-Control');
+        $this->get(route('beauty.visit.photo.show', $kept->public_id))->assertOk()->assertHeader('Cache-Control');
 
         $this->actingAs($this->owner);
         $this->get(route('beauty.customer.show', $this->guest->public_id))->assertOk()
-            ->assertSee('Sensitive skin, used the mild mask')->assertSee(route('beauty.visit.photo.show', $kept->id), false);
+            ->assertSee('Sensitive skin, used the mild mask')->assertSee(route('beauty.visit.photo.show', $kept->public_id), false);
     }
 
     public function test_my_day_shows_the_next_guest_with_a_locked_allergy_and_runs_start_and_finish(): void
@@ -133,7 +133,48 @@ final class TheStylistWritesWhatSheDidAndSeesWhoIsNextTest extends TestCase
 
         $this->actingAs($this->owner);
         $this->get(route('beauty.my_day'))->assertOk()->assertSee('data-not-a-professional', false);
-        $this->get(route('beauty.today'))->assertOk()->assertSee(route('beauty.checkout.booking', $now->appointment_id), false);
+        $this->get(route('beauty.today'))->assertOk()->assertSee(route('beauty.checkout.booking', Appointment::query()->findOrFail($now->appointment_id)->public_id), false);
+    }
+
+    /**
+     * 🟠 Tab3-এর review (১৯ ডিসেম্বর): বুকিংয়ে শাখার scope নেই — বিল, নোট আর ছবির পথে শাখার দেয়াল; সংখ্যার id নয়, public_id;
+     * সম্মতি তুলে নিলে পুরনো ছবিও আর খোলে না, অতিথির পাতাতেও নয়।
+     */
+    public function test_another_branchs_booking_and_photos_are_404_and_a_withdrawn_consent_hides_old_photos(): void
+    {
+        $other = (int) \App\Models\Branch::query()->withoutGlobalScopes()->where('company_id', $this->companyId)->whereKeyNot($this->branchId)->orderBy('id')->value('id');
+        $this->assertGreaterThan(0, $other, 'ডেমোতে দ্বিতীয় শাখা');
+        $theirs = $this->booking(BookingFlow::IN_SERVICE, $this->tania, CarbonImmutable::now('Asia/Dhaka')->startOfHour());
+        Appointment::query()->whereKey($theirs->appointment_id)->update(['branch_id' => $other]);
+        $mine = $this->booking(BookingFlow::IN_SERVICE, $this->tania, CarbonImmutable::now('Asia/Dhaka')->startOfHour());
+
+        \App\Models\UserDataScope::query()->create(['company_id' => $this->companyId, 'user_id' => $this->stylist->id,
+            'scope_type' => \App\Models\UserDataScope::BRANCH, 'scope_id' => $this->branchId]);
+        Permission::findOrCreate('beauty.checkout', 'web');
+        $this->stylist->givePermissionTo('beauty.checkout');
+        app(\App\Core\Services\DataScope::class)->forget();
+
+        // ⓘ মালিক (সব শাখা) অন্য শাখার লাইনে ছবি রাখেন — সম্মতিসহ
+        app(CustomerProfiles::class)->consent((int) $this->guest->id, 'photo', true, 'reception', $this->branchId, (int) $this->owner->id);
+        $this->post(route('beauty.visit.photo', $theirs->public_id), ['side' => 'before', 'photo' => UploadedFile::fake()->image('b.jpg', 300, 300)])->assertSessionHasNoErrors();
+        $kept = Attachment::query()->where('source_module', 'beauty')->where('source_entity_id', $theirs->id)->firstOrFail();
+        $this->get(route('beauty.visit.photo.show', $kept->public_id))->assertOk();
+        $this->get('/beauty/visit/photo/'.$kept->id)->assertNotFound(); // সংখ্যার id আর খোলে না
+
+        $this->actingAs($this->stylist->fresh());
+        $theirBooking = Appointment::query()->findOrFail($theirs->appointment_id);
+        $this->get(route('beauty.checkout.booking', $theirBooking->public_id))->assertNotFound();
+        $this->post(route('beauty.checkout.booking.store', $theirBooking->public_id), ['warehouse_id' => 1])->assertNotFound();
+        $this->get('/beauty/checkout/booking/'.$theirBooking->id)->assertNotFound();
+        $this->post(route('beauty.visit.note', $theirs->public_id), ['note' => 'x'])->assertNotFound();
+        $this->get(route('beauty.visit.photo.show', $kept->public_id))->assertNotFound();
+        $this->get(route('beauty.checkout.booking', Appointment::query()->findOrFail($mine->appointment_id)->public_id))->assertOk();
+
+        // ⓘ সম্মতি তুলে নেওয়া — মালিকও আর দেখেন না, পাতাতেও নেই
+        $this->actingAs($this->owner);
+        app(CustomerProfiles::class)->consent((int) $this->guest->id, 'photo', false, 'reception', $this->branchId, (int) $this->owner->id);
+        $this->get(route('beauty.visit.photo.show', $kept->public_id))->assertNotFound();
+        $this->get(route('beauty.customer.show', $this->guest->public_id))->assertOk()->assertDontSee(route('beauty.visit.photo.show', $kept->public_id), false);
     }
 
     public function test_the_stylist_cannot_finish_a_booking_shared_with_another_stylist(): void

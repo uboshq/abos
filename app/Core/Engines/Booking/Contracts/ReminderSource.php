@@ -19,6 +19,6 @@ interface ReminderSource
      */
     public function due(CarbonImmutable $now): array;
 
-    /** ⛔ একবারই — পাঠানোর সারিতে ওঠার সঙ্গে সঙ্গে দাগ */
-    public function markReminded(int $id, CarbonImmutable $at): void;
+    /** ⛔ একবারই — পাঠানোর সারিতে ওঠার সঙ্গে সঙ্গে দাগ; আগেই কেউ দাগ দিয়ে থাকলে false */
+    public function markReminded(int $id, CarbonImmutable $at): bool;
 }

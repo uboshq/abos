@@ -51,7 +51,7 @@ final class TheDeskSendsAPayLinkTest extends TestCase
         $page->assertSee('value="deposit" selected', false);
 
         $withCustomer->forceFill(['state' => BookingFlow::IN_SERVICE])->save();
-        $this->get(route('beauty.checkout.booking', $withCustomer->id))->assertOk()
+        $this->get(route('beauty.checkout.booking', $withCustomer->public_id))->assertOk()
             ->assertSee('data-checkout-pay-link', false)->assertSee('data-pay-link="'.$withCustomer->id.'"', false);
     }
 }

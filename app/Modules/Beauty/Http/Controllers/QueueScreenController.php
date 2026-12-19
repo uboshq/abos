@@ -26,7 +26,8 @@ final class QueueScreenController extends Controller
 {
     public function tv(Request $request, string $company, int $branch, string $token): View
     {
-        $this->forgetStaff($request);
+        // ⓘ লগআউট নয় — GET-এ লগআউট করলে যেকোনো পাতায় এই লিংক বসিয়ে কর্মীদের বের করে দেওয়া যেত (Tab3-এর review, ১৯ ডিসেম্বর);
+        //   পর্দাটা কর্মীর কিছু দেখায় না, কেবল টোকেন
         $this->open($company, $branch, $token);
         $waiting = QueueController::models(app(QueueEngine::class)->waiting($branch));
 
@@ -85,15 +86,5 @@ final class QueueScreenController extends Controller
         CompanyContext::set((int) $c->id, null);
 
         return $c;
-    }
-
-    /** ⛔ টিভিতে কর্মী লগইন করে খুললে সেশন থেকে যেত — পর্দায় ঢুকলেই লগআউট (সার্ভিসের রিভিউ ২-এর শিক্ষা) */
-    private function forgetStaff(Request $request): void
-    {
-        if (auth()->check()) {
-            auth()->guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-        }
     }
 }

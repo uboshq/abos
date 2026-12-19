@@ -374,8 +374,14 @@ final class PayLinks
 
     public function holdLapsed(Appointment $appointment): bool
     {
-        return SlotHold::query()->whereIn('appointment_line_id', DB::table('bw_appointment_lines')->where('company_id', $appointment->company_id)->where('appointment_id', $appointment->id)->pluck('id'))
-            ->whereNotNull('expires_at')->where('expires_at', '<=', now()->utc())->exists();
+        $lines = DB::table('bw_appointment_lines')->where('company_id', $appointment->company_id)->where('appointment_id', $appointment->id)->get(['id', 'professional_id']);
+
+        if (SlotHold::query()->whereIn('appointment_line_id', $lines->pluck('id'))->whereNotNull('expires_at')->where('expires_at', '<=', now()->utc())->exists()) {
+            return true;
+        }
+
+        // the lapsed cells were swept by a newer booking of the same time ([[BeautyBookingStore::sweepLapsed()]]): no holds left at all
+        return $lines->whereNotNull('professional_id')->isNotEmpty() && ! SlotHold::query()->whereIn('appointment_line_id', $lines->pluck('id'))->exists();
     }
 
     /**

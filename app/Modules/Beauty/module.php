@@ -46,6 +46,9 @@ $menu = [
     ],
     'reports' => [
         ['label' => 'beauty::menu.reports', 'icon' => 'reports', 'route' => 'beauty.report.index', 'permission' => 'beauty.report.view'],
+        // ⭐ আগাম দায় (খাতার সাথে) আর মেয়াদ — একই পাতার ভাগ, নিজের চাবিতে
+        ['label' => 'beauty::menu.liability_report', 'icon' => 'wallet', 'route' => 'beauty.report.index', 'route_params' => ['tab' => 'liability'], 'permission' => 'beauty.report.prepaid'],
+        ['label' => 'beauty::menu.expiry_report', 'icon' => 'clock', 'route' => 'beauty.report.index', 'route_params' => ['tab' => 'expiry'], 'permission' => 'beauty.report.prepaid'],
     ],
 ];
 
@@ -106,6 +109,7 @@ return [
         'beauty.inspection.manage',
         'beauty.academy.manage',
         'beauty.report.view',
+        'beauty.report.prepaid',
         'beauty.settings',
     ],
 
@@ -113,9 +117,9 @@ return [
     'role_templates' => [
         'Beauty Reception' => ['beauty.view', 'beauty.service.view', 'beauty.professional.view', 'beauty.rota.view', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.queue.manage', 'beauty.checkout', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.package.view', 'beauty.package.sell', 'beauty.customer.family'],
         'Stylist / Therapist' => ['beauty.view', 'beauty.service.view', 'beauty.appointment.view', 'beauty.commission.view_own', 'beauty.rota.view'],
-        'Beauty Manager' => ['beauty.view', 'beauty.service.view', 'beauty.service.manage', 'beauty.price.manage', 'beauty.resource.manage', 'beauty.professional.view', 'beauty.professional.manage', 'beauty.rota.view', 'beauty.rota.manage', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.appointment.override', 'beauty.queue.manage', 'beauty.checkout', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.package.view', 'beauty.package.sell', 'beauty.customer.merge', 'beauty.customer.family', 'beauty.review.view', 'beauty.retention.manage', 'beauty.commission.view_own', 'beauty.commission.view', 'beauty.commission.approve', 'beauty.consent.view_sensitive', 'beauty.inspection.manage', 'beauty.report.view'],
-        'Franchise Admin' => ['beauty.view', 'beauty.report.view', 'beauty.franchise.view', 'beauty.franchise.manage', 'beauty.franchise.royalty', 'beauty.inspection.manage'],
-        'Beauty Auditor' => ['beauty.view', 'beauty.service.view', 'beauty.professional.view', 'beauty.rota.view', 'beauty.appointment.view', 'beauty.membership.view', 'beauty.package.view', 'beauty.commission.view', 'beauty.franchise.view', 'beauty.report.view'],
+        'Beauty Manager' => ['beauty.view', 'beauty.service.view', 'beauty.service.manage', 'beauty.price.manage', 'beauty.resource.manage', 'beauty.professional.view', 'beauty.professional.manage', 'beauty.rota.view', 'beauty.rota.manage', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.appointment.override', 'beauty.queue.manage', 'beauty.checkout', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.package.view', 'beauty.package.sell', 'beauty.customer.merge', 'beauty.customer.family', 'beauty.review.view', 'beauty.retention.manage', 'beauty.commission.view_own', 'beauty.commission.view', 'beauty.commission.approve', 'beauty.consent.view_sensitive', 'beauty.inspection.manage', 'beauty.report.view', 'beauty.report.prepaid'],
+        'Franchise Admin' => ['beauty.view', 'beauty.report.view', 'beauty.report.prepaid', 'beauty.franchise.view', 'beauty.franchise.manage', 'beauty.franchise.royalty', 'beauty.inspection.manage'],
+        'Beauty Auditor' => ['beauty.view', 'beauty.service.view', 'beauty.professional.view', 'beauty.rota.view', 'beauty.appointment.view', 'beauty.membership.view', 'beauty.package.view', 'beauty.commission.view', 'beauty.franchise.view', 'beauty.report.view', 'beauty.report.prepaid'],
     ],
 
     'menu' => $menu,
@@ -130,7 +134,7 @@ return [
     ],
     'listeners' => [
         // ⛔ আবার বাঁধা সবার আগে — কমিশন তার পরে "কে করলেন" পড়ে (দুটোই sync)
-        \App\Modules\Sales\Events\InvoiceConfirmed::class => [\App\Modules\Beauty\Listeners\RebindWhoDidItWhenTheBillIsConfirmed::class, \App\Modules\Beauty\Listeners\EarnCommissionWhenTheBillIsPaid::class],
+        \App\Modules\Sales\Events\InvoiceConfirmed::class => [\App\Modules\Beauty\Listeners\RebindWhoDidItWhenTheBillIsConfirmed::class, \App\Modules\Beauty\Listeners\SettleTheSalonBillWhenItIsConfirmed::class, \App\Modules\Beauty\Listeners\EarnCommissionWhenTheBillIsPaid::class],
         \App\Modules\Sales\Events\SalesReturnConfirmed::class => [\App\Modules\Beauty\Listeners\TakeCommissionBackWhenTheBillComesBack::class, \App\Modules\Beauty\Listeners\GiveTheBackbarBackWhenTheBillComesBack::class],
         \App\Core\Events\PrepaidUseReversed::class => [\App\Modules\Beauty\Listeners\TakeCommissionBackWhenASessionIsReversed::class],
     ],
@@ -170,6 +174,9 @@ return [
      */
     'settings' => [
         ['key' => 'beauty.enabled', 'label' => 'beauty::settings.enabled', 'type' => 'boolean', 'default' => false, 'group' => 'screens'],
+        // ⛔ স্বয়ংক্রিয় SMS কেবল চালু করলে (মালিকের নিয়ম) — টোকেন ডাকলে, আর ওয়েটলিস্টে জায়গা খালি হলে
+        ['key' => 'beauty.queue_sms', 'label' => 'beauty::settings.queue_sms', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
+        ['key' => 'beauty.waitlist_sms', 'label' => 'beauty::settings.waitlist_sms', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
         // ⓘ অগ্রিম (সদস্যপদ/প্যাকেজ/গিফট) কোম্পানির এক দায়; সেবা দিলে আয় কোন শাখার — যে শাখা সেবা দিল (served) না যে বিক্রি করল (sold)
         ['key' => 'beauty.revenue_branch', 'label' => 'beauty::settings.revenue_branch', 'type' => 'choice', 'options' => ['served', 'sold'], 'default' => 'served', 'group' => 'beauty'],
         ['key' => 'beauty.breakage', 'label' => 'beauty::settings.breakage', 'type' => 'choice', 'options' => ['on_expiry', 'never'], 'default' => 'on_expiry', 'group' => 'beauty'],
