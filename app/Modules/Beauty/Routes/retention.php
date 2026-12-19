@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Middleware\RefuseSwitchedOffScreens;
 use App\Http\Middleware\TokenDoor;
+use App\Modules\Beauty\Http\Controllers\RenewalController;
 use App\Modules\Beauty\Http\Controllers\Retention\OfferController;
 use App\Modules\Beauty\Http\Controllers\Retention\RetentionController;
 use App\Modules\Beauty\Http\Controllers\Retention\ReviewPageController;
@@ -20,6 +21,9 @@ Route::middleware(['auth', 'can:beauty.view'])->prefix('beauty')->group(function
     Route::post('/lapsed/call', [RetentionController::class, 'call'])->middleware(['can:beauty.retention.manage', 'throttle:6,1,beauty.lapsed.call'])->name('lapsed.call');
     // ⭐ অফার — জন্মদিন/বিবাহবার্ষিকী আর ফেরানো: ফলের পর্দা, আর হারানো তালিকা থেকে বাছা গ্রাহকদের অফার
     Route::get('/offers', [OfferController::class, 'index'])->middleware('can:beauty.offer.manage')->name('offer.index');
+    // ⭐ সদস্যপদের নবায়ন — ডেস্কের তালিকা আর একজনকে এখনই পে-লিংক
+    Route::get('/renewals', [RenewalController::class, 'index'])->middleware('can:beauty.membership.renewals')->name('renewal.index');
+    Route::post('/renewals/{membership:public_id}/ask', [RenewalController::class, 'ask'])->middleware(['can:beauty.membership.renewals', 'throttle:30,1,beauty.renewal.ask'])->name('renewal.ask');
     Route::post('/lapsed/winback', [OfferController::class, 'winback'])->middleware(['can:beauty.offer.manage', 'throttle:6,1,beauty.lapsed.winback'])->name('offer.winback');
 });
 

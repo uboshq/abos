@@ -728,6 +728,7 @@ return [
             'beauty::menu.reviews' => ['counter', 'star'],
             'beauty::menu.lapsed' => ['counter', 'megaphone'],
             'beauty::menu.offers' => ['counter', 'gift'],
+            'beauty::menu.renewals' => ['counter', 'refresh-cw'],
             'beauty::menu.my_day' => ['staff', 'user-check'],
             'beauty::menu.rota' => ['staff', 'calendar-range'],
             'beauty::menu.academy' => ['staff', 'book-open'],

@@ -17,6 +17,7 @@ return [
     'branches' => 'Branch hours and rules',
     'reports' => 'Reports',
     'offers' => 'Offers and results',
+    'renewals' => 'Membership renewals',
     'liability_report' => 'Prepaid liability',
     'expiry_report' => 'Prepaid expiry',
     'franchise' => 'Franchise',

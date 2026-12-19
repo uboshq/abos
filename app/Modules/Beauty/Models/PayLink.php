@@ -27,6 +27,9 @@ class PayLink extends Model
     /** D5 - a web order (package, membership, wallet, gift card) */
     public const ORDER = 'order';
 
+    /** ⭐ সদস্যপদের নবায়ন — একটা ওয়েব-অর্ডারের লিংক, মেয়াদ + grace পর্যন্ত খোলা ([[\App\Modules\Beauty\Services\MembershipRenewals]]) */
+    public const MEMBERSHIP = 'membership';
+
     /** what staff may send by SMS */
     public const PURPOSES = [self::DEPOSIT, self::BALANCE];
 

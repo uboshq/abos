@@ -128,6 +128,11 @@ Schedule::command('retention:run')
     ->hourlyAt(10)
     ->withoutOverlapping();
 
+// ⭐ সদস্যপদের নবায়ন (বিউটি) — সকাল ১০:৩৫-এ: grace পেরোনো বন্ধ, তারপর মেয়াদ সামনে এমনদের পে-লিংক (কোম্পানি চালু না করলে কেবল বন্ধ করার কাজ)
+Schedule::command('beauty:renewals')
+    ->dailyAt('10:35')
+    ->withoutOverlapping();
+
 // ⭐ সার্ভিসের ফাঁক ১২১ — "না" বলা কাজের মনে করানো
 Schedule::command('service:declined-work')
     ->dailyAt('10:30')

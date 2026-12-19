@@ -162,8 +162,14 @@ final class WebOrders
     private function givePrepaid(WebOrder $order): void
     {
         // the engine's own key makes a second call return the first holding (two IPNs, a retry by staff)
+        // ⭐ সদস্যপদের নবায়ন হলে নতুন মেয়াদ পুরোনোটার পরের দিন থেকে ([[MembershipRenewals::startFor()]]); নইলে আজ
+        $renewals = app(\App\Modules\Beauty\Services\MembershipRenewals::class);
+        $start = $order->kind === WebOrder::MEMBERSHIP ? $renewals->startFor($order, CarbonImmutable::today()) : null;
         $holdingId = $this->prepaid->issue((string) $order->kind, $order->plan_id !== null ? (int) $order->plan_id : null, (int) $order->customer_id,
-            (int) $order->branch_id, bcadd((string) $order->total, '0', 4), self::SOURCE, (int) $order->id, 'bwweb:'.$order->id);
+            (int) $order->branch_id, bcadd((string) $order->total, '0', 4), self::SOURCE, (int) $order->id, 'bwweb:'.$order->id, null, $start);
+        if ($start !== null) {
+            $renewals->renewed($order, $holdingId);
+        }
 
         $order->update(['state' => WebOrder::FULFILLED, 'holding_id' => $holdingId, 'fulfilled_at' => now(), 'failed_reason' => null]);
     }

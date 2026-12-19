@@ -39,6 +39,7 @@ $menu = [
         // ⭐ গ্রাহক ধরে রাখা (B4) — মতামত আর হারিয়ে যাওয়া গ্রাহক
         ['label' => 'beauty::menu.reviews', 'icon' => 'star', 'route' => 'beauty.review.index', 'permission' => 'beauty.review.view'],
         ['label' => 'beauty::menu.lapsed', 'icon' => 'megaphone', 'route' => 'beauty.lapsed.index', 'permission' => 'beauty.retention.manage'],
+        ['label' => 'beauty::menu.renewals', 'icon' => 'refresh', 'route' => 'beauty.renewal.index', 'permission' => 'beauty.membership.renewals'],
         ['label' => 'beauty::menu.offers', 'icon' => 'promotion', 'route' => 'beauty.offer.index', 'permission' => 'beauty.offer.manage'],
         // ⭐ আগাম বিক্রির পরিকল্পনা (CRM-এর ভাগ) — বেচা গ্রাহকের পাতা থেকে
         ['label' => 'beauty::menu.prepaid_plans', 'icon' => 'wallet', 'route' => 'beauty.prepaid.plans', 'permission' => 'beauty.price.manage'],
@@ -102,6 +103,8 @@ return [
         'beauty.retention.manage',
         // ⭐ অফার — জন্মদিন/বিবাহবার্ষিকী আর ফেরানো; ফল দেখা আর তালিকা থেকে পাঠানো
         'beauty.offer.manage',
+        // ⭐ সদস্যপদের নবায়ন — ডেস্কের তালিকা আর পে-লিংক পাঠানো
+        'beauty.membership.renewals',
         'beauty.commission.view_own',
         'beauty.commission.view',
         'beauty.commission.approve',
@@ -120,7 +123,7 @@ return [
     'role_templates' => [
         'Beauty Reception' => ['beauty.view', 'beauty.service.view', 'beauty.professional.view', 'beauty.rota.view', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.queue.manage', 'beauty.checkout', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.package.view', 'beauty.package.sell', 'beauty.customer.family'],
         'Stylist / Therapist' => ['beauty.view', 'beauty.service.view', 'beauty.appointment.view', 'beauty.commission.view_own', 'beauty.rota.view'],
-        'Beauty Manager' => ['beauty.view', 'beauty.service.view', 'beauty.service.manage', 'beauty.price.manage', 'beauty.resource.manage', 'beauty.professional.view', 'beauty.professional.manage', 'beauty.rota.view', 'beauty.rota.manage', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.appointment.override', 'beauty.queue.manage', 'beauty.checkout', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.package.view', 'beauty.package.sell', 'beauty.customer.merge', 'beauty.customer.family', 'beauty.review.view', 'beauty.retention.manage', 'beauty.offer.manage', 'beauty.commission.view_own', 'beauty.commission.view', 'beauty.commission.approve', 'beauty.consent.view_sensitive', 'beauty.inspection.manage', 'beauty.report.view', 'beauty.report.prepaid'],
+        'Beauty Manager' => ['beauty.view', 'beauty.service.view', 'beauty.service.manage', 'beauty.price.manage', 'beauty.resource.manage', 'beauty.professional.view', 'beauty.professional.manage', 'beauty.rota.view', 'beauty.rota.manage', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.appointment.override', 'beauty.queue.manage', 'beauty.checkout', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.package.view', 'beauty.package.sell', 'beauty.customer.merge', 'beauty.customer.family', 'beauty.review.view', 'beauty.retention.manage', 'beauty.offer.manage', 'beauty.membership.renewals', 'beauty.commission.view_own', 'beauty.commission.view', 'beauty.commission.approve', 'beauty.consent.view_sensitive', 'beauty.inspection.manage', 'beauty.report.view', 'beauty.report.prepaid'],
         'Franchise Admin' => ['beauty.view', 'beauty.report.view', 'beauty.report.prepaid', 'beauty.franchise.view', 'beauty.franchise.manage', 'beauty.franchise.royalty', 'beauty.inspection.manage'],
         'Beauty Auditor' => ['beauty.view', 'beauty.service.view', 'beauty.professional.view', 'beauty.rota.view', 'beauty.appointment.view', 'beauty.membership.view', 'beauty.package.view', 'beauty.commission.view', 'beauty.franchise.view', 'beauty.report.view', 'beauty.report.prepaid'],
     ],
@@ -215,6 +218,10 @@ return [
         ['key' => 'beauty.retention.rebook', 'label' => 'beauty::settings.retention_rebook', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
         ['key' => 'beauty.retention.greet', 'label' => 'beauty::settings.retention_greet', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
         // ⭐ অফার (CO, ১৯ ডিসেম্বর ২০২৬) — ⛔ ডিফল্ট বন্ধ; ছাড় = শতাংশ আর/বা কুপন-অফারের কোড (Promotion মডিউল); SMS-সম্মতি ছাড়া নয়
+        // ⭐ সদস্যপদের নবায়ন — ⛔ নিজে-চলা SMS ডিফল্ট বন্ধ; grace-এর দিনে পে-লিংক চলে
+        ['key' => 'beauty.renewal.on', 'label' => 'beauty::settings.renewal_on', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
+        ['key' => 'beauty.renewal.days_before', 'label' => 'beauty::settings.renewal_days_before', 'type' => 'integer', 'default' => 7, 'group' => 'beauty'],
+        ['key' => 'beauty.renewal.grace_days', 'label' => 'beauty::settings.renewal_grace_days', 'type' => 'integer', 'default' => 7, 'group' => 'beauty'],
         ['key' => 'beauty.offer.greet.on', 'label' => 'beauty::settings.offer_greet_on', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
         ['key' => 'beauty.offer.greet.days_before', 'label' => 'beauty::settings.offer_greet_days_before', 'type' => 'integer', 'default' => 3, 'group' => 'beauty'],
         ['key' => 'beauty.offer.greet.percent', 'label' => 'beauty::settings.offer_percent', 'type' => 'integer', 'default' => 0, 'group' => 'beauty'],

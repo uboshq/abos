@@ -137,7 +137,7 @@ final class PayLinks
      *
      * @return array{0: PayLink, 1: string}
      */
-    public function openForOrder(WebOrder $order): array
+    public function openForOrder(WebOrder $order, string $purpose = PayLink::ORDER, ?CarbonImmutable $expiresAt = null): array
     {
         if ($this->gateways->choices() === []) {
             throw ValidationException::withMessages(['amount' => __('beauty::pay.refuse.no_gateway')]);
@@ -150,11 +150,11 @@ final class PayLinks
             'appointment_id' => null,
             'web_order_id' => $order->id,
             'customer_id' => $order->customer_id,
-            'purpose' => PayLink::ORDER,
+            'purpose' => in_array($purpose, [PayLink::ORDER, PayLink::MEMBERSHIP], true) ? $purpose : PayLink::ORDER,
             'amount' => bcadd((string) $order->total, '0', 2),
             'currency' => $this->currencyFor((int) $order->branch_id),
             'token_hash' => hash('sha256', $token),
-            'expires_at' => CarbonImmutable::now()->addDays(2),
+            'expires_at' => $expiresAt ?? CarbonImmutable::now()->addDays(2),
         ]);
 
         return [$link, $token];
