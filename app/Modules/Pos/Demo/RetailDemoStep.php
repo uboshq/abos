@@ -134,20 +134,28 @@ final class RetailDemoStep implements DemoStep
         $min = (string) ($plan->min_amount ?? '0');
         $refused = [];
         foreach ($this->emiCandidates($till, $customer, $min) as [$warehouse, $product, $qty, $rate]) {
-            $amount = bcmul($rate, $qty, 2);
+            $bill = fn (array $payments, string $key): array => app(PosService::class)->checkout([
+                'warehouse_id' => $warehouse->id,
+                'customer_id' => $customer?->id,
+                'account_id' => $till->account_id,
+                'payments' => $payments,
+                'narration' => self::EMI_BILL,
+                'idempotency_key' => 'retail-demo-emi-'.$key.'-'.CompanyContext::id().'-'.uniqid(),
+            ], [['product_id' => $product->id, 'qty' => $qty, 'rate' => $rate]]);
             try {
-                DB::transaction(fn () => app(PosService::class)->checkout([
-                    'warehouse_id' => $warehouse->id,
-                    'customer_id' => $customer?->id,
-                    'account_id' => $till->account_id,
-                    'payments' => [
-                        ['payment_method_id' => $card->id, 'amount' => $amount, 'emi_plan_id' => $plan->id],
-                        // ⓘ the VAT and the change - cash, as at the counter
-                        ['payment_method_id' => $cash->id, 'amount' => $amount],
-                    ],
-                    'narration' => self::EMI_BILL,
-                    'idempotency_key' => 'retail-demo-emi-'.CompanyContext::id().'-'.uniqid(),
-                ], [['product_id' => $product->id, 'qty' => $qty, 'rate' => $rate]]));
+                /*
+                 * ⭐ the card pays the bill to the paisa (CO, mgo run of 0888d977a: a cash part for the VAT had to give change, and
+                 *   the counter refused "change needs a cash part"). The bill's own total - VAT, rounding and all - is read from a
+                 *   trial checkout in a savepoint that is always rolled back (nothing of it stays: rows, numbers, after-commit work),
+                 *   then the real bill is one card part of exactly that total, no change.
+                 */
+                $total = $this->trialTotal(fn () => $bill([['payment_method_id' => $cash->id, 'amount' => bcmul(bcmul($rate, $qty, 2), '2', 2)]], 'trial'));
+                if (bccomp($total, $min, 4) < 0) {
+                    $refused[] = 'bill total '.$total.' is below the plan minimum';
+
+                    continue;
+                }
+                DB::transaction(fn () => $bill([['payment_method_id' => $card->id, 'amount' => $total, 'emi_plan_id' => $plan->id]], 'card'));
                 $run->count('retail installments');
 
                 return;
@@ -158,8 +166,24 @@ final class RetailDemoStep implements DemoStep
         $run->note('retail: no EMI bill - '.($refused[0] ?? 'no product with stock and a price that reaches the plan\'s minimum'));
     }
 
+    /** ⓘ the bill's total from a checkout that never stays - its savepoint is rolled back by the exception it ends with */
+    private function trialTotal(\Closure $checkout): string
+    {
+        try {
+            DB::transaction(function () use ($checkout): void {
+                $done = $checkout();
+
+                throw new TrialBill(bcadd((string) $done['invoice']->total, '0', 2));
+            });
+        } catch (TrialBill $trial) {
+            return $trial->total;
+        }
+
+        throw new \LogicException('the trial checkout did not end in its rollback');
+    }
+
     /**
-     * ⓘ products the bill could carry: a price, and stock (in lots for a lot-tracked one, as the checkout takes it) for a quantity
+     * ⓘ products the bill could carry (goods without a piece number): a price, and stock (in lots for a lot-tracked one, as the checkout takes it) for a quantity
      *   that reaches the plan's minimum - the dearest first, so the quantity stays small. A few, the checkout decides.
      *
      * @return list<array{0: Warehouse, 1: Product, 2: string, 3: string}>
@@ -173,7 +197,8 @@ final class RetailDemoStep implements DemoStep
         $lots = app(BatchAllocator::class);
         $prices = app(SalesPrice::class);
         $found = [];
-        $products = Product::query()->where('is_active', true)->orderBy('id')->limit(400)->get()
+        // ⓘ no IMEI/serial goods - the counter asks for the piece's number (CO, mgo run of 0888d977a: the mobile shop's dearest)
+        $products = Product::query()->where('is_active', true)->where('track_serial', false)->orderBy('id')->limit(400)->get()
             ->map(fn (Product $p): array => [$p, (string) $prices->for($customer, $p, today()->toDateString())->price])
             ->filter(fn (array $pr): bool => bccomp($pr[1], '0', 4) > 0)
             ->sortByDesc(fn (array $pr): float => (float) $pr[1]);
