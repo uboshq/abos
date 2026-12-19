@@ -543,6 +543,14 @@ final class ModuleDefinition
         public readonly array $assistantTools = [],
 
         /**
+         * ⭐ গ্রাহকের তথ্যের অনুরোধে এই মডিউলের ভাগ — রপ্তানি আর মোছা ([[HoldsCustomerPersonalData]]; পরিকল্পনা ৪৩, ১৯ ডিসেম্বর ২০২৬)।
+         * ⓘ শেষে, ডিফল্টসহ — নাম ধরে ডাকা প্রতিটা জায়গা অবিকল চলে।
+         *
+         * @var list<class-string<\App\Core\Contracts\HoldsCustomerPersonalData>>
+         */
+        public readonly array $personalData = [],
+
+        /**
          * ⭐ পূর্বাভাসের উৎস — দিন ধরে ইতিহাস ([[ForecastSource]]); হিসাবের নিয়ম একটাই, [[ForecastEngine]]-এ।
          *
          * @var list<class-string<\App\Core\Engines\Forecast\ForecastSource>>
@@ -834,6 +842,7 @@ final class ModuleDefinition
             phoneWidgets: self::validatePhoneWidgets($raw['phone_widgets'] ?? [], $path),
             approvalFallbacks: self::validateApprovalFallbacks($raw['approval_fallbacks'] ?? [], $raw['approvals'] ?? [], $path),
             assistantTools: self::validateImplements($raw['assistant_tools'] ?? [], \App\Core\Engines\Assistant\AssistantTool::class, 'assistant tool', $path),
+            personalData: self::validateImplements($raw['personal_data'] ?? [], \App\Core\Contracts\HoldsCustomerPersonalData::class, 'personal data holder', $path),
             forecasts: self::validateImplements($raw['forecasts'] ?? [], \App\Core\Engines\Forecast\ForecastSource::class, 'forecast source', $path),
             profile: self::validateImplements($raw['profile'] ?? [], \App\Core\Contracts\ContributesToAProfile::class, 'profile provider', $path),
             approvalRules: self::validateApprovalRules(
