@@ -62,7 +62,7 @@ class EveryChangeableRowRemembersWhoChangedItTest extends TestCase
         'App\Modules\Commerce\Models\Cart' => 'ক্রেতার ফেলে যাওয়া কার্টের ছবি — প্রতি চেকআউটে নতুন করে লেখা; টাকা বা মাল নড়ে না, অর্ডার হলে অর্ডারটাই অডিটে',
         'App\Modules\Commerce\Models\WishlistShare' => 'ক্রেতার পছন্দের তালিকা শেয়ারের লিংক — টোকেনটাই গোপন, অডিটে গেলে ফাঁস হত; লেখেন কেবল ক্রেতা নিজে',
         'App\Modules\Commerce\Models\BuyerCode' => 'লগইনের এককালীন কোডের সারি — কেবল HMAC, ১০ মিনিট; সারিতেই কখন, কতবার চেষ্টা, কোন IP; অডিটে গেলে কোডের ছাপ ছড়াত',
-        'App\Modules\Commerce\Models\FlashSaleUse' => 'ফ্ল্যাশ সেলের কোন অর্ডারে কতটা — কেবল যোগ হয়, বদলায় না; অর্ডারটাই অডিটে',
+        'App\Modules\Commerce\Models\FlashSaleUse' => 'ফ্ল্যাশ সেলের কোন অর্ডারে কতটা — কেবল যোগ হয়; একমাত্র বদল অর্ডার বাতিলে একবার released_at, মডেলের updating-এ তালা (বাকি সব বদল থামে); অর্ডারটাই অডিটে',
         'App\Modules\Commerce\Models\FlowRun' => 'নিয়ম চলার খাতা (কোন অর্ডারে কোন নিয়ম কখন) — কেবল যোগ হয়; নিয়ম নিজে অডিটে',
         'App\Modules\Commerce\Models\ShipmentEvent' => 'কুরিয়ারের খবরের খাতা — কেবল যোগ হয়, বদলায় না; চালানের অবস্থা চালানের অডিটে',
         'App\Models\AuditTrail' => 'অডিটের খাতা নিজেকে অডিট করলে প্রতিটা সারি অসীম সারি জন্ম দিত',

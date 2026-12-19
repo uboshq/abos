@@ -20,6 +20,9 @@ class FlashSaleUse extends Model
 {
     use HasPublicId;
 
+    /** ⓘ কেবল যোগ হয়; একমাত্র বদল `released_at`, সেটাই নিজের সময় রাখে */
+    public const UPDATED_AT = null;
+
     protected $table = 'commerce_flash_sale_uses';
 
     protected $fillable = ['flash_sale_line_id', 'online_order_id', 'customer_id', 'qty', 'released_at'];
@@ -27,5 +30,21 @@ class FlashSaleUse extends Model
     protected function casts(): array
     {
         return ['qty' => 'decimal:4', 'released_at' => 'datetime'];
+    }
+
+    /**
+     * ⛔ সেলের ব্যবহার বদলায় না — একটাই বদল চলে: অর্ডার বাতিলে একবার `released_at` বসা ([[FlashSales::release()]]); অঙ্ক, অর্ডার, ক্রেতা
+     * কখনো নয়, আর ছাড়া ব্যবহার আবার ধরা নয় (CO, ২০ ডিসেম্বর ২০২৬; [[AnAppendOnlyLogCannotBeRewrittenTest]])। তাই অডিটের বাইরে।
+     */
+    protected static function booted(): void
+    {
+        static::updating(function (self $use): void {
+            $changed = array_keys($use->getDirty());
+            $releasesOnce = $changed === ['released_at'] && $use->getOriginal('released_at') === null && $use->released_at !== null;
+
+            if (! $releasesOnce) {
+                throw new \LogicException('⛔ ফ্ল্যাশ সেলের ব্যবহার #'.$use->id.' বদলানো যায় না — কেবল বাতিলে একবার ছাড়া হয় (released_at)।');
+            }
+        });
     }
 }
