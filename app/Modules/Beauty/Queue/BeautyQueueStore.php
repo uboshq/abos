@@ -103,7 +103,8 @@ final class BeautyQueueStore implements QueueStore
     public function bookedNear(int $branchId, CarbonImmutable $from, CarbonImmutable $to): array
     {
         return AppointmentLine::query()->whereNotNull('professional_id')
-            ->where('starts_at', '<', $to)->where('ends_at', '>', $from)
+            // ⛔ বুকিংয়ের সময় UTC দেয়ালঘড়িতে রাখা — অ্যাপের ঘড়ি (Asia/Dhaka) সরাসরি দিলে 6 ঘণ্টা সরে যায়
+            ->where('starts_at', '<', $to->utc()->toDateTimeString())->where('ends_at', '>', $from->utc()->toDateTimeString())
             ->whereExists(fn ($q) => $q->from('bw_appointments as a')->whereColumn('a.id', 'bw_appointment_lines.appointment_id')
                 ->where('a.branch_id', $branchId)->whereIn('a.state', self::BOOKED))
             ->distinct()->pluck('professional_id')->map(fn ($id) => (int) $id)->all();
