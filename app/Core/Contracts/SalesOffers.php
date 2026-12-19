@@ -95,6 +95,14 @@ interface SalesOffers
      */
     public function liveReferralReward(): string;
 
+    /**
+     * ⭐ রেফার হয়ে আসা নতুন অতিথির নিজের ছাড় — আজ চালু রেফারেল-কুপনের অফার থেকে তাঁর নামে একবারের কুপন (বিউটি, পরিকল্পনা ৪৫;
+     *   [[\App\Modules\Beauty\Customers\GuestReferrals::welcome()]]); প্রচার বন্ধ বা এমন অফার না থাকলে null।
+     *
+     * @return array{code: string, promotion_id: int}|null
+     */
+    public function issueReferralCoupon(int $customerId): ?array;
+
     /** একটা সারি থেকে একটা অফার তোলা — কাগজটা খসড়া থাকতেই। */
     public function remove(int $offerId, string $sourceType, int $sourceId, int $sourceLineId): void;
 

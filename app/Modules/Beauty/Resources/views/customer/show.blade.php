@@ -94,6 +94,10 @@
                     </dd>
                     <dt class="text-(--color-ink-muted)">{{ __('beauty::guest.referral.brought') }}</dt>
                     <dd class="tabular-nums" data-guest-brought>{{ $referral['brought'] }} · {{ __('beauty::guest.referral.earned') }} {{ \App\Core\Support\Money::format($referral['earned']) }}</dd>
+                    @if (($referral['welcome'] ?? null) !== null)
+                        <dt class="text-(--color-ink-muted)">{{ __('beauty::guest.referral.welcome') }}</dt>
+                        <dd class="font-mono" data-guest-welcome>{{ $referral['welcome'] }} <span class="block font-sans text-xs text-(--color-ink-muted)">{{ __('beauty::guest.referral.welcome_hint') }}</span></dd>
+                    @endif
                 </dl>
                 @if ($referral['by'] === null)
                     @can('customer.update')

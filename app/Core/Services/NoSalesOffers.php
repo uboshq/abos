@@ -134,6 +134,11 @@ final class NoSalesOffers implements SalesOffers
         return '0';
     }
 
+    public function issueReferralCoupon(int $customerId): ?array
+    {
+        return null;
+    }
+
     public function pointsOfMany(array $customerIds): array
     {
         return [];

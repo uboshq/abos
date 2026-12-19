@@ -74,6 +74,9 @@ return [
     'flag_birthday' => 'Birthday :date',
     'flag_first' => 'First visit',
     'referral' => [
+        'welcome' => 'Welcome coupon',
+        'welcome_hint' => 'Goes on the first bill by itself.',
+        'welcome_narration' => 'welcome coupon :code',
         'title' => 'Referral',
         'by' => 'Brought by',
         'brought' => 'Guests this guest brought',

@@ -189,6 +189,12 @@ final class BeautyCheckout
                 }
             }
 
+            // ⭐ রেফারেলের স্বাগত কুপন (পরিকল্পনা ৪৫) — প্রথম বিলে, প্রথম পুরো-দামের সেবার লাইনে; প্রতিষ্ঠানের নামের বিলে নয়
+            $welcome = $corporate === null ? $this->welcomeOn($lines, $booking, $warehouseId, $prepaid, $benefits) : null;
+            if ($welcome !== null) {
+                $lines = $welcome['lines'];
+            }
+
             $last = $mine->count() === $open->count();
             if ($last && $booking->state === BookingFlow::IN_SERVICE) {
                 app(BookingFlow::class)->move((int) $booking->id, BookingFlow::COMPLETED, auth()->id());
@@ -199,6 +205,9 @@ final class BeautyCheckout
             }
             [$invoice, $made] = $this->park($lines, $corporate !== null ? (int) $corporate['account']->customer_id : ($booking->customer_id === null ? null : (int) $booking->customer_id), $warehouseId,
                 $narration, (int) $booking->branch_id, $tips, $tipTotal, $moneyAccountId, 'B-'.$booking->id, ['appointment_id' => $booking->id]);
+            if ($welcome !== null) {
+                $this->seatWelcome($welcome, $invoice);
+            }
             if ($corporate !== null) {
                 app(\App\Modules\Beauty\Customers\CorporateAccounts::class)->charge($corporate['account'], (int) $booking->customer_id, $invoice->fresh() ?? $invoice,
                     (int) $booking->id, BranchClock::today((int) $booking->branch_id));
@@ -446,6 +455,65 @@ final class BeautyCheckout
      * ⓘ ক্যাশিয়ার ধরে রাখা বিল ফেলে দিলে (মোছা বা বাতিল) বুকিংয়ের লাইন আর সেই বিলে বাঁধা থাকে না — আবার বিল করা যায়;
      *   সেই বিলের না-বসা টিপের সারিও যায় (খাতায় কিছু বসেনি, তাই ফেরানোর কিছু নেই)।
      */
+    /**
+     * ⭐ রেফারেলের স্বাগত কুপন — অতিথির না-বসা কুপন থাকলে ([[\App\Modules\Beauty\Customers\GuestReferrals::unusedWelcome()]]) প্রথম
+     *   পুরো-দামের সেবার লাইনে ইঞ্জিনের অঙ্কে দাম কমে (সদস্যের ছাড়ের মতো — বিলের ছাড়ের অনুমোদনে যায় না); কুপনের ব্যবহার বিল রাখার পরে
+     *   ([[seatWelcome()]])। প্রচার বন্ধ, অফার না খাটলে বা অঙ্ক দামের বেশি হলে কিছুই নয়।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @param  array<int, string>  $prepaid
+     * @param  array<int, mixed>  $benefits
+     * @return array{lines: list<array<string, mixed>>, index: int, worth: string, context: array<string, mixed>, welcome: \App\Modules\Beauty\Models\ReferralWelcome}|null
+     */
+    private function welcomeOn(array $lines, Appointment $booking, int $warehouseId, array $prepaid, array $benefits): ?array
+    {
+        $offers = app(\App\Core\Contracts\SalesOffers::class);
+        $welcome = $booking->customer_id === null ? null : app(\App\Modules\Beauty\Customers\GuestReferrals::class)->unusedWelcome((int) $booking->customer_id);
+        if ($welcome === null || ! $offers->enabled() || ! class_exists(\App\Modules\Sales\Services\CounterOffers::class)) {
+            return null;
+        }
+        $guest = \App\Modules\Customer\Models\Customer::query()->find((int) $booking->customer_id);
+        foreach ($lines as $i => $row) {
+            $lineId = (int) ($row['appointment_line_id'] ?? 0);
+            if ($lineId === 0 || isset($prepaid[$lineId]) || isset($benefits[$lineId])) {
+                continue;
+            }
+            $product = Product::query()->find((int) $row['product_id']);
+            if ($product === null) {
+                continue;
+            }
+            $context = app(\App\Modules\Sales\Services\CounterOffers::class)->contextFor($guest, (int) $booking->branch_id, $warehouseId, $product, '1', (string) $row['rate']);
+            $context['coupon_promotion_ids'] = [(int) $welcome->promotion_id];
+            $hit = collect($offers->suggest($context)['eligible'] ?? [])->first(fn (array $r) => (int) $r['id'] === (int) $welcome->promotion_id && ! empty($r['billable']));
+            $worth = $hit === null ? '0' : bcadd((string) $hit['worth'], '0', 4);
+            if (bccomp($worth, '0', 4) <= 0 || bccomp($worth, (string) $row['rate'], 4) > 0) {
+                continue;
+            }
+            $lines[$i]['rate'] = bcsub((string) $row['rate'], $worth, 4);
+            $lines[$i]['narration'] = trim(($row['narration'] ?? '').' '.__('beauty::guest.referral.welcome_narration', ['code' => $welcome->code]));
+
+            return ['lines' => $lines, 'index' => $i, 'worth' => $worth, 'context' => $context, 'welcome' => $welcome];
+        }
+
+        return null;
+    }
+
+    /**
+     * স্বাগত কুপনের ব্যবহার লেখা — প্রচারের কুপন-ডেস্কে (একবার, কার নামে, মেয়াদ সব সেখানে), বিলের সেই লাইনে; অঙ্ক না মিললে থামা।
+     *
+     * @param  array{index: int, worth: string, context: array<string, mixed>, welcome: \App\Modules\Beauty\Models\ReferralWelcome}  $welcome
+     */
+    private function seatWelcome(array $welcome, SalesInvoice $invoice): void
+    {
+        $lineId = (int) ($invoice->lines()->orderBy('id')->pluck('id')->values()[$welcome['index']] ?? 0);
+        $seated = app(\App\Core\Contracts\SalesOffers::class)->redeemCoupon((string) $welcome['welcome']->code, $welcome['context'],
+            SalesInvoice::drillSourceType(), (int) $invoice->id, $lineId);
+        if (bccomp($seated, $welcome['worth'], 4) !== 0) {
+            throw ValidationException::withMessages(['services' => __('sales::offers.changed_while_billing')]);
+        }
+        $welcome['welcome']->forceFill(['sales_invoice_id' => $invoice->id])->save();
+    }
+
     private function freeDeadDrafts(Appointment $booking): void
     {
         $ids = AppointmentLine::query()->where('appointment_id', $booking->id)->whereNotNull('sales_invoice_id')->pluck('sales_invoice_id')
@@ -461,6 +529,11 @@ final class BeautyCheckout
         }
         AppointmentLine::query()->where('appointment_id', $booking->id)->whereIn('sales_invoice_id', $dead)->update(['sales_invoice_id' => null, 'prepaid_pick' => null]);
         Tip::unposted()->whereIn('sales_invoice_id', $dead)->whereNull('voucher_id')->delete();
+        // ⓘ মরা বিলের স্বাগত কুপন ফেরে — অফারের ব্যবহার উল্টে, অতিথির কুপন আবার না-বসা (পরিকল্পনা ৪৫)
+        foreach (\App\Modules\Beauty\Models\ReferralWelcome::query()->whereIn('sales_invoice_id', $dead)->get() as $w) {
+            app(\App\Core\Contracts\SalesOffers::class)->reverseAll(SalesInvoice::drillSourceType(), (int) $w->sales_invoice_id);
+            $w->forceFill(['sales_invoice_id' => null])->save();
+        }
         if (in_array((int) $booking->sales_invoice_id, $dead, true)) {
             $booking->forceFill(['sales_invoice_id' => null])->save();
         }

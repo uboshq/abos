@@ -74,6 +74,9 @@ return [
     'flag_birthday' => 'জন্মদিন :date',
     'flag_first' => 'প্রথমবার',
     'referral' => [
+        'welcome' => 'স্বাগত কুপন',
+        'welcome_hint' => 'প্রথম বিলে নিজে বসবে।',
+        'welcome_narration' => 'স্বাগত কুপন :code',
         'title' => 'রেফারেল',
         'by' => 'কে নিয়ে এলেন',
         'brought' => 'ইনি কতজনকে এনেছেন',

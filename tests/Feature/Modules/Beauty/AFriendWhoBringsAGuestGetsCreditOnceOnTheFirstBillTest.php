@@ -43,6 +43,7 @@ use Tests\TestCase;
  * - "কে নিয়ে এলেন" ফোন দিয়ে — অতিথির পাতায় বা নতুন বুকিংয়ে — প্রথম পাকা বিলের আগে, একবারই; নিজেকে বা যাঁকে নিজে এনেছেন তাঁকে নয়;
  * - প্রচারে চালু রেফারেল-অফার না থাকলে কিছু নয়; থাকলে নতুন অতিথির প্রথম পাকা বিলে বন্ধুর নামে অফারের অঙ্কে স্টোর-ক্রেডিট কার্ড, একবারই —
  *   বিল দুবার নিশ্চিত হলে বা দ্বিতীয় বিলে আর নয়;
+ * - নতুন অতিথির নিজের ছাড়: প্রচারের রেফারেল-কুপন থেকে তাঁর নামে একবারের কুপন, প্রথম বিলে নিজে বসে; প্রচার বন্ধ হলে কিছুই নয়;
  * - অতিথির পাতায় কে আনলেন, কতজনকে এনেছেন, কত পেলেন।
  */
 final class AFriendWhoBringsAGuestGetsCreditOnceOnTheFirstBillTest extends TestCase
@@ -94,12 +95,12 @@ final class AFriendWhoBringsAGuestGetsCreditOnceOnTheFirstBillTest extends TestC
         return $invoice;
     }
 
-    /** ⓘ প্রচারের রেফারেল-অফার, চালু — যিনি নিয়ে এলেন তিনি `$reward` টাকা পান (Promotion-এর নিজের টেস্টের একই পথ) */
-    private function referralOffer(int $reward): Promotion
+    /** ⓘ প্রচারের রেফারেল-অফার, চালু — যিনি নিয়ে এলেন তিনি `$reward` টাকা পান (Promotion-এর নিজের টেস্টের একই পথ); কুপন-ধরন হলে নতুন অতিথি ১০% */
+    private function referralOffer(int $reward, PromotionType $type = PromotionType::PERCENT_DISCOUNT): Promotion
     {
         $offer = new Promotion(['name_en' => 'Bring a friend', 'starts_on' => CarbonImmutable::today()->subDay(), 'ends_on' => CarbonImmutable::today()->addMonth()]);
-        $offer->code = 'PROM-REF-BW';
-        $offer->type = PromotionType::PERCENT_DISCOUNT;
+        $offer->code = 'PROM-REF-BW-'.$type->value;
+        $offer->type = $type;
         $offer->status = PromotionStatus::DRAFT;
         $offer->combines = PromotionCombines::BEST;
         $offer->created_by = $this->owner->id;
@@ -191,5 +192,38 @@ final class AFriendWhoBringsAGuestGetsCreditOnceOnTheFirstBillTest extends TestC
         $this->assertSame(1, $cards());
 
         $this->assertSame(['brought' => 2, 'earned' => '300.0000'], array_intersect_key($referrals->forGuest($rima->fresh()), ['brought' => 0, 'earned' => 0]));
+    }
+
+    public function test_the_new_guest_gets_a_one_time_coupon_from_the_promotion_that_goes_on_the_first_bill_by_itself(): void
+    {
+        $rima = $this->guest('01719000681', 'Rima REF3');
+        $lina = $this->guest('01719000682', 'Lina REF3');
+        $tania = $this->guest('01719000683', 'Tania REF3');
+        $referrals = app(GuestReferrals::class);
+        $this->referralOffer(0, PromotionType::COUPON);
+
+        $referrals->setReferrer($lina, '01719000681');
+        $welcome = \App\Modules\Beauty\Models\ReferralWelcome::query()->where('customer_id', $lina->id)->sole();
+        $coupon = \App\Modules\Promotion\Models\PromotionCoupon::query()->where('code', $welcome->code)->sole();
+        $this->assertSame($lina->id, (int) $coupon->customer_id, 'the coupon is in the new guest\'s name');
+        $this->assertSame(1, (int) $coupon->max_uses);
+        $this->get(route('beauty.customer.show', $lina->public_id))->assertOk()->assertSee($welcome->code);
+
+        // ⓘ প্রথম বিল — সেবার লাইনে ৮০০-র ১০% = ৮০ কম, কুপন একবার খরচ
+        $first = $this->paidBill($lina, 11);
+        $this->assertSame('720.0000', bcadd((string) $first->lines()->orderBy('id')->value('rate'), '0', 4));
+        $this->assertSame((int) $first->id, (int) $welcome->fresh()->sales_invoice_id);
+        $this->assertSame(1, (int) $coupon->fresh()->used_count);
+
+        // ⓘ দ্বিতীয় বিল — আর নয়
+        $second = $this->paidBill($lina, 14);
+        $this->assertSame('800.0000', bcadd((string) $second->lines()->orderBy('id')->value('rate'), '0', 4));
+        $this->get(route('beauty.customer.show', $lina->public_id))->assertOk()->assertDontSee('data-guest-welcome', false);
+
+        // ⓘ প্রচার বন্ধ — কুপন নেই
+        app(SettingsService::class)->set('promotion.enabled', false);
+        $referrals->setReferrer($tania, '01719000681');
+        $this->assertSame(0, \App\Modules\Beauty\Models\ReferralWelcome::query()->where('customer_id', $tania->id)->count());
+        $this->assertSame('800.0000', bcadd((string) $this->paidBill($tania, 16)->lines()->orderBy('id')->value('rate'), '0', 4));
     }
 }

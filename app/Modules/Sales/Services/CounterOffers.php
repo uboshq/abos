@@ -227,6 +227,17 @@ final class CounterOffers
     /**
      * @return array<string, mixed>
      */
+    /**
+     * ⭐ ইঞ্জিনের সারি-প্রসঙ্গ, বিলের বাইরে থেকে — যেমন বিউটির বিল রাখার আগে কুপনের অঙ্ক জানতে
+     *   ([[\App\Modules\Beauty\Services\BeautyCheckout]]; পরিকল্পনা ৪৫)। [[context()]]-এর একই ঘর।
+     *
+     * @return array<string, mixed>
+     */
+    public function contextFor(?Customer $customer, ?int $branchId, ?int $warehouseId, Product $product, string $qty, string $rate): array
+    {
+        return $this->context($customer, $branchId, $warehouseId, $product, $qty, $rate);
+    }
+
     private function context(?Customer $customer, ?int $branchId, ?int $warehouseId, Product $product, string $qty, string $rate): array
     {
         return [

@@ -11,6 +11,7 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Modules\Beauty\Imports\ImportCells;
 use App\Modules\Beauty\Models\ReferralReward;
+use App\Modules\Beauty\Models\ReferralWelcome;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Sales\Models\SalesInvoice;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -54,8 +55,36 @@ final class GuestReferrals
         }
 
         $guest->forceFill(['referred_by_id' => $referrer->id])->save();
+        $this->welcome($guest);
 
         return $referrer;
+    }
+
+    /**
+     * ⭐ নতুন অতিথির নিজের ছাড় (CO, ১৯ ডিসেম্বর ২০২৬) — প্রচারের চালু রেফারেল-কুপন থেকে তাঁর নামে একবারের কুপন
+     *   ([[SalesOffers::issueReferralCoupon()]]); প্রথম বিউটি বিলে নিজে বসে ([[\App\Modules\Beauty\Services\BeautyCheckout::billBooking()]])।
+     * ⓘ প্রচার বন্ধ বা এমন অফার নেই = কিছুই নয়; একজনের জন্য একবারই।
+     */
+    public function welcome(Customer $guest): ?ReferralWelcome
+    {
+        if ($guest->referred_by_id === null || ReferralWelcome::query()->where('customer_id', $guest->id)->exists()) {
+            return null;
+        }
+        $coupon = app(SalesOffers::class)->issueReferralCoupon((int) $guest->id);
+
+        return $coupon === null ? null : ReferralWelcome::query()->create([
+            'customer_id' => $guest->id, 'promotion_id' => $coupon['promotion_id'], 'code' => $coupon['code'],
+        ]);
+    }
+
+    /** অতিথির এখনো-না-বসা কুপন — কেবল প্রথম পাকা বিলের আগে */
+    public function unusedWelcome(int $customerId): ?ReferralWelcome
+    {
+        if ($this->postedBills($customerId)->exists()) {
+            return null;
+        }
+
+        return ReferralWelcome::query()->where('customer_id', $customerId)->whereNull('sales_invoice_id')->first();
     }
 
     /**
@@ -108,7 +137,7 @@ final class GuestReferrals
     /**
      * অতিথির পাতার জন্য — কে নিয়ে এলেন, তিনি নিজে কতজনকে এনেছেন, আর তাতে কত ক্রেডিট পেয়েছেন।
      *
-     * @return array{by: ?Customer, brought: int, earned: string}
+     * @return array{by: ?Customer, brought: int, earned: string, welcome: ?string}
      */
     public function forGuest(Customer $guest): array
     {
@@ -119,6 +148,7 @@ final class GuestReferrals
                 ? Customer::query()->withoutGlobalScopes()->where('company_id', $company)->find((int) $guest->referred_by_id) : null,
             'brought' => Customer::query()->withoutGlobalScopes()->where('company_id', $company)->where('referred_by_id', $guest->id)->count(),
             'earned' => bcadd((string) ReferralReward::query()->where('referrer_customer_id', $guest->id)->sum('amount'), '0', 4),
+            'welcome' => $this->unusedWelcome((int) $guest->id)?->code,
         ];
     }
 

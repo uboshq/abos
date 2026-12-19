@@ -197,6 +197,30 @@ final class PromotionSalesOffers implements SalesOffers
         return bcadd((string) ($most ?? '0'), '0', 4);
     }
 
+    /**
+     * ⓘ আজ চালু কুপন-ধরনের অফার, রেফারেলের দরজাসহ — অতিথির নামে বাঁধা, একবারের কুপন ([[CouponDesk::issue()]]); না থাকলে null।
+     *   খাটানোর সময় অফারের দরজা আবার দেখে: রেফার হয়ে আসা ক্রেতার প্রথম বিল ([[Promotion::gatesFit()]])।
+     */
+    public function issueReferralCoupon(int $customerId): ?array
+    {
+        if (! $this->enabled()) {
+            return null;
+        }
+
+        $offer = Promotion::query()->where('company_id', CompanyContext::id())->liveOn(now())
+            ->where('type', \App\Modules\Promotion\Support\PromotionType::COUPON->value)
+            ->whereIn('id', \App\Modules\Promotion\Models\PromotionCondition::query()
+                ->where('kind', \App\Modules\Promotion\Support\ConditionKind::REFERRAL->value)->select('promotion_id'))
+            ->orderBy('id')->first();
+        if ($offer === null) {
+            return null;
+        }
+
+        $coupon = app(CouponDesk::class)->issue($offer, 1, null, ['max_uses' => 1, 'max_uses_per_customer' => 1, 'customer_id' => $customerId])->first();
+
+        return $coupon === null ? null : ['code' => (string) $coupon->code, 'promotion_id' => (int) $offer->id];
+    }
+
     public function carryOrderCoupons(array $orderIds, int $invoiceId, string $room): void
     {
         app(CouponDesk::class)->carryToBill($orderIds, $invoiceId, $room);
