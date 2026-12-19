@@ -93,6 +93,7 @@ final class MyDayController extends Controller
                 ->whereBetween('created_at', [$today->startOfDay()->utc()->format('Y-m-d H:i:s'), $today->endOfDay()->utc()->format('Y-m-d H:i:s')])->get(),
                 fn (Tip $t) => (string) $t->amount),
             'month' => $this->commission->own((int) $me->id, $today->format('Y-m')),
+            'target' => $this->commission->target((int) $me->id, $today->format('Y-m')),
         ]);
     }
 

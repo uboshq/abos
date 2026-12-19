@@ -49,6 +49,7 @@ return [
     'active' => 'চালু',
     'person_rates' => 'প্রত্যেকের হার',
     'f' => [
+        'target_progress' => 'লক্ষ্যের কতটা',
         'professional' => 'কর্মী', 'engagement' => 'ধরন', 'sales' => 'বিক্রি', 'bonus' => 'বোনাস', 'tips' => 'টিপ', 'freelance' => 'ফ্রিল্যান্স',
         'rent' => 'চেয়ার-ভাড়া', 'total' => 'মোট', 'open' => 'খোলা', 'source' => 'উৎস', 'ref' => 'সূত্র', 'base' => 'ভিত্তি', 'amount' => 'টাকা',
         'state' => 'অবস্থা', 'paid_ref' => 'কীসে দেওয়া', 'date' => 'তারিখ', 'name' => 'পরিকল্পনার নাম', 'service' => 'সেবা', 'product' => 'পণ্য',

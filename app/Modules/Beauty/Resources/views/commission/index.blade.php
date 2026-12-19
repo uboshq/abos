@@ -14,6 +14,9 @@
         ['key' => 'freelance', 'label' => __('beauty::commission.f.freelance'), 'numeric' => true, 'width' => '8rem', 'total' => 'money', 'render' => fn ($r) => $money($r->freelance)],
         ['key' => 'rent', 'label' => __('beauty::commission.f.rent'), 'numeric' => true, 'width' => '8rem', 'total' => 'money', 'render' => fn ($r) => $money($r->rent)],
         ['key' => 'total', 'label' => __('beauty::commission.f.total'), 'numeric' => true, 'width' => '9rem', 'total' => 'money', 'render' => fn ($r) => $money($r->total)],
+        ['key' => 'target', 'label' => __('beauty::commission.f.target_progress'), 'width' => '10rem',
+         'render' => fn ($r) => ($t = $targets[$r->professional_id] ?? null) === null ? '—'
+            : new HtmlString('<span data-commission-target class="tabular-nums">'.e($t['percent']).'% · ৳'.e($money($t['target'])).'</span>'.($t['met'] ? ' <span class="text-(--color-ink-muted)">✓</span>' : ''))],
         ['key' => 'open_lines', 'label' => __('beauty::commission.f.open'), 'width' => '6rem', 'render' => fn ($r) => (int) $r->open_lines > 0 ? (string) (int) $r->open_lines : '—'],
     ];
 @endphp

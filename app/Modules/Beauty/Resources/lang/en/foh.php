@@ -160,6 +160,7 @@ return [
         'month' => 'This month so far',
         'commission' => 'My commission',
         'pool_tips' => 'My share of the tip pool',
+        'target' => 'Month target', 'target_met' => 'Target reached — bonus ৳:bonus at month close', 'target_left' => '৳:left more for a ৳:bonus bonus',
         'today' => 'Today',
         'next' => 'Next guest',
         'allergy' => 'Has an allergy',
