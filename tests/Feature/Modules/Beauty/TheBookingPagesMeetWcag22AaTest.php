@@ -45,14 +45,14 @@ final class TheBookingPagesMeetWcag22AaTest extends TestCase
         CompanyContext::set($company->id, $this->branch->id);
         app(SettingsService::class)->set('beauty.enabled', true);
 
-        $this->brand = Brand::query()->create(['company_id' => $company->id, 'name_en' => 'Glow Studio', 'booking_slug' => 'glow', 'active' => true, 'accent' => '#ffcc00']);
+        $this->brand = Brand::query()->forceCreate(['company_id' => $company->id, 'name_en' => 'Glow Studio', 'booking_slug' => 'glow', 'active' => true, 'accent' => '#ffcc00']);
         $week = array_fill_keys(array_map('strval', range(0, 6)), [['09:00', '18:00']]);
-        BranchProfile::query()->create(['company_id' => $company->id, 'branch_id' => $this->branch->id, 'brand_id' => $this->brand->id,
+        BranchProfile::query()->forceCreate(['company_id' => $company->id, 'branch_id' => $this->branch->id, 'brand_id' => $this->brand->id,
             'opens' => json_encode($week), 'booking_lead_min' => 60, 'booking_horizon_days' => 30]);
-        $this->cut = Service::query()->create(['company_id' => $company->id, 'code' => 'CUT', 'name_en' => 'Hair cut', 'duration_min' => 45, 'price' => '1000', 'online_bookable' => true]);
-        $pro = Professional::query()->create(['company_id' => $company->id, 'display_name' => 'Nadia', 'home_branch_id' => $this->branch->id, 'online_visible' => true]);
+        $this->cut = Service::query()->forceCreate(['company_id' => $company->id, 'code' => 'CUT', 'name_en' => 'Hair cut', 'duration_min' => 45, 'price' => '1000', 'online_bookable' => true]);
+        $pro = Professional::query()->forceCreate(['company_id' => $company->id, 'display_name' => 'Nadia', 'home_branch_id' => $this->branch->id, 'online_visible' => true]);
         $this->day = CarbonImmutable::now('Asia/Dhaka')->addDays(2)->startOfDay();
-        Shift::query()->create(['company_id' => $company->id, 'professional_id' => $pro->id, 'branch_id' => $this->branch->id,
+        Shift::query()->forceCreate(['company_id' => $company->id, 'professional_id' => $pro->id, 'branch_id' => $this->branch->id,
             'date' => $this->day->toDateString(), 'start' => '10:00', 'end' => '13:00']);
     }
 

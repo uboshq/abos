@@ -36,8 +36,8 @@ final class ABrandsBookingPagesInstallAsAnAppTest extends TestCase
         CompanyContext::set($company->id, $branch->id);
         app(SettingsService::class)->set('beauty.enabled', true);
 
-        $this->brand = Brand::query()->create(['company_id' => $company->id, 'name_en' => 'Glow Studio', 'booking_slug' => 'glow', 'active' => true, 'accent' => '#0F766E']);
-        BranchProfile::query()->create(['company_id' => $company->id, 'branch_id' => $branch->id, 'brand_id' => $this->brand->id,
+        $this->brand = Brand::query()->forceCreate(['company_id' => $company->id, 'name_en' => 'Glow Studio', 'booking_slug' => 'glow', 'active' => true, 'accent' => '#0F766E']);
+        BranchProfile::query()->forceCreate(['company_id' => $company->id, 'branch_id' => $branch->id, 'brand_id' => $this->brand->id,
             'opens' => json_encode(array_fill_keys(array_map('strval', range(0, 6)), [['09:00', '18:00']])), 'booking_lead_min' => 60, 'booking_horizon_days' => 30]);
     }
 

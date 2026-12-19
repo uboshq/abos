@@ -60,7 +60,7 @@ final class AGuestRepliesOneOrTwoOnWhatsAppAndTheBookingFollowsTest extends Test
             'last_check_ok' => true, 'last_checked_at' => now()]);
 
         $this->customer = app(CustomerByPhone::class)->forPhone((int) $this->company->id, '01719800051', 'Sadia', $this->branch);
-        $this->cut = Service::query()->create(['company_id' => $this->company->id, 'code' => 'CUT', 'name_en' => 'Hair cut', 'duration_min' => 45, 'price' => '1000']);
+        $this->cut = Service::query()->forceCreate(['company_id' => $this->company->id, 'code' => 'CUT', 'name_en' => 'Hair cut', 'duration_min' => 45, 'price' => '1000']);
     }
 
     public function test_one_confirms_two_cancels_and_one_message_acts_once(): void

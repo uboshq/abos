@@ -51,14 +51,14 @@ final class AMergedCustomerSeesEveryBookingAndAMovedDepositCountsOnceTest extend
         CompanyContext::set($company->id, $this->branch->id);
         app(SettingsService::class)->set('beauty.enabled', true);
 
-        $brand = Brand::query()->create(['company_id' => $company->id, 'name_en' => 'Glow Studio', 'booking_slug' => 'glow', 'active' => true]);
+        $brand = Brand::query()->forceCreate(['company_id' => $company->id, 'name_en' => 'Glow Studio', 'booking_slug' => 'glow', 'active' => true]);
         $week = array_fill_keys(array_map('strval', range(0, 6)), [['09:00', '18:00']]);
-        BranchProfile::query()->create(['company_id' => $company->id, 'branch_id' => $this->branch->id, 'brand_id' => $brand->id,
+        BranchProfile::query()->forceCreate(['company_id' => $company->id, 'branch_id' => $this->branch->id, 'brand_id' => $brand->id,
             'opens' => json_encode($week), 'booking_lead_min' => 60, 'booking_horizon_days' => 30, 'cancel_window_min' => 240]);
-        $this->cut = Service::query()->create(['company_id' => $company->id, 'code' => 'CUT', 'name_en' => 'Hair cut', 'duration_min' => 45, 'price' => '1000', 'online_bookable' => true]);
-        $pro = Professional::query()->create(['company_id' => $company->id, 'display_name' => 'Nadia', 'home_branch_id' => $this->branch->id, 'online_visible' => true]);
+        $this->cut = Service::query()->forceCreate(['company_id' => $company->id, 'code' => 'CUT', 'name_en' => 'Hair cut', 'duration_min' => 45, 'price' => '1000', 'online_bookable' => true]);
+        $pro = Professional::query()->forceCreate(['company_id' => $company->id, 'display_name' => 'Nadia', 'home_branch_id' => $this->branch->id, 'online_visible' => true]);
         $this->day = CarbonImmutable::now('Asia/Dhaka')->addDays(2)->startOfDay();
-        Shift::query()->create(['company_id' => $company->id, 'professional_id' => $pro->id, 'branch_id' => $this->branch->id,
+        Shift::query()->forceCreate(['company_id' => $company->id, 'professional_id' => $pro->id, 'branch_id' => $this->branch->id,
             'date' => $this->day->toDateString(), 'start' => '10:00', 'end' => '15:00']);
     }
 
@@ -85,7 +85,7 @@ final class AMergedCustomerSeesEveryBookingAndAMovedDepositCountsOnceTest extend
     {
         $mine = $this->book('01719800043');
         Appointment::query()->whereKey($mine->id)->update(['deposit_due' => '200', 'deposit_paid' => '200']);
-        $link = PayLink::query()->create(['company_id' => $mine->company_id, 'branch_id' => $mine->branch_id, 'appointment_id' => $mine->id,
+        $link = PayLink::query()->forceCreate(['company_id' => $mine->company_id, 'branch_id' => $mine->branch_id, 'appointment_id' => $mine->id,
             'customer_id' => $mine->customer_id, 'purpose' => PayLink::DEPOSIT, 'amount' => '200.00', 'currency' => 'BDT',
             'token_hash' => hash('sha256', Str::random(40)), 'expires_at' => now()->addDays(7), 'paid_at' => now()]);
 

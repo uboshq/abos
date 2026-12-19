@@ -57,11 +57,11 @@ final class AnOldSalonsFutureBookingsComeInThroughTheBookingEngineTest extends T
         $this->actingAs($owner->fresh());
 
         $week = array_fill_keys(array_map('strval', range(0, 6)), [['09:00', '18:00']]);
-        BranchProfile::query()->create(['company_id' => $company->id, 'branch_id' => $branch->id, 'opens' => json_encode($week), 'timezone' => 'Asia/Dhaka']);
-        Service::query()->create(['company_id' => $company->id, 'code' => 'CUT', 'name_en' => 'Hair cut', 'duration_min' => 45, 'price' => '1000']);
-        $pro = Professional::query()->create(['company_id' => $company->id, 'display_name' => 'Nadia', 'home_branch_id' => $branch->id]);
+        BranchProfile::query()->forceCreate(['company_id' => $company->id, 'branch_id' => $branch->id, 'opens' => json_encode($week), 'timezone' => 'Asia/Dhaka']);
+        Service::query()->forceCreate(['company_id' => $company->id, 'code' => 'CUT', 'name_en' => 'Hair cut', 'duration_min' => 45, 'price' => '1000']);
+        $pro = Professional::query()->forceCreate(['company_id' => $company->id, 'display_name' => 'Nadia', 'home_branch_id' => $branch->id]);
         $this->day = CarbonImmutable::now('Asia/Dhaka')->addDays(3)->startOfDay();
-        Shift::query()->create(['company_id' => $company->id, 'professional_id' => $pro->id, 'branch_id' => $branch->id,
+        Shift::query()->forceCreate(['company_id' => $company->id, 'professional_id' => $pro->id, 'branch_id' => $branch->id,
             'date' => $this->day->toDateString(), 'start' => '10:00', 'end' => '16:00']);
         Customer::query()->orderBy('id')->firstOrFail()->forceFill(['phone' => '01799900021'])->save();
     }
