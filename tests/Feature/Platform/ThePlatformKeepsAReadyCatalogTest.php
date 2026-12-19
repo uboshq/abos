@@ -11,6 +11,8 @@ use App\Core\Platform\Catalog\CatalogDesk;
 use App\Core\Platform\Catalog\CatalogModel;
 use App\Core\Platform\Catalog\CatalogVersion;
 use App\Core\Platform\Catalog\StartingGadgetList;
+use App\Core\Platform\Catalog\StartingGadgetMore;
+use App\Core\Platform\Catalog\StartingProductTypes;
 use App\Core\Platform\Models\PlatformEvent;
 use App\Core\Platform\PlatformRole;
 use App\Core\Services\CompanyProvisioner;
@@ -47,11 +49,25 @@ final class ThePlatformKeepsAReadyCatalogTest extends TestCase
     {
         $this->artisan('platform:catalog-seed')->assertSuccessful();
 
-        $this->assertSame(count(StartingGadgetList::CATEGORIES), CatalogCategory::query()->count());
-        $this->assertSame(count(StartingGadgetList::BRANDS), CatalogBrand::query()->count());
+        // ⓘ the seed lands the starting list, the gadget list filled out (StartingGadgetMore, 18 Dec 2026) and the product-type heads
+        //   over them (StartingProductTypes::PARENTS, a head only where one of its kinds landed) - each name once (km1, 20 Dec)
+        $categories = [];
+        foreach ([...StartingGadgetList::CATEGORIES, ...StartingGadgetMore::CATEGORIES] as [$en]) {
+            $categories[$en] = true;
+        }
+        foreach (StartingProductTypes::PARENTS as [$head, , , $children]) {
+            foreach (StartingGadgetMore::CATEGORIES as [$more, , $under]) {
+                $under === $head && $children[] = $more;
+            }
+            if (array_intersect($children, array_keys($categories)) !== []) {
+                $categories[$head] = true;
+            }
+        }
+        $this->assertSame(count($categories), CatalogCategory::query()->count());
+        $this->assertSame(count(array_unique(array_map('strtolower', [...StartingGadgetList::BRANDS, ...StartingGadgetMore::BRANDS]))), CatalogBrand::query()->count());
         // ⭐ শুরুর তালিকা + ভেরিয়েন্টের তালিকা (এক্সচেঞ্জের পুরনো মডেলসহ) — একই ব্র্যান্ড-মডেল একবারই ([[StartingVariants]])
         $keys = [];
-        foreach (StartingGadgetList::MODELS as [$brand, , $name]) {
+        foreach ([...StartingGadgetList::MODELS, ...StartingGadgetMore::MODELS] as [$brand, , $name]) {
             $keys[strtolower($brand.'|'.$name)] = true;
         }
         foreach (\App\Core\Platform\Catalog\StartingVariants::rows() as $row) {

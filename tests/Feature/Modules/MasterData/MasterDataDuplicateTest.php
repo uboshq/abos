@@ -86,12 +86,16 @@ class MasterDataDuplicateTest extends TestCase
         );
     }
 
-    /** ★ ঘোষণা সত্যিই রেজিস্ট্রিতে পৌঁছেছে — Brand declared, CostCenter এখনো নয়। */
-    public function test_the_masterlist_masters_are_declared_but_costcenter_waits(): void
+    /**
+     * ★ ঘোষণা সত্যিই রেজিস্ট্রিতে পৌঁছেছে — Brand, আর CostCenter-ও।
+     * ⓘ CostCenter-এর অপেক্ষা শেষ: Accounts/module.php-এ তার নকল-পাহারা বসেছে (727a706f7, 582dcc4ee — ১৯ ডিসেম্বর ২০২৬), একবারই।
+     */
+    public function test_the_masterlist_masters_and_costcenter_are_declared(): void
     {
         $declared = app(DuplicationRegistry::class)->declaredModels();
 
         $this->assertContains(Brand::class, $declared, 'Brand ঘোষণা রেজিস্ট্রিতে পৌঁছায়নি — দরজা চুপচাপ খোলা।');
-        $this->assertNotContains(CostCenter::class, $declared, 'CostCenter এখনো Accounts/module.php-এ ঘোষণার অপেক্ষায়।');
+        $this->assertContains(CostCenter::class, $declared, 'CostCenter-এর ঘোষণা Accounts/module.php থেকে রেজিস্ট্রিতে পৌঁছায়নি।');
+        $this->assertSame(1, count(array_filter($declared, fn (string $m): bool => $m === CostCenter::class)), 'CostCenter-এর ঘোষণা দুইবার।');
     }
 }

@@ -131,7 +131,12 @@ final class ABusinessKindSetsUpTheRestTest extends TestCase
         $this->assertContains('hr', $plan['modules_on']);
         $this->assertSame(['from' => false, 'to' => true], $plan['settings']['inventory.lots_always']);
         $this->assertContains('Delivery', $plan['roles']);
-        $this->assertContains('Field Sales', $plan['roles']);
+        // ⓘ every company starts with the module templates' roles (CompanyProvisioner::grantAccess → PermissionSyncer::sync), Field
+        //   Sales among them - so the preview lists exactly the distributor's roles the company still lacks, and only those (km1, 20 Dec)
+        $have = Role::query()->where('company_id', $company->id)->pluck('name')->map(fn ($n): string => (string) $n)->all();
+        $this->assertContains('Field Sales', $have, 'a new company starts without the template roles');
+        $this->assertNotContains('Field Sales', $plan['roles'], '⛔ the preview offers a role the company has already');
+        $this->assertSame(array_values(array_diff(BusinessKinds::get('distributor')['roles'], $have)), $plan['roles']);
         $this->assertNotContains('Manager', $plan['roles'], 'the company has a Manager already');
         $this->assertSame($events, PlatformEvent::query()->count(), '⛔ the preview wrote to the log');
         $this->assertTrue($this->setting($company->fresh(), 'pos.enabled'), '⛔ the preview switched a module');
