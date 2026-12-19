@@ -45,14 +45,35 @@ final class BeautyPrepaidStore implements PrepaidStore
         return $id === null ? null : (int) $id;
     }
 
-    public function covers(Holding $holding, ?int $serviceId): bool
+    public function covers(Holding $holding, ?int $serviceId, ?int $productId = null): bool
     {
+        $key = self::lineKey($serviceId, $productId);
+
         return match ($holding->kind) {
-            Holding::WALLET => true,
-            Holding::PACKAGE => $serviceId !== null
-                && (int) (((array) Package::query()->whereKey($holding->id)->value('lines'))[(string) $serviceId] ?? 0) > 0,
+            Holding::WALLET => $productId === null,
+            Holding::PACKAGE => $key !== null
+                && (int) ($this->packageLines($holding->id)[$key] ?? 0) > 0,
             default => false,
         };
+    }
+
+    /** ⓘ প্যাকেজের সারির চাবি — সেবা "<id>", পণ্য "p<id>" ([[PlanBuilder::key()]]) */
+    private static function lineKey(?int $serviceId, ?int $productId): ?string
+    {
+        return match (true) {
+            $productId !== null => PlanBuilder::key(PlanBuilder::PRODUCT, $productId),
+            $serviceId !== null => (string) $serviceId,
+            default => null,
+        };
+    }
+
+    /** @return array<string, mixed> */
+    private function packageLines(int $packageId): array
+    {
+        $lines = Package::query()->whereKey($packageId)->value('lines');
+        $lines = is_string($lines) ? json_decode($lines, true) : $lines;
+
+        return is_array($lines) ? $lines : [];
     }
 
     public function mayUse(Holding $holding, int $customerId): bool
@@ -78,7 +99,7 @@ final class BeautyPrepaidStore implements PrepaidStore
         $use = PrepaidUse::query()->create([
             'holding_kind' => $line->kind, 'holding_id' => $line->holdingId, 'reason' => $line->reason,
             'customer_id' => $line->customerId, 'branch_id' => $line->branchId, 'revenue_branch_id' => $line->revenueBranchId,
-            'service_id' => $line->serviceId, 'units' => $line->units, 'value' => $line->value,
+            'service_id' => $line->serviceId, 'product_id' => $line->productId, 'units' => $line->units, 'value' => $line->value,
             'source_type' => $line->sourceType, 'source_id' => $line->sourceId, 'reversal_of' => $line->reversalOf,
             'idempotency_key' => $line->idempotencyKey, 'voucher_id' => $line->voucherId, 'used_by' => $line->by, 'note' => $line->note,
             'net' => $line->net, 'vat' => $line->vat, 'vat_account_id' => $line->vatAccountId,
@@ -91,8 +112,8 @@ final class BeautyPrepaidStore implements PrepaidStore
         if ($line->kind === Holding::PACKAGE && $line->units !== 0) {
             $lines = (array) $row->lines;
 
-            if ($line->serviceId !== null) {
-                $lines[(string) $line->serviceId] = (int) ($lines[(string) $line->serviceId] ?? 0) - $line->units;
+            if (($key = self::lineKey($line->serviceId, $line->productId)) !== null) {
+                $lines[$key] = (int) ($lines[$key] ?? 0) - $line->units;
             }
 
             $row->lines = $lines;
@@ -118,6 +139,7 @@ final class BeautyPrepaidStore implements PrepaidStore
             'customer_id' => (int) $use->customer_id, 'branch_id' => (int) $use->branch_id,
             'revenue_branch_id' => (int) $use->revenue_branch_id, 'units' => (int) $use->units,
             'value' => bcadd((string) $use->value, '0', 4), 'service_id' => $use->service_id !== null ? (int) $use->service_id : null,
+            'product_id' => $use->product_id !== null ? (int) $use->product_id : null,
             'reversed' => PrepaidUse::query()->where('reversal_of', $use->id)->exists(),
             'source_type' => $use->source_type !== null ? (string) $use->source_type : null,
             'source_id' => $use->source_id !== null ? (int) $use->source_id : null,
@@ -279,14 +301,15 @@ final class BeautyPrepaidStore implements PrepaidStore
         ])->id;
     }
 
-    public function unitShare(Holding $holding, ?int $serviceId): ?string
+    public function unitShare(Holding $holding, ?int $serviceId, ?int $productId = null): ?string
     {
-        if ($holding->kind !== Holding::PACKAGE || $serviceId === null) {
+        $key = self::lineKey($serviceId, $productId);
+        if ($holding->kind !== Holding::PACKAGE || $key === null) {
             return null;
         }
         $values = Package::query()->whereKey($holding->id)->value('unit_values');
         $values = is_string($values) ? json_decode($values, true) : $values;
-        $share = is_array($values) ? ($values[(string) $serviceId] ?? null) : null;
+        $share = is_array($values) ? ($values[$key] ?? null) : null;
 
         return is_numeric($share) ? bcadd((string) $share, '0', 4) : null;
     }

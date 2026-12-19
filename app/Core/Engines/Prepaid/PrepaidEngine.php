@@ -44,15 +44,17 @@ final class PrepaidEngine
 
     /**
      * একবার ব্যবহার — প্যাকেজে এক সেশন, ওয়ালেটে `$amount` টাকা। একই `$idempotencyKey` দুবার এলে প্রথম সারির id ফেরে।
+     * ⭐ `$productId` — প্যাকেজের পণ্য-সারির একটা একক (সেবার বদলে পণ্য; `$serviceId` তখন null)। কেবল প্যাকেজে, ওয়ালেটে নয়।
      *
      * @return int খাতার সারির id
      */
     public function use(string $kind, int $holdingId, int $customerId, int $branchId, ?int $serviceId, string $idempotencyKey,
-        ?string $amount = null, ?string $sourceType = null, ?int $sourceId = null, ?int $by = null, ?CarbonImmutable $today = null): int
+        ?string $amount = null, ?string $sourceType = null, ?int $sourceId = null, ?int $by = null, ?CarbonImmutable $today = null, ?int $productId = null): int
     {
         $today ??= CarbonImmutable::today();
+        $this->mustBe($productId === null || ($serviceId === null && $kind === Holding::PACKAGE), 'not_covered');
 
-        return DB::transaction(function () use ($kind, $holdingId, $customerId, $branchId, $serviceId, $idempotencyKey, $amount, $sourceType, $sourceId, $by, $today): int {
+        return DB::transaction(function () use ($kind, $holdingId, $customerId, $branchId, $serviceId, $idempotencyKey, $amount, $sourceType, $sourceId, $by, $today, $productId): int {
             $holding = $this->store->lockHolding($kind, $holdingId);
 
             // ⓘ তালার পরে খোঁজা — দুটো একই চাপ একসাথে এলে দ্বিতীয়টা প্রথমটার সারি দেখে
@@ -65,10 +67,11 @@ final class PrepaidEngine
             $this->mustBe(! $holding->expiredOn($today), 'expired');
             $this->mustBe($this->store->mayUse($holding, $customerId), 'not_yours');
             $this->mustBe($this->store->branchAllowed($holding, $branchId), 'wrong_branch');
-            $this->mustBe($this->store->covers($holding, $serviceId), 'not_covered');
+            $this->mustBe($productId === null || $holding->kind === Holding::PACKAGE, 'not_covered');
+            $this->mustBe($this->store->covers($holding, $serviceId, $productId), 'not_covered');
 
             [$units, $value] = $holding->kind === Holding::PACKAGE
-                ? [1, $this->shareOfOneSession($holding, $this->store->unitShare($holding, $serviceId))]
+                ? [1, $this->shareOfOneSession($holding, $this->store->unitShare($holding, $serviceId, $productId))]
                 : [0, $this->walletAmount($holding, $amount)];
 
             $revenueBranch = $this->store->revenueBranchRule() === 'sold' ? $holding->soldBranchId : $branchId;
@@ -79,7 +82,7 @@ final class PrepaidEngine
                 kind: $holding->kind, holdingId: $holding->id, reason: UseLine::USE, customerId: $customerId,
                 branchId: $branchId, revenueBranchId: $revenueBranch, units: $units, value: $value,
                 idempotencyKey: $idempotencyKey, serviceId: $serviceId, sourceType: $sourceType, sourceId: $sourceId,
-                voucherId: $voucher, by: $by, net: $split['net'], vat: $split['vat'], vatAccountId: $split['vat_account_id'],
+                voucherId: $voucher, by: $by, net: $split['net'], vat: $split['vat'], vatAccountId: $split['vat_account_id'], productId: $productId,
             ));
         });
     }
@@ -193,6 +196,7 @@ final class PrepaidEngine
                 value: bcmul($use['value'], '-1', 4), idempotencyKey: 'reverse:'.$useId, serviceId: $use['service_id'],
                 reversalOf: $useId, voucherId: $voucher, by: $by, note: $reason,
                 net: bcmul($split['net'], '-1', 4), vat: bcmul($split['vat'], '-1', 4), vatAccountId: $split['vat_account_id'],
+                productId: isset($use['product_id']) ? (int) $use['product_id'] : null,
             ));
 
             if ($closed && $this->store->breakageRule() === 'on_expiry') {

@@ -21,8 +21,11 @@ interface PrepaidStore
     /** একই চাবিতে আগে বসা সারির id (দ্বিতীয় চাপ বা নেটের পুনরায় পাঠানো একবারই গোনে)। */
     public function findUse(string $idempotencyKey): ?int;
 
-    /** এই সেবা কি এই জিনিসে ঢাকা, আর সেই সেবার সেশন কি বাকি (প্যাকেজ); ওয়ালেটে যেকোনো সেবা চলে। */
-    public function covers(Holding $holding, ?int $serviceId): bool;
+    /**
+     * এই সেবা কি এই জিনিসে ঢাকা, আর সেই সেবার সেশন কি বাকি (প্যাকেজ); ওয়ালেটে যেকোনো সেবা চলে।
+     * ⭐ `$productId` দিলে প্যাকেজের পণ্য-সারি (চাবি "p<id>") — সেবার বদলে পণ্য; ওয়ালেট পণ্যে চলে না (ইঞ্জিন আগেই থামায়)।
+     */
+    public function covers(Holding $holding, ?int $serviceId, ?int $productId = null): bool;
 
     /** মালিক নিজে, বা তাঁর পরিবারের যাকে ব্যবহারের অনুমতি দেওয়া আছে। */
     public function mayUse(Holding $holding, int $customerId): bool;
@@ -36,7 +39,7 @@ interface PrepaidStore
     /**
      * ফেরানোর জন্য একটা সারি — তালাসহ।
      *
-     * @return array{kind: string, holding_id: int, reason: string, customer_id: int, branch_id: int, revenue_branch_id: int, units: int, value: string, service_id: ?int, reversed: bool, source_type?: ?string, source_id?: ?int, net?: ?string, vat?: ?string, vat_account_id?: ?int}
+     * @return array{kind: string, holding_id: int, reason: string, customer_id: int, branch_id: int, revenue_branch_id: int, units: int, value: string, service_id: ?int, product_id?: ?int, reversed: bool, source_type?: ?string, source_id?: ?int, net?: ?string, vat?: ?string, vat_account_id?: ?int}
      */
     public function lockUse(int $useId): array;
 
@@ -51,7 +54,7 @@ interface PrepaidStore
      * ⭐ প্যাকেজের এই সেবার এক সেশনের মূল্য — বিক্রির দিনে জিনিসে বসা ভাগ (সারির মূল্যমানের অনুপাতে, IFRS 15); না থাকলে null,
      *   তখন ইঞ্জিন সমান ভাগ নেয় ([[\App\Core\Engines\Prepaid\PrepaidEngine::shareOfOneSession()]])।
      */
-    public function unitShare(Holding $holding, ?int $serviceId): ?string;
+    public function unitShare(Holding $holding, ?int $serviceId, ?int $productId = null): ?string;
 
     /** নতুন জিনিস বসানো (প্যাকেজ/সদস্যপদ পরিকল্পনা থেকে; ওয়ালেটে গ্রাহকের একটাই — জের বাড়ে); জিনিসের id */
     public function issueHolding(string $kind, ?int $planId, int $customerId, int $branchId, string $net, CarbonImmutable $today, ?int $by): int;

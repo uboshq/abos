@@ -41,5 +41,7 @@ final class UseLine
         public readonly ?string $net = null,
         public readonly ?string $vat = null,
         public readonly ?int $vatAccountId = null,
+        // ⭐ প্যাকেজের পণ্য-সারি থেকে দেওয়া পণ্য (সেবার বদলে) — জিনিসের চাবি "p<id>"
+        public readonly ?int $productId = null,
     ) {}
 }

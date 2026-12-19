@@ -58,6 +58,8 @@ final class CheckoutController extends Controller
                 ->whereNotNull('guest_name')->orderBy('id')->pluck('guest_name')->unique()->values()->all(),
             'pros' => \App\Modules\Beauty\Models\Professional::query()->where('active', true)->orderBy('display_name')->pluck('display_name', 'id')->all(),
             'balances' => $appointment->customer_id === null ? null : app(\App\Core\Engines\Prepaid\PrepaidEngine::class)->balances((int) $appointment->customer_id),
+            // ⭐ প্যাকেজে পণ্য বাকি থাকলে পণ্যের লাইনে "প্যাকেজ থেকে" ([[BeautyCheckout::productPrepaid()]])
+            'productPrepaid' => $this->productPackages($appointment),
             // ⚠️ এই বুকিংয়ের নিশ্চিত বিলে আটকে থাকা প্যাকেজ কাটা বা টিপ — "আবার চালাও"
             'stuck' => app(BeautyCheckout::class)->stuck(null, (int) $appointment->id),
             // ⭐ অতিথি কোনো প্রতিষ্ঠানের কর্মী — বিলটা প্রতিষ্ঠানের নামে যেতে পারে (পরিকল্পনা ৫৭)
@@ -146,6 +148,35 @@ final class CheckoutController extends Controller
         return $out;
     }
 
+    /**
+     * অতিথির (বা পরিবারের) চালু প্যাকেজ যাতে কোনো পণ্য-সারি বাকি — লেবেলে বাকি পণ্যগুলো; কোন পণ্য চলে তার চূড়ান্ত দেয়াল ইঞ্জিনে।
+     *
+     * @return array<string, string> "package:id" => লেবেল
+     */
+    private function productPackages(\App\Modules\Beauty\Models\Appointment $booking): array
+    {
+        if ($booking->customer_id === null) {
+            return [];
+        }
+        $out = [];
+        foreach (app(\App\Core\Engines\Prepaid\Contracts\PrepaidStore::class)->holdingsFor((int) $booking->customer_id) as $h) {
+            if ($h->kind !== \App\Core\Engines\Prepaid\Holding::PACKAGE || $h->unitsLeft <= 0 || $h->expiredOn(\Carbon\CarbonImmutable::today())) {
+                continue;
+            }
+            $left = [];
+            foreach ((array) \App\Modules\Beauty\Models\Package::query()->whereKey($h->id)->first()?->lines as $key => $n) {
+                if (str_starts_with((string) $key, 'p') && (int) $n > 0) {
+                    $left[] = (string) Product::query()->find((int) substr((string) $key, 1))?->name().' ×'.(int) $n;
+                }
+            }
+            if ($left !== []) {
+                $out['package:'.$h->id] = ($h->label ?? '#'.$h->id).' · '.implode(', ', $left);
+            }
+        }
+
+        return $out;
+    }
+
     /** @return array<string, mixed> */
     private function lists(): array
     {
@@ -169,6 +200,7 @@ final class CheckoutController extends Controller
         abort_if($bill === null, 404);
         \App\Modules\Beauty\Support\BranchWall::guard($request->user(), $bill->branch_id);
         $stuck = \App\Modules\Beauty\Models\AppointmentLine::query()->where('sales_invoice_id', $bill->id)->whereNotNull('settle_failed_reason')->exists()
+            || \App\Modules\Beauty\Models\BillLine::query()->where('sales_invoice_id', $bill->id)->whereNotNull('settle_failed_reason')->exists()
             || \App\Modules\Beauty\Models\Tip::unposted()->where('sales_invoice_id', $bill->id)->whereNull('voucher_id')->whereNotNull('post_failed_reason')->exists();
         abort_unless($stuck, 404);
 
@@ -214,6 +246,7 @@ final class CheckoutController extends Controller
             'products.*.rate' => ['nullable', 'numeric', 'gt:0'],
             'products.*.by' => ['nullable', 'string', 'max:60'],
             'products.*.professional_id' => ['nullable', 'integer', Rule::exists('bw_professionals', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())],
+            'products.*.prepaid' => ['nullable', 'string', 'regex:/^package:\d+$/'],
             'tips' => ['array', 'max:6'],
             'tips.*.name' => ['nullable', 'string', 'max:80'],
             'tips.*.amount' => ['nullable', 'numeric', 'min:0'],
@@ -231,7 +264,8 @@ final class CheckoutController extends Controller
             if ($product === null) {
                 return [$data, back()->withInput()->withErrors(["products.$i.code" => __('beauty::foh.checkout.no_product')])];
             }
-            $products[] = ['product_id' => $product->id, 'qty' => $row['qty'] ?? null, 'rate' => $row['rate'] ?? null, 'by' => $row['by'] ?? null, 'professional_id' => $row['professional_id'] ?? null];
+            $products[] = ['product_id' => $product->id, 'qty' => $row['qty'] ?? null, 'rate' => $row['rate'] ?? null, 'by' => $row['by'] ?? null, 'professional_id' => $row['professional_id'] ?? null,
+                'prepaid' => $row['prepaid'] ?? null];
         }
 
         return [$data, $products];

@@ -195,7 +195,7 @@ final class BeautyCheckout
                 }
                 $lines[] = [...$row, 'appointment_line_id' => (int) $l->id];
             }
-            $lines = [...$lines, ...$this->productLines($products)];
+            $lines = $this->productPrepaid([...$lines, ...$this->productLines($products, true)], $booking);
             if ($booking->customer_id !== null) {
                 $lines = $this->memberProducts($lines, (int) $booking->customer_id, (int) $booking->branch_id);
             }
@@ -313,10 +313,12 @@ final class BeautyCheckout
         $held = $bills()->whereNotIn('status', [...DocumentStatus::POSTED, DocumentStatus::CANCELLED])->select('id');
         $posted = $bills()->whereIn('status', DocumentStatus::POSTED)->select('id');
 
-        return AppointmentLine::query()->where('prepaid_pick', $pick)->whereKeyNot($lineId)
-            ->where(fn ($q) => $q->whereIn('sales_invoice_id', $held)
-                ->orWhere(fn ($q) => $q->whereNotNull('settle_failed_reason')->whereIn('sales_invoice_id', $posted)))
-            ->exists();
+        // ⓘ প্যাকেজের পণ্য-সারিও ([[productPrepaid()]]) — বিলের পণ্যের লাইনে বাছা, এখনো না-কাটা
+        $open = fn ($q) => $q->where(fn ($q) => $q->whereIn('sales_invoice_id', $held)
+            ->orWhere(fn ($q) => $q->whereNotNull('settle_failed_reason')->whereIn('sales_invoice_id', $posted)));
+
+        return AppointmentLine::query()->where('prepaid_pick', $pick)->whereKeyNot($lineId)->where($open)->exists()
+            || BillLine::query()->where('prepaid_pick', $pick)->whereNull('appointment_line_id')->where($open)->exists();
     }
 
     private function usePrepaid(string $kind, int $holdingId, Appointment $booking, AppointmentLine $line): int
@@ -374,6 +376,42 @@ final class BeautyCheckout
                     }
                 }
                 $line->forceFill(['settle_failed_reason' => $reason === null ? null : mb_substr($reason, 0, 255)])->save();
+                $out['failed'] += $reason === null ? 0 : 1;
+            }
+
+            // ⭐ প্যাকেজের পণ্য-সারি — বিলের পণ্যের লাইন ধরে, এককপ্রতি একটা ব্যবহার (চাবি `bwbill:<সারি>:<k>`); সব একক একসাথে, নয়তো একটাও না
+            foreach (BillLine::query()->where('sales_invoice_id', $invoiceId)->whereNull('appointment_line_id')->whereNotNull('prepaid_pick')->orderBy('id')->lockForUpdate()->get() as $row) {
+                $units = max(1, (int) $row->prepaid_units);
+                if ($store->findUse('bwbill:'.$row->id.':'.$units) !== null) {
+                    if ($row->settle_failed_reason !== null) {
+                        $row->forceFill(['settle_failed_reason' => null])->save();
+                    }
+
+                    continue;
+                }
+                $m = [];
+                $reason = $this->productLineMismatch($invoiceId, $row, $units);
+                $guest = $reason === null ? $this->guestOf($invoiceId) : null;
+                if ($reason === null && ($guest === null || preg_match('/^package:(\d+)$/', (string) $row->prepaid_pick, $m) !== 1)) {
+                    $reason = __('beauty::prepaid.settle_bad_pick');
+                }
+                if ($reason === null && $guest !== null && count($m) === 2) {
+                    try {
+                        DB::transaction(function () use ($m, $guest, $row, $units): void {
+                            for ($k = 1; $k <= $units; $k++) {
+                                $this->useProductPrepaid((int) $m[1], $guest['customer_id'], $guest['branch_id'], (int) $row->product_id,
+                                    'bwbill:'.$row->id.':'.$k, 'beauty_bill_line', (int) $row->id);
+                            }
+                        });
+                        $out['prepaid']++;
+                    } catch (PrepaidRefused $e) {
+                        $reason = $e->getMessage();
+                    } catch (\Throwable $e) {
+                        report($e);
+                        $reason = __('beauty::prepaid.settle_failed');
+                    }
+                }
+                $row->forceFill(['settle_failed_reason' => $reason === null ? null : mb_substr($reason, 0, 255)])->save();
                 $out['failed'] += $reason === null ? 0 : 1;
             }
         });
@@ -448,9 +486,17 @@ final class BeautyCheckout
             ->when($appointmentId !== null, fn ($q) => $q->whereIn('sales_invoice_id', AppointmentLine::query()->where('appointment_id', $appointmentId)->whereNotNull('sales_invoice_id')->select('sales_invoice_id')))
             ->orderByDesc('id')->limit(30)->get(['id', 'sales_invoice_id', 'professional_name', 'amount', 'post_failed_reason']);
 
+        $billLines = BillLine::query()->whereNotNull('settle_failed_reason')->whereNull('appointment_line_id')
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->when($appointmentId !== null, fn ($q) => $q->whereIn('sales_invoice_id', AppointmentLine::query()->where('appointment_id', $appointmentId)->whereNotNull('sales_invoice_id')->select('sales_invoice_id')))
+            ->orderByDesc('id')->limit(30)->get(['id', 'product_id', 'sales_invoice_id', 'settle_failed_reason']);
+
         $out = [];
         foreach ($lines as $l) {
             $out[(int) $l->sales_invoice_id][] = ['what' => (string) Service::query()->find($l->service_id)?->name_en, 'reason' => (string) $l->settle_failed_reason];
+        }
+        foreach ($billLines as $b) {
+            $out[(int) $b->sales_invoice_id][] = ['what' => (string) Product::query()->find($b->product_id)?->name(), 'reason' => (string) $b->settle_failed_reason];
         }
         foreach ($tips as $t) {
             $out[(int) $t->sales_invoice_id][] = ['what' => __('beauty::foh.settle.tip', ['name' => (string) $t->professional_name, 'amount' => \App\Core\Support\Money::format((string) $t->amount)]),
@@ -549,7 +595,7 @@ final class BeautyCheckout
     {
         $today = BranchClock::today($branchId);
         foreach ($lines as $i => $l) {
-            if (($l['kind'] ?? null) !== BillLine::PRODUCT) {
+            if (($l['kind'] ?? null) !== BillLine::PRODUCT || ($l['prepaid'] ?? null) !== null) {
                 continue;
             }
             $member = app(MembershipBenefits::class)->productPriceOf((string) $l['rate'], $guestId, $today);
@@ -660,7 +706,7 @@ final class BeautyCheckout
      * @param  list<array<string, mixed>>  $rows
      * @return list<array{product_id: int, qty: string, rate: string, narration: ?string}>
      */
-    private function productLines(array $rows): array
+    private function productLines(array $rows, bool $prepaidToo = false): array
     {
         $out = [];
         foreach ($rows as $row) {
@@ -675,10 +721,121 @@ final class BeautyCheckout
             if (bccomp($qty, '0', 4) <= 0) {
                 throw ValidationException::withMessages(['products' => __('beauty::foh.checkout.qty_bad')]);
             }
-            $out[] = $this->line($product, $qty, $row['rate'] ?? null, $row['professional_id'] ?? null, $row['by'] ?? null, BillLine::PRODUCT);
+            $line = $this->line($product, $qty, $row['rate'] ?? null, $row['professional_id'] ?? null, $row['by'] ?? null, BillLine::PRODUCT);
+            // ⓘ প্যাকেজ থেকে — কেবল বুকিংয়ের বিলে (গ্রাহক চেনা); টোকেনের বিলে বাছা থাকলেও ফেলে দেওয়া
+            if ($prepaidToo && filled($row['prepaid'] ?? null)) {
+                $line['prepaid'] = (string) $row['prepaid'];
+            }
+            $out[] = $line;
         }
 
         return $out;
+    }
+
+    /**
+     * ⭐ প্যাকেজের পণ্য-সারি (CO ১৯ ডিসেম্বর: "প্যাকেজে পণ্য থাকলে বিলে সেটাও কাটা চাই") — বিলের পণ্যের লাইনে "প্যাকেজ থেকে" বাছা থাকলে:
+     *   - একক পূর্ণসংখ্যা (প্যাকেজে "শ্যাম্পু ×২" — আধা নয়), গ্রাহক চেনা, প্যাকেজটা আরেকটা না-কাটা বিলে বাছা নয়;
+     *   - সেবার মতোই ইঞ্জিনের সব নিয়ম ফিরিয়ে-নেওয়া savepoint-এ যাচাই ([[checkPrepaid()]]), এই বিলের সব পণ্য-লাইন একসাথে
+     *     (একই প্যাকেজের দুই লাইন মিলে বাকির বেশি হলে এখানেই থামে);
+     *   - লাইন শূন্য দামে, বর্ণনায় "প্যাকেজ থেকে"; মাল গুদাম থেকে বিলের সাথেই যায়, প্যাকেজ কাটে বিল নিশ্চিত হলে ([[settle()]])।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @return list<array<string, mixed>>
+     */
+    private function productPrepaid(array $lines, Appointment $booking): array
+    {
+        $picks = [];
+        foreach ($lines as $i => $l) {
+            if (($l['prepaid'] ?? null) === null) {
+                continue;
+            }
+            $m = [];
+            if ($booking->customer_id === null || preg_match('/^package:(\d+)$/', (string) $l['prepaid'], $m) !== 1) {
+                throw ValidationException::withMessages(['products' => __('beauty::prepaid.product_pick_bad')]);
+            }
+            $units = (int) $l['qty'];
+            if ($units < 1 || bccomp((string) $l['qty'], (string) $units, 4) !== 0) {
+                throw ValidationException::withMessages(['products' => __('beauty::prepaid.product_qty_whole')]);
+            }
+            try {
+                app(PrepaidStore::class)->lockHolding(Holding::PACKAGE, (int) $m[1]);
+            } catch (ModelNotFoundException) {
+                throw ValidationException::withMessages(['products' => __('beauty::prepaid.product_pick_bad')]);
+            }
+            if ($this->pickedElsewhere((string) $l['prepaid'], 0)) {
+                throw ValidationException::withMessages(['products' => __('beauty::prepaid.pick_held')]);
+            }
+            $picks[$i] = [(int) $m[1], $units];
+        }
+        if ($picks === []) {
+            return $lines;
+        }
+
+        $level = DB::transactionLevel();
+        $refused = null;
+        DB::beginTransaction();
+        try {
+            foreach ($picks as $i => [$holdingId, $units]) {
+                for ($k = 1; $k <= $units; $k++) {
+                    $this->useProductPrepaid($holdingId, (int) $booking->customer_id, (int) $booking->branch_id, (int) $lines[$i]['product_id'],
+                        'bwcheck:'.$booking->id.':'.$i.':'.$k, null, null);
+                }
+            }
+        } catch (PrepaidRefused $e) {
+            $refused = $e;
+        } finally {
+            while (DB::transactionLevel() > $level) {
+                DB::rollBack();
+            }
+        }
+        if ($refused !== null) {
+            throw ValidationException::withMessages(['products' => $refused->getMessage()]);
+        }
+
+        foreach ($picks as $i => [, $units]) {
+            $lines[$i]['rate'] = '0.0000';
+            $lines[$i]['prepaid_units'] = $units;
+            $lines[$i]['narration'] = trim(($lines[$i]['narration'] ?? '').' '.__('beauty::prepaid.from_package'));
+        }
+
+        return $lines;
+    }
+
+    private function useProductPrepaid(int $holdingId, int $customerId, int $branchId, int $productId, string $key, ?string $sourceType, ?int $sourceId): int
+    {
+        return app(PrepaidEngine::class)->use(Holding::PACKAGE, $holdingId, $customerId, $branchId, null, $key, null, $sourceType, $sourceId,
+            auth()->id(), null, $productId);
+    }
+
+    /** পণ্যের লাইনের কাটা কেন আটকাল — বিলে লাইনটা নেই, দাম বসেছে, বা পরিমাণ বদলেছে; মিললে null */
+    private function productLineMismatch(int $invoiceId, BillLine $row, int $units): ?string
+    {
+        $billLine = $row->sales_invoice_line_id === null ? null : SalesInvoiceLine::query()->where('sales_invoice_id', $invoiceId)->find((int) $row->sales_invoice_line_id);
+        if ($billLine === null) {
+            return __('beauty::prepaid.settle_product_gone');
+        }
+        if (bccomp(bcadd((string) $billLine->amount, '0', 4), '0', 4) !== 0) {
+            return __('beauty::prepaid.settle_product_priced', ['amount' => \App\Core\Support\Money::format((string) $billLine->amount)]);
+        }
+        if (bccomp(bcadd((string) $billLine->qty, '0', 4), (string) $units, 4) !== 0) {
+            return __('beauty::prepaid.settle_product_qty', ['units' => $units]);
+        }
+
+        return null;
+    }
+
+    /**
+     * বিলের অতিথি আর শাখা — বিলটা যে বুকিংয়ের (প্রতিষ্ঠানের নামের বিলেও প্যাকেজ অতিথির নিজের)।
+     *
+     * @return array{customer_id: int, branch_id: int}|null
+     */
+    private function guestOf(int $invoiceId): ?array
+    {
+        $appointmentId = AppointmentLine::query()->where('sales_invoice_id', $invoiceId)->value('appointment_id');
+        $booking = $appointmentId === null ? null : Appointment::query()->find((int) $appointmentId);
+
+        return $booking === null || $booking->customer_id === null ? null
+            : ['customer_id' => (int) $booking->customer_id, 'branch_id' => (int) $booking->branch_id];
     }
 
     /**
@@ -720,13 +877,16 @@ final class BeautyCheckout
         foreach (array_values($lines) as $i => $l) {
             $row = $saved->get($i);
             // ⓘ বুকিংয়ের লাইন কর্মী ছাড়াও সারি পায় — প্যাকেজের লাইন নিশ্চিতের সময় এখান দিয়েই মেলে ([[settle()]])
-            if ((($l['professional_id'] ?? null) === null && ($l['appointment_line_id'] ?? null) === null) || $row === null || (int) $row->product_id !== (int) $l['product_id']) {
+            if ((($l['professional_id'] ?? null) === null && ($l['appointment_line_id'] ?? null) === null && ($l['prepaid'] ?? null) === null) || $row === null || (int) $row->product_id !== (int) $l['product_id']) {
                 continue;
             }
             BillLine::query()->create([
                 'branch_id' => $branchId, 'sales_invoice_id' => $invoice->id, 'sales_invoice_line_id' => $row->id, 'line_no' => (int) $row->line_no,
                 'product_id' => (int) $l['product_id'], 'professional_id' => ($l['professional_id'] ?? null) === null ? null : (int) $l['professional_id'],
                 'kind' => (string) $l['kind'], 'appointment_line_id' => ($l['appointment_line_id'] ?? null) === null ? null : (int) $l['appointment_line_id'],
+                // ⓘ প্যাকেজের পণ্য-সারি — কাটা বিল নিশ্চিত হলে ([[settle()]])
+                'prepaid_pick' => ($l['prepaid'] ?? null) === null ? null : (string) $l['prepaid'],
+                'prepaid_units' => ($l['prepaid'] ?? null) === null ? null : (int) ($l['prepaid_units'] ?? 1),
             ]);
         }
     }

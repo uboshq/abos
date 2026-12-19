@@ -260,7 +260,7 @@ final class MemoryPrepaidStore implements PrepaidStore
         return $this->plans[$planId] ?? null;
     }
 
-    public function unitShare(Holding $holding, ?int $serviceId): ?string
+    public function unitShare(Holding $holding, ?int $serviceId, ?int $productId = null): ?string
     {
         return null;
     }
@@ -313,9 +313,9 @@ final class MemoryPrepaidStore implements PrepaidStore
         return null;
     }
 
-    public function covers(Holding $holding, ?int $serviceId): bool
+    public function covers(Holding $holding, ?int $serviceId, ?int $productId = null): bool
     {
-        return $holding->kind === Holding::WALLET || ($serviceId === 10 && $holding->unitsLeft > 0);
+        return ($holding->kind === Holding::WALLET && $productId === null) || ($serviceId === 10 && $holding->unitsLeft > 0);
     }
 
     public function mayUse(Holding $holding, int $customerId): bool

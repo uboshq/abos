@@ -67,12 +67,17 @@
             <h2 class="mb-2 text-sm font-semibold">{{ __('beauty::foh.checkout.products') }}</h2>
             <div class="space-y-2">
                 @for ($i = 0; $i < 3; $i++)
-                    <div class="grid gap-3 sm:grid-cols-4">
+                    <div @class(['grid gap-3', 'sm:grid-cols-5' => ($productPrepaid ?? []) !== [], 'sm:grid-cols-4' => ($productPrepaid ?? []) === []])>
                         <x-ui.field :name="'products['.$i.'][code]'" :id="'prd-'.$i" :label="__('beauty::foh.checkout.product')" :value="old('products.'.$i.'.code')" />
                         <x-ui.field :name="'products['.$i.'][qty]'" :id="'prd-qty-'.$i" :label="__('beauty::foh.checkout.qty')" inputmode="decimal" :value="old('products.'.$i.'.qty')" />
                         <x-ui.field :name="'products['.$i.'][rate]'" :id="'prd-rate-'.$i" :label="__('beauty::foh.checkout.rate')" inputmode="decimal" :value="old('products.'.$i.'.rate')" />
                         <x-ui.select :name="'products['.$i.'][professional_id]'" :id="'prd-by-'.$i" :label="__('beauty::foh.checkout.seller')" :options="$professionals"
                                      :selected="old('products.'.$i.'.professional_id')" placeholder="-" />
+                        {{-- ⭐ প্যাকেজের পণ্য-সারি থেকে — লাইন শূন্য দামে, প্যাকেজ কাটে বিল নিশ্চিত হলে ([[BeautyCheckout::productPrepaid()]]) --}}
+                        @if (($productPrepaid ?? []) !== [])
+                            <x-ui.select :name="'products['.$i.'][prepaid]'" :id="'prd-pp-'.$i" :label="__('beauty::prepaid.product_from')" :options="$productPrepaid"
+                                         :selected="old('products.'.$i.'.prepaid')" :placeholder="__('beauty::prepaid.pay_at_counter')" data-checkout-product-prepaid />
+                        @endif
                     </div>
                 @endfor
             </div>
