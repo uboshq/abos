@@ -12,5 +12,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'can:beauty.view'])->prefix('beauty')->group(function () {
     Route::get('/reports', ReportController::class)->middleware('can:beauty.report.view')->name('report.index');
     // ⭐ মালিকের দিন-শেষ — এক শাখার এক দিন (CO ১৯ ডিসেম্বর)
+    // ⭐ রিপোর্ট সেন্টারের তিনটা (বুকিং, আগাম বিক্রি, কমিশন) — সূচি করে ইমেইলে যায় ([[BeautyCenterReports]]); চাবি স্লাগের নিজের
+    Route::get('/reports/{slug}', [\App\Modules\Beauty\Http\Controllers\BeautyReportCenterController::class, 'show'])->name('report.show');
     Route::get('/day-end', \App\Modules\Beauty\Http\Controllers\DayEndController::class)->middleware('can:beauty.report.day_end')->name('report.day_end');
 });
