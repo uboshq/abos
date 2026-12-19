@@ -128,6 +128,25 @@ class PartyType extends Model implements Drillable, MasterRecord
         return $query->whereIn('applies_to', [$side, self::BOTH]);
     }
 
+    /** ⓘ the screen name - in Managio a kind may carry its edition name while the company kept the default ([[PartyKinds::MANAGIO_NAMES]]) */
+    public function name(?string $locale = null): string
+    {
+        $locale ??= app()->getLocale();
+        $own = $locale === 'bn' && filled($this->name_bn) ? (string) $this->name_bn : (string) $this->name_en;
+        $code = (string) $this->code;
+
+        if (! PartyKinds::isManagio() || ! isset(PartyKinds::MANAGIO_NAMES[$code])) {
+            return $own;
+        }
+
+        $default = PartyKinds::SUPPLIER[$code] ?? PartyKinds::CUSTOMER[$code] ?? null;
+        if ($default === null || ! in_array($own, [$default[0], $default[1]], true)) {
+            return $own;
+        }
+
+        return PartyKinds::MANAGIO_NAMES[$code][$own === $default[1] ? 1 : 0];
+    }
+
     /** ⛔ এই পণ্যে না-থাকা ধরন বাদ — Managio-তে পরিবেশক, পাইকারি বিক্রেতা, খুচরা বিক্রেতা ([[PartyKinds::NOT_IN_MANAGIO]]) */
     public function scopeShownHere(Builder $query): Builder
     {

@@ -56,7 +56,7 @@ final class TheDealerScreensFollowTheBusinessKindTest extends TestCase
 
         $this->assertFalse(DealerScreens::on());
         $keys = $this->menuKeys();
-        foreach (['customer::menu.dealer_list', 'customer::binding.menu', 'customer::fieldforce.menu'] as $row) {
+        foreach (['customer::menu.channel_list', 'customer::binding.menu', 'customer::fieldforce.menu'] as $row) {
             $this->assertNotContains($row, $keys, "⛔ a restaurant's menu still shows {$row}");
         }
         // ⛔ not only hidden: the addresses and the form posts answer 404
@@ -91,7 +91,7 @@ final class TheDealerScreensFollowTheBusinessKindTest extends TestCase
     {
         $this->assertTrue(DealerScreens::on());
         $keys = $this->menuKeys();
-        foreach (['customer::menu.dealer_list', 'customer::binding.menu', 'customer::fieldforce.menu'] as $row) {
+        foreach (['customer::menu.channel_list', 'customer::binding.menu', 'customer::fieldforce.menu'] as $row) {
             $this->assertContains($row, $keys, "⛔ the depot's menu lost {$row}");
         }
         $this->get(route('customer.binding.index'))->assertOk();
