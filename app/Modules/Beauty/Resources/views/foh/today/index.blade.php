@@ -57,6 +57,14 @@
                                 <x-ui.button :href="route('beauty.checkout.booking', $a->public_id)" data-today-action="bill">{{ __('beauty::foh.today.bill') }}</x-ui.button>
                             @endcan
                         @endif
+                        {{-- ⭐ কর্মী দেরিতে — পরের গ্রাহককে SMS --}}
+                        @if (in_array($a->state, ['arrived', 'in_service'], true))
+                            <form method="POST" action="{{ route('beauty.today.late', $a->id) }}" class="flex items-end gap-1" data-today-late="{{ $a->id }}">
+                                @csrf
+                                <x-ui.select name="minutes" :id="'late-'.$a->id" :label="__('beauty::foh.today.late')" :options="collect(\App\Modules\Beauty\Http\Controllers\FrontDeskController::LATE_MINUTES)->mapWithKeys(fn ($m) => [$m => __('beauty::foh.today.late_min', ['n' => $m])])->all()" />
+                                <x-ui.button type="submit" tone="secondary" data-today-action="late">{{ __('beauty::foh.today.late_send') }}</x-ui.button>
+                            </form>
+                        @endif
                         @if (in_array($a->state, ['requested', 'confirmed', 'arrived', 'in_service'], true))
                             @include('beauty::foh._pay-link', ['appointment' => $a, 'purpose' => in_array($a->state, ['requested', 'confirmed'], true) ? 'deposit' : 'balance'])
                         @endif

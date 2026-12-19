@@ -343,4 +343,29 @@ class TwoReceptionistsGaveTheSameChairTest extends TestCase
             'form_key' => 'regular-1', 'repeat_weeks' => 4, 'repeat_times' => 3]);
         $this->assertSame(2, DB::table('bw_appointments')->where('series_key', 'desk:regular-1')->count());
     }
+
+    public function test_a_stylist_running_late_tells_only_her_next_guest_once(): void
+    {
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
+        \Illuminate\Support\Carbon::setTestNow('2028-03-06 05:10:00');
+        \Carbon\CarbonImmutable::setTestNow('2028-03-06 05:10:00');
+        $pro = $this->pro('Rumana');
+        $other = $this->pro('Mitu');
+        $cut = $this->service('CUT', 30);
+        $guest = \App\Modules\Customer\Models\Customer::query()->create(['name_en' => 'Karim', 'phone' => '01711000001']);
+        $now = $this->engine()->book($this->request([['service_id' => $cut->id, 'professional_id' => $pro->id]], '2028-03-06 05:00:00'), 'now');
+        $next = $this->engine()->book(new BookingRequest($this->companyId, $this->branchId, (int) $guest->id, 'desk', CarbonImmutable::parse('2028-03-06 06:00:00', 'UTC'),
+            [['service_id' => $cut->id, 'professional_id' => $pro->id]]), 'next');
+        $this->engine()->book(new BookingRequest($this->companyId, $this->branchId, (int) $guest->id, 'desk', CarbonImmutable::parse('2028-03-06 06:00:00', 'UTC'),
+            [['service_id' => $cut->id, 'professional_id' => $other->id]]), 'someone-else-s');
+        app(BookingFlow::class)->move($now, BookingFlow::ARRIVED);
+
+        $this->post(route('beauty.today.late', $now), ['minutes' => 20])->assertSessionHasNoErrors();
+        $this->post(route('beauty.today.late', $now), ['minutes' => 20]);
+
+        $sent = DB::table('sms_outbox')->where('source', 'booking_late')->get();
+        $this->assertCount(1, $sent);
+        $this->assertSame($next, (int) $sent[0]->source_id);
+        $this->assertStringContainsString('20', (string) $sent[0]->body);
+    }
 }

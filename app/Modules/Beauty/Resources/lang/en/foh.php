@@ -129,6 +129,11 @@ return [
     ],
     'today' => [
         'title' => 'Today',
+        'late' => 'Running late',
+        'late_min' => ':n minutes',
+        'late_send' => 'Tell the next guest',
+        'late_told' => 'Late notice sent to :n guest(s).',
+        'late_sms' => 'Sorry - your :time appointment at :branch will start about :minutes minutes late.',
         'hint' => 'Bookings in time order: check in on arrival, start the service, bill at the end. A required consent form left unsigned stops the start.',
         'print' => 'Print the day list',
         'booking' => 'Booking',
