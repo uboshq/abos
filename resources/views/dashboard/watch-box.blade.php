@@ -13,7 +13,7 @@
         <small class="font-normal text-(--color-ink-muted)">{{ __('home.watch_hint') }}</small>
     </h2>
     <div class="grid gap-1.5">
-        @forelse ($waiting as $item)
+        @forelse (array_filter(is_array($waiting) ? $waiting : iterator_to_array($waiting), fn ($w) => \App\Core\Support\OpenLink::of($w->href) !== '') as $item)
             @php $c = \App\Core\Engines\Dashboard\CardColours::watch($item->tone); @endphp
             <a href="{{ $item->href }}" data-watch-row="{{ $item->tone }}"
                class="grid min-w-0 grid-cols-[auto_1fr_auto] items-center gap-2 rounded-(--radius-field) px-2.5 py-1.5 hover:brightness-95"

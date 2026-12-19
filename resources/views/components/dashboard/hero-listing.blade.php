@@ -18,7 +18,7 @@
         @if ($listing->note)
             <p data-hero-note class="text-2xs text-white/60">{{ $listing->note }}</p>
         @endif
-        @if ($listing->href)
+        @if (\App\Core\Support\OpenLink::of($listing->href) !== '')
             <a href="{{ $listing->href }}" class="ms-auto text-xs text-white/70 underline hover:text-white">{{ __('core.action.see_all') }} →</a>
         @endif
     </div>

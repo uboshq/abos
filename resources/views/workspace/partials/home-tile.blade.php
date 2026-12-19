@@ -46,7 +46,7 @@
         @endif
     </a>
 @else
-    <a @if ($tile['href'] !== '') href="{{ $tile['href'] }}" @endif data-board-tile="{{ $tile['key'] }}" data-boxed
+    <a @if (\App\Core\Support\OpenLink::of($tile['href']) !== '') href="{{ $tile['href'] }}" @endif data-board-tile="{{ $tile['key'] }}" data-boxed
        class="hb-card hb-tile" style="--hb-tone: {{ $tile['tone'] }}">
         <span class="hb-ico" aria-hidden="true"><x-ui.licon :name="$tileIcon" :size="20" /></span>
         <span class="hb-lb" data-board-tile-label>{{ $tile['label'] }}</span>

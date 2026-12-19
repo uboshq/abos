@@ -320,7 +320,7 @@
             @foreach ($parts as $i => $part)
                 @php $axis = ($n - 1 - $i) % $step === 0; @endphp
                 {{-- ⓘ ধাপে চাপলে তার তালিকা — যে ভাগ নিজের ঠিকানা দেয় (`href`; বাকি নিয়ন্ত্রণ, ১১ অক্টোবর ২০২৬) --}}
-                @if (! empty($part['href']))
+                @if (\App\Core\Support\OpenLink::of($part['href'] ?? '') !== '')
                     <a href="{{ $part['href'] }}" class="min-w-0 flex-1 whitespace-nowrap text-center text-xs text-(--color-brand-500) hover:underline"
                        @unless ($axis) aria-label="{{ $part['label'] }}" @endunless>{{ $axis ? $part['label'] : '' }}</a>
                 @else
@@ -334,7 +334,7 @@
             @foreach ($compact ? array_slice($parts, 0, 5) : $parts as $i => $part)
                 <div>
                     <div class="mb-1 flex items-baseline justify-between gap-3 text-xs">
-                        @if (! empty($part['href']))
+                        @if (\App\Core\Support\OpenLink::of($part['href'] ?? '') !== '')
                             <a href="{{ $part['href'] }}" class="min-w-0 truncate text-(--color-brand-500) hover:underline">{{ $part['label'] }}</a>
                         @else
                             <span class="min-w-0 truncate text-(--color-ink-body)">{{ $part['label'] }}</span>
