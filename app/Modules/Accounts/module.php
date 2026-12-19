@@ -29,6 +29,7 @@ use App\Modules\Accounts\Models\AssetVerificationLine;
 use App\Modules\Accounts\Models\CashCount;
 use App\Modules\Accounts\Models\CashTill;
 use App\Modules\Accounts\Models\Cheque;
+use App\Modules\Accounts\Models\CostCenter;
 use App\Modules\Accounts\Models\DepreciationEntry;
 use App\Modules\Accounts\Models\DepreciationRun;
 use App\Modules\Accounts\Models\FixedAsset;

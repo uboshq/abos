@@ -107,7 +107,7 @@ final class DirectPurchaseService
     {
         $lines = array_values(array_filter(
             $lines,
-            fn (array $line) => filled($line['product_id'] ?? null) && (float) ($line['qty'] ?? 0) > 0,
+            fn (array $line) => filled($line['product_id'] ?? null) && is_numeric($line['qty'] ?? null) && bccomp((string) $line['qty'], '0', 4) > 0,
         ));
 
         if ($lines === []) {
@@ -990,11 +990,11 @@ final class DirectPurchaseService
             'name_bn' => (string) $product->name_bn,
 
             'code' => $product->code,
-            'on_hand' => (float) $onHand,
+            'on_hand' => Money::jsonNumber((string) $onHand, 4),
 
             // শেষ যে দামে কেনা হয়েছিল — নতুন দর বসানোর সময় এটাই মাপকাঠি
-            'last_rate' => (float) ($product->purchase_price ?? 0),
-            'sales_price' => (float) ($product->sale_price ?? 0),
+            'last_rate' => Money::jsonNumber((string) ($product->purchase_price ?? '0'), 4),
+            'sales_price' => Money::jsonNumber((string) ($product->sale_price ?? '0'), 4),
             // ⭐ the product's wholesale price - the purchase screens start from it (owner, 20 Dec 2026); '' = none yet
             'wholesale_price' => $product->wholesale_price !== null ? (string) $product->wholesale_price : '',
 
@@ -1025,7 +1025,7 @@ final class DirectPurchaseService
              * ⓘ দুই জায়গায় দুই নিয়ম হলে পর্দা এক সংখ্যা দেখাত আর খাতায়
              * আরেকটা বসত, আর কেউ বলতে পারত না কোনটা সত্যি।
              */
-            'tax_rate' => (float) ($product->tax->rate ?? 0),
+            'tax_rate' => Money::jsonNumber((string) ($product->tax->rate ?? '0'), 4),
             'tax_inclusive' => (bool) ($product->tax->is_inclusive ?? false),
         ];
     }

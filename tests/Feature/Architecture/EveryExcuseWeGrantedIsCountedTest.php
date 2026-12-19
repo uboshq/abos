@@ -50,7 +50,8 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
         'EveryPartyListFollowsTheViewedBranchTest::EXCUSED',
         'ACodeMadeFromANameCanComeOutEmptyTest::HANDLED',
         'ASkippedTestReadsAsAPassingOneTest::STEPPING_ASIDE_FOR_NOW',
-        'AnAuditedModelMustSayWhoseBooksItBelongsToTest::EXEMPT',
+        // ⓘ AnAuditedModelMustSayWhoseBooksItBelongsToTest::EXEMPT is empty now (20 Dec 2026, -10): every paper line says whose
+        //   books it is through BelongsToCompanyThroughParent - an empty constant is not found, so the name is gone
         'EveryAlpineHandlerIsActuallyWiredTest::NOT_WIRED_ON_PURPOSE',
         'EveryChangeableRowRemembersWhoChangedItTest::EXEMPT',
         'EveryListScreenPaginatesTest::STILL_BEING_DONE',
