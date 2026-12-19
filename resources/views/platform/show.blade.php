@@ -31,6 +31,19 @@
             @if ($company->platform_status === 'trial' && $company->trial_ends_at)<p class="text-xs text-(--color-ink-muted)">{{ __('platform.trial_until') }}: {{ \Illuminate\Support\Carbon::parse($company->trial_ends_at)->translatedFormat('j M Y') }}</p>@endif</div>
     </div>
 
+    {{-- ⭐ ব্যবসার ধরন, প্যাকেজ, ইউজার, মডিউল এক জায়গায়; ধরন বদলালে আগে কী বদলাবে দেখে তারপর বসে (মালিক, ২০ ডিসেম্বর ২০২৬) --}}
+    <section id="kind" class="{{ $card }} mb-4 scroll-mt-20" data-platform-kind>
+        <div class="mb-2 flex flex-wrap items-center gap-3">
+            <h2 class="font-semibold">{{ __('platform.kind.title') }}</h2>
+            <span class="text-sm" data-platform-kind-now>{{ $company->business_type ? __('platform.types.'.$company->business_type) : '—' }}</span>
+            <x-ui.button tone="secondary" class="ms-auto" :href="route('platform.company.kind', $company)" data-platform-kind-link>{{ __('platform.kind.change') }}</x-ui.button>
+        </div>
+        <p class="mb-2 text-sm text-(--color-ink-muted)">{{ __('platform.col_plan') }}: {{ $plan?->name() ?? '—' }} · {{ __('platform.col_people') }}: {{ $people }} / {{ $maxUsers ?? '—' }}</p>
+        <div class="flex flex-wrap gap-1" data-platform-kind-modules>
+            @foreach ($modulesOn as $label)<span class="rounded-full border border-(--color-border) px-2 py-0.5 text-xs">{{ $label }}</span>@endforeach
+        </div>
+    </section>
+
     <div class="grid gap-4 lg:grid-cols-2">
         <section id="lifecycle" class="{{ $card }} scroll-mt-20" data-platform-lifecycle>
             <h2 class="mb-1 font-semibold">{{ __('platform.lifecycle') }}</h2>
