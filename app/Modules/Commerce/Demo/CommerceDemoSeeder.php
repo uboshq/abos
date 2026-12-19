@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Demo;
 
 use App\Core\Contracts\CustomerByPhone;
+use App\Core\Engines\Approval\HeldForApproval;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
@@ -98,6 +99,9 @@ final class CommerceDemoSeeder
 
     private Warehouse $warehouse;
 
+    /** orders left waiting for a signature the company asks for */
+    private int $held = 0;
+
     private Storefront $shop;
 
     private Rider $rider;
@@ -109,11 +113,11 @@ final class CommerceDemoSeeder
         private readonly QuickCommerce $quick,
     ) {}
 
-    /** @return array{done: bool, listings: int, orders: int, flash: string} */
+    /** @return array{done: bool, listings: int, orders: int, flash: string, held: int} */
     public function run(Company $company, User $by): array
     {
         if (filled($this->settings->get(self::MARK))) {
-            return ['done' => false, 'listings' => 0, 'orders' => 0, 'flash' => ''];
+            return ['done' => false, 'listings' => 0, 'orders' => 0, 'flash' => '', 'held' => 0];
         }
 
         return DB::transaction(function () use ($company, $by): array {
@@ -128,7 +132,7 @@ final class CommerceDemoSeeder
             $flash = $this->flashSale();
             $this->settings->set(self::MARK, now()->toIso8601String());
 
-            return ['done' => true, 'listings' => $listings, 'orders' => $orders, 'flash' => $flash];
+            return ['done' => true, 'listings' => $listings, 'orders' => $orders, 'flash' => $flash, 'held' => $this->held];
         });
     }
 
@@ -224,7 +228,13 @@ final class CommerceDemoSeeder
                     array_map(fn ($code, $qty) => ['product_id' => $this->products[$code]->id, 'qty' => (string) $qty], array_keys($lines), $lines));
             }
             $count++;
-            $this->carry($order->fresh(), $end, $by);
+            try {
+                $this->carry($order->fresh(), $end, $by);
+            } catch (HeldForApproval) {
+                // the company signs this paper (a challan, a bill, a return): the order waits for that signature, as it would on
+                // the screen - a real state worth showing; nothing is signed for anyone here (CO, 19 Dec 2026)
+                $this->held++;
+            }
         }
 
         return $count;

@@ -41,6 +41,9 @@ final class CommerceDemo extends Command
             return self::SUCCESS;
         }
         $this->info(sprintf('Sample shop ready: %d listings, %d orders, flash sale %s.', $result['listings'], $result['orders'], $result['flash']));
+        if ($result['held'] > 0) {
+            $this->warn(sprintf('%d order(s) wait for a signature this company asks for (challan, bill or return) - they stay "awaiting approval".', $result['held']));
+        }
 
         return self::SUCCESS;
     }
