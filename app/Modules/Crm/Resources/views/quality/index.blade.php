@@ -1,4 +1,18 @@
 {{-- ⭐ CRM চতুর্থ ফাঁক ২৫ — ডেটার মান ([[DataQualityController]]) --}}
+@php
+    $columns = [
+        ['key' => 'record', 'label' => __('crm::quality.record'),
+         'render' => fn ($r) => new \Illuminate\Support\HtmlString(match ($object) {
+             'customers' => e((string) $r['code']).'<span class="block text-xs text-(--color-ink-muted)">'.e((string) ($r['name_bn'] ?: $r['name_en'])).'</span>',
+             'contacts' => e((string) $r['name']),
+             default => e((string) $r['document_no']).'<span class="block text-xs text-(--color-ink-muted)">'.e((string) $r['name']).' · '.e($people[(int) $r['owner_user_id']] ?? '—').'</span>',
+         })],
+        ['key' => 'score', 'label' => __('crm::quality.score'), 'numeric' => true, 'width' => '7rem',
+         'render' => fn ($r) => view('crm::partials.badge', ['tone' => $r['score'] >= 80 ? 'success' : ($r['score'] >= 50 ? 'pending' : 'danger'), 'text' => $r['score'].'%'])],
+        ['key' => 'missing', 'label' => __('crm::quality.missing'), 'wrap' => true,
+         'render' => fn ($r) => collect($r['missing'])->map(fn ($f) => __('crm::quality.fields.'.$f))->implode(', ') ?: '—'],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::quality.title') }}</x-slot:title>
 
@@ -35,39 +49,11 @@
     <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-1 font-semibold">{{ __('crm::quality.worklist') }}</h2>
         <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('crm::quality.worklist_note') }}</p>
-        @if ($found['rows']->isEmpty())
-            <x-ui.empty-state :message="__('crm::quality.none')" />
-        @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::quality.record') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::quality.score') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::quality.missing') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($found['rows'] as $r)
-                        <tr data-quality-row="{{ $r['id'] }}">
-                            <td>
-                                @if ($object === 'customers')
-                                    {{ $r['code'] }}<span class="block text-xs text-(--color-ink-muted)">{{ $r['name_bn'] ?: $r['name_en'] }}</span>
-                                @elseif ($object === 'contacts')
-                                    {{ $r['name'] }}
-                                @else
-                                    {{ $r['document_no'] }}<span class="block text-xs text-(--color-ink-muted)">{{ $r['name'] }} · {{ $people[(int) $r['owner_user_id']] ?? '—' }}</span>
-                                @endif
-                            </td>
-                            <td class="text-right tabular-nums">
-                                <x-ui.badge :tone="$r['score'] >= 80 ? 'success' : ($r['score'] >= 50 ? 'pending' : 'danger')">{{ $r['score'] }}%</x-ui.badge>
-                            </td>
-                            <td>{{ collect($r['missing'])->map(fn ($f) => __('crm::quality.fields.' . $f))->implode(', ') ?: '—' }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            <x-ui.pager :rows="$found['rows']" />
-        @endif
+        {{-- ⓘ মানের তালিকা মুহূর্তে গোনা (DataQuality), ধরন উপরের ট্যাবে — ⋮ থেকে রেকর্ডটা খোলা --}}
+        <x-ui.table :rows="$found['rows']" :columns="$columns" :row-attributes="fn ($r) => ['data-quality-row' => $r['id']]"
+                    :view-url="fn ($r) => match ($object) { 'customers' => route('customer.show', $r['id']), 'leads' => route('sales.lead.show', $r['id']), default => null }"
+                    :empty="__('crm::quality.none')" />
+        <div class="mt-3"><x-ui.pager :rows="$found['rows']" /></div>
     </section>
 
     @if ($object === 'leads')
