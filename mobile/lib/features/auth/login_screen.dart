@@ -13,7 +13,10 @@ import '../../core/auth/auth_state.dart';
 import '../../core/auth/remembered_login.dart';
 import '../../core/auth/token_storage.dart';
 import '../../core/config/app_config.dart';
-import '../../core/widgets/live_logo.dart';
+import '../../core/locale/app_locale.dart';
+import '../../core/locale/l10n.dart';
+import '../../core/navigation/top_bar/abos_top_bar.dart' show bnDigits;
+import '../../core/widgets/brand_logo.dart';
 
 /// Identifier + password, then a six-digit code if the account has MFA on —
 /// see docs/Contract, §১ for the 409 branch this screen's [_mfaStage] answers.
@@ -66,74 +69,72 @@ class LoginScreen extends ConsumerStatefulWidget {
 /// good evening at ten in the morning.
 String loginGreeting(DateTime instant, {required bool bangla}) {
   final hour = instant.toUtc().add(const Duration(hours: 6)).hour;
-  if (hour < 12) return bangla ? 'শুভ সকাল' : 'Good morning';
-  if (hour < 17) return bangla ? 'শুভ দুপুর' : 'Good afternoon';
-  return bangla ? 'শুভ সন্ধ্যা' : 'Good evening';
+  final words = lookupAppL10n(bangla ? AppLocale.locale : AppLocale.english);
+  if (hour < 12) return words.authLoginGreetingMorning;
+  if (hour < 17) return words.authLoginGreetingAfternoon;
+  return words.authLoginGreetingEvening;
 }
 
-/// Every sentence on this page in both languages. The footer's "বাংলা /
-/// English" switches between them for this page only — the rest of the app
-/// speaks Bangla.
+/// Every sentence on this page, from the ARB ([AppL10n]) in the page's own language. The footer's "বাংলা /
+/// English" switches between them for this page; it starts in the app's language.
 class _Words {
-  const _Words(this.bn);
+  _Words(bool bn)
+      : _l = lookupAppL10n(bn ? AppLocale.locale : AppLocale.english),
+        _locale = bn ? AppLocale.locale : AppLocale.english;
 
-  final bool bn;
+  final AppL10n _l;
+  final Locale _locale;
 
-  String get subtitle => bn ? 'আজকের হিসাব আপনার অপেক্ষায়' : "Today's books are waiting for you";
-  String get identifier => bn ? 'লগইন আইডি (নাম বা ইমেইল)' : 'Login ID (name or email)';
-  String get identifierMissing => bn ? 'নাম বা ইমেইল দিন' : 'Enter your name or email';
-  String get password => bn ? 'পাসওয়ার্ড' : 'Password';
-  String get passwordMissing => bn ? 'পাসওয়ার্ড দিন' : 'Enter your password';
-  // ⓘ সব জায়গায় একটাই শব্দ — লগইন / লগআউট (মালিক, ১ নভেম্বর ২০২৬; ওয়েবের সাথে এক)
-  String get signIn => bn ? 'লগইন করুন' : 'Log in';
-  String get verify => bn ? 'যাচাই করুন' : 'Verify';
-  String get back => bn ? 'ফিরে যান' : 'Go back';
-  String get remember => bn ? 'মনে রাখুন' : 'Remember me';
-  String get forgot => bn ? 'পাসওয়ার্ড ভুলে গেছেন?' : 'Forgot password?';
+  String get subtitle => _l.authLoginSubtitle;
+  String get identifier => _l.authLoginIdentifier;
+  String get identifierMissing => _l.authLoginIdentifierMissing;
+  String get password => _l.authLoginPassword;
+  String get passwordMissing => _l.authLoginPasswordMissing;
+  String get signIn => _l.authLoginSignIn;
+  String get verify => _l.authLoginVerify;
+  String get back => _l.authLoginBack;
+  String get remember => _l.authLoginRemember;
+  String get forgot => _l.authLoginForgot;
   // ⭐ মালিক, ২ অক্টোবর ২০২৬: "forget passworads kaj korena app e" — আগে কেবল এই বাক্য ছিল, কোনো পথ নয়।
-  String get forgotBody => bn
-      ? 'নিচের বোতাম চাপলে ব্রাউজারে পাসওয়ার্ড বদলের পাতা খুলবে — ইমেইল দিলে লিংক আসবে। ইমেইল না থাকলে কোম্পানির প্রশাসককে বলুন।'
-      : "Tap below to open the reset page in your browser — enter your email and a link will arrive. No email? Ask your company's administrator.";
-  String get forgotOpen => bn ? 'ইমেইলে লিংক নিন' : 'Get a link by email';
-  String get ok => bn ? 'ঠিক আছে' : 'OK';
-  String get mfaPrompt => bn
-      ? 'আপনার অথেনটিকেটর অ্যাপ থেকে ৬-সংখ্যার কোডটি দিন।'
-      : 'Enter the 6-digit code from your authenticator app.';
-  String get mfaWrong => bn ? 'কোডটি ভুল ছিল — আবার চেষ্টা করুন।' : 'That code was wrong — try again.';
-  String get mfaLabel => bn ? 'এমএফএ কোড' : 'MFA code';
-  String get mfaMissing => bn ? '৬-সংখ্যার কোডটি দিন' : 'Enter the 6-digit code';
-  String get version => bn ? 'সংস্করণ' : 'Version';
-  // ⭐ Google / Microsoft (owner's sample, 9 Dec 2026): "অথবা", then one button per way the server offers
-  String get or => bn ? 'অথবা' : 'or';
+  String get forgotBody => _l.authLoginForgotBody;
+  String get forgotOpen => _l.authLoginForgotOpen;
+  String get ok => _l.authLoginOk;
+  String get mfaPrompt => _l.authLoginMfaPrompt(bnDigits(6, _locale));
+  String get mfaWrong => _l.authLoginMfaWrong;
+  String get mfaLabel => _l.authLoginMfaLabel;
+  String get mfaMissing => _l.authLoginMfaMissing(bnDigits(6, _locale));
+  String get version => _l.authLoginVersion;
+  String get hidePassword => _l.authLoginHidePassword;
+  String get showPassword => _l.authLoginShowPassword;
+  // ⭐ Google / Microsoft / আঙুলের ছাপ / Authenticator (মালিকের নমুনা, ৯ ডিসেম্বর ২০২৬; int 8bccd7bbc)
+  String get or => _l.authLoginOr;
   /// ⓘ কেবল স্ক্রিন-রিডারের নাম — পর্দায় আইকনের সাথে কোনো লেখা নেই (মালিক, ৯ ডিসেম্বর ২০২৬)
   String wayName(String way) => switch (way) {
-        'authenticator' => bn ? 'Google Authenticator-এর কোড দিয়ে লগইন' : 'Log in with a Google Authenticator code',
-        'passkey' => bn ? 'আঙুলের ছাপ দিয়ে লগইন' : 'Log in with your fingerprint',
-        'microsoft' => bn ? 'Microsoft দিয়ে লগইন' : 'Log in with Microsoft',
-        _ => bn ? 'Google দিয়ে লগইন' : 'Log in with Google',
+        'authenticator' => _l.authLoginWayAuthenticator,
+        'passkey' => _l.authLoginWayPasskey,
+        'microsoft' => _l.authLoginWayMicrosoft,
+        _ => _l.authLoginWayGoogle,
       };
-  // ⭐ Authenticator দিয়ে — ওয়েবের পর্দা ১১-এর একই কথা (lang auth.card.authenticator_*)
-  String get authenticatorTitle => bn ? 'Authenticator দিয়ে লগইন' : 'Log in with Authenticator';
-  String get authenticatorHint => bn
-      ? 'ফোনের Authenticator অ্যাপের 6 অঙ্ক (30 সেকেন্ডে বদলায়)'
-      : 'The 6 digits from your Authenticator app (they change every 30 seconds)';
-  // ⭐ চালু-না-থাকা আইকনে চাপলে (মালিক, ৯ ডিসেম্বর ২০২৬; ওয়েবের auth.card.way_off-এর একই কথা)
-  String get wayOff => bn ? 'এটি এখনো চালু হয়নি — এখন কাজ করে না' : 'This is not set up yet — it does not work for now';
-  String get otherWays => bn ? '← অন্য উপায়' : '← Other ways';
-  String get browserFailed => bn
-      ? 'ব্রাউজার খোলা গেল না। আবার চেষ্টা করুন, অথবা পাসওয়ার্ড দিয়ে লগইন করুন।'
-      : 'Could not open the browser. Try again, or use your password.';
+  String get authenticatorTitle => _l.authLoginAuthenticatorTitle;
+  String get authenticatorHint => _l.authLoginAuthenticatorHint;
+  // ⭐ চালু-না-থাকা আইকনে চাপলে (ওয়েবের auth.card.way_off-এর একই কথা)
+  String get wayOff => _l.authLoginWayOff;
+  String get otherWays => _l.authLoginOtherWays;
+  String get browserFailed => _l.authLoginBrowserFailed;
+  // ⭐ Powered by UNIVER — ওয়েবের লগইন বাক্সের মতো (মালিক, ১ নভেম্বর ২০২৬); নামটা দুই ভাষাতেই এক
   String get poweredBy => 'Powered by';
 }
 
+/// ⭐ মালিকের "মুক্তা সাদা" — পট আর কার্ড হুবহু; কেবল তিনটা লেখার রং সেই রঙেরই একটু গাঢ় সুর, যাতে পটে অন্তত ৪.৫:১
+/// (WCAG 2.1 AA; ec-র প্রবেশযোগ্যতার টেস্ট ধরল, সমন্বয়ক, ২০ অক্টোবর ২০২৬)। আগে: মলিন ৪.১, লিংক ৩.৪, নিচের লেখা ২.৪।
 class _Palette {
   static const page = Color(0xFFEEF5F7);
   static const ink = Color(0xFF0B2A31);
-  static const muted = Color(0xFF5B7B83);
+  static const muted = Color(0xFF56747B);
   static const border = Color(0xFFD6E4E8);
-  static const link = Color(0xFF0A8FAE);
+  static const link = Color(0xFF087993);
   static const divider = Color(0xFFBFE3EA);
-  static const footer = Color(0xFF8AA4AA);
+  static const footer = Color(0xFF59747A);
   static const danger = Color(0xFFB42318);
   static const dangerSurface = Color(0xFFFEF3F2);
 }
@@ -149,7 +150,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _mfaCodeWasWrong = false;
   bool _submitting = false;
   bool _remember = false;
-  bool _bangla = true;
+  /// The footer's choice; until one is made, the app's own language ([L10nContext.l10n]: the tree's, or
+  /// [AppLocale.current] where the tree has none)
+  bool? _banglaChosen;
+
+  bool get _bangla => _banglaChosen ?? context.l10n.localeName != AppLocale.english.languageCode;
   String? _error;
 
   /// কেন বেরোতে হলো — যেমন ৫ বার ভুল অ্যাপ PIN ([SignOutNotice]); একবার দেখানো
@@ -433,7 +438,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       prefixIcon: Icon(icon, color: _Palette.muted),
       suffixIcon: suffix,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: Colors.white, // dark-ok
       constraints: const BoxConstraints(minHeight: 54),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       enabledBorder: edge(_Palette.border),
@@ -505,7 +510,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       key: const ValueKey('login-card'),
       padding: const EdgeInsets.fromLTRB(22, 24, 22, 18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        // ⓘ অন্ধকার রূপেও মুক্তা-সাদা — মালিকের বাছাই (১ অক্টোবর ২০২৬; f38acb7fa)
+        color: Colors.white, // dark-ok
         borderRadius: BorderRadius.circular(23),
       ),
       child: Form(
@@ -514,7 +520,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // ⭐ জীবন্ত লোগো — দশটা নড়াচড়া এলোমেলো ক্রমে ([[LiveLogo]])
-            const Center(child: LiveLogo(key: ValueKey('login-live-logo'), width: 140)),
+            const Center(child: BrandLogo(key: ValueKey('login-live-logo'), width: 140)),
             gap,
             Text(greeting,
                 key: const ValueKey('login-greeting'),
@@ -578,6 +584,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   Icons.lock_outline,
                   suffix: IconButton(
                     key: const ValueKey('login-password-eye'),
+                    tooltip: _passwordVisible ? w.hidePassword : w.showPassword,
                     icon: Icon(
                       _passwordVisible
                           ? Icons.visibility_off_outlined
@@ -635,13 +642,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
             ],
             gap,
-            SizedBox(
-              height: 56,
+            // ⓘ অন্তত ৫৬, বড় লেখায় বোতাম নিজে বাড়ে — লেখা কাটে না (ec, অ্যাপ এন্টারপ্রাইজ মান, ১৯ অক্টোবর ২০২৬)।
+            // ⛔ ২০০%-এ লেখা দুই লাইনে ভাঙলে উপরের লাইন বোতামের কিনারায় লাগত: Material 3-এর FilledButton-এর ভেতরে উপর-নিচে
+            // কোনো ফাঁক নেই। এখন উপর-নিচে ১২ — বোতাম লেখার সাথে বাড়ে, লেখা কিনারা ছোঁয় না; পাশে ১২ (Material ২০০%-এ যা নামায়), বোতাম পুরো চওড়া, তাই ১৩০%-এ লেখা এক লাইনেই (ছবি-নিরীক্ষা, ২২ অক্টোবর ২০২৬)
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
               child: FilledButton(
                 key: const ValueKey('login-submit'),
                 style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                   backgroundColor: _Palette.ink,
-                  foregroundColor: Colors.white,
+                  foregroundColor: Colors.white, // dark-ok
                   disabledBackgroundColor: _Palette.ink.withValues(alpha: 0.6),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
@@ -651,9 +662,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ? const SizedBox(
                         height: 22,
                         width: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white), // dark-ok
                       )
-                    : Text(_mfaStage ? w.verify : w.signIn),
+                    : Text(_mfaStage ? w.verify : w.signIn, key: const ValueKey('login-submit-label'), textAlign: TextAlign.center),
               ),
             ),
             if (_viaAuthenticator && !_mfaStage)
@@ -743,24 +754,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 runSpacing: 4,
                 children: [
-                  InkWell(
-                    key: const ValueKey('login-remember'),
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: _submitting ? null : () => setState(() => _remember = !_remember),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Checkbox(
-                          value: _remember,
-                          activeColor: _Palette.ink,
-                          visualDensity: VisualDensity.compact,
-                          onChanged: _submitting
-                              ? null
-                              : (v) => setState(() => _remember = v ?? false),
+                  // ⓘ বাক্স আর লেখা একটাই জিনিস — TalkBack বলে "মনে রাখুন, চেকবক্স", আর আঙুলের জায়গা অন্তত ৪৮ dp
+                  // (ec, অ্যাপ এন্টারপ্রাইজ মান, ১৯ অক্টোবর ২০২৬)। ⛔ আগে বাক্সটা ছিল নামহীন ৪০×৪০।
+                  MergeSemantics(
+                    child: InkWell(
+                      key: const ValueKey('login-remember'),
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: _submitting ? null : () => setState(() => _remember = !_remember),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Checkbox(
+                              value: _remember,
+                              activeColor: _Palette.ink,
+                              visualDensity: VisualDensity.compact,
+                              onChanged: _submitting
+                                  ? null
+                                  : (v) => setState(() => _remember = v ?? false),
+                            ),
+                            Flexible(
+                              child: Text(w.remember,
+                                  style: const TextStyle(color: _Palette.ink, fontSize: 14)),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
                         ),
-                        Text(w.remember,
-                            style: const TextStyle(color: _Palette.ink, fontSize: 14)),
-                      ],
+                      ),
                     ),
                   ),
                   TextButton(
@@ -816,15 +837,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 Text('${w.version} ${AppConfig.appVersion} · ',
                     style: const TextStyle(fontSize: 12, color: _Palette.footer)),
                 _LanguageWord(
-                  label: 'বাংলা',
+                  label: 'বাংলা', // l10n-ok: the language's own name
                   selected: _bangla,
-                  onTap: () => setState(() => _bangla = true),
+                  onTap: () => setState(() => _banglaChosen = true),
                 ),
                 const Text(' / ', style: TextStyle(fontSize: 12, color: _Palette.footer)),
                 _LanguageWord(
                   label: 'English',
                   selected: !_bangla,
-                  onTap: () => setState(() => _bangla = false),
+                  onTap: () => setState(() => _banglaChosen = false),
                 ),
               ],
             ),
@@ -937,16 +958,26 @@ class _LanguageWord extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-          child: Text(label,
-              style: TextStyle(
-                fontSize: 12,
-                color: selected ? _Palette.ink : _Palette.footer,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-              )),
+  // ⓘ ছোট লেখা, কিন্তু আঙুলের জায়গা ৪৮×৪৮ dp, আর TalkBack বলে কোনটা বাছা (ec, ১৯ অক্টোবর ২০২৬)
+  Widget build(BuildContext context) => Semantics(
+        selected: selected,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+              child: Center(
+                widthFactor: 1,
+                child: Text(label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: selected ? _Palette.ink : _Palette.footer,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                    )),
+              ),
+            ),
+          ),
         ),
       );
 }

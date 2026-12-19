@@ -42,6 +42,11 @@
     <!-- চালান/গেট পাসের QR পড়ার ক্যামেরা (0.4.3) — কেবল "কাগজ স্ক্যান" পর্দা খুললে চায়।
          ক্যামেরা ছাড়া ফোনেও বাকি সব চলে, তাই required নয়। -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- কোপাইলটের মাইক (১২ নভেম্বর ২০২৬) — কেবল মাইক চাপলে চাওয়া; ফোন নিজে শুনে লেখা দেয়, অডিও কোথাও জমা হয় না
+         (voice/VoiceChannel.kt)। মাইক ছাড়া ফোনেও কোপাইলট লেখায় চলে, তাই required নয়। -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone"
+        android:required="false" />
     <uses-feature android:name="android.hardware.camera"
         android:required="false" />
 
@@ -63,8 +68,59 @@
 
     <!-- ⭐ App lock: fingerprint or the phone's own PIN (local_auth), 7 Oct 2026 -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+
+    <!--
+      ⭐ Office SMS phone (owner's ok, sample U1X687u5MkwVfEL7ci7MGv step 2, 11 Nov 2026).
+      SEND_SMS is asked for at run time, and only when someone switches the SMS gateway on
+      (Profile → SMS gateway, shown only to a person holding notification.sms_gateway); on every
+      other phone it stays unasked. The foreground service keeps sending while the app is closed;
+      BOOT_COMPLETED brings it back after a power cut, and only if it was on.
+      test/android_permissions_test.dart holds this list.
+    -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+
+    <!--
+      ⭐ বার্তা ও কল, প্রথম ধাপ (মালিক "ok", ২১ নভেম্বর ২০২৬; নমুনা 3nuwRUdn v5 "ঘ")। একজনের সাথে ভয়েস/ভিডিও কল অফিসের
+      নিজের LiveKit সার্ভারে। মাইক আর ক্যামেরা চাওয়া হয় কেবল কল দেওয়া বা ধরার মুহূর্তে, বাংলা ব্যাখ্যা দিয়ে।
+      FOREGROUND_SERVICE_MICROPHONE আর FOREGROUND_SERVICE_CAMERA: চলতি কলের সামনের-সেবা (call/CallService.kt) — পর্দা
+      বন্ধ হলেও কথা চলে। USE_FULL_SCREEN_INTENT: আসা কল তালাবদ্ধ ফোনেও পুরো পর্দায় রিং করে। MODIFY_AUDIO_SETTINGS:
+      স্পিকার আর কানের স্পিকারের মধ্যে বদল। VIBRATE: অ্যাপ খোলা থাকলে আসা কলের কাঁপুনি।
+      test/android_permissions_test.dart holds this list.
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!--
+      Storage and media reading, put in by open_filex (20 Oct 2026, release audit).
+
+      This app opens only files it wrote itself, inside its own cache folder:
+      the downloaded update (core/update/apk_installer.dart) and a paper the
+      web window saved (features/web_inside). open_filex asks for these only
+      for a path OUTSIDE the app's own folders (pathRequiresPermission), so
+      none of the four is ever used, and each one would show on the install
+      screen as "read your photos, videos and music". Photos are chosen
+      through the system photo picker (image_picker), which needs none.
+      test/android_permissions_test.dart holds this list.
+    -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove" />
+    <!-- ⛔ ব্যাকআপ বন্ধ — তালাবদ্ধ বাক্সের চাবি keystore-এ, ব্যাকআপে যায় না (পূর্ণ নিরীক্ষা §৯ ⚠️১১) -->
     <application
-        android:label="ABOS"
+        android:enableOnBackInvokedCallback="true"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:label="${appLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -88,11 +144,47 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!--
+              ⭐ নোটিশ বা SMS-এর erp.adi.com.bd লিংক এই অ্যাপে খোলে (Android App Links; সার্ভারের
+              /.well-known/assetlinks.json এই অ্যাপের সই-চাবি মেলালে autoVerify পাস করে)। উপসর্গগুলো হুবহু
+              lib/core/router/deep_links.dart-এর DeepLinks.prefixes (টেস্ট মেলায়)। যাচাইয়ের QR, ডিলার-পোর্টাল, লগইন আর
+              পাসওয়ার্ড ফেরানোর লিংক এখানে নেই — সেগুলো ব্রাউজারেই খোলে।
+            -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"/>
+                <data android:host="erp.adi.com.bd"/>
+                <data android:pathPrefix="/accounts"/>
+                <data android:pathPrefix="/approvals"/>
+                <data android:pathPrefix="/credit-control"/>
+                <data android:pathPrefix="/customers"/>
+                <data android:pathPrefix="/dashboard"/>
+                <data android:pathPrefix="/documents"/>
+                <data android:pathPrefix="/finance"/>
+                <data android:pathPrefix="/governance"/>
+                <data android:pathPrefix="/hr"/>
+                <data android:pathPrefix="/inventory"/>
+                <data android:pathPrefix="/master-data"/>
+                <data android:pathPrefix="/notices"/>
+                <data android:pathPrefix="/notification"/>
+                <data android:pathPrefix="/notifications"/>
+                <data android:pathPrefix="/owner"/>
+                <data android:pathPrefix="/papers"/>
+                <data android:pathPrefix="/promotions"/>
+                <data android:pathPrefix="/purchase"/>
+                <data android:pathPrefix="/reports"/>
+                <data android:pathPrefix="/restaurant"/>
+                <data android:pathPrefix="/sales"/>
+                <data android:pathPrefix="/suppliers"/>
+            </intent-filter>
         </activity>
         <!--
           ⭐ Coming back from Google / Microsoft (RFC 8252), 9 Dec 2026.
           The sign-in opens in a browser tab inside this app's task. The
-          server sends the person back to com.abos.abosmobile:/sso, and this
+          server sends the person back to com.abos.abosmobile:/sso (Managio:
+          com.ubosbd.managio:/sso; the ssoScheme placeholder of each flavour), and this
           invisible screen hands that address to MainActivity and closes. The
           scheme has no underscore because URI schemes may not contain one,
           so it differs from the applicationId on purpose. It must match the
@@ -109,7 +201,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="com.abos.abosmobile" />
+                <data android:scheme="${ssoScheme}" />
             </intent-filter>
         </activity>
         <!--
@@ -144,17 +236,321 @@
                 android:resource="@xml/approvals_widget_info" />
         </receiver>
 
+        <!--
+          ⭐ Widget kit (20 Oct 2026): 21 widgets, one receiver each, all drawn by
+          widgets/DocWidget.kt. Every one starts disabled; the app enables only the
+          widgets the signed-in person may see (MethodChannel abos/launcher_widgets).
+        -->
+        <receiver
+            android:name=".widgets.SalesTodayWidgetReceiver"
+            android:label="@string/widget_sales_today_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_sales_today" />
+        </receiver>
+        <receiver
+            android:name=".widgets.MoneyInHandWidgetReceiver"
+            android:label="@string/widget_money_in_hand_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_money_in_hand" />
+        </receiver>
+        <receiver
+            android:name=".widgets.ApprovalsWidgetReceiver"
+            android:label="@string/widget_approvals_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_approvals" />
+        </receiver>
+        <receiver
+            android:name=".widgets.BigDuesWidgetReceiver"
+            android:label="@string/widget_big_dues_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_big_dues" />
+        </receiver>
+        <receiver
+            android:name=".widgets.StockAlertsWidgetReceiver"
+            android:label="@string/widget_stock_alerts_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_stock_alerts" />
+        </receiver>
+        <receiver
+            android:name=".widgets.ChallansTodayWidgetReceiver"
+            android:label="@string/widget_challans_today_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_challans_today" />
+        </receiver>
+        <receiver
+            android:name=".widgets.NoticesWidgetReceiver"
+            android:label="@string/widget_notices_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_notices" />
+        </receiver>
+        <receiver
+            android:name=".widgets.QuickActionsWidgetReceiver"
+            android:label="@string/widget_quick_actions_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quick_actions" />
+        </receiver>
+        <receiver
+            android:name=".widgets.TargetWidgetReceiver"
+            android:label="@string/widget_target_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_target" />
+        </receiver>
+        <receiver
+            android:name=".widgets.SyncStateWidgetReceiver"
+            android:label="@string/widget_sync_state_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_sync_state" />
+        </receiver>
+        <receiver
+            android:name=".widgets.CollectionsTodayWidgetReceiver"
+            android:label="@string/widget_collections_today_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_collections_today" />
+        </receiver>
+        <receiver
+            android:name=".widgets.CreditLimitsWidgetReceiver"
+            android:label="@string/widget_credit_limits_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_credit_limits" />
+        </receiver>
+        <receiver
+            android:name=".widgets.ChequesWidgetReceiver"
+            android:label="@string/widget_cheques_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_cheques" />
+        </receiver>
+        <receiver
+            android:name=".widgets.SrBoardWidgetReceiver"
+            android:label="@string/widget_sr_board_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_sr_board" />
+        </receiver>
+        <receiver
+            android:name=".widgets.GoodsIncomingWidgetReceiver"
+            android:label="@string/widget_goods_incoming_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_goods_incoming" />
+        </receiver>
+        <receiver
+            android:name=".widgets.ExpensesWidgetReceiver"
+            android:label="@string/widget_expenses_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_expenses" />
+        </receiver>
+        <receiver
+            android:name=".widgets.ProfitWidgetReceiver"
+            android:label="@string/widget_profit_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_profit" />
+        </receiver>
+        <receiver
+            android:name=".widgets.OffersWidgetReceiver"
+            android:label="@string/widget_offers_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_offers" />
+        </receiver>
+        <receiver
+            android:name=".widgets.AttendanceWidgetReceiver"
+            android:label="@string/widget_attendance_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_attendance" />
+        </receiver>
+        <receiver
+            android:name=".widgets.BankReconcileWidgetReceiver"
+            android:label="@string/widget_bank_reconcile_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_bank_reconcile" />
+        </receiver>
+        <receiver
+            android:name=".widgets.PrincipalCommissionWidgetReceiver"
+            android:label="@string/widget_principal_commission_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_principal_commission" />
+        </receiver>
+        <receiver
+            android:name=".widgets.OwnerBoardWidgetReceiver"
+            android:label="@string/widget_owner_board_name"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_owner_board" />
+        </receiver>
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- ⭐ Notifications always show (owner, 20 Nov 2026): tray pushes land on the "abos_alerts" channel
+             (high importance, created at start by lib/core/push/local_alerts.dart) instead of "Miscellaneous",
+             with the launcher's monochrome layer as the small icon. The server also names the channel. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="abos_alerts" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@mipmap/ic_launcher_monochrome" />
         <!--
-          Glance comes in with home_widget but the app has no Glance widgets.
-          Its package-replaced receiver runs in the app's own process right after
+          Glance's package-replaced receiver runs in the app's own process right after
           every update; if it throws, the first launch after updating dies (0.4.1).
+          Still removed now that the widget kit is Glance (20 Oct 2026): after an
+          update the kit's widgets keep their last picture until the app's own
+          refresh (refreshAll) redraws them on its first run.
         -->
         <receiver android:name="androidx.glance.appwidget.MyPackageReplacedReceiver" tools:node="remove" />
+
+        <!-- ⭐ Office SMS phone: the sending service, the per-part sent/delivered results, and the restart after boot -->
+        <service
+            android:name=".sms.SmsGatewayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Sends the company's own transactional SMS from the ERP queue on this office phone's SIM, all day" />
+        </service>
+        <!-- ⭐ চলতি কলের সেবা (মাইক, ভিডিওতে ক্যামেরাও) আর "পরে মনে করান"-এর বার্তা -->
+        <service
+            android:name=".call.CallService"
+            android:exported="false"
+            android:foregroundServiceType="microphone|camera" />
+        <receiver android:name=".call.CallReminderReceiver" android:exported="false" />
+        <receiver android:name=".sms.SmsResultReceiver" android:exported="false" />
+        <receiver android:name=".sms.SmsBootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
@@ -165,6 +561,13 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- কোপাইলটের কথা: Android 11+ ফোনের কথা-চেনা আর পড়ে-শোনানোর যন্ত্র দেখতে এগুলো লাগে -->
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
         </intent>
         <!-- The Google / Microsoft sign-in opens in a browser tab (url_launcher
              inAppBrowserView). From Android 11 the app has to name the browsers

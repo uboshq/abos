@@ -1,3 +1,5 @@
+import 'app_channel.dart';
+
 /// Where the app finds the ABOS server, per build.
 ///
 /// Override at build/run time — no code change, no rebuild of the source:
@@ -48,11 +50,14 @@ class AppConfig {
   /// are in people's hands.
   static const String _live = 'https://erp.adi.com.bd/api/v1';
 
+  /// ⭐ Managio অ্যাপের সার্ভার (মালিক, ২০ ডিসেম্বর ২০২৬) — [[AppChannel.isManagio]]
+  static const String _managio = 'https://managio.ubosbd.com/api/v1';
+
   static String get apiBaseUrl {
     if (_baseUrlOverride.isNotEmpty) {
       return _stripTrailingSlash(_baseUrlOverride);
     }
-    return _live;
+    return AppChannel.isManagio ? _managio : _live;
   }
 
   /// Guards against `.../api/v1/` + `/auth/login` producing a double slash,
@@ -77,7 +82,7 @@ class AppConfig {
   /// pubspec at runtime without another package, so the two are kept in step
   /// by `test/app_version_test.dart`, which reads the file and fails when
   /// they drift. A version constant that silently lies is worse than none.
-  static const String appVersion = '0.4.32';
+  static const String appVersion = '0.4.65';
 
   /// The counter Android actually compares, and the one `GET /app/version`
   /// answers with — see docs/Contract §৬.
@@ -88,7 +93,7 @@ class AppConfig {
   ///
   /// <p>Must match the `+N` in `pubspec.yaml`'s `version:` — pinned by
   /// `test/app_version_test.dart` for the same reason as [appVersion].
-  static const int appVersionCode = 37;
+  static const int appVersionCode = 70;
 
   static const Duration connectTimeout = Duration(seconds: 15);
   static const Duration receiveTimeout = Duration(seconds: 30);

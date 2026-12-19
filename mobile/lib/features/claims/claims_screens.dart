@@ -1,22 +1,28 @@
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../core/navigation/recent_papers.dart';
 import '../../core/api_client/network_errors.dart';
 import '../../core/api_client/once_key.dart';
 import '../../core/hr/claims_api.dart';
 import '../../core/records/money.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/status/app_status_chip.dart';
+import '../../core/status/paper_state.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
+import '../home/nav_bottom_bar.dart' show ActionBottomBar, BarFab;
 import '../books/books_widgets.dart';
+import '../../core/widgets/unsaved_guard.dart';
+import '../../core/permissions/camera_shot.dart';
+import '../../core/navigation/top_bar/abos_screen_bar.dart';
+import '../../core/locale/l10n.dart';
 
 /// ⭐ খরচের দাবি আর অগ্রিম — কর্মীর নিজের (টাকা-আসা-যাওয়ার পরিকল্পনা ১৩, ৭ অক্টোবর ২০২৬; সার্ভার f727b846)।
 ///
 /// <p>⭐ মালিকের নিয়ম: এক লাইনে এক জিনিস, কোনো টেবিল নয়। পাঠানো মানে টাকা পাওয়া নয় — সই আর ক্যাশিয়ারের পরে।
-Color stateColour(String status) => switch (status) {
-      'paid' => AppColors.success,
-      'rejected' => AppColors.danger,
-      _ => AppColors.pending,
+Color stateColour(BuildContext context, String status) => switch (status) {
+      'paid' => context.palette.success,
+      'rejected' => context.palette.danger,
+      _ => context.palette.pending,
     };
 
 class ClaimListScreen extends StatefulWidget {
@@ -53,8 +59,8 @@ class _ClaimListScreenState extends State<ClaimListScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _error = errorMessageFor(e,
-            fallback: 'দাবির তালিকা আনা গেল না। নিচে টেনে আবার চেষ্টা করুন।',
-            whenAbsent: 'সার্ভারে খরচের দাবি এখনো আসেনি — অফিসে জানান।'));
+            fallback: context.l10n.claimsLoadFailed,
+            whenAbsent: context.l10n.claimsServerMissing));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -65,17 +71,17 @@ class _ClaimListScreenState extends State<ClaimListScreen> {
   Widget build(BuildContext context) {
     final page = _page;
     return Scaffold(
-      appBar: AppBar(title: const Text('খরচের দাবি ও অগ্রিম')),
-      floatingActionButton: FloatingActionButton.extended(
+      appBar: AbosScreenBar(title: context.l10n.claimsListTitle),
+      bottomNavigationBar: ActionBottomBar(
+          action: BarFab(
         key: const ValueKey('claim-new'),
         onPressed: () async {
           final sent = await Navigator.of(context).push<Claim>(MaterialPageRoute(
               builder: (_) => NewClaimScreen(api: widget.api, picker: widget.picker)));
           if (sent != null && mounted) await _load();
         },
-        icon: const Icon(Icons.add),
-        label: const Text('নতুন দাবি'),
-      ),
+        label: context.l10n.claimsNew,
+      )),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
@@ -86,12 +92,12 @@ class _ClaimListScreenState extends State<ClaimListScreen> {
             if (page?.openAdvance != null)
               TotalStrip(
                   key: const ValueKey('claim-open-advance'),
-                  label: 'হাতে খোলা অগ্রিম',
+                  label: context.l10n.claimsOpenAdvance,
                   value: Money.taka(page!.openAdvance!)),
             if (page != null && page.claims.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(AppSpacing.lg),
-                child: Text('এখনো কোনো দাবি নেই।', textAlign: TextAlign.center),
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Text(context.l10n.claimsEmpty, textAlign: TextAlign.center),
               ),
             for (final c in page?.claims ?? const <Claim>[])
               Card(
@@ -102,7 +108,18 @@ class _ClaimListScreenState extends State<ClaimListScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(Money.taka(c.amount), style: const TextStyle(fontWeight: FontWeight.w700)),
-                      Text(c.stateLabel, style: TextStyle(color: stateColour(c.status))),
+                      // ⭐ অবস্থা — অ্যাপের এক চিপ (নকশা ৩, অংশ ৫); দাবির ধরনে "অনুমোদিত · টাকার অপেক্ষায়"
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: AppStatusChip.forServer(c.status,
+                            key: ValueKey('claim-state-${c.id}'),
+                            fallbackLabel: c.stateLabel,
+                            fallbackColour: stateColour(context, c.status),
+                            kind: PaperKind.claim,
+                            level: c.approvalLevel,
+                            levels: c.approvalLevels,
+                            dense: true),
+                      ),
                       if (c.reason.isNotEmpty) Text(c.reason, maxLines: 1, overflow: TextOverflow.ellipsis),
                     ],
                   ),
@@ -140,7 +157,7 @@ class _ClaimScreenState extends State<ClaimScreen> {
       // ⭐ খোলা কাগজ "সাম্প্রতিক"-এ (মালিক, ১২ অক্টোবর ২০২৬)
       RecentPapers.note(kind: 'claim', id: widget.id, number: c.number);
     }, onError: (Object e) {
-      if (mounted) setState(() => _error = errorMessageFor(e, fallback: 'দাবিটা আনা গেল না।'));
+      if (mounted) setState(() => _error = errorMessageFor(e, fallback: context.l10n.claimsOneFailed));
     });
   }
 
@@ -148,25 +165,32 @@ class _ClaimScreenState extends State<ClaimScreen> {
   Widget build(BuildContext context) {
     final c = _claim;
     return Scaffold(
-      appBar: AppBar(title: Text(c?.number ?? 'দাবি')),
+      appBar: AbosScreenBar(title: c?.number ?? context.l10n.claimsOneTitle),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
           if (_error != null) BooksError(_error!),
           if (c == null && _error == null) const LinearProgressIndicator(),
           if (c != null) ...[
-            FactRow('ধরন', c.kindLabel),
-            FactRow('অবস্থা', c.stateLabel, colour: stateColour(c.status)),
-            FactRow('টাকা', Money.taka(c.amount)),
-            if (c.head != null) FactRow('খরচের খাত', c.head!),
-            if (c.spentOn != null) FactRow('খরচের তারিখ', dayOf(c.spentOn)),
-            if (!c.isAdvance && c.fromAdvance > 0) FactRow('অগ্রিম থেকে মিটেছে', Money.taka(c.fromAdvance)),
+            FactRow(context.l10n.claimsKind, c.kindLabel),
+            PaperStateFact(
+                chip: AppStatusChip.forServer(c.status,
+                    key: const ValueKey('claim-state'),
+                    fallbackLabel: c.stateLabel,
+                    fallbackColour: stateColour(context, c.status),
+                    kind: PaperKind.claim,
+                    level: c.approvalLevel,
+                    levels: c.approvalLevels)),
+            FactRow(context.l10n.claimsAmount, Money.taka(c.amount)),
+            if (c.head != null) FactRow(context.l10n.claimsHead, c.head!),
+            if (c.spentOn != null) FactRow(context.l10n.claimsSpentOn, dayOf(c.spentOn)),
+            if (!c.isAdvance && c.fromAdvance > 0) FactRow(context.l10n.claimsFromAdvance, Money.taka(c.fromAdvance)),
             if (!c.isAdvance && (c.status == 'approved' || c.status == 'paid'))
-              FactRow('নগদে পাবেন', Money.taka(c.cash)),
-            FactRow('কারণ', c.reason),
-            if (c.submittedAt != null) FactRow('পাঠানো', dayOf(c.submittedAt)),
-            if (c.decidedAt != null) FactRow(c.status == 'rejected' ? 'প্রত্যাখ্যান' : 'অনুমোদন', dayOf(c.decidedAt)),
-            if (c.paidAt != null) FactRow('টাকা দেওয়া', dayOf(c.paidAt)),
+              FactRow(context.l10n.claimsInCash, Money.taka(c.cash)),
+            FactRow(context.l10n.claimsReason, c.reason),
+            if (c.submittedAt != null) FactRow(context.l10n.claimsSentOn, dayOf(c.submittedAt)),
+            if (c.decidedAt != null) FactRow(c.status == 'rejected' ? context.l10n.claimsRejectedOn : context.l10n.claimsApprovedOn, dayOf(c.decidedAt)),
+            if (c.paidAt != null) FactRow(context.l10n.claimsPaidOn, dayOf(c.paidAt)),
           ],
         ],
       ),
@@ -211,10 +235,12 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
   void initState() {
     super.initState();
     _spentOn = _today;
+    _amount.addListener(_typed);
+    _reason.addListener(_typed);
     widget.api.heads().then((h) {
       if (mounted) setState(() => _heads = h);
     }, onError: (Object e) {
-      if (mounted) setState(() => _error = errorMessageFor(e, fallback: 'খরচের খাতের তালিকা আনা গেল না।'));
+      if (mounted) setState(() => _error = errorMessageFor(e, fallback: context.l10n.claimsHeadsFailed));
     });
   }
 
@@ -228,7 +254,7 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
   Future<void> _pickReceipt() async {
     final path = widget.picker != null
         ? await widget.picker!()
-        : (await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 70, maxWidth: 1800))?.path;
+        : (await takeCameraShot(context, imageQuality: 70, maxWidth: 1800))?.path;
     if (path != null && mounted) setState(() => _receipt = path);
   }
 
@@ -246,11 +272,11 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
     final amount = _amount.text.trim();
     final reason = _reason.text.trim();
     final problem = !_amountShape.hasMatch(amount) || (double.tryParse(amount) ?? 0) <= 0
-        ? 'টাকার অঙ্ক ঠিকভাবে লিখুন — যেমন ৫০০ বা ৭৫০.৫০।'
+        ? context.l10n.claimsAmountShape
         : _kind == 'expense' && _head == null
-            ? 'কোন খাতের খরচ, বাছুন।'
+            ? context.l10n.claimsChooseHead
             : reason.isEmpty
-                ? 'কারণ লিখুন।'
+                ? context.l10n.claimsWriteReason
                 : null;
     if (problem != null) {
       setState(() => _error = problem);
@@ -271,38 +297,48 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
       )));
       if (mounted) Navigator.of(context).pop(claim);
     } catch (e) {
-      if (mounted) setState(() => _error = errorMessageFor(e, fallback: 'পাঠানো যায়নি। আবার চেষ্টা করুন।'));
+      if (mounted) setState(() => _error = errorMessageFor(e, fallback: context.l10n.claimsSendFailed));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
+  void _typed() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _dirty =>
+      !_busy && (_amount.text.trim().isNotEmpty || _reason.text.trim().isNotEmpty || _head != null || _receipt != null);
+
+  // ⭐ টাকা, কারণ, খাত বা রসিদ লেখা থাকলে "পিছনে" জিজ্ঞেস করে — লেখা দাবি এক চাপে হারাত (মোবাইলের নিরীক্ষা, ১৯ অক্টোবর ২০২৬; [[UnsavedGuard]])
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => UnsavedGuard(dirty: _dirty, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final expense = _kind == 'expense';
     return Scaffold(
-      appBar: AppBar(title: const Text('নতুন দাবি')),
+      appBar: AbosScreenBar(title: context.l10n.claimsNew),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
-          const Text('সই আর ক্যাশিয়ারের পরে টাকা পাবেন। খরচ আগে মেটে হাতের অগ্রিম থেকে।',
-              style: TextStyle(color: AppColors.onSurfaceMuted)),
+          Text(context.l10n.claimsHowItWorks,
+              style: TextStyle(color: context.palette.onSurfaceMuted)),
           const SizedBox(height: AppSpacing.sm),
           if (_busy) const LinearProgressIndicator(),
           if (_error != null)
             Card(
               key: const ValueKey('claim-error'),
-              color: AppColors.dangerSurface,
+              color: context.palette.dangerSurface,
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.sm),
-                child: Text(_error!, style: const TextStyle(color: AppColors.danger)),
+                child: Text(_error!, style: TextStyle(color: context.palette.danger)),
               ),
             ),
           SegmentedButton<String>(
             key: const ValueKey('claim-kind'),
-            segments: const [
-              ButtonSegment(value: 'expense', label: Text('খরচ হয়ে গেছে')),
-              ButtonSegment(value: 'advance', label: Text('অগ্রিম চাই')),
+            segments: [
+              ButtonSegment(value: 'expense', label: Text(context.l10n.claimsKindSpent)),
+              ButtonSegment(value: 'advance', label: Text(context.l10n.claimsKindAdvanceWanted)),
             ],
             selected: {_kind},
             onSelectionChanged: (s) => setState(() => _kind = s.first),
@@ -312,14 +348,14 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
             key: const ValueKey('claim-amount'),
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'টাকা'),
+            decoration: InputDecoration(labelText: context.l10n.claimsAmount),
           ),
           if (expense) ...[
             DropdownButtonFormField<int>(
               key: const ValueKey('claim-head'),
               initialValue: _head,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'খরচের খাত'),
+              decoration: InputDecoration(labelText: context.l10n.claimsHead),
               items: [
                 for (final h in _heads)
                   DropdownMenuItem(value: h.id, child: Text(h.name, overflow: TextOverflow.ellipsis)),
@@ -328,7 +364,7 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('খরচের তারিখ'),
+              title: Text(context.l10n.claimsSpentOn),
               subtitle: Text('${_spentOn.day}/${_spentOn.month}/${_spentOn.year}'),
               trailing: const Icon(Icons.calendar_today_outlined),
               onTap: _pickDate,
@@ -340,22 +376,22 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
             maxLength: 500,
             maxLines: 3,
             minLines: 1,
-            decoration: const InputDecoration(labelText: 'কারণ'),
+            decoration: InputDecoration(labelText: context.l10n.claimsReason),
           ),
           if (expense)
             OutlinedButton.icon(
               key: const ValueKey('claim-receipt'),
               onPressed: _busy ? null : _pickReceipt,
               icon: Icon(_receipt == null ? Icons.photo_camera_outlined : Icons.check_circle,
-                  color: _receipt == null ? null : AppColors.success),
-              label: Text(_receipt == null ? 'রসিদের ছবি তুলুন' : 'ছবি নেওয়া হয়েছে — আবার তুলুন'),
+                  color: _receipt == null ? null : context.palette.success),
+              label: Text(_receipt == null ? context.l10n.claimsReceiptTake : context.l10n.claimsReceiptTaken),
             ),
           const SizedBox(height: AppSpacing.md),
           FilledButton.icon(
             key: const ValueKey('claim-send'),
             onPressed: _busy ? null : _send,
             icon: const Icon(Icons.send_outlined),
-            label: const Text('পাঠান'),
+            label: Text(context.l10n.claimsSend),
           ),
         ],
       ),

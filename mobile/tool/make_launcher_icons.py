@@ -3,7 +3,13 @@
 
 Run from mobile/:
 
-    python tool/make_launcher_icons.py
+    python tool/make_launcher_icons.py            # ABOS (side and play)
+    python tool/make_launcher_icons.py managio    # Managio, into src/managio/res
+
+Managio (20 December 2026): the four-circle mark of public/brand/managio/favicon.svg
+(red, blue, green, yellow), drawn here from the same numbers, so no SVG library is
+needed. It goes to the managio flavour's own res folder, which Gradle lays over
+main's for that flavour only.
 
 Source: assets/branding/abos-icon-transparent.png — the teal "A" on a
 transparent ground, copied from "G:\\ERP PROJECT\\for-ABOS app" on
@@ -28,6 +34,7 @@ showed Flutter's logo.
 """
 
 import os
+import sys
 
 from PIL import Image, ImageDraw
 
@@ -86,8 +93,26 @@ def write(img, folder, name):
     img.save(os.path.join(path, name), optimize=True)
 
 
+def managio_mark(px=1024):
+    # public/brand/managio/favicon.svg: viewBox 34.734, circles r 7.35 at 8.392 / 26.342
+    img = Image.new('RGBA', (px, px), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    k = px / 34.734
+    for cx, cy, colour in ((8.392, 8.392, '#E3000F'), (26.342, 8.392, '#0072CE'),
+                           (8.392, 26.342, '#00A651'), (26.342, 26.342, '#FFF201')):
+        r = 7.35 * k
+        d.ellipse((cx * k - r, cy * k - r, cx * k + r, cy * k + r), fill=colour)
+    return img
+
+
 def main():
-    mark = Image.open(SOURCE).convert('RGBA')
+    global RES
+    if len(sys.argv) > 1 and sys.argv[1] == 'managio':
+        RES = os.path.join(MOBILE, 'android', 'app', 'src', 'managio', 'res')
+        mark = managio_mark()
+        mark.save(os.path.join(MOBILE, 'assets', 'branding', 'managio-mark.png'), optimize=True)
+    else:
+        mark = Image.open(SOURCE).convert('RGBA')
     mark = mark.crop(mark.getbbox())
 
     for density, scale in DENSITIES.items():

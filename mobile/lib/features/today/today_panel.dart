@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/api_client/network_errors.dart';
+import '../../core/locale/app_locale.dart';
+import '../../core/locale/l10n.dart';
 import '../../core/records/money.dart';
 import '../../core/records/today_record.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/widgets/day_part.dart';
 
 /// The day's figures as cards, without a Scaffold around them — docs/Contract
 /// §৮, drawn the same way whether the home tab embeds them under a greeting
@@ -30,6 +33,7 @@ class TodayPanel extends StatefulWidget {
     this.onRecord,
     this.onPull,
     this.padding = const EdgeInsets.all(AppSpacing.md),
+    this.figures,
   });
 
   /// Seams — the real ones need a server.
@@ -69,6 +73,11 @@ class TodayPanel extends StatefulWidget {
   final Future<void> Function()? onPull;
 
   final EdgeInsets padding;
+
+  /// ⭐ A screen's own drawing of the figures (the owner's home of 0.4.41, a5, 20 Oct 2026). Null, or a builder that
+  /// returns null for this record, keeps the cards below exactly as they were; a list replaces them and the approvals
+  /// count card (the home draws the waiting papers itself).
+  final List<Widget>? Function(BuildContext context, TodayRecord today)? figures;
 
   @override
   State<TodayPanel> createState() => _TodayPanelState();
@@ -111,12 +120,11 @@ class _TodayPanelState extends State<TodayPanel> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _error = errorMessageFor(error,
-          fallback: 'আজকের হিসাব আনা গেল না।',
+          fallback: AppLocale.l10n.todayLoadFailed,
           // See the approvals screen: a 404 on a route that names no row
           // means the server is older than this build, not that today has no
           // figures.
-          whenAbsent: 'আজকের হিসাব এখনো এই সার্ভারে নেই — অ্যাপটা সার্ভারের '
-              'চেয়ে নতুন। অফিসে জানান।'));
+          whenAbsent: AppLocale.l10n.todayServerTooOld));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -129,8 +137,8 @@ class _TodayPanelState extends State<TodayPanel> {
         await pull();
       } catch (_) {
         if (mounted) {
-          ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(
-              content: Text('সিঙ্ক হয়নি — সংযোগ দেখে আবার টানুন। ফোনের কাজ ফোনেই আছে।')));
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+              content: Text(AppLocale.l10n.todayPullFailed)));
         }
       }
     }
@@ -164,11 +172,14 @@ class _TodayPanelState extends State<TodayPanel> {
                     // out from a timestamp further down.
                     _Notice(
                       text: _stale
-                          ? '${_error!} নিচের সংখ্যাগুলো এই ফোনে রাখা ছিল।'
+                          ? context.l10n.todayStaleNotice(_error!)
                           : _error!,
                     ),
                   _OriginLine(today: today, showOrigin: widget.showOrigin),
                   const SizedBox(height: AppSpacing.sm),
+                  if (widget.figures?.call(context, today) case final own?)
+                    ...own
+                  else ...[
                   // ⚠️ An absent figure draws no card at all. See
                   // TodayRecord's own doc comment: zero is a number somebody
                   // acts on, and "no cash today" is not "you may not see the
@@ -183,10 +194,10 @@ class _TodayPanelState extends State<TodayPanel> {
                   else ...[
                     if (today.sales != null)
                       _HeroCard(
-                        heading: 'আজকের বিক্রি',
+                        heading: today.sales!.salesHeading,
                         figure: today.sales!,
                         colour: AppColors.primary,
-                        detail: _count(today.sales!.count, 'টি বিক্রয়'),
+                        detail: today.sales!.salesDetail,
                         onTap: widget.onOpenSales,
                       ),
                     if (today.collections != null || today.dues != null)
@@ -197,9 +208,9 @@ class _TodayPanelState extends State<TodayPanel> {
                       ),
                     if (today.cashInHand != null)
                       _HeroCard(
-                        heading: 'হাতে নগদ',
+                        heading: context.l10n.homeCashInHand,
                         figure: today.cashInHand!,
-                        colour: AppColors.onSurface,
+                        colour: context.palette.onSurface,
                       ),
                   ],
                   if (today.pendingApprovals != null &&
@@ -208,6 +219,7 @@ class _TodayPanelState extends State<TodayPanel> {
                       count: today.pendingApprovals!,
                       onTap: widget.onOpenApprovals,
                     ),
+                  ],
                 ],
                 ...widget.trailing,
               ],
@@ -217,9 +229,6 @@ class _TodayPanelState extends State<TodayPanel> {
       ],
     );
   }
-
-  static String? _count(int? count, String unit) =>
-      count == null ? null : '$count $unit';
 
   /// Whether the server sent the owner's new blocks (6 Oct 2026).
   static bool _ownersHome(TodayRecord today) =>
@@ -235,20 +244,20 @@ class _TodayPanelState extends State<TodayPanel> {
 
     final Widget? moneyIn = inflow != null
         ? _Stat(
-            label: 'আজকের ইনফ্লো/আদায়',
+            label: context.l10n.todayInflowCollections,
             value: Money.taka(inflow.amount),
-            colour: AppColors.success,
+            colour: context.palette.success,
             detail: collections == null
                 ? null
-                : 'আদায় ${Money.taka(collections.amount)}',
+                : context.l10n.homeCollectionAmount(Money.taka(collections.amount)),
           )
         : collections == null
             ? null
             : _Stat(
-                label: 'আজকের আদায়',
+                label: context.l10n.todayCollections,
                 value: Money.taka(collections.amount),
-                colour: AppColors.success,
-                detail: _count(collections.count, 'টি আদায়'),
+                colour: context.palette.success,
+                detail: collections.count == null ? null : context.l10n.todayCollectionCount(collections.count!),
               );
 
     return [
@@ -258,10 +267,10 @@ class _TodayPanelState extends State<TodayPanel> {
           left: sales == null
               ? null
               : _Stat(
-                  label: 'আজকের বিক্রি',
+                  label: sales.salesHeading,
                   value: Money.taka(sales.amount),
                   colour: AppColors.primary,
-                  detail: _count(sales.count, 'টি বিক্রয়'),
+                  detail: sales.salesDetail,
                 ),
           right: moneyIn,
         ),
@@ -271,19 +280,19 @@ class _TodayPanelState extends State<TodayPanel> {
           left: dues == null
               ? null
               : _Stat(
-                  label: 'পাওনা (Recoverable)',
+                  label: context.l10n.todayRecoverable,
                   value: Money.taka(dues.amount),
-                  colour: AppColors.success,
-                  detail: dues.shops == null ? null : '${dues.shops} টি দোকান',
+                  colour: context.palette.success,
+                  detail: dues.shops == null ? null : context.l10n.homeShopCount(dues.shops!),
                 ),
           right: payable == null
               ? null
               : _Stat(
-                  label: 'দেনা (Payable)',
+                  label: context.l10n.todayPayable,
                   value: Money.taka(payable.amount),
-                  colour: AppColors.danger,
+                  colour: context.palette.danger,
                   detail: handLoans > 0
-                      ? 'হাতধার ${Money.taka(handLoans)} সহ'
+                      ? context.l10n.homeHandLoansIncluded(Money.taka(handLoans))
                       : null,
                 ),
         ),
@@ -291,9 +300,9 @@ class _TodayPanelState extends State<TodayPanel> {
         _MoneyBoxCard(box: today.money!)
       else if (today.cashInHand != null)
         _HeroCard(
-          heading: 'হাতে নগদ',
+          heading: context.l10n.homeCashInHand,
           figure: today.cashInHand!,
-          colour: AppColors.onSurface,
+          colour: context.palette.onSurface,
         ),
       if (today.principals != null && today.principals!.isNotEmpty)
         _PrincipalsCard(lines: today.principals!),
@@ -318,13 +327,13 @@ class _NothingYet extends StatelessWidget {
           Icon(
             error == null ? Icons.hourglass_empty : Icons.cloud_off_outlined,
             size: 48,
-            color: AppColors.onSurfaceMuted,
+            color: context.palette.onSurfaceMuted,
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
-            error ?? 'আনা হচ্ছে…',
+            error ?? context.l10n.todayFetching,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.onSurfaceMuted),
+            style: TextStyle(color: context.palette.onSurfaceMuted),
           ),
         ],
       ),
@@ -344,18 +353,18 @@ class _Notice extends StatelessWidget {
       padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md, vertical: AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.warningSurface,
+        color: context.palette.warningSurface,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         children: [
-          const Icon(Icons.cloud_off_outlined,
-              size: 18, color: AppColors.warning),
+          Icon(Icons.cloud_off_outlined,
+              size: 18, color: context.palette.warning),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(text,
                 style:
-                    const TextStyle(fontSize: 12.5, color: AppColors.warning)),
+                    TextStyle(fontSize: 12.5, color: context.palette.warning)),
           ),
         ],
       ),
@@ -385,9 +394,24 @@ class _OriginLine extends StatelessWidget {
     ].join(' · ');
     final asOf = today.asOf;
 
+    // ⭐ কোম্পানি · শাখা মাথার বারে থাকলে (হোম) এক লাইনে "আজ · হিসাব 20/10/2026 সকাল 10:00 পর্যন্ত" — আলাদা একা "আজ"
+    // শিরোনাম বাড়তি ছিল, তারিখ তো ঠিক নিচেই (fe, ২০ অক্টোবর ২০২৬)
+    if (!showOrigin) {
+      final muted = TextStyle(fontSize: 12, color: context.palette.onSurfaceMuted);
+      return Text.rich(
+        key: const ValueKey('today-heading'),
+        TextSpan(children: [
+          TextSpan(
+              text: context.l10n.homeToday,
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.palette.onSurface)),
+          if (asOf != null) TextSpan(text: ' · ${context.l10n.todayFiguresAsOf(stampText(asOf))}', style: muted),
+        ]),
+      );
+    }
+
     return Row(
       children: [
-        if (showOrigin && origin.isNotEmpty)
+        if (origin.isNotEmpty)
           Expanded(
             child: Text(origin,
                 overflow: TextOverflow.ellipsis,
@@ -396,11 +420,15 @@ class _OriginLine extends StatelessWidget {
           )
         else
           const Spacer(),
+        // ⓘ জায়গা না হলে সময়টা দুই লাইনে ভাঙে, ওপারে যায় না (ec, অ্যাপ এন্টারপ্রাইজ মান, ১৯ অক্টোবর ২০২৬)
         if (asOf != null)
-          Text(
-            'হিসাব ${DateFormat('dd/MM/yyyy hh:mm a').format(asOf)} পর্যন্ত',
-            style:
-                const TextStyle(fontSize: 12, color: AppColors.onSurfaceMuted),
+          Flexible(
+            child: Text(
+              context.l10n.todayFiguresAsOf(stampText(asOf)),
+              textAlign: TextAlign.end,
+              style:
+                  TextStyle(fontSize: 12, color: context.palette.onSurfaceMuted),
+            ),
           ),
       ],
     );
@@ -434,14 +462,15 @@ class _HeroCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           Text(
             Money.taka(figure.amount),
+            semanticsLabel: Money.spoken(figure.amount),
             style: TextStyle(
                 fontSize: 28, fontWeight: FontWeight.w800, color: colour),
           ),
           if (detail != null) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(detail!,
-                style: const TextStyle(
-                    fontSize: 12.5, color: AppColors.onSurfaceMuted)),
+                style: TextStyle(
+                    fontSize: 12.5, color: context.palette.onSurfaceMuted)),
           ],
         ],
       ),
@@ -469,7 +498,7 @@ class _CollectionsDuesCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _CardHeading('আদায় ও বকেয়া', onTap: onTap),
+          _CardHeading(context.l10n.todayCollectionsAndDues, onTap: onTap),
           const SizedBox(height: AppSpacing.sm),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -477,22 +506,22 @@ class _CollectionsDuesCard extends StatelessWidget {
               if (collections != null)
                 Expanded(
                   child: _Stat(
-                    label: 'আজকের আদায়',
+                    label: context.l10n.todayCollections,
                     value: Money.taka(collections!.amount),
-                    colour: AppColors.success,
+                    colour: context.palette.success,
                     detail: collections!.count == null
                         ? null
-                        : '${collections!.count} টি আদায়',
+                        : context.l10n.todayCollectionCount(collections!.count!),
                   ),
                 ),
               if (dues != null)
                 Expanded(
                   child: _Stat(
-                    label: 'মোট বকেয়া',
+                    label: context.l10n.todayTotalDues,
                     value: Money.taka(dues!.amount),
-                    colour: AppColors.danger,
+                    colour: context.palette.danger,
                     detail:
-                        dues!.shops == null ? null : '${dues!.shops} টি দোকান',
+                        dues!.shops == null ? null : context.l10n.homeShopCount(dues!.shops!),
                   ),
                 ),
             ],
@@ -523,8 +552,8 @@ class _PairCard extends StatelessWidget {
           const SizedBox(width: AppSpacing.md),
           Expanded(child: right ?? const SizedBox.shrink()),
           if (onTap != null)
-            const Icon(Icons.chevron_right,
-                size: 20, color: AppColors.onSurfaceMuted),
+            Icon(Icons.chevron_right,
+                size: 20, color: context.palette.onSurfaceMuted),
         ],
       ),
     );
@@ -545,8 +574,8 @@ class _MoneyBoxCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(label,
-                  style: const TextStyle(
-                      fontSize: 12, color: AppColors.onSurfaceMuted)),
+                  style: TextStyle(
+                      fontSize: 12, color: context.palette.onSurfaceMuted)),
               _OneLine(Text(Money.taka(value),
                   maxLines: 1,
                   style: const TextStyle(
@@ -559,20 +588,20 @@ class _MoneyBoxCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _CardHeading('হাতে ও ব্যাংকে মোট'),
+          _CardHeading(context.l10n.homeCashAndBankTotal),
           const SizedBox(height: AppSpacing.xs),
           _OneLine(Text(Money.taka(box.amount),
               maxLines: 1,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.onSurface))),
+                  color: context.palette.onSurface))),
           const SizedBox(height: AppSpacing.sm),
           Row(children: [
-            part('নগদ', box.cash),
+            part(context.l10n.todayPartCash, box.cash),
             part('MFS', box.mfs),
-            part('ব্যাংক', box.bank),
-            part('পথে', box.transit),
+            part(context.l10n.todayPartBank, box.bank),
+            part(context.l10n.homeInTransit, box.transit),
           ]),
         ],
       ),
@@ -601,8 +630,8 @@ class _PrincipalsCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(label,
-                    style: const TextStyle(
-                        fontSize: 13, color: AppColors.onSurfaceMuted)),
+                    style: TextStyle(
+                        fontSize: 13, color: context.palette.onSurfaceMuted)),
               ),
               Flexible(
                 child: _OneLine(Text(value,
@@ -610,7 +639,7 @@ class _PrincipalsCard extends StatelessWidget {
                     style: TextStyle(
                         fontSize: size,
                         fontWeight: FontWeight.w800,
-                        color: colour ?? AppColors.onSurface))),
+                        color: colour ?? context.palette.onSurface))),
               ),
             ],
           ),
@@ -620,28 +649,28 @@ class _PrincipalsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _CardHeading('প্রিন্সিপালের কমিশন'),
+          _CardHeading(context.l10n.homePrincipalCommission),
           for (final line in lines) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(line.name,
                 key: const ValueKey('principal-name'),
                 style:
                     const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-            Text('সময়কাল: ${line.periodLabel}',
+            Text(context.l10n.todayPeriod(line.periodLabel),
                 key: const ValueKey('principal-period'),
-                style: const TextStyle(
-                    fontSize: 12.5, color: AppColors.onSurfaceMuted)),
+                style: TextStyle(
+                    fontSize: 12.5, color: context.palette.onSurfaceMuted)),
             const SizedBox(height: AppSpacing.xs),
-            figure('মোট ইনফ্লো', Money.taka(line.inflow)),
+            figure(context.l10n.todayTotalInflow, Money.taka(line.inflow)),
             // ⭐ লোকসান কথায়, লাল — ওয়েবের বাক্সের মতো, খালি বিয়োগ নয় (৬ অক্টোবর ২০২৬)
-            figure('কমিশন (${line.basisRate})', line.commissionText,
-                colour: line.isLoss ? AppColors.danger : null),
-            figure('প্রিন্সিপালকে পাঠানো', Money.taka(line.paid)),
-            figure('বাকি ইনফ্লো', line.balanceLabel,
+            figure(context.l10n.todayCommissionRate(line.basisRate), line.commissionText,
+                colour: line.isLoss ? context.palette.danger : null),
+            figure(context.l10n.todaySentToPrincipal, Money.taka(line.paid)),
+            figure(context.l10n.todayInflowLeft, line.balanceLabel,
                 size: 16,
                 colour: (line.balance ?? 0) > 0
-                    ? AppColors.danger
-                    : AppColors.success),
+                    ? context.palette.danger
+                    : context.palette.success),
           ],
         ],
       ),
@@ -682,21 +711,21 @@ class _ApprovalsCard extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: AppColors.warningSurface,
+              color: context.palette.warningSurface,
               borderRadius: BorderRadius.circular(10),
             ),
             child:
-                const Icon(Icons.fact_check_outlined, color: AppColors.warning),
+                Icon(Icons.fact_check_outlined, color: context.palette.warning),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Text(
-              '$count টি নথি আপনার সিদ্ধান্তের অপেক্ষায়',
+              context.l10n.todayDocumentsAwaitingDecision(count),
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
           if (onTap != null)
-            const Icon(Icons.chevron_right, color: AppColors.onSurfaceMuted),
+            Icon(Icons.chevron_right, color: context.palette.onSurfaceMuted),
         ],
       ),
     );
@@ -737,14 +766,14 @@ class _CardHeading extends StatelessWidget {
       children: [
         Expanded(
           child: Text(text,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.onSurface)),
+                  color: context.palette.onSurface)),
         ),
         if (onTap != null)
-          const Icon(Icons.chevron_right,
-              size: 20, color: AppColors.onSurfaceMuted),
+          Icon(Icons.chevron_right,
+              size: 20, color: context.palette.onSurfaceMuted),
       ],
     );
   }
@@ -769,8 +798,8 @@ class _Stat extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label,
-            style: const TextStyle(
-                fontSize: 12.5, color: AppColors.onSurfaceMuted)),
+            style: TextStyle(
+                fontSize: 12.5, color: context.palette.onSurfaceMuted)),
         const SizedBox(height: 2),
         // ⭐ অঙ্ক এক লাইনে, যত বড়ই হোক — ছোট হয়ে বসে, ভাঙে না (মালিক, ৬ অক্টোবর ২০২৬: "৳140,255,926.33" দুই লাইনে)
         _OneLine(Text(value,
@@ -779,8 +808,8 @@ class _Stat extends StatelessWidget {
                 fontSize: 20, fontWeight: FontWeight.w700, color: colour))),
         if (detail != null)
           Text(detail!,
-              style: const TextStyle(
-                  fontSize: 12, color: AppColors.onSurfaceMuted)),
+              style: TextStyle(
+                  fontSize: 12, color: context.palette.onSurfaceMuted)),
       ],
     );
   }

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:abos_mobile/core/sync_engine/reference_cache.dart';
+import 'package:abos_mobile/core/widgets/customer_line.dart';
+import 'package:abos_mobile/core/widgets/totals_bar.dart';
+import 'package:abos_mobile/core/widgets/design_list_row.dart';
 import 'package:abos_mobile/features/customers/due_list_screen.dart';
 
 import 'support/fake_secure_storage.dart';
@@ -21,6 +24,7 @@ void main() {
     required String nameBn,
     String? phone,
     String? pointName,
+    String? branchName,
     required String outstanding,
     String creditLimit = '0.0000',
     int creditDays = 0,
@@ -34,6 +38,7 @@ void main() {
         'nameBn': nameBn,
         if (phone != null) 'phone': phone,
         if (pointName != null) 'pointName': pointName,
+        if (branchName != null) 'branchName': branchName,
       },
     );
     await ReferenceCache.instance.put(
@@ -76,14 +81,14 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: DueListScreen()));
     await tester.pump();
 
-    // 8125.5 + 3000 + 1200
-    expect(find.text('৳12,325.5'), findsOneWidget);
-    expect(find.text('3 টি দোকান'), findsOneWidget);
+    // 8125.5 + 3000 + 1200 — ⭐ নকশা ৩-এর নিচের পট্টি: "এই পাতা" আর "সর্বমোট" (১৯ অক্টোবর ২০২৬)
+    final bar = tester.widget<TotalsBar>(find.byType(TotalsBar));
+    expect([bar.allCount, bar.allSum], [3, 12325.5]);
+    expect(find.text('সর্বমোট · 3টি'), findsOneWidget);
 
     // Sorted by what is owed, not by name: a list of eighty shops in
     // alphabetical order is a list nobody reads to the end.
-    final tiles = tester.widgetList<ListTile>(find.byType(ListTile)).toList();
-    final names = tiles.map((t) => (t.title! as Text).data).toList();
+    final names = tester.widgetList<CustomerLine>(find.byType(CustomerLine)).map((t) => t.text).toList();
     expect(names, ['রহিম স্টোর', 'মাঝারি দোকান', 'ছোট দোকান']);
   });
 
@@ -108,14 +113,18 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: DueListScreen()));
     await tester.pump();
 
-    expect(find.text('পয়েন্ট: কারওয়ান বাজার'), findsOneWidget);
-    expect(find.text('বকেয়া: ৳5,000'), findsOneWidget);
-    // ⓘ A shop on no point keeps its due line, with nothing made up beside it
-    expect(find.text('বকেয়া: ৳3,000'), findsOneWidget);
-    expect(find.textContaining('পয়েন্ট: '), findsOneWidget);
+    // ⭐ 19 Oct 2026 (owner's standing rule): the point now sits beside the name — "নাম · পয়েন্ট · শাখা" — not twice
+    expect(find.text('রহিম স্টোর · কারওয়ান বাজার'), findsOneWidget);
+    // ⭐ নকশা ৩ (১৯ অক্টোবর ২০২৬): বকেয়া ডানে, কেবল টাকা
+    expect(find.text('৳5,000.00'), findsWidgets);
+    // ⓘ A shop on no point keeps its due, with nothing made up beside it
+    expect(find.text('করিম স্টোর'), findsOneWidget);
+    expect(find.text('৳3,000.00'), findsWidgets);
+    expect(find.textContaining('কারওয়ান বাজার'), findsOneWidget);
     expect(find.textContaining('01711000001'), findsNothing,
         reason: 'the mobile is on the shop page, not the row');
-    final tiles = tester.widgetList<ListTile>(find.byType(ListTile));
+    final tiles = tester.widgetList<DesignListRow>(find.byType(DesignListRow));
+    expect(tiles.length, 2);
     expect(tiles.every((t) => t.onTap != null), isTrue,
         reason: 'a tap opens the shop, where the mobile is');
   });
@@ -149,9 +158,9 @@ void main() {
     await tester.pump();
 
     // ⓘ Two lines only (owner, 6 Oct 2026) — the shop's page carries them.
-    expect(find.textContaining('সীমা ৳50,000'), findsNothing);
+    expect(find.textContaining('সীমা ৳50,000.00'), findsNothing);
     expect(find.textContaining('15 দিনের শর্ত'), findsNothing);
-    expect(find.text('বকেয়া: ৳60,000'), findsOneWidget);
+    expect(find.text('৳60,000.00'), findsWidgets);
     // ⛔ Over the limit, and the screen still draws no verdict. Whether a
     // limit blocks anything is a company switch the phone is deliberately not
     // sent — CustomerDueSync says so — and a phone deciding on its own cached
@@ -173,7 +182,7 @@ void main() {
     await tester.pump();
 
     // Not the same as owing nothing: the two entity types have separate
-    // watermarks, so one can lag the other by a sync. Showing it as ৳0 would
+    // watermarks, so one can lag the other by a sync. Showing it as ৳0.00 would
     // be the one sentence that costs money.
     expect(find.text('কারো কাছে বকেয়া নেই'), findsOneWidget);
     expect(find.textContaining('একলা দোকান'), findsNothing);
@@ -191,12 +200,31 @@ void main() {
     await tester.pump();
 
     await tester.enterText(find.byType(TextField), 'রহিম');
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.textContaining('রহিম স্টোর'), findsOneWidget);
     expect(find.textContaining('করিম'), findsNothing);
     // The headline stays the whole round's debt — a filtered total would read
     // as "this is what I am owed" while showing a fraction of it.
-    expect(find.text('৳10,000'), findsOneWidget);
+    final bar = tester.widget<TotalsBar>(find.byType(TotalsBar));
+    expect([bar.pageCount, bar.allCount, bar.allSum], [1, 2, 10000]);
+  });
+
+  // ⭐ মালিক, ১৯ অক্টোবর ২০২৬ (স্থায়ী নিয়ম): "গ্রাহকের নামের পাশে পয়েন্ট দিতে হবে অবশ্যই, সব জায়গায়, আর শাখার নামও দিতে হবে।"
+  testWidgets('the name line carries point and branch on one line, cut with "…", whole on a long press', (tester) async {
+    await tester.runAsync(() async {
+      await seed(id: 'b1', nameBn: 'রহিম স্টোর', pointName: 'কারওয়ান বাজার', branchName: 'Super', outstanding: '5000.0000');
+    });
+
+    await tester.pumpWidget(const MaterialApp(home: DueListScreen()));
+    await tester.pump();
+
+    const line = 'রহিম স্টোর · কারওয়ান বাজার · Super';
+    expect(find.text(line), findsOneWidget);
+    final text = tester.widget<Text>(find.text(line));
+    expect(text.maxLines, 1);
+    expect(text.overflow, TextOverflow.ellipsis);
+    expect(find.byWidgetPredicate((w) => w is Tooltip && w.message == line), findsOneWidget, reason: 'পুরোটা ছুঁয়ে ধরে রাখলে');
   });
 }
+

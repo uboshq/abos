@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../api_client/network_errors.dart';
 import '../theme/app_spacing.dart';
 import 'empty_state.dart';
+import 'state_views.dart';
 import '../../features/books/books_widgets.dart';
+import '../navigation/top_bar/abos_screen_bar.dart';
 
 /// ⭐ এক পাতা করে আনা তালিকা — টেনে নবায়ন, খালি অবস্থা, বাংলায় ভুল, আর "আরও দেখুন"; অর্থ, ডকুমেন্টস আর বেতনের স্লিপের
 /// তালিকা একই ছাঁচে (১৩ অক্টোবর ২০২৬)।
@@ -81,22 +83,34 @@ class _PagedListState<T> extends State<PagedList<T>> {
   }
 
   @override
-  Widget build(BuildContext context) => RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(AppSpacing.md),
-          children: [
-            ...widget.header,
-            if (_busy) const LinearProgressIndicator(),
-            if (_error != null) BooksError(_error!),
-            if (_loaded && _rows.isEmpty && _error == null)
-              EmptyState(icon: widget.emptyIcon, title: widget.emptyTitle, message: widget.emptyMessage),
-            for (final row in _rows) widget.item(context, row),
-            if (_next != null) MoreButton(busy: _busy, onPressed: () => _load(more: true)),
-          ],
-        ),
-      );
+  Widget build(BuildContext context) {
+    final top = <Widget>[
+      ...widget.header,
+      // ⭐ তিন অবস্থা (নকশা ৩): প্রথম আনায় খসড়া সারি; আগে আনা থাকলে উপরে সরু দাগ; ভুলে "আবার চেষ্টা করুন"
+      if (_busy && !_loaded) const LoadingSkeleton(),
+      if (_busy && _loaded) const LinearProgressIndicator(),
+      if (_error != null) ErrorState(key: const ValueKey('books-error'), message: _error!, onRetry: _busy ? null : _load),
+      if (_loaded && _rows.isEmpty && _error == null)
+        EmptyState(icon: widget.emptyIcon, title: widget.emptyTitle, message: widget.emptyMessage),
+    ];
+    final more = _next != null;
+    // ⭐ সারি বানায় কেবল যতটা পর্দায় আসে (ListView.builder) — "আরও দেখুন" চেপে চেপে হাজার সারি জমলেও টানতে আটকায় না
+    // (Android vitals: ধীর ফ্রেম; ec-র সাথে ভাগ, ২০ অক্টোবর ২০২৬)। ⛔ আগে প্রতিটা সারি একসাথে children-এ তৈরি হত।
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(AppSpacing.md),
+        itemCount: top.length + _rows.length + (more ? 1 : 0),
+        itemBuilder: (context, i) {
+          if (i < top.length) return top[i];
+          final r = i - top.length;
+          if (r < _rows.length) return widget.item(context, _rows[r]);
+          return MoreButton(busy: _busy, onPressed: () => _load(more: true));
+        },
+      ),
+    );
+  }
 }
 
 /// একটা কাগজের পাতা — আনা, টেনে নবায়ন, বাংলায় ভুল; খোলা কাগজ "সাম্প্রতিক"-এ তোলা ডাকে দেয় [onLoaded]
@@ -154,17 +168,16 @@ class _PaperPageState<T> extends State<PaperPage<T>> {
   Widget build(BuildContext context) {
     final paper = _paper;
     return Scaffold(
-      appBar: AppBar(
-          title: Text(paper == null || widget.titleOf == null ? widget.title : widget.titleOf!(paper),
-              overflow: TextOverflow.ellipsis)),
+      appBar: AbosScreenBar(
+          title: paper == null || widget.titleOf == null ? widget.title : widget.titleOf!(paper)),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
-            if (_busy && paper == null) const LinearProgressIndicator(),
-            if (_error != null) BooksError(_error!),
+            if (_busy && paper == null) const LoadingSkeleton(),
+            if (_error != null) ErrorState(key: const ValueKey('books-error'), message: _error!, onRetry: _busy ? null : _load),
             if (paper != null) ...widget.body(context, paper),
           ],
         ),

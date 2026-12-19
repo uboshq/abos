@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/locale/app_locale.dart';
+import '../../core/locale/l10n.dart';
 import '../../core/sales_intel/si_api.dart';
 import '../../core/sync_engine/sync_engine.dart';
 import '../../core/theme/app_colors.dart';
@@ -19,20 +21,22 @@ import '../../core/widgets/paged_list.dart';
 const String siModule = 'sales_intel';
 const String siEntityType = 'SalesIntelEntry';
 
-const Map<String, String> _statusWords = {
-  'draft': 'খসড়া',
-  'submitted': 'যাচাইয়ের অপেক্ষায়',
-  'returned': 'সংশোধনে ফেরত',
-  'rejected': 'বাতিল',
-  'approved': 'অনুমোদিত',
-};
+String? _statusWord(String s) => switch (s) {
+      'draft' => AppLocale.l10n.siStatusDraft,
+      'submitted' => AppLocale.l10n.siStatusSubmitted,
+      'returned' => AppLocale.l10n.siStatusReturned,
+      'rejected' => AppLocale.l10n.siStatusRejected,
+      'approved' => AppLocale.l10n.siStatusApproved,
+      _ => null,
+    };
 
-const Map<String, String> _kindWords = {
-  'secondary': 'IMS (দোকানে বিক্রি)',
-  'delivery': 'ডেলিভারি',
-  'return': 'ফেরত',
-  'collection': 'আদায়',
-};
+String? _kindWord(String k) => switch (k) {
+      'secondary' => AppLocale.l10n.siKindSecondary,
+      'delivery' => AppLocale.l10n.siKindDelivery,
+      'return' => AppLocale.l10n.siKindReturn,
+      'collection' => AppLocale.l10n.siKindCollection,
+      _ => null,
+    };
 
 Color _statusColor(String s) => switch (s) {
       'approved' => AppColors.success,
@@ -43,7 +47,7 @@ Color _statusColor(String s) => switch (s) {
 
 final NumberFormat _taka = NumberFormat('#,##0.00', 'en');
 
-String _money(String v) => '৳${_taka.format(double.tryParse(v) ?? 0)}';
+String _money(String v) => '৳${_taka.format(double.tryParse(v) ?? 0)}'; // l10n-ok: the taka sign is the same in both languages
 
 class SiEntriesScreen extends StatefulWidget {
   const SiEntriesScreen({super.key, this.api = const ServerSiApi()});
@@ -76,21 +80,21 @@ class _SiEntriesScreenState extends State<SiEntriesScreen> {
   Widget build(BuildContext context) {
     final waiting = _waiting;
     return Scaffold(
-      appBar: AppBar(title: const Text('আমার এন্ট্রি')),
+      appBar: AppBar(title: Text(context.l10n.siMyEntries)),
       floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey('si-new'),
         onPressed: _new,
         icon: const Icon(Icons.add),
-        label: const Text('নতুন এন্ট্রি'),
+        label: Text(context.l10n.siNewEntry),
       ),
       body: PagedList<SiEntryRow>(
         reloadKey: _reload,
         load: (_) async => (await widget.api.mine(), null),
-        failed: 'এন্ট্রির তালিকা আনা গেল না। নিচে টেনে আবার চেষ্টা করুন।',
-        whenAbsent: 'সার্ভারে সেলস ইন্টেলিজেন্স এখনো চালু হয়নি — অফিসে জানান।',
+        failed: context.l10n.siListFailed,
+        whenAbsent: context.l10n.siNotOnServer,
         emptyIcon: Icons.insights_outlined,
-        emptyTitle: 'এখনো কোনো এন্ট্রি নেই',
-        emptyMessage: 'নিচের "নতুন এন্ট্রি" চেপে আজকের বিক্রি লিখুন।',
+        emptyTitle: context.l10n.siEmptyTitle,
+        emptyMessage: context.l10n.siEmptyMessage,
         header: [
           if (waiting.isNotEmpty) ...[
             _WaitingCard(rows: waiting),
@@ -117,7 +121,7 @@ class _WaitingCard extends StatelessWidget {
             const Icon(Icons.cloud_upload_outlined, color: AppColors.primary),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
-              child: Text('${rows.length}টা এন্ট্রি ফোনে জমা — নেট পেলে নিজে চলে যাবে।',
+              child: Text(context.l10n.siWaitingOnPhone(rows.length),
                   style: Theme.of(context).textTheme.bodyMedium),
             ),
           ]),
@@ -138,17 +142,17 @@ class _EntryCard extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text(_kindWords[row.kind] ?? row.kind, style: text.titleSmall)),
+            Expanded(child: Text(_kindWord(row.kind) ?? row.kind, style: text.titleSmall)),
             Text(_money(row.netAmount), style: text.titleSmall?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
           ]),
           const SizedBox(height: AppSpacing.xs),
           Text('${row.entryDate} · ${row.distributor ?? '—'}', style: text.bodySmall?.copyWith(color: AppColors.onSurfaceMuted)),
           const SizedBox(height: AppSpacing.xs),
-          Text(_statusWords[row.status] ?? row.status,
+          Text(_statusWord(row.status) ?? row.status,
               style: text.labelMedium?.copyWith(color: _statusColor(row.status), fontWeight: FontWeight.w600)),
           if (row.decisionNote != null && (row.status == 'returned' || row.status == 'rejected')) ...[
             const SizedBox(height: AppSpacing.xs),
-            Text('কারণ: ${row.decisionNote}', style: text.bodySmall),
+            Text(context.l10n.siReason(row.decisionNote!), style: text.bodySmall),
           ],
         ]),
       ),
@@ -239,18 +243,18 @@ class _SiNewEntryScreenState extends State<SiNewEntryScreen> {
   }
 
   String? get _problem {
-    if (_distributor == null) return 'ডিস্ট্রিবিউটর বাছুন';
+    if (_distributor == null) return context.l10n.siPickDistributor;
     if (_byValue) {
-      return (double.tryParse(_amount.text.replaceAll(',', '')) ?? 0) > 0 ? null : 'টাকার অঙ্ক লিখুন';
+      return (double.tryParse(_amount.text.replaceAll(',', '')) ?? 0) > 0 ? null : context.l10n.siWriteAmount;
     }
     final filled = _lines.where((l) => (double.tryParse(l.qty.text) ?? 0) > 0).toList();
-    if (filled.isEmpty) return 'অন্তত একটা পণ্যের পরিমাণ লিখুন';
-    if (_kind == 'return' && filled.any((l) => l.reason == null)) return 'প্রতিটা ফেরতের কারণ বাছুন';
+    if (filled.isEmpty) return context.l10n.siWriteOneQty;
+    if (_kind == 'return' && filled.any((l) => l.reason == null)) return context.l10n.siPickEveryReason;
     for (final l in filled) {
       final q = double.tryParse(l.qty.text) ?? 0;
       final b = double.tryParse(l.second.text) ?? 0;
-      if (_kind == 'secondary' && b > q) return '${l.product.name}: ফেরত বিক্রির চেয়ে বেশি';
-      if (_kind == 'delivery' && b > q) return '${l.product.name}: পৌঁছানো পাঠানোর চেয়ে বেশি';
+      if (_kind == 'secondary' && b > q) return context.l10n.siReturnOverSold(l.product.name);
+      if (_kind == 'delivery' && b > q) return context.l10n.siReachedOverSent(l.product.name);
     }
     return null;
   }
@@ -293,8 +297,8 @@ class _SiNewEntryScreenState extends State<SiNewEntryScreen> {
             unawaited(SyncEngine.instance.flush(siModule));
           })(payload);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('এন্ট্রি জমা হয়েছে। নেট থাকলে এখনই, না থাকলে পরে নিজে চলে যাবে।'),
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(context.l10n.siSaved),
       ));
       Navigator.of(context).pop(true);
     } finally {
@@ -323,30 +327,30 @@ class _SiNewEntryScreenState extends State<SiNewEntryScreen> {
     final setup = _setup;
     if (setup == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('নতুন এন্ট্রি')),
+        appBar: AppBar(title: Text(context.l10n.siNewEntry)),
         body: Center(
           child: _error == null
               ? const CircularProgressIndicator()
-              : const Padding(
-                  padding: EdgeInsets.all(AppSpacing.lg),
-                  child: Text('তালিকা আনা গেল না, আর ফোনেও আগের তালিকা নেই। একবার নেট পেলে খুলুন।', textAlign: TextAlign.center),
+              : Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Text(context.l10n.siSetupMissing, textAlign: TextAlign.center),
                 ),
         ),
       );
     }
 
     final routes = setup.routes.where((r) => r.distributorId == _distributor?.id).toList();
-    final secondLabel = switch (_kind) { 'secondary' => 'ফেরত', 'delivery' => 'পৌঁছানো', _ => null };
+    final secondLabel = switch (_kind) { 'secondary' => context.l10n.siSecondReturned, 'delivery' => context.l10n.siSecondReached, _ => null };
 
     return Scaffold(
-      appBar: AppBar(title: const Text('নতুন এন্ট্রি')),
+      appBar: AppBar(title: Text(context.l10n.siNewEntry)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 120),
         children: [
           if (setup.fromCache)
-            const Padding(
-              padding: EdgeInsets.only(bottom: AppSpacing.sm),
-              child: Text('নেট নেই — শেষবারের তালিকা দেখাচ্ছে। এন্ট্রি ফোনে জমা থাকবে।'),
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: Text(context.l10n.siFromCache),
             ),
           if (setup.meName != null) Text('SR: ${setup.meCode} · ${setup.meName}', style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: AppSpacing.sm),
@@ -354,7 +358,7 @@ class _SiNewEntryScreenState extends State<SiNewEntryScreen> {
             for (final k in setup.kinds)
               ChoiceChip(
                 key: ValueKey('si-kind-${k.key}'),
-                label: Text(_kindWords[k.key] ?? k.label),
+                label: Text(_kindWord(k.key) ?? k.label),
                 selected: _kind == k.key,
                 onSelected: (_) => setState(() {
                   _kind = k.key;
@@ -369,14 +373,14 @@ class _SiNewEntryScreenState extends State<SiNewEntryScreen> {
           OutlinedButton.icon(
             onPressed: _pickDate,
             icon: const Icon(Icons.event_outlined),
-            label: Text('তারিখ: ${DateFormat('dd-MM-yyyy').format(_date)}'),
+            label: Text(context.l10n.siDate(DateFormat('dd-MM-yyyy').format(_date))),
           ),
           const SizedBox(height: AppSpacing.sm),
           DropdownButtonFormField<SiPick>(
             key: const ValueKey('si-distributor'),
             initialValue: _distributor,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'ডিস্ট্রিবিউটর'),
+            decoration: InputDecoration(labelText: context.l10n.siDistributor),
             items: [for (final d in setup.distributors) DropdownMenuItem(value: d, child: Text(d.label, overflow: TextOverflow.ellipsis))],
             onChanged: (d) => setState(() {
               _distributor = d;
@@ -389,7 +393,7 @@ class _SiNewEntryScreenState extends State<SiNewEntryScreen> {
               key: ValueKey('si-route-${_distributor?.id}'),
               initialValue: _route,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'রুট (ঐচ্ছিক)'),
+              decoration: InputDecoration(labelText: context.l10n.siRouteOptional),
               items: [
                 const DropdownMenuItem<SiPick?>(value: null, child: Text('—')),
                 for (final r in routes) DropdownMenuItem<SiPick?>(value: r, child: Text(r.label, overflow: TextOverflow.ellipsis)),
@@ -403,7 +407,7 @@ class _SiNewEntryScreenState extends State<SiNewEntryScreen> {
               key: const ValueKey('si-amount'),
               controller: _amount,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'আদায়ের টাকা', prefixText: '৳'),
+              decoration: InputDecoration(labelText: context.l10n.siCollectedAmount, prefixText: '৳'),  // l10n-ok: the taka sign
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -412,7 +416,7 @@ class _SiNewEntryScreenState extends State<SiNewEntryScreen> {
                 ChoiceChip(label: Text(m.value), selected: _method == m.key, onSelected: (_) => setState(() => _method = m.key)),
             ]),
             const SizedBox(height: AppSpacing.sm),
-            TextField(controller: _reference, decoration: const InputDecoration(labelText: 'রসিদ বা চেক নম্বর (ঐচ্ছিক)')),
+            TextField(controller: _reference, decoration: InputDecoration(labelText: context.l10n.siReferenceOptional)),
           ] else ...[
             for (final l in _lines)
               Card(
@@ -422,7 +426,7 @@ class _SiNewEntryScreenState extends State<SiNewEntryScreen> {
                     Row(children: [
                       Expanded(child: Text('${l.product.code} · ${l.product.name}', style: Theme.of(context).textTheme.titleSmall)),
                       IconButton(
-                        tooltip: 'সারি বাদ',
+                        tooltip: context.l10n.siRemoveLine,
                         icon: const Icon(Icons.close),
                         onPressed: () => setState(() {
                           _lines.remove(l);
@@ -430,7 +434,7 @@ class _SiNewEntryScreenState extends State<SiNewEntryScreen> {
                         }),
                       ),
                     ]),
-                    Text('দর ${_money(l.product.rate)} · কার্টনে ${l.product.carton} পিস',
+                    Text(context.l10n.siRateCarton(_money(l.product.rate), l.product.carton),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.onSurfaceMuted)),
                     const SizedBox(height: AppSpacing.xs),
                     Row(children: [
@@ -438,7 +442,7 @@ class _SiNewEntryScreenState extends State<SiNewEntryScreen> {
                         child: TextField(
                           controller: l.qty,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: InputDecoration(labelText: switch (_kind) { 'delivery' => 'পাঠানো (পিস)', 'return' => 'ফেরত (পিস)', _ => 'বিক্রি (পিস)' }),
+                          decoration: InputDecoration(labelText: switch (_kind) { 'delivery' => context.l10n.siQtySent, 'return' => context.l10n.siQtyReturned, _ => context.l10n.siQtySold }),
                           onChanged: (_) => setState(() {}),
                         ),
                       ),
@@ -448,7 +452,7 @@ class _SiNewEntryScreenState extends State<SiNewEntryScreen> {
                           child: TextField(
                             controller: l.second,
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: InputDecoration(labelText: '$secondLabel (পিস)'),
+                            decoration: InputDecoration(labelText: context.l10n.siQtyPieces(secondLabel)),
                             onChanged: (_) => setState(() {}),
                           ),
                         ),
@@ -477,7 +481,7 @@ class _SiNewEntryScreenState extends State<SiNewEntryScreen> {
               fieldViewBuilder: (context, controller, focus, submit) => TextField(
                 controller: controller,
                 focusNode: focus,
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.add), labelText: 'পণ্য যোগ করুন (নাম বা কোড)'),
+                decoration: InputDecoration(prefixIcon: const Icon(Icons.add), labelText: context.l10n.siAddProduct),
               ),
             ),
           ],
@@ -489,7 +493,7 @@ class _SiNewEntryScreenState extends State<SiNewEntryScreen> {
           child: Row(children: [
             Expanded(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('মোট (দেখানো)', style: Theme.of(context).textTheme.bodySmall),
+                Text(context.l10n.siShownTotal, style: Theme.of(context).textTheme.bodySmall),
                 Text(_money(_shownTotal.toStringAsFixed(2)),
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
               ]),
@@ -498,7 +502,7 @@ class _SiNewEntryScreenState extends State<SiNewEntryScreen> {
               key: const ValueKey('si-send'),
               onPressed: _busy ? null : _send,
               icon: const Icon(Icons.send),
-              label: const Text('জমা দিন'),
+              label: Text(context.l10n.siSend),
             ),
           ]),
         ),

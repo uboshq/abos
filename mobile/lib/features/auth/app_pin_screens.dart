@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/auth/app_pin.dart';
-import '../../core/widgets/live_logo.dart';
+import '../../core/locale/l10n.dart';
+import '../../core/widgets/brand_logo.dart';
 
 /// ⭐ অ্যাপ PIN-এর পর্দা — লগইনের বাক্সের একই গড়ন: সাদা বাক্স, চারদিকে সোনালি ঢালের পাড়, জীবন্ত লোগো (মালিক,
 /// ১ নভেম্বর ২০২৬, 8fcc2ecea; লগইনের নমুনা ৭ ডিসেম্বর ২০২৬, পর্দা ২৩)।
@@ -177,14 +178,14 @@ class _PinGateViewState extends State<PinGateView> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('PIN ভুলে গেছেন?'),
-        content: const Text('এই ফোন থেকে লগআউট হবে। পাসওয়ার্ড দিয়ে আবার লগইন করে নতুন PIN বসাতে পারবেন।'),
+        title: Text(context.l10n.appPinForgotTitle),
+        content: Text(context.l10n.appPinForgotBody),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('থাক')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(context.l10n.appPinKeep)),
           FilledButton(
             key: const ValueKey('pin-forgot-yes'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('পাসওয়ার্ড দিয়ে লগইন'),
+            child: Text(context.l10n.appPinLoginWithPassword),
           ),
         ],
       ),
@@ -227,19 +228,19 @@ class _PinGateViewState extends State<PinGateView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Center(child: LiveLogo(width: 120)),
+        const Center(child: BrandLogo(width: 120)),
         gap,
-        const Text('PIN দিয়ে খুলুন',
+        Text(context.l10n.appPinOpenWithPin,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: _Palette.ink)),
-        const Text('এই ফোনের ${AppPinRules.digits} অঙ্কের অ্যাপ PIN — ফোনে পাসওয়ার্ড জমা থাকে না',
-            textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: _Palette.muted)),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: _Palette.ink)),
+        Text(context.l10n.appPinGateHint(AppPinRules.digits),
+            textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: _Palette.muted)),
         gap,
         if (gate.error != null) ...[_errorBox(gate.error!, key: const ValueKey('pin-error')), gap],
         _pinField(
           key: const ValueKey('pin-entry'),
           controller: _pin,
-          label: 'অ্যাপ PIN',
+          label: context.l10n.appPinTitle,
           enabled: !gate.busy,
           autofocus: true,
           // ⓘ চার অঙ্ক হলেই নিজে থেকে যাচাই — বোতাম চাপতে না হয়
@@ -256,20 +257,20 @@ class _PinGateViewState extends State<PinGateView> {
           child: gate.busy
               ? const SizedBox(
                   height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-              : const Text('খুলুন'),
+              : Text(context.l10n.appPinOpen),
         ),
         if (gate.offline)
           OutlinedButton.icon(
             key: const ValueKey('pin-step-aside'),
             onPressed: gate.stepAside,
             icon: const Icon(Icons.fingerprint),
-            label: const Text('ফোনের তালা দিয়ে খুলুন'),
+            label: Text(context.l10n.appPinUsePhoneLock),
           ),
         TextButton(
           key: const ValueKey('pin-forgot'),
           onPressed: gate.busy ? null : _forgot,
-          child: const Text('PIN ভুলে গেছেন? পাসওয়ার্ড দিয়ে লগইন',
-              style: TextStyle(color: _Palette.link, fontSize: 14)),
+          child: Text(context.l10n.appPinForgotLink,
+              style: const TextStyle(color: _Palette.link, fontSize: 14)),
         ),
       ],
     );
@@ -281,27 +282,25 @@ class _PinGateViewState extends State<PinGateView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Center(child: LiveLogo(width: 120)),
+        const Center(child: BrandLogo(width: 120)),
         gap,
-        const Text('এই ফোনে PIN বসাবেন?',
+        Text(context.l10n.appPinOfferTitle,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: _Palette.ink)),
-        const Text(
-            'পরের বার পাসওয়ার্ডের বদলে ${AppPinRules.digits} অঙ্কের PIN দিয়ে খুলবে। '
-            '${AppPinRules.tries} বার ভুল PIN দিলে আবার পাসওয়ার্ড লাগবে। পরে "আমার পাতা › অ্যাপ PIN" থেকেও বসানো যায়।',
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: _Palette.ink)),
+        Text(context.l10n.appPinOfferBody(AppPinRules.digits, AppPinRules.tries),
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, color: _Palette.muted)),
+            style: const TextStyle(fontSize: 14, color: _Palette.muted)),
         gap,
         FilledButton(
           key: const ValueKey('pin-offer-yes'),
           style: _primary,
           onPressed: widget.onSetNow,
-          child: const Text('PIN বসান'),
+          child: Text(context.l10n.appPinSet),
         ),
         TextButton(
           key: const ValueKey('pin-offer-later'),
           onPressed: widget.onLater,
-          child: const Text('এখন নয়', style: TextStyle(color: _Palette.link, fontSize: 14)),
+          child: Text(context.l10n.appPinNotNow, style: const TextStyle(color: _Palette.link, fontSize: 14)),
         ),
       ],
     );
@@ -349,10 +348,10 @@ class _AppPinSettingsScreenState extends State<AppPinSettingsScreen> {
   }
 
   String? _localProblem() {
-    if (!AppPinRules.wellFormed(_pin.text)) return '${AppPinRules.digits} অঙ্কের PIN দিন।';
-    if (!AppPinRules.strong(_pin.text)) return 'এত সহজ PIN নয় — ১১১১ বা ১২৩৪-এর মতো নয়, অন্য চারটা অঙ্ক দিন।';
-    if (_pin.text != _again.text) return 'দুই ঘরের PIN মেলেনি।';
-    if (_password.text.isEmpty) return 'পাসওয়ার্ড দিন।';
+    if (!AppPinRules.wellFormed(_pin.text)) return context.l10n.appPinNeedDigits(AppPinRules.digits);
+    if (!AppPinRules.strong(_pin.text)) return context.l10n.appPinTooEasyExample;
+    if (_pin.text != _again.text) return context.l10n.appPinMismatch;
+    if (_password.text.isEmpty) return context.l10n.appPinNeedPassword;
     return null;
   }
 
@@ -384,9 +383,9 @@ class _AppPinSettingsScreenState extends State<AppPinSettingsScreen> {
         _on = true;
         _pin.clear();
         _again.clear();
-        _done = 'PIN বসেছে। পরের বার এই PIN দিয়ে খুলবে।';
+        _done = context.l10n.appPinSaved;
       } else {
-        _error = _sentence(answer);
+        _error = _sentence(context.l10n, answer);
       }
     });
   }
@@ -395,14 +394,14 @@ class _AppPinSettingsScreenState extends State<AppPinSettingsScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('PIN সরাবেন?'),
-        content: const Text('এরপর অ্যাপ খুলতে PIN লাগবে না; ফোনের নিজের তালা থাকবে।'),
+        title: Text(context.l10n.appPinRemoveTitle),
+        content: Text(context.l10n.appPinRemoveBody),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('থাক')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(context.l10n.appPinKeep)),
           FilledButton(
               key: const ValueKey('pin-remove-yes'),
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('সরান')),
+              child: Text(context.l10n.appPinRemoveYes)),
         ],
       ),
     );
@@ -419,21 +418,20 @@ class _AppPinSettingsScreenState extends State<AppPinSettingsScreen> {
       _busy = false;
       if (answer.outcome == PinOutcome.ok) {
         _on = false;
-        _done = 'PIN সরানো হয়েছে।';
+        _done = context.l10n.appPinRemoved;
       } else {
-        _error = _sentence(answer);
+        _error = _sentence(context.l10n, answer);
       }
     });
   }
 
-  static String _sentence(PinAnswer answer) => switch (answer.outcome) {
-        PinOutcome.unverified => answer.message ??
-            'PIN বসে কেবল দুই ধাপের যাচাই করে লগইন করা ফোনে। ওয়েবে দুই ধাপ চালু করে এই ফোনে আবার লগইন করুন।',
-        PinOutcome.weak => answer.message ?? 'এত সহজ PIN নয় — অন্য চারটা অঙ্ক দিন।',
-        PinOutcome.wrongPassword => 'পাসওয়ার্ড মেলেনি।',
-        PinOutcome.off => answer.message ?? 'আপনার কোম্পানি অ্যাপ PIN বন্ধ রেখেছে।',
-        PinOutcome.offline => 'সংযোগ নেই। ইন্টারনেট চেক করে আবার চেষ্টা করুন।',
-        _ => answer.message ?? 'হলো না। কিছুক্ষণ পর আবার চেষ্টা করুন।',
+  static String _sentence(AppL10n l, PinAnswer answer) => switch (answer.outcome) {
+        PinOutcome.unverified => answer.message ?? l.appPinNeedsTwoStep,
+        PinOutcome.weak => answer.message ?? l.appPinTooEasy,
+        PinOutcome.wrongPassword => l.appPinWrongPassword,
+        PinOutcome.off => answer.message ?? l.appPinCompanyOff,
+        PinOutcome.offline => l.appPinNoConnection,
+        _ => answer.message ?? l.appPinFailed,
       };
 
   @override
@@ -441,7 +439,7 @@ class _AppPinSettingsScreenState extends State<AppPinSettingsScreen> {
     const gap = SizedBox(height: 14);
     final on = _on ?? false;
     return Scaffold(
-      appBar: AppBar(title: const Text('অ্যাপ PIN')),
+      appBar: AppBar(title: Text(context.l10n.appPinTitle)),
       backgroundColor: _Palette.page,
       body: SafeArea(
         child: SingleChildScrollView(
@@ -452,15 +450,14 @@ class _AppPinSettingsScreenState extends State<AppPinSettingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(on ? 'এই ফোনে PIN চালু' : 'এই ফোনে PIN নেই',
+                  Text(on ? context.l10n.appPinOnHere : context.l10n.appPinOffHere,
                       key: const ValueKey('pin-state'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           fontSize: 18, fontWeight: FontWeight.w700, color: on ? _Palette.ok : _Palette.ink)),
-                  const Text(
-                      '${AppPinRules.digits} অঙ্ক · ${AppPinRules.tries} বার ভুল দিলে আবার পাসওয়ার্ড · PIN কেবল সার্ভারে যাচাই হয়',
+                  Text(context.l10n.appPinRules(AppPinRules.digits, AppPinRules.tries),
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: _Palette.muted)),
+                      style: const TextStyle(fontSize: 13, color: _Palette.muted)),
                   gap,
                   if (_error != null) ...[_errorBox(_error!, key: const ValueKey('pin-settings-error')), gap],
                   if (_done != null) ...[
@@ -475,10 +472,10 @@ class _AppPinSettingsScreenState extends State<AppPinSettingsScreen> {
                   _pinField(
                       key: const ValueKey('pin-new'),
                       controller: _pin,
-                      label: on ? 'নতুন PIN' : 'PIN',
+                      label: on ? context.l10n.appPinNew : 'PIN',
                       enabled: !_busy),
                   gap,
-                  _pinField(key: const ValueKey('pin-again'), controller: _again, label: 'আবার একই PIN', enabled: !_busy),
+                  _pinField(key: const ValueKey('pin-again'), controller: _again, label: context.l10n.appPinAgain, enabled: !_busy),
                   gap,
                   TextField(
                     key: const ValueKey('pin-password'),
@@ -487,7 +484,7 @@ class _AppPinSettingsScreenState extends State<AppPinSettingsScreen> {
                     obscureText: true,
                     autofillHints: const [AutofillHints.password],
                     style: const TextStyle(fontSize: 17, color: _Palette.ink),
-                    decoration: _field('পাসওয়ার্ড (আবার)', Icons.lock_outline),
+                    decoration: _field(context.l10n.appPinPasswordAgain, Icons.lock_outline),
                     onSubmitted: (_) => _save(),
                   ),
                   gap,
@@ -495,13 +492,13 @@ class _AppPinSettingsScreenState extends State<AppPinSettingsScreen> {
                     key: const ValueKey('pin-save'),
                     style: _primary,
                     onPressed: _busy ? null : _save,
-                    child: Text(on ? 'PIN বদলান' : 'PIN বসান'),
+                    child: Text(on ? context.l10n.appPinChange : context.l10n.appPinSet),
                   ),
                   if (on)
                     TextButton(
                       key: const ValueKey('pin-remove'),
                       onPressed: _busy ? null : _remove,
-                      child: const Text('PIN সরান', style: TextStyle(color: _Palette.danger)),
+                      child: Text(context.l10n.appPinRemove, style: const TextStyle(color: _Palette.danger)),
                     ),
                 ],
               ),

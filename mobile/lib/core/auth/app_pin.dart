@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../api_client/api_client.dart';
 import '../api_client/network_errors.dart';
+import '../locale/app_locale.dart';
 
 /// ⭐ অ্যাপ PIN — সার্ভারে ঢোকার PIN (মালিকের অনুমোদিত লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ২৩: "PIN বা আঙুল · ফোনে
 /// পাসওয়ার্ড জমা থাকে না · ৫ বার ভুল PIN দিলে আবার পাসওয়ার্ড"; মালিকের আদেশ ৮ ডিসেম্বর ২০২৬)।
@@ -235,7 +236,7 @@ class PinGate extends ChangeNotifier {
     if (_busy || !_asking) return;
     if (!AppPinRules.wellFormed(pin)) {
       // ⓘ চার অঙ্ক নয় — সার্ভারে যায় না, চেষ্টাও গোনা হয় না
-      _error = '${AppPinRules.digits} অঙ্কের PIN দিন।';
+      _error = AppLocale.l10n.appPinNeedDigits(AppPinRules.digits);
       notifyListeners();
       return;
     }
@@ -253,12 +254,11 @@ class PinGate extends ChangeNotifier {
         case PinOutcome.wrong:
           _triesLeft = answer.triesLeft;
           _error = answer.message ??
-              (answer.triesLeft == null ? 'PIN মেলেনি।' : 'PIN মেলেনি। আর ${answer.triesLeft} বার চেষ্টা করা যাবে।');
+              (answer.triesLeft == null ? AppLocale.l10n.appPinWrong : AppLocale.l10n.appPinWrongTriesLeft(answer.triesLeft!));
         case PinOutcome.locked:
           _asking = false;
           _reset();
-          await _onLocked(answer.message ??
-              '${AppPinRules.tries} বার ভুল PIN — এই ফোনের সেশন বন্ধ হয়েছে। পাসওয়ার্ড দিয়ে আবার লগইন করুন।');
+          await _onLocked(answer.message ?? AppLocale.l10n.appPinLockedOut(AppPinRules.tries));
         case PinOutcome.notSet || PinOutcome.off:
           // ⓘ সার্ভারে এই ফোনের PIN নেই বা কোম্পানি বন্ধ করেছে — ফোনের "চালু" মুছে খোলা; টোকেন যেমন ছিল
           await _store.setOn(false);
@@ -267,9 +267,9 @@ class PinGate extends ChangeNotifier {
           _onOpened();
         case PinOutcome.offline:
           _offline = true;
-          _error = 'সংযোগ নেই — PIN যাচাই করা গেল না। ইন্টারনেট এলে আবার চেষ্টা করুন, অথবা ফোনের তালা দিয়ে খুলুন।';
+          _error = AppLocale.l10n.appPinOffline;
         default:
-          _error = answer.message ?? 'PIN যাচাই করা গেল না। আবার চেষ্টা করুন।';
+          _error = answer.message ?? AppLocale.l10n.appPinCheckFailed;
       }
     } finally {
       _busy = false;

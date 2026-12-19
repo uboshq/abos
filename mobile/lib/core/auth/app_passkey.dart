@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 
+import '../config/app_channel.dart';
+import '../locale/app_locale.dart';
 import 'auth_exceptions.dart';
 
 /// ⭐ আঙুলের ছাপ দিয়ে লগইন — ফোনের দিকের অর্ধেক (docs/Contract §১ `POST /auth/passkey/options`, `POST /auth/passkey`;
@@ -22,22 +24,22 @@ const _channel = MethodChannel('com.abos.abos_mobile/passkey');
 Future<String> askThisPhone(String method, String requestJson) async {
   try {
     final answer = await _channel.invokeMethod<String>(method, {'requestJson': requestJson});
-    if (answer == null || answer.isEmpty) throw const AuthFailure(passkeyFailed);
+    if (answer == null || answer.isEmpty) throw AuthFailure(passkeyFailed);
     return answer;
   } on PlatformException catch (error) {
     throw passkeyRefusal(error.code);
   } on MissingPluginException {
     // ⓘ iOS-এ এখনো নেই (Swift লেখা হয়নি) — আইকন সেখানে ঝাপসাই থাকে, এখানে আসার কথা নয়
-    throw const AuthFailure(passkeyFailed);
+    throw AuthFailure(passkeyFailed);
   }
 }
 
 /// ফোনের উত্তরের কোড → কী দেখানো হবে
 Exception passkeyRefusal(String code) => switch (code) {
       'cancelled' => const PasskeyCancelled(),
-      'none' => const AuthFailure(passkeyNone),
-      _ => const AuthFailure(passkeyFailed),
+      'none' => AuthFailure(passkeyNone),
+      _ => AuthFailure(passkeyFailed),
     };
 
-const passkeyFailed = 'আঙুলের ছাপ দিয়ে ঢোকা গেল না। আবার চেষ্টা করুন, অথবা পাসওয়ার্ড দিয়ে লগইন করুন।';
-const passkeyNone = 'এই ফোনে ABOS-এর আঙুলের ছাপ বসানো নেই। পাসওয়ার্ড দিয়ে লগইন করে প্রোফাইল থেকে চালু করুন।';
+String get passkeyFailed => AppLocale.l10n.passkeyFailed;
+String get passkeyNone => AppLocale.l10n.passkeyNone(AppChannel.appName);

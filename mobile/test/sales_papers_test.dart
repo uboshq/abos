@@ -1,3 +1,5 @@
+import 'package:abos_mobile/core/status/app_status_chip.dart';
+import 'package:abos_mobile/core/status/paper_state.dart';
 import 'package:abos_mobile/core/accounts/voucher_api.dart';
 import 'package:abos_mobile/core/auth/auth_user.dart';
 import 'package:abos_mobile/core/menu/menu_repository.dart';
@@ -69,7 +71,7 @@ class _FakeVouchers implements VoucherApi {
   final List<String?> askedTypes = [];
 
   @override
-  Future<VoucherListPage> list({String? type, bool awaiting = false, int page = 1}) async {
+  Future<VoucherListPage> list({String? type, bool awaiting = false, int page = 1, String? money, String? from, String? to, String? branch}) async {
     askedTypes.add(type);
     return VoucherListPage(rows: [
       for (final t in const ['receipt', 'payment', 'expense', 'journal', 'contra'])
@@ -108,6 +110,21 @@ void main() {
     expect(find.text(Money.taka('3500')), findsOneWidget);
   });
 
+  // ⭐ ওয়েবের মতো "অ্যাকশন ▾" — মালিক, ৮ নভেম্বর ২০২৬ ("অ্যাপস এর যে লিস্টগুলো আছে তাতেও অ্যাকশন বাটন দিতে হবে")
+  testWidgets('every bill and challan row carries "Actions ▾" with view and print & send', (tester) async {
+    for (final (kind, no) in [(SalesPaperKind.invoice, 'INV-0059'), (SalesPaperKind.challan, 'CHA-0059')]) {
+      await tester.pumpWidget(MaterialApp(home: SalesPaperListScreen(key: ValueKey(kind), kind: kind, api: _FakePapers(), today: DateTime(2026, 10, 13))));
+      await tester.pumpAndSettle();
+      expect(find.byKey(ValueKey('row-actions-$no')), findsOneWidget, reason: '⛔ $no-এর সারিতে "অ্যাকশন ▾" নেই');
+      await tester.tap(find.byKey(ValueKey('row-actions-$no')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('row-action-view')), findsOneWidget, reason: '⛔ $no: শিটে "দেখুন" নেই');
+      expect(find.byKey(const ValueKey('row-action-print')), findsOneWidget, reason: '⛔ $no: শিটে ছাপা ও পাঠানো নেই');
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+    }
+  });
+
   testWidgets('the challan list and a search go to the server', (tester) async {
     final api = _FakePapers();
     await tester.pumpWidget(MaterialApp(
@@ -134,7 +151,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('বিক্রয় বিল · INV-0059'), findsOneWidget);
-    expect(find.text('নিশ্চিত'), findsOneWidget);
+    // ⭐ নিশ্চিত বিল → অ্যাপের এক চিপ "পোস্ট হয়েছে · খাতায় উঠেছে" (নকশা ৩, অংশ ৫); সার্ভারের ইংরেজি লেখা কখনো নয়
+    expect(find.byWidgetPredicate((w) => w is AppStatusChip && w.state == PaperState.posted && w.kind == PaperKind.money),
+        findsOneWidget);
     expect(find.text('Confirmed'), findsNothing);
     expect(find.text('কসমস বিস্কুট'), findsOneWidget);
     expect(find.textContaining('ফ্রি 1'), findsOneWidget);
@@ -151,6 +170,9 @@ void main() {
     expect(find.text('এই চালানের বিল'), findsOneWidget);
     expect(find.text('INV-0059'), findsOneWidget);
     expect(find.text('বাকি'), findsNothing);
+    // ⭐ নিশ্চিত চালান মজুদের কাগজ — "পোস্ট হয়েছে · মজুদে উঠেছে" (fe, ২০ অক্টোবর ২০২৬)
+    expect(find.byWidgetPredicate((w) => w is AppStatusChip && w.state == PaperState.posted && w.kind == PaperKind.stock),
+        findsOneWidget);
   });
 
   group('the doors', () {

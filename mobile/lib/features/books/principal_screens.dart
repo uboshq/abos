@@ -2,10 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../../core/api_client/network_errors.dart';
 import '../../core/books/books_api.dart';
+import '../../core/orders/paper_total.dart';
 import '../../core/records/money.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/widgets/customer_line.dart';
+import '../../core/widgets/search_debouncer.dart';
 import 'books_widgets.dart';
+import '../../core/navigation/top_bar/abos_screen_bar.dart';
+import '../../core/locale/app_locale.dart';
+import '../../core/locale/l10n.dart';
 
 /// ⭐ প্রিন্সিপালের তালিকা — মালিক, ৬ অক্টোবর ২০২৬।
 ///
@@ -22,8 +28,10 @@ class PrincipalListScreen extends StatefulWidget {
 
 class _PrincipalListScreenState extends State<PrincipalListScreen> {
   final _search = TextEditingController();
+  late final _typed = SearchDebouncer(onSearch: (_) => _load());
   final List<PrincipalRow> _rows = [];
   int? _next;
+  PaperTotal? _total;
   bool _loaded = false;
   bool _busy = false;
   String? _error;
@@ -37,6 +45,7 @@ class _PrincipalListScreenState extends State<PrincipalListScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _typed.dispose();
     super.dispose();
   }
 
@@ -46,22 +55,21 @@ class _PrincipalListScreenState extends State<PrincipalListScreen> {
       _error = null;
     });
     try {
-      final (rows, next) = await widget.api
+      final (rows, next, total) = await widget.api
           .principals(q: _search.text.trim(), page: more ? (_next ?? 1) : 1);
       if (!mounted) return;
       setState(() {
         if (!more) _rows.clear();
         _rows.addAll(rows);
         _next = next;
+        _total = total;
         _loaded = true;
       });
     } catch (e) {
       if (mounted) {
         setState(() => _error = errorMessageFor(e,
-            fallback:
-                'প্রিন্সিপালের তালিকা আনা গেল না। নিচে টেনে আবার চেষ্টা করুন।',
-            whenAbsent:
-                'সার্ভারে প্রিন্সিপালের তালিকা এখনো আসেনি — অফিসে জানান।'));
+            fallback: AppLocale.l10n.booksPrincipalListFailed,
+            whenAbsent: AppLocale.l10n.booksPrincipalListAbsent));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -70,7 +78,7 @@ class _PrincipalListScreenState extends State<PrincipalListScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('প্রিন্সিপাল')),
+        appBar: AbosScreenBar(title: context.l10n.booksPrincipalTitle),
         body: RefreshIndicator(
           onRefresh: _load,
           child: ListView(
@@ -80,33 +88,41 @@ class _PrincipalListScreenState extends State<PrincipalListScreen> {
                 key: const ValueKey('principal-search'),
                 controller: _search,
                 textInputAction: TextInputAction.search,
-                decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search),
-                    hintText: 'নাম বা কোড খুঁজুন'),
-                onSubmitted: (_) => _load(),
+                decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search),
+                    hintText: context.l10n.booksPrincipalSearchHint),
+                onChanged: _typed.onChanged,
+                onSubmitted: _typed.onSubmitted,
               ),
+              // ⭐ গোটা ছাঁকনির মোট দেনা — সার্ভারের, সব পাতার, ওয়েবের সরবরাহকারীর তালিকার একই যোগ; ⛔ পুরনো সার্ভারে পট্টি নেই
+              // (পূর্ণ নিরীক্ষা §৯ ⚠️৭, ১৮ অক্টোবর ২০২৬)
+              if (_total != null && _rows.isNotEmpty)
+                TotalStrip(
+                    label: context.l10n.booksPrincipalTotalDue,
+                    value: Money.taka(_total!.sum),
+                    count: _total!.count),
               if (_busy) const LinearProgressIndicator(),
               if (_error != null) BooksError(_error!),
               if (_loaded && _rows.isEmpty && !_busy)
-                const Padding(
-                  padding: EdgeInsets.all(AppSpacing.lg),
-                  child: Center(child: Text('কোনো প্রিন্সিপাল নেই।')),
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Center(child: Text(context.l10n.booksPrincipalNone)),
                 ),
               for (final p in _rows)
                 Card(
                   child: ListTile(
                     key: ValueKey('principal-${p.id}'),
-                    title: Text(p.name,
+                    title: CustomerLine(p.label,
                         style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text(p.lastPurchaseOn == null
-                        ? 'এখনো কোনো ক্রয় নেই'
-                        : 'শেষ ক্রয়: ${dayOf(p.lastPurchaseOn)}'),
+                        ? context.l10n.booksPrincipalNoPurchase
+                        : context.l10n.booksPrincipalLastPurchaseOn(dayOf(p.lastPurchaseOn))),
                     trailing: Text(p.balanceLabel,
                         style: TextStyle(
                             fontWeight: FontWeight.w700,
                             color: p.balance > 0
-                                ? AppColors.danger
-                                : AppColors.success)),
+                                ? context.palette.danger
+                                : context.palette.success)),
                     onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
                             builder: (_) => PrincipalLedgerScreen(
@@ -164,7 +180,7 @@ class _PrincipalLedgerScreenState extends State<PrincipalLedgerScreen> {
     } catch (e) {
       if (mounted) {
         setState(
-            () => _error = errorMessageFor(e, fallback: 'খাতা আনা গেল না।'));
+            () => _error = errorMessageFor(e, fallback: AppLocale.l10n.booksLedgerFailed));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -175,7 +191,7 @@ class _PrincipalLedgerScreenState extends State<PrincipalLedgerScreen> {
   Widget build(BuildContext context) {
     final p = _principal;
     return Scaffold(
-      appBar: AppBar(title: Text(p?.name ?? 'প্রিন্সিপাল')),
+      appBar: AbosScreenBar(title: p?.name ?? context.l10n.booksPrincipalTitle),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
@@ -187,20 +203,20 @@ class _PrincipalLedgerScreenState extends State<PrincipalLedgerScreen> {
                 padding: const EdgeInsets.all(AppSpacing.md),
                 child: Column(children: [
                   if (p.fullName.isNotEmpty && p.fullName != p.name)
-                    FactRow('পুরো নাম', p.fullName),
-                  if (p.phone.isNotEmpty) FactRow('ফোন', p.phone),
-                  FactRow('জের', p.balanceLabel,
+                    FactRow(context.l10n.booksFactFullName, p.fullName),
+                  if (p.phone.isNotEmpty) FactRow(context.l10n.booksFactPhone, p.phone),
+                  FactRow(context.l10n.booksFactBalance, p.balanceLabel,
                       colour:
-                          p.balance > 0 ? AppColors.danger : AppColors.success),
-                  FactRow('শেষ ক্রয়',
+                          p.balance > 0 ? context.palette.danger : context.palette.success),
+                  FactRow(context.l10n.booksFactLastPurchase,
                       p.lastPurchaseOn == null ? '—' : dayOf(p.lastPurchaseOn)),
                 ]),
               ),
             ),
           if (p != null && _entries.isEmpty && !_busy)
-            const Padding(
-              padding: EdgeInsets.all(AppSpacing.lg),
-              child: Center(child: Text('খাতায় কোনো লেনদেন নেই।')),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Center(child: Text(context.l10n.booksLedgerEmpty)),
             ),
           for (final e in _entries)
             Card(
@@ -221,8 +237,8 @@ class _PrincipalLedgerScreenState extends State<PrincipalLedgerScreen> {
                             : '−${Money.taka(e.debit)}',
                         style: const TextStyle(fontWeight: FontWeight.w700)),
                     Text(PrincipalRow.balanceWords(e.balance),
-                        style: const TextStyle(
-                            fontSize: 12, color: AppColors.onSurfaceMuted)),
+                        style: TextStyle(
+                            fontSize: 12, color: context.palette.onSurfaceMuted)),
                   ],
                 ),
               ),

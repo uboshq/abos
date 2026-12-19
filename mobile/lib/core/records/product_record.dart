@@ -1,3 +1,4 @@
+import '../locale/app_locale.dart';
 import '../sync_engine/reference_cache.dart';
 import 'money.dart';
 
@@ -24,11 +25,15 @@ class ProductRecord {
   String? get barcode => _text('barcode');
 
   /// Bengali first — see [CustomerRecord.name] for why.
-  String get name => _text('nameBn') ?? _text('nameEn') ?? code ?? 'নাম নেই';
+  String get name => _text('nameBn') ?? _text('nameEn') ?? code ?? AppLocale.l10n.customerNoName;
 
   /// The unit as a person says it ("পিস", "কার্টন"), falling back to the code
   /// the office files it under.
   String? get unit => _text('unitNameBn') ?? _text('unitCode');
+
+  /// ⭐ এককটা ভগ্নাংশ নেয় কি না (কেজি, লিটার) — সার্ভারের `units.allows_fraction` (পূর্ণ নিরীক্ষা §৯ ⚠️১০, ১৮ অক্টোবর ২০২৬)।
+  /// ⓘ পুরনো সার্ভার ঘরটা পাঠায় না — তখন পূর্ণ সংখ্যা, আগের মতো।
+  bool get allowsFraction => payload['unitAllowsFraction'] == true;
 
   /// The characters the server sent, for the rate on a queued order line.
   /// Never the rendered form — see [Money] for why that distinction is not

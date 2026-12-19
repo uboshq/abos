@@ -1,9 +1,13 @@
+import '../../core/api_client/once_key.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api_client/api_client.dart';
 import '../approvals/approvals_api.dart';
 import '../records/money.dart';
+import 'paper_total.dart';
 import '../records/customer_record.dart';
+
+export 'paper_total.dart';
 
 /// ডেলিভারি অর্ডার (DO) — `/sales/delivery-orders` (0.4.8, মালিকের বিক্রয়-ধারা §২ক-খ)।
 ///
@@ -113,7 +117,7 @@ class DeliveryOrder {
         id: json['id']?.toString() ?? '',
         no: json['no']?.toString() ?? '—',
         date: json['date']?.toString(),
-        customer: json['customer'] is Map ? withPointOrNull(json['customer']['name']?.toString(), json['customer']['point']) : null,
+        customer: json['customer'] is Map ? withPointOrNull(json['customer']['name']?.toString(), json['customer']['point'], json['customer']['branch']) : null,
         status: json['status']?.toString() ?? '',
         statusLabel: json['status_label']?.toString() ?? json['status']?.toString() ?? '',
         total: Money.valueOrZero(json['total']),
@@ -165,7 +169,10 @@ abstract class DeliveryOrderApi {
   bool get forOrders;
 
   /// `awaitingMe` সত্যি হলে কেবল যেগুলো এখন আমার সইয়ের অপেক্ষায়।
-  Future<List<DeliveryOrder>> list({bool awaitingMe = false});
+  /// সারি, ছাঁকা তালিকার পুরো মোট ([[PaperTotal]]; পুরনো সার্ভারে `null`), আর পরের পাতা (শেষ হলে `null`)।
+  /// ⭐ [page] — সার্ভার পাতায় ৫০টা দেয় (`next_page`); তালিকা "আরও দেখুন"-এ পরেরটা চায়, বাকি তালিকার মতো (০.৪.৪৮)।
+  /// ⛔ আগে কেবল প্রথম পাতা — ৫১তম আদেশ ফোনে কখনো দেখা যেত না।
+  Future<(List<DeliveryOrder>, PaperTotal?, int?)> list({bool awaitingMe = false, int page = 1});
 
   Future<DeliveryOrder> show(String id);
 
@@ -182,10 +189,14 @@ abstract class DeliveryOrderApi {
 }
 
 class ServerDeliveryOrderApi implements DeliveryOrderApi {
-  const ServerDeliveryOrderApi({this.orders = false});
+  const ServerDeliveryOrderApi({this.orders = false, this.tab});
 
   /// ⭐ বিক্রয় আদেশের দরজা (`/sales/orders`) — একই আকারের JSON, কেবল `kind: so` যোগ; সার্ভারের ধাপ ১০।
   final bool orders;
+
+  /// ⭐ ওয়েবের ডেস্কের ট্যাব — `pending`, `partial`, `back`, `history` … (মেনুর ট্যাব-সারি, মালিক, ১৭ অক্টোবর ২০২৬)।
+  /// ⓘ কেবল DO-র দরজায়; সার্ভার একই ছাঁকনি দেয় ([[DeliveryOrderDeskController::tab()]]), পুরনো সার্ভার না চিনলে সব।
+  final String? tab;
 
   String get _base => orders ? '/sales/orders' : '/sales/delivery-orders';
 
@@ -193,14 +204,21 @@ class ServerDeliveryOrderApi implements DeliveryOrderApi {
   bool get forOrders => orders;
 
   @override
-  Future<List<DeliveryOrder>> list({bool awaitingMe = false}) async {
+  Future<(List<DeliveryOrder>, PaperTotal?, int?)> list({bool awaitingMe = false, int page = 1}) async {
     final response = await ApiClient.dio.get<Map<String, dynamic>>(_base, queryParameters: {
       if (awaitingMe) 'scope': 'awaiting_me',
+      if (tab != null && !orders) 'tab': tab,
+      if (page > 1) 'page': page,
     });
-    return [
-      for (final row in (response.data?['orders'] as List?) ?? const [])
-        if (row is Map) DeliveryOrder.fromJson(Map<String, dynamic>.from(row)),
-    ];
+    final data = response.data ?? const <String, dynamic>{};
+    return (
+      [
+        for (final row in (data['orders'] as List?) ?? const [])
+          if (row is Map) DeliveryOrder.fromJson(Map<String, dynamic>.from(row)),
+      ],
+      PaperTotal.fromJson(data),
+      (data['next_page'] as num?)?.toInt(),
+    );
   }
 
   @override
@@ -222,15 +240,15 @@ class ServerDeliveryOrderApi implements DeliveryOrderApi {
 
   @override
   Future<DeliveryOrder> submit(String id) async {
-    final response = await ApiClient.dio.post<Map<String, dynamic>>('$_base/$id/submit');
+    final response = await OnceKey.of('do-submit:$_base:$id').send(() => ApiClient.dio.post<Map<String, dynamic>>('$_base/$id/submit'));
     return DeliveryOrder.fromJson(response.data ?? const {});
   }
 
   @override
   Future<DeliveryOrder> setQuantities(String id, Map<int, int> qtyByLine) async {
-    final response = await ApiClient.dio.post<Map<String, dynamic>>('$_base/$id/approved-quantities', data: {
+    final response = await OnceKey.of('do-quantities:$_base:$id:$qtyByLine').send(() => ApiClient.dio.post<Map<String, dynamic>>('$_base/$id/approved-quantities', data: {
       'lines': {for (final e in qtyByLine.entries) '${e.key}': e.value},
-    });
+    }));
     return DeliveryOrder.fromJson(response.data ?? const {});
   }
 

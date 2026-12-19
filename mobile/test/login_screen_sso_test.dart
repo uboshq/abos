@@ -178,7 +178,7 @@ void main() {
     });
 
     testWidgets('refused by the server: its sentence, as after a wrong password', (tester) async {
-      auth.passkeyAnswer = const AuthFailure(passkeyFailed);
+      auth.passkeyAnswer = AuthFailure(passkeyFailed);
       await tester.pumpWidget(screen());
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('login-way-passkey')));

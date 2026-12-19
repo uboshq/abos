@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/navigation/top_bar/abos_screen_bar.dart';
+import '../../core/auth/auth_state.dart';
+import '../../core/locale/l10n.dart';
 import '../../core/menu/module_gate.dart';
+import '../../core/navigation/paper_kinds.dart';
 import '../../core/navigation/recent_papers.dart';
 import '../../core/orders/delivery_order_api.dart';
 import '../../core/widgets/empty_state.dart';
@@ -13,6 +18,7 @@ import '../sales_papers/sales_paper_screens.dart';
 import '../vouchers/voucher_screens.dart';
 import '../documents/document_screens.dart';
 import '../finance/finance_screens.dart';
+import '../papers/paper_screens.dart';
 import '../self_service/self_service_screens.dart';
 
 /// ⭐ `/home/paper/<kind>/<id>` — a paper reopened from "সাম্প্রতিক" (মালিক, ১২ অক্টোবর ২০২৬)।
@@ -45,20 +51,23 @@ class PaperRoute extends StatelessWidget {
       'deposit' => DepositScreen(id: id),
       'bank-loan' => LoanScreen(id: id),
       'rent' => RentScreen(side: extra == 'let' ? 'let' : 'pay', id: id),
-      'hand-loan' => HandLoanScreen(id: id),
+      'hand-loan' => Consumer(
+          builder: (context, ref, _) => HandLoanScreen(id: id, canMove: ref.watch(authStateProvider).user?.can('finance.hand_loan.move') ?? false)),
       'document' => DocumentScreen(id: id),
       'payslip' => PayslipScreen(id: id),
       'invoice' => SalesPaperScreen(kind: SalesPaperKind.invoice, id: id),
       'challan' => SalesPaperScreen(kind: SalesPaperKind.challan, id: id),
+      // ⭐ ক্রয়, বিক্রয়ের বাকি কাগজ আর স্থানান্তর (মালিক, ১৭ অক্টোবর ২০২৬)
+      _ when PaperKinds.all.containsKey(kind) => PaperScreen(paperKey: kind, id: id),
       _ => null,
     };
     if (list == null || screen == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('কাগজ')),
-        body: const EmptyState(
+        appBar: AbosScreenBar(title: context.l10n.homePaper),
+        body: EmptyState(
           icon: Icons.description_outlined,
-          title: 'এই কাগজটা এই অ্যাপে খোলা যায় না',
-          message: 'অ্যাপটা হালনাগাদ করে আবার চেষ্টা করুন।',
+          title: context.l10n.homePaperCannotOpen,
+          message: context.l10n.homeUpdateAndRetry,
         ),
       );
     }

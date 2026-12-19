@@ -84,9 +84,10 @@ final class SingleSignOnController extends Controller
         $challenge = (string) $request->query('challenge', '');
         $device = (string) $request->query('device', '');
         $typed = mb_substr((string) $request->query('identifier', ''), 0, 191);
+        $flavor = SingleSignOn::flavor($request->query('app'));
 
         if (! in_array($provider, SsoApp::PROVIDERS, true) || ! SingleSignOn::validChallenge($challenge) || ! SingleSignOn::validDevice($device)) {
-            return redirect()->away(SingleSignOn::appReturn(['error' => 'bad_request']));
+            return redirect()->away(SingleSignOn::appReturn(['error' => 'bad_request'], $flavor));
         }
 
         $request->session()->forget([SingleSignOn::APP_SESSION, SingleSignOn::INVITE_SESSION]);
@@ -94,12 +95,12 @@ final class SingleSignOnController extends Controller
         $companyId = $this->sso->companyFor($provider, $typed);
 
         if ($companyId !== null) {
-            $request->session()->put(SingleSignOn::APP_SESSION, ['challenge' => $challenge, 'device' => $device]);
+            $request->session()->put(SingleSignOn::APP_SESSION, ['challenge' => $challenge, 'device' => $device, 'flavor' => $flavor]);
         }
 
         $url = $companyId === null ? null : $this->sso->start($request, SingleSignOn::APP, $companyId, null, $provider);
 
-        return redirect()->away($url ?? SingleSignOn::appReturn(['error' => 'which', 'provider' => $provider]));
+        return redirect()->away($url ?? SingleSignOn::appReturn(['error' => 'which', 'provider' => $provider], $flavor));
     }
 
     /**
@@ -107,6 +108,9 @@ final class SingleSignOnController extends Controller
      */
     public function back(Request $request): RedirectResponse|View
     {
+        // ⓘ কোন অ্যাপ — back() সেশনের যাত্রাটা তুলে নেয়, তাই আগেই পড়া
+        $trip = $request->session()->get(SingleSignOn::APP_SESSION);
+        $flavor = SingleSignOn::flavor(is_array($trip) ? ($trip['flavor'] ?? null) : null);
         $out = $this->sso->back($request);
         $provider = $out['provider'];
         $name = $provider === '' ? __('auth.sso.name.any') : __('auth.sso.name.'.$provider);
@@ -135,10 +139,10 @@ final class SingleSignOnController extends Controller
                     );
                 }
 
-                return redirect()->away(SingleSignOn::appReturn(['error' => $out['error'], 'provider' => $provider]));
+                return redirect()->away(SingleSignOn::appReturn(['error' => $out['error'], 'provider' => $provider], $flavor));
             }
 
-            return redirect()->away(SingleSignOn::appReturn(['code' => (string) $out['ticket'], 'provider' => $provider]));
+            return redirect()->away(SingleSignOn::appReturn(['code' => (string) $out['ticket'], 'provider' => $provider], $flavor));
         }
 
         if (isset($out['error'])) {

@@ -22,7 +22,7 @@ class SsoReturnActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         val back = intent?.data
-        if (back != null && back.scheme == MainActivity.SSO_SCHEME) {
+        if (back != null && back.scheme == MainActivity.ssoScheme(this)) {
             startActivity(
                 Intent(this, MainActivity::class.java).apply {
                     action = Intent.ACTION_VIEW

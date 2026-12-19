@@ -8,12 +8,14 @@ import 'package:abos_mobile/core/records/report_record.dart';
 import 'package:abos_mobile/core/widgets/empty_state.dart';
 import 'package:abos_mobile/features/approvals/approval_inbox_screen.dart';
 import 'package:abos_mobile/features/attendance/attendance_screen.dart';
+import 'package:abos_mobile/features/copilot/copilot_screen.dart';
 import 'package:abos_mobile/features/customers/customer_list_screen.dart';
 import 'package:abos_mobile/features/customers/due_list_screen.dart';
 import 'package:abos_mobile/core/records/notification_record.dart';
 import 'package:abos_mobile/features/notifications/notifications_screen.dart';
 import 'package:abos_mobile/features/orders/order_list_screen.dart';
 import 'package:abos_mobile/features/products/product_list_screen.dart';
+import 'package:abos_mobile/features/reports/report_by_key_screen.dart';
 import 'package:abos_mobile/features/reports/reports_screen.dart';
 import 'package:abos_mobile/features/stock/stock_list_screen.dart';
 
@@ -38,16 +40,28 @@ import 'package:abos_mobile/features/stock/stock_list_screen.dart';
 void main() {
   /// Screens whose empty state must be pull-to-refresh, each verified below.
   const pullable = {
+    // ⭐ cb — প্রিন্সিপালের কমিশন (২০ অক্টোবর ২০২৬); টান পরীক্ষা principal_commission_screen_test-এ
+    'principal_commission_screen.dart',
+    // ⭐ a5 — মালিকের কেন্দ্রের পাতা আর বিক্রয়ের পরিকল্পনা (১৯ অক্টোবর ২০২৬); টান পরীক্ষা owner_pages_test আর sales_plan_test-এ
+    'owner_compare_screen.dart',
+    'owner_history_screen.dart',
+    'sister_links_screen.dart',
+    'sales_plan_screens.dart',
     'customer_list_screen.dart',
     'product_list_screen.dart',
     'stock_list_screen.dart',
     'order_list_screen.dart',
+    // ⭐ ডিও/আদেশের তালিকা আর ডেলিভারি ট্র্যাকিং — নকশা ৩-এর খালি অবস্থা (a5, ১৯ অক্টোবর ২০২৬); টান test/a5_orders_do_design3_test.dart-এ দেখা
+    'delivery_order_screens.dart',
+    'delivery_tracking_screen.dart',
     'due_list_screen.dart',
     // ⭐ মাথার ঘণ্টার পাতা — মালিক, ৬ অক্টোবর ২০২৬
     'notifications_screen.dart',
     'approval_inbox_screen.dart',
     'attendance_screen.dart',
     'reports_screen.dart',
+    // ⭐ মেনুর রিপোর্ট-সারি, চাবি ধরে — চাবি না মিললে বা না এলে টেনে আবার (a6, ১৯ অক্টোবর ২০২৬)
+    'report_by_key_screen.dart',
     'dashboards_screen.dart',
     'my_route_screen.dart',
     'lead_screens.dart',
@@ -61,6 +75,33 @@ void main() {
     'notice_board_screen.dart',
     // ⭐ বিক্রয় বিল আর চালান (১৩ অক্টোবর ২০২৬) — টান নিজের টেস্টে দেখা
     'sales_paper_screens.dart',
+    // ⭐ হিসাবের ছক আর খাতার খাতা (১৭ অক্টোবর ২০২৬) — টান test/account_ledger_test.dart-এ দেখা
+    'chart_screens.dart',
+    // ⭐ সইয়ের ভার, দলিলের অনুমোদনের সারি, সই কেন্দ্র (১৭ অক্টোবর ২০২৬) — টান test/approval_rows_test.dart-এ দেখা
+    'approval_rows_screens.dart',
+    // ⭐ বিক্রয়ের ডেস্ক-পাতা আর দলিলের ছাঁচ (১৭ অক্টোবর ২০২৬) — টান test/sales_desk_test.dart-এ দেখা
+    'sales_desk_screens.dart',
+    // ⭐ ক্রয়, বিক্রয়ের বাকি কাগজ আর স্থানান্তর (১৭ অক্টোবর ২০২৬) — টান test/papers_test.dart-এ দেখা
+    'paper_screens.dart',
+    // ⭐ হাজিরা আর ছুটির রেজিস্টার (১৭ অক্টোবর ২০২৬) — টান test/hr_register_test.dart-এ দেখা
+    'hr_register_screens.dart',
+    // ⭐ কাগজ তোলা আর স্ক্যান (১৭ অক্টোবর ২০২৬) — ফর্ম আনা না গেলে টানলে আবার; দেখা test/document_upload_test.dart-এ
+    'document_upload_screen.dart',
+    // ⭐ মজুদের পাঁচ লেখা (১৭ অক্টোবর ২০২৬) — টান test/stock_writes_test.dart-এ দেখা
+    'stock_write_screens.dart',
+    // ⭐ উদ্ধৃতির তুলনা ও সংস্করণ, মান যাচাই আর সিরিয়াল (১৭ অক্টোবর ২০২৬) — টান test/more_screens_test.dart-এ দেখা
+    'quotation_compare_screens.dart',
+    'quality_serial_screens.dart',
+    // ⭐ টাকার হাতবদল, নগদ গোনা, অর্থের পাতা (১৭ অক্টোবর ২০২৬) — টান test/money_screens_test.dart-এ দেখা
+    'money_screens.dart',
+    // ⭐ আমার অনুরোধ (১৭ অক্টোবর ২০২৬) — টান test/my_requests_test.dart-এ দেখা
+    'my_requests_screen.dart',
+    // ⭐ আমার ফোনগুলো (০.৪.৪১, a6, ২০ অক্টোবর ২০২৬) — টান test/profile/my_phones_screen_test.dart-এ দেখা
+    'my_phones_screen.dart',
+    // ⭐ টাকা আদায়ের খালি তালিকা (নকশা ৩, ২০ অক্টোবর ২০২৬) — টান test/a5_counter_money_dues_design3_test.dart-এ দেখা
+    'money_in_screens.dart',
+    // ⭐ কোপাইলট (০.৪.৫৪, ১১ নভেম্বর ২০২৬) — আনতে না পারলে খালি অবস্থা; টান নিচে এই ফাইলেই দেখা
+    'copilot_screen.dart',
   };
 
   /// Screens whose empty state is deliberately **not** pull-to-refresh, each
@@ -83,6 +124,13 @@ void main() {
     // ⭐ অ্যাপের ভিতরের ওয়েব-জানালা (১৩ অক্টোবর ২০২৬) — ভুলের পর্দায় নিজের "আবার চেষ্টা করুন" বোতাম, কারণ
     // সেখানে টান দিয়ে চাওয়ার মতো কোনো তালিকা নেই, আছে একবারের চাবি; আর খোলা পাতার টান পাতার ভিতরেই ([WebFiles]).
     'web_inside_screen.dart',
+    // ⭐ "শীঘ্রই আসছে" (১৭ অক্টোবর ২০২৬) — এখনো তৈরি হয়নি এমন পর্দা; টেনে আনার মতো কিছুই নেই, কথাটা কেবল জানানো।
+    'coming_soon_screen.dart',
+    // ⭐ নকশা ৩ (২০ অক্টোবর ২০২৬): কাউন্টারের খসড়ার তালিকা নিচের পাতায় (bottom sheet) — টানলে পাতাটাই বন্ধ হয়, তাই খালিতে
+    // নিজের "নতুন বিল লিখুন" আর ভুলে "আবার চেষ্টা করুন"; ফেরতের পর্দা একটা ফর্ম — বিল না থাকলে নিজের "নতুন করে দেখুন" বোতাম।
+    // দুটোই দেখা test/a5_counter_money_dues_design3_test.dart-এ।
+    'counter_screen.dart',
+    'return_screen.dart',
   };
 
   test('every screen that can draw an EmptyState has been considered', () {
@@ -142,6 +190,8 @@ void main() {
   testWidgets('নোটিফিকেশন', (t) => expectPullable(t, NotificationsScreen(
       fetch: () async => const NotificationPage(items: [], unread: 0))));
 
+  testWidgets('কোপাইলট — আনতে না পারলে', (t) => expectPullable(t, const CopilotScreen(api: _FailingCopilot())));
+
   testWidgets('অর্ডার — the screen the hand-written list missed',
       (t) => expectPullable(t, const OrderListScreen()));
 
@@ -162,6 +212,10 @@ void main() {
 
   testWidgets('রিপোর্টের তালিকা', (t) async {
     await expectPullable(t, ReportsScreen(loadList: () async => const []));
+  });
+
+  testWidgets('মেনুর রিপোর্ট-সারি, চাবি তালিকায় নেই', (t) async {
+    await expectPullable(t, ReportByKeyScreen(reportKey: 'accounts.trial_balance', loadList: () async => const []));
   });
 
   testWidgets('একটা রিপোর্ট, যেখানে কোনো সারি নেই', (tester) async {
@@ -217,4 +271,17 @@ void main() {
         reason: 'its EmptyState is written before the RefreshIndicator, the '
             'exact shape the orders screen had while its pull did nothing');
   });
+}
+
+/// ⓘ সার্ভার না পেলে কোপাইলট খালি অবস্থা আঁকে — সেটাই নিচে টানা যায় কিনা দেখা
+class _FailingCopilot implements CopilotApi {
+  const _FailingCopilot();
+  @override
+  Future<Map<String, dynamic>> today() async => throw Exception('offline');
+  @override
+  Future<Map<String, dynamic>> ask(String question) async => throw Exception('offline');
+  @override
+  Future<void> feedback(int answerId, int value) async {}
+  @override
+  Future<void> dismiss(String finding, String reason) async {}
 }

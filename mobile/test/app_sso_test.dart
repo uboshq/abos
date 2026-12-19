@@ -119,4 +119,23 @@ void main() {
       }
     });
   });
+
+  // ⭐ এক কোডের দুই অ্যাপ (২০ ডিসেম্বর ২০২৬) — Managio বলে app=managio, আর ফেরে নিজের scheme-এ; ABOS আগের মতোই কিছু বলে না
+  group('two apps, two schemes', () {
+    test('Managio names itself at the start; ABOS sends nothing new', () {
+      final managio = ssoStartUrl('https://managio.ubosbd.com/api/v1',
+          provider: 'google', challenge: 'C' * 43, device: 'Hd8_x-2kQ9aZ3fV1mN0pLw', app: 'managio');
+      expect(managio.queryParameters['app'], 'managio');
+      final abos = ssoStartUrl('https://erp.adi.com.bd/api/v1',
+          provider: 'google', challenge: 'C' * 43, device: 'Hd8_x-2kQ9aZ3fV1mN0pLw', app: 'abos');
+      expect(abos.queryParameters.containsKey('app'), isFalse);
+    });
+
+    test('each app reads only its own scheme', () {
+      const link = 'com.ubosbd.managio:/sso?code=T0k-en_1&provider=google';
+      expect(SsoReturn.parse(link, expect: SsoReturn.managioScheme)?.code, 'T0k-en_1');
+      expect(SsoReturn.parse(link, expect: SsoReturn.abosScheme), isNull);
+      expect(SsoReturn.parse('com.abos.abosmobile:/sso?code=x', expect: SsoReturn.managioScheme), isNull);
+    });
+  });
 }

@@ -79,7 +79,15 @@ final class PhoneModules
         // ⭐ কোপাইলট — মালিক, ১১ নভেম্বর ২০২৬: "মোবাইল অ্যাপে একই বিল্ডে"; দরজা চাবিতে (`assistant.use`)
         'assistant',
         // ⭐ বার্তা ও কল — মালিক "ok", ২১ নভেম্বর ২০২৬; দরজা চাবিতে (`messaging.use`)
-        'messaging'];
+        'messaging',
+        /*
+         * ⭐ ERP-র বাকি সব মডিউল — মালিক, ২০ ডিসেম্বর ২০২৬: *"every module of the ERP in the app, 100%"* (CO-র কাজ fe/app-all, ধাপ ক)।
+         *   রিটেইল কাউন্টার, রেস্তোরাঁ, সার্ভিস, বিউটি ও সেলুন, ডিজিটাল কমার্স, CRM, সরবরাহকারী, মাস্টার ডেটা, স্থায়ী সম্পদ, নিয়ন্ত্রণ,
+         *   নোটিশ, সেলস ইন্টেলিজেন্স, মেইল, প্ল্যাটফর্ম, ব্যাকআপ। ⓘ চালু মানে কেবল "দেখানো যায়": ওয়েবে বন্ধ, লাইসেন্সে নেই বা শাখায় বন্ধ
+         *   হলে ফোনেও নেই ([[isOn()]]); প্রতিটা সারি ওয়েবের নিজের চাবি আর সুইচে, অ্যাপের ভিতরের ওয়েব-জানালায় খোলে ([[WebInsideApp]])।
+         */
+        'pos', 'restaurant', 'service', 'beauty', 'commerce', 'crm', 'supplier', 'master_data', 'fixed_assets', 'governance',
+        'notification', 'sales_intel', 'mail', 'platform', 'backup'];
 
     /**
      * ⭐ যে মডিউলের ফোনের পর্দা কেবল নিজের দরজা ডাকে — মালিকের কেন্দ্র আর বাকি নিয়ন্ত্রণ (১৩ অক্টোবর ২০২৬)।
@@ -93,7 +101,14 @@ final class PhoneModules
      * HR-এর হাজিরার সিঙ্ক) — ডিফল্টে চালু হওয়ায় এদের নির্ভরতা (হিসাব, মজুদ, গ্রাহক) ধরে কোম্পানির বন্ধ রাখা দরজা আবার খুলত।
      * ⓘ ডকুমেন্টের সই অনুমোদনের দরজায় যায় — সেটা অনুমোদনের নিজের সুইচে, এখানে খোলে না।
      */
-    public const OWN_DOORS_ONLY = ['executive', 'credit_control', 'finance', 'documents', 'promotion', 'hr', 'assistant', 'messaging'];
+    public const OWN_DOORS_ONLY = ['executive', 'credit_control', 'finance', 'documents', 'promotion', 'hr', 'assistant', 'messaging',
+        /*
+         * ⭐ ২০ ডিসেম্বর ২০২৬-এ ডিফল্টে চালু হওয়া মডিউল — ফোনে এদের পর্দা অ্যাপের ভিতরের ওয়েব-জানালা (ওয়েবের নিজের দরজা), তাই
+         *   এরা চালু থাকায় কোম্পানির বন্ধ রাখা বিক্রয়/মজুদ/হিসাবের ফোন-দরজা খোলে না। ⓘ নোটিশ আর সেলস ইন্টেলিজেন্স এখানে নয় —
+         *   তাদের নিজের ফোন-পর্দা আগের মতোই নির্ভরতা ধরে চলে (যে কোম্পানি আগে চালু করেছিল, তার আচরণ বদলায় না)।
+         */
+        'pos', 'restaurant', 'service', 'beauty', 'commerce', 'crm', 'supplier', 'master_data', 'fixed_assets', 'governance',
+        'mail', 'platform', 'backup'];
 
     public function __construct(
         private readonly ModuleRegistry $registry,

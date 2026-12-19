@@ -7,6 +7,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../api_client/api_client.dart';
 import '../api_client/network_errors.dart';
 import '../config/app_config.dart';
+import '../locale/app_locale.dart';
 
 /// ⭐ অ্যাপের ভিতরে ওয়েবের পর্দা (মালিক, ১৩ অক্টোবর ২০২৬: *"web e na dhuke jar jar kaj 100% app ei korte pare"*)।
 ///
@@ -48,10 +49,19 @@ class WebPaths {
   /// The one host the window may stay on — the server this app talks to ([AppConfig.apiBaseUrl]).
   static String get allowedHost => Uri.parse(AppConfig.apiBaseUrl).host;
 
+  /// অ্যাপ যে সার্ভারে বাঁধা তার স্কিম — লাইভে https
+  static String get allowedScheme => Uri.parse(AppConfig.apiBaseUrl).scheme;
+
   /// ⛔ ABOS-এর ঠিকানাতেই থাকে — অন্য যেকোনো ঠিকানা (বাইরের লিংক, মানচিত্র, ইমেইল) ফোনের নিজের অ্যাপে খোলে।
-  static bool staysInside(Uri uri, {String? host}) {
+  static bool staysInside(Uri uri, {String? host, String? scheme}) {
     if (uri.scheme == 'about' || uri.scheme == 'data' || uri.scheme == 'blob') return true;
-    if (uri.scheme != 'https' && uri.scheme != 'http') return false;
+    /*
+     * ⛔ কেবল https — একই হোস্টে http ঠিকানাও ভিতরে খুলত, আর পথের মাঝের কেউ সেশনের পাতা পড়তে বা বদলাতে পারত (পূর্ণ নিরীক্ষা
+     * §৯ ⓘ১৭, ১৮ অক্টোবর ২০২৬; MASVS-NETWORK)। ⓘ ব্যতিক্রম কেবল যখন অ্যাপ নিজেই http সার্ভারে বাঁধা (ডেভেলপারের যন্ত্রে
+     * `ABOS_API_BASE_URL=http://…`) — লাইভ বিল্ড https, তাই সেখানে http কখনো নয়।
+     */
+    final allowed = uri.scheme == 'https' || (uri.scheme == 'http' && (scheme ?? allowedScheme) == 'http');
+    if (!allowed) return false;
     return uri.host.toLowerCase() == (host ?? allowedHost).toLowerCase();
   }
 }
@@ -92,21 +102,20 @@ class WebHandoffApi {
       });
       final url = response.data?['url'];
       if (url is String && url.isNotEmpty) return WebKeyIssued(url);
-      return const WebKeyRefused('পাতাটা খোলা গেল না। কিছুক্ষণ পর আবার চেষ্টা করুন।');
+      return WebKeyRefused(AppLocale.l10n.webInsidePageFailed);
     } on DioException catch (error) {
       final body = error.response?.data;
       if (error.response?.statusCode == 409 && body is Map && body['needsCode'] == true) {
         return WebKeyNeedsCode(
           wasWrong: body['codeWasWrong'] == true,
           message: serverSentence(error) ??
-              (body['codeWasWrong'] == true ? 'কোডটা মেলেনি — আবার দিন।' : 'দুই ধাপের কোডটা দিন।'),
+              (body['codeWasWrong'] == true ? AppLocale.l10n.webInsideCodeWrong : AppLocale.l10n.webInsideCodeNeeded),
         );
       }
       return WebKeyRefused(errorMessageFor(error,
-          fallback: 'পাতাটা খোলা গেল না। কিছুক্ষণ পর আবার চেষ্টা করুন।',
-          whenAbsent: 'সার্ভার এখনো এই সুবিধা পায়নি — অফিসকে সার্ভার হালনাগাদ করতে বলুন।'));
+          fallback: AppLocale.l10n.webInsidePageFailed, whenAbsent: AppLocale.l10n.webInsideServerTooOld));
     } catch (error) {
-      return WebKeyRefused(errorMessageFor(error, fallback: 'পাতাটা খোলা গেল না। কিছুক্ষণ পর আবার চেষ্টা করুন।'));
+      return WebKeyRefused(errorMessageFor(error, fallback: AppLocale.l10n.webInsidePageFailed));
     }
   }
 }

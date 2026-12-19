@@ -26,12 +26,15 @@ final class TheAppLinksFileNamesOnlyTheReleaseKeyTest extends TestCase
 
         $statements = json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
 
-        $this->assertCount(1, $statements);
-        // ⭐ get_login_creds — ফোনের আঙুলের ছাপ (Android passkey) এই ঠিকানার চাবি ব্যবহার করতে পারে (৯ ডিসেম্বর ২০২৬, owner OK)
-        $this->assertSame(['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds'], $statements[0]['relation']);
-        $this->assertSame('android_app', $statements[0]['target']['namespace']);
-        $this->assertSame('com.abos.abos_mobile', $statements[0]['target']['package_name']);
-        $this->assertSame([self::RELEASE_KEY], $statements[0]['target']['sha256_cert_fingerprints']);
+        // ⭐ দুই অ্যাপ, একই চাবি — ABOS আর Managio (একই কোডের দুই রূপ, মালিক ২০ ডিসেম্বর ২০২৬; fe/app-all)। ⛔ তৃতীয় নাম বা অন্য চাবি নয়।
+        $this->assertCount(2, $statements);
+        $this->assertSame(['com.abos.abos_mobile', 'com.ubosbd.managio'], array_map(fn (array $s) => $s['target']['package_name'], $statements));
+        foreach ($statements as $statement) {
+            // ⭐ get_login_creds — ফোনের আঙুলের ছাপ (Android passkey) এই ঠিকানার চাবি ব্যবহার করতে পারে (৯ ডিসেম্বর ২০২৬, owner OK)
+            $this->assertSame(['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds'], $statement['relation']);
+            $this->assertSame('android_app', $statement['target']['namespace']);
+            $this->assertSame([self::RELEASE_KEY], $statement['target']['sha256_cert_fingerprints']);
+        }
     }
 
     /**

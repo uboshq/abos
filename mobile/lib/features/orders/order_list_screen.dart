@@ -1,16 +1,27 @@
 import 'package:flutter/material.dart';
 
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/locale/l10n.dart';
+import '../../core/navigation/top_bar/abos_screen_bar.dart';
+import '../../core/orders/paper_total.dart';
 import '../../core/records/list_queries.dart';
-import '../../core/records/money.dart';
 import '../../core/records/sales_order_record.dart';
 import '../../core/sync_engine/reference_sync.dart';
 import '../../core/sync_engine/sync_engine.dart';
+import '../../core/theme/app_look.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/theme/look_widgets.dart';
+import '../../core/widgets/fab_clearance.dart';
 import '../../core/widgets/app_status_pill.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_controls.dart';
+import '../../core/widgets/shown_rows.dart';
+import '../../core/widgets/state_views.dart';
+import '../../core/widgets/totals_bar.dart';
+import '../delivery_orders/delivery_order_screens.dart' show PaperListRow, orderStatusKind;
+import '../home/nav_bottom_bar.dart' show ActionBottomBar;
 import 'rejected_order_card.dart';
 
 /// Three states an order taken on this phone can be in, all in one list
@@ -19,7 +30,10 @@ import 'rejected_order_card.dart';
 /// see docs/Contract §০ (owner's decision ২) for why the number only ever
 /// appears in this last group.
 class OrderListScreen extends StatefulWidget {
-  const OrderListScreen({super.key});
+  const OrderListScreen({super.key, this.onNewOrder});
+
+  /// খালি তালিকার "নতুন অর্ডার" — না দিলে অ্যাপের নতুন অর্ডারের পথ (`/home/new-order`); পরীক্ষা নিজেরটা দেয়
+  final VoidCallback? onNewOrder;
 
   @override
   State<OrderListScreen> createState() => _OrderListScreenState();
@@ -55,6 +69,16 @@ class _OrderListScreenState extends State<OrderListScreen> {
     final synced = SalesOrderRecord.all();
     final shown =
         OrderListQuery.apply(synced, sort: _sort, filters: _filters);
+    // ⭐ দেখানো আদেশের মোট — মালিক, ১৭ অক্টোবর ২০২৬: "সব পর্দায় summary/grand total"। ⓘ প্রত্যাখ্যাত আর বাতিল আদেশ সারিতে
+    // থাকে, মোটে নয় — ওয়েবের আদেশের তালিকার হুবহু নিয়ম ([PaperTotal.uncounted], সার্ভারের `SalesOrderStatus::UNCOUNTED`)।
+    // ⛔ আগে কেবল বাতিল বাদ যেত, প্রত্যাখ্যাত আদেশ মোটে ঢুকত (fe-র মোটের নিরীক্ষা, ২৪ অক্টোবর ২০২৬)।
+    // ⓘ "এই পাতা" = দেখানো সারি ([ShownRows], অ্যাপজুড়ে এক মানে)
+    final page = ShownRows.of(shown, (order) => order.total, counts: (order) => PaperTotal.counts(order.status));
+    // ⭐ সর্বমোট — ছাঁকনি মেনে: ওয়েবের তালিকার সর্বমোট ছাঁকা ফলের, তাই এখানেও। ⛔ আগে ছাঁকনির আগের পুরো তালিকা যোগ হত — একটা
+    // অবস্থা বাছলেও সর্বমোট বদলাত না, পাশের গোনার সাথে মিলত না। ⓘ ফোনের তালিকা পাতায় ভাগ হয় না, তাই এখানে দুটো একই সারির।
+    final all = page;
+    // ⭐ প্রত্যাখ্যাত আদেশ মোটে নেই — দেখানো থাকলে নিজের আলাদা লাইনে (fe-র নিয়ম, ২৪ অক্টোবর ২০২৬)
+    final rejectedRows = ShownRows.of(shown.where((order) => order.status == 'rejected'), (order) => order.total);
 
     // Why the last pull brought nothing down, when that is what happened —
     // null after a clean pull, and an empty list then means an empty list.
@@ -62,8 +86,31 @@ class _OrderListScreenState extends State<OrderListScreen> {
     final nothingAtAll =
         rejected.isEmpty && pendingCount == 0 && synced.isEmpty;
 
+    final newOrder = FrameFab.offeredTo(context);
+    // ⓘ রূপ বদলালে থিম বদলায় — তাতে তালিকাও নতুন করে আঁকা হয় (0.4.58)
+    final look = (Theme.of(context), AppLooks.instance.look.value).$2;
+    Widget row(SalesOrderRecord order) => PaperListRow(
+          key: ValueKey('order-row-${order.id}'),
+          icon: Icons.receipt_long_outlined,
+          party: order.customerName,
+          number: order.documentNo ?? context.l10n.ordersListNoNumber,
+          detail: order.trxDate == null ? null : DateFormat('dd/MM/yyyy').format(order.trxDate!),
+          amount: order.total,
+          pill: AppStatusPill(label: order.statusLabel, kind: orderStatusKind(order.status ?? '')),
+        );
     return Scaffold(
-      appBar: AppBar(title: const Text('অর্ডারের অবস্থা')),
+      appBar: AbosScreenBar(title: context.l10n.ordersListTitle, module: context.l10n.ordersModuleSales),
+      // ⭐ কাঠামোর "＋ নতুন অর্ডার" এখানে বসে ([FrameFab.offeredTo]) — নিচের বারে মোটের পাশে ([ActionBottomBar]), তালিকার
+      // ওপরে ভাসে না, কোনো আদেশ বা "সর্বমোট" ঢাকে না
+      bottomNavigationBar: ActionBottomBar.maybe(
+          totals: synced.isEmpty
+              ? null
+              : TotalsBar(pageCount: page.count, pageSum: page.sum, allCount: all.count, allSum: all.sum,
+                  // ⓘ ফোনে যত আদেশ আছে, তারিখের ছাঁকনি নেই — সব তারিখ
+                  period: const TotalsPeriod.allDates(),
+                  rejectedCount: rejectedRows.count,
+                  rejectedSum: rejectedRows.sum),
+          action: newOrder),
       // ⛔ Even with nothing to show, the empty state lives inside a
       // RefreshIndicator over a scrollable. A RefreshIndicator only
       // recognises a pull on a scrollable descendant, so a bare EmptyState
@@ -80,17 +127,35 @@ class _OrderListScreenState extends State<OrderListScreen> {
           ? RefreshIndicator(
               onRefresh: _refresh,
               child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(AppSpacing.md),
                 children: [
-                  EmptyState(
-                    icon: trouble == null
-                        ? Icons.receipt_long_outlined
-                        : Icons.cloud_off_outlined,
-                    title: trouble == null
-                        ? 'এখনো কোনো অর্ডার নেই'
-                        : 'অর্ডারের তালিকা আনা যায়নি',
+                  // ⭐ তিন অবস্থা (নকশা ৩, পাতা ৮–১০): টানার সময় খসড়া সারি; শেষ টান ব্যর্থ হলে কারণসহ "আবার চেষ্টা করুন";
+                  // সত্যিই খালি হলে "নতুন অর্ডার"
+                  if (_refreshing)
+                    const LoadingSkeleton()
+                  else if (trouble != null) ...[
+                    ErrorState(
+                        key: const ValueKey('orders-error'),
+                        message: context.l10n.ordersListLoadFailed,
+                        onRetry: _refresh),
                     // See CustomerListScreen's comment on the same line.
-                    message: trouble ?? 'নিচে টেনে আবার চেষ্টা করুন।',
-                  ),
+                    Text(trouble,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                  ] else
+                    EmptyState(
+                      icon: Icons.receipt_long_outlined,
+                      title: context.l10n.ordersListEmptyTitle,
+                      message: context.l10n.ordersListEmptyMessage,
+                      action: FilledButton.icon(
+                        key: const ValueKey('orders-empty-new'),
+                        style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+                        onPressed: widget.onNewOrder ?? () => context.push('/home/new-order'),
+                        icon: const Icon(Icons.add),
+                        label: Text(context.l10n.ordersNewOrder),
+                      ),
+                    ),
                 ],
               ),
             )
@@ -101,18 +166,18 @@ class _OrderListScreenState extends State<OrderListScreen> {
                 children: [
                   if (_refreshing) const LinearProgressIndicator(),
                   if (pendingCount > 0) ...[
-                    _SectionHeader('অপেক্ষমাণ ($pendingCount)'),
+                    _SectionHeader(context.l10n.ordersListPendingHeader('$pendingCount')),
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.all(AppSpacing.md),
                         child: Row(
                           children: [
-                            const AppStatusPill(
-                                label: 'অপেক্ষমাণ', kind: AppStatusKind.pending),
+                            AppStatusPill(
+                                label: context.l10n.ordersListPendingPill, kind: AppStatusKind.pending),
                             const SizedBox(width: AppSpacing.sm),
                             Expanded(
                               child: Text(
-                                'সংযোগ পেলেই পাঠানো হবে — অর্ডার এই ফোনেই আছে।',
+                                context.l10n.ordersListPendingNote,
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                             ),
@@ -122,14 +187,14 @@ class _OrderListScreenState extends State<OrderListScreen> {
                     ),
                   ],
                   if (rejected.isNotEmpty) ...[
-                    _SectionHeader('যা যায়নি (${rejected.length})'),
+                    _SectionHeader(context.l10n.ordersListRejectedHeader('${rejected.length}')),
                     ...rejected.map((item) => RejectedOrderCard(
                           item: item,
                           onDismissed: () => setState(() {}),
                         )),
                   ],
                   if (synced.isNotEmpty) ...[
-                    _SectionHeader('সিঙ্ক হয়েছে (${synced.length})'),
+                    _SectionHeader(context.l10n.ordersListSyncedHeader('${synced.length}')),
                     ListControls(
                       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                       sortOptions: OrderListQuery.sortOptions,
@@ -140,9 +205,9 @@ class _OrderListScreenState extends State<OrderListScreen> {
                       onFilters: (value) => setState(() => _filters = value),
                     ),
                     if (shown.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.all(AppSpacing.md),
-                        child: Text('এই ফিল্টারে কোনো অর্ডার নেই।',
+                      Padding(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        child: Text(context.l10n.ordersListFilterEmpty,
                             textAlign: TextAlign.center),
                       ),
                     // The number is what this section exists for — the rep
@@ -151,24 +216,12 @@ class _OrderListScreenState extends State<OrderListScreen> {
                     // they finally get it. It used to read `orderNumber`,
                     // which the server has never sent, so every confirmed
                     // order here said "নম্বর নেই"; see SalesOrderRecord.
-                    ...shown.map((order) => Card(
-                          child: ListTile(
-                            leading: const AppStatusPill(
-                                label: 'সম্পন্ন', kind: AppStatusKind.success),
-                            title: Text(order.documentNo ?? 'নম্বর নেই'),
-                            subtitle: Text([
-                              order.customerName,
-                              if (order.trxDate != null)
-                                DateFormat('dd/MM/yyyy').format(order.trxDate!),
-                              order.statusLabel,
-                            ].join(' · ')),
-                            trailing: order.total == null
-                                ? null
-                                : Text(Money.taka(order.total),
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.w700)),
-                          ),
-                        )),
+                    // ⭐ নকশা ৩-এর সারি: গ্রাহক "নাম · পয়েন্ট · শাখা" (CustomerRecord.label), নিচে নম্বর · তারিখ, ডানে টাকা আর অবস্থা
+                    // ⭐ Liquid Glass-এ এক কাচের প্যানেলে, Material 3-এ জোড়া কার্ডে ([LookGroup]); ABOS-এ আগের মতো
+                    if (look == AppLook.abos)
+                      ...shown.map(row)
+                    else
+                      LookGroup(children: [for (final order in shown) row(order)]),
                   ],
                 ],
               ),

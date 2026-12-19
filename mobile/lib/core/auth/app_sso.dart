@@ -5,8 +5,11 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show Locale;
 
 import '../api_client/api_client.dart';
+import '../config/app_channel.dart';
+import '../locale/l10n.dart';
 
 /// ⭐ Google / Microsoft দিয়ে ফোনে লগইন (RFC 8252, ৯ ডিসেম্বর ২০২৬; docs/Contract §১ `POST /auth/sso`).
 ///
@@ -52,7 +55,9 @@ Uri ssoStartUrl(
   required String challenge,
   required String device,
   String identifier = '',
+  String? app,
 }) {
+  final which = app ?? AppChannel.flavor;
   final api = Uri.parse(apiBaseUrl);
   final root = api.path.replaceFirst(RegExp(r'/api/v\d+/?$'), '');
   return api.replace(path: '$root/login/app-sso', queryParameters: {
@@ -60,6 +65,9 @@ Uri ssoStartUrl(
     'challenge': challenge,
     'device': device,
     if (identifier.trim().isNotEmpty) 'identifier': identifier.trim(),
+    // ⭐ কোন অ্যাপ — সার্ভার এই অ্যাপের নিজের scheme-এ ফেরত পাঠায় (SingleSignOn::APP_SCHEMES; ২০ ডিসেম্বর ২০২৬)।
+    // ⓘ ABOS কিছু পাঠায় না — আগের মতোই, পুরনো সার্ভারেও
+    if (which != 'abos') 'app': which,
   });
 }
 
@@ -71,14 +79,16 @@ class SsoReturn {
   final String? error;
   final String provider;
 
-  /// সার্ভারের SingleSignOn::APP_SCHEME-এর সাথে এক।
-  static const scheme = 'com.abos.abosmobile';
+  /// সার্ভারের SingleSignOn::APP_SCHEMES-এর সাথে এক — প্রতিটা অ্যাপের নিজের, যাতে দুটোই ফোনে থাকলে বাছার জানালা না আসে
+  static const abosScheme = 'com.abos.abosmobile';
+  static const managioScheme = 'com.ubosbd.managio';
+  static String get scheme => AppChannel.isManagio ? managioScheme : abosScheme;
 
   /// ⛔ অন্য scheme বা অন্য পথ হলে null। দরজাটা exported, তাই যেকোনো অ্যাপ ঠিকানা পাঠাতে পারে, আর অ্যাপ সেটা
   /// পড়েও দেখে না।
-  static SsoReturn? parse(String link) {
+  static SsoReturn? parse(String link, {String? expect}) {
     final uri = Uri.tryParse(link);
-    if (uri == null || uri.scheme != scheme || uri.path != '/sso') return null;
+    if (uri == null || uri.scheme != (expect ?? scheme) || uri.path != '/sso') return null;
     final query = uri.queryParameters;
     final code = query['code'];
     final error = query['error'];
@@ -155,23 +165,14 @@ String ssoErrorMessage(String error, String provider, {required bool bangla}) {
     'microsoft' => 'Microsoft',
     _ => 'SSO',
   };
+  final l = lookupAppL10n(Locale(bangla ? 'bn' : 'en'));
   return switch (error) {
-    'which' => bangla
-        ? 'কোন অফিসের $name, বোঝা গেল না। নামের ঘরে অফিসের ইমেইল লিখে আবার চাপুন।'
-        : 'We could not tell which office $name to use. Type your office email in the name box and press it again.',
-    'expired' => bangla
-        ? '$name-এর পাতা থেকে ফেরার সময় পেরিয়ে গেছে। আবার চেষ্টা করুন।'
-        : 'The return from $name took too long. Please try again.',
-    'cancelled' => bangla ? '$name-এর পাতায় ঢোকা বাতিল হয়েছে।' : 'Signing in at $name was cancelled.',
-    'off' => bangla
-        ? 'এই কোম্পানিতে $name দিয়ে ঢোকা এখন বন্ধ। পাসওয়ার্ড দিয়ে লগইন করুন, অথবা প্রশাসককে জানান।'
-        : 'Signing in with $name is off in this company. Use your password, or tell the administrator.',
-    'not_linked' => bangla
-        ? 'এই $name অ্যাকাউন্ট এই কোম্পানির কোনো ব্যবহারকারীর সাথে যুক্ত নয়। অফিসের অ্যাকাউন্ট দিয়ে চেষ্টা করুন, অথবা প্রশাসককে জানান।'
-        : 'This $name account is not linked to any user of this company. Try your office account, or tell the administrator.',
+    'which' => l.ssoErrWhich(name),
+    'expired' => l.ssoErrExpired(name),
+    'cancelled' => l.ssoErrCancelled(name),
+    'off' => l.ssoErrOff(name),
+    'not_linked' => l.ssoErrNotLinked(name),
     // refused, taken, bad_request, and anything new: the web's "could not be verified"
-    _ => bangla
-        ? '$name থেকে ফেরাটা যাচাই করা গেল না। আবার চেষ্টা করুন, অথবা পাসওয়ার্ড দিয়ে লগইন করুন।'
-        : 'The return from $name could not be verified. Try again, or use your password.',
+    _ => l.ssoErrRefused(name),
   };
 }

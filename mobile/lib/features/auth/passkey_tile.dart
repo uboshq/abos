@@ -7,6 +7,7 @@ import '../../core/auth/app_passkey.dart';
 import '../../core/auth/auth_exceptions.dart';
 import '../../core/auth/auth_state.dart';
 import '../../core/auth/token_storage.dart';
+import '../../core/locale/l10n.dart';
 import '../../core/theme/app_colors.dart';
 
 /// ⭐ "আমি" পাতার "আঙুলের ছাপ" সারি — অ্যাপ PIN-এর ঠিক নিচে (মালিকের ok, ৯ ডিসেম্বর ২০২৬; নমুনা "ফোনে আঙুলের ছাপ চালু
@@ -27,10 +28,6 @@ class PasskeyTile extends ConsumerStatefulWidget {
 }
 
 class _PasskeyTileState extends ConsumerState<PasskeyTile> {
-  static const _subtitleOff = 'এই ফোনে আঙুল দিয়ে লগইন চালু করুন';
-  static const _subtitleOn = 'এই ফোনে চালু · চাপলে বন্ধ করুন';
-  static const _done = 'আঙুলের ছাপ চালু হলো — পরের বার লগইনের পাতায় আঙুলের আইকন চাপুন';
-  static const _notHere = 'এটি এখনো চালু হয়নি — এখন কাজ করে না';
 
   bool _on = false;
 
@@ -60,7 +57,7 @@ class _PasskeyTileState extends ConsumerState<PasskeyTile> {
     }
     // ⓘ iOS-এ এখনো নেই (Swift লেখা হয়নি) — সারি থাকে, চাপলে একই "চালু হয়নি" কথা (মালিক: কিছু পর্দা ছাড়ে না)
     if (!(widget.isAndroid ?? Platform.isAndroid)) {
-      _say(_notHere);
+      _say(context.l10n.authLoginWayOff);
       return;
     }
     final added = await showModalBottomSheet<bool>(
@@ -73,7 +70,7 @@ class _PasskeyTileState extends ConsumerState<PasskeyTile> {
     );
     if (added == true && mounted) {
       setState(() => _on = true);
-      _say(_done);
+      _say(context.l10n.passkeyTurnedOn);
     }
   }
 
@@ -81,14 +78,14 @@ class _PasskeyTileState extends ConsumerState<PasskeyTile> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('এই ফোনে আঙুলের ছাপ বন্ধ করবেন?'),
-        content: const Text('পরের বার লগইনের পাতায় আঙুলের আইকন ঝাপসা থাকবে। আবার চালু করতে এই সারিতেই চাপুন।'),
+        title: Text(context.l10n.passkeyOffTitle),
+        content: Text(context.l10n.passkeyOffBody),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('না')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(context.l10n.passkeyNo)),
           FilledButton(
             key: const ValueKey('passkey-off-yes'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('বন্ধ করুন'),
+            child: Text(context.l10n.passkeyTurnOff),
           ),
         ],
       ),
@@ -103,8 +100,8 @@ class _PasskeyTileState extends ConsumerState<PasskeyTile> {
         child: ListTile(
           key: const ValueKey('me-passkey'),
           leading: const Icon(Icons.fingerprint),
-          title: const Text('আঙুলের ছাপ'),
-          subtitle: Text(_on ? _subtitleOn : _subtitleOff),
+          title: Text(context.l10n.passkeyRowTitle),
+          subtitle: Text(_on ? context.l10n.passkeyRowOn : context.l10n.passkeyRowOff),
           trailing: _on
               ? Container(
                   key: const ValueKey('me-passkey-on'),
@@ -113,8 +110,8 @@ class _PasskeyTileState extends ConsumerState<PasskeyTile> {
                     color: AppColors.successSurface,
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: const Text('চালু ✓',
-                      style: TextStyle(color: AppColors.success, fontSize: 12, fontWeight: FontWeight.w700)),
+                  child: Text(context.l10n.passkeyOnBadge,
+                      style: const TextStyle(color: AppColors.success, fontSize: 12, fontWeight: FontWeight.w700)),
                 )
               : const Icon(Icons.chevron_right),
           onTap: _tap,
@@ -146,7 +143,7 @@ class _PasswordSheetState extends State<_PasswordSheet> {
 
   Future<void> _go() async {
     if (_password.text.isEmpty) {
-      setState(() => _error = 'পাসওয়ার্ড দিন');
+      setState(() => _error = context.l10n.passkeyNeedPassword);
       return;
     }
     setState(() {
@@ -172,10 +169,10 @@ class _PasswordSheetState extends State<_PasswordSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('এই ফোনে আঙুলের ছাপ চালু করুন', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            Text(context.l10n.passkeySheetTitle, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
-            const Text('নিশ্চিত করতে আপনার পাসওয়ার্ড আবার দিন। তারপর ফোন আঙুল চাইবে।',
-                style: TextStyle(fontSize: 13, color: AppColors.onSurfaceMuted, height: 1.6)),
+            Text(context.l10n.passkeySheetBody,
+                style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceMuted, height: 1.6)),
             const SizedBox(height: 14),
             TextField(
               key: const ValueKey('passkey-password'),
@@ -188,11 +185,11 @@ class _PasswordSheetState extends State<_PasswordSheet> {
                 if (!_busy) _go();
               },
               decoration: InputDecoration(
-                labelText: 'পাসওয়ার্ড',
+                labelText: context.l10n.passkeyPassword,
                 prefixIcon: const Icon(Icons.lock_outline),
                 errorText: _error,
                 suffixIcon: IconButton(
-                  tooltip: _visible ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন',
+                  tooltip: _visible ? context.l10n.passkeyHidePassword : context.l10n.passkeyShowPassword,
                   icon: Icon(_visible ? Icons.visibility_off_outlined : Icons.visibility_outlined),
                   onPressed: () => setState(() => _visible = !_visible),
                 ),
@@ -204,7 +201,7 @@ class _PasswordSheetState extends State<_PasswordSheet> {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-                    child: const Text('বাতিল'),
+                    child: Text(context.l10n.passkeyCancel),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -214,7 +211,7 @@ class _PasswordSheetState extends State<_PasswordSheet> {
                     onPressed: _busy ? null : _go,
                     child: _busy
                         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Text('চালু করুন'),
+                        : Text(context.l10n.passkeyTurnOn),
                   ),
                 ),
               ],

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../core/records/money.dart';
 
-import '../theme/app_colors.dart';
+import '../locale/l10n.dart';
+import '../theme/app_look.dart';
+import '../theme/app_palette.dart';
+import '../theme/look_widgets.dart';
 import '../theme/app_spacing.dart';
 
 /// নিশ্চিতের আগে সারাংশ — সার্ভারের কেন্দ্রীয় ইঞ্জিনের ([[ConfirmOverview]]) একই আকার, নিচ থেকে ওঠা পাতায়
@@ -73,11 +77,12 @@ class ConfirmOverviewSheet extends StatelessWidget {
   final ConfirmOverviewData data;
   final bool allowDraft;
 
-  Color _tone(String tone) => switch (tone) {
-        'bad' || 'stop' => AppColors.danger,
-        'good' => AppColors.success,
-        'warn' => AppColors.warning,
-        _ => Colors.black87,
+  Color _tone(BuildContext context, String tone) => switch (tone) {
+        'bad' || 'stop' => context.palette.danger,
+        'good' => context.palette.success,
+        'warn' => context.palette.warning,
+        // ⓘ নতুন দুই রূপে থিমের লেখার রং (কাচের ঘন শিটে কালো লেখা পড়া যেত না); ABOS আগের মতো
+        _ => context.look == AppLook.abos ? Colors.black87 : Theme.of(context).colorScheme.onSurface,
       };
 
   @override
@@ -98,43 +103,43 @@ class ConfirmOverviewSheet extends StatelessWidget {
             for (final line in data.lines) ...[
               Text(line.title, style: const TextStyle(fontWeight: FontWeight.w600)),
               for (final d in line.details) Text(d),
-              if (line.amount != null) Text('৳ ${line.amount}'),
+              if (line.amount != null) Text(Money.taka(line.amount)),
               const SizedBox(height: AppSpacing.sm),
             ],
             const Divider(),
             for (final t in data.totals)
-              Text('${t.label}: ৳ ${t.amount}', style: t.strong ? text.titleMedium : null),
+              Text('${t.label}: ${Money.taka(t.amount)}', style: t.strong ? text.titleMedium : null),
             const Divider(),
-            for (final m in data.money) Text('${m.label}: ৳ ${m.amount}', style: TextStyle(color: _tone(m.tone))),
+            for (final m in data.money) Text('${m.label}: ${Money.taka(m.amount)}', style: TextStyle(color: _tone(context, m.tone))),
             for (final n in data.notes)
               Card(
-                color: n.tone == 'stop' ? AppColors.dangerSurface : null,
+                color: n.tone == 'stop' ? context.palette.dangerSurface : null,
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.sm),
-                  child: Text(n.text, style: TextStyle(color: _tone(n.tone))),
+                  child: Text(n.text, style: TextStyle(color: _tone(context, n.tone))),
                 ),
               ),
             const SizedBox(height: AppSpacing.md),
             FilledButton(
               key: const ValueKey('overview-confirm'),
               onPressed: data.blocks ? null : () => Navigator.pop(context, OverviewChoice.confirm),
-              child: const Text('নিশ্চিত করুন'),
+              child: Text(context.l10n.overviewConfirm),
             ),
             if (allowDraft) ...[
               const SizedBox(height: AppSpacing.xs),
               // ⓘ ধূসর — মালিক, ২৭ সেপ্টেম্বর ২০২৬
               FilledButton(
                 key: const ValueKey('overview-draft'),
-                style: FilledButton.styleFrom(backgroundColor: Colors.grey.shade400, foregroundColor: Colors.black87),
+                style: FilledButton.styleFrom(backgroundColor: Colors.grey.shade400, foregroundColor: Colors.black87), // dark-ok
                 onPressed: () => Navigator.pop(context, OverviewChoice.draft),
-                child: const Text('খসড়া রাখুন'),
+                child: Text(context.l10n.overviewKeepDraft),
               ),
             ],
             const SizedBox(height: AppSpacing.xs),
             OutlinedButton(
               key: const ValueKey('overview-back'),
               onPressed: () => Navigator.pop(context, OverviewChoice.back),
-              child: const Text('ফিরে যান'),
+              child: Text(context.l10n.sheetGoBack),
             ),
           ],
         ),
