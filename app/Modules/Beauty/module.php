@@ -217,6 +217,8 @@ return [
         ['key' => 'beauty.hold_minutes', 'label' => 'beauty::settings.hold_minutes', 'type' => 'integer', 'default' => 10, 'group' => 'beauty'],
         // D3 - web deposit, percent of the booking's price (owner decision 19 Dec: 0 = no deposit); asked only with a gateway
         ['key' => 'beauty.web_deposit_percent', 'label' => 'beauty::settings.web_deposit_percent', 'type' => 'string', 'default' => '0', 'group' => 'beauty'],
+        // plan §13 row 20 - deposit only from new guests (and from one who once did not come); off = everyone pays it
+        ['key' => 'beauty.web_deposit_new_only', 'label' => 'beauty::settings.web_deposit_new_only', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
         // D5 - gift card amounts sold on the site (comma list; empty = none) and their life in days (0 = no end)
         ['key' => 'beauty.web_gift_amounts', 'label' => 'beauty::settings.web_gift_amounts', 'type' => 'string', 'default' => '1000,2000,5000', 'group' => 'beauty'],
         ['key' => 'beauty.web_sell_plans', 'label' => 'beauty::settings.web_sell_plans', 'type' => 'boolean', 'default' => true, 'group' => 'beauty'],
