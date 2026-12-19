@@ -53,6 +53,10 @@ $menu = [
         // ⭐ আগাম দায় (খাতার সাথে) আর মেয়াদ — একই পাতার ভাগ, নিজের চাবিতে
         ['label' => 'beauty::menu.liability_report', 'icon' => 'wallet', 'route' => 'beauty.report.index', 'route_params' => ['tab' => 'liability'], 'permission' => 'beauty.report.prepaid'],
         ['label' => 'beauty::menu.expiry_report', 'icon' => 'clock', 'route' => 'beauty.report.index', 'route_params' => ['tab' => 'expiry'], 'permission' => 'beauty.report.prepaid'],
+        // ⭐ রিপোর্ট সেন্টারের তিনটা — সূচি করে ইমেইলে (পরিকল্পনা §13-80); স্লাগ [[BeautyReportCenterController::SLUGS]]-এর হুবহু
+        ['label' => 'beauty::menu.rc_bookings', 'icon' => 'calendar-check', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'bookings'], 'permission' => 'beauty.report.view'],
+        ['label' => 'beauty::menu.rc_prepaid_sold', 'icon' => 'receipt-text', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'prepaid-sold'], 'permission' => 'beauty.report.view'],
+        ['label' => 'beauty::menu.rc_commission', 'icon' => 'percent', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'commission'], 'permission' => 'beauty.commission.view'],
     ],
 ];
 
@@ -132,6 +136,11 @@ return [
     ],
 
     'menu' => $menu,
+
+    // ⭐ রিপোর্ট সেন্টারে নিবন্ধন — সূচি, রপ্তানি, ফোন একই সংজ্ঞা থেকে ([[BeautyCenterReports]])
+    'reports' => [
+        \App\Modules\Beauty\Reports\BeautyCenterReports::class,
+    ],
 
     /*
      * ⭐ Core ইঞ্জিনের দরজা — ইঞ্জিন এক জায়গায় (Core), টেবিল এখানে (মালিক, ১৯ ডিসেম্বর ২০২৬: "ইঞ্জিন দিয়ে চালাও সব কিছু, সেন্ট্রালি")।
