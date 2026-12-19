@@ -52,7 +52,7 @@ final class AStylistSeesHerBookingsInHerPhoneCalendarTest extends TestCase
 
         $this->me = Professional::query()->forceCreate(['company_id' => $this->company, 'user_id' => $owner->id, 'display_name' => 'Dipa', 'home_branch_id' => $this->branch]);
         $this->other = Professional::query()->forceCreate(['company_id' => $this->company, 'display_name' => 'Rumi', 'home_branch_id' => $this->branch]);
-        $this->colour = Service::query()->create(['company_id' => $this->company, 'code' => 'CLR', 'name_en' => 'Colour, long; with toner and a very long name that runs past the seventy five octets',
+        $this->colour = Service::query()->forceCreate(['company_id' => $this->company, 'code' => 'CLR', 'name_en' => 'Colour, long; with toner and a very long name that runs past the seventy five octets',
             'duration_min' => 60, 'price' => '3000']);
     }
 

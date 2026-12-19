@@ -241,11 +241,11 @@ final class EveryTakaOfCommissionTipAndRoyaltyLandsOnceTest extends TestCase
         $day = CarbonImmutable::parse('2026-07-20', 'Asia/Dhaka');
         $rota->put((int) $pro->id, $branch, $day->toDateString(), '10:00', '19:00', [], null);
 
-        $service = Service::query()->create(['company_id' => CompanyContext::id(), 'code' => 'CUT', 'name_en' => 'Hair cut', 'duration_min' => 60, 'price' => '1000']);
+        $service = Service::query()->forceCreate(['company_id' => CompanyContext::id(), 'code' => 'CUT', 'name_en' => 'Hair cut', 'duration_min' => 60, 'price' => '1000']);
         $at = fn (string $hm): string => $day->setTimeFromTimeString($hm)->utc()->format('Y-m-d H:i:s');
-        $appointment = Appointment::query()->create(['company_id' => CompanyContext::id(), 'branch_id' => $branch, 'channel' => 'desk', 'state' => 'confirmed',
+        $appointment = Appointment::query()->forceCreate(['company_id' => CompanyContext::id(), 'branch_id' => $branch, 'channel' => 'desk', 'state' => 'confirmed',
             'starts_at' => $at('13:30'), 'ends_at' => $at('14:30')]);
-        AppointmentLine::query()->create(['company_id' => CompanyContext::id(), 'appointment_id' => $appointment->id, 'service_id' => $service->id,
+        AppointmentLine::query()->forceCreate(['company_id' => CompanyContext::id(), 'appointment_id' => $appointment->id, 'service_id' => $service->id,
             'professional_id' => $pro->id, 'starts_at' => $at('13:30'), 'ends_at' => $at('14:30')]);
 
         try {

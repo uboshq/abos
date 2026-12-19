@@ -50,14 +50,14 @@ final class AGuestTakesAClassSeatOnlineWithThePhoneCodeTest extends TestCase
         CompanyContext::set($company->id, $this->branch->id);
         app(SettingsService::class)->set('beauty.enabled', true);
 
-        $brand = Brand::query()->create(['company_id' => $company->id, 'name_en' => 'Glow Studio', 'booking_slug' => 'glow', 'active' => true]);
+        $brand = Brand::query()->forceCreate(['company_id' => $company->id, 'name_en' => 'Glow Studio', 'booking_slug' => 'glow', 'active' => true]);
         $week = array_fill_keys(array_map('strval', range(0, 6)), [['07:00', '21:00']]);
-        BranchProfile::query()->create(['company_id' => $company->id, 'branch_id' => $this->branch->id, 'brand_id' => $brand->id,
+        BranchProfile::query()->forceCreate(['company_id' => $company->id, 'branch_id' => $this->branch->id, 'brand_id' => $brand->id,
             'opens' => json_encode($week), 'booking_lead_min' => 60, 'booking_horizon_days' => 30]);
-        $yoga = Service::query()->create(['company_id' => $company->id, 'code' => 'YOGA', 'name_en' => 'Morning yoga', 'duration_min' => 60, 'price' => '500']);
-        $teacher = Professional::query()->create(['company_id' => $company->id, 'display_name' => 'Rina', 'home_branch_id' => $this->branch->id]);
+        $yoga = Service::query()->forceCreate(['company_id' => $company->id, 'code' => 'YOGA', 'name_en' => 'Morning yoga', 'duration_min' => 60, 'price' => '500']);
+        $teacher = Professional::query()->forceCreate(['company_id' => $company->id, 'display_name' => 'Rina', 'home_branch_id' => $this->branch->id]);
         $day = CarbonImmutable::now('Asia/Dhaka')->addDays(2)->startOfDay();
-        Shift::query()->create(['company_id' => $company->id, 'professional_id' => $teacher->id, 'branch_id' => $this->branch->id,
+        Shift::query()->forceCreate(['company_id' => $company->id, 'professional_id' => $teacher->id, 'branch_id' => $this->branch->id,
             'date' => $day->toDateString(), 'start' => '07:00', 'end' => '12:00']);
         $this->class = app(ClassSeats::class)->schedule((int) $company->id, (int) $this->branch->id, (int) $yoga->id, (int) $teacher->id,
             CarbonImmutable::parse($day->toDateString().' 08:00', 'Asia/Dhaka')->utc(), 2, null, 'yoga-1');

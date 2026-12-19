@@ -55,16 +55,16 @@ final class ASalonsOwnSoftwareBooksThroughTheApiAndHearsSignedWebhooksTest exten
         CompanyContext::set($this->company->id, $this->branch->id);
         app(SettingsService::class)->set('beauty.enabled', true);
 
-        $brand = Brand::query()->create(['company_id' => $this->company->id, 'name_en' => 'Glow Studio', 'booking_slug' => 'glow', 'active' => true]);
+        $brand = Brand::query()->forceCreate(['company_id' => $this->company->id, 'name_en' => 'Glow Studio', 'booking_slug' => 'glow', 'active' => true]);
         $week = array_fill_keys(array_map('strval', range(0, 6)), [['09:00', '18:00']]);
-        BranchProfile::query()->create(['company_id' => $this->company->id, 'branch_id' => $this->branch->id, 'brand_id' => $brand->id,
+        BranchProfile::query()->forceCreate(['company_id' => $this->company->id, 'branch_id' => $this->branch->id, 'brand_id' => $brand->id,
             'opens' => json_encode($week), 'booking_lead_min' => 60, 'booking_horizon_days' => 30]);
-        $this->cut = Service::query()->create(['company_id' => $this->company->id, 'code' => 'CUT', 'name_en' => 'Hair cut', 'duration_min' => 45, 'price' => '1000', 'online_bookable' => true]);
-        $this->peel = Service::query()->create(['company_id' => $this->company->id, 'code' => 'PEEL', 'name_en' => 'Chemical peel', 'duration_min' => 30, 'price' => '3000',
+        $this->cut = Service::query()->forceCreate(['company_id' => $this->company->id, 'code' => 'CUT', 'name_en' => 'Hair cut', 'duration_min' => 45, 'price' => '1000', 'online_bookable' => true]);
+        $this->peel = Service::query()->forceCreate(['company_id' => $this->company->id, 'code' => 'PEEL', 'name_en' => 'Chemical peel', 'duration_min' => 30, 'price' => '3000',
             'online_bookable' => true, 'clinical' => true]);
-        $pro = Professional::query()->create(['company_id' => $this->company->id, 'display_name' => 'Nadia', 'home_branch_id' => $this->branch->id, 'online_visible' => true]);
+        $pro = Professional::query()->forceCreate(['company_id' => $this->company->id, 'display_name' => 'Nadia', 'home_branch_id' => $this->branch->id, 'online_visible' => true]);
         $this->day = CarbonImmutable::now('Asia/Dhaka')->addDays(2)->startOfDay();
-        Shift::query()->create(['company_id' => $this->company->id, 'professional_id' => $pro->id, 'branch_id' => $this->branch->id,
+        Shift::query()->forceCreate(['company_id' => $this->company->id, 'professional_id' => $pro->id, 'branch_id' => $this->branch->id,
             'date' => $this->day->toDateString(), 'start' => '10:00', 'end' => '16:00']);
 
         [, $this->plain] = CompanyApiKey::issue((int) $this->company->id, 'Salon app', ['beauty'], null);

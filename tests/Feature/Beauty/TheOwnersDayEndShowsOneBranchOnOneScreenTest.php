@@ -44,7 +44,7 @@ final class TheOwnersDayEndShowsOneBranchOnOneScreenTest extends TestCase
 
     private function booking(string $state, CarbonImmutable $at): void
     {
-        Appointment::query()->create(['company_id' => CompanyContext::id(), 'branch_id' => $this->branch, 'channel' => 'desk', 'state' => $state,
+        Appointment::query()->forceCreate(['company_id' => CompanyContext::id(), 'branch_id' => $this->branch, 'channel' => 'desk', 'state' => $state,
             'starts_at' => $at->utc()->format('Y-m-d H:i:s'), 'ends_at' => $at->addHour()->utc()->format('Y-m-d H:i:s')]);
     }
 

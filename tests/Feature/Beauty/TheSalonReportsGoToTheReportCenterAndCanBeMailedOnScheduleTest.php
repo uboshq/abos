@@ -51,7 +51,7 @@ final class TheSalonReportsGoToTheReportCenterAndCanBeMailedOnScheduleTest exten
 
     private function booking(int $branch, string $state, CarbonImmutable $at, string $channel = 'desk'): void
     {
-        Appointment::query()->create(['company_id' => CompanyContext::id(), 'branch_id' => $branch, 'channel' => $channel, 'state' => $state,
+        Appointment::query()->forceCreate(['company_id' => CompanyContext::id(), 'branch_id' => $branch, 'channel' => $channel, 'state' => $state,
             'starts_at' => $at->utc()->format('Y-m-d H:i:s'), 'ends_at' => $at->addHour()->utc()->format('Y-m-d H:i:s')]);
     }
 
