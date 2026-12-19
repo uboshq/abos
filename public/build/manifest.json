@@ -36,7 +36,7 @@
     "isEntry": true
   },
   "resources/css/base.css": {
-    "file": "assets/base-C-W4qep1.css",
+    "file": "assets/base-BCCKyWhz.css",
     "name": "base",
     "names": [
       "base.css"
@@ -129,7 +129,7 @@
     "isEntry": true
   },
   "resources/css/pages/pos.css": {
-    "file": "assets/pos-CfWCtHGi.css",
+    "file": "assets/pos-Dz5aUTuQ.css",
     "name": "pos",
     "names": [
       "pos.css"
@@ -174,7 +174,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-aNXxy4Cv.js",
+    "file": "assets/app-CuVPgsRr.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
