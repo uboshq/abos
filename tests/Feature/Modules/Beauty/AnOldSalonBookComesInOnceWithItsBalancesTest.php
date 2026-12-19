@@ -56,6 +56,8 @@ final class AnOldSalonBookComesInOnceWithItsBalancesTest extends TestCase
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         $this->branch = (int) $company->defaultBranch()?->id;
         CompanyContext::set($company->id, $this->branch);
+        // ⓘ বন্ধ মডিউলের ইমপোর্ট লগইন করা মানুষের তালিকায় আসে না ([[ImportRunner::available()]]) — বিউটি চালু
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
         $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         foreach (['beauty.package.import', 'pos.gift_card.import', 'customer.create', 'beauty.view', 'beauty.consent.view_sensitive', 'beauty.appointment.update'] as $key) {
             Permission::findOrCreate($key, 'web');

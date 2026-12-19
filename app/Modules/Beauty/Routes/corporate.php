@@ -15,5 +15,5 @@ Route::middleware(['auth', 'can:beauty.view', 'can:beauty.corporate.manage'])->p
     Route::get('/{account:public_id}', [CorporateController::class, 'show'])->name('show');
     Route::post('/{account:public_id}', [CorporateController::class, 'update'])->middleware('throttle:30,1,beauty.corporate.update')->name('update');
     Route::post('/{account:public_id}/members', [CorporateController::class, 'addMember'])->middleware('throttle:60,1,beauty.corporate.member')->name('member.add');
-    Route::post('/{account:public_id}/members/{member:public_id}/remove', [CorporateController::class, 'removeMember'])->middleware('throttle:60,1,beauty.corporate.member_remove')->name('member.remove');
+    Route::post('/{account:public_id}/members/{member:public_id}/remove', [CorporateController::class, 'removeMember'])->withoutScopedBindings()->middleware('throttle:60,1,beauty.corporate.member_remove')->name('member.remove');
 });
