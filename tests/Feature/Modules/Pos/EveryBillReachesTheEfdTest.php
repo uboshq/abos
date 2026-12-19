@@ -184,6 +184,69 @@ final class EveryBillReachesTheEfdTest extends TestCase
         $this->actingAs($viewer->fresh())->post(route('pos.efd_link.toggle', $this->device->id))->assertForbidden();
     }
 
+    /**
+     * ⓘ পাতার "আবার পাঠান" (pos.efd_link.retry) — টেস্ট-ফাঁক খোঁজায় (২০ ডিসেম্বর ২০২৬) দরজাটার কোনো টেস্ট ছিল না।
+     *   ব্যর্থ পাঠানো পাতা থেকে আবার যায়; পাঠানো হয়ে গেলে আবার চাপলেও কিছু বদলায় না (দুটো EFD নম্বর নয়);
+     *   কেবল দেখার চাবিতে আবার পাঠানো বা হাতের নম্বর বসানো ফেরে।
+     */
+    public function test_the_page_retries_a_failed_send_once_and_only_for_the_keyholder(): void
+    {
+        $drivers = new EfdDrivers;
+        $box = new class implements EfdDriver
+        {
+            public bool $down = true;
+
+            public int $calls = 0;
+
+            public function key(): string
+            {
+                return 'fake';
+            }
+
+            public function send(\App\Modules\Pos\Models\EfdDevice $device, SalesInvoice $invoice): ?array
+            {
+                $this->calls++;
+                if ($this->down) {
+                    throw new \RuntimeException('device offline');
+                }
+
+                return ['efd_no' => 'EFD-'.$invoice->id.'-'.$this->calls];
+            }
+        };
+        $drivers->extend($box);
+        $this->app->instance(EfdDrivers::class, $drivers);
+        $this->device->update(['driver' => 'fake']);
+
+        $send = app(EfdLink::class)->queue($this->aBill(true));
+        $this->assertSame(EfdSend::FAILED, $send->status);
+
+        $box->down = false;
+        $this->post(route('pos.efd_link.retry', $send->id))->assertRedirect();
+        $sent = $send->fresh();
+        $this->assertSame(EfdSend::SENT, $sent->status, '⛔ পাতার "আবার পাঠান" বিল যন্ত্রে পাঠাল না।');
+        $this->assertSame(2, (int) $sent->attempts);
+
+        $this->post(route('pos.efd_link.retry', $send->id))->assertRedirect();
+        $this->assertSame($sent->efd_no, $send->fresh()->efd_no, '⛔ পাঠানো বিল আবার গেল — একই বিলের দুটো EFD নম্বর।');
+        $this->assertSame(2, $box->calls, '⛔ পাঠানো বিলেও যন্ত্রকে আবার ডাকা হলো।');
+
+        $viewer = User::factory()->create(['current_company_id' => $this->company->id, 'is_active' => true]);
+        $viewer->companies()->attach($this->company->id, ['is_active' => true]);
+        CompanyContext::forCompany($this->company->id, function () use ($viewer): void {
+            $role = \Spatie\Permission\Models\Role::create(['name' => 'efd-retry-'.\Illuminate\Support\Str::random(5), 'guard_name' => 'web']);
+            $role->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate('pos.view', 'web'));
+            $viewer->assignRole($role);
+        });
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $box->down = true;
+        $failed = app(EfdLink::class)->queue($this->aBill(true));
+        $this->assertSame(EfdSend::FAILED, $failed->status);
+        $this->actingAs($viewer->fresh())->post(route('pos.efd_link.retry', $failed->id))->assertForbidden();
+        $this->actingAs($viewer->fresh())->post(route('pos.efd_link.record', $failed->id), ['efd_no' => '9999'])->assertForbidden();
+        $this->assertNull($failed->fresh()->efd_no, '⛔ দেখার চাবিতে হাতের EFD নম্বর বসল।');
+    }
+
     private function aBill(bool $fromTheCounter): SalesInvoice
     {
         return SalesInvoice::query()->create(['document_no' => 'EF-'.uniqid(), 'customer_id' => Customer::query()->value('id'),
