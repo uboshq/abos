@@ -1,4 +1,34 @@
 {{-- ⭐ সার্ভিসের ফাঁক ১০৯ — আগে কেনা সার্ভিস প্যাকেজ: বিক্রি, গ্রাহকের প্যাকেজ, প্যাকেজের তালিকা ([[PackageController]]) --}}
+@php
+    use App\Core\Support\Money;
+    use App\Modules\Service\Support\ServiceRowMenu;
+
+    $stateTone = fn (string $st) => match ($st) { 'active' => 'success', 'waiting' => 'pending', 'cancelled', 'expired' => 'danger', default => 'info' };
+    $saleColumns = [
+        ['key' => 'no', 'label' => __('service::field.package_no'), 'width' => '9rem', 'render' => fn ($s) => $s->drillDocumentNo()],
+        ['key' => 'customer', 'label' => __('service::field.package_customer'), 'width' => '13rem', 'render' => fn ($s) => $s->customer?->nameWithPoint()],
+        ['key' => 'package', 'label' => __('service::field.package'), 'width' => '12rem', 'render' => fn ($s) => $s->package?->name()],
+        ['key' => 'left', 'label' => __('service::field.package_left'), 'width' => '6rem', 'align' => 'end', 'render' => fn ($s) => $s->uses_left.'/'.$s->uses_total],
+        ['key' => 'price', 'label' => __('service::field.package_price'), 'width' => '8rem', 'align' => 'end', 'render' => fn ($s) => Money::format($s->price)],
+        ['key' => 'until', 'label' => __('service::field.package_until'), 'width' => '8rem', 'render' => fn ($s) => $s->expires_on?->format('d M Y') ?? '—'],
+        ['key' => 'state', 'label' => __('service::field.package_state'), 'width' => '8rem',
+         'render' => fn ($s) => \Illuminate\Support\Facades\Blade::render('<x-ui.badge :tone="$tone">{{ $text }}</x-ui.badge>', ['tone' => $stateTone($s->status), 'text' => __('service::field.package_state_is.'.$s->status)])],
+    ];
+    $packageColumns = [
+        ['key' => 'code', 'label' => __('service::field.package_code'), 'width' => '7rem'],
+        ['key' => 'name', 'label' => __('service::field.package'), 'width' => '13rem',
+         'render' => fn ($p) => $p->is_active ? $p->name() : $p->name().' · '.__('service::field.package_off')],
+        ['key' => 'covers', 'label' => __('service::field.package_covers'), 'width' => '13rem', 'render' => fn ($p) => $p->priceItem?->name ?? __('service::field.package_any_labour')],
+        ['key' => 'uses', 'label' => __('service::field.package_uses'), 'width' => '6rem', 'align' => 'end', 'render' => fn ($p) => (string) $p->uses],
+        ['key' => 'price', 'label' => __('service::field.package_list_price'), 'width' => '8rem', 'align' => 'end', 'render' => fn ($p) => Money::format($p->price)],
+        ['key' => 'valid_days', 'label' => __('service::field.package_days'), 'width' => '6rem', 'align' => 'end', 'render' => fn ($p) => $p->valid_days ?? '—'],
+    ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $saleMenu = fn ($s) => ServiceRowMenu::render(ServiceRowMenu::build($s->drillDocumentNo(), __('service::field.package_state_is.'.$s->status), null, $s->drillDocumentNo(), [
+            $s->customer ? ['label' => __('service::field.package_customer'), 'icon' => 'eye', 'url' => route('service.package.index', ['customer' => $s->customer->id])] : null,
+        ]));
+    $packageMenu = fn ($p) => ServiceRowMenu::render(ServiceRowMenu::build((string) $p->code, $p->is_active ? __('service::field.active') : __('service::field.package_off'), null, (string) $p->code));
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::field.packages') }}</x-slot:title>
 
@@ -40,74 +70,24 @@
         </section>
     @endcan
 
-    <section data-package-sales class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h2 class="mb-2 text-sm font-semibold">{{ __('service::field.package_sold_list') }}</h2>
-        @if ($sales->isEmpty())
-            <x-ui.empty-state :message="__('service::field.package_none_sold')" />
-        @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('service::field.package_no') }}</th>
-                        <th scope="col" class="text-left">{{ __('service::field.package_customer') }}</th>
-                        <th scope="col" class="text-left">{{ __('service::field.package') }}</th>
-                        <th scope="col" class="text-right">{{ __('service::field.package_left') }}</th>
-                        <th scope="col" class="text-right">{{ __('service::field.package_price') }}</th>
-                        <th scope="col" class="text-left">{{ __('service::field.package_until') }}</th>
-                        <th scope="col" class="text-left">{{ __('service::field.package_state') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($sales as $s)
-                        <tr data-package-sale="{{ $s->id }}">
-                            <td class="tabular-nums">{{ $s->drillDocumentNo() }}</td>
-                            <td>{{ $s->customer?->nameWithPoint() }}</td>
-                            <td>{{ $s->package?->name() }}</td>
-                            <td class="text-right tabular-nums">{{ $s->uses_left }}/{{ $s->uses_total }}</td>
-                            <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($s->price) }}</td>
-                            <td class="tabular-nums">{{ $s->expires_on?->format('d M Y') ?? '—' }}</td>
-                            <td><x-ui.badge :tone="match ($s->status) { 'active' => 'success', 'waiting' => 'pending', 'cancelled', 'expired' => 'danger', default => 'info' }">{{ __('service::field.package_state_is.' . $s->status) }}</x-ui.badge></td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            <x-ui.list-totals :rows="$sales" />
-            <x-ui.pager :rows="$sales" />
-        @endif
-    </section>
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+    <div data-boxed data-package-sales class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            @if ($customer)<input type="hidden" name="customer" value="{{ $customer->id }}">@endif
+            <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('service::field.package_sold_list')" :count="(string) $sales->total()" :columns="$saleColumns" />
+        </form>
+        <x-ui.table :row-menu="$saleMenu" :empty="__('service::field.package_none_sold')" :rows="$sales" :compact="\App\Core\Support\Ui::compact()" :columns="$saleColumns"
+                    :row-attributes="fn ($s) => ['data-package-sale' => $s->id]" />
+        <x-ui.list-totals :rows="$sales" />
+        <x-ui.pager :rows="$sales" />
+    </div>
 
-    <section data-package-list class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h2 class="mb-2 text-sm font-semibold">{{ __('service::field.package_list') }}</h2>
-        @if ($packages->isEmpty())
-            <x-ui.empty-state :message="__('service::field.package_none')" />
-        @else
-            <table class="ui-list mb-3 w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('service::field.package_code') }}</th>
-                        <th scope="col" class="text-left">{{ __('service::field.package') }}</th>
-                        <th scope="col" class="text-left">{{ __('service::field.package_covers') }}</th>
-                        <th scope="col" class="text-right">{{ __('service::field.package_uses') }}</th>
-                        <th scope="col" class="text-right">{{ __('service::field.package_list_price') }}</th>
-                        <th scope="col" class="text-right">{{ __('service::field.package_days') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($packages as $p)
-                        <tr>
-                            <td>{{ $p->code }}</td>
-                            <td>{{ $p->name() }} @unless ($p->is_active) <x-ui.badge tone="draft">{{ __('service::field.package_off') }}</x-ui.badge> @endunless</td>
-                            <td>{{ $p->priceItem?->name ?? __('service::field.package_any_labour') }}</td>
-                            <td class="text-right tabular-nums">{{ $p->uses }}</td>
-                            <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($p->price) }}</td>
-                            <td class="text-right tabular-nums">{{ $p->valid_days ?? '—' }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        @endif
+    <div data-boxed data-package-list class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('service::field.package_list')" :count="(string) $packages->count()" :columns="$packageColumns" />
+        <x-ui.table :row-menu="$packageMenu" :empty="__('service::field.package_none')" :rows="$packages" :compact="\App\Core\Support\Ui::compact()" :columns="$packageColumns" />
+        <x-ui.list-totals :rows="$packages" />
         @can('service.package.manage')
-            <form method="POST" action="{{ route('service.package.store') }}" class="flex flex-wrap items-end gap-3" data-package-new>
+            <form method="POST" action="{{ route('service.package.store') }}" class="flex flex-wrap items-end gap-3 p-4" data-package-new>
                 @csrf
                 <div class="w-28"><x-ui.field name="code" :label="__('service::field.package_code')" required /></div>
                 <div class="w-56"><x-ui.field name="name_en" :label="__('service::field.package_name_en')" required /></div>
@@ -119,5 +99,6 @@
                 <x-ui.button type="submit" tone="secondary">{{ __('service::field.package_add') }}</x-ui.button>
             </form>
         @endcan
-    </section>
+    </div>
+    </x-ui.filter-layout>
 </x-layouts.app>
