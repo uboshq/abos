@@ -25,6 +25,12 @@ interface RetentionSource
     /** এই চাবিতে আগে কিছু লেখা হয়েছে কি না (পাঠানো বা বাদ) */
     public function done(string $key): bool;
 
+    /**
+     * পাঠানোর ঠিক আগের ধাপ, সম্মতি আর ফোন দেখার পরে, একই লেনদেনে — শেষ লেখা (যেমন কুপনের কোড) বসানো তাগিদ ফেরায়;
+     * null = এবার নয় (যেমন ঠান্ডা-সময়), ফল `skipped`। বেশিরভাগ ধরনে তাগিদটাই ফেরে।
+     */
+    public function finish(Nudge $nudge): ?Nudge;
+
     /** ফল লেখা — `sent` (সঙ্গে SMS-সারির id), `no_consent`, `no_phone`; চাবিতে একবারই */
     public function record(Nudge $nudge, string $outcome, ?int $smsId): void;
 }

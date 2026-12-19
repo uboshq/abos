@@ -30,8 +30,14 @@ final class RetentionEngine
 
     public const LAPSED = 'lapsed';
 
+    /** ⭐ জন্মদিন/বিবাহবার্ষিকীর অফার — দিনের কয়েক দিন আগে, ছাড় বা ব্যক্তিগত কুপনসহ; বছরে একবার */
+    public const OFFER = 'offer';
+
+    /** ⭐ হারানো গ্রাহককে ফেরানোর অফার — তালিকা থেকে বাছাই বা নিজে-চলা; একজনকে ৯০ দিনে একবার */
+    public const WINBACK = 'winback';
+
     /** নিজে-চলা ধরন — হারানো গ্রাহক কেবল হাতে, এক ক্লিকে ([[sendAll()]]) */
-    public const AUTOMATIC = [self::REVIEW, self::REBOOK, self::GREETING];
+    public const AUTOMATIC = [self::REVIEW, self::REBOOK, self::GREETING, self::OFFER, self::WINBACK];
 
     public const BATCH = 500;
 
@@ -72,7 +78,7 @@ final class RetentionEngine
         return $tally;
     }
 
-    /** @return string sent | no_consent | no_phone | already */
+    /** @return string sent | no_consent | no_phone | already | skipped */
     public function send(Nudge $nudge): string
     {
         try {
@@ -101,8 +107,16 @@ final class RetentionEngine
                 return 'no_phone';
             }
 
-            $row = $this->sms->queue($phone, $nudge->body, 'ret.'.$nudge->kind, $nudge->customerId);
-            $this->source->record($nudge, 'sent', (int) $row->id);
+            // ⓘ শেষ ধাপ উৎসের — অফারের কুপন এখানে তৈরি হয় (কেবল যাঁকে সত্যিই যাচ্ছে), আর ঠান্ডা-সময় তালার নিচে দেখা হয়
+            $final = $this->source->finish($nudge);
+            if ($final === null) {
+                $this->source->record($nudge, 'skipped', null);
+
+                return 'skipped';
+            }
+
+            $row = $this->sms->queue($phone, $final->body, 'ret.'.$final->kind, $final->customerId);
+            $this->source->record($final, 'sent', (int) $row->id);
 
             return 'sent';
         });

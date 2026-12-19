@@ -18,6 +18,7 @@
         @else
             <table class="ui-list w-full">
                 <thead><tr>
+                    @can('beauty.offer.manage') <th scope="col" class="text-left">{{ __('beauty::retention.offer.pick') }}</th> @endcan
                     <th scope="col" class="text-left">{{ __('beauty::guest.name') }}</th>
                     <th scope="col" class="text-left">{{ __('beauty::guest.phone') }}</th>
                     <th scope="col" class="text-left">{{ __('beauty::retention.last_visit') }}</th>
@@ -25,6 +26,9 @@
                 <tbody>
                     @foreach ($rows as $c)
                         <tr data-lapsed-row="{{ $c->public_id }}">
+                            @can('beauty.offer.manage')
+                                <td><input type="checkbox" name="pick[]" value="{{ $c->public_id }}" form="winback-form" aria-label="{{ __('beauty::retention.offer.pick') }} {{ $c->name() }}"></td>
+                            @endcan
                             <td><a href="{{ route('beauty.customer.show', $c) }}" class="text-(--color-link) hover:underline">{{ $c->name() }}</a></td>
                             <td class="font-mono">{{ $c->phone }}</td>
                             <td>{{ $c->last_visit ? \Illuminate\Support\Carbon::parse($c->last_visit)->format('d/m/Y') : '—' }}</td>
@@ -34,6 +38,15 @@
             </table>
             <x-ui.list-totals :rows="$rows" />
             <x-ui.pager :rows="$rows" />
+
+            @can('beauty.offer.manage')
+                <form method="POST" action="{{ route('beauty.offer.winback') }}" id="winback-form" class="mt-4 flex flex-wrap items-center gap-2" data-lapsed-winback>
+                    @csrf
+                    <input type="hidden" name="band" value="{{ $band }}">
+                    <x-ui.button type="submit" tone="primary" icon="send">{{ __('beauty::retention.offer.send_picked') }}</x-ui.button>
+                    <span class="text-xs text-(--color-ink-muted)">{{ __('beauty::retention.offer.send_hint') }}</span>
+                </form>
+            @endcan
 
             @can('beauty.retention.manage')
                 <form method="POST" action="{{ route('beauty.lapsed.call') }}" class="mt-4 grid gap-2" data-lapsed-call>

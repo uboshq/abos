@@ -16,6 +16,7 @@ return [
     'resources' => 'চেয়ার, রুম ও যন্ত্র',
     'branches' => 'শাখার সময় ও নিয়ম',
     'reports' => 'রিপোর্ট',
+    'offers' => 'অফার আর তার ফল',
     'liability_report' => 'আগাম দায়ের রিপোর্ট',
     'expiry_report' => 'মেয়াদের রিপোর্ট',
     'franchise' => 'ফ্র্যাঞ্চাইজ',

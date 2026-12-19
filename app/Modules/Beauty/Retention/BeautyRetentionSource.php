@@ -45,10 +45,15 @@ final class BeautyRetentionSource implements RetentionSource
     public function __construct(
         private readonly SettingsService $settings,
         private readonly CustomerProfiles $profiles,
+        private readonly BeautyOffers $offers,
     ) {}
 
     public function on(string $kind): bool
     {
+        if (in_array($kind, [RetentionEngine::OFFER, RetentionEngine::WINBACK], true)) {
+            return $this->offers->on($kind);
+        }
+
         return isset(self::SETTING[$kind]) && (bool) $this->settings->get(self::SETTING[$kind], false);
     }
 
@@ -58,6 +63,8 @@ final class BeautyRetentionSource implements RetentionSource
             RetentionEngine::REVIEW => $this->reviews($now, $limit),
             RetentionEngine::REBOOK => $this->daytime($now) ? $this->rebooks($now, $limit) : [],
             RetentionEngine::GREETING => $this->daytime($now) ? $this->greetings($now, $limit) : [],
+            RetentionEngine::OFFER => $this->daytime($now) ? $this->offers->birthdays($now, $limit) : [],
+            RetentionEngine::WINBACK => $this->daytime($now) ? $this->offers->lapsedAutomatically($now, $limit) : [],
             default => [],
         };
     }
@@ -72,6 +79,11 @@ final class BeautyRetentionSource implements RetentionSource
         return RetentionSend::query()->where('nudge_key', $key)->exists();
     }
 
+    public function finish(Nudge $nudge): ?Nudge
+    {
+        return $this->offers->finish($nudge);
+    }
+
     public function record(Nudge $nudge, string $outcome, ?int $smsId): void
     {
         RetentionSend::query()->create([
@@ -79,6 +91,9 @@ final class BeautyRetentionSource implements RetentionSource
             'outcome' => $outcome, 'sms_outbox_id' => $smsId, 'created_by' => auth()->id(),
         ]);
 
+        if ($outcome === 'sent' && in_array($nudge->kind, [RetentionEngine::OFFER, RetentionEngine::WINBACK], true)) {
+            $this->offers->record($nudge, $smsId);
+        }
         if ($outcome === 'sent' && $nudge->kind === RetentionEngine::REVIEW) {
             Review::query()->create([
                 'branch_id' => (int) $nudge->meta['branch_id'], 'customer_id' => $nudge->customerId,
