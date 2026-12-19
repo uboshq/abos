@@ -1,5 +1,9 @@
 {{-- ⭐ দাম সম্পাদনা — মজুদের তালিকার সারির মেনু থেকে পপআপে (মালিক, MRG, ২০ ডিসেম্বর ২০২৬; [[StockPriceController]]) --}}
 @php
+    // ⓘ দাম দুই দশমিকে — পণ্যের ফর্মের একই নিয়ম (মালিক, ১৯ ডিসেম্বর ২০২৬: "0.0000 কেন"; mgo-তে এখানে "61000.0000" দেখা গেল, ২০ ডিসেম্বর):
+    //   চার দশমিকে আসল অংশ থাকলে তবেই চার দশমিক, কিছু হারায় না
+    $money2 = static fn ($v) => $v === null || $v === '' ? null
+        : (bccomp(bcadd((string) $v, '0', 2), (string) $v, 4) === 0 ? bcadd((string) $v, '0', 2) : (string) $v);
     $qty = fn ($v) => rtrim(rtrim((string) $v, '0'), '.') ?: '0';
 @endphp
 <x-layouts.app :menu="$menu">
@@ -73,21 +77,21 @@
             <form method="POST" action="{{ route('inventory.stock.price.update', $product) }}"
                   @if ($showCost)
                   x-data="productPricing({
-                      cost: @js((string) old('purchase_price', $product->purchase_price)),
-                      sale: @js((string) old('sale_price', $product->sale_price)),
-                      wsale: @js((string) old('wholesale_price', $product->wholesale_price)),
+                      cost: @js((string) old('purchase_price', $money2($product->purchase_price))),
+                      sale: @js((string) old('sale_price', $money2($product->sale_price))),
+                      wsale: @js((string) old('wholesale_price', $money2($product->wholesale_price))),
                   })"
                   @endif
                   class="grid gap-3 sm:grid-cols-3">
                 @csrf
                 @if ($showCost)
                     <x-ui.field name="purchase_price" id="sp-cost" type="number" step="0.0001" min="0" inputmode="decimal"
-                                :label="__('inventory::field.purchase_price')" :value="old('purchase_price', $product->purchase_price)"
+                                :label="__('inventory::field.purchase_price')" :value="old('purchase_price', $money2($product->purchase_price))"
                                 x-model="cost" @input="fromPrices()" numeric />
                     <div class="sm:col-span-2 self-end text-2xs text-(--color-ink-muted)">{{ __('inventory::stock_price.cost_rule') }}</div>
 
                     <x-ui.field name="sale_price" id="sp-sale" type="number" step="0.0001" min="0" inputmode="decimal"
-                                :label="__('inventory::field.sale_price')" :value="old('sale_price', $product->sale_price)"
+                                :label="__('inventory::field.sale_price')" :value="old('sale_price', $money2($product->sale_price))"
                                 x-model="sale" @input="fromPrices()" required numeric />
                     <x-ui.field name="markup_pct" id="sp-markup" type="number" step="any" inputmode="decimal"
                                 :label="__('inventory::field.markup')" x-model="markup" @input="fromMarkup()" numeric />
@@ -95,7 +99,7 @@
                                 :label="__('inventory::field.margin')" x-model="margin" @input="fromMargin()" numeric />
 
                     <x-ui.field name="wholesale_price" id="sp-wsale" type="number" step="0.0001" min="0" inputmode="decimal"
-                                :label="__('inventory::field.wholesale_price')" :value="old('wholesale_price', $product->wholesale_price)"
+                                :label="__('inventory::field.wholesale_price')" :value="old('wholesale_price', $money2($product->wholesale_price))"
                                 x-model="wsale" @input="fromWPrices()" numeric />
                     <x-ui.field name="wholesale_markup_pct" id="sp-wmarkup" type="number" step="any" inputmode="decimal"
                                 :label="__('inventory::field.wholesale_markup')" x-model="wmarkup" @input="fromWMarkup()" numeric />
@@ -103,9 +107,9 @@
                                 :label="__('inventory::field.wholesale_margin')" x-model="wmargin" @input="fromWMargin()" numeric />
                 @else
                     <x-ui.field name="sale_price" id="sp-sale" type="number" step="0.0001" min="0" inputmode="decimal"
-                                :label="__('inventory::field.sale_price')" :value="old('sale_price', $product->sale_price)" required numeric />
+                                :label="__('inventory::field.sale_price')" :value="old('sale_price', $money2($product->sale_price))" required numeric />
                     <x-ui.field name="wholesale_price" id="sp-wsale" type="number" step="0.0001" min="0" inputmode="decimal"
-                                :label="__('inventory::field.wholesale_price')" :value="old('wholesale_price', $product->wholesale_price)" numeric />
+                                :label="__('inventory::field.wholesale_price')" :value="old('wholesale_price', $money2($product->wholesale_price))" numeric />
                 @endif
                 <div class="sm:col-span-3">
                     <x-ui.button type="submit" tone="primary">{{ __('inventory::stock_price.save') }}</x-ui.button>
