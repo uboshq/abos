@@ -194,7 +194,10 @@ final class ServiceDemoSeeder
     /** a yearly maintenance contract, kept as a draft (activating it bills the customer) - only on a customer already in the branch */
     private function contract(): int
     {
-        $customer = Customer::query()->where('branch_id', CompanyContext::branchId())->where('is_active', true)->orderBy('id')->first();
+        // ⓘ a customer of this branch or of the whole company (branch empty - the demo businesses' customers, 20 Dec 2026); an office
+        //   buyer first (the largest credit), not the walk-in customer
+        $customer = Customer::query()->where(fn ($q) => $q->where('branch_id', CompanyContext::branchId())->orWhereNull('branch_id'))
+            ->where('is_active', true)->orderByDesc('credit_limit')->orderBy('id')->first();
         if ($customer === null || Contract::query()->where('title', 'Yearly care - office phones')->exists()) {
             return 0;
         }

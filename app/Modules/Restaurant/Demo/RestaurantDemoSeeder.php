@@ -205,6 +205,16 @@ final class RestaurantDemoSeeder
         return $this;
     }
 
+    /** ⓘ ডেমো বিজনেসের মূল শাখার গুদাম — ছাঁচ শুরুর মজুদ যেখানে রেখেছে; না দিলে নমুনার নিজের খোঁজ ([[warehouse()]]) */
+    private ?Warehouse $store = null;
+
+    public function useWarehouse(Warehouse $store): static
+    {
+        $this->store = $store;
+
+        return $this;
+    }
+
     /** নমুনার কোড বা দোকানের পণ্য-কোড → পণ্য */
     private function productFor(string $key): Product
     {
@@ -372,6 +382,10 @@ final class RestaurantDemoSeeder
     /** The branch's own store - made through Inventory's service when the branch has none. */
     private function warehouse(Company $company): Warehouse
     {
+        // ⓘ ডেমো বিজনেস যে গুদামে মাল রেখেছে সেটাই — অন্য খালি গুদাম ধরলে নমুনা সেখানে "মজুদ নেই" দেখে লট ছাড়া মাল ঢোকাতে চাইত
+        if ($this->store !== null) {
+            return $this->store;
+        }
         $branchId = (int) CompanyContext::branchId();
         $here = fn () => Warehouse::query()->withoutGlobalScopes(['user-warehouse', Warehouse::VIEWED_BRANCH])->where('branch_id', $branchId)->where('is_active', true);
 
@@ -417,8 +431,11 @@ final class RestaurantDemoSeeder
             }
         }
         foreach ($costs as $code => $cost) {
-            // ⓘ দোকানের নিজের সেবা-খাবার (ডেমো বিজনেসের ফাইল) — রান্না হয়, গোনা নয়; মজুদ বসে না
-            if ((bool) $this->products[$code]->is_service) {
+            /*
+             * ⓘ দোকানের নিজের পণ্য (ডেমো বিজনেসের ফাইল, [[adopt()]]) — তার মজুদ ফাইলের (শুরুর লট, ক্রয়); এখানে ভরা নয়: গল্প তাক
+             *   খালি করে ফেললে লট নম্বর ছাড়া ২০০টা ঢোকাতে চাইত (mgo রান: "Mineral water … লট নম্বরটা লিখতে হবে")। সেবা-খাবারে মজুদই নেই।
+             */
+            if (isset($this->adopt[$code]) || (bool) $this->products[$code]->is_service) {
                 continue;
             }
             if (bccomp(app(StockService::class)->floorQty($this->products[$code], $this->warehouse), '0', 4) > 0) {
@@ -552,6 +569,11 @@ final class RestaurantDemoSeeder
         foreach (self::WASTE as $n => [$code, $qty, $cause]) {
             $note = 'demo:'.$n;
             if (Wastage::query()->where('note', $note)->exists()) {
+                continue;
+            }
+            // ⓘ রেসিপি ছাড়া সেবা-খাবার (ফাইলের ফিরনি) — তাক থেকে কিছু যায় না, নষ্টের খাতাও নয়
+            $product = $this->products[$code];
+            if ((bool) $product->is_service && ! Recipe::query()->where('product_id', $product->id)->where('is_active', true)->exists()) {
                 continue;
             }
             $this->wastage->record(['product_id' => $this->products[$code]->id, 'qty' => $qty, 'cause' => $cause,

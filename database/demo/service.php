@@ -13,7 +13,7 @@ $parts = [
     // code, name_en, name_bn, category, brand, unit, purchase, sale, wholesale, opening MAIN/MRP/UTT
     ['SC-101', 'Display assembly - Samsung Galaxy A14', 'ডিসপ্লে - স্যামসাং গ্যালাক্সি A14', 'DISPLAY', 'SAMSUNG', 'PCS', '2600', '3400', '3000', [6, 6, 3]],
     ['SC-102', 'Display assembly - Xiaomi Redmi Note 12', 'ডিসপ্লে - শাওমি রেডমি নোট 12', 'DISPLAY', 'XIAOMI', 'PCS', '2900', '3800', '3350', [6, 6, 3]],
-    ['SC-103', 'Display assembly - iPhone 11 (OEM)', 'ডিসপ্লে - আইফোন 11 (OEM)', 'DISPLAY', 'APPLE', 'PCS', '4200', '5600', '4900', [4, 5, 2]],
+    ['SC-103', 'Display assembly - iPhone 11 (OEM)', 'ডিসপ্লে - আইফোন 11 (OEM)', 'DISPLAY', 'APPLE', 'PCS', '4200', '5600', '4900', [7, 5, 2]],
     ['SC-201', 'Battery - Samsung 5000 mAh', 'ব্যাটারি - স্যামসাং 5000 mAh', 'BATTERY', 'SAMSUNG', 'PCS', '850', '1300', '1050', [15, 8, 8]],
     ['SC-202', 'Battery - iPhone 11', 'ব্যাটারি - আইফোন 11', 'BATTERY', 'APPLE', 'PCS', '1400', '2200', '1800', [10, 8, 5]],
     ['SC-203', 'Battery - Xiaomi BN5D', 'ব্যাটারি - শাওমি BN5D', 'BATTERY', 'XIAOMI', 'PCS', '780', '1200', '980', [15, 8, 8]],

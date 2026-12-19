@@ -42,7 +42,7 @@ final class RestaurantDemoStep implements DemoStep
         app(SettingsService::class)->set('restaurant.enabled', true);
 
         $result = app(RestaurantDemoSeeder::class)->usePhonePrefix('010')->adopt(self::ADOPT)->useRecipes(self::RECIPES)
-            ->run($run->company, $run->user);
+            ->useWarehouse($run->warehouse(null))->run($run->company, $run->user);
 
         $run->count('restaurant orders', (int) $result['orders']);
         $run->count('restaurant orders paid', (int) $result['paid']);

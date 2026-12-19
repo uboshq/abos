@@ -31,6 +31,9 @@ final class OnlineShopDemoStep implements DemoStep
         if ($shop['done']) {
             $run->count('online listings', (int) $shop['listings']);
             $run->count('online orders', (int) $shop['orders']);
+            if ((int) ($shop['stuck'] ?? 0) > 0) {
+                $run->note(sprintf('online: %d order(s) stopped before their planned state (a step this company refuses)', (int) $shop['stuck']));
+            }
             if ((int) $shop['held'] > 0) {
                 $run->note(sprintf('online: %d order(s) wait for a signature this company asks for', (int) $shop['held']));
             }
