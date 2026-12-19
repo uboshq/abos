@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Route;
 //    তারপর api-র অতিথি পাহারা স্থগিত বা বন্ধ কোম্পানিকে ৪০৪ দেয় ([[RefuseSwitchedOffScreens::PICKS_ITS_COMPANY]], EveryGuestApiDoorIsGuardedTest)
 Route::group([RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::match(['get', 'post'], 'commerce/pay/{tran}/return', [PaymentReturnController::class, 'back'])
-        ->where('tran', 'C[0-9]{6}[A-Z0-9]{14}')->middleware('throttle:60,1,commerce.api.pay.return')->name('pay.return');
+        ->where('tran', 'C[0-9]{6}[A-Z0-9]{14}')->middleware('throttle:60,1,commerce.api.pay.return')->middleware(\App\Http\Middleware\TokenDoor::for(\App\Modules\Commerce\TokenDoors\PaymentReturnDoor::class))->name('pay.return');
     Route::post('commerce/ipn', [PaymentReturnController::class, 'ipn'])->middleware('throttle:600,1,commerce.api.pay.ipn')->name('pay.ipn');
 
     // ⭐ D4 (20 Dec 2026) — কুরিয়ারের খবর; ⓘ প্রমাণ ঠিকানার গোপন অংশ + চালকের সই, ধাপ আসে কুরিয়ারের সার্ভার থেকে ([[CourierHookController]])

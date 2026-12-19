@@ -14,6 +14,7 @@ use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Support\StorefrontStatus;
 use App\Modules\Commerce\TokenDoors\CourierHookDoor;
 use App\Modules\Commerce\TokenDoors\MarketplaceHookDoor;
+use App\Modules\Commerce\TokenDoors\PaymentReturnDoor;
 use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\MasterData\Models\PriceList;
 use Database\Seeders\DemoSeeder;
@@ -26,7 +27,7 @@ use Tests\TestCase;
 /**
  * The proof of [[CourierHookDoor]] and [[MarketplaceHookDoor]] (20 Dec 2026): a courier's or an outside shop's news address
  * opens only for a hook token of a real account or link - an unknown token, and any token of a company with Commerce off,
- * are 404 before the controller reads a byte.
+ * are 404 before the controller reads a byte. [[PaymentReturnDoor]] too: a gateway return for a transaction nobody started is 404.
  */
 final class ACourierOrShopHookDoorOpensOnlyALiveLinkTest extends TestCase
 {
@@ -80,6 +81,14 @@ final class ACourierOrShopHookDoorOpensOnlyALiveLinkTest extends TestCase
         $this->commerce(false);
         $this->postJson(route('api.commerce.courier.hook', ['courier' => 'steadfast', 'token' => $this->courierToken]), [])->assertStatus(404);
         $this->postJson(route('api.commerce.marketplace.hook', $this->shopToken), [])->assertStatus(404);
+    }
+
+    public function test_a_gateway_return_for_an_unknown_transaction_is_404(): void
+    {
+        $unknown = 'C000000AAAAAAAAAAAAAA';
+        $this->assertNull(app(PaymentReturnDoor::class)->open($unknown));
+        $this->post(route('api.commerce.pay.return', $unknown), ['status' => 'VALID'])->assertNotFound();
+        $this->get(route('api.commerce.pay.return', $unknown))->assertStatus(404);
     }
 
     /** A guest call clears the company context, so the switch is set for the company again. */

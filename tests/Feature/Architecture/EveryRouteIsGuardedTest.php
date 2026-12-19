@@ -66,7 +66,6 @@ class EveryRouteIsGuardedTest extends TestCase
         // ⭐ ডিজিটাল কমার্স D2-২ (১৮ ডিসেম্বর ২০২৬) — খোলা দোকান (Shopify-র storefront/checkout); দরজা [[OpensTheShopDoor]]:
         //   দোকান খোলা না থাকলে, কোম্পানি বা কমার্স বন্ধ থাকলে ৪০৪; throttle:120,1 (ABuyerOrdersOnTheWebAndGetsALinkToPayTest)
         // ⭐ D3 (১৯ ডিসেম্বর ২০২৬) — গেটওয়ে; প্রমাণ গেটওয়ের সার্ভার আর সই/হ্যাশে, একবারই বসে (AnOnlinePaymentIsTrustedOnlyWhenTheGatewaySaysSoTest)
-        'api.commerce.pay.return' => 'গেটওয়ে থেকে ক্রেতার ফেরা — চাবি আমাদের tran_id (আকার মেলানো); ব্রাউজারের কথা বিশ্বাস নয়: SSLCommerz-এ verify_sign হ্যাশ + validator API, bKash-এ আমাদের চাবিতে execute/query; একবারই বসে; throttle:60,1',
         'api.commerce.pay.ipn' => 'গেটওয়ের সার্ভারের খবর (IPN) — একই যাচাই আর একবারই-বসা; অচেনা tran_id-এ ৪০৪; throttle:600,1',
         'commerce.storefront.robots' => 'গ্যাপ ২৫ — দোকানের robots.txt: খোলা নয় হলে কেবল Disallow: /, নইলে দোকানের চেনা নির্দেশ বা নিরাপদ ডিফল্ট; কোনো ক্রেতার তথ্য নয়; পড়া কেবল; throttle:60,1',
         // ⭐ সার্ভিস — অনলাইনে মেরামতের অনুরোধ (লগইন ছাড়া); কোম্পানি ঠিকানা থেকে, সুইচ বন্ধে ৪০৪; দেখা ৩০/মিনিট, জমা ৫/মিনিট আর ফোনে দিনে ৩টা খোলা ([[BookingDesk]])
