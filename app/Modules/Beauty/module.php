@@ -274,7 +274,7 @@ return [
 
     /*
      * ⛔ ডিফল্টে বন্ধ (Service/Restaurant/Commerce-এর ছাঁচ) — Adi, Managio, MRG-এ নিজে আসে না; বিউটির ছয় ধরনের কোম্পানি খুললে চালু হয়ে আসে
-     *    ([[PlatformModules::PRESETS]])।
+     *    ([[config/business_kinds.php]])।
      */
     'settings' => [
         ['key' => 'beauty.enabled', 'label' => 'beauty::settings.enabled', 'type' => 'boolean', 'default' => false, 'group' => 'screens'],

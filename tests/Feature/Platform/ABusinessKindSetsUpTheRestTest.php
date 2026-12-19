@@ -1,0 +1,196 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Platform;
+
+use App\Core\Contracts\ChoosesShopKinds;
+use App\Core\Contracts\SetsUpABusinessKind;
+use App\Core\Module\ModuleRegistry;
+use App\Core\Platform\BusinessKinds;
+use App\Core\Platform\Models\PlatformEvent;
+use App\Core\Platform\Models\PlatformPlan;
+use App\Core\Platform\PlatformRole;
+use App\Core\Services\CompanyProvisioner;
+use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
+use App\Models\Company;
+use App\Models\User;
+use App\Modules\Pos\Catalogue\KindCatalogue;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+/**
+ * ⭐ Picking a business kind sets the rest up (owner's order, 20 Dec 2026; list: config/business_kinds.php).
+ *
+ * ⛔ Guards: the list is whole (labels in both languages, real modules, settings, roles, permissions, counter kinds, "+" rows);
+ *   opening a company sets modules, counter kinds, seats, roles and settings; preview() changes nothing and apply() changes
+ *   exactly what it listed; seats never override the company's or the plan's own number; a role already there is not touched.
+ */
+final class ABusinessKindSetsUpTheRestTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $owner;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['abos.platform.enabled' => true]);
+        $vendor = app(CompanyProvisioner::class)->create(['code' => 'MGO', 'name_en' => 'Managio'],
+            ['code' => 'MGOHQ', 'name_en' => 'Head Office', 'is_default' => true], CompanyProvisioner::currentBangladeshiYear());
+        $vendor->forceFill(['platform_status' => 'vendor'])->save();
+        $this->owner = User::factory()->create(['is_active' => true]);
+        app(CompanyProvisioner::class)->grantAccess($vendor, $this->owner);
+        $this->owner->forceFill(['current_company_id' => $vendor->id, 'platform_role' => PlatformRole::ADMIN])->save();
+    }
+
+    public function test_the_list_is_whole(): void
+    {
+        $this->assertSame(['grocery', 'electronics', 'mobile', 'gadget_shop', 'service_centre', 'pharmacy', 'cosmetics', 'restaurant',
+            'salon', 'wholesale', 'distributor', 'ecommerce', 'barber', 'beauty_parlour', 'spa', 'nail_studio', 'beauty_clinic', 'beauty_chain', 'full'],
+            BusinessKinds::offered());
+        // ⓘ each kind brings its own module (CO, 20 Dec 2026)
+        foreach (['salon' => 'beauty', 'barber' => 'beauty', 'restaurant' => 'restaurant', 'ecommerce' => 'commerce', 'service_centre' => 'service'] as $kind => $code) {
+            $this->assertContains($code, BusinessKinds::get($kind)['modules'], "⛔ {$kind} without {$code}");
+        }
+        $this->assertContains('crm', BusinessKinds::get('ecommerce')['modules']);
+
+        $registry = app(ModuleRegistry::class);
+        $codes = array_map(fn ($m) => $m->code, array_values($registry->all()));
+        $permissions = [];
+        foreach ($registry->all() as $module) {
+            foreach ($module->permissions as $p) {
+                $permissions[] = is_array($p) ? (string) ($p['key'] ?? '') : (string) $p;
+            }
+        }
+        $settings = app(SettingsService::class)->definitions();
+        $posKinds = array_merge(...array_map('array_keys', array_values(KindCatalogue::KINDS)));
+        $templates = app(\App\Core\Services\RoleTemplateRegistry::class)->all();
+
+        foreach (BusinessKinds::keys() as $kind) {
+            $spec = BusinessKinds::get($kind);
+            foreach (['bn', 'en'] as $locale) {
+                $this->assertNotSame('platform.types.'.$kind, __('platform.types.'.$kind, [], $locale), "⛔ {$kind}: no {$locale} label");
+            }
+            $this->assertContains($spec['family'], ['shop', 'depot', null], "⛔ {$kind}: family");
+            foreach ($spec['modules'] ?? [] as $code) {
+                $this->assertContains($code, $codes, "⛔ {$kind}: no module {$code}");
+            }
+            foreach ($spec['pos'] ?? [] as $key) {
+                $this->assertContains($key, $posKinds, "⛔ {$kind}: no counter kind {$key}");
+            }
+            foreach (array_keys($spec['settings']) as $key) {
+                $this->assertArrayHasKey($key, $settings, "⛔ {$kind}: setting {$key} is not declared in a module.php");
+            }
+            foreach ($spec['plus'] as $row) {
+                $this->assertArrayHasKey($row, config('create_menu.rows'), "⛔ {$kind}: no + row {$row}");
+            }
+            foreach ($spec['roles'] as $role) {
+                $this->assertTrue(isset($templates[$role]) || BusinessKinds::madeRole($role) !== [], "⛔ {$kind}: role {$role} has no permissions");
+                foreach (['bn', 'en'] as $locale) {
+                    $this->assertNotSame('core.role.'.$role, __('core.role.'.$role, [], $locale), "⛔ role {$role}: no {$locale} label");
+                }
+            }
+        }
+        foreach ((array) config('business_kinds.made_roles') as $role => $keys) {
+            foreach ($keys as $key) {
+                $this->assertContains($key, $permissions, "⛔ role {$role}: permission {$key} is not declared");
+            }
+        }
+    }
+
+    public function test_opening_a_mobile_shop_sets_modules_counter_kind_seats_roles_and_settings(): void
+    {
+        $company = $this->open('Bismillah Mobile', 'mobile');
+
+        $this->assertSame('mobile', $company->business_type);
+        $this->assertTrue($this->setting($company, 'pos.enabled'));
+        $this->assertFalse($this->setting($company, 'hr.enabled'), 'a shop starts without HR');
+        $this->assertSame(['mobile_phone'], app(ChoosesShopKinds::class)->on($company), 'the counter asks for the IMEI');
+        $this->assertFalse($this->setting($company, 'inventory.lots_always'), 'a shop picks lots per product');
+        foreach (['Manager', 'Counter', 'Warehouse', 'Accountant'] as $role) {
+            $this->assertTrue(Role::query()->where('company_id', $company->id)->where('name', $role)->exists(), "⛔ no {$role}");
+        }
+        // ⓘ the plan names its seats - the kind's default does not override it
+        $this->assertNull($company->max_users);
+        $this->assertTrue(PlatformEvent::query()->where('company_id', $company->id)->where('action', 'business_kind')->where('field', 'pos_kinds')->exists());
+    }
+
+    public function test_the_preview_changes_nothing_and_apply_changes_what_it_listed(): void
+    {
+        $company = $this->open('Karim Store', 'grocery');
+        $events = PlatformEvent::query()->count();
+
+        $plan = app(SetsUpABusinessKind::class)->preview($company, 'distributor');
+
+        $this->assertSame('grocery', $plan['from']);
+        $this->assertSame('depot', $plan['family']);
+        $this->assertContains('pos', $plan['modules_off']);
+        $this->assertContains('hr', $plan['modules_on']);
+        $this->assertSame(['from' => false, 'to' => true], $plan['settings']['inventory.lots_always']);
+        $this->assertContains('Delivery', $plan['roles']);
+        $this->assertContains('Field Sales', $plan['roles']);
+        $this->assertNotContains('Manager', $plan['roles'], 'the company has a Manager already');
+        $this->assertSame($events, PlatformEvent::query()->count(), '⛔ the preview wrote to the log');
+        $this->assertTrue($this->setting($company->fresh(), 'pos.enabled'), '⛔ the preview switched a module');
+        $this->assertSame('grocery', $company->fresh()->business_type);
+
+        app(SetsUpABusinessKind::class)->apply($company->fresh(), 'distributor', $this->owner);
+
+        $company = $company->fresh();
+        $this->assertSame('distributor', $company->business_type);
+        $this->assertFalse($this->setting($company, 'pos.enabled'));
+        $this->assertTrue($this->setting($company, 'hr.enabled'));
+        $this->assertTrue($this->setting($company, 'inventory.lots_always'));
+        $delivery = Role::query()->where('company_id', $company->id)->where('name', 'Delivery')->firstOrFail();
+        $this->assertTrue($delivery->hasPermissionTo('sales.delivery.view'));
+
+        $again = app(SetsUpABusinessKind::class)->preview($company, 'distributor');
+        $this->assertSame([[], [], [], []], [$again['modules_on'], $again['modules_off'], $again['roles'], $again['settings']], 'apply did not do all it listed');
+    }
+
+    public function test_seats_come_from_the_kind_only_when_nothing_else_names_them(): void
+    {
+        // ⓘ the platform's form always names a plan (and every plan its seats); a company with no plan takes the kind's number
+        $company = app(CompanyProvisioner::class)->create(['code' => 'SPICE', 'name_en' => 'Spice Garden'],
+            ['code' => 'SPICEHQ', 'name_en' => 'Main', 'is_default' => true], CompanyProvisioner::currentBangladeshiYear());
+        $plan = app(SetsUpABusinessKind::class)->apply($company, 'restaurant', $this->owner);
+        $this->assertSame(['now' => null, 'to' => 8, 'source' => 'kind'], $plan['seats']);
+        $company = $company->fresh();
+        $this->assertSame(8, (int) $company->max_users, 'a restaurant starts with 8 users');
+        $this->assertTrue(Role::query()->where('company_id', $company->id)->where('name', 'Waiter')->exists());
+
+        $company->forceFill(['max_users' => 3])->save();
+        app(SetsUpABusinessKind::class)->apply($company->fresh(), 'distributor', $this->owner);
+        $this->assertSame(3, (int) $company->fresh()->max_users, '⛔ the kind overrode the number the platform set');
+    }
+
+    public function test_full_access_switches_every_module_on(): void
+    {
+        $company = $this->open('Bismillah Pharmacy', 'pharmacy');
+        $this->assertFalse($this->setting($company, 'hr.enabled'));
+
+        app(SetsUpABusinessKind::class)->apply($company->fresh(), 'full', $this->owner);
+
+        $this->assertTrue($this->setting($company, 'hr.enabled'));
+        $this->assertTrue($this->setting($company, 'pos.enabled'));
+        $this->assertSame([], app(SetsUpABusinessKind::class)->preview($company->fresh(), 'full')['modules_on']);
+    }
+
+    private function open(string $name, string $type): Company
+    {
+        $this->actingAs($this->owner)->post(route('platform.company.store'), [
+            'business_name' => $name, 'business_type' => $type, 'plan_id' => PlatformPlan::query()->value('id'), 'start' => 'trial',
+            'admin_name' => 'Admin', 'email' => strtolower(str_replace(' ', '', $name)).'@shop.test',
+        ])->assertSessionHasNoErrors();
+
+        return Company::query()->where('name_en', $name)->firstOrFail();
+    }
+
+    private function setting(Company $company, string $key): bool
+    {
+        return (bool) CompanyContext::forCompany((int) $company->id, fn () => app(SettingsService::class)->get($key, true));
+    }
+}

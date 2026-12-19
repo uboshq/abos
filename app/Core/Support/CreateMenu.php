@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Support;
 
 use App\Core\Module\ModuleRegistry;
+use App\Core\Platform\BusinessKinds;
 use App\Core\Services\MenuSwitches;
 use App\Core\Services\SettingsService;
 use App\Models\Company;
@@ -16,7 +17,7 @@ use Throwable;
  * ⭐ What the top bar "+" offers this company (owner's order, MRG live, 20 Dec 2026): a shop sees a shop's rows, a depot a depot's.
  *   The list itself is [[config/create_menu.php]] - one place to change; this class only picks and checks.
  *
- * Kind: the company's business type ([[\App\Core\Platform\PlatformDesk::BUSINESS_TYPES]]) when it names one, else the edition
+ * Kind: the family of the company's business type ([[config/business_kinds.php]]) when it names one, else the edition
  *   (Managio → shop, ABOS → depot).
  * A row shows only when: the user may (its permission or policy), its module is on, its menu setting (if any) is on, and its
  *   address can be built - a row whose route needs a missing parameter drops out instead of breaking every page.
@@ -50,7 +51,7 @@ final class CreateMenu
     /** 'shop' or 'depot' */
     public function kind(): string
     {
-        $kind = config('create_menu.kinds')[$this->businessType()] ?? null;
+        $kind = BusinessKinds::family($this->businessType());
 
         return is_string($kind) ? $kind : (string) (config('create_menu.edition')[(string) config('abos.edition')] ?? 'depot');
     }
@@ -58,7 +59,7 @@ final class CreateMenu
     /** @return list<string> the row ids this company's "+" lists, in order */
     public function ids(): array
     {
-        $ids = [...(config('create_menu.lists')[$this->kind()] ?? []), ...(config('create_menu.extra')[$this->businessType()] ?? [])];
+        $ids = [...(config('create_menu.lists')[$this->kind()] ?? []), ...(BusinessKinds::exists($this->businessType()) ? BusinessKinds::get($this->businessType())['plus'] : [])];
 
         return array_values(array_unique(array_filter($ids, fn ($id) => isset(config('create_menu.rows')[$id]))));
     }

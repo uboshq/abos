@@ -1063,6 +1063,14 @@ return [
         'Commerce Staff' => 'Commerce Staff',
         'Service Desk' => 'Service Desk',
         'Technician' => 'Technician',
+        // the business kinds' own roles (config/business_kinds.php 'made_roles')
+        'Waiter' => 'Waiter',
+        'Beauty Manager' => 'Beauty Manager',
+        'Beauty Reception' => 'Beauty Reception',
+        'Stylist / Therapist' => 'Stylist / Therapist',
+        'Franchise Admin' => 'Franchise Admin',
+        'Beauty Auditor' => 'Beauty Auditor',
+        'Delivery' => 'Delivery',
     ],
 
     /*

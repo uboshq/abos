@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Platform;
 
 use App\Core\Platform\Models\PlatformEvent;
 use App\Core\Platform\Models\PlatformPlan;
-use App\Core\Platform\PlatformDesk;
 use App\Models\Company;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +28,7 @@ final class PlatformCompanyEditController extends PlatformController
         return $this->page('edit', [
             'company' => $company,
             'plans' => PlatformPlan::query()->orderBy('sort')->get(),
-            'types' => PlatformDesk::BUSINESS_TYPES,
+            'types' => \App\Core\Platform\BusinessKinds::keys(),
         ]);
     }
 
@@ -41,7 +40,7 @@ final class PlatformCompanyEditController extends PlatformController
             'name_en' => ['required', 'string', 'max:191'],
             'name_bn' => ['nullable', 'string', 'max:191'],
             'legal_name' => ['nullable', 'string', 'max:191'],
-            'business_type' => ['nullable', Rule::in(PlatformDesk::BUSINESS_TYPES)],
+            'business_type' => ['nullable', Rule::in(\App\Core\Platform\BusinessKinds::keys())],
             'address_bn' => ['nullable', 'string', 'max:500'],
             'address_en' => ['nullable', 'string', 'max:500'],
             'district' => ['nullable', 'string', 'max:60'],

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Beauty;
 
+use App\Core\Contracts\SetsUpABusinessKind;
 use App\Core\Engines\Booking\BookingFlow;
+use App\Core\Engines\Consent\ConsentEngine;
 use App\Core\Engines\VisitRecord\VisitRecordEngine;
 use App\Core\Engines\VisitRecord\VisitRecordRefused;
 use App\Core\Services\SettingsService;
@@ -12,7 +14,6 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Models\Company;
 use App\Models\User;
-use App\Core\Engines\Consent\ConsentEngine;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\AppointmentLine;
 use App\Modules\Beauty\Models\Consent;
@@ -21,7 +22,6 @@ use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Models\ServiceRecipe;
 use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Product;
-use App\Modules\SystemAdmin\Support\PlatformModules;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -133,10 +133,11 @@ final class AClinicalFaceChartNeedsTheSwitchAndASignedConsentTest extends TestCa
     public function test_a_new_salon_opens_with_the_counter_screen_on_and_a_depot_does_not(): void
     {
         $salon = Company::query()->whereKeyNot($this->company->id)->firstOrFail();
-        app(PlatformModules::class)->preset($salon, 'barber', null);
+        // ⓘ the kind's settings now come with the whole set-up (config/business_kinds.php, 20 Dec 2026)
+        app(SetsUpABusinessKind::class)->apply($salon, 'barber', null);
         $this->assertTrue((bool) CompanyContext::forCompany((int) $salon->id, fn () => app(SettingsService::class)->get('sales.screen_pos', false)));
 
-        app(PlatformModules::class)->preset($this->company, 'distributor', null);
+        app(SetsUpABusinessKind::class)->apply($this->company, 'distributor', null);
         $this->assertFalse((bool) CompanyContext::forCompany((int) $this->company->id, fn () => app(SettingsService::class)->get('sales.screen_pos', false)));
     }
 }

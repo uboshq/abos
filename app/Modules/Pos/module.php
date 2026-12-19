@@ -309,6 +309,8 @@ return [
     'bindings' => [
         \App\Core\Contracts\ReceiptFiscalMark::class => \App\Modules\Pos\Services\EfdLink::class,
         \App\Core\Contracts\CounterKinds::class => \App\Modules\Pos\Services\PosCounterKinds::class,
+        // ⭐ the platform's business kind turns the company's shop kinds on ([[CompanyShopKinds]], 20 Dec 2026)
+        \App\Core\Contracts\ChoosesShopKinds::class => \App\Modules\Pos\Services\CompanyShopKinds::class,
         \App\Core\Contracts\CounterGiftCards::class => \App\Modules\Pos\Services\PosGiftCards::class,
         // ⭐ আগাম-ইঞ্জিনের এক-জায়গার হিসাবে গ্রাহকের কার্ডের জের ([[PosCustomerGiftCards]])
         \App\Core\Contracts\CustomerGiftCards::class => \App\Modules\Pos\Services\PosCustomerGiftCards::class,
