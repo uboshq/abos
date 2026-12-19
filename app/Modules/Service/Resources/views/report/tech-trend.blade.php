@@ -1,7 +1,9 @@
-{{-- ⭐ সার্ভিসের ফাঁক ১৬৬ — টেকনিশিয়ানের মাসে মাসে KPI ([[TechTrendController]]) --}}
+{{-- ⭐ সার্ভিসের ফাঁক 166 — টেকনিশিয়ানের মাসে মাসে KPI ([[TechTrendController]]) --}}
 @php
-    $th = 'px-2 py-1.5 text-start text-xs font-medium text-(--color-ink-muted)';
-    $td = 'px-2 py-1.5 tabular-nums';
+    use App\Modules\Service\Support\ServiceRowMenu;
+    use Illuminate\Support\Carbon;
+    use Illuminate\Support\HtmlString;
+
     $show = function (?array $cell, string $metric): string {
         $v = $cell[$metric] ?? null;
         if ($v === null) {
@@ -10,6 +12,30 @@
 
         return $metric === 'comeback_rate' ? $v.'%' : (string) $v;
     };
+    $monthLabel = fn (string $m) => Carbon::createFromFormat('Y-m-d', $m.'-01')->translatedFormat('M Y');
+
+    $trendColumns = [['key' => 'technician', 'label' => __('service::field.technician'), 'width' => '13rem']];
+    foreach ($trend['months'] as $m) {
+        $trendColumns[] = ['key' => 'm_'.$m, 'label' => $monthLabel($m), 'width' => '6rem', 'align' => 'end',
+            'render' => fn ($r) => new HtmlString('<span data-month="'.e($m).'">'.e($show($r['months'][$m] ?? null, $metric)).'</span>')];
+    }
+    // ⭐ ফাঁক 168 — মাসে মাসে কী আসছে (জমা নেওয়া কাজ)
+    $mixName = fn ($r) => $by === 'device_type' && $r['key'] !== '…' ? __('service::field.device_type_is.'.$r['key']) : (string) $r['key'];
+    $mixColumns = [['key' => 'key', 'label' => __('service::field.mix_by_is.'.$by), 'width' => '12rem', 'render' => $mixName]];
+    foreach ($mix['months'] as $m) {
+        $mixColumns[] = ['key' => 'm_'.$m, 'label' => $monthLabel($m), 'width' => '6rem', 'align' => 'end',
+            'render' => fn ($r) => new HtmlString('<span data-mix-month="'.e($m).'">'.e((string) ($r['months'][$m] ?: '')).'</span>')];
+    }
+    $mixColumns[] = ['key' => 'total', 'label' => __('service::field.total'), 'width' => '6rem', 'align' => 'end', 'render' => fn ($r) => (string) $r['total']];
+
+    $facetPanel = \App\Core\ListFilter\Facets::panel([
+        \App\Core\ListFilter\Facets::one('metric', __('service::field.tech_trend_metric'),
+            collect(\App\Modules\Service\Http\Controllers\TechTrendController::METRICS)->mapWithKeys(fn ($m) => [$m => __('service::field.tech_trend_metric_is.'.$m)])->all(), $metric),
+        \App\Core\ListFilter\Facets::one('months', __('service::field.tech_trend_months'), ['3' => '3', '6' => '6', '12' => '12'], (string) $months),
+        \App\Core\ListFilter\Facets::one('by', __('service::field.mix_by'), ['device_type' => __('service::field.mix_by_is.device_type'), 'brand' => __('service::field.mix_by_is.brand')], $by),
+    ]);
+    $techMenu = fn ($r) => ServiceRowMenu::render(ServiceRowMenu::build((string) $r['technician'], __('service::field.tech_trend_metric_is.'.$metric), null, (string) $r['technician']));
+    $mixMenu = fn ($r) => ServiceRowMenu::render(ServiceRowMenu::build($mixName($r), (string) $r['total'], null, null));
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -17,63 +43,19 @@
 
     <x-ui.page-header :title="__('service::menu.tech_trend')" :subtitle="__('service::field.tech_trend_hint')" />
 
-    <form method="GET" class="mb-4 flex flex-wrap items-end gap-2">
-        <div class="w-44"><x-ui.select name="metric" :label="__('service::field.tech_trend_metric')" :selected="$metric"
-            :options="collect(\App\Modules\Service\Http\Controllers\TechTrendController::METRICS)->mapWithKeys(fn ($m) => [$m => __('service::field.tech_trend_metric_is.'.$m)])->all()" /></div>
-        <div class="w-32"><x-ui.select name="months" :label="__('service::field.tech_trend_months')" :selected="(string) $months"
-            :options="['3' => '3', '6' => '6', '12' => '12']" /></div>
-        <div class="w-44"><x-ui.select name="by" :label="__('service::field.mix_by')" :selected="$by"
-            :options="['device_type' => __('service::field.mix_by_is.device_type'), 'brand' => __('service::field.mix_by_is.brand')]" /></div>
-        <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
-    </form>
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+    <div data-boxed data-tech-trend="{{ $metric }}" class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('service::field.tech_trend_metric_is.'.$metric)" :count="(string) count($trend['rows'])" :columns="$trendColumns" />
+        </form>
+        <x-ui.table :row-menu="$techMenu" :empty="__('service::message.no_rows')" :rows="collect($trend['rows'])" :compact="\App\Core\Support\Ui::compact()" :columns="$trendColumns"
+                    :row-attributes="fn ($r) => ['data-tech-trend-row' => $r['technician']]" />
+    </div>
 
-    <section data-boxed data-tech-trend="{{ $metric }}" class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <table class="ui-list">
-            <thead><tr>
-                <th class="{{ $th }}">{{ __('service::field.technician') }}</th>
-                @foreach ($trend['months'] as $m)
-                    <th class="{{ $th }} text-end">{{ \Illuminate\Support\Carbon::createFromFormat('Y-m-d', $m.'-01')->translatedFormat('M Y') }}</th>
-                @endforeach
-            </tr></thead>
-            <tbody>
-                @forelse ($trend['rows'] as $r)
-                    <tr class="border-t border-(--color-border)" data-tech-trend-row="{{ $r['technician'] }}">
-                        <td>{{ $r['technician'] }}</td>
-                        @foreach ($trend['months'] as $m)
-                            <td class="{{ $td }} text-end" data-month="{{ $m }}">{{ $show($r['months'][$m] ?? null, $metric) }}</td>
-                        @endforeach
-                    </tr>
-                @empty
-                    <tr><td colspan="{{ count($trend['months']) + 1 }}" class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </section>
-
-    {{-- ⭐ ফাঁক ১৬৮ — মাসে মাসে কী আসছে (জমা নেওয়া কাজ) --}}
-    <section data-boxed data-intake-mix="{{ $by }}" class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h2 class="mb-2 font-semibold">{{ __('service::field.mix_title') }}</h2>
-        <table class="ui-list">
-            <thead><tr>
-                <th class="{{ $th }}">{{ __('service::field.mix_by_is.'.$by) }}</th>
-                @foreach ($mix['months'] as $m)
-                    <th class="{{ $th }} text-end">{{ \Illuminate\Support\Carbon::createFromFormat('Y-m-d', $m.'-01')->translatedFormat('M Y') }}</th>
-                @endforeach
-                <th class="{{ $th }} text-end">{{ __('service::field.total') }}</th>
-            </tr></thead>
-            <tbody>
-                @forelse ($mix['rows'] as $r)
-                    <tr class="border-t border-(--color-border)" data-mix-row="{{ $r['key'] }}">
-                        <td>{{ $by === 'device_type' && $r['key'] !== '…' ? __('service::field.device_type_is.'.$r['key']) : $r['key'] }}</td>
-                        @foreach ($mix['months'] as $m)
-                            <td class="{{ $td }} text-end" data-mix-month="{{ $m }}">{{ $r['months'][$m] ?: '' }}</td>
-                        @endforeach
-                        <td class="{{ $td }} text-end font-semibold">{{ $r['total'] }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="{{ count($mix['months']) + 2 }}" class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </section>
+    <div data-boxed data-intake-mix="{{ $by }}" class="mt-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('service::field.mix_title')" :count="(string) count($mix['rows'])" :columns="$mixColumns" />
+        <x-ui.table :row-menu="$mixMenu" :empty="__('service::message.no_rows')" :rows="collect($mix['rows'])" :compact="\App\Core\Support\Ui::compact()" :columns="$mixColumns"
+                    :row-attributes="fn ($r) => ['data-mix-row' => $r['key']]" />
+    </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

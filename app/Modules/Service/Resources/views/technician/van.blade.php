@@ -1,4 +1,4 @@
-{{-- ⭐ সার্ভিসের ফাঁক ৭৯ — টেকনিশিয়ানের ভ্যানের মজুদ আর আবার ভরার তালিকা ([[VanController::show()]], [[VanStock]]) --}}
+{{-- ⭐ সার্ভিসের ফাঁক 79 — টেকনিশিয়ানের ভ্যানের মজুদ আর আবার ভরার তালিকা ([[VanController::show()]], [[VanStock]]) --}}
 @php
     use Illuminate\Support\HtmlString;
 
@@ -13,7 +13,7 @@
     $rowsList = collect($rows);
     $facetPanel = \App\Core\ListFilter\Facets::panel([]);
     $partMenu = fn ($r) => \App\Modules\Service\Support\ServiceRowMenu::render(\App\Modules\Service\Support\ServiceRowMenu::build($r['product']->code.' · '.$r['product']->name(), '', null, (string) $r['product']->code));
-    // ⭐ ফাঁক ২০৩ — গোনার পাতার কলাম; ঘরগুলো গোনার ফর্মের (`form="van-count"`)
+    // ⭐ ফাঁক 203 — গোনার পাতার কলাম; ঘরগুলো গোনার ফর্মের (`form="van-count"`)
     $countColumns = [
         ['key' => 'product', 'label' => __('service::field.van_part'), 'width' => '16rem', 'render' => fn ($r) => $r['product']->code.' · '.$r['product']->name()],
         ['key' => 'book', 'label' => __('service::field.van_book'), 'width' => '7rem', 'align' => 'end', 'render' => fn ($r) => $qty($r['book'])],
@@ -65,7 +65,7 @@
             </form>
         @endif
     @endif
-    {{-- ⭐ ফাঁক ২০৩ — ভ্যানের মাল গোনা: খাতার সংখ্যা পাশে, গোনা লিখে মজুদের গণনার খসড়া (পার্থক্য মজুদের অনুমোদনে) --}}
+    {{-- ⭐ ফাঁক 203 — ভ্যানের মাল গোনা: খাতার সংখ্যা পাশে, গোনা লিখে মজুদের গণনার খসড়া (পার্থক্য মজুদের অনুমোদনে) --}}
     @if ($sheet !== [])
         <div data-boxed data-van-count class="mt-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             <x-ui.toolbar :facets="$facetPanel" :title="__('service::field.van_count')" :count="(string) count($sheet)" :columns="$countColumns" />

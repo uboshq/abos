@@ -96,14 +96,25 @@ final class RetailPromosController extends Controller implements HasMiddleware
     /** @param  \Closure(Builder<Promotion>): mixed  $filter */
     private function page(Request $request, string $page, PromotionType $newType, \Closure $filter): View
     {
-        $rows = Promotion::query()->with('creator')->tap($filter)
-            ->orderByDesc('starts_on')->orderByDesc('id')
+        // ⭐ ঘরের তালিকার ছাঁচ (মালিক, ১৯ ডিসেম্বর ২০২৬) — অবস্থা ধরে গোনা ছাঁকনি ([[Panel::of()]]) আর কোড/নামে খোঁজা
+        $q = trim($request->string('q')->toString());
+        $set = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('status', __('pos::promos.status'), 'status',
+                collect(\App\Modules\Promotion\Support\PromotionStatus::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()])->all()),
+        ]);
+        $base = fn () => Promotion::query()->tap($filter)
+            ->when($q !== '', fn (Builder $w) => $w->where(fn (Builder $x) => $x->where('code', 'like', '%'.$q.'%')
+                ->orWhere('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%')));
+        $list = $base()->with('creator');
+        $set->apply($list, $request);
+        $rows = $list->orderByDesc('starts_on')->orderByDesc('id')
             ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('pos::promos', [
             'menu' => $this->menu->forUser($request->user()),
             'page' => $page,
             'rows' => $rows,
+            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
             'newUrl' => $newType->isBuilt() ? route('promotion.create', ['type' => $newType->value]) : null,
         ]);
     }

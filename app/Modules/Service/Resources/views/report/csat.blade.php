@@ -1,15 +1,27 @@
-{{-- ⭐ সার্ভিসের ফাঁক ৯৯ — গ্রাহকের মতামত আর অখুশিদের ফোন-ফেরত ([[CsatController]]) --}}
+{{-- ⭐ সার্ভিসের ফাঁক 99 — গ্রাহকের মতামত আর অখুশিদের ফোন-ফেরত ([[CsatController]]) --}}
+@php
+    use Illuminate\Support\HtmlString;
+
+    // ⭐ ফাঁক 167 — মাসে মাসে ধারা
+    $trendColumns = [
+        ['key' => 'month', 'label' => __('service::field.csat_month'), 'width' => '10rem', 'render' => fn ($m) => $m['month']->translatedFormat('F Y')],
+        ['key' => 'count', 'label' => __('service::field.csat_count'), 'width' => '7rem', 'align' => 'end',
+         'render' => fn ($m) => new HtmlString('<span data-csat-month-count>'.e((string) $m['count']).'</span>')],
+        ['key' => 'avg', 'label' => __('service::field.csat_avg'), 'width' => '7rem', 'align' => 'end', 'render' => fn ($m) => (string) ($m['avg'] ?? '—')],
+        ['key' => 'score', 'label' => __('service::field.csat_score'), 'width' => '7rem', 'align' => 'end',
+         'render' => fn ($m) => new HtmlString('<span data-csat-month-score>'.e((string) ($m['score'] ?? '—')).'</span>')],
+    ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([
+        \App\Core\ListFilter\Facets::dates(__('service::field.csat_title')),
+        \App\Core\ListFilter\Facets::flag('open', __('service::field.csat_open_only')),
+    ]);
+    $trendMenu = fn ($m) => \App\Modules\Service\Support\ServiceRowMenu::render(\App\Modules\Service\Support\ServiceRowMenu::build(
+        $m['month']->translatedFormat('F Y'), (string) ($m['score'] ?? '—'), null, null));
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::field.csat_title') }}</x-slot:title>
 
     <x-ui.page-header :title="__('service::field.csat_title')" :subtitle="$from->format('d/m/Y').' – '.$to->format('d/m/Y')" />
-
-    <form method="GET" class="mb-4 flex flex-wrap items-end gap-2">
-        <div class="w-44"><x-ui.field name="from" type="date" :label="__('service::field.from')" :value="$from->toDateString()" /></div>
-        <div class="w-44"><x-ui.field name="to" type="date" :label="__('service::field.to')" :value="$to->toDateString()" /></div>
-        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="open" value="1" @checked(request()->boolean('open'))> {{ __('service::field.csat_open_only') }}</label>
-        <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
-    </form>
 
     <section data-boxed data-csat class="grid gap-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-5">
         <div><div class="text-xs text-(--color-ink-muted)">{{ __('service::field.csat_count') }}</div><div class="text-lg font-semibold tabular-nums">{{ $count }}</div></div>
@@ -20,23 +32,14 @@
     </section>
 
     {{-- ⭐ ফাঁক ১৬৭ — মাসে মাসে ধারা --}}
-    <section data-boxed data-csat-trend class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h2 class="mb-2 font-semibold">{{ __('service::field.csat_trend') }}</h2>
-        <table class="ui-list">
-            <thead><tr class="text-start text-xs text-(--color-ink-muted)">
-                <th class="text-start">{{ __('service::field.csat_month') }}</th><th class="text-end">{{ __('service::field.csat_count') }}</th>
-                <th class="text-end">{{ __('service::field.csat_avg') }}</th><th class="text-end">{{ __('service::field.csat_score') }}</th>
-            </tr></thead>
-            <tbody>
-                @foreach ($trend as $m)
-                    <tr data-csat-month="{{ $m['month']->format('Y-m') }}" class="border-t border-(--color-border)">
-                        <td>{{ $m['month']->translatedFormat('F Y') }}</td><td class="text-end tabular-nums" data-csat-month-count>{{ $m['count'] }}</td>
-                        <td class="text-end tabular-nums">{{ $m['avg'] ?? '—' }}</td><td class="text-end tabular-nums" data-csat-month-score>{{ $m['score'] ?? '—' }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </section>
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+    <div data-boxed data-csat-trend class="mt-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('service::field.csat_trend')" :count="(string) count($trend)" :columns="$trendColumns" />
+        </form>
+        <x-ui.table :row-menu="$trendMenu" :empty="__('service::message.no_rows')" :rows="collect($trend)" :compact="\App\Core\Support\Ui::compact()" :columns="$trendColumns"
+                    :row-attributes="fn ($m) => ['data-csat-month' => $m['month']->format('Y-m')]" />
+    </div>
 
     <section data-boxed class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 font-semibold">{{ __('service::field.csat_follow_list') }}</h2>
@@ -71,4 +74,5 @@
             <x-ui.pager :rows="$rows" />
         @endif
     </section>
+    </x-ui.filter-layout>
 </x-layouts.app>
