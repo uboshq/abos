@@ -466,6 +466,8 @@ return [
     'top_phone' => 'ফোন নম্বর',
     'top_kind' => 'বিক্রির ধরন',
     'top_kind_sale' => 'সাধারণ বিক্রি',
+    'top_kind_wsale' => 'পাইকারি বিক্রি',
+    'wsale_none' => 'পাইকারি দর নেই',
     'top_terminal' => 'টার্মিনাল',
     'top_when' => 'তারিখ/সময়',
     'top_shift' => 'শিফট',

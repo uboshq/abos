@@ -22,7 +22,10 @@ class InvoiceExtra extends Model
 
     protected $table = 'sal_invoice_extras';
 
-    protected $fillable = ['company_id', 'invoice_id', 'source', 'credit_due_on'];
+    /** ⭐ পাইকারি বিক্রি (মালিক, MRG ২০ ডিসেম্বর ২০২৬) — `sale_kind`; খালি = সাধারণ বিক্রি */
+    public const WHOLESALE = 'wholesale';
+
+    protected $fillable = ['company_id', 'invoice_id', 'source', 'credit_due_on', 'sale_kind'];
 
     protected function casts(): array
     {

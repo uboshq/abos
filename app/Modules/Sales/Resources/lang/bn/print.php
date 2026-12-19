@@ -63,6 +63,8 @@ return [
         'type' => 'ধরন',
         'created_by' => 'তৈরি করেছেন',
         'deliver_to' => 'বাসায় পৌঁছানো:',
+        'sale_kind' => 'বিক্রির ধরন:',
+        'wholesale_sale' => 'পাইকারি বিক্রি',
         'cash' => 'নগদ',
         'credit' => 'বাকি',
         'sl' => 'ক্রম',

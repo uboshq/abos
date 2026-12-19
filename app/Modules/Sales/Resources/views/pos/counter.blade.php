@@ -122,6 +122,8 @@
             <input type="hidden" name="idempotency_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
             <input type="hidden" name="warehouse_id" value="{{ $warehouse?->id }}">
             <input type="hidden" name="fulfilment" :value="fulfil">
+            {{-- ⭐ পাইকারি বিক্রি — দামের পাহারার ভিত্তি পাইকারি দর, রসিদে লেখা ([[PosController::wholesaleLines()]]); রাখা বিলেও --}}
+            <input type="hidden" name="wholesale" :value="wholesale ? '1' : '0'">
             {{-- ⭐ পিস বদল — প্রতি সারির শেষ বদলটা (A→B→C = আগে A, এখন C); বিলের একই লেনদেনে খাতায় ([[PosController]] piece_swaps, কো-অর্ডিনেটর ১১ ডিসেম্বর ২০২৬) --}}
             <template x-for="(sw, n) in pieceSwaps" :key="'sw' + n">
                 <span class="contents">
@@ -278,7 +280,8 @@
                                         <span class="pos-tag is-sn" x-show="p.serial && ! p.used" x-text="snKindText(p)">{{ __('sales::counter.kind_serial') }}</span>
                                         <span class="pos-tag" x-show="! p.serial">{{ __('sales::counter.kind_plain') }}</span>
                                     </td>
-                                    <td class="pos-r" x-text="'৳' + money(p.rate)"></td>
+                                    {{-- ⭐ পাইকারি বিক্রিতে পাইকারি দর --}}
+                                    <td class="pos-r" x-text="'৳' + money(priceOf(p))"></td>
                                     <td class="pos-r" :class="$num(p.available) <= 5 ? 'pos-low' : ''" x-text="qty(p.available)"></td>
                                 </tr>
                             </template>
@@ -459,6 +462,8 @@
                                         {{-- ⭐ ওষুধ: FEFO-র ব্যাচ আর মেয়াদ (লাল = বেচা যাবে না, হলুদ = ৯০ দিনে মেয়াদ শেষ); নিয়ন্ত্রিত ওষুধের চিহ্ন ([[CounterBatchController]]) --}}
                                         <small class="pos-batch tabular-nums" :class="batchClass(line)" x-show="batchNote(line) !== ''" x-text="batchNote(line)" x-cloak data-pos-batch></small>
                                         {{-- ⭐ মজুদ N · বিলে M — কাউন্টার-গুদামের মজুদ আর এই পণ্যের সব সারি মিলিয়ে বিলে কত (মালিক, MRG ২০ ডিসেম্বর ২০২৬) --}}
+                                        {{-- ⭐ পাইকারি বিক্রিতে এই পণ্যের পাইকারি দর নেই — সাধারণ দাম বসেছে (MRG ২০ ডিসেম্বর ২০২৬) --}}
+                                        <small class="pos-stk is-full" x-show="wsaleMissing(line)" x-cloak data-pos-wsale-none>{{ __('sales::counter.wsale_none') }}</small>
                                         <small class="pos-stk tabular-nums" :class="stockClass(line)" x-show="stockNote(line) !== ''" x-text="stockNote(line)" x-cloak data-pos-stock></small>
                                         <span class="pos-tag is-warn pos-rxtag" x-show="features.batch_guard && line.rx" x-cloak data-pos-rx>{{ __('sales::counter.rx_tag') }}</span>
                                         {{-- ⭐ প্রতিটা ওষুধে আলাদা "আবার কেনার" মনে-করানো — কত দিন পরে (অ্যাপোলোর Reminder, ১৮ ডিসেম্বর ২০২৬) --}}
@@ -892,7 +897,8 @@
                     <tbody>
                         <template x-for="p in checked" :key="p.id">
                             <tr><td><b x-text="p.name"></b> <small class="pos-hint" x-text="p.code"></small></td>
-                                <td class="pos-r" x-text="'৳' + money(p.rate)"></td>
+                                {{-- ⭐ F11-এও পাইকারি বিক্রিতে পাইকারি দর; না থাকলে সাধারণ দাম আর নোট --}}
+                                <td class="pos-r"><span x-text="'৳' + money(priceOf(p))"></span> <small class="pos-stk is-full" x-show="wholesale && wsaleOf(p) === null" x-cloak>{{ __('sales::counter.wsale_none') }}</small></td>
                                 <td class="pos-r" :class="$num(p.available) <= 5 ? 'pos-low' : ''"><span x-text="qty(p.available)"></span> <span x-text="p.unit"></span></td></tr>
                         </template>
                     </tbody>

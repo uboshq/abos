@@ -201,6 +201,10 @@
     <div class="small" data-billed-for>{{ __('sales::counter.cb_for', [], $st['lang']) }}: <strong>{{ $billedFor->name }}</strong>{{ $billedFor->phone ? ' · '.$billedFor->phone : '' }}{{ $billedFor->ref ? ' · '.$billedFor->ref : '' }}</div>
     <div class="small" data-company-share>{{ __('sales::counter.cb_share', [], $st['lang']) }}: {{ $paper->money($billedFor->company_share) }}</div>
 @endif
+{{-- ⭐ পাইকারি বিক্রি — রসিদেই লেখা (মালিক, MRG ২০ ডিসেম্বর ২০২৬) --}}
+@if ($facts['bill']['wholesale'] ?? false)
+    <div class="small" data-sale-kind><strong>{{ $L('sale_kind') }}:</strong> {{ $L('wholesale_sale') }}</div>
+@endif
 {{-- ⭐ কাউন্টারের "বাসায় পৌঁছানো" — ডেলিভারির লোক রসিদ থেকেই ঠিকানা পড়েন --}}
 @if (filled($facts['deliver_to']['address'] ?? null))
     <div class="rule"></div>
