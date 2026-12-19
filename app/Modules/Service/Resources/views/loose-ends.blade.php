@@ -1,4 +1,4 @@
-{{-- ⭐ সার্ভিসের ফাঁক ২১০–২১৪ — টাকা আর মাল যেখানে আটকে ([[LooseEndsController]]) --}}
+{{-- ⭐ সার্ভিসের ফাঁক 210–214 — টাকা আর মাল যেখানে আটকে ([[LooseEndsController]]) --}}
 @php
     use App\Core\Support\Money;
     use App\Modules\Service\Support\ServiceRowMenu;
@@ -14,21 +14,21 @@
     };
     $sumOf = fn ($rows, \Closure $amount) => Money::format((string) $rows->reduce(fn (string $s, $r) => bcadd($s, (string) $amount($r), 4), '0'));
 
-    // ২১০ — দাবি না করা ওয়ারেন্টির যন্ত্রাংশ
+    // 210 — দাবি না করা ওয়ারেন্টির যন্ত্রাংশ
     $unclaimedColumns = [
         ['key' => 'document_no', 'label' => __('service::doc.job'), 'width' => '9rem', 'render' => $jobLink],
         ['key' => 'device', 'label' => __('service::field.device'), 'width' => '13rem', 'render' => fn ($j) => $j->deviceName()],
         ['key' => 'parts_issued_at', 'label' => __('service::field.loose_parts_on'), 'width' => '8rem', 'render' => fn ($j) => $j->parts_issued_at?->format('d/m/Y')],
         ['key' => 'cost', 'label' => __('service::field.loose_parts_cost'), 'width' => '9rem', 'align' => 'end', 'render' => fn ($j) => Money::format((string) $j->parts_issue_cost)],
     ];
-    // ২১১ — রাখার খরচ
+    // 211 — রাখার খরচ
     $storageColumns = [
         ['key' => 'job', 'label' => __('service::doc.job'), 'width' => '9rem', 'render' => fn ($r) => $jobLink($r['job'])],
         ['key' => 'customer', 'label' => __('service::field.customer_name'), 'width' => '14rem', 'render' => fn ($r) => $r['job']->customer_name.' · '.$r['job']->customer_phone],
         ['key' => 'days', 'label' => __('service::field.loose_storage_days'), 'width' => '7rem', 'align' => 'end', 'render' => fn ($r) => (string) $r['days']],
         ['key' => 'amount', 'label' => __('service::field.loose_storage_amount'), 'width' => '9rem', 'align' => 'end', 'render' => fn ($r) => Money::format((string) $r['amount'])],
     ];
-    // ২১২ — বিশেষ অর্ডার
+    // 212 — বিশেষ অর্ডার
     $orderColumns = [
         ['key' => 'document_no', 'label' => __('service::doc.job'), 'width' => '9rem', 'render' => $jobLink],
         ['key' => 'paper', 'label' => __('service::field.loose_order_paper'), 'width' => '10rem', 'render' => fn ($j) => ($paper = $papers[$j->special_order_id] ?? null)
@@ -38,14 +38,14 @@
         ['key' => 'days', 'label' => __('service::field.loose_order_days'), 'width' => '7rem', 'align' => 'end',
          'render' => fn ($j) => (string) (int) (($papers[$j->special_order_id] ?? null)?->trx_date ?? $j->stage_since ?? now())->diffInDays(now())],
     ];
-    // ২১৩ — বন্ধ কাজে আটকে থাকা মাল
+    // 213 — বন্ধ কাজে আটকে থাকা মাল
     $stuckColumns = [
         ['key' => 'job', 'label' => __('service::doc.job'), 'width' => '9rem', 'render' => fn ($r) => $jobLink($r['job'])],
         ['key' => 'status', 'label' => __('service::field.status'), 'width' => '9rem', 'render' => fn ($r) => __('service::field.state_is.'.$r['job']->status)],
         ['key' => 'lines', 'label' => __('service::field.loose_stuck_lines'), 'width' => '6rem', 'align' => 'end', 'render' => fn ($r) => (string) $r['lines']],
         ['key' => 'qty', 'label' => __('service::field.qty'), 'width' => '6rem', 'align' => 'end', 'render' => fn ($r) => rtrim(rtrim($r['qty'], '0'), '.')],
     ];
-    // ২১৪ — বন্ধ কাজের ধার যন্ত্র
+    // 214 — বন্ধ কাজের ধার যন্ত্র
     $loanerColumns = [
         ['key' => 'job', 'label' => __('service::doc.job'), 'width' => '14rem',
          'render' => fn ($i) => $i->job ? new HtmlString($jobLink($i->job).' · '.e($i->job->customer_phone)) : null],
@@ -65,7 +65,7 @@
          'job' => fn ($j) => $j, 'attrs' => fn ($j) => ['data-order-row' => $j->id, 'data-order-state' => $whereOf($j)], 'totals' => ['days' => '']],
         ['mark' => 'data-loose-stuck', 'title' => __('service::field.loose_stuck'), 'rows' => $stuck, 'columns' => $stuckColumns,
          'job' => fn ($r) => $r['job'], 'attrs' => fn ($r) => ['data-stuck-row' => $r['job']->id], 'totals' => ['qty' => ''],
-         // ⭐ ২১৩ — ধরা মাল এক চাপে ছাড়া (কাজ বদলানোর অনুমতি থাকলে)
+         // ⭐ 213 — ধরা মাল এক চাপে ছাড়া (কাজ বদলানোর অনুমতি থাকলে)
          'work' => fn ($r) => auth()->user()?->can('update', $r['job'])
              ? [['label' => __('service::field.loose_stuck_release'), 'icon' => 'check', 'url' => route('service.loose_ends.release', ['job' => $r['job']->id]), 'method' => 'post']]
              : []],
