@@ -7,6 +7,7 @@ namespace App\Modules\Inventory\Dashboard;
 use App\Core\Contracts\StockDemand;
 use App\Core\Contracts\StockSupply;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\Money;
 use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\StockCount;
@@ -339,7 +340,7 @@ final class InventoryBoard
                 'cover' => $out ? '0' : ($days ?? '99'),
                 'out' => $out,
             ];
-        })->filter()->sortBy(fn (array $r) => (float) $r['cover'])->values();
+        })->filter()->sort(fn (array $a, array $b) => bccomp($a['cover'], $b['cover'], 4))->values();
 
         $lostAll = $this->demand->lostByProduct(Carbon::today()->subDays(30)->toDateString());
         $open = $this->demand->openByProduct();
@@ -348,9 +349,11 @@ final class InventoryBoard
         return [
             'count' => $rows->count(),
             'rows' => $rows->take($limit)->map(function (array $r) {
-                $c = (float) $r['cover'];
-                $r['tone'] = $r['out'] ? 'var(--color-dash-dc2626)' : ($c <= 3 ? 'var(--color-dash-ef4444)' : ($c <= 7 ? 'var(--color-dash-f97316)' : ($c <= 10 ? 'var(--color-dash-eab308)' : 'var(--color-dash-84cc16)')));
-                $r['width'] = $r['out'] ? '0%' : min(100, (int) round($c / 20 * 100)).'%';
+                // ⓘ days of cover come from bcdiv, so they are compared and scaled in bcmath too
+                $c = (string) $r['cover'];
+                $upTo = fn (string $days): bool => bccomp($c, $days, 4) <= 0;
+                $r['tone'] = $r['out'] ? 'var(--color-dash-dc2626)' : ($upTo('3') ? 'var(--color-dash-ef4444)' : ($upTo('7') ? 'var(--color-dash-f97316)' : ($upTo('10') ? 'var(--color-dash-eab308)' : 'var(--color-dash-84cc16)')));
+                $r['width'] = $r['out'] ? '0%' : min(100, (int) Money::round(bcmul($c, '5', 4), 0)).'%';
                 $r['row'] = $r['out'] ? 'var(--color-dash-fef2f2)' : 'transparent';
 
                 return $r;
