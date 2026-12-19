@@ -30,6 +30,8 @@ final class CheckoutController extends Controller
             'menu' => $this->menu->forUser($request->user()),
             'ticket' => $ticket,
             'booking' => null,
+            // ⭐ ওয়াক-ইন অতিথি কোনো প্রতিষ্ঠানের কর্মী — বিলটা প্রতিষ্ঠানের নামে যেতে পারে (পরিকল্পনা ৫৭)
+            'corporate' => app(\App\Modules\Beauty\Customers\CorporateAccounts::class)->memberOf($ticket->customer_id === null ? null : (int) $ticket->customer_id),
             ...$this->lists(),
         ]);
     }
@@ -183,8 +185,9 @@ final class CheckoutController extends Controller
         if ($products instanceof RedirectResponse) {
             return $products;
         }
+        $toCompany = (bool) ($request->validate(['to_company' => ['nullable', 'boolean']])['to_company'] ?? false);
         $made = $checkout->bill($ticket, (int) $data['warehouse_id'], array_values($data['services'] ?? []), $products,
-            array_values($data['tips'] ?? []), isset($data['money_account_id']) ? (int) $data['money_account_id'] : null);
+            array_values($data['tips'] ?? []), isset($data['money_account_id']) ? (int) $data['money_account_id'] : null, toCompany: $toCompany);
 
         return redirect()->route('beauty.queue.index')->with('status', __('beauty::foh.checkout.billed', ['no' => $made['invoice']->document_no]))
             ->with('beauty_receipt', route('beauty.checkout.receipt', $made['invoice']->id));

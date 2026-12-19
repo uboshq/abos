@@ -33,7 +33,7 @@ use Tests\TestCase;
 /**
  * ⭐ পরিকল্পনার সারি ৫৭ — কর্পোরেট বাকি ([[CorporateAccounts]]):
  * - প্রতিষ্ঠান একজন গ্রাহক; কর্মী ফোন দিয়ে যোগ হন, এক অতিথি এক প্রতিষ্ঠানেই;
- * - কর্মীর বিল প্রতিষ্ঠানের নামে — Sales-এর বিলের গ্রাহক প্রতিষ্ঠান, বর্ণনায় কর্মী; কর্মী না হলে বা মাসের সীমা ছাড়ালে বিলই হয় না;
+ * - কর্মীর বিল প্রতিষ্ঠানের নামে — বুকিং বা ওয়াক-ইন টোকেন, দুই পথেই; Sales-এর বিলের গ্রাহক প্রতিষ্ঠান, বর্ণনায় কর্মী; কর্মী না হলে বা মাসের সীমা ছাড়ালে বিলই হয় না;
  * - মাসের কাগজ: পাকা বিল, কর্মী ধরে যোগ; কাউন্টারে অপেক্ষার বিল আলাদা করে গোনা; পাতাগুলো কেবল চাবিধারীর।
  */
 final class ACompanysStaffBillToItsAccountAndItGetsOneStatementTest extends TestCase
@@ -143,6 +143,44 @@ final class ACompanysStaffBillToItsAccountAndItGetsOneStatementTest extends Test
         $this->get(route('beauty.corporate.index'))->assertOk()->assertSee('Acme Ltd CRP');
         $this->get(route('beauty.corporate.show', $account->public_id))->assertOk()->assertSee('data-corporate-statement', false)
             ->assertSee(\App\Core\Support\Money::format($statement['total']));
+    }
+
+    public function test_a_walk_in_staff_member_bills_the_company_too_and_the_limit_counts_both_roads(): void
+    {
+        $corporate = app(CorporateAccounts::class);
+        $acme = $this->guest('01719000751', 'Acme3 CRP');
+        $account = $corporate->open($acme, '1000', null);
+        $rimaId = (int) $corporate->addMember($account, '01719000752', 'Rima3 CRP', null)->customer_id;
+        $ticket = fn (int $n) => \App\Modules\Beauty\Models\QueueTicket::query()->forceCreate(['company_id' => CompanyContext::id(), 'branch_id' => $this->branch,
+            'day' => CarbonImmutable::today()->toDateString(), 'number' => $n, 'name' => 'Rima3 CRP', 'customer_id' => $rimaId,
+            'state' => \App\Modules\Beauty\Models\QueueTicket::SERVING]);
+
+        $first = $ticket(31);
+        $this->get(route('beauty.checkout.create', $first->public_id))->assertOk()->assertSee('data-checkout-corporate', false);
+        $bill = app(BeautyCheckout::class)->bill($first, $this->warehouse(), [['product_id' => $this->service->product_id, 'rate' => '800']], toCompany: true);
+        $this->assertSame($acme->id, (int) $bill['invoice']->customer_id);
+        $this->assertSame($rimaId, (int) CorporateCharge::query()->where('sales_invoice_id', $bill['invoice']->id)->value('member_customer_id'));
+
+        // ⓘ বুকিংয়ের বিল একই মাসের সীমায় গোনা — ৮০০ + ৮০০ > ১০০০
+        $booking = $this->booking(Customer::query()->findOrFail($rimaId), 15);
+        try {
+            app(BeautyCheckout::class)->billBooking((int) $booking->id, $this->warehouse(), toCompany: true);
+            $this->fail('over the limit across both roads');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('to_company', $e->errors());
+        }
+
+        // ⓘ ওয়াক-ইন, কর্মী নন — থামে, টোকেন আগের মতো
+        $nobody = $this->guest('01719000753', 'Walk3 CRP');
+        $other = \App\Modules\Beauty\Models\QueueTicket::query()->forceCreate(['company_id' => CompanyContext::id(), 'branch_id' => $this->branch,
+            'day' => CarbonImmutable::today()->toDateString(), 'number' => 32, 'customer_id' => $nobody->id, 'state' => \App\Modules\Beauty\Models\QueueTicket::SERVING]);
+        try {
+            app(BeautyCheckout::class)->bill($other, $this->warehouse(), [['product_id' => $this->service->product_id, 'rate' => '800']], toCompany: true);
+            $this->fail('not staff');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('to_company', $e->errors());
+        }
+        $this->assertNull($other->fresh()->sales_invoice_id);
     }
 
     public function test_a_guest_who_is_not_staff_cannot_bill_a_company_and_the_pages_need_the_key(): void
