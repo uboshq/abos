@@ -194,7 +194,8 @@
     :root[data-ui='blue']:has(body > div.flex > div > #main),
     :root[data-ui='blue'] body:has(> div.flex > div > #main) {
         height: 100dvh;
-        overflow: hidden;
+        /* ⓘ clip, hidden নয় — hidden-এ স্ক্রিপ্ট, #ঠিকানা বা ফোকাস তবু পাতা ঠেলত (মাপা: হোম ১৩৩৭px, প্রোফাইল ৪০৯px নিচে) */
+        overflow: clip;
     }
     :root[data-ui='blue'] body > div.flex:has(> div > #main) {
         min-height: 0 !important;
