@@ -13,7 +13,7 @@ const catalogue = [
 const counter = (features = {}) => {
     document.body.innerHTML = '<form id="pos-billform"></form>'
     const c = pos(catalogue, 0, [], true, [], false, {
-        texts: { stockOnly: 'স্টকে আছে মাত্র :n টা', stockLine: 'মজুদ :n · বিলে :m' },
+        texts: { stockOnly: 'স্টকে আছে মাত্র :n টা', stockLine: 'স্টক :n' },
         features,
     })
     c.$nextTick = (fn) => fn()
@@ -81,12 +81,12 @@ describe('the bill never goes above the stock', () => {
         expect(c.stockMsg).toBe('স্টকে আছে মাত্র 3 টা')
     })
 
-    it('shows the stock and what is on the bill under the line', () => {
+    it('shows only the stock under the stepper — the bill quantity is already above', () => {
         const c = counter()
         c.add(catalogue[0])
         c.add(catalogue[0])
 
-        expect(c.stockNote(c.lines[0])).toBe('মজুদ 3 · বিলে 2')
+        expect(c.stockNote(c.lines[0])).toBe('স্টক 3')
         expect(c.stockClass(c.lines[0])).toBe('')
         c.add(catalogue[0])
         expect(c.stockClass(c.lines[0])).toBe('is-full')
