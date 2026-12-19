@@ -60,7 +60,13 @@
     {{-- ⭐ বাঁয়ে আইকনসহ জীবন্ত লোগো, তারপর "Powered by (চিহ্ন) UNIVER BANGLADESH" — মালিক, ৬ নভেম্বর ২০২৬: "footer eo icon soho live logo
          bosabe, sathe Powered by (icon) UNIVER BANGLADESH dibe"। ⓘ সংস্করণ আর তারিখ লগইন পাতায় সরল ("Developed by"-এর নিচে)। --}}
     <span class="hidden shrink-0 items-center gap-2 md:flex" data-footer-brand>
-        <x-brand.live-logo class="h-[18px] w-auto" />
+        {{-- ⭐ Managio · Univer: কেবল MANAGIO-র লেখা-লোগো, একদম বাঁয়ে, ফুটারের উচ্চতার ~৮৮% — রঙিন ৯ ফোঁটা নেই (মালিক, ২০ ডিসেম্বর ২০২৬) --}}
+        @if (config('abos.login_brand') === 'managio' && \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)) === 'blue')
+            <img src="{{ asset('brand/managio/managio-wordmark-dark.png') }}?v=final-13dec" alt="Managio" data-footer-managio
+                 class="block h-[calc(var(--spacing-status-bar)*0.88)] w-auto shrink-0">
+        @else
+            <x-brand.live-logo class="h-[18px] w-auto" />
+        @endif
         <span class="flex items-center gap-1">
             {{ __('core.brand.powered_by') }}
             <img src="{{ asset('brand/univer-mark.png') }}" alt="" width="18" height="18" class="size-[18px] object-contain">

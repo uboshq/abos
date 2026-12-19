@@ -120,7 +120,10 @@
         // ⛔ কেবল যে রূপে রেল আঁকা হয় — "≡<"-এর বদলি তীর রেলের মাথায় থাকে; রেল-ছাড়া রূপে (rose) "≡<" না থাকলে মেনু গুটানোর
         //   কোনো বোতামই থাকত না (Mac imp2, ২০ ডিসেম্বর ২০২৬: managio/rose-এ তীর নেই)
         $shellLook = \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui));
-        $ubosLook = $overRail && ($shellLook === 'navy' || ($managioLook !== null && \App\Core\Support\Ui::moduleRail($shellLook) !== 'none'));
+        // ⭐ Univer (blue) রূপে সব সংস্করণে Managio-র হুবহু শেল — ABOS আর আদিতেও (মালিক, ২০ ডিসেম্বর ২০২৬, CO মারফত): বারে ABOS-এর
+        //   চিহ্ন নেই, কোম্পানির লোগো বর্গাকার একদম বাঁয়ে, "≡<" রেলের মাথায়, ৯ ফোঁটা প্রোফাইলের পাশে; ABOS-এর চিহ্ন কেবল ফুটারে
+        $univerShell = $shellLook === 'blue';
+        $ubosLook = $overRail && ($shellLook === 'navy' || (($managioLook !== null || $univerShell) && \App\Core\Support\Ui::moduleRail($shellLook) !== 'none'));
     @endphp
     @if ($overRail)
         {{--
@@ -158,6 +161,10 @@
            style="--topbar-control-h: 46px" title="Managio" aria-label="Managio">
             <img src="{{ asset($managioLook === 'rose' ? 'brand/managio/managio-wordmark-teal.png' : 'brand/managio/managio-wordmark-dark.png') }}?v=look-15dec-e" alt="" class="block h-auto max-h-[34px] w-full object-contain object-left">
         </a>
+        @elseif ($univerShell)
+        {{-- ⭐ ABOS/আদি · Univer: বারে পণ্যের চিহ্ন নেই — Managio-র মতোই লুকানো ঘর, যাতে রূপের সাজানোর নিয়ম
+             (`:has([data-managio-wordmark])`, app.css) এখানেও খাটে: লোগো বর্গাকার একদম বাঁয়ে, নাম, শাখা (মালিক, ২০ ডিসেম্বর ২০২৬) --}}
+        <a href="{{ route('dashboard') }}" data-shell-product data-managio-wordmark data-brand-shell hidden tabindex="-1" aria-hidden="true"></a>
         @else
         <a href="{{ route('dashboard') }}" data-shell-product x-data
            class="hidden h-[46px] shrink-0 items-center overflow-hidden rounded-[12px] bg-(--color-logo-plate) px-4 md:flex" title="ABOS"
@@ -378,7 +385,7 @@
         {{-- ⭐ UBOS (navy) রূপেও — মালিক, ১৬ ডিসেম্বর ২০২৬: "৯টা ফুটার আইকন … নোটিফিকেশনের ঘণ্টার ডানে, প্রোফাইল ছবির বাঁয়ে" --}}
         {{-- ⭐ ABOS/আদির UBOS (navy) রূপেও ৯ ফোঁটা প্রোফাইলের পাশে (মালিক, ১৬ ডিসেম্বর ২০২৬); ⓘ এক লাইনের রূপে — ব্লক-রূপ হলে উপরের মন্তব্যের শব্দটা থেকে শেষ পর্যন্ত সব গিলে ফেলত (ডেমো ৫০০) --}}
         @php($abosNavy = config('abos.login_brand') !== 'managio' && \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)) === 'navy')
-        @if ($managioLook !== null || $abosNavy)
+        @if ($managioLook !== null || $abosNavy || \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)) === 'blue')
             {{-- ⭐ Managio · Material ও Liquid Glass: ৯ ফোঁটার মডিউল বোতাম ডানে, প্রোফাইলের ঠিক আগে — Google-এর নিজের জায়গা
                  (মালিক, ১৪ ডিসেম্বর ২০২৬: "তোমার সাজেস্ট মতো জায়গায় দাও") --}}
             <button type="button" data-m3-module-launcher x-data

@@ -130,13 +130,41 @@ final class EachBrandKeepsWhatTheOwnerSetTest extends TestCase
             $html = $this->pageFor($brand, $look);
             // ⓘ UBOS (navy) আর Managio-র সব রূপে বারে "≡<" নেই — তীর রেলের মাথায় (মালিক, ১৮ ও ২০ ডিসেম্বর ২০২৬)
             // ⓘ রেল-ছাড়া রূপে (rose) বারের "≡<" থাকে — নইলে মেনু গুটানোর বোতামই থাকত না (Mac imp2, ২০ ডিসেম্বর ২০২৬)
-            $onRail = $look === 'navy' || ($brand === 'managio' && \App\Core\Support\Ui::moduleRail($look) !== 'none');
+            // ⓘ Univer (blue) সব সংস্করণে Managio-র শেল (মালিক, ২০ ডিসেম্বর ২০২৬)
+            $onRail = $look === 'navy' || (($brand === 'managio' || $look === 'blue') && \App\Core\Support\Ui::moduleRail($look) !== 'none');
             $this->assertStringContainsString($onRail ? 'data-rail-menu-toggle' : 'data-menu-toggle-arrow', $html, "⛔ {$brand}/{$look}: মেনু লুকাও/খোলো তীর নেই।");
             if ($onRail) {
                 $this->assertStringNotContainsString('data-menu-toggle-arrow', $html, "⛔ {$brand}/{$look}: বারে \"≡<\" ফিরে এল।");
             }
             $this->assertDoesNotMatchRegularExpression('/data-shell-product[^>]*x-show="! \\$store\\.sidebar\\.collapsed"/', $html, "⛔ {$brand}/{$look}: মেনু গুটালে লোগোও লুকায়।");
         }
+    }
+
+    /**
+     * ⭐ Univer (blue) — ABOS আর আদিতেও Managio-র হুবহু বার (মালিক, ২০ ডিসেম্বর ২০২৬, CO মারফত): বারে ABOS-এর চিহ্ন নেই, কোম্পানির
+     *   লোগো বর্গাকার একদম বাঁয়ে, ৯ ফোঁটা প্রোফাইলের পাশে, "≡<" রেলের মাথায়; ABOS-এর চিহ্ন কেবল ফুটারে।
+     *   Managio-র Univer ফুটারে কেবল MANAGIO-র লেখা-লোগো, রঙিন ৯ ফোঁটা নয়।
+     */
+    public function test_univer_wears_the_managio_shell_in_every_edition_and_managio_footer_shows_only_its_wordmark(): void
+    {
+        foreach (['abos', 'adi', 'managio'] as $brand) {
+            $html = $this->pageFor($brand, 'blue');
+            $bar = (string) (preg_match('/<header[^>]*data-topbar.*?<\/header>/s', $html, $m) ? $m[0] : '');
+
+            $this->assertStringNotContainsString('data-logo-plate', $bar, "⛔ {$brand}/Univer: বারে ABOS-এর চিহ্নের পাত।");
+            $this->assertStringNotContainsString('data-abos-live', $bar, "⛔ {$brand}/Univer: বারে ABOS-এর জীবন্ত চিহ্ন।");
+            $this->assertStringContainsString('data-managio-wordmark', $bar, "⛔ {$brand}/Univer: Managio-র শেলের চিহ্ন নেই — সাজানোর নিয়ম খাটবে না।");
+            $this->assertStringContainsString('data-shell-logo', $bar, "⛔ {$brand}/Univer: কোম্পানির লোগো নেই।");
+            $this->assertStringContainsString('data-m3-module-launcher', $bar, "⛔ {$brand}/Univer: প্রোফাইলের পাশে ৯ ফোঁটা নেই।");
+            $this->assertStringContainsString('data-rail-menu-toggle', $html, "⛔ {$brand}/Univer: রেলের মাথায় তীর নেই।");
+            $this->assertStringNotContainsString('data-menu-toggle-arrow', $bar, "⛔ {$brand}/Univer: বারে \"≡<\"।");
+        }
+
+        $managio = $this->pageFor('managio', 'blue');
+        $this->assertStringContainsString('data-footer-managio', $managio, '⛔ Managio/Univer ফুটারে কেবল MANAGIO-র লোগো নেই।');
+        $this->assertDoesNotMatchRegularExpression('/data-footer-brand[^>]*>\s*<span data-managio-mark/', $managio, '⛔ Managio/Univer ফুটারে রঙিন ৯ ফোঁটা ফিরে এল।');
+        // ⓘ অন্য রূপে ফুটার আগের মতো
+        $this->assertStringNotContainsString('data-footer-managio', $this->pageFor('managio', 'navy'));
     }
 
     private function pageFor(string $brand, string $look = 'navy'): string
