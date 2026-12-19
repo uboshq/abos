@@ -55,5 +55,21 @@
         <x-ui.button type="submit" tone="primary">{{ __('beauty::booking.next') }}</x-ui.button>
     @endif
     </form>
+    @if ($classes->isNotEmpty())
+        <section data-boxed data-classes class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+            <h2 class="font-semibold">{{ __('beauty::booking.class.title') }}</h2>
+            <ul class="divide-y divide-(--color-border)">
+                @foreach ($classes as $row)
+                    <li class="flex items-center justify-between gap-3 py-2" data-class-row="{{ $row['class']->public_id }}">
+                        <a href="{{ route('beauty.public.class', [$brand->booking_slug, $branch->public_id, $row['class']->public_id]) }}" class="inline-flex min-h-6 items-center font-medium underline">
+                            {{ app()->getLocale() === 'bn' && filled($row['service']->name_bn) ? $row['service']->name_bn : $row['service']->name_en }}
+                            · {{ \Carbon\CarbonImmutable::parse((string) $row['class']->getRawOriginal('starts_at'), 'UTC')->setTimezone($profile->timezone ?: 'Asia/Dhaka')->translatedFormat('D d M, H:i') }}
+                        </a>
+                        <span class="shrink-0 tabular-nums">{{ $row['left'] === 0 ? __('beauty::booking.class.full') : trans_choice('beauty::booking.class.left', $row['left'], ['n' => $row['left']]) }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
     <p><a href="{{ route('beauty.public.book', $brand->booking_slug) }}" class="inline-flex min-h-6 items-center text-sm underline">{{ __('beauty::booking.other_branch') }}</a></p>
 @endsection
