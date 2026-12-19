@@ -27,7 +27,7 @@ class ForecastSnapshotLine extends Model
 
     protected function casts(): array
     {
-        return ['taken_on' => 'date', 'close_month' => 'date'];
+        return ['taken_on' => 'date', 'close_month' => 'date', 'amount' => 'decimal:2', 'weighted' => 'decimal:2'];
     }
 
     protected static function booted(): void
