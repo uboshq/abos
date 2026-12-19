@@ -1,0 +1,323 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core\DemoBusiness\Steps;
+
+use App\Core\DemoBusiness\BusinessFile;
+use App\Core\DemoBusiness\DemoRun;
+use App\Modules\Accounts\Models\CashTill;
+use App\Modules\Accounts\Models\Voucher;
+use App\Modules\Accounts\Services\CashTillService;
+use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Accounts\Services\VoucherService;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\SerialNumber;
+use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\MasterData\Models\ReasonCode;
+use App\Modules\Purchase\Models\Payment;
+use App\Modules\Purchase\Models\PurchaseBill;
+use App\Modules\Purchase\Services\DirectPurchaseService;
+use App\Modules\Purchase\Services\PaymentService;
+use App\Modules\Sales\Models\Collection;
+use App\Modules\Sales\Models\CounterShift;
+use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Models\SalesReturn;
+use App\Modules\Sales\Services\CollectionService;
+use App\Modules\Sales\Services\PosService;
+use App\Modules\Sales\Services\SalesReturnService;
+use App\Modules\Sales\Services\ShiftService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * The shop's last days, row by row, through the services behind the screens - so stock, dues, cash and the books move as they
+ * would by hand, and balance.
+ *
+ *   purchase  DirectPurchaseService (bill + goods in; lots and pieces named; paid from the main till)
+ *   sale      PosService - the counter (cash or part-paid on a named customer; serial pieces named or the oldest in stock)
+ *   collect   CollectionService create + confirm          pay      PaymentService create + confirm
+ *   expense   VoucherService payment voucher + post        return   SalesReturnService create + confirm, bound to its sale
+ *   close_day a counter shift opened before the day's first row and closed here, counted at what the till should hold
+ *
+ * Each row writes its mark (demo:<kind>:<index>) on its paper - supplier bill no, narration or counter key - and a row whose mark
+ * is found is skipped, so a second run adds nothing. A row the books refuse is rolled back alone (savepoint), counted as failed
+ * and its reason noted; the run goes on and the command prints it - never silently dropped.
+ */
+final class Story implements DemoStep
+{
+    private int $tillAccount = 0;
+
+    private CashTill $till;
+
+    public function __construct(
+        private readonly DirectPurchaseService $purchases,
+        private readonly PosService $counter,
+        private readonly CollectionService $collections,
+        private readonly PaymentService $payments,
+        private readonly VoucherService $vouchers,
+        private readonly SalesReturnService $returns,
+        private readonly ShiftService $shifts,
+        private readonly CashTillService $tills,
+    ) {}
+
+    public function run(DemoRun $run): void
+    {
+        $this->till = $this->tills->ensurePrimaryTill();
+        $this->tillAccount = (int) $this->till->account_id;
+        $story = $run->file->story();
+        $closes = $this->closesByDay($story);
+
+        foreach ($story as $i => $row) {
+            $day = (int) $row['day'];
+            // the day's shift opens before its first row, so the close counts that day's cash
+            if (isset($closes[$day]) && $closes[$day] > $i && $this->firstRowOf($story, $day) === $i && ! $this->done($run, $story[$closes[$day]], $closes[$day])) {
+                $this->openShift($run, $closes[$day]);
+            }
+            if ($this->done($run, $row, $i)) {
+                $run->count('story rows already there');
+
+                continue;
+            }
+            try {
+                DB::transaction(fn () => $this->play($run, $row, $i));
+                $run->count('story: '.$row['do']);
+            } catch (ValidationException|\RuntimeException|\LogicException $e) {
+                $run->count('story rows failed');
+                $run->note("story[{$i}] {$row['do']} (day {$day}): ".$this->reason($e));
+            }
+        }
+    }
+
+    /** @param array<string, mixed> $row */
+    private function play(DemoRun $run, array $row, int $i): void
+    {
+        match ($row['do']) {
+            'purchase' => $this->purchase($run, $row, $i),
+            'sale' => $this->sale($run, $row, $i),
+            'collect' => $this->collect($run, $row, $i),
+            'pay' => $this->pay($run, $row, $i),
+            'expense' => $this->expense($run, $row, $i),
+            'return' => $this->giveBack($run, $row, $i),
+            'close_day' => $this->closeDay($run, $row, $i),
+        };
+    }
+
+    /** @param array<string, mixed> $row */
+    private function done(DemoRun $run, array $row, int $i): bool
+    {
+        $mark = $run->mark($i);
+
+        return match ($row['do']) {
+            'purchase' => PurchaseBill::query()->where('supplier_bill_no', $mark)->exists(),
+            'sale' => SalesInvoice::query()->where('narration', $mark)->exists(),
+            'collect' => Collection::query()->where('narration', $mark)->exists(),
+            'pay' => Payment::query()->where('narration', $mark)->exists(),
+            'expense' => Voucher::query()->where('narration', $mark)->exists(),
+            'return' => SalesReturn::query()->where('narration', $mark)->exists(),
+            'close_day' => CounterShift::query()->where('narration', $mark)->where('status', CounterShift::CLOSED)->exists(),
+            default => false,
+        };
+    }
+
+    /** @param array<string, mixed> $row */
+    private function purchase(DemoRun $run, array $row, int $i): void
+    {
+        $date = $run->day((int) $row['day'], $i);
+        $lines = [];
+        $total = '0';
+        foreach ($row['lines'] as $line) {
+            $product = $run->products[$line[0]];
+            $spec = $run->file->product((string) $line[0]);
+            $rate = (string) ($line[2] ?? $spec['purchase_price']);
+            $lines[] = array_filter([
+                'product_id' => $product->id, 'unit_id' => $product->unit_id, 'qty' => (string) $line[1], 'free_qty' => '0',
+                'rate' => $rate, 'sales_price' => (string) $spec['sale_price'], 'tax' => '0',
+                'batch_no' => $product->track_batch ? 'L'.$date->format('ymd').'-'.$line[0] : null,
+                'expiry_date' => $product->track_batch ? $date->addDays((int) ($spec['expiry_days'] ?? 365))->toDateString() : null,
+                'serials' => $product->track_serial ? array_map('strval', (array) ($line[3] ?? [])) : null,
+                'serial_kind' => $product->track_serial ? ($spec['serial_kind'] ?? 'imei') : null,
+            ], fn ($v) => $v !== null);
+            $total = bcadd($total, bcmul((string) $line[1], $rate, 4), 4);
+        }
+        $this->purchases->complete([
+            'supplier_id' => $run->suppliers[$row['supplier']]->id,
+            'warehouse_id' => $run->warehouse($row['branch'] ?? null)->id,
+            'trx_date' => $date->toDateString(),
+            'supplier_bill_no' => $run->mark($i),
+            'paid_now' => $this->paid($row['paid'] ?? 0, $total),
+            'paid_from_account_id' => $this->tillAccount,
+        ], $lines);
+    }
+
+    /** @param array<string, mixed> $row */
+    private function sale(DemoRun $run, array $row, int $i): void
+    {
+        $warehouse = $run->warehouse($row['branch'] ?? null);
+        $wholesale = ($row['price'] ?? 'retail') === 'wholesale';
+        $lines = [];
+        $total = '0';
+        foreach ($row['lines'] as $line) {
+            $product = $run->products[$line[0]];
+            $spec = $run->file->product((string) $line[0]);
+            $rate = (string) ($line[2] ?? ($wholesale && isset($spec['wholesale_price']) ? $spec['wholesale_price'] : $spec['sale_price']));
+            $one = ['product_id' => $product->id, 'qty' => (string) $line[1], 'rate' => $rate];
+            if ($product->track_serial) {
+                $one['serials'] = (array) ($line[3] ?? []) ?: $this->oldestPieces($product, $warehouse, (int) $line[1]);
+            }
+            $lines[] = $one;
+            $total = bcadd($total, bcmul((string) $line[1], $rate, 4), 4);
+        }
+        $this->counter->checkout([
+            'warehouse_id' => $warehouse->id,
+            'customer_id' => isset($row['customer']) ? $run->customers[$row['customer']]->id : null,
+            'account_id' => $this->tillAccount,
+            'paid' => $this->paid($row['paid'] ?? 'all', $total),
+            'narration' => $run->mark($i),
+            'idempotency_key' => $run->mark($i),
+            'trx_date' => $run->day((int) $row['day'], $i)->toDateString(),
+        ], $lines);
+    }
+
+    /** @param array<string, mixed> $row */
+    private function collect(DemoRun $run, array $row, int $i): void
+    {
+        $collection = $this->collections->create([
+            'customer_id' => $run->customers[$row['customer']]->id, 'trx_date' => $run->day((int) $row['day'], $i)->toDateString(),
+            'amount' => (string) $row['amount'], 'instrument' => 'cash', 'account_id' => $this->tillAccount, 'narration' => $run->mark($i),
+        ], []);
+        $this->collections->confirm($collection);
+    }
+
+    /** @param array<string, mixed> $row */
+    private function pay(DemoRun $run, array $row, int $i): void
+    {
+        $payment = $this->payments->create([
+            'supplier_id' => $run->suppliers[$row['supplier']]->id, 'trx_date' => $run->day((int) $row['day'], $i)->toDateString(),
+            'amount' => (string) $row['amount'], 'instrument' => 'cash', 'account_id' => $this->tillAccount, 'narration' => $run->mark($i),
+        ], []);
+        $this->payments->confirm($payment);
+    }
+
+    /** @param array<string, mixed> $row */
+    private function expense(DemoRun $run, array $row, int $i): void
+    {
+        $code = BusinessFile::EXPENSE_HEADS[$row['head']] ?? (string) $row['head'];
+        $head = StandardChart::find($code) ?? throw new \RuntimeException("expense head {$row['head']} ({$code}) is not in the chart");
+        $amount = (string) $row['amount'];
+        $voucher = $this->vouchers->create(
+            ['type' => Voucher::PAYMENT, 'trx_date' => $run->day((int) $row['day'], $i)->toDateString(), 'narration' => $run->mark($i),
+                'instrument' => 'cash', 'branch_id' => $run->branch($row['branch'] ?? null)->id],
+            [['account_id' => $head->id, 'debit' => $amount, 'credit' => '0', 'narration' => $row['note'] ?? null],
+                ['account_id' => $this->tillAccount, 'debit' => '0', 'credit' => $amount]],
+        );
+        $this->vouchers->post($voucher);
+    }
+
+    /** @param array<string, mixed> $row */
+    private function giveBack(DemoRun $run, array $row, int $i): void
+    {
+        $sale = SalesInvoice::query()->where('narration', $run->mark((int) $row['of']))->first()
+            ?? throw new \RuntimeException("the sale story[{$row['of']}] it returns from is not there");
+        $lines = [];
+        foreach ($row['lines'] as $line) {
+            $lines[] = array_filter(['product_id' => $run->products[$line[0]]->id, 'qty' => (string) $line[1], 'free_qty' => '0',
+                'serials' => isset($line[3]) ? array_map('strval', (array) $line[3]) : null], fn ($v) => $v !== null);
+        }
+        $return = $this->returns->create([
+            'customer_id' => $sale->customer_id, 'sales_invoice_id' => $sale->id, 'warehouse_id' => $sale->warehouse_id,
+            'trx_date' => $run->day((int) $row['day'], $i)->toDateString(), 'narration' => $run->mark($i),
+            'reason_code_id' => $this->returnReason($run)->id, 'reason_note' => $row['note'] ?? 'Demo return',
+        ], $lines);
+        $this->returns->confirm($return);
+    }
+
+    /** @param array<string, mixed> $row */
+    private function closeDay(DemoRun $run, array $row, int $i): void
+    {
+        $shift = CounterShift::query()->where('narration', $run->mark($i))->where('status', CounterShift::OPEN)->first()
+            ?? throw new \RuntimeException('no shift was opened for this day (another shift of the same user or till was open)');
+        $expected = (string) $this->shifts->figures($shift)['expected'];
+        // ⓘ the shift keeps the times the service gave it (now): its own report counts bills by those times, so a back-dated
+        //   shift would show none
+        $this->shifts->close($shift, $expected, $run->mark($i));
+    }
+
+    private function openShift(DemoRun $run, int $closeIndex): void
+    {
+        if ($this->shifts->openFor((int) $run->user->id) !== null || CounterShift::query()->open()->where('cash_till_id', $this->till->id)->exists()) {
+            $run->note("story[{$closeIndex}] close_day: a shift of this user or till is already open - the day is not opened");
+
+            return;
+        }
+        // the drawer is counted at what the till's books hold when the day starts
+        $balance = $this->till->balance();
+        $this->shifts->open($this->till, $balance, $run->mark($closeIndex));
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $story
+     * @return array<int, int> day => index of its close_day row
+     */
+    private function closesByDay(array $story): array
+    {
+        $closes = [];
+        foreach ($story as $i => $row) {
+            if ($row['do'] === 'close_day') {
+                $closes[(int) $row['day']] ??= $i;
+            }
+        }
+
+        return $closes;
+    }
+
+    /** @param list<array<string, mixed>> $story */
+    private function firstRowOf(array $story, int $day): ?int
+    {
+        foreach ($story as $i => $row) {
+            if ((int) $row['day'] === $day) {
+                return $i;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return list<string> the oldest pieces of a serial product still on the shelf of this store */
+    private function oldestPieces(Product $product, Warehouse $warehouse, int $qty): array
+    {
+        return SerialNumber::query()->where('product_id', $product->id)->where('warehouse_id', $warehouse->id)
+            ->where('status', SerialNumber::IN_STOCK)->orderBy('id')->limit($qty)->pluck('serial_no')->map(fn ($s) => (string) $s)->all();
+    }
+
+    /** A sales-return reason that puts the goods back on the shelf without a second signature - the company's own, or a demo one. */
+    private function returnReason(DemoRun $run): ReasonCode
+    {
+        $found = ReasonCode::query()->inContext(ReasonCode::SALES_RETURN)->active()
+            ->where('returns_to_stock', true)->where('needs_approval', false)->where('needs_lot', false)->orderBy('id')->first();
+
+        return $found ?? ReasonCode::query()->create(['code' => 'DEMO-RET', 'name_en' => 'Customer changed mind', 'name_bn' => 'ক্রেতা মত বদলেছেন',
+            'context' => ReasonCode::SALES_RETURN, 'returns_to_stock' => true, 'needs_approval' => false, 'visible_to_customer' => true,
+            'needs_note' => false, 'needs_lot' => false, 'is_active' => true, 'created_by' => $run->user->id]);
+    }
+
+    /** 'all' = the whole bill, a number = that much (never above the bill), 0 = nothing now. */
+    private function paid(mixed $paid, string $total): string
+    {
+        if ($paid === 'all') {
+            return $total;
+        }
+        $paid = is_numeric($paid) ? (string) $paid : '0';
+
+        return bccomp($paid, $total, 4) > 0 ? $total : $paid;
+    }
+
+    private function reason(\Throwable $e): string
+    {
+        if ($e instanceof ValidationException) {
+            return implode(' | ', array_map(fn ($m) => implode(' ', (array) $m), $e->errors()));
+        }
+
+        return class_basename($e).': '.$e->getMessage();
+    }
+}

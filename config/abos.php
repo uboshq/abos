@@ -426,4 +426,10 @@ return [
      * codes, or a code that starts with DEMO. Never a real business's code - the samples post bills, stock and books.
      */
     'demo_companies' => array_values(array_filter(array_map('trim', explode(',', (string) env('DEMO_COMPANIES', ''))))),
+
+    /*
+     * `demo:business {kind}` opens whole demo companies (with a user each) - only on a server that says it is a demo site
+     * (mgo/abos demo: ABOS_DEMO_SITE=true in .env). Off by default, so the live server refuses even with --demo.
+     */
+    'demo_site' => (bool) env('ABOS_DEMO_SITE', false),
 ];
