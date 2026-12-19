@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Restaurant\Http\Controllers;
 
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
+use App\Modules\Restaurant\Http\Lists\RestaurantListFilters;
 use App\Core\Support\CompanyContext;
 use App\Modules\Restaurant\Services\RestaurantBranch;
 use App\Modules\Restaurant\Models\DiningTable;
@@ -28,49 +32,71 @@ final class TableController implements HasMiddleware
     {
         return [
             new Middleware('can:restaurant.view'),
-            new Middleware('can:restaurant.table.manage', only: ['store', 'update']),
+            new Middleware('can:restaurant.table.manage', only: ['create', 'store', 'edit', 'update', 'toggle']),
             new Middleware('can:restaurant.order.manage', only: ['cleaned']),
         ];
     }
 
+    /**
+     * The floor board (every table of the branch, its state now) above the house-rules list (CO, 19 Dec 2026):
+     * filter bar, search, sort, the row "Action" menu and pages - new and edit open their own form.
+     */
     public function index(Request $request, FloorBoard $floor): View
     {
-        $asked = (int) $request->query('branch');
-        $branchId = $asked > 0 && RestaurantBranch::allowed($asked) ? $asked : (RestaurantBranch::current() ?? 0);
-
+        $branchId = $this->branchAsked($request);
         $q = trim((string) $request->query('q', ''));
-        $areas = DiningTable::query()->where('branch_id', $branchId)->whereNotNull('area')->distinct()->orderBy('area')->pluck('area')->all();
-        // ⭐ টেবিল সাজানোর তালিকা — ABOS-এর ছাঁচ: শাখা (পাতা যে শাখা দেখাচ্ছে), এলাকা, আকার, চালু ধরে গোনা ছাঁকনি ([[Panel::of()]]);
-        //   ⓘ উপরের মেঝের ছবি সব টেবিল দেখায়, ছাঁকনি কেবল নিচের তালিকার
-        $set = new \App\Core\ListFilter\FilterSet([
-            \App\Core\ListFilter\Facets::one('branch', __('restaurant::tables.branch'), RestaurantBranch::reachable()->mapWithKeys(fn ($b) => [(string) $b->id => $b->name()])->all(), (string) $branchId),
-            \App\Modules\Restaurant\Support\RestaurantLists::choice('area', __('restaurant::tables.area'), array_combine($areas, $areas) ?: [], 'area', 'teal', '▦'),
-            \App\Modules\Restaurant\Support\RestaurantLists::choice('shape', __('restaurant::tables.shape'), collect(DiningTable::SHAPES)->mapWithKeys(fn ($s) => [$s => __('restaurant::tables.shape_'.$s)])->all(), 'shape', 'blue', '◯'),
-            \App\Modules\Restaurant\Support\RestaurantLists::yesNo('active', __('restaurant::tables.active'), 'is_active'),
-        ]);
-        $base = fn () => DiningTable::query()->where('branch_id', $branchId)->when($q !== '', fn ($w) => $w->where('code', 'like', '%'.$q.'%'));
-        $rows = $base();
-        $set->apply($rows, $request);
-        $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($rows, $request, ['code' => fn ($w) => $w->orderBy('area')->orderBy('sort')->orderBy('code'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
+        $all = DiningTable::query()->where('branch_id', $branchId)->orderBy('area')->orderBy('sort')->orderBy('code')->get();
+
+        $list = DiningTable::query()->where('branch_id', $branchId)
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('code', 'like', '%'.$q.'%')->orWhere('area', 'like', '%'.$q.'%')));
+        ListSort::apply($list, $request, RestaurantListFilters::TABLE_SORTS);
+        $filters = RestaurantListFilters::tables($all->pluck('area')->filter()->unique()->sort()->values()->all());
+        $whole = clone $list;
+        $filters->apply($list, $request);
 
         return view('restaurant::tables.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'rows' => $rows->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
-            'sort' => $sort,
-            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
             'branches' => RestaurantBranch::reachable(),
             'branchId' => $branchId,
-            'tables' => DiningTable::query()->where('branch_id', $branchId)->orderBy('area')->orderBy('sort')->orderBy('code')->get(),
+            'floorTables' => $all,
+            'rows' => $list->paginate(PerPage::of())->withQueryString(),
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
+            'sortOptions' => ListSort::labels(array_keys(RestaurantListFilters::TABLE_SORTS)),
+            'q' => $q,
             'states' => $floor->statesFor($branchId),
-            'shapes' => DiningTable::SHAPES,
             'canManage' => (bool) $request->user()?->can('restaurant.table.manage'),
+            'canServe' => (bool) $request->user()?->can('restaurant.order.manage'),
         ]);
+    }
+
+    public function create(Request $request): View
+    {
+        return $this->form($request, new DiningTable(['branch_id' => $this->branchAsked($request), 'seats' => 4, 'shape' => 'square', 'sort' => 0, 'is_active' => true]));
+    }
+
+    public function edit(Request $request, int $table): View
+    {
+        return $this->form($request, DiningTable::query()->inViewedBranch()->findOrFail($table));
+    }
+
+    /** In use / not in use - from the row menu; a table not in use leaves the floor board and the order screen. */
+    public function toggle(int $table): RedirectResponse
+    {
+        $row = DiningTable::query()->inViewedBranch()->findOrFail($table);
+        $row->update(['is_active' => ! $row->is_active]);
+
+        return back()->with('status', __('restaurant::tables.saved'));
     }
 
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request, null);
         DiningTable::query()->create($data + ['company_id' => CompanyContext::id(), 'is_active' => true]);
+
+        // "Save and add another" - the next table of the same branch and area opens at once (many tables in one go)
+        if ($request->boolean('again')) {
+            return redirect()->route('restaurant.table.create', ['branch' => $data['branch_id'], 'area' => $data['area']])->with('status', __('restaurant::tables.saved'));
+        }
 
         return redirect()->route('restaurant.table.index', ['branch' => $data['branch_id']])->with('status', __('restaurant::tables.saved'));
     }
@@ -89,6 +115,27 @@ final class TableController implements HasMiddleware
         DiningTable::query()->inViewedBranch()->findOrFail($table)->update(['needs_cleaning' => false]);
 
         return back()->with('status', __('restaurant::tables.cleaned'));
+    }
+
+    private function form(Request $request, DiningTable $table): View
+    {
+        if (! $table->exists && filled($request->query('area'))) {
+            $table->area = mb_substr(trim((string) $request->query('area')), 0, 40);
+        }
+
+        return view('restaurant::tables.form', [
+            'menu' => $this->menu->forUser($request->user()),
+            'table' => $table,
+            'branches' => RestaurantBranch::reachable(),
+            'shapes' => DiningTable::SHAPES,
+        ]);
+    }
+
+    private function branchAsked(Request $request): int
+    {
+        $asked = (int) $request->query('branch');
+
+        return $asked > 0 && RestaurantBranch::allowed($asked) ? $asked : (RestaurantBranch::current() ?? 0);
     }
 
     /** @return array<string, mixed> */

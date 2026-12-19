@@ -1,46 +1,49 @@
 {{--
-    ⭐ টেবিল ও মেঝে (মালিক, ১৭ ডিসেম্বর ২০২৬; [[TableController]], [[FloorBoard]])।
-    উপরে: এলাকা ধরে মেঝের ছবি (এখনকার অবস্থা, "পরিষ্কার হলো") । নিচে: টেবিল সাজানোর ছক।
+    ⭐ টেবিল ও মেঝে (মালিক, 17 ডিসেম্বর 2026; [[TableController]], [[FloorBoard]])।
+    উপরে: এলাকা ধরে মেঝের ছবি (এখনকার অবস্থা, "পরিষ্কার হলো")। নিচে: house rules-এর তালিকা (CO, 19 ডিসেম্বর 2026) —
+    ছাঁকনি, খোঁজা, সাজানো, সারির "অ্যাকশন" মেনু, পাতা; নতুন আর সম্পাদনা নিজের ফর্মে ([[tables/form]])।
     ⓘ Alpine নেই — সাধারণ ফর্ম, তাই CSP-নিরাপদ।
 --}}
 @php
+    use App\Core\Support\Ui;
+
     $tones = \App\Modules\Restaurant\Services\FloorBoard::TONES;
-    // ⓘ টেবিল সাজানোর ঘর সারির ভেতরেই — প্রতিটা সারির নিজের ফর্ম (`tbl-{id}`); লেবেল পর্দায় কলামের মাথা
-    $cell = fn (string $which) => fn ($t) => view('restaurant::tables._cell', ['t' => $t, 'which' => $which, 'shapes' => $shapes]);
+    $stateOf = fn ($t) => $states[$t->id] ?? ($t->is_active ? 'free' : 'off');
+    $rowMenu = fn ($t) => view('restaurant::partials.row-menu', ['items' => \App\Modules\Restaurant\Support\RestaurantRowMenu::table($t, $stateOf($t))]);
     $columns = [
-        ['key' => 'code', 'label' => __('restaurant::tables.code'), 'width' => '7rem', 'render' => $cell('code')],
-        ['key' => 'area', 'label' => __('restaurant::tables.area'), 'width' => '9rem', 'render' => $cell('area')],
-        ['key' => 'seats', 'label' => __('restaurant::tables.seats'), 'width' => '6rem', 'render' => $cell('seats')],
-        ['key' => 'shape', 'label' => __('restaurant::tables.shape'), 'width' => '9rem', 'render' => $cell('shape')],
-        ['key' => 'sort', 'label' => __('restaurant::tables.sort'), 'width' => '6rem', 'render' => $cell('sort')],
-        ['key' => 'active', 'label' => __('restaurant::tables.active'), 'width' => '5rem', 'render' => $cell('active')],
-        ['key' => 'save', 'label' => __('restaurant::tables.save'), 'width' => '6rem', 'render' => $cell('save')],
+        ['key' => 'code', 'label' => __('restaurant::tables.code'), 'width' => '7rem', 'render' => fn ($t) => $canManage
+            ? new \Illuminate\Support\HtmlString('<a class="font-medium text-(--color-link) hover:underline" data-table-row="'.e($t->code).'" href="'.e(route('restaurant.table.edit', $t->id)).'">'.e($t->code).'</a>')
+            : new \Illuminate\Support\HtmlString('<span class="font-medium" data-table-row="'.e($t->code).'">'.e($t->code).'</span>')],
+        ['key' => 'area', 'label' => __('restaurant::tables.area'), 'width' => '10rem', 'render' => fn ($t) => $t->area ?? '—'],
+        ['key' => 'seats', 'label' => __('restaurant::tables.seats'), 'width' => '6rem', 'align' => 'end'],
+        ['key' => 'shape', 'label' => __('restaurant::tables.shape'), 'width' => '8rem', 'render' => fn ($t) => __('restaurant::tables.shape_'.$t->shape)],
+        ['key' => 'sort', 'label' => __('restaurant::tables.sort'), 'width' => '5rem', 'align' => 'end'],
+        ['key' => 'state', 'label' => __('restaurant::tables.state'), 'width' => '8rem', 'render' => fn ($t) => view('restaurant::partials.state-badge', [
+            'tone' => $tones[$stateOf($t)] ?? 'draft', 'text' => __('restaurant::tables.state_'.$stateOf($t))])],
     ];
 @endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('restaurant::menu.tables') }}</x-slot:title>
 
-    <x-ui.page-header :title="__('restaurant::menu.tables')" :subtitle="__('restaurant::tables.lead')" />
-
     <div class="space-y-4" data-rest-tables>
+        <x-ui.page-header :title="__('restaurant::menu.tables')" :subtitle="__('restaurant::tables.lead')" />
+
+        <form method="GET" class="flex flex-wrap items-end gap-2" data-branch-pick>
+            <x-ui.select name="branch" :label="__('restaurant::tables.branch')" :options="$branches->mapWithKeys(fn ($b) => [$b->id => $b->name()])->all()" :selected="$branchId" />
+            <x-ui.button type="submit">{{ __('restaurant::tables.show') }}</x-ui.button>
+        </form>
+
         <x-ui.errors />
         @include('restaurant::partials.no-branch')
         @if (session('status'))
             <p class="rounded-(--radius-card) border border-(--color-success) bg-(--color-surface-card) p-3 text-sm font-semibold text-(--color-success)" role="status">{{ session('status') }}</p>
         @endif
 
-        @unless ($canManage)
-            {{-- ⓘ শাখা বদল — যার সাজানোর চাবি নেই তার জন্যও (তালিকার প্যানেলটা কেবল সাজানোর লোকের) --}}
-            <form method="GET" class="flex items-end gap-2">
-                <x-ui.select name="branch" :label="__('restaurant::tables.branch')" :selected="$branchId" :options="$branches->mapWithKeys(fn ($b) => [$b->id => $b->name()])->all()" />
-                <x-ui.button type="submit">{{ __('restaurant::tables.show') }}</x-ui.button>
-            </form>
-        @endunless
-
         <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-floor>
-            <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('restaurant::tables.seats_total', ['tables' => $tables->where('is_active', true)->count(), 'seats' => $tables->where('is_active', true)->sum('seats')]) }}</p>
-            @forelse ($tables->groupBy(fn ($t) => $t->area ?? '—') as $area => $group)
-                <h2 class="mt-2 mb-2 text-sm font-semibold">{{ $area }}</h2>
+            <h2 class="mb-1 text-sm font-semibold">{{ __('restaurant::tables.floor') }}</h2>
+            <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('restaurant::tables.seats_total', ['tables' => $floorTables->where('is_active', true)->count(), 'seats' => $floorTables->where('is_active', true)->sum('seats')]) }}</p>
+            @forelse ($floorTables->where('is_active', true)->groupBy(fn ($t) => $t->area ?? '—') as $area => $group)
+                <h3 class="mt-2 mb-2 text-sm font-semibold">{{ $area }}</h3>
                 <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
                     @foreach ($group as $t)
                         @php($state = $states[$t->id] ?? 'free')
@@ -48,7 +51,7 @@
                             <p class="text-lg font-bold">{{ $t->code }}</p>
                             <p class="text-xs text-(--color-ink-muted)">{{ $t->seats }} · {{ __('restaurant::tables.shape_'.$t->shape) }}</p>
                             <x-ui.badge :tone="$tones[$state] ?? 'draft'">{{ __('restaurant::tables.state_'.$state) }}</x-ui.badge>
-                            @if ($state === 'cleaning')
+                            @if ($state === 'cleaning' && $canServe)
                                 <form method="POST" action="{{ route('restaurant.table.cleaned', $t->id) }}" class="mt-2">
                                     @csrf
                                     <x-ui.button type="submit">{{ __('restaurant::tables.mark_cleaned') }}</x-ui.button>
@@ -62,34 +65,24 @@
             @endforelse
         </section>
 
-        @if ($canManage)
-            <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('restaurant::lists.noun')">
-            <div data-boxed data-table-editor class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-                <form id="list-form" method="GET" class="contents">
-                    <x-ui.toolbar :title="__('restaurant::menu.tables')" :count="(string) $rows->total()" :columns="$columns" search :search-placeholder="__('restaurant::tables.code')"
-                        :sort="\App\Modules\Restaurant\Support\RestaurantLists::sorts(['code', 'recent'])" :facets="$filters" />
-                </form>
-                @foreach ($rows as $t)
-                    <form id="tbl-{{ $t->id }}" method="POST" action="{{ route('restaurant.table.update', $t->id) }}">@csrf @method('PUT')</form>
-                @endforeach
-                <x-ui.table :empty="__('restaurant::tables.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
-                            :row-attributes="fn ($t) => ['data-table-row' => $t->code]"
-                            :row-menu="fn ($t) => view('restaurant::partials.row-menu', ['items' => \App\Modules\Restaurant\Support\RestaurantRowMenu::table($t, $states[$t->id] ?? 'free')])" />
-                <x-ui.list-totals :rows="$rows" />
-                <x-ui.pager :rows="$rows" />
-            </div>
-            </x-ui.filter-layout>
-
-            <form method="POST" action="{{ route('restaurant.table.store') }}" class="grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-6" data-table-new>
-                @csrf
-                <input type="hidden" name="branch_id" value="{{ $branchId }}">
-                <x-ui.field id="new-code" name="code" required maxlength="20" :label="__('restaurant::tables.code')" />
-                <x-ui.field id="new-area" name="area" maxlength="40" :label="__('restaurant::tables.area')" />
-                <x-ui.field id="new-seats" name="seats" type="number" min="1" max="99" value="4" required numeric :label="__('restaurant::tables.seats')" />
-                <x-ui.select id="new-shape" name="shape" :label="__('restaurant::tables.shape')" :options="collect($shapes)->mapWithKeys(fn ($s) => [$s => __('restaurant::tables.shape_'.$s)])->all()" />
-                <x-ui.field id="new-sort" name="sort" type="number" min="0" max="9999" value="0" numeric :label="__('restaurant::tables.sort')" />
-                <div class="flex items-end"><x-ui.button type="submit" tone="primary">{{ __('restaurant::tables.add') }}</x-ui.button></div>
+        <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('restaurant::tables.noun')">
+        <div data-boxed data-table-list class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <input type="hidden" name="branch" value="{{ $branchId }}">
+                <x-ui.toolbar :title="__('restaurant::tables.list_title')" :count="(string) $rows->total()" :columns="$columns"
+                    :search-placeholder="__('restaurant::tables.search')" :sort="$sortOptions" :facets="$filters" view>
+                    <x-slot:actions>
+                        @if ($canManage)
+                            <x-ui.button tone="primary" icon="plus" :href="route('restaurant.table.create', ['branch' => $branchId])" data-table-new>{{ __('restaurant::tables.add') }}</x-ui.button>
+                        @endif
+                    </x-slot:actions>
+                </x-ui.toolbar>
             </form>
-        @endif
+            <x-ui.table :empty="$q !== '' ? __('core.empty.no_results') : __('restaurant::tables.none')" :rows="$rows" :compact="Ui::compact()" :columns="$columns"
+                :row-menu="$rowMenu" />
+            <x-ui.list-totals :rows="$rows" :columns="$columns" />
+            <x-ui.pager :rows="$rows" />
+        </div>
+        </x-ui.filter-layout>
     </div>
 </x-layouts.app>

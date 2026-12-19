@@ -94,76 +94,60 @@ final class RestaurantRowMenu
         return $items;
     }
 
-    /** @return list<array<string, mixed>> এক টেবিল বুকিং — বসানো, না-আসা, বাতিল; টেবিল দেওয়া সারির ঘরে (বাছাই লাগে) */
-    public static function booking(object $b, bool $canManage, bool $canSeat): array
-    {
-        $booked = $b->status === 'booked';
-        $items = [RowMenu::head((string) $b->guest_name, __('restaurant::bookings.status_'.$b->status)), ...self::look(null, (string) $b->guest_name)];
-        if ($b->order) {
-            $items[] = ['label' => (string) $b->order->order_no, 'icon' => 'eye', 'url' => route('restaurant.order.show', $b->order->id), 'peek' => false];
-        }
-        $items[] = RowMenu::group('work');
-        $state = $booked ? null : __('restaurant::rowmenu.why_state');
-        $items[] = ['label' => __('restaurant::bookings.give_table'), 'icon' => 'swap', 'url' => '#assign-'.$b->id, 'peek' => false,
-            'off' => $state ?? ($canManage ? null : __('core.row_menu.why_no_key'))];
-        $items[] = self::post(__('restaurant::bookings.seat'), 'check', route('restaurant.reservation.seat', $b->id),
-            $state ?? (! $canSeat ? __('core.row_menu.why_no_key') : ($b->table_id ? null : __('restaurant::bookings.give_table'))));
-        $items[] = self::post(__('restaurant::bookings.no_show_btn'), 'clock', route('restaurant.reservation.close', $b->id),
-            $state ?? ($canManage ? null : __('core.row_menu.why_no_key')), __('restaurant::rowmenu.sure'), null, ['status' => 'no_show']);
-        $items[] = self::post(__('restaurant::bookings.cancel_btn'), 'x', route('restaurant.reservation.close', $b->id),
-            $state ?? ($canManage ? null : __('core.row_menu.why_no_key')), __('restaurant::rowmenu.sure'), 'danger', ['status' => 'cancelled']);
-
-        return $items;
-    }
-
-    /** @return list<array<string, mixed>> এক অপচয় — পণ্যের পাতা, ইতিহাস; লেখা হয়ে গেলে খাতায় গেছে, তাই বদল নেই */
-    public static function wastage(object $w): array
-    {
-        $items = [RowMenu::head((string) $w->waste_no, (string) ($w->product?->name() ?? '')), ...self::look(null, (string) $w->waste_no)];
-        $has = $w->product && \Illuminate\Support\Facades\Route::has('inventory.product.show');
-        $items[] = ['label' => __('restaurant::wastage.item'), 'icon' => 'eye', 'url' => $has ? route('inventory.product.show', $w->product->id) : '#', 'peek' => false,
-            'off' => $has ? null : __('restaurant::rowmenu.why_off')];
-
-        return $items;
-    }
-
-    /** @return list<array<string, mixed>> এক টেবিল — পরিষ্কার হলো (পরিষ্কারের অপেক্ষায় থাকলে), ইতিহাস; বদল সারির ঘরেই */
+    /** @return list<array<string, mixed>> one table - edit (its own form), cleaned (when waiting for it), in use on/off, history (CO, 19 Dec 2026) */
     public static function table(object $t, string $state): array
     {
         $items = [RowMenu::head((string) $t->code, __('restaurant::tables.state_'.$state)), ...self::look(null, (string) $t->code)];
         $items[] = RowMenu::group('work');
+        $items[] = ['label' => __('restaurant::tables.edit'), 'icon' => 'edit', 'url' => route('restaurant.table.edit', $t->id), 'peek' => false, 'off' => self::key('restaurant.table.manage')];
         $items[] = self::post(__('restaurant::tables.mark_cleaned'), 'check', route('restaurant.table.cleaned', $t->id),
-            $state === 'cleaning' ? null : __('restaurant::rowmenu.why_state'));
+            $state === 'cleaning' ? self::key('restaurant.order.manage') : __('restaurant::rowmenu.why_state'));
+        $items[] = self::post($t->is_active ? __('restaurant::tables.turn_off') : __('restaurant::tables.turn_on'), $t->is_active ? 'pause' : 'play',
+            route('restaurant.table.toggle', $t->id), self::key('restaurant.table.manage'), null, $t->is_active ? 'danger' : null);
 
         return $items;
     }
 
-    /** @return list<array<string, mixed>> এক মেনু কার্ড — খুলুন (পদ), ইতিহাস; কার্ডের ঘর বদল সারিতেই */
+    /** @return list<array<string, mixed>> one menu card - open (its dishes), edit (its own form), in use on/off, history */
     public static function card(object $c): array
     {
-        return [RowMenu::head((string) $c->code, $c->name()), ...self::look(route('restaurant.card.show', $c->id), (string) $c->code)];
+        return [RowMenu::head((string) $c->code, $c->name()), ...self::look(route('restaurant.card.show', $c->id), (string) $c->code), RowMenu::group('work'),
+            ...self::cardWork($c)];
     }
 
-    /** @return list<array<string, mixed>> কার্ডের এক পদ — শেষ/আবার আছে, সরানো, ইতিহাস; অংশ আর দাম বদল সারিতেই */
+    /** @return list<array<string, mixed>> one dish of a card - edit (its own form), sold out / back on, remove, history */
     public static function cardItem(object $i, bool $canManage, bool $canServe): array
     {
         $name = (string) ($i->product?->name() ?? '');
         $items = [RowMenu::head($name, (string) $i->section), ...self::look(null, $name)];
         $items[] = RowMenu::group('work');
+        $items[] = ['label' => __('restaurant::cards.edit'), 'icon' => 'edit', 'url' => route('restaurant.card.item.edit', $i->id), 'peek' => false,
+            'off' => $canManage ? null : __('core.row_menu.why_no_key')];
         $items[] = self::post($i->is_available ? __('restaurant::cards.mark_sold_out') : __('restaurant::cards.mark_back_on'), $i->is_available ? 'pause' : 'play',
             route('restaurant.card.item.availability', $i->id), $canServe ? null : __('core.row_menu.why_no_key'));
         $items[] = ['label' => __('restaurant::cards.remove'), 'icon' => 'trash', 'tone' => 'danger', 'method' => 'delete', 'url' => route('restaurant.card.item.remove', $i->id),
-            'confirm' => __('restaurant::rowmenu.sure'), 'off' => $canManage ? null : __('core.row_menu.why_no_key')];
+            'confirm' => __('restaurant::cards.remove_confirm'), 'off' => $canManage ? null : __('core.row_menu.why_no_key')];
 
         return $items;
     }
 
-    /** @return list<array<string, mixed>> কার্ডের পাতার মাথার "⋯" — সব কার্ড, অর্ডার, ইতিহাস */
+    /** @return list<array<string, mixed>> the "more" of a card page - edit, in use on/off, all cards, orders, history */
     public static function cardMore(object $c): array
     {
-        return [['label' => __('restaurant::cards.back'), 'icon' => 'list', 'url' => route('restaurant.card.index'), 'peek' => false],
+        return [...self::cardWork($c),
+            ['label' => __('restaurant::cards.back'), 'icon' => 'list', 'url' => route('restaurant.card.index'), 'peek' => false],
             ['label' => __('restaurant::menu.orders'), 'icon' => 'receipt', 'url' => route('restaurant.order.index'), 'peek' => false],
             ...self::look(null, (string) $c->code)];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function cardWork(object $c): array
+    {
+        return [
+            ['label' => __('restaurant::cards.edit'), 'icon' => 'edit', 'url' => route('restaurant.card.edit', $c->id), 'peek' => false, 'off' => self::key('restaurant.card.manage')],
+            self::post($c->is_active ? __('restaurant::cards.turn_off') : __('restaurant::cards.turn_on'), $c->is_active ? 'pause' : 'play',
+                route('restaurant.card.toggle', $c->id), self::key('restaurant.card.manage'), null, $c->is_active ? 'danger' : null),
+        ];
     }
 
     /** @return list<array<string, mixed>> এক যন্ত্র — সম্পাদনা, সার্ভিস হলো, ইতিহাস */

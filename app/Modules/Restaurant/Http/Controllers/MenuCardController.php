@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Restaurant\Http\Controllers;
 
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
+use App\Modules\Restaurant\Http\Lists\RestaurantListFilters;
 use App\Core\Support\CompanyContext;
 use App\Modules\Restaurant\Services\RestaurantBranch;
 use App\Modules\Inventory\Models\Product;
@@ -25,72 +29,89 @@ use Illuminate\View\View;
  */
 final class MenuCardController implements HasMiddleware
 {
+    /** Blank dish rows on a card page, and the most one page asks for. */
+    public const ADD_ROWS = 5;
+
+    public const MAX_ADD_ROWS = 50;
+
     public function __construct(private readonly MenuBuilder $menu) {}
 
     public static function middleware(): array
     {
         return [
             new Middleware('can:restaurant.view'),
-            new Middleware('can:restaurant.card.manage', only: ['store', 'update', 'addItem', 'updateItem', 'removeItem']),
+            new Middleware('can:restaurant.card.manage', only: ['create', 'store', 'edit', 'update', 'toggle', 'addItem', 'editItem', 'updateItem', 'removeItem']),
             new Middleware('can:restaurant.order.manage', only: ['availability']),
         ];
     }
 
+    /** The house-rules list (CO, 19 Dec 2026): filter bar, search, sort, row "Action" menu, pages; new and edit open their own form. */
     public function index(Request $request): View
     {
         $q = trim((string) $request->query('q', ''));
-        $branches = RestaurantBranch::reachable();
-        // ⭐ ABOS-এর তালিকার ছাঁচ — শাখা, পথ, চালু ধরে গোনা ছাঁকনি ([[Panel::of()]]); নাগালের দেয়াল (`inReach`) base-এ
-        $set = new \App\Core\ListFilter\FilterSet([
-            \App\Modules\Restaurant\Support\RestaurantLists::choice('branch', __('restaurant::cards.branch'), ['all' => __('restaurant::cards.all_branches')] + $branches->mapWithKeys(fn ($b) => [(string) $b->id => $b->name()])->all(),
-                'branch_id', 'teal', '🏬', fn ($w, string $v) => $v === 'all' ? $w->whereNull('branch_id') : $w->where('branch_id', (int) $v)),
-            \App\Modules\Restaurant\Support\RestaurantLists::choice('channel', __('restaurant::cards.channel'), collect(MenuCard::CHANNELS)->mapWithKeys(fn ($c) => [$c => __('restaurant::cards.channel_'.$c)])->all(), 'channel', 'blue', '◆'),
-            \App\Modules\Restaurant\Support\RestaurantLists::yesNo('active', __('restaurant::cards.active'), 'is_active'),
-        ]);
-        $base = fn () => MenuCard::query()->inReach()
-            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('code', 'like', '%'.$q.'%')->orWhere('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%')));
-        $query = $base()->withCount('items');
-        $set->apply($query, $request);
-        $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($query, $request, ['code' => fn ($w) => $w->orderBy('sort')->orderBy('code'), 'name' => fn ($w) => $w->orderBy('name_en'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
-        $cards = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $list = MenuCard::query()->inReach()->with('branch')->withCount('items')
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('code', 'like', '%'.$q.'%')
+                ->orWhere('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%')));
+        ListSort::apply($list, $request, RestaurantListFilters::CARD_SORTS);
+        $filters = RestaurantListFilters::cards();
+        $whole = clone $list;
+        $filters->apply($list, $request);
+        $rows = $list->paginate(PerPage::of())->withQueryString();
         $now = now();
 
         return view('restaurant::cards.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'cards' => $cards,
-            'sort' => $sort,
-            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
-            'openNow' => $cards->getCollection()->filter(fn (MenuCard $c) => $c->isOpenAt($now))->pluck('id')->all(),
-            'branches' => $branches,
-            'channels' => MenuCard::CHANNELS,
+            'rows' => $rows,
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
+            'sortOptions' => ListSort::labels(array_keys(RestaurantListFilters::CARD_SORTS)),
+            'q' => $q,
+            'openNow' => $rows->getCollection()->filter(fn (MenuCard $c) => $c->isOpenAt($now))->pluck('id')->all(),
             'canManage' => (bool) $request->user()?->can('restaurant.card.manage'),
         ]);
+    }
+
+    public function create(Request $request): View
+    {
+        return $this->form($request, new MenuCard(['channel' => 'all', 'days' => '1234567', 'sort' => 0, 'is_active' => true]));
+    }
+
+    public function edit(Request $request, int $card): View
+    {
+        return $this->form($request, MenuCard::query()->inReach()->findOrFail($card));
+    }
+
+    public function toggle(int $card): RedirectResponse
+    {
+        $row = MenuCard::query()->inReach()->findOrFail($card);
+        $row->update(['is_active' => ! $row->is_active]);
+
+        return back()->with('status', __('restaurant::cards.saved'));
     }
 
     public function show(Request $request, int $card): View
     {
         $row = MenuCard::query()->inReach()->findOrFail($card);
-
         $q = trim((string) $request->query('q', ''));
+        // ⓘ the card's dishes as a house list (CO, 19 Dec 2026): section and "available" facets, search on the product, sort, pages
+        $list = MenuCardItem::query()->where('menu_card_id', $row->id)->with('product')
+            ->when($q !== '', fn ($w) => $w->whereHas('product', fn ($p) => $p->where(fn ($x) => $x->where('code', 'like', '%'.$q.'%')
+                ->orWhere('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%'))));
+        ListSort::apply($list, $request, RestaurantListFilters::ITEM_SORTS);
         $sections = MenuCardItem::query()->where('menu_card_id', $row->id)->whereNotNull('section')->distinct()->orderBy('section')->pluck('section')->all();
-        // ⭐ কার্ডের পদ — ABOS-এর তালিকার ছাঁচ: অংশ আর "পাওয়া যায়" ধরে গোনা ছাঁকনি ([[Panel::of()]])
-        $set = new \App\Core\ListFilter\FilterSet([
-            \App\Modules\Restaurant\Support\RestaurantLists::choice('section', __('restaurant::cards.section'), array_combine($sections, $sections) ?: [], 'section', 'teal', '▦'),
-            \App\Modules\Restaurant\Support\RestaurantLists::yesNo('available', __('restaurant::cards.available'), 'is_available'),
-        ]);
-        $base = fn () => MenuCardItem::query()->where('menu_card_id', $row->id)
-            ->when($q !== '', fn ($w) => $w->whereHas('product', fn ($p) => $p->where('code', 'like', '%'.$q.'%')->orWhere('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%')));
-        $items = $base()->with('product');
-        $set->apply($items, $request);
-        $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($items, $request, ['code' => fn ($w) => $w->orderBy('section')->orderBy('sort')->orderBy('id'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
+        $filters = RestaurantListFilters::cardItems($sections);
+        $whole = clone $list;
+        $filters->apply($list, $request);
 
         return view('restaurant::cards.show', [
             'menu' => $this->menu->forUser($request->user()),
             'card' => $row,
-            'sort' => $sort,
-            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
-            'items' => $items->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'items' => $list->paginate(PerPage::of())->withQueryString(),
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
+            'sortOptions' => ListSort::labels(array_keys(RestaurantListFilters::ITEM_SORTS)),
+            'q' => $q,
             'products' => Product::query()->active()->orderBy('code')->limit(800)->get(['id', 'code', 'name_en', 'name_bn', 'sale_price']),
+            // ⓘ blank dish rows to fill - "more rows" asks for 5 more each time (no script; the page itself grows)
+            'blankRows' => min(self::MAX_ADD_ROWS, max(self::ADD_ROWS, (int) $request->query('rows', 0), count((array) $request->old('items', [])))),
             'canManage' => (bool) $request->user()?->can('restaurant.card.manage'),
             'canServe' => (bool) $request->user()?->can('restaurant.order.manage'),
         ]);
@@ -108,33 +129,67 @@ final class MenuCardController implements HasMiddleware
         $row = MenuCard::query()->inReach()->findOrFail($card);
         $row->update($this->validated($request, $row) + ['is_active' => $request->boolean('is_active')]);
 
-        return redirect()->route('restaurant.card.index')->with('status', __('restaurant::cards.saved'));
+        return redirect()->route('restaurant.card.show', $row->id)->with('status', __('restaurant::cards.saved'));
     }
 
+    /**
+     * Dishes onto a card - one (`product`) or many at once (`items[n][product|section|price]`, blank rows skipped).
+     * All rows are checked first; one bad row adds nothing and names its own row.
+     */
     public function addItem(Request $request, int $card): RedirectResponse
     {
         $row = MenuCard::query()->inReach()->findOrFail($card);
-        $data = $request->validate([
-            'product' => ['required', 'string', 'max:80'],
-            'section' => ['nullable', 'string', 'max:40'],
-            'price' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
-        ]);
-
-        $code = trim(explode(' · ', (string) $data['product'])[0]);
-        $product = Product::query()->where('code', $code)->first();
-        if ($product === null) {
-            throw ValidationException::withMessages(['product' => __('restaurant::cards.no_product')]);
-        }
-        if (MenuCardItem::query()->where('menu_card_id', $row->id)->where('product_id', $product->id)->exists()) {
-            throw ValidationException::withMessages(['product' => __('restaurant::cards.already_on')]);
+        $many = $request->has('items');
+        $rows = $many
+            ? array_filter((array) $request->input('items', []), fn ($r) => is_array($r) && filled($r['product'] ?? null))
+            : [0 => ['product' => $request->input('product'), 'section' => $request->input('section'), 'price' => $request->input('price')]];
+        if ($rows === []) {
+            throw ValidationException::withMessages(['items' => __('restaurant::cards.no_rows')]);
         }
 
-        MenuCardItem::query()->create(['company_id' => CompanyContext::id(), 'menu_card_id' => $row->id, 'product_id' => $product->id,
-            'section' => filled($data['section'] ?? null) ? trim((string) $data['section']) : null,
-            'price' => filled($data['price'] ?? null) ? (string) $data['price'] : null, 'is_available' => true,
-            'sort' => (int) MenuCardItem::query()->where('menu_card_id', $row->id)->max('sort') + 1]);
+        $key = fn (int|string $n, string $f) => $many ? 'items.'.$n.'.'.$f : $f;
+        $rules = [];
+        foreach (array_keys($rows) as $n) {
+            $rules[$key($n, 'product')] = ['required', 'string', 'max:80'];
+            $rules[$key($n, 'section')] = ['nullable', 'string', 'max:40'];
+            $rules[$key($n, 'price')] = ['nullable', 'numeric', 'min:0', 'max:99999999'];
+        }
+        $request->validate($rules);
 
-        return redirect()->route('restaurant.card.show', $row->id)->with('status', __('restaurant::cards.item_added'));
+        $already = MenuCardItem::query()->where('menu_card_id', $row->id)->pluck('product_id')->all();
+        $picked = [];
+        $errors = [];
+        foreach ($rows as $n => $r) {
+            $code = trim(explode(' · ', (string) $r['product'])[0]);
+            $product = Product::query()->where('code', $code)->first();
+            if ($product === null) {
+                $errors[$key($n, 'product')] = __('restaurant::cards.no_product');
+            } elseif (in_array($product->id, $already, true) || in_array($product->id, $picked, true)) {
+                $errors[$key($n, 'product')] = __('restaurant::cards.already_on');
+            } else {
+                $picked[$n] = $product->id;
+            }
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        $sort = (int) MenuCardItem::query()->where('menu_card_id', $row->id)->max('sort');
+        foreach ($rows as $n => $r) {
+            MenuCardItem::query()->create(['company_id' => CompanyContext::id(), 'menu_card_id' => $row->id, 'product_id' => $picked[$n],
+                'section' => filled($r['section'] ?? null) ? trim((string) $r['section']) : null,
+                'price' => filled($r['price'] ?? null) ? (string) $r['price'] : null, 'is_available' => true, 'sort' => ++$sort]);
+        }
+
+        return redirect()->route('restaurant.card.show', $row->id)
+            ->with('status', trans_choice('restaurant::cards.items_added', count($rows), ['count' => count($rows)]));
+    }
+
+    public function editItem(Request $request, int $item): View
+    {
+        $row = MenuCardItem::query()->whereHas('card', fn ($q) => $q->inReach())->with(['product', 'card'])->findOrFail($item);
+
+        return view('restaurant::cards.item-form', ['menu' => $this->menu->forUser($request->user()), 'item' => $row]);
     }
 
     public function updateItem(Request $request, int $item): RedirectResponse
@@ -167,6 +222,16 @@ final class MenuCardController implements HasMiddleware
         $row->update(['is_available' => ! $row->is_available]);
 
         return back()->with('status', __($row->is_available ? 'restaurant::cards.back_on' : 'restaurant::cards.sold_out'));
+    }
+
+    private function form(Request $request, MenuCard $card): View
+    {
+        return view('restaurant::cards.form', [
+            'menu' => $this->menu->forUser($request->user()),
+            'card' => $card,
+            'branches' => RestaurantBranch::reachable(),
+            'channels' => MenuCard::CHANNELS,
+        ]);
     }
 
     /** @return array<string, mixed> */
