@@ -21,6 +21,11 @@ final class NoOnlineMoneyBooks implements OnlineMoneyBooks
         throw new LogicException('No books: the accounts module is not installed.');
     }
 
+    public function cashAccountId(): ?int
+    {
+        return null;
+    }
+
     public function receipt(array $head, int $moneyAccountId, string $amount, string $narration): Model
     {
         throw new LogicException('No books: the accounts module is not installed.');

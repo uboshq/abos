@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Demo;
 
 use App\Core\Contracts\CustomerByPhone;
+use App\Core\Contracts\OnlineMoneyBooks;
 use App\Core\Engines\Approval\HeldForApproval;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
@@ -46,6 +47,8 @@ use App\Modules\Sales\Services\DeliveryChallanService;
 use App\Modules\Sales\Services\SalesInvoiceService;
 use App\Modules\Sales\Services\SalesReturnService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * A sample online shop in a DEMO company (CO, 19 Dec 2026): one live shop with 20 listings, a hub with an own rider,
@@ -104,6 +107,8 @@ final class CommerceDemoSeeder
 
     /** orders left waiting for a signature the company asks for */
     private int $held = 0;
+
+    private int $stuck = 0;
 
     private Storefront $shop;
 
@@ -167,7 +172,7 @@ final class CommerceDemoSeeder
             $flash = $this->flashSale();
             $this->settings->set(self::MARK, now()->toIso8601String());
 
-            return ['done' => true, 'listings' => $listings, 'orders' => $orders, 'flash' => $flash, 'held' => $this->held];
+            return ['done' => true, 'listings' => $listings, 'orders' => $orders, 'flash' => $flash, 'held' => $this->held, 'stuck' => $this->stuck];
         });
     }
 
@@ -240,12 +245,16 @@ final class CommerceDemoSeeder
             ['company_id' => $company->id, 'phone' => $this->phone('01715550799'), 'pay_per_drop' => '40', 'is_active' => true]);
         // ⓘ রাইডারের নগদ বসে কোম্পানির চালু নগদ পদ্ধতির খাতে — কমার্স হিসাব মডিউলের ভেতরে হাত দেয় না (depends_on-এ নেই; ba1 লাল, 20 Dec 2026);
         //   নগদ পদ্ধতি না থাকলে নিজের কুরিয়ার বসে না, ডেমো তবু চলে
-        $cash = PaymentMethod::query()->where('kind', 'cash')->where('is_active', true)->whereNotNull('account_id')->orderBy('id')->first();
-        if ($cash !== null && ! CourierAccount::query()->where('courier', 'own')->where('is_active', true)->exists()) {
+        // ⓘ a new company's cash method has no account yet (the demo businesses, 20 Dec 2026) - the books then name their cash in hand
+        $books = app(OnlineMoneyBooks::class);
+        $cashAccount = PaymentMethod::query()->where('kind', 'cash')->where('is_active', true)->whereNotNull('account_id')->orderBy('id')->value('account_id')
+            ?? ($books->isAvailable() ? $books->cashAccountId() : null);
+        if ($cashAccount !== null && ! CourierAccount::query()->where('courier', 'own')->where('is_active', true)->exists()) {
             $method = PaymentMethod::query()->firstOrCreate(['code' => 'DEMO-RIDER'],
-                ['name_en' => 'Rider cash (demo)', 'kind' => 'cash', 'account_id' => $cash->account_id, 'is_active' => true]);
-            CourierAccount::query()->create(['company_id' => $company->id, 'courier' => 'own', 'payment_method_id' => $method->id,
-                'sandbox' => false, 'is_active' => true, 'hook_token' => bin2hex(random_bytes(20)), 'credentials' => [], 'created_by' => auth()->id()]);
+                ['name_en' => 'Rider cash (demo)', 'kind' => 'cash', 'account_id' => (int) $cashAccount, 'is_active' => true]);
+            // the couriers page's own write (CourierController::save): one row per company and courier
+            CourierAccount::query()->updateOrCreate(['company_id' => $company->id, 'courier' => 'own'], ['payment_method_id' => $method->id,
+                'credentials' => [], 'hook_token' => Str::random(40), 'sandbox' => false, 'is_active' => true, 'created_by' => auth()->id()]);
         }
     }
 
@@ -272,6 +281,10 @@ final class CommerceDemoSeeder
                 // the company signs this paper (a challan, a bill, a return): the order waits for that signature, as it would on
                 // the screen - a real state worth showing; nothing is signed for anyone here (CO, 19 Dec 2026)
                 $this->held++;
+            } catch (ValidationException) {
+                // ⓘ a step this company refuses (e.g. no own courier yet): the order stays where it got to - one order no longer
+                //   takes the whole sample shop back with it (demo businesses, 20 Dec 2026)
+                $this->stuck++;
             }
         }
 

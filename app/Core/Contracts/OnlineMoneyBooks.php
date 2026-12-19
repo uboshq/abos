@@ -22,6 +22,12 @@ interface OnlineMoneyBooks
     /** ⛔ টাকার খাত (নগদ/ব্যাংক/MFS) না হলে ValidationException `payment_method_id`-এ */
     public function assertMoneyAccount(int $accountId): void;
 
+    /**
+     * ⓘ The company's cash-in-hand account (the first active one under cash in hand), null when there is none - for a new
+     *   company whose cash payment method has no account yet (the demo businesses, 20 Dec 2026).
+     */
+    public function cashAccountId(): ?int;
+
     /** রসিদ: টাকার খাত ডেবিট, গ্রাহকের পাওনা ক্রেডিট — বসানো ভাউচার ফেরায় */
     public function receipt(array $head, int $moneyAccountId, string $amount, string $narration): Model;
 
