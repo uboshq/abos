@@ -15,7 +15,6 @@ use App\Modules\Beauty\Support\OtherModules;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Promotion\Models\Promotion;
 use App\Modules\Promotion\Models\PromotionCoupon;
-use App\Modules\Promotion\Services\CouponDesk;
 use App\Modules\Promotion\Support\PromotionStatus;
 use App\Modules\Promotion\Support\PromotionType;
 use Carbon\CarbonImmutable;
@@ -287,9 +286,7 @@ final class BeautyOffers
         }
 
         try {
-            return app(CouponDesk::class)->issue($offer, 1, null, [
-                'max_uses' => 1, 'max_uses_per_customer' => 1, 'customer_id' => $customerId, 'valid_from' => $start, 'valid_to' => $end,
-            ])->first();
+            return app(OfferCoupons::class)->issue($offer, $customerId, $start, $end);
         } catch (ValidationException $e) {
             report($e);
 

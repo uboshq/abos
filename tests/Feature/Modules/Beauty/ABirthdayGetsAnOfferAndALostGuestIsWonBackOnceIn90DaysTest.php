@@ -19,7 +19,18 @@ use App\Modules\Beauty\Models\AppointmentLine;
 use App\Modules\Beauty\Models\RetentionOffer;
 use App\Modules\Beauty\Models\Service;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Beauty\Retention\OfferCoupons;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\Promotion\Models\Promotion;
+use App\Modules\Promotion\Models\PromotionBenefit;
+use App\Modules\Promotion\Models\PromotionCoupon;
+use App\Modules\Promotion\Services\CouponDesk;
+use App\Modules\Promotion\Support\BenefitKind;
+use App\Modules\Promotion\Support\PromotionCombines;
+use App\Modules\Promotion\Support\PromotionStatus;
+use App\Modules\Promotion\Support\PromotionType;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -111,6 +122,85 @@ final class ABirthdayGetsAnOfferAndALostGuestIsWonBackOnceIn90DaysTest extends T
         $this->assertSame(RetentionOffer::BIRTHDAY, $offer->occasion);
         $this->assertSame(10, $offer->percent);
         $this->assertSame($birthday->addDays(14)->toDateString(), $offer->valid_to->toDateString(), 'runs 14 days past the birthday');
+    }
+
+    public function test_a_coupon_offer_gives_each_guest_a_personal_single_use_coupon_and_falls_back_to_the_percent(): void
+    {
+        app(SettingsService::class)->set('promotion.enabled', true);
+        $noon = CarbonImmutable::today()->setTime(12, 0);
+        $birthday = $noon->startOfDay()->addDays(3);
+        $rina = $this->guest('01719000581', 'Rina OFR', true);
+        $rina->forceFill(['birth_date' => $birthday->subYears(30)->toDateString()])->save();
+        $this->visit($rina, $noon->subDays(20));
+
+        $offer = new Promotion(['name_en' => 'Birthday OFR', 'starts_on' => Carbon::today()->subDay(), 'ends_on' => Carbon::today()->addDays(10)]);
+        $offer->code = 'BDAY-OFR';
+        $offer->type = PromotionType::COUPON;
+        $offer->status = PromotionStatus::ACTIVE;
+        $offer->combines = PromotionCombines::BEST;
+        $offer->created_by = $this->owner->id;
+        $offer->save();
+        PromotionBenefit::query()->create(['promotion_id' => $offer->id, 'kind' => BenefitKind::AMOUNT, 'amount' => '100']);
+
+        app(SettingsService::class)->set('beauty.offer.greet.on', true);
+        app(SettingsService::class)->set('beauty.offer.greet.coupon', 'BDAY-OFR');
+        $engine = app(RetentionEngine::class);
+        $this->assertSame(['sent' => 1], $engine->run(RetentionEngine::OFFER, $noon), 'a coupon alone is enough of an offer');
+
+        $sent = RetentionOffer::query()->sole();
+        $this->assertNotNull($sent->coupon_id);
+        $this->assertSame(0, $sent->percent);
+        $coupon = PromotionCoupon::query()->findOrFail($sent->coupon_id);
+        $this->assertSame((int) $rina->id, (int) $coupon->customer_id, '⛔ the coupon is bound to the guest');
+        $this->assertSame(1, (int) $coupon->max_uses);
+        $this->assertSame((int) $offer->id, (int) $coupon->promotion_id);
+        $this->assertLessThanOrEqual($offer->ends_on->toDateString(), $coupon->valid_to->toDateString(), 'never past the offer');
+        $this->assertSame($coupon->valid_to->toDateString(), $sent->valid_to->toDateString(), 'the SMS says the coupon\'s own last day');
+        $this->assertStringContainsString((string) $coupon->code, (string) SmsOutbox::query()->where('source', 'ret.'.RetentionEngine::OFFER)->sole()->body);
+
+        $product = Product::query()->orderBy('id')->firstOrFail();
+        $line = fn (int $customer): array => ['product_id' => $product->id, 'qty' => '1', 'value' => '1000', 'customer_id' => $customer];
+        $other = $this->guest('01719000582', 'Other OFR', false);
+        try {
+            app(CouponDesk::class)->redeem((string) $coupon->code, $line((int) $other->id), 'sales_invoice', 99001);
+            $this->fail('⛔ another guest used the personal coupon');
+        } catch (ValidationException) {
+        }
+        app(CouponDesk::class)->redeem((string) $coupon->code, $line((int) $rina->id), 'sales_invoice', 99002);
+        try {
+            app(CouponDesk::class)->redeem((string) $coupon->code, $line((int) $rina->id), 'sales_invoice', 99003);
+            $this->fail('⛔ the coupon worked twice');
+        } catch (ValidationException) {
+        }
+        $this->assertSame(1, (int) $coupon->fresh()->used_count);
+        $this->get(route('beauty.offer.index'))->assertOk()->assertSee(__('beauty::retention.offer.used'));
+
+        // ⓘ কুপন দেওয়া গেল না (Promotion-এর "না") — শতাংশ থাকলে শতাংশেই যায়, কুপন ছাড়া
+        $mina = $this->guest('01719000583', 'Mina OFR', true);
+        $mina->forceFill(['birth_date' => $birthday->subYears(25)->toDateString()])->save();
+        $this->visit($mina, $noon->subDays(20));
+        app(SettingsService::class)->set('beauty.offer.greet.percent', 10);
+        $this->app->instance(OfferCoupons::class, new class extends OfferCoupons
+        {
+            public function issue(Promotion $offer, int $customerId, string $from, string $to): ?PromotionCoupon
+            {
+                throw ValidationException::withMessages(['coupon' => 'refused']);
+            }
+        });
+        $this->assertSame(['already' => 1, 'sent' => 1], $engine->run(RetentionEngine::OFFER, $noon->addHour()), 'Rina already had hers this year');
+        $fallback = RetentionOffer::query()->where('customer_id', $mina->id)->sole();
+        $this->assertNull($fallback->coupon_id);
+        $this->assertSame(10, $fallback->percent);
+        $this->assertSame(1, PromotionCoupon::query()->where('promotion_id', $offer->id)->count(), 'no coupon was made for her');
+        $this->assertStringContainsString('10%', (string) SmsOutbox::query()->where('source', 'ret.'.RetentionEngine::OFFER)->latest('id')->value('body'));
+
+        // ⓘ শতাংশও না থাকলে অফারই নয় — যায় না, কারণ 'skipped'
+        $tina = $this->guest('01719000584', 'Tina OFR', true);
+        $tina->forceFill(['birth_date' => $birthday->subYears(22)->toDateString()])->save();
+        $this->visit($tina, $noon->subDays(20));
+        app(SettingsService::class)->set('beauty.offer.greet.percent', 0);
+        $this->assertSame(['already' => 2, 'skipped' => 1], $engine->run(RetentionEngine::OFFER, $noon->addHours(2)));
+        $this->assertSame(0, RetentionOffer::query()->where('customer_id', $tina->id)->count());
     }
 
     public function test_a_lost_guest_picked_from_the_list_gets_one_offer_in_90_days_and_booking_counts_as_came_back(): void
