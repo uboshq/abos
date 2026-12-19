@@ -341,7 +341,8 @@ class TwoReceptionistsGaveTheSameChairTest extends TestCase
 
         $series = DB::table('bw_appointments')->where('series_key', 'desk:'.substr(hash('sha256', 'regular-1'), 0, 32))->orderBy('starts_at')->pluck('starts_at')->map(fn ($v) => (string) $v)->all();
         $this->assertSame(['2028-03-06 05:00:00', '2028-05-01 05:00:00'], $series);
-        $this->assertStringContainsString('03 Apr', (string) session('saved'));
+        // ⓘ মাসের নাম পাঠকের ভাষায় (translatedFormat) — bn-এ "03 এপ্রিল"
+        $this->assertStringContainsString(\Carbon\CarbonImmutable::parse('2028-04-03')->translatedFormat('d M'), (string) session('saved'));
 
         // ⛔ একই ফর্ম দুবার — নতুন কিছু নয়
         $this->post(route('beauty.booking.store'), ['service_id' => $cut->id, 'professional_id' => $pro->id, 'starts_at' => '2028-03-06T11:00:00+06:00',

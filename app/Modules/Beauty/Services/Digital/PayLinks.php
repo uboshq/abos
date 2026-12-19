@@ -116,7 +116,7 @@ final class PayLinks
         }
 
         $token = Str::random(40);
-        $link = PayLink::query()->create([
+        $link = PayLink::query()->forceCreate([
             'company_id' => $appointment->company_id,
             'branch_id' => $appointment->branch_id,
             'appointment_id' => $appointment->id,
@@ -146,7 +146,7 @@ final class PayLinks
         }
 
         $token = Str::random(40);
-        $link = PayLink::query()->create([
+        $link = PayLink::query()->forceCreate([
             'company_id' => $order->company_id,
             'branch_id' => $order->branch_id,
             'appointment_id' => null,
@@ -200,7 +200,7 @@ final class PayLinks
                 throw ValidationException::withMessages(['gateway' => __('beauty::pay.refuse.closed')]);
             }
 
-            return WebPayment::query()->create([
+            return WebPayment::query()->forceCreate([
                 'company_id' => $fresh->company_id,
                 'pay_link_id' => $fresh->id,
                 'gateway_id' => $gatewayId,

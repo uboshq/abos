@@ -98,12 +98,15 @@ final class TheCounterKeepsWhoDidTheWorkTest extends TestCase
             $lines[] = ['product_id' => $line->product_id, 'qty' => '1', 'rate' => (string) $line->rate];
             $total = bcadd($total, (string) $line->rate, 4);
         }
+        // ⓘ ভুল হলে আসল কারণটাই দেখাক (500 বা অন্য পথে থামলেও) — Mac রান bq1-এ কেবল "খসড়া রয়ে গেল" দেখা গিয়েছিল
+        $this->withoutExceptionHandling();
         $this->post(route('sales.pos.checkout'), [
             'resumed_invoice_id' => $invoice->id,
             'warehouse_id' => $this->warehouse,
             'paid' => $total,
             'lines' => $lines,
-        ])->assertSessionHasNoErrors();
+        ])->assertSessionHasNoErrors()->assertSessionHas('saved');
+        $this->withExceptionHandling();
 
         $done = $invoice->fresh();
         $this->assertContains($done->status, DocumentStatus::POSTED, 'বিল নিশ্চিত');
