@@ -1,4 +1,25 @@
 {{-- ⭐ দোকানের নিজের পাতা — তালিকা আর ফর্ম ([[ContentPageController]]) --}}
+@php
+    use App\Modules\Commerce\Support\CommerceRowMenu;
+    use Illuminate\Support\HtmlString;
+
+    $address = fn ($p) => $p->is_published && $p->storefront ? route('commerce.storefront.page', [$p->storefront->public_id, $p->slug]) : null;
+    $state = fn ($p) => ($p->is_published ? __('commerce::content.published') : __('commerce::content.draft')).($p->in_footer ? ' · '.__('commerce::content.in_footer') : '');
+    $columns = [
+        ['key' => 'title_en', 'label' => __('commerce::content.col.title'), 'width' => '14rem',
+         'render' => fn ($p) => new HtmlString(e($p->title_en).($p->title_bn ? '<br><span class="text-xs text-(--color-ink-muted)">'.e($p->title_bn).'</span>' : ''))],
+        ['key' => 'shop', 'label' => __('commerce::content.col.shop'), 'width' => '7rem', 'render' => fn ($p) => $p->storefront?->code],
+        ['key' => 'slug', 'label' => __('commerce::content.col.address'), 'width' => '12rem', 'render' => fn ($p) => $address($p)
+            ? new HtmlString('<a href="'.e($address($p)).'" class="underline" target="_blank" rel="noopener">/page/'.e($p->slug).'</a>')
+            : '/page/'.$p->slug],
+        ['key' => 'state', 'label' => __('commerce::content.col.state'), 'width' => '11rem', 'render' => $state],
+    ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $rowMenu = fn ($p) => CommerceRowMenu::menu((string) $p->title_en, $state($p), null, (string) $p->slug, [
+        $canManage ? ['label' => __('commerce::content.edit'), 'icon' => 'edit', 'url' => route('commerce.content.index', ['edit' => $p->id])] : null,
+        $address($p) ? ['label' => '/page/'.$p->slug, 'icon' => 'eye', 'url' => $address($p), 'blank' => true] : null,
+    ]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('commerce::content.list_title') }}</x-slot:title>
 
@@ -9,44 +30,16 @@
 
         <x-ui.errors />
 
-        <section data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            @if ($rows->isEmpty())
-                <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::content.none') }}</p>
-            @else
-                <table class="ui-grid">
-                    <thead>
-                        <tr>
-                            <th scope="col">{{ __('commerce::content.col.title') }}</th>
-                            <th scope="col">{{ __('commerce::content.col.shop') }}</th>
-                            <th scope="col">{{ __('commerce::content.col.address') }}</th>
-                            <th scope="col">{{ __('commerce::content.col.state') }}</th>
-                            @if ($canManage)<th scope="col"><span class="sr-only">{{ __('commerce::content.edit') }}</span></th>@endif
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($rows as $p)
-                            <tr>
-                                <td>{{ $p->title_en }}@if ($p->title_bn)<br><span class="text-xs text-(--color-ink-muted)">{{ $p->title_bn }}</span>@endif</td>
-                                <td>{{ $p->storefront?->code }}</td>
-                                <td>
-                                    @if ($p->is_published && $p->storefront)
-                                        <a href="{{ route('commerce.storefront.page', [$p->storefront->public_id, $p->slug]) }}" class="underline" target="_blank" rel="noopener">/page/{{ $p->slug }}</a>
-                                    @else
-                                        /page/{{ $p->slug }}
-                                    @endif
-                                </td>
-                                <td>{{ $p->is_published ? __('commerce::content.published') : __('commerce::content.draft') }}@if ($p->in_footer) · {{ __('commerce::content.in_footer') }}@endif</td>
-                                @if ($canManage)
-                                    <td><a href="{{ route('commerce.content.index', ['edit' => $p->id]) }}" class="underline">{{ __('commerce::content.edit') }}</a></td>
-                                @endif
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-                {{ $rows->links() }}
-                <x-ui.list-totals :rows="$rows" />
-            @endif
-        </section>
+        <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+        <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::content.list_title')" :count="(string) $rows->total()" :columns="$columns" />
+            </form>
+            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::content.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+            <x-ui.list-totals :rows="$rows" />
+            <x-ui.pager :rows="$rows" />
+        </div>
+        </x-ui.filter-layout>
 
         @if ($canManage)
             <section data-boxed aria-labelledby="content-form-h" class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

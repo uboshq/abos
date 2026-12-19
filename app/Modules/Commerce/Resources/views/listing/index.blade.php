@@ -46,6 +46,12 @@
         $columns[] = ['key' => 'related', 'label' => __('commerce::related.column'), 'width' => '14rem',
          'render' => fn ($p) => $listed->has($p->id) ? view('commerce::listing.partials.related', ['row' => $listed->get($p->id)]) : '—'];
     }
+    // ⭐ দোকান আর "কোনগুলো" — আগে টুলবারের দুটো বাছাই, এখন ছাঁকনির প্যানেলে (একই `shop`, `only`)
+    $facetPanel = \App\Core\ListFilter\Facets::panel($shop === null ? [] : [
+        \App\Core\ListFilter\Facets::one('shop', __('commerce::listing.field.shop'), $shops->mapWithKeys(fn ($one) => [(string) $one->id => $one->code.' · '.$one->name()])->all(), (string) $shop->id),
+        \App\Core\ListFilter\Facets::pick('only', __('commerce::listing.field.show'),
+            ['listed' => __('commerce::listing.only.listed'), 'not_listed' => __('commerce::listing.only.not_listed')], __('commerce::listing.only.all')),
+    ]);
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -67,34 +73,15 @@
             @endcan
         </div>
     @else
+        <x-ui.filter-layout :filters="$facetPanel" form="list-form">
         <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             <form id="list-form" method="GET" class="contents">
                 <x-ui.toolbar :title="__('commerce::menu.online_products')"
                     :count="trans_choice('commerce::listing.count', $products->total(), ['count' => $products->total()])"
                     :columns="$columns"
                     :search-placeholder="__('commerce::listing.search')"
-                    view>
-                    <x-slot:actions>
-                        <label class="flex items-center gap-2 text-sm">
-                            <span>{{ __('commerce::listing.field.shop') }}</span>
-                            <select name="shop" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm">
-                                @foreach ($shops as $one)
-                                    <option value="{{ $one->id }}" @selected($one->id === $shop->id)>{{ $one->code }} · {{ $one->name() }}</option>
-                                @endforeach
-                            </select>
-                        </label>
-                        <label class="flex items-center gap-2 text-sm">
-                            <span>{{ __('commerce::listing.field.show') }}</span>
-                            <select name="only" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm">
-                                <option value="" @selected(! $only)>{{ __('commerce::listing.only.all') }}</option>
-                                <option value="listed" @selected($only === 'listed')>{{ __('commerce::listing.only.listed') }}</option>
-                                <option value="not_listed" @selected($only === 'not_listed')>{{ __('commerce::listing.only.not_listed') }}</option>
-                            </select>
-                        </label>
-                        {{-- ⓘ CSP-তে inline onchange চলে না — তাই বাছাইয়ের পরে একটা বোতাম --}}
-                        <x-ui.button type="submit" tone="secondary">{{ __('commerce::listing.show_button') }}</x-ui.button>
-                    </x-slot:actions>
-                </x-ui.toolbar>
+                    :facets="$facetPanel"
+                    view />
             </form>
 
             <x-ui.table
@@ -109,5 +96,6 @@
             <x-ui.list-totals :rows="$products" :grand="$grand ?? []" :columns="$columns" />
             <x-ui.pager :rows="$products" />
         </div>
+        </x-ui.filter-layout>
     @endif
 </x-layouts.app>
