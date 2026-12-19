@@ -51,6 +51,23 @@ final class BeautyDemo extends Command
             return self::FAILURE;
         }
 
+        /*
+         * ⛔ বিউটি বন্ধ কোম্পানিতে নমুনা নয় — বিক্রির দাম-নিয়ম তখন বিউটিকে জিজ্ঞেস করে না ([[\App\Core\Services\PricedBillsBook]]),
+         *   তাই প্যাকেজ/সদস্যের ০ দামের বিল মাঝপথে "দর সরে গেছে" বলে থামত (Mac রান bq3 #11)। একই প্রশ্ন, একই উত্তর: সুইচ আর লাইসেন্স।
+         */
+        $beautyOn = CompanyContext::forCompany((int) $company->id, function () use ($company): bool {
+            CompanyContext::set((int) $company->id, $company->defaultBranch()?->id);
+            $module = app(\App\Core\Module\ModuleRegistry::class)->get('beauty');
+
+            return $module !== null && app(\App\Core\Services\MenuSwitches::class)->moduleIsOn(app(\App\Core\Services\SettingsService::class), $module)
+                && app(\App\Core\Licence\LicensedModules::class)->covers('beauty');
+        });
+        if (! $beautyOn) {
+            $this->error('Refused: Beauty is switched off in '.$code.' — switch Beauty on for this company first (বিউটি চালু করুন), then run the sample salon.');
+
+            return self::FAILURE;
+        }
+
         Auth::setUser($user);
         $result = CompanyContext::forCompany((int) $company->id, function () use ($company, $seeder, $user): array {
             CompanyContext::set((int) $company->id, $company->defaultBranch()?->id);
