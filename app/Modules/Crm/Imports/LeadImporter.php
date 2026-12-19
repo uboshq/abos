@@ -20,9 +20,14 @@ use LogicException;
  *   তাই নম্বর, বণ্টনের নিয়ম, স্কোর আর নিয়মে চলা কাজ হাতে লেখা লিডের মতোই চলে।
  * ⓘ গ্রাহক ইমপোর্ট এখানে নয় — Customer মডিউলের নিজেরটাই ([[CustomerImporter]])।
  * ⛔ একই মোবাইল বা মেইলের খোলা লিড থাকলে সারিটা ভুল দেখায় — দুবার বসলে দুজন কর্মী একই দোকানে ফোন করতেন।
+ * ⭐ ষষ্ঠ তালিকা ৫০: মিল ৪৬-এর চাবিতে (শেষ ১০ অঙ্ক, শাখার ভেতরে), একই ফাইলের আগের সারির সাথেও; মালিক না দিলে বণ্টনের
+ *   নিয়ম (৪৭-এর মতো, LeadService → LeadWritten); ভুল সারির ফাইল আমদানির পাতা থেকে নামে ([[ImportRunner::errorRows()]])।
  */
 final class LeadImporter implements Importer, ImportNeedsKeys
 {
+    /** @var array<string, true> ⭐ ৫০ — একই ফাইলে আগে দেখা শাখা|মোবাইল/মেইল: একই মানুষ দুই সারিতে হলে দ্বিতীয়টা ভুল */
+    private array $seen = [];
+
     public function __construct(private readonly LeadService $leads) {}
 
     public static function requiredPermissions(): array
@@ -88,6 +93,18 @@ final class LeadImporter implements Importer, ImportNeedsKeys
         if (($phone !== null || $email !== null) && $branchId !== null && $this->openLead($phone, $email, $branchId)) {
             $errors[] = 'already an open lead with this phone or email';
         }
+        if ($branchId !== null && $errors === []) {
+            $keys = array_filter([self::tail($phone) !== null ? $branchId.'|p'.self::tail($phone) : null, $email !== null ? $branchId.'|e'.$email : null]);
+            foreach ($keys as $key) {
+                if (isset($this->seen[$key])) {
+                    $errors[] = 'the same phone or email is on an earlier row of this file';
+                    break;
+                }
+            }
+            foreach ($keys as $key) {
+                $this->seen[$key] = true;
+            }
+        }
 
         return $errors;
     }
@@ -112,6 +129,13 @@ final class LeadImporter implements Importer, ImportNeedsKeys
             'notes' => trim((string) ($row['notes'] ?? '')) ?: null,
             'branch_id' => $this->branchId($row),
         ], $actor);
+    }
+
+    private static function tail(?string $phone): ?string
+    {
+        $digits = $phone !== null ? (string) preg_replace('/\D+/', '', $phone) : '';
+
+        return strlen($digits) >= 10 ? substr($digits, -10) : null;
     }
 
     private function owner(string $email): ?User
@@ -147,6 +171,10 @@ final class LeadImporter implements Importer, ImportNeedsKeys
             ->where(function ($q) use ($phone, $email) {
                 if ($phone !== null) {
                     $q->orWhere('phone', $phone);
+                    /* ⭐ ৫০ — নকলের একই চাবি ([[LeadDuplicates]], ৪৬): মোবাইলের শেষ ১০ অঙ্ক */
+                    if (self::tail($phone) !== null) {
+                        $q->orWhere('phone', 'like', '%'.self::tail($phone));
+                    }
                 }
                 if ($email !== null) {
                     $q->orWhere('email', $email);

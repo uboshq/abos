@@ -54,7 +54,7 @@ final class ASellerWritesFromTheRecordAndSeesItReadTest extends TestCase
                 return $this->hasBox;
             }
 
-            public function send(User $user, string $to, string $subject, string $text, array $tracking = []): string
+            public function send(User $user, string $to, string $subject, string $text, array $tracking = [], ?string $fromBox = null): string
             {
                 $this->sent[] = compact('to', 'subject', 'text', 'tracking');
 
@@ -62,6 +62,16 @@ final class ASellerWritesFromTheRecordAndSeesItReadTest extends TestCase
             }
 
             public function canSendPromotions(): bool
+            {
+                return false;
+            }
+
+            public function sharedBoxes(): array
+            {
+                return [];
+            }
+
+            public function stopped(string $to): bool
             {
                 return false;
             }

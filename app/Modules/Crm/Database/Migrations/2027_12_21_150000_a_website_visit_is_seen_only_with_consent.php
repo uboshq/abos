@@ -18,8 +18,8 @@ return new class extends Migration
     {
         if (! Schema::hasColumn('crm_chat_widgets', 'track_on')) {
             Schema::table('crm_chat_widgets', function (Blueprint $table): void {
-                $table->boolean('track_on')->default(false)->after('bot_asks_phone');
-                $table->string('track_consent_text', 300)->nullable()->after('track_on');
+                $table->boolean('track_on')->default(false);
+                $table->string('track_consent_text', 300)->nullable();
             });
         }
 

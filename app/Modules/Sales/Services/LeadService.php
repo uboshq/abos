@@ -210,6 +210,15 @@ final class LeadService
                 ->whereNull('customer_id')
                 ->update(['customer_id' => $customer->id]);
 
+            /*
+             * ⭐ সপ্তম তালিকা ৪ — লিডের নিজস্ব ঘর গ্রাহকে আর লিডের সুযোগগুলোতে যায় (চাবি ও ধরন মিললে, খালি ঘরেই);
+             * ⓘ একই লেনদেনে, তাই রূপান্তর ফিরলে ঘরও ফেরে।
+             */
+            $fields = app(\App\Core\Services\CustomFieldService::class);
+            $fields->carry($locked, $customer);
+            Opportunity::query()->where('lead_id', $locked->id)->get()
+                ->each(fn (Opportunity $deal) => $fields->carry($locked, $deal));
+
             return $customer;
         });
     }

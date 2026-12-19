@@ -14,6 +14,13 @@
         </div>
     @endunless
 
+    @if ($stopped)
+        <div role="alert" data-unsubscribed
+             class="mb-4 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-sm text-(--color-badge-danger-ink)">
+            {{ __('crm::email.unsubscribed') }}
+        </div>
+    @endif
+
     @if ($templates->isNotEmpty())
         <nav class="mb-3 flex flex-wrap items-center gap-2 text-sm" aria-label="{{ __('crm::email.templates') }}">
             <span class="text-(--color-ink-muted)">{{ __('crm::email.use_template') }}</span>

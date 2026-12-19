@@ -203,13 +203,20 @@ final class WebForms
      */
     public function openLeadFor(int $companyId, ?string $phone, ?string $email, ?CarbonImmutable $now = null, ?int $branchId = null): ?Lead
     {
+        $digits = $phone !== null ? (string) preg_replace('/\D+/', '', $phone) : '';
+        $tail = strlen($digits) >= 10 ? substr($digits, -10) : null;
+
         return Lead::query()->withoutGlobalScopes()->where('company_id', $companyId)
             ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
             ->whereIn('status', [Lead::NEW, Lead::CONTACTED, Lead::QUALIFIED])
             ->where('created_at', '>=', ($now ?? CarbonImmutable::now())->subDays(self::DUPLICATE_DAYS))
-            ->where(function ($q) use ($phone, $email) {
+            ->where(function ($q) use ($phone, $email, $tail) {
                 if ($phone !== null) {
                     $q->orWhere('phone', $phone);
+                    /* ⭐ ৪৭ — নকলের একই চাবি ([[LeadDuplicates]]): মোবাইলের শেষ ১০ অঙ্ক, তাই "+880…" আর "0…" একই মানুষ */
+                    if ($tail !== null) {
+                        $q->orWhere('phone', 'like', '%'.$tail);
+                    }
                 }
                 if ($email !== null) {
                     $q->orWhere('email', $email);

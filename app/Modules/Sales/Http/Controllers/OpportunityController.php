@@ -62,6 +62,11 @@ class OpportunityController extends Controller implements HasMiddleware
                     ->orWhere('document_no', 'like', $like));
             })
             ->when($request->filled('stage'), fn ($q) => $q->where('stage_id', (int) $request->query('stage')))
+            // ⭐ CRM সপ্তম তালিকা ১ — হোমের ঘর থেকে আসা ছাঁকনি, সংখ্যার একই scope
+            ->when($request->boolean('overdue'), fn ($q) => $q->overdue(now()->toDateString()))
+            ->when($request->query('won') === 'month', fn ($q) => $q->wonBetween(now()->startOfMonth(), now()))
+            // ⭐ ৪৯ — নিজস্ব ঘরে ছাঁকা
+            ->tap(fn ($q) => app(\App\Core\Services\CustomFieldService::class)->filter($q, Opportunity::drillSourceType(), (array) $request->query('cf', [])))
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
             ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]));
 
@@ -109,7 +114,15 @@ class OpportunityController extends Controller implements HasMiddleware
     {
         [$data, $lines] = $this->validated($request);
 
+        $fields = app(\App\Core\Services\CustomFieldService::class);
+        $fields->check(Opportunity::drillSourceType(), (array) $request->input('custom', []));
         $opportunity = $this->opportunities->create($data, $lines, $request->user());
+        $fields->save($opportunity, (array) $request->input('custom', []));
+
+        // ⭐ সপ্তম তালিকা ৪ — লিড থেকে খোলা সুযোগে লিডের নিজস্ব ঘর (খালি ঘরে, চাবি ও ধরন মিললে)
+        if ($opportunity->lead_id !== null && ($lead = Lead::query()->find($opportunity->lead_id)) !== null) {
+            $fields->carry($lead, $opportunity);
+        }
 
         return redirect()
             ->route('sales.opportunity.show', $opportunity->id)
@@ -120,8 +133,18 @@ class OpportunityController extends Controller implements HasMiddleware
     {
         $record = $this->opportunities->find($opportunity, $request->user());
 
+        /*
+         * ⭐ CRM ষষ্ঠ তালিকা ৪৩ — ডিলের কোটেশন আর তার থেকে হওয়া বিক্রয় আদেশ, অবস্থাসহ। কাগজ বিক্রির; এখানে শুধু দেখা আর লিংক।
+         * ⓘ শাখার দেয়াল মডেলের নিজের scope-এ — দেয়ালের বাইরে হলে শুধু নম্বর-ছাড়া "#id" থাকে, লিংক নয়।
+         */
+        $quotation = $record->sales_quotation_id ? \App\Modules\Sales\Models\SalesQuotation::query()->find($record->sales_quotation_id) : null;
+        $order = $quotation !== null ? \App\Modules\Sales\Models\SalesOrder::query()->where('sales_quotation_id', $quotation->id)->first() : null;
+
         return view('sales::crm.opportunity.show', [
             'menu' => $this->menu->forUser($request->user()),
+            'quotation' => $quotation,
+            'order' => $order,
+            'orderState' => $order !== null ? app(\App\Modules\Sales\Services\OrderProgress::class)->of($order) : null,
             'opportunity' => $record->load(['customer', 'lead', 'stage', 'salesperson', 'lines.product']),
             'canEdit' => $this->opportunities->mayEdit($record, $request->user()),
 
@@ -162,7 +185,10 @@ class OpportunityController extends Controller implements HasMiddleware
 
         [$data, $lines] = $this->validated($request);
 
+        $fields = app(\App\Core\Services\CustomFieldService::class);
+        $fields->check(Opportunity::drillSourceType(), (array) $request->input('custom', []));
         $this->opportunities->update($record, $data, $lines, $request->user());
+        $fields->save($record, (array) $request->input('custom', []));
 
         return redirect()
             ->route('sales.opportunity.show', $record->id)
@@ -187,6 +213,8 @@ class OpportunityController extends Controller implements HasMiddleware
             'competitor' => ['nullable', 'string', 'max:191'],
             'remarks' => ['nullable', 'string', 'max:5000'],
             'lost_reason' => ['nullable', 'string', 'max:500'],
+            // ⭐ ৪৪ — লাইন না থাকলে এটাই মূল্য
+            'estimated_value' => ['nullable', 'decimal:0,4', 'min:0', 'max:99999999999999'],
 
             'lines' => ['nullable', 'array', 'max:'.self::LINE_ROWS],
             'lines.*.product_id' => ['nullable', 'integer',

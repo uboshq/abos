@@ -21,7 +21,7 @@ class TicketEscalation extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['company_id', 'ticket_id', 'level', 'holder_user_id', 'told_user_ids', 'due_at', 'at'];
+    protected $fillable = ['company_id', 'ticket_id', 'level', 'holder_user_id', 'told_user_ids', 'due_at', 'at', 'reason'];
 
     protected function casts(): array
     {

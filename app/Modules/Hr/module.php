@@ -468,6 +468,8 @@ return [
     // ⭐ কোন ব্যবহারকারী কোন কর্মী — সম্পদের দায়িত্বে থাকা মানুষ নিজের সম্পদ দেখেন (স্থায়ী সম্পদ ধাপ ৪)
     'bindings' => [
         KnowsAUsersEmployee::class => UserEmployee::class,
+        // ⭐ কে ছুটিতে — CRM-এর লিড বণ্টন তাঁকে বাদ দেয় (CRM পঞ্চম ফাঁক ৩৭)
+        \App\Core\Contracts\PeopleOnLeave::class => \App\Modules\Hr\Services\UsersOnLeave::class,
     ],
 
     /*

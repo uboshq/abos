@@ -112,6 +112,9 @@ return [
         'sales_return' => 'Sales Return',
         'trade_in' => 'Buy-back',
         'service_job' => 'Service job',
+        'sales_lead' => 'Lead',
+        'sales_opportunity' => 'Deal',
+        'crm_ticket' => 'Complaint',
         'trade_voucher' => 'Stock-free voucher',
         'sales_voucher' => 'Sales voucher',
         'purchase_voucher' => 'Purchase voucher',
@@ -342,6 +345,7 @@ return [
     ],
 
     'custom_field' => [
+        'filter' => 'Filter',
         'title' => 'Your own fields',
         'subtitle' => 'Fields you need that the system does not ship with — on customers, products, suppliers.',
         'add' => 'New field',
@@ -1222,6 +1226,7 @@ return [
     ],
 
     'import' => [
+        'error_file' => 'Download the rows with problems (with the reason) to fix and send again',
         'title' => 'Bring in from the old books',
         'note' => 'Download the template, fill it in and send it back. You will see which rows are usable before anything is saved.',
         'what' => 'What to bring in',
@@ -1757,6 +1762,7 @@ return [
             'team_added' => 'When you are added to a deal or customer team',
             'handover' => 'When someone\'s open leads and opportunities are handed to you',
             'partner_deal' => 'When a partner you look after registers a deal',
+            'ticket_anger' => 'When a ticket is raised because a customer is getting angry',
             'doc_viewed' => 'When a customer opens a quote or document you sent',
             'email_opened' => 'When a customer opens an email you sent from a record',
             'deal_stale' => 'When a deal sits too long in a stage or has no next step',

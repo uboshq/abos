@@ -17,7 +17,7 @@ use App\Modules\Customer\Models\Customer;
 use App\Modules\MasterData\Models\ProductCategory;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DemoSeeder;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
@@ -83,6 +83,10 @@ final class ACustomerIsRemindedToBuyAgainTest extends TestCase
             {
                 return array_values(array_filter($this->rows, fn (array $r): bool => $r['last_on'] >= $from && $r['last_on'] <= $to));
             }
+
+            public function lastBought(string $from, string $to, array $customerIds = []): ?array { return null; }
+
+            public function monthsBought(string $from, string $to): ?array { return null; }
         });
     }
 
