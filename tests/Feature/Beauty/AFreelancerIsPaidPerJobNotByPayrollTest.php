@@ -52,6 +52,17 @@ final class AFreelancerIsPaidPerJobNotByPayrollTest extends TestCase
         return new SaleFacts($ref, CompanyContext::branchId(), self::PERIOD, $kind, $item, $gross, '0', $vat, $shares, $material, $qty);
     }
 
+    /**
+     * ⓘ ব্যাংকের খাত থেকে দেওয়া — খালি টিল থেকে নগদ বের হয় না ([[CashOnHand::guards()]]: কেবল নগদ আর বিকাশ পাহারায়);
+     *   এখানে দেখা হচ্ছে কমিশনের অঙ্ক, টিলের জের নয়।
+     */
+    private function payFrom(): int
+    {
+        $accounts = app(VoucherService::class)->moneyAccounts();
+
+        return (int) ($accounts->first(fn ($a) => ! in_array($a->money_kind, [\App\Modules\Accounts\Models\Account::CASH, \App\Modules\Accounts\Models\Account::MFS], true)) ?? $accounts->first())->id;
+    }
+
     private function earned(Professional $p): string
     {
         return bcadd((string) CommissionLine::query()->where('professional_id', $p->id)->sum('amount'), '0', 4);
@@ -97,7 +108,7 @@ final class AFreelancerIsPaidPerJobNotByPayrollTest extends TestCase
         // ৬) দিন শেষে নিষ্পত্তি, উৎসে কর ১০%: ৯৫০ → কর ৯৫, হাতে ৮৫৫
         app(SettingsService::class)->set('beauty.freelance_settle', 'daily');
         app(SettingsService::class)->set('beauty.freelance_wht_percent', '10');
-        $cash = (int) app(VoucherService::class)->moneyAccounts()->first()->id;
+        $cash = $this->payFrom();
         // ⓘ অনুমোদন ছাড়া টাকায় নয় (Tab2-এর review, CO ১৯ ডিসেম্বর)
         try {
             $engine->settleFreelance((int) $free->id, CarbonImmutable::now(), $cash, null);
@@ -145,7 +156,7 @@ final class AFreelancerIsPaidPerJobNotByPayrollTest extends TestCase
         $staff = Professional::query()->create(['display_name' => 'Staff', 'engagement' => 'staff']);
         app(SettingsService::class)->set('beauty.freelance_settle', 'weekly');
         $engine->accrueSale($this->sale('inv-line:9', [$free->id => '100'], '1000'));
-        $cash = (int) app(VoucherService::class)->moneyAccounts()->first()->id;
+        $cash = $this->payFrom();
 
         // ⓘ আজকের কাজ এই সপ্তাহের — সপ্তাহ শেষ না হলে নিষ্পত্তি নয়
         try {

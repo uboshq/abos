@@ -117,7 +117,7 @@ final class CommissionEngineTest extends TestCase
         $voucher = $vouchers->post($vouchers->create(['type' => \App\Modules\Accounts\Models\Voucher::RECEIPT, 'trx_date' => '2026-07-14', 'branch_id' => CompanyContext::branchId(), 'narration' => 'Tip'],
             $vouchers->twoLineEntry(type: \App\Modules\Accounts\Models\Voucher::RECEIPT, fromAccountId: (int) \App\Modules\Accounts\Services\StandardChart::accountFor(\App\Modules\Accounts\Services\StandardChart::TIPS_PAYABLE)->id,
                 toAccountId: (int) $vouchers->moneyAccounts()->first()->id, amount: '250')));
-        $tip = Tip::query()->create(['branch_id' => CompanyContext::branchId(), 'professional_id' => $a->id, 'professional_name' => $a->display_name, 'amount' => '250', 'voucher_id' => $voucher->id]);
+        $tip = Tip::query()->create(['branch_id' => CompanyContext::branchId(), 'professional_id' => $a->id, 'professional_name' => $a->display_name, 'amount' => '250', 'voucher_id' => $voucher->id, 'posted_on' => '2026-07-14']); // ⓘ টিপের দিন = ভাউচারের দিন (posted_on)
         $held = Tip::query()->create(['branch_id' => CompanyContext::branchId(), 'professional_id' => $a->id, 'professional_name' => $a->display_name, 'amount' => '999']);
         Tip::unposted()->whereKey([$tip->id, $held->id])->update(['created_at' => '2026-07-14 12:00:00']);
 
