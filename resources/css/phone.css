@@ -323,3 +323,37 @@
         display: none;
     }
 }
+
+/* ── A grid's box never grows past the phone ────────────────────
+   A one-column grid (`grid lg:grid-cols-3`) sizes its column to the widest thing inside a box: a chart's bars or a
+   table pushed the whole box to 430-480px and the page clipped its right side (Managio demo, 20 Dec: /sales/overview,
+   /service/reports). A box may shrink to its column; what is wider scrolls inside its own box. */
+@media screen and (max-width: 767.98px) {
+    main .grid > * {
+        min-width: 0;
+    }
+}
+
+/* ── The top bar's right end on a phone ─────────────────────────
+   With seven icons (＋, approvals, signed-not-posted, chat, bell, nine dots, me) the bar came to 399px on a 390px
+   phone and the photo was cut at the edge (ABOS demo, 20 Dec, every page). The bar's buttons are 36px here
+   (app.css `.topbar { --spacing-touch: 36px }`), but the menu button (40px), the nine dots (40px), the search box's
+   own floor (44px, blue-look.css) and the gap before the photo did not follow. Now they do; nothing is dropped. */
+@media screen and (max-width: 639.98px) {
+    header[data-topbar] [data-phone-menu-toggle],
+    header[data-topbar] [data-m3-module-launcher] {
+        width: var(--spacing-touch);
+        height: var(--spacing-touch);
+    }
+
+    header[data-topbar] [data-profile-menu] > button {
+        margin-inline-start: 0;
+    }
+}
+
+/* A 360px phone (most Android phones) still came 21px short with seven icons at 36px: there the bar's buttons are 32px. */
+@media screen and (max-width: 379.98px) {
+    header[data-topbar].topbar {
+        --spacing-touch: 32px;
+    }
+}
