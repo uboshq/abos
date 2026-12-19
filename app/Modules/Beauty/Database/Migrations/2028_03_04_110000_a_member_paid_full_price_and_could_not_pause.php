@@ -34,12 +34,18 @@ return new class extends Migration
                 $t->index(['membership_id', 'service_id', 'kind'], 'bwmbu_free_idx');
             });
         }
-        if (Schema::hasTable('bw_memberships') && ! Schema::hasColumn('bw_memberships', 'frozen_until')) {
-            Schema::table('bw_memberships', function (Blueprint $t): void {
-                $t->date('frozen_until')->nullable();
-                $t->unsignedSmallInteger('freeze_days_used')->default(0);
-            });
-        }
+        if (Schema::hasTable('bw_memberships')) {
+            if (! Schema::hasColumn('bw_memberships', 'frozen_until')) {
+                Schema::table('bw_memberships', function (Blueprint $t): void {
+                    $t->date('frozen_until')->nullable();
+                });
+            }
+            if (! Schema::hasColumn('bw_memberships', 'freeze_days_used')) {
+                Schema::table('bw_memberships', function (Blueprint $t): void {
+                    $t->unsignedSmallInteger('freeze_days_used')->default(0);
+                });
+            }
+}
     }
 
     public function down(): void

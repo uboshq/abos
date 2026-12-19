@@ -10,6 +10,8 @@ return [
     'scale_code_digits' => 'Product code digits in the scale barcode (usually 6)',
     'scale_value' => 'Scale barcode value',
     'scale_value_is' => ['weight' => 'Weight', 'price' => 'Price'],
+    'gift_product' => 'Counter gift card product code',
+    'gift_valid_days' => 'Validity of gift cards sold at the counter, in days (0 = no expiry)',
     'scale_decimals' => 'Decimal places of the value (3 when the weight is in grams)',
     'drawer_port' => 'Drawer kick through (receipt printer)',
     'drawer_baud' => 'Drawer/printer speed (baud)',
@@ -45,6 +47,7 @@ return [
         'display_open' => 'Open the display',
         'display_how' => 'Open this address on the second monitor, tablet or TV browser with the same login — this counter\'s bill shows at once.',
         'section' => [
+            'gift' => 'Gift cards',
             'start' => 'When the counter opens',
             'look' => 'Counter look',
             'receipt' => 'Receipt and printer',

@@ -21,6 +21,10 @@ return new class extends Migration
         if (! Schema::hasColumn('bw_consents', 'token_hash')) {
             Schema::table('bw_consents', function (Blueprint $t): void {
                 $t->char('token_hash', 64)->nullable();
+            });
+        }
+        if (! Schema::hasColumn('bw_consents', 'expires_at')) {
+            Schema::table('bw_consents', function (Blueprint $t): void {
                 $t->timestamp('expires_at')->nullable();
             });
         }
@@ -35,16 +39,20 @@ return new class extends Migration
                         ]);
                     }
                 });
-            Schema::table('bw_consents', function (Blueprint $t): void {
-                $t->dropUnique('bwc_token_unique');
-            });
+            if (Schema::hasIndex('bw_consents', 'bwc_token_unique')) {
+                Schema::table('bw_consents', function (Blueprint $t): void {
+                    $t->dropUnique('bwc_token_unique');
+                });
+            }
             Schema::table('bw_consents', function (Blueprint $t): void {
                 $t->dropColumn('token');
             });
         }
-        Schema::table('bw_consents', function (Blueprint $t): void {
-            $t->unique('token_hash', 'bwc_token_hash_uq');
-        });
+        if (! Schema::hasIndex('bw_consents', 'bwc_token_hash_uq')) {
+            Schema::table('bw_consents', function (Blueprint $t): void {
+                $t->unique('token_hash', 'bwc_token_hash_uq');
+            });
+        }
     }
 
     public function down(): void

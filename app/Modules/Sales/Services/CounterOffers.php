@@ -381,7 +381,12 @@ final class CounterOffers
      */
     public function spreadPoints(string $worth, array $lines): array
     {
-        $weights = array_map(function (array $l): string {
+        // ⛔ গিফট-কার্ড সারিতে পয়েন্টের ভাগ নয় — কার্ডের মূল্য পুরো টাকাই (CO/মালিক, ২০ ডিসেম্বর ২০২৬; [[CounterGiftCards]])
+        $cards = app(\App\Core\Contracts\CounterGiftCards::class);
+        $weights = array_map(function (array $l) use ($cards): string {
+            if ($cards->isCardProduct((int) ($l['product_id'] ?? $l['id'] ?? 0))) {
+                return '0';
+            }
             $value = bcsub(bcmul(Money::of($l['qty'] ?? '0'), Money::of($l['rate'] ?? '0'), 4), Money::of($l['discount'] ?? '0'), 4);
 
             return bccomp($value, '0', 4) > 0 ? $value : '0';

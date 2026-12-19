@@ -2511,6 +2511,47 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return (this.catalogue || []).find((p) => p.id === id) || {};
         },
 
+        /*
+         * ⭐ বিলে গিফট কার্ড (CO/মালিক, ২০ ডিসেম্বর ২০২৬; Pos-এর [[BillGiftCards]]) — জানালায় লেখা মূল্য কার্টের সারি হয়ে বসে।
+         * ⓘ একই মূল্যের কার্ড একই সারিতে (পরিমাণ বাড়ে), ভিন্ন মূল্য আলাদা সারি; ছাড় নয়, ভ্যাট নয় — সার্ভারও তাই দেখে
+         *   ([[CounterGiftCards::assertCardLines()]])। কার্ড খোলে বিল নিশ্চিত হলে, নম্বর আর গোপন কোড রসিদে।
+         */
+        cardSell: false,
+        cardAmount: '',
+        cardMsg: '',
+
+        openCardSell() {
+            this.cardAmount = '';
+            this.cardMsg = '';
+            this.cardSell = true;
+        },
+
+        closeCardSell() {
+            this.cardSell = false;
+        },
+
+        addGiftCardLine() {
+            const id = Number(this.features.gift_card_product || 0);
+            const amount = Number(String(this.cardAmount).trim());
+            if (! id || ! Number.isFinite(amount) || amount <= 0) {
+                this.cardMsg = texts.cardBad || '';
+
+                return;
+            }
+            const rate = amount.toFixed(2);
+            const same = this.lines.find((l) => l.id === id && String(l.rate) === rate);
+            if (same) {
+                same.qty = Number(same.qty) + 1;
+            } else {
+                this.lines.push({
+                    id, name: texts.cardLine || '', code: 'GIFT-CARD', colour: null, snkind: null, rate, usedPrice: null, grade: null,
+                    qty: 1, weighed: false, discount: '', batch: null, expiry: null, rx: false, pack: 0, byPack: false,
+                    serial: false, serials: [], warranty: '', vat: 0, giftCard: true,
+                });
+            }
+            this.cardSell = false;
+        },
+
         /** FEFO ক্রমে এই গুদামের ব্যাচ — একবার আনা, পণ্য ধরে রাখা ([[CounterBatchController]]) */
         async loadBatches(id) {
             if (! this.features.batch_guard || ! urls.batches || this.batchInfo[id]) return;

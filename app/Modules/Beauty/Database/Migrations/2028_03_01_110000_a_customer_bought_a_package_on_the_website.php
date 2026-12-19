@@ -42,12 +42,18 @@ return new class extends Migration
             });
         }
 
-        if (Schema::hasTable('bw_pay_links') && ! Schema::hasColumn('bw_pay_links', 'web_order_id')) {
-            Schema::table('bw_pay_links', function (Blueprint $t): void {
-                $t->unsignedBigInteger('appointment_id')->nullable()->change();
-                $t->foreignId('web_order_id')->nullable()->constrained('bw_web_orders', 'id', 'bwpl_web_order_fk')->cascadeOnDelete();
-            });
-        }
+        if (Schema::hasTable('bw_pay_links')) {
+            if (! $this->nullable('bw_pay_links', 'appointment_id')) {
+                Schema::table('bw_pay_links', function (Blueprint $t): void {
+                    $t->unsignedBigInteger('appointment_id')->nullable()->change();
+                });
+            }
+            if (! Schema::hasColumn('bw_pay_links', 'web_order_id')) {
+                Schema::table('bw_pay_links', function (Blueprint $t): void {
+                    $t->foreignId('web_order_id')->nullable()->constrained('bw_web_orders', 'id', 'bwpl_web_order_fk')->cascadeOnDelete();
+                });
+            }
+}
     }
 
     public function down(): void
@@ -60,5 +66,17 @@ return new class extends Migration
         }
 
         Schema::dropIfExists('bw_web_orders');
+    }
+
+    /** ⓘ ->change() ধাপের পাহারা: কলামটা এখনো null নিতে না পারলে তবেই বদলাও */
+    private function nullable(string $table, string $column): bool
+    {
+        foreach (Schema::getColumns($table) as $c) {
+            if ($c['name'] === $column) {
+                return (bool) $c['nullable'];
+            }
+        }
+
+        return false;
     }
 };

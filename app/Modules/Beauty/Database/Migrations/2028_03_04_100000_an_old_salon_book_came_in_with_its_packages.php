@@ -14,9 +14,16 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (Schema::hasTable('bw_packages') && ! Schema::hasColumn('bw_packages', 'import_ref')) {
+        if (! Schema::hasTable('bw_packages')) {
+            return;
+        }
+        if (! Schema::hasColumn('bw_packages', 'import_ref')) {
             Schema::table('bw_packages', function (Blueprint $t): void {
                 $t->string('import_ref', 60)->nullable();
+            });
+        }
+        if (! Schema::hasIndex('bw_packages', 'bw_packages_import_ref_uq')) {
+            Schema::table('bw_packages', function (Blueprint $t): void {
                 $t->unique(['company_id', 'import_ref'], 'bw_packages_import_ref_uq');
             });
         }

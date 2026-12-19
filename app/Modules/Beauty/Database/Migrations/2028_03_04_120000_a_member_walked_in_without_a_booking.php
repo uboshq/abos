@@ -14,9 +14,16 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (Schema::hasTable('bw_membership_benefit_uses') && ! Schema::hasColumn('bw_membership_benefit_uses', 'queue_ticket_id')) {
+        if (! Schema::hasTable('bw_membership_benefit_uses')) {
+            return;
+        }
+        if (! $this->nullable('bw_membership_benefit_uses', 'appointment_line_id')) {
             Schema::table('bw_membership_benefit_uses', function (Blueprint $t): void {
                 $t->unsignedBigInteger('appointment_line_id')->nullable()->change();
+            });
+        }
+        if (! Schema::hasColumn('bw_membership_benefit_uses', 'queue_ticket_id')) {
+            Schema::table('bw_membership_benefit_uses', function (Blueprint $t): void {
                 $t->foreignId('queue_ticket_id')->nullable()->constrained('bw_queue_tickets', 'id', 'bwmbu_ticket_fk')->nullOnDelete();
             });
         }
@@ -30,5 +37,17 @@ return new class extends Migration
                 $t->dropColumn('queue_ticket_id');
             });
         }
+    }
+
+    /** ⓘ ->change() ধাপের পাহারা: কলামটা এখনো null নিতে না পারলে তবেই বদলাও */
+    private function nullable(string $table, string $column): bool
+    {
+        foreach (Schema::getColumns($table) as $c) {
+            if ($c['name'] === $column) {
+                return (bool) $c['nullable'];
+            }
+        }
+
+        return false;
     }
 };
