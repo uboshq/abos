@@ -65,6 +65,7 @@ use Illuminate\Support\Facades\DB;
 final class BeautyDemoSeeder
 {
     use DemoExtras;
+    use DemoFrontDesk;
     use DemoPrepaidAndOnline;
 
     public const MARK = 'beauty.demo_seeded_at';
@@ -196,7 +197,7 @@ final class BeautyDemoSeeder
             }
 
             return ['done' => ! $already, 'bookings' => $booked, 'billed' => $billed, 'note' => $already ? 'already' : 'ok',
-                'extras' => ['role_keys' => $this->roleKeys()] + $this->extras($company, $userId) + $this->prepaidAndOnline($userId)];
+                'extras' => ['role_keys' => $this->roleKeys()] + $this->extras($company, $userId) + $this->prepaidAndOnline($userId) + $this->frontDesk($company, $userId)];
         });
     }
 
