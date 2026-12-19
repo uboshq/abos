@@ -153,14 +153,13 @@ class ImportTest extends TestCase
     // ── ভুল সারি ───────────────────────────────────────────────────────
 
     /**
-     * ভুল সারিগুলো বাদ যায়, পুরো ফাইল নয়।
-     *
-     * তিনশো সারির মধ্যে দুইটা ভুল থাকলে বাকি ২৯৮টা আটকে রাখার কারণ নেই।
-     * আটকালে ব্যবহারকারী দুইটা ঠিক করে পুরো ফাইল আবার পাঠাতেন, আর
-     * প্রতিবার নতুন একটা ভুল বেরোত।
+     * ⛔ একটা সারি ভুল হলে পুরো ফাইলই ফেরে — শুরুর জের খাতায় যায়, অর্ধেক তালিকা মানে অর্ধেক বাকি (MRG, ২১ ডিসেম্বর ২০২৬)।
+     * ⓘ আগে ভুল সারিগুলো বাদ দিয়ে বাকিগুলো বসত; এখন যাচাইয়ের পর্দায় সব ভুল সারি তাদের নম্বরসহ দেখায়, শুধরে আবার দিলে সবাই একসাথে।
      */
-    public function test_bad_rows_are_skipped_and_the_rest_still_come_in(): void
+    public function test_one_bad_row_keeps_the_whole_file_out_and_every_bad_line_is_named(): void
     {
+        $before = Supplier::query()->count();
+
         $result = $this->runner()->run('supplier', $this->csv(
             $this->header()
             ."\n,Good One,,,,,,,,,,0,0,"
@@ -169,8 +168,9 @@ class ImportTest extends TestCase
             ."\n,Another Good,,,,,,,,,,0,0,\n"
         ));
 
-        $this->assertSame(2, $result['imported']);
-        $this->assertCount(2, $result['failed']);
+        $this->assertSame(0, $result['imported']);
+        $this->assertNotEmpty($result['refused'] ?? '');
+        $this->assertSame($before, Supplier::query()->count(), '⛔ ভুল সারি থাকা সত্ত্বেও ঠিকগুলো বসল।');
 
         // সারি নম্বরগুলো ফাইলের সাথে মেলে — নাহলে ব্যবহারকারী ভুল
         // সারিটা খুঁজে পেতেন না

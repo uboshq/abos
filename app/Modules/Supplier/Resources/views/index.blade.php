@@ -180,6 +180,15 @@
                          ⓘ `?kind=service` — কাগজটা একই, কেবল পর্দার লেখা
                          বদলায়। ⚠️ আলাদা রুট বানালে একই ফর্মের দুইটা পথ
                          হত, আর একদিন একটায় ঘর যোগ হত অন্যটায় নয়। --}}
+                    {{-- ⭐ Excel থেকে তোলা, পাশে নমুনা (MRG, ২১ ডিসেম্বর ২০২৬) — ধরনটা আগে থেকে বাছা --}}
+                    @can('system_admin.import.manage')
+                        <x-ui.button tone="secondary" :href="route('system_admin.import.template', ['kind' => 'supplier'])" data-supplier-template>
+                            ↓ {{ __('core.import.template') }}
+                        </x-ui.button>
+                        <x-ui.button tone="secondary" :href="route('system_admin.import.index', ['kind' => 'supplier'])" data-supplier-import>
+                            {{ __('core.import.from_excel') }}
+                        </x-ui.button>
+                    @endcan
                     <x-ui.button tone="primary" icon="plus"
                                  :href="route('supplier.create', $isServices ? ['kind' => 'service'] : [])">
                         {{ $isServices ? __('supplier::action.new_service') : __('supplier::action.new') }}

@@ -20,8 +20,21 @@ use Illuminate\Validation\ValidationException;
  * সবই হাতে বসানোর মতোই খাটে। নিজে Supplier::create() ডাকলে ইমপোর্ট করা
  * সারিগুলো আলাদা নিয়মে চলত, আর সেটা ধরা পড়ত মাস পরে।
  */
-final class SupplierImporter implements \App\Core\Contracts\ImportNeedsKeys, Importer
+final class SupplierImporter implements \App\Core\Contracts\ImportNeedsKeys, \App\Core\Contracts\RefusesAPartialImport, Importer
 {
+    /** ⭐ সব সারি ঠিক না হলে একটাও বসে না — শুরুর জের খাতায় যায়, অর্ধেক তালিকা মানে অর্ধেক বাকি (MRG, ২১ ডিসেম্বর ২০২৬) */
+    public function refusalNotice(): string
+    {
+        return (string) __('core.import.refused_parties');
+    }
+
+    /**
+     * ⓘ এই ফাইলে আগে দেখা কোড আর ফোন।
+     *
+     * @var array<string, array<string, true>>
+     */
+    private array $seen = [];
+
     /** ⛔ এই ইমপোর্টের চাবি — পর্দার একই কাজের (পুরো ERP অডিট, ৬ অক্টোবর ২০২৬, SystemAdmin ⛔৫; [[ImportNeedsKeys]]) */
     public static function requiredPermissions(): array
     {
@@ -143,6 +156,30 @@ final class SupplierImporter implements \App\Core\Contracts\ImportNeedsKeys, Imp
                     foreach ($messages as $message) {
                         $errors[] = $message;
                     }
+                }
+            }
+        }
+
+        /*
+         * ⭐ পুরনো সফটওয়্যারের পুরো তালিকা এক ফাইলে (MRG, ২১ ডিসেম্বর ২০২৬) — একই কোড বা ফোন ফাইলে দুবার নয়; শুরুর জের
+         *   ভবিষ্যতের তারিখে নয় (খাতা সেটা বসানোর সময় ফেরাত, তখন কোন সারি তা আর বলা যেত না — [[OpeningBalanceService]])।
+         */
+        foreach (['code', 'phone'] as $column) {
+            $value = mb_strtolower(trim((string) ($row[$column] ?? '')));
+            if ($value !== '' && isset($this->seen[$column][$value])) {
+                $errors[] = __('core.import.twice_in_file', ['column' => $column, 'value' => $row[$column]]);
+            }
+        }
+
+        if (filled($row['opening_date'] ?? '') && $this->date((string) $row['opening_date'])?->gt(Carbon::today())) {
+            $errors[] = __('accounts::validation.opening_in_future');
+        }
+
+        if ($errors === []) {
+            foreach (['code', 'phone'] as $column) {
+                $value = mb_strtolower(trim((string) ($row[$column] ?? '')));
+                if ($value !== '') {
+                    $this->seen[$column][$value] = true;
                 }
             }
         }

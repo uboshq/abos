@@ -1254,6 +1254,8 @@ return [
         'xlsx_macro' => 'The file has macros — not accepted. Save it as a plain .xlsx without macros.',
         'xlsx_formula' => 'The file has formula cells — not accepted. Paste the formulas as values and upload again.',
         'from_excel' => 'Import from Excel',
+        'twice_in_file' => ':column ":value" is also on an earlier row of this file.',
+        'refused_parties' => 'If any row is wrong nobody is added and no balance reaches the books — fix the wrong rows and upload the whole file again.',
     ],
 
     'yes' => 'Yes',
