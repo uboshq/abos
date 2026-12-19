@@ -114,6 +114,9 @@ class TheDeskBooksAWholeVisitOfManyServicesAtOnceTest extends TestCase
     {
         $rumana = $this->pro('Rumana');
         $cut = $this->service('CUT', 30, '500');
+        // ⓘ চেনা অতিথি, ফোনে মেলে — নতুন গ্রাহকের কোড বছর ধরে নম্বর নেয়, আর নমুনার অর্থবছর 2028-এ পৌঁছায় না
+        //   (bq2: "কাগজের তারিখটা কোনো অর্থবছরের মধ্যে পড়ে না"); এই দাবি পুরনো এক-সেবার পোস্টের, নতুন গ্রাহকের নয়
+        Customer::query()->create(['code' => 'BW-D2', 'name_en' => 'Rumi', 'phone' => '01711000078', 'is_active' => true]);
 
         // ⓘ ফেরালে কারণটাই দেখাক — Mac রান bq1-এ কেবল "0 সারি" দেখা গিয়েছিল
         $this->withoutExceptionHandling();

@@ -67,7 +67,7 @@ final class AGuestsAllergyFormulaAndPhotosGoInTheFileAndAreForgottenTest extends
         ColourFormula::query()->forceCreate(['company_id' => CompanyContext::id(), 'customer_id' => $who->id, 'branch_id' => $this->branch,
             'done_on' => $at->toDateString(), 'shades' => '7.1 + 8.0 '.$note]);
         Review::query()->forceCreate(['company_id' => CompanyContext::id(), 'branch_id' => $this->branch, 'customer_id' => $who->id,
-            'appointment_id' => $booking->id, 'token_hash' => hash('sha256', 'pd-review-'.$note), 'rating' => 5, 'comment' => 'Lovely '.$note]);
+            'appointment_id' => $booking->id, 'token_hash' => hash('sha256', 'pd-review-'.$note), 'rating' => 5, 'comment' => 'Lovely '.$note, 'asked_at' => $at]);
         Storage::disk('local')->put('pd/'.$who->id.'.jpg', 'face');
         $photo = Attachment::query()->forceCreate([
             'company_id' => CompanyContext::id(), 'source_module' => BeautyVisitRecordStore::MODULE,
