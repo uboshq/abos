@@ -1419,7 +1419,7 @@ return [
             ],
             'price' => 'wholesale',
             'customer' => 'C007',
-            'paid' => 0,
+            'paid' => 'all',
         ],
         ['day' => -40, 'do' => 'close_day'],
         [
