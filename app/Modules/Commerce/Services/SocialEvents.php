@@ -35,6 +35,11 @@ final class SocialEvents
 
     public const TIKTOK_URL = 'https://business-api.tiktok.com/open_api/v1.3/event/track/';
 
+    /** Gap 85: GA4 Measurement Protocol (debug address when the test code is set) */
+    public const GA4_URL = 'https://www.google-analytics.com/mp/collect';
+
+    public const GA4_DEBUG_URL = 'https://www.google-analytics.com/debug/mp/collect';
+
     public function __construct(private readonly CustomerConsent $consent) {}
 
     /** ⭐ D6 কনসেন্ট — দোকান জিজ্ঞেস করতে বললে কেবল "হ্যাঁ"-র পরে */
@@ -112,14 +117,24 @@ final class SocialEvents
         }
 
         $order->loadMissing('salesOrder.lines.product', 'storefront');
-        $payload = $channel->kind === 'tiktok' ? $this->tiktok($channel, $order) : $this->meta($channel, $order);
+        $payload = match ($channel->kind) {
+            'tiktok' => $this->tiktok($channel, $order),
+            'ga4' => $this->ga4($order),
+            default => $this->meta($channel, $order),
+        };
 
         try {
-            $response = $channel->kind === 'tiktok'
-                ? Http::timeout(10)->withHeaders(['Access-Token' => $channel->access_token])->post(self::TIKTOK_URL, $payload)
-                : Http::timeout(10)->post(sprintf(self::META_URL, rawurlencode($channel->pixel_id)), [...$payload, 'access_token' => $channel->access_token]);
+            $response = match ($channel->kind) {
+                'tiktok' => Http::timeout(10)->withHeaders(['Access-Token' => $channel->access_token])->post(self::TIKTOK_URL, $payload),
+                // Gap 85: server to server — no script on the buyer's page, so the shop's CSP stays as it is
+                'ga4' => Http::timeout(10)->post((filled($channel->test_code) ? self::GA4_DEBUG_URL : self::GA4_URL).'?'.http_build_query([
+                    'measurement_id' => $channel->pixel_id, 'api_secret' => $channel->access_token]), $payload),
+                default => Http::timeout(10)->post(sprintf(self::META_URL, rawurlencode($channel->pixel_id)), [...$payload, 'access_token' => $channel->access_token]),
+            };
 
-            $ok = $response->successful() && ($channel->kind !== 'tiktok' || (int) $response->json('code', -1) === 0);
+            // GA4 answers 2xx with no body; its debug address lists problems in validationMessages
+            $ok = $response->successful() && ($channel->kind !== 'tiktok' || (int) $response->json('code', -1) === 0)
+                && ($channel->kind !== 'ga4' || ! filled($channel->test_code) || (array) $response->json('validationMessages', []) === []);
             $channel->forceFill($ok ? ['last_sent_at' => now(), 'last_error' => null] : ['last_error' => 'HTTP '.$response->status().' '.mb_substr((string) $response->json('message', $response->json('error.message', '')), 0, 200)])->save();
 
             return $ok;
@@ -157,6 +172,31 @@ final class SocialEvents
             ]],
             'test_event_code' => $channel->test_code,
         ]);
+    }
+
+    /**
+     * Gap 85: GA4 purchase. ⛔ No phone, name or address — only a pseudonymous client id (hash of the buyer / order) and
+     * the order's public id, value and items.
+     *
+     * @return array<string, mixed>
+     */
+    private function ga4(OnlineOrder $order): array
+    {
+        $who = $order->customer_id !== null ? 'c'.$order->customer_id : 'o'.$order->public_id;
+
+        return [
+            'client_id' => sprintf('%u.%d', crc32(hash('sha256', $who)), $order->created_at?->getTimestamp() ?? now()->getTimestamp()),
+            'timestamp_micros' => (int) (($order->created_at?->getTimestamp() ?? now()->getTimestamp()) * 1000000),
+            'events' => [[
+                'name' => 'purchase',
+                'params' => [
+                    'transaction_id' => (string) $order->public_id,
+                    'currency' => $order->storefront?->currency ?? 'BDT',
+                    'value' => Money::jsonNumber((string) ($order->salesOrder?->total ?? '0')),
+                    'items' => $this->lines($order)->map(fn (array $l) => ['item_id' => $l['id'], 'quantity' => $l['qty'], 'price' => $l['price']])->all(),
+                ],
+            ]],
+        ];
     }
 
     /** @return array<string, mixed> */

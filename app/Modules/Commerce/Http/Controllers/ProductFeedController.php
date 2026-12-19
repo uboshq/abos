@@ -12,6 +12,7 @@ use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Services\ListingPhotos;
 use App\Modules\Commerce\Services\ProductFeed;
 use App\Modules\Commerce\Services\ProductPages;
+use App\Modules\Commerce\Services\ShopTheme;
 use App\Modules\Inventory\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -31,6 +32,21 @@ final class ProductFeedController extends Controller
             'Content-Type' => 'application/xml; charset=UTF-8',
             'Cache-Control' => 'public, max-age=3600',
             'X-Robots-Tag' => 'noindex',
+        ]);
+    }
+
+    /** ⭐ গ্যাপ ৬৭ — একই ফিড CSV-তে; চাবি না মিললে 404 */
+    public function feedCsv(Request $request, string $shop, string $token): Response
+    {
+        $store = $this->shop($request);
+        abort_unless($store->feed_token !== null && hash_equals((string) $store->feed_token, $token), 404);
+
+        return response(app(ProductFeed::class)->csv($store), 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'inline; filename="feed.csv"',
+            'Cache-Control' => 'public, max-age=3600',
+            'X-Robots-Tag' => 'noindex',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
@@ -92,6 +108,22 @@ final class ProductFeedController extends Controller
         return response($engine->contents($file), 200, [
             'Content-Type' => (string) $file->mime_type,
             'Cache-Control' => 'public, max-age=86400',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /** ⭐ গ্যাপ ৭৪ — দোকানের লোগো/ব্যানার: কেবল এই দোকানের চলতি ছবি, কেবল ছবির ধরন */
+    public function brand(Request $request, string $shop, string $kind): Response
+    {
+        $file = app(ShopTheme::class)->image($this->shop($request), $kind);
+        abort_if($file === null || ! array_key_exists(strtolower((string) $file->mime_type), ShopTheme::KINDS), 404);
+
+        $engine = app(AttachmentEngine::class);
+        abort_unless($engine->exists($file), 404);
+
+        return response($engine->contents($file), 200, [
+            'Content-Type' => (string) $file->mime_type,
+            'Cache-Control' => 'public, max-age=3600',
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }

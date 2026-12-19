@@ -9,8 +9,13 @@ return [
     'kind' => [
         'meta' => 'Meta (Facebook + Instagram)',
         'tiktok' => 'TikTok',
+        // Gap 85
+        'ga4' => 'Google Analytics 4',
     ],
     'pixel_id' => 'Pixel ID',
+    // Gap 85: GA4, server to server, only after the buyer says yes to ad measurement
+    'ga4_id' => 'Measurement ID (G-...)',
+    'ga4_secret' => 'Measurement Protocol API secret',
     'token' => 'Server key (access token)',
     'token_kept' => 'Leave empty to keep the current key.',
     'test_code' => 'Test code (optional)',

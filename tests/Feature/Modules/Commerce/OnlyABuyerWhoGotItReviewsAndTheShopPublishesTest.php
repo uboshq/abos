@@ -121,6 +121,20 @@ final class OnlyABuyerWhoGotItReviewsAndTheShopPublishesTest extends TestCase
             ->assertDontSee('Rahima Sultana Khan')->assertDontSee('01719600001');
         $this->get(route('commerce.storefront.show', $this->shop->public_id))->assertOk()->assertSee('★ 2.0 (1)', false);
 
+        // Gap 77: search engines get the star average and the published review — name shortened, never the phone
+        preg_match('/<script type="application\/ld\+json" data-reviews-ld>(.*?)<\/script>/s', (string) $page->getContent(), $m);
+        $ld = json_decode($m[1] ?? 'null', true);
+        $this->assertSame('AggregateRating', $ld['aggregateRating']['@type'] ?? null);
+        $this->assertSame('2.0', $ld['aggregateRating']['ratingValue']);
+        $this->assertSame(1, $ld['aggregateRating']['reviewCount']);
+        $this->assertSame('Rahima K.', $ld['review'][0]['author']['name']);
+        $this->assertSame(2, $ld['review'][0]['reviewRating']['ratingValue']);
+        $this->assertStringNotContainsString('01719600001', $m[1]);
+
+        // a hidden review leaves the average and the data at once
+        $this->post(route('commerce.review.decide', $review), ['status' => 'hidden'])->assertSessionHasNoErrors();
+        $this->assertStringNotContainsString('AggregateRating', (string) $this->get(route('commerce.storefront.reviews', [$this->shop->public_id, $this->tea->id]))->getContent());
+
         // ⓘ দোকানে নেই এমন পণ্যের পাতা — 404
         $other = Product::query()->whereKeyNot($this->tea->id)->orderBy('id')->firstOrFail();
         $this->get(route('commerce.storefront.reviews', [$this->shop->public_id, $other->id]))->assertNotFound();

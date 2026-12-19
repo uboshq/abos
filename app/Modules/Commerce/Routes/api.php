@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\RefuseSwitchedOffScreens;
+use App\Modules\Commerce\Http\Controllers\Api\CommerceReadApiController;
 use App\Modules\Commerce\Http\Controllers\Api\CourierHookController;
 use App\Modules\Commerce\Http\Controllers\Api\MarketplaceHookController;
 use App\Modules\Commerce\Http\Controllers\Api\PaymentReturnController;
@@ -38,4 +39,15 @@ Route::group([RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () 
         Route::get('/products/{slug}', [StorefrontApiController::class, 'product'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('product');
         Route::get('/pages/{slug}', [StorefrontApiController::class, 'page'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('page');
     });
+
+    // Gap 62: read API for orders and shop stock. Door = the company's own key with the `commerce` scope
+    //    ([[AuthenticatesCompanyKey]], company from the key, per-key limit) + this route's own named throttle; GET only.
+    //    No {param} pattern here: the key door must answer first (401), see ACompanyKeyDoorRefusesWithoutItsKeyTest
+    Route::middleware([\App\Http\Middleware\AuthenticatesCompanyKey::class.':commerce', 'throttle:120,1,commerce.api.v1'])
+        ->prefix('commerce/v1')->name('read.')->group(function () {
+            Route::get('/shops', [CommerceReadApiController::class, 'shops'])->name('shops');
+            Route::get('/orders', [CommerceReadApiController::class, 'orders'])->name('orders');
+            Route::get('/orders/{order}', [CommerceReadApiController::class, 'order'])->name('order');
+            Route::get('/stock', [CommerceReadApiController::class, 'stock'])->name('stock');
+        });
 });

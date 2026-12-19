@@ -99,6 +99,8 @@ class EveryRouteIsGuardedTest extends TestCase
         'commerce.storefront.feed' => 'D6খ — দোকানের পণ্যের ফিড (Google/Facebook/TikTok নিজে আনে); ৪০ অক্ষরের গোপন চাবি মিললে তবেই, নইলে 404; দোকান যা দেখায় তাই (নাম, দাম, মজুদ আছে কি না); পড়া কেবল; throttle:30,1',
         'commerce.storefront.image' => 'D6খ — কেবল এই দোকানে প্রকাশিত পণ্যের প্রধান ছবি, কেবল ছবির ফাইল (অন্য সংযুক্তি কখনো নয়); পড়া কেবল; throttle:300,1',
         'commerce.storefront.photo' => 'গ্যাপ ১১ — কেবল এই দোকানে প্রকাশিত পণ্যের বাড়তি ছবি (web_photo), কেবল ছবির ধরন; পড়া কেবল; throttle:300,1',
+        'commerce.storefront.feed_csv' => 'গ্যাপ ৬৭ — একই পণ্যের ফিড CSV-তে; ৪০ অক্ষরের গোপন চাবি মিললে তবেই, নইলে 404; ঘরের শুরুর = + - @ নিষ্ক্রিয়; পড়া কেবল; throttle:30,1',
+        'commerce.storefront.brand' => 'গ্যাপ ৭৪ — কেবল এই দোকানের চলতি লোগো/ব্যানার (shop_logo / shop_banner), কেবল ছবির ধরন, অন্য দোকানের নয়; পড়া কেবল; throttle:300,1',
         'commerce.storefront.product' => 'E1 — পণ্যের নিজের পাতা (এই দোকানে প্রকাশিত, চালু পণ্য, নইলে 404; পুরনো ঠিকানা হলে 301); পড়া কেবল',
         'commerce.storefront.sitemap' => 'E1 — sitemap.xml: দোকান আর প্রকাশিত পণ্যের পাতার ঠিকানা কেবল (noindex দোকানে 404); পড়া কেবল; throttle:30,1',
         'commerce.storefront.robots' => 'গ্যাপ ২৫ — দোকানের robots.txt: খোলা নয় হলে কেবল Disallow: /, নইলে দোকানের চেনা নির্দেশ বা নিরাপদ ডিফল্ট; কোনো ক্রেতার তথ্য নয়; পড়া কেবল; throttle:60,1',
@@ -107,6 +109,7 @@ class EveryRouteIsGuardedTest extends TestCase
         'commerce.storefront.quote' => 'E2 — লগইন করা প্রাতিষ্ঠানিক ক্রেতার দর চাওয়া কেবল (নইলে ফেরানো): বিক্রয়ের উদ্ধৃতি খসড়া, মাল বা টাকা নড়ে না; throttle:10,1',
         'commerce.storefront.compare' => 'গ্যাপ ৯ — পণ্য তুলনার পাতা; কেবল ক্রেতার নিজের সেশনের তালিকা, কেবল তাকে দেখানো পণ্য, দেখানো দামে; কিছু বদলায় না',
         'commerce.storefront.compare.toggle' => 'গ্যাপ ৯ — তুলনায় যোগ/বাদ, কেবল ক্রেতার নিজের সেশনে (খাতায় কিছু নয়); তাকে না থাকা পণ্যে 404; সর্বোচ্চ ৪টা; throttle:30,1',
+        'commerce.storefront.browse' => 'Gap 79 - the shop browse/search page: published, on-sale products of this shop only, filters from the query string (bad values dropped), 24 a page; read only; throttle:120,1',
         'commerce.storefront.reviews' => 'D6ক — একটা পণ্যের প্রকাশিত রিভিউ কেবল (এই দোকানের প্রকাশিত পণ্য, নইলে 404); নাম প্রথম নাম + আদ্যক্ষর, ফোন নয়; পড়া কেবল',
         'commerce.storefront.ads_consent' => 'D6 কনসেন্ট — এই সেশনে বিজ্ঞাপনের মাপে হ্যাঁ/না রাখা কেবল (না বললে ক্লিকের চিহ্নও মোছে); টাকা, মাল বা গ্রাহক নড়ে না; throttle:20,1',
         // ⭐ সার্ভিস — অনলাইনে মেরামতের অনুরোধ (লগইন ছাড়া); কোম্পানি ঠিকানা থেকে, সুইচ বন্ধে ৪০৪; দেখা ৩০/মিনিট, জমা ৫/মিনিট আর ফোনে দিনে ৩টা খোলা ([[BookingDesk]])

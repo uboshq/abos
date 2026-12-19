@@ -60,4 +60,40 @@ class DeliveryZone extends Model
 
         return null;
     }
+
+    /** ⭐ গ্যাপ ৫৬ — মালের অঙ্ক ধরে চার্জের ধাপ @return \Illuminate\Database\Eloquent\Relations\HasMany<ZoneRate, $this> */
+    public function rates(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ZoneRate::class, 'zone_id')->orderBy('goods_from');
+    }
+
+    /**
+     * ⭐ গ্যাপ ৫৬/৬৬ — এই মালে চার্জ: মালের অঙ্কের ধাপ আর (ওজন জানা থাকলে) ওজনের ধাপ — যার যে ধাপ মেলে
+     *    (সবচেয়ে বড় শুরু ≤ মাল/ওজন), তার বড়টা; কোনোটা না মিললে মূল চার্জ।
+     * ⓘ ধাপ মূল চার্জের কম হয় না ([[CourierController::saveZone()]]) — কম মানে ছাড়, সেটা ফ্রি ডেলিভারির সই হওয়া নিয়মে।
+     *
+     * @param  int|null  $grams কার্টের ওজন; কোনো পণ্যের ওজন না জানা থাকলে null — তখন কেবল অঙ্কের ধাপ
+     */
+    public function chargeFor(string $goods, ?int $grams = null): string
+    {
+        $step = fn (string $basis, string $value) => $this->rates()->where('basis', $basis)->where('goods_from', '<=', $value)->reorder('goods_from', 'desc')->value('charge');
+
+        $charge = (string) $this->charge;
+
+        foreach ([[ZoneRate::GOODS, $goods], [ZoneRate::WEIGHT, $grams === null ? null : (string) $grams]] as [$basis, $value]) {
+            $hit = $value === null ? null : $step($basis, $value);
+
+            if ($hit !== null && bccomp((string) $hit, $charge, 4) > 0) {
+                $charge = (string) $hit;
+            }
+        }
+
+        return bcadd($charge, '0', 4);
+    }
+
+    /** ⓘ ফর্মে দেখানো লেখা: প্রতি লাইনে "শুরু=চার্জ", এক ভিত্তির */
+    public function ratesText(string $basis = ZoneRate::GOODS): string
+    {
+        return $this->rates->where('basis', $basis)->map(fn (ZoneRate $r) => rtrim(rtrim((string) $r->goods_from, '0'), '.').'='.rtrim(rtrim((string) $r->charge, '0'), '.'))->implode("\n");
+    }
 }

@@ -120,6 +120,8 @@ final class BuyerAccountController extends Controller
             'cancellable' => app(\App\Modules\Commerce\Services\BuyerCancels::class)->allowedIds($orders, $shop),
             // ⭐ গ্যাপ ৪৬ — কোন অর্ডারের ঠিকানা ক্রেতা নিজে ঠিক করতে পারেন
             'fixable' => app(\App\Modules\Commerce\Services\BuyerAddressFix::class)->allowedIds($orders, $shop),
+            // Gap 81: which orders can still be returned (the request itself is on the order's own page)
+            'returnable' => app(\App\Modules\Commerce\Services\OnlineReturns::class)->returnableIds($orders),
             'addresses' => BuyerAddress::query()->where('customer_id', $customer->id)->orderByDesc('is_default')->orderBy('id')->get(),
             // ⭐ D5ছ — বন্ধু আনার লিংক আর পুরস্কার (দোকানে চালু থাকলে)
             'invite' => (bool) $shop->referral_on ? route('commerce.storefront.show', [$shop->public_id, 'ref' => app(\App\Modules\Commerce\Services\Referrals::class)->codeFor($customer)]) : null,
@@ -258,6 +260,19 @@ final class BuyerAccountController extends Controller
         $now = app(\App\Modules\Commerce\Services\Wishlists::class)->toggle($store, $customer, $product);
 
         return back()->with('saved', __($now ? 'commerce::wishlist.added' : 'commerce::wishlist.removed'));
+    }
+
+    /** ⭐ রিভিউ (গ্যাপ ৪৭) — দাম কমলে SMS: ক্রেতার নিজের হ্যাঁ/না; দোকানে সুইচ বন্ধ হলে কিছু নয় */
+    public function priceAlerts(Request $request, string $shop): RedirectResponse
+    {
+        $store = $this->shop($request);
+        $customer = $this->mustBeIn($request, $store);
+        abort_unless((bool) $store->price_drop_sms, 404);
+        $data = $request->validate(['ok' => ['required', 'boolean']]);
+
+        app(\App\Modules\Commerce\Services\Wishlists::class)->setPriceAlerts($store, $customer, (bool) $data['ok']);
+
+        return back()->with('saved', __('commerce::wishlist.price_alert_saved'));
     }
 
     /** ⭐ গ্যাপ ৫ — প্রতিষ্ঠানের লোকের সীমার বেশি অর্ডারে হ্যাঁ/না (প্রতিষ্ঠান নিজে বা অনুমোদনকারী; নিজের চাওয়ায় নয়) */

@@ -2,6 +2,11 @@
 @extends('commerce::storefront.layout')
 
 @section('page')
+    {{-- ⭐ গ্যাপ ৭৪ — দোকানের ব্যানার --}}
+    @if ($shop->theme_banner_id)
+        <img src="{{ route('commerce.storefront.brand', [$shop->public_id, 'banner']) }}" alt="{{ $shop->name() }}" data-shop-banner
+            class="mb-4 aspect-[3/1] w-full rounded-(--radius-card) object-cover">
+    @endif
     {{-- ⭐ সাম্প্রতিক দেখা (এই ক্রেতার সেশন থেকে; কেবল এখন তাকে থাকা) --}}
     @php($recent = collect($viewedIds ?? [])->map(fn ($id) => collect($lines)->first(fn ($l) => (int) $l['product']->id === (int) $id))->filter()->take(4))
     @if ($recent->isNotEmpty())
@@ -87,6 +92,8 @@
                 {{ __('commerce::checkout.find.in_stock') }}
             </label>
             <x-ui.button type="submit" tone="secondary">{{ __('commerce::checkout.find.go') }}</x-ui.button>
+            {{-- Gap 79 --}}
+            <a href="{{ route('commerce.storefront.browse', $shop->public_id) }}" class="underline" data-browse-link>{{ __('commerce::browse.open') }}</a>
             @if ($find['q'] !== null || $find['brand'] !== null || $find['category'] !== null || $find['min'] !== null || $find['max'] !== null || $find['in_stock'] || $find['sort'] !== null)
                 <a href="{{ route('commerce.storefront.show', $shop->public_id) }}" class="underline">{{ __('commerce::checkout.find.clear') }}</a>
                 <p role="status" class="w-full text-(--color-ink-muted)">{{ __('commerce::checkout.find.count', ['n' => count($lines), 'of' => $shelfCount]) }}</p>
@@ -160,6 +167,9 @@
                                     @endif
                                     @if ($line['state']->value === 'low')
                                         · <span class="text-(--color-badge-warning-ink)">{{ __('commerce::checkout.low') }}</span>
+                                    @elseif ($line['state']->isAdvance())
+                                        {{-- ⭐ গ্যাপ ৬৫ — প্রি/ব্যাক-অর্ডার --}}
+                                        · <span class="text-(--color-badge-info-ink)" data-advance="{{ $line['state']->value }}">{{ __('commerce::advance.badge.'.$line['state']->value) }}@if ($line['available_on'] ?? null) · {{ __('commerce::advance.from', ['day' => \Carbon\CarbonImmutable::parse($line['available_on'])->translatedFormat('d M Y')]) }}@endif</span>
                                     @elseif (! $buyable)
                                         · <span class="text-(--color-badge-danger-ink)">{{ __('commerce::checkout.sold_out') }}</span>
                                         {{-- ⭐ মাল এলে জানান — পছন্দের তালিকার পুরনো পথ (তাকে ফিরলে একবার SMS, [[Wishlists::runBackInStock()]]) --}}
@@ -235,6 +245,21 @@
                 <div class="grid gap-3 sm:grid-cols-2">
                     <x-ui.field name="name" :label="__('commerce::checkout.name')" :value="$savedAddress?->name ?? $buyer?->name()" required maxlength="120" autocomplete="name" />
                     <x-ui.field name="phone" type="tel" :label="__('commerce::checkout.phone')" :value="$savedAddress?->phone ?? $buyer?->phone" required maxlength="20" autocomplete="tel" inputmode="tel" />
+                    {{-- ⭐ গ্যাপ ৬১ — বড় COD-তে ফোনের কোড: দোকানে চালু আর লগইন না থাকলে; কোড যায় প্রথমবার অর্ডার দিলে --}}
+                    @if ($buyer === null && ((float) $shop->cod_otp_over > 0 || $shop->phone_code_required))
+                        <x-ui.field name="phone_code" inputmode="numeric" maxlength="10" autocomplete="one-time-code" data-cod-code
+                                    :label="__('commerce::cod_check.code')" :hint="$shop->phone_code_required ? __('commerce::cod_check.code_hint_all') : __('commerce::cod_check.code_hint', ['over' => $shop->currency.' '.\App\Core\Support\Money::format($shop->cod_otp_over, 2)])" />
+                    @endif
+                    {{-- ⭐ গ্যাপ ৭০ — কুপন (খাটে অর্ডার বসার সময়; না খাটলে কারণসহ ফেরে) --}}
+                    <x-ui.field name="coupon" maxlength="40" autocomplete="off" spellcheck="false" data-coupon-field :label="__('commerce::coupon.field')" :value="old('coupon')" />
+                    {{-- ⭐ গ্যাপ ৭১ — পয়েন্ট খরচ: কেবল লগইন করা ক্রেতা, ব্যালান্স থাকলে --}}
+                    @if ($buyer !== null && app(\App\Core\Contracts\SalesOffers::class)->enabled())
+                        @php($myPoints = app(\App\Core\Contracts\SalesOffers::class)->pointsOf((int) $buyer->id))
+                        @if (bccomp((string) $myPoints['points'], '0', 4) > 0)
+                            <x-ui.field name="points" type="number" min="0" step="1" inputmode="numeric" data-points-field :label="__('commerce::points.field')" :value="old('points')"
+                                        :hint="__('commerce::points.hint', ['points' => \App\Core\Support\Money::format((string) $myPoints['points'], 0), 'worth' => \App\Core\Support\Money::format((string) $myPoints['worth'], 2)])" />
+                        @endif
+                    @endif
                 </div>
                 <fieldset class="space-y-1">
                     <legend class="text-sm font-medium">{{ __('commerce::checkout.how') }}</legend>
@@ -303,10 +328,12 @@
                 <x-ui.field name="note" :label="__('commerce::checkout.note')" maxlength="500" />
                 @include('commerce::storefront.partials.gift-options')
                 {{-- ⭐ D5জ — ক্রেতার নিজের টিক; শুরুতে খালি --}}
-                <label class="flex items-start gap-2 text-sm">
-                    <input type="checkbox" name="remind" value="1" @checked(old('remind')) class="mt-1">
-                    <span>{{ __('commerce::cart.remind') }}</span>
-                </label>
+                @if ($shop->cart_reminders)
+                    <label class="flex items-start gap-2 text-sm">
+                        <input type="checkbox" name="remind" value="1" @checked(old('remind')) class="mt-1">
+                        <span>{{ __('commerce::cart.remind') }}</span>
+                    </label>
+                @endif
                 {{-- ⭐ D6 কনসেন্ট — অফারের খবর: শুরুতে খালি, টিক দিলে তবেই "হ্যাঁ" (খাতা থাকলে কেবল) --}}
                 @if ($offersAsk ?? false)
                     <label class="flex items-start gap-2 text-sm">

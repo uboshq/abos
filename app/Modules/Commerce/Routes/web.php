@@ -25,6 +25,7 @@ use App\Modules\Commerce\Http\Controllers\OrderExportController;
 use App\Modules\Commerce\Http\Controllers\OrderHoldController;
 use App\Modules\Commerce\Http\Controllers\OrderLimitController;
 use App\Modules\Commerce\Http\Controllers\OrderNoteController;
+use App\Modules\Commerce\Http\Controllers\OrderTrackingImportController;
 use App\Modules\Commerce\Http\Controllers\PaymentController;
 use App\Modules\Commerce\Http\Controllers\PickListController;
 use App\Modules\Commerce\Http\Controllers\ProductFeedController;
@@ -41,6 +42,7 @@ use App\Modules\Commerce\Http\Controllers\ShipmentController;
 use App\Modules\Commerce\Http\Controllers\ShopController;
 use App\Modules\Commerce\Http\Controllers\ShopNoticeController;
 use App\Modules\Commerce\Http\Controllers\ShopPauseController;
+use App\Modules\Commerce\Http\Controllers\ShopThemeController;
 use App\Modules\Commerce\Http\Controllers\StorefrontController;
 use App\Modules\Commerce\Http\Controllers\SubscriptionController;
 use App\Modules\Commerce\Http\Controllers\TradeCatalogController;
@@ -73,8 +75,11 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     // ⭐ গ্যাপ ৬ — হেডলেস API-র চাবি
     Route::post('/shops/{shop}/api-key', [ShopController::class, 'apiKey'])->name('shop.api_key');
     Route::delete('/shops/{shop}/api-key', [ShopController::class, 'apiKeyOff'])->name('shop.api_key_off');
+    // ⭐ গ্যাপ ৭৪ — দোকানের রং, লোগো, ব্যানার
+    Route::post('/shops/{shop}/theme', [ShopThemeController::class, 'update'])->name('shop.theme');
+    Route::delete('/shops/{shop}/theme/{kind}', [ShopThemeController::class, 'destroy'])->whereIn('kind', ['logo', 'banner'])->name('shop.theme.destroy');
     // ⭐ D6গ — Meta/TikTok সংযোগ
-    Route::post('/shops/{shop}/social/{kind}', [ShopController::class, 'saveSocial'])->whereIn('kind', ['meta', 'tiktok'])->name('shop.social');
+    Route::post('/shops/{shop}/social/{kind}', [ShopController::class, 'saveSocial'])->whereIn('kind', \App\Modules\Commerce\Models\SocialChannel::KINDS)->name('shop.social');
 
     // ⭐ গ্যাপ ১০ — দোকানে পণ্য আর পাতা CSV দিয়ে একসাথে
     Route::get('/listings/import', [ListingImportController::class, 'form'])->name('listing.import');
@@ -85,6 +90,8 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::put('/listings/{listing}', [ListingController::class, 'update'])->name('listing.update');
     // ⭐ E9 — অর্ডারপ্রতি কম আর বেশির সীমা ([[OrderLimitController]])
     Route::put('/listings/{listing}/limits', [OrderLimitController::class, 'update'])->name('listing.limits');
+    // ⭐ গ্যাপ ৬৫ — প্রি/ব্যাক-অর্ডার
+    Route::put('/listings/{listing}/advance', [\App\Modules\Commerce\Http\Controllers\ListingAdvanceController::class, 'update'])->name('listing.advance');
     // ⭐ গ্যাপ ৩৯ — কর্মীর বাছা "এগুলোও দেখুন"
     Route::put('/listings/{listing}/related', [\App\Modules\Commerce\Http\Controllers\RelatedPickController::class, 'update'])->name('listing.related');
     Route::get('/listings/page/{product}/edit', [ListingController::class, 'editPage'])->whereNumber('product')->name('listing.page.edit');
@@ -109,6 +116,8 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::get('/orders/aisle', [OrderController::class, 'aisle'])->name('aisle.create');
     Route::post('/orders', [OrderController::class, 'store'])->name('order.store');
     Route::post('/orders/bulk', [OrderBulkController::class, 'apply'])->middleware('throttle:20,1,commerce.order.bulk')->name('order.bulk');
+    // ⭐ গ্যাপ ৭৫ — কুরিয়ারের ট্র্যাকিং CSV তুলে অনেক অর্ডার একসাথে পাঠানো
+    Route::post('/orders/tracking-import', [OrderTrackingImportController::class, 'store'])->middleware('throttle:10,1,commerce.order.tracking_import')->name('order.tracking_import');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('order.show');
     // ⭐ E7 — উপহারের রসিদ, দাম ছাড়া ([[GiftReceiptController]])
     Route::get('/orders/{order}/gift-receipt', [GiftReceiptController::class, 'show'])->name('order.gift_receipt');
@@ -146,6 +155,9 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     // ⭐ D4 (20 Dec 2026) — কুরিয়ার আর জোন (চাবি `commerce.shop.manage`), পার্সেল (চাবি `commerce.shipment.manage`) কন্ট্রোলারে
     Route::get('/couriers', [CourierController::class, 'index'])->name('courier.index');
     Route::put('/couriers/{courier}', [CourierController::class, 'save'])->whereIn('courier', CourierAccount::COURIERS)->name('courier.save');
+    // Gap 80: a shop's own keys at a courier
+    Route::put('/couriers/{courier}/shops/{storefront}', [CourierController::class, 'saveShopKeys'])->whereIn('courier', CourierAccount::OUTSIDE)
+        ->whereNumber('storefront')->name('courier.shop_keys');
     Route::post('/zones', [CourierController::class, 'saveZone'])->name('zone.store');
     Route::put('/zones/{zone}', [CourierController::class, 'saveZone'])->name('zone.update');
     Route::get('/shipments', [ShipmentController::class, 'index'])->name('shipment.index');
@@ -262,6 +274,8 @@ Route::group(['middleware' => ['throttle:60,1,commerce.robots'], RefuseSwitchedO
 //    দলের ১২০-এর প্রতিটা পাতা লগইন-কোডের ৫-এর গোনাও খেত, পাঁচ পাতা ঘুরলেই ক্রেতা কোড পেতেন না (rel-19 লাল; CommerceThrottlesCountAloneTest)
 Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1,commerce.shop'], RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/store/{shop}', [StorefrontController::class, 'show'])->name('storefront.show');
+    // Gap 79: browse / search page (read only, paginated)
+    Route::get('/store/{shop}/browse', [StorefrontController::class, 'browse'])->middleware('throttle:120,1,commerce.storefront.browse')->name('storefront.browse');
     Route::post('/store/{shop}/checkout', [StorefrontController::class, 'checkout'])->middleware('throttle:commerce-checkout')->name('storefront.checkout');
     Route::get('/pay/{token}', [StorefrontController::class, 'pay'])->middleware(TokenDoor::for(PayLinkDoor::class))->name('pay.show');
     // ⭐ D5খ (22 Dec 2026) — ক্রেতার অ্যাকাউন্ট: ফোনে কোড, নিজের অর্ডার, ঠিকানা; ⓘ সব পাতা সেশনের নিজের গ্রাহকের ([[BuyerAccountController]])
@@ -281,11 +295,17 @@ Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1,commerce
     // ⭐ D6খ — পণ্যের ফিড (Google/Facebook/TikTok) আর পণ্যের ছবি
     Route::get('/store/{shop}/feed/{token}.xml', [ProductFeedController::class, 'feed'])->where('token', '[A-Za-z0-9]{40}')
         ->middleware('throttle:30,1,commerce.storefront.feed')->name('storefront.feed');
+    // ⭐ গ্যাপ ৬৭ — একই ফিড CSV-তে (একই গোপন চাবি)
+    Route::get('/store/{shop}/feed/{token}.csv', [ProductFeedController::class, 'feedCsv'])->where('token', '[A-Za-z0-9]{40}')
+        ->middleware('throttle:30,1,commerce.storefront.feed_csv')->name('storefront.feed_csv');
     Route::get('/store/{shop}/image/{product}', [ProductFeedController::class, 'image'])->whereNumber('product')
         ->middleware('throttle:300,1,commerce.storefront.image')->name('storefront.image');
     // ⭐ গ্যাপ ১১ — পণ্যের পাতার বাড়তি ছবি
     Route::get('/store/{shop}/photo/{product}/{photo}', [ProductFeedController::class, 'photo'])->whereNumber('product')->whereNumber('photo')
         ->middleware('throttle:300,1,commerce.storefront.photo')->name('storefront.photo');
+    // ⭐ গ্যাপ ৭৪ — দোকানের লোগো আর ব্যানার
+    Route::get('/store/{shop}/brand/{kind}', [ProductFeedController::class, 'brand'])->whereIn('kind', ['logo', 'banner'])
+        ->middleware('throttle:300,1,commerce.storefront.brand')->name('storefront.brand');
     // ⭐ E1 — পণ্যের নিজের পাতা (পুরনো ঠিকানা হলে 301) আর sitemap.xml
     Route::get('/store/{shop}/p/{slug}', [StorefrontController::class, 'product'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('storefront.product');
     // ⭐ দোকানের নিজের পাতা
@@ -314,6 +334,9 @@ Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1,commerce
         ->whereIn('answer', ['approve', 'refuse'])->middleware('throttle:20,1,commerce.account.trade')->middleware(RequiresTheShopsBuyer::class)->name('account.trade');
     Route::post('/store/{shop}/account/wishlist/{product}', [BuyerAccountController::class, 'wish'])->whereNumber('product')
         ->middleware('throttle:30,1,commerce.account.wish')->middleware(RequiresTheShopsBuyer::class)->name('account.wish');
+    // ⭐ রিভিউ (গ্যাপ ৪৭) — দাম কমার SMS-এ ক্রেতার আলাদা সম্মতি
+    Route::post('/store/{shop}/account/wishlist-price-alerts', [BuyerAccountController::class, 'priceAlerts'])
+        ->middleware('throttle:10,1,commerce.account.wish.price_alerts')->middleware(RequiresTheShopsBuyer::class)->name('account.wish.price_alerts');
     // ⭐ E5 — সংরক্ষিত কার্ট (নিজের; রাখা, খোলা, নাম বদল, মোছা) আর পছন্দের তালিকার শেয়ার-লিংক ([[SavedCartController]])
     Route::post('/store/{shop}/account/carts', [SavedCartController::class, 'store'])->middleware('throttle:20,1,commerce.saved.store')->middleware(RequiresTheShopsBuyer::class)->name('saved.store');
     Route::get('/store/{shop}/account/carts/{cart}/open', [SavedCartController::class, 'open'])->whereNumber('cart')->middleware(RequiresTheShopsBuyer::class)->name('saved.open');

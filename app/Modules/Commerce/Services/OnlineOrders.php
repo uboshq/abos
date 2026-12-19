@@ -12,7 +12,6 @@ use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Support\Fulfilment;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
-use App\Modules\Commerce\Support\ShelfState;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
@@ -96,12 +95,15 @@ final class OnlineOrders
         $soLines = [];
         // ⭐ D5চ — ফ্ল্যাশ সেলের দামে যাওয়া সারি: অর্ডার বসার লেনদেনে একক গোনা ([[FlashSales::claim()]])
         $flashClaims = [];
+        // ⭐ গ্যাপ ৬৫ — আগাম (প্রি/ব্যাক) অর্ডারের সারি আর কবে থেকে পাঠানো যাবে
+        $advance = 0;
+        $availableOn = null;
 
         foreach ($lines as $productId => $qty) {
             $product = $products->get($productId);
             $line = $shelf[$productId] ?? null;
 
-            if ($product === null || $line === null || ! in_array($line->state, [ShelfState::ON_SALE, ShelfState::LOW], true) || $line->price === null) {
+            if ($product === null || $line === null || ! $line->state->canBeBought() || $line->price === null) {
                 throw ValidationException::withMessages(['lines' => __('commerce::order.refuse.not_on_sale', ['product' => $product->name_en ?? '#'.$productId])]);
             }
 
@@ -117,7 +119,19 @@ final class OnlineOrders
             if ($line->flash !== null) {
                 $flashClaims[] = [(int) $line->flash->id, $qty];
             }
+
+            if ($line->state->isAdvance()) {
+                $advance++;
+                $availableOn = $line->availableOn !== null && ($availableOn === null || $line->availableOn > $availableOn) ? $line->availableOn : $availableOn;
+            }
         }
+
+        // ⛔ গ্যাপ ৬৫ — আগাম আর তাকের মাল এক অর্ডারে নয়: আগামটা মজুদ ধরে না (বিক্রয়ের "প্রি-অর্ডার" উৎস), বাকিটা ধরে — আলাদা অর্ডার
+        if ($advance > 0 && $advance < count($lines)) {
+            throw ValidationException::withMessages(['lines' => __('commerce::advance.refuse.mixed')]);
+        }
+
+        $isAdvance = $advance > 0;
 
         // ⛔ D5গ — প্রাতিষ্ঠানিক ক্রেতার সর্বনিম্ন অর্ডার (পণ্যের দামে, ডেলিভারি চার্জ ছাড়া)
         $goods = '0';
@@ -125,6 +139,9 @@ final class OnlineOrders
         foreach ($soLines as $l) {
             $goods = bcadd($goods, bcadd(bcmul((string) $l['ordered_qty'], (string) $l['rate'], 4), (string) ($l['tax'] ?? '0'), 4), 4);
         }
+
+        // ⭐ গ্যাপ ৭১ — পয়েন্ট খরচ: কেবল লগইন করা ক্রেতা (ফোনের কোডে ঢোকা = সম্মতি), কাউন্টারের একই নিয়মে (সীমা, ভাগ সারির ছাড়ে)
+        [$points, $pointsWorth, $soLines] = app(OrderPoints::class)->spread($data, $soLines);
 
         if ($trade && bccomp((string) $shop->trade_min_order, '0', 4) > 0 && bccomp($goods, (string) $shop->trade_min_order, 4) < 0) {
             throw ValidationException::withMessages(['lines' => __('commerce::checkout.refuse.below_trade_min', ['min' => Money::format($shop->trade_min_order, 2)])]);
@@ -156,7 +173,16 @@ final class OnlineOrders
         // ⭐ ফ্রি ডেলিভারি — সই হওয়া দোকানের নিয়মে ([[FreeDelivery]]), কেবল দোকানের চেকআউটে আর হোম ডেলিভারিতে;
         //    পণ্যের দাম (ভ্যাটসহ, ছাড়ের আগে — অর্ডার বসার মুহূর্তে কোনো ছাড় বসে না) অন্তত নিয়মের অঙ্ক হলে জোনের চার্জ 0;
         //    ⓘ প্রতিটা অর্ডারে আলাদা সই নয় — নিয়মটাই সই হওয়া; অর্ডারে নিয়ম আর ছাড়া চার্জ লেখা থাকে, অডিটে ওঠে
-        $charge = $zone !== null ? (string) $zone->charge : '0';
+        // ⭐ গ্যাপ ৫৬ — মালের অঙ্ক ধরে জোনের চার্জের ধাপ
+        // ⭐ গ্যাপ ৬৬ — কার্টের ওজন (সব পণ্যের ওজন জানা থাকলে), ওজনের ধাপের জন্য
+        $grams = 0;
+
+        foreach ($lines as $productId => $qty) {
+            $w = $products->get($productId)?->weight_grams;
+            $grams = $w === null || $grams === null ? null : $grams + (int) ceil((float) $w * (float) $qty);
+        }
+
+        $charge = $zone !== null ? $zone->chargeFor($goods, $grams) : '0';
         $freeRule = $fulfilment === Fulfilment::DELIVERY && $atCheckout && bccomp($charge, '0', 4) > 0 ? app(FreeDelivery::class)->active($shop) : null;
         $freeRule = $freeRule !== null && bccomp($goods, (string) $freeRule->min_goods, 4) >= 0 ? $freeRule : null;
         $waived = $freeRule !== null ? $charge : '0';
@@ -170,17 +196,26 @@ final class OnlineOrders
             throw ValidationException::withMessages(['pay_mode' => __('commerce::checkout.refuse.cod_over_max', ['max' => Money::format($shop->cod_max, 2)])]);
         }
 
-        $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse, $payMode, $zone, $flashClaims, $hub, $trade, $atCheckout, $lines, $charge, $freeRule, $waived) {
+        // ⭐ গ্যাপ ৬১ — এর বেশি COD-তে ফোনের কোড (লগইন করা ক্রেতার ফোন আগেই যাচাই); কোড পাঠানো ডাকার জায়গায়, লেনদেনের বাইরে
+        if ($payMode === OnlineOrder::COD && $atCheckout && bccomp((string) $shop->cod_otp_over, '0', 4) > 0
+            && bccomp(bcadd($goods, $charge, 4), (string) $shop->cod_otp_over, 4) >= 0 && ($data['cod_code_ok'] ?? false) !== true) {
+            throw ValidationException::withMessages(['phone_code' => __('commerce::cod_check.needed', ['over' => Money::format($shop->cod_otp_over, 2)])]);
+        }
+
+        $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse, $payMode, $zone, $flashClaims, $hub, $trade, $atCheckout, $lines, $charge, $freeRule, $waived, $isAdvance, $availableOn, $points, $pointsWorth) {
             // ⭐ গ্যাপ ৪৫ — ক্রেতাপিছু মোট সীমা, কেবল দোকানের চেকআউটে; লেনদেনের ভেতরে তালা দিয়ে ([[OrderLimits::perBuyer()]])
             if ($atCheckout) {
                 app(OrderLimits::class)->perBuyer($shop, (int) $data['customer_id'], $lines);
+                // ⭐ গ্যাপ ৫১ — দোকানে দিনে সর্বোচ্চ অর্ডার, একই লেনদেনে দোকানের সারির তালায়
+                app(OrderLimits::class)->perDay($shop);
             }
 
             $order = $this->orders->create([
                 'customer_id' => (int) $data['customer_id'],
                 'branch_id' => $shop->branch_id,
                 'warehouse_id' => $warehouse->id,
-                'source' => SalesOrderStatus::SOURCE_ONLINE,
+                // ⭐ গ্যাপ ৬৫ — আগাম অর্ডার বিক্রয়ের "প্রি-অর্ডার" উৎসে (POS-এর প্রি-অর্ডারের খাতায় ওঠে, মজুদ ধরে না)
+                'source' => $isAdvance ? SalesOrderStatus::SOURCE_PREORDER : SalesOrderStatus::SOURCE_ONLINE,
                 'narration' => __('commerce::order.narration', ['shop' => $shop->code]),
             ], $soLines);
 
@@ -189,6 +224,13 @@ final class OnlineOrders
             $order = $this->limitSkipped($payMode)
                 ? SalesOrderService::paidAhead(fn () => $this->orders->confirm($order))
                 : $this->orders->confirm($order);
+
+            // ⭐ গ্যাপ ৭১ — পয়েন্ট খাতা থেকে কাটা, একই লেনদেনে (ব্যালান্স না কুলোলে পুরো অর্ডার ফেরে)
+            app(OrderPoints::class)->spend((int) $data['customer_id'], $points, $pointsWorth, $order);
+
+            // ⭐ গ্যাপ ৭০ — চেকআউটের কুপন, একই লেনদেনে: না খাটলে অর্ডারই ফেরে
+            $couponCode = filled($data['coupon'] ?? null) ? mb_strtoupper(trim((string) $data['coupon'])) : null;
+            $couponOff = $couponCode !== null ? app(OrderCoupons::class)->redeem($order, $couponCode, (int) $data['customer_id']) : '0';
 
             [$score, $reasons] = $this->risk($data, (string) $order->total, (int) $data['customer_id']);
 
@@ -215,6 +257,10 @@ final class OnlineOrders
                 'delivery_charge' => $charge,
                 'free_delivery_rule_id' => $freeRule?->id,
                 'delivery_waived' => $waived,
+                'coupon_code' => $couponCode,
+                'coupon_discount' => $couponOff,
+                'points_used' => $points,
+                'points_discount' => $pointsWorth,
                 'pickup_branch_id' => $fulfilment->needsPickupBranch() ? (int) $data['pickup_branch_id'] : null,
                 'risk_score' => $score,
                 'risk_reasons' => $reasons,
@@ -228,7 +274,9 @@ final class OnlineOrders
                 'slot_date' => $data['slot_date'] ?? null,
                 'slot_window' => $data['slot_window'] ?? null,
                 // ⭐ গ্যাপ ৩৫ — আনুমানিক পৌঁছানোর দিন, এই মুহূর্তে একবার
-                'expected_on' => $fulfilment === Fulfilment::DELIVERY ? app(DeliveryPromise::class)->on($zone, $data['slot_date'] ?? null, $hub) : null,
+                // ⓘ গ্যাপ ৬৫ — আগাম অর্ডারে পণ্যের আসার দিন (থাকলে) পৌঁছানোর দিনের আগে
+                'expected_on' => $isAdvance && $availableOn !== null ? $availableOn
+                    : ($fulfilment === Fulfilment::DELIVERY ? app(DeliveryPromise::class)->on($zone, $data['slot_date'] ?? null, $hub) : null),
                 // ⭐ E7 — উপহার ([[GiftOptions]]); বার্তা আবার শুধু-লেখা করা (কোড থেকে আসা ডেটাও)
                 'is_gift' => (bool) ($data['is_gift'] ?? false),
                 'gift_message' => (bool) ($data['is_gift'] ?? false) ? GiftOptions::plain($data['gift_message'] ?? null) : null,
@@ -316,6 +364,8 @@ final class OnlineOrders
 
             // ⓘ বিক্রয় আদেশ বাতিল — ধরা মাল ছাড়ে, নিজের নিয়মে (চালান হয়ে গেলে আটকায়)
             $this->orders->cancel($fresh->salesOrder()->firstOrFail(), $reason);
+            // ⭐ গ্যাপ ৭০/৭১ — চেকআউটের কুপন আর খরচ করা পয়েন্ট ফেরত (অফারের ইঞ্জিনের নিজের উল্টানো, একই লেনদেনে)
+            app(\App\Core\Contracts\SalesOffers::class)->reverseAll('sales_order', (int) $fresh->sales_order_id);
 
             $fresh->update(['status' => OnlineOrderStatus::CANCELLED, 'cancelled_at' => now(), 'cancel_reason' => $reason]);
 
@@ -459,17 +509,17 @@ final class OnlineOrders
      * @param  array<string, mixed>  $data
      * @return array{0: int, 1: list<string>}
      */
-    private function risk(array $data, string $total, int $customerId): array
+    private function risk(array $data, string $total, int $customerId, ?int $exceptId = null): array
     {
         $reasons = [];
 
-        if (! OnlineOrder::query()->where('customer_id', $customerId)->exists()) {
+        if (! OnlineOrder::query()->where('customer_id', $customerId)->when($exceptId, fn ($q, int $id) => $q->whereKeyNot($id))->exists()) {
             $reasons[] = 'first_order';
         }
 
         $phone = isset($data['ship_phone']) ? $this->phone((string) $data['ship_phone']) : '';
 
-        if ($phone !== '' && OnlineOrder::query()->where('ship_phone', $phone)->where('created_at', '>=', now()->startOfDay())->count() >= 2) {
+        if ($phone !== '' && OnlineOrder::query()->where('ship_phone', $phone)->when($exceptId, fn ($q, int $id) => $q->whereKeyNot($id))->where('created_at', '>=', now()->startOfDay())->count() >= 2) {
             $reasons[] = 'many_today';
         }
 
@@ -485,6 +535,21 @@ final class OnlineOrders
         $score = min(100, array_sum(array_map(fn (string $r) => $weights[$r], $reasons)));
 
         return [$score, $reasons];
+    }
+
+    /**
+     * ⭐ রিভিউ (abos-64, গ্যাপ ৪৬) — ঠিকানা/ফোন বদলের পরে ঝুঁকি আবার গোনা, অর্ডার রাখার সময়ের একই নিয়মে (অর্ডারটা নিজেকে বাদ দিয়ে)।
+     * ⓘ ডাকতে হবে অর্ডারের সারির তালার ভেতরে; কেবল দুটো ঘর লেখে।
+     */
+    public function rescore(OnlineOrder $order): void
+    {
+        [$score, $reasons] = $this->risk([
+            'ship_phone' => $order->ship_phone,
+            'ship_area' => $order->ship_area,
+            'fulfilment' => $order->fulfilment instanceof Fulfilment ? $order->fulfilment->value : $order->fulfilment,
+        ], (string) (\App\Modules\Sales\Models\SalesOrder::acrossBranches()->whereKey($order->sales_order_id)->value('total') ?? '0'), (int) $order->customer_id, (int) $order->id);
+
+        $order->forceFill(['risk_score' => $score, 'risk_reasons' => $reasons])->save();
     }
 
     private function phone(string $raw): string

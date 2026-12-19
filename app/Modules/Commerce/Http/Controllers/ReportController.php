@@ -61,6 +61,8 @@ final class ReportController extends Controller implements HasMiddleware
             'to' => $to,
             'shopId' => $shopId,
             'sum' => $this->reports->summary($from, $to, $shopId),
+            // ⭐ গ্যাপ ৬৩ — দিনপিছু ধাপ
+            'funnel' => $this->reports->funnel($from, $to, $shopId),
             'live' => $this->reports->live($shopId),
         ]);
     }

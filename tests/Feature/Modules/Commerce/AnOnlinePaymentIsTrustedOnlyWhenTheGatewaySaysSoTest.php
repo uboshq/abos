@@ -25,6 +25,7 @@ use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\MasterData\Models\PriceList;
+use App\Modules\Sales\Models\CardSettlement;
 use App\Modules\Sales\Models\PriceListItem;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -243,6 +244,70 @@ final class AnOnlinePaymentIsTrustedOnlyWhenTheGatewaySaysSoTest extends TestCas
         $this->get(route('commerce.gateway.index'))->assertOk()->assertDontSee(self::STORE_PASS)->assertDontSee('newstore');
     }
 
+    /**
+     * ⭐ গ্যাপ ৬৮ — গেটওয়ের ফি সারিতে লেখা: SSLCommerz store_amount বললে সেটা থেকে; না বললে পদ্ধতির ফি% থেকে।
+     * ⛔ রসিদে টাকা তবুও পুরোটা clearing-এ — ফি খরচে যায় settlement-এর সইয়ে, এখানে নয়।
+     */
+    public function test_the_gateway_fee_is_written_from_the_gateway_or_the_method_rate(): void
+    {
+        Queue::fake();
+        $validator = fn (array $extra) => fn () => Http::response(['status' => 'VALID', 'tran_id' => OnlinePayment::query()->latest('id')->value('tran_id'), 'currency_type' => 'BDT'] + $extra);
+
+        $order = $this->order();
+        $total = (string) $order->salesOrder?->total;
+        $kept = bcsub($total, '8.50', 2);
+        Http::fake([
+            'sandbox.sslcommerz.com/gwprocess/*' => Http::response(['GatewayPageURL' => 'https://sandbox.sslcommerz.com/EasyCheckOut/f1']),
+            'sandbox.sslcommerz.com/validator/*' => $validator(['amount' => $total, 'currency_amount' => $total, 'store_amount' => $kept]),
+        ]);
+        $this->post(route('commerce.pay.start', [$order->pay_token, 'sslcommerz']));
+        $payment = OnlinePayment::query()->latest('id')->firstOrFail();
+        $this->post(route('api.commerce.pay.ipn'), $this->ipn($payment, $total))->assertOk();
+
+        $paid = $payment->fresh();
+        $this->assertSame(PaymentStatus::PAID, $paid?->status);
+        $this->assertSame(0, bccomp('8.50', (string) $paid?->gateway_fee, 2));
+        $this->assertSame('gateway', $paid?->gateway_fee_from);
+        $voucher = Voucher::query()->findOrFail($paid?->receipt_voucher_id);
+        $this->assertSame(0, bccomp($total, (string) $voucher->lines->sum('debit'), 2), '⛔ রসিদে পুরো টাকা — ফি এখানে কাটা নয়');
+
+        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        $this->get(route('commerce.order.show', $order))->assertOk()->assertSee('data-gateway-fee', false);
+
+        // ⓘ গেটওয়ে চুপ — পদ্ধতির ২% থেকে
+        $this->method->forceFill(['fee_percent' => '2'])->save();
+        $second = $this->order();
+        $total2 = (string) $second->salesOrder?->total;
+        Http::fake([
+            'sandbox.sslcommerz.com/gwprocess/*' => Http::response(['GatewayPageURL' => 'https://sandbox.sslcommerz.com/EasyCheckOut/f2']),
+            'sandbox.sslcommerz.com/validator/*' => $validator(['amount' => $total2, 'currency_amount' => $total2]),
+        ]);
+        $this->post(route('commerce.pay.start', [$second->pay_token, 'sslcommerz']));
+        $p2 = OnlinePayment::query()->latest('id')->firstOrFail();
+        $this->post(route('api.commerce.pay.ipn'), $this->ipn($p2, $total2, self::STORE_PASS, 'VAL2'))->assertOk();
+
+        $this->assertSame(PaymentStatus::PAID, $p2->fresh()?->status);
+        $this->assertSame('rate', $p2->fresh()?->gateway_fee_from);
+        $fee2 = bcdiv(bcmul($total2, '2', 6), '100', 2);
+        $this->assertSame(0, bccomp($fee2, (string) $p2->fresh()?->gateway_fee, 2));
+
+        // ⭐ settlement-এ ফি আগে থেকে বসানো: মেলা দুই টাকার লেখা ফির যোগফল; বদলানো যায়, ফারাক দেখায়
+        $expected = bcadd('8.50', $fee2, 2);
+        $this->post(route('commerce.payment.compare'), ['payment_method_id' => $this->method->id, 'report' => "VAL1,{$total}\nVAL2,{$total2}"])
+            ->assertOk()->assertSee('data-expected-fee="'.$expected.'"', false)->assertSee('value="'.$expected.'"', false);
+        $entered = bcadd($expected, '0.50', 2);
+        $this->post(route('commerce.payment.submit'), [
+            'payment_method_id' => $this->method->id, 'receipts' => [$paid?->receipt_voucher_id, $p2->fresh()?->receipt_voucher_id],
+            'fee' => $entered, 'bank_date' => today()->toDateString(),
+        ])->assertSessionHasNoErrors()->assertSessionHas('fee_variance', '0.50');
+        $doc = CardSettlement::query()->latest('id')->firstOrFail();
+        $this->assertSame(0, bccomp($entered, (string) $doc->fee, 2), 'খাতায় দেওয়া ফি-ই যায়');
+
+        // ⛔ কমার্স বন্ধ — settlement-এর পর্দাই নেই, তাই আগে থেকে বসানোও নেই
+        app(SettingsService::class)->set('commerce.enabled', false);
+        $this->assertNotSame(200, $this->get(route('commerce.payment.settle'))->getStatusCode());
+    }
+
     private function order(): OnlineOrder
     {
         $this->post(route('commerce.storefront.checkout', $this->shop->public_id), [
@@ -253,9 +318,9 @@ final class AnOnlinePaymentIsTrustedOnlyWhenTheGatewaySaysSoTest extends TestCas
     }
 
     /** @return array<string, string> SSLCommerz-এর IPN, তার নিজের হ্যাশের নিয়মে */
-    private function ipn(OnlinePayment $payment, string $amount, string $password = self::STORE_PASS): array
+    private function ipn(OnlinePayment $payment, string $amount, string $password = self::STORE_PASS, string $valId = 'VAL1'): array
     {
-        $fields = ['tran_id' => $payment->tran_id, 'val_id' => 'VAL1', 'amount' => $amount, 'status' => 'VALID', 'currency' => 'BDT', 'bank_tran_id' => 'BT1'];
+        $fields = ['tran_id' => $payment->tran_id, 'val_id' => $valId, 'amount' => $amount, 'status' => 'VALID', 'currency' => 'BDT', 'bank_tran_id' => 'BT1'];
         $parts = $fields + ['store_passwd' => md5($password)];
         ksort($parts);
 

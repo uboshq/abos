@@ -32,6 +32,7 @@ class OnlinePayment extends Model
     protected $fillable = [
         'company_id', 'online_order_id', 'gateway_id', 'gateway', 'amount', 'currency', 'status', 'tran_id', 'session_ref',
         'gateway_ref', 'receipt_voucher_id', 'overpaid', 'refunded_amount', 'refund_ref', 'failed_reason', 'raw', 'paid_at', 'refunded_at',
+        'gateway_fee', 'gateway_fee_from',
     ];
 
     protected function casts(): array

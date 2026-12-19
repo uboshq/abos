@@ -10,6 +10,7 @@ use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\CourierAccount;
+use App\Modules\Commerce\Models\ShopCourierKey;
 use App\Modules\Commerce\Services\Shipments;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -38,7 +39,17 @@ final class CourierHookController extends Controller
         abort_if($module === null || ! app(MenuSwitches::class)->moduleIsOn(app(SettingsService::class), $module), 404);
 
         $headers = array_map(fn ($v) => (string) ($v[0] ?? ''), array_change_key_case($request->headers->all(), CASE_LOWER));
-        $consignment = $this->shipments->driver($courier)->hookConsignment($account, $request->all(), $headers);
+        $driver = $this->shipments->driver($courier);
+        $consignment = $driver->hookConsignment($account, $request->all(), $headers);
+
+        // Gap 80: a shop with its own merchant account signs with its own secret
+        if ($consignment === null) {
+            foreach (ShopCourierKey::query()->where('courier_id', $account->id)->get() as $keys) {
+                if (($consignment = $driver->hookConsignment($account->withKeys($keys), $request->all(), $headers)) !== null) {
+                    break;
+                }
+            }
+        }
 
         if ($consignment !== null && $account->is_active) {
             $this->shipments->heard($account, $consignment);

@@ -28,7 +28,8 @@ class SocialChannel extends Model
     use HasPublicId;
     use IsAudited;
 
-    public const KINDS = ['meta', 'tiktok'];
+    /** Gap 85: ga4 = Google Analytics 4 (pixel_id = measurement ID G-..., access_token = Measurement Protocol API secret) */
+    public const KINDS = ['meta', 'tiktok', 'ga4'];
 
     protected $table = 'commerce_social_channels';
 

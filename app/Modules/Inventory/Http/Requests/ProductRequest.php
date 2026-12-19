@@ -72,6 +72,8 @@ class ProductRequest extends FormRequest
             'name_en' => ['required', 'string', 'max:191'],
             'name_bn' => ['nullable', 'string', 'max:191'],
             'barcode' => ['nullable', 'string', 'max:64'],
+            // ⭐ কমার্স গ্যাপ ৬৬ — ওজন গ্রামে; খালি = জানা নেই
+            'weight_grams' => ['nullable', 'integer', 'min:1', 'max:1000000'],
             /*
              * ব্র্যান্ড ও শ্রেণি এখন সারির চাবি, লেখা নয়।
              *

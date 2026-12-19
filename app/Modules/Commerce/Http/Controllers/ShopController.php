@@ -136,7 +136,8 @@ final class ShopController implements HasMiddleware
         $row = \App\Modules\Commerce\Models\SocialChannel::query()->where('storefront_id', $shop->id)->where('kind', $kind)->first();
 
         $data = $request->validate([
-            'pixel_id' => ['required', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]+$/'],
+            // Gap 85: a GA4 measurement ID looks like G-XXXXXXX
+            'pixel_id' => ['required', 'string', 'max:40', $kind === 'ga4' ? 'regex:/^G-[A-Z0-9]{4,20}$/' : 'regex:/^[A-Za-z0-9_-]+$/'],
             'access_token' => [$row === null ? 'required' : 'nullable', 'string', 'max:1000'],
             'test_code' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]+$/'],
         ]);
@@ -290,6 +291,10 @@ final class ShopController implements HasMiddleware
             'zones_only' => ['sometimes', 'boolean'],
             'buyers_only' => ['sometimes', 'boolean'],
             'buyer_address_edit' => ['sometimes', 'boolean'],
+            'price_drop_sms' => ['sometimes', 'boolean'],
+            'order_sms' => ['sometimes', 'boolean'],
+            'cart_reminders' => ['sometimes', 'boolean'],
+            'feed_in_stock_only' => ['sometimes', 'boolean'],
             'sign_in_google' => ['sometimes', 'boolean'],
             'sign_in_microsoft' => ['sometimes', 'boolean'],
             // ⭐ D5গ — B2B দোকান
@@ -298,6 +303,8 @@ final class ShopController implements HasMiddleware
             'trade_min_order' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
             'min_order' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
             'cod_max' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
+            // ⭐ গ্যাপ ৬১ — এর বেশি COD-তে ফোনের কোড; 0 = বন্ধ
+            'cod_otp_over' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
             // ⭐ D5ছ — রেফারাল
             'referral_on' => ['sometimes', 'boolean'],
             'referral_reward' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
@@ -328,6 +335,8 @@ final class ShopController implements HasMiddleware
             // ⭐ গ্যাপ ৪০ — শর্তের পাতা: এই দোকানের নিজের পাতা কেবল (নতুন দোকানে পাতা নেই — আগে দোকান, তারপর পাতা, তারপর এখানে)
             'terms_slug' => ['nullable', 'string', 'max:120', Rule::exists('commerce_content_pages', 'slug')->where('company_id', CompanyContext::id())->where('storefront_id', $shop?->id ?? 0)],
             'buyer_cancel_minutes' => ['nullable', 'integer', 'between:1,'.\App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES],
+            // ⭐ গ্যাপ ৫১ — দিনে সর্বোচ্চ অর্ডার; খালি = সীমা নেই
+            'max_orders_per_day' => ['nullable', 'integer', 'between:1,'.\App\Modules\Commerce\Services\OrderLimits::MAX_PER_DAY],
             'pickup_lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:pickup_lng'],
             'pickup_lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:pickup_lat'],
             'gift_wrap_product_id' => ['nullable', 'integer', Rule::exists('commerce_storefront_products', 'product_id')->where('company_id', CompanyContext::id())->where('storefront_id', $shop?->id ?? 0)->where('published', true)],
@@ -349,12 +358,13 @@ final class ShopController implements HasMiddleware
         $data['trade_min_order'] = (string) ($data['trade_min_order'] ?? '0');
         $data['min_order'] = (string) ($data['min_order'] ?? '0');
         $data['cod_max'] = (string) ($data['cod_max'] ?? '0');
+        $data['cod_otp_over'] = (string) ($data['cod_otp_over'] ?? '0');
 
         foreach (['referral_reward', 'referral_percent', 'referral_min_order'] as $num) {
             $data[$num] = (string) ($data[$num] ?? '0');
         }
 
-        foreach (['show_sold_out', 'phone_code_required', 'pickup_code_required', 'zones_only', 'buyers_only', 'buyer_address_edit', 'sign_in_google', 'sign_in_microsoft', 'trade_open', 'referral_on', 'ads_consent', 'slots_on', 'prices_ex_vat', 'ask_bin'] as $flag) {
+        foreach (['show_sold_out', 'phone_code_required', 'pickup_code_required', 'zones_only', 'buyers_only', 'buyer_address_edit', 'price_drop_sms', 'order_sms', 'cart_reminders', 'feed_in_stock_only', 'sign_in_google', 'sign_in_microsoft', 'trade_open', 'referral_on', 'ads_consent', 'slots_on', 'prices_ex_vat', 'ask_bin'] as $flag) {
             $data[$flag] = $request->boolean($flag);
         }
 

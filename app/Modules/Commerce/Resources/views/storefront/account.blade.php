@@ -153,7 +153,7 @@
                                     @endif
                                     {{-- ⭐ গ্যাপ ৪৬ — ক্রেতা নিজে ঠিকানা ঠিক করেন --}}
                                     @if (in_array($o->id, $fixable ?? [], true))
-                                        @include('commerce::storefront.partials.address-fix', ['order' => $o, 'action' => route('commerce.account.order.address', [$shop->public_id, $o->public_id])])
+                                        @include('commerce::storefront.partials.address-fix', ['order' => $o, 'action' => route('commerce.account.order.address', [$shop->public_id, $o->public_id]), 'phoneEdit' => true])
                                     @endif
                                     {{-- ⭐ গ্যাপ ৩৩ — ক্রেতা নিজে বাতিল --}}
                                     @if (in_array($o->id, $cancellable ?? [], true))
@@ -167,6 +167,10 @@
                                         <a href="{{ route('commerce.account.bill', [$shop->public_id, $b->public_id]) }}" class="me-2 underline" target="_blank" rel="noopener">{{ __('commerce::account.bill_pdf', ['no' => $b->document_no]) }}</a>
                                     @endforeach
                                     <a href="{{ route('commerce.storefront.show', [$shop->public_id, 'reorder' => $o->id]) }}" class="underline">{{ __('commerce::account.reorder') }}</a>
+                                    {{-- Gap 81: ask for a return on the order's own page --}}
+                                    @if ($o->pay_token && in_array($o->id, $returnable ?? [], true))
+                                        <a href="{{ route('commerce.pay.show', $o->pay_token) }}#return" class="ms-2 underline" data-return-link>{{ __('commerce::account.return') }}</a>
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach
@@ -214,6 +218,16 @@
             <section data-boxed class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 <h2 class="font-semibold">{{ __('commerce::wishlist.mine') }}</h2>
                 <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::wishlist.notify_note') }}</p>
+                {{-- ⭐ রিভিউ (গ্যাপ ৪৭) — দাম কমার SMS আলাদা সম্মতিতে; দোকানে চালু থাকলেই --}}
+                @if ($shop->price_drop_sms)
+                    @php($alertsOn = $wishes->contains(fn ($w) => $w->price_alert_ok === true))
+                    <form method="POST" action="{{ route('commerce.account.wish.price_alerts', $shop->public_id) }}" class="flex flex-wrap items-center gap-2 text-sm" data-price-alerts="{{ $alertsOn ? 'on' : 'off' }}">
+                        @csrf
+                        <input type="hidden" name="ok" value="{{ $alertsOn ? '0' : '1' }}">
+                        <span>{{ __($alertsOn ? 'commerce::wishlist.price_alert_on' : 'commerce::wishlist.price_alert_off') }}</span>
+                        <x-ui.button type="submit" tone="secondary">{{ __($alertsOn ? 'commerce::wishlist.price_alert_stop' : 'commerce::wishlist.price_alert_start') }}</x-ui.button>
+                    </form>
+                @endif
                 @foreach ($wishes as $w)
                     <div class="flex flex-wrap items-center justify-between gap-2 border-t border-(--color-border) pt-2">
                         <p>{{ $w->product?->name_en ?? '#'.$w->product_id }}</p>

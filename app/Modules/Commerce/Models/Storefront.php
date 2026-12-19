@@ -62,14 +62,14 @@ class Storefront extends Model
     protected $fillable = [
         'company_id', 'branch_id', 'code', 'name_en', 'name_bn', 'price_list_id', 'status', 'default_locale', 'currency', 'show_currencies', 'ads_consent',
         'low_stock_below', 'preview_password_hash', 'noindex', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft',
-        'show_sold_out', 'trade_open', 'trade_price_list_id', 'trade_min_order', 'min_order', 'cod_max',
+        'show_sold_out', 'trade_open', 'trade_price_list_id', 'trade_min_order', 'min_order', 'cod_max', 'cod_otp_over',
         'slots_on', 'ask_bin', 'slot_windows', 'slot_days', 'slot_capacity', 'slot_lead_minutes', 'cart_steps', 'cart_coupon', 'gift_wrap_product_id',
         'pickup_hours', 'pickup_note', 'pickup_lat', 'pickup_lng', 'prices_ex_vat',
         'referral_on', 'referral_reward', 'referral_percent', 'referral_min_order', 'live_at', 'closed_at', 'created_by', 'robots_txt',
         // ⭐ গ্যাপ ৩০ — টাকা না এলে কত ঘণ্টা পরে নিজে বাতিল; খালি = বন্ধ ([[UnpaidOrderCancels]])
-        'unpaid_cancel_hours', 'unpaid_cancel_since', 'buyer_cancel_minutes',
+        'unpaid_cancel_hours', 'unpaid_cancel_since', 'buyer_cancel_minutes', 'max_orders_per_day',
         // ⭐ গ্যাপ ৩২ — দোকান থেকে নেওয়ায় কোড লাগে ([[PickupCodes]])
-        'pickup_code_required', 'zones_only', 'buyers_only', 'terms_slug', 'buyer_address_edit',
+        'pickup_code_required', 'zones_only', 'buyers_only', 'terms_slug', 'buyer_address_edit', 'price_drop_sms', 'order_sms', 'cart_reminders', 'feed_in_stock_only',
     ];
 
     // ⭐ D6খ — ফিডের চাবিও গোপন
@@ -99,6 +99,7 @@ class Storefront extends Model
             'unpaid_cancel_hours' => 'integer',
             'unpaid_cancel_since' => 'datetime',
             'buyer_cancel_minutes' => 'integer',
+            'max_orders_per_day' => 'integer',
             'noindex' => 'boolean',
             'phone_code_required' => 'boolean',
             'pickup_code_required' => 'boolean',
@@ -106,6 +107,10 @@ class Storefront extends Model
             'buyers_only' => 'boolean',
             // ⭐ গ্যাপ ৪৬ ([[BuyerAddressFix]])
             'buyer_address_edit' => 'boolean',
+            'price_drop_sms' => 'boolean',
+            'order_sms' => 'boolean',
+            'cart_reminders' => 'boolean',
+            'feed_in_stock_only' => 'boolean',
             'sign_in_google' => 'boolean',
             'sign_in_microsoft' => 'boolean',
             'show_sold_out' => 'boolean',
@@ -118,6 +123,7 @@ class Storefront extends Model
             'trade_min_order' => 'decimal:4',
             'min_order' => 'decimal:4',
             'cod_max' => 'decimal:4',
+            'cod_otp_over' => 'decimal:4',
             'slots_on' => 'boolean',
             'ask_bin' => 'boolean',
             'slot_windows' => 'array',

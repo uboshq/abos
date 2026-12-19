@@ -55,6 +55,7 @@ final class ALeftCartIsRemindedOnlyWithConsentAndStopsOnOrderTest extends TestCa
         PriceListItem::query()->create(['price_list_id' => $list->id, 'product_id' => $this->tea->id, 'price' => '170', 'valid_from' => now()->subDay()->toDateString()]);
         $this->shop = Storefront::query()->create(['code' => 'WEBC', 'name_en' => 'Web Cart', 'branch_id' => $branch->id, 'price_list_id' => $list->id,
             'status' => StorefrontStatus::LIVE, 'default_locale' => 'en', 'currency' => 'BDT']);
+        $this->shop->forceFill(['cart_reminders' => true])->save();
         $this->shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => $warehouse->id]);
         StorefrontProduct::query()->create(['storefront_id' => $this->shop->id, 'product_id' => $this->tea->id, 'published' => true]);
     }
@@ -83,6 +84,25 @@ final class ALeftCartIsRemindedOnlyWithConsentAndStopsOnOrderTest extends TestCa
         $this->travel(Cart::KEEP_DAYS)->days();
         $this->artisan('commerce:cart-reminders')->assertSuccessful();
         $this->assertSame(Cart::EXPIRED, $cart->fresh()->status);
+    }
+
+    /** Gap 76: the shop switch is off by default — a ticked cart gets nothing, and the tick is not shown */
+    public function test_a_shop_with_reminders_off_sends_nothing_even_with_the_tick(): void
+    {
+        $this->shop->forceFill(['cart_reminders' => false])->save();
+        $this->assertFalse((bool) Storefront::query()->create(['code' => 'WEBCOFF', 'name_en' => 'Fresh', 'branch_id' => $this->shop->branch_id,
+            'price_list_id' => $this->shop->price_list_id, 'status' => StorefrontStatus::LIVE, 'default_locale' => 'en', 'currency' => 'BDT'])->fresh()->cart_reminders, 'default off');
+
+        app(CartReminders::class)->capture($this->shop, '01719400009', 'Ticked', [['product_id' => $this->tea->id, 'qty' => '1']], true, null);
+        $this->travel(2)->hours();
+        $this->artisan('commerce:cart-reminders')->assertSuccessful();
+        $this->assertSame(0, $this->sent());
+        $this->get(route('commerce.storefront.show', $this->shop->public_id))->assertOk()->assertDontSee('name="remind"', false);
+
+        $this->shop->forceFill(['cart_reminders' => true])->save();
+        $this->artisan('commerce:cart-reminders')->assertSuccessful();
+        $this->assertSame(1, $this->sent());
+        $this->get(route('commerce.storefront.show', $this->shop->public_id))->assertOk()->assertSee('name="remind"', false);
     }
 
     public function test_no_tick_sends_nothing_and_an_order_stops_the_reminders(): void
