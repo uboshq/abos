@@ -56,7 +56,17 @@ final class MembershipBenefits
      */
     public function priceFor(AppointmentLine $line, int $customerId, CarbonImmutable $today): array
     {
-        $price = bcadd((string) $line->price, '0', 4);
+        return $this->priceOf((int) $line->service_id, (string) $line->price, $customerId, $today, (int) $line->id);
+    }
+
+    /**
+     * ⓘ বুকিং ছাড়া হাঁটা-অতিথির জন্যও (CO, ১৯ ডিসেম্বর ২০২৬) — `$freeInThisBill` = এই বিলে আগেই ফ্রি হওয়া এই সেবার সেশন।
+     *
+     * @return array{rate: string, kind: ?string, membership_id: ?int, off: string, percent: ?string}
+     */
+    public function priceOf(int $serviceId, string $price, int $customerId, CarbonImmutable $today, int $exceptLineId = 0, int $freeInThisBill = 0): array
+    {
+        $price = bcadd($price, '0', 4);
         $none = ['rate' => $price, 'kind' => null, 'membership_id' => null, 'off' => '0.0000', 'percent' => null];
         $membership = $this->current($customerId, $today);
         $plan = $membership === null ? null : MembershipPlan::query()->find($membership->plan_id);
@@ -65,8 +75,8 @@ final class MembershipBenefits
         }
         $benefits = (array) ($plan->benefits ?? []);
 
-        $free = (int) (((array) ($benefits['free'] ?? []))[(string) $line->service_id] ?? 0);
-        if ($free > 0 && $this->freeUsed((int) $membership->id, (int) $line->service_id, (int) $line->id) < $free) {
+        $free = (int) (((array) ($benefits['free'] ?? []))[(string) $serviceId] ?? 0);
+        if ($free > 0 && $this->freeUsed((int) $membership->id, $serviceId, $exceptLineId) + $freeInThisBill < $free) {
             return ['rate' => '0.0000', 'kind' => MembershipBenefitUse::FREE, 'membership_id' => (int) $membership->id, 'off' => $price, 'percent' => null];
         }
 
@@ -92,6 +102,18 @@ final class MembershipBenefits
         ]);
     }
 
+    /** হাঁটা-অতিথির বিলে — টোকেন ধরে, বুকিং-লাইন ছাড়া */
+    public function recordWalkIn(int $ticketId, array $price, int $invoiceId, int $serviceId): void
+    {
+        if ($price['kind'] === null) {
+            return;
+        }
+        MembershipBenefitUse::query()->create([
+            'membership_id' => $price['membership_id'], 'service_id' => $serviceId, 'appointment_line_id' => null, 'queue_ticket_id' => $ticketId,
+            'sales_invoice_id' => $invoiceId, 'kind' => $price['kind'], 'amount_off' => $price['off'], 'created_by' => auth()->id(),
+        ]);
+    }
+
     /** ফ্রি সেশন কয়টা গেল — বেঁচে থাকা বিলের (বাতিল বা মোছা নয়), এই লাইনটা বাদে (আবার বিল হলে নিজেকে গোনে না) */
     public function freeUsed(int $membershipId, int $serviceId, int $exceptLineId = 0): int
     {
@@ -99,7 +121,9 @@ final class MembershipBenefits
             ->where('status', '!=', DocumentStatus::CANCELLED)->select('id');
 
         return MembershipBenefitUse::query()->where('membership_id', $membershipId)->where('service_id', $serviceId)
-            ->where('kind', MembershipBenefitUse::FREE)->where('appointment_line_id', '!=', $exceptLineId)
+            ->where('kind', MembershipBenefitUse::FREE)
+            // ⓘ হাঁটা-অতিথির সারিতে বুকিং-লাইন নেই (null) — সেগুলোও গোনা
+            ->where(fn ($q) => $q->whereNull('appointment_line_id')->orWhere('appointment_line_id', '!=', $exceptLineId))
             ->whereIn('sales_invoice_id', $alive)->count();
     }
 

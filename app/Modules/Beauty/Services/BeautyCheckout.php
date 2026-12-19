@@ -77,9 +77,37 @@ final class BeautyCheckout
                 throw ValidationException::withMessages(['state' => __('beauty::foh.queue.wrong_state', ['token' => $locked->token()])]);
             }
 
-            [$invoice, $made] = $this->park($lines, $customerId ?? ($locked->customer_id === null ? null : (int) $locked->customer_id), $warehouseId,
+            // ⭐ বুকিং ছাড়া আসা সদস্যও ফ্রি সেশন আর ছাড় পান (CO, ১৯ ডিসেম্বর ২০২৬; [[MembershipBenefits]])
+            $guestId = $customerId ?? ($locked->customer_id === null ? null : (int) $locked->customer_id);
+            $benefits = [];
+            if ($guestId !== null) {
+                $today = BranchClock::today((int) $locked->branch_id);
+                $freeHere = [];
+                foreach ($lines as $i => $l) {
+                    $serviceId = ($l['kind'] ?? null) === BillLine::SERVICE ? Service::query()->where('product_id', $l['product_id'])->value('id') : null;
+                    if ($serviceId === null) {
+                        continue;
+                    }
+                    $member = app(MembershipBenefits::class)->priceOf((int) $serviceId, (string) $l['rate'], $guestId, $today, 0, $freeHere[(int) $serviceId] ?? 0);
+                    if ($member['kind'] === null) {
+                        continue;
+                    }
+                    if ($member['kind'] === \App\Modules\Beauty\Models\MembershipBenefitUse::FREE) {
+                        $freeHere[(int) $serviceId] = ($freeHere[(int) $serviceId] ?? 0) + 1;
+                    }
+                    $lines[$i]['rate'] = $member['rate'];
+                    $lines[$i]['narration'] = trim(($l['narration'] ?? '').' '.($member['kind'] === \App\Modules\Beauty\Models\MembershipBenefitUse::FREE
+                        ? __('beauty::prepaid.member_free') : __('beauty::prepaid.member_off', ['percent' => $member['percent']])));
+                    $benefits[] = [$member, (int) $serviceId];
+                }
+            }
+
+            [$invoice, $made] = $this->park($lines, $guestId, $warehouseId,
                 __('beauty::foh.checkout.narration', ['token' => $locked->token(), 'name' => (string) ($locked->name ?? '')]),
                 (int) $locked->branch_id, $tips, $tipTotal, $moneyAccountId, $locked->token(), ['queue_ticket_id' => $locked->id]);
+            foreach ($benefits as [$member, $serviceId]) {
+                app(MembershipBenefits::class)->recordWalkIn((int) $locked->id, $member, (int) $invoice->id, $serviceId);
+            }
 
             $this->queue->finish((int) $locked->id, (int) $invoice->id);
 
