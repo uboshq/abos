@@ -33,7 +33,12 @@ final class ALabelRunHasALimitTest extends TestCase
         $this->assertCount(5, $ids, 'প্রস্তুতিটাই ভুল — ডেমোতে পাঁচটা পণ্য নেই।');
 
         // ⛔ ৩,০০১টা পণ্য — পণ্যের সীমা (৩,০০০; মালিকের বড় দোকানের তালিকা, ২০ ডিসেম্বর ২০২৬)
-        $this->get(route('inventory.label.print', ['products' => range(1, 3001)]))->assertSessionHasErrors('products');
+        // ⓘ পাতা যেভাবে পাঠায় — এক ঘরে (`pack`); ঠিকানায় ৩,০০১টা ঘর PHP নিজেই ১,০০০-এ কেটে দিত (max_input_vars), সীমা তাই কখনো দেখা যেত না
+        $this->post(route('inventory.label.print.post'), ['pack' => implode(',', range(1, 3001))])->assertSessionHasErrors('products');
+
+        // ⓘ এক ঘরের বাছাই আগের মতোই ছাপে — "id:কয়টা"
+        $this->post(route('inventory.label.print.post'), ['pack' => $ids[0].':2,'.$ids[1].':1', 'paper' => 'label-38x25'])
+            ->assertOk()->assertHeader('Content-Type', 'application/pdf');
 
         // ⛔ ২৬ × ২০০ = ৫,২০০ — মোট লেবেলের সীমা ৫,০০০ (একই পণ্য কয়েকবার বাছা যায়, প্রতিবার আলাদা ঘর)
         $many = [...array_merge(...array_fill(0, 5, $ids)), $ids[0]];

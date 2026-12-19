@@ -55,6 +55,17 @@ export function summaryText(template, products, labels) {
     return String(template ?? '').replace(':n', String(products)).replace(':m', String(labels))
 }
 
+/**
+ * ⛔ বাছা সারিগুলো এক লেখায় — "id" বা "id:qty", কমা দিয়ে (সার্ভার এক অনুরোধে ১,০০০ ঘর নেয়; প্রতি সারিতে দুই ঘর গেলে ~৫০০ পণ্যের পরে
+ *   লেবেল চুপচাপ বাদ পড়ত)। `withQty` — মজুদের সমান হলে প্রতিটার নিজের সংখ্যা।
+ */
+export function packRows(rows, withQty) {
+    return rows
+        .filter((r) => r.checked)
+        .map((r) => (withQty ? `${r.id}:${Math.max(0, Math.floor(Number(r.qty) || 0))}` : String(r.id)))
+        .join(',')
+}
+
 export function labelPicker() {
     return {
         q: '',
@@ -210,6 +221,32 @@ export function labelPicker() {
             if (this.$el && this.$el.open) {
                 this.$el.open = false
             }
+        },
+
+        /** জমার আগে: বাছাই এক ঘরে, সারির ঘরগুলো এই একবার বন্ধ (ফর্মে যায় না), তারপর আবার খোলা — পাতা নতুন ট্যাবে ছাপে, এখানে থাকে */
+        pack() {
+            const rows = this.rows()
+            const field = this.$root.querySelector('input[data-label-pack]')
+            if (! field) {
+                return
+            }
+            const withQty = this.mode === 'stock'
+            field.value = packRows(rows.map((r) => ({ id: r.box?.value, checked: r.checked, qty: r.qtyValue })), withQty)
+            const off = []
+            for (const r of rows) {
+                for (const input of [r.box, r.qty]) {
+                    if (input && ! input.disabled) {
+                        input.disabled = true
+                        off.push(input)
+                    }
+                }
+            }
+            setTimeout(() => {
+                for (const input of off) {
+                    input.disabled = false
+                }
+                field.value = ''
+            }, 0)
         },
 
         paperChanged() {
