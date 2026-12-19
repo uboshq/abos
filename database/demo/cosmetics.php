@@ -740,4 +740,9 @@ return [
         ['day' => 0, 'do' => 'expense', 'head' => 'tea', 'amount' => '400', 'note' => 'Tea for guests'],
         ['day' => 0, 'do' => 'return', 'of' => 122, 'lines' => [['CS-LIPRED', 1]], 'note' => 'Shade did not suit - parlour sent it back sealed'],
     ],
+
+    // ⓘ কাউন্টারের পাতা — অফার, সদস্যপদের ধাপ, পয়েন্ট, শিফট, গিফট কার্ড… (CO, ২০ ডিসেম্বর ২০২৬: abos-64-এর হাঁটায় খালি)
+    'extras' => [
+        App\Modules\Pos\Demo\RetailDemoStep::class,
+    ],
 ];
