@@ -36,16 +36,23 @@ class CannedReplyController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $replies = $this->visible((int) $request->user()->id)
+        // ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), সাজানো, পাতা (CO ২০ ডিসেম্বর ২০২৬, মালিকের অডিট)
+        $base = fn () => $this->visible((int) $request->user()->id)
             ->when($request->filled('q'), function ($q) use ($request) {
                 $like = '%'.str_replace(['%', '_'], ['\%', '\_'], trim((string) $request->query('q'))).'%';
                 $q->where(fn ($w) => $w->where('shortcut', 'like', $like)->orWhere('title', 'like', $like)->orWhere('body', 'like', $like));
-            })
-            ->orderBy('shortcut')->orderBy('id')
+            });
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('active', __('crm::inbox.active'), 'is_active', ['1' => __('core.state.active'), '0' => __('core.state.inactive')]),
+        ]);
+        $query = $base();
+        $filters->apply($query, $request);
+        $replies = \App\Core\ListFilter\ListSort::apply($query, $request, ['code' => ['shortcut', 'asc'], 'name_az' => ['title', 'asc'], 'newest' => ['id', 'desc']])
             ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('crm::canned.index', [
             'menu' => $this->menu->forUser($request->user()),
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
             'replies' => $replies,
             'q' => $request->query('q'),
         ]);

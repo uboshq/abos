@@ -27,16 +27,15 @@
         <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
     @endif
 
+    <x-ui.filter-layout :filters="$filters" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <form id="list-form" method="GET" class="contents">
-            <x-ui.toolbar :title="__('crm::kb.kb')"
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'name_az', 'oldest'])" :title="__('crm::kb.kb')"
                           :info="\App\Core\Support\AbosHead::on() ? __('crm::kb.note') : null"
                           :columns="$columns" :search-placeholder="__('crm::kb.search')"
                           :share="false" :print="false">
                 <x-slot:actions>
                     @if ($canManage)
-                        <x-ui.select name="status" id="kb-status" :label="__('crm::kb.status_label')"
-                                     :options="__('crm::kb.status')" :placeholder="__('crm::kb.all_statuses')" :selected="request('status')" />
                         <x-ui.button tone="primary" icon="plus" :href="route('crm.kb.create')">{{ __('crm::kb.new') }}</x-ui.button>
                     @endif
                 </x-slot:actions>
@@ -45,7 +44,9 @@
 
         <x-ui.table :view-url="fn ($r) => route('crm.kb.show', $r->id)" :rows="$articles" :columns="$columns"
                     :empty="$q !== '' ? __('core.empty.no_results') : __('crm::kb.none')" />
-
-        <x-ui.pager :rows="$articles" />
     </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$articles" /></div>
+    <x-ui.list-totals :rows="$articles" :columns="$columns" />
 </x-layouts.app>
