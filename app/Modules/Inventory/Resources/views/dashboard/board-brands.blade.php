@@ -3,6 +3,8 @@
     Treemap: the top 10 / 20 / 50 brands by cost value and one "Others" box (squarified, [[BrandBook::treemap()]]); a brand's box
     opens its stock. List: every brand, searchable and sortable, its colour chip the same as its box (grey when it sits in "Others").
     The behaviour is resources/js/brand-book.js (Alpine CSP component); without script the list and the Top 20 treemap still show.
+    ⚠ No <a> inside the SVG: an SVG link's href is an object, not a string, and Cloudflare's email-decode script (on every demo
+    and live page) throws on it. A box carries data-href and opens through openBox(); the list's own links serve the keyboard.
 --}}
 @php
     $rows = $book['rows'];
@@ -49,7 +51,7 @@
             <div class="ib-tree">
                 @foreach ($trees as $n => $boxes)
                     <div data-tree-top="{{ $n }}" @if ($n !== $start) hidden @endif>
-                        <svg role="img" aria-label="{{ __('inventory::board.bb.tree') }}" viewBox="0 0 {{ \App\Modules\Inventory\Dashboard\BrandBook::W }} {{ \App\Modules\Inventory\Dashboard\BrandBook::H }}" class="ib-tree-svg">
+                        <svg role="group" aria-label="{{ __('inventory::board.bb.tree') }}" viewBox="0 0 {{ \App\Modules\Inventory\Dashboard\BrandBook::W }} {{ \App\Modules\Inventory\Dashboard\BrandBook::H }}" class="ib-tree-svg">
                             <defs>
                                 @foreach ([...$paint, $others] as $k => [$light, $dark])
                                     <linearGradient id="ib{{ $n }}g{{ $k }}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--color-dash-{{ $light }})"></stop><stop offset="1" stop-color="var(--color-dash-{{ $dark }})"></stop></linearGradient>
@@ -57,25 +59,26 @@
                             </defs>
                             @foreach ($boxes as $b)
                                 @php
+                                    $clip = 'ib'.$n.'c'.$loop->index;
                                     $g = $b['paint'] === null ? count($paint) : $b['paint'] % count($paint);
                                     $href = $b['id'] === null ? '' : ($hrefs[$b['id']] ?? '');
                                     $name = $b['id'] === null ? __('inventory::board.bb.others', ['n' => $b['count']]) : $b['name'];
                                     $tip = $name.' · '.$short($b['value']).' · '.$b['share'].'%';
-                                    $fits = $b['w'] >= 70 && $b['h'] >= 34;
-                                    $chars = max(3, (int) floor(($b['w'] - 18) / 8.2));
-                                    $big = $b['w'] >= 160 && $b['h'] >= 90;
+                                    $tip .= $href !== '' ? ' — '.__('inventory::board.bb.open', ['name' => $b['name']]) : '';
+                                    $fits = $b['w'] >= 56 && $b['h'] >= 28;
+                                    $chars = max(3, (int) floor(($b['w'] - 16) / 7.6));
+                                    $big = $b['w'] >= 150 && $b['h'] >= 80;
                                 @endphp
-                                @if ($href !== '')<a href="{{ $href }}" aria-label="{{ __('inventory::board.bb.open', ['name' => $b['name']]) }}">@endif
-                                <g class="ib-box">
-                                    <rect x="{{ round($b['x'], 2) }}" y="{{ round($b['y'], 2) }}" width="{{ round(max($b['w'], 0), 2) }}" height="{{ round(max($b['h'], 0), 2) }}" rx="10" fill="url(#ib{{ $n }}g{{ $g }})"><title>{{ $tip }}</title></rect>
+                                <g @class(['ib-box', 'is-link' => $href !== '']) @if ($href !== '') data-href="{{ $href }}" @click="openBox" @endif>
+                                    <clipPath id="{{ $clip }}"><rect x="{{ round($b['x'], 2) }}" y="{{ round($b['y'], 2) }}" width="{{ round(max($b['w'] - 8, 0), 2) }}" height="{{ round(max($b['h'], 0), 2) }}"></rect></clipPath>
+                                    <rect x="{{ round($b['x'], 2) }}" y="{{ round($b['y'], 2) }}" width="{{ round(max($b['w'], 0), 2) }}" height="{{ round(max($b['h'], 0), 2) }}" rx="8" fill="url(#ib{{ $n }}g{{ $g }})"><title>{{ $tip }}</title></rect>
                                     @if ($fits)
-                                        <text x="{{ round($b['x'] + 12, 2) }}" y="{{ round($b['y'] + ($big ? 30 : 22), 2) }}" @class(['ib-box-name', 'is-big' => $big])>{{ \Illuminate\Support\Str::limit($name, $big ? (int) floor($chars * 0.75) : $chars, '…') }}</text>
-                                        @if ($b['h'] >= 56)
-                                            <text x="{{ round($b['x'] + 12, 2) }}" y="{{ round($b['y'] + ($big ? 56 : 42), 2) }}" class="ib-box-value">{{ $short($b['value']) }} · {{ $b['share'] }}%</text>
+                                        <text clip-path="url(#{{ $clip }})" x="{{ round($b['x'] + 10, 2) }}" y="{{ round($b['y'] + ($big ? 26 : 19), 2) }}" @class(['ib-box-name', 'is-big' => $big])>{{ \Illuminate\Support\Str::limit($name, $big ? (int) floor($chars * 0.75) : $chars, '…') }}</text>
+                                        @if ($b['h'] >= 48)
+                                            <text clip-path="url(#{{ $clip }})" x="{{ round($b['x'] + 10, 2) }}" y="{{ round($b['y'] + ($big ? 46 : 36), 2) }}" class="ib-box-value">{{ $short($b['value']) }} · {{ $b['share'] }}%</text>
                                         @endif
                                     @endif
                                 </g>
-                                @if ($href !== '')</a>@endif
                             @endforeach
                         </svg>
                     </div>

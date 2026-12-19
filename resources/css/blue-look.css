@@ -478,7 +478,7 @@
     :root[data-ui='blue'] header[data-topbar] [data-copilot-quick] { display: none !important; }
     /* ⓘ কেবল বোতামটা লুকায়, বাক্সটা নয় — তালিকাটা এই বাক্সেই, ছবির মেনুর "কোম্পানি বদলান" সেটাই খোলে */
     :root[data-ui='blue'] header[data-topbar] [data-shell-company] [data-company-branch] > button { display: none !important; }
-    :root[data-ui='blue'] header[data-topbar] div:has(> [data-search-field]) { min-width: 44px; }
+    :root[data-ui='blue'] header[data-topbar] div:has(> [data-search-field]) { min-width: var(--spacing-touch); } /* 36px on a phone (app.css .topbar) */
 }
 
 /* ⭐ ইউনিভারে উপরের বারে কোম্পানির নাম বড় — মালিক, ১৬ ডিসেম্বর ২০২৬: "ফন্টটা আরও অনেক বড় হওয়ার দরকার" (Liquid Glass-এর একই ধাঁচে) */

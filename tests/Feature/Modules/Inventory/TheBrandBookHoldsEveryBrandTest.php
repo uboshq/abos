@@ -119,6 +119,14 @@ final class TheBrandBookHoldsEveryBrandTest extends TestCase
         foreach (BrandBook::TOPS as $n) {
             $this->assertStringContainsString('data-tree-top="'.$n.'"', $html);
         }
+
+        // An SVG <a> has an object for href; Cloudflare's email-decode script throws on it on every demo and live page
+        $book = substr($html, (int) strpos($html, 'data-inv-brand-book'));
+        foreach (explode('<svg', $book) as $k => $svg) {
+            if ($k > 0) {
+                $this->assertStringNotContainsString('<a ', strstr($svg, '</svg>', true) ?: $svg, 'a link inside the treemap SVG');
+            }
+        }
     }
 
     public function test_a_brand_opens_its_stock_and_no_brand_opens_nothing(): void

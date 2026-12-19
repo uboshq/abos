@@ -161,4 +161,27 @@ final class EveryScreenFitsAPhoneTest extends TestCase
         $this->assertMatchesRegularExpression('/\.bottom-nav-item \{[^}]*flex: 1 1 0%;[^}]*min-width: 0;/s', $app,
             '"System & Administration" pushed "More" off a 390px screen');
     }
+
+    /**
+     * Seven icons on the bar came to 399px on a 390px phone (ABOS demo, 20 Dec): every button there follows the bar's
+     * own touch size, and a 360px phone gets a smaller one.
+     */
+    public function test_the_top_bar_with_seven_icons_fits_a_phone(): void
+    {
+        $css = (string) preg_replace('#/\*.*?\*/#s', '', (string) file_get_contents(base_path('resources/css/phone.css')));
+
+        $this->assertMatchesRegularExpression('/header\[data-topbar\] \[data-phone-menu-toggle\],\s*header\[data-topbar\] \[data-m3-module-launcher\] \{\s*width: var\(--spacing-touch\);\s*height: var\(--spacing-touch\);/', $css,
+            'the menu button and the nine dots stay 40px wide on a phone');
+        $this->assertMatchesRegularExpression('/header\[data-topbar\] \[data-profile-menu\] > button \{\s*margin-inline-start: 0;/', $css,
+            'a gap still pushes the photo off the edge');
+        $this->assertMatchesRegularExpression('/@media screen and \(max-width: 379\.98px\) \{\s*header\[data-topbar\]\.topbar \{\s*--spacing-touch: 32px;/', $css,
+            'a 360px phone gets no smaller bar buttons');
+
+        $this->assertMatchesRegularExpression('/main \\.grid > \\* \\{\\s*min-width: 0;/', $css,
+            'a one-column grid grows to its widest chart or table and the page cuts it (/sales/overview, 430px on 390)');
+
+        $blue = (string) file_get_contents(base_path('resources/css/blue-look.css'));
+        $this->assertStringNotContainsString('div:has(> [data-search-field]) { min-width: 44px; }', $blue,
+            'the closed search box keeps a 44px floor round its 36px icon on a phone');
+    }
 }
