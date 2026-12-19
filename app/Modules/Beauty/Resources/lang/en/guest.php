@@ -71,4 +71,6 @@ return [
     'edit_sensitive' => 'Sensitive part',
     'save' => 'Save',
     'saved' => 'Saved.',
+    'flag_birthday' => 'Birthday :date',
+    'flag_first' => 'First visit',
 ];
