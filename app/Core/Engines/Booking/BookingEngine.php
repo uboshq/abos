@@ -23,6 +23,9 @@ final class BookingEngine
     /** এক ঘর = ৫ মিনিট (নকশা)। */
     public const CELL = 5;
 
+    /** @var array<string, string> সারি 50-এর দামের memo — [[linePrice()]] */
+    private array $prices = [];
+
     public function __construct(
         private readonly BookingStore $store,
         private readonly ScheduleEngine $schedule,
@@ -215,8 +218,8 @@ final class BookingEngine
                 resourceIds: $resources,
                 startsAt: $lineStart,
                 endsAt: $lineEnd,
-                // ⭐ সারি 50: দাম কর্মী বসার পরে — তাঁর স্তরের দাম (স্তরের সারি না থাকলে সাধারণ দাম)
-                price: $this->store->linePrice((int) $line['service_id'], $line['variant_id'] ?? null, $branchId, $pro),
+                // ⭐ সারি 50: দাম কর্মী বসার পরে — তাঁর স্তরের দাম (স্তরের সারি না থাকলে সাধারণ দাম); একই অনুরোধে memo
+                price: $this->linePrice((int) $line['service_id'], $line['variant_id'] ?? null, $branchId, $pro),
                 proCells: $proCells,
                 resourceCells: $resCells,
                 sharedCells: $shared,
@@ -225,6 +228,17 @@ final class BookingEngine
         }
 
         return $placed;
+    }
+
+    /**
+     * খালি-সময় খোঁজা place()-কে দিনে 200 বার পর্যন্ত ডাকে — একই (সেবা, ভ্যারিয়েন্ট, শাখা, কর্মী)-র দাম একবারই পড়া হয়।
+     * memo শুধু এই ইঞ্জিন-বস্তুর জীবনে (এক অনুরোধ); নতুন অনুরোধে নতুন দাম।
+     */
+    private function linePrice(int $serviceId, ?int $variantId, int $branchId, ?int $proId): string
+    {
+        $key = $serviceId.':'.($variantId ?? '-').':'.$branchId.':'.($proId ?? '-');
+
+        return $this->prices[$key] ??= $this->store->linePrice($serviceId, $variantId, $branchId, $proId);
     }
 
     /**

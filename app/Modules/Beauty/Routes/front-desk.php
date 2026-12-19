@@ -120,3 +120,11 @@ Route::middleware(['auth', 'can:beauty.appointment.view'])->prefix('beauty/visit
     Route::post('/{line:public_id}/chart', [VisitRecordController::class, 'chart'])->middleware('throttle:30,1,beauty-visit-chart')->name('chart');
     Route::get('/photo/{attachment:public_id}', [VisitRecordController::class, 'show'])->whereUuid('attachment')->name('photo.show');
 });
+
+/*
+ * ⭐ বিউটি — স্পা-দিনের যাত্রাপথ (§13-94): অতিথির "আজকের পথ" আর ডেস্কের "এখন কোথায়" — কেবল পড়া।
+ */
+Route::middleware(['auth', 'can:beauty.view'])->prefix('beauty')->group(function () {
+    Route::get('/journey', [\App\Modules\Beauty\Http\Controllers\JourneyController::class, 'desk'])->name('journey.desk');
+    Route::get('/journey/{appointment:public_id}', [\App\Modules\Beauty\Http\Controllers\JourneyController::class, 'show'])->name('journey.show');
+});
