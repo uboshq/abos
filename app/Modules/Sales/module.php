@@ -647,7 +647,6 @@ return [
         'sales.shift.supervise',
         // ⓘ সেফ থেকে নিজে, নিজের পিনে কাউন্টার খোলা (নমুনার "অন্য পথ") — কোনো ভূমিকায় ডিফল্টে নেই
         'sales.shift.open_alone',
-        'sales.discount.override',
         'sales.report',
         // ⓘ মার্জিনের রিপোর্ট — খরচ দেখায়, তাই নিজের চাবি (NEXUS §৩২ · [[MarginReport]])
         'sales.margin.report',
@@ -702,8 +701,6 @@ return [
          */
         'sales.price_change.view',
         'sales.price_change.create',
-
-        'sales.manage',
     ],
 
     /*

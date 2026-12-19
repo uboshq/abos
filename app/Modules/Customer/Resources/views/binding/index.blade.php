@@ -225,6 +225,8 @@
             </ul>
 
             <div class="mt-3">
+                {{-- ⓘ ঘরের যোগফলের পট্টি — টাকা নেই, কেবল কয়টা বাঁধন (পুরো ছাঁকা তালিকা) --}}
+                <x-ui.list-totals :rows="$rows" />
                 <x-ui.pager :rows="$rows" />
             </div>
         @endif

@@ -97,9 +97,12 @@ class DepositKindController extends Controller implements HasMiddleware
 
     public function store(Request $request): RedirectResponse
     {
+        $data = $this->validated($request, null);
+        // ⭐ একই নামের ধরন দুবার নয় — নিশ্চিত করলে তবেই ([[DuplicationEngine]], Finance module.php-র duplicates)
+        app(\App\Core\Engines\Duplication\DuplicationEngine::class)->check(DepositKind::class, $data);
         $kind = DepositKind::query()->create([
             'company_id' => CompanyContext::id(),
-            ...$this->validated($request, null),
+            ...$data,
         ]);
 
         return redirect()
@@ -118,6 +121,7 @@ class DepositKindController extends Controller implements HasMiddleware
     public function update(Request $request, DepositKind $depositKind): RedirectResponse
     {
         $data = $this->validated($request, $depositKind);
+        app(\App\Core\Engines\Duplication\DuplicationEngine::class)->check(DepositKind::class, $data, (int) $depositKind->id);
 
         /*
          * ⛔ যে ধরনে জমা খোলা হয়েছে, তার আকার, প্রতিষ্ঠান আর "কেবল ব্যক্তির নামে" বদলায় না — লাইন-ধরে নিরীক্ষা, ১৩ অক্টোবর ২০২৬।

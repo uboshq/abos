@@ -149,7 +149,6 @@ return [
         'customer.update',
         'customer.delete',
         'customer.report',
-        'customer.manage',
 
         /*
          * ⛔ `customer.credit_limit.override` তোলা হয়েছে — ২৬ সেপ্টেম্বর ২০২৬।

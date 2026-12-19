@@ -34,6 +34,8 @@ final class SalaryHeadService
 
             $this->assertCodeIsFree($code);
             $this->assertBasicIsAnEarning($data);
+            // ⭐ একই নামের খাত দুবার নয় — নিশ্চিত করলে তবেই ([[DuplicationEngine]])
+            app(\App\Core\Engines\Duplication\DuplicationEngine::class)->check(SalaryHead::class, $data);
 
             $head = SalaryHead::create([
                 ...$data,
@@ -78,6 +80,7 @@ final class SalaryHeadService
                 throw ValidationException::withMessages(['calculation' => __('hr::validation.head_in_use_keeps_its_shape')]);
             }
 
+            app(\App\Core\Engines\Duplication\DuplicationEngine::class)->check(SalaryHead::class, $data, (int) $head->id);
             $head->update([...$data, 'code' => $code]);
 
             $this->keepOneBasicOnly($head->fresh());

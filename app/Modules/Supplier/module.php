@@ -135,7 +135,6 @@ return [
         'supplier.update',
         'supplier.delete',
         'supplier.report',
-        'supplier.manage',
 
         // ⛔ শুরুর দেনা খাতায় বসানো — টাকার কাজ, নিজের চাবি (অডিট ⛔১২, ৬ অক্টোবর ২০২৬; [[SupplierService]])
         'supplier.opening_balance',

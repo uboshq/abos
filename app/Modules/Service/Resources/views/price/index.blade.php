@@ -5,7 +5,8 @@
 
     $canEdit = auth()->user()?->can('create', PriceItem::class);
     $columns = [
-        ['key' => 'name', 'label' => __('service::field.price_name'), 'width' => '14rem', 'render' => fn ($i) => $canEdit
+        // ⓘ সর্বমোট = কয়টা দাম (পুরো ছাঁকা তালিকা) — মজুরির দামের যোগ অর্থহীন, তাই দামের ঘরে কিছু নয়
+        ['key' => 'name', 'label' => __('service::field.price_name'), 'width' => '14rem', 'total' => 'shown', 'render' => fn ($i) => $canEdit
             ? new HtmlString('<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('service.price.edit', ['item' => $i->id])).'">'.e($i->name).'</a>')
             : $i->name],
         ['key' => 'model', 'label' => __('service::field.device'), 'width' => '13rem',
@@ -39,7 +40,7 @@
             </x-slot:actions>
         </x-ui.toolbar>
         </form>
-        <x-ui.table :row-menu="$rowMenu" :empty="__('service::message.no_prices')" :rows="$items" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.table :row-menu="$rowMenu" :grand="['name' => __('service::field.price_count', ['n' => $items->total()])]" :empty="__('service::message.no_prices')" :rows="$items" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
         <x-ui.list-totals :rows="$items" />
         <x-ui.pager :rows="$items" />
     </div>
