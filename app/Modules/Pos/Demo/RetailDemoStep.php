@@ -6,11 +6,28 @@ namespace App\Modules\Pos\Demo;
 
 use App\Core\DemoBusiness\DemoRun;
 use App\Core\DemoBusiness\Steps\DemoStep;
+use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
+use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\CashTill;
+use App\Modules\Accounts\Services\AccountService;
+use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Customer\Models\Customer;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Inventory\Services\BatchAllocator;
+use App\Modules\Inventory\Services\StockService;
+use App\Modules\MasterData\Models\EmiPlan;
+use App\Modules\MasterData\Models\PaymentMethod;
+use App\Modules\MasterData\Services\EmiPlanService;
+use App\Modules\MasterData\Services\MasterListService;
 use App\Modules\Accounts\Services\CashTillService;
 use App\Modules\Pos\Models\GiftCard;
 use App\Modules\Pos\Services\GiftCardService;
 use App\Modules\Sales\Models\CounterShift;
+use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Services\PosService;
+use App\Modules\Sales\Services\SalesPrice;
 use App\Modules\Sales\Services\ShiftService;
 use Illuminate\Support\Facades\DB;
 
@@ -22,7 +39,13 @@ use Illuminate\Support\Facades\DB;
  *   cards, which retail:demo does not make.
  * ⓘ Same path as the screens: every row through its own service; offers and orders stay drafts; nothing is sent (no SMS, no mail);
  *   no PIN is made for anyone - the demo gift cards carry none, so they work by number like an older card.
- * ⓘ Safe twice: the seeder's MARK and the gift cards' note. A part that stops is rolled back on its own (savepoint) and noted - the
+ * ⭐ EMI (CO, 20 Dec 2026, after mgo run): the demo's BANK method has no bank ledger, so no EMI plan could be made. The step opens
+ *   the shop's own card: a bank leaf under 1102 ([[AccountService::create()]], the chart screen's door) and a "bank" payment
+ *   method bound to it ([[MasterListService::create()]], the master list's door) - before the seeder, which then makes its two EMI
+ *   plans - and after it one counter bill paid on the card in instalments ([[PosService::checkout()]] with emi_plan_id). ⛔ No card
+ *   gateway or machine: the card part is a plain counter receipt into the card's clearing ledger, as on the screen. The existing
+ *   BANK method is left as it is.
+ * ⓘ Safe twice: the seeder's MARK, the gift cards' note, the bank leaf's and card's names and the EMI bill's narration. A part that stops is rolled back on its own (savepoint) and noted - the
  *   story the file already played stays.
  */
 final class RetailDemoStep implements DemoStep
@@ -30,12 +53,150 @@ final class RetailDemoStep implements DemoStep
     /** ⓘ the demo gift cards - amount, and the note that finds them again */
     private const GIFT_CARDS = ['2000', '5000'];
 
+    /** ⓘ the demo's own bank and card - fictitious names, never a real bank's */
+    private const BANK_EN = 'Demo Bank - card account';
+
+    private const BANK_BN = 'ডেমো ব্যাংক - কার্ডের হিসাব';
+
+    private const CARD_CODE = 'DEMOCARD';
+
+    private const EMI_BILL = RetailDemoSeeder::MARK.' EMI bill';
+
     public function run(DemoRun $run): void
     {
         $till = app(CashTillService::class)->ensurePrimaryTill();
 
+        $this->bankCard($run);
         $this->seeded($run, $till);
         $this->giftCards($run, $till);
+        $this->emiSale($run, $till);
+    }
+
+    /**
+     * ⓘ the shop's card for EMI: a bank leaf and a "bank" payment method on it, each through its own screen's service, in one
+     *   savepoint. Found again by name and code; a card of that code bound elsewhere is left alone and noted.
+     */
+    private function bankCard(DemoRun $run): void
+    {
+        $card = PaymentMethod::query()->where('code', self::CARD_CODE)->first();
+        if ($card !== null) {
+            if (! EmiPlanService::takesEmi($card)) {
+                $run->note('retail: payment method '.self::CARD_CODE.' is not a bank card on a bank ledger - left as it is, no EMI');
+            }
+
+            return;
+        }
+        $group = StandardChart::find(StandardChart::BANK);
+        if ($group === null) {
+            $run->note('retail: no bank group (1102) in the chart - no card, no EMI');
+
+            return;
+        }
+
+        try {
+            DB::transaction(function () use ($run, $group): void {
+                $bank = Account::query()->where('parent_id', $group->id)->where('name_en', self::BANK_EN)->first()
+                    ?? app(AccountService::class)->create(['parent_id' => $group->id, 'name_en' => self::BANK_EN, 'name_bn' => self::BANK_BN]);
+                if ($bank->wasRecentlyCreated) {
+                    $run->count('retail bank ledger');
+                }
+                app(MasterListService::class)->create(PaymentMethod::class, [
+                    'code' => self::CARD_CODE, 'name_en' => 'Card (Demo Bank)', 'name_bn' => 'কার্ড (ডেমো ব্যাংক)',
+                    'kind' => 'bank', 'account_id' => $bank->id, 'needs_reference' => false, 'is_active' => true,
+                ], 'payment-methods');
+                $run->count('retail card method');
+            });
+        } catch (\Throwable $e) {
+            $run->note('retail: the demo card was not opened and was rolled back - '.$e->getMessage());
+        }
+    }
+
+    /**
+     * ⓘ one counter bill on the card in instalments: the card part is the bill's price (at least the plan's minimum), a cash part
+     *   covers the rest (VAT) and gives the change - the counter's own split ([[PosService::split()]]). Its own savepoint.
+     */
+    private function emiSale(DemoRun $run, CashTill $till): void
+    {
+        if (SalesInvoice::query()->where('narration', self::EMI_BILL)->exists()) {
+            return;
+        }
+        $card = PaymentMethod::query()->active()->with('account')->where('code', self::CARD_CODE)->first();
+        $plan = $card === null ? null : EmiPlan::query()->active()->where('payment_method_id', $card->id)->orderBy('months')->first();
+        $cash = PaymentMethod::query()->active()->where('code', 'CASH')->first();
+        if ($card === null || $plan === null || $cash === null || ! EmiPlanService::takesEmi($card)) {
+            $run->note('retail: no EMI bill - it needs the demo card, its EMI plan and the CASH method');
+
+            return;
+        }
+
+        $walkIn = (int) app(SettingsService::class)->get('sales.walkin_customer_id', 0);
+        $customer = Customer::query()->where('is_active', true)->when($walkIn > 0, fn ($q) => $q->whereKeyNot($walkIn))->orderBy('id')->first();
+        $min = (string) ($plan->min_amount ?? '0');
+        $refused = [];
+        foreach ($this->emiCandidates($till, $customer, $min) as [$warehouse, $product, $qty, $rate]) {
+            $amount = bcmul($rate, $qty, 2);
+            try {
+                DB::transaction(fn () => app(PosService::class)->checkout([
+                    'warehouse_id' => $warehouse->id,
+                    'customer_id' => $customer?->id,
+                    'account_id' => $till->account_id,
+                    'payments' => [
+                        ['payment_method_id' => $card->id, 'amount' => $amount, 'emi_plan_id' => $plan->id],
+                        // ⓘ the VAT and the change - cash, as at the counter
+                        ['payment_method_id' => $cash->id, 'amount' => $amount],
+                    ],
+                    'narration' => self::EMI_BILL,
+                    'idempotency_key' => 'retail-demo-emi-'.CompanyContext::id().'-'.uniqid(),
+                ], [['product_id' => $product->id, 'qty' => $qty, 'rate' => $rate]]));
+                $run->count('retail installments');
+
+                return;
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                $refused[] = implode(' ', array_map('strval', array_merge(...array_values($e->errors()))));
+            }
+        }
+        $run->note('retail: no EMI bill - '.($refused[0] ?? 'no product with stock and a price that reaches the plan\'s minimum'));
+    }
+
+    /**
+     * ⓘ products the bill could carry: a price, and stock (in lots for a lot-tracked one, as the checkout takes it) for a quantity
+     *   that reaches the plan's minimum - the dearest first, so the quantity stays small. A few, the checkout decides.
+     *
+     * @return list<array{0: Warehouse, 1: Product, 2: string, 3: string}>
+     */
+    private function emiCandidates(CashTill $till, ?Customer $customer, string $min): array
+    {
+        $branchId = $till->branch_id ?? CompanyContext::branchId();
+        $warehouses = Warehouse::query()->where(fn ($q) => $q->where('branch_id', $branchId)->orWhere('is_default', true))
+            ->orderByRaw('CASE WHEN branch_id = ? THEN 0 ELSE 1 END', [(int) $branchId])->orderByDesc('is_default')->orderBy('id')->get();
+        $stock = app(StockService::class);
+        $lots = app(BatchAllocator::class);
+        $prices = app(SalesPrice::class);
+        $found = [];
+        $products = Product::query()->where('is_active', true)->orderBy('id')->limit(400)->get()
+            ->map(fn (Product $p): array => [$p, (string) $prices->for($customer, $p, today()->toDateString())->price])
+            ->filter(fn (array $pr): bool => bccomp($pr[1], '0', 4) > 0)
+            ->sortByDesc(fn (array $pr): float => (float) $pr[1]);
+        foreach ($warehouses as $warehouse) {
+            foreach ($products as [$product, $rate]) {
+                $qty = bccomp($rate, $min, 4) >= 0 ? '1' : (string) (int) ceil((float) bcdiv($min, $rate, 4));
+                if ((int) $qty > 50 || bccomp($stock->availableQty($product, $warehouse), $qty, 4) < 0) {
+                    continue;
+                }
+                if ($product->track_batch) {
+                    $inLots = array_reduce($lots->preview($product, $warehouse, $qty), fn (string $s, array $x): string => bcadd($s, (string) $x['qty'], 4), '0');
+                    if (bccomp($inLots, $qty, 4) < 0) {
+                        continue;
+                    }
+                }
+                $found[] = [$warehouse, $product, $qty, bcadd($rate, '0', 2)];
+                if (count($found) >= 5) {
+                    return $found;
+                }
+            }
+        }
+
+        return $found;
     }
 
     private function seeded(DemoRun $run, CashTill $till): void
