@@ -75,11 +75,10 @@ final class TheSecondPurchaseRemembersTheFirstTest extends TestCase
      */
     public function test_a_product_never_bought_is_left_out(): void
     {
-        $fresh = Product::query()->where('purchase_price', 0)->orWhereNull('purchase_price')->first();
-
-        if ($fresh === null) {
-            $this->markTestSkipped('ডেমোর প্রতিটা পণ্যেরই দর বসানো আছে।');
-        }
+        // ⓘ the demo prices every product, so the test makes its own never-bought one instead of stepping aside
+        //   (ASkippedTestReadsAsAPassingOneTest, 20 Dec 2026): the newest product, its purchase price cleared
+        $fresh = Product::query()->where('purchase_price', 0)->orWhereNull('purchase_price')->first()
+            ?? tap(Product::query()->orderByDesc('id')->firstOrFail(), fn (Product $p) => $p->forceFill(['purchase_price' => '0'])->save());
 
         $this->assertArrayNotHasKey($fresh->id, $this->pricingOnTheBillScreen(),
             '⛔ কোনোদিন না-কেনা পণ্যও গতবারের দর নিয়ে এসেছে।');

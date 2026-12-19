@@ -171,12 +171,7 @@ final class ASkippedTestReadsAsAPassingOneTest extends TestCase
      * @var array<string, int>
      */
     private const STEPPING_ASIDE_FOR_NOW = [
-        'tests/Feature/Core/TheChartCountedEveryAccountOneAtATimeTest.php' => 1,
-        'tests/Feature/Modules/Accounts/TheBooksWorkedOutOfSightTest.php' => 1,
-        'tests/Feature/Modules/BatchOnPaperTest.php' => 1,
         'tests/Feature/Modules/Governance/NobodyCouldSayHowLongAPaperIsKeptTest.php' => 1,
-        'tests/Feature/Modules/PackedDocumentTest.php' => 1,
-        'tests/Feature/Modules/Purchase/TheSecondPurchaseRemembersTheFirstTest.php' => 1,
         'tests/Feature/Modules/SixSpecialLedgersAreOneFilterTest.php' => 2,
     ];
 

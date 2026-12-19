@@ -13,6 +13,7 @@ use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\CostLayerService;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\Inventory\Services\StockTransferService;
+use App\Modules\Inventory\Services\WarehouseService;
 use App\Modules\MasterData\Models\Unit;
 use App\Modules\Purchase\Services\PurchaseBillService;
 use App\Modules\Purchase\Services\PurchaseOrderService;
@@ -269,11 +270,10 @@ class PackedDocumentTest extends TestCase
 
     public function test_a_transfer_in_boxes_moves_pieces(): void
     {
-        $to = Warehouse::query()->where('id', '!=', $this->warehouse->id)->first();
-
-        if ($to === null) {
-            $this->markTestSkipped('ডেমোতে দ্বিতীয় গুদাম নেই।');
-        }
+        // ⓘ the demo has one store here - the test opens a second one in the same branch instead of stepping aside
+        //   (ASkippedTestReadsAsAPassingOneTest, 20 Dec 2026)
+        $to = Warehouse::query()->where('id', '!=', $this->warehouse->id)->first()
+            ?? app(WarehouseService::class)->create(['code' => 'WH-SECOND', 'name_en' => 'Second store', 'branch_id' => $this->warehouse->branch_id]);
 
         $transfer = app(StockTransferService::class)->create(
             [
