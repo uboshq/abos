@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
+use App\Core\Concerns\ReadsTheRowUnderLock;
 use App\Core\Contracts\CustomerMailbox;
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Models\Approval;
@@ -35,6 +36,8 @@ use LogicException;
  */
 final class Campaigns
 {
+    use ReadsTheRowUnderLock;
+
     public const ROADS = ['sms', 'email'];
 
     /** অনুমোদন-ইঞ্জিনে এই কাজের নাম */
@@ -145,24 +148,31 @@ final class Campaigns
 
     public function approve(Campaign $campaign, int $by, ?CarbonImmutable $now = null): Campaign
     {
-        $this->mustBe($campaign->status === 'waiting', 'Only a campaign waiting for approval is approved.');
-        $campaign->status = 'approved';
-        $campaign->approved_by = $by > 0 ? $by : null;
-        $campaign->approved_at = $now ?? CarbonImmutable::now();
-        $campaign->save();
+        return DB::transaction(function () use ($campaign, $by, $now): Campaign {
+            $this->lockFresh($campaign);
+            $this->mustBe($campaign->status === 'waiting', 'Only a campaign waiting for approval is approved.');
+            $campaign->status = 'approved';
+            $campaign->approved_by = $by > 0 ? $by : null;
+            $campaign->approved_at = $now ?? CarbonImmutable::now();
+            $campaign->save();
 
-        return $campaign;
+            return $campaign;
+        });
     }
 
     public function cancel(Campaign $campaign, string $reason): Campaign
     {
-        $this->mustBe(in_array($campaign->status, ['draft', 'waiting', 'approved'], true), 'A campaign already sending or sent cannot be cancelled.');
         $this->mustBe(trim($reason) !== '', 'Say why it is cancelled.');
-        $campaign->status = 'cancelled';
-        $campaign->cancel_reason = trim($reason);
-        $campaign->save();
 
-        return $campaign;
+        return DB::transaction(function () use ($campaign, $reason): Campaign {
+            $this->lockFresh($campaign);
+            $this->mustBe(in_array($campaign->status, ['draft', 'waiting', 'approved'], true), 'A campaign already sending or sent cannot be cancelled.');
+            $campaign->status = 'cancelled';
+            $campaign->cancel_reason = trim($reason);
+            $campaign->save();
+
+            return $campaign;
+        });
     }
 
     /** ⭐ সময় হলে পাঠানো — ফেরত: এবার কতজনের সারি লেখা হলো (পাঠানো + বাদ) */

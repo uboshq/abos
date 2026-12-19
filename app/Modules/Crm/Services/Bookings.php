@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
+use App\Core\Concerns\ReadsTheRowUnderLock;
 use App\Core\Services\NotificationService;
 use App\Core\Support\CompanyContext;
 use App\Models\User;
@@ -31,6 +32,8 @@ use LogicException;
  */
 final class Bookings
 {
+    use ReadsTheRowUnderLock;
+
     public const PER_IP_PER_HOUR = 3;
 
     public function __construct(
@@ -75,8 +78,11 @@ final class Bookings
 
     public function close(BookingPage $page): void
     {
-        $page->is_active = false;
-        $page->save();
+        DB::transaction(function () use ($page): void {
+            $this->lockFresh($page);
+            $page->is_active = false;
+            $page->save();
+        });
     }
 
     /** @return list<CarbonImmutable> খালি সময়গুলো, আগেরটা আগে */
