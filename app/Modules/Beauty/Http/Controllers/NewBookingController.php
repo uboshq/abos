@@ -71,7 +71,8 @@ class NewBookingController extends Controller implements HasMiddleware
             }
         }
 
-        return view('beauty::desk.create', [
+        // ⓘ পাতাটা booking/create — 9874e878c কেবল শব্দগুলো beauty::desk-এ সরিয়েছিল, পাতা নয় (ডেমোতে 500, 19 ডিসেম্বর)
+        return view('beauty::booking.create', [
             'menu' => $this->menu->forUser($request->user()),
             'services' => $services->mapWithKeys(fn ($s) => [$s->id => ($bn ? ($s->name_bn ?: $s->name_en) : $s->name_en).' · '.$s->duration_min.' '.__('beauty::desk.min')])->all(),
             'pros' => $pros,
