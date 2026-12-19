@@ -251,7 +251,6 @@ class MoneyIsNeverAFloatTest extends TestCase
         'app/Core/Engines/Print/PrintEngine.php' => 'mPDF-এর GetStringWidth মিলিমিটার দেয় — পাতায় কোন সারি কয় লাইনে ভাঙবে তার মাপ',
         // ⭐ চার মডিউলের বোর্ড (মালিকের চূড়ান্ত নমুনা, ১০ নভেম্বর ২০২৬ রাত) — ভাগ, বৃদ্ধি %, চার্টের মাপ আর ছোট করে দেখানো অঙ্ক (৳ লাখ/কোটি, এক দশমিক);
         //   কোথাও জমা হয় না, খাতায় ওঠে না, সমান-কিনা মেলানো হয় না; বইয়ের সাথে মেলার অঙ্ক (নিট, সম্পদ, জের) bcmath-এ। ⓘ পরের ধাপে bcmath-এ আনা — fe-র তালিকায়
-        'app/Modules/Accounts/Dashboard/AccountsBoard.php' => self::BOARD_FIGURES,
         // ⭐ নতুন "ABOS"-এর গোটা-ব্যবসার বোর্ড (মালিকের নমুনা v11, ১৯ নভেম্বর ২০২৬) — চার্টের দণ্ড-রেখার মাপ, ভাগের %, স্পার্কলাইন;
         //   দেখানো টাকার অঙ্ক নিজে bcmath-এ আসে (Money), float কেবল আঁকার মাপে — জমা, খাতা বা মেলানোয় যায় না
         'app/Modules/Executive/Services/HomeBoard.php' => self::BOARD_FIGURES,

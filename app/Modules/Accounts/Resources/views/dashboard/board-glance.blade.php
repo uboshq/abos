@@ -7,10 +7,14 @@
     $short = fn (string $v) => \App\Modules\Accounts\Dashboard\AccountsBoard::short($v);
     $dot = ['today' => 'var(--color-dash-4f46e5)', 'awaiting' => 'var(--color-dash-f59e0b)', 'signed' => 'var(--color-dash-ef4444)', 'bank' => 'var(--color-dash-0ea5e9)', 'profit' => 'var(--color-dash-10b981)', 'money' => 'var(--color-dash-8b5cf6)'];
     $ink = ['awaiting' => 'var(--color-dash-text-f59e0b)', 'bank' => 'var(--color-dash-text-0ea5e9)', 'profit' => 'var(--color-dash-text-10b981)', 'money' => 'var(--color-dash-text-8b5cf6)']; // ⓘ লেখার রং (৮ ডিসেম্বর ২০২৬); বিন্দু আর রেখা $dot-এ
+    // ⓘ the line's values may be money, so its height is worked out in bcmath; only the x step is plain geometry
     $spark = function (array $vals): string {
         if (count($vals) < 2) { return ''; }
-        $hi = max($vals); $lo = min($vals); $span = max(0.0001, $hi - $lo); $n = count($vals) - 1;
-        return implode(' ', array_map(fn ($v, $i) => round($i / $n * 200).','.round(40 - ($v - $lo) / $span * 36), $vals, array_keys($vals)));
+        $vals = array_map(fn ($v) => bcadd((string) $v, '0', 4), $vals);
+        $hi = array_reduce($vals, fn ($c, $v) => $c === null || bccomp($v, $c, 4) > 0 ? $v : $c);
+        $lo = array_reduce($vals, fn ($c, $v) => $c === null || bccomp($v, $c, 4) < 0 ? $v : $c);
+        $span = bccomp(bcsub($hi, $lo, 4), '0.0001', 4) > 0 ? bcsub($hi, $lo, 4) : '0.0001'; $n = count($vals) - 1;
+        return implode(' ', array_map(fn ($v, $i) => round($i / $n * 200).','.\App\Core\Support\Money::round(bcsub('40', bcdiv(bcmul(bcsub($v, $lo, 4), '36', 8), $span, 8), 8), 0), $vals, array_keys($vals)));
     };
     $treePaint = [['var(--color-dash-6366f1)', 'var(--color-dash-8b5cf6)'], ['var(--color-dash-f97316)', 'var(--color-dash-fb923c)'], ['var(--color-dash-0ea5e9)', 'var(--color-dash-06b6d4)'], ['var(--color-dash-ec4899)', 'var(--color-dash-f43f5e)'], ['var(--color-dash-10b981)', 'var(--color-dash-14b8a6)'], ['var(--color-dash-f59e0b)', 'var(--color-dash-eab308)'], ['var(--color-dash-a855f7)', 'var(--color-dash-d946ef)'], ['var(--color-dash-64748b)', 'var(--color-dash-94a3b8)']];
 @endphp
@@ -49,7 +53,7 @@
         @else
             <div style="position: relative; height: 16.25rem; border-radius: 0.75rem; overflow: hidden">
                 @foreach ($tree['boxes'] as $i => $b)
-                    <div data-tree-box title="{{ $b['name'] }} · {{ $short($b['value']) }}" style="position: absolute; left: {{ round($b['x'], 2) }}%; top: {{ round($b['y'], 2) }}%; width: {{ round($b['w'], 2) }}%; height: {{ round($b['h'], 2) }}%; background: linear-gradient(135deg, {{ $treePaint[$i % count($treePaint)][0] }}, {{ $treePaint[$i % count($treePaint)][1] }}); color: var(--color-dash-ffffff); box-sizing: border-box; border: 2px solid var(--color-dash-ffffff); border-radius: 0.625rem; padding: 0.5rem 0.625rem; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden">
+                    <div data-tree-box title="{{ $b['name'] }} · {{ $short($b['value']) }}" style="position: absolute; left: {{ \App\Core\Support\Money::round($b['x'], 2) }}%; top: {{ \App\Core\Support\Money::round($b['y'], 2) }}%; width: {{ \App\Core\Support\Money::round($b['w'], 2) }}%; height: {{ \App\Core\Support\Money::round($b['h'], 2) }}%; background: linear-gradient(135deg, {{ $treePaint[$i % count($treePaint)][0] }}, {{ $treePaint[$i % count($treePaint)][1] }}); color: var(--color-dash-ffffff); box-sizing: border-box; border: 2px solid var(--color-dash-ffffff); border-radius: 0.625rem; padding: 0.5rem 0.625rem; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden">
                         <span style="font-size: 0.8125rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis">{{ $b['name'] }}</span>
                         <span style="font-size: 0.75rem; font-weight: 600; opacity: 0.95">{{ $short($b['value']) }} · {{ $b['pct'] }}%</span>
                     </div>
