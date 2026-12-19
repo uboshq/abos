@@ -25,11 +25,6 @@
     <x-slot:title>{{ __('beauty::commission.title') }}</x-slot:title>
 
     <div class="print-hide mb-3 flex flex-wrap items-end gap-2">
-        <form method="GET" class="flex flex-wrap items-end gap-2">
-            <label class="flex flex-col gap-1 text-sm"><span class="font-medium">{{ __('beauty::commission.period') }}</span>
-                <input type="month" name="period" value="{{ $period }}" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm" data-commission-period></label>
-            <x-ui.button type="submit" tone="secondary">{{ __('beauty::commission.show') }}</x-ui.button>
-        </form>
         @can('beauty.commission.approve')
             <form method="POST" action="{{ route('beauty.commission.close') }}" data-commission-close>
                 @csrf <input type="hidden" name="period" value="{{ $period }}">
@@ -43,11 +38,21 @@
     </div>
     <x-ui.errors />
 
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">
     <div data-boxed data-commission-list class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('beauty::commission.title').' · '.$period" :count="(string) $rows->total()" :columns="$columns" :search="false" :filter="false" />
-        <x-ui.table :empty="__('beauty::commission.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand ?? []"
+        <form id="list-form" method="GET" class="contents" data-commission-period>
+            <x-ui.toolbar :title="__('beauty::commission.title').' · '.$period" :count="(string) $rows->total()" :columns="$columns" :search="false" :facets="$filters" view>
+                <x-slot:actions>
+                    @can('beauty.commission.plans')
+                        <x-ui.button tone="secondary" icon="settings" :href="route('beauty.commission.plans')">{{ __('beauty::commission.plans_title') }}</x-ui.button>
+                    @endcan
+                </x-slot:actions>
+            </x-ui.toolbar>
+        </form>
+        <x-ui.table :grid="request('view') === 'grid'" :empty="__('beauty::commission.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand ?? []"
                     :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::commissionPerson($r, $people[$r->professional_id]->display_name ?? '#'.$r->professional_id, $period)])" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" />
         <x-ui.pager :rows="$rows" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

@@ -59,6 +59,7 @@ final class DayEndController extends Controller implements HasMiddleware
             'branches' => $options->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all(),
             'branch' => $branch, 'day' => $day, 'today' => $today,
             'd' => $dayEnd->for($branch, $day),
+            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::dayEnd($request, $options->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all(), $branch, $day->toDateString()),
         ]);
     }
 }

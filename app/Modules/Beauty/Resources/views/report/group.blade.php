@@ -17,13 +17,12 @@
     <x-slot:title>{{ __('beauty::group.title') }}</x-slot:title>
     <x-ui.page-header :title="__('beauty::group.title')" :subtitle="$from->format('d/m/Y').' — '.$to->format('d/m/Y')" />
 
-    <form method="GET" class="print-hide mb-3 flex flex-wrap items-end gap-2" data-group-filter>
-        <label class="flex flex-col gap-1 text-sm"><span class="font-medium">{{ __('beauty::group.from') }}</span>
-            <input type="date" name="from" value="{{ $from->toDateString() }}" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm"></label>
-        <label class="flex flex-col gap-1 text-sm"><span class="font-medium">{{ __('beauty::group.to') }}</span>
-            <input type="date" name="to" value="{{ $to->toDateString() }}" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm"></label>
-        <x-ui.button type="submit" tone="secondary">{{ __('beauty::group.show') }}</x-ui.button>
-    </form>
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')" report>
+    <div data-boxed class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents" data-group-filter>
+            <x-ui.toolbar :title="__('beauty::group.title')" :search="false" :facets="$filters" :density="false" />
+        </form>
+    </div>
 
     <section data-boxed data-group-companies class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) text-sm">
         {{-- ⓘ কোম্পানি ধরে যোগফলের সারি — কোনো একটা রেকর্ড নয়, তাই ⋮ মেনু নেই (মালিকের নিয়ম: শুধু মোটের ছকে মেনু লাগে না) --}}
@@ -35,4 +34,5 @@
             ['label' => __('beauty::group.no_show'), 'value' => $total['no_show'].' ('.$total['no_show_rate'].'%)', 'tone' => 'bad'],
         ]" />
     </section>
+    </x-ui.filter-layout>
 </x-layouts.app>

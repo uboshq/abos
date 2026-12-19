@@ -23,15 +23,6 @@
     <x-slot:title>{{ __('beauty::franchise.xr.title') }}</x-slot:title>
     <x-ui.page-header :title="__('beauty::franchise.xr.title')" :subtitle="__('beauty::franchise.xr.hint')" />
 
-    <div class="print-hide mb-3 flex flex-wrap items-end gap-2">
-        <form method="GET" class="flex flex-wrap items-end gap-2">
-            <x-ui.month name="period" :value="$period" :placeholder="__('beauty::franchise.xr.all')" />
-            <x-ui.select name="to_company" :label="__('beauty::franchise.xr.f.to_company')" :selected="$to ?: null" placeholder="—" :options="$companies" />
-            <x-ui.select name="open" :label="__('beauty::franchise.xr.f.state')" :selected="$open" placeholder="—"
-                :options="['open' => __('beauty::franchise.xr.open'), 'settled' => __('beauty::franchise.xr.settled')]" />
-            <x-ui.button type="submit" tone="secondary">{{ __('beauty::franchise.show') }}</x-ui.button>
-        </form>
-    </div>
 
     @can('beauty.franchise.royalty')
         @if ($companies !== [])
@@ -61,17 +52,17 @@
         @endif
     @endcan
 
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">
     <div data-boxed data-redemption-list class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <form method="GET" class="contents">
-            <input type="hidden" name="period" value="{{ $period }}">
-            <input type="hidden" name="to_company" value="{{ $to ?: '' }}">
-            <input type="hidden" name="open" value="{{ $open }}">
-            <x-ui.toolbar :title="__('beauty::franchise.xr.title')" :count="(string) $rows->total()" :columns="$columns" :search-placeholder="__('beauty::franchise.xr.search')" />
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :title="__('beauty::franchise.xr.title')" :count="(string) $rows->total()" :columns="$columns" :search-placeholder="__('beauty::franchise.xr.search')"
+                :sort="['recent' => __('beauty::lists.sort.recent'), 'oldest' => __('beauty::lists.sort.oldest'), 'amount' => __('beauty::lists.sort.amount')]" :facets="$filters" view />
         </form>
-        <x-ui.table :empty="$q ? __('core.empty.no_results') : __('beauty::franchise.xr.empty')"
+        <x-ui.table :grid="request('view') === 'grid'" :empty="$q ? __('core.empty.no_results') : __('beauty::franchise.xr.empty')"
                     :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand ?? []"
                     :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::redemption($r)])" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" :grand="$grand ?? []" />
         <x-ui.pager :rows="$rows" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

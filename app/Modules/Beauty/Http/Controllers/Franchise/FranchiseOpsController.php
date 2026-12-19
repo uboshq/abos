@@ -59,11 +59,19 @@ final class FranchiseOpsController extends Controller implements HasMiddleware
             ->when($to > 0, fn ($w) => $w->where('to_company_id', $to))
             ->when($open === 'open', fn ($w) => $w->whereNull('settled_at'))
             ->when($open === 'settled', fn ($w) => $w->whereNotNull('settled_at'))
-            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('reference', 'like', '%'.$q.'%')->orWhere('statement_no', 'like', '%'.$q.'%')))
-            ->orderByDesc('redeemed_at')->orderByDesc('id');
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('reference', 'like', '%'.$q.'%')->orWhere('statement_no', 'like', '%'.$q.'%')));
+        [$from, $till] = \App\Modules\Beauty\Support\BeautyLists::range($request);
+        $rows->when($from, fn ($w) => $w->where('redeemed_at', '>=', $from))
+            ->when($till, fn ($w) => $w->where('redeemed_at', '<', \Carbon\CarbonImmutable::parse($till)->addDay()->toDateString()));
+        $sort = \App\Modules\Beauty\Support\BeautyLists::sort($rows, $request, [
+            'recent' => fn ($w) => $w->orderByDesc('redeemed_at')->orderByDesc('id'),
+            'oldest' => fn ($w) => $w->orderBy('redeemed_at')->orderBy('id'),
+            'amount' => fn ($w) => $w->orderByDesc('value'),
+        ]);
         $grand = $this->grandTotals($rows, ['value' => 't.value', 'payable' => 't.payable']);
 
-        return view('beauty::franchise.redemptions', ['menu' => $this->menu->forUser($request->user()), 'period' => $period, 'to' => $to, 'open' => $open, 'q' => $q,
+        return view('beauty::franchise.redemptions', ['menu' => $this->menu->forUser($request->user()), 'period' => $period, 'to' => $to, 'open' => $open, 'q' => $q, 'sort' => $sort,
+            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::redemptions($request, $this->partners()),
             'grand' => $grand, 'companies' => $this->partners(), 'lastMonth' => now()->subMonthNoOverflow()->format('Y-m'),
             'rows' => $rows->paginate(\App\Core\Support\PerPage::of())->withQueryString()]);
     }
@@ -121,12 +129,22 @@ final class FranchiseOpsController extends Controller implements HasMiddleware
             // ⓘ ফ্র্যাঞ্চাইজের মালিক সব শাখা; বাকিরা নিজের নাগালের শাখার পরিদর্শন ([[seesBranch()]])
             ->when($reach !== null, fn ($w) => $w->whereIn('branch_id', $reach ?: [0]))
             ->when($q !== '', fn ($w) => $w->where('note', 'like', '%'.$q.'%'))
-            ->orderByDesc('inspected_at')->orderByDesc('id');
+            ->when($request->integer('checklist') > 0, fn ($w) => $w->where('checklist_id', $request->integer('checklist')));
+        [$from, $till] = \App\Modules\Beauty\Support\BeautyLists::range($request);
+        $rows->when($from, fn ($w) => $w->where('inspected_at', '>=', $from))->when($till, fn ($w) => $w->where('inspected_at', '<=', $till));
+        $sort = \App\Modules\Beauty\Support\BeautyLists::sort($rows, $request, [
+            'recent' => fn ($w) => $w->orderByDesc('inspected_at')->orderByDesc('id'),
+            'oldest' => fn ($w) => $w->orderBy('inspected_at')->orderBy('id'),
+            'score_low' => fn ($w) => $w->orderBy('score'),
+        ]);
         $average = $this->average($rows); // ⓘ পাতা ভাগের আগে — paginate কোয়েরিতে limit বসায়
         $page = $rows->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
-        return view('beauty::franchise.inspections', ['menu' => $this->menu->forUser($request->user()), 'rows' => $page, 'q' => $q, 'branch' => $branch,
-            'branches' => $this->branches(), 'checklists' => InspectionChecklist::query()->orderByDesc('active')->orderBy('name')->get(),
+        $checklists = InspectionChecklist::query()->orderByDesc('active')->orderBy('name')->get();
+
+        return view('beauty::franchise.inspections', ['menu' => $this->menu->forUser($request->user()), 'rows' => $page, 'q' => $q, 'branch' => $branch, 'sort' => $sort,
+            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::inspections($request, $this->branches(), $checklists->pluck('name', 'id')->all()),
+            'branches' => $this->branches(), 'checklists' => $checklists,
             'average' => $average]);
     }
 

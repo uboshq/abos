@@ -26,24 +26,28 @@
     <x-slot:title>{{ __('beauty::shopfloor.incidents_title') }}</x-slot:title>
     <x-ui.page-header :title="__('beauty::shopfloor.incidents_title')" :subtitle="__('beauty::shopfloor.open_count', ['n' => $open])" />
 
-    <form method="GET" class="print-hide mb-3 flex flex-wrap items-end gap-2" data-incident-filter>
-        <x-ui.select name="state" :label="__('beauty::shopfloor.f.state')" :selected="$state" :placeholder="__('beauty::shopfloor.all')"
-            :options="['open' => __('beauty::shopfloor.states.open'), 'closed' => __('beauty::shopfloor.states.closed')]" />
-        <x-ui.select name="kind" :label="__('beauty::shopfloor.f.kind')" :selected="$kind" :placeholder="__('beauty::shopfloor.all')"
-            :options="collect(\App\Modules\Beauty\Models\ShopFloor\Incident::KINDS)->mapWithKeys(fn ($k) => [$k => __('beauty::shopfloor.incident_kinds.'.$k)])->all()" />
-        <x-ui.button type="submit" tone="secondary">{{ __('beauty::shopfloor.show') }}</x-ui.button>
-    </form>
     <x-ui.errors />
 
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">
     <div data-boxed data-incidents class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('beauty::shopfloor.incidents_title')" :count="(string) $rows->total()" :columns="$columns" :search="false" :filter="false" />
-        <x-ui.table :empty="__('beauty::shopfloor.no_incidents')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+        <form id="list-form" method="GET" class="contents" data-incident-filter>
+            <x-ui.toolbar :title="__('beauty::shopfloor.incidents_title')" :count="(string) $rows->total()" :columns="$columns" :search="false"
+                :sort="['open_first' => __('beauty::lists.sort.open_first'), 'recent' => __('beauty::lists.sort.recent'), 'oldest' => __('beauty::lists.sort.oldest')]" :facets="$filters" view>
+                <x-slot:actions>
+                    @can('beauty.incident.report')
+                        <x-ui.button tone="primary" icon="plus" href="#incident-new">{{ __('beauty::shopfloor.new_incident') }}</x-ui.button>
+                    @endcan
+                </x-slot:actions>
+            </x-ui.toolbar>
+        </form>
+        <x-ui.table :grid="request('view') === 'grid'" :empty="__('beauty::shopfloor.no_incidents')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
                     :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::incident($r)])" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" :totals="[['label' => __('beauty::shopfloor.states.open'), 'value' => (string) $open, 'tone' => 'bad']]" />
         <x-ui.pager :rows="$rows" />
     </div>
+    </x-ui.filter-layout>
 
-    <section data-boxed data-incident-new class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+    <section id="incident-new" data-boxed data-incident-new class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <h2 class="mb-2 font-semibold">{{ __('beauty::shopfloor.new_incident') }}</h2>
         <form method="POST" action="{{ route('beauty.incident.store') }}" class="grid gap-3 sm:grid-cols-3">
             @csrf

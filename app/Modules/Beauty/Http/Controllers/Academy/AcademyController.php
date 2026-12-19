@@ -57,9 +57,20 @@ final class AcademyController extends Controller implements HasMiddleware
         $reach = app(DataScope::class)->viewBranchIds($request->user());
         $rows = Batch::query()->with('course')->withCount(['enrolments as students' => fn ($q) => $q->where('state', '!=', 'dropped')])
             ->when($reach !== null, fn ($q) => $q->whereIn('branch_id', $reach ?: [0]))
-            ->when(in_array($state, Batch::STATES, true), fn ($q) => $q->where('state', $state))->orderByDesc('starts_on')->orderByDesc('id');
+            ->when(in_array($state, Batch::STATES, true), fn ($q) => $q->where('state', $state))
+            ->when($request->integer('branch') > 0, fn ($q) => $q->where('branch_id', $request->integer('branch')));
+        [$from, $to] = \App\Modules\Beauty\Support\BeautyLists::range($request);
+        $rows->when($from, fn ($q) => $q->where('starts_on', '>=', $from))->when($to, fn ($q) => $q->where('starts_on', '<=', $to));
+        $sort = \App\Modules\Beauty\Support\BeautyLists::sort($rows, $request, [
+            'recent' => fn ($q) => $q->orderByDesc('starts_on')->orderByDesc('id'),
+            'oldest' => fn ($q) => $q->orderBy('starts_on')->orderBy('id'),
+            'name' => fn ($q) => $q->orderBy('name'),
+        ]);
+        $branches = \App\Models\Branch::query()->when($reach !== null, fn ($q) => $q->whereIn('id', $reach ?: [0]))->orderBy('name_en')->get()
+            ->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all();
 
-        return view('beauty::academy.index', ['menu' => $this->menu->forUser($request->user()), 'state' => $state,
+        return view('beauty::academy.index', ['menu' => $this->menu->forUser($request->user()), 'state' => $state, 'sort' => $sort,
+            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::batches($request, $branches),
             'rows' => $rows->paginate(PerPage::of())->withQueryString(), 'courses' => Course::query()->where('active', true)->orderBy('name')->pluck('name', 'id')->all(),
             'branches' => \App\Models\Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all(),
             'trainers' => Professional::query()->where('active', true)->orderBy('display_name')->pluck('display_name', 'id')->all()]);

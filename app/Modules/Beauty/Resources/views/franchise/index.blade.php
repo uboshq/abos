@@ -17,26 +17,24 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::franchise.title') }}</x-slot:title>
 
-    <div class="print-hide mb-3 flex flex-wrap items-end gap-2">
-        <form method="GET" class="flex flex-wrap items-end gap-2">
-            <x-ui.select name="state" :label="__('beauty::franchise.f.state')" :selected="$state" placeholder="—"
-                :options="collect(\App\Modules\Beauty\Models\Franchise\FranchiseAgreement::STATES)->mapWithKeys(fn ($s) => [$s => __('beauty::franchise.state.'.$s)])->all()" />
-            <x-ui.button type="submit" tone="secondary">{{ __('beauty::franchise.show') }}</x-ui.button>
-        </form>
-        @can('beauty.franchise.manage')
-            <x-ui.button tone="primary" icon="plus" :href="route('beauty.franchise.create')" data-franchise-new>{{ __('beauty::franchise.new') }}</x-ui.button>
-        @endcan
-    </div>
 
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">
     <div data-boxed data-franchise-list class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <form method="GET" class="contents">
-            <input type="hidden" name="state" value="{{ $state }}">
-            <x-ui.toolbar :title="__('beauty::franchise.title')" :count="(string) $rows->total()" :columns="$columns" :search-placeholder="__('beauty::franchise.search')" />
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :title="__('beauty::franchise.title')" :count="(string) $rows->total()" :columns="$columns" :search-placeholder="__('beauty::franchise.search')"
+                :sort="['recent' => __('beauty::lists.sort.recent'), 'oldest' => __('beauty::lists.sort.oldest'), 'number' => __('beauty::lists.sort.number')]" :facets="$filters" view>
+                <x-slot:actions>
+                    @can('beauty.franchise.manage')
+                        <x-ui.button tone="primary" icon="plus" :href="route('beauty.franchise.create')" data-franchise-new>{{ __('beauty::franchise.new') }}</x-ui.button>
+                    @endcan
+                </x-slot:actions>
+            </x-ui.toolbar>
         </form>
-        <x-ui.table :empty="$q ? __('core.empty.no_results') : __('beauty::franchise.empty')"
+        <x-ui.table :grid="request('view') === 'grid'" :empty="$q ? __('core.empty.no_results') : __('beauty::franchise.empty')"
                     :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand ?? []"
                     :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::agreement($r)])" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" />
         <x-ui.pager :rows="$rows" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

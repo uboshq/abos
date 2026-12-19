@@ -26,6 +26,7 @@ final class GroupReportController extends Controller
             $from = $to->startOfMonth();
         }
 
-        return view('beauty::report.group', ['menu' => $menu->forUser($request->user()), 'from' => $from, 'to' => $to] + $group->build($request->user(), $from, $to));
+        return view('beauty::report.group', ['menu' => $menu->forUser($request->user()), 'from' => $from, 'to' => $to,
+            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::group($request, $from->toDateString(), $to->toDateString())] + $group->build($request->user(), $from, $to));
     }
 }

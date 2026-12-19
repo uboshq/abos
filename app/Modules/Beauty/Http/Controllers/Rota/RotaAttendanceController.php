@@ -78,6 +78,7 @@ final class RotaAttendanceController extends Controller implements HasMiddleware
             'branches' => $options->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all(),
             'branch' => $branch, 'from' => $from, 'to' => $to, 'today' => $today, 'outcome' => $data['outcome'] ?? null,
             'rows' => $paged, 'counts' => $counts, 'lateMinutes' => array_sum(array_column($all, 'late_minutes')),
+            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::attendance($request, $options->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all(), $branch, $from->toDateString(), $to->toDateString()),
         ]);
     }
 }

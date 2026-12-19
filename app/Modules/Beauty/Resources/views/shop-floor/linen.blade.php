@@ -30,10 +30,6 @@
     <x-slot:title>{{ __('beauty::linen.title') }}</x-slot:title>
     <x-ui.page-header :title="__('beauty::linen.title')" :subtitle="($branches[$branch] ?? '').' · '.$day->format('d/m/Y')" />
 
-    <form method="GET" class="print-hide mb-3 flex flex-wrap items-end gap-2" data-linen-filter>
-        <x-ui.select name="branch" :label="__('beauty::linen.branch')" :options="$branches" :selected="$branch" />
-        <x-ui.button type="submit" tone="secondary">{{ __('beauty::linen.show') }}</x-ui.button>
-    </form>
     <x-ui.errors />
 
     @if ($low > 0)
@@ -42,7 +38,7 @@
 
     <section data-boxed data-linen-stock class="{{ $box }}">
         <h2 class="border-b border-(--color-border) px-4 py-2 font-semibold">{{ __('beauty::linen.stock') }}</h2>
-        <x-ui.table :empty="__('beauty::linen.no_items')" :rows="$active->values()" :compact="\App\Core\Support\Ui::compact()" :columns="$stockColumns"
+        <x-ui.table :grid="request('view') === 'grid'" :empty="__('beauty::linen.no_items')" :rows="$active->values()" :compact="\App\Core\Support\Ui::compact()" :columns="$stockColumns"
                     :row-attributes="fn ($i) => ['data-linen-item' => $i->public_id]"
                     :row-menu="fn ($i) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::linenItem($i, \App\Modules\Beauty\Linen\LinenBook::low($i, $stocks->get($i->id)))])" />
         <x-ui.list-totals :rows="$active->count()" :totals="[['label' => __('beauty::linen.boxes.clean'), 'value' => (string) $sum('clean'), 'tone' => 'ok'], ['label' => __('beauty::linen.boxes.dirty'), 'value' => (string) $sum('dirty')], ['label' => __('beauty::linen.boxes.at_laundry'), 'value' => (string) $sum('at_laundry')], ['label' => __('beauty::linen.low'), 'value' => (string) $low, 'tone' => 'bad']]" />
@@ -64,13 +60,17 @@
         </section>
     @endif
 
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">
     <div data-boxed data-linen-history class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('beauty::linen.history')" :count="(string) $rows->total()" :columns="$columns" :search="false" :filter="false" />
-        <x-ui.table :empty="__('beauty::linen.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+        <form id="list-form" method="GET" class="contents" data-linen-filter>
+            <x-ui.toolbar :title="__('beauty::linen.history')" :count="(string) $rows->total()" :columns="$columns" :search="false" :sort="['recent' => __('beauty::lists.sort.recent'), 'oldest' => __('beauty::lists.sort.oldest')]" :facets="$filters" view />
+        </form>
+        <x-ui.table :grid="request('view') === 'grid'" :empty="__('beauty::linen.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
                     :row-menu="fn ($m) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::linenMove($m)])" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" />
         <x-ui.pager :rows="$rows" />
     </div>
+    </x-ui.filter-layout>
 
     @if ($canManage)
         <section data-boxed data-linen-items class="{{ $box }} p-4">

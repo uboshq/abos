@@ -13,15 +13,24 @@
     <x-slot:title>{{ __('beauty::shopfloor.lists_title') }}</x-slot:title>
     <x-ui.errors />
 
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">
     <div data-boxed data-shop-checklists class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('beauty::shopfloor.lists_title')" :count="(string) $rows->total()" :columns="$columns" :search="false" :filter="false" />
-        <x-ui.table :empty="__('beauty::shopfloor.no_lists')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :title="__('beauty::shopfloor.lists_title')" :count="(string) $rows->total()" :columns="$columns" :search="false"
+                :sort="['name' => __('beauty::lists.sort.name'), 'recent' => __('beauty::lists.sort.recent')]" :facets="$filters" view>
+                <x-slot:actions>
+                    <x-ui.button tone="primary" icon="plus" href="#checklist-new">{{ __('beauty::shopfloor.new_list') }}</x-ui.button>
+                </x-slot:actions>
+            </x-ui.toolbar>
+        </form>
+        <x-ui.table :grid="request('view') === 'grid'" :empty="__('beauty::shopfloor.no_lists')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
                     :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::shopChecklist($r)])" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" />
         <x-ui.pager :rows="$rows" />
     </div>
+    </x-ui.filter-layout>
 
-    <section data-boxed data-shop-checklist-new class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+    <section id="checklist-new" data-boxed data-shop-checklist-new class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <h2 class="mb-2 font-semibold">{{ __('beauty::shopfloor.new_list') }}</h2>
         <form method="POST" action="{{ route('beauty.shop_check.lists.store') }}" class="grid gap-3 sm:grid-cols-2">
             @csrf

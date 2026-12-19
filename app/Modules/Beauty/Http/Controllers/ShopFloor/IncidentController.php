@@ -41,16 +41,28 @@ final class IncidentController extends Controller
         $data = $request->validate([
             'state' => ['nullable', Rule::in(['open', 'closed'])],
             'kind' => ['nullable', Rule::in(Incident::KINDS)],
+            'severity' => ['nullable', Rule::in(Incident::SEVERITIES)],
+            'branch' => ['nullable', 'integer', Rule::in(array_keys($branches))],
         ]);
-        $rows = Incident::query()->with(['customer', 'professional', 'reporter'])->whereIn('branch_id', array_keys($branches))
+        [$from, $to] = \App\Modules\Beauty\Support\BeautyLists::range($request);
+        $query = Incident::query()->with(['customer', 'professional', 'reporter'])->whereIn('branch_id', array_keys($branches))
             ->when($data['state'] ?? null, fn ($q, $s) => $q->where('state', $s))
             ->when($data['kind'] ?? null, fn ($q, $k) => $q->where('kind', $k))
-            ->orderByRaw("CASE WHEN state = 'open' THEN 0 ELSE 1 END")->orderByDesc('occurred_at')
-            ->paginate(PerPage::of())->withQueryString();
+            ->when($data['severity'] ?? null, fn ($q, $k) => $q->where('severity', $k))
+            ->when($data['branch'] ?? null, fn ($q, $b) => $q->where('branch_id', (int) $b))
+            ->when($from, fn ($q) => $q->where('occurred_at', '>=', $from))
+            ->when($to, fn ($q) => $q->where('occurred_at', '<', \Carbon\CarbonImmutable::parse($to)->addDay()->toDateString()));
+        $sort = \App\Modules\Beauty\Support\BeautyLists::sort($query, $request, [
+            'open_first' => fn ($q) => $q->orderByRaw("CASE WHEN state = 'open' THEN 0 ELSE 1 END")->orderByDesc('occurred_at'),
+            'recent' => fn ($q) => $q->orderByDesc('occurred_at'),
+            'oldest' => fn ($q) => $q->orderBy('occurred_at'),
+        ]);
+        $rows = $query->paginate(PerPage::of())->withQueryString();
 
         return view('beauty::shop-floor.incidents', [
             'menu' => $this->menu->forUser($request->user()),
-            'rows' => $rows, 'branches' => $branches, 'state' => $data['state'] ?? null, 'kind' => $data['kind'] ?? null,
+            'rows' => $rows, 'branches' => $branches, 'state' => $data['state'] ?? null, 'kind' => $data['kind'] ?? null, 'sort' => $sort,
+            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::incidents($request, $branches),
             'professionals' => Professional::query()->where('active', true)->orderBy('display_name')->pluck('display_name', 'id')->all(),
             'open' => Incident::query()->whereIn('branch_id', array_keys($branches))->where('state', 'open')->count(),
         ]);

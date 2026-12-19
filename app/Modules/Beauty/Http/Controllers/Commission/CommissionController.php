@@ -47,8 +47,13 @@ final class CommissionController extends Controller implements HasMiddleware
         $all = $this->seesAll($request);
         $period = $this->period($request);
         $own = $all ? null : $this->ownIds($request);
+        $states = ['open', 'approved', 'paid'];
+        $sources = array_keys((array) __('beauty::commission.source'));
         $rows = CommissionLine::query()->where('period', $period)
             ->when($own !== null, fn ($q) => $q->whereIn('professional_id', $own))
+            ->when($request->integer('branch') > 0, fn ($q) => $q->where('branch_id', $request->integer('branch')))
+            ->when(in_array((string) $request->query('state'), $states, true), fn ($q) => $q->where('state', (string) $request->query('state')))
+            ->when(in_array((string) $request->query('source'), $sources, true), fn ($q) => $q->where('source', (string) $request->query('source')))
             ->groupBy('professional_id')
             ->selectRaw("professional_id,
                 COALESCE(SUM(CASE WHEN source IN ('service', 'product') THEN amount ELSE 0 END), 0) as sales,
@@ -66,7 +71,11 @@ final class CommissionController extends Controller implements HasMiddleware
         // ⓘ মাসের লক্ষ্য কতটা হলো — মাস বন্ধের একই মাপে ([[CommissionEngine::target()]])
         $targets = $page->getCollection()->mapWithKeys(fn ($r): array => [(int) $r->professional_id => $this->engine->target((int) $r->professional_id, $period)])->all();
 
+        $branches = \App\Models\Branch::query()->whereIn('id', app(\App\Core\Services\DataScope::class)->viewBranchIds($request->user())
+            ?? \App\Models\Branch::query()->pluck('id')->all())->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all();
+
         return view('beauty::commission.index', ['menu' => $this->menu->forUser($request->user()), 'period' => $period, 'rows' => $page,
+            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::commission($request, $period, $branches),
             'grand' => $grand, 'people' => $people, 'all' => $all, 'targets' => $targets]);
     }
 
@@ -74,7 +83,11 @@ final class CommissionController extends Controller implements HasMiddleware
     {
         abort_unless($this->seesAll($request) || in_array((int) $professional->id, $this->ownIds($request), true), 403);
         $period = $this->period($request);
-        $lines = CommissionLine::query()->where('professional_id', $professional->id)->where('period', $period)->orderBy('id');
+        $sources = array_keys((array) __('beauty::commission.source'));
+        $lines = CommissionLine::query()->where('professional_id', $professional->id)->where('period', $period)
+            ->when(in_array((string) $request->query('state'), ['open', 'approved', 'paid'], true), fn ($q) => $q->where('state', (string) $request->query('state')))
+            ->when(in_array((string) $request->query('source'), $sources, true), fn ($q) => $q->where('source', (string) $request->query('source')))
+            ->orderBy('id');
         $grand = $this->grandTotals($lines, ['base' => 't.base', 'amount' => 't.amount']);
         $freelance = $professional->engagement === 'freelance';
         $renter = $professional->engagement === 'chair_rental';
@@ -91,7 +104,8 @@ final class CommissionController extends Controller implements HasMiddleware
             return view('beauty::commission.print', $data + ['lines' => $lines->get()]);
         }
 
-        return view('beauty::commission.statement', $data + ['lines' => $lines->paginate(PerPage::of())->withQueryString()]);
+        return view('beauty::commission.statement', $data + ['lines' => $lines->paginate(PerPage::of())->withQueryString(),
+            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::statement($request, $period)]);
     }
 
     public function close(Request $request): RedirectResponse

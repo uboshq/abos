@@ -48,7 +48,9 @@ final class BackbarRestockController extends Controller
         [$main, $backbar] = $this->pair($branch);
 
         $need = ServiceRecipe::query()->selectRaw('product_id, MAX(qty) as per_service')->groupBy('product_id')->pluck('per_service', 'product_id');
-        $rows = Product::query()->whereIn('id', $need->keys()->all() ?: [0])->orderBy('name_en')->paginate(PerPage::of())->withQueryString();
+        $products = Product::query()->whereIn('id', $need->keys()->all() ?: [0]);
+        $sort = \App\Modules\Beauty\Support\BeautyLists::sort($products, $request, ['name' => fn ($q) => $q->orderBy('name_en'), 'recent' => fn ($q) => $q->orderByDesc('id')]);
+        $rows = $products->paginate(PerPage::of())->withQueryString();
         $rows->getCollection()->transform(function (Product $p) use ($stock, $main, $backbar, $need) {
             $p->setAttribute('main_qty', $main ? $stock->floorQty($p, $main) : '0');
             $p->setAttribute('backbar_qty', $backbar ? $stock->floorQty($p, $backbar) : '0');
@@ -60,7 +62,8 @@ final class BackbarRestockController extends Controller
 
         return view('beauty::backbar.restock', [
             'menu' => $this->menu->forUser($request->user()),
-            'branches' => $branches, 'branch' => $branch, 'main' => $main, 'backbar' => $backbar, 'rows' => $rows,
+            'branches' => $branches, 'branch' => $branch, 'main' => $main, 'backbar' => $backbar, 'rows' => $rows, 'sort' => $sort,
+            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::backbar($request, $branches, $branch),
         ]);
     }
 

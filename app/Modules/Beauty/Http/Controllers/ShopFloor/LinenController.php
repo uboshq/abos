@@ -45,12 +45,22 @@ final class LinenController extends Controller
         $today = LinenMove::query()->where('branch_id', $branch)->whereDate('day', $day)
             ->selectRaw('item_id, kind, SUM(qty) as qty')->groupBy('item_id', 'kind')->get()
             ->groupBy('item_id')->map(fn ($g) => $g->pluck('qty', 'kind')->map(fn ($v) => (int) $v)->all());
-        $rows = LinenMove::query()->with('item')->where('branch_id', $branch)->orderByDesc('id')->paginate(PerPage::of())->withQueryString();
+        [$from, $to] = \App\Modules\Beauty\Support\BeautyLists::range($request);
+        $kinds = array_keys(LinenBook::EFFECT);
+        $moves = LinenMove::query()->with('item')->where('branch_id', $branch)
+            ->when(in_array((string) $request->query('kind'), $kinds, true) && ! $request->filled('item'), fn ($q) => $q->where('kind', (string) $request->query('kind')))
+            ->when($from, fn ($q) => $q->where('day', '>=', $from))->when($to, fn ($q) => $q->where('day', '<=', $to));
+        $sort = \App\Modules\Beauty\Support\BeautyLists::sort($moves, $request, [
+            'recent' => fn ($q) => $q->orderByDesc('id'),
+            'oldest' => fn ($q) => $q->orderBy('id'),
+        ]);
+        $rows = $moves->paginate(PerPage::of())->withQueryString();
 
         return view('beauty::shop-floor.linen', [
             'menu' => $this->menu->forUser($request->user()),
             'branches' => $branches, 'branch' => $branch, 'day' => BranchClock::today($branch),
-            'items' => $items, 'stocks' => $stocks, 'today' => $today, 'rows' => $rows,
+            'items' => $items, 'stocks' => $stocks, 'today' => $today, 'rows' => $rows, 'sort' => $sort,
+            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::linen($request, $branches, $branch, $kinds),
             'low' => $items->filter(fn ($i) => $i->active && LinenBook::low($i, $stocks->get($i->id)))->count(),
         ]);
     }

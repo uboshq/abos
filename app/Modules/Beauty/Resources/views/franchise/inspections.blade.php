@@ -27,7 +27,7 @@
     <section data-boxed data-checklists class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <h2 class="font-semibold">{{ __('beauty::franchise.insp.checklists') }}</h2>
         <div class="mt-2">
-            <x-ui.table :empty="__('beauty::franchise.empty')" :rows="$checklists" :compact="\App\Core\Support\Ui::compact()" :columns="$listColumns"
+            <x-ui.table :grid="request('view') === 'grid'" :empty="__('beauty::franchise.empty')" :rows="$checklists" :compact="\App\Core\Support\Ui::compact()" :columns="$listColumns"
                         :row-attributes="fn ($c) => ['data-checklist' => $c->id]"
                         :row-menu="fn ($c) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::inspectionChecklist($c)])" />
         </div>
@@ -47,25 +47,24 @@
         @endcan
     </section>
 
-    <div class="print-hide mb-3 flex flex-wrap items-end gap-2">
-        <form method="GET" class="flex flex-wrap items-end gap-2">
-            <x-ui.select name="branch" :label="__('beauty::franchise.insp.f.branch')" :selected="$branch ?: null" placeholder="—" :options="$branches" />
-            <x-ui.button type="submit" tone="secondary">{{ __('beauty::franchise.show') }}</x-ui.button>
-        </form>
-        @if ($rows->total() > 0)
-            <x-ui.badge :tone="$tone($average)" data-inspection-average>{{ __('beauty::franchise.insp.average', ['score' => $average]) }}</x-ui.badge>
-        @endif
-    </div>
 
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">
     <div data-boxed data-inspection-list class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <form method="GET" class="contents">
-            <input type="hidden" name="branch" value="{{ $branch ?: '' }}">
-            <x-ui.toolbar :title="__('beauty::franchise.insp.title')" :count="(string) $rows->total()" :columns="$columns" :search-placeholder="__('beauty::franchise.insp.search')" />
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :title="__('beauty::franchise.insp.title')" :count="(string) $rows->total()" :columns="$columns" :search-placeholder="__('beauty::franchise.insp.search')"
+                :sort="['recent' => __('beauty::lists.sort.recent'), 'oldest' => __('beauty::lists.sort.oldest'), 'score_low' => __('beauty::lists.sort.score_low')]" :facets="$filters" view>
+                <x-slot:actions>
+                    @if ($rows->total() > 0)
+                        <x-ui.badge :tone="$tone($average)" data-inspection-average>{{ __('beauty::franchise.insp.average', ['score' => $average]) }}</x-ui.badge>
+                    @endif
+                </x-slot:actions>
+            </x-ui.toolbar>
         </form>
-        <x-ui.table :empty="$q ? __('core.empty.no_results') : __('beauty::franchise.insp.empty')"
+        <x-ui.table :grid="request('view') === 'grid'" :empty="$q ? __('core.empty.no_results') : __('beauty::franchise.insp.empty')"
                     :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
                     :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::inspection($r)])" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" />
         <x-ui.pager :rows="$rows" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

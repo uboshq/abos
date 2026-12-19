@@ -32,12 +32,12 @@
     <x-slot:title>{{ __('beauty::dayend.title') }}</x-slot:title>
     <x-ui.page-header :title="__('beauty::dayend.title')" :subtitle="($branches[$branch] ?? '').' · '.$day->format('d/m/Y')" />
 
-    <form method="GET" class="print-hide mb-3 flex flex-wrap items-end gap-2" data-day-end-filter>
-        <x-ui.select name="branch" :label="__('beauty::dayend.branch')" :options="$branches" :selected="$branch" />
-        <label class="flex flex-col gap-1 text-sm"><span class="font-medium">{{ __('beauty::dayend.day') }}</span>
-            <input type="date" name="day" value="{{ $day->toDateString() }}" max="{{ $today->toDateString() }}" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm"></label>
-        <x-ui.button type="submit" tone="secondary">{{ __('beauty::dayend.show') }}</x-ui.button>
-    </form>
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')" report>
+    <div data-boxed class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents" data-day-end-filter>
+            <x-ui.toolbar :title="__('beauty::dayend.title')" :search="false" :facets="$filters" :density="false" />
+        </form>
+    </div>
 
     {{-- ১) আজকের টাকা --}}
     <section data-boxed data-day-end-money class="{{ $box }}">
@@ -125,4 +125,5 @@
         </table>
         <x-ui.list-totals :rows="$d['tomorrow']['bookings']" />
     </section>
+    </x-ui.filter-layout>
 </x-layouts.app>

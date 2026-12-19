@@ -15,26 +15,33 @@
     <x-slot:title>{{ __('beauty::backbar.title') }}</x-slot:title>
     <x-ui.page-header :title="__('beauty::backbar.title')" :subtitle="($branches[$branch] ?? '').($main ? ' · '.$main->name_en.' → '.($backbar?->name_en ?? '—') : '')" />
 
-    <form method="GET" class="print-hide mb-3 flex flex-wrap items-end gap-2" data-backbar-filter>
-        <x-ui.select name="branch" :label="__('beauty::backbar.branch')" :options="$branches" :selected="$branch" />
-        <x-ui.button type="submit" tone="secondary">{{ __('beauty::backbar.show') }}</x-ui.button>
-    </form>
     <x-ui.errors />
 
-    @if ($backbar === null || $main === null)
-        <x-ui.empty-state :message="__($backbar === null ? 'beauty::backbar.no_backbar' : 'beauty::backbar.no_main')" />
-    @else
+    @if ($backbar !== null && $main !== null)
         <form method="POST" action="{{ route('beauty.backbar.restock.store') }}" id="backbar-restock" data-backbar-restock>
             @csrf
             <input type="hidden" name="branch_id" value="{{ $branch }}">
         </form>
-        <div data-boxed data-backbar-stock class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-            <x-ui.toolbar :title="__('beauty::backbar.title')" :count="(string) $rows->total()" :columns="$columns" :search="false" :filter="false" />
-            <x-ui.table :empty="__('beauty::backbar.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+    @endif
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">
+    <div data-boxed data-backbar-stock class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents" data-backbar-filter>
+            <x-ui.toolbar :title="__('beauty::backbar.title')" :count="(string) $rows->total()" :columns="$columns" :search="false" :sort="['name' => __('beauty::lists.sort.name'), 'recent' => __('beauty::lists.sort.recent')]" :facets="$filters" view>
+                <x-slot:actions>
+                    @if ($backbar !== null && $main !== null)
+                        <x-ui.button type="submit" form="backbar-restock" tone="primary">{{ __('beauty::backbar.submit') }}</x-ui.button>
+                    @endif
+                </x-slot:actions>
+            </x-ui.toolbar>
+        </form>
+        @if ($backbar === null || $main === null)
+            <x-ui.empty-state :message="__($backbar === null ? 'beauty::backbar.no_backbar' : 'beauty::backbar.no_main')" />
+        @else
+            <x-ui.table :grid="request('view') === 'grid'" :empty="__('beauty::backbar.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
                         :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::backbar($r)])" />
             <x-ui.list-totals :rows="$rows" :columns="$columns" />
             <x-ui.pager :rows="$rows" />
-        </div>
-        <x-ui.button type="submit" form="backbar-restock" tone="primary">{{ __('beauty::backbar.submit') }}</x-ui.button>
-    @endif
+        @endif
+    </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

@@ -17,10 +17,6 @@
     <x-slot:title>{{ __('beauty::shopfloor.checks_title') }}</x-slot:title>
     <x-ui.page-header :title="__('beauty::shopfloor.checks_title')" :subtitle="($branches[$branch] ?? '').' · '.__('beauty::shopfloor.today', ['day' => $day->format('d/m/Y')])" />
 
-    <form method="GET" class="print-hide mb-3 flex flex-wrap items-end gap-2" data-shop-check-filter>
-        <x-ui.select name="branch" :label="__('beauty::shopfloor.branch')" :options="$branches" :selected="$branch" />
-        <x-ui.button type="submit" tone="secondary">{{ __('beauty::shopfloor.show') }}</x-ui.button>
-    </form>
     <x-ui.errors />
 
     @forelse ($lists as $list)
@@ -62,11 +58,15 @@
         <x-ui.empty-state :message="__('beauty::shopfloor.no_lists')" />
     @endforelse
 
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">
     <div data-boxed data-shop-check-history class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('beauty::shopfloor.history')" :count="(string) $rows->total()" :columns="$columns" :search="false" :filter="false" />
-        <x-ui.table :empty="__('beauty::shopfloor.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+        <form id="list-form" method="GET" class="contents" data-shop-check-filter>
+            <x-ui.toolbar :title="__('beauty::shopfloor.history')" :count="(string) $rows->total()" :columns="$columns" :search="false" :sort="['recent' => __('beauty::lists.sort.recent'), 'oldest' => __('beauty::lists.sort.oldest')]" :facets="$filters" view />
+        </form>
+        <x-ui.table :grid="request('view') === 'grid'" :empty="__('beauty::shopfloor.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
                     :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::shopCheck($r)])" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" />
         <x-ui.pager :rows="$rows" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

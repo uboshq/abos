@@ -16,23 +16,24 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::academy.title') }}</x-slot:title>
 
-    <div class="print-hide mb-3 flex flex-wrap items-end gap-2">
-        <form method="GET" class="flex flex-wrap items-end gap-2">
-            <x-ui.select name="state" :label="__('beauty::academy.f.state')" :selected="$state" placeholder="—"
-                :options="collect(\App\Modules\Beauty\Models\Academy\Batch::STATES)->mapWithKeys(fn ($s) => [$s => __('beauty::academy.state.'.$s)])->all()" />
-            <x-ui.button type="submit" tone="secondary">{{ __('beauty::academy.show') }}</x-ui.button>
-        </form>
-        <x-ui.button tone="secondary" icon="book" :href="route('beauty.academy.courses')">{{ __('beauty::academy.courses') }}</x-ui.button>
-    </div>
     <x-ui.errors />
 
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">
     <div data-boxed data-academy-batches class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('beauty::academy.batches')" :count="(string) $rows->total()" :columns="$columns" :search="false" :filter="false" />
-        <x-ui.table :empty="__('beauty::academy.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :title="__('beauty::academy.batches')" :count="(string) $rows->total()" :columns="$columns" :search="false"
+                :sort="['recent' => __('beauty::lists.sort.recent'), 'oldest' => __('beauty::lists.sort.oldest'), 'name' => __('beauty::lists.sort.name')]" :facets="$filters" view>
+                <x-slot:actions>
+                    <x-ui.button tone="secondary" icon="book" :href="route('beauty.academy.courses')">{{ __('beauty::academy.courses') }}</x-ui.button>
+                </x-slot:actions>
+            </x-ui.toolbar>
+        </form>
+        <x-ui.table :grid="request('view') === 'grid'" :empty="__('beauty::academy.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
                     :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::batch($r)])" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" />
         <x-ui.pager :rows="$rows" />
     </div>
+    </x-ui.filter-layout>
 
     @if ($courses !== [])
         <section data-boxed data-academy-new-batch class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">

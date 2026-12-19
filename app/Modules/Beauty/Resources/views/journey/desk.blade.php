@@ -13,16 +13,16 @@
     <x-slot:title>{{ __('beauty::journey.desk_title') }}</x-slot:title>
     <x-ui.page-header :title="__('beauty::journey.desk_title')" :subtitle="$branches[$branch] ?? ''" />
 
-    <form method="GET" class="print-hide mb-3 flex flex-wrap items-end gap-2" data-journey-filter>
-        <x-ui.select name="branch" :label="__('beauty::journey.branch')" :options="$branches" :selected="$branch" />
-        <x-ui.button type="submit" tone="secondary">{{ __('beauty::journey.show') }}</x-ui.button>
-    </form>
 
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">
     <div data-boxed data-journey-desk class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('beauty::journey.desk_title')" :count="(string) $rows->total()" :columns="$columns" :search="false" :filter="false" />
-        <x-ui.table :empty="__('beauty::journey.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+        <form id="list-form" method="GET" class="contents" data-journey-filter>
+            <x-ui.toolbar :title="__('beauty::journey.desk_title')" :count="(string) $rows->total()" :columns="$columns" :search="false" :facets="$filters" view />
+        </form>
+        <x-ui.table :grid="request('view') === 'grid'" :empty="__('beauty::journey.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
                     :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::journey($r->appointment, $guests->get($r->appointment->customer_id))])" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" :totals="[['label' => __('beauty::journey.states.now'), 'value' => (string) $counts['now'], 'tone' => 'ok'], ['label' => __('beauty::journey.waiting'), 'value' => (string) $counts['waiting']]]" />
         <x-ui.pager :rows="$rows" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

@@ -73,6 +73,7 @@ final class JourneyController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'branches' => $options->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all(), 'branch' => $branch,
             'rows' => $rows, 'guests' => $guests,
+            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::journeys($request, $options->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all(), $branch),
             'counts' => ['now' => count(array_filter($all, fn ($j) => $j['current'] !== null)),
                 'waiting' => count(array_filter($all, fn ($j) => $j['current'] === null && $j['next'] !== null))],
         ]);
