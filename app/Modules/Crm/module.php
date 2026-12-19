@@ -271,6 +271,9 @@ return [
             'group' => 'general', 'owned_by' => 'crm.outlet', 'owned_where' => 'crm::outlet.setting_where'],
         ['key' => 'crm.outlet.gap_pct', 'label' => 'crm::outlet.knobs.gap_pct', 'type' => 'integer', 'default' => 50,
             'group' => 'general', 'owned_by' => 'crm.outlet', 'owned_where' => 'crm::outlet.setting_where'],
+        // whether the sample CRM is in ([[CrmDemoSeeder::MARK]]) - only `crm:demo` writes it, never a box on the settings page
+        ['key' => 'crm.demo_seeded_at', 'label' => 'crm::fields.demo_seeded_at', 'type' => 'string', 'default' => '',
+            'group' => 'general', 'owned_by' => 'crm.demo', 'owned_where' => 'crm::fields.demo_seeded_where'],
     ],
 
     'audit_exempt' => [

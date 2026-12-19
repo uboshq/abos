@@ -32,6 +32,10 @@ use App\Modules\Sales\Services\PosService;
 use App\Modules\Sales\Services\ShiftService;
 use App\Modules\Inventory\Services\BatchAllocator;
 use App\Modules\Inventory\Services\StockService;
+use App\Core\Engines\Approval\ApprovalEngine;
+use App\Modules\Pos\Models\GiftCard;
+use App\Modules\Pos\Services\GiftCardService;
+use App\Modules\Promotion\Models\TierChange;
 use App\Modules\Sales\Http\Requests\DirectSaleRules;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Services\DirectSaleService;
@@ -84,7 +88,7 @@ final class RetailDemoSeeder
         $this->added = [
             'stamp_cards' => 0, 'cashback' => 0, 'referrals' => 0, 'birthday_rewards' => 0, 'bundles' => 0, 'happy_hours' => 0,
             'special_discounts' => 0, 'markdowns' => 0, 'emi_plans' => 0, 'receipts' => 0, 'held_bills' => 0, 'cash_variance' => 0,
-            'feedback' => 0, 'memberships' => 0, 'layaway' => 0, 'preorders' => 0, 'tax_free' => 0,
+            'feedback' => 0, 'memberships' => 0, 'layaway' => 0, 'preorders' => 0, 'tax_free' => 0, 'store_credit' => 0, 'tier_requests' => 0,
         ];
 
         $this->notes = [];
@@ -100,6 +104,11 @@ final class RetailDemoSeeder
         if ($till !== null) {
             $this->taxFree($till);
         }
+        // ⭐ ব্যাচ ৩ (CO, ২০ ডিসেম্বর ২০২৬) — এক লেনদেনে: একটা না বসলে দুটোই ফেরে
+        DB::transaction(function () use ($user): void {
+            $this->storeCredit();
+            $this->tierRequest($user);
+        });
         $this->cannotFill();
 
         return $this->added;
@@ -367,6 +376,75 @@ final class RetailDemoSeeder
             }
         }
         $this->notes[] = 'Tax-free bill refused: '.($refused[0] ?? '—');
+    }
+
+    // ── ব্যাচ ৩: স্টোর ক্রেডিট আর স্তর-বদলের আবেদন ──────────────────────────
+
+    /**
+     * ⓘ পর্দার পথ হুবহু — [[GiftCardService::credit()]]: স্টোর ক্রেডিট আসে গ্রাহকের অগ্রিম জমা থেকে (খাতায় ঋণাত্মক পাওনা),
+     *   জমার বেশি নয়, কারণসহ; ভাউচার ২১৫১ ↔ পাওনা। ⛔ অগ্রিম কারও না থাকলে বানানো রসিদ নয় — নোটে বলা হয়।
+     *   ⓘ এই কাজে অনুমোদনের ধাপ নেই (পর্দাতেও নেই) — বসলে বসে।
+     */
+    private function storeCredit(): void
+    {
+        if (GiftCard::query()->where('kind', GiftCard::CREDIT)->where('note', 'like', self::MARK.'%')->exists()) {
+            return;
+        }
+        $walkIn = (int) $this->settings->get('sales.walkin_customer_id', 0);
+        $customer = Customer::query()->where('is_active', true)->when($walkIn > 0, fn ($q) => $q->whereKeyNot($walkIn))
+            ->orderBy('id')->limit(200)->get()
+            ->first(fn (Customer $c): bool => bccomp((string) $c->outstanding(), '-0.01', 4) <= 0);
+        if ($customer === null) {
+            $this->notes[] = 'Store credit skipped: no customer has an advance on account (store credit is made from an advance) — take one under Collections, then run again.';
+
+            return;
+        }
+        $have = bcsub('0', (string) $customer->outstanding(), 2);
+        $amount = bccomp($have, '500', 2) > 0 ? '500.00' : $have;
+
+        app(GiftCardService::class)->credit($customer, $amount, null, self::MARK.': part of the customer\'s advance kept as store credit');
+        $this->added['store_credit']++;
+    }
+
+    /**
+     * ⓘ কেবল আবেদন — [[MemberTiers::requestChange()]]; অনুমোদন মালিকের হাতে। ⛔ স্তর বদলের অনুমোদনের ধাপ না থাকলে এই সেবা
+     *   বড় কর্তার বদল সাথে সাথে বসায় — তখন আবেদন নয়, বদল হত; তাই ধাপ না থাকলে কিছুই নয়, নোটে কারণ।
+     */
+    private function tierRequest(User $user): void
+    {
+        if (TierChange::query()->where('reason', 'like', self::MARK.'%')->exists()) {
+            return;
+        }
+        if (! app(ApprovalEngine::class)->requires(MemberTiers::MODULE, MemberTiers::ACTION, null, class_basename(TierChange::class))) {
+            $this->notes[] = 'Tier change request skipped: no approval flow for member tier changes, so a change would apply at once — only a request is wanted.';
+
+            return;
+        }
+        MemberTier::ensureFor();
+        $tiers = app(MemberTiers::class);
+        $waiting = TierChange::query()->where('status', TierChange::PENDING)->pluck('customer_id')->all();
+        $walkIn = (int) $this->settings->get('sales.walkin_customer_id', 0);
+        $customer = Customer::query()->where('is_active', true)->when($walkIn > 0, fn ($q) => $q->whereKeyNot($walkIn))
+            ->whereNotIn('id', $waiting)->orderBy('id')->first();
+        if ($customer === null) {
+            $this->notes[] = 'Tier change request skipped: no customer without a waiting request.';
+
+            return;
+        }
+        $now = $tiers->rowOf((int) $customer->id)?->tier_id;
+        $to = $tiers->tiers(true)->filter(fn (MemberTier $t): bool => (int) $t->id !== (int) $now)->sortByDesc('min_spend')->first();
+        if ($to === null) {
+            $this->notes[] = 'Tier change request skipped: no other active tier to ask for.';
+
+            return;
+        }
+
+        $change = $tiers->requestChange($customer, $to, self::MARK.': long-standing customer, asks for a higher tier', $user);
+        if ($change->status !== TierChange::PENDING) {
+            // ⛔ পাহারা — আবেদনই চাওয়া, বসানো বদল নয়; লেনদেন ফেরে
+            throw new \RuntimeException('The tier change did not wait for approval ('.$change->status.') — rolled back.');
+        }
+        $this->added['tier_requests']++;
     }
 
     /** ⓘ যে পাতা এই কমান্ড ভরে না, আর কেন — টেবিলের নিচে, যাতে "খালি" দেখে কেউ ভুল না বোঝে */
