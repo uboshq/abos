@@ -1340,6 +1340,15 @@ class PosController extends Controller implements HasMiddleware
                 'returned' => $this->pos->alreadyReturned($line),
                 'rate' => Money::format((string) $line->rate, 2),
             ])->all(),
+            // ⭐ টাকা কোন পথে এসেছিল আর কত ফেরত যেতে পারে; পিন দিতে পারেন যে মালিকেরা ([[CounterRefunds]])
+            'ways' => array_map(fn (array $w) => [
+                'method_id' => $w['method_id'],
+                'label' => $w['label'],
+                'room' => Money::format($w['room'], 2),
+                'amount' => '',
+                'reference' => '',
+            ], app(\App\Modules\Sales\Services\CounterRefunds::class)->waysOf($invoice)),
+            'approvers' => $request->user() !== null ? app(\App\Modules\Sales\Services\CounterRefunds::class)->approversFor($request->user()) : [],
         ]);
     }
 
@@ -1479,6 +1488,14 @@ class PosController extends Controller implements HasMiddleware
             'warehouse_id' => ['nullable', 'integer'],
             'reason_code_id' => ['nullable', 'integer'],
             'refund' => ['nullable', 'boolean'],
+            // ⭐ টাকার পথ আর অনুমোদন (CO, মালিকের OK ২১ ডিসেম্বর ২০২৬; [[CounterRefunds]])
+            'refund_mode' => ['nullable', 'string', 'in:way,credit,none'],
+            'refund_parts' => ['nullable', 'array', 'max:10'],
+            'refund_parts.*.method_id' => ['nullable', 'integer'],
+            'refund_parts.*.amount' => ['nullable', 'numeric', 'min:0'],
+            'refund_parts.*.reference' => ['nullable', 'string', 'max:100'],
+            'approver_id' => ['nullable', 'integer'],
+            'approver_pin' => ['nullable', 'string', 'regex:/^[0-9]{4,8}$/'],
             'lines' => ['required', 'array', 'min:1'],
             'lines.*.product_id' => ['required', 'integer'],
             'lines.*.qty' => ['required', 'numeric', 'min:0.0001'],
@@ -1490,12 +1507,15 @@ class PosController extends Controller implements HasMiddleware
 
         $result = $this->pos->takeBack($data, $data['lines']);
 
+        // ⓘ টাকা মালিকের অনুমোদনের অপেক্ষায় থাকলে সেটাও বলা — ক্যাশিয়ার জানেন এখনই ড্রয়ার খুলবেন না
+        $waiting = $result['counter_refund']?->isWaiting() ?? false;
+
         return redirect()
             ->route('sales.pos.index', $this->stay())
             ->with('status', __('sales::message.pos_returned', [
                 'no' => $result['return']->document_no,
                 'amount' => Money::format((string) $result['return']->total, 2),
-            ]));
+            ]).($waiting ? ' · '.__('sales::refund.waiting_note', ['amount' => Money::format((string) $result['counter_refund']->amount)]) : ''));
     }
 
     /**

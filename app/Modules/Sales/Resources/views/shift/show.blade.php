@@ -90,6 +90,8 @@
     {{-- ⭐ Z-এর পরে ব্যাংকে জমা — মালিকের ok ১০ ডিসেম্বর ২০২৬ (নমুনা "Z-এর-পরে-ব্যাংকে-জমা", প্রস্তাব ক, হুবহু): গোনা / জমা / বাকি,
          জমার তালিকা, বোতাম কেবল এই শিফটের ক্যাশিয়ারের; পর্দা কাউন্টারের Alt+B পর্দার একই ঘর, বাকি টাকা আগে থেকে বসানো
          ([[ShiftMovements::bankDeposit()]] নিয়ম রাখে)। ⓘ ভুল পিন/স্লিপে পর্দা আবার খোলে, লেখা ভরা থাকে (`_dialog`)। --}}
+    @include('sales::refund.partials.day-list', ['refundsToday' => $refundsToday ?? collect()])
+
     @if ($deposit)
         @php($depBack = old('_dialog') === 'deposit')
         @php($noneLeft = bccomp($deposit['left'], '0', 4) <= 0)
