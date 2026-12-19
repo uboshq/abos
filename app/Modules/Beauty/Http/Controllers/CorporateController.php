@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Http\Controllers;
 
+use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Customers\CorporateAccounts;
+use App\Modules\Beauty\Http\Controllers\Concerns\ListsRows;
 use App\Modules\Beauty\Imports\ImportCells;
 use App\Modules\Beauty\Models\CorporateAccount;
 use App\Modules\Beauty\Models\CorporateMember;
@@ -24,6 +26,8 @@ use Illuminate\View\View;
  */
 final class CorporateController extends Controller
 {
+    use ListsRows;
+
     public function __construct(private readonly MenuBuilder $menu) {}
 
     public function index(Request $request, CorporateAccounts $corporate): View
@@ -44,10 +48,22 @@ final class CorporateController extends Controller
             'active' => (bool) $a->is_active,
         ])->all();
 
+        // ⭐ ABOS তালিকার ছাঁচ — অবস্থার ছাঁকনি, খোঁজা, সাজানো, পাতা, সর্বমোট (মালিক, CO ২০ ডিসেম্বর ২০২৬)
+        $state = (string) ($request->validate(['state' => ['nullable', 'in:active,closed']])['state'] ?? '');
+        if ($state !== '') {
+            $rows = array_values(array_filter($rows, fn (array $r): bool => $r['active'] === ($state === 'active')));
+        }
+        $list = $this->rowsPage($rows, $request, ['company'], [
+            'company' => ['company', 'asc'], 'month' => ['month', 'desc'], 'members' => ['members', 'desc'],
+        ], ['month', 'members']);
+
         return view('beauty::corporate.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'rows' => $rows,
-            'total' => array_reduce($rows, fn (string $sum, array $r): string => bcadd($sum, (string) $r['month'], 4), '0'),
+            ...$list,
+            'sortOptions' => ['company' => __('beauty::corporate.company'), 'month' => __('beauty::corporate.this_month'), 'members' => __('beauty::corporate.members')],
+            'filters' => Facets::panel([
+                Facets::pick('state', __('beauty::corporate.state'), ['active' => __('beauty::corporate.active'), 'closed' => __('beauty::corporate.closed')]),
+            ], $request),
         ]);
     }
 
@@ -71,16 +87,24 @@ final class CorporateController extends Controller
         $people = Customer::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())
             ->whereIn('id', [...$members->pluck('customer_id')->all(), $account->customer_id])->get()->keyBy('id');
 
-        return view('beauty::corporate.show', [
-            'menu' => $this->menu->forUser($request->user()),
-            'account' => $account,
-            'company' => $people->get($account->customer_id),
-            'members' => $members->map(fn (CorporateMember $m): array => [
+        $state = (string) ($request->validate(['state' => ['nullable', 'in:active,closed']])['state'] ?? '');
+        $rows = $members->map(fn (CorporateMember $m): array => [
                 'public_id' => (string) $m->public_id, 'active' => (bool) $m->is_active,
                 'name' => $people->get($m->customer_id)?->name() ?? '—', 'phone' => (string) ($people->get($m->customer_id)?->phone ?? ''),
                 'key' => $people->get($m->customer_id)?->public_id,
                 'used' => $corporate->usedThisMonth($account, (int) $m->customer_id, CarbonImmutable::today()),
-            ])->all(),
+            ])->filter(fn (array $r): bool => $state === '' || $r['active'] === ($state === 'active'))->values()->all();
+        $list = $this->rowsPage($rows, $request, ['name', 'phone'], ['name' => ['name', 'asc'], 'used' => ['used', 'desc']], ['used']);
+
+        return view('beauty::corporate.show', [
+            'menu' => $this->menu->forUser($request->user()),
+            'account' => $account,
+            'company' => $people->get($account->customer_id),
+            'members' => $list['rows'], 'membersGrand' => $list['grand'], 'q' => $list['q'],
+            'sortOptions' => ['name' => __('beauty::corporate.member_name'), 'used' => __('beauty::corporate.used')],
+            'filters' => Facets::panel([
+                Facets::pick('state', __('beauty::corporate.state'), ['active' => __('beauty::corporate.active'), 'closed' => __('beauty::corporate.closed')]),
+            ], $request),
             'month' => $month,
             'statement' => $corporate->statement($account, $month),
         ]);

@@ -1,13 +1,14 @@
 {{-- Beauty plan row 51 - a branch's off-peak prices for online bookings ([[OffPeakController]]) --}}
 @php
     $box = 'rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4';
-    $time = 'w-24 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 tabular-nums';
     $max = \App\Modules\Beauty\Services\Digital\LastMinuteOffers::MAX_RULES;
 @endphp
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::menu.off_peak') }}</x-slot:title>
-    <x-ui.page-header :title="__('beauty::menu.off_peak').($branch ? ' · '.$branch->name() : '')" />
+    <x-slot:header>
+        <x-ui.page-header :title="__('beauty::menu.off_peak').($branch ? ' · '.$branch->name() : '')" />
+    </x-slot:header>
     @if (session('status')) <p class="mb-3 text-sm text-(--color-success)" role="status">{{ session('status') }}</p> @endif
     <x-ui.errors />
 
@@ -43,21 +44,21 @@
                                 </label>
                             @endfor
                         </div>
-                        <div class="flex flex-wrap items-end gap-3">
-                            <label class="flex flex-col gap-1"><span>{{ __('beauty::booking.off_peak.from') }}</span>
-                                <input type="time" name="rule[{{ $i }}][from]" value="{{ old('rule.'.$i.'.from', $rules[$i]['from'] ?? '') }}" class="{{ $time }}"></label>
-                            <label class="flex flex-col gap-1"><span>{{ __('beauty::booking.off_peak.to') }}</span>
-                                <input type="time" name="rule[{{ $i }}][to]" value="{{ old('rule.'.$i.'.to', $rules[$i]['to'] ?? '') }}" class="{{ $time }}"></label>
-                            <label class="flex flex-col gap-1"><span>{{ __('beauty::booking.off_peak.percent') }}</span>
-                                <input type="number" name="rule[{{ $i }}][percent]" min="0.01" max="{{ \App\Modules\Beauty\Services\Digital\LastMinuteOffers::MAX_PERCENT }}" step="0.01" inputmode="decimal"
-                                       value="{{ old('rule.'.$i.'.percent', $rules[$i]['percent'] ?? '') }}" class="{{ $time }}"></label>
+                        <div class="grid max-w-xl gap-3 sm:grid-cols-3">
+                            <x-ui.field type="time" :name="'rule['.$i.'][from]'" :id="'rule-'.$i.'-from'" :error-key="'rule.'.$i.'.from'" :label="__('beauty::booking.off_peak.from')"
+                                :value="old('rule.'.$i.'.from', $rules[$i]['from'] ?? '')" class="tabular-nums" />
+                            <x-ui.field type="time" :name="'rule['.$i.'][to]'" :id="'rule-'.$i.'-to'" :error-key="'rule.'.$i.'.to'" :label="__('beauty::booking.off_peak.to')"
+                                :value="old('rule.'.$i.'.to', $rules[$i]['to'] ?? '')" class="tabular-nums" />
+                            <x-ui.field type="number" :name="'rule['.$i.'][percent]'" :id="'rule-'.$i.'-percent'" :error-key="'rule.'.$i.'.percent'" :label="__('beauty::booking.off_peak.percent')"
+                                :value="old('rule.'.$i.'.percent', $rules[$i]['percent'] ?? '')" min="0.01" :max="\App\Modules\Beauty\Services\Digital\LastMinuteOffers::MAX_PERCENT" step="0.01" inputmode="decimal" />
                         </div>
                         @error('rule.'.$i)<p role="alert" class="text-(--color-danger)">{{ $message }}</p>@enderror
                     </fieldset>
                 @endfor
                 <p class="text-(--color-ink-muted)">{{ __('beauty::booking.off_peak.bigger_wins') }}</p>
-                <x-ui.button type="submit" tone="primary">{{ __('beauty::booking.off_peak.save') }}</x-ui.button>
             </section>
+            {{-- the house save bar: cancel puts the saved rules back on screen --}}
+            <x-ui.form-actions :cancel="route('beauty.off_peak', ['branch' => $branch->public_id])" :save="__('beauty::booking.off_peak.save')" />
         </form>
     @endif
 </x-layouts.app>

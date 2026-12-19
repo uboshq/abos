@@ -32,7 +32,7 @@ return [
     'period' => 'Period',
     'periods' => ['month' => 'Monthly', 'quarter' => '3 months', 'half' => '6 months', 'year' => 'Yearly'],
     'types' => ['service' => 'Service', 'product' => 'Product'],
-    'sort' => ['name' => 'Name', 'price' => 'Price (high first)', 'fee' => 'Fee (high first)', 'latest' => 'Newest first', 'sold' => 'Most sold first', 'members' => 'Most members first'],
+    'sort' => ['name' => 'Name', 'price' => 'Price (high first)', 'fee' => 'Fee (high first)', 'latest' => 'Newest first', 'oldest' => 'Oldest first', 'sold' => 'Most sold first', 'members' => 'Most members first'],
 
     'col' => [
         'name' => 'Name',
@@ -135,6 +135,10 @@ return [
     'history_old' => 'Before',
     'history_new' => 'After',
     'history_none' => 'No changes yet.',
+    'history_action' => 'What happened',
+    'history_search' => 'Search field name',
+    'history_count' => '{0} No changes|{1} :count change|[2,*] :count changes',
+    'actions' => ['created' => 'Created', 'updated' => 'Changed', 'deleted' => 'Deleted'],
     'back' => 'Go back',
 
     'saved' => 'Saved.',

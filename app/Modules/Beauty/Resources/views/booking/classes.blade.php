@@ -104,8 +104,7 @@
                                 @can('beauty.appointment.cancel')
                                     <form method="POST" action="{{ route('beauty.classes.release', [$c['model']->public_id, $g['id']]) }}" class="flex items-center gap-2">
                                         @csrf
-                                        <label class="sr-only" for="r-{{ $g['id'] }}">{{ __('beauty::desk.class.reason') }}</label>
-                                        <input id="r-{{ $g['id'] }}" name="reason" required maxlength="120" placeholder="{{ __('beauty::desk.class.reason') }}" class="rounded-(--radius-field) border border-(--color-border) px-2 py-1 text-sm">
+                                        <x-ui.field name="reason" :id="'r-'.$g['id']" :label="__('beauty::desk.class.reason')" required maxlength="120" />
                                         <x-ui.button type="submit" tone="secondary">{{ __('beauty::desk.class.release') }}</x-ui.button>
                                     </form>
                                 @endcan
@@ -131,8 +130,7 @@
                 @can('beauty.appointment.cancel')
                     <form method="POST" action="{{ route('beauty.classes.cancel', $c['model']->public_id) }}" class="mt-3 flex flex-wrap items-center gap-2">
                         @csrf
-                        <label class="sr-only" for="c-{{ $c['model']->public_id }}">{{ __('beauty::desk.class.reason') }}</label>
-                        <input id="c-{{ $c['model']->public_id }}" name="reason" required maxlength="120" placeholder="{{ __('beauty::desk.class.reason') }}" class="rounded-(--radius-field) border border-(--color-border) px-2 py-1 text-sm">
+                        <x-ui.field name="reason" :id="'c-'.$c['model']->public_id" :label="__('beauty::desk.class.reason')" required maxlength="120" />
                         <x-ui.button type="submit" tone="danger" data-class-cancel>{{ __('beauty::desk.class.cancel') }}</x-ui.button>
                     </form>
                 @endcan

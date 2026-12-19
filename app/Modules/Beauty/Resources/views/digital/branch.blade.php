@@ -60,19 +60,11 @@
             @for ($i = 0; $i < \App\Modules\Beauty\Services\Digital\WebBookings::MAX_GUESTS; $i++)
                 <fieldset class="mt-3 grid gap-2 sm:grid-cols-2" data-guest-row="{{ $i }}">
                     <legend class="mb-1 font-medium">{{ __('beauty::booking.group.person', ['n' => $i + 2]) }}</legend>
-                    <label class="flex flex-col gap-1">
-                        <span>{{ __('beauty::booking.group.name') }}</span>
-                        <input type="text" name="g[{{ $i }}][n]" maxlength="80" autocomplete="off" class="min-h-8 rounded-(--radius-field) border border-(--color-border) px-2">
-                    </label>
-                    <label class="flex flex-col gap-1">
-                        <span>{{ __('beauty::booking.group.service') }}</span>
-                        <select name="g[{{ $i }}][s]" class="min-h-8 rounded-(--radius-field) border border-(--color-border) px-2">
-                            <option value="">{{ __('beauty::booking.group.none') }}</option>
-                            @foreach ($services as $row)
-                                <option value="{{ $row['service']->public_id }}">{{ app()->getLocale() === 'bn' && filled($row['service']->name_bn) ? $row['service']->name_bn : $row['service']->name_en }}</option>
-                            @endforeach
-                        </select>
-                    </label>
+                    <x-ui.field :name="'g['.$i.'][n]'" :id="'g-'.$i.'-n'" :error-key="'g.'.$i.'.n'" :label="__('beauty::booking.group.name')"
+                        :value="old('g.'.$i.'.n')" maxlength="80" autocomplete="off" />
+                    <x-ui.select :name="'g['.$i.'][s]'" :id="'g-'.$i.'-s'" :error-key="'g.'.$i.'.s'" :label="__('beauty::booking.group.service')"
+                        :placeholder="__('beauty::booking.group.none')" :selected="old('g.'.$i.'.s')"
+                        :options="$services->mapWithKeys(fn ($row) => [$row['service']->public_id => app()->getLocale() === 'bn' && filled($row['service']->name_bn) ? $row['service']->name_bn : $row['service']->name_en])->all()" />
                     @error('g.'.$i)<p role="alert" class="text-(--color-danger) sm:col-span-2">{{ $message }}</p>@enderror
                 </fieldset>
             @endfor

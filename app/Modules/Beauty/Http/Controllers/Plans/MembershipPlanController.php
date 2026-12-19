@@ -152,7 +152,9 @@ final class MembershipPlanController extends Controller implements HasMiddleware
             'record' => $plan,
             'title' => __('beauty::plan.membership_history', ['name' => $plan->name_en]),
             'back' => route('beauty.membership_plan.show', $plan),
-            'trail' => $this->trail($plan),
+            'trail' => $this->trail($plan, $request),
+            'kind' => 'membership',
+            ...$this->trailFilters($request),
         ]);
     }
 

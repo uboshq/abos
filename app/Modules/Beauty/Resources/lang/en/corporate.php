@@ -42,6 +42,7 @@ return [
     'show' => 'Show',
     'statement' => 'Statement :month — :company',
     'waiting' => ':n bill(s) still waiting at the counter are not on the statement yet.',
+    'waiting_open' => 'Open in the drafts list',
     'no_bills' => 'No bills this month.',
     'day' => 'Date',
     'bill' => 'Bill',

@@ -1,4 +1,26 @@
-{{-- ⭐ একটা প্রতিষ্ঠানের খাতা — কর্মী, সীমা, আর মাসের হিসাবের কাগজ (পরিকল্পনার সারি ৫৭; [[\App\Modules\Beauty\Customers\CorporateAccounts::statement()]]) --}}
+{{-- ⭐ একটা প্রতিষ্ঠানের খাতা — কর্মী, সীমা, আর মাসের হিসাবের কাগজ (পরিকল্পনার সারি ৫৭; [[\App\Modules\Beauty\Customers\CorporateAccounts::statement()]]).
+     ⓘ কর্মীর তালিকা ABOS ছাঁচে — ছাঁকনি, খোঁজা, ⋮ মেনু, পাতা, সর্বমোট (CO ২০ ডিসেম্বর ২০২৬). --}}
+@php
+    use App\Core\Support\Money;
+
+    $memberColumns = [
+        ['key' => 'name', 'label' => __('beauty::corporate.member_name'), 'width' => '16rem',
+            'render' => fn ($m) => $m['key'] !== null
+                ? new \Illuminate\Support\HtmlString('<a href="'.e(route('beauty.customer.show', $m['key'])).'" class="text-(--color-link) hover:underline">'.e($m['name']).'</a>')
+                : $m['name']],
+        ['key' => 'phone', 'label' => __('beauty::corporate.member_phone'), 'width' => '10rem'],
+        ['key' => 'used', 'label' => __('beauty::corporate.used'), 'numeric' => true, 'width' => '10rem', 'total' => 'money',
+            'raw' => fn ($m) => (string) $m['used'], 'render' => fn ($m) => Money::format((string) $m['used'])],
+        ['key' => 'state', 'label' => __('beauty::corporate.state'), 'width' => '6rem', 'render' => fn ($m) => view('beauty::plans.partials.state', ['on' => (bool) $m['active']])],
+    ];
+    $billColumns = [
+        ['key' => 'day', 'label' => __('beauty::corporate.day'), 'width' => '8rem', 'render' => fn ($r) => \Carbon\CarbonImmutable::parse($r['day'])->format('d/m/Y')],
+        ['key' => 'no', 'label' => __('beauty::corporate.bill'), 'width' => '10rem'],
+        ['key' => 'member', 'label' => __('beauty::corporate.member_name')],
+        ['key' => 'total', 'label' => __('beauty::corporate.amount'), 'numeric' => true, 'width' => '10rem', 'total' => 'money',
+            'raw' => fn ($r) => (string) $r['total'], 'render' => fn ($r) => Money::format((string) $r['total'])],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $company?->name() ?? __('beauty::corporate.title') }}</x-slot:title>
 
@@ -26,46 +48,29 @@
         </section>
     </div>
 
-    <section data-boxed data-corporate-members class="print-hide my-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
-        <h2 class="mb-2 font-semibold">{{ __('beauty::corporate.members') }}</h2>
-        @if ($members === [])
-            <x-ui.empty-state :message="__('beauty::corporate.no_members')" />
-        @else
-            <table class="ui-list w-full">
-                <thead><tr>
-                    <th scope="col" class="text-left">{{ __('beauty::corporate.member_name') }}</th>
-                    <th scope="col" class="text-left">{{ __('beauty::corporate.member_phone') }}</th>
-                    <th scope="col" class="text-right">{{ __('beauty::corporate.used') }}</th>
-                    <th scope="col" class="text-left">{{ __('beauty::corporate.state') }}</th>
-                    <th scope="col" class="text-left"><span class="sr-only">{{ __('beauty::corporate.remove') }}</span></th>
-                </tr></thead>
-                <tbody>
-                    @foreach ($members as $m)
-                        <tr data-corporate-member="{{ $m['public_id'] }}">
-                            <td>
-                                @if ($m['key'] !== null)
-                                    <a href="{{ route('beauty.customer.show', $m['key']) }}" class="text-(--color-link) hover:underline">{{ $m['name'] }}</a>
-                                @else
-                                    {{ $m['name'] }}
-                                @endif
-                            </td>
-                            <td class="font-mono">{{ $m['phone'] }}</td>
-                            <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($m['used']) }}</td>
-                            <td>{{ $m['active'] ? __('beauty::corporate.active') : __('beauty::corporate.closed') }}</td>
-                            <td>
-                                @if ($m['active'])
-                                    <form method="POST" action="{{ route('beauty.corporate.member.remove', [$account->public_id, $m['public_id']]) }}">
-                                        @csrf
-                                        <x-ui.button type="submit" tone="ghost">{{ __('beauty::corporate.remove') }}</x-ui.button>
-                                    </form>
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        @endif
-    </section>
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::corporate.members')">
+    <div data-boxed data-corporate-members class="print-hide my-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
+            <x-ui.toolbar :title="__('beauty::corporate.members')"
+                :count="trans_choice('beauty::list.crm.rows', $members->total(), ['count' => $members->total()])"
+                :columns="$memberColumns"
+                :search-placeholder="__('beauty::list.crm.search')"
+                :sort="$sortOptions"
+                :facets="$filters" />
+        </form>
+        <x-ui.table
+            :row-menu="fn ($m) => view('beauty::corporate.partials.member-menu', ['m' => $m, 'account' => $account])"
+            :row-attributes="fn ($m) => ['data-corporate-member' => $m['public_id']]"
+            :grand="$membersGrand"
+            :empty="$q !== '' ? __('core.empty.no_results') : __('beauty::corporate.no_members')"
+            :rows="$members"
+            :compact="\App\Core\Support\Ui::compact()"
+            :columns="$memberColumns" />
+        <x-ui.pager :rows="$members" />
+        <x-ui.list-totals :rows="$members" :grand="$membersGrand" :columns="$memberColumns" />
+    </div>
+    </x-ui.filter-layout>
 
     <div class="print-hide mb-3 flex flex-wrap items-end gap-2">
         <form method="GET" action="{{ route('beauty.corporate.show', $account->public_id) }}" class="flex items-end gap-2">
@@ -75,40 +80,24 @@
         <x-ui.print-view-button />
     </div>
 
-    <section data-boxed data-corporate-statement="{{ $month->format('Y-m') }}" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+    <section id="statement" data-boxed data-corporate-statement="{{ $month->format('Y-m') }}" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <h2 class="mb-1 font-semibold">{{ __('beauty::corporate.statement', ['month' => $month->format('m/Y'), 'company' => $company?->name() ?? '']) }}</h2>
-        @if ($statement['waiting'] > 0) <p class="mb-2 text-xs text-(--color-ink-muted)" data-corporate-waiting>{{ __('beauty::corporate.waiting', ['n' => $statement['waiting']]) }}</p> @endif
-        @if ($statement['rows'] === [])
-            <x-ui.empty-state :message="__('beauty::corporate.no_bills')" />
-        @else
-            <table class="ui-list w-full">
-                <thead><tr>
-                    <th scope="col" class="text-left">{{ __('beauty::corporate.day') }}</th>
-                    <th scope="col" class="text-left">{{ __('beauty::corporate.bill') }}</th>
-                    <th scope="col" class="text-left">{{ __('beauty::corporate.member_name') }}</th>
-                    <th scope="col" class="text-right">{{ __('beauty::corporate.amount') }}</th>
-                </tr></thead>
-                <tbody>
-                    @foreach ($statement['rows'] as $r)
-                        <tr data-corporate-bill="{{ $r['no'] }}">
-                            <td>{{ \Carbon\CarbonImmutable::parse($r['day'])->format('d/m/Y') }}</td>
-                            <td>{{ $r['no'] }}</td>
-                            <td>{{ $r['member'] }}</td>
-                            <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($r['total']) }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-                <tfoot>
-                    @foreach ($statement['members'] as $name => $sum)
-                        <tr><td></td><td></td><td>{{ $name }}</td><td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($sum) }}</td></tr>
-                    @endforeach
-                    <tr class="font-semibold">
-                        <td>{{ __('beauty::corporate.total') }}</td><td></td><td></td>
-                        <td class="text-right tabular-nums" data-corporate-total>{{ \App\Core\Support\Money::format($statement['total']) }}</td>
-                    </tr>
-                </tfoot>
-            </table>
-            <x-ui.list-totals :rows="count($statement['rows'])" :totals="[['label' => __('beauty::corporate.total'), 'value' => \App\Core\Support\Money::format($statement['total'])]]" />
+        @if ($statement['waiting'] > 0)
+            <p class="mb-2 text-xs text-(--color-ink-muted)" data-corporate-waiting>{{ __('beauty::corporate.waiting', ['n' => $statement['waiting']]) }}
+                @foreach ($statement['waiting_bills'] ?? [] as $w)
+                    @if (\Illuminate\Support\Facades\Route::has('sales.direct.drafts') && auth()->user()?->can('sales.challan.create'))
+                        <a class="text-(--color-link) underline-offset-2 hover:underline" href="{{ route('sales.direct.drafts', ['q' => $w['no']]) }}" title="{{ __('beauty::corporate.waiting_open') }}" data-corporate-waiting-open>{{ $w['no'] }}</a>
+                    @else
+                        <span>{{ $w['no'] }}</span>
+                    @endif
+                @endforeach
+            </p>
         @endif
+        <x-ui.table :rows="$statement['rows']" :columns="$billColumns" :empty="__('beauty::corporate.no_bills')"
+            :row-attributes="fn ($r) => ['data-corporate-bill' => $r['no']]"
+            :row-menu="fn ($r) => view('beauty::corporate.partials.bill-menu', ['r' => $r])"
+            :grand="['total' => (string) $statement['total']]" />
+        <x-ui.list-totals :rows="count($statement['rows'])" :grand="['total' => (string) $statement['total']]" :columns="$billColumns"
+            :totals="collect($statement['members'])->map(fn ($sum, $name) => ['label' => $name, 'value' => \App\Core\Support\Money::format($sum)])->values()->all()" />
     </section>
 </x-layouts.app>

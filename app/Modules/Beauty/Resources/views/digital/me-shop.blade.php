@@ -10,14 +10,8 @@
 
         @if ($branches->count() > 1)
             <form method="GET" action="{{ route('beauty.public.me.shop', $brand->booking_slug) }}" class="flex flex-wrap items-end gap-2">
-                <label class="grid gap-1">
-                    <span>{{ __('beauty::shop.branch') }}</span>
-                    <select name="branch" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1.5">
-                        @foreach ($branches as $row)
-                            <option value="{{ $row['branch']->public_id }}" @selected($branch?->id === $row['branch']->id)>{{ $row['branch']->name() }}</option>
-                        @endforeach
-                    </select>
-                </label>
+                <x-ui.select name="branch" id="shop-branch" :label="__('beauty::shop.branch')" :selected="$branch?->public_id"
+                    :options="$branches->mapWithKeys(fn ($row) => [$row['branch']->public_id => $row['branch']->name()])->all()" />
                 <x-ui.button type="submit" tone="secondary">{{ __('beauty::shop.show_for') }}</x-ui.button>
             </form>
         @endif
@@ -75,14 +69,8 @@
             <form method="POST" action="{{ route('beauty.public.me.shop.gift_card', $brand->booking_slug) }}" class="grid gap-3 sm:grid-cols-2" data-gift-card-form>
                 @csrf
                 <input type="hidden" name="branch" value="{{ $branch->public_id }}">
-                <label class="grid gap-1">
-                    <span>{{ __('beauty::shop.amount') }}</span>
-                    <select name="amount" required class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1.5">
-                        @foreach ($amounts as $amount)
-                            <option value="{{ $amount }}" @selected(old('amount') === $amount)>{{ \App\Core\Support\Money::format($amount, 2) }}</option>
-                        @endforeach
-                    </select>
-                </label>
+                <x-ui.select name="amount" :label="__('beauty::shop.amount')" required
+                    :options="collect($amounts)->mapWithKeys(fn ($amount) => [$amount => \App\Core\Support\Money::format($amount, 2)])->all()" />
                 <x-ui.field name="recipient_name" :label="__('beauty::shop.recipient_name')" maxlength="120" autocomplete="off" :value="old('recipient_name')" />
                 <x-ui.field name="recipient_phone" type="tel" :label="__('beauty::shop.recipient_phone')" inputmode="tel" maxlength="20" autocomplete="off" :value="old('recipient_phone')" :hint="__('beauty::shop.recipient_hint')" />
                 <div class="sm:col-span-2"><x-ui.field name="message" :label="__('beauty::shop.message')" maxlength="200" :value="old('message')" /></div>

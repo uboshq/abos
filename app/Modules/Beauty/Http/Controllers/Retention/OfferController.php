@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Beauty\Http\Controllers\Retention;
 
 use App\Core\Engines\Retention\RetentionEngine;
+use App\Core\ListFilter\Facets;
 use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
+use App\Modules\Beauty\Http\Controllers\Concerns\ListsRows;
 use App\Modules\Beauty\Models\RetentionOffer;
 use App\Modules\Beauty\Retention\BeautyOffers;
 use App\Modules\Beauty\Retention\LapsedGuests;
@@ -26,6 +28,8 @@ use Illuminate\View\View;
  */
 final class OfferController extends Controller
 {
+    use ListsRows;
+
     public function __construct(private readonly MenuBuilder $menu) {}
 
     public function index(Request $request, BeautyOffers $offers): View
@@ -34,6 +38,7 @@ final class OfferController extends Controller
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date'],
             'occasion' => ['nullable', Rule::in([RetentionOffer::BIRTHDAY, RetentionOffer::ANNIVERSARY, RetentionOffer::LAPSED])],
+            'returned' => ['nullable', Rule::in(['yes', 'no'])],
         ]);
         $to = filled($data['to'] ?? null) ? CarbonImmutable::parse((string) $data['to']) : CarbonImmutable::today();
         $from = filled($data['from'] ?? null) ? CarbonImmutable::parse((string) $data['from']) : $to->subDays(89);
@@ -45,10 +50,25 @@ final class OfferController extends Controller
 
         $this->capture($result['rows'], $from, $to);
 
+        // ⭐ ABOS তালিকার ছাঁচ — তারিখ, উপলক্ষ আর "ফিরেছেন" ছাঁকনি, খোঁজা, সাজানো, পাতা (CO ২০ ডিসেম্বর ২০২৬)
+        $rows = $result['rows'];
+        if (($data['returned'] ?? null) !== null) {
+            $rows = array_values(array_filter($rows, fn (array $r): bool => ($r['returned_at'] !== null) === ($data['returned'] === 'yes')));
+        }
+        $list = $this->rowsPage($rows, $request, ['customer'], [
+            'latest' => ['sent_at', 'desc'], 'customer' => ['customer', 'asc'], 'valid' => ['valid_to', 'asc'],
+        ]);
+
         return view('beauty::retention.offers', [
             'menu' => $this->menu->forUser($request->user()),
             'from' => $from, 'to' => $to, 'occasion' => $occasion,
-            'rows' => $result['rows'], 'by' => $result['by'],
+            ...$list, 'by' => $result['by'],
+            'sortOptions' => ['latest' => __('beauty::retention.offer.sent_at'), 'customer' => __('beauty::retention.offer.customer'), 'valid' => __('beauty::retention.offer.valid_to')],
+            'filters' => Facets::panel([
+                Facets::dates(__('beauty::list.crm.dates')),
+                Facets::pick('occasion', __('beauty::list.crm.occasion'), (array) __('beauty::retention.offer.occasions')),
+                Facets::pick('returned', __('beauty::list.crm.returned'), ['yes' => __('beauty::list.crm.yes'), 'no' => __('beauty::list.crm.no')]),
+            ], $request, ['from' => $from->toDateString(), 'to' => $to->toDateString()]),
             'greetReady' => $offers->hasSomethingToGive(BeautyOffers::GREET),
             'winbackReady' => $offers->hasSomethingToGive(BeautyOffers::LAPSED),
         ]);
