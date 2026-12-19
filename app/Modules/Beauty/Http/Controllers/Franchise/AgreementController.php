@@ -40,13 +40,12 @@ final class AgreementController extends Controller implements HasMiddleware
     {
         $state = (string) $request->query('state', '');
         $q = trim((string) $request->query('q', ''));
-        $rows = FranchiseAgreement::query()->with('franchisee')
-            ->when(in_array($state, FranchiseAgreement::STATES, true), fn ($w) => $w->where('state', $state))
+        $set = \App\Modules\Beauty\Support\BeautyListFilters::agreements();
+        $base = fn () => FranchiseAgreement::query()
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('document_no', 'like', '%'.$q.'%')
-                ->orWhereHas('franchisee', fn ($c) => $c->where('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%'))))
-            ->when(in_array((string) $request->query('type'), FranchiseAgreement::TYPES, true), fn ($w) => $w->where('type', (string) $request->query('type')));
-        [$from, $to] = \App\Modules\Beauty\Support\BeautyLists::range($request);
-        $rows->when($from, fn ($w) => $w->where('starts_on', '>=', $from))->when($to, fn ($w) => $w->where('starts_on', '<=', $to));
+                ->orWhereHas('franchisee', fn ($c) => $c->where('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%'))));
+        $rows = $base()->with('franchisee');
+        $set->apply($rows, $request);
         $sort = \App\Modules\Beauty\Support\BeautyLists::sort($rows, $request, [
             'recent' => fn ($w) => $w->orderByDesc('id'),
             'oldest' => fn ($w) => $w->orderBy('id'),
@@ -55,7 +54,7 @@ final class AgreementController extends Controller implements HasMiddleware
         $grand = $this->grandTotals($rows, ['initial_fee' => 't.initial_fee']);
 
         return view('beauty::franchise.index', ['menu' => $this->menu->forUser($request->user()), 'state' => $state, 'q' => $q, 'grand' => $grand, 'sort' => $sort,
-            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::agreements($request),
+            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
             'rows' => $rows->paginate(\App\Core\Support\PerPage::of())->withQueryString()]);
     }
 

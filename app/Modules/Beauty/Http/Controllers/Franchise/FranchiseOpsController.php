@@ -54,15 +54,11 @@ final class FranchiseOpsController extends Controller implements HasMiddleware
         $to = (int) $request->query('to_company', 0);
         $open = (string) $request->query('open', '');
         $q = trim((string) $request->query('q', ''));
-        $rows = CrossRedemption::query()->with('toCompany')
-            ->when(preg_match('/^\d{4}-\d{2}$/', $period) === 1, fn ($w) => $w->where('period', $period))
-            ->when($to > 0, fn ($w) => $w->where('to_company_id', $to))
-            ->when($open === 'open', fn ($w) => $w->whereNull('settled_at'))
-            ->when($open === 'settled', fn ($w) => $w->whereNotNull('settled_at'))
+        $set = \App\Modules\Beauty\Support\BeautyListFilters::redemptions($this->partners());
+        $base = fn () => CrossRedemption::query()
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('reference', 'like', '%'.$q.'%')->orWhere('statement_no', 'like', '%'.$q.'%')));
-        [$from, $till] = \App\Modules\Beauty\Support\BeautyLists::range($request);
-        $rows->when($from, fn ($w) => $w->where('redeemed_at', '>=', $from))
-            ->when($till, fn ($w) => $w->where('redeemed_at', '<', \Carbon\CarbonImmutable::parse($till)->addDay()->toDateString()));
+        $rows = $base()->with('toCompany');
+        $set->apply($rows, $request);
         $sort = \App\Modules\Beauty\Support\BeautyLists::sort($rows, $request, [
             'recent' => fn ($w) => $w->orderByDesc('redeemed_at')->orderByDesc('id'),
             'oldest' => fn ($w) => $w->orderBy('redeemed_at')->orderBy('id'),
@@ -71,7 +67,7 @@ final class FranchiseOpsController extends Controller implements HasMiddleware
         $grand = $this->grandTotals($rows, ['value' => 't.value', 'payable' => 't.payable']);
 
         return view('beauty::franchise.redemptions', ['menu' => $this->menu->forUser($request->user()), 'period' => $period, 'to' => $to, 'open' => $open, 'q' => $q, 'sort' => $sort,
-            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::redemptions($request, $this->partners()),
+            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
             'grand' => $grand, 'companies' => $this->partners(), 'lastMonth' => now()->subMonthNoOverflow()->format('Y-m'),
             'rows' => $rows->paginate(\App\Core\Support\PerPage::of())->withQueryString()]);
     }
@@ -124,14 +120,14 @@ final class FranchiseOpsController extends Controller implements HasMiddleware
         $branch = (int) $request->query('branch', 0);
         $q = trim((string) $request->query('q', ''));
         $reach = self::ownsTheFranchise($request->user()) ? null : app(\App\Core\Services\DataScope::class)->viewBranchIds($request->user());
-        $rows = Inspection::query()->with('checklist')
-            ->when($branch > 0, fn ($w) => $w->where('branch_id', $branch))
+        $checklists = InspectionChecklist::query()->orderByDesc('active')->orderBy('name')->get();
+        $set = \App\Modules\Beauty\Support\BeautyListFilters::inspections($this->branches(), $checklists->pluck('name', 'id')->all());
+        $base = fn () => Inspection::query()
             // ⓘ ফ্র্যাঞ্চাইজের মালিক সব শাখা; বাকিরা নিজের নাগালের শাখার পরিদর্শন ([[seesBranch()]])
             ->when($reach !== null, fn ($w) => $w->whereIn('branch_id', $reach ?: [0]))
-            ->when($q !== '', fn ($w) => $w->where('note', 'like', '%'.$q.'%'))
-            ->when($request->integer('checklist') > 0, fn ($w) => $w->where('checklist_id', $request->integer('checklist')));
-        [$from, $till] = \App\Modules\Beauty\Support\BeautyLists::range($request);
-        $rows->when($from, fn ($w) => $w->where('inspected_at', '>=', $from))->when($till, fn ($w) => $w->where('inspected_at', '<=', $till));
+            ->when($q !== '', fn ($w) => $w->where('note', 'like', '%'.$q.'%'));
+        $rows = $base()->with('checklist');
+        $set->apply($rows, $request);
         $sort = \App\Modules\Beauty\Support\BeautyLists::sort($rows, $request, [
             'recent' => fn ($w) => $w->orderByDesc('inspected_at')->orderByDesc('id'),
             'oldest' => fn ($w) => $w->orderBy('inspected_at')->orderBy('id'),
@@ -140,10 +136,8 @@ final class FranchiseOpsController extends Controller implements HasMiddleware
         $average = $this->average($rows); // ⓘ পাতা ভাগের আগে — paginate কোয়েরিতে limit বসায়
         $page = $rows->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
-        $checklists = InspectionChecklist::query()->orderByDesc('active')->orderBy('name')->get();
-
         return view('beauty::franchise.inspections', ['menu' => $this->menu->forUser($request->user()), 'rows' => $page, 'q' => $q, 'branch' => $branch, 'sort' => $sort,
-            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::inspections($request, $this->branches(), $checklists->pluck('name', 'id')->all()),
+            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
             'branches' => $this->branches(), 'checklists' => $checklists,
             'average' => $average]);
     }

@@ -38,20 +38,12 @@ final class IncidentController extends Controller
     public function index(Request $request): View
     {
         $branches = $this->branches($request);
-        $data = $request->validate([
-            'state' => ['nullable', Rule::in(['open', 'closed'])],
-            'kind' => ['nullable', Rule::in(Incident::KINDS)],
-            'severity' => ['nullable', Rule::in(Incident::SEVERITIES)],
-            'branch' => ['nullable', 'integer', Rule::in(array_keys($branches))],
-        ]);
-        [$from, $to] = \App\Modules\Beauty\Support\BeautyLists::range($request);
-        $query = Incident::query()->with(['customer', 'professional', 'reporter'])->whereIn('branch_id', array_keys($branches))
-            ->when($data['state'] ?? null, fn ($q, $s) => $q->where('state', $s))
-            ->when($data['kind'] ?? null, fn ($q, $k) => $q->where('kind', $k))
-            ->when($data['severity'] ?? null, fn ($q, $k) => $q->where('severity', $k))
-            ->when($data['branch'] ?? null, fn ($q, $b) => $q->where('branch_id', (int) $b))
-            ->when($from, fn ($q) => $q->where('occurred_at', '>=', $from))
-            ->when($to, fn ($q) => $q->where('occurred_at', '<', \Carbon\CarbonImmutable::parse($to)->addDay()->toDateString()));
+        // ⓘ ছাঁকনি এখন টিকের ঘর (state[]=open) — মান অজানা হলে [[ChoiceFacet::read()]] নীরবে বাদ দেয়, তাই আলাদা validate লাগে না
+        $set = \App\Modules\Beauty\Support\BeautyListFilters::incidents($branches);
+        $base = fn () => Incident::query()->whereIn('branch_id', array_keys($branches) ?: [0]);
+        $query = $base()->with(['customer', 'professional', 'reporter']);
+        $set->apply($query, $request);
+        $one = fn (string $key, array $known) => is_string($request->query($key)) && in_array($request->query($key), $known, true) ? $request->query($key) : null;
         $sort = \App\Modules\Beauty\Support\BeautyLists::sort($query, $request, [
             'open_first' => fn ($q) => $q->orderByRaw("CASE WHEN state = 'open' THEN 0 ELSE 1 END")->orderByDesc('occurred_at'),
             'recent' => fn ($q) => $q->orderByDesc('occurred_at'),
@@ -61,8 +53,8 @@ final class IncidentController extends Controller
 
         return view('beauty::shop-floor.incidents', [
             'menu' => $this->menu->forUser($request->user()),
-            'rows' => $rows, 'branches' => $branches, 'state' => $data['state'] ?? null, 'kind' => $data['kind'] ?? null, 'sort' => $sort,
-            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::incidents($request, $branches),
+            'rows' => $rows, 'branches' => $branches, 'state' => $one('state', ['open', 'closed']), 'kind' => $one('kind', Incident::KINDS), 'sort' => $sort,
+            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
             'professionals' => Professional::query()->where('active', true)->orderBy('display_name')->pluck('display_name', 'id')->all(),
             'open' => Incident::query()->whereIn('branch_id', array_keys($branches))->where('state', 'open')->count(),
         ]);

@@ -63,7 +63,7 @@ final class BackbarRestockController extends Controller
         return view('beauty::backbar.restock', [
             'menu' => $this->menu->forUser($request->user()),
             'branches' => $branches, 'branch' => $branch, 'main' => $main, 'backbar' => $backbar, 'rows' => $rows, 'sort' => $sort,
-            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::backbar($request, $branches, $branch),
+            'filters' => \App\Core\ListFilter\Panel::plain(\App\Modules\Beauty\Support\BeautyListFilters::backbar($branches, $branch), $request),
         ]);
     }
 
