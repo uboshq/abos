@@ -104,6 +104,9 @@ return [
             // ⭐ পয়েন্ট প্রোগ্রাম — হার, খরচ, মেয়াদ, বোনাস, ক্যাম্পেইন (CO/মালিক, ২০ ডিসেম্বর ২০২৬)
             ['label' => 'promotion::points.title', 'icon' => 'settings', 'route' => 'promotion.points.edit',
                 'permission' => 'promotion.loyalty'],
+            // ⭐ পয়েন্টের দায় — IFRS 15 (P2; [[PromotionPointsLiabilityController]])
+            ['label' => 'promotion::points.liability.title', 'icon' => 'wallet', 'route' => 'promotion.points.liability',
+                'permission' => 'promotion.loyalty'],
 
             /* ⓘ স্পেক §১৬ Promotion Calendar */
             ['label' => 'promotion::calendar.title', 'icon' => 'calendar', 'route' => 'promotion.calendar',
@@ -234,6 +237,9 @@ return [
      * Cost)। ⓘ সেদিন এখানে সারিটা যোগ হবে — আর
      * [[EveryModuleSaysWhereMoneyMovesTest]] সেটা মনে করিয়ে দেবে।
      */
+    // ⓘ হাতে দেওয়া পয়েন্ট টাকার মূল্য বহন করে (কাউন্টারে খরচ হয়) — একসাথে অনুমোদনে নয়, একটা একটা দেখে
+    // ⓘ হাতে পয়েন্ট বদল (points_adjust) টাকার কাজ নয় — ভাউচার লেখে না; এখানে বসালে deploy-এর abos:sync-money-flows সক্রিয় ছকের
+    //   প্রতিটা কোম্পানিতে নিজে থেকে হিসাবরক্ষকের ছক বসাত (সেটিং শুরুতে বন্ধ — মালিকের নিয়ম)। ছক চাইলে কোম্পানি নিজে বসায়।
     'moves_money' => [],
 
     /*
@@ -273,11 +279,13 @@ return [
         'approve' => 'promotion::approval.action',
         // ⭐ সদস্যপদের স্তর হাতে বদল — মালিক: "হাতে বদলালে স্বাক্ষর লাগবে" ([[MemberTiers::requestChange()]])
         'tier_change' => 'promotion::tiers.approval_action',
+        // ⭐ হাতে পয়েন্ট যোগ/বিয়োগ — ছক বসালে অনুমোদনের পরে খাতায় (রিওয়ার্ড পয়েন্ট P2; [[PointAdjustments]])
+        'points_adjust' => 'promotion::points.adjust.approval_action',
     ],
 
     /* ⭐ স্তর বদলের শেষ সই পড়লে নতুন স্তর বসে ([[ApplyTheSignedTierChange]]) */
     'listeners' => [
-        \App\Core\Events\ApprovalDecided::class => [\App\Modules\Promotion\Listeners\ApplyTheSignedTierChange::class],
+        \App\Core\Events\ApprovalDecided::class => [\App\Modules\Promotion\Listeners\ApplyTheSignedTierChange::class, \App\Modules\Promotion\Listeners\ApplyTheSignedPointAdjustment::class],
     ],
 
     /* ⓘ প্রতিবেদনের সংজ্ঞা — ReportEngine এখান থেকে নিবন্ধন করে */
@@ -418,6 +426,9 @@ return [
         ['key' => 'promotion.points_join_bonus', 'super_admin_only' => true, 'label' => 'promotion::settings.points_join_bonus', 'type' => 'integer', 'default' => 0, 'group' => 'points', 'owned_by' => 'promotion.points.edit', 'owned_where' => 'promotion::points.owned_where'],
         ['key' => 'promotion.points_birthday_bonus', 'super_admin_only' => true, 'label' => 'promotion::settings.points_birthday_bonus', 'type' => 'integer', 'default' => 0, 'group' => 'points', 'owned_by' => 'promotion.points.edit', 'owned_where' => 'promotion::points.owned_where'],
         ['key' => 'promotion.points_referral_bonus', 'super_admin_only' => true, 'label' => 'promotion::settings.points_referral_bonus', 'type' => 'integer', 'default' => 0, 'group' => 'points', 'owned_by' => 'promotion.points.edit', 'owned_where' => 'promotion::points.owned_where'],
+        // ⭐ IFRS 15 — পয়েন্টের দায় (P2): শুরুতে বন্ধ; হার = কতটা পয়েন্ট খরচ হবে বলে আশা (%) ([[PointsLiability]])
+        ['key' => 'promotion.points_defer', 'super_admin_only' => true, 'label' => 'promotion::settings.points_defer', 'type' => 'boolean', 'default' => false, 'group' => 'points', 'owned_by' => 'promotion.points.edit', 'owned_where' => 'promotion::points.owned_where'],
+        ['key' => 'promotion.points_redemption_rate', 'super_admin_only' => true, 'label' => 'promotion::settings.points_redemption_rate', 'type' => 'number', 'default' => 100, 'group' => 'points', 'owned_by' => 'promotion.points.edit', 'owned_where' => 'promotion::points.owned_where'],
         ['key' => 'promotion.points_expiry_warn_days', 'super_admin_only' => true, 'label' => 'promotion::settings.points_expiry_warn_days', 'type' => 'integer', 'default' => 0, 'group' => 'points', 'owned_by' => 'promotion.points.edit', 'owned_where' => 'promotion::points.owned_where'],
     ],
 

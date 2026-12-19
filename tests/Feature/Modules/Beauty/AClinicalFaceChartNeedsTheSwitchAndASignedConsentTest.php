@@ -79,7 +79,7 @@ final class AClinicalFaceChartNeedsTheSwitchAndASignedConsentTest extends TestCa
     {
         $engine = app(ConsentEngine::class);
         $form = $engine->saveForm(null, 'Filler', "Allergy? *", false);
-        $id = $engine->open($form, ['branch_id' => $this->branch, 'appointment_id' => $a->id, 'phone' => '01711-222444', 'signer_name' => 'Rina']);
+        $id = $engine->open($form, ['branch_id' => $this->branch, 'booking_id' => $a->id, 'phone' => '01711-222444', 'signer_name' => 'Rina']);
         Consent::query()->withoutGlobalScopes()->findOrFail($id)->forceFill(['signed_at' => now()])->save();
     }
 

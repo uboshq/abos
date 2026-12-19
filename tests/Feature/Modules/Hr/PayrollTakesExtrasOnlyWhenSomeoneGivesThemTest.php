@@ -96,7 +96,7 @@ final class PayrollTakesExtrasOnlyWhenSomeoneGivesThemTest extends TestCase
         $voucher = $vouchers->post($vouchers->create(['type' => Voucher::RECEIPT, 'trx_date' => '2026-07-14', 'branch_id' => CompanyContext::branchId(), 'narration' => 'Tip'],
             $vouchers->twoLineEntry(type: Voucher::RECEIPT, fromAccountId: (int) StandardChart::accountFor(StandardChart::TIPS_PAYABLE)->id,
                 toAccountId: (int) $vouchers->moneyAccounts()->first()->id, amount: '400')));
-        $tip = Tip::query()->create(['branch_id' => CompanyContext::branchId(), 'professional_id' => $pro->id, 'professional_name' => 'Stylist One', 'amount' => '400', 'voucher_id' => $voucher->id]);
+        $tip = Tip::query()->create(['branch_id' => CompanyContext::branchId(), 'professional_id' => $pro->id, 'professional_name' => 'Stylist One', 'amount' => '400', 'voucher_id' => $voucher->id, 'posted_on' => '2026-07-14']); // ⓘ টিপের দিন = ভাউচারের দিন
         Tip::query()->whereKey($tip->id)->update(['created_at' => '2026-07-14 12:00:00']);
         $engine = app(CommissionEngine::class);
         $engine->takeTips('2026-07');
