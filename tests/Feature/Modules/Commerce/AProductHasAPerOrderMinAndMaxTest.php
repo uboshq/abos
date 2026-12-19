@@ -61,7 +61,6 @@ final class AProductHasAPerOrderMinAndMaxTest extends TestCase
         app(SettingsService::class)->set('commerce.enabled', true);
         app(SettingsService::class)->set('sales.reserve_on_order', false);
         app(SettingsService::class)->set('commerce.online_credit_rule', 'never');
-        Customer::query()->update(['credit_limit' => '1000000000']);
 
         $warehouse = Warehouse::query()->where('code', 'WH-MMS')->firstOrFail();
         $this->tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();
@@ -74,6 +73,8 @@ final class AProductHasAPerOrderMinAndMaxTest extends TestCase
         $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
 
         [$a] = $this->branchCustomers((int) $branch->id, 1);
+        // ⓘ সীমা ক্রেতা বানানোর পরে — নতুন ক্রেতা সীমা নিয়ে জন্মান না (শূন্য মানে শূন্য), আগে বসালে তাঁর সীমা ০ থাকত (ch1, 20 Dec 2026)
+        Customer::query()->update(['credit_limit' => '1000000000']);
         $a->forceFill(['phone' => '01719300001'])->save();
     }
 

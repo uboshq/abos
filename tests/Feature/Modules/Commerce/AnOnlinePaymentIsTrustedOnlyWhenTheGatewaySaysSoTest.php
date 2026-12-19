@@ -66,6 +66,9 @@ final class AnOnlinePaymentIsTrustedOnlyWhenTheGatewaySaysSoTest extends TestCas
         $branch = Branch::query()->where('company_id', $this->company->id)->where('code', 'MMS')->firstOrFail();
         CompanyContext::set($this->company->id, $branch->id);
         app(SettingsService::class)->set('commerce.enabled', true);
+        // ⓘ নতুন অনলাইন ক্রেতার শুরুর বাকি-সীমা (CO, 20 Dec 2026) — নিয়ম ক-তে ক্যাশ অন ডেলিভারি সীমায় মাপা হয়, আর নতুন ক্রেতা সীমা ০ নিয়ে
+        //   জন্মান; এই পরীক্ষা বাকির নিয়মের নয়, তাই দোকানের নিজের সেটিংয়ে শুরুর সীমা (ch1, 20 Dec 2026)
+        app(SettingsService::class)->set('commerce.new_buyer_credit_limit', '1000000');
 
         $warehouse = Warehouse::query()->where('code', 'WH-MMS')->firstOrFail();
         $this->tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();

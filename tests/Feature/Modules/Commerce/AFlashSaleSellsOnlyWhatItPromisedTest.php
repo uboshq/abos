@@ -64,7 +64,6 @@ final class AFlashSaleSellsOnlyWhatItPromisedTest extends TestCase
         CompanyContext::set($company->id, $branch->id);
         app(SettingsService::class)->set('commerce.enabled', true);
         app(SettingsService::class)->set('sales.reserve_on_order', false);
-        Customer::query()->update(['credit_limit' => '1000000000']);
 
         $warehouse = Warehouse::query()->where('code', 'WH-MMS')->firstOrFail();
         $this->tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();
@@ -76,6 +75,8 @@ final class AFlashSaleSellsOnlyWhatItPromisedTest extends TestCase
         StorefrontProduct::query()->create(['storefront_id' => $this->shop->id, 'product_id' => $this->tea->id, 'published' => true]);
 
         $this->buyers = $this->branchCustomers((int) $branch->id, 2);
+        // ⓘ সীমা ক্রেতা বানানোর পরে — নতুন ক্রেতা সীমা নিয়ে জন্মান না (শূন্য মানে শূন্য), আগে বসালে তাঁর সীমা ০ থাকত (ch1, 20 Dec 2026)
+        Customer::query()->update(['credit_limit' => '1000000000']);
 
         $this->signer = User::create(['name' => 'Flash Signer', 'email' => 'flash-signer@abos.test', 'password' => 'x']);
         $this->signer->companies()->attach($company->id, ['is_active' => true]);

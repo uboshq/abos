@@ -1256,6 +1256,15 @@ final class CreditExposure implements CreditHolds
     private function settle(array $row): void
     {
         if (app('db.transactions')->callbackApplicableTransactions()->isEmpty()) {
+            /*
+             * ⛔ ফেরত যাওয়া লেনদেনে জন্মানো গ্রাহক (অনলাইন অর্ডারের নতুন ক্রেতা, কাউন্টারের নতুন গ্রাহক) আর নেই — তাঁর থামার সারি
+             *   লিখলে বিদেশি চাবি ভাঙত আর ক্রেতা "সীমা নেই" কথার বদলে ৫০০ দেখতেন (ch1, 20 Dec 2026)। গ্রাহক যেহেতু কখনো ছিলেনই না,
+             *   থামার সারিও নেই; কাগজের ভুলের কথা ক্রেতার কাছে আগের মতোই যায়।
+             */
+            if (! DB::table('customers')->where('id', (int) $row['customer_id'])->exists()) {
+                return;
+            }
+
             CreditDecision::query()->create($row);
 
             return;

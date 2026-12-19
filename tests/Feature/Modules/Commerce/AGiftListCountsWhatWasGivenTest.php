@@ -45,6 +45,9 @@ final class AGiftListCountsWhatWasGivenTest extends TestCase
         $branch = Branch::query()->where('company_id', $company->id)->where('code', 'MMS')->firstOrFail();
         CompanyContext::set($company->id, $branch->id);
         app(SettingsService::class)->set('commerce.enabled', true);
+        // ⓘ নতুন অনলাইন ক্রেতার শুরুর বাকি-সীমা (CO, 20 Dec 2026) — নিয়ম ক-তে ক্যাশ অন ডেলিভারি সীমায় মাপা হয়, আর নতুন ক্রেতা সীমা ০ নিয়ে
+        //   জন্মান; এই পরীক্ষা বাকির নিয়মের নয়, তাই দোকানের নিজের সেটিংয়ে শুরুর সীমা (ch1, 20 Dec 2026)
+        app(SettingsService::class)->set('commerce.new_buyer_credit_limit', '1000000');
         app(SettingsService::class)->set('sales.reserve_on_order', false);
         app(SettingsService::class)->set('commerce.online_credit_rule', 'never');
 
