@@ -8,6 +8,7 @@ return [
     'today' => 'Today',
     'waitlist' => 'Waitlist',
     'group' => 'Group booking',
+    'classes' => 'Classes (yoga / wellness)',
     'my_day' => 'My day',
     'queue' => 'Walk-in queue',
     'consent' => 'Consent forms',
