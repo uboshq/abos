@@ -29,6 +29,9 @@
     table.items th { color: #000; border-top: 0.6mm solid #000; border-bottom: 0.3mm solid #000; font-size: 6.5pt; font-weight: bold; letter-spacing: 0.22mm; padding: 1.44mm; text-align: left; }
     table.items th.num { text-align: right; }
     table.items td { padding: 1.58mm 1.44mm; border-bottom: 0.14mm solid #c8c8c8; font-size: 7.6pt; vertical-align: top; }
+    /* ⭐ পণ্যের নাম বড় আর মোটা — মালিক, ২০ ডিসেম্বর ২০২৬ (A5 মোনো সাহসী ক্লাসিক); কোড-লটের ছোট লাইন আগের মাপে */
+    table.items td.item-name { font-size: 9.2pt; font-weight: bold; color: #000; }
+    table.items td.item-name .sub { font-size: 6.5pt; font-weight: normal; }
     table.items tr.grand td { font-weight: bold; border-top: 0.43mm solid #000; border-bottom: 0.43mm solid #000; }
     .free { font-weight: bold; }
     .num { text-align: right; white-space: nowrap; }
@@ -100,7 +103,7 @@
 {{-- ⭐ QR সইয়ের সারির ডানে, "অনুমোদনকারী"-র পাশে — মালিক, ৪ অক্টোবর ২০২৬ (আগে নিচে বাঁয়ে) --}}
 <table style="width: 100%"><tr>
     <td style="vertical-align: bottom">@include('sales::print.partials.invoice-signatures', ['v' => $v])</td>
-    @if ($v->qr !== '')<td style="width: 19mm; vertical-align: bottom; padding-left: 2mm">@include('sales::print.partials.invoice-qr', ['v' => $v, 'width' => '16mm'])</td>@endif
+    {{-- ⛔ QR নেই এই A5 নকশায় — মালিক, ২০ ডিসেম্বর ২০২৬ --}}
 </tr></table>
 
 <table class="foot">
