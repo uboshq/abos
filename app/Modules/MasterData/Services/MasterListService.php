@@ -751,6 +751,7 @@ final class MasterListService implements ProvisionsCompany
             // ⭐ মালিক, ৬ অক্টোবর ২০২৬: "প্রিন্সিপাল শুধু ম্যানুফ্যাকচারারের জন্য, ডিপোর জন্য; সাধারণ সরবরাহকারী সেবাদাতায়"।
             // ⓘ কোড VENDOR থাকে (মূল সরবরাহকারী তালিকা এই কোড ধরে চেনে — [[Supplier::VENDOR_CODE]]), নাম প্রিন্সিপাল।
             ['VENDOR', 'Principal', 'প্রিন্সিপাল', ['applies_to' => PartyType::SUPPLIER]],
+            ['MANUF', 'Manufacturer', 'ম্যানুফ্যাকচারার', ['applies_to' => PartyType::SUPPLIER]],
             ['GENERAL', 'Direct Supplier', 'সরাসরি সরবরাহকারী', ['applies_to' => PartyType::SUPPLIER]],
             ['INDIV', 'Individual Seller', 'ব্যক্তি বিক্রেতা', ['applies_to' => PartyType::SUPPLIER]],
             ['TRANSPORT', 'Carrier', 'পরিবহনকারী', ['applies_to' => PartyType::SUPPLIER]],

@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Which staff member handles which dealer — ⛔16, 2 October 2026 ([[DealerBindingController]]).
  */
 return [
-    'menu' => 'Dealer bindings',
+    'menu' => 'Staff ↔ partner bindings',
     'title' => 'Who handles which dealer',
     'subtitle' => 'A salesman sees only the dealers bound to him',
     'setting' => 'A salesman sees only his own dealers',

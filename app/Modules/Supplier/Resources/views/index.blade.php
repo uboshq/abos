@@ -191,7 +191,7 @@
                     @endcan
                     <x-ui.button tone="primary" icon="plus"
                                  :href="route('supplier.create', $isServices ? ['kind' => 'service'] : [])">
-                        {{ $isServices ? __('supplier::action.new_service') : __('supplier::action.new') }}
+                        {{ $isServices ? __('supplier::action.new_service') : \App\Modules\Supplier\Support\SupplierRows::word('new') }}
                     </x-ui.button>
                 @endcan
         </x-slot:actions>

@@ -98,33 +98,45 @@ return [
         ],
 
         'master' => [
-            // ⓘ the dealer screens only where there are dealers ([[DealerScreens]], CO 20 Dec 2026): this row opens the shared customer
-            //   list, so it only leaves the menu; the two below also close their doors (404) through their setting
-            ['label' => 'customer::menu.dealer_list', 'icon' => 'customer', 'route' => 'customer.index', 'permission' => 'customer.view',
-                'shown_when' => [DealerScreens::class, 'on', []]],
-            // ⓘ ডিলার না থাকলে একই তালিকা নিজের নামে — "সব গ্রাহক"; নাহলে ধরন-না-বাছা গ্রাহকের মেনুতে কোনো পথ থাকত না (CO, ২০ ডিসেম্বর ২০২৬)
+            // ⭐ every customer, always (owner, 20 Dec 2026) - the one way to a customer of no kind, in every edition
             ['label' => 'customer::menu.all_list', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['all' => 1],
-                'permission' => 'customer.view', 'shown_when' => [DealerScreens::class, 'off', []]],
-            // ⭐ কোন কর্মী কোন ডিলারের — চালুর আগে এই পর্দা (⛔১৬, ২ অক্টোবর ২০২৬)
-            ['label' => 'customer::binding.menu', 'icon' => 'customer', 'route' => 'customer.binding.index', 'permission' => 'customer.binding.manage',
-                'setting' => DealerScreens::SETTING],
-            // ⭐ ফিল্ড ফোর্সের গাছ — কে কার নিচে, এলাকা আর ডিপো (মালিক, ১২ নভেম্বর ২০২৬)
-            ['label' => 'customer::fieldforce.menu', 'icon' => 'customer', 'route' => 'customer.fieldforce.index', 'permission' => 'customer.binding.manage',
-                'setting' => DealerScreens::SETTING],
-            // ⭐ ধরন ধরে তালিকা (মালিক, ১৬ ডিসেম্বর ২০২৬) — একই তালিকা, ধরনের ছাঁকনি; কোম্পানিতে বন্ধ ধরনের সারি নেই ([[PartyKinds]]);
-            //   ABOS রূপে B2C / B2B মাথার নিচে (menu-look)
+                'permission' => 'customer.view'],
+            // ⭐ kind by kind (owner, 16 and 20 Dec 2026) - the same list with a kind filter; a kind the company switched off has no row
+            //   ([[PartyKinds]]); ABOS looks put them under B2C / B2B / channel partner heads (menu-look). B2B in the owner's order.
             ['label' => 'customer::menu.b2c_list', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'CONSUMER'],
                 'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['CONSUMER']]],
             ['label' => 'customer::menu.kinds.CORP', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'CORP'],
                 'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['CORP']]],
             ['label' => 'customer::menu.kinds.WHOLEBUY', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'WHOLEBUY'],
                 'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['WHOLEBUY']]],
-            ['label' => 'customer::menu.kinds.RETAIL', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'RETAIL'],
-                'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['RETAIL']]],
             ['label' => 'customer::menu.kinds.WHOLE', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'WHOLE'],
                 'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['WHOLE']]],
+            ['label' => 'customer::menu.kinds.RETAIL', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'RETAIL'],
+                'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['RETAIL']]],
+            // ⭐ channel partners (owner, 20 Dec 2026) - the whole group, then kind by kind; only where there are dealers
+            //   ([[DealerScreens]]: off in a shop and in Managio), and in Managio the channel kinds never show ([[PartyKinds::offInThisEdition()]])
+            ['label' => 'customer::menu.channel_list', 'icon' => 'customer', 'route' => 'customer.index',
+                'route_params' => ['segment' => PartyKinds::CHANNEL], 'permission' => 'customer.view', 'shown_when' => [DealerScreens::class, 'on', []]],
             ['label' => 'customer::menu.kinds.DISTRIB', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'DISTRIB'],
                 'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['DISTRIB']]],
+            ['label' => 'customer::menu.kinds.STOCKIST', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'STOCKIST'],
+                'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['STOCKIST']]],
+            ['label' => 'customer::menu.kinds.SUBDIST', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'SUBDIST'],
+                'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['SUBDIST']]],
+            ['label' => 'customer::menu.kinds.SUBSTOCK', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'SUBSTOCK'],
+                'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['SUBSTOCK']]],
+            ['label' => 'customer::menu.kinds.SUBDEALER', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'SUBDEALER'],
+                'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['SUBDEALER']]],
+            ['label' => 'customer::menu.kinds.MICRODIST', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'MICRODIST'],
+                'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['MICRODIST']]],
+            ['label' => 'customer::menu.kinds.FRANCHISE', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'FRANCHISE'],
+                'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['FRANCHISE']]],
+            // ⭐ কোন কর্মী কোন ডিলারের — চালুর আগে এই পর্দা (⛔16, 2 অক্টোবর 2026)
+            ['label' => 'customer::binding.menu', 'icon' => 'customer', 'route' => 'customer.binding.index', 'permission' => 'customer.binding.manage',
+                'setting' => DealerScreens::SETTING],
+            // ⭐ ফিল্ড ফোর্সের গাছ — কে কার নিচে, এলাকা আর ডিপো (মালিক, 12 নভেম্বর 2026)
+            ['label' => 'customer::fieldforce.menu', 'icon' => 'customer', 'route' => 'customer.fieldforce.index', 'permission' => 'customer.binding.manage',
+                'setting' => DealerScreens::SETTING],
         ],
         'reports' => [
             // ⭐ খাতা মেলানো — রিপোর্ট সেন্টার ধাপ ৬ (মালিক, ১ অক্টোবর ২০২৬)

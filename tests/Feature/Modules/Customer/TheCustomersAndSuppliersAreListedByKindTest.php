@@ -18,7 +18,7 @@ use Tests\TestCase;
 /**
  * ⭐ গ্রাহক আর সরবরাহকারী নিজের মেনুতে, ধরন ধরে তালিকা — মালিক, ১৬ ডিসেম্বর ২০২৬ ([[PartyKinds]])।
  *
- * - গ্রাহক › B2C (সাধারণ গ্রাহক) / B2B (প্রাতিষ্ঠানিক গ্রাহক, পাইকারি ক্রেতা, খুচরা বিক্রেতা, পাইকারি বিক্রেতা, পরিবেশক)
+ * - গ্রাহক › B2C (সাধারণ গ্রাহক) / B2B (প্রাতিষ্ঠানিক গ্রাহক, রিসেলার, হোলসেলার, রিটেইলার) / চ্যানেল পার্টনার (ডিস্ট্রিবিউটর …; owner 20 Dec 2026)
  * - সরবরাহকারী › প্রিন্সিপাল, সরাসরি সরবরাহকারী, ব্যক্তি বিক্রেতা, সেবাদাতা, পরিবহনকারী
  * - কোম্পানিতে বন্ধ ধরনের সারি মেনুতে নেই; তালিকা একটাই, `?kind=` ছাঁকনিতে
  * - নতুন কোম্পানির ডিফল্ট ব্যবসার ধরন মেনে; ডিফল্ট প্রতিটা দিকে আলাদা
@@ -94,11 +94,28 @@ final class TheCustomersAndSuppliersAreListedByKindTest extends TestCase
 
     public function test_a_new_company_gets_the_defaults_of_its_business_type(): void
     {
+        // ⓘ owner, 20 Dec 2026: the family's kinds are on too - a shop B2C + the four B2B, a depot also its channel kinds
         PartyKinds::presetFor($this->company, 'gadget_shop');
-        $this->assertDefaults('CONSUMER', 'GENERAL');
+        $this->assertDefaults('CONSUMER', 'GENERAL', PartyKinds::ON_BY_FAMILY['shop']);
 
         PartyKinds::presetFor($this->company, 'distributor');
-        $this->assertDefaults('DISTRIB', 'VENDOR');
+        $this->assertDefaults('DISTRIB', 'VENDOR', PartyKinds::ON_BY_FAMILY['depot']);
+    }
+
+    public function test_the_group_filter_keeps_only_that_groups_customers(): void
+    {
+        [$first, $second, $third] = Customer::query()->orderBy('id')->take(3)->get()->all();
+        $first->forceFill(['party_type_id' => PartyType::query()->where('code', 'CONSUMER')->firstOrFail()->id])->save();
+        $second->forceFill(['party_type_id' => PartyType::query()->where('code', 'SUBDIST')->firstOrFail()->id])->save();
+        $third->forceFill(['party_type_id' => PartyType::query()->where('code', 'WHOLE')->firstOrFail()->id])->save();
+
+        $html = (string) $this->get(route('customer.index', ['segment' => PartyKinds::CHANNEL]))->assertOk()->getContent();
+        $this->assertStringContainsString(e($second->name()), $html, '⛔ a sub-distributor missing from all channel partners');
+        $this->assertStringNotContainsString(e($first->name()), $html, '⛔ a retail customer among the channel partners');
+        $this->assertStringNotContainsString(e($third->name()), $html, '⛔ a wholesaler (B2B) among the channel partners');
+
+        $html = (string) $this->get(route('customer.index', ['segment' => 'zzz']))->assertOk()->getContent();
+        $this->assertStringNotContainsString(e($second->name()), $html, '⛔ an unknown group showed every customer');
     }
 
     public function test_the_default_is_kept_per_side(): void
@@ -110,12 +127,13 @@ final class TheCustomersAndSuppliersAreListedByKindTest extends TestCase
             '⛔ একদিকের ডিফল্ট বসালে অন্যদিকেরটা উঠে গেল');
     }
 
-    private function assertDefaults(string $customer, string $supplier): void
+    /** @param  list<string>  $alsoOn */
+    private function assertDefaults(string $customer, string $supplier, array $alsoOn = []): void
     {
         $this->assertSame([$customer, $supplier], PartyType::query()->where('is_default', true)->orderByRaw('applies_to = ?', [PartyType::SUPPLIER])->pluck('code')->all());
 
         $on = PartyType::query()->whereIn('code', [...array_keys(PartyKinds::CUSTOMER), ...array_keys(PartyKinds::SUPPLIER)])->where('is_active', true)->orderBy('code')->pluck('code')->all();
-        $expected = [$customer, $supplier];
+        $expected = array_values(array_unique([$customer, $supplier, ...$alsoOn]));
         sort($expected);
         $this->assertSame($expected, $on, '⛔ নতুন কোম্পানিতে ডিফল্ট ছাড়া অন্য ধরনও চালু');
     }

@@ -91,11 +91,37 @@ final class PartyKinds
     /** @var array<string, array{0: string, 1: string}> কোড => [English, বাংলা] — মেনুর ক্রমে; ⓘ VENDOR-এর নাম প্রিন্সিপাল ([[Supplier::VENDOR_CODE]]) */
     public const SUPPLIER = [
         'VENDOR' => ['Principal', 'প্রিন্সিপাল'],
+        // ⭐ owner, 20 Dec 2026: the maker itself, next to the principal
+        'MANUF' => ['Manufacturer', 'ম্যানুফ্যাকচারার'],
         'GENERAL' => ['Direct Supplier', 'সরাসরি সরবরাহকারী'],
         'INDIV' => ['Individual Seller', 'ব্যক্তি বিক্রেতা'],
         'SERVICE' => ['Service Provider', 'সেবাদাতা'],
         'TRANSPORT' => ['Carrier', 'পরিবহনকারী'],
     ];
+
+    /** @var list<string> supplier kinds added on 20 Dec 2026 - an old company gets them switched off */
+    public const ADDED_SUPPLIER = ['MANUF'];
+
+    /**
+     * ⛔ Managio keeps three supplier kinds (owner, 20 Dec 2026): the direct supplier (shown there as just "Supplier"), the
+     *   individual seller and the service provider (couriers go there). Principal, manufacturer and carrier never show.
+     *
+     * @var list<string>
+     */
+    public const SUPPLIERS_NOT_IN_MANAGIO = ['VENDOR', 'MANUF', 'TRANSPORT'];
+
+    /**
+     * ⓘ Managio's own screen name for a kind (owner, 20 Dec 2026: the direct supplier is just "Supplier" there) - display only,
+     *   ⛔ never written to the company's list, and only while the company still has the default name.
+     *
+     * @var array<string, array{0: string, 1: string}> code => [English, Bangla]
+     */
+    public const MANAGIO_NAMES = ['GENERAL' => ['Supplier', 'সরবরাহকারী']];
+
+    public static function isManagio(): bool
+    {
+        return config('abos.edition') === 'managio';
+    }
 
     /**
      * ⛔ Managio দোকানের পণ্য — চ্যানেল পার্টনার সেখানে নেই (মালিক, ২০ ডিসেম্বর ২০২৬: "ম্যানেজিওতে তাহলে চ্যানেলটা থাকবে না,
@@ -105,7 +131,7 @@ final class PartyKinds
      */
     public static function offInThisEdition(): array
     {
-        return config('abos.edition') === 'managio' ? self::channelCodes() : [];
+        return self::isManagio() ? [...self::channelCodes(), ...self::SUPPLIERS_NOT_IN_MANAGIO] : [];
     }
 
     /** @var list<string> এই দিনে নতুন বসা ধরন — পুরনো কোম্পানিতে বন্ধ অবস্থায় */

@@ -150,6 +150,25 @@ class Supplier extends Model implements Drillable, IsAMasterRecord
      */
     public const VENDOR_CODE = 'VENDOR';
 
+    /** ⭐ the manufacturer (owner, 20 Dec 2026) - a goods supplier like the principal, so it sits in the supplier list too */
+    public const MANUFACTURER_CODE = 'MANUF';
+
+    /**
+     * ⭐ The kinds the supplier list holds (the rest are service providers).
+     *
+     * ⓘ Managio (owner, 20 Dec 2026): a shop's supplier is the direct supplier, shown there as just "Supplier", so in Managio it
+     *   joins this list - and with it the purchase pickers. A principal or manufacturer already there stays in the list (old data is
+     *   never hidden), only the kind is no longer offered ([[PartyKinds::SUPPLIERS_NOT_IN_MANAGIO]]).
+     *
+     * @return list<string>
+     */
+    public static function listCodes(): array
+    {
+        $codes = [self::VENDOR_CODE, self::MANUFACTURER_CODE];
+
+        return config('abos.edition') === 'managio' ? [...$codes, 'GENERAL'] : $codes;
+    }
+
     public function scopeSearch(Builder $query, ?string $term): Builder
     {
         /*
@@ -236,7 +255,7 @@ class Supplier extends Model implements Drillable, IsAMasterRecord
         return $query->where(
             fn (Builder $q) => $q
                 ->whereNull('party_type_id')
-                ->orWhereHas('partyType', fn (Builder $t) => $t->where('code', self::VENDOR_CODE)),
+                ->orWhereHas('partyType', fn (Builder $t) => $t->whereIn('code', self::listCodes())),
         );
     }
 
@@ -252,7 +271,7 @@ class Supplier extends Model implements Drillable, IsAMasterRecord
     {
         return $query->whereHas(
             'partyType',
-            fn (Builder $t) => $t->where('code', '!=', self::VENDOR_CODE),
+            fn (Builder $t) => $t->whereNotIn('code', self::listCodes()),
         );
     }
 

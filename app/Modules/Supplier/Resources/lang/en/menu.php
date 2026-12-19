@@ -20,8 +20,11 @@ return [
     // পুঁজির উপর ফেরত
     'return_on_capital' => 'Return on capital',
     // ⭐ ধরন ধরে তালিকা (১৬ ডিসেম্বর ২০২৬, [[PartyKinds]])
+    // Managio's one supplier list row (owner, 20 Dec 2026)
+    'managio_list' => 'Supplier',
     'kinds' => [
         'VENDOR' => 'Principal',
+        'MANUF' => 'Manufacturer',
         'GENERAL' => 'Direct Supplier',
         'INDIV' => 'Individual Seller',
         'SERVICE' => 'Service Provider',
