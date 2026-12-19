@@ -44,6 +44,8 @@
                 <div class="grid gap-3 sm:grid-cols-3">
                     <x-ui.field name="phone" :label="__('beauty::desk.phone')" type="tel" />
                     <x-ui.field name="name" :label="__('beauty::desk.name')" />
+                    {{-- ⭐ কে নিয়ে এলেন (পরিকল্পনার সারি ৪৫) — নতুন অতিথির, প্রথম বিলের আগে --}}
+                    <x-ui.field name="referrer_phone" :label="__('beauty::guest.referral.phone')" type="tel" />
                     <x-ui.field name="notes" :label="__('beauty::desk.notes')" />
                 </div>
 
