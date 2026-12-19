@@ -155,7 +155,7 @@ Route::prefix('v1/sales')
 // ⓘ `picks_its_company` — স্থগিত বা বন্ধ কোম্পানির মেশিন ৪০৪ ([[\App\Http\Middleware\GuardsGuestApiRoutes]], ১৯ ডিসেম্বর ২০২৬)
 Route::group([\App\Http\Middleware\RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
     Route::prefix('v1/card-terminals/{company}/{terminal}')
-        ->middleware('throttle:120,1')
+        ->middleware('throttle:120,1,sales.api.card-terminals')
         ->whereUuid(['company', 'terminal'])
         ->group(function (): void {
             Route::get('/next', [CardTerminalCallbackController::class, 'next'])->name('api.card-terminals.next');

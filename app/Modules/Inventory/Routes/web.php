@@ -57,8 +57,8 @@ Route::middleware('auth')->prefix('inventory')->group(function () {
         // ⭐ রেডিমেড ক্যাটালগ থেকে আনা (মালিক, 13 Dec 2026; [[CatalogController]]) — চাবি পণ্য তৈরির
         Route::get('/catalog', [CatalogController::class, 'index'])->name('catalog.index');
         Route::get('/catalog/preview', [CatalogController::class, 'preview'])->name('catalog.preview');
-        Route::post('/catalog', [CatalogController::class, 'store'])->middleware('throttle:20,1')->name('catalog.store');
-        Route::post('/catalog/starter', [CatalogController::class, 'starter'])->middleware('throttle:20,1')->name('catalog.starter.store');
+        Route::post('/catalog', [CatalogController::class, 'store'])->middleware('throttle:20,1,inventory.catalog.store')->name('catalog.store');
+        Route::post('/catalog/starter', [CatalogController::class, 'starter'])->middleware('throttle:20,1,inventory.catalog.starter.store')->name('catalog.starter.store');
         Route::get('/{product}', [ProductController::class, 'show'])->whereNumber('product')->name('show');
         Route::get('/{product}/edit', [ProductController::class, 'edit'])->whereNumber('product')->name('edit');
         Route::put('/{product}', [ProductController::class, 'update'])->whereNumber('product')->name('update');
@@ -69,11 +69,11 @@ Route::middleware('auth')->prefix('inventory')->group(function () {
         Route::get('/{product}/colours', [ProductVariantController::class, 'colours'])->whereNumber('product')
             ->middleware('can:view,product')->name('colours');
         Route::post('/{product}/colours', [ProductVariantController::class, 'addColour'])->whereNumber('product')
-            ->middleware(['can:create,'.Product::class, 'throttle:60,1'])->name('colours.store');
+            ->middleware(['can:create,'.Product::class, 'throttle:60,1,inventory.colours.store'])->name('colours.store');
         Route::get('/{product}/photos', [ProductVariantController::class, 'photos'])->whereNumber('product')
             ->middleware('can:view,product')->name('photos');
         Route::post('/{product}/photos', [ProductVariantController::class, 'addPhoto'])->whereNumber('product')
-            ->middleware(['can:update,product', 'throttle:60,1'])->name('photos.store');
+            ->middleware(['can:update,product', 'throttle:60,1,inventory.photos.store'])->name('photos.store');
         Route::post('/{product}/photos/{attachment}/main', [ProductVariantController::class, 'makeMain'])
             ->whereNumber(['product', 'attachment'])->middleware('can:update,product')->name('photos.main');
         Route::delete('/{product}/photos/{attachment}', [ProductVariantController::class, 'removePhoto'])

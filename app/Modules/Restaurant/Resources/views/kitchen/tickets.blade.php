@@ -132,6 +132,8 @@
 
                             {{-- বড় বোতাম: রাঁধুনির হাত ভেজা, আর পর্দাটা
                                  হাতের নাগালেই থাকে। --}}
+                            {{-- Moving a ticket is the kitchen's own key; a viewer sees the board without the button. --}}
+                            @can('restaurant.kitchen.manage')
                             <form method="POST"
                                   action="{{ route('restaurant.kitchen.advance', $ticket) }}">
                                 @csrf
@@ -144,6 +146,7 @@
                                     {{ __('inventory::action.'.$next[1]) }}
                                 </button>
                             </form>
+                            @endcan
                         </div>
                     </section>
                 @endforeach

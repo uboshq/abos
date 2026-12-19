@@ -121,7 +121,7 @@ final class ProductionService
              * ⛔ সারি আটকে "খসড়া" কি না আবার দেখা — চূড়ান্ত অডিট ⛔১৩, ৩০ সেপ্টেম্বর ২০২৬ — [[StockTransferService]]-এর সেই একই সারাই।
              * দুইবার চাপ দিলে দুইটা অনুরোধই খসড়া দেখত: উপকরণ দুইবার কাটা যেত, রান্না দুইবার গুদামে ঢুকত।
              */
-            if ((string) Production::query()->whereKey($production->id)->lockForUpdate()->value('status') !== DocumentStatus::DRAFT) {
+            if ((string) Production::acrossBranches()->whereKey($production->id)->lockForUpdate()->value('status') !== DocumentStatus::DRAFT) {
                 throw ValidationException::withMessages([
                     'status' => __('inventory::validation.production_not_draft'),
                 ]);
