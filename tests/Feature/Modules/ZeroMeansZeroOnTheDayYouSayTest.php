@@ -185,6 +185,8 @@ class ZeroMeansZeroOnTheDayYouSayTest extends TestCase
     public function test_the_discount_key_does_not_open_the_credit_door(): void
     {
         $salesman = User::query()->where('email', 'sales@abos.test')->firstOrFail();
+        // ⓘ চাবিটা আর কোনো মডিউল ঘোষণা করে না (কোথাও যাচাই হত না, excuse-cut, ২০ ডিসেম্বর ২০২৬) — তবু কেউ হাতে বানিয়ে দিলেও ধারের দরজা না খোলে
+        \Spatie\Permission\Models\Permission::findOrCreate('sales.discount.override', 'web');
         $salesman->givePermissionTo('sales.discount.override');
 
         $this->dealer->update(['credit_limit' => '500']);

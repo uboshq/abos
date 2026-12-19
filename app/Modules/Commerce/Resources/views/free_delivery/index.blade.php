@@ -4,7 +4,8 @@
 
     $canManage = auth()->user()?->can('commerce.free_delivery.manage') ?? false;
     $columns = [
-        ['key' => 'code', 'label' => __('commerce::free_delivery.doc'), 'width' => '9rem', 'render' => fn ($r) => $r->code()],
+        // ⓘ সর্বমোট = কয়টা সারি (পুরো ছাঁকা তালিকা) — দাম/সীমার যোগ অর্থহীন, তাই টাকার ঘরে কিছু নয়
+        ['key' => 'code', 'label' => __('commerce::free_delivery.doc'), 'total' => 'shown', 'width' => '9rem', 'render' => fn ($r) => $r->code()],
         ['key' => 'shop', 'label' => __('commerce::free_delivery.shop'), 'width' => '7rem', 'render' => fn ($r) => $r->storefront?->code],
         ['key' => 'min_goods', 'label' => __('commerce::free_delivery.min_goods'), 'width' => '9rem', 'align' => 'end', 'render' => fn ($r) => \App\Core\Support\Money::format((string) $r->min_goods, 2)],
         ['key' => 'status', 'label' => __('commerce::free_delivery.state'), 'width' => '9rem', 'render' => fn ($r) => __('commerce::free_delivery.status.'.$r->status)],
@@ -43,7 +44,7 @@
             <form id="list-form" method="GET" class="contents">
                 <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::free_delivery.title')" :count="(string) $rows->total()" :columns="$columns" />
             </form>
-            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::free_delivery.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :row-attributes="fn ($r) => ['data-rule' => $r->status]" />
+            <x-ui.table :grand="['code' => __('core.list.rows', ['count' => $rows->total()])]" :row-menu="$rowMenu" :empty="__('commerce::free_delivery.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :row-attributes="fn ($r) => ['data-rule' => $r->status]" />
             <x-ui.list-totals :rows="$rows" />
             <x-ui.pager :rows="$rows" />
         </div>

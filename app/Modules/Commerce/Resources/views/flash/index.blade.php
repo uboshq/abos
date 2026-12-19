@@ -5,7 +5,8 @@
 
     $canManage = auth()->user()?->can('commerce.flash.manage') ?? false;
     $columns = [
-        ['key' => 'name', 'label' => __('commerce::flash.name'), 'width' => '13rem', 'render' => fn ($s) => 'FS-'.$s->id.' · '.$s->name],
+        // ⓘ সর্বমোট = কয়টা সারি (পুরো ছাঁকা তালিকা) — দাম/সীমার যোগ অর্থহীন, তাই টাকার ঘরে কিছু নয়
+        ['key' => 'name', 'label' => __('commerce::flash.name'), 'total' => 'shown', 'width' => '13rem', 'render' => fn ($s) => 'FS-'.$s->id.' · '.$s->name],
         ['key' => 'shop', 'label' => __('commerce::flash.shop'), 'width' => '7rem', 'render' => fn ($s) => $s->storefront?->code],
         ['key' => 'window', 'label' => __('commerce::flash.window'), 'width' => '14rem', 'render' => fn ($s) => $s->starts_at->format('d M H:i').' – '.$s->ends_at->format('d M H:i')],
         ['key' => 'goods', 'label' => __('commerce::flash.goods'), 'width' => '20rem', 'wrap' => true,
@@ -39,7 +40,7 @@
             <form id="list-form" method="GET" class="contents">
                 <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::flash.list_title')" :count="(string) $rows->total()" :columns="$columns" />
             </form>
-            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::flash.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+            <x-ui.table :grand="['name' => __('core.list.rows', ['count' => $rows->total()])]" :row-menu="$rowMenu" :empty="__('commerce::flash.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
             <x-ui.list-totals :rows="$rows" />
             <x-ui.pager :rows="$rows" />
         </div>

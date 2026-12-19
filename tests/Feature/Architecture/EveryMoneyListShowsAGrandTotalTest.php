@@ -32,18 +32,12 @@ final class EveryMoneyListShowsAGrandTotalTest extends TestCase
         'Accounts/Resources/views/year-end/index.blade.php' => 'বছর-শেষের পূর্বরূপ — তালিকা নয়, একটা হিসাব',
         'Approval/Resources/views/limit/index.blade.php' => 'সইয়ের সীমা — প্রতিটা একটা দেয়াল, দেয়ালের যোগ অর্থহীন',
         // ⓘ ba3 (CO-র সিদ্ধান্ত, 20 Dec 2026): দামের আর সীমার তালিকা — দামের যোগ আন্তর্জাতিকভাবেও অর্থহীন (Inventory-র পণ্য তালিকার একই কারণ)
-        'Commerce/Resources/views/flash/index.blade.php' => 'ফ্ল্যাশ সেলের তালিকা — প্রতিটা সেলের পণ্যের বিক্রির দাম, দামের যোগ অর্থহীন',
-        'Commerce/Resources/views/free_delivery/index.blade.php' => 'ফ্রি ডেলিভারির নিয়ম — ন্যূনতম পণ্যমূল্য একটা দেয়াল, দেয়ালের যোগ অর্থহীন (সইয়ের সীমার একই কারণ)',
-        'Commerce/Resources/views/trade/index.blade.php' => 'প্রতিষ্ঠানের লোকের অর্ডার-সীমা — প্রতিটা একটা দেয়াল, দেয়ালের যোগ অর্থহীন (সইয়ের সীমার একই কারণ)',
         'Finance/Resources/views/account-analysis/index.blade.php' => 'মাসের প্রারম্ভিক/সমাপনী স্থিতি — স্থিতির যোগ অর্থহীন',
         'Finance/Resources/views/carrier-labour/index.blade.php' => 'চলমান স্থিতির খতিয়ান — শেষ সারিটাই মোট',
         'Finance/Resources/views/hand-loan/index.blade.php' => 'উপরে নিজের স্থিতির ঘর (আমাদের পাওনা · আমাদের দেনা) — দুই দিকের টাকা এক যোগে মেলানো যায় না',
         'Inventory/Resources/views/product/index.blade.php' => 'দামের তালিকা — দামের যোগ অর্থহীন',
         'Sales/Resources/views/overview/index.blade.php' => 'ড্যাশবোর্ড — প্রতিটা ঘর নিজেই একটা মোট',
         'Sales/Resources/views/price_list/index.blade.php' => 'দামের তালিকা — দামের যোগ অর্থহীন',
-        'SalesIntel/Resources/views/product/index.blade.php' => 'SI পণ্যের দামের তালিকা (DP/TP/MRP) — দামের যোগ অর্থহীন',
-        'Service/Resources/views/loaner/index.blade.php' => 'ধারের যন্ত্রের তালিকা — জামানতের হার (প্রতিটা দিলে কত রাখা হয়), জমা টাকা নয়; হারের যোগ অর্থহীন',
-        'Service/Resources/views/price/index.blade.php' => 'সার্ভিসের মজুরির দামের তালিকা — দামের যোগ অর্থহীন',
     ];
 
     /** সারির নিজের পাতা নেই — "দেখুন" দেওয়ার জায়গা নেই, সর্বমোট তবু লাগে */

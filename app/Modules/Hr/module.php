@@ -432,6 +432,12 @@ return [
         'LVT' => 'hr::doc.leave_type_code',
     ],
 
+    /* ⭐ নামের নকল-পাহারা — ছুটির ধরন আর বেতনের খাত ("নৈমিত্তিক ছুটি" বা "বাড়িভাড়া" দুবার নয়); তৈরি/বদলের পথে DuplicationEngine ডাকা হয় */
+    'duplicates' => [
+        ['model' => \App\Modules\Hr\Models\LeaveType::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => \App\Modules\Hr\Models\SalaryHead::class, 'name' => ['name_en', 'name_bn']],
+    ],
+
     'drill_sources' => [
         'employee' => Employee::class,
         'payroll_run' => PayrollRun::class,

@@ -149,7 +149,6 @@ return [
         'customer.update',
         'customer.delete',
         'customer.report',
-        // ⓘ 'customer.manage' left the list (20 Dec 2026): an umbrella no door ever checked - a box on the role screen that gave nothing
 
         /*
          * ⛔ `customer.credit_limit.override` তোলা হয়েছে — ২৬ সেপ্টেম্বর ২০২৬।

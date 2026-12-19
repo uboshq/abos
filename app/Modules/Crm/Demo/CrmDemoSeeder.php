@@ -103,7 +103,12 @@ final class CrmDemoSeeder
         return DB::transaction(function () use ($company, $by): array {
             $companyId = (int) $company->id;
             $branchId = (int) (CompanyContext::branchId() ?? $company->defaultBranch()?->id);
-            $customers = Customer::query()->where('branch_id', $branchId)->where('is_active', true)->orderBy('id')->limit(6)->get()->values();
+            // ⓘ this branch's customers first, then the company's (branch empty or another branch) - only the branch's found none in
+            //   a company whose customers sit elsewhere and four deals were skipped (Mac bq5, 20 Dec 2026); never the walk-in customer
+            $walkIn = (int) app(SettingsService::class)->get('sales.walkin_customer_id');
+            $customers = Customer::query()->where('is_active', true)->whereKeyNot($walkIn)
+                ->orderByRaw('CASE WHEN branch_id = ? THEN 0 WHEN branch_id IS NULL THEN 1 ELSE 2 END', [$branchId])->orderBy('id')
+                ->limit(6)->get()->values();
 
             $made = [
                 'leads' => $this->leads($by, $branchId),

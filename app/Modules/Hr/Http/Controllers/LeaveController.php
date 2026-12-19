@@ -264,6 +264,9 @@ class LeaveController extends Controller implements HasMiddleware
             ? trim((string) $data['code'])
             : app(NumberSeriesEngine::class)->next('LVT');
 
+        // ⭐ একই নামের ধরন দুবার নয় — নিশ্চিত করলে তবেই ([[DuplicationEngine]], Hr module.php-র duplicates)
+        app(\App\Core\Engines\Duplication\DuplicationEngine::class)->check(LeaveType::class, $data);
+
         LeaveType::create([
             ...$data,
             'is_paid' => $request->boolean('is_paid'),

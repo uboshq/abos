@@ -135,7 +135,6 @@ return [
         'supplier.update',
         'supplier.delete',
         'supplier.report',
-        // ⓘ 'supplier.manage' left the list (20 Dec 2026): an umbrella no door ever checked - a box on the role screen that gave nothing
 
         // ⛔ শুরুর দেনা খাতায় বসানো — টাকার কাজ, নিজের চাবি (অডিট ⛔১২, ৬ অক্টোবর ২০২৬; [[SupplierService]])
         'supplier.opening_balance',

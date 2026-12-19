@@ -498,7 +498,6 @@ return [
         'inventory.serial.manage',
 
         'inventory.report',
-        // ⓘ 'inventory.manage' left the list (20 Dec 2026): an umbrella no door ever checked - a box on the role screen that gave nothing
     ],
 
     /*

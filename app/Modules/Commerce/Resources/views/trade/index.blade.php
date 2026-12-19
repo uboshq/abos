@@ -5,7 +5,8 @@
     $who = fn ($m) => trim(($m->customer?->code ?? '').' · '.($m->customer?->nameWithPoint() ?? ''), ' ·');
     $state = fn ($m) => $m->is_active ? __('commerce::trade.active') : __('commerce::trade.stopped_state');
     $columns = [
-        ['key' => 'customer', 'label' => __('commerce::trade.col.customer'), 'width' => '14rem', 'render' => $who],
+        // ⓘ সর্বমোট = কয়টা সারি (পুরো ছাঁকা তালিকা) — দাম/সীমার যোগ অর্থহীন, তাই টাকার ঘরে কিছু নয়
+        ['key' => 'customer', 'label' => __('commerce::trade.col.customer'), 'total' => 'shown', 'width' => '14rem', 'render' => $who],
         ['key' => 'name', 'label' => __('commerce::trade.col.name'), 'width' => '11rem'],
         ['key' => 'phone', 'label' => __('commerce::trade.col.phone'), 'width' => '9rem'],
         ['key' => 'role', 'label' => __('commerce::trade.col.role'), 'width' => '8rem', 'render' => fn ($m) => __('commerce::trade.role.'.$m->role)],
@@ -35,7 +36,7 @@
             <form id="list-form" method="GET" class="contents">
                 <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::trade.list_title')" :count="(string) $rows->total()" :columns="$columns" />
             </form>
-            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::trade.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+            <x-ui.table :grand="['customer' => __('core.list.rows', ['count' => $rows->total()])]" :row-menu="$rowMenu" :empty="__('commerce::trade.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
             <x-ui.list-totals :rows="$rows" />
             <x-ui.pager :rows="$rows" />
         </div>
