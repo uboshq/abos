@@ -199,10 +199,9 @@
             'label' => __('inventory::field.available'),
             'numeric' => true,
             'width' => '9rem',
-            'render' => fn ($p) => view('ui.amount-link', [
+            'render' => fn ($p) => view('inventory::partials.available-kept', [
                 'value' => $available($p),
-                'dashOnZero' => true,
-                'quantity' => true,
+                'kept' => (string) ($p->kept_total ?? '0'),
                 'href' => route('inventory.product.show', $p).'#movements',
             ]),
         ],
@@ -422,7 +421,7 @@
             :compact="\App\Core\Support\Ui::compact()"
             :columns="$columns"
             :grand="$grand ?? []"
-            :view-url="fn ($p) => route('inventory.product.show', $p).'#movements'"
+            :row-menu="fn ($p) => view('inventory::partials.stock-actions', ['product' => $p])"
             :totals="isset($grand) ? [] : $totals" />
 
         <x-ui.pager :rows="$products" />

@@ -2612,7 +2612,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             if (stock === null) return '';
 
             // ⓘ কেবল মজুদ — বিলে কত তা উপরের পরিমাণেই দেখা যায় (মালিক, MRG ২০ ডিসেম্বর ২০২৬)
-            return (texts.stockLine || '').replace(':n', this.qtyText(stock));
+            const note = (texts.stockLine || '').replace(':n', this.qtyText(stock));
+            // ⭐ কারও জন্য ধরা থাকলে পাশে — "স্টক 10 · ধরা 2" (মালিক, MRG ২০ ডিসেম্বর ২০২৬); ধরা মাল মজুদের সংখ্যায় নেই
+            const kept = Number(this.catalogueItem(line.id).kept ?? 0);
+
+            return kept > 0 ? note + ' · ' + (texts.keptLine || '').replace(':n', this.qtyText(kept)) : note;
         },
 
         stockClass(line) {

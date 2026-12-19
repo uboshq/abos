@@ -1103,6 +1103,9 @@ final class MasterListService implements ProvisionsCompany
                 ['context' => ReasonCode::HOLD, 'returns_to_stock' => true]],
             ['HOLD-PRICE', 'Held back for a better price', 'দাম বাড়ার অপেক্ষায় আটকানো',
                 ['context' => ReasonCode::HOLD, 'returns_to_stock' => true]],
+            // ⭐ কারও জন্য ধরে রাখা — মজুদের তালিকার "মজুদ ধরে রাখা" (মালিক, MRG, ২০ ডিসেম্বর ২০২৬; Sales-এর CustomerHolds)
+            ['HOLD-CUST', 'Kept for a customer', 'গ্রাহকের জন্য রাখা',
+                ['context' => ReasonCode::HOLD, 'returns_to_stock' => true]],
 
             /*
              * ⭐ চতুর্থটা — বাতিল, ২৪ সেপ্টেম্বর ২০২৬।
