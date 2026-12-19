@@ -100,7 +100,7 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
         //   যাচাইয়ের সারি, আর চালান-ধরা পাঁচটা লাইন/ঘটনা যা দেয়ালঘেরা কাগজের ভিতর দিয়েই পৌঁছায়
         'EveryDealerPaperStandsBehindTheDealerWallTest::EXCUSED',
         // ⓘ হাতে থাকা কাগজের তালা-দেওয়া আবার-পড়া শাখার দেয়াল দিয়ে — রেস্টুরেন্ট পরে (মালিক, ২১ অক্টোবরের পরে; ১৩ অক্টোবর ২০২৬)
-        'ARowInHandIsLockedAcrossBranchesTest::EXCUSED',
+        // ⓘ ARowInHandIsLockedAcrossBranchesTest::EXCUSED খালি হয়ে গেছে (রেস্টুরেন্টের উৎপাদন সারানো) — নাম তোলা, ১৯ ডিসেম্বর ২০২৬
         // ⓘ শাখার ছাপের পাহারার বাইরের প্যারামিটারহীন POST দরজা, প্রতিটা কারণসহ (RCV-0143; ec, ২০ অক্টোবর ২০২৬)
         'EveryNewPaperFormCarriesItsBranchTest::EXCLUDED',
         // ⓘ ACustomerNameAlwaysCarriesItsPlaceTest::NOT_YET এখন খালি (POS-এর গ্রাহক-পিকার nameWithPoint(), ২০ ডিসেম্বর ২০২৬) — খালি ধ্রুবক চেনা যায় না, তাই নাম নেই
@@ -111,6 +111,8 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
         'AGuestPageThatPicksItsCompanySaysSoTest::NOT_A_GUEST_PAGE',
         // ⓘ বিউটির ছাপা কাগজ (সার্টিফিকেট, কমিশন, রয়্যালটি…) নিজের inline style রাখে — প্রতিটা কারণসহ (CO, ba5, ১৯ ডিসেম্বর ২০২৬)
         'EveryBeautyFormAndPageFollowsTheHouseRulesTest::PAPERS',
+        // ⓘ কমার্সের একই ছাঁচের ছাড় (fe/commerce-on-int, ১৯ ডিসেম্বর ২০২৬)
+        'EveryCommerceFormAndPageFollowsTheHouseRulesTest::PAPERS',
         'EveryBeautyListHasItsFilterBarAndActionMenuTest::PAPERS',
         // ⓘ ARowInHandIsLockedAcrossBranchesTest::NOT_YET ছিল অস্থায়ী (২৪ সারি) — ১৩ অক্টোবর ২০২৬-এই খালি হয়ে উঠে গেছে, ছাদ ৩৯৩ → ৩৬৯
         // ⓘ ThePortalDoesNotCallThemDealersAgainTest::ALLOWED এখন খালি (পাহারা কেবল দেখা লেখা গোনে, ৬ অক্টোবর ২০২৬) —
