@@ -46,7 +46,7 @@
                     <li><x-ui.button :href="route('beauty.prepaid.sell', $customer)" icon="plus">{{ __('beauty::prepaid.sell_title') }}</x-ui.button></li>
                 @endif
                 <li>{{ __('beauty::guest.gift_cards') }}: <b data-guest-gift>{{ \App\Core\Support\Money::format($card['prepaid']['gift_cards']) }}</b></li>
-                <li>{{ __('beauty::guest.points') }}: <b data-guest-points>{{ $card['prepaid']['points'] }}</b> <span class="text-xs text-(--color-ink-muted)">({{ \App\Core\Support\Money::format($card['prepaid']['points_worth']) }})</span></li>
+                <li>{{ __('beauty::guest.points') }}: <b data-guest-points>{{ str_contains((string) $card['prepaid']['points'], '.') ? rtrim(rtrim((string) $card['prepaid']['points'], '0'), '.') : $card['prepaid']['points'] }}</b> <span class="text-xs text-(--color-ink-muted)">({{ \App\Core\Support\Money::format($card['prepaid']['points_worth']) }})</span></li>
             </ul>
         </section>
 
