@@ -81,7 +81,7 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         Route::post('/', [PosController::class, 'checkout'])->name('checkout');
         Route::get('/lookup', [PosController::class, 'lookup'])->name('lookup');
         // ⭐ কাউন্টার খোলা থাকলে সেশন জাগিয়ে রাখা আর নতুন CSRF চাবি — কিছু পড়ে না, কিছু লেখে না
-        Route::get('/alive', [PosController::class, 'alive'])->middleware('throttle:30,1')->name('alive');
+        Route::get('/alive', [PosController::class, 'alive'])->middleware('throttle:30,1,sales.alive')->name('alive');
         // ⓘ Alt+I পিস বাছুন — এই পণ্যের পিসগুলো, কেবল পড়া (গ্যাজেট কাউন্টার, ১১ ডিসেম্বর ২০২৬)
         Route::get('/pieces', [PosController::class, 'pieces'])->name('pieces');
         Route::get('/elsewhere', [PosController::class, 'elsewhere'])->name('elsewhere');
@@ -92,7 +92,7 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         // ⓘ খুঁজে না-পাওয়া, মজুদ-শূন্য পণ্য + অন্য শাখার মজুদ ([[PosController::outOfStock()]], ১৮ ডিসেম্বর ২০২৬)
         // ⓘ হাতে লেখা বিলের তালিকা ([[PosController::manualBills()]], ১৮ ডিসেম্বর ২০২৬)
         Route::get('/manual-bills', [PosController::class, 'manualBills'])->name('manual_bills');
-        Route::get('/out-of-stock', [PosController::class, 'outOfStock'])->middleware('throttle:60,1')->name('out_of_stock');
+        Route::get('/out-of-stock', [PosController::class, 'outOfStock'])->middleware('throttle:60,1,sales.out_of_stock')->name('out_of_stock');
         // ⓘ কেবল দাম জিজ্ঞেস — কিছু লেখে না, তাই GET (কার্টটা query-তে); বসে বিল পাকা হওয়ার সময়
         Route::get('/offers', [PosController::class, 'offers'])->name('offers');
         Route::get('/coupon', [PosController::class, 'coupon'])->name('coupon');
@@ -117,13 +117,13 @@ Route::middleware('auth')->prefix('sales')->group(function () {
          */
         Route::post('/park', [PosController::class, 'park'])->name('park');
         // ⭐ কাউন্টার থেকেই নতুন গ্রাহক (মালিক, ১৫ ডিসেম্বর ২০২৬)
-        Route::post('/customer', [\App\Modules\Sales\Http\Controllers\CounterCustomerController::class, 'store'])->middleware('throttle:30,1')->name('customer.store');
+        Route::post('/customer', [\App\Modules\Sales\Http\Controllers\CounterCustomerController::class, 'store'])->middleware('throttle:30,1,sales.customer.store')->name('customer.store');
 
         Route::post('/{invoice}/resume', [PosController::class, 'resume'])
             ->whereNumber('invoice')->name('resume');
         // ⭐ ম্যানেজারের মোবাইলে অনুমোদন — কাউন্টার কয়েক সেকেন্ড পরপর অবস্থা দেখে (নমুনা v2 অমিল ৯৪); কেবল পড়া
         Route::get('/{invoice}/approval', [PosController::class, 'approvalState'])
-            ->whereNumber('invoice')->middleware('throttle:120,1')->name('approval_state');
+            ->whereNumber('invoice')->middleware('throttle:120,1,sales.approval_state')->name('approval_state');
 
         /*
          * কাউন্টার থেকেই ফেরত।
@@ -135,15 +135,15 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         Route::post('/return', [PosController::class, 'takeBack'])->name('return');
         // ⭐ পুরনো কেনা (BB-…) — টাকা ড্রয়ার থেকে; ভুল PIN-এর গোনা থামাতে ধীর ([[TradeInService::buyBack()]])
         // ⭐ বদলের পর্দা (s3) — গ্রাহকের ফোনের IMEI আমাদের খাতায়: মূল বিল, মডেল; কেবল পড়া
-        Route::get('/trade-lookup', \App\Modules\Sales\Http\Controllers\CounterTradeLookupController::class)->middleware('throttle:60,1')->name('trade_lookup');
-        Route::post('/gift-card', [PosController::class, 'giftCard'])->middleware('throttle:60,1')->name('gift_card');
+        Route::get('/trade-lookup', \App\Modules\Sales\Http\Controllers\CounterTradeLookupController::class)->middleware('throttle:60,1,sales.trade_lookup')->name('trade_lookup');
+        Route::post('/gift-card', [PosController::class, 'giftCard'])->middleware('throttle:60,1,sales.gift_card')->name('gift_card');
         // ⭐ পয়েন্ট ভাঙানোর সম্মতি — গ্রাহকের মোবাইলে কোড, তারপর মেলানো ([[PointsOtp]]); ধীর, কোড আন্দাজ ঠেকাতে
         Route::post('/points-otp', [PosController::class, 'pointsOtp'])->middleware('throttle:6,1,pos-points-otp')->name('points_otp');
         Route::post('/points-verify', [PosController::class, 'pointsVerify'])->middleware('throttle:20,1,pos-points-verify')->name('points_verify');
         Route::post('/buy-back', [PosController::class, 'buyBack'])->middleware('throttle:30,1,pos-buy-back')->name('buy_back');
         // ⭐ পুরনো কেনা ম্যানেজারের মোবাইলে — কাউন্টার অবস্থা দেখে (কেবল পড়া), সই এলে শেষ করে
         Route::get('/buy-back/{trade}/approval', [PosController::class, 'buyApprovalState'])
-            ->whereNumber('trade')->middleware('throttle:120,1')->name('buy_approval_state');
+            ->whereNumber('trade')->middleware('throttle:120,1,sales.buy_approval_state')->name('buy_approval_state');
         Route::post('/buy-back/{trade}/finish', [PosController::class, 'buyFinish'])
             ->whereNumber('trade')->middleware('throttle:30,1,pos-buy-back')->name('buy_finish');
     });
@@ -198,7 +198,7 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         $c = \App\Modules\Sales\Http\Controllers\PriceChangeController::class;
         Route::get('/', [$c, 'index'])->name('index');
         Route::get('/create', [$c, 'create'])->name('create');
-        Route::post('/', [$c, 'store'])->middleware('throttle:30,1')->name('store');
+        Route::post('/', [$c, 'store'])->middleware('throttle:30,1,sales.store')->name('store');
         Route::get('/{change}', [$c, 'show'])->whereNumber('change')->name('show');
     });
 
@@ -220,7 +220,7 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         Route::get('/', [\App\Modules\Sales\Http\Controllers\DoctorController::class, 'index'])->name('index');
         Route::get('/create', [\App\Modules\Sales\Http\Controllers\DoctorController::class, 'create'])->name('create');
         Route::post('/', [\App\Modules\Sales\Http\Controllers\DoctorController::class, 'store'])->name('store');
-        Route::post('/quick', [\App\Modules\Sales\Http\Controllers\DoctorController::class, 'quick'])->middleware('throttle:60,1')->name('quick');
+        Route::post('/quick', [\App\Modules\Sales\Http\Controllers\DoctorController::class, 'quick'])->middleware('throttle:60,1,sales.quick')->name('quick');
         Route::get('/{doctor}/edit', [\App\Modules\Sales\Http\Controllers\DoctorController::class, 'edit'])->whereNumber('doctor')->name('edit');
         Route::put('/{doctor}', [\App\Modules\Sales\Http\Controllers\DoctorController::class, 'update'])->whereNumber('doctor')->name('update');
     });

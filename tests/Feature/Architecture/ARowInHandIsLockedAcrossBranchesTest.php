@@ -30,7 +30,6 @@ final class ARowInHandIsLockedAcrossBranchesTest extends TestCase
      * @var array<string, array{int, string}>
      */
     private const EXCUSED = [
-        'app/Modules/Restaurant/Services/ProductionService.php' => [1, 'রেস্টুরেন্ট পরে — মালিক, fe মারফত ১৩ অক্টোবর ২০২৬: ২১ অক্টোবরের পরে'],
     ];
 
     public function test_every_locked_re_read_of_a_row_in_hand_looks_across_branches(): void

@@ -81,8 +81,13 @@ class ProductionController extends Controller implements HasMiddleware
             'oldest' => fn ($q) => $q->orderBy('trx_date')->orderBy('id'),
         ]);
 
+        // the whole filtered list's cooking cost (every page) - only confirmed cookings carry a cost
+        $grand = ['total_cost' => (string) ((clone $query)->reorder()->where('status', DocumentStatus::CONFIRMED)
+            ->selectRaw('COALESCE(SUM(cost_total), 0) as t')->value('t') ?? '0')];
+
         return view('restaurant::production.index', [
             'menu' => $this->menu->forUser($request->user()),
+            'grand' => $grand,
             'productions' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
             'q' => $request->query('q'),

@@ -39,7 +39,6 @@ final class EveryMoneyListShowsAGrandTotalTest extends TestCase
         'Finance/Resources/views/carrier-labour/index.blade.php' => 'চলমান স্থিতির খতিয়ান — শেষ সারিটাই মোট',
         'Finance/Resources/views/hand-loan/index.blade.php' => 'উপরে নিজের স্থিতির ঘর (আমাদের পাওনা · আমাদের দেনা) — দুই দিকের টাকা এক যোগে মেলানো যায় না',
         'Inventory/Resources/views/product/index.blade.php' => 'দামের তালিকা — দামের যোগ অর্থহীন',
-        'Restaurant/Resources/views/production/index.blade.php' => 'একক খরচ — দরের যোগ অর্থহীন',
         'Sales/Resources/views/overview/index.blade.php' => 'ড্যাশবোর্ড — প্রতিটা ঘর নিজেই একটা মোট',
         'Sales/Resources/views/price_list/index.blade.php' => 'দামের তালিকা — দামের যোগ অর্থহীন',
         'SalesIntel/Resources/views/product/index.blade.php' => 'SI পণ্যের দামের তালিকা (DP/TP/MRP) — দামের যোগ অর্থহীন',

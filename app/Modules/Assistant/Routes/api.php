@@ -22,7 +22,7 @@ Route::prefix('v1/copilot')
     ])
     ->group(function (): void {
         Route::get('/today', [CopilotApiController::class, 'today'])->name('today');
-        Route::post('/ask', [CopilotApiController::class, 'ask'])->middleware('throttle:30,1')->name('ask');
-        Route::post('/answers/{event}/feedback', [CopilotApiController::class, 'feedback'])->whereNumber('event')->middleware('throttle:30,1')->name('feedback');
-        Route::post('/dismiss', [CopilotApiController::class, 'dismiss'])->middleware('throttle:30,1')->name('dismiss');
+        Route::post('/ask', [CopilotApiController::class, 'ask'])->middleware('throttle:30,1,assistant.api.ask')->name('ask');
+        Route::post('/answers/{event}/feedback', [CopilotApiController::class, 'feedback'])->whereNumber('event')->middleware('throttle:30,1,assistant.api.feedback')->name('feedback');
+        Route::post('/dismiss', [CopilotApiController::class, 'dismiss'])->middleware('throttle:30,1,assistant.api.dismiss')->name('dismiss');
     });
