@@ -28,9 +28,6 @@ final class EveryVoucherWaitIsDecidedOnceTest extends TestCase
      */
     private const KNOWN = [
         'app/Modules/Accounts/Services/VoucherWriter.php' => [2, 'cb — পোস্টের নিজের পথ: stopping()-এর ঠিক পরে যে অনুরোধ এইমাত্র লেখা হলো, সেটাই পড়ে (একটা ভাউচার, বাসি হওয়ার সময় নেই)'],
-        'app/Modules/Sales/Http/Controllers/DirectSaleController.php' => [1, 'a5 — গোটা বিক্রি আটকে থাকে যতক্ষণ যেকোনো কাগজে সই চাওয়া — বাসি অনুরোধে কাউন্টার কী দেখাবে, a5 ঠিক করবে'],
-        'app/Modules/Sales/Services/DirectSaleService.php' => [2, 'a5 — গোটা বিক্রি আটকে থাকে যতক্ষণ যেকোনো কাগজে সই চাওয়া — বাসি অনুরোধে কাউন্টার কী দেখাবে, a5 ঠিক করবে'],
-        'app/Modules/Sales/Services/HeldCounterSaleFinisher.php' => [1, 'a5 — গোটা বিক্রি আটকে থাকে যতক্ষণ যেকোনো কাগজে সই চাওয়া — বাসি অনুরোধে কাউন্টার কী দেখাবে, a5 ঠিক করবে'],
     ];
 
     /** উত্তরের নিজের ঘর */
