@@ -29,6 +29,7 @@ use App\Modules\Accounts\Models\AssetVerificationLine;
 use App\Modules\Accounts\Models\CashCount;
 use App\Modules\Accounts\Models\CashTill;
 use App\Modules\Accounts\Models\Cheque;
+use App\Modules\Accounts\Models\CostCenter;
 use App\Modules\Accounts\Models\DepreciationEntry;
 use App\Modules\Accounts\Models\DepreciationRun;
 use App\Modules\Accounts\Models\FixedAsset;
@@ -655,6 +656,9 @@ return [
         ['model' => MoneyCategory::class, 'name' => ['name_en', 'name_bn']],
         // ⭐ সম্পদের শ্রেণি — "যানবাহন" দুইবার নয় (স্থায়ী সম্পদ ধাপ ১)
         ['model' => AssetCategory::class, 'name' => ['name_en', 'name_bn']],
+        // ⭐ cost centres - added through the master lists screen, whose create() already asks the engine
+        //   ([[MasterListService::create()]]); without this line the engine found no rule and let a second "Head office" in
+        ['model' => CostCenter::class, 'name' => ['name_en', 'name_bn']],
     ],
 
     'drill_sources' => [

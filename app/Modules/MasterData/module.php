@@ -343,9 +343,8 @@ return [
      * সাধারণত নামে আসে — "নেসলে" আর "Nestle", "চাল ৫০ কেজি" আর "চাল ৫০কেজি"।
      * তাই নাম-পাহারা আলাদা, আর প্রতিটা তালিকার দরকার।
      *
-     * ⚠️ CostCenter এখানে নেই — সে Accounts-এর নিজের মডেল, তার ঘোষণা
-     * Accounts/module.php-এ যাবে (মডেল যেখানে, নিয়ম সেখানে)। এখন ওই ফাইল
-     * অন্য হাতে; ততক্ষণ CostCenter গার্ডের EXEMPT-এ কারণসহ অপেক্ষমাণ।
+     * ⓘ CostCenter is not here - it is the Accounts module's own model, declared in Accounts/module.php (the rule sits
+     *   with the model)
      */
     'duplicates' => [
         ['model' => Brand::class, 'name' => ['name_en', 'name_bn']],

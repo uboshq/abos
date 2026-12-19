@@ -85,16 +85,10 @@ class AnAuditedModelMustSayWhoseBooksItBelongsToTest extends TestCase
      * @var array<class-string, string>
      */
     private const EXEMPT = [
-        'App\Modules\Accounts\Models\VoucherLine' => 'ভাউচারের সারি — প্যারেন্ট ভাউচারের company_id-ই এর প্রসঙ্গ',
-        'App\Modules\Purchase\Models\PurchaseOrderLine' => 'ক্রয়াদেশের সারি — আদেশটা নিজে কোম্পানি জানে',
-        'App\Modules\Purchase\Models\PurchaseReceiptLine' => 'গ্রহণের সারি — রসিদটা নিজে কোম্পানি জানে',
-        'App\Modules\Purchase\Models\PurchaseBillLine' => 'ক্রয় বিলের সারি — বিলটা নিজে কোম্পানি জানে',
-        'App\Modules\Purchase\Models\PurchaseBillGiftLine' => 'বিলের উপহার-সারি — একই বিলের ভেতরে',
-        'App\Modules\Sales\Models\SalesOrderLine' => 'বিক্রয়াদেশের সারি — আদেশটা নিজে কোম্পানি জানে',
-        'App\Modules\Sales\Models\DeliveryChallanLine' => 'চালানের সারি — চালানটা নিজে কোম্পানি জানে',
-        'App\Modules\Sales\Models\DeliveryChallanGiftLine' => 'চালানের উপহার-সারি — একই চালানের ভেতরে',
-        'App\Modules\Sales\Models\SalesInvoiceLine' => 'বিক্রয় বিলের সারি — বিলটা নিজে কোম্পানি জানে',
-        'App\Modules\Sales\Models\CollectionLine' => 'আদায়ের সারি — আদায়টা নিজে কোম্পানি জানে',
+        // ⓘ empty since 20 Dec 2026: the ten paper lines (voucher, purchase order/receipt/bill and its gifts, sales order,
+        //   challan and its gifts, sales bill, collection) say it through [[BelongsToCompanyThroughParent]] - their paper's
+        //   company and branch, read by its key. An empty constant is not counted as a keyed list, so the name also left
+        //   EveryExcuseWeGrantedIsCountedTest::EXCUSES (-10). A new row here goes back there with its reason.
     ];
 
     /**

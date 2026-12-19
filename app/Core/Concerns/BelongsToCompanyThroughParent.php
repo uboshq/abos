@@ -115,4 +115,47 @@ trait BelongsToCompanyThroughParent
     {
         return $this->companyParent();
     }
+
+    /**
+     * ⭐ Whose books the line's audit row goes to - its paper's, not the context's ([[AnAuditedModelMustSayWhoseBooksItBelongsToTest]]).
+     *
+     * ⓘ The line has no `company_id`, so [[AuditEngine]] fell back to the current context - an id that may point at a row a
+     *   rolled-back transaction took away (the User case, 12 Sep 2026), or at another company when a script or an import
+     *   writes a line outside a screen. The paper always knows; one read of it by its key, only when an audited line saves.
+     */
+    public function auditCompanyId(): ?int
+    {
+        $paper = $this->paperForTheBooks();
+
+        return $paper === null || $paper->getAttribute('company_id') === null
+            ? CompanyContext::id()
+            : (int) $paper->getAttribute('company_id');
+    }
+
+    /** ⓘ The paper's branch; a paper without one - the context's branch, only when the paper is the context's company (as AuditEngine does) */
+    public function auditBranchId(): ?int
+    {
+        $paper = $this->paperForTheBooks();
+        $branch = $paper?->getAttribute('branch_id');
+        if ($branch !== null) {
+            return (int) $branch;
+        }
+
+        return $this->auditCompanyId() === CompanyContext::id() ? CompanyContext::branchId() : null;
+    }
+
+    /** The paper this line belongs to - the loaded relation, else read by its key past the walls (the key alone decides) */
+    private function paperForTheBooks(): ?Model
+    {
+        $name = $this->companyParentRelation();
+        if ($this->relationLoaded($name)) {
+            return $this->getRelation($name);
+        }
+
+        /** @var BelongsTo<Model, Model> $relation */
+        $relation = $this->{$name}();
+        $key = $this->getAttribute($relation->getForeignKeyName());
+
+        return $key === null ? null : $relation->getRelated()->newQueryWithoutScopes()->where($relation->getOwnerKeyName(), $key)->first();
+    }
 }

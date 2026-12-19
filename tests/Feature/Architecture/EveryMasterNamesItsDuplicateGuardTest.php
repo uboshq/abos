@@ -9,7 +9,6 @@ use App\Models\Branch;
 use App\Models\Company;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\CashTill;
-use App\Modules\Accounts\Models\CostCenter;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Finance\Models\DepositKind;
 use App\Modules\Hr\Models\Employee;
@@ -92,13 +91,6 @@ class EveryMasterNamesItsDuplicateGuardTest extends TestCase
         Account::class => 'ব্যাকলগ — Accounts মডিউল, নিজ-সার্ভিস',
         CashTill::class => 'ব্যাকলগ — Accounts মডিউল',
 
-        /*
-         * ⏳ CostCenter — MasterListController-ই ম্যানেজ করে ও দরজা পেয়ে গেছে,
-         * কিন্তু মডেলটা Accounts-এর; ঘোষণা তার নিজের ফাইলে (Accounts/module.php)
-         * যাবে — মডেল যেখানে, নিয়ম সেখানে। ওই ফাইল এখন অন্য হাতে, ছাড়লে
-         * ঘোষণা সরে যাবে। **ভুলে বাদ নয়, অপেক্ষমাণ।**
-         */
-        CostCenter::class => 'অপেক্ষমাণ — ঘোষণা Accounts/module.php-এ যাবে (মডেল ওখানে)',
         DepositKind::class => 'ব্যাকলগ — Finance মডিউল',
         LeaveType::class => 'ব্যাকলগ — Hr মডিউল',
         SalaryHead::class => 'ব্যাকলগ — Hr মডিউল',
