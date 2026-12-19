@@ -741,6 +741,14 @@ final class ModuleDefinition
                     );
                 }
 
+                // ⓘ `needs_module` — অন্য মডিউলের কোড, লেখা হিসেবে ([[MenuSwitches::itemIsOn()]]); ফাঁকা বা অ-লেখা হলে সারিটা কখনো দেখাত না
+                if (array_key_exists('needs_module', $item) && (! is_string($item['needs_module']) || trim($item['needs_module']) === '')) {
+                    throw new InvalidArgumentException(
+                        "{$path}: menu item '{$item['route']}' has a 'needs_module' that is not a module code. "
+                        .'The row would stay hidden, and nothing would say why.'
+                    );
+                }
+
                 // ⭐ চাবির পাশে পাতার নিজের নীতি — [ক্ষমতা, মডেলের ক্লাস]; ভুল লিখলে সারি নীরবে লুকাত (a6, ২১ অক্টোবর ২০২৬; [[MenuBuilder::pageLets()]])
                 if (isset($item['policy']) && (! is_array($item['policy']) || count($item['policy']) !== 2
                     || ! is_string($item['policy'][0]) || ! is_string($item['policy'][1]) || ! class_exists($item['policy'][1]))) {

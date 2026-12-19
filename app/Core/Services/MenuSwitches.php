@@ -307,6 +307,18 @@ final class MenuSwitches
             return false;
         }
 
+        /*
+         * ⭐ `needs_module` — সারিটা অন্য মডিউলের তথ্যে চলে (যেমন বিউটির "রোস্টার বনাম হাজিরা" HR-এর হাজিরা পড়ে), অথচ রুট নিজের
+         *   মডিউলের: ঐ মডিউল বন্ধ, লাইসেন্সে নেই বা এই শাখায় বন্ধ হলে সারিটা মেনু থেকে সরে (CO, ১৯ ডিসেম্বর ২০২৬)।
+         * ⓘ কেবল মেনুর — দরজা নিজে নিজের মডিউল দেখে (পাতা নিজেই ৪০৪ দেয়)। না দিলে আচরণ আগের মতোই; অচেনা কোড মানে মডিউলটা নেই।
+         */
+        if (isset($item['needs_module'])) {
+            $needed = $this->registry->get((string) $item['needs_module']);
+            if ($needed === null || ! $this->moduleIsOn($settings, $needed)) {
+                return false;
+            }
+        }
+
         return (bool) $settings->get($this->forItem($item), true);
     }
 

@@ -43,8 +43,8 @@ $menu = [
         ['label' => 'beauty::menu.inspections', 'icon' => 'check', 'route' => 'beauty.franchise.inspections', 'permission' => 'beauty.franchise.view'],
         ['label' => 'beauty::menu.academy', 'icon' => 'book', 'route' => 'beauty.academy.index', 'permission' => 'beauty.academy.manage'],
         ['label' => 'beauty::menu.rota', 'icon' => 'calendar', 'route' => 'beauty.rota.index', 'permission' => 'beauty.rota.view'],
-        ['label' => 'beauty::menu.rota_attendance', 'icon' => 'clock', 'route' => 'beauty.rota.attendance', 'permission' => 'beauty.rota.manage'],
-        ['label' => 'beauty::menu.backbar', 'icon' => 'box', 'route' => 'beauty.backbar.restock', 'permission' => 'beauty.backbar.restock'],
+        ['label' => 'beauty::menu.rota_attendance', 'icon' => 'clock', 'route' => 'beauty.rota.attendance', 'permission' => 'beauty.rota.manage', 'needs_module' => 'hr'],
+        ['label' => 'beauty::menu.backbar', 'icon' => 'box', 'route' => 'beauty.backbar.restock', 'permission' => 'beauty.backbar.restock', 'needs_module' => 'inventory'],
         ['label' => 'beauty::menu.shop_checklists', 'icon' => 'list', 'route' => 'beauty.shop_check.lists', 'permission' => 'beauty.checklist.manage'],
         // ⭐ গ্রাহক ধরে রাখা (B4) — মতামত আর হারিয়ে যাওয়া গ্রাহক
         ['label' => 'beauty::menu.reviews', 'icon' => 'star', 'route' => 'beauty.review.index', 'permission' => 'beauty.review.view'],
