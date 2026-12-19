@@ -18,6 +18,11 @@
 
             @if ($review->answered_at !== null)
                 <p class="rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-(--color-badge-success-ink)" data-review-thanks>{{ __('beauty::retention.thanks') }}</p>
+                @if (! empty($google))
+                    <p data-review-google>
+                        <a href="{{ $google }}" target="_blank" rel="noopener noreferrer nofollow" class="underline">{{ __('beauty::retention.google_too') }}</a>
+                    </p>
+                @endif
             @else
                 <form method="POST" action="{{ route('beauty.public.review.answer', $token) }}" class="space-y-3" data-review-form>
                     @csrf

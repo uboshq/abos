@@ -13,5 +13,7 @@ return [
     'kinds' => ['membership' => 'সদস্যপদ', 'package' => 'প্যাকেজ', 'wallet' => 'ওয়ালেট'],
     'by_brand' => 'ব্র্যান্ড ধরে — শাখা, বুকিং, আসেননি, আগাম বিক্রি',
     'brand' => 'ব্র্যান্ড', 'no_brand' => 'ব্র্যান্ড নেই', 'branches' => 'শাখা', 'no_show_rate' => 'আসেননি %', 'prepaid_sales' => 'আগাম বিক্রি',
+    'walk_ins_lost' => 'হারানো ওয়াক-ইন — শাখা আর কারণ ধরে',
+    'left_reason' => 'কারণ', 'no_reason' => 'কারণ লেখা নেই', 'left_count' => 'চলে গেছেন', 'left_share' => 'টোকেনের %', 'avg_wait_min' => 'গড় অপেক্ষা (মি.)',
     'period' => 'মাস', 'professional' => 'কর্মী', 'earned' => 'অর্জিত', 'approved' => 'অনুমোদিত', 'paid' => 'দেওয়া',
 ];

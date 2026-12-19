@@ -70,6 +70,8 @@ final class BranchProfileController extends Controller
             'booking_horizon_days' => ['required', 'integer', 'between:1,365'],
             'cancel_window_min' => ['required', 'integer', 'between:0,10080'],
             'female_only' => ['nullable', 'boolean'],
+            // ⭐ গুগল রিভিউর লিংক (পরিকল্পনা ৭৫) — কেবল https আর গুগলের ঠিকানা; অন্য কোথাও পাঠানোর দরজা নয়
+            'google_review_url' => ['nullable', 'string', 'max:300', 'url:https', 'regex:#^https://(([a-z0-9-]+\.)*google\.[a-z.]+|g\.page|maps\.app\.goo\.gl|goo\.gl)(/|$)#i'],
             'open' => ['nullable', 'array'],
             'open.*.*' => ['nullable', 'date_format:H:i'],
             'close' => ['nullable', 'array'],
@@ -107,6 +109,7 @@ final class BranchProfileController extends Controller
                 'brand_id' => $data['brand_id'] ?? null, 'timezone' => $data['timezone'],
                 'booking_lead_min' => $data['booking_lead_min'], 'booking_horizon_days' => $data['booking_horizon_days'],
                 'cancel_window_min' => $data['cancel_window_min'], 'female_only' => $request->boolean('female_only'),
+                'google_review_url' => filled($data['google_review_url'] ?? null) ? trim((string) $data['google_review_url']) : null,
                 'opens' => json_encode($opens),
             ])->save();
         });

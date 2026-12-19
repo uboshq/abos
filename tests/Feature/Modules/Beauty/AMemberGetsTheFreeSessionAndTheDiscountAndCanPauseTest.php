@@ -148,4 +148,19 @@ final class AMemberGetsTheFreeSessionAndTheDiscountAndCanPauseTest extends TestC
         $this->assertSame(1, $benefits->thaw(CarbonImmutable::today()));
         $this->assertSame(Holding::ACTIVE, $this->membership->fresh()->state);
     }
+
+    /** ⭐ CO: বুকিং ছাড়া হাঁটা-সদস্যও — একই বিলে দুটো একই সেবা: প্রথমটা ফ্রি, দ্বিতীয়টা ছাড়ে; পরের বুকিংয়ে ফ্রি আর নেই */
+    public function test_a_member_walking_in_gets_the_free_session_and_then_the_discount_on_the_same_bill(): void
+    {
+        $ticket = \App\Modules\Beauty\Models\QueueTicket::query()->forceCreate(['company_id' => CompanyContext::id(), 'branch_id' => $this->branch,
+            'day' => CarbonImmutable::today()->toDateString(), 'number' => 7, 'name' => 'Walk MBR', 'customer_id' => $this->customer,
+            'state' => \App\Modules\Beauty\Models\QueueTicket::SERVING]);
+        $bill = app(\App\Modules\Beauty\Services\BeautyCheckout::class)->bill($ticket, $this->warehouse,
+            [['product_id' => $this->service->product_id, 'rate' => '1000'], ['product_id' => $this->service->product_id, 'rate' => '1000']]);
+
+        $rates = $bill['invoice']->lines()->orderBy('line_no')->pluck('rate')->map(fn ($r) => bcadd((string) $r, '0', 2))->all();
+        $this->assertSame(['0.00', '900.00'], $rates);
+        $this->assertSame(2, MembershipBenefitUse::query()->where('queue_ticket_id', $ticket->id)->count());
+        $this->assertSame('900.00', $this->rate($this->billed()), 'the free session of the term is spent');
+    }
 }

@@ -24,6 +24,7 @@ return [
     'rc_prepaid_sold' => 'Prepaid sold',
     'rc_commission' => 'Commission by person',
     'rc_by_brand' => 'By brand',
+    'rc_walk_ins_lost' => 'Lost walk-ins',
     'group_report' => 'Group — all companies',
     'reports' => 'Reports',
     'offers' => 'Offers and results',

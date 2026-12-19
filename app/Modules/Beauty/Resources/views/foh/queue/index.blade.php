@@ -77,6 +77,13 @@
         </ol>
     </section>
 
+    {{-- ⓘ সারি 26: চেনা কারণ বাছলে রিপোর্টে এক দলে গোনা হয়; নিজের কথাও লেখা যায় --}}
+    <datalist id="queue-leave-reasons">
+        @foreach ((array) __('beauty::foh.queue.leave_reasons') as $why)
+            <option value="{{ $why }}"></option>
+        @endforeach
+    </datalist>
+
     <div class="grid gap-4 lg:grid-cols-3">
         <section data-boxed data-queue-waiting class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-2 text-sm font-semibold">{{ __('beauty::foh.queue.waiting') }} <x-ui.badge>{{ $stats['waiting'] }}</x-ui.badge></h2>
@@ -108,7 +115,7 @@
                             </form>
                             <form method="POST" action="{{ route('beauty.queue.leave', $t->public_id) }}" class="flex items-end gap-1">
                                 @csrf
-                                <x-ui.field name="reason" :id="'reason-'.$t->id" :label="__('beauty::foh.queue.leave_reason')" />
+                                <x-ui.field name="reason" :id="'reason-'.$t->id" :label="__('beauty::foh.queue.leave_reason')" list="queue-leave-reasons" />
                                 <x-ui.button type="submit" tone="danger">{{ __('beauty::foh.queue.leave') }}</x-ui.button>
                             </form>
                         </div>
@@ -164,7 +171,11 @@
                 @endforelse
             </ul>
             @if ($stats['left'] > 0)
-                <p class="mt-2 text-xs text-(--color-ink-muted)" data-queue-lost>{{ __('beauty::foh.queue.lost_note', ['n' => $stats['left']]) }}</p>
+                <p class="mt-2 text-xs text-(--color-ink-muted)" data-queue-lost>{{ __('beauty::foh.queue.lost_note', ['n' => $stats['left']]) }}
+                    @can('beauty.report.view')
+                        <a class="underline" href="{{ route('beauty.report.show', ['slug' => 'walk-ins-lost']) }}">{{ __('beauty::foh.queue.lost_report') }}</a>
+                    @endcan
+                </p>
             @endif
         </section>
     </div>

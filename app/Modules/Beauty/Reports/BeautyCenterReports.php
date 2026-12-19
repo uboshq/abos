@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
  *   - বুকিং, শাখা ধরে: বুক, সেবা হয়েছে, আসেননি, বাতিল, অনলাইন;
  *   - আগাম বিক্রি (সদস্যপদ, প্যাকেজ, ওয়ালেট), শাখা আর ধরন ধরে: নিট, ভ্যাট, মোট;
  *   - কমিশন, কর্মী আর মাস ধরে: অর্জিত, অনুমোদিত, দেওয়া।
+ *   - হারানো ওয়াক-ইন (§13 সারি 26): শাখা আর কারণ ধরে, যেকোনো তারিখের পরিসরে — কয়জন, শাখার টোকেনের কত ভাগ, গড়ে কত মিনিট অপেক্ষার পর।
  *   - ব্র্যান্ড ধরে (§13-82): শাখা কয়টা, বুক, সেবা, আসেননি আর তার হার, অনলাইন, আগাম বিক্রি কয়টা — শাখার প্রোফাইলের ব্র্যান্ডে।
  * ⓘ বুকিংয়ের সময় UTC-তে রাখা — তারিখের সীমা অ্যাপের ঘড়ি থেকে UTC-তে বদলে তুলনা; created_at অ্যাপের ঘড়িতে।
  * ⓘ সব কাঁচা প্রশ্নে company_id আর শাখার দেয়াল ([[ReportEngine::branchWall()]]); টাকার অঙ্কে চাপলে উৎস খোলে।
@@ -33,12 +34,33 @@ final class BeautyCenterReports
 
     public const BY_BRAND = 'beauty.by_brand';
 
+    public const WALK_INS_LOST = 'beauty.walk_ins_lost';
+
     public static function registerAll(ReportEngine $engine): void
     {
         $engine->register(self::bookings());
         $engine->register(self::prepaidSold());
         $engine->register(self::commission());
         $engine->register(self::byBrand());
+        $engine->register(self::walkInsLost());
+    }
+
+    public static function walkInsLost(): ReportDefinition
+    {
+        return new ReportDefinition(
+            key: self::WALK_INS_LOST,
+            permission: ['beauty.view', 'beauty.report.view'],
+            title: 'beauty::rc.walk_ins_lost',
+            filters: ['date_range', 'branch'],
+            query: fn (array $f) => self::walkInsLostQuery($f),
+            columns: [
+                ['key' => 'branch_name', 'label' => 'beauty::rc.branch'],
+                ['key' => 'reason', 'label' => 'beauty::rc.left_reason'],
+                ['key' => 'left_count', 'label' => 'beauty::rc.left_count', 'type' => ReportColumn::QUANTITY],
+                ['key' => 'left_share', 'label' => 'beauty::rc.left_share', 'type' => ReportColumn::PERCENT, 'total' => false],
+                ['key' => 'avg_wait', 'label' => 'beauty::rc.avg_wait_min', 'type' => ReportColumn::QUANTITY, 'total' => false],
+            ],
+        );
     }
 
     public static function byBrand(): ReportDefinition
@@ -151,6 +173,39 @@ final class BeautyCenterReports
             ->addSelect(['s.booked', 's.served', 's.no_show', 's.cancelled', 's.online'])
             ->orderByDesc('s.booked')
             ->orderByRaw($branch);
+    }
+
+    /**
+     * ⓘ কারণ হাতে লেখা — ছাঁটা আর ছোট হাতের অক্ষরে এক দলে; খালি = "কারণ লেখা নেই"। ভাগ = শাখার ওই পরিসরের সব টোকেনের কত ভাগ।
+     *
+     * @param  array<string, mixed>  $f
+     */
+    private static function walkInsLostQuery(array $f): Builder
+    {
+        $tickets = fn (string $alias) => DB::table('bw_queue_tickets as '.$alias)
+            ->where($alias.'.company_id', $f['company_id'])
+            ->tap(ReportEngine::branchWall($f, $alias.'.branch_id'))
+            ->whereBetween($alias.'.day', [$f['from'], $f['to']]);
+
+        $issued = $tickets('t')->groupBy('t.branch_id')->selectRaw('t.branch_id, COUNT(*) AS n');
+        $lost = $tickets('q')->where('q.state', 'left')
+            ->groupByRaw("q.branch_id, LOWER(TRIM(COALESCE(q.left_reason, '')))")
+            ->selectRaw("q.branch_id, LOWER(TRIM(COALESCE(q.left_reason, ''))) AS reason_key, MIN(TRIM(COALESCE(q.left_reason, ''))) AS reason_text")
+            ->selectRaw('COUNT(*) AS left_count')
+            ->selectRaw('ROUND(AVG(TIMESTAMPDIFF(MINUTE, q.created_at, q.left_at))) AS avg_wait');
+
+        $branch = self::branchName();
+        $reason = "COALESCE(NULLIF(s.reason_text, ''), ".DB::getPdo()->quote((string) __('beauty::rc.no_reason')).')';
+
+        return DB::query()->fromSub($lost, 's')
+            ->leftJoinSub($issued, 'i', 'i.branch_id', '=', 's.branch_id')
+            ->leftJoin('branches as b', fn ($j) => $j->on('b.id', '=', 's.branch_id')->where('b.company_id', '=', $f['company_id']))
+            ->selectRaw($branch.' AS branch_name')
+            ->selectRaw($reason.' AS reason')
+            ->addSelect(['s.branch_id', 's.left_count', 's.avg_wait'])
+            ->selectRaw('CASE WHEN i.n > 0 THEN ROUND(s.left_count * 100 / i.n, 1) ELSE 0 END AS left_share')
+            ->orderByRaw($branch)
+            ->orderByDesc('s.left_count');
     }
 
     /** @param array<string, mixed> $f */

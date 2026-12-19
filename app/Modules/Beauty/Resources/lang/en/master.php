@@ -125,6 +125,8 @@ return [
         'horizon_hint' => 'Later days do not open online.',
         'cancel_window' => 'Free cancellation (minutes before)',
         'female_only' => 'Women-only branch',
+        'google_review_url' => 'Google review link',
+        'google_review_hint' => 'Shown to every guest after they answer the review (not only happy ones — Google does not allow that).',
         'week' => 'Weekly opening hours',
         'week_hint' => 'Up to 3 time slots a day (e.g. to leave out a lunch break). All empty = closed that day.',
         'opens' => 'Opens',

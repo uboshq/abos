@@ -63,6 +63,8 @@ $menu = [
         ['label' => 'beauty::menu.rc_prepaid_sold', 'icon' => 'receipt-text', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'prepaid-sold'], 'permission' => 'beauty.report.view'],
         ['label' => 'beauty::menu.group_report', 'icon' => 'building-2', 'route' => 'beauty.report.group', 'permission' => 'beauty.report.view'],
         ['label' => 'beauty::menu.rc_by_brand', 'icon' => 'tags', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'by-brand'], 'permission' => 'beauty.report.view'],
+        // ⭐ হারানো ওয়াক-ইন, কারণ ধরে (§13 সারি 26)
+        ['label' => 'beauty::menu.rc_walk_ins_lost', 'icon' => 'user-x', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'walk-ins-lost'], 'permission' => 'beauty.report.view'],
         ['label' => 'beauty::menu.rc_commission', 'icon' => 'percent', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'commission'], 'permission' => 'beauty.commission.view'],
     ],
 ];
@@ -233,6 +235,9 @@ return [
         ['key' => 'beauty.web_sell_plans', 'label' => 'beauty::settings.web_sell_plans', 'type' => 'boolean', 'default' => true, 'group' => 'beauty'],
         ['key' => 'beauty.web_wallet_amounts', 'label' => 'beauty::settings.web_wallet_amounts', 'type' => 'string', 'default' => '1000,2000,5000', 'group' => 'beauty'],
         ['key' => 'beauty.web_gift_days', 'label' => 'beauty::settings.web_gift_days', 'type' => 'integer', 'default' => 365, 'group' => 'beauty'],
+        // plan row 74 - fill an empty hour: online times within these hours at this percent off (0 = off)
+        ['key' => 'beauty.last_minute_percent', 'label' => 'beauty::settings.last_minute_percent', 'type' => 'string', 'default' => '0', 'group' => 'beauty'],
+        ['key' => 'beauty.last_minute_hours', 'label' => 'beauty::settings.last_minute_hours', 'type' => 'integer', 'default' => 3, 'group' => 'beauty'],
         ['key' => 'beauty.remind_hours', 'label' => 'beauty::settings.remind_hours', 'type' => 'integer', 'default' => 24, 'group' => 'beauty'],
         // ⭐ সামনের ডেস্ক (abos-64, fe/beauty-foh)
         ['key' => 'beauty.queue_token', 'label' => 'beauty::settings.queue_token', 'type' => 'string', 'default' => '', 'group' => 'beauty', 'super_admin_only' => true],

@@ -15,6 +15,9 @@
                 </li>
             @endforeach
         </ul>
+        @if ($appointment->last_minute_percent !== null)
+            <p class="text-(--color-success)" data-last-minute-given>{{ __('beauty::booking.last_minute.given', ['p' => \App\Core\Support\Money::format((string) $appointment->last_minute_percent, 0)]) }}</p>
+        @endif
         @if ($waiting)
             <x-ui.errors />
             <form method="POST" action="{{ route('beauty.public.book.prove', [$brand->booking_slug, $branch->public_id, $appointment->public_id]) }}" class="space-y-2">

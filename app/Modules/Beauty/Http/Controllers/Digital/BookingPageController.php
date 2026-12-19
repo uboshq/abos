@@ -72,6 +72,8 @@ final class BookingPageController extends Controller
                 : $this->bookings->freeStarts($row['profile'], $services, $pro?->id, $day),
             'prices' => $this->catalog->prices($b, (int) $row['branch']->id, array_map(fn ($s) => (int) $s->id, $services)),
             'policy' => $this->policy($row['profile']),
+            // plan row 74 - starts up to this moment are offered at the last-minute percent off
+            'offer' => ['percent' => app(\App\Modules\Beauty\Services\Digital\LastMinuteOffers::class)->percent(), 'until' => app(\App\Modules\Beauty\Services\Digital\LastMinuteOffers::class)->until()],
         ]);
     }
 
@@ -80,7 +82,7 @@ final class BookingPageController extends Controller
      * Plan row 34 - what the customer accepts before holding a time: the branch's cancel window (bw_branch_profiles,
      * the same number the customer portal enforces) and the web deposit percent when one is asked.
      *
-     * @return array{window_hours: int|null, window_minutes: int, deposit_percent: string|null}
+     * @return array{window_hours: int|null, window_minutes: int, deposit_percent: string|null, deposit_new_only: bool}
      */
     private function policy(\App\Modules\Beauty\Models\BranchProfile $profile): array
     {
@@ -91,6 +93,8 @@ final class BookingPageController extends Controller
             'window_hours' => $window % 60 === 0 ? intdiv($window, 60) : null,
             'window_minutes' => $window,
             'deposit_percent' => $payLinks->asksDeposit() ? (string) app(\App\Core\Services\SettingsService::class)->get('beauty.web_deposit_percent', '0') : null,
+            // row 20 (CO) - with "new guests only" a guest served here before pays none: the terms say so
+            'deposit_new_only' => (bool) app(\App\Core\Services\SettingsService::class)->get('beauty.web_deposit_new_only', false),
         ];
     }
 
