@@ -64,7 +64,10 @@ final class ABrandsBookingPagesInstallAsAnAppTest extends TestCase
         $this->assertStringStartsWith('application/javascript', (string) $worker->headers->get('Content-Type'));
         $js = (string) $worker->getContent();
         $this->assertStringContainsString("'/book/glow/offline'", $js);
-        $this->assertStringContainsString("'bw-pwa-1-glow'", $js);
+        $this->assertStringContainsString("'bw-pwa-2-glow'", $js);
+        // plan row 36 - a worker drops only its own family's older caches, never another brand's or the staff app's
+        $this->assertStringContainsString("var FAMILY = 'glow';", $js);
+        $this->assertStringNotContainsString('__FAMILY__', $js);
         $this->assertStringNotContainsString('__VERSION__', $js);
         $this->assertStringContainsString("request.method !== 'GET'", $js, 'writes are never answered from the phone');
 

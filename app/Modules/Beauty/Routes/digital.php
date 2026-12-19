@@ -13,6 +13,7 @@ use App\Modules\Beauty\Http\Controllers\Digital\PortalController;
 use App\Modules\Beauty\Http\Controllers\Digital\PwaController;
 use App\Modules\Beauty\Http\Controllers\Digital\RepliesController;
 use App\Modules\Beauty\Http\Controllers\Digital\ShopController;
+use App\Modules\Beauty\Http\Controllers\Digital\StaffAppController;
 use App\Modules\Beauty\Http\Controllers\Digital\StaffCalendarController;
 use App\Modules\Beauty\Http\Middleware\OpensTheBrandDoor;
 use App\Modules\Beauty\Http\Middleware\RequiresTheProvedPhone;
@@ -91,6 +92,15 @@ Route::middleware(['auth', 'can:beauty.commission.view_own'])->prefix('beauty/my
     Route::get('/', [StaffCalendarController::class, 'show']);
     Route::post('/link', [StaffCalendarController::class, 'issue'])->middleware('throttle:10,1,beauty.my_calendar.issue')->name('.issue');
     Route::post('/link/remove', [StaffCalendarController::class, 'revoke'])->middleware('throttle:10,1,beauty.my_calendar.revoke')->name('.revoke');
+});
+
+// plan row 36 - "My day" installs as the staff app (PWA): manifest, icon, worker and offline page under its own path,
+// behind the same sign-in and permission as the page (the manifest link asks with credentials)
+Route::middleware(['auth', 'can:beauty.commission.view_own', 'throttle:60,1,beauty.staff_app'])->prefix('beauty/my-day')->name('my_day.app.')->group(function () {
+    Route::get('/manifest.webmanifest', [StaffAppController::class, 'manifest'])->name('manifest');
+    Route::get('/icon.svg', [StaffAppController::class, 'icon'])->name('icon');
+    Route::get('/sw.js', [StaffAppController::class, 'worker'])->name('worker');
+    Route::get('/offline', [StaffAppController::class, 'offline'])->name('offline');
 });
 
 // plan row 51 - a branch's regular off-peak prices for online bookings (weekdays, hours, a percent)

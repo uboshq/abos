@@ -20,7 +20,7 @@ use Illuminate\View\View;
 final class PwaController extends Controller
 {
     /** bump when the worker's code changes - the old cache is dropped on activate */
-    public const VERSION = 'bw-pwa-1';
+    public const VERSION = 'bw-pwa-2';
 
     public function manifest(Request $request): JsonResponse
     {
@@ -71,7 +71,7 @@ final class PwaController extends Controller
         $brand = $this->brandOf($request);
         $offline = '/book/'.$brand->booking_slug.'/offline';
         $js = (string) file_get_contents(dirname(__DIR__, 3).'/Resources/pwa/worker.js');
-        $js = str_replace(['__VERSION__', '__OFFLINE__'], [self::VERSION.'-'.$brand->booking_slug, $offline], $js);
+        $js = str_replace(['__VERSION__', '__OFFLINE__', '__FAMILY__'], [self::VERSION.'-'.$brand->booking_slug, $offline, (string) $brand->booking_slug], $js);
 
         return response($js, 200, [
             'Content-Type' => 'application/javascript; charset=utf-8',

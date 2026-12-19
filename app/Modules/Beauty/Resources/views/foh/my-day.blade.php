@@ -1,6 +1,13 @@
 {{-- ⭐ বিউটি — কর্মীর ফোন "আমার দিন" ([[MyDayController]]); কেবল নিজের বুকিং আর নিজের টিপ; ফোনে এক কলামে, বড় বোতাম --}}
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::foh.my_day.title') }}</x-slot:title>
+    {{-- plan row 36 - "My day" installs as the staff app (manifest asked with the sign-in; worker registered by a file, no inline script) --}}
+    @push('page-css')
+        <link rel="manifest" href="{{ route('beauty.my_day.app.manifest') }}" crossorigin="use-credentials" data-staff-app>
+    @endpush
+    @push('scripts')
+        <script src="{{ asset('beauty-staff-pwa.js') }}" defer @nonce></script>
+    @endpush
 
     <x-ui.page-header :title="__('beauty::foh.my_day.title').($me ? ' · '.$me->display_name : '')" :subtitle="__('beauty::foh.my_day.hint')" />
 
@@ -10,6 +17,7 @@
     @if (session('status')) <p class="mb-3 text-sm text-(--color-success)" role="status">{{ session('status') }}</p> @endif
     {{-- plan row 18 - her bookings in her phone calendar --}}
     <p class="mb-3 text-sm"><a href="{{ route('beauty.my_calendar') }}" class="inline-flex min-h-6 items-center underline" data-my-calendar-link>{{ __('beauty::booking.staff_calendar.link') }}</a></p>
+    <p class="mb-3 text-xs text-(--color-ink-muted)" data-staff-app-hint>{{ __('beauty::pwa.staff_install_hint') }}</p>
     @error('state') <p role="alert" class="mb-3 text-sm text-(--color-danger)">{{ $message }}</p> @enderror
 
     @if ($next)
