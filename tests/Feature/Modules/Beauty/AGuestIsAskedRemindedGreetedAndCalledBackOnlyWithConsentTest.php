@@ -42,6 +42,8 @@ final class AGuestIsAskedRemindedGreetedAndCalledBackOnlyWithConsentTest extends
 
     private int $branch;
 
+    private int $companyId;
+
     private User $owner;
 
     private Service $service;
@@ -53,6 +55,7 @@ final class AGuestIsAskedRemindedGreetedAndCalledBackOnlyWithConsentTest extends
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         $this->branch = (int) $company->defaultBranch()?->id;
         CompanyContext::set($company->id, $this->branch);
+        $this->companyId = (int) $company->id;
         $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $this->actingAs($this->owner);
         app(SettingsService::class)->set('beauty.enabled', true);
@@ -65,7 +68,10 @@ final class AGuestIsAskedRemindedGreetedAndCalledBackOnlyWithConsentTest extends
 
     private function guest(string $phone, string $name): Customer
     {
-        return Customer::query()->findOrFail(app(CustomerByPhone::class)->forPhone(CompanyContext::id(), $phone, $name, $this->branch));
+        // ⓘ আগের অনুরোধ (বেরিয়ে-যাওয়া অতিথির পাতা) কোম্পানির প্রসঙ্গ মুছে দেয় — আবার বসানো
+        CompanyContext::set($this->companyId, $this->branch);
+
+        return Customer::query()->findOrFail(app(CustomerByPhone::class)->forPhone($this->companyId, $phone, $name, $this->branch));
     }
 
     private function visit(Customer $guest, Carbon $at, bool $billed = false): Appointment
