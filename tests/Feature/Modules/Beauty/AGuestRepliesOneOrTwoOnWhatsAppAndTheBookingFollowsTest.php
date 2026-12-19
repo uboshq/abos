@@ -96,7 +96,9 @@ final class AGuestRepliesOneOrTwoOnWhatsAppAndTheBookingFollowsTest extends Test
         $this->assertNull($last->appointment_id);
 
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
-        $this->get(route('beauty.replies.index'))->assertOk()->assertSee('data-reply-outcome="for_desk"', false)->assertSee('data-reply-seen', false);
+        // the "Action" column: the row menu carries "dealt with" (a POST to the seen address)
+        $this->get(route('beauty.replies.index'))->assertOk()->assertSee('data-reply-outcome="for_desk"', false)
+            ->assertSee('data-row-menu', false)->assertSee('action="'.route('beauty.replies.seen', $last->id).'"', false);
         $this->post(route('beauty.replies.seen', $last->id))->assertRedirect();
         $this->assertNotNull($last->fresh()?->seen_at);
     }
