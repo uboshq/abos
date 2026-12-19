@@ -523,8 +523,13 @@ final class AuditEngine
 
     private function documentNoFor(Model $subject): ?string
     {
+        /* ⓘ কেবল আসল ঘর বা accessor পড়া — getAttribute() একই নামের পদ্ধতিকে সম্পর্ক ভেবে ডাকে (FreeDeliveryRule::code() →
+           "must return a relationship instance", নতুন নিয়ম বসাতেই পুরো লেনদেন ভাঙত; ডেমো, ১৯ ডিসেম্বর ২০২৬) */
+        $attributes = $subject->getAttributes();
+
         foreach (['document_no', 'code'] as $field) {
-            $value = $subject->getAttribute($field);
+            $value = array_key_exists($field, $attributes) || $subject->hasGetMutator($field) || $subject->hasAttributeMutator($field)
+                ? $subject->getAttribute($field) : null;
 
             if (filled($value)) {
                 return substr((string) $value, 0, 64);
