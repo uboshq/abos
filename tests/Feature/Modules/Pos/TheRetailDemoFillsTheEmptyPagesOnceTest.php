@@ -27,6 +27,7 @@ use Tests\TestCase;
  *   ⓷ খোলা শিফট শেষে বন্ধ; কোনো SMS যায় না
  *   ⓸ দ্বিতীয়বার সব ০
  *   ⓹ পাতাগুলো সারি নিয়ে খোলে
+ *   ⓻ ব্যাচ ২: লেঅ্যাওয়ে আর প্রি-অর্ডার খসড়া আদেশ (জমা নয়), ভ্যাটমুক্ত বিল কূটনৈতিক কাগজসহ — দ্বিতীয়বার আর নয়
  *   ⓺ একটা বিলও না বসলে কাউন্টারের পুরোটা ফেরে — শিফট, বন্ধের গরমিল, রাখা বিল কিছুই থাকে না (CO, তৃতীয় ডেমো চালানো)
  */
 final class TheRetailDemoFillsTheEmptyPagesOnceTest extends TestCase
@@ -81,12 +82,23 @@ final class TheRetailDemoFillsTheEmptyPagesOnceTest extends TestCase
         $this->assertGreaterThanOrEqual(1, \App\Modules\Pos\Models\Feedback::query()->whereNotNull('invoice_id')->count(), '⛔ ডেমোর বিলে মতামত বসেনি।');
         $this->assertSame(1, \App\Modules\Sales\Models\SalesInvoice::query()->where('narration', RetailDemoSeeder::MARK.' held bill')->count());
 
+        // ⓘ ব্যাচ ২ — আদেশ খসড়াই, বিল ভ্যাটমুক্ত আর কাগজসহ
+        $orders = \App\Modules\Sales\Models\SalesOrder::query()->where('narration', 'like', RetailDemoSeeder::MARK.'%')->get();
+        $this->assertSame(['layaway', 'preorder'], $orders->pluck('source')->sort()->values()->all(), "⛔ লেঅ্যাওয়ে/প্রি-অর্ডারের আদেশ বসেনি:\n".$first);
+        $this->assertTrue($orders->every(fn ($o) => $o->status === \App\Core\Support\DocumentStatus::DRAFT), '⛔ ডেমোর আদেশ খসড়া ছাড়িয়ে গেল।');
+        $taxFree = \App\Modules\Sales\Models\SalesInvoice::query()->where('vat_exempt_ref', RetailDemoSeeder::TAX_FREE_REF)->get();
+        $this->assertCount(1, $taxFree, "⛔ ভ্যাটমুক্ত বিল বসেনি:\n".$first);
+        $this->assertSame('diplomatic', $taxFree->first()->vat_exempt_reason);
+        $this->assertSame(0, bccomp((string) $taxFree->first()->tax, '0', 4), '⛔ ভ্যাটমুক্ত বিলে ভ্যাট বসল।');
+
         $this->assertSame(0, Artisan::call('retail:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $this->owner->id, '--till' => $till->id]));
         $second = Artisan::output();
         $this->assertStringContainsString('Nothing added', $second, "⛔ দ্বিতীয়বারও সারি বসল:\n".$second);
         $this->assertSame(1, \App\Modules\Sales\Models\SalesInvoice::query()->where('narration', RetailDemoSeeder::MARK.' held bill')->count(), '⛔ রাখা বিল দুবার বসল।');
+        $this->assertSame(2, \App\Modules\Sales\Models\SalesOrder::query()->where('narration', 'like', RetailDemoSeeder::MARK.'%')->count(), '⛔ আদেশ দুবার বসল।');
+        $this->assertSame(1, \App\Modules\Sales\Models\SalesInvoice::query()->where('vat_exempt_ref', RetailDemoSeeder::TAX_FREE_REF)->count(), '⛔ ভ্যাটমুক্ত বিল দুবার বসল।');
 
-        foreach (['pos.stamp_cards', 'pos.happy_hours', 'pos.markdowns', 'pos.cashback', 'pos.feedback', 'pos.memberships', 'pos.cash_variance'] as $route) {
+        foreach (['pos.stamp_cards', 'pos.happy_hours', 'pos.markdowns', 'pos.cashback', 'pos.feedback', 'pos.memberships', 'pos.cash_variance', 'pos.layaway', 'pos.preorders', 'pos.tax_free', 'pos.e_receipts'] as $route) {
             $this->get(route($route))->assertOk();
         }
         $this->get(route('pos.stamp_cards'))->assertSee(RetailDemoSeeder::MARK);

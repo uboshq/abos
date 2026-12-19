@@ -104,6 +104,20 @@ final class FormBranchPin
      * নতুন দরজা দুই তালিকার কোনোটায় না থাকলে সেই দাবি লাল হয়।
      */
     public const CREATE_DOORS = [
+        'promotion.points.liability.true_up', // ⭐ পয়েন্টের দায় মেলানো (IFRS 15, ২১৬৩) — ভাউচার বসায় (CO, ba4, ১৯ ডিসেম্বর ২০২৬)
+        // ⭐ CRM (Architecture red ba4, CO, ১৯ ডিসেম্বর ২০২৬) — শাখার সারি লেখে, তাই ফর্মটা যে শাখায় ভরা সেখানেই বসুক
+        'crm.bulk.apply',                     // বাছা সারিগুলোয় একসাথে বদল (মালিক, ধাপ, ট্যাগ)
+        'crm.calendar.make',                  // ক্যালেন্ডারের নতুন ঘটনা
+        'crm.crosssell.task',                 // ক্রস-সেলের ধারণা থেকে নতুন কাজ
+        'crm.doc.share',                      // নতুন ভাগ-করা নথি (ফাইলসহ)
+        'crm.duplicates.dismiss',             // "একই নয়" — জোড়া খাতায় লেখা
+        'crm.email.send',                     // গ্রাহককে মেইল — পাঠানো মেইলের সারি
+        'crm.forecast.call',                  // পূর্বাভাসে নিজের ডাক
+        'crm.forecast.lock',                  // পূর্বাভাসের শেষ অঙ্ক তালা দেওয়া
+        'crm.goal.set',                       // কর্মীর লক্ষ্য
+        'crm.team.add',                       // সুযোগের দলে নতুন সদস্য
+        // Digital Commerce (Architecture red ba4, CO, 20 Dec 2026) - a new card settlement paper in the working branch, and it posts money
+        'commerce.payment.submit',            // gateway settlement: receipts to bank, fee, refunds (CardSettlements::submit, branch_id = working branch)
         'sales.pos.checkout',                 // কাউন্টারের বিক্রি — বিল, মাল বেরোনো, টিলে টাকা
         'sales.pos.park',                     // কাউন্টারের বিল তুলে রাখা — খসড়া বিল
         'sales.pos.return',                   // কাউন্টারে ফেরত — ফেরতের কাগজ আর টিল থেকে টাকা
@@ -112,6 +126,7 @@ final class FormBranchPin
         'service.costs.book',                 // ⭐ সার্ভিস ফাঁক ২০৭–২০৮ — বাইরের মেরামত আর কমিশনের খসড়া পেমেন্ট
         'inventory.stock.opening.cart',       // অনেক পণ্যের প্রারম্ভিক মজুদ — মজুদ আর খাতার সারি
         'inventory.stock.opening.scan',       // ⭐ স্ক্যান করে প্রারম্ভিক মজুদ (IMEI/সিরিয়াল) — মজুদ, নম্বর আর খাতার সারি (১৪ ডিসেম্বর ২০২৬)
+        'pos.gift_cards.breakage',            // ⭐ মেয়াদ-ফুরানো কার্ডের দায় আয়ে — টাকার ভাউচার খোলার শাখায় (CO, ba4 ২০ ডিসেম্বর ২০২৬)
         'pos.gift_cards.sell',                // ⭐ উপহার কার্ড বেচা — টাকা এই শাখার ক্যাশে/ব্যাংকে, কার্ডের দেনা (abos-64, fc20)
         'pos.store_credit.give',              // ⭐ স্টোর ক্রেডিট দেওয়া — গ্রাহকের নামে দেনা, এই শাখায় (abos-64, fc20)
         'executive.dayclose.close',           // ⭐ দেখা দিনটা বন্ধ — গোনা নগদ আর ফারাক সেই শাখার দিনে; অন্য ট্যাবে শাখা বদলালে ভুল শাখার দিন বন্ধ হত (fc20)

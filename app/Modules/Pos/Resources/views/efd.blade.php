@@ -53,7 +53,6 @@
 
     <div class="space-y-4" data-efd-link>
         <div>
-            <h1 data-page-title class="text-xl font-semibold">{{ __('pos::menu.efd_link') }}</h1>
             <p class="text-sm text-(--color-ink-muted)">{{ __('pos::efd.lead') }}</p>
         </div>
 

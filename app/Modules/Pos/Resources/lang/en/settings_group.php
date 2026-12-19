@@ -10,4 +10,5 @@ return [
     'labels' => 'Barcode labels',
     'display' => 'Customer-facing display',
     'look' => 'Counter look',
+    'gift' => 'Gift cards',
 ];

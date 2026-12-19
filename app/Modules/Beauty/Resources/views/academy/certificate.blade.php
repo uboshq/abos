@@ -5,6 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ __('beauty::academy.certificate') }} {{ $enrolment->certificate_no }}</title>
+    <x-view-transition-quiet />
     @vite(['resources/css/base.css', 'resources/css/app.css'])
 </head>
 <body class="bg-(--color-surface-card) text-(--color-ink)" data-academy-certificate>

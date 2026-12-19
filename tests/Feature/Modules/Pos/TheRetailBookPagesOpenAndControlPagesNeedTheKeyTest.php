@@ -32,7 +32,9 @@ final class TheRetailBookPagesOpenAndControlPagesNeedTheKeyTest extends TestCase
 
     /** নিয়ন্ত্রণের পাতা — `pos.settings.manage` লাগে */
     private const CONTROL = ['pos.void_audit', 'pos.cash_variance', 'pos.cashiers', 'pos.manager_override',
-        'pos.loss_prevention', 'pos.kinds', 'pos.emi_plans'];
+        'pos.loss_prevention', 'pos.kinds', 'pos.emi_plans',
+        // ⓘ স্টোর ক্রেডিট দেওয়ার পাতা — টাকার দায় খোলে, তাই নিয়ন্ত্রণের চাবি (টেস্ট-ফাঁক খোঁজা, ২০ ডিসেম্বর ২০২৬)
+        'pos.store_credit.create'];
 
     private Company $company;
 

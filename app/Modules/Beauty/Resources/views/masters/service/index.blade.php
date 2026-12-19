@@ -18,7 +18,8 @@
         ])]);
     $columns = [
         ['key' => 'code', 'label' => __('beauty::master.service.code'), 'width' => '7rem'],
-        ['key' => 'name', 'label' => __('beauty::master.service.name'), 'width' => '16rem', 'render' => fn ($s) => new HtmlString(
+        // ⓘ সর্বমোট = কয়টা সেবা (পুরো ছাঁকা তালিকা) — দামের যোগ অর্থহীন, তাই দামের ঘরে কিছু নয়
+        ['key' => 'name', 'label' => __('beauty::master.service.name'), 'width' => '16rem', 'total' => 'shown', 'render' => fn ($s) => new HtmlString(
             '<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('beauty.service.edit', $s->public_id)).'">'.e($bn && $s->name_bn ? $s->name_bn : $s->name_en).'</a>'
             .($bn && $s->name_bn ? ' <span class="text-(--color-ink-muted)">'.e($s->name_en).'</span>' : ''))],
         ['key' => 'category', 'label' => __('beauty::master.service.category'), 'width' => '9rem', 'render' => fn ($s) => $bn && $cats->get($s->category_id)?->name_bn ? $cats->get($s->category_id)->name_bn : $cats->get($s->category_id)?->name_en],
@@ -53,7 +54,7 @@
             </x-ui.toolbar>
         </form>
         <x-ui.table :empty="$q !== '' ? __('core.empty.no_results') : __('beauty::master.service.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
-            :row-menu="$rowMenu" />
+            :grand="['name' => __('beauty::master.service.count', ['n' => $rows->total()])]" :row-menu="$rowMenu" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" />
         <x-ui.pager :rows="$rows" />
     </div>
