@@ -15,6 +15,7 @@ final class PlacedLine
      * @param  list<int>  $resourceIds
      * @param  list<int>  $proCells  কর্মীর ধরা ঘর (অপেক্ষার টুকরো বাদ — তখন কর্মী অন্য গ্রাহক নিতে পারেন)
      * @param  list<int>  $resourceCells  রিসোর্সের ধরা ঘর (পুরো সময়)
+     * @param  array<string, true>  $sharedCells  "resId:cell" — দলের আরেক অতিথি আগেই ধরেছেন (কাপল রুম), আবার লেখা হয় না
      */
     public function __construct(
         public readonly int $serviceId,
@@ -27,5 +28,6 @@ final class PlacedLine
         public readonly string $price,
         public readonly array $proCells,
         public readonly array $resourceCells,
+        public readonly array $sharedCells = [],
     ) {}
 }

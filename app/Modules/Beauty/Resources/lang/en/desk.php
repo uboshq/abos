@@ -43,5 +43,15 @@ return [
         'saved' => ':n bookings made.',
         'saved_some' => ':n of :of bookings made. No free time on: :days - please arrange these by hand.',
     ],
+    'group' => [
+        'title' => 'Guests coming together (group or couple)',
+        'hint' => 'Others arriving at the same time - each with their own service and staff. Booked only if everyone fits.',
+        'same_room' => 'Everyone in one room (couple / spa room)',
+        'guest_of' => 'Group guest: :name',
+        'no_repeat' => 'A group booking cannot also repeat - book the group first.',
+        'saved' => 'Group booking made for :n guests.',
+        'taken' => 'No staff or chair free for the whole group at this time - try another time.',
+        'no_room' => 'No room free for everyone together at this time - try another time or untick "one room".',
+    ],
     'reminder_sms' => 'Reminder: your booking at :branch on :when. Please let us know if you cannot come.',
 ];

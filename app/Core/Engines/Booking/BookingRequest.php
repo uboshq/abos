@@ -27,5 +27,6 @@ final class BookingRequest
         public readonly ?int $createdBy = null,
         public readonly ?string $notes = null,
         public readonly ?CarbonImmutable $holdUntil = null,
+        public readonly ?string $groupKey = null,
     ) {}
 }
