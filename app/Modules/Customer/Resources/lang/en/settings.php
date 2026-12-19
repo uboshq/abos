@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 return [
+    'dealer_screens' => 'Dealer screens (dealer list, bindings, field force)',
     'require_bn_name' => 'Bangla name required for customers',
     'credit_limit_enabled' => 'Credit limit',
     'block_over_limit' => 'Block confirming a bill over the limit',
