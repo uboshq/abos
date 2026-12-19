@@ -38,14 +38,30 @@ final class MenuCardController implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $cards = MenuCard::query()->inReach()->withCount('items')->orderBy('sort')->orderBy('code')->get();
+        $q = trim((string) $request->query('q', ''));
+        $branches = RestaurantBranch::reachable();
+        // ⭐ ABOS-এর তালিকার ছাঁচ — শাখা, পথ, চালু ধরে গোনা ছাঁকনি ([[Panel::of()]]); নাগালের দেয়াল (`inReach`) base-এ
+        $set = new \App\Core\ListFilter\FilterSet([
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('branch', __('restaurant::cards.branch'), ['all' => __('restaurant::cards.all_branches')] + $branches->mapWithKeys(fn ($b) => [(string) $b->id => $b->name()])->all(),
+                'branch_id', 'teal', '🏬', fn ($w, string $v) => $v === 'all' ? $w->whereNull('branch_id') : $w->where('branch_id', (int) $v)),
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('channel', __('restaurant::cards.channel'), collect(MenuCard::CHANNELS)->mapWithKeys(fn ($c) => [$c => __('restaurant::cards.channel_'.$c)])->all(), 'channel', 'blue', '◆'),
+            \App\Modules\Restaurant\Support\RestaurantLists::yesNo('active', __('restaurant::cards.active'), 'is_active'),
+        ]);
+        $base = fn () => MenuCard::query()->inReach()
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('code', 'like', '%'.$q.'%')->orWhere('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%')));
+        $query = $base()->withCount('items');
+        $set->apply($query, $request);
+        $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($query, $request, ['code' => fn ($w) => $w->orderBy('sort')->orderBy('code'), 'name' => fn ($w) => $w->orderBy('name_en'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
+        $cards = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
         $now = now();
 
         return view('restaurant::cards.index', [
             'menu' => $this->menu->forUser($request->user()),
             'cards' => $cards,
-            'openNow' => $cards->filter(fn (MenuCard $c) => $c->isOpenAt($now))->pluck('id')->all(),
-            'branches' => RestaurantBranch::reachable(),
+            'sort' => $sort,
+            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
+            'openNow' => $cards->getCollection()->filter(fn (MenuCard $c) => $c->isOpenAt($now))->pluck('id')->all(),
+            'branches' => $branches,
             'channels' => MenuCard::CHANNELS,
             'canManage' => (bool) $request->user()?->can('restaurant.card.manage'),
         ]);
@@ -55,11 +71,25 @@ final class MenuCardController implements HasMiddleware
     {
         $row = MenuCard::query()->inReach()->findOrFail($card);
 
+        $q = trim((string) $request->query('q', ''));
+        $sections = MenuCardItem::query()->where('menu_card_id', $row->id)->whereNotNull('section')->distinct()->orderBy('section')->pluck('section')->all();
+        // ⭐ কার্ডের পদ — ABOS-এর তালিকার ছাঁচ: অংশ আর "পাওয়া যায়" ধরে গোনা ছাঁকনি ([[Panel::of()]])
+        $set = new \App\Core\ListFilter\FilterSet([
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('section', __('restaurant::cards.section'), array_combine($sections, $sections) ?: [], 'section', 'teal', '▦'),
+            \App\Modules\Restaurant\Support\RestaurantLists::yesNo('available', __('restaurant::cards.available'), 'is_available'),
+        ]);
+        $base = fn () => MenuCardItem::query()->where('menu_card_id', $row->id)
+            ->when($q !== '', fn ($w) => $w->whereHas('product', fn ($p) => $p->where('code', 'like', '%'.$q.'%')->orWhere('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%')));
+        $items = $base()->with('product');
+        $set->apply($items, $request);
+        $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($items, $request, ['code' => fn ($w) => $w->orderBy('section')->orderBy('sort')->orderBy('id'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
+
         return view('restaurant::cards.show', [
             'menu' => $this->menu->forUser($request->user()),
             'card' => $row,
-            'items' => MenuCardItem::query()->where('menu_card_id', $row->id)->with('product')
-                ->orderBy('section')->orderBy('sort')->orderBy('id')->get(),
+            'sort' => $sort,
+            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
+            'items' => $items->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'products' => Product::query()->active()->orderBy('code')->limit(800)->get(['id', 'code', 'name_en', 'name_bn', 'sale_price']),
             'canManage' => (bool) $request->user()?->can('restaurant.card.manage'),
             'canServe' => (bool) $request->user()?->can('restaurant.order.manage'),

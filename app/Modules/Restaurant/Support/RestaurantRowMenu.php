@@ -116,6 +116,56 @@ final class RestaurantRowMenu
         return $items;
     }
 
+    /** @return list<array<string, mixed>> এক অপচয় — পণ্যের পাতা, ইতিহাস; লেখা হয়ে গেলে খাতায় গেছে, তাই বদল নেই */
+    public static function wastage(object $w): array
+    {
+        $items = [RowMenu::head((string) $w->waste_no, (string) ($w->product?->name() ?? '')), ...self::look(null, (string) $w->waste_no)];
+        if ($w->product && \Illuminate\Support\Facades\Route::has('inventory.product.show')) {
+            $items[] = ['label' => (string) $w->product->name(), 'icon' => 'eye', 'url' => route('inventory.product.show', $w->product->id), 'peek' => false];
+        }
+
+        return $items;
+    }
+
+    /** @return list<array<string, mixed>> এক টেবিল — পরিষ্কার হলো (পরিষ্কারের অপেক্ষায় থাকলে), ইতিহাস; বদল সারির ঘরেই */
+    public static function table(object $t, string $state): array
+    {
+        $items = [RowMenu::head((string) $t->code, __('restaurant::tables.state_'.$state)), ...self::look(null, (string) $t->code)];
+        $items[] = RowMenu::group('work');
+        $items[] = self::post(__('restaurant::tables.mark_cleaned'), 'check', route('restaurant.table.cleaned', $t->id),
+            $state === 'cleaning' ? null : __('restaurant::rowmenu.why_state'));
+
+        return $items;
+    }
+
+    /** @return list<array<string, mixed>> এক মেনু কার্ড — খুলুন (পদ), ইতিহাস; কার্ডের ঘর বদল সারিতেই */
+    public static function card(object $c): array
+    {
+        return [RowMenu::head((string) $c->code, $c->name()), ...self::look(route('restaurant.card.show', $c->id), (string) $c->code)];
+    }
+
+    /** @return list<array<string, mixed>> কার্ডের এক পদ — শেষ/আবার আছে, সরানো, ইতিহাস; অংশ আর দাম বদল সারিতেই */
+    public static function cardItem(object $i, bool $canManage, bool $canServe): array
+    {
+        $name = (string) ($i->product?->name() ?? '');
+        $items = [RowMenu::head($name, (string) $i->section), ...self::look(null, $name)];
+        $items[] = RowMenu::group('work');
+        $items[] = self::post($i->is_available ? __('restaurant::cards.mark_sold_out') : __('restaurant::cards.mark_back_on'), $i->is_available ? 'pause' : 'play',
+            route('restaurant.card.item.availability', $i->id), $canServe ? null : __('core.row_menu.why_no_key'));
+        $items[] = ['label' => __('restaurant::cards.remove'), 'icon' => 'trash', 'tone' => 'danger', 'method' => 'delete', 'url' => route('restaurant.card.item.remove', $i->id),
+            'confirm' => __('restaurant::rowmenu.sure'), 'off' => $canManage ? null : __('core.row_menu.why_no_key')];
+
+        return $items;
+    }
+
+    /** @return list<array<string, mixed>> কার্ডের পাতার মাথার "⋯" — সব কার্ড, অর্ডার, ইতিহাস */
+    public static function cardMore(object $c): array
+    {
+        return [['label' => __('restaurant::cards.back'), 'icon' => 'list', 'url' => route('restaurant.card.index'), 'peek' => false],
+            ['label' => __('restaurant::menu.orders'), 'icon' => 'receipt', 'url' => route('restaurant.order.index'), 'peek' => false],
+            ...self::look(null, (string) $c->code)];
+    }
+
     /** @return list<array<string, mixed>> দেখা ভাগ — দেখুন, প্রিভিউ, ইতিহাস (নাম/নম্বর দিয়ে খোঁজা অডিট) */
     private static function look(?string $url, string $historyQ): array
     {
