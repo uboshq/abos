@@ -2753,5 +2753,13 @@ return [
         ['day' => 0, 'do' => 'expense', 'head' => 'tea', 'amount' => '450', 'note' => 'Tea and snacks'],
         ['day' => 0, 'do' => 'expense', 'head' => 'salary', 'amount' => '38000', 'note' => 'Staff salary advance'],
         ['day' => 0, 'do' => 'expense', 'head' => 'internet', 'amount' => '1500', 'note' => 'Broadband bill'],
+        // ⓘ ফেরত (CO, ২০ ডিসেম্বর ২০২৬: বিক্রি ফেরতের তালিকা খালি) — শেষে যোগ, আগের সারির ক্রম যেমন ছিল (story[439]-এর বিক্রি থেকে)
+        ['day' => 0, 'do' => 'return', 'of' => 439, 'lines' => [['PH-AMLO5', 2]], 'note' => 'Doctor changed the medicine - two sealed strips back'],
+    ],
+
+    // ⓘ ফার্মেসির নিজের তালিকা (জেনেরিক, শ্রেণি, ডোজের ধরন, শক্তি, প্রস্তুতকারক, ডাক্তার) আর কাউন্টারের পাতা (অফার, সদস্যপদ, শিফট…)
+    'extras' => [
+        App\Modules\Sales\Demo\PharmacyDemoStep::class,
+        App\Modules\Pos\Demo\RetailDemoStep::class,
     ],
 ];
