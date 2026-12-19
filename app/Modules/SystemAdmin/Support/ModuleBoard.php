@@ -54,7 +54,8 @@ final class ModuleBoard
     /** @return list<array{key: string, label: string, codes: list<string>}> */
     public function groups(): array
     {
-        $known = array_keys($this->registry->all());
+        // ⓘ এই সংস্করণে মেনু ছাড়া চলা মডিউল (`nav.headless_in`, Managio-তে প্রমোশন) তালিকায় নেই — বন্ধ করলে কাউন্টারের অফার থামত
+        $known = array_keys(array_filter($this->registry->all(), fn ($module): bool => ! $module->isHeadless()));
         $groups = array_map(fn (array $codes) => array_values(array_intersect($codes, $known)), self::GROUPS);
         $groups['base'] = [...$groups['base'], ...array_values(array_diff($known, array_merge(...array_values(self::GROUPS))))];
 

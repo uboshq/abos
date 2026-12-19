@@ -72,6 +72,9 @@ final class RefuseSwitchedOffScreens
     /** @var array<string, string> উপসর্গ => গ্রুপের সুইচের কী — কেবল যে উপসর্গ একটাই গ্রুপ দাবি করে */
     private array $groupOf = [];
 
+    /** @var array<string, string> উপসর্গ => সারির পাশের শর্তের কী (`needs_setting`) — কেবল যে উপসর্গের সব দাবিদার একই শর্ত বলে */
+    private array $needsOf = [];
+
     public function __construct(
         private readonly ModuleRegistry $registry,
         private readonly SettingsService $settings,
@@ -429,6 +432,12 @@ final class RefuseSwitchedOffScreens
             return $groupKey;
         }
 
+        // ⭐ সারির পাশের শর্ত (`needs_setting`) — মেনুর বাইরের রুটও (`…store`) সেই সারির সাথে বন্ধ
+        $needs = $this->longest($this->needsOf, $scoped);
+        if ($needs !== null && ! $this->settings->get($needs, true)) {
+            return $needs;
+        }
+
         return $this->longest($this->prefixes, $scoped);
     }
 
@@ -438,7 +447,7 @@ final class RefuseSwitchedOffScreens
      * "পুরো চালু" = তার গ্রুপ চালু **এবং** সারির নিজের সুইচ চালু —
      * [[MenuSwitches::itemIsOn()]]-এর ক্রমেই (ec, Core লাইন-নিরীক্ষা, ১৫ অক্টোবর ২০২৬)।
      *
-     * @param  list<array{setting: string, group: string}>  $entries
+     * @param  list<array{setting: string, group: string, needs?: string|null}>  $entries
      */
     private function offKeyUnlessOneIsOn(array $entries): ?string
     {
@@ -448,6 +457,8 @@ final class RefuseSwitchedOffScreens
             $off = match (true) {
                 ! $this->settings->get($entry['group'], true) => $entry['group'],
                 ! $this->settings->get($entry['setting'], true) => $entry['setting'],
+                // ⭐ সারির পাশের শর্ত ([[MenuSwitches::itemIsOn()]]-এর একই ক্রম)
+                ($entry['needs'] ?? null) !== null && ! $this->settings->get((string) $entry['needs'], true) => (string) $entry['needs'],
                 default => null,
             };
 
@@ -513,6 +524,7 @@ final class RefuseSwitchedOffScreens
 
         /** @var array<string, array<string, true>> উপসর্গ => যে সারির সুইচগুলো দাবি করে */
         $itemClaims = [];
+        $needClaims = [];
 
         /*
          * ⓘ মালিকের নিজের সারি — অন্য মডিউলের অতিথি সারি (`'from'`) একই পর্দা দেখালে সুইচ মালিকেরটাই (fc20, abos-64)।
@@ -603,8 +615,11 @@ final class RefuseSwitchedOffScreens
                      *    শেষে বিন্দু)। "সরাসরি মাল গ্রহণ" এখন তালিকা খোলে (purchase.bill.index?channel=direct), অথচ কাউন্টারটা
                      *    purchase.direct.* — সুইচ বন্ধ করলে কাউন্টার ঠিকানা লিখে খুলে যাচ্ছিল (fc20, SwitchedOffScreensTest)।
                      */
+                    $needs = isset($item['needs_setting']) ? (string) $item['needs_setting'] : null;
+
                     foreach ((array) ($item['also_closes'] ?? []) as $prefix) {
                         $itemClaims[(string) $prefix][$setting] = true;
+                        $needClaims[(string) $prefix][$needs ?? ''] = true;
                     }
 
                     if ($params !== []) {
@@ -613,15 +628,18 @@ final class RefuseSwitchedOffScreens
                             'params' => $params,
                             'setting' => $setting,
                             'group' => $groupKey,
+                            'needs' => $needs,
                         ];
 
                         continue;
                     }
 
-                    $this->plain[$item['route']][] = ['setting' => $setting, 'group' => $groupKey];
+                    $this->plain[$item['route']][] = ['setting' => $setting, 'group' => $groupKey, 'needs' => $needs];
 
                     foreach ($claims as $prefix) {
                         $itemClaims[$prefix][$setting] = true;
+                        // ⓘ শর্তহীন সারিও দাবি করে ('') — একই উপসর্গে শর্তহীন সারি থাকলে উপসর্গটা কারো শর্তে বন্ধ হয় না
+                        $needClaims[$prefix][$needs ?? ''] = true;
                     }
                 }
             }
@@ -646,6 +664,7 @@ final class RefuseSwitchedOffScreens
          */
         $this->groupOf = $this->onlyOneClaimer($groupClaims);
         $this->prefixes = $this->onlyOneClaimer($itemClaims);
+        $this->needsOf = array_filter($this->onlyOneClaimer($needClaims), fn (string $key): bool => $key !== '');
     }
 
     /**

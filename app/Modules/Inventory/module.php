@@ -100,7 +100,7 @@ return [
             ['label' => 'inventory::label.title', 'icon' => 'printer', 'route' => 'inventory.label.index',
                 'permission' => 'inventory.product.view'],
 
-            ['label' => 'inventory::menu.warehouses', 'icon' => 'building', 'route' => 'inventory.warehouse.index', 'permission' => 'inventory.warehouse.view'],
+            ['label' => 'inventory::menu.warehouses', 'icon' => 'building', 'route' => 'inventory.warehouse.index', 'permission' => 'inventory.warehouse.view', 'needs_setting' => 'inventory.full_process'],
 
             /*
              * রেসিপি — মাস্টারে, লেনদেনে নয়।
@@ -136,7 +136,9 @@ return [
              */
             ['label' => 'inventory::menu.goods_receipt', 'icon' => 'inbox', 'from' => 'purchase',
                 'route' => 'purchase.receipt.index', 'permission' => 'purchase.receipt.view',
-                'setting' => 'purchase.screen_receipts'],
+                'setting' => 'purchase.screen_receipts',
+                // ⓘ অতিথি সারি — দরজা ক্রয়ের, তাই পূর্ণ মজুদ পদ্ধতি বন্ধে কেবল মেনু থেকে সরে (Managio, [[StockProcess]])
+                'shown_when' => [\App\Modules\Inventory\Support\StockProcess::class, 'full']],
 
             /*
              * বসানোর সারিটা মজুদের **ঠিক আগে** — মালিকের সিদ্ধান্ত,
@@ -158,7 +160,7 @@ return [
              * কম দেখায় আর লোকে ভাবেন মাল আসেনি।
              */
             ['label' => 'inventory::menu.placement', 'icon' => 'grid', 'route' => 'inventory.stock.placement',
-                'permission' => 'inventory.stock.place',
+                'permission' => 'inventory.stock.place', 'needs_setting' => 'inventory.full_process',
 
                 /*
                  * ⭐ কয়টা কাগজের মাল বসানোর অপেক্ষায় — সারিতেই লেখা।
@@ -170,7 +172,8 @@ return [
                  */
                 'count' => GoodsWaitingToBePlaced::class],
             ['label' => 'inventory::menu.stock', 'icon' => 'columns', 'route' => 'inventory.stock.index', 'permission' => 'inventory.stock.view'],
-            ['label' => 'inventory::menu.adjust', 'icon' => 'edit', 'route' => 'inventory.stock.adjust', 'permission' => 'inventory.stock.adjust'],
+            // ⓘ Managio-তে নাম "মজুদ সমন্বয়" — গণনা আলাদা সারিতে (মালিক, ২০ ডিসেম্বর ২০২৬)
+            ['label' => config('abos.edition') === 'managio' ? 'inventory::menu.adjust_shop' : 'inventory::menu.adjust', 'icon' => 'edit', 'route' => 'inventory.stock.adjust', 'permission' => 'inventory.stock.adjust'],
 
             /*
              * সমন্বয়ের পাশে, কিন্তু আলাদা সারি।
@@ -179,7 +182,7 @@ return [
              * ইস্যু মানে "জেনেশুনে দিয়ে দিলাম"। এক সারিতে রাখলে
              * আপ্যায়নের বিস্কুট মজুদ ঘাটতির রিপোর্টে গিয়ে বসত।
              */
-            ['label' => 'inventory::menu.issue', 'icon' => 'outbox', 'route' => 'inventory.stock.issue', 'permission' => 'inventory.stock.adjust'],
+            ['label' => 'inventory::menu.issue', 'icon' => 'outbox', 'route' => 'inventory.stock.issue', 'permission' => 'inventory.stock.adjust', 'needs_setting' => 'inventory.full_process'],
             ['label' => 'inventory::menu.opening', 'icon' => 'plus', 'route' => 'inventory.stock.opening', 'permission' => 'inventory.stock.opening'],
 
             /*
@@ -188,8 +191,10 @@ return [
              * ⓘ দুইটাই শুরুর দিকের কাজ, কিন্তু প্রশ্ন আলাদা: খোলা মজুদ
              * বলে *"তাকে কত ছিল"*, আর এটা বলে *"সেগুলো কোন লটের"*।
              */
-            ['label' => 'inventory::menu.lot_assign', 'icon' => 'attachment', 'route' => 'inventory.stock.lot', 'permission' => 'inventory.stock.lot'],
-            ['label' => 'inventory::menu.transfers', 'icon' => 'swap', 'route' => 'inventory.transfer.index', 'permission' => 'inventory.transfer.view'],
+            ['label' => 'inventory::menu.lot_assign', 'icon' => 'attachment', 'route' => 'inventory.stock.lot', 'permission' => 'inventory.stock.lot', 'needs_setting' => 'inventory.full_process'],
+            // ⓘ এক শাখার দোকানে স্থানান্তরের জায়গা নেই — কেবল মেনু থেকে সরে ([[StockProcess::fullOrManyBranches()]])
+            ['label' => 'inventory::menu.transfers', 'icon' => 'swap', 'route' => 'inventory.transfer.index', 'permission' => 'inventory.transfer.view',
+                'shown_when' => [\App\Modules\Inventory\Support\StockProcess::class, 'fullOrManyBranches']],
 
             /*
              * ⭐ মাল গোনা — ২৪ সেপ্টেম্বর ২০২৬।
@@ -207,7 +212,7 @@ return [
              * দুইটাতেই দেখা আর মেনে নেওয়া আলাদা হাতে।
              */
             ['label' => 'inventory::menu.quality', 'icon' => 'eye', 'route' => 'inventory.qc.index',
-                'permission' => 'inventory.qc.view'],
+                'permission' => 'inventory.qc.view', 'needs_setting' => 'inventory.full_process'],
 
             /*
              * ⭐ সিরিয়াল নম্বর — ২৪ সেপ্টেম্বর ২০২৬।
@@ -232,24 +237,24 @@ return [
             ['label' => 'inventory::menu.stock_summary', 'icon' => 'scale', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'stock-summary'], 'permission' => 'inventory.report'],
             ['label' => 'inventory::menu.stock_value', 'icon' => 'scale', 'route' => 'inventory.report.show',
-                'route_params' => ['slug' => 'stock-value'], 'permission' => 'inventory.report'],
+                'route_params' => ['slug' => 'stock-value'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
             // ⭐ মজুদের অবস্থা ও চলাচল — রিপোর্ট সেন্টার ধাপ ৩ ([[InventoryAnalysisReports]])
             ['label' => 'inventory::stockview.position', 'icon' => 'scale', 'route' => 'inventory.report.show',
-                'route_params' => ['slug' => 'stock-position'], 'permission' => 'inventory.report'],
+                'route_params' => ['slug' => 'stock-position'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
             ['label' => 'inventory::stockview.movement', 'icon' => 'list', 'route' => 'inventory.report.show',
-                'route_params' => ['slug' => 'movement-summary'], 'permission' => 'inventory.report'],
+                'route_params' => ['slug' => 'movement-summary'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
             // ⭐ মাসওয়ারি মাল আসা-যাওয়া — মালিক, ১ অক্টোবর ২০২৬: "ekhoni lagbe"
             ['label' => 'inventory::stockview.monthly', 'icon' => 'list', 'route' => 'inventory.report.show',
-                'route_params' => ['slug' => 'monthly-movement'], 'permission' => 'inventory.report'],
+                'route_params' => ['slug' => 'monthly-movement'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
             // ⭐ গণনা বনাম খাতা — রিপোর্ট সেন্টার ধাপ ৬ ([[InventoryControlReports]])
             ['label' => 'inventory::control.count_vs_book', 'icon' => 'scale', 'route' => 'inventory.report.show',
-                'route_params' => ['slug' => 'count-vs-book'], 'permission' => 'inventory.report'],
+                'route_params' => ['slug' => 'count-vs-book'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
             // ⭐ মজুদের সতর্কতা — রিপোর্ট সেন্টার ধাপ ৪ ([[InventoryControlReports]])
             ['label' => 'inventory::control.stock_alerts', 'icon' => 'alert-triangle', 'route' => 'inventory.report.show',
-                'route_params' => ['slug' => 'stock-alerts'], 'permission' => 'inventory.report'],
+                'route_params' => ['slug' => 'stock-alerts'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
             // ⭐ ধীর ও অচল মাল — রিপোর্ট সেন্টার ধাপ ৪ ([[InventoryControlReports]])
             ['label' => 'inventory::control.slow_dead', 'icon' => 'clock', 'route' => 'inventory.report.show',
@@ -257,11 +262,12 @@ return [
 
             // ⭐ লটের গতিপথ — রিপোর্ট সেন্টার ধাপ ৪ ([[InventoryControlReports]])
             ['label' => 'inventory::control.lot_trace', 'icon' => 'list', 'route' => 'inventory.report.show',
-                'route_params' => ['slug' => 'lot-trace'], 'permission' => 'inventory.report'],
+                'route_params' => ['slug' => 'lot-trace'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
             /* ⭐ গুদামভিত্তিক মজুদ ও সমন্বয়ের ইতিহাস — ২১ সেপ্টেম্বর ২০২৬ */
             ['label' => 'inventory::menu.stock_by_warehouse', 'icon' => 'building', 'route' => 'inventory.report.show',
-                'route_params' => ['slug' => 'stock-by-warehouse'], 'permission' => 'inventory.report'],
+                'route_params' => ['slug' => 'stock-by-warehouse'], 'permission' => 'inventory.report',
+                'shown_when' => [\App\Modules\Inventory\Support\StockProcess::class, 'fullOrManyBranches']],
             ['label' => 'inventory::menu.adjustments', 'icon' => 'clock', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'adjustments'], 'permission' => 'inventory.report'],
             /*
@@ -282,14 +288,14 @@ return [
                 'route_params' => ['slug' => 'replenishment'], 'permission' => 'inventory.report'],
 
             ['label' => 'inventory::menu.reserved_report', 'icon' => 'lock', 'route' => 'inventory.report.show',
-                'route_params' => ['slug' => 'reserved'], 'permission' => 'inventory.report'],
+                'route_params' => ['slug' => 'reserved'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
             ['label' => 'inventory::menu.hold_report', 'icon' => 'lock', 'route' => 'inventory.report.show',
-                'route_params' => ['slug' => 'hold'], 'permission' => 'inventory.report'],
+                'route_params' => ['slug' => 'hold'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
             // মরা · ধীর · দ্রুত চলা মাল — ড্যাশবোর্ডের সংখ্যার ড্রিল-ডাউন
             ['label' => 'inventory::menu.stock_movement', 'icon' => 'share', 'route' => 'inventory.stock.movement',
-                'permission' => 'inventory.report'],
+                'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
             // স্টকের বয়স — কোন বাকেটে কত টাকা আটকে
             ['label' => 'inventory::menu.stock_age', 'icon' => 'clock', 'route' => 'inventory.stock.age',
@@ -944,6 +950,17 @@ return [
             'label' => 'inventory::settings.lots_always',
             'type' => 'boolean',
             // ⭐ লট বাধ্যতামূলক কেবল ডিপো/ডিস্ট্রিবিউশনে (ABOS/আদি); Managio-র দোকানে পণ্য নিজে বাছে (মালিক, ১৯ ডিসেম্বর ২০২৬)
+            'default' => config('abos.edition') !== 'managio',
+            'group' => 'entry',
+        ],
+        [
+            /*
+             * ⭐ পূর্ণ মজুদ পদ্ধতি — Managio-র ছাঁটা মেনু (মালিক, ২০ ডিসেম্বর ২০২৬, [[StockProcess]])। বন্ধ থাকলে গুদাম, তাকে বসানো, মাল
+             *   বের করা, লট বসানো, মান যাচাই আর গুদামের রিপোর্টগুলো সরে (দরজাও ৪০৪), আর সরাসরি ক্রয়ের মাল সোজা বিক্রয়যোগ্য ঘরে নামে।
+             */
+            'key' => 'inventory.full_process',
+            'label' => 'inventory::settings.full_process',
+            'type' => 'boolean',
             'default' => config('abos.edition') !== 'managio',
             'group' => 'entry',
         ],

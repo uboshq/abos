@@ -33,6 +33,7 @@ return [
      */
     'expense' => 'খরচ',
     'journal' => 'জাবেদা',
+    'contra_shop' => 'ব্যাংক জমা ও টাকা স্থানান্তর',
     'contra' => 'কন্ট্রা',
     'money_custody' => 'টাকা ও হেফাজত',
     'money_transfer' => 'টাকা হস্তান্তর',

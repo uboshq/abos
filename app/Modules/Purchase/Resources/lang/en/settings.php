@@ -21,6 +21,7 @@ return [
     'design_bill_standard' => 'Plain (the old paper)',
     'paper_order' => 'Paper for the purchase order',
     'paper_receipt' => 'Paper for the goods receipt',
+    'full_process' => 'Full purchase process (requisitions, RFQs, contracts, orders and every report)',
     'screen_requisitions' => 'Show the purchase requisition screen',
     'screen_contracts' => 'Show the purchase contract screen',
     'vat_enabled' => 'VAT on purchases (off: no VAT box, and the server takes no VAT)',

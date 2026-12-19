@@ -202,7 +202,7 @@
                 @endif
                 <tr class="font-bold" data-labour-total><td colspan="4" class="text-end">{{ __('supplier::labour.day_total') }}</td><td class="num">{{ $m($lab['total']) }}</td></tr>
                 <tr class="font-semibold" data-labour-payable><td colspan="4" class="text-end">
-                    @if (\Illuminate\Support\Facades\Route::has('finance.carrier_labour.index') && auth()->user()?->can('finance.expense.view'))
+                    @if (\Illuminate\Support\Facades\Route::has('finance.carrier_labour.index') && auth()->user()?->can('finance.expense.view') && ! app(\App\Http\Middleware\RefuseSwitchedOffScreens::class)->refuses('finance.carrier_labour.index', ['tab' => 'labour']))
                         <a href="{{ route('finance.carrier_labour.index', ['tab' => 'labour']) }}" class="text-(--color-brand-600) underline-offset-2 hover:underline" data-labour-payable-link>{{ __('supplier::labour.day_payable') }}</a>
                     @else
                         {{ __('supplier::labour.day_payable') }}

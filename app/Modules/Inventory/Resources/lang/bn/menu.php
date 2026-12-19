@@ -16,6 +16,7 @@ return [
      */
     'goods_receipt' => 'মাল গ্রহণ',
     'placement' => 'গুদামে মাল বসানো',
+    'adjust_shop' => 'মজুদ সমন্বয়',
     'adjust' => 'গণনা ও সমন্বয়',
     'stock_ledger' => 'মজুদের খতিয়ান',
     'stock_summary' => 'মজুদের সারাংশ',

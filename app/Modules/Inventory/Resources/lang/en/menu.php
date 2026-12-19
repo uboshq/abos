@@ -9,6 +9,7 @@ return [
     'stock' => 'Stock',
     'goods_receipt' => 'Goods Receipt',
     'placement' => 'Stock Placement',
+    'adjust_shop' => 'Stock adjustment',
     'adjust' => 'Count & Adjust',
     'stock_ledger' => 'Stock Ledger',
     'stock_summary' => 'Stock Summary',

@@ -319,6 +319,11 @@ final class MenuSwitches
             }
         }
 
+        // ⭐ সারির পাশের শর্ত — দরজাও একই কথা বলে ([[RefuseSwitchedOffScreens::offKeyUnlessOneIsOn()]])
+        if (isset($item['needs_setting']) && ! (bool) $settings->get((string) $item['needs_setting'], true)) {
+            return false;
+        }
+
         return (bool) $settings->get($this->forItem($item), true);
     }
 

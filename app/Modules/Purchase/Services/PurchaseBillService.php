@@ -586,6 +586,9 @@ final class PurchaseBillService
          */
         $unload = $this->spreadUnloading($bill, $direct, 'qty');
 
+        // ⓘ বসানোর পর্দা না থাকলে ([[StockProcess::placesOnArrival()]]) কেনা মাল সোজা বিক্রয়যোগ্য — নইলে কেউ বসাতে পারত না
+        $onArrival = \App\Modules\Inventory\Support\StockProcess::placesOnArrival();
+
         foreach ($direct as $line) {
             // লট ধরা পণ্যে লটটা এখানেই জন্মায় — মালের সাথে একসাথে
             $batch = $this->lotFor($line, $bill->supplier_bill_no ?: $bill->document_no);
@@ -607,7 +610,9 @@ final class PurchaseBillService
                  * হয় ([[StockService::statesFor()]]-এর `on_hand`) — কেবল
                  * `floor`-এ নেই, তাই বিক্রয়যোগ্যও নয়।
                  */
-                unplaced: (string) $line->qty,
+                unplaced: $onArrival ? '0' : (string) $line->qty,
+                // ⭐ পূর্ণ মজুদ পদ্ধতি বন্ধ (Managio): তাকে বসানোর পর্দাই নেই, তাই মাল সোজা বিক্রয়যোগ্য ঘরে (মালিক, ২০ ডিসেম্বর ২০২৬)
+                floor: $onArrival ? (string) $line->qty : '0',
                 date: $movedOn,
                 documentNo: $bill->document_no,
                 batch: $batch,
@@ -1030,7 +1035,9 @@ final class PurchaseBillService
 
             /* ⚠️ `free` নয়, `unplacedFree` — ফ্রি কার্টনটাও একই গাড়িতে
                এসেছে, আর কেউ ওটাও বুঝে নেয়নি। একই লরিতে দুই নিয়ম চলে না। */
-            unplacedFree: $free,
+            unplacedFree: \App\Modules\Inventory\Support\StockProcess::placesOnArrival() ? '0' : $free,
+            // ⓘ বসানোর পর্দা না থাকলে ফ্রি মালও সোজা বিক্রয়যোগ্য ([[bringInDirectLines()]]-এর একই নিয়ম)
+            free: \App\Modules\Inventory\Support\StockProcess::placesOnArrival() ? $free : '0',
 
             // ফ্রি কার্টনেও একই লট নম্বর ছাপা — মেয়াদোত্তীর্ণ ফ্রি
             // ওষুধ বিক্রির চেয়ে কম বিপজ্জনক নয়, আর রিকলেও ধরা পড়তে হবে
