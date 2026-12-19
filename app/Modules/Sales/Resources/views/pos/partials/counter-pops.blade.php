@@ -85,6 +85,10 @@
                     <label class="pos-tpf"><span>{{ __('sales::counter.tp_ref') }}</span><input type="text" x-model="tp.ref" maxlength="60" autocomplete="off" spellcheck="false"></label>
                 </template>
                 <p class="pos-tpchg" x-show="tpRest > 0"><span>{{ __('sales::counter.tp_rest_cash') }}</span><b x-text="'৳' + money(tpRest)"></b></p>
+                {{-- ⭐ বাকিটা নগদে — ক্রেতা নগদে কত দিলেন; বেশি দিলে ফেরত (খালি = ঠিক টাকা; মালিক, ২০ ডিসেম্বর ২০২৬) --}}
+                <label class="pos-tpf" x-show="tpRest > 0" data-pos-tp-cash><span>{{ __('sales::counter.tp_cash_handed') }}</span>
+                    <input type="number" step="0.01" min="0" inputmode="decimal" x-model="tp.cash" :placeholder="money(tpRest)" autocomplete="off"></label>
+                <p class="pos-tpchg is-change" x-show="tpCashChange > 0" x-cloak><span>{{ __('sales::counter.change') }}</span><b x-text="'৳' + money(tpCashChange)"></b></p>
                 <p class="pos-hint">{{ __('sales::counter.tp_split_hint') }}</p>
             </div>
         </template>

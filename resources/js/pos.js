@@ -10,6 +10,7 @@
 import { taka } from './components/money.js'
 import { kickDrawer, readWeight, weighOnce } from './pos-devices.js'
 import { cartState, emitCart, paidOnPage, paidState } from './pos-display.js'
+import { cashChange, cashPartFor, doneWithChange } from './pos-change.js'
 
 
 const FAV = '\u0000fav';
@@ -567,6 +568,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const paid = paidOnPage(document);
             if (paid) {
                 emitCart(paidState(paid), window, this.displayLast);
+                // ⭐ ফেরত থাকলে বিল শেষের বড় পর্দা — "ফেরত দিন ৳৩০০" ([[pos-change.js]]; মালিক, ২০ ডিসেম্বর ২০২৬); খোঁজার ঘরের ফোকাসের পরে
+                if (doneWithChange(paid)) {
+                    this.done = paid;
+                    setTimeout(() => document.getElementById('pos-done-new')?.focus(), 350);
+                }
             } else {
                 this.pushDisplay();
             }
@@ -628,6 +634,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         displayLast: { key: '' },
+
+        /** ⭐ বিল শেষের "ফেরত দিন" পর্দা — বিক্রি শেষের পাতায়, ফেরত থাকলে তবেই ([[pos-change.js]] doneWithChange) */
+        done: null,
 
         pushDisplay() {
             const state = cartState(this, this.customerLabel());
@@ -1962,12 +1971,12 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          *   বাকি: সীমা, কত বাকি থাকবে, শোধের তারিখ · EMI: ব্যাংক × মেয়াদ · গিফট কার্ড: কোড, ব্যালান্স, কত।
          * ⓘ কার্ড/MFS/ব্যাংকে অঙ্ক মোটের কম দিলে বাকিটা নগদে (ভাগে পরিশোধ) — সার্ভার ভাগের যোগ = যা দিলেন ধরে ([[PosService::split()]])।
          */
-        tp: { open: false, group: '', amount: '', last4: '', code: '', sender: '', txn: '', ref: '' },
+        tp: { open: false, group: '', amount: '', last4: '', code: '', sender: '', txn: '', ref: '', cash: '' },
         creditDue: '',
 
         openTender(group) {
             if (group === 'gift') {
-                this.tp = { open: true, group: 'gift', amount: '', last4: '', code: '', sender: '', txn: '', ref: '' };
+                this.tp = { open: true, group: 'gift', amount: '', last4: '', code: '', sender: '', txn: '', ref: '', cash: '' };
 
                 return;
             }
@@ -1975,7 +1984,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             // ⓘ EMI প্ল্যান না থাকলেও পপআপ খোলে — কোথায় যোগ করতে হয় বলে (মালিক, ১৯ ডিসেম্বর ২০২৬)
             this.chooseGroup(group);
             const amt = group === 'cash' ? (String(this.paid).trim() !== '' && Number(this.paid) > 0 ? String(this.paid) : '') : (group === 'credit' ? '0' : this.total.toFixed(2));
-            this.tp = { open: true, group, amount: amt, last4: '', code: '', sender: '', txn: '', ref: '' };
+            this.tp = { open: true, group, amount: amt, last4: '', code: '', sender: '', txn: '', ref: '', cash: '' };
         },
 
         tpIs(group) {
@@ -1992,6 +2001,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         get tpRest() {
             return Math.max(0, this.total - (Number(this.tp.amount) || 0));
+        },
+
+        /** ⭐ ভাগে পরিশোধ — বাকিটা নগদে, ক্রেতা নগদে বেশি দিলে ফেরত (সার্ভার নগদের ভাগ থেকে কাটে) */
+        get tpCashChange() {
+            return Math.max(0, Math.round((cashPartFor(this.tpRest, this.tp.cash) - this.tpRest) * 100) / 100);
         },
 
         get tpCreditRoom() {
@@ -2046,11 +2060,15 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 if (ref !== '') part.reference = ref.slice(0, 100);
                 part.amount = (take100 / 100).toFixed(2);
                 this.payments = [part];
+                let cash100 = 0;
                 if (total100 - take100 > 0) {
-                    // ⓘ বাকিটা নগদের ভাগে — পদ্ধতি ফাঁকা = নগদ ([[PosService::paymentMethod()]])
-                    this.payments.push({ method_id: '', amount: ((total100 - take100) / 100).toFixed(2), reference: '' });
+                    // ⓘ বাকিটা নগদের ভাগে — পদ্ধতি ফাঁকা = নগদ ([[PosService::paymentMethod()]]); ক্রেতা বেশি দিলে যা দিলেন সেটাই,
+                    //   ফেরতটা সার্ভার নগদের ভাগ থেকে কাটে ([[PosService::takeChangeFromCash()]]) — "নগদ জমা" আর "ফেরত দিন" বাক্সে
+                    cash100 = Math.round(cashPartFor((total100 - take100) / 100, this.tp.cash) * 100);
+                    this.payments.push({ method_id: '', amount: (cash100 / 100).toFixed(2), reference: '' });
                 }
-                this.paid = (total100 / 100).toFixed(2);
+                // ⛔ "যা দিলেন" = ভাগের যোগ — সার্ভার দুটো মেলায় ([[PosService]] split_does_not_add_up)
+                this.paid = ((take100 + cash100) / 100).toFixed(2);
             }
             this.tp.open = false;
             this.$nextTick(() => this.$refs.checkout && this.$refs.checkout.focus());
@@ -4083,6 +4101,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         /** Esc — আগে খোঁজার লেখা, তারপর খোলা প্যানেল, শেষে (জিজ্ঞেস করে) পুরো বিল */
         escape() {
+            if (this.done !== null) {
+                this.closeDone();
+
+                return;
+            }
             if (this.s10.open) {
                 this.closeS10();
 
@@ -4321,6 +4344,40 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         get change() {
             return Math.max(0, (Number(this.paid) || 0) - this.total);
+        },
+
+        /*
+         * ⭐ ফেরত দিন — বিলের হিসাবের বাক্সে, "মোট দেয়"-এর নিচে (মালিক, ২০ ডিসেম্বর ২০২৬): নগদ জমা, তারপর সবচেয়ে বড় লেখায় ফেরত।
+         *   ভাগে পরিশোধে নগদের ভাগ কত লাগত তাও ([[pos-change.js]] cashChange — সার্ভারের একই নিয়ম)।
+         */
+        get cashTender() {
+            return cashChange({ total: this.total, paid: this.paid, payments: this.payments });
+        },
+
+        get changeDue() {
+            return this.cashTender.change;
+        },
+
+        get cashGiven() {
+            return this.cashTender.given;
+        },
+
+        get cashPartText() {
+            return this.cashTender.split ? String(texts.cashPart || '').replace(':amount', '৳' + taka(this.cashTender.part)) : '';
+        },
+
+        /** বিল শেষের পর্দা বন্ধ — পরের ক্রেতার জন্য খোঁজার ঘরে */
+        closeDone() {
+            this.done = null;
+            this.$nextTick?.(() => this.$refs.search?.focus());
+        },
+
+        get doneChange() {
+            return this.done ? '৳' + taka(Number(this.done.change) || 0) : '';
+        },
+
+        get doneBill() {
+            return this.done ? String(this.done.bill_no || '') : '';
         },
 
         /*
