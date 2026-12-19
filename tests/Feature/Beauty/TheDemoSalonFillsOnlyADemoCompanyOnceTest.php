@@ -145,6 +145,11 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
         $before = $counts();
         $this->artisan('beauty:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $owner->id])->assertExitCode(0);
         $this->assertSame($before, $counts());
+        // the summary says what this run added: nothing the second time
+        $again = app(BeautyDemoSeeder::class)->run(\App\Models\Company::query()->findOrFail(CompanyContext::id()), $owner->id)['extras'];
+        $this->assertSame(['package_bill' => 0, 'membership_bill' => 0, 'online' => 0],
+            array_intersect_key($again, ['package_bill' => 1, 'membership_bill' => 1, 'online' => 1]));
+        $this->assertSame($before, $counts());
         $this->assertSame($walkIn, (int) $settings->get('sales.walkin_customer_id', 0));
     }
 
