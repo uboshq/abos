@@ -189,6 +189,9 @@ final class PlatformCompanyController extends PlatformController
             // ⭐ সাপোর্টের দেখার সম্মতি আর ছবির মাপ (১৬ ডিসেম্বর ২০২৬)
             'grants' => \App\Core\Platform\Models\PlatformViewGrant::query()->with(['asker', 'decider'])->where('company_id', $company->id)->latest('id')->limit(5)->get(),
             'imageLimits' => \App\Http\Controllers\Platform\PlatformCompanySettingsController::valuesFor($company->id),
+            // ⭐ ব্যবসার ধরন আর চালু মডিউল (২০ ডিসেম্বর ২০২৬) — বদল আলাদা পাতায়, আগে দেখে ([[PlatformBusinessKindController]])
+            'modulesOn' => collect(app(\App\Modules\SystemAdmin\Support\PlatformModules::class)->tree($company))
+                ->filter(fn (array $m) => (bool) $m['on'])->pluck('label')->values()->all(),
         ]);
     }
 

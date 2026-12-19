@@ -20,6 +20,11 @@ final class NoShopKinds implements ChoosesShopKinds
         return [];
     }
 
+    public function names(array $keys): array
+    {
+        return array_combine($keys, $keys);
+    }
+
     public function choose(Company $company, array $keys, ?int $by): int
     {
         return 0;
