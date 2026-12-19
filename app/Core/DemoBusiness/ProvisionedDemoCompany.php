@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Core\DemoBusiness;
 
+use App\Core\Contracts\SetsUpABusinessKind;
 use App\Core\Engines\Approval\ApprovalEngine;
+use App\Core\Platform\BusinessKinds;
 use App\Core\Services\CompanyProvisioner;
 use App\Core\Services\PermissionSyncer;
 use App\Core\Support\CompanyContext;
@@ -24,6 +26,16 @@ use Illuminate\Support\Str;
  */
 final class ProvisionedDemoCompany implements OpensADemoCompany
 {
+    /**
+     * ⭐ ডেমো ফাইলের ধরন → প্ল্যাটফর্মের ব্যবসার ধরন ([[BusinessKinds]]; CO, ২০ ডিসেম্বর ২০২৬)।
+     * ⓘ ফাইলের company.business_kind লেখা থাকলে সেটাই জেতে; না থাকলে এই তালিকা, তাও না থাকলে ফাইলের নামই।
+     */
+    public const KIND_MAP = [
+        'mobile' => 'mobile', 'gadget' => 'gadget_shop', 'electronics' => 'electronics', 'supershop' => 'grocery',
+        'pharmacy' => 'pharmacy', 'cosmetics' => 'cosmetics', 'restaurant' => 'restaurant', 'salon' => 'salon',
+        'service' => 'service_centre', 'ecommerce' => 'ecommerce', 'depot' => 'distributor', 'main' => 'full',
+    ];
+
     public function __construct(private readonly CompanyProvisioner $provisioner) {}
 
     public function open(BusinessFile $file): array
@@ -47,6 +59,12 @@ final class ProvisionedDemoCompany implements OpensADemoCompany
                 DB::table('approval_flows')->where('company_id', $company->id)->delete();
                 ApprovalEngine::flowsChanged();
 
+                // ⭐ ধরন বাছলে মডিউল, মেনু, ভূমিকা আর সেটিং নিজে বসে — প্ল্যাটফর্মের নতুন-বিজনেস পর্দার একই পথ ([[SetsUpABusinessKind]])
+                $kind = $this->businessKind($file);
+                if ($kind !== null) {
+                    app(SetsUpABusinessKind::class)->apply($company, $kind, null);
+                }
+
                 return $company;
             });
         } else {
@@ -66,6 +84,14 @@ final class ProvisionedDemoCompany implements OpensADemoCompany
         $user->forceFill(['current_company_id' => $company->id, 'current_branch_id' => $main])->save();
 
         return ['company' => $company->fresh(), 'user' => $user->fresh(), 'opened' => $opened];
+    }
+
+    /** ফাইলের ব্যবসার ধরন — অচেনা হলে null (তখন কেবল সাধারণ প্রভিশন, আগের মতো) */
+    private function businessKind(BusinessFile $file): ?string
+    {
+        $kind = (string) ($file->company()['business_kind'] ?? self::KIND_MAP[$file->kind] ?? $file->kind);
+
+        return in_array($kind, BusinessKinds::keys(), true) ? $kind : null;
     }
 
     private function user(BusinessFile $file): User
