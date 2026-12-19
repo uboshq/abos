@@ -107,7 +107,8 @@
         <div class="flex items-end"><x-ui.button type="submit">{{ __('beauty::foh.queue.issue') }}</x-ui.button></div>
     </form>
 
-    <p class="mb-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-(--color-ink-muted)" data-queue-stats>
+    {{-- ⓘ `data-figures` — চলতি সংখ্যার লাইন, পাতার ব্যাখ্যা নয়: ABOS রূপের মাথার স্ক্রিপ্ট ([[abos-list-head.js]]) এটাকে ⓘ-তে লুকাত (মালিক, ২০ ডিসেম্বর ২০২৬) --}}
+    <p class="mb-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-(--color-ink-muted)" data-queue-stats data-figures>
         <span>{{ __('beauty::foh.queue.from_away', ['n' => $fromAway]) }}</span>
         @if ($stats['avg_wait'] !== null)
             <span>{{ __('beauty::foh.queue.avg_wait', ['n' => $stats['avg_wait']]) }}</span>

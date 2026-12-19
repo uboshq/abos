@@ -132,7 +132,8 @@
         </x-ui.page-header>
     </x-slot:header>
 
-    <p class="mb-3 text-xs text-(--color-ink-muted)" data-period="{{ $period->kind }}">
+    {{-- ⓘ `data-figures` — চলতি সংখ্যার লাইন, পাতার ব্যাখ্যা নয়: ABOS রূপের মাথার স্ক্রিপ্ট ([[abos-list-head.js]]) এটাকে ⓘ-তে লুকাত (মালিক, ২০ ডিসেম্বর ২০২৬) --}}
+    <p class="mb-3 text-xs text-(--color-ink-muted)" data-period="{{ $period->kind }}" data-figures>
         {{ __('sales::overview.showing', ['from' => $period->from, 'to' => $period->to]) }}
     </p>
 

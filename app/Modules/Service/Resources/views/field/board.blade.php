@@ -19,7 +19,8 @@
         <a class="text-sm font-medium text-(--color-link) hover:underline" href="{{ $go(-$step) }}">← {{ __('service::field.board_before') }}</a>
         <a class="text-sm font-medium text-(--color-link) hover:underline" href="{{ $go($step) }}">{{ __('service::field.board_after') }} →</a>
     </form>
-    <p class="mb-2 text-sm text-(--color-ink-muted)">
+    {{-- ⓘ `data-figures` — চলতি সংখ্যার লাইন, পাতার ব্যাখ্যা নয়: ABOS রূপের মাথার স্ক্রিপ্ট ([[abos-list-head.js]]) এটাকে ⓘ-তে লুকাত (মালিক, ২০ ডিসেম্বর ২০২৬) --}}
+    <p class="mb-2 text-sm text-(--color-ink-muted)" data-figures>
         {{ $week ? $from->format('d/m/Y').' – '.$to->format('d/m/Y') : $day->format('d/m/Y') }} · {{ __('service::field.board_count', ['count' => $count]) }}
     </p>
     <div data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">

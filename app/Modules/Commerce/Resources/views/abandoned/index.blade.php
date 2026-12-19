@@ -29,7 +29,8 @@
     <x-slot:title>{{ __('commerce::menu.abandoned') }}</x-slot:title>
 
     <div class="max-w-screen-2xl space-y-4">
-        <p class="text-sm text-(--color-ink-muted)" data-recovery>{{ __('commerce::abandoned.recovery', ['converted' => $recent['converted'], 'all' => $recent['all'], 'days' => 30]) }}</p>
+        {{-- ⓘ `data-figures` — চলতি সংখ্যার লাইন, পাতার ব্যাখ্যা নয়: ABOS রূপের মাথার স্ক্রিপ্ট ([[abos-list-head.js]]) এটাকে ⓘ-তে লুকাত (মালিক, ২০ ডিসেম্বর ২০২৬) --}}
+        <p class="text-sm text-(--color-ink-muted)" data-recovery data-figures>{{ __('commerce::abandoned.recovery', ['converted' => $recent['converted'], 'all' => $recent['all'], 'days' => 30]) }}</p>
 
         <x-ui.filter-layout :filters="$facetPanel" form="list-form">
         <div data-boxed data-abandoned class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
