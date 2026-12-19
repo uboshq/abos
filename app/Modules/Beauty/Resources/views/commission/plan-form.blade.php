@@ -21,6 +21,8 @@
     <x-ui.select name="material_mode" :label="__('beauty::commission.f.material_mode')" :selected="$r['material']['mode'] ?? 'recipe'"
         :options="['recipe' => __('beauty::commission.mode.recipe'), 'fixed' => __('beauty::commission.mode.fixed')]" />
     <x-ui.field name="material_value" inputmode="decimal" :value="$r['material']['value'] ?? ''" :label="__('beauty::commission.f.value')" :hint="__('beauty::commission.h.material')" />
+    <x-ui.select name="prepaid_sessions" :label="__('beauty::commission.f.prepaid_sessions')" :selected="$r['prepaid_sessions'] ?? 'price'" :hint="__('beauty::commission.h.prepaid_sessions')"
+        :options="['price' => __('beauty::commission.prepaid_sessions.price'), 'zero' => __('beauty::commission.prepaid_sessions.zero')]" data-prepaid-sessions />
     @if ($plan)
         <label class="flex items-center gap-2"><input type="checkbox" name="active" value="1" @checked($plan->active)> <span>{{ __('beauty::commission.active') }}</span></label>
     @endif
