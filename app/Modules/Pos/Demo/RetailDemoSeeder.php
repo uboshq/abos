@@ -179,34 +179,40 @@ final class RetailDemoSeeder
         $candidates = Warehouse::query()->where(fn ($q) => $q->where('branch_id', $branchId)->orWhere('is_default', true))
             ->orderByRaw('CASE WHEN branch_id = ? THEN 0 ELSE 1 END', [(int) $branchId])->orderByDesc('is_default')->orderBy('id')->get();
         $warehouse = $candidates->first() ?? Warehouse::query()->orderBy('id')->firstOrFail();
+        $customer = $this->aCustomer();
         $products = collect();
         foreach ($candidates as $candidate) {
-            $products = $this->sellable($candidate, $wantBills);
+            $products = $this->sellable($candidate, max($wantBills, 1), $customer);
             if ($products->isNotEmpty()) {
                 $warehouse = $candidate;
                 break;
             }
         }
+        /*
+         * ⛔ বসানোর মতো কিছু না থাকলে শিফটই খোলে না (CO, দ্বিতীয় ডেমো চালানো: বিল ফিরলেও প্রতিবার শিফট খুলত আর গরমিলে সারি বাড়ত)।
+         *   মজুদ আর দাম — দুটোই শিফটের আগে দেখা; রাখা বিল আগে থেকে থাকলে বিল ছাড়া শিফট অর্থহীন।
+         */
         if ($wantBills > 0 && $products->isEmpty()) {
-            $this->notes[] = 'No product with stock in warehouse '.$warehouse->id.' — no counter bills (add stock first).';
-            if ($heldHas) {
-                return;
-            }
+            $this->notes[] = 'No product with both stock and a sale price in the branch warehouses — no counter bills, and no shift opened.';
+        }
+        if ($products->isEmpty() && ($heldHas || $wantBills > 0)) {
+            return;
         }
 
         $shifts = app(ShiftService::class);
         $shift = $shifts->open($till, '1000', self::MARK.' shift');
 
         try {
-            $customer = $this->aCustomer();
-            foreach ($products as $product) {
-                $rate = (string) max(100, (int) ((string) ($product->sale_price ?? 0)));
+            foreach ($products->take($wantBills) as $product) {
+                // ⓘ দর পণ্যের মান দাম — কাউন্টারের পর্দা আর দরের নিয়ম যে সেবা পড়ে ([[SalesPrice::for()]]); নিজে বানানো দর "০%"-এর নিয়মে ফিরত
+                $rate = $this->priceOf($product, $customer);
                 try {
                     app(PosService::class)->checkout([
                         'warehouse_id' => $warehouse->id,
                         'customer_id' => $customer?->id,
                         'account_id' => $till->account_id,
-                        'paid' => $rate,
+                        // ⓘ ক্যাশিয়ারকে দামের দ্বিগুণ নগদ — ভ্যাট থাকলেও বাকি পড়ে না, বাকিটা ফেরত নগদ (কাউন্টারের আসল ধারা)
+                        'paid' => bcmul($rate, '2', 2),
                         'narration' => self::MARK.' bill '.($billsHave + $this->added['receipts'] + 1),
                         'idempotency_key' => 'retail-demo-'.CompanyContext::id().'-'.uniqid(),
                     ], [['product_id' => $product->id, 'qty' => '1', 'rate' => $rate]]);
@@ -224,7 +230,7 @@ final class RetailDemoSeeder
                         app(PosService::class)->park([
                             'warehouse_id' => $warehouse->id, 'customer_id' => $customer?->id,
                             'narration' => self::MARK.' held bill', 'idempotency_key' => 'retail-demo-park-'.uniqid(),
-                        ], [['product_id' => $product->id, 'qty' => '1', 'rate' => '250']]);
+                        ], [['product_id' => $product->id, 'qty' => '1', 'rate' => $this->priceOf($product, $customer)]]);
                         $this->added['held_bills'] = 1;
                     } catch (ValidationException $e) {
                         $this->notes[] = 'Held bill refused: '.implode(' ', array_map('strval', array_merge(...array_values($e->errors()))));
@@ -245,7 +251,7 @@ final class RetailDemoSeeder
      *
      * @return \Illuminate\Support\Collection<int, Product>
      */
-    private function sellable(Warehouse $warehouse, int $want): \Illuminate\Support\Collection
+    private function sellable(Warehouse $warehouse, int $want, ?Customer $customer): \Illuminate\Support\Collection
     {
         $stock = app(\App\Modules\Inventory\Services\StockService::class);
         $found = collect();
@@ -253,7 +259,7 @@ final class RetailDemoSeeder
             return $found;
         }
         foreach (Product::query()->where('is_active', true)->orderBy('id')->limit(400)->cursor() as $product) {
-            if (bccomp($stock->availableQty($product, $warehouse), '1', 4) >= 0) {
+            if (bccomp($this->priceOf($product, $customer), '0', 4) > 0 && bccomp($stock->availableQty($product, $warehouse), '1', 4) >= 0) {
                 $found->push($product);
                 if ($found->count() >= $want) {
                     break;
@@ -262,6 +268,12 @@ final class RetailDemoSeeder
         }
 
         return $found;
+    }
+
+    /** ⓘ এই গ্রাহকের আজকের মান দাম — দর তালিকা, না থাকলে পণ্যের দাম ([[SalesPrice]]) */
+    private function priceOf(Product $product, ?Customer $customer): string
+    {
+        return (string) app(\App\Modules\Sales\Services\SalesPrice::class)->for($customer, $product, today()->toDateString())->price;
     }
 
     // ── মতামত: ডেমো বিলে, এক বিলে একটা ────────────────────────────────────
