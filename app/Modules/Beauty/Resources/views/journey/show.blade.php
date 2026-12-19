@@ -8,7 +8,9 @@
     use Illuminate\Support\HtmlString;
 
     $tones = ['done' => 'draft', 'now' => 'success', 'next' => 'info'];
-    $rows = array_map(fn (array $s, int $i) => (object) ($s + ['n' => $i + 1]), $steps, array_keys($steps));
+    // ⓘ ধাপের নম্বর পুরো দিনের ক্রমে — ছাঁকলেও "৩. ম্যাসাজ" তিনই থাকে
+    $order = array_flip(array_map(fn (array $s) => $s['starts']->toIso8601String().'|'.$s['service'], $steps));
+    $rows = array_map(fn (array $s) => (object) ($s + ['n' => ($order[$s['starts']->toIso8601String().'|'.$s['service']] ?? 0) + 1]), $shown);
     $columns = [
         ['key' => 'time', 'label' => __('beauty::journey.f.time'), 'width' => '8rem', 'render' => fn ($s) => $s->starts->format('H:i').'–'.$s->ends->format('H:i')],
         ['key' => 'service', 'label' => __('beauty::journey.f.service'), 'width' => '14rem', 'render' => fn ($s) => new HtmlString('<span class="font-medium">'.e($s->n.'. '.$s->service).'</span>')],
@@ -34,13 +36,17 @@
         ...\App\Core\Support\RowMenu::look(null, (string) $appointment->public_id, 'beauty'),
     ]))" :title="__('beauty::journey.title')" :subtitle="trim(($guest ?? '').' · '.($branch ?? '').' · '.($steps[0]['starts']->format('d/m/Y')), ' ·')" />
 
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">
     <section data-boxed data-journey="{{ $appointment->public_id }}" class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) text-sm">
-        <x-ui.toolbar :title="__('beauty::journey.title')" :count="(string) count($rows)" :columns="$columns" :search="false" :filter="false">
+        <form id="list-form" method="GET" class="contents">
+        <x-ui.toolbar :title="__('beauty::journey.title')" :count="(string) count($rows)" :columns="$columns" :search="false" :facets="$filters">
             <x-slot:actions>
                 <x-ui.button tone="secondary" icon="list" :href="route('beauty.journey.desk', ['branch' => $appointment->branch_id])">{{ __('beauty::journey.desk_title') }}</x-ui.button>
             </x-slot:actions>
         </x-ui.toolbar>
+        </form>
         <x-ui.table :empty="__('beauty::journey.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :row-menu="$rowMenu" />
         <x-ui.list-totals :rows="count($steps)" :columns="$columns" :totals="[['label' => __('beauty::journey.f.time'), 'value' => $steps[0]['starts']->format('H:i').'–'.end($steps)['ends']->format('H:i')]]" />
     </section>
+    </x-ui.filter-layout>
 </x-layouts.app>

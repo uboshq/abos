@@ -29,13 +29,9 @@ final class EveryBeautyListHasItsFilterBarAndActionMenuTest extends TestCase
         'foh/quote/_paper' => 'the quotation body - the same paper on screen and in print, its lines are the quote itself',
         'foh/today/print' => 'the day sheet on paper for the desk - a printed document',
         'franchise/royalty-print' => 'the monthly royalty statement on paper, with both signatures - a printed document',
-        'journey/show' => 'one booking\'s day route for the guest (time, room, who) - read or printed for that one guest, its lines are steps of one record, not a list to filter',
         'franchise/partials/redemption-rows' => 'the lines of the redemption statement, shared by its screen copy and its printed paper',
         'report/center-table' => 'the table body of the shared report page (accounts::report.show, $statementTable) - the page around it carries the filter panel, the toolbar, schedule and email; the rows keep their ⋮',
         'print/receipt' => 'the guest receipt (roll, A5, A4) - a printed document',
-        // ⓘ CO 20 Dec 2026 (Abos3): a plan's rows live inside the one plan being edited or shown - the record itself, not a list
-        'plans/package/show' => "the plan's own lines, shown inside one record (what this one package holds, with its total value)",
-        'plans/membership/show' => "the plan's own lines, shown inside one record (the free sessions this one membership gives)",
     ];
 
     public function test_every_beauty_list_has_its_filter_bar_and_its_action_menu(): void

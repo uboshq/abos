@@ -44,10 +44,16 @@ final class JourneyController extends Controller implements HasMiddleware
         BranchWall::guard($request->user(), (int) $appointment->branch_id);
         $steps = $this->journey->steps($appointment);
         abort_if($steps === [], 404);
+        // ⭐ ঘরের তালিকার ছাঁচ — ধাপের অবস্থায় ছাঁকা (শেষ · চলছে · বাকি); পুরো দিনের সময় আর মাথা সব ধাপ থেকেই
+        $state = (string) $request->query('state', '');
+        $shown = in_array($state, ['done', 'now', 'next'], true) ? array_values(array_filter($steps, fn (array $s): bool => $s['state'] === $state)) : $steps;
 
         return view('beauty::journey.show', [
             'menu' => $this->menu->forUser($request->user()),
-            'appointment' => $appointment, 'steps' => $steps,
+            'appointment' => $appointment, 'steps' => $steps, 'shown' => $shown,
+            'filters' => \App\Core\ListFilter\Facets::panel([
+                \App\Core\ListFilter\Facets::pick('state', __('beauty::journey.f.state'), (array) __('beauty::journey.states')),
+            ], $request),
             'guest' => $appointment->customer?->name(),
             'branch' => Branch::query()->find($appointment->branch_id)?->name(),
         ]);
