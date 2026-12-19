@@ -100,7 +100,7 @@ class NewBookingController extends Controller implements HasMiddleware
             'name' => ['nullable', 'string', 'max:160'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'referrer_phone' => ['nullable', 'string', 'max:20'],
-            'form_key' => ['required', 'string', 'max:80'],
+            'form_key' => ['required', 'string', 'max:75'],
             // ⭐ নিয়মিত বুকিং (পরিকল্পনা §13 সারি ৭) — প্রতি N সপ্তাহে, মোট কতবার
             'repeat_weeks' => ['nullable', 'integer', 'min:1', 'max:12'],
             'repeat_times' => ['nullable', 'integer', 'min:2', 'max:'.self::MAX_REPEATS, 'required_with:repeat_weeks'],
@@ -152,7 +152,8 @@ class NewBookingController extends Controller implements HasMiddleware
 
         // ⭐ বাকি বারগুলো — প্রতিটা আলাদা বুকিং, একই ইঞ্জিন আর দেয়াল; যেদিন খালি নেই সেদিন বাদ, ডেস্ক তালিকা দেখে নিজে সাজায়
         if (filled($data['repeat_weeks'] ?? null) && filled($data['repeat_times'] ?? null)) {
-            $series = 'desk:'.$data['form_key'];
+            // ⓘ series_key string(40): ফর্মের চাবির হ্যাশ থেকে ৩৭ অক্ষর ('desk:'+৩২) — uuid-এর ফর্ম চাবিতে 'desk:'+চাবি ৪১ হয়ে ৫০০ দিত
+            $series = 'desk:'.substr(hash('sha256', (string) $data['form_key']), 0, 32);
             Appointment::query()->whereKey($firstId)->update(['series_key' => $series]);
             $missed = [];
             for ($i = 1; $i < (int) $data['repeat_times']; $i++) {

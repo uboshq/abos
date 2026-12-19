@@ -337,14 +337,14 @@ class TwoReceptionistsGaveTheSameChairTest extends TestCase
         $this->post(route('beauty.booking.store'), ['service_id' => $cut->id, 'professional_id' => $pro->id, 'starts_at' => '2028-03-06T11:00:00+06:00',
             'form_key' => 'regular-1', 'repeat_weeks' => 4, 'repeat_times' => 3])->assertSessionHasNoErrors()->assertRedirect();
 
-        $series = DB::table('bw_appointments')->where('series_key', 'desk:regular-1')->orderBy('starts_at')->pluck('starts_at')->map(fn ($v) => (string) $v)->all();
+        $series = DB::table('bw_appointments')->where('series_key', 'desk:'.substr(hash('sha256', 'regular-1'), 0, 32))->orderBy('starts_at')->pluck('starts_at')->map(fn ($v) => (string) $v)->all();
         $this->assertSame(['2028-03-06 05:00:00', '2028-05-01 05:00:00'], $series);
         $this->assertStringContainsString('03 Apr', (string) session('saved'));
 
         // ⛔ একই ফর্ম দুবার — নতুন কিছু নয়
         $this->post(route('beauty.booking.store'), ['service_id' => $cut->id, 'professional_id' => $pro->id, 'starts_at' => '2028-03-06T11:00:00+06:00',
             'form_key' => 'regular-1', 'repeat_weeks' => 4, 'repeat_times' => 3]);
-        $this->assertSame(2, DB::table('bw_appointments')->where('series_key', 'desk:regular-1')->count());
+        $this->assertSame(2, DB::table('bw_appointments')->where('series_key', 'desk:'.substr(hash('sha256', 'regular-1'), 0, 32))->count());
     }
 
     public function test_a_stylist_running_late_tells_only_her_next_guest_once(): void

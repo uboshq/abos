@@ -72,7 +72,7 @@ final class ClassSeats
         return DB::transaction(function () use ($class, $customerId, $by, $key, $holdUntil): int {
             $locked = ClassSession::query()->whereKey($class->id)->lockForUpdate()->firstOrFail();
 
-            $earlier = $this->store->findByIdempotencyKey((int) $locked->branch_id, 'class-seat:'.$key);
+            $earlier = $this->store->findByIdempotencyKey((int) $locked->branch_id, 'class-seat:'.hash('sha256', $key));
             if ($earlier !== null) {
                 return $earlier;
             }
@@ -100,7 +100,7 @@ final class ClassSeats
                 anyPro: false, resourceIds: [], startsAt: $starts, endsAt: $ends, price: (string) $locked->price, proCells: [], resourceCells: [],
             );
 
-            $id = $this->store->persist($request, [$line], 'class-seat:'.$key);
+            $id = $this->store->persist($request, [$line], 'class-seat:'.hash('sha256', $key));
             Appointment::query()->whereKey($id)->update(['class_session_id' => $locked->id]);
 
             return $id;
