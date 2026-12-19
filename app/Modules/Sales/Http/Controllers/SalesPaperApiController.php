@@ -43,7 +43,8 @@ final class SalesPaperApiController extends Controller
             ->when($status !== null, fn (Builder $q) => $q->where('status', $status))
             ->whereBetween('trx_date', [$from, $to]);
 
-        $total = (string) ((clone $query)->reorder()->sum('total') ?: '0');
+        // ⓘ ListSummary-র দল থেকে — নিজে যোগ নয় (excuse কাটা, ২০ ডিসেম্বর ২০২৬); ছাঁকনি যা রাখে তার সবটা, আগের মতো
+        $total = \App\Modules\Sales\Support\HappenedTotal::everyGroup(\App\Core\Support\ListSummary::of($query, SalesInvoice::listSummary()));
         $page = (clone $query)->withCollected()->with('customer.branch')->orderByDesc('trx_date')->orderByDesc('sal_invoices.id')->paginate(\App\Core\Support\PerPage::of(self::PER_PAGE));
 
         return response()->json([
@@ -121,7 +122,7 @@ final class SalesPaperApiController extends Controller
             ->when($status !== null, fn (Builder $q) => $q->where('status', $status))
             ->whereBetween('trx_date', [$from, $to]);
 
-        $total = (string) ((clone $query)->reorder()->sum('total') ?: '0');
+        $total = \App\Modules\Sales\Support\HappenedTotal::everyGroup(\App\Core\Support\ListSummary::of($query, DeliveryChallan::listSummary()));
         $page = (clone $query)->with(['customer.location.parent', 'customer.branch'])->orderByDesc('trx_date')->orderByDesc('sal_challans.id')->paginate(\App\Core\Support\PerPage::of(self::PER_PAGE));
 
         return response()->json([
