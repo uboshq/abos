@@ -12633,4 +12633,437 @@ class AppL10nBn extends AppL10n {
 
   @override
   String get msgListSelected => 'বাছা';
+
+  @override
+  String get navScreenSiEntries => 'আমার এন্ট্রি (IMS)';
+
+  @override
+  String get navModuleSalesIntel => 'সেলস ইন্টেলিজেন্স';
+
+  @override
+  String get siStatusDraft => 'খসড়া';
+
+  @override
+  String get siStatusSubmitted => 'যাচাইয়ের অপেক্ষায়';
+
+  @override
+  String get siStatusReturned => 'সংশোধনে ফেরত';
+
+  @override
+  String get siStatusRejected => 'প্রত্যাখ্যাত';
+
+  @override
+  String get siStatusApproved => 'অনুমোদিত';
+
+  @override
+  String get siKindSecondary => 'IMS (দোকানে বিক্রি)';
+
+  @override
+  String get siKindDelivery => 'ডেলিভারি';
+
+  @override
+  String get siKindReturn => 'ফেরত';
+
+  @override
+  String get siKindCollection => 'আদায়';
+
+  @override
+  String get siMyEntries => 'আমার এন্ট্রি';
+
+  @override
+  String get siNewEntry => 'নতুন এন্ট্রি';
+
+  @override
+  String get siListFailed =>
+      'এন্ট্রির তালিকা আনা গেল না। নিচে টেনে আবার চেষ্টা করুন।';
+
+  @override
+  String get siNotOnServer =>
+      'সার্ভারে সেলস ইন্টেলিজেন্স এখনো চালু হয়নি — অফিসে জানান।';
+
+  @override
+  String get siEmptyTitle => 'এখনো কোনো এন্ট্রি নেই';
+
+  @override
+  String get siEmptyMessage =>
+      'নিচের \"নতুন এন্ট্রি\" চেপে আজকের বিক্রি লিখুন।';
+
+  @override
+  String siWaitingOnPhone(int count) {
+    return '$countটা এন্ট্রি ফোনে জমা — নেট পেলে নিজে চলে যাবে।';
+  }
+
+  @override
+  String siReason(String note) {
+    return 'কারণ: $note';
+  }
+
+  @override
+  String get siPickDistributor => 'ডিস্ট্রিবিউটর বাছুন';
+
+  @override
+  String get siWriteAmount => 'টাকার অঙ্ক লিখুন';
+
+  @override
+  String get siWriteOneQty => 'অন্তত একটা পণ্যের পরিমাণ লিখুন';
+
+  @override
+  String get siPickEveryReason => 'প্রতিটা ফেরতের কারণ বাছুন';
+
+  @override
+  String siReturnOverSold(String product) {
+    return '$product: ফেরত বিক্রির চেয়ে বেশি';
+  }
+
+  @override
+  String siReachedOverSent(String product) {
+    return '$product: পৌঁছানো পাঠানোর চেয়ে বেশি';
+  }
+
+  @override
+  String get siSaved =>
+      'এন্ট্রি জমা হয়েছে। নেট থাকলে এখনই, না থাকলে পরে নিজে চলে যাবে।';
+
+  @override
+  String get siSetupMissing =>
+      'তালিকা আনা গেল না, আর ফোনেও আগের তালিকা নেই। একবার নেট পেলে খুলুন।';
+
+  @override
+  String get siSecondReturned => 'ফেরত';
+
+  @override
+  String get siSecondReached => 'পৌঁছানো';
+
+  @override
+  String get siFromCache =>
+      'নেট নেই — শেষবারের তালিকা দেখাচ্ছে। এন্ট্রি ফোনে জমা থাকবে।';
+
+  @override
+  String siDate(String date) {
+    return 'তারিখ: $date';
+  }
+
+  @override
+  String get siDistributor => 'ডিস্ট্রিবিউটর';
+
+  @override
+  String get siRouteOptional => 'রুট (ঐচ্ছিক)';
+
+  @override
+  String get siCollectedAmount => 'আদায়ের টাকা';
+
+  @override
+  String get siReferenceOptional => 'রসিদ বা চেক নম্বর (ঐচ্ছিক)';
+
+  @override
+  String get siRemoveLine => 'সারি বাদ';
+
+  @override
+  String siRateCarton(String rate, String carton) {
+    return 'দর $rate · কার্টনে $carton পিস';
+  }
+
+  @override
+  String get siQtySent => 'পাঠানো (পিস)';
+
+  @override
+  String get siQtyReturned => 'ফেরত (পিস)';
+
+  @override
+  String get siQtySold => 'বিক্রি (পিস)';
+
+  @override
+  String siQtyPieces(String what) {
+    return '$what (পিস)';
+  }
+
+  @override
+  String get siAddProduct => 'পণ্য যোগ করুন (নাম বা কোড)';
+
+  @override
+  String get siShownTotal => 'মোট (দেখানো)';
+
+  @override
+  String get siSend => 'জমা দিন';
+
+  @override
+  String get menuPageAppPin => 'অ্যাপ PIN — পাসওয়ার্ডের বদলে ৪ অঙ্ক';
+
+  @override
+  String get appPinTitle => 'অ্যাপ PIN';
+
+  @override
+  String appPinNeedDigits(int digits) {
+    return '$digits অঙ্কের PIN দিন।';
+  }
+
+  @override
+  String get appPinWrong => 'PIN মেলেনি।';
+
+  @override
+  String appPinWrongTriesLeft(int tries) {
+    return 'PIN মেলেনি। আর $tries বার চেষ্টা করা যাবে।';
+  }
+
+  @override
+  String appPinLockedOut(int tries) {
+    return '$tries বার ভুল PIN — এই ফোনের সেশন বন্ধ হয়েছে। পাসওয়ার্ড দিয়ে আবার লগইন করুন।';
+  }
+
+  @override
+  String get appPinOffline =>
+      'সংযোগ নেই — PIN যাচাই করা গেল না। ইন্টারনেট এলে আবার চেষ্টা করুন, অথবা ফোনের তালা দিয়ে খুলুন।';
+
+  @override
+  String get appPinCheckFailed => 'PIN যাচাই করা গেল না। আবার চেষ্টা করুন।';
+
+  @override
+  String get appPinForgotTitle => 'PIN ভুলে গেছেন?';
+
+  @override
+  String get appPinForgotBody =>
+      'এই ফোন থেকে লগআউট হবে। পাসওয়ার্ড দিয়ে আবার লগইন করে নতুন PIN বসাতে পারবেন।';
+
+  @override
+  String get appPinKeep => 'থাক';
+
+  @override
+  String get appPinLoginWithPassword => 'পাসওয়ার্ড দিয়ে লগইন';
+
+  @override
+  String get appPinOpenWithPin => 'PIN দিয়ে খুলুন';
+
+  @override
+  String appPinGateHint(int digits) {
+    return 'এই ফোনের $digits অঙ্কের অ্যাপ PIN — ফোনে পাসওয়ার্ড জমা থাকে না';
+  }
+
+  @override
+  String get appPinOpen => 'খুলুন';
+
+  @override
+  String get appPinUsePhoneLock => 'ফোনের তালা দিয়ে খুলুন';
+
+  @override
+  String get appPinForgotLink => 'PIN ভুলে গেছেন? পাসওয়ার্ড দিয়ে লগইন';
+
+  @override
+  String get appPinOfferTitle => 'এই ফোনে PIN বসাবেন?';
+
+  @override
+  String appPinOfferBody(int digits, int tries) {
+    return 'পরের বার পাসওয়ার্ডের বদলে $digits অঙ্কের PIN দিয়ে খুলবে। $tries বার ভুল PIN দিলে আবার পাসওয়ার্ড লাগবে। পরে \"মেনু › সেটিংস ও গোপনীয়তা › অ্যাপ PIN\" থেকেও বসানো যায়।';
+  }
+
+  @override
+  String get appPinSet => 'PIN বসান';
+
+  @override
+  String get appPinNotNow => 'এখন নয়';
+
+  @override
+  String get appPinTooEasyExample =>
+      'এত সহজ PIN নয় — ১১১১ বা ১২৩৪-এর মতো নয়, অন্য চারটা অঙ্ক দিন।';
+
+  @override
+  String get appPinMismatch => 'দুই ঘরের PIN মেলেনি।';
+
+  @override
+  String get appPinNeedPassword => 'পাসওয়ার্ড দিন।';
+
+  @override
+  String get appPinSaved => 'PIN বসেছে। পরের বার এই PIN দিয়ে খুলবে।';
+
+  @override
+  String get appPinRemoveTitle => 'PIN সরাবেন?';
+
+  @override
+  String get appPinRemoveBody =>
+      'এরপর অ্যাপ খুলতে PIN লাগবে না; ফোনের নিজের তালা থাকবে।';
+
+  @override
+  String get appPinRemoveYes => 'সরান';
+
+  @override
+  String get appPinRemoved => 'PIN সরানো হয়েছে।';
+
+  @override
+  String get appPinNeedsTwoStep =>
+      'PIN বসে কেবল দুই ধাপের যাচাই করে লগইন করা ফোনে। ওয়েবে দুই ধাপ চালু করে এই ফোনে আবার লগইন করুন।';
+
+  @override
+  String get appPinTooEasy => 'এত সহজ PIN নয় — অন্য চারটা অঙ্ক দিন।';
+
+  @override
+  String get appPinWrongPassword => 'পাসওয়ার্ড মেলেনি।';
+
+  @override
+  String get appPinCompanyOff => 'আপনার কোম্পানি অ্যাপ PIN বন্ধ রেখেছে।';
+
+  @override
+  String get appPinNoConnection =>
+      'সংযোগ নেই। ইন্টারনেট চেক করে আবার চেষ্টা করুন।';
+
+  @override
+  String get appPinFailed => 'হলো না। কিছুক্ষণ পর আবার চেষ্টা করুন।';
+
+  @override
+  String get appPinOnHere => 'এই ফোনে PIN চালু';
+
+  @override
+  String get appPinOffHere => 'এই ফোনে PIN নেই';
+
+  @override
+  String appPinRules(int digits, int tries) {
+    return '$digits অঙ্ক · $tries বার ভুল দিলে আবার পাসওয়ার্ড · PIN কেবল সার্ভারে যাচাই হয়';
+  }
+
+  @override
+  String get appPinNew => 'নতুন PIN';
+
+  @override
+  String get appPinAgain => 'আবার একই PIN';
+
+  @override
+  String get appPinPasswordAgain => 'পাসওয়ার্ড (আবার)';
+
+  @override
+  String get appPinChange => 'PIN বদলান';
+
+  @override
+  String get appPinRemove => 'PIN সরান';
+
+  @override
+  String get authSsoFailed =>
+      'ঢোকা গেল না। আবার চেষ্টা করুন, অথবা পাসওয়ার্ড দিয়ে লগইন করুন।';
+
+  @override
+  String ssoErrWhich(String name) {
+    return 'কোন অফিসের $name, বোঝা গেল না। নামের ঘরে অফিসের ইমেইল লিখে আবার চাপুন।';
+  }
+
+  @override
+  String ssoErrExpired(String name) {
+    return '$name-এর পাতা থেকে ফেরার সময় পেরিয়ে গেছে। আবার চেষ্টা করুন।';
+  }
+
+  @override
+  String ssoErrCancelled(String name) {
+    return '$name-এর পাতায় ঢোকা বাতিল হয়েছে।';
+  }
+
+  @override
+  String ssoErrOff(String name) {
+    return 'এই কোম্পানিতে $name দিয়ে ঢোকা এখন বন্ধ। পাসওয়ার্ড দিয়ে লগইন করুন, অথবা প্রশাসককে জানান।';
+  }
+
+  @override
+  String ssoErrNotLinked(String name) {
+    return 'এই $name অ্যাকাউন্ট এই কোম্পানির কোনো ব্যবহারকারীর সাথে যুক্ত নয়। অফিসের অ্যাকাউন্ট দিয়ে চেষ্টা করুন, অথবা প্রশাসককে জানান।';
+  }
+
+  @override
+  String ssoErrRefused(String name) {
+    return '$name থেকে ফেরাটা যাচাই করা গেল না। আবার চেষ্টা করুন, অথবা পাসওয়ার্ড দিয়ে লগইন করুন।';
+  }
+
+  @override
+  String get authLoginOr => 'অথবা';
+
+  @override
+  String get authLoginWayAuthenticator =>
+      'Google Authenticator-এর কোড দিয়ে লগইন';
+
+  @override
+  String get authLoginWayPasskey => 'আঙুলের ছাপ দিয়ে লগইন';
+
+  @override
+  String get authLoginWayMicrosoft => 'Microsoft দিয়ে লগইন';
+
+  @override
+  String get authLoginWayGoogle => 'Google দিয়ে লগইন';
+
+  @override
+  String get authLoginAuthenticatorTitle => 'Authenticator দিয়ে লগইন';
+
+  @override
+  String get authLoginAuthenticatorHint =>
+      'ফোনের Authenticator অ্যাপের 6 অঙ্ক (30 সেকেন্ডে বদলায়)';
+
+  @override
+  String get authLoginWayOff => 'এটি এখনো চালু হয়নি — এখন কাজ করে না';
+
+  @override
+  String get authLoginOtherWays => '← অন্য উপায়';
+
+  @override
+  String get authLoginBrowserFailed =>
+      'ব্রাউজার খোলা গেল না। আবার চেষ্টা করুন, অথবা পাসওয়ার্ড দিয়ে লগইন করুন।';
+
+  @override
+  String get passkeyFailed =>
+      'আঙুলের ছাপ দিয়ে ঢোকা গেল না। আবার চেষ্টা করুন, অথবা পাসওয়ার্ড দিয়ে লগইন করুন।';
+
+  @override
+  String passkeyNone(String app) {
+    return 'এই ফোনে $app-এর আঙুলের ছাপ বসানো নেই। পাসওয়ার্ড দিয়ে লগইন করে প্রোফাইল থেকে চালু করুন।';
+  }
+
+  @override
+  String get passkeyAddFailed =>
+      'এই ফোনে আঙুলের ছাপ চালু করা গেল না। আবার চেষ্টা করুন।';
+
+  @override
+  String get passkeyRowOff => 'এই ফোনে আঙুল দিয়ে লগইন চালু করুন';
+
+  @override
+  String get passkeyRowOn => 'এই ফোনে চালু · চাপলে বন্ধ করুন';
+
+  @override
+  String get passkeyTurnedOn =>
+      'আঙুলের ছাপ চালু হলো — পরের বার লগইনের পাতায় আঙুলের আইকন চাপুন';
+
+  @override
+  String get passkeyOffTitle => 'এই ফোনে আঙুলের ছাপ বন্ধ করবেন?';
+
+  @override
+  String get passkeyOffBody =>
+      'পরের বার লগইনের পাতায় আঙুলের আইকন ঝাপসা থাকবে। আবার চালু করতে এই সারিতেই চাপুন।';
+
+  @override
+  String get passkeyNo => 'না';
+
+  @override
+  String get passkeyTurnOff => 'বন্ধ করুন';
+
+  @override
+  String get passkeyRowTitle => 'আঙুলের ছাপ';
+
+  @override
+  String get passkeyOnBadge => 'চালু ✓';
+
+  @override
+  String get passkeyNeedPassword => 'পাসওয়ার্ড দিন';
+
+  @override
+  String get passkeySheetTitle => 'এই ফোনে আঙুলের ছাপ চালু করুন';
+
+  @override
+  String get passkeySheetBody =>
+      'নিশ্চিত করতে আপনার পাসওয়ার্ড আবার দিন। তারপর ফোন আঙুল চাইবে।';
+
+  @override
+  String get passkeyPassword => 'পাসওয়ার্ড';
+
+  @override
+  String get passkeyHidePassword => 'পাসওয়ার্ড লুকান';
+
+  @override
+  String get passkeyShowPassword => 'পাসওয়ার্ড দেখুন';
+
+  @override
+  String get passkeyCancel => 'বাতিল';
+
+  @override
+  String get passkeyTurnOn => 'চালু করুন';
 }

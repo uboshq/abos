@@ -217,6 +217,9 @@ class NavCatalog {
     // ── ⭐ বাকি মডিউল, দ্বিতীয় ভাগ (মালিকের আদেশ, ১৩ অক্টোবর ২০২৬) ──
     NavModuleDef('promotion', _l.navModulePromotion, Icons.local_offer_outlined,
         ['promotion', 'offer', 'অফার', 'প্রমোশন']),  // l10n-ok: search aliases in both languages
+    // ⭐ সেলস ইন্টেলিজেন্স (নমুনা v4-এর পর্দা ২২, ৫ ডিসেম্বর ২০২৬)
+    NavModuleDef('sales_intel', _l.navModuleSalesIntel, Icons.insights_outlined,
+        ['sales intel', 'IMS', 'সেকেন্ডারি', 'secondary', 'সেলস ইন্টেলিজেন্স']),  // l10n-ok: search aliases in both languages
     // ── ⭐ ফোনের নতুন মডিউল, ১৩ অক্টোবর ২০২৬ (মালিক: "app e baki module & menu") ──
     NavModuleDef('credit_control', _l.navModuleCreditControl, Icons.credit_score_outlined,
         ['credit', 'বাকি', 'সীমা', 'limit', 'credit control', 'বাকি নিয়ন্ত্রণ']),  // l10n-ok: search aliases in both languages
@@ -578,6 +581,13 @@ class NavCatalog {
         icon: Icons.folder_open_outlined,
         aliases: ['document', 'নথি', 'কাগজ', 'সই', 'signature', 'file', 'documents', 'ডকুমেন্টস']),  // l10n-ok: search aliases in both languages
     NavScreenDef(
+        path: 'si-entries',
+        module: 'sales_intel',
+        group: _l.navGroupMyWork,
+        label: _l.navScreenSiEntries,
+        icon: Icons.insights_outlined,
+        aliases: ['IMS', 'সেকেন্ডারি', 'ডেলিভারি', 'আদায়', 'এন্ট্রি', 'secondary', 'entry', 'delivery', 'collection']),  // l10n-ok: search aliases in both languages
+    NavScreenDef(
         path: 'offers',
         module: 'promotion',
         group: _l.navGroupLists,
@@ -664,6 +674,14 @@ class NavCatalog {
         label: _l.navScreenNotifications,
         icon: Icons.notifications_outlined,
         aliases: ['notification', 'নোটিফিকেশন', 'বার্তা', 'notifications', 'বিজ্ঞপ্তি']),  // l10n-ok: search aliases in both languages
+    // ⭐ অ্যাপ PIN — "আমি" পাতা থেকে (লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ২৩; int a76a8fb97/c3bd381d7)
+    NavScreenDef(
+        path: 'app-pin',
+        module: '',
+        group: '',
+        label: _l.appPinTitle,
+        icon: Icons.pin_outlined,
+        aliases: ['pin', 'পিন', 'তালা', 'লগইন', 'app pin', 'lock']),  // l10n-ok: search aliases in both languages
       ]);
 
   static NavModuleDef? moduleDef(String code) {

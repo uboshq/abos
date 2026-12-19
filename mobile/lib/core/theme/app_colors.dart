@@ -69,6 +69,8 @@ class AppColors {
     // ⭐ সিস্টেম ও প্রশাসন, মাস্টার ডাটা — মালিকের অনুমোদিত নমুনা v2-এর স্লেট (২৩ নভেম্বর ২০২৬); সাদার সাথে ৩:১-এর বেশি
     'system_admin': Color(0xFF475569),
     'master_data': Color(0xFF475569),
+    // ⭐ সেলস ইন্টেলিজেন্স — ওয়েবের একই আকাশি (tokens.css `--color-module-sales_intel` #075985; ৫ ডিসেম্বর ২০২৬)
+    'sales_intel': Color(0xFF075985),
   };
 
   static Color moduleColor(String code) => module[code] ?? primary;

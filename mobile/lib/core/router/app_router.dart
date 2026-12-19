@@ -7,6 +7,7 @@ import '../../features/attendance/attendance_screen.dart';
 import '../../features/claims/claims_screens.dart';
 import '../../features/vouchers/voucher_screens.dart';
 import '../../features/auth/login_screen.dart';
+import '../../features/auth/app_pin_screens.dart';
 import '../../features/customers/customer_detail_screen.dart';
 import '../../features/customers/customer_ledger_screen.dart';
 import '../../features/customers/customer_list_screen.dart';
@@ -55,6 +56,7 @@ import 'profile_routes.dart';
 import '../../features/documents/document_screens.dart';
 import '../../features/finance/finance_screens.dart';
 import '../../features/promotion/offers_screen.dart';
+import '../../features/sales_intel/si_entry_screens.dart';
 import '../../features/self_service/self_service_screens.dart';
 import '../menu/module_gate.dart';
 import 'native_for_web.dart';
@@ -478,6 +480,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             path: 'offers',
             builder: (context, state) => const ModuleGateView(path: 'offers', child: OffersScreen()),
           ),
+          // ⭐ সেলস ইন্টেলিজেন্স — SR-এর এন্ট্রি (নমুনা v4-এর পর্দা ২২, ৫ ডিসেম্বর ২০২৬)
+          _framed(
+            path: 'si-entries',
+            builder: (context, state) => const ModuleGateView(path: 'si-entries', child: SiEntriesScreen()),
+          ),
           _framed(
             path: 'leave',
             builder: (context, state) => const ModuleGateView(path: 'leave', child: LeaveScreen()),
@@ -494,6 +501,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
               return NativeForWeb.screenFor(webPath, title: title) ??
                   WebInsideScreen(webPath: webPath, title: title);
             },
+          ),
+          // ⭐ অ্যাপ PIN — বসানো, বদল, সরানো (লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ২৩); সবার, সুইচের বাইরে
+          _framed(
+            path: 'app-pin',
+            builder: (context, state) => const AppPinSettingsScreen(),
           ),
           _framed(
             path: 'payslips',

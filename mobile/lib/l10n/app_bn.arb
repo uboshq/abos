@@ -17549,5 +17549,610 @@
   "msgListSelected": "বাছা",
   "@msgListSelected": {
     "description": "Send-paper sheet: screen reader word for a ticked recipient"
+  },
+  "navScreenSiEntries": "আমার এন্ট্রি (IMS)",
+  "@navScreenSiEntries": {
+    "description": "Menu: the sales rep's own sales-intelligence entries"
+  },
+  "navModuleSalesIntel": "সেলস ইন্টেলিজেন্স",
+  "@navModuleSalesIntel": {
+    "description": "Module name: sales intelligence"
+  },
+  "siStatusDraft": "খসড়া",
+  "@siStatusDraft": {
+    "description": "SI entry status"
+  },
+  "siStatusSubmitted": "যাচাইয়ের অপেক্ষায়",
+  "@siStatusSubmitted": {
+    "description": "SI entry status"
+  },
+  "siStatusReturned": "সংশোধনে ফেরত",
+  "@siStatusReturned": {
+    "description": "SI entry status"
+  },
+  "siStatusRejected": "প্রত্যাখ্যাত",
+  "@siStatusRejected": {
+    "description": "SI entry status"
+  },
+  "siStatusApproved": "অনুমোদিত",
+  "@siStatusApproved": {
+    "description": "SI entry status"
+  },
+  "siKindSecondary": "IMS (দোকানে বিক্রি)",
+  "@siKindSecondary": {
+    "description": "SI entry kind"
+  },
+  "siKindDelivery": "ডেলিভারি",
+  "@siKindDelivery": {
+    "description": "SI entry kind"
+  },
+  "siKindReturn": "ফেরত",
+  "@siKindReturn": {
+    "description": "SI entry kind"
+  },
+  "siKindCollection": "আদায়",
+  "@siKindCollection": {
+    "description": "SI entry kind"
+  },
+  "siMyEntries": "আমার এন্ট্রি",
+  "@siMyEntries": {
+    "description": "SI: title of the own entries list"
+  },
+  "siNewEntry": "নতুন এন্ট্রি",
+  "@siNewEntry": {
+    "description": "SI: new entry button and title"
+  },
+  "siListFailed": "এন্ট্রির তালিকা আনা গেল না। নিচে টেনে আবার চেষ্টা করুন।",
+  "@siListFailed": {
+    "description": "SI: list failed"
+  },
+  "siNotOnServer": "সার্ভারে সেলস ইন্টেলিজেন্স এখনো চালু হয়নি — অফিসে জানান।",
+  "@siNotOnServer": {
+    "description": "SI: module off on server"
+  },
+  "siEmptyTitle": "এখনো কোনো এন্ট্রি নেই",
+  "@siEmptyTitle": {
+    "description": "SI: empty list title"
+  },
+  "siEmptyMessage": "নিচের \"নতুন এন্ট্রি\" চেপে আজকের বিক্রি লিখুন।",
+  "@siEmptyMessage": {
+    "description": "SI: empty list hint"
+  },
+  "siWaitingOnPhone": "{count}টা এন্ট্রি ফোনে জমা — নেট পেলে নিজে চলে যাবে।",
+  "@siWaitingOnPhone": {
+    "description": "SI: entries waiting on the phone",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "siReason": "কারণ: {note}",
+  "@siReason": {
+    "description": "SI: reason the entry was sent back",
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "siPickDistributor": "ডিস্ট্রিবিউটর বাছুন",
+  "@siPickDistributor": {
+    "description": "SI form problem"
+  },
+  "siWriteAmount": "টাকার অঙ্ক লিখুন",
+  "@siWriteAmount": {
+    "description": "SI form problem"
+  },
+  "siWriteOneQty": "অন্তত একটা পণ্যের পরিমাণ লিখুন",
+  "@siWriteOneQty": {
+    "description": "SI form problem"
+  },
+  "siPickEveryReason": "প্রতিটা ফেরতের কারণ বাছুন",
+  "@siPickEveryReason": {
+    "description": "SI form problem"
+  },
+  "siReturnOverSold": "{product}: ফেরত বিক্রির চেয়ে বেশি",
+  "@siReturnOverSold": {
+    "description": "SI form problem",
+    "placeholders": {
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "siReachedOverSent": "{product}: পৌঁছানো পাঠানোর চেয়ে বেশি",
+  "@siReachedOverSent": {
+    "description": "SI form problem",
+    "placeholders": {
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "siSaved": "এন্ট্রি জমা হয়েছে। নেট থাকলে এখনই, না থাকলে পরে নিজে চলে যাবে।",
+  "@siSaved": {
+    "description": "SI: entry queued"
+  },
+  "siSetupMissing": "তালিকা আনা গেল না, আর ফোনেও আগের তালিকা নেই। একবার নেট পেলে খুলুন।",
+  "@siSetupMissing": {
+    "description": "SI: setup could not load"
+  },
+  "siSecondReturned": "ফেরত",
+  "@siSecondReturned": {
+    "description": "SI: second quantity on IMS"
+  },
+  "siSecondReached": "পৌঁছানো",
+  "@siSecondReached": {
+    "description": "SI: second quantity on delivery"
+  },
+  "siFromCache": "নেট নেই — শেষবারের তালিকা দেখাচ্ছে। এন্ট্রি ফোনে জমা থাকবে।",
+  "@siFromCache": {
+    "description": "SI: offline notice"
+  },
+  "siDate": "তারিখ: {date}",
+  "@siDate": {
+    "description": "SI: date button",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "siDistributor": "ডিস্ট্রিবিউটর",
+  "@siDistributor": {
+    "description": "SI field"
+  },
+  "siRouteOptional": "রুট (ঐচ্ছিক)",
+  "@siRouteOptional": {
+    "description": "SI field"
+  },
+  "siCollectedAmount": "আদায়ের টাকা",
+  "@siCollectedAmount": {
+    "description": "SI field"
+  },
+  "siReferenceOptional": "রসিদ বা চেক নম্বর (ঐচ্ছিক)",
+  "@siReferenceOptional": {
+    "description": "SI field"
+  },
+  "siRemoveLine": "সারি বাদ",
+  "@siRemoveLine": {
+    "description": "SI: remove a product line"
+  },
+  "siRateCarton": "দর {rate} · কার্টনে {carton} পিস",
+  "@siRateCarton": {
+    "description": "SI: product line rate",
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "carton": {
+        "type": "String"
+      }
+    }
+  },
+  "siQtySent": "পাঠানো (পিস)",
+  "@siQtySent": {
+    "description": "SI qty label"
+  },
+  "siQtyReturned": "ফেরত (পিস)",
+  "@siQtyReturned": {
+    "description": "SI qty label"
+  },
+  "siQtySold": "বিক্রি (পিস)",
+  "@siQtySold": {
+    "description": "SI qty label"
+  },
+  "siQtyPieces": "{what} (পিস)",
+  "@siQtyPieces": {
+    "description": "SI: second qty label",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "siAddProduct": "পণ্য যোগ করুন (নাম বা কোড)",
+  "@siAddProduct": {
+    "description": "SI field"
+  },
+  "siShownTotal": "মোট (দেখানো)",
+  "@siShownTotal": {
+    "description": "SI: total shown, the server prices it"
+  },
+  "siSend": "জমা দিন",
+  "@siSend": {
+    "description": "SI: submit button"
+  },
+  "menuPageAppPin": "অ্যাপ PIN — পাসওয়ার্ডের বদলে ৪ অঙ্ক",
+  "@menuPageAppPin": {
+    "description": "Me page settings row: set or remove the app PIN (server PIN sign-in)"
+  },
+  "appPinTitle": "অ্যাপ PIN",
+  "@appPinTitle": {
+    "description": "Title of the app PIN screen"
+  },
+  "appPinNeedDigits": "{digits} অঙ্কের PIN দিন।",
+  "@appPinNeedDigits": {
+    "description": "App PIN: wrong length",
+    "placeholders": {
+      "digits": {
+        "type": "int"
+      }
+    }
+  },
+  "appPinWrong": "PIN মেলেনি।",
+  "@appPinWrong": {
+    "description": "App PIN: wrong PIN"
+  },
+  "appPinWrongTriesLeft": "PIN মেলেনি। আর {tries} বার চেষ্টা করা যাবে।",
+  "@appPinWrongTriesLeft": {
+    "description": "App PIN: wrong PIN with tries left",
+    "placeholders": {
+      "tries": {
+        "type": "int"
+      }
+    }
+  },
+  "appPinLockedOut": "{tries} বার ভুল PIN — এই ফোনের সেশন বন্ধ হয়েছে। পাসওয়ার্ড দিয়ে আবার লগইন করুন।",
+  "@appPinLockedOut": {
+    "description": "App PIN: too many wrong tries",
+    "placeholders": {
+      "tries": {
+        "type": "int"
+      }
+    }
+  },
+  "appPinOffline": "সংযোগ নেই — PIN যাচাই করা গেল না। ইন্টারনেট এলে আবার চেষ্টা করুন, অথবা ফোনের তালা দিয়ে খুলুন।",
+  "@appPinOffline": {
+    "description": "App PIN: offline"
+  },
+  "appPinCheckFailed": "PIN যাচাই করা গেল না। আবার চেষ্টা করুন।",
+  "@appPinCheckFailed": {
+    "description": "App PIN: check failed"
+  },
+  "appPinForgotTitle": "PIN ভুলে গেছেন?",
+  "@appPinForgotTitle": {
+    "description": "App PIN: forgot dialog title"
+  },
+  "appPinForgotBody": "এই ফোন থেকে লগআউট হবে। পাসওয়ার্ড দিয়ে আবার লগইন করে নতুন PIN বসাতে পারবেন।",
+  "@appPinForgotBody": {
+    "description": "App PIN: forgot dialog text"
+  },
+  "appPinKeep": "থাক",
+  "@appPinKeep": {
+    "description": "App PIN: dialog cancel"
+  },
+  "appPinLoginWithPassword": "পাসওয়ার্ড দিয়ে লগইন",
+  "@appPinLoginWithPassword": {
+    "description": "App PIN: go back to password"
+  },
+  "appPinOpenWithPin": "PIN দিয়ে খুলুন",
+  "@appPinOpenWithPin": {
+    "description": "App PIN gate title"
+  },
+  "appPinGateHint": "এই ফোনের {digits} অঙ্কের অ্যাপ PIN — ফোনে পাসওয়ার্ড জমা থাকে না",
+  "@appPinGateHint": {
+    "description": "App PIN gate hint",
+    "placeholders": {
+      "digits": {
+        "type": "int"
+      }
+    }
+  },
+  "appPinOpen": "খুলুন",
+  "@appPinOpen": {
+    "description": "App PIN gate button"
+  },
+  "appPinUsePhoneLock": "ফোনের তালা দিয়ে খুলুন",
+  "@appPinUsePhoneLock": {
+    "description": "App PIN gate: offline fallback"
+  },
+  "appPinForgotLink": "PIN ভুলে গেছেন? পাসওয়ার্ড দিয়ে লগইন",
+  "@appPinForgotLink": {
+    "description": "App PIN gate link"
+  },
+  "appPinOfferTitle": "এই ফোনে PIN বসাবেন?",
+  "@appPinOfferTitle": {
+    "description": "App PIN offer title"
+  },
+  "appPinOfferBody": "পরের বার পাসওয়ার্ডের বদলে {digits} অঙ্কের PIN দিয়ে খুলবে। {tries} বার ভুল PIN দিলে আবার পাসওয়ার্ড লাগবে। পরে \"মেনু › সেটিংস ও গোপনীয়তা › অ্যাপ PIN\" থেকেও বসানো যায়।",
+  "@appPinOfferBody": {
+    "description": "App PIN offer text",
+    "placeholders": {
+      "digits": {
+        "type": "int"
+      },
+      "tries": {
+        "type": "int"
+      }
+    }
+  },
+  "appPinSet": "PIN বসান",
+  "@appPinSet": {
+    "description": "App PIN: set button"
+  },
+  "appPinNotNow": "এখন নয়",
+  "@appPinNotNow": {
+    "description": "App PIN offer: later"
+  },
+  "appPinTooEasyExample": "এত সহজ PIN নয় — ১১১১ বা ১২৩৪-এর মতো নয়, অন্য চারটা অঙ্ক দিন।",
+  "@appPinTooEasyExample": {
+    "description": "App PIN: weak PIN"
+  },
+  "appPinMismatch": "দুই ঘরের PIN মেলেনি।",
+  "@appPinMismatch": {
+    "description": "App PIN: mismatch"
+  },
+  "appPinNeedPassword": "পাসওয়ার্ড দিন।",
+  "@appPinNeedPassword": {
+    "description": "App PIN: password missing"
+  },
+  "appPinSaved": "PIN বসেছে। পরের বার এই PIN দিয়ে খুলবে।",
+  "@appPinSaved": {
+    "description": "App PIN: saved"
+  },
+  "appPinRemoveTitle": "PIN সরাবেন?",
+  "@appPinRemoveTitle": {
+    "description": "App PIN: remove dialog title"
+  },
+  "appPinRemoveBody": "এরপর অ্যাপ খুলতে PIN লাগবে না; ফোনের নিজের তালা থাকবে।",
+  "@appPinRemoveBody": {
+    "description": "App PIN: remove dialog text"
+  },
+  "appPinRemoveYes": "সরান",
+  "@appPinRemoveYes": {
+    "description": "App PIN: remove confirm"
+  },
+  "appPinRemoved": "PIN সরানো হয়েছে।",
+  "@appPinRemoved": {
+    "description": "App PIN: removed"
+  },
+  "appPinNeedsTwoStep": "PIN বসে কেবল দুই ধাপের যাচাই করে লগইন করা ফোনে। ওয়েবে দুই ধাপ চালু করে এই ফোনে আবার লগইন করুন।",
+  "@appPinNeedsTwoStep": {
+    "description": "App PIN: needs 2FA"
+  },
+  "appPinTooEasy": "এত সহজ PIN নয় — অন্য চারটা অঙ্ক দিন।",
+  "@appPinTooEasy": {
+    "description": "App PIN: weak PIN (server)"
+  },
+  "appPinWrongPassword": "পাসওয়ার্ড মেলেনি।",
+  "@appPinWrongPassword": {
+    "description": "App PIN: wrong password"
+  },
+  "appPinCompanyOff": "আপনার কোম্পানি অ্যাপ PIN বন্ধ রেখেছে।",
+  "@appPinCompanyOff": {
+    "description": "App PIN: company off"
+  },
+  "appPinNoConnection": "সংযোগ নেই। ইন্টারনেট চেক করে আবার চেষ্টা করুন।",
+  "@appPinNoConnection": {
+    "description": "App PIN: offline"
+  },
+  "appPinFailed": "হলো না। কিছুক্ষণ পর আবার চেষ্টা করুন।",
+  "@appPinFailed": {
+    "description": "App PIN: failed"
+  },
+  "appPinOnHere": "এই ফোনে PIN চালু",
+  "@appPinOnHere": {
+    "description": "App PIN state"
+  },
+  "appPinOffHere": "এই ফোনে PIN নেই",
+  "@appPinOffHere": {
+    "description": "App PIN state"
+  },
+  "appPinRules": "{digits} অঙ্ক · {tries} বার ভুল দিলে আবার পাসওয়ার্ড · PIN কেবল সার্ভারে যাচাই হয়",
+  "@appPinRules": {
+    "description": "App PIN rules line",
+    "placeholders": {
+      "digits": {
+        "type": "int"
+      },
+      "tries": {
+        "type": "int"
+      }
+    }
+  },
+  "appPinNew": "নতুন PIN",
+  "@appPinNew": {
+    "description": "App PIN field"
+  },
+  "appPinAgain": "আবার একই PIN",
+  "@appPinAgain": {
+    "description": "App PIN field"
+  },
+  "appPinPasswordAgain": "পাসওয়ার্ড (আবার)",
+  "@appPinPasswordAgain": {
+    "description": "App PIN field"
+  },
+  "appPinChange": "PIN বদলান",
+  "@appPinChange": {
+    "description": "App PIN button"
+  },
+  "appPinRemove": "PIN সরান",
+  "@appPinRemove": {
+    "description": "App PIN button"
+  },
+  "authSsoFailed": "ঢোকা গেল না। আবার চেষ্টা করুন, অথবা পাসওয়ার্ড দিয়ে লগইন করুন।",
+  "@authSsoFailed": {
+    "description": "Google/Microsoft sign-in: the last step failed"
+  },
+  "ssoErrWhich": "কোন অফিসের {name}, বোঝা গেল না। নামের ঘরে অফিসের ইমেইল লিখে আবার চাপুন।",
+  "@ssoErrWhich": {
+    "description": "SSO return: which office",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ssoErrExpired": "{name}-এর পাতা থেকে ফেরার সময় পেরিয়ে গেছে। আবার চেষ্টা করুন।",
+  "@ssoErrExpired": {
+    "description": "SSO return: expired",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ssoErrCancelled": "{name}-এর পাতায় ঢোকা বাতিল হয়েছে।",
+  "@ssoErrCancelled": {
+    "description": "SSO return: cancelled",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ssoErrOff": "এই কোম্পানিতে {name} দিয়ে ঢোকা এখন বন্ধ। পাসওয়ার্ড দিয়ে লগইন করুন, অথবা প্রশাসককে জানান।",
+  "@ssoErrOff": {
+    "description": "SSO return: off",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ssoErrNotLinked": "এই {name} অ্যাকাউন্ট এই কোম্পানির কোনো ব্যবহারকারীর সাথে যুক্ত নয়। অফিসের অ্যাকাউন্ট দিয়ে চেষ্টা করুন, অথবা প্রশাসককে জানান।",
+  "@ssoErrNotLinked": {
+    "description": "SSO return: not linked",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ssoErrRefused": "{name} থেকে ফেরাটা যাচাই করা গেল না। আবার চেষ্টা করুন, অথবা পাসওয়ার্ড দিয়ে লগইন করুন।",
+  "@ssoErrRefused": {
+    "description": "SSO return: could not be verified",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "authLoginOr": "অথবা",
+  "@authLoginOr": {
+    "description": "Sign-in screen: divider before the other ways"
+  },
+  "authLoginWayAuthenticator": "Google Authenticator-এর কোড দিয়ে লগইন",
+  "@authLoginWayAuthenticator": {
+    "description": "Sign-in icon: screen-reader name"
+  },
+  "authLoginWayPasskey": "আঙুলের ছাপ দিয়ে লগইন",
+  "@authLoginWayPasskey": {
+    "description": "Sign-in icon: screen-reader name"
+  },
+  "authLoginWayMicrosoft": "Microsoft দিয়ে লগইন",
+  "@authLoginWayMicrosoft": {
+    "description": "Sign-in icon: screen-reader name"
+  },
+  "authLoginWayGoogle": "Google দিয়ে লগইন",
+  "@authLoginWayGoogle": {
+    "description": "Sign-in icon: screen-reader name"
+  },
+  "authLoginAuthenticatorTitle": "Authenticator দিয়ে লগইন",
+  "@authLoginAuthenticatorTitle": {
+    "description": "Sign-in: authenticator panel title"
+  },
+  "authLoginAuthenticatorHint": "ফোনের Authenticator অ্যাপের 6 অঙ্ক (30 সেকেন্ডে বদলায়)",
+  "@authLoginAuthenticatorHint": {
+    "description": "Sign-in: authenticator hint"
+  },
+  "authLoginWayOff": "এটি এখনো চালু হয়নি — এখন কাজ করে না",
+  "@authLoginWayOff": {
+    "description": "Sign-in: tapped a way that is off"
+  },
+  "authLoginOtherWays": "← অন্য উপায়",
+  "@authLoginOtherWays": {
+    "description": "Sign-in: back to the other ways"
+  },
+  "authLoginBrowserFailed": "ব্রাউজার খোলা গেল না। আবার চেষ্টা করুন, অথবা পাসওয়ার্ড দিয়ে লগইন করুন।",
+  "@authLoginBrowserFailed": {
+    "description": "Sign-in: browser could not open"
+  },
+  "passkeyFailed": "আঙুলের ছাপ দিয়ে ঢোকা গেল না। আবার চেষ্টা করুন, অথবা পাসওয়ার্ড দিয়ে লগইন করুন।",
+  "@passkeyFailed": {
+    "description": "Fingerprint (passkey) sign-in failed"
+  },
+  "passkeyNone": "এই ফোনে {app}-এর আঙুলের ছাপ বসানো নেই। পাসওয়ার্ড দিয়ে লগইন করে প্রোফাইল থেকে চালু করুন।",
+  "@passkeyNone": {
+    "description": "Fingerprint sign-in: none on this phone; app = ABOS or Managio",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "passkeyAddFailed": "এই ফোনে আঙুলের ছাপ চালু করা গেল না। আবার চেষ্টা করুন।",
+  "@passkeyAddFailed": {
+    "description": "Fingerprint: adding it failed"
+  },
+  "passkeyRowOff": "এই ফোনে আঙুল দিয়ে লগইন চালু করুন",
+  "@passkeyRowOff": {
+    "description": "Fingerprint row subtitle when off"
+  },
+  "passkeyRowOn": "এই ফোনে চালু · চাপলে বন্ধ করুন",
+  "@passkeyRowOn": {
+    "description": "Fingerprint row subtitle when on"
+  },
+  "passkeyTurnedOn": "আঙুলের ছাপ চালু হলো — পরের বার লগইনের পাতায় আঙুলের আইকন চাপুন",
+  "@passkeyTurnedOn": {
+    "description": "Fingerprint turned on"
+  },
+  "passkeyOffTitle": "এই ফোনে আঙুলের ছাপ বন্ধ করবেন?",
+  "@passkeyOffTitle": {
+    "description": "Fingerprint off dialog title"
+  },
+  "passkeyOffBody": "পরের বার লগইনের পাতায় আঙুলের আইকন ঝাপসা থাকবে। আবার চালু করতে এই সারিতেই চাপুন।",
+  "@passkeyOffBody": {
+    "description": "Fingerprint off dialog text"
+  },
+  "passkeyNo": "না",
+  "@passkeyNo": {
+    "description": "Fingerprint off dialog: cancel"
+  },
+  "passkeyTurnOff": "বন্ধ করুন",
+  "@passkeyTurnOff": {
+    "description": "Fingerprint off dialog: confirm"
+  },
+  "passkeyRowTitle": "আঙুলের ছাপ",
+  "@passkeyRowTitle": {
+    "description": "Fingerprint row title"
+  },
+  "passkeyOnBadge": "চালু ✓",
+  "@passkeyOnBadge": {
+    "description": "Fingerprint row badge"
+  },
+  "passkeyNeedPassword": "পাসওয়ার্ড দিন",
+  "@passkeyNeedPassword": {
+    "description": "Fingerprint sheet: password missing"
+  },
+  "passkeySheetTitle": "এই ফোনে আঙুলের ছাপ চালু করুন",
+  "@passkeySheetTitle": {
+    "description": "Fingerprint sheet title"
+  },
+  "passkeySheetBody": "নিশ্চিত করতে আপনার পাসওয়ার্ড আবার দিন। তারপর ফোন আঙুল চাইবে।",
+  "@passkeySheetBody": {
+    "description": "Fingerprint sheet text"
+  },
+  "passkeyPassword": "পাসওয়ার্ড",
+  "@passkeyPassword": {
+    "description": "Fingerprint sheet field"
+  },
+  "passkeyHidePassword": "পাসওয়ার্ড লুকান",
+  "@passkeyHidePassword": {
+    "description": "Fingerprint sheet tooltip"
+  },
+  "passkeyShowPassword": "পাসওয়ার্ড দেখুন",
+  "@passkeyShowPassword": {
+    "description": "Fingerprint sheet tooltip"
+  },
+  "passkeyCancel": "বাতিল",
+  "@passkeyCancel": {
+    "description": "Fingerprint sheet cancel"
+  },
+  "passkeyTurnOn": "চালু করুন",
+  "@passkeyTurnOn": {
+    "description": "Fingerprint sheet confirm"
   }
 }

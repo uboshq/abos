@@ -1408,7 +1408,7 @@ abstract class AppL10n {
   /// Sign-in screen: the sign-in button
   ///
   /// In bn, this message translates to:
-  /// **'প্রবেশ করুন'**
+  /// **'লগইন করুন'**
   String get authLoginSignIn;
 
   /// Sign-in screen: the button that sends the MFA code
@@ -21223,6 +21223,750 @@ abstract class AppL10n {
   /// In bn, this message translates to:
   /// **'বাছা'**
   String get msgListSelected;
+
+  /// Menu: the sales rep's own sales-intelligence entries
+  ///
+  /// In bn, this message translates to:
+  /// **'আমার এন্ট্রি (IMS)'**
+  String get navScreenSiEntries;
+
+  /// Module name: sales intelligence
+  ///
+  /// In bn, this message translates to:
+  /// **'সেলস ইন্টেলিজেন্স'**
+  String get navModuleSalesIntel;
+
+  /// SI entry status
+  ///
+  /// In bn, this message translates to:
+  /// **'খসড়া'**
+  String get siStatusDraft;
+
+  /// SI entry status
+  ///
+  /// In bn, this message translates to:
+  /// **'যাচাইয়ের অপেক্ষায়'**
+  String get siStatusSubmitted;
+
+  /// SI entry status
+  ///
+  /// In bn, this message translates to:
+  /// **'সংশোধনে ফেরত'**
+  String get siStatusReturned;
+
+  /// SI entry status
+  ///
+  /// In bn, this message translates to:
+  /// **'প্রত্যাখ্যাত'**
+  String get siStatusRejected;
+
+  /// SI entry status
+  ///
+  /// In bn, this message translates to:
+  /// **'অনুমোদিত'**
+  String get siStatusApproved;
+
+  /// SI entry kind
+  ///
+  /// In bn, this message translates to:
+  /// **'IMS (দোকানে বিক্রি)'**
+  String get siKindSecondary;
+
+  /// SI entry kind
+  ///
+  /// In bn, this message translates to:
+  /// **'ডেলিভারি'**
+  String get siKindDelivery;
+
+  /// SI entry kind
+  ///
+  /// In bn, this message translates to:
+  /// **'ফেরত'**
+  String get siKindReturn;
+
+  /// SI entry kind
+  ///
+  /// In bn, this message translates to:
+  /// **'আদায়'**
+  String get siKindCollection;
+
+  /// SI: title of the own entries list
+  ///
+  /// In bn, this message translates to:
+  /// **'আমার এন্ট্রি'**
+  String get siMyEntries;
+
+  /// SI: new entry button and title
+  ///
+  /// In bn, this message translates to:
+  /// **'নতুন এন্ট্রি'**
+  String get siNewEntry;
+
+  /// SI: list failed
+  ///
+  /// In bn, this message translates to:
+  /// **'এন্ট্রির তালিকা আনা গেল না। নিচে টেনে আবার চেষ্টা করুন।'**
+  String get siListFailed;
+
+  /// SI: module off on server
+  ///
+  /// In bn, this message translates to:
+  /// **'সার্ভারে সেলস ইন্টেলিজেন্স এখনো চালু হয়নি — অফিসে জানান।'**
+  String get siNotOnServer;
+
+  /// SI: empty list title
+  ///
+  /// In bn, this message translates to:
+  /// **'এখনো কোনো এন্ট্রি নেই'**
+  String get siEmptyTitle;
+
+  /// SI: empty list hint
+  ///
+  /// In bn, this message translates to:
+  /// **'নিচের \"নতুন এন্ট্রি\" চেপে আজকের বিক্রি লিখুন।'**
+  String get siEmptyMessage;
+
+  /// SI: entries waiting on the phone
+  ///
+  /// In bn, this message translates to:
+  /// **'{count}টা এন্ট্রি ফোনে জমা — নেট পেলে নিজে চলে যাবে।'**
+  String siWaitingOnPhone(int count);
+
+  /// SI: reason the entry was sent back
+  ///
+  /// In bn, this message translates to:
+  /// **'কারণ: {note}'**
+  String siReason(String note);
+
+  /// SI form problem
+  ///
+  /// In bn, this message translates to:
+  /// **'ডিস্ট্রিবিউটর বাছুন'**
+  String get siPickDistributor;
+
+  /// SI form problem
+  ///
+  /// In bn, this message translates to:
+  /// **'টাকার অঙ্ক লিখুন'**
+  String get siWriteAmount;
+
+  /// SI form problem
+  ///
+  /// In bn, this message translates to:
+  /// **'অন্তত একটা পণ্যের পরিমাণ লিখুন'**
+  String get siWriteOneQty;
+
+  /// SI form problem
+  ///
+  /// In bn, this message translates to:
+  /// **'প্রতিটা ফেরতের কারণ বাছুন'**
+  String get siPickEveryReason;
+
+  /// SI form problem
+  ///
+  /// In bn, this message translates to:
+  /// **'{product}: ফেরত বিক্রির চেয়ে বেশি'**
+  String siReturnOverSold(String product);
+
+  /// SI form problem
+  ///
+  /// In bn, this message translates to:
+  /// **'{product}: পৌঁছানো পাঠানোর চেয়ে বেশি'**
+  String siReachedOverSent(String product);
+
+  /// SI: entry queued
+  ///
+  /// In bn, this message translates to:
+  /// **'এন্ট্রি জমা হয়েছে। নেট থাকলে এখনই, না থাকলে পরে নিজে চলে যাবে।'**
+  String get siSaved;
+
+  /// SI: setup could not load
+  ///
+  /// In bn, this message translates to:
+  /// **'তালিকা আনা গেল না, আর ফোনেও আগের তালিকা নেই। একবার নেট পেলে খুলুন।'**
+  String get siSetupMissing;
+
+  /// SI: second quantity on IMS
+  ///
+  /// In bn, this message translates to:
+  /// **'ফেরত'**
+  String get siSecondReturned;
+
+  /// SI: second quantity on delivery
+  ///
+  /// In bn, this message translates to:
+  /// **'পৌঁছানো'**
+  String get siSecondReached;
+
+  /// SI: offline notice
+  ///
+  /// In bn, this message translates to:
+  /// **'নেট নেই — শেষবারের তালিকা দেখাচ্ছে। এন্ট্রি ফোনে জমা থাকবে।'**
+  String get siFromCache;
+
+  /// SI: date button
+  ///
+  /// In bn, this message translates to:
+  /// **'তারিখ: {date}'**
+  String siDate(String date);
+
+  /// SI field
+  ///
+  /// In bn, this message translates to:
+  /// **'ডিস্ট্রিবিউটর'**
+  String get siDistributor;
+
+  /// SI field
+  ///
+  /// In bn, this message translates to:
+  /// **'রুট (ঐচ্ছিক)'**
+  String get siRouteOptional;
+
+  /// SI field
+  ///
+  /// In bn, this message translates to:
+  /// **'আদায়ের টাকা'**
+  String get siCollectedAmount;
+
+  /// SI field
+  ///
+  /// In bn, this message translates to:
+  /// **'রসিদ বা চেক নম্বর (ঐচ্ছিক)'**
+  String get siReferenceOptional;
+
+  /// SI: remove a product line
+  ///
+  /// In bn, this message translates to:
+  /// **'সারি বাদ'**
+  String get siRemoveLine;
+
+  /// SI: product line rate
+  ///
+  /// In bn, this message translates to:
+  /// **'দর {rate} · কার্টনে {carton} পিস'**
+  String siRateCarton(String rate, String carton);
+
+  /// SI qty label
+  ///
+  /// In bn, this message translates to:
+  /// **'পাঠানো (পিস)'**
+  String get siQtySent;
+
+  /// SI qty label
+  ///
+  /// In bn, this message translates to:
+  /// **'ফেরত (পিস)'**
+  String get siQtyReturned;
+
+  /// SI qty label
+  ///
+  /// In bn, this message translates to:
+  /// **'বিক্রি (পিস)'**
+  String get siQtySold;
+
+  /// SI: second qty label
+  ///
+  /// In bn, this message translates to:
+  /// **'{what} (পিস)'**
+  String siQtyPieces(String what);
+
+  /// SI field
+  ///
+  /// In bn, this message translates to:
+  /// **'পণ্য যোগ করুন (নাম বা কোড)'**
+  String get siAddProduct;
+
+  /// SI: total shown, the server prices it
+  ///
+  /// In bn, this message translates to:
+  /// **'মোট (দেখানো)'**
+  String get siShownTotal;
+
+  /// SI: submit button
+  ///
+  /// In bn, this message translates to:
+  /// **'জমা দিন'**
+  String get siSend;
+
+  /// Me page settings row: set or remove the app PIN (server PIN sign-in)
+  ///
+  /// In bn, this message translates to:
+  /// **'অ্যাপ PIN — পাসওয়ার্ডের বদলে ৪ অঙ্ক'**
+  String get menuPageAppPin;
+
+  /// Title of the app PIN screen
+  ///
+  /// In bn, this message translates to:
+  /// **'অ্যাপ PIN'**
+  String get appPinTitle;
+
+  /// App PIN: wrong length
+  ///
+  /// In bn, this message translates to:
+  /// **'{digits} অঙ্কের PIN দিন।'**
+  String appPinNeedDigits(int digits);
+
+  /// App PIN: wrong PIN
+  ///
+  /// In bn, this message translates to:
+  /// **'PIN মেলেনি।'**
+  String get appPinWrong;
+
+  /// App PIN: wrong PIN with tries left
+  ///
+  /// In bn, this message translates to:
+  /// **'PIN মেলেনি। আর {tries} বার চেষ্টা করা যাবে।'**
+  String appPinWrongTriesLeft(int tries);
+
+  /// App PIN: too many wrong tries
+  ///
+  /// In bn, this message translates to:
+  /// **'{tries} বার ভুল PIN — এই ফোনের সেশন বন্ধ হয়েছে। পাসওয়ার্ড দিয়ে আবার লগইন করুন।'**
+  String appPinLockedOut(int tries);
+
+  /// App PIN: offline
+  ///
+  /// In bn, this message translates to:
+  /// **'সংযোগ নেই — PIN যাচাই করা গেল না। ইন্টারনেট এলে আবার চেষ্টা করুন, অথবা ফোনের তালা দিয়ে খুলুন।'**
+  String get appPinOffline;
+
+  /// App PIN: check failed
+  ///
+  /// In bn, this message translates to:
+  /// **'PIN যাচাই করা গেল না। আবার চেষ্টা করুন।'**
+  String get appPinCheckFailed;
+
+  /// App PIN: forgot dialog title
+  ///
+  /// In bn, this message translates to:
+  /// **'PIN ভুলে গেছেন?'**
+  String get appPinForgotTitle;
+
+  /// App PIN: forgot dialog text
+  ///
+  /// In bn, this message translates to:
+  /// **'এই ফোন থেকে লগআউট হবে। পাসওয়ার্ড দিয়ে আবার লগইন করে নতুন PIN বসাতে পারবেন।'**
+  String get appPinForgotBody;
+
+  /// App PIN: dialog cancel
+  ///
+  /// In bn, this message translates to:
+  /// **'থাক'**
+  String get appPinKeep;
+
+  /// App PIN: go back to password
+  ///
+  /// In bn, this message translates to:
+  /// **'পাসওয়ার্ড দিয়ে লগইন'**
+  String get appPinLoginWithPassword;
+
+  /// App PIN gate title
+  ///
+  /// In bn, this message translates to:
+  /// **'PIN দিয়ে খুলুন'**
+  String get appPinOpenWithPin;
+
+  /// App PIN gate hint
+  ///
+  /// In bn, this message translates to:
+  /// **'এই ফোনের {digits} অঙ্কের অ্যাপ PIN — ফোনে পাসওয়ার্ড জমা থাকে না'**
+  String appPinGateHint(int digits);
+
+  /// App PIN gate button
+  ///
+  /// In bn, this message translates to:
+  /// **'খুলুন'**
+  String get appPinOpen;
+
+  /// App PIN gate: offline fallback
+  ///
+  /// In bn, this message translates to:
+  /// **'ফোনের তালা দিয়ে খুলুন'**
+  String get appPinUsePhoneLock;
+
+  /// App PIN gate link
+  ///
+  /// In bn, this message translates to:
+  /// **'PIN ভুলে গেছেন? পাসওয়ার্ড দিয়ে লগইন'**
+  String get appPinForgotLink;
+
+  /// App PIN offer title
+  ///
+  /// In bn, this message translates to:
+  /// **'এই ফোনে PIN বসাবেন?'**
+  String get appPinOfferTitle;
+
+  /// App PIN offer text
+  ///
+  /// In bn, this message translates to:
+  /// **'পরের বার পাসওয়ার্ডের বদলে {digits} অঙ্কের PIN দিয়ে খুলবে। {tries} বার ভুল PIN দিলে আবার পাসওয়ার্ড লাগবে। পরে \"মেনু › সেটিংস ও গোপনীয়তা › অ্যাপ PIN\" থেকেও বসানো যায়।'**
+  String appPinOfferBody(int digits, int tries);
+
+  /// App PIN: set button
+  ///
+  /// In bn, this message translates to:
+  /// **'PIN বসান'**
+  String get appPinSet;
+
+  /// App PIN offer: later
+  ///
+  /// In bn, this message translates to:
+  /// **'এখন নয়'**
+  String get appPinNotNow;
+
+  /// App PIN: weak PIN
+  ///
+  /// In bn, this message translates to:
+  /// **'এত সহজ PIN নয় — ১১১১ বা ১২৩৪-এর মতো নয়, অন্য চারটা অঙ্ক দিন।'**
+  String get appPinTooEasyExample;
+
+  /// App PIN: mismatch
+  ///
+  /// In bn, this message translates to:
+  /// **'দুই ঘরের PIN মেলেনি।'**
+  String get appPinMismatch;
+
+  /// App PIN: password missing
+  ///
+  /// In bn, this message translates to:
+  /// **'পাসওয়ার্ড দিন।'**
+  String get appPinNeedPassword;
+
+  /// App PIN: saved
+  ///
+  /// In bn, this message translates to:
+  /// **'PIN বসেছে। পরের বার এই PIN দিয়ে খুলবে।'**
+  String get appPinSaved;
+
+  /// App PIN: remove dialog title
+  ///
+  /// In bn, this message translates to:
+  /// **'PIN সরাবেন?'**
+  String get appPinRemoveTitle;
+
+  /// App PIN: remove dialog text
+  ///
+  /// In bn, this message translates to:
+  /// **'এরপর অ্যাপ খুলতে PIN লাগবে না; ফোনের নিজের তালা থাকবে।'**
+  String get appPinRemoveBody;
+
+  /// App PIN: remove confirm
+  ///
+  /// In bn, this message translates to:
+  /// **'সরান'**
+  String get appPinRemoveYes;
+
+  /// App PIN: removed
+  ///
+  /// In bn, this message translates to:
+  /// **'PIN সরানো হয়েছে।'**
+  String get appPinRemoved;
+
+  /// App PIN: needs 2FA
+  ///
+  /// In bn, this message translates to:
+  /// **'PIN বসে কেবল দুই ধাপের যাচাই করে লগইন করা ফোনে। ওয়েবে দুই ধাপ চালু করে এই ফোনে আবার লগইন করুন।'**
+  String get appPinNeedsTwoStep;
+
+  /// App PIN: weak PIN (server)
+  ///
+  /// In bn, this message translates to:
+  /// **'এত সহজ PIN নয় — অন্য চারটা অঙ্ক দিন।'**
+  String get appPinTooEasy;
+
+  /// App PIN: wrong password
+  ///
+  /// In bn, this message translates to:
+  /// **'পাসওয়ার্ড মেলেনি।'**
+  String get appPinWrongPassword;
+
+  /// App PIN: company off
+  ///
+  /// In bn, this message translates to:
+  /// **'আপনার কোম্পানি অ্যাপ PIN বন্ধ রেখেছে।'**
+  String get appPinCompanyOff;
+
+  /// App PIN: offline
+  ///
+  /// In bn, this message translates to:
+  /// **'সংযোগ নেই। ইন্টারনেট চেক করে আবার চেষ্টা করুন।'**
+  String get appPinNoConnection;
+
+  /// App PIN: failed
+  ///
+  /// In bn, this message translates to:
+  /// **'হলো না। কিছুক্ষণ পর আবার চেষ্টা করুন।'**
+  String get appPinFailed;
+
+  /// App PIN state
+  ///
+  /// In bn, this message translates to:
+  /// **'এই ফোনে PIN চালু'**
+  String get appPinOnHere;
+
+  /// App PIN state
+  ///
+  /// In bn, this message translates to:
+  /// **'এই ফোনে PIN নেই'**
+  String get appPinOffHere;
+
+  /// App PIN rules line
+  ///
+  /// In bn, this message translates to:
+  /// **'{digits} অঙ্ক · {tries} বার ভুল দিলে আবার পাসওয়ার্ড · PIN কেবল সার্ভারে যাচাই হয়'**
+  String appPinRules(int digits, int tries);
+
+  /// App PIN field
+  ///
+  /// In bn, this message translates to:
+  /// **'নতুন PIN'**
+  String get appPinNew;
+
+  /// App PIN field
+  ///
+  /// In bn, this message translates to:
+  /// **'আবার একই PIN'**
+  String get appPinAgain;
+
+  /// App PIN field
+  ///
+  /// In bn, this message translates to:
+  /// **'পাসওয়ার্ড (আবার)'**
+  String get appPinPasswordAgain;
+
+  /// App PIN button
+  ///
+  /// In bn, this message translates to:
+  /// **'PIN বদলান'**
+  String get appPinChange;
+
+  /// App PIN button
+  ///
+  /// In bn, this message translates to:
+  /// **'PIN সরান'**
+  String get appPinRemove;
+
+  /// Google/Microsoft sign-in: the last step failed
+  ///
+  /// In bn, this message translates to:
+  /// **'ঢোকা গেল না। আবার চেষ্টা করুন, অথবা পাসওয়ার্ড দিয়ে লগইন করুন।'**
+  String get authSsoFailed;
+
+  /// SSO return: which office
+  ///
+  /// In bn, this message translates to:
+  /// **'কোন অফিসের {name}, বোঝা গেল না। নামের ঘরে অফিসের ইমেইল লিখে আবার চাপুন।'**
+  String ssoErrWhich(String name);
+
+  /// SSO return: expired
+  ///
+  /// In bn, this message translates to:
+  /// **'{name}-এর পাতা থেকে ফেরার সময় পেরিয়ে গেছে। আবার চেষ্টা করুন।'**
+  String ssoErrExpired(String name);
+
+  /// SSO return: cancelled
+  ///
+  /// In bn, this message translates to:
+  /// **'{name}-এর পাতায় ঢোকা বাতিল হয়েছে।'**
+  String ssoErrCancelled(String name);
+
+  /// SSO return: off
+  ///
+  /// In bn, this message translates to:
+  /// **'এই কোম্পানিতে {name} দিয়ে ঢোকা এখন বন্ধ। পাসওয়ার্ড দিয়ে লগইন করুন, অথবা প্রশাসককে জানান।'**
+  String ssoErrOff(String name);
+
+  /// SSO return: not linked
+  ///
+  /// In bn, this message translates to:
+  /// **'এই {name} অ্যাকাউন্ট এই কোম্পানির কোনো ব্যবহারকারীর সাথে যুক্ত নয়। অফিসের অ্যাকাউন্ট দিয়ে চেষ্টা করুন, অথবা প্রশাসককে জানান।'**
+  String ssoErrNotLinked(String name);
+
+  /// SSO return: could not be verified
+  ///
+  /// In bn, this message translates to:
+  /// **'{name} থেকে ফেরাটা যাচাই করা গেল না। আবার চেষ্টা করুন, অথবা পাসওয়ার্ড দিয়ে লগইন করুন।'**
+  String ssoErrRefused(String name);
+
+  /// Sign-in screen: divider before the other ways
+  ///
+  /// In bn, this message translates to:
+  /// **'অথবা'**
+  String get authLoginOr;
+
+  /// Sign-in icon: screen-reader name
+  ///
+  /// In bn, this message translates to:
+  /// **'Google Authenticator-এর কোড দিয়ে লগইন'**
+  String get authLoginWayAuthenticator;
+
+  /// Sign-in icon: screen-reader name
+  ///
+  /// In bn, this message translates to:
+  /// **'আঙুলের ছাপ দিয়ে লগইন'**
+  String get authLoginWayPasskey;
+
+  /// Sign-in icon: screen-reader name
+  ///
+  /// In bn, this message translates to:
+  /// **'Microsoft দিয়ে লগইন'**
+  String get authLoginWayMicrosoft;
+
+  /// Sign-in icon: screen-reader name
+  ///
+  /// In bn, this message translates to:
+  /// **'Google দিয়ে লগইন'**
+  String get authLoginWayGoogle;
+
+  /// Sign-in: authenticator panel title
+  ///
+  /// In bn, this message translates to:
+  /// **'Authenticator দিয়ে লগইন'**
+  String get authLoginAuthenticatorTitle;
+
+  /// Sign-in: authenticator hint
+  ///
+  /// In bn, this message translates to:
+  /// **'ফোনের Authenticator অ্যাপের 6 অঙ্ক (30 সেকেন্ডে বদলায়)'**
+  String get authLoginAuthenticatorHint;
+
+  /// Sign-in: tapped a way that is off
+  ///
+  /// In bn, this message translates to:
+  /// **'এটি এখনো চালু হয়নি — এখন কাজ করে না'**
+  String get authLoginWayOff;
+
+  /// Sign-in: back to the other ways
+  ///
+  /// In bn, this message translates to:
+  /// **'← অন্য উপায়'**
+  String get authLoginOtherWays;
+
+  /// Sign-in: browser could not open
+  ///
+  /// In bn, this message translates to:
+  /// **'ব্রাউজার খোলা গেল না। আবার চেষ্টা করুন, অথবা পাসওয়ার্ড দিয়ে লগইন করুন।'**
+  String get authLoginBrowserFailed;
+
+  /// Fingerprint (passkey) sign-in failed
+  ///
+  /// In bn, this message translates to:
+  /// **'আঙুলের ছাপ দিয়ে ঢোকা গেল না। আবার চেষ্টা করুন, অথবা পাসওয়ার্ড দিয়ে লগইন করুন।'**
+  String get passkeyFailed;
+
+  /// Fingerprint sign-in: none on this phone; app = ABOS or Managio
+  ///
+  /// In bn, this message translates to:
+  /// **'এই ফোনে {app}-এর আঙুলের ছাপ বসানো নেই। পাসওয়ার্ড দিয়ে লগইন করে প্রোফাইল থেকে চালু করুন।'**
+  String passkeyNone(String app);
+
+  /// Fingerprint: adding it failed
+  ///
+  /// In bn, this message translates to:
+  /// **'এই ফোনে আঙুলের ছাপ চালু করা গেল না। আবার চেষ্টা করুন।'**
+  String get passkeyAddFailed;
+
+  /// Fingerprint row subtitle when off
+  ///
+  /// In bn, this message translates to:
+  /// **'এই ফোনে আঙুল দিয়ে লগইন চালু করুন'**
+  String get passkeyRowOff;
+
+  /// Fingerprint row subtitle when on
+  ///
+  /// In bn, this message translates to:
+  /// **'এই ফোনে চালু · চাপলে বন্ধ করুন'**
+  String get passkeyRowOn;
+
+  /// Fingerprint turned on
+  ///
+  /// In bn, this message translates to:
+  /// **'আঙুলের ছাপ চালু হলো — পরের বার লগইনের পাতায় আঙুলের আইকন চাপুন'**
+  String get passkeyTurnedOn;
+
+  /// Fingerprint off dialog title
+  ///
+  /// In bn, this message translates to:
+  /// **'এই ফোনে আঙুলের ছাপ বন্ধ করবেন?'**
+  String get passkeyOffTitle;
+
+  /// Fingerprint off dialog text
+  ///
+  /// In bn, this message translates to:
+  /// **'পরের বার লগইনের পাতায় আঙুলের আইকন ঝাপসা থাকবে। আবার চালু করতে এই সারিতেই চাপুন।'**
+  String get passkeyOffBody;
+
+  /// Fingerprint off dialog: cancel
+  ///
+  /// In bn, this message translates to:
+  /// **'না'**
+  String get passkeyNo;
+
+  /// Fingerprint off dialog: confirm
+  ///
+  /// In bn, this message translates to:
+  /// **'বন্ধ করুন'**
+  String get passkeyTurnOff;
+
+  /// Fingerprint row title
+  ///
+  /// In bn, this message translates to:
+  /// **'আঙুলের ছাপ'**
+  String get passkeyRowTitle;
+
+  /// Fingerprint row badge
+  ///
+  /// In bn, this message translates to:
+  /// **'চালু ✓'**
+  String get passkeyOnBadge;
+
+  /// Fingerprint sheet: password missing
+  ///
+  /// In bn, this message translates to:
+  /// **'পাসওয়ার্ড দিন'**
+  String get passkeyNeedPassword;
+
+  /// Fingerprint sheet title
+  ///
+  /// In bn, this message translates to:
+  /// **'এই ফোনে আঙুলের ছাপ চালু করুন'**
+  String get passkeySheetTitle;
+
+  /// Fingerprint sheet text
+  ///
+  /// In bn, this message translates to:
+  /// **'নিশ্চিত করতে আপনার পাসওয়ার্ড আবার দিন। তারপর ফোন আঙুল চাইবে।'**
+  String get passkeySheetBody;
+
+  /// Fingerprint sheet field
+  ///
+  /// In bn, this message translates to:
+  /// **'পাসওয়ার্ড'**
+  String get passkeyPassword;
+
+  /// Fingerprint sheet tooltip
+  ///
+  /// In bn, this message translates to:
+  /// **'পাসওয়ার্ড লুকান'**
+  String get passkeyHidePassword;
+
+  /// Fingerprint sheet tooltip
+  ///
+  /// In bn, this message translates to:
+  /// **'পাসওয়ার্ড দেখুন'**
+  String get passkeyShowPassword;
+
+  /// Fingerprint sheet cancel
+  ///
+  /// In bn, this message translates to:
+  /// **'বাতিল'**
+  String get passkeyCancel;
+
+  /// Fingerprint sheet confirm
+  ///
+  /// In bn, this message translates to:
+  /// **'চালু করুন'**
+  String get passkeyTurnOn;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

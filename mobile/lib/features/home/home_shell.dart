@@ -45,6 +45,7 @@ import '../printing/printer_settings_screen.dart';
 import '../../core/privacy/device_integrity.dart';
 import '../../core/privacy/lock_delay.dart';
 import '../../core/locale/locale_choice.dart';
+import '../auth/passkey_tile.dart';
 import '../update/app_update_tile.dart';
 import '../update/update_gate.dart';
 import 'home_dashboard.dart';
@@ -913,10 +914,13 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   },
                   onLookAndColour: () => LookScreen.open(context),
                   onFingerprint: () => _showLockDelaySheet(context),
+                  onAppPin: () => _openFromMenu('app-pin', context.l10n.appPinTitle),
                   onPrinter: () => Navigator.of(context)
                       .push(MaterialPageRoute<void>(builder: (_) => const PrinterSettingsScreen())),
                   onSyncStatus: () => _openFromMenu('sync-status', context.l10n.homeSyncStatus),
                   settingsExtras: [
+                    // ⭐ আঙুলের ছাপ দিয়ে লগইন — অ্যাপ PIN-এর পরে (মালিকের ok, ৯ ডিসেম্বর ২০২৬; int 506a1d6ce); চালু হলে লগইনের আঙুলের আইকন উজ্জ্বল
+                    const PasskeyTile(),
                     const MeThemeRow(),
                     if (LanguageSwitch.shown) const MeLanguageRow(),
                   ],

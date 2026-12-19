@@ -44,6 +44,10 @@ void main() {
             now: () => _dhaka(hour),
             readRemembered: () async => remembered,
             saveRemembered: (id) async => saved.add(id),
+            // ⓘ চাবি ফাঁকা — আজকের পাতা; Google / Microsoft-এর বোতাম login_screen_sso_test.dart-এ
+            ssoWays: () async => const [],
+            ssoReturns: const Stream.empty(),
+            passkeyHere: () async => false,
           ),
         ),
       ),
@@ -93,6 +97,10 @@ void main() {
     await tester.pumpWidget(screen(hour: 14));
     await tester.pumpAndSettle();
 
+    // ⓘ the four sign-in icons now always stand under the button (owner, 9 Dec 2026), so on the 800×600 test
+    // screen the footer is below the fold — scroll to it as a person would
+    await tester.ensureVisible(find.text('English'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
 
@@ -216,6 +224,9 @@ void main() {
           now: () => _dhaka(10),
           readRemembered: () async => null,
           saveRemembered: (_) async {},
+          ssoWays: () async => const [],
+          ssoReturns: const Stream.empty(),
+          passkeyHere: () async => false,
         ),
       ),
     ));

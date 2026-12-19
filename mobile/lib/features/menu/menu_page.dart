@@ -49,6 +49,7 @@ class MenuPage extends ConsumerStatefulWidget {
     this.onLookAndColour,
     this.onLanguage,
     this.onFingerprint,
+    this.onAppPin,
     this.onScreenshot,
     this.onNotifications,
     this.onPrinter,
@@ -104,6 +105,9 @@ class MenuPage extends ConsumerStatefulWidget {
   final VoidCallback? onLookAndColour;
   final VoidCallback? onLanguage;
   final VoidCallback? onFingerprint;
+
+  /// ⭐ অ্যাপ PIN — সার্ভারের PIN দিয়ে খোলা (লগইনের নমুনা, পর্দা ২৩; int a76a8fb97)
+  final VoidCallback? onAppPin;
   final VoidCallback? onScreenshot;
   final VoidCallback? onNotifications;
   final VoidCallback? onPrinter;
@@ -514,6 +518,7 @@ class _MenuPageState extends ConsumerState<MenuPage> {
           if (w.onLookAndColour != null) _sub(t, 'look', l.menuPageLookColour, w.onLookAndColour),
           if (w.onLanguage != null) _sub(t, 'language', l.avatarMenuLanguage, w.onLanguage),
           if (w.onFingerprint != null) _sub(t, 'fingerprint', l.menuPageFingerprint, w.onFingerprint),
+          if (w.onAppPin != null) _sub(t, 'app-pin', l.menuPageAppPin, w.onAppPin),
           if (w.onScreenshot != null) _sub(t, 'screenshot', l.menuPageScreenshot, w.onScreenshot),
           if (w.onNotifications != null) _sub(t, 'notifications', l.menuPageNotifications, w.onNotifications),
           if (w.onPrinter != null) _sub(t, 'printer', l.homePrinter, w.onPrinter),

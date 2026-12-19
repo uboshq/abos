@@ -74,6 +74,8 @@ android {
         applicationId = "com.abos.abos_mobile"
         // ⓘ ফোনের তালিকায় অ্যাপের নাম — managio ফ্লেভার নিজেরটা বসায় (নিচে)
         manifestPlaceholders["appLabel"] = "ABOS"
+        // ⭐ SSO-র ফেরার scheme — সার্ভারের SingleSignOn::APP_SCHEMES; প্রতিটা অ্যাপের নিজের
+        manifestPlaceholders["ssoScheme"] = "com.abos.abosmobile"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -156,6 +158,7 @@ android {
             dimension = "channel"
             applicationId = "com.ubosbd.managio"
             manifestPlaceholders["appLabel"] = "Managio"
+            manifestPlaceholders["ssoScheme"] = "com.ubosbd.managio"
             signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }
     }
@@ -251,6 +254,9 @@ flutter {
     source = "../.."
 }
 
+// ⭐ আঙুলের ছাপ দিয়ে লগইন (Android passkey) — Google-এর নিজের Credential Manager লাইব্রেরি, সংস্করণ বাঁধা
+// (মালিক, ৯ ডিসেম্বর ২০২৬: "androidx.credentials 1.3.0 pinned")। ⛔ "+" বা পরিসর নয় — বদলাতে হলে commit-এ নাম লিখে।
+// play-services-auth অংশটা Android 13 ও নিচের ফোনে Google Play services দিয়ে একই কাজ করায়।
 dependencies {
     // ⭐ Glance 1.1 — home_widget 0.7 brings 1.0.0; this lifts the whole app to the 1.1 line (widget kit, 20 Oct 2026)
     implementation("androidx.glance:glance-appwidget:1.1.1")
@@ -260,4 +266,6 @@ dependencies {
     implementation("androidx.compose.material3:material3:1.3.1")
     // ⓘ flutter_local_notifications 22-এর নিজের সাথে একই সংস্করণ
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
 }

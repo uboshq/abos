@@ -8,6 +8,7 @@ import 'package:home_widget/home_widget.dart';
 
 import 'core/sync_engine/live_sync.dart';
 import 'core/sync_engine/sync_status.dart';
+import 'core/auth/app_pin.dart';
 import 'core/auth/auth_controller.dart';
 import 'core/config/app_channel.dart';
 import 'core/locale/app_locale.dart';
@@ -15,6 +16,7 @@ import 'core/locale/locale_choice.dart';
 import 'core/auth/auth_state.dart';
 import 'core/crash/crash_reporter.dart';
 import 'core/auth/session_watch.dart';
+import 'features/auth/app_pin_screens.dart';
 import 'core/privacy/app_lock.dart';
 import 'core/privacy/lock_delay.dart';
 import 'core/privacy/phone_privacy.dart';
@@ -59,6 +61,8 @@ Future<void> main() async {
   // ⓘ প্রথম ফ্রেমের পরে: পটভূমির সিঙ্ক (WorkManager — আগের মতোই সবার জন্য, ঢুকে থাকুন বা না), Firebase আর বার্তার টোকেন,
   // হোম-স্ক্রিনের উইজেট, আটকে থাকা ফ্রেমের খোঁজ আর জমা ক্র্যাশ পাঠানো।
   final authController = AuthController();
+  // ⭐ সংরক্ষিত সেশন আর এই ফোনে অ্যাপ PIN চালু — খোলার মুহূর্তে PIN, আঙুল নয় ([[PinGate]]; নমুনা, পর্দা ২৩)
+  var pinAtStart = false;
   await Startup(StartupSteps(
     storage: Hive.initFlutter,
     queue: SyncEngine.instance.init,
@@ -82,6 +86,7 @@ Future<void> main() async {
     },
     restoreSession: () async {
       await authController.restoreSession();
+      pinAtStart = authController.isSignedIn && await PinStore.instance.isOn();
       return authController.isSignedIn;
     },
     backgroundSync: BackgroundSync.initialize,
@@ -108,12 +113,15 @@ Future<void> main() async {
         overrides: [
           authStateProvider.overrideWith((ref) => authController),
         ],
-        child: const AbosApp(),
+        child: AbosApp(pinAtStart: pinAtStart),
       ));
 }
 
 class AbosApp extends ConsumerStatefulWidget {
-  const AbosApp({super.key});
+  const AbosApp({super.key, this.pinAtStart = false});
+
+  /// অ্যাপ খোলার মুহূর্তে অ্যাপ PIN চাই কি না ([PinGate])
+  final bool pinAtStart;
 
   @override
   ConsumerState<AbosApp> createState() => _AbosAppState();
@@ -131,6 +139,12 @@ class _AbosAppState extends ConsumerState<AbosApp> {
 
   /// ⭐ অ্যাপ-তালা — সংরক্ষিত সেশনে খুললে আর অনেকক্ষণ পরে ফিরলে ([[AppLock]]); এইমাত্র পাসওয়ার্ডে ঢুকলে নয়
   late final AppLock _lock;
+
+  /// ⭐ অ্যাপ PIN — সার্ভারে মেলে; ⛔ [AppLock]-এর স্থানীয় তালা থেকে আলাদা ([[PinGate]])
+  late final PinGate _pinGate;
+
+  /// এইমাত্র পাসওয়ার্ডে ঢুকলেন, PIN নেই, আগে জিজ্ঞেস হয়নি — "এই ফোনে PIN বসাবেন?"
+  final ValueNotifier<bool> _pinOffer = ValueNotifier<bool>(false);
   StreamSubscription<Uri?>? _widgetTaps;
 
   @override
@@ -166,7 +180,14 @@ class _AbosAppState extends ConsumerState<AbosApp> {
 
     final signedIn = ref.read(authStateProvider).status == AuthStatus.signedIn;
     if (signedIn) _askNotifications();
-    _lock = AppLock(startLocked: signedIn)..signedIn = signedIn;
+    // ⓘ PIN চাইলে শুরুতে আঙুল নয় — PIN মিললেই খোলে; সংযোগ না থাকলে তবেই ফোনের তালা ([PinGate.stepAside])
+    _lock = AppLock(startLocked: signedIn && !widget.pinAtStart)..signedIn = signedIn;
+    _pinGate = PinGate(
+      asking: signedIn && widget.pinAtStart,
+      onLocked: (message) => ref.read(authStateProvider.notifier).endBecause(message ?? ''),
+      onOpened: _lock.openedByPin,
+      onStepAside: _lock.lockNow,
+    );
     WidgetsBinding.instance.addObserver(_lock);
 
     // ⓘ তালার পরে — চাপ এলে তালা দেখে ধরে রাখতে ([[_openOrHold]])
@@ -188,7 +209,30 @@ class _AbosAppState extends ConsumerState<AbosApp> {
       }
       // ⓘ বেরোলে তালার কিছু নেই; নতুন করে ঢুকলে তালা খোলা (এইমাত্র পাসওয়ার্ড দিলেন)
       _lock.signedIn = next.status == AuthStatus.signedIn;
+      if (next.status != AuthStatus.signedIn) {
+        _pinGate.signedOut();
+        _pinOffer.value = false;
+      } else if (previous?.status == AuthStatus.signedOut) {
+        unawaited(_offerPinOnce());
+      }
     });
+  }
+
+  /// এইমাত্র পাসওয়ার্ডে ঢুকলেন — এই ফোনে PIN না থাকলে আর আগে না জিজ্ঞেস হলে, একবার ([[PinGateView]])
+  Future<void> _offerPinOnce() async {
+    final store = PinStore.instance;
+    if (await store.isOn() || await store.wasOffered()) return;
+    if (mounted && ref.read(authStateProvider).status == AuthStatus.signedIn) _pinOffer.value = true;
+  }
+
+  void _pinLater() {
+    _pinOffer.value = false;
+    unawaited(PinStore.instance.markOffered());
+  }
+
+  void _pinNow() {
+    _pinLater();
+    ref.read(goRouterProvider).go('/home/app-pin');
   }
 
   /// ⭐ বার্তার অনুমতি — পর্দা ওঠার পরে, বাংলা ব্যাখ্যা দিয়ে, একবারই ([[PushService.askPermissionOnce]])।
@@ -269,6 +313,8 @@ class _AbosAppState extends ConsumerState<AbosApp> {
     _widgetTaps?.cancel();
     WidgetsBinding.instance.removeObserver(_lock);
     _lock.dispose();
+    _pinGate.dispose();
+    _pinOffer.dispose();
     _watched?.routerDelegate.removeListener(_noteScreen);
     super.dispose();
   }
@@ -325,12 +371,19 @@ class _AbosAppState extends ConsumerState<AbosApp> {
         localizationsDelegates: AppLocale.delegates,
         routerConfig: router,
         // ⭐ Liquid Glass — সব পাতার পেছনে একই রঙের ছোপ, পাতাগুলো স্বচ্ছ পটে তার উপর ([GlassBackdrop]); তালা সবার উপরে, অস্বচ্ছ
-        builder: (context, child) => AppLockGate(
-          lock: _lock,
-          onSignOut: () => ref.read(authStateProvider.notifier).logout(),
-          child: look == AppLook.glass
-              ? GlassBackdrop(child: child ?? const SizedBox.shrink())
-              : child ?? const SizedBox.shrink(),
+        builder: (context, child) => PinGateView(
+          gate: _pinGate,
+          offer: _pinOffer,
+          onForgot: () => ref.read(authStateProvider.notifier).logout(),
+          onSetNow: _pinNow,
+          onLater: _pinLater,
+          child: AppLockGate(
+            lock: _lock,
+            onSignOut: () => ref.read(authStateProvider.notifier).logout(),
+            child: look == AppLook.glass
+                ? GlassBackdrop(child: child ?? const SizedBox.shrink())
+                : child ?? const SizedBox.shrink(),
+          ),
         ),
       );
       },

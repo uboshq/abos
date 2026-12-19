@@ -12816,4 +12816,451 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get msgListSelected => 'Selected';
+
+  @override
+  String get navScreenSiEntries => 'My entries (IMS)';
+
+  @override
+  String get navModuleSalesIntel => 'Sales intelligence';
+
+  @override
+  String get siStatusDraft => 'Draft';
+
+  @override
+  String get siStatusSubmitted => 'Waiting for checking';
+
+  @override
+  String get siStatusReturned => 'Sent back to correct';
+
+  @override
+  String get siStatusRejected => 'Rejected';
+
+  @override
+  String get siStatusApproved => 'Approved';
+
+  @override
+  String get siKindSecondary => 'IMS (sales to shops)';
+
+  @override
+  String get siKindDelivery => 'Delivery';
+
+  @override
+  String get siKindReturn => 'Returns';
+
+  @override
+  String get siKindCollection => 'Collection';
+
+  @override
+  String get siMyEntries => 'My entries';
+
+  @override
+  String get siNewEntry => 'New entry';
+
+  @override
+  String get siListFailed =>
+      'Could not load the entries. Pull down to try again.';
+
+  @override
+  String get siNotOnServer =>
+      'Sales intelligence is not on in the server yet — tell the office.';
+
+  @override
+  String get siEmptyTitle => 'No entries yet';
+
+  @override
+  String get siEmptyMessage =>
+      'Tap \"New entry\" below to write today\'s sales.';
+
+  @override
+  String siWaitingOnPhone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries are kept on the phone',
+      one: '1 entry is kept on the phone',
+    );
+    return '$_temp0 — they go by themselves when the net is back.';
+  }
+
+  @override
+  String siReason(String note) {
+    return 'Reason: $note';
+  }
+
+  @override
+  String get siPickDistributor => 'Pick a distributor';
+
+  @override
+  String get siWriteAmount => 'Write the amount';
+
+  @override
+  String get siWriteOneQty => 'Write the quantity of at least one product';
+
+  @override
+  String get siPickEveryReason => 'Pick a reason for every return';
+
+  @override
+  String siReturnOverSold(String product) {
+    return '$product: returned is more than sold';
+  }
+
+  @override
+  String siReachedOverSent(String product) {
+    return '$product: reached is more than sent';
+  }
+
+  @override
+  String get siSaved =>
+      'Entry kept. It goes now if there is net, or by itself later.';
+
+  @override
+  String get siSetupMissing =>
+      'Could not load the lists, and the phone has no earlier copy. Open once you have net.';
+
+  @override
+  String get siSecondReturned => 'Returned';
+
+  @override
+  String get siSecondReached => 'Reached';
+
+  @override
+  String get siFromCache =>
+      'No net — showing the last lists. The entry stays on the phone.';
+
+  @override
+  String siDate(String date) {
+    return 'Date: $date';
+  }
+
+  @override
+  String get siDistributor => 'Distributor';
+
+  @override
+  String get siRouteOptional => 'Route (optional)';
+
+  @override
+  String get siCollectedAmount => 'Amount collected';
+
+  @override
+  String get siReferenceOptional => 'Receipt or cheque number (optional)';
+
+  @override
+  String get siRemoveLine => 'Remove line';
+
+  @override
+  String siRateCarton(String rate, String carton) {
+    return 'Rate $rate · $carton pcs a carton';
+  }
+
+  @override
+  String get siQtySent => 'Sent (pcs)';
+
+  @override
+  String get siQtyReturned => 'Returned (pcs)';
+
+  @override
+  String get siQtySold => 'Sold (pcs)';
+
+  @override
+  String siQtyPieces(String what) {
+    return '$what (pcs)';
+  }
+
+  @override
+  String get siAddProduct => 'Add a product (name or code)';
+
+  @override
+  String get siShownTotal => 'Total (shown)';
+
+  @override
+  String get siSend => 'Submit';
+
+  @override
+  String get menuPageAppPin => 'App PIN — four digits instead of the password';
+
+  @override
+  String get appPinTitle => 'App PIN';
+
+  @override
+  String appPinNeedDigits(int digits) {
+    return 'Enter a $digits-digit PIN.';
+  }
+
+  @override
+  String get appPinWrong => 'The PIN did not match.';
+
+  @override
+  String appPinWrongTriesLeft(int tries) {
+    String _temp0 = intl.Intl.pluralLogic(
+      tries,
+      locale: localeName,
+      other: '$tries tries left',
+      one: '1 try left',
+    );
+    return 'The PIN did not match. $_temp0.';
+  }
+
+  @override
+  String appPinLockedOut(int tries) {
+    return '$tries wrong PINs — this phone\'s session has ended. Log in again with your password.';
+  }
+
+  @override
+  String get appPinOffline =>
+      'No connection — the PIN could not be checked. Try again when the internet is back, or open with the phone\'s lock.';
+
+  @override
+  String get appPinCheckFailed => 'The PIN could not be checked. Try again.';
+
+  @override
+  String get appPinForgotTitle => 'Forgot the PIN?';
+
+  @override
+  String get appPinForgotBody =>
+      'You will be logged out of this phone. Log in again with your password and set a new PIN.';
+
+  @override
+  String get appPinKeep => 'Cancel';
+
+  @override
+  String get appPinLoginWithPassword => 'Log in with password';
+
+  @override
+  String get appPinOpenWithPin => 'Open with PIN';
+
+  @override
+  String appPinGateHint(int digits) {
+    return 'This phone\'s $digits-digit app PIN — the password is not kept on the phone';
+  }
+
+  @override
+  String get appPinOpen => 'Open';
+
+  @override
+  String get appPinUsePhoneLock => 'Open with the phone\'s lock';
+
+  @override
+  String get appPinForgotLink => 'Forgot the PIN? Log in with password';
+
+  @override
+  String get appPinOfferTitle => 'Set a PIN on this phone?';
+
+  @override
+  String appPinOfferBody(int digits, int tries) {
+    return 'Next time it opens with a $digits-digit PIN instead of the password. After $tries wrong PINs the password is needed again. You can also set it later from \"Menu › Settings and privacy › App PIN\".';
+  }
+
+  @override
+  String get appPinSet => 'Set PIN';
+
+  @override
+  String get appPinNotNow => 'Not now';
+
+  @override
+  String get appPinTooEasyExample =>
+      'That PIN is too easy — not like 1111 or 1234; choose four other digits.';
+
+  @override
+  String get appPinMismatch => 'The two PINs do not match.';
+
+  @override
+  String get appPinNeedPassword => 'Enter your password.';
+
+  @override
+  String get appPinSaved => 'PIN set. Next time it opens with this PIN.';
+
+  @override
+  String get appPinRemoveTitle => 'Remove the PIN?';
+
+  @override
+  String get appPinRemoveBody =>
+      'The app will not ask for the PIN after this; the phone\'s own lock stays.';
+
+  @override
+  String get appPinRemoveYes => 'Remove';
+
+  @override
+  String get appPinRemoved => 'PIN removed.';
+
+  @override
+  String get appPinNeedsTwoStep =>
+      'A PIN can be set only on a phone that logged in with two-step check. Turn on two-step on the web and log in on this phone again.';
+
+  @override
+  String get appPinTooEasy =>
+      'That PIN is too easy — choose four other digits.';
+
+  @override
+  String get appPinWrongPassword => 'The password did not match.';
+
+  @override
+  String get appPinCompanyOff => 'Your company has turned the app PIN off.';
+
+  @override
+  String get appPinNoConnection =>
+      'No connection. Check the internet and try again.';
+
+  @override
+  String get appPinFailed => 'That did not work. Try again in a little while.';
+
+  @override
+  String get appPinOnHere => 'PIN is on for this phone';
+
+  @override
+  String get appPinOffHere => 'No PIN on this phone';
+
+  @override
+  String appPinRules(int digits, int tries) {
+    return '$digits digits · password again after $tries wrong tries · the PIN is checked only on the server';
+  }
+
+  @override
+  String get appPinNew => 'New PIN';
+
+  @override
+  String get appPinAgain => 'The same PIN again';
+
+  @override
+  String get appPinPasswordAgain => 'Password (again)';
+
+  @override
+  String get appPinChange => 'Change PIN';
+
+  @override
+  String get appPinRemove => 'Remove PIN';
+
+  @override
+  String get authSsoFailed =>
+      'Could not sign in. Try again, or log in with your password.';
+
+  @override
+  String ssoErrWhich(String name) {
+    return 'We could not tell which office $name to use. Type your office email in the name box and press it again.';
+  }
+
+  @override
+  String ssoErrExpired(String name) {
+    return 'The return from $name took too long. Please try again.';
+  }
+
+  @override
+  String ssoErrCancelled(String name) {
+    return 'Signing in at $name was cancelled.';
+  }
+
+  @override
+  String ssoErrOff(String name) {
+    return 'Signing in with $name is off in this company. Use your password, or tell the administrator.';
+  }
+
+  @override
+  String ssoErrNotLinked(String name) {
+    return 'This $name account is not linked to any user of this company. Try your office account, or tell the administrator.';
+  }
+
+  @override
+  String ssoErrRefused(String name) {
+    return 'The return from $name could not be verified. Try again, or use your password.';
+  }
+
+  @override
+  String get authLoginOr => 'or';
+
+  @override
+  String get authLoginWayAuthenticator =>
+      'Log in with a Google Authenticator code';
+
+  @override
+  String get authLoginWayPasskey => 'Log in with your fingerprint';
+
+  @override
+  String get authLoginWayMicrosoft => 'Log in with Microsoft';
+
+  @override
+  String get authLoginWayGoogle => 'Log in with Google';
+
+  @override
+  String get authLoginAuthenticatorTitle => 'Log in with Authenticator';
+
+  @override
+  String get authLoginAuthenticatorHint =>
+      'The 6 digits from your Authenticator app (they change every 30 seconds)';
+
+  @override
+  String get authLoginWayOff =>
+      'This is not set up yet — it does not work for now';
+
+  @override
+  String get authLoginOtherWays => '← Other ways';
+
+  @override
+  String get authLoginBrowserFailed =>
+      'Could not open the browser. Try again, or use your password.';
+
+  @override
+  String get passkeyFailed =>
+      'Could not sign in with the fingerprint. Try again, or log in with your password.';
+
+  @override
+  String passkeyNone(String app) {
+    return 'This phone has no $app fingerprint set up. Log in with your password and turn it on from your profile.';
+  }
+
+  @override
+  String get passkeyAddFailed =>
+      'Could not turn on the fingerprint on this phone. Try again.';
+
+  @override
+  String get passkeyRowOff => 'Turn on fingerprint login on this phone';
+
+  @override
+  String get passkeyRowOn => 'On for this phone · tap to turn off';
+
+  @override
+  String get passkeyTurnedOn =>
+      'Fingerprint is on — next time tap the fingerprint icon on the login page';
+
+  @override
+  String get passkeyOffTitle => 'Turn off the fingerprint on this phone?';
+
+  @override
+  String get passkeyOffBody =>
+      'Next time the fingerprint icon on the login page will be dimmed. Tap this row to turn it on again.';
+
+  @override
+  String get passkeyNo => 'No';
+
+  @override
+  String get passkeyTurnOff => 'Turn off';
+
+  @override
+  String get passkeyRowTitle => 'Fingerprint';
+
+  @override
+  String get passkeyOnBadge => 'On ✓';
+
+  @override
+  String get passkeyNeedPassword => 'Enter your password';
+
+  @override
+  String get passkeySheetTitle => 'Turn on the fingerprint on this phone';
+
+  @override
+  String get passkeySheetBody =>
+      'Enter your password again to confirm. Then the phone will ask for your finger.';
+
+  @override
+  String get passkeyPassword => 'Password';
+
+  @override
+  String get passkeyHidePassword => 'Hide password';
+
+  @override
+  String get passkeyShowPassword => 'Show password';
+
+  @override
+  String get passkeyCancel => 'Cancel';
+
+  @override
+  String get passkeyTurnOn => 'Turn on';
 }
