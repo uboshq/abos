@@ -33,6 +33,7 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
      * এই তালিকায় নেই। ⚠️ নতুন প্যারামিটারহীন POST এলে এখানে বা CREATE_DOORS-এ বসাতেই হবে, নইলে দাবি লাল।
      */
     private const EXCLUDED = [
+        'inventory.label.print.post' => 'prints stickers for the products picked (opens the print page in a new tab); writes nothing, no paper, no money (CO, ba4, 19 Dec 2026)',
         // CRM (Architecture red ba4, CO, 19 Dec 2026) - each door read: settings, a person's own setup, or read-only
         'crm.activity.recording.rules' => 'company rule for which calls are recorded; a setting, no paper, no money, no branch',
         'crm.builder.save' => 'a person saves their own report layout; no paper, no money, no branch',
@@ -51,6 +52,10 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
         'crm.social.check' => 'tests a social-network connection; reads only, writes nothing',
         'crm.social.connect' => 'company social-network connection; a setting, no paper, no money, no branch',
         'crm.survey.settings' => 'company survey settings; a setting, no paper, no money, no branch',
+        // Digital Commerce (Architecture red ba4, CO, 20 Dec 2026) - each door read
+        'commerce.marketplace.save' => 'marketplace connection (name, shop, billed-to customer, keys); a setting - its place is the shop picked on the row, no paper, no money',
+        'commerce.order.bulk' => 'moves orders already made to ready or handed over (status only, OnlineOrders::markReady/handOver); each order keeps its own branch, no new paper, no money',
+        'commerce.payment.compare' => 'matches a pasted gateway report against receipts and only shows the result; writes nothing',
         'platform.billing.run' => 'the platform writes this month\'s subscription bills (platform_invoices) for every company; platform-wide, not a company paper, no company branch (owner, 15 Dec 2026)',
         'platform.cbk.plan' => 'the super admin sets when the company\'s own backup runs (settings rows); no paper, no money, no branch (owner, 16 Dec 2026)',
         'platform.cbk.run' => 'the super admin takes a backup zip of the company now; reads only, no paper, no money, no branch (owner, 16 Dec 2026)',

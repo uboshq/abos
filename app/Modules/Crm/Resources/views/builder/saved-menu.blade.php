@@ -5,7 +5,7 @@
         ['label' => __('crm::builder.saved_title'), 'icon' => 'reports', 'url' => route('crm.builder.open', $report->id), 'peek' => false, 'opens' => true],
     ];
     if ((int) $report->owner_user_id === (int) auth()->id()) {
-        $items[] = ['label' => __('crm::builder.forget'), 'icon' => 'close', 'url' => route('crm.builder.forget', $report->id), 'method' => 'POST', 'tone' => 'danger', 'confirm' => __('crm::builder.forget').'?'];
+        $items[] = ['label' => __('crm::builder.forget'), 'icon' => 'x', 'url' => route('crm.builder.forget', $report->id), 'method' => 'POST', 'tone' => 'danger', 'confirm' => __('crm::builder.forget').'?'];
     }
 @endphp
 <x-ui.row-actions :items="$items" :label="__('core.table.action_menu')" />
