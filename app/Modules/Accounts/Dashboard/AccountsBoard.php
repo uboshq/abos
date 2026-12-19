@@ -6,6 +6,7 @@ namespace App\Modules\Accounts\Dashboard;
 
 use App\Core\Engines\Approval\SignedButNotPosted;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\Money;
 use App\Models\Attachment;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\BankStatementLine;
@@ -248,7 +249,7 @@ final class AccountsBoard
      *   প্রথম কার্ড)। সেগুলো এখানে আর নেই; নগদ + ব্যাংকের জের গ্রাফের "টাকা কোথায় আছে"-তে, তাই এখানে কেবল গত মাস-শেষের পর
      *   কতটা বদলাল (৬ মাসের ছোট রেখাসহ) — সেটা আর কোথাও নেই।
      *
-     * @return list<array{key: string, value: string, sub: string, delta: string, up: ?bool, line: list<float>, href: string}>
+     * @return list<array{key: string, value: string, sub: string, delta: string, up: ?bool, line: list<int|string>, href: string}>
      */
     public function glance(): array
     {
@@ -258,7 +259,7 @@ final class AccountsBoard
         $week = [];
 
         for ($d = $today->copy()->subDays(6); $d->lte($today); $d->addDay()) {
-            $week[] = (float) ($byDay[$d->toDateString()] ?? 0);
+            $week[] = (int) ($byDay[$d->toDateString()] ?? 0);
         }
 
         $todayPapers = Voucher::query()->where('created_at', '>=', $today)->get(['status']);
@@ -268,13 +269,13 @@ final class AccountsBoard
         $months = [];
 
         for ($i = 6; $i >= 1; $i--) {
-            $months[] = (float) $money($today->copy()->startOfMonth()->subMonthsNoOverflow($i - 1)->subDay());
+            $months[] = $money($today->copy()->startOfMonth()->subMonthsNoOverflow($i - 1)->subDay());
         }
 
         $nowMoney = $money($today);
-        $months[] = (float) $nowMoney;
+        $months[] = $nowMoney;
         $lastMonthEnd = $months[5];
-        // ⓘ বদল টাকায় bcmath-এ — রেখার float কেবল আঁকার মাপ
+        // ⓘ the change and the month's percentage stay in bcmath; the view's sparkline draws from these strings
         $change = bcsub($nowMoney, $money($today->copy()->startOfMonth()->subDay()), 4);
 
         return [
@@ -283,7 +284,7 @@ final class AccountsBoard
                 'delta' => $yesterday > 0 ? (string) __('accounts::board.g.vs_yesterday', ['pct' => (int) round(($todayPapers->count() - $yesterday) / $yesterday * 100)]) : '',
                 'up' => $todayPapers->count() >= $yesterday, 'line' => $week, 'href' => self::link('accounts.voucher.list')],
             ['key' => 'money', 'value' => (bccomp($change, '0', 4) > 0 ? '+' : '').self::short($change), 'sub' => (string) __('accounts::board.g.money_sub'),
-                'delta' => $lastMonthEnd > 0 ? (string) __('accounts::board.g.vs_month', ['pct' => number_format((((float) $nowMoney) - $lastMonthEnd) / $lastMonthEnd * 100, 1, '.', '')]) : '',
+                'delta' => bccomp($lastMonthEnd, '0', 4) > 0 ? (string) __('accounts::board.g.vs_month', ['pct' => Money::round(bcdiv(bcmul(bcsub($nowMoney, $lastMonthEnd, 4), '100', 8), $lastMonthEnd, 8), 1)]) : '',
                 'up' => bccomp($change, '0', 4) >= 0, 'line' => $months, 'href' => self::link('accounts.custody')],
         ];
     }
@@ -292,7 +293,7 @@ final class AccountsBoard
      * ⭐ খরচের খাত · ট্রিম্যাপ · এ মাস — খরচের পাতা-খাত ধরে (বিক্রীত পণ্যের খরচ বাদ), বড় সাতটা আর বাকি "অন্যান্য";
      * ঘরের মাপ সারি-ভাগ পদ্ধতিতে (slice-and-dice), শতাংশে।
      *
-     * @return array{boxes: list<array{name: string, value: string, pct: int, x: float, y: float, w: float, h: float}>, total: string}
+     * @return array{boxes: list<array{name: string, value: string, pct: int, x: string, y: string, w: string, h: string}>, total: string}
      */
     public function expenseTree(): array
     {
@@ -322,28 +323,29 @@ final class AccountsBoard
         }
 
         $out = [];
-        $box = ['x' => 0.0, 'y' => 0.0, 'w' => 100.0, 'h' => 100.0];
-        $left = (float) $total;
+        // ⓘ box edges are percentages of the money, so they stay in bcmath (8 places); the view rounds them to 2
+        $box = ['x' => '0', 'y' => '0', 'w' => '100', 'h' => '100'];
+        $left = $total;
         $vertical = true;
 
         foreach ($top as $i => $g) {
-            $share = $left > 0 ? (float) $g['value'] / $left : 1.0;
+            $share = bccomp($left, '0', 4) > 0 ? bcdiv($g['value'], $left, 8) : '1';
             $last = $i === count($top) - 1;
-            $pct = (int) round((float) $g['value'] / (float) $total * 100);
+            $pct = (int) Money::round(bcdiv(bcmul($g['value'], '100', 8), $total, 8), 0);
 
             if ($vertical) {
-                $w = $last ? $box['w'] : $box['w'] * $share;
+                $w = $last ? $box['w'] : bcmul($box['w'], $share, 8);
                 $out[] = $g + ['pct' => $pct, 'x' => $box['x'], 'y' => $box['y'], 'w' => $w, 'h' => $box['h']];
-                $box['x'] += $w;
-                $box['w'] -= $w;
+                $box['x'] = bcadd($box['x'], $w, 8);
+                $box['w'] = bcsub($box['w'], $w, 8);
             } else {
-                $h = $last ? $box['h'] : $box['h'] * $share;
+                $h = $last ? $box['h'] : bcmul($box['h'], $share, 8);
                 $out[] = $g + ['pct' => $pct, 'x' => $box['x'], 'y' => $box['y'], 'w' => $box['w'], 'h' => $h];
-                $box['y'] += $h;
-                $box['h'] -= $h;
+                $box['y'] = bcadd($box['y'], $h, 8);
+                $box['h'] = bcsub($box['h'], $h, 8);
             }
 
-            $left -= (float) $g['value'];
+            $left = bcsub($left, $g['value'], 4);
             $vertical = ! $vertical;
         }
 
