@@ -6,7 +6,6 @@ namespace App\Modules\Beauty\Http\Controllers;
 
 use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
-use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Customers\CorporateAccounts;
 use App\Modules\Beauty\Http\Controllers\Concerns\ListsRows;
@@ -33,8 +32,7 @@ final class CorporateController extends Controller
     public function index(Request $request, CorporateAccounts $corporate): View
     {
         $accounts = CorporateAccount::query()->orderByDesc('is_active')->orderBy('id')->limit(500)->get();
-        $names = Customer::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())
-            ->whereIn('id', $accounts->pluck('customer_id')->all())->get()->keyBy('id');
+        $names = $accounts->load('customer')->pluck('customer')->filter()->keyBy('id');
         $counts = CorporateMember::query()->where('is_active', true)->whereIn('corporate_account_id', $accounts->pluck('id')->all())
             ->selectRaw('corporate_account_id, COUNT(*) AS n')->groupBy('corporate_account_id')->pluck('n', 'corporate_account_id');
         $month = CarbonImmutable::today();
@@ -84,8 +82,7 @@ final class CorporateController extends Controller
         $month = $request->validate(['month' => ['nullable', 'date_format:Y-m']])['month'] ?? null;
         $month = $month !== null ? CarbonImmutable::createFromFormat('Y-m-d', $month.'-01') : CarbonImmutable::today()->startOfMonth();
         $members = CorporateMember::query()->where('corporate_account_id', $account->id)->orderByDesc('is_active')->orderBy('id')->get();
-        $people = Customer::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())
-            ->whereIn('id', [...$members->pluck('customer_id')->all(), $account->customer_id])->get()->keyBy('id');
+        $people = $members->load('customer')->pluck('customer')->push($account->customer)->filter()->keyBy('id');
 
         $state = (string) ($request->validate(['state' => ['nullable', 'in:active,closed']])['state'] ?? '');
         $rows = $members->map(fn (CorporateMember $m): array => [
@@ -140,8 +137,7 @@ final class CorporateController extends Controller
     /** প্রতিষ্ঠান — গ্রাহকের কোড হুবহু, নইলে ফোন */
     private function companyFor(string $key): Customer
     {
-        $company = Customer::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->where('code', trim($key))->first()
-            ?? ImportCells::customerByPhone($key);
+        $company = ImportCells::customerByCode($key) ?? ImportCells::customerByPhone($key);
         if ($company === null) {
             throw ValidationException::withMessages(['customer' => __('beauty::corporate.company_not_found')]);
         }

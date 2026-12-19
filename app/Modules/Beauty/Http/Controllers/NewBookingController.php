@@ -153,7 +153,8 @@ class NewBookingController extends Controller implements HasMiddleware
 
     private function guest(int $id): ?Customer
     {
-        return app()->bound(CustomerByPhone::class) ? Customer::query()->find($id) : null;
+        // one guest by key (company wall), not a list
+        return app()->bound(CustomerByPhone::class) ? Customer::find($id) : null;
     }
 
     /** @return Collection<int, Customer> */
@@ -163,7 +164,9 @@ class NewBookingController extends Controller implements HasMiddleware
             return collect();
         }
         // ⓘ গ্রাহকের নিজের খোঁজা (নাম, কোড, ফোন) — [[Customer::scopeSearch()]]
-        return Customer::query()->search(mb_substr($q, 0, 60))
+        // the picker follows the branch chosen in the header (all branches = every guest); a guest of another branch is
+        // still found by her phone below ([[CustomerByPhone]], company-wide)
+        return Customer::query()->inViewedBranch()->search(mb_substr($q, 0, 60))
             ->orderBy('name_en')->limit(8)->get();
     }
 
@@ -211,7 +214,8 @@ class NewBookingController extends Controller implements HasMiddleware
 
         // ⭐ কে নিয়ে এলেন (পরিকল্পনার সারি ৪৫) — অতিথির আগে লেখা না থাকলে; ভুল হলে বুকিংয়ের আগেই থামে ([[\App\Modules\Beauty\Customers\GuestReferrals]])
         if ($customerId !== null && filled($data['referrer_phone'] ?? null)) {
-            $guest = Customer::query()->withoutGlobalScopes()->where('company_id', $companyId)->find($customerId);
+            // the guest just picked or made (one by key, company wall)
+            $guest = Customer::find($customerId);
             if ($guest !== null && $guest->referred_by_id === null) {
                 app(\App\Modules\Beauty\Customers\GuestReferrals::class)->setReferrer($guest, (string) $data['referrer_phone']);
             }

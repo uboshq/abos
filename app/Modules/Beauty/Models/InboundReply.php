@@ -7,7 +7,9 @@ namespace App\Modules\Beauty\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Modules\Customer\Models\Customer;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Beauty plan rows 17/73 - a guest's "1" / "2" reply and what it did ([[\App\Modules\Beauty\Services\Digital\TwoWayReplies]]).
@@ -46,5 +48,15 @@ class InboundReply extends Model
     protected function casts(): array
     {
         return ['seen_at' => 'datetime'];
+    }
+
+    /**
+     * The guest who wrote, when known. Customer has the company wall, no branch wall.
+     *
+     * @return BelongsTo<Customer, $this>
+     */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'customer_id');
     }
 }

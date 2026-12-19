@@ -140,7 +140,8 @@ final class FrontDeskController extends Controller
         $lines = AppointmentLine::query()->whereIn('appointment_id', $bookings->pluck('id'))->orderBy('starts_at')->get()->groupBy('appointment_id');
         $services = Service::query()->whereIn('id', $lines->flatten()->pluck('service_id')->unique())->get()->keyBy('id');
         $pros = Professional::query()->whereIn('id', $lines->flatten()->pluck('professional_id')->filter()->unique())->pluck('display_name', 'id');
-        $customers = \App\Modules\Customer\Models\Customer::query()->whereIn('id', $bookings->pluck('customer_id')->filter()->unique())->get()->keyBy('id');
+        // the guests through each booking (company wall, no branch wall - a guest of another branch keeps her name here)
+        $customers = $bookings->load('customer')->pluck('customer')->filter()->keyBy('id');
         // ⭐ জন্মদিন, প্রথমবার, VIP — এক খোঁজে সবার (পরিকল্পনা ৪৪; [[GuestFlags]])
         $flags = app(\App\Modules\Beauty\Customers\GuestFlags::class)->for($customers->keys()->all(), \Carbon\CarbonImmutable::parse($local->toDateString()));
 

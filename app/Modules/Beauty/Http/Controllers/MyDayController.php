@@ -21,7 +21,6 @@ use App\Modules\Beauty\Models\Professional;
 use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Models\Tip;
 use App\Modules\Beauty\VisitRecord\BeautyVisitRecordStore;
-use App\Modules\Customer\Models\Customer;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,7 +59,8 @@ final class MyDayController extends Controller
             ->orderBy('starts_at')->get();
         $bookings = Appointment::query()->whereIn('id', $lines->pluck('appointment_id'))->get()->keyBy('id');
         $services = Service::query()->whereIn('id', $lines->pluck('service_id'))->get()->keyBy('id');
-        $customers = Customer::query()->whereIn('id', $bookings->pluck('customer_id')->filter())->get()->keyBy('id');
+        // the guests through each booking - whatever branch the guest belongs to
+        $customers = $bookings->load('customer')->pluck('customer')->filter()->keyBy('id');
         $bn = app()->getLocale() === 'bn';
 
         $rows = $lines->map(function (AppointmentLine $l) use ($bookings, $services, $customers, $tz, $bn) {

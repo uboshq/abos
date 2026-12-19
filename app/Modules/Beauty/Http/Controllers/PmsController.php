@@ -17,7 +17,6 @@ use App\Modules\Beauty\Models\RoomCharge;
 use App\Modules\Beauty\Pms\RoomCharges;
 use App\Modules\Beauty\Support\BranchClock;
 use App\Modules\Beauty\Support\BranchWall;
-use App\Modules\Customer\Models\Customer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -112,7 +111,7 @@ final class PmsController extends Controller
         return view('beauty::pms.edit', [
             'menu' => $this->menu->forUser($request->user()),
             'branches' => $branches, 'branch' => $branch, 'link' => $link,
-            'hotel' => $link?->hotel_customer_id === null ? null : Customer::query()->find($link->hotel_customer_id),
+            'hotel' => $link?->hotel,
             'callback' => $link?->callback_token === null ? null : route('api.beauty.pms.callback', ['pmsToken' => $link->callback_token]),
         ]);
     }
@@ -130,7 +129,7 @@ final class PmsController extends Controller
         ]);
         $hotel = null;
         if (filled($data['hotel_code'] ?? null)) {
-            $hotel = Customer::query()->where('code', trim((string) $data['hotel_code']))->first();
+            $hotel = \App\Modules\Beauty\Imports\ImportCells::customerByCode((string) $data['hotel_code']);
             if ($hotel === null) {
                 return back()->withInput()->withErrors(['hotel_code' => __('beauty::pms.hotel_unknown')]);
             }

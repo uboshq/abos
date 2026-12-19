@@ -70,7 +70,8 @@ final class GroupBookingController extends Controller
             'tz' => $tz,
             'q' => $q,
             'filters' => Panel::of($filters, fn () => clone $whole, $request),
-            'customers' => \App\Modules\Customer\Models\Customer::query()->whereIn('id', $rows->pluck('customer_id')->filter())->get()->keyBy('id'),
+            // the guests through each booking (company wall, no branch wall)
+            'customers' => $rows->getCollection()->load('customer')->pluck('customer')->filter()->keyBy('id'),
             'services' => Service::query()->where('active', true)->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn']),
             'professionals' => Professional::query()->where('active', true)->orderBy('display_name')->get(['id', 'display_name']),
             'formKey' => (string) Str::uuid7(),
