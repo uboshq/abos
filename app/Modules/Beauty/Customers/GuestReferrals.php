@@ -129,7 +129,9 @@ final class GuestReferrals
                     'sales_invoice_id' => $invoice->id, 'amount' => $already ? bcadd($given, '0', 4) : $amount,
                 ]);
                 if (! $already) {
-                    app(CounterGiftCards::class)->cashback($referrer, $amount, $invoice, 'referral');
+                    // the card takes money as typed at a counter - at most two decimals (GiftCardService::amount(); Mac run bq5:
+                    // "300.0000" was refused, so no card and no reward row)
+                    app(CounterGiftCards::class)->cashback($referrer, bcadd($amount, '0', 2), $invoice, 'referral');
                 }
 
                 return $reward;
