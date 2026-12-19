@@ -46,6 +46,12 @@ final class AMoneyListEndsInATotalTest extends TestCase
         'app/Modules/Beauty/Resources/views/academy/courses.blade.php',
         'app/Modules/Beauty/Resources/views/masters/service/index.blade.php',
         'app/Modules/Restaurant/Resources/views/cards/show.blade.php',
+        // ⓘ ba5 (Retail, ২০ ডিসেম্বর ২০২৬) — EMI প্ল্যান: প্রতিটা প্ল্যানের ন্যূনতম বিল একটা দেয়াল আর চার্জ একটা হার, যোগ অর্থহীন
+        //   (Approval/limit/index-এর মতো)। EFD আর সদস্যপদ: টাকার তালিকায় (পাঠানোর লগ, সদস্য) :grand আছে; একই পাতার অন্য
+        //   তালিকায় (যন্ত্র; স্তর বদলের আবেদন) টাকার ঘরই নেই — খোঁজা পাতা ধরে দেখে, তাই এখানে
+        'app/Modules/Pos/Resources/views/emi-plans.blade.php',
+        'app/Modules/Pos/Resources/views/efd.blade.php',
+        'app/Modules/Pos/Resources/views/memberships.blade.php',
         // ⓘ ২ ডিসেম্বর ২০২৬ (abos-20-এর ok): ইনসেনটিভের নিয়মের তালিকা — "সর্বোচ্চ" নিয়মের একটা মাপ, যোগের অঙ্ক নয় (খালি = সীমা নেই); হিসাবের ট্যাবে মোট আছে
         'app/Modules/SalesIntel/Resources/views/incentive/index.blade.php',
         // ⓘ SI পণ্যের দাম (নমুনা v4 পর্দা ১৮, ৫ ডিসেম্বর ২০২৬) — দামের তালিকা আর দামের বদলের ইতিহাস; দামের যোগ অর্থহীন,
