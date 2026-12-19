@@ -54,6 +54,16 @@ final class CustomerController extends Controller
         ]);
     }
 
+    /** ⭐ কে নিয়ে এলেন — ফোন দিয়ে ([[\App\Modules\Beauty\Customers\GuestReferrals::setReferrer()]]) */
+    public function referrer(Request $request, Customer $customer): RedirectResponse
+    {
+        abort_unless((int) $customer->company_id === (int) CompanyContext::id(), 404);
+        $data = $request->validate(['referrer_phone' => ['required', 'string', 'max:20']]);
+        $by = app(\App\Modules\Beauty\Customers\GuestReferrals::class)->setReferrer($customer, (string) $data['referrer_phone']);
+
+        return back()->with('status', __('beauty::guest.referral.saved', ['name' => $by->name()]));
+    }
+
     public function show(Request $request, Customer $customer): View
     {
         $card = $this->card->card((int) $customer->id, $request->user());
@@ -79,6 +89,8 @@ final class CustomerController extends Controller
                 ? (app(\App\Modules\Beauty\Reports\BeautyReports::class)->guests(\Carbon\CarbonImmutable::now()->endOfDay(),
                     app(\App\Core\Services\DataScope::class)->idsFor($request->user(), \App\Models\UserDataScope::BRANCH), (int) $customer->id, 1)[0] ?? null)
                 : null,
+            // ⭐ কে নিয়ে এলেন, আর ইনি কতজনকে এনেছেন (পরিকল্পনা ৪৫)
+            'referral' => app(\App\Modules\Beauty\Customers\GuestReferrals::class)->forGuest($customer),
             'professionals' => \Illuminate\Support\Facades\DB::table('bw_professionals')->where('company_id', CompanyContext::id())
                 ->orderBy('display_name')->pluck('display_name', 'id')->all(),
         ]);

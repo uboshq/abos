@@ -99,6 +99,7 @@ class NewBookingController extends Controller implements HasMiddleware
             'phone' => ['nullable', 'string', 'max:30'],
             'name' => ['nullable', 'string', 'max:160'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'referrer_phone' => ['nullable', 'string', 'max:20'],
             'form_key' => ['required', 'string', 'max:80'],
             // ⭐ নিয়মিত বুকিং (পরিকল্পনা §13 সারি ৭) — প্রতি N সপ্তাহে, মোট কতবার
             'repeat_weeks' => ['nullable', 'integer', 'min:1', 'max:12'],
@@ -119,6 +120,14 @@ class NewBookingController extends Controller implements HasMiddleware
         $customerId = null;
         if (filled($data['phone'] ?? null) && app()->bound(CustomerByPhone::class)) {
             $customerId = app(CustomerByPhone::class)->forPhone($companyId, (string) $data['phone'], $data['name'] ?? null, $branchId);
+        }
+
+        // ⭐ কে নিয়ে এলেন (পরিকল্পনার সারি ৪৫) — অতিথির আগে লেখা না থাকলে; ভুল হলে বুকিংয়ের আগেই থামে ([[\App\Modules\Beauty\Customers\GuestReferrals]])
+        if ($customerId !== null && filled($data['referrer_phone'] ?? null)) {
+            $guest = \App\Modules\Customer\Models\Customer::query()->withoutGlobalScopes()->where('company_id', $companyId)->find($customerId);
+            if ($guest !== null && $guest->referred_by_id === null) {
+                app(\App\Modules\Beauty\Customers\GuestReferrals::class)->setReferrer($guest, (string) $data['referrer_phone']);
+            }
         }
 
         $book = fn (CarbonImmutable $at, string $key): int => $this->engine->book(new BookingRequest(

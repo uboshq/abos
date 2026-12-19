@@ -183,6 +183,20 @@ final class PromotionSalesOffers implements SalesOffers
         return app(CustomerGates::class)->referralRewards($sourceType, $sourceId);
     }
 
+    /** ⓘ আজ চালু রেফারেল-অফারগুলোর মধ্যে সবচেয়ে বড় পুরস্কার (কাউন্টারের [[referralRewards()]]-এর একই ঘর, `value_from`) */
+    public function liveReferralReward(): string
+    {
+        if (! $this->enabled()) {
+            return '0';
+        }
+
+        $live = Promotion::query()->where('company_id', CompanyContext::id())->liveOn(now())->select('id');
+        $most = \App\Modules\Promotion\Models\PromotionCondition::query()->whereIn('promotion_id', $live)
+            ->where('kind', \App\Modules\Promotion\Support\ConditionKind::REFERRAL->value)->where('value_from', '>', 0)->max('value_from');
+
+        return bcadd((string) ($most ?? '0'), '0', 4);
+    }
+
     public function carryOrderCoupons(array $orderIds, int $invoiceId, string $room): void
     {
         app(CouponDesk::class)->carryToBill($orderIds, $invoiceId, $room);
