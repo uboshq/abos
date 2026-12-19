@@ -148,6 +148,16 @@ final class TheSalonBillGoesToTheCounterTest extends TestCase
             'warehouse_id' => $this->warehouse, 'services' => [['product_id' => $this->facial->id]],
         ])->assertSessionHasErrors('state');
 
+        // ⛔ অন্য শাখার গুদাম নয়; হাতে লেখা দর ০ নয় (Tab3-এর review, ১৯ ডিসেম্বর)
+        $elsewhere = (int) Warehouse::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->where('branch_id', '!=', $ticket->branch_id)->value('id');
+        $this->assertGreaterThan(0, $elsewhere, 'ডেমোতে আরেক শাখার গুদাম');
+        $this->post(route('beauty.checkout.store', $ticket->public_id), [
+            'warehouse_id' => $elsewhere, 'services' => [['product_id' => $this->facial->id]],
+        ])->assertSessionHasErrors('warehouse_id');
+        $this->post(route('beauty.checkout.store', $ticket->public_id), [
+            'warehouse_id' => $this->warehouse, 'services' => [['product_id' => $this->facial->id, 'rate' => '0']],
+        ])->assertSessionHasErrors('services.0.rate');
+
         $retail = Product::query()->where('is_service', false)->where('is_active', true)->firstOrFail();
         $this->post(route('beauty.checkout.store', $ticket->public_id), [
             'warehouse_id' => $this->warehouse, 'services' => [['product_id' => $retail->id]],

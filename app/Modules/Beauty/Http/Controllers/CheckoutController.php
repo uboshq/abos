@@ -60,7 +60,7 @@ final class CheckoutController extends Controller
     public function storeBooking(Request $request, \App\Modules\Beauty\Models\Appointment $appointment, BeautyCheckout $checkout): RedirectResponse
     {
         \App\Modules\Beauty\Support\BranchWall::guard($request->user(), $appointment->branch_id);
-        [$data, $products] = $this->read($request);
+        [$data, $products] = $this->read($request, (int) $appointment->branch_id);
         if ($products instanceof RedirectResponse) {
             return $products;
         }
@@ -119,7 +119,7 @@ final class CheckoutController extends Controller
 
     public function store(Request $request, QueueTicket $ticket, BeautyCheckout $checkout): RedirectResponse
     {
-        [$data, $products] = $this->read($request);
+        [$data, $products] = $this->read($request, (int) $ticket->branch_id);
         if ($products instanceof RedirectResponse) {
             return $products;
         }
@@ -135,19 +135,20 @@ final class CheckoutController extends Controller
      *
      * @return array{0: array<string, mixed>, 1: list<array<string, mixed>>|RedirectResponse}
      */
-    private function read(Request $request): array
+    private function read(Request $request, int $branchId): array
     {
         $data = $request->validate([
-            'warehouse_id' => ['required', 'integer', Rule::in(Warehouse::query()->pluck('id')->all())],
+            // ⛔ গুদাম কেবল এই শাখার; হাতে লেখা দর ০ নয় — বিনা দামে দিতে চাইলে ছাড়ের পথ (Tab3-এর review, ১৯ ডিসেম্বর)
+            'warehouse_id' => ['required', 'integer', Rule::in(Warehouse::query()->where('branch_id', $branchId)->pluck('id')->all())],
             'services' => ['array', 'max:12'],
             'services.*.product_id' => ['nullable', 'integer'],
-            'services.*.rate' => ['nullable', 'numeric', 'min:0'],
+            'services.*.rate' => ['nullable', 'numeric', 'gt:0'],
             'services.*.by' => ['nullable', 'string', 'max:60'],
             'services.*.professional_id' => ['nullable', 'integer', Rule::exists('bw_professionals', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())],
             'products' => ['array', 'max:12'],
             'products.*.code' => ['nullable', 'string', 'max:64'],
             'products.*.qty' => ['nullable', 'numeric', 'gt:0'],
-            'products.*.rate' => ['nullable', 'numeric', 'min:0'],
+            'products.*.rate' => ['nullable', 'numeric', 'gt:0'],
             'products.*.by' => ['nullable', 'string', 'max:60'],
             'products.*.professional_id' => ['nullable', 'integer', Rule::exists('bw_professionals', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())],
             'tips' => ['array', 'max:6'],

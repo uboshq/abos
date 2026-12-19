@@ -86,8 +86,10 @@ final class TheWalkInQueueTest extends TestCase
         app(SettingsService::class)->set('beauty.queue_token', $token);
         $code = strtolower($this->company->code);
 
+        $this->assertAuthenticated();
         $this->get(route('beauty.queue.tv', ['company' => $code, 'branch' => $this->branch, 'token' => $token]))->assertOk()
             ->assertSee('W-01')->assertDontSee('Secret Name')->assertDontSee('01711000001');
+        $this->assertAuthenticated(); // ⛔ GET-এ লগআউট নয় — যেকোনো পাতায় লিংক বসিয়ে কর্মীদের বের করা যেত (Tab3-এর review)
         $this->get(route('beauty.queue.tv', ['company' => $code, 'branch' => $this->branch, 'token' => 'wrong']))->assertNotFound();
     }
 
