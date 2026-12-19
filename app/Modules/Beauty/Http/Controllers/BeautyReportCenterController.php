@@ -20,12 +20,12 @@ use Illuminate\View\View;
 final class BeautyReportCenterController extends Controller implements HasMiddleware
 {
     private const SLUGS = [
-        'bookings' => ['key' => BeautyCenterReports::BOOKINGS, 'permission' => 'beauty.report.view'],
-        'prepaid-sold' => ['key' => BeautyCenterReports::PREPAID_SOLD, 'permission' => 'beauty.report.view'],
-        'commission' => ['key' => BeautyCenterReports::COMMISSION, 'permission' => 'beauty.commission.view'],
-        'by-brand' => ['key' => BeautyCenterReports::BY_BRAND, 'permission' => 'beauty.report.view'],
-        'batch-trace' => ['key' => BeautyCenterReports::BATCH_TRACE, 'permission' => 'beauty.report.view'],
-        'walk-ins-lost' => ['key' => BeautyCenterReports::WALK_INS_LOST, 'permission' => 'beauty.report.view'],
+        'bookings' => ['key' => BeautyCenterReports::BOOKINGS],
+        'prepaid-sold' => ['key' => BeautyCenterReports::PREPAID_SOLD],
+        'commission' => ['key' => BeautyCenterReports::COMMISSION],
+        'by-brand' => ['key' => BeautyCenterReports::BY_BRAND],
+        'batch-trace' => ['key' => BeautyCenterReports::BATCH_TRACE],
+        'walk-ins-lost' => ['key' => BeautyCenterReports::WALK_INS_LOST],
     ];
 
     public function __construct(private readonly ReportEngine $reports, private readonly MenuBuilder $menu) {}
@@ -38,7 +38,8 @@ final class BeautyReportCenterController extends Controller implements HasMiddle
     public function show(Request $request, string $slug): View
     {
         abort_unless(isset(self::SLUGS[$slug]), 404);
-        $this->authorize(self::SLUGS[$slug]['permission']);
+        // the commission report has the commission key, the others the report key
+        $this->authorize($slug === 'commission' ? 'beauty.commission.view' : 'beauty.report.view');
         $key = self::SLUGS[$slug]['key'];
         $definition = $this->reports->get($key);
 

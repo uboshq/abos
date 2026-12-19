@@ -20,6 +20,7 @@ Route::prefix('v1/beauty/customers/{customer:public_id}')
         'abilities:'.AuthController::APP,
         ResolveCompanyContext::class,
         RefuseModulesOffOnThePhone::class.':beauty',
+        'can:beauty.view', // the same door key as the customer page on the screen; each write's own key is checked in the service
     ])
     ->name('customer.')
     ->group(function (): void {
