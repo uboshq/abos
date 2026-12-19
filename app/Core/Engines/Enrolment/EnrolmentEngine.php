@@ -50,14 +50,18 @@ final class EnrolmentEngine
     }
 
     /** @return string আদায়ের সূত্র */
-    public function pay(int $enrolmentId, string $amount, int $moneyAccountId, ?int $by): string
+    public function pay(int $enrolmentId, string $amount, int $moneyAccountId, ?int $by, ?string $key = null): string
     {
         if (! is_numeric($amount) || bccomp($amount, '0', self::SCALE) <= 0) {
             throw new EnrolmentRefused('bad_amount');
         }
 
-        return DB::transaction(function () use ($enrolmentId, $amount, $moneyAccountId, $by): string {
+        return DB::transaction(function () use ($enrolmentId, $amount, $moneyAccountId, $by, $key): string {
             $e = $this->store->enrolment($enrolmentId) ?? throw new EnrolmentRefused('not_active');
+            // ⓘ ফর্মে দুবার চাপা — ভর্তির সারির তালার পরে দেখা, তাই একসাথে দুই ডাকও একটাই আদায় (Tab2-এর review, CO ১৯ ডিসেম্বর)
+            if ($key !== null && ($done = $this->store->paymentByKey($key)) !== null) {
+                return $done;
+            }
             if ($e['state'] === 'dropped') {
                 throw new EnrolmentRefused('not_active');
             }
@@ -67,7 +71,7 @@ final class EnrolmentEngine
             }
             $closed = ($this->store->batch($e['batch_id'])['state'] ?? 'closed') === 'closed';
 
-            return $this->store->takePayment($enrolmentId, bcadd($amount, '0', self::SCALE), $moneyAccountId, $closed, $by);
+            return $this->store->takePayment($enrolmentId, bcadd($amount, '0', self::SCALE), $moneyAccountId, $closed, $by, $key);
         });
     }
 
@@ -122,6 +126,52 @@ final class EnrolmentEngine
                 throw new EnrolmentRefused('not_active');
             }
             $this->store->setEnrolmentState($enrolmentId, 'dropped');
+        });
+    }
+
+    /**
+     * ছেড়ে যাওয়া ছাত্রের অগ্রিম ফেরত — ভাগে ভাগে, ফেরতযোগ্যের বেশি নয়; ভ্যাট আনুপাতিক (শেষ ফেরতে বাকি পুরোটা)।
+     * ⓘ ছেড়ে গেলে অগ্রিম আর আপনা-আপনি আয়ে যায় না (ব্যাচ বন্ধে বাদ) — ফেরত, নয়তো [[forfeit()]] (CO ১৯ ডিসেম্বর)।
+     */
+    public function refund(int $enrolmentId, string $amount, int $moneyAccountId, ?int $by, ?string $key = null): string
+    {
+        if (! is_numeric($amount) || bccomp($amount, '0', self::SCALE) <= 0) {
+            throw new EnrolmentRefused('bad_amount');
+        }
+
+        return DB::transaction(function () use ($enrolmentId, $amount, $moneyAccountId, $by, $key): string {
+            $e = $this->store->enrolment($enrolmentId) ?? throw new EnrolmentRefused('not_active');
+            if ($key !== null && ($done = $this->store->paymentByKey($key)) !== null) {
+                return $done;
+            }
+            if ($e['state'] !== 'dropped') {
+                throw new EnrolmentRefused('not_dropped');
+            }
+            ['gross' => $gross, 'vat' => $vat] = $this->store->refundable($enrolmentId);
+            $amount = bcadd($amount, '0', self::SCALE);
+            if (bccomp($amount, $gross, self::SCALE) > 0) {
+                throw new EnrolmentRefused('too_much_back', ['left' => $gross]);
+            }
+            $part = bccomp($amount, $gross, self::SCALE) === 0 ? $vat
+                : \App\Core\Engines\Commission\CommissionEngine::round2(bcdiv(bcmul($amount, $vat, 8), $gross, 8));
+
+            return $this->store->refund($enrolmentId, $amount, bcadd($part, '0', self::SCALE), $moneyAccountId, $by, $key);
+        });
+    }
+
+    /** ছেড়ে যাওয়া ছাত্রের বাকি অগ্রিম রেখে দেওয়া (চুক্তিমতো) — নিট আয়ে। @return string আয়ে তোলা নিট */
+    public function forfeit(int $enrolmentId, ?int $by, ?CarbonImmutable $on = null): string
+    {
+        return DB::transaction(function () use ($enrolmentId, $by, $on): string {
+            $e = $this->store->enrolment($enrolmentId) ?? throw new EnrolmentRefused('not_active');
+            if ($e['state'] !== 'dropped') {
+                throw new EnrolmentRefused('not_dropped');
+            }
+            if (bccomp($this->store->refundable($enrolmentId)['gross'], '0', self::SCALE) <= 0) {
+                throw new EnrolmentRefused('nothing_held');
+            }
+
+            return $this->store->forfeit($enrolmentId, ($on ?? CarbonImmutable::today())->toDateString(), $by);
         });
     }
 

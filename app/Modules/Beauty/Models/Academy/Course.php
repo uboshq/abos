@@ -18,7 +18,7 @@ class Course extends Model
 
     protected $table = 'bw_courses';
 
-    protected $fillable = ['code', 'name', 'hours', 'fee', 'installments', 'min_attendance', 'active'];
+    protected $fillable = ['code', 'name', 'hours', 'fee', 'installments', 'min_attendance', 'active', 'vat_rate_id'];
 
     protected function casts(): array
     {

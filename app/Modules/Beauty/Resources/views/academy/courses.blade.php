@@ -32,6 +32,7 @@
             <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.fee') }}</span><input name="fee" required inputmode="decimal" value="{{ old('fee') }}" class="{{ $field }}"></label>
             <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.installments') }}</span><input type="number" name="installments" min="1" max="24" required value="{{ old('installments', 1) }}" class="{{ $field }}"></label>
             <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.min_attendance') }}</span><input type="number" name="min_attendance" min="0" max="100" step="0.01" required value="{{ old('min_attendance', 80) }}" class="{{ $field }}"></label>
+            <x-ui.select name="vat_rate_id" :label="__('beauty::academy.f.vat')" :options="$taxes" :selected="old('vat_rate_id')" placeholder="—" />
             <div class="sm:col-span-3"><x-ui.button type="submit" tone="primary">{{ __('beauty::academy.save') }}</x-ui.button></div>
         </form>
     </section>

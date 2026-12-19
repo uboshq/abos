@@ -34,6 +34,8 @@ final class AcademyController extends Controller implements HasMiddleware
 
     private const MONEY = ['nullable', 'regex:/^\d{1,14}(\.\d{1,4})?$/'];
 
+    private const KEY = ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9-]+$/'];
+
     public function __construct(private readonly MenuBuilder $menu, private readonly EnrolmentEngine $engine) {}
 
     public static function middleware(): array
@@ -55,7 +57,8 @@ final class AcademyController extends Controller implements HasMiddleware
 
     public function courses(Request $request): View
     {
-        return view('beauty::academy.courses', ['menu' => $this->menu->forUser($request->user()), 'courses' => Course::query()->orderBy('name')->get()]);
+        return view('beauty::academy.courses', ['menu' => $this->menu->forUser($request->user()), 'courses' => Course::query()->orderBy('name')->get(),
+            'taxes' => \App\Modules\MasterData\Models\Tax::query()->orderBy('name_en')->get()->mapWithKeys(fn ($t) => [$t->id => $t->name_en.' · '.$t->rate.'%'])->all()]);
     }
 
     public function storeCourse(Request $request): RedirectResponse
@@ -65,6 +68,8 @@ final class AcademyController extends Controller implements HasMiddleware
             'name' => ['required', 'string', 'max:150'], 'hours' => ['nullable', 'integer', 'min:1', 'max:5000'],
             'fee' => ['required', 'regex:/^\d{1,14}(\.\d{1,4})?$/'], 'installments' => ['required', 'integer', 'min:1', 'max:24'],
             'min_attendance' => ['required', 'numeric', 'min:0', 'max:100'],
+            // ⓘ কোর্সের ভ্যাট সেবার মতো (CO ১৯ ডিসেম্বর) — না বাছলে ভ্যাট নেই
+            'vat_rate_id' => ['nullable', 'integer', Rule::exists('taxes', 'id')->where('company_id', CompanyContext::id())],
         ]);
         Course::query()->create($data + ['active' => true]);
 
@@ -90,6 +95,7 @@ final class AcademyController extends Controller implements HasMiddleware
         $batch->load('course');
         $rows = Enrolment::query()->with('student')->where('batch_id', $batch->id)
             ->withSum('payments as paid', 'amount')
+            ->withSum(['payments as held' => fn ($q) => $q->whereIn('booked_to', ['advance', 'refund'])->whereNull('recognized_ref')], 'amount')
             ->withCount(['attendances as days' => fn ($q) => $q, 'attendances as present_days' => fn ($q) => $q->where('present', true)])
             ->orderBy('id');
 
@@ -110,10 +116,29 @@ final class AcademyController extends Controller implements HasMiddleware
     public function pay(Request $request, Batch $batch, Enrolment $enrolment): RedirectResponse
     {
         abort_unless((int) $enrolment->batch_id === (int) $batch->id, 404);
-        $data = $request->validate(['amount' => ['required', 'regex:/^\d{1,14}(\.\d{1,4})?$/'], 'money_account_id' => ['required', 'integer']]);
-        $this->engine(fn () => $this->engine->pay((int) $enrolment->id, (string) $data['amount'], (int) $data['money_account_id'], $request->user()?->id));
+        $data = $request->validate(['amount' => ['required', 'regex:/^\d{1,14}(\.\d{1,4})?$/'], 'money_account_id' => ['required', 'integer'], 'key' => self::KEY]);
+        $this->engine(fn () => $this->engine->pay((int) $enrolment->id, (string) $data['amount'], (int) $data['money_account_id'], $request->user()?->id, $data['key'] ?? null));
 
         return $this->back($batch, 'paid');
+    }
+
+    /** ছেড়ে যাওয়া ছাত্রের অগ্রিম ফেরত (ভাগে ভাগে, ফর্মের চাবিতে একবারই) */
+    public function refund(Request $request, Batch $batch, Enrolment $enrolment): RedirectResponse
+    {
+        abort_unless((int) $enrolment->batch_id === (int) $batch->id, 404);
+        $data = $request->validate(['amount' => ['required', 'regex:/^\d{1,14}(\.\d{1,4})?$/'], 'money_account_id' => ['required', 'integer'], 'key' => self::KEY]);
+        $this->engine(fn () => $this->engine->refund((int) $enrolment->id, (string) $data['amount'], (int) $data['money_account_id'], $request->user()?->id, $data['key'] ?? null));
+
+        return $this->back($batch, 'refunded');
+    }
+
+    /** ছেড়ে যাওয়া ছাত্রের বাকি অগ্রিম রেখে দেওয়া — নিট আয়ে */
+    public function forfeit(Request $request, Batch $batch, Enrolment $enrolment): RedirectResponse
+    {
+        abort_unless((int) $enrolment->batch_id === (int) $batch->id, 404);
+        $this->engine(fn () => $this->engine->forfeit((int) $enrolment->id, $request->user()?->id));
+
+        return $this->back($batch, 'forfeited');
     }
 
     public function attendance(Request $request, Batch $batch): RedirectResponse
