@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { reprice } from './pricing.js'
+import { reprice, wreprice } from './pricing.js'
 
 /*
  * বিক্রয়মূল্যের অঙ্ক।
@@ -193,5 +193,32 @@ describe('গোল করা শতাংশ দাম নষ্ট করে �
 
         expect(half.markup).toBe('50')
         expect(half.margin).toBe('33.3333')
+    })
+})
+
+describe('the wholesale price - the same maths in its own boxes (owner, 20 Dec 2026)', () => {
+    const wrow = (over = {}) => ({ rate: '', wholesale_price: '', wmarkup: '', wmargin: '', wanchor: '', sales_price: '150', anchor: 'sales_price', ...over })
+
+    it('a wholesale price shows its markup and margin', () => {
+        const patch = wreprice(wrow({ rate: '100', wholesale_price: '120' }), 'wholesale_price')
+
+        expect(patch.wanchor).toBe('wholesale_price')
+        expect(patch.wmarkup).toBe('20')
+        expect(patch.wmargin).toBe('16.6667')
+        expect(patch.wholesale_price).toBeUndefined()
+    })
+
+    it('a markup or a margin sets the wholesale price, and never the sale price', () => {
+        expect(wreprice(wrow({ rate: '100', wmarkup: '25' }), 'wmarkup').wholesale_price).toBe('125.00')
+        expect(wreprice(wrow({ rate: '100', wmargin: '20' }), 'wmargin').wholesale_price).toBe('125.00')
+        expect('sales_price' in wreprice(wrow({ rate: '100', wmarkup: '25' }), 'wmarkup')).toBe(false)
+    })
+
+    it('a new rate moves a markup-anchored wholesale price; a written price stays', () => {
+        expect(wreprice(wrow({ rate: '200', wmarkup: '25', wanchor: 'markup' }), 'rate').wholesale_price).toBe('250.00')
+        const kept = wreprice(wrow({ rate: '200', wholesale_price: '240', wanchor: 'wholesale_price' }), 'rate')
+
+        expect(kept.wholesale_price).toBeUndefined()
+        expect(kept.wmarkup).toBe('20')
     })
 })

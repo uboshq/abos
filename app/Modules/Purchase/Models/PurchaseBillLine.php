@@ -42,6 +42,8 @@ class PurchaseBillLine extends Model
         'entered_free_qty', 'free_unit_id',
         'batch_no', 'expiry_date', 'mrp',
         'rate', 'sales_price', 'pricing_anchor', 'pricing_pct', 'prior_sale_price',
+        // ⭐ wholesale price beside the sale price (owner, 20 Dec 2026) - blank = leave the product's own
+        'wholesale_price',
         'discount', 'tax', 'tax_variance', 'amount', 'line_no', 'narration',
         // ⭐ হাতের আনলোড দর (কার্টনপ্রতি) — মালিক, ১৮ নভেম্বর ২০২৬ ([[ChargesUnloading]])
         'unload_rate',
@@ -71,6 +73,7 @@ class PurchaseBillLine extends Model
             'sales_price' => 'decimal:4',
             'prior_sale_price' => 'decimal:4',
             'pricing_pct' => 'decimal:4',
+            'wholesale_price' => 'decimal:4',
 
             'discount' => 'decimal:4',
             'tax' => 'decimal:4',

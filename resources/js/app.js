@@ -4,7 +4,7 @@ import Alpine from '@alpinejs/csp'
 import morph from '@alpinejs/morph'
 import { wireActions } from './components/actions.js'
 import { wireRoleScreen } from './components/role-screen.js'
-import { reprice } from './pricing.js'
+import { reprice, wreprice } from './pricing.js'
 import { abosDate } from './date.js'
 import { followTheDevice } from './theme.js'
 import { listKeys } from './list-keys.js'
@@ -81,7 +81,7 @@ import { holdPrintTabOnSubmit, handPrintToTab } from './print-tab.js'
  * ডিপোর প্রতিটা পণ্যের দাম ঠিক করে। এখন বিশুদ্ধ ফাংশন, পরীক্ষা আছে
  * (`npm test`), আর Blade শুধু ডাকে।
  */
-window.abos = { reprice }
+window.abos = { reprice, wreprice }
 
 /*
  * সাইডবার খোলা না গুটানো — একটাই জায়গায়।

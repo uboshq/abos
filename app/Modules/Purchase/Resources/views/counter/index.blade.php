@@ -53,7 +53,7 @@
                  colourPieces: @js($t('colour_pieces')), pickColour: @js($t('pick_colour')), chkColour: @js($t('chk_colour')),
                  colourNow: @js($t('colour_now')), bulkAdded: @js($t('bulk_added')), csvOnly: @js($t('csv_only')), fileReading: @js($t('file_reading')), photoRemoveConfirm: @js($t('photo_remove_confirm')),
                  chkSupplier: @js($t('chk_supplier')), chkPrices: @js($t('chk_prices')), chkPieces: @js($t('chk_pieces')),
-                 chkMoney: @js($t('chk_money')), chkPrice: @js($t('chk_price')), chkPriceSign: @js($t('chk_price_sign')),
+                 wholesaleShort: @js($t('wholesale_short')), chkMoney: @js($t('chk_money')), chkPrice: @js($t('chk_price')), chkPriceSign: @js($t('chk_price_sign')),
              },
          })"
          @keydown.window.f2.prevent="$refs.scan.focus()"
@@ -101,6 +101,7 @@
                     <input type="hidden" :name="field(i, 'qty')" :value="r.c.qty">
                     <input type="hidden" :name="field(i, 'rate')" :value="r.l.rate">
                     <input type="hidden" :name="field(i, 'sales_price')" :value="r.l.sales">
+                    <input type="hidden" :name="field(i, 'wholesale_price')" :value="r.l.wsale" :disabled="!r.l.wsale">
                     <input type="hidden" :name="field(i, 'mrp')" :value="r.l.mrp">
                     <template x-if="r.l.track"><input type="hidden" :name="field(i, 'serial_kind')" :value="r.l.kind"></template>
                     <template x-for="(p, j) in r.pieces" :key="p.no">
@@ -194,6 +195,7 @@
                                 <th scope="col" class="pc-r">{{ $t('col_qty') }}</th>
                                 <th scope="col" class="pc-r">{{ $t('col_rate') }}</th>
                                 <th scope="col" class="pc-r">{{ $t('col_sales') }}</th>
+                                <th scope="col" class="pc-r">{{ $t('col_wholesale') }}</th>
                                 <th scope="col" class="pc-r">{{ $t('col_mrp') }}</th>
                                 <th scope="col" class="pc-r">{{ $t('col_margin') }}</th>
                                 <th scope="col" class="pc-r">{{ $t('col_total') }}</th>
@@ -223,8 +225,11 @@
                                     <td class="pc-r"><b x-text="qty(l)"></b></td>
                                     <td class="pc-r"><input class="pc-inp" inputmode="decimal" x-model="l.rate" aria-label="{{ $t('col_rate') }}"></td>
                                     <td class="pc-r"><input class="pc-inp" :class="priceChanged(l) && 'is-warn'" inputmode="decimal" x-model="l.sales" aria-label="{{ $t('col_sales') }}"></td>
+                                    {{-- ⭐ the wholesale price (owner, 20 Dec 2026) - optional; blank leaves the product's own --}}
+                                    <td class="pc-r"><input class="pc-inp" inputmode="decimal" x-model="l.wsale" aria-label="{{ $t('col_wholesale') }}"></td>
                                     <td class="pc-r"><input class="pc-inp" inputmode="decimal" x-model="l.mrp" aria-label="{{ $t('col_mrp') }}"></td>
-                                    <td class="pc-r"><span class="pc-mg" :class="margin(l) === null ? '' : (margin(l) >= 0 ? 'is-up' : 'is-down')" x-text="margin(l) === null ? '—' : margin(l) + '%'"></span></td>
+                                    <td class="pc-r"><span class="pc-mg" :class="margin(l) === null ? '' : (margin(l) >= 0 ? 'is-up' : 'is-down')" x-text="margin(l) === null ? '—' : margin(l) + '%'"></span>
+                                        <small class="block" x-show="wmargin(l) !== null" x-text="wmarginText(l)"></small></td>
                                     <td class="pc-r"><b x-text="money(lineTotal(l))"></b></td>
                                     <td>
                                         <div class="pc-menuwrap" @click.outside="menuFor === l.key && (menuFor = null)">
@@ -243,7 +248,7 @@
                                 </tr>
                                 <tr class="pc-rib" :class="sel === l.key && 'is-sel'">
                                     <td></td>
-                                    <td colspan="8">
+                                    <td colspan="9">
                                         <div class="pc-ribbon">
                                             <span class="pc-rl">{{ $t('colour') }}</span>
                                             <template x-for="c in l.colours" :key="c.id">

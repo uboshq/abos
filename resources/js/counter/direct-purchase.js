@@ -15,7 +15,7 @@
  */
 
 import { taka } from '../components/money.js'
-import { reprice } from '../pricing.js'
+import { reprice, wreprice } from '../pricing.js'
 
 /*
  * সরাসরি ক্রয়ের পর্দা।
@@ -474,6 +474,8 @@ export default function directPurchase({
             return {
                 qty: '', free_qty: '', rate: '', discount: '', tax: '',
                 markup: '', margin: '', sales_price: '', anchor: '',
+                // ⭐ the wholesale price beside it, with its own markup and margin (owner, 20 Dec 2026)
+                wholesale_price: '', wmarkup: '', wmargin: '', wanchor: '',
 
                 /* ── প্যাকের দুইটা ঘর ─────────────────────────
                    ফাঁকা মানে পণ্যের নিজের একক, অর্থাৎ আগের মতোই।
@@ -698,6 +700,12 @@ export default function directPurchase({
             this.entry.markup = '';
             this.entry.margin = '';
             this.entry.anchor = '';
+            // ⭐ the product's wholesale price comes back too; its markup and margin follow from the rate
+            this.entry.wholesale_price = Number(product.wholesale_price) > 0 ? String(Number(product.wholesale_price)) : '';
+            this.entry.wmarkup = '';
+            this.entry.wmargin = '';
+            this.entry.wanchor = this.entry.wholesale_price !== '' ? 'wholesale_price' : '';
+            Object.assign(this.entry, wreprice(this.entry, 'rate'));
             this.lastKnownRate = product.last_rate > 0 ? String(product.last_rate) : '';
 
             if (product.pricing_anchor) {
@@ -1028,6 +1036,28 @@ export default function directPurchase({
             Object.assign(this.entry, window.abos.reprice(this.entry, edited));
         },
 
+        /** ⭐ the wholesale price's three boxes - the same maths ([[pricing.js]] wreprice; owner, 20 Dec 2026) */
+        wpriced(edited) {
+            Object.assign(this.entry, wreprice(this.entry, edited));
+        },
+
+        /*
+         * A new rate: the wholesale price stays as written and its markup and margin follow (never a silent price change -
+         *   the sale price asks first for the same reason).
+         */
+        wholesaleFollowsRate() {
+            if (this.entry.wholesale_price === '') return;
+            const shown = wreprice({ ...this.entry, wanchor: 'wholesale_price' }, 'rate');
+
+            if (shown.wmarkup !== undefined) this.entry.wmarkup = shown.wmarkup;
+            if (shown.wmargin !== undefined) this.entry.wmargin = shown.wmargin;
+        },
+
+        /** the cart's small wholesale line under the sale price */
+        wholesaleText(line) {
+            return line.wholesale_price ? (texts.wholesaleShort || 'W') + ' ' + this.money(line.wholesale_price) : '';
+        },
+
         /*
          * দাম বলা হয়েছে অথচ দর বলা হয়নি — ১৮ সেপ্টেম্বর ২০২৬।
          *
@@ -1084,6 +1114,7 @@ export default function directPurchase({
          * নিজেদের মিলিয়ে নিচ্ছে।
          */
         rateEdited() {
+            this.wholesaleFollowsRate();
             const anchor = this.entry.anchor;
 
             if (anchor === 'markup' || anchor === 'margin') {
@@ -1433,6 +1464,7 @@ export default function directPurchase({
                 tax_inclusive: this.picked.tax_inclusive || false,
 
                 sales_price: this.entry.sales_price || '',
+                wholesale_price: this.entry.wholesale_price || '',
 
                 /*
                  * দামের নীতি — কোন ঘরটা মানুষ নিজে লিখেছিলেন।
@@ -1480,6 +1512,8 @@ export default function directPurchase({
                 unit_id: line.unit_id || '',
                 free_unit_id: line.free_unit_id || '',
                 sales_price: line.sales_price || '',
+                wholesale_price: line.wholesale_price || '',
+                wanchor: line.wholesale_price ? 'wholesale_price' : '',
                 markup: anchor === 'markup' ? (line.pricing_pct || '') : '',
                 margin: anchor === 'margin' ? (line.pricing_pct || '') : '',
                 anchor,
@@ -1494,6 +1528,7 @@ export default function directPurchase({
 
             if (entry.markup === '' && shown.markup !== undefined) entry.markup = shown.markup;
             if (entry.margin === '' && shown.margin !== undefined) entry.margin = shown.margin;
+            Object.assign(entry, wreprice(entry, 'rate'));
 
             this.picked = this.productOf(line) || {
                 id: line.id, name: line.name, unit: line.unit,

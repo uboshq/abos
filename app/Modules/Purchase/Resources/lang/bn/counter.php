@@ -29,6 +29,8 @@ return [
     'col_pieces' => 'IMEI / সিরিয়াল',
     'col_rate' => 'কেনা দাম',
     'col_sales' => 'বিক্রয় দাম',
+    'col_wholesale' => 'পাইকারি দর',
+    'wholesale_short' => 'পাইকারি',
     'col_mrp' => 'MRP',
     'col_margin' => 'লাভ',
     'col_total' => 'মোট',

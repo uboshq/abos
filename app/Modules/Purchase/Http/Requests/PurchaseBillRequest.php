@@ -108,6 +108,8 @@ class PurchaseBillRequest extends FormRequest
              * দাম শূন্য করে দিত।
              */
             'lines.*.sales_price' => ['nullable', 'numeric', 'min:0'],
+            // ⭐ wholesale price (owner, 20 Dec 2026) - blank = leave the product's own
+            'lines.*.wholesale_price' => ['nullable', 'numeric', 'min:0'],
 
             /*
              * ⭐ দরের নীতি — মালিকের নির্দেশ, ২১ সেপ্টেম্বর ২০২৬।

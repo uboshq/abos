@@ -90,6 +90,11 @@
             'markup' => '',
             'margin' => '',
             'anchor' => $l->sales_price === null ? '' : 'sales_price',
+            // ⭐ the wholesale price comes back the same way - the price, its anchor the price itself
+            'wholesale_price' => $l->wholesale_price === null ? '' : (string) $l->wholesale_price,
+            'wmarkup' => '',
+            'wmargin' => '',
+            'wanchor' => $l->wholesale_price === null ? '' : 'wholesale_price',
         ])->all());
 
     $existing = old('lines', $seed);
@@ -277,7 +282,7 @@
             <x-purchase::line-editor lots show-free :lot-hint="$lotHint ?? null" :products="$products" :lines="$existing" qty-field="qty"
                                      :link-field="$linkField"
                                      :link-options="$receiptLines->isNotEmpty() ? $receiptLines : $orderLines"
-                                     show-sales-price />
+                                     show-sales-price show-wholesale />
         </section>
 
         <div class="flex flex-wrap gap-2">
