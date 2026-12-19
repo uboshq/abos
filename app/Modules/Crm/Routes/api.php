@@ -18,12 +18,15 @@ use Illuminate\Support\Facades\Route;
  * - খোলা API (কেবল পড়া): Platform-এর চাবি ও হারের সীমা ([[AuthenticatesCompanyKey]]) — `/api/open/v1/crm/*`।
  * - ওয়েবসাইটের ফর্ম: লগইন নেই, টোকেনই ফর্ম; IP ধরে মিনিটে ২০ বার (ফর্মের নিজের ঘণ্টার সীমা [[WebForms]]-এ)।
  */
-Route::prefix('open/v1/crm')->middleware(AuthenticatesCompanyKey::class.':read')->name('open.')->group(function (): void {
-    Route::get('/leads', [CrmOpenApiController::class, 'leads'])->name('leads');
-    Route::get('/tickets', [CrmOpenApiController::class, 'tickets'])->name('tickets');
-    Route::get('/won-deals', [CrmOpenApiController::class, 'wonDeals'])->name('won_deals');
-    Route::get('/surveys', [CrmOpenApiController::class, 'surveys'])->name('surveys');
-    Route::get('/campaigns', [CrmOpenApiController::class, 'campaigns'])->name('campaigns');
+// ⓘ `picks_its_company` — চাবির কোম্পানি স্থগিত বা বন্ধ হলে দরজা ৪০৪, Platform-এর খোলা API-র মতোই ([[GuardsGuestApiRoutes]])
+Route::group([RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
+    Route::prefix('open/v1/crm')->middleware(AuthenticatesCompanyKey::class.':read')->name('open.')->group(function (): void {
+        Route::get('/leads', [CrmOpenApiController::class, 'leads'])->name('leads');
+        Route::get('/tickets', [CrmOpenApiController::class, 'tickets'])->name('tickets');
+        Route::get('/won-deals', [CrmOpenApiController::class, 'wonDeals'])->name('won_deals');
+        Route::get('/surveys', [CrmOpenApiController::class, 'surveys'])->name('surveys');
+        Route::get('/campaigns', [CrmOpenApiController::class, 'campaigns'])->name('campaigns');
+    });
 });
 
 /* ⓘ অতিথির দরজা — কোম্পানি ফর্মের টোকেন থেকে; স্থগিত বা বন্ধ কোম্পানির ফর্ম ৪০৪ ([[RefuseSwitchedOffScreens::PICKS_ITS_COMPANY]]) */
