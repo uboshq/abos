@@ -159,6 +159,29 @@ final class RestaurantDemoSeeder
     /** @var array<string, Product> */
     private array $products = [];
 
+    /**
+     * ⓘ নমুনার ফোনের শুরু — `restaurant:demo` আগের মতো 0171; Managio-র ধরন-ধরন ডেমো বিজনেসে 010 (CO, ২০ ডিসেম্বর ২০২৬) —
+     *   [[usePhonePrefix()]]। তালিকায় লেখা নম্বরগুলো (0171…) এখান দিয়েই যায়, শেষের অঙ্ক একই থাকে, নম্বর সবসময় ১১ অঙ্ক।
+     */
+    private string $phonePrefix = '0171';
+
+    public function usePhonePrefix(string $prefix): static
+    {
+        $this->phonePrefix = $prefix;
+
+        return $this;
+    }
+
+    private function phone(string $listed): string
+    {
+        if ($this->phonePrefix === '0171') {
+            return $listed;
+        }
+        $tail = substr($listed, 4);
+
+        return $this->phonePrefix.str_pad($tail, 11 - strlen($this->phonePrefix), '0', STR_PAD_LEFT);
+    }
+
     /** @var array<string, int> */
     private array $tables = [];
 
@@ -294,7 +317,8 @@ final class RestaurantDemoSeeder
             return 0;
         }
         $made = 0;
-        foreach (self::TODAY as $phone => [$guest, $party, $table]) {
+        foreach (self::TODAY as $listed => [$guest, $party, $table]) {
+            $phone = $this->phone((string) $listed);
             if (TableBooking::query()->where('guest_phone', $phone)->whereDate('starts_at', $at->toDateString())->exists()) {
                 continue;
             }
@@ -403,7 +427,7 @@ final class RestaurantDemoSeeder
             $order = RestOrder::query()->where('note', $key)->first();
             if ($order === null) {
                 $order = $this->orders->open(['kind' => $kind, 'table_id' => $table === null ? null : $this->tables[$table],
-                    'covers' => $kind === RestOrder::DINE_IN ? 2 + $n % 3 : 1, 'guest_name' => $guest, 'guest_phone' => sprintf('0171555%04d', 800 + $n),
+                    'covers' => $kind === RestOrder::DINE_IN ? 2 + $n % 3 : 1, 'guest_name' => $guest, 'guest_phone' => $this->phone(sprintf('0171555%04d', 800 + $n)),
                     'delivery_address' => $address, 'note' => $key], $by);
                 foreach ($lines as $dish => $qty) {
                     $this->orders->addLine($order, $this->products[$dish], (string) $qty, $dish === 'SOUP' || $dish === 'ROLL' ? 1 : 2, null, $by);
@@ -444,7 +468,8 @@ final class RestaurantDemoSeeder
     private function bookings(User $by): int
     {
         $made = 0;
-        foreach (self::BOOKINGS as $phone => [$guest, $party, $ahead, $time, $table]) {
+        foreach (self::BOOKINGS as $listed => [$guest, $party, $ahead, $time, $table]) {
+            $phone = $this->phone((string) $listed);
             if (TableBooking::query()->where('guest_phone', $phone)->exists()) {
                 $made++;
 
