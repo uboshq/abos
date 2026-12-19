@@ -12,7 +12,7 @@
         $items[] = ['label' => __('crm::social.retry'), 'icon' => 'settings', 'url' => route('crm.social.retry', $p->id), 'method' => 'POST'];
     }
     if ($canManage && in_array($p->status, ['draft', 'approved', 'failed'], true)) {
-        $items[] = ['label' => __('crm::social.cancel'), 'icon' => 'close', 'url' => route('crm.social.cancel', $p->id), 'method' => 'POST', 'tone' => 'danger', 'confirm' => __('crm::social.cancel').'?'];
+        $items[] = ['label' => __('crm::social.cancel'), 'icon' => 'x', 'url' => route('crm.social.cancel', $p->id), 'method' => 'POST', 'tone' => 'danger', 'confirm' => __('crm::social.cancel').'?'];
     }
 @endphp
 <x-ui.row-actions :items="$items" :label="__('core.table.action_menu')" />

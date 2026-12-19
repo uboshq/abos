@@ -112,6 +112,7 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
         'AGuestPageThatPicksItsCompanySaysSoTest::NOT_A_GUEST_PAGE',
         // ⓘ বিউটির ছাপা কাগজ (সার্টিফিকেট, কমিশন, রয়্যালটি…) নিজের inline style রাখে — প্রতিটা কারণসহ (CO, ba5, ১৯ ডিসেম্বর ২০২৬)
         'EveryBeautyFormAndPageFollowsTheHouseRulesTest::PAPERS',
+        'EveryBeautyListHasItsFilterBarAndActionMenuTest::PAPERS',
         // ⓘ ARowInHandIsLockedAcrossBranchesTest::NOT_YET ছিল অস্থায়ী (২৪ সারি) — ১৩ অক্টোবর ২০২৬-এই খালি হয়ে উঠে গেছে, ছাদ ৩৯৩ → ৩৬৯
         // ⓘ ThePortalDoesNotCallThemDealersAgainTest::ALLOWED এখন খালি (পাহারা কেবল দেখা লেখা গোনে, ৬ অক্টোবর ২০২৬) —
         //   খালি ধ্রুবক চেনা যায় না, তাই নাম সরানো আর CEILING থেকে তার ৩টা সারি বাদ

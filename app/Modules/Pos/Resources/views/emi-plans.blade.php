@@ -19,7 +19,7 @@
         $items = [\App\Core\Support\RowMenu::head($p->label(), __($p->is_active ? 'pos::emi.on' : 'pos::emi.off')), \App\Core\Support\RowMenu::group('work')];
         $items[] = ['label' => __('pos::emi.edit'), 'icon' => 'edit', 'url' => route('pos.emi_plans.edit', $p), 'peek' => false];
         $items[] = $p->is_active
-            ? ['label' => __('pos::emi.turn_off'), 'icon' => 'close', 'url' => route('pos.emi_plans.toggle', $p), 'method' => 'POST', 'tone' => 'danger', 'confirm' => __('pos::emi.turn_off')]
+            ? ['label' => __('pos::emi.turn_off'), 'icon' => 'x', 'url' => route('pos.emi_plans.toggle', $p), 'method' => 'POST', 'tone' => 'danger', 'confirm' => __('pos::emi.turn_off')]
             : ['label' => __('pos::emi.turn_on'), 'icon' => 'star', 'url' => route('pos.emi_plans.toggle', $p), 'method' => 'POST', 'tone' => 'success'];
         if (auth()->user()?->can('governance.audit.view') && \Illuminate\Support\Facades\Route::has('governance.audit.index')) {
             $items[] = \App\Core\Support\RowMenu::group('look');

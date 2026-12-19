@@ -5,7 +5,7 @@
         $items[] = ['label' => __('crm::page.row.open_public'), 'icon' => 'eye', 'url' => route('crm.landing.public', $p->slug), 'blank' => true, 'peek' => false];
     }
     if ($p->is_active && $canManage) {
-        $items[] = ['label' => __('crm::landing.close'), 'icon' => 'close', 'url' => route('crm.landing.close', $p->id), 'method' => 'POST', 'tone' => 'danger', 'confirm' => __('crm::landing.close').'?'];
+        $items[] = ['label' => __('crm::landing.close'), 'icon' => 'x', 'url' => route('crm.landing.close', $p->id), 'method' => 'POST', 'tone' => 'danger', 'confirm' => __('crm::landing.close').'?'];
     }
 @endphp
 <x-ui.row-actions :items="$items" :label="__('core.table.action_menu')" />

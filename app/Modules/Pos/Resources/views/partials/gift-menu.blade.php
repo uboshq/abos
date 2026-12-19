@@ -17,7 +17,7 @@
     }
     if (auth()->user()?->can('pos.settings.manage')) {
         if (in_array($state, ['active', 'zero', 'expired'], true)) {
-            $items[] = ['label' => __('pos::gift.page.block'), 'icon' => 'close', 'url' => $show.'#block', 'peek' => false, 'tone' => 'danger'];
+            $items[] = ['label' => __('pos::gift.page.block'), 'icon' => 'x', 'url' => $show.'#block', 'peek' => false, 'tone' => 'danger'];
         }
         if ($state === 'blocked') {
             $items[] = ['label' => __('pos::gift.page.unblock_btn'), 'icon' => 'star', 'url' => route('pos.gift_cards.unblock', $card->public_id), 'method' => 'POST', 'tone' => 'success'];

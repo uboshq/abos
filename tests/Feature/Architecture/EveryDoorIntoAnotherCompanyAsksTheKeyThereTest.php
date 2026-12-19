@@ -30,6 +30,8 @@ final class EveryDoorIntoAnotherCompanyAsksTheKeyThereTest extends TestCase
      */
     private const DOORS = [
         // ⭐ CRM প্রচার আর ইনবক্স (Architecture reds ba3/ba5, CO, ১৯ ডিসেম্বর ২০২৬)
+        'app/Modules/Crm/Services/LiveChat.php' => 'ওয়েবসাইটের চ্যাট উইজেট — মানুষ নেই, লগইন নেই; উইজেটের নিজের টোকেন মিললে কেবল সেই উইজেটের কোম্পানিতে '
+            .'(widget->company_id) ঢুকে দরজা খোলা কি না দেখে আর দর্শকের বার্তা লেখে; অন্য কোম্পানির কিছু পড়ে না, লেখে না',
         'app/Modules/Crm/Services/Inbox.php' => 'reply(): কথোপকথনের SMS উত্তর সারিতে বসানো — কর্মী নিজের কোম্পানির কথোপকথনে উত্তর দেন; '
             .'কেবল কথোপকথনের নিজের কোম্পানিতে (conversation->company_id) ঢোকে, অন্য কোম্পানির কিছু পড়ে না, লেখে না',
         'app/Modules/Crm/Services/Campaigns.php' => 'send(): অনুমোদিত প্রচার পাঠানোর সারির কাজ — মানুষ নেই, লগইন নেই; কেবল প্রচারের নিজের কোম্পানিতে '
