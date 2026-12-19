@@ -96,6 +96,8 @@ return [
     'image_kb_mark' => 'Largest size of a logo or seal picture (KB, up to 500 KB)',
     'date_format' => 'How dates are written',
     'time_format' => 'How the clock is written',
+    'bar_name_font' => 'Company name font in the top bar',
+    'bar_name_colour' => 'Company name colour in the top bar',
 
     'title' => 'Company settings',
     'note' => 'Every rule the modules declare — in one place, per company.',

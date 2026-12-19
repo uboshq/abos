@@ -466,15 +466,24 @@
 }
 
 /* ⭐ ইউনিভারে উপরের বারে কোম্পানির নাম বড় — মালিক, ১৬ ডিসেম্বর ২০২৬: "ফন্টটা আরও অনেক বড় হওয়ার দরকার" (Liquid Glass-এর একই ধাঁচে) */
-:root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col { max-width: 28rem; }
-:root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col > span:first-child { font-size: 26px !important; font-weight: 800 !important; line-height: 1.15 !important; display: inline-flex; align-items: center; }
-:root[data-ui='blue'] header[data-topbar] [data-company-branch] [data-shell-branch] { font-size: 13px !important; margin-top: 5px !important; }
+:root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col { max-width: 36rem; }
+/* ⭐ টপ বারে কোম্পানির নাম (মালিক, ২০ ডিসেম্বর ২০২৬): নাম আর শাখা এক লাইনে, শাখা নামের ঠিক পরে, ছোট। নামের মাপ বারের উচ্চতা যতটা
+   ধরে ততটা — লম্বা নাম নিজে ছোট হয় ([[bar-name.js]] fitBarName বসায় --bar-name-size), কখনো কাটা "…" নয়, কখনো দুই লাইন নয়।
+   ফন্ট আর রং কোম্পানির প্রোফাইলে বাছা ([[BarName]] — মাথার <style data-bar-name>-এ --bar-name-font / --bar-name-colour) */
+:root[data-ui='blue'] header[data-topbar] [data-company-text] { flex-direction: row !important; align-items: center !important; gap: 10px; }
+:root[data-ui='blue'] header[data-topbar] [data-company-name] {
+    font-size: var(--bar-name-size, 26px) !important; font-weight: 800 !important; line-height: 1.15 !important;
+    font-family: var(--bar-name-font, inherit); color: var(--bar-name-colour, var(--color-ink));
+    display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: none !important; white-space: nowrap; overflow: hidden; text-overflow: clip !important;
+}
+:root[data-ui='blue'] header[data-topbar] [data-company-branch] [data-shell-branch] { font-size: 13px !important; margin-top: 0 !important; flex: none; }
 /* ⭐ লম্বা দুই-তীর নয় — নামের পাশে ছোট্ট ⌃⌄ তীর, UBOS-এর মতো (মালিক, ১৬ ডিসেম্বর ২০২৬) */
 :root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > svg { display: none; }
 :root[data-ui='blue'] header[data-topbar] [data-company-chev] { display: inline-block; opacity: .85; }
 @media (max-width: 1439px) {
-    :root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col > span:first-child { font-size: 22px !important; }
+    :root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col { max-width: 26rem; }
 }
 @media (max-width: 1023px) {
-    :root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col > span:first-child { font-size: 18px !important; }
+    :root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col { max-width: 18rem; }
 }
+
