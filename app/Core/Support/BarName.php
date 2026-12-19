@@ -12,7 +12,7 @@ use App\Core\Services\SettingsService;
  * ⓘ ফন্টগুলো নিজের সার্ভারে ([[config/bar_fonts.php]], public/fonts/bar/) — কোম্পানি যেটা বাছে কেবল সেটার @font-face পাতার মাথায় যায়
  *   ([[css()]]), `<style data-bar-name @nonce>`-এ, রূপের রঙের একই পথে ([[LookRegistry::sheetForUser()]])। Blade-এ রং বা inline style নেই।
  * ⓘ খালি মান = রূপের নিজের ফন্ট/রং — আগের মতোই।
- * ⛔ রং কেবল #rrggbb (যাচাই [[validColour()]]); ফন্ট কেবল তালিকার চাবি — CSS-এ বাইরের লেখা ঢোকে না।
+ * ⛔ রং কেবল #rrggbb বা তালিকার ধাতব নাম 'metal:gold' (যাচাই [[validColour()]]); ফন্ট কেবল তালিকার চাবি — CSS-এ বাইরের লেখা ঢোকে না।
  */
 final class BarName
 {
@@ -20,11 +20,52 @@ final class BarName
 
     public const COLOUR = 'system_admin.bar_name.colour';
 
-    /** ⓘ বারো রং — গাঢ় নীল থেকে সোনালি; শেষেরটা কালো */
-    public const PRESETS = [
-        '#0b1f33', '#1d4ed8', '#0e7490', '#047857', '#15803d', '#b45309',
-        '#c2410c', '#b91c1c', '#be185d', '#7e22ce', '#4338ca', '#111827',
+    /**
+     * ⭐ রঙের ঘর চার দলে (মালিক, ২০ ডিসেম্বর ২০২৬: "৪০–৫০টা রং, গাঢ় আর হালকা; সাদা, ছাই, হলুদ, সোনালি, মেটালিক গোল্ড") —
+     *   গাঢ়, হালকা, ধাতব, ধূসর-সাদা-কালো। "রং নেই" (খালি মান) = রূপের নিজের রং, ঘরের তালিকার বাইরে নিজের বোতাম।
+     * ⓘ ধাতব রং রাখা হয় নামে ('metal:gold'), বাকিগুলো #rrggbb — যা বাছা হয়েছে হুবহু সেটাই।
+     */
+    public const COLOURS = [
+        'strong' => [
+            '#0b1f33', '#1e3a8a', '#1d4ed8', '#0369a1', '#0e7490', '#0f766e', '#047857', '#15803d',
+            '#a16207', '#b8860b', '#d4af37', '#b45309', '#c2410c', '#b91c1c', '#9f1239', '#be185d', '#7e22ce', '#4338ca',
+        ],
+        'light' => [
+            '#ffd700', '#facc15', '#fde047', '#fef08a', '#fcd34d', '#fdba74', '#fca5a5', '#f9a8d4', '#f0abfc', '#c4b5fd',
+            '#a5b4fc', '#93c5fd', '#7dd3fc', '#67e8f9', '#5eead4', '#86efac',
+        ],
+        'metallic' => ['metal:gold', 'metal:silver', 'metal:rose-gold', 'metal:bronze'],
+        'neutral' => ['#ffffff', '#f1f5f9', '#e5e7eb', '#d1d5db', '#b2beb5', '#9ca3af', '#6b7280', '#4b5563', '#374151', '#1f2937', '#000000'],
     ];
+
+    /** ⓘ ধাতব রঙের ঢাল — লেখার উপর আলো-ছায়া (background-clip: text), উপরে-নিচে গাঢ়, মাঝে ঝিলিক */
+    public const METALS = [
+        'gold' => 'linear-gradient(180deg,#8a6a1f 0%,#f6e27a 32%,#d4a83a 50%,#fff3b0 66%,#9c7a24 100%)',
+        'silver' => 'linear-gradient(180deg,#5b6470 0%,#eef1f4 32%,#9aa3ad 50%,#ffffff 66%,#4b5563 100%)',
+        'rose-gold' => 'linear-gradient(180deg,#8f5444 0%,#f6c9b8 32%,#c98a78 50%,#fde3d8 66%,#8a4b3d 100%)',
+        'bronze' => 'linear-gradient(180deg,#5c3a17 0%,#e0a96d 32%,#a8692f 50%,#f3c890 66%,#4a2c10 100%)',
+    ];
+
+    /**
+     * ⓘ #rrggbb রংগুলো (গাঢ়, হালকা, ধূসর) এক তালিকায় — আগের পাঠকদের জন্য
+     *
+     * @return list<string>
+     */
+    public static function presets(): array
+    {
+        return [...self::COLOURS['strong'], ...self::COLOURS['light'], ...self::COLOURS['neutral']];
+    }
+
+    /** 'metal:gold' → 'gold'; ধাতব নয় বা অচেনা হলে null */
+    public static function metal(string $colour): ?string
+    {
+        if (! str_starts_with($colour, 'metal:')) {
+            return null;
+        }
+        $key = substr($colour, 6);
+
+        return isset(self::METALS[$key]) ? $key : null;
+    }
 
     /** ⓘ Fontsource-এর ভাগের অক্ষর-সীমা — বাংলা নামে লাতিন ফন্টে বাংলা অক্ষর পরের ফন্টে (Hind Siliguri) যায় */
     private const RANGES = [
@@ -32,7 +73,7 @@ final class BarName
         'bengali' => 'U+0951-0952,U+0964-0965,U+0980-09FE,U+1CD0,U+1CD2,U+1CD5-1CD6,U+1CD8,U+1CE1,U+1CEA,U+1CED,U+1CF2,U+1CF5-1CF7,U+200C-200D,U+20B9,U+25CC,U+A8F1',
     ];
 
-    /** @return array<string, array{family: string, script: string, weight: int, files: array<string, string>}> */
+    /** @return array<string, array{family: string, script: string, style?: string, weight: int, files: array<string, string>}> */
     public static function fonts(): array
     {
         return (array) config('bar_fonts.fonts', []);
@@ -44,9 +85,40 @@ final class BarName
         return ['', ...array_keys(self::fonts())];
     }
 
+    /** রঙের ঘরের নাম (পর্দা-পাঠক আর ইঙ্গিতে) — ধাতব হলে তার নাম, নইলে hex */
+    public static function swatchLabel(string $colour): string
+    {
+        $metal = self::metal($colour);
+
+        return $metal === null ? $colour : (string) __('system_admin::bar_name.metal_'.str_replace('-', '_', $metal));
+    }
+
+    /** ⛔ কেবল #rrggbb বা তালিকার ধাতব নাম — CSS-এ বাইরের লেখা ঢোকে না */
     public static function validColour(string $colour): bool
     {
-        return preg_match('/^#[0-9a-fA-F]{6}$/', $colour) === 1;
+        return preg_match('/^#[0-9a-fA-F]{6}$/', $colour) === 1 || self::metal($colour) !== null;
+    }
+
+    /** রাখার আগে এক ধাঁচে — hex ছোট হাতে, ধাতব নাম যেমন আছে */
+    public static function cleanColour(string $colour): string
+    {
+        $colour = trim($colour);
+        if (! self::validColour($colour)) {
+            return '';
+        }
+
+        return self::metal($colour) !== null ? $colour : strtolower($colour);
+    }
+
+    /** একটা রঙের CSS ভেরিয়েবল — ধাতব হলে লেখা স্বচ্ছ আর ঢালটা লেখায় কাটা */
+    public static function colourVars(string $colour): string
+    {
+        $metal = self::metal($colour);
+        if ($metal !== null) {
+            return '--bar-name-colour:transparent;--bar-name-fill:'.self::METALS[$metal];
+        }
+
+        return self::validColour($colour) ? '--bar-name-colour:'.strtolower($colour) : '';
     }
 
     /** CSS-এ ফন্টের নিজের নাম — পাতার অন্য ফন্টের সাথে মেশে না */
@@ -105,7 +177,7 @@ final class BarName
             $vars[] = '--bar-name-font:'.self::stack($font);
         }
         if ($colour !== '' && self::validColour($colour)) {
-            $vars[] = '--bar-name-colour:'.strtolower($colour);
+            $vars[] = self::colourVars($colour);
         }
 
         return $vars === [] ? $out : $out.':root{'.implode(';', $vars).'}';
@@ -127,23 +199,31 @@ final class BarName
         foreach (array_keys(self::fonts()) as $id) {
             $out .= '[data-font-row][data-value="'.$id.'"] [data-font-sample]{font-family:'.self::stack($id).'}';
         }
-        foreach (self::PRESETS as $colour) {
+        foreach (self::presets() as $colour) {
             $out .= '[data-swatch][data-value="'.$colour.'"]{background:'.$colour.'}';
+        }
+        // ⓘ ধাতব: ঘরে ঢাল — নমুনা আর আসল বার ঢালটা এই ঘর থেকেই পড়ে ([[bar-name.js]] metalFill())
+        foreach (self::METALS as $key => $gradient) {
+            $out .= '[data-swatch][data-value="metal:'.$key.'"]{background:'.$gradient.'}';
         }
 
         return $out;
     }
 
+    /** ⓘ তালিকার দল, এই ক্রমে — বাংলা আগে, তারপর লাতিন ফন্ট ধাঁচ ধরে ('style', [[config/bar_fonts.php]]) */
+    public const GROUPS = ['bengali', 'display', 'script', 'serif', 'sans'];
+
     /**
-     * তালিকার সারিগুলো — আগে বাংলা, তারপর লাতিন, প্রতিটা নামের ক্রমে।
+     * তালিকার সারিগুলো — দল ধরে ([[GROUPS]]), প্রতিটা দলে নামের ক্রমে।
      *
      * @return array<string, list<array{id: string, family: string, alias: string, stack: string}>>
      */
     public static function groups(): array
     {
-        $groups = ['bengali' => [], 'latin' => []];
+        $groups = array_fill_keys(self::GROUPS, []);
         foreach (self::fonts() as $id => $font) {
-            $groups[$font['script'] === 'bengali' ? 'bengali' : 'latin'][] = [
+            $group = $font['script'] === 'bengali' ? 'bengali' : (string) ($font['style'] ?? 'sans');
+            $groups[isset($groups[$group]) ? $group : 'sans'][] = [
                 'id' => (string) $id, 'family' => (string) $font['family'], 'alias' => self::alias((string) $id), 'stack' => self::stack((string) $id),
             ];
         }

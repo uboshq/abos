@@ -3744,6 +3744,8 @@ main#main section[data-sales-target] :is(h2, h3, p, span, b, strong, small, div,
 [data-bar-preview] [data-preview-name] {
     font-size: var(--bar-name-size, 26px); font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden;
     font-family: var(--bar-name-font, inherit); color: var(--bar-name-colour, var(--color-ink)); flex: 0 1 auto;
+    /* ⓘ ধাতব রং — ঢালটা লেখায় কাটা ([[BarName::METALS]]); ঢাল না থাকলে কিছুই বদলায় না */
+    background-image: var(--bar-name-fill, none); -webkit-background-clip: text; background-clip: text;
 }
 [data-bar-preview] [data-preview-branch] { flex: none; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 1px 8px; background: var(--color-topbar-pill-bg); border: 1px solid var(--color-topbar-pill-border); color: var(--color-topbar-pill-ink); }
 [data-bar-fonts] { max-height: 22rem; overflow-y: auto; }
@@ -3752,5 +3754,34 @@ main#main section[data-sales-target] :is(h2, h3, p, span, b, strong, small, div,
 [data-font-row]:focus-within { outline: 2px solid var(--color-ink); outline-offset: 1px; }
 [data-font-row][data-on='true'] { background: rgb(37 99 235 / 0.10); box-shadow: inset 0 0 0 1px rgb(37 99 235 / 0.45); }
 [data-font-row] [data-font-sample] { font-size: 20px; font-weight: 700; white-space: nowrap; overflow: hidden; }
-[data-swatch] { width: 36px; height: 36px; border-radius: 999px; border: 2px solid rgb(0 0 0 / 0.08); cursor: pointer; }
+[data-swatch] { width: 36px; height: 36px; border-radius: 999px; border: 2px solid rgb(0 0 0 / 0.16); cursor: pointer; }
+[data-swatch-none][aria-checked='true'] { box-shadow: 0 0 0 2px var(--color-surface, #ffffff), 0 0 0 4px var(--color-ink); }
+/* ⭐ নমুনা চোখের সামনে (মালিক, ২০ ডিসেম্বর ২০২৬: "নিচে নেমে বাছলে কিছু দেখা যায় না") — অংশটা জুড়ে মাথার বারের ঠিক নিচে আটকে থাকে */
+[data-bar-sticky] { position: sticky; top: calc(var(--spacing-header) + 4px); z-index: 6; margin-inline: -8px; padding: 8px; border-radius: 14px; background: var(--color-surface-card, #ffffff); box-shadow: 0 6px 14px -10px rgb(0 0 0 / 0.35); }
+/* ⓘ নিজের রং — উজ্জ্বলতার বাক্স (রঙের কোণ --picker-hue, কাঁটা --picker-x/--picker-y, [[bar-name.js]] placeKnob()) আর রঙের ফিতে */
+[data-picker-sv] {
+    position: relative; width: 100%; max-width: 22rem; aspect-ratio: 16 / 10; border-radius: 10px; cursor: crosshair; touch-action: none;
+    background-color: hsl(var(--picker-hue, 220) 100% 50%);
+    background-image: linear-gradient(to top, #000000, transparent), linear-gradient(to right, #ffffff, transparent);
+}
+[data-picker-sv]:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+[data-picker-knob] {
+    position: absolute; left: var(--picker-x, 85%); top: var(--picker-y, 15%); width: 20px; height: 20px; margin: -10px 0 0 -10px;
+    border-radius: 999px; border: 2px solid #ffffff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55), inset 0 0 0 1px rgb(0 0 0 / 0.25); pointer-events: none;
+}
+[data-picker-hue] {
+    appearance: none; -webkit-appearance: none; width: 100%; max-width: 22rem; height: 16px; border-radius: 999px; cursor: pointer;
+    background: linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+}
+[data-picker-hue]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 999px; background: #ffffff; border: 2px solid rgb(0 0 0 / 0.55); }
+[data-picker-hue]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 999px; background: #ffffff; border: 2px solid rgb(0 0 0 / 0.55); }
+[data-picker-hue]:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; }
+/* ⓘ ছবি থেকে রং — ছবি পাশে, চাপা জায়গার পাশে ছোট বড়-কাচ (--lens-x/--lens-y) */
+[data-photo-box] { position: relative; width: fit-content; max-width: 100%; }
+[data-photo] { display: block; max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--color-border); cursor: crosshair; touch-action: none; }
+[data-photo-lens] {
+    display: none; position: absolute; left: var(--lens-x, 0); top: var(--lens-y, 0); width: 88px; height: 88px; transform: translate(-50%, calc(-100% - 18px));
+    border-radius: 999px; border: 3px solid #ffffff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45), 0 6px 16px rgb(0 0 0 / 0.3); pointer-events: none; image-rendering: pixelated;
+}
+[data-photo-lens][data-on] { display: block; }
 [data-swatch][aria-checked='true'] { box-shadow: 0 0 0 2px var(--color-surface, #ffffff), 0 0 0 4px var(--color-ink); }
