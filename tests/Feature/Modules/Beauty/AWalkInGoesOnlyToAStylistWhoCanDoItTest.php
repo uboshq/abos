@@ -46,6 +46,7 @@ final class AWalkInGoesOnlyToAStylistWhoCanDoItTest extends TestCase
         $this->companyId = (int) $company->id;
         $this->branchId = (int) $company->defaultBranch()?->id;
         CompanyContext::set($this->companyId, $this->branchId);
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
 
         // ⓘ ঢাকার দুপুর 12টা = 06:00 UTC; শাখা 10টা থেকে 8টা

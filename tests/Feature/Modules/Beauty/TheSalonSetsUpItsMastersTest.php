@@ -50,6 +50,7 @@ final class TheSalonSetsUpItsMastersTest extends TestCase
         $this->company = (int) $company->id;
         $this->branch = (int) $company->defaultBranch()?->id;
         CompanyContext::set($company->id, $this->branch);
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
     }
 

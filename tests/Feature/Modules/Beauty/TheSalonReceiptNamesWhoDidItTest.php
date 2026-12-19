@@ -55,6 +55,7 @@ final class TheSalonReceiptNamesWhoDidItTest extends TestCase
         $this->companyId = (int) $company->id;
         $this->branchId = (int) $company->defaultBranch()->id;
         CompanyContext::set($this->companyId, $this->branchId);
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         $this->warehouse = (int) Warehouse::query()->where('is_default', true)->value('id');
     }

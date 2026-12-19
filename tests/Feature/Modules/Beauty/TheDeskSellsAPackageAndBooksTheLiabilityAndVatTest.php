@@ -12,7 +12,7 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Models\Company;
 use App\Models\User;
-use App\Modules\Accounts\Models\LedgerEntry;
+use App\Models\LedgerEntry;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Beauty\Models\Package;

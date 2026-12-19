@@ -35,6 +35,7 @@ final class TheRotaSaysWhoCameLateOrNeverCameTest extends TestCase
         $this->seed(DemoSeeder::class);
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         $this->branch = (int) CompanyContext::branchId();
         // ⓘ HR চালু — অনুমানের ওপর নয় (CO, ১৯ ডিসেম্বর)

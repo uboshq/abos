@@ -33,6 +33,7 @@ final class TheDeskSendsAPayLinkTest extends TestCase
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         $branch = (int) $company->defaultBranch()?->id;
         CompanyContext::set($company->id, $branch);
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
 
         $customer = Customer::query()->whereNotNull('phone')->firstOrFail();

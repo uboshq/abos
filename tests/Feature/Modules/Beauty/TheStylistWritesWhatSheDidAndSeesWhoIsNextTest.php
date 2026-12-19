@@ -62,6 +62,7 @@ final class TheStylistWritesWhatSheDidAndSeesWhoIsNextTest extends TestCase
         $this->companyId = (int) $company->id;
         $this->branchId = (int) $company->defaultBranch()->id;
         CompanyContext::set($this->companyId, $this->branchId);
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
         $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $this->actingAs($this->owner);
 

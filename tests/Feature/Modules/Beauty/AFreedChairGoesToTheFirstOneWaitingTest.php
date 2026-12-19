@@ -51,6 +51,7 @@ final class AFreedChairGoesToTheFirstOneWaitingTest extends TestCase
         $this->companyId = (int) $company->id;
         $this->branchId = (int) $company->defaultBranch()->id;
         CompanyContext::set($this->companyId, $this->branchId);
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         DB::table('bw_branch_profiles')->insert([
             'company_id' => $this->companyId, 'branch_id' => $this->branchId, 'timezone' => 'Asia/Dhaka', 'currency' => 'BDT',

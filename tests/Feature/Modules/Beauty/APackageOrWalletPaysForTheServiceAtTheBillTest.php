@@ -11,7 +11,7 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Models\Company;
 use App\Models\User;
-use App\Modules\Accounts\Models\LedgerEntry;
+use App\Models\LedgerEntry;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\AppointmentLine;
@@ -56,6 +56,7 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         $this->branch = (int) $company->defaultBranch()?->id;
         CompanyContext::set($company->id, $this->branch);
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         $this->customer = (int) Customer::query()->orderBy('id')->value('id');
         $this->warehouse = (int) Warehouse::query()->where('is_default', true)->value('id');

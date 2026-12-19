@@ -35,6 +35,7 @@ final class TheDeskSeesTheBirthdayTheFirstVisitAndTheVipMarkTest extends TestCas
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         $this->branch = (int) $company->defaultBranch()?->id;
         CompanyContext::set($company->id, $this->branch);
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
     }
 

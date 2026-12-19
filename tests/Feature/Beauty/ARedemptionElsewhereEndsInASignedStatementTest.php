@@ -40,6 +40,7 @@ final class ARedemptionElsewhereEndsInASignedStatementTest extends TestCase
         $this->seed(DemoSeeder::class);
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         $this->other = Company::query()->whereKeyNot($company->id)->where('is_active', true)->orderBy('id')->firstOrFail();
         $this->agreement = FranchiseAgreement::query()->create(['franchisee_company_id' => $this->other->id, 'document_no' => 'FA-T-1', 'type' => 'unit',
