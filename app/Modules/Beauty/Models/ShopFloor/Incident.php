@@ -22,6 +22,7 @@ class Incident extends Model
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+    use \App\Core\Concerns\ScopedToUserDealers;
     use ScopedToUserBranch;
 
     public const KINDS = ['accident', 'complaint', 'damage', 'other'];

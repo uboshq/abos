@@ -127,6 +127,23 @@ final class FormBranchPin
         'service.report.reorder',             // ⭐ যন্ত্রাংশের চাহিদা থেকে ক্রয়ের চাহিদাপত্র — দেখা শাখায় খসড়া (সার্ভিস ফাঁক ১২৭, sv24a)
         'branch.colour',                      // চলতি শাখার বারের রং (মালিক, ৬ ডিসেম্বর ২০২৬) — কাগজ নয়, কিন্তু "চলতি শাখা"-কেই বদলায়:
                                               //   অন্য ট্যাবে শাখা বদলালে ভুল শাখা রঙিন হত, তাই খোলার শাখার ছাপ লাগে
+        'beauty.rota.copy',                   // Beauty rota: last week's shifts copied into the header branch's week
+        'beauty.consent.send',                // Beauty consent: opens a consent paper in the viewed branch and sends its link
+        // Beauty: the rest of the module's parameterless POST forms are pinned too - a page opened in one branch never
+        // lands in another (stronger than an excuse row; each form carries @csrf, so the stamp is there)
+        'beauty.commission.close',            // closes the commission month
+        'beauty.commission.approve',          // approves the month's commission lines
+        'beauty.commission.terms',            // a person's commission terms
+        'beauty.consent.form.save',           // the consent form's questions
+        'beauty.franchise.redemptions.settle', // a cross-redemption statement for one partner month
+        'beauty.lapsed.call',                 // messages to lapsed guests
+        'beauty.offer.winback',               // win-back messages with a coupon code
+        'beauty.linen.move',                  // a linen move in the branch named on the form
+        'beauty.my_calendar.issue',           // the stylist's own calendar link
+        'beauty.my_calendar.revoke',          // removes that link
+        'beauty.pms.settings.update',         // the hotel link of the branch named on the form
+        'beauty.rota.save',                   // one shift
+        'beauty.rota.remove',                 // removes one shift
     ];
 
     /** পাহারা কোন অনুরোধে — কেবল নতুন কাগজের POST (`*.store` আর [[CREATE_DOORS]]); সম্পাদনা (PUT/PATCH) কাগজের নিজের শাখায় থাকে। */

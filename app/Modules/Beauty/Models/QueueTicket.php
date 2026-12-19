@@ -24,6 +24,7 @@ class QueueTicket extends Model
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+    use \App\Core\Concerns\ScopedToUserDealers;
     use ScopedToUserBranch;
 
     // ⓘ অবস্থা আর ক্রম লাইন ইঞ্জিনের ([[QueueEngine]]) — এখানে কেবল নাম
