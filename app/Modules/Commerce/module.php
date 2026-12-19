@@ -26,7 +26,7 @@ return [
 
     'version' => '0.1.0',
 
-    'nav' => ['section' => 'business', 'order' => 56],
+    'nav' => ['section' => 'business', 'order' => 35],
 
     'depends_on' => ['master_data', 'inventory', 'sales', 'customer'],
 

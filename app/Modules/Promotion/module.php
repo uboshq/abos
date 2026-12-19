@@ -51,7 +51,7 @@ return [
     // ⭐ এক করা মডিউল (মালিক, ২০ নভেম্বর ২০২৬) — কেবল মেনুতে কোথায় বসে; রুট, চাবি, ঠিকানা, ডাটা আগের মতো ([[MenuBuilder::settleGuestsIntoTheirHosts()]])
     // ⭐ Managio-তে মেনু, টাইল আর মডিউলের তালিকায় নেই, তবু চালু — কাউন্টারের অফার আর পয়েন্ট এটাই চালায়; পর্দাগুলো রিটেইল ম্যানেজমেন্টের
     //   পুরস্কারের ভাগে অতিথি সারি (মালিক, ২০ ডিসেম্বর ২০২৬)
-    'nav' => ['section' => 'business', 'order' => 52, 'under' => 'sales', 'tab' => 'promotion::menu.tab', 'headless_in' => ['managio']],
+    'nav' => ['section' => 'business', 'order' => 37, 'under' => 'sales', 'tab' => 'promotion::menu.tab', 'headless_in' => ['managio']],
 
     /*
      * ⚠️ `sales` এখানে **নেই**, আর সেটাই মূল স্থাপত্য।
