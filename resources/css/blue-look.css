@@ -186,6 +186,21 @@
     padding-top: 14px;
 }
 
+/* ⭐ বড় পর্দায় পাতা নিজে কখনো স্ক্রল করে না — কেবল কাজের জায়গা (মালিক, ২০ ডিসেম্বর ২০২৬: "নিচের বাড়তি নীল অংশ … ডানে ২-৩টা
+   স্ক্রল বার")। ⛔ আসল কারণ: বারের নিচের সারিতে `min-h-dvh` (পুরো পর্দা) — উপরে বার আর নিচে পিলের জায়গা যোগ হয়ে পাতা পর্দার
+   চেয়ে লম্বা হত; আর কোনো লুকানো ঘরে ফোকাস গেলে ব্রাউজার গোটা পাতা ঠেলে দিত। ফোনে (৭৬৮-এর নিচে) আগের মতো গোটা পাতা স্ক্রল করে;
+   ছাপায় কিছু বদলায় না। */
+@media screen and (min-width: 768px) {
+    :root[data-ui='blue']:has(body > div.flex > div > #main),
+    :root[data-ui='blue'] body:has(> div.flex > div > #main) {
+        height: 100dvh;
+        overflow: hidden;
+    }
+    :root[data-ui='blue'] body > div.flex:has(> div > #main) {
+        min-height: 0 !important;
+    }
+}
+
 @media (min-width: 1024px) {
     :root[data-ui='blue'] #main { padding-inline: 22px; }
 }
