@@ -12,16 +12,13 @@
     use App\Core\Support\Money;
 
     $pieceTab = in_array($tab, LabelController::PIECE_TABS, true);
+    $headTag = \App\Core\Support\PageHeading::tag();
     // ⓘ "কী ছাপবেন"-এর চার বিকল্প — ঠিকানার `tab` ধরে (ফিল্টার বারের শুরুতে)
     $kinds = ['stock' => __('inventory::label.kind_stock'), 'all' => __('inventory::label.kind_all'), 'imei' => __('inventory::label.kind_imei'), 'serial' => __('inventory::label.kind_serial')];
 @endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('inventory::label.title') }}</x-slot:title>
 
-    <x-slot:header>
-        {{-- ⓘ উপশিরোনাম বাদ — জায়গা তালিকার (মালিক, MRG, ২০ ডিসেম্বর ২০২৬); কথাটা শিরোনামের ⓘ-তে থাকে --}}
-        <x-ui.page-header :title="__('inventory::label.title')" :info="__('inventory::label.subtitle')" />
-    </x-slot:header>
 
     <form method="POST" action="{{ route('inventory.label.print.post') }}" target="_blank"
           x-data="labelPicker" data-mode="{{ $pieceTab ? 'piece' : ($tab === 'stock' ? 'stock' : 'fixed') }}" data-price="{{ $defaultPrice ? '1' : '0' }}"
@@ -33,10 +30,16 @@
         @endif
 
         {{--
-            ⭐ সারি ১ — ছাপার সব নিয়ন্ত্রণ (মালিক, MRG, ২০ ডিসেম্বর ২০২৬: "উপরের নিয়ন্ত্রণ অনেক জায়গা নেয়"):
-              কাগজ · কয় কপি · লেবেলে কী · ছোট নমুনা · ছাপুন — ১৯২০-এ এক সারি; সরু পর্দায় ভাঁজ হয়ে নিচে নামে।
+            ⭐ মাথা দুই সারি (মালিক, MRG, ২০ ডিসেম্বর ২০২৬): বাঁ কলামে সারি ১ = শিরোনাম ⓘ · কাগজ · কোডের ধরন · কয় কপি (বারকোডে) · লেবেলে কী,
+              সারি ২ = ফিল্টার বার; ডান কলামে নমুনা আর ছাপুন — দুই সারি জুড়ে খাড়া, মাঝে ফাঁকা নেই। সরু পর্দায় সারি ১ ভাঁজ হয়।
         --}}
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-2" data-label-print-row>
+        <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2" data-label-head>
+        <div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2" data-label-print-row>
+            {{-- ⭐ পাতার নিজের মাথা (মালিক, MRG, ২০ ডিসেম্বর ২০২৬: তিন সারি থেকে দুই) — শিরোনাম আর তার ডানে ছাপার নিয়ন্ত্রণ এক লাইনে;
+                 নিয়ন্ত্রণগুলো ফর্মের ভেতরে থাকতে হয় (একই Alpine, একই জমা), তাই শেলের page-header নয়। ⓘ ট্যাগ [[PageHeading::tag()]] থেকে
+                 (পাতায় একটাই h1), রং `data-page-title`-এ; ব্যাখ্যা ⓘ-এর title-এ --}}
+            <{{ $headTag }} data-page-title class="flex shrink-0 items-center gap-1 text-xl font-semibold">{{ __('inventory::label.title') }}<span class="text-(--color-ink-muted)" role="img" title="{{ __('inventory::label.subtitle') }}" aria-label="{{ __('inventory::label.subtitle') }}"><x-ui.icon name="info" :size="15" /></span></{{ $headTag }}>
+
 
             <label class="flex shrink-0 items-center gap-1.5 text-sm">
                 <span class="text-(--color-ink-muted)">{{ __('inventory::label.paper') }}</span>
@@ -81,35 +84,37 @@
             </fieldset>
 
             {{-- ডান কোণে: ছোট নমুনা (প্রথম বাছা পণ্য দিয়ে; আসল মাপ-নকশা ছাপায় — [[print.labels]]) আর ছাপুন --}}
-            <div class="ms-auto flex shrink-0 items-center gap-2" data-label-go>
+        </div>
+
+            <div class="row-span-2 flex shrink-0 items-center gap-3 self-stretch border-s border-(--color-border) ps-3" data-label-go>
                 <figure class="shrink-0" data-label-preview title="{{ __('inventory::label.preview') }}">
                     <figcaption class="sr-only">{{ __('inventory::label.preview') }}</figcaption>
-                    <div x-show="barcodeSticker" class="flex aspect-[38/25] w-[4.5rem] flex-col items-center justify-center overflow-hidden rounded-sm border border-(--color-border) bg-white px-0.5 text-center leading-none text-black">
-                        <span x-show="showShop" class="w-full truncate text-[5px] font-bold uppercase">{{ \Illuminate\Support\Str::limit($shop, 28, '') }}</span>
-                        <span x-show="showName" x-text="sampleName" class="w-full truncate text-[6px] font-bold"></span>
-                        <span class="my-px h-2 w-4/5 bg-[repeating-linear-gradient(90deg,currentColor_0_1px,transparent_1px_2px)]" aria-hidden="true"></span>
-                        <span x-text="sampleCode" class="text-[5px] font-bold"></span>
-                        <span x-show="showPrice" x-text="samplePrice" class="text-[6px] font-bold"></span>
+                    <div x-show="barcodeSticker" class="flex aspect-[38/25] w-28 flex-col items-center justify-center overflow-hidden rounded-sm border border-(--color-border) bg-white px-0.5 text-center leading-none text-black">
+                        <span x-show="showShop" class="w-full truncate text-[7px] font-bold uppercase">{{ \Illuminate\Support\Str::limit($shop, 28, '') }}</span>
+                        <span x-show="showName" x-text="sampleName" class="w-full truncate text-[8px] font-bold"></span>
+                        <span class="my-0.5 h-3.5 w-4/5 bg-[repeating-linear-gradient(90deg,currentColor_0_1px,transparent_1px_2px)]" aria-hidden="true"></span>
+                        <span x-text="sampleCode" class="text-[7px] font-bold"></span>
+                        <span x-show="showPrice" x-text="samplePrice" class="text-[8px] font-bold"></span>
                     </div>
                     {{-- QR-এর নমুনা — বাঁয়ে বর্গ, ডানে লেখা (ছাপার একই সাজ) --}}
-                    <div x-show="qrSticker" class="flex aspect-[38/25] w-[4.5rem] items-center gap-0.5 overflow-hidden rounded-sm border border-(--color-border) bg-white px-0.5 leading-none text-black" data-label-preview-qr>
+                    <div x-show="qrSticker" class="flex aspect-[38/25] w-28 items-center gap-1 overflow-hidden rounded-sm border border-(--color-border) bg-white px-0.5 leading-none text-black" data-label-preview-qr>
                         <span class="aspect-square w-[42%] shrink-0 bg-[repeating-conic-gradient(currentColor_0_25%,transparent_0_50%)] bg-[length:4px_4px] ring-1 ring-current" aria-hidden="true"></span>
                         <span class="flex min-w-0 flex-1 flex-col gap-px">
-                            <span x-show="showShop" class="truncate text-[4px] font-bold uppercase">{{ \Illuminate\Support\Str::limit($shop, 16, '') }}</span>
-                            <span x-show="showName" x-text="sampleName" class="truncate text-[5px] font-bold"></span>
-                            <span x-show="showPrice" x-text="samplePrice" class="text-[5px] font-bold"></span>
-                            <span x-text="sampleCode" class="truncate text-[4px] font-bold"></span>
+                            <span x-show="showShop" class="truncate text-[6px] font-bold uppercase">{{ \Illuminate\Support\Str::limit($shop, 16, '') }}</span>
+                            <span x-show="showName" x-text="sampleName" class="truncate text-[7px] font-bold"></span>
+                            <span x-show="showPrice" x-text="samplePrice" class="text-[7px] font-bold"></span>
+                            <span x-text="sampleCode" class="truncate text-[6px] font-bold"></span>
                         </span>
                     </div>
-                    <div x-show="sheet" class="grid w-[4.5rem] grid-cols-3 gap-px rounded-sm border border-(--color-border) bg-white p-0.5" title="{{ __('inventory::label.preview_sheet') }}">
+                    <div x-show="sheet" class="grid w-28 grid-cols-3 gap-0.5 rounded-sm border border-(--color-border) bg-white p-0.5" title="{{ __('inventory::label.preview_sheet') }}">
                         @for ($i = 0; $i < 6; $i++)
-                            <span class="h-2.5 rounded-[1px] border border-dashed border-(--color-border)"></span>
+                            <span class="h-5 rounded-[1px] border border-dashed border-(--color-border)"></span>
                         @endfor
                     </div>
                 </figure>
                 <x-ui.button type="submit" tone="primary" icon="printer" ::disabled="nothing" title="{{ __('inventory::label.opens_in_new_tab') }}">{{ __('core.print.print') }}</x-ui.button>
             </div>
-        </div>
+
 
         {{--
             ⭐ সারি ২ — ফিল্টার বার, অন্য তালিকার ছাঁকনির বারের ধাঁচে ([[x-ui.filter-bar]]-এর একই জমিন ও কিনারা), এক লাইনে:
@@ -175,6 +180,7 @@
             @endforeach
             <span class="ms-auto shrink-0 font-semibold tabular" x-text="summary" data-label-summary></span>
         </div>
+        </div>
 
         {{-- ৪) তালিকা — নিজে স্ক্রল করে, তাই উপরের ছাপার সারি জায়গা ছাড়ে না --}}
         <section data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
@@ -183,7 +189,7 @@
                 <span class="text-xs text-(--color-ink-muted)">{{ $pieceTab ? __('inventory::label.piece_hint') : ($tab === 'stock' ? __('inventory::label.stock_hint') : __('inventory::label.copies_hint')) }}</span>
             </div>
 
-            <div class="max-h-[calc(100dvh-20rem)] min-h-64 overflow-y-auto" data-label-list>
+            <div class="max-h-[calc(100dvh-18rem)] min-h-64 overflow-y-auto" data-label-list>
                 @if ($pieceTab)
                 {{-- ⭐ এক পিস এক সারি: কোড · নাম (আর রং) · নম্বর · গুদাম · ব্র্যান্ড; খোঁজা পিসের নম্বরেও (বাক্সের বাড়তি নম্বরসহ) --}}
                 @forelse ($pieces as $row)
