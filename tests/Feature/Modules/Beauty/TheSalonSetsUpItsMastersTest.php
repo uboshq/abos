@@ -62,7 +62,8 @@ final class TheSalonSetsUpItsMastersTest extends TestCase
 
         $this->post(route('beauty.service.store'), [...$form, 'piece_min' => [20, 30, 10]])->assertSessionHasNoErrors();
         $service = Service::query()->where('code', 'COL')->firstOrFail();
-        $this->assertSame([['kind' => 'work', 'min' => 20], ['kind' => 'wait', 'min' => 30], ['kind' => 'work', 'min' => 10]], json_decode((string) $service->processing, true));
+        // ⓘ MySQL-এর JSON ঘর চাবির ক্রম নিজে সাজায় — টুকরোর ক্রম আর মান মেলে, চাবির ক্রম নয় (assertEquals)
+        $this->assertEquals([['kind' => 'work', 'min' => 20], ['kind' => 'wait', 'min' => 30], ['kind' => 'work', 'min' => 10]], json_decode((string) $service->processing, true));
 
         $this->post(route('beauty.service.store'), [...$form, 'code' => 'COL2', 'piece_kind' => [], 'piece_min' => []])->assertSessionHasErrors('name_en');
         $this->post(route('beauty.service.store'), [...$form, 'code' => 'COL2', 'piece_kind' => [], 'piece_min' => [], 'allow_duplicate' => '1'])->assertSessionHasNoErrors();

@@ -303,7 +303,7 @@ final class CustomerPortal
     /** One customer per company by phone (the kept profile when merged), active only */
     private function known(string $needle): ?int
     {
-        $row = Customer::query()->where('phone', 'like', '%'.$needle)->where('is_active', true)->orderBy('id')->get()
+        $row = Customer::query()->where('phone', 'like', '%'.substr($needle, -4))->where('is_active', true)->orderBy('id')->get()
             ->first(fn (Customer $c) => DuplicateGuard::normalisePhone($c->phone) === $needle);
 
         return $row === null ? null : app(CustomerProfiles::class)->current((int) $row->id);

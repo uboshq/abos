@@ -508,6 +508,16 @@ final class SalesReturnService
                 return;
             }
 
+            /*
+             * ⭐ বিলে শূন্যে বসা সারিই ফিরল (যেমন প্যাকেজ বা ওয়ালেট থেকে দেওয়া সেবা — দাম আগাম বিক্রির দিনে খাতায়) — ফ্রি মালের
+             *   একই নিয়ম: খাতায় লেখার কিছু নেই; আগামের দায় ফেরে নিজের ইঞ্জিনে (PrepaidUseReversed)। ⛔ কেবল যদি প্রতিটা সারি
+             *   বিলের এমন সারি থেকে আসে যার নিজের অঙ্কও শূন্য — দাম-থাকা সারি শূন্যে ফেরানোর পথ এটা নয়।
+             */
+            if ($return->lines->isNotEmpty() && $return->lines->every(fn (SalesReturnLine $l) => $l->sales_invoice_line_id !== null
+                && bccomp((string) SalesInvoiceLine::query()->whereKey($l->sales_invoice_line_id)->value('amount'), '0', 4) === 0)) {
+                return;
+            }
+
             throw ValidationException::withMessages([
                 'lines' => __('sales::validation.zero_value_return'),
             ]);

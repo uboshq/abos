@@ -152,7 +152,9 @@ class TwoReceptionistsGaveTheSameChairTest extends TestCase
         $sms = \App\Models\SmsOutbox::query()->where('source', 'booking_reminder')->get();
         $this->assertCount(1, $sms, '⛔ মনে-করানো দুবার গেল');
         $this->assertSame('01711000000', $sms[0]->phone);
-        $this->assertStringContainsString('11:00 AM', (string) $sms[0]->body, '⛔ সময় শাখার টাইমজোনে নয়');
+        // ⓘ বাংলায় AM/PM-এর জায়গায় বাংলা বেলা (translatedFormat) — অঙ্ক ইংরেজিতে; ঢাকার 11:00, UTC-র 05:00 নয়
+        $this->assertStringContainsString('11:00', (string) $sms[0]->body, '⛔ সময় শাখার টাইমজোনে নয়');
+        $this->assertStringNotContainsString('05:00', (string) $sms[0]->body, '⛔ সময় শাখার টাইমজোনে নয়');
         // ⓘ শাখার নাম name_en/name_bn থেকে — `branches`-এ `name` কলাম নেই (ডেমোতে booking:remind এতেই থেমেছিল, 19 ডিসেম্বর)
         $branch = DB::table('branches')->where('id', $this->branchId)->first(['name_en', 'name_bn']);
         $this->assertStringContainsString((string) (app()->getLocale() === 'bn' && filled($branch->name_bn) ? $branch->name_bn : $branch->name_en), (string) $sms[0]->body);
@@ -339,7 +341,8 @@ class TwoReceptionistsGaveTheSameChairTest extends TestCase
 
         $series = DB::table('bw_appointments')->where('series_key', 'desk:'.substr(hash('sha256', 'regular-1'), 0, 32))->orderBy('starts_at')->pluck('starts_at')->map(fn ($v) => (string) $v)->all();
         $this->assertSame(['2028-03-06 05:00:00', '2028-05-01 05:00:00'], $series);
-        $this->assertStringContainsString('03 Apr', (string) session('saved'));
+        // ⓘ মাসের নাম পাঠকের ভাষায় (translatedFormat) — bn-এ "03 এপ্রিল"
+        $this->assertStringContainsString(\Carbon\CarbonImmutable::parse('2028-04-03')->translatedFormat('d M'), (string) session('saved'));
 
         // ⛔ একই ফর্ম দুবার — নতুন কিছু নয়
         $this->post(route('beauty.booking.store'), ['service_id' => $cut->id, 'professional_id' => $pro->id, 'starts_at' => '2028-03-06T11:00:00+06:00',
@@ -355,7 +358,7 @@ class TwoReceptionistsGaveTheSameChairTest extends TestCase
         $pro = $this->pro('Rumana');
         $other = $this->pro('Mitu');
         $cut = $this->service('CUT', 30);
-        $guest = \App\Modules\Customer\Models\Customer::query()->create(['name_en' => 'Karim', 'phone' => '01711000001']);
+        $guest = \App\Modules\Customer\Models\Customer::query()->create(['code' => 'BW-L1', 'name_en' => 'Karim', 'phone' => '01711000001', 'is_active' => true]);
         $now = $this->engine()->book($this->request([['service_id' => $cut->id, 'professional_id' => $pro->id]], '2028-03-06 05:00:00'), 'now');
         $next = $this->engine()->book(new BookingRequest($this->companyId, $this->branchId, (int) $guest->id, 'desk', CarbonImmutable::parse('2028-03-06 06:00:00', 'UTC'),
             [['service_id' => $cut->id, 'professional_id' => $pro->id]]), 'next');

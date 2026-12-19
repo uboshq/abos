@@ -32,9 +32,11 @@ final class WebBuyers
 
         return Customer::query()
             ->where('branch_id', $shop->branch_id)
-            ->where('phone', 'like', '%'.$needle)
+            // ⛔ SQL-এ শেষ 4 অঙ্ক, পুরো মিল PHP-তে — "01719-000111" ধরনে রাখা ফোনে শেষ 9 অঙ্কের LIKE মেলে না
+            ->where('phone', 'like', '%'.substr($needle, -4))
             ->orderBy('id')
-            ->first();
+            ->get()
+            ->first(fn (Customer $c) => DuplicateGuard::normalisePhone($c->phone) === $needle);
     }
 
     public function forPhone(Storefront $shop, string $name, string $phone): Customer

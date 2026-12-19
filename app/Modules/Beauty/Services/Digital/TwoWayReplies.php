@@ -53,7 +53,7 @@ final class TwoWayReplies implements AnswersAnInboundReply
             return false;
         }
 
-        $customerIds = Customer::query()->where('phone', 'like', '%'.$needle)->get(['id', 'phone'])
+        $customerIds = Customer::query()->where('phone', 'like', '%'.substr($needle, -4))->get(['id', 'phone'])
             ->filter(fn (Customer $c) => DuplicateGuard::normalisePhone($c->phone) === $needle)
             ->map(fn (Customer $c) => app(\App\Modules\Beauty\Customers\CustomerProfiles::class)->current((int) $c->id))
             ->unique()->values()->all();

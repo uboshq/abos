@@ -432,7 +432,10 @@ trait DemoExtras
                 continue;
             }
             $branch = (int) Appointment::query()->whereKey($id)->value('branch_id');
-            $made += (int) CompanyContext::inBranch($branch, fn (): bool => $this->billOne($id, $branch, 1, 600 + $k, $by));
+            // ⓘ আগের চালানোয় বিল হয়ে থাকলে আর গোনা নয় (billOne নতুন বিল বসায় না, কেবল পথ মিলিয়ে true দেয় — CO: "প্রতিবার 2")
+            $had = Appointment::query()->whereKey($id)->whereNotNull('sales_invoice_id')->exists();
+            $billed = CompanyContext::inBranch($branch, fn (): bool => $this->billOne($id, $branch, 1, 600 + $k, $by));
+            $made += (int) ($billed && ! $had);
         }
 
         return $made;

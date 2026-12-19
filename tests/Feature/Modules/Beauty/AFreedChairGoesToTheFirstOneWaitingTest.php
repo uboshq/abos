@@ -155,7 +155,9 @@ final class AFreedChairGoesToTheFirstOneWaitingTest extends TestCase
         WaitlistEntry::query()->whereKey($theirs->id)->update(['branch_id' => $other]);
         $mine = WaitlistEntry::query()->findOrFail($engine->add($this->branchId, $c2, $cut->id, null, $from, $to, null));
 
-        $desk = User::query()->whereHas('companies', fn ($q) => $q->whereKey($this->companyId))->where('email', '!=', 'owner@abos.test')->orderBy('id')->firstOrFail();
+        // ⓘ ব্যবহারকারীর company_id নেই (company_user পিভট) — ডেস্কের মানুষ নিজে বানানো
+        $desk = User::factory()->create(['current_company_id' => $this->companyId]);
+        $desk->companies()->attach($this->companyId, ['is_active' => true]);
         $desk->syncRoles([]);
         foreach (['beauty.view', 'beauty.appointment.view', 'beauty.appointment.create'] as $key) {
             \Spatie\Permission\Models\Permission::findOrCreate($key, 'web');

@@ -111,7 +111,7 @@ final class AGuestChecksHerselfInOnTheTabletTest extends TestCase
     public function test_a_booked_guest_is_marked_arrived_her_stylist_is_told_and_the_form_opens_once(): void
     {
         $customer = Customer::query()->whereNotNull('phone')->where('phone', '!=', '')->orderBy('id')->firstOrFail();
-        $staff = User::query()->whereHas('companies', fn ($q) => $q->whereKey($this->companyId))->where('is_active', true)->whereKeyNot($this->owner->id)->orderBy('id')->firstOrFail();
+        $staff = User::query()->whereIn('id', DB::table('company_user')->where('company_id', $this->companyId)->where('is_active', true)->select('user_id'))->where('is_active', true)->whereKeyNot($this->owner->id)->orderBy('id')->firstOrFail();
         $id = $this->booking((int) $customer->id, $staff);
         $url = $this->tabletUrl();
         $this->app['auth']->forgetGuards();
@@ -161,7 +161,7 @@ final class AGuestChecksHerselfInOnTheTabletTest extends TestCase
     public function test_a_booking_far_from_now_is_not_found_and_nothing_changes(): void
     {
         $customer = Customer::query()->whereNotNull('phone')->where('phone', '!=', '')->orderBy('id')->firstOrFail();
-        $staff = User::query()->whereHas('companies', fn ($q) => $q->whereKey($this->companyId))->where('is_active', true)->whereKeyNot($this->owner->id)->orderBy('id')->firstOrFail();
+        $staff = User::query()->whereIn('id', DB::table('company_user')->where('company_id', $this->companyId)->where('is_active', true)->select('user_id'))->where('is_active', true)->whereKeyNot($this->owner->id)->orderBy('id')->firstOrFail();
         $later = $this->booking((int) $customer->id, $staff, 180); // ⓘ তিন ঘণ্টা পরে — 60 মিনিটের বাইরে
         $url = $this->tabletUrl();
         $this->app['auth']->forgetGuards();
