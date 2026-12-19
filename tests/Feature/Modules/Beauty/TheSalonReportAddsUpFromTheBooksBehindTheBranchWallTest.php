@@ -90,6 +90,7 @@ final class TheSalonReportAddsUpFromTheBooksBehindTheBranchWallTest extends Test
 
     private function visit(Customer $guest, CarbonImmutable $at, int $minutes, string $state, string $channel = 'desk', ?int $pro = null, ?int $branch = null): Appointment
     {
+        $at = $at->utc(); // ⓘ বুকিংয়ের সময় UTC-তে রাখা, যেমন বুকিংয়ের দোকান রাখে ([[BeautyBookingStore]])
         $booking = Appointment::query()->forceCreate([
             'company_id' => CompanyContext::id(), 'branch_id' => $branch ?? $this->branch, 'channel' => $channel, 'state' => $state,
             'customer_id' => $guest->id, 'starts_at' => $at, 'ends_at' => $at->addMinutes($minutes),

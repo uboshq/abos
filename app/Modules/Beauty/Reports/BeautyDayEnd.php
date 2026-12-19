@@ -33,13 +33,17 @@ final class BeautyDayEnd
         $from = $day->startOfDay();
         $to = $day->endOfDay();
         $company = (int) CompanyContext::id();
+        // ⓘ created_at অ্যাপের ঘড়িতে লেখা — শাখার দিনের সীমা সেই ঘড়িতে বদলে তবে তুলনা (Tab2-এর review, CO ১৯ ডিসেম্বর ২০২৬)
+        $appTz = (string) config('app.timezone');
+        $fromApp = $from->setTimezone($appTz);
+        $toApp = $to->setTimezone($appTz);
 
         $o = $this->reports->overview($from, $to, [$branchId]);
 
-        $tips = Tip::acrossBranches()->where('branch_id', $branchId)->whereBetween('created_at', [$from, $to])
+        $tips = Tip::acrossBranches()->where('branch_id', $branchId)->whereBetween('created_at', [$fromApp, $toApp])
             ->selectRaw('COUNT(*) AS n, COALESCE(SUM(amount), 0) AS total, COALESCE(SUM(CASE WHEN professional_id IS NULL THEN amount ELSE 0 END), 0) AS pooled')->first();
 
-        $prepaid = PrepaidSale::acrossBranches()->where('branch_id', $branchId)->whereBetween('created_at', [$from, $to])
+        $prepaid = PrepaidSale::acrossBranches()->where('branch_id', $branchId)->whereBetween('created_at', [$fromApp, $toApp])
             ->groupBy('kind')->orderBy('kind')
             ->selectRaw('kind, COUNT(*) AS n, COALESCE(SUM(net), 0) AS net, COALESCE(SUM(vat), 0) AS vat, COALESCE(SUM(total), 0) AS total')->get();
 
@@ -88,14 +92,15 @@ final class BeautyDayEnd
     }
 
     /**
-     * নগদ ড্রয়ার: শাখার টিল ধরে — আগের দিন শেষের ব্যালেন্স, আজ এল (ডেবিট), আজ গেল (ক্রেডিট), এখন।
+     * নগদ ড্রয়ার: শাখার সব টিলের খাত — আগের দিন শেষের ব্যালেন্স, আজ এল (ডেবিট), আজ গেল (ক্রেডিট), এখন।
+     * ⓘ দুই টিল এক খাতে বাঁধা থাকলে খাতটা একবারই গোনা (account_id ধরে unique)।
      *
      * @return list<array{till: string, opening: string, in: string, out: string, closing: string}>
      */
     private function tills(int $branchId, CarbonImmutable $day): array
     {
         $out = [];
-        foreach (CashTill::acrossBranches()->with('account')->where('branch_id', $branchId)->orderBy('code')->get() as $till) {
+        foreach (CashTill::acrossBranches()->with('account')->where('branch_id', $branchId)->whereNotNull('account_id')->orderBy('code')->get()->unique('account_id') as $till) {
             if ($till->account === null) {
                 continue;
             }

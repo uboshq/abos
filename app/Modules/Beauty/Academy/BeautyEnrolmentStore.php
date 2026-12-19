@@ -89,7 +89,8 @@ final class BeautyEnrolmentStore implements EnrolmentStore
                 bccomp($vat, '0', 4) > 0 ? $line($vatAccount, '0', $vat) : null,
             ]))));
         EnrolmentPayment::query()->create(['enrolment_id' => $enrolmentId, 'amount' => $amount, 'vat' => $vat, 'paid_on' => CarbonImmutable::today()->toDateString(),
-            'voucher_id' => $voucher->id, 'booked_to' => $toIncome ? 'income' : 'advance', 'created_by' => $by, 'idempotency_key' => $key]);
+            'voucher_id' => $voucher->id, 'booked_to' => $toIncome ? 'income' : 'advance', 'created_by' => $by, 'idempotency_key' => $key,
+            'vat_account_id' => bccomp($vat, '0', 4) > 0 ? $vatAccount : null]);
         // ⓘ কিস্তিতে পুরনো থেকে
         $left = $amount;
         foreach (EnrolmentDue::query()->where('enrolment_id', $enrolmentId)->orderBy('seq')->lockForUpdate()->get() as $due) {
@@ -105,11 +106,14 @@ final class BeautyEnrolmentStore implements EnrolmentStore
         return 'voucher:'.$voucher->id;
     }
 
-    public function paymentByKey(string $key): ?string
+    public function paymentByKey(int $enrolmentId, string $key): ?string
     {
-        $id = EnrolmentPayment::query()->where('idempotency_key', $key)->value('voucher_id');
+        $row = EnrolmentPayment::query()->where('enrolment_id', $enrolmentId)->where('idempotency_key', $key)->first(['voucher_id', 'recognized_ref']);
+        if ($row === null) {
+            return null;
+        }
 
-        return $id !== null ? 'voucher:'.$id : null;
+        return $row->voucher_id !== null ? 'voucher:'.$row->voucher_id : (string) ($row->recognized_ref ?? 'done');
     }
 
     public function refundable(int $enrolmentId): array
@@ -120,7 +124,7 @@ final class BeautyEnrolmentStore implements EnrolmentStore
             'vat' => $rows->reduce(fn (string $s, EnrolmentPayment $r): string => bcadd($s, (string) $r->vat, 4), '0.0000')];
     }
 
-    public function refund(int $enrolmentId, string $amount, string $vat, int $moneyAccountId, ?int $by, ?string $key): string
+    public function refund(int $enrolmentId, string $amount, string $vat, int $moneyAccountId, ?int $by, ?string $key, string $date): string
     {
         $vouchers = app(VoucherService::class);
         if (! $vouchers->moneyAccounts()->contains('id', $moneyAccountId)) {
@@ -128,22 +132,67 @@ final class BeautyEnrolmentStore implements EnrolmentStore
         }
         $e = Enrolment::query()->with(['student', 'batch.course'])->findOrFail($enrolmentId);
         $narration = __('beauty::academy.refund_narration', ['student' => (string) $e->student?->name, 'batch' => (string) $e->batch?->name]);
-        [, $vatAccount] = $this->vatIn($e->batch?->course?->vat_rate_id, '0');
+        $shares = $this->vatShares($enrolmentId, $vat, $e);
         $line = fn (int $account, string $debit, string $credit): array => ['account_id' => $account, 'debit' => $debit, 'credit' => $credit, 'narration' => $narration];
-        // ⓘ ডেবিট ২১৬১ (নিট) + ভ্যাট (আদায়ের দিনে দেওয়া ভ্যাট ফেরত) / ক্রেডিট টাকার খাত
-        $voucher = $vouchers->post($vouchers->create(['type' => Voucher::PAYMENT, 'trx_date' => CarbonImmutable::today()->toDateString(),
-            'branch_id' => (int) ($e->batch?->branch_id ?? CompanyContext::branchId()), 'narration' => $narration], array_values(array_filter([
+        // ⓘ ডেবিট ২১৬১ (নিট) + ভ্যাট (আদায়ের দিনে যে খাতে বসেছিল, সেখান থেকেই) / ক্রেডিট টাকার খাত
+        // ⓘ মূসক ৬.৭ (ক্রেডিট নোট) নয় — ছাত্র গ্রাহক-পক্ষ নয় আর আদায় বিল নয়; কেবল লেজার (CO-কে জানানো, মালিকের সিদ্ধান্তে)
+        $voucher = $vouchers->post($vouchers->create(['type' => Voucher::PAYMENT, 'trx_date' => $date,
+            'branch_id' => (int) ($e->batch?->branch_id ?? CompanyContext::branchId()), 'narration' => $narration], [
                 $line((int) StandardChart::accountFor(StandardChart::COURSE_FEES_ADVANCE)->id, bcsub($amount, $vat, 4), '0'),
-                bccomp($vat, '0', 4) > 0 ? $line($vatAccount, $vat, '0') : null,
+                ...array_map(fn (array $s): array => $line($s['account'], $s['vat'], '0'), $shares),
                 $line($moneyAccountId, '0', $amount),
-            ]))));
-        EnrolmentPayment::query()->create(['enrolment_id' => $enrolmentId, 'amount' => bcmul('-1', $amount, 4), 'vat' => bcmul('-1', $vat, 4),
-            'paid_on' => CarbonImmutable::today()->toDateString(), 'voucher_id' => $voucher->id, 'booked_to' => 'refund', 'created_by' => $by, 'idempotency_key' => $key]);
+            ]));
+        $first = $shares[0] ?? null;
+        EnrolmentPayment::query()->create(['enrolment_id' => $enrolmentId, 'amount' => bcmul('-1', $amount, 4), 'vat' => bcmul('-1', $first['vat'] ?? '0', 4),
+            'vat_account_id' => $first['account'] ?? null, 'paid_on' => $date, 'voucher_id' => $voucher->id, 'booked_to' => 'refund', 'created_by' => $by, 'idempotency_key' => $key]);
+        // ⓘ ভ্যাট একাধিক খাতে থাকলে বাকি খাতের ভাগ আলাদা সারিতে (টাকা ০) — খাত ধরে ধরে বাকিটা সবসময় ঠিক থাকে
+        foreach (array_slice($shares, 1) as $s) {
+            EnrolmentPayment::query()->create(['enrolment_id' => $enrolmentId, 'amount' => '0', 'vat' => bcmul('-1', $s['vat'], 4), 'vat_account_id' => $s['account'],
+                'paid_on' => $date, 'voucher_id' => $voucher->id, 'booked_to' => 'refund', 'created_by' => $by]);
+        }
 
         return 'voucher:'.$voucher->id;
     }
 
-    public function forfeit(int $enrolmentId, string $date, ?int $by): string
+    /**
+     * ফেরতের ভ্যাট খাত ধরে ভাগ — আদায়ের সারিতে লেখা খাতে যত ভ্যাট এখনো ধরা, সেই অনুপাতে (বড় খাত আগে, শেষ খাতে বাকিটুকু)।
+     * ⓘ পুরোনো সারিতে খাত লেখা নেই — তখন কোর্সের এখনকার করের খাত।
+     *
+     * @return list<array{account: int, vat: string}>
+     */
+    private function vatShares(int $enrolmentId, string $vat, Enrolment $e): array
+    {
+        if (bccomp($vat, '0', 4) <= 0) {
+            return [];
+        }
+        [, $fallback] = $this->vatIn($e->batch?->course?->vat_rate_id, '0');
+        $held = [];
+        foreach (EnrolmentPayment::query()->where('enrolment_id', $enrolmentId)->whereIn('booked_to', ['advance', 'refund'])->whereNull('recognized_ref')->get(['vat', 'vat_account_id']) as $r) {
+            $account = (int) ($r->vat_account_id ?? $fallback);
+            $held[$account] = bcadd($held[$account] ?? '0', (string) $r->vat, 4);
+        }
+        $held = array_filter($held, fn (string $v): bool => bccomp($v, '0', 4) > 0);
+        if ($held === []) {
+            return [['account' => $fallback, 'vat' => bcadd($vat, '0', 4)]];
+        }
+        uasort($held, fn (string $a, string $b): int => bccomp($b, $a, 4));
+        $total = array_reduce($held, fn (string $s, string $v): string => bcadd($s, $v, 4), '0');
+        $out = [];
+        $left = bcadd($vat, '0', 4);
+        $last = array_key_last($held);
+        foreach ($held as $account => $h) {
+            $share = $account === $last ? $left : bcadd(CommissionEngine::round2(bcdiv(bcmul($vat, $h, 8), $total, 8)), '0', 4);
+            $share = bccomp($share, $left, 4) > 0 ? $left : $share;
+            $left = bcsub($left, $share, 4);
+            if (bccomp($share, '0', 4) > 0) {
+                $out[] = ['account' => (int) $account, 'vat' => $share];
+            }
+        }
+
+        return $out;
+    }
+
+    public function forfeit(int $enrolmentId, string $date, ?int $by, ?string $key = null): string
     {
         $rows = EnrolmentPayment::query()->where('enrolment_id', $enrolmentId)->whereIn('booked_to', ['advance', 'refund'])->whereNull('recognized_ref')->lockForUpdate()->get();
         $net = $rows->reduce(fn (string $s, EnrolmentPayment $r): string => bcadd($s, bcsub((string) $r->amount, (string) $r->vat, 4), 4), '0.0000');
@@ -159,6 +208,10 @@ final class BeautyEnrolmentStore implements EnrolmentStore
             $ref = 'journal:'.$voucher->id;
         }
         EnrolmentPayment::query()->whereKey($rows->pluck('id'))->update(['recognized_ref' => $ref]);
+        // ⓘ বাজেয়াপ্তের নিজের সারি (টাকা ০) — চাবি রাখে, যাতে দুবার চাপা একবারই হয়
+        EnrolmentPayment::query()->create(['enrolment_id' => $enrolmentId, 'amount' => '0', 'vat' => '0', 'paid_on' => $date,
+            'voucher_id' => str_starts_with($ref, 'journal:') ? (int) substr($ref, 8) : null, 'booked_to' => 'forfeit', 'recognized_ref' => $ref,
+            'created_by' => $by, 'idempotency_key' => $key]);
 
         return $net;
     }

@@ -5,7 +5,7 @@
     $field = 'w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm';
     $columns = [
         ['key' => 'name', 'label' => __('beauty::academy.f.batch'), 'width' => '14rem',
-         'render' => fn ($b) => new HtmlString('<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('beauty.academy.batch', ['batch' => $b->id])).'">'.e($b->name).'</a>')],
+         'render' => fn ($b) => new HtmlString('<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('beauty.academy.batch', ['batch' => $b->public_id])).'">'.e($b->name).'</a>')],
         ['key' => 'course', 'label' => __('beauty::academy.f.course'), 'width' => '14rem', 'render' => fn ($b) => $b->course?->name],
         ['key' => 'starts_on', 'label' => __('beauty::academy.f.starts_on'), 'width' => '8rem', 'render' => fn ($b) => $b->starts_on?->format('d/m/Y')],
         ['key' => 'ends_on', 'label' => __('beauty::academy.f.ends_on'), 'width' => '8rem', 'render' => fn ($b) => $b->ends_on?->format('d/m/Y') ?? '—'],
