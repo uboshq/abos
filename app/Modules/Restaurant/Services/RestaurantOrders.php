@@ -187,16 +187,44 @@ final class RestaurantOrders
 
         return DB::transaction(function () use ($order, $lines, $by): SalesInvoice {
             $where = $order->table?->code ?? __('restaurant::orders.kind_'.$order->kind);
-            $invoice = $this->pos->park([
+            // the menu card's own price passes the sales price rule - only those lines, vouched inside this call ([[RestaurantPricedBills]])
+            $invoice = RestaurantPricedBills::vouching($this->cardPriced($order, $lines), fn () => $this->pos->park([
                 'customer_id' => $order->customer_id,
                 'narration' => mb_substr($order->order_no.' · '.$where.($order->guest_name ? ' · '.$order->guest_name : ''), 0, 120),
-            ], $lines->map(fn (RestOrderLine $l) => ['product_id' => $l->product_id, 'qty' => (string) $l->qty, 'rate' => (string) $l->rate, 'discount' => '0'])->all());
+            ], $lines->map(fn (RestOrderLine $l) => ['product_id' => $l->product_id, 'qty' => (string) $l->qty, 'rate' => (string) $l->rate, 'discount' => '0'])->all()));
 
             $invoice->forceFill(['to_counter_at' => now(), 'to_counter_by' => $by->id])->save();
             $order->forceFill(['status' => RestOrder::BILLED, 'sales_invoice_id' => $invoice->id, 'billed_at' => now()])->save();
 
             return $invoice;
         });
+    }
+
+    /**
+     * The lines whose rate is the order's menu card price for that dish today - a hand-changed rate is not vouched.
+     *
+     * @param  \Illuminate\Support\Collection<int, RestOrderLine>  $lines
+     * @return list<array{product_id: int, rate: string, reason: string}>
+     */
+    private function cardPriced(RestOrder $order, \Illuminate\Support\Collection $lines): array
+    {
+        if ($order->menu_card_id === null) {
+            return [];
+        }
+        $card = MenuCard::query()->find($order->menu_card_id);
+        $items = MenuCardItem::query()->with('product')->where('menu_card_id', $order->menu_card_id)
+            ->whereIn('product_id', $lines->pluck('product_id')->unique()->all())->get()->keyBy('product_id');
+
+        $out = [];
+        foreach ($lines as $l) {
+            $item = $items->get($l->product_id);
+            if ($item !== null && bccomp($item->effectivePrice(), (string) $l->rate, 4) === 0) {
+                $out[] = ['product_id' => (int) $l->product_id, 'rate' => (string) $l->rate,
+                    'reason' => __('restaurant::orders.priced_by_card', ['card' => $card?->code ?? ''])];
+            }
+        }
+
+        return $out;
     }
 
     /** ⓘ কাউন্টারে বিলটা বাতিল/মোছা হলে অর্ডার আবার খোলা যায়, যাতে টেবিল আটকে না থাকে। */
