@@ -19,6 +19,13 @@
              ? \App\Core\Support\Money::format($p->unitCost())
              : ''],
 
+        /* What the whole cooking cost - this column adds up; the one above is per plate and does not. */
+        ['key' => 'total_cost', 'label' => __('inventory::field.cost_total'), 'width' => '9rem', 'align' => 'end', 'total' => 'money',
+         'raw' => fn ($p) => $p->status === \App\Core\Support\DocumentStatus::CONFIRMED ? (string) $p->cost_total : '0',
+         'render' => fn ($p) => $p->status === \App\Core\Support\DocumentStatus::CONFIRMED
+             ? \App\Core\Support\Money::format((string) $p->cost_total)
+             : ''],
+
         ['key' => 'status', 'label' => __('inventory::field.state'), 'width' => '8rem',
          'render' => fn ($p) => view('restaurant::partials.production-state', ['production' => $p])],
     ];
@@ -61,6 +68,7 @@
             :rows="$productions"
             :compact="\App\Core\Support\Ui::compact()"
             :columns="$columns"
+            :grand="$grand"
             :row-menu="fn ($p) => view('restaurant::partials.row-menu', ['items' => \App\Modules\Restaurant\Support\RestaurantRowMenu::production($p)])" />
 
         <x-ui.pager :rows="$productions" />

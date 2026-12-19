@@ -110,6 +110,19 @@ final class TheFloorButtonsMoveOnlyWhatTheyShouldTest extends TestCase
 
         $outsider = $this->staff(['restaurant.view']);
         $this->actingAs($outsider)->post(route('restaurant.kitchen.advance', $ticket->id), ['to' => KitchenTicket::READY])->assertForbidden();
+
+        // Seeing the board is not moving a ticket: kitchen.view alone opens the page without the step button, and the door says no.
+        $watcher = $this->staff(['restaurant.view', 'restaurant.kitchen.view']);
+        $this->actingAs($watcher)->get(route('restaurant.kitchen.tickets'))->assertOk()
+            ->assertDontSee(route('restaurant.kitchen.advance', $ticket->id), false);
+        $this->actingAs($watcher)->post(route('restaurant.kitchen.advance', $ticket->id), ['to' => KitchenTicket::READY])->assertForbidden();
+        $this->assertSame(KitchenTicket::COOKING, $ticket->fresh()->state);
+
+        $cook = $this->staff(['restaurant.view', 'restaurant.kitchen.view', 'restaurant.kitchen.manage']);
+        $this->actingAs($cook)->get(route('restaurant.kitchen.tickets'))->assertOk()
+            ->assertSee(route('restaurant.kitchen.advance', $ticket->id), false);
+        $this->actingAs($cook)->post(route('restaurant.kitchen.advance', $ticket->id), ['to' => KitchenTicket::READY])->assertRedirect();
+        $this->assertSame(KitchenTicket::READY, $ticket->fresh()->state);
         $this->assertSame(KitchenTicket::COOKING, $ticket->fresh()->state);
     }
 
@@ -210,6 +223,23 @@ final class TheFloorButtonsMoveOnlyWhatTheyShouldTest extends TestCase
         $this->actingAs($this->owner)->delete(route('restaurant.production.destroy', $draft->id))
             ->assertRedirect(route('restaurant.production.index'));
         $this->assertTrue(Production::withTrashed()->findOrFail($draft->id)->trashed(), 'A draft is soft deleted, kept for history.');
+    }
+
+    public function test_the_cooking_list_adds_up_what_the_confirmed_cookings_cost_on_every_page(): void
+    {
+        $recipe = $this->aCookedRecipe();
+        $service = app(ProductionService::class);
+        foreach (['120.5000', '79.5000', '1000.0000'] as $i => $cost) {
+            $row = $service->create(['recipe_id' => $recipe->id, 'qty' => '1', 'trx_date' => now()->toDateString()]);
+            // the last stays a draft: a draft has moved nothing and costs nothing yet
+            $row->forceFill(['cost_total' => $cost, 'status' => $i < 2 ? DocumentStatus::CONFIRMED : DocumentStatus::DRAFT])->save();
+        }
+
+        $this->get(route('restaurant.production.index'))->assertOk()
+            ->assertSee('data-grand-total-row', false)
+            ->assertSee(\App\Core\Support\Money::format('200'));
+        $this->get(route('restaurant.production.index', ['status' => DocumentStatus::DRAFT]))->assertOk()
+            ->assertDontSee(\App\Core\Support\Money::format('1000'));
     }
 
     private function aTable(string $code): DiningTable
