@@ -2701,7 +2701,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          */
         reprice(was) {
             this.lines.forEach((line) => {
-                if (line.usedPrice != null) return;
+                // ⛔ পুরনো পিসের নিজের দাম, আর অন্য পর্দার (বিউটি) দামে বাঁধা সারি — ধরন বদলেও ছোঁয়া হয় না
+                if (line.usedPrice != null || line.locked) return;
 
                 const retail = line.retail ?? this.catalogueItem(line.id).rate;
                 if (retail === undefined || retail === null || retail === '') return;
