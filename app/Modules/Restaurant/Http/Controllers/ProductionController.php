@@ -119,6 +119,8 @@ class ProductionController extends Controller implements HasMiddleware
         return view('restaurant::production.show', [
             'menu' => $this->menu->forUser($request->user()),
             'production' => $production->load(['lines.product', 'product', 'recipe', 'warehouse', 'creator']),
+            // ⓘ এক রান্নার উপকরণ — ছোট তালিকা, ছাঁকনির ঘর নেই; প্যানেলটা ছাঁচের জন্য (টুলবারের কলাম, ছাপা, Excel)
+            'filters' => \App\Core\ListFilter\Facets::panel([], $request),
         ]);
     }
 

@@ -239,6 +239,35 @@ final class RestaurantRowMenu
         return $items;
     }
 
+    /** @return list<array<string, mixed>> রান্নায় খরচ হওয়া এক উপকরণ — পণ্যের পাতা */
+    public static function productionLine(object $l): array
+    {
+        $name = (string) ($l->product?->name() ?? '');
+        $items = [RowMenu::head($name, '')];
+        $items[] = RowMenu::group('look');
+        $has = $l->product && \Illuminate\Support\Facades\Route::has('inventory.product.show');
+        $items[] = ['label' => __('core.row_menu.view'), 'icon' => 'eye', 'url' => $has ? route('inventory.product.show', $l->product->id) : '#', 'peek' => false,
+            'off' => $has ? null : __('restaurant::rowmenu.why_off')];
+
+        return $items;
+    }
+
+    /** @return list<array<string, mixed>> রান্নাঘরের বোর্ডের এক পদ — রেসিপি, আর আগে-রান্না (ব্যাচ) হলে নতুন রান্না */
+    public static function dish(array $d): array
+    {
+        $recipe = $d['recipe'];
+        $user = auth()->user();
+        $items = [RowMenu::head((string) ($recipe->product?->name() ?? '—'), '')];
+        $items[] = RowMenu::group('look');
+        $items[] = ['label' => __('restaurant::menu.recipes'), 'icon' => 'book', 'url' => route('restaurant.recipe.edit', $recipe), 'peek' => false,
+            'off' => $user?->can('update', $recipe) ? null : __('core.row_menu.why_no_key')];
+        $items[] = RowMenu::group('work');
+        $items[] = ['label' => __('inventory::action.new_production'), 'icon' => 'plus', 'url' => route('restaurant.production.create', ['recipe' => $recipe->id]), 'peek' => false,
+            'off' => $recipe->kind !== 'batch' ? __('restaurant::rowmenu.why_off') : ($user?->can('create', \App\Modules\Restaurant\Models\Production::class) ? null : __('core.row_menu.why_no_key'))];
+
+        return $items;
+    }
+
     /** @return list<array<string, mixed>> দেখা ভাগ — দেখুন, প্রিভিউ, ইতিহাস (নাম/নম্বর দিয়ে খোঁজা অডিট) */
     private static function look(?string $url, string $historyQ): array
     {
