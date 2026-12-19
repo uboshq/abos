@@ -142,9 +142,8 @@ final class VoucherWriter
                  * ([[VoucherApproval::stopping()]]; লাইভ RCV-0090, ১৪ অক্টোবর ২০২৬)। অপেক্ষা না থাকলে আগের মতো কিছুই চাওয়া হয় না।
                  */
                 $fresh = $voucher->fresh();
-                $action = $this->approvals->actionFor($fresh);
-                $waiting = $action !== null && \App\Models\Approval::query()->where('approvable_type', Voucher::class)
-                    ->where('approvable_id', $fresh->id)->where('action', $action)->where('status', \App\Models\Approval::PENDING)->exists();
+                // ⓘ খোলা অনুরোধ আছে কি না — উত্তর [[VoucherApproval::waitFor()]]-এর (টাটকা বা বাসি দুটোই খোলা অনুরোধ); নিজে গোনা নয় (CO, ২০ ডিসেম্বর ২০২৬)
+                $waiting = in_array($this->approvals->waitFor($fresh), [VoucherSigning::AWAITING, VoucherSigning::STALE], true);
 
                 if ($waiting) {
                     $this->approvals->stopping($fresh);
@@ -179,8 +178,13 @@ final class VoucherWriter
             return null;
         }
 
-        $pending = Approval::query()->where('approvable_type', Voucher::class)->where('approvable_id', $voucher->id)
-            ->where('action', $action)->where('status', Approval::PENDING)->latest('id')->first();
+        /*
+         * ⓘ অপেক্ষা কি না — উত্তর [[VoucherApproval::waitFor()]]-এর; ⛔ বাসি অনুরোধ (তারপর কাগজ বদলেছে) সইকারীর নিজের অনুরোধ নয়: বোর্ডে ওটা
+         * খসড়া, তাই বদলটা লেখকের পথে যায় — পুরনোটা উঠে নতুন করে চাওয়া হয় ([[VoucherApproval::stopping()]]; CO, ২০ ডিসেম্বর ২০২৬)।
+         */
+        $pending = $this->approvals->waitFor($voucher) === VoucherSigning::AWAITING
+            ? app(\App\Core\Engines\Approval\ApprovalEngine::class)->latestFor($voucher, $action)
+            : null;
 
         return $pending !== null && app(\App\Core\Engines\Approval\ApprovalEngine::class)->canDecide($pending, $user) ? $pending : null;
     }

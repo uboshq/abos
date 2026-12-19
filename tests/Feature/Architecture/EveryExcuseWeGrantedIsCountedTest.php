@@ -106,8 +106,7 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
         // ⓘ ACustomerNameAlwaysCarriesItsPlaceTest::NOT_YET এখন খালি (POS-এর গ্রাহক-পিকার nameWithPoint(), ২০ ডিসেম্বর ২০২৬) — খালি ধ্রুবক চেনা যায় না, তাই নাম নেই
         // ⓘ দেনা: ফোনের তালিকা আজও নিজে মোট যোগ করে — ListSummary-তে সরবে, তালিকা কেবল ছোট হয় (cb, ২৪ অক্টোবর ২০২৬)
         'EveryListSummaryAddsDecimalsTest::KNOWN',
-        // ⓘ দেনা: ভাউচারের অপেক্ষা নিজে গোনা — decide()-এর বাইরে, তালিকা কেবল ছোট হয় (cb, ২৪ অক্টোবর ২০২৬)
-        'EveryVoucherWaitIsDecidedOnceTest::KNOWN',
+        // ⓘ EveryVoucherWaitIsDecidedOnceTest::KNOWN এখন খালি (কাউন্টার আর ভাউচার লেখার পথ দুটোই VoucherApproval-এর উত্তর নেয়, ২০ ডিসেম্বর ২০২৬) — খালি ধ্রুবক চেনা যায় না, তাই নাম নেই
         // ⓘ নিজের কোম্পানি বাছা দরজা যা অতিথির পাতা নয় (কর্মী-লগইন, webhook, পোর্টাল-লগইন, সম্মতি) — প্রতিটা কারণসহ (CO, ba3, ১৯ ডিসেম্বর ২০২৬)
         'AGuestPageThatPicksItsCompanySaysSoTest::NOT_A_GUEST_PAGE',
         // ⓘ বিউটির ছাপা কাগজ (সার্টিফিকেট, কমিশন, রয়্যালটি…) নিজের inline style রাখে — প্রতিটা কারণসহ (CO, ba5, ১৯ ডিসেম্বর ২০২৬)
