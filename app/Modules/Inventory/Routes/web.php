@@ -184,6 +184,9 @@ Route::middleware('auth')->prefix('inventory')->group(function () {
         Route::post('/lot', [StrandedStockController::class, 'store'])->name('lot.store');
         Route::post('/hold', [StockController::class, 'storeHold'])->name('hold');
         Route::post('/release', [StockController::class, 'storeRelease'])->name('release');
+        // ⭐ দাম সম্পাদনা — তালিকার সারির মেনু থেকে পপআপে (মালিক, MRG, ২০ ডিসেম্বর ২০২৬; [[StockPriceController]])
+        Route::get('/{product}/price', [\App\Modules\Inventory\Http\Controllers\StockPriceController::class, 'edit'])->whereNumber('product')->name('price');
+        Route::post('/{product}/price', [\App\Modules\Inventory\Http\Controllers\StockPriceController::class, 'update'])->whereNumber('product')->name('price.update');
     });
 
     /*
