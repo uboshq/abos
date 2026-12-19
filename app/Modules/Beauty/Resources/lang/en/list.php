@@ -79,6 +79,9 @@ return [
     ],
     // ⭐ CRM-এর তালিকা (কর্পোরেট, নবায়ন, হারানো গ্রাহক, অফার, মতামত) — Abos3, CO ২০ ডিসেম্বর ২০২৬
     'crm' => [
+        'print' => 'Print',
+        'open_customer' => 'Open the customer (edit, history)',
+        'edit_limit' => 'Change the limit',
         'rows' => '{0} No rows|{1} :count row|[2,*] :count rows',
         'search' => 'Search name or phone',
         'view' => 'View',

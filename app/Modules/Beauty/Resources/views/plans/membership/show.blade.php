@@ -16,7 +16,14 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $plan->name_en }}</x-slot:title>
 
-    <x-ui.page-header :title="$plan->name_en" :subtitle="$plan->name_bn" />
+    {{-- ⓘ "⋯" — সম্পাদনা · কপি · ছাপা · ইতিহাস (Tab2-এর House-Rules, CO ২০ ডিসেম্বর) --}}
+    <x-ui.page-header :more="array_values(array_filter([
+        auth()->user()?->can('beauty.membership.manage') ? ['label' => __('beauty::plan.act.edit'), 'url' => route('beauty.membership_plan.edit', $plan), 'icon' => 'edit', 'peek' => false] : null,
+        auth()->user()?->can('beauty.membership.manage') ? ['label' => __('beauty::plan.act.copy'), 'url' => route('beauty.membership_plan.copy', $plan), 'method' => 'post', 'icon' => 'paper'] : null,
+        ['label' => __('beauty::list.crm.print'), 'url' => route('beauty.membership_plan.show', [$plan, 'print' => 1]), 'icon' => 'printer', 'blank' => true],
+        ['label' => __('beauty::plan.act.history'), 'url' => route('beauty.membership_plan.history', $plan), 'icon' => 'clock'],
+    ]))" :title="$plan->name_en" :subtitle="$plan->name_bn" />
+    @if (request()->boolean('print'))<span hidden data-print-on-load></span>@endif
     @if (session('saved'))
         <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
     @endif

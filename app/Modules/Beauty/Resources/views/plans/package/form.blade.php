@@ -56,29 +56,27 @@
                         <template x-for="(line, i) in rows" :key="line.key">
                             <tr data-plan-row>
                                 <td class="num text-end text-(--color-ink-muted)" data-label="{{ __('beauty::plan.line.serial') }}" x-text="serial(i)"></td>
+                                {{-- ⓘ সারির ঘরগুলো x-ui.select / x-ui.field `cell` — লেবেল sr-only আর Alpine-এ বাঁধা id ধরে; নাম, id, মান সব সারির (House-Rules, CO ২০ ডিসেম্বর) --}}
                                 <td data-label="{{ __('beauty::plan.line.type') }}">
-                                    <select :id="rowId(i, 'type')" :name="field(i, 'type')" x-model="line.type" x-on:change="retype(line)"
-                                            aria-label="{{ __('beauty::plan.line.type') }}" class="{{ $cell }} w-full min-w-[6rem]">
-                                        <option value="service">{{ __('beauty::plan.types.service') }}</option>
-                                        <option value="product">{{ __('beauty::plan.types.product') }}</option>
-                                    </select>
+                                    <x-ui.select cell name="plan_row_type" error-key="plan_row_cell" :label="__('beauty::plan.line.type')"
+                                                 :options="['service' => __('beauty::plan.types.service'), 'product' => __('beauty::plan.types.product')]"
+                                                 x-bind:id="rowId(i, 'type')" x-bind:name="field(i, 'type')" x-model="line.type" x-on:change="retype(line)" class="min-w-[6rem]" />
                                 </td>
                                 <td data-label="{{ __('beauty::plan.line.item') }}">
-                                    <select :id="rowId(i, 'id')" :name="field(i, 'id')" x-model="line.id" x-on:change="suggest(line)"
-                                            aria-label="{{ __('beauty::plan.line.item') }}" class="{{ $cell }} w-full min-w-[14rem]">
-                                        <option value="">{{ __('beauty::plan.line.pick') }}</option>
+                                    <x-ui.select cell name="plan_row_item" error-key="plan_row_cell" :label="__('beauty::plan.line.item')" :placeholder="__('beauty::plan.line.pick')"
+                                                 x-bind:id="rowId(i, 'id')" x-bind:name="field(i, 'id')" x-model="line.id" x-on:change="suggest(line)" class="min-w-[14rem]">
                                         <template x-for="o in options(line)" :key="o.id">
                                             <option :value="o.id" x-text="o.name" :selected="picked(line, o)"></option>
                                         </template>
-                                    </select>
+                                    </x-ui.select>
                                 </td>
                                 <td data-label="{{ __('beauty::plan.line.qty') }}">
-                                    <input type="number" :id="rowId(i, 'qty')" :name="field(i, 'qty')" x-model="line.qty" min="1" max="999" step="1"
-                                           aria-label="{{ __('beauty::plan.line.qty') }}" class="{{ $cell }} w-24 text-end">
+                                    <x-ui.field cell numeric type="number" name="plan_row_qty" error-key="plan_row_cell" :label="__('beauty::plan.line.qty')"
+                                                x-bind:id="rowId(i, 'qty')" x-bind:name="field(i, 'qty')" x-model="line.qty" min="1" max="999" step="1" class="w-24" />
                                 </td>
                                 <td data-label="{{ __('beauty::plan.line.unit') }}">
-                                    <input type="number" :id="rowId(i, 'unit')" :name="field(i, 'unit')" x-model="line.unit" min="0" step="0.01"
-                                           aria-label="{{ __('beauty::plan.line.unit') }}" class="{{ $cell }} w-32 text-end">
+                                    <x-ui.field cell numeric type="number" name="plan_row_unit" error-key="plan_row_cell" :label="__('beauty::plan.line.unit')"
+                                                x-bind:id="rowId(i, 'unit')" x-bind:name="field(i, 'unit')" x-model="line.unit" min="0" step="0.01" class="w-32" />
                                 </td>
                                 <td class="num text-end font-medium" data-label="{{ __('beauty::plan.line.value') }}" data-line-value x-text="lineValue(line)"></td>
                                 <td class="text-end">
