@@ -129,7 +129,9 @@ final class TheDeskSellsAPackageAndBooksTheLiabilityAndVatTest extends TestCase
 
     public function test_a_plan_is_made_and_taken_off_sale(): void
     {
-        $this->get(route('beauty.prepaid.plans'))->assertOk()->assertSee('data-plan-row="'.$this->plan->public_id.'"', false);
+        // ⓘ পুরনো এক-পাতার ছক এখন নতুন প্যাকেজ তালিকায় পাঠায় (CO ২০ ডিসেম্বর ২০২৬; [[APackageIsBuiltRowByRowAndASoldOneKeepsWhatItWasSoldWithTest]])
+        $this->get(route('beauty.prepaid.plans'))->assertRedirect(route('beauty.package_plan.index'));
+        $this->get(route('beauty.package_plan.index'))->assertOk()->assertSee($this->plan->name_en);
         $this->post(route('beauty.prepaid.plans.store'), ['kind' => 'membership', 'name_en' => 'Gold PSX', 'price' => '12000', 'period' => 'year'])
             ->assertSessionHasNoErrors();
         $this->assertDatabaseHas('bw_membership_plans', ['name_en' => 'Gold PSX', 'period' => 'year']);

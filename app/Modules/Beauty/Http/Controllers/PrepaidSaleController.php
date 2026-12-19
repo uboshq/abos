@@ -47,8 +47,9 @@ final class PrepaidSaleController extends Controller
     {
         abort_unless($this->maySell($request), 403);
         $branch = $this->branchId($request);
-        $offer = fn (string $kind, $plans) => $plans->mapWithKeys(function ($p) use ($kind, $branch) {
-            $quote = app(PrepaidStore::class)->quote($kind, (int) $p->id, $branch);
+        $offer = fn (string $kind, $plans) => $plans->mapWithKeys(function ($p) use ($kind, $branch, $customer) {
+            // ⓘ এই গ্রাহকের দাম — প্রথম সদস্যপদে ভর্তি ফিসহ
+            $quote = app(PrepaidStore::class)->quote($kind, (int) $p->id, $branch, (int) $customer->id);
 
             return $quote === null ? [] : [$kind.':'.$p->id => ['name' => $p->name_en, 'quote' => $quote]];
         })->all();
@@ -83,7 +84,7 @@ final class PrepaidSaleController extends Controller
                 if (app(PrepaidStore::class)->findSale($key) !== null) {
                     return;
                 }
-                $quote = $this->engine->quote($kind, $planId, $branch, $kind === Holding::WALLET ? (string) ($data['amount'] ?? '') : null);
+                $quote = $this->engine->quote($kind, $planId, $branch, $kind === Holding::WALLET ? (string) ($data['amount'] ?? '') : null, (int) $customer->id);
                 if ($kind !== Holding::WALLET && bccomp($quote['total'], bcadd((string) $data['total'], '0', 4), 4) !== 0) {
                     throw new PrepaidRefused('price_changed');
                 }
@@ -104,15 +105,10 @@ final class PrepaidSaleController extends Controller
         return redirect()->route('beauty.customer.show', $customer)->with('status', __('beauty::prepaid.sold'));
     }
 
-    public function plans(Request $request): View
+    /** ⓘ পুরনো এক-পাতার ছক — এখন আসল পাতা [[\App\Modules\Beauty\Http\Controllers\Plans\PackagePlanController]] (CO ২০ ডিসেম্বর ২০২৬) */
+    public function plans(): RedirectResponse
     {
-        return view('beauty::prepaid.plans', [
-            'menu' => $this->menu->forUser($request->user()),
-            'packages' => PackagePlan::query()->orderByDesc('is_active')->orderBy('name_en')->paginate(50, ['*'], 'pp'),
-            'memberships' => MembershipPlan::query()->orderByDesc('is_active')->orderBy('name_en')->paginate(50, ['*'], 'mp'),
-            'services' => Service::query()->where('active', true)->orderBy('name_en')->pluck('name_en', 'id')->all(),
-            'taxes' => Tax::query()->where('kind', 'vat')->orderBy('rate')->get()->mapWithKeys(fn ($t) => [$t->id => $t->name_en.' · '.(float) $t->rate.'%'])->all(),
-        ]);
+        return redirect()->route('beauty.package_plan.index');
     }
 
     public function storePlan(Request $request): RedirectResponse

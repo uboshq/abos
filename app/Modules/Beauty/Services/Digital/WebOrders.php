@@ -76,7 +76,8 @@ final class WebOrders
 
         $out = [];
         foreach ([Holding::PACKAGE => PackagePlan::query(), Holding::MEMBERSHIP => MembershipPlan::query()] as $kind => $query) {
-            foreach ($query->where('is_active', true)->orderBy('price')->orderBy('name_en')->get() as $plan) {
+            // ⓘ পরিকল্পনার পাতায় "অনলাইনে বেচা যায়" বন্ধ করলে দোকানে ওঠে না
+            foreach ($query->where('is_active', true)->where('sell_online', true)->orderBy('price')->orderBy('name_en')->get() as $plan) {
                 $quote = $this->quoteOrNull($kind, (int) $plan->id, $branchId, null);
                 if ($quote !== null) {
                     $out[] = ['kind' => $kind, 'plan' => $plan, 'quote' => $quote];
@@ -107,7 +108,7 @@ final class WebOrders
             $label = __('beauty::shop.kind.'.$kind).' · '.$this->planName($plan['plan']);
         }
 
-        $quote = $this->quoteOrNull($kind, $planId, $branchId, $amount);
+        $quote = $this->quoteOrNull($kind, $planId, $branchId, $amount, $customerId);
         if ($quote === null) {
             throw ValidationException::withMessages(['plan' => __('beauty::shop.refuse.plan')]);
         }
@@ -225,10 +226,11 @@ final class WebOrders
     }
 
     /** @return ?array{net: string, vat: string, total: string} */
-    private function quoteOrNull(string $kind, ?int $planId, int $branchId, ?string $amount): ?array
+    private function quoteOrNull(string $kind, ?int $planId, int $branchId, ?string $amount, ?int $customerId = null): ?array
     {
         try {
-            $q = $this->prepaid->quote($kind, $planId, $branchId, $amount);
+            // ⓘ গ্রাহক জানা থাকলে তাঁর দাম (প্রথম সদস্যপদে ভর্তি ফি) — টাকা আসার পরে বিক্রিও একই দাম কষে
+            $q = $this->prepaid->quote($kind, $planId, $branchId, $amount, $customerId);
 
             return ['net' => (string) $q['net'], 'vat' => (string) $q['vat'], 'total' => (string) $q['total']];
         } catch (PrepaidRefused) {

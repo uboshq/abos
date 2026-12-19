@@ -255,9 +255,14 @@ final class MemoryPrepaidStore implements PrepaidStore
     /** @var array<string, Sale> */
     public array $sales = [];
 
-    public function quote(string $kind, int $planId, int $branchId): ?array
+    public function quote(string $kind, int $planId, int $branchId, ?int $customerId = null): ?array
     {
         return $this->plans[$planId] ?? null;
+    }
+
+    public function unitShare(Holding $holding, ?int $serviceId): ?string
+    {
+        return null;
     }
 
     public function issueHolding(string $kind, ?int $planId, int $customerId, int $branchId, string $net, CarbonImmutable $today, ?int $by): int

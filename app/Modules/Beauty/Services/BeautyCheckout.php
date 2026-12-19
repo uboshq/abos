@@ -104,6 +104,11 @@ final class BeautyCheckout
                 }
             }
 
+            // ⭐ সদস্যের পণ্যে ছাড় — সেবার ছাড়ের থেকে আলাদা হার ([[memberProducts()]])
+            if ($guestId !== null) {
+                $lines = $this->memberProducts($lines, $guestId, (int) $locked->branch_id);
+            }
+
             // ⭐ প্রতিষ্ঠানের নামে — বিলের গ্রাহক প্রতিষ্ঠান, বর্ণনায় কর্মী (বুকিংয়ের বিলের একই পথ)
             $corporate = null;
             $narration = __('beauty::foh.checkout.narration', ['token' => $locked->token(), 'name' => (string) ($locked->name ?? '')]);
@@ -191,6 +196,9 @@ final class BeautyCheckout
                 $lines[] = [...$row, 'appointment_line_id' => (int) $l->id];
             }
             $lines = [...$lines, ...$this->productLines($products)];
+            if ($booking->customer_id !== null) {
+                $lines = $this->memberProducts($lines, (int) $booking->customer_id, (int) $booking->branch_id);
+            }
             if ($lines === []) {
                 throw ValidationException::withMessages(['services' => __('beauty::foh.checkout.nothing')]);
             }
@@ -527,6 +535,30 @@ final class BeautyCheckout
             throw ValidationException::withMessages(['services' => __('sales::offers.changed_while_billing')]);
         }
         $welcome['welcome']->forceFill(['sales_invoice_id' => $invoice->id])->save();
+    }
+
+    /**
+     * ⭐ সদস্যের পণ্যে ছাড় — পণ্যের লাইনে, সদস্যপদের `product_discount_percent` হারে; বর্ণনায় লেখা থাকে।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @return list<array<string, mixed>>
+     */
+    private function memberProducts(array $lines, int $guestId, int $branchId): array
+    {
+        $today = BranchClock::today($branchId);
+        foreach ($lines as $i => $l) {
+            if (($l['kind'] ?? null) !== BillLine::PRODUCT) {
+                continue;
+            }
+            $member = app(MembershipBenefits::class)->productPriceOf((string) $l['rate'], $guestId, $today);
+            if ($member['percent'] === null) {
+                continue;
+            }
+            $lines[$i]['rate'] = $member['rate'];
+            $lines[$i]['narration'] = trim(($l['narration'] ?? '').' '.__('beauty::prepaid.member_off', ['percent' => $member['percent']]));
+        }
+
+        return $lines;
     }
 
     private function freeDeadDrafts(Appointment $booking): void

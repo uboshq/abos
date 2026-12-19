@@ -24,6 +24,6 @@ class Membership extends Model
 
     protected function casts(): array
     {
-        return ['price' => 'decimal:4', 'released' => 'decimal:4', 'starts_on' => 'date', 'ends_on' => 'date', 'auto_renew' => 'boolean', 'frozen_until' => 'date'];
+        return ['price' => 'decimal:4', 'released' => 'decimal:4', 'starts_on' => 'date', 'ends_on' => 'date', 'auto_renew' => 'boolean', 'frozen_until' => 'date', 'benefits' => 'array'];
     }
 }
