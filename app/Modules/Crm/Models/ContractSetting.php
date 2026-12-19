@@ -22,6 +22,6 @@ class ContractSetting extends Model
 
     protected function casts(): array
     {
-        return ['renew_days_before' => 'integer', 'draft_renewal' => 'boolean'];
+        return ['renew_days_before' => 'integer', 'draft_renewal' => 'boolean', 'renew_uplift_pct' => 'decimal:2'];
     }
 }

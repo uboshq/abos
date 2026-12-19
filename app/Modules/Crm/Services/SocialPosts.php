@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
+use App\Core\Concerns\ReadsTheRowUnderLock;
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Support\CompanyContext;
 use App\Models\Approval;
@@ -30,6 +31,8 @@ use Throwable;
  */
 final class SocialPosts
 {
+    use ReadsTheRowUnderLock;
+
     public const MODULE = 'crm';
 
     public const ACTION = 'social_post';
@@ -209,19 +212,25 @@ final class SocialPosts
 
     public function approve(SocialPost $post, int $by, ?CarbonImmutable $now = null): SocialPost
     {
-        $this->mustBe($post->status === 'waiting', 'Only a post waiting for approval is approved.');
-        $post->forceFill(['status' => 'approved', 'approved_by' => $by > 0 ? $by : null, 'approved_at' => $now ?? CarbonImmutable::now()])->save();
+        return DB::transaction(function () use ($post, $by, $now): SocialPost {
+            $this->lockFresh($post);
+            $this->mustBe($post->status === 'waiting', 'Only a post waiting for approval is approved.');
+            $post->forceFill(['status' => 'approved', 'approved_by' => $by > 0 ? $by : null, 'approved_at' => $now ?? CarbonImmutable::now()])->save();
 
-        return $post;
+            return $post;
+        });
     }
 
     /** খসড়া, অনুমোদিত বা ব্যর্থ পোস্ট বাতিল — পেজে চলে যাওয়া পোস্ট এখান থেকে মোছে না */
     public function cancel(SocialPost $post): SocialPost
     {
-        $this->mustBe(in_array($post->status, ['draft', 'approved', 'failed'], true), 'This post can no longer be cancelled here.');
-        $post->forceFill(['status' => 'cancelled'])->save();
+        return DB::transaction(function () use ($post): SocialPost {
+            $this->lockFresh($post);
+            $this->mustBe(in_array($post->status, ['draft', 'approved', 'failed'], true), 'This post can no longer be cancelled here.');
+            $post->forceFill(['status' => 'cancelled'])->save();
 
-        return $post;
+            return $post;
+        });
     }
 
     /** ব্যর্থ পোস্ট আবার পাঠানোর সারিতে — অনুমোদন একবারই যথেষ্ট, লেখা বদলায়নি */

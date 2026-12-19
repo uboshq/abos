@@ -31,7 +31,7 @@
             $columns = array_merge([
                 ['key' => 'product', 'label' => __('crm::forecast.product'), 'render' => fn ($r) => $r['product_id'] === 0 ? __('crm::forecast.no_product') : ($names[$r['product_id']] ?? '-')],
                 ['key' => 'qty', 'label' => __('crm::forecast.qty'), 'numeric' => true, 'width' => '7rem',
-                 'render' => fn ($r) => $r['product_id'] === 0 ? '-' : rtrim(rtrim(number_format((float) $r['qty'], 4, '.', ','), '0'), '.')],
+                 'render' => fn ($r) => $r['product_id'] === 0 ? '-' : rtrim(rtrim(bcadd((string) $r['qty'], '0', 4), '0'), '.')],
                 ['key' => 'deals', 'label' => __('crm::forecast.deals'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($r) => (string) $r['deals']],
             ], array_map(fn ($col) => ['key' => 'c_'.$col, 'label' => __('crm::forecast.col.'.$col), 'numeric' => true, 'render' => fn ($r) => $money($r[$col])], $cols));
         @endphp

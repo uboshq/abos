@@ -27,7 +27,7 @@ class ForecastFinal extends Model
 
     protected function casts(): array
     {
-        return ['month' => 'date', 'locked_at' => 'datetime'];
+        return ['month' => 'date', 'locked_at' => 'datetime', 'won' => 'decimal:2', 'pipeline_commit' => 'decimal:2', 'own_call' => 'decimal:2', 'adjusted' => 'decimal:2', 'final_amount' => 'decimal:2'];
     }
 
     protected static function booted(): void

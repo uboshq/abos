@@ -57,6 +57,8 @@ final class TheCounterKeepsWhoDidTheWorkTest extends TestCase
         $this->companyId = (int) $company->id;
         $this->branchId = (int) $company->defaultBranch()->id;
         CompanyContext::set($this->companyId, $this->branchId);
+        // ⓘ সেলুনের বিল কাউন্টারে শেষ হয় — সেলুনের ধরনে কাউন্টার চালু (PlatformModules), ডিপোর নমুনা কোম্পানিতে হাতে (bq2: POST /sales/pos 404)
+        app(\App\Core\Services\SettingsService::class)->set('sales.screen_pos', true);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         $this->warehouse = (int) Warehouse::query()->where('is_default', true)->value('id');
         foreach (['FACIAL' => ['Tania', '2500'], 'CUT' => ['Rumana', '800']] as $code => [$who, $price]) {

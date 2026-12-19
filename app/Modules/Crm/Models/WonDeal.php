@@ -28,6 +28,6 @@ class WonDeal extends Model
 
     protected function casts(): array
     {
-        return ['won_on' => 'date', 'handed_over_at' => 'datetime'];
+        return ['won_on' => 'date', 'handed_over_at' => 'datetime', 'total' => 'decimal:4'];
     }
 }
