@@ -14,5 +14,6 @@ return [
     'return_days' => 'Days to ask for an online return (after delivery; 0 = off)',
     'demo_seeded_at' => 'Sample shop filled on',
     'demo_extras_at' => 'Sample shop second batch (bundles, pages, tests) filled on',
+    'demo_buyers_at' => 'Sample shop third batch (referral, repeat order, price asked, trade) filled on',
     'demo_seeded_where' => 'Only the sample-shop fill (commerce:demo) sets this; it cannot be changed by hand.',
 ];
