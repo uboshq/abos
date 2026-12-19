@@ -125,7 +125,7 @@ final class ClassController extends Controller
 
         $this->classes->seat($class, $customerId, $request->user()?->id, $class->public_id.':'.$data['form_key']);
 
-        return redirect()->route('beauty.classes')->with('saved', __('beauty::desk.class.seated'));
+        return redirect()->to(route('beauty.classes', ['pick' => $class->public_id]).'#class-work')->with('saved', __('beauty::desk.class.seated'));
     }
 
     public function release(Request $request, ClassSession $class, string $seat): RedirectResponse
@@ -136,7 +136,7 @@ final class ClassController extends Controller
 
         $this->classes->release($booking, $request->user()?->id, $data['reason']);
 
-        return redirect()->route('beauty.classes')->with('saved', __('beauty::desk.class.released'));
+        return redirect()->to(route('beauty.classes', ['pick' => $class->public_id]).'#class-work')->with('saved', __('beauty::desk.class.released'));
     }
 
     public function cancel(Request $request, ClassSession $class): RedirectResponse
