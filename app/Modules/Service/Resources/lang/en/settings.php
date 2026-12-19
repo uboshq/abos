@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 return [
     'enabled' => 'Service Management module on',
+    'demo_seeded_at' => 'Sample repair shop filled on',
+    'demo_seeded_where' => 'Only the sample repair shop fill (service:demo) sets this; it cannot be changed by hand.',
     'terms' => 'Job slip terms (blank = standard terms)',
     'sms_on_intake' => 'SMS the customer on check-in',
     'slip_paper' => 'Job slip paper',
