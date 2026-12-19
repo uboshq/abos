@@ -1,0 +1,383 @@
+/* ─────────────────────────────────────────────────────────────────
+   Inventory dashboard — stock value by category (the card that took the brand treemap's slot) and the brand book
+   (the board's last section, full width; owner, 20 Dec 2026). Colours are the dashboard's own tokens, the same as the
+   board's cards ([[inventory::dashboard.board-trend]]); no colour is written here by hand.
+   ───────────────────────────────────────────────────────────────── */
+
+.ib-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 1.125rem 1.25rem;
+    border-radius: 1.125rem;
+    background: var(--color-dash-ffffff);
+    color: var(--color-dash-111827);
+    box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06);
+}
+
+.ib-empty {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--color-dash-6b7280);
+}
+
+/* ── Stock value by category ─────────────────────────────────── */
+.ib-cat {
+    border-top: 0.3125rem solid var(--color-dash-ec4899);
+    gap: 0.5rem;
+}
+
+.ib-cat-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.ib-cat-body {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.ib-cat-ring {
+    flex-shrink: 0;
+    width: 10rem;
+    height: 10rem;
+}
+
+.ib-cat-legend {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    gap: 0.375rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.75rem;
+}
+
+.ib-cat-legend li {
+    display: grid;
+    grid-template-columns: 0.625rem minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.ib-cat-legend svg {
+    width: 0.625rem;
+    height: 0.625rem;
+}
+
+.ib-cat-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ib-cat-legend small {
+    min-width: 2.25rem;
+    text-align: end;
+    color: var(--color-dash-6b7280);
+}
+
+/* ── The brand book ──────────────────────────────────────────── */
+.ib-book {
+    width: 100%;
+    margin-top: 1rem;
+    border-top: 0.3125rem solid var(--color-dash-8b5cf6);
+}
+
+.ib-book-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+}
+
+.ib-book-name h2 {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
+.ib-book-name p {
+    margin: 0.125rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--color-dash-6b7280);
+}
+
+.ib-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.ib-tops {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 999px;
+    background: var(--color-dash-f1f5f9);
+    font-size: 0.8125rem;
+}
+
+.ib-tops > span {
+    padding-inline: 0.5rem 0.25rem;
+    color: var(--color-dash-4b5563);
+}
+
+.ib-tops button {
+    min-height: 2rem;
+    padding-inline: 0.875rem;
+    border-radius: 999px;
+    font-weight: 600;
+    color: var(--color-dash-374151);
+}
+
+.ib-tops button[aria-pressed='true'] {
+    background: var(--color-dash-4f46e5);
+    color: var(--color-dash-ffffff);
+}
+
+.ib-tops button:focus-visible,
+.ib-list thead button:focus-visible {
+    outline: 2px solid var(--color-dash-4f46e5);
+    outline-offset: 2px;
+}
+
+.ib-search {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.5rem;
+    padding-inline: 0.75rem;
+    border: 1px solid var(--color-dash-e2e8f0);
+    border-radius: 999px;
+    color: var(--color-dash-6b7280);
+}
+
+.ib-search:focus-within {
+    border-color: var(--color-dash-4f46e5);
+}
+
+.ib-search input {
+    width: 13rem;
+    border: 0;
+    background: transparent;
+    font-size: 0.875rem;
+    color: var(--color-dash-111827);
+    outline: none;
+}
+
+.ib-book-body {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 1rem;
+    align-items: start;
+}
+
+.ib-tree-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.ib-tree a:focus-visible rect {
+    stroke: var(--color-dash-111827);
+    stroke-width: 4;
+}
+
+.ib-box rect {
+    stroke: var(--color-dash-ffffff);
+    stroke-width: 3;
+    transition: filter 120ms;
+}
+
+.ib-tree a:hover .ib-box rect {
+    filter: brightness(1.08);
+}
+
+.ib-box-name {
+    fill: var(--color-dash-ffffff);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.ib-box-name.is-big {
+    font-size: 22px;
+}
+
+.ib-box-value {
+    fill: var(--color-dash-ffffff);
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0.92;
+}
+
+.ib-list-wrap {
+    max-height: 30rem;
+    overflow: auto;
+    border: 1px solid var(--color-dash-e5e7f0);
+    border-radius: 0.75rem;
+}
+
+.ib-list {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+}
+
+.ib-list thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 0;
+    background: var(--color-dash-f8fafc);
+    border-bottom: 1px solid var(--color-dash-e5e7f0);
+    text-align: start;
+}
+
+.ib-list thead th.num {
+    text-align: end;
+}
+
+.ib-list thead button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    width: 100%;
+    min-height: 2.5rem;
+    padding: 0 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--color-dash-4b5563);
+}
+
+.ib-list thead th.num button {
+    justify-content: flex-end;
+}
+
+.ib-list thead button svg {
+    opacity: 0;
+    transition: transform 120ms;
+}
+
+.ib-list thead th[aria-sort='descending'] button svg,
+.ib-list thead th[aria-sort='ascending'] button svg {
+    opacity: 1;
+}
+
+.ib-list thead th[aria-sort='ascending'] button svg {
+    transform: rotate(180deg);
+}
+
+.ib-list tbody th,
+.ib-list tbody td {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--color-dash-eef0f6);
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+.ib-list tbody td.num {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+
+.ib-list tbody tr:hover {
+    background: var(--color-dash-f8fafc);
+}
+
+.ib-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 14rem;
+}
+
+.ib-brand a,
+.ib-brand span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 600;
+    color: var(--color-dash-111827);
+}
+
+.ib-brand a:hover {
+    color: var(--color-dash-4f46e5);
+    text-decoration: underline;
+}
+
+.ib-chip {
+    flex-shrink: 0;
+    width: 0.75rem;
+    height: 0.75rem;
+}
+
+/* a brand inside the treemap's "Others" box wears its grey */
+.ib-list tr.is-other .ib-chip rect,
+.ib-list tr.is-other .ib-share-bar {
+    fill: var(--color-dash-94a3b8);
+}
+
+.ib-share {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ib-share svg {
+    width: 4rem;
+    height: 0.375rem;
+}
+
+.ib-share-track {
+    fill: var(--color-dash-eef0f6);
+}
+
+.ib-shown {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--color-dash-6b7280);
+    text-align: end;
+}
+
+@media (max-width: 1099.98px) {
+    .ib-book-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media screen and (max-width: 767.98px) {
+    .ib-book-head,
+    .ib-tools,
+    .ib-search {
+        width: 100%;
+    }
+
+    .ib-search input {
+        width: 100%;
+    }
+
+    .ib-tops button {
+        min-height: var(--spacing-touch);
+    }
+}
+
+@media print {
+    .ib-tools,
+    .ib-shown {
+        display: none;
+    }
+
+    .ib-list-wrap {
+        max-height: none;
+        overflow: visible;
+    }
+}

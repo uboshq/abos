@@ -373,7 +373,8 @@ final class InventoryDashboard implements ProvidesDashboard
                     'place' => 'top',
                     // ⛔ মজুদের দাম, গুদাম আর ব্র্যান্ড ধরে মূল্য — সবটাই কেনা দামে; খরচের চাবি ছাড়া সারিটাই নেই
                     'permission' => ['inventory.stock.view', 'inventory.cost.view'],
-                    'data' => fn (): array => ['trend' => $once()->trend(), 'warehouses' => $once()->byWarehouse(), 'brands' => $once()->byBrand()],
+                    // the brand treemap moved to its own section at the bottom (owner, 20 Dec 2026); its slot shows stock value by category
+                    'data' => fn (): array => ['trend' => $once()->trend(), 'warehouses' => $once()->byWarehouse(), 'categories' => BrandBook::byCategory($once()->snapshot())],
                 ],
                 [
                     'view' => 'inventory::dashboard.board-yard',
@@ -386,6 +387,18 @@ final class InventoryDashboard implements ProvidesDashboard
                     'place' => 'top',
                     'permission' => 'inventory.stock.view',
                     'data' => fn (): array => ['receiving' => $once()->receiving(), 'transit' => $once()->inTransit(), 'damage' => $once()->damage()],
+                ],
+                [
+                    // Stock by brand, the whole book: treemap (top 10/20/50 and "Others") and the brand list — last, full width.
+                    // Cost value throughout, so the cost key too, like the trend row above.
+                    'view' => 'inventory::dashboard.board-brands',
+                    'place' => 'bottom',
+                    'permission' => ['inventory.stock.view', 'inventory.cost.view'],
+                    'data' => function () use ($once): array {
+                        $book = BrandBook::rows($once()->snapshot());
+
+                        return ['book' => $book, 'trees' => array_combine(BrandBook::TOPS, array_map(fn (int $n) => BrandBook::treemap($book['rows'], $n, $book['total']), BrandBook::TOPS))];
+                    },
                 ],
             ],
 
