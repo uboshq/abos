@@ -32,9 +32,19 @@ class VisitController extends Controller implements HasMiddleware
     {
         $base = SiteVisitor::query()->where('company_id', CompanyContext::id());
 
+        // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — কোন সাইট প্যানেলে (গোনাসহ), সাজানো, পাতা
+        $list = fn () => (clone $base)->when(ctype_digit(trim((string) $request->query('q'))), fn ($q) => $q->whereKey((int) trim((string) $request->query('q'))));
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('site', __('crm::visits.site'), 'widget_id',
+                \App\Modules\Crm\Models\ChatWidget::query()->where('company_id', CompanyContext::id())->orderBy('name')->pluck('name', 'id')->all()),
+        ]);
+        $query = $list()->with('widget');
+        $filters->apply($query, $request);
+
         return view('crm::visits.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'rows' => (clone $base)->with('widget')->orderByDesc('last_seen_at')->orderByDesc('id')
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
+            'rows' => \App\Core\ListFilter\ListSort::apply($query, $request, ['newest' => [['last_seen_at', 'desc'], ['id', 'desc']], 'oldest' => ['last_seen_at', 'asc']])
                 ->paginate(PerPage::of())->withQueryString(),
             'totals' => [
                 'visitors' => (clone $base)->count(),
