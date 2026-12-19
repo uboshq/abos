@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
+import '../../core/locale/l10n.dart';
+import '../../core/navigation/top_bar/abos_screen_bar.dart';
 import '../../core/orders/order_api.dart';
 import '../../core/records/customer_record.dart';
 import '../../core/records/money.dart';
@@ -10,11 +13,14 @@ import '../../core/records/product_record.dart';
 import '../../core/records/sales_order_record.dart';
 import '../../core/sync_engine/reference_cache.dart';
 import '../../core/sync_engine/sync_engine.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/widgets/customer_line.dart';
 import '../../core/widgets/empty_state.dart';
 import 'order_prefill.dart';
 import 'order_sheets.dart';
+import '../../core/widgets/unsaved_guard.dart';
+import '../../core/widgets/day_part.dart';
 
 /// The combined order screen — 0.4.3, the owner's approved samples of
 /// 1 October 2026: every product on one list, a quantity on each line, the
@@ -265,7 +271,7 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
     }
     if (found == null) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('এই বারকোডে কোনো পণ্য নেই')));
+          .showSnackBar(SnackBar(content: Text(context.l10n.ordersNewNoBarcodeProduct)));
       return;
     }
     await _openKeypad(found);
@@ -310,6 +316,7 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
       lines: lines,
       standing: standing,
       note: _noteController,
+      customer: customer.label,
     );
     if (choice == ConfirmChoice.send) await _queue(customer);
   }
@@ -344,8 +351,8 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
         await SyncEngine.instance.markResolved(supersedes);
       }
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('অর্ডার লেখা হয়েছে। নম্বর সিঙ্কের পর আসবে — এখনই বলা যাবে না।'),
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(context.l10n.ordersNewQueued),
       ));
       setState(() {
         _qty.clear();
@@ -359,48 +366,57 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
 
   // ── drawing ──────────────────────────────────────────────────────────
 
+  // ⭐ ঝুড়িতে মাল থাকলে "পিছনে" জিজ্ঞেস করে — মাঠে লম্বা অর্ডার এক চাপে হারাত (মোবাইলের নিরীক্ষা, ১৯ অক্টোবর ২০২৬; [[UnsavedGuard]])
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      UnsavedGuard(dirty: _qty.isNotEmpty && !_submitting, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final noProducts = ReferenceCache.instance.countOf('Product') == 0;
     final customer = _customer;
+    // ⭐ পট, লেখা আর বোতাম থিমের ভূমিকা থেকে — অন্ধকার মোডেও পড়া যায় (নকশার নিয়ম ০.৪.৩৮ §১, a4, ১৯ অক্টোবর ২০২৬)
+    final o = OrderInk.of(context);
+    // ⓘ গ্রাহক বাছাইয়ের সারি — ৫৬dp, বড় অক্ষরেও এক লাইন ধরে (১৫pt × মাপ × ১.৫ লাইন + ওপর-নিচে ৮)
+    final pickerHeight = math.max(56.0, MediaQuery.textScalerOf(context).scale(15) * 1.5 + 16);
 
     return Scaffold(
-      backgroundColor: OrderPalette.page,
-      appBar: AppBar(
-        backgroundColor: OrderPalette.page,
-        foregroundColor: OrderPalette.ink,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        titleSpacing: 0,
-        title: InkWell(
-          key: const ValueKey('order-customer'),
-          onTap: _pickCustomer,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('নতুন অর্ডার', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
-              Text(
-                customer == null
-                    ? 'গ্রাহক বাছুন'
-                    : [customer.label, if (customer.address != null) customer.address!].join(' · '),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 15,
-                  color: customer == null ? OrderPalette.brand : OrderPalette.muted,
-                  fontWeight: customer == null ? FontWeight.w700 : FontWeight.w400,
+      backgroundColor: o.page,
+      // ⭐ ভেতরের পর্দার বার — "কোম্পানি · শাখা › বিক্রয় › নতুন অর্ডার" (মালিকের নিয়ম: "প্রতিটা পাতায়, সবসময়"; ০.৪.৪১);
+      // গ্রাহক বাছাই বারের ঠিক নিচে, পাতার রঙে — আগের মতোই এক চাপে
+      appBar: AbosScreenBar(
+        title: context.l10n.ordersNewOrder,
+        module: context.l10n.ordersModuleSales,
+        bottom: PreferredSize(
+          preferredSize: Size.fromHeight(pickerHeight),
+          child: Material(
+            color: o.page,
+            child: InkWell(
+              key: const ValueKey('order-customer'),
+              onTap: _pickCustomer,
+              child: Container(
+                height: pickerHeight,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 8),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  // ⭐ গ্রাহক "নাম · পয়েন্ট · শাখা" (আর ঠিকানা) — [CustomerLine]: এক লাইন, ছুঁয়ে ধরলে পুরোটা
+                  child: customer == null
+                      ? Text(context.l10n.ordersNewPickCustomer, style: TextStyle(fontSize: 15, color: o.brand, fontWeight: FontWeight.w700))
+                      : CustomerLine(
+                          [customer.label, if (customer.address != null) customer.address!].join(' · '),
+                          key: const ValueKey('order-customer-line'),
+                          style: TextStyle(fontSize: 15, color: o.muted, fontWeight: FontWeight.w400),
+                        ),
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
       body: noProducts
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.inventory_2_outlined,
-              title: 'পণ্যের তালিকা এখনো সিঙ্ক হয়নি',
-              message: 'পণ্যের পর্দায় গিয়ে একবার নিচে টানুন, তারপর ফিরে আসুন।',
+              title: context.l10n.ordersNewNoProductsTitle,
+              message: context.l10n.ordersNewNoProductsHint,
             )
           : Column(
               children: [
@@ -431,24 +447,26 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
 
   Widget _searchRow() {
     final active = _filter.activeCount;
+    final o = OrderInk.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
       child: Row(
         children: [
+          // ⓘ খোঁজার ঘর অন্তত ৪৮ উঁচু, বাঁধা নয় — বড় অক্ষরে লেখা কাটে না (নকশার নিয়ম ০.৪.৩৮ §২)
           Expanded(
-            child: SizedBox(
-              height: 48,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
               child: TextField(
                 key: const ValueKey('order-search'),
                 controller: _searchController,
                 onChanged: (value) => setState(() => _query = value),
                 style: const TextStyle(fontSize: 16),
                 decoration: InputDecoration(
-                  hintText: 'নাম বা কোড লিখুন',
-                  prefixIcon: const Icon(Icons.search, color: OrderPalette.muted),
+                  hintText: context.l10n.ordersNewSearchHint,
+                  prefixIcon: Icon(Icons.search, color: o.muted),
                   filled: true,
-                  fillColor: OrderPalette.field,
-                  contentPadding: EdgeInsets.zero,
+                  fillColor: o.field,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
                   border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                 ),
@@ -458,22 +476,23 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
           const SizedBox(width: 8),
           _iconBox(
             key: const ValueKey('order-barcode'),
-            label: 'বারকোড স্ক্যান',
-            fill: OrderPalette.field,
+            label: context.l10n.ordersNewScanBarcode,
+            fill: o.field,
             onTap: _scan,
-            child: const Icon(Icons.qr_code_scanner, color: OrderPalette.ink),
+            child: Icon(Icons.qr_code_scanner, color: o.ink),
           ),
           const SizedBox(width: 8),
           _iconBox(
             key: const ValueKey('order-filter'),
-            label: 'ফিল্টার',
-            fill: OrderPalette.brand,
+            label: context.l10n.ordersFilter,
+            fill: o.brand,
             onTap: _openFilter,
             child: Badge(
               isLabelVisible: active > 0,
-              backgroundColor: OrderPalette.badge,
-              label: Text(bn(active), key: const ValueKey('order-filter-badge')),
-              child: const Icon(Icons.tune, color: Colors.white),
+              backgroundColor: o.badge,
+              textColor: o.onBadge,
+              label: Text('$active', key: const ValueKey('order-filter-badge')),
+              child: Icon(Icons.tune, color: o.onBrand),
             ),
           ),
         ],
@@ -482,26 +501,27 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
   }
 
   Widget _chipRow() {
+    final o = OrderInk.of(context);
     Widget chip(String label, OrderFilter without) => Padding(
           padding: const EdgeInsets.only(right: 6),
           child: InputChip(
-            label: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, color: OrderPalette.onPill)),
-            backgroundColor: OrderPalette.pill,
+            label: Text(label, style: TextStyle(fontWeight: FontWeight.w600, color: o.onPill)),
+            backgroundColor: o.pill,
             side: BorderSide.none,
             shape: const StadiumBorder(),
-            deleteIconColor: OrderPalette.onPill,
-            deleteButtonTooltipMessage: 'সরান',
+            deleteIconColor: o.onPill,
+            deleteButtonTooltipMessage: context.l10n.ordersNewChipRemove,
             onDeleted: () => setState(() => _filter = without),
           ),
         );
-    return SizedBox(
-      height: 44,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+    // ⓘ সারির উচ্চতা বাঁধা নয় (আগে ৪৪ — চিপের ৪৮dp চাপার জায়গা কাটত, বড় অক্ষরে লেখাও); নকশার নিয়ম ০.৪.৩৮ §২
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
         children: [
-          if (_filter.offerOnly) chip('অফার আছে', _filter.copyWith(offerOnly: false)),
-          if (_filter.boughtBefore) chip('এই দোকান আগে নিয়েছে', _filter.copyWith(boughtBefore: false)),
+          if (_filter.offerOnly) chip(context.l10n.ordersFilterOffer, _filter.copyWith(offerOnly: false)),
+          if (_filter.boughtBefore) chip(context.l10n.ordersFilterBoughtBefore, _filter.copyWith(boughtBefore: false)),
           if (_filter.sort != OrderSort.catalogue)
             chip(OrderFilter.sortLabel(_filter.sort), _filter.copyWith(sort: OrderSort.catalogue)),
         ],
@@ -512,7 +532,7 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
   Widget _list() {
     final rows = _visible(_filter);
     if (rows.isEmpty) {
-      return const EmptyState(icon: Icons.search_off, title: 'কোনো মিল পাওয়া যায়নি');
+      return EmptyState(icon: Icons.search_off, title: context.l10n.ordersNewNoMatch);
     }
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -527,11 +547,12 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
     final free = _free[product.id] ?? 0;
     final rate = product.salePrice;
     final offer = _offer[product.id];
+    final o = OrderInk.of(context);
 
     return Container(
       key: ValueKey('order-row-${product.id}'),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(color: OrderPalette.row, borderRadius: BorderRadius.circular(22)),
+      decoration: BoxDecoration(color: o.row, borderRadius: BorderRadius.circular(22)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -545,13 +566,13 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
               const SizedBox(width: 8),
               Text(
                 [
-                  if (qty > 0) '✓ ঝুড়িতে আছে',
-                  rate == null ? 'দর জানা নেই' : bnTaka(rate),
+                  if (qty > 0) context.l10n.ordersNewInCart,
+                  rate == null ? context.l10n.ordersNewNoRate : bnTaka(rate),
                 ].join(' · '),
                 style: TextStyle(
                   fontSize: qty > 0 ? 13 : 14,
                   fontWeight: qty > 0 ? FontWeight.w700 : FontWeight.w400,
-                  color: qty > 0 ? OrderPalette.inCart : OrderPalette.muted,
+                  color: qty > 0 ? o.inCart : o.muted,
                 ),
               ),
             ],
@@ -568,35 +589,45 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
                 flex: 3,
                 child: Column(
                   children: [
+                    // ⓘ −, অঙ্ক আর + — প্রতিটা আঙুলের জায়গা ৪৮ dp; সাদা বৃত্ত আগের মতো ৩৮ (ec, অ্যাপ এন্টারপ্রাইজ মান, ১৯ অক্টোবর ২০২৬)
                     Container(
                       padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(color: OrderPalette.pill, borderRadius: BorderRadius.circular(999)),
+                      decoration: BoxDecoration(color: o.pill, borderRadius: BorderRadius.circular(999)),
                       child: Row(
                         children: [
-                          _round('−', 'কমান', () => _setQty(product.id, (_qty[product.id] ?? 0) - 1),
+                          _round(Symbols.remove, context.l10n.ordersNewLess, () => _setQty(product.id, (_qty[product.id] ?? 0) - 1),
                               key: ValueKey('order-minus-${product.id}')),
+                          // ⓘ অন্তত ৪৮ উঁচু, বাঁধা নয় (আগে ৩৮); নকশার নিয়ম ০.৪.৩৮ §২
                           Expanded(
-                            child: InkWell(
-                              key: ValueKey('order-qty-${product.id}'),
-                              onTap: () => _openKeypad(product),
-                              child: SizedBox(
-                                height: 38,
-                                child: Center(
-                                  child: Text(bnQty(qty),
-                                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                            child: Semantics(
+                              button: true,
+                              label: context.l10n.ordersNewQty,
+                              value: qtyText(qty),
+                              onTapHint: context.l10n.ordersNewQtyHint,
+                              child: InkWell(
+                                key: ValueKey('order-qty-${product.id}'),
+                                onTap: () => _openKeypad(product),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(minHeight: 48),
+                                  child: Center(
+                                    child: ExcludeSemantics(
+                                      child: Text(qtyText(qty),
+                                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                          _round('+', 'বাড়ান', () => _setQty(product.id, (_qty[product.id] ?? 0) + 1),
+                          _round(Symbols.add, context.l10n.ordersNewMore, () => _setQty(product.id, (_qty[product.id] ?? 0) + 1),
                               key: ValueKey('order-plus-${product.id}')),
                         ],
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      qty > 0 && rate != null ? 'বিক্রি · ${bnTaka(rate * qty)}' : 'বিক্রি',
-                      style: const TextStyle(fontSize: 11, color: OrderPalette.muted),
+                      qty > 0 && rate != null ? context.l10n.ordersNewSaleAmount(bnTaka(rate * qty)) : context.l10n.ordersSale,
+                      style: TextStyle(fontSize: 11, color: o.muted),
                     ),
                   ],
                 ),
@@ -607,29 +638,29 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
                 child: Column(
                   children: [
                     Semantics(
-                      label: 'ফ্রি',
+                      label: context.l10n.ordersFree,
                       readOnly: true,
+                      // ⓘ উচ্চতা অন্তত ৫৬ (ঘটির সারির সমান), বাঁধা নয় — বড় অক্ষরে অঙ্ক কাটে না (নকশার নিয়ম ০.৪.৩৮ §২)
                       child: Container(
                         key: ValueKey('order-free-${product.id}'),
-                        height: 46,
+                        constraints: const BoxConstraints(minHeight: 56),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: free > 0 ? OrderPalette.free : Colors.white,
+                          color: free > 0 ? OrderPalette.free : o.blank,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                              color: free > 0 ? OrderPalette.freeBorder : const Color(0xFFD0D5DD), width: 1.5),
+                          border: Border.all(color: free > 0 ? OrderPalette.freeBorder : o.blankBorder, width: 1.5),
                         ),
-                        child: Text(bnQty(free),
+                        child: Text(qtyText(free),
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
-                              color: free > 0 ? OrderPalette.onFree : const Color(0xFF98A2B3),
+                              color: free > 0 ? OrderPalette.onFree : o.blankInk,
                             )),
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(free > 0 ? 'ফ্রি · নিজে বসেছে' : 'ফ্রি',
-                        style: const TextStyle(fontSize: 11, color: OrderPalette.muted)),
+                    Text(free > 0 ? context.l10n.ordersNewFreeAuto : context.l10n.ordersFree,
+                        style: TextStyle(fontSize: 11, color: o.muted)),
                   ],
                 ),
               ),
@@ -640,70 +671,89 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
     );
   }
 
-  Widget _round(String glyph, String label, VoidCallback onTap, {Key? key}) => Semantics(
-        button: true,
-        label: label,
-        child: Material(
-          color: Colors.white,
-          shape: const CircleBorder(),
-          child: InkWell(
-            key: key,
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            child: SizedBox(
-              width: 38,
-              height: 38,
-              child: Center(
-                child: Text(glyph, style: const TextStyle(fontSize: 20, color: OrderPalette.onPill)),
-              ),
+  // ⓘ − আর + বোতাম ৪৮×৪৮ (আগে ৩৮) — চাপার জায়গা অন্তত ৪৮dp (নকশার নিয়ম ০.৪.৩৮ §২); TalkBack কেবল "কমান"/"বাড়ান" বলে, চিহ্নটা নয়
+  // ⛔ − আর + আগে লেখা ছিল (fontSize 20): বড় লেখায় অক্ষর বেড়ে ৪৮-এর গোল বোতামের বাইরে যেত (new_order_200, ছবি-নিরীক্ষা,
+  // ২২ অক্টোবর ২০২৬)। এখন আইকন, ২৪dp — লেখার মাপে বাড়ে না, বোতামের বৃত্তের ভেতরেই থাকে; বোতামের মানে Semantics-এর label-এ
+  Widget _round(IconData icon, String label, VoidCallback onTap, {Key? key}) {
+    final o = OrderInk.of(context);
+    return Semantics(
+      button: true,
+      label: label,
+      child: Material(
+        color: o.blank,
+        shape: const CircleBorder(),
+        child: InkWell(
+          key: key,
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Center(
+              child: ExcludeSemantics(child: Icon(icon, size: 24, color: o.onPill)),
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 
-  Widget _bottomBar() => SafeArea(
-        top: false,
-        child: Container(
-          margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          padding: const EdgeInsets.fromLTRB(18, 12, 14, 12),
-          decoration: BoxDecoration(color: OrderPalette.ink, borderRadius: BorderRadius.circular(20)),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('বিক্রি ${bnQty(_pieces)} পিস · ফ্রি ${bnQty(_freePieces)}',
-                        key: const ValueKey('order-bar-pieces'),
-                        style: const TextStyle(fontSize: 13, color: Colors.white70)),
-                    Text(bnTaka(_total),
-                        key: const ValueKey('order-bar-total'),
-                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
-                  ],
-                ),
+  // ⭐ নিচের পট্টি উল্টো রঙে — [OrderInk.bar]: আলোতে মালিকের নমুনার গাঢ় পট্টি হুবহু, অন্ধকারে থিমের inverseSurface
+  // (নকশার নিয়ম ০.৪.৩৮ §১)
+  Widget _bottomBar() {
+    final o = OrderInk.of(context);
+    return SafeArea(
+      top: false,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        padding: const EdgeInsets.fromLTRB(18, 12, 14, 12),
+        decoration: BoxDecoration(color: o.bar, borderRadius: BorderRadius.circular(20)),
+        // ⓘ জায়গা না হলে "পাঠান" মোটের নিচে নামে — বড় লেখায় মোট সরু ঘরে চেপে লম্বা হয় না (ec, অ্যাপ এন্টারপ্রাইজ মান,
+        // ১৯ অক্টোবর ২০২৬)। ⛔ ২০০% লেখায় আগে পট্টিটা পর্দার অর্ধেক খেত, পণ্যের তালিকা প্রায় ঢেকে যেত।
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(context.l10n.ordersNewBarPieces(qtyText(_pieces), qtyText(_freePieces)),
+                      key: const ValueKey('order-bar-pieces'),
+                      style: TextStyle(fontSize: 13, color: o.onBarSoft)),
+                  Text(bnTaka(_total),
+                      key: const ValueKey('order-bar-total'),
+                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: o.onBar)),
+                ],
               ),
-              SizedBox(
-                height: 52,
-                child: FilledButton.icon(
-                  key: const ValueKey('order-send'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: OrderPalette.brand,
-                    disabledBackgroundColor: const Color(0xFF4A4D55),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
-                  ),
-                  onPressed: _qty.isEmpty || _submitting ? null : _send,
-                  icon: _submitting
-                      ? const SizedBox(
-                          width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Icon(Icons.send),
-                  label: const Text('পাঠান'),
-                ),
+            ),
+            // ⓘ অন্তত ৫২ উঁচু, বাঁধা নয় (নকশার নিয়ম ০.৪.৩৮ §২)
+            FilledButton.icon(
+              key: const ValueKey('order-send'),
+              style: FilledButton.styleFrom(
+                backgroundColor: o.brand,
+                foregroundColor: o.onBrand,
+                disabledBackgroundColor: o.barDisabled,
+                minimumSize: const Size(48, 52),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
               ),
-            ],
-          ),
+              onPressed: _qty.isEmpty || _submitting ? null : _send,
+              icon: _submitting
+                  ? SizedBox(
+                      width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: o.onBrand))
+                  : const Icon(Icons.send),
+              label: Text(context.l10n.ordersNewSend),
+            ),
+          ],
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// The barcode box — owns its controller, so the field outlives the
@@ -726,18 +776,18 @@ class _BarcodeDialogState extends State<_BarcodeDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('বারকোড'),
+        title: Text(context.l10n.ordersNewBarcodeTitle),
         content: TextField(
           key: const ValueKey('barcode-field'),
           controller: _controller,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'স্ক্যান করুন বা লিখুন'),
+          decoration: InputDecoration(hintText: context.l10n.ordersNewBarcodeHint),
           onSubmitted: (value) => Navigator.of(context).pop(value),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('বাতিল')),
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l10n.commonCancel)),
           FilledButton(
-              onPressed: () => Navigator.of(context).pop(_controller.text), child: const Text('খুঁজুন')),
+              onPressed: () => Navigator.of(context).pop(_controller.text), child: Text(context.l10n.ordersSearch)),
         ],
       );
 }
@@ -796,17 +846,25 @@ class DueNotice extends StatelessWidget {
     // — tolerable while it is only being displayed, not while it is the basis
     // of a sentence telling somebody they are over a limit.
     final syncedAt = CustomerDueRecord.syncedAt(customerId);
+    // ⭐ পট আর লেখা জোড়ায় জোড়ায় — সীমা পার: লাল পটে লাল; বকেয়া: হলুদ পটে নিজের গাঢ় হলুদ; বাকি: context.palette-এর
+    // মলিন পট আর লেখা — কোনো পটে উল্টো মোডের লেখা বসে না (নকশার নিয়ম ০.৪.৩৮ §১)
+    final fill = willCross
+        ? context.palette.dangerSurface
+        : owes
+            ? context.palette.warningSurface
+            : context.palette.surfaceMuted;
+    final ink = willCross
+        ? context.palette.danger
+        : owes
+            ? context.palette.warning
+            : context.palette.onSurfaceMuted;
 
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.sm),
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.sm),
         decoration: BoxDecoration(
-          color: willCross
-              ? AppColors.dangerSurface
-              : owes
-                  ? AppColors.warningSurface
-                  : AppColors.surfaceMuted,
+          color: fill,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
@@ -818,11 +876,7 @@ class DueNotice extends StatelessWidget {
                         ? Icons.account_balance_wallet_outlined
                         : Icons.check,
                 size: 18,
-                color: willCross
-                    ? AppColors.danger
-                    : owes
-                        ? AppColors.warning
-                        : AppColors.onSurfaceMuted),
+                color: ink),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Column(
@@ -834,20 +888,19 @@ class DueNotice extends StatelessWidget {
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
-                      color:
-                          owes ? AppColors.warning : AppColors.onSurfaceMuted,
+                      color: ink,
                     ),
                   ),
                   if (due.hasCreditLimit || due.creditDays > 0)
                     Text(
                       [
                         if (due.hasCreditLimit)
-                          'সীমা ${Money.taka(due.creditLimit)}',
+                          context.l10n.ordersNewDueLimit(Money.taka(due.creditLimit)),
                         if (due.hasCreditLimit && headroom > 0)
-                          'বাকি ${Money.taka(headroom)}',
-                        if (due.creditDays > 0) '${due.creditDays} দিন',
+                          context.l10n.ordersNewDueHeadroom(Money.taka(headroom)),
+                        if (due.creditDays > 0) context.l10n.ordersNewDueDays(due.creditDays),
                       ].join(' · '),
-                      style: Theme.of(context).textTheme.bodySmall,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: ink),
                     ),
                   if (willCross)
                     Padding(
@@ -858,22 +911,19 @@ class DueNotice extends StatelessWidget {
                             // adds anything — a different sentence, because
                             // "over by" against a negative headroom reads as
                             // though the cart caused it.
-                            ? 'সীমা আগেই পেরিয়ে আছে — এই অর্ডারে '
-                                '${Money.taka(orderTotal)} যোগ হবে।'
-                            : 'এই অর্ডারে সীমা ${Money.taka(overBy)} '
-                                'ছাড়িয়ে যাবে।',
-                        style: const TextStyle(
+                            ? context.l10n.ordersNewOverAlready(Money.taka(orderTotal))
+                            : context.l10n.ordersNewOverBy(Money.taka(overBy)),
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.danger,
+                          color: ink,
                         ),
                       ),
                     ),
                   if (willCross && syncedAt != null)
                     Text(
-                      'বকেয়ার তথ্য সিঙ্ক ${DateFormat('dd/MM/yyyy hh:mm a').format(syncedAt)}',
-                      style: const TextStyle(
-                          fontSize: 11, color: AppColors.onSurfaceMuted),
+                      context.l10n.ordersNewDueSynced(stampText(syncedAt)),
+                      style: TextStyle(fontSize: 11, color: ink),
                     ),
                 ],
               ),
@@ -905,14 +955,18 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
         widget.items.where((customer) => customer.matches(_query)).toList();
 
     return _PickerScaffold(
-      hint: 'গ্রাহক বাছুন',
+      hint: context.l10n.ordersNewPickCustomer,
       onQueryChanged: (value) => setState(() => _query = value),
       itemCount: filtered.length,
       itemBuilder: (context, index) {
         final customer = filtered[index];
         final due = CustomerDueRecord.forCustomer(customer.id);
+        final cs = Theme.of(context).colorScheme;
+        // ⓘ তালিকার সারি অন্তত ৭২dp, রং থিম থেকে (নকশার নিয়ম ০.৪.৩৮ §১, §২)
         return ListTile(
-          title: Text(customer.label),
+          minTileHeight: 72,
+          // ⭐ "নাম · পয়েন্ট · শাখা" এক লাইনে, লম্বা হলে "…" আর ছুঁয়ে ধরলে পুরোটা ([CustomerLine])
+          title: CustomerLine(customer.label),
           subtitle: customer.phone == null ? null : Text(customer.phone!),
           trailing: due == null
               ? null
@@ -921,9 +975,7 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: due.outstanding > 0
-                        ? AppColors.danger
-                        : AppColors.onSurfaceMuted,
+                    color: due.outstanding > 0 ? cs.error : context.palette.onSurfaceMuted,
                   ),
                 ),
           onTap: () => Navigator.of(context).pop(customer),
@@ -967,8 +1019,8 @@ class _PickerScaffold extends StatelessWidget {
           ),
           Expanded(
             child: itemCount == 0
-                ? const EmptyState(
-                    icon: Icons.search_off, title: 'কোনো মিল পাওয়া যায়নি')
+                ? EmptyState(
+                    icon: Icons.search_off, title: context.l10n.ordersNewNoMatch)
                 : ListView.builder(
                     controller: scrollController,
                     itemCount: itemCount,

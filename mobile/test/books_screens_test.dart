@@ -1,7 +1,9 @@
+import 'package:abos_mobile/core/widgets/customer_line.dart';
 import 'package:abos_mobile/core/auth/auth_user.dart';
 import 'package:abos_mobile/core/books/books_api.dart';
 import 'package:abos_mobile/core/menu/menu_repository.dart';
 import 'package:abos_mobile/core/menu/module_gate.dart';
+import 'package:abos_mobile/core/orders/paper_total.dart';
 import 'package:abos_mobile/features/books/money_in_screens.dart';
 import 'package:abos_mobile/features/books/principal_screens.dart';
 import 'package:abos_mobile/features/books/purchase_screens.dart';
@@ -59,7 +61,7 @@ class _FakeBooks implements BooksApi {
       );
 
   @override
-  Future<(List<PrincipalRow>, int?)> principals(
+  Future<(List<PrincipalRow>, int?, PaperTotal?)> principals(
       {String? q, int page = 1}) async {
     asked.add({'principals': q});
     return (
@@ -71,7 +73,8 @@ class _FakeBooks implements BooksApi {
             lastPurchaseOn: '2026-10-01'),
         PrincipalRow(id: 'p2', name: 'Akij', balance: -2500),
       ],
-      null
+      null,
+      null,
     );
   }
 
@@ -168,11 +171,15 @@ void main() {
 
     expect(api.asked.first, containsPair('from', '2026-10-01'));
     expect(api.asked.first, containsPair('to', '2026-10-06'));
-    expect(find.text('৳4,000'), findsOneWidget,
+    // ⭐ নকশা ৩-এর নিচের পট্টি (১৯ অক্টোবর ২০২৬): "এই পাতা" আর "সর্বমোট" — এখানে দুটোই ৳4,000.00, সর্বমোট সার্ভারের গোটা ছাঁকনির
+    expect(find.text('৳4,000.00'), findsNWidgets(2),
         reason: 'মোট সার্ভারের গোটা ছাঁকনির');
-    expect(find.text('· 2 টি'), findsOneWidget);
-    expect(find.textContaining('RCV-0001 · 05/10/2026 · চেক'), findsOneWidget);
-    expect(find.textContaining('RCV-0002 · 06/10/2026 · নগদ'), findsOneWidget);
+    expect(find.text('সর্বমোট · 2টি'), findsOneWidget);
+    // ⓘ ০.৪.৪১ নমুনা: প্রথম লাইনে "নম্বর · নাম", নিচে তারিখ · পদ্ধতি
+    expect(find.byWidgetPredicate((w) => w is NumberAndName && w.number == 'RCV-0001' && w.name == 'করিম ট্রেডার্স'), findsOneWidget);
+    expect(find.textContaining('05/10/2026 · চেক'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is NumberAndName && w.number == 'RCV-0002' && w.name == 'রহিম স্টোর'), findsOneWidget);
+    expect(find.textContaining('06/10/2026 · নগদ'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('method-cash')));
     await tester.pumpAndSettle();
@@ -196,7 +203,21 @@ void main() {
 
     expect(find.text('CHQ-7781'), findsOneWidget);
     expect(find.text('S-0041'), findsOneWidget);
-    expect(find.text('৳2,000'), findsOneWidget);
+    expect(find.text('৳2,000.00'), findsOneWidget);
+  });
+
+  // ⭐ আদায়ের তালিকাতেও "অ্যাকশন ▾" (নমুনা v4; মালিক, ৮ নভেম্বর ২০২৬: অ্যাপের সব তালিকা) — দেখুন আর ছাপা ও পাঠানো; পাকা আদায় বদলায় না
+  testWidgets('every money-in row carries "Actions ▾": view opens the receipt, print & send is there, no work', (tester) async {
+    await _pump(tester, MoneyInListScreen(api: _FakeBooks(), today: _today));
+    for (final no in ['RCV-0001', 'RCV-0002']) {
+      expect(find.byKey(ValueKey('row-actions-$no')), findsOneWidget, reason: '⛔ $no-এর সারিতে "অ্যাকশন ▾" নেই');
+    }
+    await tester.tap(find.byKey(const ValueKey('row-actions-RCV-0001')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('row-action-print')), findsOneWidget, reason: '⛔ শিটে ছাপা ও পাঠানো নেই');
+    await tester.tap(find.byKey(const ValueKey('row-action-view')));
+    await tester.pumpAndSettle();
+    expect(find.text('CHQ-7781'), findsOneWidget, reason: '⛔ "দেখুন" RCV-0001-এর রসিদ খোলেনি');
   });
 
   testWidgets(
@@ -204,8 +225,8 @@ void main() {
       (tester) async {
     await _pump(tester, PrincipalListScreen(api: _FakeBooks()));
 
-    expect(find.text('দিতে হবে: ৳1,156,172.16'), findsOneWidget);
-    expect(find.text('পাব: ৳2,500'), findsOneWidget,
+    expect(find.text('দিতে হবে: ৳11,56,172.16'), findsOneWidget);
+    expect(find.text('পাব: ৳2,500.00'), findsOneWidget,
         reason: '⛔ ঋণাত্মক জের খালি বিয়োগে');
     expect(find.text('শেষ ক্রয়: 01/10/2026'), findsOneWidget);
     expect(find.text('এখনো কোনো ক্রয় নেই'), findsOneWidget);
@@ -214,7 +235,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Star Line Food Products'), findsOneWidget);
     expect(find.text('01/10/2026 · PB-0009'), findsOneWidget);
-    expect(find.text('+৳50,000'), findsOneWidget);
+    expect(find.text('+৳50,000.00'), findsOneWidget);
   });
 
   testWidgets(
@@ -224,7 +245,7 @@ void main() {
     await _pump(tester, PurchaseListScreen(api: api, today: _today));
 
     expect(
-        find.textContaining('পরিশোধিত ৳20,000 · বাকি ৳30,000'), findsOneWidget);
+        find.textContaining('পরিশোধিত ৳20,000.00 · বাকি ৳30,000.00'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('purchase-principal')));
     await tester.pumpAndSettle();
@@ -252,13 +273,15 @@ void main() {
     await _pump(tester, PurchaseScreen(kind: 'bill', id: 'b1', api: api));
     expect(find.textContaining('দর'), findsNothing,
         reason: '⛔ খরচের চাবি ছাড়া কেনা দর');
+    // ⭐ ছাপার বোতাম — নরমাল বা থার্মাল (১৪ অক্টোবর ২০২৬)
+    expect(find.byKey(const ValueKey('purchase-print')), findsOneWidget);
 
     api.withCost = true;
     await _pump(tester, PurchaseScreen(kind: 'bill', id: 'b1', api: api));
-    expect(find.textContaining('দর ৳500'), findsOneWidget);
+    expect(find.textContaining('দর ৳500.00'), findsOneWidget);
   });
 
-  test('a purchase row the server sent without its money reads as no money, not ৳0', () {
+  test('a purchase row the server sent without its money reads as no money, not ৳0.00', () {
     final row = PurchaseRow.fromJson(const {'kind': 'bill', 'id': 'b1', 'no': 'PB-0009', 'principal': 'Star Line'});
     expect(row.total, isNull);
     expect(row.paid, isNull);
@@ -271,7 +294,7 @@ void main() {
     final api = _FakeBooks()..withMoney = false;
     await _pump(tester, PurchaseListScreen(api: api, today: _today));
     expect(find.textContaining('৳'), findsNothing,
-        reason: '⛔ চাবি ছাড়া অঙ্ক দেখাল — নাকি ৳০?');
+        reason: '⛔ চাবি ছাড়া অঙ্ক দেখাল — নাকি ৳০.০০?');
     expect(find.text('—'), findsOneWidget);
 
     await _pump(tester, PurchaseScreen(kind: 'bill', id: 'b1', api: api));

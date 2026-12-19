@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 
 import '../api_client/api_client.dart';
 import '../api_client/network_errors.dart';
+import '../launcher_widgets/hub/widget_hub.dart';
+import '../locale/app_locale.dart';
 import '../launcher_widgets/launcher_widget_refresh.dart';
 import '../sync_engine/reference_cache.dart';
 import '../sync_engine/reference_sync.dart';
@@ -58,12 +60,14 @@ class WorkspaceSwitcher {
     void Function()? forgetLastFailure,
     Future<void> Function()? syncAll,
     Future<void> Function()? refreshWidgets,
+    Future<void> Function()? clearWidgets,
     int Function()? pendingCount,
   })  : _post = post ?? _postToServer,
         _clearCache = clearCache ?? ReferenceCache.instance.clearAll,
         _forgetLastFailure = forgetLastFailure ?? ReferenceSync.forgetLastFailure,
         _syncAll = syncAll ?? _pullEverything,
-        _refreshWidgets = refreshWidgets ?? LauncherWidgetRefresh.refresh,
+        _refreshWidgets = refreshWidgets ?? _refreshAllWidgets,
+        _clearWidgets = clearWidgets ?? WidgetHub.clear,
         _pendingCount = pendingCount ?? (() => SyncEngine.instance.pendingCount);
 
   /// "সব শাখা" — the web header's own word for it, sent as-is.
@@ -74,6 +78,13 @@ class WorkspaceSwitcher {
   final void Function() _forgetLastFailure;
   final Future<void> Function() _syncAll;
   final Future<void> Function() _refreshWidgets;
+  final Future<void> Function() _clearWidgets;
+
+  /// পুরনো দুই উইজেট আর নতুনগুলো ([WidgetHub])
+  static Future<void> _refreshAllWidgets() async {
+    await LauncherWidgetRefresh.refresh();
+    await WidgetHub.refresh();
+  }
   final int Function() _pendingCount;
 
   /// Moves this session to [companyPublicId] and [branch] (a branch
@@ -90,11 +101,7 @@ class WorkspaceSwitcher {
     final movesWork = companyPublicId != currentCompanyPublicId || branch != allBranches;
     final pending = _pendingCount();
     if (movesWork && pending > 0) {
-      throw WorkspaceFailure(
-        'এই ফোনে $pending টি অর্ডার এখনো পাঠানো হয়নি। আগে ওগুলো পাঠান '
-        '(সিঙ্কের অবস্থা দেখুন), তারপর কোম্পানি বা শাখা বদলান — নইলে ওগুলো '
-        'নতুন জায়গার নামে বসবে।',
-      );
+      throw WorkspaceFailure(AppLocale.l10n.workspacePendingOrders(pending));
     }
 
     final Map<String, dynamic> body;
@@ -108,6 +115,9 @@ class WorkspaceSwitcher {
     if (companyChanged) {
       await _clearCache();
       _forgetLastFailure();
+      // ⛔ আগের কোম্পানির উইজেট-নথি নতুন কোম্পানিতে নয় — নেট না থাকলেও ([WidgetHub.clear]; কখনো ছোড়ে না;
+      // অপেক্ষা নয় — পরের গোল নিজেই মোছা শেষ হওয়ার অপেক্ষা করে)
+      unawaited(_clearWidgets());
       // Not awaited: the picker closes now and the lists fill as they come.
       unawaited(_syncAll().catchError((Object error) {
         debugPrint('ABOS workspace: full sync after company change failed ($error)');
@@ -126,12 +136,11 @@ class WorkspaceSwitcher {
     final status = error.response?.statusCode;
     return errorMessageFor(
       error,
-      whenAbsent: 'সার্ভার এখনো অ্যাপ থেকে কোম্পানি বদলানো চেনে না। '
-          'সার্ভার হালনাগাদ হলে পারবেন; ততক্ষণ ওয়েব থেকে বদলান।',
+      whenAbsent: AppLocale.l10n.workspaceServerTooOld,
       fallback: switch (status) {
-        403 => 'এই কোম্পানিতে ঢোকার অনুমতি আপনার নেই।',
-        422 => 'এই শাখায় যাওয়া গেল না — শাখাটা আপনার নাগালে নেই, বা এই কোম্পানির নয়।',
-        _ => 'বদলানো গেল না। কিছুক্ষণ পর আবার চেষ্টা করুন।',
+        403 => AppLocale.l10n.workspaceNoCompanyAccess,
+        422 => AppLocale.l10n.workspaceBranchOutOfReach,
+        _ => AppLocale.l10n.workspaceSwitchFailed,
       },
     );
   }

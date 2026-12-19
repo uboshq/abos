@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../locale/app_locale.dart';
 import '../widgets/empty_state.dart';
 import 'menu_item.dart';
+import '../navigation/top_bar/abos_screen_bar.dart';
 
 /// Which modules this company has switched on for the phone — `GET /me`'s
 /// `phoneModules`, set by the home screen each time `/me` answers (and from
@@ -46,9 +48,13 @@ class ModuleGate {
     'delivery-orders': 'sales',
     'counter': 'sales',
     'collections': 'sales',
+    'deposit-report': 'sales',
     'deliveries': 'sales',
     'loading': 'sales',
     'principals': 'purchase',
+    // ⭐ প্রিন্সিপালের কমিশন — সার্ভারের দরজা ফোনের ক্রয়ের সুইচ দেখে (৪০৩ `module_off`), প্রিন্সিপালের তালিকার মতোই
+    // (cb, ২০ অক্টোবর ২০২৬); মেনুর ঘর সরবরাহকারীতে ([NavCatalog])
+    'principal-commission': 'purchase',
     'purchases': 'purchase',
     'today': 'sales',
     'products': 'inventory',
@@ -60,12 +66,12 @@ class ModuleGate {
     'hand-loans': 'finance',
     'documents': 'documents',
     'offers': 'promotion',
-    // ⭐ সেলস ইন্টেলিজেন্স — SR-এর এন্ট্রি (নমুনা v4-এর পর্দা ২২, ৫ ডিসেম্বর ২০২৬)
-    'si-entries': 'sales_intel',
     'leave': 'hr',
     'payslips': 'hr',
     // ── ⭐ ১৩ অক্টোবর ২০২৬ — নোটিশ বোর্ড কোনো মডিউলের নয় (কোরের, সবার), তাই এখানে নেই ──
     'owner-centre': 'executive',
+    // ⭐ কোপাইলট (১১ নভেম্বর ২০২৬)
+    'copilot': 'assistant',
     // ⭐ বিক্রয় বিল আর চালান (মালিক, ১৩ অক্টোবর ২০২৬)
     'invoices': 'sales',
     'challans': 'sales',
@@ -73,10 +79,8 @@ class ModuleGate {
   };
 
   /// The message a switched-off screen shows — the owner's own words.
-  static const String offTitle = 'এই অংশটা এখন বন্ধ';
-  static const String offMessage =
-      'আপনার কোম্পানি অ্যাপে এই অংশটা বন্ধ রেখেছে। দরকার হলে প্রশাসককে '
-      'বলুন কন্ট্রোল প্যানেলের "মোবাইল অ্যাপ" ট্যাব থেকে চালু করতে।';
+  static String get offTitle => AppLocale.l10n.moduleGateOffTitle;
+  static String get offMessage => AppLocale.l10n.moduleGateOffMessage;
 
   /// Whether the screen at [appPath] may open, given [on].
   static bool allows(Set<String>? on, String appPath) {
@@ -107,8 +111,8 @@ class ModuleGateView extends ConsumerWidget {
     final on = ref.watch(phoneModulesProvider);
     if (ModuleGate.allows(on, path)) return child;
     return Scaffold(
-      appBar: AppBar(title: const Text(ModuleGate.offTitle)),
-      body: const EmptyState(
+      appBar: AbosScreenBar(title: ModuleGate.offTitle),
+      body: EmptyState(
         icon: Icons.block_outlined,
         title: ModuleGate.offTitle,
         message: ModuleGate.offMessage,

@@ -1,35 +1,111 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import '../../core/navigation/top_bar/abos_screen_bar.dart';
+import '../../core/records/money.dart';
 
 import '../../core/navigation/recent_papers.dart';
 import '../../core/api_client/network_errors.dart';
 import '../../core/api_client/once_key.dart';
+import '../../core/locale/l10n.dart';
 import '../../core/orders/delivery_order_api.dart';
 import '../../core/records/customer_record.dart';
 import '../../core/records/product_record.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
+import '../home/nav_bottom_bar.dart' show ActionBottomBar, BarFab;
+import '../printing/document_actions_sheet.dart';
+import '../printing/row_actions.dart';
+import '../../core/widgets/app_status_pill.dart';
+import '../../core/widgets/customer_line.dart';
+import '../../core/widgets/design_list_row.dart';
+import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/row_icon.dart';
+import '../../core/widgets/shown_rows.dart';
+import '../books/books_widgets.dart' show MoreButton;
+import '../../core/widgets/state_views.dart';
+import '../../core/widgets/totals_bar.dart';
+import '../../core/widgets/unsaved_guard.dart';
 
 /// ডেলিভারি অর্ডার (DO) — তালিকা, নতুন DO, আর একটা DO-র পাতা (0.4.8, মালিকের বিক্রয়-ধারা §২ক-খ)।
 ///
 /// <p>ⓘ মালিকের নিয়ম: এক লাইনে এক জিনিস, টেবিল নয়। দাম পণ্যের — ফোনে দামের ঘর নেই। সুপারভাইজার এই পাতাতেই
 /// পরিমাণ কমিয়ে সই দেন; সইটা অনুমোদন-বাক্সের একই দরজায় যায়।
-final _taka = NumberFormat.decimalPattern('en_IN');
 
 String _qty(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
 /// ⭐ কাগজের নাম — কোম্পানি বিক্রয় আদেশে চলে গেলে একই পর্দা "আদেশ" বলে (DO+SO মেশানো, ধাপ ১০)।
-String _paper(DeliveryOrderApi api) => api.forOrders ? 'আদেশ' : 'DO';
+/// ⓘ ARB-এর select-এর চাবি: `order` (বিক্রয় আদেশ) বা `do`
+String _kind(DeliveryOrderApi api) => api.forOrders ? 'order' : 'do';
 
-String _title(DeliveryOrderApi api) => api.forOrders ? 'বিক্রয় আদেশ' : 'ডেলিভারি অর্ডার';
+String _title(BuildContext context, DeliveryOrderApi api) => context.l10n.deliveryOrdersTitle(_kind(api));
+
+/// ⭐ অবস্থার রঙের মানে — চিপের একই চার রং ([AppStatusPill]); না চিনলে নীল "চলছে"
+AppStatusKind orderStatusKind(String status) => switch (status) {
+      'draft' => AppStatusKind.neutral,
+      'rejected' || 'cancelled' || 'credit_held' || 'accounts_held' => AppStatusKind.danger,
+      'invoiced' || 'closed' || 'delivered' || 'confirmed' || 'supervisor_approved' || 'accounts_approved' => AppStatusKind.success,
+      'submitted' || 'supervisor_pending' || 'depot_check' || 'pending' => AppStatusKind.warning,
+      _ => AppStatusKind.pending,
+    };
+
+/// ⭐ নকশা ৩-এর তালিকার সারি (মোবাইলের নকশা ৩, পাতা ৩; a4-এর নিয়ম §৪, ১৯ অক্টোবর ২০২৬) — বাঁয়ে [RowIcon], প্রথম লাইনে
+/// গ্রাহক "নাম · পয়েন্ট · শাখা" ([CustomerLine], 16 w600), দ্বিতীয় লাইনে কাগজের নম্বর · তারিখ/ধরন (13, মলিন), ডানে টাকা
+/// ([Money.taka], 15 w700) আর অবস্থার চিপ। পুরো সারিতে চাপলে খোলে।
+///
+/// <p>ⓘ নম্বর নিজের আলাদা লেখা ([numberKey]) — খোঁজা আর পড়া দুটোই নম্বর ধরে। ⓘ সারি অন্তত ৭২dp, উচ্চতা বাঁধা নয়: ২০০%
+/// অক্ষরে ডানের টাকা আর চিপ নিজের ভাগে ভাঙে, ছাপিয়ে যায় না (নিয়ম §২)।
+class PaperListRow extends StatelessWidget {
+  const PaperListRow({
+    super.key,
+    required this.icon,
+    required this.party,
+    required this.number,
+    this.tone,
+    this.detail,
+    this.amount,
+    this.pill,
+    this.below,
+    this.numberKey,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final Color? tone;
+
+  /// গ্রাহক — সবসময় "নাম · পয়েন্ট · শাখা" ([withPoint] বা `CustomerRecord.label`); ⛔ খালি নাম নয় (মালিকের স্থায়ী নিয়ম)
+  final String party;
+  final String number;
+  final String? detail;
+  final num? amount;
+  final Widget? pill;
+  final Widget? below;
+  final Key? numberKey;
+  final VoidCallback? onTap;
+
+  /// ⭐ একটাই সারি অ্যাপজুড়ে — a4-এর [DesignListRow] (২০ অক্টোবর ২০২৬); এখানে কেবল "নম্বর · বিবরণ" জোড়া হয়
+  @override
+  Widget build(BuildContext context) => DesignListRow(
+        icon: icon,
+        tone: tone,
+        name: party,
+        second: (detail == null || detail!.isEmpty) ? number : '$number · $detail',
+        secondKey: numberKey,
+        amount: amount,
+        pill: pill,
+        below: below,
+        onTap: onTap,
+      );
+}
 
 class DeliveryOrderListScreen extends StatefulWidget {
-  const DeliveryOrderListScreen({super.key, this.api = const ServerDeliveryOrderApi(), this.canWrite = true});
+  const DeliveryOrderListScreen({super.key, this.api = const ServerDeliveryOrderApi(), this.canWrite = true, this.title});
 
   final DeliveryOrderApi api;
 
   /// `sales.do.create` (আদেশে `sales.order.create`) — না থাকলে "নতুন" বোতাম নেই।
   final bool canWrite;
+
+  /// মেনুর নিজের নাম (যেমন "অপেক্ষমাণ অর্ডার") — না দিলে "ডেলিভারি অর্ডার"/"বিক্রয় আদেশ"
+  final String? title;
 
   @override
   State<DeliveryOrderListScreen> createState() => _DeliveryOrderListScreenState();
@@ -38,6 +114,10 @@ class DeliveryOrderListScreen extends StatefulWidget {
 class _DeliveryOrderListScreenState extends State<DeliveryOrderListScreen> {
   bool _awaitingMe = false;
   List<DeliveryOrder>? _rows;
+  PaperTotal? _total;
+
+  /// সার্ভারের পরের পাতা — null মানে শেষ
+  int? _next;
   bool _busy = false;
   String? _error;
 
@@ -47,19 +127,25 @@ class _DeliveryOrderListScreenState extends State<DeliveryOrderListScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  /// [more] — "আরও দেখুন": পরের পাতা এনে আগের সারির পিছনে জোড়ে; নাহলে প্রথম পাতা থেকে নতুন করে
+  Future<void> _load({bool more = false}) async {
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final rows = await widget.api.list(awaitingMe: _awaitingMe);
-      if (mounted) setState(() => _rows = rows);
+      final (rows, total, next) = await widget.api.list(awaitingMe: _awaitingMe, page: more ? (_next ?? 1) : 1);
+      if (mounted) {
+        setState(() {
+          _rows = [if (more) ...?_rows, ...rows];
+          _total = total;
+          _next = next;
+        });
+      }
     } catch (e) {
       if (mounted) {
-        setState(() => _error = errorMessageFor(e,
-            fallback: 'তালিকা আনা গেল না। নিচে টেনে আবার চেষ্টা করুন।',
-            whenAbsent: 'সার্ভারে ${_title(widget.api)} এখনো আসেনি — অফিসে জানান।'));
+        setState(() => _error =
+            errorMessageFor(e, fallback: context.l10n.deliveryOrdersListLoadFailed, whenAbsent: context.l10n.deliveryOrdersNotOnServer(_kind(widget.api))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -85,24 +171,45 @@ class _DeliveryOrderListScreenState extends State<DeliveryOrderListScreen> {
   @override
   Widget build(BuildContext context) {
     final rows = _rows ?? const <DeliveryOrder>[];
+    final total = _total;
+    // ⭐ এই পাতার মোট — দেখানো সব সারি, "আরও দেখুন"-এর সব পাতা মিলে ([ShownRows], অ্যাপজুড়ে এক মানে); প্রত্যাখ্যাত আর
+    // বাতিল সারিতে থাকে, মোটে নয় (সার্ভারের `DeliveryOrderStatus::UNCOUNTED`, [PaperTotal.counts])
+    final page = ShownRows.of(rows, (o) => o.total, counts: (o) => PaperTotal.counts(o.status));
+    // ⭐ দেখানো প্রত্যাখ্যাত আদেশ — মোটে নেই, নিজের আলাদা লাইনে (fe-র নিয়ম, ২৪ অক্টোবর ২০২৬)
+    final rejectedRows = ShownRows.of(rows.where((o) => o.status == 'rejected'), (o) => o.total);
     return Scaffold(
-      appBar: AppBar(title: Text(_title(widget.api))),
-      floatingActionButton: widget.canWrite
-          ? FloatingActionButton.extended(
-              key: const ValueKey('do-new'),
-              onPressed: _new,
-              icon: const Icon(Icons.add),
-              label: Text('নতুন ${_paper(widget.api)}'),
-            )
-          : null,
+      appBar: AbosScreenBar(title: widget.title ?? _title(context, widget.api), module: context.l10n.deliveryOrdersModule),
+      // ⭐ নিচে স্থির পট্টি — "এই পাতা" হাতে আসা সারির, "সর্বমোট" সার্ভারের পুরো ছাঁকা তালিকার (মালিক, ১৭ অক্টোবর ২০২৬;
+      // নকশা ৩, পাতা ৩)। ⓘ পুরনো সার্ভার মোট না পাঠালে পট্টিই নেই — পাতার যোগফলকে সর্বমোট বলা মিথ্যা হত।
+      // ⭐ "＋ নতুন" একই বারে মোটের পাশে ([ActionBottomBar]) — তালিকার ওপরে ভাসে না
+      bottomNavigationBar: ActionBottomBar.maybe(
+          totals: total != null && rows.isNotEmpty
+              ? TotalsBar(
+                  pageCount: page.count,
+                  pageSum: page.sum,
+                  allCount: total.count,
+                  allSum: total.sum,
+                  // ⓘ ডেস্কে তারিখের ছাঁকনি নেই (সার্ভারও তারিখে ছাঁকে না) — সব তারিখ
+                  period: const TotalsPeriod.allDates(),
+                  rejectedCount: rejectedRows.count,
+                  rejectedSum: rejectedRows.sum)
+              : null,
+          action: widget.canWrite
+              ? BarFab(
+                  key: const ValueKey('do-new'),
+                  onPressed: _new,
+                  label: context.l10n.deliveryOrdersNew(_kind(widget.api)),
+                )
+              : null),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
             Wrap(spacing: AppSpacing.xs, children: [
               ChoiceChip(
-                label: const Text('সব'),
+                label: Text(context.l10n.deliveryOrdersFilterAll),
                 selected: !_awaitingMe,
                 onSelected: (_) {
                   setState(() => _awaitingMe = false);
@@ -111,7 +218,7 @@ class _DeliveryOrderListScreenState extends State<DeliveryOrderListScreen> {
               ),
               ChoiceChip(
                 key: const ValueKey('do-awaiting-me'),
-                label: const Text('আমার সইয়ের অপেক্ষায়'),
+                label: Text(context.l10n.deliveryOrdersFilterMine),
                 selected: _awaitingMe,
                 onSelected: (_) {
                   setState(() => _awaitingMe = true);
@@ -120,30 +227,59 @@ class _DeliveryOrderListScreenState extends State<DeliveryOrderListScreen> {
               ),
             ]),
             const SizedBox(height: AppSpacing.sm),
-            if (_busy) const LinearProgressIndicator(),
-            if (_error != null) _ErrorCard(_error!),
-            if (_rows != null && rows.isEmpty && !_busy)
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Text('কোনো ${_paper(widget.api)} নেই।', textAlign: TextAlign.center),
+            // ⭐ তিন অবস্থা (নকশা ৩, পাতা ৮–১০): প্রথম আনায় খসড়া সারি, ভুলে "আবার চেষ্টা করুন", খালিতে "নতুন …"
+            if (_busy && _rows == null && _error == null) const LoadingSkeleton(),
+            if (_busy && _rows != null) const LinearProgressIndicator(),
+            if (_error != null) ErrorState(key: const ValueKey('do-error'), message: _error!, onRetry: _busy ? null : _load),
+            if (_rows != null && rows.isEmpty && !_busy && _error == null)
+              EmptyState(
+                icon: Icons.local_shipping_outlined,
+                title: context.l10n.deliveryOrdersEmpty(_kind(widget.api)),
+                message: _awaitingMe ? context.l10n.deliveryOrdersEmptyMine : null,
+                action: widget.canWrite
+                    ? FilledButton.icon(
+                        key: const ValueKey('do-empty-new'),
+                        style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+                        onPressed: _new,
+                        icon: const Icon(Icons.add),
+                        label: Text(context.l10n.deliveryOrdersNew(_kind(widget.api))),
+                      )
+                    : null,
               ),
             for (final order in rows)
-              Card(
-                child: ListTile(
-                  onTap: () => _open(order),
-                  title: Text(order.no),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (order.customer != null) Text(order.customer!),
-                      // ⭐ ওয়েবের চিপ — ব্যাক অর্ডার, সীমায় আটকে, চালান আর বিল (সমন্বয়ক, ৬ অক্টোবর ২০২৬)
-                      if (order.chips.isEmpty) Text(order.statusLabel) else OrderChips(order.chips),
-                      Text('৳ ${_taka.format(order.total)}'),
-                    ],
-                  ),
-                  trailing: order.awaitingMe ? const Icon(Icons.draw_outlined, color: AppColors.warning) : null,
+              PaperListRow(
+                key: ValueKey('do-row-${order.id}'),
+                icon: order.awaitingMe ? Icons.draw_outlined : (widget.api.forOrders ? Icons.receipt_long_outlined : Icons.local_shipping_outlined),
+                tone: order.awaitingMe ? context.palette.warning : null,
+                party: order.customer ?? context.l10n.deliveryOrdersNoCustomer,
+                number: order.no,
+                detail: order.date,
+                amount: order.total,
+                // ⭐ ওয়েবের চিপ — ব্যাক অর্ডার, সীমায় আটকে, চালান আর বিল (সমন্বয়ক, ৬ অক্টোবর ২০২৬); না থাকলে অবস্থার চিপ
+                pill: order.chips.isEmpty ? AppStatusPill(label: order.statusLabel, kind: orderStatusKind(order.status)) : null,
+                // ⭐ ওয়েবের মতো "অ্যাকশন ▾" (মালিক, ৯ নভেম্বর ২০২৬: "Abos er sokol list") — দেখা, আর বিক্রয় আদেশে ছাপা ও পাঠানো;
+                //   ⓘ DO-তে ছাপা নেই — কাগজের পাতার মতোই (সার্ভারের `SalesOrder` ধরন আদেশের কাগজ দেয়, DO-র নয়)
+                below: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (order.chips.isNotEmpty) OrderChips(order.chips),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: RowActionsButton(
+                        number: order.no,
+                        state: order.statusLabel.isEmpty ? null : order.statusLabel,
+                        onView: () => _open(order),
+                        paperType: widget.api.forOrders ? 'SalesOrder' : null,
+                        paperId: widget.api.forOrders ? order.id : null,
+                        paperTitle: context.l10n.deliveryOrdersPrintTitle(order.no),
+                      ),
+                    ),
+                  ],
                 ),
+                onTap: () => _open(order),
               ),
+            // ⭐ পরের পাতা — বাকি তালিকার একই "আরও দেখুন" (সার্ভার পাতায় ৫০টা দেয়)
+            if (_next != null && rows.isNotEmpty) MoreButton(busy: _busy, onPressed: () => _load(more: true)),
           ],
         ),
       ),
@@ -169,14 +305,14 @@ class _NewDeliveryOrderScreenState extends State<NewDeliveryOrderScreen> {
   CustomerRecord? _customer;
   final List<(ProductRecord, int)> _lines = [];
   final _note = TextEditingController();
+
   /// ⭐ এই কাজের চাবি — দুবার চাপলে বা উত্তর হারালে একবারই বসে ([[OnceKey]], অডিট ফোন ⚠️১২)
   final _once = OnceKey();
   bool _busy = false;
   String? _error;
 
   late final List<CustomerRecord> _customers = widget.customers ?? CustomerRecord.all();
-  late final List<ProductRecord> _products =
-      (widget.products ?? ProductRecord.all()).where((p) => p.isActive).toList();
+  late final List<ProductRecord> _products = (widget.products ?? ProductRecord.all()).where((p) => p.isActive).toList();
 
   @override
   void dispose() {
@@ -191,7 +327,7 @@ class _NewDeliveryOrderScreenState extends State<NewDeliveryOrderScreen> {
       );
 
   Future<void> _addLine() async {
-    final product = await _pick<ProductRecord>('পণ্য বাছুন', _products, (p) => p.name);
+    final product = await _pick<ProductRecord>(context.l10n.deliveryOrdersPickProduct, _products, (p) => p.name);
     if (product == null || !mounted) return;
     final qty = await _askQty(product.name, 1);
     if (qty == null || qty <= 0) return;
@@ -201,13 +337,12 @@ class _NewDeliveryOrderScreenState extends State<NewDeliveryOrderScreen> {
     });
   }
 
-  Future<int?> _askQty(String title, int initial) =>
-      showDialog<int>(context: context, builder: (_) => _QtyDialog(title: title, initial: initial));
+  Future<int?> _askQty(String title, int initial) => showDialog<int>(context: context, builder: (_) => _QtyDialog(title: title, initial: initial));
 
   Future<void> _save({required bool submit}) async {
     final customer = _customer;
     if (customer == null || _lines.isEmpty) {
-      setState(() => _error = customer == null ? 'ডিলার বাছুন।' : 'অন্তত একটা পণ্য দিন।');
+      setState(() => _error = customer == null ? context.l10n.deliveryOrdersNeedDealer : context.l10n.deliveryOrdersNeedLine);
       return;
     }
     setState(() {
@@ -216,25 +351,29 @@ class _NewDeliveryOrderScreenState extends State<NewDeliveryOrderScreen> {
     });
     try {
       final made = await _once.send(() => widget.api.create(
-        customerId: customer.id,
-        lines: [for (final l in _lines) WantedLine(l.$1.id, l.$2)],
-        submit: submit,
-        note: _note.text,
-      ));
+            customerId: customer.id,
+            lines: [for (final l in _lines) WantedLine(l.$1.id, l.$2)],
+            submit: submit,
+            note: _note.text,
+          ));
       if (mounted) Navigator.of(context).pop(made);
     } catch (e) {
       if (mounted) {
-        setState(() => _error = errorMessageFor(e, fallback: '${_paper(widget.api)} রাখা গেল না। আবার চেষ্টা করুন।'));
+        setState(() => _error = errorMessageFor(e, fallback: context.l10n.deliveryOrdersSaveFailed(_kind(widget.api))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
+  // ⭐ ডিলার বা পণ্য বা মন্তব্য লেখা থাকলে "পিছনে" জিজ্ঞেস করে — লেখা DO এক চাপে হারাত (মোবাইলের নিরীক্ষা, ১৯ অক্টোবর ২০২৬; [[UnsavedGuard]])
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      UnsavedGuard(dirty: !_busy && (_customer != null || _lines.isNotEmpty || _note.text.trim().isNotEmpty), child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('নতুন ${_paper(widget.api)}')),
+      appBar: AbosScreenBar(title: context.l10n.deliveryOrdersNew(_kind(widget.api)), module: context.l10n.deliveryOrdersModule),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
@@ -242,10 +381,10 @@ class _NewDeliveryOrderScreenState extends State<NewDeliveryOrderScreen> {
             child: ListTile(
               key: const ValueKey('do-customer'),
               leading: const Icon(Icons.storefront_outlined),
-              title: Text(_customer?.label ?? 'ডিলার বাছুন'),
+              title: Text(_customer?.label ?? context.l10n.deliveryOrdersPickDealer),
               trailing: const Icon(Icons.chevron_right),
               onTap: () async {
-                final picked = await _pick<CustomerRecord>('ডিলার বাছুন', _customers, (c) => c.label);
+                final picked = await _pick<CustomerRecord>(context.l10n.deliveryOrdersPickDealer, _customers, (c) => c.label);
                 if (picked != null) setState(() => _customer = picked);
               },
             ),
@@ -254,10 +393,10 @@ class _NewDeliveryOrderScreenState extends State<NewDeliveryOrderScreen> {
             Card(
               child: ListTile(
                 title: Text(line.$1.name),
-                subtitle: Text('পরিমাণ: ${line.$2}'),
+                subtitle: Text(context.l10n.deliveryOrdersQty('${line.$2}')),
                 trailing: IconButton(
                   icon: const Icon(Icons.close),
-                  tooltip: 'বাদ দিন',
+                  tooltip: context.l10n.deliveryOrdersRemoveLine,
                   onPressed: () => setState(() => _lines.remove(line)),
                 ),
                 onTap: () async {
@@ -272,23 +411,23 @@ class _NewDeliveryOrderScreenState extends State<NewDeliveryOrderScreen> {
             key: const ValueKey('do-add-line'),
             onPressed: _addLine,
             icon: const Icon(Icons.add),
-            label: const Text('পণ্য যোগ করুন'),
+            label: Text(context.l10n.deliveryOrdersAddLine),
           ),
           const SizedBox(height: AppSpacing.sm),
-          TextField(controller: _note, decoration: const InputDecoration(labelText: 'মন্তব্য (ঐচ্ছিক)')),
+          TextField(controller: _note, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: context.l10n.deliveryOrdersNote)),
           const SizedBox(height: AppSpacing.md),
           if (_error != null) _ErrorCard(_error!),
           if (_busy) const LinearProgressIndicator(),
           FilledButton(
             key: const ValueKey('do-submit'),
             onPressed: _busy ? null : () => _save(submit: true),
-            child: const Text('জমা দিন'),
+            child: Text(context.l10n.deliveryOrdersSubmit),
           ),
           const SizedBox(height: AppSpacing.xs),
           OutlinedButton(
             key: const ValueKey('do-keep-draft'),
             onPressed: _busy ? null : () => _save(submit: false),
-            child: const Text('খসড়া রাখুন'),
+            child: Text(context.l10n.deliveryOrdersKeepDraft),
           ),
         ],
       ),
@@ -333,8 +472,7 @@ class _DeliveryOrderScreenState extends State<DeliveryOrderScreen> {
   void _take(DeliveryOrder order) {
     _order = order;
     // ⭐ খোলা কাগজ "সাম্প্রতিক"-এ — DO, বা বিক্রয় আদেশ (মালিক, ১২ অক্টোবর ২০২৬)
-    RecentPapers.note(
-        kind: widget.api.forOrders ? 'order' : 'do', id: widget.id, number: order.no);
+    RecentPapers.note(kind: widget.api.forOrders ? 'order' : 'do', id: widget.id, number: order.no, party: order.customer);
     for (final line in order.lines) {
       (_boxes[line.id] ??= TextEditingController()).text = _qty(line.finalQty);
     }
@@ -356,19 +494,22 @@ class _DeliveryOrderScreenState extends State<DeliveryOrderScreen> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = errorMessageFor(e, fallback: 'কাজটা হলো না। আবার চেষ্টা করুন।'));
+      if (mounted) setState(() => _error = errorMessageFor(e, fallback: context.l10n.deliveryOrdersActFailed));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _load() async {
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
       final order = await widget.api.show(widget.id);
       if (mounted) setState(() => _take(order));
     } catch (e) {
-      if (mounted) setState(() => _error = errorMessageFor(e, fallback: '${_paper(widget.api)} আনা গেল না।'));
+      if (mounted) setState(() => _error = errorMessageFor(e, fallback: context.l10n.deliveryOrdersLoadFailed(_kind(widget.api))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -382,31 +523,60 @@ class _DeliveryOrderScreenState extends State<DeliveryOrderScreen> {
   Widget build(BuildContext context) {
     final order = _order;
     return Scaffold(
-      appBar: AppBar(title: Text(order?.no ?? _title(widget.api))),
+      appBar: AbosScreenBar(title: order?.no ?? _title(context, widget.api), module: context.l10n.deliveryOrdersModule, actions: [
+        // ⭐ ছাপা — নরমাল বা থার্মাল (মালিক, ১৪ অক্টোবর ২০২৬)। ⓘ কেবল বিক্রয় আদেশ: সার্ভারের ছাপার দরজায় আলাদা
+        // DO মডেলের কাগজ নেই (`sales_delivery_order` অর্ডারের মডেলই বাঁধে)।
+        if (order != null && widget.api.forOrders)
+          IconButton(
+            key: const ValueKey('order-print'),
+            tooltip: context.l10n.deliveryOrdersPrint,
+            icon: const Icon(Icons.print_outlined),
+            onPressed: () => DocumentActionsSheet.show(context,
+                type: 'SalesOrder', id: widget.id, title: context.l10n.deliveryOrdersPrintTitle(order.no), fileStem: order.no),
+          ),
+      ]),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
-          if (_busy) const LinearProgressIndicator(),
-          if (_error != null) _ErrorCard(_error!),
+          // ⭐ তিন অবস্থা: প্রথম আনায় খসড়া সারি, আনা না গেলে "আবার চেষ্টা করুন"; কাগজ হাতে থাকলে সরু দাগ আর কাজের ভুল কার্ডে
+          if (_busy && order == null) const LoadingSkeleton(rows: 3),
+          if (_busy && order != null) const LinearProgressIndicator(),
+          if (_error != null && order == null) ErrorState(key: const ValueKey('do-error'), message: _error!, onRetry: _busy ? null : _load),
+          if (_error != null && order != null) _ErrorCard(_error!),
+          // ⓘ সবুজ পটে নিজের গাঢ় সবুজ লেখা — থিমের লেখা অন্ধকার মোডে এই হালকা পটে হারাত (নকশার নিয়ম ০.৪.৩৮ §১)
           if (_done != null)
             Card(
-              color: AppColors.successSurface,
-              child: Padding(padding: const EdgeInsets.all(AppSpacing.md), child: Text(_done!)),
+              color: context.palette.successSurface,
+              child: Padding(padding: const EdgeInsets.all(AppSpacing.md), child: Text(_done!, style: TextStyle(color: context.palette.success))),
             ),
           if (order != null) ...[
-            Text(order.no, style: Theme.of(context).textTheme.titleLarge),
-            Text('অবস্থা: ${order.statusLabel}', key: const ValueKey('do-status')),
-            if (order.customer != null) Text('ডিলার: ${order.customer}'),
-            if (order.date != null) Text('তারিখ: ${order.date}'),
-            Text('মোট: ৳ ${_taka.format(order.total)}'),
+            // ⭐ মাথায় গ্রাহক "নাম · পয়েন্ট · শাখা", তার নিচে কাগজের নম্বর · তারিখ (মালিকের স্থায়ী নিয়ম, ১৯ অক্টোবর ২০২৬)
+            CustomerLine(order.customer ?? context.l10n.deliveryOrdersNoCustomer,
+                key: const ValueKey('do-customer-line'),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
+            Text([order.no, if (order.date != null) order.date!].join(' · '),
+                key: const ValueKey('do-number-line'), style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            const SizedBox(height: AppSpacing.xs),
+            Text(context.l10n.deliveryOrdersStatus(order.statusLabel), key: const ValueKey('do-status')),
+            Text(context.l10n.deliveryOrdersTotal(Money.taka(order.total))),
             // ⓘ বিক্রয় আদেশ বাকির সীমায় আটকে — লেখক দেখেন কেন থেমে আছে; টাকা এলে সার্ভার নিজেই আবার দেখে
             if (order.creditShort != null)
-              Text('বাকির সীমায় আটকে — কম ৳ ${_taka.format(order.creditShort)}',
-                  key: const ValueKey('do-credit-short'), style: const TextStyle(color: AppColors.danger)),
+              Text(context.l10n.deliveryOrdersCreditShort(Money.taka(order.creditShort)),
+                  key: const ValueKey('do-credit-short'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
             if (order.chips.isNotEmpty) OrderChips(order.chips),
             // ⭐ মজুদ এখন — ধরা হয়নি: আছে, চাই, কম (ওয়েবের আদেশের পাতার একই উৎস)
             if (order.stockNow.isNotEmpty) _StockNowCard(order.stockNow),
             const SizedBox(height: AppSpacing.md),
+            // ⭐ আংশিক অনুমোদন — অনুমোদনকারী চাওয়ার চেয়ে কম পরিমাণে অনুমোদন দিতে পারেন; এটা সিদ্ধান্তেরই অংশ, কাগজ বদলানো নয়
+            // (মালিক, ২০ নভেম্বর ২০২৬ "২ক")। সার্ভার অপেক্ষার সময় `/approved-quantities` খোলা রাখে।
+            if (order.awaitingMe) ...[
+              Text(context.l10n.deliveryOrdersPartialApproval,
+                  key: const ValueKey('do-partial-title'), style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(context.l10n.deliveryOrdersPartialHint,
+                  key: const ValueKey('do-partial-hint'),
+                  style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              const SizedBox(height: AppSpacing.xs),
+            ],
             for (final line in order.lines)
               Card(
                 child: Padding(
@@ -415,17 +585,17 @@ class _DeliveryOrderScreenState extends State<DeliveryOrderScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(line.product, style: const TextStyle(fontWeight: FontWeight.w600)),
-                      Text('চাওয়া: ${_qty(line.qty)}'),
+                      Text(context.l10n.deliveryOrdersAsked(_qty(line.qty))),
                       if (order.awaitingMe)
                         TextField(
                           key: ValueKey('do-line-${line.id}'),
                           controller: _boxes[line.id],
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: 'অনুমোদিত পরিমাণ'),
+                          decoration: InputDecoration(labelText: context.l10n.deliveryOrdersPartialApproval),
                         )
                       else if (line.approvedQty != null)
-                        Text('অনুমোদিত: ${_qty(line.approvedQty!)}'),
-                      Text('৳ ${_taka.format(line.lineTotal)}'),
+                        Text(context.l10n.deliveryOrdersApprovedQty(_qty(line.approvedQty!))),
+                      Text(Money.taka(line.lineTotal)),
                     ],
                   ),
                 ),
@@ -433,14 +603,14 @@ class _DeliveryOrderScreenState extends State<DeliveryOrderScreen> {
             if (order.editable)
               FilledButton(
                 key: const ValueKey('do-send'),
-                onPressed: _busy ? null : () => _run(() => widget.api.submit(order.id), '${_paper(widget.api)} জমা হলো — সুপারভাইজার দেখবেন।'),
-                child: const Text('জমা দিন'),
+                onPressed: _busy ? null : () => _run(() => widget.api.submit(order.id), context.l10n.deliveryOrdersSubmitted(_kind(widget.api))),
+                child: Text(context.l10n.deliveryOrdersSubmit),
               ),
             if (order.awaitingMe && order.approvalId != null) ...[
               OutlinedButton(
                 key: const ValueKey('do-save-qty'),
-                onPressed: _busy ? null : () => _run(() => widget.api.setQuantities(order.id, _wanted()), 'অনুমোদিত পরিমাণ রাখা হলো।'),
-                child: const Text('পরিমাণ রাখুন'),
+                onPressed: _busy ? null : () => _run(() => widget.api.setQuantities(order.id, _wanted()), context.l10n.deliveryOrdersQtySaved),
+                child: Text(context.l10n.deliveryOrdersSaveQty),
               ),
               const SizedBox(height: AppSpacing.xs),
               FilledButton(
@@ -452,31 +622,31 @@ class _DeliveryOrderScreenState extends State<DeliveryOrderScreen> {
                           await widget.api.setQuantities(order.id, _wanted());
                           await widget.api.approve(order.approvalId!);
                           return null;
-                        }, 'অনুমোদন দেওয়া হলো।'),
-                child: const Text('অনুমোদন দিন'),
+                        }, context.l10n.deliveryOrdersApproved),
+                child: Text(context.l10n.deliveryOrdersApprove),
               ),
               const SizedBox(height: AppSpacing.sm),
               TextField(
                 key: const ValueKey('do-reason'),
                 controller: _reason,
-                decoration: const InputDecoration(labelText: 'ফেরতের কারণ'),
+                decoration: InputDecoration(labelText: context.l10n.deliveryOrdersRejectReason),
               ),
               OutlinedButton(
                 key: const ValueKey('do-reject'),
-                style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
+                style: OutlinedButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
                 onPressed: _busy
                     ? null
                     : () {
                         if (_reason.text.trim().isEmpty) {
-                          setState(() => _error = 'ফেরতের কারণ লিখুন।');
+                          setState(() => _error = context.l10n.deliveryOrdersRejectNeedReason);
                           return;
                         }
                         _run(() async {
                           await widget.api.reject(order.approvalId!, _reason.text);
                           return null;
-                        }, '${_paper(widget.api)} ফেরত পাঠানো হলো।');
+                        }, context.l10n.deliveryOrdersRejected(_kind(widget.api)));
                       },
-                child: const Text('ফেরত পাঠান'),
+                child: Text(context.l10n.deliveryOrdersReject),
               ),
             ],
           ],
@@ -514,13 +684,13 @@ class _QtyDialogState extends State<_QtyDialog> {
           controller: _controller,
           autofocus: true,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'পরিমাণ'),
+          decoration: InputDecoration(labelText: context.l10n.deliveryOrdersDialogQty),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('বাদ')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l10n.deliveryOrdersDialogCancel)),
           FilledButton(
             onPressed: () => Navigator.pop(context, int.tryParse(_controller.text.trim())),
-            child: const Text('ঠিক আছে'),
+            child: Text(context.l10n.deliveryOrdersDialogOk),
           ),
         ],
       );
@@ -543,7 +713,7 @@ class _PickSheetState<T> extends State<_PickSheet<T>> {
   @override
   Widget build(BuildContext context) {
     final q = _query.trim().toLowerCase();
-    final shown = q.isEmpty ? widget.items : widget.items.where((i) => widget.label(i).toLowerCase().contains(q)).toList();
+    final shown = q.isEmpty ? widget.items : widget.items.where((i) => i is CustomerRecord ? i.matches(q) : widget.label(i).toLowerCase().contains(q)).toList();
     return SafeArea(
       child: SizedBox(
         height: MediaQuery.of(context).size.height * 0.8,
@@ -561,6 +731,7 @@ class _PickSheetState<T> extends State<_PickSheet<T>> {
             child: ListView.builder(
               itemCount: shown.length,
               itemBuilder: (_, i) => ListTile(
+                minTileHeight: 72,
                 title: Text(widget.label(shown[i])),
                 onTap: () => Navigator.of(context).pop(shown[i]),
               ),
@@ -578,12 +749,14 @@ class OrderChips extends StatelessWidget {
 
   final List<OrderChip> chips;
 
-  static (Color, Color) colours(String tone) => switch (tone) {
-        'success' => (AppColors.successSurface, AppColors.success),
-        'warning' => (AppColors.warningSurface, AppColors.warning),
-        'danger' => (AppColors.dangerSurface, AppColors.danger),
-        'info' || 'pending' => (AppColors.pendingSurface, AppColors.pending),
-        _ => (AppColors.surfaceMuted, AppColors.onSurfaceMuted),
+  /// ⭐ অবস্থার রং জোড়ায় (পট, লেখা) — রঙিন জোড়া দুই মোডে একই; ধরন না চিনলে থিমের মলিন পট আর লেখা
+  /// (নকশার নিয়ম ০.৪.৩৮ §১; a4, ১৯ অক্টোবর ২০২৬: context.palette — আলোতে হুবহু আগের রং)
+  static (Color, Color) colours(String tone, AppPalette p) => switch (tone) {
+        'success' => (p.successSurface, p.success),
+        'warning' => (p.warningSurface, p.warning),
+        'danger' => (p.dangerSurface, p.danger),
+        'info' || 'pending' => (p.pendingSurface, p.pending),
+        _ => (p.surfaceMuted, p.onSurfaceMuted),
       };
 
   @override
@@ -597,10 +770,8 @@ class OrderChips extends StatelessWidget {
               Container(
                 key: ValueKey('order-chip-${c.key}'),
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
-                decoration: BoxDecoration(
-                    color: colours(c.tone).$1, borderRadius: BorderRadius.circular(12)),
-                child: Text(c.label,
-                    style: TextStyle(fontSize: 12, color: colours(c.tone).$2, fontWeight: FontWeight.w600)),
+                decoration: BoxDecoration(color: colours(c.tone, context.palette).$1, borderRadius: BorderRadius.circular(12)),
+                child: Text(c.label, style: TextStyle(fontSize: 12, color: colours(c.tone, context.palette).$2, fontWeight: FontWeight.w600)),
               ),
           ],
         ),
@@ -620,16 +791,17 @@ class _StockNowCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('মজুদ এখন — ধরা হয়নি', style: TextStyle(fontWeight: FontWeight.w700)),
-              const Text('মাল আটকায় ডিপোর চালান নিশ্চিত হলে; এখানে কেবল কত আছে আর কত চাই।',
-                  style: TextStyle(color: AppColors.onSurfaceMuted)),
+              Text(context.l10n.deliveryOrdersStockTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(context.l10n.deliveryOrdersStockNote, style: TextStyle(color: context.palette.onSurfaceMuted)),
               for (final r in rows) ...[
                 const SizedBox(height: AppSpacing.xs),
                 Text(r.product, style: const TextStyle(fontWeight: FontWeight.w600)),
-                Text(r.have != null ? 'আছে ${_qty(r.have!)} · চাই ${_qty(r.want)}' : 'চাই ${_qty(r.want)}'),
+                Text(r.have != null
+                    ? context.l10n.deliveryOrdersStockHaveWant(_qty(r.have!), _qty(r.want))
+                    : context.l10n.deliveryOrdersStockWant(_qty(r.want))),
                 if (!r.enough)
-                  Text(r.short != null ? 'কম ${_qty(r.short!)}' : 'মজুদে কুলোয় না',
-                      style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
+                  Text(r.short != null ? context.l10n.deliveryOrdersStockShort(_qty(r.short!)) : context.l10n.deliveryOrdersStockNotEnough,
+                      style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w600)),
               ],
             ],
           ),
@@ -643,11 +815,12 @@ class _ErrorCard extends StatelessWidget {
   final String text;
 
   @override
+  // ⭐ ভুলের পট আর লেখা জোড়া রং — লাল পটে নিজের লাল লেখা, দুই মোডেই পড়া যায় (নকশার নিয়ম ০.৪.৩৮ §১)
   Widget build(BuildContext context) => Card(
-        color: AppColors.dangerSurface,
+        color: context.palette.dangerSurface,
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
-          child: Text(text, style: const TextStyle(color: AppColors.danger)),
+          child: Text(text, style: TextStyle(color: context.palette.danger)),
         ),
       );
 }

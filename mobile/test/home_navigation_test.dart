@@ -63,9 +63,10 @@ void main() {
     List<MenuItem>? items,
     Future<ApprovalPage> Function()? pending,
     List<CustomerHit> Function(String)? customers,
+    AuthUser user = _user,
   }) =>
       ProviderScope(
-        overrides: [authStateProvider.overrideWith((ref) => _SignedIn(_user))],
+        overrides: [authStateProvider.overrideWith((ref) => _SignedIn(user))],
         child: MaterialApp(
           home: HomeShell(
             loadHome: (_) async => HomeMenu(items: items ?? _salesman),
@@ -107,7 +108,8 @@ void main() {
     await toModules(tester);
 
     expect(find.byKey(const ValueKey('module-sales')), findsOneWidget);
-    expect(find.byKey(const ValueKey('module-customer')), findsOneWidget);
+    // ⭐ গ্রাহক এখন বিক্রয়ের টাইলের ভিতরে (মালিক, ২০ নভেম্বর ২০২৬: বিক্রয় + গ্রাহক + বাকি নিয়ন্ত্রণ + অফার; [[NavCatalog.hosts]])
+    expect(find.byKey(const ValueKey('module-customer')), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('module-sales')));
     await tester.pumpAndSettle();
@@ -127,9 +129,11 @@ void main() {
     await tester.pumpWidget(shell());
     await tester.pumpAndSettle();
     await toModules(tester);
-    await tester.tap(find.byKey(const ValueKey('module-customer')));
+    // ⓘ গ্রাহকের সারি বিক্রয়ের টাইলের ভিতরে (একত্র মডিউল)
+    await tester.tap(find.byKey(const ValueKey('module-sales')));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(find.text('বকেয়া তালিকা'), 200, scrollable: find.byType(Scrollable).last);
     await tester.tap(find.text('বকেয়া তালিকা'));
     await tester.pumpAndSettle();
     expect(opened, ['dues']);
@@ -275,36 +279,44 @@ void main() {
     expect(find.byKey(const ValueKey('favourite-attendance')), findsNothing);
   });
 
-  testWidgets('the sync status and the update button are under আমি', (tester) async {
+  // ⓘ আইটেম ১০ (২১ নভেম্বর ২০২৬): "আমি" এখন Facebook-ধাঁচের প্রোফাইল; আগের "আমি"-র সিঙ্কের অবস্থা ≡ মেনুর
+  // "সেটিংস ও গোপনীয়তা"-য়, অ্যাপ হালনাগাদ "অ্যাপ সম্পর্কে"-তে
+  testWidgets('the sync status and the update button are in the ≡ menu\'s settings and about folds', (tester) async {
+    // ⓘ লম্বা পর্দায়, যাতে খোলা ভাঁজের সব সারি একসাথে দেখা যায়
+    tester.view.physicalSize = const Size(1200, 7200);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(shell());
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('nav-me')));
+    await tester.tap(find.byKey(const ValueKey('top-leading')));
     await tester.pumpAndSettle();
+    for (final fold in ['settings', 'about']) {
+      if (find.byKey(ValueKey('menu-fold-$fold-body')).evaluate().isEmpty) {
+        await tester.tap(find.byKey(ValueKey('menu-fold-$fold')));
+        await tester.pumpAndSettle();
+      }
+    }
 
-    expect(find.text('অ্যাপ হালনাগাদ'), findsOneWidget);
-    final list = find.byWidget(tester.widget<ListView>(
-        find.ancestor(of: find.byKey(const ValueKey('me-sync-status')), matching: find.byType(ListView)).first));
-    await tester.tap(find.byKey(const ValueKey('me-sync-status')));
+    expect(find.descendant(of: find.byKey(const ValueKey('menu-fold-about-body')), matching: find.text('অ্যাপ হালনাগাদ')),
+        findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('menu-sub-sync-status')));
     await tester.pumpAndSettle();
     expect(opened, ['sync-status']);
-
-    // ⭐ আঙুলের ছাপ — অ্যাপ PIN-এর ঠিক নিচে (মালিকের ok, ৯ ডিসেম্বর ২০২৬)
-    await tester.dragUntilVisible(find.byKey(const ValueKey('me-passkey')), list, const Offset(0, -200));
-    await tester.pumpAndSettle();
-    expect(tester.getRect(find.byKey(const ValueKey('me-passkey'))).top,
-        greaterThan(tester.getRect(find.byKey(const ValueKey('me-app-pin'))).bottom));
+    expect(find.byKey(const ValueKey('menu-page')), findsNothing, reason: 'মেনুর পাতা থেকে কোথাও গেলে পাতা বন্ধ');
   });
 
-  testWidgets('the bottom bar opens the approvals and the notifications', (tester) async {
+  // ⓘ বারের নকশা ৩ (২০ অক্টোবর ২০২৬): অনুমোদনের ঘর চাবিতে (`approval.decide`); ঘণ্টা ওপরের বারে, নিচে নয়
+  testWidgets('the bottom bar opens the approvals; the bell is no longer on it', (tester) async {
     await tester.pumpWidget(shell(
+        user: const AuthUser(id: 'u1', name: 'করিম', email: '', roles: ['Manager'],
+            permissions: ['sales.order.view', 'customer.view', 'approval.decide']),
         pending: () async => const ApprovalPage(rows: [], nextCursor: null)));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('nav-approvals')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('nav-notifications')));
-    await tester.pumpAndSettle();
-    expect(opened, ['approvals', 'notifications']);
+    expect(find.byKey(const ValueKey('nav-notifications')), findsNothing);
+    expect(opened, ['approvals']);
   });
 
   // ── মালিকের চার উত্তর, ১২ অক্টোবর ২০২৬ ──
@@ -363,6 +375,22 @@ void main() {
 
     expect(find.text('DO-0412 · ডেলিভারি অর্ডার'), findsOneWidget);
     await tester.tap(find.text('DO-0412 · ডেলিভারি অর্ডার'));
+    await tester.pumpAndSettle();
+    expect(opened, ['paper/do/d1']);
+  });
+
+  // ⭐ নম্বরের পাশে গ্রাহক আর পয়েন্ট (মালিক, ১৯ অক্টোবর ২০২৬)
+  testWidgets('the home\'s সাম্প্রতিক line names the customer and point beside the number', (tester) async {
+    await tester.pumpWidget(shell(
+        items: [..._salesman, _item('delivery-orders', 'ডেলিভারি অর্ডার')]));
+    await tester.pumpAndSettle();
+
+    await tester.runAsync(
+        () => RecentPapers.note(kind: 'do', id: 'd1', number: 'DO-0412', party: 'রহিম স্টোর · মিরপুর'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('DO-0412 · রহিম স্টোর · মিরপুর'), findsOneWidget, reason: '⛔ সাম্প্রতিক-এ নম্বরের পাশে গ্রাহক নেই');
+    await tester.tap(find.text('DO-0412 · রহিম স্টোর · মিরপুর'));
     await tester.pumpAndSettle();
     expect(opened, ['paper/do/d1']);
   });

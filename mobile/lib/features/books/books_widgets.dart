@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/records/money.dart';
+import '../../core/theme/app_look.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/theme/expressive.dart';
+import '../../core/theme/glass.dart';
+import '../../core/theme/look_widgets.dart';
+import '../../core/widgets/totals_bar.dart';
+import '../../core/locale/l10n.dart';
 
 /// টাকা আদায়, প্রিন্সিপাল আর ক্রয়ের পাতার একসাথের টুকরো — তারিখের পরিসর, মোটের পট্টি, ভুলের ঘর।
 
@@ -45,13 +52,13 @@ class DateRangeBar extends StatelessWidget {
       children: [
         ChoiceChip(
           key: const ValueKey('range-today'),
-          label: const Text('আজ'),
+          label: Text(context.l10n.booksRangeToday),
           selected: isToday,
           onSelected: (_) => onChanged(day, day),
         ),
         ChoiceChip(
           key: const ValueKey('range-month'),
-          label: const Text('এ মাস'),
+          label: Text(context.l10n.booksRangeMonth),
           selected: isMonth,
           onSelected: (_) => onChanged(monthStart, day),
         ),
@@ -78,34 +85,88 @@ class DateRangeBar extends StatelessWidget {
 /// "মোট ৳… · n টি" — তালিকার মাথায়, সার্ভারের গোটা ছাঁকনির যোগ (কেবল এই পাতার নয়)
 class TotalStrip extends StatelessWidget {
   const TotalStrip(
-      {super.key, required this.label, required this.value, this.count});
+      {super.key, required this.label, required this.value, this.count, this.period});
 
   final String label;
   final String value;
   final int? count;
 
+  /// ⭐ মোটের সময়কাল — নামের নিচে ([TotalsPeriodLabel], নিচের মোটের পট্টির একই লেখা); null কেবল তারিখহীন মোটে
+  final TotalsPeriod? period;
+
   @override
-  Widget build(BuildContext context) => Card(
-        key: const ValueKey('books-total'),
-        color: AppColors.successSurface,
-        child: Padding(
+  Widget build(BuildContext context) {
+    // ⭐ রূপ ধরে (০.৪.৬০): ABOS-এ সবুজ পট্টি (আগের মতো); Liquid Glass-এ কাচের প্যানেল ([GlassPanel], ঝাপসা দাগ থেকে);
+    // Material 3-এ বেগুনি সুরের মূল কার্ড (নমুনার উল্টো-কোনার আকার) আর মোটা চওড়া অঙ্ক
+    final look = context.look;
+    final body = _body(context, look);
+    return switch (look) {
+      AppLook.abos => Card(key: const ValueKey('books-total'), color: context.palette.successSurface, child: body),
+      AppLook.glass => KeyedSubtree(key: const ValueKey('books-total'), child: GlassPanel(radius: 22, child: body)),
+      AppLook.expressive => Card(
+          key: const ValueKey('books-total'),
+          color: Expressive.secondaryBox,
+          shape: const RoundedRectangleBorder(borderRadius: Expressive.heroShape),
+          child: body),
+    };
+  }
+
+  Widget _body(BuildContext context, AppLook look) => Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
+          // ⓘ জায়গা না হলে অঙ্ক নামের নিচে নামে — বড় লেখায় বা কোটি টাকায় কেটে যায় না, ঢেকেও যায় না
+          // (ec, অ্যাপ এন্টারপ্রাইজ মান, ১৯ অক্টোবর ২০২৬)। ⛔ আগে এক সারিতে বাঁধা ছিল, ১৩ dp ওপারে চলে যেত।
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.sm,
             children: [
-              Expanded(
-                  child: Text(label,
-                      style: const TextStyle(fontWeight: FontWeight.w600))),
-              Text(value,
-                  style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w800)),
-              if (count != null)
-                Padding(
-                  padding: const EdgeInsets.only(left: AppSpacing.sm),
-                  child: Text('· $count টি',
-                      style: const TextStyle(color: AppColors.onSurfaceMuted)),
-                ),
+              if (period case final p?)
+                // ⓘ নামের নিচে, অঙ্কের পাশে — একই লাইনে বসালে ৪১২dp-তেই অঙ্ক নিচের লাইনে নামত (পট্টি আরও উঁচু হত); এই পট্টি
+                // তালিকার মাথায়, তালিকার সাথে সরে, নিচের স্থির পট্টির মতো "＋ নতুন" বোতামের নিচে বসে না
+                Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  TotalsPeriodLabel(p),
+                ])
+              else
+                Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.sm,
+                children: [
+                  Text(value,
+                      semanticsLabel: Money.speakable(value),
+                      style: look == AppLook.expressive
+                          ? Expressive.bigNumber.copyWith(fontSize: 24, color: Expressive.ink)
+                          : const TextStyle(
+                              fontSize: 18, fontWeight: FontWeight.w800)),
+                  if (count != null)
+                    Text(context.l10n.booksTotalCount(count!),
+                        style: TextStyle(color: context.palette.onSurfaceMuted)),
+                ],
+              ),
             ],
           ),
+        );
+}
+
+/// মোটের পট্টির নিচের এক লাইন — বাঁয়ে নাম, ডানে অঙ্ক; জায়গা না হলে অঙ্ক নিচের লাইনে ডানে নামে, ⛔ অঙ্ক মাঝখানে ভাঙে না
+/// (যেমন গ্রাহকের তালিকার "মোট বকেয়া" আর "মোট অগ্রিম", ০.৪.৪৮)
+class TotalLine extends StatelessWidget {
+  const TotalLine(this.label, this.value, {super.key});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
+        child: OverflowBar(
+          alignment: MainAxisAlignment.spaceBetween,
+          overflowAlignment: OverflowBarAlignment.end,
+          children: [
+            Text(label, style: TextStyle(color: context.palette.onSurfaceMuted)),
+            Text(value, semanticsLabel: Money.speakable(value), style: const TextStyle(fontWeight: FontWeight.w600)),
+          ],
         ),
       );
 }
@@ -118,10 +179,10 @@ class BooksError extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
         key: const ValueKey('books-error'),
-        color: AppColors.dangerSurface,
+        color: context.palette.dangerSurface,
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
-          child: Text(text, style: const TextStyle(color: AppColors.danger)),
+          child: Text(text, style: TextStyle(color: context.palette.danger)),
         ),
       );
 }
@@ -142,7 +203,7 @@ class FactRow extends StatelessWidget {
           children: [
             Expanded(
                 child: Text(label,
-                    style: const TextStyle(color: AppColors.onSurfaceMuted))),
+                    style: TextStyle(color: context.palette.onSurfaceMuted))),
             Flexible(
               child: Text(value,
                   textAlign: TextAlign.end,
@@ -166,7 +227,7 @@ class MoreButton extends StatelessWidget {
           key: const ValueKey('books-more'),
           onPressed: busy ? null : onPressed,
           icon: const Icon(Icons.expand_more),
-          label: const Text('আরও দেখুন'),
+          label: Text(context.l10n.booksMore),
         ),
       );
 }

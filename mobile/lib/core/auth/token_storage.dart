@@ -24,7 +24,10 @@ class TokenStorage {
   static const _accessTokenKey = 'abos_access_token';
   static const _refreshTokenKey = 'abos_refresh_token';
   static const _deviceIdKey = 'abos_device_id';
-  static const _passkeyHereKey = 'abos_passkey_here';
+
+  /// ⭐ জোড়াটা শেষ কবে রাখা হয়েছিল (UTC মিলিসেকেন্ড) — পেছনের গোল এটা দেখে পুরনো জোড়া আগেভাগে নতুন করে
+  /// ([[backgroundRound]], মালিক, ২০ নভেম্বর ২০২৬: ৩০ দিন না খুললেও বের নয়)
+  static const _savedAtKey = 'abos_tokens_saved_at';
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
@@ -56,24 +59,37 @@ class TokenStorage {
     _accessTokenCache = accessToken;
     await _storage.write(key: _accessTokenKey, value: accessToken);
     await _storage.write(key: _refreshTokenKey, value: refreshToken);
+    try {
+      await _storage.write(
+          key: _savedAtKey, value: '${DateTime.now().toUtc().millisecondsSinceEpoch}');
+    } catch (_) {
+      // ⓘ কেবল আগেভাগে নবায়নের হিসাব — না লেখা গেলে পেছনের গোল জোড়াটাকে পুরনো ধরে নবায়ন করে, ক্ষতি নেই
+    }
+  }
+
+  /// জোড়াটা শেষ কবে রাখা হয়েছিল — না জানা গেলে (এই চাবির আগের বিল্ড, ভাণ্ডারের ভুল) null
+  Future<DateTime?> tokensSavedAt() async {
+    try {
+      final raw = await _storage.read(key: _savedAtKey);
+      final ms = raw == null ? null : int.tryParse(raw);
+      return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> clear() async {
     _accessTokenCache = null;
     await _storage.delete(key: _accessTokenKey);
     await _storage.delete(key: _refreshTokenKey);
+    try {
+      await _storage.delete(key: _savedAtKey);
+    } catch (_) {}
     // The device id deliberately survives sign-out: it identifies the handset
     // to the sync bookkeeping (the server's per-device watermark rows), not
     // the person. Clearing it would make every sign-out look like a brand new
     // device and re-pull the whole catalogue.
   }
-
-  /// ⭐ এই ফোনে ABOS-এর আঙুলের ছাপ (passkey) বসানো হয়েছে কি না — লগইনের সারির আঙুলের আইকন এটা দেখে উজ্জ্বল বা ঝাপসা।
-  /// ⓘ সাইন আউটে মোছে না: চাবিটা ফোনের, মানুষের সেশনের নয় (deviceId-র মতো)।
-  Future<bool> passkeyHere() async => (await _storage.read(key: _passkeyHereKey)) == '1';
-
-  Future<void> markPasskeyHere(bool here) =>
-      here ? _storage.write(key: _passkeyHereKey, value: '1') : _storage.delete(key: _passkeyHereKey);
 
   /// Stable per-install identifier required by every /api/v1/sync/** call
   /// (the `deviceId` parameter). Generated once on first use.

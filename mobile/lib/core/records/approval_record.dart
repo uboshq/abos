@@ -1,3 +1,4 @@
+import '../locale/app_locale.dart';
 import 'money.dart';
 
 /// One document waiting for a decision, as `GET /approvals/pending` sends it.
@@ -42,7 +43,7 @@ class ApprovalRecord {
   String? get amountText {
     if (amount == null) return null;
     final taka = Money.taka(amount);
-    return action == 'discount' ? 'ছাড় $taka' : taka;
+    return action == 'discount' ? AppLocale.l10n.approvalCardDiscount(taka) : taka;
   }
 
   /// কার্ডে যে অঙ্ক দেখানো — হুবহু সার্ভারের লেখা; সইয়ের সাথে ফেরত যায় ([[ApprovalsApi.approve]])
@@ -59,33 +60,110 @@ class ApprovalRecord {
 
   String? get summary => _text('summary');
 
+  /// ⭐ কার কাগজ — গ্রাহক হলে "নাম · পয়েন্ট", নয়তো সরবরাহকারী/কর্মী/ব্যক্তি; নম্বরের লাইনে বসে (মালিক, ১৯ অক্টোবর ২০২৬)।
+  /// ⚠️ পুরনো সার্ভার পাঠায় না — তখন null, আর কার্ড আগের মতো সারাংশেই পক্ষ দেখায়।
+  String? get party => _text('party');
+
+  // ── ⭐ ইনবক্সের ঘর — `GET /approvals/inbox` (অনুমোদন ভাগ ৩, দফা ২১; পরিকল্পনার পাতা ৬)। লেখা আর রং সার্ভারের — ওয়েবের
+  // ইনবক্স যেখান থেকে পড়ে ([[ApprovalInbox]]); ফোন নিজে কিছু হিসাব করে না। পুরনো সার্ভারের `pending` সারিতে এগুলো নেই — তখন null/false,
+  // আর কার্ড আগের মতো আঁকে।
+
+  /// `pending` · `approved` · `rejected` · `returned` …; পুরনো সার্ভারে null
+  String? get status => _text('status');
+
+  /// অবস্থার নাম, সার্ভারের ভাষায় ("অনুমোদিত")
+  String? get statusLabel => _text('statusLabel');
+
+  /// শেষ সময়ের লেখা — "শেষ সময় পেরিয়েছে ৩ ঘণ্টা", "আজ ৫:০০"; ঘড়ি নেই বা অপেক্ষায় নয় ⇒ null
+  String? get deadlineText => _part('deadline', 'text');
+
+  /// `danger` (দেরি) · `warning` (কাছে) · `success` (সময় আছে)
+  String? get deadlineTone => _part('deadline', 'tone');
+
+  /// ধাপ "২ / ৩" — কত নম্বর ধাপ আর মোট কয়টা; না জানা ⇒ null
+  int? get stepAt => (_map('step')?['at'] as num?)?.toInt();
+  int? get stepOf => (_map('step')?['of'] as num?)?.toInt();
+  String? get stepName => _part('step', 'name');
+
+  /// দায়িত্ব হস্তান্তরে কার হয়ে
+  String? get standInFor => _text('standInFor');
+
+  /// ⛔ একসাথে অনুমোদনে বাছা যায় কি না — সার্ভার বলে (টাকা নড়ার কাজে কখনো নয়); না বললে না
+  bool get bulkable => payload['bulkable'] == true;
+
+  // ── ⭐ নতুন ইনবক্সের ঘর — মালিকের নমুনা "অনুমোদনের নতুন ইনবক্স" v4 ("ok", ৮ নভেম্বর ২০২৬); সার্ভার 6c75e093c থেকে পাঠায়।
+  // ⚠️ পুরনো সার্ভারে নেই — তখন শূন্য/null, আর কার্ডে চিহ্নগুলো আসে না।
+
+  /// কাগজে কয়টা সংযুক্তি — কার্ডে "📎 3"
+  int get attachmentCount => (payload['attachments'] as num?)?.toInt() ?? 0;
+
+  /// চাওয়ার পর কাগজের অঙ্ক বদলেছে — কার্ডে হলুদ সতর্কতা
+  bool get amountChanged => payload['amountChanged'] == true;
+
+  /// যিনি চেয়েছেন তার লেখা কারণ
+  String? get reason => _text('reason');
+
+  /// "দিয়েছি" ট্যাবে সিদ্ধান্তের সময়
+  DateTime? get decidedAt {
+    final raw = _text('decidedAt');
+    return raw == null ? null : DateTime.tryParse(raw)?.toLocal();
+  }
+
+  /// "ফেরত পাঠান" — কেবল সার্ভার যেখানে বলে (নমুনার দফা ১০); পুরনো সার্ভার ঘরটা পাঠায় না ⇒ আগের মতো সবখানে
+  bool get canSendBack => payload['canSendBack'] != false;
+
+  /// ⭐ কার্ডের রং আর চিহ্নের বিভাগ — সার্ভারের `module` (কাজের চিপের একই চাবি); পুরনো সার্ভারে কাগজের ধরন থেকে
+  String get moduleKey => _text('module') ?? switch (documentType) {
+        'Voucher' || 'Payment' || 'MoneyTransfer' || 'Note' => 'accounts',
+        'SalesOrder' || 'SalesInvoice' || 'DeliveryOrder' || 'DeliveryChallan' || 'SalesQuotation' || 'SalesReturn' || 'Collection' => 'sales',
+        'PurchaseOrder' || 'PurchaseBill' || 'PurchaseReturn' => 'purchase',
+        'ExpenseClaim' || 'Payroll' => 'hr',
+        'StockTransfer' => 'inventory',
+        'Promotion' => 'promotion',
+        'CustomerCreditRequest' => 'credit_control',
+        _ => '',
+      };
+
+  Map<String, dynamic>? _map(String key) => switch (payload[key]) {
+        final Map<dynamic, dynamic> m => m.cast<String, dynamic>(),
+        _ => null,
+      };
+
+  String? _part(String key, String inner) {
+    final text = _map(key)?[inner]?.toString().trim();
+    return text == null || text.isEmpty ? null : text;
+  }
+
   /// The document kind in the language the rest of this app speaks. An
   /// unfamiliar type is shown as it came rather than hidden — a document this
   /// build has not heard of is still a document somebody is waiting on.
-  String get documentTypeLabel => switch (documentType) {
-        'PurchaseOrder' => 'ক্রয় আদেশ',
-        'PurchaseBill' => 'ক্রয় বিল',
-        'PurchaseReturn' => 'ক্রয় ফেরত',
-        'Payment' => 'পরিশোধ',
-        'StockTransfer' => 'মজুদ স্থানান্তর',
-        'Payroll' => 'বেতন',
+  String get documentTypeLabel {
+    final w = AppLocale.l10n;
+    return switch (documentType) {
+        'PurchaseOrder' => w.approvalDocPurchaseOrder,
+        'PurchaseBill' => w.approvalDocPurchaseBill,
+        'PurchaseReturn' => w.approvalDocPurchaseReturn,
+        'Payment' => w.approvalDocPayment,
+        'StockTransfer' => w.approvalDocStockTransfer,
+        'Payroll' => w.approvalDocPayroll,
         // ⓘ বাকিগুলোও বাংলায় — মালিক কেবল বাংলা পড়েন; আগে "Voucher" ইংরেজিতে দেখাত
-        'Voucher' => 'ভাউচার',
-        'DeliveryOrder' => 'ডেলিভারি অর্ডার',
-        'SalesOrder' => 'বিক্রয় আদেশ',
-        'SalesInvoice' => 'বিক্রয় বিল',
-        'DeliveryChallan' => 'চালান',
-        'SalesQuotation' => 'দরপত্র',
-        'SalesReturn' => 'বিক্রয় ফেরত',
-        'Collection' => 'আদায়',
-        'ExpenseClaim' => 'খরচের দাবি',
-        'Note' => 'নোট',
-        'MoneyTransfer' => 'টাকা স্থানান্তর',
-        'Promotion' => 'অফার',
+        'Voucher' => w.approvalDocVoucher,
+        'DeliveryOrder' => w.approvalDocDeliveryOrder,
+        'SalesOrder' => w.approvalDocSalesOrder,
+        'SalesInvoice' => w.approvalDocSalesInvoice,
+        'DeliveryChallan' => w.approvalDocDeliveryChallan,
+        'SalesQuotation' => w.approvalDocSalesQuotation,
+        'SalesReturn' => w.approvalDocSalesReturn,
+        'Collection' => w.approvalDocCollection,
+        'ExpenseClaim' => w.approvalDocExpenseClaim,
+        'Note' => w.approvalDocNote,
+        'MoneyTransfer' => w.approvalDocMoneyTransfer,
+        'Promotion' => w.approvalDocPromotion,
         // ⭐ বাকির সীমা বাড়ানোর অনুরোধ — মালিকের সইয়ে (বাকি নিয়ন্ত্রণ, ১৩ অক্টোবর ২০২৬)
-        'CustomerCreditRequest' => 'বাকির সীমা বাড়ানোর অনুরোধ',
-        _ => documentType.isEmpty ? 'নথি' : documentType,
+        'CustomerCreditRequest' => w.approvalDocCustomerCreditRequest,
+        _ => documentType.isEmpty ? w.approvalDocUnknown : documentType,
       };
+  }
 
   /// <b>Salary never reaches a phone.</b> The owner's decision of 13
   /// September 2026, and docs/Contract §৪ before it: payroll is approved at

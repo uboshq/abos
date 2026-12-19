@@ -1,3 +1,5 @@
+import 'package:abos_mobile/core/status/app_status_chip.dart';
+import 'package:abos_mobile/core/status/paper_state.dart';
 import 'package:abos_mobile/core/api_client/once_key.dart';
 import 'package:abos_mobile/core/auth/auth_user.dart';
 import 'package:abos_mobile/core/hr/claims_api.dart';
@@ -73,7 +75,7 @@ void main() {
     expect(c.stateLabel, 'অনুমোদিত');
     expect(Claim.fromJson({'status': 'paid'}).stateLabel, 'পরিশোধিত');
     // ⛔ নতুন দাবি সইয়ের আগে — "submitted" (cb b1a1e7a2, ৭ অক্টোবর ২০২৬: মালিকের সই ছাড়া পার নয়); কখনো "অনুমোদিত" নয়
-    expect(Claim.fromJson({'status': 'submitted'}).stateLabel, 'সইয়ের অপেক্ষায়');
+    expect(Claim.fromJson({'status': 'submitted'}).stateLabel, 'অনুমোদনের অপেক্ষায়');
     expect(Claim.fromJson({'status': 'submitted'}).stateLabel, isNot(contains('অনুমোদিত')));
     expect(Claim.fromJson({'status': 'somethingNew'}).stateLabel, 'অপেক্ষায়');
   });
@@ -101,8 +103,24 @@ void main() {
     expect(find.byKey(const ValueKey('claim-open-advance')), findsOneWidget);
     expect(find.textContaining('2,500'), findsOneWidget);
     expect(find.text('EXC-0001 · অগ্রিম'), findsOneWidget);
-    expect(find.text('পরিশোধিত'), findsOneWidget);
-    expect(find.text('প্রত্যাখ্যাত'), findsOneWidget);
+    // ⭐ অবস্থা অ্যাপের এক চিপে (নকশা ৩, অংশ ৫): টাকা দেওয়া → পরিশোধিত, নামঞ্জুর → প্রত্যাখ্যাত (বাতিল নয়), দাবির ধরনে
+    expect(find.byWidgetPredicate((w) => w is AppStatusChip && w.state == PaperState.posted && w.kind == PaperKind.claim),
+        findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is AppStatusChip && w.state == PaperState.rejected), findsOneWidget);
+  });
+
+  // ⭐ টাকা লেখা থাকলে "পিছনে" জিজ্ঞেস করে; খালি দাবিতে নয় (মোবাইলের নিরীক্ষা, ১৯ অক্টোবর ২০২৬; [[UnsavedGuard]])
+  testWidgets('a claim with an amount typed asks before going back, an empty one does not', (tester) async {
+    await _pump(tester, NewClaimScreen(api: _FakeClaims()));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('লেখা ফেলে চলে যাবেন?'), findsNothing, reason: 'খালি দাবিতে প্রশ্ন নয়');
+
+    await tester.enterText(find.byKey(const ValueKey('claim-amount')), '250');
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('লেখা ফেলে চলে যাবেন?'), findsOneWidget, reason: '⛔ টাকা লেখা, তবু "পিছনে" কিছু না বলে দাবি ফেলে দিল');
   });
 
   testWidgets('nothing is sent without a head, a reason or a proper amount; then it is', (tester) async {

@@ -1,12 +1,22 @@
 import 'package:flutter/material.dart';
 
+import '../../core/locale/l10n.dart';
+import '../../core/navigation/top_bar/abos_screen_bar.dart';
 import '../../core/records/money.dart';
+import '../../core/status/app_status_chip.dart';
+import '../../core/status/paper_state.dart';
 import '../../core/api_client/network_errors.dart';
 import '../../core/api_client/once_key.dart';
 import '../../core/orders/sales_return_api.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/widgets/confirm_overview_sheet.dart';
+import '../../core/widgets/customer_line.dart';
+import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/state_views.dart';
+import '../../core/widgets/unsaved_guard.dart';
+import '../books/books_widgets.dart' show dayOf;
+import '../../core/widgets/design_list_row.dart';
 
 /// ⭐ বিক্রি ফেরত, ফোনে — কাউন্টারের "ফেরত" বোতাম (মালিক, ৪ অক্টোবর ২০২৬)।
 ///
@@ -35,6 +45,9 @@ class _ReturnScreenState extends State<ReturnScreen> {
   bool _busy = false;
   String? _error;
 
+  /// তালিকা আনার ভুল — আলাদা, যাতে "আবার চেষ্টা করুন" কেবল আনাটাই আবার চালায় (নকশা ৩, পাতা ৮)
+  String? _setupError;
+
   @override
   void initState() {
     super.initState();
@@ -50,7 +63,10 @@ class _ReturnScreenState extends State<ReturnScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _setupError = null;
+    });
     try {
       final setup = await widget.api.setup(customerId: widget.customerId);
       if (mounted) {
@@ -62,7 +78,7 @@ class _ReturnScreenState extends State<ReturnScreen> {
     } catch (e) {
       if (mounted) {
         setState(() =>
-            _error = errorMessageFor(e, fallback: 'ফেরতের তালিকা আনা গেল না।'));
+            _setupError = errorMessageFor(e, fallback: context.l10n.counterReturnLoadFailed));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -85,8 +101,8 @@ class _ReturnScreenState extends State<ReturnScreen> {
       });
     } catch (e) {
       if (mounted) {
-        await _popup('বিল খোলা গেল না',
-            errorMessageFor(e, fallback: 'আবার চেষ্টা করুন।'));
+        await _popup(context.l10n.counterReturnBillFailed,
+            errorMessageFor(e, fallback: context.l10n.counterTryAgain));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -98,7 +114,7 @@ class _ReturnScreenState extends State<ReturnScreen> {
     final reason = _reasonId;
     // ⛔ লেখা আছে অথচ পড়া যায় না (অক্ষর, দুই দশমিক) — বাংলা অঙ্ক আর হাজারের কমা পড়া যায়; আগে লাইনটা ফেরত থেকে চুপচাপ বাদ পড়ত (ফোন লাইন-ধরে নিরীক্ষা, ১৫ অক্টোবর ২০২৬)
     if (_qty.values.any((c) => Money.typed(c.text) == null)) {
-      setState(() => _error = 'ফেরতের পরিমাণ পড়া গেল না — কেবল সংখ্যা লিখুন।');
+      setState(() => _error = context.l10n.counterReturnQtyUnreadable);
       return;
     }
     final lines = {
@@ -107,7 +123,7 @@ class _ReturnScreenState extends State<ReturnScreen> {
     }..removeWhere((_, v) => v <= 0);
     if (bill == null || reason == null || lines.isEmpty) {
       setState(() => _error =
-          reason == null ? 'কারণ বাছুন।' : 'অন্তত একটা মালের ফেরত পরিমাণ দিন।');
+          reason == null ? context.l10n.counterReturnPickReason : context.l10n.counterReturnNeedQty);
       return;
     }
     setState(() {
@@ -126,8 +142,8 @@ class _ReturnScreenState extends State<ReturnScreen> {
       final choice = await showConfirmOverview(context, overview);
       if (!mounted) return;
       if (choice != OverviewChoice.confirm) {
-        await _popup('খসড়া ফেরত রাখা হলো',
-            'নিশ্চিত হয়নি — ওয়েবের ফেরতের তালিকায় খসড়া হয়ে আছে।');
+        await _popup(context.l10n.counterReturnDraftKeptTitle,
+            context.l10n.counterReturnDraftKeptText);
         if (mounted) Navigator.of(context).pop();
         return;
       }
@@ -135,13 +151,13 @@ class _ReturnScreenState extends State<ReturnScreen> {
       final (status, notice) = await widget.api.confirm(id);
       if (!mounted) return;
       setState(() => _busy = false);
-      await _popup(status == 'done' ? 'ফেরত হলো' : 'সইয়ের অপেক্ষায়', notice);
+      await _popup(status == 'done' ? context.l10n.counterReturnDone : context.l10n.counterAwaitingSignature, notice);
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
         await _popup(
-            'ফেরত হলো না', errorMessageFor(e, fallback: 'আবার চেষ্টা করুন।'));
+            context.l10n.counterReturnFailed, errorMessageFor(e, fallback: context.l10n.counterTryAgain));
       }
     }
   }
@@ -155,52 +171,79 @@ class _ReturnScreenState extends State<ReturnScreen> {
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(dialog),
-                child: const Text('ঠিক আছে'))
+                child: Text(context.l10n.counterOk))
           ],
         ),
       );
 
+  // ⭐ বিলে ফেরতের পরিমাণ বা বিবরণ লেখা থাকলে "পিছনে" জিজ্ঞেস করে — লেখা ফেরত এক চাপে হারাত (মোবাইলের নিরীক্ষা, ১৯ অক্টোবর ২০২৬; [[UnsavedGuard]])
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => UnsavedGuard(dirty: _bill != null && !_busy && (_qty.values.any((c) => c.text.trim().isNotEmpty) || _note.text.trim().isNotEmpty), child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final setup = _setup;
     final bill = _bill;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('বিক্রি ফেরত')),
+      appBar: AbosScreenBar(title: context.l10n.counterReturnTitle, module: context.l10n.ordersModuleSales),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
-          if (_busy) const LinearProgressIndicator(),
+          // ⭐ তিন অবস্থা (নকশা ৩, পাতা ৮–১০): প্রথম আনায় খসড়া সারি, পরে উপরে সরু দাগ; আনার ভুলে "আবার চেষ্টা করুন"
+          if (_busy && setup == null) const LoadingSkeleton(rows: 4),
+          if (_busy && setup != null) const LinearProgressIndicator(),
+          if (_setupError != null && setup == null)
+            ErrorState(key: const ValueKey('return-load-error'), message: _setupError!, onRetry: _busy ? null : _load),
+          // ⭐ ভুলের পট আর লেখা জোড়া রং — লাল পটে নিজের লাল লেখা, দুই মোডেই পড়া যায় (নকশার নিয়ম ০.৪.৩৮ §১, a4, ১৯ অক্টোবর ২০২৬)
           if (_error != null)
             Card(
-              color: AppColors.dangerSurface,
+              color: context.palette.dangerSurface,
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 child: Text(_error!,
                     key: const ValueKey('return-error'),
-                    style: const TextStyle(color: AppColors.danger)),
+                    style: TextStyle(
+                        color: context.palette.danger)),
               ),
             ),
           if (setup != null && bill == null) ...[
-            Text('কোন বিলের ফেরত',
+            Text(context.l10n.counterReturnWhichBill,
                 style: Theme.of(context).textTheme.titleMedium),
             if (setup.invoices.isEmpty)
-              const Text('ফেরত দেওয়ার মতো কোনো নিশ্চিত বিল নেই।'),
+              EmptyState(
+                key: const ValueKey('return-empty'),
+                icon: Icons.receipt_long_outlined,
+                title: context.l10n.counterReturnEmptyTitle,
+                message: context.l10n.counterReturnEmptyHint,
+                action: OutlinedButton.icon(
+                    key: const ValueKey('return-empty-refresh'),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+                    onPressed: _busy ? null : _load,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(context.l10n.counterReload)),
+              ),
+            // ⭐ নকশা ৩-এর সারি: ক্রেতা "নাম · পয়েন্ট · শাখা", ডানে বিলের টাকা; দ্বিতীয় লাইনে বিলের নম্বর · তারিখ।
+            // ⓘ টাকা Money.taka — ইংরেজি অঙ্ক, লাখের কমা (⛔ আগে সার্ভারের কাঁচা লেখা "৳ 12500.0000" সোজা বসত)
             for (final i in setup.invoices)
-              Card(
-                child: ListTile(
-                  key: ValueKey('return-bill-${i.id}'),
-                  title: Text(i.no),
-                  subtitle:
-                      Text('${i.customer}\n${i.date ?? ''} · ৳ ${i.total}'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: _busy ? null : () => _openBill(i),
-                ),
+              DesignListRow(
+                key: ValueKey('return-bill-${i.id}'),
+                icon: Icons.receipt_long_outlined,
+                name: i.customer.isEmpty ? '—' : i.customer,
+                second: '${i.no} · ${dayOf(i.date)}',
+                amount: Money.valueOrZero(i.total),
+                // ⭐ ফেরত নেওয়া যায় কেবল পাকা বিলের — অ্যাপের এক চিপ (নকশা ৩, অংশ ৫)
+                pill: const AppStatusChip.compact(state: PaperState.posted),
+                onTap: _busy ? null : () => _openBill(i),
               ),
           ],
           if (setup != null && bill != null) ...[
-            Text('বিল ${bill.no} · ${bill.customerName}',
-                style: Theme.of(context).textTheme.titleMedium),
+            // ⭐ ক্রেতা "নাম · পয়েন্ট · শাখা" এক লাইনে, বিলের নম্বর দ্বিতীয় লাইনে (মালিক, ১৯ অক্টোবর ২০২৬)
+            CustomerLine(bill.customerName,
+                key: const ValueKey('return-bill-customer'),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+            Text(context.l10n.counterReturnBillNo(bill.no),
+                key: const ValueKey('return-bill-no'),
+                style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant)),
             for (final l in bill.lines)
               Card(
                 child: Padding(
@@ -210,14 +253,15 @@ class _ReturnScreenState extends State<ReturnScreen> {
                     children: [
                       Text(l.name,
                           style: const TextStyle(fontWeight: FontWeight.w700)),
-                      if (l.lotNo != null) Text('লট: ${l.lotNo}'),
-                      Text('বেচা: ${l.qty} × ৳ ${l.rate.toStringAsFixed(2)}'),
+                      if (l.lotNo != null) Text(context.l10n.counterLotNo('${l.lotNo}')),
+                      Text(context.l10n.counterReturnSold('${l.qty}', Money.taka(l.rate))),
                       TextField(
                         key: ValueKey('return-qty-${l.id}'),
                         controller: _qty[l.id],
+                        onChanged: (_) => setState(() {}),
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
-                        decoration: const InputDecoration(labelText: 'কত ফেরত'),
+                        decoration: InputDecoration(labelText: context.l10n.counterReturnQtyLabel),
                       ),
                     ],
                   ),
@@ -227,25 +271,37 @@ class _ReturnScreenState extends State<ReturnScreen> {
               DropdownButtonFormField<String>(
                 key: const ValueKey('return-reason'),
                 initialValue: _reasonId,
-                decoration: const InputDecoration(labelText: 'কেন ফেরত'),
+                decoration: InputDecoration(labelText: context.l10n.counterReturnReasonLabel),
                 items: [
                   for (final r in setup.reasons)
                     DropdownMenuItem(value: r.id, child: Text(r.label))
                 ],
                 onChanged: (v) => setState(() => _reasonId = v),
+              )
+            else
+              // ⛔ সার্ভারে ফেরতের কোনো কারণ বসানো নেই — আগে ঘরটা চুপচাপ উধাও, আর "নিশ্চিত" চাপলে "কারণ বাছুন" অথচ বাছার ঘরই নেই
+              // (ফাঁকা পর্দার ছবি, fe-র নিরীক্ষা, ২২ অক্টোবর ২০২৬)। এখন কারণ-নেই কথা, আর "নিশ্চিত" বন্ধ
+              Card(
+                color: context.palette.warningSurface,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Text(context.l10n.counterReturnNoReasons,
+                      key: const ValueKey('return-no-reasons'), style: TextStyle(color: context.palette.warning)),
+                ),
               ),
             TextField(
                 controller: _note,
-                decoration: const InputDecoration(labelText: 'বিবরণ (ঐচ্ছিক)')),
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(labelText: context.l10n.counterNoteLabel)),
             const SizedBox(height: AppSpacing.md),
             FilledButton(
               key: const ValueKey('return-go'),
-              onPressed: _busy ? null : _go,
-              child: const Text('নিশ্চিত করুন'),
+              onPressed: _busy || setup.reasons.isEmpty ? null : _go,
+              child: Text(context.l10n.counterConfirm),
             ),
             TextButton(
                 onPressed: _busy ? null : () => setState(() => _bill = null),
-                child: const Text('অন্য বিল বাছুন')),
+                child: Text(context.l10n.counterReturnOtherBill)),
           ],
         ],
       ),

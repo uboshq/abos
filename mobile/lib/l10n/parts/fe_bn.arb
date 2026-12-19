@@ -1,0 +1,953 @@
+{
+  "@@locale": "bn",
+  "netWorthTitle": "নিট সম্পদ বিবরণী",
+  "@netWorthTitle": {
+    "description": "Owner-only Net Worth Statement: the home card title and the screen title"
+  },
+  "netWorthAsOf": "{date} পর্যন্ত",
+  "@netWorthAsOf": {
+    "description": "Net Worth Statement: the date the figures stand at",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "netWorthNet": "নিট সম্পদ",
+  "@netWorthNet": {
+    "description": "Net Worth Statement: assets less liabilities, the big figure"
+  },
+  "netWorthThisYear": "এ বছরের লাভ",
+  "@netWorthThisYear": {
+    "description": "Net Worth Statement: this financial year's profit"
+  },
+  "netWorthAgrees": "দুই দিক মেলে — খাতা ঠিক আছে",
+  "@netWorthAgrees": {
+    "description": "Net Worth Statement: assets less liabilities equals capital plus profit"
+  },
+  "netWorthDoesNotAgree": "দুই দিক মেলে না — খাতায় ভুল আছে",
+  "@netWorthDoesNotAgree": {
+    "description": "Net Worth Statement: the two sides differ, the books hold an error"
+  },
+  "netWorthLoadFailed": "নিট সম্পদ বিবরণী আনা গেল না",
+  "@netWorthLoadFailed": {
+    "description": "Net Worth Statement: the server could not be reached"
+  },
+  "netWorthCash": "নগদ · MFS · ব্যাংক",
+  "@netWorthCash": {
+    "description": "Net Worth Statement tile: cash, mobile money and bank"
+  },
+  "netWorthReceivable": "পাওনা (গ্রাহকের কাছে)",
+  "@netWorthReceivable": {
+    "description": "Net Worth Statement tile: trade receivables"
+  },
+  "netWorthStock": "মজুদ",
+  "@netWorthStock": {
+    "description": "Net Worth Statement tile: inventory at cost"
+  },
+  "netWorthOtherAssets": "অন্য সম্পদ",
+  "@netWorthOtherAssets": {
+    "description": "Net Worth Statement tile: fixed and other assets"
+  },
+  "netWorthPosition": "সম্পদ − দায়",
+  "@netWorthPosition": {
+    "description": "Net Worth Statement: the assets less liabilities side"
+  },
+  "netWorthEquity": "মূলধন + লাভ",
+  "@netWorthEquity": {
+    "description": "Net Worth Statement: the owner's equity side"
+  },
+  "netWorthAssets": "মোট সম্পদ",
+  "@netWorthAssets": {
+    "description": "Net Worth Statement: total assets"
+  },
+  "netWorthLessPayable": "বাদ: দেনা (সরবরাহকারীর)",
+  "@netWorthLessPayable": {
+    "description": "Net Worth Statement: less trade payables"
+  },
+  "netWorthLessOtherLiabilities": "বাদ: অন্য দায়",
+  "@netWorthLessOtherLiabilities": {
+    "description": "Net Worth Statement: less other liabilities"
+  },
+  "netWorthCapital": "মূলধন",
+  "@netWorthCapital": {
+    "description": "Net Worth Statement: owner's capital"
+  },
+  "netWorthDrawings": "উত্তোলন",
+  "@netWorthDrawings": {
+    "description": "Net Worth Statement: owner's drawings"
+  },
+  "netWorthEarlier": "আগের বছরগুলোর লাভ",
+  "@netWorthEarlier": {
+    "description": "Net Worth Statement: retained earnings of earlier years"
+  },
+  "approvalsChipAll": "সব",
+  "@approvalsChipAll": {
+    "description": "Approvals inbox: the chip that shows every kind of work"
+  },
+  "approvalsChipLate": "দেরি",
+  "@approvalsChipLate": {
+    "description": "Approvals inbox: the chip that shows only late papers"
+  },
+  "approvalsStepOf": "ধাপ {at}/{of}",
+  "@approvalsStepOf": {
+    "description": "Approvals: which signing step of how many",
+    "placeholders": {
+      "at": {
+        "type": "int"
+      },
+      "of": {
+        "type": "int"
+      }
+    }
+  },
+  "approvalsOnBehalf": "{name}-এর হয়ে",
+  "@approvalsOnBehalf": {
+    "description": "Approvals: deciding on behalf of someone who handed over",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalsListTotal": "এই তালিকায় {count}টা",
+  "@approvalsListTotal": {
+    "description": "Approvals inbox footer: papers on this page",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "approvalsAllTotal": "সব {count}টা",
+  "@approvalsAllTotal": {
+    "description": "Approvals inbox footer: every paper in the tab",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "approvalsBulkButton": "বাছাই {count}টা · একসাথে অনুমোদন",
+  "@approvalsBulkButton": {
+    "description": "Approvals inbox: the bulk approve button",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "approvalsPick": "বাছুন {paper}",
+  "@approvalsPick": {
+    "description": "Approvals inbox: screen-reader name of a card's checkbox",
+    "placeholders": {
+      "paper": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalsBulkTitle": "{count}টা কাগজে একসাথে অনুমোদন দেবেন?",
+  "@approvalsBulkTitle": {
+    "description": "Bulk approve sheet: the question",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "approvalsBulkTotal": "মোট {count}টা",
+  "@approvalsBulkTotal": {
+    "description": "Bulk approve sheet: total line",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "approvalsBulkSkipped": "আপনি {picked}টা বেছেছিলেন — বাদ পড়ছে {count}টা:",
+  "@approvalsBulkSkipped": {
+    "description": "Bulk approve sheet: how many were left out",
+    "placeholders": {
+      "picked": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "approvalsBulkConfirm": "{count}টায় অনুমোদন দিন",
+  "@approvalsBulkConfirm": {
+    "description": "Bulk approve sheet: confirm button",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "approvalsBulkNone": "বাছাই থেকে একটাও একসাথে দেওয়া যায় না",
+  "@approvalsBulkNone": {
+    "description": "Bulk approve sheet: nothing can go"
+  },
+  "approvalsBulkDone": "{done}টায় অনুমোদন হয়েছে",
+  "@approvalsBulkDone": {
+    "description": "Bulk approve: result",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      }
+    }
+  },
+  "approvalsBulkDoneSkipped": "{done}টায় অনুমোদন হয়েছে · {skipped}টা বাদ",
+  "@approvalsBulkDoneSkipped": {
+    "description": "Bulk approve: result with papers the server left out",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "approvalsGoBack": "ফিরে যান",
+  "@approvalsGoBack": {
+    "description": "Approvals: close a sheet without doing anything"
+  },
+  "approvalsBackToInbox": "ইনবক্স · {at}/{of}",
+  "@approvalsBackToInbox": {
+    "description": "Approvals paper page: back to the inbox, which paper of how many",
+    "placeholders": {
+      "at": {
+        "type": "int"
+      },
+      "of": {
+        "type": "int"
+      }
+    }
+  },
+  "approvalsAskedBy": "চেয়েছেন {name} · {when}",
+  "@approvalsAskedBy": {
+    "description": "Approvals paper page: who asked and when",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalsLines": "কাগজের লাইন",
+  "@approvalsLines": {
+    "description": "Approvals paper page: the lines of the paper"
+  },
+  "approvalsWholePaper": "পুরো কাগজ",
+  "@approvalsWholePaper": {
+    "description": "Approvals paper page: open the whole paper"
+  },
+  "approvalsJourney": "যাত্রাপথ",
+  "@approvalsJourney": {
+    "description": "Approvals paper page: who decided what, step by step"
+  },
+  "approvalsJourneyCreated": "তৈরি — {name} · {when}",
+  "@approvalsJourneyCreated": {
+    "description": "Approvals journey: who made the request and when",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalsJourneyStep": "ধাপ {level}",
+  "@approvalsJourneyStep": {
+    "description": "Approvals journey: a step",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "approvalsJourneyNow": "এখন এখানে",
+  "@approvalsJourneyNow": {
+    "description": "Approvals journey: the step the paper is at"
+  },
+  "approvalsJourneyWaiting": "অপেক্ষায়",
+  "@approvalsJourneyWaiting": {
+    "description": "Approvals journey: a step not reached yet"
+  },
+  "approvalsJourneyTook": "{hours} ঘণ্টা",
+  "@approvalsJourneyTook": {
+    "description": "Approvals journey: how long a step took",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "approvalsAttachments": "সংযুক্তি",
+  "@approvalsAttachments": {
+    "description": "Approvals paper page: attached slips and bills"
+  },
+  "approvalsAttachmentFailed": "ফাইলটা খোলা গেল না",
+  "@approvalsAttachmentFailed": {
+    "description": "Approvals paper page: an attachment failed to open"
+  },
+  "approvalsLinesTotal": "মোট",
+  "@approvalsLinesTotal": {
+    "description": "Approvals paper page: the total under the paper's lines"
+  },
+  "dashboardWatchTitle": "নজরে রাখুন",
+  "@dashboardWatchTitle": {
+    "description": "ড্যা-৭: module dashboard watch list title (the web's \"নজরে রাখুন\")"
+  },
+  "dashboardWatchAllClear": "সব ঠিক আছে — এখন কিছু করার নেই",
+  "@dashboardWatchAllClear": {
+    "description": "ড্যা-৭: watch list when nothing needs doing"
+  },
+  "dashboardMoreFigures": "আরও অঙ্ক",
+  "@dashboardMoreFigures": {
+    "description": "ড্যা-৭: the figures below the top four"
+  },
+  "approvalsSumWaiting": "অপেক্ষায়",
+  "@approvalsSumWaiting": {
+    "description": "Inbox summary band: waiting count label"
+  },
+  "approvalsSumLate": "দেরি হয়ে গেছে",
+  "@approvalsSumLate": {
+    "description": "Inbox summary band: late count label"
+  },
+  "approvalsSumAmount": "মোট টাকা",
+  "@approvalsSumAmount": {
+    "description": "Inbox summary band: total amount label"
+  },
+  "approvalsLakh": "{n} লাখ",
+  "@approvalsLakh": {
+    "description": "Inbox summary band: amount in lakh",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalsSearchHint": "নম্বর, পক্ষ বা কে চেয়েছেন — খুঁজুন",
+  "@approvalsSearchHint": {
+    "description": "Inbox search field hint"
+  },
+  "approvalsTabWaiting": "অপেক্ষায়",
+  "@approvalsTabWaiting": {
+    "description": "Inbox short tab name"
+  },
+  "approvalsTabSent": "পাঠিয়েছি",
+  "@approvalsTabSent": {
+    "description": "Inbox short tab name"
+  },
+  "approvalsTabDone": "দিয়েছি",
+  "@approvalsTabDone": {
+    "description": "Inbox short tab name"
+  },
+  "approvalsTabBehalf": "অন্যের হয়ে",
+  "@approvalsTabBehalf": {
+    "description": "Inbox short tab name"
+  },
+  "approvalsSortLabel": "সাজানো:",
+  "@approvalsSortLabel": {
+    "description": "Inbox sort bar label"
+  },
+  "approvalsSortLate": "দেরি আগে",
+  "@approvalsSortLate": {
+    "description": "Inbox sort choice"
+  },
+  "approvalsSortNew": "নতুন আগে",
+  "@approvalsSortNew": {
+    "description": "Inbox sort choice"
+  },
+  "approvalsSortAmount": "বড় অঙ্ক আগে",
+  "@approvalsSortAmount": {
+    "description": "Inbox sort choice"
+  },
+  "approvalsGroupLate": "দেরি হয়ে গেছে",
+  "@approvalsGroupLate": {
+    "description": "Inbox group head: past the deadline"
+  },
+  "approvalsGroupNear": "আজকের মধ্যে",
+  "@approvalsGroupNear": {
+    "description": "Inbox group head: near the deadline"
+  },
+  "approvalsGroupOk": "সময় আছে",
+  "@approvalsGroupOk": {
+    "description": "Inbox group head: time left"
+  },
+  "approvalsGroupNoClock": "শেষ সময় নেই",
+  "@approvalsGroupNoClock": {
+    "description": "Inbox group head: no deadline set"
+  },
+  "approvalsGroupCount": "· {count}টা",
+  "@approvalsGroupCount": {
+    "description": "Inbox group head count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "approvalsAmountChangedPill": "⚠ চাওয়ার পর অঙ্ক বদলেছে",
+  "@approvalsAmountChangedPill": {
+    "description": "Inbox card: amount changed warning"
+  },
+  "approvalsCardView": "দেখুন",
+  "@approvalsCardView": {
+    "description": "Inbox card button: open the paper"
+  },
+  "approvalsCardApprove": "✓ অনুমোদন দিন",
+  "@approvalsCardApprove": {
+    "description": "Inbox card button: approve"
+  },
+  "approvalsTotalsMore": "এই তালিকায় {count}টা · আরও {more}টা নিচে",
+  "@approvalsTotalsMore": {
+    "description": "Inbox totals line",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "more": {
+        "type": "int"
+      }
+    }
+  },
+  "approvalsDecidedAt": "{label} · {when}",
+  "@approvalsDecidedAt": {
+    "description": "Decided tab: decision and time",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalsLongPressHint": "একসাথে অনেকগুলো দিতে লম্বা চাপে বাছুন",
+  "@approvalsLongPressHint": {
+    "description": "Inbox hint for bulk picking"
+  },
+  "approvalsWhyTitle": "কেন আপনার অনুমোদন লাগছে",
+  "@approvalsWhyTitle": {
+    "description": "Approval paper page: why your approval is needed (sample v4)"
+  },
+  "approvalsWhyReason": "চাওয়ার কারণ: “{reason}”",
+  "@approvalsWhyReason": {
+    "description": "Approval paper page: the requester's reason",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "approveSheetTitle": "অনুমোদন দেবেন?",
+  "@approveSheetTitle": {
+    "description": "Approve sheet (sample v4 picture 4)"
+  },
+  "approveSheetExact": "যে অঙ্ক দেখছেন, ঠিক সেটাই অনুমোদন হবে। এর মধ্যে কেউ অঙ্ক বদলালে অ্যাপ থামিয়ে নতুন অঙ্ক দেখাবে।",
+  "@approveSheetExact": {
+    "description": "Approve sheet (sample v4 picture 4)"
+  },
+  "approveSheetRemarks": "মন্তব্য (ইচ্ছা হলে)…",
+  "@approveSheetRemarks": {
+    "description": "Approve sheet (sample v4 picture 4)"
+  },
+  "approveSheetBio": "{limit}-এর বেশি, তাই আঙুলের ছাপ বা ফোনের PIN দিয়ে নিশ্চিত করতে হবে। কেউ আপনার খোলা ফোন হাতে পেলেও অনুমোদন দিতে পারবে না।",
+  "@approveSheetBio": {
+    "description": "Approve sheet (sample v4 picture 4)",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "approveSheetLast": "এটা শেষ ধাপ: অনুমোদন দিলেই কাগজটা খাতায় বসবে। আপনার নাম আর সময় কাগজে থেকে যাবে।",
+  "@approveSheetLast": {
+    "description": "Approve sheet (sample v4 picture 4)"
+  },
+  "approveSheetBack": "না, ফিরে যাই",
+  "@approveSheetBack": {
+    "description": "Approve sheet (sample v4 picture 4)"
+  },
+  "approveSheetYes": "✓ হ্যাঁ, অনুমোদন দিন",
+  "@approveSheetYes": {
+    "description": "Approve sheet (sample v4 picture 4)"
+  },
+  "approveSheetBioFailed": "নিশ্চিত হলো না — আবার চেষ্টা করুন",
+  "@approveSheetBioFailed": {
+    "description": "Approve sheet (sample v4 picture 4)"
+  },
+  "approveSheetNoLock": "ফোনে তালা (PIN বা আঙুলের ছাপ) বসানো নেই — বড় অঙ্কে অনুমোদনের আগে ফোনের সেটিংসে বসান",
+  "@approveSheetNoLock": {
+    "description": "Approve sheet (sample v4 picture 4)"
+  },
+  "approveSheetBioReason": "বড় অঙ্কের অনুমোদন নিশ্চিত করুন",
+  "@approveSheetBioReason": {
+    "description": "Approve sheet (sample v4 picture 4)"
+  },
+  "rejectSheetTitle": "প্রত্যাখ্যান করবেন?",
+  "@rejectSheetTitle": {
+    "description": "Reject sheet (sample v4 picture 5)"
+  },
+  "rejectSheetHint": "এক চাপে কারণ বাছুন, দরকার হলে লিখে দিন। কারণটা যিনি চেয়েছিলেন তার কাছে যাবে, আর রিপোর্টে গোনা হবে।",
+  "@rejectSheetHint": {
+    "description": "Reject sheet (sample v4 picture 5)"
+  },
+  "rejectSheetNote": "আরও কিছু লিখুন (বাধ্যতামূলক)…",
+  "@rejectSheetNote": {
+    "description": "Reject sheet (sample v4 picture 5)"
+  },
+  "rejectSheetFinal": "প্রত্যাখ্যান আর ফেরানো যায় না, তাই আরেকবার জিজ্ঞেস করা হবে। শুধু ঠিক করাতে চাইলে “↩ ফেরত পাঠান” বেছে নিন, তাহলে কাগজটা আবার আপনার কাছে আসবে।",
+  "@rejectSheetFinal": {
+    "description": "Reject sheet (sample v4 picture 5)"
+  },
+  "rejectSheetYes": "✕ প্রত্যাখ্যান করুন",
+  "@rejectSheetYes": {
+    "description": "Reject sheet (sample v4 picture 5)"
+  },
+  "rejectReasonPrice": "দাম ঠিক নেই",
+  "@rejectReasonPrice": {
+    "description": "Reject sheet (sample v4 picture 5)"
+  },
+  "rejectReasonDocument": "কাগজে ভুল আছে",
+  "@rejectReasonDocument": {
+    "description": "Reject sheet (sample v4 picture 5)"
+  },
+  "rejectReasonCredit": "বাকির সীমা পেরিয়ে যায়",
+  "@rejectReasonCredit": {
+    "description": "Reject sheet (sample v4 picture 5)"
+  },
+  "rejectReasonBudget": "বাজেট নেই",
+  "@rejectReasonBudget": {
+    "description": "Reject sheet (sample v4 picture 5)"
+  },
+  "rejectReasonPolicy": "নিয়মে চলে না",
+  "@rejectReasonPolicy": {
+    "description": "Reject sheet (sample v4 picture 5)"
+  },
+  "rejectReasonOther": "অন্য কারণ",
+  "@rejectReasonOther": {
+    "description": "Reject sheet (sample v4 picture 5)"
+  },
+  "attachmentThumbsHint": "চাপলে অ্যাপেই খোলে",
+  "@attachmentThumbsHint": {
+    "description": "Attachments inside the app (sample v4 pictures 2-3)"
+  },
+  "attachmentViewerHint": "দুই আঙুলে বড় করুন · পাশে সরালে পরের ফাইল",
+  "@attachmentViewerHint": {
+    "description": "Attachments inside the app (sample v4 pictures 2-3)"
+  },
+  "attachmentViewerRotate": "↻ ঘোরান",
+  "@attachmentViewerRotate": {
+    "description": "Attachments inside the app (sample v4 pictures 2-3)"
+  },
+  "attachmentViewerOffice": "Excel বা Word ফাইল এখনো অ্যাপে দেখা যায় না — সার্ভার PDF বানানো শুরু করলে এখানেই দেখা যাবে। ওয়েবে খুলুন।",
+  "@attachmentViewerOffice": {
+    "description": "Attachments inside the app (sample v4 pictures 2-3)"
+  },
+  "attachmentViewerSlides": "PowerPoint ফাইল অ্যাপে খোলে না — ওয়েবে খুলুন।",
+  "@attachmentViewerSlides": {
+    "description": "Attachments inside the app (sample v4 pictures 2-3)"
+  },
+  "attachmentViewerOther": "এই ধরনের ফাইল অ্যাপে দেখা যায় না — ওয়েবে খুলুন।",
+  "@attachmentViewerOther": {
+    "description": "Attachments inside the app (sample v4 pictures 2-3)"
+  },
+  "approvalsNext": "পরের",
+  "@approvalsNext": {
+    "description": "Approval paper page (sample v4 picture 2)"
+  },
+  "approvalsWhoTitle": "কার, কে চেয়েছেন",
+  "@approvalsWhoTitle": {
+    "description": "Approval paper page (sample v4 picture 2)"
+  },
+  "approvalsWhoParty": "পক্ষ",
+  "@approvalsWhoParty": {
+    "description": "Approval paper page (sample v4 picture 2)"
+  },
+  "approvalsWhoAsked": "চেয়েছেন",
+  "@approvalsWhoAsked": {
+    "description": "Approval paper page (sample v4 picture 2)"
+  },
+  "approvalsWhoFor": "কার হয়ে",
+  "@approvalsWhoFor": {
+    "description": "Approval paper page (sample v4 picture 2)"
+  },
+  "approvalsImpactTitle": "অনুমোদন দিলে কী হবে",
+  "@approvalsImpactTitle": {
+    "description": "Approval paper page: impact box (sample v4 picture 2)"
+  },
+  "rowActionsButton": "অ্যাকশন",
+  "@rowActionsButton": {
+    "description": "App list row actions (web-like Actions menu, owner 8 Nov)"
+  },
+  "rowActionsLook": "দেখা",
+  "@rowActionsLook": {
+    "description": "App list row actions (web-like Actions menu, owner 8 Nov)"
+  },
+  "rowActionsView": "দেখুন",
+  "@rowActionsView": {
+    "description": "App list row actions (web-like Actions menu, owner 8 Nov)"
+  },
+  "rowActionsPaper": "ছাপা ও পাঠানো",
+  "@rowActionsPaper": {
+    "description": "App list row actions (web-like Actions menu, owner 8 Nov)"
+  },
+  "rowActionsPrintSend": "ছাপুন, PDF নামান বা পাঠান",
+  "@rowActionsPrintSend": {
+    "description": "App list row actions (web-like Actions menu, owner 8 Nov)"
+  },
+  "rowActionsWork": "কাজ",
+  "@rowActionsWork": {
+    "description": "App list row actions (web-like Actions menu, owner 8 Nov)"
+  },
+  "rowActionsConfirmOnPage": "নিশ্চিত করুন — পাতায় সারাংশ দেখে",
+  "@rowActionsConfirmOnPage": {
+    "description": "App list row actions (web-like Actions menu, owner 8 Nov)"
+  },
+  "rowActionsWhyNotDraft": "নিশ্চিত হওয়া কাগজে আর কিছু নিশ্চিত করার নেই",
+  "@rowActionsWhyNotDraft": {
+    "description": "App list row actions (web-like Actions menu, owner 8 Nov)"
+  },
+  "rowActionsWhyAwaiting": "অনুমোদনের অপেক্ষায় — অনুমোদন হলে নিজে খাতায় বসবে",
+  "@rowActionsWhyAwaiting": {
+    "description": "App list row actions: why confirm is off for a paper waiting for approval"
+  },
+  "wcTitle": "চলতি মূলধন",
+  "@wcTitle": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "wcToday": "আজ",
+  "@wcToday": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "wcLastMonthEnd": "গত মাসের শেষ",
+  "@wcLastMonthEnd": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "wcLastYearEnd": "গত বছরের শেষ",
+  "@wcLastYearEnd": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "wcPickDate": "তারিখ বাছুন",
+  "@wcPickDate": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "wcUp": "▲ {pct}% আগের মাসের চেয়ে",
+  "@wcUp": {"description": "Home working capital card under the money card (owner 9 Nov 2026)", "placeholders": {"pct": {"type": "String"}}},
+  "wcDown": "▼ {pct}% আগের মাসের চেয়ে",
+  "@wcDown": {"description": "Home working capital card under the money card (owner 9 Nov 2026)", "placeholders": {"pct": {"type": "String"}}},
+  "wcRatio": "চলতি অনুপাত",
+  "@wcRatio": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "wcRatioGood": "ভালো · 1.5-এর উপরে",
+  "@wcRatioGood": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "wcRatioWatch": "নজরে রাখুন · 1 থেকে 1.5",
+  "@wcRatioWatch": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "wcRatioBad": "দুর্বল · 1-এর নিচে",
+  "@wcRatioBad": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "wcSalesShare": "গড় মাসিক বিক্রির",
+  "@wcSalesShare": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "wcMonths": "{n} মাস",
+  "@wcMonths": {"description": "Home working capital card under the money card (owner 9 Nov 2026)", "placeholders": {"n": {"type": "String"}}},
+  "wcReceivable": "পাওনা",
+  "@wcReceivable": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "wcStock": "মজুদ",
+  "@wcStock": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "wcMoney": "হাতে টাকা",
+  "@wcMoney": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "wcPayable": "প্রিন্সিপালের দেনা",
+  "@wcPayable": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "wcOther": "অন্যান্য চলতি দায়",
+  "@wcOther": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "wcBarMoney": "টাকা",
+  "@wcBarMoney": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "wcBarPayable": "দেনা",
+  "@wcBarPayable": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "wcBarOther": "দায়",
+  "@wcBarOther": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "wcBarCapital": "মূলধন",
+  "@wcBarCapital": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "wcChartNote": "লাখ টাকায় · যোগ হয়ে ওঠে, বাদ গিয়ে নামে",
+  "@wcChartNote": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "wcFullReport": "পুরো রিপোর্ট →",
+  "@wcFullReport": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "wcFailed": "চলতি মূলধন আনা গেল না",
+  "@wcFailed": {"description": "Home working capital card under the money card (owner 9 Nov 2026)"},
+  "smsGatewayTitle": "SMS গেটওয়ে",
+  "@smsGatewayTitle": {"description": "Office SMS phone screen (owner ok, sample U1X687u5MkwVfEL7ci7MGv step 2, 11 Nov 2026)"},
+  "smsGatewaySubtitle": "এই ফোন অফিসের SMS পাঠাবে — নিজের সিমে",
+  "@smsGatewaySubtitle": {"description": "Office SMS phone screen (owner ok, sample U1X687u5MkwVfEL7ci7MGv step 2, 11 Nov 2026)"},
+  "smsGatewayAddress": "ERP-র ঠিকানা",
+  "@smsGatewayAddress": {"description": "Office SMS phone screen (owner ok, sample U1X687u5MkwVfEL7ci7MGv step 2, 11 Nov 2026)"},
+  "smsGatewayKey": "ফোনের চাবি (কন্ট্রোল প্যানেল → SMS-এর ফোন)",
+  "@smsGatewayKey": {"description": "Office SMS phone screen (owner ok, sample U1X687u5MkwVfEL7ci7MGv step 2, 11 Nov 2026)"},
+  "smsGatewayStart": "চালু করুন",
+  "@smsGatewayStart": {"description": "Office SMS phone screen (owner ok, sample U1X687u5MkwVfEL7ci7MGv step 2, 11 Nov 2026)"},
+  "smsGatewayStop": "বন্ধ করুন",
+  "@smsGatewayStop": {"description": "Office SMS phone screen (owner ok, sample U1X687u5MkwVfEL7ci7MGv step 2, 11 Nov 2026)"},
+  "smsGatewayOn": "চালু — মিনিটে একবার সারি দেখে",
+  "@smsGatewayOn": {"description": "Office SMS phone screen (owner ok, sample U1X687u5MkwVfEL7ci7MGv step 2, 11 Nov 2026)"},
+  "smsGatewayOff": "বন্ধ",
+  "@smsGatewayOff": {"description": "Office SMS phone screen (owner ok, sample U1X687u5MkwVfEL7ci7MGv step 2, 11 Nov 2026)"},
+  "smsGatewaySentToday": "আজ এই ফোন থেকে গেছে",
+  "@smsGatewaySentToday": {"description": "Office SMS phone screen (owner ok, sample U1X687u5MkwVfEL7ci7MGv step 2, 11 Nov 2026)"},
+  "smsGatewayLastRun": "শেষ দেখা",
+  "@smsGatewayLastRun": {"description": "Office SMS phone screen (owner ok, sample U1X687u5MkwVfEL7ci7MGv step 2, 11 Nov 2026)"},
+  "smsGatewayError": "শেষ ভুল",
+  "@smsGatewayError": {"description": "Office SMS phone screen (owner ok, sample U1X687u5MkwVfEL7ci7MGv step 2, 11 Nov 2026)"},
+  "smsGatewayWaitingReports": "সার্ভারকে জানানো বাকি",
+  "@smsGatewayWaitingReports": {"description": "Office SMS phone screen (owner ok, sample U1X687u5MkwVfEL7ci7MGv step 2, 11 Nov 2026)"},
+  "smsGatewayNeedPermission": "SMS পাঠানোর অনুমতি দিন — না দিলে কোনো SMS যাবে না",
+  "@smsGatewayNeedPermission": {"description": "Office SMS phone screen (owner ok, sample U1X687u5MkwVfEL7ci7MGv step 2, 11 Nov 2026)"},
+  "smsGatewayKeyRefused": "চাবি আর চলে না — কন্ট্রোল প্যানেলে নতুন চাবি নিয়ে আবার চালু করুন",
+  "@smsGatewayKeyRefused": {"description": "Office SMS phone screen (owner ok, sample U1X687u5MkwVfEL7ci7MGv step 2, 11 Nov 2026)"},
+  "smsGatewayMissing": "চাবি লিখুন — কন্ট্রোল প্যানেল → SMS-এর ফোন থেকে",
+  "@smsGatewayMissing": {"description": "Office SMS phone screen (owner ok, sample U1X687u5MkwVfEL7ci7MGv step 2, 11 Nov 2026)"},
+  "smsGatewayNote": "খরচ কেবল সিমের SMS প্যাকেজ। ফোনটা চার্জে আর নেটে রাখুন; বন্ধ থাকলে SMS সারিতে অপেক্ষা করে, 2 ঘণ্টার বেশি হলে মালিককে খবর যায়।",
+  "@smsGatewayNote": {"description": "Office SMS phone screen (owner ok, sample U1X687u5MkwVfEL7ci7MGv step 2, 11 Nov 2026)"},
+  "navScreenCopilot": "কোপাইলট",
+  "@navScreenCopilot": {"description": "Copilot on the phone (owner 11 Nov 2026)"},
+  "copilotFailed": "কোপাইলট আনা গেল না",
+  "@copilotFailed": {"description": "Copilot on the phone (owner 11 Nov 2026)"},
+  "copilotTabToday": "আজ",
+  "@copilotTabToday": {"description": "Copilot on the phone (owner 11 Nov 2026)"},
+  "copilotTabAsk": "জিজ্ঞাসা",
+  "@copilotTabAsk": {"description": "Copilot on the phone (owner 11 Nov 2026)"},
+  "copilotBrief": "সকালের সারাংশ",
+  "@copilotBrief": {"description": "Copilot on the phone (owner 11 Nov 2026)"},
+  "copilotWatch": "নজর — অস্বাভাবিক কিছু",
+  "@copilotWatch": {"description": "Copilot on the phone (owner 11 Nov 2026)"},
+  "copilotWatchEmpty": "এখন অস্বাভাবিক কিছু নেই।",
+  "@copilotWatchEmpty": {"description": "Copilot on the phone (owner 11 Nov 2026)"},
+  "copilotSuggestions": "প্রস্তাব",
+  "@copilotSuggestions": {"description": "Copilot on the phone (owner 11 Nov 2026)"},
+  "copilotSuggestionsEmpty": "এখন কোনো প্রস্তাব নেই।",
+  "@copilotSuggestionsEmpty": {"description": "Copilot on the phone (owner 11 Nov 2026)"},
+  "copilotDismiss": "ঠিক আছে",
+  "@copilotDismiss": {"description": "Copilot on the phone (owner 11 Nov 2026)"},
+  "copilotDismissTitle": "এটা ঠিক আছে — 7 দিন চুপ",
+  "@copilotDismissTitle": {"description": "Copilot on the phone (owner 11 Nov 2026)"},
+  "copilotDismissReason": "কেন ঠিক আছে (লিখতে হবে)",
+  "@copilotDismissReason": {"description": "Copilot on the phone (owner 11 Nov 2026)"},
+  "copilotDismissGo": "চুপ রাখুন",
+  "@copilotDismissGo": {"description": "Copilot on the phone (owner 11 Nov 2026)"},
+  "copilotCancel": "বাতিল",
+  "@copilotCancel": {"description": "Copilot on the phone (owner 11 Nov 2026)"},
+  "copilotRules": "কোপাইলট খাতায় কিছু তোলে না, কিছু পাঠায় না — শুধু দেখায়। কে কী দেখল ও খুঁজল, মালিকের খাতায় থাকে।",
+  "@copilotRules": {"description": "Copilot on the phone (owner 11 Nov 2026)"},
+  "copilotModelOff": "অফিসের AI সার্ভার এখনো যুক্ত নয় — উদাহরণের মতো প্রশ্নের উত্তর দেয়।",
+  "@copilotModelOff": {"description": "Copilot on the phone (owner 11 Nov 2026)"},
+  "copilotPlaceholder": "লিখুন… যেমন \"আজ কত বিক্রি হলো?\"",
+  "@copilotPlaceholder": {"description": "Copilot on the phone (owner 11 Nov 2026)"},
+  "copilotAskButton": "জিজ্ঞেস",
+  "@copilotAskButton": {"description": "Copilot on the phone (owner 11 Nov 2026)"},
+  "copilotSource": "উৎস",
+  "@copilotSource": {"description": "Copilot on the phone (owner 11 Nov 2026)"},
+  "copilotRight": "ঠিক উত্তর",
+  "@copilotRight": {"description": "Copilot on the phone (owner 11 Nov 2026)"},
+  "copilotWrong": "ভুল উত্তর",
+  "@copilotWrong": {"description": "Copilot on the phone (owner 11 Nov 2026)"},
+  "copilotQuickOpen": "কোপাইলটকে জিজ্ঞেস করুন",
+  "@copilotQuickOpen": {"description": "Copilot quick ask on the phone (owner 12 Nov 2026, sample 3uJhK92DAMhwyELt63mSmr)"},
+  "copilotQuickHello": "কী জানতে চান?",
+  "@copilotQuickHello": {"description": "Copilot quick ask on the phone (owner 12 Nov 2026, sample 3uJhK92DAMhwyELt63mSmr)"},
+  "copilotQuickWhere": "আপনি আছেন: {page}",
+  "@copilotQuickWhere": {"description": "Copilot quick ask on the phone (owner 12 Nov 2026, sample 3uJhK92DAMhwyELt63mSmr)", "placeholders": {"page": {"type": "String"}}},
+  "copilotQuickListening": "শুনছি…",
+  "@copilotQuickListening": {"description": "Copilot quick ask on the phone (owner 12 Nov 2026, sample 3uJhK92DAMhwyELt63mSmr)"},
+  "copilotQuickDoneSpeaking": "বলা শেষ",
+  "@copilotQuickDoneSpeaking": {"description": "Copilot quick ask on the phone (owner 12 Nov 2026, sample 3uJhK92DAMhwyELt63mSmr)"},
+  "copilotQuickCancel": "বাতিল",
+  "@copilotQuickCancel": {"description": "Copilot quick ask on the phone (owner 12 Nov 2026, sample 3uJhK92DAMhwyELt63mSmr)"},
+  "copilotQuickMic": "বলে জিজ্ঞেস করুন",
+  "@copilotQuickMic": {"description": "Copilot quick ask on the phone (owner 12 Nov 2026, sample 3uJhK92DAMhwyELt63mSmr)"},
+  "copilotQuickSend": "পাঠান",
+  "@copilotQuickSend": {"description": "Copilot quick ask on the phone (owner 12 Nov 2026, sample 3uJhK92DAMhwyELt63mSmr)"},
+  "copilotQuickListen": "শুনুন",
+  "@copilotQuickListen": {"description": "Copilot quick ask on the phone (owner 12 Nov 2026, sample 3uJhK92DAMhwyELt63mSmr)"},
+  "copilotQuickStop": "থামান",
+  "@copilotQuickStop": {"description": "Copilot quick ask on the phone (owner 12 Nov 2026, sample 3uJhK92DAMhwyELt63mSmr)"},
+  "copilotQuickSpeaking": "শোনাচ্ছে",
+  "@copilotQuickSpeaking": {"description": "Copilot quick ask on the phone (owner 12 Nov 2026, sample 3uJhK92DAMhwyELt63mSmr)"},
+  "copilotQuickFull": "পুরো দেখুন →",
+  "@copilotQuickFull": {"description": "Copilot quick ask on the phone (owner 12 Nov 2026, sample 3uJhK92DAMhwyELt63mSmr)"},
+  "copilotQuickClose": "বন্ধ",
+  "@copilotQuickClose": {"description": "Copilot quick ask on the phone (owner 12 Nov 2026, sample 3uJhK92DAMhwyELt63mSmr)"},
+  "copilotQuickThinking": "খুঁজছি…",
+  "@copilotQuickThinking": {"description": "Copilot quick ask on the phone (owner 12 Nov 2026, sample 3uJhK92DAMhwyELt63mSmr)"},
+  "copilotQuickMicDenied": "মাইকের অনুমতি নেই — লিখে জিজ্ঞেস করুন।",
+  "@copilotQuickMicDenied": {"description": "Copilot quick ask on the phone (owner 12 Nov 2026, sample 3uJhK92DAMhwyELt63mSmr)"},
+  "copilotQuickMicNone": "কিছু শোনা গেল না — আবার বলুন, বা লিখুন।",
+  "@copilotQuickMicNone": {"description": "Copilot quick ask on the phone (owner 12 Nov 2026, sample 3uJhK92DAMhwyELt63mSmr)"},
+  "copilotQuickMicOff": "এই ফোনে কথা-চেনা নেই — লিখে জিজ্ঞেস করুন।",
+  "@copilotQuickMicOff": {"description": "Copilot quick ask on the phone (owner 12 Nov 2026, sample 3uJhK92DAMhwyELt63mSmr)"},
+  "copilotQuickNoVoice": "এই ফোনে বাংলার কণ্ঠ নেই — উত্তর লেখায় আছে।",
+  "@copilotQuickNoVoice": {"description": "Copilot quick ask on the phone (owner 12 Nov 2026, sample 3uJhK92DAMhwyELt63mSmr)"},
+  "copilotQuickPrivacy": "উত্তর কেবল আপনার চাবির তথ্য থেকে; কথার অডিও কোথাও জমা থাকে না।",
+  "@copilotQuickPrivacy": {"description": "Copilot quick ask on the phone (owner 12 Nov 2026, sample 3uJhK92DAMhwyELt63mSmr)"},
+  "lookTitle": "চেহারা",
+  "@lookTitle": {"description": "App looks: Liquid Glass and Material 3 Expressive (owner 20 Nov 2026, samples BshQzFsr and BvqYK2tZ)"},
+  "lookAbos": "ক্লাসিক",
+  "@lookAbos": {"description": "App looks: Liquid Glass and Material 3 Expressive (owner 20 Nov 2026, samples BshQzFsr and BvqYK2tZ)"},
+  "lookGlass": "গ্লাস",
+  "@lookGlass": {"description": "App looks: Liquid Glass and Material 3 Expressive (owner 20 Nov 2026, samples BshQzFsr and BvqYK2tZ)"},
+  "lookExpressive": "স্মার্ট",
+  "@lookExpressive": {"description": "App looks: Liquid Glass and Material 3 Expressive (owner 20 Nov 2026, samples BshQzFsr and BvqYK2tZ)"},
+  "lookBlur": "কাচের ঝাপসা",
+  "@lookBlur": {"description": "App looks: Liquid Glass and Material 3 Expressive (owner 20 Nov 2026, samples BshQzFsr and BvqYK2tZ)"},
+  "lookBlurClear": "স্বচ্ছ",
+  "@lookBlurClear": {"description": "App looks: Liquid Glass and Material 3 Expressive (owner 20 Nov 2026, samples BshQzFsr and BvqYK2tZ)"},
+  "lookBlurLight": "হালকা",
+  "@lookBlurLight": {"description": "App looks: Liquid Glass and Material 3 Expressive (owner 20 Nov 2026, samples BshQzFsr and BvqYK2tZ)"},
+  "lookBlurMedium": "মাঝারি",
+  "@lookBlurMedium": {"description": "App looks: Liquid Glass and Material 3 Expressive (owner 20 Nov 2026, samples BshQzFsr and BvqYK2tZ)"},
+  "lookBlurDense": "ঘন",
+  "@lookBlurDense": {"description": "App looks: Liquid Glass and Material 3 Expressive (owner 20 Nov 2026, samples BshQzFsr and BvqYK2tZ)"},
+  "lookBlurFrosted": "ঘষা কাচ",
+  "@lookBlurFrosted": {"description": "App looks: Liquid Glass and Material 3 Expressive (owner 20 Nov 2026, samples BshQzFsr and BvqYK2tZ)"},
+  "lookMotion": "পেছনের রং নড়বে",
+  "@lookMotion": {"description": "App looks: Liquid Glass and Material 3 Expressive (owner 20 Nov 2026, samples BshQzFsr and BvqYK2tZ)"},
+  "lookSearch": "খুঁজুন",
+  "@lookSearch": {"description": "App looks: Liquid Glass and Material 3 Expressive (owner 20 Nov 2026, samples BshQzFsr and BvqYK2tZ)"},
+  "lookQuickActions": "দ্রুত কাজ",
+  "@lookQuickActions": {"description": "App looks: Liquid Glass and Material 3 Expressive (owner 20 Nov 2026, samples BshQzFsr and BvqYK2tZ)"},
+  "lookGreeting": "সুপ্রভাত, {name}",
+  "@lookGreeting": {"description": "App looks: Liquid Glass and Material 3 Expressive (owner 20 Nov 2026, samples BshQzFsr and BvqYK2tZ)", "placeholders": {"name": {"type": "String"}}},
+  "lookTodayWork": "আজকের কাজ",
+  "@lookTodayWork": {"description": "App looks: Liquid Glass and Material 3 Expressive (owner 20 Nov 2026, samples BshQzFsr and BvqYK2tZ)"},
+  "lookQuickDeposit": "টাকা জমার খবর",
+  "@lookQuickDeposit": {"description": "App looks: Liquid Glass and Material 3 Expressive (owner 20 Nov 2026, samples BshQzFsr and BvqYK2tZ)"},
+  "lookTabDeposit": "জমা",
+  "@lookTabDeposit": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "lookQuickFindShop": "দোকান খুঁজুন",
+  "@lookQuickFindShop": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "lookChoose": "রূপ",
+  "@lookChoose": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "lookAbosHint": "আগের চেহারা — কিছুই বদলায় না",
+  "@lookAbosHint": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "lookGlassHint": "স্বচ্ছ কাচ, পেছনে রঙের পটভূমি",
+  "@lookGlassHint": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "lookExpressiveHint": "বড় আকার, ঢেউ আর মোটা অঙ্ক",
+  "@lookExpressiveHint": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "lookBlurClearEnd": "0 · একদম স্বচ্ছ (আয়নার মতো)",
+  "@lookBlurClearEnd": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "lookBlurHint": "নিচের লেখা — স্বচ্ছ কাচে পড়া যায়",
+  "@lookBlurHint": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "lookMotionHint": "ফোনের \"কম নড়াচড়া\" চালু থাকলে এমনিতেই থামে",
+  "@lookMotionHint": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "lookProfileSubtitle": "{smart} · {glass} · {classic}",
+  "@lookProfileSubtitle": {"description": "The three look names in picker order; the names themselves live only in lookExpressive, lookGlass, lookAbos", "placeholders": {"smart": {"type": "String"}, "glass": {"type": "String"}, "classic": {"type": "String"}}},
+  "lookTodaySales": "আজকের বিক্রি",
+  "@lookTodaySales": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "lookTargetPercent": "মাসের লক্ষ্যের {percent}%",
+  "@lookTargetPercent": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)", "placeholders": {"percent": {"type": "String"}}},
+  "lookCollectedToday": "আজ আদায় {amount}",
+  "@lookCollectedToday": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)", "placeholders": {"amount": {"type": "String"}}},
+  "lookTileCollected": "আজ আদায়",
+  "@lookTileCollected": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "lookTileApprovals": "অনুমোদনে",
+  "@lookTileApprovals": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "lookTileDues": "বকেয়া",
+  "@lookTileDues": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "lookTabCopilot": "Copilot",
+  "@lookTabCopilot": {"description": "App bars in Liquid Glass and Material 3 (owner 20 Nov 2026 Ok, bar sample)"},
+  "lookTabNotices": "নোটিশ",
+  "@lookTabNotices": {"description": "App bars in Liquid Glass and Material 3 (owner 20 Nov 2026 Ok, bar sample)"},
+  "lookTabUnread": "না-পড়া",
+  "@lookTabUnread": {"description": "App bars in Liquid Glass and Material 3 (owner 20 Nov 2026 Ok, bar sample)"},
+  "lookCreate": "তৈরি করুন",
+  "@lookCreate": {"description": "App bars in Liquid Glass and Material 3 (owner 20 Nov 2026 Ok, bar sample)"},
+  "lookMessages": "বার্তা",
+  "@lookMessages": {"description": "App bars in Liquid Glass and Material 3 (owner 20 Nov 2026 Ok, bar sample)"},
+  "lookMessagesSoon": "বার্তা — শীঘ্রই আসছে",
+  "@lookMessagesSoon": {"description": "App bars in Liquid Glass and Material 3 (owner 20 Nov 2026 Ok, bar sample)"},
+  "lookWallpaper": "গ্লাস চেহারার পটভূমি",
+  "@lookWallpaper": {"description": "Liquid Glass backgrounds, all drawn in code by ABOS (owner 20 Nov 2026)"},
+  "lookPaperPurpleWave": "বেগুনি ঢেউ",
+  "@lookPaperPurpleWave": {"description": "Liquid Glass backgrounds, all drawn in code by ABOS (owner 20 Nov 2026) — purple wave, first in the picker, not the default"},
+  "lookPaperBalls": "রঙিন বল",
+  "@lookPaperBalls": {"description": "Liquid Glass backgrounds, all drawn in code by ABOS (owner 20 Nov 2026)"},
+  "lookPaperPurple": "বেগুনি আভা",
+  "@lookPaperPurple": {"description": "Liquid Glass backgrounds, all drawn in code by ABOS (owner 20 Nov 2026)"},
+  "lookPaperBlueWave": "নীল ঢেউ",
+  "@lookPaperBlueWave": {"description": "Liquid Glass backgrounds, all drawn in code by ABOS (owner 20 Nov 2026)"},
+  "lookPaperSunset": "সূর্যাস্ত",
+  "@lookPaperSunset": {"description": "Liquid Glass backgrounds, all drawn in code by ABOS (owner 20 Nov 2026)"},
+  "lookPaperAurora": "সবুজ আলো",
+  "@lookPaperAurora": {"description": "Liquid Glass backgrounds, all drawn in code by ABOS (owner 20 Nov 2026)"},
+  "lookPaperOcean": "সমুদ্র",
+  "@lookPaperOcean": {"description": "Liquid Glass backgrounds, all drawn in code by ABOS (owner 20 Nov 2026)"},
+  "lookPaperGraphite": "রাতের কালো",
+  "@lookPaperGraphite": {"description": "Liquid Glass backgrounds, all drawn in code by ABOS (owner 20 Nov 2026)"},
+  "lookPaperSilver": "রুপালি",
+  "@lookPaperSilver": {"description": "Liquid Glass backgrounds, all drawn in code by ABOS (owner 20 Nov 2026)"},
+  "scanSlipTitle": "স্লিপ ঠিক করুন",
+  "@scanSlipTitle": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "scanSlipAccept": "এই ছবিটা নিন",
+  "@scanSlipAccept": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "scanSlipCornersHint": "কোনাগুলো নিজে খুঁজে বসায় — ভুল হলে আঙুলে টেনে ঠিক করুন।",
+  "@scanSlipCornersHint": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "scanSlipClean": "পরিষ্কার",
+  "@scanSlipClean": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "scanSlipGrey": "ধূসর",
+  "@scanSlipGrey": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "scanSlipBw": "সাদা-কালো",
+  "@scanSlipBw": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "scanSlipRotate": "ঘোরান",
+  "@scanSlipRotate": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "scanSlipRetake": "আবার তুলুন",
+  "@scanSlipRetake": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "scanSlipOriginal": "আসল ছবি {size}",
+  "@scanSlipOriginal": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)", "placeholders": {"size": {"type": "String"}}},
+  "scanSlipWillSend": "পাঠাবে ≈ {size}",
+  "@scanSlipWillSend": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)", "placeholders": {"size": {"type": "String"}}},
+  "scanSlipWorking": "তৈরি হচ্ছে…",
+  "@scanSlipWorking": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "scanSlipUnreadable": "ছবিটা খোলা গেল না — আবার তুলুন।",
+  "@scanSlipUnreadable": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "customersDepositShop": "দোকান / ডিলার",
+  "@customersDepositShop": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "customersDepositPickShop": "দোকান বেছে নিন",
+  "@customersDepositPickShop": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "customersDepositNeedShop": "আগে দোকান বেছে নিন।",
+  "@customersDepositNeedShop": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "customersDepositDepositor": "কে জমা দিলেন",
+  "@customersDepositDepositor": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "customersDepositDepositorHint": "ডিলার নিজে না হলে তাঁর লোকের নাম",
+  "@customersDepositDepositorHint": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "customersDepositCamera": "ক্যামেরা",
+  "@customersDepositCamera": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "customersDepositGallery": "গ্যালারি / WhatsApp",
+  "@customersDepositGallery": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "customersDepositSentTitle": "পাঠানো হয়েছে — {amount}",
+  "@customersDepositSentTitle": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)", "placeholders": {"amount": {"type": "String"}}},
+  "customersDepositLookalikeTitle": "⚠ এই স্লিপটা আগের একটার মতো দেখতে",
+  "@customersDepositLookalikeTitle": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "customersDepositLookalikeOf": "{date}-এর জমার খবর ({amount})। একই স্লিপ দুইবার গেলে অফিস ধরবে — ভুল হলে এখনই জানান।",
+  "@customersDepositLookalikeOf": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)", "placeholders": {"date": {"type": "String"}, "amount": {"type": "String"}}},
+  "customersDepositLookalikeUnknown": "একই স্লিপ দুইবার গেলে অফিস ধরবে — ভুল হলে এখনই জানান।",
+  "@customersDepositLookalikeUnknown": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)"},
+  "customersDepositHistoryDepositor": "জমা দিলেন: {name}",
+  "@customersDepositHistoryDepositor": {"description": "App 0.4.58 looks, deposit report and slip scanner (owner 20 Nov 2026 ok)", "placeholders": {"name": {"type": "String"}}},
+  "lookRowApprovals": "অনুমোদনের অপেক্ষায়",
+  "@lookRowApprovals": {"description": "App 0.4.58 Liquid Glass home list, sample BshQzFsr"},
+  "lookRowPapers": "{count}টা কাগজ",
+  "@lookRowPapers": {"description": "App 0.4.58 Liquid Glass home list, sample BshQzFsr", "placeholders": {"count": {"type": "int"}}},
+  "lookRowReceipts": "{count}টা রসিদ",
+  "@lookRowReceipts": {"description": "App 0.4.58 Liquid Glass home list, sample BshQzFsr", "placeholders": {"count": {"type": "int"}}},
+  "lookRowCustomers": "{count} জন গ্রাহক",
+  "@lookRowCustomers": {"description": "App 0.4.58 Liquid Glass home list, sample BshQzFsr", "placeholders": {"count": {"type": "int"}}},
+  "lookRowMoney": "হাতে ও ব্যাংকে",
+  "@lookRowMoney": {"description": "App 0.4.58 Liquid Glass home list, sample BshQzFsr"},
+  "lookRowMoneySub": "নগদ {cash} · ব্যাংক {bank}",
+  "@lookRowMoneySub": {"description": "App 0.4.58 Liquid Glass home list, sample BshQzFsr", "placeholders": {"cash": {"type": "String"}, "bank": {"type": "String"}}},
+  "updateOpenStore": "Play Store-এ আপডেট করুন",
+  "@updateOpenStore": {"description": "Play build: the update button opens the app page on Google Play (no self-install there)"},
+  "updateStoreFailed": "Play Store খোলা গেল না। ফোনের Play Store থেকে ABOS খুঁজে আপডেট করুন।",
+  "@updateStoreFailed": {"description": "Play build: the store page could not be opened"},
+  "vouchersReceiptCustomerHint": "গ্রাহকের টাকা — রসিদ ভাউচারে (RCV)",
+  "@vouchersReceiptCustomerHint": {"description": "Voucher type sheet: the receipt voucher is where Accounts take a customer's money (owner 20 Nov 2026: one money-in paper, no app collection)"},
+  "deliveryOrdersPartialApproval": "আংশিক অনুমোদন",
+  "@deliveryOrdersPartialApproval": {"description": "Delivery/sales order: the approver may approve a smaller quantity than asked — partial approval is part of the decision, not editing the paper (owner 20 Nov 2026, 2ক)"},
+  "deliveryOrdersPartialHint": "কম পরিমাণে অনুমোদন দিতে চাইলে এখানে কমান",
+  "@deliveryOrdersPartialHint": {"description": "Delivery/sales order: the approver may approve a smaller quantity than asked — partial approval is part of the decision, not editing the paper (owner 20 Nov 2026, 2ক)"},
+  "networkErrorFirewallBlocked": "এই WiFi/নেটওয়ার্ক থেকে সার্ভারে ঢোকা আটকানো আছে — মোবাইল ডেটা দিয়ে চেষ্টা করুন, বা অফিসকে জানান।",
+  "@networkErrorFirewallBlocked": {"description": "Any request the server's host firewall (Imunify360) refused for this WiFi/network IP — 403 naming Imunify360, its \"One moment, please\" splash, or any HTML answer to an /api call. Never the raw body (20 Nov 2026)"}
+}

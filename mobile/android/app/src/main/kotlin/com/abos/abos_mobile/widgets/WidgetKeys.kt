@@ -1,0 +1,57 @@
+package com.abos.abos_mobile.widgets
+
+/**
+ * ⭐ The 22 home-screen widgets (principal_commission added by cb, 20 Oct 2026) of the widget kit (20 Oct 2026), one receiver each.
+ *
+ * Every key is one widget the person can place. Dart writes the widget's
+ * WidgetDoc under `doc_<key>` (lib/core/launcher_widgets/kit/widget_doc.dart),
+ * then asks home_widget to update `com.abos.abos_mobile.widgets.<Camel>WidgetReceiver`.
+ *
+ * The order, the keys and the class names are a contract with Dart:
+ * the MethodChannel's keys() returns [ALL] so the Dart side can check that its
+ * own list matches, and a key that is in one list only shows up there, not as
+ * a blank tile on somebody's home screen.
+ */
+object WidgetKeys {
+
+    /** key → the receiver that draws it. Insertion order is the kit's order. */
+    val RECEIVERS: Map<String, Class<out DocWidgetReceiver>> = linkedMapOf(
+        "sales_today" to SalesTodayWidgetReceiver::class.java,
+        "money_in_hand" to MoneyInHandWidgetReceiver::class.java,
+        "approvals" to ApprovalsWidgetReceiver::class.java,
+        "big_dues" to BigDuesWidgetReceiver::class.java,
+        "stock_alerts" to StockAlertsWidgetReceiver::class.java,
+        "challans_today" to ChallansTodayWidgetReceiver::class.java,
+        "notices" to NoticesWidgetReceiver::class.java,
+        "quick_actions" to QuickActionsWidgetReceiver::class.java,
+        "target" to TargetWidgetReceiver::class.java,
+        "sync_state" to SyncStateWidgetReceiver::class.java,
+        "collections_today" to CollectionsTodayWidgetReceiver::class.java,
+        "credit_limits" to CreditLimitsWidgetReceiver::class.java,
+        "cheques" to ChequesWidgetReceiver::class.java,
+        "sr_board" to SrBoardWidgetReceiver::class.java,
+        "goods_incoming" to GoodsIncomingWidgetReceiver::class.java,
+        "expenses" to ExpensesWidgetReceiver::class.java,
+        "profit" to ProfitWidgetReceiver::class.java,
+        "offers" to OffersWidgetReceiver::class.java,
+        "attendance" to AttendanceWidgetReceiver::class.java,
+        "bank_reconcile" to BankReconcileWidgetReceiver::class.java,
+        "principal_commission" to PrincipalCommissionWidgetReceiver::class.java,
+        "owner_board" to OwnerBoardWidgetReceiver::class.java,
+    )
+
+    val ALL: List<String> = RECEIVERS.keys.toList()
+
+    /*
+     * The widget's own name (drawn before its first sync) lives with the other
+     * widget words in res/values/widget_words.xml, Bangla and English
+     * (WidgetWords.TITLES); the picker's name in strings.xml points at it.
+     */
+
+    /** SharedPreferences (home_widget's own store, HomeWidgetPlugin.getData) — what Dart writes. */
+    const val DOC_PREFIX = "doc_"
+    const val AMOUNTS_HIDDEN = "widget_amounts_hidden"
+
+    /** মানুষের আলো/অন্ধকার বাছাই — "phone" (ফোনের মতো), "light", "dark" (অ্যাপের ThemeChoices) */
+    const val THEME = "widget_theme"
+}

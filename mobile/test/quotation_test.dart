@@ -19,7 +19,8 @@ class _FakeApi implements QuotationApi {
       );
 
   @override
-  Future<(List<Quotation>, int?)> list({String? status, int page = 1}) async => ([current], null);
+  Future<(List<Quotation>, int?, PaperTotal?)> list({String? status, int page = 1}) async =>
+      ([current], null, const PaperTotal(sum: 1250, count: 7));
 
   @override
   Future<Quotation> show(String id) async => current;
@@ -45,6 +46,28 @@ class _FakeApi implements QuotationApi {
 }
 
 void main() {
+  // ⭐ ওয়েবের মতো "অ্যাকশন ▾" — মালিক, ৯ নভেম্বর ২০২৬ ("Abos er sokol list"): দেখা; সার্ভারে উদ্ধৃতির ছাপা কাগজ নেই, তাই ছাপা নয়
+  testWidgets('every quotation row carries "Actions ▾" with view and no print', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: QuotationListScreen(api: _FakeApi())));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('row-actions-QTN-0001')), findsOneWidget, reason: '⛔ উদ্ধৃতির সারিতে "অ্যাকশন ▾" নেই');
+    await tester.tap(find.byKey(const ValueKey('row-actions-QTN-0001')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('row-action-view')), findsOneWidget, reason: '⛔ শিটে "দেখুন" নেই');
+    expect(find.byKey(const ValueKey('row-action-print')), findsNothing, reason: '⛔ উদ্ধৃতির ছাপা নেই, তবু ছাপার পথ');
+  });
+
+  testWidgets("the list carries the server's total and count of the whole filter", (tester) async {
+    await tester.pumpWidget(MaterialApp(home: QuotationListScreen(api: _FakeApi())));
+    await tester.pumpAndSettle();
+
+    // ⭐ মালিক, ১৭ অক্টোবর ২০২৬: "সব পর্দায় summary/grand total" — সার্ভারের সব পাতার মোট, ফোনে যোগ নয়
+    final total = find.byKey(const ValueKey('books-total'));
+    expect(find.descendant(of: total, matching: find.text('মোট উদ্ধৃতি')), findsOneWidget);
+    expect(find.descendant(of: total, matching: find.text('৳1,250.00')), findsOneWidget);
+    expect(find.descendant(of: total, matching: find.text('· 7 টি')), findsOneWidget);
+  });
+
   testWidgets('each step shows only its own button, and a refusal needs its reason', (tester) async {
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1;
@@ -71,6 +94,29 @@ void main() {
     await tester.tap(find.byKey(const Key('quotation-do-convert')));
     await tester.pumpAndSettle();
     expect(api.calls, ['send', 'accept', 'convert']);
+  });
+
+  // ⭐ দোকান বাছা থাকলে "পিছনে" জিজ্ঞেস করে; খালি ফর্মে নয় (মোবাইলের নিরীক্ষা, ১৯ অক্টোবর ২০২৬; [[UnsavedGuard]])
+  testWidgets('a new quotation with a shop picked asks before going back, an empty one does not', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: NewQuotationScreen(
+        api: _FakeApi(),
+        customers: const [CustomerRecord({'id': 'c1', 'nameBn': 'রহিম স্টোর'})],
+        products: const [],
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('লেখা ফেলে চলে যাবেন?'), findsNothing, reason: 'খালি ফর্মে প্রশ্ন নয়');
+
+    await tester.tap(find.byKey(const Key('quotation-customer')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('রহিম স্টোর'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('লেখা ফেলে চলে যাবেন?'), findsOneWidget, reason: '⛔ দোকান বাছা, তবু "পিছনে" কিছু না বলে উদ্ধৃতি ফেলে দিল');
   });
 
   testWidgets('a new quotation sends the shop, the lines and the rate typed in', (tester) async {

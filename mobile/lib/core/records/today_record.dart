@@ -1,8 +1,11 @@
 import 'package:dio/dio.dart';
 
 import '../api_client/api_client.dart';
+import '../locale/app_locale.dart';
 import '../sync_engine/reference_cache.dart';
+import '../sync_engine/poll_gate.dart';
 import 'money.dart';
+import 'working_capital_record.dart';
 
 /// How the day is going — docs/Contract §৮.
 ///
@@ -43,6 +46,14 @@ class TodayRecord {
   /// sends none of them and the screen draws the old cards instead.
   TodayFigure? get inflow => _tile('inflow');
 
+  /// ⭐ Today's money out (owner's home, 20 Oct 2026). An older server sends no key and the home draws no cell for it —
+  /// not a dash: the figure is new, not withheld.
+  TodayFigure? get outflow => _tile('outflow');
+
+  /// ⭐ মজুদের মূল্য, খরচ-দামে (IAS 2) — ওয়েবের কার্ডের একই অঙ্ক; কেবল মজুদের মূল্য দেখার চাবি থাকলে আসে (SR-এর কখনো নয়)।
+  /// ঘর না এলে null — শূন্য নয় (cb/fe, ২১ অক্টোবর ২০২৬)
+  TodayFigure? get stockValue => _tile('stockValue');
+
   TodayFigure? get payable => _tile('payable');
 
   /// What of [payable] is hand loans we took — shown under it when not zero.
@@ -50,6 +61,9 @@ class TodayRecord {
     final block = payload['payable'];
     return block is Map ? Money.value(block['handLoans']) : null;
   }
+
+  /// ⭐ চলতি মূলধন — টাকার কার্ডের নিচের কার্ড (মালিক, ৯ নভেম্বর ২০২৬); পুরনো সার্ভার বা অর্থের চাবি না থাকলে null
+  WorkingCapitalRecord? get workingCapital => WorkingCapitalRecord.fromJson(payload['workingCapital']);
 
   MoneyBox? get money {
     final block = payload['money'];
@@ -60,7 +74,17 @@ class TodayRecord {
       mfs: Money.value(block['mfs']),
       bank: Money.value(block['bank']),
       transit: Money.value(block['transit']),
+      mfsAccounts: _mfsAccounts(block['mfsAccounts']),
     );
+  }
+
+  /// `money.mfsAccounts: [{name, balance}]` — each MFS account behind the MFS figure; null from an older server.
+  static List<(String name, double? balance)>? _mfsAccounts(Object? list) {
+    if (list is! List) return null;
+    return [
+      for (final row in list)
+        if (row is Map) ((row['name'] ?? '').toString().trim(), Money.value(row['balance'])),
+    ];
   }
 
   /// ⭐ The principal commission report, each principal's current cycle —
@@ -86,6 +110,23 @@ class TodayRecord {
     ];
   }
 
+  /// ⭐ `principalsTotal` — the server's bcmath sum of every principal's row, the web's own total row (a4, 20 Oct 2026).
+  /// Null from an older server: the home then sums the rows itself.
+  PrincipalLine? get principalsTotal {
+    final row = payload['principalsTotal'];
+    if (row is! Map) return null;
+    return PrincipalLine(
+      name: AppLocale.l10n.todayTotal,
+      period: '',
+      basisRate: '',
+      inflow: Money.value(row['inflow']),
+      commission: Money.value(row['commission']),
+      commissionLabel: row['commissionLabel']?.toString(),
+      paid: Money.value(row['paid']),
+      balance: Money.value(row['balance']),
+    );
+  }
+
   int? get pendingApprovals {
     final block = payload['approvals'];
     if (block is! Map) return null;
@@ -105,6 +146,10 @@ class TodayRecord {
       amount: Money.value(block['amount']),
       count: (block['count'] as num?)?.toInt(),
       shops: (block['shops'] as num?)?.toInt(),
+      label: (block['label'] as String?)?.trim().isEmpty ?? true ? null : (block['label'] as String).trim(),
+      billed: block['billed'] == null ? null : Money.value(block['billed']),
+      returned: block['returned'] == null ? null : Money.value(block['returned']),
+      vat: block['vat'] == null ? null : Money.value(block['vat']),
     );
   }
 
@@ -119,23 +164,50 @@ class TodayRecord {
 /// One number on the page, and whatever comes with it — a count of documents
 /// for sales and collections, a count of shops for dues, nothing for cash.
 class TodayFigure {
-  const TodayFigure({this.amount, this.count, this.shops});
+  const TodayFigure({this.amount, this.count, this.shops, this.label, this.billed, this.returned, this.vat});
 
   final double? amount;
   final int? count;
   final int? shops;
+
+  /// সার্ভারের নিজের নাম এই অঙ্কের — "নিট বিক্রি" (IFRS 15: বিল − ফেরত, ফেরতের তারিখ ধরে; fe, ২০ অক্টোবর ২০২৬)। ⓘ পুরনো
+  /// সার্ভার পাঠায় না — তখন অঙ্কটা মোট বিল, ফেরত বাদ নয়, তাই নাম "আজ বিল হয়েছে" ([salesHeading])
+  final String? label;
+
+  /// নিটের দুই ভাগ — আজ বিল হয়েছে আর আজ ফেরত এসেছে (নতুন সার্ভার)
+  final double? billed;
+  final double? returned;
+
+  /// ⭐ বিলের VAT — নিট বিক্রি VAT বাদে (IFRS 15.47: তৃতীয় পক্ষের হয়ে তোলা টাকা আয় নয়; fe, ২০ অক্টোবর ২০২৬); পুরনো সার্ভারে নেই
+  final double? vat;
+
+  /// বিক্রির ঘরের নাম — সার্ভার যা বলে; না বললে "আজ বিল হয়েছে", কারণ তখন অঙ্কটা ফেরত বাদ দেওয়া নয় (কখনো হাতে লেখা "আজকের বিক্রি" নয়)
+  String get salesHeading => label ?? AppLocale.l10n.todayBilledToday;
+
+  /// ⭐ বিক্রির নিচের লাইন — নিট হলে তার দুই ভাগ "বিল ৳… · ফেরত ৳…" (VAT এলে " · VAT ৳…"); পুরনো সার্ভারে (ভাগ নেই) কেবল
+  /// বিলের গোনা "N টি বিক্রয়"। আজকের পাতা আর মালিকের হোমের শাখার কার্ড — দুই জায়গায় এই এক লেখা।
+  String? get salesDetail => billed != null && returned != null
+      // ⓘ বিল আর ফেরত VAT বাদে — VAT আলাদা দেখায়, যাতে বিলের কাগজের মোটের সাথে মেলানো যায়
+      ? '${AppLocale.l10n.todaySalesBilledReturned(Money.taka(billed), Money.taka(returned))}'
+          '${vat == null ? '' : ' · VAT ${Money.taka(vat)}'}'
+      : count == null
+          ? null
+          : AppLocale.l10n.todaySalesCount(count!);
 }
 
 /// "হাতে ও ব্যাংকে মোট" — the web home's top-right box, the same figures: the
 /// total is cash + MFS + bank, and what is on the road is its own part.
 class MoneyBox {
-  const MoneyBox({this.amount, this.cash, this.mfs, this.bank, this.transit});
+  const MoneyBox({this.amount, this.cash, this.mfs, this.bank, this.transit, this.mfsAccounts});
 
   final double? amount;
   final double? cash;
   final double? mfs;
   final double? bank;
   final double? transit;
+
+  /// Each MFS account behind [mfs] (server `money.mfsAccounts`); null from an older server.
+  final List<(String name, double? balance)>? mfsAccounts;
 }
 
 /// One principal's cycle in the commission report.
@@ -160,10 +232,7 @@ class PrincipalLine {
   /// is shown instead.
   final String? periodSoFar;
 
-  String get periodLabel =>
-      (periodSoFar != null && periodSoFar!.trim().isNotEmpty)
-          ? periodSoFar!
-          : period;
+  String get periodLabel => (periodSoFar != null && periodSoFar!.trim().isNotEmpty) ? periodSoFar! : period;
 
   final String basisRate;
   final double? inflow;
@@ -182,9 +251,7 @@ class PrincipalLine {
     final said = commissionLabel?.trim() ?? '';
     if (said.isNotEmpty) return said;
     final value = commission ?? 0;
-    return value < 0
-        ? 'লোকসান ${Money.taka(-value)} — কেনা দামের নিচে বিক্রি'
-        : Money.taka(value);
+    return value < 0 ? AppLocale.l10n.commissionLoss(Money.taka(-value)) : Money.taka(value);
   }
 
   final double? paid;
@@ -195,10 +262,8 @@ class PrincipalLine {
 
   String get balanceLabel {
     final value = balance ?? 0;
-    if (value == 0) return 'জের নেই';
-    return value > 0
-        ? 'দিতে হবে: ${Money.taka(value)}'
-        : 'কোম্পানির কাছে পাব: ${Money.taka(-value)}';
+    if (value == 0) return AppLocale.l10n.commissionSideSettled;
+    return value > 0 ? AppLocale.l10n.todayBalanceToPay(Money.taka(value)) : AppLocale.l10n.todayBalanceOwedToUs(Money.taka(-value));
   }
 }
 
@@ -217,7 +282,17 @@ class TodayApi {
   static const String _cacheType = 'TodaySummary';
   static const String _cacheId = 'latest';
 
-  static Future<TodayRecord> fetch() async {
+  /// ⭐ One answer for everyone asking within 30 s — the home and the launcher refresh at the same moment are one call
+  /// (polling cut, 23 Nov 2026; [SharedAnswer]).
+  static final SharedAnswer<TodayRecord> _shared = SharedAnswer<TodayRecord>();
+
+  /// Always asks the server (joining a call already under way); the answer is kept for [recent].
+  static Future<TodayRecord> fetch() => _shared.fresh(_fetch);
+
+  /// The answer of the last 30 s if there is one — for the launcher refresh, which must not ask twice.
+  static Future<TodayRecord> recent() => _shared.recent(_fetch);
+
+  static Future<TodayRecord> _fetch() async {
     final response = await ApiClient.dio.get<Map<String, dynamic>>(
       '/dashboard/today',
       options: Options(extra: const {'abosAllowStale': true}),

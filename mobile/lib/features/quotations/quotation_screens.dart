@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/totals_bar.dart';
 import '../../core/navigation/recent_papers.dart';
 import '../../core/api_client/network_errors.dart';
 import '../../core/api_client/once_key.dart';
+import '../../core/locale/l10n.dart';
 import '../../core/orders/quotation_api.dart';
 import '../../core/records/customer_record.dart';
 import '../../core/records/money.dart';
 import '../../core/records/product_record.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
+import '../home/nav_bottom_bar.dart' show ActionBottomBar, BarFab;
 import '../../core/widgets/empty_state.dart';
+import '../books/books_widgets.dart';
+import '../printing/row_actions.dart';
+import '../../core/widgets/unsaved_guard.dart';
+import '../../core/navigation/top_bar/abos_screen_bar.dart';
 
 /// ⭐ উদ্ধৃতি (কোটেশন) — তালিকা, নতুন উদ্ধৃতি, আর একটা উদ্ধৃতির পাতা: জমা, পাঠানো, দোকানির উত্তর, আদেশে রূপান্তর
 /// (সমন্বয়কের ক্রম "ঘ", ৫ অক্টোবর ২০২৬)। এক লাইনে এক তথ্য (মালিকের নিয়ম); কোন বোতাম দেখাবে সার্ভার বলে।
@@ -26,18 +33,12 @@ class QuotationListScreen extends StatefulWidget {
 }
 
 class _QuotationListScreenState extends State<QuotationListScreen> {
-  static const _tabs = {
-    null: 'সব',
-    'draft': 'খসড়া',
-    'approved': 'অনুমোদিত',
-    'sent': 'পাঠানো',
-    'accepted': 'গৃহীত',
-    'converted': 'আদেশ হয়েছে',
-  };
+  static const _tabs = [null, 'draft', 'approved', 'sent', 'accepted', 'converted'];
 
   String? _status;
   final List<Quotation> _rows = [];
   int? _next;
+  PaperTotal? _total;
   bool _busy = false;
   bool _loaded = false;
   String? _error;
@@ -54,19 +55,18 @@ class _QuotationListScreenState extends State<QuotationListScreen> {
       _error = null;
     });
     try {
-      final (rows, next) = await widget.api.list(status: _status, page: more ? (_next ?? 1) : 1);
+      final (rows, next, total) = await widget.api.list(status: _status, page: more ? (_next ?? 1) : 1);
       if (!mounted) return;
       setState(() {
         if (!more) _rows.clear();
         _rows.addAll(rows);
         _next = next;
+        _total = total;
         _loaded = true;
       });
     } catch (e) {
       if (mounted) {
-        setState(() => _error = errorMessageFor(e,
-            fallback: 'উদ্ধৃতি আনা গেল না। নিচে টেনে আবার চেষ্টা করুন।',
-            whenAbsent: 'সার্ভারে উদ্ধৃতির দরজা এখনো আসেনি — অফিসে জানান।'));
+        setState(() => _error = errorMessageFor(e, fallback: context.l10n.quotationsListLoadFailed, whenAbsent: context.l10n.quotationsListNotOnServer));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -86,37 +86,44 @@ class _QuotationListScreenState extends State<QuotationListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('উদ্ধৃতি')),
-      floatingActionButton: widget.canWrite
-          ? FloatingActionButton.extended(
-              key: const Key('quotation-new'),
-              onPressed: _new,
-              icon: const Icon(Icons.add),
-              label: const Text('নতুন উদ্ধৃতি'),
-            )
-          : null,
+      appBar: AbosScreenBar(title: context.l10n.quotationsListTitle),
+      bottomNavigationBar: ActionBottomBar.maybe(
+          action: widget.canWrite
+              ? BarFab(
+                  key: const Key('quotation-new'),
+                  onPressed: _new,
+                  label: context.l10n.quotationsListNew,
+                )
+              : null),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
             Wrap(spacing: AppSpacing.xs, children: [
-              for (final tab in _tabs.entries)
+              for (final tab in _tabs)
                 ChoiceChip(
-                  key: Key('quotation-tab-${tab.key ?? 'all'}'),
-                  label: Text(tab.value),
-                  selected: _status == tab.key,
+                  key: Key('quotation-tab-${tab ?? 'all'}'),
+                  label: Text(context.l10n.quotationsListTab(tab ?? 'all')),
+                  selected: _status == tab,
                   onSelected: (_) {
-                    setState(() => _status = tab.key);
+                    setState(() => _status = tab);
                     _load();
                   },
                 ),
             ]),
             const SizedBox(height: AppSpacing.sm),
+            // ⭐ ছাঁকা তালিকার মোট — সার্ভারের, সব পাতার; বাতিল, ফেরত আর পুরনো সংস্করণ বাদ (মালিক, ১৭ অক্টোবর ২০২৬)
+            if (_total != null && _rows.isNotEmpty)
+              TotalStrip(
+                  label: context.l10n.quotationsListTotal,
+                  value: Money.taka(_total!.sum),
+                  count: _total!.count,
+                  // ⓘ দরপত্রের তালিকায় তারিখের ছাঁকনি নেই — সব তারিখ
+                  period: const TotalsPeriod.allDates()),
             if (_busy) const LinearProgressIndicator(),
-            if (_error != null) EmptyState(icon: Icons.cloud_off_outlined, title: 'আনা গেল না', message: _error),
-            if (_loaded && _rows.isEmpty && _error == null)
-              const EmptyState(icon: Icons.request_quote_outlined, title: 'কোনো উদ্ধৃতি নেই'),
+            if (_error != null) EmptyState(icon: Icons.cloud_off_outlined, title: context.l10n.quotationsListErrorTitle, message: _error),
+            if (_loaded && _rows.isEmpty && _error == null) EmptyState(icon: Icons.request_quote_outlined, title: context.l10n.quotationsListEmpty),
             for (final q in _rows)
               Card(
                 child: ListTile(
@@ -129,15 +136,20 @@ class _QuotationListScreenState extends State<QuotationListScreen> {
                       if (q.customer != null) Text(q.customer!),
                       Text(q.statusLabel, style: const TextStyle(fontWeight: FontWeight.w600)),
                       Text(Money.taka(q.total)),
+                      // ⭐ ওয়েবের মতো "অ্যাকশন ▾" (মালিক, ৯ নভেম্বর ২০২৬: "Abos er sokol list") — দেখা; ⓘ সার্ভারে উদ্ধৃতির ছাপা কাগজ নেই,
+                      //   তাই ছাপা ও পাঠানো ভাগটাই নেই
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: RowActionsButton(number: q.no, state: q.statusLabel.isEmpty ? null : q.statusLabel, onView: () => _open(q)),
+                      ),
                     ],
                   ),
-                  trailing: const Icon(Icons.chevron_right),
                 ),
               ),
             if (_next != null)
               OutlinedButton(
                 onPressed: _busy ? null : () => _load(more: true),
-                child: const Text('আরও উদ্ধৃতি'),
+                child: Text(context.l10n.quotationsListMore),
               ),
           ],
         ),
@@ -164,6 +176,7 @@ class _NewQuotationScreenState extends State<NewQuotationScreen> {
   CustomerRecord? _customer;
   final List<(ProductRecord, int, double?)> _lines = [];
   final _note = TextEditingController();
+
   /// ⭐ এই কাজের চাবি — দুবার চাপলে বা উত্তর হারালে একবারই বসে ([[OnceKey]], অডিট ফোন ⚠️১২)
   final _once = OnceKey();
   bool _busy = false;
@@ -185,7 +198,7 @@ class _NewQuotationScreenState extends State<NewQuotationScreen> {
       );
 
   Future<void> _addLine() async {
-    final product = await _pick<ProductRecord>('পণ্য বাছুন', _products, (p) => p.name);
+    final product = await _pick<ProductRecord>(context.l10n.quotationsNewPickProduct, _products, (p) => p.name);
     if (product == null || !mounted) return;
     final answer = await showDialog<(int, double?)>(
       context: context,
@@ -201,7 +214,7 @@ class _NewQuotationScreenState extends State<NewQuotationScreen> {
   Future<void> _save({required bool submit}) async {
     final customer = _customer;
     if (customer == null || _lines.isEmpty) {
-      setState(() => _error = customer == null ? 'দোকান বাছুন।' : 'অন্তত একটা পণ্য দিন।');
+      setState(() => _error = customer == null ? context.l10n.quotationsNewNeedShop : context.l10n.quotationsNewNeedLine);
       return;
     }
     setState(() {
@@ -210,23 +223,27 @@ class _NewQuotationScreenState extends State<NewQuotationScreen> {
     });
     try {
       final made = await _once.send(() => widget.api.create(
-        customerId: customer.id,
-        lines: [for (final l in _lines) QuotedLine(l.$1.id, l.$2, l.$3)],
-        submit: submit,
-        note: _note.text,
-      ));
+            customerId: customer.id,
+            lines: [for (final l in _lines) QuotedLine(l.$1.id, l.$2, l.$3)],
+            submit: submit,
+            note: _note.text,
+          ));
       if (mounted) Navigator.of(context).pop(made);
     } catch (e) {
-      if (mounted) setState(() => _error = errorMessageFor(e, fallback: 'উদ্ধৃতি রাখা গেল না। আবার চেষ্টা করুন।'));
+      if (mounted) setState(() => _error = errorMessageFor(e, fallback: context.l10n.quotationsNewSaveFailed));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
+  // ⭐ দোকান বা পণ্য বা মন্তব্য লেখা থাকলে "পিছনে" জিজ্ঞেস করে — লেখা উদ্ধৃতি এক চাপে হারাত (মোবাইলের নিরীক্ষা, ১৯ অক্টোবর ২০২৬; [[UnsavedGuard]])
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      UnsavedGuard(dirty: !_busy && (_customer != null || _lines.isNotEmpty || _note.text.trim().isNotEmpty), child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('নতুন উদ্ধৃতি')),
+      appBar: AbosScreenBar(title: context.l10n.quotationsListNew),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
@@ -234,10 +251,10 @@ class _NewQuotationScreenState extends State<NewQuotationScreen> {
             child: ListTile(
               key: const Key('quotation-customer'),
               leading: const Icon(Icons.storefront_outlined),
-              title: Text(_customer?.label ?? 'দোকান বাছুন'),
+              title: Text(_customer?.label ?? context.l10n.quotationsNewPickShop),
               trailing: const Icon(Icons.chevron_right),
               onTap: () async {
-                final picked = await _pick<CustomerRecord>('দোকান বাছুন', _customers, (c) => c.label);
+                final picked = await _pick<CustomerRecord>(context.l10n.quotationsNewPickShop, _customers, (c) => c.label);
                 if (picked != null) setState(() => _customer = picked);
               },
             ),
@@ -249,13 +266,13 @@ class _NewQuotationScreenState extends State<NewQuotationScreen> {
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('পরিমাণ: ${line.$2}'),
-                    Text('দর: ${line.$3 == null ? 'পণ্যের দাম' : Money.taka(line.$3)}'),
+                    Text(context.l10n.quotationsQty('${line.$2}')),
+                    Text(context.l10n.quotationsRate(line.$3 == null ? context.l10n.quotationsNewProductPrice : Money.taka(line.$3))),
                   ],
                 ),
                 trailing: IconButton(
                   icon: const Icon(Icons.close),
-                  tooltip: 'বাদ দিন',
+                  tooltip: context.l10n.quotationsNewRemoveLine,
                   onPressed: () => setState(() => _lines.remove(line)),
                 ),
               ),
@@ -264,23 +281,23 @@ class _NewQuotationScreenState extends State<NewQuotationScreen> {
             key: const Key('quotation-add-line'),
             onPressed: _addLine,
             icon: const Icon(Icons.add),
-            label: const Text('পণ্য যোগ করুন'),
+            label: Text(context.l10n.quotationsNewAddLine),
           ),
           const SizedBox(height: AppSpacing.sm),
-          TextField(controller: _note, decoration: const InputDecoration(labelText: 'মন্তব্য (ঐচ্ছিক)')),
+          TextField(controller: _note, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: context.l10n.quotationsNewNote)),
           const SizedBox(height: AppSpacing.md),
           if (_error != null) _ErrorCard(_error!),
           if (_busy) const LinearProgressIndicator(),
           FilledButton(
             key: const Key('quotation-submit'),
             onPressed: _busy ? null : () => _save(submit: true),
-            child: const Text('জমা দিন'),
+            child: Text(context.l10n.quotationsSubmit),
           ),
           const SizedBox(height: AppSpacing.xs),
           OutlinedButton(
             key: const Key('quotation-keep-draft'),
             onPressed: _busy ? null : () => _save(submit: false),
-            child: const Text('খসড়া রাখুন'),
+            child: Text(context.l10n.quotationsNewKeepDraft),
           ),
         ],
       ),
@@ -332,23 +349,22 @@ class _QuotationScreenState extends State<QuotationScreen> {
           _done = doneText;
         });
         // ⭐ খোলা কাগজ "সাম্প্রতিক"-এ (মালিক, ১২ অক্টোবর ২০২৬)
-        RecentPapers.note(kind: 'quotation', id: widget.id, number: q.no);
+        RecentPapers.note(kind: 'quotation', id: widget.id, number: q.no, party: q.customer);
       }
     } catch (e) {
-      if (mounted) setState(() => _error = errorMessageFor(e, fallback: 'কাজটা হলো না। আবার চেষ্টা করুন।'));
+      if (mounted) setState(() => _error = errorMessageFor(e, fallback: context.l10n.quotationsActFailed));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  void _act(String action, String doneText, {String? note}) =>
-      _run(() => widget.api.act(widget.id, action, note: note), doneText);
+  void _act(String action, String doneText, {String? note}) => _run(() => widget.api.act(widget.id, action, note: note), doneText);
 
   @override
   Widget build(BuildContext context) {
     final q = _q;
     return Scaffold(
-      appBar: AppBar(title: Text(q?.no ?? 'উদ্ধৃতি')),
+      appBar: AbosScreenBar(title: q?.no ?? context.l10n.quotationsListTitle),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
@@ -356,17 +372,17 @@ class _QuotationScreenState extends State<QuotationScreen> {
           if (_error != null) _ErrorCard(_error!),
           if (_done != null)
             Card(
-              color: AppColors.successSurface,
+              color: context.palette.successSurface,
               child: Padding(padding: const EdgeInsets.all(AppSpacing.md), child: Text(_done!)),
             ),
           if (q != null) ...[
             Text(q.no, style: Theme.of(context).textTheme.titleLarge),
-            Text('অবস্থা: ${q.statusLabel}', key: const Key('quotation-status')),
-            if (q.customer != null) Text('দোকান: ${q.customer}'),
-            if (q.date != null) Text('তারিখ: ${q.date}'),
-            if (q.validUntil != null) Text('মেয়াদ: ${q.validUntil}'),
-            Text('মোট: ${Money.taka(q.total)}'),
-            if (q.orderNo != null) Text('আদেশ: ${q.orderNo}', key: const Key('quotation-order')),
+            Text(context.l10n.quotationsStatus(q.statusLabel), key: const Key('quotation-status')),
+            if (q.customer != null) Text(context.l10n.quotationsShop('${q.customer}')),
+            if (q.date != null) Text(context.l10n.quotationsDate('${q.date}')),
+            if (q.validUntil != null) Text(context.l10n.quotationsValidUntil('${q.validUntil}')),
+            Text(context.l10n.quotationsTotal(Money.taka(q.total))),
+            if (q.orderNo != null) Text(context.l10n.quotationsOrder('${q.orderNo}'), key: const Key('quotation-order')),
             const SizedBox(height: AppSpacing.md),
             for (final line in q.lines)
               Card(
@@ -376,8 +392,8 @@ class _QuotationScreenState extends State<QuotationScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(line.product, style: const TextStyle(fontWeight: FontWeight.w600)),
-                      Text('পরিমাণ: ${line.qty == line.qty.roundToDouble() ? line.qty.toInt() : line.qty}'),
-                      Text('দর: ${Money.taka(line.rate)}'),
+                      Text(context.l10n.quotationsQty('${line.qty == line.qty.roundToDouble() ? line.qty.toInt() : line.qty}')),
+                      Text(context.l10n.quotationsRate(Money.taka(line.rate))),
                       Text(Money.taka(line.amount)),
                     ],
                   ),
@@ -386,47 +402,47 @@ class _QuotationScreenState extends State<QuotationScreen> {
             if (q.may('submit'))
               FilledButton(
                 key: const Key('quotation-do-submit'),
-                onPressed: _busy ? null : () => _act('submit', 'জমা হলো।'),
-                child: const Text('জমা দিন'),
+                onPressed: _busy ? null : () => _act('submit', context.l10n.quotationsSubmitted),
+                child: Text(context.l10n.quotationsSubmit),
               ),
             if (q.may('send'))
               FilledButton(
                 key: const Key('quotation-do-send'),
-                onPressed: _busy ? null : () => _act('send', 'দোকানিকে পাঠানো হলো।'),
-                child: const Text('দোকানিকে পাঠানো হলো'),
+                onPressed: _busy ? null : () => _act('send', context.l10n.quotationsSentDone),
+                child: Text(context.l10n.quotationsSend),
               ),
             if (q.may('answer')) ...[
               FilledButton(
                 key: const Key('quotation-do-accept'),
-                onPressed: _busy ? null : () => _act('accept', 'দোকানি রাজি — এখন আদেশ বানানো যায়।'),
-                child: const Text('দোকানি রাজি'),
+                onPressed: _busy ? null : () => _act('accept', context.l10n.quotationsAcceptedDone),
+                child: Text(context.l10n.quotationsAccept),
               ),
               const SizedBox(height: AppSpacing.sm),
               TextField(
                 key: const Key('quotation-reason'),
                 controller: _reason,
-                decoration: const InputDecoration(labelText: 'রাজি না হওয়ার কারণ'),
+                decoration: InputDecoration(labelText: context.l10n.quotationsRejectReason),
               ),
               OutlinedButton(
                 key: const Key('quotation-do-reject'),
-                style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
+                style: OutlinedButton.styleFrom(foregroundColor: context.palette.danger),
                 onPressed: _busy
                     ? null
                     : () {
                         if (_reason.text.trim().isEmpty) {
-                          setState(() => _error = 'রাজি না হওয়ার কারণ লিখুন।');
+                          setState(() => _error = context.l10n.quotationsRejectNeedReason);
                           return;
                         }
-                        _act('reject', 'দোকানি রাজি নন — লেখা হলো।', note: _reason.text);
+                        _act('reject', context.l10n.quotationsRejectedDone, note: _reason.text);
                       },
-                child: const Text('দোকানি রাজি নন'),
+                child: Text(context.l10n.quotationsReject),
               ),
             ],
             if (q.may('convert'))
               FilledButton(
                 key: const Key('quotation-do-convert'),
-                onPressed: _busy ? null : () => _act('convert', 'বিক্রয় আদেশ হলো।'),
-                child: const Text('আদেশ বানান'),
+                onPressed: _busy ? null : () => _act('convert', context.l10n.quotationsConvertedDone),
+                child: Text(context.l10n.quotationsConvert),
               ),
           ],
         ],
@@ -467,20 +483,20 @@ class _LineDialogState extends State<_LineDialog> {
             controller: _qty,
             autofocus: true,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'পরিমাণ'),
+            decoration: InputDecoration(labelText: context.l10n.quotationsLineQty),
           ),
           TextField(
             key: const Key('quotation-rate'),
             controller: _rate,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'দর'),
+            decoration: InputDecoration(labelText: context.l10n.quotationsLineRate),
           ),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('বাদ')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l10n.quotationsLineCancel)),
           FilledButton(
             onPressed: () => Navigator.pop(context, (int.tryParse(_qty.text.trim()) ?? 0, double.tryParse(_rate.text.trim()))),
-            child: const Text('ঠিক আছে'),
+            child: Text(context.l10n.quotationsLineOk),
           ),
         ],
       );
@@ -503,7 +519,7 @@ class _PickSheetState<T> extends State<_PickSheet<T>> {
   @override
   Widget build(BuildContext context) {
     final q = _query.trim().toLowerCase();
-    final shown = q.isEmpty ? widget.items : widget.items.where((i) => widget.label(i).toLowerCase().contains(q)).toList();
+    final shown = q.isEmpty ? widget.items : widget.items.where((i) => i is CustomerRecord ? i.matches(q) : widget.label(i).toLowerCase().contains(q)).toList();
     return SafeArea(
       child: SizedBox(
         height: MediaQuery.of(context).size.height * 0.8,
@@ -537,10 +553,10 @@ class _ErrorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-        color: AppColors.dangerSurface,
+        color: context.palette.dangerSurface,
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
-          child: Text(text, style: const TextStyle(color: AppColors.danger)),
+          child: Text(text, style: TextStyle(color: context.palette.danger)),
         ),
       );
 }

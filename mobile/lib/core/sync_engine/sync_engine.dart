@@ -1,16 +1,22 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../api_client/api_client.dart';
 import '../api_client/network_errors.dart';
 import '../auth/token_storage.dart';
 import '../config/app_config.dart';
-import '../storage/hive_encryption.dart';
+import '../locale/app_locale.dart';
+import 'queue_lock.dart';
+import 'queue_opening.dart';
+
+export 'queue_opening.dart' show QueueTrouble;
 
 /// Offline-first sync client — the push (upload) half.
 ///
@@ -60,6 +66,28 @@ class SyncEngine {
   Box<Map>? _queue;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
+  /// ⛔ বাক্সের মালিক একজনই — খোলা অ্যাপ বা পেছনের সিঙ্ক ([[QueueLock]], মোবাইল অ্যাপ নিরীক্ষা, ১৮ অক্টোবর ২০২৬)
+  final QueueLock _lock = QueueLock();
+
+  /// বাক্স খোলার সমস্যা, থাকলে — সিঙ্কের পর্দা বলে ([[SyncStatusScreen]]); null মানে সব ঠিক
+  final ValueNotifier<QueueTrouble?> trouble = ValueNotifier<QueueTrouble?>(null);
+
+  /// ভাঙা বাক্স আলাদা করে রাখা হলে তার পথ — উদ্ধারের জন্য
+  String? keptAt;
+
+  /// অন্যজন বাক্স ধরে থাকলে খোলা অ্যাপ একটু পরপর আবার চেষ্টা করে — main() আটকায় না
+  Timer? _retry;
+
+  /// Hive-এর ফাইল কোথায় — `Hive.initFlutter()`-এর একই ফোল্ডার; পরীক্ষায় নিজের ফোল্ডার
+  @visibleForTesting
+  Future<String?> Function() hiveDirectory = () async {
+    try {
+      return (await getApplicationDocumentsDirectory()).path;
+    } catch (_) {
+      return null;
+    }
+  };
+
   /// Guards against two flushes running at once (a connectivity event landing
   /// on top of a manual flush), which would push the same record twice.
   bool _flushing = false;
@@ -67,15 +95,18 @@ class SyncEngine {
   /// Local, monotonic within one app run — combined with the wall-clock
   /// microsecond below, enough to keep two changes enqueued in the same
   /// microsecond from colliding, which the microsecond alone cannot promise.
-  int _changeSeq = 0;
 
   /// Generated once, here, and stored on the row: the same changeId must go
   /// out on every retry of that same change, because that id is the whole
   /// basis of the server's "have I already applied this?" check. A push that
   /// invented a fresh id per attempt would post the same sale twice the first
   /// time a response was dropped on a bad connection.
-  String _newChangeId() =>
-      'local-${DateTime.now().microsecondsSinceEpoch}-${_changeSeq++}';
+  /// ⭐ UUID v4, `Random.secure()` থেকে — ১২২ বিট এলোমেলো (পূর্ণ নিরীক্ষা §৯ ⓘ১৬, ১৮ অক্টোবর ২০২৬)।
+  /// ⛔ আগে `local-<মাইক্রোসেকেন্ড>-<ক্রম>`, আর ক্রম প্রতিবার অ্যাপ চালু হলে শূন্য থেকে — ঘড়ি পিছোলে দুইটা বদলের চাবি এক হতে পারত,
+  /// আর সার্ভার দ্বিতীয়টাকে "আগেই বসেছে" ভেবে চুপচাপ ফেলে দিত।
+  String _newChangeId() => uuidV4(_random);
+
+  static final Random _random = Random.secure();
 
   /// Must be awaited before any screen records changes.
   ///
@@ -85,23 +116,12 @@ class SyncEngine {
   /// half-written by a killed process, or a connectivity plugin some OEM
   /// Android build never wires up, must degrade to "sync is off this run",
   /// never to "the app is off this run".
-  Future<void> init() async {
+  ///
+  /// [background] — the workmanager task: it never waits for the box and never
+  /// retries; if the open app holds the queue, that app is the one flushing.
+  Future<void> init({bool background = false}) async {
     if (_queue == null) {
-      try {
-        _queue = await HiveEncryptionKey.openBox<Map>(_queueBoxName);
-      } on HiveKeyUnavailable catch (error) {
-        // ⛔ চাবি পড়া যায়নি — বাক্স ভাঙা নয়, তাই মোছা নয়; এই চালানে সিঙ্ক বন্ধ, পরের চালানে আবার (ফোন লাইন-ধরে নিরীক্ষা, ১৫ অক্টোবর ২০২৬)
-        debugPrint('ABOS sync: queue key unavailable ($error) — queue kept, sync off this run');
-      } catch (error) {
-        debugPrint('ABOS sync: queue box failed to open ($error) — resetting it');
-        try {
-          await Hive.deleteBoxFromDisk(_queueBoxName);
-          _queue = await HiveEncryptionKey.openBox<Map>(_queueBoxName);
-        } catch (error2) {
-          debugPrint(
-              'ABOS sync: queue box unusable even after reset ($error2) — sync stays off this run');
-        }
-      }
+      await _openQueue(retry: !background);
     }
 
     if (_connectivitySubscription == null) {
@@ -146,6 +166,88 @@ class SyncEngine {
   Future<void> dispose() async {
     await _connectivitySubscription?.cancel();
     _connectivitySubscription = null;
+  }
+
+  /// ⛔ বাক্স খোলা — কখনো মুছে নয় ([[QueueOpening]], মোবাইল অ্যাপ নিরীক্ষা, fe, ১৮ অক্টোবর ২০২৬)।
+  ///
+  /// <p>⚠️ আগে খুলতে না পারলেই `Hive.deleteBoxFromDisk` — অথচ সবচেয়ে সাধারণ কারণ ছিল পেছনের সিঙ্ক ঠিক তখন বাক্সটা ধরে আছে।
+  /// না পাঠানো অর্ডার চুপচাপ মুছত। এখন: অন্যজন ধরে থাকলে [QueueTrouble.busy] আর একটু পরে আবার (খোলা অ্যাপে); সত্যিই ভাঙা হলে
+  /// ফাইলটা আলাদা নামে রাখা, তারপর নতুন বাক্স।
+  Future<void> _openQueue({required bool retry}) async {
+    final opened = await QueueOpening(
+      boxName: _queueBoxName,
+      lock: _lock,
+      directory: hiveDirectory,
+    ).run();
+
+    _queue = opened.box;
+    keptAt = opened.keptAt ?? keptAt;
+    trouble.value = opened.trouble;
+
+    if (opened.trouble != null) {
+      debugPrint('ABOS sync: queue ${opened.trouble!.name}${opened.keptAt == null ? '' : ' (kept at ${opened.keptAt})'} — nothing deleted');
+    }
+
+    if (opened.trouble == QueueTrouble.busy && retry && _retry == null) {
+      var tries = 0;
+      _retry = Timer.periodic(const Duration(seconds: 3), (timer) async {
+        // ⓘ পাঁচ মিনিট — পেছনের সিঙ্ক কয়েক সেকেন্ডে শেষ হয়; তার পরেও বন্ধ থাকলে পর্দায় "busy" থাকে
+        if (_queue != null || ++tries > 100) {
+          timer.cancel();
+          _retry = null;
+          return;
+        }
+        final again = await QueueOpening(boxName: _queueBoxName, lock: _lock, directory: hiveDirectory).run();
+        if (again.box == null) return;
+        timer.cancel();
+        _retry = null;
+        _queue = again.box;
+        keptAt = again.keptAt ?? keptAt;
+        trouble.value = again.trouble;
+        await _purgeOldResolved();
+        unawaited(flushAll());
+      });
+    }
+  }
+
+  /// পেছনের সিঙ্কের শেষে — বাক্স বন্ধ আর তালা ছাড়া, যাতে খোলা অ্যাপ নিতে পারে
+  Future<void> closeQueue() async {
+    _retry?.cancel();
+    _retry = null;
+    final box = _queue;
+    _queue = null;
+    try {
+      await box?.close();
+    } finally {
+      _lock.release();
+    }
+  }
+
+  /// ⭐ লেখার আগের পাহারা — তালা এখনো এই isolate-এর কি না ([[QueueLock.stillMine]], ২০ অক্টোবর ২০২৬)।
+  ///
+  /// <p>⛔ কেউ কেড়ে নিয়ে থাকলে আমাদের খোলা বাক্সের ছবিটা পুরনো (অন্য isolate তখন লিখছে) — বন্ধ করা হয়, তালাটা ভুলে যাওয়া হয়
+  /// (অন্যের নাম অক্ষত, [QueueLock.forget]), আর [_openQueue] আবার চেষ্টা চালায়; ওরা ছেড়ে দিলেই নতুন করে খোলা।
+  /// ⓘ [waitFor] দিলে ততক্ষণ নতুন করে খোলার অপেক্ষা (অর্ডার লেখার সময়)। ফেরত: বাক্স খোলা আর তালা আমার কি না।
+  Future<bool> _ensureOwned({Duration waitFor = Duration.zero}) async {
+    if (_queue != null && _lock.stillMine) return true;
+
+    if (_queue != null) {
+      final stale = _queue;
+      _queue = null;
+      try {
+        await stale?.close();
+      } catch (_) {}
+      _lock.forget();
+      trouble.value = QueueTrouble.busy;
+      await _openQueue(retry: true);
+    }
+
+    final deadline = DateTime.now().add(waitFor);
+    while (!(_queue != null && _lock.stillMine)) {
+      if (!DateTime.now().isBefore(deadline)) return false;
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    }
+    return true;
   }
 
   Box<Map> get _box {
@@ -213,7 +315,7 @@ class SyncEngine {
             return RejectedChange(
               key: key,
               entityType: row['entityType'] as String? ?? '',
-              reason: row['reason'] as String? ?? 'অজানা কারণ',
+              reason: row['reason'] as String? ?? AppLocale.l10n.syncUnknownReason,
               // Opaque here too, same as the queue row itself — this file
               // still does not decode a customer or an item out of it (see
               // the class doc comment); a screen that knows what a
@@ -267,7 +369,7 @@ class SyncEngine {
         return RejectedChange(
           key: key,
           entityType: row['entityType'] as String? ?? '',
-          reason: row['reason'] as String? ?? 'অজানা কারণ',
+          reason: row['reason'] as String? ?? AppLocale.l10n.syncUnknownReason,
           payloadJson: row['payloadJson'] as String? ?? '{}',
           enqueuedAt:
               DateTime.tryParse(row['enqueuedAt'] as String? ?? '') ?? DateTime.now(),
@@ -319,14 +421,6 @@ class SyncEngine {
      * no signal. `AttendanceSync::acceptsPush()` has been true all along.
      */
     'Attendance',
-
-    /*
-     * সেলস ইন্টেলিজেন্সের এন্ট্রি — docs/Contract §১১ (মালিক, ৫ ডিসেম্বর
-     * ২০২৬, নমুনা v4-এর পর্দা ২২)। হাজিরার মতোই "কেবল অর্ডার"-এর বাইরে:
-     * নম্বর নেই, মজুদ নড়ে না, খাতায় দাখিলা নেই, টাকা সার্ভারের দরে।
-     * `EntrySync::acceptsPush()` true।
-     */
-    'SalesIntelEntry',
   };
 
   /// Queue one offline create/update, then try to push immediately.
@@ -356,11 +450,17 @@ class SyncEngine {
     if (!_writableOffline.contains(entityType)) {
       throw UnsupportedError(
         'Nothing but ${_writableOffline.join(', ')} may be queued offline; '
-        'refused $entityType. docs/Contract §০ — the owner\'s decision of '
+        'refused $entityType. docs/Contract §০ — the owner\'s decision of ' // l10n-ok: a developer error naming the contract section, never on screen
         '2 September 2026: with no network, orders only. If this record can '
         'now be written honestly offline, that is a decision to record there '
         'first, and the server handler must accept a push for it.',
       );
+    }
+
+    // ⛔ লেখার আগে তালা দেখা — কেউ কেড়ে নিলে বাক্স নতুন করে খোলার অপেক্ষা (৩০ সেকেন্ড), তারপরও না পেলে ব্যর্থ, তবু
+    // অন্যের সাথে একসাথে লেখা নয় ([[_ensureOwned]], ২০ অক্টোবর ২০২৬)
+    if (!await _ensureOwned(waitFor: const Duration(seconds: 30))) {
+      throw StateError('ABOS sync: the offline queue is held elsewhere right now — try again in a moment');
     }
 
     final changeId = _newChangeId();
@@ -444,6 +544,7 @@ class SyncEngine {
     return PushOutcome(
       refusal: refusal,
       landedId: refusal == null && landed is String && landed.isNotEmpty ? landed : null,
+      details: outcome,
     );
   }
 
@@ -531,6 +632,8 @@ class SyncEngine {
       // Loops until the module's queue is empty: a rep who was offline all
       // morning can have far more than one batch waiting.
       while (true) {
+        // ⛔ তালা এখনো আমার কি না — কেউ কেড়ে নিলে এখানেই থামা, দুই লেখক নয় ([[QueueLock.stillMine]], ২০ অক্টোবর ২০২৬)
+        if (!await _ensureOwned()) return;
         // Keys, not values: a key is what lets us delete exactly the rows the
         // server confirmed, while other rows may be added concurrently.
         // Rejected rows are excluded — they are done trying; re-sending a
@@ -583,6 +686,10 @@ class SyncEngine {
               o['changeId'] as String: o.cast<String, dynamic>(),
         };
 
+        // ⛔ সার্ভারের উত্তরের অপেক্ষাই সবচেয়ে লম্বা ফাঁক — লেখার আগে আবার দেখা। তালা গেলে কিছুই লেখা হয় না: সারিগুলো
+        // "অপেক্ষায়" থাকে, নতুন মালিক আবার পাঠান, আর সার্ভার একই changeId-কে DUPLICATE বলে — কিছু দুবার বসে না
+        if (!await _ensureOwned()) return;
+
         final toDelete = <dynamic>[];
         for (final key in keys) {
           final row = _box.get(key);
@@ -609,7 +716,7 @@ class SyncEngine {
               'attempts': attempts,
               if (attempts >= AppConfig.syncMaxAttempts) 'status': _statusRejected,
               if (attempts >= AppConfig.syncMaxAttempts)
-                'reason': 'সার্ভার এই বদলের উত্তর দেয়নি ($attempts বার) — তালিকা দেখে নিজে থেকে আবার লিখুন।',
+                'reason': AppLocale.l10n.syncNoAnswer(attempts),
             });
           }
           // No outcome for this changeId at all (should not happen, but a
@@ -637,7 +744,11 @@ class SyncEngine {
 
   Future<void> _recordFailedAttempt(String module, Object error) async {
     debugPrint('ABOS sync: $module push failed ($error) — kept in queue');
-    _lastFailureByModule[module] = SyncAttemptFailure.from(error);
+    final failure = SyncAttemptFailure.from(error);
+    _lastFailureByModule[module] = failure;
+    // ⛔ সার্ভার পুরো পাঠানোটাই কারণসহ ফেরালে (যেমন পুরনো ফোনের সারিতে পড়ে থাকা নতুন আদায় — মালিক, ২০ নভেম্বর ২০২৬: আদায়
+    // আর নেওয়া হয় না) শেষে "ফেরত"-এ সার্ভারের নিজের কথাই থাকে, "বারবার পাঠানো গেল না" নয় — মানুষ জানে কেন আর কী করবেন
+    final serverSaid = failure.isServerRefusal ? failure.serverMessage?.trim() : null;
 
     // ⛔ নেট না থাকা চেষ্টা নয় — আগে ১০ মিনিটের টাইমার আর অ্যাপ খোলায় সংকেতহীন ফোনের অর্ডার পাঁচবারেই চিরকালের জন্য "ফেরত" হত,
     // সার্ভার কখনো না দেখা সত্ত্বেও (ফোন লাইন-ধরে নিরীক্ষা, ১৫ অক্টোবর ২০২৬)। গোনা কেবল সার্ভার কিছু বললে।
@@ -657,8 +768,9 @@ class SyncEngine {
         await _box.put(key, <String, dynamic>{
           ...row.cast<String, dynamic>(),
           'status': _statusRejected,
-          'reason':
-              'বারবার পাঠানো ব্যর্থ হয়েছে ($attempts বার) — নিজে থেকে আবার লিখুন।',
+          'reason': serverSaid != null && serverSaid.isNotEmpty
+              ? serverSaid
+              : AppLocale.l10n.syncSendFailedRepeatedly(attempts),
         });
         continue;
       }
@@ -688,10 +800,13 @@ class SyncEngine {
 /// pending by the caller, treated as neither done nor refused).
 /// ⭐ [SyncEngine.pushNow]-এর উত্তর — বসলে সার্ভারের আইডি, ফেরালে কারণ।
 class PushOutcome {
-  const PushOutcome({this.landedId, this.refusal});
+  const PushOutcome({this.landedId, this.refusal, this.details = const {}});
 
   final String? landedId;
   final String? refusal;
+
+  /// ⓘ সার্ভারের পুরো উত্তর-সারি (এই বদলের) — নতুন সার্ভার বাড়তি ঘর দেয় (যেমন আদায়ের `no`, `state`, `receipt`); পুরনোয় কেবল চেনা ঘর
+  final Map<String, dynamic> details;
 }
 
 /// নেট নেই — যে কাজ কেবল নেট থাকলে হয় ([[SyncEngine.pushNow]]), তার জন্য।
@@ -708,7 +823,7 @@ String? reasonIfRejected(Map<String, dynamic>? outcome) {
   if (outcome == null) return null;
   final status = outcome['status'] as String?;
   if (status != 'REJECTED' && status != 'CONFLICT') return null;
-  return outcome['message'] as String? ?? 'কারণ জানানো হয়নি।';
+  return outcome['message'] as String? ?? AppLocale.l10n.syncNoReasonGiven;
 }
 
 /// One queued change the server would not accept — see
@@ -809,19 +924,18 @@ class SyncAttemptFailure {
           // stays empty until somebody pulls again, and promising it will
           // arrive on its own is how an empty catalogue gets waited on all
           // morning.
-          ? 'সংযোগ নেই — সংযোগ পেয়ে আবার নিচে টানুন।'
-          : 'সংযোগ নেই — সংযোগ পেলেই নিজে থেকে চলে যাবে।';
+          ? AppLocale.l10n.syncOfflinePull
+          : AppLocale.l10n.syncOfflinePush;
     }
     if (isServerRefusal) {
       final what = serverMessage == null
-          ? 'সার্ভার অনুরোধটাই নিচ্ছে না (কোড $statusCode)'
-          : 'সার্ভার বলছে: $serverMessage (কোড $statusCode)';
-      return '$what — অফিসে জানান, ${pulling ? 'বারবার টেনে' : 'অপেক্ষা করে'} '
-          'ঠিক হবে না।';
+          ? AppLocale.l10n.syncServerRefuses('$statusCode')
+          : AppLocale.l10n.syncServerSays(serverMessage!, '$statusCode');
+      return pulling ? AppLocale.l10n.syncRefusalTellOfficePull(what) : AppLocale.l10n.syncRefusalTellOfficePush(what);
     }
     return pulling
-        ? 'তালিকা আনা যায়নি — কারণ জানা যায়নি। অফিসে জানান।'
-        : 'পাঠানো যায়নি — কারণ জানা যায়নি। অফিসে জানান।';
+        ? AppLocale.l10n.syncPullUnknown
+        : AppLocale.l10n.syncPushUnknown;
   }
 }
 
@@ -833,4 +947,13 @@ enum SyncDirection {
   /// The catalogue coming down. A failure leaves a screen empty, and there is
   /// nothing queued that will fix it later by itself.
   pull,
+}
+
+/// ⭐ RFC 4122 সংস্করণ ৪ — `xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx`
+String uuidV4(Random random) {
+  final b = List<int>.generate(16, (_) => random.nextInt(256));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+  return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
 }

@@ -2,10 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../../core/api_client/api_client.dart';
 import '../../core/api_client/network_errors.dart';
+import '../../core/records/customer_record.dart';
 import '../../core/records/money.dart';
-import '../../core/theme/app_colors.dart';
+import 'customer_list_screen.dart' show isLargeText;
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../books/books_widgets.dart';
+import '../../core/navigation/top_bar/abos_screen_bar.dart';
+import '../../core/locale/app_locale.dart';
+import '../../core/locale/l10n.dart';
+import '../../core/widgets/amount_text.dart';
+import '../../core/widgets/day_part.dart';
 
 /// ⭐ দোকানের খাতা, সহজ করে — মালিক, ১২ অক্টোবর ২০২৬: *"app e customer list e Customar ledger zate dekha zay sohoze
 /// bujarmoto mobile vew sohoz kore koro"*।
@@ -56,7 +63,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
       });
     } catch (e) {
       if (mounted) {
-        setState(() => _error = errorMessageFor(e, fallback: 'খাতা আনা গেল না।'));
+        setState(() => _error = errorMessageFor(e, fallback: AppLocale.l10n.customersLedgerFailed));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -71,9 +78,9 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
       if (_error != null) BooksError(_error!),
       if (head != null) _DueHeader(head: head),
       if (head != null && _rows.isEmpty && !_busy)
-        const Padding(
-          padding: EdgeInsets.all(AppSpacing.lg),
-          child: Center(child: Text('এই দোকানের খাতায় এখনো কোনো লেনদেন নেই।')),
+        Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Center(child: Text(context.l10n.customersLedgerEmpty)),
         ),
     ];
 
@@ -85,8 +92,8 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
         children.add(Padding(
           padding: const EdgeInsets.fromLTRB(4, AppSpacing.md, 4, AppSpacing.xs),
           child: Text(m,
-              style: const TextStyle(
-                  fontWeight: FontWeight.w700, color: AppColors.onSurfaceMuted)),
+              style: TextStyle(
+                  fontWeight: FontWeight.w700, color: context.palette.onSurfaceMuted)),
         ));
       }
       children.add(_Row(row: r));
@@ -98,13 +105,13 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
           key: const ValueKey('ledger-more'),
           onPressed: _busy ? null : () => _load(more: true),
           icon: const Icon(Icons.expand_more),
-          label: const Text('আরও আগের লেনদেন'),
+          label: Text(context.l10n.customersLedgerMore),
         ),
       ));
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(head?.name ?? 'খাতা')),
+      appBar: AbosScreenBar(title: head?.name ?? context.l10n.customersLedgerTitle),
       body: RefreshIndicator(
         onRefresh: () => _load(),
         child: ListView(
@@ -127,10 +134,10 @@ class _DueHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final due = head.due;
     final (label, colour) = due > 0.004
-        ? ('বাকি আছে', AppColors.danger)
+        ? (context.l10n.customersLedgerHasDue, context.palette.danger)
         : due < -0.004
-            ? ('আগাম জমা আছে', AppColors.success)
-            : ('হিসাব মিলে আছে', AppColors.onSurface);
+            ? (context.l10n.customersLedgerHasAdvance, context.palette.success)
+            : (context.l10n.customersLedgerSettled, context.palette.onSurface);
 
     return Card(
       child: Padding(
@@ -138,17 +145,49 @@ class _DueHeader extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(color: AppColors.onSurfaceMuted)),
+            Text(label, style: TextStyle(color: context.palette.onSurfaceMuted)),
             Text(Money.taka(due.abs()),
                 key: const ValueKey('ledger-due'),
+                semanticsLabel: Money.spoken(due.abs()),
                 style: TextStyle(
                     fontSize: 26, fontWeight: FontWeight.w800, color: colour)),
             if (head.code.isNotEmpty)
-              Text('কোড ${head.code}',
-                  style: const TextStyle(
-                      fontSize: 12, color: AppColors.onSurfaceMuted)),
+              Text(context.l10n.customersLedgerCode(head.code),
+                  style: TextStyle(
+                      fontSize: 12, color: context.palette.onSurfaceMuted)),
+            // ⭐ হিসাব-বিবরণী — প্রারম্ভিক + মাল − টাকা = সমাপনী (পূর্ণ নিরীক্ষা §৯ ⚠️৭); পুরনো সার্ভার পাঠায় না, তখন নেই
+            if (head.statement case final st?) ...[
+              const Divider(height: AppSpacing.lg),
+              _StatementLine(context.l10n.customersLedgerOpening, _balanceWords(st.opening), key: const ValueKey('ledger-opening')),
+              _StatementLine(context.l10n.customersLedgerGoodsTotal, Money.taka(st.debit), key: const ValueKey('ledger-debit')),
+              _StatementLine(context.l10n.customersLedgerPaidTotal, Money.taka(st.credit), key: const ValueKey('ledger-credit')),
+              _StatementLine(context.l10n.customersLedgerClosing, _balanceWords(st.closing), key: const ValueKey('ledger-closing'), bold: true),
+            ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// বিবরণীর একটা সারি — বাঁয়ে কথা, ডানে অঙ্ক
+class _StatementLine extends StatelessWidget {
+  const _StatementLine(this.label, this.value, {super.key, this.bold = false});
+
+  final String label;
+  final String value;
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(fontWeight: bold ? FontWeight.w700 : FontWeight.w400);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: style)),
+          Text(value, style: style),
+        ],
       ),
     );
   }
@@ -163,65 +202,93 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final took = row.debit > 0.004;
-    final colour = took ? AppColors.danger : AppColors.success;
+    final colour = took ? context.palette.danger : context.palette.success;
     final amount = took ? row.debit : row.credit;
 
+    // ⓘ বড় লেখায় (দেড়গুণের বেশি) অঙ্ক ডানে নয়, তারিখের নিচে নিজের লাইনে, পুরো মাপে; ডানে থাকলে সারির ৪০%-এর বেশি নেয় না
+    // (ec, অ্যাপ এন্টারপ্রাইজ মান, ১৯ অক্টোবর ২০২৬)। ⛔ ২০০% লেখায় আগে অঙ্ক পুরো সারি খেয়ে ফেলত।
+    // ⭐ অঙ্ক আর জের সারির লেখার চেয়ে ছোট নয় (১৬ আর ১৪), লেখার মাপের সাথে বাড়ে, এক লাইনে, কখনো ছোট হয় না; ডানে সারির
+    // ৪০%-এ না ধরলে তারিখের নিচে, ডানে, পুরো মাপে (WCAG 1.4.4; fe, ২২ অক্টোবর ২০২৬)। ⛔ আগে FittedBox আর ListTile-এর ডানের
+    // ঘরের ১১-র লেখা অঙ্ক ৬–৭px-এ নামাত, আর ডানের ঘর কথার ঘরকে ৯০px-এ চেপে তারিখ তিন লাইনে ভাঙত।
+    final big = isLargeText(context);
+    final amountWords = '${took ? '+' : '−'}${Money.taka(amount)}';
+    final amountStyle = Amounts.main(context, color: colour);
+    final balanceWords = dueWords(row.balance);
+    final balanceStyle = Amounts.second(context, color: context.palette.onSurfaceMuted);
+    final amountText = AmountText(amountWords,
+        key: const ValueKey('ledger-row-amount'),
+        semanticsLabel: took ? context.l10n.customersLedgerSpokenGoods('${Money.spoken(amount)}') : context.l10n.customersLedgerSpokenPaid('${Money.spoken(amount)}'),
+        style: amountStyle);
+    final balanceText = AmountText(balanceWords, key: const ValueKey('ledger-row-balance'), style: balanceStyle);
+    final figures = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
+      children: [amountText, balanceText],
+    );
+    final theme = Theme.of(context);
+    final details = [
+      [dayOf(row.date), if (row.no.isNotEmpty) row.no].join(' · '),
+      if (row.narration.isNotEmpty) row.narration,
+    ].join('\n');
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(took ? context.l10n.customersLedgerTookGoods : context.l10n.customersLedgerPaidMoney,
+            style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600, color: theme.colorScheme.onSurface)),
+        Text(details,
+            key: const ValueKey('ledger-row-details'),
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+      ],
+    );
+    final avatar = CircleAvatar(
+      backgroundColor: colour.withValues(alpha: 0.12),
+      child: Icon(took ? Icons.shopping_bag_outlined : Icons.payments_outlined, color: colour, size: 20),
+    );
     return Card(
       margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: colour.withValues(alpha: 0.12),
-          child: Icon(took ? Icons.shopping_bag_outlined : Icons.payments_outlined,
-              color: colour, size: 20),
-        ),
-        title: Text(took ? 'মাল নিয়েছেন' : 'টাকা দিয়েছেন',
-            style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(
-          [
-            [dayOf(row.date), if (row.no.isNotEmpty) row.no].join(' · '),
-            if (row.narration.isNotEmpty) row.narration,
-          ].join('\n'),
-          maxLines: 3,
-          overflow: TextOverflow.ellipsis,
-        ),
-        isThreeLine: row.narration.isNotEmpty,
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text('${took ? '+' : '−'}${Money.taka(amount)}',
-                style: TextStyle(fontWeight: FontWeight.w700, color: colour)),
-            Text(dueWords(row.balance),
-                style: const TextStyle(
-                    fontSize: 11.5, color: AppColors.onSurfaceMuted)),
-          ],
-        ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: LayoutBuilder(builder: (context, box) {
+          // ⓘ কথার ঘর (ছবি ৪০ + ফাঁক ১৬ আর অঙ্কের আগে ১২ বাদে) সারির ৪০%-এর কম হলে অঙ্ক নিচে নামে
+          const lead = 40.0 + 16, gap = 12.0;
+          final figuresWidth = Amounts.widthOf(context, [(amountWords, amountStyle), (balanceWords, balanceStyle)]);
+          final rowWidth = box.maxWidth + 32;
+          final stack = big || box.maxWidth - lead - gap - figuresWidth < rowWidth * 0.4;
+          if (!stack) {
+            return Row(children: [avatar, const SizedBox(width: 16), Expanded(child: words), const SizedBox(width: gap), figures]);
+          }
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [avatar, const SizedBox(width: 16), Expanded(child: words)]),
+            const SizedBox(height: 4),
+            Align(alignment: AlignmentDirectional.centerEnd, child: figures),
+          ]);
+        }),
       ),
     );
   }
 }
 
+/// বিবরণীর জের — শূন্য হলে "৳০", নইলে "বাকি …" বা "জমা …"
+String _balanceWords(double balance) => balance.abs() < 0.005 ? Money.taka(0) : dueWords(balance);
+
 /// সারির পরে কত দাঁড়াল — "বাকি ৳…" বা "জমা ৳…"
 String dueWords(double balance) {
-  if (balance.abs() < 0.005) return 'মিলে গেছে';
+  if (balance.abs() < 0.005) return AppLocale.l10n.customersLedgerRowSettled;
   return balance > 0
-      ? 'বাকি ${Money.taka(balance)}'
-      : 'জমা ${Money.taka(-balance)}';
+      ? AppLocale.l10n.customersLedgerRowDue(Money.taka(balance))
+      : AppLocale.l10n.customersLedgerRowCredit(Money.taka(-balance));
 }
 
-const _months = [
-  'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
-  'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর',
-];
-
-const _digits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
-
-/// `2026-10-12` → "অক্টোবর ২০২৬"
-String monthOf(String? iso) {
+/// `2026-10-12` → "অক্টোবর 2026" (বাংলায়) বা "October 2026" (ইংরেজিতে) — মাসের নাম ভাষায়, অঙ্ক দুই ভাষাতেই ইংরেজি
+/// (মালিকের স্থায়ী নিয়ম; a4-এর সিদ্ধান্ত, ২১ অক্টোবর ২০২৬)। ⛔ আগে বছর বাংলা অঙ্কে ছিল ("অক্টোবর ২০২৬")।
+String monthOf(String? iso, [Locale? locale]) {
   final d = iso == null ? null : DateTime.tryParse(iso);
-  if (d == null) return 'তারিখ নেই';
-  final year = d.year.toString().split('').map((c) => _digits[int.parse(c)]).join();
-  return '${_months[d.month - 1]} $year';
+  if (d == null) return AppLocale.l10n.customersLedgerNoDate;
+  return monthText(d, locale);
 }
 
 class CustomerLedgerRow {
@@ -242,6 +309,25 @@ class CustomerLedgerRow {
   final double balance;
 }
 
+/// হিসাব-বিবরণীর চার অঙ্ক — জের ধনাত্মক = বাকি (Dr), ঋণাত্মক = জমা (Cr)
+class LedgerStatement {
+  const LedgerStatement({required this.opening, required this.debit, required this.credit, required this.closing});
+
+  final double opening;
+  final double debit;
+  final double credit;
+  final double closing;
+
+  static LedgerStatement? from(Object? raw) => raw is Map
+      ? LedgerStatement(
+          opening: Money.valueOrZero(raw['opening']),
+          debit: Money.valueOrZero(raw['debit']),
+          credit: Money.valueOrZero(raw['credit']),
+          closing: Money.valueOrZero(raw['closing']),
+        )
+      : null;
+}
+
 class CustomerLedger {
   const CustomerLedger({
     required this.name,
@@ -249,6 +335,7 @@ class CustomerLedger {
     required this.due,
     required this.rows,
     this.nextPage,
+    this.statement,
   });
 
   final String name;
@@ -256,6 +343,7 @@ class CustomerLedger {
   final double due;
   final List<CustomerLedgerRow> rows;
   final int? nextPage;
+  final LedgerStatement? statement;
 }
 
 abstract class CustomerLedgerApi {
@@ -274,7 +362,8 @@ class ServerCustomerLedgerApi implements CustomerLedgerApi {
     final entries = body['entries'];
 
     return CustomerLedger(
-      name: body['name']?.toString() ?? '',
+      // ⭐ নাম · পয়েন্ট · শাখা — মালিক, ১৯ অক্টোবর ২০২৬ (স্থায়ী নিয়ম); পুরনো সার্ভারে নামটাই
+      name: withPoint(body['name']?.toString() ?? '', body['point'], body['branch']),
       code: body['code']?.toString() ?? '',
       due: Money.valueOrZero(body['due']),
       rows: [
@@ -291,6 +380,7 @@ class ServerCustomerLedgerApi implements CustomerLedgerApi {
               ),
       ],
       nextPage: (body['next_page'] as num?)?.toInt(),
+      statement: LedgerStatement.from(body['statement']),
     );
   }
 }

@@ -1,3 +1,4 @@
+import '../../core/api_client/once_key.dart';
 import '../api_client/api_client.dart';
 import '../widgets/confirm_overview_sheet.dart';
 import '../records/customer_record.dart';
@@ -46,7 +47,7 @@ class ReturnSetup {
               ReturnInvoice(
                 id: i['id'].toString(),
                 no: i['no']?.toString() ?? '',
-                customer: withPoint(i['customer']?.toString() ?? '', i['customer_point']),
+                customer: withPoint(i['customer']?.toString() ?? '', i['customer_point'], i['customer_branch']),
                 total: i['total']?.toString() ?? '0',
                 date: i['date']?.toString(),
               ),
@@ -85,7 +86,7 @@ class ReturnBill {
   factory ReturnBill.fromJson(Map<String, dynamic> json) => ReturnBill(
         id: json['id']?.toString() ?? '',
         no: json['no']?.toString() ?? '',
-        customerName: withPoint(json['customerName']?.toString() ?? '', json['customerPoint']),
+        customerName: withPoint(json['customerName']?.toString() ?? '', json['customerPoint'], json['customerBranch']),
         lines: [
           for (final l in (json['lines'] as List?) ?? const [])
             if (l is Map)
@@ -165,8 +166,8 @@ class ServerSalesReturnApi implements SalesReturnApi {
 
   @override
   Future<(String, String)> confirm(String returnId) async {
-    final response = await ApiClient.dio
-        .post<Map<String, dynamic>>('/sales/returns/$returnId/confirm');
+    final response = await OnceKey.of('return-confirm:$returnId').send(() => ApiClient.dio
+        .post<Map<String, dynamic>>('/sales/returns/$returnId/confirm'));
     return (
       response.data?['status']?.toString() ?? '',
       response.data?['notice']?.toString() ?? ''

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/intl.dart';
+import 'package:abos_mobile/core/widgets/day_part.dart';
 
 import 'package:abos_mobile/core/approvals/approvals_api.dart';
 import 'package:abos_mobile/core/auth/auth_controller.dart';
@@ -12,7 +12,10 @@ import 'package:abos_mobile/core/auth/session_repository.dart';
 import 'package:abos_mobile/core/menu/menu_item.dart';
 import 'package:abos_mobile/core/menu/menu_repository.dart';
 import 'package:abos_mobile/core/navigation/nav_prefs.dart';
+import 'package:abos_mobile/core/navigation/top_bar/abos_top_bar.dart';
+import 'package:abos_mobile/core/privacy/device_integrity.dart';
 import 'package:abos_mobile/core/records/notice_bar.dart';
+import 'package:abos_mobile/core/locale/locale_choice.dart';
 import 'package:abos_mobile/core/records/today_record.dart';
 import 'package:abos_mobile/core/update/app_version_check.dart';
 import 'package:abos_mobile/features/home/home_shell.dart';
@@ -25,6 +28,14 @@ class _SignedIn extends AuthController {
     state = AuthState.signedIn(user);
   }
 }
+
+const _approver = AuthUser(
+  id: 'u2',
+  name: 'করিম',
+  email: '',
+  roles: ['Manager'],
+  permissions: ['sales.order.view', 'customer.view', 'approval.decide'],
+);
 
 void main() {
   const user = AuthUser(
@@ -83,9 +94,11 @@ void main() {
     Future<List<NoticeBarItem>> Function()? noticeBar,
     Future<ApprovalPage> Function()? pending,
     Future<void> Function()? syncNow,
+    Future<void> Function(String path)? openPath,
+    AuthUser? as,
   }) =>
       ProviderScope(
-        overrides: [authStateProvider.overrideWith((ref) => _SignedIn(user))],
+        overrides: [authStateProvider.overrideWith((ref) => _SignedIn(as ?? user))],
         child: MaterialApp(
           home: HomeShell(
             loadHome: loadHome ?? (_) async => menu,
@@ -101,10 +114,30 @@ void main() {
                 pending ?? () async => throw StateError('not an approver'),
             syncNow: syncNow ?? () async {},
             prefs: MemoryNavPrefsStore(),
-            openPath: (_) async {},
+            openPath: openPath ?? (_) async {},
           ),
         ),
       );
+
+  // ⭐ ভাষা বদলালে মেনু আবার আনা — সার্ভারে লেখা শেষ হলে (মেনুর নাম তৈরির সময় বাঁধা; a4, ২১ অক্টোবর ২০২৬)
+  testWidgets('a language saved on the server makes the home load its menu again, and a closed home does not', (tester) async {
+    var loads = 0;
+    await tester.pumpWidget(shell(loadHome: (_) async {
+      loads++;
+      return menu;
+    }));
+    await tester.pumpAndSettle();
+    final first = loads;
+
+    LocaleChoices.savedOnServer.value++;
+    await tester.pumpAndSettle();
+    expect(loads, first + 1, reason: '⛔ নতুন ভাষায় পুরনো ভাষার মেনু থেকে গেল');
+
+    await tester.pumpWidget(const SizedBox());
+    LocaleChoices.savedOnServer.value++;
+    await tester.pumpAndSettle();
+    expect(loads, first + 1, reason: 'বন্ধ হোম আর শোনে না');
+  });
 
   testWidgets('the header names the company and branch, not the person',
       (tester) async {
@@ -122,20 +155,56 @@ void main() {
   // ⭐ The owner, 6 Oct 2026: no greeting, no name on the home — the photo sits
   // at the far right of the header and opens the profile. ⓘ 12 Oct 2026: the
   // bell moved to the bottom bar ("বিজ্ঞপ্তি"), one tap from every screen.
+  // ⓘ 13 Nov 2026 — the owner's decision "ছবি নিচের বারে": the photo left the
+  // header for the bottom bar's last tab, "আমি", which opens the আমি page.
   testWidgets(
-      'no greeting on the home; the photo is in the header, the bell in the bottom bar',
+      'no greeting on the home; the photo is the bottom bar\'s আমি, the bell not in the bottom bar',
       (tester) async {
     await tester.pumpWidget(shell(now: () => DateTime(2026, 9, 27, 20, 15)));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('শুভ রাত্রি'), findsNothing);
-    expect(find.byKey(const ValueKey('nav-notifications')), findsOneWidget);
-    expect(find.byKey(const ValueKey('header-avatar')), findsOneWidget);
+    // ⭐ ২০ নভেম্বর ২০২৬ (মালিকের "Ok", নমুনা v8): ঘণ্টা নিচের বারের "নোটিশ" ঘরে, উপরের বারে নয়
+    expect(find.byKey(const ValueKey('nav-notices')), findsOneWidget);
+    expect(find.byKey(const ValueKey('top-bell')), findsNothing);
+    expect(find.byKey(const ValueKey('header-avatar')), findsNothing,
+        reason: 'the photo is no longer in the header');
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('nav-me')),
+            matching: find.byKey(const ValueKey('nav-me-face'))),
+        findsOneWidget,
+        reason: 'the photo is the bottom bar\'s আমি tab');
 
-    await tester.tap(find.byKey(const ValueKey('header-avatar')));
+    await tester.tap(find.byKey(const ValueKey('nav-me')));
     await tester.pumpAndSettle();
-    expect(find.text('লগআউট'), findsOneWidget,
-        reason: 'the photo opens the profile');
+    // ⓘ আইটেম ১০ (২১ নভেম্বর ২০২৬): "আমি" = Facebook-ধাঁচের প্রোফাইল ([MePage])
+    expect(find.byKey(const ValueKey('me-page-10')), findsOneWidget,
+        reason: 'the photo opens the আমি page');
+    expect(find.byKey(const ValueKey('me-name')), findsOneWidget);
+  });
+
+  // ⭐ "আমার প্রোফাইল" → পুরো পর্দা "প্রোফাইল ও ছবি" (০.৪.৪১, a6, ২০ অক্টোবর ২০২৬: সার্ভারের ছবি আর ফোনের দরজা এসেছে;
+  // নিজের তথ্য, ছবি বদল আর "আমার ফোনগুলো" সেখানে — test/profile/profile_screen_test.dart, profile_menu_test.dart)
+  testWidgets('my profile opens the profile and photo screen', (tester) async {
+    final opened = <String>[];
+    await tester.pumpWidget(shell(openPath: (path) async => opened.add(path)));
+    await tester.pumpAndSettle();
+    // ⓘ আইটেম ১০ (২১ নভেম্বর ২০২৬): "আমি" পাতার "প্রোফাইল ঠিক করুন" প্রোফাইল খোলে; ≡ মেনুর নিজের সারি "আমি" পাতা খোলে
+    await _openMe(tester);
+    expect(find.byKey(const ValueKey('me-page-10')), findsOneWidget, reason: '⛔ নিচের বারের ছবিতে চাপ দিলে "আমি" পাতা খোলেনি');
+    await tester.tap(find.byKey(const ValueKey('me-edit')));
+    await tester.pumpAndSettle();
+    expect(opened, ['me/profile'], reason: '⛔ "প্রোফাইল ঠিক করুন" প্রোফাইল খোলেনি');
+    expect(find.byKey(const ValueKey('profile-dialog')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('nav-home')));
+    await tester.pumpAndSettle();
+    await _openMenu(tester);
+    await tester.tap(find.byKey(const ValueKey('menu-self')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('menu-page')), findsNothing, reason: 'মেনুর পাতা বন্ধ');
+    expect(find.byKey(const ValueKey('me-page-10')), findsOneWidget, reason: '⛔ মেনুর নিজের সারি "আমি" পাতা খোলেনি');
   });
 
   // ⭐ মালিক, ১০ অক্টোবর ২০২৬: ঘণ্টার পাশে অনুমোদনের আইকন — অপেক্ষার সংখ্যাসহ, চাপলে তালিকা
@@ -143,6 +212,7 @@ void main() {
   testWidgets('beside the bell, the approval tab counts what waits for me',
       (tester) async {
     await tester.pumpWidget(shell(
+        as: _approver,
         pending: () async => const ApprovalPage(rows: [], nextCursor: null)));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('nav-approvals')), findsOneWidget,
@@ -153,12 +223,14 @@ void main() {
   testWidgets('more pages waiting show as a plus on the approval icon',
       (tester) async {
     await tester.pumpWidget(shell(
+        as: _approver,
         pending: () async =>
             const ApprovalPage(rows: [], nextCursor: 'next-page')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('nav-approvals')), findsOneWidget);
-    expect(find.text('0+'), findsOneWidget,
-        reason: 'more pages wait — the count says so');
+    // ⓘ বারের নকশা ৩: কত জানা নেই — শুধু লাল বিন্দু
+    expect(find.byKey(const ValueKey('nav-approvals-dot')), findsOneWidget,
+        reason: 'more pages wait — a dot, the count is not known');
   });
 
   // ⭐ মালিক, ১০ অক্টোবর ২০২৬: "Sync icon tule daw r upor theke niche tanlei zate sync hoy"
@@ -170,7 +242,7 @@ void main() {
 
     expect(
         find.descendant(
-            of: find.byType(AppBar), matching: find.byIcon(Icons.sync_outlined)),
+            of: find.byType(AbosTopBar), matching: find.byIcon(Icons.sync_outlined)),
         findsNothing);
 
     await tester.fling(find.byType(ListView).first, const Offset(0, 400), 1000);
@@ -184,7 +256,7 @@ void main() {
     await tester.pumpWidget(shell());
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('nav-approvals')), findsNothing);
-    expect(find.byKey(const ValueKey('nav-notifications')), findsOneWidget);
+    expect(find.byKey(const ValueKey('nav-notifications')), findsNothing);
   });
 
   // ⭐ মালিক, ৬ অক্টোবর ২০২৬: ওয়েবের চলমান নোটিশ ফোনেও — মাথার নিচে, প্রতিটা ট্যাবে; কিছু না থাকলে চুপ
@@ -216,12 +288,12 @@ void main() {
     await tester.pumpWidget(shell());
     await tester.pumpAndSettle();
 
-    expect(find.text('৳45,200'), findsOneWidget);
-    expect(find.text('৳31,000'), findsOneWidget);
-    expect(find.text('৳812,500'), findsOneWidget);
+    expect(find.text('৳45,200.00'), findsOneWidget);
+    expect(find.text('৳31,000.00'), findsOneWidget);
+    expect(find.text('৳8,12,500.00'), findsOneWidget);
     expect(find.textContaining('3 টি নথি'), findsOneWidget);
     // ⓘ যন্ত্রের নিজের সময়-অঞ্চলে (ঢাকায় 10:04 AM) — পরীক্ষা যেকোনো অঞ্চলের যন্ত্রে চলে
-    expect(find.textContaining(DateFormat('hh:mm a').format(DateTime.parse('2026-09-27T10:04:11+06:00').toLocal())), findsOneWidget);
+    expect(find.textContaining(banglaStamp(DateTime.parse('2026-09-27T10:04:11+06:00').toLocal())), findsOneWidget);
     // No cash block came back, so no cash card — absent is not zero.
     expect(find.text('হাতে নগদ'), findsNothing);
   });
@@ -241,21 +313,43 @@ void main() {
         pending: () async => const ApprovalPage(rows: [], nextCursor: null)));
     await tester.pumpAndSettle();
 
-    for (final label in ['হোম', 'অনুমোদন', 'সব মডিউল', 'বিজ্ঞপ্তি', 'আমি']) {
-      expect(find.descendant(of: find.byType(NavigationBar), matching: find.text(label)),
+    // ⓘ বারের নকশা ৩: বিক্রয়কর্মীর (অর্ডার লেখেন) ঘর; আদায়ের চাবি নেই, তাই আদায় নেই।
+    // ⓘ ১৩ নভেম্বর ২০২৬ (মালিক, "ছবি নিচের বারে"): "আমি" — নিজের ছবি — এখন বারের শেষ ঘর; বিজ্ঞপ্তি এখনো বারে নয়
+    // ⓘ ১৪ নভেম্বর ২০২৬ (মালিকের নমুনা ৩): ফোনের বারে লেখা নেই — বাংলা নাম লম্বা চাপের Tooltip-এ (আর TalkBack-এ)
+    for (final label in ['হোম', 'অর্ডার', 'সব মডিউল', 'আমি']) {
+      expect(find.descendant(of: find.byKey(const ValueKey('nav-bar')), matching: find.byTooltip(label)),
           findsOneWidget, reason: label);
+    }
+    for (final label in ['বিজ্ঞপ্তি']) {
+      expect(find.descendant(of: find.byKey(const ValueKey('nav-bar')), matching: find.byTooltip(label)),
+          findsNothing, reason: label);
     }
 
     await tester.tap(find.byKey(const ValueKey('nav-modules')));
     await tester.pumpAndSettle();
-    expect(find.text('গ্রাহক'), findsOneWidget);
+    // ⓘ গ্রাহক এখন বিক্রয়ের টাইলের ভিতরে (একত্র মডিউল, [[NavCatalog.hosts]]) — সব মডিউলের পাতা খুলেছে, বিক্রয়ের টাইল আছে
+    expect(find.byKey(const ValueKey('module-sales')), findsOneWidget);
+    expect(find.byKey(const ValueKey('module-customer')), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('nav-me')));
+    // ⓘ "আমি" — নিচের বারের শেষ ঘর (১৩ নভেম্বর ২০২৬); আইটেম ১০ (২১ নভেম্বর ২০২৬): নিজের প্রোফাইল
+    await _openMe(tester);
+    expect(tester.widget<Text>(find.byKey(const ValueKey('me-name'))).data, 'করিম');
+    expect(find.descendant(of: find.byKey(const ValueKey('me-where')), matching: find.text('টেষ্ট কোম্পানী লিমিটেড · Head Office')),
+        findsOneWidget);
+
+    // ⓘ আগের "আমি"-র প্রিন্টার, বের হওয়া আর হালনাগাদ এখন ≡ মেনুর পাতায়
+    await tester.tap(find.byKey(const ValueKey('nav-home')));
     await tester.pumpAndSettle();
-    expect(find.text('লগআউট'), findsOneWidget);
-    expect(find.textContaining('karim@testco.local'), findsOneWidget);
+    await _openMenu(tester);
+    await _openFolds(tester);
+    // ⭐ প্রিন্টার — থার্মাল আর নরমাল (মালিক, ১৪ অক্টোবর ২০২৬)
+    await _scrollMenuTo(tester, find.byKey(const ValueKey('menu-sub-printer')));
+    expect(find.byKey(const ValueKey('menu-sub-printer')), findsOneWidget);
     // ⭐ হাতে হালনাগাদ যাচাই — মালিক, ৭ অক্টোবর ২০২৬
+    await _scrollMenuTo(tester, find.text('অ্যাপ হালনাগাদ'));
     expect(find.text('অ্যাপ হালনাগাদ'), findsOneWidget);
+    await _scrollMenuTo(tester, find.byKey(const ValueKey('menu-logout')));
+    expect(find.descendant(of: find.byKey(const ValueKey('menu-logout')), matching: find.text('বের হওয়া')), findsOneWidget);
   });
 
   testWidgets('with no signal the header still names the company it last knew',
@@ -274,14 +368,86 @@ void main() {
     await tester.pumpWidget(shell());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('nav-me')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(OutlinedButton, 'লগআউট'));
+    // ⓘ আইটেম ১০ (২১ নভেম্বর ২০২৬): বেরোনোর পথ ≡ মেনুর পাতার নিচের লাল "বের হওয়া"; ছবির মেনুর "বের হওয়া" নিজে
+    // test/top_bar_test.dart-এ যাচাই হয়
+    await _openMenu(tester);
+    await _scrollMenuTo(tester, find.byKey(const ValueKey('menu-logout')));
+    await tester.tap(find.byKey(const ValueKey('menu-logout')));
     await tester.pumpAndSettle();
 
-    expect(find.text('লগআউট করবেন?'), findsOneWidget);
+    expect(find.text('বেরিয়ে যাবেন?'), findsOneWidget,
+        reason: 'the ≡ menu page\'s way out asks first');
     await tester.tap(find.text('থাক'));
     await tester.pumpAndSettle();
-    expect(find.text('লগআউট করবেন?'), findsNothing);
+    expect(find.text('বেরিয়ে যাবেন?'), findsNothing);
+    expect(find.byKey(const ValueKey('nav-me')), findsOneWidget,
+        reason: '"থাক" keeps me signed in');
   });
+  // ⭐ root করা বা ছদ্ম-ফোন — হোমে একবার বলা, আটকানো নয় (অ্যাপের নিরাপত্তা, MASVS-RESILIENCE-1, ১৯ অক্টোবর ২০২৬)
+  testWidgets('a rooted phone is warned once a run and the app goes on; a clean phone is not', (tester) async {
+    final before = DeviceIntegrity.checker;
+    addTearDown(() {
+      DeviceIntegrity.checker = before;
+      DeviceIntegrity.reset();
+    });
+
+    DeviceIntegrity.reset();
+    DeviceIntegrity.checker = () async => const IntegrityReport(rooted: true, emulator: false);
+    await tester.pumpWidget(shell());
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('device-integrity-warning')), findsOneWidget, reason: '⛔ root করা ফোনে কিছুই বলা হলো না');
+    expect(find.textContaining('root করা'), findsOneWidget);
+    await tester.tap(find.text('বুঝেছি'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('device-integrity-warning')), findsNothing, reason: '⛔ সতর্কতা অ্যাপ আটকে রাখল');
+
+    // ⓘ একই চালুতে হোম আবার খুললে আর বলা নয়
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(shell());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('device-integrity-warning')), findsNothing, reason: '⛔ প্রতিবার হোমে ফিরলেই একই সতর্কতা');
+
+    DeviceIntegrity.reset();
+    DeviceIntegrity.checker = () async => const IntegrityReport(rooted: false, emulator: false);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(shell());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('device-integrity-warning')), findsNothing, reason: '⛔ ভালো ফোনেও সতর্কতা');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+}
+
+/// "আমি" — the bottom bar's last tab, the person's photo (the owner's decision
+/// "ছবি নিচের বারে", 13 Nov 2026), opens the page.
+Future<void> _openMe(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('nav-me')));
+  await tester.pumpAndSettle();
+}
+
+/// ≡ — the top bar's leading button opens the menu page (item 10, 21 Nov 2026)
+Future<void> _openMenu(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('top-leading')));
+  await tester.pumpAndSettle();
+  expect(find.byKey(const ValueKey('menu-page')), findsOneWidget, reason: '⛔ ≡ মেনুর পাতা খোলেনি');
+}
+
+/// The menu page's settings and about folds, open (Smart starts with settings open, the others shut)
+Future<void> _openFolds(WidgetTester tester) async {
+  for (final fold in ['settings', 'about']) {
+    await _scrollMenuTo(tester, find.byKey(ValueKey('menu-fold-$fold')));
+    if (find.byKey(ValueKey('menu-fold-$fold-body')).evaluate().isEmpty) {
+      await tester.tap(find.byKey(ValueKey('menu-fold-$fold')));
+      await tester.pumpAndSettle();
+    }
+  }
+}
+
+/// ⓘ মেনুর পাতার নিজের তালিকা ধরে নামা — পরীক্ষার 800×600 পর্দায় নিচের সারি পর্দার বাইরে, ছোট ফোনের মতো
+Future<void> _scrollMenuTo(WidgetTester tester, Finder target) async {
+  final list = find.descendant(of: find.byKey(const ValueKey('menu-page')), matching: find.byType(Scrollable)).first;
+  await tester.scrollUntilVisible(target, 150, scrollable: list);
+  await tester.pumpAndSettle();
 }

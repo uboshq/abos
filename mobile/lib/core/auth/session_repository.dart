@@ -34,7 +34,18 @@ class SessionRepository {
 
   Future<AuthUser?> readUser() async {
     try {
-      final raw = await _storage.read(key: _userKey);
+      return await readUserOrThrow();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// ⭐ [readUser]-এর মতোই, কিন্তু ভাণ্ডার নিজে না পড়া গেলে ছোড়ে — "প্রোফাইল নেই" আর "এখন পড়া গেল না" আলাদা, যাতে
+  /// ফোনের এক মুহূর্তের keystore ভুলে সেশন মুছে না যায় ([[AuthController.restoreSession]], ২০ নভেম্বর ২০২৬)।
+  /// নষ্ট বা অচেনা মান এখনও null — নতুন ইনস্টলের মতো।
+  Future<AuthUser?> readUserOrThrow() async {
+    final raw = await _storage.read(key: _userKey);
+    try {
       if (raw == null || raw.isEmpty) return null;
       return AuthUser.fromJson(jsonDecode(raw) as Map<String, dynamic>);
     } catch (_) {
@@ -80,9 +91,12 @@ class SessionRepository {
 /// The two names the home header shows. Names only: never an id, and never
 /// used as a cache key — that stays `public_id`-based, see [AuthUser].
 class OrgSnapshot {
-  const OrgSnapshot({required this.company, required this.branch, this.phoneModules});
+  const OrgSnapshot({required this.company, required this.branch, this.phoneModules, this.companyCode = ''});
 
   final String company;
+
+  /// কোম্পানির ছোট নাম (`/me`-র `company.code`, যেমন "ADI") — উপরের বারে পুরো নাম না ধরলে এটা বসে
+  final String companyCode;
   final String branch;
 
   /// The modules `/me` last said are on for the phone — kept so a widget
@@ -97,6 +111,7 @@ class OrgSnapshot {
     return OrgSnapshot(
       company: json['company']?.toString() ?? '',
       branch: json['branch']?.toString() ?? '',
+      companyCode: json['companyCode']?.toString() ?? '',
       phoneModules:
           modules is List ? modules.map((e) => e.toString()).toSet() : null,
     );
@@ -105,6 +120,7 @@ class OrgSnapshot {
   Map<String, dynamic> toJson() => {
         'company': company,
         'branch': branch,
+        if (companyCode.isNotEmpty) 'companyCode': companyCode,
         if (phoneModules != null) 'phoneModules': phoneModules!.toList()..sort(),
       };
 }

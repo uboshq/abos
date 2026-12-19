@@ -4,12 +4,19 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api_client/network_errors.dart';
+import '../../core/locale/app_locale.dart';
+import '../../core/locale/l10n.dart';
 import '../../core/printing/documents_api.dart';
 import '../../core/records/report_record.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/theme/look_widgets.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/search_debouncer.dart';
 import '../printing/document_actions_sheet.dart';
+import 'report_module_name.dart';
+import '../../core/navigation/top_bar/abos_screen_bar.dart';
 
 /// Every report this person may run — docs/Contract §৯.
 ///
@@ -39,6 +46,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
   String? _error;
   bool _busy = false;
   String _query = '';
+  late final _typed = SearchDebouncer(onSearch: (q) => setState(() => _query = q));
+
+  @override
+  void dispose() {
+    _typed.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -60,9 +74,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
     } catch (error) {
       if (mounted) {
         setState(() => _error = errorMessageFor(error,
-            fallback: 'রিপোর্টের তালিকা আনা গেল না।',
-            whenAbsent: 'রিপোর্ট এখনো এই সার্ভারে নেই — অ্যাপটা সার্ভারের '
-                'চেয়ে নতুন। অফিসে জানান।'));
+            fallback: AppLocale.l10n.reportListLoadFailed,
+            whenAbsent: AppLocale.l10n.reportServerTooOld));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -82,17 +95,18 @@ class _ReportsScreenState extends State<ReportsScreen> {
             .toList();
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title ?? 'রিপোর্ট')),
+      appBar: AbosScreenBar(title: widget.title ?? context.l10n.reportTitle),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
             child: TextField(
-              decoration: const InputDecoration(
-                hintText: 'রিপোর্টের নাম দিয়ে খুঁজুন',
-                prefixIcon: Icon(Icons.search),
+              decoration: InputDecoration(
+                hintText: context.l10n.reportSearchHint,
+                prefixIcon: const Icon(Icons.search),
               ),
-              onChanged: (v) => setState(() => _query = v),
+              onChanged: _typed.onChanged,
+              onSubmitted: _typed.onSubmitted,
             ),
           ),
           if (_busy) const LinearProgressIndicator(),
@@ -105,28 +119,28 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   if (_error != null)
                     EmptyState(
                       icon: Icons.cloud_off_outlined,
-                      title: 'তালিকা আনা গেল না',
+                      title: context.l10n.reportListFailedTitle,
                       message: _error,
                     )
                   else if (reports == null)
                     const SizedBox(height: 200)
                   else if (reports.isEmpty)
-                    const EmptyState(
+                    EmptyState(
                       icon: Icons.bar_chart_outlined,
                       // Not an error: the server sends only what this person
                       // may run, and for some roles that is nothing.
-                      title: 'আপনার জন্য কোনো রিপোর্ট নেই',
+                      title: context.l10n.reportNoneForYou,
                     )
                   else if (filtered.isEmpty)
-                    const EmptyState(
-                        icon: Icons.search_off, title: 'কোনো মিল পাওয়া যায়নি')
+                    EmptyState(
+                        icon: Icons.search_off, title: context.l10n.reportNoMatch)
                   else
                     ...filtered.map((r) => Card(
                           margin: const EdgeInsets.only(bottom: AppSpacing.xs),
                           child: ListTile(
                             leading: const Icon(Icons.bar_chart_outlined),
                             title: Text(r.title),
-                            subtitle: r.module == null ? null : Text(r.module!),
+                            subtitle: r.module == null ? null : Text(reportModuleName(r.module!, context.l10n)),
                             trailing: const Icon(Icons.chevron_right),
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
@@ -151,7 +165,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
 /// One report, drawn entirely from what the server said its columns are.
 class ReportViewScreen extends StatefulWidget {
   const ReportViewScreen(
-      {super.key, required this.report, this.open, this.today, this.exportPdf});
+      {super.key,
+      required this.report,
+      this.open,
+      this.today,
+      this.exportPdf,
+      this.loadChoices,
+      this.searchChoices});
 
   final ReportSummary report;
 
@@ -165,6 +185,12 @@ class ReportViewScreen extends StatefulWidget {
   /// The PDF of this report with these filters — injected in tests (the real one is `GET /reports/{key}/export?format=pdf`).
   final Future<Uint8List> Function(String key, Map<String, dynamic> filters)?
       exportPdf;
+
+  /// Injected in tests — the real one is `GET /reports/{key}/choices`.
+  final Future<List<ReportChoice>> Function(String key)? loadChoices;
+
+  /// Injected in tests — the real one is `GET /reports/{key}/choices/{filter}?q=`.
+  final Future<List<(String, String)>> Function(String key, String filter, String q)? searchChoices;
 
   @override
   State<ReportViewScreen> createState() => _ReportViewScreenState();
@@ -181,6 +207,11 @@ class _ReportViewScreenState extends State<ReportViewScreen> {
   /// ⓘ Starts on the first of this month.
   DateTimeRange? _range;
 
+  /// ⭐ তারিখ ছাড়া বাকি ছাঁকনি — হিসাব, গ্রাহক, গুদাম, শাখা, মাস… সার্ভারের ঘোষণা থেকে ([ReportChoice]; fe, ১৯ অক্টোবর ২০২৬)।
+  /// ⛔ আগে ফোন কেবল তারিখ পাঠাত: খতিয়ান, গ্রাহকের খাতা, মজুদের খতিয়ান, লট-খোঁজা হিসাব বা জিনিস ছাড়াই খুলত।
+  List<ReportChoice> _choices = const [];
+  final Map<String, (String, String)> _picked = {};
+
   static final DateFormat _wire = DateFormat('yyyy-MM-dd');
   static final DateFormat _shown = DateFormat('dd/MM/yyyy');
 
@@ -192,14 +223,66 @@ class _ReportViewScreenState extends State<ReportViewScreen> {
       final day = DateTime(now.year, now.month, now.day);
       _range = DateTimeRange(start: DateTime(day.year, day.month, 1), end: day);
     }
+    if (widget.report.filters.any((f) => f != 'date_range')) {
+      _loadChoices();
+    }
+    _load();
+  }
+
+  Future<void> _loadChoices() async {
+    try {
+      final choices = await (widget.loadChoices ?? ReportsApi.choices)(widget.report.key);
+      if (mounted) setState(() => _choices = choices.where((c) => c.drawable).toList());
+    } catch (_) {
+      // ⓘ ছাঁকনি না এলেও রিপোর্ট খোলে — কেবল ছাঁকনি ছাড়া, আগের মতো
+    }
+  }
+
+  /// মাসের ছাঁকনির বাছাই — এই মাস থেকে পেছনে ২৪টা (`2026-10`)
+  List<(String, String)> _months() {
+    final now = (widget.today ?? DateTime.now)();
+    return [
+      for (var i = 0; i < 24; i++)
+        (
+          DateFormat('yyyy-MM').format(DateTime(now.year, now.month - i)),
+          DateFormat('MMMM yyyy').format(DateTime(now.year, now.month - i)),
+        ),
+    ];
+  }
+
+  Future<void> _pick(ReportChoice choice) async {
+    final options = choice.kind == 'month' ? _months() : choice.options;
+    final picked = await showModalBottomSheet<(String, String)?>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _ChoiceSheet(
+        title: choice.label,
+        options: options,
+        search: choice.capped
+            ? (q) => (widget.searchChoices ?? ReportsApi.search)(widget.report.key, choice.key, q)
+            : null,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      // ⓘ ফাঁকা মান = "সব" — ছাঁকনি তুলে নেওয়া
+      if (picked.$1.isEmpty) {
+        _picked.remove(choice.key);
+      } else {
+        _picked[choice.key] = picked;
+      }
+      _pageNo = 1;
+    });
     _load();
   }
 
   Map<String, dynamic> get _filters {
     final range = _range;
-    return range == null
-        ? const {}
-        : {'from': _wire.format(range.start), 'to': _wire.format(range.end)};
+    return {
+      if (range != null) 'from': _wire.format(range.start),
+      if (range != null) 'to': _wire.format(range.end),
+      for (final e in _picked.entries) e.key: e.value.$1,
+    };
   }
 
   Future<void> _pickRange() async {
@@ -209,8 +292,8 @@ class _ReportViewScreenState extends State<ReportViewScreen> {
       firstDate: DateTime(2020),
       lastDate: DateTime(now.year, now.month, now.day),
       initialDateRange: _range,
-      helpText: 'কোন তারিখ থেকে কোন তারিখ',
-      saveText: 'দেখান',
+      helpText: context.l10n.reportDateRangeHelp,
+      saveText: context.l10n.reportDateRangeShow,
     );
     if (picked == null || !mounted) return;
     setState(() {
@@ -241,7 +324,7 @@ class _ReportViewScreenState extends State<ReportViewScreen> {
         // is gone as that the route is — and "your app is newer than the
         // server" would then be a confident, wrong explanation.
         setState(() =>
-            _error = errorMessageFor(error, fallback: 'রিপোর্ট আনা গেল না।'));
+            _error = errorMessageFor(error, fallback: AppLocale.l10n.reportLoadFailed));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -253,13 +336,13 @@ class _ReportViewScreenState extends State<ReportViewScreen> {
     final page = _page;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(page?.title ?? widget.report.title),
+      appBar: AbosScreenBar(
+        title: page?.title ?? widget.report.title,
         actions: [
           // ⭐ PDF — দেখা, ছাপা, পাঠানো; এই পর্দার একই তারিখ আর ছাঁকনিতে, সব সারি (মালিক, ৪ অক্টোবর ২০২৬)
           IconButton(
             key: const Key('report-pdf'),
-            tooltip: 'PDF — দেখা, ছাপা, পাঠানো',
+            tooltip: context.l10n.reportPdfTooltip,
             icon: const Icon(Icons.picture_as_pdf_outlined),
             onPressed: page == null
                 ? null
@@ -303,10 +386,30 @@ class _ReportViewScreenState extends State<ReportViewScreen> {
                 ),
               ),
             ),
+          if (_choices.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, 0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    for (final c in _choices)
+                      ActionChip(
+                        key: ValueKey('report-choice-${c.key}'),
+                        avatar: const Icon(Icons.filter_list, size: 16),
+                        label: Text(context.l10n.reportChoice(c.label, _picked[c.key]?.$2 ?? context.l10n.reportChoiceAll)),
+                        onPressed: _busy ? null : () => _pick(c),
+                      ),
+                  ],
+                ),
+              ),
+            ),
           if (page != null)
             Container(
               width: double.infinity,
-              color: AppColors.surfaceMuted,
+              color: context.palette.surfaceMuted,
               padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.md, vertical: AppSpacing.sm),
               // ⚠️ Says which slice of the report is on screen. Without it a
@@ -339,15 +442,15 @@ class _ReportViewScreenState extends State<ReportViewScreen> {
                         if (_error != null)
                           EmptyState(
                             icon: Icons.cloud_off_outlined,
-                            title: 'রিপোর্ট আনা গেল না',
+                            title: context.l10n.reportLoadFailedTitle,
                             message: _error,
                           )
                         else if (page == null)
                           const SizedBox(height: 200)
                         else
-                          const EmptyState(
+                          EmptyState(
                             icon: Icons.inbox_outlined,
-                            title: 'এই সময়ে কোনো সারি নেই',
+                            title: context.l10n.reportNoRowsInPeriod,
                           ),
                       ],
                     ),
@@ -370,6 +473,103 @@ class _ReportViewScreenState extends State<ReportViewScreen> {
                   : null,
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// ছাঁকনির বাছাই — "সব" আগে; লিখে খোঁজা (বড় তালিকায় সার্ভারে, নইলে হাতের তালিকায়)
+class _ChoiceSheet extends StatefulWidget {
+  const _ChoiceSheet({required this.title, required this.options, this.search});
+
+  final String title;
+  final List<(String, String)> options;
+  final Future<List<(String, String)>> Function(String q)? search;
+
+  @override
+  State<_ChoiceSheet> createState() => _ChoiceSheetState();
+}
+
+class _ChoiceSheetState extends State<_ChoiceSheet> {
+  String _query = '';
+  List<(String, String)>? _found;
+  bool _busy = false;
+
+  /// ⭐ সার্ভারে খোঁজা তালিকার নিয়মে ([SearchDebouncer]: ৩ অক্ষর + ৬০০ ms, Enter সাথে সাথে); হাতের তালিকা টাইপের সাথেই ছাঁকে
+  late final _typed = SearchDebouncer(onSearch: _ask);
+
+  @override
+  void dispose() {
+    _typed.dispose();
+    super.dispose();
+  }
+
+  void _changed(String text) {
+    setState(() {
+      _query = text;
+      // ⓘ খালি করলে হাতের তালিকা সাথে সাথে; নইলে আগের সার্ভারের ফল থাকে যতক্ষণ না নতুন খোঁজা আসে
+      if (text.trim().isEmpty) _found = null;
+    });
+    _typed.onChanged(text);
+  }
+
+  Future<void> _ask(String q) async {
+    final search = widget.search;
+    if (search == null || q.isEmpty) {
+      if (mounted) setState(() => _found = null);
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final found = await search(q);
+      if (mounted && _query.trim() == q) setState(() => _found = found);
+    } catch (_) {
+      // ⓘ খোঁজা ব্যর্থ — হাতের তালিকাই থাকে
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final q = _query.trim().toLowerCase();
+    final shown = _found ??
+        widget.options.where((o) => q.isEmpty || o.$2.toLowerCase().contains(q)).toList();
+
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * 0.75,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: TextField(
+                key: const ValueKey('report-choice-search'),
+                decoration: InputDecoration(labelText: context.l10n.reportChoiceSearch(widget.title), prefixIcon: const Icon(Icons.search)),
+                onChanged: _changed,
+                onSubmitted: _typed.onSubmitted,
+              ),
+            ),
+            if (_busy) const LinearProgressIndicator(),
+            Expanded(
+              child: ListView(
+                children: [
+                  ListTile(
+                    key: const ValueKey('report-choice-all'),
+                    title: Text(context.l10n.reportChoiceAll),
+                    onTap: () => Navigator.of(context).pop(('', context.l10n.reportChoiceAll)),
+                  ),
+                  for (final o in shown)
+                    ListTile(
+                      key: ValueKey('report-choice-option-${o.$1}'),
+                      title: Text(o.$2),
+                      onTap: () => Navigator.of(context).pop(o),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -403,12 +603,12 @@ class _Table extends StatelessWidget {
             if (page.totals.isNotEmpty)
               DataRow(
                 color: WidgetStatePropertyAll(
-                    AppColors.primary.withValues(alpha: 0.06)),
+                    context.lookAccent(AppColors.primary).withValues(alpha: 0.06)),
                 cells: [
                   for (var i = 0; i < columns.length; i++)
                     DataCell(Text(
                       i == 0
-                          ? 'মোট'
+                          ? context.l10n.reportTotal
                           : columns[i].format(page.totals[columns[i].key]),
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     )),
@@ -440,14 +640,14 @@ class _Pager extends StatelessWidget {
             TextButton.icon(
               onPressed: onPrevious,
               icon: const Icon(Icons.chevron_left),
-              label: const Text('আগের'),
+              label: Text(context.l10n.reportPrevious),
             ),
-            Text('পাতা ${page.page} / ${page.lastPage}',
+            Text(context.l10n.reportPageOf('${page.page}', '${page.lastPage}'),
                 style: Theme.of(context).textTheme.bodySmall),
             TextButton.icon(
               onPressed: onNext,
               icon: const Icon(Icons.chevron_right),
-              label: const Text('পরের'),
+              label: Text(context.l10n.reportNext),
             ),
           ],
         ),

@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/navigation/top_bar/abos_screen_bar.dart';
 import '../../core/records/customer_record.dart';
 import '../../core/records/list_queries.dart';
-import '../../core/records/money.dart';
 import '../../core/sync_engine/reference_sync.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_controls.dart';
+import '../../core/widgets/search_debouncer.dart';
+import '../../core/widgets/shown_rows.dart';
+import '../../core/widgets/state_views.dart';
+import '../../core/widgets/totals_bar.dart';
+import '../../core/widgets/design_list_row.dart';
+import '../../core/locale/l10n.dart';
 
 /// Who owes what — the whole round's debt on one page.
 ///
@@ -28,7 +34,10 @@ import '../../core/widgets/list_controls.dart';
 /// the four that matter are at the top of this one. That stays the default;
 /// সাজান can change it for this visit only (মালিক, ২ অক্টোবর — DueListQuery).
 class DueListScreen extends StatefulWidget {
-  const DueListScreen({super.key});
+  const DueListScreen({super.key, this.refresh});
+
+  /// নতুন করে আনা — না দিলে সিঙ্ক ইঞ্জিনের পুরো টান ([ReferenceSync.syncAll]); পরীক্ষা নিজের নকল দেয়
+  final Future<void> Function()? refresh;
 
   @override
   State<DueListScreen> createState() => _DueListScreenState();
@@ -37,6 +46,13 @@ class DueListScreen extends StatefulWidget {
 class _DueListScreenState extends State<DueListScreen> {
   bool _refreshing = false;
   String _query = '';
+  late final _typed = SearchDebouncer(onSearch: (q) => setState(() => _query = q));
+
+  @override
+  void dispose() {
+    _typed.dispose();
+    super.dispose();
+  }
   // ফিল্টার আর সাজানো — শুধু স্ক্রিন খোলা থাকা পর্যন্ত (দেখুন ListControls)।
   String _sort = DueListQuery.defaultSort;
   ListFilters _filters = const {};
@@ -44,7 +60,7 @@ class _DueListScreenState extends State<DueListScreen> {
   Future<void> _refresh() async {
     setState(() => _refreshing = true);
     try {
-      await ReferenceSync.syncAll();
+      await (widget.refresh ?? ReferenceSync.syncAll)();
     } catch (_) {
       // See CustomerListScreen's own comment on the same catch.
     } finally {
@@ -66,19 +82,26 @@ class _DueListScreenState extends State<DueListScreen> {
     final total =
         rows.fold<double>(0, (sum, row) => sum + row.due.outstandingInView);
 
+    // ⭐ নিচের স্থির পট্টি (নকশা ৩, পাতা ৩): "এই পাতা" = খোঁজ আর ফিল্টারের পরে যা দেখা যাচ্ছে ([ShownRows], অ্যাপজুড়ে এক মানে);
+    // "সর্বমোট" = পুরো তালিকা — খোঁজায় কটা দোকান লুকালেও সর্বমোট বদলায় না, কারণ এই সংখ্যাটার জন্যই মালিক পাতাটা খোলেন
+    final shown = ShownRows.of(filtered, (row) => row.due.outstandingInView);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('বকেয়া তালিকা')),
+      appBar: AbosScreenBar(title: context.l10n.customersDueTitle, module: context.l10n.customersTitle),
+      bottomNavigationBar: rows.isEmpty
+          ? null
+          : TotalsBar(pageCount: shown.count, pageSum: shown.sum, allCount: rows.length, allSum: total),
       body: Column(
         children: [
-          if (rows.isNotEmpty) _TotalStrip(total: total, shops: rows.length),
           Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
             child: TextField(
-              decoration: const InputDecoration(
-                hintText: 'নাম বা মোবাইল দিয়ে খুঁজুন',
-                prefixIcon: Icon(Icons.search),
+              decoration: InputDecoration(
+                hintText: context.l10n.customersSearchHint,
+                prefixIcon: const Icon(Icons.search),
               ),
-              onChanged: (value) => setState(() => _query = value),
+              onChanged: _typed.onChanged,
+              onSubmitted: _typed.onSubmitted,
             ),
           ),
           if (rows.isNotEmpty)
@@ -90,31 +113,44 @@ class _DueListScreenState extends State<DueListScreen> {
               filters: _filters,
               onFilters: (value) => setState(() => _filters = value),
             ),
-          if (_refreshing) const LinearProgressIndicator(),
+          if (_refreshing && rows.isNotEmpty) const LinearProgressIndicator(),
           Expanded(
             child: RefreshIndicator(
               onRefresh: _refresh,
               child: rows.isEmpty
                   ? ListView(
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                       children: [
-                        EmptyState(
-                          icon: trouble == null
-                              ? Icons.check_circle_outline
-                              : Icons.cloud_off_outlined,
-                          // ⛔ The worst one on this list to get wrong. After a
-                          // clean pull, 'কারো কাছে বকেয়া নেই' is good news,
-                          // not an error — the same distinction the approvals
-                          // inbox draws. After a failed pull it is a claim
-                          // about money made on no data, and somebody acts on
-                          // it: no collection round, no call, a credit limit
-                          // read as headroom. An empty list is only news when
-                          // the list actually arrived.
-                          title: trouble == null
-                              ? 'কারো কাছে বকেয়া নেই'
-                              : 'বকেয়ার তালিকা আনা যায়নি',
-                          message:
-                              trouble ?? 'সিঙ্ক হয়নি মনে হলে নিচে টেনে দেখুন।',
-                        ),
+                        // ⭐ তিন অবস্থা (নকশা ৩, পাতা ৮–১০): আনা চলছে → খসড়া সারি; টান ব্যর্থ → ভুল আর "আবার চেষ্টা করুন";
+                        // টান ঠিক, কেউ বাকি নেই → খালি, সাথে "নতুন করে দেখুন"
+                        if (_refreshing)
+                          const LoadingSkeleton()
+                        else if (trouble != null) ...[
+                          // ⛔ The worst one on this list to get wrong. After a failed pull 'কারো কাছে বকেয়া নেই' is a
+                          // claim about money made on no data, and somebody acts on it: no collection round, no call,
+                          // a credit limit read as headroom. An empty list is only news when the list actually arrived.
+                          ErrorState(
+                              key: const ValueKey('due-error'),
+                              message: context.l10n.customersDueListFailed,
+                              onRetry: _refresh),
+                          Text(trouble,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                        ] else
+                          // After a clean pull this is good news, not an error — the same distinction the approvals
+                          // inbox draws.
+                          EmptyState(
+                            key: const ValueKey('due-empty'),
+                            icon: Icons.check_circle_outline,
+                            title: context.l10n.customersDueNone,
+                            message: context.l10n.customersDueNoneHint,
+                            action: OutlinedButton.icon(
+                                key: const ValueKey('due-empty-refresh'),
+                                style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+                                onPressed: _refresh,
+                                icon: const Icon(Icons.refresh),
+                                label: Text(context.l10n.customersRefresh)),
+                          ),
                       ],
                     )
                   : filtered.isEmpty
@@ -122,11 +158,11 @@ class _DueListScreenState extends State<DueListScreen> {
                           children: [
                             EmptyState(
                               icon: Icons.search_off,
-                              title: 'কোনো মিল পাওয়া যায়নি',
+                              title: context.l10n.customersNoMatch,
                               // ফিল্টার চালু থাকলে খালি তালিকার কারণ সেটাও হতে পারে।
                               message: _filters.isEmpty
                                   ? null
-                                  : 'ফিল্টার মুছে আবার দেখুন।',
+                                  : context.l10n.customersClearFilters,
                             ),
                           ],
                         )
@@ -167,49 +203,16 @@ class _DueListScreenState extends State<DueListScreen> {
   }
 }
 
-/// The one number an owner opens this page for.
-class _TotalStrip extends StatelessWidget {
-  const _TotalStrip({required this.total, required this.shops});
-
-  final double total;
-  final int shops;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      color: AppColors.primary,
-      padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md, vertical: AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('মোট বকেয়া',
-              style: TextStyle(color: Colors.white70, fontSize: 12.5)),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            Money.taka(total),
-            style: const TextStyle(
-                color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700),
-          ),
-          Text('$shops টি দোকান',
-              style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
-        ],
-      ),
-    );
-  }
-}
-
-/// One shop, two lines — the owner's own layout, 6 Oct 2026:
+/// One shop — design 3's row (নকশার নিয়ম ০.৪.৩৮ §৪, ১৯ অক্টোবর ২০২৬):
 ///
-///     M/S. Alif mim International Enterprise
-///     পয়েন্ট: ফুলপুর                      বকেয়া: ৳3,543
+///     [ওয়ালেট]  M/S. Alif mim International Enterprise · ফুলপুর · Super      ৳3,543.00
+///               C-0042 · বকেয়া
 ///
-/// The mobile number, the credit days and the limit are not on the row: they
-/// are on the shop's own page, which a tap opens ("mobile no to click ba
-/// touch kore open korle vitore ache"). A shop on no point keeps the second
-/// line with the due alone. The limit is still never judged here or there —
-/// see the detail page and `CustomerDueSync`.
+/// ⭐ উপরে "নাম · পয়েন্ট · শাখা" (মালিক, ১৯ অক্টোবর ২০২৬, স্থায়ী নিয়ম: "গ্রাহকের নামের পাশে পয়েন্ট দিতে হবে অবশ্যই, সব
+/// জায়গায়, আর শাখার নামও দিতে হবে"), ডানে বকেয়া; নিচের লাইনে গ্রাহকের নম্বর। The mobile number, the credit days and the
+/// limit are not on the row: they are on the shop's own page, which a tap opens ("mobile no to click ba touch kore open
+/// korle vitore ache", 6 Oct 2026). The limit is still never judged here or there — see the detail page and
+/// `CustomerDueSync`.
 class _DueTile extends StatelessWidget {
   const _DueTile({required this.row});
 
@@ -217,33 +220,16 @@ class _DueTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final point = row.customer.pointName;
-
-    return Card(
-      child: ListTile(
-        onTap: () => context.push('/home/customers/${row.customer.id}'),
-        title: Text(row.customer.name,
-            style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Row(
-          children: [
-            Expanded(
-              child: Text(
-                point == null ? '' : 'পয়েন্ট: $point',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Text(
-              'বকেয়া: ${Money.taka(row.due.outstandingInView)}',
-              style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                  color: AppColors.danger),
-            ),
-          ],
-        ),
-      ),
+    final code = row.customer.code;
+    return DesignListRow(
+      key: ValueKey('due-${row.customer.id}'),
+      icon: Icons.account_balance_wallet_outlined,
+      tone: context.palette.danger,
+      name: row.customer.label,
+      second: code == null ? context.l10n.customersDueWord : context.l10n.customersDueWithCode(code),
+      amount: row.due.outstandingInView,
+      amountColor: Theme.of(context).colorScheme.error,
+      onTap: () => context.push('/home/customers/${row.customer.id}'),
     );
   }
 }

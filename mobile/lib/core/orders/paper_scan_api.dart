@@ -1,3 +1,4 @@
+import '../../core/api_client/once_key.dart';
 import '../api_client/api_client.dart';
 import '../records/money.dart';
 
@@ -91,8 +92,9 @@ class ScannedPaper {
       saleNo: json['sale_no']?.toString(),
       date: json['trx_date']?.toString(),
       stage: json['stage']?.toString() ?? '',
-      // ⭐ নাম · পয়েন্ট · কোড — মালিক, ৭ অক্টোবর ২০২৬ ("customer er pase obosoi point")
-      customer: [customer['name'], customer['point'], customer['code']]
+      // ⭐ নাম · পয়েন্ট · শাখা · কোড — মালিক, ৭ অক্টোবর ২০২৬ ("customer er pase obosoi point"); শাখা ১৯ অক্টোবর থেকে
+      // (পুরনো সার্ভারে নেই — তখন বাদ)
+      customer: [customer['name'], customer['point'], customer['branch'], customer['code']]
           .where((v) => v != null && v.toString().isNotEmpty)
           .join(' · '),
       lines: [
@@ -172,8 +174,8 @@ class ServerPaperScanApi implements PaperScanApi {
 
   @override
   Future<ScannedPaper> gateOut(String token) async {
-    final response = await ApiClient.dio
-        .post<Map<String, dynamic>>('/sales/scan/$token/gate-out');
+    final response = await OnceKey.of('gate-out:$token').send(() => ApiClient.dio
+        .post<Map<String, dynamic>>('/sales/scan/$token/gate-out'));
     return ScannedPaper.fromJson(response.data ?? const {});
   }
 
@@ -184,7 +186,7 @@ class ServerPaperScanApi implements PaperScanApi {
       List<ScannedLine> lines = const [],
       Map<int, double> taken = const {},
       Map<int, double> damaged = const {}}) async {
-    final response = await ApiClient.dio.post<Map<String, dynamic>>(
+    final response = await OnceKey.of('deliver:$token').send(() => ApiClient.dio.post<Map<String, dynamic>>(
       '/sales/scan/$token/deliver',
       data: deliveryPayload(
           receiver: receiver,
@@ -192,7 +194,7 @@ class ServerPaperScanApi implements PaperScanApi {
           lines: lines,
           taken: taken,
           damaged: damaged),
-    );
+    ));
     return ScannedPaper.fromJson(response.data ?? const {});
   }
 }

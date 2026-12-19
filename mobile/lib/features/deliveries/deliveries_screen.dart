@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../../core/api_client/api_client.dart';
 import '../../core/api_client/network_errors.dart';
+import '../../core/locale/l10n.dart';
 import '../../core/orders/paper_scan_api.dart';
 import '../../core/records/money.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
+import '../books/books_widgets.dart';
 import '../scan/receive_screen.dart';
 import '../../core/records/customer_record.dart';
+import '../../core/navigation/top_bar/abos_screen_bar.dart';
 
 /// ⭐ আজকের ডেলিভারি — মালিকের বিক্রয় পরিকল্পনা (সংস্করণ ২) ধাপ ৭, ৬ অক্টোবর ২০২৬।
 ///
@@ -42,7 +45,7 @@ class DeliveryRunRow {
   factory DeliveryRunRow.fromJson(Map<String, dynamic> j) => DeliveryRunRow(
         token: j['token']?.toString() ?? '',
         documentNo: j['document_no']?.toString() ?? '',
-        customer: withPoint(j['customer']?.toString() ?? '', j['customer_point']),
+        customer: withPoint(j['customer']?.toString() ?? '', j['customer_point'], j['customer_branch']),
         saleNo: j['sale_no']?.toString(),
         phone: j['phone']?.toString() ?? '',
         address: j['address']?.toString() ?? '',
@@ -63,10 +66,13 @@ class DeliveryRunRow {
 
 /// এক পাতা — সার্ভার ৫০টা করে দেয়, পরের পাতার নম্বরসহ (নেই তো `null`)
 class DeliveryRunPage {
-  const DeliveryRunPage(this.rows, {this.nextPage});
+  const DeliveryRunPage(this.rows, {this.nextPage, this.count});
 
   final List<DeliveryRunRow> rows;
   final int? nextPage;
+
+  /// ⭐ পথে থাকা সব চালানের গোনা — সার্ভারের, সব পাতার; পুরনো সার্ভারে `null` (পূর্ণ নিরীক্ষা §৯ ⚠️৭)
+  final int? count;
 }
 
 abstract class DeliveryRunApi {
@@ -84,7 +90,9 @@ class ServerDeliveryRunApi implements DeliveryRunApi {
     return DeliveryRunPage([
       for (final r in (response.data?['rows'] as List?) ?? const [])
         if (r is Map) DeliveryRunRow.fromJson(Map<String, dynamic>.from(r)),
-    ], nextPage: (response.data?['next_page'] as num?)?.toInt());
+    ],
+        nextPage: (response.data?['next_page'] as num?)?.toInt(),
+        count: (response.data?['count'] as num?)?.toInt());
   }
 }
 
@@ -106,6 +114,7 @@ class DeliveriesScreen extends StatefulWidget {
 class _DeliveriesScreenState extends State<DeliveriesScreen> {
   List<DeliveryRunRow>? _rows;
   int? _next;
+  int? _count;
   bool _busy = false;
   String? _error;
   String? _notice;
@@ -127,14 +136,14 @@ class _DeliveriesScreenState extends State<DeliveriesScreen> {
         setState(() {
           _rows = page.rows;
           _next = page.nextPage;
+          _count = page.count;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() => _error = errorMessageFor(e,
-            fallback:
-                'ডেলিভারির তালিকা আনা গেল না। নিচে টেনে আবার চেষ্টা করুন।',
-            whenAbsent: 'সার্ভারে আজকের ডেলিভারি এখনো আসেনি — অফিসে জানান।'));
+            fallback: context.l10n.deliveriesTodayLoadFailed,
+            whenAbsent: context.l10n.deliveriesTodayNotOnServer));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -152,12 +161,13 @@ class _DeliveriesScreenState extends State<DeliveriesScreen> {
         setState(() {
           _rows = [...?_rows, ...page.rows];
           _next = page.nextPage;
+          _count = page.count;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() => _error = errorMessageFor(e,
-            fallback: 'পরের পাতা আনা গেল না। আবার চেষ্টা করুন।'));
+            fallback: context.l10n.deliveriesTodayMoreFailed));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -181,14 +191,14 @@ class _DeliveriesScreenState extends State<DeliveriesScreen> {
           damaged: result.damaged);
       if (mounted) {
         setState(() => _notice = paper.stage == 'partially_delivered'
-            ? '${row.documentNo}: আংশিক পৌঁছেছে — কম আর ভাঙা মাল ফেরতের কাগজে উঠেছে।'
-            : '${row.documentNo}: পৌঁছেছে — ${result.receiver} বুঝে নিলেন।');
+            ? context.l10n.deliveriesTodayPartlyDelivered(row.documentNo)
+            : context.l10n.deliveriesTodayDelivered(row.documentNo, result.receiver));
       }
       await _load();
     } catch (e) {
       if (mounted) {
         setState(() => _error = errorMessageFor(e,
-            fallback: 'পৌঁছানো লেখা গেল না। আবার চেষ্টা করুন।'));
+            fallback: context.l10n.deliveriesTodaySaveFailed));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -199,7 +209,7 @@ class _DeliveriesScreenState extends State<DeliveriesScreen> {
   Widget build(BuildContext context) {
     final rows = _rows ?? const <DeliveryRunRow>[];
     return Scaffold(
-      appBar: AppBar(title: const Text('আজকের ডেলিভারি')),
+      appBar: AbosScreenBar(title: context.l10n.deliveriesTodayTitle),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
@@ -208,7 +218,7 @@ class _DeliveriesScreenState extends State<DeliveriesScreen> {
             if (_busy) const LinearProgressIndicator(),
             if (_notice != null)
               Card(
-                color: AppColors.successSurface,
+                color: context.palette.successSurface,
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.md),
                   child:
@@ -217,17 +227,20 @@ class _DeliveriesScreenState extends State<DeliveriesScreen> {
               ),
             if (_error != null)
               Card(
-                color: AppColors.dangerSurface,
+                color: context.palette.dangerSurface,
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.md),
                   child: Text(_error!,
-                      style: const TextStyle(color: AppColors.danger)),
+                      style: TextStyle(color: context.palette.danger)),
                 ),
               ),
+            // ⭐ গোটা তালিকার গোনা — সার্ভারের, সব পাতার; ⛔ পুরনো সার্ভারে পট্টি নেই (পূর্ণ নিরীক্ষা §৯ ⚠️৭, ১৮ অক্টোবর ২০২৬)
+            if (_count != null && rows.isNotEmpty)
+              TotalStrip(label: context.l10n.deliveriesTodayTotalLabel, value: context.l10n.deliveriesTodayTotalValue('$_count')),
             if (_rows != null && rows.isEmpty && !_busy)
-              const Padding(
-                padding: EdgeInsets.all(AppSpacing.lg),
-                child: Center(child: Text('পথে কোনো চালান নেই।')),
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Center(child: Text(context.l10n.deliveriesTodayEmpty)),
               ),
             for (final row in rows)
               Card(
@@ -252,16 +265,16 @@ class _DeliveriesScreenState extends State<DeliveriesScreen> {
                           key: ValueKey('delivery-no-${row.documentNo}')),
                       if (row.address.isNotEmpty)
                         Text(row.address,
-                            style: const TextStyle(
-                                color: AppColors.onSurfaceMuted)),
+                            style: TextStyle(
+                                color: context.palette.onSurfaceMuted)),
                       if (row.vehicle != null || row.driver != null)
                         Text(
                             [
-                              if (row.vehicle != null) 'গাড়ি ${row.vehicle}',
-                              if (row.driver != null) 'চালক ${row.driver}'
+                              if (row.vehicle != null) context.l10n.deliveriesTodayVehicle('${row.vehicle}'),
+                              if (row.driver != null) context.l10n.deliveriesTodayDriver('${row.driver}')
                             ].join(' · '),
-                            style: const TextStyle(
-                                color: AppColors.onSurfaceMuted)),
+                            style: TextStyle(
+                                color: context.palette.onSurfaceMuted)),
                       const SizedBox(height: AppSpacing.xs),
                       for (final l in row.lines)
                         Text('• ${l.product} — ${Money.plain(l.qty)}'),
@@ -271,7 +284,7 @@ class _DeliveriesScreenState extends State<DeliveriesScreen> {
                           key: ValueKey('deliver-${row.documentNo}'),
                           onPressed: _busy ? null : () => _handOver(row),
                           icon: const Icon(Icons.how_to_reg),
-                          label: const Text('বুঝিয়ে দিন'),
+                          label: Text(context.l10n.deliveriesTodayHandOver),
                         ),
                       ),
                     ],
@@ -283,7 +296,8 @@ class _DeliveriesScreenState extends State<DeliveriesScreen> {
                 child: OutlinedButton(
                   key: const ValueKey('deliveries-more'),
                   onPressed: _busy ? null : _more,
-                  child: const Text('আরও দেখুন'),
+                  child: Text(context.l10n.deliveriesTodayMore),
+
                 ),
               ),
           ],

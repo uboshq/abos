@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../core/locale/app_locale.dart';
+import '../../core/locale/l10n.dart';
 import '../../core/navigation/nav_catalog.dart';
 import '../../core/records/customer_record.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/widgets/row_icon.dart';
 
 /// One customer the search found — from the customers already synced to this
 /// phone, never a server call.
@@ -16,7 +20,7 @@ class CustomerHit {
 }
 
 /// ⭐ The grey line under a web screen's name — it opens inside the app, but it is the web's own screen.
-const String webRowNote = 'ওয়েবের পর্দা';
+String get webRowNote => AppLocale.l10n.homeWebScreen;
 
 /// What a search result opens: `/home/<path>`, remembered as [label].
 class NavPick {
@@ -59,32 +63,36 @@ class NavSearchBox extends StatelessWidget {
 
   final VoidCallback onTap;
 
-  static const String hint = 'খুঁজুন: "চালান", "রহিম ট্রেডার্স"…';
+  static String get hint => AppLocale.l10n.homeSearchHint;
 
   @override
   Widget build(BuildContext context) {
+    // ⭐ রং থিমের ভূমিকা থেকে, চাপার জায়গা অন্তত ৪৮dp উঁচু (নকশার নিয়ম ০.৪.৩৮ §১, §২; a4, ১৯ অক্টোবর ২০২৬)
     return Material(
-      color: AppColors.surface,
+      color: context.palette.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: context.palette.border),
       ),
       child: InkWell(
         key: const ValueKey('nav-search'),
         borderRadius: BorderRadius.circular(24),
         onTap: onTap,
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 12),
-          child: Row(children: [
-            Icon(Icons.search, color: AppColors.onSurfaceMuted),
-            SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Text(hint,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: AppColors.onSurfaceMuted, fontSize: 13.5)),
-            ),
-          ]),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 12),
+            child: Row(children: [
+              Icon(Icons.search, color: context.palette.onSurfaceMuted),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(hint,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: context.palette.onSurfaceMuted, fontSize: 13.5)),
+              ),
+            ]),
+          ),
         ),
       ),
     );
@@ -108,8 +116,8 @@ class NavSearchDelegate extends SearchDelegate<NavPick?> {
     final theme = Theme.of(context);
     return theme.copyWith(
       appBarTheme: theme.appBarTheme.copyWith(
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.onSurface,
+        backgroundColor: context.palette.surface,
+        foregroundColor: context.palette.onSurface,
       ),
       inputDecorationTheme: const InputDecorationTheme(border: InputBorder.none),
     );
@@ -119,7 +127,7 @@ class NavSearchDelegate extends SearchDelegate<NavPick?> {
   List<Widget> buildActions(BuildContext context) => [
         if (query.isNotEmpty)
           IconButton(
-            tooltip: 'মুছুন',
+            tooltip: context.l10n.homeSearchClear,
             icon: const Icon(Icons.close),
             onPressed: () => query = '',
           ),
@@ -127,7 +135,7 @@ class NavSearchDelegate extends SearchDelegate<NavPick?> {
 
   @override
   Widget buildLeading(BuildContext context) => IconButton(
-        tooltip: 'ফিরে যান',
+        tooltip: context.l10n.sheetGoBack,
         icon: const Icon(Icons.arrow_back),
         onPressed: () => close(context, null),
       );
@@ -141,10 +149,10 @@ class NavSearchDelegate extends SearchDelegate<NavPick?> {
   Widget _results(BuildContext context) {
     final q = query.trim();
     if (q.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(AppSpacing.lg),
-        child: Text('পর্দার নাম ("অর্ডার", "চালান", "stock") বা গ্রাহকের নাম/মোবাইল লিখুন।',
-            style: TextStyle(color: AppColors.onSurfaceMuted)),
+      return Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Text(context.l10n.homeSearchHelp,
+            style: TextStyle(color: context.palette.onSurfaceMuted)),
       );
     }
     final screens = tree.search(q);
@@ -152,31 +160,34 @@ class NavSearchDelegate extends SearchDelegate<NavPick?> {
     if (screens.isEmpty && customers.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Text('"$q" — কিছু পাওয়া গেল না।',
-            style: const TextStyle(color: AppColors.onSurfaceMuted)),
+        child: Text(context.l10n.homeSearchNothing(q),
+            style: TextStyle(color: context.palette.onSurfaceMuted)),
       );
     }
     return ListView(
       key: const ValueKey('nav-search-results'),
       children: [
-        if (screens.isNotEmpty) const _Heading('পর্দা'),
+        if (screens.isNotEmpty) _Heading(context.l10n.homeSearchScreens),
         for (final row in screens)
           ListTile(
             key: ValueKey('hit-${row.path}'),
-            leading: _Dot(color: AppColors.moduleColor(row.module), icon: row.icon),
+            // ⓘ তালিকার সারি অন্তত ৭২dp (নকশার নিয়ম ০.৪.৩৮ §২)
+            minTileHeight: 72,
+            leading: _Dot(color: AppColors.moduleSolid(row.module), icon: row.icon, mark: row.mark),
             title: Text(row.label),
             // ⓘ ওয়েবের পর্দা হলে বলে দেয় — খোলে অ্যাপের ভিতরেই
             subtitle: Text(
-                [tree.moduleLabel(row.module) ?? 'আমি', if (row.web) webRowNote].join(' · '),
+                [tree.moduleLabel(row.module) ?? context.l10n.homeMe, if (row.web) webRowNote].join(' · '),
                 style: const TextStyle(fontSize: 12)),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => close(context, NavPick(row.path!, row.label)),
           ),
-        if (customers.isNotEmpty) const _Heading('গ্রাহক'),
+        if (customers.isNotEmpty) _Heading(context.l10n.homeSearchCustomers),
         for (final c in customers)
           ListTile(
             key: ValueKey('hit-customer-${c.id}'),
-            leading: _Dot(color: AppColors.moduleColor('customer'), icon: Icons.storefront_outlined),
+            minTileHeight: 72,
+            leading: _Dot(color: AppColors.moduleSolid('customer'), icon: Icons.storefront_outlined),
             title: Text(c.label),
             subtitle: c.detail == null ? null : Text(c.detail!, style: const TextStyle(fontSize: 12)),
             trailing: const Icon(Icons.chevron_right),
@@ -196,21 +207,29 @@ class _Heading extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.xs),
         child: Text(text,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.onSurfaceMuted)),
+            style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: context.palette.onSurfaceMuted)),
       );
 }
 
 class _Dot extends StatelessWidget {
-  const _Dot({required this.color, required this.icon});
+  const _Dot({required this.color, required this.icon, this.mark});
 
   final Color color;
   final IconData icon;
+
+  /// পর্দার নিজের চিহ্ন (Copilot-এর "Ai") — [icon]-এর বদলে
+  final RowMark? mark;
 
   @override
   Widget build(BuildContext context) => Container(
         width: 36,
         height: 36,
         decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)),
-        child: Icon(icon, color: Colors.white, size: 20),
+        // ⓘ moduleSolid সাদার সাথে ৩:১ মেপে বানানো — আইকন দুই মোডেই সাদা (AppColors.onPrimary)
+        alignment: Alignment.center,
+        child: mark?.call(26) ?? Icon(icon, color: AppColors.onPrimary, size: 20), // dark-ok
       );
 }

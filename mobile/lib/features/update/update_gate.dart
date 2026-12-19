@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../core/api_client/retired_build.dart';
+import '../../core/locale/l10n.dart';
 import '../../core/sync_engine/sync_engine.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/update/app_version_check.dart';
-import 'update_download_button.dart';
+import 'store_update_button.dart';
 
 /// Stands between the person and the app when this build is too old to be
 /// trusted, and says so quietly when it is merely behind — docs/Contract §৬.
@@ -21,12 +23,15 @@ import 'update_download_button.dart';
 /// a wall that rises when the network drops would lock every phone that lost
 /// signal, in an app built to work without one.
 class UpdateGate extends StatefulWidget {
-  const UpdateGate({super.key, required this.child, this.check});
+  const UpdateGate({super.key, required this.child, this.check, this.fetch});
 
   final Widget child;
 
   /// Seam for tests — the real check needs a server.
   final Future<UpdateStatus> Function()? check;
+
+  /// Seam for tests — where the newest build is, once the server refused this one.
+  final Future<AppRelease> Function()? fetch;
 
   @override
   State<UpdateGate> createState() => _UpdateGateState();
@@ -39,7 +44,27 @@ class _UpdateGateState extends State<UpdateGate> {
   @override
   void initState() {
     super.initState();
+    RetiredBuild.refusals.addListener(_refused);
     _check();
+  }
+
+  @override
+  void dispose() {
+    RetiredBuild.refusals.removeListener(_refused);
+    super.dispose();
+  }
+
+  /// ⛔ সার্ভার ৪২৬ দিল — নিজের হিসাব যা-ই বলুক, দেয়াল (পূর্ণ নিরীক্ষা §৯ ⚠️৯)। ⓘ নতুনটা কোথায় জানা না গেলে কিছুই নয়, পরের
+  /// ৪২৬-এ আবার চেষ্টা — দেয়ালে নামানোর বোতাম লাগে।
+  Future<void> _refused() async {
+    if (_status.verdict == UpdateVerdict.blocked) return;
+    final AppRelease release;
+    try {
+      release = await (widget.fetch ?? AppVersionApi.latest)();
+    } catch (_) {
+      return;
+    }
+    if (mounted) setState(() => _status = UpdateStatus(verdict: UpdateVerdict.blocked, release: release));
   }
 
   Future<void> _check() async {
@@ -77,7 +102,7 @@ class _UpdateNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.pendingSurface,
+      color: context.palette.pendingSurface,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
             AppSpacing.md, AppSpacing.sm, AppSpacing.xs, AppSpacing.sm),
@@ -87,21 +112,21 @@ class _UpdateNotice extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.system_update_outlined,
-                    size: 18, color: AppColors.pending),
+                Icon(Icons.system_update_outlined,
+                    size: 18, color: context.palette.pending),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
-                    'নতুন সংস্করণ এসেছে${release.versionName == null ? '' : ' (${release.versionName})'}।',
-                    style: const TextStyle(
+                    release.versionName == null ? context.l10n.updateNewVersion : context.l10n.updateNewVersionNamed(release.versionName!),
+                    style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.pending),
+                        color: context.palette.pending),
                   ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.close, size: 18),
-                  tooltip: 'সরিয়ে রাখুন',
+                  tooltip: context.l10n.updateDismiss,
                   onPressed: onDismiss,
                 ),
               ],
@@ -112,17 +137,14 @@ class _UpdateNotice extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(left: 26, right: AppSpacing.sm, top: 2),
                 child: Text('• $line',
-                    style: const TextStyle(fontSize: 12.5, color: AppColors.pending)),
+                    style: TextStyle(fontSize: 12.5, color: context.palette.pending)),
               ),
             // docs/Contract section 6, rule kha: the app downloads, checks
             // and hands over its own update. No link, no browser.
             Padding(
               padding: const EdgeInsets.only(right: AppSpacing.sm),
-              child: UpdateDownloadButton(
-                release: release,
-                label: 'এখনই আপডেট করুন',
-                dense: true,
-              ),
+              // ⓘ play বিল্ডে নামানো নয় — Play Store-এর পাতা ([[updateButtonFor]])
+              child: updateButtonFor(release, label: context.l10n.updateNow, dense: true),
             ),
           ],
         ),
@@ -153,52 +175,50 @@ class _UpdateWall extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.system_update,
-                    size: 56, color: AppColors.warning),
+                Icon(Icons.system_update,
+                    size: 56, color: context.palette.warning),
                 const SizedBox(height: AppSpacing.md),
-                const Text(
-                  'এই সংস্করণটি আর ব্যবহার করা যাবে না',
+                Text(
+                  context.l10n.updateWallTitle,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  release.note ??
-                      'অ্যাপের নতুন সংস্করণ নামিয়ে বসান। পুরনো সংস্করণ ভুল তথ্য দেখাতে পারে।',
+                  release.note ?? context.l10n.updateWallBody,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.onSurfaceMuted),
+                  style: TextStyle(color: context.palette.onSurfaceMuted),
                 ),
                 if (pending > 0) ...[
                   const SizedBox(height: AppSpacing.md),
                   Container(
                     padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: BoxDecoration(
-                      color: AppColors.dangerSurface,
+                      color: context.palette.dangerSurface,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Column(
                       children: [
                         Text(
-                          'এই ফোনে $pending টি অর্ডার এখনো পাঠানো হয়নি',
-                          style: const TextStyle(
+                          context.l10n.updateWallPending(pending),
+                          style: TextStyle(
                               fontWeight: FontWeight.w700,
-                              color: AppColors.danger),
+                              color: context.palette.danger),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: AppSpacing.xs),
-                        const Text(
-                          'অ্যাপ মুছে ফেললে ওগুলো চলে যাবে। নতুন সংস্করণ '
-                          'বসানোর সময় পুরনোটা মুছবেন না — উপরে বসিয়ে দিন, '
-                          'অর্ডারগুলো থেকে যাবে।',
+                        Text(
+                          context.l10n.updateWallKeepOrders,
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 12.5),
+                          style: const TextStyle(fontSize: 12.5),
                         ),
                       ],
                     ),
                   ),
                 ],
                 const SizedBox(height: AppSpacing.lg),
-                UpdateDownloadButton(release: release),
+                // ⓘ play বিল্ডে দেয়াল থেকেও Play Store-এ — নিজে নামানো Play-র নিয়মে নিষেধ
+                updateButtonFor(release),
               ],
             ),
           ),
