@@ -100,6 +100,36 @@ final class ARedemptionElsewhereEndsInASignedStatementTest extends TestCase
         $this->get(route('beauty.franchise.inspections.create', ['checklist' => $list->id]))->assertNotFound();
     }
 
+    /** ⭐ পরিদর্শনে শাখার দেয়াল (CO, ১৯ ডিসেম্বর): এক শাখার মানুষ অন্য শাখার পরিদর্শন দেখেন না, লেখেন না; ফ্র্যাঞ্চাইজের মালিক সব দেখেন */
+    public function test_an_inspection_of_another_branch_is_hidden_from_a_one_branch_person_but_not_from_the_franchise_owner(): void
+    {
+        $company = (int) CompanyContext::id();
+        $home = (int) CompanyContext::branchId();
+        $away = (int) Branch::query()->withoutGlobalScopes()->where('company_id', $company)->whereKeyNot($home)->orderBy('id')->value('id');
+        $this->assertGreaterThan(0, $away, 'ডেমোতে দ্বিতীয় শাখা নেই।');
+        $list = InspectionChecklist::query()->create(['name' => 'Wall list', 'items' => [['text' => 'Clean', 'weight' => '1']], 'active' => true]);
+        $there = Inspection::query()->forceCreate(['company_id' => $company, 'checklist_id' => $list->id, 'branch_id' => $away, 'answers' => [], 'score' => '50.00',
+            'note' => 'AWAY-INSPECTION', 'inspected_at' => now()]);
+
+        $clerk = User::factory()->create(['current_company_id' => $company]);
+        $clerk->companies()->attach($company, ['is_active' => true]);
+        \App\Models\UserDataScope::query()->create(['company_id' => $company, 'user_id' => $clerk->id, 'scope_type' => \App\Models\UserDataScope::BRANCH, 'scope_id' => $home]);
+        app(\App\Core\Services\DataScope::class)->forget();
+        foreach (['beauty.view', 'beauty.franchise.view', 'beauty.inspection.manage', 'beauty.franchise.manage'] as $key) {
+            \Spatie\Permission\Models\Permission::findOrCreate($key, 'web');
+        }
+        $clerk->givePermissionTo(['beauty.view', 'beauty.franchise.view', 'beauty.inspection.manage']);
+        $this->actingAs($clerk);
+
+        $this->get(route('beauty.franchise.inspection', ['inspection' => $there->id]))->assertNotFound();
+        $this->get(route('beauty.franchise.inspections'))->assertOk()->assertDontSee('AWAY-INSPECTION');
+        $this->post(route('beauty.franchise.inspections.store'), ['checklist_id' => $list->id, 'branch_id' => $away, 'answers' => [0 => '1']])->assertNotFound();
+
+        $clerk->givePermissionTo('beauty.franchise.manage');
+        $this->get(route('beauty.franchise.inspection', ['inspection' => $there->id]))->assertOk();
+        $this->get(route('beauty.franchise.inspections'))->assertOk()->assertSee('AWAY-INSPECTION');
+    }
+
     public function test_the_royalty_statement_prints_with_both_signatures_and_only_for_its_own_agreement(): void
     {
         $run = RoyaltyRun::query()->create(['agreement_id' => $this->agreement->id, 'period' => now()->subMonth()->format('Y-m'), 'net_sales' => '100000',
