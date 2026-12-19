@@ -66,7 +66,8 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
 
         // ⓘ আগের ৩০টা সামনের বুকিং আর ২০ জন গ্রাহক — বাকি তালিকার স্পা-দিন আর হারানো গ্রাহক নিজেদের চাবিতে ([[DemoExtras]])
         $core = fn () => Appointment::query()->where('notes', 'demo')->where('idempotency_key', 'not like', 'bwdemo:journey:%')->where('idempotency_key', 'not like', 'bwdemo:lapsed:%')
-            ->where('idempotency_key', 'not like', 'bwdemo:batch:%');
+            ->where('idempotency_key', 'not like', 'bwdemo:batch:%')
+            ->where('idempotency_key', 'not like', 'bwdemo:prepaid:%')->where('idempotency_key', 'not like', 'bwdemo:web:%');
         $ahead = $core()->where('starts_at', '>=', CarbonImmutable::today())->get();
         $this->assertCount(30, $ahead);
         $this->assertSame(20, $core()->whereNotNull('customer_id')->distinct()->count('customer_id'));
@@ -106,6 +107,45 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
         $this->artisan('beauty:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $owner->id])->assertExitCode(0);
         $this->assertSame($before, $counts(), 'আবার চালালে কিছুই বাড়ে না — বাকি তালিকাতেও');
         $this->assertNotNull(app(\App\Core\Services\SettingsService::class)->get(BeautyDemoSeeder::MARK));
+    }
+
+    /**
+     * CO's walk of Demo Salon (19 Dec 2026) found no cash customer, no bill paid from a package or a membership, and no online
+     * booking. One run now leaves each: a package session and a member's free session taken at a paid bill, and online
+     * bookings confirmed; a second run adds none of them again.
+     */
+    public function test_the_salon_gets_a_cash_customer_a_package_bill_a_member_bill_and_online_bookings_once(): void
+    {
+        $settings = app(\App\Core\Services\SettingsService::class);
+        $settings->set('sales.walkin_customer_id', 0);
+        $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        $this->artisan('beauty:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $owner->id])->assertExitCode(0);
+
+        $walkIn = (int) $settings->get('sales.walkin_customer_id', 0);
+        $this->assertGreaterThan(0, $walkIn);
+        $this->assertNotNull(\App\Modules\Customer\Models\Customer::query()->find($walkIn));
+
+        $prepaid = Appointment::query()->where('idempotency_key', 'like', 'bwdemo:prepaid:%')->get();
+        $this->assertCount(2, $prepaid);
+        foreach ($prepaid as $booking) {
+            $this->assertSame(BookingFlow::COMPLETED, $booking->state);
+            $this->assertSame(DocumentStatus::CONFIRMED, SalesInvoice::query()->findOrFail($booking->sales_invoice_id)->status, 'the cashier took the money');
+        }
+        $package = \App\Modules\Beauty\Models\Package::query()->where('plan_id', PackagePlan::query()->where('name_en', 'Haircut x5')->value('id'))->firstOrFail();
+        $this->assertSame(1, (int) \App\Modules\Beauty\Models\PrepaidUse::query()->where('holding_kind', 'package')->where('holding_id', $package->id)->sum('units'), 'one haircut from the package');
+        $this->assertSame(1, \App\Modules\Beauty\Models\MembershipBenefitUse::query()->where('kind', 'free')->count(), "the member's free blow-dry");
+
+        $web = Appointment::query()->where('channel', 'web')->where('idempotency_key', 'like', 'bwdemo:web:%')->get();
+        $this->assertCount(4, $web);
+        $this->assertSame([BookingFlow::CONFIRMED], $web->pluck('state')->unique()->values()->all());
+        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('sms_outbox')->where('source', 'beauty_booking_code')->count(), 'no code texted to a demo number');
+
+        $counts = fn (): array => [Appointment::query()->count(), \App\Modules\Beauty\Models\PrepaidSale::query()->count(), \App\Modules\Beauty\Models\PrepaidUse::query()->count(),
+            \App\Modules\Beauty\Models\MembershipBenefitUse::query()->count(), SalesInvoice::query()->count()];
+        $before = $counts();
+        $this->artisan('beauty:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $owner->id])->assertExitCode(0);
+        $this->assertSame($before, $counts());
+        $this->assertSame($walkIn, (int) $settings->get('sales.walkin_customer_id', 0));
     }
 
     public function test_the_mark_is_not_a_box_on_the_settings_page(): void
