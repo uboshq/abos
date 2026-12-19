@@ -112,21 +112,24 @@ final class PrepaidEngine
      *   একই `$idempotencyKey` দুবার এলে প্রথম জিনিসের id ফেরে, নতুন কিছু নয়।
      * ⓘ টাকা আগেই রসিদে গ্রাহকের অগ্রিমে (অনলাইনে পে-লিংক, ডেস্কে রসিদ) — এখানে পাওনা ডেবিট হয়ে সেটা মেলে।
      * ⛔ `$total` পর্দায় যা দেখানো হয়েছিল; এর মধ্যে দাম বদলালে থামে (price_changed) — কম টাকায় বেচা হয় না।
+     * ⓘ `$paidQuote` — গ্রাহক আগেই যে দাম দেখে টাকা দিয়েছেন (নবায়নের পে-লিংক; Tab2-এর review ৩): সেই নিট/ভ্যাট/মোটেই বসে,
+     *   আজকের দাম বদলালেও থামে না; ভ্যাটের খাত আজকের পরিকল্পনা থেকে (না পেলে ডিফল্ট)।
      *
+     * @param  array{net: string, vat: string, total: string}|null  $paidQuote
      * @return int জিনিসের id
      */
     public function issue(string $kind, ?int $planId, int $customerId, int $branchId, string $total, string $sourceType, int $sourceId,
-        string $idempotencyKey, ?int $by = null, ?CarbonImmutable $today = null): int
+        string $idempotencyKey, ?int $by = null, ?CarbonImmutable $today = null, ?array $paidQuote = null): int
     {
         $today ??= CarbonImmutable::today();
 
         try {
-            return DB::transaction(function () use ($kind, $planId, $customerId, $branchId, $total, $sourceType, $sourceId, $idempotencyKey, $by, $today): int {
+            return DB::transaction(function () use ($kind, $planId, $customerId, $branchId, $total, $sourceType, $sourceId, $idempotencyKey, $by, $today, $paidQuote): int {
                 if (($done = $this->store->findSale($idempotencyKey)) !== null) {
                     return $done;
                 }
 
-                $quote = $this->quote($kind, $planId, $branchId, $kind === Holding::WALLET ? $total : null);
+                $quote = $paidQuote !== null ? $this->paid($kind, $planId, $branchId, $paidQuote) : $this->quote($kind, $planId, $branchId, $kind === Holding::WALLET ? $total : null);
                 $this->mustBe(is_numeric($total) && bccomp($quote['total'], $total, 4) === 0, 'price_changed');
 
                 $holdingId = $this->store->issueHolding($kind, $planId, $customerId, $branchId, $quote['net'], $today, $by);
@@ -140,6 +143,22 @@ final class PrepaidEngine
             // ⓘ একই চাবি একই মুহূর্তে দুবার — দ্বিতীয়টা পুরোটা ফিরেছে, প্রথমটার জিনিস ফেরে
             return $this->store->findSale($idempotencyKey) ?? throw $e;
         }
+    }
+
+    /**
+     * @param  array{net: string, vat: string, total: string}  $paid
+     * @return array{net: string, vat: string, total: string, vat_account_id: ?int}
+     */
+    private function paid(string $kind, ?int $planId, int $branchId, array $paid): array
+    {
+        $this->mustBe(in_array($kind, [Holding::PACKAGE, Holding::MEMBERSHIP], true) && $planId !== null, 'no_plan');
+        foreach (['net', 'vat', 'total'] as $k) {
+            $this->mustBe(is_numeric($paid[$k] ?? null) && bccomp((string) $paid[$k], '0', 4) >= 0, 'bad_amount');
+        }
+        $this->mustBe(bccomp(bcadd((string) $paid['net'], (string) $paid['vat'], 4), (string) $paid['total'], 4) === 0, 'bad_amount');
+
+        return ['net' => bcadd((string) $paid['net'], '0', 4), 'vat' => bcadd((string) $paid['vat'], '0', 4), 'total' => bcadd((string) $paid['total'], '0', 4),
+            'vat_account_id' => $this->store->quote($kind, $planId, $branchId)['vat_account_id'] ?? null];
     }
 
     /**

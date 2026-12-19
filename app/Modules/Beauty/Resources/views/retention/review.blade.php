@@ -28,7 +28,7 @@
                                 <label class="flex items-center gap-1"><input type="radio" name="rating" value="{{ $i }}" required @checked((int) old('rating') === $i)> {{ str_repeat('★', $i) }}</label>
                             @endfor
                         </div>
-                        @error('rating') <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+                        @error('rating') <p class="mt-1 text-2xs text-(--color-danger)" role="alert">{{ $message }}</p> @enderror
                     </fieldset>
                     <label class="block">
                         <span class="mb-1 block">{{ __('beauty::retention.comment') }}</span>

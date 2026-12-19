@@ -14,7 +14,10 @@ use App\Modules\Beauty\Models\RetentionOffer;
 use App\Modules\Beauty\Support\OtherModules;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Promotion\Models\Promotion;
+use App\Modules\Promotion\Models\PromotionBenefit;
 use App\Modules\Promotion\Models\PromotionCoupon;
+use App\Modules\Promotion\Support\BenefitKind;
+use App\Modules\Beauty\Support\BranchClock;
 use App\Modules\Promotion\Support\PromotionStatus;
 use App\Modules\Promotion\Support\PromotionType;
 use Carbon\CarbonImmutable;
@@ -27,7 +30,10 @@ use Illuminate\Validation\ValidationException;
  * - জন্মদিন/বিবাহবার্ষিকী: দিনের `days_before` দিন আগে; বছরে একবার (চাবি = উপলক্ষ + গ্রাহক + সেই দিনের বছর)।
  * - ফেরানো: হারানো তালিকা (৬০/৯০/১২০) থেকে বাছাই করে, বা নিজে-চলা (বাছা দাগ আর তার পরের); ⛔ একজনকে ৯০ দিনে একবারের বেশি নয় —
  *   পাঠানোর আগে গ্রাহকের সারিতে তালা ধরে দেখা ([[finish()]]), তাই দুই ঘড়ি বা দুই ক্লিক একসাথে এলেও একটাই।
- * - ছাড়: শতাংশ (লেখায়), আর/বা একটা কুপন-অফারের কোড দিলে গ্রাহকের নিজের এক-বারের কুপন ([[CouponDesk::issue()]] — বিলে কুপন-ইঞ্জিনই খাটায়)।
+ * - ছাড়: সবসময় গ্রাহকে বাঁধা এক-বারের কুপন, সেটিংয়ের কুপন-অফার থেকে ([[CouponDesk::issue()]] — বিলে কুপন-ইঞ্জিনই খাটায়);
+ *   শতাংশের ছাড় হলে সেটা অফারেরই সুবিধা (PERCENT), লেখায় সেই শতাংশ। ⛔ শুধু-শতাংশের লেখা আর নেই (Tab2-এর review ৭ক, CO ১৯ ডিসেম্বর
+ *   ২০২৬) — Promotion বন্ধ বা কুপন-অফার নেই হলে ছাড়ের অফার যায় না ('skipped'); শুভেচ্ছা আলাদা ধরনে (GREETING), নিজের সেটিংয়ে।
+ * - 'skipped' বছরের চাবি খরচ করে না ([[BeautyRetentionSource::record()]]) — উপলক্ষের দিন না পেরোনো পর্যন্ত রোজ আবার চেষ্টা।
  * - "ফিরেছেন": অফার পাঠানোর পরে মেয়াদের ভেতরে করা চালু বুকিং ([[results()]]) — খাতায় লেখা নয়, বুকিং থেকে পড়া।
  * ⛔ সব সেটিং ডিফল্ট বন্ধ; বিজ্ঞাপন, তাই SMS-সম্মতি ছাড়া কাউকে নয় (ইঞ্জিন দেখে); SMS কেবল আউটবক্স দিয়ে।
  */
@@ -41,7 +47,7 @@ final class BeautyOffers
     public const LAPSED = 'winback';
 
     /** দুই ধরনের সেটিং — `beauty.offer.<group>.<name>` */
-    public const SETTINGS = ['on', 'percent', 'coupon', 'valid_days'];
+    public const SETTINGS = ['on', 'coupon', 'valid_days'];
 
     public function __construct(private readonly SettingsService $settings) {}
 
@@ -52,17 +58,30 @@ final class BeautyOffers
         return $group !== null && (bool) $this->settings->get('beauty.offer.'.$group.'.on', false) && $this->hasSomethingToGive($group);
     }
 
-    /** ⓘ ছাড় ছাড়া "অফার" নয় — শতাংশ বা কুপনের অফার, অন্তত একটা */
+    /** ⓘ ছাড় ছাড়া "অফার" নয় — আর ছাড় মানে কুপন: Promotion চালু আর সেটিংয়ের কুপন-অফার চালু */
     public function hasSomethingToGive(string $group): bool
     {
-        return $this->percent($group) > 0 || $this->couponOffer($group) !== null;
+        return $this->couponOffer($group) !== null;
     }
 
     /** @return list<Nudge> */
     public function birthdays(CarbonImmutable $now, int $limit): array
     {
         $ahead = max(0, min(30, (int) $this->settings->get('beauty.offer.greet.days_before', 3)));
-        $day = $now->startOfDay()->addDays($ahead);
+        $out = [];
+        // ⓘ আজ থেকে `days_before` দিন সামনে পর্যন্ত — প্রথম দিন না গেলে ('skipped') পরের দিনগুলোয় আবার, উপলক্ষ পেরোনো পর্যন্ত
+        for ($i = $ahead; $i >= 0 && count($out) < $limit; $i--) {
+            foreach ($this->occasionsOn($now->startOfDay()->addDays($i), $limit) as $n) {
+                $out[$n->key] = $n;
+            }
+        }
+
+        return array_slice(array_values($out), 0, $limit);
+    }
+
+    /** @return list<Nudge> */
+    private function occasionsOn(CarbonImmutable $day, int $limit): array
+    {
         $guests = fn ($q) => $q->selectRaw('1')->from('bw_appointments as a')->whereColumn('a.customer_id', 'customers.id')
             ->where('a.company_id', CompanyContext::id())->where('a.state', BookingFlow::COMPLETED);
         $out = [];
@@ -148,12 +167,11 @@ final class BeautyOffers
         $occasionDay = CarbonImmutable::parse((string) $nudge->meta['day']);
         $validDays = max(1, min(365, (int) $this->settings->get('beauty.offer.'.$group.'.valid_days', $group === self::GREET ? 14 : 30)));
         $validTo = ($nudge->kind === RetentionEngine::OFFER ? $occasionDay : $today)->addDays($validDays);
-        $percent = $this->percent($group);
         $coupon = $this->coupon($group, $nudge->customerId, $today, $validTo);
-
-        if ($coupon === null && $percent <= 0) {
+        if ($coupon === null) {
             return null;
         }
+        $percent = $this->percentOf((int) $coupon->promotion_id);
         // ⓘ কুপন অফারের মেয়াদে কাটা হলে লেখায় সেই শেষ দিন — "১৫ পর্যন্ত" বলে ১০-এ বন্ধ নয়
         if ($coupon?->valid_to !== null && $coupon->valid_to->toDateString() < $validTo->toDateString()) {
             $validTo = CarbonImmutable::parse($coupon->valid_to->toDateString());
@@ -165,11 +183,11 @@ final class BeautyOffers
         ];
         $body = __('beauty::retention.offer.'.$nudge->meta['occasion'], $words)
             .($percent > 0 ? ' '.__('beauty::retention.offer.percent', $words) : '')
-            .($coupon !== null ? ' '.__('beauty::retention.offer.code', $words) : '')
+            .' '.__('beauty::retention.offer.code', $words)
             .' '.__('beauty::retention.offer.until', $words);
 
         return new Nudge($nudge->kind, $nudge->key, $nudge->customerId, $nudge->phone, $body, true, [
-            ...$nudge->meta, 'percent' => $percent, 'coupon_id' => $coupon?->id, 'valid_from' => $today->toDateString(), 'valid_to' => $validTo->toDateString(),
+            ...$nudge->meta, 'percent' => $percent, 'coupon_id' => $coupon->id, 'valid_from' => $today->toDateString(), 'valid_to' => $validTo->toDateString(),
         ]);
     }
 
@@ -192,16 +210,20 @@ final class BeautyOffers
     public function results(CarbonImmutable $from, CarbonImmutable $to, ?string $occasion = null): array
     {
         $company = CompanyContext::id();
-        $returned = fn ($q) => $q->selectRaw('MIN(b.created_at)')->from('bw_appointments as b')->where('b.company_id', $company)
+        // ⓘ প্রথম চালু বুকিং অফারের পরে (মেয়াদের শেষ দিনের পরের দিন পর্যন্ত খোঁজা); "মেয়াদের ভেতরে" কি না দেখা হয় নিচে, বুকিংয়ের
+        //   শাখার ক্যালেন্ডারে (Tab2-এর review ৭গ) — সার্ভারের অঞ্চলের তারিখে নয়
+        $first = fn ($q) => $q->from('bw_appointments as b')->where('b.company_id', $company)
             ->whereColumn('b.customer_id', 'o.customer_id')->whereColumn('b.created_at', '>', 'o.created_at')
-            ->whereRaw('DATE(b.created_at) <= o.valid_to')
+            ->whereRaw('b.created_at < DATE_ADD(o.valid_to, INTERVAL 2 DAY)')
             ->whereNotIn('b.state', [BookingFlow::CANCELLED, BookingFlow::RESCHEDULED]);
+        $returned = fn ($q) => $first($q->selectRaw('MIN(b.created_at)'));
+        $returnedBranch = fn ($q) => $first($q->select('b.branch_id'))->orderBy('b.created_at')->orderBy('b.id')->limit(1);
 
         $rows = DB::table('bw_retention_offers as o')->where('o.company_id', $company)
             ->whereBetween('o.created_at', [$from->startOfDay(), $to->endOfDay()])
             ->when($occasion !== null, fn ($q) => $q->where('o.occasion', $occasion))
             ->select(['o.id', 'o.public_id', 'o.kind', 'o.occasion', 'o.customer_id', 'o.percent', 'o.coupon_id', 'o.valid_to', 'o.created_at'])
-            ->selectSub($returned, 'returned_at')
+            ->selectSub($returned, 'returned_at')->selectSub($returnedBranch, 'returned_branch')
             ->orderByDesc('o.created_at')->orderByDesc('o.id')->limit(2000)->get();
 
         $used = [];
@@ -216,6 +238,10 @@ final class BeautyOffers
         foreach ($rows as $r) {
             $c = $customers->get((int) $r->customer_id);
             $wasUsed = $r->coupon_id !== null && ($used[(int) $r->coupon_id] ?? 0) > 0;
+            if ($r->returned_at !== null
+                && BranchClock::dateOf($r->returned_branch, CarbonImmutable::parse((string) $r->returned_at)) > CarbonImmutable::parse((string) $r->valid_to)->toDateString()) {
+                $r->returned_at = null;
+            }
             $out[] = [
                 'public_id' => (string) $r->public_id, 'occasion' => (string) $r->occasion,
                 'customer' => $c?->nameWithPoint() ?? '—', 'customer_key' => $c?->public_id,
@@ -254,9 +280,12 @@ final class BeautyOffers
         };
     }
 
-    private function percent(string $group): int
+    /** কুপন-অফারের শতাংশ সুবিধা (থাকলে) — লেখায় আর তালিকায় দেখানোর জন্য; টাকার ছাড় হলে ০ */
+    private function percentOf(int $promotionId): int
     {
-        return max(0, min(100, (int) $this->settings->get('beauty.offer.'.$group.'.percent', 0)));
+        $amount = PromotionBenefit::query()->where('promotion_id', $promotionId)->where('kind', BenefitKind::PERCENT->value)->value('amount');
+
+        return $amount === null ? 0 : max(0, min(100, (int) $amount));
     }
 
     /** কুপন-অফার (Promotion মডিউল চালু, কোড মিলল, ধরন কুপন, চালু) — না হলে null */
@@ -271,7 +300,7 @@ final class BeautyOffers
             ->where('status', PromotionStatus::ACTIVE->value)->first();
     }
 
-    /** গ্রাহকের নিজের এক-বারের কুপন, অফারের মেয়াদের ভেতরে কাটা; না হলে null (তখন কেবল শতাংশ) */
+    /** গ্রাহকের নিজের এক-বারের কুপন, অফারের মেয়াদের ভেতরে কাটা; না হলে null (তখন অফার যায় না) */
     private function coupon(string $group, int $customerId, CarbonImmutable $from, CarbonImmutable $to): ?PromotionCoupon
     {
         $offer = $this->couponOffer($group);

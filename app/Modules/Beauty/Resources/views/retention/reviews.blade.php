@@ -6,7 +6,7 @@
 
     <section data-boxed data-reviews class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <div class="mb-3 flex flex-wrap items-center gap-3">
-            <span data-review-average>{{ __('beauty::retention.average') }}: <b>{{ $average !== null ? number_format((float) $average, 1) : '—' }}</b> ★</span>
+            <span data-review-average>{{ __('beauty::retention.average') }}: <b>{{ $average !== null ? bcadd((string) $average, '0.05', 1) : '—' }}</b> ★</span>
             <span class="text-(--color-ink-muted)">{{ __('beauty::retention.asked', ['n' => $asked]) }}</span>
             <x-ui.button :href="route('beauty.review.index', $bad ? [] : ['bad' => 1])" tone="ghost">{{ $bad ? __('beauty::retention.all') : __('beauty::retention.only_bad') }}</x-ui.button>
         </div>
