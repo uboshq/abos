@@ -294,6 +294,8 @@ return [
     'bindings' => [
         \App\Core\Contracts\ReceiptFiscalMark::class => \App\Modules\Pos\Services\EfdLink::class,
         \App\Core\Contracts\CounterKinds::class => \App\Modules\Pos\Services\PosCounterKinds::class,
+        // ⭐ the platform's business kind turns the company's shop kinds on ([[CompanyShopKinds]], 20 Dec 2026)
+        \App\Core\Contracts\ChoosesShopKinds::class => \App\Modules\Pos\Services\CompanyShopKinds::class,
         \App\Core\Contracts\CounterGiftCards::class => \App\Modules\Pos\Services\PosGiftCards::class,
         // ⭐ অনলাইন অর্ডারের গিফট কার্ড — কমার্স Pos চেনে না ([[PosOnlineGiftCards]])
         \App\Core\Contracts\OnlineGiftCards::class => \App\Modules\Pos\Services\PosOnlineGiftCards::class,

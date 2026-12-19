@@ -66,6 +66,8 @@ return [
     // ⭐ নতুন কোম্পানির ব্যবসার ধরনের সাজ — প্ল্যাটফর্ম খুললে (পরিকল্পনা ১৩ ডিসেম্বর ২০২৬)
     'bindings' => [
         \App\Core\Contracts\ShapesANewCompany::class => \App\Modules\SystemAdmin\Support\PlatformModules::class,
+        // ⭐ business kind → modules, counter kinds, seats, roles, settings ([[BusinessKindSetup]], 20 Dec 2026)
+        \App\Core\Contracts\SetsUpABusinessKind::class => \App\Modules\SystemAdmin\Support\BusinessKindSetup::class,
     ],
 
     'dashboard' => SystemAdminDashboard::class,

@@ -31,8 +31,10 @@ return [
     ],
     'origin' => ['platform' => 'Opened by platform', 'request' => 'Request', 'signup' => 'Self sign-up'],
     'types' => [
-        'gadget_shop' => 'Shop — gadgets', 'grocery' => 'Shop — grocery', 'pharmacy' => 'Pharmacy', 'service_centre' => 'Service centre',
-        'restaurant' => 'Restaurant', 'distributor' => 'Distributor', 'other' => 'Other',
+        'grocery' => 'Grocery / supershop', 'electronics' => 'Electronics', 'mobile' => 'Mobile phones', 'gadget_shop' => 'Gadgets',
+        'service_centre' => 'Service centre', 'pharmacy' => 'Pharmacy', 'cosmetics' => 'Cosmetics', 'restaurant' => 'Restaurant',
+        'salon' => 'Salon / parlour', 'wholesale' => 'Wholesaler', 'distributor' => 'Depot / distributor', 'ecommerce' => 'E-commerce',
+        'full' => 'Full access (every module)', 'other' => 'Other',
     ],
     'roles' => ['platform_admin' => 'Platform Admin', 'support' => 'Support', 'onboarding' => 'Onboarding (new customers)', 'billing' => 'Billing', 'viewer' => 'Auditor (read-only)'],
     'new_role' => 'New role', 'edit_role' => 'Change role', 'role_name' => 'Role name', 'role_saved' => 'Role saved.',

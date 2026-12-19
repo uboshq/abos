@@ -1,0 +1,222 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\SystemAdmin\Support;
+
+use App\Core\Contracts\ChoosesShopKinds;
+use App\Core\Contracts\PresetsPartyKinds;
+use App\Core\Contracts\SetsUpABusinessKind;
+use App\Core\Platform\BusinessKinds;
+use App\Core\Platform\Models\PlatformEvent;
+use App\Core\Services\RoleTemplateRegistry;
+use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
+use App\Models\Company;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+
+/**
+ * ⭐ Picking a business kind sets the rest up (owner's order, 20 Dec 2026). The list: [[config/business_kinds.php]].
+ *   1. modules: the kind's on, every other switchable one off (full access: all on) - [[PlatformModules::presetChanges()]];
+ *   2. the "+" menu follows the kind's family on its own ([[\App\Core\Support\CreateMenu]]), as do the default customer and
+ *      supplier kinds ([[PresetsPartyKinds]]);
+ *   3. seats: the kind's default, only when neither the company nor its plan already names a number;
+ *   4. roles: the kind's roles that the company does not have yet, with their permissions (an existing role is never touched);
+ *   5. settings: the kind's own, e.g. lots always on in a depot, off in a shop;
+ *   plus the counter's shop kinds (a mobile shop's counter asks for the IMEI) - [[ChoosesShopKinds]].
+ *
+ * ⓘ preview() changes nothing; apply() changes exactly what preview() lists, in one transaction, each change in the platform log.
+ * ⛔ It switches and starts; it never deletes a role, a user or a record. A module switched off keeps its data.
+ */
+final class BusinessKindSetup implements SetsUpABusinessKind
+{
+    private const GUARD = 'web';
+
+    public function __construct(
+        private readonly PlatformModules $modules,
+        private readonly ChoosesShopKinds $shopKinds,
+        private readonly SettingsService $settings,
+        private readonly RoleTemplateRegistry $templates,
+    ) {}
+
+    public function preview(Company $company, string $kind): array
+    {
+        $this->assertKind($kind);
+        $spec = BusinessKinds::get($kind);
+        $codes = $this->modules->codesByKey();
+
+        $moduleChanges = $this->modules->presetChanges($company, $kind);
+        $on = $off = [];
+        foreach ($moduleChanges as $key => $state) {
+            if ($state) {
+                $on[] = $codes[$key] ?? $key;
+            } else {
+                $off[] = $codes[$key] ?? $key;
+            }
+        }
+
+        [$posOn, $posOff] = $this->posChanges($company, $spec['pos']);
+
+        return [
+            'kind' => $kind,
+            'from' => $company->business_type !== null ? (string) $company->business_type : null,
+            'family' => $spec['family'] ?? (config('abos.edition') === 'managio' ? 'shop' : 'depot'),
+            'modules_on' => $on,
+            'modules_off' => $off,
+            'pos_on' => $posOn,
+            'pos_off' => $posOff,
+            'seats' => $this->seats($company, $spec['seats']),
+            'roles' => $this->missingRoles($company, $spec['roles']),
+            'settings' => $this->settingChanges($company, $spec['settings']),
+        ];
+    }
+
+    public function apply(Company $company, string $kind, ?User $by): array
+    {
+        $plan = $this->preview($company, $kind);
+        $spec = BusinessKinds::get($kind);
+
+        DB::transaction(function () use ($company, $kind, $by, $plan, $spec): void {
+            if ($plan['from'] !== $kind) {
+                $company->forceFill(['business_type' => $kind])->save();
+                PlatformEvent::write($by, (int) $company->id, 'business_kind', 'business_type', $plan['from'], $kind);
+            }
+
+            $this->modules->preset($company, $kind, $by);
+
+            if ($spec['pos'] !== null && ($plan['pos_on'] !== [] || $plan['pos_off'] !== [])) {
+                $this->shopKinds->choose($company, $this->shopKinds->known($company, $spec['pos']), $by?->id);
+                PlatformEvent::write($by, (int) $company->id, 'business_kind', 'pos_kinds', implode(',', $plan['pos_off']), implode(',', $plan['pos_on']), $kind);
+            }
+
+            if ($plan['seats']['source'] === 'kind' && $plan['seats']['to'] !== $plan['seats']['now']) {
+                $company->forceFill(['max_users' => $plan['seats']['to']])->save();
+                PlatformEvent::write($by, (int) $company->id, 'business_kind', 'max_users', null, (string) $plan['seats']['to'], $kind);
+            }
+
+            $this->startRoles($company, $plan['roles']);
+            foreach ($plan['roles'] as $role) {
+                PlatformEvent::write($by, (int) $company->id, 'business_kind', 'role', null, $role, $kind);
+            }
+
+            CompanyContext::forCompany((int) $company->id, function () use ($plan): void {
+                foreach ($plan['settings'] as $key => $change) {
+                    $this->settings->set($key, $change['to']);
+                }
+            });
+            foreach ($plan['settings'] as $key => $change) {
+                PlatformEvent::write($by, (int) $company->id, 'business_kind', $key, $this->text($change['from']), $this->text($change['to']), $kind);
+            }
+
+            // ⓘ customers and suppliers: a depot starts with distributors and principals, a shop with walk-in customers
+            if (app()->bound(PresetsPartyKinds::class)) {
+                app(PresetsPartyKinds::class)->presetFor($company, $kind);
+            }
+        });
+
+        return $plan;
+    }
+
+    private function assertKind(string $kind): void
+    {
+        if (! BusinessKinds::exists($kind)) {
+            throw new \InvalidArgumentException("Unknown business kind '{$kind}'. The list is config/business_kinds.php.");
+        }
+    }
+
+    /**
+     * @param  list<string>|null  $want
+     * @return array{0: list<string>, 1: list<string>}
+     */
+    private function posChanges(Company $company, ?array $want): array
+    {
+        if ($want === null) {
+            return [[], []];
+        }
+        $now = $this->shopKinds->on($company);
+        $want = $this->shopKinds->known($company, $want);
+
+        return [array_values(array_diff($want, $now)), array_values(array_diff($now, $want))];
+    }
+
+    /** @return array{now: ?int, to: ?int, source: string} source: company · plan · kind */
+    private function seats(Company $company, int $default): array
+    {
+        $own = $company->max_users;
+        if ($own !== null) {
+            return ['now' => (int) $own, 'to' => (int) $own, 'source' => 'company'];
+        }
+        $plan = $company->platformPlan?->max_users;
+        if ($plan !== null) {
+            return ['now' => (int) $plan, 'to' => (int) $plan, 'source' => 'plan'];
+        }
+
+        return ['now' => null, 'to' => $default, 'source' => 'kind'];
+    }
+
+    /**
+     * @param  list<string>  $roles
+     * @return list<string> the kind's roles the company does not have yet
+     */
+    private function missingRoles(Company $company, array $roles): array
+    {
+        $have = Role::query()->where('guard_name', self::GUARD)->where('company_id', (int) $company->id)->whereIn('name', $roles)
+            ->pluck('name')->map(fn ($n): string => (string) $n)->all();
+
+        return array_values(array_filter($roles, fn (string $r): bool => ! in_array($r, $have, true) && $this->permissionsOf($r) !== []));
+    }
+
+    /** @param  list<string>  $roles */
+    private function startRoles(Company $company, array $roles): void
+    {
+        if ($roles === []) {
+            return;
+        }
+        CompanyContext::forCompany((int) $company->id, function () use ($roles): void {
+            foreach ($roles as $name) {
+                $role = Role::create(['name' => $name, 'guard_name' => self::GUARD]);
+                $role->givePermissionTo(Permission::query()->where('guard_name', self::GUARD)->whereIn('name', $this->permissionsOf($name))->pluck('name')->all());
+            }
+        });
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+
+    /** @return list<string> a module template's permissions, else the list's own (made_roles) */
+    private function permissionsOf(string $role): array
+    {
+        return $this->templates->all()[$role] ?? BusinessKinds::madeRole($role);
+    }
+
+    /**
+     * @param  array<string, mixed>  $wanted
+     * @return array<string, array{from: mixed, to: mixed}>
+     */
+    private function settingChanges(Company $company, array $wanted): array
+    {
+        return CompanyContext::forCompany((int) $company->id, function () use ($wanted): array {
+            $out = [];
+            foreach ($wanted as $key => $to) {
+                $from = $this->settings->get((string) $key);
+                if ($this->text($from) !== $this->text($to)) {
+                    $out[(string) $key] = ['from' => $from, 'to' => $to];
+                }
+            }
+
+            return $out;
+        });
+    }
+
+    private function text(mixed $value): ?string
+    {
+        return match (true) {
+            $value === null => null,
+            is_bool($value) => $value ? 'on' : 'off',
+            is_scalar($value) => (string) $value,
+            default => (string) json_encode($value),
+        };
+    }
+}

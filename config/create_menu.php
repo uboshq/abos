@@ -8,9 +8,9 @@
  * To change the menu, change this file only:
  *   - 'rows'  - every row there is: route (+ params), label key, group, icon, permission, module switch, menu setting;
  *   - 'lists' - which rows a shop and a depot see, in this order (groups keep the sales - purchase - inventory - accounts order);
- *   - 'extra' - rows one business type adds to its list (a service centre takes in repair jobs);
- *   - 'kinds' - business type (companies.business_type, set when the platform opens the company) → shop or depot;
- *     a company with no type (or 'other') follows the edition: Managio → shop, ABOS → depot.
+ *   - shop or depot, and the rows one business kind adds (a service centre takes in repair jobs), come from the one list of
+ *     business kinds, [[config/business_kinds.php]] ('family', 'plus'); a company with no type (or full access) follows the
+ *     edition: Managio → shop, ABOS → depot.
  *
  * ⛔ Hiding a row here only takes it off the menu - its page and route stay open (the side menu and direct links still work).
  * ⓘ A row still needs its permission, its module switched on and (when it names one) its menu setting on - as before.
@@ -18,15 +18,6 @@
  */
 
 return [
-
-    'kinds' => [
-        'gadget_shop' => 'shop',
-        'grocery' => 'shop',
-        'pharmacy' => 'shop',
-        'service_centre' => 'shop',
-        'restaurant' => 'shop',
-        'distributor' => 'depot',
-    ],
 
     'edition' => ['managio' => 'shop', 'abos' => 'depot'],
 
@@ -106,9 +97,5 @@ return [
             'direct_purchase', 'purchase_order', 'goods_receipt', 'purchase_bill', 'purchase_payment', 'purchase_return', 'supplier',
             'product', 'stock_transfer', 'stock_adjust',
             'receipt', 'payment', 'expense', 'journal', 'contra', 'debit_note', 'credit_note', 'day_close'],
-    ],
-
-    'extra' => [
-        'service_centre' => ['repair_job'],
     ],
 ];

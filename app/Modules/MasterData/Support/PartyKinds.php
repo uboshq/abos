@@ -60,16 +60,15 @@ final class PartyKinds
         'TRANSPORT' => ['Transport Vendor', 'পরিবহনকারী'],
     ];
 
-    /** ডিপো (পরিবেশক ব্যবসা) — গ্রাহক পরিবেশক, সরবরাহকারী প্রিন্সিপাল; বাকি সব দোকান — সাধারণ গ্রাহক, সরাসরি সরবরাহকারী */
-    public const DEPOT_TYPES = ['distributor'];
-
     /** @var array<string, list<string>> app:কোম্পানি => চালু কোড, এক অনুরোধে একবার পড়া */
     private static array $active = [];
 
     /** @return array{customer: string, supplier: string} */
     public static function defaultsFor(string $businessType): array
     {
-        return in_array($businessType, self::DEPOT_TYPES, true)
+        // ডিপো (পরিবেশক ব্যবসা) — গ্রাহক পরিবেশক, সরবরাহকারী প্রিন্সিপাল; বাকি সব দোকান — সাধারণ গ্রাহক, সরাসরি সরবরাহকারী।
+        // ⓘ কোনটা ডিপো, তা ব্যবসার ধরনের এক তালিকা বলে ([[config/business_kinds.php]] 'family', ২০ ডিসেম্বর ২০২৬)
+        return \App\Core\Platform\BusinessKinds::family($businessType) === 'depot'
             ? ['customer' => 'DISTRIB', 'supplier' => 'VENDOR']
             : ['customer' => 'CONSUMER', 'supplier' => 'GENERAL'];
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Platform;
 
-use App\Core\Contracts\ShapesANewCompany;
+use App\Core\Contracts\SetsUpABusinessKind;
 use App\Core\Platform\Models\PlatformEvent;
 use App\Core\Platform\Models\PlatformPlan;
 use App\Core\Platform\Models\PlatformRequest;
@@ -31,12 +31,14 @@ use Illuminate\Support\Str;
  */
 final class PlatformDesk
 {
-    /** ⓘ ব্যবসার ধরন — নমুনার তালিকা; প্রতিটার শুরুর মডিউল-সাজ [[ShapesANewCompany]] (প্রশাসন মডিউলে)-এ। */
-    public const BUSINESS_TYPES = ['gadget_shop', 'grocery', 'pharmacy', 'service_centre', 'restaurant', 'distributor', 'other'];
+    /*
+     * ⓘ ব্যবসার ধরনের তালিকা এক জায়গায় — [[config/business_kinds.php]], পড়া হয় [[BusinessKinds]] দিয়ে (২০ ডিসেম্বর ২০২৬);
+     *   ধরন বাছলে বাকি সাজ [[SetsUpABusinessKind]] (প্রশাসন মডিউলে)।
+     */
 
     public const LIVE = ['trial', 'active', 'vendor'];
 
-    public function __construct(private readonly CompanyProvisioner $provisioner, private readonly ShapesANewCompany $modules) {}
+    public function __construct(private readonly CompanyProvisioner $provisioner, private readonly SetsUpABusinessKind $kinds) {}
 
     /**
      * @param  array{business_name: string, business_type: string, plan_id: int|null, start: string, admin_name: string, email: string, mobile?: string|null, password?: string|null, district?: string|null}  $data
@@ -87,12 +89,11 @@ final class PlatformDesk
 
             PlatformEvent::write($by, $company->id, 'opened', 'platform_status', null, $company->platform_status, $origin);
 
-            // ⭐ ব্যবসার ধরনের সাজ — দোকানে HR/স্থায়ী সম্পদ বন্ধ, ডিস্ট্রিবিউটরে POS বন্ধ ইত্যাদি; পরে যেকোনোটা খোলা যায়
-            $this->modules->preset($company, $data['business_type'], $by);
-            // ⭐ গ্রাহক/সরবরাহকারীর ডিফল্ট ধরন ব্যবসার ধরন মেনে — ডিপোয় পরিবেশক ও প্রিন্সিপাল, দোকানে সাধারণ গ্রাহক ও সরাসরি সরবরাহকারী (মালিক, ১৬ ডিসেম্বর ২০২৬)
-            if (app()->bound(\App\Core\Contracts\PresetsPartyKinds::class)) {
-                app(\App\Core\Contracts\PresetsPartyKinds::class)->presetFor($company, $data['business_type']);
-            }
+            /*
+             * ⭐ ব্যবসার ধরনের সাজ — মডিউল, কাউন্টারের ধরন, ইউজার-সংখ্যা, ভূমিকা, সেটিং, গ্রাহক/সরবরাহকারীর ডিফল্ট ধরন
+             *   (মালিক, ১৬ ও ২০ ডিসেম্বর ২০২৬); পরে যেকোনোটা বদলানো যায়।
+             */
+            $this->kinds->apply($company, $data['business_type'], $by);
 
             $invite = $ownPassword ? null : route('password.reset', ['token' => Password::broker()->createToken($admin), 'email' => $admin->email]);
 
