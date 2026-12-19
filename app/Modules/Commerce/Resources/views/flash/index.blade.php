@@ -1,5 +1,25 @@
 {{-- ⭐ D5চ (24 Dec 2026) — ফ্ল্যাশ সেল: অবস্থা, সময়, কতটা বিক্রি ([[FlashSaleController::index()]]) --}}
 @php($canManage = auth()->user()?->can('commerce.flash.manage') ?? false)
+@php
+    use App\Core\Support\Money;
+    use App\Modules\Commerce\Support\CommerceRowMenu;
+
+    $columns = [
+        ['key' => 'name', 'label' => __('commerce::flash.name'), 'width' => '13rem', 'render' => fn ($s) => 'FS-'.$s->id.' · '.$s->name],
+        ['key' => 'shop', 'label' => __('commerce::flash.shop'), 'width' => '7rem', 'render' => fn ($s) => $s->storefront?->code],
+        ['key' => 'window', 'label' => __('commerce::flash.window'), 'width' => '14rem', 'render' => fn ($s) => $s->starts_at->format('d M H:i').' – '.$s->ends_at->format('d M H:i')],
+        ['key' => 'goods', 'label' => __('commerce::flash.goods'), 'width' => '20rem', 'wrap' => true,
+         'render' => fn ($s) => $s->lines->map(fn ($l) => ($l->product?->name_en ?? '#'.$l->product_id).' · '.Money::format($l->price, 2).' · '
+             .__('commerce::flash.sold', ['sold' => Money::quantity($l->units_sold, 4), 'cap' => $l->units_cap === null ? '∞' : Money::quantity($l->units_cap, 4)]))->implode(' | ')],
+        ['key' => 'phase', 'label' => __('commerce::flash.state'), 'width' => '8rem', 'render' => fn ($s) => __('commerce::flash.phase.'.$s->phase())],
+    ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $rowMenu = fn ($s) => CommerceRowMenu::menu('FS-'.$s->id.' · '.$s->name, __('commerce::flash.phase.'.$s->phase()), null, 'FS-'.$s->id, [
+        $canManage && in_array($s->status, ['draft', 'rejected'], true) ? ['label' => __('commerce::flash.edit'), 'icon' => 'edit', 'url' => route('commerce.flash.edit', $s)] : null,
+        $canManage && in_array($s->status, ['draft', 'pending', 'approved'], true) && $s->phase() !== 'ended'
+            ? ['label' => __('commerce::flash.stop'), 'icon' => 'x', 'tone' => 'danger', 'url' => route('commerce.flash.stop', $s), 'method' => 'post', 'confirm' => __('commerce::flash.stop')] : null,
+    ]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('commerce::flash.list_title') }}</x-slot:title>
 
@@ -14,53 +34,15 @@
             <div><x-ui.button :href="route('commerce.flash.create')" tone="primary">{{ __('commerce::flash.new') }}</x-ui.button></div>
         @endif
 
-        <section data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            @if ($rows->isEmpty())
-                <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::flash.none') }}</p>
-            @else
-                <table class="ui-grid">
-                    <thead>
-                        <tr>
-                            <th scope="col">{{ __('commerce::flash.name') }}</th>
-                            <th scope="col">{{ __('commerce::flash.shop') }}</th>
-                            <th scope="col">{{ __('commerce::flash.window') }}</th>
-                            <th scope="col">{{ __('commerce::flash.goods') }}</th>
-                            <th scope="col">{{ __('commerce::flash.state') }}</th>
-                            @if ($canManage)<th scope="col"><span class="sr-only">{{ __('commerce::flash.actions') }}</span></th>@endif
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($rows as $s)
-                            <tr>
-                                <td>FS-{{ $s->id }} · {{ $s->name }}</td>
-                                <td>{{ $s->storefront?->code }}</td>
-                                <td class="whitespace-nowrap tabular-nums">{{ $s->starts_at->format('d M H:i') }} – {{ $s->ends_at->format('d M H:i') }}</td>
-                                <td class="text-xs">
-                                    @foreach ($s->lines as $l)
-                                        <span class="block">{{ $l->product?->name_en ?? '#'.$l->product_id }} · {{ \App\Core\Support\Money::format($l->price, 2) }} · {{ __('commerce::flash.sold', ['sold' => \App\Core\Support\Money::quantity($l->units_sold, 4), 'cap' => $l->units_cap === null ? '∞' : \App\Core\Support\Money::quantity($l->units_cap, 4)]) }}</span>
-                                    @endforeach
-                                </td>
-                                <td>{{ __('commerce::flash.phase.'.$s->phase()) }}</td>
-                                @if ($canManage)
-                                    <td class="whitespace-nowrap">
-                                        @if (in_array($s->status, ['draft', 'rejected'], true))
-                                            <x-ui.button :href="route('commerce.flash.edit', $s)" tone="secondary">{{ __('commerce::flash.edit') }}</x-ui.button>
-                                        @endif
-                                        @if (in_array($s->status, ['draft', 'pending', 'approved'], true) && $s->phase() !== 'ended')
-                                            <form method="POST" action="{{ route('commerce.flash.stop', $s) }}" class="inline">
-                                                @csrf
-                                                <x-ui.button type="submit" tone="danger">{{ __('commerce::flash.stop') }}</x-ui.button>
-                                            </form>
-                                        @endif
-                                    </td>
-                                @endif
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-                {{ $rows->links() }}
-                <x-ui.list-totals :rows="$rows" />
-            @endif
-        </section>
+        <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+        <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::flash.list_title')" :count="(string) $rows->total()" :columns="$columns" />
+            </form>
+            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::flash.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+            <x-ui.list-totals :rows="$rows" />
+            <x-ui.pager :rows="$rows" />
+        </div>
+        </x-ui.filter-layout>
     </div>
 </x-layouts.app>

@@ -1,5 +1,20 @@
 {{-- ⭐ ফ্রি ডেলিভারির নিয়ম ([[FreeDeliveryController]]) — নতুন নিয়ম সইয়ে যায়, সই না হওয়া পর্যন্ত চালু নয় --}}
 @php($canManage = auth()->user()?->can('commerce.free_delivery.manage') ?? false)
+@php
+    use App\Modules\Commerce\Support\CommerceRowMenu;
+
+    $columns = [
+        ['key' => 'code', 'label' => __('commerce::free_delivery.doc'), 'width' => '9rem', 'render' => fn ($r) => $r->code()],
+        ['key' => 'shop', 'label' => __('commerce::free_delivery.shop'), 'width' => '7rem', 'render' => fn ($r) => $r->storefront?->code],
+        ['key' => 'min_goods', 'label' => __('commerce::free_delivery.min_goods'), 'width' => '9rem', 'align' => 'end', 'render' => fn ($r) => \App\Core\Support\Money::format((string) $r->min_goods, 2)],
+        ['key' => 'status', 'label' => __('commerce::free_delivery.state'), 'width' => '9rem', 'render' => fn ($r) => __('commerce::free_delivery.status.'.$r->status)],
+    ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $rowMenu = fn ($r) => CommerceRowMenu::menu($r->code(), __('commerce::free_delivery.status.'.$r->status), null, $r->code(), [
+        $canManage && in_array($r->status, ['draft', 'pending', 'approved'], true)
+            ? ['label' => __('commerce::free_delivery.stop'), 'icon' => 'x', 'tone' => 'danger', 'url' => route('commerce.free_delivery.stop', $r), 'method' => 'post', 'confirm' => __('commerce::free_delivery.stop')] : null,
+    ]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('commerce::free_delivery.title') }}</x-slot:title>
 
@@ -29,44 +44,15 @@
             </form>
         @endif
 
-        <section data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            @if ($rows->isEmpty())
-                <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::free_delivery.none') }}</p>
-            @else
-                <table class="ui-grid">
-                    <thead>
-                        <tr>
-                            <th scope="col">{{ __('commerce::free_delivery.doc') }}</th>
-                            <th scope="col">{{ __('commerce::free_delivery.shop') }}</th>
-                            <th scope="col" class="text-end">{{ __('commerce::free_delivery.min_goods') }}</th>
-                            <th scope="col">{{ __('commerce::free_delivery.state') }}</th>
-                            @if ($canManage)<th scope="col"><span class="sr-only">{{ __('commerce::free_delivery.actions') }}</span></th>@endif
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($rows as $r)
-                            <tr data-rule="{{ $r->status }}">
-                                <td>{{ $r->code() }}</td>
-                                <td>{{ $r->storefront?->code }}</td>
-                                <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $r->min_goods, 2) }}</td>
-                                <td>{{ __('commerce::free_delivery.status.'.$r->status) }}</td>
-                                @if ($canManage)
-                                    <td class="whitespace-nowrap">
-                                        @if (in_array($r->status, ['draft', 'pending', 'approved'], true))
-                                            <form method="POST" action="{{ route('commerce.free_delivery.stop', $r) }}" class="inline">
-                                                @csrf
-                                                <x-ui.button type="submit" tone="danger">{{ __('commerce::free_delivery.stop') }}</x-ui.button>
-                                            </form>
-                                        @endif
-                                    </td>
-                                @endif
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-                {{ $rows->links() }}
-                <x-ui.list-totals :rows="$rows" />
-            @endif
-        </section>
+        <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+        <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::free_delivery.title')" :count="(string) $rows->total()" :columns="$columns" />
+            </form>
+            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::free_delivery.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :row-attributes="fn ($r) => ['data-rule' => $r->status]" />
+            <x-ui.list-totals :rows="$rows" />
+            <x-ui.pager :rows="$rows" />
+        </div>
+        </x-ui.filter-layout>
     </div>
 </x-layouts.app>

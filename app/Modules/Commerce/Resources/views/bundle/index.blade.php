@@ -1,4 +1,22 @@
 {{-- ⭐ E3 (1 Jan 2028) — কিটের তালিকা আর ফর্ম ([[BundleController]]) --}}
+@php
+    use App\Modules\Commerce\Support\CommerceRowMenu;
+    use Illuminate\Support\HtmlString;
+
+    $columns = [
+        ['key' => 'name_en', 'label' => __('commerce::bundle.col.name'), 'width' => '14rem',
+         'render' => fn ($b) => new HtmlString(e($b->name_en).($b->name_bn ? '<br><span class="text-xs text-(--color-ink-muted)">'.e($b->name_bn).'</span>' : ''))],
+        ['key' => 'shop', 'label' => __('commerce::bundle.col.shop'), 'width' => '7rem', 'render' => fn ($b) => $b->storefront?->code],
+        ['key' => 'items', 'label' => __('commerce::bundle.col.items'), 'width' => '18rem', 'wrap' => true,
+         'render' => fn ($b) => $b->items->map(fn ($i) => ($i->product?->code ?? '#'.$i->product_id).' × '.rtrim(rtrim(\App\Core\Support\Money::round($i->qty, 4), '0'), '.'))->implode(' + ')],
+        ['key' => 'is_active', 'label' => __('commerce::bundle.col.state'), 'width' => '7rem', 'render' => fn ($b) => $b->is_active ? __('commerce::bundle.on') : __('commerce::bundle.off')],
+    ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $rowMenu = fn ($b) => CommerceRowMenu::menu((string) $b->name_en, $b->is_active ? __('commerce::bundle.on') : __('commerce::bundle.off'), null, (string) $b->name_en, [
+        $canManage ? ['label' => __('commerce::bundle.edit'), 'icon' => 'edit', 'url' => route('commerce.bundle.index', ['edit' => $b->id])] : null,
+        $canManage ? ['label' => __('commerce::bundle.delete'), 'icon' => 'trash', 'tone' => 'danger', 'url' => route('commerce.bundle.destroy', $b), 'method' => 'delete', 'confirm' => __('commerce::bundle.delete')] : null,
+    ]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('commerce::bundle.list_title') }}</x-slot:title>
 
@@ -10,38 +28,16 @@
         <x-ui.errors />
         <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::bundle.list_note') }}</p>
 
-        <section data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            @if ($rows->isEmpty())
-                <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::bundle.none') }}</p>
-            @else
-                <table class="ui-grid">
-                    <thead>
-                        <tr>
-                            <th scope="col">{{ __('commerce::bundle.col.name') }}</th>
-                            <th scope="col">{{ __('commerce::bundle.col.shop') }}</th>
-                            <th scope="col">{{ __('commerce::bundle.col.items') }}</th>
-                            <th scope="col">{{ __('commerce::bundle.col.state') }}</th>
-                            @if ($canManage)<th scope="col"><span class="sr-only">{{ __('commerce::bundle.edit') }}</span></th>@endif
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($rows as $b)
-                            <tr>
-                                <td>{{ $b->name_en }}@if ($b->name_bn)<br><span class="text-xs text-(--color-ink-muted)">{{ $b->name_bn }}</span>@endif</td>
-                                <td>{{ $b->storefront?->code }}</td>
-                                <td>{{ $b->items->map(fn ($i) => ($i->product?->code ?? '#'.$i->product_id).' × '.rtrim(rtrim(\App\Core\Support\Money::round($i->qty, 4), '0'), '.'))->implode(' + ') }}</td>
-                                <td>{{ $b->is_active ? __('commerce::bundle.on') : __('commerce::bundle.off') }}</td>
-                                @if ($canManage)
-                                    <td><a href="{{ route('commerce.bundle.index', ['edit' => $b->id]) }}" class="underline">{{ __('commerce::bundle.edit') }}</a></td>
-                                @endif
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-                {{ $rows->links() }}
-                <x-ui.list-totals :rows="$rows" />
-            @endif
-        </section>
+        <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+        <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::bundle.list_title')" :count="(string) $rows->total()" :columns="$columns" />
+            </form>
+            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::bundle.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+            <x-ui.list-totals :rows="$rows" />
+            <x-ui.pager :rows="$rows" />
+        </div>
+        </x-ui.filter-layout>
 
         @if ($canManage)
             <section data-boxed aria-labelledby="bundle-form-h" class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
