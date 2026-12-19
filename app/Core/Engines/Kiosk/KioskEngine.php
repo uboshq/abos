@@ -9,11 +9,13 @@ use App\Core\Engines\Consent\ConsentEngine;
 use App\Core\Engines\Consent\ConsentRefused;
 use App\Core\Engines\Kiosk\Contracts\KioskStore;
 use App\Core\Engines\Queue\QueueEngine;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
  * ⭐ শাখার ট্যাবলেটে নিজে চেক-ইন (কিয়স্ক; abos-64): গ্রাহক ফোন নম্বর দেন —
- *   · আজকের বুকিং মিললে → "এসেছেন" (কেবল [[BookingFlow::move()]]), বাকি থাকা বাধ্যতামূলক সম্মতি-ফর্ম খোলে ([[ConsentEngine]]);
+ *   · কাছের সময়ের বুকিং মিললে ([[find()]]) গ্রাহক নিজেরটা বাছেন → "এসেছেন" ([[arrive()]], কেবল [[BookingFlow::move()]]),
+ *     বাকি থাকা বাধ্যতামূলক সম্মতি-ফর্ম খোলে ([[ConsentEngine]]);
  *   · বুকিং না থাকলে → ওয়াক-ইন টোকেন ([[QueueEngine::issue()]], উৎস "kiosk", ফোনপ্রতি দিনের সীমা সেখানেই);
  *   · দুই ক্ষেত্রেই কর্মীর কাছে খবর ([[KioskStore::tell()]]), জমা হওয়ার পরে — খবরের ভুলে চেক-ইন থামে না।
  *
@@ -35,39 +37,75 @@ final class KioskEngine
         private readonly ConsentEngine $consent,
     ) {}
 
+    /** কত মিনিট আগের বুকিং ধরা যায় (সামনে) */
+    public const AHEAD_MIN = 60;
+
+    /** শুরু হয়ে গেছে, কত মিনিট পর্যন্ত */
+    public const LATE_MIN = 15;
+
     /**
-     * @param  list<string>  $services  ওয়াক-ইনে গ্রাহকের লেখা সেবা (ঐচ্ছিক)
-     * @return array{kind: string, booking_id: ?int, ticket_id: ?int, consent_id: ?int}
+     * ⭐ ধাপ 1 — এই শাখার এই ফোনের বুকিং, যার শুরু এখন থেকে [[AHEAD_MIN]] মিনিটের মধ্যে বা [[LATE_MIN]] মিনিট আগে (CO, 19 ডিসেম্বর 2026)।
+     *   কিছু বদলায় না — গ্রাহক তালিকা থেকে "হ্যাঁ, আমি" চাপলে তবেই [[arrive()]]। আগে যেকোনো ফোনে আজকের যেকোনো বুকিং
+     *   "এসেছেন" হয়ে যেত (Tab3-এর review)।
+     *
+     * @return list<array{id: int, state: string, customer_id: ?int, name: ?string, starts_at: CarbonImmutable}>
      */
-    public function checkIn(int $branchId, string $phone, ?string $name = null, array $services = []): array
+    public function find(int $branchId, string $phone, ?CarbonImmutable $now = null): array
     {
         $phone = QueueEngine::phone($phone);
         if ($phone === null) {
             throw new KioskRefused('phone');
         }
+        $now = ($now ?? CarbonImmutable::now())->utc();
 
-        $booking = $this->store->todaysBooking($branchId, $phone);
-        if ($booking === null) {
-            $ticket = $this->queue->issue($branchId, ['name' => filled($name) ? $name : $phone, 'phone' => $phone, 'services' => $services], 'kiosk');
-            $this->tellLater($branchId, null, $ticket);
+        return $this->store->bookingsNear($branchId, $phone, $now->subMinutes(self::LATE_MIN), $now->addMinutes(self::AHEAD_MIN));
+    }
 
-            return ['kind' => self::TICKET, 'booking_id' => null, 'ticket_id' => $ticket, 'consent_id' => null];
+    /**
+     * ⭐ ধাপ 2 — গ্রাহক নিজের বুকিং বাছলেন: "এসেছেন" (কেবল [[BookingFlow::move()]]), বাকি সম্মতি-ফর্ম খোলে, কর্মীর কাছে খবর।
+     *   আগেই এসে গেছেন → আবার সরানো নয়। ⓘ $bookingId আসে [[find()]]-এর তালিকা থেকে (ডাকার দিক রাখে), তবু শাখা আর অবস্থা আবার দেখা।
+     *
+     * @return array{kind: string, booking_id: ?int, ticket_id: ?int, consent_id: ?int}
+     */
+    public function arrive(int $branchId, int $bookingId): array
+    {
+        $booking = $this->store->booking($bookingId);
+        if ($booking === null || $booking['branch_id'] !== $branchId) {
+            throw new KioskRefused('gone');
         }
-
-        $id = $booking['id'];
         $kind = self::ALREADY;
         if (in_array($booking['state'], [BookingFlow::REQUESTED, BookingFlow::CONFIRMED], true)) {
-            DB::transaction(function () use ($id, $booking): void {
+            DB::transaction(function () use ($bookingId, $booking): void {
                 if ($booking['state'] === BookingFlow::REQUESTED) {
-                    $this->flow->move($id, BookingFlow::CONFIRMED, null, 'kiosk');
+                    $this->flow->move($bookingId, BookingFlow::CONFIRMED, null, 'kiosk');
                 }
-                $this->flow->move($id, BookingFlow::ARRIVED, null, 'kiosk');
+                $this->flow->move($bookingId, BookingFlow::ARRIVED, null, 'kiosk');
             });
             $kind = self::ARRIVED;
-            $this->tellLater($branchId, $id, null);
+            $this->tellLater($branchId, $bookingId, null);
+        } elseif (! in_array($booking['state'], [BookingFlow::ARRIVED, BookingFlow::IN_SERVICE], true)) {
+            throw new KioskRefused('gone');
         }
 
-        return ['kind' => $kind, 'booking_id' => $id, 'ticket_id' => null, 'consent_id' => $this->consentFor($branchId, $id, $booking['customer_id'])];
+        return ['kind' => $kind, 'booking_id' => $bookingId, 'ticket_id' => null, 'consent_id' => $this->consentFor($branchId, $bookingId, $booking['customer_id'])];
+    }
+
+    /**
+     * ⭐ বুকিং নেই (বা গ্রাহক নিজেরটা পাননি) → ওয়াক-ইন টোকেন ([[QueueEngine::issue()]], উৎস "kiosk", ফোনপ্রতি দিনের সীমা সেখানেই)।
+     *
+     * @param  list<string>  $services
+     * @return array{kind: string, booking_id: ?int, ticket_id: ?int, consent_id: ?int}
+     */
+    public function walkIn(int $branchId, string $phone, ?string $name = null, array $services = []): array
+    {
+        $phone = QueueEngine::phone($phone);
+        if ($phone === null) {
+            throw new KioskRefused('phone');
+        }
+        $ticket = $this->queue->issue($branchId, ['name' => filled($name) ? $name : $phone, 'phone' => $phone, 'services' => $services], 'kiosk');
+        $this->tellLater($branchId, null, $ticket);
+
+        return ['kind' => self::TICKET, 'booking_id' => null, 'ticket_id' => $ticket, 'consent_id' => null];
     }
 
     /** বাকি থাকা প্রথম বাধ্যতামূলক ফর্ম — আগে খোলা সই-না-হওয়াটা, নইলে নতুন (ফোন ছাড়া: গ্রাহক ট্যাবলেটেই পূরণ করেন, SMS নয়) */
