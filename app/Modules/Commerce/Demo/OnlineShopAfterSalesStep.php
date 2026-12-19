@@ -84,7 +84,8 @@ final class OnlineShopAfterSalesStep implements DemoStep
     {
         $reviews = app(Reviews::class);
         $buyers = OnlineOrder::query()->where('storefront_id', $shop->id)->where('status', OnlineOrderStatus::HANDED_OVER->value)
-            ->whereNotNull('customer_id')->orderBy('id')->distinct()->pluck('customer_id')->all();
+            // ⛔ not distinct() with orderBy('id'): MySQL 8 refuses an ORDER BY column outside a DISTINCT select (3065, mgo 20 Dec 2026)
+            ->whereNotNull('customer_id')->orderBy('id')->pluck('customer_id')->unique()->values()->all();
         $n = Review::query()->where('storefront_id', $shop->id)->count();
         foreach ($buyers as $buyerId) {
             $buyer = Customer::query()->find($buyerId);
