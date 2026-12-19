@@ -85,6 +85,8 @@
                     ঠিক: নতুন একটা ব্র্যান্ড বসানো একটা সিদ্ধান্ত, টাইপো
                     নয়।
                 --}}
+                {{-- ⭐ ব্র্যান্ড, শ্রেণি, দেশ, একক — যতগুলো আছে ততগুলো মিলে পুরো চওড়া জুড়ে (মালিক, ১৯ ডিসেম্বর ২০২৬) --}}
+                <div class="grid gap-3 sm:col-span-2 xl:col-span-4 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]" data-product-kind-row>
                 {{-- ⭐ "+" কেবল Managio-তে, মাস্টার-তালিকার চাবিওয়ালার (নমুনা ২, পর্দা ৪); ABOS/আদিতে আগের মতোই সেটিংস থেকে --}}
                 @php $quickAdd = config('abos.edition') === 'managio' && auth()->user()?->can('master_data.manage'); @endphp
                 @if ($brandOn)
@@ -145,7 +147,7 @@
                              :options="$units->mapWithKeys(fn ($u) => [$u->id => $u->name()])"
                              :selected="$product->unit_id"
                              placeholder="-" />
-
+                </div>
 
                 {{-- ⭐ কোন শাখায় বিক্রি হয় (৩০ সেপ্টেম্বর ২০২৬, মালিকের সিদ্ধান্ত খ)।
                      কোনোটা না বাছলে সব শাখায়। ⓘ `branch_table` — খালি চেকবক্স ব্রাউজার পাঠায় না,
@@ -316,34 +318,35 @@
                                 x-model="sale" @input="fromPrices()" numeric />
                     </div>
                     {{-- markup_pct/margin_pct জমা পড়ে না — ProductRequest ওগুলো চেনে না; শুধু হিসাবের ঘর। --}}
-                    <div class="sm:col-span-2">
+                    <div class="sm:col-span-4">
                     <x-ui.field name="markup_pct" type="number" step="any" inputmode="decimal"
                                 :label="__('inventory::field.markup')"
                                 x-model="markup" @input="fromMarkup()" numeric />
                     </div>
-                    <div class="sm:col-span-2">
+                    <div class="sm:col-span-4">
                     <x-ui.field name="margin_pct" type="number" step="any" inputmode="decimal"
                                 :label="__('inventory::field.margin')"
                                 x-model="margin" @input="fromMargin()" numeric />
                     </div>
+
                     <div class="sm:col-span-4">
                     <x-ui.field name="wholesale_price" type="number" step="0.0001" min="0" inputmode="decimal"
                                 :label="__('inventory::field.wholesale_price')"
                                 :value="old('wholesale_price', $product->wholesale_price)"
                                 x-model="wsale" @input="fromWPrices()" numeric />
                     </div>
-
-                    <div class="sm:col-span-3">
+                    <div class="sm:col-span-4">
                     <x-ui.field name="wholesale_markup_pct" type="number" step="any" inputmode="decimal"
                                 :label="__('inventory::field.wholesale_markup')"
                                 x-model="wmarkup" @input="fromWMarkup()" numeric />
                     </div>
-                    <div class="sm:col-span-3">
+                    <div class="sm:col-span-4">
                     <x-ui.field name="wholesale_margin_pct" type="number" step="any" inputmode="decimal"
                                 :label="__('inventory::field.wholesale_margin')"
                                 x-model="wmargin" @input="fromWMargin()" numeric />
                     </div>
-                    <div class="sm:col-span-6">
+
+                    <div class="sm:col-span-4">
                     <x-ui.select name="tax_id" :label="__('inventory::field.tax')" :options="$taxOptions"
                                  :selected="$product->tax_id" placeholder="-" />
                     </div>
@@ -421,10 +424,9 @@
              শূন্য ধরলে প্রতিটা পণ্যের সর্বোচ্চ মজুদ শূন্য হত, আর গোটা
              গুদাম চিরকাল "অতিরিক্ত" দেখাত। --}}
         <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            <h2 class="mb-1 font-semibold">{{ __('inventory::section.planning') }}</h2>
-            <p class="mb-3 text-xs text-(--color-ink-muted)">
-                {{ __('inventory::message.planning_hint') }}
-            </p>
+            {{-- ⓘ শিরোনাম আর ব্যাখ্যা এক লাইনে — জায়গা বাঁচে (মালিক, ১৯ ডিসেম্বর ২০২৬) --}}
+            <h2 class="mb-3 font-semibold">{{ __('inventory::section.planning') }}
+                <span class="ms-2 text-xs font-normal text-(--color-ink-muted)">{{ __('inventory::message.planning_hint') }}</span></h2>
 
             <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 <x-ui.field name="max_level" type="number" step="0.01"
@@ -444,7 +446,8 @@
         {{-- পণ্যের ছবি — সংরক্ষণ ও যাচাই ব্যাকএন্ডে (A3)। এখানে কেবল ঘর;
              নাম product_image, আর ফর্মে enctype (উপরে) — নাহলে নীরবে হারাত। --}}
         <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            <h2 class="mb-3 font-semibold">{{ __('inventory::section.image') }}</h2>
+            {{-- ⓘ "ছবি" শিরোনাম নেই — "ছবি বাছুন" লেখাটাই বলে দেয় (মালিক, ১৯ ডিসেম্বর ২০২৬) --}}
+            <h2 class="sr-only">{{ __('inventory::section.image') }}</h2>
 
             {{-- বর্তমান ছবি — storage/app/private-এ, তাই attachment.download রুট
                  দিয়ে (asset() নয়): ওই রুট আগে অনুমতি যাচাই করে, নাহলে URL অনুমান
