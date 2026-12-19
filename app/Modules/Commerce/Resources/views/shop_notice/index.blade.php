@@ -1,4 +1,22 @@
 {{-- ⭐ গ্যাপ ২৩ — দোকানের ঘোষণার পট্টি ([[ShopNoticeController]]) --}}
+@php
+    use App\Modules\Commerce\Support\CommerceRowMenu;
+    use Illuminate\Support\HtmlString;
+
+    $state = fn ($n) => $n->is_active ? __('commerce::shop_notice.active') : __('commerce::shop_notice.ended');
+    $columns = [
+        ['key' => 'shop', 'label' => __('commerce::shop_notice.col.shop'), 'width' => '7rem', 'render' => fn ($n) => $n->storefront?->code],
+        ['key' => 'text', 'label' => __('commerce::shop_notice.col.text'), 'width' => '20rem', 'wrap' => true,
+         'render' => fn ($n) => new HtmlString(e($n->text()).($n->link_url ? ' <span class="block text-xs text-(--color-ink-muted)">'.e($n->link_url).'</span>' : ''))],
+        ['key' => 'starts_at', 'label' => __('commerce::shop_notice.col.from'), 'width' => '10rem', 'render' => fn ($n) => $n->starts_at->format('d M Y H:i')],
+        ['key' => 'ends_at', 'label' => __('commerce::shop_notice.col.until'), 'width' => '10rem', 'render' => fn ($n) => $n->ends_at?->format('d M Y H:i') ?? __('commerce::shop_notice.until_stopped')],
+        ['key' => 'is_active', 'label' => __('commerce::shop_notice.col.state'), 'width' => '7rem', 'render' => $state],
+    ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $rowMenu = fn ($n) => CommerceRowMenu::menu((string) $n->storefront?->code.' · '.$n->starts_at->format('d M Y'), $state($n), null, null, [
+        $canManage && $n->is_active ? ['label' => __('commerce::shop_notice.stop'), 'icon' => 'x', 'tone' => 'danger', 'url' => route('commerce.shop_notice.destroy', $n), 'method' => 'delete'] : null,
+    ]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('commerce::shop_notice.title') }}</x-slot:title>
 
@@ -11,48 +29,16 @@
 
         <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::shop_notice.intro') }}</p>
 
-        <section data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            @if ($rows->isEmpty())
-                <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::shop_notice.none') }}</p>
-            @else
-                <table class="ui-grid">
-                    <thead>
-                        <tr>
-                            <th scope="col">{{ __('commerce::shop_notice.col.shop') }}</th>
-                            <th scope="col">{{ __('commerce::shop_notice.col.text') }}</th>
-                            <th scope="col">{{ __('commerce::shop_notice.col.from') }}</th>
-                            <th scope="col">{{ __('commerce::shop_notice.col.until') }}</th>
-                            <th scope="col">{{ __('commerce::shop_notice.col.state') }}</th>
-                            @if ($canManage)<th scope="col"><span class="sr-only">{{ __('commerce::shop_notice.stop') }}</span></th>@endif
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($rows as $n)
-                            <tr>
-                                <td>{{ $n->storefront?->code }}</td>
-                                <td>{{ $n->text() }}@if ($n->link_url) <span class="block text-xs text-(--color-ink-muted)">{{ $n->link_url }}</span>@endif</td>
-                                <td class="tabular-nums">{{ $n->starts_at->format('d M Y H:i') }}</td>
-                                <td class="tabular-nums">{{ $n->ends_at?->format('d M Y H:i') ?? __('commerce::shop_notice.until_stopped') }}</td>
-                                <td>{{ $n->is_active ? __('commerce::shop_notice.active') : __('commerce::shop_notice.ended') }}</td>
-                                @if ($canManage)
-                                    <td>
-                                        @if ($n->is_active)
-                                            <form method="POST" action="{{ route('commerce.shop_notice.destroy', $n) }}">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="text-sm underline">{{ __('commerce::shop_notice.stop') }}</button>
-                                            </form>
-                                        @endif
-                                    </td>
-                                @endif
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-                {{ $rows->links() }}
-                <x-ui.list-totals :rows="$rows" />
-            @endif
-        </section>
+        <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+        <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::shop_notice.title')" :count="(string) $rows->total()" :columns="$columns" />
+            </form>
+            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::shop_notice.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+            <x-ui.list-totals :rows="$rows" />
+            <x-ui.pager :rows="$rows" />
+        </div>
+        </x-ui.filter-layout>
 
         @if ($canManage && $shops->isNotEmpty())
             <section data-boxed aria-labelledby="notice-form-h" class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
