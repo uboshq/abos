@@ -67,6 +67,8 @@ final class PackagePlanController extends Controller implements HasMiddleware
         $plans = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         $services = $this->serviceOptions();
+        // ⓘ মোট মূল্যমান — নতুন ছকের সারি থেকে; পুরনো/সিড প্যাকেজে (সারির মূল্যমান নেই) সেবার এখনকার দাম × সেশন (CO, ডেমো ২০ ডিসেম্বর ২০২৬)
+        $values = $plans->getCollection()->mapWithKeys(fn (PackagePlan $p) => [(int) $p->id => PlanBuilder::totalValue($this->itemsOf($p, $services))])->all();
 
         return view('beauty::plans.package.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -75,6 +77,7 @@ final class PackagePlanController extends Controller implements HasMiddleware
             'sort' => $sort,
             'sortOptions' => $this->sortLabels(),
             'services' => $services,
+            'values' => $values,
             'filters' => Facets::panel([
                 Facets::pick('status', __('beauty::plan.status'), ['active' => __('beauty::plan.active'), 'inactive' => __('beauty::plan.inactive')]),
                 Facets::branch($this->branchModels(), __('beauty::plan.all_branches')),
@@ -155,21 +158,23 @@ final class PackagePlanController extends Controller implements HasMiddleware
             'record' => $plan,
             'title' => __('beauty::plan.package_history', ['name' => $plan->name_en]),
             'back' => route('beauty.package_plan.show', $plan),
-            'trail' => $this->trail($plan),
+            'trail' => $this->trail($plan, $request),
+            'kind' => 'package',
+            ...$this->trailFilters($request),
         ]);
     }
 
     /** @param list<array<string, mixed>> $items */
     private function form(Request $request, PackagePlan $plan, array $items): View
     {
-        $rows = old('items', $items === [] ? [['type' => PlanBuilder::SERVICE, 'id' => '', 'qty' => '1', 'value' => '']] : $items);
+        $rows = old('items', $items === [] ? [['type' => PlanBuilder::SERVICE, 'id' => '', 'qty' => '1', 'unit' => '']] : $items);
 
         return view('beauty::plans.package.form', [
             'menu' => $this->menu->forUser($request->user()),
             'plan' => $plan,
             'rows' => array_values(array_map(fn ($r) => [
                 'type' => (string) ($r['type'] ?? PlanBuilder::SERVICE), 'id' => (string) ($r['id'] ?? ''),
-                'qty' => (string) ($r['qty'] ?? '1'), 'value' => isset($r['value']) && $r['value'] !== '' ? bcadd((string) $r['value'], '0', 2) : '',
+                'qty' => (string) ($r['qty'] ?? '1'), 'unit' => $this->unitOf($r),
             ], is_array($rows) ? $rows : [])),
             'services' => $this->serviceOptions(),
             'products' => $this->productOptions(),
@@ -223,23 +228,41 @@ final class PackagePlanController extends Controller implements HasMiddleware
     }
 
     /**
+     * সারির একক দাম, পর্দার জন্য — `unit` থাকলে সেটা; আগের ছকে (কেবল মোট `value`) মূল্যমান ÷ সংখ্যা।
+     *
+     * @param  array<string, mixed>  $r
+     */
+    private function unitOf(array $r): string
+    {
+        if (isset($r['unit']) && $r['unit'] !== '' && is_numeric($r['unit'])) {
+            return bcadd((string) $r['unit'], '0', 2);
+        }
+        if (isset($r['value']) && $r['value'] !== '' && is_numeric($r['value'])) {
+            return bcdiv((string) $r['value'], (string) max(1, (int) ($r['qty'] ?? 1)), 2);
+        }
+
+        return '';
+    }
+
+    /**
      * পরিকল্পনার সারি — নতুন ছকের `items`; পুরোনো (কেবল `lines`) হলে সেবার সারি, মূল্যমান সেবার দাম × সেশন।
      *
      * @return list<array{type: string, id: int, qty: int, value: string}>
      */
-    private function itemsOf(PackagePlan $plan): array
+    private function itemsOf(PackagePlan $plan, ?array $prices = null): array
     {
         if (is_array($plan->items) && $plan->items !== []) {
             return array_values($plan->items);
         }
-        $prices = $this->serviceOptions();
+        $prices ??= $this->serviceOptions();
         $out = [];
         foreach ((array) $plan->lines as $key => $qty) {
             if (! ctype_digit((string) $key)) {
                 continue;
             }
-            $out[] = ['type' => PlanBuilder::SERVICE, 'id' => (int) $key, 'qty' => (int) $qty,
-                'value' => bcmul((string) ($prices[(int) $key]['price'] ?? '0'), (string) (int) $qty, 4)];
+            $unit = bcadd((string) ($prices[(int) $key]['price'] ?? '0'), '0', 4);
+            $out[] = ['type' => PlanBuilder::SERVICE, 'id' => (int) $key, 'qty' => (int) $qty, 'unit' => $unit,
+                'value' => bcmul($unit, (string) (int) $qty, 4)];
         }
 
         return $out;

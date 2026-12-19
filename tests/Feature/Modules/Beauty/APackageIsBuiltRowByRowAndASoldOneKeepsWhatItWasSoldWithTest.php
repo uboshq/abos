@@ -65,11 +65,13 @@ final class APackageIsBuiltRowByRowAndASoldOneKeepsWhatItWasSoldWithTest extends
     private function rows(int $count): array
     {
         $rows = [];
-        foreach (array_slice($this->services, 0, $count) as $s) {
-            $rows[] = ['type' => 'service', 'id' => (string) $s->id, 'qty' => '1', 'value' => '1000'];
+        foreach (array_slice($this->services, 0, $count) as $i => $s) {
+            // ⓘ প্রথম সারিতে সংখ্যা ২ — মূল্যমান = ২ × একক দাম (CO, ডেমো ২০ ডিসেম্বর ২০২৬: "Body scrub × 2 দেখায় 3,000")
+            $rows[] = ['type' => 'service', 'id' => (string) $s->id, 'qty' => $i === 0 ? '2' : '1', 'unit' => '1000',
+                'value' => '1000']; // ⛔ পর্দার পাঠানো value-তে ভরসা নেই — সার্ভার নিজে গোনে
         }
         // ⓘ পর্দার শেষ খালি সারি ("— বাছুন —", সংখ্যা ১) — ফেলে দেওয়া হয়, ভুল নয়
-        $rows[] = ['type' => 'service', 'id' => '', 'qty' => '1', 'value' => ''];
+        $rows[] = ['type' => 'service', 'id' => '', 'qty' => '1', 'unit' => ''];
 
         return $rows;
     }
@@ -86,16 +88,24 @@ final class APackageIsBuiltRowByRowAndASoldOneKeepsWhatItWasSoldWithTest extends
         $this->assertCount(12, $plan->items);
         $this->assertCount(12, $plan->lines);
         $this->assertTrue((bool) $plan->is_active);
+        $this->assertSame('2000.0000', $plan->items[0]['value'], 'qty 2 x unit 1000');
+        $this->assertSame('13000.0000', \App\Modules\Beauty\Prepaid\PlanBuilder::totalValue($plan->items));
+        $this->assertSame(13, array_sum($plan->lines));
 
-        $this->get(route('beauty.package_plan.show', $plan))->assertOk()->assertSee('16.6%')->assertSee('Service PLB 12');
+        // ⓘ মোট মূল্যমান ১৩,০০০, দাম ১০,০০০ → সাশ্রয় ২৩.০%
+        $this->get(route('beauty.package_plan.show', $plan))->assertOk()->assertSee(\App\Core\Support\Money::format('13000.0000'))
+            ->assertSee('23.0%')->assertSee('Service PLB 12');
+        $this->get(route('beauty.package_plan.index'))->assertOk()->assertSee('23.0%');
         $this->get(route('beauty.package_plan.index'))->assertOk()->assertSee('Twelve PLB');
 
         $engine = app(PrepaidEngine::class);
         $quote = $engine->quote(Holding::PACKAGE, (int) $plan->id, $this->branch, null, (int) $this->guest->id);
         $soldId = $engine->issue(Holding::PACKAGE, (int) $plan->id, (int) $this->guest->id, $this->branch, $quote['total'], 'bw_test', 1, 'plb:1');
         $sold = Package::query()->findOrFail($soldId);
-        $this->assertSame(12, (int) $sold->units_total);
-        $this->assertCount(12, (array) $sold->unit_values, 'each session carries its own share from the sale day');
+        $this->assertSame(13, (int) $sold->units_total);
+        $this->assertCount(12, (array) $sold->unit_values, 'each row carries its own per-session share from the sale day');
+        // ⓘ ভাগ ঠিক মূল্যমানে: ১০,০০০ × ২,০০০ ÷ ১৩,০০০ ÷ ২ = ৭৬৯.২৩ (প্রতি সেশন)
+        $this->assertSame('769.2300', $sold->unit_values[(string) $this->services[0]->id]);
         $before = ['lines' => $sold->lines, 'unit_values' => $sold->unit_values, 'price' => bcadd((string) $sold->price, '0', 4)];
 
         $this->get(route('beauty.package_plan.edit', $plan))->assertOk()->assertSee('Twelve PLB');
@@ -109,7 +119,7 @@ final class APackageIsBuiltRowByRowAndASoldOneKeepsWhatItWasSoldWithTest extends
         $this->assertSame($before['lines'], $sold->lines, 'the sold package keeps its twelve rows');
         $this->assertSame($before['unit_values'], $sold->unit_values);
         $this->assertSame($before['price'], bcadd((string) $sold->price, '0', 4));
-        $this->assertSame(12, (int) $sold->units_left);
+        $this->assertSame(13, (int) $sold->units_left);
 
         $this->get(route('beauty.package_plan.history', $plan))->assertOk();
         $this->post(route('beauty.package_plan.copy', $plan))->assertSessionHasNoErrors();
@@ -124,10 +134,15 @@ final class APackageIsBuiltRowByRowAndASoldOneKeepsWhatItWasSoldWithTest extends
         $this->post(route('beauty.package_plan.store'), ['name_en' => 'Empty PLB', 'price' => '100', 'items' => $this->rows(0)])
             ->assertSessionHasErrors('items');
         $this->post(route('beauty.package_plan.store'), ['name_en' => 'Bad PLB', 'price' => '100',
-            'items' => [['type' => 'service', 'id' => '999999', 'qty' => '1', 'value' => '10']]])->assertSessionHasErrors('items.0.id');
+            'items' => [['type' => 'service', 'id' => '999999', 'qty' => '1', 'unit' => '10']]])->assertSessionHasErrors('items.0.id');
         $this->assertSame(0, PackagePlan::query()->whereIn('name_en', ['Empty PLB', 'Bad PLB'])->count());
 
         $this->get(route('beauty.prepaid.plans'))->assertRedirect(route('beauty.package_plan.index'));
+
+        // ⓘ পুরনো/সিড প্যাকেজ (কেবল `lines`, সারির মূল্যমান নেই) — তালিকা সেবার এখনকার দাম × সেশন ধরে দেখায় (CO, ডেমো ২০ ডিসেম্বর ২০২৬)
+        PackagePlan::query()->create(['name_en' => 'Old PLB', 'price' => '2700', 'lines' => [(string) $this->services[0]->id => 3], 'is_active' => true]);
+        $this->get(route('beauty.package_plan.index'))->assertOk()->assertSee('Old PLB')
+            ->assertSee(\App\Core\Support\Money::format('3000.0000'))->assertSee('10.0%');
     }
 
     public function test_a_membership_is_built_with_free_rows_and_split_discounts_and_a_member_keeps_the_sale_day_benefits(): void

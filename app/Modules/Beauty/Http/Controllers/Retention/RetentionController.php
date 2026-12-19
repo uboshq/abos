@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Beauty\Http\Controllers\Retention;
 
 use App\Core\Engines\Retention\RetentionEngine;
+use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
+use App\Models\Branch;
 use App\Core\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Models\Review;
@@ -23,18 +27,39 @@ use Illuminate\View\View;
  */
 final class RetentionController extends Controller
 {
+    use SortsLists;
+
     public function __construct(private readonly MenuBuilder $menu) {}
 
     public function reviews(Request $request): View
     {
+        $data = $request->validate(['rating' => ['nullable', 'integer', 'between:1,5'], 'q' => ['nullable', 'string', 'max:100']]);
         $bad = $request->boolean('bad');
-        $base = Review::query()->answered()->when($bad, fn ($q) => $q->where('rating', '<=', Review::BAD_AT_MOST));
-        $rows = (clone $base)->with([])->orderByDesc('answered_at')->paginate(PerPage::of())->withQueryString();
+        $term = trim((string) ($data['q'] ?? ''));
+        $base = Review::query()->answered()->when($bad, fn ($q) => $q->where('rating', '<=', Review::BAD_AT_MOST))
+            ->when(isset($data['rating']), fn ($q) => $q->where('rating', (int) $data['rating']))
+            ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('comment', 'like', '%'.$term.'%')
+                ->orWhereIn('customer_id', \App\Modules\Customer\Models\Customer::query()->where(fn ($c) => $c->where('name_en', 'like', '%'.$term.'%')
+                    ->orWhere('name_bn', 'like', '%'.$term.'%')->orWhere('phone', 'like', '%'.$term.'%'))->select('id'))));
+        $query = (clone $base)->with([]);
+        $sort = $this->applySort($query, $request, [
+            'latest' => fn ($q) => $q->orderByDesc('answered_at')->orderByDesc('id'),
+            'worst' => fn ($q) => $q->orderBy('rating')->orderByDesc('answered_at'),
+            'best' => fn ($q) => $q->orderByDesc('rating')->orderByDesc('answered_at'),
+        ]);
+        $rows = $query->paginate(PerPage::of())->withQueryString();
 
         return view('beauty::retention.reviews', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $rows,
             'bad' => $bad,
+            'q' => $term,
+            'sort' => $sort,
+            'sortOptions' => ['latest' => __('beauty::retention.when'), 'worst' => __('beauty::list.crm.stars').' ↑', 'best' => __('beauty::list.crm.stars').' ↓'],
+            'filters' => Facets::panel([
+                Facets::flag('bad', __('beauty::list.crm.only_bad')),
+                Facets::pick('rating', __('beauty::list.crm.stars'), [5 => '★★★★★', 4 => '★★★★', 3 => '★★★', 2 => '★★', 1 => '★']),
+            ], $request),
             'average' => (clone $base)->avg('rating'),
             'asked' => Review::query()->count(),
             'names' => \App\Modules\Customer\Models\Customer::query()->whereKey($rows->getCollection()->pluck('customer_id')->all())->get()->keyBy('id'),
@@ -46,10 +71,29 @@ final class RetentionController extends Controller
         $band = (int) $request->query('band', (string) LapsedGuests::BANDS[0]);
         $band = in_array($band, LapsedGuests::BANDS, true) ? $band : LapsedGuests::BANDS[0];
 
+        // ⭐ ABOS তালিকার ছাঁচ — শাখার ছাঁকনি, নাম/ফোন খোঁজা, সাজানো (CO ২০ ডিসেম্বর ২০২৬)
+        $data = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'branch_id' => ['nullable', 'integer']]);
+        $term = trim((string) ($data['q'] ?? ''));
+        $query = $lapsed->query($band)
+            ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('customers.name_en', 'like', '%'.$term.'%')
+                ->orWhere('customers.name_bn', 'like', '%'.$term.'%')->orWhere('customers.phone', 'like', '%'.$term.'%')))
+            ->when(isset($data['branch_id']), fn ($q) => $q->where('customers.branch_id', (int) $data['branch_id']));
+        $sort = $this->applySort($query, $request, [
+            'oldest' => fn ($q) => $q->reorder()->orderBy('last_visit')->orderBy('customers.id'),
+            'recent' => fn ($q) => $q->reorder()->orderByDesc('last_visit')->orderBy('customers.id'),
+            'name' => fn ($q) => $q->reorder()->orderBy('customers.name_en')->orderBy('customers.id'),
+        ]);
+
         return view('beauty::retention.lapsed', [
             'menu' => $this->menu->forUser($request->user()),
             'band' => $band,
-            'rows' => $lapsed->query($band)->paginate(PerPage::of())->withQueryString(),
+            'rows' => $query->paginate(PerPage::of())->withQueryString(),
+            'q' => $term,
+            'sort' => $sort,
+            'sortOptions' => ['oldest' => __('beauty::retention.last_visit').' ↑', 'recent' => __('beauty::retention.last_visit').' ↓', 'name' => __('beauty::guest.name')],
+            'filters' => Facets::panel([
+                Facets::branch(Branch::query()->where('company_id', CompanyContext::id())->orderBy('name_en')->get(), __('beauty::list.crm.all_branches')),
+            ], $request),
         ]);
     }
 

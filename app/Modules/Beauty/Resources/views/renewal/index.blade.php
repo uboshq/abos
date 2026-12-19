@@ -1,4 +1,27 @@
-{{-- ⭐ বিউটি — সদস্যপদের নবায়ন, ডেস্কের তালিকা ([[\App\Modules\Beauty\Http\Controllers\RenewalController]]): বাকি, grace-এ, থেমে গেছে --}}
+{{-- ⭐ বিউটি — সদস্যপদের নবায়ন, ডেস্কের তালিকা ([[\App\Modules\Beauty\Http\Controllers\RenewalController]]): বাকি, grace-এ, থেমে গেছে.
+     ⓘ ABOS তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬): ডানে ছাঁকনি, টুলবার, ⋮ মেনু (লিংক পাঠানো মেনুতে), পাতা, সর্বমোট। --}}
+@php
+    use App\Core\Support\Money;
+    use App\Modules\Beauty\Services\MembershipRenewals;
+
+    $mayAsk = in_array($tab, [MembershipRenewals::DUE, MembershipRenewals::GRACE], true);
+    $columns = [
+        ['key' => 'sl', 'label' => __('core.table.serial'), 'width' => '4rem', 'numeric' => true, 'render' => fn ($r, $i) => $rows->firstItem() + $i],
+        ['key' => 'customer', 'label' => __('beauty::renewal.customer'), 'width' => '14rem',
+            'render' => fn ($r) => $r['customer_key'] !== null
+                ? new \Illuminate\Support\HtmlString('<a href="'.e(route('beauty.customer.show', $r['customer_key'])).'" class="text-(--color-link) hover:underline">'.e($r['customer']).'</a>')
+                : $r['customer']],
+        ['key' => 'phone', 'label' => __('beauty::renewal.phone'), 'width' => '9rem'],
+        ['key' => 'plan', 'label' => __('beauty::renewal.plan'), 'width' => '12rem'],
+        ['key' => 'ends_on', 'label' => __('beauty::renewal.ends_on'), 'width' => '8rem', 'render' => fn ($r) => $r['ends_on']->format('d/m/Y')],
+        ['key' => 'price', 'label' => __('beauty::renewal.price'), 'numeric' => true, 'width' => '9rem', 'total' => 'money',
+            'raw' => fn ($r) => (string) $r['price'], 'render' => fn ($r) => Money::format((string) $r['price'])],
+        ['key' => 'asked', 'label' => __('beauty::renewal.asked_col'), 'width' => '12rem', 'wrap' => true,
+            'render' => fn ($r) => $r['problem'] !== null
+                ? new \Illuminate\Support\HtmlString('<span class="text-(--color-danger)" data-renewal-problem>'.e($r['problem']).'</span>')
+                : ($r['asked_at'] !== null ? $r['asked_at']->format('d/m/Y').' · '.__($r['link_open'] ? 'beauty::renewal.link_open' : 'beauty::renewal.link_closed') : '—')],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::renewal.title') }}</x-slot:title>
 
@@ -7,70 +30,37 @@
     <x-ui.errors />
     @if (! $auto) <p class="mb-3 text-sm text-(--color-ink-muted)" data-renewal-auto-off>{{ __('beauty::renewal.auto_off') }}</p> @endif
 
-    <div class="print-hide mb-3 flex flex-wrap items-center gap-2">
-        <nav class="flex flex-wrap gap-2" aria-label="{{ __('beauty::renewal.title') }}">
-            @foreach (\App\Modules\Beauty\Http\Controllers\RenewalController::TABS as $t)
-                <x-ui.button :href="route('beauty.renewal.index', ['tab' => $t])" :tone="$t === $tab ? 'primary' : 'secondary'">{{ __('beauty::renewal.tab.'.$t) }}</x-ui.button>
-            @endforeach
-        </nav>
-        <x-ui.print-view-button />
-    </div>
+    <nav class="print-hide mb-3 flex flex-wrap gap-2" aria-label="{{ __('beauty::renewal.title') }}">
+        @foreach (\App\Modules\Beauty\Http\Controllers\RenewalController::TABS as $t)
+            <x-ui.button :href="route('beauty.renewal.index', ['tab' => $t])" :tone="$t === $tab ? 'primary' : 'secondary'">{{ __('beauty::renewal.tab.'.$t) }}</x-ui.button>
+        @endforeach
+    </nav>
 
-    <section data-boxed data-renewal-list="{{ $tab }}" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
-        @if ($rows === [])
-            <x-ui.empty-state :message="__('beauty::renewal.none')" />
-        @else
-            <table class="ui-list w-full">
-                <thead><tr>
-                    <th scope="col" class="text-left">{{ __('beauty::renewal.customer') }}</th>
-                    <th scope="col" class="text-left">{{ __('beauty::renewal.phone') }}</th>
-                    <th scope="col" class="text-left">{{ __('beauty::renewal.plan') }}</th>
-                    <th scope="col" class="text-left">{{ __('beauty::renewal.ends_on') }}</th>
-                    <th scope="col" class="text-right">{{ __('beauty::renewal.price') }}</th>
-                    <th scope="col" class="text-left">{{ __('beauty::renewal.asked_col') }}</th>
-                    <th scope="col" class="print-hide text-left"><span class="sr-only">{{ __('beauty::renewal.action') }}</span></th>
-                </tr></thead>
-                <tbody>
-                    @foreach ($rows as $r)
-                        <tr data-renewal-row="{{ $r['public_id'] }}">
-                            <td>
-                                @if ($r['customer_key'] !== null)
-                                    <a href="{{ route('beauty.customer.show', $r['customer_key']) }}" class="text-(--color-link) hover:underline">{{ $r['customer'] }}</a>
-                                @else
-                                    {{ $r['customer'] }}
-                                @endif
-                            </td>
-                            <td class="font-mono">{{ $r['phone'] }}</td>
-                            <td>{{ $r['plan'] }}</td>
-                            <td class="tabular-nums">{{ $r['ends_on']->format('d/m/Y') }}</td>
-                            <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($r['price']) }}</td>
-                            <td>
-                                @if ($r['problem'] !== null)
-                                    <span class="text-(--color-danger)" data-renewal-problem>{{ $r['problem'] }}</span>
-                                @elseif ($r['asked_at'] !== null)
-                                    {{ $r['asked_at']->format('d/m/Y') }} · {{ __($r['link_open'] ? 'beauty::renewal.link_open' : 'beauty::renewal.link_closed') }}
-                                @else
-                                    —
-                                @endif
-                            </td>
-                            <td class="print-hide">
-                                @if (in_array($tab, [\App\Modules\Beauty\Services\MembershipRenewals::DUE, \App\Modules\Beauty\Services\MembershipRenewals::GRACE], true) && $r['asked_at'] === null)
-                                    <form method="POST" action="{{ route('beauty.renewal.ask', $r['public_id']) }}" data-renewal-ask>
-                                        @csrf
-                                        <x-ui.button type="submit" tone="secondary" icon="send">{{ __('beauty::renewal.send_link') }}</x-ui.button>
-                                    </form>
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-                <tfoot><tr class="font-semibold">
-                    <td colspan="4">{{ __('beauty::renewal.total') }}</td>
-                    <td class="text-right tabular-nums" data-renewal-total>{{ \App\Core\Support\Money::format($total) }}</td>
-                    <td colspan="2"></td>
-                </tr></tfoot>
-            </table>
-            <x-ui.list-totals :rows="count($rows)" :totals="[['label' => __('beauty::renewal.price'), 'value' => \App\Core\Support\Money::format($total)]]" />
-        @endif
-    </section>
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::renewal.title')">
+    <div data-boxed data-renewal-list="{{ $tab }}" class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <input type="hidden" name="tab" value="{{ $tab }}">
+            <x-ui.toolbar :title="__('beauty::renewal.tab.'.$tab)"
+                :count="trans_choice('beauty::list.crm.rows', $rows->total(), ['count' => $rows->total()])"
+                :columns="$columns"
+                :search-placeholder="__('beauty::list.crm.search')"
+                :sort="$sortOptions"
+                :facets="$filters"
+                view />
+        </form>
+
+        <x-ui.table
+            :row-menu="fn ($r) => view('beauty::renewal.partials.row-menu', ['r' => $r, 'mayAsk' => $mayAsk])"
+            :row-attributes="fn ($r) => ['data-renewal-row' => $r['public_id']]"
+            :grand="$grand"
+            :empty="$q !== '' ? __('core.empty.no_results') : __('beauty::renewal.none')"
+            :rows="$rows"
+            :compact="\App\Core\Support\Ui::compact()"
+            :grid="request('view') === 'grid'"
+            :columns="$columns" />
+
+        <x-ui.pager :rows="$rows" />
+        <x-ui.list-totals :rows="$rows" :grand="$grand" :columns="$columns" />
+    </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

@@ -76,11 +76,11 @@
                                     <input type="number" :id="rowId(i, 'qty')" :name="field(i, 'qty')" x-model="line.qty" min="1" max="999" step="1"
                                            aria-label="{{ __('beauty::plan.line.qty') }}" class="{{ $cell }} w-24 text-end">
                                 </td>
-                                <td class="num text-end text-(--color-ink-muted)" data-label="{{ __('beauty::plan.line.unit') }}" x-text="unitPrice(line)"></td>
-                                <td data-label="{{ __('beauty::plan.line.value') }}">
-                                    <input type="number" :id="rowId(i, 'value')" :name="field(i, 'value')" x-model="line.value" min="0" step="0.01"
-                                           aria-label="{{ __('beauty::plan.line.value') }}" class="{{ $cell }} w-32 text-end">
+                                <td data-label="{{ __('beauty::plan.line.unit') }}">
+                                    <input type="number" :id="rowId(i, 'unit')" :name="field(i, 'unit')" x-model="line.unit" min="0" step="0.01"
+                                           aria-label="{{ __('beauty::plan.line.unit') }}" class="{{ $cell }} w-32 text-end">
                                 </td>
+                                <td class="num text-end font-medium" data-label="{{ __('beauty::plan.line.value') }}" data-line-value x-text="lineValue(line)"></td>
                                 <td class="text-end">
                                     <button type="button" x-on:click="remove(line)" aria-label="{{ __('beauty::plan.line.remove') }}" data-remove-row
                                             class="grid size-8 place-items-center rounded-(--radius-field) text-(--color-ink-muted) hover:bg-(--color-surface-hover) hover:text-(--color-danger)">
