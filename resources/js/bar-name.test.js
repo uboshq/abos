@@ -28,6 +28,8 @@ describe('company name in the top bar', () => {
         expect(maxForBar(64)).toBe(54)
         expect(maxForBar(100)).toBe(85)
         expect(maxForBar(0)).toBe(40)
+        expect(maxForBar(100, 'নকশী মোবাইল কর্নার')).toBe(80)
+        expect(maxForBar(100, 'MR. GADGET CITY')).toBe(85)
     })
 
     it('finds fonts by every word in any order', () => {

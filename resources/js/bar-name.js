@@ -27,11 +27,13 @@ export function fitSize (measure, available, max, min = 12) {
 }
 
 /** বারের উচ্চতা থেকে নামের সবচেয়ে বড় মাপ — উচ্চতার ৮৫% (মালিক, ২০ ডিসেম্বর ২০২৬: "টপ বারের উচ্চতার ৮৫% বড়") */
-export function maxForBar (barHeight) {
+export function maxForBar (barHeight, text = '') {
     const h = Number(barHeight) || 0
     if (h <= 0) return 40
+    // ⭐ বাংলা নাম ৮০%, ইংরেজি ৮৫% — বাংলার মাত্রা আর কার-চিহ্ন উপরে-নিচে বেরোয়, ৮৫%-এ মাথা কাটা পড়ত (মালিক, ২০ ডিসেম্বর ২০২৬)
+    const share = /[\u0980-\u09FF]/.test(String(text ?? '')) ? 0.80 : 0.85
 
-    return Math.round(h * 0.85)
+    return Math.round(h * share)
 }
 
 /** খোঁজা — প্রতিটা শব্দ নামে থাকতে হবে, বড়-ছোট হরফ নির্বিশেষে */
@@ -172,7 +174,7 @@ export function fitBarName (root = document) {
     const bar = name?.closest('header[data-topbar]')
     if (! name || ! box || ! bar) return
 
-    fitName(name, maxForBar(bar.clientHeight))
+    fitName(name, maxForBar(bar.clientHeight, name.textContent))
 }
 
 /**
@@ -318,7 +320,7 @@ export function barNameSettings () {
             const name = this.$refs.previewName
             const box = this.$refs.preview
             if (! name || ! box || typeof name.scrollWidth !== 'number') return
-            const run = () => fitName(name, maxForBar(box.clientHeight))
+            const run = () => fitName(name, maxForBar(box.clientHeight, name.textContent))
             run()
             const row = this.font === '' ? null : this.$root.querySelector('[data-font-row][data-value="' + this.font + '"]')
             if (row?.dataset.family && document.fonts?.load) {
