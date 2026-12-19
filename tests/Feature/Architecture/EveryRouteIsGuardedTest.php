@@ -54,9 +54,6 @@ class EveryRouteIsGuardedTest extends TestCase
         //   চাবির কাজের তালিকার (scopes) বাইরে 403, কেবল চাবির কোম্পানি; প্রতিটা ডাক si_api_calls-এ লেখা, throttle 120/মিনিট
         // ⭐ ডিপোর মজুদ (পরিকল্পনার গ-৫; নমুনা v6 পর্দা ২৭ "POST মজুদ", মালিক ৭ ডিসেম্বর ২০২৬)
         // ⭐ ডিপোর সম্মতি (নমুনা v6-এর পর্দা ২৪, মালিক ৭ ডিসেম্বর ২০২৬) — খোলেন ডিপোর মালিক, এই কোম্পানিতে যাঁর লগইন নেই
-        'sales_intel.consent.show' => 'ডিপোর মালিক দেখেন কোন কোম্পানি কী তথ্য চাইছে — চাবি ৪৮ অক্ষরের টোকেন (ডাটাবেজে কেবল sha256, রুটে আকার বাঁধা); '
-            .'অজানা টোকেনে 404; খুললে কিছু বদলায় না; throttle 30/মিনিট (TheDepotSaysYesBeforeItsDataFlowsTest)',
-        'sales_intel.consent.answer' => 'একই টোকেনে কেবল ঐ একটা চাবির সম্মতি বদলায় — "হ্যাঁ" (নাম, ফোন, টিক) বা বন্ধ; আর কিছু নয় (TheDepotSaysYesBeforeItsDataFlowsTest)',
         // ⭐ সার্ভিস S5 — গ্রাহকের মেরামতের অবস্থা পাতা (RepairDesk/RepairShopr-এর status portal); throttle:20,1; সার্ভিস বন্ধে ৪০৪
         // ⭐ সার্ভিসের ফাঁক ৯৩ — গ্রাহকের নিজের পাতা; সেটিং `service.portal.enabled` বন্ধে ৪০৪ (TheCustomerSeesAllTheirJobsTest)
         // ⭐ সার্ভিসের ফাঁক ১০৫ — অপেক্ষার ঘরের টিভি (TheReportShowsWhatWasQuotedButNotUsedTest)

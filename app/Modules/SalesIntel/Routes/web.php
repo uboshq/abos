@@ -154,7 +154,8 @@ Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->grou
  * ⓘ খোলেন ডিপোর মালিক — তাঁর এই কোম্পানিতে লগইন নেই আর লাগবেও না। চাবি = ৪৮ অক্ষরের টোকেন (ডাটাবেজে কেবল sha256),
  *   রুটেই আকার বাঁধা; GET কেবল দেখায়, POST কেবল ঐ একটা চাবির সম্মতি বদলায় ("হ্যাঁ" বা বন্ধ) — আর কিছু নয়।
  */
-Route::prefix('sales-intel/consent')->middleware('throttle:30,1,si-consent')->group(function () {
+// ⓘ 20 Dec 2026 — TokenDoor (DepotConsentDoor): চাবি মিলল, কোম্পানি খোলা, Sales Intel চালু ও লাইসেন্সে; না হলে ৪০৪
+Route::prefix('sales-intel/consent')->middleware(['throttle:30,1,si-consent', \App\Http\Middleware\TokenDoor::for(\App\Modules\SalesIntel\TokenDoors\DepotConsentDoor::class)])->group(function () {
     Route::get('/{token}', [\App\Modules\SalesIntel\Http\Controllers\Connect\ConsentController::class, 'show'])
         ->where('token', '[A-Za-z0-9]{48}')->name('consent.show');
     Route::post('/{token}', [\App\Modules\SalesIntel\Http\Controllers\Connect\ConsentController::class, 'answer'])
