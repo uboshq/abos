@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Demo;
 
+use App\Core\Contracts\CustomerByPhone;
 use App\Core\Engines\Approval\HeldForApproval;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
@@ -287,7 +288,13 @@ final class ServiceDemoSeeder
         $warehouse = Warehouse::query()->withoutGlobalScopes(['user-warehouse', Warehouse::VIEWED_BRANCH])->where('branch_id', $job->branch_id)
             ->where('is_active', true)->orderByDesc('is_default')->orderBy('id')->first();
         if ($warehouse !== null) {
-            app(JobBilling::class)->bill($job, (int) $warehouse->id);
+            // ⓘ the bill carries the job's own customer, opened by phone as the counter would - on the walk-in customer (limit 0) the
+            //   parked bill held his credit and stopped the file's cash sales to him (Tab2, mgo run 2, 20 Dec 2026)
+            $customerId = app(CustomerByPhone::class)->forPhone((int) CompanyContext::id(), (string) $job->customer_phone, (string) $job->customer_name,
+                (int) $job->branch_id);
+            Customer::query()->whereKey($customerId)->where('credit_limit', '<', '5000')->update(['credit_limit' => '5000']);
+            $job->forceFill(['customer_id' => $customerId])->save();
+            app(JobBilling::class)->bill($job->fresh(), (int) $warehouse->id);
         }
     }
 }

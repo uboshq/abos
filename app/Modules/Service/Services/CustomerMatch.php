@@ -25,7 +25,9 @@ final class CustomerMatch
 
         $tail = substr($phone, -10);
         $hits = Customer::query()
-            ->when($job->branch_id !== null, fn ($q) => $q->where('branch_id', $job->branch_id))
+            // ⓘ the job's branch, or a customer of the whole company (branch empty) - before 20 Dec 2026 such a customer never
+            //   matched and the bill went to the walk-in customer
+            ->when($job->branch_id !== null, fn ($q) => $q->where(fn ($w) => $w->where('branch_id', $job->branch_id)->orWhereNull('branch_id')))
             ->where('phone', 'like', '%'.$tail)
             ->limit(5)->get(['id', 'phone'])
             ->filter(fn (Customer $c) => PartyMessages::phone($c->phone) === $phone);
