@@ -56,9 +56,9 @@
             <h2 class="mb-2 font-semibold">{{ __('beauty::academy.enrol') }}</h2>
             <form method="POST" action="{{ route('beauty.academy.enrol', ['batch' => $batch->public_id]) }}" class="grid gap-3 sm:grid-cols-4">
                 @csrf
-                <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.student') }}</span><input name="name" required maxlength="120" value="{{ old('name') }}" class="{{ $field }}"></label>
-                <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.phone') }}</span><input name="phone" maxlength="30" inputmode="tel" value="{{ old('phone') }}" class="{{ $field }}"></label>
-                <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.discount') }}</span><input name="discount" inputmode="decimal" value="{{ old('discount') }}" class="{{ $field }}"></label>
+                <x-ui.field name="name" required maxlength="120" :value="old('name')" :label="__('beauty::academy.f.student')" />
+                <x-ui.field name="phone" maxlength="30" inputmode="tel" :value="old('phone')" :label="__('beauty::academy.f.phone')" />
+                <x-ui.field name="discount" inputmode="decimal" :value="old('discount')" :label="__('beauty::academy.f.discount')" />
                 <div class="flex items-end"><x-ui.button type="submit" tone="primary">{{ __('beauty::academy.enrol') }}</x-ui.button></div>
             </form>
         </section>
@@ -69,7 +69,7 @@
             <h2 class="mb-2 font-semibold">{{ __('beauty::academy.attendance') }}</h2>
             <form method="POST" action="{{ route('beauty.academy.attendance', ['batch' => $batch->public_id]) }}" class="flex flex-col gap-2">
                 @csrf
-                <label class="flex max-w-xs flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.date') }}</span><input type="date" name="date" required value="{{ old('date', $today) }}" class="{{ $field }}"></label>
+                <x-ui.field type="date" name="date" required :value="old('date', $today)" :label="__('beauty::academy.f.date')" />
                 <div class="flex flex-wrap gap-4">
                     @foreach ($active as $e)
                         <label class="flex items-center gap-2"><input type="checkbox" name="present[]" value="{{ $e->id }}" checked> {{ $e->student?->name }}</label>

@@ -56,11 +56,11 @@
                 :options="collect(\App\Modules\Beauty\Models\ShopFloor\Incident::KINDS)->mapWithKeys(fn ($k) => [$k => __('beauty::shopfloor.incident_kinds.'.$k)])->all()" />
             <x-ui.select name="severity" :label="__('beauty::shopfloor.f.severity')" :selected="old('severity', 'low')" required
                 :options="collect(\App\Modules\Beauty\Models\ShopFloor\Incident::SEVERITIES)->mapWithKeys(fn ($k) => [$k => __('beauty::shopfloor.severities.'.$k)])->all()" />
-            <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::shopfloor.f.occurred_at') }}</span><input type="datetime-local" name="occurred_at" required value="{{ old('occurred_at') }}" class="{{ $field }}"></label>
+            <x-ui.field type="datetime-local" name="occurred_at" required :value="old('occurred_at')" :label="__('beauty::shopfloor.f.occurred_at')" />
             <x-ui.select name="professional_id" :label="__('beauty::shopfloor.f.professional')" :options="$professionals" :selected="old('professional_id')" placeholder="—" />
-            <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::shopfloor.f.customer_id') }}</span><input type="number" name="customer_id" min="1" value="{{ old('customer_id') }}" class="{{ $field }}"></label>
-            <label class="flex flex-col gap-1 sm:col-span-3"><span class="font-medium">{{ __('beauty::shopfloor.f.summary') }}</span><textarea name="summary" required rows="3" maxlength="500" class="{{ $field }}">{{ old('summary') }}</textarea></label>
-            <label class="flex flex-col gap-1 sm:col-span-3"><span class="font-medium">{{ __('beauty::shopfloor.f.action_taken') }}</span><textarea name="action_taken" rows="2" maxlength="500" class="{{ $field }}">{{ old('action_taken') }}</textarea></label>
+            <x-ui.field type="number" name="customer_id" min="1" :value="old('customer_id')" :label="__('beauty::shopfloor.f.customer_id')" />
+            <label for="summary" class="flex flex-col gap-1 sm:col-span-3"><span class="font-medium">{{ __('beauty::shopfloor.f.summary') }}</span><textarea id="summary" name="summary" required rows="3" maxlength="500" class="{{ $field }}">{{ old('summary') }}</textarea></label>
+            <label for="action-taken" class="flex flex-col gap-1 sm:col-span-3"><span class="font-medium">{{ __('beauty::shopfloor.f.action_taken') }}</span><textarea id="action-taken" name="action_taken" rows="2" maxlength="500" class="{{ $field }}">{{ old('action_taken') }}</textarea></label>
             <div class="sm:col-span-3"><x-ui.button type="submit" tone="primary">{{ __('beauty::shopfloor.report') }}</x-ui.button></div>
         </form>
     </section>

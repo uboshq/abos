@@ -24,8 +24,8 @@
             <p class="p-4 text-sm text-(--color-ink-muted)">{{ __('beauty::rota.empty') }}</p>
         @else
             {{-- ⓘ সপ্তাহের ছক (কর্মী × দিন), তালিকা নয় — প্রতিটা ঘর নিজেই কাজ: চাপলে নিচের ফর্মে সেই কর্মী আর দিন বসে --}}
-            <div role="table" aria-label="{{ __('beauty::rota.title') }}" class="grid min-w-[56rem] text-sm"
-                 style="grid-template-columns: minmax(10rem, 1.4fr) repeat({{ count($grid['days']) }}, minmax(6rem, 1fr)) 5rem">
+            {{-- ⓘ সপ্তাহ সোম থেকে রবি, সবসময় ৭ দিন — কলামের মাপ থিমের ক্লাসে, inline style নয় --}}
+            <div role="table" aria-label="{{ __('beauty::rota.title') }}" class="grid min-w-[56rem] grid-cols-[minmax(10rem,1.4fr)_repeat(7,minmax(6rem,1fr))_5rem] text-sm">
                 <div role="row" class="contents">
                     <div role="columnheader" class="border-b border-(--color-border) px-3 py-2 text-start font-medium">{{ __('beauty::rota.f.professional') }}</div>
                     @foreach ($grid['days'] as $d)
@@ -69,10 +69,10 @@
                 @csrf
                 <x-ui.select name="professional_id" :label="__('beauty::rota.f.professional')" :options="$professionals" :selected="old('professional_id', $pick)" required />
                 <x-ui.select name="branch_id" :label="__('beauty::rota.f.branch')" :options="$branches" :selected="old('branch_id', $branchId)" required />
-                <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::rota.f.date') }}</span><input type="date" name="date" required value="{{ old('date', $day) }}" class="{{ $field }}"></label>
-                <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::rota.f.start') }}</span><input type="time" name="start" required value="{{ old('start', '10:00') }}" class="{{ $field }}"></label>
-                <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::rota.f.end') }}</span><input type="time" name="end" required value="{{ old('end', '20:00') }}" class="{{ $field }}"></label>
-                <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::rota.f.breaks') }}</span><input name="breaks" maxlength="200" value="{{ old('breaks') }}" class="{{ $field }}"><span class="text-xs text-(--color-ink-muted)">{{ __('beauty::rota.h.breaks') }}</span></label>
+                <x-ui.field type="date" name="date" required :value="old('date', $day)" :label="__('beauty::rota.f.date')" />
+                <x-ui.field type="time" name="start" required :value="old('start', '10:00')" :label="__('beauty::rota.f.start')" />
+                <x-ui.field type="time" name="end" required :value="old('end', '20:00')" :label="__('beauty::rota.f.end')" />
+                <x-ui.field name="breaks" maxlength="200" :value="old('breaks')" :label="__('beauty::rota.f.breaks')" :hint="__('beauty::rota.h.breaks')" />
                 <p class="text-xs text-(--color-ink-muted) sm:col-span-3">{{ __('beauty::rota.h.transfer') }}</p>
                 <div class="flex flex-wrap gap-2 sm:col-span-3">
                     <x-ui.button type="submit" tone="primary">{{ __('beauty::rota.save') }}</x-ui.button>

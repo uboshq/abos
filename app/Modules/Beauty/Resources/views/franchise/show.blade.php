@@ -35,7 +35,9 @@
 @endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $agreement->document_no }}</x-slot:title>
-    <x-ui.page-header :title="$agreement->document_no.' — '.($agreement->franchisee?->name_bn ?: $agreement->franchisee?->name_en)"
+    @php($lastRun = $runs->sortByDesc('period')->first())
+    <x-ui.page-header :more="\App\Modules\Beauty\Support\BeautyRowMenu::agreementMore($agreement, $lastRun)"
+        :title="$agreement->document_no.' — '.($agreement->franchisee?->name_bn ?: $agreement->franchisee?->name_en)"
         :subtitle="__('beauty::franchise.type.'.$agreement->type).' · '.__('beauty::franchise.state.'.$agreement->state)" />
 
     @if ($clashes !== [])

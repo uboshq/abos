@@ -8,19 +8,19 @@
 <form method="POST" action="{{ $plan ? route('beauty.commission.plans.update', ['plan' => $plan->id]) : route('beauty.commission.plans.store') }}"
       class="grid gap-3 sm:grid-cols-3" data-commission-plan-form>
     @csrf
-    <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::commission.f.name') }}</span><input name="name" required maxlength="120" value="{{ $plan?->name }}" class="{{ $field }}"></label>
+    <x-ui.field name="name" required maxlength="120" :value="$plan?->name" :label="__('beauty::commission.f.name')" />
     <x-ui.select name="service_type" :label="__('beauty::commission.f.service')" :options="$types" :selected="$r['service']['type'] ?? 'percent'" />
-    <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::commission.f.value') }}</span><input name="service_value" inputmode="decimal" value="{{ $r['service']['value'] ?? '' }}" class="{{ $field }}"></label>
+    <x-ui.field name="service_value" inputmode="decimal" :value="$r['service']['value'] ?? ''" :label="__('beauty::commission.f.value')" />
     <x-ui.select name="product_type" :label="__('beauty::commission.f.product')" :options="$types" :selected="$r['product']['type'] ?? 'percent'" />
-    <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::commission.f.value') }}</span><input name="product_value" inputmode="decimal" value="{{ $r['product']['value'] ?? '' }}" class="{{ $field }}"></label>
-    <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::commission.f.rebook_bonus') }}</span><input name="rebook_bonus" inputmode="decimal" value="{{ $r['rebook_bonus'] ?? '' }}" class="{{ $field }}"></label>
-    <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::commission.f.target_amount') }}</span><input name="target_amount" inputmode="decimal" value="{{ $r['target']['amount'] ?? '' }}" class="{{ $field }}"></label>
-    <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::commission.f.target_bonus') }}</span><input name="target_bonus" inputmode="decimal" value="{{ $r['target']['bonus'] ?? '' }}" class="{{ $field }}"></label>
-    <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::commission.f.tiers') }}</span><textarea name="tiers" rows="2" maxlength="500" class="{{ $field }}">{{ $tiers }}</textarea><span class="text-xs text-(--color-ink-muted)">{{ __('beauty::commission.h.tiers') }}</span></label>
+    <x-ui.field name="product_value" inputmode="decimal" :value="$r['product']['value'] ?? ''" :label="__('beauty::commission.f.value')" />
+    <x-ui.field name="rebook_bonus" inputmode="decimal" :value="$r['rebook_bonus'] ?? ''" :label="__('beauty::commission.f.rebook_bonus')" />
+    <x-ui.field name="target_amount" inputmode="decimal" :value="$r['target']['amount'] ?? ''" :label="__('beauty::commission.f.target_amount')" />
+    <x-ui.field name="target_bonus" inputmode="decimal" :value="$r['target']['bonus'] ?? ''" :label="__('beauty::commission.f.target_bonus')" />
+    <label for="tiers-{{ $plan?->id ?? 'new' }}" class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::commission.f.tiers') }}</span><textarea id="tiers-{{ $plan?->id ?? 'new' }}" name="tiers" rows="2" maxlength="500" class="{{ $field }}">{{ $tiers }}</textarea><span class="text-xs text-(--color-ink-muted)">{{ __('beauty::commission.h.tiers') }}</span></label>
     <label class="flex items-center gap-2"><input type="checkbox" name="material_on" value="1" @checked(! empty($r['material']['on']))> <span>{{ __('beauty::commission.f.material') }}</span></label>
     <x-ui.select name="material_mode" :label="__('beauty::commission.f.material_mode')" :selected="$r['material']['mode'] ?? 'recipe'"
         :options="['recipe' => __('beauty::commission.mode.recipe'), 'fixed' => __('beauty::commission.mode.fixed')]" />
-    <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::commission.f.value') }}</span><input name="material_value" inputmode="decimal" value="{{ $r['material']['value'] ?? '' }}" class="{{ $field }}"><span class="text-xs text-(--color-ink-muted)">{{ __('beauty::commission.h.material') }}</span></label>
+    <x-ui.field name="material_value" inputmode="decimal" :value="$r['material']['value'] ?? ''" :label="__('beauty::commission.f.value')" :hint="__('beauty::commission.h.material')" />
     @if ($plan)
         <label class="flex items-center gap-2"><input type="checkbox" name="active" value="1" @checked($plan->active)> <span>{{ __('beauty::commission.active') }}</span></label>
     @endif

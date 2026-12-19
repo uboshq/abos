@@ -29,8 +29,8 @@
             @endforeach
         </ol>
         <x-ui.list-totals :rows="count((array) $checklist->items)" />
-        <label class="mt-3 flex max-w-xl flex-col gap-1"><span class="font-medium">{{ __('beauty::franchise.insp.f.note') }}</span>
-            <textarea name="note" rows="3" maxlength="500" class="{{ $field }}">{{ old('note') }}</textarea></label>
-        <div class="mt-3"><x-ui.button type="submit" tone="primary">{{ __('beauty::franchise.insp.save') }}</x-ui.button></div>
+        <label for="note" class="mt-3 flex max-w-xl flex-col gap-1"><span class="font-medium">{{ __('beauty::franchise.insp.f.note') }}</span>
+            <textarea id="note" name="note" rows="3" maxlength="500" class="{{ $field }}">{{ old('note') }}</textarea></label>
+        <x-ui.form-actions :cancel="route('beauty.franchise.inspections')" :save="__('beauty::franchise.insp.save')" />
     </form>
 </x-layouts.app>

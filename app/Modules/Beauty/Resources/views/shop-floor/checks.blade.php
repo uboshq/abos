@@ -48,7 +48,9 @@
                         @foreach ((array) $list->items as $i => $item)
                             <li class="flex flex-wrap items-center gap-3">
                                 <label class="flex min-w-60 flex-1 items-center gap-2"><input type="checkbox" name="done[{{ $i }}]" value="1"> <span>{{ $item }}</span></label>
-                                <input name="note[{{ $i }}]" maxlength="200" aria-label="{{ __('beauty::shopfloor.note') }} — {{ $item }}" placeholder="{{ __('beauty::shopfloor.note') }}" class="{{ $field }} max-w-xs">
+                                <div class="w-full max-w-xs [&_label]:sr-only">
+                                    <x-ui.field :id="'note-'.$list->public_id.'-'.$i" :name="'note['.$i.']'" maxlength="200" :placeholder="__('beauty::shopfloor.note')" :label="__('beauty::shopfloor.note').' — '.$item" />
+                                </div>
                             </li>
                         @endforeach
                     </ul>

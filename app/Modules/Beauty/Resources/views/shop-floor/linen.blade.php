@@ -53,8 +53,8 @@
                 <x-ui.select name="item_id" :label="__('beauty::linen.f.item')" :options="$active->pluck('name', 'id')->all()" :selected="old('item_id', request('item'))" required />
                 <x-ui.select name="kind" :label="__('beauty::linen.f.kind')" :selected="old('kind', request('kind', 'use'))" required
                     :options="collect(array_keys(\App\Modules\Beauty\Linen\LinenBook::EFFECT))->mapWithKeys(fn ($k) => [$k => __('beauty::linen.kinds.'.$k)])->all()" />
-                <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::linen.f.qty') }}</span><input type="number" name="qty" min="1" max="10000" required value="{{ old('qty') }}" class="{{ $field }} w-28"></label>
-                <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::linen.f.note') }}</span><input name="note" maxlength="200" value="{{ old('note') }}" class="{{ $field }}"></label>
+                <x-ui.field type="number" name="qty" min="1" max="10000" required :value="old('qty')" class="w-28" :label="__('beauty::linen.f.qty')" />
+                <x-ui.field name="note" maxlength="200" :value="old('note')" :label="__('beauty::linen.f.note')" />
                 <x-ui.button type="submit" tone="primary">{{ __('beauty::linen.save') }}</x-ui.button>
             </form>
         </section>
@@ -81,7 +81,9 @@
                         <form method="POST" action="{{ route('beauty.linen.items.update', ['item' => $item->public_id]) }}" class="flex flex-wrap items-center gap-2">
                             @csrf
                             <span class="min-w-40 font-medium">{{ $item->name }}</span>
-                            <input type="number" name="min_clean" min="0" max="10000" value="{{ $item->min_clean }}" aria-label="{{ __('beauty::linen.f.min_clean') }} — {{ $item->name }}" class="{{ $field }} w-24">
+                            <div class="w-24 [&_label]:sr-only">
+                                <x-ui.field :id="'min-clean-'.$item->public_id" type="number" name="min_clean" min="0" max="10000" numeric :value="$item->min_clean" :label="__('beauty::linen.f.min_clean').' — '.$item->name" />
+                            </div>
                             <label class="flex items-center gap-1"><input type="checkbox" name="active" value="1" @checked($item->active)> {{ __('beauty::linen.f.active') }}</label>
                             <x-ui.button type="submit" tone="secondary">{{ __('beauty::linen.save') }}</x-ui.button>
                         </form>
@@ -90,8 +92,8 @@
             </ul>
             <form method="POST" action="{{ route('beauty.linen.items.store') }}" class="flex flex-wrap items-end gap-2">
                 @csrf
-                <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::linen.f.item') }}</span><input name="name" required maxlength="80" class="{{ $field }}"></label>
-                <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::linen.f.min_clean') }}</span><input type="number" name="min_clean" min="0" max="10000" required value="0" class="{{ $field }} w-24"></label>
+                <x-ui.field name="name" required maxlength="80" :label="__('beauty::linen.f.item')" />
+                <x-ui.field type="number" name="min_clean" min="0" max="10000" required value="0" class="w-24" :label="__('beauty::linen.f.min_clean')" />
                 <x-ui.button type="submit" tone="primary">{{ __('beauty::linen.add_item') }}</x-ui.button>
             </form>
         </section>

@@ -38,12 +38,12 @@
         <h2 class="mb-2 font-semibold">{{ __('beauty::academy.new_course') }}</h2>
         <form method="POST" action="{{ route('beauty.academy.courses.store') }}" class="grid gap-3 sm:grid-cols-3">
             @csrf
-            <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.code') }}</span><input name="code" required maxlength="30" value="{{ old('code') }}" class="{{ $field }}"></label>
-            <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.name') }}</span><input name="name" required maxlength="150" value="{{ old('name') }}" class="{{ $field }}"></label>
-            <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.hours') }}</span><input type="number" name="hours" min="1" value="{{ old('hours') }}" class="{{ $field }}"></label>
-            <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.fee') }}</span><input name="fee" required inputmode="decimal" value="{{ old('fee') }}" class="{{ $field }}"></label>
-            <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.installments') }}</span><input type="number" name="installments" min="1" max="24" required value="{{ old('installments', 1) }}" class="{{ $field }}"></label>
-            <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.min_attendance') }}</span><input type="number" name="min_attendance" min="0" max="100" step="0.01" required value="{{ old('min_attendance', 80) }}" class="{{ $field }}"></label>
+            <x-ui.field name="code" required maxlength="30" :value="old('code')" :label="__('beauty::academy.f.code')" />
+            <x-ui.field name="name" required maxlength="150" :value="old('name')" :label="__('beauty::academy.f.name')" />
+            <x-ui.field type="number" name="hours" min="1" :value="old('hours')" :label="__('beauty::academy.f.hours')" />
+            <x-ui.field name="fee" required inputmode="decimal" :value="old('fee')" :label="__('beauty::academy.f.fee')" />
+            <x-ui.field type="number" name="installments" min="1" max="24" required :value="old('installments', 1)" :label="__('beauty::academy.f.installments')" />
+            <x-ui.field type="number" name="min_attendance" min="0" max="100" step="0.01" required :value="old('min_attendance', 80)" :label="__('beauty::academy.f.min_attendance')" />
             <x-ui.select name="vat_rate_id" :label="__('beauty::academy.f.vat')" :options="$taxes" :selected="old('vat_rate_id')" placeholder="—" />
             <div class="sm:col-span-3"><x-ui.button type="submit" tone="primary">{{ __('beauty::academy.save') }}</x-ui.button></div>
         </form>

@@ -12,12 +12,12 @@
         <x-ui.field name="areas" :label="__('beauty::franchise.f.areas')" :hint="__('beauty::franchise.h.areas')" :value="old('areas')" />
         <label class="flex min-h-(--spacing-touch) items-center gap-2 self-end"><input type="checkbox" name="exclusive" value="1" class="size-4" @checked(old('exclusive'))> {{ __('beauty::franchise.f.exclusive') }}</label>
         <x-ui.field name="initial_fee" inputmode="decimal" :label="__('beauty::franchise.f.initial_fee')" :value="old('initial_fee')" />
-        <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::franchise.f.opening') }}</span><textarea name="opening" rows="3" maxlength="500" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm">{{ old('opening') }}</textarea><span class="text-xs text-(--color-ink-muted)">{{ __('beauty::franchise.h.opening') }}</span></label>
+        <label for="opening" class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::franchise.f.opening') }}</span><textarea id="opening" name="opening" rows="3" maxlength="500" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm">{{ old('opening') }}</textarea><span class="text-xs text-(--color-ink-muted)">{{ __('beauty::franchise.h.opening') }}</span></label>
         <x-ui.select name="royalty_mode" :label="__('beauty::franchise.f.royalty_mode')" :selected="old('royalty_mode', 'percent')"
             :options="collect(\App\Modules\Beauty\Models\Franchise\FranchiseAgreement::ROYALTY_MODES)->mapWithKeys(fn ($m) => [$m => __('beauty::franchise.mode.'.$m)])->all()" />
         <x-ui.field name="royalty_percent" inputmode="decimal" :label="__('beauty::franchise.f.royalty_percent')" :value="old('royalty_percent')" />
         <x-ui.field name="royalty_fixed" inputmode="decimal" :label="__('beauty::franchise.f.royalty_fixed')" :value="old('royalty_fixed')" />
-        <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::franchise.f.royalty_tiers') }}</span><textarea name="royalty_tiers" rows="3" maxlength="500" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm">{{ old('royalty_tiers') }}</textarea><span class="text-xs text-(--color-ink-muted)">{{ __('beauty::franchise.h.tiers') }}</span></label>
+        <label for="royalty-tiers" class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::franchise.f.royalty_tiers') }}</span><textarea id="royalty-tiers" name="royalty_tiers" rows="3" maxlength="500" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm">{{ old('royalty_tiers') }}</textarea><span class="text-xs text-(--color-ink-muted)">{{ __('beauty::franchise.h.tiers') }}</span></label>
         <x-ui.field name="royalty_minimum" inputmode="decimal" :label="__('beauty::franchise.f.royalty_minimum')" :value="old('royalty_minimum')" />
         <x-ui.field name="marketing_percent" inputmode="decimal" :label="__('beauty::franchise.f.marketing_percent')" :value="old('marketing_percent')" />
         <x-ui.field name="master_share_percent" inputmode="decimal" :label="__('beauty::franchise.f.master_share_percent')" :hint="__('beauty::franchise.h.master_share')" :value="old('master_share_percent')" />
@@ -31,6 +31,6 @@
         <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::franchise.f.starts_on') }}</span><x-ui.date name="starts_on" :value="old('starts_on', today()->toDateString())" required /></label>
         <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::franchise.f.ends_on') }}</span><x-ui.date name="ends_on" :value="old('ends_on')" /></label>
         <x-ui.field name="renewal_terms" :label="__('beauty::franchise.f.renewal_terms')" :value="old('renewal_terms')" />
-        <div class="sm:col-span-3"><x-ui.button type="submit" tone="primary">{{ __('beauty::franchise.save') }}</x-ui.button></div>
+        <x-ui.form-actions class="sm:col-span-3" :cancel="route('beauty.franchise.index')" :save="__('beauty::franchise.save')" />
     </form>
 </x-layouts.app>

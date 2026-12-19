@@ -433,6 +433,19 @@ final class BeautyRowMenu
         return $items;
     }
 
+    /** @return list<array<string, mixed>> চুক্তির পাতার মাথার "⋯" — তালিকা, শেষ মাসের রয়্যালটির বিবরণী (ছাপা), রিডেম্পশন, পরিদর্শন, ইতিহাস */
+    public static function agreementMore(object $a, ?object $lastRun): array
+    {
+        $items = [['label' => __('beauty::franchise.title'), 'icon' => 'list', 'url' => route('beauty.franchise.index'), 'peek' => false]];
+        $items[] = ['label' => __('beauty::franchise.rs.print'), 'icon' => 'printer', 'blank' => true,
+            'url' => $lastRun ? route('beauty.franchise.royalty.statement', ['agreement' => $a->id, 'run' => $lastRun->id]) : '#',
+            'off' => $lastRun ? null : __('beauty::rowmenu.why_off')];
+        $items[] = ['label' => __('beauty::franchise.xr.title'), 'icon' => 'swap', 'url' => route('beauty.franchise.redemptions'), 'peek' => false];
+        $items[] = ['label' => __('beauty::franchise.insp.title'), 'icon' => 'check', 'url' => route('beauty.franchise.inspections'), 'peek' => false];
+
+        return [...$items, ...self::look(null, (string) $a->document_no)];
+    }
+
     /** @return list<array<string, mixed>> দেখা ভাগ — দেখুন, প্রিভিউ, ইতিহাস (নাম/নম্বর দিয়ে খোঁজা অডিট) */
     private static function look(?string $url, string $historyQ): array
     {
