@@ -34,7 +34,9 @@ final class TheLabelPageStartsOnTheStickerAndFindsWhatToPrintTest extends TestCa
 
     public function test_the_paper_starts_on_the_38_by_25_sticker_unless_the_shop_chose_another_and_a4_stays_offered(): void
     {
-        app(SettingsService::class)->set('pos.label.paper', '');
+        // ⓘ খালি মান সেটিং নেয় না — দোকান কিছু না বাছলে (সেটিং মুছে দিলে) পাতা ৩৮×২৫ থেকে শুরু
+        app(SettingsService::class)->reset('pos.label.paper');
+        app(SettingsService::class)->flush();
         $page = (string) $this->get(route('inventory.label.index', ['tab' => 'all']))->assertOk()->getContent();
         $this->assertSame('label-38x25', LabelController::DEFAULT_PAPER);
         $this->assertMatchesRegularExpression('/<option value="label-38x25"\s+selected/', $page);

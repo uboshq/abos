@@ -32,12 +32,13 @@ final class ALabelRunHasALimitTest extends TestCase
         $ids = Product::query()->orderBy('id')->limit(5)->pluck('id')->all();
         $this->assertCount(5, $ids, 'প্রস্তুতিটাই ভুল — ডেমোতে পাঁচটা পণ্য নেই।');
 
-        // ⛔ ৫০১টা পণ্য — পণ্যের সীমা
-        $this->get(route('inventory.label.print', ['products' => range(1, 501)]))->assertSessionHasErrors('products');
+        // ⛔ ৩,০০১টা পণ্য — পণ্যের সীমা (৩,০০০; মালিকের বড় দোকানের তালিকা, ২০ ডিসেম্বর ২০২৬)
+        $this->get(route('inventory.label.print', ['products' => range(1, 3001)]))->assertSessionHasErrors('products');
 
-        // ⛔ ১১ × ২০০ = ২,২০০ — মোট লেবেলের সীমা (একই পণ্য কয়েকবার বাছা যায়, প্রতিবার আলাদা ঘর)
-        $eleven = array_merge($ids, $ids, [$ids[0]]);
-        $this->get(route('inventory.label.print', ['products' => $eleven, 'copies' => 200]))->assertSessionHasErrors('copies');
+        // ⛔ ২৬ × ২০০ = ৫,২০০ — মোট লেবেলের সীমা ৫,০০০ (একই পণ্য কয়েকবার বাছা যায়, প্রতিবার আলাদা ঘর)
+        $many = [...array_merge(...array_fill(0, 5, $ids)), $ids[0]];
+        $this->assertCount(26, $many);
+        $this->get(route('inventory.label.print', ['products' => $many, 'copies' => 200]))->assertSessionHasErrors('copies');
 
         // ⓘ সীমার ভেতরে আগের মতো ছাপা
         $this->get(route('inventory.label.print', ['products' => $ids, 'copies' => 2]))
