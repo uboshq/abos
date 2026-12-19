@@ -61,7 +61,7 @@ final class AGuestWhoSaysStopGetsNoMorePromotionsAndTheNudgesShowWhoCameBackTest
     }
 
     /** @return array<string, int> */
-    private function call(Customer $guest, CarbonImmutable $day): array
+    private function nudge(Customer $guest, CarbonImmutable $day): array
     {
         return app(RetentionEngine::class)->sendAll(app(BeautyRetentionSource::class)->lapsedNudges([(int) $guest->id], 'We miss you STP', $day));
     }
@@ -69,13 +69,13 @@ final class AGuestWhoSaysStopGetsNoMorePromotionsAndTheNudgesShowWhoCameBackTest
     public function test_stop_ends_promotions_and_each_promotion_says_how_only_when_replies_can_come_back(): void
     {
         $quiet = $this->agreed('01719000771', 'Quiet STP');
-        $this->call($quiet, CarbonImmutable::today());
+        $this->nudge($quiet, CarbonImmutable::today());
         $this->assertStringNotContainsString('STOP', (string) SmsOutbox::query()->where('source', 'ret.lapsed')->where('source_id', $quiet->id)->value('body'),
             'no "reply STOP" when no reply can come back');
 
         app(SettingsService::class)->set('beauty.two_way', true);
         $sadia = $this->agreed('01719000772', 'Sadia STP');
-        $this->assertSame(['sent' => 1], $this->call($sadia, CarbonImmutable::today()));
+        $this->assertSame(['sent' => 1], $this->nudge($sadia, CarbonImmutable::today()));
         $this->assertStringEndsWith(__('beauty::retention.stop_line'), (string) SmsOutbox::query()->where('source', 'ret.lapsed')->where('source_id', $sadia->id)->value('body'));
 
         $stop = app(StopReplies::class);
@@ -90,7 +90,7 @@ final class AGuestWhoSaysStopGetsNoMorePromotionsAndTheNudgesShowWhoCameBackTest
         $reply = InboundReply::query()->sole();
         $this->assertSame([InboundReply::STOP, InboundReply::OPTED_OUT, (int) $sadia->id], [$reply->answer, $reply->outcome, (int) $reply->customer_id]);
 
-        $this->assertSame(['no_consent' => 1], $this->call($sadia, CarbonImmutable::tomorrow()), 'after STOP no promotion goes');
+        $this->assertSame(['no_consent' => 1], $this->nudge($sadia, CarbonImmutable::tomorrow()), 'after STOP no promotion goes');
         $this->assertSame(1, SmsOutbox::query()->where('source', 'ret.lapsed')->where('source_id', $sadia->id)->count());
 
         // ⓘ "বন্ধ" বাংলায়ও
@@ -107,12 +107,12 @@ final class AGuestWhoSaysStopGetsNoMorePromotionsAndTheNudgesShowWhoCameBackTest
         $mita = $this->agreed('01719000782', 'Mita STP');
 
         // ⓘ সীমা নেই (ডিফল্ট) — পরপর দুই দিনেই যায়
-        $this->assertSame(['sent' => 1], $this->call($mita, CarbonImmutable::today()));
-        $this->assertSame(['sent' => 1], $this->call($mita, CarbonImmutable::tomorrow()));
+        $this->assertSame(['sent' => 1], $this->nudge($mita, CarbonImmutable::today()));
+        $this->assertSame(['sent' => 1], $this->nudge($mita, CarbonImmutable::tomorrow()));
 
         app(SettingsService::class)->set('beauty.retention.promo_gap_days', 7);
-        $this->assertSame(['sent' => 1], $this->call($rina, CarbonImmutable::today()));
-        $this->assertSame(['skipped' => 1], $this->call($rina, CarbonImmutable::tomorrow()), 'a second promotion inside 7 days waits');
+        $this->assertSame(['sent' => 1], $this->nudge($rina, CarbonImmutable::today()));
+        $this->assertSame(['skipped' => 1], $this->nudge($rina, CarbonImmutable::tomorrow()), 'a second promotion inside 7 days waits');
         $this->assertSame(1, SmsOutbox::query()->where('source', 'ret.lapsed')->where('source_id', $rina->id)->count());
 
         // ⓘ রিনা বার্তার পরে বুকিং করলেন — ফিরলেন; মিতা করেননি
