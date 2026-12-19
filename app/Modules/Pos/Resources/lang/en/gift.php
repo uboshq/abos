@@ -60,4 +60,16 @@ return [
     'pin_wrong' => "The card's secret code does not match.",
     'pin_locked' => 'Too many wrong codes for this card. Try again in 15 minutes.',
     'sold_pin' => 'Gift card :code issued. Secret code :pin. Give it to the buyer; it is not shown again.',
+    'opening_note' => 'Brought in from the old system',
+    'import_label' => 'Gift cards from the old system',
+    'import_all_or_nothing' => 'The gift card file is a book of balances: either every card comes in, or none does.',
+    'import_col' => ['code' => 'Card number', 'balance' => 'Balance left', 'phone' => 'Holder phone', 'expires_on' => 'Expires on', 'branch_code' => 'Branch code'],
+    'import_err' => [
+        'code' => 'Card number: 4 to 24 letters, digits or dashes.',
+        'known' => 'Card :code is already here.',
+        'balance' => 'Balance left: a plain amount above 0, like 1500 or 1500.50.',
+        'phone' => 'No customer with this phone.',
+        'expiry' => 'Expires on: a date like 2027-06-30 or 30/06/2027, not in the past.',
+        'branch' => 'Branch code: unknown, or not the branch you have open.',
+    ],
 ];

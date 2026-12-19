@@ -54,6 +54,8 @@ final class CheckoutController extends Controller
                 ->whereNotNull('guest_name')->orderBy('id')->pluck('guest_name')->unique()->values()->all(),
             'pros' => \App\Modules\Beauty\Models\Professional::query()->where('active', true)->orderBy('display_name')->pluck('display_name', 'id')->all(),
             'balances' => $appointment->customer_id === null ? null : app(\App\Core\Engines\Prepaid\PrepaidEngine::class)->balances((int) $appointment->customer_id),
+            // ⚠️ এই বুকিংয়ের নিশ্চিত বিলে আটকে থাকা প্যাকেজ কাটা বা টিপ — "আবার চালাও"
+            'stuck' => app(BeautyCheckout::class)->stuck(null, (int) $appointment->id),
             ...$this->lists(),
         ]);
     }
@@ -147,6 +149,27 @@ final class CheckoutController extends Controller
             'warehouses' => Warehouse::query()->orderByDesc('is_default')->orderBy('name_en')->get()->mapWithKeys(fn (Warehouse $w) => [$w->id => (string) $w->drillLabel()])->all(), // ⓘ গুদামে `name` ঘর নেই (ডেমোতে 500)
             'accounts' => app(VoucherService::class)->moneyAccounts()->mapWithKeys(fn ($a) => [$a->id => $a->code.' · '.$a->name()])->all(),
         ];
+    }
+
+    /**
+     * ⭐ "আবার চালাও" — নিশ্চিত বিলে আটকে থাকা প্যাকেজ কাটা আর টিপের ভাউচার ([[BeautyCheckout::retry()]]; চাবির কারণে দুবার নয়)।
+     * ⛔ কেবল নিজের কোম্পানির, দেখা শাখার, আর যে বিলে সত্যিই কিছু আটকে আছে — নইলে 404।
+     */
+    public function settleAgain(Request $request, int $invoice, BeautyCheckout $checkout): RedirectResponse
+    {
+        $bill = \App\Modules\Sales\Models\SalesInvoice::query()->withoutGlobalScopes()->where('company_id', \App\Core\Support\CompanyContext::id())
+            ->whereNull('deleted_at')->find($invoice);
+        abort_if($bill === null, 404);
+        \App\Modules\Beauty\Support\BranchWall::guard($request->user(), $bill->branch_id);
+        $stuck = \App\Modules\Beauty\Models\AppointmentLine::query()->where('sales_invoice_id', $bill->id)->whereNotNull('settle_failed_reason')->exists()
+            || \App\Modules\Beauty\Models\Tip::unposted()->where('sales_invoice_id', $bill->id)->whereNull('voucher_id')->whereNotNull('post_failed_reason')->exists();
+        abort_unless($stuck, 404);
+
+        $out = $checkout->retry((int) $bill->id);
+
+        return back()->with($out['failed'] > 0 ? 'settle_error' : 'status', $out['failed'] > 0
+            ? __('beauty::foh.settle.still_stuck', ['no' => $bill->document_no])
+            : __('beauty::foh.settle.done', ['no' => $bill->document_no]));
     }
 
     public function store(Request $request, QueueTicket $ticket, BeautyCheckout $checkout): RedirectResponse

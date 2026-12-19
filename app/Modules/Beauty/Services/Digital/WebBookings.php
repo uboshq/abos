@@ -80,6 +80,45 @@ final class WebBookings
     }
 
     /**
+     * Plan row 30 - the free starts any one of these professionals has (one start once, earliest first). Each start still
+     * comes from the one Core engine for that professional; nothing new is decided here.
+     *
+     * @param  list<Service>  $services
+     * @param  list<int>  $professionalIds
+     * @return list<array<string, mixed>>
+     */
+    public function freeStartsWithOneOf(BranchProfile $profile, array $services, array $professionalIds, CarbonImmutable $localDay): array
+    {
+        $byTime = [];
+        foreach ($professionalIds as $id) {
+            foreach ($this->freeStarts($profile, $services, $id, $localDay) as $s) {
+                $byTime[$s['starts_at']->getTimestamp()] ??= $s;
+            }
+        }
+        ksort($byTime);
+
+        return array_values($byTime);
+    }
+
+    /**
+     * Plan row 30 - the first of these professionals the engine offers at this start, or null.
+     *
+     * @param  list<Service>  $services
+     * @param  list<int>  $professionalIds
+     */
+    public function oneOfFreeAt(BranchProfile $profile, array $services, array $professionalIds, CarbonImmutable $startsAt): ?int
+    {
+        $day = $startsAt->setTimezone($profile->timezone ?: 'Asia/Dhaka')->startOfDay();
+        foreach ($professionalIds as $id) {
+            if (collect($this->freeStarts($profile, $services, $id, $day))->contains(fn (array $s) => $s['starts_at']->equalTo($startsAt))) {
+                return $id;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Hold the time; returns the appointment. Sends the phone code.
      *
      * @param  list<Service>  $services

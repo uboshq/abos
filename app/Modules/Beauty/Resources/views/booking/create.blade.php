@@ -30,11 +30,12 @@
 
                 <fieldset>
                     <legend class="mb-2 text-sm font-semibold">{{ __('beauty::desk.pick_time') }}</legend>
+                    <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('beauty::desk.snug_hint') }}</p>
                     <div class="flex flex-wrap gap-2">
                         @foreach ($starts as $i => $s)
                             <label class="flex cursor-pointer items-center gap-1 rounded-(--radius-field) border border-(--color-border) px-2 py-1 text-sm" data-free-start="{{ $s['label'] }}">
                                 <input type="radio" name="starts_at" value="{{ $s['value'] }}" @checked($i === 0) required>
-                                <span><b>{{ $s['label'] }}</b>@if ($proId === null && $s['pro'] !== '') · {{ $s['pro'] }}@endif</span>
+                                <span><b>{{ $s['label'] }}</b>@if ($proId === null && $s['pro'] !== '') · {{ $s['pro'] }}@endif @if ($s['snug'])<span class="text-(--color-success)" data-snug>★ {{ __('beauty::desk.snug') }}</span>@endif</span>
                             </label>
                         @endforeach
                     </div>

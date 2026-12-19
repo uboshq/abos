@@ -40,7 +40,8 @@ final class BeautyDayEnd
 
         $o = $this->reports->overview($from, $to, [$branchId]);
 
-        $tips = Tip::acrossBranches()->where('branch_id', $branchId)->whereBetween('created_at', [$fromApp, $toApp])
+        // ⓘ টিপের দিন = তার ভাউচারের তারিখ (posted_on, abos-64) — ধরে রাখা বিল পরের দিন নিশ্চিত হলে টিপ সেই দিনের হিসাবে
+        $tips = Tip::acrossBranches()->where('branch_id', $branchId)->where('posted_on', $day->toDateString())
             ->selectRaw('COUNT(*) AS n, COALESCE(SUM(amount), 0) AS total, COALESCE(SUM(CASE WHEN professional_id IS NULL THEN amount ELSE 0 END), 0) AS pooled')->first();
 
         $prepaid = PrepaidSale::acrossBranches()->where('branch_id', $branchId)->whereBetween('created_at', [$fromApp, $toApp])

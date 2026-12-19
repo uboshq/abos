@@ -8,7 +8,7 @@
         <p data-not-a-professional class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">{{ __('beauty::foh.my_day.not_linked') }}</p>
     @else
     @if (session('status')) <p class="mb-3 text-sm text-(--color-success)" role="status">{{ session('status') }}</p> @endif
-    @error('state') <p class="mb-3 text-sm text-(--color-danger)">{{ $message }}</p> @enderror
+    @error('state') <p role="alert" class="mb-3 text-sm text-(--color-danger)">{{ $message }}</p> @enderror
 
     @if ($next)
         {{-- ⭐ পরের গ্রাহক — আগের নোট, ফর্মুলা, অ্যালার্জির লাল দাগ (লেখা কেবল গোপন অংশের চাবিতে) --}}

@@ -111,7 +111,7 @@ final class BeautyCommissionStore implements CommissionStore
     public function pooledTips(int $branchId, CarbonImmutable $day): string
     {
         return bcadd((string) (Tip::acrossBranches()->where('branch_id', $branchId)->whereNull('professional_id')
-            ->whereDate('created_at', $day->toDateString())->sum('amount') ?: '0'), '0', 4);
+            ->where('posted_on', $day->toDateString())->sum('amount') ?: '0'), '0', 4);
     }
 
     public function poolShares(int $branchId, CarbonImmutable $day): array
@@ -131,16 +131,17 @@ final class BeautyCommissionStore implements CommissionStore
     {
         [$from, $to] = \App\Core\Engines\Commission\CommissionEngine::month($period);
 
-        return Tip::acrossBranches()->whereNull('professional_id')->whereBetween('created_at', [$from, $to->endOfDay()])
-            ->selectRaw('branch_id, DATE(created_at) as d')->groupBy('branch_id', DB::raw('DATE(created_at)'))->get()
-            ->map(fn ($r): array => ['branch_id' => (int) $r->branch_id, 'day' => (string) $r->d])->all();
+        // ⓘ টিপের দিন = তার ভাউচারের তারিখ (posted_on), ধরে রাখার দিন নয় — বিল পরের দিন নিশ্চিত হলে টিপ সেই দিনের (Tab2-এর review)
+        return Tip::acrossBranches()->whereNull('professional_id')->whereBetween('posted_on', [$from->toDateString(), $to->toDateString()])
+            ->select(['branch_id', 'posted_on'])->distinct()->get()
+            ->map(fn ($r): array => ['branch_id' => (int) $r->branch_id, 'day' => CarbonImmutable::parse($r->posted_on)->toDateString()])->all();
     }
 
     public function directTips(string $period): array
     {
         [$from, $to] = \App\Core\Engines\Commission\CommissionEngine::month($period);
 
-        return Tip::acrossBranches()->whereNotNull('professional_id')->whereBetween('created_at', [$from, $to->endOfDay()])->get(['id', 'branch_id', 'professional_id', 'amount'])
+        return Tip::acrossBranches()->whereNotNull('professional_id')->whereBetween('posted_on', [$from->toDateString(), $to->toDateString()])->get(['id', 'branch_id', 'professional_id', 'amount'])
             ->map(fn (Tip $t): array => ['ref' => 'tip:'.$t->id, 'branch_id' => $t->branch_id !== null ? (int) $t->branch_id : null,
                 'professional_id' => (int) $t->professional_id, 'amount' => bcadd((string) $t->amount, '0', 4)])->all();
     }

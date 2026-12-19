@@ -26,7 +26,7 @@ class Tip extends Model
 
     protected $fillable = [
         'company_id', 'branch_id', 'appointment_id', 'queue_ticket_id', 'professional_id', 'professional_name', 'amount',
-        'sales_invoice_id', 'voucher_id', 'money_account_id', 'tip_ref', 'paid_ref', 'created_by',
+        'sales_invoice_id', 'voucher_id', 'money_account_id', 'tip_ref', 'paid_ref', 'created_by', 'posted_on', 'post_failed_reason',
     ];
 
     /**
@@ -46,6 +46,6 @@ class Tip extends Model
 
     protected function casts(): array
     {
-        return ['amount' => 'decimal:4'];
+        return ['amount' => 'decimal:4', 'posted_on' => 'date'];
     }
 }

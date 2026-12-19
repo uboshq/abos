@@ -111,7 +111,7 @@ final class ABookNowLinkRemembersWhichChannelBroughtTheBookingTest extends TestC
         $html = (string) $this->get(route('beauty.public.book.times', ['glow', $this->branch->public_id, 's' => [$this->cut->public_id], 'day' => $this->day->toDateString()]))->assertOk()->getContent();
         $this->assertGreaterThan(0, preg_match_all('/name="starts" value="([^"]+)"/', $html, $m));
         $this->post(route('beauty.public.book.hold', ['glow', $this->branch->public_id]), [
-            's' => [$this->cut->public_id], 'pro' => '', 'starts' => html_entity_decode($m[1][0]), 'name' => 'Sadia', 'phone' => $phone,
+            's' => [$this->cut->public_id], 'pro' => '', 'starts' => html_entity_decode($m[1][0]), 'name' => 'Sadia', 'phone' => $phone, 'policy' => '1',
         ])->assertRedirect();
         $booking = Appointment::query()->latest('id')->firstOrFail();
         $body = (string) SmsOutbox::query()->where('source', 'beauty_booking_code')->where('source_id', $booking->id)->latest('id')->value('body');

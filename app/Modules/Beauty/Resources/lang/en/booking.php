@@ -13,6 +13,7 @@ return [
     'request_only' => 'request - the branch confirms',
     'who' => 'Who does it',
     'anyone' => 'Anyone (first free)',
+    'any_woman' => 'A woman only (first free)',
     'other_branch' => 'Another branch',
     'next' => 'Next: pick a time',
     'day' => 'Day',
@@ -52,5 +53,15 @@ return [
         'code_wrong' => 'The code does not match.',
         'code_gone' => 'This code no longer works - please hold a time again.',
         'hold_lapsed' => 'The hold ended before the code came - please pick a time again.',
+        'policy' => 'Please accept the booking terms to hold the time.',
+    ],
+    // plan row 34 - the branch's terms, shown and accepted before a time is held
+    'policy' => [
+        'title' => 'Before you book',
+        'window_hours' => 'You can cancel or move it online up to :n hour before the time.|You can cancel or move it online up to :n hours before the time.',
+        'window_minutes' => 'You can cancel or move it online up to :n minutes before the time.',
+        'window_any' => 'You can cancel or move it online until the time.',
+        'deposit' => 'A deposit of :p% of the price is paid by link to confirm the booking.',
+        'accept' => 'I have read and accept these terms.',
     ],
 ];

@@ -153,7 +153,7 @@ final class AnOnlineBookingHoldsThenConfirmsWithThePhoneCodeTest extends TestCas
     private function hold(array $services, string $starts, string $phone): \Illuminate\Testing\TestResponse
     {
         return $this->post(route('beauty.public.book.hold', ['glow', $this->branch->public_id]), [
-            's' => array_map(fn (Service $s) => $s->public_id, $services), 'pro' => '', 'starts' => $starts, 'name' => 'Sadia', 'phone' => $phone,
+            's' => array_map(fn (Service $s) => $s->public_id, $services), 'pro' => '', 'starts' => $starts, 'name' => 'Sadia', 'phone' => $phone, 'policy' => '1',
         ]);
     }
 

@@ -4,7 +4,7 @@
 @section('title', $branch->name().' · '.$brand->name_en)
 
 @section('page')
-    @php($query = ['s' => array_map(fn ($s) => $s->public_id, $services), 'pro' => $pro?->public_id])
+    @php($query = ['s' => array_map(fn ($s) => $s->public_id, $services), 'pro' => $women ? 'women' : $pro?->public_id])
     <section data-boxed class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <h1 class="text-base font-semibold">{{ $branch->name() }}</h1>
         <ul class="space-y-1">
@@ -12,7 +12,7 @@
                 <li class="flex justify-between gap-3"><span>{{ app()->getLocale() === 'bn' && filled($s->name_bn) ? $s->name_bn : $s->name_en }}</span><span class="tabular-nums">{{ $profile->currency }} {{ \App\Core\Support\Money::format($prices[(int) $s->id] ?? '0', 2) }}</span></li>
             @endforeach
         </ul>
-        <p class="text-(--color-ink-muted)">{{ $pro ? $pro->display_name : __('beauty::booking.anyone') }}</p>
+        <p class="text-(--color-ink-muted)">{{ $pro ? $pro->display_name : ($women ? __('beauty::booking.any_woman') : __('beauty::booking.anyone')) }}</p>
     </section>
 
     <nav aria-label="{{ __('beauty::booking.day') }}" class="flex gap-2 overflow-x-auto text-sm">
@@ -28,7 +28,7 @@
         @foreach ($services as $s)
             <input type="hidden" name="s[]" value="{{ $s->public_id }}">
         @endforeach
-        <input type="hidden" name="pro" value="{{ $pro?->public_id }}">
+        <input type="hidden" name="pro" value="{{ $women ? 'women' : $pro?->public_id }}">
         <div class="hidden" aria-hidden="true"><input type="text" name="website" value="" tabindex="-1" autocomplete="off"></div>
         <x-ui.errors />
         <section data-boxed class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
@@ -50,6 +50,20 @@
             <section data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 <x-ui.field name="name" :label="__('beauty::booking.name')" maxlength="120" required autocomplete="name" />
                 <x-ui.field name="phone" type="tel" :label="__('beauty::booking.phone')" maxlength="20" required autocomplete="tel" :hint="__('beauty::booking.phone_hint')" />
+                <div class="space-y-2 text-sm" data-policy>
+                    <h2 class="font-semibold">{{ __('beauty::booking.policy.title') }}</h2>
+                    <ul class="list-disc space-y-1 ps-5 text-(--color-ink-muted)">
+                        <li>{{ $policy['window_minutes'] === 0 ? __('beauty::booking.policy.window_any') : ($policy['window_hours'] !== null ? trans_choice('beauty::booking.policy.window_hours', $policy['window_hours'], ['n' => $policy['window_hours']]) : __('beauty::booking.policy.window_minutes', ['n' => $policy['window_minutes']])) }}</li>
+                        @if ($policy['deposit_percent'] !== null)
+                            <li>{{ __('beauty::booking.policy.deposit', ['p' => $policy['deposit_percent']]) }}</li>
+                        @endif
+                    </ul>
+                    <label class="flex min-h-6 items-start gap-2">
+                        <input type="checkbox" name="policy" value="1" class="mt-0.5 size-5" required @checked(old('policy')) aria-describedby="policy-error">
+                        <span>{{ __('beauty::booking.policy.accept') }}</span>
+                    </label>
+                    @error('policy')<p id="policy-error" role="alert" class="text-(--color-danger)">{{ $message }}</p>@enderror
+                </div>
                 <x-ui.button type="submit" tone="primary">{{ __('beauty::booking.hold') }}</x-ui.button>
             </section>
         @endif

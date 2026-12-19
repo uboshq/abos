@@ -39,6 +39,8 @@ Route::middleware(['auth', 'can:beauty.checkout'])->prefix('beauty/checkout')->n
     Route::post('/queue/{ticket:public_id}', [CheckoutController::class, 'store'])->whereUuid('ticket')->middleware('throttle:30,1,beauty-checkout')->name('store');
     Route::get('/booking/{appointment:public_id}', [CheckoutController::class, 'createBooking'])->whereUuid('appointment')->name('booking');
     Route::get('/receipt/{invoice}', [ReceiptController::class, 'show'])->whereNumber('invoice')->name('receipt');
+    // ⭐ নিশ্চিত বিলে আটকে থাকা প্যাকেজ কাটা / টিপের ভাউচার — আবার চালাও
+    Route::post('/settle/{invoice}', [CheckoutController::class, 'settleAgain'])->whereNumber('invoice')->middleware('throttle:20,1,beauty-settle-again')->name('settle');
     // ⭐ দুই কর্মী এক সেবায় — কার কত ভাগ (কমিশন এখান থেকে পড়ে)
     Route::post('/booking/{appointment:public_id}/line/{line:public_id}/shares', [CheckoutController::class, 'saveShares'])->whereUuid('appointment')->whereUuid('line')->middleware('throttle:30,1,beauty-checkout-shares')->name('booking.shares');
     Route::post('/booking/{appointment:public_id}', [CheckoutController::class, 'storeBooking'])->whereUuid('appointment')->middleware('throttle:30,1,beauty-checkout-booking')->name('booking.store');

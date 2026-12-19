@@ -117,6 +117,8 @@ return [
         'beauty.commission.view',
         'beauty.commission.approve',
         'beauty.consent.view_sensitive',
+        // ⭐ পুরনো খাতার প্যাকেজের বাকি আমদানি — খাতায় খোলা জের বসায় (পরিকল্পনা §৭-১৮; [[PackageBalanceImporter]])
+        'beauty.package.import',
         'beauty.franchise.view',
         'beauty.franchise.manage',
         'beauty.franchise.royalty',
@@ -152,6 +154,12 @@ return [
     'events' => [
         \App\Core\Events\PrepaidUseReversed::class,
     ],
+    /* ⭐ পুরনো সেলুনের খাতা — অতিথি আর প্যাকেজের বাকি, Core-এর ইমপোর্টে (আগে দেখা, ভুল সারির তালিকা; পরিকল্পনা §৭-১৮, ১৯ ডিসেম্বর ২০২৬) */
+    'imports' => [
+        'beauty_guests' => \App\Modules\Beauty\Imports\GuestImporter::class,
+        'beauty_packages' => \App\Modules\Beauty\Imports\PackageBalanceImporter::class,
+    ],
+
     'listeners' => [
         // ⛔ আবার বাঁধা সবার আগে — কমিশন তার পরে "কে করলেন" পড়ে (দুটোই sync)
         \App\Modules\Sales\Events\InvoiceConfirmed::class => [\App\Modules\Beauty\Listeners\RebindWhoDidItWhenTheBillIsConfirmed::class, \App\Modules\Beauty\Listeners\SettleTheSalonBillWhenItIsConfirmed::class, \App\Modules\Beauty\Listeners\EarnCommissionWhenTheBillIsPaid::class],
@@ -246,7 +254,9 @@ return [
         ['key' => 'beauty.offer.winback.valid_days', 'label' => 'beauty::settings.offer_winback_valid_days', 'type' => 'integer', 'default' => 30, 'group' => 'beauty'],
         ['key' => 'beauty.freelance_wht_percent', 'label' => 'beauty::settings.freelance_wht_percent', 'type' => 'string', 'default' => '0', 'group' => 'beauty'],
         // ⓘ নমুনা সালন একবারই বসেছে কি না ([[BeautyDemoSeeder::MARK]]) — কমান্ড লেখে, কেউ হাতে বদলায় না
-        ['key' => 'beauty.demo_seeded_at', 'label' => 'beauty::settings.demo_seeded_at', 'type' => 'string', 'default' => '', 'group' => 'beauty'],
+        // ⓘ বসায় কেবল `beauty:demo` — সেটিংসের পাতায় লেখার ঘর নয় (CO 19 ডিসেম্বর; owned_by: পাতা আঁকে না, পাঠালে স্পষ্ট "না")
+        ['key' => 'beauty.demo_seeded_at', 'label' => 'beauty::settings.demo_seeded_at', 'type' => 'string', 'default' => '', 'group' => 'beauty',
+            'owned_by' => 'beauty.demo', 'owned_where' => 'beauty::settings.demo_seeded_where'],
     ],
     // ⓘ নামওয়ালা মাস্টারের নকল-পাহারা ([[EveryMasterNamesItsDuplicateGuardTest]])
     'duplicates' => [
