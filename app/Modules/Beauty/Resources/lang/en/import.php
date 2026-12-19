@@ -4,13 +4,17 @@ return [
     'guests' => 'Salon guests from the old book',
     'packages' => 'Package balances from the old book',
     'packages_all_or_nothing' => 'The package file is a book of balances: either every package comes in, or none does.',
+    'bookings' => 'Future bookings from the old book',
+    'booking_note' => 'Imported from the old book (:ref)',
     'col' => [
+        'booking_ref' => 'Old booking number', 'services' => 'Service codes (CUT+BLOW)', 'date' => 'Date', 'time' => 'Time (14:30)', 'professional' => 'Staff (name, optional)', 'note' => 'Note',
         'name' => 'Name', 'phone' => 'Phone', 'email' => 'Email', 'birth_date' => 'Birthday', 'branch_code' => 'Branch code',
         'preferences' => 'Likes and notes', 'allergies' => 'Allergies', 'sms_ok' => 'SMS allowed (yes/no)',
         'ref' => 'Old package number', 'plan' => 'Package plan', 'sessions_left' => 'Sessions left', 'value_left_ex_vat' => 'Money left, without VAT',
         'expires_on' => 'Expires on',
     ],
     'err' => [
+        'booking_known' => 'Booking :ref is already here.', 'services' => 'Service codes: known, active codes joined with +, at most six.', 'when' => 'Date and time: a date like 2027-01-15 or 15/01/2027 and a time like 14:30.', 'when_past' => 'Date and time: only bookings still ahead come in.', 'professional' => 'Staff: no active staff with this name.', 'slot' => 'That time is not free (staff, room or opening hours) — pick another time in the old book and try again.',
         'name_long' => 'Name: at most 191 letters.',
         'phone' => 'Phone: not a phone number.',
         'phone_known' => 'This phone already belongs to guest :code — one person, one profile.',

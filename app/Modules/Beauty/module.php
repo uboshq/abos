@@ -205,6 +205,8 @@ return [
     'imports' => [
         'beauty_guests' => \App\Modules\Beauty\Imports\GuestImporter::class,
         'beauty_packages' => \App\Modules\Beauty\Imports\PackageBalanceImporter::class,
+        // ⭐ পুরনো খাতার আগাম বুকিং (§৭-১৮) — ডেস্কের বুকিং-ইঞ্জিন দিয়ে, সারি ধরে
+        'beauty_bookings' => \App\Modules\Beauty\Imports\BookingImporter::class,
     ],
 
     'listeners' => [
