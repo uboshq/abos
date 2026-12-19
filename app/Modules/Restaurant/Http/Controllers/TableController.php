@@ -38,8 +38,26 @@ final class TableController implements HasMiddleware
         $asked = (int) $request->query('branch');
         $branchId = $asked > 0 && RestaurantBranch::allowed($asked) ? $asked : (RestaurantBranch::current() ?? 0);
 
+        $q = trim((string) $request->query('q', ''));
+        $areas = DiningTable::query()->where('branch_id', $branchId)->whereNotNull('area')->distinct()->orderBy('area')->pluck('area')->all();
+        // ⭐ টেবিল সাজানোর তালিকা — ABOS-এর ছাঁচ: শাখা (পাতা যে শাখা দেখাচ্ছে), এলাকা, আকার, চালু ধরে গোনা ছাঁকনি ([[Panel::of()]]);
+        //   ⓘ উপরের মেঝের ছবি সব টেবিল দেখায়, ছাঁকনি কেবল নিচের তালিকার
+        $set = new \App\Core\ListFilter\FilterSet([
+            \App\Core\ListFilter\Facets::one('branch', __('restaurant::tables.branch'), RestaurantBranch::reachable()->mapWithKeys(fn ($b) => [(string) $b->id => $b->name()])->all(), (string) $branchId),
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('area', __('restaurant::tables.area'), array_combine($areas, $areas) ?: [], 'area', 'teal', '▦'),
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('shape', __('restaurant::tables.shape'), collect(DiningTable::SHAPES)->mapWithKeys(fn ($s) => [$s => __('restaurant::tables.shape_'.$s)])->all(), 'shape', 'blue', '◯'),
+            \App\Modules\Restaurant\Support\RestaurantLists::yesNo('active', __('restaurant::tables.active'), 'is_active'),
+        ]);
+        $base = fn () => DiningTable::query()->where('branch_id', $branchId)->when($q !== '', fn ($w) => $w->where('code', 'like', '%'.$q.'%'));
+        $rows = $base();
+        $set->apply($rows, $request);
+        $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($rows, $request, ['code' => fn ($w) => $w->orderBy('area')->orderBy('sort')->orderBy('code'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
+
         return view('restaurant::tables.index', [
             'menu' => $this->menu->forUser($request->user()),
+            'rows' => $rows->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'sort' => $sort,
+            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
             'branches' => RestaurantBranch::reachable(),
             'branchId' => $branchId,
             'tables' => DiningTable::query()->where('branch_id', $branchId)->orderBy('area')->orderBy('sort')->orderBy('code')->get(),

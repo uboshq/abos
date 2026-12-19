@@ -334,6 +334,11 @@ return [
         RecipeBook::class => RecipeBookAdapter::class,
     ],
 
+    // a restaurant bill is priced by its menu card - the counter does not price it again ([[RestaurantPricedBills]], [[\App\Core\Services\PricedBillsBook]])
+    'priced_bills' => [
+        \App\Modules\Restaurant\Services\RestaurantPricedBills::class,
+    ],
+
     /*
      * ⭐ রান্না নিশ্চিত করা — মালিকের সিদ্ধান্ত, ১৮ সেপ্টেম্বর ২০২৬।
      *

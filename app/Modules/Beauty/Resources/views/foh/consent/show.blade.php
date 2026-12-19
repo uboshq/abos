@@ -2,7 +2,11 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::foh.consent.title') }}</x-slot:title>
 
-    <x-ui.page-header :title="$consent->form?->name.' · '.$consent->signer_name" :subtitle="__('beauty::foh.consent.viewed_note')" />
+    {{-- ⭐ মাথার "⋯" — সব সম্মতি, ইতিহাস (Tab2-এর ফর্ম-পাহারা, 19 Dec 2026); সই-করা উত্তর বদলায় না, তাই সম্পাদনা নেই --}}
+    <x-ui.page-header :more="[
+        ['label' => __('beauty::list.action.all_consents'), 'icon' => 'list', 'url' => route('beauty.consent.index')],
+        ...\App\Core\Support\RowMenu::look(null, (string) $consent->signer_name, 'beauty'),
+    ]" :title="$consent->form?->name.' · '.$consent->signer_name" :subtitle="__('beauty::foh.consent.viewed_note')" />
 
     <section data-boxed data-consent-answers class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('beauty::foh.consent.version', ['n' => $consent->version]) }} · {{ $consent->signed_at?->format('d/m/Y H:i') }}</p>

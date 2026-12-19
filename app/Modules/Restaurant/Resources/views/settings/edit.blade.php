@@ -1,7 +1,4 @@
 {{-- ⭐ রেস্টুরেন্টের সেটিংস ([[RestaurantSettingsController]]); ঘরের ধরন ধরে আঁকা, অ্যাকাউন্টসের পাতার একই নিয়মে --}}
-@php
-    $input = 'h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3';
-@endphp
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('restaurant::menu.settings') }}</x-slot:title>
@@ -25,27 +22,22 @@
                         <span>{{ __($s['label']) }}</span>
                     </label>
                 @elseif ($s['type'] === 'choice')
-                    <label class="block">
-                        <span class="mb-1 block text-sm font-medium">{{ __($s['label']) }}</span>
-                        <select name="settings[{{ $s['key'] }}]" class="{{ $input }} max-w-72">
-                            @foreach ($s['options'] ?? [] as $option)
-                                <option value="{{ $option }}" @selected((string) $s['value'] === (string) $option)>
-                                    {{ isset($s['option_label']) ? __($s['option_label'].$option) : \App\Core\Engines\Print\PaperSize::of($option)->label() }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </label>
+                    <div class="max-w-72">
+                        <x-ui.select :name="'settings['.$s['key'].']'" :label="__($s['label'])" :selected="(string) $s['value']"
+                            :options="collect($s['options'] ?? [])->mapWithKeys(fn ($option) => [(string) $option => isset($s['option_label']) ? __($s['option_label'].$option) : \App\Core\Engines\Print\PaperSize::of($option)->label()])->all()" />
+                    </div>
                 @else
-                    <label class="block">
-                        <span class="mb-1 block text-sm font-medium">{{ __($s['label']) }}</span>
-                        <input type="{{ $s['type'] === 'integer' ? 'number' : 'text' }}" name="settings[{{ $s['key'] }}]" value="{{ $s['value'] }}"
-                               @if ($s['type'] === 'integer') min="0" inputmode="numeric" @endif
-                               class="{{ $input }} {{ $s['type'] === 'integer' ? 'max-w-40 text-end' : 'max-w-md' }}">
-                    </label>
+                    <div class="{{ $s['type'] === 'integer' ? 'max-w-40' : 'max-w-md' }}">
+                        @if ($s['type'] === 'integer')
+                            <x-ui.field :name="'settings['.$s['key'].']'" type="number" min="0" inputmode="numeric" numeric :value="$s['value']" :label="__($s['label'])" />
+                        @else
+                            <x-ui.field :name="'settings['.$s['key'].']'" :value="$s['value']" :label="__($s['label'])" />
+                        @endif
+                    </div>
                 @endif
             @endforeach
         </section>
 
-        <div class="mt-4"><x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button></div>
+        <x-ui.form-actions />
     </form>
 </x-layouts.app>

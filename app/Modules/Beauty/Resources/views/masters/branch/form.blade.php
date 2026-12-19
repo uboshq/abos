@@ -5,7 +5,6 @@
     $p = $profile;
     $box = 'rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4';
     $slots = \App\Modules\Beauty\Http\Controllers\Masters\BranchProfileController::SLOTS;
-    $time = 'w-24 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 tabular-nums';
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -40,9 +39,11 @@
                         <span class="w-24 font-medium">{{ __('beauty::master.day.'.$d) }}</span>
                         @for ($i = 0; $i < $slots; $i++)
                             <span class="flex items-center gap-1">
-                                <input type="time" name="open[{{ $d }}][{{ $i }}]" value="{{ old('open.'.$d.'.'.$i, $daySlots[$i][0] ?? '') }}" class="{{ $time }}" aria-label="{{ __('beauty::master.day.'.$d) }} {{ __('beauty::master.branch.opens') }} {{ $i + 1 }}">
+                                <div class="w-28"><x-ui.field cell type="time" :name="'open['.$d.']['.$i.']'" :error-key="'open.'.$d.'.'.$i" :value="old('open.'.$d.'.'.$i, $daySlots[$i][0] ?? '')"
+                                    :label="__('beauty::master.day.'.$d).' '.__('beauty::master.branch.opens').' '.($i + 1)" class="tabular-nums" /></div>
                                 –
-                                <input type="time" name="close[{{ $d }}][{{ $i }}]" value="{{ old('close.'.$d.'.'.$i, $daySlots[$i][1] ?? '') }}" class="{{ $time }}" aria-label="{{ __('beauty::master.day.'.$d) }} {{ __('beauty::master.branch.closes') }} {{ $i + 1 }}">
+                                <div class="w-28"><x-ui.field cell type="time" :name="'close['.$d.']['.$i.']'" :error-key="'close.'.$d.'.'.$i" :value="old('close.'.$d.'.'.$i, $daySlots[$i][1] ?? '')"
+                                    :label="__('beauty::master.day.'.$d).' '.__('beauty::master.branch.closes').' '.($i + 1)" class="tabular-nums" /></div>
                             </span>
                         @endfor
                         @if ($daySlots === [] && old('open.'.$d) === null) <span class="text-(--color-ink-muted)">{{ __('beauty::master.branch.closed_day') }}</span> @endif
@@ -60,16 +61,20 @@
                         $sp = $specials[$k] ?? [];
                     @endphp
                     <li class="flex flex-wrap items-center gap-3 py-2" data-special-row>
-                        <input type="text" name="special[{{ $k }}][label]" value="{{ old('special.'.$k.'.label', $sp['label'] ?? '') }}" placeholder="{{ __('beauty::master.branch.special_label') }}"
-                               class="w-40 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1" aria-label="{{ __('beauty::master.branch.special_label') }}">
-                        <input type="date" name="special[{{ $k }}][from]" value="{{ old('special.'.$k.'.from', $sp['from'] ?? '') }}" class="{{ $time }} w-36" aria-label="{{ __('beauty::master.professional.from') }}">
+                        <div class="w-40"><x-ui.field cell :name="'special['.$k.'][label]'" :error-key="'special.'.$k.'.label'" :value="old('special.'.$k.'.label', $sp['label'] ?? '')"
+                            :label="__('beauty::master.branch.special_label')" :placeholder="__('beauty::master.branch.special_label')" /></div>
+                        <div class="w-36"><x-ui.field cell type="date" :name="'special['.$k.'][from]'" :error-key="'special.'.$k.'.from'" :value="old('special.'.$k.'.from', $sp['from'] ?? '')"
+                            :label="__('beauty::master.professional.from')" /></div>
                         –
-                        <input type="date" name="special[{{ $k }}][to]" value="{{ old('special.'.$k.'.to', $sp['to'] ?? '') }}" class="{{ $time }} w-36" aria-label="{{ __('beauty::master.professional.to') }}">
+                        <div class="w-36"><x-ui.field cell type="date" :name="'special['.$k.'][to]'" :error-key="'special.'.$k.'.to'" :value="old('special.'.$k.'.to', $sp['to'] ?? '')"
+                            :label="__('beauty::master.professional.to')" /></div>
                         @for ($i = 0; $i < $slots; $i++)
                             <span class="flex items-center gap-1">
-                                <input type="time" name="special[{{ $k }}][open][{{ $i }}]" value="{{ old('special.'.$k.'.open.'.$i, $sp['slots'][$i][0] ?? '') }}" class="{{ $time }}" aria-label="{{ __('beauty::master.branch.opens') }} {{ $i + 1 }}">
+                                <div class="w-28"><x-ui.field cell type="time" :name="'special['.$k.'][open]['.$i.']'" :error-key="'special.'.$k.'.open.'.$i" :value="old('special.'.$k.'.open.'.$i, $sp['slots'][$i][0] ?? '')"
+                                    :label="__('beauty::master.branch.opens').' '.($i + 1)" class="tabular-nums" /></div>
                                 –
-                                <input type="time" name="special[{{ $k }}][close][{{ $i }}]" value="{{ old('special.'.$k.'.close.'.$i, $sp['slots'][$i][1] ?? '') }}" class="{{ $time }}" aria-label="{{ __('beauty::master.branch.closes') }} {{ $i + 1 }}">
+                                <div class="w-28"><x-ui.field cell type="time" :name="'special['.$k.'][close]['.$i.']'" :error-key="'special.'.$k.'.close.'.$i" :value="old('special.'.$k.'.close.'.$i, $sp['slots'][$i][1] ?? '')"
+                                    :label="__('beauty::master.branch.closes').' '.($i + 1)" class="tabular-nums" /></div>
                             </span>
                         @endfor
                     </li>

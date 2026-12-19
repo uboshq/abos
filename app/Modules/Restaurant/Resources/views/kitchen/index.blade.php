@@ -40,10 +40,20 @@
                 \App\Core\ListFilter\Facets::one('warehouse', __('inventory::field.warehouse'),
                     $warehouses->mapWithKeys(fn ($w) => [(string) $w->id => $w->name()])->all(), (string) $warehouse?->id),
             ]);
+            $boardColumns = [
+                ['key' => 'dish', 'label' => __('inventory::field.dish'),
+                 'render' => fn ($d) => $d['recipe']->product?->name() ?? '—'],
+                ['key' => 'portions', 'label' => __('inventory::field.portions_possible'),
+                 'numeric' => true, 'width' => '9rem',
+                 'render' => fn ($d) => view('restaurant::kitchen.partials.portions', ['dish' => $d])],
+                ['key' => 'limiting', 'label' => __('inventory::field.limiting'),
+                 'render' => fn ($d) => $d['limiting']?->name() ?? '—'],
+            ];
         @endphp
         <x-ui.filter-layout :filters="$facetPanel" form="list-form">
             <form id="list-form" method="GET" class="contents">
-                <x-ui.filter-bar :facets="$facetPanel" />
+                {{-- ⓘ বোর্ডের নকশা আগের মতোই; উপরের পট্টিটা ABOS-এর টুলবার (কলাম, ছাপা, ছাঁকনি) — আগের ছাঁকনির বারের জায়গায় --}}
+                <x-ui.toolbar :title="__('restaurant::menu.kitchen_board')" :count="(string) count($dishes)" :columns="$boardColumns" :search="false" :facets="$facetPanel" :density="false" />
             </form>
         </x-ui.filter-layout>
 
@@ -69,14 +79,7 @@
         <x-ui.table
             :empty="__('inventory::message.no_recipes')"
             :rows="$dishes"
-            :columns="[
-                ['key' => 'dish', 'label' => __('inventory::field.dish'),
-                 'render' => fn ($d) => $d['recipe']->product?->name() ?? '—'],
-                ['key' => 'portions', 'label' => __('inventory::field.portions_possible'),
-                 'numeric' => true, 'width' => '9rem',
-                 'render' => fn ($d) => view('restaurant::kitchen.partials.portions', ['dish' => $d])],
-                ['key' => 'limiting', 'label' => __('inventory::field.limiting'),
-                 'render' => fn ($d) => $d['limiting']?->name() ?? '—'],
-            ]" />
+            :columns="$boardColumns"
+            :row-menu="fn ($d) => view('restaurant::partials.row-menu', ['items' => \App\Modules\Restaurant\Support\RestaurantRowMenu::dish($d)])" />
     </div>
 </x-layouts.app>
