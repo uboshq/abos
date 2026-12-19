@@ -29,15 +29,23 @@
                 .'<button type="submit" class="text-sm font-medium text-(--color-link) hover:underline">'.e(__('service::field.mark_abandoned')).'</button></form>');
         }],
     ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $rowMenu = fn ($j) => \App\Modules\Service\Support\ServiceRowMenu::render(\App\Modules\Service\Support\ServiceRowMenu::build((string) $j->document_no, $j->deviceName(), route('service.job.show', ['job' => $j->id]), (string) $j->document_no, [
+            $j->abandoned_at === null ? ['label' => __('service::field.mark_abandoned'), 'icon' => 'pause', 'url' => route('service.abandoned.mark', ['job' => $j->id]), 'method' => 'post', 'tone' => 'danger'] : null,
+        ]));
 @endphp
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::menu.abandoned') }}</x-slot:title>
     <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('service::field.abandoned_hint', ['days' => $limit]) }}</p>
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('service::menu.abandoned')" :count="(string) $jobs->total()" :columns="$columns" />
-        <x-ui.table :empty="__('service::message.no_abandoned')" :rows="$jobs" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :title="__('service::menu.abandoned')" :count="(string) $jobs->total()" :columns="$columns" />
+        </form>
+        <x-ui.table :row-menu="$rowMenu" :empty="__('service::message.no_abandoned')" :rows="$jobs" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
         <x-ui.list-totals :rows="$jobs" />
         <x-ui.pager :rows="$jobs" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

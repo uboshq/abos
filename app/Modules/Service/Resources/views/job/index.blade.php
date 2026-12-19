@@ -114,7 +114,7 @@
             <x-ui.button type="submit" tone="secondary" icon="printer" name="do" value="tags" formtarget="_blank">{{ __('service::field.bulk_tags') }}</x-ui.button>
         </form>
 
-        <x-ui.table :empty="$q ? __('core.empty.no_results') : __('service::message.no_jobs')"
+        <x-ui.table :row-menu="fn ($j) => \App\Modules\Service\Support\ServiceRowMenu::job($j)" :empty="$q ? __('core.empty.no_results') : __('service::message.no_jobs')"
                     :rows="$jobs" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
 
         <x-ui.list-totals :rows="$jobs" />

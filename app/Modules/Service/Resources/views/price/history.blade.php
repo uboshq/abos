@@ -12,6 +12,10 @@
         ['key' => 'new_value', 'label' => __('service::field.price_new'), 'width' => '8rem', 'align' => 'end', 'render' => fn ($c) => $money($c->new_value)],
         ['key' => 'user', 'label' => __('service::field.price_changed_by'), 'width' => '10rem', 'render' => fn ($c) => $c->trail?->user?->name ?? '—'],
     ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([\App\Core\ListFilter\Facets::dates(__('service::field.price_changed_on'))]);
+    $rowMenu = fn ($c) => \App\Modules\Service\Support\ServiceRowMenu::render(\App\Modules\Service\Support\ServiceRowMenu::build(($i = $items->get((int) $c->trail?->auditable_id)) ? (string) $i->name : '#'.$c->trail?->auditable_id, __('service::field.'.$c->field), null, $i?->name, [
+            $i !== null && auth()->user()?->can('create', \App\Modules\Service\Models\PriceItem::class) ? ['label' => __('core.row_menu.edit'), 'icon' => 'edit', 'url' => route('service.price.edit', ['item' => $i->id])] : null,
+        ]));
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -19,15 +23,14 @@
 
     <x-ui.page-header :title="__('service::field.price_history_title')" :subtitle="__('service::field.price_history_hint')" />
 
-    <form method="GET" class="mb-3 flex flex-wrap items-end gap-2">
-        <div class="w-44"><x-ui.field name="from" type="date" :label="__('service::field.from')" :value="$from->toDateString()" /></div>
-        <div class="w-44"><x-ui.field name="to" type="date" :label="__('service::field.to')" :value="$to->toDateString()" /></div>
-        <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
-    </form>
-
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed data-price-history class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.table :empty="__('service::message.no_rows')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :title="__('service::field.price_history_title')" :count="(string) $rows->total()" :columns="$columns" />
+        </form>
+        <x-ui.table :row-menu="$rowMenu" :empty="__('service::message.no_rows')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" />
         <x-ui.pager :rows="$rows" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>
