@@ -262,7 +262,7 @@
                     $onDashboard = request()->routeIs('dashboard');
                 @endphp
 
-                @php $railLauncher = $underBar && \App\Core\Support\RailLauncher::on(); $ubosRail = \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)) === 'navy'; /* ⭐ UBOS রূপ, মালিক ১৮ ডিসেম্বর ২০২৬: হোম-টাইল নেই, মেনুর বোতাম রেলের নিচে */ @endphp
+                @php $railLauncher = $underBar && \App\Core\Support\RailLauncher::on(); $ubosRail = config('abos.login_brand') === 'managio' || \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)) === 'navy'; /* Managio-র সব রূপেও (মালিক, ২০ ডিসেম্বর ২০২৬); */ /* ⭐ UBOS রূপ, মালিক ১৮ ডিসেম্বর ২০২৬: হোম-টাইল নেই, মেনুর বোতাম রেলের নিচে */ @endphp
                 @include('components.shell.partials.rail-head')
                 @includeWhen($ubosRail, 'components.shell.partials.rail-menu-toggle')
 

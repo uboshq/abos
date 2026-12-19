@@ -49,7 +49,9 @@ final class EachBrandKeepsWhatTheOwnerSetTest extends TestCase
         $this->assertStringContainsString('brand/managio/favicon.svg', $html, '⛔ Managio-র চার বিন্দু (ট্যাবের আইকন) নেই।');
         $this->assertStringContainsString('data-rail-launcher-dots', $html, '⛔ রেলের মডিউল বোতামে নয় ফোঁটা নেই।');
         $this->assertMatchesRegularExpression('/<title>[^<]*Managio<\/title>/u', $html);
-        $this->assertStringContainsString('data-menu-toggle-arrow', $html, '⛔ মেনু লুকাও/খোলো বোতামে তীরসহ তিন দাগ নেই।');
+        // ⓘ মালিক, ২০ ডিসেম্বর ২০২৬: Managio-তে বারের "≡<" নেই — মেনু লুকাও/খোলো রেলের প্রথম মডিউলের পাশের সাদা তীর
+        $this->assertStringContainsString('data-rail-menu-toggle', $html, '⛔ Managio-র রেলে মেনু লুকাও/খোলো তীর নেই।');
+        $this->assertStringNotContainsString('data-menu-toggle-arrow', $html, '⛔ Managio-র বারে "≡<" ফিরে এল।');
     }
 
     public function test_managio_name_follows_the_look_dark_on_smart_and_colourful_on_glass_and_material(): void
@@ -126,7 +128,12 @@ final class EachBrandKeepsWhatTheOwnerSetTest extends TestCase
     {
         foreach ([['abos', 'navy'], ['abos', 'rose'], ['abos', 'blue'], ['abos', 'material'], ['managio', 'navy'], ['managio', 'blue'], ['managio', 'rose']] as [$brand, $look]) {
             $html = $this->pageFor($brand, $look);
-            $this->assertStringContainsString('data-menu-toggle-arrow', $html, "⛔ {$brand}/{$look}: ☰-এ তীর নেই।");
+            // ⓘ UBOS (navy) আর Managio-র সব রূপে বারে "≡<" নেই — তীর রেলের মাথায় (মালিক, ১৮ ও ২০ ডিসেম্বর ২০২৬)
+            $onRail = $brand === 'managio' || $look === 'navy';
+            $this->assertStringContainsString($onRail ? 'data-rail-menu-toggle' : 'data-menu-toggle-arrow', $html, "⛔ {$brand}/{$look}: মেনু লুকাও/খোলো তীর নেই।");
+            if ($onRail) {
+                $this->assertStringNotContainsString('data-menu-toggle-arrow', $html, "⛔ {$brand}/{$look}: বারে \"≡<\" ফিরে এল।");
+            }
             $this->assertDoesNotMatchRegularExpression('/data-shell-product[^>]*x-show="! \\$store\\.sidebar\\.collapsed"/', $html, "⛔ {$brand}/{$look}: মেনু গুটালে লোগোও লুকায়।");
         }
     }
