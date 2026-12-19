@@ -57,9 +57,10 @@ final class BeautyCheckout
      * @param  list<array{product_id: int|string, rate?: string|null, by?: string|null}>  $services
      * @param  list<array{product_id: int|string, qty?: string|null, rate?: string|null, by?: string|null}>  $products
      * @param  list<array{name: string, amount: string, professional_id?: int|null}>  $tips
+     * @param  bool  $toCompany  ⭐ ওয়াক-ইন কর্মীর বিল তাঁর প্রতিষ্ঠানের নামে — Sales-এর বাকি-বিক্রি (পরিকল্পনা ৫৭; [[\App\Modules\Beauty\Customers\CorporateAccounts]])
      * @return array{invoice: SalesInvoice, tips: list<Tip>}
      */
-    public function bill(QueueTicket $ticket, int $warehouseId, array $services, array $products = [], array $tips = [], ?int $moneyAccountId = null, ?int $customerId = null): array
+    public function bill(QueueTicket $ticket, int $warehouseId, array $services, array $products = [], array $tips = [], ?int $moneyAccountId = null, ?int $customerId = null, bool $toCompany = false): array
     {
         $lines = [...$this->serviceLines($services, $ticket->professional_id !== null ? (int) $ticket->professional_id : null, (int) $ticket->branch_id), ...$this->productLines($products)];
         if ($lines === []) {
@@ -71,7 +72,7 @@ final class BeautyCheckout
             throw ValidationException::withMessages(['money_account_id' => __('beauty::foh.checkout.tip_account')]);
         }
 
-        return DB::transaction(function () use ($ticket, $warehouseId, $lines, $tips, $tipTotal, $moneyAccountId, $customerId): array {
+        return DB::transaction(function () use ($ticket, $warehouseId, $lines, $tips, $tipTotal, $moneyAccountId, $customerId, $toCompany): array {
             /** @var QueueTicket $locked */
             $locked = QueueTicket::query()->withoutGlobalScope('user-branch')->lockForUpdate()->findOrFail($ticket->id);
             if ($locked->state !== QueueTicket::SERVING || $locked->sales_invoice_id !== null) {
@@ -103,9 +104,23 @@ final class BeautyCheckout
                 }
             }
 
-            [$invoice, $made] = $this->park($lines, $guestId, $warehouseId,
-                __('beauty::foh.checkout.narration', ['token' => $locked->token(), 'name' => (string) ($locked->name ?? '')]),
-                (int) $locked->branch_id, $tips, $tipTotal, $moneyAccountId, $locked->token(), ['queue_ticket_id' => $locked->id]);
+            // ⭐ প্রতিষ্ঠানের নামে — বিলের গ্রাহক প্রতিষ্ঠান, বর্ণনায় কর্মী (বুকিংয়ের বিলের একই পথ)
+            $corporate = null;
+            $narration = __('beauty::foh.checkout.narration', ['token' => $locked->token(), 'name' => (string) ($locked->name ?? '')]);
+            if ($toCompany) {
+                $corporate = app(\App\Modules\Beauty\Customers\CorporateAccounts::class)->memberOf($guestId);
+                if ($corporate === null) {
+                    throw ValidationException::withMessages(['to_company' => __('beauty::corporate.not_member')]);
+                }
+                $narration .= ' · '.__('beauty::corporate.narration', ['name' => (string) \App\Modules\Customer\Models\Customer::query()->whereKey($guestId)->value('name_en')]);
+            }
+
+            [$invoice, $made] = $this->park($lines, $corporate !== null ? (int) $corporate['account']->customer_id : $guestId, $warehouseId,
+                $narration, (int) $locked->branch_id, $tips, $tipTotal, $moneyAccountId, $locked->token(), ['queue_ticket_id' => $locked->id]);
+            if ($corporate !== null) {
+                app(\App\Modules\Beauty\Customers\CorporateAccounts::class)->charge($corporate['account'], (int) $guestId, $invoice->fresh() ?? $invoice,
+                    null, BranchClock::today((int) $locked->branch_id));
+            }
             foreach ($benefits as [$member, $serviceId]) {
                 app(MembershipBenefits::class)->recordWalkIn((int) $locked->id, $member, (int) $invoice->id, $serviceId);
             }
