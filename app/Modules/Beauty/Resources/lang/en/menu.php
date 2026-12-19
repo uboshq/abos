@@ -16,6 +16,7 @@ return [
     'resources' => 'Chairs, rooms and equipment',
     'branches' => 'Branch hours and rules',
     'reports' => 'Reports',
+    'offers' => 'Offers and results',
     'liability_report' => 'Prepaid liability',
     'expiry_report' => 'Prepaid expiry',
     'franchise' => 'Franchise',

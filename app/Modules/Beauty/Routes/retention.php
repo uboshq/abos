@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Middleware\RefuseSwitchedOffScreens;
 use App\Http\Middleware\TokenDoor;
+use App\Modules\Beauty\Http\Controllers\Retention\OfferController;
 use App\Modules\Beauty\Http\Controllers\Retention\RetentionController;
 use App\Modules\Beauty\Http\Controllers\Retention\ReviewPageController;
 use App\Modules\Beauty\TokenDoors\BeautyReviewDoor;
@@ -17,6 +18,9 @@ Route::middleware(['auth', 'can:beauty.view'])->prefix('beauty')->group(function
     Route::get('/reviews', [RetentionController::class, 'reviews'])->middleware('can:beauty.review.view')->name('review.index');
     Route::get('/lapsed', [RetentionController::class, 'lapsed'])->middleware('can:beauty.retention.manage')->name('lapsed.index');
     Route::post('/lapsed/call', [RetentionController::class, 'call'])->middleware(['can:beauty.retention.manage', 'throttle:6,1,beauty.lapsed.call'])->name('lapsed.call');
+    // ⭐ অফার — জন্মদিন/বিবাহবার্ষিকী আর ফেরানো: ফলের পর্দা, আর হারানো তালিকা থেকে বাছা গ্রাহকদের অফার
+    Route::get('/offers', [OfferController::class, 'index'])->middleware('can:beauty.offer.manage')->name('offer.index');
+    Route::post('/lapsed/winback', [OfferController::class, 'winback'])->middleware(['can:beauty.offer.manage', 'throttle:6,1,beauty.lapsed.winback'])->name('offer.winback');
 });
 
 Route::group(['middleware' => ['throttle:30,1,beauty.public.review'], RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {

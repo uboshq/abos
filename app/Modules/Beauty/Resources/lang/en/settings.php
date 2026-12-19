@@ -40,4 +40,12 @@ return [
     'retention_review_hours' => 'Hours after the bill to ask for the review',
     'retention_rebook' => 'Remind guests by SMS to book again (only with SMS consent)',
     'retention_greet' => 'Birthday and anniversary greetings by SMS (only with SMS consent)',
+    'offer_greet_on' => 'Send birthday and anniversary offers automatically (only with SMS consent, once a year)',
+    'offer_greet_days_before' => 'Days before the day the offer goes out (0–30)',
+    'offer_percent' => 'Discount % (0 = no percentage)',
+    'offer_coupon' => 'Coupon offer code (Promotion) — each guest gets a personal single-use coupon',
+    'offer_greet_valid_days' => 'Days the offer runs after the day',
+    'offer_winback_on' => 'Send win-back offers to lapsed guests automatically (once per guest in 90 days)',
+    'offer_winback_band' => 'Days since the last visit for a win-back offer (60, 90 or 120)',
+    'offer_winback_valid_days' => 'Days a win-back offer runs',
 ];
