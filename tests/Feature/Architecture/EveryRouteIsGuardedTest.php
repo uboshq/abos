@@ -52,14 +52,7 @@ class EveryRouteIsGuardedTest extends TestCase
         // ⭐ বিক্রয় বুদ্ধিমত্তার বাইরের দরজা (নমুনা v4 পর্দা ১৯–২১, মালিক ৫ ডিসেম্বর ২০২৬) — মানুষের লগইন নয়, ডিস্ট্রিবিউটরের সফটওয়্যার বা
         //   তাঁর ABOS-এর নিজের চাবি (Bearer abos_si_…, ডাটাবেজে কেবল sha256, [[AuthenticatesAnApiKey]]): চাবি না মিললে বা বাতিল হলে 401,
         //   চাবির কাজের তালিকার (scopes) বাইরে 403, কেবল চাবির কোম্পানি; প্রতিটা ডাক si_api_calls-এ লেখা, throttle 120/মিনিট
-        'api.sales_intel.ext.products' => 'বাইরের সফটওয়্যার পণ্যের কোড পড়ে — নিজের API চাবি (scope read), মানুষের লগইন নয়; চাবি না মিললে 401',
-        'api.sales_intel.ext.distributors' => 'বাইরের সফটওয়্যার নিজের ডিস্ট্রিবিউটর-পরিচয় পড়ে — নিজের API চাবি (scope read); ডিস্ট্রিবিউটরের চাবি কেবল নিজেকে দেখে',
-        'api.sales_intel.ext.outlets' => 'বাইরের সফটওয়্যার দোকানের কোড পড়ে — নিজের API চাবি (scope read); ডিস্ট্রিবিউটরের চাবি কেবল নিজের দোকান',
-        'api.sales_intel.ext.team' => 'বাইরের সফটওয়্যার SR-দের কোড পড়ে — নিজের API চাবি (scope read); ডিপোর চাবি কেবল নিজের রুটের SR, ফোন নম্বর নয়',
-        'api.sales_intel.ext.results' => 'বাইরের সফটওয়্যার নিজের পাঠানোর ফল পড়ে — নিজের API চাবি; কেবল সেই চাবির পাঠানো, অন্য কারো নয়; এক ডাকে ৩১ দিনের বেশি নয়',
         // ⭐ ডিপোর মজুদ (পরিকল্পনার গ-৫; নমুনা v6 পর্দা ২৭ "POST মজুদ", মালিক ৭ ডিসেম্বর ২০২৬)
-        'api.sales_intel.ext.stock.store' => 'বাইরের সফটওয়্যার দিনশেষের ডিপোর মজুদ পাঠায় — নিজের API চাবি, scope stock; Idempotency-Key বাধ্যতামূলক; ডিপোর চাবিতে কেবল নিজের ডিপো; অচেনা কোডে কিছুই বসে না',
-        'api.sales_intel.ext.entries.store' => 'বাইরের সফটওয়্যার দিনের প্রাইমারি/IMS/আদায় পাঠায় — নিজের API চাবি, ধরন ধরে scope; Idempotency-Key বাধ্যতামূলক; এন্ট্রি অনুমোদনের অপেক্ষায় জমা হয়, নিজে পোস্ট হয় না',
         // ⭐ ডিপোর সম্মতি (নমুনা v6-এর পর্দা ২৪, মালিক ৭ ডিসেম্বর ২০২৬) — খোলেন ডিপোর মালিক, এই কোম্পানিতে যাঁর লগইন নেই
         'sales_intel.consent.show' => 'ডিপোর মালিক দেখেন কোন কোম্পানি কী তথ্য চাইছে — চাবি ৪৮ অক্ষরের টোকেন (ডাটাবেজে কেবল sha256, রুটে আকার বাঁধা); '
             .'অজানা টোকেনে 404; খুললে কিছু বদলায় না; throttle 30/মিনিট (TheDepotSaysYesBeforeItsDataFlowsTest)',
@@ -368,6 +361,15 @@ class EveryRouteIsGuardedTest extends TestCase
             .'চাবি না মিললে বা বাতিল হলে ৪০১, ক্ষমতা (read/scim) না থাকলে বা কোম্পানি বন্ধে ৪০৩, প্ল্যাটফর্ম বন্ধে ৪০৪; '
             .'প্রসঙ্গ চাবি থেকেই, চাবিপ্রতি মিনিটের সীমা',
             \Tests\Feature\Core\ACompanyKeyDoorRefusesWithoutItsKeyTest::class,
+            401,
+        ],
+        // ⭐ 20 Dec 2026: Sales Intel's outside software - its key door instead of one excuse row per address (−6)
+        \App\Modules\SalesIntel\Http\Middleware\AuthenticatesAnApiKey::class => [
+            'Outside software (a distributor\'s or the company\'s own) reads codes and sends day entries and depot stock - its own API key '
+            .'(Bearer abos_si_…, kept only as sha256, revoked = gone); no or unknown key 401, a depot that has not said yes 403, a daily '
+            .'send limit 429; the company comes from the key, the group picks its company (closed company or module off = refused); '
+            .'scopes per address, a distributor\'s key sees only its own, sends need an Idempotency-Key and wait for approval; every call logged',
+            \Tests\Feature\Modules\SalesIntel\Connect\AnApiKeyDoorShutsEveryExtAddressWithoutItsKeyTest::class,
             401,
         ],
         // ⭐ কমার্স (ক-২, ক-৩) — দোকান আগে চেনে [[OpensTheShopDoor]], তারপর এই দরজা

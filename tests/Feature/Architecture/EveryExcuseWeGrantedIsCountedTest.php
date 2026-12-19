@@ -669,7 +669,8 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
      *   ⓘ 696 was set on the belief that int stood at 715 or less; it stood at 756 (the owner's 756 OK of 18 Dec lived only on
      *   fe/merge-rehearsal-6). Counted on int d05af162a with the test's own rule: 743.
      */
-    private const CEILING = 743;
+    // ⭐ 743 → 737, 20 Dec 2026: Sales Intel's 7 ext addresses behind their key door (AuthenticatesAnApiKey), one door row
+    private const CEILING = 737;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────
