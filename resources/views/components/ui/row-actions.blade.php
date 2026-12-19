@@ -101,8 +101,10 @@
 
                     `.capture` জরুরি: scroll ইভেন্ট bubble করে না, তাই টেবিলের
                     নিজস্ব স্ক্রলার (`.table-responsive`) সরালে window টেরই পেত না।
+                    ⓘ `scrolled` ([[closesOnScroll()]]) — পাতা সত্যিই সরলে তবেই; মেনুর নিজের ভিতরের স্ক্রলে নয় (ফোনে মেনু
+                    দেখা দেওয়ার মুহূর্তের নড়াচড়াহীন ইভেন্টে খুলেই বন্ধ হত — MRG, ২০ ডিসেম্বর ২০২৬)।
                 --}}
-                @scroll.window.capture="open = false"
+                @scroll.window.capture="scrolled"
                 @resize.window="open = false"
                 :aria-expanded="open ? 'true' : 'false'"
                 aria-haspopup="true"

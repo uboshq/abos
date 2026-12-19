@@ -33,7 +33,7 @@
             ⭐ মাথা দুই সারি (মালিক, MRG, ২০ ডিসেম্বর ২০২৬): বাঁ কলামে সারি ১ = শিরোনাম ⓘ · কাগজ · কোডের ধরন · কয় কপি (বারকোডে) · লেবেলে কী,
               সারি ২ = ফিল্টার বার; ডান কলামে নমুনা আর ছাপুন — দুই সারি জুড়ে খাড়া, মাঝে ফাঁকা নেই। সরু পর্দায় সারি ১ ভাঁজ হয়।
         --}}
-        <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2" data-label-head>
+        <div class="grid grid-cols-1 items-center gap-x-4 gap-y-2 lg:grid-cols-[minmax(0,1fr)_auto]" data-label-head>
         <div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2" data-label-print-row>
             {{-- ⭐ পাতার নিজের মাথা (মালিক, MRG, ২০ ডিসেম্বর ২০২৬: তিন সারি থেকে দুই) — শিরোনাম আর তার ডানে ছাপার নিয়ন্ত্রণ এক লাইনে;
                  নিয়ন্ত্রণগুলো ফর্মের ভেতরে থাকতে হয় (একই Alpine, একই জমা), তাই শেলের page-header নয়। ⓘ ট্যাগ [[PageHeading::tag()]] থেকে
@@ -44,7 +44,7 @@
             <label class="flex shrink-0 items-center gap-1.5 text-sm">
                 <span class="text-(--color-ink-muted)">{{ __('inventory::label.paper') }}</span>
                 <select name="paper" @change="paperChanged" data-label-paper
-                        class="h-8 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm">
+                        class="h-11 lg:h-8 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm">
                     @foreach ($papers as $value => $name)
                         <option value="{{ $value }}" @selected($value === $defaultPaper)>{{ $name }}</option>
                     @endforeach
@@ -55,7 +55,7 @@
             <label class="flex shrink-0 items-center gap-1.5 text-sm">
                 <span class="text-(--color-ink-muted)">{{ __('inventory::label.code_kind') }}</span>
                 <select name="code" @change="codeChanged" data-label-code
-                        class="h-8 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm">
+                        class="h-11 lg:h-8 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm">
                     @foreach (LabelController::CODE_KINDS as $value)
                         <option value="{{ $value }}" @selected($value === $codeKind)>{{ __('inventory::label.code_'.$value) }}</option>
                     @endforeach
@@ -72,13 +72,13 @@
                 <label class="flex items-center gap-1" title="{{ __('inventory::label.copies_fixed') }}"><input type="radio" value="fixed" x-model="mode" @change="modeChanged" class="size-4" aria-label="{{ __('inventory::label.copies_fixed') }}"></label>
                 <input type="number" name="copies" min="1" max="200" value="1" x-model="copies" @input="refresh"
                        aria-label="{{ __('inventory::label.copies') }}" title="{{ __('inventory::label.copies_hint') }}"
-                       class="h-8 w-14 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-end tabular">
+                       class="h-11 lg:h-8 w-14 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-end tabular">
             </fieldset>
             @endunless
 
             {{-- ⭐ লেবেলে কী — ছোট মেনু "লেবেলে: n ▾" (মালিক, MRG, ২০ ডিসেম্বর ২০২৬; শ্রেণি/ব্র্যান্ডের মেনুর ছাঁচ); ⓘ বন্ধ মেনুর টিকও ফর্মে যায় --}}
             <details class="relative shrink-0 text-sm" data-label-fields data-count="{{ __('inventory::label.on_label_count') }}" @click.outside="closeMenu" @keydown.escape="closeMenu">
-                <summary class="flex h-8 cursor-pointer list-none items-center gap-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 hover:bg-(--color-surface-hover)"
+                <summary class="flex h-11 lg:h-8 cursor-pointer list-none items-center gap-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 hover:bg-(--color-surface-hover)"
                          title="{{ __('inventory::label.on_label') }}">
                     <span x-text="fieldsSummary">{{ __('inventory::label.on_label') }}</span> <span aria-hidden="true">▾</span>
                 </summary>
@@ -94,7 +94,7 @@
             {{-- ডান কোণে: ছোট নমুনা (প্রথম বাছা পণ্য দিয়ে; আসল মাপ-নকশা ছাপায় — [[print.labels]]) আর ছাপুন --}}
         </div>
 
-            <div class="row-span-2 flex shrink-0 items-center gap-3 self-stretch border-s border-(--color-border) ps-3" data-label-go>
+            <div class="hidden shrink-0 items-center gap-3 self-stretch border-s border-(--color-border) ps-3 lg:row-span-2 lg:flex" data-label-go>
                 <figure class="shrink-0" data-label-preview title="{{ __('inventory::label.preview') }}">
                     <figcaption class="sr-only">{{ __('inventory::label.preview') }}</figcaption>
                     <div x-show="barcodeSticker" class="flex aspect-[38/25] w-28 flex-col items-center justify-center overflow-hidden rounded-sm border border-(--color-border) bg-white px-0.5 text-center leading-none text-black">
@@ -134,7 +134,7 @@
             {{-- ⭐ কী ছাপবেন — আগের ট্যাবের জায়গায় (মালিক, MRG, ২০ ডিসেম্বর ২০২৬, শেষ রূপ): স্টকের বারকোড · সব পণ্যের বারকোড · স্টকের IMEI ·
                  স্টকের সিরিয়াল। ⓘ প্রতিটা একটা লিংক — ঠিকানা আগের মতোই `?tab=` (পুরনো লিংক ভাঙে না), JS লাগে না --}}
             <details class="relative shrink-0" data-label-kind-menu @click.outside="closeMenu" @keydown.escape="closeMenu">
-                <summary class="flex h-8 cursor-pointer list-none items-center gap-1 rounded-(--radius-field) border border-(--color-brand-600) bg-(--color-surface-card) px-3 font-medium hover:bg-(--color-surface-hover)"
+                <summary class="flex h-11 lg:h-8 cursor-pointer list-none items-center gap-1 rounded-(--radius-field) border border-(--color-brand-600) bg-(--color-surface-card) px-3 font-medium hover:bg-(--color-surface-hover)"
                          aria-label="{{ __('inventory::label.what_to_print') }}: {{ $kinds[$tab] }}" title="{{ __('inventory::label.what_to_print') }}">
                     {{ $kinds[$tab] }} <span aria-hidden="true">▾</span>
                 </summary>
@@ -153,11 +153,11 @@
                 <span class="sr-only">{{ __('inventory::label.search') }}</span>
                 <input id="label-search" type="search" x-model="q" @input="refresh" autocomplete="off" data-label-search
                        placeholder="{{ __('inventory::label.search_placeholder') }}"
-                       class="h-8 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 text-sm">
+                       class="h-11 lg:h-8 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 text-sm">
             </label>
             {{-- বাছাই ▾ — সব বাছুন · সব বাদ · শুধু বাছাগুলো, শ্রেণি/ব্র্যান্ডের মেনুর একই ছাঁচে (মালিক, শেষ রূপ) --}}
             <details class="relative shrink-0" data-label-select-menu @click.outside="closeMenu" @keydown.escape="closeMenu">
-                <summary class="flex h-8 cursor-pointer list-none items-center gap-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 hover:bg-(--color-surface-hover)">
+                <summary class="flex h-11 lg:h-8 cursor-pointer list-none items-center gap-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 hover:bg-(--color-surface-hover)">
                     {{ __('inventory::label.selection') }} <span aria-hidden="true">▾</span>
                 </summary>
                 <div class="absolute start-0 top-full z-30 mt-1 flex w-56 flex-col items-stretch gap-1 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-2 shadow-lg">
@@ -169,7 +169,7 @@
             @foreach (['category' => [$categories, __('inventory::label.by_category')], 'brand' => [$brands, __('inventory::label.by_brand')]] as $kind => [$groups, $title])
                 @if ($groups !== [])
                     <details class="relative shrink-0" data-label-group-menu="{{ $kind }}" @click.outside="closeMenu" @keydown.escape="closeMenu">
-                        <summary class="flex h-8 cursor-pointer list-none items-center gap-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 hover:bg-(--color-surface-hover)"
+                        <summary class="flex h-11 lg:h-8 cursor-pointer list-none items-center gap-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 hover:bg-(--color-surface-hover)"
                                  title="{{ __('inventory::label.group_hint') }}">
                             {{ $title }} <span class="tabular text-xs text-(--color-ink-muted)">{{ count($groups) }}</span>
                             <span aria-hidden="true">▾</span>
@@ -217,9 +217,9 @@
                            data-name="{{ $colour !== '' ? $product->name().' '.$colour : $product->name() }}" data-code="{{ $row['number'] }}" data-price="{{ $price }}">
                         <input type="checkbox" name="pieces[]" value="{{ $piece->id }}" class="size-4" checked @change="refresh" data-label-box>
 
-                        <span class="w-32 shrink-0 font-medium">{{ $product->code }}</span>
+                        <span class="w-20 shrink-0 truncate font-medium sm:w-32">{{ $product->code }}</span>
                         <span class="min-w-0 flex-1 truncate">{{ $product->name() }}@if ($colour !== '') <span class="text-(--color-ink-muted)">· {{ $colour }}</span>@endif</span>
-                        <span class="w-44 shrink-0 font-mono text-xs tabular" title="{{ __('inventory::label.piece_number') }}">{{ $row['number'] }}</span>
+                        <span class="w-32 shrink-0 truncate font-mono text-xs tabular sm:w-44" title="{{ __('inventory::label.piece_number') }}">{{ $row['number'] }}</span>
                         <span class="hidden w-32 shrink-0 truncate text-xs text-(--color-ink-muted) lg:block" title="{{ __('inventory::label.piece_place') }}">{{ $place }}</span>
                         <span class="hidden w-32 shrink-0 truncate text-xs text-(--color-ink-muted) xl:block">{{ $brandName }}</span>
                     </label>
@@ -239,19 +239,19 @@
                            data-name="{{ $product->name() }}" data-code="{{ $product->barcode ?: $product->code }}" data-price="{{ $price }}">
                         <input type="checkbox" name="products[]" value="{{ $product->id }}" class="size-4" @checked($tab === 'stock') @change="refresh" data-label-box>
 
-                        <span class="w-32 shrink-0 font-medium">{{ $product->code }}</span>
+                        <span class="w-20 shrink-0 truncate font-medium sm:w-32">{{ $product->code }}</span>
                         <span class="min-w-0 flex-1 truncate">{{ $product->name() }}</span>
                         <span class="hidden w-32 shrink-0 truncate text-xs text-(--color-ink-muted) xl:block">{{ $brandName }}</span>
 
                         {{-- গায়ে ছাপা নম্বরটা দেখানো হয়, কারণ ওটা থাকলে দাগে ওটাই বসে — কোডটা নয়। --}}
-                        <span class="w-40 shrink-0 text-end text-xs text-(--color-ink-muted)">
+                        <span class="hidden w-40 shrink-0 text-end text-xs text-(--color-ink-muted) lg:block">
                             {{ $product->barcode ?: __('inventory::label.own_code') }}
                         </span>
 
-                        <span class="w-20 shrink-0 text-end text-xs text-(--color-ink-muted)">{{ __('inventory::label.in_stock') }} {{ $onHand[$product->id] ?? 0 }}</span>
+                        <span class="hidden w-20 shrink-0 text-end text-xs text-(--color-ink-muted) sm:block">{{ __('inventory::label.in_stock') }} {{ $onHand[$product->id] ?? 0 }}</span>
                         <input type="number" name="qty[{{ $product->id }}]" value="{{ $onHand[$product->id] ?? 0 }}" min="0" max="1000" data-label-qty @input="refresh"
                                aria-label="{{ __('inventory::label.copies') }}"
-                               class="w-20 shrink-0 rounded-md border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-end text-sm tabular disabled:opacity-40">
+                               class="w-16 shrink-0 rounded-md border border-(--color-border) bg-(--color-surface-card) px-2 py-2.5 text-end sm:w-20 lg:py-1 text-sm tabular disabled:opacity-40">
                     </label>
                 @endforeach
                 @endif
