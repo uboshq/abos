@@ -20,6 +20,7 @@ return [
     'rc_prepaid_sold' => 'Prepaid sold',
     'rc_commission' => 'Commission by person',
     'rc_by_brand' => 'By brand',
+    'group_report' => 'Group — all companies',
     'reports' => 'Reports',
     'offers' => 'Offers and results',
     'renewals' => 'Membership renewals',
