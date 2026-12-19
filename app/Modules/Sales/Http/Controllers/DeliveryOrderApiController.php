@@ -68,8 +68,9 @@ class DeliveryOrderApiController extends Controller implements HasMiddleware
          * ⭐ ছাঁকা তালিকার মোট আর গোনা — পুরো ফলের, পাতার নয় (মালিক, ১৭ অক্টোবর ২০২৬: "সব পর্দায় summary/grand total")।
          * ⓘ ফেরত আর বাতিল আদেশ সারিতে থাকে, মোটে নয় — ভাউচারের তালিকার একই নিয়ম।
          */
-        $total = bcadd((string) ((clone $query)->whereNotIn('status', DeliveryOrderStatus::UNCOUNTED)
-            ->sum('total') ?? '0'), '0', 2);
+        // ⓘ ListSummary-র দল থেকে — নিজে যোগ নয় (excuse কাটা, ২০ ডিসেম্বর ২০২৬); `summary` নতুন, `total` আগের অঙ্ক
+        $summary = \App\Core\Support\ListSummary::of($query, DeliveryOrder::listSummary());
+        $total = \App\Modules\Sales\Support\HappenedTotal::of($summary);
 
         $rows = $query->latest('trx_date')->latest('id')->paginate(\App\Core\Support\PerPage::of());
 
@@ -79,6 +80,7 @@ class DeliveryOrderApiController extends Controller implements HasMiddleware
             'orders' => collect($rows->items())->map(fn (DeliveryOrder $o) => $this->facts($o, false, $latest))->values(),
             'next_page' => $rows->hasMorePages() ? $rows->currentPage() + 1 : null,
             'total' => $total,
+            'summary' => $summary,
             'count' => $rows->total(),
         ]);
     }

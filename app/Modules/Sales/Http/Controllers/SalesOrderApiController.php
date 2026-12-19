@@ -67,8 +67,9 @@ class SalesOrderApiController extends Controller implements HasMiddleware
          * ⭐ ছাঁকা তালিকার মোট আর গোনা — পুরো ফলের, পাতার নয় (মালিক, ১৭ অক্টোবর ২০২৬: "সব পর্দায় summary/grand total")।
          * ⓘ ফেরত আর বাতিল আদেশ সারিতে থাকে, মোটে নয় — ভাউচারের তালিকার একই নিয়ম।
          */
-        $total = bcadd((string) ((clone $query)->whereNotIn('status', SalesOrderStatus::UNCOUNTED)
-            ->sum('total') ?? '0'), '0', 2);
+        // ⓘ ListSummary-র দল থেকে — নিজে যোগ নয় (excuse কাটা, ২০ ডিসেম্বর ২০২৬); `summary` নতুন, `total` আগের অঙ্ক
+        $summary = \App\Core\Support\ListSummary::of($query, SalesOrder::listSummary());
+        $total = \App\Modules\Sales\Support\HappenedTotal::of($summary);
 
         $rows = $query->latest('trx_date')->latest('id')->paginate(\App\Core\Support\PerPage::of());
 
@@ -81,6 +82,7 @@ class SalesOrderApiController extends Controller implements HasMiddleware
                 ->map(fn (SalesOrder $o) => $this->facts($o, false, $progress[(int) $o->id] ?? null, $latest))->values(),
             'next_page' => $rows->hasMorePages() ? $rows->currentPage() + 1 : null,
             'total' => $total,
+            'summary' => $summary,
             'count' => $rows->total(),
         ]);
     }
