@@ -123,9 +123,9 @@ class TheRetailSettingsKeepTheCounterDevicesTest extends TestCase
         $keeper = $this->person(['pos.view', 'pos.settings.manage', 'inventory.product.view']);
         $settings = app(SettingsService::class);
 
-        // ⓘ আগে: A4, দাম ছাড়া — আগের লেবেল পাতা যেমন ছিল
+        // ⓘ আগে: 38×25 স্টিকার (মালিক, MRG, ২০ ডিসেম্বর ২০২৬ — আগে A4), দাম ছাড়া
         $before = (string) $this->actingAs($keeper)->get(route('inventory.label.index'))->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/<option value="a4"\s+selected/', $before);
+        $this->assertMatchesRegularExpression('/<option value="label-38x25"\s+selected/', $before);
         $this->assertDoesNotMatchRegularExpression('/name="price" value="1"[^>]*checked/', $before);
 
         $this->actingAs($keeper)->put(route('pos.settings.update'), ['settings' => [

@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest'
+import { groupTarget, matches, summaryText, tally, visible } from './label-picker.js'
+
+describe('label picker', () => {
+    it('finds by every word, in any order, ignoring case', () => {
+        const row = 'awei y887 wireless orange · ab-1001 · 8901234567890 · awei · earphone'
+        expect(matches(row, 'AWEI orange')).toBe(true)
+        expect(matches(row, 'orange awei')).toBe(true)
+        expect(matches(row, '89012345')).toBe(true)
+        expect(matches(row, 'awei black')).toBe(false)
+        expect(matches(row, '   ')).toBe(true)
+    })
+
+    it('a search hides rows but never unchecks them, and "only chosen" shows the chosen ones', () => {
+        expect(visible({ find: 'cable', checked: true }, 'charger', false)).toBe(false)
+        expect(visible({ find: 'cable', checked: false }, '', true)).toBe(false)
+        expect(visible({ find: 'cable', checked: true }, '', true)).toBe(true)
+    })
+
+    it('counts the chosen rows even when the search hides them, per stock or at one number each', () => {
+        const rows = [
+            { checked: true, qty: '3' },
+            { checked: true, qty: '0' },
+            { checked: false, qty: '9' },
+            { checked: true, qty: 'x' },
+        ]
+        expect(tally(rows, 'stock', 1)).toEqual({ products: 3, labels: 3 })
+        expect(tally(rows, 'fixed', 2)).toEqual({ products: 3, labels: 6 })
+        expect(tally(rows, 'fixed', -4)).toEqual({ products: 3, labels: 0 })
+    })
+
+    it('a group chip chooses the whole group, and empties it when all are already chosen', () => {
+        const rows = [{ brand: '7', checked: true }, { brand: '7', checked: false }, { brand: '8', checked: false }]
+        expect(groupTarget(rows, 'brand', '7')).toBe(true)
+        expect(groupTarget(rows.map((r) => ({ ...r, checked: r.brand === '7' })), 'brand', '7')).toBe(false)
+        expect(groupTarget(rows, 'brand', '99')).toBe(true)
+    })
+
+    it('says how many products and labels', () => {
+        expect(summaryText(':n টা পণ্য, :m টা লেবেল বাছা', 4, 37)).toBe('4 টা পণ্য, 37 টা লেবেল বাছা')
+    })
+})

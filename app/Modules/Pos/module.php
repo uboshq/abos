@@ -223,7 +223,8 @@ return [
         ['key' => 'pos.label.paper', 'label' => 'pos::settings.label_paper', 'type' => 'choice',
             // ⭐ সব স্টিকার মাপ — ১৫×১০mm থেকে ১০০×১৫০mm (মালিক, ১৩ ডিসেম্বর ২০২৬), তারপর A4 শীট আর একটানা রোল
             'options' => [...PaperSize::labelSizes(), PaperSize::A4, ...PaperSize::receiptRolls()],
-            'default' => PaperSize::A4, 'group' => 'labels', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
+            // ⭐ ডিফল্ট 38×25 স্টিকার (মালিক, MRG, ২০ ডিসেম্বর ২০২৬ — আগে A4); A4 শীট বাছা যায়
+            'default' => 'label-38x25', 'group' => 'labels', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
         /*
          * ⭐ ক্রেতার দিকের ডিসপ্লে (মালিক, ১২ ডিসেম্বর ২০২৬, নমুনা "ওকে") — "কেউ নেই" পর্দার খোলার সময় আর Wi-Fi, আর
          * "পরিশোধ শেষ" কত সেকেন্ড থাকবে। ⓘ ফাঁকা লেখা মানে সেই ঘর পর্দায় আসে না।
