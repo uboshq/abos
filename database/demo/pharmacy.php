@@ -306,7 +306,7 @@ return [
             'address_en' => 'Road 4, Dhanmondi, Dhaka',
             'type' => 'B2B',
             'credit_limit' => '150000',
-            'credit_days' => 30,
+            'credit_days' => 45,
             'opening_due' => '18500',
         ],
         [
@@ -317,7 +317,7 @@ return [
             'address_en' => 'Mirpur 2, Dhaka',
             'type' => 'B2B',
             'credit_limit' => '60000',
-            'credit_days' => 15,
+            'credit_days' => 45,
             'opening_due' => '6200',
         ],
         [

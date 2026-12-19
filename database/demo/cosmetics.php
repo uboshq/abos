@@ -244,7 +244,7 @@ return [
             'address_en' => 'Road 12, Banani, Dhaka',
             'type' => 'B2B',
             'credit_limit' => '80000',
-            'credit_days' => 30,
+            'credit_days' => 45,
             'opening_due' => '12400',
         ],
         [
@@ -255,7 +255,7 @@ return [
             'address_en' => 'Nasirabad, Chattogram',
             'type' => 'B2B',
             'credit_limit' => '50000',
-            'credit_days' => 15,
+            'credit_days' => 45,
             'opening_due' => '5600',
         ],
         [

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Modules\Accounts\Services\CashTillService;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Inventory\Services\BatchService;
 use App\Modules\Inventory\Services\StockAdjustmentService;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\Inventory\Services\WarehouseService;
@@ -423,7 +424,13 @@ final class RestaurantDemoSeeder
             if (bccomp(app(StockService::class)->floorQty($this->products[$code], $this->warehouse), '0', 4) > 0) {
                 continue;
             }
-            app(StockAdjustmentService::class)->settle($this->products[$code], $this->warehouse, '200', $reason, null, null, $cost);
+            // ⓘ a lot-tracked good (a demo business's own drinks and raw stock) comes in with its lot - "no goods in without a lot"
+            //   ([[OpeningStockService]]'s rule; mgo restaurant run, CO 20 Dec 2026: "Mineral water 500ml ... lot number")
+            $product = $this->products[$code];
+            $lot = $product->track_batch
+                ? app(BatchService::class)->receive($product, 'DEMO-SHELF-'.$code, now()->addDays(180)->toDateString())
+                : null;
+            app(StockAdjustmentService::class)->settle($product, $this->warehouse, '200', $reason, null, null, $cost, $lot);
         }
     }
 
