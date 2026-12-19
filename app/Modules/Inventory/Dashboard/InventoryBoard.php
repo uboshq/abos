@@ -409,7 +409,7 @@ final class InventoryBoard
             'summary' => $pick === 0
                 ? __('inventory::board.s.summary_all', ['n' => $over->count(), 'amount' => self::short($overValue)])
                 : __('inventory::board.s.summary', ['days' => $pick, 'n' => $over->count(), 'amount' => self::short($overValue)]),
-            'bands' => collect($bands)->map(fn (string $v) => bccomp($totalHeld, '0', 4) > 0 ? max(1, (int) round((float) bcdiv(bcmul($v, '1000', 4), $totalHeld, 4))) : 0)->all(),
+            'bands' => collect($bands)->map(fn (string $v) => bccomp($totalHeld, '0', 4) > 0 ? max(1, (int) Money::round(bcdiv(bcmul($v, '1000', 4), $totalHeld, 4), 0)) : 0)->all(),
             'picks' => collect([0, 15, 30, 60, 90])->map(fn (int $d) => [
                 'label' => $d === 0 ? __('inventory::board.t.all') : ($d === 15 ? __('inventory::board.s.days_plus', ['n' => $d]) : $d.'+'),
                 'on' => $d === $pick,
@@ -497,10 +497,11 @@ final class InventoryBoard
                 continue;
             }
 
+            // ⓘ no sales in 30 days = no end in sight, the last bucket; otherwise the days are compared in bcmath
             $c = self::daysOfCover($p);
-            $d = $c === null ? 9999.0 : (float) $c;
+            $upTo = fn (string $days): bool => $c !== null && bccomp($c, $days, 4) <= 0;
             $i = match (true) {
-                $d <= 7 => 1, $d <= 14 => 2, $d <= 30 => 3, $d <= 45 => 4, $d <= 60 => 5, default => 6,
+                $upTo('7') => 1, $upTo('14') => 2, $upTo('30') => 3, $upTo('45') => 4, $upTo('60') => 5, default => 6,
             };
             $n[$i]++;
         }
@@ -532,10 +533,13 @@ final class InventoryBoard
         $cells = [];
 
         foreach ($snap as $p) {
-            $w = array_pad($weekly->get($p->id, collect())->map(fn ($r) => (float) $r->qty)->values()->all(), 12, 0.0);
-            $mean = array_sum($w) / 12;
-            $cv = $mean > 0 ? sqrt(array_sum(array_map(fn ($v) => ($v - $mean) ** 2, $w)) / 12) / $mean : 9.0;
-            $key = ($abc[(int) $p->id] ?? 'C').($cv < 0.5 ? 'X' : ($cv < 1.0 ? 'Y' : 'Z'));
+            // ⓘ the weeks' spread (CV = standard deviation / mean) in bcmath, the quantities never leave their strings
+            $w = array_pad($weekly->get($p->id, collect())->map(fn ($r) => bcadd((string) $r->qty, '0', 4))->values()->all(), 12, '0');
+            $mean = bcdiv(array_reduce($w, fn (string $c, string $v) => bcadd($c, $v, 4), '0'), '12', 8);
+            $cv = bccomp($mean, '0', 8) > 0
+                ? bcdiv(bcsqrt(bcdiv(array_reduce($w, fn (string $c, string $v) => bcadd($c, bcpow(bcsub($v, $mean, 8), '2', 8), 8), '0'), '12', 8), 8), $mean, 8)
+                : '9';
+            $key = ($abc[(int) $p->id] ?? 'C').(bccomp($cv, '0.5', 8) < 0 ? 'X' : (bccomp($cv, '1', 8) < 0 ? 'Y' : 'Z'));
             $cells[$key] ??= ['n' => 0, 'value' => '0'];
             $cells[$key]['n']++;
             $cells[$key]['value'] = bcadd($cells[$key]['value'], self::valueOf($p, (string) $p->getAttribute('on_hand_qty')), 4);
@@ -569,7 +573,7 @@ final class InventoryBoard
             'bubbles' => collect($lots)->take(24)->values()->map(fn (array $l, int $i) => [
                 'x' => 12 + (int) round(min($l['days'], 60) / 60 * 336),
                 'y' => 26 + ($i * 37) % 96,
-                'r' => bccomp($max, '0', 4) > 0 ? 8 + (int) round(sqrt((float) bcdiv($l['value'], $max, 4)) * 12) : 10,
+                'r' => bccomp($max, '0', 4) > 0 ? 8 + (int) Money::round(bcmul(bcsqrt(bcdiv($l['value'], $max, 4), 8), '12', 8), 0) : 10,
                 'c' => $l['days'] <= 20 ? 'var(--color-dash-ef4444)' : ($l['days'] <= 40 ? 'var(--color-dash-f97316)' : 'var(--color-dash-eab308)'),
             ])->all(),
             'rows' => collect($lots)->take(3)->map(fn (array $l) => [
