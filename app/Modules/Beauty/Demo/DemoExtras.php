@@ -56,8 +56,37 @@ use Illuminate\Support\Carbon;
  */
 trait DemoExtras
 {
-    /** ⓘ PNG সই (১×১) — সম্মতির সইয়ের ঘর আসল PNG চায় ([[ConsentEngine::isSignature()]]) */
-    private const SIGNATURE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+    /**
+     * ⛔ শাখার প্রসঙ্গে চালানো — যে কর্মী "সব শাখা" দেখেন না, তাঁর দেখার দেয়াল খোলা শাখা ধরে ([[DataScope::viewBranchIds()]]);
+     *   অন্য শাখার সারি (লিনেনের মজুদ, চেক, সারি, সম্মতি…) তখন অদৃশ্য — মজুদ বানিয়েও খুঁজে পেত না (ডেমো, ২০ ডিসেম্বর ২০২৬:
+     *   LinenStock firstOrFail), আর "আগেই আছে" দেখাও ফাঁকি দিত। বিলের একই নিয়ম ([[BeautyDemoSeeder::billedDays()]])।
+     */
+    /**
+     * সইয়ের ছবি — আসল PNG, ২০০ বাইটের বেশি ([[ConsentEngine::isSignature()]]: ছোট ছবি সই বলে ধরে না); ক্যানভাসের মতো একটা আঁকাবাঁকা দাগ,
+     *   zlib দিয়ে নিজে বানানো (GD লাগে না)।
+     */
+    private static function signature(): string
+    {
+        [$w, $h] = [160, 48];
+        $raw = '';
+        for ($y = 0; $y < $h; $y++) {
+            $raw .= "\0";
+            for ($x = 0; $x < $w; $x++) {
+                $line = (int) round(24 + 14 * sin($x / 9) * cos($x / 23));
+                $raw .= abs($y - $line) <= 1 ? "\x10\x20\x60" : "\xff\xff\xff";
+            }
+        }
+        $chunk = fn (string $type, string $data): string => pack('N', strlen($data)).$type.$data.pack('N', crc32($type.$data));
+        $png = "\x89PNG\r\n\x1a\n".$chunk('IHDR', pack('NNCCCCC', $w, $h, 8, 2, 0, 0, 0)).$chunk('IDAT', (string) gzcompress($raw, 9)).$chunk('IEND', '');
+
+        return 'data:image/png;base64,'.base64_encode($png);
+    }
+
+    private function asBranch(int $branch, callable $work): mixed
+    {
+        return CompanyContext::inBranch($branch, $work);
+    }
 
     /**
      * @return array<string, int|string> ভাগ => কয়টা সারি বসল (০ = আগেই ছিল), বা কেন বাদ
@@ -107,6 +136,8 @@ trait DemoExtras
         $made = 0;
         $lists = ShopChecklist::query()->where('name', 'like', 'Demo —%')->whereIn('kind', ['open', 'hygiene'])->get();
         foreach ($this->branches as $branch) {
+            $made += (int) $this->asBranch($branch, function () use ($branch, $lists, $by): int {
+            $made = 0;
             foreach ([1, 0] as $back) {
                 $day = BranchClock::today($branch)->subDays($back)->toDateString();
                 foreach ($lists as $k => $list) {
@@ -124,6 +155,9 @@ trait DemoExtras
                     $made++;
                 }
             }
+
+            return $made;
+            });
         }
 
         return $made;
@@ -139,17 +173,20 @@ trait DemoExtras
             [1, 'damage', 'low', 1, 'Hair dryer at chair 2 stopped working', null, null],
             [1, 'complaint', 'high', 0, 'Colour came out darker than the swatch the guest chose', null, 2],
         ] as $n => [$b, $kind, $severity, $back, $summary, $action, $customer]) {
-            if (Incident::query()->where('summary', $summary)->exists()) {
-                continue;
-            }
             $branch = $this->branches[$b];
-            $at = CarbonImmutable::now(BranchClock::zone($branch))->subDays($back)->setTime(11 + $n, 15);
-            Incident::query()->create([
-                'branch_id' => $branch, 'kind' => $kind, 'severity' => $severity, 'occurred_at' => $at->utc(),
-                'customer_id' => $customer === null ? null : $this->customers[$customer], 'professional_id' => $pros[$n % max(1, count($pros))] ?? null,
-                'summary' => $summary, 'action_taken' => $action, 'state' => 'open', 'reported_by' => $by,
-            ]);
-            $made++;
+            $made += (int) $this->asBranch($branch, function () use ($branch, $kind, $severity, $back, $summary, $action, $customer, $n, $pros, $by): int {
+                if (Incident::query()->where('summary', $summary)->exists()) {
+                    return 0;
+                }
+                $at = CarbonImmutable::now(BranchClock::zone($branch))->subDays($back)->setTime(11 + $n, 15);
+                Incident::query()->create([
+                    'branch_id' => $branch, 'kind' => $kind, 'severity' => $severity, 'occurred_at' => $at->utc(),
+                    'customer_id' => $customer === null ? null : $this->customers[$customer], 'professional_id' => $pros[$n % max(1, count($pros))] ?? null,
+                    'summary' => $summary, 'action_taken' => $action, 'state' => 'open', 'reported_by' => $by,
+                ]);
+
+                return 1;
+            });
         }
 
         return $made;
@@ -165,15 +202,21 @@ trait DemoExtras
         }
         $made = 0;
         foreach ($this->branches as $branch) {
-            if (LinenMove::query()->where('branch_id', $branch)->where('note', 'like', 'demo:%')->exists()) {
-                continue;
-            }
-            foreach ($items as $i => $item) {
-                foreach ([['add', 60 - $i * 20], ['use', 30 - $i * 8], ['send', 25 - $i * 8], ['back', 12 - $i * 4]] as [$kind, $qty]) {
-                    $book->move($branch, $item, $kind, max(1, $qty), $by, 'demo:'.$kind);
-                    $made++;
+            $made += (int) $this->asBranch($branch, function () use ($branch, $items, $book, $by): int {
+                if (LinenMove::query()->where('branch_id', $branch)->where('note', 'like', 'demo:%')->exists()) {
+                    return 0;
                 }
-            }
+                $made = 0;
+                // ⓘ "যোগ" আগে — পরিষ্কারের ঘরে মাল না থাকলে ব্যবহার/লন্ড্রি থামে ([[LinenBook::EFFECT]])
+                foreach ($items as $i => $item) {
+                    foreach ([['add', 60 - $i * 20], ['use', 30 - $i * 8], ['send', 25 - $i * 8], ['back', 12 - $i * 4]] as [$kind, $qty]) {
+                        $book->move($branch, $item, $kind, max(1, $qty), $by, 'demo:'.$kind);
+                        $made++;
+                    }
+                }
+
+                return $made;
+            });
         }
 
         return $made;
@@ -263,18 +306,21 @@ trait DemoExtras
         $engine = app(QueueEngine::class);
         $made = 0;
         foreach ($this->branches as $b => $branch) {
-            $day = CarbonImmutable::today()->toDateString();
-            if (QueueTicket::query()->where('branch_id', $branch)->whereDate('day', $day)->where('name', 'like', 'Demo %')->exists()) {
-                continue;
-            }
-            $ids = [];
-            foreach ([['Demo walk-in Lipi', 'CUT'], ['Demo walk-in Joya', 'THREAD'], ['Demo walk-in Mou', 'MANI'], ['Demo walk-in Keya', 'BLOW']] as [$name, $code]) {
-                $ids[] = CompanyContext::inBranch($branch, fn () => $engine->issue($branch, ['name' => $name, 'phone' => null, 'services' => [], 'service_ids' => [$this->services[$code]],
-                    'priority' => 'normal', 'created_by' => $by]));
-                $made++;
-            }
-            $engine->leave($ids[1], $b === 0 ? 'Waited too long' : 'Price');
-            $engine->leave($ids[3], 'Wanted a particular stylist');
+            $made += (int) $this->asBranch($branch, function () use ($engine, $b, $branch, $by): int {
+                $day = CarbonImmutable::today()->toDateString();
+                if (QueueTicket::query()->where('branch_id', $branch)->whereDate('day', $day)->where('name', 'like', 'Demo %')->exists()) {
+                    return 0;
+                }
+                $ids = [];
+                foreach ([['Demo walk-in Lipi', 'CUT'], ['Demo walk-in Joya', 'THREAD'], ['Demo walk-in Mou', 'MANI'], ['Demo walk-in Keya', 'BLOW']] as [$name, $code]) {
+                    $ids[] = $engine->issue($branch, ['name' => $name, 'phone' => null, 'services' => [], 'service_ids' => [$this->services[$code]],
+                        'priority' => 'normal', 'created_by' => $by]);
+                }
+                $engine->leave($ids[1], $b === 0 ? 'Waited too long' : 'Price');
+                $engine->leave($ids[3], 'Wanted a particular stylist');
+
+                return count($ids);
+            });
         }
 
         return $made;
@@ -291,14 +337,17 @@ trait DemoExtras
         $today = Appointment::query()->where('branch_id', $branch)->where('notes', 'demo')
             ->where('starts_at', '>=', CarbonImmutable::today()->subDay()->toDateTimeString())->orderBy('starts_at')->limit(3)->get();
         foreach ($today as $i => $a) {
-            if (Consent::query()->where('appointment_id', $a->id)->exists()) {
-                continue;
-            }
-            $id = $engine->open((int) $formId, ['branch_id' => $branch, 'signer_name' => null, 'phone' => null, 'ticket_id' => null, 'booking_id' => (int) $a->id, 'created_by' => $by]);
-            if ($i < 2) {
-                $engine->sign($id, ['q1' => 'yes', 'q2' => 'no', 'q3' => 'no'], (string) (\App\Modules\Customer\Models\Customer::query()->find($a->customer_id)?->name() ?? 'Guest'), self::SIGNATURE, $i === 0);
-            }
-            $made++;
+            $made += (int) $this->asBranch($branch, function () use ($engine, $formId, $branch, $a, $i, $by): int {
+                if (Consent::query()->where('appointment_id', $a->id)->exists()) {
+                    return 0;
+                }
+                $id = $engine->open((int) $formId, ['branch_id' => $branch, 'signer_name' => null, 'phone' => null, 'ticket_id' => null, 'booking_id' => (int) $a->id, 'created_by' => $by]);
+                if ($i < 2) {
+                    $engine->sign($id, ['q1' => 'yes', 'q2' => 'no', 'q3' => 'no'], (string) (\App\Modules\Customer\Models\Customer::query()->find($a->customer_id)?->name() ?? 'Guest'), self::signature(), $i === 0);
+                }
+
+                return 1;
+            });
         }
 
         return $made;
@@ -369,15 +418,20 @@ trait DemoExtras
         $made = 0;
         $done = Appointment::query()->where('notes', 'demo')->where('state', BookingFlow::COMPLETED)->whereNotNull('customer_id')->orderBy('starts_at')->limit(5)->get();
         foreach ($done as $i => $a) {
-            $review = Review::query()->where('appointment_id', $a->id)->first();
-            if ($review === null) {
-                $review = Review::query()->create(['branch_id' => (int) $a->branch_id, 'customer_id' => (int) $a->customer_id, 'appointment_id' => (int) $a->id,
-                    'token_hash' => hash('sha256', 'bwdemo-review-'.$a->public_id), 'asked_at' => now()]);
-                $made++;
-            }
-            if ($review->answered_at === null && $i < 3) {
-                app(Reviews::class)->answer($review, [5, 4, 2][$i], ['Lovely service, will come again', 'Good, but a little wait', 'Colour not what I asked for'][$i]);
-            }
+            $made += (int) $this->asBranch((int) $a->branch_id, function () use ($a, $i): int {
+                $made = 0;
+                $review = Review::query()->where('appointment_id', $a->id)->first();
+                if ($review === null) {
+                    $review = Review::query()->create(['branch_id' => (int) $a->branch_id, 'customer_id' => (int) $a->customer_id, 'appointment_id' => (int) $a->id,
+                        'token_hash' => hash('sha256', 'bwdemo-review-'.$a->public_id), 'asked_at' => now()]);
+                    $made = 1;
+                }
+                if ($review->answered_at === null && $i < 3) {
+                    app(Reviews::class)->answer($review, [5, 4, 2][$i], ['Lovely service, will come again', 'Good, but a little wait', 'Colour not what I asked for'][$i]);
+                }
+
+                return $made;
+            });
         }
 
         return $made;
@@ -448,8 +502,10 @@ trait DemoExtras
             $made++;
         }
         $service = app(FranchiseService::class);
+        // ⓘ তথ্যপত্র ৩০ দিন আগে, প্রাপ্তি স্বীকার পরদিন, তারপর ভাবার দিন পেরিয়ে সই — সইয়ের নিজের শর্তগুলো ([[FranchiseService::sign()]])
         if ($agreement->state === 'draft') {
-            $service->disclose($agreement, 'v1', Carbon::now()->subDays(20), null, $by);
+            $disclosure = $service->disclose($agreement, 'v1', Carbon::now()->subDays(30), null, $by);
+            $service->acknowledge($disclosure, Carbon::now()->subDays(29));
             $agreement->refresh();
         }
         if ($agreement->state === 'disclosed') {
