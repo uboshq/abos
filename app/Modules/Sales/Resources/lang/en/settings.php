@@ -203,4 +203,5 @@ return [
         'refill' => 'Medicine: refill reminder SMS',
     ],
     'points_otp' => 'Points redemption needs a code on the customer\'s mobile',
+    'distribution_screens' => 'Show the distribution screens (routes, dealer targets and commission, schemes, deposit notices, gate passes, delivery cost)',
 ];
