@@ -82,7 +82,7 @@
             :grand="['code' => __('core.list.rows', ['count' => $rows->total()])]"
             :rows="$rows"
             :columns="$columns"
-            :view-url=""fn ($p) => route('sales_intel.products.edit', $p)"
+            :view-url="fn ($p) => route('sales_intel.products.edit', $p)"
             :compact="\App\Core\Support\Ui::compact()"
             :empty="$q ? __('core.empty.no_results') : __('sales_intel::product.none.'.$tab)" />
 

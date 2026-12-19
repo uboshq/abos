@@ -87,6 +87,9 @@ final class TheSalesTeamMakesAProductByHandTest extends TestCase
 
         $p = Product::query()->where('name_en', 'Mango Juice 250ml')->firstOrFail();
         $this->assertNotSame('', (string) $p->code, '⛔ নম্বর-ধারার কোড বসেনি');
+        // ⛔ তালিকায় পণ্যটা সত্যিই দেখা যায় — ১৯ ডিসেম্বর একটা ভাঙা উদ্ধৃতিচিহ্ন (:view-url=""fn …) পুরো টেবিলকে লেখা বানিয়ে দিয়েছিল,
+        //    পাতা তবু 200 (mgo-র হাঁটা, ২০ ডিসেম্বর ২০২৬)
+        $this->get(route('sales_intel.products.index'))->assertOk()->assertSee((string) $p->code)->assertDontSee(':view-url=', false);
         $this->assertSame('24', rtrim(rtrim((string) ProductUnit::query()->where('product_id', $p->id)->where('factor', '>', 1)->value('factor'), '0'), '.'));
         $price = ProductPrice::query()->where('product_id', $p->id)->firstOrFail();
         // হাতে: তিন দর যেমন লেখা, তেমনই
