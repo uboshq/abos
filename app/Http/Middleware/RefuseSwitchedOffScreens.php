@@ -232,6 +232,35 @@ final class RefuseSwitchedOffScreens
     }
 
     /**
+     * ⭐ অন্য মডিউলের মেনুতে বসানো পর্দা — যেমন হিসাবের "দিন বন্ধ" (`executive.dayclose`, BoundariesTest-এর কারণে ঠিকানা
+     *   Executive-এর ঘরে)। ⛔ MRG-তে Executive বন্ধ, হিসাব চালু: মেনু সারিটা দেখাত, চাপলে ৪০৪ (মালিক, ১৯ ডিসেম্বর ২০২৬)।
+     *   একই প্রশ্নের দুই উত্তর — তাই চালু কোনো মডিউলের মেনুর নিজের সারি (অতিথি `'from'` নয়) এই রুট বা তার নিচের
+     *   ঠিকানা (`…dayclose.close`) দেখালে মডিউলের সুইচ দরজা বন্ধ করে না। ⓘ সারির নিজের গ্রুপ/সুইচ আর রুটের অনুমতি
+     *   আগের মতোই — কেবল ঘর-মালিকের মডিউল-সুইচটা এখানে প্রশ্ন নয়।
+     */
+    private function hostedByAModuleThatIsOn(string $owner, string $route): bool
+    {
+        $switchedOff = BranchModule::switchedOffIn(CompanyContext::branchId());
+
+        foreach ($this->registry->all() as $host) {
+            if ($host->code === $owner || ! $this->switches->moduleIsOn($this->settings, $host, $switchedOff)) {
+                continue;
+            }
+
+            foreach ($host->menu as $rows) {
+                foreach ($rows as $row) {
+                    $own = (string) ($row['route'] ?? '');
+                    if ($own !== '' && ! isset($row['from']) && ($route === $own || str_starts_with($route, $own.'.'))) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * ⓘ রুটের নামটা যে মডিউলের, সেই উপসর্গসহ নাম।
      *
      * ── কোরের শেয়ার করা রুট কোন মডিউলের, তা ঠিকানা বলে ────────────
@@ -344,7 +373,8 @@ final class RefuseSwitchedOffScreens
             }
 
             if (str_starts_with($scoped, $module->code.'.')
-                && ! $this->settings->get($module->code.'.enabled', true)) {
+                && ! $this->settings->get($module->code.'.enabled', true)
+                && ! $this->hostedByAModuleThatIsOn($module->code, $scoped)) {
                 return $module->code.'.enabled';
             }
         }
