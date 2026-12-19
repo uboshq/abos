@@ -271,6 +271,12 @@
                         <x-ui.button tone="secondary" :href="route('system_admin.import.index', ['kind' => 'product'])" data-product-import>
                             {{ __('core.import.from_excel') }}
                         </x-ui.button>
+                        {{-- ⭐ এখনকার দামসহ ফাইল, বদলে ফেরত (MRG, ২১ ডিসেম্বর ২০২৬; [[PriceUpdateImporter]]) --}}
+                        @can('inventory.product.update')
+                            <x-ui.button tone="secondary" :href="route('system_admin.import.index', ['kind' => 'price_update'])" data-price-file>
+                                {{ __('inventory::price_file.button') }}
+                            </x-ui.button>
+                        @endcan
                     @endcan
                     <x-ui.button tone="primary" icon="plus" :href="route('inventory.product.create')">
                         {{ __('inventory::action.new_product') }}

@@ -53,6 +53,9 @@ class ImportController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'kinds' => $kinds,
             'preselect' => $preselect,
+            // ⭐ আগে থেকে ভরা নমুনার ছাঁকনি, ধরন ধরে — পণ্যের তালিকা থেকে এলে তার ছাঁকনিও বাছা ([[PrefillsItsTemplate]])
+            'prefills' => $this->prefills(),
+            'prefillChosen' => array_map(fn ($v): string => is_scalar($v) ? (string) $v : '', (array) $request->query()),
             'result' => session('import_result'),
             'checked' => session('import_checked'),
             'maxRows' => ImportRunner::MAX_ROWS,
@@ -65,11 +68,12 @@ class ImportController extends Controller implements HasMiddleware
      * ব্যবহারকারীকে কলামের নাম মুখস্থ করতে বলা যায় না; নমুনাটা নামিয়ে
      * ভরে ফেরত দেওয়াই সবচেয়ে কম ভুলের পথ।
      */
-    public function template(string $kind): StreamedResponse
+    public function template(Request $request, string $kind): StreamedResponse
     {
         abort_unless(isset($this->imports->available()[$kind]), 404);
 
-        $csv = $this->imports->template($kind);
+        // ⓘ ছাঁকনি query থেকে — কোনগুলো চলে, ইমপোর্টার নিজে বলে ([[PrefillsItsTemplate]])
+        $csv = $this->imports->template($kind, (array) $request->query());
 
         return response()->streamDownload(
             fn () => print ($csv),
@@ -161,6 +165,25 @@ class ImportController extends Controller implements HasMiddleware
             //   চেনে, তাই zip-ও — ভেতরটা Excel না হলে পাঠকই ফেরায় (core.import.xlsx_unreadable)
             'file' => ['required', 'file', 'mimes:csv,txt,xlsx,zip', 'max:5120'],
         ]);
+    }
+
+    /**
+     * আগে থেকে ভরা নমুনার ধরনগুলো আর তাদের ছাঁকনি।
+     *
+     * @return array<string, array<string, array{label: string, options: array<string, string>}>>
+     */
+    private function prefills(): array
+    {
+        $out = [];
+
+        foreach ($this->imports->available() as $key => $class) {
+            $importer = app($class);
+            if ($importer instanceof \App\Core\Contracts\PrefillsItsTemplate) {
+                $out[$key] = $importer->templateFilters();
+            }
+        }
+
+        return $out;
     }
 
     /**

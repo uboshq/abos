@@ -125,7 +125,9 @@ final class ImportRunner
 
             $errors === [] ? $ok++ : $bad++;
 
-            $rows[] = ['line' => $line, 'data' => $data, 'errors' => $errors];
+            $rows[] = ['line' => $line, 'data' => $data, 'errors' => $errors]
+                // ⭐ "আগে → পরে" — কেবল ভুলহীন সারিতে ([[PreviewsARow]])
+                + ($errors === [] && $importer instanceof \App\Core\Contracts\PreviewsARow ? ['preview' => $importer->preview($data)] : []);
         }
 
         return ['rows' => $rows, 'ok' => $ok, 'bad' => $bad, 'truncated' => $parsed['truncated']];
@@ -279,10 +281,13 @@ final class ImportRunner
      * ⓘ দ্বিতীয় সারি "# " দিয়ে শুরু নোট — পড়ার সময় বাদ যায়; সেখানে লেখা IMEI-র মতো লম্বা নম্বরের কলাম Text রাখতে,
      *   নইলে Excel 3.57E+14 বানিয়ে শেষ অঙ্কগুলো হারায় (আর আমদানি সেটা ধরে থামে)।
      * ⓘ BOM — নাহলে Excel বাংলা লেখা ভেঙে দেখায়, আর ব্যবহারকারী ভাবেন ফাইলটাই নষ্ট।
+     *
+     * @param  array<string, mixed>  $filters  নমুনার ছাঁকনি — কেবল [[PrefillsItsTemplate]]-এ, তার নিজের নামগুলো
      */
-    public function template(string $key): string
+    public function template(string $key, array $filters = []): string
     {
-        $columns = $this->importerFor($key)::columns();
+        $class = $this->importerFor($key);
+        $columns = $class::columns();
 
         $header = [];
         foreach ($columns as $name => $spec) {
@@ -298,6 +303,16 @@ final class ImportRunner
         }
         fputcsv($out, $header, ',', '"', '');
         fputcsv($out, $note, ',', '"', '');
+
+        // ⭐ এখনকার সারি আগে থেকেই ভরা — কেবল ইমপোর্টারের নিজের ছাঁকনিগুলো যায় ([[PrefillsItsTemplate]])
+        $importer = app($class);
+        if ($importer instanceof \App\Core\Contracts\PrefillsItsTemplate) {
+            $allowed = array_intersect_key(array_map(fn ($v): string => is_scalar($v) ? trim((string) $v) : '', $filters), $importer->templateFilters());
+            foreach ($importer->templateRows(array_filter($allowed, fn (string $v): bool => $v !== '')) as $row) {
+                fputcsv($out, array_map(fn (string $k): string => (string) ($row[$k] ?? ''), array_keys($columns)), ',', '"', '');
+            }
+        }
+
         rewind($out);
         $csv = (string) stream_get_contents($out);
         fclose($out);

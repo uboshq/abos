@@ -698,6 +698,9 @@ return [
          * বসানোও যায় না, তাই ক্রমটাও এখানেই বলা।
          */
         'opening_stock' => OpeningStockImporter::class,
+
+        // ⭐ আগে থেকে থাকা পণ্যের দাম একসাথে — নমুনায় এখনকার দাম ভরা (MRG, ২১ ডিসেম্বর ২০২৬; [[PriceUpdateImporter]])
+        'price_update' => \App\Modules\Inventory\Imports\PriceUpdateImporter::class,
     ],
 
     /*
