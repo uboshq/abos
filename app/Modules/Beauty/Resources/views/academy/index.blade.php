@@ -28,7 +28,8 @@
 
     <div data-boxed data-academy-batches class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <x-ui.toolbar :title="__('beauty::academy.batches')" :count="(string) $rows->total()" :columns="$columns" :search="false" :filter="false" />
-        <x-ui.table :empty="__('beauty::academy.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.table :empty="__('beauty::academy.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+                    :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::batch($r)])" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" />
         <x-ui.pager :rows="$rows" />
     </div>

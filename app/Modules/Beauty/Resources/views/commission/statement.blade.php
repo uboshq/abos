@@ -68,7 +68,8 @@
 
     <div data-boxed data-commission-lines class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <x-ui.toolbar :title="__('beauty::commission.statement')" :count="(string) $lines->total()" :columns="$columns" :search="false" :filter="false" />
-        <x-ui.table :empty="__('beauty::commission.empty')" :rows="$lines" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand ?? []" />
+        <x-ui.table :empty="__('beauty::commission.empty')" :rows="$lines" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand ?? []"
+                    :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::commissionLine($r, $professional, $period)])" />
         <x-ui.list-totals :rows="$lines" :columns="$columns" />
         <x-ui.pager :rows="$lines" />
     </div>

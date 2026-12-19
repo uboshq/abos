@@ -8,6 +8,20 @@
     $sumNet = $rows->reduce(fn (string $s, $e): string => bcadd($s, bcsub((string) $e->fee, (string) $e->discount, 4), 4), '0');
     $sumPaid = $rows->reduce(fn (string $s, $e): string => bcadd($s, (string) ($e->paid ?? '0'), 4), '0');
     $sumDue = bcsub($sumNet, $sumPaid, 4);
+    $netOf = fn ($e): string => bcsub((string) $e->fee, (string) $e->discount, 4);
+    $dueOf = fn ($e): string => bcsub($netOf($e), (string) ($e->paid ?? '0'), 4);
+    $columns = [
+        ['key' => 'student', 'label' => __('beauty::academy.f.student'), 'width' => '14rem',
+         'render' => fn ($e) => new \Illuminate\Support\HtmlString(e((string) $e->student?->name).' <span class="text-xs text-(--color-ink-muted)">'.e((string) $e->student?->phone).'</span>')],
+        ['key' => 'net', 'label' => __('beauty::academy.f.net'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($e) => $money($netOf($e))],
+        ['key' => 'paid', 'label' => __('beauty::academy.f.paid'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($e) => $money($e->paid ?? '0')],
+        ['key' => 'due', 'label' => __('beauty::academy.f.due'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($e) => $money($dueOf($e))],
+        ['key' => 'attendance', 'label' => __('beauty::academy.f.attendance'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($e) => (int) $e->present_days.'/'.(int) $e->days],
+        ['key' => 'state', 'label' => __('beauty::academy.f.state'), 'width' => '9rem',
+         'render' => fn ($e) => $e->certificate_no ? $e->certificate_no
+            : view('beauty::shop-floor._badge', ['tone' => $e->state === 'dropped' ? 'draft' : 'info', 'text' => __('beauty::academy.state.'.$e->state)])],
+        ['key' => 'money', 'label' => __('beauty::academy.pay'), 'width' => '20rem', 'render' => fn ($e) => view('beauty::academy._money', ['e' => $e, 'batch' => $batch, 'accounts' => $accounts])],
+    ];
 @endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $batch->name }}</x-slot:title>
@@ -25,62 +39,9 @@
     <x-ui.errors />
 
     <section data-boxed data-academy-students class="{{ $box }}">
-        <table class="ui-list w-full">
-            <thead><tr>
-                <th>{{ __('beauty::academy.f.student') }}</th><th class="num">{{ __('beauty::academy.f.net') }}</th><th class="num">{{ __('beauty::academy.f.paid') }}</th><th class="num">{{ __('beauty::academy.f.due') }}</th>
-                <th class="num">{{ __('beauty::academy.f.attendance') }}</th><th>{{ __('beauty::academy.f.state') }}</th><th>{{ __('beauty::academy.pay') }}</th><th></th>
-            </tr></thead>
-            <tbody>
-                @foreach ($rows as $e)
-                    @php($net = bcsub((string) $e->fee, (string) $e->discount, 4))
-                    @php($due = bcsub($net, (string) ($e->paid ?? '0'), 4))
-                    <tr data-academy-enrolment="{{ $e->id }}">
-                        <td>{{ $e->student?->name }} <span class="text-xs text-(--color-ink-muted)">{{ $e->student?->phone }}</span></td>
-                        <td class="num tabular-nums">{{ $money($net) }}</td>
-                        <td class="num tabular-nums">{{ $money($e->paid ?? '0') }}</td>
-                        <td class="num tabular-nums">{{ $money($due) }}</td>
-                        <td class="num tabular-nums">{{ (int) $e->present_days }}/{{ (int) $e->days }}</td>
-                        <td>
-                            @if ($e->certificate_no)
-                                <a class="text-(--color-link) hover:underline" href="{{ route('beauty.academy.certificate', ['batch' => $batch->public_id, 'enrolment' => $e->public_id]) }}" target="_blank">{{ $e->certificate_no }}</a>
-                            @else
-                                <x-ui.badge :tone="$e->state === 'dropped' ? 'draft' : 'info'">{{ __('beauty::academy.state.'.$e->state) }}</x-ui.badge>
-                            @endif
-                        </td>
-                        <td>
-                            @if ($e->state !== 'dropped' && bccomp($due, '0', 4) > 0)
-                                <form method="POST" action="{{ route('beauty.academy.pay', ['batch' => $batch->public_id, 'enrolment' => $e->public_id]) }}" class="flex flex-wrap items-end gap-1">
-                                    @csrf
-                                    <input type="hidden" name="key" value="{{ \Illuminate\Support\Str::uuid() }}">
-                                    <input name="amount" inputmode="decimal" required value="{{ bcadd($due, '0', 2) }}" aria-label="{{ __('beauty::academy.pay') }} — {{ $e->student?->name }}" class="{{ $field }} w-28">
-                                    <x-ui.money-account name="money_account_id" :accounts="$accounts" compact required />
-                                    <x-ui.button type="submit" tone="secondary">{{ __('beauty::academy.pay') }}</x-ui.button>
-                                </form>
-                            @elseif ($e->state === 'dropped' && bccomp((string) ($e->held ?? '0'), '0', 4) > 0)
-                                {{-- ছেড়ে যাওয়া ছাত্রের অগ্রিম: ফেরত, নয়তো রেখে দেওয়া (আয়ে) — আপনা-আপনি আয়ে যায় না --}}
-                                <div data-academy-held class="flex flex-col gap-1">
-                                    <span class="text-(--color-ink-muted)">{{ __('beauty::academy.held', ['amount' => $money($e->held)]) }}</span>
-                                    <form method="POST" action="{{ route('beauty.academy.refund', ['batch' => $batch->public_id, 'enrolment' => $e->public_id]) }}" class="flex flex-wrap items-end gap-1">
-                                        @csrf
-                                        <input type="hidden" name="key" value="{{ \Illuminate\Support\Str::uuid() }}">
-                                        <input name="amount" inputmode="decimal" required value="{{ bcadd((string) $e->held, '0', 2) }}" aria-label="{{ __('beauty::academy.refund') }} — {{ $e->student?->name }}" class="{{ $field }} w-28">
-                                        <x-ui.money-account name="money_account_id" :accounts="$accounts" compact required />
-                                        <x-ui.button type="submit" tone="secondary">{{ __('beauty::academy.refund') }}</x-ui.button>
-                                    </form>
-                                    <form method="POST" action="{{ route('beauty.academy.forfeit', ['batch' => $batch->public_id, 'enrolment' => $e->public_id]) }}">@csrf<input type="hidden" name="key" value="{{ \Illuminate\Support\Str::uuid() }}"><x-ui.button type="submit" tone="secondary">{{ __('beauty::academy.forfeit') }}</x-ui.button></form>
-                                </div>
-                            @endif
-                        </td>
-                        <td>
-                            @if ($e->state === 'active')
-                                <form method="POST" action="{{ route('beauty.academy.certify', ['batch' => $batch->public_id, 'enrolment' => $e->public_id]) }}" class="inline">@csrf<x-ui.button type="submit" tone="primary">{{ __('beauty::academy.certify') }}</x-ui.button></form>
-                                <form method="POST" action="{{ route('beauty.academy.drop', ['batch' => $batch->public_id, 'enrolment' => $e->public_id]) }}" class="inline">@csrf<x-ui.button type="submit" tone="secondary">{{ __('beauty::academy.drop') }}</x-ui.button></form>
-                            @endif
-                        </td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
+        <x-ui.table :empty="__('beauty::academy.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+                    :row-attributes="fn ($e) => ['data-academy-enrolment' => $e->id]"
+                    :row-menu="fn ($e) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::enrolment($batch, $e, $dueOf($e))])" />
         <x-ui.list-totals :rows="$rows->count()" :totals="[
             ['label' => __('beauty::academy.f.net'), 'value' => $money($sumNet)],
             ['label' => __('beauty::academy.f.paid'), 'value' => $money($sumPaid), 'tone' => 'ok'],

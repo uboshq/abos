@@ -25,7 +25,7 @@
 
     @forelse ($lists as $list)
         @php $check = $done->get($list->id); @endphp
-        <section data-boxed data-shop-check="{{ $list->public_id }}" class="{{ $box }}">
+        <section id="check-{{ $list->public_id }}" data-boxed data-shop-check="{{ $list->public_id }}" class="{{ $box }}">
             <h2 class="flex flex-wrap items-center gap-2 border-b border-(--color-border) px-4 py-2 font-semibold">
                 {{ $list->name }} <x-ui.badge tone="info">{{ __('beauty::shopfloor.kinds.'.$list->kind) }}</x-ui.badge>
                 @if ($check)
@@ -64,7 +64,8 @@
 
     <div data-boxed data-shop-check-history class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <x-ui.toolbar :title="__('beauty::shopfloor.history')" :count="(string) $rows->total()" :columns="$columns" :search="false" :filter="false" />
-        <x-ui.table :empty="__('beauty::shopfloor.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.table :empty="__('beauty::shopfloor.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+                    :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::shopCheck($r)])" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" />
         <x-ui.pager :rows="$rows" />
     </div>

@@ -85,7 +85,7 @@ final class BeautyDayEnd
             ->selectRaw("professional_id, COALESCE(SUM(CASE WHEN state = 'open' THEN amount ELSE 0 END), 0) AS open_sum,"
                 ." COALESCE(SUM(CASE WHEN state = 'approved' THEN amount ELSE 0 END), 0) AS approved_sum")
             ->get()
-            ->map(fn ($r): array => ['professional' => (string) ($people[$r->professional_id] ?? '#'.$r->professional_id),
+            ->map(fn ($r): array => ['professional_id' => (int) $r->professional_id, 'professional' => (string) ($people[$r->professional_id] ?? '#'.$r->professional_id),
                 'open' => bcadd((string) $r->open_sum, '0', 4), 'approved' => bcadd((string) $r->approved_sum, '0', 4),
                 'total' => bcadd((string) $r->open_sum, (string) $r->approved_sum, 4)])
             ->filter(fn (array $r): bool => bccomp($r['total'], '0', 4) !== 0)
@@ -124,9 +124,10 @@ final class BeautyDayEnd
             ->where('a.company_id', $company)->where('a.branch_id', $branchId)
             ->whereIn('a.state', [BookingFlow::NO_SHOW, BookingFlow::CANCELLED])
             ->whereBetween('a.starts_at', [$from->utc(), $to->utc()])
-            ->orderBy('a.starts_at')->get(['a.starts_at', 'a.state', 'c.name_en', 'c.phone'])
+            ->orderBy('a.starts_at')->get(['a.public_id', 'a.customer_id', 'a.starts_at', 'a.state', 'c.name_en', 'c.phone'])
             ->map(fn ($r): array => ['time' => CarbonImmutable::parse((string) $r->starts_at, 'UTC')->setTimezone($from->getTimezone())->format('H:i'),
-                'customer' => (string) ($r->name_en ?? '—'), 'phone' => (string) ($r->phone ?? ''), 'state' => (string) $r->state])->all();
+                'customer' => (string) ($r->name_en ?? '—'), 'phone' => (string) ($r->phone ?? ''), 'state' => (string) $r->state,
+                'appointment' => $r->public_id !== null ? (string) $r->public_id : null, 'customer_id' => $r->customer_id !== null ? (int) $r->customer_id : null])->all();
     }
 
     /** @return array{bookings: int, guests: int, first: ?string, last: ?string} কাল কতটা বুকিং */

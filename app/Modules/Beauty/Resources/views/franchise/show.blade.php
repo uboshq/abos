@@ -2,6 +2,36 @@
 @php
     $box = 'mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm';
     $royalty = (array) ($agreement->royalty ?? []);
+    $m = fn ($v) => \App\Core\Support\Money::format((string) $v);
+    $disclosureColumns = [
+        ['key' => 'version', 'label' => __('beauty::franchise.f.version'), 'width' => '6rem'],
+        ['key' => 'given_on', 'label' => __('beauty::franchise.f.given_on'), 'width' => '8rem', 'render' => fn ($d) => $d->given_on->format('d/m/Y')],
+        ['key' => 'acknowledged_on', 'label' => __('beauty::franchise.f.acknowledged_on'), 'width' => '16rem', 'render' => fn ($d) => view('beauty::franchise._ack', ['d' => $d, 'agreement' => $agreement])],
+        ['key' => 'cooling_ends', 'label' => __('beauty::franchise.f.cooling_ends'), 'width' => '8rem', 'render' => fn ($d) => $d->coolingEnds()->format('d/m/Y')],
+    ];
+    $runColumns = [
+        ['key' => 'period', 'label' => __('beauty::franchise.f.period'), 'width' => '7rem'],
+        ['key' => 'net_sales', 'label' => __('beauty::franchise.f.net_sales'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($r) => $m($r->net_sales)],
+        ['key' => 'royalty', 'label' => __('beauty::franchise.f.royalty'), 'numeric' => true, 'width' => '9rem',
+         'render' => fn ($r) => isset($r->workings['minimum_applied'])
+            ? new \Illuminate\Support\HtmlString(e($m($r->royalty)).' '.view('beauty::shop-floor._badge', ['tone' => 'info', 'text' => __('beauty::franchise.f.royalty_minimum')])->render())
+            : $m($r->royalty)],
+        ['key' => 'marketing', 'label' => __('beauty::franchise.f.marketing'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($r) => $m($r->marketing)],
+        ['key' => 'vat', 'label' => __('beauty::franchise.f.vat'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($r) => $m($r->vat)],
+        ['key' => 'wht', 'label' => __('beauty::franchise.f.wht'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($r) => $m($r->wht)],
+        ['key' => 'total_due', 'label' => __('beauty::franchise.f.total_due'), 'numeric' => true, 'width' => '9rem',
+         'render' => fn ($r) => isset($r->workings['bida_warning'])
+            ? new \Illuminate\Support\HtmlString(e($m($r->total_due)).' <span data-bida-warning>'.view('beauty::shop-floor._badge', ['tone' => 'danger', 'text' => __('beauty::franchise.bida')])->render().'</span>')
+            : $m($r->total_due)],
+        ['key' => 'state', 'label' => __('beauty::franchise.f.state'), 'width' => '8rem', 'render' => fn ($r) => __('beauty::franchise.run_state.'.$r->state)],
+    ];
+    $inspectionColumns = [
+        ['key' => 'inspected_at', 'label' => __('beauty::franchise.insp.f.inspected_at'), 'width' => '8rem', 'render' => fn ($i) => $i->inspected_at->format('d/m/Y')],
+        ['key' => 'branch', 'label' => __('beauty::franchise.insp.f.branch'), 'width' => '12rem', 'render' => fn ($i) => $i->branch?->name_bn ?: $i->branch?->name_en],
+        ['key' => 'checklist', 'label' => __('beauty::franchise.insp.f.checklist'), 'width' => '12rem', 'render' => fn ($i) => $i->checklist?->name],
+        ['key' => 'score', 'label' => __('beauty::franchise.insp.f.score'), 'numeric' => true, 'width' => '6rem',
+         'render' => fn ($i) => view('beauty::shop-floor._badge', ['tone' => bccomp((string) $i->score, '80', 2) >= 0 ? 'success' : (bccomp((string) $i->score, '60', 2) >= 0 ? 'pending' : 'danger'), 'text' => (string) $i->score])],
+    ];
 @endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $agreement->document_no }}</x-slot:title>
@@ -39,32 +69,11 @@
     {{-- তথ্যপত্র আর ভাবার দিন --}}
     <section data-boxed data-franchise-disclosures class="{{ $box }}">
         <h2 class="font-semibold">{{ __('beauty::franchise.disclosures') }}</h2>
-        <table class="ui-list mt-2 w-full">
-            <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('beauty::franchise.f.version') }}</th><th class="text-start">{{ __('beauty::franchise.f.given_on') }}</th><th class="text-start">{{ __('beauty::franchise.f.acknowledged_on') }}</th><th class="text-start">{{ __('beauty::franchise.f.cooling_ends') }}</th></tr></thead>
-            <tbody>
-                @forelse ($agreement->disclosures as $d)
-                    <tr class="border-t border-(--color-border)" data-disclosure="{{ $d->id }}">
-                        <td>{{ $d->version }}</td><td>{{ $d->given_on->format('d/m/Y') }}</td>
-                        <td>
-                            @if ($d->acknowledged_on)
-                                {{ $d->acknowledged_on->format('d/m/Y') }}
-                            @else
-                                @can('beauty.franchise.manage')
-                                    <form method="POST" action="{{ route('beauty.franchise.acknowledge', ['agreement' => $agreement->id, 'disclosure' => $d->id]) }}" class="print-hide flex items-end gap-1">
-                                        @csrf
-                                        <x-ui.date name="acknowledged_on" :value="today()->toDateString()" />
-                                        <x-ui.button type="submit" tone="secondary">{{ __('beauty::franchise.acknowledge') }}</x-ui.button>
-                                    </form>
-                                @endcan
-                            @endif
-                        </td>
-                        <td>{{ $d->coolingEnds()->format('d/m/Y') }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="4" class="text-(--color-ink-muted)">{{ __('beauty::franchise.empty') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+        <div class="mt-2">
+            <x-ui.table :empty="__('beauty::franchise.empty')" :rows="$agreement->disclosures" :compact="\App\Core\Support\Ui::compact()" :columns="$disclosureColumns"
+                        :row-attributes="fn ($d) => ['data-disclosure' => $d->id]"
+                        :row-menu="fn ($d) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::disclosure($d)])" />
+        </div>
         <x-ui.list-totals :rows="$agreement->disclosures" />
         @can('beauty.franchise.manage')
             @if (in_array($agreement->state, ['draft', 'disclosed'], true))
@@ -100,43 +109,11 @@
     {{-- মাসের রয়্যালটি --}}
     <section data-boxed data-franchise-runs class="{{ $box }}">
         <h2 class="font-semibold">{{ __('beauty::franchise.runs') }}</h2>
-        <table class="ui-list mt-2 w-full">
-            <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('beauty::franchise.f.period') }}</th><th class="text-end">{{ __('beauty::franchise.f.net_sales') }}</th><th class="text-end">{{ __('beauty::franchise.f.royalty') }}</th><th class="text-end">{{ __('beauty::franchise.f.marketing') }}</th><th class="text-end">{{ __('beauty::franchise.f.vat') }}</th><th class="text-end">{{ __('beauty::franchise.f.wht') }}</th><th class="text-end">{{ __('beauty::franchise.f.total_due') }}</th><th class="text-start">{{ __('beauty::franchise.f.state') }}</th></tr></thead>
-            <tbody>
-                @forelse ($agreement->runs as $r)
-                    <tr class="border-t border-(--color-border)" data-run="{{ $r->period }}">
-                        <td>{{ $r->period }}</td>
-                        <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $r->net_sales) }}</td>
-                        <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $r->royalty) }}@if (isset($r->workings['minimum_applied'])) <x-ui.badge tone="info">{{ __('beauty::franchise.f.royalty_minimum') }}</x-ui.badge>@endif</td>
-                        <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $r->marketing) }}</td>
-                        <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $r->vat) }}</td>
-                        <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $r->wht) }}</td>
-                        <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $r->total_due) }}@if (isset($r->workings['bida_warning'])) <x-ui.badge tone="danger" data-bida-warning>{{ __('beauty::franchise.bida') }}</x-ui.badge>@endif</td>
-                        <td>{{ __('beauty::franchise.run_state.'.$r->state) }}
-                            <a href="{{ route('beauty.franchise.royalty.statement', ['agreement' => $agreement->id, 'run' => $r->id]) }}" target="_blank" class="print-hide text-(--color-link) hover:underline" data-royalty-print>{{ __('beauty::franchise.rs.print') }}</a>
-                            @if ($r->state === 'draft')
-                                @can('beauty.franchise.royalty')
-                                    <form method="POST" action="{{ route('beauty.franchise.approve', ['agreement' => $agreement->id, 'run' => $r->id]) }}" class="print-hide inline">
-                                        @csrf
-                                        <button type="submit" class="text-(--color-link) hover:underline">{{ __('beauty::franchise.approve') }}</button>
-                                    </form>
-                                @endcan
-                            @endif
-                            @if ($r->state === 'approved')
-                                @can('beauty.franchise.royalty')
-                                    <form method="POST" action="{{ route('beauty.franchise.invoice', ['agreement' => $agreement->id, 'run' => $r->id]) }}" class="print-hide inline" data-run-invoice>
-                                        @csrf
-                                        <button type="submit" class="text-(--color-link) hover:underline">{{ __('beauty::franchise.rs.invoice') }}</button>
-                                    </form>
-                                @endcan
-                            @endif
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="8" class="text-(--color-ink-muted)">{{ __('beauty::franchise.empty') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+        <div class="mt-2" id="royalty-runs">
+            <x-ui.table :empty="__('beauty::franchise.empty')" :rows="$agreement->runs" :compact="\App\Core\Support\Ui::compact()" :columns="$runColumns"
+                        :row-attributes="fn ($r) => ['data-run' => $r->period]"
+                        :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::royaltyRun($agreement, $r)])" />
+        </div>
         <x-ui.list-totals :rows="$agreement->runs" />
         @can('beauty.franchise.royalty')
             <form method="POST" action="{{ route('beauty.franchise.run', ['agreement' => $agreement->id]) }}" data-run-form class="print-hide mt-2 flex flex-wrap items-end gap-2">
@@ -150,16 +127,10 @@
     {{-- পরিদর্শন --}}
     <section data-boxed data-franchise-inspections class="{{ $box }}">
         <h2 class="font-semibold">{{ __('beauty::franchise.inspections') }}</h2>
-        <table class="ui-list mt-2 w-full">
-            <tbody>
-                @forelse ($inspections as $i)
-                    <tr class="border-t border-(--color-border)"><td><a class="text-(--color-link) hover:underline" href="{{ route('beauty.franchise.inspection', ['inspection' => $i->id]) }}">{{ $i->inspected_at->format('d/m/Y') }}</a></td><td>{{ $i->branch?->name_bn ?: $i->branch?->name_en }}</td><td>{{ $i->checklist?->name }}</td>
-                        <td class="text-end"><x-ui.badge :tone="bccomp((string) $i->score, '80', 2) >= 0 ? 'success' : (bccomp((string) $i->score, '60', 2) >= 0 ? 'pending' : 'danger')">{{ $i->score }}</x-ui.badge></td></tr>
-                @empty
-                    <tr><td class="text-(--color-ink-muted)">{{ __('beauty::franchise.empty') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+        <div class="mt-2">
+            <x-ui.table :empty="__('beauty::franchise.empty')" :rows="$inspections" :compact="\App\Core\Support\Ui::compact()" :columns="$inspectionColumns"
+                        :row-menu="fn ($i) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::inspection($i)])" />
+        </div>
         <x-ui.list-totals :rows="$inspections" />
         <p class="print-hide mt-2"><a class="text-(--color-link) hover:underline" href="{{ route('beauty.franchise.inspections') }}" data-inspections-link>{{ __('beauty::franchise.insp.title') }}</a></p>
     </section>
