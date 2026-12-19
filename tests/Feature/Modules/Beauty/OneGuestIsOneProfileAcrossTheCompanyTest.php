@@ -84,7 +84,9 @@ final class OneGuestIsOneProfileAcrossTheCompanyTest extends TestCase
 
         $this->assertSame(1, $moved['bw_packages']);
         $this->assertSame($keep, (int) $package->fresh()->customer_id);
-        $this->assertSame('650.0000', bcsub((string) Wallet::query()->where('customer_id', $keep)->value('loaded'), '0', 4));
+        // ⓘ জের = রাখা ওয়ালেটের (500 − 100) + মেশানোটার বাকি (300 − 50) = 650; ভরা ঘরে 750, খরচ 100
+        $kept = Wallet::query()->where('customer_id', $keep)->firstOrFail();
+        $this->assertSame('650.0000', bcsub((string) $kept->loaded, (string) $kept->released, 4));
         $this->assertSame('merged', Wallet::query()->where('customer_id', $drop)->value('state'));
         $this->assertTrue(FamilyMember::query()->where('head_customer_id', $keep)->where('member_customer_id', $kid)->exists());
         $this->assertSame($keep, $lookup->forPhone($this->companyId, '01819000333', null, $this->branchA), 'the merged phone leads to the kept profile');

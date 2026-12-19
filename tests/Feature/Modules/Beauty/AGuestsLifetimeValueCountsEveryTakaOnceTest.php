@@ -118,6 +118,8 @@ final class AGuestsLifetimeValueCountsEveryTakaOnceTest extends TestCase
         // ⓘ Rima: ৩০ দিন আগে আর আজ — দুই বিল ২০০০; একটায় ২০০ ফেরত; ওয়ালেটে ১০০০; একবার ওয়াক-ইন
         $old = $this->visit($rima, $today->subDays(30)->setTime(11, 0), BookingFlow::IN_SERVICE);
         $oldBill = $this->billed($old);
+        // ⓘ বিল সেই আসার দিনের — আজ বিল করলে তারিখ আজ হত, আর "গতকাল পর্যন্ত"-তে টাকা পড়ত না
+        DB::table('sal_invoices')->where('id', $oldBill)->update(['trx_date' => $today->subDays(30)->toDateString()]);
         $this->billed($this->visit($rima, $today->setTime(11, 0), BookingFlow::IN_SERVICE));
         SalesReturn::query()->forceCreate(['company_id' => CompanyContext::id(), 'branch_id' => $this->branch, 'document_no' => 'SR-CLV-1',
             'customer_id' => $rima->id, 'warehouse_id' => (int) Warehouse::query()->where('is_default', true)->value('id'),

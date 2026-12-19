@@ -30,7 +30,8 @@ class CustomerByPhoneLookup implements CustomerByPhone
 
         abort_unless(CompanyContext::id() === $companyId, 404);
 
-        $known = Customer::query()->where('phone', 'like', '%'.$needle)->orderBy('id')->get()
+        // ⓘ SQL-এ কেবল শেষ ৪ অঙ্ক — খাতায় "01719-000111" লেখা থাকলে শেষ ৯ অঙ্ক একটানা নেই; পুরো মিল PHP-তে
+        $known = Customer::query()->where('phone', 'like', '%'.substr($needle, -4))->orderBy('id')->get()
             ->first(fn (Customer $c) => DuplicateGuard::normalisePhone($c->phone) === $needle);
 
         if ($known !== null) {

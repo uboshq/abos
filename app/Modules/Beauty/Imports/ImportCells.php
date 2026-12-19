@@ -74,7 +74,8 @@ final class ImportCells
         }
 
         return Customer::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())
-            ->where('phone', 'like', '%'.$needle)->orderBy('id')->get()
+            // ⓘ শেষ ৪ অঙ্কে ছাঁকা — "01719-000111"-এ শেষ ৯ অঙ্ক একটানা নেই; পুরো মিল নিচে
+            ->where('phone', 'like', '%'.substr($needle, -4))->orderBy('id')->get()
             ->first(fn (Customer $c) => DuplicateGuard::normalisePhone((string) $c->phone) === $needle);
     }
 
