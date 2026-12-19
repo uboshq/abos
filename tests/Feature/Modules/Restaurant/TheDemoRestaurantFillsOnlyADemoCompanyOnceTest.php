@@ -13,9 +13,14 @@ use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Restaurant\Demo\RestaurantDemoSeeder;
 use App\Modules\Restaurant\Models\DiningTable;
+use App\Modules\Restaurant\Models\Equipment;
+use App\Modules\Restaurant\Models\GuestProfile;
+use App\Modules\Restaurant\Models\HygieneCheck;
 use App\Modules\Restaurant\Models\KitchenTicket;
 use App\Modules\Restaurant\Models\MenuCard;
 use App\Modules\Restaurant\Models\MenuCardItem;
+use App\Modules\Restaurant\Models\OnlineChannel;
+use App\Modules\Restaurant\Models\Production;
 use App\Modules\Restaurant\Models\Recipe;
 use App\Modules\Restaurant\Models\RestOrder;
 use App\Modules\Restaurant\Models\TableBooking;
@@ -101,26 +106,76 @@ final class TheDemoRestaurantFillsOnlyADemoCompanyOnceTest extends TestCase
         }
         $this->assertGreaterThan(0, KitchenTicket::query()->count(), 'fired orders are on the kitchen board');
         $this->assertTrue((bool) DiningTable::query()->where('code', 'H1')->value('needs_cleaning'), 'the paid table waits for "Cleaned"');
-        $this->assertSame(3, TableBooking::query()->where('status', TableBooking::BOOKED)->count());
+        // three ahead, and one later today unless an hour from now is already tomorrow
+        $today = $this->todayStillHasAnHour();
+        $this->assertSame(3 + (int) $today, TableBooking::query()->where('status', TableBooking::BOOKED)->count());
+        $this->assertSame((int) $today, TableBooking::query()->whereDate('starts_at', today())->count(), 'the bookings screen opens on today');
         $this->assertSame(2, Wastage::query()->where('note', 'like', 'demo:%')->count());
+        $this->assertTheScreensTheFirstCutLeftEmptyHaveRows();
 
         // every screen has rows now
-        foreach (['restaurant.table.index', 'restaurant.card.index', 'restaurant.order.index', 'restaurant.recipe.index', 'restaurant.wastage.index'] as $route) {
+        foreach (['restaurant.table.index', 'restaurant.card.index', 'restaurant.order.index', 'restaurant.recipe.index', 'restaurant.wastage.index',
+            'restaurant.equipment.index', 'restaurant.online.index', 'restaurant.guest.index', 'restaurant.hygiene.index', 'restaurant.production.index'] as $route) {
             $this->get(route($route))->assertOk();
         }
 
         $counts = [RestOrder::query()->count(), DiningTable::query()->count(), MenuCardItem::query()->count(), TableBooking::query()->count(),
-            Wastage::query()->count(), SalesInvoice::query()->count()];
+            Wastage::query()->count(), SalesInvoice::query()->count(), Equipment::query()->count(), OnlineChannel::query()->count(),
+            GuestProfile::query()->count(), HygieneCheck::query()->count(), Production::query()->count()];
         $this->artisan('restaurant:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $this->owner->id])->assertExitCode(0);
         $this->assertSame($counts, [RestOrder::query()->count(), DiningTable::query()->count(), MenuCardItem::query()->count(), TableBooking::query()->count(),
-            Wastage::query()->count(), SalesInvoice::query()->count()], 'a second run adds nothing');
+            Wastage::query()->count(), SalesInvoice::query()->count(), Equipment::query()->count(), OnlineChannel::query()->count(),
+            GuestProfile::query()->count(), HygieneCheck::query()->count(), Production::query()->count()], 'a second run adds nothing');
         $this->assertNotNull(app(SettingsService::class)->get(RestaurantDemoSeeder::MARK));
 
         // even without the mark (a run stopped half way), every step finds what is there and goes on from it
         app(SettingsService::class)->set(RestaurantDemoSeeder::MARK, '');
         $this->artisan('restaurant:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $this->owner->id])->assertExitCode(0);
         $this->assertSame($counts, [RestOrder::query()->count(), DiningTable::query()->count(), MenuCardItem::query()->count(), TableBooking::query()->count(),
-            Wastage::query()->count(), SalesInvoice::query()->count()], 'step by step, nothing twice');
+            Wastage::query()->count(), SalesInvoice::query()->count(), Equipment::query()->count(), OnlineChannel::query()->count(),
+            GuestProfile::query()->count(), HygieneCheck::query()->count(), Production::query()->count()], 'step by step, nothing twice');
+    }
+
+    public function test_a_company_seeded_before_the_extras_gets_only_the_extras(): void
+    {
+        app(SettingsService::class)->set('restaurant.enabled', true);
+        app(SettingsService::class)->set(RestaurantDemoSeeder::MARK, '2026-12-19T12:58:36+06:00');
+        $orders = RestOrder::query()->count();
+
+        // the first cut's own rows (orders, cards, stock) are not made again; only the screens it left empty fill
+        // (the batch recipe's ingredients are the catalogue's own products; the confirmed cooking needs their stock, which
+        // a company seeded by the first cut has - here it has none, so that cooking stays a draft)
+        $this->artisan('restaurant:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $this->owner->id])->assertExitCode(0);
+        $this->assertSame($orders, RestOrder::query()->count(), 'a marked company gets no second set of orders');
+        $this->assertSame(0, MenuCard::query()->count());
+        $this->assertSame(3, Equipment::query()->count());
+        $this->assertSame(2, OnlineChannel::query()->count());
+        $this->assertSame(3, HygieneCheck::query()->whereDate('checked_at', today())->count());
+        $this->assertSame(2, Production::query()->count());
+    }
+
+    private function assertTheScreensTheFirstCutLeftEmptyHaveRows(): void
+    {
+        $this->assertSame(3, Equipment::query()->count());
+        $this->assertTrue(Equipment::query()->where('code', 'EQ-FRIDGE')->sole()->serviceDueWithin(0), 'one machine is overdue for service');
+        $this->assertSame(2, OnlineChannel::query()->where('is_active', true)->count());
+        $this->assertGreaterThan(0, GuestProfile::query()->count(), 'guest profiles on the company\'s own customers');
+        $checks = HygieneCheck::query()->whereDate('checked_at', today())->get();
+        $this->assertCount(3, $checks);
+        $failed = $checks->where('passed', false);
+        $this->assertCount(1, $failed, 'the lukewarm pot fails by its own reading');
+        $this->assertNotSame('', (string) $failed->first()->action_taken, 'a failed check carries what was done');
+        $this->assertSame([DocumentStatus::CONFIRMED, DocumentStatus::DRAFT],
+            Production::query()->orderBy('id')->pluck('status')->all(), 'one cooking confirmed through the service, one draft');
+        $this->assertSame(1, Recipe::query()->where('kind', Recipe::BATCH)->has('lines')->count());
+    }
+
+    private function todayStillHasAnHour(): bool
+    {
+        $at = now()->addHour()->second(0);
+        $at = $at->minute < 30 ? $at->copy()->minute(30) : $at->copy()->addHour()->minute(0);
+
+        return $at->isSameDay(now());
     }
 
     public function test_the_mark_is_not_a_box_on_the_settings_page(): void

@@ -28,6 +28,8 @@ use Tests\TestCase;
  *   ⓸ দ্বিতীয়বার সব ০
  *   ⓹ পাতাগুলো সারি নিয়ে খোলে
  *   ⓻ ব্যাচ ২: লেঅ্যাওয়ে আর প্রি-অর্ডার খসড়া আদেশ (জমা নয়), ভ্যাটমুক্ত বিল কূটনৈতিক কাগজসহ — দ্বিতীয়বার আর নয়
+ *   ⓼ ব্যাচ ৩: স্টোর ক্রেডিট গ্রাহকের অগ্রিম থেকে (জমার বেশি নয়); স্তর বদল কেবল আবেদন — অনুমোদনের ধাপ না থাকলে কিছুই নয়,
+ *      থাকলে অপেক্ষায়, স্তর যেমন ছিল; দুটো এক লেনদেনে, দ্বিতীয়বার আর নয়, SMS নয়
  *   ⓺ একটা বিলও না বসলে কাউন্টারের পুরোটা ফেরে — শিফট, বন্ধের গরমিল, রাখা বিল কিছুই থাকে না (CO, তৃতীয় ডেমো চালানো)
  */
 final class TheRetailDemoFillsTheEmptyPagesOnceTest extends TestCase
@@ -102,6 +104,70 @@ final class TheRetailDemoFillsTheEmptyPagesOnceTest extends TestCase
             $this->get(route($route))->assertOk();
         }
         $this->get(route('pos.stamp_cards'))->assertSee(RetailDemoSeeder::MARK);
+
+        // ⓘ ব্যাচ ৩ — অনুমোদনের ধাপ নেই, তাই স্তর বদলের আবেদন নয় (মালিক বড় কর্তা: সাথে সাথে বসে যেত), কারণ নোটে
+        $this->assertSame(0, \App\Modules\Promotion\Models\TierChange::query()->where('reason', 'like', RetailDemoSeeder::MARK.'%')->count(),
+            '⛔ ধাপ ছাড়া স্তর বদল বসল — আবেদন নয়, সরাসরি বদল।');
+        $this->assertStringContainsString('Tier change request skipped', $first);
+    }
+
+    public function test_batch_three_gives_store_credit_from_an_advance_and_only_asks_for_a_tier(): void
+    {
+        config(['abos.demo_companies' => ['TDEPOT']]);
+        $till = CompanyContext::forCompany($this->company->id, fn () => app(CashTillService::class)->ensurePrimaryTill());
+        $walkIn = (int) app(\App\Core\Services\SettingsService::class)->get('sales.walkin_customer_id', 0);
+        $customer = \App\Modules\Customer\Models\Customer::query()->where('is_active', true)->when($walkIn > 0, fn ($q) => $q->whereKeyNot($walkIn))->orderBy('id')->firstOrFail();
+
+        // ⓘ গ্রাহকের অগ্রিম — নগদ রসিদ ([[AGiftCardIsADebtUntilItIsSpentTest]]-এর একই প্রস্তুতি)
+        $owes = $customer->outstanding();
+        $vouchers = app(\App\Modules\Accounts\Services\VoucherService::class);
+        $cash = \App\Modules\Accounts\Models\Account::query()->postable()->active()->where('money_kind', \App\Modules\Accounts\Models\Account::CASH)->orderBy('code')->firstOrFail();
+        $vouchers->post($vouchers->create([
+            'type' => \App\Modules\Accounts\Models\Voucher::RECEIPT, 'trx_date' => now()->toDateString(), 'branch_id' => CompanyContext::branchId(),
+            'instrument' => 'cash', 'party_type' => 'customer', 'party_id' => $customer->id, 'narration' => 'Advance for the retail demo test',
+        ], $vouchers->twoLineEntry(type: \App\Modules\Accounts\Models\Voucher::RECEIPT,
+            fromAccountId: (int) StandardChart::accountFor(StandardChart::RECEIVABLE)->id, toAccountId: (int) $cash->id,
+            amount: bcadd(bccomp($owes, '0', 4) > 0 ? $owes : '0', '1000', 4))));
+
+        // ⓘ স্তর বদলের অনুমোদনের ধাপ — সইকারী আরেকজন
+        $signer = User::factory()->create(['current_company_id' => $this->company->id, 'is_active' => true]);
+        $signer->companies()->attach($this->company->id, ['is_active' => true]);
+        $flow = \App\Models\ApprovalFlow::query()->create(['company_id' => $this->company->id, 'module' => \App\Modules\Promotion\Services\MemberTiers::MODULE,
+            'action' => \App\Modules\Promotion\Services\MemberTiers::ACTION, 'threshold_amount' => null, 'is_active' => true]);
+        \App\Models\ApprovalFlowStep::query()->create(['approval_flow_id' => $flow->id, 'level' => 1,
+            'approver_type' => \App\Models\ApprovalFlowStep::BY_USER, 'approver_id' => $signer->id]);
+        $sms = SmsOutbox::query()->count();
+
+        $this->assertSame(0, Artisan::call('retail:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $this->owner->id, '--till' => $till->id]));
+        $first = Artisan::output();
+        CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);
+
+        $credits = \App\Modules\Pos\Models\GiftCard::query()->where('kind', \App\Modules\Pos\Models\GiftCard::CREDIT)->where('note', 'like', RetailDemoSeeder::MARK.'%')->get();
+        $this->assertCount(1, $credits, "⛔ স্টোর ক্রেডিট বসেনি:\n".$first);
+        $card = $credits->first();
+        // ⓘ ৳৫০০ অথবা অগ্রিম কম হলে পুরো অগ্রিম — প্রথম অগ্রিমওয়ালা গ্রাহক এই টেস্টেরটা না-ও হতে পারে
+        $this->assertSame(1, bccomp((string) $card->balance, '0', 4), '⛔ শূন্যের স্টোর ক্রেডিট।');
+        $this->assertLessThanOrEqual(0, bccomp((string) $card->balance, '500', 4), '⛔ স্টোর ক্রেডিট ৳৫০০-র বেশি।');
+        $this->assertNotNull($card->customer_id);
+        $this->assertLessThanOrEqual(0, bccomp('0', (string) \App\Modules\Customer\Models\Customer::query()->findOrFail($card->customer_id)->outstanding(), 4),
+            '⛔ স্টোর ক্রেডিট অগ্রিমের চেয়ে বেশি দেওয়া হলো — গ্রাহক এখন দেনাদার।');
+
+        $asks = \App\Modules\Promotion\Models\TierChange::query()->where('reason', 'like', RetailDemoSeeder::MARK.'%')->get();
+        $this->assertCount(1, $asks, "⛔ স্তর বদলের আবেদন বসেনি:\n".$first);
+        $this->assertSame(\App\Modules\Promotion\Models\TierChange::PENDING, $asks->first()->status, '⛔ আবেদন অনুমোদন ছাড়াই বসে গেল।');
+        $this->assertNotNull($asks->first()->approval_id, '⛔ আবেদন সইয়ের সারিতে যায়নি।');
+        $this->assertNotSame((int) $asks->first()->to_tier_id, (int) app(\App\Modules\Promotion\Services\MemberTiers::class)->rowOf((int) $asks->first()->customer_id)?->tier_id,
+            '⛔ আবেদনেই গ্রাহকের স্তর বদলে গেল।');
+        $this->assertSame($sms, SmsOutbox::query()->count(), '⛔ ডেমো থেকে SMS গেল।');
+
+        $this->assertSame(0, Artisan::call('retail:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $this->owner->id, '--till' => $till->id]));
+        $second = Artisan::output();
+        $this->assertStringContainsString('Nothing added', $second, "⛔ দ্বিতীয়বারও সারি বসল:\n".$second);
+        $this->assertSame(1, \App\Modules\Pos\Models\GiftCard::query()->where('kind', \App\Modules\Pos\Models\GiftCard::CREDIT)->where('note', 'like', RetailDemoSeeder::MARK.'%')->count());
+        $this->assertSame(1, \App\Modules\Promotion\Models\TierChange::query()->where('reason', 'like', RetailDemoSeeder::MARK.'%')->count());
+
+        $this->get(route('pos.store_credit'))->assertOk()->assertSee((string) $card->code);
+        $this->get(route('pos.memberships'))->assertOk();
     }
 
     public function test_when_no_bill_lands_the_whole_counter_rolls_back(): void

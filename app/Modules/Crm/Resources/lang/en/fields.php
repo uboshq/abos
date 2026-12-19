@@ -21,4 +21,6 @@ return [
     'recording' => 'Call recording',
     'recording_days' => 'Keep call recordings (days)',
     'recording_where' => 'changed on CRM → My day',
+    'demo_seeded_at' => 'Sample CRM filled on',
+    'demo_seeded_where' => 'Only the sample CRM fill (crm:demo) sets this; it cannot be changed by hand.',
 ];
