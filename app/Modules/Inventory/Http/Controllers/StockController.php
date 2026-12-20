@@ -221,6 +221,15 @@ class StockController extends Controller implements HasMiddleware
                 ->selectSub($this->layerSum('qty_remaining'), 'layer_qty_total');
         }
 
+        /*
+         * ⭐ পণ্যের ছাঁকনি স্টকের তালিকাতেও — ব্র্যান্ড, ক্যাটাগরি, সাব-ক্যাটাগরি, রং, প্রস্তুতকারক, UOM, ধরন, ঠিক করা বাকি, ভ্যাট
+         *   (মালিক, ২১ ডিসেম্বর ২০২৬; [[ProductListFilters]])। তালিকার নিজের ভাগ (স্টক, দাম, গুদাম) আগের মতো, তাই ওগুলো বাদ।
+         */
+        $productBase = fn () => Product::query()->soldInViewedBranch()->search($request->query('q'))
+            ->tap(fn (EloquentBuilder $q) => $this->applyStockFilter($q, $stock, $warehouse));
+        $productSet = \App\Modules\Inventory\Support\ProductListFilters::set($productBase, false, ['sale', 'cost', 'stock', 'warehouse', 'added', 'status']);
+        $productSet->apply($query, $request);
+
         $sort = $this->applySort($query, $request, $this->sorts());
 
         /*
@@ -270,6 +279,8 @@ class StockController extends Controller implements HasMiddleware
             'ladders' => $this->packs->laddersFor($products->getCollection(), packsOnly: true),
             'warehouses' => Warehouse::query()->active()->orderBy('code')->get(),
             'warehouse' => $warehouse,
+            'productFilters' => \App\Core\ListFilter\Panel::of($productSet, $productBase, $request),
+            'productFilterKeys' => $productSet->keys(),
             'sort' => $sort,
             'sortOptions' => $this->sortLabels(),
             'q' => $request->query('q'),

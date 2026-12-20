@@ -30,8 +30,11 @@ use Throwable;
  */
 final class ProductListFilters
 {
-    /** @param Closure(): Builder $base */
-    public static function set(Closure $base, bool $maySeeCost): FilterSet
+    /**
+     * @param  Closure(): Builder  $base
+     * @param  list<string>  $skip  যে ভাগ এই তালিকার নিজের আছে (স্টকের তালিকা: স্টক, গুদাম …) — বাদ
+     */
+    public static function set(Closure $base, bool $maySeeCost, array $skip = []): FilterSet
     {
         $l = fn (string $k) => __('inventory::product_filter.'.$k);
 
@@ -88,7 +91,7 @@ final class ProductListFilters
             ]))->look('slate', '✓'),
         ];
 
-        return new FilterSet(array_values(array_filter($facets)));
+        return new FilterSet(array_values(array_filter($facets, fn ($f) => $f !== null && ! in_array($f->key, $skip, true))));
     }
 
     /**
@@ -119,7 +122,7 @@ final class ProductListFilters
         }
         uasort($options, fn ($a, $b) => strcasecmp($a['label'], $b['label']));
 
-        return new ChoiceFacet($key, $label, $options, countAll: fn (Builder $q): array => (clone $q)->reorder()->toBase()
+        return new ChoiceFacet($key, $label, $options, countAll: fn (Builder $q): array => (clone $q)->reorder()->toBase()->cloneWithout(['columns'])->cloneWithoutBindings(['select'])
             ->selectRaw('inv_products.'.$column.' as k, COUNT(*) as n')->groupBy('inv_products.'.$column)
             ->pluck('n', 'k')->mapWithKeys(fn ($n, $k) => [(string) $k => (int) $n])->all());
     }
@@ -143,7 +146,7 @@ final class ProductListFilters
             $options[mb_strtolower($name)] = ['label' => $name, 'apply' => fn (Builder $q) => $q->where('inv_products.variant_label', $name)];
         }
 
-        return (new ChoiceFacet('colour', $label, $options, countAll: fn (Builder $q): array => (clone $q)->reorder()->toBase()
+        return (new ChoiceFacet('colour', $label, $options, countAll: fn (Builder $q): array => (clone $q)->reorder()->toBase()->cloneWithout(['columns'])->cloneWithoutBindings(['select'])
             ->selectRaw('LOWER(TRIM(inv_products.variant_label)) as k, COUNT(*) as n')->whereNotNull('inv_products.variant_label')
             ->groupByRaw('LOWER(TRIM(inv_products.variant_label))')->pluck('n', 'k')->mapWithKeys(fn ($n, $k) => [(string) $k => (int) $n])->all()))
             ->look('pink', '◐');

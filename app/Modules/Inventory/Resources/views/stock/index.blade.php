@@ -395,6 +395,14 @@
         \App\Core\ListFilter\Facets::pick('warehouse_id', __('inventory::field.warehouse'),
             $warehouses->mapWithKeys(fn ($w) => [$w->id => $w->name()])->all()),
     ]);
+
+    // ⭐ পণ্যের ছাঁকনির ভাগ নিচে জোড়া (মালিক, ২১ ডিসেম্বর ২০২৬) — নামের পাশে সংখ্যা সার্ভারের; "সব মুছুন" দুই রকমই মোছে
+    if (isset($productFilters)) {
+        $facetPanel['sections'] = array_merge($facetPanel['sections'], $productFilters['sections']);
+        $facetPanel['chips'] = array_merge($facetPanel['chips'], $productFilters['chips']);
+        $facetPanel['count'] = (int) $facetPanel['count'] + (int) $productFilters['count'];
+        $facetPanel['clear'] = request()->fullUrlWithoutQuery(array_merge(['stock', 'cost', 'warehouse_id', 'page'], $productFilterKeys ?? []));
+    }
 @endphp
 
 <x-layouts.app :menu="$menu">
