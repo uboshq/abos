@@ -1646,6 +1646,14 @@ export function filterPanel () {
                     const here = this.$root.querySelector('[data-filter-results]')
                     if (! fresh || ! here) return
                     here.replaceChildren(...Array.from(fresh.childNodes).map((n) => document.importNode(n, true)))
+                    // ⓘ নিচের যোগফলের পট্টি খোলসে, তালিকার বাইরে — নতুন পাতার পট্টির লেখা এনে বসানো (হিন্টগুলো যেমন আছে)
+                    const foot = document.querySelector('[data-look-listfoot]')
+                    const freshFoot = doc.querySelector('[data-look-listfoot]')
+                    if (foot && freshFoot) {
+                        const hints = foot.querySelector(':scope > [data-look-hints]')
+                        ;[...foot.childNodes].filter((n) => n !== hints).forEach((n) => n.remove())
+                        ;[...freshFoot.childNodes].filter((n) => ! (n.matches && n.matches('[data-look-hints]'))).forEach((n) => foot.insertBefore(document.importNode(n, true), hints))
+                    }
                 }
                 window.history.replaceState(window.history.state, '', url)
             } catch {
