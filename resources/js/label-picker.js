@@ -218,6 +218,16 @@ export function labelPicker() {
             this.setVisible(false)
         },
 
+        /** ছাপার পরে — খোঁজায় লুকানো সারিও, সব বাছাই খালি */
+        clearAll() {
+            for (const r of this.rows()) {
+                if (r.box) {
+                    r.box.checked = false
+                }
+            }
+            this.refresh()
+        },
+
         setVisible(on) {
             for (const r of this.rows()) {
                 if (! r.el.hidden && r.box) {
@@ -304,7 +314,8 @@ export function labelPicker() {
                 const data = new FormData(form)
                 const packed = field.value
                 restore()
-                printInPage(form.action, data).catch(() => {
+                // ⭐ ছাপায় গেলে বাছাই খালি — রেখে দিলে পরের ছাপায় একই লেবেল আবার যেত (মালিক, ২০ ডিসেম্বর ২০২৬)
+                printInPage(form.action, data).then(() => this.clearAll()).catch(() => {
                     // ⓘ PDF আসেনি — আগের পথে, নতুন ট্যাবে (ভুলের বার্তা সেখানে দেখা যায়)
                     field.value = packed
                     for (const input of off) {
