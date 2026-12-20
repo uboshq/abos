@@ -878,4 +878,5 @@ return [
     'emi_charge_by' => 'Bank charge',
     'emi_charge_shop' => 'paid by the shop — :rate% = ৳:charge',
     'emi_pick_first' => 'Pick the bank and term first.',
+    'phone_shift_closed' => 'The counter is not open — open the counter first, then sell.',
 ];

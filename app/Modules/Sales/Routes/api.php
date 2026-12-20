@@ -58,6 +58,11 @@ Route::prefix('v1/sales')
 
         // ⭐ ডেলিভারি অর্ডার — লেখা, জমা, সুপারভাইজারের পরিমাণ ([[DeliveryOrderApiController]], ২ অক্টোবর ২০২৬)
         // ⭐ ফোনের কাউন্টার — ওয়েবের একই যাচাই আর একই দরজা ([[DirectSaleApiController]], ৪ অক্টোবর ২০২৬); টাকা আছে, কেবল অনলাইনে
+        // ⭐ ফোনের কাউন্টার — ওয়েবের একই PosService ([[PosApiController]]; মালিক, ২০ ডিসেম্বর ২০২৬)
+        Route::get('/pos/setup', [\App\Modules\Sales\Http\Controllers\PosApiController::class, 'setup'])->middleware('can:sales.pos')->name('pos.setup');
+        Route::post('/pos', [\App\Modules\Sales\Http\Controllers\PosApiController::class, 'store'])
+            ->middleware(['can:sales.pos', \App\Http\Middleware\RemembersAPhoneWrite::class])->name('pos.store');
+
         Route::get('/direct/setup', [\App\Modules\Sales\Http\Controllers\DirectSaleApiController::class, 'setup'])->name('direct.setup');
         Route::get('/direct/free-allowed', [\App\Modules\Sales\Http\Controllers\DirectSaleApiController::class, 'freeAllowed'])->name('direct.free_allowed');
         Route::post('/direct/overview', [\App\Modules\Sales\Http\Controllers\DirectSaleApiController::class, 'overview'])->name('direct.overview');

@@ -1,0 +1,130 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Sales\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Customer\Models\Customer;
+use App\Modules\MasterData\Models\PaymentMethod;
+use App\Modules\Sales\Services\PosService;
+use App\Modules\Sales\Services\ShiftService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * ⭐ ফোনের কাউন্টার — দোকানে ফোন হাতে বিক্রি (মালিক, ২০ ডিসেম্বর ২০২৬: "মোবাইল অ্যাপের নিজস্ব পর্দা নিজে করে ফেলো")।
+ *
+ * <p>⛔ নিজের কোনো হিসাব নেই: বিল পাকায় ওয়েবের একই [[PosService::checkout()]] — দাম ছাড়া সারি, IMEI, ঋণসীমা, টিল, খাতা,
+ *   মজুদ সব পাহারা সেখানেই। ফোন কেবল সোজা বিক্রি পাঠায়: পণ্য, পরিমাণ, দর, IMEI, গ্রাহক (না দিলে হাঁটা গ্রাহক) আর টাকা
+ *   (নগদ বা কোনো পদ্ধতিতে, ভাগ করে)। গিফট কার্ড, পয়েন্ট, বদলের ফোন, কিস্তি — ওয়েবের কাউন্টারে।
+ * <p>⛔ কাউন্টার খোলা থাকলেই বিক্রি — Managio-র ওয়েব কাউন্টারের একই নিয়ম ([[PosController::index()]]): খোলা না থাকলে
+ *   দিনশেষের নগদ গোনা মেলে না। ⓘ ক্রমিক আইডি বাইরে যায় না — কেবল public_id।
+ */
+final class PosApiController extends Controller
+{
+    public function __construct(private readonly PosService $pos, private readonly ShiftService $shifts) {}
+
+    /** কাউন্টারের যা লাগে — টাকা নেওয়ার পদ্ধতি, IMEI লাগে এমন পণ্য, কাউন্টার খোলা কি না */
+    public function setup(Request $request): JsonResponse
+    {
+        $shift = $this->shifts->openFor((int) $request->user()->id);
+
+        return response()->json([
+            'shiftOpen' => $shift !== null,
+            'methods' => PaymentMethod::query()->active()->orderBy('code')
+                ->get(['id', 'public_id', 'code', 'name_en', 'name_bn', 'kind', 'needs_reference'])
+                ->map(fn (PaymentMethod $m) => [
+                    'id' => (string) $m->public_id,
+                    'name' => app()->getLocale() === 'bn' && filled($m->name_bn) ? (string) $m->name_bn : (string) $m->name_en,
+                    'kind' => (string) $m->kind,
+                    'needsReference' => (bool) $m->needs_reference,
+                ])->values(),
+            'serialProducts' => Product::query()->where('track_serial', true)->pluck('public_id')->map(fn ($id) => (string) $id)->values(),
+        ]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'customer' => ['nullable', 'uuid'],
+            'lines' => ['required', 'array', 'min:1', 'max:200'],
+            'lines.*.product' => ['required', 'uuid'],
+            'lines.*.qty' => ['required', 'numeric', 'gt:0'],
+            'lines.*.rate' => ['required', 'numeric', 'gt:0'],
+            'lines.*.discount' => ['nullable', 'numeric', 'min:0'],
+            'lines.*.serials' => ['nullable', 'array', 'max:500'],
+            'lines.*.serials.*' => ['string', 'max:80'],
+            'payments' => ['required', 'array', 'min:1', 'max:5'],
+            'payments.*.method' => ['nullable', 'uuid'],
+            'payments.*.amount' => ['required', 'numeric', 'min:0'],
+            'payments.*.reference' => ['nullable', 'string', 'max:100'],
+            'idempotency_key' => ['nullable', 'string', 'max:64'],
+        ]);
+
+        if ($this->shifts->openFor((int) $request->user()->id) === null) {
+            throw ValidationException::withMessages(['shift' => __('sales::counter.phone_shift_closed')]);
+        }
+
+        $products = Product::query()->whereIn('public_id', array_column($data['lines'], 'product'))->pluck('id', 'public_id');
+        $lines = [];
+        foreach ($data['lines'] as $i => $line) {
+            $id = $products[$line['product']] ?? null;
+            if ($id === null) {
+                throw ValidationException::withMessages(["lines.$i.product" => __('validation.exists', ['attribute' => 'product'])]);
+            }
+            $lines[] = [
+                'product_id' => (int) $id,
+                'qty' => (string) $line['qty'],
+                'rate' => (string) $line['rate'],
+                'discount' => (string) ($line['discount'] ?? '0'),
+                'serials' => array_values((array) ($line['serials'] ?? [])),
+            ];
+        }
+
+        $methods = PaymentMethod::query()->active()
+            ->whereIn('public_id', array_filter(array_column($data['payments'], 'method')))->pluck('id', 'public_id');
+        $payments = [];
+        foreach ($data['payments'] as $i => $row) {
+            $method = filled($row['method'] ?? null) ? ($methods[$row['method']] ?? null) : null;
+            if (filled($row['method'] ?? null) && $method === null) {
+                throw ValidationException::withMessages(["payments.$i.method" => __('validation.exists', ['attribute' => 'method'])]);
+            }
+            $payments[] = ['payment_method_id' => $method === null ? null : (int) $method, 'amount' => (string) $row['amount'], 'reference' => $row['reference'] ?? null];
+        }
+
+        $customerId = null;
+        if (filled($data['customer'] ?? null)) {
+            $customerId = Customer::query()->where('public_id', $data['customer'])->value('id');
+            if ($customerId === null) {
+                throw ValidationException::withMessages(['customer' => __('validation.exists', ['attribute' => 'customer'])]);
+            }
+        }
+
+        $paid = '0';
+        foreach ($payments as $row) {
+            $paid = bcadd($paid, $row['amount'], 4);
+        }
+
+        $result = $this->pos->checkout([
+            'customer_id' => $customerId === null ? null : (int) $customerId,
+            'paid' => $paid,
+            'payments' => count($payments) > 1 || $payments[0]['payment_method_id'] !== null ? $payments : null,
+            'idempotency_key' => $data['idempotency_key'] ?? null,
+            'rounding_amount' => '0',
+            'lines' => $lines,
+        ], $lines);
+
+        $invoice = $result['invoice'];
+
+        return response()->json([
+            'id' => (string) $invoice->public_id,
+            'no' => (string) $invoice->document_no,
+            'total' => (string) $invoice->total,
+            'paid' => $paid,
+            'change' => (string) $result['change'],
+        ], 201);
+    }
+}
