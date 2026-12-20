@@ -10576,6 +10576,77 @@ class AppL10nBn extends AppL10n {
   String get coCounterCustomerHint => 'গ্রাহকের নাম বা ফোন';
 
   @override
+  String get coDayTitle => 'দিন শেষের হিসাব';
+
+  @override
+  String get navScreenDayClose => 'দিন শেষের হিসাব (কাউন্টার বন্ধ)';
+
+  @override
+  String get coDayLoadFailed => 'হিসাব আনা গেল না';
+
+  @override
+  String get coDayNotOpen => 'আপনার কোনো কাউন্টার এখন খোলা নেই।';
+
+  @override
+  String get coDayTill => 'কাউন্টার';
+
+  @override
+  String get coDaySince => 'খোলা হয়েছে';
+
+  @override
+  String get coDayBills => 'বিল';
+
+  @override
+  String get coDayOpening => 'শুরুর নগদ';
+
+  @override
+  String get coDayIn => 'নগদ এসেছে';
+
+  @override
+  String get coDayOut => 'নগদ গেছে';
+
+  @override
+  String get coDayExpected => 'ড্রয়ারে থাকার কথা';
+
+  @override
+  String get coDayCountTitle => 'ড্রয়ারের নগদ গুনুন';
+
+  @override
+  String get coDayCountHint => 'কোন নোট কয়টা — গোনার পরে মিল দেখাবে';
+
+  @override
+  String get coDayCounted => 'গোনা নগদ';
+
+  @override
+  String get coDayNote => 'মন্তব্য (ঐচ্ছিক)';
+
+  @override
+  String get coDayClose => 'কাউন্টার বন্ধ করুন';
+
+  @override
+  String get coDayConfirmTitle => 'কাউন্টার বন্ধ করবেন?';
+
+  @override
+  String coDayConfirm(String amount) {
+    return 'গোনা নগদ $amount। বন্ধ করলে আর বিক্রি হবে না।';
+  }
+
+  @override
+  String get coDayCloseFailed => 'বন্ধ করা গেল না';
+
+  @override
+  String get coDayClosed => 'কাউন্টার বন্ধ হয়েছে';
+
+  @override
+  String get coDayMatch => 'মিলেছে';
+
+  @override
+  String get coDayOver => 'বেশি';
+
+  @override
+  String get coDayShort => 'কম';
+
+  @override
   String get collectTitle => 'টাকা নেওয়া';
 
   @override

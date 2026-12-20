@@ -101,3 +101,77 @@ class ShopCounterApi {
     return ShopCounterBill.fromJson(r.data ?? const {});
   }
 }
+
+/// ⭐ দিন শেষের হিসাব — নিজের খোলা কাউন্টার (`/sales/pos/day`)। ড্রয়ারে কত থাকার কথা কেবল [full] হলে।
+class ShopDay {
+  const ShopDay({
+    required this.open,
+    required this.notes,
+    this.till = '',
+    this.since,
+    this.bills = 0,
+    this.full = false,
+    this.opening,
+    this.cashIn,
+    this.cashOut,
+    this.expected,
+  });
+
+  final bool open;
+  final List<int> notes;
+  final String till;
+  final String? since;
+  final int bills;
+  final bool full;
+  final String? opening;
+  final String? cashIn;
+  final String? cashOut;
+  final String? expected;
+
+  factory ShopDay.fromJson(Map<String, dynamic> j) => ShopDay(
+        open: j['open'] == true,
+        notes: ((j['notes'] as List?) ?? const []).map((e) => int.tryParse('$e') ?? 0).where((n) => n > 0).toList(),
+        till: '${j['till'] ?? ''}',
+        since: j['since']?.toString(),
+        bills: int.tryParse('${j['bills'] ?? 0}') ?? 0,
+        full: j['full'] == true,
+        opening: j['opening']?.toString(),
+        cashIn: j['cashIn']?.toString(),
+        cashOut: j['cashOut']?.toString(),
+        expected: j['expected']?.toString(),
+      );
+}
+
+class ShopDayClosed {
+  const ShopDayClosed({required this.counted, required this.expected, required this.difference, required this.bills});
+
+  final String counted;
+  final String expected;
+  final String difference;
+  final int bills;
+
+  factory ShopDayClosed.fromJson(Map<String, dynamic> j) => ShopDayClosed(
+        counted: '${j['counted'] ?? '0'}',
+        expected: '${j['expected'] ?? '0'}',
+        difference: '${j['difference'] ?? '0'}',
+        bills: int.tryParse('${j['bills'] ?? 0}') ?? 0,
+      );
+}
+
+class ShopDayApi {
+  const ShopDayApi();
+
+  Future<ShopDay> load() async {
+    final r = await ApiClient.dio.get<Map<String, dynamic>>('/sales/pos/day');
+    return ShopDay.fromJson(r.data ?? const {});
+  }
+
+  /// [notes] = নোট → কয়টা।
+  Future<ShopDayClosed> close(Map<int, int> notes, {String? narration}) async {
+    final r = await ApiClient.dio.post<Map<String, dynamic>>('/sales/pos/day/close', data: {
+      'notes': {for (final e in notes.entries) '${e.key}': e.value},
+      if (narration != null && narration.trim().isNotEmpty) 'narration': narration.trim(),
+    });
+    return ShopDayClosed.fromJson(r.data ?? const {});
+  }
+}

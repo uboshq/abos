@@ -318,6 +318,13 @@ class NavCatalog {
         icon: Icons.storefront_outlined,
         aliases: ['shop counter', 'pos', 'retail', 'খুচরা', 'দোকান', 'কাউন্টার', 'বিল']),  // l10n-ok: search aliases in both languages
     NavScreenDef(
+        path: 'day-close',
+        module: 'sales',
+        group: _l.navGroupTransactions,
+        label: _l.navScreenDayClose,
+        icon: Icons.lock_clock_outlined,
+        aliases: ['day close', 'z report', 'close counter', 'দিন শেষ', 'কাউন্টার বন্ধ', 'ক্যাশ গোনা']),  // l10n-ok: search aliases in both languages
+    NavScreenDef(
         path: 'counter',
         module: 'sales',
         group: _l.navGroupTransactions,

@@ -30,6 +30,7 @@ import '../../features/orders/delivery_tracking_screen.dart';
 import '../../features/orders/new_order_screen.dart';
 import '../../features/orders/order_prefill.dart';
 import '../../features/orders/order_list_screen.dart';
+import '../../features/shop_counter/day_close_screen.dart';
 import '../../features/shop_counter/shop_counter_screen.dart';
 import '../../features/price_check/price_check_screen.dart';
 import '../../features/products/product_list_screen.dart';
@@ -237,6 +238,12 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             path: 'shop-counter',
             builder: (context, state) => const ModuleGateView(
                 path: 'shop-counter', child: ShopCounterScreen()),
+          ),
+          // ⭐ দিন শেষের হিসাব — নিজের কাউন্টার গুনে বন্ধ (মালিক, ২০ ডিসেম্বর ২০২৬)
+          _framed(
+            path: 'day-close',
+            builder: (context, state) => const ModuleGateView(
+                path: 'day-close', child: DayCloseScreen()),
           ),
           // ⭐ দাম ও স্টক দেখা — ফোনের নিজের পর্দা (মালিক, ২০ ডিসেম্বর ২০২৬)
           _framed(

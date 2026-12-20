@@ -10740,6 +10740,78 @@ class AppL10nEn extends AppL10n {
   String get coCounterCustomerHint => 'Customer name or phone';
 
   @override
+  String get coDayTitle => 'Day close';
+
+  @override
+  String get navScreenDayClose => 'Day close (close the counter)';
+
+  @override
+  String get coDayLoadFailed => 'Could not load the figures';
+
+  @override
+  String get coDayNotOpen => 'You have no counter open right now.';
+
+  @override
+  String get coDayTill => 'Counter';
+
+  @override
+  String get coDaySince => 'Opened';
+
+  @override
+  String get coDayBills => 'Bills';
+
+  @override
+  String get coDayOpening => 'Opening cash';
+
+  @override
+  String get coDayIn => 'Cash in';
+
+  @override
+  String get coDayOut => 'Cash out';
+
+  @override
+  String get coDayExpected => 'Should be in the drawer';
+
+  @override
+  String get coDayCountTitle => 'Count the drawer cash';
+
+  @override
+  String get coDayCountHint =>
+      'How many of each note — the match shows after counting';
+
+  @override
+  String get coDayCounted => 'Counted cash';
+
+  @override
+  String get coDayNote => 'Note (optional)';
+
+  @override
+  String get coDayClose => 'Close the counter';
+
+  @override
+  String get coDayConfirmTitle => 'Close the counter?';
+
+  @override
+  String coDayConfirm(String amount) {
+    return 'Counted cash $amount. After closing, no more sales.';
+  }
+
+  @override
+  String get coDayCloseFailed => 'Could not close';
+
+  @override
+  String get coDayClosed => 'The counter is closed';
+
+  @override
+  String get coDayMatch => 'Matches';
+
+  @override
+  String get coDayOver => 'Over';
+
+  @override
+  String get coDayShort => 'Short';
+
+  @override
   String get collectTitle => 'Receive money';
 
   @override

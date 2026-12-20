@@ -14592,6 +14592,36 @@
   },
   "coCounterSell": "বিল করুন",
   "coCounterCustomerHint": "গ্রাহকের নাম বা ফোন",
+  "coDayTitle": "দিন শেষের হিসাব",
+  "navScreenDayClose": "দিন শেষের হিসাব (কাউন্টার বন্ধ)",
+  "coDayLoadFailed": "হিসাব আনা গেল না",
+  "coDayNotOpen": "আপনার কোনো কাউন্টার এখন খোলা নেই।",
+  "coDayTill": "কাউন্টার",
+  "coDaySince": "খোলা হয়েছে",
+  "coDayBills": "বিল",
+  "coDayOpening": "শুরুর নগদ",
+  "coDayIn": "নগদ এসেছে",
+  "coDayOut": "নগদ গেছে",
+  "coDayExpected": "ড্রয়ারে থাকার কথা",
+  "coDayCountTitle": "ড্রয়ারের নগদ গুনুন",
+  "coDayCountHint": "কোন নোট কয়টা — গোনার পরে মিল দেখাবে",
+  "coDayCounted": "গোনা নগদ",
+  "coDayNote": "মন্তব্য (ঐচ্ছিক)",
+  "coDayClose": "কাউন্টার বন্ধ করুন",
+  "coDayConfirmTitle": "কাউন্টার বন্ধ করবেন?",
+  "coDayConfirm": "গোনা নগদ {amount}। বন্ধ করলে আর বিক্রি হবে না।",
+  "coDayCloseFailed": "বন্ধ করা গেল না",
+  "coDayClosed": "কাউন্টার বন্ধ হয়েছে",
+  "coDayMatch": "মিলেছে",
+  "coDayOver": "বেশি",
+  "coDayShort": "কম",
+  "@coDayConfirm": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "collectTitle": "টাকা নেওয়া",
   "@collectTitle": {
     "description": "Collection screen 1: the bar title, the web's page name"

@@ -17582,6 +17582,144 @@ abstract class AppL10n {
   /// **'গ্রাহকের নাম বা ফোন'**
   String get coCounterCustomerHint;
 
+  /// No description provided for @coDayTitle.
+  ///
+  /// In bn, this message translates to:
+  /// **'দিন শেষের হিসাব'**
+  String get coDayTitle;
+
+  /// No description provided for @navScreenDayClose.
+  ///
+  /// In bn, this message translates to:
+  /// **'দিন শেষের হিসাব (কাউন্টার বন্ধ)'**
+  String get navScreenDayClose;
+
+  /// No description provided for @coDayLoadFailed.
+  ///
+  /// In bn, this message translates to:
+  /// **'হিসাব আনা গেল না'**
+  String get coDayLoadFailed;
+
+  /// No description provided for @coDayNotOpen.
+  ///
+  /// In bn, this message translates to:
+  /// **'আপনার কোনো কাউন্টার এখন খোলা নেই।'**
+  String get coDayNotOpen;
+
+  /// No description provided for @coDayTill.
+  ///
+  /// In bn, this message translates to:
+  /// **'কাউন্টার'**
+  String get coDayTill;
+
+  /// No description provided for @coDaySince.
+  ///
+  /// In bn, this message translates to:
+  /// **'খোলা হয়েছে'**
+  String get coDaySince;
+
+  /// No description provided for @coDayBills.
+  ///
+  /// In bn, this message translates to:
+  /// **'বিল'**
+  String get coDayBills;
+
+  /// No description provided for @coDayOpening.
+  ///
+  /// In bn, this message translates to:
+  /// **'শুরুর নগদ'**
+  String get coDayOpening;
+
+  /// No description provided for @coDayIn.
+  ///
+  /// In bn, this message translates to:
+  /// **'নগদ এসেছে'**
+  String get coDayIn;
+
+  /// No description provided for @coDayOut.
+  ///
+  /// In bn, this message translates to:
+  /// **'নগদ গেছে'**
+  String get coDayOut;
+
+  /// No description provided for @coDayExpected.
+  ///
+  /// In bn, this message translates to:
+  /// **'ড্রয়ারে থাকার কথা'**
+  String get coDayExpected;
+
+  /// No description provided for @coDayCountTitle.
+  ///
+  /// In bn, this message translates to:
+  /// **'ড্রয়ারের নগদ গুনুন'**
+  String get coDayCountTitle;
+
+  /// No description provided for @coDayCountHint.
+  ///
+  /// In bn, this message translates to:
+  /// **'কোন নোট কয়টা — গোনার পরে মিল দেখাবে'**
+  String get coDayCountHint;
+
+  /// No description provided for @coDayCounted.
+  ///
+  /// In bn, this message translates to:
+  /// **'গোনা নগদ'**
+  String get coDayCounted;
+
+  /// No description provided for @coDayNote.
+  ///
+  /// In bn, this message translates to:
+  /// **'মন্তব্য (ঐচ্ছিক)'**
+  String get coDayNote;
+
+  /// No description provided for @coDayClose.
+  ///
+  /// In bn, this message translates to:
+  /// **'কাউন্টার বন্ধ করুন'**
+  String get coDayClose;
+
+  /// No description provided for @coDayConfirmTitle.
+  ///
+  /// In bn, this message translates to:
+  /// **'কাউন্টার বন্ধ করবেন?'**
+  String get coDayConfirmTitle;
+
+  /// No description provided for @coDayConfirm.
+  ///
+  /// In bn, this message translates to:
+  /// **'গোনা নগদ {amount}। বন্ধ করলে আর বিক্রি হবে না।'**
+  String coDayConfirm(String amount);
+
+  /// No description provided for @coDayCloseFailed.
+  ///
+  /// In bn, this message translates to:
+  /// **'বন্ধ করা গেল না'**
+  String get coDayCloseFailed;
+
+  /// No description provided for @coDayClosed.
+  ///
+  /// In bn, this message translates to:
+  /// **'কাউন্টার বন্ধ হয়েছে'**
+  String get coDayClosed;
+
+  /// No description provided for @coDayMatch.
+  ///
+  /// In bn, this message translates to:
+  /// **'মিলেছে'**
+  String get coDayMatch;
+
+  /// No description provided for @coDayOver.
+  ///
+  /// In bn, this message translates to:
+  /// **'বেশি'**
+  String get coDayOver;
+
+  /// No description provided for @coDayShort.
+  ///
+  /// In bn, this message translates to:
+  /// **'কম'**
+  String get coDayShort;
+
   /// Collection screen 1: the bar title, the web's page name
   ///
   /// In bn, this message translates to:
