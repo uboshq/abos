@@ -66,6 +66,48 @@ final class DailySummaryMailCommand extends Command
             $sent++;
         }
 
+        /*
+         * ⭐ প্ল্যাটফর্মের গ্রাহক কোম্পানি (Mr Gadget City …) — মালিকের নিজের কোম্পানির তালিকায় নেই, তাই আগে কখনো যেত না
+         *   (মালিক, ২১ ডিসেম্বর ২০২৬: "তার ব্যবসার সারাংশটা তার মেইলে যায়")। সারাংশ বানায় সেই কোম্পানিরই একজন যিনি সারাংশ দেখতে
+         *   পারেন (তাঁর চোখে, তাঁর সীমায়); ⛔ ঠিকানা কেবল কোম্পানির নিজের সেটিং — না বসালে যায় না, প্ল্যাটফর্মের মালিকের কাছেও নয়।
+         */
+        if (\App\Core\Platform\PlatformRole::enabled()) {
+            $done = array_column($lens->companies($owner), 'id');
+
+            foreach (\App\Models\Company::query()->where('is_active', true)->whereNotIn('id', $done)->orderBy('id')->get(['id']) as $company) {
+                $cid = (int) $company->id;
+                $viewer = User::query()->where('is_active', true)
+                    ->whereHas('companies', fn ($q) => $q->where('companies.id', $cid))
+                    ->orderBy('id')->get()
+                    ->first(fn (User $u) => $u->canInCompany($cid, CompanyLens::KEY));
+
+                if ($viewer === null) {
+                    continue;
+                }
+
+                [$on, $to] = $lens->within($viewer, $cid, null, fn () => [
+                    (bool) app(SettingsService::class)->get('executive.daily_mail_enabled', true),
+                    array_values(array_filter(array_map('trim', explode(',', (string) app(SettingsService::class)->get('executive.daily_mail_to', ''))))),
+                ]);
+
+                if (! $on || $to === []) {
+                    continue;
+                }
+
+                [$data, $pdf] = $lens->within($viewer, $cid, null, fn () => [
+                    $data = $summary->for($day),
+                    $print->render(template: 'print.daily-summary', data: ['s' => $data], paper: PaperSize::A4_LANDSCAPE, scale: 100),
+                ]);
+
+                $url = route('executive.daily_summary', ['date' => $day->toDateString()]);
+
+                foreach ($to as $address) {
+                    Notification::route('mail', $address)->notify(new DailySummaryMail($data, $pdf, $url));
+                }
+                $sent++;
+            }
+        }
+
         $this->info($sent.'টি কোম্পানির প্রতিদিনের সারাংশ পাঠানো হলো।');
 
         return self::SUCCESS;
