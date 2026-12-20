@@ -443,7 +443,7 @@ final class StatusNotices
     private function backupNotice(): ?array
     {
         // ⛔ কেবল যিনি ব্যাকআপ দেখেন — বিক্রয়কর্মীর পর্দায় লাল ফিতা কোনো কাজের নয় (১ অক্টোবর ২০২৬)
-        if (! auth()->user()?->can('backup.view')) {
+        if (! self::seesServerBackups()) {
             return null;
         }
 
@@ -493,7 +493,7 @@ final class StatusNotices
      */
     private function mirrorNotice(): ?array
     {
-        if (! auth()->user()?->can('backup.view')) {
+        if (! self::seesServerBackups()) {
             return null;
         }
 
@@ -743,5 +743,22 @@ final class StatusNotices
                 : null,
             'tone' => $overdue > 0 ? 'danger' : 'warning',
         ];
+    }
+
+    /**
+     * ⭐ সার্ভারের ব্যাকআপের খবর কে দেখেন (মালিক, ২০ ডিসেম্বর ২০২৬: "এই নোটিফিকেশানগুলো … শুধুমাত্র প্ল্যাটফর্ম অ্যাডমিনকে দিবা")।
+     *
+     * <p>প্ল্যাটফর্ম চালু থাকলে (Managio — অনেক গ্রাহক কোম্পানি) কেবল প্ল্যাটফর্ম অ্যাডমিন: গ্রাহক ভয় পান, আর ব্যাকআপটা আমাদের কাজ।
+     *   প্ল্যাটফর্ম বন্ধ (এক কোম্পানির সার্ভার, যেমন আদি) — আগের মতো, যাঁর ব্যাকআপ দেখার চাবি আছে।
+     */
+    private static function seesServerBackups(): bool
+    {
+        $user = auth()->user();
+
+        if (\App\Core\Platform\PlatformRole::enabled()) {
+            return \App\Core\Platform\PlatformRole::of($user) === \App\Core\Platform\PlatformRole::ADMIN;
+        }
+
+        return (bool) $user?->can('backup.view');
     }
 }
