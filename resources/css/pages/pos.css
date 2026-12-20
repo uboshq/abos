@@ -1386,3 +1386,51 @@ html:root[data-ui='navy'] .pos-top:not([style*='--pos-bar']) .pos-top-r2 { backg
 .pos-done-new:focus-visible { outline: 4px solid var(--color-ink-inverse); outline-offset: 4px; }
 .pos-done-new kbd { margin-inline-start: 8px; padding: 2px 8px; border-radius: 6px; background: var(--color-surface-success-tint); font-size: 14px; font-weight: 700; }
 @media (max-width: 767.98px) { .pos-done-new { width: 100%; padding: 0 16px; } .pos-done-new kbd { display: none; } }
+
+/* ════ ⭐ ফোনের কাউন্টার (< ৭৬৮) — অ্যাপের নমুনা ২-এর মতো (মালিক, ২০ ডিসেম্বর ২০২৬: "অ্যাপ আর মোবাইল ভিউয়ের জন্য পস কাউন্টার স্পেশাল ভাবে") ════
+   ⓘ কেবল ফোনের পর্দায়; ৭৬৮+ (১৯২০-এর অনুমোদিত নকশা) একটুও নড়ে না। কোনো বোতাম/ঘর মোছা হয় না — কেবল সাজানো:
+     মাথা = এক সারি, পাশে সরে (তারিখ/শিফটের পড়ার-লেখা লুকায়) · খোঁজার ঘর বড় · বিল · কাজের বোতাম এক সারিতে পাশে সরে (F-চাবির লেখা লুকায়)
+     · টাকার অংশ · "টাকা নিন" সবসময় নিচে আটকে (বুড়ো আঙুলের নাগালে, মোট টাকাসহ)। */
+@media screen and (max-width: 767.98px) {
+    [data-pos-sale]:has([data-pos-top]) { grid-template-areas: "top" "main" "keys" "pay"; padding-bottom: 96px; }
+
+    /* মাথা — দুই সারিই এক লাইনে, আঙুলে পাশে সরে */
+    [data-pos-sale] .pos-top { padding: 8px 10px; }
+    [data-pos-sale] :is(.pos-top-r1, .pos-top-r2) { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; height: auto; min-height: 0; }
+    [data-pos-sale] :is(.pos-top-r1, .pos-top-r2) > * { flex: none; }
+    [data-pos-sale] .pos-top-r2 { margin-top: 6px; padding: 0; }
+    [data-pos-sale] .pos-top-r1 > .pos-top-f:not(.is-cust) { display: none; }
+    [data-pos-sale] .pos-top-co, [data-pos-sale] .pos-top-logo { height: 36px; width: auto; }
+    [data-pos-sale] .pos-top-co > span { display: none; }
+    [data-pos-sale] .pos-top-f.is-cust { display: flex; flex-direction: row; min-width: 0; max-width: 70vw; padding-inline-end: 8px; }
+
+    /* খোঁজার ঘর — বড়, পুরো চওড়া; পাশের ছোট দুই বোতাম সরু */
+    [data-pos-sale] .pos-scanrow { gap: 6px; }
+    [data-pos-sale] .pos-scanrow .pos-search { flex: 1 1 auto; min-width: 0; height: 52px; border-width: 2px; border-radius: 14px; }
+    [data-pos-sale] .pos-scanrow .pos-search input { font-size: 16px; min-width: 0; }
+    [data-pos-sale] .pos-scanrow .pos-scanbtn { flex: none; width: 52px; min-width: 52px; height: 52px; padding: 0; justify-content: center; overflow: hidden; }
+    [data-pos-sale] .pos-scanrow .pos-search kbd { display: none; }
+    [data-pos-sale] .pos-scanrow .pos-scanbtn.is-clear { font-size: 0; gap: 0; }
+    [data-pos-sale] .pos-scanrow .pos-scanbtn.is-abv { font-size: 13px; }
+
+    /* বিলের সারি — আঙুলে চাপার মাপ */
+    [data-pos-sale] .pos-bill .pos-scroll { max-height: none; }
+    [data-pos-sale] .pos-lines :is(button, input) { min-height: 40px; }
+
+    /* কাজের বোতাম — এক সারি, পাশে সরে; কিবোর্ডের চাবির লেখা ফোনে অর্থহীন */
+    [data-pos-sale] .pos-keys { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; padding: 8px 10px; margin: 0; border-top: 0; }
+    [data-pos-sale] .pos-keys .pos-kb { flex: none; min-width: 0; min-height: 44px; height: 44px; padding: 0 12px; font-size: 14px; white-space: nowrap; }
+    [data-pos-sale] .pos-keys :is(kbd, .pos-kb small) { display: none; }
+    [data-pos-sale] .pos-keys .pos-kb.is-pay { display: none; }
+
+    /* টাকার অংশ — সারি ঠাসা, পদ্ধতির বোতাম তিন কলামে */
+    [data-pos-sale] .pos-pay .pos-bs-row { min-height: 32px; font-size: 14px; padding: 0 12px; }
+    [data-pos-sale] .pos-pay .pos-tenders { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 6px 0; }
+    [data-pos-sale] .pos-pay .pos-tenders > button { min-height: 48px; }
+
+    /* "টাকা নিন" — সবসময় পর্দার নিচে, মোট টাকাসহ */
+    [data-pos-sale] .pos-pay > .pos-paybtn { position: fixed; inset-inline: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); margin: 0; z-index: 30;
+        height: 64px; min-height: 64px; box-shadow: 0 10px 24px rgb(15 23 42 / .35); }
+    [data-pos-sale] .pos-pay > .pos-paybtn kbd { display: none; }
+    [data-pos-sale] .pos-pay > .pos-paybtn:disabled { opacity: 1; filter: saturate(.35) brightness(1.15); }
+}
