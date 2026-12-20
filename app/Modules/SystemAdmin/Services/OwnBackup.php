@@ -116,6 +116,14 @@ final class OwnBackup
             if ($table === 'settings' && preg_match('/password|secret|token|api_key|private|own_agent/i', (string) ($row['key'] ?? '')) === 1) {
                 continue;
             }
+            // ⛔ অডিটে গোপন ঘরের বদল — মান দুটো খালি (ঘরের নাম থাকে, কে কবে বদলেছে তা থাকে)
+            if (isset($row['field']) && preg_match('/password|secret|token|recovery|pin/i', (string) $row['field']) === 1) {
+                foreach (['old_value', 'new_value', 'before', 'after'] as $c) {
+                    if (array_key_exists($c, $row)) {
+                        $row[$c] = null;
+                    }
+                }
+            }
             foreach (self::SKIP_COLUMNS as $c) {
                 unset($row[$c]);
             }
