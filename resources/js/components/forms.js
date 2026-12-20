@@ -10,6 +10,7 @@
  */
 
 import { taka } from './money.js'
+import { formUrl, PART_HEADER, PART_VALUE, placeParts } from '../list-swap.js'
 
 
 /*
@@ -1628,20 +1629,24 @@ export function filterPanel () {
         /** ⭐ টিকের সাথে তালিকা — একই ঠিকানার পাতা এনে কেবল তালিকার অংশ বদলানো; ঠিকানাও বদলায় (রিফ্রেশে একই থাকে) */
         async live () {
             const form = this.form()
-            const params = new URLSearchParams(new FormData(form))
-            params.delete('page')
-            params.delete('_filter_counts')
-            const url = form.action.split('?')[0] + '?' + params.toString()
+            const address = new URL(formUrl(form))
+            address.searchParams.delete('page')
+            address.searchParams.delete('_filter_counts')
+            address.searchParams.delete('show[]')
+            const url = address.toString()
             const ticket = ++this.liveAsked
             try {
-                const response = await fetch(url, { headers: { Accept: 'text/html' }, credentials: 'same-origin' })
+                // ⓘ তালিকার অংশ-বদলের একই পথ ([[list-swap.js]]): টেবিল, পাতা, চিপ আর নিচের যোগফলের পট্টি একসাথে
+                const response = await fetch(url, { headers: { [PART_HEADER]: PART_VALUE, Accept: 'text/html' }, credentials: 'same-origin' })
                 if (! response.ok || ticket !== this.liveAsked) return
                 const doc = new DOMParser().parseFromString(await response.text(), 'text/html')
                 if (ticket !== this.liveAsked) return
-                const fresh = doc.querySelector('[data-filter-results]')
-                const here = this.$root.querySelector('[data-filter-results]')
-                if (! fresh || ! here) return
-                here.replaceChildren(...Array.from(fresh.childNodes).map((n) => document.importNode(n, true)))
+                if (! placeParts(document, doc)) {
+                    const fresh = doc.querySelector('[data-filter-results]')
+                    const here = this.$root.querySelector('[data-filter-results]')
+                    if (! fresh || ! here) return
+                    here.replaceChildren(...Array.from(fresh.childNodes).map((n) => document.importNode(n, true)))
+                }
                 window.history.replaceState(window.history.state, '', url)
             } catch {
                 // ⓘ না এলে আগের তালিকাই থাকে — "দেখাও" চাপলে পুরো পাতা আসে
