@@ -57,19 +57,19 @@
              (বড়, স্পষ্ট) · নিচে পণ্যের নাম ও মডেল পুরো চওড়ায়, এক লাইনে না ধরলে দুই লাইনে, দরকারে হরফ ছোট — কিছুই কাটা নয় --}}
         @php
             /*
-             * ⓘ মাপ মালিকের নমুনা থেকে, মিলিমিটারে (৩৮×২৫-এ): দোকান ৮.৯pt মোটা · QR ১২mm · রং ৫.৩pt · দাম ১১pt · নম্বর ৬pt · নাম ৫.৩pt;
+             * ⓘ মাপ মালিকের নমুনা থেকে, মিলিমিটারে (৩৮×২৫-এ): দোকান ১০.৫pt মোটা · QR যত জায়গা থাকে · রং ৬.৫pt · দাম ১৪pt · নম্বর ৭.৫pt · নাম ৬.৫pt;
              *   অন্য স্টিকারে একই অনুপাতে ($k)। কাগজের নিজের হরফের মাপ এখানে খাটে না — নমুনাটাই নিয়ম।
              */
             $k = min($sw / 38, $sh / 25);
             $inner = $sw - 2 * $paper->margin;
             $showShop = ! $small && ($show['shop'] ?? true) && filled($company?->name_en);
             $shopFit = $showShop
-                ? \App\Core\Support\LabelText::fit(mb_strtoupper(\Illuminate\Support\Str::limit((string) $company->name_en, 40, '')), $inner * 0.98, round(8.9 * $k, 1), 5.0)
+                ? \App\Core\Support\LabelText::fit(mb_strtoupper(\Illuminate\Support\Str::limit((string) $company->name_en, 40, '')), $inner * 0.98, round(10.5 * $k, 1), 5.0)
                 : null;
 
             $colour = trim((string) ($label['colour'] ?? ''));
             $nameText = (string) (($colour !== '' ? ($label['plain'] ?? null) : null) ?? $label['name']);
-            $namePt = round(5.3 * $k, 1);
+            $namePt = round(6.5 * $k, 1);
             $perLine = fn (float $pt) => max(6, (int) floor($inner / ($pt * 0.19)));
             $lines = 0;
             if (! $small && ($show['name'] ?? true) && $nameText !== '') {
@@ -80,10 +80,13 @@
             }
 
             // ⓘ QR-এর চারপাশে ২ ঘর ফাঁকা (স্টিকারের সাদা কিনারও ফাঁকার কাজ করে) — ৪ ঘরে কোডটা নমুনার অর্ধেক হয়ে যেত
-            $qrSide = min(12 * $k, $inner * 0.46);
+            // ⓘ উপর-নিচের লেখার পরে যত জায়গা থাকে, QR ততটা (ঘর প্রিন্টারের ডটে মেলে, তাই চাওয়ার চেয়ে একটু ছোট আসে)
+            $shopH = $shopFit ? $shopFit['pt'] * 0.3528 * 1.05 + 0.7 : 0;
+            $nameH = $lines * $namePt * 0.3528 * 1.15 + ($lines ? 0.7 : 0);
+            $qrSide = max(8, min($sh - 2 * $paper->margin - $shopH - $nameH - 1.4, $inner * 0.47));
             $textWidth = $inner - $qrSide - 1.5;
-            $codeFit = \App\Core\Support\LabelText::fit((string) $label['payload'], $textWidth * 0.95, round(6 * $k, 1), 4.0, 0.0);
-            $colourFit = $colour !== '' ? \App\Core\Support\LabelText::fit($colour, $textWidth * 0.95, round(5.3 * $k, 1), 4.0, 0.0) : null;
+            $codeFit = \App\Core\Support\LabelText::fit((string) $label['payload'], $textWidth * 0.95, round(7.5 * $k, 1), 4.0, 0.0);
+            $colourFit = $colour !== '' ? \App\Core\Support\LabelText::fit($colour, $textWidth * 0.95, round(6.5 * $k, 1), 4.0, 0.0) : null;
         @endphp
         @if ($shopFit)
             <div style="font-size: {{ $shopFit['pt'] }}pt; letter-spacing: {{ $shopFit['spacing'] }}mm; text-align: center; font-weight: bold; line-height: 1.05; white-space: nowrap; border-bottom: 0.25mm solid #000; padding-bottom: 0.4mm">{{ $shopFit['text'] }}</div>
@@ -95,7 +98,7 @@
                     <div style="font-weight: bold; font-size: {{ $colourFit['pt'] }}pt; white-space: nowrap; line-height: 1.15">{{ $colourFit['text'] }}</div>
                 @endif
                 @if ($label['price'] !== null && ! $small)
-                    <div style="font-weight: bold; font-size: {{ round(11 * $k, 1) }}pt; line-height: 1.05; white-space: nowrap">{{ Money::tag($label['price']) }}</div>
+                    <div style="font-weight: bold; font-size: {{ round(14 * $k, 1) }}pt; line-height: 1.05; white-space: nowrap">{{ Money::tag($label['price']) }}</div>
                 @endif
                 <div style="font-size: {{ $codeFit['pt'] }}pt; letter-spacing: {{ $codeFit['spacing'] }}mm; white-space: nowrap; font-weight: bold; line-height: 1.2">{{ $codeFit['text'] }}</div>
             </td>
