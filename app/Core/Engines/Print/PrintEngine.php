@@ -139,6 +139,7 @@ final class PrintEngine
 
         $mpdf->SetTitle((string) ($data['title'] ?? $template));
         $mpdf->SetCreator('ABOS');
+        self::roomForBigPapers();
         $mpdf->WriteHTML($html);
 
         return ['pdf' => $mpdf->Output('', Destination::STRING_RETURN), 'pages' => count($mpdf->pages)];
@@ -290,6 +291,7 @@ final class PrintEngine
     {
         $html = $this->inkedForRoll($html, $size);
         $measure = $this->newMpdf($size, $size->format[1]);
+        self::roomForBigPapers();
         $measure->WriteHTML($html);
 
         // মাপা উচ্চতা + নিচের মার্জিন + কাটার জন্য একটু বাড়তি
@@ -424,6 +426,7 @@ final class PrintEngine
 
         $mpdf->SetTitle($title);
         $mpdf->SetCreator('ABOS');
+        self::roomForBigPapers();
         $mpdf->WriteHTML($html);
 
         if (count($mpdf->pages) > 1) {
@@ -504,6 +507,7 @@ final class PrintEngine
     {
         $factor = PrintScale::NORMAL / $scale;
         $mpdf = $this->newMpdf($size, null, $factor);
+        self::roomForBigPapers();
         $mpdf->WriteHTML($html);
 
         return [$mpdf->Output('', Destination::STRING_RETURN), count($mpdf->pages), $this->pagesUsed($mpdf, $size, $factor)];
@@ -590,6 +594,7 @@ final class PrintEngine
     {
         $mpdf->SetTitle($title);
         $mpdf->SetCreator('ABOS');
+        self::roomForBigPapers();
         $mpdf->WriteHTML($html);
 
         return $mpdf->Output('', Destination::STRING_RETURN);
@@ -662,5 +667,16 @@ final class PrintEngine
         }
 
         return Company::query()->findOrFail($id);
+    }
+
+    /**
+     * ⓘ বড় কাগজের জায়গা — ১,২০০টা লেবেলের মতো লম্বা HTML-এ mPDF-এর রেগেক্স PHP-র ১০ লাখের সীমায় থামত, পাতা ৫০০
+     *   (মালিক, ২০ ডিসেম্বর ২০২৬, লেবেল)। কেবল উপরে তোলা — নামানো হয় না।
+     */
+    private static function roomForBigPapers(): void
+    {
+        if ((int) ini_get('pcre.backtrack_limit') < 20000000) {
+            ini_set('pcre.backtrack_limit', '20000000');
+        }
     }
 }
