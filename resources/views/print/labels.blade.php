@@ -56,50 +56,52 @@
         {{-- ⭐ QR — মালিকের নমুনা (২০ ডিসেম্বর ২০২৬): উপরে দোকানের নাম পুরো চওড়ায় বড় ও মোটা · মাঝে বাঁয়ে যত বড় সম্ভব QR, ডানে রং → দাম → নম্বর
              (বড়, স্পষ্ট) · নিচে পণ্যের নাম ও মডেল পুরো চওড়ায়, এক লাইনে না ধরলে দুই লাইনে, দরকারে হরফ ছোট — কিছুই কাটা নয় --}}
         @php
+            /*
+             * ⓘ মাপ মালিকের নমুনা থেকে, মিলিমিটারে (৩৮×২৫-এ): দোকান ৮.৯pt মোটা · QR ১২mm · রং ৫.৩pt · দাম ১১pt · নম্বর ৬pt · নাম ৫.৩pt;
+             *   অন্য স্টিকারে একই অনুপাতে ($k)। কাগজের নিজের হরফের মাপ এখানে খাটে না — নমুনাটাই নিয়ম।
+             */
+            $k = min($sw / 38, $sh / 25);
             $inner = $sw - 2 * $paper->margin;
-            $mm = 0.3528;
             $showShop = ! $small && ($show['shop'] ?? true) && filled($company?->name_en);
             $shopFit = $showShop
-                ? \App\Core\Support\LabelText::fit(mb_strtoupper(\Illuminate\Support\Str::limit((string) $company->name_en, 40, '')), $inner * 0.97, $paper->fontSize + 5)
+                ? \App\Core\Support\LabelText::fit(mb_strtoupper(\Illuminate\Support\Str::limit((string) $company->name_en, 40, '')), $inner * 0.98, round(8.9 * $k, 1), 5.0)
                 : null;
-            $shopH = $shopFit ? $shopFit['pt'] * $mm * 1.25 + 0.6 : 0;
 
-            // ⓘ নাম — রং আলাদা লাইনে, তাই নামের পিছে জোড়া রং বাদ ('plain'); এক লাইনে কত অক্ষর ধরে (নামের মাপের একই হিসাব)
             $colour = trim((string) ($label['colour'] ?? ''));
             $nameText = (string) (($colour !== '' ? ($label['plain'] ?? null) : null) ?? $label['name']);
-            $namePt = $paper->fontSize + 2;
+            $namePt = round(5.3 * $k, 1);
             $perLine = fn (float $pt) => max(6, (int) floor($inner / ($pt * 0.19)));
             $lines = 0;
             if (! $small && ($show['name'] ?? true) && $nameText !== '') {
-                while ($namePt > 5 && mb_strlen($nameText) > 2 * $perLine($namePt)) {
-                    $namePt -= 0.5;
+                while ($namePt > 4 && mb_strlen($nameText) > 2 * $perLine($namePt)) {
+                    $namePt -= 0.25;
                 }
                 $lines = mb_strlen($nameText) > $perLine($namePt) ? 2 : 1;
             }
-            $nameH = $lines * $namePt * $mm * 1.15 + ($lines ? 0.6 : 0);
 
-            $qrSide = max(8, min($sh - 2 * $paper->margin - $shopH - $nameH - 0.6, $inner * 0.45));
+            // ⓘ QR-এর চারপাশে ২ ঘর ফাঁকা (স্টিকারের সাদা কিনারও ফাঁকার কাজ করে) — ৪ ঘরে কোডটা নমুনার অর্ধেক হয়ে যেত
+            $qrSide = min(12 * $k, $inner * 0.46);
             $textWidth = $inner - $qrSide - 1.5;
-            $codeFit = \App\Core\Support\LabelText::fit((string) $label['payload'], $textWidth * 0.95, $paper->fontSize + 2.5, 4.0, 0.0);
-            $colourFit = $colour !== '' ? \App\Core\Support\LabelText::fit($colour, $textWidth * 0.95, $paper->fontSize + 1.5, 4.0, 0.0) : null;
+            $codeFit = \App\Core\Support\LabelText::fit((string) $label['payload'], $textWidth * 0.95, round(6 * $k, 1), 4.0, 0.0);
+            $colourFit = $colour !== '' ? \App\Core\Support\LabelText::fit($colour, $textWidth * 0.95, round(5.3 * $k, 1), 4.0, 0.0) : null;
         @endphp
         @if ($shopFit)
-            <div class="shop" style="font-size: {{ $shopFit['pt'] }}pt; letter-spacing: {{ $shopFit['spacing'] }}mm; text-align: center; font-weight: 900; border-bottom: 0.3mm solid #000; padding-bottom: 0.3mm">{{ $shopFit['text'] }}</div>
+            <div style="font-size: {{ $shopFit['pt'] }}pt; letter-spacing: {{ $shopFit['spacing'] }}mm; text-align: center; font-weight: bold; line-height: 1.05; white-space: nowrap; border-bottom: 0.25mm solid #000; padding-bottom: 0.4mm">{{ $shopFit['text'] }}</div>
         @endif
-        <table class="qr" style="margin-top: 0.3mm"><tr>
-            <td style="width: {{ round($qrSide, 2) }}mm">{!! Barcode::qr($label['payload'], $qrSide) !!}</td>
+        <table class="qr" style="margin-top: 0.6mm; margin-bottom: 0.6mm"><tr>
+            <td style="width: {{ round($qrSide, 2) }}mm">{!! Barcode::qr($label['payload'], $qrSide, 2) !!}</td>
             <td class="text" style="padding-left: 1.5mm">
                 @if ($colourFit)
-                    <div style="font-weight: bold; font-size: {{ $colourFit['pt'] }}pt; white-space: nowrap; line-height: 1.1">{{ $colourFit['text'] }}</div>
+                    <div style="font-weight: bold; font-size: {{ $colourFit['pt'] }}pt; white-space: nowrap; line-height: 1.15">{{ $colourFit['text'] }}</div>
                 @endif
                 @if ($label['price'] !== null && ! $small)
-                    <div class="price" style="font-size: {{ $paper->fontSize + 6 }}pt; font-weight: 900">{{ Money::tag($label['price']) }}</div>
+                    <div style="font-weight: bold; font-size: {{ round(11 * $k, 1) }}pt; line-height: 1.05; white-space: nowrap">{{ Money::tag($label['price']) }}</div>
                 @endif
-                <div class="code" style="font-size: {{ $codeFit['pt'] }}pt; letter-spacing: {{ $codeFit['spacing'] }}mm; white-space: nowrap; font-weight: bold">{{ $codeFit['text'] }}</div>
+                <div style="font-size: {{ $codeFit['pt'] }}pt; letter-spacing: {{ $codeFit['spacing'] }}mm; white-space: nowrap; font-weight: bold; line-height: 1.2">{{ $codeFit['text'] }}</div>
             </td>
         </tr></table>
         @if ($lines > 0)
-            <div class="name" style="font-size: {{ $namePt }}pt; text-align: left; border-top: 0.25mm solid #000; padding-top: 0.3mm; line-height: 1.15">{{ $nameText }}</div>
+            <div style="font-size: {{ $namePt }}pt; font-weight: bold; text-align: left; border-top: 0.2mm solid #000; padding-top: 0.4mm; line-height: 1.15">{{ $nameText }}</div>
         @endif
     @else
     <div class="sticker">

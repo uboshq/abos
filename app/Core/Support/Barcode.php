@@ -360,11 +360,12 @@ final class Barcode
      * mPDF-এর `<barcode type="QR">` লাইভে চলে না, mpdf/qrcode vendor-এ নেই), চার ঘরের ফাঁকা কিনারা।
      * ⭐ প্রতিটা ঘর ২০৩ dpi-র পূর্ণ ডটে — `$maxSide` মিমির বর্গে যত বড় পূর্ণ ডট ধরে (দাগের একই নিয়ম, [[moduleWidth()]])।
      */
-    public static function qr(string $value, float $maxSide): string
+    public static function qr(string $value, float $maxSide, int $quiet = 4): string
     {
         $value = trim($value);
         self::symbols($value); // ⓘ দাগের একই পাহারা — ASCII-র বাইরের হরফ (বাংলা অঙ্ক) থামায়, নীরবে বদলায় না
-        $modules = count(QrCode::matrix($value)) + 8;
+        $quiet = max(1, min(4, $quiet));
+        $modules = count(QrCode::matrix($value)) + 2 * $quiet;
         $fit = $maxSide / $modules;
         $x = floor($fit / self::DOT + 1e-9) * self::DOT;
         if ($x < self::DOT) {
@@ -372,7 +373,7 @@ final class Barcode
         }
         $side = round($modules * $x, 4);
 
-        return '<img src="data:image/svg+xml;base64,'.base64_encode(QrCode::svg($value, scale: 1, quiet: 4)).'" alt=""'
+        return '<img src="data:image/svg+xml;base64,'.base64_encode(QrCode::svg($value, scale: 1, quiet: $quiet)).'" alt=""'
             .' style="width:'.$side.'mm;height:'.$side.'mm" />';
     }
 
