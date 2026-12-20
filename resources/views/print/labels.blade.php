@@ -79,11 +79,11 @@
                 $lines = mb_strlen($nameText) > $perLine($namePt) ? 2 : 1;
             }
 
-            // ⓘ QR-এর চারপাশে ২ ঘর ফাঁকা (স্টিকারের সাদা কিনারও ফাঁকার কাজ করে) — ৪ ঘরে কোডটা নমুনার অর্ধেক হয়ে যেত
+            // ⓘ QR-এর চারপাশে ১ ঘর ফাঁকা (মালিক: "QR আরও বড়") (স্টিকারের সাদা কিনারও ফাঁকার কাজ করে) — ৪ ঘরে কোডটা নমুনার অর্ধেক হয়ে যেত
             // ⓘ উপর-নিচের লেখার পরে যত জায়গা থাকে, QR ততটা (ঘর প্রিন্টারের ডটে মেলে, তাই চাওয়ার চেয়ে একটু ছোট আসে)
-            $shopH = $shopFit ? $shopFit['pt'] * 0.3528 * 1.05 + 0.7 : 0;
-            $nameH = $lines * $namePt * 0.3528 * 1.15 + ($lines ? 0.7 : 0);
-            $qrSide = max(8, min($sh - 2 * $paper->margin - $shopH - $nameH - 1.4, $inner * 0.47));
+            $shopH = $shopFit ? $shopFit['pt'] * 0.3528 * 1.05 + 0.5 : 0;
+            $nameH = $lines * $namePt * 0.3528 * 1.12 + ($lines ? 0.5 : 0);
+            $qrSide = max(8, min($sh - 2 * $paper->margin - $shopH - $nameH - 0.6, $inner * 0.48));
             $textWidth = $inner - $qrSide - 1.5;
             $codeFit = \App\Core\Support\LabelText::fit((string) $label['payload'], $textWidth * 0.95, round(7.5 * $k, 1), 4.0, 0.0);
             $colourFit = $colour !== '' ? \App\Core\Support\LabelText::fit($colour, $textWidth * 0.95, round(6.5 * $k, 1), 4.0, 0.0) : null;
@@ -91,8 +91,8 @@
         @if ($shopFit)
             <div style="font-size: {{ $shopFit['pt'] }}pt; letter-spacing: {{ $shopFit['spacing'] }}mm; text-align: center; font-weight: bold; line-height: 1.05; white-space: nowrap; border-bottom: 0.25mm solid #000; padding-bottom: 0.4mm">{{ $shopFit['text'] }}</div>
         @endif
-        <table class="qr" style="margin-top: 0.6mm; margin-bottom: 0.6mm"><tr>
-            <td style="width: {{ round($qrSide, 2) }}mm">{!! Barcode::qr($label['payload'], $qrSide, 2) !!}</td>
+        <table class="qr" style="margin-top: 0.3mm; margin-bottom: 0.3mm"><tr>
+            <td style="width: {{ round($qrSide, 2) }}mm">{!! Barcode::qr($label['payload'], $qrSide, 1) !!}</td>
             <td class="text" style="padding-left: 1.5mm">
                 @if ($colourFit)
                     <div style="font-weight: bold; font-size: {{ $colourFit['pt'] }}pt; white-space: nowrap; line-height: 1.15">{{ $colourFit['text'] }}</div>
