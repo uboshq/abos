@@ -72,5 +72,22 @@
   "coDayClosed": "The counter is closed",
   "coDayMatch": "Matches",
   "coDayOver": "Over",
-  "coDayShort": "Short"
+  "coDayShort": "Short",
+  "coBuyTitle": "Purchase counter",
+  "navScreenBuyCounter": "Purchase counter (goods arrived)",
+  "coBuyLoadFailed": "Could not open the purchase counter",
+  "coBuySupplier": "Supplier",
+  "coBuyPickSupplier": "Pick the supplier first",
+  "coBuyRate": "Buying rate",
+  "coBuySellPrice": "Selling price",
+  "coBuyNeedPrices": "{name} — give the buying rate and selling price (tap the line)",
+  "coBuyLine": "{qty} × {rate} · sells at {sell}",
+  "coBuyBillNo": "Bill no. (optional)",
+  "coBuyPaidNow": "Paid now",
+  "coBuyPaidFrom": "Paid from",
+  "coBuySave": "Save the purchase",
+  "coBuyDone": "Purchase bill {no} made",
+  "coBuyHeld": "Bill {no} is waiting for approval",
+  "coBuyTotal": "Total {amount}",
+  "coBuyFailed": "The purchase was not saved"
 }

@@ -10812,6 +10812,67 @@ class AppL10nEn extends AppL10n {
   String get coDayShort => 'Short';
 
   @override
+  String get coBuyTitle => 'Purchase counter';
+
+  @override
+  String get navScreenBuyCounter => 'Purchase counter (goods arrived)';
+
+  @override
+  String get coBuyLoadFailed => 'Could not open the purchase counter';
+
+  @override
+  String get coBuySupplier => 'Supplier';
+
+  @override
+  String get coBuyPickSupplier => 'Pick the supplier first';
+
+  @override
+  String get coBuyRate => 'Buying rate';
+
+  @override
+  String get coBuySellPrice => 'Selling price';
+
+  @override
+  String coBuyNeedPrices(String name) {
+    return '$name — give the buying rate and selling price (tap the line)';
+  }
+
+  @override
+  String coBuyLine(String qty, String rate, String sell) {
+    return '$qty × $rate · sells at $sell';
+  }
+
+  @override
+  String get coBuyBillNo => 'Bill no. (optional)';
+
+  @override
+  String get coBuyPaidNow => 'Paid now';
+
+  @override
+  String get coBuyPaidFrom => 'Paid from';
+
+  @override
+  String get coBuySave => 'Save the purchase';
+
+  @override
+  String coBuyDone(String no) {
+    return 'Purchase bill $no made';
+  }
+
+  @override
+  String coBuyHeld(String no) {
+    return 'Bill $no is waiting for approval';
+  }
+
+  @override
+  String coBuyTotal(String amount) {
+    return 'Total $amount';
+  }
+
+  @override
+  String get coBuyFailed => 'The purchase was not saved';
+
+  @override
   String get collectTitle => 'Receive money';
 
   @override

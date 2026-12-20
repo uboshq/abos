@@ -318,6 +318,13 @@ class NavCatalog {
         icon: Icons.storefront_outlined,
         aliases: ['shop counter', 'pos', 'retail', 'খুচরা', 'দোকান', 'কাউন্টার', 'বিল']),  // l10n-ok: search aliases in both languages
     NavScreenDef(
+        path: 'buy-counter',
+        module: 'purchase',
+        group: _l.navGroupTransactions,
+        label: _l.navScreenBuyCounter,
+        icon: Icons.local_shipping_outlined,
+        aliases: ['purchase counter', 'buy', 'goods in', 'কেনা', 'ক্রয়', 'মাল এল', 'কেনার কাউন্টার']),  // l10n-ok: search aliases in both languages
+    NavScreenDef(
         path: 'day-close',
         module: 'sales',
         group: _l.navGroupTransactions,

@@ -17720,6 +17720,108 @@ abstract class AppL10n {
   /// **'কম'**
   String get coDayShort;
 
+  /// No description provided for @coBuyTitle.
+  ///
+  /// In bn, this message translates to:
+  /// **'কেনার কাউন্টার'**
+  String get coBuyTitle;
+
+  /// No description provided for @navScreenBuyCounter.
+  ///
+  /// In bn, this message translates to:
+  /// **'কেনার কাউন্টার (দোকানে মাল এল)'**
+  String get navScreenBuyCounter;
+
+  /// No description provided for @coBuyLoadFailed.
+  ///
+  /// In bn, this message translates to:
+  /// **'কেনার কাউন্টার খোলা গেল না'**
+  String get coBuyLoadFailed;
+
+  /// No description provided for @coBuySupplier.
+  ///
+  /// In bn, this message translates to:
+  /// **'সরবরাহকারী'**
+  String get coBuySupplier;
+
+  /// No description provided for @coBuyPickSupplier.
+  ///
+  /// In bn, this message translates to:
+  /// **'আগে সরবরাহকারী বাছুন'**
+  String get coBuyPickSupplier;
+
+  /// No description provided for @coBuyRate.
+  ///
+  /// In bn, this message translates to:
+  /// **'কেনা দর'**
+  String get coBuyRate;
+
+  /// No description provided for @coBuySellPrice.
+  ///
+  /// In bn, this message translates to:
+  /// **'বিক্রির দাম'**
+  String get coBuySellPrice;
+
+  /// No description provided for @coBuyNeedPrices.
+  ///
+  /// In bn, this message translates to:
+  /// **'{name} — কেনা দর আর বিক্রির দাম দিন (সারিতে চাপুন)'**
+  String coBuyNeedPrices(String name);
+
+  /// No description provided for @coBuyLine.
+  ///
+  /// In bn, this message translates to:
+  /// **'{qty} × {rate} · বিক্রি {sell}'**
+  String coBuyLine(String qty, String rate, String sell);
+
+  /// No description provided for @coBuyBillNo.
+  ///
+  /// In bn, this message translates to:
+  /// **'বিল নম্বর (ঐচ্ছিক)'**
+  String get coBuyBillNo;
+
+  /// No description provided for @coBuyPaidNow.
+  ///
+  /// In bn, this message translates to:
+  /// **'এখন দিলাম'**
+  String get coBuyPaidNow;
+
+  /// No description provided for @coBuyPaidFrom.
+  ///
+  /// In bn, this message translates to:
+  /// **'কোথা থেকে'**
+  String get coBuyPaidFrom;
+
+  /// No description provided for @coBuySave.
+  ///
+  /// In bn, this message translates to:
+  /// **'কেনা জমা করুন'**
+  String get coBuySave;
+
+  /// No description provided for @coBuyDone.
+  ///
+  /// In bn, this message translates to:
+  /// **'কেনার বিল {no} হয়েছে'**
+  String coBuyDone(String no);
+
+  /// No description provided for @coBuyHeld.
+  ///
+  /// In bn, this message translates to:
+  /// **'বিল {no} অনুমোদনের অপেক্ষায়'**
+  String coBuyHeld(String no);
+
+  /// No description provided for @coBuyTotal.
+  ///
+  /// In bn, this message translates to:
+  /// **'মোট {amount}'**
+  String coBuyTotal(String amount);
+
+  /// No description provided for @coBuyFailed.
+  ///
+  /// In bn, this message translates to:
+  /// **'কেনা জমা হলো না'**
+  String get coBuyFailed;
+
   /// Collection screen 1: the bar title, the web's page name
   ///
   /// In bn, this message translates to:

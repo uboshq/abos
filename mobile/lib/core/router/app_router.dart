@@ -31,6 +31,7 @@ import '../../features/orders/new_order_screen.dart';
 import '../../features/orders/order_prefill.dart';
 import '../../features/orders/order_list_screen.dart';
 import '../../features/shop_counter/day_close_screen.dart';
+import '../../features/shop_counter/purchase_counter_screen.dart';
 import '../../features/shop_counter/shop_counter_screen.dart';
 import '../../features/price_check/price_check_screen.dart';
 import '../../features/products/product_list_screen.dart';
@@ -244,6 +245,12 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             path: 'day-close',
             builder: (context, state) => const ModuleGateView(
                 path: 'day-close', child: DayCloseScreen()),
+          ),
+          // ⭐ কেনার কাউন্টার — দোকানে মাল এলে ফোনে বিল (মালিক, ২০ ডিসেম্বর ২০২৬)
+          _framed(
+            path: 'buy-counter',
+            builder: (context, state) => const ModuleGateView(
+                path: 'buy-counter', child: PurchaseCounterScreen()),
           ),
           // ⭐ দাম ও স্টক দেখা — ফোনের নিজের পর্দা (মালিক, ২০ ডিসেম্বর ২০২৬)
           _framed(

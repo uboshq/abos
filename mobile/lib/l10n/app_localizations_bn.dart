@@ -10647,6 +10647,67 @@ class AppL10nBn extends AppL10n {
   String get coDayShort => 'কম';
 
   @override
+  String get coBuyTitle => 'কেনার কাউন্টার';
+
+  @override
+  String get navScreenBuyCounter => 'কেনার কাউন্টার (দোকানে মাল এল)';
+
+  @override
+  String get coBuyLoadFailed => 'কেনার কাউন্টার খোলা গেল না';
+
+  @override
+  String get coBuySupplier => 'সরবরাহকারী';
+
+  @override
+  String get coBuyPickSupplier => 'আগে সরবরাহকারী বাছুন';
+
+  @override
+  String get coBuyRate => 'কেনা দর';
+
+  @override
+  String get coBuySellPrice => 'বিক্রির দাম';
+
+  @override
+  String coBuyNeedPrices(String name) {
+    return '$name — কেনা দর আর বিক্রির দাম দিন (সারিতে চাপুন)';
+  }
+
+  @override
+  String coBuyLine(String qty, String rate, String sell) {
+    return '$qty × $rate · বিক্রি $sell';
+  }
+
+  @override
+  String get coBuyBillNo => 'বিল নম্বর (ঐচ্ছিক)';
+
+  @override
+  String get coBuyPaidNow => 'এখন দিলাম';
+
+  @override
+  String get coBuyPaidFrom => 'কোথা থেকে';
+
+  @override
+  String get coBuySave => 'কেনা জমা করুন';
+
+  @override
+  String coBuyDone(String no) {
+    return 'কেনার বিল $no হয়েছে';
+  }
+
+  @override
+  String coBuyHeld(String no) {
+    return 'বিল $no অনুমোদনের অপেক্ষায়';
+  }
+
+  @override
+  String coBuyTotal(String amount) {
+    return 'মোট $amount';
+  }
+
+  @override
+  String get coBuyFailed => 'কেনা জমা হলো না';
+
+  @override
   String get collectTitle => 'টাকা নেওয়া';
 
   @override
