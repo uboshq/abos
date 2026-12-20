@@ -9,6 +9,7 @@
 
 import { taka } from './components/money.js'
 import { printInFrame } from './print-frame.js'
+import { nearest } from './fuzzy.js'
 import { kickDrawer, readWeight, weighOnce } from './pos-devices.js'
 import { cartState, emitCart, paidOnPage, paidState } from './pos-display.js'
 import { cashChange, cashPartFor, doneWithChange } from './pos-change.js'
@@ -1696,6 +1697,13 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         get visible() {
             return this.matching.slice(0, 60);
+        },
+
+        /** ⭐ কিছু না মিললে বানান-ভুলের কাছাকাছি পণ্য — "আপনি কি এটা খুঁজছিলেন?" (মালিক, ২১ ডিসেম্বর ২০২৬; [[fuzzy.js]]) */
+        get nearMiss() {
+            const t = this.term.trim();
+            if (t.length < 3 || this.matching.length > 0) return [];
+            return nearest(this.catalogue, t, (p) => `${p.name} ${p.code}`);
         },
 
         /** খোঁজা মিলল না → শূন্য-মজুদ মিল আনো (একটু থেমে, একই কথা দুবার নয়); ⛔ বিলে যায় না */

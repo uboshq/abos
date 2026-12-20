@@ -184,6 +184,15 @@
                             <li><button type="button" @click="add(p)"><b x-text="p.name"></b><span class="pc-muted pc-num" x-text="p.code"></span></button></li>
                         </template>
                     </ul>
+                    {{-- ⭐ বানান ভুলেও — কাছাকাছি পণ্য (মালিক, ২১ ডিসেম্বর ২০২৬) --}}
+                    <div class="pc-picks pc-card" x-show="near.length" x-cloak data-pc-near>
+                        <p class="pc-muted">{{ __('sales::counter.did_you_mean') }}</p>
+                        <ul>
+                            <template x-for="p in near" :key="p.id">
+                                <li><button type="button" @click="add(p)"><b x-text="p.name"></b><span class="pc-muted pc-num" x-text="p.code"></span></button></li>
+                            </template>
+                        </ul>
+                    </div>
                 </div>
 
                 <section class="pc-card pc-lines">

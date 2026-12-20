@@ -87,7 +87,19 @@ class ProductController extends Controller implements HasMiddleware
 
         $products = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
+        // ⭐ খোঁজায় কিছু না মিললে বানান-ভুলের কাছাকাছি পণ্য — "আপনি কি এগুলো খুঁজছিলেন?" (মালিক, ২১ ডিসেম্বর ২০২৬; [[Fuzzy]])
+        $nearMiss = [];
+        $q = trim((string) $request->query('q', ''));
+        if ($q !== '' && $products->total() === 0) {
+            $names = Product::query()->soldInViewedBranch()->active()->limit(5000)->get(['id', 'code', 'name_en', 'name_bn'])
+                ->mapWithKeys(fn (Product $p) => [(int) $p->id => trim($p->name_en.' '.$p->name_bn.' '.$p->code)]);
+            $ids = \App\Core\Support\Fuzzy::nearest($q, $names);
+            $nearMiss = $ids === [] ? [] : Product::query()->whereIn('id', $ids)->get()
+                ->sortBy(fn (Product $p) => array_search((int) $p->id, $ids, true))->values()->all();
+        }
+
         return view('inventory::product.index', [
+            'nearMiss' => $nearMiss,
             'menu' => $this->menu->forUser($request->user()),
             'products' => $products,
             'q' => $request->query('q'),

@@ -71,6 +71,7 @@ return [
     'col_stock' => 'মজুদ',
     'colour_ask_close' => 'বন্ধ',
     'not_found' => 'পাওয়া গেল না:',
+    'did_you_mean' => 'আপনি কি এগুলোর কোনোটা খুঁজছিলেন?',
     'no_match' => 'এই খোঁজায় কোনো পণ্য নেই',
     'bill_new' => 'নতুন বিল',
     'bill_resumed' => 'তোলা বিল',

@@ -290,6 +290,15 @@
                         </tbody>
                     </table>
                     <p x-show="visible.length === 0" x-cloak class="pos-empty" x-effect="lookOos()">{{ __('sales::counter.no_match') }}</p>
+                    {{-- ⭐ বানান ভুলেও — কাছাকাছি পণ্য, চাপলেই কার্টে (মালিক, ২১ ডিসেম্বর ২০২৬) --}}
+                    <div class="pos-oos" x-show="nearMiss.length > 0" x-cloak data-pos-near aria-live="polite">
+                        <p class="pos-empty">{{ __('sales::counter.did_you_mean') }}</p>
+                        <ul>
+                            <template x-for="p in nearMiss" :key="p.id">
+                                <li><button type="button" class="pos-pick" @click="pickFromPop(p)" x-text="p.name"></button></li>
+                            </template>
+                        </ul>
+                    </div>
                     {{-- ⭐ স্টকে নেই — খোঁজায় না মিললে মজুদ-শূন্য পণ্য আর কোন শাখায় আছে (অ্যাপোলোর OOS); বিলে যায় না --}}
                     <ul class="pos-oos" x-show="oos.length > 0" x-cloak data-pos-oos aria-live="polite">
                         <template x-for="o in oos" :key="o.id">

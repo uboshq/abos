@@ -247,6 +247,15 @@
     @endcan
 
     <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+    {{-- ⭐ বানান ভুলেও — কাছাকাছি পণ্য (মালিক, ২১ ডিসেম্বর ২০২৬) --}}
+    @if (! empty($nearMiss))
+        <div class="mb-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) px-4 py-3 text-sm" data-near-miss>
+            <span class="text-(--color-ink-muted)">{{ __('sales::counter.did_you_mean') }}</span>
+            @foreach ($nearMiss as $p)
+                <a href="{{ route('inventory.product.show', $p) }}" class="ms-2 inline-block font-medium text-(--color-link) hover:underline">{{ $p->name() }}</a>
+            @endforeach
+        </div>
+    @endif
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <form id="list-form" method="GET" class="contents">
             <x-ui.toolbar :title="__('inventory::menu.products')" :count="trans_choice('inventory::message.count', $products->total(), ['count' => $products->total()])"

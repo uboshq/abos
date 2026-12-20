@@ -71,6 +71,7 @@ return [
     'col_stock' => 'Stock',
     'colour_ask_close' => 'Close',
     'not_found' => 'Not found:',
+    'did_you_mean' => 'Did you mean one of these?',
     'no_match' => 'No product matches this search',
     'bill_new' => 'New bill',
     'bill_resumed' => 'Resumed bill',

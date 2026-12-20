@@ -8,6 +8,8 @@
  */
 
 /** ⓘ IMEI — 15 অঙ্ক, শেষ অঙ্ক Luhn (GSMA TS.06); সার্ভারেও একই ([[Imei::valid]]) — এখানে কেবল আগাম ✓/✗ */
+import { nearest } from '../fuzzy.js'
+
 export function imeiOk(value) {
     const v = String(value || '').trim()
     if (!/^\d{15}$/.test(v)) {
@@ -75,6 +77,8 @@ export default function purchaseCounter({ catalogue, extras, packs, urls, texts,
         mode: 'auto',
         term: '',
         picks: [],
+        // ⭐ কিছু না মিললে বানান-ভুলের কাছাকাছি (মালিক, ২১ ডিসেম্বর ২০২৬; [[fuzzy.js]])
+        near: [],
         miss: '',
         lines: [],
         sel: null,
@@ -228,6 +232,7 @@ export default function purchaseCounter({ catalogue, extras, packs, urls, texts,
             this.miss = ''
             this.picks = t.length < 2 ? [] : catalogue.filter((p) =>
                 `${p.name_en} ${p.name_bn} ${p.code} ${ex(p.id).barcode || ''}`.toLowerCase().includes(t)).slice(0, 12)
+            this.near = t.length >= 3 && this.picks.length === 0 ? nearest(catalogue, t, (p) => `${p.name_en} ${p.name_bn || ''} ${p.code}`) : []
             // ⓘ কিছু মিলল না — হয়তো অন্য ট্যাবে এইমাত্র বানানো; একবার নতুনগুলো এনে আবার খোঁজা
             if (t.length >= 2 && this.picks.length === 0) {
                 this.freshen().then((added) => { if (added > 0 && this.term.trim().toLowerCase() === t) this.search() })
