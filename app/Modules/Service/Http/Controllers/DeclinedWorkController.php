@@ -39,7 +39,7 @@ final class DeclinedWorkController extends Controller implements HasMiddleware
                 ->orWhere('customer_name', 'like', '%'.$q.'%')->orWhere('customer_phone', 'like', '%'.$q.'%')));
         // ⓘ sv24a — টাকার তালিকার নিচে সব পাতার মোট ([[GrandTotals]])
         $grand = $this->grandTotals($jobs, ['quote_total' => 't.quote_total']);
-        $jobs = $jobs->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $jobs = \App\Core\ListFilter\ListDates::narrow($jobs, $request)->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('service::declined.index', ['menu' => $this->menu->forUser($request->user()), 'q' => $q, 'jobs' => $jobs, 'grand' => $grand]);
     }

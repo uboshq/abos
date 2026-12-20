@@ -43,7 +43,7 @@ class RmaController extends Controller implements HasMiddleware
     {
         $jobs = JobCard::query()->with('rma')->whereNotNull('rma_case_id')
             ->when(! $request->boolean('all'), fn ($q) => $q->where('status', JobCard::SENT_TO_BRAND))
-            ->orderByRaw('expected_back_on is null')->orderBy('expected_back_on')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+            ->orderByRaw('expected_back_on is null')->orderBy('expected_back_on')->tap(fn ($w) => \App\Core\ListFilter\ListDates::narrow($w, $request))->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('service::rma.index', ['menu' => $this->menu->forUser($request->user()), 'jobs' => $jobs]);
     }

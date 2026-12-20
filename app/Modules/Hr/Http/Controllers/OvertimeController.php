@@ -66,6 +66,7 @@ class OvertimeController extends Controller implements HasMiddleware
             ->when($request->query('sort') === 'hours', fn ($q) => $q->orderByDesc('hr_overtime_sheets.hours'))
             ->when($request->query('sort') === 'days', fn ($q) => $q->orderByDesc('hr_overtime_sheets.days'))
             ->orderBy('hr_overtime_sheets.id')
+            ->tap(fn ($w) => \App\Core\ListFilter\ListDates::narrow($w, $request, 'hr_overtime_sheets.created_at'))
             ->paginate(\App\Core\Support\PerPage::of())
             ->withQueryString();
 

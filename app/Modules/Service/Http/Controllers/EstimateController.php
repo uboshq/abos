@@ -51,6 +51,7 @@ class EstimateController extends Controller implements HasMiddleware
         $estimates = Estimate::query()->with('job')
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('document_no', 'like', '%'.$q.'%')
                 ->orWhere('customer_name', 'like', '%'.$q.'%')->orWhere('customer_phone', 'like', '%'.$q.'%')))
+            ->tap(fn ($w) => \App\Core\ListFilter\ListDates::narrow($w, $request))
             ->orderByDesc('id');
 
         return view('service::estimate.index', [

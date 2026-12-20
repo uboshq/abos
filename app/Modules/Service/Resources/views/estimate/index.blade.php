@@ -12,7 +12,7 @@
         ['key' => 'state', 'label' => __('service::field.status'), 'width' => '8rem',
          'render' => fn ($e) => $e->job_card_id ? __('service::field.estimate_converted') : ($e->expired() ? __('service::field.estimate_expired') : '—')],
     ];
-    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $facetPanel = \App\Core\ListFilter\Facets::panel([\App\Core\ListFilter\Facets::dates(__('core.list_filter.date'))]);
     $rowMenu = fn ($e) => \App\Modules\Service\Support\ServiceRowMenu::render(\App\Modules\Service\Support\ServiceRowMenu::build((string) $e->document_no, $e->job_card_id ? __('service::field.estimate_converted') : ($e->expired() ? __('service::field.estimate_expired') : '—'),
         route('service.estimate.show', ['estimate' => $e->id]), (string) $e->document_no, [
             ['label' => __('core.row_menu.print'), 'icon' => 'paper', 'url' => route('service.estimate.print', ['estimate' => $e->id]), 'blank' => true],

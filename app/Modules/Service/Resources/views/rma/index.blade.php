@@ -16,7 +16,7 @@
                  : $j->expected_back_on->format('d/m/Y'))],
         ['key' => 'status', 'label' => __('service::field.status'), 'width' => '8rem', 'render' => fn ($j) => __('service::field.state_is.'.$j->status)],
     ];
-    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $facetPanel = \App\Core\ListFilter\Facets::panel([\App\Core\ListFilter\Facets::dates(__('core.list_filter.date'))]);
     $rowMenu = fn ($j) => \App\Modules\Service\Support\ServiceRowMenu::job($j);
 @endphp
 

@@ -15,7 +15,7 @@
         ['key' => 'status', 'label' => __('commerce::quote.col.status'), 'width' => '8rem', 'render' => fn ($r) => $r->quotation ? __('sales::quotation.status.'.$r->quotation->effectiveStatus()) : ''],
         ['key' => 'created_at', 'label' => __('commerce::quote.col.asked'), 'width' => '9rem', 'render' => fn ($r) => $r->created_at?->format('d M Y H:i')],
     ];
-    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $facetPanel = \App\Core\ListFilter\Facets::panel([\App\Core\ListFilter\Facets::dates(__('core.list_filter.date'))]);
     $rowMenu = fn ($r) => CommerceRowMenu::menu((string) ($r->quotation?->document_no ?? $r->customer?->nameWithPoint()),
         $r->quotation ? __('sales::quotation.status.'.$r->quotation->effectiveStatus()) : '', $quoteUrl($r), $r->quotation?->document_no);
 @endphp

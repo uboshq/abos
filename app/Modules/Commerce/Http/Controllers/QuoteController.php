@@ -37,6 +37,7 @@ final class QuoteController extends Controller implements HasMiddleware
          * ⭐ সর্বমোট — প্রতিটা চাওয়ার সর্বশেষ সংস্করণের উদ্ধৃতির মোট, সারির মতোই ([[QuoteRequests::latest()]]; ba1 লাল, CO 20 Dec 2026)।
          * ⓘ উদ্ধৃতি বিক্রয়ের কাগজ, শাখার দেয়াল ছাড়া পড়া — চাওয়ার তালিকা নিজেই দেখা শাখার, সারিও তাই পড়ে।
          */
+        \App\Core\ListFilter\ListDates::narrow($list, $request, 'commerce_quote_requests.created_at');
         $grand = $this->grandTotals((clone $list)->select('commerce_quote_requests.id')->addSelect(['q_total' => SalesQuotation::acrossBranches()->select('total')
             ->where(fn ($q) => $q->whereColumn('sal_quotations.id', 'commerce_quote_requests.sales_quotation_id')
                 ->orWhereColumn('sal_quotations.root_quotation_id', 'commerce_quote_requests.sales_quotation_id'))

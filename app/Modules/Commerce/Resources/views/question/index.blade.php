@@ -17,7 +17,7 @@
     if ($canAnswer) {
         $columns[] = ['key' => 'answer', 'label' => __('commerce::question.act.answer'), 'width' => '22rem', 'render' => fn ($q) => view('commerce::question.partials.answer', ['q' => $q])];
     }
-    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $facetPanel = \App\Core\ListFilter\Facets::panel([\App\Core\ListFilter\Facets::dates(__('core.list_filter.date'))]);
     $rowMenu = fn ($q) => CommerceRowMenu::menu((string) ($q->product?->name_en ?? '#'.$q->product_id), __('commerce::question.status.'.$q->status), null, null, [
         $canAnswer && $q->status !== 'hidden'
             ? ['label' => __('commerce::question.act.hide'), 'icon' => 'x', 'tone' => 'danger', 'url' => route('commerce.question.decide', $q), 'method' => 'post', 'fields' => ['act' => 'hide']] : null,

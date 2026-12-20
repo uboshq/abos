@@ -29,7 +29,7 @@
                 .'<button type="submit" class="text-sm font-medium text-(--color-link) hover:underline">'.e(__('service::field.mark_abandoned')).'</button></form>');
         }],
     ];
-    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $facetPanel = \App\Core\ListFilter\Facets::panel([\App\Core\ListFilter\Facets::dates(__('core.list_filter.date'))]);
     $rowMenu = fn ($j) => \App\Modules\Service\Support\ServiceRowMenu::render(\App\Modules\Service\Support\ServiceRowMenu::build((string) $j->document_no, $j->deviceName(), route('service.job.show', ['job' => $j->id]), (string) $j->document_no, [
             $j->abandoned_at === null ? ['label' => __('service::field.mark_abandoned'), 'icon' => 'pause', 'url' => route('service.abandoned.mark', ['job' => $j->id]), 'method' => 'post', 'tone' => 'danger'] : null,
         ]));

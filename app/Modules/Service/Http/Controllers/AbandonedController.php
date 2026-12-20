@@ -39,7 +39,7 @@ class AbandonedController extends Controller implements HasMiddleware
     {
         $jobs = JobCard::query()->where('status', JobCard::READY)
             ->when($request->boolean('abandoned'), fn ($q) => $q->whereNotNull('abandoned_at'))
-            ->orderBy('stage_since')->paginate(PerPage::of())->withQueryString();
+            ->orderBy('stage_since')->tap(fn ($w) => \App\Core\ListFilter\ListDates::narrow($w, $request))->paginate(PerPage::of())->withQueryString();
 
         return view('service::abandoned.index', [
             'menu' => $this->menu->forUser($request->user()),

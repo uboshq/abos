@@ -14,7 +14,7 @@
              ? new HtmlString('<a class="text-(--color-link) hover:underline" href="'.e(route('service.estimate.show', ['estimate' => $j->declined_estimate_id])).'">'.e(__('service::field.declined_open_estimate')).'</a>')
              : new HtmlString('<form method="POST" action="'.e(route('service.declined.estimate', ['job' => $j->id])).'">'.\Illuminate\Support\Facades\Blade::render('@csrf').'<button type="submit" class="text-(--color-link) hover:underline">'.e(__('service::field.declined_make_estimate')).'</button></form>')],
     ];
-    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $facetPanel = \App\Core\ListFilter\Facets::panel([\App\Core\ListFilter\Facets::dates(__('core.list_filter.date'))]);
     $rowMenu = fn ($j) => \App\Modules\Service\Support\ServiceRowMenu::render(\App\Modules\Service\Support\ServiceRowMenu::build((string) $j->document_no, __('service::field.declined_title'),
         route('service.job.show', ['job' => $j->id]), (string) $j->document_no, [
             $j->declined_estimate_id
