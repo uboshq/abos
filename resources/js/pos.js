@@ -120,6 +120,9 @@ function branchStamp() {
 export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, custAddresses = {}, cardTerminals = [], qrMethodIds = [], features = {}, trade = null, shiftFrom = '', startMode = 'sale', custList = [], custNew = {}, cartBack = '', doctors = [], oldDelivery = {} } = {}) {
     return {
         catalogue,
+        freshAt: 0,
+        freshening: false,
+        freshTimer: null,
         walkinId,
         discountOn,
         methods,
@@ -526,6 +529,14 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         init() {
             this.restoreCart();
+            // ⭐ পাতা খোলার পরে নতুন পণ্য — ট্যাবে ফিরলে, আর খোঁজায় কিছু না মিললে (মালিক, ২১ ডিসেম্বর ২০২৬)
+            this.freshAt = Number(urls.loadedAt || 0);
+            window.addEventListener('focus', () => this.freshen());
+            document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.freshen(); });
+            this.$watch('term', (t) => {
+                clearTimeout(this.freshTimer);
+                if (String(t || '').trim().length >= 2 && this.matching.length === 0) this.freshTimer = setTimeout(() => this.freshen(), 300);
+            });
             // ⓘ ফেরা বা তোলা বিলের সারিরও ব্যাচ/মেয়াদ
             if (this.features.batch_guard) this.lines.forEach((l) => this.loadBatches(l.id));
             this.tick();
@@ -1477,6 +1488,28 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         chooseUsed() {
             this.chooseCat(USED);
+        },
+
+        /** নতুন/বদলানো/নতুন-মজুদের পণ্য এনে তালিকায় — একই id হলে বদলায়, নইলে যোগ */
+        async freshen() {
+            if (! urls.fresh || this.freshening || typeof fetch !== 'function') return 0;
+            this.freshening = true;
+            try {
+                const r = await fetch(urls.fresh + (urls.fresh.includes('?') ? '&' : '?') + 'since=' + encodeURIComponent(String(this.freshAt || 0)), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                if (! r.ok) return 0;
+                const data = await r.json();
+                for (const p of data.catalogue || []) {
+                    const at = this.catalogue.findIndex((x) => String(x.id) === String(p.id));
+                    if (at >= 0) this.catalogue.splice(at, 1, p);
+                    else this.catalogue.push(p);
+                }
+                if (data.now) this.freshAt = Number(data.now);
+                return (data.catalogue || []).length;
+            } catch (e) {
+                return 0;
+            } finally {
+                this.freshening = false;
+            }
         },
 
         get matching() {

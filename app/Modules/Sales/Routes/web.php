@@ -98,6 +98,8 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         Route::post('/shift/{shift}/drawer', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'drawer'])->whereNumber('shift')->name('drawer');
         Route::post('/', [PosController::class, 'checkout'])->name('checkout');
         Route::get('/lookup', [PosController::class, 'lookup'])->name('lookup');
+        // ⭐ পাতা খোলার পরে নতুন পণ্য — রিফ্রেশ ছাড়া খোঁজায় (মালিক, ২১ ডিসেম্বর ২০২৬)
+        Route::get('/fresh', [PosController::class, 'fresh'])->middleware('throttle:60,1,sales-pos-fresh')->name('fresh');
         // ⭐ কাউন্টার খোলা থাকলে সেশন জাগিয়ে রাখা আর নতুন CSRF চাবি — কিছু পড়ে না, কিছু লেখে না
         Route::get('/alive', [PosController::class, 'alive'])->middleware('throttle:30,1,sales.alive')->name('alive');
         // ⓘ Alt+I পিস বাছুন — এই পণ্যের পিসগুলো, কেবল পড়া (গ্যাজেট কাউন্টার, ১১ ডিসেম্বর ২০২৬)

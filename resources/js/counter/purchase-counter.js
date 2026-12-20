@@ -68,6 +68,8 @@ const qtyOf = (v) => Math.max(0, Math.floor(Number(String(v ?? '').replace(/,/g,
 export default function purchaseCounter({ catalogue, extras, packs, urls, texts, needsSignature, draftKey, defaults, canEdit }) {
     const byId = new Map(catalogue.map((p) => [String(p.id), p]))
     const ex = (id) => extras[String(id)] || {}
+    let freshAt = Number(urls.loadedAt || 0)
+    let freshening = false
 
     return {
         mode: 'auto',
@@ -110,6 +112,9 @@ export default function purchaseCounter({ catalogue, extras, packs, urls, texts,
         cf: null,
 
         init() {
+            // ⭐ ট্যাবে ফিরলেই নতুন পণ্য — অন্য ট্যাবে বানানো পণ্য রিফ্রেশ ছাড়া
+            window.addEventListener('focus', () => this.freshen())
+            document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.freshen() })
             this.restore()
             this.$watch('lines', () => this.save(), { deep: true })
             ;['supplierId', 'supplierBillNo', 'supplierChallanNo', 'trxDate', 'receivedOn', 'warehouseId', 'payMode', 'paidNow', 'methodId', 'accountId', 'transport', 'discount', 'unloadMode']
@@ -223,6 +228,36 @@ export default function purchaseCounter({ catalogue, extras, packs, urls, texts,
             this.miss = ''
             this.picks = t.length < 2 ? [] : catalogue.filter((p) =>
                 `${p.name_en} ${p.name_bn} ${p.code} ${ex(p.id).barcode || ''}`.toLowerCase().includes(t)).slice(0, 12)
+            // ⓘ কিছু মিলল না — হয়তো অন্য ট্যাবে এইমাত্র বানানো; একবার নতুনগুলো এনে আবার খোঁজা
+            if (t.length >= 2 && this.picks.length === 0) {
+                this.freshen().then((added) => { if (added > 0 && this.term.trim().toLowerCase() === t) this.search() })
+            }
+        },
+        /**
+         * ⭐ পাতা খোলার পরে বানানো/বদলানো পণ্য তালিকায় জোড়া — ট্যাবে ফিরলে, আর খোঁজায় কিছু না মিললে (মালিক, ২১ ডিসেম্বর ২০২৬)
+         * @returns {Promise<number>} কয়টা এল
+         */
+        async freshen() {
+            if (! urls.fresh || freshening || typeof fetch !== 'function') return 0
+            freshening = true
+            try {
+                const r = await fetch(urls.fresh + (urls.fresh.includes('?') ? '&' : '?') + 'since=' + encodeURIComponent(String(freshAt)), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+                if (! r.ok) return 0
+                const data = await r.json()
+                for (const p of data.catalogue || []) {
+                    const at = catalogue.findIndex((x) => String(x.id) === String(p.id))
+                    if (at >= 0) catalogue.splice(at, 1, p)
+                    else catalogue.push(p)
+                    byId.set(String(p.id), p)
+                }
+                Object.assign(extras, data.extras || {})
+                if (data.now) freshAt = Number(data.now)
+                return (data.catalogue || []).length
+            } catch (e) {
+                return 0
+            } finally {
+                freshening = false
+            }
         },
         enter() {
             const code = this.term.trim()

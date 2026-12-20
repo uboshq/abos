@@ -127,6 +127,36 @@ class DirectPurchaseController extends Controller implements HasMiddleware
     }
 
     /**
+     * ⭐ পাতা খোলার পরে বানানো বা বদলানো পণ্য — কাউন্টারের তালিকায় জুড়তে (মালিক, ২১ ডিসেম্বর ২০২৬: "আরেক ট্যাবে প্রোডাক্ট অ্যাড
+     *   করলাম … এই ট্যাবে সার্চ দিলাম তখন এটা আসতেছে না")। পর্দা ট্যাবে ফিরলে ডাকে ([[purchaseCounter]] `freshen`)।
+     * ⓘ তালিকার সারি আর `extras` হুবহু [[counter()]]-এর একই নিয়মে; `since` = পর্দার শেষ খোঁজের সময় (সেকেন্ড), এক মিনিট ছাড়সহ।
+     */
+    public function counterFresh(Request $request): JsonResponse
+    {
+        $since = Carbon::createFromTimestamp(max(0, (int) $request->query('since', 0)))->subMinute();
+        $warehouse = $this->warehouse($request);
+        // ⓘ সরাসরি প্রশ্ন — শুরুর তালিকার ২,০০০-এর সীমার বাইরের নতুন পণ্যও আসে
+        $fresh = Product::query()->soldInViewedBranch()->active()->with(['unit', 'tax'])
+            ->where('updated_at', '>=', $since)->orderBy('name_en')->limit(500)->get();
+
+        $cartons = UnloadingSplit::cartonFactors($fresh);
+        $catalogue = $fresh->map(fn (Product $p) => $this->purchases->stockPanel($p, $warehouse) + [
+            'track_batch' => (bool) $p->track_batch,
+            'carton' => $cartons[(int) $p->id] ?? '1',
+            'unload_rate' => $p->unload_rate === null ? null : (string) $p->unload_rate,
+        ])->all();
+
+        $extras = $fresh->mapWithKeys(fn (Product $p): array => [(string) $p->id => [
+            'barcode' => (string) ($p->barcode ?? ''), 'track' => (bool) $p->track_serial,
+            'kind' => $p->usesSerialOnly() ? 'serial' : 'imei',
+            'of' => $p->variant_of_id, 'label' => $p->variant_label, 'swatch' => $p->variant_swatch,
+            'photos' => 0,
+        ]])->all();
+
+        return response()->json(['catalogue' => $catalogue, 'extras' => (object) $extras, 'now' => now()->getTimestamp()]);
+    }
+
+    /**
      * ⭐ কাউন্টারে একটা পিস স্ক্যান — IMEI-এর শেষ অঙ্ক, আগে থেকে চালু কি না; নিয়ম [[PurchaseSerials::forLine()]]-এরই, পাকা করার
      * মুহূর্তে আবার দেখা হয় (এটা কেবল আগাম খবর)।
      */

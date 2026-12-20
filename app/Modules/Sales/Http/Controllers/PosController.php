@@ -1653,6 +1653,24 @@ class PosController extends Controller implements HasMiddleware
     /**
      * ⭐ কাউন্টারের "আছি" — সেশন জাগিয়ে রাখে আর এখনকার CSRF চাবি দেয় (পর্দা সারাদিন খোলা থাকে, সেশন ১২০ মিনিটে ফুরায়)।
      */
+    /**
+     * ⭐ পাতা খোলার পরে বানানো, বদলানো বা নতুন মজুদ আসা পণ্য — কাউন্টারের তালিকায় জুড়তে (মালিক, ২১ ডিসেম্বর ২০২৬: অন্য ট্যাবে বানানো
+     *   পণ্য রিফ্রেশ ছাড়া খোঁজায় আসত না)। সারির গড়ন হুবহু [[catalogue()]]-এর; শূন্য মজুদের পণ্য আগের মতোই আসে না।
+     */
+    public function fresh(Request $request): JsonResponse
+    {
+        $since = \Illuminate\Support\Carbon::createFromTimestamp(max(0, (int) $request->query('since', 0)))->subMinute();
+        $ids = Product::query()->soldInViewedBranch()->where('updated_at', '>=', $since)->limit(500)->pluck('id')
+            ->merge(DB::table('inv_stock_movements')->where('company_id', CompanyContext::id())->where('created_at', '>=', $since)
+                ->distinct()->limit(500)->pluck('product_id'))
+            ->map(fn ($id) => (int) $id)->unique()->values()->all();
+
+        return response()->json([
+            'catalogue' => $ids === [] ? [] : collect($this->catalogue($this->warehouse($request), $ids))->values()->all(),
+            'now' => now()->getTimestamp(),
+        ]);
+    }
+
     public function alive(Request $request): JsonResponse
     {
         return response()->json(['csrf' => $request->session()->token()]);
@@ -2202,7 +2220,7 @@ class PosController extends Controller implements HasMiddleware
             ->all();
     }
 
-    private function catalogue(?Warehouse $warehouse)
+    private function catalogue(?Warehouse $warehouse, ?array $onlyIds = null)
     {
         $sum = fn (string $column) => DB::table('inv_stock_movements')
             ->selectRaw("COALESCE(SUM({$column}), 0)")
@@ -2217,6 +2235,8 @@ class PosController extends Controller implements HasMiddleware
             ->active()
             // ⛔ রঙ-আছে মডেল নয়, রঙগুলো আসে ([[Product::scopeNotAColourModel()]])
             ->notAColourModel()
+            // ⓘ নতুন/বদলানো কয়েকটা — [[fresh()]]
+            ->when($onlyIds !== null, fn ($q) => $q->whereIn('inv_products.id', $onlyIds === [] ? [0] : $onlyIds))
             ->with(['unit', 'categoryRow'])
             ->with(['unit', 'categoryRow', 'brandRow', 'tax'])
             ->select('inv_products.*')

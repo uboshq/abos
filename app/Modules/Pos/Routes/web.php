@@ -16,6 +16,9 @@ use Illuminate\Support\Facades\Route;
  */
 Route::middleware(['auth', 'can:pos.purchase'])->prefix('pos-counter')->group(function () {
     Route::get('/purchase', [DirectPurchaseController::class, 'counter'])->name('purchase');
+    // ⭐ পাতা খোলার পরে নতুন/বদলানো পণ্য — অন্য ট্যাবে বানানো পণ্য রিফ্রেশ ছাড়া খোঁজায় (মালিক, ২১ ডিসেম্বর ২০২৬)
+    Route::get('/purchase/fresh', [DirectPurchaseController::class, 'counterFresh'])
+        ->middleware('throttle:60,1,pos-purchase-fresh')->name('purchase.fresh');
     // ⓘ কেবল পড়া (একটা IMEI/সিরিয়াল খালি কি না) — তাই GET; POST-এ ছিল আর শাখার-ছাপের ছাড় লাগত (ছাড় কমানো, CO ২০ ডিসেম্বর ২০২৬)
     Route::get('/purchase/piece', [DirectPurchaseController::class, 'checkPiece'])
         ->middleware('throttle:240,1,pos-purchase-piece')->name('purchase.piece');

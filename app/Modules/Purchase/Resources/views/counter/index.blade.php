@@ -39,7 +39,7 @@
              draftKey: @js($draftKey),
              defaults: { supplierId: @js((string) old('supplier_id', '')), warehouseId: @js((string) ($warehouse?->id ?? '')), today: @js(now()->toDateString()), done: @js($done !== null) },
              urls: {
-                 piece: @js(route('pos.purchase.piece')), piecesFile: @js(route('pos.purchase.pieces_file')), csrf: @js(csrf_token()),
+                 piece: @js(route('pos.purchase.piece')), fresh: @js(route('pos.purchase.fresh')), loadedAt: @js(now()->getTimestamp()), piecesFile: @js(route('pos.purchase.pieces_file')), csrf: @js(csrf_token()),
                  colourStore: @js(route('inventory.product.colours.store', $id)),
                  photos: @js(route('inventory.product.photos', $id)),
                  photoStore: @js(route('inventory.product.photos.store', $id)),
