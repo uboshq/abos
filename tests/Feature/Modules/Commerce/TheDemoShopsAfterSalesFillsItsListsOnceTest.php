@@ -58,7 +58,7 @@ final class TheDemoShopsAfterSalesFillsItsListsOnceTest extends TestCase
         $this->artisan('commerce:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $this->owner->id])->assertExitCode(0);
         $this->assertGreaterThan(0, RiderRun::query()->where('status', RiderRun::DELIVERED)->whereNull('settled_at')->count(), 'the rider has drops to settle');
 
-        $first = $this->run();
+        $first = $this->fillOnce();
 
         $this->assertSame(3, Review::query()->count(), 'three buyers\' reviews');
         $this->assertSame(2, Review::query()->where('status', Review::PUBLISHED)->whereNotNull('reply')->count(), 'two answered and published');
@@ -70,7 +70,7 @@ final class TheDemoShopsAfterSalesFillsItsListsOnceTest extends TestCase
         $this->assertStringStartsWith('Cash voucher demo:ecommerce:', (string) RiderRun::query()->whereNotNull('settled_at')->value('settled_ref'));
         $this->assertSame([], $first->notes(), 'no part stopped');
 
-        $second = $this->run();
+        $second = $this->fillOnce();
 
         $this->assertSame([], $second->counts(), 'a second run adds nothing');
         $this->assertSame(3, Review::query()->count());
@@ -80,7 +80,7 @@ final class TheDemoShopsAfterSalesFillsItsListsOnceTest extends TestCase
         Notification::assertNothingSent();
     }
 
-    private function run(): DemoRun
+    private function fillOnce(): DemoRun
     {
         $run = new DemoRun(BusinessFile::load('ecommerce'), $this->company, $this->owner);
         $run->customers['C-004'] = Customer::query()->whereKeyNot((int) app(SettingsService::class)->get('sales.walkin_customer_id', 0))
