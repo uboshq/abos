@@ -8,6 +8,7 @@
  */
 
 import { taka } from './components/money.js'
+import { printInFrame } from './print-frame.js'
 import { kickDrawer, readWeight, weighOnce } from './pos-devices.js'
 import { cartState, emitCart, paidOnPage, paidState } from './pos-display.js'
 import { cashChange, cashPartFor, doneWithChange } from './pos-change.js'
@@ -4292,7 +4293,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         /** F10 — এই শিফটে আমার শেষ পোস্ট হওয়া বিল আবার ছাপা (80mm); F12 — সেই বিলটা খোলা। দুটোই নতুন ট্যাবে, কাউন্টার থাকে। */
         printLast() {
-            if (urls.lastPrint) window.open(urls.lastPrint, '_blank', 'noopener');
+            // ⭐ এই পাতাতেই ছাপা, নতুন ট্যাব নয় (মালিক, ২১ ডিসেম্বর ২০২৬; [[print-frame.js]])
+            if (urls.lastPrint) printInFrame(urls.lastPrint);
         },
 
         openLast() {

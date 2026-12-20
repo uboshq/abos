@@ -1,0 +1,87 @@
+/*
+ * ⭐ ছাপা এই পাতাতেই — নতুন ট্যাব নয় (মালিক, ২১ ডিসেম্বর ২০২৬: "প্রিন্টে চাপ দেবো, ডাইরেক্ট প্রিন্টারে … আলাদা ট্যাবও ওপেন হওয়ার
+ * দরকার নেই")। ছাপার পাতা আড়ালের একটা ফ্রেমে খোলে, আর ছাপার ডায়ালগ সাথে সাথে আসে; ছাপা বা বাতিল — বন্ধ করার কিছু থাকে না।
+ *
+ * ── কোথায় ───────────────────────────────────────────────────────────
+ * ① কাউন্টার ফিরে এলে ছাপার ঠিকানা (`[data-print-tab-url]`, [[x-ui.print-ready]]) — আগে নতুন ট্যাবে যেত ([[print-tab.js]])।
+ * ② নতুন ট্যাবে খোলা যেকোনো ছাপার লিংক (`target="_blank"` আর ঠিকানায় `/print`, বা `data-print*`/`data-*-print` চিহ্ন)।
+ *
+ * ⓘ ছাপার পাতা নিজে ছাপে ([[actions.js]] `data-print-on-load`) — তাহলে ফ্রেম দ্বিতীয়বার ডাকে না; PDF হলে ফ্রেমই ডাকে।
+ * ⛔ ফ্রেমে না চললে (ভিন্ন ঠিকানা, ব্রাউজার আটকাল) আগের মতো নতুন ট্যাব — ছাপা কোনোভাবেই আটকে থাকে না।
+ * ⓘ পুরোপুরি এক চাপে (ডায়ালগ ছাড়া) ছাপতে কাউন্টারের Chrome `--kiosk-printing` দিয়ে চালু করতে হয় — ওটা ব্রাউজারের নিয়ম।
+ */
+
+const FRAME = 'iframe[data-print-frame]'
+
+/** এই লিংকটা কি ছাপার — নতুন ট্যাবে খোলে, আর ঠিকানা বা চিহ্ন বলে ছাপা */
+export function isPrintLink (a) {
+    if (!a || !a.getAttribute || (a.getAttribute('target') || '') !== '_blank' || a.hasAttribute('download')) return false
+    if (a.hasAttribute('data-no-print-frame')) return false
+    if ([...a.attributes].some((at) => at.name === 'data-print' || at.name === 'data-print-view' || (at.name.startsWith('data-') && at.name.endsWith('-print')))) return true
+
+    try {
+        const url = new URL(a.getAttribute('href') || '', a.ownerDocument.defaultView.location.href)
+        if (url.origin !== a.ownerDocument.defaultView.location.origin) return false
+
+        return /\/print(\/|$)/.test(url.pathname)
+    } catch {
+        return false
+    }
+}
+
+/** ছাপার পাতা আড়ালের ফ্রেমে — ফেরত দেয় ফ্রেমটা */
+export function printInFrame (url, doc = document) {
+    const win = doc.defaultView
+    doc.querySelector(FRAME)?.remove()
+
+    const frame = doc.createElement('iframe')
+    frame.setAttribute('data-print-frame', '')
+    frame.setAttribute('aria-hidden', 'true')
+    frame.tabIndex = -1
+    Object.assign(frame.style, { position: 'fixed', right: '0', bottom: '0', width: '1px', height: '1px', border: '0', opacity: '0', pointerEvents: 'none' })
+
+    frame.addEventListener('load', () => {
+        let inner = null
+        try {
+            inner = frame.contentDocument
+        } catch {
+            inner = null
+        }
+        // ⓘ পাতা নিজেই ছাপে — দ্বিতীয়বার নয়
+        if (inner && inner.querySelector && inner.querySelector('[data-print-on-load]')) return
+        try {
+            frame.contentWindow.focus()
+            frame.contentWindow.print()
+        } catch {
+            win.open(url, '_blank')
+        }
+    }, { once: true })
+
+    frame.src = url
+    doc.body.appendChild(frame)
+
+    return frame
+}
+
+/** ① কাউন্টার ফিরে এলে — ছাপার ঠিকানা থাকলে এই পাতাতেই ছাপা */
+export function handPrintToFrame (root = document) {
+    const mark = root.querySelector('[data-print-tab-url]')
+    const url = mark?.getAttribute('data-print-tab-url') ?? ''
+    if (url === '') return null
+
+    mark.setAttribute('data-print-opened', '1')
+
+    return printInFrame(url, root.ownerDocument ?? root)
+}
+
+/** ② ছাপার লিংক — নতুন ট্যাবের বদলে এই পাতাতেই */
+export function listenForPrintLinks (root = document) {
+    root.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        const a = event.target?.closest?.('a[href]')
+        if (!isPrintLink(a)) return
+
+        event.preventDefault()
+        printInFrame(a.href, a.ownerDocument)
+    })
+}

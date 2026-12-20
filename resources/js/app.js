@@ -70,7 +70,7 @@ import { guardAllBranchesView } from './all-branches-view.js'
 import { pageSkeleton } from './page-skeleton.js'
 import { initClearFixedError } from './clear-fixed-error.js'
 import { installCounterMode } from './counter-mode.js'
-import { holdPrintTabOnSubmit, handPrintToTab } from './print-tab.js'
+import { handPrintToFrame, listenForPrintLinks } from './print-frame.js'
 
 /*
  * Alpine শুধু ছোট UI ইন্টারঅ্যাকশনে — ড্রপডাউন, পাসওয়ার্ড দেখানো, ট্যাব
@@ -278,8 +278,9 @@ guardOneSubmit()
 // ⭐ এক ব্যাংক-সারি, কয়েকটা কাগজ — টিকের চলতি মোট (মালিক, ২১ নভেম্বর ২০২৬; [[match-total.js]])
 watchMatchTotals()
 // ⭐ ছাপা নতুন ট্যাবে — কাউন্টার যেখানে ছিল সেখানেই (মালিক, ২৩ নভেম্বর ২০২৬; [[print-tab.js]]); একবার-জমার পাহারার পরে, তাই থামানো জমায় ট্যাব খোলে না
-holdPrintTabOnSubmit()
-handPrintToTab()
+// ⭐ ২১ ডিসেম্বর ২০২৬: নতুন ট্যাব নয় — ছাপা এই পাতাতেই, আড়ালের ফ্রেমে (মালিক; [[print-frame.js]]); সব ছাপার লিংকও
+handPrintToFrame()
+listenForPrintLinks()
 
 // ⭐ "ABOS" রূপে টাকার পাতার মাথা টুলবারের এক সারিতে — Alpine-এর আগে, তাই সরানো বোতামগুলো নতুন জায়গাতেই জাগে ([[abos-list-head.js]])
 mergeMoneyHead()
