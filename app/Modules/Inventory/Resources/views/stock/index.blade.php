@@ -324,6 +324,29 @@
     }
 
     /*
+     * ⭐ বিক্রয়মূল্য আর বিক্রয় মূল্যে মজুদ (মালিক, ২০ ডিসেম্বর ২০২৬: "সেলস প্রাইস … টোটাল সেলস ভ্যালু")।
+     * ⓘ পরিমাণ মজুদের মূল্যের একই ($paidOnHand), তাই দুই মোট পাশাপাশি মেলানো যায়। বিক্রয়মূল্য গোপন নয় — দামের চাবি লাগে না।
+     *   দাম বসানো না থাকলে `—`, শূন্য নয়।
+     */
+    $salePrice = fn ($p) => (string) ($p->sale_price ?? '') !== '' && bccomp((string) $p->sale_price, '0', 4) > 0 ? (string) $p->sale_price : null;
+    $columns[] = [
+        'key' => 'sale_price',
+        'label' => __('inventory::field.sale_price'),
+        'numeric' => true,
+        'width' => '9rem',
+        'render' => fn ($p) => ($s = $salePrice($p)) === null ? '—' : view('ui.amount-link', ['value' => $s, 'href' => route('inventory.product.show', $p)]),
+    ];
+    $columns[] = [
+        'key' => 'sale_value',
+        'total' => 'money',
+        'raw' => fn ($p) => ($s = $salePrice($p)) === null ? '0' : bcmul($paidOnHand($p), $s, 4),
+        'label' => __('inventory::field.stock_sale_value'),
+        'numeric' => true,
+        'width' => '10rem',
+        'render' => fn ($p) => ($s = $salePrice($p)) === null ? '—' : view('ui.amount-link', ['value' => bcmul($paidOnHand($p), $s, 4), 'href' => route('inventory.product.show', $p)]),
+    ];
+
+    /*
      * এই পাতার যোগ — গোটা তালিকার নয়।
      *
      * ── কেন যোগফলটা দরকার ────────────────────────────────────────────
@@ -434,6 +457,9 @@
                 ['label' => __('inventory::field.available'), 'value' => \App\View\Components\Ui\Table::format((string) ($grand['available'] ?? '0'), 'quantity')],
             ];
 
+            /* ⭐ বিক্রয় মূল্যে মজুদ — পট্টির শেষে, মজুদের মূল্যের পরে */
+            $saleTotal = isset($grand['sale_value']) ? ['label' => __('inventory::field.stock_sale_value'), 'value' => \App\Core\Support\Money::format((string) $grand['sale_value'])] : null;
+
             if (isset($grand['stock_value']) && collect($columns)->contains('key', 'stock_value')) {
                 $barTotals[] = ['label' => __('inventory::field.stock_value'), 'value' => \App\Core\Support\Money::format((string) $grand['stock_value'])];
 
@@ -441,6 +467,10 @@
                 if (isset($grand['not_billed_value'])) {
                     $barTotals[] = ['label' => __('inventory::field.not_billed_value'), 'value' => \App\Core\Support\Money::format((string) $grand['not_billed_value'])];
                 }
+            }
+
+            if ($saleTotal !== null) {
+                $barTotals[] = $saleTotal;
             }
         @endphp
         <x-ui.list-totals :rows="$products" :totals="$barTotals" />

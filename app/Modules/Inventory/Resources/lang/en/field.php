@@ -187,6 +187,7 @@ return [
     'another_place' => 'Another place',
     'stock_filter' => 'Stock filter',
     'stock_value' => 'Stock value',
+    'stock_sale_value' => 'Stock at sale price',
     'not_billed_value' => 'Delivered, not billed',
     'held_days' => 'Days held',
     'opening_principal' => 'Supplier / principal',
