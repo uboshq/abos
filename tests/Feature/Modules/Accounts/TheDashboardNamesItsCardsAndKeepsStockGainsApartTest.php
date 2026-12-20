@@ -36,7 +36,7 @@ final class TheDashboardNamesItsCardsAndKeepsStockGainsApartTest extends TestCas
     }
 
     /** @param list<array{0: string|int, 1: string, 2: string}> $lines [কোড বা খাতের id, ডেবিট, ক্রেডিট] */
-    private function post(array $lines): void
+    private function postLines(array $lines): void
     {
         app(PostingEngine::class)->post(sourceType: 'test:dash-stock', sourceId: random_int(1, 999999), trxDate: now(), branchId: null,
             lines: array_map(fn (array $l): array => array_filter(['account_id' => is_int($l[0]) ? $l[0] : StandardChart::find($l[0])->id,
@@ -62,8 +62,8 @@ final class TheDashboardNamesItsCardsAndKeepsStockGainsApartTest extends TestCas
         // খরচ ১,০০০ (নগদে) আর মজুদ উদ্বৃত্ত ৩,০০০ (গণনায় বেশি পাওয়া — ৫১৬০ ক্রেডিট); নগদের একটা পাতা-খাত (দল-খাতে দাখিলা হয় না)
         $cash = (int) \App\Modules\Accounts\Models\Account::query()->where('money_kind', \App\Modules\Accounts\Models\Account::CASH)
             ->where('is_group', false)->orderBy('id')->value('id');
-        $this->post([[StandardChart::COST_OF_GOODS_SOLD, '1000', '0'], [$cash, '0', '1000']]);
-        $this->post([[$cash, '3000', '0'], [StandardChart::INVENTORY_SHORTAGE_SURPLUS, '0', '3000']]);
+        $this->postLines([[StandardChart::COST_OF_GOODS_SOLD, '1000', '0'], [$cash, '0', '1000']]);
+        $this->postLines([[$cash, '3000', '0'], [StandardChart::INVENTORY_SHORTAGE_SURPLUS, '0', '3000']]);
 
         $this->assertSame(0, bccomp(bcsub($facts->stockDifferenceThisMonth(), $diffBefore, 4), '-3000', 4), 'উদ্বৃত্ত ঋণাত্মক — খরচ কমায়');
         $this->assertSame(0, bccomp(bcsub($facts->expenseThisMonth(), $expenseBefore, 4), '-2000', 4), 'মোট খরচ খাতার মতোই (১,০০০ − ৩,০০০)');
