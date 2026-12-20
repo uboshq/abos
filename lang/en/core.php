@@ -1310,6 +1310,7 @@ return [
 
         'remove_filter' => 'Remove this filter',
         'columns' => 'Columns',
+        'columns_keep' => 'Keep these columns for everyone',
         'columns_note' => 'Untick them all and the table shows every column — an empty table helps nobody.',
         'download' => 'Download',
         'export' => 'Export',

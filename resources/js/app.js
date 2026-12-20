@@ -63,7 +63,7 @@ import { sidebarStore } from './sidebar-state.js'
 import { bottomNav } from './bottom-nav.js'
 import documentScan from './document-scan.js'
 import cardScan from './card-scan.js'
-import { listenForColumnChoice } from './columns.js'
+import { listenForColumnChoice, listenForColumnSave } from './columns.js'
 import { listenForFreshData } from './live.js'
 import { watchIdle } from './idle-watch.js'
 import { guardAllBranchesView } from './all-branches-view.js'
@@ -244,6 +244,7 @@ listSwap(document, { searched, after: () => pickColumns() })
  * ⓘ এটা না থাকায় মেনুটা কোনো তালিকাতেই কিছু লুকাত না; কারণ `columns.js`-এ।
  */
 listenForColumnChoice()
+listenForColumnSave()
 
 // ⭐ রিয়েল-টাইম সিঙ্ক — অন্য কেউ কিছু লিখলে খোলা পাতার বদলানো অংশ নিজে বসে, ১০ সেকেন্ডে (মালিক, ১১ অক্টোবর ২০২৬)
 Alpine.plugin(morph)

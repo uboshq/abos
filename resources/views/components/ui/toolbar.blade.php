@@ -260,8 +260,10 @@
      * Nothing chosen means everything, so a fresh link is the full table.
      */
     $columnKeys = collect($columns)->pluck('key')->filter()->values();
-    $hiddenColumns = collect(explode(',', (string) request('hide')))
-        ->map(fn ($k) => trim($k))->filter()->values();
+    // ⭐ ঠিকানার `hide`, নইলে কোম্পানির রাখা পছন্দ ([[ListColumns]], মালিক, ২০ ডিসেম্বর ২০২৬)
+    $hiddenColumns = collect(\App\Core\Support\ListColumns::hidden())->values();
+    $listScreen = \App\Core\Support\ListColumns::screen();
+    $mayKeepColumns = $listScreen !== '' && (bool) auth()->user()?->can('system_admin.settings.manage') && \Illuminate\Support\Facades\Route::has('list.columns.save');
 
     /* The current query, minus the page number — every menu below builds a
        link from it, and carrying page 3 into a CSV of the whole list is how
@@ -714,6 +716,13 @@
                         <x-ui.button type="submit" tone="secondary" class="mt-2 w-full">
                             {{ __('core.action.apply') }}
                         </x-ui.button>
+                        {{-- ⭐ এই টিকগুলোই সবার জন্য স্থায়ী — কেবল যিনি সেটিং বদলাতে পারেন ([[ListColumns]]) --}}
+                        @if ($mayKeepColumns)
+                            <button type="button" data-columns-save data-url="{{ route('list.columns.save') }}" data-screen="{{ $listScreen }}"
+                                    class="mt-1 w-full rounded-(--radius-field) border border-(--color-brand-600) px-3 py-2 text-sm font-semibold text-(--color-brand-700) hover:bg-(--color-surface-hover)">
+                                {{ __('core.toolbar.columns_keep') }}
+                            </button>
+                        @endif
                     </div>
                 </div>
             @endif

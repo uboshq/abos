@@ -631,6 +631,14 @@ return [
             ],
         ], PrintProfile::TARGETS)),
 
+        // ⭐ তালিকার লুকানো কলাম, পর্দা ধরে — কোম্পানির স্থায়ী পছন্দ ([[ListColumns]], মালিক, ২০ ডিসেম্বর ২০২৬); json, তাই নিয়ন্ত্রণ প্যানেলে আসে না
+        [
+            'key' => 'list.hidden_columns',
+            'label' => 'core.toolbar.columns_keep',
+            'type' => 'json',
+            'default' => null,
+            'group' => 'print_paper',
+        ],
         [
             'key' => 'print.show_vendor_credit',
             'label' => 'core.print.show_vendor_credit',

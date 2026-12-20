@@ -41,8 +41,17 @@ export function translateColumnChoice (form) {
 
     let field = form.querySelector('input[type="hidden"][name="hide"]')
 
+    /*
+     * ⓘ সব দেখাতে চাইলেও `hide=` (ফাঁকা) থাকে — নইলে কোম্পানির রাখা পছন্দ আবার বসে যেত ([[ListColumns]], ২০ ডিসেম্বর ২০২৬)
+     */
     if (hidden.length === 0) {
-        field?.remove()
+        if (! field) {
+            field = document.createElement('input')
+            field.type = 'hidden'
+            field.name = 'hide'
+            form.appendChild(field)
+        }
+        field.value = ''
     } else {
         if (! field) {
             field = document.createElement('input')
@@ -63,6 +72,42 @@ export function translateColumnChoice (form) {
 
     boxes.forEach(box => { box.disabled = true })
     setTimeout(() => boxes.forEach(box => { box.disabled = false }), 0)
+}
+
+/** ঠিকানা থেকে `hide` বাদ — রাখার পরে পাতাটা কোম্পানির পছন্দেই খোলে */
+export function withoutHide (href) {
+    const url = new URL(href)
+    url.searchParams.delete('hide')
+
+    return url.toString()
+}
+
+/** "সবার জন্য রাখুন" — টিক-না-দেওয়া কলামগুলো কোম্পানির পছন্দ হয়ে যায় */
+export function listenForColumnSave (root = document) {
+    root.addEventListener('click', async (event) => {
+        const button = event.target instanceof Element ? event.target.closest('[data-columns-save]') : null
+        const form = button?.closest('form')
+        if (! button || ! form) {
+            return
+        }
+        const hidden = hiddenColumnsOf(form) ?? []
+        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+        button.disabled = true
+        try {
+            const res = await fetch(button.dataset.url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token },
+                body: JSON.stringify({ screen: button.dataset.screen, hide: hidden }),
+            })
+            if (res.ok) {
+                window.location.href = withoutHide(window.location.href)
+                return
+            }
+        } catch (e) {
+            // ⓘ নেট গেলে বোতাম আবার চালু — আরেকবার চাপা যায়
+        }
+        button.disabled = false
+    })
 }
 
 export function listenForColumnChoice (root = document) {

@@ -250,6 +250,9 @@ Route::middleware('auth')->group(function () {
      * `index` নেই, আর সেটা ইচ্ছাকৃত — কারণটা কন্ট্রোলারে লেখা।
      */
     Route::post('/views', [SavedViewController::class, 'store'])->name('views.store');
+    // ⭐ তালিকার কলাম — কোম্পানির স্থায়ী পছন্দ ([[ListColumns]], মালিক, ২০ ডিসেম্বর ২০২৬)
+    Route::post('/list-columns', \App\Http\Controllers\ListColumnsController::class)
+        ->middleware(['can:system_admin.settings.manage', 'throttle:30,1,list-columns'])->name('list.columns.save');
     Route::post('/views/{savedView}/default', [SavedViewController::class, 'makeDefault'])
         ->whereNumber('savedView')->name('views.default');
     Route::delete('/views/{savedView}', [SavedViewController::class, 'destroy'])

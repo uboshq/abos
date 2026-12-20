@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { hiddenColumnsOf, translateColumnChoice } from './columns.js'
+import { hiddenColumnsOf, translateColumnChoice, withoutHide } from './columns.js'
 
 /*
  * Columns মেনু — টিক থেকে `?hide=`। কেন, [[columns.js]]-এ: মেনুটা `show[]`
@@ -32,13 +32,19 @@ describe('Columns মেনু', () => {
         expect(sent.getAll('show[]')).toEqual([])
     })
 
-    it('সব টিক থাকলে `hide` যায় না — আগের লুকানোও মুছে যায়', () => {
+    it('সব টিক থাকলে `hide` ফাঁকা যায় — আগের লুকানো মুছে যায়, কোম্পানির রাখা পছন্দও এবারের জন্য বসে না', () => {
         const f = form(menu.replaceAll('value="point">', 'value="point" checked>').replaceAll('value="area">', 'value="area" checked>')
             + '<input type="hidden" name="hide" value="point">')
 
         translateColumnChoice(f)
 
-        expect(new URLSearchParams(new FormData(f)).has('hide')).toBe(false)
+        const sent = new URLSearchParams(new FormData(f))
+        expect(sent.has('hide')).toBe(true)
+        expect(sent.get('hide')).toBe('')
+    })
+
+    it('রাখার পরে ঠিকানা থেকে `hide` বাদ, বাকি সব থাকে', () => {
+        expect(withoutHide('https://x.test/stock?q=a&hide=reserved,hold&page=2')).toBe('https://x.test/stock?q=a&page=2')
     })
 
     it('মেনু নেই এমন ফর্ম ছোঁয়া হয় না', () => {

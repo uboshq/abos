@@ -181,10 +181,8 @@ class Table extends Component
          * সব কলাম লুকানো গেলে টেবিলটা শূন্য হয়ে যেত — তখন লুকানোটাই
          * উপেক্ষা করা হয়, কারণ কলামহীন টেবিলের চেয়ে সব কলাম ভালো।
          */
-        $hidden = collect(explode(',', (string) request('hide')))
-            ->map(fn (string $key) => trim($key))
-            ->filter()
-            ->all();
+        // ⭐ ঠিকানার `hide`, নইলে কোম্পানির রাখা পছন্দ, নইলে ব্যবসার ধরনের শুরুর নিয়ম ([[ListColumns]], ২০ ডিসেম্বর ২০২৬)
+        $hidden = \App\Core\Support\ListColumns::hidden();
 
         if ($hidden !== []) {
             $kept = array_values(array_filter(
