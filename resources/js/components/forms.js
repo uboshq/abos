@@ -1648,7 +1648,7 @@ export function filterPanel () {
                     here.replaceChildren(...Array.from(fresh.childNodes).map((n) => document.importNode(n, true)))
                     // ⓘ নিচের যোগফলের পট্টি খোলসে, তালিকার বাইরে — নতুন পাতার পট্টির লেখা এনে বসানো (হিন্টগুলো যেমন আছে)
                     const foot = document.querySelector('[data-look-listfoot]')
-                    const freshFoot = doc.querySelector('[data-look-listfoot]')
+                    const freshFoot = doc.querySelector('[data-list-foot-totals]') ?? doc.querySelector('[data-look-listfoot]')
                     if (foot && freshFoot) {
                         const hints = foot.querySelector(':scope > [data-look-hints]')
                         ;[...foot.childNodes].filter((n) => n !== hints).forEach((n) => n.remove())
