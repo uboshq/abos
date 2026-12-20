@@ -76,7 +76,7 @@
                     <div class="name" style="font-size: {{ $paper->fontSize + 1.5 }}pt">{{ \Illuminate\Support\Str::limit((string) $label['name'], $nameFit) }}</div>
                 @endif
                 @if ($label['price'] !== null && ! $small)
-                    <div class="price">{{ Money::format($label['price']) }}</div>
+                    <div class="price">{{ Money::tag($label['price']) }}</div>
                 @endif
                 {{-- ⭐ নম্বর এক লাইনে — ১৫ অঙ্কের IMEI সরু ঘরে ভেঙে পরের লাইনে যেত; ছাঁটা নয় (নম্বরটা পুরোটাই লাগে), তাই ৪pt পর্যন্ত ([[LabelText::fit()]]) --}}
                 @php
@@ -130,7 +130,7 @@
         <div class="code" style="font-size: {{ $codeFit['pt'] }}pt; letter-spacing: {{ $codeFit['spacing'] }}mm; white-space: nowrap">{{ $codeFit['text'] }}</div>
 
         @if ($label['price'] !== null && ! $small)
-            <div class="price">{{ Money::format($label['price']) }}</div>
+            <div class="price">{{ Money::tag($label['price']) }}</div>
         @endif
     </div>
     @endif
@@ -192,7 +192,7 @@
                     <div class="code">{{ $label['payload'] }}</div>
 
                     @if ($label['price'] !== null)
-                        <div class="price">{{ Money::format($label['price']) }}</div>
+                        <div class="price">{{ Money::tag($label['price']) }}</div>
                     @endif
                 </td>
             @endforeach

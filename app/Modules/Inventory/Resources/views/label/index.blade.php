@@ -210,7 +210,7 @@
                         [, $brandName] = LabelController::groupOf($product, 'brand');
                         [, $categoryName] = LabelController::groupOf($product, 'category');
                         $piecePrice = (string) ($piece->sale_price ?? '') !== '' && bccomp((string) $piece->sale_price, '0', 4) > 0 ? (string) $piece->sale_price : (string) ($product->sale_price ?? '0');
-                        $price = bccomp($piecePrice, '0', 4) > 0 ? Money::format($piecePrice) : '';
+                        $price = bccomp($piecePrice, '0', 4) > 0 ? Money::tag($piecePrice) : '';
                         $place = $piece->warehouse ? (app()->getLocale() === 'bn' && filled($piece->warehouse->name_bn) ? $piece->warehouse->name_bn : $piece->warehouse->name_en) : '';
                         $colour = trim((string) $piece->color);
                     @endphp
@@ -234,7 +234,7 @@
                     @php
                         [, $brandName] = LabelController::groupOf($product, 'brand');
                         [, $categoryName] = LabelController::groupOf($product, 'category');
-                        $price = bccomp((string) ($product->sale_price ?? '0'), '0', 4) > 0 ? Money::format((string) $product->sale_price) : '';
+                        $price = bccomp((string) ($product->sale_price ?? '0'), '0', 4) > 0 ? Money::tag((string) $product->sale_price) : '';
                     @endphp
                     <label class="flex min-h-(--spacing-touch) items-center gap-3 border-b border-(--color-border) px-4 py-2 text-sm last:border-b-0 hover:bg-(--color-surface-hover)"
                            data-label-row data-find="{{ mb_strtolower(implode(' · ', array_filter([$product->name(), $product->name_en, $product->code, $product->barcode, $brandName, $categoryName]))) }}"
