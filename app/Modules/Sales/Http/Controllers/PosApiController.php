@@ -8,6 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\MasterData\Models\PaymentMethod;
+use App\Modules\Accounts\Models\CashCount;
+use App\Modules\Sales\Services\CounterDesk;
 use App\Modules\Sales\Services\PosService;
 use App\Modules\Sales\Services\ShiftService;
 use Illuminate\Http\JsonResponse;
@@ -25,7 +27,68 @@ use Illuminate\Validation\ValidationException;
  */
 final class PosApiController extends Controller
 {
-    public function __construct(private readonly PosService $pos, private readonly ShiftService $shifts) {}
+    public function __construct(
+        private readonly PosService $pos,
+        private readonly ShiftService $shifts,
+        private readonly CounterDesk $desk,
+    ) {}
+
+    /**
+     * ⭐ দিন শেষের হিসাব — নিজের খোলা কাউন্টারের এখনকার অবস্থা (মালিক, ২০ ডিসেম্বর ২০২৬)।
+     *
+     * <p>⛔ না-দেখে গোনা ওয়েবের মতোই: ড্রয়ারে কত থাকার কথা তা কেবল তত্ত্বাবধায়ক দেখেন ([[CounterDesk::SUPERVISE]],
+     *   ওয়েবের X-এর একই নিয়ম), ক্যাশিয়ার দেখেন গোনার পরে। ⓘ পড়া কেবল — X-এর গোনা বাড়ে না ([[ShiftService::figures()]])।
+     */
+    public function day(Request $request): JsonResponse
+    {
+        $shift = $this->shifts->openFor((int) $request->user()->id);
+        if ($shift === null) {
+            return response()->json(['open' => false, 'notes' => CashCount::DENOMINATIONS]);
+        }
+
+        $figures = $this->shifts->figures($shift);
+        $full = (bool) $request->user()?->can(CounterDesk::SUPERVISE);
+
+        return response()->json([
+            'open' => true,
+            'till' => (string) ($shift->till?->name() ?? ''),
+            'since' => $shift->opened_at?->format('d-m-Y H:i'),
+            'bills' => (int) $figures['bills'],
+            'notes' => CashCount::DENOMINATIONS,
+            'full' => $full,
+            ...($full ? [
+                'opening' => (string) $figures['opening'],
+                'cashIn' => (string) $figures['cash_in'],
+                'cashOut' => (string) $figures['cash_out'],
+                'expected' => (string) $figures['expected'],
+            ] : []),
+        ]);
+    }
+
+    /** কাউন্টার বন্ধ (Z) — নোট গুনে; ওয়েবের একই [[CounterDesk::close()]], নিজের খোলা শিফটেই। গোনার পরে পার্থক্য। */
+    public function closeDay(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'notes' => ['required', 'array'],
+            'notes.*' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            'narration' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $shift = $this->shifts->openFor((int) $request->user()->id);
+        if ($shift === null) {
+            throw ValidationException::withMessages(['shift' => __('sales::counter.phone_shift_closed')]);
+        }
+
+        $closed = $this->desk->close($shift, $data['notes'], $data['narration'] ?? null);
+        $figures = $this->shifts->figures($closed);
+
+        return response()->json([
+            'counted' => (string) $figures['counted'],
+            'expected' => (string) $figures['expected'],
+            'difference' => (string) $figures['difference'],
+            'bills' => (int) $figures['bills'],
+        ]);
+    }
 
     /** কাউন্টারের যা লাগে — টাকা নেওয়ার পদ্ধতি, IMEI লাগে এমন পণ্য, কাউন্টার খোলা কি না */
     public function setup(Request $request): JsonResponse

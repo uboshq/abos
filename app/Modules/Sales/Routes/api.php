@@ -62,6 +62,9 @@ Route::prefix('v1/sales')
         Route::get('/pos/setup', [\App\Modules\Sales\Http\Controllers\PosApiController::class, 'setup'])->middleware('can:sales.pos')->name('pos.setup');
         Route::post('/pos', [\App\Modules\Sales\Http\Controllers\PosApiController::class, 'store'])
             ->middleware(['can:sales.pos', \App\Http\Middleware\RemembersAPhoneWrite::class])->name('pos.store');
+        Route::get('/pos/day', [\App\Modules\Sales\Http\Controllers\PosApiController::class, 'day'])->middleware('can:sales.pos')->name('pos.day');
+        Route::post('/pos/day/close', [\App\Modules\Sales\Http\Controllers\PosApiController::class, 'closeDay'])
+            ->middleware(['can:sales.pos', \App\Http\Middleware\RemembersAPhoneWrite::class])->name('pos.day.close');
 
         Route::get('/direct/setup', [\App\Modules\Sales\Http\Controllers\DirectSaleApiController::class, 'setup'])->name('direct.setup');
         Route::get('/direct/free-allowed', [\App\Modules\Sales\Http\Controllers\DirectSaleApiController::class, 'freeAllowed'])->name('direct.free_allowed');
