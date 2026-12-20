@@ -72,7 +72,7 @@
         <p class="mt-1 text-2xs text-(--color-ink-muted)" data-worker-note>{{ __('hr::message.worker_note') }}</p>
     </div>
 
-    <x-ui.filter-layout :filters="$facetPanel ?? \App\Core\ListFilter\Facets::panel([\App\Core\ListFilter\Facets::dates(__('core.list_filter.date'))])" form="list-form">
+    <x-ui.filter-layout :filters="$facetPanel ?? \App\Core\ListFilter\Facets::panel([])" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <form id="list-form" method="GET" class="contents">
             <x-ui.toolbar :title="__('hr::menu.overtime') . ' · ' . $month->translatedFormat('M Y')" :columns="$columns" :search="$abosHead" :search-placeholder="__('hr::field.employee')" :facets="$facetPanel"
