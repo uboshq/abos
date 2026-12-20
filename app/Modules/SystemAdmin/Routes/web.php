@@ -86,6 +86,16 @@ Route::middleware('auth')->prefix('system')->group(function () {
      * আনা মানে আজকের সব কাজ মুছে ফেলা, আর পর্দায় ভুল ক্লিক হয়।
      */
 
+    // ⭐ আমার ব্যাকআপ — নিজের কোম্পানির ডেটা, এখনই বা কম্পিউটারে ঘণ্টায় (মালিক, ২১ ডিসেম্বর ২০২৬; [[OwnBackupController]])
+    Route::middleware('can:system_admin.settings.manage')->prefix('own-backup')->name('own_backup.')->group(function () {
+        Route::get('/', [\App\Modules\SystemAdmin\Http\Controllers\OwnBackupController::class, 'index'])->name('index');
+        Route::get('/download', [\App\Modules\SystemAdmin\Http\Controllers\OwnBackupController::class, 'download'])
+            ->middleware('throttle:6,1,own-backup-download')->name('download');
+        Route::post('/agent', [\App\Modules\SystemAdmin\Http\Controllers\OwnBackupController::class, 'agent'])
+            ->middleware('throttle:6,1,own-backup-agent')->name('agent');
+        Route::post('/revoke', [\App\Modules\SystemAdmin\Http\Controllers\OwnBackupController::class, 'revoke'])->name('revoke');
+    });
+
     Route::get('/control-panel', [ControlPanelController::class, 'edit'])->name('control-panel');
     Route::put('/control-panel', [ControlPanelController::class, 'update'])->name('control-panel.update');
     // ⭐ জরুরি সেটিংয়ের বদলে দ্বিতীয় হাত (কন্ট্রোল প্যানেলের পরিকল্পনা, দফা ৭ — অনুমোদন, বাকির সীমা আর বেতনের সেটিং বদলালে দ্বিতীয় সই; [[SignedSettings]])
@@ -537,3 +547,7 @@ Route::middleware('auth')->prefix('import')->name('import.')->group(function () 
     Route::post('/check', [ImportController::class, 'check'])->name('check');
     Route::post('/', [ImportController::class, 'store'])->name('store');
 });
+
+// ⭐ কম্পিউটারের ঘণ্টার ব্যাকআপ — লগইন নেই, পাহারা সই-করা লিংক আর লিংকের `v` ([[OwnBackupController::pull()]]); ঘণ্টায় একবার যথেষ্ট
+Route::get('/system/own-backup/pull/{company}', [\App\Modules\SystemAdmin\Http\Controllers\OwnBackupController::class, 'pull'])
+    ->middleware(['signed', 'throttle:6,1,own-backup-pull'])->name('own_backup.pull');

@@ -110,6 +110,8 @@ final class StatusNotices
 
                 $backupNotice = $this->backupNotice(),
                 $backupNotice === null ? $this->mirrorNotice() : null,
+                // ⭐ গ্রাহকের নিজের ব্যাকআপ — ২৪ ঘণ্টায় না নিলে কেবল তাঁদের মালিক/অ্যাডমিনকে (মালিক, ২১ ডিসেম্বর ২০২৬)
+                $this->ownBackupNotice(),
                 $this->approvalNotice(),
                 $this->draftNotice(),
                 $this->transferNotice(),
@@ -760,5 +762,32 @@ final class StatusNotices
         }
 
         return (bool) $user?->can('backup.view');
+    }
+
+    /**
+     * ⭐ "গতকাল থেকে ব্যাকআপ নেওয়া হয়নি — এখনই নিন" — প্ল্যাটফর্মের গ্রাহক কোম্পানির (Managio) মালিক/অ্যাডমিন; আমাদের সার্ভারের
+     *   ব্যাকআপের কথা নয় ([[seesServerBackups()]]), তাঁদের নিজের কাছে রাখা কপির কথা ([[\App\Modules\SystemAdmin\Services\OwnBackup]])।
+     *
+     * @return array{text: string, url: ?string, tone: string}|null
+     */
+    private function ownBackupNotice(): ?array
+    {
+        $user = auth()->user();
+
+        if (! \App\Core\Platform\PlatformRole::enabled() || \App\Core\Platform\PlatformRole::of($user) !== null
+            || ! $user?->can('system_admin.settings.manage') || ! \Illuminate\Support\Facades\Route::has('system_admin.own_backup.index')) {
+            return null;
+        }
+
+        $last = app(\App\Modules\SystemAdmin\Services\OwnBackup::class)->lastTaken();
+        if ($last !== null && $last->gt(now()->subDay())) {
+            return null;
+        }
+
+        return [
+            'text' => __('system_admin::own_backup.remind'),
+            'url' => route('system_admin.own_backup.index'),
+            'tone' => 'warning',
+        ];
     }
 }

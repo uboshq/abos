@@ -185,6 +185,9 @@ return [
         'settings' => [
             ['label' => 'core.import.title', 'route' => 'system_admin.import.index', 'section' => 'data',
                 'permission' => 'system_admin.import.manage'],
+            // ⭐ আমার ব্যাকআপ — নিজের কোম্পানির ডেটা (মালিক, ২১ ডিসেম্বর ২০২৬)
+            ['label' => 'system_admin::own_backup.title', 'route' => 'system_admin.own_backup.index', 'section' => 'data',
+                'permission' => 'system_admin.settings.manage'],
             /*
              * ⭐ সারিটা বারে, সেটিংসের ভাঁজে নয় — ২৪ সেপ্টেম্বর ২০২৬।
              *
@@ -631,6 +634,9 @@ return [
             ],
         ], PrintProfile::TARGETS)),
 
+        // ⭐ গ্রাহকের নিজের ব্যাকআপ — শেষ কবে নেওয়া, আর কম্পিউটারের লিংকের সংস্করণ ([[OwnBackup]]); json, তাই নিয়ন্ত্রণ প্যানেলে আসে না
+        ['key' => 'backup.own_last_at', 'label' => 'system_admin::own_backup.title', 'type' => 'json', 'default' => null, 'group' => 'print_paper'],
+        ['key' => 'backup.own_agent', 'label' => 'system_admin::own_backup.title', 'type' => 'json', 'default' => null, 'group' => 'print_paper'],
         // ⭐ তালিকার লুকানো কলাম, পর্দা ধরে — কোম্পানির স্থায়ী পছন্দ ([[ListColumns]], মালিক, ২০ ডিসেম্বর ২০২৬); json, তাই নিয়ন্ত্রণ প্যানেলে আসে না
         [
             'key' => 'list.hidden_columns',
