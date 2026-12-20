@@ -237,7 +237,7 @@ searchAsYouType()
 
 // ⭐ তালিকার খোঁজা, সাজানো, পাতা বদল — কেবল তালিকার অংশ বদলায়, পুরো পাতা নয় (মালিক, ২৩ নভেম্বর ২০২৬; [[list-swap.js]])।
 // ⓘ নতুন টেবিলে "ABOS"-এর বাছাইয়ের ঘর আবার বসে ([[pickColumns]])
-listSwap(document, { searched, after: () => pickColumns() })
+listSwap(document, { searched, after: () => { pickColumns(); bulkBars() } })
 
 /*
  * Columns মেনু — টিক-না-দেওয়া কলামগুলো `?hide=`-এ।
