@@ -53,38 +53,54 @@
         <pagebreak />
     @endif
     @if (($code ?? 'barcode') === 'qr')
-        {{-- ⭐ QR (মালিক, ২০ ডিসেম্বর ২০২৬): বাঁয়ে বর্গ — স্টিকারের উচ্চতা আর প্রস্থের ৪২% যেটা ছোট (৩৮×২৫-এ ~১৬mm), ঘর পূর্ণ ডটে;
-             ভেতরে কেবল নম্বর ([[Barcode::qr()]]); ডানে দোকান · নাম · দাম · নম্বর --}}
+        {{-- ⭐ QR — মালিকের নমুনা (২০ ডিসেম্বর ২০২৬): উপরে দোকানের নাম পুরো চওড়ায় বড় ও মোটা · মাঝে বাঁয়ে যত বড় সম্ভব QR, ডানে রং → দাম → নম্বর
+             (বড়, স্পষ্ট) · নিচে পণ্যের নাম ও মডেল পুরো চওড়ায়, এক লাইনে না ধরলে দুই লাইনে, দরকারে হরফ ছোট — কিছুই কাটা নয় --}}
         @php
-            $qrSide = min($sh - 2 * $paper->margin, ($sw - 2 * $paper->margin) * 0.42);
-            $textWidth = $sw - 2 * $paper->margin - $qrSide - 1;
-            $nameFit = max(8, (int) ($textWidth / (($paper->fontSize + 1.5) * 0.2)) * 2);
+            $inner = $sw - 2 * $paper->margin;
+            $mm = 0.3528;
+            $showShop = ! $small && ($show['shop'] ?? true) && filled($company?->name_en);
+            $shopFit = $showShop
+                ? \App\Core\Support\LabelText::fit(mb_strtoupper(\Illuminate\Support\Str::limit((string) $company->name_en, 40, '')), $inner * 0.97, $paper->fontSize + 5)
+                : null;
+            $shopH = $shopFit ? $shopFit['pt'] * $mm * 1.25 + 0.6 : 0;
+
+            // ⓘ নাম — রং আলাদা লাইনে, তাই নামের পিছে জোড়া রং বাদ ('plain'); এক লাইনে কত অক্ষর ধরে (নামের মাপের একই হিসাব)
+            $colour = trim((string) ($label['colour'] ?? ''));
+            $nameText = (string) (($colour !== '' ? ($label['plain'] ?? null) : null) ?? $label['name']);
+            $namePt = $paper->fontSize + 2;
+            $perLine = fn (float $pt) => max(6, (int) floor($inner / ($pt * 0.19)));
+            $lines = 0;
+            if (! $small && ($show['name'] ?? true) && $nameText !== '') {
+                while ($namePt > 5 && mb_strlen($nameText) > 2 * $perLine($namePt)) {
+                    $namePt -= 0.5;
+                }
+                $lines = mb_strlen($nameText) > $perLine($namePt) ? 2 : 1;
+            }
+            $nameH = $lines * $namePt * $mm * 1.15 + ($lines ? 0.6 : 0);
+
+            $qrSide = max(8, min($sh - 2 * $paper->margin - $shopH - $nameH - 0.6, $inner * 0.45));
+            $textWidth = $inner - $qrSide - 1.5;
+            $codeFit = \App\Core\Support\LabelText::fit((string) $label['payload'], $textWidth * 0.95, $paper->fontSize + 2.5, 4.0, 0.0);
+            $colourFit = $colour !== '' ? \App\Core\Support\LabelText::fit($colour, $textWidth * 0.95, $paper->fontSize + 1.5, 4.0, 0.0) : null;
         @endphp
-        <table class="qr"><tr>
+        @if ($shopFit)
+            <div class="shop" style="font-size: {{ $shopFit['pt'] }}pt; letter-spacing: {{ $shopFit['spacing'] }}mm; text-align: center; font-weight: 900; border-bottom: 0.3mm solid #000; padding-bottom: 0.3mm">{{ $shopFit['text'] }}</div>
+        @endif
+        <table class="qr" style="margin-top: 0.3mm"><tr>
             <td style="width: {{ round($qrSide, 2) }}mm">{!! Barcode::qr($label['payload'], $qrSide) !!}</td>
-            <td class="text">
-                @if (! $small && ($show['shop'] ?? true) && filled($company?->name_en))
-                    {{-- ⭐ দোকানের নাম এক লাইনে — সরু ঘরে মাপ নিজে ছোট হয় (৫pt পর্যন্ত), তারপর অক্ষরের ফাঁক ([[LabelText::fit()]]; মালিক, MRG,
-                         ২০ ডিসেম্বর ২০২৬: "MR. GADGET" / "CITY" দুই লাইনে ভেঙেছিল) --}}
-                    @php
-                        $shopName = mb_strtoupper(\Illuminate\Support\Str::limit((string) $company->name_en, 40, ''));
-                        $shopFit = \App\Core\Support\LabelText::fit($shopName, $textWidth - 1, $paper->fontSize + 2);
-                    @endphp
-                    <div class="shop" style="font-size: {{ $shopFit['pt'] }}pt; letter-spacing: {{ $shopFit['spacing'] }}mm">{{ $shopFit['text'] }}</div>
-                @endif
-                @if (! $small && ($show['name'] ?? true))
-                    <div class="name" style="font-size: {{ $paper->fontSize + 1.5 }}pt">{{ \Illuminate\Support\Str::limit((string) $label['name'], $nameFit) }}</div>
+            <td class="text" style="padding-left: 1.5mm">
+                @if ($colourFit)
+                    <div style="font-weight: bold; font-size: {{ $colourFit['pt'] }}pt; white-space: nowrap; line-height: 1.1">{{ $colourFit['text'] }}</div>
                 @endif
                 @if ($label['price'] !== null && ! $small)
-                    <div class="price">{{ Money::tag($label['price']) }}</div>
+                    <div class="price" style="font-size: {{ $paper->fontSize + 6 }}pt; font-weight: 900">{{ Money::tag($label['price']) }}</div>
                 @endif
-                {{-- ⭐ নম্বর এক লাইনে — ১৫ অঙ্কের IMEI সরু ঘরে ভেঙে পরের লাইনে যেত; ছাঁটা নয় (নম্বরটা পুরোটাই লাগে), তাই ৪pt পর্যন্ত ([[LabelText::fit()]]) --}}
-                @php
-                    $codeFit = \App\Core\Support\LabelText::fit((string) $label['payload'], ($textWidth - 1) * 0.95, max(7, $paper->fontSize + 1.5), 4.0, 0.0);
-                @endphp
-                <div class="code" style="font-size: {{ $codeFit['pt'] }}pt; letter-spacing: {{ $codeFit['spacing'] }}mm; white-space: nowrap">{{ $codeFit['text'] }}</div>
+                <div class="code" style="font-size: {{ $codeFit['pt'] }}pt; letter-spacing: {{ $codeFit['spacing'] }}mm; white-space: nowrap; font-weight: bold">{{ $codeFit['text'] }}</div>
             </td>
         </tr></table>
+        @if ($lines > 0)
+            <div class="name" style="font-size: {{ $namePt }}pt; text-align: left; border-top: 0.25mm solid #000; padding-top: 0.3mm; line-height: 1.15">{{ $nameText }}</div>
+        @endif
     @else
     <div class="sticker">
         {{-- ⓘ নাম এক লাইনে ধরে এমন করে ছাঁটা (৪০mm-এর বেশি উঁচু স্টিকারে দুই লাইন) — উপচালে স্টিকার পরের পাতায় গড়াত --}}
