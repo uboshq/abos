@@ -85,8 +85,22 @@
             $nameH = $lines * $namePt * 0.3528 * 1.12 + ($lines ? 0.5 : 0);
             $qrSide = max(8, min($sh - 2 * $paper->margin - $shopH - $nameH - 0.6, $inner * 0.48));
             $textWidth = $inner - $qrSide - 1.5;
-            $codeFit = \App\Core\Support\LabelText::fit((string) $label['payload'], $textWidth * 0.95, round(7.5 * $k, 1), 4.0, 0.0);
-            $colourFit = $colour !== '' ? \App\Core\Support\LabelText::fit($colour, $textWidth * 0.95, round(6.5 * $k, 1), 4.0, 0.0) : null;
+
+            // ⓘ ডানের লেখা (রং · দাম · নম্বর) QR-এর উচ্চতায় না ধরলে নিচের নাম পরের স্টিকারে গড়াত — তখন তিনটাই এক অনুপাতে ছোট
+            $avail = max(8, $sh - 2 * $paper->margin - $shopH - $nameH - 0.6);
+            $pricePt = round(14 * $k, 1);
+            $codePt0 = round(7.5 * $k, 1);
+            $colourPt0 = round(6.5 * $k, 1);
+            $hasColour = trim((string) ($label['colour'] ?? '')) !== '';
+            $textH = (($hasColour ? $colourPt0 * 1.3 : 0) + $pricePt * 1.25 + $codePt0 * 1.35) * 0.3528;
+            if ($textH > $avail) {
+                $f = $avail / $textH;
+                $pricePt = round($pricePt * $f, 1);
+                $codePt0 = round($codePt0 * $f, 1);
+                $colourPt0 = round($colourPt0 * $f, 1);
+            }
+            $codeFit = \App\Core\Support\LabelText::fit((string) $label['payload'], $textWidth * 0.95, $codePt0, 4.0, 0.0);
+            $colourFit = $colour !== '' ? \App\Core\Support\LabelText::fit($colour, $textWidth * 0.95, $colourPt0, 4.0, 0.0) : null;
         @endphp
         {{-- ⓘ দাগ দুটো ০.৫mm — ০.২/০.২৫mm থার্মালে (২০৩ dpi, ডট ০.১২৫mm) ভাঙা আসত (মালিক, ২০ ডিসেম্বর ২০২৬) --}}
         @if ($shopFit)
@@ -99,7 +113,7 @@
                     <div style="font-weight: bold; font-size: {{ $colourFit['pt'] }}pt; white-space: nowrap; line-height: 1.15">{{ $colourFit['text'] }}</div>
                 @endif
                 @if ($label['price'] !== null && ! $small)
-                    <div style="font-weight: bold; font-size: {{ round(14 * $k, 1) }}pt; line-height: 1.05; white-space: nowrap">{{ Money::tag($label['price']) }}</div>
+                    <div style="font-weight: bold; font-size: {{ $pricePt }}pt; line-height: 1.05; white-space: nowrap">{{ Money::tag($label['price']) }}</div>
                 @endif
                 <div style="font-size: {{ $codeFit['pt'] }}pt; letter-spacing: {{ $codeFit['spacing'] }}mm; white-space: nowrap; font-weight: bold; line-height: 1.2">{{ $codeFit['text'] }}</div>
             </td>
