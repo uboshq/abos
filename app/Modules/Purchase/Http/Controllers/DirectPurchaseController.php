@@ -792,7 +792,7 @@ class DirectPurchaseController extends Controller implements HasMiddleware
     }
 
     /** নগদ ও ব্যাংক — টাকাটা কোথা থেকে গেল। */
-    private function moneyAccounts()
+    public function moneyAccounts()
     {
         /*
          * ⛔ এখানে `postable()` ছিল, আর তাতে তালিকাটা **সবসময় খালি** — ১৯ সেপ্টেম্বর ২০২৬।

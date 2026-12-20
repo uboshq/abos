@@ -29,4 +29,10 @@ Route::prefix('v1/purchase')
         Route::get('/purchases', [PurchaseApiController::class, 'purchases'])->name('purchase.index');
         Route::get('/purchases/{kind}/{id}', [PurchaseApiController::class, 'purchase'])
             ->where('kind', 'bill|receipt')->whereUuid('id')->name('purchase.show');
+
+        // ⭐ ফোনের কেনার কাউন্টার — ওয়েবের দোকান-কাউন্টারের একই দুই চাবি আর একই সেবা ([[PurchaseCounterApiController]]; ২০ ডিসেম্বর ২০২৬)
+        Route::get('/counter/setup', [\App\Modules\Purchase\Http\Controllers\PurchaseCounterApiController::class, 'setup'])
+            ->middleware(['can:pos.purchase', 'can:purchase.bill.create'])->name('counter.setup');
+        Route::post('/counter', [\App\Modules\Purchase\Http\Controllers\PurchaseCounterApiController::class, 'store'])
+            ->middleware(['can:pos.purchase', 'can:purchase.bill.create', \App\Http\Middleware\RemembersAPhoneWrite::class])->name('counter.store');
     });
