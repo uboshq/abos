@@ -30,7 +30,8 @@ return [
     'version' => '0.1.0',
 
     /* ⓘ বিক্রির ভেতরে বসবে; মেনু খালি থাকায় এখন সাইডবারে কিছু আঁকা হয় না। */
-    'nav' => ['section' => 'business', 'order' => 5, 'under' => 'sales'],
+    // ⭐ নিজের মডিউল, বিক্রয়ের ঠিক পরে — বিক্রয়ের ভেতরে থাকায় খুঁজে পাওয়া যেত না (মালিক, ২১ ডিসেম্বর ২০২৬: "CRM-টাও পাইলাম না")
+    'nav' => ['section' => 'business', 'order' => 25],
 
     'depends_on' => ['customer', 'sales', 'promotion', 'master_data', 'inventory'],
 
