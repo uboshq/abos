@@ -119,6 +119,12 @@ final class OwnBackup
             foreach (self::SKIP_COLUMNS as $c) {
                 unset($row[$c]);
             }
+            // ⛔ নামে গোপন শোনায় এমন সব ঘর — দুই-ধাপ লগইনের চাবি (mfa_secret), রিকভারি কোড, মেইল-বদলের টোকেন … (ডেমোতে ধরা পড়ল)
+            foreach (array_keys($row) as $c) {
+                if (preg_match('/password|secret|token|recovery|pin_hash|api_key|private_key/i', (string) $c) === 1) {
+                    unset($row[$c]);
+                }
+            }
             fwrite($fh, json_encode($row, JSON_UNESCAPED_UNICODE)."\n");
             $n++;
         }
