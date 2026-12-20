@@ -42,7 +42,18 @@ final class PriceChangeController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $papers = PriceChange::query()->with(['requester', 'approval'])->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        // ⭐ ছাঁকনি — অবস্থা, তারিখ থেকে–পর্যন্ত, নম্বর/কারণ খোঁজা (মালিক, ২১ ডিসেম্বর ২০২৬: "যেখানে যা যা ফিল্টার করার দরকার")
+        $state = in_array($request->query('state'), [PriceChange::PENDING, PriceChange::APPLIED, PriceChange::PARTLY, PriceChange::REJECTED, PriceChange::CANCELLED], true)
+            ? (string) $request->query('state') : '';
+        $from = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('from')) === 1 ? (string) $request->query('from') : '';
+        $to = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('to')) === 1 ? (string) $request->query('to') : '';
+        $q = trim((string) $request->query('q', ''));
+        $papers = PriceChange::query()->with(['requester', 'approval'])
+            ->when($state !== '', fn ($w) => $w->where('status', $state))
+            ->when($from !== '', fn ($w) => $w->whereDate('created_at', '>=', $from))
+            ->when($to !== '', fn ($w) => $w->whereDate('created_at', '<=', $to))
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('document_no', 'like', '%'.$q.'%')->orWhere('reason', 'like', '%'.$q.'%')))
+            ->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
         $waiting = PriceChange::query()->where('status', PriceChange::PENDING)->with('approval')->latest('id')->get()
             ->filter(fn (PriceChange $p) => $p->shownStatus() === PriceChange::PENDING);
         $sent = $request->session()->get('price_change_sent');
@@ -50,6 +61,7 @@ final class PriceChangeController extends Controller implements HasMiddleware
         return view('sales::price_change.index', [
             'menu' => $this->menu->forUser($request->user()),
             'papers' => $papers,
+            'filter' => ['state' => $state, 'from' => $from, 'to' => $to, 'q' => $q],
             'waitingCount' => $waiting->count(),
             'sent' => $sent === null ? null : PriceChange::query()->find((int) $sent),
             'signer' => $this->changes->signer(),

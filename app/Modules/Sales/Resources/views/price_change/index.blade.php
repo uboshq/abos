@@ -44,6 +44,19 @@
                     <span class="tag t-a">{{ $t('n_waiting', ['n' => $waitingCount]) }}</span>
                 @endif
             </div>
+            {{-- ⭐ ছাঁকনি — অবস্থা, তারিখ, খোঁজা (মালিক, ২১ ডিসেম্বর ২০২৬) --}}
+            <form method="GET" class="fbar2" data-price-change-filter>
+                <input type="search" name="q" value="{{ $filter['q'] ?? '' }}" placeholder="{{ $t('filter_find') }}" aria-label="{{ $t('filter_find') }}">
+                <select name="state" aria-label="{{ $t('filter_state') }}">
+                    <option value="">{{ $t('filter_all') }}</option>
+                    @foreach (['pending', 'applied', 'partly', 'rejected', 'cancelled'] as $st)
+                        <option value="{{ $st }}" @selected(($filter['state'] ?? '') === $st)>{{ $st === 'partly' ? $t('filter_partly') : $t('state_'.$st) }}</option>
+                    @endforeach
+                </select>
+                <input type="date" name="from" value="{{ $filter['from'] ?? '' }}" aria-label="{{ $t('filter_from') }}">
+                <input type="date" name="to" value="{{ $filter['to'] ?? '' }}" aria-label="{{ $t('filter_to') }}">
+                <button type="submit" class="btn">{{ $t('filter_show') }}</button>
+            </form>
             <div class="tw">
                 <table class="ui-lines grid num">
                     <thead>
