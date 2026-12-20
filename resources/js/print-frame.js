@@ -11,6 +11,8 @@
  * ⓘ পুরোপুরি এক চাপে (ডায়ালগ ছাড়া) ছাপতে কাউন্টারের Chrome `--kiosk-printing` দিয়ে চালু করতে হয় — ওটা ব্রাউজারের নিয়ম।
  */
 
+import { formUrl } from './list-swap.js'
+
 const FRAME = 'iframe[data-print-frame]'
 
 /** এই লিংকটা কি ছাপার — নতুন ট্যাবে খোলে, আর ঠিকানা বা চিহ্ন বলে ছাপা */
@@ -83,5 +85,32 @@ export function listenForPrintLinks (root = document) {
 
         event.preventDefault()
         printInFrame(a.href, a.ownerDocument)
+    })
+}
+
+/** এই জমাটা কি ছাপা — নতুন ট্যাবের GET ফর্ম, ঠিকানায় `/print`; PDF নামানো নয় */
+export function isPrintSubmit (form, submitter = null) {
+    if (!form || (form.getAttribute('target') || '') !== '_blank') return false
+    if ((form.getAttribute('method') || 'get').toLowerCase() !== 'get' || form.hasAttribute('data-no-print-frame')) return false
+    const words = `${submitter?.getAttribute?.('name') || ''} ${submitter?.getAttribute?.('value') || ''} ${submitter?.textContent || ''}`.toLowerCase()
+    if (/download|pdf|excel|csv/.test(words)) return false
+
+    try {
+        const url = new URL(form.getAttribute('action') || '', form.ownerDocument.defaultView.location.href)
+
+        return url.origin === form.ownerDocument.defaultView.location.origin && /\/print(\/|$)/.test(url.pathname)
+    } catch {
+        return false
+    }
+}
+
+/** ③ ছাপার মেনু (A4 · A5 · ৮০mm …) — নতুন ট্যাবের ফর্ম, এখন এই পাতাতেই */
+export function listenForPrintForms (root = document) {
+    root.addEventListener('submit', (event) => {
+        const form = event.target
+        if (event.defaultPrevented || !isPrintSubmit(form, event.submitter ?? null)) return
+
+        event.preventDefault()
+        printInFrame(formUrl(form, event.submitter ?? null), form.ownerDocument)
     })
 }

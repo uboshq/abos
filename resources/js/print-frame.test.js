@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest'
-import { handPrintToFrame, isPrintLink, listenForPrintLinks } from './print-frame.js'
+import { handPrintToFrame, isPrintLink, isPrintSubmit, listenForPrintLinks } from './print-frame.js'
 
 /*
  * ⭐ ছাপা এই পাতাতেই, নতুন ট্যাব নয় (মালিক, ২১ ডিসেম্বর ২০২৬; [[print-frame.js]])।
@@ -62,5 +62,28 @@ describe('ছাপা এই পাতাতেই', () => {
 
         expect(handPrintToFrame(document)).toBeNull()
         expect(document.querySelector('iframe[data-print-frame]')).toBeNull()
+    })
+})
+
+describe('ছাপার মেনুর ফর্ম', () => {
+    const form = (attrs, button) => {
+        document.body.innerHTML = `<form id="f" ${attrs}>${button}</form>`
+
+        return [document.getElementById('f'), document.querySelector('#f button')]
+    }
+
+    it('নতুন ট্যাবের GET /print ফর্ম, A4 বোতাম — ছাপা', () => {
+        const [f, b] = form('method="GET" action="/sales/print/invoice/13" target="_blank"', '<button name="paper" value="a4">A4</button>')
+        expect(isPrintSubmit(f, b)).toBe(true)
+    })
+
+    it('PDF নামানোর বোতাম — না (ফাইল নামে)', () => {
+        const [f, b] = form('method="GET" action="/sales/print/invoice/13" target="_blank"', '<button name="download" value="1">Download PDF</button>')
+        expect(isPrintSubmit(f, b)).toBe(false)
+    })
+
+    it('POST বা একই ট্যাবের ফর্ম — না', () => {
+        expect(isPrintSubmit(form('method="POST" action="/sales/print/invoice/13" target="_blank"', '<button>x</button>')[0])).toBe(false)
+        expect(isPrintSubmit(form('method="GET" action="/sales/print/invoice/13"', '<button>x</button>')[0])).toBe(false)
     })
 })

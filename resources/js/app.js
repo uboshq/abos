@@ -70,7 +70,7 @@ import { guardAllBranchesView } from './all-branches-view.js'
 import { pageSkeleton } from './page-skeleton.js'
 import { initClearFixedError } from './clear-fixed-error.js'
 import { installCounterMode } from './counter-mode.js'
-import { handPrintToFrame, listenForPrintLinks } from './print-frame.js'
+import { handPrintToFrame, listenForPrintForms, listenForPrintLinks } from './print-frame.js'
 
 /*
  * Alpine শুধু ছোট UI ইন্টারঅ্যাকশনে — ড্রপডাউন, পাসওয়ার্ড দেখানো, ট্যাব
@@ -281,6 +281,7 @@ watchMatchTotals()
 // ⭐ ২১ ডিসেম্বর ২০২৬: নতুন ট্যাব নয় — ছাপা এই পাতাতেই, আড়ালের ফ্রেমে (মালিক; [[print-frame.js]]); সব ছাপার লিংকও
 handPrintToFrame()
 listenForPrintLinks()
+listenForPrintForms()
 
 // ⭐ "ABOS" রূপে টাকার পাতার মাথা টুলবারের এক সারিতে — Alpine-এর আগে, তাই সরানো বোতামগুলো নতুন জায়গাতেই জাগে ([[abos-list-head.js]])
 mergeMoneyHead()
