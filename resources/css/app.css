@@ -3813,3 +3813,21 @@ main#main section[data-sales-target] :is(h2, h3, p, span, b, strong, small, div,
 /* ⭐ চেহারার "নিজের রং" — গোলের রং বাছা রঙেই ([[accent-ramp.js]] --custom-accent); বাক্স আর ফিতে নামের রঙের ঘরের [data-picker-*] */
 [data-accent-custom-dot] { background: var(--custom-accent, rgb(var(--accent-500))); }
 [data-accent-custom] [data-picker-sv] { max-width: 28rem; }
+
+/* ════ ⭐ তালিকার সারি — পালা-রং স্পষ্ট, মাউসের সারি গাঢ় (মালিক, ২০ ডিসেম্বর ২০২৬: "হালকা কালারটা একদম হালকা … সাদাও বোঝা যায় না
+   … মাউসটা যেটার উপরে রাখা হবে এটা একদম কড়া")। সব রূপে (navy · rose · blue · glass …) একই নিয়ম, তাই রূপের ফাইলের পরে, !important।
+   ⓘ কেবল তালিকার টেবিল (`table.ui-list`, পাতার বাক্সের টেবিল) — কাউন্টারের কার্ট, অন্ধকার থিম আর ছাপা ছোঁয়া হয় না। ════ */
+@media screen {
+    :root:not([data-theme='dark']) :is(table.ui-list:not(.as-cards), [data-boxed] table) > tbody > tr:nth-child(even) > td {
+        background: color-mix(in srgb, var(--color-brand-500, #2563eb) 9%, #fff) !important;
+    }
+    :root:not([data-theme='dark']) :is(table.ui-list:not(.as-cards), [data-boxed] table) > tbody > tr:nth-child(odd) > td {
+        background: #fff !important;
+    }
+    :root:not([data-theme='dark']) :is(table.ui-list:not(.as-cards), [data-boxed] table) > tbody > tr:hover > td {
+        background: color-mix(in srgb, var(--color-brand-500, #2563eb) 24%, #fff) !important;
+    }
+    :root:not([data-theme='dark']) :is(table.ui-list:not(.as-cards), [data-boxed] table) > tbody > tr:hover > td:first-child {
+        box-shadow: inset 4px 0 0 var(--color-brand-600, #1d4ed8) !important;
+    }
+}
