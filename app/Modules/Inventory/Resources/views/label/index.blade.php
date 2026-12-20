@@ -158,14 +158,14 @@
                        placeholder="{{ __('inventory::label.search_placeholder') }}"
                        class="h-11 lg:h-8 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 text-sm">
             </label>
-            {{-- বাছাই ▾ — সব বাছুন · সব বাদ · শুধু বাছাগুলো, শ্রেণি/ব্র্যান্ডের মেনুর একই ছাঁচে (মালিক, শেষ রূপ) --}}
+            {{-- বাছাই ▾ — সব বাদ · সব বাছুন · শুধু বাছাগুলো; ⭐ শুরুতে কিছুই বাছা নয় (মালিক, ২০ ডিসেম্বর ২০২৬), শ্রেণি/ব্র্যান্ডের মেনুর একই ছাঁচে (মালিক, শেষ রূপ) --}}
             <details class="relative shrink-0" data-label-select-menu @click.outside="closeMenu" @keydown.escape="closeMenu">
                 <summary class="flex h-11 lg:h-8 cursor-pointer list-none items-center gap-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 hover:bg-(--color-surface-hover)">
                     {{ __('inventory::label.selection') }} <span aria-hidden="true">▾</span>
                 </summary>
                 <div class="absolute start-0 top-full z-30 mt-1 flex w-56 flex-col items-stretch gap-1 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-2 shadow-lg">
-                    <x-ui.button type="button" tone="ghost" @click="selectAll" data-label-all>{{ __('inventory::label.select_all') }}</x-ui.button>
                     <x-ui.button type="button" tone="ghost" @click="selectNone" data-label-none-btn>{{ __('inventory::label.select_none') }}</x-ui.button>
+                    <x-ui.button type="button" tone="ghost" @click="selectAll" data-label-all>{{ __('inventory::label.select_all') }}</x-ui.button>
                     <x-ui.button type="button" tone="ghost" @click="toggleOnly" ::aria-pressed="onlyChosen" data-label-only>{{ __('inventory::label.only_chosen') }}</x-ui.button>
                 </div>
             </details>
@@ -218,7 +218,7 @@
                            data-label-row data-label-piece data-find="{{ mb_strtolower(implode(' · ', array_filter([$row['number'], $piece->serial_no, ...$piece->identifiers->pluck('value')->all(), $product->name(), $product->name_en, $product->code, $brandName, $categoryName, $colour, $place]))) }}"
                            data-category="{{ LabelController::groupOf($product, 'category')[0] }}" data-brand="{{ LabelController::groupOf($product, 'brand')[0] }}"
                            data-name="{{ $colour !== '' ? $product->name().' '.$colour : $product->name() }}" data-code="{{ $row['number'] }}" data-price="{{ $price }}">
-                        <input type="checkbox" name="pieces[]" value="{{ $piece->id }}" class="size-4" checked @change="refresh" data-label-box>
+                        <input type="checkbox" name="pieces[]" value="{{ $piece->id }}" class="size-4" @change="refresh" data-label-box>
 
                         <span class="w-20 shrink-0 truncate font-medium sm:w-32">{{ $product->code }}</span>
                         <span class="min-w-0 flex-1 truncate">{{ $product->name() }}@if ($colour !== '') <span class="text-(--color-ink-muted)">· {{ $colour }}</span>@endif</span>
@@ -240,7 +240,7 @@
                            data-label-row data-find="{{ mb_strtolower(implode(' · ', array_filter([$product->name(), $product->name_en, $product->code, $product->barcode, $brandName, $categoryName]))) }}"
                            data-category="{{ LabelController::groupOf($product, 'category')[0] }}" data-brand="{{ LabelController::groupOf($product, 'brand')[0] }}"
                            data-name="{{ $product->name() }}" data-code="{{ $product->barcode ?: $product->code }}" data-price="{{ $price }}">
-                        <input type="checkbox" name="products[]" value="{{ $product->id }}" class="size-4" @checked($tab === 'stock') @change="refresh" data-label-box>
+                        <input type="checkbox" name="products[]" value="{{ $product->id }}" class="size-4" @change="refresh" data-label-box>
 
                         <span class="w-20 shrink-0 truncate font-medium sm:w-32">{{ $product->code }}</span>
                         <span class="min-w-0 flex-1 truncate">{{ $product->name() }}</span>
