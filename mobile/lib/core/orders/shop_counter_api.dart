@@ -2,13 +2,21 @@ import '../api_client/api_client.dart';
 
 /// ⭐ ফোনের কাউন্টার — সার্ভারের `/sales/pos` (ওয়েবের একই PosService; মালিক, ২০ ডিসেম্বর ২০২৬)।
 class ShopCounterSetup {
-  const ShopCounterSetup({required this.shiftOpen, required this.methods, required this.serialProducts});
+  const ShopCounterSetup({
+    required this.shiftOpen,
+    required this.methods,
+    required this.serialProducts,
+    this.topProducts = const [],
+  });
 
   final bool shiftOpen;
   final List<ShopPayMethod> methods;
 
   /// IMEI/সিরিয়াল লাগে এমন পণ্যের public_id — পরিমাণ যতটা, নম্বরও ততটা।
   final Set<String> serialProducts;
+
+  /// এই শাখার গত ৩০ দিনে বেশি বিক্রির পণ্য (public_id, বেশি থেকে কম) — কাউন্টারের উপরের ছোট বোতাম।
+  final List<String> topProducts;
 
   factory ShopCounterSetup.fromJson(Map<String, dynamic> j) => ShopCounterSetup(
         shiftOpen: j['shiftOpen'] == true,
@@ -23,6 +31,7 @@ class ShopCounterSetup {
             .where((m) => m.id.isNotEmpty)
             .toList(growable: false),
         serialProducts: ((j['serialProducts'] as List?) ?? const []).map((e) => '$e').toSet(),
+        topProducts: ((j['topProducts'] as List?) ?? const []).map((e) => '$e').toList(growable: false),
       );
 }
 
@@ -39,19 +48,42 @@ class ShopCounterLine {
   ShopCounterLine({required this.productId, required this.name, required this.rate, this.qty = 1, List<String>? serials})
       : serials = serials ?? [];
 
+  /// সারির ছাড় (টাকায়, পুরো সারিতে) — সীমা ছাড়ালে সার্ভারের একই অনুমোদন-পাহারা।
+  double discount = 0;
+
   final String productId;
   final String name;
   double rate;
   double qty;
   final List<String> serials;
 
-  double get amount => rate * qty;
+  double get gross => rate * qty;
+
+  double get amount => gross - discount;
 
   Map<String, dynamic> toJson() => {
         'product': productId,
         'qty': qty,
         'rate': rate,
+        if (discount > 0) 'discount': discount.toStringAsFixed(2),
         if (serials.isNotEmpty) 'serials': serials,
+      };
+}
+
+/// টাকার একটা ভাগ — [method] null = নগদ টাকা (হাতে পাওয়া; মোটের বেশি হলে বাকিটা ফেরত)।
+class ShopPayment {
+  ShopPayment({this.method, required this.amount, this.reference = ''});
+
+  final ShopPayMethod? method;
+  double amount;
+  String reference;
+
+  bool get isCash => method == null;
+
+  Map<String, dynamic> toJson() => {
+        'method': method?.id,
+        'amount': amount.toStringAsFixed(2),
+        if (reference.trim().isNotEmpty) 'reference': reference.trim(),
       };
 }
 
@@ -79,24 +111,20 @@ class ShopCounterApi {
     return ShopCounterSetup.fromJson(r.data ?? const {});
   }
 
-  /// [methodId] null = নগদ। [received] = হাতে পাওয়া টাকা (নগদে মোটের বেশি হলে বাকিটা ফেরত)।
+  /// [payments] — ভাগ করে নেওয়া টাকা (সর্বোচ্চ ৫); খালি = সবটা বাকিতে (নামের গ্রাহক, সার্ভারের ঋণসীমা-পাহারা)।
   Future<ShopCounterBill> sell({
     required List<ShopCounterLine> lines,
     String? customerId,
-    String? methodId,
-    required double received,
-    String? reference,
+    required List<ShopPayment> payments,
   }) async {
     final r = await ApiClient.dio.post<Map<String, dynamic>>('/sales/pos', data: {
       if (customerId != null) 'customer': customerId,
       'lines': [for (final l in lines) l.toJson()],
-      'payments': [
-        {
-          'method': methodId,
-          'amount': received.toStringAsFixed(2),
-          if (reference != null && reference.trim().isNotEmpty) 'reference': reference.trim(),
-        }
-      ],
+      'payments': payments.isEmpty
+          ? [
+              {'method': null, 'amount': '0.00'}
+            ]
+          : [for (final p in payments) p.toJson()],
     });
     return ShopCounterBill.fromJson(r.data ?? const {});
   }

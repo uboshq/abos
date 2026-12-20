@@ -10873,6 +10873,145 @@ class AppL10nEn extends AppL10n {
   String get coBuyFailed => 'The purchase was not saved';
 
   @override
+  String get coCounterSearchHint => 'Name, code or barcode';
+
+  @override
+  String get coCounterScan => 'Scan';
+
+  @override
+  String get coCounterHold => 'Hold';
+
+  @override
+  String coCounterHeld(String count) {
+    return 'Held $count';
+  }
+
+  @override
+  String get coCounterHeldTitle => 'Held bills';
+
+  @override
+  String coCounterHeldRow(String items, String amount) {
+    return '$items items · $amount';
+  }
+
+  @override
+  String get coCounterHeldDone => 'Bill held — pick it up later from \"Held\"';
+
+  @override
+  String get coCounterResumeBusy => 'Finish or hold the current bill first';
+
+  @override
+  String get coCounterInStockOnly => 'In stock only';
+
+  @override
+  String coCounterFound(String count) {
+    return '$count found — tap to add';
+  }
+
+  @override
+  String get coCounterNotFound => 'Nothing found';
+
+  @override
+  String coCounterStockLeft(String qty) {
+    return '$qty in stock';
+  }
+
+  @override
+  String get coCounterNoStock => 'Out of stock';
+
+  @override
+  String coCounterSubtotal(String count) {
+    return 'Subtotal ($count)';
+  }
+
+  @override
+  String get coCounterDiscount => 'Discount';
+
+  @override
+  String get coCounterLineEdit => 'Rate / discount';
+
+  @override
+  String get coCounterLineDiscount => 'Discount (taka, whole line)';
+
+  @override
+  String get coCounterDiscountTooBig =>
+      'Discount cannot be more than the amount';
+
+  @override
+  String get coCounterBillDiscount => 'Discount on the whole bill';
+
+  @override
+  String get coCounterPay => 'Take payment';
+
+  @override
+  String get coCounterToPay => 'To pay';
+
+  @override
+  String get coCounterStillDue => 'Still due';
+
+  @override
+  String get coCounterHowPaid => 'How paid';
+
+  @override
+  String get coCounterOnCredit => 'On credit';
+
+  @override
+  String get coCounterCreditNeedsName => 'Pick a customer to sell on credit';
+
+  @override
+  String coCounterCreditLeft(String amount) {
+    return '$amount goes on credit';
+  }
+
+  @override
+  String get coCounterCashNotes => 'Cash received (tap to set)';
+
+  @override
+  String get coCounterExact => 'Exact';
+
+  @override
+  String get coCounterTypeAmount => 'Type…';
+
+  @override
+  String get coCounterAmount => 'Amount';
+
+  @override
+  String get coCounterAdd => 'Add';
+
+  @override
+  String get coCounterFinish => 'Finish bill';
+
+  @override
+  String coCounterLimit(String amount) {
+    return 'Limit $amount';
+  }
+
+  @override
+  String coCounterReceivedAmount(String amount) {
+    return '$amount received';
+  }
+
+  @override
+  String get coCounterNextCustomer => 'Next customer';
+
+  @override
+  String coCounterRemoved(String name) {
+    return '$name removed';
+  }
+
+  @override
+  String get coCounterUndo => 'Undo';
+
+  @override
+  String get coCounterMaxParts => 'At most 5 payment parts';
+
+  @override
+  String get coCounterChangeTitle => 'Give the customer back';
+
+  @override
+  String get coCounterChangeBig => 'Change';
+
+  @override
   String get collectTitle => 'Receive money';
 
   @override
