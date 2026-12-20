@@ -185,6 +185,9 @@ return [
     'shift_over' => 'Over — a collection somewhere was not written down.',
     'shift_matched' => 'It matches.',
     'shift_bills' => 'Bills this shift',
+    'shift_day' => 'Day',
+    'shift_till' => 'Counter',
+    'shift_all_tills' => 'All counters',
     'shift_today' => 'Closed today',
     /*
      * The one-line keyboard map on the counter — not `pos_keys`, which is the

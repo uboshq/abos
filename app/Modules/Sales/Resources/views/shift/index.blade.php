@@ -143,8 +143,27 @@
         </form>
     @endif
 
+    {{-- ⭐ যেকোনো দিনের বন্ধ শিফট, কাউন্টার ধরে (মালিক, ২১ ডিসেম্বর ২০২৬) --}}
+    <form method="GET" class="mt-6 flex flex-wrap items-end gap-2" data-shift-day>
+        <label class="text-sm">{{ __('sales::message.shift_day') }}
+            <input type="date" name="day" value="{{ $day ?? now()->toDateString() }}" class="mt-1 block rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1">
+        </label>
+        <label class="text-sm">{{ __('sales::message.shift_till') }}
+            <select name="till" class="mt-1 block rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1">
+                <option value="">{{ __('sales::message.shift_all_tills') }}</option>
+                @foreach (($allTills ?? collect()) as $t)
+                    <option value="{{ $t->id }}" @selected(($tillPick ?? null) === (int) $t->id)>{{ $t->name() }}</option>
+                @endforeach
+            </select>
+        </label>
+        <x-ui.button type="submit" tone="secondary">{{ __('core.list_filter.show') }}</x-ui.button>
+    </form>
+    @if ($closed->isEmpty() && (($day ?? now()->toDateString()) !== now()->toDateString() || ($tillPick ?? null) !== null))
+        <p class="mt-3 text-sm text-(--color-ink-muted)">{{ __('core.empty.no_results') }}</p>
+    @endif
+
     @if ($closed->isNotEmpty())
-        <h2 class="mt-6 mb-2 text-sm font-semibold">{{ __('sales::message.shift_today') }}</h2>
+        <h2 class="mt-6 mb-2 text-sm font-semibold">{{ ($day ?? now()->toDateString()) === now()->toDateString() ? __('sales::message.shift_today') : \Illuminate\Support\Carbon::parse($day)->format('d-m-Y') }}</h2>
 
         <div data-boxed class="table-responsive rounded-(--radius-card) border border-(--color-border)
                     bg-(--color-surface-card)">
