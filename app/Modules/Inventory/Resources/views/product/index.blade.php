@@ -197,7 +197,7 @@
     }
 
     // ⭐ ছাঁকনি ডান পাশের প্যানেলে — আগের ঘরগুলো, একই চাবি (মালিক, ২৩ নভেম্বর ২০২৬; [[Facets]])
-    $facetPanel = \App\Core\ListFilter\Facets::panel([
+    $facetPanel = $filters ?? \App\Core\ListFilter\Facets::panel([
         \App\Core\ListFilter\Facets::flag('inactive', __('inventory::action.show_inactive')),
     ]);
 @endphp

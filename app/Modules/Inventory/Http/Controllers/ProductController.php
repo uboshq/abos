@@ -61,9 +61,14 @@ class ProductController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $query = Product::query()->soldInViewedBranch()
+        // ⭐ ছাঁকনি — ব্র্যান্ড, ক্যাটাগরি, সাব-ক্যাটাগরি, দাম, রং … ([[ProductListFilters]], মালিক, ২০ ডিসেম্বর ২০২৬)
+        //   ⓘ "সক্রিয়/নিষ্ক্রিয়" না বাছলে আগের মতো কেবল সক্রিয় (পুরনো `inactive=1` = সব)
+        $base = fn () => Product::query()->soldInViewedBranch()
             ->search($request->query('q'))
-            ->when(! $request->boolean('inactive'), fn ($q) => $q->active())
+            ->when(! $request->filled('status') && ! $request->boolean('inactive'), fn ($q) => $q->active());
+        $filters = \App\Modules\Inventory\Support\ProductListFilters::set($base, (bool) $request->user()?->can('inventory.cost.view'));
+
+        $query = $base()
             /*
              * ব্র্যান্ড ও শ্রেণি তালিকায় দেখানো হয়, তাই এখানেই আনা।
              *
@@ -76,6 +81,7 @@ class ProductController extends Controller implements HasMiddleware
              * ১০১টা। পাতাটা মরত কেবল আসল গ্রাহকের ডেটায় গিয়ে।
              */
             ->with(['unit', 'brandRow', 'categoryRow']);
+        $filters->apply($query, $request);
 
         $sort = $this->applySort($query, $request, $this->sorts());
 
@@ -86,6 +92,7 @@ class ProductController extends Controller implements HasMiddleware
             'products' => $products,
             'q' => $request->query('q'),
             'showInactive' => $request->boolean('inactive'),
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
             'sortOptions' => $this->sortLabels(),
             'sort' => $sort,
             'stock' => $this->stock,
