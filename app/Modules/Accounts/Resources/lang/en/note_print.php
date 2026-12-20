@@ -38,7 +38,7 @@ return [
     'sl' => 'SL',
     'description' => 'Description',
     'qty' => 'Qty',
-    'unit' => 'Unit',
+    'unit' => 'UOM',
     'rate' => 'Rate',
     'value' => 'Value',
     'vat_rate' => 'VAT rate',

@@ -34,7 +34,7 @@ return [
     'col_desc' => 'Description',
     'col_billed' => 'On bill',
     'col_qty' => 'Qty',
-    'col_unit' => 'Unit',
+    'col_unit' => 'UOM',
     'col_rate' => 'Rate',
     'col_amount' => 'Amount',
     'col_vat' => 'VAT',

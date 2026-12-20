@@ -10,7 +10,7 @@ return [
     'title' => 'Packs',
     'note' => 'How much this product holds in a carton, box or dozen — write it as "1 carton = 12 boxes" and the total in pieces shows beside it.',
     'needs_unit' => 'Pick a unit above and save first — a pack needs to know what "1 carton = 24" is 24 of.',
-    'unit' => 'Unit',
+    'unit' => 'UOM',
     'per_qty' => 'How many',
     'per_unit' => 'Of what',
     'in_base' => 'Comes to',

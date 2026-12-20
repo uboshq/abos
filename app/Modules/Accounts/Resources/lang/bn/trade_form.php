@@ -34,7 +34,7 @@ return [
     'col_desc' => 'বিবরণ',
     'col_billed' => 'বিলে ছিল',
     'col_qty' => 'পরিমাণ',
-    'col_unit' => 'একক',
+    'col_unit' => 'UOM',
     'col_rate' => 'দর',
     'col_amount' => 'অঙ্ক',
     'col_vat' => 'ভ্যাট',

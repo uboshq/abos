@@ -66,7 +66,7 @@ return [
     'cats' => 'পণ্যের ভাগ',
     'col_code' => 'কোড',
     'col_product' => 'পণ্য',
-    'col_unit' => 'একক',
+    'col_unit' => 'UOM',
     'col_price' => 'দাম',
     'col_stock' => 'মজুদ',
     'colour_ask_close' => 'বন্ধ',

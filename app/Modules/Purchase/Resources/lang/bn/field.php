@@ -47,7 +47,7 @@ return [
     'status' => 'অবস্থা',
     'order' => 'ক্রয় আদেশ',
     'receipt' => 'চালান',
-    'unit' => 'একক',
+    'unit' => 'UOM',
     'line_no' => 'ক্রম',
     'state' => 'অবস্থা',
 

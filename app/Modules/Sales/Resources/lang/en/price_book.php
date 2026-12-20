@@ -35,7 +35,7 @@ return [
     'saved' => 'The price list was saved.',
     'no_lists' => 'No lists yet.',
     'product' => 'Product',
-    'unit' => 'Unit',
+    'unit' => 'UOM',
     'price' => 'Price',
     'valid_from' => 'From',
     'valid_to' => 'Until',

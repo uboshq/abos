@@ -118,7 +118,7 @@
         ],
         [
             'key' => 'name',
-            'label' => __('inventory::field.product'),
+            'label' => __('inventory::field.product_name'),
             'width' => '18rem',
             'render' => fn ($p) => view('inventory::partials.product-link', [
                 'product' => $p,

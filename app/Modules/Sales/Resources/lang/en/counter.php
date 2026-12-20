@@ -66,7 +66,7 @@ return [
     'cats' => 'Product groups',
     'col_code' => 'Code',
     'col_product' => 'Product',
-    'col_unit' => 'Unit',
+    'col_unit' => 'UOM',
     'col_price' => 'Price',
     'col_stock' => 'Stock',
     'colour_ask_close' => 'Close',

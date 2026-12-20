@@ -11,7 +11,7 @@ return [
     'search' => 'Product name or code',
     'code' => 'Code',
     'product' => 'Product',
-    'unit' => 'Unit',
+    'unit' => 'UOM',
     'cost' => 'Purchase price',
     'price' => 'Selling price',
     'changed' => 'Last changed',

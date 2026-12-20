@@ -56,7 +56,7 @@ return [
     'status' => 'Status',
     'order' => 'Sales order',
     'receipt' => 'Receipt',
-    'unit' => 'Unit',
+    'unit' => 'UOM',
     'line_no' => 'No',
     'state' => 'State',
     'customer' => 'Customer',
@@ -325,7 +325,7 @@ return [
        they are two labels of the same kind. */
     'stock_short' => 'Stock',
     'free_short' => 'Free',
-    'uom' => 'UoM',
+    'uom' => 'UOM',
     /*
      * ⚠️ One word, not two — the owner's instruction (3 Sep 2026):
      * *"Sales Price/Rate — zekono ekta likho, hoy 'rate' noy 'sales price'"*.

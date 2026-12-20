@@ -47,7 +47,7 @@ return [
     'status' => 'Status',
     'order' => 'Purchase order',
     'receipt' => 'Receipt',
-    'unit' => 'Unit',
+    'unit' => 'UOM',
     'line_no' => 'No',
 
     // Payment fields

@@ -38,7 +38,7 @@ return [
     'sl' => 'ক্রম',
     'description' => 'বিবরণ',
     'qty' => 'পরিমাণ',
-    'unit' => 'একক',
+    'unit' => 'UOM',
     'rate' => 'দর',
     'value' => 'মূল্য',
     'vat_rate' => 'মূসক হার',
