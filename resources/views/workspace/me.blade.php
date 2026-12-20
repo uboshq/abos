@@ -326,7 +326,8 @@
                 <section class="{{ $card }}" data-me-recent>
                     <h3 class="mb-3 flex items-center text-[17px] font-bold">
                         {{ $self ? __('profile.my_recent') : __('profile.their_recent') }}
-                        @if ($self && \Illuminate\Support\Facades\Route::has('governance.audit.index') && auth()->user()?->can('governance.audit.view'))
+                        {{-- ⛔ মডিউল বন্ধ (Managio-তে governance বন্ধ) হলে "সব দেখুন" নয় — নইলে ৪০৪ (মালিক, ২০ ডিসেম্বর ২০২৬, Mr Gadget City) --}}
+                        @if ($self && \Illuminate\Support\Facades\Route::has('governance.audit.index') && auth()->user()?->can('governance.audit.view') && ! app(\App\Http\Middleware\RefuseSwitchedOffScreens::class)->refuses('governance.audit.index'))
                             <a href="{{ route('governance.audit.index', ['user' => auth()->id()]) }}" class="ms-auto text-[13px] font-medium text-(--color-ink-muted) hover:text-(--color-brand-700)">{{ __('profile.see_all') }}</a>
                         @endif
                     </h3>
