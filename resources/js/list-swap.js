@@ -110,6 +110,34 @@ export function placeParts (doc, fresh) {
 }
 
 /**
+ * ⭐ অংশ না মিললে পুরো `<main>` — কিন্তু যে ঘরে লেখা চলছে সেটা যেমন আছে তেমন (মালিক, ২০ ডিসেম্বর ২০২৬: "২-৩টা অক্ষর লিখতেই পুরো পাতা
+ *   রিফ্রেশ, আর লেখা নেয় না")। ⓘ খোঁজা শুরু হলে চিপ বা খালি-তালিকার অংশ আসে-যায়, অংশের গুনতি মেলে না — আগে তখন গোটা পাতা খুলত।
+ */
+export function swapMain (doc, fresh) {
+    const now = doc.querySelector('main#main')
+    const next = fresh.querySelector(`${FRAGMENT} main`)
+    if (!now || !next) return false
+
+    const imported = doc.importNode(next, true)
+    const active = doc.activeElement
+    if (active && now.contains(active) && active.getAttribute('name')) {
+        const twin = [...imported.querySelectorAll('[name]')].find((el) => el.getAttribute('name') === active.getAttribute('name') && el.tagName === active.tagName)
+        if (twin) twin.replaceWith(active)
+    }
+    now.replaceChildren(...imported.childNodes)
+
+    const foot = doc.querySelector('[data-look-listfoot]')
+    const totals = fresh.querySelector(`${FRAGMENT} [data-list-foot-totals]`)
+    if (foot && totals) {
+        const hints = foot.querySelector(':scope > [data-look-hints]')
+        ;[...foot.childNodes].filter((n) => n !== hints).forEach((n) => n.remove())
+        ;[...totals.childNodes].forEach((n) => foot.insertBefore(doc.importNode(n, true), hints))
+    }
+
+    return true
+}
+
+/**
  * শোনা শুরু।
  *
  * @param {Document} doc
@@ -148,7 +176,8 @@ export function listSwap (doc = document, options = {}) {
 
             const fresh = new DOMParser().parseFromString(await response.text(), 'text/html')
             if (mine !== controller) return
-            if (!fresh.querySelector(FRAGMENT) || !placeParts(doc, fresh)) return go(url)
+            if (!fresh.querySelector(FRAGMENT)) return go(url)
+            if (!placeParts(doc, fresh) && !swapMain(doc, fresh)) return go(url)
 
             if (push) {
                 if (!started) win.history.replaceState({ ...(win.history.state ?? {}), abosList: true }, '', win.location.href)

@@ -179,13 +179,19 @@ describe('ভুল হলে পুরো পাতা — আগের মত�
         expect(go).toHaveBeenCalledTimes(1)
     })
 
-    it('গড়ন আলাদা (নতুন চিপের সারি) — জোড়াতালি নয়, পুরো পাতা', async () => {
-        respond = ok(FRESH({ extra: '<span data-list-part="chips">x</span>' }))
+    it('⭐ গড়ন আলাদা (নতুন চিপের সারি) — পুরো পাতা নয়: গোটা <main> বদলায়, লেখার ঘর একই থাকে (মালিক, ২০ ডিসেম্বর ২০২৬)', async () => {
+        respond = ok(FRESH({ rows: ['Rahim'], extra: '<input type="search" name="q" value="" data-live-search=""><span data-list-part="chips">x</span>' }))
+        const box = document.getElementById('find')
         search('rah')
+        box.value = 'rahi' // ⓘ উত্তর আসার আগেই আরেকটা অক্ষর — হারাবে না
         await flush()
 
-        expect(go).toHaveBeenCalledTimes(1)
-        expect(cells()).toEqual(['Rahim', 'Karim'])
+        expect(go).not.toHaveBeenCalled()
+        expect(cells()).toEqual(['Rahim'])
+        expect(document.querySelector('[data-list-part="chips"]')).not.toBeNull()
+        expect(document.getElementById('find')).toBe(box)
+        expect(box.value).toBe('rahi')
+        expect(document.querySelector('#new-total')).not.toBeNull()
     })
 })
 
