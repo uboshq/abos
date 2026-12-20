@@ -183,7 +183,9 @@ final class WebInsideApp
             return null;
         }
 
-        $middleware = $route->gatherMiddleware();
+        // ⛔ কেবল নামের মিডলওয়্যার — কোনো রুটে Closure মিডলওয়্যার থাকলে array_intersect সেটাকে লেখায় বদলাতে গিয়ে ভাঙত
+        //   (আদি লাইভ, ২০ ডিসেম্বর ২০২৬: মালিকের ফোনে /me 500, "Object of class Closure could not be converted to string")
+        $middleware = array_values(array_filter($route->gatherMiddleware(), 'is_string'));
         $name = (string) $route->getName();
 
         if (! in_array('web', $middleware, true) || array_intersect(['auth', 'auth:web'], $middleware) === [] || $name === '') {
