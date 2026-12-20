@@ -9,6 +9,9 @@ use App\Modules\Inventory\Models\Product;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\Accounts\Models\CashCount;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\DocumentStatus;
+use App\Modules\Sales\Models\SalesInvoiceLine;
 use App\Modules\Sales\Services\CounterDesk;
 use App\Modules\Sales\Services\PosService;
 use App\Modules\Sales\Services\ShiftService;
@@ -106,7 +109,38 @@ final class PosApiController extends Controller
                     'needsReference' => (bool) $m->needs_reference,
                 ])->values(),
             'serialProducts' => Product::query()->where('track_serial', true)->pluck('public_id')->map(fn ($id) => (string) $id)->values(),
+            'topProducts' => $this->topProducts(),
         ]);
+    }
+
+    /**
+     * ⭐ বেশি বিক্রির পণ্য — ফোনের কাউন্টারের উপরের ছোট বোতাম (মালিক, ২০ ডিসেম্বর ২০২৬, নমুনা ২)।
+     *
+     * <p>এই শাখার গত ৩০ দিনের পাকা বিলে পরিমাণে সবচেয়ে বেশি ৮টা; ⓘ কেবল public_id — দাম, নাম ফোনের নিজের পণ্য-খাতা থেকে।
+     *
+     * @return list<string>
+     */
+    private function topProducts(): array
+    {
+        $ids = SalesInvoiceLine::query()
+            ->whereNotNull('product_id')
+            ->whereHas('invoice', fn ($q) => $q
+                ->where('branch_id', CompanyContext::branchId())
+                ->whereIn('status', DocumentStatus::POSTED)
+                ->where('trx_date', '>=', now()->subDays(30)->toDateString()))
+            ->groupBy('product_id')
+            ->orderByRaw('SUM(qty) DESC')
+            ->limit(8)
+            ->pluck('product_id')
+            ->all();
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $public = Product::query()->whereIn('id', $ids)->pluck('public_id', 'id');
+
+        return array_values(array_filter(array_map(fn ($id) => isset($public[$id]) ? (string) $public[$id] : null, $ids)));
     }
 
     public function store(Request $request): JsonResponse
