@@ -50,8 +50,8 @@
             <form method="POST" action="{{ route('beauty.linen.move') }}" class="flex flex-wrap items-end gap-2">
                 @csrf
                 <input type="hidden" name="branch_id" value="{{ $branch }}">
-                <x-ui.select name="item_id" :label="__('beauty::linen.f.item')" :options="$active->pluck('name', 'id')->all()" :selected="old('item_id', request('item'))" required />
-                <x-ui.select name="kind" :label="__('beauty::linen.f.kind')" :selected="old('kind', request('kind', 'use'))" required
+                <x-ui.select name="item_id" :label="__('beauty::linen.f.item')" :options="$active->pluck('name', 'id')->all()" :selected="old('item_id', is_scalar(request('item')) ? request('item') : null)" required />
+                <x-ui.select name="kind" :label="__('beauty::linen.f.kind')" :selected="old('kind', is_string(request('kind')) ? request('kind') : 'use')" required
                     :options="collect(array_keys(\App\Modules\Beauty\Linen\LinenBook::EFFECT))->mapWithKeys(fn ($k) => [$k => __('beauty::linen.kinds.'.$k)])->all()" />
                 <x-ui.field type="number" name="qty" min="1" max="10000" required :value="old('qty')" class="w-28" :label="__('beauty::linen.f.qty')" />
                 <x-ui.field name="note" maxlength="200" :value="old('note')" :label="__('beauty::linen.f.note')" />
