@@ -3825,9 +3825,10 @@ main#main section[data-sales-target] :is(h2, h3, p, span, b, strong, small, div,
         background: #fff !important;
     }
     :root:not([data-theme='dark']) :is(table.ui-list:not(.as-cards), [data-boxed] table) > tbody > tr:hover > td {
-        background: color-mix(in srgb, var(--color-brand-500, #2563eb) 24%, #fff) !important;
+        /* ⓘ মাউসের সারি অন্য রঙে — হলুদ-কমলা, পালা-রঙের সাথে গুলায় না */
+        background: #ffe9a8 !important;
     }
     :root:not([data-theme='dark']) :is(table.ui-list:not(.as-cards), [data-boxed] table) > tbody > tr:hover > td:first-child {
-        box-shadow: inset 4px 0 0 var(--color-brand-600, #1d4ed8) !important;
+        box-shadow: inset 5px 0 0 #f59e0b !important;
     }
 }
