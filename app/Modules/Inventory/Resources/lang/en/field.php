@@ -21,6 +21,8 @@ return [
     'name_en' => 'Name (English)',
     'name_bn' => 'Name (Bangla)',
     'barcode' => 'Barcode',
+    'colour' => 'Colour',
+    'colour_hint' => 'Like Black, Blue — printed on the label. Leave empty if none.',
     'weight_grams' => 'Weight (grams)',
     'brand' => 'Brand',
     'category' => 'Category',

@@ -36,6 +36,8 @@ return [
     'name_en' => 'নাম (ইংরেজি)',
     'name_bn' => 'নাম (বাংলা)',
     'barcode' => 'বারকোড',
+    'colour' => 'রং',
+    'colour_hint' => 'যেমন Black, Blue — লেবেলে ছাপা হয়। না থাকলে খালি রাখুন।',
     'weight_grams' => 'ওজন (গ্রাম)',
     'brand' => 'ব্র্যান্ড',
     'category' => 'শ্রেণি',

@@ -64,6 +64,8 @@ final class PriceUpdateImporter implements ImportNeedsKeys, PrefillsItsTemplate,
             'sale_price' => ['label' => 'inventory::field.sale_price', 'required' => false],
             'wholesale_price' => ['label' => 'inventory::field.wholesale_price', 'required' => false],
             'purchase_price' => ['label' => 'inventory::price_file.purchase_next', 'required' => false],
+            // ⭐ রং — লেবেলে আসে; খালি রাখলে বদলায় না (মালিক, ২০ ডিসেম্বর ২০২৬). ⓘ শেষে — আগের ফাইলের ঘরগুলো সরে না
+            'colour' => ['label' => 'inventory::field.colour', 'required' => false],
         ];
     }
 
@@ -102,6 +104,7 @@ final class PriceUpdateImporter implements ImportNeedsKeys, PrefillsItsTemplate,
                 'sale_price' => self::plain($product->sale_price),
                 'wholesale_price' => self::plain($product->wholesale_price),
                 'purchase_price' => $showCost ? self::plain($product->purchase_price) : '',
+                'colour' => (string) ($product->variant_label ?? ''),
             ];
         }
     }
@@ -161,8 +164,11 @@ final class PriceUpdateImporter implements ImportNeedsKeys, PrefillsItsTemplate,
 
         $changes = [];
         foreach ($this->changes($product, $row) as $column => [$old, $new]) {
+            $text = $column === 'colour';
             $changes[] = __('inventory::price_file.change', [
-                'what' => __(self::columns()[$column]['label']), 'old' => $old === null ? '-' : self::plain($old), 'new' => self::plain($new),
+                'what' => __(self::columns()[$column]['label']),
+                'old' => $old === null || $old === '' ? '-' : ($text ? $old : self::plain($old)),
+                'new' => $text ? $new : self::plain($new),
             ]);
         }
 
@@ -194,6 +200,9 @@ final class PriceUpdateImporter implements ImportNeedsKeys, PrefillsItsTemplate,
         if (isset($changes['purchase_price'])) {
             $product->forceFill(['purchase_price' => $changes['purchase_price'][1]])->save();
         }
+        if (isset($changes['colour'])) {
+            $product->forceFill(['variant_label' => $changes['colour'][1]])->save();
+        }
     }
 
     /**
@@ -216,6 +225,12 @@ final class PriceUpdateImporter implements ImportNeedsKeys, PrefillsItsTemplate,
             if ($old === null || bccomp($old, $new, 4) !== 0) {
                 $out[$column] = [$old, $new];
             }
+        }
+
+        // ⓘ রং — লেখা থাকলে আর আগেরটা থেকে আলাদা হলে (খালি = যেমন আছে)
+        $colour = mb_substr(trim((string) ($row['colour'] ?? '')), 0, 40);
+        if ($colour !== '' && $colour !== trim((string) ($product->variant_label ?? ''))) {
+            $out['colour'] = [(string) ($product->variant_label ?? ''), $colour];
         }
 
         return $out;

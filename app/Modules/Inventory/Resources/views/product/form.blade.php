@@ -81,6 +81,10 @@
                             :value="old('name_bn', $product->name_bn)" />
                 </div>
 
+                {{-- ⭐ রং — লেবেলে, তালিকায়, ছাঁকনিতে আসে; খালি রাখা যায় (মালিক, ২০ ডিসেম্বর ২০২৬) --}}
+                <x-ui.field name="variant_label" :label="__('inventory::field.colour')" maxlength="40"
+                            :value="old('variant_label', $product->variant_label)" :hint="__('inventory::field.colour_hint')" />
+
                 {{-- ⭐ কমার্স গ্যাপ ৬৬ — ওজন (গ্রাম); অনলাইনে ডেলিভারির ওজনের ধাপে লাগে --}}
                 <x-ui.field name="weight_grams" type="number" min="1" max="1000000" step="1" inputmode="numeric" :label="__('inventory::field.weight_grams')"
                             :value="old('weight_grams', $product->weight_grams)" :hint="__('inventory::message.weight_hint')" />

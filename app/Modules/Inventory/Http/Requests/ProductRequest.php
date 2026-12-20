@@ -82,6 +82,8 @@ class ProductRequest extends FormRequest
             'name_en' => ['required', 'string', 'max:191'],
             'name_bn' => ['nullable', 'string', 'max:191'],
             'barcode' => ['nullable', 'string', 'max:64'],
+            // ⭐ রং — সাধারণ পণ্যেরও (লেবেল, তালিকা, ছাঁকনি); রঙের ভ্যারিয়েন্টে এটাই তার রং (মালিক, ২০ ডিসেম্বর ২০২৬)
+            'variant_label' => ['nullable', 'string', 'max:40'],
             // ⭐ কমার্স গ্যাপ ৬৬ — ওজন গ্রামে; খালি = জানা নেই
             'weight_grams' => ['nullable', 'integer', 'min:1', 'max:1000000'],
             /*

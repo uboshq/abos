@@ -424,7 +424,8 @@ class LabelController extends Controller implements HasMiddleware
                 ? \App\Modules\Inventory\Models\SerialNumber::query()->inReach()->inStock()->where('product_id', $product->id)
                     ->orderBy('color')->orderBy('id')->pluck('color')->map(fn ($c) => trim((string) $c))->values()->all()
                 : [];
-            $ownColour = $product->variant_of_id !== null ? trim((string) $product->variant_label) : self::trailingColour($product->name());
+            // ⓘ পণ্যের নিজের রং (ফর্মের "রং" ঘর, বা ভ্যারিয়েন্টের রং), না থাকলে নামের শেষের চেনা রঙের শব্দ
+            $ownColour = filled($product->variant_label) ? trim((string) $product->variant_label) : self::trailingColour($product->name());
 
             for ($copy = 0, $n = $perProduct[$product->id] ?? $copies; $copy < $n; $copy++) {
                 $piece = $ownColour === '' ? ($pieceColours[$copy] ?? '') : '';
