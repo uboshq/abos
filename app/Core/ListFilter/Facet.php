@@ -17,7 +17,8 @@ use Illuminate\Http\Request;
 abstract class Facet
 {
     /** ⓘ শুরুতে অংশটা খোলা কি না — চালু থাকলে সবসময় খোলা */
-    public bool $open = true;
+    // ⭐ ভাগ শুরুতে বন্ধ — চাপলে খোলে; কিছু বাছা থাকলে খোলা ([[FilterSet::sections()]]; মালিক, ২০ ডিসেম্বর ২০২৬)
+    public bool $open = false;
 
     /** ⭐ অংশের রং — প্যানেলের টালি, চালু অংশের দাগ আর চিপ একই রঙে ([[TONES]]; মালিকের অনুমোদিত নমুনা, ১৪ নভেম্বর ২০২৬) */
     public string $tone = 'blue';

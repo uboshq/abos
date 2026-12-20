@@ -139,14 +139,14 @@
     position: fixed;
     inset: 0;
     z-index: 50;
-    background: rgb(17 28 54 / 0.38);
-    backdrop-filter: blur(3px);
+    /* ⭐ পেছনের তালিকা ঝাপসা নয় — টিকের সাথে বদলায়, দেখা যেতে হবে (মালিক, ২০ ডিসেম্বর ২০২৬) */
+    background: transparent;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.2s;
 }
 
-.list-filter-scrim.is-open { opacity: 1; pointer-events: auto; }
+.list-filter-scrim.is-open { opacity: 1; pointer-events: none; }
 
 .list-filter-drawer {
     position: fixed;

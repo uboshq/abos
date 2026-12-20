@@ -30,6 +30,7 @@
      @filter-panel-toggle.window="openPanel"
      @keydown.escape.window="closePanel"
      @keydown.alt.f.window.prevent="openPanel"
+     @if ($report) data-no-live @endif
      data-filter-layout>
 
     {{-- ⭐ রঙিন কার্ড — চাপলেই সেই ছাঁকনি; বসানো কার্ডের চারপাশে উজ্জ্বল দাগ --}}
@@ -50,7 +51,8 @@
         </div>
     @endif
 
-    {{ $slot }}
+    {{-- ⭐ তালিকার অংশ — ছাঁকনিতে টিক দিলেই এটা নতুন করে আসে, পাতা না খুলে ([[filterPanel]] `live`; মালিক, ২০ ডিসেম্বর ২০২৬) --}}
+    <div class="contents" data-filter-results>{{ $slot }}</div>
 
     <div class="list-filter-scrim" :class="open ? 'is-open' : ''" x-on:click="closePanel" aria-hidden="true"></div>
 

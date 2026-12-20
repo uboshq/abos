@@ -1544,6 +1544,8 @@ export function filterPanel () {
         total: null,
         picked: 0,
         asked: 0,
+        liveAsked: 0,
+        liveTimer: null,
         saved: [],
         // ⓘ সাধারণ ঘর, গণনা-করা নয় — CSP-Alpine গণনা-করা ঘরের লেখা পর্দায় নিজে বদলায় না
         showText: '',
@@ -1571,10 +1573,13 @@ export function filterPanel () {
         },
         closePanel () {
             if (! this.open) return
-            for (const [el, was] of this.saved) {
-                if (el.type === 'checkbox' || el.type === 'radio') el.checked = was
-                else if (this.pickerOf(el)) this.setPicker(el, was)
-                else el.value = was
+            // ⓘ তাৎক্ষণিক তালিকায় বাছাই ইতিমধ্যে বসে গেছে — বন্ধ করলে ফেরানো হয় না; কেবল তাৎক্ষণিক নেই এমন পাতায় (রিপোর্ট) আগের মতো ফেরে
+            if (! this.liveOn()) {
+                for (const [el, was] of this.saved) {
+                    if (el.type === 'checkbox' || el.type === 'radio') el.checked = was
+                    else if (this.pickerOf(el)) this.setPicker(el, was)
+                    else el.value = was
+                }
             }
             this.open = false
             this.picked = this.countPicked()
@@ -1607,6 +1612,40 @@ export function filterPanel () {
             this.picked = this.countPicked()
             this.paint()
             this.refresh()
+            this.liveSoon()
+        },
+        /** তাৎক্ষণিক তালিকা চলে কি না — GET ফর্ম, রিপোর্ট নয় */
+        liveOn () {
+            const form = this.form()
+            return Boolean(form) && (form.method || 'get').toLowerCase() === 'get' && ! this.$root.hasAttribute('data-no-live')
+                && Boolean(this.$root.querySelector('[data-filter-results]')) && typeof fetch === 'function' && typeof DOMParser === 'function'
+        },
+        liveSoon () {
+            if (! this.liveOn()) return
+            clearTimeout(this.liveTimer)
+            this.liveTimer = setTimeout(() => this.live(), 400)
+        },
+        /** ⭐ টিকের সাথে তালিকা — একই ঠিকানার পাতা এনে কেবল তালিকার অংশ বদলানো; ঠিকানাও বদলায় (রিফ্রেশে একই থাকে) */
+        async live () {
+            const form = this.form()
+            const params = new URLSearchParams(new FormData(form))
+            params.delete('page')
+            params.delete('_filter_counts')
+            const url = form.action.split('?')[0] + '?' + params.toString()
+            const ticket = ++this.liveAsked
+            try {
+                const response = await fetch(url, { headers: { Accept: 'text/html' }, credentials: 'same-origin' })
+                if (! response.ok || ticket !== this.liveAsked) return
+                const doc = new DOMParser().parseFromString(await response.text(), 'text/html')
+                if (ticket !== this.liveAsked) return
+                const fresh = doc.querySelector('[data-filter-results]')
+                const here = this.$root.querySelector('[data-filter-results]')
+                if (! fresh || ! here) return
+                here.replaceChildren(...Array.from(fresh.childNodes).map((n) => document.importNode(n, true)))
+                window.history.replaceState(window.history.state, '', url)
+            } catch {
+                // ⓘ না এলে আগের তালিকাই থাকে — "দেখাও" চাপলে পুরো পাতা আসে
+            }
         },
         async refresh () {
             const form = this.form()
