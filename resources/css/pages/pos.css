@@ -1433,4 +1433,26 @@ html:root[data-ui='navy'] .pos-top:not([style*='--pos-bar']) .pos-top-r2 { backg
         height: 64px; min-height: 64px; box-shadow: 0 10px 24px rgb(15 23 42 / .35); }
     [data-pos-sale] .pos-pay > .pos-paybtn kbd { display: none; }
     [data-pos-sale] .pos-pay > .pos-paybtn:disabled { opacity: 1; filter: saturate(.35) brightness(1.15); }
+
+    /* ⭐ কার্টের সারি = কার্ড (নমুনা ২, মালিক, ২১ ডিসেম্বর ২০২৬) — টেবিলটা পাশে উপচে দাম কাটা পড়ত। ঘরের ক্রম পাতার:
+       ১ ক্রমিক · ২ নাম · ৩ দর · ৪ পরিমাণ · ৫ মোট · ৬ কাজ। ⓘ লুকানো সারির (x-show) নিজের display:none থাকে — এখানে !important নেই */
+    [data-pos-sale] .pos-bill .pos-scroll { overflow-x: hidden; }
+    [data-pos-sale] table.pos-lines, [data-pos-sale] table.pos-lines > tbody { display: block; width: 100%; }
+    [data-pos-sale] table.pos-lines > thead { display: none; }
+    [data-pos-sale] table.pos-lines > tbody > tr:not(.pos-ribrow) {
+        display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px;
+        margin: 8px 0; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface-card);
+    }
+    [data-pos-sale] table.pos-lines > tbody > tr > td { display: block; padding: 0; border: 0; min-width: 0; background: transparent !important; box-shadow: none !important; }
+    [data-pos-sale] table.pos-lines > tbody > tr.is-cur { border-color: var(--color-brand-500); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand-500) 25%, transparent); }
+    [data-pos-sale] table.pos-lines > tbody > tr:not(.pos-ribrow) > td:nth-child(1) { display: none; }
+    [data-pos-sale] table.pos-lines > tbody > tr:not(.pos-ribrow) > td:nth-child(2) { grid-column: 1 / -1; font-size: 15px; font-weight: 700; line-height: 1.3; }
+    [data-pos-sale] table.pos-lines > tbody > tr:not(.pos-ribrow) > td:nth-child(3) { grid-column: 1; font-size: 13px; color: var(--color-ink-muted); text-align: start; }
+    [data-pos-sale] table.pos-lines > tbody > tr:not(.pos-ribrow) > td:nth-child(3)::before { content: '× '; }
+    [data-pos-sale] table.pos-lines > tbody > tr:not(.pos-ribrow) > td:nth-child(5) { grid-column: 2; grid-row: 2; font-size: 16px; font-weight: 800; text-align: end; }
+    [data-pos-sale] table.pos-lines > tbody > tr:not(.pos-ribrow) > td:nth-child(4) { grid-column: 1; text-align: start; }
+    [data-pos-sale] table.pos-lines > tbody > tr:not(.pos-ribrow) > td:nth-child(6) { grid-column: 2; text-align: end; }
+    [data-pos-sale] table.pos-lines .pos-qtycell button { min-width: 46px; min-height: 44px; font-size: 20px; font-weight: 700; }
+    [data-pos-sale] table.pos-lines .pos-qtycell input { width: 56px; min-height: 44px; font-size: 18px; font-weight: 700; text-align: center; }
+    [data-pos-sale] table.pos-lines > tbody > tr.pos-ribrow { display: block; margin: -4px 0 8px; }
 }
