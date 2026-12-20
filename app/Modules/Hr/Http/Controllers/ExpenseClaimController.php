@@ -58,6 +58,8 @@ class ExpenseClaimController extends Controller implements HasMiddleware
             )
             ->when(in_array($request->query('status'), ExpenseClaim::STATES, true), fn ($q) => $q->where('status', $request->query('status')))
             ->when(is_string($request->query('q')) && trim($request->query('q')) !== '', fn ($q) => $q->where('document_no', 'like', '%'.addcslashes(trim($request->query('q')), '%_\\').'%'))
+            // ⭐ খরচের তারিখ থেকে–পর্যন্ত (মালিক, ২১ ডিসেম্বর ২০২৬)
+            ->tap(fn ($q) => \App\Core\ListFilter\ListDates::narrow($q, $request, 'spent_on'))
             ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc');
 
         $employee = $this->claims->employeeOf($request->user());

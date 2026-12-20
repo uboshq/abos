@@ -16,7 +16,7 @@
          // ⓘ বাতিল রেফারালের পুরস্কার যোগে নয় — সর্বমোটও একই নিয়মে ([[ReferralController::index()]])
          'raw' => fn ($r) => $r->status === \App\Modules\Commerce\Models\Referral::VOID ? '0' : (string) ($r->amount ?? '0'), 'render' => fn ($r) => $r->amount !== null ? \App\Core\Support\Money::format($r->amount, 2) : '—'],
     ];
-    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $facetPanel = \App\Core\ListFilter\Facets::panel([\App\Core\ListFilter\Facets::dates(__('core.list_filter.date'))]);
     $rowMenu = fn ($r) => CommerceRowMenu::menu((string) $r->customer?->nameWithPoint(), __('commerce::referral.status.'.$r->status), $orderUrl($r), $r->order?->salesOrder?->document_no);
 @endphp
 <x-layouts.app :menu="$menu">

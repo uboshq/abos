@@ -21,6 +21,7 @@
     $abosHead = \App\Core\Support\AbosHead::on();
     $facetPanel = ! $abosHead ? null : \App\Core\ListFilter\Facets::panel([
         \App\Core\ListFilter\Facets::pick('status', __('hr::claim.status'), collect(\App\Modules\Hr\Models\ExpenseClaim::STATES)->mapWithKeys(fn ($st) => [$st => __('hr::claim.state_'.$st)])->all()),
+        \App\Core\ListFilter\Facets::dates(__('core.list_filter.date')),
     ]);
 @endphp
 <x-layouts.app :menu="$menu">
@@ -42,7 +43,7 @@
         ]" />
     @endif
 
-    <x-ui.filter-layout :filters="$facetPanel ?? \App\Core\ListFilter\Facets::panel([])" form="list-form">
+    <x-ui.filter-layout :filters="$facetPanel ?? \App\Core\ListFilter\Facets::panel([\App\Core\ListFilter\Facets::dates(__('core.list_filter.date'))])" form="list-form">
     <section data-boxed data-claim-list class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <form id="list-form" method="GET" class="contents">
             @if ($tab === 'all')
