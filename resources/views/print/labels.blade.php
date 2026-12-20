@@ -83,11 +83,12 @@
             // ⓘ উপর-নিচের লেখার পরে যত জায়গা থাকে, QR ততটা (ঘর প্রিন্টারের ডটে মেলে, তাই চাওয়ার চেয়ে একটু ছোট আসে)
             $shopH = $shopFit ? $shopFit['pt'] * 0.3528 * 1.05 + 0.5 : 0;
             $nameH = $lines * $namePt * 0.3528 * 1.12 + ($lines ? 0.5 : 0);
-            $qrSide = max(8, min($sh - 2 * $paper->margin - $shopH - $nameH - 0.6, $inner * 0.48));
+            // ⓘ ২.২mm = দুই দাগ (০.৫+০.৫) + তাদের ফাঁক + টেবিলের উপর-নিচ — দাগ মোটা করার পরে নাম পরের স্টিকারে যেত
+            $qrSide = max(8, min($sh - 2 * $paper->margin - $shopH - $nameH - 2.2, $inner * 0.48));
             $textWidth = $inner - $qrSide - 1.5;
 
             // ⓘ ডানের লেখা (রং · দাম · নম্বর) QR-এর উচ্চতায় না ধরলে নিচের নাম পরের স্টিকারে গড়াত — তখন তিনটাই এক অনুপাতে ছোট
-            $avail = max(8, $sh - 2 * $paper->margin - $shopH - $nameH - 0.6);
+            $avail = max(8, $sh - 2 * $paper->margin - $shopH - $nameH - 2.2);
             $pricePt = round(14 * $k, 1);
             $codePt0 = round(7.5 * $k, 1);
             $colourPt0 = round(6.5 * $k, 1);
