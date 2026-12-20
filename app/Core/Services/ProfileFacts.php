@@ -113,7 +113,8 @@ final class ProfileFacts
             'initial' => $owner->initial(),
             'designation' => $this->designationOf($owner, $identity),
             'company' => $this->companyName(),
-            'branch' => $this->branchOf($owner, $self),
+            // ⭐ এক কোম্পানি, এক শাখা — ওয়েবের মতোই শাখার নাম নেই ([[\App\Core\Support\Tenancy::singleBranch()]]; মালিক, ২০ ডিসেম্বর ২০২৬)
+            'branch' => \App\Core\Support\Tenancy::singleBranch() ? '' : $this->branchOf($owner, $self),
             'company_colour' => $this->companyColour(),
             'photo_url' => $absolute ? $owner->avatarApiUrl() : $owner->avatarUrl(),
             'cover_url' => $this->coverUrlOf($owner, $absolute),

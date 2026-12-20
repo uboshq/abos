@@ -92,6 +92,7 @@ class MeController extends Controller
             'companies' => $this->companies($user),
             'branches' => $this->branches($user),
             'viewAllBranches' => (bool) ($user->view_all_branches ?? true),
+            'singleBranch' => \App\Core\Support\Tenancy::singleBranch(),
 
             /*
              * ⭐ এই কোম্পানির ফোনে কোন মডিউল চালু — [[PhoneModules]]।
@@ -250,7 +251,9 @@ class MeController extends Controller
         return $branch === null ? null : [
             'public_id' => $branch->public_id,
             'code' => $branch->code,
-            'name' => $branch->name(),
+            // ⭐ এক কোম্পানি, এক শাখা — ওয়েবের হেডারের মতোই ফোনের বারে শাখার নাম নেই (মালিক, ২০ ডিসেম্বর ২০২৬: Mr Gadget City-র
+            //   অ্যাপে "Main branch"); নাম খালি পেলে অ্যাপ শাখা আঁকে না, তাই পুরনো অ্যাপেও খাটে। আইডি থাকে — বাছাই আর ক্যাশ তাতেই চলে
+            'name' => \App\Core\Support\Tenancy::singleBranch() ? '' : $branch->name(),
         ];
     }
 
