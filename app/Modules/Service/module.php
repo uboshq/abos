@@ -57,7 +57,8 @@ $menu = [
     ],
     'master' => [
         ['label' => 'service::menu.serial_lookup', 'icon' => 'list', 'route' => 'inventory.serial.index',
-            'permission' => 'inventory.serial.view', 'from' => 'inventory'],
+            'permission' => 'inventory.serial.view', 'from' => 'inventory',
+            'shown_when' => [\App\Modules\Service\Support\ServiceDesk::class, 'opens']],
         ['label' => 'service::menu.technicians', 'icon' => 'people', 'route' => 'service.technician.index', 'permission' => 'service.job.view'],
         ['label' => 'service::menu.tools', 'icon' => 'settings', 'route' => 'service.tool.index', 'permission' => 'service.technician.manage'], // ⭐ ফাঁক ১৪৮
         ['label' => 'service::menu.skills_matrix', 'icon' => 'people', 'route' => 'service.report.skills', 'permission' => 'service.job.view'], // ⭐ ফাঁক ২৫৬
