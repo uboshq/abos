@@ -62,7 +62,8 @@ final class OwnBackupController extends Controller
         $v = bin2hex(random_bytes(16));
         $this->settings->set(OwnBackup::AGENT, ['v' => $v, 'created_at' => now()->toIso8601String()]);
 
-        $url = URL::signedRoute('system_admin.own_backup.pull', ['company' => $company->public_id, 'v' => $v]);
+        // ⓘ সই কেবল পথের উপর (`signed:relative`) — সার্ভারের সামনে https, ভেতরে অন্য ঠিকানা; পুরো ঠিকানায় সই মিলত না (ডেমোতে ৪০৩)
+        $url = url(URL::signedRoute('system_admin.own_backup.pull', ['company' => $company->public_id, 'v' => $v], null, false));
         $ps1 = implode("\r\n", [
             '$u = \''.$url.'\'',
             '$d = Join-Path $env:USERPROFILE \'ManagioBackup\'',

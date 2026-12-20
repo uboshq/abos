@@ -550,4 +550,4 @@ Route::middleware('auth')->prefix('import')->name('import.')->group(function () 
 
 // ⭐ কম্পিউটারের ঘণ্টার ব্যাকআপ — লগইন নেই, পাহারা সই-করা লিংক আর লিংকের `v` ([[OwnBackupController::pull()]]); ঘণ্টায় একবার যথেষ্ট
 Route::get('/system/own-backup/pull/{company}', [\App\Modules\SystemAdmin\Http\Controllers\OwnBackupController::class, 'pull'])
-    ->middleware(['signed', 'throttle:6,1,own-backup-pull'])->name('own_backup.pull');
+    ->middleware(['signed:relative', 'throttle:6,1,own-backup-pull'])->name('own_backup.pull');
