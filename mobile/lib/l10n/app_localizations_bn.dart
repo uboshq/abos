@@ -10401,6 +10401,63 @@ class AppL10nBn extends AppL10n {
   String get launcherWidgetTodayNotOnServer => 'এই হিসাব এখনো সার্ভারে নেই';
 
   @override
+  String get coScanTitle => 'বারকোড পড়ুন';
+
+  @override
+  String get coScanHint => 'ক্যামেরা বারকোডের দিকে ধরুন';
+
+  @override
+  String get coScanNoCamera => 'বারকোড পড়তে ক্যামেরার অনুমতি লাগবে।';
+
+  @override
+  String get coScanAskCamera => 'ক্যামেরা চালু করুন';
+
+  @override
+  String get coPriceTitle => 'দাম ও স্টক';
+
+  @override
+  String get coPriceHint => 'বারকোড, কোড বা নাম';
+
+  @override
+  String get coPriceClear => 'মুছুন';
+
+  @override
+  String get coPriceStart => 'পণ্য খুঁজুন';
+
+  @override
+  String get coPriceStartHint => 'বারকোড স্ক্যান করুন, অথবা নাম বা কোড লিখুন';
+
+  @override
+  String coPriceNoBarcode(String code) {
+    return '$code — এই কোডে কোনো পণ্য নেই';
+  }
+
+  @override
+  String get coPriceSale => 'বিক্রির দাম';
+
+  @override
+  String get coPriceNone => 'দাম বসানো নেই';
+
+  @override
+  String coPricePack(String pack, String factor, String amount) {
+    return 'এক $pack ($factorটা) = $amount';
+  }
+
+  @override
+  String get coPriceStock => 'হাতে আছে (বিক্রি করা যায়)';
+
+  @override
+  String get coPriceNoStockRow => 'মজুদের হিসাব এখনো নামানো হয়নি';
+
+  @override
+  String coPriceBreakdown(String floor, String reserved, String hold) {
+    return 'তাকে $floor · অর্ডারে আটকে $reserved · আটকানো $hold';
+  }
+
+  @override
+  String get navScreenPriceCheck => 'দাম ও স্টক দেখা';
+
+  @override
   String get collectTitle => 'টাকা নেওয়া';
 
   @override

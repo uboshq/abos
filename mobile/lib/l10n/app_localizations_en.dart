@@ -10565,6 +10565,63 @@ class AppL10nEn extends AppL10n {
       'The server does not have these figures yet';
 
   @override
+  String get coScanTitle => 'Scan a barcode';
+
+  @override
+  String get coScanHint => 'Point the camera at the barcode';
+
+  @override
+  String get coScanNoCamera => 'The camera is needed to read a barcode.';
+
+  @override
+  String get coScanAskCamera => 'Turn on the camera';
+
+  @override
+  String get coPriceTitle => 'Price & stock';
+
+  @override
+  String get coPriceHint => 'Barcode, code or name';
+
+  @override
+  String get coPriceClear => 'Clear';
+
+  @override
+  String get coPriceStart => 'Find a product';
+
+  @override
+  String get coPriceStartHint => 'Scan a barcode, or type a name or code';
+
+  @override
+  String coPriceNoBarcode(String code) {
+    return '$code — no product has this code';
+  }
+
+  @override
+  String get coPriceSale => 'Selling price';
+
+  @override
+  String get coPriceNone => 'No price set';
+
+  @override
+  String coPricePack(String pack, String factor, String amount) {
+    return 'One $pack ($factor pcs) = $amount';
+  }
+
+  @override
+  String get coPriceStock => 'In hand (sellable)';
+
+  @override
+  String get coPriceNoStockRow => 'Stock figures not downloaded yet';
+
+  @override
+  String coPriceBreakdown(String floor, String reserved, String hold) {
+    return 'On shelf $floor · held for orders $reserved · blocked $hold';
+  }
+
+  @override
+  String get navScreenPriceCheck => 'Price & stock check';
+
+  @override
   String get collectTitle => 'Receive money';
 
   @override

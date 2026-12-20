@@ -418,6 +418,14 @@ class NavCatalog {
         icon: Symbols.percent,
         aliases: ['principal commission', 'commission', 'কমিশন', 'প্রিন্সিপাল', 'দেনা', 'পাওনা', 'প্রিন্সিপালের কমিশন']),  // l10n-ok: search aliases in both languages
     // ── মজুদ ──
+    // ⭐ দাম ও স্টক দেখা — বারকোড ধরলেই দাম আর হাতে কত (মালিক, ২০ ডিসেম্বর ২০২৬)
+    NavScreenDef(
+        path: 'price-check',
+        module: 'inventory',
+        group: _l.navGroupLists,
+        label: _l.navScreenPriceCheck,
+        icon: Icons.qr_code_scanner,
+        aliases: ['price check', 'price', 'barcode', 'দাম', 'দাম দেখা', 'স্টক দেখা', 'বারকোড']),  // l10n-ok: search aliases in both languages
     NavScreenDef(
         path: 'products',
         module: 'inventory',

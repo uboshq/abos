@@ -17282,6 +17282,108 @@ abstract class AppL10n {
   /// **'এই হিসাব এখনো সার্ভারে নেই'**
   String get launcherWidgetTodayNotOnServer;
 
+  /// Title of the camera screen that reads one barcode
+  ///
+  /// In bn, this message translates to:
+  /// **'বারকোড পড়ুন'**
+  String get coScanTitle;
+
+  /// No description provided for @coScanHint.
+  ///
+  /// In bn, this message translates to:
+  /// **'ক্যামেরা বারকোডের দিকে ধরুন'**
+  String get coScanHint;
+
+  /// No description provided for @coScanNoCamera.
+  ///
+  /// In bn, this message translates to:
+  /// **'বারকোড পড়তে ক্যামেরার অনুমতি লাগবে।'**
+  String get coScanNoCamera;
+
+  /// No description provided for @coScanAskCamera.
+  ///
+  /// In bn, this message translates to:
+  /// **'ক্যামেরা চালু করুন'**
+  String get coScanAskCamera;
+
+  /// Price and stock check screen title
+  ///
+  /// In bn, this message translates to:
+  /// **'দাম ও স্টক'**
+  String get coPriceTitle;
+
+  /// No description provided for @coPriceHint.
+  ///
+  /// In bn, this message translates to:
+  /// **'বারকোড, কোড বা নাম'**
+  String get coPriceHint;
+
+  /// No description provided for @coPriceClear.
+  ///
+  /// In bn, this message translates to:
+  /// **'মুছুন'**
+  String get coPriceClear;
+
+  /// No description provided for @coPriceStart.
+  ///
+  /// In bn, this message translates to:
+  /// **'পণ্য খুঁজুন'**
+  String get coPriceStart;
+
+  /// No description provided for @coPriceStartHint.
+  ///
+  /// In bn, this message translates to:
+  /// **'বারকোড স্ক্যান করুন, অথবা নাম বা কোড লিখুন'**
+  String get coPriceStartHint;
+
+  /// No description provided for @coPriceNoBarcode.
+  ///
+  /// In bn, this message translates to:
+  /// **'{code} — এই কোডে কোনো পণ্য নেই'**
+  String coPriceNoBarcode(String code);
+
+  /// No description provided for @coPriceSale.
+  ///
+  /// In bn, this message translates to:
+  /// **'বিক্রির দাম'**
+  String get coPriceSale;
+
+  /// No description provided for @coPriceNone.
+  ///
+  /// In bn, this message translates to:
+  /// **'দাম বসানো নেই'**
+  String get coPriceNone;
+
+  /// No description provided for @coPricePack.
+  ///
+  /// In bn, this message translates to:
+  /// **'এক {pack} ({factor}টা) = {amount}'**
+  String coPricePack(String pack, String factor, String amount);
+
+  /// No description provided for @coPriceStock.
+  ///
+  /// In bn, this message translates to:
+  /// **'হাতে আছে (বিক্রি করা যায়)'**
+  String get coPriceStock;
+
+  /// No description provided for @coPriceNoStockRow.
+  ///
+  /// In bn, this message translates to:
+  /// **'মজুদের হিসাব এখনো নামানো হয়নি'**
+  String get coPriceNoStockRow;
+
+  /// No description provided for @coPriceBreakdown.
+  ///
+  /// In bn, this message translates to:
+  /// **'তাকে {floor} · অর্ডারে আটকে {reserved} · আটকানো {hold}'**
+  String coPriceBreakdown(String floor, String reserved, String hold);
+
+  /// No description provided for @navScreenPriceCheck.
+  ///
+  /// In bn, this message translates to:
+  /// **'দাম ও স্টক দেখা'**
+  String get navScreenPriceCheck;
+
   /// Collection screen 1: the bar title, the web's page name
   ///
   /// In bn, this message translates to:
