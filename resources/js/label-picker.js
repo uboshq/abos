@@ -73,6 +73,35 @@ export function packRows(rows, withQty) {
         .join(',')
 }
 
+/** PDF এনে আড়ালের ফ্রেমে ছাপা — ছাপার ডায়ালগ এই পাতাতেই; PDF না এলে ভুল ছোঁড়ে */
+export async function printInPage(action, data) {
+    const res = await fetch(action, { method: 'POST', body: data, credentials: 'same-origin', headers: { Accept: 'application/pdf' } })
+    const type = res.headers.get('content-type') || ''
+    if (! res.ok || ! type.includes('pdf')) {
+        throw new Error('not a pdf')
+    }
+    const url = URL.createObjectURL(await res.blob())
+    let frame = document.querySelector('iframe[data-label-print-frame]')
+    if (! frame) {
+        frame = document.createElement('iframe')
+        frame.setAttribute('data-label-print-frame', '')
+        frame.setAttribute('aria-hidden', 'true')
+        frame.tabIndex = -1
+        Object.assign(frame.style, { position: 'fixed', right: '0', bottom: '0', width: '1px', height: '1px', border: '0', opacity: '0', pointerEvents: 'none' })
+        document.body.appendChild(frame)
+    }
+    frame.onload = () => {
+        try {
+            frame.contentWindow.focus()
+            frame.contentWindow.print()
+        } catch (e) {
+            window.open(url, '_blank')
+        }
+        setTimeout(() => URL.revokeObjectURL(url), 60000)
+    }
+    frame.src = url
+}
+
 export function labelPicker() {
     return {
         q: '',
@@ -240,8 +269,12 @@ export function labelPicker() {
             }
         },
 
-        /** জমার আগে: বাছাই এক ঘরে, সারির ঘরগুলো এই একবার বন্ধ (ফর্মে যায় না), তারপর আবার খোলা — পাতা নতুন ট্যাবে ছাপে, এখানে থাকে */
-        pack() {
+        /**
+         * জমার আগে: বাছাই এক ঘরে, সারির ঘরগুলো এই একবার বন্ধ (ফর্মে যায় না), তারপর আবার খোলা।
+         * ⭐ ছাপা এই পাতাতেই — PDF আড়ালের ফ্রেমে, ছাপার ডায়ালগ সরাসরি; নতুন ট্যাব নেই, বন্ধ করার কিছু নেই (মালিক, ২০ ডিসেম্বর ২০২৬)।
+         * ⓘ PDF না এলে (ভুলের বার্তা) আগের মতো নতুন ট্যাবে জমা — বার্তাটা দেখা যায়।
+         */
+        pack(event) {
             const rows = this.rows()
             const field = this.$root.querySelector('input[data-label-pack]')
             if (! field) {
@@ -258,12 +291,33 @@ export function labelPicker() {
                     }
                 }
             }
-            setTimeout(() => {
+            const form = this.$root
+            const restore = () => {
                 for (const input of off) {
                     input.disabled = false
                 }
                 field.value = ''
-            }, 0)
+            }
+
+            if (event && typeof window.fetch === 'function' && typeof URL.createObjectURL === 'function') {
+                event.preventDefault()
+                const data = new FormData(form)
+                const packed = field.value
+                restore()
+                printInPage(form.action, data).catch(() => {
+                    // ⓘ PDF আসেনি — আগের পথে, নতুন ট্যাবে (ভুলের বার্তা সেখানে দেখা যায়)
+                    field.value = packed
+                    for (const input of off) {
+                        input.disabled = true
+                    }
+                    HTMLFormElement.prototype.submit.call(form)
+                    setTimeout(restore, 0)
+                })
+
+                return
+            }
+
+            setTimeout(restore, 0)
         },
 
         paperChanged() {

@@ -56,6 +56,15 @@ export function guardOneSubmit (root = document) {
             return
         }
 
+        /*
+         * ⓘ যে ফর্ম অন্য ট্যাব/জানালায় খোলে (ছাপা, PDF) তার পাতা এখানেই থাকে — "জমা হয়েছে" বসালে পরের ছাপা আর যেত না,
+         *   পাতা রিফ্রেশ না করা পর্যন্ত (মালিক, ২০ ডিসেম্বর ২০২৬: লেবেল ছাপা)। এমন ফর্ম কিছু বসায়ও না — কেবল দেখায়।
+         */
+        const target = ((event.submitter && event.submitter.getAttribute('formtarget')) || form.getAttribute('target') || '').toLowerCase()
+        if (target !== '' && target !== '_self') {
+            return
+        }
+
         if (form.dataset.submitted === '1') {
             /*
              * ⛔ দ্বিতীয় জমা — এখানেই থামে, সার্ভার পর্যন্ত যায় না।

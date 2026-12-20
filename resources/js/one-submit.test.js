@@ -80,3 +80,24 @@ describe('পাহারা এখনো কাজ করে', () => {
         expect(el.dataset.submitted).toBeUndefined()
     })
 })
+
+describe('অন্য ট্যাবে খোলা ফর্ম (ছাপা) বারবার জমা হয়', () => {
+    it('⭐ target="_blank" — দ্বিতীয় জমাও যায়, বোতাম বন্ধ হয় না (মালিক, ২০ ডিসেম্বর ২০২৬: লেবেল ছাপা)', async () => {
+        const el = form()
+        el.setAttribute('target', '_blank')
+
+        expect(submit(el).defaultPrevented).toBe(false)
+        await tick()
+        expect(submit(el).defaultPrevented).toBe(false)
+        expect(el.dataset.submitted).toBeUndefined()
+        expect(el.querySelector('button').disabled).toBe(false)
+    })
+
+    it('⛔ সাধারণ ফর্মে আগের মতোই দ্বিতীয় জমা থামে', async () => {
+        const el = form()
+
+        expect(submit(el).defaultPrevented).toBe(false)
+        await tick()
+        expect(submit(el).defaultPrevented).toBe(true)
+    })
+})

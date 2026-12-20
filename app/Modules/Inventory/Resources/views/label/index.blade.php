@@ -258,7 +258,7 @@
                         </span>
 
                         <span class="hidden w-20 shrink-0 text-end text-xs text-(--color-ink-muted) sm:block">{{ __('inventory::label.in_stock') }} {{ $onHand[$product->id] ?? 0 }}</span>
-                        <input type="number" name="qty[{{ $product->id }}]" value="{{ $onHand[$product->id] ?? 0 }}" min="0" max="1000" data-label-qty @input="refresh"
+                        <input type="number" name="qty[{{ $product->id }}]" value="{{ $onHand[$product->id] ?? 0 }}" min="0" max="5000" data-label-qty @input="refresh"
                                aria-label="{{ __('inventory::label.copies') }}"
                                class="w-16 shrink-0 rounded-md border border-(--color-border) bg-(--color-surface-card) px-2 py-2.5 text-end sm:w-20 lg:py-1 text-sm tabular disabled:opacity-40">
                     </label>

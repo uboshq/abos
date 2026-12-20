@@ -304,7 +304,8 @@ class LabelController extends Controller implements HasMiddleware
             'copies' => ['nullable', 'integer', 'min:1', 'max:200'],
             // ⓘ পণ্য ধরে কয়টা — স্টকের ট্যাব থেকে ([[index()]])
             'qty' => ['nullable', 'array'],
-            'qty.*' => ['nullable', 'integer', 'min:0', 'max:1000'],
+            // ⓘ সারির সীমা মোটের সমান — ১,২০০ মজুদের পণ্যে ঘরটা অবৈধ হয়ে গোটা ফর্ম আটকাত (মালিক, ২০ ডিসেম্বর ২০২৬); মোটের পাহারা নিচে
+            'qty.*' => ['nullable', 'integer', 'min:0', 'max:'.self::MAX_LABELS],
             'price' => ['nullable', 'boolean'],
             'paper' => ['nullable', 'string'],
             // ⭐ লেবেলে কী থাকবে — পাতার ঘর থেকে এলে (`fields`), নইলে আগের মতো সব (মালিকের "done" নকশা); দাগ আর নম্বর সবসময়
