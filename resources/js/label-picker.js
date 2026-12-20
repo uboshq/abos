@@ -10,6 +10,13 @@
  * ফর্মের নিজের ঘরে — তাই খুঁজে লুকানো সারিও ফর্মের সাথে যায়, বাছাই হারায় না।
  */
 
+/** ব্র্যান্ড/শ্রেণির নাম খোঁজায় মেলে কি না — ফাঁকা খোঁজা সব; বড়-ছোট হাতের অক্ষর একই */
+export function groupMatches(name, query) {
+    const q = String(query ?? '').trim().toLowerCase()
+
+    return q === '' || String(name ?? '').toLowerCase().includes(q)
+}
+
 /** খোঁজার লেখা ছোট হাতের, ফাঁকা ছাঁটা; প্রতিটা শব্দ সারির লেখায় থাকতে হবে (ক্রম যা-ই হোক) */
 export function matches(haystack, query) {
     const words = String(query ?? '').toLowerCase().trim().split(/\s+/).filter((w) => w !== '')
@@ -218,6 +225,15 @@ export function labelPicker() {
         },
 
         /** শ্রেণি/ব্র্যান্ডের ভাঁজ-করা মেনু (<details>) — বাইরে চাপলে বা Esc-এ বন্ধ; চিপ চাপলে খোলা থাকে (কয়েকটা বাছা যায়) */
+        /** ব্র্যান্ড/শ্রেণির মেনুর খোঁজা — নামে মিললে দেখায়, নইলে লুকায় */
+        filterGroups(event) {
+            const box = event.currentTarget
+            const panel = box.closest('[data-label-groups]')
+            for (const chip of panel ? panel.querySelectorAll('[data-label-group]') : []) {
+                chip.hidden = ! groupMatches(chip.dataset.find ?? '', box.value)
+            }
+        },
+
         closeMenu() {
             if (this.$el && this.$el.open) {
                 this.$el.open = false

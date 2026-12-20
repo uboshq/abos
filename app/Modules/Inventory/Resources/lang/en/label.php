@@ -50,6 +50,7 @@ return [
     'f_shop' => 'Shop name',
     'f_name' => 'Product name',
     'f_price' => 'Price',
+    'group_search' => 'Type to find',
     'f_colour' => 'Colour',
     'f_barcode' => 'Barcode',
     'barcode_always' => 'The barcode and its number are always printed - without them nothing scans.',

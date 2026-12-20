@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupTarget, labelPicker, matches, packRows, summaryText, tally, visible } from './label-picker.js'
+import { groupMatches, groupTarget, labelPicker, matches, packRows, summaryText, tally, visible } from './label-picker.js'
 
 describe('label picker', () => {
     it('finds by every word, in any order, ignoring case', () => {
@@ -53,6 +53,13 @@ describe('label picker', () => {
         expect([picker.qrSticker, picker.barcodeSticker]).toEqual([false, true])
         picker.sticker = false
         expect([picker.qrSticker, picker.barcodeSticker]).toEqual([false, false])
+    })
+
+    it('the brand and category menus find a name by any part, any case', () => {
+        expect(groupMatches('samsung', 'SAM')).toBe(true)
+        expect(groupMatches('samsung', 'apple')).toBe(false)
+        expect(groupMatches('মোবাইল ফোন', 'ফোন')).toBe(true)
+        expect(groupMatches('anything', '  ')).toBe(true)
     })
 
     it('the on-label menu counts shop, name, colour, price and the always-on bars', () => {

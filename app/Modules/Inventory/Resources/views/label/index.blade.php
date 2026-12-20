@@ -181,8 +181,12 @@
                         </summary>
                         <div class="absolute start-0 top-full z-30 mt-1 flex max-h-72 w-80 flex-wrap content-start gap-1.5 overflow-y-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-2 shadow-lg"
                              data-label-groups="{{ $kind }}">
+                            {{-- ⭐ মেনুর ভেতরে খোঁজা — লিখলেই নামগুলো ছেঁকে আসে (মালিক, ২০ ডিসেম্বর ২০২৬) --}}
+                            <input type="search" autocomplete="off" @input="filterGroups" @keydown.enter.prevent="filterGroups" data-label-group-search data-kind="{{ $kind }}"
+                                   placeholder="{{ __('inventory::label.group_search') }}" aria-label="{{ __('inventory::label.group_search') }}"
+                                   class="mb-1 h-9 w-full basis-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 text-sm">
                             @foreach ($groups as $key => $g)
-                                <button type="button" @click="toggleGroup" data-label-group data-kind="{{ $kind }}" data-value="{{ $key }}" aria-pressed="false"
+                                <button type="button" @click="toggleGroup" data-label-group data-kind="{{ $kind }}" data-value="{{ $key }}" data-find="{{ mb_strtolower((string) $g['name']) }}" aria-pressed="false"
                                         class="shrink-0 rounded-full border border-(--color-border) px-3 py-1 text-xs aria-pressed:border-(--color-brand-600) aria-pressed:bg-(--color-brand-600) aria-pressed:text-white">
                                     {{ $g['name'] }} <span class="tabular opacity-70">{{ $g['count'] }}</span>
                                 </button>
