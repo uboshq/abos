@@ -57,6 +57,16 @@ class ProductRequest extends FormRequest
             $this->merge(['track_batch' => true]);
         }
 
+        /*
+         * ⛔ ফাঁকা রাখা সংখ্যা = শূন্য — টেবিলে এই ঘরগুলো NULL নেয় না (মালিক, ২০ ডিসেম্বর ২০২৬: MGC-তে পণ্য বানাতে ৫০০,
+         *   "reorder_level cannot be null")। ফর্মে দাম/সীমা ফাঁকা দেখানো হয় (১৯ ডিসেম্বর), পাঠানো ফাঁকা তাই এখানে শূন্য হয়।
+         */
+        foreach (['purchase_price', 'sale_price', 'reorder_level'] as $field) {
+            if ($this->exists($field) && ($this->input($field) === null || $this->input($field) === '')) {
+                $this->merge([$field => 0]);
+            }
+        }
+
         // ⭐ সেবা পণ্যের লট, পিস-নম্বর, পরিদর্শন কিছুই নেই — মাল নেই বলেই (CO সিদ্ধান্ত ক, ১৬ ডিসেম্বর ২০২৬)
         if ($this->boolean('is_service')) {
             $this->merge(['track_batch' => false, 'track_serial' => false, 'qc_required' => false]);
