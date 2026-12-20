@@ -66,7 +66,8 @@ class OneSubmitPerForm
          * সব ঘর (টোকেনসহ) পাঠায়, আর টোকেন খরচ হলে পরে আসল "পোস্ট" ফিরে আসত "জমা হয়েছে" বলে, কিছুই না রেখে।
          */
         $route = (string) $request->route()?->getName();
-        if (str_ends_with($route, '.overview') || str_ends_with($route, '.simulate')) {
+        // ⓘ ছাপা কিছু বসায় না, পাতাও এখানে থাকে — লেবেল আবার ছাপলে "আগেই হয়েছে" ফিরত (মালিক, ২০ ডিসেম্বর ২০২৬)
+        if (str_ends_with($route, '.overview') || str_ends_with($route, '.simulate') || preg_match('/\.print(\.post)?$/', $route) === 1) {
             return $next($request);
         }
 
