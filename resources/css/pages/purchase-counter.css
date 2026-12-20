@@ -346,3 +346,10 @@
     [data-pcounter] .pc-ready li { padding: 1px 0; font-size: 13px; }
     [data-pcounter] .pc-go { height: 46px; }
 }
+
+/* ⭐ ফোনে (< ৭৬৮) খোঁজার ঘর নিজের পুরো লাইনে — চিহ্ন আর তিন ট্যাব জায়গা নিয়ে ঘরটার চওড়া শূন্য করে দিত, নাম লেখাই যেত না
+   (মালিক, ২১ ডিসেম্বর ২০২৬, ফোনের পর্দা অ্যাপের মতো সহজ) */
+@media screen and (max-width: 767.98px) {
+    [data-pcounter] .pc-scanbar { flex-wrap: wrap; row-gap: 8px; height: auto; min-height: 60px; padding-block: 8px; }
+    [data-pcounter] .pc-scanbar > input[x-ref="scan"] { order: 9; flex: 1 1 100%; min-width: 0; height: 48px; font-size: 16px; border-top: 1px solid var(--color-border); }
+}
