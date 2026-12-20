@@ -309,6 +309,14 @@ class NavCatalog {
         label: _l.navScreenDeliveryOrders,
         icon: Icons.assignment_outlined,
         aliases: ['do', 'ডিও', 'delivery order', 'অর্ডার', 'আদেশ', 'delivery orders', 'ডেলিভারি অর্ডার']),  // l10n-ok: search aliases in both languages
+    // ⭐ দোকানের কাউন্টার — খুচরা বিক্রি, বারকোড আর IMEI (মালিক, ২০ ডিসেম্বর ২০২৬)
+    NavScreenDef(
+        path: 'shop-counter',
+        module: 'sales',
+        group: _l.navGroupTransactions,
+        label: _l.navScreenShopCounter,
+        icon: Icons.storefront_outlined,
+        aliases: ['shop counter', 'pos', 'retail', 'খুচরা', 'দোকান', 'কাউন্টার', 'বিল']),  // l10n-ok: search aliases in both languages
     NavScreenDef(
         path: 'counter',
         module: 'sales',

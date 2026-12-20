@@ -17384,6 +17384,204 @@ abstract class AppL10n {
   /// **'দাম ও স্টক দেখা'**
   String get navScreenPriceCheck;
 
+  /// No description provided for @coCounterTitle.
+  ///
+  /// In bn, this message translates to:
+  /// **'দোকানের কাউন্টার'**
+  String get coCounterTitle;
+
+  /// No description provided for @navScreenShopCounter.
+  ///
+  /// In bn, this message translates to:
+  /// **'দোকানের কাউন্টার (খুচরা বিক্রি)'**
+  String get navScreenShopCounter;
+
+  /// No description provided for @coCounterLoadFailed.
+  ///
+  /// In bn, this message translates to:
+  /// **'কাউন্টার খোলা গেল না'**
+  String get coCounterLoadFailed;
+
+  /// No description provided for @coCounterRetry.
+  ///
+  /// In bn, this message translates to:
+  /// **'আবার চেষ্টা'**
+  String get coCounterRetry;
+
+  /// No description provided for @coCounterShiftClosed.
+  ///
+  /// In bn, this message translates to:
+  /// **'কাউন্টার খোলা নেই — আগে কাউন্টার খুলুন, তারপর বিক্রি করা যাবে।'**
+  String get coCounterShiftClosed;
+
+  /// No description provided for @coCounterNoPrice.
+  ///
+  /// In bn, this message translates to:
+  /// **'{name} — দাম বসানো নেই, বিক্রি করা যাবে না'**
+  String coCounterNoPrice(String name);
+
+  /// No description provided for @coCounterSerialsTitle.
+  ///
+  /// In bn, this message translates to:
+  /// **'{name} — IMEI/সিরিয়াল'**
+  String coCounterSerialsTitle(String name);
+
+  /// No description provided for @coCounterSerialsHint.
+  ///
+  /// In bn, this message translates to:
+  /// **'{qty}টা নম্বর, প্রতি লাইনে একটা'**
+  String coCounterSerialsHint(String qty);
+
+  /// No description provided for @coCounterSerialsCount.
+  ///
+  /// In bn, this message translates to:
+  /// **'IMEI {given}/{qty}'**
+  String coCounterSerialsCount(String given, String qty);
+
+  /// No description provided for @coCounterSerialsMissing.
+  ///
+  /// In bn, this message translates to:
+  /// **'{name} — যতটা বিক্রি, ততটা IMEI/সিরিয়াল দিন'**
+  String coCounterSerialsMissing(String name);
+
+  /// No description provided for @coCounterRateTitle.
+  ///
+  /// In bn, this message translates to:
+  /// **'{name} — দর'**
+  String coCounterRateTitle(String name);
+
+  /// No description provided for @coCounterCancel.
+  ///
+  /// In bn, this message translates to:
+  /// **'বাতিল'**
+  String get coCounterCancel;
+
+  /// No description provided for @coCounterSave.
+  ///
+  /// In bn, this message translates to:
+  /// **'রাখুন'**
+  String get coCounterSave;
+
+  /// No description provided for @coCounterShort.
+  ///
+  /// In bn, this message translates to:
+  /// **'টাকা কম — আরও {amount} লাগবে'**
+  String coCounterShort(String amount);
+
+  /// No description provided for @coCounterFailed.
+  ///
+  /// In bn, this message translates to:
+  /// **'বিল হলো না'**
+  String get coCounterFailed;
+
+  /// No description provided for @coCounterOk.
+  ///
+  /// In bn, this message translates to:
+  /// **'ঠিক আছে'**
+  String get coCounterOk;
+
+  /// No description provided for @coCounterDone.
+  ///
+  /// In bn, this message translates to:
+  /// **'বিল {no} হয়েছে'**
+  String coCounterDone(String no);
+
+  /// No description provided for @coCounterTotal.
+  ///
+  /// In bn, this message translates to:
+  /// **'মোট'**
+  String get coCounterTotal;
+
+  /// No description provided for @coCounterChange.
+  ///
+  /// In bn, this message translates to:
+  /// **'ফেরত দিন'**
+  String get coCounterChange;
+
+  /// No description provided for @coCounterSeeBill.
+  ///
+  /// In bn, this message translates to:
+  /// **'বিল দেখুন'**
+  String get coCounterSeeBill;
+
+  /// No description provided for @coCounterNext.
+  ///
+  /// In bn, this message translates to:
+  /// **'নতুন বিল'**
+  String get coCounterNext;
+
+  /// No description provided for @coCounterEmpty.
+  ///
+  /// In bn, this message translates to:
+  /// **'বারকোড স্ক্যান করুন বা পণ্যের নাম লিখুন'**
+  String get coCounterEmpty;
+
+  /// No description provided for @coCounterRemove.
+  ///
+  /// In bn, this message translates to:
+  /// **'সারি বাদ'**
+  String get coCounterRemove;
+
+  /// No description provided for @coCounterLess.
+  ///
+  /// In bn, this message translates to:
+  /// **'কম'**
+  String get coCounterLess;
+
+  /// No description provided for @coCounterMore.
+  ///
+  /// In bn, this message translates to:
+  /// **'বেশি'**
+  String get coCounterMore;
+
+  /// No description provided for @coCounterWalkIn.
+  ///
+  /// In bn, this message translates to:
+  /// **'হাঁটা গ্রাহক'**
+  String get coCounterWalkIn;
+
+  /// No description provided for @coCounterHow.
+  ///
+  /// In bn, this message translates to:
+  /// **'কীভাবে'**
+  String get coCounterHow;
+
+  /// No description provided for @coCounterCash.
+  ///
+  /// In bn, this message translates to:
+  /// **'নগদ'**
+  String get coCounterCash;
+
+  /// No description provided for @coCounterReceived.
+  ///
+  /// In bn, this message translates to:
+  /// **'নগদ জমা'**
+  String get coCounterReceived;
+
+  /// No description provided for @coCounterReference.
+  ///
+  /// In bn, this message translates to:
+  /// **'লেনদেন নম্বর'**
+  String get coCounterReference;
+
+  /// No description provided for @coCounterGiveBack.
+  ///
+  /// In bn, this message translates to:
+  /// **'ফেরত দিন {amount}'**
+  String coCounterGiveBack(String amount);
+
+  /// No description provided for @coCounterSell.
+  ///
+  /// In bn, this message translates to:
+  /// **'বিল করুন'**
+  String get coCounterSell;
+
+  /// No description provided for @coCounterCustomerHint.
+  ///
+  /// In bn, this message translates to:
+  /// **'গ্রাহকের নাম বা ফোন'**
+  String get coCounterCustomerHint;
+
   /// Collection screen 1: the bar title, the web's page name
   ///
   /// In bn, this message translates to:

@@ -10458,6 +10458,124 @@ class AppL10nBn extends AppL10n {
   String get navScreenPriceCheck => 'দাম ও স্টক দেখা';
 
   @override
+  String get coCounterTitle => 'দোকানের কাউন্টার';
+
+  @override
+  String get navScreenShopCounter => 'দোকানের কাউন্টার (খুচরা বিক্রি)';
+
+  @override
+  String get coCounterLoadFailed => 'কাউন্টার খোলা গেল না';
+
+  @override
+  String get coCounterRetry => 'আবার চেষ্টা';
+
+  @override
+  String get coCounterShiftClosed =>
+      'কাউন্টার খোলা নেই — আগে কাউন্টার খুলুন, তারপর বিক্রি করা যাবে।';
+
+  @override
+  String coCounterNoPrice(String name) {
+    return '$name — দাম বসানো নেই, বিক্রি করা যাবে না';
+  }
+
+  @override
+  String coCounterSerialsTitle(String name) {
+    return '$name — IMEI/সিরিয়াল';
+  }
+
+  @override
+  String coCounterSerialsHint(String qty) {
+    return '$qtyটা নম্বর, প্রতি লাইনে একটা';
+  }
+
+  @override
+  String coCounterSerialsCount(String given, String qty) {
+    return 'IMEI $given/$qty';
+  }
+
+  @override
+  String coCounterSerialsMissing(String name) {
+    return '$name — যতটা বিক্রি, ততটা IMEI/সিরিয়াল দিন';
+  }
+
+  @override
+  String coCounterRateTitle(String name) {
+    return '$name — দর';
+  }
+
+  @override
+  String get coCounterCancel => 'বাতিল';
+
+  @override
+  String get coCounterSave => 'রাখুন';
+
+  @override
+  String coCounterShort(String amount) {
+    return 'টাকা কম — আরও $amount লাগবে';
+  }
+
+  @override
+  String get coCounterFailed => 'বিল হলো না';
+
+  @override
+  String get coCounterOk => 'ঠিক আছে';
+
+  @override
+  String coCounterDone(String no) {
+    return 'বিল $no হয়েছে';
+  }
+
+  @override
+  String get coCounterTotal => 'মোট';
+
+  @override
+  String get coCounterChange => 'ফেরত দিন';
+
+  @override
+  String get coCounterSeeBill => 'বিল দেখুন';
+
+  @override
+  String get coCounterNext => 'নতুন বিল';
+
+  @override
+  String get coCounterEmpty => 'বারকোড স্ক্যান করুন বা পণ্যের নাম লিখুন';
+
+  @override
+  String get coCounterRemove => 'সারি বাদ';
+
+  @override
+  String get coCounterLess => 'কম';
+
+  @override
+  String get coCounterMore => 'বেশি';
+
+  @override
+  String get coCounterWalkIn => 'হাঁটা গ্রাহক';
+
+  @override
+  String get coCounterHow => 'কীভাবে';
+
+  @override
+  String get coCounterCash => 'নগদ';
+
+  @override
+  String get coCounterReceived => 'নগদ জমা';
+
+  @override
+  String get coCounterReference => 'লেনদেন নম্বর';
+
+  @override
+  String coCounterGiveBack(String amount) {
+    return 'ফেরত দিন $amount';
+  }
+
+  @override
+  String get coCounterSell => 'বিল করুন';
+
+  @override
+  String get coCounterCustomerHint => 'গ্রাহকের নাম বা ফোন';
+
+  @override
   String get collectTitle => 'টাকা নেওয়া';
 
   @override

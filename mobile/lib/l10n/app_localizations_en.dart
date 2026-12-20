@@ -10622,6 +10622,124 @@ class AppL10nEn extends AppL10n {
   String get navScreenPriceCheck => 'Price & stock check';
 
   @override
+  String get coCounterTitle => 'Shop counter';
+
+  @override
+  String get navScreenShopCounter => 'Shop counter (retail sale)';
+
+  @override
+  String get coCounterLoadFailed => 'Could not open the counter';
+
+  @override
+  String get coCounterRetry => 'Try again';
+
+  @override
+  String get coCounterShiftClosed =>
+      'The counter is not open — open the counter first, then you can sell.';
+
+  @override
+  String coCounterNoPrice(String name) {
+    return '$name — no price set, cannot be sold';
+  }
+
+  @override
+  String coCounterSerialsTitle(String name) {
+    return '$name — IMEI/serial';
+  }
+
+  @override
+  String coCounterSerialsHint(String qty) {
+    return '$qty numbers, one per line';
+  }
+
+  @override
+  String coCounterSerialsCount(String given, String qty) {
+    return 'IMEI $given/$qty';
+  }
+
+  @override
+  String coCounterSerialsMissing(String name) {
+    return '$name — give one IMEI/serial for each piece sold';
+  }
+
+  @override
+  String coCounterRateTitle(String name) {
+    return '$name — rate';
+  }
+
+  @override
+  String get coCounterCancel => 'Cancel';
+
+  @override
+  String get coCounterSave => 'Keep';
+
+  @override
+  String coCounterShort(String amount) {
+    return 'Not enough money — $amount more needed';
+  }
+
+  @override
+  String get coCounterFailed => 'The bill was not made';
+
+  @override
+  String get coCounterOk => 'OK';
+
+  @override
+  String coCounterDone(String no) {
+    return 'Bill $no made';
+  }
+
+  @override
+  String get coCounterTotal => 'Total';
+
+  @override
+  String get coCounterChange => 'Give back';
+
+  @override
+  String get coCounterSeeBill => 'See the bill';
+
+  @override
+  String get coCounterNext => 'New bill';
+
+  @override
+  String get coCounterEmpty => 'Scan a barcode or type a product name';
+
+  @override
+  String get coCounterRemove => 'Remove line';
+
+  @override
+  String get coCounterLess => 'Less';
+
+  @override
+  String get coCounterMore => 'More';
+
+  @override
+  String get coCounterWalkIn => 'Walk-in customer';
+
+  @override
+  String get coCounterHow => 'How';
+
+  @override
+  String get coCounterCash => 'Cash';
+
+  @override
+  String get coCounterReceived => 'Cash received';
+
+  @override
+  String get coCounterReference => 'Transaction no.';
+
+  @override
+  String coCounterGiveBack(String amount) {
+    return 'Give back $amount';
+  }
+
+  @override
+  String get coCounterSell => 'Make the bill';
+
+  @override
+  String get coCounterCustomerHint => 'Customer name or phone';
+
+  @override
   String get collectTitle => 'Receive money';
 
   @override

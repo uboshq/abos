@@ -30,6 +30,7 @@ import '../../features/orders/delivery_tracking_screen.dart';
 import '../../features/orders/new_order_screen.dart';
 import '../../features/orders/order_prefill.dart';
 import '../../features/orders/order_list_screen.dart';
+import '../../features/shop_counter/shop_counter_screen.dart';
 import '../../features/price_check/price_check_screen.dart';
 import '../../features/products/product_list_screen.dart';
 import '../../features/scan/paper_scan_screen.dart';
@@ -230,6 +231,12 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             path: 'deposit-report',
             builder: (context, state) => const ModuleGateView(
                 path: 'deposit-report', child: DepositRequestScreen()),
+          ),
+          // ⭐ দোকানের কাউন্টার — খুচরা বিক্রি, ওয়েবের একই PosService (মালিক, ২০ ডিসেম্বর ২০২৬)
+          _framed(
+            path: 'shop-counter',
+            builder: (context, state) => const ModuleGateView(
+                path: 'shop-counter', child: ShopCounterScreen()),
           ),
           // ⭐ দাম ও স্টক দেখা — ফোনের নিজের পর্দা (মালিক, ২০ ডিসেম্বর ২০২৬)
           _framed(
