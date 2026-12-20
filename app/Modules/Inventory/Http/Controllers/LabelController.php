@@ -311,6 +311,7 @@ class LabelController extends Controller implements HasMiddleware
             'fields' => ['nullable', 'boolean'],
             'show_shop' => ['nullable', 'boolean'],
             'show_name' => ['nullable', 'boolean'],
+            'show_colour' => ['nullable', 'boolean'],
             'code' => ['nullable', \Illuminate\Validation\Rule::in(self::CODE_KINDS)],
         ]);
 
@@ -329,9 +330,16 @@ class LabelController extends Controller implements HasMiddleware
             ? $data['paper']
             : $this->defaultPaper();
 
+        // ⭐ রং বন্ধ — নামের পিছে জোড়া রং আর আলাদা রঙের লাইন বাদ (মালিক, ২০ ডিসেম্বর ২০২৬); ⓘ নামের নিজের অংশ (যেমন "Y887 Orange") নামই থাকে
+        $withColour = ! (bool) ($data['fields'] ?? false) || (bool) ($data['show_colour'] ?? false);
+
         $labels = isset($data['pieces'])
             ? $this->pieceLabels($this->pieces((string) $data['piece_tab'], array_map('intval', $data['pieces'])), $withPrice)
             : $this->labelsFor($data['products'], $copies, $withPrice, $perProduct);
+
+        if (! $withColour) {
+            $labels = $labels->map(fn (array $l): array => [...$l, 'name' => (string) ($l['plain'] ?? $l['name']), 'colour' => ''])->values();
+        }
 
         abort_if($labels->isEmpty(), 404);
 
@@ -360,7 +368,7 @@ class LabelController extends Controller implements HasMiddleware
      * অন্য পণ্য বেরোত। দাগে যায় কোড, চোখে পড়ে নাম।
      *
      * @param  list<int>  $ids
-     * @return Collection<int, array{name: string, payload: string, price: ?string}>
+     * @return Collection<int, array{name: string, plain?: string, colour?: string, payload: string, price: ?string}>
      */
     /**
      * ⓘ রং যখন নামের শেষেই লেখা ("Awei Y887 Orange") — রঙের আলাদা পণ্য নয়। চেনা রঙের শব্দ (এক বা দুই শব্দ) হলে সেটা।
@@ -386,6 +394,7 @@ class LabelController extends Controller implements HasMiddleware
 
             return [
                 'name' => $colour !== '' ? $row['product']->name().' '.$colour : $row['product']->name(),
+                'plain' => $row['product']->name(),
                 'colour' => $colour,
                 'payload' => $row['number'],
                 'price' => $withPrice && bccomp($price, '0', 4) > 0 ? $price : null,
@@ -420,6 +429,7 @@ class LabelController extends Controller implements HasMiddleware
                 $piece = $ownColour === '' ? ($pieceColours[$copy] ?? '') : '';
                 $labels->push([
                     'name' => $piece !== '' ? $product->name().' '.$piece : $product->name(),
+                    'plain' => $product->name(),
                     // ⓘ রঙের পণ্য — নাম ছাঁটা পড়লেও রংটা স্টিকারে থাকে (মালিক, ১৮ ডিসেম্বর ২০২৬)
                     'colour' => $piece !== '' ? $piece : $ownColour,
                     'payload' => $payload,

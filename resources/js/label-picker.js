@@ -74,6 +74,7 @@ export function labelPicker() {
         copies: 1,
         showShop: true,
         showName: true,
+        showColour: true,
         showPrice: false,
         products: 0,
         labels: 0,
@@ -123,9 +124,9 @@ export function labelPicker() {
             return ! this.sticker
         },
 
-        /** "লেবেলে: n" — দোকান, নাম, দাম যতগুলো চালু, আর দাগ (সবসময়); অঙ্ক ইংরেজিতে (ঘরের নিয়ম) */
+        /** "লেবেলে: n" — দোকান, নাম, রং, দাম যতগুলো চালু, আর দাগ (সবসময়); অঙ্ক ইংরেজিতে (ঘরের নিয়ম) */
         get fieldsSummary() {
-            const n = [this.showShop, this.showName, this.showPrice].filter(Boolean).length + 1
+            const n = [this.showShop, this.showName, this.showColour, this.showPrice].filter(Boolean).length + 1
             const box = this.$root.querySelector('[data-label-fields]')
 
             return summaryText(box?.dataset.count ?? ':n', n, 0)

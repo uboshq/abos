@@ -89,6 +89,8 @@
                     <legend class="sr-only">{{ __('inventory::label.on_label') }}</legend>
                     <label class="flex items-center gap-2"><input type="checkbox" name="show_shop" value="1" x-model="showShop" checked class="size-4"> {{ __('inventory::label.f_shop') }}</label>
                     <label class="flex items-center gap-2"><input type="checkbox" name="show_name" value="1" x-model="showName" checked class="size-4"> {{ __('inventory::label.f_name') }}</label>
+                    {{-- ⭐ রং — নামের পরে; বন্ধ করলে স্টিকারে রং ছাপা হয় না (মালিক, ২০ ডিসেম্বর ২০২৬) --}}
+                    <label class="flex items-center gap-2"><input type="checkbox" name="show_colour" value="1" x-model="showColour" checked class="size-4"> {{ __('inventory::label.f_colour') }}</label>
                     <label class="flex items-center gap-2" title="{{ __('inventory::label.price_note') }}"><input type="checkbox" name="price" value="1" x-model="showPrice" @checked($defaultPrice) class="size-4"> {{ __('inventory::label.f_price') }}</label>
                     <label class="flex items-center gap-2 text-(--color-ink-muted)" title="{{ __('inventory::label.barcode_always') }}"><input type="checkbox" checked disabled class="size-4"> {{ __('inventory::label.f_barcode') }}</label>
                 </fieldset>

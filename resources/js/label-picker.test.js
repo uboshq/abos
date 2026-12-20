@@ -55,12 +55,16 @@ describe('label picker', () => {
         expect([picker.qrSticker, picker.barcodeSticker]).toEqual([false, false])
     })
 
-    it('the on-label menu counts shop, name, price and the always-on bars', () => {
+    it('the on-label menu counts shop, name, colour, price and the always-on bars', () => {
         const picker = labelPicker()
         picker.$root = { querySelector: () => ({ dataset: { count: 'লেবেলে: :n' } }) }
-        Object.assign(picker, { showShop: true, showName: true, showPrice: false })
+        // ⓘ রং শুরুতে চালু (মালিক, ২০ ডিসেম্বর ২০২৬)
+        expect(picker.showColour).toBe(true)
+        Object.assign(picker, { showShop: true, showName: true, showColour: false, showPrice: false })
         expect(picker.fieldsSummary).toBe('লেবেলে: 3')
-        Object.assign(picker, { showShop: false, showName: false })
+        Object.assign(picker, { showColour: true })
+        expect(picker.fieldsSummary).toBe('লেবেলে: 4')
+        Object.assign(picker, { showShop: false, showName: false, showColour: false })
         expect(picker.fieldsSummary).toBe('লেবেলে: 1')
     })
 
