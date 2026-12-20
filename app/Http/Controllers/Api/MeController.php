@@ -99,7 +99,11 @@ class MeController extends Controller
              * ⓘ মেনু এমনিতেই ছাঁকা; তালিকাটা যায় যাতে অ্যাপ মেনুর বাইরের নিজের
              * টাইল আর গভীর লিংকও একই সুইচে আটকাতে পারে।
              */
-            'phoneModules' => $this->phone->onCodes(),
+            // ⭐ বিক্রয়ের মেনু লুকানো কোম্পানি (Mr Gadget City: রিটেল চালায়, বিক্রয় মডিউল কেবল পেছনে) — ফোনের মেনুতেও বিক্রয় নয়, ওয়েবের
+            //   `sales.menu_hidden`-এর একই নিয়ম (মালিক, ২১ ডিসেম্বর ২০২৬)। ⓘ কেবল মেনুর তালিকা — বিক্রির দরজা ([[RefuseModulesOffOnThePhone]]) আগের মতো চলে।
+            'phoneModules' => (bool) app(SettingsService::class)->get('sales.menu_hidden', false)
+                ? array_values(array_diff($this->phone->onCodes(), ['sales']))
+                : $this->phone->onCodes(),
 
             /*
              * ⭐ এই সার্ভারে কোন নিজের-দরজা আছে — অ্যাপের মেনু কাজ না করা সারি দেখায় না (মালিকের নিয়ম; a4-এর সাথে ঠিক
