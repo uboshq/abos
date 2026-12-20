@@ -116,6 +116,13 @@
                 'show' => 'code',
             ]),
         ],
+        // ⭐ বারকোড — কোডের পাশে (মালিক, ২০ ডিসেম্বর ২০২৬); না থাকলে ফাঁকা
+        [
+            'key' => 'barcode',
+            'label' => __('inventory::field.barcode'),
+            'width' => '9rem',
+            'render' => fn ($p) => (string) ($p->barcode ?? ''),
+        ],
         [
             'key' => 'name',
             'label' => __('inventory::field.product_name'),
