@@ -88,8 +88,9 @@
             $codeFit = \App\Core\Support\LabelText::fit((string) $label['payload'], $textWidth * 0.95, round(7.5 * $k, 1), 4.0, 0.0);
             $colourFit = $colour !== '' ? \App\Core\Support\LabelText::fit($colour, $textWidth * 0.95, round(6.5 * $k, 1), 4.0, 0.0) : null;
         @endphp
+        {{-- ⓘ দাগ দুটো ০.৫mm — ০.২/০.২৫mm থার্মালে (২০৩ dpi, ডট ০.১২৫mm) ভাঙা আসত (মালিক, ২০ ডিসেম্বর ২০২৬) --}}
         @if ($shopFit)
-            <div style="font-size: {{ $shopFit['pt'] }}pt; letter-spacing: {{ $shopFit['spacing'] }}mm; text-align: center; font-weight: bold; line-height: 1.05; white-space: nowrap; border-bottom: 0.25mm solid #000; padding-bottom: 0.4mm">{{ $shopFit['text'] }}</div>
+            <div style="font-size: {{ $shopFit['pt'] }}pt; letter-spacing: {{ $shopFit['spacing'] }}mm; text-align: center; font-weight: bold; line-height: 1.05; white-space: nowrap; border-bottom: 0.5mm solid #000; padding-bottom: 0.4mm">{{ $shopFit['text'] }}</div>
         @endif
         <table class="qr" style="margin-top: 0.3mm; margin-bottom: 0.3mm"><tr>
             <td style="width: {{ round($qrSide, 2) }}mm">{!! Barcode::qr($label['payload'], $qrSide, 1) !!}</td>
@@ -104,7 +105,7 @@
             </td>
         </tr></table>
         @if ($lines > 0)
-            <div style="font-size: {{ $namePt }}pt; font-weight: bold; text-align: left; border-top: 0.2mm solid #000; padding-top: 0.4mm; line-height: 1.15">{{ $nameText }}</div>
+            <div style="font-size: {{ $namePt }}pt; font-weight: bold; text-align: left; border-top: 0.5mm solid #000; padding-top: 0.4mm; line-height: 1.15">{{ $nameText }}</div>
         @endif
     @else
     <div class="sticker">
