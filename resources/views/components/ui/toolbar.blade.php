@@ -673,8 +673,9 @@
                  JavaScript নেই — যে টুলবার ফর্ম জমা দিয়ে চলে, তার কলাম
                  বাছাইও ফর্মেই থাকা উচিত। --}}
             @if ($columnKeys->isNotEmpty())
-                <div x-data="{ open: false }" class="relative">
-                    <button type="button" @click="open = ! open" @click.outside="open = false"
+                {{-- ⛔ "বাইরে চাপলে বন্ধ" পুরো মেনুর উপরে — বোতামের উপরে থাকায় ভেতরের টিকে চাপলেও মেনু বন্ধ হত (মালিক, ২০ ডিসেম্বর ২০২৬) --}}
+                <div x-data="{ open: false }" @click.outside="open = false" class="relative">
+                    <button type="button" @click="open = ! open"
                             @keydown.escape.window="open = false"
                             :aria-expanded="open.toString()"
                             aria-label="{{ __('core.toolbar.columns') }}"
@@ -692,9 +693,12 @@
                         @endif
                     </button>
 
+                    {{-- ⛔ লম্বা তালিকায় (স্টক: ১৮টা) "প্রয়োগ" পর্দার নিচে চলে যেত, পপআপ নিজে স্ক্রল হত না — এখন পর্দার ৭০%-এ থামে,
+                         ভেতরে স্ক্রল, আর বোতাম দুইটা নিচে আটকে (মালিক, ২০ ডিসেম্বর ২০২৬) --}}
                     <div x-show="open" x-cloak x-transition.opacity
-                         class="absolute end-0 z-30 mt-1 w-60 rounded-(--radius-card) border
-                                border-(--color-border) bg-(--color-surface-card) p-2 shadow-lg">
+                         class="absolute end-0 z-30 mt-1 flex max-h-[70vh] w-64 flex-col rounded-(--radius-card) border
+                                border-(--color-border) bg-(--color-surface-card) shadow-lg">
+                        <div class="min-h-0 flex-1 overflow-y-auto p-2">
                         @foreach ($columns as $column)
                             @php $key = $column['key']; @endphp
                             <label class="flex min-h-(--spacing-touch) cursor-pointer items-center gap-2
@@ -712,8 +716,10 @@
                         <p class="px-2 pt-1 text-2xs text-(--color-ink-muted)">
                             {{ __('core.toolbar.columns_note') }}
                         </p>
+                        </div>
 
-                        <x-ui.button type="submit" tone="secondary" class="mt-2 w-full">
+                        <div class="shrink-0 border-t border-(--color-border) p-2">
+                        <x-ui.button type="submit" tone="secondary" class="w-full">
                             {{ __('core.action.apply') }}
                         </x-ui.button>
                         {{-- ⭐ এই টিকগুলোই সবার জন্য স্থায়ী — কেবল যিনি সেটিং বদলাতে পারেন ([[ListColumns]]) --}}
@@ -723,6 +729,7 @@
                                 {{ __('core.toolbar.columns_keep') }}
                             </button>
                         @endif
+                        </div>
                     </div>
                 </div>
             @endif

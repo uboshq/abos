@@ -38,7 +38,7 @@ return [
     'reorder_level' => 'Reorder level',
     'unload_rate' => 'Unload rate per carton',
     'product' => 'Product',
-    'product_name' => 'Product name',
+    'product_name' => 'Product Name',
     'warehouse' => 'Warehouse',
     'branch' => 'Branch',
     'address' => 'Address',
