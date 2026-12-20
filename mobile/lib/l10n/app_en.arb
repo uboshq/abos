@@ -2994,6 +2994,7 @@
   "coCounterMaxParts": "At most 5 payment parts",
   "coCounterChangeTitle": "Give the customer back",
   "coCounterChangeBig": "Change",
+  "coNavRetail": "Retail",
   "collectTitle": "Receive money",
   "collectNumber": "No: {no}",
   "collectBranchOf": "Branch: the customer's branch ({branch})",

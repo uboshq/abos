@@ -129,5 +129,6 @@
   "coCounterUndo": "Undo",
   "coCounterMaxParts": "At most 5 payment parts",
   "coCounterChangeTitle": "Give the customer back",
-  "coCounterChangeBig": "Change"
+  "coCounterChangeBig": "Change",
+  "coNavRetail": "Retail"
 }

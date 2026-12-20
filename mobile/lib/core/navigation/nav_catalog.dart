@@ -184,6 +184,9 @@ class NavCatalog {
     // ⓘ ওয়েবের মডিউলের একই নাম ("বিক্রয়", Sales lang/bn/route.php) আর মালিকের অনুমোদিত নমুনার — বারের "› বিক্রয় › …"
     // আর মডিউলের ঘর এক নামে (a5, ২০ অক্টোবর ২০২৬); "বিক্রি" খোঁজায় থাকে
     // ⭐ মালিকের অনুমোদিত আইকন (২৩ নভেম্বর ২০২৬, নমুনা v2); বিক্রয়ের ট্রলি ভরাট
+    // ⭐ রিটেল — দোকানের কাউন্টার, দিন শেষ, কেনার কাউন্টার; বিক্রয়ের মেনু লুকানো কোম্পানিতেও থাকে (মালিক, ২১ ডিসেম্বর ২০২৬)
+    NavModuleDef('pos', _l.coNavRetail, Icons.storefront_outlined,
+        ['রিটেল', 'retail', 'pos', 'দোকান', 'কাউন্টার']),  // l10n-ok: search aliases in both languages
     NavModuleDef('sales', _l.navModuleSales, Icons.shopping_cart,
         ['বিক্রি', 'sales', 'sale', 'বিক্রয়']),  // l10n-ok: search aliases in both languages
     NavModuleDef('purchase', _l.navModulePurchase, Icons.shopping_bag_outlined,
@@ -228,8 +231,9 @@ class NavCatalog {
   /// ⭐ The order the tiles stand in — the owner's approved sample v2 (23 Nov 2026). A guest on its own stands right
   /// after its host's place; a module not named here stands after these, in the server's order.
   static const List<String> tileOrder = [
-    'sales', 'purchase', 'inventory', 'accounts', 'approval', 'hr', 'reports', 'documents', 'executive',
-    'notification', 'assistant', 'system_admin', 'master_data',
+    // ⭐ ওয়েবের অনুমোদিত ক্রম (মালিক, ১৬ ডিসেম্বর ২০২৬; ২১ ডিসেম্বর অ্যাপেও): গ্রাহক, বিক্রয়, CRM, রিটেল, সরবরাহকারী, ক্রয়, ইনভেন্টরি …
+    'customer', 'sales', 'crm', 'pos', 'supplier', 'purchase', 'inventory', 'accounts', 'hr', 'reports', 'executive', 'documents',
+    'notification', 'approval', 'assistant', 'system_admin', 'master_data',
   ];
 
   /// ⭐ The web's merges (owner, 20 Nov 2026: হিসাব + অর্থ + স্থায়ী সম্পদ, বিক্রয় + গ্রাহক + বাকি নিয়ন্ত্রণ + অফার,
@@ -312,21 +316,21 @@ class NavCatalog {
     // ⭐ দোকানের কাউন্টার — খুচরা বিক্রি, বারকোড আর IMEI (মালিক, ২০ ডিসেম্বর ২০২৬)
     NavScreenDef(
         path: 'shop-counter',
-        module: 'sales',
+        module: 'pos',
         group: _l.navGroupTransactions,
         label: _l.navScreenShopCounter,
         icon: Icons.storefront_outlined,
         aliases: ['shop counter', 'pos', 'retail', 'খুচরা', 'দোকান', 'কাউন্টার', 'বিল']),  // l10n-ok: search aliases in both languages
     NavScreenDef(
         path: 'buy-counter',
-        module: 'purchase',
+        module: 'pos',
         group: _l.navGroupTransactions,
         label: _l.navScreenBuyCounter,
         icon: Icons.local_shipping_outlined,
         aliases: ['purchase counter', 'buy', 'goods in', 'কেনা', 'ক্রয়', 'মাল এল', 'কেনার কাউন্টার']),  // l10n-ok: search aliases in both languages
     NavScreenDef(
         path: 'day-close',
-        module: 'sales',
+        module: 'pos',
         group: _l.navGroupTransactions,
         label: _l.navScreenDayClose,
         icon: Icons.lock_clock_outlined,

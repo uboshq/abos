@@ -11012,6 +11012,9 @@ class AppL10nEn extends AppL10n {
   String get coCounterChangeBig => 'Change';
 
   @override
+  String get coNavRetail => 'Retail';
+
+  @override
   String get collectTitle => 'Receive money';
 
   @override

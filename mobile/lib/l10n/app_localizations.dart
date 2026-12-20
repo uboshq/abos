@@ -18062,6 +18062,12 @@ abstract class AppL10n {
   /// **'ফেরত'**
   String get coCounterChangeBig;
 
+  /// No description provided for @coNavRetail.
+  ///
+  /// In bn, this message translates to:
+  /// **'রিটেল'**
+  String get coNavRetail;
+
   /// Collection screen 1: the bar title, the web's page name
   ///
   /// In bn, this message translates to:

@@ -10847,6 +10847,9 @@ class AppL10nBn extends AppL10n {
   String get coCounterChangeBig => 'ফেরত';
 
   @override
+  String get coNavRetail => 'রিটেল';
+
+  @override
   String get collectTitle => 'টাকা নেওয়া';
 
   @override

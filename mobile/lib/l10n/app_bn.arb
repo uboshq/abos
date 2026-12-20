@@ -14786,6 +14786,7 @@
   "coCounterMaxParts": "সর্বোচ্চ ৫ ভাগে টাকা নেওয়া যায়",
   "coCounterChangeTitle": "গ্রাহককে ফেরত দিন",
   "coCounterChangeBig": "ফেরত",
+  "coNavRetail": "রিটেল",
   "collectTitle": "টাকা নেওয়া",
   "@collectTitle": {
     "description": "Collection screen 1: the bar title, the web's page name"

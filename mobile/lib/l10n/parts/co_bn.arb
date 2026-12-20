@@ -348,5 +348,6 @@
   "coCounterUndo": "ফিরিয়ে আনুন",
   "coCounterMaxParts": "সর্বোচ্চ ৫ ভাগে টাকা নেওয়া যায়",
   "coCounterChangeTitle": "গ্রাহককে ফেরত দিন",
-  "coCounterChangeBig": "ফেরত"
+  "coCounterChangeBig": "ফেরত",
+  "coNavRetail": "রিটেল"
 }
