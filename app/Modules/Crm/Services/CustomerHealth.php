@@ -59,7 +59,7 @@ final class CustomerHealth
     {
         $year = $now->subDays(364)->toDateString();
         $ids = Customer::query()->withoutGlobalScopes()->where('customers.company_id', $companyId)->where('customers.is_active', true)
-            ->where(function ($q) use ($year, $now) {
+            ->where(function ($q) use ($year, $now, $companyId) {
                 $q->whereExists(fn ($t) => $t->from('crm_tickets')->whereColumn('crm_tickets.customer_id', 'customers.id')->whereIn('crm_tickets.status', ['open', 'in_progress']))
                     ->orWhere(fn ($w) => $this->sales->boughtBetween($w, $year, $now->toDateString()))
                     /* ⓘ আগে সারি হয়েছে যাঁর — দুটোর কোনোটা না থাকলেও হালনাগাদ, নইলে পুরনো দলে আটকে থাকতেন (abos-64) */
