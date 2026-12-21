@@ -102,7 +102,9 @@ $retail = [
                  * ⭐ ছাঁটা পুরস্কারের ভাগ (Managio, মালিক ২০ ডিসেম্বর ২০২৬; [[MoreRewards]]) — অফার, কুপন, পয়েন্টের সাথে গিফট কার্ড আর
                  *   একটা রিপোর্ট। ⓘ কেবল "আরও পুরস্কার" বন্ধ থাকলে দেখায়, তাই ABOS/আদির মেনু আগের মতোই (গিফট কার্ড সেখানে বিক্রির ভাগে)।
                  */
-                ['label' => 'pos::menu.gift_cards', 'icon' => 'wallet', 'route' => 'pos.gift_cards', 'permission' => 'pos.view', 'section' => 'loyalty',
+                // ⓘ একই পর্দা, অন্য ভাগে (কেবল "আরও পুরস্কার" বন্ধ থাকলে) — নিজের সুইচ পেতে ছোট একটা `via` (পর্দা এটা পড়ে না);
+                //   নইলে দুই সারির একই সুইচ হত (Mac run rt21x, ২১ ডিসেম্বর ২০২৬; [[EveryMenuRowHasItsOwnSwitchTest]])
+                ['label' => 'pos::menu.gift_cards', 'icon' => 'wallet', 'route' => 'pos.gift_cards', 'route_params' => ['via' => 'loyalty'], 'permission' => 'pos.view', 'section' => 'loyalty',
                     'shown_when' => [\App\Modules\Pos\Support\MoreRewards::class, 'off']],
                 ['label' => 'pos::menu.offer_report', 'icon' => 'reports', 'route' => 'promotion.report.show', 'route_params' => ['slug' => 'discounts'],
                     'permission' => 'promotion.report', 'from' => 'promotion', 'section' => 'loyalty', 'shown_when' => [\App\Modules\Pos\Support\MoreRewards::class, 'off']],

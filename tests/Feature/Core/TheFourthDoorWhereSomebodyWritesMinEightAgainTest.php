@@ -59,6 +59,9 @@ final class TheFourthDoorWhereSomebodyWritesMinEightAgainTest extends TestCase
         'app/Http/Controllers/Auth/SingleSignOnController.php' => 'Google/Microsoft/SSO জোড়া আর খোলার আগে আগের পাসওয়ার্ড আবার মেলানো (Hash::check) — নতুন পাসওয়ার্ড কখনো বসায় না।',
         // ⓘ সমন্বয়কের OK, ১০ ডিসেম্বর ২০২৬ — একই শ্রেণি: ফোনে আঙুলের ছাপ চালু করার আগে আগের পাসওয়ার্ড আবার মেলানো
         'app/Http/Controllers/Api/PhonePasskeyController.php' => 'ফোনে আঙুলের ছাপ চালু করার আগে আগের পাসওয়ার্ড আবার মেলানো (Hash::check) — নতুন পাসওয়ার্ড কখনো বসায় না।',
+        // ⓘ গভীর অডিট (Mac run rt21x, ২১ ডিসেম্বর ২০২৬) — পড়ে দেখা: লগইনে যা আছে তাই মেলায়; একই ফাইলে নতুন পাসওয়ার্ড বসানো
+        //   `Password::min(10)->letters()->numbers()` — কর্মীর চেয়েও কড়া, ঢিলা নয়
+        'app/Modules/Crm/Http/Controllers/PartnerPortalController.php' => 'পার্টনার পোর্টালের লগইন যা আছে তাই মেলায় (desk->attempt); একই ফাইলে পাসওয়ার্ড বসানো min(10)+অক্ষর+অঙ্ক — কর্মীর ৮-এর চেয়ে কড়া।',
     ];
 
     /**
