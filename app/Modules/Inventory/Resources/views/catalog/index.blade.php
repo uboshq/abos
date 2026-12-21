@@ -68,7 +68,7 @@
                 $catOpts = [];
                 foreach ($parentList as $p) {
                     $kids = $categoryList->where('parent_id', $p->id);
-                    $catOpts[] = ['value' => (string) $p->id, 'label' => $p->name(), 'n' => $kids->sum('models_count'), 'class' => 'font-semibold'];
+                    $catOpts[] = ['value' => (string) $p->id, 'label' => $p->name(), 'n' => $kids->sum('models_count'), 'class' => 'font-semibold', 'parent' => (int) $p->id];
                     foreach ($kids as $c) {
                         $catOpts[] = ['value' => (string) $c->id, 'label' => $c->name(), 'n' => $c->models_count, 'class' => 'ms-5'];
                     }

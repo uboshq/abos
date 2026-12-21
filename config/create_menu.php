@@ -94,7 +94,9 @@ return [
 
         // a depot: order → challan → bill → collection; order → goods in → bill → payment; and the books
         'depot' => ['direct_sale', 'sales_order', 'challan', 'invoice', 'collection', 'deposit_report', 'sales_return', 'customer',
-            'direct_purchase', 'purchase_order', 'goods_receipt', 'purchase_bill', 'purchase_payment', 'purchase_return', 'supplier',
+            // ⛔ খালি ক্রয় বিল আর ক্রয়ের পেমেন্ট পাতা নেই — বিল জন্মায় মাল গ্রহণে/সরাসরি ক্রয়ে (১৯ সেপ্টেম্বর ২০২৬), টাকা যায় হিসাবের
+            //   পেমেন্ট ভাউচারে ('payment'); আমার ২০ ডিসেম্বরের তালিকা দুটোকে আবার খুলে দিয়েছিল (Mac run rt21re)
+            'direct_purchase', 'purchase_order', 'goods_receipt', 'purchase_return', 'supplier',
             'product', 'stock_transfer', 'stock_adjust',
             'receipt', 'payment', 'expense', 'journal', 'contra', 'debit_note', 'credit_note', 'day_close'],
     ],

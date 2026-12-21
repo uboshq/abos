@@ -81,7 +81,8 @@ final class TheSupplierListAlsoOfferedTheLorryTest extends TestCase
         $supplierForm = $this->typeCodes($this->get(route('supplier.create'))->assertOk()->viewData('partyTypes'));
         $serviceForm = $this->typeCodes($this->get(route('supplier.create', ['kind' => 'service']))->assertOk()->viewData('partyTypes'));
 
-        $this->assertSame(['VENDOR'], $supplierForm, '⛔ সরবরাহকারীর ফর্মে সেবার ধরনও দেখা যায়।');
+        // ⓘ প্রস্তুতকারক/প্রিন্সিপাল (MANUF) মাল দেন — সরবরাহকারীর ধরন (চ্যানেল পার্টনার, ২০ ডিসেম্বর ২০২৬); সেবার ধরন একটাও নয়
+        $this->assertSame(['MANUF', 'VENDOR'], $supplierForm, '⛔ সরবরাহকারীর ফর্মে সেবার ধরনও দেখা যায়।');
         $this->assertNotContains('VENDOR', $serviceForm, '⛔ সেবাদাতার ফর্মে "সরবরাহকারী" ধরন।');
         $this->assertContains('TRANSPORT', $serviceForm, 'ⓘ দাবির ভিত্তি: সেবাদাতার ফর্মে পরিবহন থাকার কথা।');
 

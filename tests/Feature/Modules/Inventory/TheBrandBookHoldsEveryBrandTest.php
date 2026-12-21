@@ -109,7 +109,10 @@ final class TheBrandBookHoldsEveryBrandTest extends TestCase
         $this->assertStringContainsString('data-inv-category', $html, 'the category donut is not in the top rows');
         $this->assertStringNotContainsString('data-inv-brand ', $html, 'the old six-brand treemap card is still there');
         $this->assertStringContainsString('data-inv-brand-book', $html);
-        $this->assertGreaterThan(strpos($html, 'data-inv-problems'), strpos($html, 'data-inv-brand-book'), 'the brand book is not the last section');
+        // ⓘ the owner's rule (1 Dec 2026, 5816da69c): the problem centre sits at the very bottom of every board — the brand book is the
+        //   last section above it, below the charts
+        $this->assertGreaterThan(strpos($html, 'data-inv-category'), strpos($html, 'data-inv-brand-book'), 'the brand book is not below the charts');
+        $this->assertLessThan(strpos($html, 'data-inv-problems'), strpos($html, 'data-inv-brand-book'), 'the problem centre is no longer at the very bottom');
 
         $book = BrandBook::rows(app(InventoryBoard::class)->snapshot());
         $this->assertNotEmpty($book['rows'], 'the setup is wrong: the demo has no stock');

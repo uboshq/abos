@@ -24,7 +24,8 @@
                     <summary class="cursor-pointer list-none px-1.5 py-1 text-xs font-semibold uppercase tracking-wide text-(--color-link) group-open/more:hidden">{{ __('inventory::catalog.view_more', ['count' => count($list)]) }}</summary>
             @endif
             @foreach ($list as $o)
-                <label class="{{ $row }} {{ $o['class'] ?? '' }}">
+                {{-- ⓘ মাথার ধরন (Audio, Watch …) চেনার দাগ — চাপলে তার সব ধরন আসে --}}
+                <label class="{{ $row }} {{ $o['class'] ?? '' }}" @isset($o['parent']) data-catalog-parent="{{ $o['parent'] }}" @endisset>
                     <input type="{{ $type }}" form="list-form" name="{{ $name }}" value="{{ $o['value'] }}" data-submit-on-change @checked(in_array((string) $o['value'], $picked, true))>
                     <span class="min-w-0 flex-1">{{ $o['label'] }}</span>
                     @if (isset($o['n']))<span class="{{ $box }}">{{ $o['n'] }}</span>@endif

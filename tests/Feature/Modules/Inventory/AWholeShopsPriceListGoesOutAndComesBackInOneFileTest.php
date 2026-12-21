@@ -111,7 +111,8 @@ final class AWholeShopsPriceListGoesOutAndComesBackInOneFileTest extends TestCas
         $this->assertCount(self::COUNT, $rows, '⛔ নমুনায় সব পণ্য আসেনি।');
         $codes = array_column($rows, 0);
         $this->assertCount(self::COUNT, array_unique($codes), '⛔ নমুনায় একই পণ্য দুবার।');
-        $this->assertSame(['BIG-0001', '', 'Big 0001', '100', '', '80'], $rows[0]);
+        // ⓘ শেষের ঘর রং (মালিক, ২০ ডিসেম্বর ২০২৬; [[PriceUpdateImporter::columns()]]) — খালি মানে বদলায় না
+        $this->assertSame(['BIG-0001', '', 'Big 0001', '100', '', '80', ''], $rows[0]);
 
         // প্রতি দশম পণ্যের দাম ১০০ → ১৫০
         $changed = $rows;

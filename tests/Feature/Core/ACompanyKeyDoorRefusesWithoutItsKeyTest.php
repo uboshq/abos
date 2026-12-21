@@ -43,7 +43,12 @@ final class ACompanyKeyDoorRefusesWithoutItsKeyTest extends TestCase
         $this->assertNotEmpty($routes, 'AuthenticatesCompanyKey-এর পেছনে একটাও রুট পাওয়া যায়নি — খোঁজটা অন্ধ');
 
         foreach ($routes as $route) {
-            $uri = '/'.ltrim((string) preg_replace('/\{[^}]+\}/', '1', $route->uri()), '/');
+            // ⓘ ঠিক রুটের নিজের ছাঁচে ভরা — `whereUuid` রুটে "1" কোনো রুটই মেলাত না (৪০৪, দরজা নয়; বিউটির বুকিং, Mac run rt21re)
+            $uri = '/'.ltrim((string) preg_replace_callback('/\{([^}?]+)\??\}/', function (array $m) use ($route): string {
+                $pattern = (string) ($route->wheres[$m[1]] ?? '');
+
+                return str_contains($pattern, 'a-fA-F') || str_contains($pattern, 'a-f') ? '00000000-0000-4000-8000-000000000001' : '1';
+            }, $route->uri()), '/');
             $method = $route->methods()[0];
 
             $this->json($method, $uri)->assertStatus(401);

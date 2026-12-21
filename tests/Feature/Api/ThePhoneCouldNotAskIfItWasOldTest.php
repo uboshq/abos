@@ -48,6 +48,8 @@ final class ThePhoneCouldNotAskIfItWasOldTest extends TestCase
                 'web_version' => \App\Core\Support\Release::forApi(),
                 // ⓘ চাবি বসানো কোনো Google/Microsoft নেই — ফোন কোনো বোতাম দেখায় না (ফোনের SSO, ৯ ডিসেম্বর ২০২৬)
                 'ssoWays' => [],
+                // ⓘ অ্যাপের কোন রূপের উত্তর — হেডার/প্রশ্ন না বললে ABOS (দুই অ্যাপ, মালিক ২০ ডিসেম্বর ২০২৬; [[AppVersionController::FLAVOURS]])
+                'flavor' => 'abos',
             ]);
     }
 

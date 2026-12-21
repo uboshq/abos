@@ -41,9 +41,10 @@
     table.items { width: 100%; margin-top: 2.5mm; }
     table.items th { color: #000; font-size: {{ $bn ? '8pt' : '7.5pt' }}; font-weight: bold; letter-spacing: {{ $bn ? '0' : '0.3mm' }}; padding: 1.2mm 1.5mm; text-align: left; border-top: 0.8mm solid #000; border-bottom: 0.4mm solid #000; }
     table.items th.num { text-align: right; }
-    table.items td { padding: 0.6mm 1.5mm; border-bottom: 0.2mm solid #c8c8c8; font-size: 8.5pt; line-height: 1.2; vertical-align: top; }
+    table.items td { padding: 0.35mm 1.5mm; border-bottom: 0.2mm solid #c8c8c8; font-size: 8.5pt; line-height: 1.2; vertical-align: top; }
     /* ⭐ পণ্যের নাম বড় আর স্পষ্ট — মালিক, ২০ ডিসেম্বর ২০২৬ (A4 মোনো ক্লাসিক হালকা); কোড-লটের ছোট লাইন আগের মাপে */
-    table.items td.item-name { font-size: 12pt; font-weight: bold; color: #000; line-height: 1.3; }
+    /* ⓘ ১২pt থাকে (মালিক, ২০ ডিসেম্বর) — লাইনের ফাঁক আর সারির প্যাডিং কমে, যাতে ২৫ সারি ১০০%-এ এক পাতায় (মালিক, ৩ অক্টোবর; Mac run rt21re) */
+    table.items td.item-name { font-size: 12pt; font-weight: bold; color: #000; line-height: 1.05; }
     table.items td.item-name .sub { font-size: 7.5pt; font-weight: normal; }
     table.items tr.grand td { font-weight: bold; border-top: 0.6mm solid #000; border-bottom: 0.6mm solid #000; padding: 1.2mm 1.5mm; }
     .free { font-weight: bold; }

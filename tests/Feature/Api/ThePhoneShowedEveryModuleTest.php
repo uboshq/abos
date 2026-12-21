@@ -262,10 +262,13 @@ final class ThePhoneShowedEveryModuleTest extends TestCase
          * ⓘ বিক্রয় একা বন্ধ করলে যথেষ্ট নয় — ক্রয় বিক্রয়ের উপর দাঁড়ায়
          * (Purchase `depends_on` sales), তাই দুইটাই বন্ধ হলে তবে বিক্রয়ের কাগজ বন্ধ।
          */
-        $this->flip(['sales' => false, 'purchase' => false]);
+        // ⓘ ২০ ডিসেম্বর ২০২৬ থেকে ফোনে ERP-র সব মডিউল চালু (fe/app-all) — বিক্রয়ের ওপর দাঁড়ানো সবাই (সরাসরি বা ঘুরে) চালু থাকে,
+        //   তাই বিক্রয় বন্ধ করতে ওদেরও বন্ধ করা লাগে; তালিকা মডিউলের নিজের `depends_on` থেকে গোনা
+        $leaning = ['sales', 'assistant', 'beauty', 'commerce', 'credit_control', 'crm', 'executive', 'mail', 'pos', 'purchase', 'restaurant', 'sales_intel', 'service'];
+        $this->flip(array_fill_keys($leaning, false));
         $this->assertModuleOff($this->phone('GET', $papers), 'sales');
 
-        $this->flip(['sales' => true, 'purchase' => true]);
+        $this->flip(array_fill_keys($leaning, true));
         $this->phone('GET', $papers)->assertOk();
     }
 
@@ -282,9 +285,9 @@ final class ThePhoneShowedEveryModuleTest extends TestCase
 
     public function test_every_change_is_written_down_who_when_old_and_new(): void
     {
-        // ⓘ ডিফল্টে বন্ধ একটা মডিউল — HR এখন ডিফল্টে চালু, "চালু করা" তাই কোনো বদল নয় (মালিক, ১৩ অক্টোবর ২০২৬)
-        $this->flip(['master_data' => true]);
+        // ⓘ মাস্টার ডেটা ২০ ডিসেম্বর ২০২৬ থেকে ফোনে ডিফল্টে চালু (fe/app-all) — তাই প্রথমে বন্ধ (সারি জন্মায়), তারপর চালু (সারির বদল)
         $this->flip(['master_data' => false]);
+        $this->flip(['master_data' => true]);
 
         $row = Setting::query()->withoutGlobalScopes()->where('key', 'mobile.modules.master_data')->firstOrFail();
 
@@ -295,8 +298,8 @@ final class ThePhoneShowedEveryModuleTest extends TestCase
             ->firstOrFail();
 
         $change = $trail->changes->keyBy('field')['value'];
-        $this->assertSame('1', $change->old_value);
-        $this->assertSame('0', $change->new_value);
+        $this->assertSame('0', $change->old_value);
+        $this->assertSame('1', $change->new_value);
         $this->assertSame($this->owner->id, $trail->user_id);
         $this->assertNotNull($trail->created_at);
     }

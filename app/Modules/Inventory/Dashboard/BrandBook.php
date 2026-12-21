@@ -99,6 +99,9 @@ final class BrandBook
 
         $area = self::W * self::H;
         $sized = array_map(fn (array $b) => $b + ['area' => (float) bcdiv(bcmul($b['value'], (string) $area, 8), $total, 8)], $boxes);
+        // ⛔ squarify চায় বড় থেকে ছোট — "অন্যান্য" (বাকি সব ব্র্যান্ডের যোগ) প্রায়ই প্রথম কয়েকটার চেয়েও বড়, শেষে বসলে আগের
+        //   ছোট ব্র্যান্ডগুলো চুলের মতো সরু হত (৫০০ ব্র্যান্ডে ২০ নম্বর ৬১:১; Mac run rt21re, ২১ ডিসেম্বর ২০২৬)
+        usort($sized, fn (array $a, array $b) => $b['area'] <=> $a['area']);
 
         return self::squarify($sized, ['x' => 0.0, 'y' => 0.0, 'w' => (float) self::W, 'h' => (float) self::H]);
     }
