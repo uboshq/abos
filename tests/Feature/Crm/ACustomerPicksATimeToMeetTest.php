@@ -98,7 +98,7 @@ final class ACustomerPicksATimeToMeetTest extends TestCase
         $page = $this->page();
         app(Activities::class)->schedule(['kind' => 'call', 'call_direction' => 'out', 'subject' => 'Own call', 'owner_user_id' => $this->seller->id,
             'due_at' => CarbonImmutable::parse('2026-12-21 10:30'), 'duration_minutes' => 30,
-            'lead_id' => app(LeadService::class)->create(['name' => 'Walk-in X', 'phone' => '01711999999'], $this->seller)->id,
+            'lead_id' => app(LeadService::class)->create(['name' => 'Walk-in X', 'phone' => '01711999999', 'source' => 'other'], $this->seller)->id,
         ], $this->seller->id);
 
         // রবিবারের ১০–১২ চার ঘণ্টার নোটিশে পড়ে না; সোমবার ১০:৩০ নিজের কাজে ঢাকা

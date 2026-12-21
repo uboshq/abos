@@ -70,7 +70,7 @@ final class MyDayAndTheCallBookTest extends TestCase
 
     private function lead(User $owner, string $name = 'Karim Traders', string $phone = '01711 000-444'): Lead
     {
-        return app(LeadService::class)->create(['name' => $name, 'phone' => $phone], $owner);
+        return app(LeadService::class)->create(['name' => $name, 'phone' => $phone, 'source' => 'other'], $owner);
     }
 
     public function test_a_call_written_as_happened_is_done_at_once_and_the_day_shows_the_dial_link(): void

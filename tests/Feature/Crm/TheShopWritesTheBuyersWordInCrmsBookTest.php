@@ -15,6 +15,7 @@ use App\Modules\Crm\Services\CrmConsentRecorder;
 use App\Modules\Customer\Models\Customer;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\HasBranchCustomers;
 use Tests\TestCase;
 
 /**
@@ -27,6 +28,7 @@ use Tests\TestCase;
 final class TheShopWritesTheBuyersWordInCrmsBookTest extends TestCase
 {
     use RefreshDatabase;
+    use HasBranchCustomers;
 
     private Company $company;
 
@@ -45,7 +47,8 @@ final class TheShopWritesTheBuyersWordInCrmsBookTest extends TestCase
         $this->assertInstanceOf(CrmConsentRecorder::class, $door);
         $this->assertTrue($door->canRecord());
 
-        $buyer = Customer::acrossDealers()->where('company_id', $this->company->id)->orderBy('id')->firstOrFail();
+        $this->homeTheDemoCustomers($this->company->id, (int) $this->company->defaultBranch()?->id);
+        $buyer = Customer::acrossDealers()->where('company_id', $this->company->id)->whereNotNull('branch_id')->orderBy('id')->firstOrFail();
         auth()->logout();
 
         $door->record((int) $buyer->id, 'sms', true, 'web checkout SHOP1');
@@ -63,6 +66,20 @@ final class TheShopWritesTheBuyersWordInCrmsBookTest extends TestCase
 
         $this->assertTrue(app(CustomerConsent::class)->allows((int) $buyer->id, 'sms'));
         $this->assertFalse(app(CustomerConsent::class)->allows((int) $buyer->id, 'email'));
+    }
+
+    /** ⛔ কোম্পানি-জোড়া ক্রেতা (শাখা নেই) — আগে "A consent belongs to one branch" ছুড়ে চেকআউট ভাঙত (rt21v2); এখন মূল শাখার খাতায় */
+    public function test_a_company_wide_buyers_word_lands_in_the_main_branch_book(): void
+    {
+        $buyer = Customer::acrossDealers()->where('company_id', $this->company->id)->whereNull('branch_id')->orderBy('id')->firstOrFail();
+        CompanyContext::set($this->company->id);
+        auth()->logout();
+
+        app(ConsentRecorder::class)->record((int) $buyer->id, 'sms', false, 'web checkout SHOP1');
+
+        $row = ContactConsent::query()->withoutGlobalScopes()->where('customer_id', $buyer->id)->sole();
+        $this->assertSame((int) $this->company->defaultBranch()?->id, (int) $row->branch_id);
+        $this->assertFalse(app(CustomerConsent::class)->allows((int) $buyer->id, 'sms'), 'the no is heard by the customer id');
     }
 
     public function test_a_switched_off_crm_writes_nothing(): void

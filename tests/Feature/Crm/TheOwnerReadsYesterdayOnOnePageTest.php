@@ -21,6 +21,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\HasBranchCustomers;
 use Tests\TestCase;
 
 /**
@@ -33,6 +34,7 @@ use Tests\TestCase;
 final class TheOwnerReadsYesterdayOnOnePageTest extends TestCase
 {
     use RefreshDatabase;
+    use HasBranchCustomers;
 
     private Company $company;
 
@@ -47,6 +49,7 @@ final class TheOwnerReadsYesterdayOnOnePageTest extends TestCase
         $this->company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         $this->branch = (int) $this->company->defaultBranch()?->id;
         CompanyContext::set($this->company->id, $this->branch);
+        $this->homeTheDemoCustomers($this->company->id, $this->branch);
         $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $this->actingAs($this->owner);
     }

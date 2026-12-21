@@ -80,6 +80,7 @@ final class AWebsiteVisitIsSeenOnlyWithConsentTest extends TestCase
         $this->assertSame('https://www.google.com', $view->referrer);
 
         $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        CompanyContext::set((int) $this->widget->company_id, (int) $this->widget->branch_id); // ⓘ অতিথির ডাকের পরে পারমিশনের টিম আবার বসে
         Permission::findOrCreate('crm.visits.view', 'web');
         $owner->givePermissionTo('crm.visits.view');
         app(PermissionRegistrar::class)->forgetCachedPermissions();

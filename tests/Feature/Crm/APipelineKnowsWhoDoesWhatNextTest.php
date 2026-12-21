@@ -151,8 +151,9 @@ final class APipelineKnowsWhoDoesWhatNextTest extends TestCase
 
     public function test_the_credit_for_an_opportunity_is_shared_to_exactly_one_hundred(): void
     {
+        app(\App\Modules\Sales\Services\OpportunityService::class)->ensureStages(); // ⓘ ধাপগুলো অলসভাবে বসে — ডেমো বীজে নেই (rt21v2)
         $stage = DB::table('sal_opportunity_stages')->where('company_id', $this->company->id)->value('id');
-        $this->assertNotNull($stage, 'The demo company has opportunity stages.');
+        $this->assertNotNull($stage, 'The company has opportunity stages.');
         $opp = Opportunity::query()->create(['document_no' => 'OPP-T1', 'title' => 'Bulk order', 'stage_id' => $stage]);
         $splits = app(OpportunitySplits::class);
 

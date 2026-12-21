@@ -17,6 +17,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\TakesKeysAway;
 use Tests\TestCase;
 
 /**
@@ -29,6 +30,7 @@ use Tests\TestCase;
 final class ALeadComesFromACardAndAMergeIsRememberedTest extends TestCase
 {
     use RefreshDatabase;
+    use TakesKeysAway;
 
     private Company $company;
 
@@ -90,9 +92,7 @@ final class ALeadComesFromACardAndAMergeIsRememberedTest extends TestCase
 
     public function test_without_the_key_the_page_is_shut(): void
     {
-        $this->owner->revokePermissionTo('crm.card.scan');
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
-        $this->actingAs($this->owner->fresh());
+        $this->owner = $this->takeKeys($this->owner, 'crm.card.scan');
 
         $this->get(route('crm.card.create'))->assertForbidden();
         $this->post(route('crm.card.store'), ['name' => 'X'])->assertForbidden();

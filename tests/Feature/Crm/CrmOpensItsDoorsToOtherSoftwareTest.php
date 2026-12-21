@@ -69,6 +69,7 @@ final class CrmOpensItsDoorsToOtherSoftwareTest extends TestCase
         foreach (['leads', 'won-deals', 'surveys', 'campaigns'] as $door) {
             $this->withToken($plain)->getJson('/api/open/v1/crm/'.$door)->assertOk()->assertJsonStructure(['data', 'meta']);
         }
+        $this->flushHeaders(); // ⓘ withToken() থেকে যায় পরের ডাকেও — চাবি ছাড়া ডাক মানে মাথা খালি করে (rt21v2: 401-এর বদলে 200)
         $this->getJson('/api/open/v1/crm/tickets')->assertStatus(401);
         $this->withToken($this->key($this->company->id, ['scim']))->getJson('/api/open/v1/crm/tickets')->assertStatus(403);
     }

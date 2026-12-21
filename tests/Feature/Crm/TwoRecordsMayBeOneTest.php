@@ -18,6 +18,7 @@ use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\TakesKeysAway;
 use Tests\TestCase;
 
 /**
@@ -29,6 +30,7 @@ use Tests\TestCase;
 final class TwoRecordsMayBeOneTest extends TestCase
 {
     use RefreshDatabase;
+    use TakesKeysAway;
 
     private Company $company;
 
@@ -107,9 +109,7 @@ final class TwoRecordsMayBeOneTest extends TestCase
         $this->get(route('crm.duplicates.index', ['kind' => 'contacts']))->assertOk()->assertSee('Rina A')->assertSee('Rina B')
             ->assertSee(__('crm::duplicates.why.email'));
 
-        $this->owner->revokePermissionTo('crm.duplicates.view');
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
-        $this->actingAs($this->owner->fresh());
+        $this->owner = $this->takeKeys($this->owner, 'crm.duplicates.view');
         $this->get(route('crm.duplicates.index'))->assertForbidden();
     }
 

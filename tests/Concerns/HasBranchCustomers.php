@@ -29,4 +29,18 @@ trait HasBranchCustomers
 
         return $have;
     }
+
+    /**
+     * ⓘ ডেমো বীজ গ্রাহকদের কোম্পানি-জোড়া বানায় (`branch_id` null — বীজ `forCompany()`-এর ভেতরে, শাখা ছাড়া);
+     *   শাখার গল্পের পরীক্ষা (শাখার দেয়াল, শাখার সম্মতি, শাখার ইনবক্স) তাঁদের এই শাখায় বসায় — নাম-ফোন ডেমোরই থাকে।
+     *   নগদ গ্রাহক (sales.walkin_customer_id) কোম্পানি-জোড়াই থাকেন। (rt21v2, 21 Dec 2026: "No query results for Customer".)
+     */
+    protected function homeTheDemoCustomers(int $companyId, int $branchId): void
+    {
+        $walkIn = (int) app(\App\Core\Services\SettingsService::class)->get('sales.walkin_customer_id', 0);
+
+        Customer::query()->withoutGlobalScopes()->where('company_id', $companyId)->whereNull('branch_id')
+            ->when($walkIn > 0, fn ($q) => $q->whereKeyNot($walkIn))
+            ->update(['branch_id' => $branchId]);
+    }
 }

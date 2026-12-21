@@ -79,7 +79,7 @@ final class OneCustomerOneBranchOneStoryTest extends TestCase
             ]);
 
         /* একই মানুষ, অন্য শাখা: অন্য ID, অন্য কোড, একই ফোন */
-        $this->there = $this->here->replicate();
+        $this->there = $this->here->replicate(['public_id']); // ⓘ নতুন সারি, নতুন public_id (rt21v2: Duplicate customers_public_id)
         $this->there->forceFill([
             'branch_id' => $other->id,
             'code' => substr('X'.$this->here->code, 0, 20),

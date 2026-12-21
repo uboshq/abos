@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\TakesKeysAway;
 use Tests\TestCase;
 
 /**
@@ -31,6 +32,7 @@ use Tests\TestCase;
 final class ASellerSeesWhoReadThePaperTest extends TestCase
 {
     use RefreshDatabase;
+    use TakesKeysAway;
 
     private User $boss;
 
@@ -69,10 +71,8 @@ final class ASellerSeesWhoReadThePaperTest extends TestCase
             'type' => 'customer', 'id' => $customer->id, 'title' => 'Notes', 'file' => UploadedFile::fake()->createWithContent('notes.txt', 'plain words'),
         ])->assertSessionHasErrors('file');
 
-        $this->boss->revokePermissionTo('crm.doc.share');
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
-        $this->actingAs($this->boss->fresh())
-            ->post(route('crm.doc.share'), ['type' => 'customer', 'id' => $customer->id, 'title' => 'X', 'file' => $this->pdf()])->assertForbidden();
+        $this->boss = $this->takeKeys($this->boss, 'crm.doc.share');
+        $this->post(route('crm.doc.share'), ['type' => 'customer', 'id' => $customer->id, 'title' => 'X', 'file' => $this->pdf()])->assertForbidden();
         $this->assertSame(0, SharedDoc::query()->count());
     }
 

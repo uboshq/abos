@@ -15,6 +15,7 @@ use App\Modules\Crm\Services\SalesEmails;
 use App\Modules\Customer\Models\Customer;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\HasBranchCustomers;
 use Tests\TestCase;
 
 /**
@@ -25,6 +26,7 @@ use Tests\TestCase;
 final class AMailGoesFromTheBranchAndNeverToWhoStoppedTest extends TestCase
 {
     use RefreshDatabase;
+    use HasBranchCustomers;
 
     private Company $company;
 
@@ -38,6 +40,7 @@ final class AMailGoesFromTheBranchAndNeverToWhoStoppedTest extends TestCase
         $this->seed(DemoSeeder::class);
         $this->company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);
+        $this->homeTheDemoCustomers($this->company->id, (int) $this->company->defaultBranch()?->id);
         $this->boss = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $this->actingAs($this->boss);
 

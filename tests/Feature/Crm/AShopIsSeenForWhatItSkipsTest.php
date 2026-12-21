@@ -19,6 +19,7 @@ use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\HasBranchCustomers;
 use Tests\TestCase;
 
 /**
@@ -31,6 +32,7 @@ use Tests\TestCase;
 final class AShopIsSeenForWhatItSkipsTest extends TestCase
 {
     use RefreshDatabase;
+    use HasBranchCustomers;
 
     private Company $company;
 
@@ -46,6 +48,7 @@ final class AShopIsSeenForWhatItSkipsTest extends TestCase
         $this->company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         $this->branch = (int) $this->company->defaultBranch()?->id;
         CompanyContext::set($this->company->id, $this->branch);
+        $this->homeTheDemoCustomers($this->company->id, $this->branch);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
 
         $area = Location::query()->create(['company_id' => $this->company->id, 'branch_id' => $this->branch, 'code' => 'OUT-AREA',

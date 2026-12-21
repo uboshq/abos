@@ -83,6 +83,7 @@ final class ATeamSharesItsDealsInsideItsBranchTest extends TestCase
 
     private function deal(string $no, int $branchId): Opportunity
     {
+        app(\App\Modules\Sales\Services\OpportunityService::class)->ensureStages(); // ⓘ ধাপগুলো অলসভাবে বসে — ডেমো বীজে নেই (rt21v2)
         $customer = Customer::query()->withoutGlobalScopes()->where('company_id', $this->company->id)->where('branch_id', $branchId)->orderBy('id')->first()
             ?? tap(Customer::query()->withoutGlobalScopes()->where('company_id', $this->company->id)->orderBy('id')->firstOrFail()
                 ->replicate(['public_id'])->forceFill(['branch_id' => $branchId, 'code' => 'SH-'.$branchId]))->save();

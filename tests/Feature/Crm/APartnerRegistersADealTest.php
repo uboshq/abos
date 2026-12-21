@@ -41,6 +41,7 @@ final class APartnerRegistersADealTest extends TestCase
         $this->company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         $this->branch = (int) $this->company->defaultBranch()?->id;
         $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        CompanyContext::set($this->company->id, $this->branch); // ⓘ পারমিশনের টিম = কোম্পানি — না বসালে model_has_permissions.company_id null
         Permission::findOrCreate('crm.partners.manage', 'web');
         $this->owner->givePermissionTo('crm.partners.manage');
         app(PermissionRegistrar::class)->forgetCachedPermissions();

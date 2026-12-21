@@ -21,6 +21,7 @@ use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\HasBranchCustomers;
 use Tests\TestCase;
 
 /**
@@ -32,6 +33,7 @@ use Tests\TestCase;
 final class ACustomerIsRemindedToBuyAgainTest extends TestCase
 {
     use RefreshDatabase;
+    use HasBranchCustomers;
 
     private Company $company;
 
@@ -52,6 +54,7 @@ final class ACustomerIsRemindedToBuyAgainTest extends TestCase
         $this->other = (int) (Branch::query()->withoutGlobalScopes()->where('company_id', $this->company->id)->where('id', '!=', $this->branch)->value('id')
             ?? Branch::query()->create(['company_id' => $this->company->id, 'code' => 'B-REBUY', 'name_en' => 'Other branch', 'type' => 'branch'])->id);
         CompanyContext::set($this->company->id, $this->branch);
+        $this->homeTheDemoCustomers($this->company->id, $this->branch);
         $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $this->category = (int) ProductCategory::query()->create(['company_id' => $this->company->id, 'code' => 'RB-OIL',
             'name_en' => 'Engine oil', 'is_active' => true])->id;

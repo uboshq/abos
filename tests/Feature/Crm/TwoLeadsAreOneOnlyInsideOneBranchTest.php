@@ -10,12 +10,12 @@ use App\Models\Company;
 use App\Models\User;
 use App\Modules\Crm\Models\DuplicateDismissal;
 use App\Modules\Crm\Services\LeadDuplicates;
-use App\Modules\Customer\Models\Customer;
 use App\Modules\Sales\Models\Lead;
 use App\Modules\Sales\Services\LeadService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
+use Tests\Concerns\HasBranchCustomers;
 use Tests\TestCase;
 
 /**
@@ -25,6 +25,7 @@ use Tests\TestCase;
 final class TwoLeadsAreOneOnlyInsideOneBranchTest extends TestCase
 {
     use RefreshDatabase;
+    use HasBranchCustomers;
 
     private Company $company;
 
@@ -60,7 +61,7 @@ final class TwoLeadsAreOneOnlyInsideOneBranchTest extends TestCase
     {
         $a = $this->lead('Karim Store', '01811000777');
         $b = $this->lead('Karim Store', '01811000777', $this->other);
-        Customer::query()->where('branch_id', $this->other)->firstOrFail()->forceFill(['phone' => '01811000777'])->saveQuietly();
+        $this->branchCustomers($this->other, 1)[0]->forceFill(['phone' => '01811000777'])->saveQuietly();
 
         $found = app(LeadDuplicates::class)->for($a);
         $this->assertNotContains((int) $b->id, $found['leads']);

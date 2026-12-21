@@ -18,6 +18,7 @@ use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\TakesKeysAway;
 use Tests\TestCase;
 
 /**
@@ -29,6 +30,7 @@ use Tests\TestCase;
 final class AFieldStaysHiddenWithoutItsKeyTest extends TestCase
 {
     use RefreshDatabase;
+    use TakesKeysAway;
 
     private Company $company;
 
@@ -45,7 +47,7 @@ final class AFieldStaysHiddenWithoutItsKeyTest extends TestCase
             Permission::findOrCreate($key, 'web');
         }
         $this->owner->givePermissionTo(['crm.contact.view', 'crm.contact.manage', FieldGuard::MANAGE]);
-        $this->owner->revokePermissionTo([FieldGuard::CONTACT, FieldGuard::VALUE]);
+        $this->owner = $this->takeKeys($this->owner, [FieldGuard::CONTACT, FieldGuard::VALUE]);
         $this->refreshKeys();
     }
 
@@ -108,7 +110,7 @@ final class AFieldStaysHiddenWithoutItsKeyTest extends TestCase
         $this->assertTrue(app(\App\Modules\Crm\Services\CallRecordings::class)->on());
         $this->assertSame(30, app(\App\Modules\Crm\Services\CallRecordings::class)->days());
 
-        $this->owner->revokePermissionTo(FieldGuard::MANAGE);
+        $this->owner = $this->takeKeys($this->owner, FieldGuard::MANAGE);
         $this->refreshKeys();
         $this->get(route('crm.fields.index'))->assertForbidden();
         $this->post(route('crm.fields.update'), ['on' => 1])->assertForbidden();

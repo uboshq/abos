@@ -23,6 +23,7 @@ use App\Modules\Sales\Services\SalesQuotationService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -134,7 +135,7 @@ final class TheSaleSharesKeepToTheirWindowBranchAndPaisaTest extends TestCase
         $this->assertGreaterThan(0, $there, 'ডেমোতে দ্বিতীয় শাখা নেই');
 
         // ⓘ একই মানুষ অন্য শাখায় — আলাদা গ্রাহক-ID (মালিক, ১২ ডিসেম্বর ২০২৬: CUS-0154/0205/0224)
-        $twin = $this->customer->replicate();
+        $twin = $this->customer->replicate(['public_id']);
         $twin->branch_id = $there;
         $twin->code = substr((string) $this->customer->code, 0, 20).'-B2';
         $twin->save();
@@ -155,9 +156,16 @@ final class TheSaleSharesKeepToTheirWindowBranchAndPaisaTest extends TestCase
         $this->assertSame((int) $mine->id, (int) $row->touch_id);
     }
 
+    /**
+     * ⓘ একটা প্রচারে একজন গ্রাহক একবারই (crmcs2_uq: campaign_id + customer_id) — তাই প্রতিটা ছোঁয়া নিজের প্রচারে, একই অংশ আর শাখায়
+     *   (rt21v2: একই প্রচারে একই গ্রাহককে বারবার পাঠানো ফিক্সচার "Duplicate entry")।
+     */
     private function send(Customer $customer, \DateTimeInterface $at): CampaignSend
     {
-        return CampaignSend::query()->create(['company_id' => $this->company->id, 'campaign_id' => $this->campaign->id, 'customer_id' => $customer->id,
+        $campaign = app(Campaigns::class)->draft($this->company->id, ['branch_id' => (int) $this->campaign->branch_id,
+            'segment_id' => (int) $this->campaign->segment_id, 'name' => 'Edges '.Str::random(6), 'body' => 'Deals']);
+
+        return CampaignSend::query()->create(['company_id' => $this->company->id, 'campaign_id' => $campaign->id, 'customer_id' => $customer->id,
             'variant' => 'a', 'address' => '01700000000', 'status' => 'queued', 'at' => $at]);
     }
 

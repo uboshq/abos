@@ -14,6 +14,7 @@ use App\Modules\Customer\Models\Customer;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Tests\Concerns\HasBranchCustomers;
 use Tests\TestCase;
 
 /**
@@ -23,6 +24,7 @@ use Tests\TestCase;
 final class ACustomerPageTellsEverythingInOneTimelineTest extends TestCase
 {
     use RefreshDatabase;
+    use HasBranchCustomers;
 
     private Company $company;
 
@@ -36,6 +38,7 @@ final class ACustomerPageTellsEverythingInOneTimelineTest extends TestCase
         $this->seed(DemoSeeder::class);
         $this->company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);
+        $this->homeTheDemoCustomers($this->company->id, (int) $this->company->defaultBranch()?->id);
         $this->boss = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $this->actingAs($this->boss);
         $this->customer = Customer::query()->where('branch_id', $this->company->defaultBranch()->id)->firstOrFail();
