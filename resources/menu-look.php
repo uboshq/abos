@@ -1137,6 +1137,8 @@ return [
             'system_admin::menu.roles' => ['access', 'key-round'],
             'system_admin::menu.login_security' => ['access', 'shield-check'],
             'system_admin::menu.company_profile' => ['company', 'id-card'],
+            // ⭐ আমার প্যাকেজ (CO, মালিকের OK ২০ ডিসেম্বর ২০২৬) — কোম্পানির সারিগুলোর সঙ্গে (mnr5)
+            'system_admin::menu.package' => ['company', 'receipt'],
             'system_admin::menu.companies' => ['company', 'building'],
             'system_admin::menu.branches' => ['company', 'git-branch'],
             'core.look.title' => ['forms', 'palette'],
@@ -1173,6 +1175,8 @@ return [
             'governance::menu.login_history' => ['audit', 'log-in'],
             'governance::menu.error_log' => ['control', 'bug'],
             'backup::dashboard.title' => ['start', 'layout-grid'],
+            // ⭐ আমার ব্যাকআপ (মালিক, ২১ ডিসেম্বর ২০২৬, c1b40e764) — ব্যাকআপের দলে (mnr5)
+            'system_admin::own_backup.title' => ['backup', 'folder-open'],
             'backup::menu.backups' => ['backup', 'database'],
             'backup::menu.destinations' => ['backup', 'server'],
             'backup::menu.policies' => ['backup', 'calendar-cog'],
