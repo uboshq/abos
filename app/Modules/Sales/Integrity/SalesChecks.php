@@ -122,6 +122,17 @@ final class SalesChecks implements ChecksItsOwnBooks
                         ->from('ledger_entries as le')
                         ->whereColumn('le.source_id', 'i.id')
                         ->where('le.source_type', SalesInvoice::drillSourceType()))
+                    /*
+                     * ⓘ শূন্য টাকার বিল, শূন্য খরচের লাইন (প্যাকেজের ফ্রি সেবা) — বসানোর মতো কিছু নেই, তাই দাখিলাও নেই; ভাঙা নয়
+                     * (পুরো-সফটওয়্যার অডিট, ২১ ডিসেম্বর ২০২৬: DEMOSALON INV-0014)। ⛔ খরচওয়ালা মাল বেরোলে (খরচ ≠ ০) আগের মতোই ধরা পড়ে।
+                     */
+                    ->where(fn ($q) => $q
+                        ->where('i.total', '<>', 0)
+                        ->orWhereExists(fn ($l) => $l
+                            ->select(DB::raw(1))
+                            ->from('sal_invoice_lines as l')
+                            ->whereColumn('l.sales_invoice_id', 'i.id')
+                            ->whereRaw('l.qty * l.unit_cost <> 0')))
                     ->limit(100)
                     ->select(['i.id', 'i.document_no', 'i.total'])
                     ->get();

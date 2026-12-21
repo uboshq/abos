@@ -215,6 +215,24 @@ class TheBooksCheckThemselvesTest extends TestCase
         $this->assertSame($invoice->document_no, $findings[0]->what);
     }
 
+    /**
+     * ⭐ শূন্য টাকা আর শূন্য খরচের বিল (প্যাকেজের ফ্রি সেবা) দাখিলা ছাড়াই ঠিক — কিন্তু খরচওয়ালা মাল বেরোলে ধরা পড়ে।
+     * ⓘ পুরো-সফটওয়্যার অডিট, ২১ ডিসেম্বর ২০২৬: ডেমো সেলুনের INV-0014 রোজ রাতে "ভাঙা" বলত।
+     */
+    public function test_a_zero_bill_with_no_cost_needs_no_posting_but_a_costed_one_does(): void
+    {
+        $invoice = $this->sell();
+        LedgerEntry::query()->where('source_type', SalesInvoice::drillSourceType())->where('source_id', $invoice->id)->delete();
+        DB::table('sal_invoices')->where('id', $invoice->id)->update(['subtotal' => 0, 'total' => 0]);
+        DB::table('sal_invoice_lines')->where('sales_invoice_id', $invoice->id)->update(['rate' => 0, 'amount' => 0, 'unit_cost' => 0]);
+
+        $this->assertSame([], SalesChecks::confirmedInvoicesReachedTheLedger()->run(), 'শূন্যের বিলকে ভাঙা বলা হল।');
+
+        DB::table('sal_invoice_lines')->where('sales_invoice_id', $invoice->id)->update(['unit_cost' => 5]);
+
+        $this->assertCount(1, SalesChecks::confirmedInvoicesReachedTheLedger()->run(), 'খরচওয়ালা মাল বেরোল, অথচ দাখিলা নেই — ধরা পড়েনি।');
+    }
+
     /** খাতহীন খতিয়ান সারি ধরা পড়ে। */
     public function test_it_catches_an_entry_whose_account_is_gone(): void
     {
