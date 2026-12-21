@@ -24,7 +24,7 @@ return [
         'requested' => 'অনুরোধ', 'confirmed' => 'নিশ্চিত', 'arrived' => 'এসেছেন', 'in_service' => 'সেবা চলছে', 'completed' => 'শেষ',
         'cancelled' => 'বাতিল', 'no_show' => 'আসেননি', 'rescheduled' => 'সময় বদল', 'partly_done' => 'আংশিক',
     ],
-    'channel' => ['desk' => 'ডেস্ক', 'phone' => 'ফোন', 'web' => 'অনলাইন', 'app' => 'অ্যাপ', 'walkin' => 'ওয়াক-ইন', 'google' => 'গুগল'],
+    'channel' => ['desk' => 'ডেস্ক', 'phone' => 'ফোন', 'web' => 'অনলাইন', 'app' => 'অ্যাপ', 'walkin' => 'ওয়াক-ইন', 'google' => 'গুগল', 'class' => 'ক্লাস'],
     'views' => 'দেখার ধরন',
     'by_pro' => 'কর্মী ধরে',
     'by_room' => 'রুম ধরে',

@@ -24,7 +24,7 @@ return [
         'requested' => 'Requested', 'confirmed' => 'Confirmed', 'arrived' => 'Arrived', 'in_service' => 'In service', 'completed' => 'Completed',
         'cancelled' => 'Cancelled', 'no_show' => 'No-show', 'rescheduled' => 'Rescheduled', 'partly_done' => 'Partly done',
     ],
-    'channel' => ['desk' => 'desk', 'phone' => 'phone', 'web' => 'online', 'app' => 'app', 'walkin' => 'walk-in', 'google' => 'Google'],
+    'channel' => ['desk' => 'desk', 'phone' => 'phone', 'web' => 'online', 'app' => 'app', 'walkin' => 'walk-in', 'google' => 'Google', 'class' => 'class'],
     'views' => 'View',
     'by_pro' => 'By staff',
     'by_room' => 'By room',

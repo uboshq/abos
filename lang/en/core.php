@@ -58,6 +58,7 @@ return [
         'contra_voucher' => 'Contra Voucher',
         'money_transfer' => 'Money Transfer',
         'cash_count' => 'Cash Count',
+        'stock_adjustment' => 'Stock adjustment',
         'customer' => 'Customer',
         'loan' => 'Loan',
         'loan_movement' => 'Loan Movement',
@@ -270,6 +271,10 @@ return [
         'general' => 'General',
         'screens' => 'Screens',
         'day_close' => 'Day closing',
+        'backup' => 'Backup',
+        'beauty' => 'Beauty & wellness',
+        'restaurant' => 'Restaurant',
+        'service' => 'Service & repair',
 
         /* ⓘ core puts these three on every module — the menu switches */
         'module' => 'Module on/off',

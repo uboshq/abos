@@ -40,7 +40,10 @@
             if (! isset($c['href'])) {
                 continue;
             }
-            $label = $seen ? __('pos::books.col.'.($columns[$i] ?? '')).': '.($c['text'] ?? '') : __('core.row_menu.view');
+            // ⛔ শিরোনামহীন কলামে (যেমন ছাপার লিংক) চাবিটাই পর্দায় বসত — "pos::books.col." (পুরো-সফটওয়্যার অডিট, ২১ ডিসেম্বর ২০২৬)
+            $colName = (string) ($columns[$i] ?? '');
+            $label = ! $seen ? __('core.row_menu.view')
+                : ($colName === '' ? (string) ($c['text'] ?? '') : __('pos::books.col.'.$colName).': '.($c['text'] ?? ''));
             $items[] = ['label' => $label, 'icon' => 'eye', 'url' => $c['href'], 'peek' => false, 'blank' => (bool) ($c['blank'] ?? false)];
             $seen = true;
         }

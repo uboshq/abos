@@ -168,7 +168,7 @@
                                 <tr class="border-t border-(--color-border)" data-sms-row="{{ $row->status }}">
                                     <td class="whitespace-nowrap text-2xs tabular-nums">{{ \App\Core\Support\DateFormat::formatWithTime($row->created_at) }}</td>
                                     <td class="whitespace-nowrap text-2xs tabular-nums">+{{ $row->phone }}</td>
-                                    <td class="text-2xs">{{ __('notification::sms.sources.'.$row->source) }}</td>
+                                    <td class="text-2xs">{{ \Illuminate\Support\Facades\Lang::has('notification::sms.sources.'.$row->source) ? __('notification::sms.sources.'.$row->source) : \Illuminate\Support\Str::headline((string) $row->source) }}</td>
                                     <td class="max-w-md truncate text-2xs" title="{{ $row->shownBody() }}">{{ \Illuminate\Support\Str::limit(str_replace("\n", ' ', $row->shownBody()), 90) }}</td>
                                     <td class="num text-2xs tabular-nums">{{ \App\Models\SmsOutbox::parts((string) $row->body) }}</td>
                                     <td class="text-2xs">
