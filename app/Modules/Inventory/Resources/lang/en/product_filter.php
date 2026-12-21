@@ -28,4 +28,5 @@ return [
     'status' => 'Active / inactive',
     'active' => 'Active',
     'inactive' => 'Inactive',
+    'with_inactive' => 'All, inactive too',
 ];

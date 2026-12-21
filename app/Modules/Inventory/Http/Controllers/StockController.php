@@ -227,7 +227,7 @@ class StockController extends Controller implements HasMiddleware
          */
         $productBase = fn () => Product::query()->soldInViewedBranch()->search($request->query('q'))
             ->tap(fn (EloquentBuilder $q) => $this->applyStockFilter($q, $stock, $warehouse));
-        $productSet = \App\Modules\Inventory\Support\ProductListFilters::set($productBase, false, ['sale', 'cost', 'stock', 'warehouse', 'added', 'status']);
+        $productSet = \App\Modules\Inventory\Support\ProductListFilters::set($productBase, false, ['sale', 'cost', 'stock', 'warehouse', 'added', 'status', 'inactive']);
         $productSet->apply($query, $request);
 
         $sort = $this->applySort($query, $request, $this->sorts());

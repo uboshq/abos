@@ -89,6 +89,9 @@ final class ProductListFilters
                 'active' => ['label' => $l('active'), 'tone' => 'green', 'apply' => fn (Builder $q) => $q->where('inv_products.is_active', true)],
                 'inactive' => ['label' => $l('inactive'), 'tone' => 'slate', 'apply' => fn (Builder $q) => $q->where('inv_products.is_active', false)],
             ]))->look('slate', '✓'),
+            // ⓘ পুরোনো চাবি `inactive=1` — "নিষ্ক্রিয়সহ সব" (বুকমার্ক আর পুরোনো লিংক ভাঙে না); তালিকা নিয়ন্ত্রক নিজে পড়ে ([[ProductController]])
+            //   ⛔ নতুন ছাঁকনির কাজে এটা প্যানেল থেকে হারিয়েছিল (Mac run rt21x, ২১ ডিসেম্বর ২০২৬)
+            \App\Core\ListFilter\Facets::flag('inactive', $l('with_inactive')),
         ];
 
         return new FilterSet(array_values(array_filter($facets, fn ($f) => $f !== null && ! in_array($f->key, $skip, true))));

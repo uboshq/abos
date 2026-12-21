@@ -278,7 +278,8 @@ final class TheStockListNeverSaidWhatTheGoodsCostTest extends TestCase
 
         $this->assertSame(1, $found, "পণ্য {$product->code}-এর সারিটা পাতায় নেই।");
 
-        preg_match_all('#<td\b[^>]*>(.*?)</td>#s', $rowMatch[0], $cells);
+        // ⓘ ফোনের কার্ডের "আরও N ঘর" ঘর (`data-card-more`, ২০ ডিসেম্বর ২০২৬) কলাম নয় — শিরোনাম নেই, তাই গোনায় নয়
+        preg_match_all('#<td\b(?![^>]*data-card-more)[^>]*>(.*?)</td>#s', $rowMatch[0], $cells);
 
         $text = array_map(
             fn (string $c) => trim(preg_replace('/\s+/u', ' ', strip_tags($c))),

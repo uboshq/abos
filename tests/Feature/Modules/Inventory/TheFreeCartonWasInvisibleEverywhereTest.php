@@ -306,7 +306,8 @@ final class TheFreeCartonWasInvisibleEverywhereTest extends TestCase
                 continue;
             }
 
-            preg_match_all('/<td[^>]*>(.*?)<\/td>/s', $row, $cells);
+            // ⓘ ফোনের কার্ডের "আরও N ঘর" ঘর (`data-card-more`) কলাম নয় — গোনায় নয়
+            preg_match_all('/<td(?![^>]*data-card-more)[^>]*>(.*?)<\/td>/s', $row, $cells);
 
             return array_map(
                 static fn (string $cell) => trim(preg_replace('/\s+/', ' ', strip_tags($cell)) ?? ''),
