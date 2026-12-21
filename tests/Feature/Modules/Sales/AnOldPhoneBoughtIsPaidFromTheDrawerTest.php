@@ -127,6 +127,38 @@ final class AnOldPhoneBoughtIsPaidFromTheDrawerTest extends TestCase
         $this->assertNull(SerialNumber::query()->numbered(self::OLD1)->first(), "⛔ {$field}: থামা কেনার ফোন মজুদে ঢুকল।");
     }
 
+    /**
+     * ⛔ আমাদেরই বেচা ফোন, ফেরতের দিনের ভিতরে — বিক্রয় ফেরত, পুরনো কেনা নয় (গভীর অডিট, ২১ ডিসেম্বর ২০২৬)।
+     * ⓘ ভিতরে থামে (কোনো কাগজ, টাকা বা মজুদ নড়ে না); সীমার পরে এলে আগের মতোই পুরনো কেনা।
+     */
+    public function test_our_own_sale_within_the_return_days_is_a_return_not_a_buy(): void
+    {
+        $other = Product::query()->whereKeyNot($this->phone->id)->firstOrFail();
+        $invoice = app(\App\Modules\Sales\Services\SalesInvoiceService::class)->confirm(app(\App\Modules\Sales\Services\SalesInvoiceService::class)->create(
+            ['customer_id' => $this->seller->id, 'warehouse_id' => \App\Modules\Inventory\Models\Warehouse::query()->where('is_default', true)->value('id'), 'trx_date' => now()->subDays(2)->toDateString()],
+            [['product_id' => $other->id, 'qty' => '1', 'rate' => '100']],
+        ));
+        SerialNumber::query()->create(['company_id' => CompanyContext::id(), 'product_id' => $this->phone->id, 'serial_no' => self::OLD1,
+            'status' => SerialNumber::SOLD, 'out_source_type' => \App\Modules\Sales\Models\SalesInvoice::drillSourceType(), 'out_source_id' => $invoice->id]);
+        app(SettingsService::class)->set('sales.buyback_cash_limit', '50000');
+        $vouchers = Voucher::query()->count();
+
+        try {
+            app(PosService::class)->buyBack($this->data('15000'));
+            $this->fail('⛔ দুই দিন আগে আমাদের বেচা ফোন পুরনো কেনা হয়ে গেল — আয় খাতায় থেকে গেল, ফোন বিক্রির দামে মজুদে।');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('trade_in.imei', $e->errors());
+            $this->assertStringContainsString((string) $invoice->document_no, $e->errors()['trade_in.imei'][0]);
+        }
+        $this->assertSame(0, TradeIn::query()->count());
+        $this->assertSame($vouchers, Voucher::query()->count());
+
+        // ⓘ সীমার পরে — সত্যিই পুরনো ফোন কেনা
+        $invoice->forceFill(['trx_date' => now()->subDays(30)->toDateString()])->saveQuietly();
+        SerialNumber::query()->numbered(self::OLD1)->update(['status' => SerialNumber::SOLD]);
+        $this->assertNotNull(app(PosService::class)->buyBack($this->data('15000')));
+    }
+
     public function test_within_the_limit_the_drawer_pays_and_the_books_say_stock_against_till(): void
     {
         app(SettingsService::class)->set('sales.buyback_cash_limit', '20000');

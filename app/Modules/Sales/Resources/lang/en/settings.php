@@ -188,6 +188,7 @@ return [
     'deposit_bank_line_first' => 'A reported deposit is matched to a bank statement line before it is taken into a bank or MFS account (the bank has the final word)', // ⭐ step C
     'deposit_match_days' => 'Days before or after the reported date to suggest a bank match', // ⭐ step C
     'buyback_cash_limit' => 'Used-goods buy: cash a cashier may pay alone (৳) — above it, a manager\'s PIN',
+    'own_sale_return_days' => 'Our own sold piece coming back within this many days is a sales return (not an exchange or used buy) — 0 = no limit',
     // ⓘ কাউন্টারের সুবিধার সুইচ ([[CounterFeatures]], ১৮ ডিসেম্বর ২০২৬)
     'pos_feat' => [
         'oos' => "Out of stock — show on search, with other branches' stock",

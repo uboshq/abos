@@ -13,6 +13,7 @@ return [
     'needs_model' => 'Choose the phone\'s model — a new product that keeps numbers.',
     'needs_grade' => 'Choose the phone\'s grade.',
     'needs_imei' => 'Enter the phone\'s IMEI or serial.',
+    'own_recent_sale' => 'We sold this piece (:bill, :ago day(s) ago) — within :days days, so it is a sales return: take it back with "Return (F8)", then make the new sale. Taken as an exchange or a used buy, the books would show wrong income and stock.',
     'over_bill' => 'The exchange price ৳:price is more than the bill ৳:total — take the rest as a used-goods buy (BB), not an exchange.',
     'came_back' => 'Sold by us (bill :bill), taken back in exchange :no',
     'narration' => 'Old phone taken in exchange :no · bill :bill',

@@ -100,6 +100,36 @@ final class TradeInService
         if (trim((string) ($in['imei'] ?? '')) === '') {
             $fail('imei', 'needs_imei');
         }
+
+        $this->assertNotARecentOwnSale(trim((string) $in['imei']), $fail);
+    }
+
+    /**
+     * ⛔ আমাদেরই বেচা পিস, ফেরতের দিনের ভিতরে — এটা বিক্রয় ফেরত, বদল বা পুরনো কেনা নয় (গভীর অডিট, ২১ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ বদলের পর্দার "আমাদের বিক্রি — মূল বিল থেকে" বোতাম সার্ভারে পৌঁছাত না; দুই রকমই "পুরনো কেনা" হয়ে বসত: ফোন মজুদে ঢুকত
+     *   দেওয়া দামে (প্রায়ই পুরো বিক্রির দাম), আর আগের আয় খাতায় থেকে যেত — মজুদ আর লাভ দুটোই বেশি। এখন সীমার ভিতরে থামে, ফেরত (F8)
+     *   দিয়ে নিতে বলে — ফেরত আয় উল্টায়, মাল ফেরে আসল খরচে। সীমার পরে এলে আগের মতোই পুরনো কেনা (তখন সেটাই সত্যি)।
+     */
+    private function assertNotARecentOwnSale(string $imei, \Closure $fail): void
+    {
+        $days = (int) (app(\App\Core\Services\SettingsService::class)->get('sales.own_sale_return_days', 7) ?: 0);
+        if ($days <= 0 || $imei === '') {
+            return;
+        }
+
+        $piece = SerialNumber::query()->numbered($imei)->where('status', SerialNumber::SOLD)
+            ->where('out_source_type', SalesInvoice::drillSourceType())->latest('id')->first(['id', 'out_source_id']);
+        $invoice = $piece === null ? null : SalesInvoice::query()->whereKey((int) $piece->out_source_id)->first(['id', 'document_no', 'trx_date']);
+
+        if ($invoice === null || $invoice->trx_date === null) {
+            return;
+        }
+
+        $ago = (int) $invoice->trx_date->copy()->startOfDay()->diffInDays(now()->startOfDay());
+        if ($ago <= $days) {
+            $fail('imei', 'own_recent_sale', ['bill' => (string) $invoice->document_no, 'ago' => $ago, 'days' => $days]);
+        }
     }
 
     /**
