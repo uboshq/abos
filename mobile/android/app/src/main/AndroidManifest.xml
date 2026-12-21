@@ -42,6 +42,10 @@
     <!-- চালান/গেট পাসের QR পড়ার ক্যামেরা (0.4.3) — কেবল "কাগজ স্ক্যান" পর্দা খুললে চায়।
          ক্যামেরা ছাড়া ফোনেও বাকি সব চলে, তাই required নয়। -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- দোকান যাচাইয়ের অবস্থান (মাঠের জরিপ, ২১ ডিসেম্বর ২০২৬) আর বার্তায় অবস্থান পাঠানো — কেবল ঐ পর্দা অবস্থান চাইলে জিজ্ঞেস করা;
+         অ্যাপ নিজে কখনো পটভূমিতে অবস্থান নেয় না (BACKGROUND নেই)। -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- কোপাইলটের মাইক (১২ নভেম্বর ২০২৬) — কেবল মাইক চাপলে চাওয়া; ফোন নিজে শুনে লেখা দেয়, অডিও কোথাও জমা হয় না
          (voice/VoiceChannel.kt)। মাইক ছাড়া ফোনেও কোপাইলট লেখায় চলে, তাই required নয়। -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />

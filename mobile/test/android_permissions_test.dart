@@ -27,6 +27,9 @@ void main() {
       'android.permission.BLUETOOTH_CONNECT', // প্রিন্টারে যুক্ত হওয়া
       'android.permission.BLUETOOTH_SCAN', // প্লাগইন নিজে এটাও দেখে; neverForLocation
       'android.permission.CAMERA', // QR, স্লিপ/রসিদের ছবি
+      // ⭐ দোকান যাচাইয়ের অবস্থান আর বার্তায় অবস্থান — কেবল পর্দা চাইলে; পটভূমির অবস্থান নয়
+      'android.permission.ACCESS_FINE_LOCATION',
+      'android.permission.ACCESS_COARSE_LOCATION',
       'android.permission.REQUEST_INSTALL_PACKAGES', // অ্যাপের ভেতর থেকে আপডেট
       'android.permission.USE_BIOMETRIC', // অ্যাপ-তালা
       // ⭐ অফিসের SMS ফোন (নমুনা ধাপ ২) — SEND_SMS চাওয়া হয় কেবল গেটওয়ে চালু করার সময়
