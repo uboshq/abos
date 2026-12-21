@@ -532,6 +532,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         init() {
             this.restoreCart();
+            this.reportPayTiming();
             // ⭐ নেট গেলে পাতা আবার খোলার জন্য — কাউন্টারের ঠিকানা পটভূমিতে রাখা ([[keepPageOffline()]]; অফলাইন বাধ্যতামূলক, ২১ ডিসেম্বর ২০২৬)
             keepPageOffline(window, document);
             // ⭐ তোলা বিলের খরচ (রেস্টুরেন্টের সার্ভিস চার্জ) — "খরচ" ঘরে, নইলে পরিশোধে ০ হয়ে যেত (গভীর অডিট ২১ ডিসেম্বর ২০২৬)
@@ -4174,13 +4175,38 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 const btn = this.$refs.checkout;
                 const form = btn?.form;
                 if (! form) return;
+                const askedAt = Date.now();
                 if (urls.alive && ! (await reachable(urls.alive, { ms: 2500 }))) {
                     this.keepOffline(form);
 
                     return;
                 }
+                // ⓘ সময় মাপা — পরিশোধ থেকে পরের কাউন্টার তৈরি পর্যন্ত ([[reportPayTiming()]]; মালিক, ২১ ডিসেম্বর ২০২৬: "১০–১৫ সেকেন্ড")
+                try { globalThis.sessionStorage?.setItem('pos.payAt', JSON.stringify({ at: askedAt, alive: Date.now() - askedAt })); } catch (e) { /* ⓘ জায়গা না থাকলে মাপা নয় */ }
                 form.requestSubmit(btn);
             });
+        },
+
+        /**
+         * ⭐ পরিশোধের পরের অপেক্ষা মাপা — আসল দোকানের কম্পিউটারে কোথায় সময় যায় (সার্ভারে সব ১ সেকেন্ডের নিচে মাপা, অথচ দোকানে
+         *   ১০–১৫ সেকেন্ড; মালিক, ২১ ডিসেম্বর ২০২৬)। ⓘ কেবল সংখ্যা (মিলিসেকেন্ড), কোনো বিল বা গ্রাহকের তথ্য নয়; একবার পাঠিয়ে মোছে।
+         */
+        reportPayTiming() {
+            let mark = null;
+            try { mark = JSON.parse(globalThis.sessionStorage?.getItem('pos.payAt') || 'null'); globalThis.sessionStorage?.removeItem('pos.payAt'); } catch (e) { mark = null; }
+            if (! mark || ! urls.timing || typeof fetch !== 'function') return;
+            const send = () => {
+                const n = performance.getEntriesByType('navigation')[0] || {};
+                const r = (v) => Math.max(0, Math.round(Number(v) || 0));
+                const body = {
+                    total: r(Date.now() - mark.at), alive: r(mark.alive),
+                    ttfb: r(n.responseStart - n.requestStart), download: r(n.responseEnd - n.responseStart),
+                    dom: r(n.domContentLoadedEventEnd), load: r(n.loadEventEnd), redirect: r(n.redirectEnd - n.redirectStart),
+                };
+                fetch(urls.timing, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': urls.csrf || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '' }, body: JSON.stringify(body) }).catch(() => {});
+            };
+            if (document.readyState === 'complete') setTimeout(send, 0);
+            else window.addEventListener('load', () => setTimeout(send, 0), { once: true });
         },
 
         /** নেট নেই — বিলটা রাখা, নতুন চাবি, কাউন্টার খালি */

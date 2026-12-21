@@ -102,6 +102,8 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         Route::get('/fresh', [PosController::class, 'fresh'])->middleware('throttle:60,1,sales-pos-fresh')->name('fresh');
         // ⭐ কাউন্টার খোলা থাকলে সেশন জাগিয়ে রাখা আর নতুন CSRF চাবি — কিছু পড়ে না, কিছু লেখে না
         Route::get('/alive', [PosController::class, 'alive'])->middleware('throttle:30,1,sales.alive')->name('alive');
+        // ⓘ পরিশোধের পরের অপেক্ষার মাপ — কেবল সংখ্যা, লগে ([[PosController::timing()]])
+        Route::post('/timing', [PosController::class, 'timing'])->middleware('throttle:30,1,sales.timing')->name('timing');
         // ⓘ Alt+I পিস বাছুন — এই পণ্যের পিসগুলো, কেবল পড়া (গ্যাজেট কাউন্টার, ১১ ডিসেম্বর ২০২৬)
         Route::get('/pieces', [PosController::class, 'pieces'])->name('pieces');
         Route::get('/elsewhere', [PosController::class, 'elsewhere'])->name('elsewhere');
