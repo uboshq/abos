@@ -21,6 +21,7 @@ import { listSwap } from './list-swap.js'
 import { guardOneSubmit } from './one-submit.js'
 import { keepFormDrafts } from './form-draft.js'
 import { wireShopVisit } from './shop-visit.js'
+import { wireOrderTiles } from './order-tiles.js'
 import { watchMatchTotals } from './match-total.js'
 import { bootLiveLogos } from './live-logo.js'
 import { guardConfirmOverview } from './confirm-overview.js'
@@ -282,6 +283,9 @@ keepFormDrafts()
 // ⭐ দোকান যাচাই — অবস্থান আর আগের যাচাই ([[shop-visit.js]]); অন্য পাতায় কিছুই করে না
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => wireShopVisit())
 else wireShopVisit()
+// ⭐ রেস্তোরাঁর পদ যোগ পেছনে — পুরো পাতা নয় ([[order-tiles.js]])
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => wireOrderTiles())
+else wireOrderTiles()
 // ⭐ এক ব্যাংক-সারি, কয়েকটা কাগজ — টিকের চলতি মোট (মালিক, ২১ নভেম্বর ২০২৬; [[match-total.js]])
 watchMatchTotals()
 // ⭐ ছাপা নতুন ট্যাবে — কাউন্টার যেখানে ছিল সেখানেই (মালিক, ২৩ নভেম্বর ২০২৬; [[print-tab.js]]); একবার-জমার পাহারার পরে, তাই থামানো জমায় ট্যাব খোলে না
