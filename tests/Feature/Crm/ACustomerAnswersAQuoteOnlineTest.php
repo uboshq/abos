@@ -128,7 +128,9 @@ final class ACustomerAnswersAQuoteOnlineTest extends TestCase
         $new = $this->link($quotation);
 
         $this->get(route('crm.quote.public', $old))->assertNotFound();
-        $this->post(route('crm.quote.answer', $old), ['answer' => 'accept', 'name' => 'X', 'agree' => '1'])->assertSessionHasErrors('answer');
+        // ⓘ বাতিল লিংক দরজাতেই মরা ([[QuoteLinkDoor]], ১৯ ডিসেম্বর) — উত্তরের ফর্ম-ভুল নয়, ৪০৪; কোটেশন যেমন ছিল
+        $this->post(route('crm.quote.answer', $old), ['answer' => 'accept', 'name' => 'X', 'agree' => '1'])->assertNotFound();
+        $this->assertSame(SalesQuotation::SENT, SalesQuotation::query()->withoutGlobalScopes()->findOrFail($quotation->id)->status);
 
         $this->travel(31)->days();
         $this->get(route('crm.quote.public', $new))->assertOk()->assertSee(__('crm::quote.closed'));

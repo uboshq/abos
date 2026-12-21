@@ -64,7 +64,7 @@ final class ALeadSkipsWhoIsAwayOrFullTest extends TestCase
     private function onLeave(User $user, string $status): void
     {
         $employee = Employee::query()->create(['company_id' => $this->company->id, 'branch_id' => $this->company->defaultBranch()?->id,
-            'code' => 'EMP-'.$user->id, 'name_en' => $user->name, 'user_id' => $user->id]);
+            'code' => 'EMP-'.$user->id, 'name_en' => $user->name, 'user_id' => $user->id, 'joining_date' => now()->subYear()->toDateString()]);
         LeaveApplication::query()->create(['company_id' => $this->company->id, 'employee_id' => $employee->id,
             'leave_type_id' => LeaveType::query()->orderBy('id')->value('id') ?? LeaveType::query()->create(['company_id' => $this->company->id, 'code' => 'CL', 'name_en' => 'Casual'])->id,
             'from_date' => now()->subDay()->toDateString(), 'to_date' => now()->addDay()->toDateString(), 'days' => 3,
