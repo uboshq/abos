@@ -201,7 +201,7 @@ final class AttachmentEngine
             $this->assertOneOf($file, $only, $maxBytes ?? self::DEFAULT_MAX_BYTES);
         }
 
-        $this->assertAllowed($file, $maxBytes ?? self::DEFAULT_MAX_BYTES);
+        $this->assertAllowed($file, $maxBytes ?? self::DEFAULT_MAX_BYTES, listChecked: $only !== null);
 
         $companyId = CompanyContext::id();
         $extension = strtolower($file->getClientOriginalExtension());
@@ -582,7 +582,7 @@ final class AttachmentEngine
         }
     }
 
-    private function assertAllowed(UploadedFile $file, int $maxBytes): void
+    private function assertAllowed(UploadedFile $file, int $maxBytes, bool $listChecked = false): void
     {
         if (! $file->isValid()) {
             throw new AttachmentException('The upload did not complete.');
@@ -623,8 +623,12 @@ final class AttachmentEngine
             throw new NotAllowedType('That file type cannot be attached.');
         }
 
-        // ⭐ অনুমতি-তালিকা — বাইটের ধরন তালিকায়, আর নামের লেজ সেই ধরনের ([[GENERAL]])
-        if (! isset(self::GENERAL[$sniffed]) || ! in_array($extension, self::GENERAL[$sniffed], true)) {
+        /*
+         * ⭐ অনুমতি-তালিকা — বাইটের ধরন তালিকায়, আর নামের লেজ সেই ধরনের ([[GENERAL]])।
+         * ⓘ ডাকার জায়গা নিজের আঁটো তালিকা দিলে ([[assertOneOf()]], যেমন কলের রেকর্ডিংয়ের AUDIO) সেটাই একই দুই দেখা আগেই করেছে —
+         *   সাধারণ তালিকা তখন অডিও আটকাত (২১ ডিসেম্বর ২০২৬, ACallKeepsItsRecordingTest)। ওপরের সব পাহারা (নিষিদ্ধ লেজ, php/exe) তবু চলে।
+         */
+        if (! $listChecked && (! isset(self::GENERAL[$sniffed]) || ! in_array($extension, self::GENERAL[$sniffed], true))) {
             throw new NotAllowedType(sprintf(
                 'Files of type .%s cannot be attached. Allowed: %s.',
                 $extension === '' ? '?' : $extension,

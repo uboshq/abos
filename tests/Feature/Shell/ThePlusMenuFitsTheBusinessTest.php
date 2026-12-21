@@ -64,10 +64,12 @@ final class ThePlusMenuFitsTheBusinessTest extends TestCase
 
         $this->assertSame('depot', app(CreateMenu::class)->kind());
         foreach (['sales.order.create', 'sales.challan.create', 'sales.invoice.create', 'sales.collection.create', 'purchase.order.create',
-            'purchase.receipt.create', 'purchase.payment.create', 'customer.create', 'supplier.create', 'inventory.product.create'] as $route) {
+            'purchase.receipt.create', 'customer.create', 'supplier.create', 'inventory.product.create'] as $route) {
             $this->assertStringContainsString('href="'.route($route).'"', $html, "⛔ the depot's + has no {$route}");
         }
         $this->assertStringNotContainsString('href="'.route('pos.purchase').'"', $html, '⛔ the purchase counter is a shop\'s');
+        // ⓘ the + reopens no blank purchase bill or purchase payment page (19 Sep decision; config/create_menu.php, 8ce6bd650)
+        $this->assertStringNotContainsString('href="'.route('purchase.payment.create').'"', $html, '⛔ the + reopened the purchase payment page');
     }
 
     public function test_a_shop_gets_only_the_shop_rows_and_the_hidden_pages_stay_open(): void
