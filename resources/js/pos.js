@@ -570,6 +570,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             // ⭐ অপেক্ষার বিল — নেট ফিরলেই, আর ৩০ সেকেন্ড পরপর পাঠানো ([[pos-offline.js]])
             this.paintOffline();
             window.addEventListener('online', () => this.sendOffline());
+            window.addEventListener('offline', () => this.paintOffline());
             setInterval(() => this.sendOffline(), 30000);
             this.sendOffline();
 
@@ -4180,6 +4181,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         /** নেট ফিরলে অপেক্ষার বিল পাঠানো — একবারে একটাই চলে */
         async sendOffline() {
+            // ⓘ চিপ প্রতিবার আবার আঁকা — উপরের পট্টি নিজে আঁকা হলে বাইরের জিনিস মুছে যায় (ডেমোতে দেখা)
+            this.paintOffline();
             if (this.offSending || counts(globalThis.localStorage).waiting === 0) return;
             this.offSending = true;
             try {
@@ -4215,10 +4218,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 badge.addEventListener('click', () => this.showOffline());
                 net.insertAdjacentElement('afterend', badge);
             }
-            let label = (texts.offWaiting || '').replace(':n', String(c.waiting));
-            if (c.failed > 0) label += ' · ' + (texts.offFailed || '').replace(':n', String(c.failed));
-            if (this.offStopped === 'session') label += ' · ' + (texts.offSession || '');
-            badge.textContent = label;
+            const parts = [];
+            if (c.waiting > 0) parts.push((texts.offWaiting || '').replace(':n', String(c.waiting)));
+            if (c.failed > 0) parts.push((texts.offFailed || '').replace(':n', String(c.failed)));
+            if (this.offStopped === 'session') parts.push(texts.offSession || '');
+            badge.textContent = parts.join(' · ');
         },
 
         /** ফেরানো বিলগুলো — কারণসহ; প্রতিটা দেখে মোছা */

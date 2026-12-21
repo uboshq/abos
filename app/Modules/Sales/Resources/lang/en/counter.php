@@ -885,7 +885,7 @@ return [
     'off_no_files' => 'No internet, and this bill has photos (trade-in/prescription) — a bill with photos cannot be kept. Press pay again when the internet is back.',
     'off_no_room' => 'No internet, and no room to keep the bill on this computer — do not clear it; press pay again when the internet is back.',
     'off_waiting' => ':n bill(s) waiting for the internet',
-    'off_failed' => ':n refused',
+    'off_failed' => ':n bill(s) refused — press',
     'off_failed_one' => 'The :time bill (৳:total) was refused: :why — redone by hand? OK to delete.',
     'off_session' => 'sign in again',
 ];
