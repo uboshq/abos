@@ -13,7 +13,7 @@ import { nearest } from './fuzzy.js'
 import { kickDrawer, readWeight, weighOnce } from './pos-devices.js'
 import { cartState, emitCart, paidOnPage, paidState } from './pos-display.js'
 import { cashChange, cashPartFor, doneWithChange } from './pos-change.js'
-import { counts, dropBill, freshKey, keepPageOffline, queueBill, reachable, readQueue, sendQueue } from './pos-offline.js'
+import { counts, dropBill, freshKey, keepPageOffline, offlineSlipHtml, printSlip, queueBill, reachable, readQueue, sendQueue } from './pos-offline.js'
 
 
 const FAV = '\u0000fav';
@@ -4196,10 +4196,22 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
                 return;
             }
+            // ⭐ অস্থায়ী রসিদ — নম্বর ছাড়া, "অস্থায়ী" লেখা; বিল রাখার আগের সারি থেকে ([[offlineSlipHtml()]])
+            const slip = offlineSlipHtml({
+                company: urls.companyName || document.title || '',
+                lines: this.lines.map((l) => ({ name: l.name, qty: l.qty, total: this.lineTotal(l) })),
+                total: this.total,
+                key: r.saved && r.saved.key ? r.saved.key : '',
+                at: new Date(),
+                t: { provisional: texts.offSlipMark || '', ref: texts.offSlipRef || '', total: texts.offSlipTotal || '', note: texts.offSlipNote || '' },
+                nonce: document.querySelector('script[nonce]')?.nonce || '',
+            });
             freshKey(form);
             this.resetBill();
             this.paintOffline();
-            window.alert((texts.offKept || '').replace(':n', String(counts(globalThis.localStorage).waiting)));
+            if (window.confirm((texts.offKept || '').replace(':n', String(counts(globalThis.localStorage).waiting)) + '\n\n' + (texts.offSlipAsk || ''))) {
+                printSlip(slip, document);
+            }
         },
 
         /** নেট ফিরলে অপেক্ষার বিল পাঠানো — একবারে একটাই চলে */

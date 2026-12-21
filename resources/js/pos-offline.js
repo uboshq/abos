@@ -221,3 +221,51 @@ export async function keepPageOffline (win = globalThis.window, doc = globalThis
         return false
     }
 }
+
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+
+/**
+ * ⭐ নেট ছাড়া রাখা বিলের অস্থায়ী রসিদ — ক্রেতা খালি হাতে যান না (অফলাইন বাধ্যতামূলক, ২১ ডিসেম্বর ২০২৬)।
+ * ⛔ বিল নম্বর নয় — নেট ফিরলে বিল জমা হয়ে আসল নম্বর পায়; এখানে কেবল চাবির শেষ ৮ অক্ষর (একই বিল খোঁজার জন্য) আর "অস্থায়ী"।
+ * ⓘ সব লেখা escape করা; পাতার CSP-র nonce নিয়ে ছোট একটা style — ৮০ মিমি কাগজে।
+ *
+ * @param {{company?: string, lines: Array<{name: string, qty: number|string, total: number}>, total: number, key: string, at: Date, t: Record<string, string>, nonce?: string}} bill
+ */
+export function offlineSlipHtml (bill) {
+    const money = (n) => (Math.round((Number(n) || 0) * 100) / 100).toFixed(2)
+    const rows = (bill.lines || []).map((l) => `<tr><td>${esc(l.name)}</td><td class="n">${esc(l.qty)}</td><td class="n">${money(l.total)}</td></tr>`).join('')
+    const t = bill.t || {}
+    const stamp = bill.at instanceof Date ? bill.at.toLocaleString() : ''
+    const nonce = bill.nonce ? ` nonce="${esc(bill.nonce)}"` : ''
+
+    return '<!doctype html><html><head><meta charset="utf-8"><style' + nonce + '>'
+        + '@page{size:80mm auto;margin:3mm}body{font:12px sans-serif;width:74mm}h1{font-size:14px;text-align:center;margin:0}'
+        + 'p{margin:2px 0;text-align:center}table{width:100%;border-collapse:collapse}td{padding:1px 0;vertical-align:top}.n{text-align:right;white-space:nowrap}'
+        + '.sum td{border-top:1px solid #000;font-weight:bold}.mark{border:1px solid #000;padding:2px;font-weight:bold}</style></head><body>'
+        + `<h1>${esc(bill.company)}</h1><p class="mark">${esc(t.provisional)}</p><p>${esc(stamp)} · ${esc(t.ref)} ${esc(String(bill.key || '').slice(-8))}</p>`
+        + `<table>${rows}<tr class="sum"><td colspan="2">${esc(t.total)}</td><td class="n">${money(bill.total)}</td></tr></table>`
+        + `<p>${esc(t.note)}</p></body></html>`
+}
+
+/** অস্থায়ী রসিদ ছাপা — আড়ালের ফ্রেমে, পাতা ছাড়া ([[print-frame.js]]-এর একই ধারা); ভুল হলে চুপ */
+export function printSlip (html, doc = globalThis.document) {
+    try {
+        const frame = doc.createElement('iframe')
+        frame.setAttribute('aria-hidden', 'true')
+        frame.className = 'sr-only'
+        frame.srcdoc = html
+        frame.addEventListener('load', () => {
+            try {
+                frame.contentWindow.focus()
+                frame.contentWindow.print()
+            } finally {
+                setTimeout(() => frame.remove(), 60000)
+            }
+        })
+        doc.body.appendChild(frame)
+
+        return true
+    } catch (e) {
+        return false
+    }
+}

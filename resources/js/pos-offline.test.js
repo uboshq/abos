@@ -120,3 +120,19 @@ describe('keep the counter page for offline', () => {
         expect(await keepPageOffline({ navigator: {} }, document)).toBe(false)
     })
 })
+
+describe('provisional slip for a bill kept offline', () => {
+    it('writes the lines, the total and a provisional mark, never raw html', async () => {
+        const { offlineSlipHtml } = await import('./pos-offline.js')
+        const html = offlineSlipHtml({
+            company: 'Rahim <Telecom>', lines: [{ name: 'Phone <b>X</b>', qty: 1, total: 15000 }, { name: 'Case', qty: 2, total: 400.5 }],
+            total: 15400.5, key: 'abcd-1234-5678-9999', at: new Date(2026, 11, 21, 18, 0), t: { provisional: 'PROVISIONAL', ref: 'Ref', total: 'Total', note: 'Bill number comes when online' }, nonce: 'n0nce',
+        })
+        expect(html).toContain('PROVISIONAL')
+        expect(html).toContain('15400.50')
+        expect(html).toContain('678-9999')
+        expect(html).toContain('nonce="n0nce"')
+        expect(html).not.toContain('<b>X</b>')
+        expect(html).toContain('Rahim &lt;Telecom&gt;')
+    })
+})

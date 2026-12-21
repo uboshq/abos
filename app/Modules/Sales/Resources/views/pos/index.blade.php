@@ -98,7 +98,7 @@
     --}}
     @include('sales::pos.partials.display-hook')
     <div x-data="pos(@js($products), @js($walkinId), @js($resumed), @js($discountOn), @js($methods), @js($roundingOn), {
-             urls: { bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), fresh: @js(route('sales.pos.fresh')), loadedAt: @js(now()->getTimestamp()) },
+             urls: { bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), fresh: @js(route('sales.pos.fresh')), loadedAt: @js(now()->getTimestamp()), companyName: @js((string) \App\Models\Company::query()->find(\App\Core\Support\CompanyContext::id())?->name()) },
              texts: { billNotFound: @js(__('sales::message.pos_bill_not_found')) },
          })"
          {{--
