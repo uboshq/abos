@@ -1498,6 +1498,17 @@ return [
     ],
 
     // All branches = view only; with one branch picked, forms say where they write (owner, 20 Nov 2026; [[AllBranchesView]])
+    /* ⓘ খসড়া — [[form-draft.js]] */
+    'draft' => [
+        'found' => 'Unsaved writing from :time is kept on this computer.',
+        'sent' => 'Save was pressed at :time but it did not go through — your writing is kept.',
+        'unsure' => 'Save was pressed at :time — check the list first whether it was saved, then bring it back.',
+        'restore' => 'Bring it back',
+        'discard' => 'Delete',
+        'missing' => ':n field(s) could not be filled back — add those lines again.',
+        'close' => 'Close',
+    ],
+
     'all_branches' => [
         'banner' => 'All branches — view only. Pick one branch to write',
         'hint' => 'Pick one branch at the top to write',

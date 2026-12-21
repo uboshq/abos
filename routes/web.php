@@ -145,6 +145,12 @@ Route::middleware('auth')->group(function () {
      * ⭐ প্রোফাইল পাতা আর মলাট ছবি (২০ নভেম্বর ২০২৬)। ⓘ মলাটের পাহারা মুখেরই — সহকর্মী না হলে ৪০৪ ([[UserCoverController]]);
      * ফোনের যমজ `api.users.cover`। নিজের পাতা `/me`, সহকর্মীর `/people/{public_id}`।
      */
+    /*
+     * ⭐ খসড়ার প্রশ্ন — "এই ফর্ম জমা হয়েছিল?" ([[FormDraftController]], গভীর অডিট ২১ ডিসেম্বর ২০২৬)। ⓘ নামসহ থ্রটল — অন্য রুটের সাথে এক গোনা নয়।
+     */
+    Route::get('/form-draft/{token}', [\App\Http\Controllers\FormDraftController::class, 'state'])
+        ->where('token', '[0-9a-f-]{36}')->middleware('throttle:120,1,form-draft')->name('form_draft.state');
+
     Route::get('/me', [\App\Http\Controllers\ProfilePageController::class, 'me'])->name('me.profile');
     Route::delete('/me/devices/{device}', [\App\Http\Controllers\ProfilePageController::class, 'forgetDevice'])
         ->where('device', '[0-9a-f]{32}')->name('me.devices.forget');

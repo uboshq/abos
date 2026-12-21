@@ -95,6 +95,8 @@
       @auth @unless ((bool) app(\App\Core\Services\SettingsService::class)->get('system.colorful_modules', true)) data-modules="calm" @endunless @endauth
       {{-- ⛔ "সব শাখা" = কেবল দেখা (মালিক, ২০ নভেম্বর ২০২৬; [[AllBranchesView]]) — চিহ্ন, ধূসর বোতামের কারণ, আর খোলা দরজার ঠিকানার
            ছাঁচ; [[all-branches-view.js]] এগুলো দেখে লেখার বোতাম ধূসর করে। ⓘ সার্ভারও থামায় ([[RefusesWritesInAllBranchesView]]) --}}
+      {{-- ⭐ খসড়া — টাইপ করা লেখা ব্রাউজারে থাকে, জমা হয়েছিল কিনা সার্ভারকে জিজ্ঞেস করে ([[form-draft.js]], [[FormDraftController]]; গভীর অডিট ২১ ডিসেম্বর ২০২৬) --}}
+      @auth data-draft="{{ json_encode(['user' => auth()->id(), 'url' => str_replace('00000000-0000-0000-0000-000000000000', '__T__', route('form_draft.state', '00000000-0000-0000-0000-000000000000', false)), 't' => __('core.draft')], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}" @endauth
       @auth @if (app(\App\Core\Services\AllBranchesView::class)->on(auth()->user())) data-all-branches-view data-all-branches-hint="{{ __('core.all_branches.hint') }}" data-all-branches-allow="{{ json_encode(app(\App\Core\Services\AllBranchesView::class)->allowedPathPatterns(), JSON_UNESCAPED_SLASHES) }}" @endif @endauth
 
       {{--

@@ -3832,3 +3832,32 @@ main#main section[data-sales-target] :is(h2, h3, p, span, b, strong, small, div,
         box-shadow: inset 5px 0 0 #f59e0b !important;
     }
 }
+
+/* ⭐ খসড়ার বার — "না-জমা লেখা রাখা আছে · ফেরত আনুন · মুছুন" ([[form-draft.js]]; গভীর অডিট, ২১ ডিসেম্বর ২০২৬) */
+.form-draft-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .75rem;
+    margin: 0 0 .75rem;
+    padding: .65rem .9rem;
+    border: 1px solid color-mix(in srgb, var(--color-warning) 55%, transparent);
+    border-left-width: 5px;
+    border-radius: var(--radius-card);
+    background: color-mix(in srgb, var(--color-warning) 12%, var(--color-surface-card));
+    color: var(--color-ink);
+    font-size: .9rem;
+}
+.form-draft-bar > span { flex: 1 1 18rem; font-weight: 600; }
+.form-draft-btn {
+    min-height: var(--spacing-touch);
+    padding: 0 .9rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-field);
+    background: var(--color-surface-card);
+    color: var(--color-ink);
+    font-weight: 600;
+    cursor: pointer;
+}
+.form-draft-btn.is-main { background: var(--color-brand-500); border-color: var(--color-brand-500); color: var(--color-brand-ink); }
+.form-draft-btn:focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
