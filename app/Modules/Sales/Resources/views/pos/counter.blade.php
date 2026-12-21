@@ -680,6 +680,8 @@
                 <p id="pos-done-h" class="pos-done-title">{{ __('sales::counter.done_title') }} · <span x-text="doneBill" data-pos-done-bill></span></p>
                 <p class="pos-done-label">{{ __('sales::counter.done_change') }}</p>
                 <p id="pos-done-amt" class="pos-done-amt tabular-nums" x-text="doneChange" data-pos-done-change></p>
+                {{-- ⭐ ছাপা নিজে না এলে এখান থেকেই (মালিক, ২১ ডিসেম্বর ২০২৬ রাত) — F10-এর একই কাজ --}}
+                <button type="button" class="pos-done-new" @click="printLast()" data-pos-done-print>{{ __('sales::counter.k_print') }} <kbd>F10</kbd></button>
                 <button type="button" id="pos-done-new" class="pos-done-new" @click="closeDone()" data-pos-done-new>
                     {{ __('sales::counter.done_new') }} <kbd>Enter</kbd> <kbd>Esc</kbd>
                 </button>

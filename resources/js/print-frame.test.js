@@ -45,7 +45,7 @@ describe('ছাপা এই পাতাতেই', () => {
         expect(event.defaultPrevented).toBe(true)
         const frame = document.querySelector('iframe[data-print-frame]')
         expect(frame).not.toBeNull()
-        expect(frame.getAttribute('src')).toContain('/sales/invoices/5/print')
+        expect(frame.getAttribute('data-print-src')).toContain('/sales/invoices/5/print')
     })
 
     it('কাউন্টার ফিরে এলে ছাপার ঠিকানা ফ্রেমে — একবারই', () => {
@@ -85,5 +85,32 @@ describe('ছাপার মেনুর ফর্ম', () => {
     it('POST বা একই ট্যাবের ফর্ম — না', () => {
         expect(isPrintSubmit(form('method="POST" action="/sales/print/invoice/13" target="_blank"', '<button>x</button>')[0])).toBe(false)
         expect(isPrintSubmit(form('method="GET" action="/sales/print/invoice/13"', '<button>x</button>')[0])).toBe(false)
+    })
+})
+
+describe('PDF আগে আনা, তারপর ছাপা', () => {
+    it('PDF এলে blob ফ্রেমে বসে; ভুল হলে নতুন ট্যাব', async () => {
+        const { printInFrame } = await import('./print-frame.js')
+        const opened = []
+        const fakeWin = (res) => ({
+            fetch: () => res,
+            URL: { createObjectURL: () => 'blob:x/1' },
+            open: (u) => opened.push(u),
+            setTimeout: (fn) => fn(),
+        })
+        document.body.innerHTML = ''
+        const doc = document
+        Object.defineProperty(doc, 'defaultView', { value: fakeWin(Promise.resolve({ ok: true, redirected: false, headers: { get: () => 'application/pdf' }, blob: async () => new Blob(['%PDF']) })), configurable: true })
+        const frame = printInFrame('/sales/print/invoice/9', doc)
+        await new Promise((r) => setTimeout(r, 0))
+        await new Promise((r) => setTimeout(r, 0))
+        expect(frame.getAttribute('src')).toBe('blob:x/1')
+
+        Object.defineProperty(doc, 'defaultView', { value: fakeWin(Promise.resolve({ ok: false, redirected: false, headers: { get: () => 'text/html' } })), configurable: true })
+        printInFrame('/sales/print/invoice/10', doc)
+        await new Promise((r) => setTimeout(r, 0))
+        await new Promise((r) => setTimeout(r, 0))
+        expect(opened).toEqual(['/sales/print/invoice/10'])
+        delete doc.defaultView
     })
 })

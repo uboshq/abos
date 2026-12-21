@@ -838,7 +838,7 @@ return [
         'revoke_link' => 'Revoke the link',
         'link_revoked' => 'The link is revoked — it opens nothing now',
         'as_file' => 'Download PDF',
-        'open_print' => 'Open the print (new tab)',
+        'open_print' => 'Print the receipt',
         'preparing' => 'Preparing the print…',
         // ⭐ Paper language (checklist ভা-১৬)
         'paper_language' => 'Paper language',

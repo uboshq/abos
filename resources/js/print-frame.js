@@ -31,18 +31,35 @@ export function isPrintLink (a) {
     }
 }
 
-/** ছাপার পাতা আড়ালের ফ্রেমে — ফেরত দেয় ফ্রেমটা */
+/**
+ * ছাপার পাতা আড়ালের ফ্রেমে — ফেরত দেয় ফ্রেমটা।
+ *
+ * ⛔ মালিক, ২১ ডিসেম্বর ২০২৬ রাত: "বিল করার পরে প্রিন্ট অটো আসার কথা, আসছে না"। ঠিকানাটা সরাসরি ফ্রেমে দিলে Chrome-এর PDF
+ *   দেখার যন্ত্র ফ্রেমের `load`-এর পরে নিজে তৈরি হয় — তখনই print() ডাকলে ছাপা আসে না বা খালি পাতা। ⭐ এখন: আগে PDF-টা নিজে আনা
+ *   (blob), ফ্রেমে blob, লোড হলে একটু থেমে ছাপা — print-js-এর পরখ করা পথ। ⛔ কোথাও ভুল হলে (নেট, লগইন ফুরানো, ব্রাউজার আটকাল)
+ *   নতুন ট্যাবে খোলে — বিল ছাপা কখনো আটকে থাকে না।
+ */
 export function printInFrame (url, doc = document) {
     const win = doc.defaultView
     doc.querySelector(FRAME)?.remove()
 
     const frame = doc.createElement('iframe')
     frame.setAttribute('data-print-frame', '')
+    frame.setAttribute('data-print-src', url)
     frame.setAttribute('aria-hidden', 'true')
     frame.tabIndex = -1
     Object.assign(frame.style, { position: 'fixed', right: '0', bottom: '0', width: '1px', height: '1px', border: '0', opacity: '0', pointerEvents: 'none' })
+    doc.body.appendChild(frame)
 
-    frame.addEventListener('load', () => {
+    const fallback = () => {
+        try {
+            win.open(url, '_blank')
+        } catch {
+            // ⓘ কিছুই করার নেই — লিংক পাতায় থাকে
+        }
+    }
+
+    const printNow = () => {
         let inner = null
         try {
             inner = frame.contentDocument
@@ -55,12 +72,37 @@ export function printInFrame (url, doc = document) {
             frame.contentWindow.focus()
             frame.contentWindow.print()
         } catch {
-            win.open(url, '_blank')
+            fallback()
         }
-    }, { once: true })
+    }
 
-    frame.src = url
-    doc.body.appendChild(frame)
+    const load = (src, isPdf) => {
+        frame.addEventListener('load', () => {
+            // ⓘ PDF দেখার যন্ত্র লোডের পরে তৈরি হয় — একটু অপেক্ষা
+            win.setTimeout(printNow, isPdf ? 700 : 50)
+        }, { once: true })
+        frame.src = src
+    }
+
+    if (typeof win.fetch !== 'function' || typeof win.URL?.createObjectURL !== 'function') {
+        load(url, false)
+
+        return frame
+    }
+
+    win.fetch(url, { credentials: 'same-origin' }).then(async (res) => {
+        const type = (res.headers.get('content-type') || '').toLowerCase()
+        if (!res.ok || res.redirected) throw new Error('not printable')
+        if (type.includes('pdf')) {
+            const blob = await res.blob()
+            load(win.URL.createObjectURL(blob), true)
+        } else {
+            load(url, false)
+        }
+    }).catch(() => {
+        frame.remove()
+        fallback()
+    })
 
     return frame
 }

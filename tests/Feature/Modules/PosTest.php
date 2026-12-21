@@ -228,13 +228,28 @@ class PosTest extends TestCase
      * চুপচাপ প্রথম গ্রাহককে ধরে নিলে দিনের সব নগদ বিক্রি কোনো একজন
      * অচেনা মানুষের খাতায় জমা হত — আর তিনি একদিন বকেয়ার তালিকায় উঠতেন।
      */
-    public function test_it_stops_when_no_walk_in_customer_is_configured(): void
+    /**
+     * ⭐ নগদ গ্রাহক বসানো না থাকলে দোকানের নিজের "Walk-in customer" — অচেনা প্রথম গ্রাহক কখনো নয়; সেটিংও বসে যায়
+     *   (মালিক, ২১ ডিসেম্বর ২০২৬ রাত: MGC-র প্রথম বিলই থেমে গেল)। ⓘ নাম বলে বাছা গ্রাহক না পেলে আগের মতোই থামে।
+     */
+    public function test_with_no_walk_in_customer_set_the_counter_makes_its_own(): void
     {
         app(SettingsService::class)->set('sales.walkin_customer_id', 0);
 
+        $result = $this->sell();
+        $customer = $result['invoice']->customer()->firstOrFail();
+
+        $this->assertTrue(in_array($customer->name_en, [\App\Modules\Sales\Demo\WalkInCustomer::NAME_EN, 'Walk-in', 'Cash Customer'], true)
+            || $customer->name_bn === \App\Modules\Sales\Demo\WalkInCustomer::NAME_BN, '⛔ বিল অচেনা গ্রাহকের নামে: '.$customer->name_en);
+        $this->assertSame((int) $customer->id, (int) app(SettingsService::class)->get('sales.walkin_customer_id', 0), '⛔ নগদ গ্রাহক সেটিংয়ে বসেনি।');
+    }
+
+    public function test_a_chosen_customer_that_is_not_there_still_stops(): void
+    {
         $this->expectException(ValidationException::class);
 
-        $this->sell();
+        $this->pos()->checkout(['warehouse_id' => $this->warehouse->id, 'paid' => '200', 'customer_id' => 99999999],
+            [['product_id' => $this->product->id, 'qty' => '1', 'rate' => '200']]);
     }
 
     // ── টাকা ও ফেরত ─────────────────────────────────────────────────────
