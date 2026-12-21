@@ -179,13 +179,13 @@ final class AVoucherSettlesShortByADiscountOrRoundingTest extends TestCase
             $this->assertSame($before, Voucher::query()->count(), "⛔ {$case}: থামা রসিদ লেখা হলো");
         }
 
+        // ⭐ মালিক, ২১ ডিসেম্বর ২০২৬ রাত: কোম্পানি অনুমোদন বন্ধ রাখলে কোথাও সই চাওয়া নয় ([[ApprovalEngine::isSwitchedOff()]])
         ApprovalFlow::query()->where('module', 'sales')->where('action', 'discount')->update(['is_active' => false]);
         $before = Voucher::query()->count();
         $this->receive('950', 'discount', '50');
-        $said = (string) ($this->refusalOn('difference.amount') ?? '');
 
-        $this->assertContains($said, $this->both('accounts::validation.difference_discount_no_signer'), '⛔ সইদাতা নেই, তবু ছাড় থামল না বা অন্য কারণে থামল: '.$said);
-        $this->assertSame($before, Voucher::query()->count(), '⛔ সইদাতা ছাড়া ছাড়ের রসিদ খসড়া হয়ে পড়ে রইল');
+        $this->assertNull($this->refusalOn('difference.amount'), '⛔ অনুমোদন বন্ধ, তবু ছাড় থামল');
+        $this->assertSame($before + 1, Voucher::query()->count(), '⛔ অনুমোদন বন্ধে ছাড়ের রসিদ লেখা হলো না');
     }
 
     /** ৬ */

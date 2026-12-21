@@ -127,6 +127,10 @@ final class VoucherApproval implements ClassifiesDrafts
             matchOn: [],
         );
 
+        // ⓘ কোম্পানি অনুমোদন বন্ধ রাখলে কম-বেশি সই ছাড়াই ([[ApprovalEngine::isSwitchedOff()]])
+        if ($approval === null && $this->approvals->isSwitchedOff('sales', \App\Modules\Accounts\Support\DifferenceSignature::ACTION)) {
+            return null;
+        }
         if ($approval === null) {
             throw ValidationException::withMessages(['difference.amount' => $kind === 'rounding'
                 ? __('accounts::validation.difference_rounding_no_signer', ['amount' => Money::format($amount), 'free' => Money::format(\App\Core\Support\Settlement::UNSIGNED)])

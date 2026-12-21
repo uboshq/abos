@@ -480,6 +480,10 @@ final class NoteService
         $amount = $note->grandTotal();
         $engine = app(\App\Core\Engines\Approval\ApprovalEngine::class);
 
+        // ⓘ কোম্পানি অনুমোদন বন্ধ রাখলে নোট সই ছাড়াই পাকা ([[ApprovalEngine::isSwitchedOff()]])
+        if ($engine->latestFor($note, self::DISCOUNT_ACTION) === null && $engine->isSwitchedOff(self::DISCOUNT_MODULE, self::DISCOUNT_ACTION)) {
+            return false;
+        }
         if ($engine->latestFor($note, self::DISCOUNT_ACTION) === null
             && $engine->firstSigner(self::DISCOUNT_MODULE, self::DISCOUNT_ACTION, $amount, class_basename(Note::class)) === null) {
             throw ValidationException::withMessages(['status' => __('accounts::note.discount_no_signer')]);
