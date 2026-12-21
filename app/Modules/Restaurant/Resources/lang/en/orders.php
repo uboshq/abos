@@ -74,4 +74,5 @@ return [
     'pick_dish' => 'Dish code or name',
     'no_branch' => 'Pick a branch you can work in first (top bar).',
     'priced_by_card' => 'Menu card price (:card)',
+    'tiles_h' => 'Add from the menu in one press',
 ];

@@ -58,6 +58,32 @@
                 <x-ui.field name="note" maxlength="120" :label="__('restaurant::orders.note')" />
                 <div class="sm:col-span-6"><x-ui.button type="submit" tone="primary">{{ __('restaurant::orders.add_btn') }}</x-ui.button></div>
             </form>
+
+            {{-- ⭐ মেনু কার্ডের পদ টাইল হিসেবে — এক চাপে ১টা যোগ, নাম আর দামসহ, ভাগ ধরে (গভীর অডিট, ২১ ডিসেম্বর ২০২৬: ওয়েটারকে
+                 কোড টাইপ করতে হত)। ⓘ পরিমাণ/কোর্স/নোট বদলাতে ওপরের ফর্ম। --}}
+            @php($tiles = $items->filter(fn ($i) => $i->is_available && $i->product)->groupBy(fn ($i) => $i->section ?: '—'))
+            @if ($tiles->isNotEmpty())
+                <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-order-tiles>
+                    <h2 class="mb-2 font-semibold">{{ __('restaurant::orders.tiles_h') }}</h2>
+                    @foreach ($tiles as $section => $group)
+                        <h3 class="mt-3 mb-1 text-xs font-semibold uppercase tracking-wide text-(--color-ink-muted)">{{ $section }}</h3>
+                        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-6">
+                            @foreach ($group as $i)
+                                <form method="POST" action="{{ route('restaurant.order.line.add', $order->id) }}">
+                                    @csrf
+                                    <input type="hidden" name="product" value="{{ $i->product->code }}">
+                                    <input type="hidden" name="qty" value="1">
+                                    <input type="hidden" name="course" value="1">
+                                    <button type="submit" class="flex min-h-16 w-full flex-col items-start justify-between rounded-(--radius-field) border border-(--color-border) bg-(--color-surface) p-2 text-start text-sm transition-colors hover:bg-(--color-surface-hover)" data-order-tile="{{ $i->product->code }}">
+                                        <span class="font-medium leading-tight">{{ $i->product->name() }}</span>
+                                        <span class="tabular-nums font-semibold text-(--color-brand-600)">{{ $money($i->effectivePrice()) }}</span>
+                                    </button>
+                                </form>
+                            @endforeach
+                        </div>
+                    @endforeach
+                </section>
+            @endif
         @endif
 
         <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('restaurant::lists.noun')">
