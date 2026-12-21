@@ -199,7 +199,7 @@ final class RestaurantOrders
              */
             $pct = (string) (app(\App\Core\Services\SettingsService::class)->get('restaurant.service_charge_percent', 0) ?: '0');
             $service = $order->kind === RestOrder::DINE_IN && is_numeric($pct) && bccomp($pct, '0', 4) > 0
-                ? number_format((float) bcdiv(bcmul((string) $lines->reduce(fn ($sum, RestOrderLine $l) => bcadd($sum, bcmul((string) $l->qty, (string) $l->rate, 4), 4), '0'), $pct, 4), '100', 4), 2, '.', '')
+                ? \App\Core\Support\Money::round(bcdiv(bcmul((string) $lines->reduce(fn ($sum, RestOrderLine $l) => bcadd($sum, bcmul((string) $l->qty, (string) $l->rate, 4), 4), '0'), $pct, 4), '100', 4))
                 : null;
 
             $invoice = RestaurantPricedBills::vouching($this->cardPriced($order, $lines), fn () => $this->pos->park([

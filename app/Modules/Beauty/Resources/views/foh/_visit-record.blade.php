@@ -26,9 +26,9 @@
             @csrf <input type="hidden" name="_line" value="{{ $r['public_id'] }}">
             <x-ui.select name="side" :id="'side-'.$r['public_id']" :label="__('beauty::foh.visit.side')"
                 :options="collect(\App\Core\Engines\VisitRecord\VisitRecordEngine::SIDES)->mapWithKeys(fn ($s) => [$s => __('beauty::foh.visit.side_is.'.$s)])->all()" selected="after" />
-            <label class="text-sm">{{ __('beauty::foh.visit.photo') }}
-                <input type="file" name="photo" accept="image/*" capture="environment" required class="block text-sm">
-            </label>
+            <div class="text-sm"><span class="block">{{ __('beauty::foh.visit.photo') }}</span>
+                <x-ui.file-input name="photo" accept="image/*" capture="environment" required :aria-label="__('beauty::foh.visit.photo')" />
+            </div>
             <x-ui.button type="submit" icon="plus">{{ __('beauty::foh.visit.add_photo') }}</x-ui.button>
         </form>
     @else

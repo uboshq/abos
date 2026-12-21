@@ -37,8 +37,15 @@ final class RetailBooksController
     {
         $paper = (string) app(\App\Core\Services\SettingsService::class)->get('pos.receipt.paper', \App\Core\Engines\Print\PaperSize::THERMAL_80);
         [$from, $to] = $this->range($request);
+        // ⭐ খুচরা/পাইকারি — বিক্রির ধরনের রিপোর্টের অঙ্ক থেকে আসে ([[SaleKindReports]]); দাগ না থাকা বিল খুচরা
+        $kind = in_array($request->query('kind'), ['retail', \App\Modules\Sales\Models\InvoiceExtra::WHOLESALE], true) ? (string) $request->query('kind') : null;
+        $wholesale = fn ($q) => $q->select(\Illuminate\Support\Facades\DB::raw(1))->from('sal_invoice_extras as e')
+            ->whereColumn('e.invoice_id', 'sal_invoices.id')->where('e.sale_kind', \App\Modules\Sales\Models\InvoiceExtra::WHOLESALE);
         $rows = SalesInvoice::query()->with('customer')->whereIn('status', DocumentStatus::POSTED)
-            ->whereBetween('trx_date', [$from, $to])->latest('id')->limit(self::LIMIT)->get()
+            ->whereBetween('trx_date', [$from, $to])
+            ->when($kind === \App\Modules\Sales\Models\InvoiceExtra::WHOLESALE, fn ($q) => $q->whereExists($wholesale))
+            ->when($kind === 'retail', fn ($q) => $q->whereNotExists($wholesale))
+            ->latest('id')->limit(self::LIMIT)->get()
             ->map(fn (SalesInvoice $i) => [
                 ['text' => $i->document_no, 'href' => route('sales.invoice.show', $i)],
                 $i->trx_date?->format('d-m-Y'),

@@ -15,4 +15,5 @@ return [
     'bad_colour' => 'Give the colour as # and six letters or digits, like #1565c0.',
     'too_light' => 'This colour is too light: white text on it cannot be read. Pick a darker one.',
     'not_a_photo' => 'Only JPG, PNG or WebP pictures can be used.',
+    'accent_example' => 'e.g. #1565c0',
 ];

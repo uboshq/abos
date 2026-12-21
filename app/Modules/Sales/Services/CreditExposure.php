@@ -1261,7 +1261,7 @@ final class CreditExposure implements CreditHolds
              *   লিখলে বিদেশি চাবি ভাঙত আর ক্রেতা "সীমা নেই" কথার বদলে ৫০০ দেখতেন (ch1, 20 Dec 2026)। গ্রাহক যেহেতু কখনো ছিলেনই না,
              *   থামার সারিও নেই; কাগজের ভুলের কথা ক্রেতার কাছে আগের মতোই যায়।
              */
-            if (! DB::table('customers')->where('id', (int) $row['customer_id'])->exists()) {
+            if (! DB::table('customers')->where('company_id', (int) ($row['company_id'] ?? CompanyContext::id()))->where('id', (int) $row['customer_id'])->exists()) {
                 return;
             }
 

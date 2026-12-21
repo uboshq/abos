@@ -116,7 +116,7 @@
                                 <td class="num"><b>{{ $short($r['value']) }}</b></td>
                                 <td class="num">
                                     <span class="ib-share">
-                                        <svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" rx="3" class="ib-share-track"></rect><rect width="{{ max(1, min(100, (float) $r['share'])) }}" height="6" rx="3" fill="{{ $fill($loop->index) }}" class="ib-share-bar"></rect></svg>
+                                        <svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" rx="3" class="ib-share-track"></rect><rect width="{{ bccomp($r['share'], '1', 2) < 0 ? '1' : (bccomp($r['share'], '100', 2) > 0 ? '100' : $r['share']) }}" height="6" rx="3" fill="{{ $fill($loop->index) }}" class="ib-share-bar"></rect></svg>
                                         {{ $r['share'] }}%
                                     </span>
                                 </td>

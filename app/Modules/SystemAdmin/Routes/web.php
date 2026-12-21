@@ -549,5 +549,8 @@ Route::middleware('auth')->prefix('import')->name('import.')->group(function () 
 });
 
 // ⭐ কম্পিউটারের ঘণ্টার ব্যাকআপ — লগইন নেই, পাহারা সই-করা লিংক আর লিংকের `v` ([[OwnBackupController::pull()]]); ঘণ্টায় একবার যথেষ্ট
-Route::get('/system/own-backup/pull/{company}', [\App\Modules\SystemAdmin\Http\Controllers\OwnBackupController::class, 'pull'])
-    ->middleware(['signed:relative', 'throttle:6,1,own-backup-pull'])->name('own_backup.pull');
+// ⛔ স্থগিত কোম্পানির ব্যাকআপও বন্ধ — লিংকের কোম্পানি চেনে, তাই PICKS_ITS_COMPANY ([[AGuestPageThatPicksItsCompanySaysSoTest]])
+Route::group([\App\Http\Middleware\RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
+    Route::get('/system/own-backup/pull/{company}', [\App\Modules\SystemAdmin\Http\Controllers\OwnBackupController::class, 'pull'])
+        ->middleware(['signed:relative', 'throttle:6,1,own-backup-pull'])->name('own_backup.pull');
+});

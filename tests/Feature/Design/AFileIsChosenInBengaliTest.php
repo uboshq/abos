@@ -30,6 +30,8 @@ final class AFileIsChosenInBengaliTest extends TestCase
 
     /** @var list<string> নিজের আচরণসহ ফাইল-ঘর — পাতা ধরে বদলাবে, ততদিন গোনা */
     private const KNOWN = [
+        // ⓘ বারের নামের ছবি বাছা (২০ ডিসেম্বর ২০২৬): লুকানো ঘর, দেখার বোতাম "ছবি বাছুন" বাংলায় — রং তোলার জন্য Alpine-এ পড়া, জমা হয় না
+        'Modules/SystemAdmin/Resources/views/company/partials/bar-name.blade.php',
         // ⓘ মেইল (২৬ নভেম্বর ২০২৬): লেখার পর্দার লুকানো ঘর (ছবি, ফাইল) — দেখার বোতাম 🖼/📎 বাংলায়; সইয়ের ছবিও লুকানো, বোতাম "বদলান"
         'Modules/Mail/Resources/views/index.blade.php',
         'Modules/Mail/Resources/views/signature/edit.blade.php',

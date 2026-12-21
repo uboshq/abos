@@ -296,6 +296,11 @@ return [
         \App\Modules\Crm\Models\SiteView::class => 'one page view of a visitor — append-only, never changes; personal data, erased for real',
     ],
 
+    // ⭐ দোকান যাচাইয়ের নিজের নম্বর (DJ-…) — ঘোষিত থাকলে পুরনো কোম্পানিতেও সিরিজ নিজে বসে ([[NumberSeriesProvisioner::knows()]])
+    'doc_types' => [
+        'DJ' => 'crm::shop_visit.doc',
+    ],
+
     'permissions' => [
         /* গ্রাহকের পাতায় ৩৬০° টাইমলাইন — বিলের টাকাও দেখায়, তাই আলাদা চাবি */
         'crm.timeline.view',

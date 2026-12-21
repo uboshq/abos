@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Core\DemoBusiness;
+namespace Database\Seeders\DemoBusiness;
 
 use App\Core\Contracts\SetsUpABusinessKind;
-use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Platform\BusinessKinds;
 use App\Core\Services\CompanyProvisioner;
 use App\Core\Services\PermissionSyncer;
@@ -63,8 +62,7 @@ final class ProvisionedDemoCompany implements OpensADemoCompany
                 }
 
                 // ⓘ after the kind's own setup, so no flow it brings stops the story either
-                DB::table('approval_flows')->where('company_id', $company->id)->delete();
-                ApprovalEngine::flowsChanged();
+                \Database\Seeders\DemoSeeder::clearTheApprovalFlows($company);
 
                 return $company;
             });

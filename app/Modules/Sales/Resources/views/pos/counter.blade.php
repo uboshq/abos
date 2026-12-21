@@ -915,7 +915,7 @@
                                     <span class="tabular-nums" x-text="way.room"></span>
                                     <input type="hidden" :name="'refund_parts[' + w + '][method_id]'" :value="way.method_id">
                                     <input type="number" step="0.01" min="0" class="pos-cell" x-model="way.amount" :name="'refund_parts[' + w + '][amount]'"
-                                           :aria-labelledby="'posrw-' + w" placeholder="{{ __('sales::refund.auto') }}">
+                                           :aria-labelledby="'posrw-' + w" aria-label="{{ __('sales::refund.amount') }}" placeholder="{{ __('sales::refund.auto') }}">
                                     <input type="text" class="pos-cell" x-model="way.reference" :name="'refund_parts[' + w + '][reference]'"
                                            autocomplete="off" aria-label="{{ __('sales::refund.reference') }}" placeholder="{{ __('sales::refund.reference') }}">
                                 </div>

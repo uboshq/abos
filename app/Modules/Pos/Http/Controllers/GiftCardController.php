@@ -154,7 +154,7 @@ final class GiftCardController extends Controller
         ] + $this->whoRules());
 
         // ⭐ ক্রেতা গ্রাহক-তালিকা থেকে বাছা হলে কার্ড তাঁর প্রোফাইলে বসে (গভীর অডিট, ২১ ডিসেম্বর ২০২৬); নাম/ফোন খালি থাকলে তাঁরটাই
-        $buyer = filled($data['buyer_customer_id'] ?? null) ? Customer::query()->find((int) $data['buyer_customer_id']) : null;
+        $buyer = filled($data['buyer_customer_id'] ?? null) ? Customer::openInReach((int) $data['buyer_customer_id'], $request->user()) : null; // ⓘ one buyer by key — the person's reach, not the header branch (the walk-in has none)
         $card = $cards->sell((string) $data['amount'], (int) $data['money_account_id'], $buyer, $data['expires_on'] ?? null, $data['note'] ?? null);
         if ($buyer !== null) {
             $data['buyer_name'] = filled($data['buyer_name'] ?? null) ? $data['buyer_name'] : $buyer->name();

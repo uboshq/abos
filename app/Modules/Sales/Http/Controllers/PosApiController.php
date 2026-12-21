@@ -194,7 +194,10 @@ final class PosApiController extends Controller
 
         $customerId = null;
         if (filled($data['customer'] ?? null)) {
-            $customerId = Customer::query()->where('public_id', $data['customer'])->value('id');
+            // ⓘ one customer by key — the phone's person must reach their branch (the walk-in, branchless, is reached by all)
+            $found = Customer::findByPublicId((string) $data['customer']);
+            $customerId = $found !== null && app(\App\Core\Services\DataScope::class)->allows($request->user(), \App\Models\UserDataScope::BRANCH,
+                $found->branch_id === null ? null : (int) $found->branch_id) ? (int) $found->id : null;
             if ($customerId === null) {
                 throw ValidationException::withMessages(['customer' => __('validation.exists', ['attribute' => 'customer'])]);
             }

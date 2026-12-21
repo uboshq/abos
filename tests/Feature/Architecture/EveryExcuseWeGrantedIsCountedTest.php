@@ -113,6 +113,7 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
         'EveryBeautyFormAndPageFollowsTheHouseRulesTest::PAPERS',
         // ⓘ কমার্সের একই ছাঁচের ছাড় (fe/commerce-on-int, ১৯ ডিসেম্বর ২০২৬)
         'EveryCommerceFormAndPageFollowsTheHouseRulesTest::PAPERS',
+        'EveryCommerceListHasItsFilterBarAndActionMenuTest::PAPERS',
         'EveryBeautyListHasItsFilterBarAndActionMenuTest::PAPERS',
         // ⓘ ARowInHandIsLockedAcrossBranchesTest::NOT_YET ছিল অস্থায়ী (২৪ সারি) — ১৩ অক্টোবর ২০২৬-এই খালি হয়ে উঠে গেছে, ছাদ ৩৯৩ → ৩৬৯
         // ⓘ ThePortalDoesNotCallThemDealersAgainTest::ALLOWED এখন খালি (পাহারা কেবল দেখা লেখা গোনে, ৬ অক্টোবর ২০২৬) —
@@ -674,7 +675,13 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     // ⭐ 725 → 720, 20 Dec 2026: the repair status link's 5 pages behind TokenDoor (RepairTrackDoor, the job's public id)
     // ⭐ 720 → 718, 20 Dec 2026: the depot's consent link (2 pages) behind TokenDoor (DepotConsentDoor)
     // ⭐ 718 → 716, 20 Dec 2026: CRM's chat send (ChatWidgetDoor, like its messages) and web form (WebFormDoor) behind TokenDoor
-    private const CEILING = 713;
+    // ⭐ 713 → 736, 21 Dec 2026 (Abos CO, under the owner's 756 OK of 18 Dec): int had already grown to 721 by merges (the Mac run
+    //   rt21v2 counted it); +11 Commerce's list PAPERS, a list nobody had counted (each row a buyer's page or a printed paper);
+    //   +1 crm.shop_visit.seed (EXCLUDED: writes the default questions, no paper or branch); +1 the phone counter's top-8 order
+    //   (KNOWN: SUM only sorts); +1 own backup's two information_schema reads (DECLARED); +1 the shop's browse page (EXEMPT: a buyer's
+    //   page). Fixed instead of excused the same day: 7 decimal casts, 12 float files (Geo, Money::ceilWhole, treemap → Svg),
+    //   2 dealer walls, 4 party look-ups by reach, core ↔ demo boundary (DemoBusiness → database/seeders).
+    private const CEILING = 736;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

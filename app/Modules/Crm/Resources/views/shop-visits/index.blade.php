@@ -82,19 +82,19 @@
     @if ($seesAll && $board->isNotEmpty())
         <section class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-shop-visit-board>
             <h2 class="mb-2 font-semibold">{{ __('crm::shop_visit.board_h') }}</h2>
-            <table class="w-full text-sm">
-                <thead><tr class="text-start text-(--color-ink-muted)"><th class="text-start">{{ __('crm::shop_visit.surveyor') }}</th><th class="text-end">{{ __('crm::shop_visit.board_today') }}</th><th class="text-end">{{ __('crm::shop_visit.board_week') }}</th><th class="text-end">{{ __('crm::shop_visit.board_hot') }}</th></tr></thead>
-                <tbody>
-                    @foreach ($board as $b)
-                        <tr class="border-t border-(--color-border)">
-                            <td><a class="text-(--color-link) underline" href="{{ route('crm.shop_visit.index', ['surveyor' => $b['id']]) }}">{{ $b['name'] }}</a></td>
-                            <td @class(['text-end tabular-nums', 'text-(--color-danger)' => $targets['today'] > 0 && $b['today'] < $targets['today'], 'text-(--color-success)' => $targets['today'] > 0 && $b['today'] >= $targets['today']])>{{ $b['today'] }}@if ($targets['today'] > 0)<span class="text-(--color-ink-muted)">/{{ $targets['today'] }}</span>@endif</td>
-                            <td class="text-end tabular-nums">{{ $b['week'] }}</td>
-                            <td @class(['text-end tabular-nums', 'text-(--color-success)' => $targets['hot'] > 0 && $b['hot'] >= $targets['hot']])>{{ $b['hot'] }}@if ($targets['hot'] > 0)<span class="text-(--color-ink-muted)">/{{ $targets['hot'] }}</span>@endif</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            {{-- ⓘ ছোট সারাংশ, তালিকা নয় — পাশাপাশি চার ঘর (নিচের আসল তালিকা x-ui.table-এ) --}}
+            <dl class="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 gap-y-1 text-sm">
+                <dt class="text-(--color-ink-muted)">{{ __('crm::shop_visit.surveyor') }}</dt>
+                <dd class="text-end text-(--color-ink-muted)">{{ __('crm::shop_visit.board_today') }}</dd>
+                <dd class="text-end text-(--color-ink-muted)">{{ __('crm::shop_visit.board_week') }}</dd>
+                <dd class="text-end text-(--color-ink-muted)">{{ __('crm::shop_visit.board_hot') }}</dd>
+                @foreach ($board as $b)
+                    <dt class="border-t border-(--color-border) pt-1"><a class="text-(--color-link) underline" href="{{ route('crm.shop_visit.index', ['surveyor' => $b['id']]) }}">{{ $b['name'] }}</a></dt>
+                    <dd @class(['border-t border-(--color-border) pt-1 text-end tabular-nums', 'text-(--color-danger)' => $targets['today'] > 0 && $b['today'] < $targets['today'], 'text-(--color-success)' => $targets['today'] > 0 && $b['today'] >= $targets['today']])>{{ $b['today'] }}@if ($targets['today'] > 0)<span class="text-(--color-ink-muted)">/{{ $targets['today'] }}</span>@endif</dd>
+                    <dd class="border-t border-(--color-border) pt-1 text-end tabular-nums">{{ $b['week'] }}</dd>
+                    <dd @class(['border-t border-(--color-border) pt-1 text-end tabular-nums', 'text-(--color-success)' => $targets['hot'] > 0 && $b['hot'] >= $targets['hot']])>{{ $b['hot'] }}@if ($targets['hot'] > 0)<span class="text-(--color-ink-muted)">/{{ $targets['hot'] }}</span>@endif</dd>
+                @endforeach
+            </dl>
         </section>
     @endif
 

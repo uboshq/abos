@@ -268,4 +268,9 @@ return [
     'flash_sale_approved' => 'Flash sale approved',
     'flash_sale_stopped' => 'Flash sale stopped',
     'customer_po' => 'Customer PO number set',
+    'refund_approved' => 'Counter refund — owner allowed it',
+    'refund_rejected' => 'Counter refund — owner refused it',
+    'refund_self_approved' => 'Counter refund — given by the owner',
+    'refund_within_limit' => 'Counter refund — within the limit',
+    'refund_owner_pin' => 'Counter refund — on the owner PIN',
 ];

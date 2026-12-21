@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Core\DemoBusiness;
+namespace Database\Seeders\DemoBusiness;
 
 use App\Models\Company;
 use App\Models\User;

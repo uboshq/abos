@@ -25,6 +25,9 @@ final class SaleKindReports
 {
     public const KEY = 'sales.by_sale_kind';
 
+    /** ⓘ অঙ্কে চাপলে সেই ধরনের বিলগুলো, একই দিনের পরিসরে — কাউন্টারের রসিদের খাতা ([[RetailBooksController::receipts()]]) */
+    private const BILLS = ['route' => 'pos.receipts', 'params' => ['kind' => 'sale_kind', 'from' => '@from', 'to' => '@to']];
+
     public static function registerAll(ReportEngine $engine): void
     {
         $engine->register(self::bySaleKind());
@@ -54,10 +57,10 @@ final class SaleKindReports
             columns: [
                 ['key' => 'kind_name', 'label' => 'sales::sale_kind.kind'],
                 ['key' => 'invoice_count', 'label' => 'sales::field.invoice_count'],
-                ['key' => 'sold', 'label' => 'sales::sale_kind.sold', 'type' => ReportColumn::MONEY],
-                ['key' => 'returned', 'label' => 'sales::field.returned_net', 'type' => ReportColumn::MONEY],
-                ['key' => 'net_sales', 'label' => 'sales::field.net_sales', 'type' => ReportColumn::MONEY],
-                ['key' => 'gross_profit', 'label' => 'sales::field.gross_profit', 'type' => ReportColumn::MONEY, 'permission' => 'sales.cost.view'],
+                ['key' => 'sold', 'label' => 'sales::sale_kind.sold', 'type' => ReportColumn::MONEY, 'drill' => self::BILLS],
+                ['key' => 'returned', 'label' => 'sales::field.returned_net', 'type' => ReportColumn::MONEY, 'drill' => self::BILLS],
+                ['key' => 'net_sales', 'label' => 'sales::field.net_sales', 'type' => ReportColumn::MONEY, 'drill' => self::BILLS],
+                ['key' => 'gross_profit', 'label' => 'sales::field.gross_profit', 'type' => ReportColumn::MONEY, 'permission' => 'sales.cost.view', 'drill' => self::BILLS],
             ],
         );
     }

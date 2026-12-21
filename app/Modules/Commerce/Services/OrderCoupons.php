@@ -36,7 +36,7 @@ final class OrderCoupons
         }
 
         $customer = Customer::query()->find($customerId);
-        $lines = $order->lines()->with('product')->get()->sortByDesc(fn ($l) => (float) $l->amount)->values();
+        $lines = $order->lines()->with('product')->get()->sort(fn ($a, $b) => bccomp((string) $b->amount, (string) $a->amount, 4))->values();
         $first = null;
 
         // ⓘ সবচেয়ে বড় সারি আগে; যে সারিতে অফারের শর্ত মেলে সেখানেই — একটায় খাটলে শেষ

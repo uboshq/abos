@@ -179,7 +179,7 @@ final class OnlineOrders
 
         foreach ($lines as $productId => $qty) {
             $w = $products->get($productId)?->weight_grams;
-            $grams = $w === null || $grams === null ? null : $grams + (int) ceil((float) $w * (float) $qty);
+            $grams = $w === null || $grams === null ? null : $grams + \App\Core\Support\Money::ceilWhole(bcmul((string) $w, (string) $qty, 4));
         }
 
         $charge = $zone !== null ? $zone->chargeFor($goods, $grams) : '0';

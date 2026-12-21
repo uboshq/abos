@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
+use App\Core\Support\Geo;
 use App\Core\Engines\Attachment\AttachmentEngine;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Services\SettingsService;
@@ -99,7 +100,7 @@ final class ShopVisits
      *
      * @return array{lead: Lead|null, visits: Collection<int, ShopVisit>, near: Collection<int, array{no: string, name: string, when: string|null, metres: int}>}
      */
-    public function lookAround(?string $phone, ?float $lat, ?float $lng, ?int $exceptId = null): array
+    public function lookAround(?string $phone, ?string $lat, ?string $lng, ?int $exceptId = null): array
     {
         $bd = self::bdPhone((string) $phone);
         $lead = $bd === '' ? null : Lead::query()->where('phone', $bd)->latest('id')->first();
@@ -108,12 +109,12 @@ final class ShopVisits
 
         $near = collect();
         if ($lat !== null && $lng !== null) {
-            $box = 0.01; // ⓘ মোটা ছাঁকনি SQL-এ (~১ কিমি), আসল দূরত্ব নিচে
-            foreach (ShopVisit::query()->whereBetween('lat', [$lat - $box, $lat + $box])->whereBetween('lng', [$lng - $box, $lng + $box])
+            // ⓘ মোটা ছাঁকনি SQL-এ (~১ কিমি), আসল দূরত্ব নিচে
+            foreach (ShopVisit::query()->whereBetween('lat', Geo::around($lat, '0.01'))->whereBetween('lng', Geo::around($lng, '0.01'))
                 ->when($exceptId, fn ($q) => $q->whereKeyNot($exceptId))
                 ->when($lead !== null, fn ($q) => $q->where(fn ($w) => $w->whereNull('lead_id')->orWhere('lead_id', '!=', $lead->id)))
                 ->limit(50)->get(['id', 'document_no', 'shop_name', 'visited_at', 'lat', 'lng']) as $v) {
-                $m = self::metres($lat, $lng, (float) $v->lat, (float) $v->lng);
+                $m = Geo::metres($lat, $lng, (string) $v->lat, (string) $v->lng);
                 if ($m <= $this->nearMetres()) {
                     $near->push(['no' => (string) $v->document_no, 'name' => (string) $v->shop_name, 'when' => $v->visited_at?->format('d-m-Y'), 'metres' => $m]);
                 }
@@ -133,8 +134,8 @@ final class ShopVisits
         $consent = (bool) ($data['consent'] ?? false);
         $source = in_array($data['source'] ?? 'field', ShopVisit::SOURCES, true) ? (string) $data['source'] : 'field';
         $phone = $consent ? self::bdPhone((string) ($data['phone'] ?? '')) : '';
-        $lat = isset($data['lat']) && $data['lat'] !== '' && $data['lat'] !== null ? (float) $data['lat'] : null;
-        $lng = isset($data['lng']) && $data['lng'] !== '' && $data['lng'] !== null ? (float) $data['lng'] : null;
+        $lat = Geo::coordinate($data['lat'] ?? null);
+        $lng = Geo::coordinate($data['lng'] ?? null);
 
         // ⛔ সম্মতি দিলে ফোন লাগে, আর বাংলাদেশের নম্বর হতে হয়
         if ($consent && $phone === '') {
@@ -390,16 +391,5 @@ final class ShopVisits
         }
 
         return preg_match('/^01[3-9]\d{8}$/', $d) === 1 ? $d : '';
-    }
-
-    /** দুই বিন্দুর দূরত্ব, মিটারে (haversine) */
-    public static function metres(float $lat1, float $lng1, float $lat2, float $lng2): int
-    {
-        $r = 6371000.0;
-        $dp = deg2rad($lat2 - $lat1);
-        $dl = deg2rad($lng2 - $lng1);
-        $a = sin($dp / 2) ** 2 + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dl / 2) ** 2;
-
-        return (int) round($r * 2 * atan2(sqrt($a), sqrt(1 - $a)));
     }
 }

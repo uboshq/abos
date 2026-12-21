@@ -178,22 +178,19 @@
                     </p>
                 @endif
 
-                <x-ui.table
-                    :empty="($checked['unchanged'] ?? 0) > 0 ? __('core.import.nothing_changed') : __('core.import.empty_file')"
-                    :rows="$checked['rows']"
-                    :columns="[
-                        ['key' => 'line', 'label' => __('core.import.line'), 'numeric' => true, 'width' => '5rem',
-                         'render' => fn ($r) => $r['line']],
-                        ['key' => 'name', 'label' => __('supplier::field.name'),
-                         'render' => fn ($r) => $r['data']['name_en'] ?? ''],
-                        // ⭐ "আগে → পরে" — যে ইমপোর্ট দেখায় ([[PreviewsARow]]), কেবল তার বেলায়
-                        ...(collect($checked['rows'])->contains(fn ($r) => isset($r['preview'])) ? [
-                            ['key' => 'preview', 'label' => __('core.import.preview'),
-                             'render' => fn ($r) => $r['preview'] ?? ''],
-                        ] : []),
-                        ['key' => 'errors', 'label' => __('core.import.problem'),
-                         'render' => fn ($r) => view('system_admin::import.partials.row-state', ['row' => $r])],
-                    ]" />
+                {{-- ⭐ আগে → পরে — যে ইমপোর্ট দেখায় ([[PreviewsARow]]), কেবল তার বেলায়; ⓘ মন্তব্য আর হিসাব ট্যাগের বাইরে (একটা কোটে অ্যাট্রিবিউট শেষ হয়ে যেত) --}}
+                @php
+                    $importEmpty = ($checked['unchanged'] ?? 0) > 0 ? __('core.import.nothing_changed') : __('core.import.empty_file');
+                    $importColumns = [
+                        ['key' => 'line', 'label' => __('core.import.line'), 'numeric' => true, 'width' => '5rem', 'render' => fn ($r) => $r['line']],
+                        ['key' => 'name', 'label' => __('supplier::field.name'), 'render' => fn ($r) => $r['data']['name_en'] ?? ''],
+                    ];
+                    if (collect($checked['rows'])->contains(fn ($r) => isset($r['preview']))) {
+                        $importColumns[] = ['key' => 'preview', 'label' => __('core.import.preview'), 'render' => fn ($r) => $r['preview'] ?? ''];
+                    }
+                    $importColumns[] = ['key' => 'errors', 'label' => __('core.import.problem'), 'render' => fn ($r) => view('system_admin::import.partials.row-state', ['row' => $r])];
+                @endphp
+                <x-ui.table :empty="$importEmpty" :rows="$checked['rows']" :columns="$importColumns" />
             @endif
         </section>
     </div>

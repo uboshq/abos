@@ -276,13 +276,13 @@
                 @if ($canManage)
                     <form method="POST" action="{{ route('commerce.shop.theme', $shop) }}" enctype="multipart/form-data" class="flex flex-wrap items-end gap-3">
                         @csrf
-                        <x-ui.field name="theme_accent" :label="__('commerce::theme.accent')" :value="old('theme_accent', $shop->theme_accent)" placeholder="#1565c0" spellcheck="false" autocomplete="off" />
-                        <label class="text-sm">{{ __('commerce::theme.logo') }}
-                            <input type="file" name="logo" accept="image/jpeg,image/png,image/webp" class="mt-1 block text-sm">
-                        </label>
-                        <label class="text-sm">{{ __('commerce::theme.banner') }}
-                            <input type="file" name="banner" accept="image/jpeg,image/png,image/webp" class="mt-1 block text-sm">
-                        </label>
+                        <x-ui.field name="theme_accent" :label="__('commerce::theme.accent')" :value="old('theme_accent', $shop->theme_accent)" :placeholder="__('commerce::theme.accent_example')" spellcheck="false" autocomplete="off" />
+                        <div class="text-sm"><span class="block">{{ __('commerce::theme.logo') }}</span>
+                            <x-ui.file-input name="logo" accept="image/jpeg,image/png,image/webp" :aria-label="__('commerce::theme.logo')" />
+                        </div>
+                        <div class="text-sm"><span class="block">{{ __('commerce::theme.banner') }}</span>
+                            <x-ui.file-input name="banner" accept="image/jpeg,image/png,image/webp" :aria-label="__('commerce::theme.banner')" />
+                        </div>
                         <x-ui.button type="submit" tone="secondary">{{ __('commerce::theme.save') }}</x-ui.button>
                     </form>
                     <div class="mt-3 flex flex-wrap gap-2">

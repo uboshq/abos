@@ -83,20 +83,20 @@ void main() {
     }
 
     test('the chain of today, the new chain without the cross-sign, and the ECDSA chain all verify', () async {
-      expect(await verifies('test/fixtures/pins/live-leaf.pem', between: ['yr2.pem', 'root-yr-by-x1.pem']), isTrue,
+      expect(await verifies('test/fixtures/pins/live-leaf.crt', between: ['yr2.crt', 'root-yr-by-x1.crt']), isTrue,
           reason: '⛔ আজকের লাইভ শৃঙ্খল মেলে না — সব ফোন লাইভ হারাবে');
-      expect(await verifies('test/fixtures/pins/live-leaf.pem', between: ['yr2.pem']), isTrue,
+      expect(await verifies('test/fixtures/pins/live-leaf.crt', between: ['yr2.crt']), isTrue,
           reason: '⛔ ক্রস-অনুমোদন ছাড়া নতুন শৃঙ্খল মেলে না — LE ক্রস-অনুমোদন ছাড়লে সব ফোন লাইভ হারাবে (Root YR নেই)');
-      expect(await verifies('test/fixtures/pins/ye2.pem'), isTrue,
+      expect(await verifies('test/fixtures/pins/ye2.crt'), isTrue,
           reason: '⛔ ECDSA শৃঙ্খল (YE2 ← Root YE) মেলে না — Root YE নেই');
-      expect(await verifies('test/fixtures/pins/ye2.pem', between: ['root-ye-by-x2.pem']), isTrue);
+      expect(await verifies('test/fixtures/pins/ye2.crt', between: ['root-ye-by-x2.crt']), isTrue);
     });
 
     test('an unknown root, or the page without its intermediate, does not verify', () async {
       final stranger = '${dir.path}/stranger.pem';
       await File(stranger).writeAsString(_cert);
       expect(await verifies(stranger), isFalse, reason: '⛔ অচেনা মূলের সার্টিফিকেট মিলে গেল');
-      expect(await verifies('test/fixtures/pins/live-leaf.pem'), isFalse,
+      expect(await verifies('test/fixtures/pins/live-leaf.crt'), isFalse,
           reason: '⛔ মাঝের সার্টিফিকেট ছাড়াই পাতা মিলল — যাচাইটা আসলে কিছু দেখছে না');
     });
 

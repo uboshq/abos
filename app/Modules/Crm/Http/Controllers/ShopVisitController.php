@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\Support\CompanyContext;
 use App\Core\Engines\Attachment\AttachmentEngine;
 use App\Core\ListFilter\ListDates;
 use App\Core\ListFilter\Panel;
@@ -55,7 +56,7 @@ final class ShopVisitController extends Controller implements HasMiddleware
         $base = ShopVisit::query()->with(['surveyor:id,name', 'lead:id,document_no,name,status'])
             ->when(! $seesAll, fn ($q) => $q->where('surveyed_by', $user?->id));
 
-        $surveyors = $seesAll ? User::query()->whereIn('id', (clone $base)->distinct()->pluck('surveyed_by'))->orderBy('name')->pluck('name', 'id')->all() : [];
+        $surveyors = $seesAll ? User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->whereIn('id', (clone $base)->distinct()->pluck('surveyed_by'))->orderBy('name')->pluck('name', 'id')->all() : [];
         $l = fn (string $k) => __('crm::shop_visit.'.$k);
         $list = fn () => (clone $base);
         $filters = \App\Core\ListFilter\Columns::set(array_values(array_filter([
@@ -114,7 +115,7 @@ final class ShopVisitController extends Controller implements HasMiddleware
         // ⭐ যাচাইকারী ধরে আজ আর এই সপ্তাহ (পরিকল্পনা ৯)
         $board = $seesAll ? ShopVisit::query()->where('visited_at', '>=', now()->startOfWeek())
             ->selectRaw('surveyed_by, COUNT(*) AS week, SUM(visited_at >= ?) AS today, SUM(interest = ?) AS hot', [$today, 'hot'])
-            ->groupBy('surveyed_by')->get()->map(fn ($r) => ['name' => $surveyors[$r->surveyed_by] ?? User::query()->whereKey($r->surveyed_by)->value('name'),
+            ->groupBy('surveyed_by')->get()->map(fn ($r) => ['name' => $surveyors[$r->surveyed_by] ?? User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->whereKey($r->surveyed_by)->value('name'),
                 'id' => (int) $r->surveyed_by, 'week' => (int) $r->week, 'today' => (int) $r->today, 'hot' => (int) $r->hot])->sortByDesc('week')->values() : collect();
 
         return view('crm::shop-visits.index', [
@@ -147,7 +148,7 @@ final class ShopVisitController extends Controller implements HasMiddleware
     public function around(Request $request): JsonResponse
     {
         $data = $request->validate(['phone' => ['nullable', 'string', 'max:30'], 'lat' => ['nullable', 'numeric', 'between:-90,90'], 'lng' => ['nullable', 'numeric', 'between:-180,180']]);
-        $found = $this->visits->lookAround($data['phone'] ?? null, isset($data['lat']) ? (float) $data['lat'] : null, isset($data['lng']) ? (float) $data['lng'] : null);
+        $found = $this->visits->lookAround($data['phone'] ?? null, \App\Core\Support\Geo::coordinate($data['lat'] ?? null), \App\Core\Support\Geo::coordinate($data['lng'] ?? null));
 
         return response()->json([
             'lead' => $found['lead'] === null ? null : ['no' => $found['lead']->document_no, 'name' => $found['lead']->name, 'status' => $found['lead']->status],

@@ -779,7 +779,10 @@ final class StatusNotices
             return null;
         }
 
-        $last = app(\App\Modules\SystemAdmin\Services\OwnBackup::class)->lastTaken();
+        // ⓘ কোর মডিউলের নাম জানে না — শেষ কপির সময় সেটিং থেকেই পড়া (`backup.own_last_at`, লেখে আমার ব্যাকআপ)
+        $taken = app(\App\Core\Services\SettingsService::class)->get('backup.own_last_at');
+        $taken = is_string($taken) ? json_decode($taken, true) : $taken;
+        $last = is_array($taken) && ! empty($taken['at']) ? \Illuminate\Support\Carbon::parse((string) $taken['at']) : null;
         if ($last !== null && $last->gt(now()->subDay())) {
             return null;
         }

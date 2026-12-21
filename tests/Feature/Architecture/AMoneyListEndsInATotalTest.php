@@ -87,7 +87,6 @@ final class AMoneyListEndsInATotalTest extends TestCase
         'app/Modules/Purchase/Resources/views/payment/show.blade.php',
         'app/Modules/Purchase/Resources/views/receipt/show.blade.php',
         'app/Modules/Purchase/Resources/views/return/show.blade.php',
-        'app/Modules/Restaurant/Resources/views/production/index.blade.php',
         'app/Modules/Restaurant/Resources/views/production/show.blade.php',
         'app/Modules/Sales/Resources/views/cancellation/show.blade.php',
         'app/Modules/Sales/Resources/views/challan/show.blade.php',

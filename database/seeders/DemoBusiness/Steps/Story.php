@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Core\DemoBusiness\Steps;
+namespace Database\Seeders\DemoBusiness\Steps;
 
-use App\Core\DemoBusiness\BusinessFile;
-use App\Core\DemoBusiness\DemoRun;
+use Database\Seeders\DemoBusiness\BusinessFile;
+use Database\Seeders\DemoBusiness\DemoRun;
 use App\Modules\Accounts\Models\CashTill;
 use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Accounts\Services\CashTillService;

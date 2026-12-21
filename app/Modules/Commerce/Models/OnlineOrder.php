@@ -108,6 +108,9 @@ class OnlineOrder extends Model
             'fulfilment' => Fulfilment::class,
             'status' => OnlineOrderStatus::class,
             'risk_score' => 'integer',
+            'coupon_discount' => 'decimal:4',
+            'points_discount' => 'decimal:4',
+            'points_used' => 'decimal:4',
             'risk_reasons' => 'array',
             // ⭐ দোকানের রাখা দর ("line_no:product_id" => দর) — [[ShopAgreedRates]]
             'placed_rates' => 'array',

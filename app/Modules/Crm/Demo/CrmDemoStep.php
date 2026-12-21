@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Demo;
 
-use App\Core\DemoBusiness\DemoRun;
-use App\Core\DemoBusiness\Steps\DemoStep;
+use Database\Seeders\DemoBusiness\DemoRun;
+use Database\Seeders\DemoBusiness\Steps\DemoStep;
 use App\Modules\Crm\Support\ModulesOn;
 
 /**

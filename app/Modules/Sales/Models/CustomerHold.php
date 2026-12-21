@@ -29,6 +29,7 @@ final class CustomerHold extends Model
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+    use \App\Core\Concerns\ScopedToUserDealers;
 
     public const HELD = 'held';
 

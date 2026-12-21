@@ -78,6 +78,18 @@ final class Money
     }
 
     /**
+     * ⭐ উপরের পূর্ণ সংখ্যায় তোলা — ১.২ → ২, ৩ → ৩ (২১ ডিসেম্বর ২০২৬)। ওজনের গ্রাম, কত পিস লাগবে — float ছাড়া।
+     *   ঋণাত্মকে শূন্যের দিকে (−১.২ → −১), গণিতের ceil-এর মতো।
+     */
+    public static function ceilWhole(int|float|string|null $value): int
+    {
+        $value = self::of($value);
+        $whole = bcadd($value, '0', 0);
+
+        return (int) (bccomp($value, $whole, self::SCALE) > 0 ? bcadd($whole, '1', 0) : $whole);
+    }
+
+    /**
      * ⭐ বাইরের JSON-এ সংখ্যা — কুরিয়ারের COD, বিজ্ঞাপনের পিক্সেলের value/qty/price (১৯ ডিসেম্বর ২০২৬, CO-র কাজ "খ-১")।
      *
      * ⓘ কিছু বাইরের API অঙ্কটা স্ট্রিং নয়, JSON সংখ্যা চায়। হিসাব আর খাতা স্ট্রিং আর bcmath-এই থাকে; কেবল পাঠানোর মুহূর্তে,
