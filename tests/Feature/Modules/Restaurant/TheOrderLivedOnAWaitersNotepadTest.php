@@ -164,6 +164,25 @@ final class TheOrderLivedOnAWaitersNotepadTest extends TestCase
         $this->assertContains(CloseTheOrderWhenItsBillIsPaid::class, $module['listeners'][InvoiceConfirmed::class]);
     }
 
+    /**
+     * ⭐ সার্ভিস চার্জ — বসে খাওয়ার বিলে নিজে যোগ, পদের দামের ওপর; নিয়ে যাওয়ায় নয়; ০% হলে কিছুই নয় (গভীর অডিট, ২১ ডিসেম্বর ২০২৬)।
+     */
+    public function test_a_dine_in_bill_carries_the_service_charge_and_a_takeaway_does_not(): void
+    {
+        $orders = app(RestaurantOrders::class);
+        app(\App\Core\Services\SettingsService::class)->set('restaurant.service_charge_percent', '10');
+
+        $dine = $orders->open(['kind' => RestOrder::DINE_IN, 'table_id' => $this->table->id], $this->owner);
+        $line = $orders->addLine($dine, $this->dish, '2', 1, null, $this->owner);
+        $invoice = $orders->bill($dine->fresh(), $this->owner);
+        $expected = number_format((float) bcdiv(bcmul(bcmul((string) $line->qty, (string) $line->rate, 4), '10', 4), '100', 4), 2, '.', '');
+        $this->assertSame(0, bccomp((string) $invoice->fresh()->freight_charge, $expected, 2), 'সার্ভিস চার্জ বসেনি: '.$invoice->fresh()->freight_charge);
+
+        $away = $orders->open(['kind' => RestOrder::TAKEAWAY, 'guest_name' => 'Karim'], $this->owner);
+        $orders->addLine($away, $this->dish, '1', 1, null, $this->owner);
+        $this->assertSame(0, bccomp((string) $orders->bill($away->fresh(), $this->owner)->fresh()->freight_charge, '0', 2), 'নিয়ে যাওয়ায় সার্ভিস চার্জ বসল');
+    }
+
     public function test_a_dropped_counter_bill_reopens_the_order_and_cancel_needs_a_reason(): void
     {
         $orders = app(RestaurantOrders::class);

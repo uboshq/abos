@@ -120,7 +120,7 @@ function branchStamp() {
     return el ? String(el.value || '') : '';
 }
 
-export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, custAddresses = {}, cardTerminals = [], qrMethodIds = [], features = {}, trade = null, shiftFrom = '', startMode = 'sale', custList = [], custNew = {}, cartBack = '', doctors = [], oldDelivery = {} } = {}) {
+export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, custAddresses = {}, cardTerminals = [], qrMethodIds = [], features = {}, trade = null, shiftFrom = '', startMode = 'sale', custList = [], custNew = {}, cartBack = '', doctors = [], oldDelivery = {}, resumedCharge = '0' } = {}) {
     return {
         catalogue,
         freshAt: 0,
@@ -532,6 +532,10 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         init() {
             this.restoreCart();
+            // ⭐ তোলা বিলের খরচ (রেস্টুরেন্টের সার্ভিস চার্জ) — "খরচ" ঘরে, নইলে পরিশোধে ০ হয়ে যেত (গভীর অডিট ২১ ডিসেম্বর ২০২৬)
+            if (Number(resumedCharge) > 0 && String(this.chargeInput || '') === '') {
+                this.chargeInput = String(Number(resumedCharge));
+            }
             // ⭐ পাতা খোলার পরে নতুন পণ্য — ট্যাবে ফিরলে, আর খোঁজায় কিছু না মিললে (মালিক, ২১ ডিসেম্বর ২০২৬)
             this.freshAt = Number(urls.loadedAt || 0);
             window.addEventListener('focus', () => this.freshen());

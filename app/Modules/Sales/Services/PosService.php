@@ -117,7 +117,7 @@ final class PosService
                     'warehouse_id' => $data['warehouse_id'] ?? null,
                     'trx_date' => $data['trx_date'] ?? now()->toDateString(),
                     'narration' => $data['narration'] ?? null,
-                ],
+                ] + (isset($data['freight_charge']) ? ['freight_charge' => (string) $data['freight_charge']] : []),
                 $lines,
             );
 

@@ -188,10 +188,19 @@ final class RestaurantOrders
         return DB::transaction(function () use ($order, $lines, $by): SalesInvoice {
             $where = $order->table?->code ?? __('restaurant::orders.kind_'.$order->kind);
             // the menu card's own price passes the sales price rule - only those lines, vouched inside this call ([[RestaurantPricedBills]])
+            /*
+             * ⭐ সার্ভিস চার্জ — কেবল বসে খাওয়ার বিলে, পদের দামের যোগফলের ওপর (গভীর অডিট, ২১ ডিসেম্বর ২০২৬; সেটিং
+             *   `restaurant.service_charge_percent`, ০ = নেই)। ⓘ বিলের "খরচ" ঘরে বসে, কাউন্টার খুললে সেখানেই দেখায় ও বদলানো যায়।
+             */
+            $pct = (string) (app(\App\Core\Services\SettingsService::class)->get('restaurant.service_charge_percent', 0) ?: '0');
+            $service = $order->kind === RestOrder::DINE_IN && is_numeric($pct) && bccomp($pct, '0', 4) > 0
+                ? number_format((float) bcdiv(bcmul((string) $lines->reduce(fn ($sum, RestOrderLine $l) => bcadd($sum, bcmul((string) $l->qty, (string) $l->rate, 4), 4), '0'), $pct, 4), '100', 4), 2, '.', '')
+                : null;
+
             $invoice = RestaurantPricedBills::vouching($this->cardPriced($order, $lines), fn () => $this->pos->park([
                 'customer_id' => $order->customer_id,
                 'narration' => mb_substr($order->order_no.' · '.$where.($order->guest_name ? ' · '.$order->guest_name : ''), 0, 120),
-            ], $lines->map(fn (RestOrderLine $l) => ['product_id' => $l->product_id, 'qty' => (string) $l->qty, 'rate' => (string) $l->rate, 'discount' => '0'])->all()));
+            ] + ($service !== null && bccomp($service, '0', 2) > 0 ? ['freight_charge' => $service] : []), $lines->map(fn (RestOrderLine $l) => ['product_id' => $l->product_id, 'qty' => (string) $l->qty, 'rate' => (string) $l->rate, 'discount' => '0'])->all()));
 
             $invoice->forceFill(['to_counter_at' => now(), 'to_counter_by' => $by->id])->save();
             $order->forceFill(['status' => RestOrder::BILLED, 'sales_invoice_id' => $invoice->id, 'billed_at' => now()])->save();

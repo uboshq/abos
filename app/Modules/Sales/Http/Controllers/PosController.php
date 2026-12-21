@@ -302,6 +302,8 @@ class PosController extends Controller implements HasMiddleware
              * একটা নয়। না থাকলে খালি, আর তখন আচরণ আগের মতোই।
              */
             'resumedId' => $this->resumedInvoice($request)?->id,
+            // ⭐ তোলা বিলের খরচ (রেস্টুরেন্টের সার্ভিস চার্জ …) — কাউন্টারের "খরচ" ঘরে বসে, নইলে পরিশোধে ০ হয়ে যেত (গভীর অডিট ২১ ডিসেম্বর ২০২৬)
+            'resumedCharge' => (string) ($this->resumedInvoice($request)?->freight_charge ?? '0'),
 
             // a held bill comes back with its own customer - the screen used to open on the cash customer (or, with none
             // set, the first name in the list), and finishing the sale moved the bill to that person (demo walk, 19 Dec 2026)

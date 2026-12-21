@@ -38,6 +38,7 @@
              custLimits: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => $c->effectiveCreditLimit()])), trade: @js($trade),
              cardTerminals: @js($cardTerminals ?? []), qrMethodIds: @js($qrMethodIds ?? []), features: @js(($features ?? []) + ['points_otp' => app(\App\Modules\Sales\Services\PointsOtp::class)->on(), 'gift_card_product' => app(\App\Core\Contracts\CounterGiftCards::class)->cardProductId(), 'allow_negative' => (bool) app(\App\Core\Services\SettingsService::class)->get('sales.allow_negative_stock', false)]),
              cartBack: @js($errors->any() ? (string) old('idempotency_key', '') : ''),
+             resumedCharge: @js($resumedCharge ?? '0'),
              oldDelivery: { address: @js((string) old('delivery_address', '')), phone: @js((string) old('delivery_phone', '')) },
              doctors: @js(($features['doctor'] ?? false) ? \App\Modules\Sales\Models\Doctor::forCounter() : []),
              custAddresses: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => (string) $c->address()])->filter()->all()),
