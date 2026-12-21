@@ -36,6 +36,9 @@ final class GateMemo
     /** @var array<class-string, bool> */
     private array $rowFree = [];
 
+    /** @var array<string, array<string, true>|null> the user's keys, one set per key of [[key()]] */
+    private array $held = [];
+
     private ?int $generation = null;
 
     /** @var array<int, object> objects whose ids are part of a key — held so an id is never reused while remembered */
@@ -99,6 +102,91 @@ final class GateMemo
         return $answer;
     }
 
+    /**
+     * ⭐ The user's keys as one set, built once per read-only page (deep audit, 21 Dec 2026: the side menu alone asked spatie
+     *   ~270 different keys, ~0.3–0.7 ms each, because spatie walks its whole permission list for every name — ~110 ms of
+     *   every page on live, the counter included).
+     *
+     * ⓘ Exactly spatie's own answer, only once: direct keys of the default guard, plus every key of that guard whose roles meet
+     *   the user's (team-filtered) roles — what `hasDirectPermission() || hasPermissionViaRole()` says name by name.
+     * ⛔ Asked after the dealer wall and the overrides (their order in [[AppServiceProvider]]), and only for a bare key inside a
+     *   [[ReadWindow]]: a held key is `true`; a key not held is `false` only when nothing else could still answer it (no
+     *   `Gate::define` of that name — the platform abilities — and no arguments, so no policy); otherwise `null`, the old way.
+     *
+     * @param  array<int, mixed>  $arguments
+     */
+    public function holds(mixed $user, string $ability, array $arguments): ?bool
+    {
+        if ($arguments !== [] || ! $user instanceof Model || ! method_exists($user, 'loadMissing') || ! method_exists($user, 'checkPermissionTo')) {
+            return null;
+        }
+
+        if ($this->key($user, '*held*', []) === null) {
+            return null;
+        }
+
+        // ⓘ spatie's own relations first — the key holds their identity, so loading them after would change it
+        $user->loadMissing(['roles', 'permissions']);
+        $key = $this->key($user, '*held*', []);
+
+        if ($key === null) {
+            return null;
+        }
+
+        if (! array_key_exists($key, $this->held)) {
+            $this->held[$key] = $this->heldBy($user);
+        }
+
+        $set = $this->held[$key];
+
+        if ($set === null) {
+            return null;
+        }
+
+        if (isset($set[$ability])) {
+            return true;
+        }
+
+        return \Illuminate\Support\Facades\Gate::has($ability) ? null : false;
+    }
+
+    /** @return array<string, true>|null */
+    private function heldBy(Model $user): ?array
+    {
+        try {
+            $guard = \Spatie\Permission\Guard::getDefaultName($user);
+            $roleIds = [];
+            foreach ($user->getRelation('roles') as $role) {
+                $roleIds[(string) $role->getKey()] = true;
+            }
+
+            $set = [];
+            foreach ($user->getRelation('permissions') as $permission) {
+                if ($permission->guard_name === $guard) {
+                    $set[(string) $permission->name] = true;
+                }
+            }
+
+            if ($roleIds !== []) {
+                foreach (app(PermissionRegistrar::class)->getPermissions(['guard_name' => $guard]) as $permission) {
+                    if (isset($set[(string) $permission->name])) {
+                        continue;
+                    }
+                    foreach ($permission->roles as $role) {
+                        if (isset($roleIds[(string) $role->getKey()])) {
+                            $set[(string) $permission->name] = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            return $set;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     private function isRowFree(Model $row): bool
     {
         return $this->rowFree[$row::class] ??= \Illuminate\Support\Facades\Gate::getPolicyFor($row) instanceof \App\Core\Contracts\RowFreePolicy;
@@ -120,6 +208,7 @@ final class GateMemo
         if ($generation !== $this->generation) {
             $this->generation = $generation;
             $this->answers = [];
+            $this->held = [];
             $this->pins = [];
         }
 
