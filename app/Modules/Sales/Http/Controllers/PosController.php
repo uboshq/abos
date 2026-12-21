@@ -633,6 +633,7 @@ class PosController extends Controller implements HasMiddleware
         $data = $this->manualBill($data);
         // ⛔ নিয়ন্ত্রিত ওষুধ প্রেসক্রিপশন ছাড়া নয় — ফার্মেসি-ধরনে `batch_guard` চালু থাকলে ([[CounterRx]])
         app(\App\Modules\Sales\Services\CounterRx::class)->assertPrescribed($data['lines'], $request);
+        $this->assertWholesaleHasACustomer($data);
         $data['lines'] = self::wholesaleLines($data);
         try {
             $result = $this->pos->checkout($data, $data['lines']);
@@ -1002,6 +1003,28 @@ class PosController extends Controller implements HasMiddleware
         }
 
         return $lines;
+    }
+
+    /**
+     * ⛔ পাইকারি দাম কেবল নামের গ্রাহকে — হাঁটা খদ্দেরে নয় (গভীর অডিট, ২১ ডিসেম্বর ২০২৬; সুইচ `sales.wholesale_needs_customer`, ডিফল্ট চালু)।
+     *
+     * ⓘ আগে যেকোনো ক্যাশিয়ার যে কাউকে পাইকারি দামে বেচতে পারতেন — পাইকারি আর খুচরার ফারাক কার কাছে গেল, খাতায় তার কোনো নাম থাকত না।
+     *   আন্তর্জাতিক নিয়মে পাইকারি দর বাঁধা থাকে গ্রাহকের সাথে; নামের গ্রাহক থাকলে বিল, বাকি আর ফেরত সবই তার নামে।
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function assertWholesaleHasACustomer(array $data): void
+    {
+        if (! (bool) ($data['wholesale'] ?? false) || ! (bool) $this->settings->get('sales.wholesale_needs_customer', true)) {
+            return;
+        }
+
+        $walkIn = (int) $this->settings->get('sales.walkin_customer_id', 0);
+        $customer = (int) ($data['customer_id'] ?? 0);
+
+        if ($customer === 0 || $customer === $walkIn) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['customer_id' => __('sales::counter.wholesale_needs_customer')]);
+        }
     }
 
     /** ⭐ রাখা বিলও মনে রাখে সে পাইকারি ছিল কি না — ফিরলে কাউন্টার পাইকারিতেই খোলে */

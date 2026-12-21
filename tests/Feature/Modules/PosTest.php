@@ -358,6 +358,27 @@ class PosTest extends TestCase
         $this->assertObjectHasProperty('available', $products->first());
     }
 
+    /**
+     * ⛔ পাইকারি দাম কেবল নামের গ্রাহকে — হাঁটা খদ্দেরে নয় (গভীর অডিট, ২১ ডিসেম্বর ২০২৬; [[PosController::assertWholesaleHasACustomer()]])।
+     */
+    public function test_a_wholesale_bill_needs_a_named_customer(): void
+    {
+        $before = SalesInvoice::query()->count();
+
+        $this->actingAs($this->user)->post(route('sales.pos.checkout'), [
+            'warehouse_id' => $this->warehouse->id, 'paid' => '300', 'wholesale' => '1',
+            'lines' => [['product_id' => $this->product->id, 'qty' => '2', 'rate' => '150']],
+        ])->assertSessionHasErrors('customer_id');
+        $this->assertSame($before, SalesInvoice::query()->count(), '⛔ a walk-in got a wholesale bill');
+
+        $named = \App\Modules\Customer\Models\Customer::query()
+            ->whereKeyNot((int) app(\App\Core\Services\SettingsService::class)->get('sales.walkin_customer_id', 0))->firstOrFail();
+        $this->actingAs($this->user)->post(route('sales.pos.checkout'), [
+            'warehouse_id' => $this->warehouse->id, 'paid' => '300', 'wholesale' => '1', 'customer_id' => $named->id,
+            'lines' => [['product_id' => $this->product->id, 'qty' => '2', 'rate' => '150']],
+        ])->assertSessionDoesntHaveErrors('customer_id');
+    }
+
     public function test_checking_out_through_the_screen_ends_at_the_receipt(): void
     {
         $response = $this->actingAs($this->user)->post(route('sales.pos.checkout'), [

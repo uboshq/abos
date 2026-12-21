@@ -1972,6 +1972,15 @@ return [
             'default' => 7,
             'group' => 'limits',
         ],
+        [
+            // ⛔ পাইকারি দাম কেবল নামের গ্রাহকে (গভীর অডিট, ২১ ডিসেম্বর ২০২৬; [[PosController::assertWholesaleHasACustomer()]])
+            'key' => 'sales.wholesale_needs_customer',
+            'super_admin_only' => true,
+            'label' => 'sales::settings.wholesale_needs_customer',
+            'type' => 'boolean',
+            'default' => true,
+            'group' => 'limits',
+        ],
         /*
          * কোন পর্দাগুলো থাকবে — মালিকের সিদ্ধান্ত, কোডের নয়।
          *
