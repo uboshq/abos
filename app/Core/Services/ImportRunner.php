@@ -355,7 +355,7 @@ final class ImportRunner
         $columns = $this->importerFor($key)::columns();
         $out = fopen('php://temp', 'r+');
         fputcsv($out, [...array_keys($columns), 'line', 'error']);
-        foreach ($this->read($file, $columns)['rows'] as $line => $data) {
+        foreach ($this->rows($file, $columns) as $line => $data) { // ⓘ the streaming reader (2e37296c8) — read() is gone
             if (isset($errorsByLine[$line])) {
                 fputcsv($out, [...array_map(fn ($v) => self::safeCell((string) $v), array_values($data)), $line, self::safeCell($errorsByLine[$line])]);
             }
