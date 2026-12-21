@@ -924,6 +924,15 @@ final class MenuBuilder
              *   সারি (মালিক, ১৬ ডিসেম্বর ২০২৬) প্রশ্নেই আসে; কেবল রুট দেখলে ঐ সারি কখনো জ্বলত না (fc22b)।
              */
             $actual = request()->route($key) ?? request()->query($key);
+            // ⭐ null মানে "থাকবে না" — "সব গ্রাহক" সারি জ্বলে কেবল ধরনহীন তালিকায়, ধার-নেওয়া সারি পাতাটা কেড়ে নেয় না
+            //   (abos-6a, ২২ ডিসেম্বর ২০২৬: f789d03bf থেকে সাদা /customers-এ গ্রাহকের কোনো সারি জ্বলত না, পাতা কমার্সে খুলত)
+            if ($value === null) {
+                if ($actual !== null && $actual !== '') {
+                    return false;
+                }
+
+                continue;
+            }
             if (! is_scalar($actual) || (string) $actual !== (string) $value) {
                 return false;
             }
