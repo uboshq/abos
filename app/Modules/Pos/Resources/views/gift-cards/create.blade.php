@@ -63,6 +63,11 @@
 
                 <fieldset class="grid gap-3 sm:grid-cols-3">
                     <legend class="mb-1 text-sm font-semibold">{{ __('pos::gift.buyer') }}</legend>
+                    @if ($way === 'sell' && $buyerOptions !== [])
+                        <div class="sm:col-span-3">
+                            <x-ui.party-search name="buyer_customer_id" id="gift-buyer" :label="__('pos::gift.buyer_pick')" :options="$buyerOptions" :selected="old('buyer_customer_id')" stacked />
+                        </div>
+                    @endif
                     <label class="{{ $label }}">{{ __('pos::gift.name') }}<input name="buyer_name" value="{{ old('buyer_name') }}" maxlength="120" class="{{ $field }}"></label>
                     <label class="{{ $label }}">{{ __('pos::gift.mobile') }}<input name="buyer_mobile" value="{{ old('buyer_mobile') }}" maxlength="20" inputmode="tel" class="{{ $field }}"></label>
                     <label class="{{ $label }}">{{ __('pos::gift.email') }}<input name="buyer_email" type="email" value="{{ old('buyer_email') }}" maxlength="160" class="{{ $field }}"></label>

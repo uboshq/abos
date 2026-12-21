@@ -94,6 +94,7 @@ return [
     'own_amount' => 'Own amount',
     'count' => 'How many cards',
     'buyer' => 'Buyer',
+    'buyer_pick' => 'A regular customer? Pick from the list (otherwise write the name below)',
     'recipient' => 'Recipient',
     'name' => 'Name',
     'mobile' => 'Mobile',

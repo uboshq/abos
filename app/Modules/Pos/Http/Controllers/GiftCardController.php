@@ -121,6 +121,8 @@ final class GiftCardController extends Controller
             'customers' => $kind === GiftCard::CREDIT
                 ? Customer::query()->inViewedBranch()->active()->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn'])
                 : collect(),
+            // ⓘ বিক্রির ক্রেতা খোঁজা — ভাউচার আর আদায়ের একই খোঁজার তালিকা ([[PartyRegistry::forPicker()]])
+            'buyerOptions' => $kind === GiftCard::CREDIT ? [] : (collect(app(\App\Core\Services\PartyRegistry::class)->forPicker())->firstWhere('type', 'customer')['options'] ?? []),
             'canSell' => (bool) $request->user()?->can('sales.pos'),
             'canManage' => (bool) $request->user()?->can('pos.settings.manage'),
             'steps' => ['500', '1000', '2000', '5000', '10000'],
@@ -151,7 +153,13 @@ final class GiftCardController extends Controller
             'note' => ['nullable', 'string', 'max:300'],
         ] + $this->whoRules());
 
-        $card = $cards->sell((string) $data['amount'], (int) $data['money_account_id'], null, $data['expires_on'] ?? null, $data['note'] ?? null);
+        // ⭐ ক্রেতা গ্রাহক-তালিকা থেকে বাছা হলে কার্ড তাঁর প্রোফাইলে বসে (গভীর অডিট, ২১ ডিসেম্বর ২০২৬); নাম/ফোন খালি থাকলে তাঁরটাই
+        $buyer = filled($data['buyer_customer_id'] ?? null) ? Customer::query()->find((int) $data['buyer_customer_id']) : null;
+        $card = $cards->sell((string) $data['amount'], (int) $data['money_account_id'], $buyer, $data['expires_on'] ?? null, $data['note'] ?? null);
+        if ($buyer !== null) {
+            $data['buyer_name'] = filled($data['buyer_name'] ?? null) ? $data['buyer_name'] : $buyer->name();
+            $data['buyer_mobile'] = filled($data['buyer_mobile'] ?? null) ? $data['buyer_mobile'] : $buyer->phone;
+        }
         $cards->describe($card, $data, GiftCard::SOLD);
         // ⭐ গোপন কোড একবারই দেখানো — ক্রেতাকে দিন; পরে কেউ দেখতে পায় না
         $pin = $cards->issuePin($card);
@@ -412,6 +420,7 @@ final class GiftCardController extends Controller
     private function whoRules(): array
     {
         return [
+            'buyer_customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')->where('company_id', CompanyContext::id())],
             'buyer_name' => ['nullable', 'string', 'max:120'],
             'buyer_mobile' => ['nullable', 'string', 'max:20'],
             'buyer_email' => ['nullable', 'email', 'max:160'],

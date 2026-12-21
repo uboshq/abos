@@ -127,6 +127,21 @@ final class AGiftCardLivesItsWholeLifeOnItsOwnPageTest extends TestCase
         $this->get(route('pos.gift_cards.show', $card->public_id))->assertOk()->assertSee('Happy birthday')->assertSee('data-gift-moves', false);
     }
 
+    /** ⭐ ক্রেতা গ্রাহক-তালিকা থেকে — কার্ড তাঁর প্রোফাইলে, নাম আর ফোন নিজে বসে (গভীর অডিট, ২১ ডিসেম্বর ২০২৬) */
+    public function test_a_buyer_picked_from_the_customers_owns_the_card(): void
+    {
+        $customer = \App\Modules\Customer\Models\Customer::acrossDealers()->where('company_id', CompanyContext::id())->firstOrFail();
+        $this->get(route('pos.gift_cards.create'))->assertOk()->assertSee('name="buyer_customer_id"', false);
+
+        $this->post(route('pos.gift_cards.sell'), [
+            'way' => 'sell', 'amount' => '1500', 'money_account_id' => $this->cash->id, 'buyer_customer_id' => $customer->id,
+        ])->assertSessionHasNoErrors();
+
+        $card = GiftCard::query()->sole();
+        $this->assertSame((int) $customer->id, (int) $card->customer_id, '⛔ কার্ড ক্রেতার প্রোফাইলে বসেনি');
+        $this->assertSame($customer->name(), $card->buyer_name);
+    }
+
     public function test_bulk_cards_share_one_receipt_and_each_gets_a_pin(): void
     {
         $response = $this->post(route('pos.gift_cards.sell'), ['way' => 'bulk', 'count' => 3, 'amount' => '500', 'money_account_id' => $this->cash->id, 'buyer_name' => 'Acme Ltd']);
@@ -234,6 +249,21 @@ final class AGiftCardLivesItsWholeLifeOnItsOwnPageTest extends TestCase
         $this->assertSame([GiftCard::ACTIVE, '900.0000'], [$fresh->fresh()->status, (string) $fresh->fresh()->balance], '⛔ মেয়াদের ভেতরের কার্ড আয়ে গেল।');
         $legs = $this->legs((int) GiftCardMove::query()->where('gift_card_id', $old->id)->where('kind', GiftCardMove::BREAKAGE)->sole()->voucher_id);
         $this->assertSame('400.0000', bcadd((string) $legs->where('account_id', $this->accountId(StandardChart::OTHER_INCOME))->sum('credit'), '0', 4));
+    }
+
+    /** ⭐ রাতের কাজ একই কাজ নিজে করে — কেউ বোতাম না চাপলেও (IFRS 15; [[PosGiftBreakage]]); দ্বিতীয়বার চললে কিছুই নয় */
+    public function test_the_night_moves_expired_balances_to_income_once(): void
+    {
+        $old = $this->sold('300');
+        $old->forceFill(['expires_on' => today()->subDay()->toDateString()])->save();
+        $fresh = $this->sold('700');
+
+        $this->artisan('pos:gift-breakage')->assertSuccessful();
+        $this->artisan('pos:gift-breakage')->assertSuccessful();
+
+        $this->assertSame([GiftCard::CLOSED, '0.0000'], [$old->fresh()->status, (string) $old->fresh()->balance]);
+        $this->assertSame(GiftCard::ACTIVE, $fresh->fresh()->status, '⛔ মেয়াদের ভেতরের কার্ড আয়ে গেল।');
+        $this->assertSame(1, GiftCardMove::query()->where('gift_card_id', $old->id)->where('kind', GiftCardMove::BREAKAGE)->count(), '⛔ দুবার আয়ে গেল।');
     }
 
     public function test_the_printed_card_shows_number_and_codes_but_never_the_pin(): void

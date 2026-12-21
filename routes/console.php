@@ -123,6 +123,11 @@ Schedule::command('service:packages-expire')
     ->dailyAt('00:20')
     ->withoutOverlapping();
 
+// ⭐ মেয়াদ পেরোনো গিফট কার্ডের বাকি আয়ে — প্রতি রাতে, হাতে বোতাম চাপার অপেক্ষা নয় (IFRS 15; [[PosGiftBreakage]])
+Schedule::command('pos:gift-breakage')
+    ->dailyAt('00:22')
+    ->withoutOverlapping();
+
 // ⭐ আগাম-ইঞ্জিন — সদস্যপদের দিনের আয়, তারপর মেয়াদের breakage ([[PrepaidNightly]])
 Schedule::command('prepaid:nightly')
     ->dailyAt('00:25')
