@@ -61,6 +61,7 @@ use App\Modules\Crm\Http\Controllers\SurveyAnswerController;
 use App\Modules\Crm\Http\Controllers\SurveyController;
 use App\Modules\Crm\Http\Controllers\TicketController;
 use App\Modules\Crm\Http\Controllers\TicketReturnController;
+use App\Modules\Crm\Http\Controllers\ShopVisitController;
 use App\Modules\Crm\Http\Controllers\WebFormController;
 use App\Modules\Crm\Http\Middleware\OpensTheSupportDeskForItsCustomer;
 use App\Modules\Crm\TokenDoors\BookingCancelDoor;
@@ -122,6 +123,20 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::post('/{report}/forget', [ReportBuilderController::class, 'forget'])->whereNumber('report')->name('forget');
         /* ⭐ চতুর্থ ফাঁক ২৩ — নিজে থেকে আসা */
         Route::post('/{report}/every', [ReportBuilderController::class, 'every'])->whereNumber('report')->name('every');
+    });
+
+    /* দোকান যাচাই — মাঠের জরিপ (কাগজের ফর্মের জায়গায়), লিড আর পরের ভিজিট নিজে */
+    Route::prefix('shop-visits')->name('shop_visit.')->group(function (): void {
+        Route::get('/', [ShopVisitController::class, 'index'])->name('index');
+        Route::get('/create', [ShopVisitController::class, 'create'])->name('create');
+        Route::get('/around', [ShopVisitController::class, 'around'])
+            ->middleware('throttle:60,1,crm-visit-around')->name('around');
+        Route::post('/', [ShopVisitController::class, 'store'])
+            ->middleware('throttle:30,1,crm-visit-store')->name('store');
+        Route::post('/questions', [ShopVisitController::class, 'seed'])
+            ->middleware('throttle:10,1,crm-visit-seed')->name('seed');
+        Route::get('/{visit}', [ShopVisitController::class, 'show'])->name('show');
+        Route::get('/{visit}/photo/{attachment}', [ShopVisitController::class, 'photo'])->whereNumber('attachment')->name('photo');
     });
 
     /* ⭐ দ্বিতীয় ফাঁক ৫ — প্লেবুক: বানানো, আর ডিলে উত্তর */

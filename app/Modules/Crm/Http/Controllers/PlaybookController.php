@@ -82,6 +82,7 @@ class PlaybookController extends Controller implements HasMiddleware
             'name' => ['required', 'string', 'max:120'],
             'guidance' => ['nullable', 'string', 'max:2000'],
             'stage_id' => ['nullable', 'integer'],
+            'purpose' => ['nullable', 'in:deal,shop_visit'],
             'questions' => ['required', 'array', 'max:'.Playbooks::MAX_QUESTIONS],
             'questions.*.question' => ['nullable', 'string', 'max:300'],
             'questions.*.kind' => ['nullable', 'string'],

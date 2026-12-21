@@ -25,6 +25,32 @@ class PlaybookQuestion extends Model
     /** @return list<string> */
     public function choiceList(): array
     {
-        return array_values(array_filter(array_map('trim', explode('|', (string) $this->choices)), fn ($c) => $c !== ''));
+        return array_keys($this->choiceMap());
+    }
+
+    /**
+     * ⭐ অপশনের পয়েন্ট — অপশনে "লেখা=পয়েন্ট" (যেমন "খাতা=8|Excel=6|সফটওয়্যার=2"); না লিখলে নম্বর নেই
+     * (দোকান যাচাইয়ের নম্বর, পরিকল্পনা ৫; [[ShopVisits]])।
+     *
+     * @return array<string, int>
+     */
+    public function choicePoints(): array
+    {
+        return array_filter($this->choiceMap(), fn ($p) => $p !== null);
+    }
+
+    /** @return array<string, int|null> */
+    private function choiceMap(): array
+    {
+        $map = [];
+        foreach (array_filter(array_map('trim', explode('|', (string) $this->choices)), fn ($c) => $c !== '') as $c) {
+            if (preg_match('/^(.*?)\s*=\s*(\d{1,2})$/u', $c, $m) === 1 && trim($m[1]) !== '') {
+                $map[trim($m[1])] = min(10, (int) $m[2]);
+            } else {
+                $map[$c] = null;
+            }
+        }
+
+        return $map;
     }
 }

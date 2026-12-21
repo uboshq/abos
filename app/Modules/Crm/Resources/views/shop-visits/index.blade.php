@@ -1,0 +1,84 @@
+{{-- ⭐ দোকান যাচাই — টাইল, যাচাইকারীর অগ্রগতি, তারপর সারি ([[ShopVisitController::index()]]; পরিকল্পনা ২৯–৩০, ৯) --}}
+@php
+    $tone = ['hot' => 'danger', 'warm' => 'pending', 'cold' => 'draft'];
+    $columns = [
+        ['key' => 'no', 'label' => __('crm::shop_visit.no'), 'width' => '7rem',
+         'render' => fn ($r) => new \Illuminate\Support\HtmlString('<a class="text-(--color-link) underline" href="'.e(route('crm.shop_visit.show', $r->public_id)).'">'.e($r->document_no).'</a>')],
+        ['key' => 'when', 'label' => __('crm::shop_visit.visited_on'), 'width' => '9rem', 'render' => fn ($r) => $r->visited_at?->format('d-m-Y H:i')],
+        ['key' => 'shop', 'label' => __('crm::shop_visit.shop_name'),
+         'render' => fn ($r) => $r->shop_name.($r->source === 'paper' ? ' · '.__('crm::shop_visit.source_paper') : '')],
+        ['key' => 'phone', 'label' => __('crm::shop_visit.phone'), 'width' => '8rem', 'render' => fn ($r) => $r->phone ?: '—'],
+        ['key' => 'address', 'label' => __('crm::shop_visit.address'), 'render' => fn ($r) => $r->address ?: '—'],
+        ['key' => 'surveyor', 'label' => __('crm::shop_visit.surveyor'), 'width' => '9rem', 'render' => fn ($r) => $r->surveyor?->name ?? '—'],
+        ['key' => 'score', 'label' => __('crm::shop_visit.score'), 'numeric' => true, 'width' => '5rem', 'render' => fn ($r) => $r->score === null ? '—' : (string) $r->score],
+        ['key' => 'interest', 'label' => __('crm::shop_visit.interest'), 'width' => '7rem',
+         'render' => fn ($r) => view('crm::partials.badge', ['tone' => $tone[$r->interest] ?? 'draft', 'text' => __('crm::shop_visit.interest_'.$r->interest)])],
+        ['key' => 'next', 'label' => __('crm::shop_visit.next_visit_at'), 'width' => '9rem', 'render' => fn ($r) => $r->next_visit_at?->format('d-m-Y H:i') ?? '—'],
+    ];
+@endphp
+<x-layouts.app :menu="$menu">
+    <x-slot:title>{{ __('crm::shop_visit.title') }}</x-slot:title>
+
+    <x-slot:header>
+        <x-ui.page-header :title="__('crm::shop_visit.title')" :subtitle="__('crm::shop_visit.title_note')">
+            @can('crm.visit.create')
+                <x-slot:actions>
+                    <x-ui.button tone="primary" :href="route('crm.shop_visit.create')" data-shop-visit-new>{{ __('crm::shop_visit.new') }}</x-ui.button>
+                    <x-ui.button :href="route('crm.shop_visit.create', ['source' => 'paper'])">{{ __('crm::shop_visit.new_paper') }}</x-ui.button>
+                </x-slot:actions>
+            @endcan
+        </x-ui.page-header>
+    </x-slot:header>
+
+    @if (session('status'))
+        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('status') }}</div>
+    @endif
+
+    {{-- টাইল — প্রতিটা চাপলে পেছনের সারি --}}
+    <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" data-shop-visit-tiles>
+        @foreach ([
+            'today' => route('crm.shop_visit.index', ['from' => now()->toDateString(), 'to' => now()->toDateString()]),
+            'hot' => route('crm.shop_visit.index', ['interest' => 'hot']),
+            'due' => route('crm.activity.index', ['kind' => 'visit']),
+            'late' => route('crm.activity.index', ['kind' => 'visit']),
+        ] as $key => $url)
+            <a href="{{ $url }}" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 hover:bg-(--color-surface-hover)" data-tile="{{ $key }}">
+                <span class="block text-sm text-(--color-ink-muted)">{{ __('crm::shop_visit.tile_'.$key) }}</span>
+                <span @class(['block text-2xl font-bold tabular-nums', 'text-(--color-danger)' => $key === 'late' && $tiles[$key] > 0])>{{ $tiles[$key] }}</span>
+            </a>
+        @endforeach
+    </div>
+
+    @if ($seesAll && $board->isNotEmpty())
+        <section class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-shop-visit-board>
+            <h2 class="mb-2 font-semibold">{{ __('crm::shop_visit.board_h') }}</h2>
+            <table class="w-full text-sm">
+                <thead><tr class="text-start text-(--color-ink-muted)"><th class="text-start">{{ __('crm::shop_visit.surveyor') }}</th><th class="text-end">{{ __('crm::shop_visit.board_today') }}</th><th class="text-end">{{ __('crm::shop_visit.board_week') }}</th><th class="text-end">{{ __('crm::shop_visit.board_hot') }}</th></tr></thead>
+                <tbody>
+                    @foreach ($board as $b)
+                        <tr class="border-t border-(--color-border)">
+                            <td><a class="text-(--color-link) underline" href="{{ route('crm.shop_visit.index', ['surveyor' => $b['id']]) }}">{{ $b['name'] }}</a></td>
+                            <td class="text-end tabular-nums">{{ $b['today'] }}</td>
+                            <td class="text-end tabular-nums">{{ $b['week'] }}</td>
+                            <td class="text-end tabular-nums">{{ $b['hot'] }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </section>
+    @endif
+
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$filters" :title="__('crm::shop_visit.title')" :count="(string) $rows->total()" :columns="$columns" search
+                          :search-placeholder="__('crm::shop_visit.search')" />
+        </form>
+        <x-ui.table :rows="$rows" :columns="$columns" :row-attributes="fn ($r) => ['data-shop-visit' => $r->public_id]"
+                    :row-menu="fn ($r) => view('crm::shop-visits.row-menu', ['r' => $r])" :empty="__('crm::shop_visit.none')" />
+    </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$rows" /></div>
+    <x-ui.list-totals :rows="$rows" :columns="$columns" />
+</x-layouts.app>

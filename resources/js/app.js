@@ -20,6 +20,7 @@ import { searchAsYouType, searched } from './search-as-you-type.js'
 import { listSwap } from './list-swap.js'
 import { guardOneSubmit } from './one-submit.js'
 import { keepFormDrafts } from './form-draft.js'
+import { wireShopVisit } from './shop-visit.js'
 import { watchMatchTotals } from './match-total.js'
 import { bootLiveLogos } from './live-logo.js'
 import { guardConfirmOverview } from './confirm-overview.js'
@@ -278,6 +279,9 @@ guardFinalConfirm()
 guardOneSubmit()
 // ⭐ খসড়া — টাইপ করা লেখা ব্রাউজারে; ৫০০/ডিপ্লয়/নেট গেলে ফিরে এসে "ফেরত আনুন", জমা হয়ে গেলে নিঃশব্দে মোছে (গভীর অডিট ২১ ডিসেম্বর ২০২৬; [[form-draft.js]])
 keepFormDrafts()
+// ⭐ দোকান যাচাই — অবস্থান আর আগের যাচাই ([[shop-visit.js]]); অন্য পাতায় কিছুই করে না
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => wireShopVisit())
+else wireShopVisit()
 // ⭐ এক ব্যাংক-সারি, কয়েকটা কাগজ — টিকের চলতি মোট (মালিক, ২১ নভেম্বর ২০২৬; [[match-total.js]])
 watchMatchTotals()
 // ⭐ ছাপা নতুন ট্যাবে — কাউন্টার যেখানে ছিল সেখানেই (মালিক, ২৩ নভেম্বর ২০২৬; [[print-tab.js]]); একবার-জমার পাহারার পরে, তাই থামানো জমায় ট্যাব খোলে না

@@ -58,6 +58,9 @@ return [
                 'permission' => 'crm.social.view'],
             ['label' => 'crm::event.title', 'icon' => 'messaging', 'route' => 'crm.event.index',
                 'permission' => 'crm.event.view'],
+            /* ⭐ দোকান যাচাই — মাঠের জরিপ, কাগজের ফর্মের জায়গায় (২১ ডিসেম্বর ২০২৬) */
+            ['label' => 'crm::shop_visit.title', 'icon' => 'people', 'route' => 'crm.shop_visit.index',
+                'permission' => 'crm.visit.view_own'],
             ['label' => 'crm::activity.title', 'icon' => 'inbox', 'route' => 'crm.activity.index',
                 'permission' => 'crm.activity.view'],
             ['label' => 'crm::booking.title', 'icon' => 'inbox', 'route' => 'crm.booking.index',
@@ -214,8 +217,8 @@ return [
      *   সাথে জোড়া লাগে; এখানে কেবল নিজের দিন দেখা আর কাজ দেখা — দলের দিন বাছা (crm.activity.manage) মালিক হাতে দেন।
      */
     'role_templates' => [
-        'Manager' => ['crm.today.view', 'crm.activity.view', 'crm.outlet.view', 'crm.cohort.view'],
-        'Field Sales' => ['crm.today.view', 'crm.activity.view'],
+        'Manager' => ['crm.today.view', 'crm.activity.view', 'crm.outlet.view', 'crm.cohort.view', 'crm.visit.create', 'crm.visit.view_own', 'crm.visit.view_all'],
+        'Field Sales' => ['crm.today.view', 'crm.activity.view', 'crm.visit.create', 'crm.visit.view_own'],
     ],
 
     /* ⭐ লিড একসাথে CSV থেকে — ABOS-এর ইমপোর্টের ইঞ্জিনে (১৭ ডিসেম্বর ২০২৬; [[LeadImporter]]) */
@@ -275,6 +278,11 @@ return [
         // whether the sample CRM is in ([[CrmDemoSeeder::MARK]]) - only `crm:demo` writes it, never a box on the settings page
         ['key' => 'crm.demo_seeded_at', 'label' => 'crm::fields.demo_seeded_at', 'type' => 'string', 'default' => '',
             'group' => 'general', 'owned_by' => 'crm.demo', 'owned_where' => 'crm::fields.demo_seeded_where'],
+        /* ⭐ দোকান যাচাই — কোন প্লেবুকের প্রশ্ন, কত মিটারে "আগে এসেছি", কাগজ কত দিন পরে তোলা চলে, GPS কত মিটারে দুর্বল */
+        ['key' => 'crm.visit_playbook_id', 'label' => 'crm::shop_visit.set_playbook', 'type' => 'integer', 'default' => 0, 'group' => 'general'],
+        ['key' => 'crm.visit_near_m', 'label' => 'crm::shop_visit.set_near_m', 'type' => 'integer', 'default' => 50, 'group' => 'general'],
+        ['key' => 'crm.visit_paper_days', 'label' => 'crm::shop_visit.set_paper_days', 'type' => 'integer', 'default' => 14, 'group' => 'general'],
+        ['key' => 'crm.visit_gps_warn_m', 'label' => 'crm::shop_visit.set_gps_warn_m', 'type' => 'integer', 'default' => 100, 'group' => 'general'],
     ],
 
     'audit_exempt' => [
@@ -385,6 +393,10 @@ return [
         'crm.survey.manage',
         /* গ্রাহকের ব্যক্তিগত তথ্য: রপ্তানি আর মোছার অনুরোধ (মোছা সইয়ে) */
         'crm.privacy.manage',
+        /* দোকান যাচাই: ফর্ম পূরণ আর নিজের যাচাই দেখা; সবার যাচাই দেখা আলাদা চাবিতে */
+        'crm.visit.create',
+        'crm.visit.view_own',
+        'crm.visit.view_all',
     ],
 
     /* ⓘ অভিযোগের নম্বর যেকোনো তালিকা থেকে খোলে, আর কোম্পানি নিজের ঘর যোগ করতে পারে ([[CustomFieldService]]) */

@@ -25,7 +25,8 @@ use InvalidArgumentException;
  */
 final class Playbooks
 {
-    public const KINDS = ['text', 'yes_no', 'choice'];
+    // ⭐ multi (কয়েকটা টিক) আর number — দোকান যাচাইয়ের ফর্মের জন্য (মালিক, ২১ ডিসেম্বর ২০২৬; [[ShopVisits]])
+    public const KINDS = ['text', 'yes_no', 'choice', 'multi', 'number'];
 
     public const MAX_QUESTIONS = 20;
 
@@ -36,7 +37,10 @@ final class Playbooks
     public function create(array $data, User $user): Playbook
     {
         $companyId = (int) CompanyContext::id();
-        $stageId = filled($data['stage_id'] ?? null) ? (int) $data['stage_id'] : null;
+        $purpose = (string) ($data['purpose'] ?? 'deal');
+        $this->mustBe(in_array($purpose, Playbook::PURPOSES, true), __('crm::playbook.kind_bad'));
+        // ⓘ দোকান যাচাইয়ের প্রশ্নের ধাপ হয় না
+        $stageId = $purpose === 'deal' && filled($data['stage_id'] ?? null) ? (int) $data['stage_id'] : null;
         $this->mustBe($stageId === null || OpportunityStage::query()->whereKey($stageId)->exists(), __('crm::playbook.stage_bad'));
 
         $questions = [];
@@ -47,21 +51,22 @@ final class Playbooks
             }
             $kind = (string) ($row['kind'] ?? 'text');
             $this->mustBe(in_array($kind, self::KINDS, true), __('crm::playbook.kind_bad'));
-            $choices = $kind === 'choice'
+            $choices = in_array($kind, ['choice', 'multi'], true)
                 ? array_values(array_unique(array_filter(array_map('trim', explode('|', (string) ($row['choices'] ?? ''))), fn ($c) => $c !== '')))
                 : [];
-            $this->mustBe($kind !== 'choice' || count($choices) >= 2, __('crm::playbook.choices_needed', ['question' => Str::limit($text, 60)]));
+            $this->mustBe(! in_array($kind, ['choice', 'multi'], true) || count($choices) >= 2, __('crm::playbook.choices_needed', ['question' => Str::limit($text, 60)]));
             $questions[] = ['question' => Str::limit($text, 300, ''), 'kind' => $kind,
                 'choices' => $choices === [] ? null : Str::limit(implode('|', $choices), 1000, ''), 'is_required' => (bool) ($row['required'] ?? false)];
         }
         $this->mustBe($questions !== [] && count($questions) <= self::MAX_QUESTIONS, __('crm::playbook.questions_needed', ['max' => self::MAX_QUESTIONS]));
 
-        return DB::transaction(function () use ($companyId, $data, $stageId, $questions, $user) {
+        return DB::transaction(function () use ($companyId, $data, $stageId, $questions, $user, $purpose) {
             $playbook = Playbook::create([
                 'company_id' => $companyId,
                 'name' => Str::limit(trim($data['name']), 120, ''),
                 'guidance' => filled($data['guidance'] ?? null) ? Str::limit(trim((string) $data['guidance']), 2000, '') : null,
                 'stage_id' => $stageId,
+                'purpose' => $purpose,
                 'is_active' => true,
                 'created_by' => $user->id,
             ]);
@@ -81,7 +86,7 @@ final class Playbooks
      */
     public function forDeal(Opportunity $deal): Collection
     {
-        $books = Playbook::query()->where('company_id', CompanyContext::id())->where('is_active', true)
+        $books = Playbook::query()->where('company_id', CompanyContext::id())->where('is_active', true)->where('purpose', 'deal')
             ->where(fn ($q) => $q->whereNull('stage_id')->orWhere('stage_id', $deal->stage_id))
             ->with('questions')->orderBy('name')->get();
 
@@ -107,11 +112,13 @@ final class Playbooks
      */
     public function answer(Opportunity $deal, Playbook $book, array $given, User $user): int
     {
-        $this->mustBe($book->is_active && ($book->stage_id === null || (int) $book->stage_id === (int) $deal->stage_id), __('crm::playbook.not_for_deal'));
+        $this->mustBe($book->is_active && ($book->purpose ?? 'deal') === 'deal' && ($book->stage_id === null || (int) $book->stage_id === (int) $deal->stage_id), __('crm::playbook.not_for_deal'));
         $rows = [];
 
         foreach ($book->questions as $q) {
-            $value = trim((string) (is_scalar($given[$q->id] ?? null) ? $given[$q->id] : ''));
+            $raw = $given[$q->id] ?? null;
+            // ⓘ কয়েকটা টিক — "|" দিয়ে এক লেখায়, প্রতিটা অপশন যাচাই করে
+            $value = trim(is_array($raw) ? implode('|', array_map('strval', $raw)) : (string) (is_scalar($raw) ? $raw : ''));
             if ($value === '') {
                 $this->mustBe(! $q->is_required, __('crm::playbook.required', ['question' => Str::limit($q->question, 60)]));
                 $rows[$q->id] = null;
@@ -121,6 +128,8 @@ final class Playbooks
             $ok = match ($q->kind) {
                 'yes_no' => in_array($value, ['yes', 'no'], true),
                 'choice' => in_array($value, $q->choiceList(), true),
+                'multi' => array_diff(explode('|', $value), $q->choiceList()) === [],
+                'number' => is_numeric($value),
                 default => mb_strlen($value) <= 2000,
             };
             $this->mustBe($ok, __('crm::playbook.answer_bad', ['question' => Str::limit($q->question, 60)]));

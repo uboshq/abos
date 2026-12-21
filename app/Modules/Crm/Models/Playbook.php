@@ -19,7 +19,10 @@ class Playbook extends Model
 
     protected $table = 'crm_playbooks';
 
-    protected $fillable = ['company_id', 'name', 'guidance', 'stage_id', 'is_active', 'created_by'];
+    /** ⓘ ডিলের ধাপের প্রশ্ন, না দোকান যাচাইয়ের ([[ShopVisits]]) — যাচাইয়েরটা ডিলের পাতায় ওঠে না */
+    public const PURPOSES = ['deal', 'shop_visit'];
+
+    protected $fillable = ['company_id', 'name', 'guidance', 'stage_id', 'is_active', 'created_by', 'purpose'];
 
     protected $casts = ['is_active' => 'boolean', 'stage_id' => 'integer'];
 

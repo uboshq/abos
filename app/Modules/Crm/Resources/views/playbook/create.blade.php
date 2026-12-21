@@ -14,6 +14,8 @@
             <x-ui.field name="name" :label="__('crm::playbook.name')" required maxlength="120" :value="old('name')" />
             <x-ui.select name="stage_id" id="playbook-stage" :label="__('crm::playbook.stage')"
                          :options="$stages->all()" :placeholder="__('crm::playbook.every_stage')" :selected="old('stage_id')" />
+            <x-ui.select name="purpose" id="playbook-purpose" :label="__('crm::playbook.purpose')" :selected="old('purpose', request('purpose', 'deal'))"
+                         :options="['deal' => __('crm::playbook.purpose_deal'), 'shop_visit' => __('crm::playbook.purpose_shop_visit')]" />
             <div class="block sm:col-span-2">
                 <label for="crm-playbook-create-guidance" class="mb-1 block text-sm font-medium">{{ __('crm::playbook.guidance') }}</label>
                 <textarea id="crm-playbook-create-guidance" name="guidance" rows="3" maxlength="2000"
@@ -31,7 +33,7 @@
                         <x-ui.field :name="'questions[' . $i . '][question]'" :label="__('crm::playbook.question') . ' ' . ($i + 1)" maxlength="300"
                                     :value="old('questions.' . $i . '.question')" />
                         <x-ui.select :name="'questions[' . $i . '][kind]'" :id="'q_kind_' . $i" :label="__('crm::playbook.kind')"
-                                     :options="['text' => __('crm::playbook.kind_text'), 'yes_no' => __('crm::playbook.kind_yes_no'), 'choice' => __('crm::playbook.kind_choice')]"
+                                     :options="['text' => __('crm::playbook.kind_text'), 'yes_no' => __('crm::playbook.kind_yes_no'), 'choice' => __('crm::playbook.kind_choice'), 'multi' => __('crm::playbook.kind_multi'), 'number' => __('crm::playbook.kind_number')]"
                                      :selected="old('questions.' . $i . '.kind', 'text')" />
                         <x-ui.field :name="'questions[' . $i . '][choices]'" :label="__('crm::playbook.choices')" maxlength="1000"
                                     :value="old('questions.' . $i . '.choices')" />
