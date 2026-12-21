@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -170,6 +171,8 @@ class _WebInsideScreenState extends State<WebInsideScreen> {
     final platform = controller.platform;
     if (platform is AndroidWebViewController) {
       unawaited(platform.setOnShowFileSelector(_pickFiles));
+      // ⭐ দোকান যাচাইয়ের পাতা অবস্থান চায় — কেবল নিজের সাইট, ফোনের অনুমতি নিয়ে; মনে রাখা নয় (প্রতিবার পাতা চাইলে)
+      unawaited(platform.setGeolocationPermissionsPromptCallbacks(onShowPrompt: _allowLocation));
       unawaited(platform.setMediaPlaybackRequiresUserGesture(true));
     }
     return controller;
@@ -282,6 +285,22 @@ class _WebInsideScreenState extends State<WebInsideScreen> {
   }
 
   /// ⭐ ওয়েবের ফর্মে নথি জোড়া — ছবি তুলুন, গ্যালারি, বা যেকোনো ফাইল।
+  Future<GeolocationPermissionsResponse> _allowLocation(GeolocationPermissionsRequestParams request) async {
+    const no = GeolocationPermissionsResponse(allow: false, retain: false);
+    final origin = Uri.tryParse(request.origin);
+    // ⛔ about:/data:/blob: ভিতরের জিনিস হলেও অবস্থান কেবল আসল সাইটের পাতা পায়
+    if (origin == null || !origin.scheme.startsWith('http') || !WebPaths.staysInside(origin)) return no;
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return no;
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      final ok = perm == LocationPermission.always || perm == LocationPermission.whileInUse;
+      return GeolocationPermissionsResponse(allow: ok, retain: false);
+    } catch (_) {
+      return no;
+    }
+  }
+
   Future<List<String>> _pickFiles(FileSelectorParams params) async {
     final imagesOnly = params.acceptTypes.isNotEmpty &&
         params.acceptTypes.every((t) => t.trim().isEmpty || t.startsWith('image/'));
