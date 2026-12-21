@@ -449,6 +449,7 @@ return [
     'tab_elsewhere' => 'অন্য শাখার মজুদ',
     'tab_warranty' => 'ওয়ারেন্টি',
     'tab_price' => 'দাম বদল · অনুমোদন লাগে',
+    'tab_price_plain' => 'দাম বদল',
     'piece_now' => 'এখন বিলে',
     'col_branch' => 'শাখা',
     'col_warehouse' => 'গুদাম',

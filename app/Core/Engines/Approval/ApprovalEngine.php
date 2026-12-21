@@ -1920,6 +1920,12 @@ final class ApprovalEngine
         }
     }
 
+    /** ⓘ এই কাজের কোনো অনুমোদনের ছক চালু আছে কি না — পর্দা "অনুমোদন লাগে" বলবে কি না তা এখান থেকে (মালিক, ২১ ডিসেম্বর ২০২৬ রাত) */
+    public function hasFlow(string $module, string $action, ?string $documentType = null): bool
+    {
+        return $this->flowFor($module, $action, $documentType) !== null;
+    }
+
     private function flowFor(string $module, string $action, ?string $documentType): ?ApprovalFlow
     {
         $flows = $this->flows();
