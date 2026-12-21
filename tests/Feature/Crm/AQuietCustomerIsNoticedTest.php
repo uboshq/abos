@@ -27,7 +27,7 @@ use Tests\TestCase;
  */
 final class AQuietCustomerIsNoticedTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, \Tests\Concerns\TakesKeysAway;
     use HasBranchCustomers;
 
     private Company $company;
@@ -85,8 +85,8 @@ final class AQuietCustomerIsNoticedTest extends TestCase
         $this->get(route('crm.health.index'))->assertOk()->assertSee($customer->name())->assertSee(__('crm::health.reasons.sla_breached'));
         $this->get(route('customer.show', $customer->id))->assertOk()->assertSee(__('crm::health.panel_title'));
 
-        $this->owner->revokePermissionTo('crm.health.view');
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
-        $this->actingAs($this->owner->fresh())->get(route('crm.health.index'))->assertForbidden();
+        // ⓘ মালিক super_admin — চাবি ভূমিকা থেকেও নিতে হয় ([[TakesKeysAway]]); কেবল সরাসরি চাবি সরালে কিছুই যেত না (crmr3)
+        $this->takeKeys($this->owner, 'crm.health.view');
+        $this->get(route('crm.health.index'))->assertForbidden();
     }
 }

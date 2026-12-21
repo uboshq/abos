@@ -219,8 +219,10 @@ final class PartnerDesk
         });
     }
 
+    /** ⓘ CRM-এর একটাই ছাঁচ ([[ConsentRegister::phone()]]) — "+880 1711…" আর "01711…" একই নম্বর; আগে 880 থেকে যেত, তাই দু'বার চাপা আর
+     *   দুই পার্টনারের একই ক্রেতা ধরা পড়ত না (crmr3: APartnerRegistersADealTest) */
     public function digits(string $phone): string
     {
-        return substr(preg_replace('/\D/', '', $phone) ?? '', -20);
+        return substr(ConsentRegister::phone($phone) ?? '', -20);
     }
 }

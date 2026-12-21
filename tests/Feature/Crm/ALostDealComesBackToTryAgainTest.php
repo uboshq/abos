@@ -53,7 +53,8 @@ final class ALostDealComesBackToTryAgainTest extends TestCase
 
     private function lost(string $no, string $reason, CarbonImmutable $closed, ?int $branchId = null): Opportunity
     {
-        $customer = Customer::query()->withoutGlobalScopes()->where('company_id', $this->company->id)->where('branch_id', $branchId ?? $this->branch)->orderBy('id')->first()
+        $branchId ??= $this->branch; // ⓘ ডেমোর গ্রাহক কোম্পানি-জোড়া (শাখা খালি) — নকলটা খোঁজা শাখাতেই, নইলে কোড "WB-" দুবার (crmr3)
+        $customer = Customer::query()->withoutGlobalScopes()->where('company_id', $this->company->id)->where('branch_id', $branchId)->orderBy('id')->first()
             ?? tap(Customer::query()->withoutGlobalScopes()->where('company_id', $this->company->id)->orderBy('id')->firstOrFail()
                 ->replicate(['public_id'])->forceFill(['branch_id' => $branchId, 'code' => 'WB-'.$branchId]))->save();
         $deal = Opportunity::query()->create(['document_no' => $no, 'title' => 'Deal '.$no, 'customer_id' => $customer->id,

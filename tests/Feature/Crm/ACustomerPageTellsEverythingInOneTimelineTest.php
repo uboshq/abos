@@ -44,7 +44,7 @@ final class ACustomerPageTellsEverythingInOneTimelineTest extends TestCase
         $this->customer = Customer::query()->where('branch_id', $this->company->defaultBranch()->id)->firstOrFail();
 
         Activity::query()->create(['company_id' => $this->company->id, 'branch_id' => $this->customer->branch_id, 'kind' => 'call',
-            'subject' => 'Asked about the price', 'status' => 'done', 'done_at' => now(), 'owner_user_id' => $this->boss->id,
+            'subject' => 'Asked about the price', 'status' => 'done', 'due_at' => now(), 'done_at' => now(), 'owner_user_id' => $this->boss->id,
             'customer_id' => $this->customer->id, 'created_by' => $this->boss->id]);
         Activity::query()->create(['company_id' => $this->company->id, 'branch_id' => $this->customer->branch_id, 'kind' => 'todo',
             'subject' => 'Send the brochure', 'status' => 'open', 'due_at' => now()->addDay(), 'owner_user_id' => $this->boss->id,

@@ -28,6 +28,9 @@ class Mark extends Model
 
     protected $fillable = ['company_id', 'code', 'name_en', 'name_bn', 'tone', 'is_active'];
 
+    /** ⓘ খাতার ডিফল্টের সাথে মিল — নতুন বানানো চিহ্ন হাতে "বন্ধ" দেখাত, দেওয়াই যেত না (crmr3: OneCustomerOneBranchOneStoryTest) */
+    protected $attributes = ['is_active' => true];
+
     protected function casts(): array
     {
         return ['tone' => Tone::class, 'is_active' => 'boolean'];
