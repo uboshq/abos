@@ -13,7 +13,7 @@ import { nearest } from './fuzzy.js'
 import { kickDrawer, readWeight, weighOnce } from './pos-devices.js'
 import { cartState, emitCart, paidOnPage, paidState } from './pos-display.js'
 import { cashChange, cashPartFor, doneWithChange } from './pos-change.js'
-import { counts, dropBill, freshKey, queueBill, reachable, readQueue, sendQueue } from './pos-offline.js'
+import { counts, dropBill, freshKey, keepPageOffline, queueBill, reachable, readQueue, sendQueue } from './pos-offline.js'
 
 
 const FAV = '\u0000fav';
@@ -532,6 +532,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         init() {
             this.restoreCart();
+            // ⭐ নেট গেলে পাতা আবার খোলার জন্য — কাউন্টারের ঠিকানা পটভূমিতে রাখা ([[keepPageOffline()]]; অফলাইন বাধ্যতামূলক, ২১ ডিসেম্বর ২০২৬)
+            keepPageOffline(window, document);
             // ⭐ তোলা বিলের খরচ (রেস্টুরেন্টের সার্ভিস চার্জ) — "খরচ" ঘরে, নইলে পরিশোধে ০ হয়ে যেত (গভীর অডিট ২১ ডিসেম্বর ২০২৬)
             if (Number(resumedCharge) > 0 && String(this.chargeInput || '') === '') {
                 this.chargeInput = String(Number(resumedCharge));

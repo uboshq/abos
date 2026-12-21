@@ -101,3 +101,22 @@ describe('is the internet really there', () => {
         expect(await reachable('/alive', { nav: { onLine: true }, fetcher: vi.fn().mockResolvedValue({ status: 502 }) })).toBe(false)
     })
 })
+
+describe('keep the counter page for offline', () => {
+    it('asks the worker to keep this page with the build files it wears', async () => {
+        const { keepPageOffline } = await import('./pos-offline.js')
+        document.head.innerHTML = '<link rel="stylesheet" href="/build/assets/app-1.css"><script src="/build/assets/app-1.js"></script><link href="/other.css">'
+        const posted = []
+        const win = {
+            location: { href: 'https://x.test/sales/pos' },
+            navigator: { serviceWorker: { register: async () => ({}), ready: Promise.resolve({ active: { postMessage: (m) => posted.push(m) } }) } },
+        }
+        expect(await keepPageOffline(win, document)).toBe(true)
+        expect(posted).toEqual([{ type: 'abos-keep-page', url: 'https://x.test/sales/pos', assets: ['/build/assets/app-1.css', '/build/assets/app-1.js'] }])
+    })
+
+    it('stays quiet where there is no worker', async () => {
+        const { keepPageOffline } = await import('./pos-offline.js')
+        expect(await keepPageOffline({ navigator: {} }, document)).toBe(false)
+    })
+})

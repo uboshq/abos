@@ -197,3 +197,27 @@ export function counts (store) {
 export function dropBill (store, key) {
     writeQueue(store, readQueue(store).filter((b) => b.key !== key))
 }
+
+/**
+ * ⭐ কাউন্টারের পাতা নেট ছাড়াও খোলার জন্য রাখা — পটভূমির কর্মীকে (service worker) বলা "এই ঠিকানা রাখো", সাথে পাতা এখন যে
+ *   `/build/` ফাইলগুলো পরে (পুরনোগুলো সে মোছে) — [[notification-sw.js]]। ⓘ ব্রাউজারে না থাকলে চুপ; কোনো ভুল কাউন্টার থামায় না।
+ *
+ * @return {Promise<boolean>} বলা গেল কি না
+ */
+export async function keepPageOffline (win = globalThis.window, doc = globalThis.document) {
+    const sw = win && win.navigator && win.navigator.serviceWorker
+    if (!sw || typeof sw.register !== 'function') return false
+    try {
+        await sw.register('/notification-sw.js')
+        const reg = await sw.ready
+        const assets = [...doc.querySelectorAll('link[href*="/build/"], script[src*="/build/"]')]
+            .map((el) => el.getAttribute('href') || el.getAttribute('src'))
+            .filter(Boolean)
+        if (!reg || !reg.active) return false
+        reg.active.postMessage({ type: 'abos-keep-page', url: win.location.href, assets })
+
+        return true
+    } catch (e) {
+        return false
+    }
+}
