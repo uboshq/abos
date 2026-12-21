@@ -1512,6 +1512,7 @@ return [
     'all_branches' => [
         'banner' => 'All branches — view only. Pick one branch to write',
         'hint' => 'Pick one branch at the top to write',
+        'bar' => 'You are viewing all branches together — nothing can be written here. Pick a branch to work in:',
         'refused' => 'Nothing can be written while all branches are shown — nothing was saved. Pick one branch at the top, then submit again.',
         'writing_in' => 'You are writing in :branch branch',
     ],
