@@ -1460,15 +1460,31 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.$nextTick(() => this.$refs.depAmount?.focus());
         },
 
-        /** ভাগগুলো, প্রতিটায় কয়টা পণ্য — নমুনার "মুদি 136" */
+        /** লেখা খোঁজার সাথে মেলে কি — নাম, কোড, বারকোড (আর ওষুধের জেনেরিক) */
+        termHit(p, t) {
+            return t === '' || p.name.toLowerCase().includes(t)
+                || p.code.toLowerCase().includes(t)
+                || (p.barcode || '').toLowerCase().includes(t)
+                || (this.features.generic && (p.generic || '').toLowerCase().includes(t));
+        },
+
+        /** ভাগগুলো, প্রতিটায় কয়টা পণ্য — নমুনার "মুদি 136"; ⭐ লেখা থাকলে সেই খোঁজায় কয়টা (গভীর অডিট ২১ ডিসেম্বর ২০২৬: "সব ৪" খোঁজার সাথে বদলাত না) */
         get cats() {
             const counts = new Map();
+            const t = this.term.trim().toLowerCase();
 
             for (const p of this.catalogue) {
-                if (p.category) counts.set(p.category, (counts.get(p.category) || 0) + 1);
+                if (p.category && this.termHit(p, t)) counts.set(p.category, (counts.get(p.category) || 0) + 1);
             }
 
             return [...counts].map(([name, count]) => ({ name, count }));
+        },
+
+        /** "সব" বোতামের সংখ্যা — খোঁজার সাথে মেলা পণ্য */
+        get allCount() {
+            const t = this.term.trim().toLowerCase();
+
+            return t === '' ? this.catalogue.length : this.catalogue.filter((p) => this.termHit(p, t)).length;
         },
 
         chooseCat(name) {
@@ -1540,12 +1556,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
             // খালি ঘরে সব পণ্য — কাউন্টারে বেশিরভাগ সময় লোকে
             // খোঁজে না, চোখে দেখে বেছে নেয়
-            const typed = t === '' ? inCat : inCat.filter(p =>
-                p.name.toLowerCase().includes(t)
-                || p.code.toLowerCase().includes(t)
-                || (p.barcode || '').toLowerCase().includes(t)
-                || (this.features.generic && (p.generic || '').toLowerCase().includes(t))
-            );
+            const typed = t === '' ? inCat : inCat.filter(p => this.termHit(p, t));
 
             return this.sorted(this.filtered(typed));
         },

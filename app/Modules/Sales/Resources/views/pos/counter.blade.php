@@ -226,7 +226,7 @@
                 <div class="pos-popin">
                 <div class="pos-cats" role="group" aria-label="{{ __('sales::counter.cats') }}">
                     <button type="button" @click="chooseCat('')" :aria-pressed="cat === '' ? 'true' : 'false'">
-                        {{ __('sales::counter.cat_all') }} <span class="tabular-nums" x-text="catalogue.length"></span>
+                        {{ __('sales::counter.cat_all') }} <span class="tabular-nums" x-text="allCount"></span>
                     </button>
                     <button type="button" x-show="favCount > 0" x-cloak @click="chooseFav()" :aria-pressed="isFav ? 'true' : 'false'"
                             title="{{ __('sales::counter.cat_fav_hint') }}">
