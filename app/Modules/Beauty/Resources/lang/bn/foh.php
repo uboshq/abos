@@ -173,6 +173,7 @@ return [
         'cancel_reason' => 'কারণসহ বাতিল…',
         'reason' => 'কারণ',
         'empty' => 'আজ কোনো বুকিং নেই',
+        'at_counter_unpaid' => 'কাউন্টারে · টাকা বাকি',
         'state_is' => ['requested' => 'অনুরোধ', 'confirmed' => 'নিশ্চিত', 'arrived' => 'এসেছেন', 'in_service' => 'সেবা চলছে', 'completed' => 'শেষ', 'cancelled' => 'বাতিল', 'no_show' => 'আসেননি', 'rescheduled' => 'সময় বদল', 'partly_done' => 'আংশিক'],
         'moved' => ['arrive' => 'চেক-ইন হলো।', 'start' => 'সেবা শুরু হলো।', 'no_show' => '"আসেননি" লেখা হলো।', 'cancel' => 'বুকিং বাতিল হলো।'],
         'printed_at' => 'ছাপা :at',

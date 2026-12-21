@@ -46,16 +46,24 @@
                     </span>
                     {{-- ⓘ সারিতে কেবল অবস্থা + মূল একটা বোতাম + ⋮ (ডেমো অডিট, CO ২০ ডিসেম্বর ২০২৬); বাকি কাজ মেনুতে, লেখার ঘর লাগলে পাশের ড্রয়ারে --}}
                     @php
+                        // ⛔ বিল কাউন্টারে গেছে কিন্তু টাকা এখনো নেওয়া হয়নি (খসড়া) — "শেষ · রসিদ ছাপুন" নয়, "কাউন্টারে · টাকা বাকি"
+                        //   (গভীর অডিট, ২১ ডিসেম্বর ২০২৬: পার্লারে নিজে চালিয়ে দেখা)
+                        $unpaid = $a->state === 'completed' && $a->sales_invoice_id
+                            && ! in_array(\App\Modules\Sales\Models\SalesInvoice::query()->whereKey($a->sales_invoice_id)->value('status'), \App\Core\Support\DocumentStatus::POSTED, true);
                         $primary = match (true) {
                             $a->state === 'confirmed' => 'arrive',
                             $a->state === 'arrived' => 'start',
                             ($a->state === 'in_service' || ($a->state === 'completed' && ! $a->sales_invoice_id)) && $canCheckout => 'bill',
-                            $a->state === 'completed' && $a->sales_invoice_id && $canCheckout => 'receipt',
+                            $a->state === 'completed' && $a->sales_invoice_id && ! $unpaid && $canCheckout => 'receipt',
                             default => null,
                         };
                     @endphp
                     <span class="flex flex-wrap items-center gap-1">
-                        <x-ui.badge :tone="in_array($a->state, ['cancelled', 'no_show'], true) ? 'danger' : ($a->state === 'completed' ? 'success' : 'pending')">{{ __('beauty::foh.today.state_is.'.$a->state) }}</x-ui.badge>
+                        @if ($unpaid)
+                            <x-ui.badge tone="pending" data-today-unpaid>{{ __('beauty::foh.today.at_counter_unpaid') }}</x-ui.badge>
+                        @else
+                            <x-ui.badge :tone="in_array($a->state, ['cancelled', 'no_show'], true) ? 'danger' : ($a->state === 'completed' ? 'success' : 'pending')">{{ __('beauty::foh.today.state_is.'.$a->state) }}</x-ui.badge>
+                        @endif
                         @if (in_array($primary, ['arrive', 'start'], true))
                             <form method="POST" action="{{ route('beauty.today.move', $a->id) }}">
                                 @csrf <input type="hidden" name="action" value="{{ $primary }}">

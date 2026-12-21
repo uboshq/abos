@@ -172,6 +172,7 @@ return [
         'cancel_reason' => 'Cancel with a reason…',
         'reason' => 'Reason',
         'empty' => 'No bookings today',
+        'at_counter_unpaid' => 'At the counter · not paid yet',
         'state_is' => ['requested' => 'Requested', 'confirmed' => 'Confirmed', 'arrived' => 'Arrived', 'in_service' => 'In service', 'completed' => 'Done', 'cancelled' => 'Cancelled', 'no_show' => 'No-show', 'rescheduled' => 'Rescheduled', 'partly_done' => 'Partly done'],
         'moved' => ['arrive' => 'Checked in.', 'start' => 'Service started.', 'no_show' => 'Marked as no-show.', 'cancel' => 'Booking cancelled.'],
         'printed_at' => 'Printed :at',
