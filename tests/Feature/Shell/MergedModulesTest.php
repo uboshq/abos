@@ -44,8 +44,7 @@ final class MergedModulesTest extends TestCase
 
     /** আশ্রয়দাতা → অতিথি, আর ড্যাশবোর্ডের ট্যাবের নাম (bn) মালিকের ক্রমে */
     private const FAMILIES = [
-        // ⓘ মালিকের ২০ ডিসেম্বরের তালিকা (ffa61fb45): হিসাব, তারপর স্থায়ী সম্পদ (১৪), তারপর অর্থ (২০)
-        'accounts' => ['guests' => ['fixed_assets', 'finance'], 'tabs' => ['হিসাব', 'স্থায়ী সম্পদ', 'অর্থ / ট্রেজারি'], 'label' => 'হিসাব ও অর্থ'],
+        'accounts' => ['guests' => ['finance', 'fixed_assets'], 'tabs' => ['হিসাব', 'অর্থ / ট্রেজারি', 'স্থায়ী সম্পদ'], 'label' => 'হিসাব ও অর্থ'],
         // ⓘ গ্রাহক আর সরবরাহকারী নিজের মেনুতে ফিরেছে (মালিক, ১৬ ডিসেম্বর ২০২৬) — দাবি [[test_customers_and_suppliers_stand_on_their_own()]]
         'sales' => ['guests' => ['credit_control', 'promotion'], 'tabs' => ['বিক্রয়', 'বাকি নিয়ন্ত্রণ', 'অফার'], 'label' => 'বিক্রয়'],
         // ⭐ মালিক, ২৩ নভেম্বর ২০২৬
@@ -179,7 +178,7 @@ final class MergedModulesTest extends TestCase
         $this->owner->forceFill(['ui' => 'rose'])->save();
 
         $pages = [
-            'accounts' => [route('module.dashboard', ['module' => 'accounts']), route('accounts.asset.dashboard'), route('module.dashboard', ['module' => 'finance'])],
+            'accounts' => [route('module.dashboard', ['module' => 'accounts']), route('module.dashboard', ['module' => 'finance']), route('accounts.asset.dashboard')],
             'sales' => [route('module.dashboard', ['module' => 'sales']),
                 route('module.dashboard', ['module' => 'credit_control']), route('module.dashboard', ['module' => 'promotion'])],
             'system_admin' => [route('module.dashboard', ['module' => 'system_admin']), route('module.dashboard', ['module' => 'governance']),
