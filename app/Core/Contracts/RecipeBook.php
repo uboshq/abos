@@ -100,4 +100,12 @@ interface RecipeBook
      * @return array<int, true>
      */
     public function withRecipes(array $productIds): array;
+
+    /**
+     * ⭐ চলতি রেসিপির সব পণ্যের id — কাউন্টারের তালিকা SQL-এই "মজুদ আছে বা রান্না করা যায়" ছাঁকতে পারে
+     * (গভীর অডিট, ২১ ডিসেম্বর ২০২৬: MGC-তে ২,০০০ পণ্য বানিয়ে ৩৯টা রাখত — ৬৩০ ms)।
+     *
+     * @return list<int>
+     */
+    public function productsWithRecipes(): array;
 }

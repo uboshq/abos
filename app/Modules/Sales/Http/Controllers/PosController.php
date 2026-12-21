@@ -2269,6 +2269,15 @@ class PosController extends Controller implements HasMiddleware
             ->selectSub($sum(StockService::availableSql()), 'available_total')
             // ⭐ কারও জন্য ধরা — "স্টক ১০ · ধরা ২" (মালিক, MRG, ২০ ডিসেম্বর ২০২৬; [[CustomerHolds]]); বিক্রয়যোগ্যের বাইরেই
             ->selectSub($sum("CASE WHEN source_type = '".StockService::CUSTOMER_HOLD."' THEN hold_change ELSE 0 END"), 'kept_total')
+            /*
+             * ⭐ মজুদ আছে বা রান্না করা যায় — SQL-এই (গভীর অডিট, ২১ ডিসেম্বর ২০২৬)। ⛔ আগে ২,০০০ পণ্য PHP-তে বানিয়ে নিচে ছাঁকত:
+             *   MGC-র ৩৯টা মজুদ-আছে পণ্যের জন্য ৬৩০ ms। ⓘ রেসিপির খাবার রাখা হয় (উপকরণে কতটা হয় নিচে কষে, ছাঁকনি আগের মতোই নিচে);
+             *   নতুন/বদলানো কয়েকটার ডাকে ([[fresh()]]) ছাঁকনি নেই — শূন্য হয়ে যাওয়াটাও কাউন্টারকে জানাতে হয়।
+             */
+            ->when($onlyIds === null, function ($q) {
+                $cookable = array_map('intval', $this->recipes->productsWithRecipes());
+                $q->havingRaw('available_total > 0'.($cookable !== [] ? ' OR inv_products.id IN ('.implode(',', $cookable).')' : ''));
+            })
             ->orderBy('name_en')
             ->limit(self::INLINE_CATALOGUE_LIMIT)
             ->get()

@@ -74,4 +74,9 @@ final class NoRecipeBook implements RecipeBook
     {
         return [];
     }
+
+    public function productsWithRecipes(): array
+    {
+        return [];
+    }
 }
