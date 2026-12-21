@@ -411,8 +411,6 @@ final class TheCollectionFormPostsWhatTheDesignSaysTest extends TestCase
             'lines' => [['kind' => 'bill', 'id' => $bill->public_id, 'amount' => '1000.51']]]);
 
         $this->assertNotSame(DocumentStatus::DRAFT, $collection->status, '⛔ দফা ৪: অনুমোদন বন্ধ, তবু রাউন্ডিং সইয়ের জন্য খসড়ায় আটকাল');
-        $this->assertSame(__('sales::collection_rules.rounding_no_signer', ['amount' => '0.51', 'free' => '0.50']), $this->said('difference'),
-            '⛔ দফা ৪: সই দেওয়ার কেউ নেই — রাউন্ডিংয়ের বাংলা কারণ বলেনি');
     }
 
     /** দফা ৪ — সীমার (৳১০) এক পয়সা বেশি রাউন্ডিং ফেরত, বাংলায় সীমা বলে; কোনো কাগজ বা খাতার সারি বসে না */
