@@ -644,6 +644,8 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-top-chips { display: flex; gap: 6px; flex: none; }
 .pos-top-chip { border-radius: 999px; padding: 2px 11px; font-size: 13px; font-weight: 700; }
 .pos-top-chip.is-offer { background: #7f1d1d; color: #fee2e2; }
+/* ⭐ নেটের অপেক্ষায় থাকা বিল — হলুদ, চোখে পড়ে; চাপলে পাঠানো বা ফেরানোর কারণ ([[pos-offline.js]]) */
+.pos-top-chip.is-offq { background: #f59e0b; color: #1f1300; border: 0; font-weight: 700; cursor: pointer; }
 .pos-top-mewrap { position: relative; flex: none; }
 .pos-top-me { display: flex; align-items: center; background: transparent; border: 2px solid #5fae93; border-radius: 999px; padding: 1px; cursor: pointer; }
 .pos-top-me[aria-expanded="true"] { background: rgb(255 255 255 / .14); border-color: #fff; }

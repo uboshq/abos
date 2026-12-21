@@ -881,4 +881,11 @@ return [
     'emi_pick_first' => 'Pick the bank and term first.',
     'phone_shift_closed' => 'The counter is not open — open the counter first, then sell.',
     'wholesale_needs_customer' => 'Wholesale prices only for a named customer — pick or add the customer first (F3).',
+    'off_kept' => 'No internet — the bill is kept on this computer (:n waiting). It goes by itself when the internet is back. Start the next customer.',
+    'off_no_files' => 'No internet, and this bill has photos (trade-in/prescription) — a bill with photos cannot be kept. Press pay again when the internet is back.',
+    'off_no_room' => 'No internet, and no room to keep the bill on this computer — do not clear it; press pay again when the internet is back.',
+    'off_waiting' => ':n bill(s) waiting for the internet',
+    'off_failed' => ':n refused',
+    'off_failed_one' => 'The :time bill (৳:total) was refused: :why — redone by hand? OK to delete.',
+    'off_session' => 'sign in again',
 ];

@@ -13,6 +13,7 @@ import { nearest } from './fuzzy.js'
 import { kickDrawer, readWeight, weighOnce } from './pos-devices.js'
 import { cartState, emitCart, paidOnPage, paidState } from './pos-display.js'
 import { cashChange, cashPartFor, doneWithChange } from './pos-change.js'
+import { counts, dropBill, freshKey, queueBill, reachable, readQueue, sendQueue } from './pos-offline.js'
 
 
 const FAV = '\u0000fav';
@@ -565,6 +566,12 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             showNet();
             window.addEventListener('online', showNet);
             window.addEventListener('offline', showNet);
+
+            // ⭐ অপেক্ষার বিল — নেট ফিরলেই, আর ৩০ সেকেন্ড পরপর পাঠানো ([[pos-offline.js]])
+            this.paintOffline();
+            window.addEventListener('online', () => this.sendOffline());
+            setInterval(() => this.sendOffline(), 30000);
+            this.sendOffline();
 
             // ⭐ কাউন্টার সারাদিন খোলা থাকে — ৫ মিনিট পরপর সার্ভারকে "আছি" বলে, যাতে সেশন (১২০ মিনিট) ফুরিয়ে নতুন গ্রাহক বা
             //   বিল জমায় ৪১৯ না আসে; সাথে নতুন CSRF চাবিটা সব ফর্মে বসে (মালিকের ছবি, ১৭ ডিসেম্বর ২০২৬: "গ্রাহক বানানো গেল না")
@@ -4138,7 +4145,117 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             // ⭐ পাঠানোর ঠিক আগে কার্টের ছবি — সার্ভার ফেরালে ফেরত পাতায় কার্ট ফেরে ([[saveCartBack]])
             const key = document.querySelector('#pos-billform [name=idempotency_key]');
             saveCartBack(this, key ? key.value : '');
-            this.$nextTick(() => this.$refs.checkout?.form?.requestSubmit(this.$refs.checkout));
+            // ⭐ নেট না থাকলে বিল এই কম্পিউটারে, কাউন্টার খালি পরের ক্রেতার জন্য; নেট ফিরলে নিজে যায় ([[pos-offline.js]], গভীর অডিট ২১ ডিসেম্বর ২০২৬)
+            this.$nextTick(async () => {
+                const btn = this.$refs.checkout;
+                const form = btn?.form;
+                if (! form) return;
+                if (urls.alive && ! (await reachable(urls.alive, { ms: 2500 }))) {
+                    this.keepOffline(form);
+
+                    return;
+                }
+                form.requestSubmit(btn);
+            });
+        },
+
+        /** নেট নেই — বিলটা রাখা, নতুন চাবি, কাউন্টার খালি */
+        keepOffline(form) {
+            const r = queueBill(globalThis.localStorage, form, { total: this.total, lines: this.lines.length });
+            if (r.hasFiles) {
+                window.alert(texts.offNoFiles || '');
+
+                return;
+            }
+            if (! r.saved) {
+                window.alert(texts.offNoRoom || '');
+
+                return;
+            }
+            freshKey(form);
+            this.resetBill();
+            this.paintOffline();
+            window.alert((texts.offKept || '').replace(':n', String(counts(globalThis.localStorage).waiting)));
+        },
+
+        /** নেট ফিরলে অপেক্ষার বিল পাঠানো — একবারে একটাই চলে */
+        async sendOffline() {
+            if (this.offSending || counts(globalThis.localStorage).waiting === 0) return;
+            this.offSending = true;
+            try {
+                if (urls.alive && ! (await reachable(urls.alive, { ms: 2500 }))) return;
+                const csrf = urls.csrf || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                const res = await sendQueue(globalThis.localStorage, { csrf });
+                this.offStopped = res.stopped || '';
+            } finally {
+                this.offSending = false;
+                this.paintOffline();
+            }
+        },
+
+        offSending: false,
+        offStopped: '',
+
+        /** উপরের পট্টিতে "অপেক্ষায় N · ফেরানো M" — চাপলে ফেরানো বিলের কারণ, হাতে মোছা */
+        paintOffline() {
+            const net = document.querySelector('[data-pos-net]');
+            if (! net) return;
+            let badge = document.querySelector('[data-pos-offq]');
+            const c = counts(globalThis.localStorage);
+            if (c.waiting === 0 && c.failed === 0) {
+                badge?.remove();
+
+                return;
+            }
+            if (! badge) {
+                badge = document.createElement('button');
+                badge.type = 'button';
+                badge.className = 'pos-top-chip is-offq';
+                badge.setAttribute('data-pos-offq', '');
+                badge.addEventListener('click', () => this.showOffline());
+                net.insertAdjacentElement('afterend', badge);
+            }
+            let label = (texts.offWaiting || '').replace(':n', String(c.waiting));
+            if (c.failed > 0) label += ' · ' + (texts.offFailed || '').replace(':n', String(c.failed));
+            if (this.offStopped === 'session') label += ' · ' + (texts.offSession || '');
+            badge.textContent = label;
+        },
+
+        /** ফেরানো বিলগুলো — কারণসহ; প্রতিটা দেখে মোছা */
+        showOffline() {
+            const store = globalThis.localStorage;
+            const failed = readQueue(store).filter((b) => b.state === 'failed');
+            if (failed.length === 0) {
+                this.sendOffline();
+
+                return;
+            }
+            for (const b of failed) {
+                const at = new Date(b.at);
+                const when = String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0');
+                const msg = (texts.offFailedOne || '').replace(':time', when).replace(':total', taka(Number(b.total) || 0)).replace(':why', b.error || '—');
+                if (window.confirm(msg)) dropBill(store, b.key);
+            }
+            this.paintOffline();
+        },
+
+        /** বিল খালি — "সব মুছুন"-এর একই কাজ, প্রশ্ন ছাড়া (রাখা বা পাঠানো বিলের পরে) */
+        resetBill() {
+            this.lines = [];
+            this.paid = '';
+            this.billDiscInput = '';
+            this.chargeInput = '';
+            this.chargeNote = '';
+            this.useTender('cash');
+            this.cbReset();
+            this.rxReset();
+            this.rxDoctorId = '';
+            this.billSource = 'walkin';
+            this.fulfil = 'pickup';
+            this.deliverTo = '';
+            this.deliverPhone = '';
+            this.creditDue = '';
+            this.clearGift();
         },
 
         /** Esc — আগে খোঁজার লেখা, তারপর খোলা প্যানেল, শেষে (জিজ্ঞেস করে) পুরো বিল */
@@ -4208,21 +4325,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         /** ⭐ "সব মুছুন" — বারকোডের ডানের বোতাম আর Esc একই কাজ: জিজ্ঞেস করে পুরো বিল খালি (মালিক, ১৮ ডিসেম্বর ২০২৬) */
         clearAll() {
             if (this.lines.length > 0 && window.confirm(texts.cancelBill || '?')) {
-                this.lines = [];
-                this.paid = '';
-                this.billDiscInput = '';
-                this.chargeInput = '';
-                this.chargeNote = '';
-                this.useTender('cash');
-                this.cbReset();
-                this.rxReset();
-                this.rxDoctorId = '';
-                this.billSource = 'walkin';
-                this.fulfil = 'pickup';
-                this.deliverTo = '';
-                this.deliverPhone = '';
-                this.creditDue = '';
-                this.clearGift();
+                this.resetBill();
             }
         },
 
