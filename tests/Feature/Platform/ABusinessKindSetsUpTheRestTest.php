@@ -172,6 +172,20 @@ final class ABusinessKindSetsUpTheRestTest extends TestCase
         $this->assertSame(3, (int) $company->fresh()->max_users, '⛔ the kind overrode the number the platform set');
     }
 
+    /**
+     * ⛔ রেস্টুরেন্টের বিল যায় POS কাউন্টারে — কাউন্টার Sales-এর; Sales বন্ধ হলে বিল "কাউন্টারে অপেক্ষায়" থাকত অথচ কাউন্টার 404
+     * (গভীর অডিট, ২১ ডিসেম্বর ২০২৬)। Sales চালু, কেবল তার মেনু লুকানো।
+     */
+    public function test_a_restaurant_keeps_the_counter_its_table_bills_go_to(): void
+    {
+        $company = $this->open('Spice Garden', 'restaurant');
+
+        $this->assertTrue($this->setting($company, 'sales.enabled'), 'a table bill would wait for a counter that does not open');
+        $this->assertTrue($this->setting($company, 'pos.enabled'));
+        $this->assertTrue($this->setting($company, 'restaurant.enabled'));
+        $this->assertTrue($this->setting($company, 'sales.menu_hidden'), 'the Sales menus stay out of a restaurant\'s way');
+    }
+
     public function test_full_access_switches_every_module_on(): void
     {
         $company = $this->open('Bismillah Pharmacy', 'pharmacy');

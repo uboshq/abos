@@ -43,7 +43,14 @@
                                     </form>
                                 @elseif ($canManage)
                                     <p class="text-xs text-(--color-ink-muted)">{{ $t->seats }} · {{ __('restaurant::tables.shape_'.$t->shape) }}</p>
-                                    <x-ui.button :href="route('restaurant.order.index')">{{ __('restaurant::service.open_table') }}</x-ui.button>
+                                    {{-- ⭐ এক চাপে এই টেবিলেরই অর্ডার খোলে, সোজা পদ যোগের পাতায় — আগে খালি ফর্মে যেত, টেবিল আবার বাছতে হত
+                                         (গভীর অডিট, ২১ ডিসেম্বর ২০২৬) --}}
+                                    <form method="POST" action="{{ route('restaurant.order.store') }}" class="mt-1" data-service-open="{{ $t->code }}">
+                                        @csrf
+                                        <input type="hidden" name="kind" value="dine_in">
+                                        <input type="hidden" name="table_id" value="{{ $t->id }}">
+                                        <x-ui.button type="submit">{{ __('restaurant::service.open_table') }}</x-ui.button>
+                                    </form>
                                 @endif
                             </div>
                         @endforeach

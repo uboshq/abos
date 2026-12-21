@@ -39,7 +39,7 @@
                 <h2 class="font-semibold sm:col-span-4">{{ __('restaurant::orders.new') }}</h2>
                 <x-ui.select name="kind" :label="__('restaurant::orders.kind')" :selected="old('kind', 'dine_in')"
                     :options="collect(\App\Modules\Restaurant\Models\RestOrder::KINDS)->mapWithKeys(fn ($k) => [$k => __('restaurant::orders.kind_'.$k)])->all()" />
-                <x-ui.select name="table_id" :label="__('restaurant::orders.table')" :selected="old('table_id')" placeholder="—"
+                <x-ui.select name="table_id" :label="__('restaurant::orders.table')" :selected="old('table_id', request('table'))" placeholder="—"
                     :options="$freeTables->mapWithKeys(fn ($t) => [$t->id => $t->label().' ('.$t->seats.')'])->all()" />
                 <x-ui.field name="covers" type="number" min="1" max="99" numeric :value="old('covers', 2)" :label="__('restaurant::orders.covers')" />
                 <x-ui.select name="menu_card_id" :label="__('restaurant::orders.card')" :selected="old('menu_card_id')" :placeholder="__('restaurant::orders.card_now')"

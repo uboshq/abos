@@ -56,9 +56,11 @@ return [
         'cosmetics' => ['family' => 'shop', 'modules' => $shop, 'pos' => ['cosmetics'], 'seats' => 5, 'roles' => $shopRoles,
             'settings' => ['inventory.lots_always' => false, 'inventory.batch_enabled' => true]],
 
-        'restaurant' => ['family' => 'shop', 'modules' => ['restaurant', ...array_values(array_diff($shop, ['sales', 'promotion']))], 'pos' => ['restaurant'],
+        // ⛔ 'sales' থাকে — POS কাউন্টার Sales-এর; বাদ দিলে টেবিলের বিল "কাউন্টারে অপেক্ষায়" থাকত, অথচ কাউন্টারই খোলে না (404),
+        //   টাকা নেওয়ার কোনো জায়গা নেই (গভীর অডিট, ২১ ডিসেম্বর ২০২৬, ডেমো DEMOREST)। Sales-এর মেনু লুকানো থাকে (`sales.menu_hidden`, MRG-র মতো)।
+        'restaurant' => ['family' => 'shop', 'modules' => ['restaurant', ...array_values(array_diff($shop, ['promotion']))], 'pos' => ['restaurant'],
             'seats' => 8, 'roles' => ['Manager', 'Counter', 'Waiter', 'Kitchen', 'Warehouse', 'Accountant'],
-            'settings' => ['inventory.lots_always' => false]],
+            'settings' => ['inventory.lots_always' => false, 'sales.menu_hidden' => true, 'sales.screen_pos' => true]],
 
         'salon' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 6, 'roles' => $beautyRoles, 'settings' => $beautySettings],
 
