@@ -34,6 +34,33 @@ final class TheExpiredLotIsNotForSaleAnywhereTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * ⭐ লট-ধরা পণ্যের লট-ছাড়া মাল বেচা যায় না (লট-বাছাই নেয় না) — তাই "পাওয়া যায়"-তেও নেই; লট-ছাড়া পণ্যের মাল আগের মতোই
+     *   (গভীর অডিট, ২১ ডিসেম্বর ২০২৬: কাউন্টার যোগ করতে দিত, পরিশোধে আটকাত)।
+     */
+    public function test_lotless_stock_of_a_lotted_product_is_not_for_sale(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        CompanyContext::set($company->id, $company->defaultBranch()?->id);
+        $warehouse = Warehouse::query()->create(['branch_id' => $company->defaultBranch()->id, 'code' => 'NL-W', 'name_en' => 'No-lot store', 'is_active' => true]);
+        $unit = Unit::query()->where('code', 'PCS')->firstOrFail()->id;
+        $lotted = Product::query()->create(['code' => 'NL-L', 'name_en' => 'Lotted', 'unit_id' => $unit, 'is_active' => true, 'track_batch' => true]);
+        $plain = Product::query()->create(['code' => 'NL-P', 'name_en' => 'Plain', 'unit_id' => $unit, 'is_active' => true, 'track_batch' => false]);
+        $good = Batch::query()->create(['company_id' => $company->id, 'product_id' => $lotted->id, 'batch_no' => 'NL-1', 'expiry_date' => now()->addMonth()->toDateString()]);
+        $n = 0;
+        foreach ([[$lotted, $good, '3'], [$lotted, null, '1200'], [$plain, null, '8']] as [$p, $b, $qty]) {
+            StockMovement::query()->create(['company_id' => $company->id, 'branch_id' => $warehouse->branch_id, 'product_id' => $p->id,
+                'warehouse_id' => $warehouse->id, 'batch_id' => $b?->id, 'trx_date' => now()->toDateString(),
+                'source_type' => 'test.nolot', 'source_id' => ++$n, 'floor_change' => $qty]);
+        }
+
+        $stock = app(StockService::class);
+        $this->assertSame(0, bccomp((string) $stock->statesFor($lotted, $warehouse)['available'], '3', 4), '⛔ লট-ছাড়া ১২০০ "পাওয়া যায়"-তে গোনা হলো।');
+        $this->assertSame(0, bccomp((string) $stock->statesFor($plain, $warehouse)['available'], '8', 4), '⛔ লট-ছাড়া পণ্যের মাল হারাল।');
+        $this->assertSame(0, bccomp((string) $stock->statesFor($lotted, $warehouse)['floor'], '1203', 4), 'ⓘ তাকের মাল নিজে নড়ে না।');
+    }
+
     public function test_an_expired_lot_leaves_available_everywhere_and_nothing_else_moves(): void
     {
         $this->seed(DemoSeeder::class);

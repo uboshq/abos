@@ -865,8 +865,13 @@ final class StockService
     {
         $day = now()->toDateString();
 
+        /*
+         * ⛔ লট-ধরা পণ্যের লট-ছাড়া মাল — লট-বাছাই ([[BatchAllocator]]) সেটা নেয় না, তাই বিক্রয়যোগ্যও নয় (গভীর অডিট, ২১ ডিসেম্বর ২০২৬:
+         *   কাউন্টারের তালিকা "১২০০" দেখাত, বিলে যোগ হত, শেষে "বেচা যাবে না")। ⓘ মেয়াদ পেরোনো লটের মতোই বাদ — তাক − আটকানো।
+         */
         return "{$prefix}floor_change - {$prefix}reserved_change - {$prefix}hold_change"
             ." - CASE WHEN {$prefix}batch_id IN (select eb.id from inv_batches eb where eb.expiry_date < '{$day}')"
+            ." OR ({$prefix}batch_id IS NULL AND {$prefix}product_id IN (select bp.id from inv_products bp where bp.track_batch = 1))"
             ." THEN {$prefix}floor_change - {$prefix}hold_change ELSE 0 END";
     }
 
