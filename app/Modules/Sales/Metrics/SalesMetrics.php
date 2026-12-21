@@ -487,10 +487,29 @@ final class SalesMetrics implements ProvidesMetrics
      */
     private static function exVat(\Illuminate\Database\Eloquent\Builder $query, string $table): array
     {
-        $row = $query->selectRaw('COALESCE(SUM('.self::netSql($table).'), 0) as ex_vat, COALESCE(SUM('.$table.'.tax), 0) as vat')
-            ->toBase()->first();
+        return self::once('exvat:'.$table, $query, function () use ($query, $table): array {
+            $row = $query->selectRaw('COALESCE(SUM('.self::netSql($table).'), 0) as ex_vat, COALESCE(SUM('.$table.'.tax), 0) as vat')
+                ->toBase()->first();
 
-        return [bcadd((string) ($row->ex_vat ?? '0'), '0', 4), bcadd((string) ($row->vat ?? '0'), '0', 4)];
+            return [bcadd((string) ($row->ex_vat ?? '0'), '0', 4), bcadd((string) ($row->vat ?? '0'), '0', 4)];
+        });
+    }
+
+    /**
+     * ⭐ একই পাতায় একই যোগফল একবার (গভীর অডিট, ২১ ডিসেম্বর ২০২৬: হোম একই দিনের বিক্রি/আদায় ৯–২৬ বার আলাদা করে গুনত)।
+     * ⓘ চাবি কোয়েরির নিজের SQL আর মান — কোম্পানি, শাখা, বিক্রয়কর্মীর ডিলার, হোমের ছাঁকনি সব তার ভিতরে, তাই অন্য দেয়ালের
+     *   উত্তর কখনো ফেরে না; কেবল পড়ার পাতায় ([[ReadWindow::remember()]]), লেখা হলেই ভুলে যায়।
+     *
+     * @template T
+     *
+     * @param  \Closure(): T  $load
+     * @return T
+     */
+    private static function once(string $what, \Illuminate\Database\Eloquent\Builder $query, \Closure $load): mixed
+    {
+        $key = 'sales.metrics:'.$what.':'.$query->toSql().':'.json_encode($query->getBindings());
+
+        return app(\App\Core\Services\ReadWindow::class)->remember($key, $load);
     }
 
     private static function netSql(string $table): string
@@ -564,19 +583,17 @@ final class SalesMetrics implements ProvidesMetrics
      */
     public static function collectionTotal(string $from, string $to): string
     {
-        $byCollection = (string) (Collection::query()
-            ->posted()
-            ->whereBetween('trx_date', [$from, $to])
-            ->sum('amount') ?: '0');
+        $collections = Collection::query()->posted()->whereBetween('trx_date', [$from, $to]);
+        $byCollection = self::once('sum', $collections, fn () => (string) ($collections->sum('amount') ?: '0'));
 
-        $byVoucher = (string) (Voucher::query()
+        $vouchers = Voucher::query()
             ->where('type', Voucher::RECEIPT)
             ->where('party_type', 'customer')
             // ⭐ বিক্রয়কর্মী কেবল নিজের ডিলারের রসিদ গোনেন (⛔১৬, ২ অক্টোবর ২০২৬)
             ->tap(fn ($q) => app(DealerScope::class)->restrict($q, 'party_id'))
             ->posted()
-            ->whereBetween('trx_date', [$from, $to])
-            ->sum('amount') ?: '0');
+            ->whereBetween('trx_date', [$from, $to]);
+        $byVoucher = self::once('sum', $vouchers, fn () => (string) ($vouchers->sum('amount') ?: '0'));
 
         return Money::of(bcadd($byCollection, $byVoucher, 4));
     }
