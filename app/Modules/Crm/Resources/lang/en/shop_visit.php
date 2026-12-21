@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 /* Shop visit — the field survey that replaced the paper form ([[ShopVisits]], 21 Dec 2026) */
 return [
+    'doc' => 'Shop visit',
     'title' => 'Shop visits',
     'title_note' => 'Field survey of shops — every visit is a lead, the next visit lands in the to-do list',
     'new' => 'New visit',
