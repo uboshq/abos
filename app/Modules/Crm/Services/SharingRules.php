@@ -64,8 +64,8 @@ final class SharingRules
     public function widen(Builder $query, User $user): void
     {
         foreach ($this->applying($user) as $rule) {
-            $query->orWhere(fn (Builder $q) => $q->whereIn('salesperson_user_id', $rule['owners'])
-                ->whereIn('customer_id', $this->customersIn($rule['branch'])));
+            $query->orWhere(fn (Builder $q) => $q->whereIn($q->getModel()->getTable().'.salesperson_user_id', $rule['owners'])
+                ->whereIn($q->getModel()->getTable().'.customer_id', $this->customersIn($rule['branch'])));
         }
     }
 

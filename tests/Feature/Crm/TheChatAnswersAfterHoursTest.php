@@ -79,7 +79,7 @@ final class TheChatAnswersAfterHoursTest extends TestCase
         $this->assertSame(__('crm::chat.bot_ask_phone'), $said[2]);
 
         $chat->send($widget, $fresh, 'call me 01711-234567', null, CarbonImmutable::parse('2026-12-20 23:05'));
-        $conversation = Conversation::query()->withoutGlobalScopes()->where('address', 'like', '%'.$fresh)->firstOrFail();
+        $conversation = Conversation::query()->withoutGlobalScopes()->where('address', LiveChat::addressOf((int) $widget->id, $fresh))->firstOrFail(); // ⓘ ঠিকানায় চাবির sha256, কাঁচা চাবি নয় (21 Dec)
         $this->assertSame(1, ConversationMessage::query()->withoutGlobalScopes()->where('conversation_id', $conversation->id)->where('direction', 'note')->where('body', 'like', '%01711234567%')->count());
         $this->assertSame(1, collect($this->botSaid($widget, $fresh))->filter(fn ($b) => $b === __('crm::chat.bot_ask_phone'))->count());
         $this->assertStringNotContainsString('01711234567', implode(' ', $this->botSaid($widget, $fresh)));
@@ -95,7 +95,7 @@ final class TheChatAnswersAfterHoursTest extends TestCase
         $chat->send($widget, $key, 'I want to talk to a human', null, CarbonImmutable::parse('2026-12-21 11:00'));
         $this->assertSame([__('crm::chat.bot_handoff')], $this->botSaid($widget, $key));
 
-        $conversation = Conversation::query()->withoutGlobalScopes()->where('address', 'like', '%'.$key)->firstOrFail();
+        $conversation = Conversation::query()->withoutGlobalScopes()->where('address', LiveChat::addressOf((int) $widget->id, $key))->firstOrFail(); // ⓘ ঠিকানায় চাবির sha256, কাঁচা চাবি নয় (21 Dec)
         $conversation->forceFill(['first_human_at' => now()])->save();
         $chat->send($widget, $key, 'human again please', null, CarbonImmutable::parse('2026-12-21 11:01'));
         $this->assertCount(1, $this->botSaid($widget, $key));

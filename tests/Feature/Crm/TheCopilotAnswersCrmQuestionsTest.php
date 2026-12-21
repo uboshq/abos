@@ -14,6 +14,7 @@ use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\HasBranchCustomers;
 use Tests\TestCase;
 
 /**
@@ -25,6 +26,7 @@ use Tests\TestCase;
 final class TheCopilotAnswersCrmQuestionsTest extends TestCase
 {
     use RefreshDatabase;
+    use HasBranchCustomers;
 
     private Company $company;
 
@@ -43,6 +45,12 @@ final class TheCopilotAnswersCrmQuestionsTest extends TestCase
         $this->actingAs($this->owner);
     }
 
+    /** ⓘ একটা কাজ কোনো লিড, গ্রাহক, সুযোগ বা কোটেশনের, আর ফোন বলে ভেতরে না বাইরে ([[Activities::schedule()]]) — শাখার গ্রাহক */
+    private function customerId(): int
+    {
+        return (int) $this->branchCustomers($this->branchId, 1)[0]->id;
+    }
+
     public function test_the_four_crm_doors_answer_from_the_users_own_walls(): void
     {
         $registry = app(ToolRegistry::class);
@@ -51,7 +59,7 @@ final class TheCopilotAnswersCrmQuestionsTest extends TestCase
         }
 
         app(Activities::class)->schedule(['kind' => 'call', 'subject' => 'Ring Karim', 'due_at' => now()->subDay()->toDateTimeString(),
-            'owner_user_id' => $this->owner->id, 'branch_id' => $this->branchId], $this->owner->id);
+            'owner_user_id' => $this->owner->id, 'branch_id' => $this->branchId, 'call_direction' => 'out', 'customer_id' => $this->customerId()], $this->owner->id);
         $day = $registry->call($this->owner, 'crm.my_day', []);
         $this->assertNotNull($day);
         $this->assertStringContainsString('Ring Karim', collect($day['rows'])->pluck('what')->implode(' '));
@@ -81,7 +89,7 @@ final class TheCopilotAnswersCrmQuestionsTest extends TestCase
 
         /* অন্যের কাজ নিজের দিনে আসে না */
         app(Activities::class)->schedule(['kind' => 'call', 'subject' => 'Owner only', 'due_at' => now()->toDateTimeString(),
-            'owner_user_id' => $this->owner->id, 'branch_id' => $this->branchId], $this->owner->id);
+            'owner_user_id' => $this->owner->id, 'branch_id' => $this->branchId, 'call_direction' => 'out', 'customer_id' => $this->customerId()], $this->owner->id);
         $this->actingAs($clerk);
         $this->assertStringNotContainsString('Owner only', collect($registry->call($clerk, 'crm.my_day', [])['rows'])->pluck('what')->implode(' '));
     }

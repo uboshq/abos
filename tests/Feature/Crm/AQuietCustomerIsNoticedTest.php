@@ -16,6 +16,7 @@ use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\HasBranchCustomers;
 use Tests\TestCase;
 
 /**
@@ -27,6 +28,7 @@ use Tests\TestCase;
 final class AQuietCustomerIsNoticedTest extends TestCase
 {
     use RefreshDatabase;
+    use HasBranchCustomers;
 
     private Company $company;
 
@@ -38,6 +40,7 @@ final class AQuietCustomerIsNoticedTest extends TestCase
         $this->seed(DemoSeeder::class);
         $this->company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);
+        $this->homeTheDemoCustomers($this->company->id, (int) $this->company->defaultBranch()?->id);
         $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         Permission::findOrCreate('crm.health.view', 'web');
         $this->owner->givePermissionTo('crm.health.view');

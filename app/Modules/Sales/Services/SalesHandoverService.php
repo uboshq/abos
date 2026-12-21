@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Services;
 
 use App\Core\Contracts\SalesHandover;
+use App\Core\Services\DataScope;
 use App\Models\User;
+use App\Models\UserDataScope;
+use App\Modules\Customer\Models\Customer;
 use App\Modules\Sales\Models\Lead;
 use App\Modules\Sales\Models\Opportunity;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,6 +26,7 @@ final class SalesHandoverService implements SalesHandover
     public function __construct(
         private readonly LeadService $leads,
         private readonly OpportunityService $deals,
+        private readonly DataScope $scope,
     ) {}
 
     public function openOf(User $actor, int $userId): ?array
@@ -48,8 +52,12 @@ final class SalesHandoverService implements SalesHandover
             $moved = ['leads' => [], 'deals' => [], 'skipped' => 0];
             if ($leads) {
                 foreach ($this->openLeads($actor, $fromUserId)->lockForUpdate()->get() as $lead) {
-                    /* ⛔ নতুন মালিক নিজে দেখতে না পেলে সরে না (Service Mgt-এর রিভিউ) */
-                    if (! $this->leads->visibleTo($to)->whereKey($lead->id)->exists()) {
+                    /*
+                     * ⛔ নতুন মালিক নিজে দেখতে না পেলে সরে না (Service Mgt-এর রিভিউ) — দেখা মানে **শাখার নাগাল**।
+                     * ⓘ আগে visibleTo($to) সরানোর আগে জিজ্ঞেস করত: ব্যবস্থাপনার চাবি ছাড়া মানুষের কাছে তার মানে "লিডটা কি এখনই তাঁর",
+                     *   যা কখনো সত্যি নয় — সাধারণ বিক্রয়কর্মীকে কিছুই দেওয়া যেত না, সবই "থেকে গেল" (rt21v2, 21 Dec 2026)।
+                     */
+                    if (! $this->scope->allows($to, UserDataScope::BRANCH, $lead->branch_id !== null ? (int) $lead->branch_id : null)) {
                         $moved['skipped']++;
 
                         continue;
@@ -60,7 +68,10 @@ final class SalesHandoverService implements SalesHandover
             }
             if ($deals) {
                 foreach ($this->openDeals($actor, $fromUserId)->lockForUpdate()->get() as $deal) {
-                    if (! $this->deals->visibleTo($to)->whereKey($deal->id)->exists()) {
+                    /* ⓘ সুযোগের নিজের শাখা নেই — গ্রাহকের শাখা ধরে (সকালের পাতা আর আজকের কাজের একই নিয়ম) */
+                    $branch = $deal->customer_id === null ? null
+                        : Customer::query()->withoutGlobalScopes()->whereKey((int) $deal->customer_id)->value('branch_id');
+                    if (! $this->scope->allows($to, UserDataScope::BRANCH, $branch !== null ? (int) $branch : null)) {
                         $moved['skipped']++;
 
                         continue;
