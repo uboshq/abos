@@ -83,6 +83,7 @@ final class ATeamSharesItsDealsInsideItsBranchTest extends TestCase
 
     private function deal(string $no, int $branchId): Opportunity
     {
+        app(\App\Modules\Sales\Services\OpportunityService::class)->ensureStages(); // ⓘ ধাপগুলো অলসভাবে বসে — ডেমো বীজে নেই (rt21v2)
         $customer = Customer::query()->withoutGlobalScopes()->where('company_id', $this->company->id)->where('branch_id', $branchId)->orderBy('id')->first()
             ?? tap(Customer::query()->withoutGlobalScopes()->where('company_id', $this->company->id)->orderBy('id')->firstOrFail()
                 ->replicate(['public_id'])->forceFill(['branch_id' => $branchId, 'code' => 'SH-'.$branchId]))->save();
@@ -123,6 +124,8 @@ final class ATeamSharesItsDealsInsideItsBranchTest extends TestCase
         $this->deal('SH-1', $this->branch);
         app(SharingRules::class)->save($this->company->id, $this->branch, $this->teamA->id, $this->teamB->id, 'view');
         $this->viewer->forceFill(['view_all_branches' => false, 'current_branch_id' => $this->other])->save();
+        // ⓘ অনুরোধে প্রসঙ্গের শাখা মানুষের বাছা শাখাই — DataScope প্রসঙ্গটা আগে পড়ে (crmr3: প্রসঙ্গ আগের শাখায় থেকে নিয়মটা জাগিয়ে রাখছিল)
+        CompanyContext::set($this->company->id, $this->other);
 
         $this->assertSame([], $this->seenBy($this->viewer->fresh()));
     }

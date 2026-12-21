@@ -51,7 +51,7 @@ final class ALeadFileComesInCheckedWithItsBadRowsBackTest extends TestCase
 
     public function test_the_preview_hands_back_a_file_of_bad_rows_once(): void
     {
-        $this->post(route('system_admin.import.check'), ['kind' => 'lead', 'file' => $this->file()])->assertSessionHasNoErrors();
+        $this->post(route('system_admin.import.check'), ['kind' => 'lead', 'file' => $this->file()])->assertRedirect()->assertSessionHasNoErrors();
         $token = session('import_error_file');
         $this->assertIsString($token);
         $this->assertSame(0, Lead::query()->whereIn('name', ['Nadia Traders', 'Twin One'])->count(), 'a preview saves nothing');
@@ -71,7 +71,7 @@ final class ALeadFileComesInCheckedWithItsBadRowsBackTest extends TestCase
 
     public function test_another_session_cannot_take_the_file(): void
     {
-        $this->post(route('system_admin.import.check'), ['kind' => 'lead', 'file' => $this->file()]);
+        $this->post(route('system_admin.import.check'), ['kind' => 'lead', 'file' => $this->file()])->assertRedirect();
         $token = session('import_error_file');
         $this->flushSession();
 
@@ -84,7 +84,7 @@ final class ALeadFileComesInCheckedWithItsBadRowsBackTest extends TestCase
         $rule = AssignmentRule::query()->create(['name' => 'Imported', 'source' => 'other', 'method' => 'round_robin', 'sort_order' => 0]);
         AssignmentMember::query()->create(['rule_id' => $rule->id, 'user_id' => $seller->id, 'sort_order' => 0]);
 
-        $this->post(route('system_admin.import.store'), ['kind' => 'lead', 'file' => $this->file()])->assertSessionHasNoErrors();
+        $this->post(route('system_admin.import.store'), ['kind' => 'lead', 'file' => $this->file()])->assertRedirect()->assertSessionHasNoErrors();
 
         $nadia = Lead::query()->where('name', 'Nadia Traders')->firstOrFail();
         $this->assertSame((int) $seller->id, (int) $nadia->owner_user_id);

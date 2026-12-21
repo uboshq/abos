@@ -15,6 +15,7 @@ use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\TakesKeysAway;
 use Tests\TestCase;
 
 /**
@@ -26,6 +27,7 @@ use Tests\TestCase;
 final class ACrmListLeavesOnlyWithItsKeyTest extends TestCase
 {
     use RefreshDatabase;
+    use TakesKeysAway;
 
     private Company $company;
 
@@ -41,7 +43,7 @@ final class ACrmListLeavesOnlyWithItsKeyTest extends TestCase
         foreach ([CrmExportRules::PERMISSION, 'crm.export.log'] as $key) {
             Permission::findOrCreate($key, 'web');
         }
-        $this->owner->revokePermissionTo([CrmExportRules::PERMISSION, 'crm.export.log']);
+        $this->owner = $this->takeKeys($this->owner, [CrmExportRules::PERMISSION, 'crm.export.log']);
         $this->keys();
     }
 

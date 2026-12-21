@@ -18,6 +18,7 @@ use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\HasBranchCustomers;
 use Tests\TestCase;
 
 /**
@@ -30,6 +31,7 @@ use Tests\TestCase;
 final class ACompanyKeepsItsOwnKindOfRecordTest extends TestCase
 {
     use RefreshDatabase;
+    use HasBranchCustomers;
 
     private Company $company;
 
@@ -44,6 +46,7 @@ final class ACompanyKeepsItsOwnKindOfRecordTest extends TestCase
         $this->company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         $this->branchId = (int) $this->company->defaultBranch()?->id;
         CompanyContext::set($this->company->id, $this->branchId);
+        $this->homeTheDemoCustomers($this->company->id, $this->branchId);
         $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         /* ⓘ CRM চতুর্থ ফাঁক ৩০ — CRM-এর তালিকা নামাতে সাধারণ চাবির ওপরে crm.export ([[CrmExportRules]]) */
         \Spatie\Permission\Models\Permission::findOrCreate('crm.export', 'web');

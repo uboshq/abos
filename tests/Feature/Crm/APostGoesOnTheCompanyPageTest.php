@@ -102,7 +102,9 @@ final class APostGoesOnTheCompanyPageTest extends TestCase
 
         /* একবারই */
         $this->assertSame(0, app(SocialPosts::class)->publishDue($this->company->id));
-        Http::assertSentCount(2);
+        // ⓘ দ্বিতীয় Http::fake() আগের যাচাইয়ের ডাকটা খাতা থেকে মুছে দেয় (Laravel 12: recorded = []) — তাই গোনা কেবল feed-এর: একটাই
+        Http::assertSentCount(1);
+        Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/1234567890/feed'));
     }
 
     public function test_nothing_leaves_without_a_checked_page_or_before_its_time(): void

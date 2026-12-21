@@ -96,6 +96,8 @@ final class ARecordKeepsTheCompanysOwnRulesTest extends TestCase
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         $this->actingAs($this->owner->fresh());
 
+        /* ⓘ ডিপোর ডেমোতে কাউন্টার বন্ধ — বন্ধ পর্দা ৪০৪ (rt21v2); কাউন্টারের নিয়ম মাপতে কাউন্টার চালু */
+        app(\App\Core\Services\SettingsService::class)->set('sales.screen_pos', true);
         $this->postJson(route('sales.pos.customer.store'), ['phone' => '01712-990011', 'name' => 'Counter No Email'])->assertCreated();
         $this->assertDatabaseHas('customers', ['name_en' => 'Counter No Email']);
 

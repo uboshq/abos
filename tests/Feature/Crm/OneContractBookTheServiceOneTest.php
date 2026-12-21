@@ -39,6 +39,8 @@ final class OneContractBookTheServiceOneTest extends TestCase
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         $this->customer = Customer::query()->orderBy('id')->firstOrFail();
         $this->customer->forceFill(['branch_id' => $this->company->defaultBranch()?->id])->saveQuietly();
+        /* ⓘ Service ডিফল্টে বন্ধ (CO, ১৬ ডিসেম্বর) — খাতাটা Service-এর, তাই চালু; বন্ধের দশা প্রতিটা পরীক্ষা নিজে মাপে (rt21v2) */
+        CompanyContext::forCompany($this->company->id, fn () => app(SettingsService::class)->set('service.enabled', true));
     }
 
     public function test_the_second_book_is_gone_and_the_step_stops_when_the_old_book_still_holds_a_contract(): void

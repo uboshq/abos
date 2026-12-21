@@ -49,8 +49,14 @@ final class CrmReportsStandInTheReportCenterTest extends TestCase
     {
         $boss = User::query()->where('email', 'owner@abos.test')->firstOrFail();
 
-        $this->actingAs($boss)->get(route('reports.center'))->assertOk()
-            ->assertDontSee(route('crm.ticket.index'), false)
-            ->assertDontSee(route('crm.today.index'), false);
+        /*
+         * ⓘ কেবল রিপোর্টের তালিকা — পাতার লঞ্চার আর পাশের রেলে CRM-এর ঘরের লিংক (crm/today) থাকবেই, ওগুলো তালিকা নয়
+         *   (rt21v2: পুরো পাতায় খোঁজায় লঞ্চারের টাইল ধরা পড়ল)।
+         */
+        $page = $this->actingAs($boss)->get(route('reports.center'))->assertOk();
+        $listed = (string) json_encode([$page->viewData('map'), $page->viewData('favourites')], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $this->assertStringContainsString(route(self::REPORTS[0]), $listed, 'the list read here is the report list');
+        $this->assertStringNotContainsString(route('crm.ticket.index'), $listed);
+        $this->assertStringNotContainsString(route('crm.today.index'), $listed);
     }
 }

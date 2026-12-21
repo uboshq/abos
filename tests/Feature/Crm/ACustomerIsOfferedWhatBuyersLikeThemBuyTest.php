@@ -16,6 +16,7 @@ use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\HasBranchCustomers;
 use Tests\TestCase;
 
 /**
@@ -27,6 +28,7 @@ use Tests\TestCase;
 final class ACustomerIsOfferedWhatBuyersLikeThemBuyTest extends TestCase
 {
     use RefreshDatabase;
+    use HasBranchCustomers;
 
     private User $owner;
 
@@ -46,7 +48,9 @@ final class ACustomerIsOfferedWhatBuyersLikeThemBuyTest extends TestCase
         $this->owner->givePermissionTo(['crm.crosssell.view', 'crm.activity.manage', 'customer.view']);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         $this->actingAs($this->owner->fresh());
-        $this->ids = Customer::query()->inViewedBranch()->orderBy('id')->limit(7)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        /* ⓘ ডেমোর পাঁচ গ্রাহক কোম্পানি-জোড়া — শাখায় বসিয়ে বাকি দুজন শাখার নিজের পথে (rt21v2: শাখায় ছয়জন, তার একজন নগদ গ্রাহক) */
+        $this->homeTheDemoCustomers($company->id, (int) $company->defaultBranch()?->id);
+        $this->ids = array_map(fn (Customer $c) => (int) $c->id, $this->branchCustomers((int) $company->defaultBranch()?->id, 7));
         $this->assertCount(7, $this->ids, 'the demo needs seven customers in the branch');
     }
 

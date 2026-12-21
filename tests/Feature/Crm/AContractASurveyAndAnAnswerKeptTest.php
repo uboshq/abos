@@ -50,6 +50,8 @@ final class AContractASurveyAndAnAnswerKeptTest extends TestCase
         $this->company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        /* ⓘ Service ডিফল্টে বন্ধ (CO, ১৬ ডিসেম্বর) — চুক্তির খাতা Service-এর, তাই এখানে চালু; বন্ধের দশা নিচের পরীক্ষা নিজে মাপে */
+        CompanyContext::forCompany($this->company->id, fn () => app(\App\Core\Services\SettingsService::class)->set('service.enabled', true));
         $this->customer = Customer::query()->orderBy('id')->firstOrFail();
         if ($this->customer->branch_id === null) {
             $this->customer->forceFill(['branch_id' => $this->company->defaultBranch()?->id])->saveQuietly();

@@ -98,7 +98,8 @@ final class ACrmRowStaysInItsBranchTest extends TestCase
 
     public function test_a_person_of_another_branch_cannot_be_put_on_a_deal_and_a_far_paper_cannot_be_revoked(): void
     {
-        $rep = $this->rep(['crm.contact.view', 'crm.contact.manage', 'customer.view']);
+        /* ⓘ কাগজের চাবিসহ — চাবি না থাকলে দরজা ৪০৩ বলে, শাখার দেয়াল (৪০৪) পর্যন্ত যাওয়াই হয় না (rt21v2) */
+        $rep = $this->rep(['crm.contact.view', 'crm.contact.manage', 'customer.view', 'crm.doc.share']);
         $customer = Customer::query()->withoutGlobalScopes()->where('company_id', $this->company->id)->firstOrFail();
         $far = Contact::query()->withoutGlobalScopes()->create(['company_id' => $this->company->id, 'branch_id' => $this->other,
             'customer_id' => $customer->id, 'name' => 'Far Person']);

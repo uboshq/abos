@@ -362,7 +362,12 @@ final class Inbox
             return $id !== null ? (int) $id : null;
         }
 
-        foreach ($query->where('phone', 'like', '%'.substr($address, -10))->orderBy('id')->get(['id', 'phone']) as $customer) {
+        /*
+         * ⛔ ফোন যেমন লেখা তেমনই রাখা ("+880 1711-000111") — শেষ দশ অঙ্ক একটানা খুঁজলে ফাঁক-ড্যাশওয়ালা নম্বর কখনো মিলত না,
+         *   বার্তা গ্রাহক ছাড়াই বসত (rt21v2, 21 Dec 2026)। প্রতিটা অঙ্কের মাঝে যা খুশি থাকতে পারে; পাকা মেলানো নিচে, পুরো নম্বরে।
+         */
+        $digits = '%'.implode('%', str_split(substr($address, -10)));
+        foreach ($query->where('phone', 'like', $digits)->orderBy('id')->get(['id', 'phone']) as $customer) {
             if (ConsentRegister::phone((string) $customer->phone) === $address) {
                 return (int) $customer->id;
             }

@@ -133,8 +133,9 @@ class Opportunity extends Model implements \App\Core\Contracts\Drillable
         }
 
         /* ⭐ দলের সূত্রে দেখা — সুযোগ বা তার গ্রাহকের দলে থাকলে (CRM দ্বিতীয় ফাঁক ১০; [[DealTeams]]) */
+        /* ⛔ কলামের সাথে টেবিলের নাম — ধাপের সাথে জোড়া কোয়েরিতে খালি 'id' দুই টেবিলেই আছে (সকালের পাতা, rt21v2: "Column 'id' … is ambiguous") */
         return $query->where(function (Builder $q) use ($user) {
-            $q->where('salesperson_user_id', $user->id);
+            $q->where($q->getModel()->getTable().'.salesperson_user_id', $user->id);
             app(\App\Core\Contracts\DealTeams::class)->widen($q, $user);
         });
     }

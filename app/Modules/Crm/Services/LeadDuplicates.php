@@ -44,7 +44,8 @@ final class LeadDuplicates
         $match = function ($q, string $phoneColumn) use ($tail, $email) {
             $q->where(function ($w) use ($tail, $email, $phoneColumn) {
                 if ($tail !== null) {
-                    $w->orWhere($phoneColumn, 'like', '%'.$tail);
+                    /* ⛔ ফোন যেমন লেখা তেমনই থাকে ("+880 1811-000999") — অঙ্কের মাঝে যা খুশি; পাকা মেলানো same()-এ (rt21v2) */
+                    $w->orWhere($phoneColumn, 'like', '%'.implode('%', str_split($tail)));
                 }
                 if ($email !== null) {
                     $w->orWhere('email', $email);

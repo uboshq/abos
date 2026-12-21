@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
+use App\Core\Support\CompanyContext;
+use App\Models\Company;
 use App\Modules\Crm\Models\ContactConsent;
 use App\Modules\Crm\Support\ConsentChannel;
 use App\Modules\Crm\Support\ConsentSource;
@@ -43,6 +45,16 @@ final class ConsentRegister
         bool $saidByTheCustomer = false,
     ): ContactConsent {
         $branchId = $customer?->branch_id !== null ? (int) $customer->branch_id : $branchId;
+        /*
+         * ⛔ কোম্পানি-জোড়া গ্রাহক (branch_id null — ডেমোর সবাই, শাখা ছাড়া খোলা যেকোনো গ্রাহক): আগে এখানে ছুড়ত, ফলে দোকানের
+         * চেকআউটে "অফার চাই" বা সম্মতির ফাইল নামানো ভেঙে পড়ত (rt21v2, 21 Dec 2026)। কথাটা গ্রাহক-ID ধরেই খাটে
+         * ([[standing()]]), তাই সারিটা হাতের শাখায় রাখা হয় — নইলে কোম্পানির মূল শাখায়।
+         */
+        if ($branchId === null && $customer !== null) {
+            $branchId = CompanyContext::branchId()
+                ?? Company::query()->find($customer->company_id)?->defaultBranch()?->id;
+            $branchId = $branchId !== null ? (int) $branchId : null;
+        }
         if ($branchId === null) {
             throw new InvalidArgumentException('A consent belongs to one branch: give the customer or the branch.');
         }

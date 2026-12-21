@@ -70,7 +70,7 @@ final class TheDeskOpensOnScreenTest extends TestCase
         $this->assertSame('resolved', $ticket->fresh()->status);
         $this->assertSame(5, $ticket->fresh()->csat_score);
 
-        $this->post(route('crm.ticket.assign', $ticket->id), ['assignee_user_id' => $this->owner->id])->assertSessionHasNoErrors();
+        $this->post(route('crm.ticket.assign', $ticket->id), ['assignee_user_id' => $this->owner->id])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame((int) $this->owner->id, (int) $ticket->fresh()->assignee_user_id);
 
         /* ⛔ বাছাইয়ের তালিকার বাইরের মানুষ নয় */

@@ -19,6 +19,11 @@ final class CrmPanels implements ContributesPanels
     {
         // ⛔ CRM-এর পাতাগুলো কেবল কর্মীর — গ্রাহকের পোর্টালে লগইন করা মানুষটি Customer, User নয়; তাঁর `can()` নেই, পোর্টালের হোম 500 দিত
         //   (Mac dl1, ২০ ডিসেম্বর ২০২৬: ThePortalHomeReadEveryBillAsZeroTest)
+        //   ⓘ একটাই ব্যতিক্রম — পোর্টালের প্রথম পাতার "আমার অভিযোগ" লিংক ঠিক ওই গ্রাহকের জন্যই; ছাঁকনির আগেই (Mac rt21v2:
+        //   ACustomerWritesAComplaintFromThePortalTest — ছাঁকনি লিংকটাও মুছে দিচ্ছিল)
+        if ($entity === 'portal_home' && $record instanceof Customer) {
+            return (int) auth('portal')->id() === (int) $record->getKey() ? [view('crm::portal.home-card')] : [];
+        }
         if (! auth()->user() instanceof \App\Models\User) {
             return [];
         }
@@ -124,10 +129,7 @@ final class CrmPanels implements ContributesPanels
         if ($entity === 'sales_lead' && $record instanceof Lead) {
             return [view('crm::lead.panel', ['lead' => $record])];
         }
-        /* ⭐ C7 — পোর্টালের প্রথম পাতায় নিজের অভিযোগের লিংক */
-        if ($entity === 'portal_home' && $record instanceof Customer) {
-            return [view('crm::portal.home-card')];
-        }
+        /* ⓘ C7-এর পোর্টাল-লিংক এখন panelsFor()-এর মাথায় — কর্মী-ছাঁকনির আগে */
         /* ⭐ গ্রাহকের পাতায় ৩৬০° টাইমলাইন — বিল, আদায়, বার্তা, মেইল, অভিযোগ… নতুন আগে ([[CustomerTimeline]]) */
         if ($entity === 'customer' && $record instanceof Customer && (auth()->user()?->can('crm.timeline.view') ?? false)) {
             return [view('crm::timeline.panel', ['entries' => app(\App\Modules\Crm\Services\CustomerTimeline::class)->for($record, null, null, 50),

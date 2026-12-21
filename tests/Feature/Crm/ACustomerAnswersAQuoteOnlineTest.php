@@ -96,14 +96,16 @@ final class ACustomerAnswersAQuoteOnlineTest extends TestCase
         $this->assertSame(SalesQuotation::SENT, $quotation->fresh()->status);
 
         $this->post(route('crm.quote.answer', $token), ['answer' => 'accept', 'name' => 'Rahim', 'agree' => '1'])->assertSessionHasNoErrors();
-        $this->assertSame(SalesQuotation::ACCEPTED, SalesQuotation::query()->withoutGlobalScopes()->findOrFail($quotation->id)->status);
+        /* ⓘ বিক্রি চালু — গৃহীত কোটেশন সাথে সাথে বিক্রয় আদেশ ([[WonDeals]], মালিক ১৬ ডিসেম্বর), তাই কোটেশন 'converted' */
+        $this->assertSame(SalesQuotation::CONVERTED, SalesQuotation::query()->withoutGlobalScopes()->findOrFail($quotation->id)->status);
         $this->assertSame(1, WonDeal::query()->withoutGlobalScopes()->where('quotation_id', $quotation->id)->count());
+        $this->assertNotNull(WonDeal::query()->withoutGlobalScopes()->where('quotation_id', $quotation->id)->value('sales_order_id'), 'the accepted quote became its order');
         $link = QuoteLink::query()->withoutGlobalScopes()->firstOrFail();
         $this->assertSame('accepted', $link->answer);
         $this->assertSame('Rahim', $link->signer_name);
 
         $this->post(route('crm.quote.answer', $token), ['answer' => 'reject', 'name' => 'Rahim', 'note' => 'changed my mind'])->assertSessionHasErrors('answer');
-        $this->assertSame(SalesQuotation::ACCEPTED, SalesQuotation::query()->withoutGlobalScopes()->findOrFail($quotation->id)->status);
+        $this->assertSame(SalesQuotation::CONVERTED, SalesQuotation::query()->withoutGlobalScopes()->findOrFail($quotation->id)->status);
         $this->get(route('crm.quote.public', $token))->assertOk()->assertSee(__('crm::quote.said_yes', ['name' => 'Rahim']));
     }
 
@@ -126,7 +128,9 @@ final class ACustomerAnswersAQuoteOnlineTest extends TestCase
         $new = $this->link($quotation);
 
         $this->get(route('crm.quote.public', $old))->assertNotFound();
-        $this->post(route('crm.quote.answer', $old), ['answer' => 'accept', 'name' => 'X', 'agree' => '1'])->assertSessionHasErrors('answer');
+        // ⓘ বাতিল লিংক দরজাতেই মরা ([[QuoteLinkDoor]], ১৯ ডিসেম্বর) — উত্তরের ফর্ম-ভুল নয়, ৪০৪; কোটেশন যেমন ছিল
+        $this->post(route('crm.quote.answer', $old), ['answer' => 'accept', 'name' => 'X', 'agree' => '1'])->assertNotFound();
+        $this->assertSame(SalesQuotation::SENT, SalesQuotation::query()->withoutGlobalScopes()->findOrFail($quotation->id)->status);
 
         $this->travel(31)->days();
         $this->get(route('crm.quote.public', $new))->assertOk()->assertSee(__('crm::quote.closed'));

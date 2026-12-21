@@ -47,14 +47,14 @@ final class ALostDealComesBackToTryAgainTest extends TestCase
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         $this->seller = User::factory()->create(['email' => 'seller@winback.test', 'is_active' => true]);
         $this->seller->companies()->attach($this->company->id, ['is_active' => true]);
-        $this->lostStage = (int) (DB::table('sal_opportunity_stages')->where('company_id', $this->company->id)->where('is_lost', true)->value('id')
-            ?? DB::table('sal_opportunity_stages')->insertGetId(['company_id' => $this->company->id, 'name_en' => 'Lost', 'probability' => 0,
-                'sort_order' => 99, 'is_won' => false, 'is_lost' => true, 'created_at' => now(), 'updated_at' => now()]));
+        app(\App\Modules\Sales\Services\OpportunityService::class)->ensureStages(); // ⓘ ধাপগুলো অলসভাবে বসে — ডেমো বীজে নেই (rt21v2)
+        $this->lostStage = (int) DB::table('sal_opportunity_stages')->where('company_id', $this->company->id)->where('is_lost', true)->value('id');
     }
 
     private function lost(string $no, string $reason, CarbonImmutable $closed, ?int $branchId = null): Opportunity
     {
-        $customer = Customer::query()->withoutGlobalScopes()->where('company_id', $this->company->id)->where('branch_id', $branchId ?? $this->branch)->orderBy('id')->first()
+        $branchId ??= $this->branch; // ⓘ ডেমোর গ্রাহক কোম্পানি-জোড়া (শাখা খালি) — নকলটা খোঁজা শাখাতেই, নইলে কোড "WB-" দুবার (crmr3)
+        $customer = Customer::query()->withoutGlobalScopes()->where('company_id', $this->company->id)->where('branch_id', $branchId)->orderBy('id')->first()
             ?? tap(Customer::query()->withoutGlobalScopes()->where('company_id', $this->company->id)->orderBy('id')->firstOrFail()
                 ->replicate(['public_id'])->forceFill(['branch_id' => $branchId, 'code' => 'WB-'.$branchId]))->save();
         $deal = Opportunity::query()->create(['document_no' => $no, 'title' => 'Deal '.$no, 'customer_id' => $customer->id,

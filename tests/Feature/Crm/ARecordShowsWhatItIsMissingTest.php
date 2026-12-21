@@ -17,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\TakesKeysAway;
 use Tests\TestCase;
 
 /**
@@ -28,6 +29,7 @@ use Tests\TestCase;
 final class ARecordShowsWhatItIsMissingTest extends TestCase
 {
     use RefreshDatabase;
+    use TakesKeysAway;
 
     private Company $company;
 
@@ -104,9 +106,7 @@ final class ARecordShowsWhatItIsMissingTest extends TestCase
         $this->get(route('crm.quality.index'))->assertOk()->assertSee('Page Lead')->assertSee('data-quality-quiet', false);
         $this->assertSame($before, DB::table('sal_leads')->max('updated_at'), 'looking changes nothing');
 
-        $this->owner->revokePermissionTo('crm.quality.view');
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
-        $this->actingAs($this->owner->fresh());
+        $this->owner = $this->takeKeys($this->owner, 'crm.quality.view');
         $this->get(route('crm.quality.index'))->assertForbidden();
     }
 }

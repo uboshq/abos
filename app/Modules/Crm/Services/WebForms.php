@@ -221,14 +221,18 @@ final class WebForms
                     $q->orWhere('phone', $phone);
                     /* ⭐ ৪৭ — নকলের একই চাবি ([[LeadDuplicates]]): মোবাইলের শেষ ১০ অঙ্ক, তাই "+880…" আর "0…" একই মানুষ */
                     if ($tail !== null) {
-                        $q->orWhere('phone', 'like', '%'.$tail);
+                        $q->orWhere('phone', 'like', '%'.implode('%', str_split($tail))); // ⛔ ফাঁক-ড্যাশসহ লেখা নম্বরও (rt21v2)
                     }
                 }
                 if ($email !== null) {
                     $q->orWhere('email', $email);
                 }
             })
-            ->orderBy('id')->first();
+            ->orderBy('id')->limit(50)->get()
+            /* ⓘ ঢিলা খোঁজার পরে পাকা মেলানো — একই শেষ দশ অঙ্ক, বা একই নম্বর, বা একই ইমেইল */
+            ->first(fn (Lead $lead): bool => ($phone !== null && ((string) $lead->phone === $phone
+                    || ($tail !== null && substr((string) preg_replace('/\D+/', '', (string) $lead->phone), -10) === $tail)))
+                || ($email !== null && (string) $lead->email === $email));
     }
 
     /** @param array<string, ?string> $keep */

@@ -7,9 +7,11 @@ namespace Tests\Feature\Crm;
 use App\Core\Contracts\SalesHandover;
 use App\Core\Services\NoSalesHandover;
 use App\Core\Support\CompanyContext;
+use App\Models\Branch;
 use App\Models\Company;
 use App\Models\Notification;
 use App\Models\User;
+use App\Models\UserDataScope;
 use App\Modules\Crm\Models\Activity;
 use App\Modules\Crm\Services\Activities;
 use App\Modules\Sales\Models\Lead;
@@ -98,6 +100,27 @@ final class OnePersonsWorkMovesToAnotherTest extends TestCase
         $this->assertSame($leaver->id, (int) DB::table('sal_opportunities')->where('id', $wonDeal)->value('salesperson_user_id'));
         $this->assertSame($taker->id, (int) Activity::query()->whereKey($task->id)->value('owner_user_id'));
         $this->assertSame(1, Notification::query()->where('user_id', $taker->id)->where('type', 'crm.handover')->count());
+    }
+
+    /** ⛔ নতুন মানুষের শাখার নাগালের বাইরের লিড সরে না, গোনা হয় "থেকে গেল"-এ — নাগালের ভেতরেরটা সরে (rt21v2-এর পরে) */
+    public function test_a_lead_outside_the_new_persons_branches_stays_and_one_inside_moves(): void
+    {
+        $leaver = $this->person(['sales.lead.view']);
+        $taker = $this->person(['sales.lead.view']);
+        $home = (int) $this->company->defaultBranch()?->id;
+        $away = Branch::query()->create(['company_id' => $this->company->id, 'code' => 'HO-AWAY', 'name_en' => 'Away branch', 'is_active' => true]);
+        UserDataScope::query()->create(['company_id' => $this->company->id, 'user_id' => $taker->id, 'scope_type' => UserDataScope::BRANCH, 'scope_id' => $home]);
+
+        $near = app(LeadService::class)->create(['name' => 'Near Lead', 'source' => 'other', 'owner_user_id' => $leaver->id], $this->owner);
+        $far = app(LeadService::class)->create(['name' => 'Far Lead', 'source' => 'other', 'owner_user_id' => $leaver->id], $this->owner);
+        DB::table('sal_leads')->where('id', $far->id)->update(['branch_id' => $away->id]);
+
+        $this->post(route('crm.handover.store'), ['from_user_id' => $leaver->id, 'to_user_id' => $taker->id, 'leads' => 1])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('saved', __('crm::handover.done', ['leads' => 1, 'deals' => 0, 'activities' => 0]).' '.__('crm::handover.skipped', ['n' => 1]));
+
+        $this->assertSame($taker->id, (int) DB::table('sal_leads')->where('id', $near->id)->value('owner_user_id'));
+        $this->assertSame($leaver->id, (int) DB::table('sal_leads')->where('id', $far->id)->value('owner_user_id'), '⛔ নাগালের বাইরের লিড সরে গেল');
     }
 
     public function test_someone_who_cannot_hold_deals_is_refused_and_nothing_moves(): void

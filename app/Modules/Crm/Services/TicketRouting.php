@@ -95,7 +95,9 @@ final class TicketRouting
             Ticket::query()->withoutGlobalScopes()->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
             $ticket->assignee_user_id = $userId;
             $ticket->save();
-            $this->log($ticket, 'manual', $userId, $userId === null ? null : $this->openCount((int) $ticket->company_id, $userId) - 1,
+            // ⓘ হাতে দেওয়ার আগের ভার = এই টিকিট বাদে তাঁর চলতি টিকিট; আগে "গোনা − ১" — সমাধান-হওয়া টিকিট গোনায় নেই, তাই −১ আর
+            //   unsigned ঘরে ৫০০ (crmr4: TheDeskOpensOnScreenTest)
+            $this->log($ticket, 'manual', $userId, $userId === null ? null : $this->openCount((int) $ticket->company_id, $userId, (int) $ticket->id),
                 null, $userId === null ? 'taken back' : 'given by hand', $byUserId, $now);
         });
         if ($userId === null) {
@@ -162,10 +164,10 @@ final class TicketRouting
         return $best === null ? null : [$best[0], $best[1]];
     }
 
-    private function openCount(int $companyId, int $userId): int
+    private function openCount(int $companyId, int $userId, ?int $except = null): int
     {
         return Ticket::acrossDealers()->where('company_id', $companyId)->where('assignee_user_id', $userId)
-            ->whereIn('status', ['open', 'in_progress'])->count();
+            ->whereIn('status', ['open', 'in_progress'])->when($except !== null, fn ($q) => $q->whereKeyNot($except))->count();
     }
 
     private function canWork(User $user): bool

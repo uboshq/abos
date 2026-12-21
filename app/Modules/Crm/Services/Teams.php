@@ -35,7 +35,8 @@ final class Teams implements DealTeams
         $mine = fn (string $column) => DB::table('crm_team_members')->select($column)
             ->where('company_id', $companyId)->where('user_id', $user->id)->whereNotNull($column);
 
-        $query->orWhereIn('id', $mine('opportunity_id'))->orWhereIn('customer_id', $mine('customer_id'));
+        $table = $query->getModel()->getTable(); // ⛔ জোড়া কোয়েরিতে খালি 'id' দ্ব্যর্থ (rt21v2)
+        $query->orWhereIn($table.'.id', $mine('opportunity_id'))->orWhereIn($table.'.customer_id', $mine('customer_id'));
         /* ⭐ পঞ্চম ফাঁক ৩৮ — দলের শেয়ারিং নিয়ম, শাখা আর ডিলারের দেয়ালের ভেতরে ([[SharingRules]]) */
         $this->sharing()->widen($query, $user);
     }
