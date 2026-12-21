@@ -233,6 +233,29 @@ class TheBooksCheckThemselvesTest extends TestCase
         $this->assertCount(1, SalesChecks::confirmedInvoicesReachedTheLedger()->run(), 'খরচওয়ালা মাল বেরোল, অথচ দাখিলা নেই — ধরা পড়েনি।');
     }
 
+    /**
+     * ⭐ মজুদের খরচ-দাম আর মজুদ খাত (১১২০) আলাদা হলে ধরা পড়ে — পুরো-সফটওয়্যার অডিট, ২১ ডিসেম্বর ২০২৬।
+     * ⓘ ১ টাকা পর্যন্ত পয়সার গোলমাল নয়; তার বেশি হলে ভাঙা।
+     */
+    public function test_it_catches_stock_that_disagrees_with_the_inventory_account(): void
+    {
+        $this->sell();
+        $check = \App\Modules\Accounts\Integrity\StockValueChecks::stockAgreesWithTheLedger();
+
+        $this->assertSame([], $check->run());
+
+        $layer = DB::table('inv_cost_layers')->where('company_id', CompanyContext::id())->where('qty_remaining', '>', 0)->orderBy('id')->first();
+        $this->assertNotNull($layer, 'খোলা মজুদের স্তর নেই — পরীক্ষাটা কিছুই মাপছে না।');
+
+        DB::table('inv_cost_layers')->where('id', $layer->id)->update(['unit_cost' => bcadd((string) $layer->unit_cost, bcdiv('0.5', (string) $layer->qty_remaining, 4), 4)]);
+        $this->assertSame([], $check->run(), 'পয়সার গোলমালে ভাঙা বলা হল।');
+
+        DB::table('inv_cost_layers')->where('id', $layer->id)->update(['unit_cost' => DB::raw('unit_cost + 10')]);
+        $findings = $check->run();
+        $this->assertCount(1, $findings, 'মজুদ আর খাতা আলাদা, অথচ ধরা পড়েনি।');
+        $this->assertStringContainsString(StandardChart::INVENTORY, $findings[0]->what);
+    }
+
     /** খাতহীন খতিয়ান সারি ধরা পড়ে। */
     public function test_it_catches_an_entry_whose_account_is_gone(): void
     {

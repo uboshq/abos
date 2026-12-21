@@ -38,4 +38,8 @@ return [
     'asset_register_q' => 'Do the register\'s cost and accumulated depreciation equal the asset accounts\' balances?',
     'asset_register_broken' => 'The asset pages say one figure and the ledger another — look for a hand journal, an asset registered as "already in the books", or a row changed by hand.',
     'asset_register_detail' => 'Register :register, ledger :ledger, difference :diff',
+    'stock_value' => 'Stock value vs ledger',
+    'stock_value_q' => 'Is the cost of the goods in stock equal to the inventory account (1120) balance?',
+    'stock_value_broken' => 'The stock pages say one figure and the ledger another — look for a hand journal on the inventory account, or goods that came back to the shelf without their cost.',
+    'stock_value_detail' => 'Stock at cost :stock, ledger :ledger, difference :diff',
 ];

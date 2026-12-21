@@ -891,6 +891,8 @@ return [
         AccountsChecks::class,
         // ⭐ সম্পদের খাতা = হিসাবের খাতা (স্থায়ী সম্পদ ধাপ ৫)
         FixedAssetChecks::class,
+        // ⭐ মজুদের দাম = মজুদ খাত (পুরো-সফটওয়্যার অডিট, ২১ ডিসেম্বর ২০২৬)
+        \App\Modules\Accounts\Integrity\StockValueChecks::class,
     ],
 
     // "সদ্য কী হয়েছে" — টাকার দিক থেকে
