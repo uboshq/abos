@@ -123,7 +123,6 @@ final class TheFloorButtonsMoveOnlyWhatTheyShouldTest extends TestCase
             ->assertSee(route('restaurant.kitchen.advance', $ticket->id), false);
         $this->actingAs($cook)->post(route('restaurant.kitchen.advance', $ticket->id), ['to' => KitchenTicket::READY])->assertRedirect();
         $this->assertSame(KitchenTicket::READY, $ticket->fresh()->state);
-        $this->assertSame(KitchenTicket::COOKING, $ticket->fresh()->state);
     }
 
     public function test_the_move_door_moves_a_dine_in_order_only_to_a_free_table(): void
