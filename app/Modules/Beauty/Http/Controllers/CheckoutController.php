@@ -268,6 +268,7 @@ final class CheckoutController extends Controller
             'products.*.prepaid' => ['nullable', 'string', 'regex:/^package:\d+$/'],
             'tips' => ['array', 'max:6'],
             'tips.*.name' => ['nullable', 'string', 'max:80'],
+            'tips.*.professional_id' => ['nullable', 'integer', Rule::exists('bw_professionals', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())],
             'tips.*.amount' => ['nullable', 'numeric', 'min:0'],
             'money_account_id' => ['nullable', 'integer'],
         ]);

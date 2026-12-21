@@ -64,6 +64,10 @@
                         @else
                             <x-ui.badge :tone="in_array($a->state, ['cancelled', 'no_show'], true) ? 'danger' : ($a->state === 'completed' ? 'success' : 'pending')">{{ __('beauty::foh.today.state_is.'.$a->state) }}</x-ui.badge>
                         @endif
+                        {{-- ⭐ সময় পেরিয়ে গেছে, অতিথি আসেননি — ১৫ মিনিট পরে লাল; "আসেননি" ⋮-এ (গভীর অডিট, ২১ ডিসেম্বর ২০২৬) --}}
+                        @if ($a->state === 'confirmed' && $b['at']->lt(now()->subMinutes(15)))
+                            <x-ui.badge tone="danger" data-today-late>{{ __('beauty::foh.today.late_badge', ['n' => (int) $b['at']->diffInMinutes(now())]) }}</x-ui.badge>
+                        @endif
                         @if (in_array($primary, ['arrive', 'start'], true))
                             <form method="POST" action="{{ route('beauty.today.move', $a->id) }}">
                                 @csrf <input type="hidden" name="action" value="{{ $primary }}">

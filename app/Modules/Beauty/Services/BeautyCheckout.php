@@ -1028,6 +1028,10 @@ final class BeautyCheckout
                 continue;
             }
             $name = trim((string) ($t['name'] ?? ''));
+            // ⓘ তালিকা থেকে বাছা কর্মী হলে নাম তাঁর নিজের — হাতে লেখার দরকার নেই
+            if ($name === '' && filled($t['professional_id'] ?? null)) {
+                $name = (string) \App\Modules\Beauty\Models\Professional::query()->whereKey((int) $t['professional_id'])->value('display_name');
+            }
             if ($name === '') {
                 throw ValidationException::withMessages(['tips' => __('beauty::foh.checkout.tip_who')]);
             }

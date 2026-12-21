@@ -86,9 +86,13 @@
 
         <section data-boxed data-checkout-tips class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-2 text-sm font-semibold">{{ __('beauty::foh.checkout.tips') }}</h2>
-            <div class="grid gap-3 sm:grid-cols-3">
+            {{-- ⭐ টিপ কোন কর্মীর — তালিকা থেকে বাছা (কমিশন আর টিপের খাতা কর্মী ধরে মেলে); তালিকায় না থাকলে নাম লেখা যায়
+                 (গভীর অডিট, ২১ ডিসেম্বর ২০২৬) --}}
+            <div class="grid gap-3 sm:grid-cols-4">
                 @for ($i = 0; $i < 2; $i++)
-                    <x-ui.field :name="'tips['.$i.'][name]'" :id="'tip-'.$i" :label="__('beauty::foh.checkout.tip_name')" :value="old('tips.'.$i.'.name')" />
+                    <x-ui.select :name="'tips['.$i.'][professional_id]'" :id="'tip-pro-'.$i" :label="__('beauty::foh.checkout.tip_name')" :options="$professionals"
+                                 :selected="old('tips.'.$i.'.professional_id')" placeholder="—" data-tip-professional />
+                    <x-ui.field :name="'tips['.$i.'][name]'" :id="'tip-'.$i" :label="__('beauty::foh.checkout.tip_other')" :value="old('tips.'.$i.'.name')" />
                     <x-ui.field :name="'tips['.$i.'][amount]'" :id="'tip-amt-'.$i" :label="__('beauty::foh.checkout.tip_amount')" inputmode="decimal" :value="old('tips.'.$i.'.amount')" />
                     @if ($i === 0)
                         <x-ui.select name="money_account_id" :label="__('beauty::foh.checkout.money_account')" :options="$accounts" :selected="old('money_account_id')" placeholder="-" />
