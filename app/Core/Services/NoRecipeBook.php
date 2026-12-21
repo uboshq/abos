@@ -68,4 +68,10 @@ final class NoRecipeBook implements RecipeBook
     {
         return $ownStock;
     }
+
+    /** ⓘ রান্নাঘর নেই — কোনো পণ্যেরই রেসিপি নেই */
+    public function withRecipes(array $productIds): array
+    {
+        return [];
+    }
 }

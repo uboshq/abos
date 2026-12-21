@@ -89,4 +89,15 @@ interface RecipeBook
      * অর্থাৎ "আমি কিছু বদলাইনি"।
      */
     public function sellableQty(int $productId, string $ownStock, ?int $warehouseId = null): string;
+
+    /**
+     * ⭐ এই পণ্যগুলোর কোনগুলোর চলতি রেসিপি আছে — এক কোয়েরিতে (গভীর অডিট, ২১ ডিসেম্বর ২০২৬)।
+     *
+     * ⛔ MGC-র কাউন্টার খুলতে ৫ সেকেন্ড, ৬,১২৩ কোয়েরি: ২,০০০ পণ্যের প্রতিটায় আলাদা করে "রেসিপি আছে?" আর পণ্য-গুদাম আবার পড়া।
+     *   রেসিপি নেই এমন পণ্যের উত্তর সবসময় নিজের স্টক ([[sellableQty()]]), তাই কেবল এই তালিকার পণ্যকে আলাদা করে জিজ্ঞেস করা হয়।
+     *
+     * @param  list<int>  $productIds
+     * @return array<int, true>
+     */
+    public function withRecipes(array $productIds): array;
 }

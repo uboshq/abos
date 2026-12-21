@@ -374,14 +374,20 @@ final class DirectSaleOptions
             ->tap(function (Collection $rows) use (&$places, $warehouse) {
                 $places = $this->stockPlaces($rows->modelKeys(), $warehouse);
             })
-            ->map(function (Product $p) use ($warehouse, $seesCost, &$prices, &$places) {
+            // ⭐ রেসিপির পণ্য একবারে — বাকিদের উত্তর নিজের স্টক ([[RecipeBook::withRecipes()]], গভীর অডিট ২১ ডিসেম্বর ২০২৬)
+            ->tap(function (Collection $rows) use (&$cookable) {
+                $cookable = app(RecipeBook::class)->withRecipes(array_map('intval', $rows->modelKeys()));
+            })
+            ->map(function (Product $p) use ($warehouse, $seesCost, &$prices, &$places, &$cookable) {
                 /*
                  * খাবারের উত্তরটা আলাদা — কারণটা
                  * [[RecipeService::sellableQty()]]-এ। POS-ও ঠিক এই
                  * ডাকটাই করে, তাই দুই কাউন্টারে একই খাবারের পাশে
                  * দুইটা সংখ্যা বসে না।
                  */
-                $available = app(RecipeBook::class)->sellableQty((int) $p->id, (string) $p->available_total, $warehouse?->id);
+                $available = isset($cookable[(int) $p->id])
+                    ? app(RecipeBook::class)->sellableQty((int) $p->id, (string) $p->available_total, $warehouse?->id)
+                    : (string) $p->available_total;
 
                 return (object) [
                     'id' => $p->id,

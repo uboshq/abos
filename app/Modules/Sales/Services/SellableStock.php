@@ -62,6 +62,8 @@ final class SellableStock
             ->get();
 
         $available = [];
+        // ⭐ রেসিপির পণ্য একবারে — বাকিদের উত্তর নিজের স্টক ([[RecipeBook::withRecipes()]], গভীর অডিট ২১ ডিসেম্বর ২০২৬)
+        $cookable = $this->recipes->withRecipes($rows->pluck('id')->map(fn ($id) => (int) $id)->all());
 
         foreach ($rows as $row) {
             /*
@@ -70,7 +72,7 @@ final class SellableStock
              */
             $onFloor = (string) $row->available_total;
 
-            $available[(string) $row->id] = (string) $this->recipes->sellableQty(
+            $available[(string) $row->id] = ! isset($cookable[(int) $row->id]) ? $onFloor : (string) $this->recipes->sellableQty(
                 (int) $row->id,
                 $onFloor,
                 $warehouseId,

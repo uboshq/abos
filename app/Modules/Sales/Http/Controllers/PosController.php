@@ -2249,6 +2249,8 @@ class PosController extends Controller implements HasMiddleware
             ->get()
             // ⭐ হাঁটা খদ্দেরের দর তালিকার দাম, নাহলে পণ্যের ([[SalesPrice]], ৫ অক্টোবর ২০২৬) — বিলের পাহারা একই গ্রাহক ধরে মাপে
             ->tap(function ($rows) use (&$prices, &$snKinds, &$usedGrades, $warehouse) {
+                // ⭐ রেসিপির পণ্য একবারে — বাকিদের বেচার মতো স্টক = নিজের স্টক ([[sellable()]], গভীর অডিট ২১ ডিসেম্বর ২০২৬)
+                $this->cookable = $this->recipes->withRecipes($rows->pluck('id')->map(fn ($id) => (int) $id)->all());
                 $snKinds = $this->serialKinds($rows);
                 $usedGrades = $this->usedGrades($rows, $warehouse);
                 $prices = app(SalesPrice::class)->forMany(
@@ -2353,8 +2355,16 @@ class PosController extends Controller implements HasMiddleware
         return $price !== '' && bccomp($price, '0', 4) > 0 ? $price : null;
     }
 
+    /** @var array<int, true>|null রেসিপি-আছে পণ্য, কাউন্টারের তালিকা বানানোর সময় একবারে ([[catalogue()]]) */
+    private ?array $cookable = null;
+
     private function sellable(Product $product, ?Warehouse $warehouse): string
     {
+        // ⓘ রেসিপি নেই = নিজের স্টক — আলাদা কোয়েরি নয় ([[RecipeBook::withRecipes()]])
+        if ($this->cookable !== null && ! isset($this->cookable[(int) $product->id])) {
+            return (string) $product->available_total;
+        }
+
         return $this->recipes->sellableQty(
             (int) $product->id,
             (string) $product->available_total,

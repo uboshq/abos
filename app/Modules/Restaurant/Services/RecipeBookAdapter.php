@@ -125,6 +125,19 @@ final class RecipeBookAdapter implements RecipeBook
         );
     }
 
+    /** ⭐ চলতি রেসিপির পণ্যগুলো — এক কোয়েরিতে ([[RecipeBook::withRecipes()]]) */
+    public function withRecipes(array $productIds): array
+    {
+        if ($productIds === []) {
+            return [];
+        }
+
+        return array_fill_keys(\App\Modules\Restaurant\Models\Recipe::query()
+            ->where('is_active', true)
+            ->whereIn('product_id', $productIds)
+            ->pluck('product_id')->map(fn ($id) => (int) $id)->unique()->values()->all(), true);
+    }
+
     private function readSellableQty(int $productId, string $ownStock, ?int $warehouseId): string
     {
         $product = Product::query()->find($productId);
