@@ -185,7 +185,8 @@ final class AShopVisitReplacesThePaperFormTest extends TestCase
         $this->assertSame(['Rahim Telecom 2', 'hot'], [$v->shop_name, $v->interest]);
         $this->assertSame($before, [$v->document_no, (string) $v->visited_at], '⛔ নম্বর বা তারিখ বদলাল।');
 
-        $this->travel(25)->hours();
+        // ⓘ ঘড়ি না সরিয়ে যাচাইটাই ২৫ ঘণ্টা পুরনো — লগইনের অলস-সময়ের পাহারা যেন পরীক্ষায় না ঢোকে
+        $v->forceFill(['created_at' => now()->subHours(25)])->saveQuietly();
         $this->get(route('crm.shop_visit.edit', $v->public_id))->assertForbidden();
         $this->put(route('crm.shop_visit.update', $v->public_id), ['shop_name' => 'Late change', 'interest' => 'cold'])->assertSessionHasErrors('shop_name');
         $this->assertSame('Rahim Telecom 2', $v->fresh()->shop_name);
