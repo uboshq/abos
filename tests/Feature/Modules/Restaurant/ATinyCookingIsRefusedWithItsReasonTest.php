@@ -42,6 +42,8 @@ final class ATinyCookingIsRefusedWithItsReasonTest extends TestCase
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        // ⓘ রেস্টুরেন্টের পাতা মডিউল চালু থাকলেই খোলে — বন্ধ থাকলে ৪০৪, তাই নিশ্চিতের বোতাম পরখ করা যেত না (গভীর অডিট, ২১ ডিসেম্বর ২০২৬)
+        app(\App\Core\Services\SettingsService::class)->set('restaurant.enabled', true);
     }
 
     public function test_a_need_below_the_last_stock_decimal_is_refused_not_dropped_and_not_a_500(): void
