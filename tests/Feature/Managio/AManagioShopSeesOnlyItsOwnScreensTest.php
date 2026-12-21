@@ -142,6 +142,20 @@ final class AManagioShopSeesOnlyItsOwnScreensTest extends TestCase
         $this->assertContains(route('promotion.report.show', ['slug' => 'discounts']), $urls, '⛔ অফার ও ছাড়ের রিপোর্ট নেই।');
     }
 
+    /** ⭐ লেবেল, মাল গোনা আর IMEI খোঁজ Managio-র মেনুতে একবারই — রিটেইলের ভাগে (গভীর অডিট, ২১ ডিসেম্বর ২০২৬: দুই নামে দুই জায়গায় ছিল) */
+    public function test_the_shop_screens_sit_once_in_the_managio_menu(): void
+    {
+        $this->managio();
+        $urls = $this->menuUrls();
+
+        foreach (['inventory.label.index', 'inventory.count.index', 'inventory.serial.index'] as $route) {
+            $this->assertSame(1, count(array_keys($urls, route($route), true)), "⛔ {$route} মেনুতে একবার নয়।");
+        }
+
+        config(['abos.edition' => 'abos']);
+        $this->assertGreaterThanOrEqual(1, count(array_keys($this->menuUrls(), route('inventory.count.index'), true)), '⛔ ABOS-এ মজুদের মেনু থেকে মাল গোনা হারাল।');
+    }
+
     public function test_switching_them_on_brings_every_screen_back(): void
     {
         $this->managio(full: true);

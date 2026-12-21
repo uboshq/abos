@@ -98,7 +98,9 @@ return [
              * পণ্য বসল, এবার গায়ে সাঁটার কাগজ চাই।
              */
             ['label' => 'inventory::label.title', 'icon' => 'printer', 'route' => 'inventory.label.index',
-                'permission' => 'inventory.product.view'],
+                'permission' => 'inventory.product.view',
+                // ⓘ Managio-তে এই পাতা রিটেইল ম্যানেজমেন্টের মেনুতে (দোকানের ঘর) — দুই জায়গায় দুই নামে একই পাতা নয় (গভীর অডিট, ২১ ডিসেম্বর ২০২৬)
+                'shown_when' => [\App\Core\Support\Edition::class, 'isNot', ['managio']]],
 
             ['label' => 'inventory::menu.warehouses', 'icon' => 'building', 'route' => 'inventory.warehouse.index', 'permission' => 'inventory.warehouse.view', 'needs_setting' => 'inventory.full_process'],
 
@@ -203,7 +205,9 @@ return [
              * ⚠️ ওটা করার জিনিস, আর শেষে খাতা বদলে দেয়।
              */
             ['label' => 'inventory::menu.counts', 'icon' => 'check-circle', 'route' => 'inventory.count.index',
-                'permission' => 'inventory.count.view'],
+                'permission' => 'inventory.count.view',
+                // ⓘ Managio-তে এই পাতা রিটেইল ম্যানেজমেন্টের মেনুতে (দোকানের ঘর) — দুই জায়গায় দুই নামে একই পাতা নয় (গভীর অডিট, ২১ ডিসেম্বর ২০২৬)
+                'shown_when' => [\App\Core\Support\Edition::class, 'isNot', ['managio']]],
 
             /*
              * ⭐ গুণমান পরিদর্শন — ২৪ সেপ্টেম্বর ২০২৬।
@@ -221,7 +225,9 @@ return [
              * হাতে একটা নষ্ট টিভি, আর প্রশ্ন *"এটার ওয়ারেন্টি আছে?"*
              */
             ['label' => 'inventory::menu.serials', 'icon' => 'search', 'route' => 'inventory.serial.index',
-                'permission' => 'inventory.serial.view'],
+                'permission' => 'inventory.serial.view',
+                // ⓘ Managio-তে রিটেইলের ভাগে থাকলে এখানে নয় (যন্ত্রের পর্দা বন্ধ হলে রিটেইল থেকে সরে, তখন এখানে) — গভীর অডিট, ২১ ডিসেম্বর ২০২৬
+                'shown_when' => [\App\Modules\Inventory\Support\SerialRow::class, 'shown']],
 
             /*
              * রান্না — লেনদেনে, রেসিপির পাশে নয়।
