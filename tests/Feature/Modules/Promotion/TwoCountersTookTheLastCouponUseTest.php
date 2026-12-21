@@ -20,7 +20,7 @@ use App\Modules\Promotion\Support\PromotionStatus;
 use App\Modules\Promotion\Support\PromotionType;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Tests\Concerns\MigratesFreshForRealCommits;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -36,7 +36,7 @@ use Tests\TestCase;
  */
 final class TwoCountersTookTheLastCouponUseTest extends TestCase
 {
-    use DatabaseMigrations;
+    use MigratesFreshForRealCommits;
 
     private const SECOND = 'coupon_two';
 

@@ -20,7 +20,7 @@ use App\Modules\MasterData\Models\PriceList;
 use App\Modules\Sales\Models\PriceListItem;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Database\QueryException;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Tests\Concerns\MigratesFreshForRealCommits;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
@@ -34,7 +34,7 @@ use Tests\TestCase;
  */
 final class TwoBuyersRaceForTheLastUnitOnlineTest extends TestCase
 {
-    use DatabaseMigrations;
+    use MigratesFreshForRealCommits;
 
     private Storefront $shop;
 

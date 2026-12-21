@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Notification;
 
-use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Tests\Concerns\MigratesFreshForRealCommits;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -19,7 +19,7 @@ use Tests\TestCase;
  */
 final class TheBellMigrationGoesBackCleanlyTest extends TestCase
 {
-    use DatabaseMigrations;
+    use MigratesFreshForRealCommits;
 
     public function test_the_whole_schema_goes_down_and_up_again_without_stopping(): void
     {

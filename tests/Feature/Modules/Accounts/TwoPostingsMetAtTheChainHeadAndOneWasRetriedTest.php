@@ -16,7 +16,7 @@ use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\VoucherService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Database\QueryException;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Tests\Concerns\MigratesFreshForRealCommits;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -38,7 +38,7 @@ use Tests\TestCase;
  */
 final class TwoPostingsMetAtTheChainHeadAndOneWasRetriedTest extends TestCase
 {
-    use DatabaseMigrations;
+    use MigratesFreshForRealCommits;
 
     private int $companyId;
 

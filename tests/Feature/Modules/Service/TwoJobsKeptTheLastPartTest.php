@@ -17,7 +17,7 @@ use App\Modules\Service\Services\JobParts;
 use App\Modules\Service\Services\JobWorkflow;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Tests\Concerns\MigratesFreshForRealCommits;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
@@ -38,7 +38,7 @@ use Tests\TestCase;
  */
 final class TwoJobsKeptTheLastPartTest extends TestCase
 {
-    use DatabaseMigrations;
+    use MigratesFreshForRealCommits;
 
     private const SECOND = 'service_two';
 

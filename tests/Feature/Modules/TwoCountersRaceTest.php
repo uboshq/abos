@@ -14,7 +14,7 @@ use App\Modules\Inventory\Services\BatchAllocator;
 use App\Modules\Inventory\Services\StockService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Database\QueryException;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Tests\Concerns\MigratesFreshForRealCommits;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -39,7 +39,7 @@ use Tests\TestCase;
  */
 class TwoCountersRaceTest extends TestCase
 {
-    use DatabaseMigrations;
+    use MigratesFreshForRealCommits;
 
     private Product $product;
 

@@ -25,7 +25,7 @@ use App\Modules\MasterData\Models\PriceList;
 use App\Modules\Sales\Models\PriceListItem;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Tests\Concerns\MigratesFreshForRealCommits;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
@@ -42,7 +42,7 @@ use Tests\TestCase;
 final class TwoPeopleGaveTheSameMoneyBackTest extends TestCase
 {
     use HasABankLeaf;
-    use DatabaseMigrations;
+    use MigratesFreshForRealCommits;
 
     private const SECOND = 'refund_two';
 

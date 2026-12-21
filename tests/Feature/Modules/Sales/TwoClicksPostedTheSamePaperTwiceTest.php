@@ -24,7 +24,7 @@ use App\Modules\Sales\Services\DirectSaleService;
 use App\Modules\Sales\Services\SalesReturnService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Database\Events\TransactionBeginning;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Tests\Concerns\MigratesFreshForRealCommits;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
@@ -51,7 +51,7 @@ use Tests\TestCase;
  */
 final class TwoClicksPostedTheSamePaperTwiceTest extends TestCase
 {
-    use DatabaseMigrations;
+    use MigratesFreshForRealCommits;
 
     private const SECOND = 'second_click';
 
