@@ -98,6 +98,16 @@ final class PromotionPointsController implements HasMiddleware
             unset($submitted[self::CATEGORIES]);
         }
 
+        /*
+         * ⭐ পয়েন্ট প্রথমবার চালু হলে IFRS 15-এর দায়ও সাথে চালু (গভীর অডিট, ২১ ডিসেম্বর ২০২৬): না-খরচ পয়েন্ট আয় নয়, দায় (২১৬৩) —
+         *   সুইচটা আলাদা থাকায় পয়েন্ট চালু অথচ দায় বন্ধ থাকত, আয় বেশি দেখাত। ⓘ পরে কেউ জেনে-বুঝে বন্ধ করতে চাইলে আলাদা জমায় পারেন।
+         */
+        $turningOn = ! (bool) $this->settings->get('promotion.points_auto', false)
+            && filter_var($submitted['promotion.points_auto'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        if ($turningOn && ! (bool) $this->settings->get('promotion.points_defer', false)) {
+            $submitted['promotion.points_defer'] = '1';
+        }
+
         $editable = array_intersect_key($this->settings->definitions(), array_flip(array_merge(...array_values(self::SECTIONS))));
 
         ['changed' => $changed, 'waiting' => $waiting, 'blocked' => $blocked] = app(SettingsWriter::class)->apply($editable, $submitted, $request->user()); // ⓘ সেটিংসের পাতার একই রূপ — পাহারার দাবি [[AKeySettingWaitsForASecondHandTest]] এটা খোঁজে

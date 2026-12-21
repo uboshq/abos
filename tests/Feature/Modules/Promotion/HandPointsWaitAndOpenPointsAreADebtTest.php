@@ -154,6 +154,19 @@ final class HandPointsWaitAndOpenPointsAreADebtTest extends TestCase
         $this->get(route('promotion.points.edit'))->assertOk()->assertSee('data-points-section="defer"', false);
     }
 
+    /** ⭐ পয়েন্ট প্রথমবার চালু হলে দায়ের সুইচও চালু — আয় বেশি দেখায় না (গভীর অডিট, ২১ ডিসেম্বর ২০২৬) */
+    public function test_turning_points_on_turns_the_debt_on_too(): void
+    {
+        $settings = app(SettingsService::class);
+        $this->assertFalse((bool) $settings->get('promotion.points_defer', false), 'প্রস্তুতিটাই ভুল।');
+
+        $this->put(route('promotion.points.update'), ['settings' => ['promotion.points_auto' => '1']])->assertRedirect();
+        $settings->flush();
+
+        $this->assertTrue((bool) $settings->get('promotion.points_auto', false), 'প্রস্তুতিটাই ভুল — পয়েন্ট চালু হয়নি।');
+        $this->assertTrue((bool) $settings->get('promotion.points_defer', false), '⛔ পয়েন্ট চালু, অথচ দায় বন্ধ।');
+    }
+
     private function lineOf(Voucher $voucher, string $code): string
     {
         $account = StandardChart::accountFor($code);
