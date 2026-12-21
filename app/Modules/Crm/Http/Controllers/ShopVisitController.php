@@ -81,8 +81,8 @@ final class ShopVisitController extends Controller implements HasMiddleware
             'won' => (clone $query)->whereHas('lead', fn ($l) => $l->where('status', \App\Modules\Sales\Models\Lead::CONVERTED)->orWhereNotNull('customer_id'))->count(),
         ];
         $answered = [];
-        foreach ((clone $query)->latest('visited_at')->limit(2000)->pluck('answers') as $list) {
-            foreach ((array) $list as $a) {
+        foreach ((clone $query)->latest('visited_at')->limit(2000)->pluck('answers') as $given) {
+            foreach ((array) $given as $a) {
                 if (! in_array($a['kind'] ?? '', ['multi', 'choice', 'yes_no'], true)) {
                     continue;
                 }

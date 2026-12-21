@@ -177,7 +177,7 @@ final class ShopVisits
                 ])),
                 // ⛔ সম্মতি ছাড়া মালিকের নাম আর নম্বর নয় (পরিকল্পনা ১৩)
                 'owner_name' => $consent ? ($data['owner_name'] ?? null) : null,
-                'phone' => $phone,
+                'phone' => $phone !== '' ? $phone : null,
                 'whatsapp' => $consent && filled($data['whatsapp'] ?? null) ? self::bdPhone((string) $data['whatsapp']) : null,
                 'consent' => $consent,
                 'source' => $source,
@@ -265,7 +265,7 @@ final class ShopVisits
                     'best_call_time', 'objections', 'near_reason',
                 ])),
                 'owner_name' => $consent ? ($data['owner_name'] ?? null) : null,
-                'phone' => $phone,
+                'phone' => $phone !== '' ? $phone : null,
                 'whatsapp' => $consent && filled($data['whatsapp'] ?? null) ? self::bdPhone((string) $data['whatsapp']) : null,
                 'consent' => $consent,
                 'answers' => $answers,

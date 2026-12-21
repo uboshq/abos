@@ -46,6 +46,11 @@
         fn ($m) => ($m['lone_rows_plain'] ?? false) && collect($m['groups'])->flatten(1)->contains('active', true),
     )
         ?? collect($menu)->first(
+        fn ($m) => collect($m['codes'] ?? [])->contains(fn ($c) => str_starts_with((string) request()->route()?->getName(), $c.'.'))
+            && collect($m['groups'])->flatten(1)->contains('active', true),
+    )
+        // ⓘ যে মডিউলের নিজের পাতা সে-ই আগে — ধার-নেওয়া সারি (কমার্সের "গ্রাহক") পাতাটা কেড়ে নেয় না ([[MergedModulesTest]], ২২ ডিসেম্বর ২০২৬)
+        ?? collect($menu)->first(
         fn ($m) => collect($m['groups'])->flatten(1)->contains('active', true),
     )
         ?? collect($menu)->first(

@@ -71,7 +71,9 @@ final class TheBarKeptEveryTaskItHadTest extends TestCase
     public function test_every_task_of_the_old_bar_still_has_a_home(): void
     {
         $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
-        $html = (string) $this->actingAs($owner)->get(route('module.dashboard', ['module' => 'accounts']))->assertOk()->getContent();
+        // ⓘ পুরনো বারের রূপে (ABOS, `rose`) — ২০ ডিসেম্বর থেকে ডিফল্ট Univer, যার মেনু গুটানো রেলের তিরে ([[Ui::DEFAULT]])
+        $owner->forceFill(['ui' => 'rose'])->save();
+        $html = (string) $this->actingAs($owner->fresh())->get(route('module.dashboard', ['module' => 'accounts']))->assertOk()->getContent();
 
         $places = [
             'bar' => $this->between($html, '<header data-topbar', '</header>'),
