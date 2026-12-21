@@ -46,16 +46,21 @@ class TheMenuStandsInTheOrderTheOwnerAskedForTest extends TestCase
          *   মানুষ → সিস্টেম, প্রতি ভাগে module.php-র nav.order। গ্রাহক আর সরবরাহকারী নিজের
          *   টাইলে; Digital Commerce (৫৬) ক্রয়ের পরে, মজুদের আগে; সার্ভিস (৭২) রেস্টুরেন্টের পরে।
          * ⓘ আগের ক্রমের ইতিহাস (৪–৫ সেপ্টেম্বর, ২০ নভেম্বর) git-এ আছে — এই টেস্টের আগের রূপে।
+         * ⭐ মালিকের ২০ ডিসেম্বরের তালিকা (ffa61fb45): গ্রাহক, বিক্রয়, রিটেইল, কমার্স (৩৫), [প্রমোশন, ক্রেডিট কন্ট্রোল — বিক্রয়ের ভিতরে],
+         *   সরবরাহকারী, ক্রয়, মজুদ, রেস্টুরেন্ট, সার্ভিস, বিউটি (৭৩) — কমার্স আর ক্রয়ের পরে নয়।
+         * ⭐ মালিক, ২১ ডিসেম্বর (Adi; 8af57593a): CRM নিজের টাইলে, বিক্রয়ের ঠিক পরে (২৫) — বিক্রয়ের ভিতরে খুঁজে পাওয়া যেত না।
          */
         ['business', 'customer'],
         ['business', 'sales'],
+        ['business', 'crm'],
         ['business', 'pos'],
+        ['business', 'commerce'],
         ['business', 'supplier'],
         ['business', 'purchase'],
-        ['business', 'commerce'],
         ['business', 'inventory'],
         ['business', 'restaurant'],
         ['business', 'service'],
+        ['business', 'beauty'],
 
         ['finance', 'accounts'],
 
