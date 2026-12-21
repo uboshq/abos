@@ -53,6 +53,23 @@ final class AShopVisitReplacesThePaperFormTest extends TestCase
         ], $over));
     }
 
+    /** @return array<int, mixed> প্রতিটা "লাগবে" প্রশ্নের একটা বৈধ উত্তর, ধরন ধরে */
+    private function requiredAnswers(Playbook $book): array
+    {
+        $out = [];
+        foreach ($book->questions->where('is_required', true) as $q) {
+            $out[$q->id] = match ($q->kind) {
+                'multi' => [$q->choiceList()[0]],
+                'choice' => $q->choiceList()[0],
+                'yes_no' => 'yes',
+                'number' => '1',
+                default => 'ok',
+            };
+        }
+
+        return $out;
+    }
+
     private function seedQuestions(): Playbook
     {
         $this->post(route('crm.shop_visit.seed'))->assertRedirect();
@@ -151,7 +168,10 @@ final class AShopVisitReplacesThePaperFormTest extends TestCase
 
         $book = $this->seedQuestions();
         $kind = $book->questions->firstWhere('kind', 'multi');
-        $this->visit(['answers' => [$kind->id => [$kind->choiceList()[0]]], 'demo_shown' => 1])->assertSessionHasNoErrors();
+        // ⓘ তৈরি প্রশ্নের "লাগবে" প্রশ্নগুলোর উত্তরও — নইলে ফর্ম ঠিকই থামায় (বিক্রির ধরন …)
+        $answers = $this->requiredAnswers($book);
+        $answers[$kind->id] = [$kind->choiceList()[0]];
+        $this->visit(['answers' => $answers, 'demo_shown' => 1])->assertSessionHasNoErrors();
 
         $this->assertSame(1, \App\Models\Notification::query()->where('user_id', $manager->id)->where('type', 'crm.visit_hot')->count(), '⛔ ম্যানেজার গরম দোকানের খবর পেলেন না।');
         $this->assertSame(0, \App\Models\Notification::query()->where('user_id', $this->boss->id)->where('type', 'crm.visit_hot')->count(), '⛔ যাচাইকারী নিজেই নিজের খবর পেলেন।');

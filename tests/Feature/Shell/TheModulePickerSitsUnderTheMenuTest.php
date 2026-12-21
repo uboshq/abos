@@ -39,12 +39,16 @@ final class TheModulePickerSitsUnderTheMenuTest extends TestCase
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
         $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        // ⓘ বাছাইয়ের তালিকা "ABOS" (`rose`) রূপের — ডিফল্ট ২০ ডিসেম্বর থেকে Univer, তাই রূপটা নাম ধরে
+        $this->owner->forceFill(['ui' => 'rose'])->save();
+        $this->owner = $this->owner->fresh();
         $this->actingAs($this->owner);
     }
 
     public function test_a_new_person_wears_the_new_abos_without_the_rail(): void
     {
-        $this->assertSame('rose', User::factory()->create()->fresh()->ui ?? Ui::DEFAULT, '⛔ নতুন মানুষ নতুন "ABOS" পান না।');
+        // ⓘ নতুন মানুষ ২০ ডিসেম্বর ২০২৬ থেকে Univer (`blue`) পান (মালিক; [[Ui::DEFAULT]]); বাছাইয়ের তালিকাটা "ABOS" (`rose`) রূপের, তাই মালিক সেখানে
+        $this->assertSame('blue', User::factory()->create()->fresh()->ui ?? Ui::DEFAULT, '⛔ নতুন মানুষ Univer পান না।');
         $this->assertSame('rose', Ui::clean($this->owner->fresh()->ui), 'প্রস্তুতিটাই ভুল — মালিক নতুন "ABOS"-এ নেই।');
 
         $html = (string) $this->get(route('sales.invoice.index'))->assertOk()->getContent();

@@ -40,7 +40,9 @@ final class TheModuleButtonTopsTheRailInTheFirstLookTest extends TestCase
 
     public function test_only_the_first_look_is_named(): void
     {
-        $this->assertSame([Ui::APPEARANCE_ORDER[0]], RailLauncher::LOOKS, '⛔ মালিক কেবল ১ নম্বর রূপ বলেছেন।');
+        // ⓘ মালিক বলেছিলেন "১ নম্বর রূপ" যখন UBOS (`navy`) ১ নম্বরে ছিল; ২০ ডিসেম্বর ২০২৬ Univer (`blue`) সামনে এল, বোতামটা UBOS-এরই রইল
+        $this->assertSame(['navy'], RailLauncher::LOOKS, '⛔ রেলের মডিউল-বোতাম কেবল UBOS রূপে।');
+        $this->assertSame('navy', Ui::APPEARANCE_ORDER[1], '⛔ UBOS আর ২ নম্বরে নয় — বোতামের রূপটা আবার দেখুন।');
     }
 
     public function test_the_first_look_tops_the_rail_with_the_module_button_then_home_and_no_copilot(): void
