@@ -968,6 +968,8 @@ return [
         \App\Modules\Sales\Reports\MarginReport::class,
         \App\Modules\Sales\Reports\SalesReturnReasonReports::class,
         SalesChannelReports::class,
+        // ⭐ খুচরা বনাম পাইকারি — বিক্রি আর মুনাফা আলাদা (গভীর অডিট, ২১ ডিসেম্বর ২০২৬)
+        \App\Modules\Sales\Reports\SaleKindReports::class,
         RouteReports::class,
         // ⭐ খোলা আদেশ ও ব্যাক অর্ডার, সীমায় আটকানো আদেশ, বিক্রয় খাতা — পরিকল্পনা সংস্করণ ২ §৯ (৪ অক্টোবর ২০২৬)
         \App\Modules\Sales\Reports\SalesOrderBookReports::class,

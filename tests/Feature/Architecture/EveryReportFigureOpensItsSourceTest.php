@@ -156,6 +156,8 @@ final class EveryReportFigureOpensItsSourceTest extends TestCase
         'sales.by_product' => [5, 'a5/a6 → fe'],
         'sales.by_route' => [7, 'a5/a6 → fe'],
         'sales.by_salesperson' => [3, 'a5/a6'],
+        // ⓘ খুচরা বনাম পাইকারি (গভীর অডিট, ২১ ডিসেম্বর ২০২৬; [[SaleKindReports]]) — দুই সারির সারসংক্ষেপ; বিলের তালিকায় "ধরন" ছাঁকনি নেই, তাই অঙ্ক খোলার দরজা নেই
+        'sales.by_sale_kind' => [4, 'fe'],
         'sales.collection_due' => [6, 'a5/a6'],
         'sales.collection_target' => [3, 'a5/a6'],
         'sales.credit_blocked' => [3, 'a5/a6'],
