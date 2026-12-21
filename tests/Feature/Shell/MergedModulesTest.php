@@ -44,7 +44,8 @@ final class MergedModulesTest extends TestCase
 
     /** আশ্রয়দাতা → অতিথি, আর ড্যাশবোর্ডের ট্যাবের নাম (bn) মালিকের ক্রমে */
     private const FAMILIES = [
-        'accounts' => ['guests' => ['finance', 'fixed_assets'], 'tabs' => ['হিসাব', 'অর্থ / ট্রেজারি', 'স্থায়ী সম্পদ'], 'label' => 'হিসাব ও অর্থ'],
+        // ⓘ মালিকের ২০ ডিসেম্বরের তালিকা (ffa61fb45): হিসাব, তারপর স্থায়ী সম্পদ (১৪), তারপর অর্থ (২০)
+        'accounts' => ['guests' => ['fixed_assets', 'finance'], 'tabs' => ['হিসাব', 'স্থায়ী সম্পদ', 'অর্থ / ট্রেজারি'], 'label' => 'হিসাব ও অর্থ'],
         // ⓘ গ্রাহক আর সরবরাহকারী নিজের মেনুতে ফিরেছে (মালিক, ১৬ ডিসেম্বর ২০২৬) — দাবি [[test_customers_and_suppliers_stand_on_their_own()]]
         'sales' => ['guests' => ['credit_control', 'promotion'], 'tabs' => ['বিক্রয়', 'বাকি নিয়ন্ত্রণ', 'অফার'], 'label' => 'বিক্রয়'],
         // ⭐ মালিক, ২৩ নভেম্বর ২০২৬
@@ -178,7 +179,7 @@ final class MergedModulesTest extends TestCase
         $this->owner->forceFill(['ui' => 'rose'])->save();
 
         $pages = [
-            'accounts' => [route('module.dashboard', ['module' => 'accounts']), route('module.dashboard', ['module' => 'finance']), route('accounts.asset.dashboard')],
+            'accounts' => [route('module.dashboard', ['module' => 'accounts']), route('accounts.asset.dashboard'), route('module.dashboard', ['module' => 'finance'])],
             'sales' => [route('module.dashboard', ['module' => 'sales']),
                 route('module.dashboard', ['module' => 'credit_control']), route('module.dashboard', ['module' => 'promotion'])],
             'system_admin' => [route('module.dashboard', ['module' => 'system_admin']), route('module.dashboard', ['module' => 'governance']),
@@ -324,7 +325,13 @@ final class MergedModulesTest extends TestCase
 
             $rows = MenuLook::arrange($host, collect($this->entry($this->menu(), $host)['groups'])->flatten(1)->values()->all(), true);
             $kinds = [];
-            foreach (MenuLook::forRows($host, $rows) as $look) {
+            foreach (MenuLook::forRows($host, $rows) as $i => $look) {
+                if ($look['kind'] === null && ($sole = $this->soleRowGroup($host, $rows, $i)) !== null) {
+                    // ⭐ এক সারির দল মাথা ছাড়া বসে (মালিক, ২০ ডিসেম্বর ২০২৬) — দলটা তবু নিজের জায়গায় ক্রমে গোনা হয়
+                    $kinds[] = $sole;
+
+                    continue;
+                }
                 if ($look['kind'] === null) {
                     // ⓘ দল-ছাড়া সারি কেবল মালিকের বলা খোলা সারি ('direct', ক্রমে '*') — অন্য কোনো সারি দল হারায় না
                     $this->assertContains('*', $order, "⛔ {$host}: একটা সারি কোনো দলে নেই");
@@ -431,10 +438,12 @@ final class MergedModulesTest extends TestCase
         $rows = MenuLook::arrange('notification', collect($entry['groups'])->flatten(1)->values()->all());
         $this->assertSame('messaging::menu.chat', $rows[0]['key'], '⛔ বার্তা ও কল যোগাযোগের প্রথম সারি নয়');
         $kinds = [];
-        foreach (MenuLook::forRows('notification', $rows) as $look) {
-            $this->assertNotNull($look['kind'], '⛔ যোগাযোগের একটা সারি কোনো ভাগে নেই');
-            if ($look['starts']) {
-                $kinds[] = $look['kind'];
+        foreach (MenuLook::forRows('notification', $rows) as $i => $look) {
+            // ⭐ এক সারির ভাগ মাথা ছাড়া (মালিক, ২০ ডিসেম্বর ২০২৬; যেমন একটাই "বার্তা ও কল") — ভাগটা তবু নিজের জায়গায় গোনা
+            $kind = $look['kind'] ?? $this->soleRowGroup('notification', $rows, $i);
+            $this->assertNotNull($kind, '⛔ যোগাযোগের একটা সারি কোনো ভাগে নেই');
+            if ($look['starts'] || $look['kind'] === null) {
+                $kinds[] = $kind;
             }
         }
         $this->assertSame($order, $kinds, '⛔ ভাগগুলো মালিকের ক্রমে নয়, বা একটা ভাগ দুইবার');
@@ -541,5 +550,23 @@ final class MergedModulesTest extends TestCase
         libxml_clear_errors();
 
         return new DOMXPath($dom);
+    }
+    /**
+     * ⭐ মালিকের ২০ ডিসেম্বরের নিয়ম — "এক সারির দল মাথা ছাড়া" ([[MenuLook::forRows()]] তখন kind null দেয়)। সারিটা তবু দল-হারা নয়:
+     *   ক্যাটালগে তার দল আছে, আর এই মেনুতে সেই দলে সে একাই। তখন দলের নাম; নাহলে null (সত্যিই কোনো দলে নেই, বা খোলা 'direct')।
+     *
+     * @param  list<array<string, mixed>>  $rows
+     */
+    private function soleRowGroup(string $module, array $rows, int $i): ?string
+    {
+        $catalog = MenuLook::data()['modules'][$module] ?? [];
+        $kind = $catalog[(string) ($rows[$i]['key'] ?? '')][0] ?? null;
+        // ⓘ 'direct' দল-ছাড়া খোলা সারি — কেবল যে মডিউলের ক্রমে 'direct' নামে দল নেই (বিক্রয়ে ওটা "সরাসরি বিক্রয়" দল)
+        if ($kind === null || ($kind === 'direct' && ! in_array('direct', MenuLook::data()['order'][$module] ?? [], true))) {
+            return null;
+        }
+        $same = count(array_filter($rows, fn (array $r): bool => ($catalog[(string) ($r['key'] ?? '')][0] ?? null) === $kind));
+
+        return $same === 1 ? $kind : null;
     }
 }

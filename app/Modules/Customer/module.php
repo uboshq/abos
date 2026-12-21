@@ -99,7 +99,10 @@ return [
 
         'master' => [
             // ⭐ every customer, always (owner, 20 Dec 2026) - the one way to a customer of no kind, in every edition
-            ['label' => 'customer::menu.all_list', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['all' => 1],
+            // ⓘ the plain list, no kind and no segment (null = "absent", [[MenuBuilder::paramsMatch()]]): it lights only on /customers itself.
+            //   The dummy ['all' => 1] it had (nothing reads it) left plain /customers with no lit row of its own, so every plain link
+            //   (breadcrumb, back, after saving) opened under Commerce's borrowed row (mnr1: MergedModulesTest, MenuGroupsFoldTest)
+            ['label' => 'customer::menu.all_list', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => null, 'segment' => null],
                 'permission' => 'customer.view'],
             // ⭐ kind by kind (owner, 16 and 20 Dec 2026) - the same list with a kind filter; a kind the company switched off has no row
             //   ([[PartyKinds]]); ABOS looks put them under B2C / B2B / channel partner heads (menu-look). B2B in the owner's order.

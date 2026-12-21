@@ -144,7 +144,8 @@ final class AManagioShopKeepsOnlyItsBooksScreensTest extends TestCase
         }
         foreach (self::kept() as [$route, $params]) {
             $this->assertSame(200, $this->get(route($route, $params))->status(), "⛔ {$route} খুলল না।");
-            $this->assertContains(route($route, $params), $urls, "⛔ {$route} মেনু থেকে হারাল।");
+            $this->assertContains(route($route, $params), $urls, "⛔ {$route} মেনু থেকে হারাল। হিসাবের সারি: "
+                .implode(' ', array_filter($urls, fn (string $u): bool => str_contains($u, '/accounts'))));
         }
 
         // ⭐ চেক চলছে না — চেকের সারি মেনুতে নেই, তবে দরজা খোলা (পুরনো চেক ভাঙানো যায়)
@@ -161,7 +162,8 @@ final class AManagioShopKeepsOnlyItsBooksScreensTest extends TestCase
         foreach (['accounts.cheque.index', 'accounts.cheque.print.log'] as $route) {
             $this->assertContains(route($route), $urls, "⛔ চালু চেক-পদ্ধতি থাকতেও {$route} মেনুতে নেই।");
         }
-        $this->assertContains(route('accounts.report.show', ['slug' => 'cheque-register']), $urls, '⛔ চেকের খাতা মেনুতে নেই।');
+        $this->assertContains(route('accounts.report.show', ['slug' => 'cheque-register']), $urls, '⛔ চেকের খাতা মেনুতে নেই। রিপোর্টের সারি: '
+            .implode(' ', array_filter($urls, fn (string $u): bool => str_contains($u, '/accounts/reports'))));
     }
 
     public function test_switching_them_on_brings_every_screen_back(): void
