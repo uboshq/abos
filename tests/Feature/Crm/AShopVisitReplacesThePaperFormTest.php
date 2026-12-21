@@ -117,7 +117,8 @@ final class AShopVisitReplacesThePaperFormTest extends TestCase
 
     public function test_without_consent_no_name_or_number_is_kept(): void
     {
-        $this->visit(['consent' => 0, 'whatsapp' => '01811000000'])->assertSessionHasNoErrors();
+        // ⓘ ফেরত-ঠিকানা দেখা — ৫০০ বা ৪০৪-ও "ভুল নেই" পার হত (abos-6a, crmr4)
+        $this->visit(['consent' => 0, 'whatsapp' => '01811000000'])->assertSessionHasNoErrors()->assertRedirect();
         $v = ShopVisit::query()->latest('id')->firstOrFail();
 
         $this->assertNull($v->owner_name);
