@@ -531,6 +531,10 @@ final class SalesQuotationService
 
         $asked = $engine->request(document: $quotation, module: 'sales', action: 'discount', amount: $discount, reason: $quotation->narration);
 
+        // ⓘ কোম্পানি অনুমোদন বন্ধ রাখলে ছাড় সই ছাড়াই ([[ApprovalEngine::isSwitchedOff()]])
+        if ($asked === null && $engine->isSwitchedOff('sales', 'discount')) {
+            return;
+        }
         if ($asked === null) {
             throw ValidationException::withMessages(['discount' => __('sales::validation.discount_no_signer')]);
         }

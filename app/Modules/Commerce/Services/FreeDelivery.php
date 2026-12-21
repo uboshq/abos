@@ -87,6 +87,13 @@ final class FreeDelivery
             $amount = (string) $fresh->min_goods;
             $refuse = fn () => ValidationException::withMessages(['min_goods' => __('commerce::free_delivery.refuse.no_signer')]);
 
+            // ⭐ কোম্পানি অনুমোদন বন্ধ রাখলে সই ছাড়াই চালু (মালিক, ২১ ডিসেম্বর ২০২৬ রাত; [[ApprovalEngine::isSwitchedOff()]])
+            if ($this->approvals->isSwitchedOff(self::MODULE, self::ACTION)) {
+                $this->turnOn($fresh);
+
+                return $fresh;
+            }
+
             if (! $this->approvals->requires(self::MODULE, self::ACTION, $amount, class_basename(FreeDeliveryRule::class))) {
                 throw $refuse();
             }

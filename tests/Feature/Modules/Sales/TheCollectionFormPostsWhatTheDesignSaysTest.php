@@ -400,8 +400,8 @@ final class TheCollectionFormPostsWhatTheDesignSaysTest extends TestCase
         $this->assertSame($after['money'], $phone(), '⛔ ওয়েব আর ফোন একই দিনের আদায়ে আলাদা মোট বলল');
     }
 
-    /** দফা ৪ — অনুমোদন বন্ধ কোম্পানিতে ৳০.৫১ রাউন্ডিং ফেরত (fail-closed, ছাড়ের মতোই): খসড়া, খাতায় কিছু নয়, বাংলায় কারণ */
-    public function test_item_4_rounding_above_fifty_paisa_with_approvals_off_is_refused(): void
+    /** দফা ৪ — অনুমোদন বন্ধ কোম্পানিতে ৳০.৫১ রাউন্ডিং সই ছাড়াই পোস্ট (মালিক, ২১ ডিসেম্বর ২০২৬ রাত — আগে fail-closed) */
+    public function test_item_4_rounding_above_fifty_paisa_with_approvals_off_posts(): void
     {
         app(OwnerSignsDiscounts::class)->ensure($this->company);
         ApprovalFlow::query()->update(['is_active' => false]);
@@ -410,9 +410,7 @@ final class TheCollectionFormPostsWhatTheDesignSaysTest extends TestCase
         $collection = $this->bookAllowingStops(['amount' => '1000', 'difference' => ['kind' => 'rounding', 'amount' => '0.51'],
             'lines' => [['kind' => 'bill', 'id' => $bill->public_id, 'amount' => '1000.51']]]);
 
-        $this->assertSame(DocumentStatus::DRAFT, $collection->status, '⛔ দফা ৪: অনুমোদন বন্ধে ৳০.৫১ রাউন্ডিং সই ছাড়াই পোস্ট হলো');
-        $this->assertSame(0, LedgerEntry::query()->where('source_type', Collection::drillSourceType())->where('source_id', $collection->id)->count(),
-            '⛔ দফা ৪: সই ছাড়া রাউন্ডিংয়ের আদায় খাতায় উঠল');
+        $this->assertNotSame(DocumentStatus::DRAFT, $collection->status, '⛔ দফা ৪: অনুমোদন বন্ধ, তবু রাউন্ডিং সইয়ের জন্য খসড়ায় আটকাল');
         $this->assertSame(__('sales::collection_rules.rounding_no_signer', ['amount' => '0.51', 'free' => '0.50']), $this->said('difference'),
             '⛔ দফা ৪: সই দেওয়ার কেউ নেই — রাউন্ডিংয়ের বাংলা কারণ বলেনি');
     }
@@ -549,8 +547,8 @@ final class TheCollectionFormPostsWhatTheDesignSaysTest extends TestCase
         $this->get(route('accounts.report.show', ['slug' => 'profit-loss', 'from' => now()->toDateString(), 'to' => now()->toDateString()]))->assertOk();
     }
 
-    /** দফা ৪ — অনুমোদন বন্ধ কোম্পানিতেও (UB-র মতো) ছাড় সই ছাড়া যায় না: বাংলায় ফেরত, খসড়া, খাতায় কিছু নয় (fail-closed, বিলের ছাড়ের মতো) */
-    public function test_item_4_with_approvals_switched_off_a_discount_is_refused_not_waved_through(): void
+    /** দফা ৪ — অনুমোদন বন্ধ কোম্পানিতে ছাড় সই ছাড়াই পোস্ট (মালিক, ২১ ডিসেম্বর ২০২৬ রাত — আগে fail-closed) */
+    public function test_item_4_with_approvals_switched_off_a_discount_posts(): void
     {
         app(OwnerSignsDiscounts::class)->ensure($this->company);
         ApprovalFlow::query()->update(['is_active' => false]);
@@ -560,10 +558,7 @@ final class TheCollectionFormPostsWhatTheDesignSaysTest extends TestCase
             'difference' => ['kind' => 'discount', 'amount' => '10'],
             'lines' => [['kind' => 'bill', 'id' => $bill->public_id, 'amount' => '1000']]]);
 
-        $this->assertSame(DocumentStatus::DRAFT, $collection->status, '⛔ দফা ৪: অনুমোদন বন্ধে ছাড় সই ছাড়াই পোস্ট হলো');
-        $this->assertSame(0, LedgerEntry::query()->where('source_type', Collection::drillSourceType())->where('source_id', $collection->id)->count(),
-            '⛔ দফা ৪: সই ছাড়া ছাড়ের আদায় খাতায় উঠল');
-        $this->assertSame(__('sales::validation.discount_no_signer'), $this->said('difference'), '⛔ দফা ৪: ছাড়ে সই দেওয়ার কেউ নেই — বাংলায় বলেনি');
+        $this->assertNotSame(DocumentStatus::DRAFT, $collection->status, '⛔ দফা ৪: অনুমোদন বন্ধ, তবু ছাড় সইয়ের জন্য খসড়ায় আটকাল');
     }
 
     // ══ দফা ৩ — খোলা বিল মেলানো ═════════════════════════════════════════

@@ -256,8 +256,7 @@ final class SalesInvoiceService
          *   "অ্যাপ্রুভাল বন্ধ থাকার পরেও অনুমোদন লাগে কেন"; Managio-তে সব ছক বন্ধ, মালিকের ১৫ ডিসেম্বরের সিদ্ধান্ত)। ⛔ ছকের সারিই নেই
          *   (কখনো বসানো হয়নি) — আগের মতো থামে (fail-closed)।
          */
-        if ($approval === null && \App\Models\ApprovalFlow::query()->where('module', 'sales')->where('action', 'discount')->where('is_active', false)->exists()
-            && ! \App\Models\ApprovalFlow::query()->where('module', 'sales')->where('action', 'discount')->where('is_active', true)->exists()) {
+        if ($approval === null && $this->approvals->isSwitchedOff('sales', 'discount')) {
             return;
         }
 

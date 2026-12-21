@@ -1068,6 +1068,10 @@ final class CollectionService
             reason: $collection->narration,
         );
 
+        // ⓘ কোম্পানি অনুমোদন বন্ধ রাখলে কম-বেশি সই ছাড়াই ([[ApprovalEngine::isSwitchedOff()]])
+        if ($approval === null && $this->engine->isSwitchedOff('sales', 'discount')) {
+            return;
+        }
         if ($approval === null) {
             throw ValidationException::withMessages(['difference' => $rounding
                 ? __('sales::collection_rules.rounding_no_signer', ['amount' => Money::format($amount), 'free' => Money::format(self::ROUNDING_UNSIGNED)])

@@ -1926,6 +1926,22 @@ final class ApprovalEngine
         return $this->flowFor($module, $action, $documentType) !== null;
     }
 
+    /**
+     * ⭐ এই কোম্পানিতে এই কাজের অনুমোদন কি **ইচ্ছা করে বন্ধ** (মালিক, ২১ ডিসেম্বর ২০২৬ রাত: "অনুমোদন বন্ধ থাকলে কোথাও অনুমোদন চাইবে না —
+     *   পূর্ণাঙ্গ ফাংশনটাই ঠিক করো")। ⓘ বন্ধ মানে: কোম্পানির ছকের সারি আছে অথচ একটাও চালু নেই (Managio — সব ছক বন্ধ), বা এই
+     *   কাজের ছকের সারি আছে আর সবগুলো বন্ধ। ⛔ ছকের সারিই কখনো বসানো হয়নি — বন্ধ নয়, অজানা: সেখানে আগের মতো থামে (fail-closed)।
+     * ⓘ যেখানেই "সইদাতা নেই, তাই থামো" লেখা, সেখানে আগে এটা দেখা — বন্ধ হলে কাজটা সই ছাড়াই চলে।
+     */
+    public function isSwitchedOff(string $module, string $action): bool
+    {
+        $rows = ApprovalFlow::query()->where('module', $module)->where('action', $action);
+        if ((clone $rows)->exists()) {
+            return ! (clone $rows)->where('is_active', true)->exists();
+        }
+
+        return ApprovalFlow::query()->exists() && ! ApprovalFlow::query()->where('is_active', true)->exists();
+    }
+
     private function flowFor(string $module, string $action, ?string $documentType): ?ApprovalFlow
     {
         $flows = $this->flows();
