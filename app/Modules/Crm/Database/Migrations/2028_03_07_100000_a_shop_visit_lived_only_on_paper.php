@@ -35,7 +35,7 @@ return new class extends Migration
                 // ১ · দোকান ও মালিক
                 $table->string('shop_name', 150);
                 $table->string('owner_name', 120)->nullable();
-                $table->string('phone', 30);
+                $table->string('phone', 30)->nullable(); // ⓘ সম্মতি না দিলে নম্বর রাখা হয় না
                 $table->string('whatsapp', 30)->nullable();
                 $table->string('address', 300)->nullable();
                 $table->string('web_page', 200)->nullable();
