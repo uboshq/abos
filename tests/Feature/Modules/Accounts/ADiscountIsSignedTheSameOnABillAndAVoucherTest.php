@@ -81,9 +81,19 @@ final class ADiscountIsSignedTheSameOnABillAndAVoucherTest extends TestCase
     /** ১ */
     public function test_no_flow_refuses_both_with_no_signer(): void
     {
-        $this->flow->update(['is_active' => false]);
+        // ⓘ ছকের সারিই নেই (কখনো বসানো হয়নি) — দুই দিকেই থামে (fail-closed)
+        $this->flow->steps()->delete();
+        $this->flow->delete();
 
         $this->same('no_signer', $this->billOutcome($this->bill('100')), $this->voucherOutcome($this->voucher('discount', '50')), 'ছক নেই');
+    }
+
+    /** ⭐ কোম্পানি নিজে ছাড়ের ছক বন্ধ রাখলে কাউন্টারের বিলের ছাড় সই ছাড়াই যায় (মালিক, ২১ ডিসেম্বর ২০২৬ রাত, MGC; Managio-তে সব ছক বন্ধ) */
+    public function test_a_flow_switched_off_by_the_company_lets_the_bill_discount_through(): void
+    {
+        $this->flow->update(['is_active' => false]);
+
+        $this->assertSame('passes', $this->billOutcome($this->bill('100')));
     }
 
     /** ২ */

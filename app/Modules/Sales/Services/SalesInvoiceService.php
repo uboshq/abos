@@ -251,6 +251,16 @@ final class SalesInvoiceService
          * সই ছাড়া কোনো ছাড় নয়। ⓘ আগে এখানে `return` — ছক না থাকলে ছাড় চুপচাপ খাতায় উঠত, আর লাইভে দুই কোম্পানির
          * কোনো ছাড়ের ছকই ছিল না। [[OwnerSignsDiscounts]] প্রতিটা কোম্পানিতে ছক বসায়; এটা তার পিছনের দেয়াল।
          */
+        /*
+         * ⭐ কোম্পানি নিজে ছাড়ের ছক বন্ধ রেখেছে (ছকের সারি আছে, বন্ধ) — তখন ছাড় সই ছাড়াই যায় (মালিক, ২১ ডিসেম্বর ২০২৬ রাত, MGC:
+         *   "অ্যাপ্রুভাল বন্ধ থাকার পরেও অনুমোদন লাগে কেন"; Managio-তে সব ছক বন্ধ, মালিকের ১৫ ডিসেম্বরের সিদ্ধান্ত)। ⛔ ছকের সারিই নেই
+         *   (কখনো বসানো হয়নি) — আগের মতো থামে (fail-closed)।
+         */
+        if ($approval === null && \App\Models\ApprovalFlow::query()->where('module', 'sales')->where('action', 'discount')->where('is_active', false)->exists()
+            && ! \App\Models\ApprovalFlow::query()->where('module', 'sales')->where('action', 'discount')->where('is_active', true)->exists()) {
+            return;
+        }
+
         if ($approval === null) {
             throw ValidationException::withMessages([
                 'discount' => __('sales::validation.discount_no_signer'),
