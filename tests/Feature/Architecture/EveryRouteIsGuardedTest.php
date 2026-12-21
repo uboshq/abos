@@ -39,6 +39,8 @@ class EveryRouteIsGuardedTest extends TestCase
      * সিদ্ধান্তের কারণ পাশেই লেখা থাকে।
      */
     private const OPEN_TO_THE_WORLD = [
+        // ⭐ দোকানের কম্পিউটারের ঘণ্টার ব্যাকআপ (মালিক, ২১ ডিসেম্বর ২০২৬) — মানুষের লগইন নয়
+        'system_admin.own_backup.pull' => 'the shop PC pulls its own company backup every hour - signed:relative URL plus the agent key `v` compared with hash_equals (OwnBackupController::pull), else 404; throttle:6,1; revoking the key ends it',
         // ⭐ দোকানের কার্ড মেশিন (ECR) নিজে ডাকে — মানুষের লগইন নয় (মালিক, ১২ ডিসেম্বর ২০২৬: "সবভাবেই"; [[CardChargeService::asTerminal()]])
         'api.sales.api.card-terminals.next' => 'কার্ড মেশিন জিজ্ঞেস করে কোন অঙ্ক নেবে — ঠিকানার কোম্পানি আর চালু, সই-করা মেশিন মিললে, মেশিনের নিজের গোপন চাবিতে HMAC-SHA256 (X-ABOS-Signature, hash_equals) আর ৩০০ সেকেন্ডের সময়-সীমা, নইলে ৪০১/৪০৪; ফেরে কেবল সেই মেশিনের ১২০ সেকেন্ডের ভেতরের অঙ্ক আর বিল নম্বর, throttle:120,1',
         'api.sales.api.card-terminals.result' => 'কার্ড মেশিনের ফল (অনুমোদিত/বাতিল) — একই সই আর সময়-সীমা, বডি ৪ KB-র কম, অঙ্ক চার্জের সাথে ২ ঘরে মিলতে হবে, কেবল সেই মেশিনের নিজের অপেক্ষমাণ চার্জ বদলায়; টাকা খাতায় ওঠে না (তা ওঠে কাউন্টারের বিক্রিতে, can:sales.pos), throttle:120,1',
@@ -646,6 +648,9 @@ class EveryRouteIsGuardedTest extends TestCase
      * "নিজের প্রোফাইল দেখার" চাবি আলাদা করে দিতে হত।
      */
     private const ANY_SIGNED_IN_USER = [
+        // ⭐ খসড়ার প্রশ্ন (গভীর অডিট, ২১ ডিসেম্বর ২০২৬; FormDraftController) — কেবল নিজের ফর্মের চিহ্ন; অন্যের হলে "none", কিছু ফাঁস হয় না
+        'form_draft.state' => 'a signed-in person asks whether THEIR OWN form token was saved - the query is filtered by user_id, someone else\'s token answers "none"; throttle:120,1',
+        'system_admin.own_backup.pull' => 'no login at all - see OPEN_TO_THE_WORLD: signed URL plus the agent key (hash_equals), else 404',
         'platform.cbk.download' => 'কেবল এই কোম্পানির সুপার অ্যাডমিন — CompanyBackupController::guard() Ownership::isOwnerIn দেখে, নাহলে ৪০৩ (মালিক, ১৬ ডিসেম্বর ২০২৬)',
         'platform.cbk.index' => 'কেবল এই কোম্পানির সুপার অ্যাডমিন — CompanyBackupController::guard() Ownership::isOwnerIn দেখে, নাহলে ৪০৩ (মালিক, ১৬ ডিসেম্বর ২০২৬)',
         'platform.cbk.latest' => 'কেবল এই কোম্পানির সুপার অ্যাডমিন — CompanyBackupController::guard() Ownership::isOwnerIn দেখে, নাহলে ৪০৩ (মালিক, ১৬ ডিসেম্বর ২০২৬)',

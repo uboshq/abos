@@ -76,6 +76,9 @@ class EveryListScreenPaginatesTest extends TestCase
      *   বাঁধা    সারির সংখ্যা কোডে বা দিনে বাঁধা — ডেটা বাড়লে বাড়ে না
      */
     private const NOT_REALLY_A_LIST = [
+        // ⭐ গভীর অডিট (২১ ডিসেম্বর ২০২৬) — নতুন পাতাগুলো পড়ে লেখা
+        'system_admin.own_backup.index' => 'one company\'s backup page - a download button, the PC-copy key and the last backup time; no rows at all',
+        'pos.card_settle' => 'card/MFS settlement for ONE method: only that method\'s receipts still waiting to be matched (they leave the list once settled), matched against the statement pasted in; the settled ones page in their own list',
         // ⭐ Digital Commerce and CRM screens (ba4, 20 Dec 2026) - settings, boards and reports; the growing ones page
         'commerce.courier.index' => 'courier settings - one row per courier the code knows (CourierAccount::FIELDS, keyed by courier) plus the delivery zones the shop draws by hand; rows do not grow with orders',
         'commerce.gateway.index' => 'payment gateway settings - one row per gateway the code knows (PaymentGateway::FIELDS, keyed by gateway); a form, rows do not grow with sales',
