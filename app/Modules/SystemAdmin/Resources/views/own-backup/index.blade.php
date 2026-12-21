@@ -48,5 +48,14 @@
                 @endif
             </div>
         </section>
+
+        {{-- ⭐ সার্ভারেও রাখা কপি — ঘণ্টায়/দিনে, ফাইলের তালিকা (১৬ ডিসেম্বরের পাতা; এক মেনুতে এক জায়গা — গভীর অডিট ২১ ডিসেম্বর ২০২৬) --}}
+        @if (\App\Http\Controllers\Platform\CompanyBackupController::shownInMenu())
+            <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-5 md:col-span-2" data-own-backup-server>
+                <h2 class="text-lg font-semibold">{{ __('system_admin::own_backup.server_title') }}</h2>
+                <p class="mt-1 text-sm text-(--color-ink-muted)">{{ __('system_admin::own_backup.server_note') }}</p>
+                <x-ui.button tone="secondary" :href="route('platform.cbk.index')" class="mt-4">{{ __('system_admin::own_backup.server_open') }}</x-ui.button>
+            </section>
+        @endif
     </div>
 </x-layouts.app>

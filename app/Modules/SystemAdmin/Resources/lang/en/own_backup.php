@@ -19,4 +19,7 @@ return [
     'revoke' => 'Cancel the computer link',
     'revoked' => 'The computer link is cancelled — no more downloads. Download a new file if needed.',
     'remind' => 'No backup since yesterday — take one now',
+    'server_title' => 'Copies kept on the server',
+    'server_note' => 'The server also keeps a copy every hour or day — change the schedule, download older files.',
+    'server_open' => 'See the schedule and files',
 ];

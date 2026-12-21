@@ -350,10 +350,11 @@ return [
             ['label' => 'master_data::menu.number_series', 'icon' => 'sort', 'route' => 'master_data.series.index', 'section' => 'control',
                 'permission' => 'system_admin.settings.manage'],
             ['label' => 'core.custom_field.title', 'route' => 'system_admin.custom_field.index', 'section' => 'control', 'permission' => 'system_admin.settings.manage'],
-            // ⭐ আমার ব্যাকআপ — কোম্পানির সুপার অ্যাডমিন (১৬ ডিসেম্বর ২০২৬)
-            ['label' => 'platform.cbk.title', 'icon' => 'download', 'route' => 'platform.cbk.index', 'section' => 'control', 'permission' => 'system_admin.settings.manage',
-                // ⓘ abos-64 (fc20) — দরজাটা প্ল্যাটফর্মের দলে (PlatformIsOn); প্ল্যাটফর্ম বন্ধ ইনস্টলে সারিটা দেখালে ক্লিকে ৪০৪
-                'shown_when' => [\App\Http\Controllers\Platform\CompanyBackupController::class, 'shownInMenu', []]],
+            /*
+             * ⛔ "আমার ব্যাকআপ" দুই সারি, দুই পাতা, একই নাম ছিল (গভীর অডিট, ২১ ডিসেম্বর ২০২৬) — ১৬ ডিসেম্বরের সার্ভারের কপি
+             *   (সূচি, ফাইল) আর ২১ ডিসেম্বরের নামানো/পিসের কপি। এখন মেনুতে একটাই সারি ([[OwnBackupController]]); সার্ভারের কপির
+             *   পাতা সেখানকার তৃতীয় বাক্স থেকে খোলে (কেবল মালিক, প্ল্যাটফর্ম চালু থাকলে — [[CompanyBackupController::shownInMenu()]])।
+             */
             ['label' => 'core.look.title', 'route' => 'system_admin.look.index', 'section' => 'org', 'platform_moves' => true, 'permission' => 'system_admin.look.manage'],
             /* ব্যাকআপের সারি সরেছে — এখন নিজের মডিউলে ([[Backup/module.php]]) */
 
