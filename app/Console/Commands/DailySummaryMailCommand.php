@@ -85,9 +85,10 @@ final class DailySummaryMailCommand extends Command
                     continue;
                 }
 
-                [$on, $to] = $lens->within($viewer, $cid, null, fn () => [
+                [$on, $to, $pageOn] = $lens->within($viewer, $cid, null, fn () => [
                     (bool) app(SettingsService::class)->get('executive.daily_mail_enabled', true),
                     array_values(array_filter(array_map('trim', explode(',', (string) app(SettingsService::class)->get('executive.daily_mail_to', ''))))),
+                    (bool) app(SettingsService::class)->get('executive.enabled', true),
                 ]);
 
                 if (! $on || $to === []) {
@@ -99,7 +100,11 @@ final class DailySummaryMailCommand extends Command
                     $print->render(template: 'print.daily-summary', data: ['s' => $data], paper: PaperSize::A4_LANDSCAPE, scale: 100),
                 ]);
 
-                $url = route('executive.daily_summary', ['date' => $day->toDateString()]);
+                /*
+                 * ⛔ সারাংশের পাতা বন্ধ (MRG-তে executive বন্ধ) হলে "অনলাইনে দেখুন" বোতাম 404-এ যেত — তখন বোতাম নেই, PDF-টাই সারাংশ
+                 *   (পুরো-সফটওয়্যার অডিট, ২১ ডিসেম্বর ২০২৬)।
+                 */
+                $url = $pageOn ? route('executive.daily_summary', ['date' => $day->toDateString()]) : null;
 
                 foreach ($to as $address) {
                     Notification::route('mail', $address)->notify(new DailySummaryMail($data, $pdf, $url));

@@ -21,7 +21,7 @@ final class DailySummaryMail extends Notification
     public function __construct(
         private readonly array $summary,
         private readonly string $pdf,
-        private readonly string $url,
+        private readonly ?string $url,
     ) {}
 
     public function via(object $notifiable): array
@@ -57,9 +57,12 @@ final class DailySummaryMail extends Notification
             ->line($t('crossed', ['count' => $s['watch']['crossed_customers']]).': ৳ '.$m($s['watch']['crossed_amount']))
             ->line($t('pending', ['count' => $s['watch']['pending_count']]).': ৳ '.$m($s['watch']['pending_amount']))
             ->line($t('profit').': ৳ '.$m($s['watch']['profit']))
-            ->action(__('executive::mail.daily_open', [], 'bn'), $this->url)
             ->attachData($this->pdf, 'daily-summary-'.$s['date']->toDateString().'.pdf', ['mime' => 'application/pdf'])
             ->salutation(__('executive::mail.daily_footer', [], 'bn'));
+
+        if ($this->url !== null) {
+            $mail->action(__('executive::mail.daily_open', [], 'bn'), $this->url);
+        }
 
         return $mail;
     }
