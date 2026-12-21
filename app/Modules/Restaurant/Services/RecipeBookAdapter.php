@@ -138,6 +138,13 @@ final class RecipeBookAdapter implements RecipeBook
             ->pluck('product_id')->map(fn ($id) => (int) $id)->unique()->values()->all(), true);
     }
 
+    /** ⭐ চলতি রেসিপির সব পণ্য — এক কোয়েরিতে ([[RecipeBook::productsWithRecipes()]]) */
+    public function productsWithRecipes(): array
+    {
+        return \App\Modules\Restaurant\Models\Recipe::query()->where('is_active', true)
+            ->pluck('product_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
+    }
+
     private function readSellableQty(int $productId, string $ownStock, ?int $warehouseId): string
     {
         $product = Product::query()->find($productId);
