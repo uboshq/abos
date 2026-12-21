@@ -49,6 +49,35 @@
         @endforeach
     </div>
 
+    {{-- ⭐ ধাপ আর কোন উত্তর বেশি — ছাঁকনির ভিতরের যাচাই থেকে (পরিকল্পনা ৩১–৩২) --}}
+    @if ($funnel['visits'] > 0)
+        <div class="mb-4 grid gap-3 lg:grid-cols-2">
+            <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-shop-visit-funnel>
+                <h2 class="mb-2 font-semibold">{{ __('crm::shop_visit.funnel_h') }}</h2>
+                <dl class="grid grid-cols-[1fr_auto_auto] gap-x-3 gap-y-1 text-sm">
+                    @foreach (['visits', 'interested', 'demo', 'won'] as $step)
+                        <dt>{{ __('crm::shop_visit.funnel_'.$step) }}</dt>
+                        <dd class="text-end font-semibold tabular-nums">{{ $funnel[$step] }}</dd>
+                        <dd class="text-end text-(--color-ink-muted) tabular-nums">{{ $step === 'visits' ? '' : round($funnel[$step] * 100 / max(1, $funnel['visits'])).'%' }}</dd>
+                    @endforeach
+                </dl>
+            </section>
+            @if ($answered !== [])
+                <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-shop-visit-answers>
+                    <h2 class="mb-2 font-semibold">{{ __('crm::shop_visit.problems_h') }}</h2>
+                    @foreach ($answered as $q => $counts)
+                        <p class="mt-2 text-xs font-semibold text-(--color-ink-muted)">{{ $q }}</p>
+                        <ul class="text-sm">
+                            @foreach ($counts as $choice => $n)
+                                <li class="flex justify-between gap-2"><span>{{ $choice === 'yes' ? __('crm::shop_visit.yes') : ($choice === 'no' ? __('crm::shop_visit.no_') : $choice) }}</span><span class="tabular-nums">{{ $n }}</span></li>
+                            @endforeach
+                        </ul>
+                    @endforeach
+                </section>
+            @endif
+        </div>
+    @endif
+
     @if ($seesAll && $board->isNotEmpty())
         <section class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-shop-visit-board>
             <h2 class="mb-2 font-semibold">{{ __('crm::shop_visit.board_h') }}</h2>

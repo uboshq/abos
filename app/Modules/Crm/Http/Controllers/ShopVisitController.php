@@ -72,6 +72,31 @@ final class ShopVisitController extends Controller implements HasMiddleware
                 ->orWhere('address', 'like', '%'.$q.'%')->when($digits !== '', fn ($x) => $x->orWhere('phone', 'like', '%'.$digits.'%')));
         }
 
+        // ⭐ ধাপ (পরিকল্পনা ৩১) আর কোন উত্তর বেশি (৩২) — ছাঁকনি আর তারিখের ভিতরের যাচাই থেকে; খোঁজার লেখা বাদে
+        $funnel = [
+            'visits' => (clone $query)->count(),
+            'interested' => (clone $query)->whereIn('interest', ['hot', 'warm'])->count(),
+            'demo' => (clone $query)->where('demo_shown', true)->count(),
+            'won' => (clone $query)->whereHas('lead', fn ($l) => $l->where('status', \App\Modules\Sales\Models\Lead::CONVERTED)->orWhereNotNull('customer_id'))->count(),
+        ];
+        $answered = [];
+        foreach ((clone $query)->latest('visited_at')->limit(2000)->pluck('answers') as $list) {
+            foreach ((array) $list as $a) {
+                if (! in_array($a['kind'] ?? '', ['multi', 'choice', 'yes_no'], true)) {
+                    continue;
+                }
+                foreach ((array) ($a['value'] ?? []) as $v) {
+                    if ($v !== null && $v !== '') {
+                        $answered[(string) ($a['q'] ?? '')][(string) $v] = ($answered[(string) ($a['q'] ?? '')][(string) $v] ?? 0) + 1;
+                    }
+                }
+            }
+        }
+        foreach ($answered as $q => $counts) {
+            arsort($counts);
+            $answered[$q] = array_slice($counts, 0, 5, true);
+        }
+
         // ⭐ টাইল (পরিকল্পনা ৩০) — আজকের যাচাই, গরম লিড, আজ করার, পেরিয়ে যাওয়া; প্রতিটা চাপলে পেছনের সারি
         $mine = fn ($q) => $seesAll ? $q : $q->where('surveyed_by', $user?->id);
         $today = now()->startOfDay();
@@ -97,6 +122,8 @@ final class ShopVisitController extends Controller implements HasMiddleware
             'tiles' => $tiles,
             'board' => $board,
             'seesAll' => $seesAll,
+            'funnel' => $funnel,
+            'answered' => array_slice($answered, 0, 6, true),
         ]);
     }
 
@@ -179,6 +206,8 @@ final class ShopVisitController extends Controller implements HasMiddleware
             'photos' => app(AttachmentEngine::class)->listFor('crm', ShopVisit::PHOTO_SHOP, (int) $row->id),
             'paperPhotos' => app(AttachmentEngine::class)->listFor('crm', ShopVisit::PHOTO_PAPER, (int) $row->id),
             'task' => $row->followup_activity_id ? Activity::query()->find($row->followup_activity_id) : null,
+            // ⓘ নম্বর যা বলে — যাচাইকারীর বাছাইয়ের সাথে না মিললে পাতায় পাশে দেখায় (পরিকল্পনা ৬)
+            'scoreSays' => $this->visits->interestFromScore($row->score === null ? null : (int) $row->score),
         ]);
     }
 

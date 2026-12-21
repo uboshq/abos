@@ -139,6 +139,27 @@ final class AShopVisitReplacesThePaperFormTest extends TestCase
         $this->assertSame(2, ShopVisit::query()->count());
     }
 
+    /** ⭐ গরম দোকান → সবার যাচাই দেখার চাবিওয়ালার কাছে খবর, যাচাইকারী নিজে নন; তালিকায় ধাপ আর বেশি দেওয়া উত্তর (পরিকল্পনা ৩১, ৩২, ৩৬) */
+    public function test_a_hot_shop_reaches_the_manager_and_the_list_shows_the_funnel(): void
+    {
+        $branchId = $this->company->defaultBranch()?->id;
+        $manager = User::factory()->create(['is_active' => true, 'current_company_id' => $this->company->id, 'current_branch_id' => $branchId]);
+        $manager->companies()->attach($this->company->id, ['is_active' => true]);
+        Permission::findOrCreate('crm.visit.view_all', 'web');
+        $manager->givePermissionTo('crm.visit.view_all');
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $book = $this->seedQuestions();
+        $kind = $book->questions->firstWhere('kind', 'multi');
+        $this->visit(['answers' => [$kind->id => [$kind->choiceList()[0]]], 'demo_shown' => 1])->assertSessionHasNoErrors();
+
+        $this->assertSame(1, \App\Models\Notification::query()->where('user_id', $manager->id)->where('type', 'crm.visit_hot')->count(), '⛔ ম্যানেজার গরম দোকানের খবর পেলেন না।');
+        $this->assertSame(0, \App\Models\Notification::query()->where('user_id', $this->boss->id)->where('type', 'crm.visit_hot')->count(), '⛔ যাচাইকারী নিজেই নিজের খবর পেলেন।');
+
+        $this->get(route('crm.shop_visit.index'))->assertOk()
+            ->assertSee('data-shop-visit-funnel', false)->assertSee('data-shop-visit-answers', false)->assertSee($kind->choiceList()[0]);
+    }
+
     public function test_a_surveyor_sees_only_their_own_visits(): void
     {
         $this->visit()->assertSessionHasNoErrors();

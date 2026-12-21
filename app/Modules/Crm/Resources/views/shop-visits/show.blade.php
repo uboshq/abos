@@ -100,7 +100,12 @@
                 <dl class="grid grid-cols-[8rem_1fr] gap-y-2 text-sm">
                     <dt class="text-(--color-ink-muted)">{{ __('crm::shop_visit.interest') }}</dt>
                     <dd>@include('crm::partials.badge', ['tone' => $tone[$visit->interest] ?? 'draft', 'text' => __('crm::shop_visit.interest_'.$visit->interest)])</dd>
-                    <dt class="text-(--color-ink-muted)">{{ __('crm::shop_visit.score') }}</dt><dd class="tabular-nums">{{ $visit->score ?? '—' }}</dd>
+                    <dt class="text-(--color-ink-muted)">{{ __('crm::shop_visit.score') }}</dt>
+                    <dd class="tabular-nums">{{ $visit->score ?? '—' }}
+                        @if ($scoreSays !== null && $scoreSays !== $visit->interest)
+                            <span class="block text-xs text-(--color-warning)" data-score-says>{{ __('crm::shop_visit.score_says', ['interest' => __('crm::shop_visit.interest_'.$scoreSays)]) }}</span>
+                        @endif
+                    </dd>
                     <dt class="text-(--color-ink-muted)">{{ __('crm::shop_visit.visited_on') }}</dt><dd>{{ $visit->visited_at?->format('d-m-Y H:i') }}</dd>
                     <dt class="text-(--color-ink-muted)">{{ __('crm::shop_visit.source') }}</dt><dd>{{ __('crm::shop_visit.source_'.$visit->source) }}</dd>
                     <dt class="text-(--color-ink-muted)">{{ __('crm::shop_visit.surveyor') }}</dt><dd>{{ $visit->surveyor?->name ?? '—' }}</dd>

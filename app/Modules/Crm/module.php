@@ -283,6 +283,8 @@ return [
         ['key' => 'crm.visit_near_m', 'label' => 'crm::shop_visit.set_near_m', 'type' => 'integer', 'default' => 50, 'group' => 'general'],
         ['key' => 'crm.visit_paper_days', 'label' => 'crm::shop_visit.set_paper_days', 'type' => 'integer', 'default' => 14, 'group' => 'general'],
         ['key' => 'crm.visit_gps_warn_m', 'label' => 'crm::shop_visit.set_gps_warn_m', 'type' => 'integer', 'default' => 100, 'group' => 'general'],
+        ['key' => 'crm.visit_hot_from', 'label' => 'crm::shop_visit.set_hot_from', 'type' => 'integer', 'default' => 70, 'group' => 'general'],
+        ['key' => 'crm.visit_warm_from', 'label' => 'crm::shop_visit.set_warm_from', 'type' => 'integer', 'default' => 40, 'group' => 'general'],
     ],
 
     'audit_exempt' => [

@@ -158,7 +158,7 @@ final class ShopVisits
         $playbook ??= $this->playbook();
         [$answers, $score] = $this->answers($playbook, (array) ($data['answers'] ?? []));
 
-        return DB::transaction(function () use ($data, $by, $shopPhoto, $paperPhoto, $lat, $lng, $consent, $source, $phone, $visitedAt, $around, $playbook, $answers, $score): ShopVisit {
+        $visit = DB::transaction(function () use ($data, $by, $shopPhoto, $paperPhoto, $lat, $lng, $consent, $source, $phone, $visitedAt, $around, $playbook, $answers, $score): ShopVisit {
             $lead = $around['lead'] ?? $this->leads->create([
                 'name' => $data['shop_name'],
                 'contact_person' => $consent ? ($data['owner_name'] ?? null) : null,
@@ -215,6 +215,46 @@ final class ShopVisits
 
             return $visit;
         });
+
+        // ⭐ নতুন গরম দোকান → সবার যাচাই দেখার চাবিওয়ালাকে খবর (পরিকল্পনা ৩৬) — যাচাইকারী নিজে নন; কাগজ জমার পরে, ভুল হলে জমা থামে না
+        if ($visit->interest === 'hot') {
+            try {
+                $this->tellAboutHot($visit, $by);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return $visit;
+    }
+
+    /**
+     * ⓘ যাচাইয়ের নম্বর থেকে আগ্রহ — সেটিংয়ের সীমা (গরম ≥৭০, মাঝারি ≥৪০; পরিকল্পনা ৬); নম্বর না থাকলে null।
+     *   যাচাইকারীর বাছাই আর এটা না মিললে পাতায় দুটোই দেখায়; পরের কাজ যাচাইকারীর বাছাই ধরে।
+     */
+    public function interestFromScore(?int $score): ?string
+    {
+        if ($score === null) {
+            return null;
+        }
+        $hot = (int) $this->settings->get('crm.visit_hot_from', 70);
+        $warm = (int) $this->settings->get('crm.visit_warm_from', 40);
+
+        return $score >= $hot ? 'hot' : ($score >= $warm ? 'warm' : 'cold');
+    }
+
+    private function tellAboutHot(ShopVisit $visit, User $by): void
+    {
+        $title = __('crm::shop_visit.hot_title', ['shop' => $visit->shop_name, 'no' => $visit->document_no]);
+        $body = __('crm::shop_visit.hot_body', ['who' => $by->name, 'score' => $visit->score ?? '—']);
+        $url = route('crm.shop_visit.show', $visit->public_id);
+        $notices = app(\App\Core\Services\NotificationService::class);
+        foreach (User::query()->whereHas('companies', fn ($q) => $q->whereKey($visit->company_id))->where('is_active', true)->get() as $user) {
+            if ((int) $user->id === (int) $by->id || ! $user->can('crm.visit.view_all')) {
+                continue;
+            }
+            $notices->send($user, 'crm.visit_hot', $title, $body, $url, key: 'crm.visit_hot:'.$visit->id);
+        }
     }
 
     /**
