@@ -51,6 +51,14 @@ return new class extends Migration
     {
         if (Schema::hasTable('bw_bill_lines')) {
             if (Schema::hasIndex('bw_bill_lines', 'bwbl_prepaid_pick_idx')) {
+                /*
+                 * ⛔ MySQL company_id-র বিদেশি চাবির জন্য এই সূচকটাই ধরে নেয় (প্রথম কলাম company_id) — একা ফেলতে গেলে
+                 *   "1553 needed in a foreign key constraint" (Mac run rt21x, ২১ ডিসেম্বর ২০২৬: ফেরানোয় দুই টেস্ট ভাঙল)।
+                 *   আগে company_id-র নিজের সূচক, তারপর এটা ফেলা ([[migration-guard-every-step]])।
+                 */
+                if (! Schema::hasIndex('bw_bill_lines', 'bwbl_company_only_idx')) {
+                    Schema::table('bw_bill_lines', fn (Blueprint $t) => $t->index('company_id', 'bwbl_company_only_idx'));
+                }
                 Schema::table('bw_bill_lines', fn (Blueprint $t) => $t->dropIndex('bwbl_prepaid_pick_idx'));
             }
             foreach (['prepaid_pick', 'prepaid_units', 'settle_failed_reason'] as $col) {
