@@ -47,5 +47,5 @@ return [
     'listing_import' => 'CSV দিয়ে পণ্য তোলা',
     'questions' => 'পণ্যের প্রশ্ন',
     'pages' => 'দোকানের পাতা',
-    'subscriptions' => 'সাবস্ক্রিপশন',
+    'subscriptions' => 'গ্রাহকের সাবস্ক্রিপশন',
 ];

@@ -46,5 +46,5 @@ return [
     'listing_import' => 'Bulk upload (CSV)',
     'questions' => 'Product questions',
     'pages' => 'Shop pages',
-    'subscriptions' => 'Subscriptions',
+    'subscriptions' => 'Customer subscriptions',
 ];

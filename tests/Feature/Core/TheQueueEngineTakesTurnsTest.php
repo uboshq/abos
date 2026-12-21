@@ -27,19 +27,28 @@ final class TheQueueEngineTakesTurnsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        CarbonImmutable::setTestNow(CarbonImmutable::parse('2028-02-02 12:00'));
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2028-02-02 12:00', 'Asia/Dhaka'));
         $this->store = new MemoryQueue([1, 2, 3]);
         $hours = new class implements WorkingTimeSource
         {
+            /*
+             * ⓘ আসল উৎসের মতো শাখার নিজের সময়ে ([[BeautyWorkingTime]]: তারিখ শাখার অঞ্চলে, তারপর ঘণ্টা) — ScheduleEngine দিন দেয় UTC-তে,
+             *   তাই সোজা setTime(9) মানে UTC-র ৯টা = ঢাকার বিকেল ৩টা; দুপুর ১২টায় কেউ কাজে থাকত না (Mac run rt21re, ২১ ডিসেম্বর ২০২৬)
+             */
+            private function local(CarbonImmutable $day, int $hour): CarbonImmutable
+            {
+                return CarbonImmutable::parse($day->toDateString(), 'Asia/Dhaka')->setTime($hour, 0);
+            }
+
             public function branchOpen(int $branchId, CarbonImmutable $day): array
             {
-                return [[$day->setTime(9, 0), $day->setTime(21, 0)]];
+                return [[$this->local($day, 9), $this->local($day, 21)]];
             }
 
             public function professionalWindows(int $professionalId, int $branchId, CarbonImmutable $day): array
             {
                 // ⓘ ৩ নম্বর কর্মীর শিফট বিকেলে — দুপুরে পালায় আসেন না
-                return $professionalId === 3 ? [[$day->setTime(15, 0), $day->setTime(21, 0)]] : [[$day->setTime(9, 0), $day->setTime(18, 0)]];
+                return $professionalId === 3 ? [[$this->local($day, 15), $this->local($day, 21)]] : [[$this->local($day, 9), $this->local($day, 18)]];
             }
         };
         $this->engine = new QueueEngine($this->store, new ScheduleEngine($hours));

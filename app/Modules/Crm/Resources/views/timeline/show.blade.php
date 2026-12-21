@@ -19,6 +19,7 @@
             ['label' => __('crm::page.more.print'), 'url' => request()->fullUrlWithQuery(['print' => 1]), 'icon' => 'printer', 'blank' => true],
         ]" :title="__('crm::timeline.panel_title')" :subtitle="$customer->nameWithPoint()" />
     </x-slot:header>
+    <x-ui.errors />
     @if (request()->boolean('print'))<span hidden data-print-on-load></span>@endif
 
     <p data-timeline-totals class="mb-2 text-sm">{{ __('crm::timeline.total_rows', ['n' => $totals['rows']]) }}</p>

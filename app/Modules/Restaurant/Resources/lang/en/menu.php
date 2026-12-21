@@ -16,7 +16,7 @@ return [
     'recipes' => 'Recipes and ingredients',
     'combos' => 'Combos and meals',
     'guests' => 'Guests',
-    'equipment' => 'Equipment',
+    'equipment' => 'Kitchen equipment',
     'cooking' => 'Cooking',
     'food_cost' => 'Food cost',
     'analytics' => 'Restaurant analytics',

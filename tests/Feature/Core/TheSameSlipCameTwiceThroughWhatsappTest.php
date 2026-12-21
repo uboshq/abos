@@ -127,8 +127,15 @@ final class TheSameSlipCameTwiceThroughWhatsappTest extends TestCase
         $bill = $this->engine->store($this->file($this->slipImage(), 'bill.jpg'), 'purchase', 'Bill', 1, maxBytes: 12 * 1024 * 1024);
 
         $this->assertLessThanOrEqual(60 * 1024, $slip->size_bytes, '⛔ সেটিংসের ৬০ KB মানা হয়নি');
-        $this->assertGreaterThan(100 * 1024, $bill->size_bytes, '⛔ বিলের ছবিও স্লিপের মতো ছোট হয়ে গেছে — বাজেট কেবল স্লিপের');
         $this->assertLessThanOrEqual(ImageEngine::PAPER_BYTES, $bill->size_bytes);
+
+        /*
+         * ⓘ ২০ ডিসেম্বর ২০২৬ থেকে প্রতিটা ছবি ১২০০ px WebP (মালিক: "প্রতিটা আপলোড ছোট", e9184793d) — বিল নিজেই এখন ২০ KB-র কাছে,
+         *   তাই "১০০ KB-র বেশি" আর কিছু প্রমাণ করে না। দাবিটা আসলে এই: স্লিপের সেটিং বদলালে বিল একটুও বদলায় না।
+         */
+        app(SettingsService::class)->set('system.image_kb.slip', 20);
+        $again = $this->engine->store($this->file($this->slipImage(), 'bill.jpg'), 'purchase', 'Bill', 2, maxBytes: 12 * 1024 * 1024);
+        $this->assertSame($bill->size_bytes, $again->size_bytes, '⛔ স্লিপের সেটিং বিলের ছবিও ছোট করল — বাজেট কেবল স্লিপের');
     }
 
     public function test_a_whatsapp_copy_of_the_same_slip_is_found_and_another_slip_is_not(): void

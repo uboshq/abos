@@ -9,6 +9,7 @@
             ['label' => __('crm::page.more.list'), 'url' => route('crm.visits.index'), 'icon' => 'list'],
         ]" :title="__('crm::visits.visitor_no', ['no' => $visitor->id])" :subtitle="$visitor->widget?->name" />
     </x-slot:header>
+    <x-ui.errors />
     @if (request()->boolean('print'))<span hidden data-print-on-load></span>@endif
 
     <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">

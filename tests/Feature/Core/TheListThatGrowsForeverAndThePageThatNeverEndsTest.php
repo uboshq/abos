@@ -130,19 +130,44 @@ final class TheListThatGrowsForeverAndThePageThatNeverEndsTest extends TestCase
 
         // ⓘ fc20 (abos-64, ১৯ ডিসেম্বর ২০২৬) — বোর্ড আর দিনে-বাঁধা পাতা; একই কারণ Architecture-এর EveryListScreenPaginatesTest-এ
         'App\Modules\Restaurant\Http\Controllers\AnalyticsController' => 'তালিকা নয় — রান্নাঘরের টিকিটের সারসংক্ষেপ (৭/৩০/৯০ দিন), সারি পদের সংখ্যায়',
-        'App\Modules\Restaurant\Http\Controllers\DeliveryController' => 'ডেলিভারির বোর্ড — কেবল চলতি অর্ডার আর আজ পৌঁছানোগুলো; দিন বদলালে খালি হয়, পুরনোরা রিপোর্টে',
         'App\Modules\Restaurant\Http\Controllers\EquipmentController' => 'রান্নাঘরের যন্ত্র — একটা রেস্তোরাঁয় কয়েক ডজন; সার্ভিস কাছে যেগুলোর সেগুলো উপরে সাজাতে পুরোটা লাগে',
         'App\Modules\Restaurant\Http\Controllers\HygieneController' => 'একটা দিনের স্বাস্থ্যবিধির খাতা — তারিখে বাঁধা, দিনে কয়েকটা মাপ',
-        'App\Modules\Restaurant\Http\Controllers\MenuCardController' => 'মেনু কার্ড — একটা রেস্তোরাঁয় হাতে গোনা কয়েকটা (সকাল/দুপুর/রাত, চ্যানেল); "এখন খোলা" দাগ পুরোটা দেখেই বসে',
         'App\Modules\Restaurant\Http\Controllers\OnlineChannelController' => 'অনলাইন অর্ডারের চ্যানেল — হাতে লেখা কয়েকটা সারি (Foodpanda, Pathao…)',
         'App\Modules\Restaurant\Http\Controllers\PaymentController' => 'একটা দিনের টাকার পাতা — তারিখে বাঁধা, আর নিচের যোগ (পথে পথে, ওয়েটারে ওয়েটারে) পুরো দিনের; পাতা ভাগ করলে যোগ ভুল হত',
-        'App\Modules\Restaurant\Http\Controllers\ReservationController' => 'একটা দিনের বুকিং আর টেবিলের নকশা — তারিখে বাঁধা, একটা দিনে টেবিলের সংখ্যার বেশি হয় না',
         'App\Modules\Restaurant\Http\Controllers\ServiceController' => 'পরিবেশনের বোর্ড — কেবল তৈরি টিকিট আর চলতি টেবিল; পরিবেশন হলেই সরে যায় (দূরের অর্ডার ৩০টায় বাঁধা)',
-        'App\Modules\Restaurant\Http\Controllers\TableController' => 'টেবিলের নকশা — রেস্তোরাঁর ঘরে যত টেবিল, তত সারি; ব্যবসার সাথে বাড়ে না',
         'App\Modules\Service\Http\Controllers\FieldVisitController' => 'একটা দিনের মাঠের কাজ — তারিখে বাঁধা, সাথে আগের দিনের খোলা ভিজিট (যেগুলো এখনো করার); বন্ধ হলেই সরে যায়',
         'App\Modules\Service\Http\Controllers\LoanerController' => 'ধারের যন্ত্রের তাক — দোকানের নিজের হাতে-গোনা যন্ত্র, প্রতিটা সারি একটা জিনিস; বিক্রির সাথে বাড়ে না',
         'App\Modules\Service\Http\Controllers\MyJobsController' => 'নিজের হাতের কাজ — কেবল খোলা জব, ৫০টায় বাঁধা',
         'App\Modules\Service\Http\Controllers\TechnicianController' => 'টেকনিশিয়ানের তালিকা — কর্মীর সংখ্যা; সারি ব্যবসার সাথে বাড়ে না',
+
+        // ⓘ গভীর অডিট, ২১ ডিসেম্বর ২০২৬ (Mac run rt21re) — সাজ, বোর্ড, দিন/সপ্তাহ/মাসে বাঁধা পাতা আর limit-এ বাঁধা তালিকা
+        'App\Modules\Beauty\Http\Controllers\CorporateController' => 'কর্পোরেট হিসাব — ৫০০-তে বাঁধা (limit), একটা সেলুনে হাতে গোনা কয়েকটা কোম্পানি',
+        'App\Modules\Beauty\Http\Controllers\Masters\BookNowController' => 'অনলাইন বুকিংয়ের সাজ — ব্র্যান্ড ধরে একটা করে সারি, তালিকা নয়',
+        'App\Modules\Beauty\Http\Controllers\RenewalController' => 'আজকের নবায়নের ডেস্ক — একটা দিনে বাঁধা; পুরনোরা রিপোর্টে',
+        'App\Modules\Beauty\Http\Controllers\Retention\OfferController' => 'ফেরানোর অফারের সাজ — হাতে লেখা কয়েকটা অফার',
+        'App\Modules\Beauty\Http\Controllers\Rota\RotaController' => 'এক সপ্তাহের রোস্টার — সপ্তাহে বাঁধা, কর্মী × ৭ দিন',
+        'App\Modules\Commerce\Http\Controllers\CourierController' => 'কুরিয়ারের সাজ — কয়েকটা কুরিয়ার, দোকান আর এলাকা; তালিকা নয়',
+        'App\Modules\Commerce\Http\Controllers\FlowController' => 'স্বয়ংক্রিয় কাজের নিয়ম (হাতে লেখা কয়েকটা) আর শেষ ৫০টা চলা — limit(50)',
+        'App\Modules\Commerce\Http\Controllers\GatewayController' => 'পেমেন্ট গেটওয়ের সাজ — প্রতি গেটওয়ে এক সারি',
+        'App\Modules\Commerce\Http\Controllers\ListingPhotoController' => 'একটা পণ্যের ছবি — পণ্যে বাঁধা, ListingPhotos::MAX পর্যন্ত',
+        'App\Modules\Commerce\Http\Controllers\MarketplaceController' => 'মার্কেটপ্লেসের সংযোগ (কয়েকটা) আর শেষ ৫০টা অর্ডার — limit(50)',
+        'App\Modules\Commerce\Http\Controllers\PickListController' => 'তোলার তালিকা — MAX_ORDERS অর্ডারে বাঁধা, ছাপার জন্য পুরোটা এক পাতায়',
+        'App\Modules\Commerce\Http\Controllers\QuickController' => 'দ্রুত ডেলিভারির বোর্ড — হাব আর চালু রাইডার, কেবল চলতি কাজ',
+        'App\Modules\Commerce\Http\Controllers\ReportController' => 'রিপোর্টের সারসংক্ষেপ — তারিখে বাঁধা অঙ্ক, তালিকা নয়',
+        'App\Modules\Crm\Http\Controllers\ActivityController' => 'আমার দিন — আজ পর্যন্ত বাকি (২০০-তে বাঁধা) আর আজ শেষ করা (৫০-এ বাঁধা)',
+        'App\Modules\Crm\Http\Controllers\DataQualityController' => 'ডেটার মানের সারসংক্ষেপ — গোনা, তালিকা নয়',
+        'App\Modules\Crm\Http\Controllers\DealCreditController' => 'এক মাসের কৃতিত্বের ভাগ — মাসে বাঁধা, মানুষ ধরে এক সারি',
+        'App\Modules\Crm\Http\Controllers\DeskSetupController' => 'ডেস্কের সদস্য — দলের মানুষ, কয়েক জন',
+        'App\Modules\Crm\Http\Controllers\FieldAccessController' => 'ঘর-স্তরের অনুমতির সাজ — ভূমিকা × ঘর, তালিকা নয়',
+        'App\Modules\Crm\Http\Controllers\ForecastController' => 'এক মাসের পূর্বাভাস — মাসে বাঁধা, মানুষ ধরে এক সারি',
+        'App\Modules\Crm\Http\Controllers\GoalController' => 'এক মাসের লক্ষ্যের বোর্ড — মাসে বাঁধা, মানুষ ধরে এক সারি',
+        'App\Modules\Crm\Http\Controllers\HandoverController' => 'হাতবদলের ফর্ম — কার কাছ থেকে কার কাছে; সংখ্যা দেখায়, তালিকা নয়',
+        'App\Modules\Crm\Http\Controllers\MorningController' => 'মালিকের সকালের পাতা — সারসংক্ষেপ, তালিকা নয়',
+        'App\Modules\Pos\Http\Controllers\CardSettleController' => 'কার্ড/বিকাশের টাকা মেলানো — একটা মাধ্যমের খোলা clearing সারিগুলো; মেলানো হলে সরে যায়',
+        'App\Modules\Service\Http\Controllers\JobFieldController' => 'জব কার্ডের নিজের ঘরের সাজ — যন্ত্রের ধরন ধরে কয়েকটা ঘর',
+        'App\Modules\Service\Http\Controllers\RecallController' => 'রিকল ডেস্ক — নতুন রিকলের ফর্ম আর শেষ ৩০টা (limit)',
+        'App\Modules\Service\Http\Controllers\TimesheetController' => 'এক সপ্তাহের সময়ের খাতা — সপ্তাহে বাঁধা',
+        'App\Modules\SystemAdmin\Http\Controllers\OwnBackupController' => 'নিজের ব্যাকআপ — তিনটা বাক্স (নামানো, পেনড্রাইভ, সার্ভার), তালিকা নয়',
     ];
 
     /**
@@ -303,7 +328,8 @@ final class TheListThatGrowsForeverAndThePageThatNeverEndsTest extends TestCase
                 continue;
             }
 
-            $found[trim($m[1]).'\\'.basename($path, '.php')] = str_contains($source, 'paginate(');
+            // ⓘ নিজে বানানো পাতা-ভাগও পাতা-ভাগ — `new LengthAwarePaginator(` (CRM-এর বোর্ডগুলো, গভীর অডিট ২১ ডিসেম্বর ২০২৬)
+            $found[trim($m[1]).'\\'.basename($path, '.php')] = str_contains($source, 'paginate(') || str_contains($source, 'new LengthAwarePaginator(');
         }
 
         ksort($found);

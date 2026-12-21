@@ -10,6 +10,7 @@
     $facetPanel = \App\Core\ListFilter\Facets::panel([]);
 @endphp
 <x-layouts.app :menu="$menu">
+    <x-ui.errors />
     <x-slot:title>{{ $equipment->tagNo() }} · {{ $equipment->name }}</x-slot:title>
 
     <x-ui.page-header :more="\App\Modules\Service\Support\ServiceRowMenu::more($equipment->tagNo(), [['label' => __('service::field.print_tag'), 'icon' => 'printer', 'url' => route('service.equipment.tag', ['equipment' => $equipment->id]), 'blank' => true]])"

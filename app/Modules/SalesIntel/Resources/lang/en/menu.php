@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 return [
     'dashboard' => 'National dashboard',
-    'today' => "Today's work",
+    'today' => "Today's field work",
     'geography' => 'Geography and areas',
-    'distributors' => 'Distributors',
+    'distributors' => 'Distributor insight',
     'outlets' => 'Outlets (shops)',
     'routes' => 'Routes',
     'team' => 'Sales team and hierarchy',

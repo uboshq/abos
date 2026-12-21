@@ -82,6 +82,26 @@ class EveryApprovalAskedForCanBeConfiguredTest extends TestCase
                 }
             }
 
+            /*
+             * ⭐ মডিউল আর কাজ দুটোই নিজের ধ্রুবকে — `module: self::MODULE, action: self::FREE_ACTION` ([[GiftCardService]],
+             * [[OnlinePayments]]; গভীর অডিট ২১ ডিসেম্বর ২০২৬: অনুমোদন সত্যিই চাওয়া হত, কেবল পাহারা এই গড়ন চিনত না)।
+             */
+            preg_match_all("/module:\s*self::([A-Z_]+)\s*,\s*action:\s*self::([A-Z_]+)/", $code, $bothSelf, PREG_SET_ORDER);
+
+            if ($bothSelf !== []
+                && preg_match('/^namespace\s+([^;]+);/m', $code, $ns4) === 1
+                && preg_match('/^(?:final\s+|abstract\s+)?(?:readonly\s+)?class\s+(\w+)/m', $code, $cls4) === 1
+                && class_exists($ns4[1].'\\'.$cls4[1])
+            ) {
+                $own = (new \ReflectionClass($ns4[1].'\\'.$cls4[1]))->getConstants();
+
+                foreach ($bothSelf as $one) {
+                    if (is_string($own[$one[1]] ?? null) && is_string($own[$one[2]] ?? null)) {
+                        $asked[] = $own[$one[1]].'.'.$own[$one[2]];
+                    }
+                }
+            }
+
             // ⓘ অন্য ক্লাসের ধ্রুবক — `action: SalesQuotation::APPROVAL_ACTION`; ক্লাসটা ফাইলের `use` সারি থেকে
             preg_match_all("/module:\s*'([a-z_]+)'\s*,\s*action:\s*([A-Z]\w*)::([A-Z_]+)/", $code, $byOther, PREG_SET_ORDER);
             preg_match_all('/^use\s+([^;]+);/m', $code, $uses);

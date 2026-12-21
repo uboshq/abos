@@ -1,5 +1,6 @@
 {{-- ⭐ সার্ভিসের ফাঁক ৮৬ — একটা এস্টিমেট: সারি, মোট, মেয়াদ; ছাপা আর "যন্ত্র এসেছে" --}}
 <x-layouts.app :menu="$menu">
+    <x-ui.errors />
     <x-slot:title>{{ $estimate->document_no }}</x-slot:title>
 
     <x-ui.page-header :more="\App\Modules\Service\Support\ServiceRowMenu::more((string) $estimate->document_no, [['label' => __('service::field.estimate_print'), 'icon' => 'printer', 'url' => route('service.estimate.print', ['estimate' => $estimate->id]), 'blank' => true]])"

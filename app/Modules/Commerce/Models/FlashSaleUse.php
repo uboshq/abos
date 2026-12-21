@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Models;
 
+use App\Core\Concerns\BelongsToCompanyThroughParent;
 use App\Core\Concerns\HasPublicId;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * ⭐ D5চ — কোন অর্ডারে কোন ক্রেতা সেলের কতটা নিলেন; বাতিলে `released_at` ([[FlashSales::release()]])।
@@ -18,6 +20,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class FlashSaleUse extends Model
 {
+    // ⓘ নিজের company_id নেই — কোম্পানির দেয়াল মাথার কাগজ দিয়ে (গভীর অডিট ২১ ডিসেম্বর ২০২৬; [[BelongsToCompanyThroughParent]])
+    use BelongsToCompanyThroughParent;
     use HasPublicId;
 
     /** ⓘ কেবল যোগ হয়; একমাত্র বদল `released_at`, সেটাই নিজের সময় রাখে */
@@ -46,5 +50,16 @@ class FlashSaleUse extends Model
                 throw new \LogicException('⛔ ফ্ল্যাশ সেলের ব্যবহার #'.$use->id.' বদলানো যায় না — কেবল বাতিলে একবার ছাড়া হয় (released_at)।');
             }
         });
+    }
+
+    /** @return BelongsTo<OnlineOrder, $this> */
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(OnlineOrder::class, 'online_order_id');
+    }
+
+    protected function companyParent(): string
+    {
+        return 'order';
     }
 }

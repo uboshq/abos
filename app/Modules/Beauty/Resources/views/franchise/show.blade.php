@@ -23,6 +23,7 @@
         ->mapWithKeys(fn (string $k) => [$k => $runs->reduce(fn (string $t, $r) => bcadd($t, (string) $r->{$k}, 4), '0')])->all();
 @endphp
 <x-layouts.app :menu="$menu">
+    <x-ui.errors />
     <x-slot:title>{{ $agreement->document_no }}</x-slot:title>
     @php($lastRun = $runs->sortByDesc('period')->first())
     <x-ui.page-header :more="\App\Modules\Beauty\Support\BeautyRowMenu::agreementMore($agreement, $lastRun)"

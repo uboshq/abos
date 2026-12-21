@@ -9,6 +9,7 @@
             ['label' => __('crm::page.more.list'), 'url' => route('crm.chat.index'), 'icon' => 'list'],
         ]" :title="$widget->name" :subtitle="__('crm::chat.show_note')" />
     </x-slot:header>
+    <x-ui.errors />
     @if (request()->boolean('print'))<span hidden data-print-on-load></span>@endif
 
     @if (session('saved'))

@@ -1,5 +1,6 @@
 {{-- ⭐ বিউটি — সই-করা সম্মতি (গোপন; দেখা অডিটে — [[ConsentEngine::viewSensitive()]]) --}}
 <x-layouts.app :menu="$menu">
+    <x-ui.errors />
     <x-slot:title>{{ __('beauty::foh.consent.title') }}</x-slot:title>
 
     {{-- ⭐ মাথার "⋯" — সব সম্মতি, ইতিহাস (Tab2-এর ফর্ম-পাহারা, 19 Dec 2026); সই-করা উত্তর বদলায় না, তাই সম্পাদনা নেই --}}

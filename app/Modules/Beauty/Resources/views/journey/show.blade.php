@@ -28,6 +28,7 @@
         ])]);
 @endphp
 <x-layouts.app :menu="$menu">
+    <x-ui.errors />
     <x-slot:title>{{ __('beauty::journey.title') }}</x-slot:title>
     {{-- ⭐ মাথার "⋯" — ডেস্কের তালিকা, সেদিনের রুমের ক্যালেন্ডার, ইতিহাস (Tab2-এর ফর্ম-পাহারা, 19 Dec 2026) --}}
     <x-ui.page-header :more="array_values(array_filter([

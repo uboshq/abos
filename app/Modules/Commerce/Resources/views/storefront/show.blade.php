@@ -2,6 +2,7 @@
 @extends('commerce::storefront.layout')
 
 @section('page')
+    <x-ui.errors />
     {{-- ⭐ গ্যাপ ৭৪ — দোকানের ব্যানার --}}
     @if ($shop->theme_banner_id)
         <img src="{{ route('commerce.storefront.brand', [$shop->public_id, 'banner']) }}" alt="{{ $shop->name() }}" data-shop-banner

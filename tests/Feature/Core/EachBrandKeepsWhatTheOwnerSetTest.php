@@ -102,9 +102,10 @@ final class EachBrandKeepsWhatTheOwnerSetTest extends TestCase
     public function test_managio_offers_two_looks_abos_seven_and_hidden_ones_come_back_from_env(): void
     {
         config(['abos.login_brand' => 'managio', 'abos.offered_looks' => []]);
-        $this->assertSame(['navy', 'blue'], array_keys(\App\Core\Support\Ui::offeredInAppearanceOrder()), '⛔ Managio-র রূপ দুইটা নয়।');
+        // ⓘ ইউনিভার (blue) সবার প্রথম রূপ — মালিক, ২০ ডিসেম্বর ২০২৬ ([[Ui::APPEARANCE_ORDER]])
+        $this->assertSame(['blue', 'navy'], array_keys(\App\Core\Support\Ui::offeredInAppearanceOrder()), '⛔ Managio-র রূপ দুইটা নয়।');
         config(['abos.login_brand' => 'abos']);
-        $this->assertSame(['navy', 'blue', 'rose', 'material', 'glass', 'tiles', 'dynamic'], array_keys(\App\Core\Support\Ui::offeredInAppearanceOrder()), '⛔ ABOS-এর রূপ সাতটা নয়।');
+        $this->assertSame(['blue', 'navy', 'rose', 'material', 'glass', 'tiles', 'dynamic'], array_keys(\App\Core\Support\Ui::offeredInAppearanceOrder()), '⛔ ABOS-এর রূপ সাতটা নয়।');
         $this->assertContains('suite', \App\Core\Support\Ui::keys(), '⛔ লুকানো রূপ মুছে গেছে — মালিক মুছতে বলেননি।');
         config(['abos.offered_looks' => ['navy', 'suite']]);
         $this->assertSame(['navy', 'suite'], array_keys(\App\Core\Support\Ui::offeredInAppearanceOrder()), '⛔ .env-এর ABOS_LOOKS দিয়ে লুকানো রূপ ফেরে না।');

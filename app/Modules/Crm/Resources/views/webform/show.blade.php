@@ -12,6 +12,7 @@
             ['label' => __('crm::page.more.list'), 'url' => route('crm.webform.index'), 'icon' => 'list'],
         ]" :title="$form->name" :subtitle="$form->is_active ? __('crm::webform.active') : __('crm::webform.closed')" />
     </x-slot:header>
+    <x-ui.errors />
     @if (request()->boolean('print'))<span hidden data-print-on-load></span>@endif
 
     @if (session('saved'))
