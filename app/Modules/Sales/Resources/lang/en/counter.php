@@ -447,6 +447,7 @@ return [
     'tab_elsewhere' => 'Other-branch stock',
     'tab_warranty' => 'Warranty',
     'tab_price' => 'Price change · needs approval',
+    'tab_price_plain' => 'Price change',
     'piece_now' => 'On the bill now',
     'col_branch' => 'Branch',
     'col_warehouse' => 'Warehouse',

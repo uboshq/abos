@@ -94,7 +94,7 @@
                     <button type="button" role="tab" id="pos-tab-piece" aria-controls="pos-tp-piece" x-show="editLine && editLine.serial" :aria-selected="isTab('piece') ? 'true' : 'false'" @click="showTab('piece')">{{ __('sales::counter.tab_piece') }}</button>
                     <button type="button" role="tab" id="pos-tab-elsewhere" aria-controls="pos-tp-elsewhere" :aria-selected="isTab('elsewhere') ? 'true' : 'false'" @click="showTab('elsewhere')">{{ __('sales::counter.tab_elsewhere') }}</button>
                     <button type="button" role="tab" id="pos-tab-warranty" aria-controls="pos-tp-warranty" x-show="editLine && editLine.serial" :aria-selected="isTab('warranty') ? 'true' : 'false'" @click="showTab('warranty')">{{ __('sales::counter.tab_warranty') }}</button>
-                    <button type="button" role="tab" id="pos-tab-price" aria-controls="pos-tp-price" :aria-selected="isTab('price') ? 'true' : 'false'" @click="showTab('price')">{{ __('sales::counter.tab_price') }}</button>
+                    <button type="button" role="tab" id="pos-tab-price" aria-controls="pos-tp-price" :aria-selected="isTab('price') ? 'true' : 'false'" @click="showTab('price')">{{ app(\App\Core\Engines\Approval\ApprovalEngine::class)->hasFlow('sales', \App\Modules\Sales\Services\MarginGuard::APPROVAL_ACTION, 'DeliveryChallan') ? __('sales::counter.tab_price') : __('sales::counter.tab_price_plain') }}</button>
                 </div>
 
                 {{-- পিস ও IMEI --}}
@@ -197,7 +197,10 @@
                             @endif
                         </div>
                     </template>
-                    <p class="pos-note is-a">{{ __('sales::counter.price_note') }}</p>
+                    {{-- ⛔ অনুমোদনের ছক না থাকলে (Managio-তে সব বন্ধ) এই কথা নয় — দাম বদলে বিল সাথে সাথে পোস্ট হয় (মালিক, ২১ ডিসেম্বর ২০২৬ রাত) --}}
+                    @if (app(\App\Core\Engines\Approval\ApprovalEngine::class)->hasFlow('sales', \App\Modules\Sales\Services\MarginGuard::APPROVAL_ACTION, 'DeliveryChallan'))
+                        <p class="pos-note is-a">{{ __('sales::counter.price_note') }}</p>
+                    @endif
                 </div>
 
                 </div>
