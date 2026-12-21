@@ -380,6 +380,8 @@ return [
         ['key' => 'restaurant.hygiene.checks_per_day', 'label' => 'restaurant::settings.hygiene_checks_per_day', 'type' => 'integer', 'default' => 2, 'group' => 'restaurant'],
         ['key' => 'restaurant.analytics.days', 'label' => 'restaurant::settings.analytics_days', 'type' => 'integer', 'default' => 30, 'group' => 'restaurant'],
         // ⭐ সার্ভিস চার্জ % — টেবিলের বিল কাউন্টারে যাওয়ার সময় নিজে যোগ ([[RestaurantOrders::bill()]]; গভীর অডিট ২১ ডিসেম্বর ২০২৬); ০ = নেই
+        // ⭐ এত মিনিটের বেশি খোলা টেবিল মেঝের বোর্ডে লাল (গভীর অডিট, ২১ ডিসেম্বর ২০২৬); ০ = দেখায় না
+        ['key' => 'restaurant.table_alert_minutes', 'label' => 'restaurant::settings.table_alert_minutes', 'type' => 'integer', 'default' => 90, 'group' => 'restaurant'],
         ['key' => 'restaurant.service_charge_percent', 'label' => 'restaurant::settings.service_charge_percent', 'type' => 'number', 'default' => 0, 'group' => 'restaurant'],
         // whether the sample restaurant is in ([[RestaurantDemoSeeder::MARK]]) - only `restaurant:demo` writes it, never a box on the settings page
         ['key' => 'restaurant.demo_seeded_at', 'label' => 'restaurant::settings.demo_seeded_at', 'type' => 'string', 'default' => '', 'group' => 'restaurant',

@@ -31,6 +31,7 @@ return [
     'waiter' => 'Waiter',
     'since' => 'Open for',
     'minutes' => ':n min',
+    'long_open' => 'Open :n min — check on it',
     'total' => 'Total',
     'none' => 'No orders here.',
     'lines_h' => 'Dishes',

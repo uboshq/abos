@@ -52,6 +52,7 @@ final class ServiceController implements HasMiddleware
             'away' => RestOrder::query()->with('lines')->where('branch_id', $branchId)->whereNull('table_id')
                 ->whereIn('status', RestOrder::LIVE)->latest('id')->limit(30)->get(),
             'canManage' => (bool) $request->user()?->can('restaurant.order.manage'),
+            'alertMin' => max(0, (int) app(\App\Core\Services\SettingsService::class)->get('restaurant.table_alert_minutes', 90)),
         ]);
     }
 

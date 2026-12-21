@@ -195,6 +195,18 @@ final class TheOrderLivedOnAWaitersNotepadTest extends TestCase
         $this->assertFalse((bool) $this->table->fresh()->needs_cleaning, '⛔ অতিথি বসার পরেও টেবিল "পরিষ্কার বাকি"');
     }
 
+    /** ⭐ অনেকক্ষণ খোলা টেবিল মেঝের বোর্ডে লাল — সেটিংয়ের মিনিট পেরোলে; ০ দিলে দেখায় না */
+    public function test_a_table_open_too_long_turns_red_on_the_floor(): void
+    {
+        $order = app(RestaurantOrders::class)->open(['kind' => RestOrder::DINE_IN, 'table_id' => $this->table->id], $this->owner);
+        $order->forceFill(['created_at' => now()->subMinutes(100)])->saveQuietly();
+
+        $this->actingAs($this->owner)->get(route('restaurant.service.index'))->assertOk()->assertSee('data-long-open', false);
+
+        app(\App\Core\Services\SettingsService::class)->set('restaurant.table_alert_minutes', '0');
+        $this->get(route('restaurant.service.index'))->assertOk()->assertDontSee('data-long-open', false);
+    }
+
     public function test_a_dropped_counter_bill_reopens_the_order_and_cancel_needs_a_reason(): void
     {
         $orders = app(RestaurantOrders::class);

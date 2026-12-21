@@ -33,7 +33,12 @@
                                 </div>
                                 @if ($o)
                                     <p class="text-sm"><a class="underline" href="{{ route('restaurant.order.show', $o->id) }}">{{ $o->order_no }}</a> · {{ __('restaurant::service.guests', ['n' => $o->covers]) }}</p>
-                                    <p class="text-xs text-(--color-ink-muted)">{{ __('restaurant::orders.minutes', ['n' => $o->minutesOpen()]) }} · {{ $o->waiter?->name }}</p>
+                                    @if ($alertMin > 0 && $o->minutesOpen() >= $alertMin)
+                                        {{-- ⭐ অনেকক্ষণ খোলা টেবিল লাল — বিল ভুলে যাওয়া বা অতিথি অপেক্ষায় (গভীর অডিট, ২১ ডিসেম্বর ২০২৬) --}}
+                                        <p class="text-xs font-semibold text-(--color-danger)" data-long-open role="status">{{ __('restaurant::orders.long_open', ['n' => $o->minutesOpen()]) }} · {{ $o->waiter?->name }}</p>
+                                    @else
+                                        <p class="text-xs text-(--color-ink-muted)">{{ __('restaurant::orders.minutes', ['n' => $o->minutesOpen()]) }} · {{ $o->waiter?->name }}</p>
+                                    @endif
                                     <p class="font-semibold tabular-nums">{{ $money($o->total()) }}</p>
                                     @if ($o->status === 'billed')<x-ui.badge tone="pending">{{ __('restaurant::service.at_counter') }}</x-ui.badge>@endif
                                 @elseif ($state === 'cleaning' && $canManage)
