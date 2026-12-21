@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Demo;
 
-use App\Core\DemoBusiness\DemoRun;
-use App\Core\DemoBusiness\Steps\DemoStep;
+use Database\Seeders\DemoBusiness\DemoRun;
+use Database\Seeders\DemoBusiness\Steps\DemoStep;
 use App\Core\Support\CompanyContext;
 use App\Modules\MasterData\Models\DosageForm;
 use App\Modules\MasterData\Models\DrugClass;

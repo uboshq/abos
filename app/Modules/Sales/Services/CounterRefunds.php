@@ -337,7 +337,13 @@ final class CounterRefunds
         }
 
         $this->pay($refund);
-        $refund->auditAction('refund_'.$decision['approval'], __('sales::refund.audit_'.$decision['approval'], ['amount' => Money::format((string) $refund->amount)]));
+        // each way the refund was let through has its own written name in the audit book
+        $action = match ($decision['approval']) {
+            CounterRefund::SELF_APPROVED => 'refund_self_approved',
+            CounterRefund::OWNER_PIN => 'refund_owner_pin',
+            default => 'refund_within_limit',
+        };
+        $refund->auditAction($action, __('sales::refund.audit_'.$decision['approval'], ['amount' => Money::format((string) $refund->amount)]));
 
         return $refund;
     }

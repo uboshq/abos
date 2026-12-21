@@ -179,6 +179,8 @@ class EveryRawQueryNamesItsCompanyTest extends TestCase
          *
          * ⚠️ তাই পাহারাটা এখানে নামটা পড়তে পারে না — নামটা চলক।
          */
+        'app/Modules/SystemAdmin/Services/OwnBackup.php' => 'আমার ব্যাকআপ (২১ ডিসেম্বর ২০২৬) — দুইটা SELECT কেবল information_schema পড়ে (কোন টেবিলে company_id, কে কার লাইন), '
+            .'কোনো কোম্পানির সারি নয়; তারপর প্রতিটা টেবিল `company_id` = এই কোম্পানি, আর লাইন-টেবিল তার মাথার কোম্পানি ধরে',
         'app/Core/Services/NumberSeriesCatchUp.php' => 'টেবিলের নাম স্কিমা থেকে আসে (চলক), আর যে টেবিলে '
             .'`company_id` আছে সেখানে ছাঁকনিটা বসানোই হয়',
 

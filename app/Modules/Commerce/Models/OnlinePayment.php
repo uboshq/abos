@@ -42,6 +42,7 @@ class OnlinePayment extends Model
             'amount' => 'decimal:4',
             'refunded_amount' => 'decimal:4',
             'overpaid' => 'decimal:4',
+            'gateway_fee' => 'decimal:4',
             'raw' => 'array',
             'paid_at' => 'datetime',
             'refunded_at' => 'datetime',

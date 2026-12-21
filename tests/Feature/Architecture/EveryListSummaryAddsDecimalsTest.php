@@ -34,6 +34,8 @@ final class EveryListSummaryAddsDecimalsTest extends TestCase
      * @var array<string, array{0: int, 1: string}>
      */
     private const KNOWN = [
+        // ⓘ ২১ ডিসেম্বর ২০২৬ — ফোনের কাউন্টারের "বেশি বিকোনো আটটা": SUM(qty) কেবল সারির ক্রম ঠিক করে, কোনো মোট পাঠায় না (ফেরে কেবল পণ্যের চাবি)
+        'app/Modules/Sales/Http/Controllers/PosApiController.php' => [1, 'স্থায়ী — কাগজের তালিকা নয়: সেরা আটটা পণ্যের ক্রম, কোনো যোগফল ফেরে না'],
         // ⓘ fe, ৩১ অক্টোবর ২০২৬ — অনুমোদনের ইনবক্স (দফা ২১): স্থায়ী — কাগজের তালিকা নয়: অনুরোধের সারি, ট্যাবেই ছাঁকা (খসড়া/বাতিল কাগজ
         //   কোনো ট্যাবে আসে না), টাকা অনুরোধের দিনের; দুইটা জায়গা — সবগুলোর টাকা আর ট্যাবের গোনার যোগ
         'app/Http/Controllers/Api/ApprovalApiController.php' => [2, 'স্থায়ী — কাগজের তালিকা নয়: অনুমোদনের অনুরোধের সারি, ট্যাবে ছাঁকা'],

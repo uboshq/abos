@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Beauty\Demo;
 
 use App\Core\Contracts\CustomerByPhone;
-use App\Core\DemoBusiness\DemoRun;
-use App\Core\DemoBusiness\Steps\DemoStep;
+use Database\Seeders\DemoBusiness\DemoRun;
+use Database\Seeders\DemoBusiness\Steps\DemoStep;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Modules\Beauty\Customers\BeautyProfileCard;

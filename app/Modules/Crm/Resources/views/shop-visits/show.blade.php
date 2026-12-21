@@ -12,7 +12,10 @@
     <x-slot:title>{{ $visit->document_no }} · {{ $visit->shop_name }}</x-slot:title>
 
     <x-slot:header>
-        <x-ui.page-header :title="$visit->document_no.' · '.$visit->shop_name" :subtitle="__('crm::shop_visit.show_h')">
+        <x-ui.page-header :more="[
+            ['label' => __('crm::page.more.print'), 'url' => request()->fullUrlWithQuery(['print' => 1]), 'icon' => 'printer', 'blank' => true],
+            ['label' => __('crm::page.more.list'), 'url' => route('crm.shop_visit.index'), 'icon' => 'list'],
+        ]" :title="$visit->document_no.' · '.$visit->shop_name" :subtitle="__('crm::shop_visit.show_h')">
             <x-slot:actions>
                 <x-ui.button :href="route('crm.shop_visit.index')">{{ __('crm::shop_visit.title') }}</x-ui.button>
                 @if ($mayEdit)
@@ -24,6 +27,7 @@
             </x-slot:actions>
         </x-ui.page-header>
     </x-slot:header>
+    @if (request()->boolean('print'))<span hidden data-print-on-load></span>@endif
     <x-ui.errors />
 
     @if (session('status'))
@@ -78,7 +82,7 @@
                     <dt class="text-(--color-ink-muted)">{{ __('crm::shop_visit.package') }}</dt>
                     <dd>{{ collect((array) $visit->package)->map(fn ($p) => __('crm::shop_visit.pkg_'.$p))->implode(' · ') ?: '—' }}</dd>
                     <dt class="text-(--color-ink-muted)">{{ __('crm::shop_visit.users_count') }}</dt><dd class="tabular-nums">{{ $dash($visit->users_count) }}</dd>
-                    <dt class="text-(--color-ink-muted)">{{ __('crm::shop_visit.offered_price') }}</dt><dd class="tabular-nums">{{ $visit->offered_price === null ? '—' : number_format((float) $visit->offered_price) }}</dd>
+                    <dt class="text-(--color-ink-muted)">{{ __('crm::shop_visit.offered_price') }}</dt><dd class="tabular-nums">{{ $visit->offered_price === null ? '—' : \App\Core\Support\Money::format($visit->offered_price, 0) }}</dd>
                     <dt class="text-(--color-ink-muted)">{{ __('crm::shop_visit.proposal_note') }}</dt><dd>{{ $dash($visit->proposal_note) }}</dd>
                 </dl>
             </section>

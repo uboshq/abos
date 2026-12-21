@@ -284,11 +284,12 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
         $light = \App\Core\Support\LookRegistry::tokens('rose', 'light');
         $blueLight = \App\Core\Support\LookRegistry::tokens('blue', 'light');
 
-        $this->assertSame('rose', Ui::DEFAULT, '⛔ নতুন "ABOS" ডিফল্ট নয় — মালিকের ১৯ নভেম্বরের সিদ্ধান্ত।');
+        // ⓘ ১৯ নভেম্বরের "নতুন ABOS ডিফল্ট" বদলেছে — মালিক, ২০ ডিসেম্বর ২০২৬: Univer (`blue`) সবার ডিফল্ট ([[Ui::DEFAULT]], f3348047f)
+        $this->assertSame('blue', Ui::DEFAULT, '⛔ Univer (নীল) ডিফল্ট নয় — মালিকের ২০ ডিসেম্বরের সিদ্ধান্ত।');
         // ⓘ ক্রম মালিকের ৬ ডিসেম্বর ২০২৬ রাতের তালিকায় (৩ ডিসেম্বরেরটা বদলে) — ABOS, ABOS Smart, Material, Liquid Glass, Dynamic,
         //   (F&O — এলে), Tiles, Suite, Odoo, ABOS Blue, Redwood, Salesforce, Linear, Classic
-        $this->assertSame(['navy', 'blue', 'rose', 'material', 'glass', 'tiles', 'dynamic', 'fno', 'suite', 'apps', 'redwood', 'salesforce', 'linear', 'classic'], Ui::APPEARANCE_ORDER, '⛔ চেহারার পাতার ক্রম মালিকের ১৪ ডিসেম্বরের তালিকা নয়।');
-        $this->assertSame(['navy', 'blue', 'rose', 'material', 'glass'], array_slice(array_keys(Ui::inAppearanceOrder()), 0, 5), '⛔ চেহারার পাতায় প্রথম পাঁচটা রূপ মালিকের ক্রমে নয়।');
+        $this->assertSame(['blue', 'navy', 'rose', 'material', 'glass', 'tiles', 'dynamic', 'fno', 'suite', 'apps', 'redwood', 'salesforce', 'linear', 'classic'], Ui::APPEARANCE_ORDER, '⛔ চেহারার পাতার ক্রম মালিকের ১৪ ডিসেম্বরের তালিকা নয়।');
+        $this->assertSame(['blue', 'navy', 'rose', 'material', 'glass'], array_slice(array_keys(Ui::inAppearanceOrder()), 0, 5), '⛔ চেহারার পাতায় প্রথম পাঁচটা রূপ মালিকের ক্রমে নয়।');
         // ⓘ দেখানো নাম "ABOS স্মার্ট" / "ABOS Smart" (মালিক, ২০ নভেম্বর ২০২৬) — চাবি `rose` আগের মতো
         // ⓘ ১৪ ডিসেম্বর ২০২৬ (55666274d): রূপের নাম ABOS → UBOS
         $this->assertSame('UBOS স্মার্ট', __('core.ui.rose', [], 'bn'));

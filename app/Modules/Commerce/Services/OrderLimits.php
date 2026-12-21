@@ -189,7 +189,7 @@ final class OrderLimits
 
         Storefront::query()->whereKey($shop->id)->lockForUpdate()->first(['id']);
 
-        $today = (int) DB::table('commerce_orders')->where('storefront_id', $shop->id)
+        $today = (int) DB::table('commerce_orders')->where('company_id', $shop->company_id)->where('storefront_id', $shop->id)
             ->where('created_at', '>=', now()->startOfDay())
             ->where('status', '!=', OnlineOrderStatus::CANCELLED->value)
             ->count();

@@ -5,6 +5,8 @@
     $money2 = static fn ($v) => $v === null || $v === '' ? null
         : (bccomp(bcadd((string) $v, '0', 2), (string) $v, 4) === 0 ? bcadd((string) $v, '0', 2) : (string) $v);
     $qty = fn ($v) => rtrim(rtrim((string) $v, '0'), '.') ?: '0';
+    // ⛔ কেনা দাম — চাবির সাথে ঘরের নিজের পাহারাও ([[FieldSecurity]]), পণ্যের ফর্মের একই নিয়ম
+    $showCost = ($showCost ?? false) && \App\Core\Security\FieldSecurity::visible($product, 'purchase_price');
 @endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('inventory::stock_price.title') }}</x-slot:title>

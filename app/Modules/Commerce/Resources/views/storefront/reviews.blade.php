@@ -4,7 +4,7 @@
 {{-- Gap 77: the reviews page tells search engines the star average and the published reviews (data only, not run) --}}
 @section('head')
     <link rel="canonical" href="{{ route('commerce.storefront.reviews', [$shop->public_id, $product->id]) }}">
-    <script type="application/ld+json" data-reviews-ld>{!! json_encode(array_filter([
+    <script type="application/ld+json" data-reviews-ld @nonce>{!! json_encode(array_filter([
         '@context' => 'https://schema.org',
         '@type' => 'Product',
         'name' => $product->name_en,

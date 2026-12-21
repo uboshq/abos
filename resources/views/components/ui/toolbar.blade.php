@@ -724,7 +724,7 @@
                         </x-ui.button>
                         {{-- ⭐ এই টিকগুলোই সবার জন্য স্থায়ী — কেবল যিনি সেটিং বদলাতে পারেন ([[ListColumns]]) --}}
                         @if ($mayKeepColumns)
-                            <button type="button" data-columns-save data-url="{{ route('list.columns.save') }}" data-screen="{{ $listScreen }}"
+                            <button type="button" data-columns-save aria-label="{{ __('core.toolbar.columns_keep') }}" data-url="{{ route('list.columns.save') }}" data-screen="{{ $listScreen }}"
                                     class="mt-1 w-full rounded-(--radius-field) border border-(--color-brand-600) px-3 py-2 text-sm font-semibold text-(--color-brand-700) hover:bg-(--color-surface-hover)">
                                 {{ __('core.toolbar.columns_keep') }}
                             </button>

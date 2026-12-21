@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Core\DemoBusiness\Steps;
+namespace Database\Seeders\DemoBusiness\Steps;
 
-use App\Core\DemoBusiness\DemoRun;
+use Database\Seeders\DemoBusiness\DemoRun;
 use App\Core\Support\DocumentStatus;
 use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Product;

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Pos\Demo;
 
-use App\Core\DemoBusiness\DemoRun;
-use App\Core\DemoBusiness\Steps\DemoStep;
+use Database\Seeders\DemoBusiness\DemoRun;
+use Database\Seeders\DemoBusiness\Steps\DemoStep;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Modules\Accounts\Models\Account;
@@ -95,7 +95,7 @@ final class RetailDemoStep implements DemoStep
 
         try {
             DB::transaction(function () use ($run, $group): void {
-                $bank = Account::query()->where('parent_id', $group->id)->where('name_en', self::BANK_EN)->first()
+                $bank = Account::query()->postable()->where('parent_id', $group->id)->where('name_en', self::BANK_EN)->first()
                     ?? app(AccountService::class)->create(['parent_id' => $group->id, 'name_en' => self::BANK_EN, 'name_bn' => self::BANK_BN]);
                 if ($bank->wasRecentlyCreated) {
                     $run->count('retail bank ledger');
@@ -210,10 +210,10 @@ final class RetailDemoStep implements DemoStep
         $products = Product::query()->where('is_active', true)->where('track_serial', false)->orderBy('id')->limit(400)->get()
             ->map(fn (Product $p): array => [$p, (string) $prices->for($customer, $p, today()->toDateString())->price])
             ->filter(fn (array $pr): bool => bccomp($pr[1], '0', 4) > 0)
-            ->sortByDesc(fn (array $pr): float => (float) $pr[1]);
+            ->sort(fn (array $a, array $b): int => bccomp($b[1], $a[1], 4));
         foreach ($warehouses as $warehouse) {
             foreach ($products as [$product, $rate]) {
-                $qty = bccomp($rate, $min, 4) >= 0 ? '1' : (string) (int) ceil((float) bcdiv($min, $rate, 4));
+                $qty = bccomp($rate, $min, 4) >= 0 ? '1' : (string) \App\Core\Support\Money::ceilWhole(bcdiv($min, $rate, 4));
                 if ((int) $qty > 50 || bccomp($stock->availableQty($product, $warehouse), $qty, 4) < 0) {
                     continue;
                 }

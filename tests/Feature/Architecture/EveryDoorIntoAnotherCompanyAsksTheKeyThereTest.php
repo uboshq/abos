@@ -29,6 +29,7 @@ final class EveryDoorIntoAnotherCompanyAsksTheKeyThereTest extends TestCase
      * @var array<string, string|null>
      */
     private const DOORS = [
+        'app/Modules/SystemAdmin/Http/Controllers/OwnBackupController.php' => 'pull(): দোকানের কম্পিউটারের ঘণ্টার ব্যাকআপ — মানুষ নেই, লগইন নেই; সই-করা লিংক আর কোম্পানির নিজের সেটিংয়ে রাখা `v` মিললে কেবল সেই কোম্পানির ডেটা জিপ করে, না মিললে ৪০৪ (২১ ডিসেম্বর ২০২৬)',
         // ⭐ CRM প্রচার আর ইনবক্স (Architecture reds ba3/ba5, CO, ১৯ ডিসেম্বর ২০২৬)
         'app/Modules/Crm/Services/LiveChat.php' => 'ওয়েবসাইটের চ্যাট উইজেট — মানুষ নেই, লগইন নেই; উইজেটের নিজের টোকেন মিললে কেবল সেই উইজেটের কোম্পানিতে '
             .'(widget->company_id) ঢুকে দরজা খোলা কি না দেখে আর দর্শকের বার্তা লেখে; অন্য কোম্পানির কিছু পড়ে না, লেখে না',

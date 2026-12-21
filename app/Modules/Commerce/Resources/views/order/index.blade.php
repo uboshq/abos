@@ -133,9 +133,9 @@
                   class="flex flex-wrap items-end gap-3 border-b border-(--color-border) px-3 py-2">
                 @csrf
                 <x-ui.select name="courier_id" :label="__('commerce::order_queue.courier')" :options="$importCouriers" required />
-                <label class="text-sm">{{ __('commerce::order_queue.file') }}
-                    <input type="file" name="file" accept=".csv,text/csv" required class="mt-1 block text-sm">
-                </label>
+                <div class="text-sm"><span class="block">{{ __('commerce::order_queue.file') }}</span>
+                    <x-ui.file-input name="file" accept=".csv,text/csv" required :aria-label="__('commerce::order_queue.file')" />
+                </div>
                 <x-ui.button type="submit" tone="secondary">{{ __('commerce::order_queue.import') }}</x-ui.button>
                 <span class="text-2xs text-(--color-ink-muted)">{{ __('commerce::order_queue.hint', ['max' => \App\Modules\Commerce\Http\Controllers\OrderTrackingImportController::MAX_ROWS]) }}</span>
             </form>

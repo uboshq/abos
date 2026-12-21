@@ -515,7 +515,8 @@
     :root[data-ui='blue'] header[data-topbar] [data-company-branch] [data-shell-branch] { font-size: calc(var(--spacing-header) * .28) !important; padding: 3px 10px !important; }
 }
 :root[data-ui='blue'] header[data-topbar] [data-company-branch] [data-shell-branch] [data-branch-dot] { display: none !important; }
-:root[data-ui='blue'] header[data-topbar] [data-company-branch] [data-shell-branch] :is([data-shell-branch-name], svg) { color: inherit !important; }
+:root[data-ui='blue'] header[data-topbar] [data-company-branch] [data-shell-branch] [data-shell-branch-name],
+:root[data-ui='blue'] header[data-topbar] [data-company-branch] [data-shell-branch] svg { color: inherit !important; }
 /* ⭐ লম্বা দুই-তীর নয় — নামের পাশে ছোট্ট ⌃⌄ তীর, UBOS-এর মতো (মালিক, ১৬ ডিসেম্বর ২০২৬) */
 :root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > svg { display: none; }
 :root[data-ui='blue'] header[data-topbar] [data-company-chev] { display: inline-block; opacity: .85; }

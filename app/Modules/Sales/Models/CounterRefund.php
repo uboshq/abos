@@ -19,6 +19,7 @@ class CounterRefund extends Model
     use \App\Core\Concerns\HasPublicId;
     use \App\Core\Concerns\IsAudited;
     use BelongsToCompany;
+    use \App\Core\Concerns\ScopedToUserDealers;
 
     /** মাল ফেরতের টাকা */
     public const RETURN = 'return';
@@ -53,7 +54,7 @@ class CounterRefund extends Model
 
     protected function casts(): array
     {
-        return ['parts' => 'array', 'voucher_ids' => 'array', 'decided_at' => 'datetime'];
+        return ['amount' => 'decimal:4', 'parts' => 'array', 'voucher_ids' => 'array', 'decided_at' => 'datetime'];
     }
 
     public function customer(): BelongsTo

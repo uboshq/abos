@@ -140,8 +140,7 @@ final class PortalSupportController extends Controller
     /** @return \Illuminate\Database\Eloquent\Builder<Ticket> কেবল এই গ্রাহকের, এই কোম্পানির */
     private function mine(Customer $customer)
     {
-        return Ticket::query()->withoutGlobalScopes()
-            ->where('company_id', $customer->company_id)->where('customer_id', $customer->id);
+        return app(\App\Modules\Crm\Services\PortalTickets::class)->of($customer);
     }
 
     private function customer(): Customer

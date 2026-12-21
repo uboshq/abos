@@ -33,7 +33,7 @@ class InvoiceExtra extends Model
 
     protected function casts(): array
     {
-        return ['credit_due_on' => 'date', 'tender_parts' => 'array'];
+        return ['credit_due_on' => 'date', 'tender_parts' => 'array', 'tendered' => 'decimal:4', 'change_given' => 'decimal:4'];
     }
 
     /**

@@ -289,4 +289,9 @@ return [
     'flash_sale_approved' => 'ফ্ল্যাশ সেল অনুমোদিত',
     'flash_sale_stopped' => 'ফ্ল্যাশ সেল বন্ধ',
     'customer_po' => 'গ্রাহকের ক্রয়াদেশ নম্বর বসানো',
+    'refund_approved' => 'কাউন্টারের ফেরত — মালিক অনুমতি দিলেন',
+    'refund_rejected' => 'কাউন্টারের ফেরত — মালিক না করলেন',
+    'refund_self_approved' => 'কাউন্টারের ফেরত — মালিক নিজে দিলেন',
+    'refund_within_limit' => 'কাউন্টারের ফেরত — সীমার ভিতরে',
+    'refund_owner_pin' => 'কাউন্টারের ফেরত — মালিকের পিনে',
 ];

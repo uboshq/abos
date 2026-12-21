@@ -101,7 +101,7 @@
         </nav>
     </footer>
     {{-- ⭐ গ্যাপ ৭৩ — দোকান আর তার নীতির পাতা সার্চের জন্য (JSON-LD চলে না, শুধু তথ্য — CSP-তে বাধা নেই) --}}
-    <script type="application/ld+json" data-shop-ld>{!! json_encode(array_filter([
+    <script type="application/ld+json" data-shop-ld @nonce>{!! json_encode(array_filter([
         '@context' => 'https://schema.org',
         '@type' => 'OnlineStore',
         'name' => $shop->name(),

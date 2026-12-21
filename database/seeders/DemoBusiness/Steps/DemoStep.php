@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Core\DemoBusiness\Steps;
+namespace Database\Seeders\DemoBusiness\Steps;
 
-use App\Core\DemoBusiness\DemoRun;
+use Database\Seeders\DemoBusiness\DemoRun;
 
 /**
  * One part of a demo:business run (masters, opening, the story). Each step looks before it writes, so a second run adds

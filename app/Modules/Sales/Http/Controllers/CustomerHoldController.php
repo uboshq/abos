@@ -87,7 +87,7 @@ final class CustomerHoldController extends Controller implements HasMiddleware
         ]);
 
         $hold = $this->holds->keep(
-            Customer::query()->findOrFail((int) $data['customer_id']),
+            Customer::openInReach((int) $data['customer_id'], $request->user()), // ⓘ one customer by key — the person's reach
             $product,
             Warehouse::query()->findOrFail((int) $data['warehouse_id']),
             (string) $data['qty'],

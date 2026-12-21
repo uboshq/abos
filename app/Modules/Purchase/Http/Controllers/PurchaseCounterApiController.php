@@ -82,7 +82,7 @@ final class PurchaseCounterApiController extends Controller
 
         $paid = (string) ($in['paid_now'] ?? '0');
         $data = [
-            'supplier_id' => Supplier::query()->where('public_id', $in['supplier'])->value('id'),
+            'supplier_id' => $this->supplierInReach((string) $in['supplier'], $request),
             'bill_no' => $in['bill_no'] ?? null,
             'payment_term' => bccomp($paid, '0', 4) > 0 ? 'cash' : 'credit',
             'paid_now' => $paid,
@@ -116,5 +116,14 @@ final class PurchaseCounterApiController extends Controller
             'no' => (string) $bill->document_no,
             'total' => (string) $bill->total,
         ], 201);
+    }
+
+    /** ⓘ one supplier by key — the phone's person must reach its branch (a branchless supplier is reached by all) */
+    private function supplierInReach(string $publicId, Request $request): ?int
+    {
+        $found = Supplier::findByPublicId($publicId);
+
+        return $found !== null && app(\App\Core\Services\DataScope::class)->allows($request->user(), \App\Models\UserDataScope::BRANCH,
+            $found->branch_id === null ? null : (int) $found->branch_id) ? (int) $found->id : null;
     }
 }

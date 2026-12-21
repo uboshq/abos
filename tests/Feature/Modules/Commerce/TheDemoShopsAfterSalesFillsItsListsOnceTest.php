@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Commerce;
 
-use App\Core\DemoBusiness\BusinessFile;
-use App\Core\DemoBusiness\DemoRun;
+use Database\Seeders\DemoBusiness\BusinessFile;
+use Database\Seeders\DemoBusiness\DemoRun;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;

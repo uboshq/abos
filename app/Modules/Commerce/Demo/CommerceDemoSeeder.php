@@ -115,7 +115,7 @@ final class CommerceDemoSeeder
     private Rider $rider;
 
     /**
-     * ⓘ The demo businesses use only 010 numbers (CO, 20 Dec 2026: a number that can't reach anyone - [[\App\Core\DemoBusiness\BusinessFile]]);
+     * ⓘ The demo businesses use only 010 numbers (CO, 20 Dec 2026: a number that can't reach anyone - [[\Database\Seeders\DemoBusiness\BusinessFile]]);
      *   the sample shop of commerce:demo keeps its 0171 ones. Always 11 digits: the prefix replaces the first four.
      */
     private string $phonePrefix = '0171';

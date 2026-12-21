@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Dashboard;
 
+use App\Core\Dashboard\Viz\Svg;
 use App\Core\Support\Money;
 use App\Core\Support\OpenLink;
 use App\Modules\Inventory\Models\Product;
@@ -97,94 +98,8 @@ final class BrandBook
                 'share' => bcdiv(bcmul($restValue, '100', 8), $total, 2), 'paint' => null, 'count' => count($rest)];
         }
 
-        $area = self::W * self::H;
-        $sized = array_map(fn (array $b) => $b + ['area' => (float) bcdiv(bcmul($b['value'], (string) $area, 8), $total, 8)], $boxes);
-        // ⛔ squarify চায় বড় থেকে ছোট — "অন্যান্য" (বাকি সব ব্র্যান্ডের যোগ) প্রায়ই প্রথম কয়েকটার চেয়েও বড়, শেষে বসলে আগের
-        //   ছোট ব্র্যান্ডগুলো চুলের মতো সরু হত (৫০০ ব্র্যান্ডে ২০ নম্বর ৬১:১; Mac run rt21re, ২১ ডিসেম্বর ২০২৬)
-        usort($sized, fn (array $a, array $b) => $b['area'] <=> $a['area']);
-
-        return self::squarify($sized, ['x' => 0.0, 'y' => 0.0, 'w' => (float) self::W, 'h' => (float) self::H]);
-    }
-
-    /**
-     * @param  list<array<string, mixed>>  $items  each with 'area', largest first
-     * @param  array{x: float, y: float, w: float, h: float}  $rect
-     * @return list<array<string, mixed>>
-     */
-    private static function squarify(array $items, array $rect): array
-    {
-        $out = [];
-        $row = [];
-
-        while ($items !== []) {
-            $side = min($rect['w'], $rect['h']);
-            $next = $items[0];
-
-            if ($row === [] || self::worst([...$row, $next], $side) <= self::worst($row, $side)) {
-                $row[] = array_shift($items);
-
-                continue;
-            }
-
-            [$placed, $rect] = self::place($row, $rect);
-            $out = [...$out, ...$placed];
-            $row = [];
-        }
-
-        if ($row !== []) {
-            [$placed] = self::place($row, $rect);
-            $out = [...$out, ...$placed];
-        }
-
-        return array_map(function (array $b): array {
-            unset($b['area']);
-
-            return $b;
-        }, $out);
-    }
-
-    /** @param  list<array<string, mixed>>  $row */
-    private static function worst(array $row, float $side): float
-    {
-        $areas = array_map(fn (array $b) => max((float) $b['area'], 1e-9), $row);
-        $sum = array_sum($areas);
-
-        return max(($side * $side * max($areas)) / ($sum * $sum), ($sum * $sum) / ($side * $side * min($areas)));
-    }
-
-    /**
-     * @param  list<array<string, mixed>>  $row
-     * @param  array{x: float, y: float, w: float, h: float}  $rect
-     * @return array{0: list<array<string, mixed>>, 1: array{x: float, y: float, w: float, h: float}}
-     */
-    private static function place(array $row, array $rect): array
-    {
-        $sum = array_sum(array_map(fn (array $b) => (float) $b['area'], $row));
-        $out = [];
-
-        if ($rect['w'] >= $rect['h']) {
-            // a column on the left, as tall as the area
-            $colW = $rect['h'] > 0 ? $sum / $rect['h'] : 0.0;
-            $y = $rect['y'];
-            foreach ($row as $b) {
-                $h = $colW > 0 ? (float) $b['area'] / $colW : 0.0;
-                $out[] = $b + ['x' => $rect['x'], 'y' => $y, 'w' => $colW, 'h' => $h];
-                $y += $h;
-            }
-
-            return [$out, ['x' => $rect['x'] + $colW, 'y' => $rect['y'], 'w' => max(0.0, $rect['w'] - $colW), 'h' => $rect['h']]];
-        }
-
-        // a row on top, as wide as the area
-        $rowH = $rect['w'] > 0 ? $sum / $rect['w'] : 0.0;
-        $x = $rect['x'];
-        foreach ($row as $b) {
-            $w = $rowH > 0 ? (float) $b['area'] / $rowH : 0.0;
-            $out[] = $b + ['x' => $x, 'y' => $rect['y'], 'w' => $w, 'h' => $rowH];
-            $x += $w;
-        }
-
-        return [$out, ['x' => $rect['x'], 'y' => $rect['y'] + $rowH, 'w' => $rect['w'], 'h' => max(0.0, $rect['h'] - $rowH)]];
+        // ⓘ the boxes' geometry is drawing, not money — laid out in [[Svg]]::treemapLayout, the one place charts may use floats
+        return Svg::treemapLayout($boxes, $total, self::W, self::H);
     }
 
     /**

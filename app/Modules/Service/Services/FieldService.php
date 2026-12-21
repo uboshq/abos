@@ -201,7 +201,7 @@ final class FieldService
             if (! in_array($v->state, FieldVisit::OPEN, true)) {
                 continue;
             }
-            if ($v->latitude === null || $v->longitude === null || (abs((float) $v->latitude) < 0.0001 && abs((float) $v->longitude) < 0.0001)) {
+            if (\App\Core\Support\Geo::isNowhere($v->latitude, $v->longitude)) {
                 $skipped++;
 
                 continue;
@@ -230,18 +230,15 @@ final class FieldService
             }
         }
         $url = count($order) < 2 ? null : 'https://www.google.com/maps/dir/'
-            .implode('/', array_map(fn (FieldVisit $v): string => round((float) $v->latitude, 6).','.round((float) $v->longitude, 6), $order));
+            .implode('/', array_map(fn (FieldVisit $v): string => \App\Core\Support\Geo::pair($v->latitude, $v->longitude), $order));
 
         return ['order' => $order, 'url' => $url, 'skipped' => $skipped];
     }
 
-    /** ⓘ দুই ভিজিটের সরল দূরত্ব, কিমি (haversine) */
-    private static function km(FieldVisit $a, FieldVisit $b): float
+    /** ⓘ দুই ভিজিটের সরল দূরত্ব, মিটারে — [[Geo]] */
+    private static function km(FieldVisit $a, FieldVisit $b): int
     {
-        [$la1, $lo1, $la2, $lo2] = array_map('deg2rad', [(float) $a->latitude, (float) $a->longitude, (float) $b->latitude, (float) $b->longitude]);
-        $h = sin(($la2 - $la1) / 2) ** 2 + cos($la1) * cos($la2) * sin(($lo2 - $lo1) / 2) ** 2;
-
-        return 12742 * asin(min(1.0, sqrt($h)));
+        return \App\Core\Support\Geo::metres((string) $a->latitude, (string) $a->longitude, (string) $b->latitude, (string) $b->longitude);
     }
 
     /** ⓘ কেবল পর্দার আঁকা PNG — অন্য কিছু (SVG, লিংক) নয়, যাতে দেখানোর সময় কিছু চলে না */

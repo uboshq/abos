@@ -107,12 +107,10 @@
                                     </div>
                                     @break
                                 @case('number')
-                                    <input type="number" min="0" step="1" name="{{ $name }}" value="{{ $given }}" inputmode="numeric"
-                                           class="min-h-(--spacing-touch) w-40 rounded-(--radius-field) border border-(--color-border) px-3">
+                                    <x-ui.field :name="$name" :id="'crm-visit-q'.$q->id" :label="$q->question" :value="$given" type="number" min="0" step="1" inputmode="numeric" cell :error-key="'answers.'.$q->id" class="w-40" />
                                     @break
                                 @default
-                                    <input type="text" maxlength="500" name="{{ $name }}" value="{{ $given }}"
-                                           class="min-h-(--spacing-touch) w-full rounded-(--radius-field) border border-(--color-border) px-3">
+                                    <x-ui.field :name="$name" :id="'crm-visit-q'.$q->id" :label="$q->question" :value="$given" maxlength="500" cell :error-key="'answers.'.$q->id" />
                             @endswitch
                         </fieldset>
                     @endforeach
@@ -168,9 +166,7 @@
             <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('crm::shop_visit.consent_note') }}</p>
         </section>
 
-        <div class="sticky bottom-0 bg-(--color-surface) py-2">
-            <x-ui.button type="submit" tone="primary" class="w-full sm:w-auto">{{ __('crm::shop_visit.save') }}</x-ui.button>
-        </div>
+        <x-ui.form-actions :cancel="$editing ? route('crm.shop_visit.show', $visit->public_id) : route('crm.shop_visit.index')" :save="__('crm::shop_visit.save')" />
     </form>
     @can('crm.playbook.manage')
         <form id="shop-visit-seed" method="POST" action="{{ route('crm.shop_visit.seed') }}" class="hidden">

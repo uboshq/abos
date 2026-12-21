@@ -728,5 +728,6 @@ return [
     // ⭐ রেস্টুরেন্টের নিজের — টেবিল, মেনু কার্ড, অর্ডার ও কিচেন টিকিট, রেসিপি ও রান্না, বুকিং, যন্ত্র, চ্যানেল, পরিচ্ছন্নতা (restaurant:demo-র পথে)
     'extras' => [
         App\Modules\Restaurant\Demo\RestaurantDemoStep::class,
+        App\Modules\Promotion\Demo\RestaurantMenuOffersDemoStep::class,
     ],
 ];

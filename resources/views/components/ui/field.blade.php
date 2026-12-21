@@ -63,10 +63,14 @@
         $hint ? "{$fid}-hint" : null,
         $hasError ? "{$fid}-error" : null,
     ])->filter()->implode(' ');
+    // ⓘ সারির ঘরে id Alpine-এ বাঁধা (`x-bind:id`) — লেবেলের for তাকে ধরতে পারে না, তাই ঘরের নিজের aria-label (কম্পোনেন্টে Alpine নেই, [[AlpineHandlersHaveAScopeTest]])
+    if ($cell && $attributes->has('x-bind:id') && ! $attributes->has('aria-label')) {
+        $attributes = $attributes->merge(['aria-label' => (string) $label]);
+    }
 @endphp
 
 <div>
-    <label for="{{ $fid }}" @if ($cell && $attributes->has('x-bind:id')) x-bind:for="{{ $attributes->get('x-bind:id') }}" @endif @class(['sr-only' => $cell, 'mb-1 block text-sm font-medium' => ! $cell])>
+    <label for="{{ $fid }}" @class(['sr-only' => $cell, 'mb-1 block text-sm font-medium' => ! $cell])>
         {{ $label }}
         @if ($required)
             {{-- তারকাটা সাজসজ্জা নয়, তাই স্ক্রিন রিডারেও বোঝা যায় এমন

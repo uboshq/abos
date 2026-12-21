@@ -533,7 +533,7 @@ class DemoSeeder extends Seeder
             'ends_on' => '2027-06-30',
         ]);
 
-        $this->clearTheApprovalFlows($company);
+        self::clearTheApprovalFlows($company);
     }
 
     /**
@@ -563,7 +563,8 @@ class DemoSeeder extends Seeder
      * [[\Tests\Feature\Modules\SystemAdmin\ANewCompanyTookMoneyWithNobodyToSignTest]]
      * দাবি করে ওখানে প্রতিটা ছক **থাকে আর চালু থাকে**।
      */
-    private function clearTheApprovalFlows(Company $company): void
+    /** ⓘ ডেমোর ব্যবসাও ([[ProvisionedDemoCompany]]) এটাই ডাকে — ছক বন্ধ করার জায়গা একটাই থাকে ([[OnlyTheDemoSeederParksAnApprovalFlowTest]]) */
+    public static function clearTheApprovalFlows(Company $company): void
     {
         DB::table('approval_flows')->where('company_id', $company->id)->delete();
         // ⓘ DB::table মডেলের ঘটনা চালায় না — ইঞ্জিনের জমানো ছক নিজে পুরনো করা
