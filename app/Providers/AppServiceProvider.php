@@ -145,6 +145,14 @@ class AppServiceProvider extends ServiceProvider
         });
 
         /*
+         * ⭐ A read-only page answers a bare key from the user's keys as one set, built once ([[GateMemo::holds()]]; deep audit,
+         *   21 Dec 2026) — after the dealer wall and the overrides above, before spatie (last in the line), same answer as spatie.
+         */
+        Gate::before(fn ($user, string $ability, array $arguments = []): ?bool => CompanyContext::id() === null
+            ? null
+            : app(GateMemo::class)->holds($user, $ability, $arguments));
+
+        /*
          * ⭐ ব্যবহারকারীর মডেল কোন নীতিতে পৌঁছাবে — ২১ সেপ্টেম্বর ২০২৬।
          *
          * ── ⓘ লাইনটা কি দরকার? মেপে দেখা হয়েছে ──────────────────────
