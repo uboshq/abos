@@ -116,7 +116,7 @@
                 </h2>
                 <x-ui.table :rows="$report['sources']" :empty="__('finance::account_analysis.none')" :columns="[
                     ['key' => 'type', 'label' => __('finance::account_analysis.source'),
-                     'render' => fn ($s) => Lang::has('core.source.'.$s['type']) ? __('core.source.'.$s['type']) : $s['type']],
+                     'render' => fn ($s) => \App\Core\Support\SourceName::of($s['type'])],
                     ['key' => 'debit', 'label' => __('finance::account_analysis.debit'), 'numeric' => true,
                      'render' => fn ($s) => Money::format($s['debit'])],
                     ['key' => 'credit', 'label' => __('finance::account_analysis.credit'), 'numeric' => true,

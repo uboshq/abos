@@ -334,7 +334,7 @@
                     <th>{{ __('accounts::dayclose.late.who') }}</th><th>{{ __('accounts::dayclose.late.when') }}</th></tr></thead>
                 <tbody>
                     @foreach ($r['late'] as $row)
-                        <tr><td class="font-mono text-xs">{{ $row['no'] }}</td><td>{{ __('core.source.'.$row['type']) }}</td><td class="num">{{ $m($row['amount']) }}</td>
+                        <tr><td class="font-mono text-xs">{{ $row['no'] }}</td><td>{{ \App\Core\Support\SourceName::of($row['type']) }}</td><td class="num">{{ $m($row['amount']) }}</td>
                             <td>{{ $row['who'] }}</td><td>{{ $row['when']->format('d/m/Y h:i A') }}</td></tr>
                     @endforeach
                 </tbody>

@@ -28,7 +28,6 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -262,7 +261,7 @@ class FinanceControlController extends Controller implements HasMiddleware
 
     private function sourceLabel(string $type): string
     {
-        return Lang::has('core.source.'.$type) ? __('core.source.'.$type) : $type;
+        return \App\Core\Support\SourceName::of($type);
     }
 
     /** কমান্ড হলে তার নাম (`abos:backup-due`), নাহলে বর্ণনা। */

@@ -189,7 +189,7 @@ final class DrillResolver
                 'type' => $sourceType,
                 'id' => $sourceId,
                 'document_no' => null,
-                'label' => __('core.drill.unavailable', ['type' => __('core.source.'.$sourceType)]),
+                'label' => __('core.drill.unavailable', ['type' => \App\Core\Support\SourceName::of($sourceType)]),
                 'route' => null,
                 'resolved' => false,
             ];

@@ -34,9 +34,7 @@
         ['key' => 'trx_date', 'label' => __('accounts::control.date'), 'width' => '8rem',
          'render' => fn ($r) => \App\Core\Support\DateFormat::format($r['trx_date'])],
         ['key' => 'source', 'label' => __('accounts::control.source'), 'width' => '11rem',
-         'render' => fn ($r) => \Illuminate\Support\Facades\Lang::has('core.source.'.$r['source'])
-             ? __('core.source.'.$r['source'])
-             : $r['source']],
+         'render' => fn ($r) => \App\Core\Support\SourceName::of($r['source'])],
         ['key' => 'document_no', 'label' => __('core.print.document_no'), 'width' => '20rem',
          'render' => fn ($r) => view('accounts::control.partials.paper-link', ['row' => $r])],
         ['key' => 'amount', 'label' => __('accounts::control.amount'), 'numeric' => true, 'width' => '10rem',

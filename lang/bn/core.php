@@ -66,6 +66,11 @@ return [
         'money_transfer' => 'টাকা হস্তান্তর',
         'cash_count' => 'নগদ গণনা',
         'stock_adjustment' => 'মজুদ সমন্বয়',
+        'opening_stock' => 'প্রারম্ভিক মজুদ',
+        'opening' => 'প্রারম্ভিক জের',
+        'delivery_order' => 'ডেলিভারি অর্ডার',
+        'production' => 'উৎপাদন',
+        'purchase_return_held' => 'ক্রয় ফেরত (আটকানো)',
         'customer' => 'গ্রাহক',
         'loan' => 'ঋণ',
         'loan_movement' => 'ঋণের লেনদেন',
@@ -293,6 +298,14 @@ return [
      * অনুবাদ থাকত, আর নতুন মডিউল লেখার সময় কেউ একটা ভুলে যেতেন — তখন
      * পর্দায় কাঁচা চাবিটা দেখা যেত (`customer::settings_group.entry`)।
      */
+    /* ⓘ জোড়া ধরনের শেষের শব্দ — "sales_invoice:reversal" ([[\App\Core\Support\SourceName]]) */
+    'source_suffix' => [
+        'reversal' => 'উল্টানো',
+        'cancel' => 'বাতিল',
+        'free' => 'ফ্রি মাল',
+        'opening' => 'প্রারম্ভিক জের',
+    ],
+
     'settings_group' => [
         // ⓘ পয়েন্টের নিয়ম (মালিক, ১৫ ডিসেম্বর ২০২৬)
         'points' => 'রিওয়ার্ড পয়েন্ট',

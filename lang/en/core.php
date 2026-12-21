@@ -59,6 +59,11 @@ return [
         'money_transfer' => 'Money Transfer',
         'cash_count' => 'Cash Count',
         'stock_adjustment' => 'Stock adjustment',
+        'opening_stock' => 'Opening stock',
+        'opening' => 'Opening balance',
+        'delivery_order' => 'Delivery order',
+        'production' => 'Production',
+        'purchase_return_held' => 'Purchase return (held)',
         'customer' => 'Customer',
         'loan' => 'Loan',
         'loan_movement' => 'Loan Movement',
@@ -248,6 +253,14 @@ return [
         'business' => 'Business',
         'people' => 'People & Governance',
         'system' => 'System',
+    ],
+
+    /* ⓘ জোড়া ধরনের শেষের শব্দ — "sales_invoice:reversal" ([[\App\Core\Support\SourceName]]) */
+    'source_suffix' => [
+        'reversal' => 'reversal',
+        'cancel' => 'cancelled',
+        'free' => 'free goods',
+        'opening' => 'opening balance',
     ],
 
     'settings_group' => [
