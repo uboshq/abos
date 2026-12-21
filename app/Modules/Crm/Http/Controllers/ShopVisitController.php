@@ -105,6 +105,8 @@ final class ShopVisitController extends Controller implements HasMiddleware
         $tiles = [
             'today' => (clone $base)->where('visited_at', '>=', $today)->count(),
             'hot' => (clone $base)->where('interest', 'hot')->where('visited_at', '>=', now()->subDays(30))->count(),
+            // ⓘ এ মাসে গ্রাহক হলেন — যাচাইয়ের লিড যার গ্রাহক এই মাসে (পরিকল্পনা ৩০)
+            'won' => (clone $base)->whereHas('lead', fn ($l) => $l->whereNotNull('customer_id')->where('updated_at', '>=', now()->startOfMonth()))->count(),
             'due' => (clone $tasks)->whereBetween('due_at', [$today, $today->copy()->endOfDay()])->count(),
             'late' => (clone $tasks)->where('due_at', '<', $today)->count(),
         ];
@@ -123,6 +125,8 @@ final class ShopVisitController extends Controller implements HasMiddleware
             'board' => $board,
             'seesAll' => $seesAll,
             'funnel' => $funnel,
+            // ⓘ লক্ষ্য — সেটিং ০ হলে দেখানো হয় না (পরিকল্পনা ৮–৯)
+            'targets' => ['today' => max(0, (int) $this->settings->get('crm.visit_target_day', 0)), 'hot' => max(0, (int) $this->settings->get('crm.visit_target_week_hot', 0))],
             'answered' => array_slice($answered, 0, 6, true),
         ]);
     }

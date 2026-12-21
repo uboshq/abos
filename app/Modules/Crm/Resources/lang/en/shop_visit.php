@@ -132,4 +132,7 @@ return [
     'updated' => ':no updated',
     'locked' => 'Your own visit can be changed for :hours hours — ask a manager now',
     'set_edit_hours' => 'Shop visit — hours a surveyor may change their own visit',
+    'tile_won' => 'Customers this month',
+    'set_target_day' => 'Shop visit — visits per surveyor per day (0 = none)',
+    'set_target_week_hot' => 'Shop visit — hot shops per surveyor per week (0 = none)',
 ];

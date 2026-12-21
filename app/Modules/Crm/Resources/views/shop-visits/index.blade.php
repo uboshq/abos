@@ -35,12 +35,13 @@
     @endif
 
     {{-- টাইল — প্রতিটা চাপলে পেছনের সারি --}}
-    <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" data-shop-visit-tiles>
+    <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5" data-shop-visit-tiles>
         @foreach ([
             'today' => route('crm.shop_visit.index', ['from' => now()->toDateString(), 'to' => now()->toDateString()]),
             'hot' => route('crm.shop_visit.index', ['interest' => 'hot']),
             'due' => route('crm.activity.index', ['kind' => 'visit']),
             'late' => route('crm.activity.index', ['kind' => 'visit']),
+            'won' => route('crm.shop_visit.index', ['from' => now()->startOfMonth()->toDateString()]),
         ] as $key => $url)
             <a href="{{ $url }}" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 hover:bg-(--color-surface-hover)" data-tile="{{ $key }}">
                 <span class="block text-sm text-(--color-ink-muted)">{{ __('crm::shop_visit.tile_'.$key) }}</span>
@@ -87,9 +88,9 @@
                     @foreach ($board as $b)
                         <tr class="border-t border-(--color-border)">
                             <td><a class="text-(--color-link) underline" href="{{ route('crm.shop_visit.index', ['surveyor' => $b['id']]) }}">{{ $b['name'] }}</a></td>
-                            <td class="text-end tabular-nums">{{ $b['today'] }}</td>
+                            <td @class(['text-end tabular-nums', 'text-(--color-danger)' => $targets['today'] > 0 && $b['today'] < $targets['today'], 'text-(--color-success)' => $targets['today'] > 0 && $b['today'] >= $targets['today']])>{{ $b['today'] }}@if ($targets['today'] > 0)<span class="text-(--color-ink-muted)">/{{ $targets['today'] }}</span>@endif</td>
                             <td class="text-end tabular-nums">{{ $b['week'] }}</td>
-                            <td class="text-end tabular-nums">{{ $b['hot'] }}</td>
+                            <td @class(['text-end tabular-nums', 'text-(--color-success)' => $targets['hot'] > 0 && $b['hot'] >= $targets['hot']])>{{ $b['hot'] }}@if ($targets['hot'] > 0)<span class="text-(--color-ink-muted)">/{{ $targets['hot'] }}</span>@endif</td>
                         </tr>
                     @endforeach
                 </tbody>
