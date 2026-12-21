@@ -86,6 +86,8 @@ final class OwnKindsOfRecordHoldTheirLinesTest extends TestCase
         $kind = app(CustomObjects::class)->define($this->company->id, ['name_en' => 'Visit']);
 
         $rep = $this->person(['crm.object.view', 'crm.object.write']);
+        /* ⓘ সত্যিই "সব শাখা" হেডারে — নিজের শাখায় বসা মানুষের লেখা নিজের শাখাতেই যায়, পাঠানো branch_id কেউ পড়েই না (rt21v2) */
+        $rep->forceFill(['view_all_branches' => true, 'current_branch_id' => null])->save();
         \App\Models\UserDataScope::query()->create(['user_id' => $rep->id, 'company_id' => $this->company->id, 'scope_type' => \App\Models\UserDataScope::BRANCH, 'scope_id' => $this->branchId]);
         app(\App\Core\Services\DataScope::class)->forget();
         CompanyContext::set($this->company->id, null);

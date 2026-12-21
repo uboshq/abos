@@ -148,7 +148,7 @@ final class ACampaignMailGoesThroughTheMailDoorTest extends TestCase
 
         // ⓘ আবার চালালে কেউ দ্বিতীয়বার পান না
         $this->fake->sent = [];
-        $campaign->forceFill(['status' => 'approved'])->save();
+        $campaign->refresh()->forceFill(['status' => 'approved'])->save(); // ⓘ আগে refresh — মেমরিতে আগেই 'approved', তাই save কিছুই লিখত না (rt21v2)
         $this->assertSame(0, $campaigns->send($campaign));
         $this->assertSame([], $this->fake->sent);
     }

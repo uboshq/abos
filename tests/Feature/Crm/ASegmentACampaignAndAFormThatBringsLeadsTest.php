@@ -165,7 +165,7 @@ final class ASegmentACampaignAndAFormThatBringsLeadsTest extends TestCase
     public function test_a_website_form_brings_one_lead_and_keeps_the_rest_on_the_books(): void
     {
         $forms = app(WebForms::class);
-        $form = $forms->create($this->company->id, ['branch_id' => $this->branchId, 'name' => 'Contact us', 'owner_user_id' => $this->owner->id, 'consent_text' => 'Send me offers by SMS', 'per_hour_limit' => 3]);
+        $form = $forms->create($this->company->id, ['branch_id' => $this->branchId, 'name' => 'Contact us', 'owner_user_id' => $this->owner->id, 'consent_text' => 'Send me offers by SMS', 'per_hour_limit' => 2]); // ⓘ সীমার বেশি হলে তবেই limited — এই IP-র তৃতীয়টা (rt21v2: ৩-এ তৃতীয়টা সীমার ভেতরে)
         CompanyContext::clear();
 
         $first = $forms->submit($form->token, ['name' => 'Karim', 'phone' => '+8801811000999', 'message' => 'Need 20 fridges', 'consent' => 'on'], '203.0.113.7');

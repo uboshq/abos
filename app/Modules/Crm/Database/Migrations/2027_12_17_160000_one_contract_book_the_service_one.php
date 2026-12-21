@@ -23,7 +23,13 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (Schema::hasTable('crm_service_contracts') && DB::table('crm_service_contracts')->exists()) {
+        /* ⓘ সরাসরি পড়ে দেখা — Schema::hasTable() MySQL-এ সাময়িক টেবিল দেখে না; আসল টেবিলে উত্তর একই (rt21v2) */
+        try {
+            $oldBookHasRows = DB::table('crm_service_contracts')->exists();
+        } catch (\Illuminate\Database\QueryException) {
+            $oldBookHasRows = false; // টেবিলই নেই
+        }
+        if ($oldBookHasRows) {
             throw new RuntimeException('crm_service_contracts still has contracts — move them to svc_contracts by hand before this step.');
         }
 

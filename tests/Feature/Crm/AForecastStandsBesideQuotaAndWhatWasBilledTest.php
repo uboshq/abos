@@ -79,16 +79,23 @@ final class AForecastStandsBesideQuotaAndWhatWasBilledTest extends TestCase
         DB::table('sal_invoices')->where('company_id', $this->company->id)->whereNull('branch_id')->update(['branch_id' => $home]);
         DB::table('sal_returns')->where('company_id', $this->company->id)->whereNull('branch_id')->update(['branch_id' => $home]);
 
-        $first = Carbon::now()->startOfMonth();
+        /* ⓘ ডেমোর নিজের বিলের তারিখ জুড়ে — এই মাসে ডেমোর বিল না-ও থাকতে পারে, তখন লুপ কিছুই মাপত না (rt21v2: "no assertions") */
+        $first = Carbon::parse((string) (DB::table('sal_invoices')->where('company_id', $this->company->id)->min('trx_date') ?? now()->toDateString()))->startOfMonth();
+        $last = Carbon::parse((string) (DB::table('sal_invoices')->where('company_id', $this->company->id)->max('trx_date') ?? now()->toDateString()))->endOfMonth();
         $service = app(SalesTargetService::class);
-        $all = $service->achievedByUser($first, $first->copy()->endOfMonth());
+        $all = $service->achievedByUser($first, $last);
 
         $sum = [];
         foreach (Branch::query()->where('company_id', $this->company->id)->pluck('id') as $id) {
-            foreach ($service->achievedByUser($first, $first->copy()->endOfMonth(), [(int) $id]) as $user => $amount) {
+            foreach ($service->achievedByUser($first, $last, [(int) $id]) as $user => $amount) {
                 $sum[$user] = bcadd($sum[$user] ?? '0', (string) $amount, 4);
             }
         }
+        $ids = array_map('intval', array_keys($all));
+        $split = array_map('intval', array_keys($sum));
+        sort($ids);
+        sort($split);
+        $this->assertSame($ids, $split, 'the branches name the same sellers as all branches');
         foreach ($all as $user => $amount) {
             $this->assertSame(0, bccomp((string) $amount, $sum[$user] ?? '0', 4), 'user '.$user);
         }
