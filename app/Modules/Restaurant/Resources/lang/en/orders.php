@@ -61,6 +61,9 @@ return [
     'cancel_reason' => 'Why cancel',
     'cancelled' => 'Order :no cancelled.',
     'back' => 'All orders',
+    // ⓘ টেবিল বাছার ঘরে অবস্থা — খালি নয় এমন টেবিল চোখে পড়ে (গভীর অডিট, ২১ ডিসেম্বর ২০২৬)
+    'table_cleaning' => 'needs cleaning',
+    'table_reserved' => 'booked soon',
     'table_needed' => 'Pick a table for a dine-in order.',
     'table_busy' => 'That table already has a running order.',
     'address_needed' => 'A delivery order needs an address.',

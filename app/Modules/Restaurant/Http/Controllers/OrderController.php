@@ -82,6 +82,7 @@ final class OrderController implements HasMiddleware
                 ->filter(fn (DiningTable $t) => in_array($states[$t->id] ?? FloorBoard::FREE, [FloorBoard::FREE, FloorBoard::CLEANING, FloorBoard::RESERVED], true)),
             'cards' => MenuCard::query()->where('is_active', true)->orderBy('sort')->get(),
             'canManage' => (bool) $request->user()?->can('restaurant.order.manage'),
+            'tableStates' => $states,
         ]);
     }
 

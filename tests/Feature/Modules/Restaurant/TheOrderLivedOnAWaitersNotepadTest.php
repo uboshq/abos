@@ -183,6 +183,18 @@ final class TheOrderLivedOnAWaitersNotepadTest extends TestCase
         $this->assertSame(0, bccomp((string) $orders->bill($away->fresh(), $this->owner)->fresh()->freight_charge, '0', 2), 'নিয়ে যাওয়ায় সার্ভিস চার্জ বসল');
     }
 
+    /** ⭐ পরিষ্কার-বাকি টেবিলে অতিথি বসলে দাগ ওঠে, আর অর্ডারের পাতায় টেবিলের পাশে অবস্থা লেখা (গভীর অডিট, ২১ ডিসেম্বর ২০২৬) */
+    public function test_seating_a_table_that_waited_for_cleaning_clears_the_mark(): void
+    {
+        $this->table->forceFill(['needs_cleaning' => true])->save();
+
+        $this->actingAs($this->owner)->get(route('restaurant.order.index'))->assertOk()
+            ->assertSee(__('restaurant::orders.table_cleaning'));
+
+        app(RestaurantOrders::class)->open(['kind' => RestOrder::DINE_IN, 'table_id' => $this->table->id], $this->owner);
+        $this->assertFalse((bool) $this->table->fresh()->needs_cleaning, '⛔ অতিথি বসার পরেও টেবিল "পরিষ্কার বাকি"');
+    }
+
     public function test_a_dropped_counter_bill_reopens_the_order_and_cancel_needs_a_reason(): void
     {
         $orders = app(RestaurantOrders::class);

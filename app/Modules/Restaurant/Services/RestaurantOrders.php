@@ -51,6 +51,11 @@ final class RestaurantOrders
                 }
                 $table = DiningTable::query()->where('branch_id', $branchId)->lockForUpdate()->findOrFail($tableId);
                 $this->guardTableFree($table);
+                // ⭐ অতিথি বসলেন মানে টেবিল পরিষ্কার হয়ে গেছে — "পরিষ্কার বাকি" দাগ নিজে ওঠে, নইলে বিল শেষে আবার দাগ পড়ার আগ পর্যন্ত
+                //   বোর্ডে ভুল খবর থাকত (গভীর অডিট, ২১ ডিসেম্বর ২০২৬)
+                if ((bool) $table->needs_cleaning) {
+                    $table->forceFill(['needs_cleaning' => false])->save();
+                }
             }
             if ($kind === RestOrder::DELIVERY && blank($data['delivery_address'] ?? null)) {
                 throw ValidationException::withMessages(['delivery_address' => __('restaurant::orders.address_needed')]);
