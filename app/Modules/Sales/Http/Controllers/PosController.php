@@ -1696,6 +1696,16 @@ class PosController extends Controller implements HasMiddleware
         ]);
     }
 
+    /** ⓘ দোকানের কম্পিউটারে পরিশোধের পরের অপেক্ষা — কেবল মিলিসেকেন্ডের সংখ্যা লগে, কিছু জমা হয় না ([[pos.js]] reportPayTiming) */
+    public function timing(Request $request): JsonResponse
+    {
+        $ms = ['nullable', 'integer', 'min:0', 'max:600000'];
+        $data = $request->validate(['total' => $ms, 'alive' => $ms, 'ttfb' => $ms, 'download' => $ms, 'dom' => $ms, 'load' => $ms, 'redirect' => $ms]);
+        \Illuminate\Support\Facades\Log::info('counter.timing', $data + ['company' => CompanyContext::id(), 'user' => $request->user()?->id]);
+
+        return response()->json(['ok' => true]);
+    }
+
     public function alive(Request $request): JsonResponse
     {
         return response()->json(['csrf' => $request->session()->token()]);
