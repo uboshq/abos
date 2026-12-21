@@ -4,16 +4,20 @@
     ⓘ প্রশ্ন ২–৪ কোম্পানির প্লেবুক থেকে — কোডে নয়; প্লেবুক না থাকলে সেই ভাগে একটা লাইন বলে কোথায় বসাতে হবে।
 --}}
 @php
-    $old = fn (string $k, $d = null) => old($k, $d);
+    // ⓘ বদলের পাতায় যাচাইয়ের নিজের মান আগে থেকে ([[ShopVisitController::edit()]]; পরিকল্পনা ১৯)
+    $visit ??= null;
+    $editing = $visit !== null;
+    $prior = $editing ? collect((array) $visit->answers)->mapWithKeys(fn ($a) => [(int) ($a['id'] ?? 0) => $a['value'] ?? null])->all() : [];
+    $old = fn (string $k, $d = null) => old($k, $editing ? ($k === 'next_visit_at' ? $visit->next_visit_at?->format('Y-m-d\TH:i') : $visit->{$k}) ?? $d : $d);
     $box = 'rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4';
     $h = 'mb-3 inline-block rounded-(--radius-field) bg-(--color-brand-600) px-3 py-1 text-sm font-semibold text-(--color-brand-ink)';
     $tick = 'flex min-h-(--spacing-touch) items-center gap-2 rounded-(--radius-field) border border-(--color-border) px-3 text-sm';
 @endphp
 <x-layouts.app :menu="$menu">
-    <x-slot:title>{{ $paper ? __('crm::shop_visit.new_paper') : __('crm::shop_visit.new') }}</x-slot:title>
+    <x-slot:title>{{ $editing ? __('crm::shop_visit.edit').' · '.$visit->document_no : ($paper ? __('crm::shop_visit.new_paper') : __('crm::shop_visit.new')) }}</x-slot:title>
 
     <x-slot:header>
-        <x-ui.page-header :title="$paper ? __('crm::shop_visit.new_paper') : __('crm::shop_visit.new')" :subtitle="__('crm::shop_visit.form_note')" />
+        <x-ui.page-header :title="$editing ? __('crm::shop_visit.edit').' · '.$visit->document_no : ($paper ? __('crm::shop_visit.new_paper') : __('crm::shop_visit.new'))" :subtitle="$editing ? __('crm::shop_visit.edit_note') : __('crm::shop_visit.form_note')" />
     </x-slot:header>
 
     @if (session('status'))
@@ -21,20 +25,21 @@
     @endif
     <x-ui.errors />
 
-    <form method="POST" action="{{ route('crm.shop_visit.store') }}" enctype="multipart/form-data" class="grid gap-4"
+    <form method="POST" action="{{ $editing ? route('crm.shop_visit.update', $visit->public_id) : route('crm.shop_visit.store') }}" enctype="multipart/form-data" class="grid gap-4"
           data-shop-visit-form data-around="{{ route('crm.shop_visit.around') }}" data-near-m="{{ $nearM }}" data-gps-warn-m="{{ $gpsWarnM }}"
-          data-paper="{{ $paper ? '1' : '0' }}"
+          data-paper="{{ $paper || $editing ? '1' : '0' }}"
           data-t-gps-wait="{{ __('crm::shop_visit.gps_wait') }}" data-t-gps-ok="{{ __('crm::shop_visit.gps_ok') }}" data-t-gps-weak="{{ __('crm::shop_visit.gps_weak') }}"
           data-t-gps-none="{{ __('crm::shop_visit.gps_none') }}" data-t-lead="{{ __('crm::shop_visit.same_lead') }}" data-t-near="{{ __('crm::shop_visit.near_list') }}">
         @csrf
+        @if ($editing) @method('PUT') @endif
         <input type="hidden" name="source" value="{{ $paper ? 'paper' : 'field' }}">
         <input type="hidden" name="playbook_id" value="{{ $playbook?->id }}">
         <input type="hidden" name="lat" value="{{ $old('lat') }}" data-gps-lat>
         <input type="hidden" name="lng" value="{{ $old('lng') }}" data-gps-lng>
         <input type="hidden" name="gps_accuracy_m" value="{{ $old('gps_accuracy_m') }}" data-gps-acc>
 
-        {{-- মাথা — কবে, কোথায় --}}
-        <section class="{{ $box }}">
+        {{-- মাথা — কবে, কোথায় (বদলের পাতায় নেই — তারিখ আর অবস্থান মাঠের প্রমাণ) --}}
+        <section @class([$box, 'hidden' => $editing])>
             @if ($paper)
                 <x-ui.field name="visited_at" type="datetime-local" required :value="$old('visited_at')" :label="__('crm::shop_visit.visited_on')"
                             :hint="__('crm::shop_visit.paper_hint', ['days' => $paperDays])" />
@@ -77,7 +82,7 @@
             @else
                 <div class="grid gap-4">
                     @foreach ($playbook->questions as $q)
-                        @php $name = 'answers['.$q->id.']'; $given = old('answers.'.$q->id); @endphp
+                        @php $name = 'answers['.$q->id.']'; $given = old('answers.'.$q->id, $prior[$q->id] ?? null); @endphp
                         <fieldset class="grid gap-2" data-question="{{ $q->id }}">
                             <legend class="mb-1 text-sm font-semibold">{{ $q->question }} @if ($q->is_required)<span class="text-(--color-danger)">*</span>@endif</legend>
                             @switch($q->kind)
@@ -121,7 +126,7 @@
             <h2 class="{{ $h }}">৫ · {{ __('crm::shop_visit.s5') }}</h2>
             <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach (\App\Modules\Crm\Models\ShopVisit::PACKAGES as $p)
-                    <label class="{{ $tick }}"><input type="checkbox" name="package[]" value="{{ $p }}" @checked(in_array($p, (array) old('package', []), true))> {{ __('crm::shop_visit.pkg_'.$p) }}</label>
+                    <label class="{{ $tick }}"><input type="checkbox" name="package[]" value="{{ $p }}" @checked(in_array($p, (array) old('package', $editing ? (array) $visit->package : []), true))> {{ __('crm::shop_visit.pkg_'.$p) }}</label>
                 @endforeach
             </div>
             <div class="mt-3 grid gap-3 sm:grid-cols-2">
@@ -137,12 +142,12 @@
             <fieldset class="grid grid-cols-3 gap-2 sm:max-w-md">
                 <legend class="mb-1 text-sm font-semibold">{{ __('crm::shop_visit.interest') }} <span class="text-(--color-danger)">*</span></legend>
                 @foreach (\App\Modules\Crm\Models\ShopVisit::INTEREST as $i)
-                    <label class="{{ $tick }}"><input type="radio" name="interest" value="{{ $i }}" required @checked(old('interest') === $i)> {{ __('crm::shop_visit.interest_'.$i) }}</label>
+                    <label class="{{ $tick }}"><input type="radio" name="interest" value="{{ $i }}" required @checked(old('interest', $editing ? $visit->interest : null) === $i)> {{ __('crm::shop_visit.interest_'.$i) }}</label>
                 @endforeach
             </fieldset>
             <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <label class="{{ $tick }}"><input type="hidden" name="leaflet_given" value="0"><input type="checkbox" name="leaflet_given" value="1" @checked(old('leaflet_given'))> {{ __('crm::shop_visit.leaflet_given') }}</label>
-                <label class="{{ $tick }}"><input type="hidden" name="demo_shown" value="0"><input type="checkbox" name="demo_shown" value="1" @checked(old('demo_shown'))> {{ __('crm::shop_visit.demo_shown') }}</label>
+                <label class="{{ $tick }}"><input type="hidden" name="leaflet_given" value="0"><input type="checkbox" name="leaflet_given" value="1" @checked(old('leaflet_given', $editing ? $visit->leaflet_given : false))> {{ __('crm::shop_visit.leaflet_given') }}</label>
+                <label class="{{ $tick }}"><input type="hidden" name="demo_shown" value="0"><input type="checkbox" name="demo_shown" value="1" @checked(old('demo_shown', $editing ? $visit->demo_shown : false))> {{ __('crm::shop_visit.demo_shown') }}</label>
             </div>
             <div class="mt-3 grid gap-3 sm:grid-cols-2">
                 <x-ui.select name="next_step" :label="__('crm::shop_visit.next_step')" :selected="$old('next_step')" placeholder="—"
@@ -158,7 +163,7 @@
 
         {{-- সম্মতি --}}
         <section class="{{ $box }}">
-            <label class="flex items-start gap-2 text-sm"><input type="hidden" name="consent" value="0"><input type="checkbox" name="consent" value="1" class="mt-1" @checked(old('consent'))>
+            <label class="flex items-start gap-2 text-sm"><input type="hidden" name="consent" value="0"><input type="checkbox" name="consent" value="1" class="mt-1" @checked(old('consent', $editing ? $visit->consent : false))>
                 <span>{{ __('crm::shop_visit.consent_text') }}</span></label>
             <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('crm::shop_visit.consent_note') }}</p>
         </section>

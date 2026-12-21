@@ -217,7 +217,7 @@ return [
      *   সাথে জোড়া লাগে; এখানে কেবল নিজের দিন দেখা আর কাজ দেখা — দলের দিন বাছা (crm.activity.manage) মালিক হাতে দেন।
      */
     'role_templates' => [
-        'Manager' => ['crm.today.view', 'crm.activity.view', 'crm.outlet.view', 'crm.cohort.view', 'crm.visit.create', 'crm.visit.view_own', 'crm.visit.view_all'],
+        'Manager' => ['crm.today.view', 'crm.activity.view', 'crm.outlet.view', 'crm.cohort.view', 'crm.visit.create', 'crm.visit.view_own', 'crm.visit.view_all', 'crm.visit.edit_after_lock'],
         'Field Sales' => ['crm.today.view', 'crm.activity.view', 'crm.visit.create', 'crm.visit.view_own'],
     ],
 
@@ -283,6 +283,7 @@ return [
         ['key' => 'crm.visit_near_m', 'label' => 'crm::shop_visit.set_near_m', 'type' => 'integer', 'default' => 50, 'group' => 'general'],
         ['key' => 'crm.visit_paper_days', 'label' => 'crm::shop_visit.set_paper_days', 'type' => 'integer', 'default' => 14, 'group' => 'general'],
         ['key' => 'crm.visit_gps_warn_m', 'label' => 'crm::shop_visit.set_gps_warn_m', 'type' => 'integer', 'default' => 100, 'group' => 'general'],
+        ['key' => 'crm.visit_edit_hours', 'label' => 'crm::shop_visit.set_edit_hours', 'type' => 'integer', 'default' => 24, 'group' => 'general'],
         ['key' => 'crm.visit_hot_from', 'label' => 'crm::shop_visit.set_hot_from', 'type' => 'integer', 'default' => 70, 'group' => 'general'],
         ['key' => 'crm.visit_warm_from', 'label' => 'crm::shop_visit.set_warm_from', 'type' => 'integer', 'default' => 40, 'group' => 'general'],
     ],
@@ -399,6 +400,8 @@ return [
         'crm.visit.create',
         'crm.visit.view_own',
         'crm.visit.view_all',
+        /* দোকান যাচাই: যাচাইকারীর নিজের সময় পেরোনোর পরে বদলানো — ম্যানেজার */
+        'crm.visit.edit_after_lock',
     ],
 
     /* ⓘ অভিযোগের নম্বর যেকোনো তালিকা থেকে খোলে, আর কোম্পানি নিজের ঘর যোগ করতে পারে ([[CustomFieldService]]) */

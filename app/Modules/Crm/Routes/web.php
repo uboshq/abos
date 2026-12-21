@@ -137,6 +137,8 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
             ->middleware('throttle:10,1,crm-visit-seed')->name('seed');
         Route::get('/{visit}', [ShopVisitController::class, 'show'])->name('show');
         Route::get('/{visit}/photo/{attachment}', [ShopVisitController::class, 'photo'])->whereNumber('attachment')->name('photo');
+        Route::get('/{visit}/edit', [ShopVisitController::class, 'edit'])->name('edit');
+        Route::put('/{visit}', [ShopVisitController::class, 'update'])->middleware('throttle:30,1,crm-visit-update')->name('update');
     });
 
     /* ⭐ দ্বিতীয় ফাঁক ৫ — প্লেবুক: বানানো, আর ডিলে উত্তর */

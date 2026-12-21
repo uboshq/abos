@@ -15,6 +15,9 @@
         <x-ui.page-header :title="$visit->document_no.' · '.$visit->shop_name" :subtitle="__('crm::shop_visit.show_h')">
             <x-slot:actions>
                 <x-ui.button :href="route('crm.shop_visit.index')">{{ __('crm::shop_visit.title') }}</x-ui.button>
+                @if ($mayEdit)
+                    <x-ui.button :href="route('crm.shop_visit.edit', $visit->public_id)" data-shop-visit-edit>{{ __('crm::shop_visit.edit') }}</x-ui.button>
+                @endif
                 @can('crm.visit.create')
                     <x-ui.button tone="primary" :href="route('crm.shop_visit.create', ['phone' => $visit->phone, 'shop' => $visit->shop_name])">{{ __('crm::shop_visit.again') }}</x-ui.button>
                 @endcan

@@ -44,7 +44,7 @@ final class ShopVisitController extends Controller implements HasMiddleware
         return [
             new Middleware('can:crm.visit.create', only: ['create', 'store', 'around']),
             new Middleware('can:crm.visit.view_own', only: ['index', 'show', 'photo']),
-            new Middleware('can:crm.visit.create', only: ['seed']),
+            new Middleware('can:crm.visit.create', only: ['seed', 'edit', 'update']),
         ];
     }
 
@@ -208,7 +208,61 @@ final class ShopVisitController extends Controller implements HasMiddleware
             'task' => $row->followup_activity_id ? Activity::query()->find($row->followup_activity_id) : null,
             // ⓘ নম্বর যা বলে — যাচাইকারীর বাছাইয়ের সাথে না মিললে পাতায় পাশে দেখায় (পরিকল্পনা ৬)
             'scoreSays' => $this->visits->interestFromScore($row->score === null ? null : (int) $row->score),
+            'mayEdit' => $this->visits->mayEdit($row, $request->user()),
         ]);
+    }
+
+    /** ⭐ যাচাই বদলানো — নিজের ২৪ ঘণ্টা, তারপর কেবল চাবিওয়ালা ([[ShopVisits::mayEdit()]]; পরিকল্পনা ১৯) */
+    public function edit(Request $request, string $visit): View
+    {
+        $row = $this->visible($request, $visit);
+        abort_unless($this->visits->mayEdit($row, $request->user()), 403, __('crm::shop_visit.locked', ['hours' => (int) $this->settings->get('crm.visit_edit_hours', 24)]));
+
+        return view('crm::shop-visits.form', [
+            'menu' => $this->menu->forUser($request->user()),
+            'playbook' => $row->playbook_id ? Playbook::query()->with('questions')->find((int) $row->playbook_id) : null,
+            'paper' => false,
+            'paperDays' => $this->visits->paperDays(),
+            'nearM' => $this->visits->nearMetres(),
+            'gpsWarnM' => (int) $this->settings->get('crm.visit_gps_warn_m', 100),
+            'visit' => $row,
+        ]);
+    }
+
+    public function update(Request $request, string $visit): RedirectResponse
+    {
+        $row = $this->visible($request, $visit);
+        $data = $request->validate([
+            'shop_name' => ['required', 'string', 'max:150'],
+            'owner_name' => ['nullable', 'string', 'max:120'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'whatsapp' => ['nullable', 'string', 'max:30'],
+            'address' => ['nullable', 'string', 'max:300'],
+            'web_page' => ['nullable', 'string', 'max:200'],
+            'spoke_with' => ['nullable', 'string', 'max:120'],
+            'decides' => ['nullable', Rule::in(ShopVisit::DECIDES)],
+            'near_reason' => ['nullable', 'string', 'max:300'],
+            'answers' => ['nullable', 'array', 'max:60'],
+            'answers.*' => ['nullable'],
+            'own_words' => ['nullable', 'string', 'max:1000'],
+            'package' => ['nullable', 'array', 'max:10'],
+            'package.*' => [Rule::in(ShopVisit::PACKAGES)],
+            'users_count' => ['nullable', 'integer', 'min:0', 'max:999'],
+            'offered_price' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            'proposal_note' => ['nullable', 'string', 'max:1000'],
+            'interest' => ['required', Rule::in(ShopVisit::INTEREST)],
+            'leaflet_given' => ['nullable', 'boolean'],
+            'demo_shown' => ['nullable', 'boolean'],
+            'next_step' => ['nullable', Rule::in(ShopVisit::NEXT_STEPS)],
+            'next_visit_at' => ['nullable', 'date', 'after:now'],
+            'best_call_time' => ['nullable', 'string', 'max:80'],
+            'objections' => ['nullable', 'string', 'max:1000'],
+            'consent' => ['nullable', 'boolean'],
+            'shop_photo' => ['nullable', 'file', 'image', 'max:8192'],
+        ]);
+        $this->visits->update($row, $data, $request->user(), $request->file('shop_photo'));
+
+        return redirect()->route('crm.shop_visit.show', $row->public_id)->with('status', __('crm::shop_visit.updated', ['no' => $row->document_no]));
     }
 
     /** ⓘ আগে থেকে সাজানো প্রশ্ন বসানো — প্লেবুকের চাবি যাঁর আছে ([[ShopVisits::seedPlaybook()]]) */

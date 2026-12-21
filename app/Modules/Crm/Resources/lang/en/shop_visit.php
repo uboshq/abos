@@ -127,4 +127,9 @@ return [
     'funnel_demo' => 'Demo shown',
     'funnel_won' => 'Became customers',
     'problems_h' => 'Most given answers',
+    'edit' => 'Edit',
+    'edit_note' => 'Date, location and number do not change — field evidence; every change is logged',
+    'updated' => ':no updated',
+    'locked' => 'Your own visit can be changed for :hours hours — ask a manager now',
+    'set_edit_hours' => 'Shop visit — hours a surveyor may change their own visit',
 ];

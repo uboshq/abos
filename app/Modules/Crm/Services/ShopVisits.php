@@ -229,6 +229,75 @@ final class ShopVisits
     }
 
     /**
+     * ⭐ যাচাই বদলানো (পরিকল্পনা ১৯) — যাচাইকারী নিজের যাচাই সেটিংয়ের ঘণ্টা (ডিফল্ট ২৪) পর্যন্ত; তারপর কেবল `crm.visit.edit_after_lock`।
+     * ⓘ প্রতিটা বদল অডিটে ([[IsAudited]]) — কে, কখন, আগে কী ছিল। ⛔ তারিখ, উৎস, অবস্থান, লিড আর নম্বর বদলায় না — ওগুলো মাঠের প্রমাণ।
+     */
+    public function mayEdit(ShopVisit $visit, User $user): bool
+    {
+        if ($user->can('crm.visit.edit_after_lock')) {
+            return true;
+        }
+        $hours = max(0, (int) $this->settings->get('crm.visit_edit_hours', 24));
+
+        return (int) $visit->surveyed_by === (int) $user->id && $visit->created_at !== null && $visit->created_at->gt(now()->subHours($hours));
+    }
+
+    /** @param  array<string, mixed>  $data */
+    public function update(ShopVisit $visit, array $data, User $by, ?UploadedFile $shopPhoto = null): ShopVisit
+    {
+        if (! $this->mayEdit($visit, $by)) {
+            throw ValidationException::withMessages(['shop_name' => __('crm::shop_visit.locked', ['hours' => (int) $this->settings->get('crm.visit_edit_hours', 24)])]);
+        }
+        $consent = (bool) ($data['consent'] ?? false);
+        $phone = $consent ? self::bdPhone((string) ($data['phone'] ?? '')) : '';
+        if ($consent && $phone === '') {
+            throw ValidationException::withMessages(['phone' => __('crm::shop_visit.phone_bad')]);
+        }
+        $playbook = $visit->playbook_id ? Playbook::query()->with('questions')->find((int) $visit->playbook_id) : null;
+        [$answers, $score] = $playbook === null ? [(array) $visit->answers, $visit->score] : $this->answers($playbook, (array) ($data['answers'] ?? []));
+
+        return DB::transaction(function () use ($visit, $data, $by, $shopPhoto, $consent, $phone, $answers, $score): ShopVisit {
+            $visit->fill([
+                ...array_intersect_key($data, array_flip([
+                    'shop_name', 'address', 'web_page', 'spoke_with', 'decides', 'own_words', 'package', 'users_count',
+                    'offered_price', 'proposal_note', 'interest', 'leaflet_given', 'demo_shown', 'next_step', 'next_visit_at',
+                    'best_call_time', 'objections', 'near_reason',
+                ])),
+                'owner_name' => $consent ? ($data['owner_name'] ?? null) : null,
+                'phone' => $phone,
+                'whatsapp' => $consent && filled($data['whatsapp'] ?? null) ? self::bdPhone((string) $data['whatsapp']) : null,
+                'consent' => $consent,
+                'answers' => $answers,
+                'score' => $score,
+            ])->save();
+
+            // ⓘ পরের ভিজিটের কাজ — খোলা কাজের দিন বদলায়, না থাকলে নতুন কাজ
+            if (filled($data['next_visit_at'] ?? null)) {
+                $due = Carbon::parse((string) $data['next_visit_at']);
+                $task = $visit->followup_activity_id ? \App\Modules\Crm\Models\Activity::query()->find($visit->followup_activity_id) : null;
+                if ($task !== null && $task->status === 'open') {
+                    $task->forceFill(['due_at' => $due])->save();
+                } else {
+                    $task = $this->activities->schedule([
+                        'kind' => 'visit',
+                        'subject' => __('crm::shop_visit.task_subject', ['shop' => $visit->shop_name, 'no' => $visit->document_no]),
+                        'due_at' => $due,
+                        'owner_user_id' => (int) $visit->surveyed_by,
+                        'lead_id' => $visit->lead_id,
+                        'location' => mb_substr((string) ($visit->address ?? ''), 0, 190) ?: null,
+                    ], $by->id);
+                    $visit->forceFill(['followup_activity_id' => $task->id])->save();
+                }
+            }
+            if ($shopPhoto !== null) {
+                app(AttachmentEngine::class)->store($shopPhoto, 'crm', ShopVisit::PHOTO_SHOP, (int) $visit->id);
+            }
+
+            return $visit;
+        });
+    }
+
+    /**
      * ⓘ যাচাইয়ের নম্বর থেকে আগ্রহ — সেটিংয়ের সীমা (গরম ≥৭০, মাঝারি ≥৪০; পরিকল্পনা ৬); নম্বর না থাকলে null।
      *   যাচাইকারীর বাছাই আর এটা না মিললে পাতায় দুটোই দেখায়; পরের কাজ যাচাইকারীর বাছাই ধরে।
      */

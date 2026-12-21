@@ -160,6 +160,37 @@ final class AShopVisitReplacesThePaperFormTest extends TestCase
             ->assertSee('data-shop-visit-funnel', false)->assertSee('data-shop-visit-answers', false)->assertSee($kind->choiceList()[0]);
     }
 
+    /** ⭐ যাচাইকারী নিজের যাচাই ২৪ ঘণ্টা বদলাতে পারেন, তারপর নয়; তারিখ আর নম্বর বদলায় না (পরিকল্পনা ১৯) */
+    public function test_a_surveyor_corrects_their_own_visit_for_a_day_only(): void
+    {
+        $branchId = $this->company->defaultBranch()?->id;
+        $rep = User::factory()->create(['is_active' => true, 'current_company_id' => $this->company->id, 'current_branch_id' => $branchId]);
+        $rep->companies()->attach($this->company->id, ['is_active' => true]);
+        foreach (['crm.visit.view_own', 'crm.visit.create'] as $key) {
+            Permission::findOrCreate($key, 'web');
+        }
+        $rep->givePermissionTo(['crm.visit.view_own', 'crm.visit.create']);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $rep = $rep->fresh();
+
+        $this->actingAs($rep);
+        $this->visit(['interest' => 'warm'])->assertSessionHasNoErrors();
+        $v = ShopVisit::query()->latest('id')->firstOrFail();
+        $before = [$v->document_no, (string) $v->visited_at];
+
+        $this->get(route('crm.shop_visit.edit', $v->public_id))->assertOk()->assertSee('Rahim Telecom');
+        $this->put(route('crm.shop_visit.update', $v->public_id), ['shop_name' => 'Rahim Telecom 2', 'interest' => 'hot', 'consent' => 1, 'phone' => '01711000000'])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $v = $v->fresh();
+        $this->assertSame(['Rahim Telecom 2', 'hot'], [$v->shop_name, $v->interest]);
+        $this->assertSame($before, [$v->document_no, (string) $v->visited_at], '⛔ নম্বর বা তারিখ বদলাল।');
+
+        $this->travel(25)->hours();
+        $this->get(route('crm.shop_visit.edit', $v->public_id))->assertForbidden();
+        $this->put(route('crm.shop_visit.update', $v->public_id), ['shop_name' => 'Late change', 'interest' => 'cold'])->assertSessionHasErrors('shop_name');
+        $this->assertSame('Rahim Telecom 2', $v->fresh()->shop_name);
+    }
+
     public function test_a_surveyor_sees_only_their_own_visits(): void
     {
         $this->visit()->assertSessionHasNoErrors();
