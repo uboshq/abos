@@ -46,7 +46,9 @@ final class MergedModulesTest extends TestCase
     private const FAMILIES = [
         'accounts' => ['guests' => ['finance', 'fixed_assets'], 'tabs' => ['হিসাব', 'অর্থ / ট্রেজারি', 'স্থায়ী সম্পদ'], 'label' => 'হিসাব ও অর্থ'],
         // ⓘ গ্রাহক আর সরবরাহকারী নিজের মেনুতে ফিরেছে (মালিক, ১৬ ডিসেম্বর ২০২৬) — দাবি [[test_customers_and_suppliers_stand_on_their_own()]]
-        'sales' => ['guests' => ['credit_control', 'promotion'], 'tabs' => ['বিক্রয়', 'বাকি নিয়ন্ত্রণ', 'অফার'], 'label' => 'বিক্রয়'],
+        // ⓘ অফার (৩৭) বাকি নিয়ন্ত্রণের (৩৮) আগে — commit ffa61fb45-এর দাবি "the owner's order (20 Dec list)": "… Commerce, Promotion, Credit control …"
+        //   (ঐ commit-ই ৫২/৪৭ থেকে ৩৭/৩৮ করেছে; মালিকের-ফাইলে লেখা নেই)
+        'sales' => ['guests' => ['promotion', 'credit_control'], 'tabs' => ['বিক্রয়', 'অফার', 'বাকি নিয়ন্ত্রণ'], 'label' => 'বিক্রয়'],
         // ⭐ মালিক, ২৩ নভেম্বর ২০২৬
         'system_admin' => ['guests' => ['governance', 'backup'], 'tabs' => ['সিস্টেম প্রশাসন', 'নিয়ন্ত্রণ ও নিরীক্ষা', 'ব্যাকআপ ও পুনরুদ্ধার'], 'label' => 'সিস্টেম ও প্রশাসন'],
     ];
@@ -180,7 +182,7 @@ final class MergedModulesTest extends TestCase
         $pages = [
             'accounts' => [route('module.dashboard', ['module' => 'accounts']), route('module.dashboard', ['module' => 'finance']), route('accounts.asset.dashboard')],
             'sales' => [route('module.dashboard', ['module' => 'sales']),
-                route('module.dashboard', ['module' => 'credit_control']), route('module.dashboard', ['module' => 'promotion'])],
+                route('module.dashboard', ['module' => 'promotion']), route('module.dashboard', ['module' => 'credit_control'])],
             'system_admin' => [route('module.dashboard', ['module' => 'system_admin']), route('module.dashboard', ['module' => 'governance']),
                 route('module.dashboard', ['module' => 'backup'])],
         ];

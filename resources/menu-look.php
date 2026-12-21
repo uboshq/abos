@@ -1060,11 +1060,11 @@ return [
         'supplier' => [
             // ⭐ মালিক, ১৬ ডিসেম্বর ২০২৬: ড্যাশবোর্ড আর প্রতিটা ধরন সরাসরি মেনুতে (দলের মাথা নয়), কেবল রিপোর্ট এক ভাগে
             'supplier::dashboard.title' => ['direct', 'layout-dashboard'],
-            'supplier::menu.suppliers' => ['direct', 'factory'],
+            'supplier::menu.suppliers' => ['direct', 'building'],
             'supplier::menu.service_providers' => ['direct', 'wrench'],
             'supplier::menu.kinds.VENDOR' => ['direct', 'briefcase-business'],
             'supplier::menu.kinds.MANUF' => ['direct', 'factory'],
-            'supplier::menu.managio_list' => ['direct', 'package'],
+            'supplier::menu.managio_list' => ['direct', 'package-check'],
             'supplier::menu.kinds.GENERAL' => ['direct', 'package'],
             'supplier::menu.kinds.INDIV' => ['direct', 'user-round'],
             'supplier::menu.kinds.SERVICE' => ['direct', 'cog'],

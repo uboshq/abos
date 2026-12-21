@@ -40,6 +40,8 @@ final class AManagioShopKeepsOnlyItsBooksScreensTest extends TestCase
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
         $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $this->actingAs($this->owner);
+        // ⓘ মাল-ছাড়া বিক্রি/ক্রয়ের ভাউচারের নিজের সুইচ (ডিফল্ট বন্ধ, সব সংস্করণে) — চালু রাখা, যাতে ৪০৪ মানে কেবল Managio-র ছাঁটা (mnr3)
+        app(SettingsService::class)->set('accounts.stock_free_vouchers', true);
     }
 
     protected function tearDown(): void
@@ -110,7 +112,8 @@ final class AManagioShopKeepsOnlyItsBooksScreensTest extends TestCase
             foreach ($module['groups'] as $rows) {
                 foreach ($rows as $row) {
                     if (($row['url'] ?? null) !== null) {
-                        $urls[] = (string) $row['url'];
+                        // ⓘ মেনুর ঠিকানায় কোন মডিউল থেকে খোলা তার চিহ্ন (?_via=…) বসে — পাতাটা একই, তাই তুলনা চিহ্ন ছাড়া (mnr3)
+                        $urls[] = rtrim((string) preg_replace('/([?&])_via=[a-z_]+(&|$)/', '$1', (string) $row['url']), '?&');
                     }
                 }
             }

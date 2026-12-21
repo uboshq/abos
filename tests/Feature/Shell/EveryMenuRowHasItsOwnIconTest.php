@@ -92,7 +92,10 @@ final class EveryMenuRowHasItsOwnIconTest extends TestCase
                  */
                 $placed = MenuLook::data()['modules'][$module['code']][(string) ($panel[$i]['key'] ?? '')] ?? null;
                 $this->assertNotNull($placed, "⛔ {$label}: মেনুর সারি রঙিন মেনুর তালিকায় বসানো নেই");
-                if ($placed[0] !== 'direct') {
+                // ⭐ এক সারির দলও মাথা ছাড়া (মালিক, ২০ ডিসেম্বর ২০২৬) — কেবল যখন এই মেনুতে ঐ দলে সত্যিই সে একাই (mnr3: বিক্রয়ের "ফেরত")
+                $catalog = MenuLook::data()['modules'][$module['code']];
+                $alone = count(array_filter($panel, fn (array $r): bool => ($catalog[(string) ($r['key'] ?? '')][0] ?? null) === $placed[0])) === 1;
+                if ($placed[0] !== 'direct' && ! $alone) {
                     $this->assertNotNull($look['kind'], "⛔ {$label}: মেনুর সারি দল আর রং ছাড়া — রঙিন মেনুর তালিকায় বসানো নেই");
                 }
                 $this->assertNotNull($look['icon'], "⛔ {$label}: সারির নিজের আইকন নেই");
