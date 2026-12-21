@@ -180,7 +180,8 @@ final class AVoucherSettlesShortByADiscountOrRoundingTest extends TestCase
         }
 
         // ⭐ মালিক, ২১ ডিসেম্বর ২০২৬ রাত: কোম্পানি অনুমোদন বন্ধ রাখলে কোথাও সই চাওয়া নয় ([[ApprovalEngine::isSwitchedOff()]])
-        ApprovalFlow::query()->where('module', 'sales')->where('action', 'discount')->update(['is_active' => false]);
+        // ⓘ কোম্পানির সব অনুমোদন বন্ধ (Managio-র মতো) — ভাউচারের নিজের ছকও বন্ধ, তাই কোথাও সই চাওয়া নয়
+        ApprovalFlow::query()->update(['is_active' => false]);
         $before = Voucher::query()->count();
         $this->receive('950', 'discount', '50');
 
