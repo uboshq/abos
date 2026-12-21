@@ -35,6 +35,7 @@ final class RetailBooksController
     /** বিক্রির রসিদ — পাকা বিল, নতুনটা আগে; রসিদ আবার ছাপা যায় */
     public function receipts(Request $request): View
     {
+        $paper = (string) app(\App\Core\Services\SettingsService::class)->get('pos.receipt.paper', \App\Core\Engines\Print\PaperSize::THERMAL_80);
         [$from, $to] = $this->range($request);
         $rows = SalesInvoice::query()->with('customer')->whereIn('status', DocumentStatus::POSTED)
             ->whereBetween('trx_date', [$from, $to])->latest('id')->limit(self::LIMIT)->get()
@@ -43,7 +44,8 @@ final class RetailBooksController
                 $i->trx_date?->format('d-m-Y'),
                 $i->customer?->name(),
                 ['text' => $this->money($i->total), 'num' => true],
-                ['text' => __('pos::books.print'), 'href' => route('sales.print.invoice', ['invoice' => $i->id]), 'blank' => true],
+                // ⓘ কাউন্টারের নিজের রসিদের কাগজে (৮০mm ডিফল্ট) — A4 নয়
+                ['text' => __('pos::books.print'), 'href' => route('sales.print.invoice', ['invoice' => $i->id, 'paper' => $paper]), 'blank' => true],
             ]);
 
         return $this->page($request, 'receipts', ['no', 'date', 'customer', 'total', ''], $rows, $from, $to);

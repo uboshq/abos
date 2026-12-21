@@ -2764,6 +2764,15 @@ final class DirectSaleService
 
         $customer = $id > 0 ? Customer::query()->find($id) : null;
 
+        /*
+         * ⭐ কেউ না বাছলে আর নগদ গ্রাহক বসানো না থাকলে — দোকানের নিজের "Walk-in customer" খুঁজে/বানিয়ে বসানো (মালিক, ২১ ডিসেম্বর ২০২৬ রাত:
+         *   MGC-র কাউন্টারে প্রথম বিলই "Control Panel-এ বাছুন" বলে থামল)। ⓘ অচেনা কোনো গ্রাহক নয় — আলাদা নামের নিজের গ্রাহক
+         *   ([[WalkInCustomer::ensure()]]); নাম বলে বাছা গ্রাহক না পেলে আগের মতোই থামে।
+         */
+        if ($customer === null && ! $customerId) {
+            $customer = app(\App\Modules\Sales\Demo\WalkInCustomer::class)->ensure();
+        }
+
         if ($customer === null) {
             throw ValidationException::withMessages([
                 'customer_id' => __('sales::validation.no_walkin_customer'),
