@@ -161,7 +161,7 @@
                             <span>{{ __('sales::counter.change') }}</span><b x-text="'৳' + money(changeDue)"></b>
                         </div>
                     </div>
-                    <button type="button" class="pos-bs-row is-gift is-tap" @click="bsOpen('gift')" data-pos-bs-gift>
+                    <button type="button" class="pos-bs-row is-gift is-tap" @click="bsOpen('gift')" :disabled="!giftUsable" data-pos-bs-gift>
                         <span class="pos-bs-l">{{ __('sales::counter.bs_gift') }}</span><span class="pos-bs-c"><small x-text="giftCredit > 0 ? giftCode : ''"></small></span>
                         <span class="pos-bs-v" x-text="bsMinus(giftCredit)"></span>
                     </button>

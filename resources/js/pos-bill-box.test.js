@@ -18,6 +18,17 @@ const counter = (rounding = true, features = {}) => {
 const line = (id, qty, rate, discount = '') => ({ id, qty, rate: String(rate), discount })
 
 describe('bill box', () => {
+    it('an empty bill does not open the gift card box (nothing to take off)', () => {
+        const c = counter(false)
+        c.bsOpen('gift')
+        expect(c.bsDlg).toBe('')
+        c.openTender('gift')
+        expect(c.tp.open).toBe(false)
+        c.lines = [line(1, 1, '200')]
+        c.bsOpen('gift')
+        expect(c.bsDlg).toBe('gift')
+    })
+
     it('total follows the formula, every part on its own', () => {
         const c = counter(false)
         c.lines = [line(1, 2, '500'), line(2, 1, '300')]

@@ -2039,8 +2039,14 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         tp: { open: false, group: '', amount: '', last4: '', code: '', sender: '', txn: '', ref: '', cash: '' },
         creditDue: '',
 
+        /** ⛔ খালি বিলে ("মোট বাকি ৳০") গিফট কার্ডের পপআপ খোলে না — কাটার কিছু নেই (গভীর অডিট, ২১ ডিসেম্বর ২০২৬) */
+        get giftUsable() {
+            return this.lines.length > 0 && this.total > 0;
+        },
+
         openTender(group) {
             if (group === 'gift') {
+                if (!this.giftUsable) return;
                 this.tp = { open: true, group: 'gift', amount: '', last4: '', code: '', sender: '', txn: '', ref: '', cash: '' };
 
                 return;
@@ -4875,6 +4881,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         bsOpen(kind) {
+            if (kind === 'gift' && !this.giftUsable) return;
             this.bsDlg = kind;
             if (kind === 'disc') this.bsDiscDraft = this.billDiscInput;
             if (kind === 'chg') {
