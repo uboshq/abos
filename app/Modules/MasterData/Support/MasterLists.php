@@ -37,6 +37,16 @@ final class MasterLists
         return (bool) app(SettingsService::class)->get(self::SETTING, config('abos.edition') !== 'managio');
     }
 
+    /**
+     * the warehouses link borrowed from Inventory: the full list AND Inventory's own "full stock method" switch (inventory.full_process).
+     * The owner's 20 Dec Managio trim takes the warehouse screen away while that switch is off (its address says 404); the borrowed
+     * row kept showing it under Masters (Mac rt21v2: AManagioShopSeesOnlyItsOwnScreensTest). Read by key, as StockProcess::full() does.
+     */
+    public static function warehouses(): bool
+    {
+        return self::full() && (bool) app(SettingsService::class)->get('inventory.full_process', true);
+    }
+
     /** the lists a shop without the full list does not see - their rows leave the menu */
     public static function notFull(): bool
     {

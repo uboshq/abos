@@ -153,7 +153,9 @@ final class AManagioShopSeesOnlyItsOwnScreensTest extends TestCase
         }
 
         config(['abos.edition' => 'abos']);
-        $this->assertGreaterThanOrEqual(1, count(array_keys($this->menuUrls(), route('inventory.count.index'), true)), '⛔ ABOS-এ মজুদের মেনু থেকে মাল গোনা হারাল।');
+        $abos = $this->menuUrls();
+        $this->assertGreaterThanOrEqual(1, count(array_keys($abos, route('inventory.count.index'), true)),
+            '⛔ ABOS-এ মজুদের মেনু থেকে মাল গোনা হারাল। মজুদের সারি: '.implode(' ', array_filter($abos, fn (string $u): bool => str_contains($u, '/inventory/'))));
     }
 
     public function test_switching_them_on_brings_every_screen_back(): void

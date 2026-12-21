@@ -143,7 +143,7 @@ final class AManagioShopKeepsOnlyItsBooksScreensTest extends TestCase
             $this->assertNotContains(route($route, $params), $urls, "⛔ {$route} মেনুতে রয়ে গেল।");
         }
         foreach (self::kept() as [$route, $params]) {
-            $this->get(route($route, $params))->assertOk();
+            $this->assertSame(200, $this->get(route($route, $params))->status(), "⛔ {$route} খুলল না।");
             $this->assertContains(route($route, $params), $urls, "⛔ {$route} মেনু থেকে হারাল।");
         }
 
@@ -169,7 +169,7 @@ final class AManagioShopKeepsOnlyItsBooksScreensTest extends TestCase
         $this->managio(full: true);
 
         foreach ([...self::hidden(), ...self::kept(), ...self::finance()] as [$route, $params]) {
-            $this->get(route($route, $params))->assertOk();
+            $this->assertSame(200, $this->get(route($route, $params))->status(), "⛔ {$route} খুলল না।");
         }
     }
 
@@ -177,7 +177,7 @@ final class AManagioShopKeepsOnlyItsBooksScreensTest extends TestCase
     {
         $urls = $this->menuUrls();
         foreach ([...self::hidden(), ...self::kept(), ...self::finance()] as [$route, $params]) {
-            $this->get(route($route, $params))->assertOk();
+            $this->assertSame(200, $this->get(route($route, $params))->status(), "⛔ {$route} খুলল না।");
         }
         $this->assertContains(route('accounts.period.index'), $urls, '⛔ ABOS-এ হিসাবের সারি হারাল।');
     }
