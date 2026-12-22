@@ -656,6 +656,7 @@ return [
             'sales_intel::menu.budget' => ['plan', 'piggy-bank'],
             'sales_intel::menu.targets' => ['plan', 'target'],
             'sales_intel::menu.forecast' => ['plan', 'trending-up'],
+            'sales_intel::menu.all_reports' => ['reports', 'chart-pie'],
             'sales_intel::menu.r_daily_ims' => ['reports', 'chart-column'],
             'sales_intel::menu.r_delivery' => ['reports', 'package-check'],
             'sales_intel::menu.r_lifting' => ['reports', 'package-open'],

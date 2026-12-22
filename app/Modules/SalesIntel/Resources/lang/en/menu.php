@@ -25,6 +25,8 @@ return [
     'forecast' => 'Forecast',
     'waiting' => 'Waiting for me',
     'submitted' => 'Submitted reports',
+    // ⓘ মেনু ছাঁটাই, নিয়ম ক (২২ ডিসেম্বর ২০২৬): সব রিপোর্ট এক সারিতে — রিপোর্ট সেন্টার খোলে
+    'all_reports' => 'Reports',
     'r_daily_ims' => 'Daily sales and IMS',
     'r_delivery' => 'Delivery report',
     'r_lifting' => 'Distributor lifting',
