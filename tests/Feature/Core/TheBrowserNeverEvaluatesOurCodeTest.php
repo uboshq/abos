@@ -63,10 +63,13 @@ final class TheBrowserNeverEvaluatesOurCodeTest extends TestCase
         $directives = collect($method->invoke(app(ContentSecurityPolicy::class), 'test-nonce'));
         $this->assertStringContainsString('blob:', (string) $directives->first(fn ($d) => str_starts_with($d, 'img-src')), '⛔ স্ক্যানের ছবি লাইভে আসবে না।');
         // ⓘ ২৩ নভেম্বর ২০২৬ (বার্তা): ভয়েস বার্তা পাঠানোর আগে blob: থেকে শোনা — `media-src`-এ; শব্দও কোড চালায় না।
-        //   ⛔ বাকি সব (লিপি, সংযোগ, ফ্রেম, worker …) blob: ছাড়া।
+        // ⓘ ২২ ডিসেম্বর ২০২৬ (কাউন্টার গতি): বিলের PDF পাতা না বদলে লুকোনো ফ্রেমে ছাপা হয় (print-frame.js → blob:) — `frame-src`-এ;
+        //   blob: নথি স্রষ্টার নীতিই পায় (CSP inheritance), তাই ফ্রেমের ভেতরেও আমাদের script-src খাটে।
+        //   ⛔ বাকি সব (লিপি, সংযোগ, worker, object …) blob: ছাড়া।
         $this->assertStringContainsString('blob:', (string) $directives->first(fn ($d) => str_starts_with($d, 'media-src')), '⛔ ভয়েস বার্তা পাঠানোর আগে শোনা যাবে না।');
-        $this->assertSame([], $directives->filter(fn ($d) => str_contains($d, 'blob:') && ! str_starts_with($d, 'img-src') && ! str_starts_with($d, 'media-src'))->values()->all(),
-            '⛔ blob: ছবি আর শব্দের বাইরেও খুলে গেল।');
+        $this->assertStringContainsString('blob:', (string) $directives->first(fn ($d) => str_starts_with($d, 'frame-src')), '⛔ কাউন্টারের বিল লুকোনো ফ্রেমে ছাপা হবে না।');
+        $this->assertSame([], $directives->filter(fn ($d) => str_contains($d, 'blob:') && ! str_starts_with($d, 'img-src') && ! str_starts_with($d, 'media-src') && ! str_starts_with($d, 'frame-src'))->values()->all(),
+            '⛔ blob: ছবি, শব্দ আর ছাপার ফ্রেমের বাইরেও খুলে গেল।');
     }
 
     /**
