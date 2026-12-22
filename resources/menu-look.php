@@ -515,6 +515,7 @@ return [
             'inventory::control.slow_dead' => ['control', 'snail'],
             'inventory::control.lot_trace' => ['control', 'route'],
             'inventory::menu.stock_ledger' => ['reports', 'book-text'],
+            'inventory::menu.all_reports' => ['reports', 'chart-column'],
             'inventory::menu.stock_summary' => ['reports', 'clipboard-list'],
             'inventory::menu.stock_value' => ['reports', 'banknote'],
             'inventory::stockview.position' => ['reports', 'chart-bar'],
