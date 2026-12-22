@@ -36,7 +36,7 @@ return [
         'salon' => 'Salon / parlour', 'wholesale' => 'Wholesaler', 'distributor' => 'Depot / distributor', 'ecommerce' => 'E-commerce',
         'barber' => 'Barber shop', 'beauty_parlour' => 'Beauty parlour / salon', 'spa' => 'Spa / wellness', 'nail_studio' => 'Nail studio',
         'beauty_clinic' => 'Skin / aesthetic clinic', 'beauty_chain' => 'Beauty chain / franchise',
-        'full' => 'Full access (every module)', 'other' => 'Other',
+        'factory' => 'Factory / manufacturing', 'full' => 'Full access (every module)', 'other' => 'Other',
     ],
     // the business kind - see what changes, then set it (20 Dec 2026)
     'kind' => [

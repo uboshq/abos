@@ -25,4 +25,7 @@ return [
     'screen_requisitions' => 'Show the purchase requisition screen',
     'screen_contracts' => 'Show the purchase contract screen',
     'vat_enabled' => 'VAT on purchases (off: no VAT box, and the server takes no VAT)',
+    'part_shop' => 'Purchase shop part — buying counter and direct purchase',
+    'part_restaurant' => 'Purchase restaurant part — bazar list, daily bazar, raw-material receipt, wastage',
+    'part_factory' => 'Purchase factory part — raw-material demand, quality check, import costs',
 ];

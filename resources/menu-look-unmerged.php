@@ -432,6 +432,9 @@ return [
             'purchase::menu.orders' => ['papers', 'clipboard-list'],
             'purchase::menu.bills' => ['papers', 'receipt'],
             'purchase::menu.returns' => ['papers', 'rotate-ccw'],
+            'restaurant::menu.wastage' => ['papers', 'trash-2'],
+            'inventory::menu.quality' => ['papers', 'microscope'],
+            'pos::menu.purchase_counter' => ['papers', 'scan-barcode'],
             // ⓘ কোম্পানির সাথে সংযোগ — দিনের কাগজ কোম্পানির সেলস ইন্টেলিজেন্সে যায় (নমুনা v5, ৫ ডিসেম্বর ২০২৬)
             'purchase::company_link.title' => ['papers', 'link'],
             'purchase::register.title' => ['papers', 'library'],

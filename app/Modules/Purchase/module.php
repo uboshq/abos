@@ -169,7 +169,14 @@ return [
              *   এই দুইটা জিনিস নাই") — আগে কেবল POS/রিটেইল ম্যানেজমেন্টের মেনুতে ছিল। ⓘ দরজা, চাবি, সুইচ একই — কেবল মেনুর সারি;
              *   কাউন্টারটা POS-এর অতিথি সারি (`'from' => 'pos'`), POS বন্ধ থাকলে লুকায়।
              */
-            ['label' => 'pos::menu.purchase_counter', 'icon' => 'cash', 'route' => 'pos.purchase', 'permission' => 'pos.purchase', 'from' => 'pos'],
+            ['label' => 'pos::menu.purchase_counter', 'icon' => 'cash', 'route' => 'pos.purchase', 'permission' => 'pos.purchase', 'from' => 'pos',
+                'shown_when' => [\App\Modules\Purchase\Support\PurchaseParts::class, 'on', ['shop']]],
+            // ⭐ রেস্টুরেন্ট ভাগ — অপচয়ের খাতা (রেস্টুরেন্টের নিজের পাতা) ([[PurchaseParts]], ২২ ডিসেম্বর ২০২৬)
+            ['label' => 'restaurant::menu.wastage', 'icon' => 'trash', 'route' => 'restaurant.wastage.index', 'permission' => 'restaurant.view', 'from' => 'restaurant',
+                'shown_when' => [\App\Modules\Purchase\Support\PurchaseParts::class, 'on', ['restaurant']]],
+            // ⭐ ফ্যাক্টরি ভাগ — মাল এলে মান যাচাই (মজুদের নিজের পাতা)
+            ['label' => 'inventory::menu.quality', 'icon' => 'eye', 'route' => 'inventory.qc.index', 'permission' => 'inventory.qc.view', 'from' => 'inventory',
+                'shown_when' => [\App\Modules\Purchase\Support\PurchaseParts::class, 'on', ['factory']]],
             // ⓘ তালিকার ছাঁকনি-সারি — দরজাটা বিলের তালিকাই, তাই কেবল মেনু থেকে সরে (Managio-র ছাঁটা মেনু, [[PurchaseProcess]])
             ['label' => 'purchase::menu.store_direct', 'icon' => 'purchase', 'route' => 'purchase.bill.index', 'route_params' => ['channel' => 'store_counter'],
                 'permission' => 'purchase.bill.view', 'shown_when' => [\App\Modules\Purchase\Support\PurchaseProcess::class, 'full']],
@@ -723,6 +730,7 @@ return [
              *   আদেশ, সরাসরি ক্রয়ের তালিকা, কোম্পানির সংযোগ আর নয়টা রিপোর্ট সরে (দরজাও ৪০৪); নিজ নিজ সুইচ চালুতে আগের মতোই কাজ করে।
              */
             'key' => 'purchase.full_process',
+            // ⓘ ২২ ডিসেম্বর ২০২৬ থেকে এটাই ক্রয়ের "ডিপো ভাগ" — চার ভাগের একটা ([[PurchaseParts]])
             'label' => 'purchase::settings.full_process',
             'type' => 'boolean',
             'default' => true, // ⭐ এক সফটওয়্যার, সবখানে সব চালু — কেবল কোনো কোম্পানির নিজের সুইচ বন্ধ করে (মালিক, ২২ ডিসেম্বর ২০২৬)
@@ -738,6 +746,10 @@ return [
             'default' => true, // ⭐ এক সফটওয়্যার, সবখানে সব চালু — কেবল কোনো কোম্পানির নিজের সুইচ বন্ধ করে (মালিক, ২২ ডিসেম্বর ২০২৬)
             'group' => 'screens',
         ],
+        // ⭐ ক্রয়ের ভাগ — দোকান, রেস্টুরেন্ট, ফ্যাক্টরি (ডিপো = purchase.full_process); ব্যবসার ধরনে টিক, এক কোম্পানিতে একাধিক (মালিক, ২২ ডিসেম্বর ২০২৬)
+        ['key' => 'purchase.part_shop', 'label' => 'purchase::settings.part_shop', 'type' => 'boolean', 'default' => true, 'group' => 'screens'],
+        ['key' => 'purchase.part_restaurant', 'label' => 'purchase::settings.part_restaurant', 'type' => 'boolean', 'default' => true, 'group' => 'screens'],
+        ['key' => 'purchase.part_factory', 'label' => 'purchase::settings.part_factory', 'type' => 'boolean', 'default' => true, 'group' => 'screens'],
         [
             'key' => 'purchase.screen_direct',
             'label' => 'purchase::settings.screen_direct',

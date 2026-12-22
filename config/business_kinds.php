@@ -60,7 +60,7 @@ return [
         //   টাকা নেওয়ার কোনো জায়গা নেই (গভীর অডিট, ২১ ডিসেম্বর ২০২৬, ডেমো DEMOREST)। Sales-এর মেনু লুকানো থাকে (`sales.menu_hidden`, MRG-র মতো)।
         'restaurant' => ['family' => 'shop', 'modules' => ['restaurant', ...array_values(array_diff($shop, ['promotion']))], 'pos' => ['restaurant'],
             'seats' => 8, 'roles' => ['Manager', 'Counter', 'Waiter', 'Kitchen', 'Warehouse', 'Accountant'],
-            'settings' => ['inventory.lots_always' => false, 'sales.menu_hidden' => true, 'sales.screen_pos' => true]],
+            'settings' => ['inventory.lots_always' => false, 'sales.menu_hidden' => true, 'sales.screen_pos' => true, 'purchase.part_restaurant' => true]],
 
         'salon' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 6, 'roles' => $beautyRoles, 'settings' => $beautySettings],
 
@@ -75,6 +75,12 @@ return [
                 'sales_intel', 'documents', 'notification', 'messaging', 'mail', 'executive'],
             'pos' => null, 'seats' => 15, 'roles' => ['Manager', 'Accountant', 'Warehouse', 'Field Sales', 'Delivery'],
             'settings' => ['inventory.lots_always' => true, 'customer.credit_limit_enabled' => true]],
+
+        // ⭐ কারখানা (মালিক, ২২ ডিসেম্বর ২০২৬: একটা ফ্যাক্টরির গ্রাহক পাকা) — ক্রয়ের ফ্যাক্টরি ভাগ চালু; পুরো উৎপাদন (Production Suite) পরের সপ্তাহে
+        'factory' => ['family' => 'depot',
+            'modules' => ['purchase', 'supplier', 'inventory', 'sales', 'customer', 'finance', 'approval', 'hr', 'documents', 'notification', 'messaging', 'mail', 'executive'],
+            'pos' => null, 'seats' => 12, 'roles' => ['Manager', 'Accountant', 'Warehouse'],
+            'settings' => ['inventory.lots_always' => true, 'purchase.part_factory' => true]],
 
         'ecommerce' => ['family' => 'shop', 'modules' => ['commerce', 'crm', ...$shop], 'pos' => ['online_pickup'], 'seats' => 6,
             'roles' => ['Manager', 'Commerce Manager', 'Commerce Staff', 'Warehouse', 'Accountant', 'Delivery'],

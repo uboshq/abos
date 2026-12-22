@@ -47,7 +47,7 @@ final class BusinessKindSetup implements SetsUpABusinessKind
      *   Sales distribution (routes, dealer targets, schemes, deposit notices …) and shipments, Purchase requisitions/RFQs and contracts.
      *   Off in a shop, on in a depot and in full access.
      */
-    private const DEPOT_SCREENS = ['sales.distribution_screens', 'sales.screen_shipments', 'purchase.screen_requisitions', 'purchase.screen_contracts'];
+    private const DEPOT_SCREENS = ['sales.distribution_screens', 'sales.screen_shipments', 'purchase.screen_requisitions', 'purchase.screen_contracts', 'purchase.full_process'];
 
     /** ⓘ the counter's device-shop screens (IMEI lookup, warranty, EMI, instalments) - on only where the kind's counter sells devices */
     private const DEVICE_SCREENS = 'pos.device_screens';
@@ -180,6 +180,12 @@ final class BusinessKindSetup implements SetsUpABusinessKind
 
         $pos = $spec['pos'];
         $out[self::DEVICE_SCREENS] = $pos === null || array_intersect($pos, self::DEVICE_COUNTERS) !== [];
+
+        // ⭐ ক্রয়ের ভাগ (২২ ডিসেম্বর ২০২৬) — কাউন্টার থাকলে দোকান ভাগ, রেস্টুরেন্টের কাউন্টারে রেস্টুরেন্ট ভাগ; ফ্যাক্টরি ভাগ আসে
+        //   ধরনের নিজের 'settings' থেকে (কারখানা), নইলে বন্ধ — ধরনের নিজের সেটিং আগে বসে, তাই সেটাই জেতে
+        $out['purchase.part_shop'] = $shop || $pos !== null;
+        $out['purchase.part_restaurant'] = in_array('restaurant', (array) $pos, true);
+        $out['purchase.part_factory'] = false;
         $out[self::ADVANCE_SCREENS] = $pos !== ['restaurant'];
 
         return $out;
