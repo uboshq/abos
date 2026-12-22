@@ -30,4 +30,6 @@ return [
         'SERVICE' => 'Service Provider',
         'TRANSPORT' => 'Carrier',
     ],
+    // ⓘ মেনু ছাঁটাই, নিয়ম ক (২২ ডিসেম্বর ২০২৬) — রিপোর্ট সেন্টার খোলে
+    'all_reports' => 'All reports',
 ];

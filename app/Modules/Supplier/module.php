@@ -83,11 +83,13 @@ return [
         ],
         'reports' => [
             // ⭐ খাতা মেলানো — রিপোর্ট সেন্টার ধাপ ৬ (মালিক, ১ অক্টোবর ২০২৬)
-            ['label' => 'supplier::ledger_check.title', 'icon' => 'scale', 'route' => 'supplier.report.show',
+            // ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): তিনটা রিপোর্ট রিপোর্ট সেন্টারে; রোজের "পাওনা তালিকা" আর প্রিন্সিপালের হিসাব মেনুতে
+            ['label' => 'supplier::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'permission' => 'supplier.report'],
+            ['center_only' => true, 'label' => 'supplier::ledger_check.title', 'icon' => 'scale', 'route' => 'supplier.report.show',
                 'route_params' => ['slug' => 'ledger-check'], 'permission' => 'supplier.report'],
             ['label' => 'supplier::menu.payable_list', 'icon' => 'wallet', 'route' => 'supplier.report.show',
                 'route_params' => ['slug' => 'payable-list'], 'permission' => 'supplier.report'],
-            ['label' => 'supplier::menu.ageing', 'icon' => 'clock', 'route' => 'supplier.report.show',
+            ['center_only' => true, 'label' => 'supplier::menu.ageing', 'icon' => 'clock', 'route' => 'supplier.report.show',
                 'route_params' => ['slug' => 'ageing'], 'permission' => 'supplier.report'],
 
             /*
@@ -96,7 +98,7 @@ return [
              * ⓘ বয়সের রিপোর্টের পাশে, কারণ প্রশ্ন দুইটা পাশাপাশি:
              * **কত দিন ধরে বাকি** আর **কবে দিতে হবে**।
              */
-            ['label' => 'supplier::menu.payment_schedule', 'icon' => 'calendar', 'route' => 'supplier.report.show',
+            ['center_only' => true, 'label' => 'supplier::menu.payment_schedule', 'icon' => 'calendar', 'route' => 'supplier.report.show',
                 'route_params' => ['slug' => 'payment-schedule'], 'permission' => 'supplier.report'],
 
             // ⭐ প্রিন্সিপালের কমিশন — আদায়ের উপর ডিপোর আয়, প্রিন্সিপালের নিজের মাসে (মালিক, ৫ অক্টোবর ২০২৬)

@@ -142,17 +142,19 @@ return [
                 'setting' => DealerScreens::SETTING],
         ],
         'reports' => [
+            // ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): চারটা রিপোর্ট রিপোর্ট সেন্টারে (`center_only`); রোজের "বকেয়া তালিকা" মেনুতে
+            ['label' => 'customer::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'permission' => 'customer.report'],
             // ⭐ খাতা মেলানো — রিপোর্ট সেন্টার ধাপ ৬ (মালিক, ১ অক্টোবর ২০২৬)
-            ['label' => 'customer::ledger_check.title', 'icon' => 'scale', 'route' => 'customer.report.show',
+            ['center_only' => true, 'label' => 'customer::ledger_check.title', 'icon' => 'scale', 'route' => 'customer.report.show',
                 'route_params' => ['slug' => 'ledger-check'], 'permission' => 'customer.report'],
             ['label' => 'customer::menu.due_list', 'icon' => 'wallet', 'route' => 'customer.report.show',
                 'route_params' => ['slug' => 'due-list'], 'permission' => 'customer.report'],
-            ['label' => 'customer::menu.ageing', 'icon' => 'clock', 'route' => 'customer.report.show',
+            ['center_only' => true, 'label' => 'customer::menu.ageing', 'icon' => 'clock', 'route' => 'customer.report.show',
                 'route_params' => ['slug' => 'ageing'], 'permission' => 'customer.report'],
 
             // "কত পাওনা" নয়, "এ মাসে কে কত দিল" — আদায়কারীর জমার সাথে
             // মেলানোর তালিকা
-            ['label' => 'customer::menu.collection', 'icon' => 'inbox', 'route' => 'customer.report.show',
+            ['center_only' => true, 'label' => 'customer::menu.collection', 'icon' => 'inbox', 'route' => 'customer.report.show',
                 'route_params' => ['slug' => 'collection'], 'permission' => 'customer.report'],
 
             /*
@@ -162,7 +164,7 @@ return [
              * যাঁদের লিমিট কেউ কোনোদিন বসায়নি তাঁরা সবাই পরদিন সকালেই
              * আটকে যাবেন — ভালো খদ্দেরসহ।
              */
-            ['label' => 'customer::menu.no_limit', 'icon' => 'alert-triangle', 'route' => 'customer.report.show',
+            ['center_only' => true, 'label' => 'customer::menu.no_limit', 'icon' => 'alert-triangle', 'route' => 'customer.report.show',
                 'route_params' => ['slug' => 'no-limit'], 'permission' => 'customer.report'],
         ],
     ],

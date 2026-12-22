@@ -238,43 +238,45 @@ return [
              */
         ],
         'reports' => [
-            ['label' => 'inventory::menu.stock_ledger', 'icon' => 'list', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'label' => 'inventory::menu.stock_ledger', 'icon' => 'list', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'stock-ledger'], 'permission' => 'inventory.report'],
+            // ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): ১৩টা রিপোর্ট রিপোর্ট সেন্টারে (`center_only`); রোজের চারটা (সারাংশ, কী কিনতে হবে, মেয়াদ, লট ধরে মজুদ) মেনুতে
+            ['label' => 'inventory::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'permission' => 'inventory.report'],
             ['label' => 'inventory::menu.stock_summary', 'icon' => 'scale', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'stock-summary'], 'permission' => 'inventory.report'],
-            ['label' => 'inventory::menu.stock_value', 'icon' => 'scale', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'label' => 'inventory::menu.stock_value', 'icon' => 'scale', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'stock-value'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
             // ⭐ মজুদের অবস্থা ও চলাচল — রিপোর্ট সেন্টার ধাপ ৩ ([[InventoryAnalysisReports]])
-            ['label' => 'inventory::stockview.position', 'icon' => 'scale', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'label' => 'inventory::stockview.position', 'icon' => 'scale', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'stock-position'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
-            ['label' => 'inventory::stockview.movement', 'icon' => 'list', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'label' => 'inventory::stockview.movement', 'icon' => 'list', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'movement-summary'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
             // ⭐ মাসওয়ারি মাল আসা-যাওয়া — মালিক, ১ অক্টোবর ২০২৬: "ekhoni lagbe"
-            ['label' => 'inventory::stockview.monthly', 'icon' => 'list', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'label' => 'inventory::stockview.monthly', 'icon' => 'list', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'monthly-movement'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
             // ⭐ গণনা বনাম খাতা — রিপোর্ট সেন্টার ধাপ ৬ ([[InventoryControlReports]])
-            ['label' => 'inventory::control.count_vs_book', 'icon' => 'scale', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'label' => 'inventory::control.count_vs_book', 'icon' => 'scale', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'count-vs-book'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
             // ⭐ মজুদের সতর্কতা — রিপোর্ট সেন্টার ধাপ ৪ ([[InventoryControlReports]])
-            ['label' => 'inventory::control.stock_alerts', 'icon' => 'alert-triangle', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'label' => 'inventory::control.stock_alerts', 'icon' => 'alert-triangle', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'stock-alerts'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
             // ⭐ ধীর ও অচল মাল — রিপোর্ট সেন্টার ধাপ ৪ ([[InventoryControlReports]])
-            ['label' => 'inventory::control.slow_dead', 'icon' => 'clock', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'label' => 'inventory::control.slow_dead', 'icon' => 'clock', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'slow-dead'], 'permission' => 'inventory.report'],
 
             // ⭐ লটের গতিপথ — রিপোর্ট সেন্টার ধাপ ৪ ([[InventoryControlReports]])
-            ['label' => 'inventory::control.lot_trace', 'icon' => 'list', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'label' => 'inventory::control.lot_trace', 'icon' => 'list', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'lot-trace'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
             /* ⭐ গুদামভিত্তিক মজুদ ও সমন্বয়ের ইতিহাস — ২১ সেপ্টেম্বর ২০২৬ */
-            ['label' => 'inventory::menu.stock_by_warehouse', 'icon' => 'building', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'label' => 'inventory::menu.stock_by_warehouse', 'icon' => 'building', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'stock-by-warehouse'], 'permission' => 'inventory.report',
                 'shown_when' => [\App\Modules\Inventory\Support\StockProcess::class, 'fullOrManyBranches']],
-            ['label' => 'inventory::menu.adjustments', 'icon' => 'clock', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'label' => 'inventory::menu.adjustments', 'icon' => 'clock', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'adjustments'], 'permission' => 'inventory.report'],
             /*
              * ⭐ সংরক্ষিত মাল — ২৪ সেপ্টেম্বর ২০২৬।
@@ -293,10 +295,10 @@ return [
             ['label' => 'inventory::menu.replenishment', 'icon' => 'purchase', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'replenishment'], 'permission' => 'inventory.report'],
 
-            ['label' => 'inventory::menu.reserved_report', 'icon' => 'lock', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'label' => 'inventory::menu.reserved_report', 'icon' => 'lock', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'reserved'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
-            ['label' => 'inventory::menu.hold_report', 'icon' => 'lock', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'label' => 'inventory::menu.hold_report', 'icon' => 'lock', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'hold'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
             // মরা · ধীর · দ্রুত চলা মাল — ড্যাশবোর্ডের সংখ্যার ড্রিল-ডাউন
