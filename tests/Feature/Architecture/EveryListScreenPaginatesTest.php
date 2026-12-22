@@ -77,6 +77,10 @@ class EveryListScreenPaginatesTest extends TestCase
      */
     private const NOT_REALLY_A_LIST = [
         // ⭐ গভীর অডিট (২১ ডিসেম্বর ২০২৬) — নতুন পাতাগুলো পড়ে লেখা
+        // ⭐ ২২ ডিসেম্বর ২০২৬ (মালিকের "সব ক") — দুই নতুন পাতা, কোনোটাই সারির তালিকা নয়
+        'restaurant.market.index' => 'the bazar list: one line per ingredient the branch\'s recipes use, worked out from the last days\' sales and today\'s stock - a computed shopping list, not stored rows; tens of lines',
+        'restaurant.counter' => 'the restaurant counter: one branch\'s tables (a floor plan), its menu tiles and the open order - a working screen, not a list; a branch has tens of tables, not thousands',
+        'crm.onboarding.index' => 'the onboarding board: shops still walking the five steps to going live, one card each per step column; a shop leaves the board once live',
         'system_admin.own_backup.index' => 'one company\'s backup page - a download button, the PC-copy key and the last backup time; no rows at all',
         'pos.card_settle' => 'card/MFS settlement for ONE method: only that method\'s receipts still waiting to be matched (they leave the list once settled), matched against the statement pasted in; the settled ones page in their own list',
         // ⭐ Digital Commerce and CRM screens (ba4, 20 Dec 2026) - settings, boards and reports; the growing ones page

@@ -66,13 +66,32 @@ return new class extends Migration
                 $t->index(['branch_id', 'posted_on'], 'bwt_posted_on_idx');
             });
         }
+        // ⓘ নামা-ওঠার পরে down()-এর রেখে যাওয়া branch_id-এর সূচি — এখন bwt_posted_on_idx-ই FK-এর পেছনে, তাই বাড়তিটা তোলা
+        if (Schema::hasIndex('bw_tips', 'bwt_posted_on_idx') && Schema::hasIndex('bw_tips', 'bwt_branch_idx')) {
+            Schema::table('bw_tips', function (Blueprint $t): void {
+                $t->dropIndex('bwt_branch_idx');
+            });
+        }
     }
 
     public function down(): void
     {
-        if (Schema::hasColumn('bw_tips', 'posted_on')) {
+        /*
+         * ⛔ MySQL `bwt_posted_on_idx` (branch_id, posted_on)-কেই `bwt_branch_fk`-এর পেছনের সূচি বানিয়ে নেয় — তাই আগে branch_id-এর
+         *   নিজের সূচি, তারপর পুরনোটা তোলা (1553, TheBellMigrationGoesBackCleanlyTest, ২২ ডিসেম্বর ২০২৬); প্রতিটা ধাপ নিজের পাহারায়।
+         */
+        if (Schema::hasIndex('bw_tips', 'bwt_posted_on_idx') && ! Schema::hasIndex('bw_tips', 'bwt_branch_idx')) {
+            Schema::table('bw_tips', function (Blueprint $t): void {
+                $t->index(['branch_id'], 'bwt_branch_idx');
+            });
+        }
+        if (Schema::hasIndex('bw_tips', 'bwt_posted_on_idx')) {
             Schema::table('bw_tips', function (Blueprint $t): void {
                 $t->dropIndex('bwt_posted_on_idx');
+            });
+        }
+        if (Schema::hasColumn('bw_tips', 'posted_on')) {
+            Schema::table('bw_tips', function (Blueprint $t): void {
                 $t->dropColumn(['posted_on', 'post_failed_reason']);
             });
         }

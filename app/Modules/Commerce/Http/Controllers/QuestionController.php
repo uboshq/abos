@@ -41,7 +41,7 @@ final class QuestionController extends Controller implements HasMiddleware
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->orderByRaw("CASE status WHEN 'pending' THEN 0 ELSE 1 END")->latest('id')
             ->tap(fn ($w) => \App\Core\ListFilter\ListDates::narrow($w, $request))
-            ->paginate(50)->withQueryString();
+            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('commerce::question.index', [
             'menu' => $this->menu->forUser($request->user()),

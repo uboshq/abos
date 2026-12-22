@@ -24,9 +24,13 @@
         <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-5">
             <h2 class="text-lg font-semibold">{{ __('system_admin::own_backup.now_title') }}</h2>
             <p class="mt-1 text-sm text-(--color-ink-muted)">{{ __('system_admin::own_backup.now_note') }}</p>
+            @can('hr.salary.view')
             <x-ui.button tone="primary" :href="route('system_admin.own_backup.download')" class="mt-4" data-own-backup-download>
                 {{ __('system_admin::own_backup.now_button') }}
             </x-ui.button>
+            @else
+            <p class="mt-4 text-sm text-(--color-ink-muted)" data-own-backup-needs-salary-key>{{ __('system_admin::own_backup.needs_salary_key') }}</p>
+            @endcan
         </section>
 
         <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-5">
@@ -36,10 +40,12 @@
                 {{ $agentOn ? __('system_admin::own_backup.pc_on', ['since' => \Illuminate\Support\Carbon::parse($agentSince)->timezone(config('app.timezone'))->format('d-m-Y')]) : __('system_admin::own_backup.pc_off') }}
             </p>
             <div class="mt-4 flex flex-wrap gap-2">
+                @can('hr.salary.view')
                 <form method="POST" action="{{ route('system_admin.own_backup.agent') }}">
                     @csrf
                     <x-ui.button type="submit" tone="secondary">{{ __('system_admin::own_backup.pc_button') }}</x-ui.button>
                 </form>
+                @endcan
                 @if ($agentOn)
                     <form method="POST" action="{{ route('system_admin.own_backup.revoke') }}">
                         @csrf

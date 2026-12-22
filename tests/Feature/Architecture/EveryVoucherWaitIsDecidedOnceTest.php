@@ -35,6 +35,8 @@ final class EveryVoucherWaitIsDecidedOnceTest extends TestCase
     public function test_no_page_counts_a_voucher_as_waiting_on_its_own(): void
     {
         $found = $this->found();
+        // ⓘ সব সারানো হলে নিচের দুই লুপ কিছুই দাবি করে না (risky) — তাই সোজা কথায়: তালিকার বাইরে কেউ নিজে গোনে না
+        $this->assertSame([], array_diff_key(array_filter($found), self::KNOWN), '⛔ ভাউচারের অপেক্ষা নিজে গোনা নতুন জায়গা: '.implode(', ', array_keys(array_diff_key(array_filter($found), self::KNOWN))));
 
         foreach ($found as $path => $hits) {
             $known = self::KNOWN[$path][0] ?? 0;

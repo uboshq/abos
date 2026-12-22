@@ -45,7 +45,7 @@ final class BundleController extends Controller implements HasMiddleware
         return view('commerce::bundle.index', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => Bundle::query()->with(['storefront', 'items.product'])->whereIn('storefront_id', Storefront::viewedIds())
-                ->orderBy('storefront_id')->orderBy('sort')->orderBy('id')->paginate(50),
+                ->orderBy('storefront_id')->orderBy('sort')->orderBy('id')->paginate(\App\Core\Support\PerPage::of()),
             'shops' => Storefront::query()->inViewedBranch()->orderBy('code')->get()->mapWithKeys(fn ($s) => [$s->id => $s->code.' · '.$s->name_en])->all(),
             'editing' => $editing,
             'canManage' => $request->user()?->can('commerce.listing.manage') ?? false,

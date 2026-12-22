@@ -408,7 +408,7 @@ final class SettingsService
 
         // ⛔ কোম্পানির সেটিং অথচ কোনো কোম্পানি বাছা নেই — আগে চুপচাপ company_id NULL সারি লিখত, যা কোনো কোম্পানি পড়ে না (abos-6a, ২২ ডিসেম্বর ২০২৬)
         if ($companyId === null && ! $this->isProductWide($key)) {
-            throw new \LogicException("Setting '{$key}' belongs to a company, but no company is in context — wrap the call in CompanyContext::forCompany().");
+            throw new \LogicException("Setting '{$key}' belongs to a company, but no company is in context — set a company first (CompanyContext::set, or forCompany for a job).");
         }
 
         $row = Setting::query()->updateOrCreate(

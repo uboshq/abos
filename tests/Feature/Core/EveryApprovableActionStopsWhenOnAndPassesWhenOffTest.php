@@ -161,18 +161,10 @@ final class EveryApprovableActionStopsWhenOnAndPassesWhenOffTest extends TestCas
         $off = $this->engine()->request($this->paper(), $module, $action, '1000', null, 'on/off test', $this->maker->id);
 
         /*
-         * ⛔ দুই হাতের কাজ (বেতনের রান, কাঠামো, ব্যাংকের ঠিকানা, চূড়ান্ত পাওনা …) — ছক বন্ধ থাকলেও আরেকজনের অনুমোদন লাগে, যন্ত্রের
-         * নিজের "দ্বিতীয় সই"-এ (মালিক, ২১ অক্টোবর ২০২৬; [[ApprovalEngine::twoHands()]])। যিনি চাইলেন তিনি দিতে পারেন না।
+         * ⭐ বন্ধ মানে বন্ধ — দুই হাতের কাজও (বেতনের রান, কাঠামো, ব্যাংকের ঠিকানা, চূড়ান্ত পাওনা …) ছক বন্ধ করলে সই ছাড়াই যায়
+         *   (মালিক, ২২ ডিসেম্বর ২০২৬: "অ্যাপ্রুভাল ম্যানেজমেন্ট বন্ধ থাকলে কোনো জায়গায় কাজ করবে না"; আগের ২১ অক্টোবরের নিয়ম বদলাল)।
+         *   ⓘ ছক না বসানো, অনুমোদন চালু কোম্পানিতে যন্ত্রের "দ্বিতীয় সই" আগের মতো — এইচআর-এর নিজের পরীক্ষাগুলো দেখে।
          */
-        if ($this->engine()->twoHands($module, $action)) {
-            return match (true) {
-                $off === null => 'two-handed action, flow OFF: passed with one hand',
-                ! $this->engine()->isSecondHand($off) => 'two-handed action, flow OFF: asked, but not by the built-in second hand',
-                $this->engine()->canDecide($off, $this->maker) => 'two-handed action, flow OFF: the maker can sign',
-                default => null,
-            };
-        }
-
         if ($off !== null) {
             return 'flow OFF (is_active=false), but request() still opened approval #'.$off->id;
         }

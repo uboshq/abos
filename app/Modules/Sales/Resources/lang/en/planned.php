@@ -41,7 +41,7 @@ return [
     'about_order_back' => 'Orders whose goods go later because stock ran out.',
     'pricing_lists' => 'Price Lists',
     'about_pricing_lists' => 'Product price lists and the dates they take effect.',
-    'pricing_customer' => 'Customer Pricing',
+    'pricing_customer' => 'Price Book',
     'about_pricing_customer' => 'A separate price for a particular customer.',
     'pricing_channel' => 'Channel Pricing',
     'about_pricing_channel' => 'Separate prices for dealer, retail and other sales channels.',

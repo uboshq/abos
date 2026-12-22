@@ -231,7 +231,8 @@ class DirectPurchaseTest extends TestCase
 
         $bundle = resource_path('js/app.js');
 
-        $this->assertStringContainsString('window.abos = { reprice }', (string) file_get_contents($bundle),
+        // ⓘ বস্তুতে এখন পাইকারির দামও (`wreprice`) — দাবি একই: `reprice` ব্রাউজারের `window.abos`-এ আছে
+        $this->assertMatchesRegularExpression('/window\.abos = \{[^}]*\breprice\b[^}]*\}/', (string) file_get_contents($bundle),
             'reprice ব্রাউজারে প্রকাশ করা নেই — পর্দা ডাকলে undefined পাবে।');
     }
 

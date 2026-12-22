@@ -29,7 +29,7 @@ final class Onboardings
     public function agree(ShopVisit $visit, User $by): Onboarding
     {
         return DB::transaction(function () use ($visit, $by): Onboarding {
-            ShopVisit::query()->whereKey($visit->id)->lockForUpdate()->first();
+            ShopVisit::acrossBranches()->whereKey($visit->id)->lockForUpdate()->first();
 
             $existing = Onboarding::query()->where('shop_visit_id', $visit->id)->first();
             if ($existing !== null) {

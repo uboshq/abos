@@ -159,6 +159,7 @@ return [
     'move' => ['issue' => 'Issued', 'reload' => 'Reloaded', 'redeem' => 'Spent', 'restore' => 'Restored', 'move_in' => 'Moved in', 'move_out' => 'Moved out', 'refund' => 'Refunded', 'clawback' => 'Cashback taken back', 'breakage' => 'Expired to income'],
     'mcol' => ['when' => 'When', 'kind' => 'What', 'amount' => 'Amount', 'after' => 'Balance after', 'note' => 'Note'],
     'print_title' => 'Gift card',
+    'print_not_live' => 'This card is not live (closed, blocked, empty or expired), so it cannot be printed.',
     'print_value' => 'Value',
     'print_pin_note' => 'The PIN is given separately.',
     'bulk_total' => ':count cards',

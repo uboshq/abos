@@ -286,7 +286,8 @@ final class MenuSwitches
          *   রেস্টুরেন্টের ধার করা সারি চলে — সেলসের **নিজের** মেনু আর পর্দা বন্ধ। দরজাও একই কথা বলে
          *   ([[RefuseSwitchedOffScreens::switchFor()]] → `lentByAModuleThatIsOn()`)। লাইসেন্সের ধার আগে থেকেই এভাবে (নিচে)।
          */
-        if ($host !== null && $host !== $module->code && ! isset($item['from'])
+        // ⓘ কেবল যে ধার-সারি নিজের দরজা খোলে ('opens') — অন্য ধার-সারির ঠিকানা দরজায় ৪০৪, তাই মেনুতেও নয় (rt22g: Managio-র QC)
+        if ($host !== null && $host !== $module->code && ! (isset($item['from']) && isset($item['opens']))
             && ! $settings->get($this->forModule($host), true)) {
             return false;
         }

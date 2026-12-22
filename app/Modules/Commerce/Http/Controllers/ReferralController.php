@@ -44,7 +44,7 @@ final class ReferralController extends Controller implements HasMiddleware
             'filters' => $filters,
             'grand' => $grand,
             'rows' => $list->with(['referrer', 'customer', ...\App\Modules\Customer\Models\Customer::placeVia('customer'), 'order.salesOrder'])
-                ->tap(fn ($w) => \App\Core\ListFilter\ListDates::narrow($w, $request))->latest('id')->paginate(50)->withQueryString(),
+                ->tap(fn ($w) => \App\Core\ListFilter\ListDates::narrow($w, $request))->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
         ]);
     }
 }

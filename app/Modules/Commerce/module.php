@@ -123,13 +123,13 @@ return [
     'settings' => [
         // whether the sample shop is in ([[CommerceDemoSeeder::MARK]]) - only `commerce:demo` writes it, never a box on the settings page
         ['key' => 'commerce.demo_seeded_at', 'label' => 'commerce::settings.demo_seeded_at', 'type' => 'string', 'default' => '', 'group' => 'limits',
-            'owned_by' => 'commerce.demo', 'owned_where' => 'commerce::settings.demo_seeded_where'],
+            'owned_by' => 'artisan:commerce:demo', 'owned_where' => 'commerce::settings.demo_seeded_where'],
         // whether the sample shop's second batch is in ([[CommerceDemoExtras::MARK]]) - the same: only `commerce:demo` writes it
         ['key' => 'commerce.demo_extras_at', 'label' => 'commerce::settings.demo_extras_at', 'type' => 'string', 'default' => '', 'group' => 'limits',
-            'owned_by' => 'commerce.demo', 'owned_where' => 'commerce::settings.demo_seeded_where'],
+            'owned_by' => 'artisan:commerce:demo', 'owned_where' => 'commerce::settings.demo_seeded_where'],
         // and its third batch ([[CommerceDemoBuyers::MARK]]) - the buyer-side screens; only `commerce:demo` writes it
         ['key' => 'commerce.demo_buyers_at', 'label' => 'commerce::settings.demo_buyers_at', 'type' => 'string', 'default' => '', 'group' => 'limits',
-            'owned_by' => 'commerce.demo', 'owned_where' => 'commerce::settings.demo_seeded_where'],
+            'owned_by' => 'artisan:commerce:demo', 'owned_where' => 'commerce::settings.demo_seeded_where'],
         [
             'key' => 'commerce.enabled',
             'label' => 'commerce::settings.enabled',
@@ -215,6 +215,15 @@ return [
             \App\Modules\Commerce\Listeners\ApplyTheSignedFlashSale::class,
             \App\Modules\Commerce\Listeners\ApplyTheSignedFreeDelivery::class,
         ],
+    ],
+
+    // ⓘ অডিটের বাইরে — কারণ হুবহু EveryChangeableRowRemembersWhoChangedItTest-এর EXEMPT থেকে (দুই পাহারা একই তালিকা পড়ে)
+    'audit_exempt' => [
+        \App\Modules\Commerce\Models\Cart::class => 'ক্রেতার ফেলে যাওয়া কার্টের ছবি — প্রতি চেকআউটে নতুন করে লেখা; টাকা বা মাল নড়ে না, অর্ডার হলে অর্ডারটাই অডিটে',
+        \App\Modules\Commerce\Models\WishlistShare::class => 'ক্রেতার পছন্দের তালিকা শেয়ারের লিংক — টোকেনটাই গোপন, অডিটে গেলে ফাঁস হত; লেখেন কেবল ক্রেতা নিজে',
+        \App\Modules\Commerce\Models\BuyerCode::class => 'লগইনের এককালীন কোডের সারি — কেবল HMAC, ১০ মিনিট; সারিতেই কখন, কতবার চেষ্টা, কোন IP; অডিটে গেলে কোডের ছাপ ছড়াত',
+        \App\Modules\Commerce\Models\FlowRun::class => 'নিয়ম চলার খাতা (কোন অর্ডারে কোন নিয়ম কখন) — কেবল যোগ হয়; নিয়ম নিজে অডিটে',
+        \App\Modules\Commerce\Models\ShipmentEvent::class => 'কুরিয়ারের খবরের খাতা — কেবল যোগ হয়, বদলায় না; চালানের অবস্থা চালানের অডিটে',
     ],
 
     'permissions' => [

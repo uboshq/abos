@@ -35,7 +35,7 @@ final class ToolController extends Controller implements HasMiddleware
     {
         return view('service::tool.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'tools' => Tool::query()->with(['openLoan.technician.user'])->orderByDesc('is_active')->orderBy('code')->paginate(50),
+            'tools' => Tool::query()->with(['openLoan.technician.user'])->orderByDesc('is_active')->orderBy('code')->paginate(\App\Core\Support\PerPage::of()),
             'technicians' => Technician::query()->with('user')->where('is_active', true)->get()->mapWithKeys(fn (Technician $t) => [$t->id => $t->name()])->all(),
         ]);
     }
