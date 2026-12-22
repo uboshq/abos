@@ -114,6 +114,7 @@ final class AKeySettingWaitsForASecondHandTest extends TestCase
         $rows = $this->reportRows();
         $this->assertCount(1, $rows, '⛔ মাসের রিপোর্টে সারি নেই।');
         $this->assertSame(app(SignedSettings::class)->labelOf(self::KEY), (string) ((array) $rows->first())['document_no']);
+        $this->withoutExceptionHandling();
         $this->get(route('accounts.report.show', ['slug' => 'owner-self-approved']))->assertOk()
             ->assertSee(route('system_admin.control-panel'), false);
     }
