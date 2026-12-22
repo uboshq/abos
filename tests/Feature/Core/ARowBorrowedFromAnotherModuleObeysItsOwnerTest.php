@@ -70,33 +70,33 @@ final class ARowBorrowedFromAnotherModuleObeysItsOwnerTest extends TestCase
             .'তালিকায় সারিটাই নেই।');
     }
 
-    // ── ২ · মালিক মডিউল বন্ধ হলে সারিটাও যায় ─────────────────────────
+    // ── ২ · মালিক মডিউল বন্ধ হলেও ধার করা সারি থাকে ─────────────────
 
-    public function test_switching_off_the_owning_module_takes_the_row_away(): void
+    /**
+     * ⭐ নিয়ম উল্টেছে — মালিক, ২২ ডিসেম্বর ২০২৬, সিদ্ধান্ত ৩: *"ভিতরের সব ইঞ্জিন সবসময় চালু, মডিউল একে অপরের উপর নির্ভর নয়"*।
+     * ⓘ আগে ক্রয় বন্ধ করলে মজুদের "মাল গ্রহণ" সারি নিভত আর দরজা ৪০৪ দিত। এখন কোম্পানির সুইচ কেবল ক্রয়ের **নিজের** মেনু
+     *   আর পর্দা বন্ধ করে; মজুদ যা ধার নিয়েছে তা মজুদের মেনুতে থাকে আর খোলে (লাইসেন্সের ধার আগে থেকেই এভাবে)।
+     */
+    public function test_switching_off_the_owning_module_keeps_the_borrowed_row(): void
     {
-        /*
-         * ⛔ এটাই আসল পাহারা। ⚠️ সারিটা থেকে গেলে ব্যবহারকারী ক্লিক
-         * করতেন আর ৪০৪ পেতেন — আর ৪০৪ মানে *"এমন পাতা নেই"*, যেটা
-         * তাঁর কাছে মিথ্যা: পাতাটা আছে, কেবল তাঁর প্রতিষ্ঠানে ক্রয়
-         * মডিউলটা বন্ধ।
-         */
         app(SettingsService::class)->set('purchase.enabled', false);
 
-        $this->assertFalse($this->rowShowsIn('inventory'),
-            'ক্রয় মডিউল বন্ধ, তবু মজুদের তালিকায় ক্রয়ের পর্দার সারিটা '
-            .'দেখা যাচ্ছে — ক্লিকে ওটা ৪০৪ দেবে।');
+        $this->assertTrue($this->rowShowsIn('inventory'),
+            'ক্রয় বন্ধ, তাই মজুদের "মাল গ্রহণ" সারিও নিভে গেল — মজুদ ক্রয়ের উপর নির্ভর করছে।');
+        $this->assertFalse($this->rowShowsIn('purchase', 'purchase.bill.index'),
+            'ক্রয় বন্ধ, তবু ক্রয়ের নিজের সারি দেখা যাচ্ছে।');
     }
 
-    public function test_the_door_and_the_menu_now_give_the_same_answer(): void
+    public function test_the_door_and_the_menu_still_give_the_same_answer(): void
     {
         /*
-         * ⓘ দুইটা উত্তর মেলানোই গোটা সংশোধনটার কারণ — একটা মিলিয়ে
-         * অন্যটা না দেখলে পরের জন ভাবতেন কাজটা হয়ে গেছে।
+         * ⓘ দুইটা উত্তর মেলানোই গোটা সংশোধনটার কারণ — সারি দেখালে দরজা খোলে, ক্রয়ের নিজের পর্দা (বিল) বন্ধ।
          */
         app(SettingsService::class)->set('purchase.enabled', false);
 
-        $this->get(route(self::BORROWED))->assertNotFound();
-        $this->assertFalse($this->rowShowsIn('inventory'));
+        $this->get(route(self::BORROWED))->assertOk();
+        $this->assertTrue($this->rowShowsIn('inventory'));
+        $this->get(route('purchase.bill.index'))->assertNotFound();
     }
 
     // ── ৩ · দরজা একটাই, আর পর্দার সুইচ ওটাকে শাসন করে ────────────────

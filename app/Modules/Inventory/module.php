@@ -133,12 +133,12 @@ return [
              * বানালে একই পর্দার দুইটা অনুমতি হত, আর নতুন সুইচ বানালে
              * একটা বন্ধ করে মানুষ অবাক হতেন যে পর্দাটা তবু খোলে।
              *
-             * ⓘ ক্রয় মডিউল বন্ধ থাকলে সারিটা মেনুতেও আসে না —
-             * [[MenuSwitches::itemIsOn()]] রুটের মডিউলটাও দেখে।
+             * ⭐ ক্রয় মডিউল বন্ধ থাকলেও সারিটা থাকে আর মাল গ্রহণের পাতাগুলো খোলে — মডিউল একে অপরের উপর নির্ভর নয়
+             * (মালিক, ২২ ডিসেম্বর ২০২৬, সিদ্ধান্ত ৩; [[MenuSwitches::itemIsOn()]], `opens`)।
              */
             ['label' => 'inventory::menu.goods_receipt', 'icon' => 'inbox', 'from' => 'purchase',
                 'route' => 'purchase.receipt.index', 'permission' => 'purchase.receipt.view',
-                'setting' => 'purchase.screen_receipts',
+                'setting' => 'purchase.screen_receipts', 'opens' => ['purchase.receipt.*'],
                 // ⓘ অতিথি সারি — দরজা ক্রয়ের, তাই পূর্ণ মজুদ পদ্ধতি বন্ধে কেবল মেনু থেকে সরে (Managio, [[StockProcess]])
                 'shown_when' => [\App\Modules\Inventory\Support\StockProcess::class, 'full']],
 
