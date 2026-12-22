@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Hr\Models;
 
+use App\Core\Concerns\ScopedToUserBranch;
 use App\Modules\Hr\Services\FinalSettlements;
 use App\Core\Contracts\Drillable;
 use App\Core\Concerns\BelongsToCompany;
@@ -28,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class FinalSettlement extends Model implements ShownInOwnerSelfReport, Drillable
 {
+    use ScopedToUserBranch;
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;

@@ -72,7 +72,7 @@ final class PaymentChanges
             return null;
         }
 
-        $locked = Employee::query()->whereKey($employee->getKey())->lockForUpdate()->firstOrFail();
+        $locked = Employee::acrossBranches()->whereKey($employee->getKey())->lockForUpdate()->firstOrFail();
 
         // ⓘ আগের অপেক্ষার বদল ফিরে যায়, তার অনুরোধও — সইকারী কেবল সর্বশেষ চাওয়াটা দেখেন
         PaymentChange::query()->where('employee_id', $locked->id)->where('status', PaymentChange::PENDING)->get()
@@ -191,7 +191,7 @@ final class PaymentChanges
 
         try {
             DB::transaction(function () use ($change, $approval, $signer): void {
-                $employee = Employee::query()->whereKey($change->employee_id)->lockForUpdate()->firstOrFail();
+                $employee = Employee::acrossBranches()->whereKey($change->employee_id)->lockForUpdate()->firstOrFail();
                 $fresh = PaymentChange::query()->whereKey($change->getKey())->lockForUpdate()->firstOrFail();
 
                 if (! $fresh->isPending()) {

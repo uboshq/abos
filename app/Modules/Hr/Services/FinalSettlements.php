@@ -162,7 +162,7 @@ final class FinalSettlements
 
         return DB::transaction(function () use ($employee, $separation, $note, $by) {
             // ⛔ তালা — একই কর্মীর দুইটা কাগজ একসাথে নয়
-            $locked = Employee::query()->withTrashed()->whereKey($employee->id)->lockForUpdate()->firstOrFail();
+            $locked = Employee::acrossBranches()->withTrashed()->whereKey($employee->id)->lockForUpdate()->firstOrFail();
 
             // ⛔ খাতা কর্মীর কোম্পানির — কর্মী-খাতা এক হলেও ([[SharedAcrossCompaniesWhenAsked]]) অন্য কোম্পানির পাওনা এই খাতায় বসে না
             if ((int) $locked->company_id !== (int) CompanyContext::id()) {
@@ -287,7 +287,7 @@ final class FinalSettlements
         }
 
         DB::transaction(function () use ($settlement, $approval): void {
-            $settlement = FinalSettlement::query()->whereKey($settlement->getKey())->lockForUpdate()->firstOrFail();
+            $settlement = FinalSettlement::acrossBranches()->whereKey($settlement->getKey())->lockForUpdate()->firstOrFail();
 
             if (! $settlement->isPending()) {
                 return;
@@ -383,7 +383,7 @@ final class FinalSettlements
     private function pendingApproval(FinalSettlement $settlement, User $by): Approval
     {
         // ⓘ তাজা অবস্থা পড়া — হাতের কপি বাসি হতে পারে; তালা এখানেই ছাড়ে, আসল পাহারা ইঞ্জিনের অনুরোধের তালা আর finishSigned()-এর তালা
-        $settlement = DB::transaction(fn () => FinalSettlement::query()->whereKey($settlement->getKey())->lockForUpdate()->firstOrFail());
+        $settlement = DB::transaction(fn () => FinalSettlement::acrossBranches()->whereKey($settlement->getKey())->lockForUpdate()->firstOrFail());
         $approval = $this->approvalOf($settlement);
 
         if (! $settlement->isPending() || $approval === null || ! $approval->isPending()) {
