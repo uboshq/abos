@@ -36,6 +36,11 @@ return [
             'can' => ['create', 'App\Modules\Sales\Models\Collection'], 'module' => 'sales'],
         'deposit_report' => ['route' => 'sales.claim.request.create', 'label' => 'sales::menu.deposit_report', 'group' => 'sales', 'icon' => 'wallet',
             'can' => 'sales.claim.submit', 'module' => 'sales'],
+        // ⓘ রিটেইলের মেনু থেকে + বোতামে (মেনু ছাঁটাই, নিয়ম ক — মালিক, ২২ ডিসেম্বর ২০২৬)
+        'price_change' => ['route' => 'sales.price_change.create', 'label' => 'pos::menu.price_change', 'group' => 'sales', 'icon' => 'swap',
+            'can' => 'sales.price_change.create', 'module' => 'sales'],
+        'endless_aisle' => ['route' => 'commerce.aisle.create', 'label' => 'pos::menu.endless_aisle', 'group' => 'sales', 'icon' => 'list',
+            'can' => 'commerce.order.manage', 'module' => 'commerce'],
         'sales_return' => ['route' => 'sales.return.create', 'label' => 'core.create.sales_return', 'group' => 'sales', 'icon' => 'arrow_down',
             'can' => ['create', 'App\Modules\Sales\Models\SalesReturn'], 'module' => 'sales'],
         'repair_job' => ['route' => 'service.job.create', 'label' => 'core.create.repair_job', 'group' => 'sales', 'icon' => 'service',
@@ -90,7 +95,7 @@ return [
 
     'lists' => [
         // a shop: sell at the counter, buy at the counter, take back, count stock, pay the day's costs
-        'shop' => ['pos', 'sales_return', 'customer', 'purchase_counter', 'supplier', 'product', 'stock_adjust', 'expense', 'receipt', 'day_close'],
+        'shop' => ['pos', 'sales_return', 'price_change', 'endless_aisle', 'customer', 'purchase_counter', 'supplier', 'product', 'stock_adjust', 'expense', 'receipt', 'day_close'],
 
         // a depot: order → challan → bill → collection; order → goods in → bill → payment; and the books
         'depot' => ['direct_sale', 'sales_order', 'challan', 'invoice', 'collection', 'deposit_report', 'sales_return', 'customer',
