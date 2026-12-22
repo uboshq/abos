@@ -53,8 +53,8 @@
                         <option value="{{ $st }}" @selected(($filter['state'] ?? '') === $st)>{{ $st === 'partly' ? $t('filter_partly') : $t('state_'.$st) }}</option>
                     @endforeach
                 </select>
-                <input type="date" name="from" value="{{ $filter['from'] ?? '' }}" aria-label="{{ $t('filter_from') }}">
-                <input type="date" name="to" value="{{ $filter['to'] ?? '' }}" aria-label="{{ $t('filter_to') }}">
+                <x-ui.date name="from" :value="$filter['from'] ?? ''" aria-label="{{ $t('filter_from') }}" />
+                <x-ui.date name="to" :value="$filter['to'] ?? ''" aria-label="{{ $t('filter_to') }}" />
                 <button type="submit" class="btn">{{ $t('filter_show') }}</button>
             </form>
             <div class="tw">

@@ -40,33 +40,33 @@
                     @if ($waiting->isEmpty())
                         <p class="text-sm text-(--color-ink-muted)" data-card-settle-nothing>{{ __('pos::card_settle.nothing_waiting') }}</p>
                     @else
-                        <table class="w-full text-sm">
+                        <table class="ui-grid is-compact w-full text-sm">
                             <thead>
                                 <tr class="text-left text-xs text-(--color-ink-muted)">
-                                    <th class="w-8 py-1"><span class="sr-only">{{ __('pos::card_settle.pick') }}</span></th>
-                                    <th class="py-1">{{ __('sales::card_settlement.col_receipt') }}</th>
-                                    <th class="py-1">{{ __('sales::card_settlement.col_date') }}</th>
-                                    <th class="py-1">{{ __('sales::card_settlement.col_reference') }}</th>
-                                    <th class="py-1">{{ __('sales::card_settlement.col_cashier') }}</th>
-                                    <th class="py-1 text-right">{{ __('sales::card_settlement.col_amount') }}</th>
+                                    <th class="w-8"><span class="sr-only">{{ __('pos::card_settle.pick') }}</span></th>
+                                    <th>{{ __('sales::card_settlement.col_receipt') }}</th>
+                                    <th>{{ __('sales::card_settlement.col_date') }}</th>
+                                    <th>{{ __('sales::card_settlement.col_reference') }}</th>
+                                    <th>{{ __('sales::card_settlement.col_cashier') }}</th>
+                                    <th class="text-right">{{ __('sales::card_settlement.col_amount') }}</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-(--color-border)">
                                 @foreach ($waiting as $row)
                                     <tr>
-                                        <td class="py-1"><input type="checkbox" name="receipts[]" value="{{ $row['receipt']->id }}" class="size-4" @checked(in_array((int) $row['receipt']->id, $checked, true)) aria-label="{{ $row['receipt']->document_no }}"></td>
-                                        <td class="py-1 font-mono text-xs">{{ $row['receipt']->document_no }}</td>
-                                        <td class="py-1">{{ \Illuminate\Support\Carbon::parse($row['receipt']->trx_date)->toDateString() }}</td>
-                                        <td class="py-1 font-mono text-xs">{{ $row['receipt']->instrument_no }}</td>
-                                        <td class="py-1">{{ $row['receipt']->creator?->name }}</td>
-                                        <td class="py-1 text-right tabular-nums">{{ \App\Core\Support\Money::format($row['amount'], 2) }}</td>
+                                        <td><input type="checkbox" name="receipts[]" value="{{ $row['receipt']->id }}" class="size-4" @checked(in_array((int) $row['receipt']->id, $checked, true)) aria-label="{{ $row['receipt']->document_no }}"></td>
+                                        <td class="font-mono text-xs">{{ $row['receipt']->document_no }}</td>
+                                        <td>{{ \Illuminate\Support\Carbon::parse($row['receipt']->trx_date)->format('d-m-Y') }}</td>
+                                        <td class="font-mono text-xs">{{ $row['receipt']->instrument_no }}</td>
+                                        <td>{{ $row['receipt']->creator?->name }}</td>
+                                        <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($row['amount'], 2) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
                             <tfoot>
                                 <tr class="font-semibold">
-                                    <td colspan="5" class="py-1">{{ __('pos::card_settle.total') }}</td>
-                                    <td class="py-1 text-right tabular-nums">{{ \App\Core\Support\Money::format($total, 2) }}</td>
+                                    <td colspan="5">{{ __('pos::card_settle.total') }}</td>
+                                    <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($total, 2) }}</td>
                                 </tr>
                             </tfoot>
                         </table>

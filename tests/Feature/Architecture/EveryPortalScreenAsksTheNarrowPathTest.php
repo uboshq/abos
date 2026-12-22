@@ -80,7 +80,6 @@ class EveryPortalScreenAsksTheNarrowPathTest extends TestCase
          *
          * ⓘ কোম্পানির ছাঁকনি এখানে **সরানো হয়নি** — সেটাই তফাত।
          */
-        'PortalSupportController.php → KbArticle::query()' => [1, 'কোম্পানির প্রকাশিত সাহায্য-লেখা (for_customers) — কারো ব্যক্তিগত কাগজ নয়; গ্রাহকের নিজের কোম্পানিতে ছাঁকা, খসড়া/ভেতরের লেখা ৪০৪ (CO, ba6)'],
         'PortalController.php → Account::query()' => [1, 'আমাদের নিজের ব্যাংক তালিকা — কারো ব্যক্তিগত কাগজ নয়, আর টেন্যান্ট ছাঁকনি বহাল'],
     ];
 

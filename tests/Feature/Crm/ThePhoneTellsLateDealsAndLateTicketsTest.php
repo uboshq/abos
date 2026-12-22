@@ -63,9 +63,9 @@ final class ThePhoneTellsLateDealsAndLateTicketsTest extends TestCase
         $this->assertSame(2, $tickets['open']);
         $this->assertSame(1, $tickets['late']);
 
-        $home = collect(CrmWidgets::widgets())->mapWithKeys(fn ($w) => [$w->label => $w->value]);
-        $this->assertSame((string) $deals['overdue'], $home[__('crm::dashboard.deals_overdue')]);
-        $this->assertSame((string) $deals['won_month'], $home[__('crm::dashboard.deals_won_month')]);
+        $home = collect([...CrmWidgets::widgets(), ...\App\Modules\Sales\Dashboard\DealWidgets::widgets()])->mapWithKeys(fn ($w) => [$w->label => $w->value]);
+        $this->assertSame((string) $deals['overdue'], $home[__('sales::dashboard.deals_overdue')]);
+        $this->assertSame((string) $deals['won_month'], $home[__('sales::dashboard.deals_won_month')]);
         $this->assertSame((string) $tickets['late'], $home[__('crm::dashboard.tickets_late')]);
 
         $this->get($deals['overdue_link'])->assertOk()->assertSee('DLZ-ALPHA')->assertSee('DLZ-BRAVO')->assertDontSee('DLZ-CHARLIE');

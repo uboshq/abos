@@ -58,7 +58,7 @@
                 <label class="mb-2 block">
                     <span class="sr-only">{{ __('system_admin::bar_name.search') }}</span>
                     <input type="search" x-model="q" @input="search" placeholder="{{ __('system_admin::bar_name.search') }}"
-                           class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface) px-3 py-2 text-sm">
+                           class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm">
                 </label>
 
                 <div data-bar-fonts role="radiogroup" aria-label="{{ __('system_admin::bar_name.font') }}"
@@ -157,7 +157,7 @@
                         <span>{{ __('system_admin::bar_name.hex') }}</span>
                         <input type="text" x-model="hexField" @input="hexInput" maxlength="7" spellcheck="false" autocomplete="off"
                                x-bind:aria-invalid="hexBad" inputmode="text"
-                               class="w-28 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface) px-2 py-1 font-mono text-sm">
+                               class="w-28 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-mono text-sm">
                         <span x-show="hexBad" x-cloak class="text-xs text-(--color-danger)">{{ __('system_admin::bar_name.bad_colour') }}</span>
                     </label>
                 </div>

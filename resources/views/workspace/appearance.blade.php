@@ -213,7 +213,7 @@
                     <label class="flex items-center gap-2">
                         <span>Hex</span>
                         <input type="text" x-model="hexField" @input="hexInput" maxlength="7" spellcheck="false" autocomplete="off" x-bind:aria-invalid="hexBad"
-                               class="w-28 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface) px-2 py-1 font-mono text-sm">
+                               class="w-28 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-mono text-sm">
                     </label>
                     <x-ui.button type="submit" tone="primary" data-accent-custom-save>{{ __('core.appearance.custom_save') }}</x-ui.button>
                 </div>

@@ -69,17 +69,17 @@ final class TheHomeTellsLateDealsLateTicketsAndWinsTest extends TestCase
         $ticket('TK-W2', 'in_progress', now()->addHour());   // not yet
         $ticket('TK-W3', 'resolved', now()->subDay());       // done — not late
 
-        $figures = collect(CrmWidgets::widgets())->keyBy(fn (Widget $w) => $w->label);
+        $figures = collect([...CrmWidgets::widgets(), ...\App\Modules\Sales\Dashboard\DealWidgets::widgets()])->keyBy(fn (Widget $w) => $w->label);
 
-        $late = $figures[__('crm::dashboard.deals_overdue')];
+        $late = $figures[__('sales::dashboard.deals_overdue')];
         $this->assertSame('1', $late->value);
         $this->assertSame('todo', $late->group);
-        $this->assertSame('1', $figures[__('crm::dashboard.deals_won_month')]->value);
+        $this->assertSame('1', $figures[__('sales::dashboard.deals_won_month')]->value);
         $this->assertSame('1', $figures[__('crm::dashboard.tickets_late')]->value);
 
         $this->get($late->href)->assertOk()->assertSee('OPP-W1')
             ->assertDontSee('OPP-W2')->assertDontSee('OPP-W3')->assertDontSee('OPP-W4');
-        $this->get($figures[__('crm::dashboard.deals_won_month')]->href)->assertOk()
+        $this->get($figures[__('sales::dashboard.deals_won_month')]->href)->assertOk()
             ->assertSee('OPP-W4')->assertDontSee('OPP-W5')->assertDontSee('OPP-W1');
         $this->get($figures[__('crm::dashboard.tickets_late')]->href)->assertOk()
             ->assertSee('TK-W1')->assertDontSee('TK-W2')->assertDontSee('TK-W3');

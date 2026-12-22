@@ -61,9 +61,12 @@
                                             <span class="text-sm text-(--color-ink-muted)">{{ __('promotion::points.no_categories') }}</span>
                                         @endforelse
                                     </div>
+                                @elseif ($field['type'] === 'date')
+                                    {{-- ⓘ তারিখ বাংলাদেশের ছাঁদে, ব্রাউজারের লোকেলে নয় ([[x-ui.date]]) --}}
+                                    <x-ui.date :id="$field['field']" :name="'settings['.$field['key'].']'" :value="$field['value']" :readonly="! $field['may']" data-setting="{{ $field['key'] }}" />
                                 @else
                                     <input id="{{ $field['field'] }}" name="settings[{{ $field['key'] }}]" data-setting="{{ $field['key'] }}" value="{{ $field['value'] }}"
-                                           @if ($field['type'] === 'date') type="date" @elseif (in_array($field['type'], ['integer', 'number'], true)) inputmode="numeric" @endif
+                                           @if (in_array($field['type'], ['integer', 'number'], true)) inputmode="numeric" @endif
                                            @disabled(! $field['may'])
                                            class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-1.5 tabular-nums">
                                 @endif

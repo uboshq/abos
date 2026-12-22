@@ -1156,6 +1156,7 @@ return [
 
     'widgets' => [
         SalesWidgets::class,
+        \App\Modules\Sales\Dashboard\DealWidgets::class,
     ],
 
     /*

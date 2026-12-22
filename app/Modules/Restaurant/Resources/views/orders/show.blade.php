@@ -74,7 +74,7 @@
                                     <input type="hidden" name="product" value="{{ $i->product->code }}">
                                     <input type="hidden" name="qty" value="1">
                                     <input type="hidden" name="course" value="1">
-                                    <button type="submit" class="flex min-h-16 w-full flex-col items-start justify-between rounded-(--radius-field) border border-(--color-border) bg-(--color-surface) p-2 text-start text-sm transition-colors hover:bg-(--color-surface-hover)" data-order-tile="{{ $i->product->code }}">
+                                    <button type="submit" class="flex min-h-16 w-full flex-col items-start justify-between rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2 text-start text-sm transition-colors hover:bg-(--color-surface-hover)" data-order-tile="{{ $i->product->code }}">
                                         <span class="font-medium leading-tight">{{ $i->product->name() }}</span>
                                         <span class="tabular-nums font-semibold text-(--color-brand-600)">{{ $money($i->effectivePrice()) }}</span>
                                     </button>

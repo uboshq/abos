@@ -365,6 +365,9 @@ class ToolbarTest extends TestCase
          * আবার সাজসজ্জা, আর এই দাবি লাল (১১ অক্টোবর ২০২৬)। `x-on:click` হলো `@click`-এরই পুরো বানান।
          */
         $handled = File::get(resource_path('js/components/actions.js'));
+        // ⓘ নিজের JS-এ ভাগের শ্রোতা ধরা বোতাম (`[data-columns-save]` — columns.js) — কেবল তখন, যখন কোনো JS ফাইল সত্যিই ঐ চিহ্নটা শোনে
+        $scripts = collect(File::allFiles(resource_path('js')))->filter(fn ($f) => str_ends_with($f->getFilename(), '.js') && ! str_ends_with($f->getFilename(), '.test.js'))
+            ->map(fn ($f) => File::get($f->getPathname()))->implode("\n");
 
         foreach ($matches[0] as $button) {
             $action = preg_match('/data-action="([a-z-]+)"/', $button, $a) === 1 ? $a[1] : null;
@@ -373,7 +376,9 @@ class ToolbarTest extends TestCase
                 || str_contains($button, 'onclick=')
                 || str_contains($button, '@click')
                 || str_contains($button, 'x-on:click')
-                || ($action !== null && str_contains($handled, '[data-action="'.$action.'"]'));
+                || ($action !== null && str_contains($handled, '[data-action="'.$action.'"]'))
+                || (preg_match_all('/\sdata-([a-z][a-z-]*)(?=[\s>])/', $button, $hooks) > 0
+                    && collect($hooks[1])->contains(fn (string $hook) => str_contains($scripts, '[data-'.$hook.']')));
 
             $this->assertTrue(
                 $doesSomething,
@@ -413,6 +418,11 @@ class ToolbarTest extends TestCase
                 // ⓘ ছাড় একটাই: অনুমোদনের ইনবক্স — বাঁয়ে তালিকা, ডানে কাগজ (অনুমোদন পর্দা ভাগ ২, মালিকের "হ্যাঁ", ২১ অক্টোবর ২০২৬; SAP
                 // Fiori "My Inbox")। ছাঁকনি তালিকার মাথায় নিজের সারিতে; রপ্তানি আর ছাপা "অপেক্ষমাণ অনুমোদন" রিপোর্টে।
                 if (str_ends_with(str_replace('\\', '/', $file->getPathname()), 'Approval/Resources/views/inbox/index.blade.php')) {
+                    continue;
+                }
+                // ⓘ দ্বিতীয় ছাড়: দাম বদলের কাগজের তালিকা — মালিকের নমুনা `দাম-বদল-নমুনা.html` #b-র নিজের ছাঁকনি-পট্টি, নিজের CSS-এ
+                //   ([[PriceChangeController::index()]]; ছাঁকনি যোগ হলো মালিকের ২১ ডিসেম্বরের কথায়, 0fed30411)
+                if (str_ends_with(str_replace('\\', '/', $file->getPathname()), 'Sales/Resources/views/price_change/index.blade.php')) {
                     continue;
                 }
 

@@ -56,4 +56,7 @@ return [
     'by_seller_hint' => 'Net sales (excl. VAT and returns) by the person who issued the invoice — a return comes off the person on the original bill',
     'return_reasons' => 'Return reasons — this month',
     'return_reasons_hint' => 'Total returned :total — the same figures as the reason report',
+    'deals_overdue' => 'Open deals past their close date',
+    'deals_won_month' => 'Deals won this month',
+    'deals_won_worth' => 'Worth :amount',
 ];

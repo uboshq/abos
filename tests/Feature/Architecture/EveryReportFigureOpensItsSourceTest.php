@@ -169,7 +169,8 @@ final class EveryReportFigureOpensItsSourceTest extends TestCase
         'sales.monthly' => [7, 'a5/a6'],
         'sales.party_target' => [2, 'a5/a6'],
         'sales.party_target_areas' => [2, 'a5/a6'],
-        'sales.register' => [1, 'a5/a6'],
+        // ⓘ ২২ ডিসেম্বর ২০২৬: বিলের তালিকা pos.view চাবিতে, রিপোর্ট sales.report-এ — দরজা মেলে না, তাই আপাতত drill-হীন (sales.register-এ drill বসল, তালিকা একই)
+        'sales.by_sale_kind' => [4, 'fe'],
         'sales.return_by_reason' => [3, 'a5/a6'],
         'sales.uninvoiced' => [1, 'a5/a6'],
         'supplier.ageing' => [6, 'cb'],

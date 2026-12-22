@@ -104,7 +104,7 @@ class GiftCard extends Model implements \App\Core\Contracts\ShowsItselfForSignin
     public function stateTone(): string
     {
         return match ($this->stateKey()) {
-            'active' => 'success', 'pending', 'expired' => 'pending', 'blocked' => 'danger', default => 'draft',
+            'active' => 'success', 'pending' => 'pending', 'expired', 'blocked' => 'danger', default => 'draft', // ⓘ মেয়াদোত্তীর্ণ সবখানে লাল ([[StatusTone::MAP]])
         };
     }
 

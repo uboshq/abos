@@ -145,9 +145,9 @@
 
     {{-- ⭐ যেকোনো দিনের বন্ধ শিফট, কাউন্টার ধরে (মালিক, ২১ ডিসেম্বর ২০২৬) --}}
     <form method="GET" class="mt-6 flex flex-wrap items-end gap-2" data-shift-day>
-        <label class="text-sm">{{ __('sales::message.shift_day') }}
-            <input type="date" name="day" value="{{ $day ?? now()->toDateString() }}" class="mt-1 block rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1">
-        </label>
+        <div class="text-sm"><span class="block">{{ __('sales::message.shift_day') }}</span>
+            <x-ui.date name="day" :value="$day ?? now()->toDateString()" class="mt-1 block" aria-label="{{ __('sales::message.shift_day') }}" />
+        </div>
         <label class="text-sm">{{ __('sales::message.shift_till') }}
             <select name="till" class="mt-1 block rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1">
                 <option value="">{{ __('sales::message.shift_all_tills') }}</option>

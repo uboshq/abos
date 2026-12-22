@@ -62,7 +62,9 @@ final class SalesRegisterReports
                 // ⭐ "নাম · পয়েন্ট · শাখা" — জায়গা ইঞ্জিন জোড়ে, পাতার একবারে (মালিক, ১৯ অক্টোবর ২০২৬, স্থায়ী নিয়ম)
                 ['key' => 'customer_name', 'label' => 'sales::field.customer', 'place' => ['customer', 'customer_id']],
                 ['key' => 'status_label', 'label' => 'sales::register.status', 'width' => '7rem'],
-                ['key' => 'total', 'label' => 'sales::field.total', 'type' => ReportColumn::MONEY],
+                ['key' => 'total', 'label' => 'sales::field.total', 'type' => ReportColumn::MONEY,
+                    // ⓘ অঙ্কে চাপলে সারির নিজের কাগজ — আদেশ, বিল বা ফেরত (নম্বরের ঘরের একই উৎস)
+                    'drill' => ['source' => ['type' => 'source_type_literal', 'id' => 'doc_id']]],
                 ['key' => 'age_days', 'label' => 'sales::register.age_days', 'width' => '6rem'],
                 ['key' => 'delivered_pct', 'label' => 'sales::register.delivered_pct', 'type' => ReportColumn::PERCENT],
                 ['key' => 'invoiced_pct', 'label' => 'sales::register.invoiced_pct', 'type' => ReportColumn::PERCENT],

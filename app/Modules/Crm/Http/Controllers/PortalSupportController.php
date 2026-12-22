@@ -79,8 +79,7 @@ final class PortalSupportController extends Controller
             'customer' => $customer,
             'ticket' => $ticket,
             /* ⓘ নিজের টিকিটের পথ ধরে — গ্রাহক আসে গার্ড থেকে, টিকিট তাঁর নিজের ([[mine()]]); ভেতরের নোট বাদ */
-            'messages' => $ticket->messages()->withoutGlobalScopes()->where('company_id', $ticket->company_id)
-                ->where('is_internal', false)->orderBy('id')->get(),
+            'messages' => app(\App\Modules\Crm\Services\PortalTickets::class)->messagesOf($ticket),
         ]);
     }
 
@@ -133,8 +132,7 @@ final class PortalSupportController extends Controller
     /** ⛔ খসড়া, অবসরে, ভেতরের লেখা বা অন্য কোম্পানির — ৪০৪ */
     private function forCustomers(Customer $customer, int $id): KbArticle
     {
-        return KbArticle::query()->withoutGlobalScopes()->where('company_id', $customer->company_id)
-            ->where('status', 'published')->where('for_customers', true)->findOrFail($id);
+        return app(\App\Modules\Crm\Services\PortalTickets::class)->article($customer, $id);
     }
 
     /** @return \Illuminate\Database\Eloquent\Builder<Ticket> কেবল এই গ্রাহকের, এই কোম্পানির */

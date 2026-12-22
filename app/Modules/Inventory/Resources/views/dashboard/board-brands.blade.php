@@ -18,7 +18,7 @@
     foreach ($rows as $r) {
         $hrefs[$r['id']] = \App\Modules\Inventory\Dashboard\BrandBook::href((int) $r['id']);
     }
-    $fill = fn (?int $paintAt) => $paintAt === null ? 'var(--color-dash-'.$others[1].')' : 'var(--color-dash-'.$paint[$paintAt % count($paint)][1].')';
+    $fill = fn (?int $paintAt) => $paintAt === null ? "var(--color-dash-{$others[1]})" : "var(--color-dash-{$paint[$paintAt % count($paint)][1]})";
 @endphp
 
 <section class="ib-card ib-book" data-inv-brand-book x-data="brandBook">
@@ -48,7 +48,7 @@
         <p class="ib-empty">{{ __('inventory::board.b.none') }}</p>
     @else
         <div class="ib-book-body">
-            <div class="ib-tree">
+            <div data-ib-tree>
                 @foreach ($trees as $n => $boxes)
                     <div data-tree-top="{{ $n }}" @if ($n !== $start) hidden @endif>
                         <svg role="group" aria-label="{{ __('inventory::board.bb.tree') }}" viewBox="0 0 {{ \App\Modules\Inventory\Dashboard\BrandBook::W }} {{ \App\Modules\Inventory\Dashboard\BrandBook::H }}" class="ib-tree-svg">

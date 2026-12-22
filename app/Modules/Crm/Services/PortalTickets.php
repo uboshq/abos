@@ -22,4 +22,18 @@ final class PortalTickets
         return Ticket::query()->withoutGlobalScopes()
             ->where('company_id', $customer->company_id)->where('customer_id', $customer->id);
     }
+
+    /** @return \Illuminate\Support\Collection<int, \App\Modules\Crm\Models\TicketMessage> গ্রাহকের দেখার কথা — ভেতরের নোট বাদ */
+    public function messagesOf(Ticket $ticket): \Illuminate\Support\Collection
+    {
+        return $ticket->messages()->withoutGlobalScopes()->where('company_id', $ticket->company_id)
+            ->where('is_internal', false)->orderBy('id')->get();
+    }
+
+    /** ⛔ কোম্পানির প্রকাশিত, গ্রাহকের জন্য খোলা সাহায্য-লেখা — খসড়া, অবসরে, ভেতরের বা অন্য কোম্পানির ৪০৪ */
+    public function article(Customer $customer, int $id): \App\Modules\Crm\Models\KbArticle
+    {
+        return \App\Modules\Crm\Models\KbArticle::query()->withoutGlobalScopes()->where('company_id', $customer->company_id)
+            ->where('status', 'published')->where('for_customers', true)->findOrFail($id);
+    }
 }

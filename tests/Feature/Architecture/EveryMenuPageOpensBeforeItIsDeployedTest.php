@@ -206,6 +206,14 @@ final class EveryMenuPageOpensBeforeItIsDeployedTest extends TestCase
                         continue;
                     }
 
+                    // ⓘ সারির নিজের শর্ত — মেনু যেমন মানে ([[MenuBuilder::shownWhen()]]); "আমার প্যাকেজ" প্ল্যাটফর্ম বন্ধ সাইটে মেনুতেই নেই (২২ ডিসেম্বর ২০২৬)
+                    if (isset($item['shown_when'])) {
+                        $call = [$item['shown_when'][0], $item['shown_when'][1]];
+                        if (! is_callable($call) || ! call_user_func_array($call, $item['shown_when'][2] ?? [])) {
+                            continue;
+                        }
+                    }
+
                     $params = $item['route_params'] ?? [];
                     $uri = Route::getRoutes()->getByName($name)->uri();
 

@@ -7,10 +7,8 @@ namespace App\Modules\Crm\Dashboard;
 use App\Core\Contracts\DashboardWidgets;
 use App\Core\Dashboard\Widget;
 use App\Core\Support\CompanyContext;
-use App\Core\Support\Money;
 use App\Models\User;
 use App\Modules\Crm\Models\Ticket;
-use App\Modules\Sales\Models\Opportunity;
 
 /**
  * ⭐ CRM সপ্তম তালিকা ১ — হোম পর্দায় CRM-এর তিনটা সংখ্যা (১৯ ডিসেম্বর ২০২৬)।
@@ -35,54 +33,12 @@ final class CrmWidgets implements DashboardWidgets
 
         $out = [];
 
-        if ($user->can('sales.opportunity.view')) {
-            $out[] = self::overdueDeals($user);
-            $out[] = self::wonThisMonth($user);
-        }
-
+        // ⓘ সুযোগের দুই সংখ্যা বিক্রয়ের নিজের উইজেটে — সারিগুলো বিক্রয়ের, চাবিও ([[DealWidgets]], ২২ ডিসেম্বর ২০২৬)
         if ($user->can('crm.ticket.view')) {
             $out[] = self::lateTickets();
         }
 
         return $out;
-    }
-
-    private static function overdueDeals(User $user): Widget
-    {
-        $count = Opportunity::query()->visibleTo($user)->overdue(now()->toDateString())->count();
-
-        return new Widget(
-            group: 'todo',
-            label: __('crm::dashboard.deals_overdue'),
-            value: (string) $count,
-            href: route('sales.opportunity.index', ['overdue' => 1]),
-            permission: 'sales.opportunity.view',
-            tone: $count > 0 ? 'warn' : 'neutral',
-            sort: 70,
-            icon: 'star',
-        );
-    }
-
-    private static function wonThisMonth(User $user): Widget
-    {
-        $row = Opportunity::query()->visibleTo($user)
-            ->wonBetween(now()->startOfMonth(), now())
-            ->selectRaw('COUNT(*) AS n, COALESCE(SUM(estimated_value), 0) AS total')
-            ->toBase()->first();
-
-        $count = (int) ($row->n ?? 0);
-
-        return new Widget(
-            group: 'month',
-            label: __('crm::dashboard.deals_won_month'),
-            value: (string) $count,
-            href: route('sales.opportunity.index', ['won' => 'month']),
-            permission: 'sales.opportunity.view',
-            tone: $count > 0 ? 'good' : 'neutral',
-            hint: __('crm::dashboard.deals_won_worth', ['amount' => Money::format((string) ($row->total ?? '0'))]),
-            sort: 70,
-            icon: 'star',
-        );
     }
 
     private static function lateTickets(): Widget
