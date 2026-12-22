@@ -492,6 +492,7 @@ return [
             'hr::menu.report_gratuity' => ['reports', 'award'],
             'hr::menu.final_settlements' => ['reports', 'handshake'],
             'hr::menu.wppf' => ['reports', 'hand-coins'],
+            'hr::menu.all_reports' => ['reports', 'chart-column'],
         ],
         'inventory' => [
             // ⭐ মেনুর ক্রম আন্তর্জাতিক ধারায় (মালিক, ২৭ নভেম্বর ২০২৬; মালিকের-ফাইল/মেনুর-ক্রম-পরিকল্পনা-২৭-নভেম্বর.html): শুরু → মূল তালিকা →

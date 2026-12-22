@@ -85,6 +85,7 @@ final class WorkersGetTheirShareOfTheProfitTest extends TestCase
         $this->get(route('hr.wppf.show'))->assertNotFound();
         $this->post(route('hr.wppf.provision', ['year' => $this->year->id]))->assertNotFound();
         $this->get(route('hr.employee.index'))->assertOk()->assertDontSee(route('hr.wppf.show'), false);
+        $this->get(route('reports.center'))->assertOk()->assertDontSee(route('hr.wppf.show'), false);
 
         $this->assertSame(0, WppfProvision::query()->count());
         $this->assertSame(0, LedgerEntry::query()->where('source_type', WppfProvision::SOURCE_TYPE)->count());
@@ -119,7 +120,8 @@ final class WorkersGetTheirShareOfTheProfitTest extends TestCase
             ->assertSee(Money::format('617.29'), false)
             ->assertSee(Money::format('617.28'), false)
             ->assertSee(route('hr.wppf.provision', ['year' => $this->year->id]), false);
-        $this->get(route('hr.employee.index'))->assertOk()->assertSee(route('hr.wppf.show'), false);
+        // ⓘ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): সারিটা এখন রিপোর্ট সেন্টারে, মেনুতে নয় — সুইচ চালু হলে সেখানে আসে
+        $this->get(route('reports.center'))->assertOk()->assertSee(route('hr.wppf.show'), false);
     }
 
     public function test_the_signed_provision_books_the_fund_once_on_the_last_day_of_the_year(): void
