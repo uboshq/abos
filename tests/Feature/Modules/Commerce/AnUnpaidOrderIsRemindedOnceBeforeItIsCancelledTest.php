@@ -31,6 +31,7 @@ use Tests\TestCase;
  */
 final class AnUnpaidOrderIsRemindedOnceBeforeItIsCancelledTest extends TestCase
 {
+    use \Tests\Concerns\HasABankLeaf;
     use RefreshDatabase;
 
     public function test_the_buyer_is_reminded_once_halfway(): void
@@ -61,6 +62,10 @@ final class AnUnpaidOrderIsRemindedOnceBeforeItIsCancelledTest extends TestCase
             'unpaid_cancel_hours' => 4, 'unpaid_cancel_since' => now()->subDay()]);
         $shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => Warehouse::query()->where('code', 'WH-MMS')->value('id')]);
         StorefrontProduct::query()->create(['storefront_id' => $shop->id, 'product_id' => $tea->id, 'published' => true]);
+        // ⓘ আগাম টাকার ঘর দেখায় কেবল চালু গেটওয়ে থাকলে (0c8969e0e, ১৭ ডিসেম্বর ২০২৬) — এই পরীক্ষা আগের, গেটওয়ে বসাত না (rt22b)
+        $method = \App\Modules\MasterData\Models\PaymentMethod::query()->create(['code' => 'WEBPRM', 'name_en' => 'Web card', 'kind' => 'card', 'account_id' => $this->aBankLeaf()->id, 'is_active' => true]);
+        \App\Modules\Commerce\Models\PaymentGateway::query()->create(['gateway' => 'sslcommerz', 'payment_method_id' => $method->id,
+            'credentials' => ['store_id' => 's', 'store_password' => 'p'], 'sandbox' => true, 'is_active' => true]);
 
         foreach (['01719140001', '01719140002', '01719140003', '01719140004'] as $phone) {
             $this->post(route('commerce.storefront.checkout', $shop->public_id),

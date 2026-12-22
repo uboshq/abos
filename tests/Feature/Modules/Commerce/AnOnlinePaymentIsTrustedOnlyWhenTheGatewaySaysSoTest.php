@@ -299,9 +299,10 @@ final class AnOnlinePaymentIsTrustedOnlyWhenTheGatewaySaysSoTest extends TestCas
         $this->post(route('commerce.payment.compare'), ['payment_method_id' => $this->method->id, 'report' => "VAL1,{$total}\nVAL2,{$total2}"])
             ->assertOk()->assertSee('data-expected-fee="'.$expected.'"', false)->assertSee('value="'.$expected.'"', false);
         $entered = bcadd($expected, '0.50', 2);
+        // ⓘ ব্যাংক/বিকাশে টাকা গেলে লেনদেন নম্বর লাগে (হিসাবের নিয়ম, অক্টোবর ২০২৬; ফর্মে bank_reference) — আগে পরীক্ষা পাঠাত না (rt22b)
         $this->post(route('commerce.payment.submit'), [
             'payment_method_id' => $this->method->id, 'receipts' => [$paid?->receipt_voucher_id, $p2->fresh()?->receipt_voucher_id],
-            'fee' => $entered, 'bank_date' => today()->toDateString(),
+            'fee' => $entered, 'bank_date' => today()->toDateString(), 'bank_reference' => 'FESET8501',
         ])->assertSessionHasNoErrors()->assertSessionHas('fee_variance', '0.50');
         $doc = CardSettlement::query()->latest('id')->firstOrFail();
         $this->assertSame(0, bccomp($entered, (string) $doc->fee, 2), 'খাতায় দেওয়া ফি-ই যায়');

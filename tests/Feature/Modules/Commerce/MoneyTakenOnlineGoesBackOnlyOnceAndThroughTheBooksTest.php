@@ -167,8 +167,9 @@ final class MoneyTakenOnlineGoesBackOnlyOnceAndThroughTheBooksTest extends TestC
             'report' => "trxID,amount\nG-bkash,{$amount}\nSTRANGER,5.00",
         ])->assertOk()->assertSee(__('commerce::payment.matched', ['n' => 1]))->assertSee(__('commerce::payment.gateway_only', ['n' => 1]));
 
+        // ⓘ ব্যাংক/বিকাশে টাকা গেলে লেনদেন নম্বর লাগে (হিসাবের নিয়ম, অক্টোবর ২০২৬; ফর্মে bank_reference) — আগে পরীক্ষা পাঠাত না (rt22b)
         $this->post(route('commerce.payment.submit'), [
-            'payment_method_id' => $this->method->id, 'receipts' => [$payment->receipt_voucher_id], 'fee' => '1.50', 'bank_date' => today()->toDateString(),
+            'payment_method_id' => $this->method->id, 'receipts' => [$payment->receipt_voucher_id], 'fee' => '1.50', 'bank_date' => today()->toDateString(), 'bank_reference' => 'GWSET1501',
         ])->assertSessionHasNoErrors()->assertRedirect(route('commerce.payment.index'));
 
         $doc = CardSettlement::query()->with('lines')->firstOrFail();

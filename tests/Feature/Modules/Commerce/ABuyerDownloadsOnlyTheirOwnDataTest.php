@@ -79,8 +79,13 @@ final class ABuyerDownloadsOnlyTheirOwnDataTest extends TestCase
 
         // ⛔ রিভিউ — কর্মী বাতিল করলে তাঁর লেখা কারণ নয়; কর্মীর হাতের অর্ডারের নোট নয়
         $mine->update(['status' => \App\Modules\Commerce\Support\OnlineOrderStatus::CANCELLED, 'cancel_reason' => 'Fraud suspected by staff']);
-        OnlineOrder::query()->create([...$mine->only(['company_id', 'storefront_id', 'customer_id', 'warehouse_id', 'fulfilment', 'status', 'pay_mode', 'payment_state']),
-            'channel' => 'manual', 'note' => 'Staff only remark', 'pay_token' => str_repeat('b', 40)]);
+        /*
+         * ⓘ কর্মীর হাতের অর্ডার — আসল পথে বসানো, তারপর কর্মীর চ্যানেল আর নোট: প্রতিটা অনলাইন অর্ডারের নিজের বিক্রয় আদেশ থাকে
+         *   (sales_order_id NOT NULL, অনন্য); আগে সারিটা হাতে বানানো হত আদেশ ছাড়া, ডেটাবেস ফেরাত (rt22b)
+         */
+        $this->post(route('commerce.storefront.checkout', $this->shop->public_id), ['name' => 'Data Buyer', 'phone' => '01719600001', 'fulfilment' => 'pickup',
+            'pay_mode' => 'cod', 'qty' => [$tea->id => '1']])->assertSessionHasNoErrors();
+        OnlineOrder::query()->latest('id')->firstOrFail()->forceFill(['channel' => 'manual', 'note' => 'Staff only remark'])->save();
         $body = (string) $this->get(route('commerce.account.data', $this->shop->public_id))->assertOk()->getContent();
         $this->assertStringNotContainsString('Fraud suspected', $body);
         $this->assertStringContainsString(__('commerce::buyer_cancel.by_shop'), $body);

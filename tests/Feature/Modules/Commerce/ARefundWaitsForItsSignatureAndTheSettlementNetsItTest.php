@@ -170,9 +170,10 @@ final class ARefundWaitsForItsSignatureAndTheSettlementNetsItTest extends TestCa
 
         $this->post(route('commerce.payment.compare'), ['payment_method_id' => $this->method->id, 'report' => "G-nagad,{$gross}"])
             ->assertOk()->assertSee('NGR-1');
+        // ⓘ ব্যাংক/বিকাশে টাকা গেলে লেনদেন নম্বর লাগে (হিসাবের নিয়ম, অক্টোবর ২০২৬; ফর্মে bank_reference) — আগে পরীক্ষা পাঠাত না (rt22b)
         $this->post(route('commerce.payment.submit'), [
             'payment_method_id' => $this->method->id, 'receipts' => [$payment->receipt_voucher_id], 'refunds' => [$refund->voucher_id],
-            'fee' => '5', 'bank_date' => today()->toDateString(),
+            'fee' => '5', 'bank_date' => today()->toDateString(), 'bank_reference' => 'RFSET5001',
         ])->assertSessionHasNoErrors();
 
         $doc = CardSettlement::query()->firstOrFail();
@@ -185,7 +186,7 @@ final class ARefundWaitsForItsSignatureAndTheSettlementNetsItTest extends TestCa
         // ⛔ একই ফেরত দ্বিতীয় কাগজে নয়
         $this->post(route('commerce.payment.submit'), [
             'payment_method_id' => $this->method->id, 'receipts' => [$payment->receipt_voucher_id], 'refunds' => [$refund->voucher_id],
-            'bank_date' => today()->toDateString(),
+            'bank_date' => today()->toDateString(), 'bank_reference' => 'RFSET5002',
         ])->assertSessionHasErrors();
     }
 

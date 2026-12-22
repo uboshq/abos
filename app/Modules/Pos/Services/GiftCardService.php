@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Pos\Services;
 
 use App\Core\Support\CompanyContext;
+use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\VoucherService;
@@ -42,7 +43,7 @@ final class GiftCardService
                 'type' => Voucher::RECEIPT,
                 'trx_date' => now()->toDateString(),
                 'branch_id' => $card->branch_id,
-                'instrument' => 'cash',
+                'instrument' => $this->instrumentFor($moneyAccountId),
                 'narration' => __('pos::gift.narration_sell', ['code' => $card->code]),
                 'origin' => Voucher::ORIGIN_COUNTER,
             ], $this->vouchers->twoLineEntry(
@@ -512,7 +513,7 @@ final class GiftCardService
                 'type' => Voucher::RECEIPT,
                 'trx_date' => now()->toDateString(),
                 'branch_id' => CompanyContext::branchId(),
-                'instrument' => 'cash',
+                'instrument' => $this->instrumentFor($moneyAccountId),
                 'narration' => __('pos::gift.narration_bulk', ['batch' => $batch, 'count' => $count]),
                 'origin' => Voucher::ORIGIN_COUNTER,
             ], $this->vouchers->twoLineEntry(
@@ -633,7 +634,7 @@ final class GiftCardService
                 'type' => Voucher::RECEIPT,
                 'trx_date' => now()->toDateString(),
                 'branch_id' => $card->branch_id,
-                'instrument' => 'cash',
+                'instrument' => $this->instrumentFor($moneyAccountId),
                 'narration' => __('pos::gift.narration_reload', ['code' => $card->code]),
                 'origin' => Voucher::ORIGIN_COUNTER,
             ], $this->vouchers->twoLineEntry(
@@ -715,7 +716,7 @@ final class GiftCardService
                         'type' => Voucher::PAYMENT,
                         'trx_date' => now()->toDateString(),
                         'branch_id' => $card->branch_id,
-                        'instrument' => 'cash',
+                        'instrument' => $this->instrumentFor($moneyAccountId),
                         'narration' => __('pos::gift.narration_close', ['code' => $card->code]),
                         'origin' => Voucher::ORIGIN_COUNTER,
                     ], $this->vouchers->twoLineEntry(
@@ -939,5 +940,17 @@ final class GiftCardService
         }
 
         return bcadd($amount, '0', 4);
+    }
+
+    /**
+     * ⛔ মাধ্যম টাকার খাত থেকে — ফর্ম নগদ, ব্যাংক আর বিকাশ/নগদ সব খাত দেয় ([[GiftCardController::moneyAccounts()]]), অথচ আগে সবসময়
+     *    "নগদ" লেখা হত, তাই ব্যাংক বা MFS-এ কার্ড বেচা/রিলোড/ফেরত ভাউচারের পাহারায় আটকাত ("নগদ বাছা হয়েছে, অথচ টাকা যাচ্ছে …";
+     *    rt22b, AGiftCardPaysAnOnlineOrderThroughTheCounterBooksTest)। ⓘ নিয়ম [[FarePayment::instrumentOf()]]-এর মতো।
+     */
+    private function instrumentFor(int $moneyAccountId): string
+    {
+        $account = Account::query()->findOrFail($moneyAccountId);
+
+        return $account->isCash() ? 'cash' : ($account->isMfs() ? 'mfs' : 'transfer');
     }
 }

@@ -38,6 +38,9 @@ final class AShopCanAskAPhoneCodeOnEveryOrderTest extends TestCase
         $branch = Branch::query()->where('company_id', $company->id)->where('code', 'MMS')->firstOrFail();
         CompanyContext::set($company->id, $branch->id);
         app(SettingsService::class)->set('commerce.enabled', true);
+        // ⓘ নতুন ক্রেতার শুরুর বাকি-সীমা — ক্যাশ অন ডেলিভারি সীমায় মাপা হয় (নিয়ম ক, মালিক ১৭ ডিসেম্বর ২০২৬), শূন্য মানে শূন্য (১ অক্টোবর),
+        //    নতুন ক্রেতা সীমা পান কেবল দোকানের সেটিং থেকে (CO, ২০ ডিসেম্বর; ডিফল্ট ০) — এই পরীক্ষা সীমা নিয়ে নয়, তাই যথেষ্ট সীমা
+        app(SettingsService::class)->set('commerce.new_buyer_credit_limit', '100000');
         app(SettingsService::class)->set('sales.reserve_on_order', false);
 
         $tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();

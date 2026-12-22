@@ -42,6 +42,9 @@ final class ABuyerSpendsPointsAtCheckoutTest extends TestCase
         CompanyContext::set($company->id, $branch->id);
         $settings = app(SettingsService::class);
         $settings->set('commerce.enabled', true);
+        // ⓘ নতুন ক্রেতার শুরুর বাকি-সীমা — ক্যাশ অন ডেলিভারি সীমায় মাপা হয় (নিয়ম ক, মালিক ১৭ ডিসেম্বর ২০২৬), শূন্য মানে শূন্য (১ অক্টোবর),
+        //    নতুন ক্রেতা সীমা পান কেবল দোকানের সেটিং থেকে (CO, ২০ ডিসেম্বর; ডিফল্ট ০) — এই পরীক্ষা সীমা নিয়ে নয়, তাই যথেষ্ট সীমা
+        app(SettingsService::class)->set('commerce.new_buyer_credit_limit', '100000');
         $settings->set('sales.reserve_on_order', false);
         $settings->set('promotion.loyalty_point_value', '1');
         $settings->set('promotion.points_max_bill_percent', '50');

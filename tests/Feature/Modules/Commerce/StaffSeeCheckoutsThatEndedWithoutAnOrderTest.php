@@ -40,7 +40,9 @@ final class StaffSeeCheckoutsThatEndedWithoutAnOrderTest extends TestCase
             'status' => StorefrontStatus::LIVE, 'default_locale' => 'en', 'currency' => 'BDT']);
 
         $cart = fn (string $phone, string $name, bool $consent, string $status, int $minutesAgo) => tap(Cart::query()->create([
-            'company_id' => $company->id, 'storefront_id' => $shop->id, 'phone' => $phone, 'phone_key' => $phone, 'name' => $name,
+            'company_id' => $company->id, 'storefront_id' => $shop->id, 'phone' => $phone,
+            // ⓘ চাবি ফোনের শেষ ৯ অঙ্ক, যেমন [[CartReminders::capture()]] রাখে (ঘর char(9)) — আগে পুরো ফোন বসত, ঘরে আঁটত না (rt22b)
+            'phone_key' => \App\Core\Services\DuplicateGuard::normalisePhone($phone), 'name' => $name,
             'lines' => [['product_id' => (int) $tea->id, 'qty' => '2']], 'consent' => $consent, 'status' => $status, 'token' => str_repeat('a', 40),
         ]), fn (Cart $c) => Cart::query()->whereKey($c->id)->update(['updated_at' => now()->subMinutes($minutesAgo)]));
 

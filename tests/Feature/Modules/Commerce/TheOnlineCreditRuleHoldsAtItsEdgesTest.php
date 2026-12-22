@@ -105,18 +105,33 @@ final class TheOnlineCreditRuleHoldsAtItsEdgesTest extends TestCase
         $this->assertSame(OnlineOrderStatus::READY, $order->fresh()?->status);
     }
 
-    public function test_the_refusal_names_no_limit_or_owed_amount(): void
+    /**
+     * ⓘ ফেরানোর কথা বদলেছে CO-র সিদ্ধান্তে (২০ ডিসেম্বর ২০২৬, ccf72f015): "আপনার বাকির সীমা ৳X, এই অর্ডার ৳Y" — কিন্তু সীমা দেখে কেবল
+     *   নিজের ক্রেতা: নতুন ক্রেতা (সীমা দোকানের শুরুর অঙ্ক, সবার একই) বা লগইন করা। ⛔ চেনা ফোন লিখে লগইন ছাড়া — কেবল অর্ডারের অঙ্ক,
+     *   অন্যের সীমা বা বকেয়া কখনো নয় (আগের এই দাবির আসল পাহারা, এখনো বহাল)। ভুল কেবল pay_mode ঘরে।
+     */
+    public function test_the_refusal_shows_a_limit_only_to_a_new_buyer_and_never_someone_elses(): void
     {
-        $response = $this->post(route('commerce.storefront.checkout', $this->shop->public_id), $this->buyer('cod', '3'));
-        $response->assertSessionHasErrors('pay_mode');
-
-        $messages = collect(session('errors')?->getBag('default')->all() ?? [])->implode(' | ');
-        $this->assertSame([__('commerce::checkout.refuse.cod_not_allowed')], session('errors')?->getBag('default')->get('pay_mode'));
-        foreach (['510', '170', '0.00', '৳'] as $figure) {
-            $this->assertStringNotContainsString($figure, $messages, '⛔ ওয়েব ক্রেতা সীমা বা বকেয়ার অঙ্ক দেখলেন।');
-        }
-        $this->assertSame([], array_values(array_diff(array_keys(session('errors')?->getBag('default')->messages() ?? []), ['pay_mode'])),
+        $bag = fn () => session('errors')?->getBag('default');
+        $onlyPayMode = fn () => $this->assertSame([], array_values(array_diff(array_keys($bag()?->messages() ?? []), ['pay_mode'])),
             '⛔ pay_mode ছাড়া অন্য ঘরে (customer_id/credit) ভুল ফিরল — সেখানে অঙ্ক থাকে।');
+
+        // ⓘ নতুন ক্রেতা — দোকানের শুরুর সীমা (ডিফল্ট ০) আর অর্ডারের অঙ্ক
+        $this->post(route('commerce.storefront.checkout', $this->shop->public_id), $this->buyer('cod', '3'))->assertSessionHasErrors('pay_mode');
+        $this->assertSame([__('commerce::checkout.refuse.cod_over_limit', ['limit' => \App\Core\Support\Money::format('0'), 'total' => \App\Core\Support\Money::format('510')])],
+            $bag()?->get('pay_mode'));
+        $onlyPayMode();
+
+        // ⛔ চেনা ফোন, লগইন ছাড়া — আগের অর্ডারে ফোনটা গ্রাহক হলো; এখন কেবল অর্ডারের অঙ্ক, সীমা নয়
+        app(SettingsService::class)->set('commerce.online_credit_rule', 'never');
+        $this->post(route('commerce.storefront.checkout', $this->shop->public_id), $this->buyer('cod'))->assertSessionHasNoErrors();
+        app(SettingsService::class)->set('commerce.online_credit_rule', 'prepaid_free');
+        $this->flushSession();
+        $this->post(route('commerce.storefront.checkout', $this->shop->public_id), $this->buyer('cod', '3'))->assertSessionHasErrors('pay_mode');
+        $said = $bag()?->get('pay_mode') ?? [];
+        $this->assertSame([__('commerce::checkout.refuse.cod_over_limit_known', ['total' => \App\Core\Support\Money::format('510')])], $said);
+        $this->assertStringNotContainsString('0.00,', implode(' ', $said), '⛔ চেনা ফোনে লগইন ছাড়া কারো সীমা দেখা গেল।');
+        $onlyPayMode();
     }
 
     public function test_only_a_super_admin_may_change_the_rule_and_only_to_a_listed_value(): void

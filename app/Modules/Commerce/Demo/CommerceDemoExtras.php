@@ -92,7 +92,23 @@ final class CommerceDemoExtras
         if (FreeDeliveryRule::query()->where('storefront_id', $shop->id)->exists()) {
             return 0;
         }
-        app(FreeDelivery::class)->propose($shop, self::FREE_OVER);
+        /*
+         * ⓘ নমুনা সারি সইয়ে যায়; যে কোম্পানিতে অনুমোদন চালু অথচ ফ্রি ডেলিভারির ধাপ নেই, সেখানে নিয়ম ফেরে (fail-closed, abos-64 ১৮ ডিসেম্বর)
+         *   — তখন নমুনাটা খসড়া হয়ে থাকে (চালু নয়, সইয়ে পাঠানো যায় পরে), পুরো ডেমো থামে না (rt22b: TheDemoShopFillsOnlyADemoCompanyOnceTest)।
+         *   ⛔ অন্য যেকোনো ভুল আগের মতোই থামায়।
+         */
+        try {
+            app(FreeDelivery::class)->propose($shop, self::FREE_OVER);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            if (($e->errors()['min_goods'][0] ?? null) === __('commerce::free_delivery.refuse.no_signer')) {
+                FreeDeliveryRule::query()->create(['company_id' => $shop->company_id, 'storefront_id' => $shop->id, 'min_goods' => self::FREE_OVER,
+                    'status' => FreeDeliveryRule::DRAFT, 'created_by' => auth()->id()]);
+
+                return 1;
+            }
+
+            throw $e;
+        }
 
         return 1;
     }

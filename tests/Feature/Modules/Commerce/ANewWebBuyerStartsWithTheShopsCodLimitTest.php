@@ -77,7 +77,9 @@ final class ANewWebBuyerStartsWithTheShopsCodLimitTest extends TestCase
 
     public function test_the_setting_gives_a_new_buyer_the_starting_limit_and_an_old_buyer_keeps_theirs(): void
     {
-        $old = Customer::query()->whereNotNull('phone')->orderBy('id')->firstOrFail();
+        // ⓘ পুরনো ক্রেতা দোকানের শাখারই — ক্রেতা খোঁজা হয় কেবল দোকানের শাখায় (মালিক, ১২ ডিসেম্বর ২০২৬: প্রতি শাখায় আলাদা গ্রাহক,
+        //    [[WebBuyers::known()]]); অন্য শাখার গ্রাহক নিলে নতুন গ্রাহক বানত আর তার ৫০০০ এর সঙ্গে মেলানো হত (rt22b)
+        $old = Customer::query()->where('branch_id', $this->shop->branch_id)->whereNotNull('phone')->where('phone', '!=', '')->orderBy('id')->firstOrFail();
         $before = (string) $old->credit_limit;
         $this->limit('5000');
 

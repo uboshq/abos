@@ -75,11 +75,15 @@ final class AnOnlineOrderPaidAheadSkipsTheCreditLimitTest extends TestCase
     {
         $this->assertSame('prepaid_free', app(SettingsService::class)->get('commerce.online_credit_rule'));
 
-        // ⓘ নতুন ওয়েব ক্রেতা — সীমা 0; ক্যাশ অন ডেলিভারি ফেরে, কিছুই লেখা হয় না, আর বকেয়ার অঙ্ক পাতায় আসে না
+        /*
+         * ⓘ নতুন ওয়েব ক্রেতা — সীমা 0; ক্যাশ অন ডেলিভারি ফেরে, কিছুই লেখা হয় না।
+         * ⓘ ফেরানোর কথা: "আপনার বাকির সীমা ৳X, এই অর্ডার ৳Y" (CO-র সিদ্ধান্ত, ২০ ডিসেম্বর ২০২৬, ccf72f015) — নতুন ক্রেতার সীমা দোকানের
+         *   শুরুর অঙ্ক, সবার একই, তাই কারো গোপন অঙ্ক নয়; আগের "cod_not_allowed" কথাটা ওই সিদ্ধান্তের আগের ([[StorefrontController::codRefusal()]])
+         */
         $orders = OnlineOrder::query()->count();
         $customers = Customer::query()->count();
         $this->post(route('commerce.storefront.checkout', $this->shop->public_id), $this->buyer('cod'))
-            ->assertSessionHasErrors(['pay_mode' => __('commerce::checkout.refuse.cod_not_allowed')])
+            ->assertSessionHasErrors(['pay_mode' => __('commerce::checkout.refuse.cod_over_limit', ['limit' => \App\Core\Support\Money::format('0'), 'total' => \App\Core\Support\Money::format('170')])])
             ->assertSessionDoesntHaveErrors('customer_id');
         $this->assertSame($orders, OnlineOrder::query()->count());
         $this->assertSame($customers, Customer::query()->count());
