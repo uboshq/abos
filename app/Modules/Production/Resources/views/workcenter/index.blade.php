@@ -5,8 +5,8 @@
         ['key' => 'code', 'label' => __('production::field.wc_code'), 'width' => '8rem', 'render' => fn ($c) => $c->code],
         ['key' => 'name_en', 'label' => __('production::field.wc_name'), 'width' => '16rem', 'render' => fn ($c) => $c->name()],
         ['key' => 'kind', 'label' => __('production::field.wc_kind'), 'width' => '8rem', 'render' => fn ($c) => __('production::field.wc_kind_'.$c->kind)],
-        ['key' => 'labour_rate', 'label' => __('production::field.labour_rate'), 'width' => '8rem', 'align' => 'end', 'render' => fn ($c) => $money($c->labour_rate)],
-        ['key' => 'machine_rate', 'label' => __('production::field.machine_rate'), 'width' => '8rem', 'align' => 'end', 'render' => fn ($c) => $money($c->machine_rate)],
+        ['key' => 'labour_rate', 'label' => __('production::field.labour_rate'), 'width' => '8rem', 'align' => 'end', 'total' => 'money', 'render' => fn ($c) => $money($c->labour_rate)],
+        ['key' => 'machine_rate', 'label' => __('production::field.machine_rate'), 'width' => '8rem', 'align' => 'end', 'total' => 'money', 'render' => fn ($c) => $money($c->machine_rate)],
         ['key' => 'is_active', 'label' => __('production::field.state'), 'width' => '7rem',
          'render' => fn ($c) => $c->is_active ? __('production::field.active') : __('production::field.inactive')],
     ];
@@ -44,6 +44,7 @@
             :rows="$centers"
             :compact="\App\Core\Support\Ui::compact()"
             :columns="$columns"
+            :grand="$grand"
             :row-menu="fn ($c) => view('production::partials.row-menu', ['items' => \App\Modules\Production\Support\ProductionRowMenu::workCenter($c)])" />
 
         <x-ui.pager :rows="$centers" />

@@ -55,6 +55,13 @@
 
     <x-ui.errors />
 
+    {{-- ⓘ ছাঁকনির GET ফর্ম — সপ্তাহ/মাস আর শুরুর দিন ধরে রাখে --}}
+    <form id="list-form" method="GET" class="hidden">
+        <input type="hidden" name="view" value="{{ $view }}">
+        <input type="hidden" name="from" value="{{ $from->toDateString() }}">
+    </form>
+
+    <x-ui.filter-layout :filters="$filters" form="list-form">
     <div class="space-y-4" data-capacity>
         {{-- ⓘ সপ্তাহ/মাস আর আগে-পরে --}}
         <nav class="flex flex-wrap items-center gap-2 text-sm" aria-label="{{ __('production::section.cap_grid') }}">
@@ -143,4 +150,5 @@
             @endcan
         </div>
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

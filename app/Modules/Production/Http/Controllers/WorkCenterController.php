@@ -57,6 +57,14 @@ class WorkCenterController extends Controller
         return view('production::workcenter.index', [
             'menu' => $this->menu->forUser($request->user()),
             'centers' => $query->paginate(PerPage::of())->withQueryString(),
+            /*
+             * ⭐ সর্বমোট — সব কাজের জায়গা এক ঘণ্টা চললে শ্রম আর মেশিনের খরচ (পুরো ছাঁকা তালিকা, পাতা নয়); কারখানার ঘণ্টার দাম।
+             *   ⓘ সব পাতার টাকার তালিকার একই নিয়ম (EveryMoneyListShowsAGrandTotalTest)
+             */
+            'grand' => [
+                'labour_rate' => (string) (clone $query)->reorder()->sum('labour_rate'),
+                'machine_rate' => (string) (clone $query)->reorder()->sum('machine_rate'),
+            ],
             'filters' => Panel::of($set, $base, $request),
             'q' => $request->query('q'),
             'sort' => $sort,
