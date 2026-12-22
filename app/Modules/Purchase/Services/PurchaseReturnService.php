@@ -941,7 +941,14 @@ final class PurchaseReturnService
         $states = $this->stock->statesFor($product, $warehouse);
 
         $waiting = bccomp($states['unplaced'], '0', 4) > 0 ? bcadd($states['unplaced'], '0', 4) : '0.0000';
-        $shelf = bccomp($states['available'], '0', 4) > 0 ? bcadd($states['available'], '0', 4) : '0.0000';
+        /*
+         * ⛔ `available` নয় (২২ ডিসেম্বর ২০২৬, Mac rest1): ২১ ডিসেম্বর থেকে বিক্রয়যোগ্যের সূত্র ([[StockService::availableSql()]])
+         * মেয়াদ পেরোনো লট আর লট-ধরা পণ্যের লটহীন মালও বাদ দেয় — বেচা যায় না বলে। কিন্তু সরবরাহকারীকে ফেরত দেওয়া যায়, আর
+         * [[lotPlan()]] ঠিক সেগুলোও ফেরত পাঠায়; `available` দিয়ে গুনলে পাহারা আগেই "আছে ১০" বলে থামাত। তাই এখানে ওপরের ছকটাই:
+         * তাক − অর্ডারে ধরা − আটকানো।
+         */
+        $shelfLeft = bcsub(bcsub($states['floor'], $states['reserved'], 4), $states['hold'], 4);
+        $shelf = bccomp($shelfLeft, '0', 4) > 0 ? $shelfLeft : '0.0000';
 
         return ['waiting' => $waiting, 'shelf' => $shelf, 'total' => bcadd($waiting, $shelf, 4)];
     }
