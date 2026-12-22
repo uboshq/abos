@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Customer\Models;
 
+use App\Core\Concerns\ScopedToUserBranch;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
@@ -30,6 +31,7 @@ use Illuminate\Support\Carbon;
  */
 class CustomerCreditRequest extends Model implements ShowsItselfForSigning
 {
+    use ScopedToUserBranch;
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;

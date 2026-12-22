@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Restaurant\Models;
 
+use App\Core\Concerns\ScopedToUserBranch;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\IsAudited;
 use App\Models\Branch;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class HygieneCheck extends Model
 {
+    use ScopedToUserBranch;
     use \App\Core\Concerns\HasPublicId;
     use BelongsToCompany;
     use IsAudited;
