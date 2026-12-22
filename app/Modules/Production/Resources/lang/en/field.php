@@ -116,4 +116,11 @@ return [
     'sort_sent' => 'Longest out first',
     'qc_search' => 'Search inspection or order no.',
     'jw_search' => 'Search order, note or bill no.',
+    'floor_scan' => 'Scan or type the code',
+    'floor_qty_blank' => 'Quantity (blank = what is left)',
+    'floor_minutes' => 'Minutes (blank = the clock)',
+    'floor_reason' => 'Why',
+    'floor_since' => 'Running since :time · :who',
+    'scrap_qty' => 'Scrapped',
+    'floor_left' => 'Left to give',
 ];

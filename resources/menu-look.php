@@ -982,6 +982,7 @@ return [
         'production' => [
             'production::menu.dashboard' => ['direct', 'layout-dashboard'],
             'production::menu.orders' => ['orders', 'factory'],
+            'production::menu.floor' => ['orders', 'wrench'],
             'production::menu.mrp' => ['orders', 'calculator'],
             'production::menu.qc' => ['orders', 'shield-check'],
             'production::menu.job_work' => ['orders', 'send'],

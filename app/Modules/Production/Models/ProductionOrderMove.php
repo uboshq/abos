@@ -31,7 +31,7 @@ class ProductionOrderMove extends Model
 
     protected $table = 'prd_order_moves';
 
-    protected $fillable = ['order_id', 'product_id', 'kind', 'qty', 'cost', 'moved_on', 'created_by'];
+    protected $fillable = ['order_id', 'product_id', 'kind', 'qty', 'cost', 'moved_on', 'note', 'created_by'];
 
     protected function casts(): array
     {

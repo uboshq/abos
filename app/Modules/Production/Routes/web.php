@@ -8,6 +8,7 @@ use App\Modules\Production\Http\Controllers\MaterialPlanController;
 use App\Modules\Production\Http\Controllers\ProductionInspectionController;
 use App\Modules\Production\Http\Controllers\ProductionOrderController;
 use App\Modules\Production\Http\Controllers\ProductionReportController;
+use App\Modules\Production\Http\Controllers\ShopFloorController;
 use App\Modules\Production\Http\Controllers\WorkCenterController;
 use Illuminate\Support\Facades\Route;
 
@@ -52,6 +53,19 @@ Route::middleware('auth')->prefix('production')->group(function () {
         Route::get('/', [MaterialPlanController::class, 'index'])->middleware('can:production.view')->name('index');
         Route::post('/make', [MaterialPlanController::class, 'make'])->middleware(['can:production.order.manage', 'throttle:10,1,production-mrp'])->name('make');
         Route::post('/buy', [MaterialPlanController::class, 'buy'])->middleware(['can:production.order.manage', 'throttle:10,1,production-mrp'])->name('buy');
+    });
+
+    // ⭐ মেঝের পর্দা (দ্বিতীয় ভাগ, কাজ ১) — লাইনের কর্মীর চাবি `production.floor`; প্রতিটা চাপ ছোট throttle-এ নিজের নামে
+    Route::prefix('floor')->name('floor.')->middleware('can:production.floor')->group(function () {
+        Route::get('/', [ShopFloorController::class, 'index'])->name('index');
+        Route::get('/{center}', [ShopFloorController::class, 'show'])->whereNumber('center')->name('show');
+        Route::middleware('throttle:120,1,production-floor')->group(function () {
+            Route::post('/{center}/orders/{order}/start', [ShopFloorController::class, 'start'])->whereNumber(['center', 'order'])->name('start');
+            Route::post('/{center}/orders/{order}/stop', [ShopFloorController::class, 'stop'])->whereNumber(['center', 'order'])->name('stop');
+            Route::post('/{center}/orders/{order}/scan', [ShopFloorController::class, 'scan'])->whereNumber(['center', 'order'])->name('scan');
+            Route::post('/{center}/orders/{order}/made', [ShopFloorController::class, 'made'])->whereNumber(['center', 'order'])->name('made');
+            Route::post('/{center}/orders/{order}/scrap', [ShopFloorController::class, 'scrap'])->whereNumber(['center', 'order'])->name('scrap');
+        });
     });
 
     Route::prefix('orders')->name('order.')->group(function () {

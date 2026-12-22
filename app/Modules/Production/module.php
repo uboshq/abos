@@ -34,11 +34,14 @@ return [
         'production.order.manage',
         // ⭐ রিপোর্ট সেন্টারের পাঁচ রিপোর্ট — টাকার ঘর আলাদা করে `inventory.cost.view` চায়
         'production.report',
+        // ⭐ মেঝের পর্দা (দ্বিতীয় ভাগ, কাজ ১) — লাইনের কর্মী: শুরু/থামা, স্ক্যান, তৈরি মাল, নষ্ট; BOM বা আদেশ সাজানো নয়
+        'production.floor',
     ],
 
     'role_templates' => [
-        'Manager' => ['production.view', 'production.bom.manage', 'production.order.manage', 'production.report'],
-        'Warehouse' => ['production.view', 'production.order.manage'],
+        'Manager' => ['production.view', 'production.bom.manage', 'production.order.manage', 'production.report', 'production.floor'],
+        'Warehouse' => ['production.view', 'production.order.manage', 'production.floor'],
+        'Production Operator' => ['production.floor'],
     ],
 
     /*
@@ -52,6 +55,7 @@ return [
         ],
         'transactions' => [
             ['label' => 'production::menu.orders', 'icon' => 'list', 'route' => 'production.order.index', 'permission' => 'production.view'],
+            ['label' => 'production::menu.floor', 'icon' => 'clock', 'route' => 'production.floor.index', 'permission' => 'production.floor'],
             ['label' => 'production::menu.mrp', 'icon' => 'swap', 'route' => 'production.mrp.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.qc', 'icon' => 'check', 'route' => 'production.qc.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.job_work', 'icon' => 'send', 'route' => 'production.jobwork.index', 'permission' => 'production.view'],

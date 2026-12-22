@@ -1249,6 +1249,7 @@ return [
         'Backup Watcher' => 'ব্যাকআপ পর্যবেক্ষক',
         'Backup Operator' => 'ব্যাকআপ চালক',
         'Kitchen' => 'রান্নাঘর',
+        'Production Operator' => 'উৎপাদন লাইনের কর্মী',
         'User Admin' => 'ব্যবহারকারী প্রশাসক',
         'Settings Keeper' => 'সেটিংস রক্ষক',
         'Notification Watcher' => 'বিজ্ঞপ্তি পর্যবেক্ষক',

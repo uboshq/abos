@@ -263,17 +263,7 @@ class ProductionOrderController extends Controller
      */
     private function needRows(ProductionOrder $order): array
     {
-        $issued = $order->moves()->whereIn('kind', [ProductionOrderMove::ISSUE, ProductionOrderMove::RETURN])->get()
-            ->groupBy('product_id')
-            ->map(fn ($moves) => $moves->reduce(fn (string $sum, ProductionOrderMove $m) => $m->kind === ProductionOrderMove::RETURN
-                ? bcsub($sum, (string) $m->qty, 4) : bcadd($sum, (string) $m->qty, 4), '0'));
-
-        return collect($this->orders->needs($order))->map(function (array $n) use ($issued): array {
-            $got = (string) ($issued[$n['line']->product_id] ?? '0');
-            $left = bcsub($n['qty'], $got, 4);
-
-            return ['product' => $n['line']->product, 'need' => $n['qty'], 'issued' => $got, 'left' => bccomp($left, '0', 4) > 0 ? $left : '0'];
-        })->values()->all();
+        return $this->orders->materialRows($order);
     }
 
     private function back(ProductionOrder $order, string $step): RedirectResponse
