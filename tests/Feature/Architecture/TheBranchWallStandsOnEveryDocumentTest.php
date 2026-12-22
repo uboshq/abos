@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Architecture;
 
+use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasDocumentStatus;
 use App\Core\Concerns\ScopedToUserBranch;
-use App\Modules\Accounts\Models\Account;
-use App\Modules\Accounts\Models\CashTill;
-use App\Modules\Customer\Models\Customer;
-use App\Modules\Supplier\Models\Supplier;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use ReflectionClass;
 use Tests\TestCase;
 
@@ -44,30 +44,85 @@ use Tests\TestCase;
  */
 class TheBranchWallStandsOnEveryDocumentTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
-     * যেসব সারিতে দেয়াল ইচ্ছাকৃতভাবে নেই — আর কেন।
+     * যেসব সারিতে দেয়াল ইচ্ছাকৃতভাবে নেই — আর প্রতিটা কার দেয়াল পায়।
      *
-     * চারটাই **মাস্টার**, দলিল নয়। এরা `HasDocumentStatus` ব্যবহার করে
-     * কেবল সচল/নিষ্ক্রিয় অবস্থাটা রাখার জন্য, আর সেটাই এদের এই
-     * তালিকায় টেনে এনেছে।
+     * ⭐ ২২ ডিসেম্বর ২০২৬: আগে পাহারা কেবল `HasDocumentStatus`-ওয়ালা মডেল দেখত, তাই ৯০টার বেশি
+     *   শাখা-রাখা মডেল তার চোখের বাইরে ছিল। এখন branch_id কলাম আছে এমন প্রতিটা কোম্পানির মডেল
+     *   দেখা হয়; যেটা দেয়ালের বাইরে, তার কারণ এখানে লেখা — কাগজ হলে দেয়াল, নইলে কার দেয়াল পায়।
      *
      * @var array<class-string, string>
      */
     private const NO_WALL_ON_PURPOSE = [
-        Customer::class => 'গ্রাহক কোম্পানির, শাখার নয়। এক শাখা থেকে খোলা গ্রাহক '
-            .'অন্য শাখা থেকেও কেনেন, আর দেয়াল তুললে দ্বিতীয় শাখা তাঁকে '
-            .'আবার খুলতেন — একই মানুষ দুইবার, দুই বকেয়া।',
+        // ── মাস্টার: কোম্পানির, শাখার নয় — branch_id কেবল বলে কোথা থেকে খোলা ──
+        'App\Modules\Customer\Models\Customer' => 'গ্রাহক কোম্পানির, শাখার নয়। এক শাখা থেকে খোলা গ্রাহক অন্য শাখা থেকেও কেনেন; দেয়াল তুললে দ্বিতীয় শাখা তাঁকে আবার খুলত — একই মানুষ দুইবার, দুই বকেয়া। ডিলারের দেয়াল (ScopedToUserDealers) আলাদা, সেটা আছে।',
+        'App\Modules\Supplier\Models\Supplier' => 'গ্রাহকের একই কারণ: branch_id কেবল বলে কোথা থেকে খোলা হয়েছিল, কার সম্পত্তি তা নয়।',
+        'App\Modules\Commerce\Models\TradeMember' => 'পাইকারি সদস্য গ্রাহকেরই আরেক মুখ — গ্রাহকের কারণেই কোম্পানির; ডিলারের দেয়াল আছে।',
+        'App\Modules\MasterData\Models\Location' => 'ঠিকানা/এলাকার মাস্টার — সব শাখা একই তালিকা থেকে বাছে।',
+        'App\Modules\Restaurant\Models\Equipment' => 'রান্নাঘরের যন্ত্রের মাস্টার; এর পরিষ্কারের খাতা (HygieneCheck) দেয়ালের ভেতরে।',
+        'App\Modules\Restaurant\Models\MenuCard' => 'মেনু কার্ড একটা সেটিংস সারি; অর্ডার (RestOrder) দেয়ালের ভেতরে।',
+        'App\Modules\Beauty\Models\Academy\Batch' => 'একাডেমির ব্যাচ পাঠসূচির সারি — তারিখ, আসন, প্রশিক্ষক; টাকা লেখে ভর্তির দরজা, ব্যাচ নয়।',
 
-        Supplier::class => 'একই কারণ। `branch_id` কেবল বলে কোথা থেকে খোলা হয়েছিল, '
-            .'কার সম্পত্তি তা নয়।',
+        // ── সেটিংস: শাখার জন্য রাখা নিয়ম, দলিল নয় — যন্ত্র সব শাখার জন্য পড়ে ──
+        'App\Modules\Accounts\Models\CashTill' => 'ক্যাশ ড্রয়ার একটা সেটিংস সারি; এর টাকার নড়াচড়া (ShiftMovement → CounterShift, MoneyTransfer) দেয়ালের ভেতরে।',
+        'App\Models\NumberSeries' => 'নম্বরের ধারা — দেয়াল থাকলে অন্য শাখা দেখা ব্যবহারকারীর হাতে ধারাটা না পেয়ে নতুন ধারা খুলে একই নম্বর দুবার দিত।',
+        'App\Models\DayClose' => 'দিন বন্ধ — OpenPeriod পড়ে এন্ট্রি আটকায়; দেয়াল থাকলে এক শাখা দেখা অবস্থায় কোম্পানির (শাখাহীন) বন্ধ দিন চোখে পড়ত না, আর বন্ধ দিনে লেখা চলে যেত।',
+        'App\Models\BranchModule' => 'কোন শাখায় কোন মডিউল চালু — সুইচের যন্ত্র প্রতি অনুরোধে সব শাখার জন্য পড়ে।',
+        'App\Models\BranchModulePackage' => 'শাখার মডিউল-প্যাকেজ — BranchModule-এর একই কারণ।',
+        'App\Models\ApprovalLimit' => 'অনুমোদনের সীমা — নিয়ম, দলিল নয়; অনুমোদনের যন্ত্র সব শাখার জন্য পড়ে।',
+        'App\Models\NotificationRule' => 'নোটিশের নিয়ম — সেটিংস, দলিল নয়।',
+        'App\Modules\Hr\Models\Holiday' => 'ছুটির দিন — হাজিরা আর বেতনের যন্ত্র সব শাখার জন্য পড়ে।',
+        'App\Modules\Crm\Models\BranchSender' => 'শাখার SMS প্রেরকের নাম — সেটিংস।',
+        'App\Modules\Pos\Models\EfdDevice' => 'শাখার EFD যন্ত্রের সেটিংস।',
+        'App\Modules\Pos\Models\KindSetting' => 'ব্যবসার ধরনের সেটিংস সারি।',
 
-        Account::class => 'হিসাবের তালিকা পুরো কোম্পানির একটাই। শাখা ধরে ছাঁকলে '
-            .'রেওয়ামিল শাখাভেদে আলাদা হত, আর সেটা হিসাববিজ্ঞান নয়।',
+        // ── লাইন, জমা, খাতা আর নড়াচড়ার সারি: মাথার কাগজের দেয়াল পায় — পর্দা খোলে মাথা দিয়ে ──
+        'App\Models\LedgerEntry' => 'খাতার লাইন — ভাউচারের (Voucher) দেয়াল পায়; খাতার রিপোর্ট ReportEngine::branchWall দিয়ে ছাঁকে, আর রেওয়ামিল কোম্পানির একটাই।',
+        'App\Modules\Accounts\Models\VoucherExpenseLine' => 'ভাউচারের খরচের লাইন — Voucher-এর দেয়াল।',
+        'App\Modules\Accounts\Models\BankStatementLine' => 'ব্যাংক বিবরণীর লাইন — মেলানো হয় ভাউচারের লাইনের সাথে, Voucher-এর দেয়াল।',
+        'App\Modules\Accounts\Models\LoanMovement' => 'ঋণের নড়াচড়া — Loan-এর দেয়াল।',
+        'App\Modules\Accounts\Models\AssetTaxYear' => 'সম্পদের করবর্ষের সারি — FixedAsset-এর দেয়াল।',
+        'App\Modules\Finance\Models\DepositAccrual' => 'জমার সুদ জমা — Deposit-এর দেয়াল।',
+        'App\Modules\Finance\Models\FacilityStatement' => 'সুবিধার বিবরণী — BankFacility-র দেয়াল।',
+        'App\Modules\Finance\Models\InterestAccrual' => 'সুদ জমা — BankFacility-র দেয়াল।',
+        'App\Modules\Finance\Models\InsurancePrepayment' => 'বিমার আগাম খরচের সারি — InsurancePolicy-র দেয়াল।',
+        'App\Modules\Finance\Models\RentalAccrual' => 'ভাড়ার জমা — RentalContract-এর দেয়াল।',
+        'App\Modules\Finance\Models\RentalAdjustment' => 'ভাড়ার সমন্বয় — RentalContract-এর দেয়াল।',
+        'App\Modules\Finance\Models\RentalTerm' => 'ভাড়ার শর্ত — RentalContract-এর দেয়াল।',
+        'App\Modules\Finance\Models\TenancyCharge' => 'ভাড়াটের চার্জ — Tenancy-র দেয়াল।',
+        'App\Modules\Finance\Models\TenancyMove' => 'ভাড়াটের নড়াচড়া — Tenancy-র দেয়াল।',
+        'App\Modules\Hr\Models\GratuityProvision' => 'গ্র্যাচুইটির মাসিক জমা — খাতায় বসে ভাউচারে (Voucher-এর দেয়াল); কর্মী (Employee) দেয়ালের ভেতরে।',
+        'App\Modules\Beauty\Models\Commission\CommissionLine' => 'কমিশনের সারি — প্রফেশনালের খাতা; টাকা দেয় ভাউচার (Voucher-এর দেয়াল)।',
+        'App\Modules\Service\Models\CommissionPayout' => 'কোন কাজের কমিশন মিটল তার চিহ্ন, খাতায় কিছু লেখে না — Technician আর Voucher-এর দেয়াল।',
+        'App\Modules\Sales\Models\ShiftMovement' => 'ক্যাশ শিফটের নড়াচড়া — CounterShift-এর দেয়াল।',
+        'App\Modules\Sales\Models\DeliveryOrderStockHold' => 'ডেলিভারি অর্ডারের মজুদ ধরে রাখা — DeliveryOrder-এর দেয়াল।',
+        'App\Modules\Pos\Models\EfdSend' => 'বিল EFD-তে পাঠানোর চিহ্ন — SalesInvoice-এর দেয়াল।',
+        'App\Modules\Promotion\Models\PromotionApplication' => 'বিলে প্রচারের প্রয়োগ — বিলের (SalesInvoice) দেয়াল।',
+        'App\Modules\Documents\Models\DocumentVersion' => 'নথির সংস্করণ — Document-এর দেয়াল।',
+        'App\Models\DocumentShare' => 'কাগজ ভাগের লিংক — যে কাগজ ভাগ হলো তার দেয়াল; লিংক খোলে টোকেনে।',
+        'App\Models\DocumentDelivery' => 'ভাগ করা কাগজ পাঠানোর চিহ্ন — DocumentShare-এর মতোই।',
 
-        CashTill::class => 'ক্যাশ ড্রয়ার একটা সেটিংস সারি, দলিল নয়। ⚠️ এখানে দেয়াল '
-            .'তোলা যুক্তিসঙ্গত হত — এক শাখার লোক অন্য শাখার ড্রয়ার দেখেন '
-            .'কেন — কিন্তু সেটা আচরণ বদলায়, তাই মালিকের সিদ্ধান্তের অপেক্ষায় '
-            .'(২ সেপ্টেম্বর ২০২৬)।',
+        // ── গ্রাহকের গায়ে লাগা সারি: গ্রাহক কোম্পানির, তাই এগুলোও — ডিলারের দেয়াল আছে ──
+        'App\Modules\Promotion\Models\PointAdjustment' => 'পয়েন্টের সমন্বয় গ্রাহকের খাতায় — গ্রাহক যেকোনো শাখায় পয়েন্ট খরচ করেন।',
+        'App\Modules\Promotion\Models\TierChange' => 'গ্রাহকের স্তর বদল — গ্রাহকের কারণেই কোম্পানির।',
+        'App\Modules\Sales\Models\CreditDecision' => 'গ্রাহকের ধারের সিদ্ধান্ত — সীমা কোম্পানির, সব শাখার বিক্রিতে খাটে।',
+        'App\Modules\Sales\Models\CustomerHold' => 'গ্রাহকের জন্য রাখা পণ্য — যেকোনো শাখার কাউন্টার দেখে না দিলে একই জিনিস দুবার বিকোত।',
+        'App\Modules\Sales\Models\RefillReminder' => 'গ্রাহককে আবার-কেনার মনে করানো — বিল (SalesInvoice) দেয়ালের ভেতরে।',
+        'App\Modules\Pos\Models\GiftCard' => 'এক শাখায় বিক্রি, যেকোনো শাখায় খরচ — দেয়াল থাকলে অন্য শাখার কাউন্টার কার্ডটা চিনত না (CO, ২২ ডিসেম্বর ২০২৬)।',
+
+        // ── গুদামের দেয়াল: শাখার বদলে গুদাম ধরে ছাঁকে (ScopedToUserWarehouse) ──
+        'App\Modules\Inventory\Models\Warehouse' => 'গুদাম নিজেই গুদামের দেয়ালে (ScopedToUserWarehouse) — যাঁর গুদাম বাঁধা তিনি অন্য গুদাম দেখেন না; শাখা ধরে আরেক দেয়াল তুললে শাখার বাইরের গুদামে বদলি দেখা যেত না।',
+        'App\Modules\Inventory\Models\Batch' => 'লট গুদামের দেয়ালে (ScopedToUserWarehouse) — Warehouse-এর একই কারণ।',
+        'App\Modules\Inventory\Models\StorageLocation' => 'তাক/খোপ — যে গুদামে আছে সেই Warehouse-এর দেয়াল।',
+
+        // ── লগ: কে কী করল তার চিহ্ন — পড়ার পর্দা নিজেই অনুমতি দেখে ──
+        'App\Models\AuditTrail' => 'অডিটের খাতা — পড়ে কেবল অডিটের অনুমতিওয়ালা, আর শাখার দেয়াল দিলে এক শাখা দেখা অবস্থায় শাখাহীন বদলগুলো হারাত।',
+        'App\Models\AssistantEvent' => 'সহকারীর ঘটনার লগ — দেখে কেবল নিজের সারি।',
+        'App\Models\ExportLog' => 'রপ্তানির লগ — কে কী নামাল তার চিহ্ন; যা নামানো হয় তা নিজের দেয়ালেই ছাঁকা।',
+        'App\Models\Notification' => 'নোটিশ একজন ব্যবহারকারীর নিজের — ব্যবহারকারী ধরে ছাঁকা, শাখা ধরে নয়।',
+        'App\Models\NotificationEvent' => 'নোটিশ পাঠানোর ঘটনা — Notification-এর একই কারণ।',
     ];
 
     /**
@@ -88,8 +143,9 @@ class TheBranchWallStandsOnEveryDocumentTest extends TestCase
          * ⓘ আজ ১৯টা। ১৫ রাখা হলো যাতে একটা-দুইটা মডেল সরালে মিথ্যা লাল
          * না হয়, কিন্তু তালিকাটা ধসে গেলে ধরা পড়ে।
          */
-        $this->assertGreaterThanOrEqual(15, count($documents), implode(PHP_EOL, [
-            'দলিল-মডেল পাওয়া গেল মাত্র '.count($documents).'টা (আগে ছিল ১৯)।',
+        // ⓘ ২২ ডিসেম্বর ২০২৬: খোঁজা হয় প্রতিটা শাখা-রাখা কোম্পানির মডেল — সেদিন ২০০-র বেশি; ১৫০ মেঝে
+        $this->assertGreaterThanOrEqual(150, count($documents), implode(PHP_EOL, [
+            'শাখা-রাখা মডেল পাওয়া গেল মাত্র '.count($documents).'টা (২২ ডিসেম্বর ২০২৬-এ ছিল ২০০-র বেশি)।',
             '',
             'হয় মডেলগুলো সরেছে, নয় খোঁজার নিয়মটাই ভেঙেছে — দ্বিতীয়টা',
             'হলে পাহারাটা কিছু না দেখেই সবুজ বলছে।',
@@ -102,8 +158,8 @@ class TheBranchWallStandsOnEveryDocumentTest extends TestCase
                 continue;
             }
 
-            if (! $this->uses($model, ScopedToUserBranch::class)) {
-                $open[] = class_basename($model);
+            if (! $this->walled($model)) {
+                $open[] = $model;
             }
         }
 
@@ -139,8 +195,14 @@ class TheBranchWallStandsOnEveryDocumentTest extends TestCase
                 continue;
             }
 
-            if ($this->uses($model, ScopedToUserBranch::class)) {
+            if ($this->walled($model)) {
                 $stale[] = class_basename($model).' — এখন দেয়ালের ভেতরে, ছাড়টা অর্থহীন';
+
+                continue;
+            }
+
+            if (! in_array($model, $this->documentModels(), true)) {
+                $stale[] = class_basename($model).' — আর শাখা রাখে না (বা কোম্পানির নয়), ছাড়টা অর্থহীন';
             }
         }
 
@@ -178,21 +240,25 @@ class TheBranchWallStandsOnEveryDocumentTest extends TestCase
      */
     public function test_the_wall_detector_can_tell_the_two_apart(): void
     {
-        $this->assertFalse($this->uses(Customer::class, ScopedToUserBranch::class),
+        $this->assertFalse($this->walled(\App\Modules\Customer\Models\Customer::class),
             'গ্রাহক শাখার দেয়ালের বাইরে থাকার কথা, অথচ যন্ত্র বলছে ভিতরে।');
 
         $walled = null;
 
         foreach ($this->documentModels() as $model) {
-            if (! array_key_exists($model, self::NO_WALL_ON_PURPOSE)) {
+            if (! array_key_exists($model, self::NO_WALL_ON_PURPOSE) && $this->uses($model, ScopedToUserBranch::class)) {
                 $walled = $model;
                 break;
             }
         }
 
-        $this->assertNotNull($walled, 'ছাড়ের বাইরে একটাও দলিল নেই — নমুনা পাওয়া গেল না।');
+        $this->assertNotNull($walled, 'ScopedToUserBranch-ওয়ালা একটাও মডেল নেই — নমুনা পাওয়া গেল না।');
 
-        $this->assertTrue($this->uses($walled, ScopedToUserBranch::class), implode(PHP_EOL, [
+        // ⓘ নিজের হাতে লেখা দেয়ালও চেনে — টাকা বদলি দুই দিকের শাখা দেখে, trait নয় (MoneyTransfer)
+        $this->assertTrue($this->walled(\App\Modules\Accounts\Models\MoneyTransfer::class),
+            'MoneyTransfer-এর নিজের user-branch দেয়াল যন্ত্র চিনছে না।');
+
+        $this->assertTrue($this->walled($walled), implode(PHP_EOL, [
             class_basename($walled).' দেয়ালের ভিতরে, অথচ যন্ত্র সেটা চিনতে পারছে না।',
             '',
             '⛔ অর্থাৎ উপরের সুইপটা উল্টো দিক থেকেও ভাঙা — সে প্রতিটা',
@@ -204,50 +270,78 @@ class TheBranchWallStandsOnEveryDocumentTest extends TestCase
          * যায়। ⚠️ ঐ হাঁটাটা ভাঙলে যে মডেলগুলো ভিত্তি-শ্রেণি থেকে দেয়াল
          * পায় তারা হঠাৎ অরক্ষিত দেখাত।
          */
-        $this->assertFalse($this->uses(Customer::class, HasDocumentStatus::class.'NopeNotReal'),
+        $this->assertFalse($this->uses(\App\Modules\Customer\Models\Customer::class, HasDocumentStatus::class.'NopeNotReal'),
             'যে ট্রেইট নেই তাকেও যন্ত্র আছে বলছে — তাহলে সব উত্তরই হ্যাঁ।');
     }
 
+    /**
+     * শাখা রাখে এমন প্রতিটা কোম্পানির মডেল — `app/Models` আর `app/Modules/<মডিউল>/Models`।
+     *
+     * ⭐ ২২ ডিসেম্বর ২০২৬: শর্ত কেবল দুটো — কোম্পানির (`BelongsToCompany`) আর টেবিলে `branch_id`
+     *   কলাম। ⚠️ আগে লাগত `HasDocumentStatus` আর fillable-এ branch_id — ফলে লাইন, খাতা, কর্মী,
+     *   ফেরতের মতো ৯০টার বেশি মডেল পাহারার চোখেই পড়ত না। কলামটা ডাটাবেজ থেকে, কারণ
+     *   `$guarded = []` মডেলের fillable খালি।
+     *
+     * @return list<class-string<Model>>
+     */
     private function documentModels(): array
     {
-        $models = [];
+        static $models = null;
 
-        $walk = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator(app_path('Modules'), \FilesystemIterator::SKIP_DOTS)
-        );
-
-        foreach ($walk as $file) {
-            $path = str_replace(DIRECTORY_SEPARATOR, '/', $file->getPathname());
-
-            if (! $file->isFile() || ! str_contains($path, '/Models/') || ! str_ends_with($path, '.php')) {
-                continue;
-            }
-
-            $class = 'App\\'.str_replace('/', '\\', substr($path, strpos($path, '/app/') + 5, -4));
-
-            if (! class_exists($class)) {
-                continue;
-            }
-
-            if (! $this->uses($class, HasDocumentStatus::class)) {
-                continue;
-            }
-
-            /*
-             * শাখা রাখে কি না — মডেলের নিজের ঘোষণা ধরে, ডাটাবেজে
-             * জিজ্ঞেস করে নয়। কলামটা থাকলেও মডেল যদি ওটা ভরে না,
-             * তবে দেয়াল তোলার মতো কিছু নেই।
-             */
-            if (! in_array('branch_id', (new $class)->getFillable(), true)) {
-                continue;
-            }
-
-            $models[] = $class;
+        if ($models !== null) {
+            return $models;
         }
 
+        $models = [];
+
+        foreach ([app_path('Models'), app_path('Modules')] as $root) {
+            $walk = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)
+            );
+
+            foreach ($walk as $file) {
+                $path = str_replace(DIRECTORY_SEPARATOR, '/', $file->getPathname());
+
+                if (! $file->isFile() || ! str_ends_with($path, '.php')
+                    || (! str_contains($path, '/Models/') && ! str_contains($path, '/app/Models'))) {
+                    continue;
+                }
+
+                $class = 'App\\'.str_replace('/', '\\', substr($path, strpos($path, '/app/') + 5, -4));
+
+                if (! class_exists($class) || ! is_subclass_of($class, Model::class) || (new ReflectionClass($class))->isAbstract()) {
+                    continue;
+                }
+
+                if (! $this->uses($class, BelongsToCompany::class)) {
+                    continue;
+                }
+
+                if (! Schema::hasColumn((new $class)->getTable(), 'branch_id')) {
+                    continue;
+                }
+
+                $models[] = $class;
+            }
+        }
+
+        $models = array_values(array_unique($models));
         sort($models);
 
         return $models;
+    }
+
+    /**
+     * দেয়ালের ভেতরে কি না — `user-branch` নামের global scope ধরে, যা [[ScopedToUserBranch]] বসায়;
+     * নিজের হাতে লেখা একই নামের দেয়ালও (MoneyTransfer: বদলির দুই দিকের শাখা) গোনে।
+     *
+     * @param  class-string<Model>  $class
+     */
+    private function walled(string $class): bool
+    {
+        new $class;
+
+        return $class::hasGlobalScope('user-branch');
     }
 
     /**
