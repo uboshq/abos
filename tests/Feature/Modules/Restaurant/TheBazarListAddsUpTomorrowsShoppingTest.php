@@ -79,7 +79,10 @@ final class TheBazarListAddsUpTomorrowsShoppingTest extends TestCase
         $this->assertNotNull($row, '⛔ উপকরণটা তালিকায় এল না।');
         $this->assertSame(0, bccomp($row['per_day'], '2', 3), '৭ প্লেট ÷ ৭ দিন × ২ = দিনে ২');
 
-        $have = app(StockService::class)->availableQty($ingredient);
+        // ⓘ মজুদ শাখার গুদামগুলোর — বাজার শাখা ধরে ([[MarketList]])
+        $warehouses = \App\Modules\Inventory\Models\Warehouse::query()->where('branch_id', CompanyContext::branchId())->get();
+        $have = $warehouses->isEmpty() ? app(StockService::class)->availableQty($ingredient)
+            : $warehouses->reduce(fn (string $sum, $w) => bcadd($sum, app(StockService::class)->availableQty($ingredient, $w), 6), '0');
         $expected = bccomp('2', $have, 3) > 0 ? bcsub('2', $have, 3) : '0';
         $this->assertSame(0, bccomp($row['to_buy'], $expected, 3), '⛔ মজুদ বাদ দিয়ে কেনার হিসাব ভুল।');
 

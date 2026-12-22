@@ -38,10 +38,15 @@ final class MarketList
             return ['days' => $days, 'rows' => [], 'total' => '0'];
         }
 
+        // ⓘ বাজার হয় শাখা ধরে — বাছা রেস্টুরেন্ট শাখার বিক্রি আর তার গুদামের মজুদ; শাখা বাছা না থাকলে গোটা কোম্পানি
+        $branchId = RestaurantBranch::current();
+        $warehouses = $branchId === null ? collect() : \App\Modules\Inventory\Models\Warehouse::query()->where('branch_id', $branchId)->get();
+
         // ⓘ খাতায় বসা বিলের সারি — খাবার ধরে মোট বিক্রি
         $sold = SalesInvoiceLine::query()
             ->whereIn('product_id', $recipes->pluck('product_id')->all())
-            ->whereHas('invoice', fn ($q) => $q->whereIn('status', DocumentStatus::POSTED)->whereBetween('trx_date', [$from, $to]))
+            ->whereHas('invoice', fn ($q) => $q->whereIn('status', DocumentStatus::POSTED)->whereBetween('trx_date', [$from, $to])
+                ->when($branchId !== null, fn ($w) => $w->where('branch_id', $branchId)))
             ->selectRaw('product_id, SUM(qty) as qty')->groupBy('product_id')->pluck('qty', 'product_id');
 
         $need = [];
@@ -66,7 +71,8 @@ final class MarketList
         foreach ($need as $id => $perDay) {
             $product = $products[$id];
             $wanted = bcmul($perDay, (string) $forDays, 6);
-            $inStock = $this->stock->availableQty($product);
+            $inStock = $warehouses->isEmpty() ? $this->stock->availableQty($product)
+                : $warehouses->reduce(fn (string $sum, $w) => bcadd($sum, $this->stock->availableQty($product, $w), 6), '0');
             $toBuy = bccomp($wanted, $inStock, 6) > 0 ? bcsub($wanted, $inStock, 6) : '0';
             $rate = (string) ($product->purchase_price ?? '0');
             $cost = bcmul($toBuy, $rate, 4);
