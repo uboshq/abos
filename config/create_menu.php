@@ -48,8 +48,14 @@ return [
             'can' => ['create', 'App\Modules\Sales\Models\SalesReturn'], 'module' => 'sales'],
         'repair_job' => ['route' => 'service.job.create', 'label' => 'core.create.repair_job', 'group' => 'sales', 'icon' => 'service',
             'can' => ['create', 'App\Modules\Service\Models\JobCard'], 'module' => 'service'],
+        // ⓘ সার্ভিসের মেনু থেকে + বোতামে (মেনু ছাঁটাই, নিয়ম ক — মালিক, ২২ ডিসেম্বর ২০২৬): এক প্রতিষ্ঠানের অনেক যন্ত্র একসাথে
+        'repair_batch' => ['route' => 'service.batch.create', 'label' => 'service::menu.batch_new', 'group' => 'sales', 'icon' => 'service',
+            'can' => 'service.job.create', 'module' => 'service'],
         'customer' => ['route' => 'customer.create', 'label' => 'core.create.customer', 'group' => 'sales', 'icon' => 'customer',
             'can' => 'customer.create', 'module' => 'customer'],
+        // ⓘ CRM-এর মেনু থেকে + বোতামে (মেনু ছাঁটাই, নিয়ম ক — মালিক, ২২ ডিসেম্বর ২০২৬): ভিজিটিং কার্ড থেকে লিড
+        'crm_card' => ['route' => 'crm.card.create', 'label' => 'crm::card.title', 'group' => 'sales', 'icon' => 'documents',
+            'can' => 'crm.card.scan', 'module' => 'crm'],
 
         // purchase
         'purchase_counter' => ['route' => 'pos.purchase', 'label' => 'pos::menu.purchase_counter', 'group' => 'purchase', 'icon' => 'purchase',
@@ -101,7 +107,7 @@ return [
         'shop' => ['pos', 'sales_return', 'price_change', 'endless_aisle', 'customer', 'purchase_counter', 'supplier', 'product', 'stock_adjust', 'expense', 'receipt', 'day_close'],
 
         // a depot: order → challan → bill → collection; order → goods in → bill → payment; and the books
-        'depot' => ['direct_sale', 'quotation', 'sales_order', 'challan', 'invoice', 'collection', 'deposit_report', 'sales_return', 'customer',
+        'depot' => ['direct_sale', 'quotation', 'sales_order', 'challan', 'invoice', 'collection', 'deposit_report', 'sales_return', 'customer', 'crm_card',
             // ⛔ খালি ক্রয় বিল আর ক্রয়ের পেমেন্ট পাতা নেই — বিল জন্মায় মাল গ্রহণে/সরাসরি ক্রয়ে (১৯ সেপ্টেম্বর ২০২৬), টাকা যায় হিসাবের
             //   পেমেন্ট ভাউচারে ('payment'); আমার ২০ ডিসেম্বরের তালিকা দুটোকে আবার খুলে দিয়েছিল (Mac run rt21re)
             'direct_purchase', 'purchase_order', 'goods_receipt', 'purchase_return', 'supplier',

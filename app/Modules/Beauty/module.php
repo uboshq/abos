@@ -73,22 +73,23 @@ $menu = [
         ['label' => 'beauty::menu.commission_plans', 'icon' => 'scale', 'route' => 'beauty.commission.plans', 'permission' => 'beauty.commission.approve'],
     ],
     'reports' => [
+        // ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): রিপোর্টের পাতা আর দিনশেষ মেনুতে; বাকি নয়টা রিপোর্ট সেন্টারে (`center_only`) — আগাম টাকার দুটো সেখানেও কেবল নিজের চাবিতে
         ['label' => 'beauty::menu.reports', 'icon' => 'reports', 'route' => 'beauty.report.index', 'permission' => 'beauty.report.view'],
         // ⭐ মালিকের দিন-শেষ — শাখা ধরে এক পর্দায়
         ['label' => 'beauty::menu.day_end', 'icon' => 'moon', 'route' => 'beauty.report.day_end', 'permission' => 'beauty.report.day_end'],
         // ⭐ আগাম দায় (খাতার সাথে) আর মেয়াদ — একই পাতার ভাগ, নিজের চাবিতে
-        ['label' => 'beauty::menu.liability_report', 'icon' => 'wallet', 'route' => 'beauty.report.index', 'route_params' => ['tab' => 'liability'], 'permission' => 'beauty.report.prepaid'],
-        ['label' => 'beauty::menu.expiry_report', 'icon' => 'clock', 'route' => 'beauty.report.index', 'route_params' => ['tab' => 'expiry'], 'permission' => 'beauty.report.prepaid'],
+        ['center_only' => true, 'label' => 'beauty::menu.liability_report', 'icon' => 'wallet', 'route' => 'beauty.report.index', 'route_params' => ['tab' => 'liability'], 'permission' => 'beauty.report.prepaid'],
+        ['center_only' => true, 'label' => 'beauty::menu.expiry_report', 'icon' => 'clock', 'route' => 'beauty.report.index', 'route_params' => ['tab' => 'expiry'], 'permission' => 'beauty.report.prepaid'],
         // ⭐ রিপোর্ট সেন্টারের তিনটা — সূচি করে ইমেইলে (পরিকল্পনা §13-80); স্লাগ [[BeautyReportCenterController::SLUGS]]-এর হুবহু
-        ['label' => 'beauty::menu.rc_bookings', 'icon' => 'calendar', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'bookings'], 'permission' => 'beauty.report.view'],
-        ['label' => 'beauty::menu.rc_prepaid_sold', 'icon' => 'receipt', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'prepaid-sold'], 'permission' => 'beauty.report.view'],
-        ['label' => 'beauty::menu.group_report', 'icon' => 'building', 'route' => 'beauty.report.group', 'permission' => 'beauty.report.view'],
-        ['label' => 'beauty::menu.rc_by_brand', 'icon' => 'promotion', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'by-brand'], 'permission' => 'beauty.report.view'],
+        ['center_only' => true, 'label' => 'beauty::menu.rc_bookings', 'icon' => 'calendar', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'bookings'], 'permission' => 'beauty.report.view'],
+        ['center_only' => true, 'label' => 'beauty::menu.rc_prepaid_sold', 'icon' => 'receipt', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'prepaid-sold'], 'permission' => 'beauty.report.view'],
+        ['center_only' => true, 'label' => 'beauty::menu.group_report', 'icon' => 'building', 'route' => 'beauty.report.group', 'permission' => 'beauty.report.view'],
+        ['center_only' => true, 'label' => 'beauty::menu.rc_by_brand', 'icon' => 'promotion', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'by-brand'], 'permission' => 'beauty.report.view'],
         // ⭐ কে কোন ব্যাচ পেলেন — ব্যাচ ফেরত ডাকলে (§13 সারি 97)
-        ['label' => 'beauty::menu.rc_batch_trace', 'icon' => 'search', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'batch-trace'], 'permission' => 'beauty.report.view'],
+        ['center_only' => true, 'label' => 'beauty::menu.rc_batch_trace', 'icon' => 'search', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'batch-trace'], 'permission' => 'beauty.report.view'],
         // ⭐ হারানো ওয়াক-ইন, কারণ ধরে (§13 সারি 26)
-        ['label' => 'beauty::menu.rc_walk_ins_lost', 'icon' => 'person', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'walk-ins-lost'], 'permission' => 'beauty.report.view'],
-        ['label' => 'beauty::menu.rc_commission', 'icon' => 'wallet', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'commission'], 'permission' => 'beauty.commission.view'],
+        ['center_only' => true, 'label' => 'beauty::menu.rc_walk_ins_lost', 'icon' => 'person', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'walk-ins-lost'], 'permission' => 'beauty.report.view'],
+        ['center_only' => true, 'label' => 'beauty::menu.rc_commission', 'icon' => 'wallet', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'commission'], 'permission' => 'beauty.commission.view'],
     ],
 ];
 

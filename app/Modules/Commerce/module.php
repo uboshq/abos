@@ -104,7 +104,7 @@ return [
             ['label' => 'commerce::menu.cod_blocks', 'icon' => 'lock', 'route' => 'commerce.cod_block.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.questions', 'icon' => 'chat', 'route' => 'commerce.question.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.subscriptions', 'icon' => 'calendar', 'route' => 'commerce.subscription.index', 'permission' => 'commerce.view'],
-            ['label' => 'commerce::menu.aisle', 'icon' => 'inventory', 'route' => 'commerce.aisle.create', 'permission' => 'commerce.order.manage'],
+            // ⓘ অন্য শাখার মজুদে বিক্রি — মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): এখন উপরের + বোতামে ([[config/create_menu.php]] 'endless_aisle')
             ['from' => 'customer', 'label' => 'commerce::menu.customers', 'icon' => 'customer', 'route' => 'customer.index',
                 'permission' => 'customer.view', 'opens' => ['customer.create', 'customer.store', 'customer.show', 'customer.edit', 'customer.update']],
             ['from' => 'promotion', 'label' => 'commerce::menu.coupons', 'icon' => 'receipt', 'route' => 'promotion.coupon.index',
