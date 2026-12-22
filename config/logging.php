@@ -73,6 +73,14 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // ⭐ কাউন্টারের সময়ের মাপ — নিজের ফাইলে, সব স্তরে (লাইভের LOG_LEVEL=warning সাধারণ তথ্য ফেলে দেয়; ২২ ডিসেম্বর ২০২৬)
+        'timing' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/counter-timing.log'),
+            'level' => 'info',
+            'days' => 14,
+        ],
+
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),

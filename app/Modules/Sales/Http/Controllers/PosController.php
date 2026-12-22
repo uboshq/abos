@@ -1701,7 +1701,7 @@ class PosController extends Controller implements HasMiddleware
     {
         $ms = ['nullable', 'integer', 'min:0', 'max:600000'];
         $data = $request->validate(['total' => $ms, 'alive' => $ms, 'ttfb' => $ms, 'download' => $ms, 'dom' => $ms, 'load' => $ms, 'redirect' => $ms]);
-        \Illuminate\Support\Facades\Log::info('counter.timing', $data + ['company' => CompanyContext::id(), 'user' => $request->user()?->id]);
+        \Illuminate\Support\Facades\Log::channel('timing')->info('counter.timing', $data + ['company' => CompanyContext::id(), 'user' => $request->user()?->id]);
 
         return response()->json(['ok' => true]);
     }
