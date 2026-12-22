@@ -48,4 +48,19 @@ class BomLine extends Model
     {
         return bcmul((string) $this->qty, bcadd('1', bcdiv((string) $this->scrap_percent, '100', 6), 6), 6);
     }
+
+    /** ⓘ অডিটের সারি মাথার কাগজের কোম্পানির খাতায় — প্রসঙ্গের নয় ([[\App\Modules\Accounts\Models\VoucherAllocation::auditCompanyId()]]-এর একই কারণ) */
+    public function auditCompanyId(): ?int
+    {
+        $id = $this->bom?->company_id;
+
+        return $id === null ? null : (int) $id;
+    }
+
+    public function auditBranchId(): ?int
+    {
+        $id = null;
+
+        return $id === null ? null : (int) $id;
+    }
 }

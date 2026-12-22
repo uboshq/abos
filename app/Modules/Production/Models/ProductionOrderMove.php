@@ -47,4 +47,19 @@ class ProductionOrderMove extends Model
     {
         return $this->belongsTo(Product::class);
     }
+
+    /** ⓘ অডিটের সারি মাথার কাগজের কোম্পানির খাতায় — প্রসঙ্গের নয় ([[\App\Modules\Accounts\Models\VoucherAllocation::auditCompanyId()]]-এর একই কারণ) */
+    public function auditCompanyId(): ?int
+    {
+        $id = $this->order?->company_id;
+
+        return $id === null ? null : (int) $id;
+    }
+
+    public function auditBranchId(): ?int
+    {
+        $id = $this->order?->branch_id;
+
+        return $id === null ? null : (int) $id;
+    }
 }
