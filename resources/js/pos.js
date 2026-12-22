@@ -4401,6 +4401,12 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         /** ⓘ বিল মোছার প্রশ্ন খোলা — পাতার নিজের ছোট জানালা; Enter-এ "হ্যাঁ" নয় (ব্রাউজারের confirm-এ OK থাকত Enter-এ) */
         clearAsking: false,
+        // ⓘ "রাখুন" বোতামে চোখ — প্রশ্ন খুললেই (CSP-Alpine তীর-ফাংশন পড়ে না, তাই পর্দার x-effect এখানে ডাকে)
+        focusKeepWhenAsking(el) {
+            if (this.clearAsking) {
+                this.$nextTick(function () { el.focus(); });
+            }
+        },
 
         /** ⭐ "সব মুছুন" — বারকোডের ডানের বোতাম আর Ctrl+Del: জিজ্ঞেস করে পুরো বিল খালি; উত্তর মাউসে বা Y/N-এ */
         clearAll() {

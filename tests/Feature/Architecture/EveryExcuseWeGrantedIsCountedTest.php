@@ -115,6 +115,8 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
         'EveryCommerceFormAndPageFollowsTheHouseRulesTest::PAPERS',
         'EveryCrmFormAndPageFollowsTheHouseRulesTest::PAPERS',
         'EveryCrmListHasItsFilterBarAndActionMenuTest::PAPERS',
+        // ⓘ সার্ভিসের ছাপা কাগজ আর গ্রাহকের পাতা — অ্যাপের ছাঁচের বাইরে (২২ ডিসেম্বর ২০২৬ গোনায় এল)
+        'EveryServiceFormAndPageFollowsTheHouseRulesTest::PAPERS',
         'EveryCommerceListHasItsFilterBarAndActionMenuTest::PAPERS',
         'EveryBeautyListHasItsFilterBarAndActionMenuTest::PAPERS',
         // ⓘ ARowInHandIsLockedAcrossBranchesTest::NOT_YET ছিল অস্থায়ী (২৪ সারি) — ১৩ অক্টোবর ২০২৬-এই খালি হয়ে উঠে গেছে, ছাদ ৩৯৩ → ৩৬৯
