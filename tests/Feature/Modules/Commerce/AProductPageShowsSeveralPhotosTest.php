@@ -92,7 +92,7 @@ final class AProductPageShowsSeveralPhotosTest extends TestCase
         $this->get(route('commerce.storefront.product', [$shop->public_id, 'photo-item']))->assertOk()
             ->assertSee(route('commerce.storefront.photo', [$shop->public_id, $item->id, $first->id]), false)
             ->assertSee(__('commerce::listing_photos.gallery'));
-        $this->get(route('commerce.storefront.photo', [$shop->public_id, $item->id, $first->id]))->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->get(route('commerce.storefront.photo', [$shop->public_id, $item->id, $first->id]))->assertOk()->assertHeader('Content-Type', (string) $first->mime_type);
 
         // ⛔ অন্য পণ্যের ছবি এই পণ্যের নম্বরে নয়; লুকানো পণ্যের ছবি নয়
         $this->get(route('commerce.storefront.photo', [$shop->public_id, $item->id, $otherPhoto->id]))->assertNotFound();
