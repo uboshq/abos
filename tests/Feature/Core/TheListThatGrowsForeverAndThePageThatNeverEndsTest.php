@@ -47,6 +47,9 @@ final class TheListThatGrowsForeverAndThePageThatNeverEndsTest extends TestCase
      * @var array<class-string, string>
      */
     private const WHOLE_ON_PURPOSE = [
+        // ── রেস্টুরেন্ট (ক্রয়ের রেস্টুরেন্ট ভাগ আর কাউন্টার, মালিক ২২ ডিসেম্বর ২০২৬) ──────────
+        'App\Modules\Restaurant\Http\Controllers\CounterController' => 'কাউন্টারের কাজের পর্দা, তালিকা নয়: এক শাখার চালু টেবিল (মেঝেতে যতগুলো আছে), বসা অর্ডারের মেনু-কার্ড, আর শেষ ৩০টা খোলা অর্ডার (limit) — টেবিলের সংখ্যা মেঝের মাপে বাঁধা।',
+        'App\Modules\Restaurant\Http\Controllers\MarketListController' => 'হিসাব, তালিকা নয়: আগামী ১–১৪ দিনের বাজার — মেনুর প্রতিটা কাঁচামাল একবার করে (গত ১–৬০ দিনের বিক্রি থেকে); সারি কাঁচামালের সংখ্যায় বাঁধা, দিন গেলে বাড়ে না।',
         // ── সীমাটা হিসাববর্ষের, তাই বছরে বারোটার বেশি বাড়ে না ──────────
         'App\Modules\Accounts\Http\Controllers\PeriodLockController' => 'হিসাববর্ষের মাসগুলো — বছরে বারোটা।',
         'App\Modules\Accounts\Http\Controllers\YearEndController' => 'কেবল চলতি বছর, একটাই।',

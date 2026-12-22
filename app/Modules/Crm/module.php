@@ -2,8 +2,43 @@
 
 declare(strict_types=1);
 
+use App\Core\Contracts\ConsentRecorder;
+use App\Core\Contracts\CustomerConsent;
+use App\Core\Contracts\DealStageGate;
+use App\Core\Contracts\DealTeams;
+use App\Core\Contracts\RecordRules;
+use App\Core\Events\ApprovalDecided;
+use App\Modules\Crm\Assistant\HotLeadsTool;
+use App\Modules\Crm\Assistant\MyDayTool;
+use App\Modules\Crm\Assistant\OpenTicketsTool;
+use App\Modules\Crm\Assistant\SatisfactionTool;
+use App\Modules\Crm\Dashboard\CrmWidgets;
+use App\Modules\Crm\Imports\ConsentImporter;
+use App\Modules\Crm\Imports\KbArticleImporter;
+use App\Modules\Crm\Imports\LeadImporter;
+use App\Modules\Crm\Listeners\ApproveTheSignedCampaign;
+use App\Modules\Crm\Listeners\EraseTheSignedPersonalData;
+use App\Modules\Crm\Listeners\PostTheSignedSocialPost;
+use App\Modules\Crm\Listeners\RunLeadWorkflows;
+use App\Modules\Crm\Listeners\ScoreAndPlaceTheLead;
 use App\Modules\Crm\Models\CustomerTier;
+use App\Modules\Crm\Models\CustomObject;
 use App\Modules\Crm\Models\Mark;
+use App\Modules\Crm\Models\ScoreRule;
+use App\Modules\Crm\Models\SiteView;
+use App\Modules\Crm\Models\SiteVisitor;
+use App\Modules\Crm\Models\Ticket;
+use App\Modules\Crm\Panels\CrmFacts;
+use App\Modules\Crm\Panels\CrmPanels;
+use App\Modules\Crm\Services\CrmConsentRecorder;
+use App\Modules\Crm\Services\CrmCustomerConsent;
+use App\Modules\Crm\Services\CrmExportRules;
+use App\Modules\Crm\Services\RecordRuleBook;
+use App\Modules\Crm\Services\StageGates;
+use App\Modules\Crm\Services\Teams;
+use App\Modules\Crm\Widgets\CrmDealsSummary;
+use App\Modules\Crm\Widgets\CrmTicketsSummary;
+use App\Modules\Sales\Events\LeadWritten;
 
 /**
  * CRM — গ্রাহক সম্পর্ক ব্যবস্থাপনা, ধাপ C1: ভিত, পর্দা ছাড়া (মালিকের OK, ১৬ ডিসেম্বর ২০২৬)।
@@ -191,30 +226,30 @@ return [
     /* ⭐ সম্মতির খাতা অন্য মডিউলের জন্য — কমার্সের কার্ট-রিমাইন্ডার CRM-এর "না" মানে ([[CrmCustomerConsent]]) */
     // ⭐ সপ্তম তালিকা ১ — হোমের CRM সংখ্যা ([[CrmWidgets]])
     'widgets' => [
-        \App\Modules\Crm\Dashboard\CrmWidgets::class,
+        CrmWidgets::class,
     ],
 
     // ⭐ সপ্তম তালিকা ৫ — ফোনের হোম-স্ক্রিনে সুযোগ আর অভিযোগ ([[WidgetSummaries]])
     'phone_widgets' => [
-        \App\Modules\Crm\Widgets\CrmDealsSummary::class,
-        \App\Modules\Crm\Widgets\CrmTicketsSummary::class,
+        CrmDealsSummary::class,
+        CrmTicketsSummary::class,
     ],
 
     'bindings' => [
-        \App\Core\Contracts\CustomerConsent::class => \App\Modules\Crm\Services\CrmCustomerConsent::class,
+        CustomerConsent::class => CrmCustomerConsent::class,
         /* ⭐ দ্বিতীয় ফাঁক ১ — সুযোগের ধাপের শর্ত আর ধাপ বদলের খাতা ([[StageGates]]) */
-        \App\Core\Contracts\DealStageGate::class => \App\Modules\Crm\Services\StageGates::class,
+        DealStageGate::class => StageGates::class,
         /* ⭐ দ্বিতীয় ফাঁক ১০ — সুযোগ আর গ্রাহকের দল ([[Teams]]) */
-        \App\Core\Contracts\DealTeams::class => \App\Modules\Crm\Services\Teams::class,
+        DealTeams::class => Teams::class,
         /* ⭐ তৃতীয় ফাঁক ১৯ — লিড আর গ্রাহকের রেকর্ডের নিজের নিয়ম ([[RecordRuleBook]]) */
-        \App\Core\Contracts\RecordRules::class => \App\Modules\Crm\Services\RecordRuleBook::class,
+        RecordRules::class => RecordRuleBook::class,
         /* ⭐ দোকানের চেকআউট/অ্যাকাউন্টে ক্রেতার হ্যাঁ/না একই খাতায় ([[CrmConsentRecorder]], কমার্স D6) */
-        \App\Core\Contracts\ConsentRecorder::class => \App\Modules\Crm\Services\CrmConsentRecorder::class,
+        ConsentRecorder::class => CrmConsentRecorder::class,
     ],
 
     /* ⭐ চতুর্থ ফাঁক ৩০ — CRM-এর তালিকা নামাতে আলাদা চাবি আর সারির সীমা ([[CrmExportRules]]); bindings-এ নয়, [[ExportRuleBook]]-এ পাশাপাশি */
     'export_rules' => [
-        \App\Modules\Crm\Services\CrmExportRules::class,
+        CrmExportRules::class,
     ],
 
     /*
@@ -228,25 +263,25 @@ return [
 
     /* ⭐ লিড একসাথে CSV থেকে — ABOS-এর ইমপোর্টের ইঞ্জিনে (১৭ ডিসেম্বর ২০২৬; [[LeadImporter]]) */
     'imports' => [
-        'lead' => \App\Modules\Crm\Imports\LeadImporter::class,
+        'lead' => LeadImporter::class,
         /* ⭐ পুরনো ব্যবস্থার সম্মতি (শাখা ধরে) আর জ্ঞানভাণ্ডারের লেখা (খসড়া হয়ে) — ১৮ ডিসেম্বর ২০২৬ */
-        'crm_consent' => \App\Modules\Crm\Imports\ConsentImporter::class,
-        'crm_kb' => \App\Modules\Crm\Imports\KbArticleImporter::class,
+        'crm_consent' => ConsentImporter::class,
+        'crm_kb' => KbArticleImporter::class,
     ],
 
     /* ⭐ কোপাইলটের দরজা — CRM-এর প্রশ্ন, কেবল পড়ার, প্রতিটা নিজের চাবি আর দেয়ালের পেছনে ([[ToolRegistry]]; ১৯ ডিসেম্বর ২০২৬) */
     'assistant_tools' => [
-        \App\Modules\Crm\Assistant\MyDayTool::class,
-        \App\Modules\Crm\Assistant\HotLeadsTool::class,
-        \App\Modules\Crm\Assistant\OpenTicketsTool::class,
-        \App\Modules\Crm\Assistant\SatisfactionTool::class,
+        MyDayTool::class,
+        HotLeadsTool::class,
+        OpenTicketsTool::class,
+        SatisfactionTool::class,
     ],
 
     'listeners' => [
         /* ⭐ লিড লেখা হলে স্কোর, আর নতুন লিডে নাম না থাকলে বণ্টনের নিয়মে মালিক (C2) */
-        \App\Modules\Sales\Events\LeadWritten::class => [\App\Modules\Crm\Listeners\ScoreAndPlaceTheLead::class, \App\Modules\Crm\Listeners\RunLeadWorkflows::class],
+        LeadWritten::class => [ScoreAndPlaceTheLead::class, RunLeadWorkflows::class],
         /* ⭐ প্রচারণার শেষ সই পড়লে অনুমোদিত, "না" হলে খসড়ায় ([[ApproveTheSignedCampaign]]) */
-        \App\Core\Events\ApprovalDecided::class => [\App\Modules\Crm\Listeners\ApproveTheSignedCampaign::class, \App\Modules\Crm\Listeners\EraseTheSignedPersonalData::class, \App\Modules\Crm\Listeners\PostTheSignedSocialPost::class],
+        ApprovalDecided::class => [ApproveTheSignedCampaign::class, EraseTheSignedPersonalData::class, PostTheSignedSocialPost::class],
     ],
 
     /* ⭐ অনুমোদনের ছক — Approval Centre-এর পর্দায় কাজটা দেখায়; কোম্পানি ছক না বসালে জমা দেওয়াই অনুমোদন ([[Campaigns::submit()]]) */
@@ -268,7 +303,7 @@ return [
      */
     'settings' => [
         ['key' => 'crm.fields.guard', 'label' => 'crm::fields.setting', 'type' => 'boolean', 'default' => false,
-            'group' => 'general', 'owned_by' => 'crm.fields', 'owned_where' => 'crm::fields.owned_where'],
+            'group' => 'general', 'owned_by' => 'crm.fields.index', 'owned_where' => 'crm::fields.owned_where'],
         ['key' => 'crm.call.recording', 'label' => 'crm::fields.recording', 'type' => 'boolean', 'default' => false,
             'group' => 'general', 'owned_by' => 'crm.activity', 'owned_where' => 'crm::fields.recording_where'],
         ['key' => 'crm.call.recording_days', 'label' => 'crm::fields.recording_days', 'type' => 'integer', 'default' => 90,
@@ -299,8 +334,8 @@ return [
     ],
 
     'audit_exempt' => [
-        \App\Modules\Crm\Models\SiteVisitor::class => 'a consenting website visitor — personal data; forget and the 180-day purge must truly erase, so no audit shadow',
-        \App\Modules\Crm\Models\SiteView::class => 'one page view of a visitor — append-only, never changes; personal data, erased for real',
+        SiteVisitor::class => 'a consenting website visitor — personal data; forget and the 180-day purge must truly erase, so no audit shadow',
+        SiteView::class => 'one page view of a visitor — append-only, never changes; personal data, erased for real',
     ],
 
     // ⭐ দোকান যাচাইয়ের নিজের নম্বর (DJ-…) — ঘোষিত থাকলে পুরনো কোম্পানিতেও সিরিজ নিজে বসে ([[NumberSeriesProvisioner::knows()]])
@@ -421,27 +456,27 @@ return [
 
     /* ⓘ অভিযোগের নম্বর যেকোনো তালিকা থেকে খোলে, আর কোম্পানি নিজের ঘর যোগ করতে পারে ([[CustomFieldService]]) */
     'drill_sources' => [
-        'crm_ticket' => \App\Modules\Crm\Models\Ticket::class,
+        'crm_ticket' => Ticket::class,
     ],
 
     'custom_fields' => ['crm_ticket'],
 
     /* ⭐ গ্রাহকের পাতায় চালু সেবা-চুক্তি আর খোলা অভিযোগ — গ্রাহক মডিউলের ফাইলে হাত না দিয়ে ([[CrmFacts]]) */
     'facts' => [
-        \App\Modules\Crm\Panels\CrmFacts::class,
+        CrmFacts::class,
     ],
 
     /* ⭐ লিডের পাতায় স্কোর আর একই লিড — বিক্রির পাতা CRM-এর নাম জানে না ([[CrmPanels]], [[PanelRegistry]]) */
     'panels' => [
-        \App\Modules\Crm\Panels\CrmPanels::class,
+        CrmPanels::class,
     ],
 
     'duplicates' => [
         ['model' => CustomerTier::class, 'name' => ['name_en', 'name_bn']],
         ['model' => Mark::class, 'name' => ['name_en', 'name_bn']],
-        ['model' => \App\Modules\Crm\Models\ScoreRule::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => ScoreRule::class, 'name' => ['name_en', 'name_bn']],
         // ⓘ কোম্পানির নিজের রেকর্ডের ধরন — একই নামে দুটো হলে মেনু আর রিপোর্টে কোনটা কোনটা বোঝা যেত না
-        ['model' => \App\Modules\Crm\Models\CustomObject::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => CustomObject::class, 'name' => ['name_en', 'name_bn']],
     ],
 
     /* ⓘ C3: প্রতি ১০ মিনিটে সময় পেরোনো টিকিট এক ধাপ উপরে, দেরির সিঁড়ি, আর অপেক্ষার টিকিট কারো হাতে

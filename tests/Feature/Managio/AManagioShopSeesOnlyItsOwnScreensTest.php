@@ -29,7 +29,11 @@ final class AManagioShopSeesOnlyItsOwnScreensTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const SWITCHES = ['purchase.full_process', 'inventory.full_process', 'pos.more_rewards'];
+    /**
+     * ⓘ purchase.part_factory — ক্রয়ের "মান যাচাই" সারি (inventory.qc.index ধার করা) এই চাবিতে চলে (২২ ডিসেম্বর); দোকানের ব্যবসার
+     *   ধরন বসালে BusinessKindSetup এটা বন্ধ করে, তাই দোকানের ছবিতে এটাও বন্ধ — কোম্পানির নিজের সুইচ, সংস্করণের লুকানো নয়।
+     */
+    private const SWITCHES = ['purchase.full_process', 'inventory.full_process', 'pos.more_rewards', 'purchase.part_factory'];
 
     private User $owner;
 

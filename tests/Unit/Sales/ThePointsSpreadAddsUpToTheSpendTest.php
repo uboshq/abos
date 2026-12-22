@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Sales;
 
+use App\Core\Contracts\CounterGiftCards;
+use App\Core\Services\NoCounterGiftCards;
 use App\Core\Services\NoSalesOffers;
 use App\Modules\Sales\Services\CounterOffers;
 use Eris\Generators;
 use Eris\TestTrait;
+use Illuminate\Container\Container;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -19,6 +22,22 @@ use PHPUnit\Framework\TestCase;
 final class ThePointsSpreadAddsUpToTheSpendTest extends TestCase
 {
     use TestTrait;
+
+    /**
+     * ⓘ spreadPoints() গিফট-কার্ডের সারি চেনে কন্টেইনার থেকে ([[CounterGiftCards]]) — এখানে Laravel চালু নেই, তাই Pos-বন্ধের
+     *   বাস্তবায়ন (কোনো সারিই কার্ড নয়): ভাগের অঙ্কটাই এই পরীক্ষার বিষয়, কার্ড নয়।
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Container::getInstance()->bind(CounterGiftCards::class, NoCounterGiftCards::class);
+    }
+
+    protected function tearDown(): void
+    {
+        Container::getInstance()->offsetUnset(CounterGiftCards::class);
+        parent::tearDown();
+    }
 
     public function test_the_hand_worked_three_way_split(): void
     {

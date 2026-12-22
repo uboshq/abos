@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Shell;
 
 use App\Core\Platform\BusinessKinds;
+use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\CreateMenu;
 use App\Models\Company;
@@ -63,9 +64,14 @@ final class ThePlusMenuFitsTheBusinessTest extends TestCase
         $html = $this->menu();
 
         $this->assertSame('depot', app(CreateMenu::class)->kind());
-        foreach (['sales.order.create', 'sales.challan.create', 'sales.invoice.create', 'sales.collection.create', 'purchase.order.create',
+        foreach (['sales.direct.create', 'sales.order.create', 'purchase.order.create',
             'purchase.receipt.create', 'customer.create', 'supplier.create', 'inventory.product.create'] as $route) {
             $this->assertStringContainsString('href="'.route($route).'"', $html, "⛔ the depot's + has no {$route}");
+        }
+        // ⓘ no blank challan, blank bill or old collection form (70e75d0f6): challans and bills are born from orders and direct
+        //   sales, money comes in on the receipt voucher
+        foreach (['sales.challan.create', 'sales.invoice.create', 'sales.collection.create'] as $route) {
+            $this->assertStringNotContainsString('href="'.route($route).'"', $html, "⛔ the depot's + reopened {$route}");
         }
         $this->assertStringNotContainsString('href="'.route('pos.purchase').'"', $html, '⛔ the purchase counter is a shop\'s');
         // ⓘ the + reopens no blank purchase bill or purchase payment page (19 Sep decision; config/create_menu.php, 8ce6bd650)
@@ -75,7 +81,7 @@ final class ThePlusMenuFitsTheBusinessTest extends TestCase
     public function test_a_shop_gets_only_the_shop_rows_and_the_hidden_pages_stay_open(): void
     {
         config(['abos.edition' => 'managio']);
-        app(\App\Core\Services\SettingsService::class)->set('sales.screen_pos', true);
+        app(SettingsService::class)->set('sales.screen_pos', true);
         $html = $this->menu();
 
         $this->assertSame('shop', app(CreateMenu::class)->kind());

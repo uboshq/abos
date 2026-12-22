@@ -9,10 +9,12 @@ use App\Core\Module\ModuleRegistry;
 use App\Core\Services\MenuSwitches;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\Tenancy;
 use App\Models\BranchModule;
 use App\Models\Company;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -122,7 +124,7 @@ final class RefuseSwitchedOffScreens
          * উপায় থাকত না।
          */
         // ⓘ এক শাখার কোম্পানি — নিজের কথায়: কেন নেই, আর কোথায় বাড়ানো যায়
-        if (\App\Core\Support\Tenancy::hides($name, $route->parameters())) {
+        if (Tenancy::hides($name, $route->parameters())) {
             abort(404, __('core.single_branch.closed'));
         }
 
@@ -185,14 +187,14 @@ final class RefuseSwitchedOffScreens
     public function refuses(string $name, array $params = []): bool
     {
         // ⭐ এক কোম্পানি + এক শাখা — শাখার পর্দা নেই ([[\App\Core\Support\Tenancy::hides()]]; মালিক, ২০ ডিসেম্বর ২০২৬)
-        if (\App\Core\Support\Tenancy::hides($name, $params)) {
+        if (Tenancy::hides($name, $params)) {
             return true;
         }
 
         $module = $this->moduleFor($name, $params);
 
         // ⭐ ধার দেওয়া দরজা চালু মডিউলের মেনুতে থাকলে খোলা — মডিউল একে অপরের উপর নির্ভর নয় (মালিক, ২২ ডিসেম্বর ২০২৬, সিদ্ধান্ত ৩)
-        if ($module !== null && $this->switchedOffInThisBranch($module) && ! $this->lentByAModuleThatIsOn($module, $name)) {
+        if ($module !== null && $this->switchedOffInThisBranch($module) && ! $this->lentByAModuleThatIsOn($module, $name, true)) {
             return true;
         }
 
@@ -216,8 +218,13 @@ final class RefuseSwitchedOffScreens
      * ⭐ এখন দরজা খোলে শুধু সেই রুটে, যেটা চালু আর লাইসেন্স-পাওয়া কোনো মডিউলের মেনুতে অতিথি সারি হিসেবে আছে।
      * সেই মডিউলের বাকি পর্দা বন্ধই থাকে। অনুমতি আগের মতোই রুটের নিজের চাবিতে, এখানে কিছু ঢিলা হয় না।
      * ⓘ ধার-নেওয়া মডিউলটা নিজে কোম্পানির সুইচে বা এই শাখায় বন্ধ থাকলে ধারও বন্ধ।
+     *
+     * ⭐ $byASwitch — ঘর-মালিক কোম্পানির বা শাখার সুইচে বন্ধ (লাইসেন্সে নয়): তখন কেবল যে ধার-সারি `opens` ঘোষণা করেছে
+     *   সে-ই দরজা খোলা রাখে, মেনুর একই নিয়মে ([[MenuSwitches]]: `'from'` + `'opens'`, d66a4a7fa)। ⛔ আগে `opens` ছাড়া
+     *   ধার-সারির রুটও খুলত — Retail-এর "সরাসরি ক্রয়" (purchase.bill.index, শুধু Managio-তে দেখায়) ক্রয় বন্ধেও ক্রয়ের
+     *   বিলের তালিকা খুলে রাখত, অথচ মেনু সারিটা লুকাত (nL1: ARowBorrowedFromAnotherModuleObeysItsOwnerTest)।
      */
-    private function lentByAModuleThatIsOn(string $host, string $route): bool
+    private function lentByAModuleThatIsOn(string $host, string $route, bool $byASwitch = false): bool
     {
         $licence = app(LicensedModules::class);
         $switchedOff = BranchModule::switchedOffIn(CompanyContext::branchId());
@@ -230,12 +237,12 @@ final class RefuseSwitchedOffScreens
 
             foreach ($borrower->menu as $rows) {
                 foreach ($rows as $row) {
-                    if (($row['from'] ?? null) !== $host) {
+                    if (($row['from'] ?? null) !== $host || ($byASwitch && ! isset($row['opens']))) {
                         continue;
                     }
 
                     // ⓘ সারির নিজের রুট, নয়তো সারি যে ভেতরের পাতাগুলো খোলে বলে ঘোষণা করেছে (`opens`, ModuleDefinition যাচাই করে)
-                    if (($row['route'] ?? null) === $route || \Illuminate\Support\Str::is((array) ($row['opens'] ?? []), $route)) {
+                    if (($row['route'] ?? null) === $route || Str::is((array) ($row['opens'] ?? []), $route)) {
                         return true;
                     }
                 }
@@ -390,7 +397,7 @@ final class RefuseSwitchedOffScreens
                 && ! $this->settings->get($module->code.'.enabled', true)
                 && ! $this->hostedByAModuleThatIsOn($module->code, $scoped)
                 // ⭐ ধার দেওয়া দরজা (`'from'` + `opens`) চালু মডিউলের মেনুতে — মডিউল একে অপরের উপর নির্ভর নয় (মালিক, ২২ ডিসেম্বর ২০২৬, সিদ্ধান্ত ৩)
-                && ! $this->lentByAModuleThatIsOn($module->code, $name)) {
+                && ! $this->lentByAModuleThatIsOn($module->code, $name, true)) {
                 return $module->code.'.enabled';
             }
         }

@@ -699,7 +699,12 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //   Counted on the Mac with this test's own rule at int 9086cbe00: 780. ⛔ debt as before — only down from here.
     // ⭐ 780 → 797, 22 Dec 2026 (Abos CO): Service's list PAPERS (17 rows - printed papers and single-record pages beside its lists) was a
     //   list nobody had counted; counted on the Mac with this test's rule at int 8c… (this commit's parent). ⛔ only down from here.
-    private const CEILING = 797;
+    // ⭐ 797 → 799, 23 Dec 2026 (Abos CO's OK): 797 গোনায় দুটো তালিকা বাদ পড়েছিল, নতুন ছাড় নয় — both rows are `branch.start_all`
+    //   (the owner's 22 Dec "start in all branches" choice): EveryNewPaperFormCarriesItsBranchTest::EXCLUDED +1 came in with the
+    //   748 → 771 step (99a3c3ee1, true total 772) and EveryRouteIsGuardedTest::ANY_SIGNED_IN_USER +1 with the 771 → 780 step
+    //   (4dbcc859c, true total 782). Measured with this test's own reflection rule at every ceiling commit: 736, 738, 771→772,
+    //   780→782, 797→799; df4bdacf4 and int 70e75d0f6 both 799. ⛔ only down from here.
+    private const CEILING = 799;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────
