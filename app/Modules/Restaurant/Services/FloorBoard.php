@@ -46,11 +46,16 @@ final class FloorBoard
         return $states;
     }
 
-    /** @return array<int, RestOrder> টেবিল id => খোলা বা বিলে-তোলা অর্ডার */
+    /**
+     * @return array<int, RestOrder> টেবিল id => খোলা বা বিলে-তোলা অর্ডার
+     *
+     * ⛔ একই টেবিলে ভাগ করা বিল থাকলে টেবিলের ঘরে মূল অর্ডারটাই — keyBy শেষেরটা রাখে, তাই ভাগগুলো আগে, মূলটা শেষে সাজানো।
+     *   আগে নতুন id-র ভাগটা ঘরে বসত আর মূল অর্ডার "আলগা" তালিকায় সরে যেত (nL2, ২৩ ডিসেম্বর ২০২৬)।
+     */
     public function liveOrders(int $branchId): array
     {
         return RestOrder::query()->with(['lines', 'waiter'])->where('branch_id', $branchId)->whereNotNull('table_id')
-            ->whereIn('status', RestOrder::LIVE)->get()->keyBy('table_id')->all();
+            ->whereIn('status', RestOrder::LIVE)->orderByRaw('split_of_id IS NULL')->orderBy('id')->get()->keyBy('table_id')->all();
     }
 
     /**

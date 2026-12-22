@@ -144,8 +144,10 @@ final class TheBillListShowsTheSuppliersOwnNumberTest extends TestCase
         $this->bill('2');
 
         // ⓘ প্রথম অনুরোধ ঠান্ডা — অনুমতি, সেটিং, মেনু প্রথমবার পড়ে; তুলনা কেবল গরম অনুরোধে
+        // ⓘ দুইবার — বীজ-একবার পথে প্রথম গরম অনুরোধেও ভূমিকা আর অনুমতির তালিকা (roles, role_has_permissions) আবার পড়ত (nL2: ৫৫ বনাম ৫২)
         $this->get(route('purchase.bill.index'))->assertOk();
-        $few =$this->queriesFor(route('purchase.bill.index'));
+        $this->get(route('purchase.bill.index'))->assertOk();
+        $few = $this->queriesFor(route('purchase.bill.index'));
         $fewQueries = $this->lastQueries;
 
         foreach (['3', '4', '5', '6'] as $no) {
