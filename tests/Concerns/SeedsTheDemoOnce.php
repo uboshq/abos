@@ -7,6 +7,7 @@ namespace Tests\Concerns;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DemoSeeder;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Foundation\Testing\DatabaseTransactionsManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
@@ -257,6 +258,8 @@ trait SeedsTheDemoOnce
 
         $this->app->forgetInstance('db.transactions');
 
+        $this->spreadTheNextIds($db, $copy);
+
         self::$markQuery = 'SELECT CONCAT_WS(\',\', '.implode(', ', array_map(
             fn ($t) => "(SELECT COUNT(*) FROM `{$t}`)", $tables)).') AS m';
         self::$seededMarks = $this->seededMarks($name);
@@ -265,6 +268,29 @@ trait SeedsTheDemoOnce
 
         // ⓘ পরীক্ষাটা নতুন সংযোগে শুরু করে — বীজের সময়ের অবস্থা বয়ে না নিয়ে
         DB::purge($name);
+    }
+
+    /**
+     * ⭐ প্রতিটা টেবিলের পরের id আলাদা উঁচু সংখ্যা থেকে (Tab3-র প্রস্তাব ক, CO-র "হ্যাঁ", ২২ ডিসেম্বর ২০২৬) — পরীক্ষায় নতুন সারির
+     *   id "1" বা অন্য টেবিলের id-র সমান ধরে নেওয়ার ভুল তখন চুপচাপ পাস করে না: k-তম টেবিল শুরু করে (k+1) × ১০ লাখ থেকে।
+     * ⓘ কেবল `ABOS_TEST_ID_GAP=1` হলে — নইলে পুরনো পথের সাথে ফল মেলানো (নতুন পথ যাচাই) আর এক থাকে না। বীজের পরে, কমিটের পরে:
+     *   ডেমোর নিজের id আগের মতোই, শুধু পরীক্ষায় বানানো সারি উঁচু id পায়; রোলব্যাক InnoDB-তে id ফেরায় না, তাই সারা প্রক্রিয়ায় আলাদা থাকে।
+     * ⛔ কেবল int/bigint — tinyint/smallint/mediumint-এ এত বড় সংখ্যা ধরে না।
+     */
+    private function spreadTheNextIds(ConnectionInterface $db, string $copy): void
+    {
+        if (getenv('ABOS_TEST_ID_GAP') !== '1') {
+            return;
+        }
+
+        $tables = array_map(fn ($r) => (string) $r->TABLE_NAME, $db->select(
+            "SELECT TABLE_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND EXTRA LIKE '%auto_increment%' AND DATA_TYPE IN ('int', 'bigint') ORDER BY TABLE_NAME",
+            [$copy]
+        ));
+
+        foreach ($tables as $k => $t) {
+            $db->unprepared("ALTER TABLE `{$copy}`.`{$t}` AUTO_INCREMENT = ".(($k + 1) * 1000000));
+        }
     }
 
     private function seededMarks(string $name): string
