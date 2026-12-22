@@ -66,7 +66,7 @@ final class BomChanges
 
             foreach ($from->steps as $step) {
                 BomStep::query()->create(['bom_id' => $copy->id, 'work_center_id' => $step->work_center_id, 'name' => $step->name,
-                    'minutes' => $step->minutes, 'setup_minutes' => $step->setup_minutes, 'sort' => $step->sort]);
+                    'minutes' => $step->minutes, 'setup_minutes' => $step->setup_minutes, 'sort' => $step->sort, 'qc_spec_id' => $step->qc_spec_id]);
             }
 
             return BomChange::query()->create([

@@ -19,7 +19,7 @@ class BomStep extends Model
 
     protected $table = 'prd_bom_steps';
 
-    protected $fillable = ['bom_id', 'work_center_id', 'name', 'minutes', 'setup_minutes', 'sort'];
+    protected $fillable = ['bom_id', 'work_center_id', 'name', 'minutes', 'setup_minutes', 'sort', 'qc_spec_id'];
 
     protected function casts(): array
     {
@@ -35,6 +35,12 @@ class BomStep extends Model
     public function bom(): BelongsTo
     {
         return $this->belongsTo(Bom::class, 'bom_id');
+    }
+
+    /** @return BelongsTo<QcSpec, $this> ⭐ পরিদর্শন-বিন্দু — এই ধাপে এই ছক ধরে মাপা হয় ([[InProcessChecks]]) */
+    public function qcSpec(): BelongsTo
+    {
+        return $this->belongsTo(QcSpec::class, 'qc_spec_id');
     }
 
     /** @return BelongsTo<WorkCenter, $this> */

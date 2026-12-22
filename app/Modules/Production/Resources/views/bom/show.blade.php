@@ -101,7 +101,9 @@
                     @foreach ($bom->steps as $step)
                         <div role="row" class="contents">
                             <div role="cell">{{ $step->workCenter?->code }} · {{ $step->workCenter?->name() }}</div>
-                            <div role="cell">{{ $step->name }}</div>
+                            <div role="cell">{{ $step->name }}
+                                @if ($step->qcSpec)<span class="ms-1 rounded-(--radius-field) bg-(--color-badge-info-bg) px-1 text-2xs text-(--color-badge-info-ink)" data-qc-point>{{ __('production::field.qc_point') }}: {{ $step->qcSpec->code }}</span>@endif
+                            </div>
                             <div role="cell" class="num text-end">{{ $qty($step->minutes) }}</div>
                             <div role="cell" class="num text-end">{{ $qty($step->setup_minutes) }}</div>
                         </div>

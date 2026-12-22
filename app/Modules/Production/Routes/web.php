@@ -44,6 +44,16 @@ Route::middleware('auth')->prefix('production')->group(function () {
         Route::post('/{bom}/toggle', [BomController::class, 'toggle'])->whereNumber('bom')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('toggle');
     });
 
+    // ⭐ মাপকাঠির ছক (প্রক্রিয়ার মাঝে পরিদর্শন) — দেখা `production.view`, সাজানো BOM-এর চাবিতে
+    Route::prefix('qc-specs')->name('qcspec.')->group(function () {
+        Route::get('/', [\App\Modules\Production\Http\Controllers\QcSpecController::class, 'index'])->middleware('can:production.view')->name('index');
+        Route::get('/create', [\App\Modules\Production\Http\Controllers\QcSpecController::class, 'create'])->middleware('can:production.bom.manage')->name('create');
+        Route::post('/', [\App\Modules\Production\Http\Controllers\QcSpecController::class, 'store'])->middleware(['can:production.bom.manage', 'throttle:60,1,production-qcspec'])->name('store');
+        Route::get('/{spec}/edit', [\App\Modules\Production\Http\Controllers\QcSpecController::class, 'edit'])->whereNumber('spec')->middleware('can:production.bom.manage')->name('edit');
+        Route::put('/{spec}', [\App\Modules\Production\Http\Controllers\QcSpecController::class, 'update'])->whereNumber('spec')->middleware(['can:production.bom.manage', 'throttle:60,1,production-qcspec'])->name('update');
+        Route::post('/{spec}/toggle', [\App\Modules\Production\Http\Controllers\QcSpecController::class, 'toggle'])->whereNumber('spec')->middleware(['can:production.bom.manage', 'throttle:30,1,production-qcspec'])->name('toggle');
+    });
+
     // ⭐ কাজের জায়গা (ধাপ ৪) — দেখা `production.view`, সাজানো BOM-এর চাবিতে (ধাপ আর হার একই লোক বসান)
     Route::prefix('work-centers')->name('workcenter.')->group(function () {
         Route::get('/', [WorkCenterController::class, 'index'])->middleware('can:production.view')->name('index');
@@ -85,6 +95,7 @@ Route::middleware('auth')->prefix('production')->group(function () {
             Route::post('/{order}/release', [ProductionOrderController::class, 'release'])->whereNumber('order')->name('release');
             Route::post('/{order}/issue', [ProductionOrderController::class, 'issue'])->whereNumber('order')->name('issue');
             Route::post('/{order}/time', [ProductionOrderController::class, 'time'])->whereNumber('order')->name('time');
+            Route::post('/{order}/check', [ProductionOrderController::class, 'check'])->whereNumber('order')->name('check');
             Route::post('/{order}/job-out', [ProductionOrderController::class, 'jobOut'])->whereNumber('order')->name('jobout');
             Route::post('/{order}/job/{job}/back', [ProductionOrderController::class, 'jobBack'])->whereNumber(['order', 'job'])->name('jobback');
             Route::post('/{order}/receive', [ProductionOrderController::class, 'receive'])->whereNumber('order')->name('receive');

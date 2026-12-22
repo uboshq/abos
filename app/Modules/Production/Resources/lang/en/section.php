@@ -23,4 +23,6 @@ return [
     'co_products' => 'Co-products and by-products',
     'bom_changes' => 'Change orders (ECO)',
     'cost_materials' => 'Materials, level by level',
+    'inprocess' => 'In-process inspection',
+    'qc_lines' => 'What is measured',
 ];

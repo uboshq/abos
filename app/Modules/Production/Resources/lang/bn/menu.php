@@ -15,4 +15,5 @@ return [
     'schedule' => 'সময়সূচি (Gantt)',
     'cost_rollup' => 'আগাম খরচ',
     'cost_whatif' => 'দাম বদলালে কী হয়',
+    'qc_specs' => 'মাপকাঠির ছক',
 ];

@@ -61,6 +61,7 @@ return [
         'master' => [
             ['label' => 'production::menu.boms', 'icon' => 'book', 'route' => 'production.bom.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.work_centers', 'icon' => 'settings', 'route' => 'production.workcenter.index', 'permission' => 'production.view'],
+            ['label' => 'production::menu.qc_specs', 'icon' => 'check', 'route' => 'production.qcspec.index', 'permission' => 'production.view'],
             // ⓘ টাকার পাতা — মেনুতে খরচ দেখার চাবিতে; রুট দুটো চাবিই চায়
             ['label' => 'production::menu.cost_whatif', 'icon' => 'swap', 'route' => 'production.cost.whatif', 'permission' => 'inventory.cost.view'],
         ],
@@ -106,6 +107,7 @@ return [
     'doc_types' => [
         'PRD' => 'production::doc.order',
         'ECO' => 'production::doc.bom_change',
+        'IPQ' => 'production::doc.inprocess_check',
     ],
 
     'reports' => [

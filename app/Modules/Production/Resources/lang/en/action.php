@@ -32,4 +32,6 @@ return [
     'eco_submit' => 'Submit / apply',
     'eco_cancel' => 'Cancel the change',
     'whatif_run' => 'Work it out',
+    'new_qc_spec' => 'New inspection spec',
+    'record_check' => 'Record inspection',
 ];

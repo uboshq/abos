@@ -232,6 +232,12 @@ final class ProductionOrders
     {
         $this->assertStatus($order, [ProductionOrder::IN_PROGRESS]);
 
+        // ⛔ পরিদর্শন-বিন্দুর শেষ পরিদর্শন নেই বা ফেল — নষ্ট হতে পারে এমন মাল মজুদে নয় ([[InProcessChecks::holds()]])
+        $held = app(InProcessChecks::class)->holds($order);
+        if ($held !== []) {
+            throw ValidationException::withMessages(['qty' => __('production::message.qc_held', ['steps' => implode(', ', $held)])]);
+        }
+
         if (bccomp($qty, '0', 4) <= 0) {
             throw ValidationException::withMessages(['qty' => __('production::message.qty_positive')]);
         }

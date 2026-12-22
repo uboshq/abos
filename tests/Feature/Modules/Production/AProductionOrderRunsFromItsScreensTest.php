@@ -220,6 +220,10 @@ final class AProductionOrderRunsFromItsScreensTest extends TestCase
             'production.bom.eco_submit' => 'production.bom.manage', 'production.bom.eco_cancel' => 'production.bom.manage',
             'production.capacity.schedule' => 'production.view',
             'production.bom.cost' => 'production.view', 'production.cost.whatif' => 'production.view',
+            'production.order.check' => 'production.order.manage',
+            'production.qcspec.index' => 'production.view', 'production.qcspec.create' => 'production.bom.manage',
+            'production.qcspec.store' => 'production.bom.manage', 'production.qcspec.edit' => 'production.bom.manage',
+            'production.qcspec.update' => 'production.bom.manage', 'production.qcspec.toggle' => 'production.bom.manage',
             'production.capacity.index' => 'production.view', 'production.capacity.estimate' => 'production.view',
             'production.capacity.close' => 'production.bom.manage', 'production.capacity.reopen' => 'production.bom.manage',
         ];
