@@ -12,10 +12,15 @@ use App\Models\SmsOutbox;
 use App\Modules\Commerce\Models\BuyerAddress;
 use App\Modules\Commerce\Models\BuyerCode;
 use App\Modules\Commerce\Models\Storefront;
+use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Services\BuyerLogins;
+use App\Modules\Commerce\Support\ShopPriceLists;
 use App\Modules\Commerce\Support\StorefrontStatus;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\MasterData\Models\PriceList;
+use App\Modules\Sales\Models\PriceListItem;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\HasBranchCustomers;
@@ -47,9 +52,14 @@ final class AWebBuyerLogsInWithACodeAndSeesOnlyTheirOwnTest extends TestCase
         CompanyContext::set($company->id, $branch->id);
         app(SettingsService::class)->set('commerce.enabled', true);
 
-        $list = PriceList::query()->create(['code' => 'TWEBL', 'name_en' => 'Web', 'is_active' => true]);
+        $list = ShopPriceLists::webOnly(PriceList::query()->create(['code' => 'TWEBL', 'name_en' => 'Web', 'is_active' => true]));
         $this->shop = Storefront::query()->create(['code' => 'WEBL', 'name_en' => 'Web Login', 'branch_id' => $branch->id, 'price_list_id' => $list->id,
-            'status' => StorefrontStatus::LIVE, 'default_locale' => 'en', 'currency' => 'BDT']);
+            'status' => StorefrontStatus::LIVE, 'default_locale' => 'en', 'currency' => 'BDT', 'show_sold_out' => true]);
+        // ⓘ the checkout part (name, phone, address) shows only when something is on the shelf — one tea, so the prefill has a form to sit in
+        $this->shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => Warehouse::query()->where('code', 'WH-MMS')->value('id')]);
+        $tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();
+        PriceListItem::query()->create(['price_list_id' => $list->id, 'product_id' => $tea->id, 'price' => '50', 'valid_from' => now()->subDay()->toDateString()]);
+        StorefrontProduct::query()->create(['storefront_id' => $this->shop->id, 'product_id' => $tea->id, 'published' => true]);
 
         [$this->buyer, $this->other] = $this->branchCustomers((int) $branch->id, 2);
         $this->buyer->forceFill(['phone' => '01719000001'])->save();

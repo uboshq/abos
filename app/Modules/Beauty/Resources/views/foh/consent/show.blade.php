@@ -18,7 +18,7 @@
             <li class="flex justify-between gap-2 py-2"><span>{{ __('beauty::foh.consent.photo_consent') }}</span><b>{{ $consent->photo_consent ? __('beauty::foh.consent.yes') : __('beauty::foh.consent.no') }}</b></li>
         </ul>
         @if ($consent->signature)
-            <img src="{{ $consent->signature }}" alt="{{ __('beauty::foh.consent.sign_here') }}" class="mt-3 h-24 w-auto rounded-(--radius-field) border border-(--color-border) bg-white">
+            <img src="{{ $consent->signature }}" alt="{{ __('beauty::foh.consent.sign_here') }}" class="mt-3 max-h-24 w-auto rounded-(--radius-field) border border-(--color-border) bg-white">
         @endif
     </section>
 </x-layouts.app>

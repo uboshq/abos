@@ -23,7 +23,8 @@
     @endif
     <link rel="canonical" href="{{ route('commerce.storefront.product', [$shop->public_id, $page->slug]) }}">
     <script type="application/ld+json" @nonce>{!! json_encode(array_filter([
-        '@context' => 'https://schema.org',
+        // ⛔ জোড়া লেখা — একটানা লিখলে Blade-এর নিজের context নির্দেশ (Laravel 12) ধরে PHP বানাত, JSON-LD ভাঙত (rt22b)
+        '@'.'context' => 'https://schema.org',
         '@type' => 'Product',
         'name' => $page->title_en,
         'sku' => $line['product']->code,

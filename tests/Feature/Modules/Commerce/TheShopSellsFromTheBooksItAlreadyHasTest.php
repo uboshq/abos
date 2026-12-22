@@ -120,7 +120,8 @@ final class TheShopSellsFromTheBooksItAlreadyHasTest extends TestCase
         $this->assertFalse($shop->noindex);
         $this->assertSame('shop.example.test', $shop->domains()->value('host'));
 
-        $desk->close($shop);
+        // ⓘ close() তালা দিয়ে নতুন পড়া সারি বদলায় আর সেটাই ফেরায় (sv23) — পুরনো বস্তু পুরনোই থাকে, তাই ফেরতটা (rt22b)
+        $shop = $desk->close($shop);
         $this->assertTrue($shop->noindex, 'বন্ধ দোকান গুগলে রয়ে গেল');
         $this->assertRefused(fn () => $desk->addDomain($this->draftShop('SF-2'), 'shop.example.test'), 'একই ঠিকানা দুই দোকানে বসল');
     }

@@ -53,9 +53,10 @@ final class ABusinessSeesItsOwnCatalogTest extends TestCase
         $tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();
         $other = Product::query()->create(['code' => 'CAT-2', 'name_en' => 'Catalog Other', 'name_bn' => 'Catalog Other', 'unit_id' => $tea->unit_id, 'is_active' => true]);
         $hiddenFromShop = Product::query()->create(['code' => 'CAT-3', 'name_en' => 'Not In Shop', 'name_bn' => 'Not In Shop', 'unit_id' => $tea->unit_id, 'is_active' => true]);
-        $shelfList = PriceList::query()->create(['code' => 'TWEBCAT', 'name_en' => 'Web', 'is_active' => true]);
-        $tradeList = PriceList::query()->create(['code' => 'TTRADECAT', 'name_en' => 'Trade', 'is_active' => true]);
-        $ownList = PriceList::query()->create(['code' => 'TOWNCAT', 'name_en' => 'Own', 'is_active' => true]);
+        // ⓘ web-only lists — the shop form refuses a general list, which would reprice the counter ([[ShopPriceLists]], CO 22 Dec 2026)
+        $shelfList = \App\Modules\Commerce\Support\ShopPriceLists::webOnly(PriceList::query()->create(['code' => 'TWEBCAT', 'name_en' => 'Web', 'is_active' => true]));
+        $tradeList = \App\Modules\Commerce\Support\ShopPriceLists::webOnly(PriceList::query()->create(['code' => 'TTRADECAT', 'name_en' => 'Trade', 'is_active' => true]));
+        $ownList = \App\Modules\Commerce\Support\ShopPriceLists::webOnly(PriceList::query()->create(['code' => 'TOWNCAT', 'name_en' => 'Own', 'is_active' => true]));
         $day = now()->subDay()->toDateString();
         foreach ([[$shelfList, $tea, '170'], [$tradeList, $tea, '150'], [$ownList, $tea, '140'], [$shelfList, $other, '90'], [$tradeList, $other, '80']] as [$list, $p, $price]) {
             PriceListItem::query()->create(['price_list_id' => $list->id, 'product_id' => $p->id, 'price' => $price, 'valid_from' => $day]);

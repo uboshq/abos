@@ -1,7 +1,7 @@
 {{--
     ⭐ বিউটির গ্রাহক — কোম্পানি-জোড়া এক প্রোফাইলের তালিকা ([[CustomerController::index()]])।
     ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026: "ফিল্টারের বারটাও দেও নাই") — ছাঁকনি ([[GuestListFilters]]), খোঁজা, সাজানো,
-      কলাম, দৃশ্য; সারির ⋮ মেনু ([[BeautyRowMenus]])। ⓘ আগে খালি <table> ছিল।
+      কলাম, দৃশ্য; সারির ⋮ মেনু ([[BeautyRowMenus]])। ⓘ আগে খালি HTML টেবিল ছিল।
 --}}
 @php
     use App\Modules\Beauty\Support\Lists\BeautyRowMenus;

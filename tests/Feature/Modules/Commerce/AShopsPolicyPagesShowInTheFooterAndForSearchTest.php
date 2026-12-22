@@ -45,7 +45,7 @@ final class AShopsPolicyPagesShowInTheFooterAndForSearchTest extends TestCase
 
         $html = (string) $this->get(route('commerce.storefront.show', $shop->public_id))->assertOk()
             ->assertSee(route('commerce.storefront.page', [$shop->public_id, 'returns']), false)->getContent();
-        $this->assertSame(1, preg_match('#<script type="application/ld\+json" data-shop-ld>(.*?)</script>#s', $html, $m));
+        $this->assertSame(1, preg_match('#<script type="application/ld\+json" data-shop-ld[^>]*>(.*?)</script>#s', $html, $m));
         $ld = json_decode($m[1], true, 512, JSON_THROW_ON_ERROR);
 
         $this->assertSame('OnlineStore', $ld['@type']);
@@ -58,7 +58,7 @@ final class AShopsPolicyPagesShowInTheFooterAndForSearchTest extends TestCase
 
         // ⓘ অন্য দোকানে কেবল তার নিজের পাতা
         $html2 = (string) $this->get(route('commerce.storefront.show', $other->public_id))->assertOk()->getContent();
-        preg_match('#data-shop-ld>(.*?)</script>#s', $html2, $m2);
+        preg_match('#data-shop-ld[^>]*>(.*?)</script>#s', $html2, $m2);
         $this->assertSame(['Other Shop Terms'], array_column(json_decode($m2[1], true)['subjectOf'], 'name'));
     }
 }

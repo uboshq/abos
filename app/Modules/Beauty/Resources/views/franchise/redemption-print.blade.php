@@ -10,7 +10,7 @@
 </head>
 <body class="bg-(--color-surface-card) text-(--color-ink)" data-redemption-paper>
     <main class="mx-auto max-w-3xl p-6 text-sm">
-        <h1 class="text-lg font-semibold">{{ __('beauty::franchise.xr.statement') }} {{ $statement }}</h1>
+        <h1 data-page-title class="text-lg font-semibold">{{ __('beauty::franchise.xr.statement') }} {{ $statement }}</h1>
         <p class="text-xs text-(--color-ink-muted)">{{ __('beauty::franchise.xr.f.period') }}: {{ $period }} · {{ __('beauty::franchise.xr.printed_at', ['at' => now()->format('d/m/Y H:i')]) }}</p>
         <div class="my-4 grid grid-cols-2 gap-6">
             <p><span class="text-xs text-(--color-ink-muted)">{{ __('beauty::franchise.xr.from') }}</span><br><span class="font-medium">{{ $company?->name_bn ?: $company?->name_en }}</span></p>

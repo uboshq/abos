@@ -11,7 +11,7 @@
 </head>
 <body class="min-h-screen bg-(--color-surface-app) text-(--color-ink)" data-beauty-consent-fill>
     <main class="mx-auto max-w-md p-6">
-        <h1 class="mb-1 text-xl font-semibold">{{ $consent->form?->name }}</h1>
+        <h1 data-page-title class="mb-1 text-xl font-semibold">{{ $consent->form?->name }}</h1>
         @if ($consent->isSigned())
             <p class="mt-4 text-lg" data-consent-done>{{ __('beauty::foh.consent.done') }}</p>
         @else

@@ -80,6 +80,7 @@ class EveryScreenObeysTheThemeTest extends TestCase
         'app/Modules/Commerce/Resources/views/order/gift-receipt.blade.php' => 'উপহারের রসিদ — ছাপার কাগজ, Service print/-এর একই কারণ',
         'app/Modules/Commerce/Resources/views/order/packing-slips.blade.php' => 'প্যাকিং স্লিপ — ছাপার কাগজ, একই কারণ',
         'app/Modules/Commerce/Resources/views/order/pick-list-print.blade.php' => 'তোলার তালিকা — ছাপার কাগজ, একই কারণ',
+        'app/Modules/Beauty/Resources/views/print/' => 'বিউটির রসিদ — রোল আর A5/A4 কাগজ, নিজের <style>-এ ছাপার ছাঁচ, থিম নয়; Service print/-এর একই কারণ (rt22b, ২২ ডিসেম্বর ২০২৬)',
         'app/Modules/Pos/Resources/views/mushak-63.blade.php' => 'মূসক-৬.৩ — NBR-এর ছক, ছাপার কাগজ; একই কারণ',
         'resources/views/components/dashboard/hero-listing.blade.php' => 'ড্যাশবোর্ডের গাঢ় হিরো কার্ডে সাদা লেখার ছোট তালিকা — ui-grid-এর হালকা ডোরা-সারি আর মাথার পটি ওখানে লেখা ঢেকে দিত',
     ];

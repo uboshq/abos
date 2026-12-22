@@ -41,6 +41,9 @@ final class ARepairDoorShutsEveryOpenPageWithoutAnOpenCompanyTest extends TestCa
             fn (Route $r) => in_array(OpensTheRepairDoor::class, $r->gatherMiddleware(), true)));
         $this->assertGreaterThanOrEqual(13, count($routes), 'the repair shop\'s open pages sit behind OpensTheRepairDoor');
 
+        // ⓘ ~40 calls from one IP — the door, not the rate limit, is under test here (rt22b: 429 before the door answered)
+        $this->withoutMiddleware([\Illuminate\Routing\Middleware\ThrottleRequests::class, \Illuminate\Routing\Middleware\ThrottleRequestsWithRedis::class]);
+
         $code = strtolower((string) $this->company->code);
         $this->get(route('service.book.form', $code))->assertOk();
 

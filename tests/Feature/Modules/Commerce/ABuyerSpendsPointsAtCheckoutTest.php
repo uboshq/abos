@@ -42,6 +42,9 @@ final class ABuyerSpendsPointsAtCheckoutTest extends TestCase
         CompanyContext::set($company->id, $branch->id);
         $settings = app(SettingsService::class);
         $settings->set('commerce.enabled', true);
+        // ⓘ নতুন ক্রেতার শুরুর বাকি-সীমা — ক্যাশ অন ডেলিভারি সীমায় মাপা হয় (নিয়ম ক, মালিক ১৭ ডিসেম্বর ২০২৬), শূন্য মানে শূন্য (১ অক্টোবর),
+        //    নতুন ক্রেতা সীমা পান কেবল দোকানের সেটিং থেকে (CO, ২০ ডিসেম্বর; ডিফল্ট ০) — এই পরীক্ষা সীমা নিয়ে নয়, তাই যথেষ্ট সীমা
+        app(SettingsService::class)->set('commerce.new_buyer_credit_limit', '100000');
         $settings->set('sales.reserve_on_order', false);
         $settings->set('promotion.loyalty_point_value', '1');
         $settings->set('promotion.points_max_bill_percent', '50');
@@ -73,6 +76,8 @@ final class ABuyerSpendsPointsAtCheckoutTest extends TestCase
 
         // ⛔ ব্যালান্সের বেশি, আর বিলের ৫০%-এর বেশি (340 টাকার বিলে 200 পয়েন্ট = 200 টাকা) — ফেরে
         $send(['points' => '500'])->assertSessionHasErrors('points');
+        // ⓘ the 4th checkout from one phone inside a minute meets commerce-checkout's 3/min limit — a 429 has no session errors, so the refusal under test never ran (com2)
+        $this->travel(61)->seconds();
         $send(['points' => '200'])->assertSessionHasErrors('points');
         $this->assertSame(1, OnlineOrder::query()->count());
 

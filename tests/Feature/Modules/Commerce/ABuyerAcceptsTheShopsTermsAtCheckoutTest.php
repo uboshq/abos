@@ -45,7 +45,8 @@ final class ABuyerAcceptsTheShopsTermsAtCheckoutTest extends TestCase
         app(SettingsService::class)->set('sales.reserve_on_order', false);
 
         $tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();
-        $list = PriceList::query()->create(['code' => 'TWEBTC', 'name_en' => 'Web', 'is_active' => true]);
+        // ⓘ web-only lists — the shop form refuses a general list, which would reprice the counter ([[ShopPriceLists]], CO 22 Dec 2026)
+        $list = \App\Modules\Commerce\Support\ShopPriceLists::webOnly(PriceList::query()->create(['code' => 'TWEBTC', 'name_en' => 'Web', 'is_active' => true]));
         PriceListItem::query()->create(['price_list_id' => $list->id, 'product_id' => $tea->id, 'price' => '170', 'valid_from' => now()->subDay()->toDateString()]);
         $shop = Storefront::query()->create(['code' => 'WEBTC', 'name_en' => 'Web Terms', 'branch_id' => $branch->id, 'price_list_id' => $list->id,
             'status' => StorefrontStatus::LIVE, 'default_locale' => 'en', 'currency' => 'BDT']);

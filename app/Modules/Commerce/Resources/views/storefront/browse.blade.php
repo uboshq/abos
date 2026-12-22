@@ -34,7 +34,7 @@
     </form>
 
     <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h1 class="mb-3 text-base font-semibold">{{ __('commerce::browse.title') }}</h1>
+        <h1 data-page-title class="mb-3 text-base font-semibold">{{ __('commerce::browse.title') }}</h1>
         @if ($lines->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::browse.none') }}</p>
         @else

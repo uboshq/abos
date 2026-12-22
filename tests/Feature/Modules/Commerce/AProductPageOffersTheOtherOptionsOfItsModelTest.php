@@ -68,7 +68,7 @@ final class AProductPageOffersTheOtherOptionsOfItsModelTest extends TestCase
         $bluePhoto = (int) app(\App\Modules\Commerce\Services\ListingPhotos::class)->of((int) $blue->id)->firstOrFail()->id;
         auth()->logout();
 
-        $options = __('commerce::checkout.options');
+        $options = __('commerce::checkout.options', [], 'en'); // ⓘ the shop is 'en' and speaks its own language
         $bluePage = route('commerce.storefront.product', [$shop->public_id, 'phone-x1-blue']);
 
         $this->get(route('commerce.storefront.product', [$shop->public_id, 'phone-x1-red']))->assertOk()

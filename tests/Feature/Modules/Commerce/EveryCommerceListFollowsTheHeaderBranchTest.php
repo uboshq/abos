@@ -45,10 +45,13 @@ final class EveryCommerceListFollowsTheHeaderBranchTest extends TestCase
         'OrderBulkController' => 'inViewedBranch()',
         'OrderHoldController' => 'inViewedBranch()',
         'OrderEditController' => 'inViewedBranch()',
+        // ⓘ পরে আসা দুই তালিকা — দুটোই দোকান ধরে শাখা মানে (rt22b-তে কোড পড়ে দেখা)
+        'AbandonedCartController' => 'Storefront::viewedIds()',
+        'FreeDeliveryController' => 'Storefront::viewedIds()',
     ];
 
-    /** ⓘ শাখা নয়, কোম্পানির সেটিং */
-    private const COMPANY_WIDE = ['CourierController', 'GatewayController'];
+    /** ⓘ শাখা নয়, কোম্পানির সেটিং; পণ্যের ছবি পণ্যের নিজের — পণ্য কোম্পানি-জোড়া, শাখার নয় (ListingPhotoController, rt22b) */
+    private const COMPANY_WIDE = ['CourierController', 'GatewayController', 'ListingPhotoController'];
 
     public function test_every_commerce_list_asks_for_the_viewed_branch(): void
     {

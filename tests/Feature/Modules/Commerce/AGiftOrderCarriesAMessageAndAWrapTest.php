@@ -60,7 +60,8 @@ final class AGiftOrderCarriesAMessageAndAWrapTest extends TestCase
         $warehouse = Warehouse::query()->where('code', 'WH-MMS')->firstOrFail();
         $this->tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();
         $this->wrap = Product::query()->where('name_en', 'Cosmos Biscuit 40gm')->firstOrFail();
-        $list = PriceList::query()->create(['code' => 'TWEBT7', 'name_en' => 'Web', 'is_active' => true]);
+        // ⓘ web-only lists — the shop form refuses a general list, which would reprice the counter ([[ShopPriceLists]], CO 22 Dec 2026)
+        $list = \App\Modules\Commerce\Support\ShopPriceLists::webOnly(PriceList::query()->create(['code' => 'TWEBT7', 'name_en' => 'Web', 'is_active' => true]));
         PriceListItem::query()->create(['price_list_id' => $list->id, 'product_id' => $this->tea->id, 'price' => '170', 'valid_from' => now()->subDay()->toDateString()]);
         PriceListItem::query()->create(['price_list_id' => $list->id, 'product_id' => $this->wrap->id, 'price' => '30', 'valid_from' => now()->subDay()->toDateString()]);
         $this->shop = Storefront::query()->create(['code' => 'WEBT7', 'name_en' => 'Web Page', 'branch_id' => $branch->id, 'price_list_id' => $list->id,

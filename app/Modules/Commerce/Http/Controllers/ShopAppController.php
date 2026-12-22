@@ -30,14 +30,19 @@ final class ShopAppController extends Controller
     {
         $shop = $this->shop($request);
         $base = '/store/'.$shop->public_id;
-        $name = $shop->name();
+        /*
+         * ⛔ ফোনের অ্যাপের নাম দোকানের নিজের ভাষায় — ব্রাউজার manifest আনে ক্রেতার বেছে নেওয়া ভাষা ছাড়াই, তাই অ্যাপের চলতি ভাষায়
+         *    ইংরেজি দোকানও বাংলা নামে বসত (rt22b)। অর্ডারের SMS, ফিড আর দামের খবরের মতোই `default_locale` ([[OrderTexts]])।
+         */
+        $locale = $shop->default_locale === 'bn' ? 'bn' : 'en';
+        $name = $locale === 'bn' && filled($shop->name_bn) ? (string) $shop->name_bn : (string) $shop->name_en;
 
         return response()->json([
             'id' => $base,
             'name' => $name,
             'short_name' => mb_substr($name, 0, 12),
-            'description' => __('commerce::pwa.description', ['shop' => $name]),
-            'lang' => app()->getLocale(),
+            'description' => __('commerce::pwa.description', ['shop' => $name], $locale),
+            'lang' => $locale,
             'start_url' => $base.'?src=pwa',
             'scope' => $base,
             'display' => 'standalone',
@@ -49,8 +54,8 @@ final class ShopAppController extends Controller
                 ['src' => $base.'/icon.svg?maskable=1', 'sizes' => 'any', 'type' => 'image/svg+xml', 'purpose' => 'maskable'],
             ],
             'shortcuts' => [
-                ['name' => __('commerce::pwa.browse'), 'url' => $base.'/browse?src=pwa'],
-                ['name' => __('commerce::account.my_account'), 'url' => $base.'/login?src=pwa'],
+                ['name' => __('commerce::pwa.browse', [], $locale), 'url' => $base.'/browse?src=pwa'],
+                ['name' => __('commerce::account.my_account', [], $locale), 'url' => $base.'/login?src=pwa'],
             ],
         ], 200, ['Content-Type' => 'application/manifest+json', 'Cache-Control' => 'public, max-age=3600']);
     }

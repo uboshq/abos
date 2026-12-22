@@ -102,15 +102,24 @@ final class Experiments
         });
     }
 
+    /**
+     * ⛔ [[start()]]-এর মতো তালা দিয়ে নতুন পড়া সারিতে — আগে হাতের বস্তুর অবস্থা দেখত: পুরনো বস্তুতে "চলছে না" বলত, আর দুজন একসাথে
+     *    থামালে দুবার লিখত (rt22b: AnABTestShowsOneVersion…)।
+     */
     public function stop(Experiment $experiment): Experiment
     {
-        if ($experiment->status !== Experiment::RUNNING) {
-            throw ValidationException::withMessages(['status' => __('commerce::experiment.refuse.not_running')]);
-        }
+        return DB::transaction(function () use ($experiment): Experiment {
+            $fresh = Experiment::query()->lockForUpdate()->findOrFail($experiment->id);
 
-        $experiment->update(['status' => Experiment::STOPPED, 'stopped_at' => now()]);
+            if ($fresh->status !== Experiment::RUNNING) {
+                throw ValidationException::withMessages(['status' => __('commerce::experiment.refuse.not_running')]);
+            }
 
-        return $experiment;
+            $fresh->update(['status' => Experiment::STOPPED, 'stopped_at' => now()]);
+            $experiment->setRawAttributes($fresh->getAttributes(), true);
+
+            return $fresh;
+        });
     }
 
     /**

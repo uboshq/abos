@@ -175,6 +175,9 @@ final class FreeDeliveryStartsOnlyAfterItsRuleIsSignedTest extends TestCase
      */
     public function test_a_rule_proposed_on_the_screen_is_saved_and_audited(): void
     {
+        // ⓘ সইয়ের ধাপ — ধাপ ছাড়া নিয়ম ফেরে (fail-closed, abos-64 ১৮ ডিসেম্বর, 416f51b26); এই পরীক্ষা কোড আর খাতার, তাই অন্য পরীক্ষাগুলোর একই ধাপ (rt22b)
+        $flow = ApprovalFlow::create(['module' => 'commerce', 'action' => 'free_delivery', 'threshold_amount' => null]);
+        ApprovalFlowStep::create(['approval_flow_id' => $flow->id, 'level' => 1, 'approver_type' => ApprovalFlowStep::BY_USER, 'approver_id' => $this->signer->id]);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         $this->post(route('commerce.free_delivery.store'), ['storefront_id' => $this->shop->id, 'min_goods' => '400'])
             ->assertSessionHasNoErrors()->assertRedirect();

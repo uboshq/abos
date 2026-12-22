@@ -157,7 +157,9 @@ final class OnlineOrders
 
         // ⭐ D7 — এলাকা কোনো খোলা হাবের হলে সেই হাবের গুদাম আগে; মাল না থাকলে আগের মতো অন্য গুদাম, তখন হাব নয়
         $hub = $fulfilment === Fulfilment::DELIVERY ? app(QuickCommerce::class)->hubFor($shop, $data['ship_area'] ?? null) : null;
-        $warehouse = $this->pickWarehouse($shop, $products->all(), $lines, $hub?->warehouse_id);
+        // ⛔ গ্যাপ ৬৫ — প্রি/ব্যাক-অর্ডার মজুদ পেরিয়ে যায় (মাল ধরে না, আসবে পরে): গুদাম বাছায় মজুদ দেখা নয় — আগে এখানেই আটকাত
+        //    "কোনো গুদামে সব মাল নেই" (ef2d5df87-এ পরীক্ষা চলেনি; rt22b)
+        $warehouse = $this->pickWarehouse($shop, $products->all(), $lines, $hub?->warehouse_id, needsStock: ! $isAdvance);
         $hub = $hub !== null && (int) $hub->warehouse_id === (int) $warehouse->id ? $hub : null;
 
         // ⭐ D4 — হোম ডেলিভারিতে এলাকার জোনের চার্জ; ⓘ বিলে প্রথম বিলে একবার ([[OnlineOrderFreight]]), বাকিতে যোগ ([[OnlinePayments::due()]])
@@ -384,12 +386,17 @@ final class OnlineOrders
      * @param  array<int, Product>  $products
      * @param  array<int, string>  $lines
      */
-    public function pickWarehouse(Storefront $shop, array $products, array $lines, ?int $first = null): Warehouse
+    public function pickWarehouse(Storefront $shop, array $products, array $lines, ?int $first = null, bool $needsStock = true): Warehouse
     {
         $ids = $shop->warehouses()->orderBy('id')->pluck('warehouse_id')->all();
         // ⭐ D7 — হাবের গুদাম আগে (দোকানের গুদামের তালিকায় থাকলে তবেই)
         $warehouses = Warehouse::query()->whereIn('id', $ids)->orderBy('id')->get()
             ->sortBy(fn (Warehouse $w) => $first !== null && (int) $w->id === $first ? 0 : 1, SORT_REGULAR)->values();
+
+        // ⓘ আগাম অর্ডার — একই ক্রমে প্রথম গুদাম (হাব আগে), মজুদ দেখা ছাড়া
+        if (! $needsStock && $warehouses->isNotEmpty()) {
+            return $warehouses->first();
+        }
 
         foreach ($warehouses as $warehouse) {
             $fits = true;

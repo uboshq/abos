@@ -69,14 +69,17 @@ final class AnOnlineOrderIsBilledAtTheShopsOwnPriceTest extends TestCase
         $settings->set(PricingRule::BELOW, true);
         $settings->set(PricingRule::ABOVE, false);
         $settings->set(PricingRule::TOLERANCE, '0');
-        $settings->flush();
         Customer::query()->update(['credit_limit' => '1000000000']);
 
         $this->warehouse = Warehouse::query()->where('code', 'WH-MMS')->firstOrFail();
         $this->tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();
         $this->assertSame(1, bccomp((string) $this->tea->sale_price, self::SHOP_RATE, 4), 'দৃশ্যটাই ভুল — দোকানের দর পণ্যের দামের নিচে নয়');
 
-        $list = PriceList::query()->create(['code' => 'TWEBP', 'name_en' => 'Web', 'is_active' => true]);
+        // ⓘ the shop's own list — tied to a party type no ordinary customer has. A list with no customer, type or area is a GENERAL list
+        //   ([[SalesPrice::listsFor()]], 5 Oct 2026), so it priced every counter order at the shop's rate and the "plain order" refusal never came;
+        //   the shop reads its list by id ([[ShopShelf]]), so the online side is unchanged
+        $webOnly = \App\Modules\MasterData\Models\PartyType::query()->create(['code' => 'TWEBONLY', 'name_en' => 'Web only', 'name_bn' => 'শুধু ওয়েব', 'applies_to' => 'customer']);
+        $list = PriceList::query()->create(['code' => 'TWEBP', 'name_en' => 'Web', 'is_active' => true, 'party_type_id' => $webOnly->id]);
         PriceListItem::query()->create(['price_list_id' => $list->id, 'product_id' => $this->tea->id, 'price' => self::SHOP_RATE, 'valid_from' => now()->subDay()->toDateString()]);
         $this->shop = Storefront::query()->create(['code' => 'WEBP', 'name_en' => 'Web Price', 'branch_id' => $branch->id, 'price_list_id' => $list->id,
             'status' => StorefrontStatus::LIVE, 'default_locale' => 'bn', 'currency' => 'BDT']);
@@ -126,7 +129,6 @@ final class AnOnlineOrderIsBilledAtTheShopsOwnPriceTest extends TestCase
 
         $online = $this->onlineOrder()->salesOrder()->firstOrFail()->lines()->firstOrFail();
         app(SettingsService::class)->set('commerce.enabled', false);
-        app(SettingsService::class)->flush();
         $this->assertNull(app(OrderLinePricedElsewhere::class)->agreedRate((int) $online->id), 'কমার্স বন্ধ, তবু দর জানাল');
     }
 

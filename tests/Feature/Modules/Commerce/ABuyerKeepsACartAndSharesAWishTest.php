@@ -81,7 +81,8 @@ final class ABuyerKeepsACartAndSharesAWishTest extends TestCase
         $this->post(route('commerce.saved.store', $this->shop->public_id), ['cart_name' => 'Monthly', 'qty' => [$this->tea->id => '2', $outside->id => '5']])
             ->assertRedirect(route('commerce.account.show', $this->shop->public_id))->assertSessionHasNoErrors();
         $cart = SavedCart::query()->sole();
-        $this->assertSame([['product_id' => $this->tea->id, 'qty' => '2']], $cart->lines, '⛔ দোকানে প্রকাশিত নয় এমন পণ্য কার্টে বসে না');
+        // ⓘ assertEquals — a MySQL JSON column hands keys back in its own order (qty before product_id); the values are what count
+        $this->assertEquals([['product_id' => $this->tea->id, 'qty' => '2']], $cart->lines, '⛔ দোকানে প্রকাশিত নয় এমন পণ্য কার্টে বসে না');
 
         // ⓘ একই নাম (বড়-ছোট হাত যাই হোক) = সেই কার্টই বদলায়
         $this->post(route('commerce.saved.store', $this->shop->public_id), ['cart_name' => 'monthly', 'qty' => [$this->tea->id => '3.50']])->assertSessionHasNoErrors();

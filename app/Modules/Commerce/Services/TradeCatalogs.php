@@ -61,6 +61,8 @@ final class TradeCatalogs
         if ($priceListId !== null && ! PriceList::query()->whereKey($priceListId)->where('is_active', true)->exists()) {
             throw ValidationException::withMessages(['price_list_id' => __('commerce::trade_catalog.refuse.no_list')]);
         }
+        // ⛔ a catalog's list never reprices the counter either — a GENERAL list is refused ([[ShopPriceLists]])
+        \App\Modules\Commerce\Support\ShopPriceLists::assertNotGeneral($priceListId, 'price_list_id');
 
         $wanted = array_values(array_unique(array_filter(array_map('trim', preg_split('/[\s,;]+/', $codes) ?: []), fn ($c) => $c !== '')));
 

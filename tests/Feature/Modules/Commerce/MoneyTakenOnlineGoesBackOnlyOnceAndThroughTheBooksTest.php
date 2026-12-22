@@ -131,10 +131,16 @@ final class MoneyTakenOnlineGoesBackOnlyOnceAndThroughTheBooksTest extends TestC
         [, $payment] = $this->paid('nagad');
 
         $this->post(route('commerce.payment.refund', $payment), ['amount' => '10', 'reason' => 'late'])->assertSessionHasErrors('refund_ref');
-        $this->assertSame(0, OnlineRefund::query()->count());
+        /*
+         * ⓘ "কিছুই লেখা নয়" মানে খাতায় কিছু নয়, টাকা বেরোয় না — ফেরত গেটওয়েতে যাওয়ার আগে "পাঠানো হচ্ছে" সারিতে জায়গা ধরে
+         *   (CO-র টাকা-২ রিভিউ ৪: একসাথে দুটো ফেরত দুবার যায় না), নম্বর না থাকলে সারিটা REJECTED হয়ে চিহ্ন হিসেবে থাকে (rt22b)
+         */
+        $this->assertSame(0, OnlineRefund::query()->where('status', '!=', OnlineRefund::REJECTED)->count());
+        $this->assertSame(0, OnlineRefund::query()->whereNotNull('voucher_id')->count());
+        $this->assertSame(0, bccomp('0', (string) $payment->fresh()?->refunded_amount, 4));
 
         $this->post(route('commerce.payment.refund', $payment), ['amount' => '10', 'reason' => 'late', 'refund_ref' => 'NGR-55'])->assertSessionHasNoErrors();
-        $refund = OnlineRefund::query()->firstOrFail();
+        $refund = OnlineRefund::query()->where('status', '!=', OnlineRefund::REJECTED)->sole();
         $this->assertFalse($refund->by_gateway);
         $this->assertSame('NGR-55', $refund->ref);
         $this->assertNotNull($refund->voucher_id);
@@ -167,8 +173,9 @@ final class MoneyTakenOnlineGoesBackOnlyOnceAndThroughTheBooksTest extends TestC
             'report' => "trxID,amount\nG-bkash,{$amount}\nSTRANGER,5.00",
         ])->assertOk()->assertSee(__('commerce::payment.matched', ['n' => 1]))->assertSee(__('commerce::payment.gateway_only', ['n' => 1]));
 
+        // ⓘ ব্যাংক/বিকাশে টাকা গেলে লেনদেন নম্বর লাগে (হিসাবের নিয়ম, অক্টোবর ২০২৬; ফর্মে bank_reference) — আগে পরীক্ষা পাঠাত না (rt22b)
         $this->post(route('commerce.payment.submit'), [
-            'payment_method_id' => $this->method->id, 'receipts' => [$payment->receipt_voucher_id], 'fee' => '1.50', 'bank_date' => today()->toDateString(),
+            'payment_method_id' => $this->method->id, 'receipts' => [$payment->receipt_voucher_id], 'fee' => '1.50', 'bank_date' => today()->toDateString(), 'bank_reference' => 'GWSET1501',
         ])->assertSessionHasNoErrors()->assertRedirect(route('commerce.payment.index'));
 
         $doc = CardSettlement::query()->with('lines')->firstOrFail();

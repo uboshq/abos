@@ -27,6 +27,7 @@ use Tests\TestCase;
  */
 final class CashOnDeliveryStopsAtTheShopsCeilingTest extends TestCase
 {
+    use \Tests\Concerns\HasABankLeaf;
     use RefreshDatabase;
 
     public function test_cod_above_the_ceiling_is_refused_and_prepaid_still_goes(): void
@@ -49,6 +50,10 @@ final class CashOnDeliveryStopsAtTheShopsCeilingTest extends TestCase
             'status' => StorefrontStatus::LIVE, 'default_locale' => 'en', 'currency' => 'BDT']);
         $shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => Warehouse::query()->where('code', 'WH-MMS')->value('id')]);
         StorefrontProduct::query()->create(['storefront_id' => $shop->id, 'product_id' => $tea->id, 'published' => true]);
+        // ⓘ আগাম টাকার ঘর দেখায় কেবল চালু গেটওয়ে থাকলে (0c8969e0e, ১৭ ডিসেম্বর ২০২৬) — এই পরীক্ষা আগের, গেটওয়ে বসাত না (rt22b)
+        $method = \App\Modules\MasterData\Models\PaymentMethod::query()->create(['code' => 'WEBPCM', 'name_en' => 'Web card', 'kind' => 'card', 'account_id' => $this->aBankLeaf()->id, 'is_active' => true]);
+        \App\Modules\Commerce\Models\PaymentGateway::query()->create(['gateway' => 'sslcommerz', 'payment_method_id' => $method->id,
+            'credentials' => ['store_id' => 's', 'store_password' => 'p'], 'sandbox' => true, 'is_active' => true]);
         DeliveryZone::query()->create(['name' => 'Mymensingh city', 'areas' => 'Mymensingh', 'charge' => '60', 'days' => 2, 'is_active' => true]);
 
         $buy = fn (string $phone, string $qty, string $mode) => $this->post(route('commerce.storefront.checkout', $shop->public_id), ['name' => 'COD Buyer',

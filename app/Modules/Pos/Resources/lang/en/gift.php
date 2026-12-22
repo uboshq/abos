@@ -18,6 +18,7 @@ return [
     'sell' => 'Sell a gift card',
     'amount' => 'Amount (৳)',
     'paid_into' => 'Paid into',
+    'reference' => 'Transaction no. (needed for a bank or MFS account)',
     'expires_on' => 'Expires (optional)',
     'note' => 'Note',
     'sell_btn' => 'Issue card',

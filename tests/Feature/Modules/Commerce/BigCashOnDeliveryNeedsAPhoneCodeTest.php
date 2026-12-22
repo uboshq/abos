@@ -46,6 +46,9 @@ final class BigCashOnDeliveryNeedsAPhoneCodeTest extends TestCase
         $branch = Branch::query()->where('company_id', $company->id)->where('code', 'MMS')->firstOrFail();
         CompanyContext::set($company->id, $branch->id);
         app(SettingsService::class)->set('commerce.enabled', true);
+        // ⓘ নতুন ক্রেতার শুরুর বাকি-সীমা — ক্যাশ অন ডেলিভারি সীমায় মাপা হয় (নিয়ম ক, মালিক ১৭ ডিসেম্বর ২০২৬), শূন্য মানে শূন্য (১ অক্টোবর),
+        //    নতুন ক্রেতা সীমা পান কেবল দোকানের সেটিং থেকে (CO, ২০ ডিসেম্বর; ডিফল্ট ০) — এই পরীক্ষা সীমা নিয়ে নয়, তাই যথেষ্ট সীমা
+        app(SettingsService::class)->set('commerce.new_buyer_credit_limit', '100000');
         app(SettingsService::class)->set('sales.reserve_on_order', false);
 
         $tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();
@@ -76,6 +79,8 @@ final class BigCashOnDeliveryNeedsAPhoneCodeTest extends TestCase
         $this->assertSame(2, OnlineOrder::query()->count());
 
         // ⓘ একই কোড আবার নয়
+        // ⓘ the 4th checkout from one phone inside a minute meets commerce-checkout's 3/min limit — a 429 has no session errors, so the refusal under test never ran (com2)
+        $this->travel(61)->seconds();
         $send('01719610002', '2', ['phone_code' => $m[1]])->assertSessionHasErrors('phone_code');
         $this->assertSame(2, OnlineOrder::query()->count());
 

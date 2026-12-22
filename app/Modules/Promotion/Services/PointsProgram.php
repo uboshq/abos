@@ -174,7 +174,9 @@ final class PointsProgram
             ->orderBy('id')->get(['id', 'birth_date'])
             ->each(function (Customer $c) use ($days, $points, $at, &$given): void {
                 if ($c->birth_date !== null && in_array($c->birth_date->format('m-d'), $days, true)) {
-                    $this->ledger->bonus((int) $c->id, $points, self::BIRTHDAY_SOURCE, (int) $at->year, __('promotion::points.note.birthday')) !== null && $given++;
+                    // ⓘ bonus() hands back the year's entry when it was already given — count only the ones written now
+                    $entry = $this->ledger->bonus((int) $c->id, $points, self::BIRTHDAY_SOURCE, (int) $at->year, __('promotion::points.note.birthday'));
+                    $entry?->wasRecentlyCreated === true && $given++;
                 }
             });
 

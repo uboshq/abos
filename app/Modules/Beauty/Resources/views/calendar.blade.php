@@ -3,7 +3,7 @@
     ⓘ রঙের সঙ্গে লেখাও থাকে (অবস্থার নাম কার্ডে) — রং না দেখলেও বোঝা যায় (WCAG 1.4.1)।
 --}}
 @php
-    $tone = ['requested' => 'pending', 'confirmed' => 'info', 'arrived' => 'success', 'in_service' => 'success', 'completed' => 'draft',
+    $tone = ['requested' => 'pending', 'confirmed' => 'success', 'arrived' => 'success', 'in_service' => 'success', 'completed' => 'draft',
         'partly_done' => 'pending', 'no_show' => 'danger', 'cancelled' => 'danger', 'rescheduled' => 'draft'];
 @endphp
 <x-layouts.app :menu="$menu">

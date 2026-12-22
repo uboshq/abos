@@ -122,7 +122,7 @@
 
             <div class="mt-3 flex flex-wrap items-end gap-4">
                 @if ($plan->image_path)
-                    <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($plan->image_path) }}" alt="{{ $plan->name_en }}" class="h-20 w-20 rounded-(--radius-field) object-cover" data-plan-image>
+                    <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($plan->image_path) }}" alt="{{ $plan->name_en }}" class="size-20 rounded-(--radius-field) object-cover" data-plan-image>
                     <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm">
                         <input type="checkbox" name="remove_image" value="1" class="size-4"> {{ __('beauty::plan.field.remove_image') }}
                     </label>

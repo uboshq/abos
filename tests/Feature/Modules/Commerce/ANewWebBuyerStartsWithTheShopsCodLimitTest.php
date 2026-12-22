@@ -35,6 +35,7 @@ use Tests\TestCase;
  */
 final class ANewWebBuyerStartsWithTheShopsCodLimitTest extends TestCase
 {
+    use \Tests\Concerns\HasBranchCustomers;
     use RefreshDatabase;
 
     private Storefront $shop;
@@ -55,7 +56,6 @@ final class ANewWebBuyerStartsWithTheShopsCodLimitTest extends TestCase
         $settings = app(SettingsService::class);
         $settings->set('commerce.enabled', true);
         $settings->set('commerce.online_credit_rule', 'always');
-        $settings->flush();
 
         $this->warehouse = Warehouse::query()->where('code', 'WH-MMS')->firstOrFail();
         $this->tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();
@@ -77,7 +77,9 @@ final class ANewWebBuyerStartsWithTheShopsCodLimitTest extends TestCase
 
     public function test_the_setting_gives_a_new_buyer_the_starting_limit_and_an_old_buyer_keeps_theirs(): void
     {
-        $old = Customer::query()->whereNotNull('phone')->orderBy('id')->firstOrFail();
+        // ⓘ পুরনো ক্রেতা দোকানের শাখারই — ক্রেতা খোঁজা হয় কেবল দোকানের শাখায় (মালিক, ১২ ডিসেম্বর ২০২৬: প্রতি শাখায় আলাদা গ্রাহক,
+        //    [[WebBuyers::known()]]); অন্য শাখার গ্রাহক নিলে নতুন গ্রাহক বানত আর তার ৫০০০ এর সঙ্গে মেলানো হত (rt22b)
+        $old = $this->branchCustomers((int) $this->shop->branch_id, 1)[0];
         $before = (string) $old->credit_limit;
         $this->limit('5000');
 
@@ -124,7 +126,6 @@ final class ANewWebBuyerStartsWithTheShopsCodLimitTest extends TestCase
 
         $this->limit('0');
         app(SettingsService::class)->set('commerce.online_credit_rule', 'never');
-        app(SettingsService::class)->flush();
         $this->assertFalse($readiness->newBuyersCannotOrder(), 'নিয়ম "কখনো না" — COD সীমায় মাপা হয় না');
     }
 
@@ -132,7 +133,6 @@ final class ANewWebBuyerStartsWithTheShopsCodLimitTest extends TestCase
     {
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         app(SettingsService::class)->set('commerce.online_credit_rule', 'never');
-        app(SettingsService::class)->flush();
         Customer::query()->update(['credit_limit' => '1000000000']);
 
         $orders = app(OnlineOrders::class);
@@ -168,6 +168,5 @@ final class ANewWebBuyerStartsWithTheShopsCodLimitTest extends TestCase
     private function limit(string $value): void
     {
         app(SettingsService::class)->set('commerce.new_buyer_credit_limit', $value);
-        app(SettingsService::class)->flush();
     }
 }

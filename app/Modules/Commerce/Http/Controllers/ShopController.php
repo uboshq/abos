@@ -16,6 +16,7 @@ use App\Modules\Commerce\Models\Cart;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Services\Storefronts;
 use App\Modules\Commerce\Services\TimeSlots;
+use App\Modules\Commerce\Support\ShopPriceLists;
 use App\Modules\Commerce\Support\StorefrontStatus;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\MasterData\Models\Currency;
@@ -341,6 +342,10 @@ final class ShopController implements HasMiddleware
             'pickup_lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:pickup_lat'],
             'gift_wrap_product_id' => ['nullable', 'integer', Rule::exists('commerce_storefront_products', 'product_id')->where('company_id', CompanyContext::id())->where('storefront_id', $shop?->id ?? 0)->where('published', true)],
         ]);
+
+        // ⛔ a shop's list never reprices the counter — a GENERAL list is refused (CO, 22 Dec 2026; [[ShopPriceLists]])
+        ShopPriceLists::assertNotGeneral(isset($data['price_list_id']) ? (int) $data['price_list_id'] : null, 'price_list_id');
+        ShopPriceLists::assertNotGeneral(isset($data['trade_price_list_id']) ? (int) $data['trade_price_list_id'] : null, 'trade_price_list_id');
 
         $robots = \App\Modules\Commerce\Support\ShopRobots::clean((string) ($data['robots_txt'] ?? ''));
         $data['robots_txt'] = $robots === '' ? null : $robots;

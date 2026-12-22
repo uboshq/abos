@@ -192,8 +192,9 @@ final class ACourierParcelPaysOnlyWhenTheCourierSaysItArrivedTest extends TestCa
         $this->assertSame(ShipmentStatus::DELIVERED, $shipment->fresh()?->status);
 
         // ⭐ কুরিয়ারের পরিশোধ — কাউন্টারের কার্ডের একই settlement কাগজ, চার্জ fee
+        // ⓘ ব্যাংক/বিকাশে টাকা গেলে লেনদেন নম্বর লাগে (হিসাবের নিয়ম, অক্টোবর ২০২৬; ফর্মে bank_reference) — আগে পরীক্ষা পাঠাত না (rt22b)
         $this->post(route('commerce.payment.submit'), [
-            'payment_method_id' => $this->method->id, 'receipts' => [$voucher->id], 'fee' => '60', 'bank_date' => today()->toDateString(),
+            'payment_method_id' => $this->method->id, 'receipts' => [$voucher->id], 'fee' => '60', 'bank_date' => today()->toDateString(), 'bank_reference' => 'CRSET7001',
         ])->assertSessionHasNoErrors();
         $doc = CardSettlement::query()->with('lines')->firstOrFail();
         $this->assertSame((int) $voucher->id, (int) $doc->lines->first()?->receipt_id);

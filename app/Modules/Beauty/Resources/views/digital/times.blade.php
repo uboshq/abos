@@ -6,7 +6,7 @@
 @section('page')
     @php($query = ['s' => array_map(fn ($s) => $s->public_id, $services), 'pro' => $women ? 'women' : $pro?->public_id, 'g' => array_map(fn ($g) => ['n' => $g['name'], 's' => $g['service']->public_id], $guests), 'gm' => $together ? 'together' : 'after'])
     <section data-boxed class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
-        <h1 class="text-base font-semibold">{{ $branch->name() }}</h1>
+        <h1 data-page-title class="text-base font-semibold">{{ $branch->name() }}</h1>
         <ul class="space-y-1">
             @foreach ($services as $s)
                 <li class="flex justify-between gap-3"><span>{{ app()->getLocale() === 'bn' && filled($s->name_bn) ? $s->name_bn : $s->name_en }}</span><span class="tabular-nums">{{ $profile->currency }} {{ \App\Core\Support\Money::format($prices[(int) $s->id] ?? '0', 2) }}</span></li>

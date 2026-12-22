@@ -21,7 +21,7 @@
             : ($step && $step['rows'] !== [] ? __('beauty::foh.kiosk.pick_title') : __('beauty::foh.kiosk.title'));
     @endphp
     <main class="mx-auto max-w-lg p-6">
-        <h1 @class(['mb-3 font-semibold', 'text-center text-xl' => $result, 'text-xl' => ! $result && $step && $step['rows'] !== [], 'text-2xl' => ! $result && ! ($step && $step['rows'] !== [])])>{{ $heading }}</h1>
+        <h1 data-page-title @class(['mb-3 font-semibold', 'text-center text-xl' => $result, 'text-xl' => ! $result && $step && $step['rows'] !== [], 'text-2xl' => ! $result && ! ($step && $step['rows'] !== [])])>{{ $heading }}</h1>
         @if ($result)
             <section data-kiosk-result="{{ $result['kind'] }}" class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-6 text-center" role="status">
                 @if ($result['kind'] === 'ticket')

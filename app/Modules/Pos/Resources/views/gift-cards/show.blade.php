@@ -95,6 +95,7 @@
                                     @endforeach
                                 </select>
                             </label>
+                            <label class="{{ $label }}">{{ __('pos::gift.reference') }}<input name="instrument_no" maxlength="60" value="" autocomplete="off" class="{{ $field }}"></label>
                         </div>
                         <x-ui.button type="submit" tone="primary" icon="plus">{{ __('pos::gift.page.reload_btn') }}</x-ui.button>
                     </form>
@@ -159,6 +160,7 @@
                                         @endforeach
                                     </select>
                                 </label>
+                                <label class="{{ $label }}">{{ __('pos::gift.reference') }}<input name="instrument_no" maxlength="60" value="" autocomplete="off" class="{{ $field }}"></label>
                             @endif
                         </div>
                         <x-ui.button type="submit" tone="danger">{{ __('pos::gift.page.close_btn') }}</x-ui.button>

@@ -141,6 +141,12 @@ final class ABuyerCanBuyACappedProductOnlySoManyTimesTest extends TestCase
 
     private function checkout(string $phone, string $qty): TestResponse
     {
+        /*
+         * ⓘ চেকআউটের গতির সীমা ফোনপ্রতি ৩/মিনিট (commerce-checkout) — একই ফোনের চতুর্থ চেষ্টা 429 পেত, সেশনে ভুল নেই বলে "ঠিক আছে"
+         *   মনে হত অথচ অর্ডার বসত না (rt22b: 3≠4)। মানুষ এক সেকেন্ডে চারবার কেনে না — প্রতিবার ২১ সেকেন্ড পরে; সীমা নিজে বহাল।
+         */
+        $this->travel(21)->seconds();
+
         return $this->post(route('commerce.storefront.checkout', $this->shop->public_id), [
             'name' => 'Cap Buyer', 'phone' => $phone, 'fulfilment' => 'pickup', 'pay_mode' => 'cod', 'qty' => [$this->tea->id => $qty],
         ]);

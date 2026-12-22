@@ -75,8 +75,21 @@ final class TradeCatalogController extends Controller implements HasMiddleware
             throw ValidationException::withMessages(['customer_code' => __('commerce::trade_catalog.refuse.not_trade')]);
         }
 
-        $catalog = $this->catalogs->save($shop, $customer, isset($data['price_list_id']) ? (int) $data['price_list_id'] : null,
-            $request->boolean('only_listed'), (string) ($data['codes'] ?? ''), $request->user()?->id);
+        try {
+            $catalog = $this->catalogs->save($shop, $customer, isset($data['price_list_id']) ? (int) $data['price_list_id'] : null,
+                $request->boolean('only_listed'), (string) ($data['codes'] ?? ''), $request->user()?->id);
+        } catch (ValidationException $e) {
+            // ⓘ সেবা গ্রাহকের ভুল বলে customer_id-তে; ফর্মের ঘর customer_code — সেখানেই দেখানো, নাহলে ঘরের পাশে কিছু আসত না (rt22b)
+            $errors = $e->errors();
+            if (isset($errors['customer_id'])) {
+                $errors['customer_code'] = $errors['customer_id'];
+                unset($errors['customer_id']);
+
+                throw ValidationException::withMessages($errors);
+            }
+
+            throw $e;
+        }
 
         return redirect()->route('commerce.trade_catalog.index', ['edit' => $catalog->id])->with('saved', __('commerce::trade_catalog.saved'));
     }

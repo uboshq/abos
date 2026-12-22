@@ -5,7 +5,7 @@
 
 @section('page')
     <section data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
-        <h1 class="text-base font-semibold">{{ __('beauty::portal.new_time') }}</h1>
+        <h1 data-page-title class="text-base font-semibold">{{ __('beauty::portal.new_time') }}</h1>
         <p class="text-(--color-ink-muted)">{{ __('beauty::portal.now_at', ['when' => \Carbon\CarbonImmutable::parse((string) $appointment->getRawOriginal('starts_at'), 'UTC')->setTimezone($tz)->translatedFormat('D d M H:i')]) }} · {{ collect($lines[$appointment->id] ?? [])->map(fn ($l) => $names[$l->service_id]?->name_en)->filter()->implode(', ') }}</p>
         <nav class="flex flex-wrap gap-2" aria-label="{{ __('beauty::booking.day') }}">
             @foreach ($days as $d)

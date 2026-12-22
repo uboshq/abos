@@ -57,7 +57,7 @@ final class RecentlyViewedProductsStayInTheBuyersOwnSessionTest extends TestCase
 
         $teaPage = route('commerce.storefront.product', [$shop->public_id, 'premium-tea']);
         $biscuitPage = route('commerce.storefront.product', [$shop->public_id, 'cosmos-biscuit']);
-        $viewed = __('commerce::checkout.viewed');
+        $viewed = __('commerce::checkout.viewed', [], 'en'); // ⓘ the shop is 'en' and speaks its own language
 
         // ⓘ প্রথম পাতায় নিজের ছাড়া দেখা কিছু নেই
         $this->get($teaPage)->assertOk()->assertDontSee($viewed);

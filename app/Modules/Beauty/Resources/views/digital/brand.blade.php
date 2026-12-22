@@ -5,7 +5,7 @@
 
 @section('page')
     <section data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h1 class="text-lg font-semibold">{{ __('beauty::booking.pick_branch') }}</h1>
+        <h1 data-page-title class="text-lg font-semibold">{{ __('beauty::booking.pick_branch') }}</h1>
         @if ($branches->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('beauty::booking.no_branch') }}</p>
         @else

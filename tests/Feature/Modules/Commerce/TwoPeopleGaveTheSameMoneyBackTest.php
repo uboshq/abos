@@ -144,14 +144,22 @@ final class TwoPeopleGaveTheSameMoneyBackTest extends TestCase
         }
 
         $this->assertFalse($armed, 'দৃশ্যটাই বানানো যায়নি — ক গেটওয়ের সারি পড়েননি।');
-        $this->assertTrue($secondRan, 'খ-এর পুরো ফেরত চলল না: '.($secondStopped?->getMessage() ?? ''));
+        /*
+         * ⓘ Since the refund keeps its SENDING place-holder row (review 4, 94f58d185), ক's half is booked and committed BEFORE ক
+         *   talks to the gateway — so at the moment খ comes in (ক reading the gateway row) the room left is only the other half.
+         *   The race now ends the other way round from when this test was written: খ's full refund is the one refused, ক's half goes.
+         *   The claim is unchanged and checked the same way — never more back than came in, and the books agree with the rows.
+         */
+        $this->assertFalse($secondRan, '⛔ খ-এর পুরো ফেরত চলে গেল, অথচ ক-এর অর্ধেক আগেই রাখা ছিল।');
+        $this->assertInstanceOf(\Illuminate\Validation\ValidationException::class, $secondStopped, 'খ থামলেন অন্য কারণে: '.($secondStopped?->getMessage() ?? ''));
+        $this->assertNull($firstStopped, 'ক-এর অর্ধেক ফেরত থামল: '.($firstStopped?->getMessage() ?? ''));
 
         $given = (string) OnlineRefund::query()->where('online_payment_id', $payment->id)->sum('amount');
         $this->assertLessThanOrEqual(0, bccomp($given, $total, 2),
-            "⛔ মোট ফেরত ৳{$given} — পাওয়া টাকা ৳{$total}-এর বেশি (দুই জন একসাথে)।".($firstStopped ? '' : ' ক থামেননি।'));
-        $this->assertSame(0, bccomp((string) $payment->fresh()?->refunded_amount, $total, 2), 'পেমেন্টের ফেরতের অঙ্ক আর ফেরতের সারি মেলে না');
-        $this->assertSame(PaymentStatus::REFUNDED, $payment->fresh()?->status);
-        $this->assertNotNull($firstStopped, '⛔ ক-এর অর্ধেক ফেরত পুরো ফেরতের পরেও চলে গেল।');
+            "⛔ মোট ফেরত ৳{$given} — পাওয়া টাকা ৳{$total}-এর বেশি (দুই জন একসাথে)।");
+        $this->assertSame(0, bccomp($given, $half, 2), '⛔ ফেরতের সারিতে ক-এর অর্ধেকই থাকার কথা');
+        $this->assertSame(0, bccomp((string) $payment->fresh()?->refunded_amount, $half, 2), 'পেমেন্টের ফেরতের অঙ্ক আর ফেরতের সারি মেলে না');
+        $this->assertNotSame(PaymentStatus::REFUNDED, $payment->fresh()?->status, '⛔ অর্ধেক ফেরতেই পুরো ফেরত দেখাল');
     }
 
     private function paid(): OnlinePayment

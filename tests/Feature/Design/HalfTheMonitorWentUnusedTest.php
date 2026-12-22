@@ -59,6 +59,14 @@ final class HalfTheMonitorWentUnusedTest extends TestCase
         'Sales/Resources/views/components/portal/layout.blade.php' => 'গ্রাহকের পোর্টাল, ফোনই প্রধান',
         // ⓘ অনলাইন দোকানের পাতা (ডিজিটাল কমার্স) — ক্রেতা বাইরের মানুষ, প্রায় সবসময় ফোনে; পোর্টালের একই কারণ (look19, ১৯ ডিসেম্বর ২০২৬)
         'Commerce/Resources/views/storefront/layout.blade.php' => 'অনলাইন দোকান, ফোনই প্রধান',
+        // ⓘ বিউটি (rt22b লাল, ২২ ডিসেম্বর ২০২৬) — ব্র্যান্ডের নিজের বুকিং সাইট ফোনের; বাকিগুলো একা দাঁড়ানো কাগজের পাতা (<!DOCTYPE>, শেল নেই), A4-এর চওড়ায় ছাপা হয়
+        'Beauty/Resources/views/digital/layout.blade.php' => 'ব্র্যান্ডের বুকিং সাইট, ফোনই প্রধান — অনলাইন দোকানের একই কারণ',
+        'Beauty/Resources/views/academy/certificate.blade.php' => 'সনদপত্র — ছাপার কাগজ, পর্দা নয়',
+        'Beauty/Resources/views/commission/print.blade.php' => 'কমিশনের ছাপা — কাগজ, পর্দা নয়',
+        'Beauty/Resources/views/foh/quote/paper.blade.php' => 'দরপত্রের কাগজ — ছাপা, পর্দা নয়',
+        'Beauty/Resources/views/foh/today/print.blade.php' => 'দিনের তালিকার ছাপা — কাগজ, পর্দা নয়',
+        'Beauty/Resources/views/franchise/redemption-print.blade.php' => 'ফ্র্যাঞ্চাইজের রিডেম্পশনের ছাপা — কাগজ, পর্দা নয়',
+        'Beauty/Resources/views/franchise/royalty-print.blade.php' => 'রয়্যালটির ছাপা — কাগজ, পর্দা নয়',
         /*
          * ⓘ সরাসরি ক্রয়ের "আনলোডিং খরচ" পপ-আপ — পাতা নয়, মাঝখানে বসা ডায়ালগ (মালিকের ক্রয় পর্দা v6, ২৬ নভেম্বর ২০২৬: "popup centred")।
          *   পাতার বাকি অংশ পুরো চওড়া; ডায়ালগ পুরো মনিটর জুড়লে চোখ এক পাশ থেকে অন্য পাশে ছুটত।
