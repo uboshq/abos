@@ -45,7 +45,7 @@ final class AShopsPolicyPagesShowInTheFooterAndForSearchTest extends TestCase
 
         $html = (string) $this->get(route('commerce.storefront.show', $shop->public_id))->assertOk()
             ->assertSee(route('commerce.storefront.page', [$shop->public_id, 'returns']), false)->getContent();
-        $this->assertSame(1, preg_match('#<script type="application/ld\+json" data-shop-ld>(.*?)</script>#s', $html, $m));
+        $this->assertSame(1, preg_match('#<script type="application/ld\+json" data-shop-ld[^>]*>(.*?)</script>#s', $html, $m));
         $ld = json_decode($m[1], true, 512, JSON_THROW_ON_ERROR);
 
         $this->assertSame('OnlineStore', $ld['@type']);

@@ -79,6 +79,8 @@ final class BigCashOnDeliveryNeedsAPhoneCodeTest extends TestCase
         $this->assertSame(2, OnlineOrder::query()->count());
 
         // ⓘ একই কোড আবার নয়
+        // ⓘ the 4th checkout from one phone inside a minute meets commerce-checkout's 3/min limit — a 429 has no session errors, so the refusal under test never ran (com2)
+        $this->travel(61)->seconds();
         $send('01719610002', '2', ['phone_code' => $m[1]])->assertSessionHasErrors('phone_code');
         $this->assertSame(2, OnlineOrder::query()->count());
 

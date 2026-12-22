@@ -76,6 +76,8 @@ final class ABuyerSpendsPointsAtCheckoutTest extends TestCase
 
         // ⛔ ব্যালান্সের বেশি, আর বিলের ৫০%-এর বেশি (340 টাকার বিলে 200 পয়েন্ট = 200 টাকা) — ফেরে
         $send(['points' => '500'])->assertSessionHasErrors('points');
+        // ⓘ the 4th checkout from one phone inside a minute meets commerce-checkout's 3/min limit — a 429 has no session errors, so the refusal under test never ran (com2)
+        $this->travel(61)->seconds();
         $send(['points' => '200'])->assertSessionHasErrors('points');
         $this->assertSame(1, OnlineOrder::query()->count());
 

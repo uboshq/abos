@@ -65,7 +65,8 @@ final class AShopPageIsWrittenInMarkdownAndShowsItsProductsTest extends TestCase
 
         $this->actingAs($this->owner);
         $this->post(route('commerce.content.save'), $form + ['products' => $other->code])->assertSessionHasErrors('products');
-        $this->post(route('commerce.content.save'), $form + ['slug' => 'Eid Offer'])->assertSessionHasErrors('slug');
+        // ⓘ the override goes on the left — $form + [...] keeps $form's own valid 'eid-offer', so the bad slug was never sent (and the page got saved early)
+        $this->post(route('commerce.content.save'), ['slug' => 'Eid Offer'] + $form)->assertSessionHasErrors('slug');
         $this->post(route('commerce.content.save'), $form + ['products' => $this->tea->code, 'in_footer' => '1'])->assertSessionHasNoErrors();
         $page = ContentPage::query()->sole();
         $this->assertSame([(int) $this->tea->id], $page->products);

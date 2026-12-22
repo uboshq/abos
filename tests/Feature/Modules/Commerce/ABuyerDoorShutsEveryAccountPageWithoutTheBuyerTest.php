@@ -94,7 +94,8 @@ final class ABuyerDoorShutsEveryAccountPageWithoutTheBuyerTest extends TestCase
     {
         $uri = '/'.ltrim(str_replace('{shop}', (string) $this->shop->public_id, $route->uri()), '/');
         $uri = (string) preg_replace_callback('/\{([^}]+)\}/', fn (array $m) => match ($m[1]) {
-            'bill' => '00000000-0000-4000-8000-000000000000',
+            // ⓘ {order} is whereUuid on the cancel and address routes — '1' never matched the route, so 404 came before the door
+            'bill', 'order' => '00000000-0000-4000-8000-000000000000',
             'action' => 'pause',
             'answer' => $route->getName() === 'commerce.account.trade' ? 'approve' : 'accept',
             default => '1',

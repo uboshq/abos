@@ -122,7 +122,7 @@ final class OnlyABuyerWhoGotItReviewsAndTheShopPublishesTest extends TestCase
         $this->get(route('commerce.storefront.show', $this->shop->public_id))->assertOk()->assertSee('★ 2.0 (1)', false);
 
         // Gap 77: search engines get the star average and the published review — name shortened, never the phone
-        preg_match('/<script type="application\/ld\+json" data-reviews-ld>(.*?)<\/script>/s', (string) $page->getContent(), $m);
+        preg_match('/<script type="application\/ld\+json" data-reviews-ld[^>]*>(.*?)<\/script>/s', (string) $page->getContent(), $m);
         $ld = json_decode($m[1] ?? 'null', true);
         $this->assertSame('AggregateRating', $ld['aggregateRating']['@type'] ?? null);
         $this->assertSame('2.0', $ld['aggregateRating']['ratingValue']);
