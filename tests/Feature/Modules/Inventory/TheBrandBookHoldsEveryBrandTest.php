@@ -75,8 +75,9 @@ final class TheBrandBookHoldsEveryBrandTest extends TestCase
 
             $this->assertEqualsWithDelta(BrandBook::W * BrandBook::H, $area, 1.0, "Top {$n}: the boxes do not fill the area");
 
-            $others = end($boxes);
-            $this->assertNull($others['id']);
+            // ⓘ বাক্স বড় থেকে ছোট সাজানো (squarify, ২১ ডিসেম্বর ২০২৬) — "অন্যান্য" শেষে নাও থাকতে পারে, তাই id-হীনটাকে খোঁজা
+            $others = collect($boxes)->firstWhere('id', null);
+            $this->assertNotNull($others, 'the Others box is missing');
             $this->assertSame(120 - $n, $others['count']);
             $rest = array_reduce(array_slice($rows, $n), fn (string $c, array $r) => bcadd($c, $r['value'], 4), '0');
             $this->assertSame(0, bccomp($rest, $others['value'], 4), 'Others must hold exactly the money of the brands outside the top');

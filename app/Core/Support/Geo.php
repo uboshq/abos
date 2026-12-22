@@ -49,7 +49,10 @@ final class Geo
     /** মানচিত্রের লিংকের জন্য "অক্ষাংশ,দ্রাঘিমাংশ", ছয় ঘরে */
     public static function pair(mixed $lat, mixed $lng): string
     {
-        return Money::round(self::coordinate($lat) ?? '0', 6).','.Money::round(self::coordinate($lng) ?? '0', 6);
+        $trim = fn (string $v): string => rtrim(rtrim($v, '0'), '.');
+
+        // ⓘ শেষের শূন্য বাদ — 23.800000 নয়, 23.8 (আগের মানচিত্রের লিংকের মতোই)
+        return $trim(Money::round(self::coordinate($lat) ?? '0', 6)).','.$trim(Money::round(self::coordinate($lng) ?? '0', 6));
     }
 
     /** একটা বিন্দুর চারপাশের বাক্স — SQL-এর মোটা ছাঁকনির জন্য, [নিচে, উপরে] */
