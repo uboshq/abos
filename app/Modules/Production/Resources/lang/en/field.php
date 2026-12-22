@@ -157,4 +157,7 @@ return [
     'eco_status_cancelled' => 'Cancelled',
     'gantt_weeks' => ':n weeks',
     'gantt_legend' => 'Colours',
+    'std_total' => 'Standard cost in all',
+    'std_rate' => 'Standard rate',
+    'std_value' => 'Standard value',
 ];

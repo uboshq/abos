@@ -127,6 +127,7 @@ class ProductionOrderController extends Controller
             'menu' => $this->menu->forUser($request->user()),
             'order' => $order,
             'needs' => $this->needRows($order),
+            'releaseWaiting' => $this->orders->releaseWaiting($order),
             'centers' => $centers->reject(fn (WorkCenter $c) => $c->isOutside())->values(),
             'outside' => $centers->filter(fn (WorkCenter $c) => $c->isOutside())->values(),
             // ⭐ তৈরি মালের পরিদর্শন (ধাপ ৫) — উৎস এই আদেশ
@@ -156,9 +157,10 @@ class ProductionOrderController extends Controller
 
     public function release(ProductionOrder $order): RedirectResponse
     {
-        $this->orders->release($order);
+        $order = $this->orders->release($order);
 
-        return $this->back($order, 'released');
+        // ⓘ ছক চালু = সইয়ের জন্য গেল, এখনো পরিকল্পিত
+        return $this->back($order, $order->status === ProductionOrder::PLANNED ? 'release_asked' : 'released');
     }
 
     /** কাঁচামাল দেওয়া — খালি ঘর মানে BOM যতটা বলে ততটা; দিলে কেবল যে সারিতে সংখ্যা লেখা */

@@ -157,4 +157,7 @@ return [
     'eco_status_cancelled' => 'বাতিল',
     'gantt_weeks' => ':n সপ্তাহ',
     'gantt_legend' => 'রঙ',
+    'std_total' => 'মোট আদর্শ খরচ',
+    'std_rate' => 'আদর্শ দর',
+    'std_value' => 'আদর্শ মূল্য',
 ];

@@ -84,6 +84,8 @@ return [
      */
     'approvals' => [
         'bom_change' => 'production::message.eco_approval_action',
+        // ⭐ আদেশ ছাড়া — আদর্শ খরচের অঙ্ক ধরে ছকের শর্ত ([[ProductionOrders::release()]])
+        'order_release' => 'production::message.release_approval_action',
     ],
 
     'moves_money' => [],
@@ -91,6 +93,7 @@ return [
     'listeners' => [
         \App\Core\Events\ApprovalDecided::class => [
             \App\Modules\Production\Listeners\ApplyTheSignedBomChange::class,
+            \App\Modules\Production\Listeners\ApplyTheSignedRelease::class,
         ],
     ],
 

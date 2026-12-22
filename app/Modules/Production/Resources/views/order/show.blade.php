@@ -11,7 +11,7 @@
 
     $qty = fn ($v) => rtrim(rtrim((string) $v, '0'), '.');
     $can = auth()->user()?->can('production.order.manage') ?? false;
-    $canRelease = $can && $order->status === PO::PLANNED;
+    $canRelease = $can && $order->status === PO::PLANNED && ! ($releaseWaiting ?? false);
     $canIssue = $can && in_array($order->status, [PO::RELEASED, PO::IN_PROGRESS], true);
     $canReceive = $can && $order->status === PO::IN_PROGRESS;
     $canClose = $can && in_array($order->status, [PO::IN_PROGRESS, PO::DONE], true);
@@ -27,6 +27,11 @@
                 <x-ui.button tone="secondary" icon="printer" :href="route('production.order.print', $order)" target="_blank">
                     {{ __('production::action.print') }}
                 </x-ui.button>
+            @endif
+            @if ($releaseWaiting ?? false)
+                <span class="inline-flex items-center rounded-full px-3 py-1 text-sm bg-(--color-badge-pending-bg) text-(--color-badge-pending-ink)" data-release-waiting>
+                    {{ __('production::message.release_waiting_badge') }}
+                </span>
             @endif
             @if ($canRelease)
                 <form method="POST" action="{{ route('production.order.release', $order) }}">

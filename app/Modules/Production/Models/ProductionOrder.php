@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Production\Models;
 
 use App\Core\Concerns\BelongsToCompany;
+use App\Core\Contracts\ShowsItselfForSigning;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\ScopedToUserBranch;
@@ -27,7 +28,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $variance_conversion
  * @property \Illuminate\Support\Carbon|null $released_at
  */
-class ProductionOrder extends Model
+class ProductionOrder extends Model implements ShowsItselfForSigning
 {
     use BelongsToCompany;
     use HasPublicId;
@@ -78,6 +79,45 @@ class ProductionOrder extends Model
             'variance_qty' => 'decimal:4',
             'variance_conversion' => 'decimal:4',
             'released_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * ⭐ ছাড়ার সইদাতা যা দেখেন — কী, কত, কবে, কোন BOM সংস্করণ, আদর্শ খরচ (কাঁচামাল + শ্রম-মেশিন), আর প্রতিটা কাঁচামাল
+     *   কত লাগবে কোন দরে (না দেখে সই নয় — [[ShowsItselfForSigning]])। ⓘ আদর্শ এখনকার দরে; ছাড়ার মুহূর্তে আবার আটকানো হয়।
+     */
+    public function signingSheet(): array
+    {
+        $this->loadMissing(['product', 'bom']);
+        $standard = app(\App\Modules\Production\Services\ProductionOrders::class)->standard($this);
+        $num = fn ($v) => rtrim(rtrim((string) $v, '0'), '.');
+        $names = Product::query()->whereKey(array_keys($standard['materials']))->get()->keyBy('id');
+        $rows = [];
+        foreach ($standard['materials'] as $productId => $m) {
+            $rows[] = ['item' => (string) $names->get($productId)?->name(), 'qty' => $num($m['qty']),
+                'rate' => \App\Core\Support\Money::format(bcadd((string) $m['rate'], '0', 2)),
+                'value' => \App\Core\Support\Money::format(bcmul((string) $m['qty'], (string) $m['rate'], 2))];
+        }
+        $total = bcadd((string) $standard['material'], (string) $standard['conversion'], 2);
+
+        return [
+            'facts' => [
+                ['label' => (string) __('production::doc.order'), 'value' => (string) $this->document_no],
+                ['label' => (string) __('production::field.product'), 'value' => (string) $this->product?->name()],
+                ['label' => (string) __('production::field.planned_qty'), 'value' => $num($this->planned_qty)],
+                ['label' => (string) __('production::field.planned_on'), 'value' => $this->planned_on ? \App\Core\Support\DateFormat::format($this->planned_on) : '—'],
+                ['label' => (string) __('production::field.bom'), 'value' => (string) $this->bom?->code.' v'.$this->bom?->version],
+                ['label' => (string) __('production::field.std_material'), 'value' => \App\Core\Support\Money::format(bcadd((string) $standard['material'], '0', 2))],
+                ['label' => (string) __('production::field.std_conversion'), 'value' => \App\Core\Support\Money::format(bcadd((string) $standard['conversion'], '0', 2))],
+                ['label' => (string) __('production::field.std_total'), 'value' => \App\Core\Support\Money::format($total)],
+            ],
+            'columns' => [
+                ['key' => 'item', 'label' => (string) __('production::field.line_product')],
+                ['key' => 'qty', 'label' => (string) __('production::field.qty'), 'numeric' => true],
+                ['key' => 'rate', 'label' => (string) __('production::field.std_rate'), 'numeric' => true],
+                ['key' => 'value', 'label' => (string) __('production::field.std_value'), 'numeric' => true],
+            ],
+            'rows' => $rows,
         ];
     }
 

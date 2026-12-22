@@ -103,4 +103,8 @@ return [
     'bom_not_effective' => 'This version is not in effect on :day — the version for that day is :version.',
     'gantt_lead' => 'One row per open order — its steps in their work centre’s colour on the days they run; the same plan as the capacity calendar.',
     'gantt_none' => 'No open orders in this period.',
+    'release_approval_action' => 'Release a production order (standard cost frozen)',
+    'release_waiting' => ':no is already waiting for its release signature.',
+    'release_waiting_badge' => 'Waiting for release signature',
+    'step_release_asked' => ':no sent for signature — it is released to the floor once signed.',
 ];

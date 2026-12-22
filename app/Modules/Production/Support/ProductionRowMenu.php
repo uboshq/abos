@@ -30,7 +30,8 @@ final class ProductionRowMenu
         $items[] = RowMenu::group('work');
         $key = self::key('production.order.manage');
         $items[] = self::post(__('production::action.release'), 'play', route('production.order.release', $o),
-            $o->status === ProductionOrder::PLANNED ? $key : __('production::message.why_state'));
+            $o->status !== ProductionOrder::PLANNED ? __('production::message.why_state')
+                : (app(\App\Modules\Production\Services\ProductionOrders::class)->releaseWaiting($o) ? __('production::message.release_waiting_badge') : $key));
         $items[] = ['label' => __('production::action.issue'), 'icon' => 'arrow_up', 'url' => $url.'#issue', 'peek' => false,
             'off' => in_array($o->status, [ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS], true) ? $key : __('production::message.why_state')];
         $items[] = ['label' => __('production::action.receive'), 'icon' => 'arrow_down', 'url' => $url.'#receive', 'peek' => false,

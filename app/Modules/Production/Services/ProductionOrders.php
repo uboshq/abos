@@ -85,15 +85,68 @@ final class ProductionOrders
         ]);
     }
 
+    /** ⭐ আদেশ ছাড়ার সই — Production module.php-এর `approvals`-এ ([[release()]]) */
+    public const RELEASE_ACTION = 'order_release';
+
+    /**
+     * ⭐ ছাড়া — আদর্শ খরচ আটকে কারখানায় পাঠানো। অনুমোদনের ছক চালু থাকলে (আদর্শ খরচের অঙ্ক ধরে, SAP-এর release with status
+     *   check / D365-এর production order approval) সই না পড়া পর্যন্ত পরিকল্পিতই থাকে; ছক নেই বা বন্ধ = সাথে সাথে ছাড়া।
+     *   ⓘ অপেক্ষার সময় আবার "ছাড়ুন" চাপলে দ্বিতীয় অনুরোধ নয়। "না" হলে পরিকল্পিত থাকে, আবার চাওয়া চলে।
+     */
     public function release(ProductionOrder $order): ProductionOrder
     {
         return DB::transaction(function () use ($order): ProductionOrder {
             $order = $this->locked($order);
             $this->assertStatus($order, [ProductionOrder::PLANNED]);
-            $order->forceFill(['status' => ProductionOrder::RELEASED, 'standard' => $this->standard($order), 'released_at' => now()])->save();
+            $engine = app(\App\Core\Engines\Approval\ApprovalEngine::class);
 
-            return $order;
+            if ($engine->latestFor($order, self::RELEASE_ACTION)?->status === \App\Models\Approval::PENDING) {
+                throw ValidationException::withMessages(['status' => __('production::message.release_waiting', ['no' => $order->document_no])]);
+            }
+
+            $standard = $this->standard($order);
+            $approval = $engine->request(
+                document: $order,
+                module: 'production',
+                action: self::RELEASE_ACTION,
+                amount: bcadd(bcadd((string) $standard['material'], (string) $standard['conversion'], 4), '0', 2),
+                reason: $order->document_no.' · '.$order->product?->name().' · '.\App\Core\Support\Money::quantity((string) $order->planned_qty, 3),
+            );
+            if ($approval !== null) {
+                return $order;
+            }
+
+            return $this->doRelease($order);
         });
+    }
+
+    /** ⭐ শেষ সই পড়লে ছাড়া — তখনকার আদর্শে; পরিকল্পিত ছাড়া অন্য অবস্থার আদেশে কিছু নয় ([[ApplyTheSignedRelease]]) */
+    public function applySignedRelease(\App\Models\Approval $approval): void
+    {
+        if ($approval->status !== \App\Models\Approval::APPROVED) {
+            return;
+        }
+
+        DB::transaction(function () use ($approval): void {
+            $order = ProductionOrder::acrossBranches()->whereKey($approval->approvable_id)->lockForUpdate()->first();
+            if ($order !== null && $order->status === ProductionOrder::PLANNED) {
+                $this->doRelease($order);
+            }
+        });
+    }
+
+    /** ⓘ ছাড়ার সই চাওয়া হয়েছে, এখনো পড়েনি — পাতায় বোতামের বদলে "সইয়ের অপেক্ষায়" */
+    public function releaseWaiting(ProductionOrder $order): bool
+    {
+        return $order->status === ProductionOrder::PLANNED
+            && app(\App\Core\Engines\Approval\ApprovalEngine::class)->latestFor($order, self::RELEASE_ACTION)?->status === \App\Models\Approval::PENDING;
+    }
+
+    private function doRelease(ProductionOrder $order): ProductionOrder
+    {
+        $order->forceFill(['status' => ProductionOrder::RELEASED, 'standard' => $this->standard($order), 'released_at' => now()])->save();
+
+        return $order;
     }
 
     /**
@@ -572,6 +625,12 @@ final class ProductionOrders
             $order = $this->locked($order);
             $this->assertStatus($order, [ProductionOrder::PLANNED, ProductionOrder::RELEASED]);
             $this->assertNothingOut($order);
+            // ⓘ ছাড়ার সই অপেক্ষায় থাকলে তুলে নেওয়া — বাতিল আদেশে সইয়ের ডাক ঝুলে থাকত
+            $engine = app(\App\Core\Engines\Approval\ApprovalEngine::class);
+            $pending = $engine->latestFor($order, self::RELEASE_ACTION);
+            if ($pending?->status === \App\Models\Approval::PENDING) {
+                $engine->withdrawStale($pending);
+            }
             $order->forceFill(['status' => ProductionOrder::CANCELLED])->save();
 
             return $order;
