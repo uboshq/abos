@@ -110,7 +110,9 @@ return [
         'shop' => ['pos', 'sales_return', 'price_change', 'endless_aisle', 'promotion', 'customer', 'purchase_counter', 'supplier', 'product', 'stock_adjust', 'expense', 'receipt', 'day_close'],
 
         // a depot: order → challan → bill → collection; order → goods in → bill → payment; and the books
-        'depot' => ['direct_sale', 'quotation', 'sales_order', 'challan', 'invoice', 'collection', 'deposit_report', 'sales_return', 'promotion', 'customer', 'crm_card',
+        // ⛔ খালি চালান, খালি বিল আর পুরনো আদায়ের ফর্ম নেই — চালান আর বিল জন্মায় আদেশ/সরাসরি বিক্রি থেকে, টাকা নেওয়া হিসাবের
+        //   আদায় ভাউচারে ('receipt'); "সব চালু"-র পরে (9f25a3346) সারি তিনটা আবার দেখা দিয়েছিল (sp1: AnInvoiceHasOnlyTwoDoors …)
+        'depot' => ['direct_sale', 'quotation', 'sales_order', 'deposit_report', 'sales_return', 'promotion', 'customer', 'crm_card',
             // ⛔ খালি ক্রয় বিল আর ক্রয়ের পেমেন্ট পাতা নেই — বিল জন্মায় মাল গ্রহণে/সরাসরি ক্রয়ে (১৯ সেপ্টেম্বর ২০২৬), টাকা যায় হিসাবের
             //   পেমেন্ট ভাউচারে ('payment'); আমার ২০ ডিসেম্বরের তালিকা দুটোকে আবার খুলে দিয়েছিল (Mac run rt21re)
             'direct_purchase', 'purchase_order', 'goods_receipt', 'purchase_return', 'supplier',
