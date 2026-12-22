@@ -648,6 +648,8 @@ class EveryRouteIsGuardedTest extends TestCase
      * "নিজের প্রোফাইল দেখার" চাবি আলাদা করে দিতে হত।
      */
     private const ANY_SIGNED_IN_USER = [
+        // ⭐ লগইনের পরে "সব শাখা দিয়ে শুরু" (মালিক, ২২ ডিসেম্বর ২০২৬, ১গ) — মানুষ কেবল নিজের পছন্দ বদলান; কোন শাখা দেখা যায় তা আগের মতো তাঁর শাখার অনুমতিই ঠিক করে
+        'branch.start_all' => 'a signed-in person sets THEIR OWN start-in-all-branches choice (users row of the person, no one else\'s); which branches they may see is still their branch access',
         // ⭐ খসড়ার প্রশ্ন (গভীর অডিট, ২১ ডিসেম্বর ২০২৬; FormDraftController) — কেবল নিজের ফর্মের চিহ্ন; অন্যের হলে "none", কিছু ফাঁস হয় না
         'form_draft.state' => 'a signed-in person asks whether THEIR OWN form token was saved - the query is filtered by user_id, someone else\'s token answers "none"; throttle:120,1',
         'system_admin.own_backup.pull' => 'no login at all - see OPEN_TO_THE_WORLD: signed URL plus the agent key (hash_equals), else 404',

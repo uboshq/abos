@@ -1153,6 +1153,7 @@ return [
             'sales::order_book.blocked_title' => ['control', 'octagon-alert'],
             'sales::menu.undelivered' => ['control', 'triangle-alert'],
             'sales::menu.lot_trace' => ['control', 'search'],
+            'sales::menu.all_reports' => ['reports', 'chart-column'],
             'sales::register.title' => ['reports', 'library'],
             'sales::deposit.register_title' => ['reports', 'banknote'],
             'sales::due.title' => ['reports', 'calendar-clock'],

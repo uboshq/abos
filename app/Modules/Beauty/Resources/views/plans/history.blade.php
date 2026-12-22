@@ -10,7 +10,7 @@
         ['key' => 'who', 'label' => __('beauty::plan.history_who'), 'width' => '10rem', 'render' => fn ($t) => $t->user?->name ?? '—'],
         ['key' => 'action', 'label' => __('beauty::plan.history_action'), 'width' => '7rem', 'render' => fn ($t) => __('beauty::plan.actions.'.$t->action) === 'beauty::plan.actions.'.$t->action ? $t->action : __('beauty::plan.actions.'.$t->action)],
         ['key' => 'what', 'label' => __('beauty::plan.history_field'), 'wrap' => true,
-            'render' => fn ($t) => view('beauty::plans.partials.changes', ['changes' => $t->changes, 'event' => $t->action])],
+            'render' => fn ($t) => view('beauty::plans.partials.changes', ['changes' => $t->changes, 'event' => $t->action, 'trail' => $t])],
     ];
 @endphp
 

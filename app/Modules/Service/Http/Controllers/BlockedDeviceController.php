@@ -32,7 +32,7 @@ final class BlockedDeviceController extends Controller implements HasMiddleware
 
         return view('service::blocked.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'rows' => BlockedDevice::query()->when($q !== '', fn ($w) => $w->where('code', 'like', '%'.$q.'%'))->latest('id')->paginate(50)->withQueryString(),
+            'rows' => BlockedDevice::query()->when($q !== '', fn ($w) => $w->where('code', 'like', '%'.$q.'%'))->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
         ]);
     }
 

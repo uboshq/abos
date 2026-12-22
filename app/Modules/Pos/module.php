@@ -106,10 +106,11 @@ $retail = [
                  */
                 // ⓘ একই পর্দা, অন্য ভাগে (কেবল "আরও পুরস্কার" বন্ধ থাকলে) — নিজের সুইচ পেতে ছোট একটা `via` (পর্দা এটা পড়ে না);
                 //   নইলে দুই সারির একই সুইচ হত (Mac run rt21x, ২১ ডিসেম্বর ২০২৬; [[EveryMenuRowHasItsOwnSwitchTest]])
-                ['label' => 'pos::menu.gift_cards', 'icon' => 'wallet', 'route' => 'pos.gift_cards', 'route_params' => ['via' => 'loyalty'], 'permission' => 'pos.view', 'section' => 'loyalty',
-                    'shown_when' => [\App\Modules\Pos\Support\MoreRewards::class, 'off']],
+                // ⓘ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): গিফট কার্ডের দ্বিতীয় সারি সরল — "বিক্রি" দলের সারিটাই থাকে
                 ['label' => 'pos::menu.offer_report', 'icon' => 'reports', 'route' => 'promotion.report.show', 'route_params' => ['slug' => 'discounts'],
-                    'permission' => 'promotion.report', 'from' => 'promotion', 'section' => 'loyalty', 'shown_when' => [\App\Modules\Pos\Support\MoreRewards::class, 'off']],
+                    'permission' => 'promotion.report', 'from' => 'promotion', 'section' => 'loyalty', 'shown_when' => [\App\Modules\Pos\Support\MoreRewards::class, 'off'],
+                    // ⓘ মেনু ছাঁটাই, নিয়ম ক: রিপোর্ট সেন্টারে থাকে, মেনুতে নয় (মালিক, ২২ ডিসেম্বর ২০২৬)
+                    'center_only' => true],
                 ['label' => 'pos::menu.memberships', 'icon' => 'people', 'route' => 'pos.memberships', 'permission' => 'pos.view', 'section' => 'loyalty', 'needs_setting' => 'pos.more_rewards'],
                 ['label' => 'pos::menu.gift_with_purchase', 'icon' => 'star', 'route' => 'promotion.gift.index', 'permission' => 'promotion.gift', 'from' => 'promotion', 'section' => 'loyalty',
                     'shown_when' => [\App\Modules\Pos\Support\MoreRewards::class, 'on']],
@@ -122,15 +123,14 @@ $retail = [
                 ['label' => 'pos::menu.special_discounts', 'icon' => 'people', 'route' => 'pos.special_discounts', 'permission' => 'pos.view', 'section' => 'loyalty', 'needs_setting' => 'pos.more_rewards'],
                 ['label' => 'pos::menu.feedback', 'icon' => 'star', 'route' => 'pos.feedback', 'permission' => 'pos.view', 'section' => 'loyalty', 'needs_setting' => 'pos.more_rewards'],
                 // ⭐ দাম বদল — মালিকের ok করা নমুনা (১২ ডিসেম্বর ২০২৬, [[PriceChangeController]])
-                ['label' => 'pos::menu.price_change', 'icon' => 'swap', 'route' => 'sales.price_change.create',
-                    'permission' => 'sales.price_change.create', 'from' => 'sales', 'section' => 'pricing'],
+                // ⓘ মেনু ছাঁটাই, নিয়ম ক: "দাম বদল" বানানোর পাতা — এখন উপরের + বোতামে ([[config/create_menu.php]] price_change) আর দাম বদলের তালিকার "নতুন"-এ
                 ['label' => 'pos::menu.labels', 'icon' => 'printer', 'route' => 'inventory.label.index',
                     'permission' => 'inventory.product.view', 'from' => 'inventory', 'section' => 'pricing'],
                 ['label' => 'pos::menu.markdowns', 'icon' => 'swap', 'route' => 'pos.markdowns', 'permission' => 'pos.view', 'section' => 'pricing'],
                 ['label' => 'pos::menu.click_collect', 'icon' => 'inventory', 'route' => 'commerce.order.pickup', 'permission' => 'commerce.view', 'from' => 'commerce', 'section' => 'omnichannel'],
                 ['label' => 'pos::menu.home_delivery', 'icon' => 'share', 'route' => 'commerce.order.delivery', 'permission' => 'commerce.view', 'from' => 'commerce', 'section' => 'omnichannel'],
                 ['label' => 'pos::menu.online_orders', 'icon' => 'list', 'route' => 'commerce.order.index', 'permission' => 'commerce.view', 'from' => 'commerce', 'section' => 'omnichannel'],
-                ['label' => 'pos::menu.endless_aisle', 'icon' => 'list', 'route' => 'commerce.aisle.create', 'permission' => 'commerce.order.manage', 'from' => 'commerce', 'section' => 'omnichannel'],
+                // ⓘ মেনু ছাঁটাই, নিয়ম ক: "অন্য শাখার মাল দেখে বিক্রি" — এখন + বোতামে (অনলাইন শপ চালু থাকলে; create_menu endless_aisle)
                 ['label' => 'pos::menu.mushak_63', 'icon' => 'receipt', 'route' => 'pos.mushak_63', 'permission' => 'pos.view', 'section' => 'compliance'],
                 ['label' => 'pos::menu.efd_link', 'icon' => 'printer', 'route' => 'pos.efd_link', 'permission' => 'pos.view', 'section' => 'compliance'],
                 ['label' => 'pos::menu.tax_free', 'icon' => 'receipt', 'route' => 'pos.tax_free', 'permission' => 'pos.view', 'section' => 'compliance'],

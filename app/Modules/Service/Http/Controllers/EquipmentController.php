@@ -43,7 +43,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'days' => $days,
             'contracts' => $this->contracts(),
             'equipment' => $this->filtered($term, $due, $days)->with('contract')->withCount('jobs')->withMax('jobs', 'received_at')
-                ->paginate(50)->withQueryString(),
+                ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
         ]);
     }
 

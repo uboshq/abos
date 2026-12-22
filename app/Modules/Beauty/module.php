@@ -345,7 +345,7 @@ return [
         // ⓘ নমুনা সালন একবারই বসেছে কি না ([[BeautyDemoSeeder::MARK]]) — কমান্ড লেখে, কেউ হাতে বদলায় না
         // ⓘ বসায় কেবল `beauty:demo` — সেটিংসের পাতায় লেখার ঘর নয় (CO 19 ডিসেম্বর; owned_by: পাতা আঁকে না, পাঠালে স্পষ্ট "না")
         ['key' => 'beauty.demo_seeded_at', 'label' => 'beauty::settings.demo_seeded_at', 'type' => 'string', 'default' => '', 'group' => 'beauty',
-            'owned_by' => 'beauty.demo', 'owned_where' => 'beauty::settings.demo_seeded_where'],
+            'owned_by' => 'artisan:beauty:demo', 'owned_where' => 'beauty::settings.demo_seeded_where'],
     ],
     // ⓘ নামওয়ালা মাস্টারের নকল-পাহারা ([[EveryMasterNamesItsDuplicateGuardTest]])
     'duplicates' => [

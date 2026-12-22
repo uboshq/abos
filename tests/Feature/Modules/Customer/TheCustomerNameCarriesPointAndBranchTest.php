@@ -225,10 +225,23 @@ final class TheCustomerNameCarriesPointAndBranchTest extends TestCase
     /** @return list<string> লেখাটা যে যে `<tr>`-এ */
     private function rowsWith(string $html, string $needle): array
     {
-        preg_match_all('~<tr\b(?:(?!</tr>).)*?'.preg_quote(e($needle), '~').'(?:(?!</tr>).)*</tr>~su', $html, $match);
-        $this->assertNotSame([], $match[0], "দৃশ্যটাই ভুল — তালিকায় {$needle}-এর সারি নেই।");
+        /*
+         * ⓘ regex নয় (Mac rest1, ২২ ডিসেম্বর ২০২৬): সারিতে বাছাই-ঘর আর ⋮ মেনু আসার পর এক সারি কয়েক হাজার অক্ষর — `(?:(?!</tr>).)*`
+         *   PCRE-র backtrack সীমা পেরোত, preg_match_all নীরবে কিছুই দিত না, আর পরীক্ষা বলত "সারি নেই" অথচ সারি পাতায় ছিল।
+         */
+        $rows = [];
+        foreach (explode('</tr>', $html) as $chunk) {
+            if (preg_match_all('/<tr\b/', $chunk, $opens, PREG_OFFSET_CAPTURE) < 1) {
+                continue;
+            }
+            $row = substr($chunk, (int) end($opens[0])[1]).'</tr>';
+            if (str_contains($row, e($needle))) {
+                $rows[] = $row;
+            }
+        }
+        $this->assertNotSame([], $rows, "দৃশ্যটাই ভুল — তালিকায় {$needle}-এর সারি নেই।");
 
-        return $match[0];
+        return $rows;
     }
 
     /** @return array{customers: int, mdm_locations: int, branches: int} পাতা/কাজ চালাতে কোন টেবিলে কয়টা প্রশ্ন */

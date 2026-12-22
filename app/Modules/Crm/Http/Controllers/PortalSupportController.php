@@ -41,7 +41,7 @@ final class PortalSupportController extends Controller
 
         return view('crm::portal.index', [
             'customer' => $customer,
-            'tickets' => $this->mine($customer)->orderByDesc('id')->paginate(50)->withQueryString(),
+            'tickets' => $this->mine($customer)->orderByDesc('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
         ]);
     }
 

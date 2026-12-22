@@ -42,7 +42,7 @@ final class ReviewController extends Controller implements HasMiddleware
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->when($filters['rating'] ?? null, fn ($q, $v) => $q->where('rating', $v))
             ->orderByRaw("CASE status WHEN 'pending' THEN 0 ELSE 1 END")->latest('id')
-            ->paginate(50)->withQueryString();
+            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('commerce::review.index', [
             'menu' => $this->menu->forUser($request->user()),

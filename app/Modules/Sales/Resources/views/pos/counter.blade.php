@@ -748,7 +748,7 @@
                 <p id="pos-clear-q" class="text-base font-semibold">{{ __('sales::counter.cancel_confirm') }}</p>
                 <p class="mt-1 text-sm text-(--color-ink-muted)">{{ __('sales::counter.clear_hint') }}</p>
                 <div class="mt-4 flex justify-end gap-2">
-                    <x-ui.button type="button" tone="secondary" @click="clearAsking = false" x-effect="clearAsking && $nextTick(() => $el.focus())" data-pos-clear-keep>{{ __('sales::counter.clear_keep') }} <kbd>N</kbd></x-ui.button>
+                    <x-ui.button type="button" tone="secondary" @click="clearAsking = false" x-effect="focusKeepWhenAsking($el)" data-pos-clear-keep>{{ __('sales::counter.clear_keep') }} <kbd>N</kbd></x-ui.button>
                     <x-ui.button type="button" tone="danger" @click="confirmClear()" data-pos-clear-yes>{{ __('sales::counter.clear_yes') }} <kbd>Y</kbd></x-ui.button>
                 </div>
             </div>

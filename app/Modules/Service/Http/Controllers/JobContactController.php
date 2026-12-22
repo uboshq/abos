@@ -55,7 +55,7 @@ final class JobContactController extends Controller implements HasMiddleware
             ->whereNotNull('next_at')->where('next_at', '<=', Carbon::today()->endOfDay())
             /* ⓘ abos-64 — হেডারের দেখা শাখা মানে ([[ViewedBranch]]) */
             ->whereHas('job', fn ($q) => \App\Core\Support\ViewedBranch::narrow($q->whereIn('status', JobCard::OPEN_STATES), 'svc_job_cards.branch_id'))
-            ->orderBy('next_at')->paginate(50)->withQueryString();
+            ->orderBy('next_at')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('service::contacts.due', ['menu' => $this->menu->forUser($request->user()), 'rows' => $rows]);
     }

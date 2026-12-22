@@ -54,7 +54,8 @@ final class TokenDoor
         $key = $door->open($token);
         abort_if($key === null, 404);
 
-        abort_unless(RefuseSwitchedOffScreens::companyIsOpen($key->companyId), 404);
+        // ⓘ স্থগিত কোম্পানিতে দরজা বন্ধ — কেবল যে দরজা বাইরের মানুষের নিজের অধিকারের (সম্মতি তুলে নেওয়া) সে খোলে ([[StaysOpenForAClosedCompany]])
+        abort_unless($door instanceof \App\Core\Contracts\StaysOpenForAClosedCompany || RefuseSwitchedOffScreens::companyIsOpen($key->companyId), 404);
         abort_if($key->branchId !== null && ! Branch::query()->withoutGlobalScopes()
             ->where('company_id', $key->companyId)->whereKey($key->branchId)->where('is_active', true)->exists(), 404);
 

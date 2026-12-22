@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\SalesIntel\TokenDoors;
 
-use App\Core\Contracts\OpensByToken;
+use App\Core\Contracts\StaysOpenForAClosedCompany;
 use App\Core\Support\TokenDoorKey;
 use App\Modules\SalesIntel\Models\Connect\ApiKey;
 
@@ -13,7 +13,7 @@ use App\Modules\SalesIntel\Models\Connect\ApiKey;
  * token, kept only as sha256 ([[ApiKey::findByConsent()]]). [[TokenDoor]] then asks the company open and Sales Intel on and
  * licensed - 404 for all alike.
  */
-final class DepotConsentDoor implements OpensByToken
+final class DepotConsentDoor implements StaysOpenForAClosedCompany
 {
     public function module(): string
     {

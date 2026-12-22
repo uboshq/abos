@@ -282,7 +282,7 @@ return [
             'group' => 'general', 'owned_by' => 'crm.outlet', 'owned_where' => 'crm::outlet.setting_where'],
         // whether the sample CRM is in ([[CrmDemoSeeder::MARK]]) - only `crm:demo` writes it, never a box on the settings page
         ['key' => 'crm.demo_seeded_at', 'label' => 'crm::fields.demo_seeded_at', 'type' => 'string', 'default' => '',
-            'group' => 'general', 'owned_by' => 'crm.demo', 'owned_where' => 'crm::fields.demo_seeded_where'],
+            'group' => 'general', 'owned_by' => 'artisan:crm:demo', 'owned_where' => 'crm::fields.demo_seeded_where'],
         /* ⭐ দোকান যাচাই — কোন প্লেবুকের প্রশ্ন, কত মিটারে "আগে এসেছি", কাগজ কত দিন পরে তোলা চলে, GPS কত মিটারে দুর্বল */
         ['key' => 'crm.visit_playbook_id', 'label' => 'crm::shop_visit.set_playbook', 'type' => 'integer', 'default' => 0, 'group' => 'general'],
         ['key' => 'crm.visit_near_m', 'label' => 'crm::shop_visit.set_near_m', 'type' => 'integer', 'default' => 50, 'group' => 'general'],

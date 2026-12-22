@@ -123,7 +123,11 @@ trait DemoPrepaidAndOnline
         foreach (['CUT', 'FACIAL', 'MANI', 'BLOW'] as $k => $code) {
             $n = 800 + $k;
             $new = ! Appointment::query()->where('idempotency_key', 'bwdemo:web:'.$n)->exists();
-            $id = $this->book($k % 2, $code, CarbonImmutable::today()->addDays(1 + $k), $n, 'bwdemo:web:'.$n, null, 'web');
+            // ⓘ সেদিন শাখা বা কর্মী ছুটিতে হলে পরের দিন — সপ্তাহের যে দিনেই চালানো হোক চারটাই বসে (rest2 রান, মঙ্গলবারে ২টা)
+            $id = null;
+            for ($try = 0; $id === null && $try < 7; $try++) {
+                $id = $this->book($k % 2, $code, CarbonImmutable::today()->addDays(1 + $k + $try), $n, 'bwdemo:web:'.$n, null, 'web');
+            }
             if ($id === null) {
                 continue;
             }

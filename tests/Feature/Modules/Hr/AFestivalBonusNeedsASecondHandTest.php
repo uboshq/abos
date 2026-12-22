@@ -102,7 +102,8 @@ final class AFestivalBonusNeedsASecondHandTest extends TestCase
         $this->assertSame(['hr.payroll.manage'], array_values(array_diff(
             app(ApprovalRules::class)->secondHand('hr', 'payroll'), ['hr.salary.view', ApprovalEngine::DECIDE_KEY])),
             '⛔ বেতনের রানের কাজে দ্বিতীয় সইয়ের ঘোষণা নেই।');
-        $this->assertSame(0, ApprovalFlow::query()->where('is_active', true)->count(), 'প্রস্তুতি — চালু ছক রয়ে গেল।');
+        // ⓘ কোম্পানির অনুমোদন চালু রাখতে একটাই বিক্রির ছক চালু (২২ ডিসেম্বর ২০২৬); এইচআর-এর নিজের কোনো ছক নয় — সই যন্ত্রের দ্বিতীয় হাতে
+        $this->assertSame(0, ApprovalFlow::query()->where('module', 'hr')->where('is_active', true)->count(), 'প্রস্তুতি — এইচআর-এর চালু ছক রয়ে গেল।');
     }
 
     public function test_the_maker_cannot_post_the_bonus_and_a_second_key_holder_signs_it(): void

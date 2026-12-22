@@ -35,6 +35,9 @@ final class APrincipalIsTheFactoryAndASupplierIsAServiceTest extends TestCase
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         app()->setLocale('bn');
+        // ⓘ ধরন এখন কোম্পানির ব্যবসার ধরন মেনে চালু হয় (e75fe8221) — এখানে প্রিন্সিপালের পাতা দেখা, তাই প্রিন্সিপাল চালু রাখা
+        PartyType::query()->where('code', Supplier::VENDOR_CODE)->update(['is_active' => true]);
+        \App\Modules\MasterData\Support\PartyKinds::forget();
     }
 
     public function test_a_principal_sits_in_the_main_list_and_a_plain_supplier_with_the_services(): void

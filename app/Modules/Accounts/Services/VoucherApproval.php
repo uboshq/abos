@@ -153,6 +153,12 @@ final class VoucherApproval implements ClassifiesDrafts
 
         $this->assertWithinLimit($kind, $amount);
 
+        // ⓘ কোম্পানি অনুমোদন বন্ধ রাখলে পোস্টের পাহারাও সই চায় না — [[differenceStopping()]] যেখানে ছেড়ে দেয়, এখানে না থামলে
+        //   খসড়া হত, পোস্ট হত না (Mac rest1, ২২ ডিসেম্বর ২০২৬; মালিক ২১ ডিসেম্বর রাত: বন্ধ মানে সবখানে বন্ধ)। সীমার পাহারা ওপরে থাকেই।
+        if ($this->approvals->isSwitchedOff('sales', \App\Modules\Accounts\Support\DifferenceSignature::ACTION)) {
+            return;
+        }
+
         $decided = $this->approvals->latestFor($voucher, \App\Modules\Accounts\Support\DifferenceSignature::ACTION);
 
         if ($decided?->status !== Approval::APPROVED || ! $decided->stillCovers($amount, $this->differenceFingerprint($voucher))) {
@@ -475,7 +481,8 @@ final class VoucherApproval implements ClassifiesDrafts
         // ⭐ কম-বেশিতে মালিকের সই — ভাউচারের নিজের ছক বন্ধ থাকলেও ([[differenceStopping()]]-এর একই প্রশ্ন; cb-ma-5)
         [$kind, $difference] = $this->differenceOf($voucher);
 
-        if (\App\Core\Support\Settlement::differenceNeedsOwner($kind, $difference)) {
+        if (\App\Core\Support\Settlement::differenceNeedsOwner($kind, $difference)
+            && ! $this->approvals->isSwitchedOff('sales', \App\Modules\Accounts\Support\DifferenceSignature::ACTION)) {
             return true;
         }
 

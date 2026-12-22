@@ -58,5 +58,10 @@ final class TheCustomerTakesTheQuoteOnPaperTest extends TestCase
         $this->assertStringContainsString('Screen fitting', $html);
         $this->assertStringContainsString('1,000.00', $html);
         $this->assertStringContainsString(now()->addDays(7)->format('d/m/Y'), $html);
+
+        // ⛔ বাতিল কাজের কোটেশন চালু প্রস্তাবের মতো ছাপা হয় না, পাতায় ছাপার পথও থাকে না (ACancelledPaperLooksValidTest)
+        $job->forceFill(['status' => JobCard::CANCELLED])->save();
+        $this->get(route('service.job.quote.print', ['job' => $job->id]))->assertNotFound();
+        $this->get(route('service.job.show', ['job' => $job->id]))->assertOk()->assertDontSee(route('service.job.quote.print', ['job' => $job->id]), false);
     }
 }

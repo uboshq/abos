@@ -26,7 +26,7 @@
     </x-ui.page-header>
 
     <div class="space-y-4" data-rest-market>
-        <form method="GET" class="flex flex-wrap items-end gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <form id="market-form" method="GET" class="flex flex-wrap items-end gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <x-ui.field name="days" type="number" min="1" max="60" :value="$days" :label="__('restaurant::market.days')" class="w-28" />
             <x-ui.field name="for" type="number" min="1" max="14" :value="$for" :label="__('restaurant::market.for')" class="w-28" />
             <x-ui.button type="submit">{{ __('restaurant::market.show') }}</x-ui.button>
@@ -35,11 +35,14 @@
         @if ($list['rows'] === [])
             <p class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm text-(--color-ink-muted)" data-market-empty>{{ __('restaurant::market.empty') }}</p>
         @else
+            {{-- ⓘ তালিকার ঘরের ছাঁচ (সব রেস্টুরেন্ট তালিকার মতো); ছাঁকনির ঘর নেই — দিন আর কত দিনের বাজার উপরের ফর্মে --}}
+            <x-ui.filter-layout :filters="['sections' => [], 'count' => 0, 'counted' => false]" form="market-form" :noun="__('restaurant::market.title')">
             <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
                 <x-ui.toolbar :title="__('restaurant::market.title')" :count="(string) count($list['rows'])" :columns="$columns" :search="false" :filter="false" />
                 <x-ui.table :rows="$list['rows']" :columns="$columns" :view-url="fn ($r) => route(...$r['product']->drillRoute())" :grand="['cost' => $list['total']]" />
                 <p class="p-3 text-end text-sm font-semibold tabular-nums" data-market-total>{{ __('restaurant::market.total') }}: {{ $money($list['total']) }}</p>
             </div>
+            </x-ui.filter-layout>
         @endif
     </div>
 </x-layouts.app>

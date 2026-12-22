@@ -272,6 +272,8 @@ class JobCardController extends Controller implements HasMiddleware
     public function quote(Request $request, JobCard $job, PrintEngine $print, SettingsService $settings): Response
     {
         abort_unless((int) $job->quote_version > 0 && $job->quote_total !== null, 404);
+        // ⛔ সম্মতির অপেক্ষার কাজ বাতিল হলে কোটেশনটা আর চালু নয় — ছাপলে চালু দামের প্রস্তাবের মতোই দেখাত (ACancelledPaperLooksValidTest, ২২ ডিসেম্বর ২০২৬)
+        abort_if($job->status === JobCard::CANCELLED, 404);
         $paper = PaperSize::chosen(PaperSize::fromQuery($request), (string) $settings->get('service.slip.paper', PaperSize::THERMAL_80));
 
         $pdf = $print->render(

@@ -122,11 +122,29 @@ final class TheSalonReceiptNamesWhoDidItTest extends TestCase
         [$invoice] = $this->billed();
         $this->get(route('beauty.checkout.receipt', $invoice->id))->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->get(route('beauty.checkout.receipt', ['invoice' => $invoice->id, 'paper' => '58mm']))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        // ⓘ বিল কাউন্টারে গেছে, টাকা নেওয়া হয়নি — "রসিদ" নয় (গভীর অডিট, ২১ ডিসেম্বর ২০২৬); টাকা নিলে তবে রসিদ
+        $this->get(route('beauty.today'))->assertOk()->assertDontSee('data-today-action="receipt"', false);
+        $this->payAtTheCounter($invoice);
         $this->get(route('beauty.today'))->assertOk()->assertSee('data-today-action="receipt"', false);
 
         $invoices = app(SalesInvoiceService::class);
         $other = $invoices->create(['customer_id' => Customer::query()->orderBy('id')->value('id'), 'warehouse_id' => $this->warehouse,
             'trx_date' => now()->toDateString()], [['product_id' => Product::query()->where('code', 'BW-FACIAL')->value('id'), 'qty' => '1', 'rate' => '100']]);
         $this->get(route('beauty.checkout.receipt', $other->id))->assertNotFound();
+    }
+
+    /** ⓘ কাউন্টারে রাখা বিলের টাকা নেওয়া — কাউন্টারের আসল পথে (AConfirmedBillChecksThePackageLineBeforeItCutsTest-এর একই ধাপ) */
+    private function payAtTheCounter(SalesInvoice $invoice): void
+    {
+        app(\App\Core\Services\SettingsService::class)->set('sales.screen_pos', true);
+        $resumed = app(\App\Modules\Sales\Services\PosService::class)->resume($invoice->fresh());
+        $lines = $resumed->lines->map(fn ($l): array => ['product_id' => $l->product_id, 'qty' => (string) $l->qty, 'rate' => (string) $l->rate,
+            'discount' => (string) ($l->discount ?? '0')])->values()->all();
+        $total = (string) $resumed->fresh()->total;
+        $sum = $resumed->lines->reduce(fn (string $c, $l): string => bcadd($c, bcsub(bcmul((string) $l->qty, (string) $l->rate, 4), (string) ($l->discount ?? '0'), 4), 4), '0');
+        $total = bccomp($sum, $total, 4) > 0 ? $sum : $total;
+        $this->post(route('sales.pos.checkout'), ['resumed_invoice_id' => $invoice->id, 'warehouse_id' => $this->warehouse, 'lines' => $lines]
+            + (bccomp($total, '0', 4) > 0 ? ['paid' => $total] : []))->assertSessionHasNoErrors();
+        $this->assertSame(DocumentStatus::CONFIRMED, $invoice->fresh()->status, 'কাউন্টারে টাকা নিয়ে বিল নিশ্চিত');
     }
 }

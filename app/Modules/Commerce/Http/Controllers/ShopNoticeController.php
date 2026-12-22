@@ -43,7 +43,7 @@ final class ShopNoticeController extends Controller implements HasMiddleware
         return view('commerce::shop_notice.index', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => ShopNotice::query()->with('storefront')->whereIn('storefront_id', $shops->pluck('id'))
-                ->orderByDesc('is_active')->latest('id')->paginate(50),
+                ->orderByDesc('is_active')->latest('id')->paginate(\App\Core\Support\PerPage::of()),
             'shops' => $shops,
             'canManage' => $request->user()?->can('commerce.shop.manage') ?? false,
         ]);

@@ -38,7 +38,7 @@ final class ExperimentController extends Controller implements HasMiddleware
     {
         $shops = Storefront::query()->inViewedBranch()->orderBy('code')->get();
         $rows = Experiment::query()->with('storefront')->whereIn('storefront_id', $shops->pluck('id'))
-            ->orderByRaw("CASE status WHEN 'running' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END")->latest('id')->paginate(50)->withQueryString();
+            ->orderByRaw("CASE status WHEN 'running' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END")->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('commerce::experiment.index', [
             'menu' => $this->menu->forUser($request->user()),

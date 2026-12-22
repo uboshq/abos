@@ -36,6 +36,8 @@ final class ADepotConsentDoorOpensOnlyALiveLinkTest extends TestCase
         CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);
         $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         [$this->key] = ApiKey::issue(['name' => 'Rahman ERP', 'kind' => 'api', 'scopes' => ['read']], $owner->id);
+        // ⓘ ডিপোর চাবি "হ্যাঁ"-এর অপেক্ষায় শুরু হয় (চাবির পর্দা ডিপো বাছলে নিজেই বসায়) — লিংক কেবল অপেক্ষার চাবিতে ([[ApiKey::newConsentLink()]])
+        $this->key->forceFill(['consent' => 'pending'])->save();
         $this->link = $this->key->newConsentLink();
     }
 

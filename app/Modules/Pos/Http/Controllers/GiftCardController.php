@@ -331,6 +331,8 @@ final class GiftCardController extends Controller
     public function print(string $card): View
     {
         $card = $this->card($card);
+        // ⛔ চালু নয় এমন কার্ড ছাপা হয় না — কাগজে "বাতিল" লেখার জায়গা নেই, ছাপলে চালু কার্ডের মতোই দেখায় ([[GiftCard::printable()]])
+        abort_unless($card->printable(), 409, __('pos::gift.print_not_live'));
         $card->auditAction('printed', __('pos::gift.audit', ['code' => $card->code, 'amount' => (string) $card->balance]));
 
         return view('pos::gift-cards.print', ['card' => $card]);

@@ -115,6 +115,8 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
         'EveryCommerceFormAndPageFollowsTheHouseRulesTest::PAPERS',
         'EveryCrmFormAndPageFollowsTheHouseRulesTest::PAPERS',
         'EveryCrmListHasItsFilterBarAndActionMenuTest::PAPERS',
+        // ⓘ সার্ভিসের ছাপা কাগজ আর গ্রাহকের পাতা — অ্যাপের ছাঁচের বাইরে (২২ ডিসেম্বর ২০২৬ গোনায় এল)
+        'EveryServiceFormAndPageFollowsTheHouseRulesTest::PAPERS',
         'EveryCommerceListHasItsFilterBarAndActionMenuTest::PAPERS',
         'EveryBeautyListHasItsFilterBarAndActionMenuTest::PAPERS',
         // ⓘ ARowInHandIsLockedAcrossBranchesTest::NOT_YET ছিল অস্থায়ী (২৪ সারি) — ১৩ অক্টোবর ২০২৬-এই খালি হয়ে উঠে গেছে, ছাদ ৩৯৩ → ৩৬৯
@@ -691,7 +693,10 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     // ⭐ 748 → 771, 22 Dec 2026 (Abos CO): a counting slip, no new row — the 738 → 748 step counted CRM's list PAPERS as 11 rows; the
     //   list holds 33 (counted on the Mac, tree 9f25a3346, with this test's own rule; the same 33 since eac5f2d81). ⛔ debt: move CRM pages
     //   that are a list behind x-ui.toolbar and drop their rows, and lower this with each one.
-    private const CEILING = 771;
+    // ⭐ 771 → 780, 22 Dec 2026 (Abos CO): Service's printed papers and customer pages (EveryServiceFormAndPageFollowsTheHouseRulesTest::PAPERS)
+    //   were a list nobody had counted — now counted; plus the day's new rows, each with its reason (branch.start_all: the person's own choice).
+    //   Counted on the Mac with this test's own rule at int 9086cbe00: 780. ⛔ debt as before — only down from here.
+    private const CEILING = 780;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

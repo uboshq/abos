@@ -41,7 +41,7 @@ final class CodBlockController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'rows' => CodBlock::query()->with(['customer', ...Customer::placeVia('customer')])
                 ->whereHas('customer', fn ($q) => $q->inViewedBranch())
-                ->orderByDesc('is_active')->latest('id')->paginate(50),
+                ->orderByDesc('is_active')->latest('id')->paginate(\App\Core\Support\PerPage::of()),
             'canManage' => $request->user()?->can('commerce.order.manage') ?? false,
         ]);
     }

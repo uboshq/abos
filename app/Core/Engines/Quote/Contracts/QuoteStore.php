@@ -13,7 +13,7 @@ interface QuoteStore
     /**
      * বুকিংয়ের যা ইঞ্জিনের জানা দরকার — না থাকলে null।
      *
-     * @return array{total: string, event_on: string, open: bool, customer: bool, paid_before: string}|null
+     * @return array{total: string, event_on: string, open: bool, has_party: bool, paid_before: string}|null
      */
     public function booking(int $bookingId): ?array;
 

@@ -26,6 +26,9 @@ return [
         'pos' => ['route' => 'sales.pos.index', 'label' => 'pos::menu.pos', 'group' => 'sales', 'icon' => 'cash', 'can' => 'sales.pos', 'module' => 'pos'],
         'direct_sale' => ['route' => 'sales.direct.create', 'label' => 'core.create.direct_sale', 'group' => 'sales', 'icon' => 'sales',
             'can' => 'sales.challan.create', 'module' => 'sales', 'setting' => 'sales.screen_direct'],
+        // ⓘ সেলসের মেনু থেকে + বোতামে (মেনু ছাঁটাই, নিয়ম ক — মালিক, ২২ ডিসেম্বর ২০২৬)
+        'quotation' => ['route' => 'sales.quotation.create', 'label' => 'sales::planned.quotation_new', 'group' => 'sales', 'icon' => 'book',
+            'can' => 'sales.quotation.create', 'module' => 'sales', 'setting' => 'sales.screen_quotations'],
         'sales_order' => ['route' => 'sales.order.create', 'label' => 'core.create.sales_order', 'group' => 'sales', 'icon' => 'sales',
             'can' => ['create', 'App\Modules\Sales\Models\SalesOrder'], 'module' => 'sales'],
         'challan' => ['route' => 'sales.challan.create', 'label' => 'core.create.challan', 'group' => 'sales', 'icon' => 'truck',
@@ -36,6 +39,11 @@ return [
             'can' => ['create', 'App\Modules\Sales\Models\Collection'], 'module' => 'sales'],
         'deposit_report' => ['route' => 'sales.claim.request.create', 'label' => 'sales::menu.deposit_report', 'group' => 'sales', 'icon' => 'wallet',
             'can' => 'sales.claim.submit', 'module' => 'sales'],
+        // ⓘ রিটেইলের মেনু থেকে + বোতামে (মেনু ছাঁটাই, নিয়ম ক — মালিক, ২২ ডিসেম্বর ২০২৬)
+        'price_change' => ['route' => 'sales.price_change.create', 'label' => 'pos::menu.price_change', 'group' => 'sales', 'icon' => 'swap',
+            'can' => 'sales.price_change.create', 'module' => 'sales'],
+        'endless_aisle' => ['route' => 'commerce.aisle.create', 'label' => 'pos::menu.endless_aisle', 'group' => 'sales', 'icon' => 'list',
+            'can' => 'commerce.order.manage', 'module' => 'commerce'],
         'sales_return' => ['route' => 'sales.return.create', 'label' => 'core.create.sales_return', 'group' => 'sales', 'icon' => 'arrow_down',
             'can' => ['create', 'App\Modules\Sales\Models\SalesReturn'], 'module' => 'sales'],
         'repair_job' => ['route' => 'service.job.create', 'label' => 'core.create.repair_job', 'group' => 'sales', 'icon' => 'service',
@@ -90,10 +98,10 @@ return [
 
     'lists' => [
         // a shop: sell at the counter, buy at the counter, take back, count stock, pay the day's costs
-        'shop' => ['pos', 'sales_return', 'customer', 'purchase_counter', 'supplier', 'product', 'stock_adjust', 'expense', 'receipt', 'day_close'],
+        'shop' => ['pos', 'sales_return', 'price_change', 'endless_aisle', 'customer', 'purchase_counter', 'supplier', 'product', 'stock_adjust', 'expense', 'receipt', 'day_close'],
 
         // a depot: order → challan → bill → collection; order → goods in → bill → payment; and the books
-        'depot' => ['direct_sale', 'sales_order', 'challan', 'invoice', 'collection', 'deposit_report', 'sales_return', 'customer',
+        'depot' => ['direct_sale', 'quotation', 'sales_order', 'challan', 'invoice', 'collection', 'deposit_report', 'sales_return', 'customer',
             // ⛔ খালি ক্রয় বিল আর ক্রয়ের পেমেন্ট পাতা নেই — বিল জন্মায় মাল গ্রহণে/সরাসরি ক্রয়ে (১৯ সেপ্টেম্বর ২০২৬), টাকা যায় হিসাবের
             //   পেমেন্ট ভাউচারে ('payment'); আমার ২০ ডিসেম্বরের তালিকা দুটোকে আবার খুলে দিয়েছিল (Mac run rt21re)
             'direct_purchase', 'purchase_order', 'goods_receipt', 'purchase_return', 'supplier',

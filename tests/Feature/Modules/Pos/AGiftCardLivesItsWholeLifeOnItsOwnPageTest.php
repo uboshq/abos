@@ -278,6 +278,17 @@ final class AGiftCardLivesItsWholeLifeOnItsOwnPageTest extends TestCase
         $this->assertStringNotContainsString((string) $pin, $html, '⛔ ছাপার কার্ডে গোপন কোড।');
     }
 
+    /** ⛔ আটকানো কার্ড ছাপলে চালু কার্ডের মতোই দেখাত — ছাপা বন্ধ, বোতামও নেই (ACancelledPaperLooksValidTest, ২২ ডিসেম্বর ২০২৬) */
+    public function test_a_card_that_is_not_live_does_not_print(): void
+    {
+        $card = $this->sold('300');
+        $this->post(route('pos.gift_cards.block', $card->public_id), ['reason' => 'Lost'])->assertSessionHasNoErrors();
+        $this->assertSame(GiftCard::BLOCKED, $card->fresh()->status);
+
+        $this->get(route('pos.gift_cards.print', $card->public_id))->assertStatus(409);
+        $this->get(route('pos.gift_cards.show', $card->public_id))->assertOk()->assertDontSee('data-gift-print', false);
+    }
+
     public function test_a_cashier_without_the_manager_key_cannot_block_or_close(): void
     {
         $card = $this->sold('100');

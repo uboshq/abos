@@ -59,9 +59,11 @@
                 <p class="text-sm text-(--color-ink-muted)">{{ __('pos::gift.balance') }}</p>
                 <p class="text-3xl font-bold tabular-nums" data-gift-balance>{{ $money($card->balance) }}</p>
                 <p class="mt-2">@include('pos::partials.gift-state', ['card' => $card])</p>
+                @if ($card->printable())
                 <div class="mt-3 flex flex-wrap gap-2">
                     <x-ui.button :href="route('pos.gift_cards.print', $card->public_id)" icon="printer" target="_blank" rel="noopener" data-gift-print>{{ __('pos::gift.page.print') }}</x-ui.button>
                 </div>
+                @endif
             </div>
             <div class="{{ $box }} lg:col-span-2">
                 <h2 class="mb-2 text-base font-semibold">{{ __('pos::gift.page.facts') }}</h2>

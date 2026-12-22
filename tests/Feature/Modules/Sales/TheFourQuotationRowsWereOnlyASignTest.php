@@ -91,7 +91,7 @@ final class TheFourQuotationRowsWereOnlyASignTest extends TestCase
         $at = fn (string $url) => strpos($html, 'href="'.e($url).'"');
 
         $rows = [
-            'new' => $at(route('sales.quotation.create')),
+            // ⓘ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): "নতুন উদ্ধৃতি" এখন তালিকার "নতুন" বোতাম আর + বোতামে, মেনুর সারি নয়
             'list' => $at(route('sales.quotation.index')),
             'compare' => $at(route('sales.quotation.compare')),
             'revision' => $at(route('sales.quotation.revisions')),

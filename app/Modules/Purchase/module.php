@@ -172,7 +172,7 @@ return [
             ['label' => 'pos::menu.purchase_counter', 'icon' => 'cash', 'route' => 'pos.purchase', 'permission' => 'pos.purchase', 'from' => 'pos',
                 'shown_when' => [\App\Modules\Purchase\Support\PurchaseParts::class, 'on', ['shop']]],
             // ⭐ রেস্টুরেন্ট ভাগ — বাজারের তালিকা: রেসিপি আর বিক্রি ধরে কাল কী কিনতে হবে ([[MarketList]], ২২ ডিসেম্বর ২০২৬)
-            ['label' => 'restaurant::menu.market_list', 'icon' => 'clipboard-list', 'route' => 'restaurant.market.index', 'permission' => 'restaurant.view', 'from' => 'restaurant',
+            ['label' => 'restaurant::menu.market_list', 'icon' => 'list', 'route' => 'restaurant.market.index', 'permission' => 'restaurant.view', 'from' => 'restaurant',
                 'shown_when' => [\App\Modules\Purchase\Support\PurchaseParts::class, 'on', ['restaurant']]],
             // ⭐ রেস্টুরেন্ট ভাগ — অপচয়ের খাতা (রেস্টুরেন্টের নিজের পাতা) ([[PurchaseParts]], ২২ ডিসেম্বর ২০২৬)
             ['label' => 'restaurant::menu.wastage', 'icon' => 'trash', 'route' => 'restaurant.wastage.index', 'permission' => 'restaurant.view', 'from' => 'restaurant',
