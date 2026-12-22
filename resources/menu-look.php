@@ -597,6 +597,7 @@ return [
             'notification::menu.groups' => ['setup_watch', 'users-round'],
             'notification::menu.schedules' => ['setup_watch', 'calendar-clock'],
             'notification::menu.quiet' => ['setup_watch', 'moon'],
+            'notification::menu.all_reports' => ['reports', 'chart-column'],
             'notification::report.menu.suppression' => ['reports', 'volume-x'],
             'notification::menu.escalations' => ['setup_watch', 'circle-arrow-up'],
             'notification::report.menu.escalation' => ['reports', 'bell-ring'],
