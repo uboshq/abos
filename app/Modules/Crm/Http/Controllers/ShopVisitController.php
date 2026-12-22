@@ -322,7 +322,14 @@ final class ShopVisitController extends Controller implements HasMiddleware
         $row = $this->visible($request, $visit);
         app(\App\Modules\Crm\Services\Onboardings::class)->agree($row, $request->user());
 
-        return redirect()->route('crm.onboarding.index')->with('status', __('crm::onboarding.agreed', ['shop' => $row->shop_name]));
+        /*
+         * ⓘ "রাজি" চাপতে পারেন মাঠের যাচাইকারীও (নিজের যাচাই), কিন্তু চালু করার সারি দেখেন কেবল ম্যানেজার (`crm.visit.view_all`) —
+         *   আগে সবাইকে সারিতে পাঠানো হত, আর যাচাইকারী কাজ সেরে ৪০৩ পেতেন (পর্যালোচনা, ২২ ডিসেম্বর ২০২৬)। তিনি প্রস্তাবের পাতায় ফেরেন।
+         */
+        $to = $request->user()?->can('crm.visit.view_all') ? redirect()->route('crm.onboarding.index')
+            : redirect()->route('crm.shop_visit.proposal', $row->public_id);
+
+        return $to->with('status', __('crm::onboarding.agreed', ['shop' => $row->shop_name]));
     }
 
     private function visible(Request $request, string $visit): ShopVisit

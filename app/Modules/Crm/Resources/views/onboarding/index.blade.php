@@ -54,6 +54,8 @@
                     @unless ($r->isLive())
                         <form method="POST" action="{{ route('crm.onboarding.next', $r->public_id) }}" class="flex items-end gap-2">
                             @csrf
+                            {{-- ⓘ কোন ধাপ থেকে এগোনো — দুজন একসাথে চাপলে দ্বিতীয়টা একটা ধাপ ডিঙিয়ে যেত ([[Onboardings::advance()]]) --}}
+                            <input type="hidden" name="from" value="{{ $r->step }}">
                             <x-ui.field name="note" maxlength="500" :label="__('crm::onboarding.note')" class="flex-1" />
                             <x-ui.button type="submit" tone="primary" data-onboarding-next>{{ __('crm::onboarding.next', ['step' => __('crm::onboarding.step_'.($r->step + 1))]) }}</x-ui.button>
                         </form>

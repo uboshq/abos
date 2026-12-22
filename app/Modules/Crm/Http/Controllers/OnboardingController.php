@@ -41,8 +41,8 @@ final class OnboardingController implements HasMiddleware
     public function next(Request $request, string $onboarding): RedirectResponse
     {
         $row = Onboarding::query()->where('public_id', $onboarding)->firstOrFail();
-        $data = $request->validate(['note' => ['nullable', 'string', 'max:500']]);
-        $row = $this->onboardings->advance($row, $data['note'] ?? null);
+        $data = $request->validate(['note' => ['nullable', 'string', 'max:500'], 'from' => ['nullable', 'integer', 'min:1', 'max:'.Onboarding::LAST]]);
+        $row = $this->onboardings->advance($row, $data['note'] ?? null, isset($data['from']) ? (int) $data['from'] : null);
 
         return redirect()->route('crm.onboarding.index')->with('status', __('crm::onboarding.moved', ['shop' => $row->shop_name, 'step' => __('crm::onboarding.step_'.$row->step)]));
     }

@@ -185,12 +185,21 @@ final class RestaurantOrders
         $this->guardOpen($order);
         $this->fire($order);
 
-        $lines = RestOrderLine::query()->where('order_id', $order->id)->whereNull('voided_at')->orderBy('id')->get();
-        if ($lines->isEmpty()) {
-            throw ValidationException::withMessages(['order' => __('restaurant::orders.nothing_to_bill')]);
-        }
+        return DB::transaction(function () use ($order, $by): SalesInvoice {
+            /*
+             * ⛔ তালা দিয়ে আবার দেখা (পর্যালোচনা, ২২ ডিসেম্বর ২০২৬): দুই যন্ত্রে একসাথে "বিলে তুলুন" চাপলে দুজনেই উপরের খোলা-যাচাই
+             *   পেরোত আর একই অর্ডারের দুটো বিল হত; কাউন্টারে কেউ পদ ভাগ করার মুহূর্তে বিল হলে বিলের পদ অন্য অর্ডারে সরে আবার বিল হত।
+             *   ⓘ অর্ডারের সারিতে তালা, তারপর তাজা অবস্থা আর পদ — ঘর-ছাড়া কোয়েরিতে, যাতে শাখার দেয়াল হাতে-থাকা অর্ডারকে না লুকায়।
+             */
+            $order->newQueryWithoutScopes()->whereKey($order->id)->lockForUpdate()->first();
+            $order->refresh();
+            $this->guardOpen($order);
 
-        return DB::transaction(function () use ($order, $lines, $by): SalesInvoice {
+            $lines = RestOrderLine::query()->where('order_id', $order->id)->whereNull('voided_at')->orderBy('id')->lockForUpdate()->get();
+            if ($lines->isEmpty()) {
+                throw ValidationException::withMessages(['order' => __('restaurant::orders.nothing_to_bill')]);
+            }
+
             $where = $order->table?->code ?? __('restaurant::orders.kind_'.$order->kind);
             // the menu card's own price passes the sales price rule - only those lines, vouched inside this call ([[RestaurantPricedBills]])
             /*
@@ -255,6 +264,8 @@ final class RestaurantOrders
             RestOrder::query()->whereKey($order->id)->lockForUpdate()->first();
             $live = RestOrderLine::query()->where('order_id', $order->id)->whereNull('voided_at')->lockForUpdate()->get();
             $moving = $live->whereIn('id', array_map('intval', $lineIds));
+            // ⛔ তালার পরে আবার খোলা কিনা — ততক্ষণে অন্য যন্ত্রে বিল হয়ে গেলে বিলের পদ সরানো যায় না (পর্যালোচনা, ২২ ডিসেম্বর ২০২৬)
+            $this->guardOpen($order->refresh());
 
             if ($moving->isEmpty()) {
                 throw ValidationException::withMessages(['lines' => __('restaurant::orders.split_pick')]);
