@@ -138,7 +138,7 @@ class BomController extends Controller
 
             foreach ($bom->lines as $line) {
                 BomLine::query()->create(['bom_id' => $copy->id, 'product_id' => $line->product_id, 'kind' => $line->kind,
-                    'qty' => $line->qty, 'scrap_percent' => $line->scrap_percent, 'sort' => $line->sort]);
+                    'qty' => $line->qty, 'scrap_percent' => $line->scrap_percent, 'sort' => $line->sort, 'cost_share' => $line->cost_share]);
             }
 
             foreach ($bom->steps as $step) {
@@ -187,6 +187,8 @@ class BomController extends Controller
             'lines.*.kind' => ['required', Rule::in(BomLine::KINDS)],
             'lines.*.qty' => ['required', 'numeric', 'gt:0'],
             'lines.*.scrap_percent' => ['nullable', 'numeric', 'min:0', 'lt:100'],
+            // ⭐ সহ-পণ্যের খরচের ভাগ % — কেবল উপজাত সারিতে; কাঁচামালে শূন্য রাখা হয়
+            'lines.*.cost_share' => ['nullable', 'numeric', 'min:0', 'lt:100'],
             // ⭐ ধাপ (ধাপ ৪) — কাজের জায়গা, এক ফলনে কত মিনিট, প্রস্তুতির মিনিট; না দিলে শ্রম-মেশিনের আদর্শ শূন্য
             'steps' => ['nullable', 'array', 'max:50'],
             'steps.*.work_center_id' => ['required', 'integer', Rule::exists('prd_work_centers', 'id')->where('company_id', $company)->whereNull('deleted_at')],
@@ -208,6 +210,13 @@ class BomController extends Controller
 
         if ($inputs->isEmpty()) {
             throw ValidationException::withMessages(['lines' => __('production::message.bom_needs_input')]);
+        }
+
+        // ⛔ মূল পণ্যের ভাগ শূন্য বা কম হতে পারে না — সহ-পণ্যগুলো মিলে ১০০%-এর নিচে (মূল পণ্যই তো আদেশের উদ্দেশ্য)
+        $co = collect($data['lines'])->where('kind', BomLine::BY_PRODUCT)
+            ->reduce(fn (string $c, array $l) => bcadd($c, (string) (is_numeric($l['cost_share'] ?? null) ? $l['cost_share'] : '0'), 2), '0');
+        if (bccomp($co, '100', 2) >= 0) {
+            throw ValidationException::withMessages(['lines' => __('production::message.co_share_too_big')]);
         }
 
         return DB::transaction(function () use ($bom, $data): Bom {
@@ -232,7 +241,8 @@ class BomController extends Controller
                     'product_id' => $line['product_id'],
                     'kind' => $line['kind'],
                     'qty' => $line['qty'],
-                    'scrap_percent' => $line['scrap_percent'] ?? '0',
+                    'scrap_percent' => $line['kind'] === BomLine::INPUT ? ($line['scrap_percent'] ?? '0') : '0',
+                    'cost_share' => $line['kind'] === BomLine::BY_PRODUCT ? ($line['cost_share'] ?? '0') : '0',
                     'sort' => $i,
                 ]);
             }

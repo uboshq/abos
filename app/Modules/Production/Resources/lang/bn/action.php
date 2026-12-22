@@ -28,4 +28,5 @@ return [
     'decide' => 'রায় দিন',
     'cap_close_day' => 'বন্ধের দিন বসান',
     'cap_reopen' => 'আবার খোলা',
+    'co_receive' => 'সহ-পণ্য নিন',
 ];

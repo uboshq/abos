@@ -192,11 +192,14 @@ final class ProductionOrders
             if ($unit !== null && bccomp($unit, '0', 6) <= 0) {
                 $unit = null;
             }
+            // ⓘ আদর্শ ছাড়া পথ: মূল পণ্যের ভাগ % (সহ-পণ্য থাকলে ১০০-র কম) — শেষ গ্রহণে সেই ভাগের বাকি সবটা, যাতে পয়সা না হারায়;
+            //   সহ-পণ্যের ভাগ চলতি কাজে থাকে তার নিজের গ্রহণের জন্য ([[receiveCoProduct()]])
+            $mainPart = bcdiv(bcmul(bcadd((string) $order->material_cost, (string) $order->conversion_cost, 4), $this->mainShareOf($order), 8), '100', 8);
             $cost = match (true) {
                 // ⭐ আদর্শ খরচে — পার্থক্য চলতি কাজে থাকে, বন্ধে নিজের তিন ঘরে যায়
                 $unit !== null => bcmul($unit, $qty, 4),
-                $last => $order->wip(),
-                default => bcmul(bcdiv(bcadd((string) $order->material_cost, (string) $order->conversion_cost, 4), (string) $order->planned_qty, 8), $qty, 4),
+                $last => bcsub(bcadd($mainPart, '0', 4), $this->receivedOf($order, ProductionOrderMove::OUTPUT), 4),
+                default => bcmul(bcdiv($mainPart, (string) $order->planned_qty, 8), $qty, 4),
             };
 
             if (bccomp($cost, '0', 4) <= 0) {
@@ -217,14 +220,7 @@ final class ProductionOrders
              *   ⓘ এখন বাকিটা শেষ এককের দরে: ২ একক ৩৩.৩৩৩৩-এ, ১টা ৩৩.৩৩৩৪-এ — মোট ঠিক ১০০। পরিমাণ পূর্ণ সংখ্যা না হলে
              *   (কেজি) আগের মতো একটা স্তর।
              */
-            $unitCost = bcdiv($cost, $qty, 4);
-            $rest = bcsub($cost, bcmul($unitCost, $qty, 4), 4);
-            $whole = bccomp($qty, bcadd($qty, '0', 0), 4) === 0;
-            $layers = bccomp($rest, '0', 4) > 0 && $whole && bccomp($qty, '1', 4) > 0
-                ? [[bcsub($qty, '1', 4), $unitCost], ['1', bcadd($unitCost, $rest, 4)]]
-                : [[$qty, $unitCost]];
-
-            foreach ($layers as [$layerQty, $layerCost]) {
+            foreach (self::layers($cost, $qty) as [$layerQty, $layerCost]) {
                 $this->costs->receive(product: $product, qty: $layerQty, unitCost: $layerCost, sourceType: ProductionOrder::STOCK_SOURCE,
                     sourceId: $order->id, documentNo: $order->document_no, date: $date, batch: $lot);
             }
@@ -260,6 +256,113 @@ final class ProductionOrders
 
             return $order->fresh();
         });
+    }
+
+    /**
+     * ⭐ সহ-পণ্য/উপজাত গ্রহণ — চলতি কাজ থেকে মজুদে, BOM-এর ভাগ % ধরে (সহ-পণ্যের খরচের ভাগ, ২৩ ডিসেম্বর ২০২৬; SAP PP-র
+     *   co-product goods receipt, D365-এর report as finished for co-products, Odoo-র by-product move)।
+     *   দর: আটকানো আদর্শের সহ-পণ্যের একক দর; আদর্শ না থাকলে দেওয়া খরচ × ভাগ % ÷ পরিকল্পিত সহ-পণ্যের পরিমাণ, আর ভাগের
+     *   পরিমাণ পুরো এলে সেই ভাগের বাকি সবটা। ০% = উপজাত — শূন্য দরে মজুদে, খাতায় কিছু নয়।
+     * ⓘ চলমান বা হয়ে-যাওয়া আদেশে (মূল পণ্যের শেষ গ্রহণের পরেও ঘোল আসে); বন্ধে আর নয়।
+     */
+    public function receiveCoProduct(ProductionOrder $order, int $productId, string $qty, ?string $on = null): ProductionOrder
+    {
+        $this->assertStatus($order, [ProductionOrder::IN_PROGRESS, ProductionOrder::DONE]);
+
+        if (bccomp($qty, '0', 4) <= 0) {
+            throw ValidationException::withMessages(['qty' => __('production::message.qty_positive')]);
+        }
+
+        $date = Carbon::parse($on ?? now());
+
+        return DB::transaction(function () use ($order, $productId, $qty, $date): ProductionOrder {
+            $order = $this->locked($order);
+            $this->assertStatus($order, [ProductionOrder::IN_PROGRESS, ProductionOrder::DONE]);
+
+            $line = $order->bom()->firstOrFail()->byProducts()->where('product_id', $productId)->first();
+            if ($line === null) {
+                throw ValidationException::withMessages(['product_id' => __('production::message.not_a_co_product')]);
+            }
+
+            $warehouse = $this->warehouse($order);
+            $frozen = is_array($order->standard) ? ($order->standard['co_products'][$productId] ?? null) : null;
+            $planned = is_array($frozen) ? (string) $frozen['qty']
+                : bcmul((string) $line->qty, bcdiv((string) $order->planned_qty, (string) $order->bom()->value('yield_qty'), 8), 4);
+            $doneBefore = $this->receivedQtyOf($order, $productId);
+            $last = bccomp(bcadd($doneBefore, $qty, 4), $planned, 4) >= 0;
+
+            if (is_array($frozen) && bccomp((string) ($order->standard['unit_cost'] ?? '0'), '0', 6) > 0) {
+                $cost = bcmul((string) $frozen['unit_cost'], $qty, 4);
+            } else {
+                $part = bcdiv(bcmul(bcadd((string) $order->material_cost, (string) $order->conversion_cost, 4), (string) $line->cost_share, 8), '100', 8);
+                $sofar = $this->receivedOf($order, ProductionOrderMove::BY_PRODUCT, $productId);
+                $cost = $last ? bcsub(bcadd($part, '0', 4), $sofar, 4)
+                    : (bccomp($planned, '0', 4) > 0 ? bcmul(bcdiv($part, $planned, 8), $qty, 4) : '0');
+            }
+            if (bccomp($cost, '0', 4) < 0) {
+                $cost = '0';
+            }
+            // ⛔ চলতি কাজে যা নেই তা মজুদে তোলা যায় না
+            if (bccomp($cost, $order->wip(), 4) > 0) {
+                throw ValidationException::withMessages(['qty' => __('production::message.no_cost_in_wip')]);
+            }
+
+            $product = $line->product()->firstOrFail();
+            $lot = $product->track_batch
+                ? app(BatchService::class)->receive(product: $product, batchNo: (string) $order->document_no, expiry: null)
+                : null;
+
+            $this->stock->move(product: $product, warehouse: $warehouse, sourceType: ProductionOrder::STOCK_SOURCE, sourceId: $order->id,
+                floor: $qty, date: $date, documentNo: $order->document_no, batch: $lot);
+            foreach (self::layers($cost, $qty) as [$layerQty, $layerCost]) {
+                $this->costs->receive(product: $product, qty: $layerQty, unitCost: $layerCost, sourceType: ProductionOrder::STOCK_SOURCE,
+                    sourceId: $order->id, documentNo: $order->document_no, date: $date, batch: $lot);
+            }
+
+            $move = ProductionOrderMove::query()->create(['order_id' => $order->id, 'product_id' => $product->id,
+                'kind' => ProductionOrderMove::BY_PRODUCT, 'qty' => $qty, 'cost' => $cost, 'moved_on' => $date->toDateString(), 'created_by' => auth()->id()]);
+
+            if (bccomp($cost, '0', 4) > 0) {
+                $this->post($order, (int) $move->id, $date, StandardChart::INVENTORY, StandardChart::WORK_IN_PROGRESS, $cost, 'by_product');
+                $order->forceFill(['received_cost' => bcadd((string) $order->received_cost, $cost, 4)])->save();
+            }
+
+            return $order->fresh();
+        });
+    }
+
+    /** ⓘ মূল পণ্যের ভাগ % — আটকানো আদর্শে থাকলে সেটা (পরে BOM বদলালেও আদেশ বদলায় না), নইলে এখনকার BOM */
+    private function mainShareOf(ProductionOrder $order): string
+    {
+        $frozen = is_array($order->standard) ? ($order->standard['main_share'] ?? null) : null;
+
+        return $frozen !== null ? (string) $frozen : ($order->bom()->with('lines')->first()?->mainShare() ?? '100');
+    }
+
+    private function receivedOf(ProductionOrder $order, string $kind, ?int $productId = null): string
+    {
+        return bcadd((string) $order->moves()->where('kind', $kind)->when($productId !== null, fn ($q) => $q->where('product_id', $productId))->sum('cost'), '0', 4);
+    }
+
+    private function receivedQtyOf(ProductionOrder $order, int $productId): string
+    {
+        return bcadd((string) $order->moves()->where('kind', ProductionOrderMove::BY_PRODUCT)->where('product_id', $productId)->sum('qty'), '0', 4);
+    }
+
+    /**
+     * ⭐ ভাঙা পয়সা হারায় না — পূর্ণ সংখ্যার পরিমাণে বাকিটা শেষ এককের দরে ([[receive()]]-এর নিয়ম, দুই গ্রহণে এক)।
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    private static function layers(string $cost, string $qty): array
+    {
+        $unitCost = bcdiv($cost, $qty, 4);
+        $rest = bcsub($cost, bcmul($unitCost, $qty, 4), 4);
+        $whole = bccomp($qty, bcadd($qty, '0', 0), 4) === 0;
+
+        return bccomp($rest, '0', 4) > 0 && $whole && bccomp($qty, '1', 4) > 0
+            ? [[bcsub($qty, '1', 4), $unitCost], ['1', bcadd($unitCost, $rest, 4)]]
+            : [[$qty, $unitCost]];
     }
 
     /** বন্ধ — চলতি কাজে যা থাকে তা উৎপাদন খরচের পার্থক্যে; এর পর আর কিছু নড়ে না। */
@@ -367,13 +470,30 @@ final class ProductionOrders
             $conversion = bcadd($conversion, $cost, 6);
         }
 
+        /*
+         * ⭐ সহ-পণ্যের ভাগ (২৩ ডিসেম্বর ২০২৬) — আদেশের মোট আদর্শ খরচের ভাগ % প্রতিটা সহ-পণ্যের, বাকিটা মূল পণ্যের।
+         *   সহ-পণ্যের পরিকল্পিত পরিমাণ = সারির পরিমাণ × (পরিকল্পিত ÷ ফলন); একক দর = মোট × ভাগ ÷ সেই পরিমাণ। ০% = উপজাত, শূন্য দরে।
+         */
+        $total = bcadd($material, $conversion, 6);
+        $bom->loadMissing('lines');
+        $co = [];
+        foreach ($bom->lines->where('kind', BomLine::BY_PRODUCT) as $line) {
+            $coQty = bcmul((string) $line->qty, $factor, 4);
+            $coCost = bcdiv(bcmul($total, (string) $line->cost_share, 8), '100', 8);
+            $co[(int) $line->product_id] = ['qty' => $coQty, 'share' => bcadd((string) $line->cost_share, '0', 2),
+                'unit_cost' => bccomp($coQty, '0', 4) > 0 ? bcdiv($coCost, $coQty, 6) : '0'];
+        }
+        $mainShare = $bom->mainShare();
+
         return [
             'planned_qty' => (string) $order->planned_qty,
             'materials' => $materials,
             'steps' => $steps,
             'material' => bcadd($material, '0', 4),
             'conversion' => bcadd($conversion, '0', 4),
-            'unit_cost' => bcdiv(bcadd($material, $conversion, 6), (string) $order->planned_qty, 6),
+            'main_share' => $mainShare,
+            'co_products' => $co,
+            'unit_cost' => bcdiv(bcdiv(bcmul($total, $mainShare, 8), '100', 8), (string) $order->planned_qty, 6),
         ];
     }
 

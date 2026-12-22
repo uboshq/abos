@@ -20,4 +20,5 @@ return [
     'cap_orders' => 'Open orders — when they can finish',
     'cap_closures' => 'Closed days',
     'cap_capacity' => 'Capacity',
+    'co_products' => 'Co-products and by-products',
 ];

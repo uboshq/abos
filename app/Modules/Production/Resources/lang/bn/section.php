@@ -20,4 +20,5 @@ return [
     'cap_orders' => 'খোলা আদেশ — কবে শেষ হতে পারে',
     'cap_closures' => 'বন্ধের দিন',
     'cap_capacity' => 'ধারণক্ষমতা',
+    'co_products' => 'সহ-পণ্য ও উপজাত',
 ];

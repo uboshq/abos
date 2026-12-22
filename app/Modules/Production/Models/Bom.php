@@ -61,6 +61,22 @@ class Bom extends Model
         return $this->lines()->where('kind', BomLine::INPUT);
     }
 
+    /** @return HasMany<BomLine, $this> সাথে বেরোনো পণ্য — সহ-পণ্য (খরচের ভাগ > ০) বা উপজাত (০) */
+    public function byProducts(): HasMany
+    {
+        return $this->lines()->where('kind', BomLine::BY_PRODUCT);
+    }
+
+    /**
+     * ⭐ মূল পণ্যের খরচের ভাগ % = ১০০ − সহ-পণ্যগুলোর ভাগ (SAP-এর apportionment structure-এর একই যোগ; সহ-পণ্যের খরচের ভাগ, ২৩ ডিসেম্বর ২০২৬)।
+     */
+    public function mainShare(): string
+    {
+        $co = $this->lines->where('kind', BomLine::BY_PRODUCT)->reduce(fn (string $c, BomLine $l) => bcadd($c, (string) $l->cost_share, 2), '0');
+
+        return bcsub('100', $co, 2);
+    }
+
     public function nameWithPoint(): string
     {
         return $this->code.' v'.$this->version.' · '.($this->product?->name() ?? '');

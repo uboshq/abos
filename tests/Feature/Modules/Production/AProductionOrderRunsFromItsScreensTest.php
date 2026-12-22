@@ -216,6 +216,7 @@ final class AProductionOrderRunsFromItsScreensTest extends TestCase
             'production.workcenter.index' => 'production.view', 'production.workcenter.create' => 'production.bom.manage',
             'production.workcenter.store' => 'production.bom.manage', 'production.workcenter.edit' => 'production.bom.manage',
             'production.workcenter.update' => 'production.bom.manage', 'production.workcenter.toggle' => 'production.bom.manage',
+            'production.order.coreceive' => 'production.order.manage',
             'production.capacity.index' => 'production.view', 'production.capacity.estimate' => 'production.view',
             'production.capacity.close' => 'production.bom.manage', 'production.capacity.reopen' => 'production.bom.manage',
         ];

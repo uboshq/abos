@@ -28,4 +28,5 @@ return [
     'decide' => 'Give the verdict',
     'cap_close_day' => 'Add closed day',
     'cap_reopen' => 'Open again',
+    'co_receive' => 'Receive co-product',
 ];

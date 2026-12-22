@@ -144,4 +144,7 @@ return [
     'weekday_6' => 'শনি',
     'weekday_7' => 'রবি',
     'cap_other_branch' => 'অন্য শাখার আদেশ',
+    'cost_share' => 'খরচের ভাগ %',
+    'scrap_or_share' => 'অপচয় % / খরচের ভাগ %',
+    'co_received' => 'পাওয়া গেছে',
 ];

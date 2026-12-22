@@ -77,6 +77,7 @@ Route::middleware('auth')->prefix('production')->group(function () {
             Route::post('/{order}/job-out', [ProductionOrderController::class, 'jobOut'])->whereNumber('order')->name('jobout');
             Route::post('/{order}/job/{job}/back', [ProductionOrderController::class, 'jobBack'])->whereNumber(['order', 'job'])->name('jobback');
             Route::post('/{order}/receive', [ProductionOrderController::class, 'receive'])->whereNumber('order')->name('receive');
+            Route::post('/{order}/co-receive', [ProductionOrderController::class, 'coReceive'])->whereNumber('order')->name('coreceive');
             Route::post('/{order}/close', [ProductionOrderController::class, 'close'])->whereNumber('order')->name('close');
             Route::post('/{order}/cancel', [ProductionOrderController::class, 'cancel'])->whereNumber('order')->name('cancel');
         });

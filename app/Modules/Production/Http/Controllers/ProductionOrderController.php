@@ -246,6 +246,20 @@ class ProductionOrderController extends Controller
         return $this->back($order, 'received');
     }
 
+    /** ⭐ সহ-পণ্য/উপজাত গ্রহণ — BOM-এর ভাগ % ধরে ([[ProductionOrders::receiveCoProduct()]]) */
+    public function coReceive(Request $request, ProductionOrder $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'product_id' => ['required', 'integer'],
+            'qty' => ['required', 'numeric', 'gt:0', 'max:999999999'],
+            'on' => ['nullable', 'date'],
+        ]);
+
+        $this->orders->receiveCoProduct($order, (int) $data['product_id'], (string) $data['qty'], $data['on'] ?? null);
+
+        return $this->back($order, 'co_received');
+    }
+
     public function close(ProductionOrder $order): RedirectResponse
     {
         $this->orders->close($order);

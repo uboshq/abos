@@ -88,4 +88,8 @@ return [
     'cap_no_closures' => 'No closed days ahead.',
     'cap_past_note' => 'Days before today show time actually logged; from today on, the plan.',
     'cap_day_over_24' => 'Shifts × hours per shift cannot pass 24 hours a day.',
+    'co_note' => 'The order cost is split by the BOM shares — main product :main%, the rest to the rows below; a 0% row is a by-product and enters stock at zero cost.',
+    'co_share_too_big' => 'Co-product cost shares together must stay under 100% — the main product needs a share too.',
+    'not_a_co_product' => 'This product is not a co-product or by-product on this order’s BOM.',
+    'step_co_received' => ':no — co-product received into stock.',
 ];

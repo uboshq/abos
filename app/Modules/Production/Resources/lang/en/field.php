@@ -144,4 +144,7 @@ return [
     'weekday_6' => 'Sat',
     'weekday_7' => 'Sun',
     'cap_other_branch' => 'Another branch’s order',
+    'cost_share' => 'Cost share %',
+    'scrap_or_share' => 'Scrap % / cost share %',
+    'co_received' => 'Received',
 ];
