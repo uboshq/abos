@@ -106,7 +106,7 @@ class TheFirstDoorOpensOnlyOnceTest extends TestCase
         //    সবসময় সবুজ, তাই শর্তটা সত্যিই শূন্য কিনা আগে প্রমাণ করা।
         $this->assertSame(0, User::query()->count());
 
-        $this->get('/setup')->assertOk()->assertSee('ABOS');
+        $this->get('/setup')->assertOk()->assertSee('UBOS');
     }
 
     public function test_the_door_is_gone_the_moment_one_user_exists(): void

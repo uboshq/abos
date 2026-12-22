@@ -11,5 +11,5 @@ return [
     'daily_subject' => 'প্রতিদিনের সারাংশ — :date · :company · ডেলিভারি ৳:delivered · আদায় ৳:collected · অর্ডার দিতে হবে :reorder পণ্য',
     'daily_intro' => 'আজকের হিসাবের সারাংশ নিচে। পুরো রিপোর্ট সাথে PDF-এ (A4)।',
     'daily_open' => 'সফটওয়্যারে পুরো রিপোর্ট খুলুন',
-    'daily_footer' => 'এই ইমেইল ABOS নিজে পাঠিয়েছে।',
+    'daily_footer' => 'এই ইমেইল UBOS নিজে পাঠিয়েছে।',
 ];

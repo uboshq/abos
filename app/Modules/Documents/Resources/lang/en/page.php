@@ -12,7 +12,7 @@ return [
     'dashboard_subtitle' => 'The owner\'s plan in 25 sections — only the frame today, the code comes later',
     'screen_subtitle' => 'Documentation Management (DOC) — a page of the plan',
     'purpose' => 'Every important document of the organisation in one place — centralised, secure, searchable and driven by workflow.',
-    'nothing_works_yet' => 'Nothing can be done on this page yet — there is no form and no button. It only says what the screen will do, and which ABOS systems it will stand on.',
+    'nothing_works_yet' => 'Nothing can be done on this page yet — there is no form and no button. It only says what the screen will do, and which UBOS systems it will stand on.',
 
     'rules_heading' => 'Three bindings — they hold on the day the code is written too',
     'rule_no_ai' => 'No external AI. "AI Document Intelligence" here means Document Intelligence (ABE): rules, patterns, history and statistics; OCR offline. No document ever leaves for an outside server.',
@@ -36,9 +36,9 @@ return [
     'screens_heading' => 'The menu pages',
 
     'what_heading' => 'What this screen will do',
-    'new_heading' => 'What ABOS does not have today',
+    'new_heading' => 'What UBOS does not have today',
     'plan_heading' => 'Sections of the plan behind this screen',
-    'built_on_heading' => 'The ABOS systems it will stand on',
+    'built_on_heading' => 'The UBOS systems it will stand on',
     'back_to_plan' => 'See the whole plan',
     'section_ref' => '§:no',
 ];

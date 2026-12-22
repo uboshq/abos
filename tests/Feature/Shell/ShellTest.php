@@ -96,7 +96,7 @@ class ShellTest extends TestCase
         $response = $this->get('/login');
 
         $response->assertOk();
-        $response->assertSee('ABOS', false);
+        $response->assertSee('UBOS', false);
 
         // সেকশন ১৬.৩ — লগইনের আগে কোম্পানির তালিকা দেখানো Zero Trust ভাঙে:
         // যে কেউ URL খুলেই জেনে যেত সার্ভারে কোন প্রতিষ্ঠানগুলো আছে।

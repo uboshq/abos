@@ -18,7 +18,7 @@
     @endif
 </span>
 @else
-<span data-abos-live role="img" aria-label="ABOS" {{ $attributes->merge(['class' => 'abos-live '.($iconOnly ? 'abos-live-icon ' : '').$class]) }}>
+<span data-abos-live role="img" aria-label="UBOS" {{ $attributes->merge(['class' => 'abos-live '.($iconOnly ? 'abos-live-icon ' : '').$class]) }}>
     <span class="lv-icon">
         <img class="lv-a" src="{{ asset('brand/live/a.png') }}" alt="">
         <img class="lv-d" src="{{ asset('brand/live/dot.png') }}" alt="">

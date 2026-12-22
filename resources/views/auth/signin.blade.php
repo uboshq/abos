@@ -33,7 +33,7 @@
         $managio = config('abos.login_brand') === 'managio';
     @endphp
     {{-- ⭐ আদির লাইভে ট্যাবের নাম "লগইন করুন — আদি কর্পোরেশন" (মালিক, ১১ ডিসেম্বর ২০২৬ সন্ধ্যা) --}}
-    <title>{{ $pageTitle ?? __('auth.sign_in') }} — {{ $managio ? 'Managio' : ($adiBrand ? __('core.brand.adi_name') : 'ABOS') }}</title>
+    <title>{{ $pageTitle ?? __('auth.sign_in') }} — {{ $managio ? 'Managio' : ($adiBrand ? __('core.brand.adi_name') : 'UBOS') }}</title>
     @if ($managio)
         {{-- ⓘ চার বিন্দু — কেবল কাজ চলার সময় নড়ে (পাতা আসছে, প্রবেশ হচ্ছে), পাতার লোগো স্থির ([[signin-watermarks.js]] bootManagioFavicon) --}}
         <link rel="icon" href="{{ asset('brand/managio/favicon.svg') }}" type="image/svg+xml" data-mg-favicon>
@@ -177,7 +177,7 @@
         <div id="sig-sheet" data-sig-sheet class="sig-sheet" hidden role="dialog" aria-label="{{ __('glass.screen_settings') }}">
             <h3>{{ __('glass.wall') }}</h3>
             <div class="sig-grounds">
-                <button type="button" data-ground="abos" data-src="" data-dark="0" aria-pressed="true" aria-label="ABOS"
+                <button type="button" data-ground="abos" data-src="" data-dark="0" aria-pressed="true" aria-label="UBOS"
                         style="background-image: radial-gradient(circle at 30% 30%, #BFF0F8, #6CCBDD 45%, #EEF5F7 46%, #EEF5F7)"></button>
                 @foreach (\App\Core\Support\GlassWalls::all() as $key => $wall)
                     <button type="button" data-ground="{{ $key }}" data-src="{{ asset('looks/glass/'.$wall['file']) }}" data-dark="{{ $wall['light'] ? '0' : '1' }}"

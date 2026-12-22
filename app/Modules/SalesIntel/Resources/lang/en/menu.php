@@ -39,7 +39,7 @@ return [
     'r_annual' => 'Annual business summary',
     'settings' => 'Settings and rules',
     'api' => 'API and integration',
-    'abos_link' => "Distributor's ABOS link",
+    'abos_link' => "Distributor's UBOS link",
     'import' => 'Excel import',
     'codes' => 'Code matching',
     'stock' => 'Depot stock',

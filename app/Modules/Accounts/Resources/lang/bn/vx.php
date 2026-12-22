@@ -90,7 +90,7 @@ return [
     'reviewed_by' => 'পর্যালোচক',
     'released_by' => 'ছাড়দাতা',
     'paid_stamp' => 'পরিশোধিত',
-    'computer_generated' => 'কম্পিউটারে তৈরি কাগজ · ABOS',
+    'computer_generated' => 'কম্পিউটারে তৈরি কাগজ · UBOS',
     'collection_receipt' => 'আদায় রসিদ',
     'collected_by' => 'আদায়কারী',
     'version' => 'সংস্করণ',

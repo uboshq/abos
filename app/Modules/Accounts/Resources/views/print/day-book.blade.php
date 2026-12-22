@@ -48,7 +48,7 @@
 
 <htmlpagefooter name="dbFoot">
     <table width="100%"><tr>
-        <td style="font-size: 8pt; color: {{ $muted }};">{{ __('core.listing.printed_at') }}: {{ $printedAt }} · ABOS</td>
+        <td style="font-size: 8pt; color: {{ $muted }};">{{ __('core.listing.printed_at') }}: {{ $printedAt }} · UBOS</td>
         <td style="text-align: right; font-size: 9pt; font-weight: bold;">{{ __('core.listing.page') }} {PAGENO} / {nbpg}</td>
     </tr></table>
 </htmlpagefooter>

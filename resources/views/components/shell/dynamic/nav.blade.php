@@ -33,7 +33,7 @@
 @if ($menu !== [] || $company)
 <div data-dyn-nav @if ($onHome) data-dyn-home @endif class="dyn-nav print-hide">
     <div class="dyn-nav-row">
-        <a href="{{ route('dashboard') }}" class="dyn-co" data-dyn-company>{{ $company?->name() ?? 'ABOS' }}</a>
+        <a href="{{ route('dashboard') }}" class="dyn-co" data-dyn-company>{{ $company?->name() ?? 'UBOS' }}</a>
 
         <div class="dyn-menus" data-dyn-menus aria-label="{{ __('core.a11y.module_navigation') }}" role="navigation">
             @foreach ($menu as $module)

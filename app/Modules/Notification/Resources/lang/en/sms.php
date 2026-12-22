@@ -5,11 +5,11 @@ declare(strict_types=1);
 // ⭐ SMS on our own SIM — the office Android phone (owner "ok", sample U1X687u5MkwVfEL7ci7MGv step 2)
 return [
     'title' => 'SMS phones',
-    'note' => 'Open the ABOS app on an office Android phone and switch on "SMS gateway": the phone takes SMS from the ERP queue, sends them on its own SIM, then reports sent / delivered / failed. The only cost is the SIM SMS pack. While the phone is off, SMS wait in the queue; after 2 hours the owner is told.',
+    'note' => 'Open the UBOS app on an office Android phone and switch on "SMS gateway": the phone takes SMS from the ERP queue, sends them on its own SIM, then reports sent / delivered / failed. The only cost is the SIM SMS pack. While the phone is off, SMS wait in the queue; after 2 hours the owner is told.',
     'saved' => 'Saved.',
     'token' => 'Phone key',
     'token_ready' => 'Key for the phone ":phone" — copy it now',
-    'token_once' => 'The key is shown this once only. In the ABOS app on the phone, under "SMS gateway", enter the address :address and this key. If it is lost, take a new key — the old one stops at once.',
+    'token_once' => 'The key is shown this once only. In the UBOS app on the phone, under "SMS gateway", enter the address :address and this key. If it is lost, take a new key — the old one stops at once.',
     'waiting' => 'Waiting in the queue',
     'today_sent' => 'Sent today',
     'today_failed' => 'Failed today',

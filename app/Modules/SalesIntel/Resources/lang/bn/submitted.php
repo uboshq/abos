@@ -12,7 +12,7 @@ return [
     'col_source' => 'কোথা থেকে',
     'col_with' => 'কার কাছে',
     'col_when' => 'জমা কবে',
-    'source' => ['sr' => 'SR', 'distributor' => 'ডিস্ট্রিবিউটর', 'office' => 'অফিস', 'abos' => 'ABOS থেকে'],
+    'source' => ['sr' => 'SR', 'distributor' => 'ডিস্ট্রিবিউটর', 'office' => 'অফিস', 'abos' => 'UBOS থেকে'],
     'with_me' => 'আমার কাছে (জমা হয়নি)',
     'with_boss' => 'AM :name',
     'with_reviewer' => 'যাচাইকারী',

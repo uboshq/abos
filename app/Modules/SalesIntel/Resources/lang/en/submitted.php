@@ -12,7 +12,7 @@ return [
     'col_source' => 'From',
     'col_with' => 'With',
     'col_when' => 'Submitted',
-    'source' => ['sr' => 'SR', 'distributor' => 'Distributor', 'office' => 'Office', 'abos' => 'From ABOS'],
+    'source' => ['sr' => 'SR', 'distributor' => 'Distributor', 'office' => 'Office', 'abos' => 'From UBOS'],
     'with_me' => 'Me (not submitted)',
     'with_boss' => 'AM :name',
     'with_reviewer' => 'Reviewer',

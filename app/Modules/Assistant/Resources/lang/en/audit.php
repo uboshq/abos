@@ -41,7 +41,7 @@ return [
         'app' => 'App',
     ],
     'system' => 'Night job (system)',
-    'app' => 'ABOS app',
+    'app' => 'UBOS app',
     'browser' => 'Browser',
     'login_ok' => 'Signed in',
     'login_failed' => 'Could not sign in',

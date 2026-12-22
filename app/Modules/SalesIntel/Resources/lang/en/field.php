@@ -11,7 +11,7 @@ return [
     'owner_phone' => 'Owner · phone',
     'address' => 'Address',
     'territory' => 'Territory',
-    'abos_linked' => 'Linked to ABOS',
+    'abos_linked' => 'Linked to UBOS',
     'credit_limit' => 'Credit limit',
     'opening_due' => 'Opening due',
     'status' => 'Status',

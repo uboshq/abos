@@ -1,7 +1,7 @@
 @php
     // ⭐ ট্যাবের নামে পণ্যের নাম — Managio-তে "Managio", বাকিতে "ABOS" (মালিক, ১৪ ডিসেম্বর ২০২৬)
     // ⓘ Adi-তে "Adi Corporation" (মালিক, ১৪ ডিসেম্বর ২০২৬: "অ্যাবস লেখা না থেকে আদি কর্পোরেশন")
-    $brandTitle = match (config('abos.login_brand')) { 'managio' => 'Managio', 'adi' => 'Adi Corporation', default => 'ABOS' };
+    $brandTitle = match (config('abos.login_brand')) { 'managio' => 'Managio', 'adi' => 'Adi Corporation', default => 'UBOS' };
 @endphp
 {{--
     Application Shell — প্ল্যান সেকশন ১৫.১।

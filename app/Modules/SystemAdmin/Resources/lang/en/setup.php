@@ -11,8 +11,8 @@ declare(strict_types=1);
  */
 
 return [
-    'title' => 'Set up ABOS',
-    'lead' => 'Nobody has used ABOS on this server yet. Create the first owner and the first company here — once only; after that this page is gone.',
+    'title' => 'Set up UBOS',
+    'lead' => 'Nobody has used UBOS on this server yet. Create the first owner and the first company here — once only; after that this page is gone.',
 
     'you' => 'You',
     'you_note' => 'This account can do everything — open companies, add users, read the books. More owners can be added later.',
@@ -70,5 +70,5 @@ return [
 
     'submit' => 'Set up',
 
-    'done' => 'ABOS is set up. The company, branch, financial year, number series and chart of accounts are all in place — now add users or bring in your old books.',
+    'done' => 'UBOS is set up. The company, branch, financial year, number series and chart of accounts are all in place — now add users or bring in your old books.',
 ];

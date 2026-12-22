@@ -13,8 +13,8 @@ return [
 
     'incoming' => [
         'title' => 'Incoming call',
-        'voice' => 'ABOS voice call…',
-        'video' => 'ABOS video call…',
+        'voice' => 'UBOS voice call…',
+        'video' => 'UBOS video call…',
         'answer' => 'Answer',
         'decline' => 'Decline',
     ],

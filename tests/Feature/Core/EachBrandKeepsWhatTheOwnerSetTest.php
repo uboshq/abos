@@ -82,7 +82,7 @@ final class EachBrandKeepsWhatTheOwnerSetTest extends TestCase
         $html = $this->pageFor('adi');
 
         $this->assertMatchesRegularExpression('/<title>[^<]*Adi Corporation<\/title>/u', $html, '⛔ Adi-র ট্যাবে "Adi Corporation" নেই।');
-        $this->assertDoesNotMatchRegularExpression('/<title>[^<]*ABOS<\/title>/u', $html, '⛔ Adi-র ট্যাবে আবার ABOS।');
+        $this->assertDoesNotMatchRegularExpression('/<title>[^<]*UBOS<\/title>/u', $html, '⛔ Adi-র ট্যাবে আবার ABOS।');
         $this->assertStringNotContainsString('data-managio-wordmark', $html);
         $this->assertStringNotContainsString('data-rail-launcher-dots', $html);
     }
@@ -91,7 +91,7 @@ final class EachBrandKeepsWhatTheOwnerSetTest extends TestCase
     {
         $html = $this->pageFor('abos');
 
-        $this->assertMatchesRegularExpression('/<title>[^<]*ABOS<\/title>/u', $html);
+        $this->assertMatchesRegularExpression('/<title>[^<]*UBOS<\/title>/u', $html);
         $this->assertStringContainsString('data-logo-plate', $html);
         $this->assertStringNotContainsString('data-managio-wordmark', $html);
         $this->assertStringNotContainsString('data-rail-launcher-dots', $html);

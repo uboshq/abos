@@ -6,7 +6,7 @@
 <div class="mg-box mg-box--v">
     <div class="mg-l1">
         <x-brand.live-logo class="mg-live" :abos="true" />
-        <b class="tabular-nums" data-release-line>ABOS Version {{ \App\Core\Support\Release::padded() }}</b>
+        <b class="tabular-nums" data-release-line>UBOS Version {{ \App\Core\Support\Release::padded() }}</b>
     </div>
     <p class="mg-l2 tabular-nums" data-release-dates>
         @if (\App\Core\Support\Release::shownDate() !== '')

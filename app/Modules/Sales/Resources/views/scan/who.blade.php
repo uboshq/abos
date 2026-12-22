@@ -15,7 +15,7 @@
 </head>
 <body class="grid min-h-screen place-items-center bg-(--color-surface-app) px-4 text-(--color-ink)">
     <main class="w-full max-w-sm">
-        <img src="{{ asset('brand/abos-lockup.png') }}" alt="ABOS" class="mx-auto mb-6 h-12 w-auto">
+        <img src="{{ asset('brand/abos-lockup.png') }}" alt="UBOS" class="mx-auto mb-6 h-12 w-auto">
 
         <div data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-5">
             <h1 class="mb-2 text-lg font-semibold">{{ __('sales::scan.who_title') }}</h1>

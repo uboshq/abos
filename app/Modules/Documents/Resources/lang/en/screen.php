@@ -18,7 +18,7 @@ return [
     ],
     'scan' => [
         'what' => 'Capture paper from a scanner or a phone camera, then OCR: image → text → metadata (such as bill number, date, supplier, amount) → search index. Bangla and English, printed text, tables and forms. A document is saved only after a person has checked it.',
-        'new' => 'ABOS has no OCR today — this is a new part, and it will run inside the server, offline. No image leaves for an outside server. Handwriting will not be read by AI (owner, 27 Sep).',
+        'new' => 'UBOS has no OCR today — this is a new part, and it will run inside the server, offline. No image leaves for an outside server. Handwriting will not be read by AI (owner, 27 Sep).',
     ],
     'intelligence' => [
         'what' => 'Document Intelligence (ABE) — summarise, extract, translate, compare, classify and ask. All by rules, patterns, history and statistics: for example, recognising the fields of a new bill from the shape of the same supplier\'s earlier bills.',
@@ -35,17 +35,17 @@ return [
     ],
     'favourite' => [
         'what' => 'Documents I look for again and again, marked with a star — back in one click. The plan has no separate description for this screen, only its menu name (§2).',
-        'new' => 'ABOS has no favourites list anywhere today — each user\'s own small list has to be built new.',
+        'new' => 'UBOS has no favourites list anywhere today — each user\'s own small list has to be built new.',
     ],
     'templates' => [
-        'what' => 'Templates for documents needed again and again — contracts, appointment letters, letters. A document made from a template gets its own number and prints through the ABOS print templates.',
+        'what' => 'Templates for documents needed again and again — contracts, appointment letters, letters. A document made from a template gets its own number and prints through the UBOS print templates.',
     ],
     'editor' => [
         'what' => 'Changing a document means a new version: v1.0 → v1.1 → v2.0. See earlier versions, compare two, restore an old one, comment, author and date. An approved document can never be changed in place.',
-        'new' => 'ABOS has no version history or version comparison today — the audit records changes, but it does not keep file versions. This is a new part.',
+        'new' => 'UBOS has no version history or version comparison today — the audit records changes, but it does not keep file versions. This is a new part.',
     ],
     'approval' => [
-        'what' => 'Documents waiting for my approval — the document, the requester, the step and the due date. Flow: draft → submitted → under review → (returned) → approved → published → archived. Approval runs on the ABOS approval engine, not a separate system.',
+        'what' => 'Documents waiting for my approval — the document, the requester, the step and the due date. Flow: draft → submitted → under review → (returned) → approved → published → archived. Approval runs on the UBOS approval engine, not a separate system.',
     ],
     'signature' => [
         'what' => 'Documents that need my signature — review, sign, reject or request changes. Single, multiple or sequential signatures; requests, verification and history. The signing order comes from the approval flows.',
@@ -63,7 +63,7 @@ return [
         'what' => 'Search from every side: type, category, company, branch, department, owner, date range, expiry, status, version, security level, tags — and the text inside the document, including OCR text. Results show only what the person may see.',
     ],
     'reports' => [
-        'what' => 'Document register and summary; by type, department, branch and employee; uploads, downloads, approvals, rejections, signatures, expiry, renewal, archive, versions and storage. On the ABOS report engine — with the branch split and export.',
+        'what' => 'Document register and summary; by type, department, branch and employee; uploads, downloads, approvals, rejections, signatures, expiry, renewal, archive, versions and storage. On the UBOS report engine — with the branch split and export.',
     ],
     'audit' => [
         'what' => 'Who opened, downloaded, printed, shared, deleted or restored which document — when, from which address (IP) and device. Ordinary users cannot delete the audit.',

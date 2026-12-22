@@ -66,7 +66,7 @@ final class AdiLiveWearsItsOwnLogoOnTheLoginTest extends TestCase
         $this->assertSame(2, substr_count($html, 'data-release-line'), 'কার্ডে একবার (ছোট পর্দা), কোণে একবার (চওড়া পর্দা)');
         // ⭐ ট্যাবের নাম "লগইন করুন — আদি কর্পোরেশন" (মালিক, ১১ ডিসেম্বর ২০২৬ সন্ধ্যা)
         $this->assertMatchesRegularExpression('#<title>[^<]*— '.preg_quote(e(__('core.brand.adi_name')), '#').'</title>#u', $html);
-        $this->assertStringNotContainsString('— ABOS</title>', $html);
+        $this->assertStringNotContainsString('— UBOS</title>', $html);
     }
 
     public function test_corner_boxes_split_credit_right_and_release_left(): void
