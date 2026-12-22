@@ -26,7 +26,6 @@ Route::middleware('auth')->prefix('production')->group(function () {
 
     Route::get('/reports/{slug}', [ProductionReportController::class, 'show'])->middleware('can:production.report')->name('report.show');
 
-
     Route::prefix('boms')->name('bom.')->group(function () {
         Route::get('/', [BomController::class, 'index'])->middleware('can:production.view')->name('index');
         Route::get('/create', [BomController::class, 'create'])->middleware('can:production.bom.manage')->name('create');

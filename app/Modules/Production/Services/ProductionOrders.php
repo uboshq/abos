@@ -9,6 +9,7 @@ use App\Core\Engines\Posting\PostingEngine;
 use App\Core\Support\CompanyContext;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Inventory\Models\Batch;
+use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\BatchService;
 use App\Modules\Inventory\Services\CostLayerService;
@@ -127,7 +128,7 @@ final class ProductionOrders
                     continue;
                 }
 
-                $product = \App\Modules\Inventory\Models\Product::query()->findOrFail($productId);
+                $product = Product::query()->findOrFail($productId);
                 $available = $this->stock->availableQty($product, $warehouse);
 
                 if (bccomp($available, (string) $qty, 4) < 0) {
@@ -388,7 +389,7 @@ final class ProductionOrders
      *   পরের কেনার দামই তার ঠিক অনুমান (CO, ২২ ডিসেম্বর ২০২৬)। ক্রয়মূল্য বসানো না থাকলে [[CostLayerService::costOf()]]-এর
      *   নিজের নিয়ম — ঘাটতি স্তরগুলোর গড়ে।
      */
-    private function costOfNeed(\App\Modules\Inventory\Models\Product $product, string $qty): string
+    private function costOfNeed(Product $product, string $qty): string
     {
         $price = (string) ($product->purchase_price ?? '0');
         $onHand = $this->costs->qtyOnHand($product);

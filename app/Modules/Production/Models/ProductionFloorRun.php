@@ -11,10 +11,11 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
- * @property \Illuminate\Support\Carbon $started_at
- * @property \Illuminate\Support\Carbon|null $stopped_at
+ * @property Carbon $started_at
+ * @property Carbon|null $stopped_at
  *
  * ⭐ মেঝের এক দফা কাজ — কোন আদেশে, কোন কাজের জায়গায়, কে কখন শুরু আর থামালেন (প্রোডাকশন স্যুট দ্বিতীয় ভাগ, কাজ ১).
  *
