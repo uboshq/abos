@@ -29,4 +29,6 @@ return [
     'cap_close_day' => 'Add closed day',
     'cap_reopen' => 'Open again',
     'co_receive' => 'Receive co-product',
+    'eco_submit' => 'Submit / apply',
+    'eco_cancel' => 'Cancel the change',
 ];

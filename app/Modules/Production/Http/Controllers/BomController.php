@@ -81,6 +81,8 @@ class BomController extends Controller
             'bom' => $bom->load(['product.unit', 'lines.product.unit', 'steps.workCenter']),
             'versions' => Bom::query()->where('code', $bom->code)->orderByDesc('version')->get(),
             'used' => $this->used($bom),
+            'changes' => \App\Modules\Production\Models\BomChange::query()->with(['bom', 'fromBom'])
+                ->whereHas('bom', fn ($q) => $q->where('code', $bom->code))->orderByDesc('id')->get(),
         ]);
     }
 
@@ -103,7 +105,7 @@ class BomController extends Controller
 
     public function edit(Request $request, Bom $bom): View|RedirectResponse
     {
-        if ($this->used($bom)) {
+        if ($this->used($bom) || app(\App\Modules\Production\Services\BomChanges::class)->lockedForEdit($bom)) {
             return redirect()->route('production.bom.show', $bom)->with('notice', __('production::message.bom_in_use'));
         }
 
@@ -116,6 +118,10 @@ class BomController extends Controller
 
     public function update(Request $request, Bom $bom): RedirectResponse
     {
+        // ⛔ সইয়ের অপেক্ষায় থাকা খসড়া বদলায় না — সই যা দেখেছে তা-ই চালু হবে
+        if (app(\App\Modules\Production\Services\BomChanges::class)->lockedForEdit($bom)) {
+            throw ValidationException::withMessages(['lines' => __('production::message.eco_waiting_locked')]);
+        }
         if ($this->used($bom)) {
             throw ValidationException::withMessages(['lines' => __('production::message.bom_in_use')]);
         }
@@ -125,33 +131,37 @@ class BomController extends Controller
         return redirect()->route('production.bom.show', $bom)->with('saved', __('production::message.bom_saved'));
     }
 
-    /** নতুন সংস্করণ — একই কোড, পরের নম্বর, সারি কপি; পুরনোটা বন্ধ (হারায় না, আগের আদেশ ওটাই দেখায়) */
-    public function newVersion(Bom $bom): RedirectResponse
+    /**
+     * ⭐ নতুন সংস্করণ = বদলের প্রস্তাব (ECO, ২৩ ডিসেম্বর ২০২৬) — খসড়া কপি + কাগজ ([[BomChanges::propose()]])।
+     *   ⓘ সইয়ের ছক নেই বা বন্ধ: সাথে সাথে আজ থেকে চালু, পুরনোটা বন্ধ — আগের মতোই এক চাপে। ছক চালু: খসড়া বদলে "পাঠান"।
+     */
+    public function newVersion(Request $request, Bom $bom): RedirectResponse
     {
-        $copy = DB::transaction(function () use ($bom): Bom {
-            $last = (int) Bom::query()->withTrashed()->where('code', $bom->code)->lockForUpdate()->max('version');
+        $changes = app(\App\Modules\Production\Services\BomChanges::class);
+        $change = $changes->propose($bom->load(['lines', 'steps']), $request->string('reason')->trim()->value() ?: null);
 
-            $copy = Bom::query()->create([
-                'company_id' => $bom->company_id, 'product_id' => $bom->product_id, 'code' => $bom->code, 'version' => $last + 1,
-                'yield_qty' => $bom->yield_qty, 'is_active' => true, 'note' => $bom->note, 'created_by' => auth()->id(),
-            ]);
+        if (! $changes->needsSignature()) {
+            $change = $changes->submit($change);
+        }
 
-            foreach ($bom->lines as $line) {
-                BomLine::query()->create(['bom_id' => $copy->id, 'product_id' => $line->product_id, 'kind' => $line->kind,
-                    'qty' => $line->qty, 'scrap_percent' => $line->scrap_percent, 'sort' => $line->sort, 'cost_share' => $line->cost_share]);
-            }
+        return redirect()->route('production.bom.edit', $change->bom_id)->with('saved', __('production::message.bom_new_version', ['version' => $change->bom?->version]));
+    }
 
-            foreach ($bom->steps as $step) {
-                BomStep::query()->create(['bom_id' => $copy->id, 'work_center_id' => $step->work_center_id, 'name' => $step->name,
-                    'minutes' => $step->minutes, 'setup_minutes' => $step->setup_minutes, 'sort' => $step->sort]);
-            }
+    /** ⭐ ECO পাঠানো — কবে থেকে, কেন */
+    public function submitChange(Request $request, \App\Modules\Production\Models\BomChange $change): RedirectResponse
+    {
+        $data = $request->validate(['effective_from' => ['required', 'date'], 'reason' => ['nullable', 'string', 'max:500']]);
+        $change = app(\App\Modules\Production\Services\BomChanges::class)->submit($change, $data['effective_from'], $data['reason'] ?? null);
 
-            Bom::query()->where('code', $bom->code)->whereKeyNot($copy->id)->update(['is_active' => false]);
+        return redirect()->route('production.bom.show', $change->bom_id)
+            ->with('saved', __($change->status === \App\Modules\Production\Models\BomChange::APPLIED ? 'production::message.eco_applied' : 'production::message.eco_waiting', ['no' => $change->document_no]));
+    }
 
-            return $copy;
-        });
+    public function cancelChange(\App\Modules\Production\Models\BomChange $change): RedirectResponse
+    {
+        $change = app(\App\Modules\Production\Services\BomChanges::class)->cancel($change);
 
-        return redirect()->route('production.bom.edit', $copy)->with('saved', __('production::message.bom_new_version', ['version' => $copy->version]));
+        return redirect()->route('production.bom.show', (int) $change->from_bom_id)->with('saved', __('production::message.eco_cancelled', ['no' => $change->document_no]));
     }
 
     public function toggle(Bom $bom): RedirectResponse

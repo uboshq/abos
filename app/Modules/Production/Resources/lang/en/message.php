@@ -92,4 +92,13 @@ return [
     'co_share_too_big' => 'Co-product cost shares together must stay under 100% — the main product needs a share too.',
     'not_a_co_product' => 'This product is not a co-product or by-product on this order’s BOM.',
     'step_co_received' => ':no — co-product received into stock.',
+    'eco_approval_action' => 'BOM change order (new version goes live)',
+    'eco_open_exists' => 'A change order is already open on this BOM (:no) — finish or cancel it first.',
+    'eco_not_in_past' => 'The effective date must be today or later.',
+    'eco_not_open' => 'This change order can no longer be edited or submitted.',
+    'eco_applied' => ':no applied.',
+    'eco_waiting' => ':no sent for signature — it goes live once signed.',
+    'eco_cancelled' => ':no cancelled.',
+    'eco_waiting_locked' => 'This version is waiting for a signature — what the signer sees is what goes live, so it cannot be edited now.',
+    'bom_not_effective' => 'This version is not in effect on :day — the version for that day is :version.',
 ];

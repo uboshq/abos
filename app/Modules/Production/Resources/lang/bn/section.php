@@ -21,4 +21,5 @@ return [
     'cap_closures' => 'বন্ধের দিন',
     'cap_capacity' => 'ধারণক্ষমতা',
     'co_products' => 'সহ-পণ্য ও উপজাত',
+    'bom_changes' => 'বদলের প্রস্তাব (ECO)',
 ];

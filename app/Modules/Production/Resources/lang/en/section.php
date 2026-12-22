@@ -21,4 +21,5 @@ return [
     'cap_closures' => 'Closed days',
     'cap_capacity' => 'Capacity',
     'co_products' => 'Co-products and by-products',
+    'bom_changes' => 'Change orders (ECO)',
 ];

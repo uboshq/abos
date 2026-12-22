@@ -77,10 +77,25 @@ return [
         ],
     ],
 
+    /*
+     * ⭐ BOM বদলের প্রস্তাব (ECO, ২৩ ডিসেম্বর ২০২৬) — ছক চালু থাকলে নতুন সংস্করণ সই ছাড়া চালু হয় না; ছক নেই বা বন্ধ = সাথে সাথে
+     *   ([[BomChanges]])। শেষ সইয়ে [[ApplyTheSignedBomChange]]।
+     */
+    'approvals' => [
+        'bom_change' => 'production::message.eco_approval_action',
+    ],
+
     'moves_money' => [],
+
+    'listeners' => [
+        \App\Core\Events\ApprovalDecided::class => [
+            \App\Modules\Production\Listeners\ApplyTheSignedBomChange::class,
+        ],
+    ],
 
     'doc_types' => [
         'PRD' => 'production::doc.order',
+        'ECO' => 'production::doc.bom_change',
     ],
 
     'reports' => [

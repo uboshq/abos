@@ -147,4 +147,12 @@ return [
     'cost_share' => 'Cost share %',
     'scrap_or_share' => 'Scrap % / cost share %',
     'co_received' => 'Received',
+    'eco_versions' => 'Versions',
+    'effective_from' => 'Effective from',
+    'eco_reason' => 'Why the change',
+    'eco_status_draft' => 'Draft',
+    'eco_status_waiting' => 'Waiting for signature',
+    'eco_status_applied' => 'Applied',
+    'eco_status_rejected' => 'Sent back',
+    'eco_status_cancelled' => 'Cancelled',
 ];

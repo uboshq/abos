@@ -147,4 +147,12 @@ return [
     'cost_share' => 'খরচের ভাগ %',
     'scrap_or_share' => 'অপচয় % / খরচের ভাগ %',
     'co_received' => 'পাওয়া গেছে',
+    'eco_versions' => 'সংস্করণ',
+    'effective_from' => 'কার্যকর শুরু',
+    'eco_reason' => 'কেন বদল',
+    'eco_status_draft' => 'খসড়া',
+    'eco_status_waiting' => 'সইয়ের অপেক্ষায়',
+    'eco_status_applied' => 'চালু হয়েছে',
+    'eco_status_rejected' => 'ফেরানো',
+    'eco_status_cancelled' => 'বাতিল',
 ];

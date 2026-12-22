@@ -19,9 +19,35 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * ⓘ সংস্করণ: পুরনো তালিকা মোছে না — নতুন সংস্করণ বসে, পুরনো আদেশ তার নিজের সংস্করণেই থাকে (SAP-এর BOM alternative/
  *   Dynamics-এর BOM version)। এক পণ্যের একটাই চালু সংস্করণ।
+ *
+ * @property \Illuminate\Support\Carbon|null $effective_from
+ * @property \Illuminate\Support\Carbon|null $effective_to
  */
 class Bom extends Model
 {
+    /**
+     * ⭐ এই দিনে এই সংস্করণে আদেশ চলে কি না — চালু, আর কার্যকর সীমার ভিতরে (BOM-এর কার্যকর তারিখ, ২৩ ডিসেম্বর ২০২৬)।
+     */
+    public function effectiveOn(\Carbon\CarbonInterface|string $day): bool
+    {
+        $d = $day instanceof \Carbon\CarbonInterface ? $day->toDateString() : \Carbon\CarbonImmutable::parse($day)->toDateString();
+
+        return (bool) $this->is_active
+            && ($this->effective_from === null || $this->effective_from->toDateString() <= $d)
+            && ($this->effective_to === null || $this->effective_to->toDateString() >= $d);
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Builder<Bom>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<Bom>
+     */
+    public function scopeEffectiveOn(\Illuminate\Database\Eloquent\Builder $query, string $day): \Illuminate\Database\Eloquent\Builder
+    {
+        return $query->where('is_active', true)
+            ->where(fn ($q) => $q->whereNull('effective_from')->orWhere('effective_from', '<=', $day))
+            ->where(fn ($q) => $q->whereNull('effective_to')->orWhere('effective_to', '>=', $day));
+    }
+
     use BelongsToCompany;
     use HasActiveState;
     use HasPublicId;
@@ -30,11 +56,11 @@ class Bom extends Model
 
     protected $table = 'prd_boms';
 
-    protected $fillable = ['company_id', 'product_id', 'code', 'version', 'yield_qty', 'is_active', 'note', 'created_by'];
+    protected $fillable = ['company_id', 'product_id', 'code', 'version', 'yield_qty', 'is_active', 'note', 'created_by', 'effective_from', 'effective_to'];
 
     protected function casts(): array
     {
-        return ['yield_qty' => 'decimal:4', 'is_active' => 'boolean', 'version' => 'integer'];
+        return ['yield_qty' => 'decimal:4', 'is_active' => 'boolean', 'version' => 'integer', 'effective_from' => 'date', 'effective_to' => 'date'];
     }
 
     /** @return BelongsTo<\App\Modules\Inventory\Models\Product, $this> */

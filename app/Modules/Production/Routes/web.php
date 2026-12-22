@@ -35,6 +35,9 @@ Route::middleware('auth')->prefix('production')->group(function () {
         Route::get('/{bom}/edit', [BomController::class, 'edit'])->whereNumber('bom')->middleware('can:production.bom.manage')->name('edit');
         Route::put('/{bom}', [BomController::class, 'update'])->whereNumber('bom')->middleware(['can:production.bom.manage', 'throttle:60,1,production-bom'])->name('update');
         Route::post('/{bom}/version', [BomController::class, 'newVersion'])->whereNumber('bom')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('version');
+        // ⭐ বদলের প্রস্তাব (ECO) — পাঠানো আর বাতিল, BOM সাজানোর চাবিতে
+        Route::post('/changes/{change}/submit', [BomController::class, 'submitChange'])->whereNumber('change')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('eco_submit');
+        Route::post('/changes/{change}/cancel', [BomController::class, 'cancelChange'])->whereNumber('change')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('eco_cancel');
         Route::post('/{bom}/toggle', [BomController::class, 'toggle'])->whereNumber('bom')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('toggle');
     });
 

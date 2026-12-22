@@ -21,6 +21,7 @@ use App\Modules\Production\Models\ProductionOrder;
 use App\Modules\Production\Models\ProductionOrderMove;
 use App\Modules\Production\Models\ProductionOrderTime;
 use App\Modules\Production\Models\WorkCenter;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -59,6 +60,14 @@ final class ProductionOrders
 
         if (bccomp((string) $data['planned_qty'], '0', 4) <= 0) {
             throw ValidationException::withMessages(['planned_qty' => __('production::message.qty_positive')]);
+        }
+
+        // ⭐ কার্যকর তারিখ (ECO, ২৩ ডিসেম্বর ২০২৬) — আদেশের দিনে এই সংস্করণ চালু থাকতে হবে; নইলে সেদিনের সংস্করণটা বলে দেওয়া
+        $day = (string) ($data['planned_on'] ?? now()->toDateString());
+        if (! $bom->effectiveOn($day)) {
+            $right = Bom::query()->where('code', $bom->code)->effectiveOn(CarbonImmutable::parse($day)->toDateString())->orderByDesc('version')->first();
+            throw ValidationException::withMessages(['bom_id' => __('production::message.bom_not_effective', [
+                'day' => \App\Core\Support\DateFormat::format($day), 'version' => $right !== null ? 'v'.$right->version : '—'])]);
         }
 
         return ProductionOrder::query()->create([

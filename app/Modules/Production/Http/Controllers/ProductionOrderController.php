@@ -95,7 +95,9 @@ class ProductionOrderController extends Controller
     {
         return view('production::order.create', [
             'menu' => $this->menu->forUser($request->user()),
-            'boms' => Bom::query()->where('is_active', true)->whereHas('inputs')->with('product')->orderBy('code')->get(),
+            // ⓘ চালু আর শেষ হয়ে যায়নি (আজ বা সামনে কার্যকর) — কোন দিনে কোনটা, তা আদেশের তারিখে যাচাই হয় ([[ProductionOrders::plan()]])
+            'boms' => Bom::query()->where('is_active', true)->where(fn ($q) => $q->whereNull('effective_to')->orWhere('effective_to', '>=', now()->toDateString()))
+                ->whereHas('inputs')->with('product')->orderBy('code')->orderBy('version')->get(),
             'warehouses' => Warehouse::query()->active()->orderBy('code')->get(),
             'chosenBom' => $request->integer('bom') ?: null,
         ]);
