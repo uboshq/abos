@@ -64,14 +64,14 @@ final class TheCounterBillsTheNextCustomerWithoutReloadingTest extends TestCase
         ], fn ($v) => $v !== null));
     }
 
-    private function once(): string
+    private function freshOnce(): string
     {
         return app(FormIsNotSubmittedTwice::class)->newToken();
     }
 
     public function test_a_sale_answers_with_the_next_bill_not_a_new_page(): void
     {
-        $sent = $this->once();
+        $sent = $this->freshOnce();
         $answer = $this->sell('1000', 'fast-1', $sent)->assertOk();
         $invoice = SalesInvoice::query()->where('idempotency_key', 'fast-1')->firstOrFail();
 
@@ -96,7 +96,7 @@ final class TheCounterBillsTheNextCustomerWithoutReloadingTest extends TestCase
 
     public function test_the_same_once_again_lands_on_the_counter_and_makes_no_second_bill(): void
     {
-        $once = $this->once();
+        $once = $this->freshOnce();
         $this->sell('1000', 'again-1', $once)->assertOk();
 
         // ⓘ অফলাইন সারি থেকে আবার — উত্তর হারিয়েছিল, বিলটা আসলে হয়ে গেছে
@@ -107,18 +107,18 @@ final class TheCounterBillsTheNextCustomerWithoutReloadingTest extends TestCase
 
     public function test_a_refused_bill_still_goes_back_with_its_errors_not_a_json_422(): void
     {
-        $this->sell('0', 'refused-1', $this->once())->assertRedirect()->assertSessionHasErrors();
+        $this->sell('0', 'refused-1', $this->freshOnce())->assertRedirect()->assertSessionHasErrors();
         $this->assertSame(0, SalesInvoice::query()->where('idempotency_key', 'refused-1')->where('status', '!=', 'draft')->count());
     }
 
     public function test_without_the_header_or_outside_the_counter_the_old_redirect_stays(): void
     {
-        $this->sell('1000', 'old-1', $this->once(), [])
+        $this->sell('1000', 'old-1', $this->freshOnce(), [])
             ->assertRedirect(route('sales.pos.index', ['counter' => 1]))
             ->assertSessionHas('print_url')
             ->assertSessionHas('display_paid');
 
-        $this->sell('1000', 'old-2', $this->once(), ['X-Counter-Fast' => '1'], false)
+        $this->sell('1000', 'old-2', $this->freshOnce(), ['X-Counter-Fast' => '1'], false)
             ->assertRedirect(route('sales.pos.index'))
             ->assertSessionHas('print_url');
     }
