@@ -86,7 +86,7 @@
             </div>
 
             <div class="ib-list-wrap">
-                <table class="ib-list">
+                <table class="ui-list ib-list">
                     <caption class="sr-only">{{ __('inventory::board.bb.title') }}</caption>
                     <thead>
                         <tr>

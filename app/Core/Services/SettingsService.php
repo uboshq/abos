@@ -406,7 +406,7 @@ final class SettingsService
         /* ⓘ পড়ার নিয়মের সাথে মিল — নাহলে লেখা হত এক জায়গায়, পড়া হত অন্য জায়গায় */
         $companyId = $this->isProductWide($key) ? null : CompanyContext::id();
 
-        Setting::query()->updateOrCreate(
+        $row = Setting::query()->updateOrCreate(
             ['company_id' => $companyId, 'key' => $key],
             [
                 'module' => $definition['module'],
@@ -416,7 +416,11 @@ final class SettingsService
             ],
         );
 
-        unset($this->cache[$companyId.'|'.$key]);
+        /*
+         * ⛔ লেখা মানটাই জমায় বসে — আগে কেবল মুছত, আর কোম্পানির সব সেটিং একবার পড়া হয়ে থাকলে (primed) পরের get() ডাটাবেস না দেখে
+         *   সোজা ডিফল্টে পড়ত: একই অনুরোধে set('commerce.enabled', false)-এর পরে get() বলত true (abos-6a, ২২ ডিসেম্বর ২০২৬)।
+         */
+        $this->cache[$companyId.'|'.$key] = $row->typedValue();
     }
 
     /** কোম্পানির ওভাররাইড মুছে ডিফল্টে ফেরা। */
