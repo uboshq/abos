@@ -17,4 +17,11 @@ return [
     'job_work' => 'Job work (outside)',
     'qc' => 'Inspection of goods made',
     'unbuild' => 'Take apart',
+    'cap_grid' => 'Work centre × day',
+    'cap_orders' => 'Open orders — when they can finish',
+    'cap_closures' => 'Closed days',
+    'cap_capacity' => 'Capacity',
+    'co_products' => 'Co-products and by-products',
+    'bom_changes' => 'Change orders (ECO)',
+    'cost_materials' => 'Materials, level by level',
 ];

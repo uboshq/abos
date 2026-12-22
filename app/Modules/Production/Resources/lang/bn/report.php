@@ -37,4 +37,11 @@ return [
     'lot_in_order' => 'আদেশে ঢুকল',
     'lot_made_in' => 'বানানো হলো',
     'lot_source_production_order' => 'উৎপাদন আদেশ',
+    'wip_month_end' => 'মাসশেষের চলতি কাজ (WIP)',
+    'wip_material_in' => 'দেওয়া কাঁচামাল (ফেরত বাদে)',
+    'wip_conversion' => 'শ্রম, মেশিন আর বাইরের কাজ',
+    'wip_received' => 'গ্রহণ করা মাল',
+    'wip_balance' => 'চলতি কাজে বাকি',
+    'work_center_log' => 'কাজের জায়গার সময়ের খাতা',
+    'logged_on' => 'দিন',
 ];

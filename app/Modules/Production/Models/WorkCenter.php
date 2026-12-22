@@ -30,11 +30,16 @@ class WorkCenter extends Model
 
     protected $table = 'prd_work_centers';
 
-    protected $fillable = ['company_id', 'code', 'name_en', 'name_bn', 'kind', 'labour_rate', 'machine_rate', 'is_active', 'note', 'created_by'];
+    protected $fillable = ['company_id', 'code', 'name_en', 'name_bn', 'kind', 'labour_rate', 'machine_rate', 'is_active', 'note', 'created_by',
+        'shifts', 'shift_hours', 'units', 'efficiency', 'off_days'];
+
+    /** ⓘ ISO বার — ১ সোম … ৭ রবি; বাংলাদেশের সাপ্তাহিক ছুটি শুক্র (৫) */
+    public const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
 
     protected function casts(): array
     {
-        return ['labour_rate' => 'decimal:4', 'machine_rate' => 'decimal:4', 'is_active' => 'boolean'];
+        return ['labour_rate' => 'decimal:4', 'machine_rate' => 'decimal:4', 'is_active' => 'boolean',
+            'shifts' => 'integer', 'shift_hours' => 'decimal:2', 'units' => 'integer', 'efficiency' => 'decimal:2'];
     }
 
     public function name(?string $locale = null): string
@@ -48,6 +53,30 @@ class WorkCenter extends Model
     public function isOutside(): bool
     {
         return $this->kind === self::OUTSIDE;
+    }
+
+    /** @return list<int> সাপ্তাহিক ছুটির বার (ISO) */
+    public function offDays(): array
+    {
+        $days = array_map('intval', array_filter(explode(',', (string) ($this->off_days ?? '')), fn (string $d) => trim($d) !== ''));
+
+        return array_values(array_intersect(self::WEEKDAYS, $days));
+    }
+
+    /**
+     * ⭐ একটা খোলা দিনের মিনিট = শিফট × শিফটের ঘণ্টা × ৬০ × একসাথে চলা মেশিন × দক্ষতা % (SAP-এর available capacity:
+     *   operating time × capacities × utilisation)। সাপ্তাহিক ছুটির দিনে শূন্য; বন্ধের তালিকা [[CapacityPlan]] দেখে।
+     */
+    public function minutesOn(\Carbon\CarbonInterface $day): string
+    {
+        if ($this->isOutside() || in_array($day->dayOfWeekIso, $this->offDays(), true)) {
+            return '0';
+        }
+
+        $hours = bcmul((string) max(0, (int) $this->shifts), (string) ($this->shift_hours ?? '0'), 4);
+        $minutes = bcmul(bcmul($hours, '60', 4), (string) max(0, (int) $this->units), 4);
+
+        return bcdiv(bcmul($minutes, (string) ($this->efficiency ?? '100'), 4), '100', 2);
     }
 
     public function hourlyRate(): string

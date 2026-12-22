@@ -26,11 +26,11 @@ class BomLine extends Model
 
     protected $table = 'prd_bom_lines';
 
-    protected $fillable = ['bom_id', 'product_id', 'kind', 'qty', 'scrap_percent', 'sort'];
+    protected $fillable = ['bom_id', 'product_id', 'kind', 'qty', 'scrap_percent', 'sort', 'cost_share'];
 
     protected function casts(): array
     {
-        return ['qty' => 'decimal:4', 'scrap_percent' => 'decimal:2', 'sort' => 'integer'];
+        return ['qty' => 'decimal:4', 'scrap_percent' => 'decimal:2', 'sort' => 'integer', 'cost_share' => 'decimal:2'];
     }
 
     /** @return BelongsTo<Bom, $this> */

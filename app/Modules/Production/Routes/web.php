@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Production\Http\Controllers\BomController;
+use App\Modules\Production\Http\Controllers\CapacityController;
 use App\Modules\Production\Http\Controllers\JobWorkController;
 use App\Modules\Production\Http\Controllers\LotTraceController;
 use App\Modules\Production\Http\Controllers\MaterialPlanController;
@@ -39,6 +40,12 @@ Route::middleware('auth')->prefix('production')->group(function () {
         Route::post('/{bom}/version', [BomController::class, 'newVersion'])->whereNumber('bom')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('version');
         // ⭐ ভেঙে আলাদা করা (দ্বিতীয় ভাগ) — আদেশ চালানোর চাবিতে
         Route::post('/{bom}/unbuild', [BomController::class, 'unbuild'])->whereNumber('bom')->middleware(['can:production.order.manage', 'throttle:30,1,production-unbuild'])->name('unbuild');
+        // ⭐ বদলের প্রস্তাব (ECO) — পাঠানো আর বাতিল, BOM সাজানোর চাবিতে
+        Route::post('/changes/{change}/submit', [BomController::class, 'submitChange'])->whereNumber('change')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('eco_submit');
+        Route::post('/changes/{change}/cancel', [BomController::class, 'cancelChange'])->whereNumber('change')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('eco_cancel');
+        // ⭐ আগাম খরচ (দ্বিতীয় ভাগ) — টাকার পাতা, তাই খরচ দেখার চাবিও ([[CostController]])
+        Route::get('/{bom}/cost', [\App\Modules\Production\Http\Controllers\CostController::class, 'bom'])->whereNumber('bom')
+            ->middleware(['can:production.view', 'can:inventory.cost.view'])->name('cost');
         Route::post('/{bom}/toggle', [BomController::class, 'toggle'])->whereNumber('bom')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('toggle');
     });
 
@@ -51,6 +58,19 @@ Route::middleware('auth')->prefix('production')->group(function () {
         Route::put('/{center}', [WorkCenterController::class, 'update'])->whereNumber('center')->middleware(['can:production.bom.manage', 'throttle:60,1,production-wc'])->name('update');
         Route::post('/{center}/toggle', [WorkCenterController::class, 'toggle'])->whereNumber('center')->middleware(['can:production.bom.manage', 'throttle:30,1,production-wc'])->name('toggle');
     });
+
+    // ⭐ ধারণক্ষমতার ক্যালেন্ডার (দ্বিতীয় ভাগ, কাজ ৩) — দেখা আর "কবে শেষ" `production.view`; বন্ধের দিন কাজের জায়গার চাবিতে
+    Route::prefix('capacity')->name('capacity.')->group(function () {
+        Route::get('/', [CapacityController::class, 'index'])->middleware('can:production.view')->name('index');
+        Route::get('/schedule', [CapacityController::class, 'schedule'])->middleware('can:production.view')->name('schedule');
+        Route::get('/estimate', [CapacityController::class, 'estimate'])->middleware(['can:production.view', 'throttle:120,1,production-cap-est'])->name('estimate');
+        Route::post('/closed', [CapacityController::class, 'close'])->middleware(['can:production.bom.manage', 'throttle:30,1,production-cap'])->name('close');
+        Route::delete('/closed/{closure}', [CapacityController::class, 'reopen'])->whereNumber('closure')->middleware(['can:production.bom.manage', 'throttle:30,1,production-cap'])->name('reopen');
+    });
+
+    // ⭐ দাম বদলালে কী হয় (দ্বিতীয় ভাগ) — কিছু লেখে না, GET; টাকার পাতা ([[CostController::whatIf()]])
+    Route::get('/cost-what-if', [\App\Modules\Production\Http\Controllers\CostController::class, 'whatIf'])
+        ->middleware(['can:production.view', 'can:inventory.cost.view', 'throttle:60,1,production-whatif'])->name('cost.whatif');
 
     // ⭐ MRP — কী কিনতে/বানাতে হবে (ধাপ ৩): দেখা `production.view`; এক চাপে বানানো আদেশের চাবিতে, কেনা ক্রয়ের চাবিতেও ([[PurchaseProposals::available()]])
     Route::prefix('mrp')->name('mrp.')->group(function () {
@@ -86,6 +106,7 @@ Route::middleware('auth')->prefix('production')->group(function () {
             Route::post('/{order}/job-out', [ProductionOrderController::class, 'jobOut'])->whereNumber('order')->name('jobout');
             Route::post('/{order}/job/{job}/back', [ProductionOrderController::class, 'jobBack'])->whereNumber(['order', 'job'])->name('jobback');
             Route::post('/{order}/receive', [ProductionOrderController::class, 'receive'])->whereNumber('order')->name('receive');
+            Route::post('/{order}/co-receive', [ProductionOrderController::class, 'coReceive'])->whereNumber('order')->name('coreceive');
             Route::post('/{order}/close', [ProductionOrderController::class, 'close'])->whereNumber('order')->name('close');
             Route::post('/{order}/cancel', [ProductionOrderController::class, 'cancel'])->whereNumber('order')->name('cancel');
         });

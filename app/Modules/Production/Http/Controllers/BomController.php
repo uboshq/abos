@@ -83,6 +83,8 @@ class BomController extends Controller
             'used' => $this->used($bom),
             // ⓘ ভেঙে আলাদা করার ফর্মের গুদাম (দ্বিতীয় ভাগ)
             'warehouses' => \App\Modules\Inventory\Models\Warehouse::query()->orderBy('name_en')->get(),
+            'changes' => \App\Modules\Production\Models\BomChange::query()->with(['bom', 'fromBom'])
+                ->whereHas('bom', fn ($q) => $q->where('code', $bom->code))->orderByDesc('id')->get(),
         ]);
     }
 
@@ -105,7 +107,7 @@ class BomController extends Controller
 
     public function edit(Request $request, Bom $bom): View|RedirectResponse
     {
-        if ($this->used($bom)) {
+        if ($this->used($bom) || app(\App\Modules\Production\Services\BomChanges::class)->lockedForEdit($bom)) {
             return redirect()->route('production.bom.show', $bom)->with('notice', __('production::message.bom_in_use'));
         }
 
@@ -118,6 +120,10 @@ class BomController extends Controller
 
     public function update(Request $request, Bom $bom): RedirectResponse
     {
+        // ⛔ সইয়ের অপেক্ষায় থাকা খসড়া বদলায় না — সই যা দেখেছে তা-ই চালু হবে
+        if (app(\App\Modules\Production\Services\BomChanges::class)->lockedForEdit($bom)) {
+            throw ValidationException::withMessages(['lines' => __('production::message.eco_waiting_locked')]);
+        }
         if ($this->used($bom)) {
             throw ValidationException::withMessages(['lines' => __('production::message.bom_in_use')]);
         }
@@ -127,33 +133,37 @@ class BomController extends Controller
         return redirect()->route('production.bom.show', $bom)->with('saved', __('production::message.bom_saved'));
     }
 
-    /** নতুন সংস্করণ — একই কোড, পরের নম্বর, সারি কপি; পুরনোটা বন্ধ (হারায় না, আগের আদেশ ওটাই দেখায়) */
-    public function newVersion(Bom $bom): RedirectResponse
+    /**
+     * ⭐ নতুন সংস্করণ = বদলের প্রস্তাব (ECO, ২৩ ডিসেম্বর ২০২৬) — খসড়া কপি + কাগজ ([[BomChanges::propose()]])।
+     *   ⓘ সইয়ের ছক নেই বা বন্ধ: সাথে সাথে আজ থেকে চালু, পুরনোটা বন্ধ — আগের মতোই এক চাপে। ছক চালু: খসড়া বদলে "পাঠান"।
+     */
+    public function newVersion(Request $request, Bom $bom): RedirectResponse
     {
-        $copy = DB::transaction(function () use ($bom): Bom {
-            $last = (int) Bom::query()->withTrashed()->where('code', $bom->code)->lockForUpdate()->max('version');
+        $changes = app(\App\Modules\Production\Services\BomChanges::class);
+        $change = $changes->propose($bom->load(['lines', 'steps']), $request->string('reason')->trim()->value() ?: null);
 
-            $copy = Bom::query()->create([
-                'company_id' => $bom->company_id, 'product_id' => $bom->product_id, 'code' => $bom->code, 'version' => $last + 1,
-                'yield_qty' => $bom->yield_qty, 'is_active' => true, 'backflush' => (bool) $bom->backflush, 'purpose' => $bom->purpose ?? Bom::MAKE, 'note' => $bom->note, 'created_by' => auth()->id(),
-            ]);
+        if (! $changes->needsSignature()) {
+            $change = $changes->submit($change);
+        }
 
-            foreach ($bom->lines as $line) {
-                BomLine::query()->create(['bom_id' => $copy->id, 'product_id' => $line->product_id, 'kind' => $line->kind,
-                    'qty' => $line->qty, 'scrap_percent' => $line->scrap_percent, 'sort' => $line->sort]);
-            }
+        return redirect()->route('production.bom.edit', $change->bom_id)->with('saved', __('production::message.bom_new_version', ['version' => $change->bom?->version]));
+    }
 
-            foreach ($bom->steps as $step) {
-                BomStep::query()->create(['bom_id' => $copy->id, 'work_center_id' => $step->work_center_id, 'name' => $step->name,
-                    'minutes' => $step->minutes, 'setup_minutes' => $step->setup_minutes, 'sort' => $step->sort]);
-            }
+    /** ⭐ ECO পাঠানো — কবে থেকে, কেন */
+    public function submitChange(Request $request, \App\Modules\Production\Models\BomChange $change): RedirectResponse
+    {
+        $data = $request->validate(['effective_from' => ['required', 'date'], 'reason' => ['nullable', 'string', 'max:500']]);
+        $change = app(\App\Modules\Production\Services\BomChanges::class)->submit($change, $data['effective_from'], $data['reason'] ?? null);
 
-            Bom::query()->where('code', $bom->code)->whereKeyNot($copy->id)->update(['is_active' => false]);
+        return redirect()->route('production.bom.show', $change->bom_id)
+            ->with('saved', __($change->status === \App\Modules\Production\Models\BomChange::APPLIED ? 'production::message.eco_applied' : 'production::message.eco_waiting', ['no' => $change->document_no]));
+    }
 
-            return $copy;
-        });
+    public function cancelChange(\App\Modules\Production\Models\BomChange $change): RedirectResponse
+    {
+        $change = app(\App\Modules\Production\Services\BomChanges::class)->cancel($change);
 
-        return redirect()->route('production.bom.edit', $copy)->with('saved', __('production::message.bom_new_version', ['version' => $copy->version]));
+        return redirect()->route('production.bom.show', (int) $change->from_bom_id)->with('saved', __('production::message.eco_cancelled', ['no' => $change->document_no]));
     }
 
     public function toggle(Bom $bom): RedirectResponse
@@ -164,7 +174,6 @@ class BomController extends Controller
             ->with('saved', __($bom->is_active ? 'production::message.bom_on' : 'production::message.bom_off'));
     }
 
-    /** কোনো চালু বা শেষ হওয়া আদেশ এই BOM ধরে চলেছে কি না — তখন সারি আর বদলায় না */
     /** ⭐ ভেঙে আলাদা করা — এক চাপে; অঙ্ক আর খাতা [[ProductionOrders::unbuild()]]-এ */
     public function unbuild(Request $request, Bom $bom, \App\Modules\Production\Services\ProductionOrders $orders): RedirectResponse
     {
@@ -181,6 +190,7 @@ class BomController extends Controller
         return redirect()->route('production.order.show', $order)->with('saved', __('production::message.unbuilt', ['no' => $order->document_no]));
     }
 
+    /** কোনো চালু বা শেষ হওয়া আদেশ এই BOM ধরে চলেছে কি না — তখন সারি আর বদলায় না */
     private function used(Bom $bom): bool
     {
         return ProductionOrder::query()->where('bom_id', $bom->id)->where('status', '<>', ProductionOrder::CANCELLED)->exists();
@@ -210,6 +220,8 @@ class BomController extends Controller
             'lines.*.kind' => ['required', Rule::in(BomLine::KINDS)],
             'lines.*.qty' => ['required', 'numeric', 'gt:0'],
             'lines.*.scrap_percent' => ['nullable', 'numeric', 'min:0', 'lt:100'],
+            // ⭐ সহ-পণ্যের খরচের ভাগ % — কেবল উপজাত সারিতে; কাঁচামালে শূন্য রাখা হয়
+            'lines.*.cost_share' => ['nullable', 'numeric', 'min:0', 'lt:100'],
             // ⭐ ধাপ (ধাপ ৪) — কাজের জায়গা, এক ফলনে কত মিনিট, প্রস্তুতির মিনিট; না দিলে শ্রম-মেশিনের আদর্শ শূন্য
             'steps' => ['nullable', 'array', 'max:50'],
             'steps.*.work_center_id' => ['required', 'integer', Rule::exists('prd_work_centers', 'id')->where('company_id', $company)->whereNull('deleted_at')],
@@ -238,6 +250,13 @@ class BomController extends Controller
             throw ValidationException::withMessages(['lines' => __('production::message.rework_needs_self')]);
         }
 
+        // ⛔ মূল পণ্যের ভাগ শূন্য বা কম হতে পারে না — সহ-পণ্যগুলো মিলে ১০০%-এর নিচে (মূল পণ্যই তো আদেশের উদ্দেশ্য)
+        $co = collect($data['lines'])->where('kind', BomLine::BY_PRODUCT)
+            ->reduce(fn (string $c, array $l) => bcadd($c, (string) (is_numeric($l['cost_share'] ?? null) ? $l['cost_share'] : '0'), 2), '0');
+        if (bccomp($co, '100', 2) >= 0) {
+            throw ValidationException::withMessages(['lines' => __('production::message.co_share_too_big')]);
+        }
+
         return DB::transaction(function () use ($bom, $data): Bom {
             $bom->fill([
                 'product_id' => $data['product_id'],
@@ -262,7 +281,8 @@ class BomController extends Controller
                     'product_id' => $line['product_id'],
                     'kind' => $line['kind'],
                     'qty' => $line['qty'],
-                    'scrap_percent' => $line['scrap_percent'] ?? '0',
+                    'scrap_percent' => $line['kind'] === BomLine::INPUT ? ($line['scrap_percent'] ?? '0') : '0',
+                    'cost_share' => $line['kind'] === BomLine::BY_PRODUCT ? ($line['cost_share'] ?? '0') : '0',
                     'sort' => $i,
                 ]);
             }

@@ -59,12 +59,16 @@ return [
             ['label' => 'production::menu.orders', 'icon' => 'list', 'route' => 'production.order.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.floor', 'icon' => 'clock', 'route' => 'production.floor.index', 'permission' => 'production.floor'],
             ['label' => 'production::menu.mrp', 'icon' => 'swap', 'route' => 'production.mrp.index', 'permission' => 'production.view'],
+            ['label' => 'production::menu.capacity', 'icon' => 'calendar', 'route' => 'production.capacity.index', 'permission' => 'production.view'],
+            ['label' => 'production::menu.schedule', 'icon' => 'list', 'route' => 'production.capacity.schedule', 'permission' => 'production.view'],
             ['label' => 'production::menu.qc', 'icon' => 'check', 'route' => 'production.qc.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.job_work', 'icon' => 'send', 'route' => 'production.jobwork.index', 'permission' => 'production.view'],
         ],
         'master' => [
             ['label' => 'production::menu.boms', 'icon' => 'book', 'route' => 'production.bom.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.work_centers', 'icon' => 'settings', 'route' => 'production.workcenter.index', 'permission' => 'production.view'],
+            // ⓘ টাকার পাতা — মেনুতে খরচ দেখার চাবিতে; রুট দুটো চাবিই চায়
+            ['label' => 'production::menu.cost_whatif', 'icon' => 'swap', 'route' => 'production.cost.whatif', 'permission' => 'inventory.cost.view'],
         ],
         // ⭐ রিপোর্ট — মেনুতে একটাই সারি (রিপোর্ট সেন্টার); পাঁচটা রিপোর্ট কেবল সেন্টারে (`center_only`, নিয়ম ক)
         'reports' => [
@@ -82,13 +86,35 @@ return [
             // ⭐ লটের বংশলতিকা (দ্বিতীয় ভাগ, কাজ ২) — একটা লটের পেছনে আর সামনে
             ['center_only' => true, 'label' => 'production::report.lot_genealogy', 'icon' => 'reports', 'route' => 'production.lot.trace',
                 'permission' => 'production.report'],
+            ['center_only' => true, 'label' => 'production::report.wip_month_end', 'icon' => 'wallet', 'route' => 'production.report.show',
+                'route_params' => ['slug' => 'wip-month-end'], 'permission' => 'production.report'],
+            ['center_only' => true, 'label' => 'production::report.work_center_log', 'icon' => 'clock', 'route' => 'production.report.show',
+                'route_params' => ['slug' => 'work-center-log'], 'permission' => 'production.report'],
         ],
+    ],
+
+    /*
+     * ⭐ BOM বদলের প্রস্তাব (ECO, ২৩ ডিসেম্বর ২০২৬) — ছক চালু থাকলে নতুন সংস্করণ সই ছাড়া চালু হয় না; ছক নেই বা বন্ধ = সাথে সাথে
+     *   ([[BomChanges]])। শেষ সইয়ে [[ApplyTheSignedBomChange]]।
+     */
+    'approvals' => [
+        'bom_change' => 'production::message.eco_approval_action',
+        // ⭐ আদেশ ছাড়া — আদর্শ খরচের অঙ্ক ধরে ছকের শর্ত ([[ProductionOrders::release()]])
+        'order_release' => 'production::message.release_approval_action',
     ],
 
     'moves_money' => [],
 
+    'listeners' => [
+        \App\Core\Events\ApprovalDecided::class => [
+            \App\Modules\Production\Listeners\ApplyTheSignedBomChange::class,
+            \App\Modules\Production\Listeners\ApplyTheSignedRelease::class,
+        ],
+    ],
+
     'doc_types' => [
         'PRD' => 'production::doc.order',
+        'ECO' => 'production::doc.bom_change',
     ],
 
     'reports' => [

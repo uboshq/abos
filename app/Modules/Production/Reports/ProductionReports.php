@@ -32,6 +32,16 @@ final class ProductionReports
 
     public const GOODS_OUT = 'production.goods_out';
 
+    public const WIP_MONTH_END = 'production.wip_month_end';
+
+    public const WORK_CENTER_LOG = 'production.work_center_log';
+
+    /**
+     * ⛔ দুই চাবি — রিপোর্ট আর দেখা (২৩ ডিসেম্বর ২০২৬): প্রতিটা আদেশের নম্বর আর টাকার অঙ্ক আদেশের পাতা খোলে, যা `production.view`
+     *   চায়; কেবল রিপোর্টের চাবিতে পাঠক লিংকে ৪০৩ পেতেন ([[EveryReportFigureOpensItsSourceTest]])।
+     */
+    public const KEYS = ['production.report', 'production.view'];
+
     public static function registerAll(ReportEngine $engine): void
     {
         $engine->register(self::variance());
@@ -39,6 +49,8 @@ final class ProductionReports
         $engine->register(self::workCenterHours());
         $engine->register(self::leadTime());
         $engine->register(self::goodsOut());
+        $engine->register(self::wipMonthEnd());
+        $engine->register(self::workCenterLog());
     }
 
     /** বন্ধ আদেশ — আদর্শে কত ঢুকল আর পার্থক্য তিন ঘরে কত গেল (বন্ধের দিনে) */
@@ -46,7 +58,7 @@ final class ProductionReports
     {
         return new ReportDefinition(
             key: self::VARIANCE,
-            permission: 'production.report',
+            permission: self::KEYS,
             title: 'production::report.variance',
             filters: ['date_range', 'branch'],
             query: fn (array $f) => self::closedOrders($f)
@@ -61,11 +73,11 @@ final class ProductionReports
                 ['key' => 'document_no', 'label' => 'production::field.document_no', 'drill' => ['route' => 'production.order.show', 'params' => ['order' => 'order_id']]],
                 ['key' => 'product_name', 'label' => 'production::field.product'],
                 ['key' => 'made_qty', 'label' => 'production::field.made_qty', 'type' => ReportColumn::QUANTITY, 'total' => false],
-                ['key' => 'standard_cost', 'label' => 'production::report.standard_cost', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view'],
-                ['key' => 'variance_price', 'label' => 'production::field.variance_price', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view'],
-                ['key' => 'variance_qty', 'label' => 'production::field.variance_qty', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view'],
-                ['key' => 'variance_conversion', 'label' => 'production::field.variance_conversion', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view'],
-                ['key' => 'variance_total', 'label' => 'production::report.variance_total', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view'],
+                ['key' => 'standard_cost', 'label' => 'production::report.standard_cost', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => ['route' => 'production.order.show', 'params' => ['order' => 'order_id']]],
+                ['key' => 'variance_price', 'label' => 'production::field.variance_price', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => ['route' => 'production.order.show', 'params' => ['order' => 'order_id']]],
+                ['key' => 'variance_qty', 'label' => 'production::field.variance_qty', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => ['route' => 'production.order.show', 'params' => ['order' => 'order_id']]],
+                ['key' => 'variance_conversion', 'label' => 'production::field.variance_conversion', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => ['route' => 'production.order.show', 'params' => ['order' => 'order_id']]],
+                ['key' => 'variance_total', 'label' => 'production::report.variance_total', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => ['route' => 'production.order.show', 'params' => ['order' => 'order_id']]],
             ],
         );
     }
@@ -78,7 +90,7 @@ final class ProductionReports
     {
         return new ReportDefinition(
             key: self::MATERIAL_USE,
-            permission: 'production.report',
+            permission: self::KEYS,
             title: 'production::report.material_use',
             filters: ['date_range', 'branch'],
             groupBy: 'material_id',
@@ -122,7 +134,7 @@ final class ProductionReports
     {
         return new ReportDefinition(
             key: self::WORK_CENTER_HOURS,
-            permission: 'production.report',
+            permission: self::KEYS,
             title: 'production::report.work_center_hours',
             filters: ['date_range', 'branch'],
             groupBy: 'work_center_id',
@@ -149,8 +161,8 @@ final class ProductionReports
                 ['key' => 'work_center_name', 'label' => 'production::field.work_center'],
                 ['key' => 'orders', 'label' => 'production::report.orders', 'type' => ReportColumn::QUANTITY],
                 ['key' => 'hours', 'label' => 'production::report.hours', 'type' => ReportColumn::QUANTITY],
-                ['key' => 'labour_cost', 'label' => 'production::report.labour_cost', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view'],
-                ['key' => 'machine_cost', 'label' => 'production::report.machine_cost', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view'],
+                ['key' => 'labour_cost', 'label' => 'production::report.labour_cost', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => self::logDrill()],
+                ['key' => 'machine_cost', 'label' => 'production::report.machine_cost', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => self::logDrill()],
             ],
         );
     }
@@ -160,7 +172,7 @@ final class ProductionReports
     {
         return new ReportDefinition(
             key: self::LEAD_TIME,
-            permission: 'production.report',
+            permission: self::KEYS,
             title: 'production::report.lead_time',
             filters: ['date_range', 'branch'],
             query: fn (array $f) => self::closedOrders($f)
@@ -186,7 +198,7 @@ final class ProductionReports
     {
         return new ReportDefinition(
             key: self::GOODS_OUT,
-            permission: 'production.report',
+            permission: self::KEYS,
             title: 'production::report.goods_out',
             filters: ['date_range', 'branch'],
             asOfDate: true,
@@ -217,6 +229,136 @@ final class ProductionReports
                 ['key' => 'days', 'label' => 'production::report.days', 'type' => ReportColumn::QUANTITY, 'total' => false],
             ],
         );
+    }
+
+    /**
+     * ⭐ মাসশেষের চলতি কাজ (WIP) — প্রোডাকশন স্যুট দ্বিতীয় ভাগ, ২৩ ডিসেম্বর ২০২৬ (SAP-এর WIP calculation KKAX / D365-এর
+     *   "WIP at period end"): বাছা দিনের শেষে যে আদেশ তখনো বন্ধ হয়নি, তাতে কত টাকা আটকে — সেদিন পর্যন্ত দেওয়া কাঁচামাল (− ফেরত)
+     *   + লেখা শ্রম-মেশিন + বাইরের কারিগরের বিল − তৈরি মাল আর সহ-পণ্যের গ্রহণ।
+     * ⓘ খাতার চলতি কাজের হিসাবও ঠিক এই চলাচলগুলোতেই নড়ে ([[ProductionOrders::post()]]), তাই রিপোর্টের মোট = সেদিন খাতায় এই
+     *   আদেশগুলোর চলতি কাজ — মাস বন্ধের মিলানো ([[TheMonthEndWipReportMatchesTheBooksTest]])। পরে বন্ধ হওয়া আদেশ সেদিন খোলা ধরা হয়।
+     * ⓘ রিপোর্টের দুই চাবি — রিপোর্ট আর দেখা: প্রতিটা অঙ্ক আদেশের পাতা খোলে, যা `production.view` চায়।
+     */
+    public static function wipMonthEnd(): ReportDefinition
+    {
+        $drill = ['route' => 'production.order.show', 'params' => ['order' => 'order_id']];
+
+        return new ReportDefinition(
+            key: self::WIP_MONTH_END,
+            permission: self::KEYS,
+            title: 'production::report.wip_month_end',
+            filters: ['date_range', 'branch'],
+            asOfDate: true,
+            query: function (array $f): Builder {
+                $company = (int) $f['company_id'];
+                $to = (string) $f['to'];
+
+                $moves = DB::table('prd_order_moves as mv')
+                    ->join('prd_orders as mo', 'mo.id', '=', 'mv.order_id')
+                    ->where('mo.company_id', $company)
+                    ->where('mv.moved_on', '<=', $to)
+                    ->groupBy('mv.order_id')
+                    ->select('mv.order_id')
+                    ->selectRaw("SUM(CASE WHEN mv.kind = '".ProductionOrderMove::ISSUE."' THEN mv.cost WHEN mv.kind = '".ProductionOrderMove::RETURN."' THEN -mv.cost ELSE 0 END) as material_in")
+                    ->selectRaw("SUM(CASE WHEN mv.kind IN ('".ProductionOrderMove::OUTPUT."', '".ProductionOrderMove::BY_PRODUCT."') THEN mv.cost ELSE 0 END) as received");
+                $times = DB::table('prd_order_times as t')
+                    ->join('prd_orders as tor', 'tor.id', '=', 't.order_id')
+                    ->where('tor.company_id', $company)
+                    ->where('t.logged_on', '<=', $to)
+                    ->groupBy('t.order_id')
+                    ->select('t.order_id')
+                    ->selectRaw('SUM(t.labour_cost + t.machine_cost) as conversion');
+                $jobs = DB::table('prd_job_works as j')
+                    ->join('prd_orders as jo', 'jo.id', '=', 'j.order_id')
+                    ->where('jo.company_id', $company)
+                    ->where('j.status', ProductionJobWork::RETURNED)
+                    ->where('j.returned_on', '<=', $to)
+                    ->groupBy('j.order_id')
+                    ->select('j.order_id')
+                    ->selectRaw('SUM(j.charge) as job_charge');
+
+                $in = 'COALESCE(mv.material_in, 0)';
+                $conv = 'COALESCE(tm.conversion, 0) + COALESCE(jw.job_charge, 0)';
+                $out = 'COALESCE(mv.received, 0)';
+
+                return DB::table('prd_orders as o')
+                    ->join('inv_products as p', 'p.id', '=', 'o.product_id')
+                    ->leftJoinSub($moves, 'mv', 'mv.order_id', '=', 'o.id')
+                    ->leftJoinSub($times, 'tm', 'tm.order_id', '=', 'o.id')
+                    ->leftJoinSub($jobs, 'jw', 'jw.order_id', '=', 'o.id')
+                    ->where('o.company_id', $company)
+                    ->whereIn('o.status', [ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS, ProductionOrder::DONE, ProductionOrder::CLOSED])
+                    ->where(fn (Builder $q) => $q->whereNull('o.closed_at')->orWhere(DB::raw('DATE(o.closed_at)'), '>', $to))
+                    ->where(fn (Builder $q) => $q->whereNotNull('mv.order_id')->orWhereNotNull('tm.order_id')->orWhereNotNull('jw.order_id'))
+                    ->tap(ReportEngine::branchWall($f, 'o.branch_id'))
+                    ->orderBy('o.document_no')
+                    ->select(['o.id as order_id', 'o.document_no', self::productName(), 'o.planned_qty', 'o.made_qty'])
+                    ->selectRaw("{$in} as material_in")
+                    ->selectRaw("{$conv} as conversion")
+                    ->selectRaw("{$out} as received")
+                    ->selectRaw("{$in} + {$conv} - {$out} as wip");
+            },
+            columns: [
+                ['key' => 'document_no', 'label' => 'production::field.document_no', 'drill' => $drill],
+                ['key' => 'product_name', 'label' => 'production::field.product'],
+                ['key' => 'planned_qty', 'label' => 'production::field.planned_qty', 'type' => ReportColumn::QUANTITY, 'total' => false],
+                ['key' => 'made_qty', 'label' => 'production::field.made_qty', 'type' => ReportColumn::QUANTITY, 'total' => false],
+                ['key' => 'material_in', 'label' => 'production::report.wip_material_in', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => $drill],
+                ['key' => 'conversion', 'label' => 'production::report.wip_conversion', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => $drill],
+                ['key' => 'received', 'label' => 'production::report.wip_received', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => $drill],
+                ['key' => 'wip', 'label' => 'production::report.wip_balance', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => $drill],
+            ],
+        );
+    }
+
+    /**
+     * ⭐ কাজের জায়গার সময়ের খাতা — প্রতিটা লেখা সময় এক সারি: দিন, আদেশ, ধাপ, মিনিট, শ্রম আর মেশিনের খরচ। ঘণ্টার রিপোর্টের
+     *   টাকার অঙ্কে চাপলে এটাই খোলে, সেই কাজের জায়গায় ছাঁকা (২৩ ডিসেম্বর ২০২৬; অঙ্ক কোথা থেকে এল)।
+     */
+    public static function workCenterLog(): ReportDefinition
+    {
+        $drill = ['route' => 'production.order.show', 'params' => ['order' => 'order_id']];
+
+        return new ReportDefinition(
+            key: self::WORK_CENTER_LOG,
+            permission: self::KEYS,
+            title: 'production::report.work_center_log',
+            filters: ['date_range', 'branch', 'work_center_id'],
+            query: function (array $f): Builder {
+                $company = (int) $f['company_id'];
+                $name = app()->getLocale() === 'bn' ? "COALESCE(NULLIF(wc.name_bn, ''), wc.name_en)" : 'wc.name_en';
+
+                return DB::table('prd_order_times as t')
+                    ->join('prd_orders as o', 'o.id', '=', 't.order_id')
+                    ->join('prd_work_centers as wc', 'wc.id', '=', 't.work_center_id')
+                    ->where('o.company_id', $company)
+                    ->where('wc.company_id', $company)
+                    ->whereBetween('t.logged_on', [$f['from'], $f['to']])
+                    ->when(is_numeric($f['work_center_id'] ?? null), fn (Builder $q) => $q->where('t.work_center_id', (int) $f['work_center_id']))
+                    ->tap(ReportEngine::branchWall($f, 'o.branch_id'))
+                    ->orderBy('t.logged_on')->orderBy('t.id')
+                    ->select(['o.id as order_id', 'o.document_no', 't.logged_on', 't.step', DB::raw("CONCAT(wc.code, ' - ', {$name}) as work_center_name")])
+                    ->selectRaw('t.minutes as minutes')
+                    ->selectRaw('t.labour_cost as labour_cost')
+                    ->selectRaw('t.machine_cost as machine_cost');
+            },
+            columns: [
+                ['key' => 'logged_on', 'label' => 'production::report.logged_on', 'type' => ReportColumn::DATE],
+                ['key' => 'document_no', 'label' => 'production::field.document_no', 'drill' => $drill],
+                ['key' => 'work_center_name', 'label' => 'production::field.work_center'],
+                ['key' => 'step', 'label' => 'production::field.step_name'],
+                ['key' => 'minutes', 'label' => 'production::field.minutes', 'type' => ReportColumn::QUANTITY],
+                ['key' => 'labour_cost', 'label' => 'production::report.labour_cost', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => $drill],
+                ['key' => 'machine_cost', 'label' => 'production::report.machine_cost', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => $drill],
+            ],
+        );
+    }
+
+    /** @return array<string, mixed> ঘণ্টার রিপোর্টের টাকা → সেই কাজের জায়গার সময়ের খাতা, একই সময়সীমা আর শাখায় */
+    private static function logDrill(): array
+    {
+        return ['route' => 'production.report.show', 'params' => ['slug' => '=work-center-log', 'from' => '@from', 'to' => '@to',
+            'branch_id' => '@branch_id', 'work_center_id' => 'work_center_id']];
     }
 
     /** বন্ধ আদেশ, বন্ধের দিন বাছা সময়ে */

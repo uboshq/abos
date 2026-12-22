@@ -11,7 +11,7 @@
 
     $qty = fn ($v) => rtrim(rtrim((string) $v, '0'), '.');
     $can = auth()->user()?->can('production.order.manage') ?? false;
-    $canRelease = $can && $order->status === PO::PLANNED;
+    $canRelease = $can && $order->status === PO::PLANNED && ! ($releaseWaiting ?? false);
     $canIssue = $can && in_array($order->status, [PO::RELEASED, PO::IN_PROGRESS], true);
     // ⓘ Backflush-এর BOM-এ ছাড়া আদেশেও তৈরি মাল নেওয়া যায় — কাঁচামাল নেওয়ার সময়েই কাটে
     $canReceive = $can && ($order->status === PO::IN_PROGRESS || ($order->status === PO::RELEASED && (bool) $order->bom?->backflush));
@@ -28,6 +28,11 @@
                 <x-ui.button tone="secondary" icon="printer" :href="route('production.order.print', $order)" target="_blank">
                     {{ __('production::action.print') }}
                 </x-ui.button>
+            @endif
+            @if ($releaseWaiting ?? false)
+                <span class="inline-flex items-center rounded-full px-3 py-1 text-sm bg-(--color-badge-pending-bg) text-(--color-badge-pending-ink)" data-release-waiting>
+                    {{ __('production::message.release_waiting_badge') }}
+                </span>
             @endif
             @if ($canRelease)
                 <form method="POST" action="{{ route('production.order.release', $order) }}">
@@ -84,6 +89,18 @@
                 <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.planned_on') }}</dt>
                 <dd class="text-sm">{{ DateFormat::format($order->planned_on) }}</dd>
             </div>
+            @if ($finish !== null)
+                <div data-order-finish>
+                    <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.cap_finish') }}</dt>
+                    <dd @class(['text-sm', 'text-(--color-danger)' => $finish['value'] === null])>
+                        @if ($finish['value'] === null)
+                            {{ __('production::message.cap_not_in_year') }}
+                        @else
+                            <a href="{{ route('production.capacity.index', ['from' => $finish['value']]) }}" class="text-(--color-link) underline">{{ DateFormat::format($finish['value']) }}</a>
+                        @endif
+                    </dd>
+                </div>
+            @endif
             <div>
                 <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.planned_qty') }}</dt>
                 <dd class="num text-sm">{{ $qty($order->planned_qty) }} {{ $order->product?->unit?->name() }}</dd>
@@ -173,6 +190,49 @@
                     <x-ui.button type="submit" tone="primary" icon="arrow_down">{{ __('production::action.receive') }}</x-ui.button>
                 </div>
             </form>
+        </section>
+    @endif
+
+    {{-- ⭐ সহ-পণ্য/উপজাত (সহ-পণ্যের খরচের ভাগ, ২৩ ডিসেম্বর ২০২৬) — BOM-এর ভাগ % ধরে চলতি কাজ থেকে মজুদে; ০% = উপজাত, শূন্য দরে --}}
+    @php
+        $coLines = $order->bom?->lines->where('kind', \App\Modules\Production\Models\BomLine::BY_PRODUCT) ?? collect();
+        $factor = bccomp((string) $order->bom?->yield_qty, '0', 4) > 0 ? bcdiv((string) $order->planned_qty, (string) $order->bom?->yield_qty, 8) : '0';
+        $canCo = $can && in_array($order->status, [PO::IN_PROGRESS, PO::DONE], true);
+    @endphp
+    @if ($coLines->isNotEmpty())
+        <section id="co-products" data-boxed data-co-products class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-1 font-semibold">{{ __('production::section.co_products') }}</h2>
+            <p class="mb-3 max-w-(--spacing-prose-max) text-sm text-(--color-ink-muted)">{{ __('production::message.co_note', ['main' => $qty($order->bom->mainShare())]) }}</p>
+            <table class="mb-3 w-full text-sm">
+                <thead><tr class="text-2xs text-(--color-ink-muted)">
+                    <th scope="col" class="text-start">{{ __('production::field.line_product') }}</th>
+                    <th scope="col" class="text-end">{{ __('production::field.cost_share') }}</th>
+                    <th scope="col" class="text-end">{{ __('production::field.planned_qty') }}</th>
+                    <th scope="col" class="text-end">{{ __('production::field.co_received') }}</th>
+                </tr></thead>
+                <tbody>
+                    @foreach ($coLines as $line)
+                        <tr class="border-t border-(--color-border)" data-co-line="{{ $line->product?->code }}">
+                            <td>{{ $line->product?->name() }}</td>
+                            <td class="num text-end">{{ $qty($line->cost_share) }}%</td>
+                            <td class="num text-end">{{ $qty(bcmul((string) $line->qty, $factor, 4)) }}</td>
+                            <td class="num text-end">{{ $qty((string) $order->moves->where('kind', \App\Modules\Production\Models\ProductionOrderMove::BY_PRODUCT)->where('product_id', $line->product_id)->sum('qty')) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            @if ($canCo)
+                <form method="POST" action="{{ route('production.order.coreceive', $order) }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+                    @csrf
+                    <x-ui.select name="product_id" :label="__('production::field.line_product')"
+                                 :options="$coLines->mapWithKeys(fn ($l) => [$l->product_id => (string) $l->product?->name()])->all()" required />
+                    <x-ui.field name="qty" type="number" numeric step="0.0001" min="0.0001" :label="__('production::field.receive_qty')" :value="old('qty')" required />
+                    <x-ui.field name="on" type="date" :label="__('production::field.moved_on')" :value="now()->toDateString()" />
+                    <div>
+                        <x-ui.button type="submit" tone="primary" icon="arrow_down">{{ __('production::action.co_receive') }}</x-ui.button>
+                    </div>
+                </form>
+            @endif
         </section>
     @endif
 

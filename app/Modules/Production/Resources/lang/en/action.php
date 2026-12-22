@@ -33,4 +33,10 @@ return [
     'floor_scrap' => 'Scrapped',
     'floor_other_center' => 'Other work centre',
     'unbuild' => 'Take apart',
+    'cap_close_day' => 'Add closed day',
+    'cap_reopen' => 'Open again',
+    'co_receive' => 'Receive co-product',
+    'eco_submit' => 'Submit / apply',
+    'eco_cancel' => 'Cancel the change',
+    'whatif_run' => 'Work it out',
 ];

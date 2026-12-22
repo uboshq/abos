@@ -67,7 +67,8 @@ class WorkCenterController extends Controller
     {
         return view('production::workcenter.form', [
             'menu' => $this->menu->forUser($request->user()),
-            'center' => new WorkCenter(['kind' => 'machine', 'is_active' => true, 'labour_rate' => '0', 'machine_rate' => '0']),
+            'center' => new WorkCenter(['kind' => 'machine', 'is_active' => true, 'labour_rate' => '0', 'machine_rate' => '0',
+                'shifts' => 1, 'shift_hours' => '8', 'units' => 1, 'efficiency' => '100', 'off_days' => '5']),
         ]);
     }
 
@@ -110,7 +111,32 @@ class WorkCenterController extends Controller
             'machine_rate' => ['required', 'numeric', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
             'note' => ['nullable', 'string', 'max:300'],
+            // ⭐ ধারণক্ষমতা (দ্বিতীয় ভাগ, কাজ ৩) — দিনে শিফট × ঘণ্টা ২৪-এর বেশি নয়
+            // ⓘ ঐচ্ছিক — পুরনো ডাক (ডেমো, API) এগুলো পাঠায় না; না এলে আগের মান, নতুনে ১ শিফট × ৮ ঘণ্টা × ১ × ১০০%
+            'shifts' => ['nullable', 'integer', 'min:0', 'max:3'],
+            'shift_hours' => ['nullable', 'numeric', 'min:0', 'max:24'],
+            'units' => ['nullable', 'integer', 'min:0', 'max:999'],
+            'efficiency' => ['nullable', 'numeric', 'min:1', 'max:200'],
+            'off_days' => ['nullable', 'array'],
+            'off_days.*' => ['integer', Rule::in(WorkCenter::WEEKDAYS)],
         ]);
+
+        foreach (['shifts' => 1, 'shift_hours' => '8', 'units' => 1, 'efficiency' => '100'] as $key => $default) {
+            $data[$key] = ($data[$key] ?? null) ?? $center?->{$key} ?? $default;
+        }
+
+        if ((int) $data['shifts'] * (float) $data['shift_hours'] > 24) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['shift_hours' => __('production::message.cap_day_over_24')]);
+        }
+
+        // ⓘ ফর্ম `off_days_sent` পাঠায় — সব খালি রাখা মানে "ছুটি নেই"; যে ডাক ঘরটাই পাঠায় না, তার আগের মান (নতুনে শুক্র) থাকে
+        if ($request->boolean('off_days_sent') || array_key_exists('off_days', $data)) {
+            $off = array_values(array_unique(array_map('intval', $data['off_days'] ?? [])));
+            sort($off);
+            $data['off_days'] = implode(',', $off);
+        } else {
+            $data['off_days'] = $center?->off_days ?? '5';
+        }
 
         return [...$data, 'is_active' => (bool) ($data['is_active'] ?? false)];
     }

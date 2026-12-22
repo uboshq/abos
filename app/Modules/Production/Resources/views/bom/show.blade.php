@@ -7,6 +7,11 @@
     <x-slot:header>
         <x-ui.page-header :title="$bom->code.' · v'.$bom->version" :subtitle="$bom->product?->name()"
                           :more="\App\Modules\Production\Support\ProductionRowMenu::bom($bom, $used)">
+            @can('inventory.cost.view')
+                <x-ui.button tone="secondary" icon="wallet" :href="route('production.cost.bom', $bom)" data-cost-link>
+                    {{ __('production::menu.cost_rollup') }}
+                </x-ui.button>
+            @endcan
             @can('production.order.manage')
                 @if ($bom->is_active)
                     <x-ui.button tone="primary" icon="plus" :href="route('production.order.create', ['bom' => $bom->id])">
@@ -124,6 +129,9 @@
                            class="inline-flex min-h-(--spacing-touch) items-center rounded-(--radius-field) border border-(--color-border) px-3
                                   {{ $v->is($bom) ? 'font-semibold' : '' }}">
                             v{{ $v->version }} · {{ $v->is_active ? __('production::field.active') : __('production::field.inactive') }}
+                            @if ($v->effective_from || $v->effective_to)
+                                <span class="ms-1 text-(--color-ink-muted)">({{ $v->effective_from ? \App\Core\Support\DateFormat::format($v->effective_from) : '…' }} – {{ $v->effective_to ? \App\Core\Support\DateFormat::format($v->effective_to) : '…' }})</span>
+                            @endif
                         </a>
                     </li>
                 @endforeach
@@ -152,4 +160,49 @@
             </section>
         @endif
     @endcan
+
+    {{-- ⭐ বদলের প্রস্তাব (ECO) — নম্বর, কোন সংস্করণ থেকে কোনটায়, কবে থেকে, কেন, অবস্থা; খোলাটায় পাঠানো আর বাতিল ([[BomChanges]]) --}}
+    @if ($changes->isNotEmpty())
+        <section data-boxed data-bom-changes class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-3 font-semibold">{{ __('production::section.bom_changes') }}</h2>
+            <table class="w-full text-sm">
+                <thead><tr class="text-2xs text-(--color-ink-muted)">
+                    <th scope="col" class="text-start">{{ __('production::doc.bom_change') }}</th>
+                    <th scope="col" class="text-start">{{ __('production::field.eco_versions') }}</th>
+                    <th scope="col" class="text-start">{{ __('production::field.effective_from') }}</th>
+                    <th scope="col" class="text-start">{{ __('production::field.eco_reason') }}</th>
+                    <th scope="col" class="text-start">{{ __('production::field.state') }}</th>
+                </tr></thead>
+                <tbody>
+                    @foreach ($changes as $c)
+                        <tr class="border-t border-(--color-border)" data-eco="{{ $c->document_no }}" data-eco-status="{{ $c->status }}">
+                            <td class="py-1">{{ $c->document_no }}</td>
+                            <td>v{{ $c->fromBom?->version }} → <a class="text-(--color-link) underline" href="{{ route('production.bom.show', $c->bom_id) }}">v{{ $c->bom?->version }}</a></td>
+                            <td>{{ $c->effective_from ? \App\Core\Support\DateFormat::format($c->effective_from) : '—' }}</td>
+                            <td>{{ $c->reason }}</td>
+                            <td>{{ __('production::field.eco_status_'.$c->status) }}</td>
+                        </tr>
+                        @if ($c->isOpen() && (int) $c->bom_id === (int) $bom->id)
+                            @can('production.bom.manage')
+                                <tr><td colspan="5" class="pb-3">
+                                    <form method="POST" action="{{ route('production.bom.eco_submit', $c) }}" class="grid gap-3 sm:grid-cols-4 sm:items-end" data-eco-submit>
+                                        @csrf
+                                        <x-ui.field name="effective_from" type="date" :label="__('production::field.effective_from')" :value="old('effective_from', now()->toDateString())" required />
+                                        <div class="sm:col-span-2">
+                                            <x-ui.field name="reason" :label="__('production::field.eco_reason')" :value="old('reason', $c->reason)" maxlength="500" />
+                                        </div>
+                                        <div><x-ui.button type="submit" tone="primary" icon="check">{{ __('production::action.eco_submit') }}</x-ui.button></div>
+                                    </form>
+                                    <form method="POST" action="{{ route('production.bom.eco_cancel', $c) }}" class="mt-2">
+                                        @csrf
+                                        <x-ui.button type="submit" tone="secondary" icon="x">{{ __('production::action.eco_cancel') }}</x-ui.button>
+                                    </form>
+                                </td></tr>
+                            @endcan
+                        @endif
+                    @endforeach
+                </tbody>
+            </table>
+        </section>
+    @endif
 </x-layouts.app>

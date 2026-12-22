@@ -33,4 +33,10 @@ return [
     'floor_scrap' => 'নষ্ট হলো',
     'floor_other_center' => 'অন্য কাজের জায়গা',
     'unbuild' => 'ভেঙে আলাদা করুন',
+    'cap_close_day' => 'বন্ধের দিন বসান',
+    'cap_reopen' => 'আবার খোলা',
+    'co_receive' => 'সহ-পণ্য নিন',
+    'eco_submit' => 'পাঠান / চালু করুন',
+    'eco_cancel' => 'প্রস্তাব বাতিল',
+    'whatif_run' => 'হিসাব করুন',
 ];

@@ -12,6 +12,7 @@
                 'kind' => (string) $line->kind,
                 'qty' => (string) $line->qty,
                 'scrap_percent' => (string) $line->scrap_percent,
+                'cost_share' => (string) $line->cost_share,
             ];
         })->values()->all()
         : []);
@@ -110,7 +111,7 @@
                         <div role="columnheader" class="text-start">{{ __('production::field.line_product') }}</div>
                         <div role="columnheader" class="text-start">{{ __('production::field.kind') }}</div>
                         <div role="columnheader" class="text-end">{{ __('production::field.qty') }}</div>
-                        <div role="columnheader" class="text-end">{{ __('production::field.scrap_percent') }}</div>
+                        <div role="columnheader" class="text-end">{{ __('production::field.scrap_or_share') }}</div>
                         <div role="columnheader" class="text-end">{{ __('production::field.gross_qty') }}</div>
                         <div role="columnheader"><span class="sr-only">{{ __('production::action.remove_line') }}</span></div>
                     </div>
@@ -130,9 +131,16 @@
                                 <x-ui.field cell numeric type="number" name="bom_line_qty" error-key="lines" :label="__('production::field.qty')"
                                             x-bind:id="'bl-' + i + '-qty'" x-bind:name="'lines[' + i + '][qty]'" x-model="line.qty" step="0.0001" min="0.0001" required />
                             </div>
+                            {{-- ⓘ এক ঘরে দুই কথা: কাঁচামালে অপচয় %, উপজাত সারিতে আদেশের খরচের ভাগ % (সহ-পণ্য, ২৩ ডিসেম্বর ২০২৬) --}}
                             <div role="cell">
-                                <x-ui.field cell numeric type="number" name="bom_line_scrap" error-key="lines" :label="__('production::field.scrap_percent')"
-                                            x-bind:id="'bl-' + i + '-scrap'" x-bind:name="'lines[' + i + '][scrap_percent]'" x-model="line.scrap_percent" step="0.01" min="0" max="99.99" />
+                                <div x-show="line.kind === 'input'">
+                                    <x-ui.field cell numeric type="number" name="bom_line_scrap" error-key="lines" :label="__('production::field.scrap_percent')"
+                                                x-bind:id="'bl-' + i + '-scrap'" x-bind:name="'lines[' + i + '][scrap_percent]'" x-model="line.scrap_percent" step="0.01" min="0" max="99.99" />
+                                </div>
+                                <div x-show="line.kind === 'by_product'" x-cloak data-bom-cost-share>
+                                    <x-ui.field cell numeric type="number" name="bom_line_share" error-key="lines" :label="__('production::field.cost_share')"
+                                                x-bind:id="'bl-' + i + '-share'" x-bind:name="'lines[' + i + '][cost_share]'" x-model="line.cost_share" step="0.01" min="0" max="99.99" />
+                                </div>
                             </div>
                             <div role="cell" class="num text-end text-(--color-ink-muted)" x-text="gross(line)"></div>
                             <div role="cell" class="text-end">

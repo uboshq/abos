@@ -12,4 +12,8 @@ return [
     'qc' => 'Inspection',
     'job_work' => 'Job work',
     'floor' => 'Shop floor',
+    'capacity' => 'Capacity calendar',
+    'schedule' => 'Schedule (Gantt)',
+    'cost_rollup' => 'Cost rollup',
+    'cost_whatif' => 'Price change: what if',
 ];

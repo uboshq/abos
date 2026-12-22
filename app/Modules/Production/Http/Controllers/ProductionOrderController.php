@@ -95,7 +95,9 @@ class ProductionOrderController extends Controller
     {
         return view('production::order.create', [
             'menu' => $this->menu->forUser($request->user()),
-            'boms' => Bom::query()->where('is_active', true)->whereHas('inputs')->with('product')->orderBy('code')->get(),
+            // ⓘ চালু আর শেষ হয়ে যায়নি (আজ বা সামনে কার্যকর) — কোন দিনে কোনটা, তা আদেশের তারিখে যাচাই হয় ([[ProductionOrders::plan()]])
+            'boms' => Bom::query()->where('is_active', true)->where(fn ($q) => $q->whereNull('effective_to')->orWhere('effective_to', '>=', now()->toDateString()))
+                ->whereHas('inputs')->with('product')->orderBy('code')->orderBy('version')->get(),
             'warehouses' => Warehouse::query()->active()->orderBy('code')->get(),
             'chosenBom' => $request->integer('bom') ?: null,
         ]);
@@ -125,11 +127,16 @@ class ProductionOrderController extends Controller
             'menu' => $this->menu->forUser($request->user()),
             'order' => $order,
             'needs' => $this->needRows($order),
+            'releaseWaiting' => $this->orders->releaseWaiting($order),
             'centers' => $centers->reject(fn (WorkCenter $c) => $c->isOutside())->values(),
             'outside' => $centers->filter(fn (WorkCenter $c) => $c->isOutside())->values(),
             // ⭐ তৈরি মালের পরিদর্শন (ধাপ ৫) — উৎস এই আদেশ
             'inspections' => QualityInspection::query()->where('source_type', ProductionOrder::STOCK_SOURCE)
                 ->where('source_id', $order->id)->orderBy('id')->get(),
+            // ⭐ কবে শেষ হতে পারে (ধারণক্ষমতার ক্যালেন্ডার) — খোলা আদেশে; কথা-দেওয়া আদেশগুলোর পরে সামনে-ভরাট
+            'finish' => in_array($order->status, [ProductionOrder::PLANNED, ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS], true)
+                ? ['value' => app(\App\Modules\Production\Services\CapacityPlan::class)->build()['orders'][(int) $order->id]['finish'] ?? null]
+                : null,
         ]);
     }
 
@@ -150,9 +157,10 @@ class ProductionOrderController extends Controller
 
     public function release(ProductionOrder $order): RedirectResponse
     {
-        $this->orders->release($order);
+        $order = $this->orders->release($order);
 
-        return $this->back($order, 'released');
+        // ⓘ ছক চালু = সইয়ের জন্য গেল, এখনো পরিকল্পিত
+        return $this->back($order, $order->status === ProductionOrder::PLANNED ? 'release_asked' : 'released');
     }
 
     /** কাঁচামাল দেওয়া — খালি ঘর মানে BOM যতটা বলে ততটা; দিলে কেবল যে সারিতে সংখ্যা লেখা */
@@ -240,6 +248,20 @@ class ProductionOrderController extends Controller
         $this->orders->receive($order, (string) $data['qty'], $data['on'] ?? null, $data['expiry'] ?? null);
 
         return $this->back($order, 'received');
+    }
+
+    /** ⭐ সহ-পণ্য/উপজাত গ্রহণ — BOM-এর ভাগ % ধরে ([[ProductionOrders::receiveCoProduct()]]) */
+    public function coReceive(Request $request, ProductionOrder $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'product_id' => ['required', 'integer'],
+            'qty' => ['required', 'numeric', 'gt:0', 'max:999999999'],
+            'on' => ['nullable', 'date'],
+        ]);
+
+        $this->orders->receiveCoProduct($order, (int) $data['product_id'], (string) $data['qty'], $data['on'] ?? null);
+
+        return $this->back($order, 'co_received');
     }
 
     public function close(ProductionOrder $order): RedirectResponse

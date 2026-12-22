@@ -37,4 +37,11 @@ return [
     'lot_in_order' => 'Into order',
     'lot_made_in' => 'Made in',
     'lot_source_production_order' => 'Production order',
+    'wip_month_end' => 'Work in progress at month end',
+    'wip_material_in' => 'Materials in (less returns)',
+    'wip_conversion' => 'Labour, machine and job work',
+    'wip_received' => 'Goods received',
+    'wip_balance' => 'Still in WIP',
+    'work_center_log' => 'Work-centre time log',
+    'logged_on' => 'Day',
 ];
