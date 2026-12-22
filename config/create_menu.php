@@ -26,6 +26,9 @@ return [
         'pos' => ['route' => 'sales.pos.index', 'label' => 'pos::menu.pos', 'group' => 'sales', 'icon' => 'cash', 'can' => 'sales.pos', 'module' => 'pos'],
         'direct_sale' => ['route' => 'sales.direct.create', 'label' => 'core.create.direct_sale', 'group' => 'sales', 'icon' => 'sales',
             'can' => 'sales.challan.create', 'module' => 'sales', 'setting' => 'sales.screen_direct'],
+        // ⓘ সেলসের মেনু থেকে + বোতামে (মেনু ছাঁটাই, নিয়ম ক — মালিক, ২২ ডিসেম্বর ২০২৬)
+        'quotation' => ['route' => 'sales.quotation.create', 'label' => 'sales::planned.quotation_new', 'group' => 'sales', 'icon' => 'book',
+            'can' => 'sales.quotation.create', 'module' => 'sales', 'setting' => 'sales.screen_quotations'],
         'sales_order' => ['route' => 'sales.order.create', 'label' => 'core.create.sales_order', 'group' => 'sales', 'icon' => 'sales',
             'can' => ['create', 'App\Modules\Sales\Models\SalesOrder'], 'module' => 'sales'],
         'challan' => ['route' => 'sales.challan.create', 'label' => 'core.create.challan', 'group' => 'sales', 'icon' => 'truck',
@@ -98,7 +101,7 @@ return [
         'shop' => ['pos', 'sales_return', 'price_change', 'endless_aisle', 'customer', 'purchase_counter', 'supplier', 'product', 'stock_adjust', 'expense', 'receipt', 'day_close'],
 
         // a depot: order → challan → bill → collection; order → goods in → bill → payment; and the books
-        'depot' => ['direct_sale', 'sales_order', 'challan', 'invoice', 'collection', 'deposit_report', 'sales_return', 'customer',
+        'depot' => ['direct_sale', 'quotation', 'sales_order', 'challan', 'invoice', 'collection', 'deposit_report', 'sales_return', 'customer',
             // ⛔ খালি ক্রয় বিল আর ক্রয়ের পেমেন্ট পাতা নেই — বিল জন্মায় মাল গ্রহণে/সরাসরি ক্রয়ে (১৯ সেপ্টেম্বর ২০২৬), টাকা যায় হিসাবের
             //   পেমেন্ট ভাউচারে ('payment'); আমার ২০ ডিসেম্বরের তালিকা দুটোকে আবার খুলে দিয়েছিল (Mac run rt21re)
             'direct_purchase', 'purchase_order', 'goods_receipt', 'purchase_return', 'supplier',

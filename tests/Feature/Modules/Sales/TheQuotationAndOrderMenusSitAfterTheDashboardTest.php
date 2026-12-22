@@ -89,11 +89,7 @@ final class TheQuotationAndOrderMenusSitAfterTheDashboardTest extends TestCase
             'pricing' => $at(route('sales.price_list.index')),
             // ⓘ ৩ অক্টোবর ২০২৬: আসল DO কাগজের ডেস্কে ([[DeliveryOrderDeskController]])
             'do_list' => $at(route('sales.delivery_order.index')),
-            'do_pending' => $at(route('sales.delivery_order.index', ['tab' => 'pending'])),
-            'do_partial' => $at(route('sales.delivery_order.index', ['tab' => 'partial'])),
-            'do_back' => $at(route('sales.delivery_order.index', ['tab' => 'back'])),
-            'do_history' => $at(route('sales.delivery_order.index', ['tab' => 'history'])),
-            'direct' => $at(route('sales.direct.create')),
+            // ⓘ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): অপেক্ষমাণ/আংশিক/ব্যাক/ইতিহাস এখন তালিকার ছাঁকনিতে, "সরাসরি বিক্রয়" + বোতামে
             'depot_check' => $at(route('sales.direct.depot_check')),
             'drafts' => $at(route('sales.direct.drafts')),
             // ⭐ ৪ অক্টোবর ২০২৬, মালিক: আন্তর্জাতিক মানে চালান ডেলিভারি প্রসেসিং-এর প্রথম সারি, ট্র্যাকিং তার শেষে;
@@ -126,7 +122,7 @@ final class TheQuotationAndOrderMenusSitAfterTheDashboardTest extends TestCase
          */
         $this->assertStringNotContainsString(e(__('core.menu.delivery_orders')), $html, '⛔ DO এখনো আলাদা ভাঁজে — অর্ডারের ভিতরে যাওয়ার কথা।');
         $ordersAt = strpos($html, e(__('core.menu.sales_orders')));
-        $this->assertTrue($ordersAt < $order['do_list'] && $order['do_list'] < $order['direct'], '⛔ DO-র সারি অর্ডারের ভাঁজে নয়।');
+        $this->assertTrue($ordersAt < $order['do_list'] && $order['do_list'] < $order['depot_check'], '⛔ DO-র সারি অর্ডারের ভাঁজে নয়।');
         $this->assertStringNotContainsString('href="'.e(route('sales.do.index', ['tab' => 'cancelled'])).'"', $html,
             '⛔ পুরনো "DO তালিকা"-র ধাপগুলো মেনুতে ফিরে এসেছে — ওগুলো তালিকার পাতার ট্যাবে।');
 
