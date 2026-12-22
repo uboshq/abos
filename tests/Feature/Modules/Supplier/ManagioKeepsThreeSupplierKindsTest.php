@@ -115,9 +115,10 @@ final class ManagioKeepsThreeSupplierKindsTest extends TestCase
         $this->get(route('supplier.index'))->assertOk()->assertSee(e($direct->name_en), false)->assertSee(e($untyped->name_en), false);
     }
 
-    public function test_principal_claims_and_contracts_start_off_in_managio(): void
+    /** ⓘ ২২ ডিসেম্বর ২০২৬ (মালিক): এক সফটওয়্যার, সবখানে সব চালু — কেবল কোম্পানির নিজের সুইচ বন্ধ করে */
+    public function test_principal_claims_and_contracts_start_on_everywhere(): void
     {
-        foreach (['abos' => true, 'managio' => false] as $edition => $on) {
+        foreach (['abos' => true, 'managio' => true] as $edition => $on) {
             config(['abos.edition' => $edition]);
             $settings = collect([...(require base_path('app/Modules/Sales/module.php'))['settings'],
                 ...(require base_path('app/Modules/Purchase/module.php'))['settings']])->keyBy('key');

@@ -163,8 +163,7 @@ return [
              *   দোকানের "সরাসরি ক্রয়" রিটেইল ম্যানেজমেন্টে।
              */
             ['label' => 'purchase::menu.direct_receipt', 'icon' => 'purchase', 'route' => 'purchase.bill.index', 'route_params' => ['channel' => 'direct'],
-                'permission' => 'purchase.bill.view', 'setting' => 'purchase.screen_direct', 'also_closes' => ['purchase.direct.'],
-                'shown_when' => [\App\Core\Support\Edition::class, 'isNot', ['managio']]],
+                'permission' => 'purchase.bill.view', 'setting' => 'purchase.screen_direct', 'also_closes' => ['purchase.direct.']],
             /*
              * ⭐ দোকানের "ক্রয় কাউন্টার" আর তার তালিকা "সরাসরি ক্রয়" ক্রয় মডিউলেও (মালিক, ১৮ ডিসেম্বর ২০২৬: "ক্রয় মডিউলের ভিতরে …
              *   এই দুইটা জিনিস নাই") — আগে কেবল POS/রিটেইল ম্যানেজমেন্টের মেনুতে ছিল। ⓘ দরজা, চাবি, সুইচ একই — কেবল মেনুর সারি;
@@ -726,7 +725,7 @@ return [
             'key' => 'purchase.full_process',
             'label' => 'purchase::settings.full_process',
             'type' => 'boolean',
-            'default' => config('abos.edition') !== 'managio',
+            'default' => true, // ⭐ এক সফটওয়্যার, সবখানে সব চালু — কেবল কোনো কোম্পানির নিজের সুইচ বন্ধ করে (মালিক, ২২ ডিসেম্বর ২০২৬)
             'group' => 'screens',
         ],
         [
@@ -736,7 +735,7 @@ return [
             'label' => 'purchase::settings.screen_contracts',
             'type' => 'boolean',
             // ⛔ Managio is a shop's product - no principal contracts (owner, 20 Dec 2026)
-            'default' => config('abos.edition') !== 'managio',
+            'default' => true, // ⭐ এক সফটওয়্যার, সবখানে সব চালু — কেবল কোনো কোম্পানির নিজের সুইচ বন্ধ করে (মালিক, ২২ ডিসেম্বর ২০২৬)
             'group' => 'screens',
         ],
         [

@@ -417,7 +417,7 @@ return [
             'label' => 'customer::settings.dealer_screens',
             'type' => 'boolean',
             // ⛔ Managio is a shop's product - no dealers, no distributors (owner, 20 Dec 2026: "ম্যানেজিওতে তো ডিলার ব্যবস্থাপনা থাকার কথা না")
-            'default' => config('abos.edition') !== 'managio',
+            'default' => true, // ⭐ এক সফটওয়্যার, সবখানে সব চালু — কেবল কোনো কোম্পানির নিজের সুইচ বন্ধ করে (মালিক, ২২ ডিসেম্বর ২০২৬)
             'group' => 'entry',
         ],
         [

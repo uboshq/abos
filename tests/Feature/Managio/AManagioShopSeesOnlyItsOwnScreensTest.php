@@ -111,9 +111,10 @@ final class AManagioShopSeesOnlyItsOwnScreensTest extends TestCase
         return $urls;
     }
 
-    public function test_the_three_switches_are_off_by_default_only_in_managio(): void
+    /** ⓘ ২২ ডিসেম্বর ২০২৬ (মালিক): এক সফটওয়্যার, সবখানে সব চালু — কেবল কোম্পানির নিজের সুইচ বন্ধ করে */
+    public function test_the_three_switches_are_on_by_default_everywhere(): void
     {
-        foreach (['abos' => true, 'managio' => false] as $edition => $on) {
+        foreach (['abos' => true, 'managio' => true] as $edition => $on) {
             config(['abos.edition' => $edition]);
             foreach (['Purchase' => 'purchase.full_process', 'Inventory' => 'inventory.full_process', 'Pos' => 'pos.more_rewards'] as $dir => $key) {
                 $raw = require base_path("app/Modules/{$dir}/module.php");

@@ -994,7 +994,7 @@ return [
             'key' => 'accounts.full_process',
             'label' => 'accounts::settings.full_process',
             'type' => 'boolean',
-            'default' => config('abos.edition') !== 'managio',
+            'default' => true, // ⭐ এক সফটওয়্যার, সবখানে সব চালু — কেবল কোনো কোম্পানির নিজের সুইচ বন্ধ করে (মালিক, ২২ ডিসেম্বর ২০২৬)
             'group' => 'entry',
         ],
         [

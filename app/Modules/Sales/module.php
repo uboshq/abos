@@ -2012,7 +2012,7 @@ return [
              * ⭐ Managio দোকানের সফটওয়্যার — সেখানে প্রতিটা কোম্পানিতে কাউন্টার ডিফল্ট চালু
              *   (মালিক, ১৫ ডিসেম্বর ২০২৬: "Pos counter managio te nai keno" — MRG-তে সুইচটা কখনো বসানো হয়নি)।
              */
-            'default' => config('abos.edition') === 'managio',
+            'default' => true, // ⭐ এক সফটওয়্যার, সবখানে সব চালু — কেবল কোনো কোম্পানির নিজের সুইচ বন্ধ করে (মালিক, ২২ ডিসেম্বর ২০২৬)
             'group' => 'screens',
         ],
         [
@@ -2088,7 +2088,7 @@ return [
             'label' => 'sales::settings.distribution_screens',
             'type' => 'boolean',
             // ⛔ Managio is a shop's product - no principal claims, schemes or dealer screens (owner, 20 Dec 2026)
-            'default' => config('abos.edition') !== 'managio',
+            'default' => true, // ⭐ এক সফটওয়্যার, সবখানে সব চালু — কেবল কোনো কোম্পানির নিজের সুইচ বন্ধ করে (মালিক, ২২ ডিসেম্বর ২০২৬)
             'group' => 'screens',
         ],
 

@@ -409,7 +409,7 @@ return [
             'key' => \App\Modules\MasterData\Support\MasterLists::SETTING,
             'label' => 'master_data::settings.full_list',
             'type' => 'boolean',
-            'default' => config('abos.edition') !== 'managio',
+            'default' => true, // ⭐ এক সফটওয়্যার, সবখানে সব চালু — কেবল কোনো কোম্পানির নিজের সুইচ বন্ধ করে (মালিক, ২২ ডিসেম্বর ২০২৬)
             'group' => 'screens',
         ],
         [

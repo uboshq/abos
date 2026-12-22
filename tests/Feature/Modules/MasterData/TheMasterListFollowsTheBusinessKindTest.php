@@ -55,9 +55,10 @@ final class TheMasterListFollowsTheBusinessKindTest extends TestCase
         $this->actingAs($this->owner);
     }
 
-    public function test_the_full_list_starts_on_in_abos_and_off_in_managio(): void
+    /** ⓘ ২২ ডিসেম্বর ২০২৬ (মালিক): এক সফটওয়্যার, সবখানে সব চালু — কেবল কোম্পানির নিজের সুইচ বন্ধ করে */
+    public function test_the_full_list_starts_on_everywhere(): void
     {
-        foreach (['abos' => true, 'managio' => false] as $edition => $on) {
+        foreach (['abos' => true, 'managio' => true] as $edition => $on) {
             config(['abos.edition' => $edition]);
             $settings = collect((require base_path('app/Modules/MasterData/module.php'))['settings'])->keyBy('key');
             $this->assertSame($on, $settings[MasterLists::SETTING]['default'], "full list in {$edition}");

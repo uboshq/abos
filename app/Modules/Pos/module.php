@@ -247,7 +247,7 @@ return [
         ['key' => 'pos.device_screens', 'label' => 'pos::settings.device_screens', 'type' => 'boolean', 'default' => true, 'group' => 'screens'],
         ['key' => 'pos.advance_screens', 'label' => 'pos::settings.advance_screens', 'type' => 'boolean', 'default' => true, 'group' => 'screens'],
         // ⭐ আরও পুরস্কার পদ্ধতি — Managio-তে বন্ধ, ভাগে পাঁচটা সারি (মালিক, ২০ ডিসেম্বর ২০২৬; [[MoreRewards]])
-        ['key' => 'pos.more_rewards', 'label' => 'pos::settings.more_rewards', 'type' => 'boolean', 'default' => config('abos.edition') !== 'managio', 'group' => 'screens'],
+        ['key' => 'pos.more_rewards', 'label' => 'pos::settings.more_rewards', 'type' => 'boolean', 'default' => true /* ⭐ এক সফটওয়্যার, সব চালু (২২ ডিসেম্বর ২০২৬) */, 'group' => 'screens'],
         /*
          * ⭐ কাউন্টারের রসিদের কাগজ — রিটেইল সেটিং (নমুনা ২, পর্দা ৬)। ⓘ আগে কাউন্টার সবসময় 80mm ধরে নিত; এখন দোকান বাছে
          * 58mm রোল, A5 বা A4। ⓘ সব POS সেটিং `owned_by` এই পর্দা — সেটিংসের পাতা আঁকে না, এক ঘর দুই পাতা থেকে বদলায় না।

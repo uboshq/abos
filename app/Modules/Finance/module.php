@@ -775,7 +775,7 @@ return [
             'key' => 'finance.enabled',
             'label' => 'finance::settings.enabled',
             'type' => 'boolean',
-            'default' => config('abos.edition') !== 'managio',
+            'default' => true, // ⭐ এক সফটওয়্যার, সবখানে সব চালু — কেবল কোনো কোম্পানির নিজের সুইচ বন্ধ করে (মালিক, ২২ ডিসেম্বর ২০২৬)
             'group' => 'capital',
         ],
     ],

@@ -34,7 +34,7 @@ final class MasterLists
 
     public static function full(): bool
     {
-        return (bool) app(SettingsService::class)->get(self::SETTING, config('abos.edition') !== 'managio');
+        return (bool) app(SettingsService::class)->get(self::SETTING, true);
     }
 
     /**
