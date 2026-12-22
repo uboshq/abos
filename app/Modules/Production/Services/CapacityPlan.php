@@ -138,7 +138,7 @@ final class CapacityPlan
                 ->each(function ($t) use (&$past): void {
                     $key = (int) $t->work_center_id;
                     $day = $t->logged_on->toDateString();
-                    $no = (string) ($t->order?->document_no ?? '');
+                    $no = (string) ($t->order->document_no ?? '');
                     $past[$key][$day]['used'] = bcadd($past[$key][$day]['used'] ?? '0', (string) $t->minutes, 2);
                     $past[$key][$day]['orders'][$no] = bcadd($past[$key][$day]['orders'][$no] ?? '0', (string) $t->minutes, 2);
                 });

@@ -42,6 +42,9 @@ return [
             'purchase_price' => '160', 'sale_price' => '170', 'reorder_level' => 60, 'opening' => ['FACT' => 150]],
         ['code' => 'RM-EGG', 'name_en' => 'Egg', 'name_bn' => 'ডিম', 'category' => 'RAW', 'unit' => 'PCS',
             'purchase_price' => '12', 'sale_price' => '14', 'reorder_level' => 300, 'opening' => ['FACT' => 600]],
+        // ⓘ লট ধরে কেনা ময়দা আর লট ধরা কুকি — লটের বংশলতিকা ময়দার লট থেকে কুকির বিল পর্যন্ত (দ্বিতীয় ভাগ)
+        ['code' => 'RM-MAIDA', 'name_en' => 'Refined flour (maida)', 'name_bn' => 'ময়দা', 'category' => 'RAW', 'unit' => 'KG',
+            'purchase_price' => '68', 'sale_price' => '75', 'reorder_level' => 20, 'batch' => true, 'expiry_days' => 120],
         ['code' => 'PM-WRAP', 'name_en' => 'Biscuit wrapper', 'name_bn' => 'বিস্কুটের মোড়ক', 'category' => 'PACK', 'unit' => 'PCS',
             'purchase_price' => '1.5', 'sale_price' => '2', 'reorder_level' => 2000, 'opening' => ['FACT' => 5000]],
         ['code' => 'PM-BOX', 'name_en' => 'Cake box', 'name_bn' => 'কেকের বাক্স', 'category' => 'PACK', 'unit' => 'PCS',
@@ -52,6 +55,8 @@ return [
             'unit' => 'PCS', 'purchase_price' => '14', 'sale_price' => '25', 'wholesale_price' => '21', 'reorder_level' => 500],
         ['code' => 'FG-CAKE', 'name_en' => 'Sonali sponge cake 300g', 'name_bn' => 'সোনালী স্পঞ্জ কেক ৩০০ গ্রাম', 'category' => 'FG', 'brand' => 'SONALI',
             'unit' => 'PCS', 'purchase_price' => '80', 'sale_price' => '140', 'wholesale_price' => '120', 'reorder_level' => 100],
+        ['code' => 'FG-COOKIE', 'name_en' => 'Sonali butter cookies 200g', 'name_bn' => 'সোনালী বাটার কুকিজ ২০০ গ্রাম', 'category' => 'FG', 'brand' => 'SONALI',
+            'unit' => 'PCS', 'purchase_price' => '30', 'sale_price' => '50', 'wholesale_price' => '42', 'reorder_level' => 100, 'batch' => true, 'expiry_days' => 180],
     ],
 
     'types' => [['code' => 'B2B', 'name_en' => 'Wholesale customer', 'name_bn' => 'পাইকারি গ্রাহক']],
@@ -84,6 +89,9 @@ return [
         ['day' => -6, 'do' => 'pay', 'supplier' => 'S-001', 'amount' => '40000'],
         ['day' => -5, 'do' => 'expense', 'head' => 'electricity', 'amount' => '38500', 'note' => 'Factory power bill'],
         ['day' => -2, 'do' => 'collect', 'customer' => 'C-001', 'amount' => '25000'],
+        // ⓘ ময়দার দুই লট (দ্বিতীয় ভাগ) — আগেরটা ছোট, তাই কুকির আদেশ দুই লট থেকেই নেয়; শেষে যোগ, আগের সারির জায়গা বদলায় না
+        ['day' => -8, 'do' => 'purchase', 'supplier' => 'S-001', 'lines' => [['RM-MAIDA', 5]], 'paid' => 0],
+        ['day' => -4, 'do' => 'purchase', 'supplier' => 'S-001', 'lines' => [['RM-MAIDA', 40]], 'paid' => 0],
     ],
 
     'extras' => [

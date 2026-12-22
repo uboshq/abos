@@ -7,14 +7,21 @@ namespace Tests\Feature\Modules\Production;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\User;
+use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\QualityInspection;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\CostLayerService;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\Production\Demo\FactoryDemoStep;
+use App\Modules\Production\Models\Bom;
+use App\Modules\Production\Models\BomChange;
+use App\Modules\Production\Models\ProductionFloorRun;
 use App\Modules\Production\Models\ProductionJobWork;
 use App\Modules\Production\Models\ProductionOrder;
+use App\Modules\Production\Models\WorkCenter;
+use App\Modules\Production\Models\WorkCenterClosure;
+use App\Modules\Production\Services\LotGenealogy;
 use Database\Seeders\DemoBusiness\BusinessFile;
 use Database\Seeders\DemoBusiness\DemoRun;
 use Database\Seeders\DemoSeeder;
@@ -50,7 +57,7 @@ final class TheFactoryDemoShowsEveryStageOfAnOrderTest extends TestCase
         foreach ($file->products() as $row) {
             $product = Product::query()->create(['code' => $row['code'], 'name_en' => $row['name_en'], 'name_bn' => $row['name_bn'] ?? null,
                 'unit_id' => $units[$row['unit'] ?? 'PCS'], 'purchase_price' => $row['purchase_price'], 'sale_price' => $row['sale_price'],
-                'is_active' => true, 'track_batch' => false]);
+                'is_active' => true, 'track_batch' => (bool) ($row['batch'] ?? false)]);
             $qty = (string) ($row['opening']['FACT'] ?? '0');
             if (bccomp($qty, '0', 4) > 0) {
                 app(StockService::class)->move(product: $product, warehouse: $warehouse, sourceType: 'opening', sourceId: 1, floor: $qty);
@@ -58,15 +65,43 @@ final class TheFactoryDemoShowsEveryStageOfAnOrderTest extends TestCase
             }
             $run->products[$row['code']] = $product;
         }
+        // ⓘ গল্পের দুই কেনা — ময়দার দুই লট (৫ আর ৪০ কেজি), আগেরটার মেয়াদ আগে শেষ
+        foreach ([['L-MAIDA-1', '5', 100], ['L-MAIDA-2', '40', 116]] as [$no, $qty, $days]) {
+            $lot = Batch::query()->create(['product_id' => $run->products['RM-MAIDA']->id, 'batch_no' => $no, 'expiry_date' => now()->addDays($days)->toDateString()]);
+            app(StockService::class)->move(product: $run->products['RM-MAIDA'], warehouse: $warehouse, sourceType: 'opening', sourceId: $lot->id, floor: $qty, batch: $lot);
+            app(CostLayerService::class)->receive(product: $run->products['RM-MAIDA'], qty: $qty, unitCost: '68', sourceType: 'opening', sourceId: $lot->id, batch: $lot);
+        }
 
         app(FactoryDemoStep::class)->run($run);
 
         $this->assertSame([], $run->notes(), 'no order was left out');
-        $this->assertSame(7, $run->counts()['production orders'] ?? 0);
-        $this->assertSame(3, $run->counts()['production BOMs'] ?? 0);
+        $this->assertSame(10, $run->counts()['production orders'] ?? 0, 'seven of part one, then cookie, rework and unbuild');
+        $this->assertSame(5, $run->counts()['production BOMs'] ?? 0);
+        $this->assertSame(1, $run->counts()['production capacity settings'] ?? 0);
+        $this->assertSame(1, $run->counts()['production change orders'] ?? 0);
+        $this->assertSame(1, $run->counts()['production demo sales'] ?? 0);
+        $this->assertSame(1, $run->counts()['production floor clocks'] ?? 0);
+
+        // ⭐ দ্বিতীয় ভাগ — শিফট, বন্ধের দিন, ECO, backflush, মেঝের ঘড়ি, পুনর্কাজ, ভেঙে আলাদা, আর ময়দার লট থেকে কুকির বিল
+        $oven = WorkCenter::query()->where('code', 'OVEN-1')->sole();
+        $this->assertSame(2, $oven->shifts);
+        $this->assertSame([5], $oven->offDays());
+        $this->assertSame(1, WorkCenterClosure::query()->count());
+        $this->assertSame(BomChange::APPLIED, BomChange::query()->sole()->status);
+        $this->assertTrue((bool) Bom::query()->where('code', 'BOM-COOKIE')->value('backflush'));
+        $kinds = ProductionOrder::query()->pluck('kind')->countBy()->all();
+        $this->assertSame(1, $kinds[ProductionOrder::KIND_REWORK] ?? 0);
+        $this->assertSame(1, $kinds[ProductionOrder::KIND_UNBUILD] ?? 0);
+        $this->assertSame(3, ProductionFloorRun::query()->whereNotNull('stopped_at')->count(), 'oven and packing on the cookie, rewrap');
+        $this->assertSame(1, ProductionFloorRun::query()->running()->count(), 'packing still running on the biscuit');
+        $firstLot = Batch::query()->where('batch_no', 'L-MAIDA-1')->sole();
+        $ahead = app(LotGenealogy::class)->forward($firstLot);
+        $this->assertNotEmpty($ahead['used_in'], 'the first maida lot went into the cookie order');
+        $cookieLot = $ahead['used_in'][0]['outputs'][0]['tree'];
+        $this->assertNotEmpty($cookieLot['went_out'], 'and the cookie lot reached a bill');
 
         $by = ProductionOrder::query()->pluck('status')->countBy()->all();
-        $this->assertSame(2, $by[ProductionOrder::CLOSED] ?? 0, 'dough and biscuit closed');
+        $this->assertSame(5, $by[ProductionOrder::CLOSED] ?? 0, 'dough, biscuit, cookie, rework and unbuild closed');
         $this->assertSame(1, $by[ProductionOrder::DONE] ?? 0, 'cake made');
         $this->assertSame(1, $by[ProductionOrder::IN_PROGRESS] ?? 0, 'biscuit running');
         $this->assertSame(1, $by[ProductionOrder::RELEASED] ?? 0);
@@ -79,6 +114,6 @@ final class TheFactoryDemoShowsEveryStageOfAnOrderTest extends TestCase
         $again = new DemoRun($file, $company, $owner);
         app(FactoryDemoStep::class)->run($again);
         $this->assertSame([], $again->counts(), 'a second run adds nothing');
-        $this->assertSame(7, ProductionOrder::query()->count());
+        $this->assertSame(10, ProductionOrder::query()->count());
     }
 }

@@ -73,7 +73,7 @@ class BomChange extends Model implements ShowsItselfForSigning
         $old = $this->fromBom?->lines->keyBy('product_id') ?? collect();
         $num = fn ($v) => $v === null ? '—' : rtrim(rtrim((string) $v, '0'), '.');
         $rows = [];
-        foreach ($this->bom?->lines ?? [] as $line) {
+        foreach ($this->bom->lines ?? [] as $line) {
             $before = $old->get($line->product_id);
             $rows[] = ['item' => (string) $line->product?->name(), 'kind' => (string) __('production::field.kind_'.$line->kind),
                 'before' => $before === null ? '—' : $num($before->qty), 'after' => $num($line->qty)];

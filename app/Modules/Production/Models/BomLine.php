@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * BOM-এর একটা সারি — কাঁচামাল (input) বা সাথে বেরোনো উপজাত (by_product)।
+ *
+ * @property string|null $cost_share
  */
 class BomLine extends Model
 {

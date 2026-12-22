@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property string $variance_qty
  * @property string $variance_conversion
  * @property Carbon|null $released_at
+ * @property Carbon|null $planned_on
  */
 class ProductionOrder extends Model implements ShowsItselfForSigning
 {

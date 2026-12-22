@@ -10,7 +10,11 @@ use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** ⭐ আদেশে লাগা আসল সময় — কাজের জায়গা, মিনিট, আর সেই দিনের হারে শ্রম ও মেশিনের খরচ (চলতি কাজে যায়) */
+/**
+ * ⭐ আদেশে লাগা আসল সময় — কাজের জায়গা, মিনিট, আর সেই দিনের হারে শ্রম ও মেশিনের খরচ (চলতি কাজে যায়)
+ *
+ * @property \Illuminate\Support\Carbon $logged_on
+ */
 class ProductionOrderTime extends Model
 {
     use BelongsToCompanyThroughParent;

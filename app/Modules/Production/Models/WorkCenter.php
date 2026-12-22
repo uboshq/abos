@@ -14,6 +14,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * ⭐ কাজের জায়গা — মেশিন, লাইন বা হাতের কাজের টেবিল; ঘণ্টায় শ্রমের হার আর মেশিনের হার আলাদা (প্রোডাকশন স্যুট ধাপ ৪)।
  * ⓘ আলাদা কেন: পার্থক্যের রিপোর্টে "লোক বেশি লাগল" আর "মেশিন বেশি চলল" দুইটা আলাদা কথা।
+ *
+ * @property int $shifts
+ * @property string $shift_hours
+ * @property int $units
+ * @property string $efficiency
+ * @property string|null $off_days
  */
 class WorkCenter extends Model
 {

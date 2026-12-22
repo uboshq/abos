@@ -122,7 +122,7 @@ class WorkCenterController extends Controller
         ]);
 
         foreach (['shifts' => 1, 'shift_hours' => '8', 'units' => 1, 'efficiency' => '100'] as $key => $default) {
-            $data[$key] = ($data[$key] ?? null) ?? $center?->{$key} ?? $default;
+            $data[$key] = ($data[$key] ?? null) ?? $center->{$key} ?? $default;
         }
 
         if ((int) $data['shifts'] * (float) $data['shift_hours'] > 24) {
@@ -135,7 +135,7 @@ class WorkCenterController extends Controller
             sort($off);
             $data['off_days'] = implode(',', $off);
         } else {
-            $data['off_days'] = $center?->off_days ?? '5';
+            $data['off_days'] = $center->off_days ?? '5';
         }
 
         return [...$data, 'is_active' => (bool) ($data['is_active'] ?? false)];
