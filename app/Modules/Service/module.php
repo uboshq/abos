@@ -145,6 +145,11 @@ return [
     'dashboard' => ServiceDashboard::class,
 
     // ⓘ চাবি আসে পর্দার সাথে — বাকি পর্দার চাবি তাদের ধাপে (S3–S5)
+    // ⓘ অডিটের বাইরে — কারণ হুবহু EveryChangeableRowRemembersWhoChangedItTest-এর EXEMPT থেকে (দুই পাহারা একই তালিকা পড়ে)
+    'audit_exempt' => [
+        \App\Modules\Service\Models\JobEvent::class => 'জব কার্ডের ধাপ বদলের খাতা — শুধু যোগের, সারিতেই কে, কখন, কোন ধাপ থেকে কোন ধাপে; কার্ডটা নিজেও অডিটে',
+    ],
+
     'permissions' => [
         'service.view',
         'service.job.view',
@@ -233,7 +238,7 @@ return [
         ['key' => 'service.terms', 'label' => 'service::settings.terms', 'type' => 'string', 'default' => '', 'group' => 'service'],
         // whether the sample repair shop is in ([[ServiceDemoSeeder::MARK]]) - only `service:demo` writes it, never a box on the settings page
         ['key' => 'service.demo_seeded_at', 'label' => 'service::settings.demo_seeded_at', 'type' => 'string', 'default' => '', 'group' => 'service',
-            'owned_by' => 'service.demo', 'owned_where' => 'service::settings.demo_seeded_where'],
+            'owned_by' => 'artisan:service:demo', 'owned_where' => 'service::settings.demo_seeded_where'],
         ['key' => 'service.sms.on_intake', 'label' => 'service::settings.sms_on_intake', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         ['key' => 'service.slip.paper', 'label' => 'service::settings.slip_paper', 'type' => 'choice',
             'options' => [...PaperSize::receiptRolls(), PaperSize::A5, PaperSize::A4], 'default' => PaperSize::THERMAL_80, 'group' => 'service'],

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Pos\Models;
 
 use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 class GiftCardMove extends Model
 {
     use \App\Core\Concerns\HasPublicId;
-    use \App\Core\Concerns\IsAudited;
+    use IsAudited;
     use BelongsToCompany;
 
     public const ISSUE = 'issue';

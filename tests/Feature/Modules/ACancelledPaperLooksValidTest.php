@@ -253,6 +253,17 @@ class ACancelledPaperLooksValidTest extends TestCase
             'accounts.note.print' => 'ডেবিট/ক্রেডিট নোট — ANoteCouldNotBePrintedTest ধরে (বাতিল নোট "বাতিল" বলে)',
             'hr.payslip.print' => 'পে-স্লিপ — বাতিল হয় না, খসড়া হয়',
             'inventory.label.print' => 'পণ্যের লেবেল — কোনো ডকুমেন্ট নয়',
+            'inventory.label.print.post' => 'পণ্যের লেবেল, অনেক পণ্য একসাথে (একই LabelController::print) — কোনো ডকুমেন্ট নয়',
+            // ⓘ ২২ ডিসেম্বর ২০২৬ (rest2 রান) — নতুন দশটা কাগজ
+            'beauty.today.print' => 'সেলুনের আজকের দিনের তালিকা (বুকিং আর সারি) — ডকুমেন্ট নয়, যে মুহূর্তে ছাপা সেই মুহূর্তের ছবি',
+            'commerce.order.pick_list.print' => 'গুদামের তোলার তালিকা আর প্যাকিং স্লিপ — কেবল PLACED অনলাইন অর্ডার থেকে (PickListController::orders), বাতিল অর্ডার তালিকায় ঢোকেই না',
+            'pos.gift_cards.print' => 'গিফট কার্ড — কেবল চালু কার্ড ছাপা হয় (GiftCard::printable()); বন্ধ/আটকানো/শূন্য/মেয়াদ শেষ কার্ডে 409, বোতামও নেই (AGiftCardLivesItsWholeLifeOnItsOwnPageTest::test_a_card_that_is_not_live_does_not_print)',
+            'service.estimate.print' => 'দোকানে আসার আগের দামের আন্দাজ — Estimate-এর কোনো অবস্থাই নেই, বাতিল হয় না; যন্ত্র এলে জব কার্ড খোলে',
+            'service.job.quote.print' => 'কাজের কোটেশন — বাতিল কাজে 404, পাতায় পথও নেই (TheCustomerTakesTheQuoteOnPaperTest)',
+            'service.job.wipe.print' => 'তথ্য মোছার সনদ — কেবল wipe_at থাকলে; মোছা একবার ঘটলে কাজ পরে যা-ই হোক সত্যই থাকে',
+            'service.job.warranty.print' => 'মেরামতের ওয়ারেন্টি কার্ড — কেবল DELIVERED কাজে (DELIVERED থেকে বাতিলের পথ নেই, JobWorkflow::NEXT)',
+            'service.job.ber.print' => 'মেরামত-অযোগ্যের চিঠি — কেবল UNREPAIRABLE ফলাফলে, যেখান থেকে বাতিলের পথ নেই (JobWorkflow::NEXT)',
+            'platform.billing.print' => 'প্ল্যাটফর্মের বিল — বাতিল (void) বিলে পাতাই "বাতিল" আর কারণ লেখে, বাকি ০ দেখায় (platform/print-bill.blade.php)',
             'sales.print_queue.index' => 'কিউয়ের পর্দা, কাগজ নয়',
             'sales.print_queue.settle' => 'কিউয়ের সারি মেটানোর কাজ, কাগজ নয়',
             // ⓘ ফোনের দুই দরজা — ওয়েবের কিউয়ের একই দুই কাজ, কাগজ আঁকে না (a5, ১৭ অক্টোবর ২০২৬; [[SalesDeskApiController]])

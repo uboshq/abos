@@ -66,8 +66,15 @@ final class TheBranchWearsThePillAndPrintControlFitsTwoLinesTest extends TestCas
         $this->assertMatchesRegularExpression('/data-print-head(?:(?!data-print-toolbar).)*data-page-title(?:(?!data-print-toolbar).)*data-print-papers/s', $html,
             '⛔ কাগজের ট্যাব শিরোনামের লাইনে নেই।');
         // লাইন ২ — কার জন্য (কোম্পানি · শাখা), মাপ, ভাষা — এক সারিতে, নকশার আগে
-        $this->assertMatchesRegularExpression('/data-print-toolbar(?:(?!data-pc-cards|data-print-cards).)*data-print-for(?:(?!data-print-sizes).)*name="company_id"(?:(?!data-print-sizes).)*name="branch"(?:(?!data-print-language).)*data-print-sizes(?:(?!data-print-language).)*data-print-language/s', $html,
-            '⛔ "কার জন্য", মাপ আর ভাষা এক সারিতে নেই।');
+        // ⓘ একই দাবি, regex ছাড়া — বড় পাতায় `(?:(?!…).)*` PCRE-র JIT স্ট্যাক শেষ করত (rest2 রান, ২২ ডিসেম্বর ২০২৬)
+        $this->assertTrue($this->inOrder($html, [
+            ['data-print-toolbar', []],
+            ['data-print-for', ['data-pc-cards', 'data-print-cards']],
+            ['name="company_id"', ['data-print-sizes']],
+            ['name="branch"', ['data-print-sizes']],
+            ['data-print-sizes', ['data-print-language']],
+            ['data-print-language', ['data-print-language']],
+        ]), '⛔ "কার জন্য", মাপ আর ভাষা এক সারিতে নেই।');
         $this->assertStringContainsString('data-print-language-info', $html, '⛔ ভাষার ব্যাখ্যা ⓘ-তে নেই।');
         $this->assertStringContainsString('select name="branch" data-go', $html);
         foreach (['a4', 'a5', 'thermal'] as $size) {
@@ -81,5 +88,42 @@ final class TheBranchWearsThePillAndPrintControlFitsTwoLinesTest extends TestCas
             ->assertRedirect(route('system_admin.print_control'));
         $this->post(route('company.switch'), ['company_id' => $this->company->id])->assertRedirect(route('dashboard'));
         $this->post(route('company.switch'), ['company_id' => $this->company->id, 'then' => 'https://evil.example'])->assertSessionHasErrors('then');
+    }
+
+    /**
+     * ⓘ ধাপগুলো এই ক্রমে আছে কি, আর দুই ধাপের মাঝে নিষেধের কোনো শব্দ নেই — `/a(?:(?!x).)*b/s`-এর মতোই, কিন্তু JIT ছাড়া।
+     *   প্রতিটা প্রথম ধাপ থেকে চেষ্টা; পরের ধাপ সবচেয়ে কাছেরটা (কাছেরটাতেই মাঝখান সবচেয়ে ছোট, তাই নিষেধ পেরোনোর সম্ভাবনাও কম)।
+     *
+     * @param  list<array{0: string, 1: list<string>}>  $steps  [ধাপ, এই ধাপের আগের ফাঁকে যা থাকতে পারবে না]
+     */
+    private function inOrder(string $html, array $steps): bool
+    {
+        [$first] = array_shift($steps);
+
+        for ($at = strpos($html, $first); $at !== false; $at = strpos($html, $first, $at + 1)) {
+            $pos = $at + strlen($first);
+            $ok = true;
+
+            foreach ($steps as [$needle, $forbidden]) {
+                $next = strpos($html, $needle, $pos);
+                if ($next === false) {
+                    return false;
+                }
+                $gap = substr($html, $pos, $next - $pos);
+                foreach ($forbidden as $word) {
+                    if (str_contains($gap, $word)) {
+                        $ok = false;
+                        break 2;
+                    }
+                }
+                $pos = $next + strlen($needle);
+            }
+
+            if ($ok) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

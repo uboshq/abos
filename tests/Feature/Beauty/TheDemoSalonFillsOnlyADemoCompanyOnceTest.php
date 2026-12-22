@@ -82,7 +82,8 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
         // ⓘ আগের ৩০টা সামনের বুকিং আর ২০ জন গ্রাহক — বাকি তালিকার স্পা-দিন আর হারানো গ্রাহক নিজেদের চাবিতে ([[DemoExtras]])
         $core = fn () => Appointment::query()->where('notes', 'demo')->where('idempotency_key', 'not like', 'bwdemo:journey:%')->where('idempotency_key', 'not like', 'bwdemo:lapsed:%')
             ->where('idempotency_key', 'not like', 'bwdemo:batch:%')
-            ->where('idempotency_key', 'not like', 'bwdemo:prepaid:%')->where('idempotency_key', 'not like', 'bwdemo:web:%');
+            ->where('idempotency_key', 'not like', 'bwdemo:prepaid:%')->where('idempotency_key', 'not like', 'bwdemo:web:%')
+            ->where('idempotency_key', 'not like', 'bwdemo:group:%'); // ⓘ দলের দুই বুকিং (DemoFrontDesk, ১৯ ডিসেম্বর) — নিজের চাবিতে, সামনের দিনে
         $ahead = $core()->where('starts_at', '>=', CarbonImmutable::today())->get();
         $this->assertCount(30, $ahead);
         $this->assertSame(20, $core()->whereNotNull('customer_id')->distinct()->count('customer_id'));

@@ -22,4 +22,5 @@ return [
     'server_title' => 'Copies kept on the server',
     'server_note' => 'The server also keeps a copy every hour or day — change the schedule, download older files.',
     'server_open' => 'See the schedule and files',
+    'needs_salary_key' => 'The backup holds staff salaries too, so taking it needs the salary key (hr.salary.view). Ask the owner.',
 ];

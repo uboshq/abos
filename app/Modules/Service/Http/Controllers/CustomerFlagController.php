@@ -37,7 +37,7 @@ final class CustomerFlagController extends Controller implements HasMiddleware
 
         return view('service::flags.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'rows' => CustomerFlag::query()->when($q !== '', fn ($w) => $w->where('phone', 'like', '%'.$q.'%'))->latest('id')->paginate(50)->withQueryString(),
+            'rows' => CustomerFlag::query()->when($q !== '', fn ($w) => $w->where('phone', 'like', '%'.$q.'%'))->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
         ]);
     }
 

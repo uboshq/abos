@@ -73,7 +73,7 @@ final class QuoteEngine
         if (! $b['open']) {
             throw new QuoteRefused('closed', 'booking');
         }
-        if (! $b['customer']) {
+        if (! $b['has_party']) { // ⓘ কোর পক্ষের ধরন জানে না — বুকিংয়ে কেউ বাঁধা আছে কিনা, এটুকুই (TheDealerPaidTheCompanyNotMeTest)
             throw new QuoteRefused('no_customer', 'booking');
         }
         // ⓘ টাকা-পাওয়া কাগজ আর বদলায় না — সারি মেলানোর আগেই এই কারণ (bq2, 20 Dec 2026); লেনদেনের ভেতরের পরীক্ষা দৌড়ের পাহারা

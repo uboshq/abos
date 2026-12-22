@@ -390,7 +390,7 @@ return [
         ['key' => 'restaurant.service_charge_percent', 'label' => 'restaurant::settings.service_charge_percent', 'type' => 'number', 'default' => 0, 'group' => 'restaurant'],
         // whether the sample restaurant is in ([[RestaurantDemoSeeder::MARK]]) - only `restaurant:demo` writes it, never a box on the settings page
         ['key' => 'restaurant.demo_seeded_at', 'label' => 'restaurant::settings.demo_seeded_at', 'type' => 'string', 'default' => '', 'group' => 'restaurant',
-            'owned_by' => 'restaurant.demo', 'owned_where' => 'restaurant::settings.demo_seeded_where'],
+            'owned_by' => 'artisan:restaurant:demo', 'owned_where' => 'restaurant::settings.demo_seeded_where'],
     ],
 
     'approvals' => [

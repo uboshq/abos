@@ -27,7 +27,7 @@ final class BulletinController extends Controller implements HasMiddleware
     {
         return view('service::bulletin.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'bulletins' => Bulletin::query()->orderByDesc('is_active')->latest('id')->paginate(50),
+            'bulletins' => Bulletin::query()->orderByDesc('is_active')->latest('id')->paginate(\App\Core\Support\PerPage::of()),
         ]);
     }
 

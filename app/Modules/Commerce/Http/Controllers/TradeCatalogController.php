@@ -48,7 +48,7 @@ final class TradeCatalogController extends Controller implements HasMiddleware
         return view('commerce::trade.catalogs', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => TradeCatalog::query()->with(['storefront', 'priceList', 'customer', ...Customer::placeVia('customer')])->withCount('items')
-                ->whereIn('storefront_id', $shops->pluck('id'))->orderBy('storefront_id')->orderBy('customer_id')->paginate(50),
+                ->whereIn('storefront_id', $shops->pluck('id'))->orderBy('storefront_id')->orderBy('customer_id')->paginate(\App\Core\Support\PerPage::of()),
             'shops' => $shops,
             'lists' => PriceList::query()->where('is_active', true)->orderBy('code')->get(),
             'editing' => $editing,

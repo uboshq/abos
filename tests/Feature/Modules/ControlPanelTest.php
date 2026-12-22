@@ -100,7 +100,12 @@ class ControlPanelTest extends TestCase
 
             // ⓘ নিজের পর্দার সেটিং (`owned_by`) এখানে থাকার কথা নয় ([[TheWeeklyOffHasOneHomeTest]]) — ঐ পর্দাটা সত্যিই আছে কি না দেখা
             if (isset($definition['owned_by'])) {
-                $this->assertTrue(\Illuminate\Support\Facades\Route::has($definition['owned_by']), "{$key}: নিজের পর্দাটাই নেই।");
+                // ⓘ নমুনা ভরার দাগ (`*.demo_seeded_at`) কোনো পর্দার নয়, একটা কমান্ডের — `artisan:<নাম>`; সেই কমান্ডটা সত্যিই আছে কি না দেখা (২২ ডিসেম্বর ২০২৬)
+                if (str_starts_with((string) $definition['owned_by'], 'artisan:')) {
+                    $this->assertArrayHasKey(substr((string) $definition['owned_by'], 8), \Illuminate\Support\Facades\Artisan::all(), "{$key}: নিজের কমান্ডটাই নেই।");
+                } else {
+                    $this->assertTrue(\Illuminate\Support\Facades\Route::has($definition['owned_by']), "{$key}: নিজের পর্দাটাই নেই।");
+                }
                 $this->assertStringNotContainsString("settings[{$key}]", $everything);
 
                 continue;

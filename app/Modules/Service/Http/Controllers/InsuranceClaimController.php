@@ -47,7 +47,7 @@ final class InsuranceClaimController extends Controller implements HasMiddleware
         return view('service::insurance.index', [
             'menu' => $this->menu->forUser($request->user()),
             'claims' => (clone $all)->with('job:id,document_no,customer_name')->when($state, fn ($q) => $q->where('state', $state))
-                ->latest('filed_on')->latest('id')->paginate(50)->withQueryString(),
+                ->latest('filed_on')->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'totals' => (clone $all)->selectRaw('state, COUNT(*) AS n, SUM(claimed_amount) AS claimed, SUM(COALESCE(approved_amount, 0)) AS approved')
                 ->groupBy('state')->get()->keyBy('state'),
             'state' => $state,

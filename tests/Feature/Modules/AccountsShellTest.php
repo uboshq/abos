@@ -228,7 +228,8 @@ class AccountsShellTest extends TestCase
 
         foreach ($declared as $key => $definition) {
             $response->assertSee("settings[{$key}]", false);
-            $response->assertSee(__($definition['label']), false);
+            // ⓘ লেবেল escape করেই খোঁজা — উদ্ধৃতি-চিহ্নওয়ালা লেবেল ("আজকের জরুরি খবর") Blade &quot; করে দেয় (ControlPanelTest-এর মতোই)
+            $response->assertSee(__($definition['label']));
         }
     }
 

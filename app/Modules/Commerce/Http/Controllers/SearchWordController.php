@@ -41,7 +41,7 @@ final class SearchWordController extends Controller implements HasMiddleware
         return view('commerce::search_words.index', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => SearchWord::query()->with('storefront')->whereIn('storefront_id', $shops->pluck('id'))->where('is_active', true)
-                ->orderBy('storefront_id')->orderBy('words')->paginate(50),
+                ->orderBy('storefront_id')->orderBy('words')->paginate(\App\Core\Support\PerPage::of()),
             'shops' => $shops,
             'canManage' => $request->user()?->can('commerce.shop.manage') ?? false,
         ]);
