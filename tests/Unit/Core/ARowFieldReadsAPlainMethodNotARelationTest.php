@@ -48,6 +48,9 @@ final class ARowFieldReadsAPlainMethodNotARelationTest extends TestCase
     }
 }
 
+/**
+ * @property int $id
+ */
 final class RowFieldShop extends Model
 {
     protected $guarded = [];

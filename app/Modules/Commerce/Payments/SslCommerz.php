@@ -51,15 +51,17 @@ final class SslCommerz implements Gateway
                 'product_profile' => 'general',
             ]);
             $url = (string) $response->json('GatewayPageURL');
+            $session = (string) ($response->json('sessionkey') ?? '');
         } catch (Throwable) {
             $url = '';
+            $session = '';
         }
 
         if ($url === '' || ! str_starts_with($url, 'https://')) {
             throw ValidationException::withMessages(['gateway' => __('commerce::payment.refuse.gateway_down')]);
         }
 
-        return new StartedPayment($url, (string) ($response->json('sessionkey') ?? '') ?: null);
+        return new StartedPayment($url, $session ?: null);
     }
 
     public function verify(PaymentGateway $account, OnlinePayment $payment, array $input): Verified

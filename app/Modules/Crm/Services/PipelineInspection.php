@@ -62,7 +62,8 @@ final class PipelineInspection
         $net = '0';
         $pushed = 0;
         $down = 0;
-        foreach ($deals as &$d) {
+        foreach (array_keys($deals) as $k) {
+            $d = &$deals[$k];
             $d['value_change'] = null;
             if ($d['value'] !== null) {
                 $d['value_change'] = bcsub(Money::of($d['value'][1] ?? '0'), Money::of($d['value'][0] ?? '0'), 2);
@@ -74,8 +75,8 @@ final class PipelineInspection
                 $d['close_way'] = $d['close'][1] > $d['close'][0] ? 'pushed' : 'pulled';
                 $pushed += $d['close_way'] === 'pushed' ? 1 : 0;
             }
+            unset($d);
         }
-        unset($d);
         $deals = array_values($deals);
         usort($deals, fn ($a, $b) => strcmp((string) $b['last'], (string) $a['last']));
 
