@@ -219,7 +219,8 @@ final class AnOnlinePaymentIsTrustedOnlyWhenTheGatewaySaysSoTest extends TestCas
         app(SettingsService::class)->set('accounts.enabled', false);
         Http::fake([
             'sandbox.sslcommerz.com/gwprocess/*' => Http::response(['GatewayPageURL' => 'https://sandbox.sslcommerz.com/EasyCheckOut/x3']),
-            'sandbox.sslcommerz.com/validator/*' => fn () => Http::response(['status' => 'VALID', 'tran_id' => OnlinePayment::query()->latest('id')->value('tran_id'), 'amount' => $total]),
+            // ⓘ names its currency — an answer without one is not money (test_a_gateway_answer_that_names_no_currency_is_not_money)
+            'sandbox.sslcommerz.com/validator/*' => fn () => Http::response(['status' => 'VALID', 'tran_id' => OnlinePayment::query()->latest('id')->value('tran_id'), 'amount' => $total, 'currency_amount' => $total, 'currency_type' => 'BDT']),
         ]);
         $vouchers = Voucher::query()->count();
 
@@ -259,9 +260,14 @@ final class AnOnlinePaymentIsTrustedOnlyWhenTheGatewaySaysSoTest extends TestCas
         $order = $this->order();
         $total = (string) $order->salesOrder?->total;
         $kept = bcsub($total, '8.50', 2);
+        // ⓘ ONE fake whose validator reads $answer — a second Http::fake() only appends, and the first stub for the same URL keeps
+        //   answering (the second payment got this one's store_amount, so its fee came out 'gateway', not 'rate')
+        $answer = ['amount' => $total, 'currency_amount' => $total, 'store_amount' => $kept];
         Http::fake([
             'sandbox.sslcommerz.com/gwprocess/*' => Http::response(['GatewayPageURL' => 'https://sandbox.sslcommerz.com/EasyCheckOut/f1']),
-            'sandbox.sslcommerz.com/validator/*' => $validator(['amount' => $total, 'currency_amount' => $total, 'store_amount' => $kept]),
+            'sandbox.sslcommerz.com/validator/*' => function () use (&$answer, $validator) {
+                return $validator($answer)();
+            },
         ]);
         $this->post(route('commerce.pay.start', [$order->pay_token, 'sslcommerz']));
         $payment = OnlinePayment::query()->latest('id')->firstOrFail();
@@ -281,10 +287,7 @@ final class AnOnlinePaymentIsTrustedOnlyWhenTheGatewaySaysSoTest extends TestCas
         $this->method->forceFill(['fee_percent' => '2'])->save();
         $second = $this->order();
         $total2 = (string) $second->salesOrder?->total;
-        Http::fake([
-            'sandbox.sslcommerz.com/gwprocess/*' => Http::response(['GatewayPageURL' => 'https://sandbox.sslcommerz.com/EasyCheckOut/f2']),
-            'sandbox.sslcommerz.com/validator/*' => $validator(['amount' => $total2, 'currency_amount' => $total2]),
-        ]);
+        $answer = ['amount' => $total2, 'currency_amount' => $total2];
         $this->post(route('commerce.pay.start', [$second->pay_token, 'sslcommerz']));
         $p2 = OnlinePayment::query()->latest('id')->firstOrFail();
         $this->post(route('api.commerce.pay.ipn'), $this->ipn($p2, $total2, self::STORE_PASS, 'VAL2'))->assertOk();
