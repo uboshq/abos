@@ -14,8 +14,10 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Engines\Print\PaperSize;
 use App\Core\Support\PerPage;
 use App\Http\Controllers\Controller;
+use App\Modules\Inventory\Models\QualityInspection;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Production\Models\Bom;
+use App\Modules\Production\Models\ProductionJobWork;
 use App\Modules\Production\Models\ProductionOrder;
 use App\Modules\Production\Models\ProductionOrderMove;
 use App\Modules\Production\Models\WorkCenter;
@@ -116,13 +118,18 @@ class ProductionOrderController extends Controller
 
     public function show(Request $request, ProductionOrder $order): View
     {
-        $order->load(['product.unit', 'warehouse', 'bom.lines.product.unit', 'bom.steps.workCenter', 'moves.product', 'times.workCenter']);
+        $order->load(['product.unit', 'warehouse', 'bom.lines.product.unit', 'bom.steps.workCenter', 'moves.product', 'times.workCenter', 'jobWorks.workCenter']);
+        $centers = WorkCenter::query()->active()->orderBy('code')->get();
 
         return view('production::order.show', [
             'menu' => $this->menu->forUser($request->user()),
             'order' => $order,
             'needs' => $this->needRows($order),
-            'centers' => WorkCenter::query()->active()->orderBy('code')->get(),
+            'centers' => $centers->reject(fn (WorkCenter $c) => $c->isOutside())->values(),
+            'outside' => $centers->filter(fn (WorkCenter $c) => $c->isOutside())->values(),
+            // ⭐ তৈরি মালের পরিদর্শন (ধাপ ৫) — উৎস এই আদেশ
+            'inspections' => QualityInspection::query()->where('source_type', ProductionOrder::STOCK_SOURCE)
+                ->where('source_id', $order->id)->orderBy('id')->get(),
         ]);
     }
 
@@ -190,6 +197,36 @@ class ProductionOrderController extends Controller
         $this->orders->logTime($order, (int) $data['work_center_id'], (string) $data['minutes'], $data['step'] ?? null, $data['on'] ?? null);
 
         return $this->back($order, 'timed');
+    }
+
+    /** বাইরের কারিগরের কাছে পাঠানো (ধাপ ৫) */
+    public function jobOut(Request $request, ProductionOrder $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'work_center_id' => ['required', 'integer', Rule::exists('prd_work_centers', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())->whereNull('deleted_at')],
+            'note' => ['nullable', 'string', 'max:300'],
+            'on' => ['nullable', 'date'],
+        ]);
+
+        $this->orders->sendOut($order, (int) $data['work_center_id'], $data['note'] ?? null, $data['on'] ?? null);
+
+        return $this->back($order, 'sent_out');
+    }
+
+    /** কারিগরের কাছ থেকে ফেরত আর মজুরির বিল (ধাপ ৫) */
+    public function jobBack(Request $request, ProductionOrder $order, ProductionJobWork $job): RedirectResponse
+    {
+        abort_unless((int) $job->order_id === (int) $order->id, 404);
+
+        $data = $request->validate([
+            'charge' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'bill_no' => ['nullable', 'string', 'max:60'],
+            'on' => ['nullable', 'date'],
+        ]);
+
+        $this->orders->bringBack($job, (string) $data['charge'], $data['bill_no'] ?? null, $data['on'] ?? null);
+
+        return $this->back($order, 'came_back');
     }
 
     public function receive(Request $request, ProductionOrder $order): RedirectResponse

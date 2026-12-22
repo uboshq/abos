@@ -12,9 +12,11 @@ use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\BatchService;
 use App\Modules\Inventory\Services\CostLayerService;
+use App\Modules\Inventory\Services\QualityInspectionService;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\BomLine;
+use App\Modules\Production\Models\ProductionJobWork;
 use App\Modules\Production\Models\ProductionOrder;
 use App\Modules\Production\Models\ProductionOrderMove;
 use App\Modules\Production\Models\ProductionOrderTime;
@@ -200,6 +202,25 @@ final class ProductionOrders
             $this->costs->receive(product: $product, qty: $qty, unitCost: bcdiv($cost, $qty, 4), sourceType: ProductionOrder::STOCK_SOURCE,
                 sourceId: $order->id, documentNo: $order->document_no, date: $date, batch: $lot);
 
+            /*
+             * ⭐ QC (ধাপ ৫) — যে পণ্যে "পরিদর্শন লাগে" (qc_required) চিহ্ন আছে, তার তৈরি মাল তাকে উঠেই আটকায়, রায়
+             *   না হওয়া পর্যন্ত বিক্রি বা ব্যবহার নয়। কেনা মালের পথটাই ([[OpenInspectionsForGoodsThatNeedThem]]):
+             *   উৎস = এই আদেশ, তাই পরিদর্শনের কাগজ থেকে আদেশে আর আদেশ থেকে কাগজে যাওয়া যায়। একই লেনদেনে — কাগজ
+             *   ছাড়া আটকানো বা আটকানো ছাড়া কাগজ নয়।
+             */
+            if ($product->qc_required) {
+                app(QualityInspectionService::class)->open([
+                    'product_id' => $product->id,
+                    'batch_id' => $lot?->id,
+                    'warehouse_id' => $warehouse->id,
+                    'inspected_qty' => $qty,
+                    'inspected_on' => $date->toDateString(),
+                    'source_type' => ProductionOrder::STOCK_SOURCE,
+                    'source_id' => $order->id,
+                    'remarks' => $order->document_no,
+                ]);
+            }
+
             $move = ProductionOrderMove::query()->create(['order_id' => $order->id, 'product_id' => $product->id,
                 'kind' => ProductionOrderMove::OUTPUT, 'qty' => $qty, 'cost' => $cost, 'moved_on' => $date->toDateString(), 'created_by' => auth()->id()]);
 
@@ -221,6 +242,7 @@ final class ProductionOrders
 
         return DB::transaction(function () use ($order): ProductionOrder {
             $order = $this->locked($order);
+            $this->assertNothingOut($order);
             $left = $order->wip();
             $date = now();
             $parts = $this->varianceParts($order, $left);
@@ -257,6 +279,12 @@ final class ProductionOrders
         return DB::transaction(function () use ($order, $workCenterId, $minutes, $step, $date): ProductionOrder {
             $order = $this->locked($order);
             $center = WorkCenter::query()->findOrFail($workCenterId);
+
+            // ⛔ বাইরের কারিগরের সময় আমাদের হারে নয় — তাঁর মজুরি আসে বিলে ([[bringBack()]])
+            if ($center->isOutside()) {
+                throw ValidationException::withMessages(['work_center_id' => __('production::message.outside_not_timed')]);
+            }
+
             $hours = bcdiv($minutes, '60', 8);
             $labour = bcmul($hours, (string) $center->labour_rate, 4);
             $machine = bcmul($hours, (string) $center->machine_rate, 4);
@@ -363,10 +391,78 @@ final class ProductionOrders
         return DB::transaction(function () use ($order): ProductionOrder {
             $order = $this->locked($order);
             $this->assertStatus($order, [ProductionOrder::PLANNED, ProductionOrder::RELEASED]);
+            $this->assertNothingOut($order);
             $order->forceFill(['status' => ProductionOrder::CANCELLED])->save();
 
             return $order;
         });
+    }
+
+    /**
+     * ⭐ বাইরে পাঠানো (ধাপ ৫) — আদেশের মাল বাইরের কারিগরের কাছে গেল। ⓘ কাঁচামাল আগেই চলতি কাজে (দেওয়া হয়েছে),
+     *   তাই খাতায় কিছু নড়ে না; কাগজটা বলে মাল এখন কার ঘরে। ফেরা না পর্যন্ত আদেশ বন্ধ বা বাতিল হয় না।
+     */
+    public function sendOut(ProductionOrder $order, int $workCenterId, ?string $note = null, ?string $on = null): ProductionJobWork
+    {
+        $this->assertStatus($order, [ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS]);
+
+        return DB::transaction(function () use ($order, $workCenterId, $note, $on): ProductionJobWork {
+            $order = $this->locked($order);
+            $center = WorkCenter::query()->findOrFail($workCenterId);
+
+            if (! $center->isOutside()) {
+                throw ValidationException::withMessages(['work_center_id' => __('production::message.not_outside')]);
+            }
+
+            $job = ProductionJobWork::query()->create(['order_id' => $order->id, 'work_center_id' => $center->id,
+                'status' => ProductionJobWork::SENT, 'sent_on' => Carbon::parse($on ?? now())->toDateString(),
+                'sent_note' => $note, 'created_by' => auth()->id()]);
+
+            $order->forceFill(['status' => ProductionOrder::IN_PROGRESS])->save();
+
+            return $job;
+        });
+    }
+
+    /**
+     * ⭐ কারিগরের কাছ থেকে ফিরল (ধাপ ৫) — তাঁর মজুরির বিল চলতি কাজে: Dr ১১২২ / Cr ২১১৮ (প্রদেয় ভেন্ডর ও সেবা),
+     *   পরে পরিশোধের ভাউচারে ২১১৮ শোধ। মজুরি আদেশের শ্রম-মেশিনের আসল খরচে যোগ হয়, তাই বন্ধে পার্থক্যও ঠিক ঘরে।
+     */
+    public function bringBack(ProductionJobWork $job, string $charge, ?string $billNo = null, ?string $on = null): ProductionJobWork
+    {
+        if (! is_numeric($charge) || bccomp($charge, '0', 4) < 0) {
+            throw ValidationException::withMessages(['charge' => __('production::message.charge_not_negative')]);
+        }
+
+        $date = Carbon::parse($on ?? now());
+
+        return DB::transaction(function () use ($job, $charge, $billNo, $date): ProductionJobWork {
+            $job = ProductionJobWork::query()->lockForUpdate()->findOrFail($job->id);
+
+            if (! $job->isOut()) {
+                throw ValidationException::withMessages(['job' => __('production::message.job_already_back')]);
+            }
+
+            $order = $this->locked($job->order()->firstOrFail());
+
+            if (bccomp($charge, '0', 4) > 0) {
+                $this->post($order, (int) $job->id, $date, StandardChart::WORK_IN_PROGRESS, StandardChart::VENDOR_PAYABLE, $charge, 'job_work', 'production_job_work');
+                $order->forceFill(['conversion_cost' => bcadd((string) $order->conversion_cost, $charge, 4)])->save();
+            }
+
+            $job->forceFill(['status' => ProductionJobWork::RETURNED, 'returned_on' => $date->toDateString(),
+                'charge' => $charge, 'bill_no' => $billNo])->save();
+
+            return $job;
+        });
+    }
+
+    /** ⛔ মাল কারিগরের ঘরে থাকতে আদেশ বন্ধ বা বাতিল নয় — আগে ফেরত */
+    private function assertNothingOut(ProductionOrder $order): void
+    {
+        if ($order->jobWorks()->where('status', ProductionJobWork::SENT)->exists()) {
+            throw ValidationException::withMessages(['status' => __('production::message.goods_still_out')]);
+        }
     }
 
     /** @param list<string> $allowed */

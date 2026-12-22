@@ -14,4 +14,6 @@ return [
     'bom_steps' => 'Steps and work centres',
     'standard' => 'Standard vs actual',
     'time' => 'Labour and machine time',
+    'job_work' => 'Job work (outside)',
+    'qc' => 'Inspection of goods made',
 ];

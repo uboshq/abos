@@ -103,4 +103,13 @@ return [
     'wc_name_en' => 'Name (English)',
     'wc_search' => 'Search code or name',
     'work_center' => 'Work centre',
+    'job_worker' => 'Job worker',
+    'sent_on' => 'Sent on',
+    'sent_note' => 'What went',
+    'job_charge' => 'Job charge',
+    'job_out' => 'With the job worker',
+    'job_back' => 'Back',
+    'bill_no' => 'Bill no.',
+    'qc_no' => 'Inspection',
+    'wc_kind_outside' => 'Job worker (outside)',
 ];

@@ -23,7 +23,10 @@ class WorkCenter extends Model
     use IsAudited;
     use SoftDeletes;
 
-    public const KINDS = ['machine', 'line', 'manual'];
+    /** ⭐ outside = বাইরের কারিগর (ধাপ ৫): সময় লেখা নয়, মাল পাঠানো আর মজুরির বিল */
+    public const OUTSIDE = 'outside';
+
+    public const KINDS = ['machine', 'line', 'manual', self::OUTSIDE];
 
     protected $table = 'prd_work_centers';
 
@@ -42,6 +45,11 @@ class WorkCenter extends Model
     }
 
     /** ঘণ্টার মোট হার — শ্রম + মেশিন */
+    public function isOutside(): bool
+    {
+        return $this->kind === self::OUTSIDE;
+    }
+
     public function hourlyRate(): string
     {
         return bcadd((string) $this->labour_rate, (string) $this->machine_rate, 4);

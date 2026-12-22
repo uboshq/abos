@@ -217,6 +217,102 @@
         </section>
     @endif
 
+    {{-- ⭐ বাইরে কাজ করানো (ধাপ ৫) — মাল কোন কারিগরের ঘরে, কবে ফিরল, মজুরি কত; ফেরা না পর্যন্ত আদেশ বন্ধ হয় না --}}
+    @if (($canIssue && $outside->isNotEmpty()) || $order->jobWorks->isNotEmpty())
+        <section id="job" data-boxed class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-1 font-semibold">{{ __('production::section.job_work') }}</h2>
+            <p class="mb-3 max-w-(--spacing-prose-max) text-sm text-(--color-ink-muted)">{{ __('production::message.job_work_note') }}</p>
+
+            @if ($order->jobWorks->isNotEmpty())
+                <div class="overflow-x-auto">
+                    <div role="table" aria-label="{{ __('production::section.job_work') }}" data-job-works
+                         class="grid min-w-[44rem] grid-cols-[minmax(10rem,1.5fr)_8rem_minmax(8rem,1fr)_8rem_minmax(14rem,2fr)] gap-x-3 gap-y-2 text-sm">
+                        <div role="row" class="contents text-2xs uppercase text-(--color-ink-muted)">
+                            <div role="columnheader">{{ __('production::field.job_worker') }}</div>
+                            <div role="columnheader">{{ __('production::field.sent_on') }}</div>
+                            <div role="columnheader">{{ __('production::field.sent_note') }}</div>
+                            <div role="columnheader">{{ __('production::field.status') }}</div>
+                            <div role="columnheader">{{ __('production::field.job_charge') }}</div>
+                        </div>
+                        @foreach ($order->jobWorks->sortBy('id') as $job)
+                            <div role="row" class="contents">
+                                <div role="cell">{{ $job->workCenter?->code }} · {{ $job->workCenter?->name() }}</div>
+                                <div role="cell">{{ DateFormat::format($job->sent_on) }}</div>
+                                <div role="cell">{{ $job->sent_note }}</div>
+                                <div role="cell">
+                                    @if ($job->isOut())
+                                        <span class="rounded-full bg-(--color-badge-pending-bg) px-2 py-0.5 text-2xs text-(--color-badge-pending-ink)">{{ __('production::field.job_out') }}</span>
+                                    @else
+                                        {{ __('production::field.job_back') }} · {{ DateFormat::format($job->returned_on) }}
+                                    @endif
+                                </div>
+                                <div role="cell">
+                                    @if ($job->isOut() && $can)
+                                        <form method="POST" action="{{ route('production.order.jobback', [$order, $job]) }}" class="flex flex-wrap items-end gap-2">
+                                            @csrf
+                                            <x-ui.field name="charge" type="number" numeric step="0.01" min="0" :label="__('production::field.job_charge')" required />
+                                            <x-ui.field name="bill_no" :label="__('production::field.bill_no')" maxlength="60" />
+                                            <x-ui.button type="submit" tone="primary" icon="check">{{ __('production::action.job_back') }}</x-ui.button>
+                                        </form>
+                                    @elseif (! $job->isOut())
+                                        @can('inventory.cost.view')<span class="num">৳{{ Money::format((string) $job->charge) }}</span>@endcan
+                                        @if (filled($job->bill_no)) · {{ $job->bill_no }} @endif
+                                    @endif
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            @if ($canIssue && $outside->isNotEmpty())
+                <form method="POST" action="{{ route('production.order.jobout', $order) }}" class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+                    @csrf
+                    <x-ui.select name="work_center_id" :label="__('production::field.job_worker')" placeholder="—"
+                                 :options="$outside->mapWithKeys(fn ($c) => [$c->id => $c->code.' · '.$c->name()])->all()" required />
+                    <x-ui.field name="note" :label="__('production::field.sent_note')" maxlength="300" />
+                    <x-ui.field name="on" type="date" :label="__('production::field.sent_on')" :value="now()->toDateString()" />
+                    <div>
+                        <x-ui.button type="submit" tone="primary" icon="send">{{ __('production::action.job_out') }}</x-ui.button>
+                    </div>
+                </form>
+            @endif
+        </section>
+    @endif
+
+    {{-- ⭐ তৈরি মালের পরিদর্শন (ধাপ ৫) — "পরিদর্শন লাগে" পণ্যের মাল তাকে উঠেই আটকানো, রায় মজুদের মান-পরীক্ষার পাতায় --}}
+    @if ($inspections->isNotEmpty())
+        <section id="qc" data-boxed data-inspections class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-1 font-semibold">{{ __('production::section.qc') }}</h2>
+            <p class="mb-3 max-w-(--spacing-prose-max) text-sm text-(--color-ink-muted)">{{ __('production::message.qc_note') }}</p>
+            <div class="overflow-x-auto">
+                <div role="table" aria-label="{{ __('production::section.qc') }}"
+                     class="grid min-w-[30rem] grid-cols-[10rem_8rem_7rem_minmax(8rem,1fr)] gap-x-3 gap-y-2 text-sm">
+                    <div role="row" class="contents text-2xs uppercase text-(--color-ink-muted)">
+                        <div role="columnheader">{{ __('production::field.qc_no') }}</div>
+                        <div role="columnheader">{{ __('production::field.moved_on') }}</div>
+                        <div role="columnheader" class="text-end">{{ __('production::field.qty') }}</div>
+                        <div role="columnheader">{{ __('production::field.status') }}</div>
+                    </div>
+                    @foreach ($inspections as $inspection)
+                        <div role="row" class="contents">
+                            <div role="cell">
+                                @can('inventory.qc.view')
+                                    <a href="{{ route('inventory.qc.show', $inspection) }}" class="text-(--color-link) hover:underline">{{ $inspection->document_no }}</a>
+                                @else
+                                    {{ $inspection->document_no }}
+                                @endcan
+                            </div>
+                            <div role="cell">{{ DateFormat::format($inspection->inspected_on) }}</div>
+                            <div role="cell" class="num text-end">{{ $qty($inspection->inspected_qty) }}</div>
+                            <div role="cell">{{ __('inventory::status.qc_'.$inspection->status) }}</div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
     {{-- ⭐ আদর্শ বনাম আসল (ধাপ ৪) — ছাড়ার সময় আটকানো আদর্শ; বন্ধের পর পার্থক্য তিন ঘরে --}}
     @can('inventory.cost.view')
         @if (is_array($order->standard))

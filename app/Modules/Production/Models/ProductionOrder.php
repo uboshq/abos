@@ -95,6 +95,12 @@ class ProductionOrder extends Model
         return $this->hasMany(ProductionOrderTime::class, 'order_id');
     }
 
+    /** বাইরের কারিগরের কাছে পাঠানো (ধাপ ৫) */
+    public function jobWorks(): HasMany
+    {
+        return $this->hasMany(ProductionJobWork::class, 'order_id');
+    }
+
     /** চলতি কাজে (WIP) এখনো কত টাকা — দেওয়া কাঁচামাল আর শ্রম-মেশিনের খরচ (ধাপ ৪) বাদ গ্রহণ করা মাল */
     public function wip(): string
     {

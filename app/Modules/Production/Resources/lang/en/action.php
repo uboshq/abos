@@ -22,4 +22,6 @@ return [
     'add_step' => 'Add step',
     'log_time' => 'Log time',
     'new_work_center' => 'New work centre',
+    'job_out' => 'Send to job worker',
+    'job_back' => 'Came back',
 ];
