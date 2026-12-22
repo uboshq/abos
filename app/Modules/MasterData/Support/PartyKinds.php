@@ -125,12 +125,15 @@ final class PartyKinds
     public static function isManagio(): bool
     {
         // ⓘ অনুরোধ-প্রতি একবার, কোম্পানি ধরে — তালিকার প্রতিটা সারির নামে ডাকা হয় ([[Customer::nameWithPoint()]])
+        // ⛔ অনুরোধের নিজের ঝুলিতে, অ্যাপের পাত্রে নয় — পাত্র অনুরোধের চেয়ে বেশি বাঁচে (কিউ-কর্মী, টেস্টে একের পর এক অনুরোধ):
+        //   সেখানে প্রথম উত্তরটাই থেকে যেত, ধরন বা সংস্করণ বদলালেও (sp1: InManagioPosOpensTheNewCounterTest, ২২ ডিসেম্বর ২০২৬)
+        $bag = request()->attributes;
         $key = 'party-kinds.shop.'.\App\Core\Support\CompanyContext::id();
-        if (! app()->bound($key)) {
-            app()->instance($key, app(\App\Core\Support\CreateMenu::class)->kind() === 'shop');
+        if (! $bag->has($key)) {
+            $bag->set($key, app(\App\Core\Support\CreateMenu::class)->kind() === 'shop');
         }
 
-        return (bool) app($key);
+        return (bool) $bag->get($key);
     }
 
     /**
