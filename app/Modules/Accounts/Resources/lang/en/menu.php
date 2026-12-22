@@ -76,4 +76,6 @@ return [
     'asset_maintenance' => 'Asset maintenance cost',
     // ⭐ the merged module's name — Accounts + Finance + Fixed assets (owner, 20 Nov 2026)
     'merged_title' => 'Accounts & Finance',
+    // ⓘ মেনু ছাঁটাই, নিয়ম ক (২২ ডিসেম্বর ২০২৬) — রিপোর্ট সেন্টার খোলে
+    'all_reports' => 'All reports',
 ];

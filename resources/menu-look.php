@@ -267,6 +267,7 @@ return [
             'accounts::menu.money_custody' => ['bank_cash', 'shield-check'],
             'accounts::menu.money_transfer' => ['bank_cash', 'send'],
             'accounts::menu.cash_count' => ['bank_cash', 'calculator'],
+            'accounts::menu.all_reports' => ['reports', 'chart-column'],
             'accounts::menu.cash_book' => ['bank_cash', 'book-open'],
             'accounts::menu.bank_book' => ['bank_cash', 'landmark'],
             'accounts::menu.monthly_cash' => ['bank_cash', 'calendar-range'],
