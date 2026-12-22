@@ -145,6 +145,10 @@ class SwitchedOffScreensTest extends TestCase
      */
     public function test_the_counter_is_shut_by_default_and_so_is_its_scan(): void
     {
+        // ⭐ এখন ডিফল্ট চালু (মালিক, ২২ ডিসেম্বর ২০২৬: "এক সফটওয়্যার, সব চালু") — কোম্পানি নিজে বন্ধ করলে তিনটাই বন্ধ, সেটাই এখানে
+        $this->get(route('sales.pos.index'))->assertOk();
+        $this->switchOff('sales.screen_pos');
+
         $this->get(route('sales.pos.index'))->assertNotFound();
         $this->getJson(route('sales.pos.lookup', ['code' => '123']))->assertNotFound();
         $this->get(route('sales.shift.index'))->assertNotFound();

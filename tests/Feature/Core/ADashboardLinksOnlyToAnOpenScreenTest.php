@@ -107,8 +107,10 @@ final class ADashboardLinksOnlyToAnOpenScreenTest extends TestCase
 
     public function test_my_backup_shows_only_where_its_door_opens(): void
     {
-        $module = (string) file_get_contents(base_path('app/Modules/SystemAdmin/module.php'));
-        $this->assertMatchesRegularExpression("/'route' => 'platform\\.cbk\\.index'.*?'shown_when' => \\[\\\\App\\\\Http\\\\Controllers\\\\Platform\\\\CompanyBackupController::class, 'shownInMenu'/s", $module);
+        // ⓘ ২১ ডিসেম্বর ২০২৬ (bf3c81a1e): মেনুতে "আমার ব্যাকআপ" একটাই — সার্ভারের কপির পাতা সেখানকার তৃতীয় বাক্স থেকে খোলে, একই দরজা জিজ্ঞেস করে
+        $page = (string) file_get_contents(base_path('app/Modules/SystemAdmin/Resources/views/own-backup/index.blade.php'));
+        $this->assertStringContainsString('@if (\\App\\Http\\Controllers\\Platform\\CompanyBackupController::shownInMenu())', $page, '⛔ সার্ভারের কপির বাক্স দরজা না জিজ্ঞেস করে আঁকা');
+        $this->assertStringContainsString("route('platform.cbk.index')", $page, '⛔ সার্ভারের কপির পাতায় যাওয়ার পথ নেই');
 
         config(['abos.platform.enabled' => true]);
         $this->assertTrue(\App\Http\Controllers\Platform\CompanyBackupController::shownInMenu(), 'the owner must see his backup row');

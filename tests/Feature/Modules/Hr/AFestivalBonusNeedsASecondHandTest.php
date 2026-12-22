@@ -85,6 +85,9 @@ final class AFestivalBonusNeedsASecondHandTest extends TestCase
 
         // ⓘ UB-র মতো — ছক আছে, একটাও চালু নয় (মালিক, ৩ অক্টোবর ২০২৬)
         ApprovalFlow::query()->update(['is_active' => false]);
+        // ⭐ তবে কোম্পানির অনুমোদন চালু — বন্ধ থাকলে কোথাও সই নয়, ভাতাও না (মালিক, ২২ ডিসেম্বর ২০২৬: "বন্ধ মানে বন্ধ")
+        ApprovalFlow::query()->updateOrCreate(['company_id' => $this->company->id, 'module' => 'sales', 'action' => 'discount',
+            'document_type' => ''], ['threshold_amount' => null, 'is_active' => true]);
         $this->forgetTheEnginesFlows();
     }
 

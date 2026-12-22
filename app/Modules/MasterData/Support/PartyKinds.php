@@ -198,10 +198,18 @@ final class PartyKinds
     /** @return list<string> চলতি কোম্পানির চালু ধরনের কোড */
     public static function activeCodes(): array
     {
-        // ⓘ চাবিতে app-এর পরিচয়ও — static থেকে যায় এক প্রক্রিয়ায়, তাই আগের টেস্টের (বা আগের কাজের) ধরন পরের জনের মেনু লুকাত (fb21)
-        $company = spl_object_id(app()).':'.(int) CompanyContext::id();
+        // ⓘ অনুরোধ-প্রতি একবার, কোম্পানি ধরে — app-এর নিজের ভেতরে রাখা ([[isManagio()]]-এর মতো)। ⛔ আগে static-এ spl_object_id(app())
+        //   চাবিতে ছিল: পুরনো app ঝরে গেলে নতুন app একই id পায়, তাই আগের টেস্টের (দোকানের) ধরন পরের ডিপোর মেনু থেকে প্রিন্সিপাল লুকাত (rt22e)
+        $key = 'party-kinds.active.'.(int) CompanyContext::id();
+        if (! app()->bound($key) || ! array_key_exists($key, self::$active)) {
+            app()->instance($key, PartyType::query()->where('is_active', true)->whereNotIn('code', self::offInThisEdition())->pluck('code')->map(fn ($c): string => (string) $c)->values()->all());
+            self::$active[$key] = [];
+        }
 
-        return self::$active[$company] ??= PartyType::query()->where('is_active', true)->whereNotIn('code', self::offInThisEdition())->pluck('code')->map(fn ($c): string => (string) $c)->values()->all();
+        /** @var list<string> $codes */
+        $codes = app($key);
+
+        return $codes;
     }
 
     public static function isOn(string $code): bool

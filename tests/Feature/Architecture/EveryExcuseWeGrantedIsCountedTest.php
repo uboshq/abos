@@ -139,6 +139,9 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
      * @var list<string>
      */
     private const NOT_EXCUSES = [
+        // ⓘ চাহিদা, ছাড় নয়: কোম্পানি চেনার আগের api দরজা (লগইন, টোকেন নবায়ন, পাসকি, অ্যাপের সংস্করণ/ক্র্যাশ, কল-সার্ভারের খবর) — লগইনের
+        //   আগে কোনো কোম্পানিই থাকে না, তাই এটা নিয়মের সীমা, পাশ কাটানো নয়; তালিকার বাইরের প্রতিটা অতিথি দরজায় পাহারা লাগে (২২ ডিসেম্বর ২০২৬)
+        'EveryGuestApiDoorIsGuardedTest::NO_COMPANY',
         // ⓘ চাহিদা, ছাড় নয়: CSP-Alpine-এর পার্সার যা পড়তে পারে না তার তালিকা — নাম মানে **নিষেধ**, পাশ কাটানো নয় (১৩ ডিসেম্বর ২০২৬)
         'NoAlpineBindingReachesPastTheCspParserTest::KINDS',
         // ⓘ চাহিদা, ছাড় নয়: নকল রূপের নিজের CSS ফাইল → তার চাবি; এখানে নাম মানে ফাইলটার প্রতিটা নিয়ম কেবল সেই রূপে খাটার **পাহারা** (ABOS-এর
@@ -685,7 +688,10 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //   2 dealer walls, 4 party look-ups by reach, core ↔ demo boundary (DemoBusiness → database/seeders).
     // ⭐ 736 → 738, 22 Dec 2026: CRM's form PAPERS list (2 rows: the chat iframe's own html colour, the contact tree's indent) was never counted
     // ⭐ 738 → 748, 22 Dec 2026: CRM's list PAPERS (11 rows — one record's page, a print, a buyer-facing page) were never counted; −1 the portal help-article HANDLED row (moved into PortalTickets)
-    private const CEILING = 748;
+    // ⭐ 748 → 771, 22 Dec 2026 (Abos CO): a counting slip, no new row — the 738 → 748 step counted CRM's list PAPERS as 11 rows; the
+    //   list holds 33 (counted on the Mac, tree 9f25a3346, with this test's own rule; the same 33 since eac5f2d81). ⛔ debt: move CRM pages
+    //   that are a list behind x-ui.toolbar and drop their rows, and lower this with each one.
+    private const CEILING = 771;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────
