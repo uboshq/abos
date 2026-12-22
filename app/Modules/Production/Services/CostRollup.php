@@ -181,7 +181,7 @@ final class CostRollup
         foreach ($bom->steps as $step) {
             $center = $step->workCenter;
             $minutes = bcdiv(bcadd((string) $step->minutes, (string) $step->setup_minutes, 4), $yield, 6);
-            $hourly = bcadd((string) ($center?->labour_rate ?? '0'), (string) ($center?->machine_rate ?? '0'), 6);
+            $hourly = bcadd((string) ($center->labour_rate ?? '0'), (string) ($center->machine_rate ?? '0'), 6);
             $cost = bcmul(bcdiv($minutes, '60', 8), $hourly, 6);
             $conversion = bcadd($conversion, $cost, 6);
             $steps[] = ['name' => (string) $step->name, 'center' => (string) $center?->code, 'minutes' => $minutes, 'hourly' => $hourly, 'cost' => $cost];

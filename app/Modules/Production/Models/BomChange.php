@@ -70,7 +70,7 @@ class BomChange extends Model implements ShowsItselfForSigning
     public function signingSheet(): array
     {
         $this->loadMissing(['bom.lines.product', 'fromBom.lines.product']);
-        $old = $this->fromBom?->lines->keyBy('product_id') ?? collect();
+        $old = $this->fromBom !== null ? $this->fromBom->lines->keyBy('product_id') : collect();
         $num = fn ($v) => $v === null ? '—' : rtrim(rtrim((string) $v, '0'), '.');
         $rows = [];
         foreach ($this->bom?->lines ?? [] as $line) {

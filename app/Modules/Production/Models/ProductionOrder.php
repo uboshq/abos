@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $variance_qty
  * @property string $variance_conversion
  * @property \Illuminate\Support\Carbon|null $released_at
+ * @property \Illuminate\Support\Carbon|null $planned_on
  */
 class ProductionOrder extends Model implements ShowsItselfForSigning
 {
