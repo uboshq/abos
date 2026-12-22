@@ -29,6 +29,7 @@ final class EveryDoorIntoAnotherCompanyAsksTheKeyThereTest extends TestCase
      * @var array<string, string|null>
      */
     private const DOORS = [
+        'app/Modules/Crm/Services/ServiceContracts.php' => 'dayWork(): রাতের ক্রন — মানুষ নেই, প্রতিটা কোম্পানির নিজের চুক্তি; শেষের কাছে আসা চুক্তিতে সেই কোম্পানির CRM-মালিকের নামে একটা নবায়নের কাজ, কিছু ফেরায় না (২২ ডিসেম্বর ২০২৬)',
         'app/Modules/Crm/Services/SalesEmails.php' => 'opened(): বিক্রয়ের মেইলের খোলার চিহ্ন (পিক্সেল) — মানুষ নেই, লগইন নেই; গোপন track_token মিললে কেবল সেই মেইলের নিজের কোম্পানিতে ঢুকে পাঠানো কর্মীকে একটা খবর দেয়, কিছু পড়ে না, কিছু ফেরায় না (২২ ডিসেম্বর ২০২৬)',
         'app/Modules/SystemAdmin/Http/Controllers/OwnBackupController.php' => 'pull(): দোকানের কম্পিউটারের ঘণ্টার ব্যাকআপ — মানুষ নেই, লগইন নেই; সই-করা লিংক আর কোম্পানির নিজের সেটিংয়ে রাখা `v` মিললে কেবল সেই কোম্পানির ডেটা জিপ করে, না মিললে ৪০৪ (২১ ডিসেম্বর ২০২৬)',
         // ⭐ CRM প্রচার আর ইনবক্স (Architecture reds ba3/ba5, CO, ১৯ ডিসেম্বর ২০২৬)

@@ -24,10 +24,10 @@ use Tests\TestCase;
  */
 final class EveryReportFigureOpensItsSourceTest extends TestCase
 {
-    public const REPORT_CEILING = 134;
+    public const REPORT_CEILING = 132; // ⓘ ২২ ডিসেম্বর ২০২৬: বিলের বই আর অচালান-বিলের অঙ্ক নিজের কাগজ খোলে (134 → 132, 457 → 452)
 
     // ⓘ ৪৫২ → ৪৫৭ (fe, ৩১ অক্টোবর ২০২৬): main-এর নিট-বিক্রির পাঁচটা কলাম, দাবি লেখার পরে এসেছে (KNOWN-এ বিক্রির চার রিপোর্ট) — নতুন দেনা নয়
-    public const COLUMN_CEILING = 457;
+    public const COLUMN_CEILING = 452;
 
     /**
      * আজও drill ছাড়া টাকার কলাম — রিপোর্ট => [কতগুলো, মালিক]। ⓘ কেবল ছোট হবে।
@@ -164,7 +164,6 @@ final class EveryReportFigureOpensItsSourceTest extends TestCase
         'sales.credit_limit_history' => [1, 'a5/a6'],
         'sales.credit_risk' => [3, 'a5/a6'],
         'sales.credit_use' => [4, 'a5/a6'],
-        'sales.invoice_book' => [6, 'a5/a6'],
         'sales.margin' => [5, 'a5/a6'],
         'sales.monthly' => [7, 'a5/a6'],
         'sales.party_target' => [2, 'a5/a6'],
@@ -172,7 +171,6 @@ final class EveryReportFigureOpensItsSourceTest extends TestCase
         // ⓘ ২২ ডিসেম্বর ২০২৬: বিলের তালিকা pos.view চাবিতে, রিপোর্ট sales.report-এ — দরজা মেলে না, তাই আপাতত drill-হীন (sales.register-এ drill বসল, তালিকা একই)
         'sales.by_sale_kind' => [4, 'fe'],
         'sales.return_by_reason' => [3, 'a5/a6'],
-        'sales.uninvoiced' => [1, 'a5/a6'],
         'supplier.ageing' => [6, 'cb'],
         'supplier.ledger_check' => [3, 'cb'],
         'supplier.payable_list' => [3, 'cb'],

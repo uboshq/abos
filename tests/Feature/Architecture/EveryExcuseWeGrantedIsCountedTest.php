@@ -114,6 +114,7 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
         // ⓘ কমার্সের একই ছাঁচের ছাড় (fe/commerce-on-int, ১৯ ডিসেম্বর ২০২৬)
         'EveryCommerceFormAndPageFollowsTheHouseRulesTest::PAPERS',
         'EveryCrmFormAndPageFollowsTheHouseRulesTest::PAPERS',
+        'EveryCrmListHasItsFilterBarAndActionMenuTest::PAPERS',
         'EveryCommerceListHasItsFilterBarAndActionMenuTest::PAPERS',
         'EveryBeautyListHasItsFilterBarAndActionMenuTest::PAPERS',
         // ⓘ ARowInHandIsLockedAcrossBranchesTest::NOT_YET ছিল অস্থায়ী (২৪ সারি) — ১৩ অক্টোবর ২০২৬-এই খালি হয়ে উঠে গেছে, ছাদ ৩৯৩ → ৩৬৯
@@ -683,7 +684,8 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //   page). Fixed instead of excused the same day: 7 decimal casts, 12 float files (Geo, Money::ceilWhole, treemap → Svg),
     //   2 dealer walls, 4 party look-ups by reach, core ↔ demo boundary (DemoBusiness → database/seeders).
     // ⭐ 736 → 738, 22 Dec 2026: CRM's form PAPERS list (2 rows: the chat iframe's own html colour, the contact tree's indent) was never counted
-    private const CEILING = 738;
+    // ⭐ 738 → 748, 22 Dec 2026: CRM's list PAPERS (11 rows — one record's page, a print, a buyer-facing page) were never counted; −1 the portal help-article HANDLED row (moved into PortalTickets)
+    private const CEILING = 748;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

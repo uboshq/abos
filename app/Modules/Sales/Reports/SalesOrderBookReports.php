@@ -29,6 +29,9 @@ final class SalesOrderBookReports
 
     public const INVOICE_BOOK = 'sales.invoice_book';
 
+    /** ⓘ বিলের বইয়ের অঙ্কে চাপলে সারির নিজের বিল (নম্বরের ঘরের একই উৎস; ২২ ডিসেম্বর ২০২৬) */
+    private const OWN_BILL = ['source' => ['type' => 'source_type_literal', 'id' => 'id']];
+
     public static function registerAll(ReportEngine $engine): void
     {
         $engine->register(self::openOrders());
@@ -199,12 +202,12 @@ final class SalesOrderBookReports
                     'source_type' => 'source_type_literal', 'source_id' => 'id'],
                 // ⭐ "নাম · পয়েন্ট · শাখা" — জায়গা ইঞ্জিন জোড়ে, পাতার একবারে (মালিক, ১৯ অক্টোবর ২০২৬, স্থায়ী নিয়ম)
                 ['key' => 'customer_name', 'label' => 'sales::field.customer', 'place' => ['customer', 'customer_id']],
-                ['key' => 'subtotal', 'label' => 'sales::field.subtotal', 'type' => ReportColumn::MONEY],
-                ['key' => 'discount', 'label' => 'sales::field.discount', 'type' => ReportColumn::MONEY],
-                ['key' => 'tax', 'label' => 'sales::field.tax', 'type' => ReportColumn::MONEY],
-                ['key' => 'total', 'label' => 'sales::field.total', 'type' => ReportColumn::MONEY],
-                ['key' => 'paid', 'label' => 'sales::field.collected', 'type' => ReportColumn::MONEY],
-                ['key' => 'due', 'label' => 'sales::field.due', 'type' => ReportColumn::MONEY],
+                ['key' => 'subtotal', 'label' => 'sales::field.subtotal', 'type' => ReportColumn::MONEY, 'drill' => self::OWN_BILL],
+                ['key' => 'discount', 'label' => 'sales::field.discount', 'type' => ReportColumn::MONEY, 'drill' => self::OWN_BILL],
+                ['key' => 'tax', 'label' => 'sales::field.tax', 'type' => ReportColumn::MONEY, 'drill' => self::OWN_BILL],
+                ['key' => 'total', 'label' => 'sales::field.total', 'type' => ReportColumn::MONEY, 'drill' => self::OWN_BILL],
+                ['key' => 'paid', 'label' => 'sales::field.collected', 'type' => ReportColumn::MONEY, 'drill' => self::OWN_BILL],
+                ['key' => 'due', 'label' => 'sales::field.due', 'type' => ReportColumn::MONEY, 'drill' => self::OWN_BILL],
                 ['key' => 'status', 'label' => 'sales::order_book.status', 'width' => '7rem'],
                 ['key' => 'cxl_no', 'label' => 'sales::cancellation.title', 'width' => '8rem'],
             ],

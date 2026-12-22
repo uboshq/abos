@@ -161,7 +161,8 @@ final class SalesReports
                 ['key' => 'product_name', 'label' => 'sales::field.product'],
                 ['key' => 'delivered_qty', 'label' => 'sales::field.delivered', 'type' => ReportColumn::QUANTITY],
                 ['key' => 'uninvoiced_qty', 'label' => 'sales::field.uninvoiced', 'type' => ReportColumn::QUANTITY],
-                ['key' => 'uninvoiced_value', 'label' => 'sales::field.uninvoiced_value', 'type' => ReportColumn::MONEY],
+                ['key' => 'uninvoiced_value', 'label' => 'sales::field.uninvoiced_value', 'type' => ReportColumn::MONEY,
+                    'drill' => ['source' => ['type' => 'source_type_literal', 'id' => 'challan_id']]], // ⓘ সারির নিজের চালান
             ],
         );
     }
