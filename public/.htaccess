@@ -66,3 +66,17 @@
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
 </IfModule>
+
+# ── নাম-বদলানো ফাইল এক বছর ব্রাউজারে — ২২ ডিসেম্বর ২০২৬ (কাউন্টার গতি) ──
+#
+# ⓘ `/build/assets/…`-এর প্রতিটা নামে বিষয়বস্তুর hash (app-BbWlNV3_.js) — কোড বদলালে নামই বদলায়, তাই পুরনো
+# নামের ফাইল আর কখনো বদলায় না। ⛔ লাইভে এরা পেত মাত্র ৪ ঘণ্টা (Cloudflare-এর নিজের মান, আমরা কিছু বলতাম না) —
+# প্রতিদিন সকালে কাউন্টারের প্রথম খোলায় app.js আর চারটা CSS (~৬০০ KB) আবার নামত।
+# ⓘ SetEnvIf + `env=` — Apache আর LiteSpeed দুটোতেই চলে (`<If>` নয়)। ফাইল না থাকলে অনুরোধ index.php-তে যায়,
+# পরিবেশ-চিহ্ন তখন REDIRECT_-এ বদলায় — তাই ৪০৪ এক বছর আটকে থাকে না।
+<IfModule mod_setenvif.c>
+    SetEnvIf Request_URI "^/build/assets/" ABOS_HASHED_FILE
+</IfModule>
+<IfModule mod_headers.c>
+    Header set Cache-Control "public, max-age=31536000, immutable" env=ABOS_HASHED_FILE
+</IfModule>

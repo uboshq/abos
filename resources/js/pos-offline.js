@@ -104,7 +104,19 @@ export function freshKey (form, cryptoImpl = globalThis.crypto) {
         return ''
     }
 
-    input.value = cryptoImpl?.randomUUID ? cryptoImpl.randomUUID() : 'k' + Date.now() + Math.random().toString(16).slice(2)
+    const fresh = () => (cryptoImpl?.randomUUID ? cryptoImpl.randomUUID() : 'k' + Date.now() + Math.random().toString(16).slice(2))
+    input.value = fresh()
+
+    /*
+     * ⛔ এককালীন চিহ্নও নতুন (`_once`, [[OneSubmitPerForm]]) — রাখা বিল নিজের `_once` নিয়েই সারিতে থাকে; পাতা আবার আঁকা হয় না,
+     *   তাই আগে পরের বিলও একই `_once` পেত। নেট ফিরলে যেটা আগে পৌঁছাত সেটাই জমা হত, পরেরটা "আগেই জমা হয়েছে" বলে
+     *   কাউন্টারে ফিরত — সারি তাকে "পাঠানো" লিখত, অথচ বিলটা কোথাও নেই (পর্যালোচনা, ২২ ডিসেম্বর ২০২৬)। সার্ভার চিহ্নটা
+     *   কেবল একবার নেয়, কে বানাল দেখে না; দ্রুত পথে পরে সার্ভারের দেওয়া চিহ্ন এর উপরে বসে ([[afterFastSale()]])।
+     */
+    const once = form.querySelector('[name=_once]')
+    if (once) {
+        once.value = fresh()
+    }
 
     return input.value
 }

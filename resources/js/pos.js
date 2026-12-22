@@ -120,6 +120,16 @@ function branchStamp() {
     return el ? String(el.value || '') : '';
 }
 
+/**
+ * ⓘ দ্রুত পথে নতুন বিলেও যা থাকে ([[freshBill()]]) — পাতার/শিফটের অবস্থা, বিলের নয়: পণ্যের তালিকা ও তার নতুন-করার হিসাব, চলতি
+ *   টাইমার, ঘড়ি ও শিফট, নেট আর অফলাইন সারি, ক্রেতার ডিসপ্লের শেষ ছবি, এই শিফটে যোগ হওয়া ডাক্তার, শেষ বিল, আর বিক্রি-শেষের পর্দা।
+ */
+const KEEP_ACROSS_BILLS = new Set([
+    'catalogue', 'freshAt', 'freshening', 'freshTimer', 'walkinId', 'discountOn', 'methods', 'roundingOn', 'offerTimer', 'splitTimer',
+    'oosTimer', 'stockTimer', 'displayLast', 'clock', 'shiftFor', 'features', 'tradeModels', 'tradeGrades', 'docList', 'netOn',
+    'offSending', 'offStopped', 'emiPlans', 'custNewType', 'fastNext', 'lastBillNo', 'saleNote', 'done',
+]);
+
 export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, custAddresses = {}, cardTerminals = [], qrMethodIds = [], features = {}, trade = null, shiftFrom = '', startMode = 'sale', custList = [], custNew = {}, cartBack = '', doctors = [], oldDelivery = {}, resumedCharge = '0' } = {}) {
     return {
         catalogue,
@@ -531,6 +541,13 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         init() {
+            // ⭐ দ্রুত পথের শেষ ধাপ — জানালায়, বুদবুদের শেষে: আগের সব শ্রোতা (এক-জমা, সব-শাখা, counter=1) চলে গেছে; কেউ থামালে এটাও থামে
+            window.addEventListener('submit', (event) => {
+                const at = this.fastNext;
+                if (! at || event.defaultPrevented || event.target?.id !== 'pos-billform') return;
+                event.preventDefault();
+                this.sendBill(event.target, at);
+            });
             this.restoreCart();
             this.reportPayTiming();
             // ⭐ নেট গেলে পাতা আবার খোলার জন্য — কাউন্টারের ঠিকানা পটভূমিতে রাখা ([[keepPageOffline()]]; অফলাইন বাধ্যতামূলক, ২১ ডিসেম্বর ২০২৬)
@@ -1718,7 +1735,15 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.add(p);
             this.closePop();
             this.term = '';
-            this.$nextTick?.(() => this.$refs.search?.focus());
+            this.$nextTick?.(() => this.focusSearch());
+        },
+
+        /*
+         * ⓘ খোঁজার ঘরে ফেরা। পপআপের সারি (x-for) থেকে বাছলে সেই বোতাম ততক্ষণে DOM-ছাড়া — Alpine তখন $refs-এ search
+         *   পায় না (২২ ডিসেম্বর ২০২৬, rig-এ "reading 'focus'"), ফোকাস চুপচাপ হারাত আর পরের স্ক্যান ঘরে পড়ত না; তাই নিজে খুঁজে নিই।
+         */
+        focusSearch() {
+            (this.$refs?.search || document.querySelector('input[x-ref="search"]'))?.focus();
         },
 
         get visible() {
@@ -2523,7 +2548,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
             this.term = '';
             this.cursor = 0;
-            this.$nextTick(() => this.$refs.search.focus());
+            this.$nextTick(() => this.focusSearch());
         },
 
         /*
@@ -4184,14 +4209,29 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 const form = btn?.form;
                 if (! form) return;
                 const askedAt = Date.now();
-                if (urls.alive && ! (await reachable(urls.alive, { ms: 2500 }))) {
+                /*
+                 * ⭐ দ্রুত পথ (লাইভ মাপ, ২২ ডিসেম্বর ২০২৬: পরিশোধ ২.৮ সে — alive ০.৩৮ + POST ১.০৬ + নতুন কাউন্টারের GET ০.৮৮ + ব্রাউজার ০.৩):
+                 *   বিল fetch-এ যায় ([[sendBill()]]), কাউন্টার এই পাতাতেই খালি হয় — alive-এর আগাম প্রশ্ন আর পাতা আবার আনা দুটোই বাদ।
+                 *   ⓘ নেট গেছে কিনা এখন পাঠানোটাই বলে: পৌঁছাল না = অফলাইন সারি, একই চাবিতে (আগে alive "আছে" বলার পরে নেট গেলে
+                 *   বিলটা ব্রাউজারের ভুলের পাতায় হারাত)। ⛔ তোলা খসড়া, বদল/পুরনো কেনা আর fetch-হীন ব্রাউজারে আগের পুরো পথ।
+                 */
+                const fast = this.fastAllowed();
+                if (! fast && urls.alive && ! (await reachable(urls.alive, { ms: 2500 }))) {
+                    this.keepOffline(form);
+
+                    return;
+                }
+                if (fast && navigator.onLine === false) {
                     this.keepOffline(form);
 
                     return;
                 }
                 // ⓘ সময় মাপা — পরিশোধ থেকে পরের কাউন্টার তৈরি পর্যন্ত ([[reportPayTiming()]]; মালিক, ২১ ডিসেম্বর ২০২৬: "১০–১৫ সেকেন্ড")
                 try { globalThis.sessionStorage?.setItem('pos.payAt', JSON.stringify({ at: askedAt, alive: Date.now() - askedAt })); } catch (e) { /* ⓘ জায়গা না থাকলে মাপা নয় */ }
+                // ⓘ জমার সব শ্রোতা আগের মতোই চলে (এক-জমা, সব-শাখার পাহারা, counter=1) — শেষে জানালার শ্রোতা fetch-এ পাঠায় ([[init()]])
+                this.fastNext = fast ? askedAt : 0;
                 form.requestSubmit(btn);
+                this.fastNext = 0;
             });
         },
 
@@ -4215,6 +4255,163 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             };
             if (document.readyState === 'complete') setTimeout(send, 0);
             else window.addEventListener('load', () => setTimeout(send, 0), { once: true });
+        },
+
+        /** দ্রুত পথ চলবে কি না — কেবল নতুন বিক্রি (তোলা খসড়া নয়, বদল/পুরনো কেনা নয়), আর ব্রাউজার fetch জানলে */
+        fastAllowed() {
+            if (typeof fetch !== 'function' || typeof FormData !== 'function' || this.mode !== 'sale') return false;
+            if ((resumed || []).length > 0) return false;
+            try {
+                if (new URL(window.location.href).searchParams.has('resume')) return false;
+            } catch (e) {
+                return false;
+            }
+
+            return true;
+        },
+
+        fastNext: 0,
+        lastBillNo: urls.lastNo || '',
+        saleNote: null,
+
+        get saleText() {
+            return this.saleNote ? this.saleNote.text : '';
+        },
+
+        get saleGift() {
+            return this.saleNote ? this.saleNote.gift : '';
+        },
+
+        /**
+         * ⭐ বিল fetch-এ — উত্তর বুঝে তিন পথ:
+         *   · সফল (JSON `ok`) — এই পাতাতেই নতুন বিল ([[afterFastSale()]])
+         *   · সার্ভার অন্য পাতায় পাঠাল (ভুল, সইয়ের অপেক্ষা, আগেই জমা …) — সেই পাতাটাই খোলা, আগের মতো; কার্ট ফেরে ([[saveCartBack]])
+         *   · পৌঁছাল না (নেট, ২৫ সেকেন্ডেও উত্তর নেই) — অফলাইন সারিতে, একই চাবিতে; সার্ভারে পৌঁছে থাকলে চাবিই দ্বিতীয়টা চেনে
+         *   · অন্য কিছু (৪১৯, ৫০০) — আগের পুরো পথে আবার জমা; একই চাবি, তাই বিল দুবার নয়
+         */
+        async sendBill(form, at) {
+            const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = setTimeout(() => ctl?.abort(), 25000);
+            let res;
+            try {
+                res = await fetch(form.getAttribute('action') || window.location.href, {
+                    method: 'POST', body: new FormData(form), credentials: 'same-origin', redirect: 'manual', signal: ctl?.signal,
+                    headers: { 'X-Counter-Fast': '1', Accept: 'text/html,application/json' },
+                });
+            } catch (e) {
+                this.unlockForm(form);
+                this.keepOffline(form);
+
+                return;
+            } finally {
+                clearTimeout(timer);
+            }
+            const sentMs = Date.now() - at;
+            if (res.type === 'opaqueredirect' || (res.status >= 300 && res.status < 400)) {
+                this.goTo(window.location.href);
+
+                return;
+            }
+            let data = null;
+            if (res.ok && (res.headers.get('content-type') || '').includes('json')) {
+                try { data = await res.json(); } catch (e) { data = null; }
+            }
+            if (! data || data.ok !== true) {
+                this.unlockForm(form);
+                this.submitOldWay(form);
+
+                return;
+            }
+            this.afterFastSale(form, data);
+            this.sendFastTiming(at, sentMs);
+        },
+
+        /** সার্ভারের পাঠানো পাতা খোলা — ভুলের লেখা আর ফেরা কার্ট সেখানে ([[restoreCart()]]) */
+        goTo(url) {
+            window.location.assign(url);
+        },
+
+        /** আগের পুরো পথে জমা — শ্রোতা ছাড়া (এক-জমার পাহারা আগেই দেখেছে); একই চাবি, তাই বিল দুবার নয় */
+        submitOldWay(form) {
+            HTMLFormElement.prototype.submit.call(form);
+        },
+
+        /** এক-জমার পাহারার ছাপ তোলা ([[one-submit.js]]) — পাতা থাকছে, পরের বিল জমা হবে */
+        unlockForm(form) {
+            delete form.dataset.submitted;
+            form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((b) => {
+                b.disabled = false;
+                b.removeAttribute('aria-busy');
+            });
+        },
+
+        /**
+         * ⭐ বিক্রি হলো — পাতা আবার না এনে নতুন বিল, ঠিক যেমন নতুন খোলা পাতায়: বিলের সব ঘর `pos()`-এর শুরুর মানে ([[freshBill()]]),
+         *   নতুন চাবি আর নতুন `_once`, F10/F12 এই বিলে, গ্রাহকের বাকি/পয়েন্ট নতুন, ছাপা এই পাতাতেই, ক্রেতার ডিসপ্লেতে "পরিশোধ",
+         *   ফেরত থাকলে বড় পর্দা, বেচা পণ্যের মজুদ নতুন করে।
+         */
+        afterFastSale(form, data) {
+            this.unlockForm(form);
+            freshKey(form);
+            const once = form.querySelector('input[name="_once"]');
+            if (once && data.once) once.value = String(data.once);
+            form.reset();
+            form.querySelectorAll('input[type="file"]').forEach((i) => { i.value = ''; });
+            this.done = null;
+            this.freshBill();
+            // ⛔ গ্রাহকের ঘরটা লুকানো (hidden) — `reset()` তাকে ফেরায় না (hidden-এ মান বসানো মানেই নতুন শুরুর মান); না ফেরালে পরের
+            //   ক্রেতার বিল আগের গ্রাহকের নামে যেত। নতুন পাতার মতোই হাঁটা গ্রাহক ([[pickWalkin()]])
+            this.setCustomer(this.walkinId || '', '');
+            document.querySelectorAll('[data-pos-flash]').forEach((el) => el.remove());
+
+            if (data.last) {
+                urls.lastPrint = String(data.last.print || '');
+                urls.lastShow = String(data.last.show || '');
+                this.lastBillNo = String(data.last.no || '');
+            }
+            if (data.customer && data.customer.id) {
+                const row = custList.find((c) => String(c.id) === String(data.customer.id));
+                if (row) ['points', 'due', 'last', 'type', 'code'].forEach((k) => { if (k in data.customer) row[k] = data.customer[k]; });
+            }
+            this.saleNote = { text: String(data.saved || ''), gift: String(data.gift_slip_url || '') };
+            this.$nextTick(() => this.syncCustomer());
+            if (data.print_url) printInFrame(String(data.print_url));
+
+            const paid = data.display_paid && typeof data.display_paid === 'object' ? data.display_paid : null;
+            if (paid) {
+                emitCart(paidState(paid), window, this.displayLast);
+                if (doneWithChange(paid)) {
+                    this.done = paid;
+                    setTimeout(() => document.getElementById('pos-done-new')?.focus(), 350);
+                }
+            }
+            if (this.done === null) this.$nextTick(() => this.$refs.search?.focus());
+            this.freshen();
+        },
+
+        /** বিলের সব ঘর শুরুর মানে — একই `pos()` থেকে; পাতার/শিফটের ঘর (পণ্যের তালিকা, ঘড়ি, নেট, অফলাইন সারি, টাইমার) যেমন ছিল */
+        freshBill() {
+            const start = pos(this.catalogue, walkinId, [], discountOn, methods, roundingOn, {
+                urls, texts, devices, emiPlans, custPhones, custLimits, custAddresses, cardTerminals, qrMethodIds, features, trade, shiftFrom,
+                startMode: 'sale', custList, custNew, cartBack: '', doctors, oldDelivery: {}, resumedCharge: '0',
+            });
+            for (const k of Object.keys(start)) {
+                if (KEEP_ACROSS_BILLS.has(k)) continue;
+                const d = Object.getOwnPropertyDescriptor(start, k);
+                if (! d || ! ('value' in d) || typeof d.value === 'function') continue;
+                this[k] = d.value;
+            }
+        },
+
+        /** দ্রুত পথের মাপ — একই খাতায় ([[PosController::timing()]]): ttfb = বিল যেতে-আসতে, dom = পাতা খালি হতে; redirect আর GET নেই */
+        sendFastTiming(at, sentMs) {
+            try { globalThis.sessionStorage?.removeItem('pos.payAt'); } catch (e) { /* ⓘ */ }
+            if (! urls.timing) return;
+            const r = (v) => Math.max(0, Math.round(Number(v) || 0));
+            this.$nextTick(() => {
+                const body = { total: r(Date.now() - at), alive: 0, ttfb: r(sentMs), download: 0, dom: r(Date.now() - at - sentMs), load: 0, redirect: 0 };
+                fetch(urls.timing, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': urls.csrf || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '' }, body: JSON.stringify(body) }).catch(() => {});
+            });
         },
 
         /** নেট নেই — বিলটা রাখা, নতুন চাবি, কাউন্টার খালি */
@@ -4513,7 +4710,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         /** F10 — এই শিফটে আমার শেষ পোস্ট হওয়া বিল আবার ছাপা (80mm); F12 — সেই বিলটা খোলা। দুটোই নতুন ট্যাবে, কাউন্টার থাকে। */
         printLast() {
-            // ⭐ এই পাতাতেই ছাপা, নতুন ট্যাব নয় (মালিক, ২১ ডিসেম্বর ২০২৬; [[print-frame.js]])
+            // ⭐ এই পাতাতেই ছাপা, নতুন ট্যাব নয় (মালিক, ২১ ডিসেম্বর ২০২৬; [[print-frame.js]]); দ্রুত পথে এই বিলের ঠিকানা ([[afterFastSale()]])
             if (urls.lastPrint) printInFrame(urls.lastPrint);
         },
 

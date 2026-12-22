@@ -11,6 +11,14 @@
         ['key' => 'rate', 'label' => __('restaurant::market.rate'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($r) => $money($r['rate'])],
         ['key' => 'cost', 'label' => __('restaurant::market.cost'), 'numeric' => true, 'width' => '8rem', 'total' => 'money', 'render' => fn ($r) => $money($r['cost'])],
     ];
+    /*
+     * ⛔ কেনা দাম আর খরচ কেবল `inventory.cost.view`-এ (পর্যালোচনা, ২২ ডিসেম্বর ২০২৬) — পাতাটা খোলে `restaurant.view`-এ, যা ওয়েটার আর
+     *   রান্নাঘরেরও আছে; অথচ পণ্যের কেনা দাম সারা সফটওয়্যারে ঐ চাবির পেছনে ([[Inventory module.php]] 'purchase_price')। চাবি না থাকলে কী আর কতটা কিনতে হবে দেখায়, দাম নয়।
+     */
+    $seesCost = (bool) auth()->user()?->can('inventory.cost.view');
+    if (! $seesCost) {
+        $columns = array_values(array_filter($columns, fn (array $c) => ! in_array($c['key'], ['rate', 'cost'], true)));
+    }
 @endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('restaurant::market.title') }}</x-slot:title>
@@ -39,8 +47,10 @@
             <x-ui.filter-layout :filters="['sections' => [], 'count' => 0, 'counted' => false]" form="market-form" :noun="__('restaurant::market.title')">
             <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
                 <x-ui.toolbar :title="__('restaurant::market.title')" :count="(string) count($list['rows'])" :columns="$columns" :search="false" :filter="false" />
-                <x-ui.table :rows="$list['rows']" :columns="$columns" :view-url="fn ($r) => route(...$r['product']->drillRoute())" :grand="['cost' => $list['total']]" />
-                <p class="p-3 text-end text-sm font-semibold tabular-nums" data-market-total>{{ __('restaurant::market.total') }}: {{ $money($list['total']) }}</p>
+                <x-ui.table :rows="$list['rows']" :columns="$columns" :view-url="fn ($r) => route(...$r['product']->drillRoute())" :grand="$seesCost ? ['cost' => $list['total']] : []" />
+                @if ($seesCost)
+                    <p class="p-3 text-end text-sm font-semibold tabular-nums" data-market-total>{{ __('restaurant::market.total') }}: {{ $money($list['total']) }}</p>
+                @endif
             </div>
             </x-ui.filter-layout>
         @endif

@@ -19,6 +19,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * ⭐ ওষুধের জেনেরিক নাম — Paracetamol, Omeprazole (মালিক, ১৮ ডিসেম্বর ২০২৬)। প্রস্তুতকারকের ছাঁচেই।
+ *
+ * @property string $code
+ * @property string $name_en
+ * @property string|null $name_bn
  */
 class Generic extends Model implements Drillable, MasterRecord
 {

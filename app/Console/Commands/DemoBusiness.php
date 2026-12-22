@@ -77,7 +77,7 @@ final class DemoBusiness extends Command
         Notification::fake();
         Http::preventStrayRequests();
         Http::fake();
-        Queue::fake();
+        $queue = Queue::fake();
 
         $opener = app()->bound(OpensADemoCompany::class) ? app(OpensADemoCompany::class) : app(ProvisionedDemoCompany::class);
 
@@ -105,7 +105,7 @@ final class DemoBusiness extends Command
             });
         });
 
-        $held = count(Queue::pushedJobs());
+        $held = count($queue->pushedJobs());
         if ($held > 0) {
             $run->note("{$held} kind(s) of queued job were held back (nothing leaves a demo run).");
         }

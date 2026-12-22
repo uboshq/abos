@@ -77,9 +77,11 @@ final class TradeMemberController extends Controller implements HasMiddleware
             // ⛔ একই শাখায় এক ফোন একজনেরই — লগইনে ফোনেই চেনা; প্রতিষ্ঠান বা অন্য গ্রাহকের নিজের ফোনও নয়
             // ⛔ SQL-এ শেষ 4 অঙ্ক, পুরো মিল PHP-তে — "01719-000111" ধরনে রাখা ফোনে শেষ 9 অঙ্কের LIKE মেলে না
             $same = fn ($row): bool => DuplicateGuard::normalisePhone($row->phone) === $needle;
-            $taken = TradeMember::query()->where('branch_id', $customer->branch_id)->where('phone', 'like', '%'.substr($needle, -4))
-                ->when($member !== null, fn ($q) => $q->whereKeyNot($member?->id))->get(['id', 'phone'])->contains($same)
-                || Customer::query()->where('branch_id', $customer->branch_id)->where('phone', 'like', '%'.substr($needle, -4))->get(['id', 'phone'])->contains($same);
+            // ⓘ মিলটা PHP-তে (ফোনের লেখার ধরন SQL-এ মেলে না), তাই সারিগুলো আগে আনা — কোয়েরিতে নেওয়া যায় না
+            $members = TradeMember::query()->where('branch_id', $customer->branch_id)->where('phone', 'like', '%'.substr($needle, -4))
+                ->when($member !== null, fn ($q) => $q->whereKeyNot($member?->id))->get(['id', 'phone']);
+            $customers = Customer::query()->where('branch_id', $customer->branch_id)->where('phone', 'like', '%'.substr($needle, -4))->get(['id', 'phone']);
+            $taken = $members->contains($same) || $customers->contains($same);
 
             if (strlen($needle) < 9 || $taken) {
                 throw ValidationException::withMessages(['phone' => __('commerce::trade.refuse.phone')]);

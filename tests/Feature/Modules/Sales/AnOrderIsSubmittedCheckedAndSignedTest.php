@@ -267,7 +267,8 @@ final class AnOrderIsSubmittedCheckedAndSignedTest extends TestCase
 
         $urls = $this->menuUrls();
         $this->assertContains($doList, $urls, 'প্রস্তুতিটাই ভুল — সুইচ বন্ধে DO-র ভাঁজ মেনুতে নেই।');
-        $this->assertContains($doTab, $urls);
+        // ⓘ অপেক্ষমাণ/আংশিক/ব্যাক/ইতিহাস এখন DO তালিকার ট্যাবে, মেনুর সারি নয় (মেনু ছাঁটাই নিয়ম ক, ২২ ডিসেম্বর ২০২৬)
+        $this->assertNotContains($doTab, $urls);
 
         $this->replaceDo(true);
 

@@ -125,6 +125,14 @@ final class DirectPurchaseOverview
             $o->money(__('purchase::overview_confirm.other_cost'), Money::format($other));
         }
 
+        // ⭐ আমদানির শুল্ক আর সিএন্ডএফ/খালাস — মালের খরচে, দেনা ২১১৯-এ; নিশ্চিত করার আগে চোখে পড়ুক (পর্যালোচনা, ২২ ডিসেম্বর ২০২৬)
+        foreach (['import_duty', 'clearing_cost'] as $field) {
+            $amount = $this->money($data[$field] ?? null);
+            if (bccomp($amount, '0', 4) > 0) {
+                $o->money(__('purchase::overview_confirm.'.$field), Money::format($amount));
+            }
+        }
+
         // ── কার সই লাগবে ─────────────────────────────────────────────
         if ($this->approvals->requires('purchase', 'bill', $totals['total'], class_basename(PurchaseBill::class))) {
             $o->note(__('purchase::overview_confirm.signature'), 'warn');
