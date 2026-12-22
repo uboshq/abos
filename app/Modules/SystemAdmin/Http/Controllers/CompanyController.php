@@ -6,7 +6,11 @@ namespace App\Modules\SystemAdmin\Http\Controllers;
 
 use App\Core\Engines\Image\ImageEngine;
 use App\Core\Engines\Image\SafeSvg;
+use App\Core\ListFilter\ListSort;
+use App\Core\Platform\Models\PlatformEvent;
 use App\Core\Platform\PlatformLimits;
+use App\Core\Platform\PlatformRole;
+use App\Core\Security\WholeDatabaseAccess;
 use App\Core\Services\CompanyProvisioner;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PermissionSyncer;
@@ -14,15 +18,18 @@ use App\Core\Services\SettingsService;
 use App\Core\Support\BarName;
 use App\Core\Support\CodeFromName;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\UploadLimit;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Company;
+use App\Models\User;
 use App\Modules\SystemAdmin\Services\BranchDesk;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -118,13 +125,17 @@ class CompanyController extends Controller implements HasMiddleware
                         ->orWhere('name_bn', 'like', $like));
                 })
                 // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
-                ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, ['name_az' => ['name_en', 'asc'], 'name_za' => ['name_en', 'desc'], 'code' => ['code', 'asc'], 'newest' => ['id', 'desc']]))
-                ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+                ->tap(fn ($q) => ListSort::apply($q, $request, ['name_az' => ['name_en', 'asc'], 'name_za' => ['name_en', 'desc'], 'code' => ['code', 'asc'], 'newest' => ['id', 'desc']]))
+                ->paginate(PerPage::of())->withQueryString(),
         ]);
     }
 
     public function create(Request $request): View
     {
+        if (PlatformRole::enabled() && PlatformRole::of($request->user()) === null) {
+            abort_if($this->opensOnItsPackage($request) === null, 403, __('platform.moved_to_platform'));
+        }
+
         return view('system_admin::company.form', [
             'menu' => $this->menu->forUser($request->user()),
             'company' => new Company,
@@ -134,7 +145,11 @@ class CompanyController extends Controller implements HasMiddleware
 
     public function store(Request $request, CompanyProvisioner $provisioner): RedirectResponse
     {
-        $this->mustOwnTheWholeSystem($request);
+        // ⭐ ভাড়ার ইনস্টলে গ্রাহক নিজের প্যাকেজে খোলেন ([[opensOnItsPackage()]]); বাকি সব ক্ষেত্রে আগের মতো — গোটা ব্যবস্থার মালিক
+        $customer = PlatformRole::enabled() && PlatformRole::of($request->user()) === null ? $this->opensOnItsPackage($request) : null;
+        if ($customer === null) {
+            $this->mustOwnTheWholeSystem($request);
+        }
 
         $data = $request->validate([
             /*
@@ -242,7 +257,7 @@ class CompanyController extends Controller implements HasMiddleware
          * নম্বর-সিরিজসহ, কিন্তু কোনো সদস্য বা সুপার অ্যাডমিন ছাড়া — আর [[WholeDatabaseAccess]] সব কোম্পানি গোনে বলে মালিক সাথে
          * সাথে কোম্পানি বানানো আর পুরো ব্যাকআপ হারাতেন, অ্যাপের ভেতর থেকে ফেরানোর পথ ছাড়া।
          */
-        $company = \Illuminate\Support\Facades\DB::transaction(fn () => tap($provisioner->create(
+        $company = DB::transaction(fn () => tap($provisioner->create(
             data: [
                 'code' => $companyCode,
                 'name_en' => $data['name_en'],
@@ -266,17 +281,17 @@ class CompanyController extends Controller implements HasMiddleware
                 'starts_on' => $data['year_starts_on'],
                 'ends_on' => $data['year_ends_on'],
             ],
-        /*
-         * যিনি বানালেন, তিনি ঢুকতে পারবেন।
-         *
-         * এটা না করলে নতুন কোম্পানিটা তালিকায় দেখা যেত কিন্তু সুইচারে
-         * আসত না — আর কেন আসছে না তার কোনো ব্যাখ্যাও পর্দায় থাকত না।
-         */
+            /*
+             * যিনি বানালেন, তিনি ঢুকতে পারবেন।
+             *
+             * এটা না করলে নতুন কোম্পানিটা তালিকায় দেখা যেত কিন্তু সুইচারে
+             * আসত না — আর কেন আসছে না তার কোনো ব্যাখ্যাও পর্দায় থাকত না।
+             */
         ), function (Company $created) use ($provisioner, $request, $logo, $from, $limits): void {
             $provisioner->grantAccess($created, $request->user());
 
             // ⓘ গ্রাহকের খোলা কোম্পানি তাঁর মূল কোম্পানির প্যাকেজে — প্ল্যাটফর্মের কর্মী খুললে নিজেই মূল (প্ল্যাটফর্ম আলাদা প্ল্যান দেয়)
-            if ($from !== null && $limits->applies($from) && \App\Core\Platform\PlatformRole::of($request->user()) === null) {
+            if ($from !== null && $limits->applies($from) && PlatformRole::of($request->user()) === null) {
                 $created->forceFill(['platform_parent_id' => $limits->root($from)->id])->save();
             }
 
@@ -287,6 +302,17 @@ class CompanyController extends Controller implements HasMiddleware
 
         if ($from !== null) {
             $limits->noticeIfNear($from);
+        }
+
+        if ($customer !== null) {
+            // ⓘ অডিট — কে, কোন প্যাকেজ থেকে, কোন কোম্পানি খুললেন (প্ল্যাটফর্মের খাতায়; কোম্পানির নিজের অডিট IsAudited আলাদা)
+            PlatformEvent::write($request->user(), (int) $limits->root($customer)->id, 'company_opened', 'companies', null,
+                $company->code.' #'.$company->id);
+
+            // ⓘ কোম্পানির তালিকা প্ল্যাটফর্মের পাতা (গ্রাহকের ৪০৩) — তাই নিজের প্রোফাইলে ফেরা
+            return redirect()
+                ->route('system_admin.company.profile')
+                ->with('saved', __('system_admin::message.company_created', ['name' => $company->name()]));
         }
 
         return redirect()
@@ -348,9 +374,39 @@ class CompanyController extends Controller implements HasMiddleware
      * ⓘ আগে company.manage-ই যথেষ্ট ছিল (শাখার মেনুও এই চাবিতে): খোলার মানুষ নতুন কোম্পানির super_admin হতেন, তারপর
      * বাকিগুলো বন্ধ করে "সব কোম্পানির মালিক" হয়ে পুরো ব্যাকআপ নামাতে পারতেন। ⭐ শাখার কাজ আগের চাবিতেই থাকে।
      */
+    /**
+     * ⭐ গ্রাহক নিজে কোম্পানি খোলেন, তাঁর প্যাকেজে গোনা — মালিক, ২০ ডিসেম্বর ২০২৬ (4fce8bae6); দরজা আটকে ছিল, CO-র হ্যাঁ ২৩ ডিসেম্বর।
+     *
+     * ⛔ শর্ত কড়া, সবগুলো একসাথে: প্ল্যাটফর্ম চালু · চলতি কোম্পানিতে সীমা খাটে ([[PlatformLimits::applies()]]) · মানুষটা **চলতি
+     *   কোম্পানির** super_admin। সীমা গোনা আর block/charge store-এই ([[PlatformLimits::assertRoom()]]), নতুন কোম্পানি একই মূল
+     *   কোম্পানির নিচে (`platform_parent_id` = [[PlatformLimits::root()]]) — অন্য গ্রাহকের প্যাকেজে কখনো নয়। বাকি সব ক্ষেত্রে
+     *   [[mustOwnTheWholeSystem()]] আগের মতো।
+     *
+     * @return Company|null যে কোম্পানির প্যাকেজে খোলা হবে; null = এই পথ নয়
+     */
+    private function opensOnItsPackage(Request $request): ?Company
+    {
+        $user = $request->user();
+        $from = CompanyContext::id() === null ? null : Company::query()->with('platformPlan')->find(CompanyContext::id());
+
+        if ($user === null || $from === null || ! app(PlatformLimits::class)->applies($from)) {
+            return null;
+        }
+
+        $isSuperAdminHere = DB::table('model_has_roles as mhr')
+            ->join('roles as r', 'r.id', '=', 'mhr.role_id')
+            ->where('mhr.model_type', User::class)
+            ->where('mhr.model_id', $user->id)
+            ->where('mhr.company_id', $from->id)
+            ->where('r.name', PermissionSyncer::SUPER_ADMIN_ROLE)
+            ->exists();
+
+        return $isSuperAdminHere ? $from : null;
+    }
+
     private function mustOwnTheWholeSystem(Request $request, int $status = 403): void
     {
-        abort_unless(app(\App\Core\Security\WholeDatabaseAccess::class)->allows($request->user()), $status, __('system_admin::message.only_owner_companies'));
+        abort_unless(app(WholeDatabaseAccess::class)->allows($request->user()), $status, __('system_admin::message.only_owner_companies'));
     }
 
     private function mustBeYourCompany(Request $request, Company $company): void
@@ -737,7 +793,7 @@ class CompanyController extends Controller implements HasMiddleware
     private function mayChangeCode(Request $request, Company $company): bool
     {
         // ⛔ ভাড়ার ইনস্টলে কোড প্ল্যাটফর্মের — ঠিকানা-বাঁধা (ABOS_HOST_COMPANIES=mgc…=MRG) কোড ধরেই চলে; কোম্পানির নিজের মানুষ বদলালে ঢোকাই বন্ধ হত
-        if (\App\Core\Platform\PlatformRole::enabled() && \App\Core\Platform\PlatformRole::of($request->user()) === null) {
+        if (PlatformRole::enabled() && PlatformRole::of($request->user()) === null) {
             return false;
         }
 
@@ -752,7 +808,7 @@ class CompanyController extends Controller implements HasMiddleware
          */
         $user = $request->user();
 
-        return $user !== null && \Illuminate\Support\Facades\DB::table('model_has_roles as mhr')
+        return $user !== null && DB::table('model_has_roles as mhr')
             ->join('roles as r', 'r.id', '=', 'mhr.role_id')
             ->where('mhr.model_type', $user->getMorphClass())
             ->where('mhr.model_id', $user->getKey())

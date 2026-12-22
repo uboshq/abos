@@ -13,6 +13,7 @@ use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\User;
+use App\Modules\Sales\Support\InvoiceDesigns;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -82,7 +83,7 @@ final class ATwentyFiveLineBillFitsOneSheetTest extends TestCase
      */
     public function test_every_invoice_with_statement_design_fits_twenty_five_lines_on_one_sheet(): void
     {
-        $designs = array_filter(\App\Modules\Sales\Support\InvoiceDesigns::ALL,
+        $designs = array_filter(InvoiceDesigns::ALL,
             fn (string $code) => $code === 'special_db' || str_starts_with($code, 'acct_'), ARRAY_FILTER_USE_KEY);
 
         $this->assertGreaterThanOrEqual(1, count($designs), 'খোঁজাটাই ভেঙেছে — বিবরণীর কোনো নকশা পাওয়া যায়নি।');
