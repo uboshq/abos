@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'new_booking' => 'নতুন বুকিং',
+    'salon_counter' => 'সেলুন কাউন্টার',
     'calendar' => 'ক্যালেন্ডার',
     'today' => 'আজকের দিন',
     'waitlist' => 'অপেক্ষার তালিকা',

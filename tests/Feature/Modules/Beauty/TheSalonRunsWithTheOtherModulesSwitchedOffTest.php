@@ -58,4 +58,14 @@ final class TheSalonRunsWithTheOtherModulesSwitchedOffTest extends TestCase
         $this->assertTrue(OtherModules::on('hr'));
         $this->get(route('beauty.professional.create'))->assertOk()->assertSee('name="employee_id"', false);
     }
+
+    /** ⭐ "সেলুন কাউন্টার" — এক কাউন্টারেরই দরজা, সেলুনের মেনুতে (মালিক, ২২ ডিসেম্বর ২০২৬) */
+    public function test_the_salon_menu_carries_the_salon_counter_row_to_the_one_counter(): void
+    {
+        $counter = route('sales.pos.index', ['counter' => 1]);
+
+        $this->get(route('beauty.calendar'))->assertOk()
+            ->assertSee(__('beauty::menu.salon_counter'))
+            ->assertSee($counter, false);
+    }
 }

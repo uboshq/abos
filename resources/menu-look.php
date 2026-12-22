@@ -810,6 +810,7 @@ return [
         // ⭐ বিউটি ও ওয়েলনেস (১৯ ডিসেম্বর ২০২৬) — এক মডিউলে কোনো আইকন দুবার নয়
         'beauty' => [
             'beauty::menu.new_booking' => ['orders', 'circle-plus'],
+            'beauty::menu.salon_counter' => ['orders', 'scan-barcode'],
             'beauty::menu.calendar' => ['orders', 'calendar-days'],
             'beauty::menu.today' => ['orders', 'calendar-clock'],
             'beauty::menu.waitlist' => ['orders', 'hourglass'],

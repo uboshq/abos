@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'new_booking' => 'New booking',
+    'salon_counter' => 'Salon counter',
     'calendar' => 'Calendar',
     'today' => 'Today at the salon',
     'waitlist' => 'Waitlist',
