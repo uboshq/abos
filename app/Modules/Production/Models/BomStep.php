@@ -40,4 +40,19 @@ class BomStep extends Model
     {
         return $this->belongsTo(WorkCenter::class, 'work_center_id')->withTrashed();
     }
+
+    /** ⓘ অডিটের সারি মাথার কাগজের কোম্পানির খাতায় — প্রসঙ্গের নয় ([[BomLine::auditCompanyId()]]-এর একই কারণ) */
+    public function auditCompanyId(): ?int
+    {
+        $id = $this->bom?->company_id;
+
+        return $id === null ? null : (int) $id;
+    }
+
+    public function auditBranchId(): ?int
+    {
+        $id = null;
+
+        return $id === null ? null : (int) $id;
+    }
 }
