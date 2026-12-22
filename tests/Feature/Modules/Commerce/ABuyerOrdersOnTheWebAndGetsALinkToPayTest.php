@@ -134,6 +134,9 @@ final class ABuyerOrdersOnTheWebAndGetsALinkToPayTest extends TestCase
         $this->get(route('commerce.storefront.show', $this->shop->public_id))->assertNotFound();
 
         $this->shop->update(['status' => StorefrontStatus::LIVE]);
+        // ⓘ the guest request above ran ResolveCompanyContext (no user → context cleared) and the draft door stopped before setting it
+        //    again; without this the switch below was written as a company-less row, while the door reads the shop company's own row
+        CompanyContext::set($this->company->id, $this->branch->id);
         app(SettingsService::class)->set('commerce.enabled', false);
         $this->get(route('commerce.storefront.show', $this->shop->public_id))->assertNotFound();
     }
