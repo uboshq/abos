@@ -210,6 +210,7 @@ return [
             'crm::campaign.campaigns' => ['crm', 'send-horizontal'],
             'crm::segment.segments' => ['crm', 'list-plus'],
             'crm::webform.forms' => ['crm', 'file-input'],
+            'crm::menu.all_reports' => ['reports', 'chart-column'],
             'crm::forecast.forecast' => ['reports', 'chart-spline'],
             'crm::duplicates.menu' => ['reports', 'git-merge'],
             'crm::quality.title' => ['reports', 'badge-check'],

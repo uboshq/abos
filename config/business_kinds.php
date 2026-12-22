@@ -84,7 +84,8 @@ return [
 
         'ecommerce' => ['family' => 'shop', 'modules' => ['commerce', 'crm', ...$shop], 'pos' => ['online_pickup'], 'seats' => 6,
             'roles' => ['Manager', 'Commerce Manager', 'Commerce Staff', 'Warehouse', 'Accountant', 'Delivery'],
-            'settings' => ['inventory.lots_always' => false]],
+            // ⓘ CRM-এর কার্ড থেকে লিড + বোতামে (মেনু ছাঁটাই, নিয়ম ক, ২২ ডিসেম্বর ২০২৬)
+            'settings' => ['inventory.lots_always' => false], 'plus' => ['crm_card']],
 
         // ⓘ the six beauty kinds of the owner's plan v3.0 - same modules as a salon; the demo opens one of each
         'barber' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 5, 'roles' => $beautyRoles, 'settings' => $beautySettings],
