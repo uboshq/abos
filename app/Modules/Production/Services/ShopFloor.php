@@ -7,7 +7,7 @@ namespace App\Modules\Production\Services;
 use App\Modules\Production\Models\ProductionFloorRun;
 use App\Modules\Production\Models\ProductionOrder;
 use App\Modules\Production\Models\WorkCenter;
-use Illuminate\Support\Collection;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
