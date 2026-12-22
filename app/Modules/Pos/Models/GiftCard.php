@@ -16,6 +16,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * ⭐ গিফট কার্ড / স্টোর ক্রেডিট — কার্ডের নম্বর, শুরুর টাকা আর বাকি ব্যালান্স (মালিক, ১৮ ডিসেম্বর ২০২৬; [[GiftCardService]])।
  * ⛔ ব্যালান্স কেবল [[GiftCardService]] বদলায়, তালা দিয়ে, প্রতিবার একটা [[GiftCardMove]] লিখে।
+ *
+ * @property string|null $buyer_name
+ * @property string|null $recipient_name
+ * @property string|null $recipient_mobile
+ * @property string|null $reason
  */
 class GiftCard extends Model implements \App\Core\Contracts\ShowsItselfForSigning
 {

@@ -19,6 +19,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * ⭐ ওষুধের থেরাপিউটিক শ্রেণি — অ্যান্টিবায়োটিক, ব্যথানাশক … (মালিক, ১৮ ডিসেম্বর ২০২৬)। প্রস্তুতকারকের ছাঁচেই।
+ *
+ * @property string $code
+ * @property string $name_en
+ * @property string|null $name_bn
  */
 class DrugClass extends Model implements Drillable, MasterRecord
 {

@@ -29,6 +29,16 @@ final class EveryVoucherWaitIsDecidedOnceTest extends TestCase
     private const KNOWN = [
     ];
 
+    /**
+     * ⓘ ধ্রুবকটা খালি হলে PHPStan তার ধরন array{} ধরে — পড়াটা এই ধরন-লেখা দরজা দিয়ে
+     *
+     * @return array<string, array{0: int, 1: string}>
+     */
+    private static function known(): array
+    {
+        return self::KNOWN;
+    }
+
     /** উত্তরের নিজের ঘর */
     private const THE_ANSWER = 'app/Modules/Accounts/Services/VoucherApproval.php';
 
@@ -36,15 +46,15 @@ final class EveryVoucherWaitIsDecidedOnceTest extends TestCase
     {
         $found = $this->found();
         // ⓘ সব সারানো হলে নিচের দুই লুপ কিছুই দাবি করে না (risky) — তাই সোজা কথায়: তালিকার বাইরে কেউ নিজে গোনে না
-        $this->assertSame([], array_diff_key(array_filter($found), self::KNOWN), '⛔ ভাউচারের অপেক্ষা নিজে গোনা নতুন জায়গা: '.implode(', ', array_keys(array_diff_key(array_filter($found), self::KNOWN))));
+        $this->assertSame([], array_diff_key(array_filter($found), self::known()), '⛔ ভাউচারের অপেক্ষা নিজে গোনা নতুন জায়গা: '.implode(', ', array_keys(array_diff_key(array_filter($found), self::known()))));
 
         foreach ($found as $path => $hits) {
-            $known = self::KNOWN[$path][0] ?? 0;
+            $known = self::known()[$path][0] ?? 0;
             $this->assertLessThanOrEqual($known, $hits,
                 "⛔ {$path}: ভাউচারের অপেক্ষা নিজে গুনছে ({$hits} জায়গা, তালিকায় {$known}) — বাসি অনুরোধও \"অপেক্ষা\" হবে; VoucherApproval::waitingIds() বা signingOf() ডাকুন");
         }
 
-        foreach (self::KNOWN as $path => [$known, $why]) {
+        foreach (self::known() as $path => [$known, $why]) {
             $this->assertSame($known, $found[$path] ?? 0,
                 "⛔ {$path}: KNOWN বলছে {$known} জায়গা, আছে ".($found[$path] ?? 0)." — সারানো হলে তালিকা থেকেও সরাও ({$why})");
         }

@@ -49,7 +49,8 @@ final class OnlineOrders
 
     /**
      * @param  array{customer_id: int, fulfilment: string, channel?: string, ship_name?: ?string, ship_phone?: ?string,
-     *               ship_address?: ?string, ship_area?: ?string, pickup_branch_id?: ?int, note?: ?string, pay_mode?: string}  $data
+     *               ship_address?: ?string, ship_area?: ?string, pickup_branch_id?: ?int, note?: ?string, pay_mode?: string,
+     *               line_notes?: array<int, string>}  $data
      * @param  list<array{product_id: int, qty: string}>  $lines
      */
     public function place(Storefront $shop, array $data, array $lines): OnlineOrder
