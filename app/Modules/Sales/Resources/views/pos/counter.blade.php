@@ -76,6 +76,8 @@
                    },
          })"
          @keydown.window.escape="escape()"
+         @keydown.window.ctrl.delete.prevent="clearAll()"
+         @keydown.window="clearKey($event)"
          @keydown.window.f1.prevent="helping = !helping"
          @keydown.window.f2.prevent="openPop()"
          @change="customerChanged($event)"
@@ -405,8 +407,8 @@
                         <small class="pos-voidn" x-show="voided.length > 0" x-cloak x-text="@js(__('sales::counter.bill_voided', ['n' => '__N__'])).replace('__N__', voided.length)"></small>
                     </h2>
                     {{-- ⓘ শিফট কখন থেকে — ওপরের দ্বিতীয় সারিতে আছে; বিলের মাথায় দুবার নয় (নমুনা v2 s1) --}}
-                    <button type="button" class="pos-x" @click="escape()" x-show="lines.length > 0" x-cloak>
-                        <x-ui.icon name="x" :size="16" /> {{ __('sales::counter.cancel_bill') }} · Esc
+                    <button type="button" class="pos-x" @click="clearAll()" x-show="lines.length > 0" x-cloak>
+                        <x-ui.icon name="x" :size="16" /> {{ __('sales::counter.cancel_bill') }} · Ctrl+Del
                     </button>
                 </div>
 
@@ -697,6 +699,19 @@
             $soon = __('sales::counter.k_soon');
         @endphp
         {{-- ⭐ গিফট কার্ড বেচার ছোট জানালা — মূল্য লিখলে কার্টে সারি ([[pos.js]] addGiftCardLine); কার্ড খোলে বিল নিশ্চিত হলে --}}
+        {{-- ⭐ বিল মোছার প্রশ্ন — পাতার নিজের জানালা; "রাখুন" আগে বাছা, "মুছুন" কেবল চাপে বা Y-এ, Enter-এ নয় (মালিক, ২২ ডিসেম্বর ২০২৬) --}}
+        <div x-show="clearAsking" x-cloak role="alertdialog" aria-modal="true" aria-labelledby="pos-clear-q" data-pos-clear-ask
+             class="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
+            <div class="w-full max-w-sm rounded-(--radius-card) bg-(--color-surface-card) p-5 shadow-lg">
+                <p id="pos-clear-q" class="text-base font-semibold">{{ __('sales::counter.cancel_confirm') }}</p>
+                <p class="mt-1 text-sm text-(--color-ink-muted)">{{ __('sales::counter.clear_hint') }}</p>
+                <div class="mt-4 flex justify-end gap-2">
+                    <x-ui.button type="button" tone="secondary" @click="clearAsking = false" x-effect="clearAsking && $nextTick(() => $el.focus())" data-pos-clear-keep>{{ __('sales::counter.clear_keep') }} <kbd>N</kbd></x-ui.button>
+                    <x-ui.button type="button" tone="danger" @click="confirmClear()" data-pos-clear-yes>{{ __('sales::counter.clear_yes') }} <kbd>Y</kbd></x-ui.button>
+                </div>
+            </div>
+        </div>
+
         <div x-show="cardSell" x-cloak role="dialog" aria-modal="true" aria-labelledby="pos-card-sell-title" data-pos-card-dialog
              class="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" @keydown.escape="closeCardSell()">
             <div class="w-full max-w-sm space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

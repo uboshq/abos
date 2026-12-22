@@ -459,3 +459,30 @@ describe('the bank deposit panel opens and Esc closes it without touching the bi
         expect(c.lines.length).toBe(lines)
     })
 })
+
+// ⭐ Esc কখনো বিল মোছে না; মোছা Ctrl+Del-এ, আর প্রশ্নের "হ্যাঁ" Enter-এ নয় (মালিক, ২২ ডিসেম্বর ২০২৬)
+describe('Esc never clears the bill and Enter never says yes', () => {
+    it('keeps the lines on any number of Esc and clears only on Y', () => {
+        const c = Object.assign(counter(), { $nextTick: () => {}, $refs: {} })
+        const lines = c.lines.length
+        expect(lines).toBeGreaterThan(0)
+        c.escape()
+        c.escape()
+        c.escape()
+        expect(c.lines.length).toBe(lines)
+        expect(c.clearAsking).toBe(false)
+
+        c.clearAll()
+        expect(c.clearAsking).toBe(true)
+        const enter = { key: 'Enter', preventDefault: () => {} }
+        c.clearKey(enter)
+        expect(c.lines.length).toBe(lines)
+        c.escape()
+        expect(c.clearAsking).toBe(false)
+        expect(c.lines.length).toBe(lines)
+
+        c.clearAll()
+        c.clearKey({ key: 'y', preventDefault: () => {} })
+        expect(c.lines.length).toBe(0)
+    })
+})

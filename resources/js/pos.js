@@ -4323,8 +4323,16 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.clearGift();
         },
 
-        /** Esc — আগে খোঁজার লেখা, তারপর খোলা প্যানেল, শেষে (জিজ্ঞেস করে) পুরো বিল */
+        /**
+         * Esc — কেবল পিছিয়ে আসা: খোঁজার লেখা, খোলা প্যানেল, পপআপ। ⛔ বিল কখনো মোছে না (মালিক, ২২ ডিসেম্বর ২০২৬: আন্তর্জাতিক POS-এর
+         *   মতো — মানুষ দুবার Esc চাপেন, আর আগে শেষ Esc-এর প্রশ্নের "হ্যাঁ" ছিল Enter-এ, তাই বিল মুছে যেত)। বিল মোছা Ctrl+Del-এ ([[clearAll()]])।
+         */
         escape() {
+            if (this.clearAsking) {
+                this.clearAsking = false;
+
+                return;
+            }
             if (this.done !== null) {
                 this.closeDone();
 
@@ -4380,17 +4388,39 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
             if (this.popOpen) {
                 this.closePop();
-
-                return;
             }
-
-            this.clearAll();
         },
 
-        /** ⭐ "সব মুছুন" — বারকোডের ডানের বোতাম আর Esc একই কাজ: জিজ্ঞেস করে পুরো বিল খালি (মালিক, ১৮ ডিসেম্বর ২০২৬) */
+        /** ⓘ বিল মোছার প্রশ্ন খোলা — পাতার নিজের ছোট জানালা; Enter-এ "হ্যাঁ" নয় (ব্রাউজারের confirm-এ OK থাকত Enter-এ) */
+        clearAsking: false,
+
+        /** ⭐ "সব মুছুন" — বারকোডের ডানের বোতাম আর Ctrl+Del: জিজ্ঞেস করে পুরো বিল খালি; উত্তর মাউসে বা Y/N-এ */
         clearAll() {
-            if (this.lines.length > 0 && window.confirm(texts.cancelBill || '?')) {
-                this.resetBill();
+            if (this.lines.length > 0) {
+                this.clearAsking = true;
+            }
+        },
+
+        /** ⓘ "হ্যাঁ, মুছুন" — জানালার বোতাম বা Y */
+        confirmClear() {
+            this.clearAsking = false;
+            this.resetBill();
+        },
+
+        /** ⓘ বিল মোছার জানালা খোলা থাকলে Y = মুছুন, N = রাখুন; Enter কিছুই করে না */
+        clearKey(event) {
+            if (!this.clearAsking) {
+                return;
+            }
+            const k = String(event.key || '').toLowerCase();
+            if (k === 'y') {
+                event.preventDefault();
+                this.confirmClear();
+            } else if (k === 'n') {
+                event.preventDefault();
+                this.clearAsking = false;
+            } else if (k === 'enter') {
+                event.preventDefault();
             }
         },
 

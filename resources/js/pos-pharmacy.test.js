@@ -93,10 +93,8 @@ describe('clear all on a pharmacy bill', () => {
         c.rxDoctor = 'Dr. Rahman'
         c.rxPhoto = true
         c.rxPhotoName = 'rx.jpg'
-        const confirm = window.confirm
-        window.confirm = () => true
         c.clearAll()
-        window.confirm = confirm
+        c.confirmClear()
         expect([c.lines.length, c.rxDoctor, c.rxPhoto, c.rxPhotoName, c.$root.querySelector('input[name="rx[patient]"]').value]).toEqual([0, '', false, '', ''])
     })
 })
