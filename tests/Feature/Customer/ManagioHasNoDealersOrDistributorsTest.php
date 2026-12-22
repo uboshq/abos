@@ -39,7 +39,9 @@ final class ManagioHasNoDealersOrDistributorsTest extends TestCase
             $this->assertTrue(PartyType::query()->shownHere()->where('code', $code)->exists(), "⛔ {$code} not offered in ABOS");
         }
 
-        config(['abos.edition' => 'managio']);
+        // ⓘ এডিশন নয়, কোম্পানির ব্যবসার পরিবার (মালিক, ২২ ডিসেম্বর ২০২৬: এক সফটওয়্যার; e75fe8221) — দোকান হলে চ্যানেলের ধরন নেই
+        \Illuminate\Support\Facades\DB::table('companies')->where('id', $company->id)->update(['business_type' => 'grocery', 'business_kinds' => null]);
+        app()->forgetInstance('party-kinds.shop.'.$company->id);
         PartyKinds::forget();
         $this->assertCount(7, PartyKinds::channelCodes());
         foreach (PartyKinds::channelCodes() as $code) {

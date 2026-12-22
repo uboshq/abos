@@ -30,7 +30,8 @@ return [
     'direct_drafts' => 'Draft List',
     'returns' => 'Sales Returns',
     // ⓘ মেনু ছাঁটাই, নিয়ম ক (২২ ডিসেম্বর ২০২৬): সব বিক্রয়ের রিপোর্ট এক সারিতে — রিপোর্ট সেন্টার খোলে
-    'all_reports' => 'Reports',
+    // ⓘ "সব" — রিপোর্ট সেন্টারে যায়; শুধু "রিপোর্ট" নির্বাহী মেনুর সারির সাথে এক নাম হত (OneNameInTwoMenusAndNobodyKnowsWhichDoorTest)
+    'all_reports' => 'All reports',
     'lot_trace' => 'Trace a lot (recall)',
     'shift' => 'Counter shift',
     'print_queue' => 'Papers not printed',

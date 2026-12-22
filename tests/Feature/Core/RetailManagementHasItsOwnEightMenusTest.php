@@ -41,7 +41,8 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
         'store_stock' => 'inventory.count.index',
         'shift' => 'sales.shift.index',
         'loyalty' => 'promotion.loyalty.index',
-        'pricing' => 'sales.price_change.create',
+        // ⓘ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬, 97180a59e): "দাম বদল" এখন + বোতামে — ভাগের প্রথম সারি লেবেল
+        'pricing' => 'inventory.label.index',
         'omnichannel' => 'commerce.order.pickup',
         'compliance' => 'pos.mushak_63',
         'control' => 'pos.void_audit',
@@ -59,9 +60,10 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
         'store_stock' => ['inventory.count.index', 'inventory.transfer.index', 'pos.reorder'],
         // ⓘ কার্ড/বিকাশের টাকা মেলানো (CO, ২১ ডিসেম্বর ২০২৬; [[CardSettle]])
         'shift' => ['sales.shift.index', 'pos.cash_in_out', 'pos.card_settle'],
-        'loyalty' => ['promotion.loyalty.index', 'promotion.index', 'promotion.coupon.index', 'pos.gift_cards', 'promotion.report.show', 'pos.memberships', 'promotion.gift.index', 'pos.stamp_cards', 'pos.cashback', 'pos.referrals', 'pos.birthday_rewards', 'pos.bundles', 'pos.happy_hours', 'pos.special_discounts', 'pos.feedback'],
-        'pricing' => ['sales.price_change.create', 'inventory.label.index', 'pos.markdowns'],
-        'omnichannel' => ['commerce.order.pickup', 'commerce.order.delivery', 'commerce.order.index', 'commerce.aisle.create'],
+        'loyalty' => ['promotion.loyalty.index', 'promotion.index', 'promotion.coupon.index', 'promotion.report.show', 'pos.memberships', 'promotion.gift.index', 'pos.stamp_cards', 'pos.cashback', 'pos.referrals', 'pos.birthday_rewards', 'pos.bundles', 'pos.happy_hours', 'pos.special_discounts', 'pos.feedback'],
+        // ⓘ 97180a59e: গিফট কার্ডের দ্বিতীয় সারি (পুরস্কারের ভাগে) গেছে, "বিক্রি"-র সারি থাকে; দাম বদল আর অন্য শাখার মাল দেখে বিক্রি + বোতামে
+        'pricing' => ['inventory.label.index', 'pos.markdowns'],
+        'omnichannel' => ['commerce.order.pickup', 'commerce.order.delivery', 'commerce.order.index'],
         'compliance' => ['pos.mushak_63', 'pos.efd_link', 'pos.tax_free'],
         'control' => ['pos.void_audit', 'pos.manager_override', 'pos.cash_variance', 'pos.loss_prevention'],
         'staff' => ['pos.cashiers', 'sales.commission.index', 'sales.target.index'],
@@ -178,8 +180,8 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
             'promotion.loyalty.index',
             'promotion.index',
             'promotion.coupon.index',
-            // ⓘ "আরও পুরস্কার" বন্ধে গিফট কার্ড আর অফারের রিপোর্ট পুরস্কারের ভাগে (Managio ছাঁটা, মালিক ২০ ডিসেম্বর ২০২৬; shown_when)
-            'pos.gift_cards',
+            // ⓘ "আরও পুরস্কার" বন্ধে অফারের রিপোর্ট পুরস্কারের ভাগে (Managio ছাঁটা, মালিক ২০ ডিসেম্বর ২০২৬; shown_when);
+            //   গিফট কার্ডের এই দ্বিতীয় সারি মেনু ছাঁটাই নিয়ম ক-তে গেছে (মালিক, ২২ ডিসেম্বর ২০২৬, 97180a59e) — "বিক্রি"-র সারি থাকে
             'promotion.report.show',
             'pos.memberships',
             'promotion.gift.index',
@@ -191,13 +193,12 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
             'pos.happy_hours',
             'pos.special_discounts',
             'pos.feedback',
-            'sales.price_change.create',
+            // ⓘ দাম বদল আর অন্য শাখার মাল দেখে বিক্রি এখন + বোতামে (97180a59e)
             'inventory.label.index',
             'pos.markdowns',
             'commerce.order.pickup',
             'commerce.order.delivery',
             'commerce.order.index',
-            'commerce.aisle.create',
             'pos.mushak_63',
             'pos.efd_link',
             'pos.tax_free',

@@ -4,8 +4,6 @@
 --}}
 @php
     $steps = \App\Modules\Crm\Models\Onboarding::STEPS;
-    $live = $rows->filter(fn ($r) => $r->isLive())->count();
-    $red = $rows->filter(fn ($r) => ! $r->isLive() && $r->daysInStep() >= $stuck)->count();
 @endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::onboarding.title') }}</x-slot:title>
@@ -18,7 +16,7 @@
             <p class="rounded-(--radius-card) border border-(--color-success) bg-(--color-surface-card) p-3 text-sm font-semibold text-(--color-success)" role="status">{{ session('status') }}</p>
         @endif
 
-        <p class="text-sm" data-onboarding-sums>{{ __('crm::onboarding.sums', ['all' => $rows->count(), 'live' => $live, 'red' => $red]) }}</p>
+        <p class="text-sm" data-onboarding-sums>{{ __('crm::onboarding.sums', $sums) }}</p>
 
         @if ($rows->isEmpty())
             <p class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm text-(--color-ink-muted)">{{ __('crm::onboarding.none') }}</p>
@@ -63,5 +61,6 @@
                 </article>
             @endforeach
         </div>
+        <x-ui.pager :rows="$rows" />
     </div>
 </x-layouts.app>

@@ -198,7 +198,9 @@ class ControlPanelTest extends TestCase
          * নিজের কোনো কাগজ নেই — সে চালান আর বিল বানায়, যেগুলোর নিজের
          * পর্দা আলাদা।
          */
-        $this->assertContains('sales.direct.create', $names());
+        // ⓘ "নতুন সরাসরি বিক্রয়" সারি এখন + বোতামে (Sales মেনু ছাঁটাই, মালিক ২২ ডিসেম্বর ২০২৬, 21992bb33) — একই সুইচের
+        //   খসড়ার সারিটা মেনুতে থাকে, সেটাই দেখা
+        $this->assertContains('sales.direct.drafts', $names());
 
         $this->put(route('system_admin.control-panel.update'), [
             'scope' => ['sales.screen_direct'],
@@ -207,7 +209,7 @@ class ControlPanelTest extends TestCase
 
         app(SettingsService::class)->flush();
 
-        $this->assertNotContains('sales.direct.create', $names());
+        $this->assertNotContains('sales.direct.drafts', $names());
     }
 
     /**

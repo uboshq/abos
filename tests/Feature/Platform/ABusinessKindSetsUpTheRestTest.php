@@ -49,7 +49,7 @@ final class ABusinessKindSetsUpTheRestTest extends TestCase
     public function test_the_list_is_whole(): void
     {
         $this->assertSame(['grocery', 'electronics', 'mobile', 'gadget_shop', 'service_centre', 'pharmacy', 'cosmetics', 'restaurant',
-            'salon', 'wholesale', 'distributor', 'ecommerce', 'barber', 'beauty_parlour', 'spa', 'nail_studio', 'beauty_clinic', 'beauty_chain', 'full'],
+            'salon', 'wholesale', 'distributor', 'factory', 'ecommerce', 'barber', 'beauty_parlour', 'spa', 'nail_studio', 'beauty_clinic', 'beauty_chain', 'full'],
             BusinessKinds::offered());
         // ⓘ each kind brings its own module (CO, 20 Dec 2026)
         foreach (['salon' => 'beauty', 'barber' => 'beauty', 'restaurant' => 'restaurant', 'ecommerce' => 'commerce', 'service_centre' => 'service'] as $kind => $code) {

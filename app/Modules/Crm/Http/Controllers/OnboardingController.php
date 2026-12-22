@@ -29,12 +29,27 @@ final class OnboardingController implements HasMiddleware
     public function index(Request $request): View
     {
         $rows = Onboarding::query()->with('visit:id,public_id,document_no,phone,whatsapp,offered_price')
-            ->orderByRaw('CASE WHEN step >= ? THEN 1 ELSE 0 END', [Onboarding::LAST])->orderBy('agreed_at')->limit(300)->get();
+            ->orderByRaw('CASE WHEN step >= ? THEN 1 ELSE 0 END', [Onboarding::LAST])->orderBy('agreed_at')->paginate(50)->withQueryString();
+        $stuck = $this->onboardings->stuckDays();
+
+        // ⓘ উপরের যোগফল গোটা সারির — পাতার নয় (তালিকা এখন পাতায় ভাগ; TheListThatGrowsForeverAndThePageThatNeverEndsTest)।
+        //   "লাল" = চালু নয় আর এখনকার ধাপের তারিখ থেকে আজ stuck দিন বা বেশি ([[Onboarding::daysInStep()]]-এর একই নিয়ম)
+        $since = 'COALESCE(CASE LEAST(GREATEST(step, 1), '.Onboarding::LAST.')';
+        foreach (Onboarding::STEPS as $step => $column) {
+            $since .= " WHEN {$step} THEN {$column}";
+        }
+        $since .= ' END, agreed_at)';
+        $live = fn ($q) => $q->where('step', '>=', Onboarding::LAST)->whereNotNull('live_at');
 
         return view('crm::onboarding.index', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $rows,
-            'stuck' => $this->onboardings->stuckDays(),
+            'stuck' => $stuck,
+            'sums' => [
+                'all' => Onboarding::query()->count(),
+                'live' => Onboarding::query()->where($live)->count(),
+                'red' => Onboarding::query()->whereNot($live)->whereRaw("DATE({$since}) <= ?", [now()->startOfDay()->subDays($stuck)->toDateString()])->count(),
+            ],
         ]);
     }
 
