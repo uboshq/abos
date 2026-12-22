@@ -37,7 +37,7 @@ class Bom extends Model
         return ['yield_qty' => 'decimal:4', 'is_active' => 'boolean', 'backflush' => 'boolean', 'version' => 'integer'];
     }
 
-    /** @return BelongsTo<\App\Modules\Inventory\Models\Product, $this> */
+    /** @return BelongsTo<Product, $this> */
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
