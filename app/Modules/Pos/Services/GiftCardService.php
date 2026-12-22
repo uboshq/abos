@@ -31,12 +31,12 @@ final class GiftCardService
     public function __construct(private readonly VoucherService $vouchers) {}
 
     /** গিফট কার্ড বেচা — ক্রেতা টাকা দিলেন, কার্ড পেলেন */
-    public function sell(string $amount, int $moneyAccountId, ?Customer $customer, ?string $expiresOn, ?string $note): GiftCard
+    public function sell(string $amount, int $moneyAccountId, ?Customer $customer, ?string $expiresOn, ?string $note, ?string $reference = null): GiftCard
     {
         $amount = $this->amount($amount);
         $liability = StandardChart::accountFor(StandardChart::GIFT_CARD_LIABILITY);
 
-        return DB::transaction(function () use ($amount, $moneyAccountId, $customer, $expiresOn, $note, $liability): GiftCard {
+        return DB::transaction(function () use ($amount, $moneyAccountId, $customer, $expiresOn, $note, $liability, $reference): GiftCard {
             $card = $this->open(GiftCard::GIFT, $amount, $customer, $expiresOn, $note);
 
             $voucher = $this->vouchers->post($this->vouchers->create([
@@ -44,6 +44,8 @@ final class GiftCardService
                 'trx_date' => now()->toDateString(),
                 'branch_id' => $card->branch_id,
                 'instrument' => $this->instrumentFor($moneyAccountId),
+                // ⓘ a bank/MFS account needs its transaction number (VoucherService's bank reference rule); cash leaves it empty
+                'instrument_no' => filled($reference) ? trim((string) $reference) : null,
                 'narration' => __('pos::gift.narration_sell', ['code' => $card->code]),
                 'origin' => Voucher::ORIGIN_COUNTER,
             ], $this->vouchers->twoLineEntry(
@@ -502,7 +504,7 @@ final class GiftCardService
      * @param  array<string, mixed>  $who
      * @return array{batch: string, cards: list<array{code: string, pin: string}>}
      */
-    public function bulk(int $count, string $amount, int $moneyAccountId, ?string $expiresOn, array $who): array
+    public function bulk(int $count, string $amount, int $moneyAccountId, ?string $expiresOn, array $who, ?string $reference = null): array
     {
         if ($count < 2 || $count > self::BULK_MAX) {
             throw ValidationException::withMessages(['count' => __('pos::gift.bulk_count', ['max' => self::BULK_MAX])]);
@@ -511,13 +513,15 @@ final class GiftCardService
         $total = bcmul($amount, (string) $count, 4);
         $liability = StandardChart::accountFor(StandardChart::GIFT_CARD_LIABILITY);
 
-        return DB::transaction(function () use ($count, $amount, $total, $moneyAccountId, $expiresOn, $who, $liability): array {
+        return DB::transaction(function () use ($count, $amount, $total, $moneyAccountId, $expiresOn, $who, $liability, $reference): array {
             $batch = 'GB-'.now()->format('ymd').'-'.strtoupper(\Illuminate\Support\Str::random(5));
             $voucher = $this->vouchers->post($this->vouchers->create([
                 'type' => Voucher::RECEIPT,
                 'trx_date' => now()->toDateString(),
                 'branch_id' => CompanyContext::branchId(),
                 'instrument' => $this->instrumentFor($moneyAccountId),
+                // ⓘ a bank/MFS account needs its transaction number (VoucherService's bank reference rule); cash leaves it empty
+                'instrument_no' => filled($reference) ? trim((string) $reference) : null,
                 'narration' => __('pos::gift.narration_bulk', ['batch' => $batch, 'count' => $count]),
                 'origin' => Voucher::ORIGIN_COUNTER,
             ], $this->vouchers->twoLineEntry(
@@ -625,11 +629,11 @@ final class GiftCardService
      * ⭐ কার্ডে আবার টাকা ভরা — কেবল গিফট কার্ড, চালু বা শূন্য, মেয়াদের ভেতরে।
      *   খাতা: ডেবিট টাকার খাত / ক্রেডিট ২১৫১ ([[sell()]]-এর একই পথ)।
      */
-    public function reload(GiftCard $card, string $amount, int $moneyAccountId): GiftCard
+    public function reload(GiftCard $card, string $amount, int $moneyAccountId, ?string $reference = null): GiftCard
     {
         $amount = $this->amount($amount);
 
-        return DB::transaction(function () use ($card, $amount, $moneyAccountId): GiftCard {
+        return DB::transaction(function () use ($card, $amount, $moneyAccountId, $reference): GiftCard {
             $card = GiftCard::query()->whereKey($card->id)->lockForUpdate()->firstOrFail();
             if ($card->kind !== GiftCard::GIFT || ! in_array($card->status, [GiftCard::ACTIVE, GiftCard::USED], true) || $card->isExpired()) {
                 throw ValidationException::withMessages(['amount' => __('pos::gift.cant_reload')]);
@@ -639,6 +643,8 @@ final class GiftCardService
                 'trx_date' => now()->toDateString(),
                 'branch_id' => $card->branch_id,
                 'instrument' => $this->instrumentFor($moneyAccountId),
+                // ⓘ a bank/MFS account needs its transaction number (VoucherService's bank reference rule); cash leaves it empty
+                'instrument_no' => filled($reference) ? trim((string) $reference) : null,
                 'narration' => __('pos::gift.narration_reload', ['code' => $card->code]),
                 'origin' => Voucher::ORIGIN_COUNTER,
             ], $this->vouchers->twoLineEntry(
@@ -695,14 +701,14 @@ final class GiftCardService
      * ⭐ কার্ড বন্ধ — বাকি টাকা ফেরত: গিফট কার্ডে টাকার খাত থেকে (ডেবিট ২১৫১ / ক্রেডিট নগদ/ব্যাংক), স্টোর ক্রেডিটে ক্রেতার
      *   অগ্রিমে (ডেবিট ২১৫১ / ক্রেডিট ক্রেতার পাওনা)। ⛔ বন্ধ কার্ড আর খোলে না।
      */
-    public function close(GiftCard $card, ?int $moneyAccountId, string $reason): GiftCard
+    public function close(GiftCard $card, ?int $moneyAccountId, string $reason, ?string $reference = null): GiftCard
     {
         $reason = trim($reason);
         if ($reason === '') {
             throw ValidationException::withMessages(['reason' => __('pos::gift.reason_needed')]);
         }
 
-        return DB::transaction(function () use ($card, $moneyAccountId, $reason): GiftCard {
+        return DB::transaction(function () use ($card, $moneyAccountId, $reason, $reference): GiftCard {
             $card = GiftCard::query()->whereKey($card->id)->lockForUpdate()->firstOrFail();
             if (in_array($card->status, [GiftCard::CLOSED, GiftCard::VOID, GiftCard::PENDING], true)) {
                 throw ValidationException::withMessages(['reason' => __('pos::gift.cant_close')]);
@@ -721,6 +727,7 @@ final class GiftCardService
                         'trx_date' => now()->toDateString(),
                         'branch_id' => $card->branch_id,
                         'instrument' => $this->instrumentFor($moneyAccountId),
+                        'instrument_no' => filled($reference) ? trim((string) $reference) : null,
                         'narration' => __('pos::gift.narration_close', ['code' => $card->code]),
                         'origin' => Voucher::ORIGIN_COUNTER,
                     ], $this->vouchers->twoLineEntry(

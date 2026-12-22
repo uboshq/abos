@@ -63,6 +63,10 @@ final class OpensTheShopDoor
         abort_unless(RefuseSwitchedOffScreens::companyIsOpen((int) $shop->company_id), 404);
 
         CompanyContext::set((int) $shop->company_id, (int) $shop->branch_id);
+        // ⭐ the shop speaks its own language (default_locale) to everyone — buyer, guest, or staff looking at it. Before, the page took
+        //    the viewer's locale (staff bn, guest app default en): an English shop showed Bengali product names to its own staff and a
+        //    Bengali shop spoke English to guests. The phone app, feeds and order texts already follow default_locale ([[OrderTexts]]).
+        app()->setLocale($shop->default_locale === 'en' ? 'en' : 'bn');
 
         $module = $this->modules->get('commerce');
         abort_if($module === null || ! $this->switches->moduleIsOn($this->settings, $module), 404);

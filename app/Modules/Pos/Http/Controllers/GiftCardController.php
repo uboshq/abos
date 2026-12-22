@@ -149,13 +149,14 @@ final class GiftCardController extends Controller
         $data = $request->validate([
             'amount' => ['required', 'string', 'max:20'],
             'money_account_id' => ['required', 'integer', $this->moneyRule()],
+            'instrument_no' => ['nullable', 'string', 'max:60'],
             'expires_on' => ['nullable', 'date', 'after:today'],
             'note' => ['nullable', 'string', 'max:300'],
         ] + $this->whoRules());
 
         // ⭐ ক্রেতা গ্রাহক-তালিকা থেকে বাছা হলে কার্ড তাঁর প্রোফাইলে বসে (গভীর অডিট, ২১ ডিসেম্বর ২০২৬); নাম/ফোন খালি থাকলে তাঁরটাই
         $buyer = filled($data['buyer_customer_id'] ?? null) ? Customer::openInReach((int) $data['buyer_customer_id'], $request->user()) : null; // ⓘ one buyer by key — the person's reach, not the header branch (the walk-in has none)
-        $card = $cards->sell((string) $data['amount'], (int) $data['money_account_id'], $buyer, $data['expires_on'] ?? null, $data['note'] ?? null);
+        $card = $cards->sell((string) $data['amount'], (int) $data['money_account_id'], $buyer, $data['expires_on'] ?? null, $data['note'] ?? null, $data['instrument_no'] ?? null);
         if ($buyer !== null) {
             $data['buyer_name'] = filled($data['buyer_name'] ?? null) ? $data['buyer_name'] : $buyer->name();
             $data['buyer_mobile'] = filled($data['buyer_mobile'] ?? null) ? $data['buyer_mobile'] : $buyer->phone;
@@ -188,10 +189,11 @@ final class GiftCardController extends Controller
             'count' => ['required', 'integer', 'min:2', 'max:'.GiftCardService::BULK_MAX],
             'amount' => ['required', 'string', 'max:20'],
             'money_account_id' => ['required', 'integer', $this->moneyRule()],
+            'instrument_no' => ['nullable', 'string', 'max:60'],
             'expires_on' => ['nullable', 'date', 'after:today'],
         ] + $this->whoRules());
 
-        $made = $cards->bulk((int) $data['count'], (string) $data['amount'], (int) $data['money_account_id'], $data['expires_on'] ?? null, $data);
+        $made = $cards->bulk((int) $data['count'], (string) $data['amount'], (int) $data['money_account_id'], $data['expires_on'] ?? null, $data, $data['instrument_no'] ?? null);
 
         // ⓘ নম্বর আর কোড একবারই — পরের পাতায় ছাপার জন্য; সেশনে কেবল এই এক অনুরোধ পর্যন্ত
         return redirect()->route('pos.gift_cards', ['q' => $made['batch']])
@@ -238,8 +240,9 @@ final class GiftCardController extends Controller
         $data = $request->validate([
             'amount' => ['required', 'string', 'max:20'],
             'money_account_id' => ['required', 'integer', $this->moneyRule()],
+            'instrument_no' => ['nullable', 'string', 'max:60'],
         ]);
-        $cards->reload($card, (string) $data['amount'], (int) $data['money_account_id']);
+        $cards->reload($card, (string) $data['amount'], (int) $data['money_account_id'], $data['instrument_no'] ?? null);
 
         return back()->with('status', __('pos::gift.reloaded', ['code' => $card->code]));
     }
@@ -267,8 +270,9 @@ final class GiftCardController extends Controller
         $data = $request->validate([
             'reason' => ['required', 'string', 'max:300'],
             'money_account_id' => ['nullable', 'integer', $this->moneyRule()],
+            'instrument_no' => ['nullable', 'string', 'max:60'],
         ]);
-        $cards->close($card, isset($data['money_account_id']) ? (int) $data['money_account_id'] : null, (string) $data['reason']);
+        $cards->close($card, isset($data['money_account_id']) ? (int) $data['money_account_id'] : null, (string) $data['reason'], $data['instrument_no'] ?? null);
 
         return back()->with('status', __('pos::gift.closed', ['code' => $card->code]));
     }

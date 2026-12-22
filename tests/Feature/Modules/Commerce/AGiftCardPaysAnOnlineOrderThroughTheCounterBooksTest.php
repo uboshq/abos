@@ -73,7 +73,7 @@ final class AGiftCardPaysAnOnlineOrderThroughTheCounterBooksTest extends TestCas
         $this->shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => $warehouse->id]);
         StorefrontProduct::query()->create(['storefront_id' => $this->shop->id, 'product_id' => $this->tea->id, 'published' => true]);
 
-        $this->cashId = (int) $this->aBankLeaf()->id;
+        $this->cashId = (int) $this->aBankLeaf()->id; // ⓘ a bank account — each sale below gives its transaction number (bank reference rule)
         $this->buyer = $this->branchCustomers((int) $branch->id, 1)[0];
         // ⓘ সীমা ক্রেতা বানানোর পরে — নতুন ক্রেতা সীমা নিয়ে জন্মান না (শূন্য মানে শূন্য), আগে বসালে তাঁর সীমা ০ থাকত (ch1, 20 Dec 2026)
         Customer::query()->update(['credit_limit' => '1000000000']);
@@ -84,7 +84,7 @@ final class AGiftCardPaysAnOnlineOrderThroughTheCounterBooksTest extends TestCas
     public function test_a_card_pays_part_of_the_order_and_the_books_move_from_the_liability(): void
     {
         $order = $this->order(2);
-        $card = app(GiftCardService::class)->sell('100', $this->cashId, null, null, null);
+        $card = app(GiftCardService::class)->sell('100', $this->cashId, null, null, null, 'GCWEB8701');
         $dueBefore = app(OnlinePayments::class)->due($order);
 
         $this->post(route('commerce.pay.gift', $order->pay_token), ['gift_card' => ['code' => $card->code]])->assertSessionHasNoErrors();
@@ -102,7 +102,7 @@ final class AGiftCardPaysAnOnlineOrderThroughTheCounterBooksTest extends TestCas
     {
         $order = $this->order(1);
         $due = app(OnlinePayments::class)->due($order);
-        $card = app(GiftCardService::class)->sell('5000', $this->cashId, null, null, null);
+        $card = app(GiftCardService::class)->sell('5000', $this->cashId, null, null, null, 'GCWEB8702');
 
         $this->post(route('commerce.pay.gift', $order->pay_token), ['gift_card' => ['code' => $card->code, 'amount' => '4999']])
             ->assertSessionHasErrors('gift_card.amount');
@@ -128,7 +128,7 @@ final class AGiftCardPaysAnOnlineOrderThroughTheCounterBooksTest extends TestCas
         $this->assertSame(0, OrderGiftCard::query()->count());
 
         app(SettingsService::class)->set('pos.enabled', false);
-        $card = app(GiftCardService::class)->sell('50', $this->cashId, null, null, null);
+        $card = app(GiftCardService::class)->sell('50', $this->cashId, null, null, null, 'GCWEB8703');
         $this->assertFalse(app(OrderGiftCards::class)->isOn());
         $this->post(route('commerce.pay.gift', $order->pay_token), ['gift_card' => ['code' => $card->code]])->assertSessionHasErrors('gift_card.code');
         $this->get(route('commerce.pay.show', $order->pay_token))->assertOk()->assertDontSee(__('commerce::payment.gift_use'));
@@ -137,7 +137,7 @@ final class AGiftCardPaysAnOnlineOrderThroughTheCounterBooksTest extends TestCas
     public function test_a_cancelled_order_puts_the_money_back_on_the_card_once(): void
     {
         $order = $this->order(1);
-        $card = app(GiftCardService::class)->sell('100', $this->cashId, null, null, null);
+        $card = app(GiftCardService::class)->sell('100', $this->cashId, null, null, null, 'GCWEB8704');
         $this->post(route('commerce.pay.gift', $order->pay_token), ['gift_card' => ['code' => $card->code]])->assertSessionHasNoErrors();
         $row = OrderGiftCard::query()->sole();
 

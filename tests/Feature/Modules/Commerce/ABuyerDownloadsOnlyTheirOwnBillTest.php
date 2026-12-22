@@ -43,7 +43,6 @@ final class ABuyerDownloadsOnlyTheirOwnBillTest extends TestCase
         CompanyContext::set($company->id, $branch->id);
         app(SettingsService::class)->set('commerce.enabled', true);
         app(SettingsService::class)->set('commerce.online_credit_rule', 'never');
-        Customer::query()->update(['credit_limit' => '1000000000']);
 
         $tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();
         $list = PriceList::query()->create(['code' => 'TWEBBL', 'name_en' => 'Web', 'is_active' => true]);
@@ -55,6 +54,8 @@ final class ABuyerDownloadsOnlyTheirOwnBillTest extends TestCase
 
         // ⓘ শাখার ক্রেতা — ডেমো বীজের গ্রাহক কোম্পানি-জোড়া (branch_id null), তাই শাখায় খুঁজলে কেউ নেই; [[HasBranchCustomers]] (rt21v2/rt22b)
         [$buyer, $other] = $this->branchCustomers((int) $branch->id, 2);
+        // ⓘ after the branch buyers exist — branchCustomers() may make new ones, who start at a zero limit (rt22b: challan refused 340 over 0)
+        Customer::query()->update(['credit_limit' => '1000000000']);
         $orders = app(OnlineOrders::class);
         $order = $orders->place($shop, ['customer_id' => (int) $buyer->id, 'fulfilment' => 'pickup', 'pay_mode' => 'cod',
             'pickup_branch_id' => (int) $branch->id], [['product_id' => $tea->id, 'qty' => '2']]);

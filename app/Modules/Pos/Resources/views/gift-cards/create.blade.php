@@ -50,6 +50,7 @@
                                 @endforeach
                             </select>
                         </label>
+                        <label class="{{ $label }}">{{ __('pos::gift.reference') }}<input name="instrument_no" maxlength="60" value="{{ old('instrument_no') }}" autocomplete="off" class="{{ $field }}"></label>
                     @endif
                     <label class="{{ $label }}">{{ __('pos::gift.expires_on') }}
                         <x-ui.date name="expires_on" :value="old('expires_on')" />
