@@ -403,6 +403,22 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Login::class, function (Login $event): void {
             if ($event->user instanceof User) {
                 app(RoleTerms::class)->expireFor($event->user);
+
+                /*
+                 * ⭐ লগইনের পরে নিজের শাখায় — "সব শাখা" নয় (মালিক, ২২ ডিসেম্বর ২০২৬; SAP/D365/NetSuite/Odoo: প্রত্যেকের নিজের শাখা,
+                 *   সব শাখা কেবল নিজে বাছলে)। ⓘ "সব শাখা"-য় লেখা যায় না, তাই ঢুকেই ধূসর বোতাম দেখা যেত। টিক দিলে আগের মতো।
+                 */
+                $user = $event->user;
+                if (! (bool) ($user->start_all_branches ?? false) && (bool) ($user->view_all_branches ?? true) && $user->current_company_id !== null) {
+                    try {
+                        if ($user->current_branch_id === null) {
+                            $user->switchCompany((int) $user->current_company_id);
+                        }
+                        $user->forceFill(['view_all_branches' => false])->save();
+                    } catch (\Throwable $e) {
+                        report($e); // ⓘ শাখা বসানো না গেলে লগইন থামে না — আগের মতো "সব শাখা"
+                    }
+                }
             }
         });
 

@@ -21,5 +21,11 @@
                 <button type="submit" class="form-draft-btn">{{ $abBranch->name() }}</button>
             </form>
         @endforeach
+        {{-- ⭐ লগইনে কোথায় শুরু — টিক দিলে "সব শাখা", নইলে নিজের শাখা (২২ ডিসেম্বর ২০২৬) --}}
+        <form method="POST" action="{{ route('branch.start_all') }}" class="ms-auto" data-start-all-branches>
+            @csrf
+            <input type="hidden" name="on" value="{{ $abUser->start_all_branches ? '0' : '1' }}">
+            <button type="submit" class="form-draft-btn" aria-pressed="{{ $abUser->start_all_branches ? 'true' : 'false' }}">{{ __('core.all_branches.start_here') }}: {{ $abUser->start_all_branches ? __('core.all_branches.start_on') : __('core.all_branches.start_off') }}</button>
+        </form>
     </div>
 @endif

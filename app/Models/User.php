@@ -152,6 +152,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_active' => 'boolean',
             'view_all_branches' => 'boolean',
+            'start_all_branches' => 'boolean',
             // ⓘ ঘন সারি — নিজের সেটিং ([[Ui::compact()]])
             'compact_rows' => 'boolean',
             'last_login_at' => 'datetime',
@@ -232,7 +233,7 @@ class User extends Authenticatable
     {
         return [
             'password', 'remember_token',
-            'last_login_at', 'current_company_id', 'current_branch_id',
+            'last_login_at', 'current_company_id', 'current_branch_id', 'start_all_branches',
             'locale', 'theme', 'ui', 'accent', 'avatar_path',
             // ⓘ মলাট ছবি — ছবির মতোই নাম-দেওয়া ঘটনায় খাতায় ওঠে ([[CoverService]], ২০ নভেম্বর ২০২৬)
             'cover_path',

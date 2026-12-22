@@ -333,6 +333,14 @@ class WorkspaceController extends Controller
         return back();
     }
 
+    /** ⭐ "লগইনে সব শাখা দিয়ে শুরু" টিক — নিজের জন্য, কেবল একাধিক শাখা দেখার অধিকার থাকলে চোখে পড়ে (২২ ডিসেম্বর ২০২৬) */
+    public function startAllBranches(Request $request): RedirectResponse
+    {
+        $request->user()->forceFill(['start_all_branches' => $request->boolean('on')])->save();
+
+        return back();
+    }
+
     public function switchBranch(Request $request): RedirectResponse
     {
         $validated = $request->validate([

@@ -45,6 +45,7 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
         'crm.builder.save' => 'a person saves their own report layout; no paper, no money, no branch',
         'crm.calendar.stop' => 'a person stops their own calendar link; no paper, no money, no branch',
         'sales.pos.timing' => 'the counter PC reports how long the page took after a payment (milliseconds, written to the log); no paper, no money, no branch',
+        'branch.start_all' => 'a person ticks where they start at login (own branch or all branches); their own setting, no paper, no money',
         'crm.shop_visit.seed' => 'writes the company\'s default shop-visit questions once (a playbook, a setting); no paper, no money, no branch',
         'crm.card.read' => 'reads a business-card photo and only returns the fields (JSON); writes nothing',
         'crm.deal_stage.save' => 'company deal-stage rules; a setting, no paper, no money, no branch',

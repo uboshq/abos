@@ -1510,6 +1510,9 @@ return [
     ],
 
     'all_branches' => [
+        'start_on' => 'on',
+        'start_off' => 'off',
+        'start_here' => 'Start in all branches at login',
         'banner' => 'All branches — view only. Pick one branch to write',
         'hint' => 'Pick one branch at the top to write',
         'bar' => 'You are viewing all branches together — nothing can be written here. Pick a branch to work in:',
