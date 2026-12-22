@@ -35,10 +35,23 @@ return new class extends Migration
                 $table->index('order_id', 'prdjw_ord_idx');
             });
         }
+
+        // ⓘ ছাড়ার মুহূর্ত — "আদেশের সময়" রিপোর্ট (ছাড়া → বন্ধ); আগে কেবল পরিকল্পনার তারিখ ছিল
+        if (Schema::hasTable('prd_orders') && ! Schema::hasColumn('prd_orders', 'released_at')) {
+            Schema::table('prd_orders', function (Blueprint $table): void {
+                $table->timestamp('released_at')->nullable();
+            });
+        }
     }
 
     public function down(): void
     {
+        if (Schema::hasTable('prd_orders') && Schema::hasColumn('prd_orders', 'released_at')) {
+            Schema::table('prd_orders', function (Blueprint $table): void {
+                $table->dropColumn('released_at');
+            });
+        }
+
         Schema::dropIfExists('prd_job_works');
     }
 };

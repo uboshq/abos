@@ -209,6 +209,7 @@ final class AProductionOrderRunsFromItsScreensTest extends TestCase
             'production.mrp.index' => 'production.view', 'production.mrp.make' => 'production.order.manage', 'production.mrp.buy' => 'production.order.manage',
             'production.order.time' => 'production.order.manage',
             'production.order.jobout' => 'production.order.manage',
+            'production.report.show' => 'production.report',
             'production.order.jobback' => 'production.order.manage',
             'production.workcenter.index' => 'production.view', 'production.workcenter.create' => 'production.bom.manage',
             'production.workcenter.store' => 'production.bom.manage', 'production.workcenter.edit' => 'production.bom.manage',

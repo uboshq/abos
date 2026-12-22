@@ -81,7 +81,7 @@ final class ProductionOrders
         return DB::transaction(function () use ($order): ProductionOrder {
             $order = $this->locked($order);
             $this->assertStatus($order, [ProductionOrder::PLANNED]);
-            $order->forceFill(['status' => ProductionOrder::RELEASED, 'standard' => $this->standard($order)])->save();
+            $order->forceFill(['status' => ProductionOrder::RELEASED, 'standard' => $this->standard($order), 'released_at' => now()])->save();
 
             return $order;
         });

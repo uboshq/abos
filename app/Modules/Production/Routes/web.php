@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Production\Http\Controllers\BomController;
 use App\Modules\Production\Http\Controllers\MaterialPlanController;
 use App\Modules\Production\Http\Controllers\ProductionOrderController;
+use App\Modules\Production\Http\Controllers\ProductionReportController;
 use App\Modules\Production\Http\Controllers\WorkCenterController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,6 +16,9 @@ use Illuminate\Support\Facades\Route;
  *   আদেশের প্রতিটা ধাপ `production.order.manage`। ⓘ লেখার কাজ ছোট throttle-এ, নিজের নাম দিয়ে (খালি throttle:N,M সব রুটে এক গুনতি)।
  */
 Route::middleware('auth')->prefix('production')->group(function () {
+    // ⭐ রিপোর্ট সেন্টারের পাঁচ রিপোর্ট — নাম `*.report.show`, যাতে রিপোর্টের দুই পাহারা দরজাটা চেনে
+    Route::get('/reports/{slug}', [ProductionReportController::class, 'show'])->middleware('can:production.report')->name('report.show');
+
 
     Route::prefix('boms')->name('bom.')->group(function () {
         Route::get('/', [BomController::class, 'index'])->middleware('can:production.view')->name('index');

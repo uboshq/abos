@@ -32,10 +32,12 @@ return [
         'production.view',
         'production.bom.manage',
         'production.order.manage',
+        // ⭐ রিপোর্ট সেন্টারের পাঁচ রিপোর্ট — টাকার ঘর আলাদা করে `inventory.cost.view` চায়
+        'production.report',
     ],
 
     'role_templates' => [
-        'Manager' => ['production.view', 'production.bom.manage', 'production.order.manage'],
+        'Manager' => ['production.view', 'production.bom.manage', 'production.order.manage', 'production.report'],
         'Warehouse' => ['production.view', 'production.order.manage'],
     ],
 
@@ -56,11 +58,29 @@ return [
             ['label' => 'production::menu.boms', 'icon' => 'book', 'route' => 'production.bom.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.work_centers', 'icon' => 'settings', 'route' => 'production.workcenter.index', 'permission' => 'production.view'],
         ],
+        // ⭐ রিপোর্ট — মেনুতে একটাই সারি (রিপোর্ট সেন্টার); পাঁচটা রিপোর্ট কেবল সেন্টারে (`center_only`, নিয়ম ক)
+        'reports' => [
+            ['label' => 'production::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'permission' => 'production.report'],
+            ['center_only' => true, 'label' => 'production::report.variance', 'icon' => 'wallet', 'route' => 'production.report.show',
+                'route_params' => ['slug' => 'variance'], 'permission' => 'production.report'],
+            ['center_only' => true, 'label' => 'production::report.material_use', 'icon' => 'alert-triangle', 'route' => 'production.report.show',
+                'route_params' => ['slug' => 'material-use'], 'permission' => 'production.report'],
+            ['center_only' => true, 'label' => 'production::report.work_center_hours', 'icon' => 'clock', 'route' => 'production.report.show',
+                'route_params' => ['slug' => 'work-center-hours'], 'permission' => 'production.report'],
+            ['center_only' => true, 'label' => 'production::report.lead_time', 'icon' => 'calendar', 'route' => 'production.report.show',
+                'route_params' => ['slug' => 'lead-time'], 'permission' => 'production.report'],
+            ['center_only' => true, 'label' => 'production::report.goods_out', 'icon' => 'send', 'route' => 'production.report.show',
+                'route_params' => ['slug' => 'goods-out'], 'permission' => 'production.report'],
+        ],
     ],
 
     'moves_money' => [],
 
     'doc_types' => [
         'PRD' => 'production::doc.order',
+    ],
+
+    'reports' => [
+        \App\Modules\Production\Reports\ProductionReports::class,
     ],
 ];

@@ -48,7 +48,7 @@ class ProductionOrder extends Model
     protected $fillable = [
         'company_id', 'branch_id', 'document_no', 'bom_id', 'product_id', 'warehouse_id', 'planned_on', 'planned_qty',
         'made_qty', 'scrap_qty', 'status', 'material_cost', 'received_cost', 'variance', 'note', 'created_by', 'closed_at',
-        'conversion_cost', 'standard', 'variance_price', 'variance_qty', 'variance_conversion',
+        'conversion_cost', 'standard', 'variance_price', 'variance_qty', 'variance_conversion', 'released_at',
     ];
 
     protected function casts(): array
@@ -67,6 +67,7 @@ class ProductionOrder extends Model
             'variance_price' => 'decimal:4',
             'variance_qty' => 'decimal:4',
             'variance_conversion' => 'decimal:4',
+            'released_at' => 'datetime',
         ];
     }
 
