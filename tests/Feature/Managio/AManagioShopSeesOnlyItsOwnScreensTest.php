@@ -101,7 +101,8 @@ final class AManagioShopSeesOnlyItsOwnScreensTest extends TestCase
             foreach ($module['groups'] as $rows) {
                 foreach ($rows as $row) {
                     if (($row['url'] ?? null) !== null) {
-                        $urls[] = (string) $row['url'];
+                        // ⓘ মেনুর ঠিকানায় কোন মডিউল থেকে খোলা তার চিহ্ন (?_via=…) বসে — পাতাটা একই, তাই তুলনা চিহ্ন ছাড়া (mnr3)
+                        $urls[] = rtrim((string) preg_replace('/([?&])_via=[a-z_]+(&|$)/', '$1', (string) $row['url']), '?&');
                     }
                 }
             }
@@ -153,7 +154,9 @@ final class AManagioShopSeesOnlyItsOwnScreensTest extends TestCase
         }
 
         config(['abos.edition' => 'abos']);
-        $this->assertGreaterThanOrEqual(1, count(array_keys($this->menuUrls(), route('inventory.count.index'), true)), '⛔ ABOS-এ মজুদের মেনু থেকে মাল গোনা হারাল।');
+        $abos = $this->menuUrls();
+        $this->assertGreaterThanOrEqual(1, count(array_keys($abos, route('inventory.count.index'), true)),
+            '⛔ ABOS-এ মজুদের মেনু থেকে মাল গোনা হারাল। মজুদের সারি: '.implode(' ', array_filter($abos, fn (string $u): bool => str_contains($u, '/inventory/'))));
     }
 
     public function test_switching_them_on_brings_every_screen_back(): void

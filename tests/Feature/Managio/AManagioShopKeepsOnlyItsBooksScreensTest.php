@@ -40,6 +40,8 @@ final class AManagioShopKeepsOnlyItsBooksScreensTest extends TestCase
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
         $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $this->actingAs($this->owner);
+        // ⓘ মাল-ছাড়া বিক্রি/ক্রয়ের ভাউচারের নিজের সুইচ (ডিফল্ট বন্ধ, সব সংস্করণে) — চালু রাখা, যাতে ৪০৪ মানে কেবল Managio-র ছাঁটা (mnr3)
+        app(SettingsService::class)->set('accounts.stock_free_vouchers', true);
     }
 
     protected function tearDown(): void
@@ -110,7 +112,8 @@ final class AManagioShopKeepsOnlyItsBooksScreensTest extends TestCase
             foreach ($module['groups'] as $rows) {
                 foreach ($rows as $row) {
                     if (($row['url'] ?? null) !== null) {
-                        $urls[] = (string) $row['url'];
+                        // ⓘ মেনুর ঠিকানায় কোন মডিউল থেকে খোলা তার চিহ্ন (?_via=…) বসে — পাতাটা একই, তাই তুলনা চিহ্ন ছাড়া (mnr3)
+                        $urls[] = rtrim((string) preg_replace('/([?&])_via=[a-z_]+(&|$)/', '$1', (string) $row['url']), '?&');
                     }
                 }
             }
@@ -143,8 +146,9 @@ final class AManagioShopKeepsOnlyItsBooksScreensTest extends TestCase
             $this->assertNotContains(route($route, $params), $urls, "⛔ {$route} মেনুতে রয়ে গেল।");
         }
         foreach (self::kept() as [$route, $params]) {
-            $this->get(route($route, $params))->assertOk();
-            $this->assertContains(route($route, $params), $urls, "⛔ {$route} মেনু থেকে হারাল।");
+            $this->assertSame(200, $this->get(route($route, $params))->status(), "⛔ {$route} খুলল না।");
+            $this->assertContains(route($route, $params), $urls, "⛔ {$route} মেনু থেকে হারাল। হিসাবের সারি: "
+                .implode(' ', array_filter($urls, fn (string $u): bool => str_contains($u, '/accounts'))));
         }
 
         // ⭐ চেক চলছে না — চেকের সারি মেনুতে নেই, তবে দরজা খোলা (পুরনো চেক ভাঙানো যায়)
@@ -161,7 +165,8 @@ final class AManagioShopKeepsOnlyItsBooksScreensTest extends TestCase
         foreach (['accounts.cheque.index', 'accounts.cheque.print.log'] as $route) {
             $this->assertContains(route($route), $urls, "⛔ চালু চেক-পদ্ধতি থাকতেও {$route} মেনুতে নেই।");
         }
-        $this->assertContains(route('accounts.report.show', ['slug' => 'cheque-register']), $urls, '⛔ চেকের খাতা মেনুতে নেই।');
+        $this->assertContains(route('accounts.report.show', ['slug' => 'cheque-register']), $urls, '⛔ চেকের খাতা মেনুতে নেই। রিপোর্টের সারি: '
+            .implode(' ', array_filter($urls, fn (string $u): bool => str_contains($u, '/accounts/reports'))));
     }
 
     public function test_switching_them_on_brings_every_screen_back(): void
@@ -169,7 +174,7 @@ final class AManagioShopKeepsOnlyItsBooksScreensTest extends TestCase
         $this->managio(full: true);
 
         foreach ([...self::hidden(), ...self::kept(), ...self::finance()] as [$route, $params]) {
-            $this->get(route($route, $params))->assertOk();
+            $this->assertSame(200, $this->get(route($route, $params))->status(), "⛔ {$route} খুলল না।");
         }
     }
 
@@ -177,7 +182,7 @@ final class AManagioShopKeepsOnlyItsBooksScreensTest extends TestCase
     {
         $urls = $this->menuUrls();
         foreach ([...self::hidden(), ...self::kept(), ...self::finance()] as [$route, $params]) {
-            $this->get(route($route, $params))->assertOk();
+            $this->assertSame(200, $this->get(route($route, $params))->status(), "⛔ {$route} খুলল না।");
         }
         $this->assertContains(route('accounts.period.index'), $urls, '⛔ ABOS-এ হিসাবের সারি হারাল।');
     }

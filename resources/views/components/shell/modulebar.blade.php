@@ -338,7 +338,14 @@
                 $oneLine = 10;
                 // ⓘ এক করা মডিউলের দলগুলো মালিকের ক্রমে ([[MenuLook::arrange()]], ২০ নভেম্বর ২০২৬) — ক্রম না দেওয়া মডিউলে আগের মতো
                 $kindRows = collect(\App\Core\Navigation\MenuLook::arrange((string) ($current['code'] ?? ''), $tabs->values()->all()));
-                $kindOfRow = $kindRows->map(fn ($r) => $lookFor($r)['kind']);
+                /*
+                 * ⓘ দল চেনা হয় ক্যাটালগ থেকে — বাঁয়ের মেনুতে মাথা-ছাড়া সারিও (মালিক, ২০ ডিসেম্বর ২০২৬: এক সারির দল মাথা ছাড়া; 'direct')
+                 *   [[MenuLook::forRows()]]-এ kind null পায়, অথচ সে দল-হারা নয়। ⛔ আগে ওই null দেখে বার দলের নিয়মই ছেড়ে দিত — মজুদে ১৪,
+                 *   ডকুমেন্টে ১৯ ঘর, আবার দুই লাইন (mnr1: ALongModuleBarFoldsByTheMenuGroupsTest)। মাথা-ছাড়া সারি বারেও নিজের ঘর।
+                 */
+                $catalogKinds = \App\Core\Navigation\MenuLook::data()['modules'][(string) ($current['code'] ?? '')] ?? [];
+                $headless = $kindRows->map(fn ($r) => $lookFor($r)['kind'] === null && isset($catalogKinds[(string) ($r['key'] ?? '')]));
+                $kindOfRow = $kindRows->map(fn ($r) => $lookFor($r)['kind'] ?? ($catalogKinds[(string) ($r['key'] ?? '')][0] ?? null));
                 $byKind = $kindOfRow->every(fn ($k) => $k !== null);
 
                 if ($byKind) {
@@ -347,7 +354,7 @@
                     //   ⭐ `loose` সারি (মালিক, ২৪ সেপ্টেম্বর: "Control Panel setings er baire thakbe bare") দলে ঢোকে না, নিজের ঘর
                     $runs = [];
                     foreach ($kindRows as $i => $row) {
-                        $k = ($row['loose'] ?? false) === true ? 'loose:'.$i : $kindOfRow[$i];
+                        $k = ($row['loose'] ?? false) === true || $headless[$i] ? 'loose:'.$i : $kindOfRow[$i];
                         $runs[$k] ??= ['kind' => $kindOfRow[$i], 'items' => []];
                         $runs[$k]['items'][] = $row;
                     }

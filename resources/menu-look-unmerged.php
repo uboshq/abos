@@ -404,6 +404,9 @@ return [
             'promotion::menu.gifts' => ['offers', 'gift'],
             'promotion::coupon_screen.menu' => ['offers', 'ticket'],
             'promotion::loyalty_screen.title' => ['offers', 'star'],
+            // ⭐ পয়েন্ট প্রোগ্রাম আর তার দায় (২০ ডিসেম্বর ২০২৬) — আলাদা রূপেও দল ও চিহ্নসহ
+            'promotion::points.title' => ['offers', 'circle-arrow-up'],
+            'promotion::points.liability.title' => ['reports', 'vault'],
             'promotion::calendar.title' => ['offers', 'calendar-days'],
             'promotion::report.title_register' => ['reports', 'book-open'],
             'promotion::report.title_active' => ['reports', 'circle-play'],

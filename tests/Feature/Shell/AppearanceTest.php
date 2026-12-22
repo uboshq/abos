@@ -237,11 +237,21 @@ class AppearanceTest extends TestCase
 
     public function test_a_colour_outside_the_list_is_refused(): void
     {
+        /*
+         * ⓘ মালিক, ২০ ডিসেম্বর ২০২৬ ("নিজের রং", 4d98c8f22): যেকোনো #rrggbb এখন বৈধ — তার পুরো ধাপ পড়ার মতো করে গড়া হয় ([[AccentRamp]])।
+         *   তাই '#ffff00' আর "তালিকার বাইরে" নয়; বাইরে মানে তালিকার নাম নয় আর #rrggbb-ও নয় — সেগুলো আগের মতোই ফেরত যায়।
+         */
+        foreach (['neon', '#ffff', '#gggggg', 'red;background:url(x)', 'rgb(255,255,0)'] as $outside) {
+            $this->actingAs($this->owner())
+                ->post('/appearance', ['accent' => $outside, 'theme' => 'light', 'locale' => 'bn'])
+                ->assertSessionHasErrors('accent');
+            $this->assertSame('blue', $this->owner()->fresh()->accent, "⛔ {$outside} রাখা হলো");
+        }
+
         $this->actingAs($this->owner())
             ->post('/appearance', ['accent' => '#ffff00', 'theme' => 'light', 'locale' => 'bn'])
-            ->assertSessionHasErrors('accent');
-
-        $this->assertSame('blue', $this->owner()->fresh()->accent);
+            ->assertSessionHasNoErrors();
+        $this->assertSame('#ffff00', $this->owner()->fresh()->accent, '⛔ নিজের রং (#rrggbb) রাখা গেল না');
     }
 
     public function test_two_people_can_have_different_colours(): void
