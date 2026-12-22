@@ -71,6 +71,54 @@ final class EveryMenuRowHasItsOwnIconTest extends TestCase
         }
     }
 
+    /**
+     * ⭐ প্রতিটা মডিউলের module.php-র প্রতিটা মেনু-সারি তালিকায় বসানো — কেবল পরীক্ষার মালিক যা দেখে তা নয় (CO, ২২ ডিসেম্বর ২০২৬:
+     *   mgo-তে সব মডিউল চালু হতেই সার্ভিসের ৪২, বিউটির ৩, প্ল্যাটফর্মের ১৭ সারি রং ছাড়া দেখাত — পরীক্ষার মালিকের মেনুতে ওগুলো ছিল না)।
+     * ⓘ সারি নিজের মডিউলের তালিকায় থাকলে চলে, নয়তো যার নিচে বসে (`nav.under`, এক করা রূপে সেখানেই আঁকা হয়) তার তালিকায়।
+     */
+    public function test_every_row_in_every_modules_menu_is_placed_in_the_catalog(): void
+    {
+        $catalog = MenuLook::data()['modules'];
+        $missing = [];
+        $rows = 0;
+
+        // ⓘ module.php নিজেই পড়া — নিবন্ধনের মডিউলে কেবল চলতি সংস্করণের মেনু থাকে, Managio-র `editions.managio.menu` বাদ পড়ত
+        foreach (glob(app_path('Modules/*/module.php')) ?: [] as $file) {
+            $raw = require $file;
+            $code = (string) $raw['code'];
+            $homes = array_values(array_filter([$code, $raw['nav']['under'] ?? null]));
+            $menus = ['menu' => $raw['menu'] ?? []];
+            foreach ((array) ($raw['editions'] ?? []) as $edition => $settings) {
+                if (is_array($settings) && is_array($settings['menu'] ?? null)) {
+                    $menus['editions.'.$edition] = $settings['menu'];
+                }
+            }
+            $walk = function (array $items, string $where) use (&$walk, &$missing, &$rows, $catalog, $homes, $code): void {
+                foreach ($items as $item) {
+                    if (! is_array($item)) {
+                        continue;
+                    }
+                    if (is_string($item['label'] ?? null) && (isset($item['route']) || isset($item['url']) || isset($item['from']))) {
+                        $rows++;
+                        $placed = array_filter($homes, fn (string $home): bool => isset($catalog[$home][$item['label']]));
+                        if ($placed === []) {
+                            $missing[] = "{$code} ({$where}) {$item['label']}";
+                        }
+
+                        continue;
+                    }
+                    $walk($item, $where);
+                }
+            };
+            foreach ($menus as $where => $menu) {
+                $walk((array) $menu, $where);
+            }
+        }
+
+        $this->assertGreaterThan(1000, $rows, '⛔ module.php থেকে মেনু-সারি পড়া যায়নি');
+        $this->assertSame([], $missing, "⛔ এই সারিগুলো রঙিন মেনুর তালিকায় বসানো নেই — যে মেনুতে দেখাবে, সেখানে দল, রং আর আইকন ছাড়া:\n".implode("\n", $missing));
+    }
+
     public function test_every_row_of_the_owners_menu_is_coloured_and_neighbour_groups_stand_apart(): void
     {
         $menu = app(MenuBuilder::class)->forUser($this->owner);
