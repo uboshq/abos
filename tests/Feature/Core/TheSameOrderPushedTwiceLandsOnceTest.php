@@ -236,9 +236,6 @@ class TheSameOrderPushedTwiceLandsOnceTest extends TestCase
      */
     public function test_the_last_minute_is_sent_again_on_purpose(): void
     {
-        // ⓘ ডেমো একবার বসে সব পরীক্ষায় ভাগ হয় (SeedsTheDemoOnce) — তার সারি তখন এক মিনিটের পুরোনো, তাই "সদ্য বদলানো" সারি নিজে বানাই
-        Customer::query()->update(['updated_at' => now()]);
-
         $this->sync()->pull($this->salesman, 'phone-a', 'customer', 100);
         $this->sync()->recordSuccessfulPull('phone-a', 'customer');
 
