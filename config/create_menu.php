@@ -48,6 +48,9 @@ return [
             'can' => ['create', 'App\Modules\Sales\Models\SalesReturn'], 'module' => 'sales'],
         'repair_job' => ['route' => 'service.job.create', 'label' => 'core.create.repair_job', 'group' => 'sales', 'icon' => 'service',
             'can' => ['create', 'App\Modules\Service\Models\JobCard'], 'module' => 'service'],
+        // ⓘ অফারের মেনু থেকে + বোতামে (মেনু ছাঁটাই, নিয়ম ক — মালিক, ২২ ডিসেম্বর ২০২৬); অফার বিক্রির দলে
+        'promotion' => ['route' => 'promotion.create', 'label' => 'promotion::action.new', 'group' => 'sales', 'icon' => 'star',
+            'can' => 'promotion.create', 'module' => 'promotion'],
         'customer' => ['route' => 'customer.create', 'label' => 'core.create.customer', 'group' => 'sales', 'icon' => 'customer',
             'can' => 'customer.create', 'module' => 'customer'],
 
@@ -98,10 +101,10 @@ return [
 
     'lists' => [
         // a shop: sell at the counter, buy at the counter, take back, count stock, pay the day's costs
-        'shop' => ['pos', 'sales_return', 'price_change', 'endless_aisle', 'customer', 'purchase_counter', 'supplier', 'product', 'stock_adjust', 'expense', 'receipt', 'day_close'],
+        'shop' => ['pos', 'sales_return', 'price_change', 'endless_aisle', 'promotion', 'customer', 'purchase_counter', 'supplier', 'product', 'stock_adjust', 'expense', 'receipt', 'day_close'],
 
         // a depot: order → challan → bill → collection; order → goods in → bill → payment; and the books
-        'depot' => ['direct_sale', 'quotation', 'sales_order', 'challan', 'invoice', 'collection', 'deposit_report', 'sales_return', 'customer',
+        'depot' => ['direct_sale', 'quotation', 'sales_order', 'challan', 'invoice', 'collection', 'deposit_report', 'sales_return', 'promotion', 'customer',
             // ⛔ খালি ক্রয় বিল আর ক্রয়ের পেমেন্ট পাতা নেই — বিল জন্মায় মাল গ্রহণে/সরাসরি ক্রয়ে (১৯ সেপ্টেম্বর ২০২৬), টাকা যায় হিসাবের
             //   পেমেন্ট ভাউচারে ('payment'); আমার ২০ ডিসেম্বরের তালিকা দুটোকে আবার খুলে দিয়েছিল (Mac run rt21re)
             'direct_purchase', 'purchase_order', 'goods_receipt', 'purchase_return', 'supplier',

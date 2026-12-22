@@ -90,9 +90,8 @@ return [
             ['label' => 'promotion::menu.promotions', 'icon' => 'star', 'route' => 'promotion.index',
                 'permission' => 'promotion.view'],
 
-            /* ⓘ রুটটা এখন সত্যিই আছে — তাই সারিটাও (§৩ Create Promotion) */
-            ['label' => 'promotion::action.new', 'icon' => 'plus', 'route' => 'promotion.create',
-                'permission' => 'promotion.create'],
+            // ⓘ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): "নতুন অফার" — অফারের তালিকার "নতুন" বোতাম আর উপরের + বোতাম
+            //   ([[config/create_menu.php]] promotion); পাতা আর ঠিকানা আগের মতো
 
             /* ⓘ স্পেক §৩ Gift Issue — পাওনা উপহার গুদাম থেকে বের করা */
             ['label' => 'promotion::menu.gifts', 'icon' => 'promotion', 'route' => 'promotion.gift.index',
@@ -117,31 +116,34 @@ return [
 
         /* ⓘ স্পেক §১৭ — ১৩টা পর্দা, সবই [[PromotionReports]]-এর সংজ্ঞা, চাবি `promotion.report` */
         'reports' => [
-            ['label' => 'promotion::report.title_register', 'icon' => 'list', 'route' => 'promotion.report.show',
+            // ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): ১১টা রিপোর্ট মেনুতে নয়, রিপোর্ট সেন্টারে (`center_only`) — এই এক সারি
+            //   সেখানে নেয়; রোজের দুটো — চালু অফার আর অফারের ব্যবহার — মেনুতেই থাকে
+            ['label' => 'promotion::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'permission' => 'promotion.report'],
+            ['center_only' => true, 'label' => 'promotion::report.title_register', 'icon' => 'list', 'route' => 'promotion.report.show',
                 'route_params' => ['slug' => 'register'], 'permission' => 'promotion.report'],
             ['label' => 'promotion::report.title_active', 'icon' => 'star', 'route' => 'promotion.report.show',
                 'route_params' => ['slug' => 'active'], 'permission' => 'promotion.report'],
-            ['label' => 'promotion::report.title_expired', 'icon' => 'clock', 'route' => 'promotion.report.show',
+            ['center_only' => true, 'label' => 'promotion::report.title_expired', 'icon' => 'clock', 'route' => 'promotion.report.show',
                 'route_params' => ['slug' => 'expired'], 'permission' => 'promotion.report'],
             ['label' => 'promotion::report.title_utilization', 'icon' => 'reports', 'route' => 'promotion.report.show',
                 'route_params' => ['slug' => 'utilization'], 'permission' => 'promotion.report'],
-            ['label' => 'promotion::report.title_by_customer', 'icon' => 'customer', 'route' => 'promotion.report.show',
+            ['center_only' => true, 'label' => 'promotion::report.title_by_customer', 'icon' => 'customer', 'route' => 'promotion.report.show',
                 'route_params' => ['slug' => 'by-customer'], 'permission' => 'promotion.report'],
-            ['label' => 'promotion::report.title_by_product', 'icon' => 'inventory', 'route' => 'promotion.report.show',
+            ['center_only' => true, 'label' => 'promotion::report.title_by_product', 'icon' => 'inventory', 'route' => 'promotion.report.show',
                 'route_params' => ['slug' => 'by-product'], 'permission' => 'promotion.report'],
-            ['label' => 'promotion::report.title_discounts', 'icon' => 'receipt', 'route' => 'promotion.report.show',
+            ['center_only' => true, 'label' => 'promotion::report.title_discounts', 'icon' => 'receipt', 'route' => 'promotion.report.show',
                 'route_params' => ['slug' => 'discounts'], 'permission' => 'promotion.report'],
-            ['label' => 'promotion::report.title_gifts', 'icon' => 'promotion', 'route' => 'promotion.report.show',
+            ['center_only' => true, 'label' => 'promotion::report.title_gifts', 'icon' => 'promotion', 'route' => 'promotion.report.show',
                 'route_params' => ['slug' => 'gifts'], 'permission' => 'promotion.report'],
-            ['label' => 'promotion::report.title_gift_stock', 'icon' => 'inventory', 'route' => 'promotion.report.show',
+            ['center_only' => true, 'label' => 'promotion::report.title_gift_stock', 'icon' => 'inventory', 'route' => 'promotion.report.show',
                 'route_params' => ['slug' => 'gift-stock'], 'permission' => 'promotion.report'],
-            ['label' => 'promotion::report.title_budgets', 'icon' => 'wallet', 'route' => 'promotion.report.show',
+            ['center_only' => true, 'label' => 'promotion::report.title_budgets', 'icon' => 'wallet', 'route' => 'promotion.report.show',
                 'route_params' => ['slug' => 'budgets'], 'permission' => 'promotion.report'],
-            ['label' => 'promotion::report.title_overrides', 'icon' => 'edit', 'route' => 'promotion.report.show',
+            ['center_only' => true, 'label' => 'promotion::report.title_overrides', 'icon' => 'edit', 'route' => 'promotion.report.show',
                 'route_params' => ['slug' => 'overrides'], 'permission' => 'promotion.report'],
-            ['label' => 'promotion::report.title_reversals', 'icon' => 'swap', 'route' => 'promotion.report.show',
+            ['center_only' => true, 'label' => 'promotion::report.title_reversals', 'icon' => 'swap', 'route' => 'promotion.report.show',
                 'route_params' => ['slug' => 'reversals'], 'permission' => 'promotion.report'],
-            ['label' => 'promotion::report.title_cancelled_offers', 'icon' => 'alert-triangle', 'route' => 'promotion.report.show',
+            ['center_only' => true, 'label' => 'promotion::report.title_cancelled_offers', 'icon' => 'alert-triangle', 'route' => 'promotion.report.show',
                 'route_params' => ['slug' => 'cancelled-offers'], 'permission' => 'promotion.report'],
         ],
     ],

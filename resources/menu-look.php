@@ -753,6 +753,7 @@ return [
             'promotion::points.title' => ['direct', 'award'],
             'promotion::points.liability.title' => ['reports', 'hand-coins'],
             'promotion::calendar.title' => ['direct', 'calendar-days'],
+            'promotion::menu.all_reports' => ['reports', 'chart-column'],
             'promotion::report.title_register' => ['reports', 'book-open'],
             'promotion::report.title_active' => ['reports', 'circle-play'],
             'promotion::report.title_expired' => ['reports', 'calendar-x'],
