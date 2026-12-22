@@ -12,7 +12,7 @@ use App\Modules\Production\Models\ProductionJobWork;
 use App\Modules\Production\Models\ProductionOrder;
 use App\Modules\Production\Models\ProductionOrderMove;
 use Illuminate\Database\Query\Builder;
-use Illuminate\Database\Query\Expression;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Support\Facades\DB;
 
 /**

@@ -20,4 +20,12 @@ interface PurchaseProposals
      * @return array{no: string, url: ?string}  চাহিদাপত্রের নম্বর আর পাতা
      */
     public function propose(array $lines, string $purpose, ?string $neededBy = null): array;
+
+    /**
+     * ⭐ যা কেনার প্রস্তাব খোলা আছে, এখনো ক্রয় আদেশ হয়নি — পণ্য ধরে পরিমাণ (MRP এটাকে "আসছে" ধরে; ২২ ডিসেম্বর ২০২৬)।
+     * ⛔ নাহলে "কিনুন" দুইবার চাপলে (দুই পাতা থেকে, ভিন্ন `_once`) একই ঘাটতির দুই প্রস্তাব হত।
+     *
+     * @return array<int, string>
+     */
+    public function proposedByProduct(): array;
 }

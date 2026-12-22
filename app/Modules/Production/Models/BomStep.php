@@ -31,11 +31,13 @@ class BomStep extends Model
         return 'bom';
     }
 
+    /** @return BelongsTo<Bom, $this> */
     public function bom(): BelongsTo
     {
         return $this->belongsTo(Bom::class, 'bom_id');
     }
 
+    /** @return BelongsTo<WorkCenter, $this> */
     public function workCenter(): BelongsTo
     {
         return $this->belongsTo(WorkCenter::class, 'work_center_id')->withTrashed();
@@ -49,10 +51,9 @@ class BomStep extends Model
         return $id === null ? null : (int) $id;
     }
 
+    /** ⓘ BOM কোম্পানির মাস্টার, শাখার নয় — অডিটের সারিতে শাখা নেই */
     public function auditBranchId(): ?int
     {
-        $id = null;
-
-        return $id === null ? null : (int) $id;
+        return null;
     }
 }

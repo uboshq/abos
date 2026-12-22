@@ -247,7 +247,8 @@ final class ProductionOrders
             $date = now();
             $parts = $this->varianceParts($order, $left);
 
-            foreach ([StandardChart::PRODUCTION_VARIANCE => 'price', StandardChart::MATERIAL_USAGE_VARIANCE => 'qty', StandardChart::CONVERSION_VARIANCE => 'conversion'] as $code => $part) {
+            // ⓘ জোড়ার তালিকা, চাবি নয় — '5155' চাবি হলে PHP সংখ্যা বানাত (PHPStan: post() string চায়, int পেল)
+            foreach ([[StandardChart::PRODUCTION_VARIANCE, 'price'], [StandardChart::MATERIAL_USAGE_VARIANCE, 'qty'], [StandardChart::CONVERSION_VARIANCE, 'conversion']] as [$code, $part]) {
                 $amount = $parts[$part];
                 if (bccomp($amount, '0', 4) > 0) {
                     $this->post($order, null, $date, $code, StandardChart::WORK_IN_PROGRESS, $amount, 'close_'.$part);

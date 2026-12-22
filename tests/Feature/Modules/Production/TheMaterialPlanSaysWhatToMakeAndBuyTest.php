@@ -148,5 +148,11 @@ final class TheMaterialPlanSaysWhatToMakeAndBuyTest extends TestCase
         $pr = PurchaseRequisition::query()->latest('id')->with('lines')->firstOrFail();
         $this->assertSame((int) $flour->id, (int) $pr->lines->first()->product_id);
         $this->assertSame(0, bccomp('13', (string) $pr->lines->first()->qty, 4));
+
+        // ⛔ দ্বিতীয় পাতা থেকে আবার "কিনুন" (ভিন্ন `_once`, এখানে কোনোটাই নেই) — খোলা প্রস্তাব "আসছে", তাই নতুন প্রস্তাব নয়
+        $count = PurchaseRequisition::query()->count();
+        $this->post(route('production.mrp.buy'))->assertSessionHasErrors('buy');
+        $this->assertSame($count, PurchaseRequisition::query()->count(), '⛔ একই ঘাটতির দ্বিতীয় ক্রয়-প্রস্তাব');
+        $this->get(route('production.mrp.index'))->assertOk();
     }
 }

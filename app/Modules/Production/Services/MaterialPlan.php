@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Production\Services;
 
 use App\Core\Contracts\StockDemand;
+use App\Core\Contracts\PurchaseProposals;
 use App\Core\Contracts\StockSupply;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Services\StockService;
@@ -36,6 +37,7 @@ final class MaterialPlan
         private readonly StockDemand $demand,
         private readonly StockSupply $supply,
         private readonly ProductionOrders $orders,
+        private readonly PurchaseProposals $proposals,
     ) {}
 
     /**
@@ -51,6 +53,10 @@ final class MaterialPlan
         $levels = $this->levels($boms);
         $sales = $this->demand->openByProduct();
         $onOrder = $this->supply->onOrderByProduct();
+        // ⭐ খোলা ক্রয়-প্রস্তাবও "আসছে" — নাহলে "কিনুন" আবার চাপলে একই ঘাটতির দ্বিতীয় প্রস্তাব হত
+        foreach ($this->proposals->proposedByProduct() as $id => $qty) {
+            $onOrder[$id] = ['qty' => bcadd((string) ($onOrder[$id]['qty'] ?? '0'), (string) $qty, 6), 'expected_on' => $onOrder[$id]['expected_on'] ?? null];
+        }
         [$inProduction, $stillToIssue] = $this->openOrders();
         // ⓘ বন্ধ করা BOM-এ চলা খোলা আদেশের কাঁচামাল — কাঁচামালের স্তরে (১) আনা, নাহলে বাকিটা চোখের আড়ালে থাকত
         foreach (array_keys($stillToIssue) as $id) {

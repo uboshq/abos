@@ -18,4 +18,9 @@ final class NoPurchaseProposals implements PurchaseProposals
     {
         throw new \LogicException('Purchase is not on — there is nowhere to propose a purchase.');
     }
+
+    public function proposedByProduct(): array
+    {
+        return [];
+    }
 }

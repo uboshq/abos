@@ -19,6 +19,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * ⓘ মজুদ আর খাতা নড়ে কেবল চলাচলে ([[ProductionOrderMove]]): কাঁচামাল দেওয়া (চলতি কাজ WIP-এ), তৈরি মাল গ্রহণ (WIP থেকে মজুদে)।
  *   বন্ধ করলে WIP-এ যা থাকে তা উৎপাদনের পার্থক্যে।
+ *
+ * @property string $conversion_cost
+ * @property array<string, mixed>|null $standard
+ * @property string $variance_price
+ * @property string $variance_qty
+ * @property string $variance_conversion
+ * @property \Illuminate\Support\Carbon|null $released_at
  */
 class ProductionOrder extends Model
 {
@@ -74,32 +81,37 @@ class ProductionOrder extends Model
         ];
     }
 
+    /** @return BelongsTo<Bom, $this> */
     public function bom(): BelongsTo
     {
         return $this->belongsTo(Bom::class, 'bom_id');
     }
 
+    /** @return BelongsTo<Product, $this> */
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
     }
 
+    /** @return BelongsTo<Warehouse, $this> */
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);
     }
 
+    /** @return HasMany<ProductionOrderMove, $this> */
     public function moves(): HasMany
     {
         return $this->hasMany(ProductionOrderMove::class, 'order_id');
     }
 
+    /** @return HasMany<ProductionOrderTime, $this> */
     public function times(): HasMany
     {
         return $this->hasMany(ProductionOrderTime::class, 'order_id');
     }
 
-    /** বাইরের কারিগরের কাছে পাঠানো (ধাপ ৫) */
+    /** @return HasMany<ProductionJobWork, $this> বাইরের কারিগরের কাছে পাঠানো (ধাপ ৫) */
     public function jobWorks(): HasMany
     {
         return $this->hasMany(ProductionJobWork::class, 'order_id');

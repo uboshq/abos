@@ -38,11 +38,13 @@ class ProductionOrderMove extends Model
         return ['qty' => 'decimal:4', 'cost' => 'decimal:4', 'moved_on' => 'date'];
     }
 
+    /** @return BelongsTo<ProductionOrder, $this> */
     public function order(): BelongsTo
     {
         return $this->belongsTo(ProductionOrder::class, 'order_id');
     }
 
+    /** @return BelongsTo<\App\Modules\Inventory\Models\Product, $this> */
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);

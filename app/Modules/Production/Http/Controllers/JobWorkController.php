@@ -38,7 +38,7 @@ class JobWorkController extends Controller
                 'out' => ['label' => __('production::field.job_out'), 'apply' => fn (Builder $q) => $q->where('status', ProductionJobWork::SENT)],
                 'back' => ['label' => __('production::field.job_back'), 'apply' => fn (Builder $q) => $q->where('status', ProductionJobWork::RETURNED)],
             ], default: 'out'))->look('amber', '◉'),
-            (new ChoiceFacet('worker', __('production::field.job_worker'), $workers->mapWithKeys(fn (WorkCenter $w) => [(string) $w->id => [
+            (new ChoiceFacet('worker', __('production::field.job_worker'), $workers->mapWithKeys(fn (WorkCenter $w) => ['w'.$w->id => [
                 'label' => $w->code.' · '.$w->name(), 'apply' => fn (Builder $q) => $q->where('work_center_id', $w->id),
             ]])->all()))->look('teal', '◈'),
         ]);

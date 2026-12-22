@@ -31,11 +31,13 @@ class ProductionOrderTime extends Model
         return 'order';
     }
 
+    /** @return BelongsTo<ProductionOrder, $this> */
     public function order(): BelongsTo
     {
         return $this->belongsTo(ProductionOrder::class, 'order_id');
     }
 
+    /** @return BelongsTo<WorkCenter, $this> */
     public function workCenter(): BelongsTo
     {
         return $this->belongsTo(WorkCenter::class, 'work_center_id')->withTrashed();

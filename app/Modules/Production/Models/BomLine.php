@@ -33,11 +33,13 @@ class BomLine extends Model
         return ['qty' => 'decimal:4', 'scrap_percent' => 'decimal:2', 'sort' => 'integer'];
     }
 
+    /** @return BelongsTo<Bom, $this> */
     public function bom(): BelongsTo
     {
         return $this->belongsTo(Bom::class, 'bom_id');
     }
 
+    /** @return BelongsTo<\App\Modules\Inventory\Models\Product, $this> */
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
@@ -57,10 +59,9 @@ class BomLine extends Model
         return $id === null ? null : (int) $id;
     }
 
+    /** ⓘ BOM কোম্পানির মাস্টার, শাখার নয় — অডিটের সারিতে শাখা নেই */
     public function auditBranchId(): ?int
     {
-        $id = null;
-
-        return $id === null ? null : (int) $id;
+        return null;
     }
 }

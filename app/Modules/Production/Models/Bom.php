@@ -37,11 +37,13 @@ class Bom extends Model
         return ['yield_qty' => 'decimal:4', 'is_active' => 'boolean', 'version' => 'integer'];
     }
 
+    /** @return BelongsTo<\App\Modules\Inventory\Models\Product, $this> */
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
     }
 
+    /** @return HasMany<BomLine, $this> */
     public function lines(): HasMany
     {
         return $this->hasMany(BomLine::class, 'bom_id')->orderBy('sort');
