@@ -13,6 +13,7 @@ use App\Modules\Inventory\Models\Warehouse;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * উৎপাদন আদেশ — পরিকল্পিত → ছাড়া → চলছে → শেষ → বন্ধ (বা বাতিল)।
@@ -25,13 +26,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $variance_price
  * @property string $variance_qty
  * @property string $variance_conversion
- * @property \Illuminate\Support\Carbon|null $released_at
+ * @property Carbon|null $released_at
  */
 class ProductionOrder extends Model
 {
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+
     // ⛔ শাখার দেয়াল — আদেশ শাখার কাগজ; এক শাখার লোক অন্য শাখার আদেশ দেখতেন আর চালাতেন (নিজের পরীক্ষা, ২২ ডিসেম্বর ২০২৬)
     use ScopedToUserBranch;
 
