@@ -362,7 +362,7 @@ class PosController extends Controller implements HasMiddleware
         return $invoice !== null && $this->approvals->pending($invoice, 'discount') !== null;
     }
 
-    public function checkout(Request $request): RedirectResponse
+    public function checkout(Request $request): RedirectResponse|JsonResponse
     {
         $companyId = CompanyContext::id();
 
@@ -660,16 +660,45 @@ class PosController extends Controller implements HasMiddleware
          * ৮০mm ডিফল্ট: থার্মাল রোলই কাউন্টারের স্বাভাবিক কাগজ। যিনি A4
          * চান তিনি বিলের পাতা থেকে নিতে পারেন।
          */
+        $saved = __('sales::message.pos_done', [
+            'no' => $result['invoice']->document_no,
+            'change' => Money::format($result['change']),
+        ]);
+        $printUrl = route('sales.print.invoice', ['invoice' => $result['invoice']->id, 'paper' => $this->receiptPaper()]);
+        $paid = $this->displayPaid($result['invoice'], $data, (string) $result['change']);
+        $giftSlip = $this->giftSlipUrl($result['invoice']);
+
+        /*
+         * ⭐ দ্রুত পথ — কাউন্টার নিজেই খালি হয়, পাতা আবার আসে না (লাইভ মাপ, ২২ ডিসেম্বর ২০২৬: পরিশোধ ২.৮ সে = alive ০.৩৮ + এই POST
+         *   ১.০৬ + কাউন্টারের GET ০.৮৮ + ব্রাউজার ০.৩)। ⓘ কেবল কাউন্টার মোডের সফল বিক্রিতে, আর কেবল যখন পাতা নিজে চায়
+         *   (`X-Counter-Fast`, [[pos.js]] sendBill) — ভুল, সইয়ের অপেক্ষা, আগেই জমা সব আগের মতো ফেরত-পাঠানো (redirect) পথে;
+         *   JS না চললে বা পুরনো ট্যাবে এই হেডারই যায় না, তখনও আগের পথ।
+         * ⓘ নতুন `_once` — পাতা আবার আঁকা হয় না, তাই পরের বিলের এককালীন চিহ্ন এখান থেকে ([[FormIsNotSubmittedTwice]]);
+         *   `X-Form-Result` — এই চিহ্ন আবার এলে (অফলাইন সারি থেকে) উত্তর কাউন্টারেই ([[OneSubmitPerForm]])।
+         */
+        if (CounterMode::wanted() && $request->header('X-Counter-Fast') === '1') {
+            $invoice = $result['invoice'];
+            $customer = $invoice->customer_id !== null ? Customer::query()->with('partyType')->whereKey((int) $invoice->customer_id)->get() : collect();
+
+            return response()->json([
+                'ok' => true,
+                'saved' => $saved,
+                'print_url' => $printUrl,
+                'display_paid' => $paid,
+                'gift_slip_url' => $giftSlip,
+                'last' => ['no' => (string) $invoice->document_no, 'print' => $printUrl, 'show' => route('sales.invoice.show', $invoice)],
+                'customer' => $customer->isEmpty() ? null : ['id' => (int) $invoice->customer_id] + ($this->customerFacts($customer)[(string) $invoice->customer_id] ?? []),
+                'once' => app(\App\Core\Services\FormIsNotSubmittedTwice::class)->newToken(),
+            ])->header('X-Form-Result', route('sales.pos.index', $this->stay()));
+        }
+
         // ⭐ ছাপা নতুন ট্যাবে, POS খালি হয়ে পরের ক্রেতার জন্য (মালিক, ২৩ নভেম্বর ২০২৬; [[print-tab.js]], [[x-ui.print-ready]])
         return redirect()
             ->route('sales.pos.index', $this->stay())
-            ->with('saved', __('sales::message.pos_done', [
-                'no' => $result['invoice']->document_no,
-                'change' => Money::format($result['change']),
-            ]))
-            ->with('print_url', route('sales.print.invoice', ['invoice' => $result['invoice']->id, 'paper' => $this->receiptPaper()]))
-            ->with('display_paid', $this->displayPaid($result['invoice'], $data, (string) $result['change']))
-            ->with('gift_slip_url', $this->giftSlipUrl($result['invoice']));
+            ->with('saved', $saved)
+            ->with('print_url', $printUrl)
+            ->with('display_paid', $paid)
+            ->with('gift_slip_url', $giftSlip);
     }
 
     /**
