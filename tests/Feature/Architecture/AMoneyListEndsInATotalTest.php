@@ -24,6 +24,11 @@ final class AMoneyListEndsInATotalTest extends TestCase
 {
     /** আজকের ব্যতিক্রম — কেবল কমে */
     private const ALLOWED = [
+        // ⓘ Production (Tab3, 23 Dec 2026): a work centre's hourly labour and machine rates — adding rates means nothing (like
+        //   price lists); and the material plan's "to make" table is quantities of different products, no money — its "to buy"
+        //   table in the same file carries :grand
+        'app/Modules/Production/Resources/views/workcenter/index.blade.php',
+        'app/Modules/Production/Resources/views/mrp/index.blade.php',
         // ⓘ প্ল্যাটফর্ম (১৬ ডিসেম্বর ২০২৬): প্যাকেজের দামের তালিকা আর ক্যাটালগের বাজারদর — দামের তালিকা, যোগ অর্থহীন
         //   (যেমন Inventory/product/index আর Sales/price_book/history)
         'resources/views/platform/plans.blade.php',

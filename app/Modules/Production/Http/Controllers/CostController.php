@@ -35,7 +35,9 @@ class CostController extends Controller
             'menu' => $this->menu->forUser($request->user()),
             'bom' => $bom,
             'on' => $on,
-            'roll' => $this->rollup->roll($bom, [], $on->toDateString()),
+            'roll' => $roll = $this->rollup->roll($bom, [], $on->toDateString()),
+            // ⓘ একক প্রতি খরচ — পাতা `inventory.cost.view`-এর দরজার ভেতরে (রুট); নামটা বিক্রয়-সারির `unit_cost`-এর থেকে আলাদা
+            'perUnit' => (string) $roll['unit_cost'],
         ]);
     }
 

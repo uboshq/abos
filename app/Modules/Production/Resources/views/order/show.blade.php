@@ -23,6 +23,7 @@
     <x-slot:header>
         <x-ui.page-header :title="$order->document_no" :subtitle="$order->product?->name()"
                           :more="\App\Modules\Production\Support\ProductionRowMenu::order($order)">
+            <x-slot:actions>
             @if ($order->status !== PO::CANCELLED)
                 <x-ui.button tone="secondary" icon="printer" :href="route('production.order.print', $order)" target="_blank">
                     {{ __('production::action.print') }}
@@ -51,6 +52,7 @@
                     <x-ui.button type="submit" tone="danger" icon="x">{{ __('production::action.cancel') }}</x-ui.button>
                 </form>
             @endif
+            </x-slot:actions>
         </x-ui.page-header>
     </x-slot:header>
 
@@ -214,33 +216,28 @@
             </div>
 
             @if (($checks ?? collect())->isNotEmpty())
-                <table class="mt-4 min-w-full border-collapse text-sm">
-                    <caption class="sr-only">{{ __('production::section.inprocess') }}</caption>
-                    <thead class="text-2xs uppercase text-(--color-ink-muted)">
-                        <tr>
-                            <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.qc_no') }}</th>
-                            <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.moved_on') }}</th>
-                            <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.step_name') }}</th>
-                            <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.qc_values') }}</th>
-                            <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.status') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
+                <div role="table" aria-label="{{ __('production::section.inprocess') }}" class="grid mt-4 text-sm" style="grid-template-columns: 8rem 8rem minmax(8rem, 1fr) minmax(12rem, 2fr) 7rem; min-width: 44rem">
+                        <div role="row" class="contents">
+                            <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.qc_no') }}</div>
+                            <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.moved_on') }}</div>
+                            <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.step_name') }}</div>
+                            <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.qc_values') }}</div>
+                            <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.status') }}</div>
+                        </div>
                         @foreach ($checks as $c)
-                            <tr class="border-t border-(--color-border)" data-check="{{ $c->document_no }}" data-check-result="{{ $c->result }}">
-                                <td class="px-2 py-1">{{ $c->document_no }}</td>
-                                <td class="px-2 py-1">{{ DateFormat::format($c->checked_on) }}</td>
-                                <td class="px-2 py-1">{{ $c->step_name }}</td>
-                                <td class="px-2 py-1">
+                            <div role="row" class="contents" data-check="{{ $c->document_no }}" data-check-result="{{ $c->result }}">
+                                <div role="cell" class="px-2 py-1 border-t border-(--color-border)">{{ $c->document_no }}</div>
+                                <div role="cell" class="px-2 py-1 border-t border-(--color-border)">{{ DateFormat::format($c->checked_on) }}</div>
+                                <div role="cell" class="px-2 py-1 border-t border-(--color-border)">{{ $c->step_name }}</div>
+                                <div role="cell" class="px-2 py-1 border-t border-(--color-border)">
                                     @foreach ($c->values as $v)
                                         <span @class(['me-2', 'text-(--color-danger) font-semibold' => ! $v->passed])>{{ $v->name }}: {{ $v->kind === 'check' ? ($v->ok ? '✓' : '✗') : $qty($v->value).($v->unit ? ' '.$v->unit : '') }}</span>
                                     @endforeach
-                                </td>
-                                <td class="px-2 py-1">{{ __('production::field.qc_result_'.$c->result) }}</td>
-                            </tr>
+                                </div>
+                                <div role="cell" class="px-2 py-1 border-t border-(--color-border)">{{ __('production::field.qc_result_'.$c->result) }}</div>
+                            </div>
                         @endforeach
-                    </tbody>
-                </table>
+                </div>
             @endif
         </section>
     @endif
@@ -284,24 +281,22 @@
         <section id="co-products" data-boxed data-co-products class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-1 font-semibold">{{ __('production::section.co_products') }}</h2>
             <p class="mb-3 max-w-(--spacing-prose-max) text-sm text-(--color-ink-muted)">{{ __('production::message.co_note', ['main' => $qty($order->bom->mainShare())]) }}</p>
-            <table class="mb-3 w-full text-sm">
-                <thead><tr class="text-2xs text-(--color-ink-muted)">
-                    <th scope="col" class="text-start">{{ __('production::field.line_product') }}</th>
-                    <th scope="col" class="text-end">{{ __('production::field.cost_share') }}</th>
-                    <th scope="col" class="text-end">{{ __('production::field.planned_qty') }}</th>
-                    <th scope="col" class="text-end">{{ __('production::field.co_received') }}</th>
-                </tr></thead>
-                <tbody>
+            <div role="table" class="grid mb-3 text-sm" style="grid-template-columns: minmax(10rem, 2fr) 6rem 8rem 8rem; min-width: 34rem">
+                <div role="row" class="contents">
+                    <div role="columnheader" class="text-start text-2xs text-(--color-ink-muted)">{{ __('production::field.line_product') }}</div>
+                    <div role="columnheader" class="text-end text-2xs text-(--color-ink-muted)">{{ __('production::field.cost_share') }}</div>
+                    <div role="columnheader" class="text-end text-2xs text-(--color-ink-muted)">{{ __('production::field.planned_qty') }}</div>
+                    <div role="columnheader" class="text-end text-2xs text-(--color-ink-muted)">{{ __('production::field.co_received') }}</div>
+                </div>
                     @foreach ($coLines as $line)
-                        <tr class="border-t border-(--color-border)" data-co-line="{{ $line->product?->code }}">
-                            <td>{{ $line->product?->name() }}</td>
-                            <td class="num text-end">{{ $qty($line->cost_share) }}%</td>
-                            <td class="num text-end">{{ $qty(bcmul((string) $line->qty, $factor, 4)) }}</td>
-                            <td class="num text-end">{{ $qty((string) $order->moves->where('kind', \App\Modules\Production\Models\ProductionOrderMove::BY_PRODUCT)->where('product_id', $line->product_id)->sum('qty')) }}</td>
-                        </tr>
+                        <div role="row" class="contents" data-co-line="{{ $line->product?->code }}">
+                            <div role="cell" class="border-t border-(--color-border)">{{ $line->product?->name() }}</div>
+                            <div role="cell" class="num text-end border-t border-(--color-border)">{{ $qty($line->cost_share) }}%</div>
+                            <div role="cell" class="num text-end border-t border-(--color-border)">{{ $qty(bcmul((string) $line->qty, $factor, 4)) }}</div>
+                            <div role="cell" class="num text-end border-t border-(--color-border)">{{ $qty((string) $order->moves->where('kind', \App\Modules\Production\Models\ProductionOrderMove::BY_PRODUCT)->where('product_id', $line->product_id)->sum('qty')) }}</div>
+                        </div>
                     @endforeach
-                </tbody>
-            </table>
+            </div>
             @if ($canCo)
                 <form method="POST" action="{{ route('production.order.coreceive', $order) }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
                     @csrf
@@ -474,8 +469,8 @@
                         <dd class="num text-sm">৳{{ Money::format((string) $order->standard['conversion']) }} · {{ __('production::field.actual') }} ৳{{ Money::format((string) $order->conversion_cost) }}</dd>
                     </div>
                     <div>
-                        <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.std_unit_cost') }}</dt>
-                        <dd class="num text-sm font-semibold">৳{{ Money::format((string) $order->standard['unit_cost']) }}</dd>
+                        <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.std_cost_per_unit') }}</dt>
+                        <dd class="num text-sm font-semibold">৳{{ Money::format((string) $order->standardUnitCost()) }}</dd>
                     </div>
                     @if ($order->status === PO::CLOSED)
                         <div data-variances>

@@ -53,46 +53,39 @@
             @if ($rows === [])
                 <p class="text-sm text-(--color-ink-muted)">{{ __('production::message.whatif_none') }}</p>
             @else
-                <table class="min-w-full border-collapse text-sm">
-                    <caption class="sr-only">{{ __('production::menu.cost_whatif') }}</caption>
-                    <thead class="text-2xs uppercase text-(--color-ink-muted)">
-                        <tr>
-                            <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.bom') }}</th>
-                            <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.unit_cost_now') }}</th>
-                            <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.unit_cost_new') }}</th>
-                            <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.unit_cost_diff') }}</th>
-                            <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.planned_orders') }}</th>
-                            <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.planned_impact') }}</th>
-                            <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.frozen_orders') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
+                <div role="table" aria-label="{{ __('production::menu.cost_whatif') }}" class="grid text-sm" style="grid-template-columns: minmax(14rem, 2fr) 8rem 8rem 10rem 9rem 9rem 7rem; min-width: 66rem">
+                        <div role="row" class="contents">
+                            <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.bom') }}</div>
+                            <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.per_unit_now') }}</div>
+                            <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.per_unit_new') }}</div>
+                            <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.per_unit_diff') }}</div>
+                            <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.planned_orders') }}</div>
+                            <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.planned_impact') }}</div>
+                            <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.frozen_orders') }}</div>
+                        </div>
                         @foreach ($rows as $r)
-                            <tr class="border-t border-(--color-border)" data-whatif-row="{{ $r['bom']->code }}" data-whatif-diff="{{ bcadd((string) $r['diff'], '0', 2) }}">
-                                <td class="px-2 py-1">
-                                    <a class="text-(--color-link)" href="{{ route('production.cost.bom', $r['bom']) }}">{{ $r['bom']->code }} v{{ $r['bom']->version }}</a>
+                            <div role="row" class="contents" data-whatif-row="{{ $r['bom']->code }}" data-whatif-diff="{{ bcadd((string) $r['diff'], '0', 2) }}">
+                                <div role="cell" class="px-2 py-1 border-t border-(--color-border)">
+                                    <a class="text-(--color-link)" href="{{ route('production.bom.cost', $r['bom']) }}">{{ $r['bom']->code }} v{{ $r['bom']->version }}</a>
                                     <span class="text-(--color-ink-muted)">· {{ $r['bom']->product?->name() }}</span>
-                                </td>
-                                <td class="num px-2 py-1 text-end">{{ $money($r['old']) }}</td>
-                                <td class="num px-2 py-1 text-end">{{ $money($r['new']) }}</td>
-                                <td @class(['num px-2 py-1 text-end', 'text-(--color-danger)' => bccomp((string) $r['diff'], '0', 4) > 0])>
+                                </div>
+                                <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border)">{{ $money($r['old']) }}</div>
+                                <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border)">{{ $money($r['new']) }}</div>
+                                <div role="cell" @class(['border-t border-(--color-border)', 'num px-2 py-1 text-end', 'text-(--color-danger)' => bccomp((string) $r['diff'], '0', 4) > 0])>
                                     {{ bccomp((string) $r['diff'], '0', 4) > 0 ? '+' : '' }}{{ $money($r['diff']) }}
                                     @if ($r['percent'] !== null)<span class="text-(--color-ink-muted)">({{ $r['percent'] }}%)</span>@endif
-                                </td>
-                                <td class="num px-2 py-1 text-end">{{ $r['planned_orders'] }} · {{ $qty($r['planned_qty']) }}</td>
-                                <td class="num px-2 py-1 text-end" data-whatif-impact="{{ bcadd((string) $r['planned_impact'], '0', 2) }}">{{ $money($r['planned_impact']) }}</td>
-                                <td class="num px-2 py-1 text-end">{{ $r['frozen_orders'] }}</td>
-                            </tr>
+                                </div>
+                                <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border)">{{ $r['planned_orders'] }} · {{ $qty($r['planned_qty']) }}</div>
+                                <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border)" data-whatif-impact="{{ bcadd((string) $r['planned_impact'], '0', 2) }}">{{ $money($r['planned_impact']) }}</div>
+                                <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border)">{{ $r['frozen_orders'] }}</div>
+                            </div>
                         @endforeach
-                    </tbody>
-                    <tfoot>
-                        <tr class="border-t border-(--color-border) font-semibold">
-                            <td class="px-2 py-1" colspan="5">{{ __('production::field.planned_impact_total') }}</td>
-                            <td class="num px-2 py-1 text-end" data-whatif-total="{{ $total }}">{{ $money($total) }}</td>
-                            <td></td>
-                        </tr>
-                    </tfoot>
-                </table>
+                        <div role="row" class="contents">
+                            <div role="cell" class="px-2 py-1 border-t border-(--color-border) font-semibold" style="grid-column: span 5 / span 5">{{ __('production::field.planned_impact_total') }}</div>
+                            <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border) font-semibold" data-whatif-total="{{ $total }}">{{ $money($total) }}</div>
+                            <div role="cell" class="border-t border-(--color-border) font-semibold"></div>
+                        </div>
+                </div>
                 <p class="mt-2 text-xs text-(--color-ink-muted)">{{ __('production::message.whatif_frozen_note') }}</p>
             @endif
         </section>

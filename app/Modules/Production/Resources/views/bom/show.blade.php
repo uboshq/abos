@@ -7,8 +7,9 @@
     <x-slot:header>
         <x-ui.page-header :title="$bom->code.' · v'.$bom->version" :subtitle="$bom->product?->name()"
                           :more="\App\Modules\Production\Support\ProductionRowMenu::bom($bom, $used)">
+            <x-slot:actions>
             @can('inventory.cost.view')
-                <x-ui.button tone="secondary" icon="wallet" :href="route('production.cost.bom', $bom)" data-cost-link>
+                <x-ui.button tone="secondary" icon="wallet" :href="route('production.bom.cost', $bom)" data-cost-link>
                     {{ __('production::menu.cost_rollup') }}
                 </x-ui.button>
             @endcan
@@ -19,6 +20,7 @@
                     </x-ui.button>
                 @endif
             @endcan
+            </x-slot:actions>
         </x-ui.page-header>
     </x-slot:header>
 
@@ -137,26 +139,27 @@
     @if ($changes->isNotEmpty())
         <section data-boxed data-bom-changes class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-3 font-semibold">{{ __('production::section.bom_changes') }}</h2>
-            <table class="w-full text-sm">
-                <thead><tr class="text-2xs text-(--color-ink-muted)">
-                    <th scope="col" class="text-start">{{ __('production::doc.bom_change') }}</th>
-                    <th scope="col" class="text-start">{{ __('production::field.eco_versions') }}</th>
-                    <th scope="col" class="text-start">{{ __('production::field.effective_from') }}</th>
-                    <th scope="col" class="text-start">{{ __('production::field.eco_reason') }}</th>
-                    <th scope="col" class="text-start">{{ __('production::field.state') }}</th>
-                </tr></thead>
-                <tbody>
-                    @foreach ($changes as $c)
-                        <tr class="border-t border-(--color-border)" data-eco="{{ $c->document_no }}" data-eco-status="{{ $c->status }}">
-                            <td class="py-1">{{ $c->document_no }}</td>
-                            <td>v{{ $c->fromBom?->version }} → <a class="text-(--color-link) underline" href="{{ route('production.bom.show', $c->bom_id) }}">v{{ $c->bom?->version }}</a></td>
-                            <td>{{ $c->effective_from ? \App\Core\Support\DateFormat::format($c->effective_from) : '—' }}</td>
-                            <td>{{ $c->reason }}</td>
-                            <td>{{ __('production::field.eco_status_'.$c->status) }}</td>
-                        </tr>
+            <div class="overflow-x-auto">
+            <div role="table" aria-label="{{ __('production::doc.bom_change') }}" class="grid gap-x-3 gap-y-1 text-sm"
+                 style="grid-template-columns: 8rem 8rem 8rem minmax(10rem, 1fr) 8rem; min-width: 44rem">
+                <div role="row" class="contents text-2xs text-(--color-ink-muted)">
+                    <div role="columnheader">{{ __('production::doc.bom_change') }}</div>
+                    <div role="columnheader">{{ __('production::field.eco_versions') }}</div>
+                    <div role="columnheader">{{ __('production::field.effective_from') }}</div>
+                    <div role="columnheader">{{ __('production::field.eco_reason') }}</div>
+                    <div role="columnheader">{{ __('production::field.state') }}</div>
+                </div>
+                @foreach ($changes as $c)
+                    <div role="row" class="contents" data-eco="{{ $c->document_no }}" data-eco-status="{{ $c->status }}">
+                        <div role="cell" class="border-t border-(--color-border) py-1">{{ $c->document_no }}</div>
+                        <div role="cell" class="border-t border-(--color-border) py-1">v{{ $c->fromBom?->version }} → <a class="text-(--color-link) underline" href="{{ route('production.bom.show', $c->bom_id) }}">v{{ $c->bom?->version }}</a></div>
+                        <div role="cell" class="border-t border-(--color-border) py-1">{{ $c->effective_from ? \App\Core\Support\DateFormat::format($c->effective_from) : '—' }}</div>
+                        <div role="cell" class="border-t border-(--color-border) py-1">{{ $c->reason }}</div>
+                        <div role="cell" class="border-t border-(--color-border) py-1">{{ __('production::field.eco_status_'.$c->status) }}</div>
+                    </div>
                         @if ($c->isOpen() && (int) $c->bom_id === (int) $bom->id)
                             @can('production.bom.manage')
-                                <tr><td colspan="5" class="pb-3">
+                                <div role="row" class="contents"><div role="cell" class="pb-3" style="grid-column: 1 / -1">
                                     <form method="POST" action="{{ route('production.bom.eco_submit', $c) }}" class="grid gap-3 sm:grid-cols-4 sm:items-end" data-eco-submit>
                                         @csrf
                                         <x-ui.field name="effective_from" type="date" :label="__('production::field.effective_from')" :value="old('effective_from', now()->toDateString())" required />
@@ -169,12 +172,12 @@
                                         @csrf
                                         <x-ui.button type="submit" tone="secondary" icon="x">{{ __('production::action.eco_cancel') }}</x-ui.button>
                                     </form>
-                                </td></tr>
+                                </div></div>
                             @endcan
                         @endif
-                    @endforeach
-                </tbody>
-            </table>
+                @endforeach
+            </div>
+            </div>
         </section>
     @endif
 </x-layouts.app>

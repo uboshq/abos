@@ -111,6 +111,11 @@ return [
         ],
     ],
 
+    // ⓘ নকল-পাহারা (DuplicationEngine) — দুটো "Mixer" কেন্দ্র থাকলে সময়ের খাতা আর ক্ষমতার ছকে কোনটা কোনটা বোঝা যায় না
+    'duplicates' => [
+        ['model' => \App\Modules\Production\Models\WorkCenter::class, 'name' => ['name_en', 'name_bn']],
+    ],
+
     'doc_types' => [
         'PRD' => 'production::doc.order',
         'ECO' => 'production::doc.bom_change',

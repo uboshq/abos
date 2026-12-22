@@ -104,6 +104,13 @@ final class FormBranchPin
      * নতুন দরজা দুই তালিকার কোনোটায় না থাকলে সেই দাবি লাল হয়।
      */
     public const CREATE_DOORS = [
+        // ⭐ Production Suite (Tab3, 23 Dec 2026) — each writes rows of the work being done now: the plan's orders and purchase
+        //   requests, a closed capacity day, a breakdown, a maintenance plan
+        'production.mrp.make',
+        'production.mrp.buy',
+        'production.capacity.close',
+        'production.maintenance.breakdown',
+        'production.maintenance.plan_store',
         'pos.card_settle.submit',             // ⭐ কার্ড/MFS নিষ্পত্তি — নিষ্পত্তির কাগজ আর টাকার দাখিলা বসায় (গভীর অডিট, ২১ ডিসেম্বর ২০২৬)
         'promotion.points.liability.true_up', // ⭐ পয়েন্টের দায় মেলানো (IFRS 15, ২১৬৩) — ভাউচার বসায় (CO, ba4, ১৯ ডিসেম্বর ২০২৬)
         // ⭐ CRM (Architecture red ba4, CO, ১৯ ডিসেম্বর ২০২৬) — শাখার সারি লেখে, তাই ফর্মটা যে শাখায় ভরা সেখানেই বসুক

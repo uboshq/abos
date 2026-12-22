@@ -15,7 +15,9 @@
     <x-slot:title>{{ __('production::menu.oee') }}</x-slot:title>
 
     <x-ui.page-header :title="__('production::menu.oee')" :subtitle="__('production::message.oee_lead')">
+        <x-slot:actions>
         <x-ui.button tone="secondary" icon="settings" :href="route('production.maintenance.index')">{{ __('production::menu.maintenance') }}</x-ui.button>
+        </x-slot:actions>
     </x-ui.page-header>
 
     <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
@@ -31,43 +33,38 @@
         @if ($rows === [])
             <p class="text-sm text-(--color-ink-muted)">{{ __('production::message.cap_no_centers') }}</p>
         @else
-            <table class="min-w-full border-collapse text-sm">
-                <caption class="sr-only">{{ __('production::menu.oee') }}</caption>
-                <thead class="text-2xs uppercase text-(--color-ink-muted)">
-                    <tr>
-                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.work_center') }}</th>
-                        <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.oee_planned_h') }}</th>
-                        <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.oee_broken_h') }}</th>
-                        <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.oee_logged_h') }}</th>
-                        <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.oee_ideal_h') }}</th>
-                        <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.oee_good') }}</th>
-                        <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.oee_scrap') }}</th>
-                        <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.oee_a') }}</th>
-                        <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.oee_p') }}</th>
-                        <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.oee_q') }}</th>
-                        <th scope="col" class="px-2 py-1 text-end">OEE</th>
-                    </tr>
-                </thead>
-                <tbody>
+            <div role="table" aria-label="{{ __('production::menu.oee') }}" class="grid text-sm" style="grid-template-columns: minmax(10rem, 2fr) repeat(10, 5.5rem); min-width: 66rem">
+                    <div role="row" class="contents">
+                        <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.work_center') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.oee_planned_h') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.oee_broken_h') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.oee_logged_h') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.oee_ideal_h') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.oee_good') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.oee_scrap') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.oee_a') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.oee_p') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.oee_q') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">OEE</div>
+                    </div>
                     @foreach ($rows as $r)
-                        <tr class="border-t border-(--color-border)" data-oee-row="{{ $r['center']->code }}" data-oee="{{ $r['oee'] === null ? '' : bcmul($r['oee'], '100', 1) }}"
+                        <div role="row" class="contents" data-oee-row="{{ $r['center']->code }}" data-oee="{{ $r['oee'] === null ? '' : bcmul($r['oee'], '100', 1) }}"
                             data-oee-a="{{ $r['a'] === null ? '' : bcmul($r['a'], '100', 1) }}" data-oee-p="{{ $r['p'] === null ? '' : bcmul($r['p'], '100', 1) }}"
                             data-oee-q="{{ $r['q'] === null ? '' : bcmul($r['q'], '100', 1) }}">
-                            <td class="px-2 py-1">{{ $r['center']->code }} · {{ $r['center']->name() }}</td>
-                            <td class="num px-2 py-1 text-end">{{ $hours($r['planned']) }}</td>
-                            <td class="num px-2 py-1 text-end">{{ $hours($r['broken']) }}</td>
-                            <td class="num px-2 py-1 text-end">{{ $hours($r['logged']) }}</td>
-                            <td class="num px-2 py-1 text-end">{{ $hours($r['ideal']) }}</td>
-                            <td class="num px-2 py-1 text-end">{{ $qty($r['good']) }}</td>
-                            <td class="num px-2 py-1 text-end">{{ $qty($r['scrap']) }}</td>
-                            <td class="num px-2 py-1 text-end">{{ $pct($r['a']) }}</td>
-                            <td class="num px-2 py-1 text-end">{{ $pct($r['p']) }}</td>
-                            <td class="num px-2 py-1 text-end">{{ $pct($r['q']) }}</td>
-                            <td class="num px-2 py-1 text-end font-semibold">{{ $pct($r['oee']) }}</td>
-                        </tr>
+                            <div role="cell" class="px-2 py-1 border-t border-(--color-border)">{{ $r['center']->code }} · {{ $r['center']->name() }}</div>
+                            <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border)">{{ $hours($r['planned']) }}</div>
+                            <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border)">{{ $hours($r['broken']) }}</div>
+                            <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border)">{{ $hours($r['logged']) }}</div>
+                            <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border)">{{ $hours($r['ideal']) }}</div>
+                            <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border)">{{ $qty($r['good']) }}</div>
+                            <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border)">{{ $qty($r['scrap']) }}</div>
+                            <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border)">{{ $pct($r['a']) }}</div>
+                            <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border)">{{ $pct($r['p']) }}</div>
+                            <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border)">{{ $pct($r['q']) }}</div>
+                            <div role="cell" class="num px-2 py-1 text-end font-semibold border-t border-(--color-border)">{{ $pct($r['oee']) }}</div>
+                        </div>
                     @endforeach
-                </tbody>
-            </table>
+            </div>
             <p class="mt-2 text-xs text-(--color-ink-muted)">{{ __('production::message.oee_note') }}</p>
         @endif
     </section>

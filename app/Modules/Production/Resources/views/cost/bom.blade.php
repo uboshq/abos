@@ -16,8 +16,10 @@
 
     <x-ui.page-header :title="__('production::menu.cost_rollup').' · '.$bom->code.' v'.$bom->version"
                       :subtitle="$bom->product?->name().' · '.__('production::message.cost_lead', ['day' => DateFormat::format($on)])">
+        <x-slot:actions>
         <x-ui.button tone="secondary" icon="book" :href="route('production.bom.show', $bom)">{{ __('production::menu.boms') }}</x-ui.button>
         <x-ui.button tone="secondary" icon="swap" :href="route('production.cost.whatif')">{{ __('production::menu.cost_whatif') }}</x-ui.button>
+        </x-slot:actions>
     </x-ui.page-header>
 
     <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
@@ -35,8 +37,8 @@
                 <dd class="num text-sm">{{ $qty($roll['main_share']) }}%</dd>
             </div>
             <div>
-                <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.std_unit_cost') }}</dt>
-                <dd class="num text-lg font-semibold" data-cost-unit="{{ bcadd((string) $roll['unit_cost'], '0', 2) }}">{{ $money($roll['unit_cost']) }}</dd>
+                <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.std_cost_per_unit') }}</dt>
+                <dd class="num text-lg font-semibold" data-cost-unit="{{ bcadd((string) $perUnit, '0', 2) }}">{{ $money($perUnit) }}</dd>
             </div>
         </dl>
     </section>
@@ -46,33 +48,28 @@
         @if ($lines === [])
             <p class="text-sm text-(--color-ink-muted)">{{ __('production::message.cost_no_inputs') }}</p>
         @else
-            <table class="min-w-full border-collapse text-sm">
-                <caption class="sr-only">{{ __('production::section.cost_materials') }}</caption>
-                <thead class="text-2xs uppercase text-(--color-ink-muted)">
-                    <tr>
-                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.line_product') }}</th>
-                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.cost_source') }}</th>
-                        <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.qty') }}</th>
-                        <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.std_rate') }}</th>
-                        <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.std_value') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
+            <div role="table" aria-label="{{ __('production::section.cost_materials') }}" class="grid text-sm" style="grid-template-columns: minmax(14rem, 2fr) 9rem 7rem 8rem 9rem; min-width: 48rem">
+                    <div role="row" class="contents">
+                        <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.line_product') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.cost_source') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.qty') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.std_rate') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.std_value') }}</div>
+                    </div>
                     @foreach ($lines as $l)
-                        <tr class="border-t border-(--color-border)" data-cost-row="{{ $l['product']->code }}" data-cost-level="{{ $l['level'] }}">
-                            <td class="px-2 py-1">
+                        <div role="row" class="contents" data-cost-row="{{ $l['product']->code }}" data-cost-level="{{ $l['level'] }}">
+                            <div role="cell" class="px-2 py-1 border-t border-(--color-border)">
                                 @if ($l['level'] > 0)<span class="text-(--color-ink-muted)" aria-hidden="true">{{ str_repeat('· ', $l['level']) }}↳</span>@endif
                                 {{ $l['product']->name() }}
                                 @if ($l['loop'])<span class="ms-1 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-1 text-2xs text-(--color-badge-danger-ink)">{{ __('production::field.cost_loop') }}</span>@endif
-                            </td>
-                            <td class="px-2 py-1 text-(--color-ink-muted)">{{ __('production::field.cost_source_'.$l['source']) }}</td>
-                            <td class="num px-2 py-1 text-end">{{ $qty($l['qty']) }}</td>
-                            <td class="num px-2 py-1 text-end">{{ $money($l['rate']) }}</td>
-                            <td @class(['num px-2 py-1 text-end', 'text-(--color-ink-muted)' => $l['level'] > 0])>{{ $money($l['value']) }}</td>
-                        </tr>
+                            </div>
+                            <div role="cell" class="px-2 py-1 text-(--color-ink-muted) border-t border-(--color-border)">{{ __('production::field.cost_source_'.$l['source']) }}</div>
+                            <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border)">{{ $qty($l['qty']) }}</div>
+                            <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border)">{{ $money($l['rate']) }}</div>
+                            <div role="cell" @class(['border-t border-(--color-border)', 'num px-2 py-1 text-end', 'text-(--color-ink-muted)' => $l['level'] > 0])>{{ $money($l['value']) }}</div>
+                        </div>
                     @endforeach
-                </tbody>
-            </table>
+            </div>
             <p class="mt-2 text-xs text-(--color-ink-muted)">{{ __('production::message.cost_levels_note') }}</p>
         @endif
     </section>
@@ -80,29 +77,24 @@
     @if ($roll['steps'] !== [])
         <section data-boxed class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-3 font-semibold">{{ __('production::section.bom_steps') }}</h2>
-            <table class="min-w-full border-collapse text-sm">
-                <caption class="sr-only">{{ __('production::section.bom_steps') }}</caption>
-                <thead class="text-2xs uppercase text-(--color-ink-muted)">
-                    <tr>
-                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.work_center') }}</th>
-                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.step_name') }}</th>
-                        <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.minutes') }}</th>
-                        <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.hourly_rate') }}</th>
-                        <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.std_value') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
+            <div role="table" aria-label="{{ __('production::section.bom_steps') }}" class="grid text-sm" style="grid-template-columns: minmax(10rem, 1fr) minmax(10rem, 1fr) 7rem 8rem 9rem; min-width: 46rem">
+                    <div role="row" class="contents">
+                        <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.work_center') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.step_name') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.minutes') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.hourly_rate') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.std_value') }}</div>
+                    </div>
                     @foreach ($roll['steps'] as $s)
-                        <tr class="border-t border-(--color-border)">
-                            <td class="px-2 py-1">{{ $s['center'] }}</td>
-                            <td class="px-2 py-1">{{ $s['name'] }}</td>
-                            <td class="num px-2 py-1 text-end">{{ $qty($s['minutes']) }}</td>
-                            <td class="num px-2 py-1 text-end">{{ $money($s['hourly']) }}</td>
-                            <td class="num px-2 py-1 text-end">{{ $money($s['cost']) }}</td>
-                        </tr>
+                        <div role="row" class="contents">
+                            <div role="cell" class="px-2 py-1 border-t border-(--color-border)">{{ $s['center'] }}</div>
+                            <div role="cell" class="px-2 py-1 border-t border-(--color-border)">{{ $s['name'] }}</div>
+                            <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border)">{{ $qty($s['minutes']) }}</div>
+                            <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border)">{{ $money($s['hourly']) }}</div>
+                            <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border)">{{ $money($s['cost']) }}</div>
+                        </div>
                     @endforeach
-                </tbody>
-            </table>
+            </div>
         </section>
     @endif
 </x-layouts.app>
