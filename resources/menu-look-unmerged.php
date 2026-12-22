@@ -432,6 +432,7 @@ return [
             'purchase::menu.orders' => ['papers', 'clipboard-list'],
             'purchase::menu.bills' => ['papers', 'receipt'],
             'purchase::menu.returns' => ['papers', 'rotate-ccw'],
+            'restaurant::menu.market_list' => ['papers', 'clipboard-list'],
             'restaurant::menu.wastage' => ['papers', 'trash-2'],
             'inventory::menu.quality' => ['papers', 'microscope'],
             'pos::menu.purchase_counter' => ['papers', 'scan-barcode'],

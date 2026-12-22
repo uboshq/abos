@@ -194,5 +194,6 @@ Route::middleware('auth')->prefix('restaurant')->group(function () {
     // ⭐ পেমেন্ট (কেবল পড়া) আর অপচয় (মালিক, ১৭ ডিসেম্বর ২০২৬)
     Route::get('/payments', [\App\Modules\Restaurant\Http\Controllers\PaymentController::class, 'index'])->name('payment.index');
     Route::get('/wastage', [\App\Modules\Restaurant\Http\Controllers\WastageController::class, 'index'])->name('wastage.index');
+    Route::get('/market-list', [\App\Modules\Restaurant\Http\Controllers\MarketListController::class, 'index'])->name('market.index');
     Route::post('/wastage', [\App\Modules\Restaurant\Http\Controllers\WastageController::class, 'store'])->name('wastage.store');
 });

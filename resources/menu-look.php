@@ -783,6 +783,7 @@ return [
             'purchase::menu.store_direct' => ['papers', 'shopping-cart'],
             'purchase::menu.bills' => ['direct', 'receipt'],
             'purchase::menu.returns' => ['papers', 'rotate-ccw'],
+            'restaurant::menu.market_list' => ['papers', 'clipboard-list'],
             'restaurant::menu.wastage' => ['papers', 'trash-2'],
             'inventory::menu.quality' => ['papers', 'microscope'],
             // ⓘ কোম্পানির সাথে সংযোগ — দিনের কাগজ কোম্পানির সেলস ইন্টেলিজেন্সে যায় (নমুনা v5, ৫ ডিসেম্বর ২০২৬)
