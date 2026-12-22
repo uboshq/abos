@@ -63,6 +63,9 @@ return [
             /* ⭐ দোকান যাচাই — মাঠের জরিপ, কাগজের ফর্মের জায়গায় (২১ ডিসেম্বর ২০২৬) */
             ['label' => 'crm::shop_visit.title', 'icon' => 'people', 'route' => 'crm.shop_visit.index',
                 'permission' => 'crm.visit.view_own'],
+            /* ⭐ চালু করার সারি — রাজি হওয়া দোকান, পাঁচ ধাপে (মালিক, ২২ ডিসেম্বর ২০২৬, সিদ্ধান্ত ৬ ক) */
+            ['label' => 'crm::onboarding.title', 'icon' => 'check-circle', 'route' => 'crm.onboarding.index',
+                'permission' => 'crm.visit.view_all'],
             ['label' => 'crm::activity.title', 'icon' => 'inbox', 'route' => 'crm.activity.index',
                 'permission' => 'crm.activity.view'],
             ['label' => 'crm::booking.title', 'icon' => 'inbox', 'route' => 'crm.booking.index',
@@ -289,6 +292,8 @@ return [
         ['key' => 'crm.visit_target_day', 'label' => 'crm::shop_visit.set_target_day', 'type' => 'integer', 'default' => 0, 'group' => 'general'],
         ['key' => 'crm.visit_target_week_hot', 'label' => 'crm::shop_visit.set_target_week_hot', 'type' => 'integer', 'default' => 0, 'group' => 'general'],
         ['key' => 'crm.visit_edit_hours', 'label' => 'crm::shop_visit.set_edit_hours', 'type' => 'integer', 'default' => 24, 'group' => 'general'],
+        // ⭐ চালু করার সারিতে কত দিন একই ধাপে থাকলে লাল (মালিক, ২২ ডিসেম্বর ২০২৬)
+        ['key' => 'crm.onboarding_stuck_days', 'label' => 'crm::onboarding.set_stuck_days', 'type' => 'integer', 'default' => 3, 'group' => 'general'],
         ['key' => 'crm.visit_hot_from', 'label' => 'crm::shop_visit.set_hot_from', 'type' => 'integer', 'default' => 70, 'group' => 'general'],
         ['key' => 'crm.visit_warm_from', 'label' => 'crm::shop_visit.set_warm_from', 'type' => 'integer', 'default' => 40, 'group' => 'general'],
     ],

@@ -182,6 +182,7 @@ return [
             'crm::social.title' => ['crm', 'radio-tower'],
             'crm::event.title' => ['crm', 'calendar-check'],
             'crm::shop_visit.title' => ['crm', 'house'],
+            'crm::onboarding.title' => ['crm', 'list-checks'],
             'crm::activity.title' => ['crm', 'check-check'],
             'crm::booking.title' => ['crm', 'concierge-bell'],
             'crm::kb.kb' => ['crm', 'book-open-text'],

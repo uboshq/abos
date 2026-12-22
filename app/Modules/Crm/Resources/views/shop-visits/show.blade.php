@@ -21,6 +21,8 @@
                 @if ($mayEdit)
                     <x-ui.button :href="route('crm.shop_visit.edit', $visit->public_id)" data-shop-visit-edit>{{ __('crm::shop_visit.edit') }}</x-ui.button>
                 @endif
+                {{-- ⭐ প্রস্তাবের কাগজ — যাচাইয়ের উত্তর থেকে নিজে (মালিক, ২২ ডিসেম্বর ২০২৬, সিদ্ধান্ত ৬ ক) --}}
+                <x-ui.button :href="route('crm.shop_visit.proposal', $visit->public_id)" data-shop-visit-proposal>{{ __('crm::onboarding.proposal') }}</x-ui.button>
                 @can('crm.visit.create')
                     <x-ui.button tone="primary" :href="route('crm.shop_visit.create', ['phone' => $visit->phone, 'shop' => $visit->shop_name])">{{ __('crm::shop_visit.again') }}</x-ui.button>
                 @endcan
@@ -83,6 +85,7 @@
                     <dd>{{ collect((array) $visit->package)->map(fn ($p) => __('crm::shop_visit.pkg_'.$p))->implode(' · ') ?: '—' }}</dd>
                     <dt class="text-(--color-ink-muted)">{{ __('crm::shop_visit.users_count') }}</dt><dd class="tabular-nums">{{ $dash($visit->users_count) }}</dd>
                     <dt class="text-(--color-ink-muted)">{{ __('crm::shop_visit.offered_price') }}</dt><dd class="tabular-nums">{{ $visit->offered_price === null ? '—' : \App\Core\Support\Money::format($visit->offered_price, 0) }}</dd>
+                    <dt class="text-(--color-ink-muted)">{{ __('crm::shop_visit.setup_fee') }}</dt><dd class="tabular-nums">{{ $visit->setup_fee === null ? '—' : \App\Core\Support\Money::format($visit->setup_fee, 0) }}</dd>
                     <dt class="text-(--color-ink-muted)">{{ __('crm::shop_visit.proposal_note') }}</dt><dd>{{ $dash($visit->proposal_note) }}</dd>
                 </dl>
             </section>

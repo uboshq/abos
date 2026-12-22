@@ -44,7 +44,7 @@ final class ShopVisitController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:crm.visit.create', only: ['create', 'store', 'around']),
-            new Middleware('can:crm.visit.view_own', only: ['index', 'show', 'photo']),
+            new Middleware('can:crm.visit.view_own', only: ['index', 'show', 'photo', 'proposal', 'agree']),
             new Middleware('can:crm.visit.create', only: ['seed', 'edit', 'update']),
         ];
     }
@@ -182,6 +182,7 @@ final class ShopVisitController extends Controller implements HasMiddleware
             'package.*' => [Rule::in(ShopVisit::PACKAGES)],
             'users_count' => ['nullable', 'integer', 'min:0', 'max:999'],
             'offered_price' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            'setup_fee' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'proposal_note' => ['nullable', 'string', 'max:1000'],
             'interest' => ['required', Rule::in(ShopVisit::INTEREST)],
             'leaflet_given' => ['nullable', 'boolean'],
@@ -254,6 +255,7 @@ final class ShopVisitController extends Controller implements HasMiddleware
             'package.*' => [Rule::in(ShopVisit::PACKAGES)],
             'users_count' => ['nullable', 'integer', 'min:0', 'max:999'],
             'offered_price' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            'setup_fee' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'proposal_note' => ['nullable', 'string', 'max:1000'],
             'interest' => ['required', Rule::in(ShopVisit::INTEREST)],
             'leaflet_given' => ['nullable', 'boolean'],
@@ -295,6 +297,32 @@ final class ShopVisitController extends Controller implements HasMiddleware
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, max-age=300',
         ]);
+    }
+
+    /**
+     * ⭐ প্রস্তাবের কাগজ — যাচাইয়ের উত্তর থেকে নিজে তৈরি: দোকান, কী বলেছেন, কোন প্যাকেজ, মাসিক ভাড়া, সেটআপ খরচ, কোন মডিউল খুলবে
+     * (মালিক, ২২ ডিসেম্বর ২০২৬, সিদ্ধান্ত ৬ ক)। ⓘ ছাপা/PDF ব্রাউজারের ছাপায় (`?print=1`), WhatsApp-এ এক চাপে লেখা যায়।
+     */
+    public function proposal(Request $request, string $visit): View
+    {
+        $row = $this->visible($request, $visit);
+
+        return view('crm::shop-visits.proposal', [
+            'menu' => $this->menu->forUser($request->user()),
+            'visit' => $row,
+            'modules' => \App\Modules\Crm\Support\ProposalModules::for((array) $row->package),
+            'onboarding' => \App\Modules\Crm\Models\Onboarding::query()->where('shop_visit_id', $row->id)->first(),
+            'company' => \App\Models\Company::query()->find(\App\Core\Support\CompanyContext::id())?->name,
+        ]);
+    }
+
+    /** ⭐ গ্রাহক "রাজি" — চালু করার সারিতে ওঠে, একবারই ([[Onboardings::agree()]]) */
+    public function agree(Request $request, string $visit): \Illuminate\Http\RedirectResponse
+    {
+        $row = $this->visible($request, $visit);
+        app(\App\Modules\Crm\Services\Onboardings::class)->agree($row, $request->user());
+
+        return redirect()->route('crm.onboarding.index')->with('status', __('crm::onboarding.agreed', ['shop' => $row->shop_name]));
     }
 
     private function visible(Request $request, string $visit): ShopVisit

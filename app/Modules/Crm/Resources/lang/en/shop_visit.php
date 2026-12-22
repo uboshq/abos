@@ -65,6 +65,7 @@ return [
     'pkg_online_shop' => 'Online shop',
     'users_count' => 'Number of users',
     'offered_price' => 'Price quoted (Tk)',
+    'setup_fee' => 'Setup fee, once (Tk)',
     'proposal_note' => 'Proposal notes',
     'leaflet_given' => 'Leaflet given',
     'demo_shown' => 'Demo shown',

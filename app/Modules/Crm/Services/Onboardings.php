@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Crm\Services;
+
+use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
+use App\Models\User;
+use App\Modules\Crm\Models\Onboarding;
+use App\Modules\Crm\Models\ShopVisit;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * ⭐ দোকান যাচাই → প্রস্তাব → চালু করার সারি (মালিক, ২২ ডিসেম্বর ২০২৬, সিদ্ধান্ত ৬ ক)।
+ * ⓘ রাজি হলে যাচাই থেকে সারিতে ওঠে (একবারই); তারপর ধাপ একটা একটা করে এগোয়, পেছনে যায় না — প্রতিটা ধাপের তারিখ লেখা থাকে।
+ */
+final class Onboardings
+{
+    public function __construct(private readonly SettingsService $settings) {}
+
+    /** কত দিন একই ধাপে থাকলে লাল — সেটিংস `crm.onboarding_stuck_days`, ডিফল্ট ৩ */
+    public function stuckDays(): int
+    {
+        return max(1, (int) $this->settings->get('crm.onboarding_stuck_days', 3));
+    }
+
+    public function agree(ShopVisit $visit, User $by): Onboarding
+    {
+        return DB::transaction(function () use ($visit, $by): Onboarding {
+            ShopVisit::query()->whereKey($visit->id)->lockForUpdate()->first();
+
+            $existing = Onboarding::query()->where('shop_visit_id', $visit->id)->first();
+            if ($existing !== null) {
+                return $existing;
+            }
+
+            return Onboarding::query()->create([
+                'company_id' => CompanyContext::id(),
+                'shop_visit_id' => $visit->id,
+                'shop_name' => (string) $visit->shop_name,
+                'step' => 1,
+                'agreed_at' => now(),
+                'created_by' => $by->id,
+            ]);
+        });
+    }
+
+    public function advance(Onboarding $row, ?string $note): Onboarding
+    {
+        return DB::transaction(function () use ($row, $note): Onboarding {
+            $locked = Onboarding::query()->whereKey($row->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->step >= Onboarding::LAST) {
+                throw ValidationException::withMessages(['step' => __('crm::onboarding.already_live')]);
+            }
+
+            $next = $locked->step + 1;
+            $locked->forceFill([
+                'step' => $next,
+                Onboarding::STEPS[$next] => now(),
+                'note' => filled($note) ? $note : $locked->note,
+            ])->save();
+
+            return $locked;
+        });
+    }
+}

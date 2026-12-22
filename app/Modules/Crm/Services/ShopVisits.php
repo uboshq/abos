@@ -172,7 +172,7 @@ final class ShopVisits
             $visit = ShopVisit::query()->create([
                 ...array_intersect_key($data, array_flip([
                     'shop_name', 'address', 'web_page', 'spoke_with', 'decides', 'gps_accuracy_m', 'own_words', 'package', 'users_count',
-                    'offered_price', 'proposal_note', 'interest', 'leaflet_given', 'demo_shown', 'next_step', 'next_visit_at',
+                    'offered_price', 'setup_fee', 'proposal_note', 'interest', 'leaflet_given', 'demo_shown', 'next_step', 'next_visit_at',
                     'best_call_time', 'objections', 'near_reason',
                 ])),
                 // ⛔ সম্মতি ছাড়া মালিকের নাম আর নম্বর নয় (পরিকল্পনা ১৩)
@@ -261,7 +261,7 @@ final class ShopVisits
             $visit->fill([
                 ...array_intersect_key($data, array_flip([
                     'shop_name', 'address', 'web_page', 'spoke_with', 'decides', 'own_words', 'package', 'users_count',
-                    'offered_price', 'proposal_note', 'interest', 'leaflet_given', 'demo_shown', 'next_step', 'next_visit_at',
+                    'offered_price', 'setup_fee', 'proposal_note', 'interest', 'leaflet_given', 'demo_shown', 'next_step', 'next_visit_at',
                     'best_call_time', 'objections', 'near_reason',
                 ])),
                 'owner_name' => $consent ? ($data['owner_name'] ?? null) : null,

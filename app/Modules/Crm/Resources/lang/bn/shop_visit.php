@@ -65,6 +65,7 @@ return [
     'pkg_online_shop' => 'অনলাইন দোকান',
     'users_count' => 'কতজন ব্যবহার করবেন',
     'offered_price' => 'যে দাম বলা হলো (৳)',
+    'setup_fee' => 'সেটআপ খরচ, একবার (৳)',
     'proposal_note' => 'প্রস্তাবের কথা',
     'leaflet_given' => 'লিফলেট দেওয়া হলো',
     'demo_shown' => 'ডেমো দেখানো হলো',

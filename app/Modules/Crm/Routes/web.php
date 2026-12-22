@@ -125,6 +125,13 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::post('/{report}/every', [ReportBuilderController::class, 'every'])->whereNumber('report')->name('every');
     });
 
+    /* ⭐ চালু করার সারি — রাজি হওয়া দোকান, পাঁচ ধাপে (মালিক, ২২ ডিসেম্বর ২০২৬, সিদ্ধান্ত ৬ ক) */
+    Route::prefix('onboarding')->name('onboarding.')->group(function (): void {
+        Route::get('/', [\App\Modules\Crm\Http\Controllers\OnboardingController::class, 'index'])->name('index');
+        Route::post('/{onboarding}/next', [\App\Modules\Crm\Http\Controllers\OnboardingController::class, 'next'])
+            ->middleware('throttle:60,1,crm-onboarding-next')->name('next');
+    });
+
     /* দোকান যাচাই — মাঠের জরিপ (কাগজের ফর্মের জায়গায়), লিড আর পরের ভিজিট নিজে */
     Route::prefix('shop-visits')->name('shop_visit.')->group(function (): void {
         Route::get('/', [ShopVisitController::class, 'index'])->name('index');
@@ -138,6 +145,8 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::get('/{visit}', [ShopVisitController::class, 'show'])->name('show');
         Route::get('/{visit}/photo/{attachment}', [ShopVisitController::class, 'photo'])->whereNumber('attachment')->name('photo');
         Route::get('/{visit}/edit', [ShopVisitController::class, 'edit'])->name('edit');
+        Route::get('/{visit}/proposal', [ShopVisitController::class, 'proposal'])->name('proposal');
+        Route::post('/{visit}/agree', [ShopVisitController::class, 'agree'])->middleware('throttle:30,1,crm-visit-agree')->name('agree');
         Route::put('/{visit}', [ShopVisitController::class, 'update'])->middleware('throttle:30,1,crm-visit-update')->name('update');
     });
 

@@ -130,6 +130,7 @@
             <div class="mt-3 grid gap-3 sm:grid-cols-2">
                 <x-ui.field name="users_count" type="number" min="0" numeric :value="$old('users_count')" :label="__('crm::shop_visit.users_count')" />
                 <x-ui.field name="offered_price" type="number" min="0" step="1" numeric :value="$old('offered_price')" :label="__('crm::shop_visit.offered_price')" />
+                <x-ui.field name="setup_fee" type="number" min="0" step="1" numeric :value="$old('setup_fee')" :label="__('crm::shop_visit.setup_fee')" />
                 <div class="sm:col-span-2"><label for="crm-visit-proposal_note" class="mb-1 block text-sm font-medium">{{ __('crm::shop_visit.proposal_note') }}</label><textarea id="crm-visit-proposal_note" name="proposal_note" rows="2" maxlength="1000" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm">{{ $old('proposal_note') }}</textarea></div>
             </div>
         </section>

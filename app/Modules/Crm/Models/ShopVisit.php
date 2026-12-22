@@ -50,7 +50,7 @@ class ShopVisit extends Model
         'company_id', 'branch_id', 'document_no', 'lead_id', 'playbook_id', 'surveyed_by', 'visited_at', 'source', 'near_reason', 'score',
         'shop_name', 'owner_name', 'phone', 'whatsapp', 'address', 'web_page', 'spoke_with', 'decides',
         'lat', 'lng', 'gps_accuracy_m', 'answers', 'own_words',
-        'package', 'users_count', 'offered_price', 'proposal_note',
+        'package', 'users_count', 'offered_price', 'setup_fee', 'proposal_note',
         'interest', 'leaflet_given', 'demo_shown', 'next_step', 'next_visit_at', 'best_call_time', 'objections', 'followup_activity_id',
         'consent', 'created_by',
     ];
@@ -63,6 +63,7 @@ class ShopVisit extends Model
             'answers' => 'array',
             'package' => 'array',
             'offered_price' => 'decimal:4',
+            'setup_fee' => 'decimal:4',
             'lat' => 'decimal:7',
             'lng' => 'decimal:7',
             'leaflet_given' => 'boolean',
