@@ -60,7 +60,8 @@ final class TheBarFollowsTheMenuPlanOrderTest extends TestCase
         $at = strpos($bar, 'data-modulebar-fold="'.$folds[0].'"');
         $next = isset($folds[1]) ? strpos($bar, 'data-modulebar-fold="'.$folds[1].'"', (int) $at) : false;
         $firstFold = substr($bar, (int) $at, $next === false ? null : $next - (int) $at);
-        $this->assertStringContainsString('href="'.e(route('module.dashboard', 'sales')).'"', $firstFold,
+        // ⓘ বারের লিংকে `?_via=sales` লেগে থাকে — তাই শুরুটুকু মেলানো
+        $this->assertMatchesRegularExpression('~href="'.preg_quote(e(route('module.dashboard', 'sales')), '~').'["?]~', $firstFold,
             '⛔ বারের প্রথম ঘরে বিক্রয়ের ড্যাশবোর্ড নেই।');
         // ⓘ গ্রাহক ১৬ ডিসেম্বর ২০২৬ থেকে নিজের মেনুতে (মালিক) — বিক্রয়ের বারে আর নেই
         $this->assertNotContains('customer', $folds, '⛔ "গ্রাহক" এখনো বিক্রয়ের বারে: '.implode(', ', $folds));
