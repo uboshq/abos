@@ -239,7 +239,7 @@ final class FlashSales
     private function discountValue(FlashSale $sale): string
     {
         $products = \App\Modules\Inventory\Models\Product::query()->whereIn('id', $sale->lines->pluck('product_id'))->get();
-        $shop = Storefront::query()->findOrFail($sale->storefront_id);
+        $shop = Storefront::acrossBranches()->findOrFail($sale->storefront_id);
         $shelf = $this->shelf->linesFor($shop, $products->all());
         $sum = '0';
 

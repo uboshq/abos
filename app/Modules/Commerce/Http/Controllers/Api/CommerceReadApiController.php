@@ -54,7 +54,7 @@ final class CommerceReadApiController extends Controller
     {
         $company = $this->open($request);
 
-        $rows = Storefront::query()->where('company_id', $company)->orderBy('id')->get()
+        $rows = Storefront::acrossBranches()->where('company_id', $company)->orderBy('id')->get()
             ->map(fn (Storefront $s) => [
                 'id' => $s->public_id,
                 'code' => $s->code,
@@ -90,7 +90,7 @@ final class CommerceReadApiController extends Controller
         }
 
         if (filled($data['shop'] ?? null)) {
-            $shopId = Storefront::query()->where('company_id', $company)->where('public_id', (string) $data['shop'])->value('id');
+            $shopId = Storefront::acrossBranches()->where('company_id', $company)->where('public_id', (string) $data['shop'])->value('id');
             // An unknown shop is an empty answer, never another company's orders
             $query->where('commerce_orders.storefront_id', $shopId ?? 0);
         }
@@ -140,7 +140,7 @@ final class CommerceReadApiController extends Controller
             'page' => ['nullable', 'integer', 'min:1', 'max:1000'],
         ]);
 
-        $shop = Storefront::query()->where('company_id', $company)->where('public_id', (string) $data['shop'])->first();
+        $shop = Storefront::acrossBranches()->where('company_id', $company)->where('public_id', (string) $data['shop'])->first();
         abort_if($shop === null, 404);
 
         $ids = StorefrontProduct::query()->where('storefront_id', $shop->id)->where('published', true)->pluck('product_id');

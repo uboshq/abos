@@ -236,7 +236,7 @@ class TenancyService
         $held = 0;
 
         // ⛔ মানুষটার নাগালের শাখা ([[ActingBranches]]) — এক শাখায় সীমিত মানুষ অন্য শাখার দাবি বসাতেন (১৩ অক্টোবর ২০২৬); কনসোলে গোটা কোম্পানি
-        $tenancies = ActingBranches::narrow(Tenancy::query()->active(), 'fin_tenancies.branch_id')
+        $tenancies = ActingBranches::narrow(Tenancy::acrossBranches()->active(), 'fin_tenancies.branch_id')
             ->whereDate('starts_on', '<=', $end->toDateString())
             ->whereDate('ends_on', '>=', $start->toDateString())
             ->orderBy('id')->get();
@@ -337,7 +337,7 @@ class TenancyService
 
             $this->vouchers->post($voucher);
 
-            $tenancy = Tenancy::query()->find($voucher->against_id);
+            $tenancy = Tenancy::acrossBranches()->find($voucher->against_id);
 
             if ($tenancy !== null && $tenancy->status === Tenancy::AWAITING
                 && TenancyMove::query()->where('voucher_id', $voucher->id)->where('kind', TenancyMove::DEPOSIT_IN)->exists()) {
@@ -360,7 +360,7 @@ class TenancyService
             TenancyCharge::query()->where('voucher_id', $voucher->id)->delete();
             TenancyMove::query()->where('voucher_id', $voucher->id)->delete();
 
-            $tenancy = Tenancy::query()->find($voucher->against_id);
+            $tenancy = Tenancy::acrossBranches()->find($voucher->against_id);
 
             if ($tenancy !== null && $tenancy->status === Tenancy::AWAITING) {
                 $tenancy->delete();

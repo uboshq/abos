@@ -109,7 +109,7 @@ final class JobLogistics
             }
 
             $issue->forceFill(['returned_at' => Carbon::now(), 'damaged' => $damaged, 'return_note' => $note, 'received_by' => Actor::userId()])->save();
-            Loaner::query()->whereKey($issue->loaner_id)->update(['status' => $damaged ? Loaner::RETIRED : Loaner::AVAILABLE]);
+            Loaner::acrossBranches()->whereKey($issue->loaner_id)->update(['status' => $damaged ? Loaner::RETIRED : Loaner::AVAILABLE]);
 
             // ⭐ ফাঁক ৪৯ — জামানতের নিষ্পত্তি: ভালো ফেরতে যে খাতে এসেছিল সেখান থেকে ফেরত; নষ্ট হলে রাখা (অন্যান্য আয়, কারণ লেখা বাধ্যতামূলক)
             if ($issue->deposit_voucher_id !== null && $issue->settle_voucher_id === null) {

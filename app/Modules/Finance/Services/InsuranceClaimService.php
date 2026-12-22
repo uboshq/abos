@@ -423,10 +423,10 @@ final class InsuranceClaimService
     private function claimOf(Voucher $voucher): ?InsuranceClaim
     {
         if ($voucher->against_type === InsuranceClaim::drillSourceType()) {
-            return InsuranceClaim::query()->find($voucher->against_id);
+            return InsuranceClaim::acrossBranches()->find($voucher->against_id);
         }
 
-        return InsuranceClaim::query()
+        return InsuranceClaim::acrossBranches()
             ->where(fn ($q) => $q->where('approval_voucher_id', $voucher->id)->orWhere('close_voucher_id', $voucher->id))
             ->first();
     }

@@ -229,7 +229,7 @@ final class InsuranceService
     /** @param  array<string, mixed>  $data */
     private function assertPolicyNoIsFree(array $data, ?int $exceptId = null): void
     {
-        $clash = InsurancePolicy::query()
+        $clash = InsurancePolicy::acrossBranches()
             ->where('institution_id', $data['institution_id'])
             ->where('policy_no', trim((string) ($data['policy_no'] ?? '')))
             ->when($exceptId, fn ($q) => $q->whereKeyNot($exceptId))

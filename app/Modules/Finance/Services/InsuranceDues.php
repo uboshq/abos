@@ -30,7 +30,7 @@ final class InsuranceDues
      */
     public function renewals(bool $inView = false, ?Carbon $today = null): Collection
     {
-        return InsurancePolicy::query()->when($inView, fn ($q) => $q->inViewedBranch())
+        return InsurancePolicy::acrossBranches()->when($inView, fn ($q) => $q->inViewedBranch())
             ->dueForRenewal($today)->with('institution')->orderBy('ends_on')->orderBy('id')->get();
     }
 

@@ -47,7 +47,7 @@ class MyJobsController extends Controller implements HasMiddleware
 
     public function index(Request $request, JobWorkflow $workflow): View
     {
-        $tech = Technician::query()->where('user_id', $request->user()->id)->first();
+        $tech = Technician::acrossBranches()->where('user_id', $request->user()->id)->first();
         $jobs = $tech === null ? collect() : JobCard::query()
             ->where('technician_id', $tech->id)
             ->whereIn('status', array_values(array_diff(JobCard::OPEN_STATES, [JobCard::READY])))
@@ -108,7 +108,7 @@ class MyJobsController extends Controller implements HasMiddleware
      */
     public function next(Request $request, JobWorkflow $workflow): RedirectResponse
     {
-        $tech = Technician::query()->where('user_id', $request->user()->id)->first();
+        $tech = Technician::acrossBranches()->where('user_id', $request->user()->id)->first();
         abort_unless($this->mayTake($tech), 403);
         $tried = [];
         for ($i = 0; $i < 3; $i++) {
@@ -142,7 +142,7 @@ class MyJobsController extends Controller implements HasMiddleware
      */
     public function take(Request $request, JobCard $job, JobWorkflow $workflow): RedirectResponse
     {
-        $tech = Technician::query()->where('user_id', $request->user()->id)->first();
+        $tech = Technician::acrossBranches()->where('user_id', $request->user()->id)->first();
         abort_unless($this->mayTake($tech) && ($tech->branch_id === null || (int) $tech->branch_id === (int) $job->branch_id), 403);
 
         \Illuminate\Support\Facades\DB::transaction(function () use ($job, $tech, $workflow): void {

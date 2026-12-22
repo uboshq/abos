@@ -104,7 +104,7 @@ final class TableBookings
         }
 
         $endsAt = $startsAt->copy()->addMinutes($minutes);
-        $clash = TableBooking::query()->where('table_id', $tableId)->where('status', TableBooking::BOOKED)
+        $clash = TableBooking::acrossBranches()->where('table_id', $tableId)->where('status', TableBooking::BOOKED)
             ->when($exceptId !== null, fn ($q) => $q->whereKeyNot($exceptId))
             ->where('starts_at', '<', $endsAt)
             ->get()->first(fn (TableBooking $b) => $b->endsAt()->gt($startsAt));

@@ -364,7 +364,7 @@ final class RestaurantOrders
         }
         $order->forceFill(['status' => RestOrder::PAID, 'paid_at' => now()])->save();
         if ($order->table_id !== null) {
-            DiningTable::query()->whereKey($order->table_id)->update(['needs_cleaning' => true]);
+            DiningTable::acrossBranches()->whereKey($order->table_id)->update(['needs_cleaning' => true]);
         }
     }
 
@@ -377,7 +377,7 @@ final class RestaurantOrders
 
     private function guardTableFree(DiningTable $table, ?int $exceptOrderId = null): void
     {
-        $busy = ! $table->is_active || RestOrder::query()->where('table_id', $table->id)->whereIn('status', RestOrder::LIVE)
+        $busy = ! $table->is_active || RestOrder::acrossBranches()->where('table_id', $table->id)->whereIn('status', RestOrder::LIVE)
             ->when($exceptOrderId !== null, fn ($q) => $q->whereKeyNot($exceptOrderId))->exists();
 
         if ($busy) {

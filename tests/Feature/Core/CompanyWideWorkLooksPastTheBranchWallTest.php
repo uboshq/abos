@@ -9,6 +9,8 @@ use App\Core\Support\CompanyContext;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\User;
+use App\Modules\Accounts\Models\ComplianceObligation;
+use App\Modules\Accounts\Services\ComplianceObligations;
 use App\Modules\Hr\Models\Employee;
 use App\Modules\Hr\Models\SalaryHead;
 use App\Modules\Hr\Services\EmployeeService;
@@ -27,6 +29,8 @@ use Tests\TestCase;
  *   রেখেছেন — মালিকও। তখন কোম্পানি-জুড়ে কাজগুলো চুপচাপ ছোট হয়ে যেত:
  *   · বেতনের রান কেবল সেই শাখার কর্মীদের — বাকিরা সে মাসে বেতনহীন, শাখাহীন কর্মীরাও
  *   · বিক্রয় টার্গেট (কোম্পানি-মানুষ-মাসে একটাই) অন্য শাখায় বসানো থাকলে নতুন বসাতে ৫০০
+ *   · করের দায় (কোষাগার/মূসক-৬.৬): উৎস বাতিল হলে অন্য শাখার দায় খোলা থাকত, আর একই উৎসে আবার বসালে দ্বিতীয় দায়
+ *   (একই ধারায় অর্থের মুনাফা-ভাগ/তোলা/মূলধন, ভাউচার বাতিলে কাগজ ফেরানো, রেস্টুরেন্ট/সার্ভিস/দোকানের হাতে-থাকা সারি)
  */
 final class CompanyWideWorkLooksPastTheBranchWallTest extends TestCase
 {
@@ -109,5 +113,21 @@ final class CompanyWideWorkLooksPastTheBranchWallTest extends TestCase
         app(SalesTargetService::class)->setForMonth('2026-08-01', [$this->owner->id => '']);
         $this->assertSame(0, SalesTarget::acrossBranches()->where('user_id', $this->owner->id)->whereDate('month', '2026-08-01')->count(),
             '⛔ খালি রাখলে অন্য শাখায় বসানো টার্গেট উঠল না');
+    }
+
+    public function test_a_tax_obligation_raised_in_another_branch_is_found_and_cancelled(): void
+    {
+        $book = app(ComplianceObligations::class);
+        $first = $book->raise($this->company->id, $this->there->id, 'wall_test', 77, 'WT-77', ComplianceObligation::KINDS[0], ComplianceObligation::VDS, '1500', '2026-08-10');
+        $this->assertNotNull($first);
+
+        $this->pickOneBranch();
+        $this->assertNull(ComplianceObligation::query()->find($first->id), 'ⓘ পরীক্ষার শর্ত: পর্দায় অন্য শাখার দায় দেখা যায় না');
+
+        $again = $book->raise($this->company->id, $this->there->id, 'wall_test', 77, 'WT-77', ComplianceObligation::KINDS[0], ComplianceObligation::VDS, '1500', '2026-08-10');
+        $this->assertSame((int) $first->id, (int) $again?->id, '⛔ একই উৎসে দ্বিতীয় দায় বসল');
+
+        $this->assertSame(1, $book->cancelFor('wall_test', 77, 'source cancelled'), '⛔ উৎস বাতিল, অথচ অন্য শাখার দায় খোলা রইল');
+        $this->assertNotNull(ComplianceObligation::acrossBranches()->find($first->id)?->cancelled_at);
     }
 }

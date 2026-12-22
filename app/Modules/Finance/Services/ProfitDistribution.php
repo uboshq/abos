@@ -353,7 +353,7 @@ final class ProfitDistribution
             ->selectRaw('COALESCE(SUM(ledger_entries.credit) - SUM(ledger_entries.debit), 0) as net')
             ->value('net') ?? '0');
 
-        $declared = (string) (ProfitShare::query()
+        $declared = (string) (ProfitShare::acrossBranches()
             ->whereIn('status', [ProfitShare::POSTED, ProfitShare::DRAFT])
             ->whereHas('voucher', fn ($v) => $v->where('status', '!=', DocumentStatus::CANCELLED))
             ->sum('amount') ?: '0');
@@ -370,7 +370,7 @@ final class ProfitDistribution
      */
     private function available(?int $exceptVoucherId = null): string
     {
-        $waiting = (string) (ProfitShare::query()
+        $waiting = (string) (ProfitShare::acrossBranches()
             ->where('status', ProfitShare::DRAFT)
             // ⛔ বাতিল খসড়া ঘোষণা আর আটকে রাখে না (Finance লাইন-নিরীক্ষা, ১৩ অক্টোবর ২০২৬)
             ->where(fn ($q) => $q->whereNull('voucher_id')
@@ -395,7 +395,7 @@ final class ProfitDistribution
             Account::query()->whereKey($retained->id)->lockForUpdate()->first();
             $this->lockFresh($voucher);
 
-            $shares = ProfitShare::query()
+            $shares = ProfitShare::acrossBranches()
                 ->where('voucher_id', $voucher->id)
                 ->where('status', ProfitShare::DRAFT)
                 ->lockForUpdate()
@@ -422,7 +422,7 @@ final class ProfitDistribution
 
             $this->vouchers->post($voucher);
 
-            ProfitShare::query()->whereKey($shares->modelKeys())->update([
+            ProfitShare::acrossBranches()->whereKey($shares->modelKeys())->update([
                 'status' => ProfitShare::POSTED,
                 'posted_at' => now(),
             ]);
@@ -457,7 +457,7 @@ final class ProfitDistribution
     {
         $this->vouchers->cancel($voucher, $reason);
 
-        ProfitShare::query()
+        ProfitShare::acrossBranches()
             ->where('voucher_id', $voucher->id)
             ->where('status', ProfitShare::DRAFT)
             ->update(['status' => ProfitShare::CANCELLED]);
@@ -478,12 +478,12 @@ final class ProfitDistribution
      */
     public function outstandingFor(int $personId, ?int $exceptVoucherId = null): string
     {
-        $declared = (string) (ProfitShare::query()
+        $declared = (string) (ProfitShare::acrossBranches()
             ->posted()
             ->where('person_id', $personId)
             ->sum('amount') ?: '0');
 
-        $taken = (string) (Withdrawal::query()
+        $taken = (string) (Withdrawal::acrossBranches()
             ->posted()
             ->where('person_id', $personId)
             ->where('kind', Withdrawal::PROFIT_SHARE)
@@ -497,7 +497,7 @@ final class ProfitDistribution
          * আর ২১৯০-এর জের হয়ে যেত ঋণাত্মক, অর্থাৎ খাতা বলত
          * অংশীদার ব্যবসাকে টাকা দেবেন।
          */
-        $capitalised = (string) (CapitalEntry::query()
+        $capitalised = (string) (CapitalEntry::acrossBranches()
             ->where('person_id', $personId)
             ->where('in_kind', CapitalEntry::PROFIT)
 
@@ -527,7 +527,7 @@ final class ProfitDistribution
      */
     public function outstanding(): array
     {
-        $ids = ProfitShare::query()
+        $ids = ProfitShare::acrossBranches()
             ->posted()
             ->distinct()
             ->pluck('person_id')
@@ -719,7 +719,7 @@ final class ProfitDistribution
                 return;
             }
 
-            $entries = CapitalEntry::query()
+            $entries = CapitalEntry::acrossBranches()
                 ->where('voucher_id', $voucher->id)
                 ->where('status', CapitalEntry::DRAFT)
                 ->where('in_kind', CapitalEntry::PROFIT)
@@ -750,7 +750,7 @@ final class ProfitDistribution
 
             $this->vouchers->post($voucher);
 
-            CapitalEntry::query()->whereKey($entries->modelKeys())->update([
+            CapitalEntry::acrossBranches()->whereKey($entries->modelKeys())->update([
                 'status' => CapitalEntry::POSTED,
                 'posted_at' => now(),
             ]);
@@ -773,7 +773,7 @@ final class ProfitDistribution
     {
         $this->vouchers->cancel($voucher, $reason);
 
-        CapitalEntry::query()
+        CapitalEntry::acrossBranches()
             ->where('voucher_id', $voucher->id)
             ->where('status', CapitalEntry::DRAFT)
             ->delete();
@@ -787,7 +787,7 @@ final class ProfitDistribution
      */
     private function contributorType(int $personId): string
     {
-        return (string) (CapitalEntry::query()
+        return (string) (CapitalEntry::acrossBranches()
             ->where('person_id', $personId)
             ->orderByDesc('id')
             ->value('contributor_type') ?: CapitalEntry::PARTNER);

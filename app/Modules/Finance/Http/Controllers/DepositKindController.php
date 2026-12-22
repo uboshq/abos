@@ -132,7 +132,7 @@ class DepositKindController extends Controller implements HasMiddleware
             || $data['issuer'] !== $depositKind->issuer
             || (array_key_exists('personal_only', $data) && (bool) $data['personal_only'] !== (bool) $depositKind->personal_only);
 
-        if ($changed && Deposit::query()->where('kind_id', $depositKind->id)->exists()) {
+        if ($changed && Deposit::acrossBranches()->where('kind_id', $depositKind->id)->exists()) {
             throw ValidationException::withMessages([
                 'shape' => __('finance::validation.kind_shape_in_use', ['name' => $depositKind->name_en]),
             ]);
@@ -167,7 +167,7 @@ class DepositKindController extends Controller implements HasMiddleware
      */
     public function destroy(DepositKind $depositKind): RedirectResponse
     {
-        if (Deposit::query()->where('kind_id', $depositKind->id)->exists()) {
+        if (Deposit::acrossBranches()->where('kind_id', $depositKind->id)->exists()) {
             throw ValidationException::withMessages([
                 'kind' => __('finance::validation.kind_in_use', ['name' => $depositKind->name_en]),
             ]);

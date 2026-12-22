@@ -41,16 +41,16 @@ final class InstitutionPosition
             ->filter(fn (InstitutionAccount $l) => $l->account !== null)
             ->reduce(fn (string $sum, InstitutionAccount $l) => bcadd($sum, (string) $l->account->balanceOn(now()->toDateString(), ViewedBranch::one()), 4), '0');
 
-        $deposits = bcadd((string) Deposit::query()->open()->where('institution_id', $institution->id)->sum('principal'), '0', 4);
+        $deposits = bcadd((string) Deposit::acrossBranches()->open()->where('institution_id', $institution->id)->sum('principal'), '0', 4);
 
-        $live = BankFacility::query()->live()->where('institution_id', $institution->id)->get();
+        $live = BankFacility::acrossBranches()->live()->where('institution_id', $institution->id)->get();
         $loans = $live->where('kind', '!=', BankFacility::GUARANTEE)->values();
         $standing = $loans->isEmpty() ? [] : $this->facilities->standing($loans);
         $owed = array_reduce($standing, fn (string $sum, array $s) => bcadd($sum, (string) $s['used'], 4), '0');
         $guarantees = $live->where('kind', BankFacility::GUARANTEE)
             ->reduce(fn (string $sum, BankFacility $f) => bcadd($sum, (string) $f->limit_amount, 4), '0');
 
-        $policies = InsurancePolicy::query()->active()->where('institution_id', $institution->id);
+        $policies = InsurancePolicy::acrossBranches()->active()->where('institution_id', $institution->id);
         $sumInsured = bcadd((string) (clone $policies)->sum('sum_insured'), '0', 4);
         $premiumsDue = bcadd((string) InsurancePremium::query()
             ->where('status', InsurancePremium::DRAFT)
@@ -74,7 +74,7 @@ final class InstitutionPosition
     /** ঋণ ধরে বাকি — প্রতিষ্ঠানের পাতার ঋণের তালিকায় [[of()]]-এর একই উৎস @return array<int, string> */
     public function owedByFacility(Institution $institution): array
     {
-        $loans = BankFacility::query()->live()->where('institution_id', $institution->id)
+        $loans = BankFacility::acrossBranches()->live()->where('institution_id', $institution->id)
             ->where('kind', '!=', BankFacility::GUARANTEE)->get();
 
         return array_map(fn (array $s) => (string) $s['used'], $loans->isEmpty() ? [] : $this->facilities->standing($loans));

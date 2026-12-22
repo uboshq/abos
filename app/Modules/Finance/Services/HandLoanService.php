@@ -335,7 +335,7 @@ final class HandLoanService
     /** মানুষটার সবচেয়ে নতুন খোলা হিসাব — হাতধার খাতে তাঁর নামের সাধারণ সারিগুলো এর নামে গোনা হয় */
     private function primaryAccountId(int $personId): ?int
     {
-        $id = HandLoanAccount::query()->open()->where('person_id', $personId)->latest('id')->value('id');
+        $id = HandLoanAccount::acrossBranches()->open()->where('person_id', $personId)->latest('id')->value('id');
 
         return $id === null ? null : (int) $id;
     }

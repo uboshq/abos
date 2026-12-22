@@ -55,7 +55,7 @@ final class ComplianceObligations
             return null;
         }
 
-        return ComplianceObligation::query()->firstOrCreate(
+        return ComplianceObligation::acrossBranches()->firstOrCreate(
             ['company_id' => $companyId, 'source_type' => $sourceType, 'source_id' => $sourceId, 'kind' => $kind, 'subject' => $subject],
             [
                 'branch_id' => $branchId,
@@ -94,7 +94,7 @@ final class ComplianceObligations
      */
     public function cancelFor(string $sourceType, int $sourceId, string $reason): int
     {
-        $open = ComplianceObligation::query()
+        $open = ComplianceObligation::acrossBranches()
             ->where('source_type', $sourceType)
             ->where('source_id', $sourceId)
             ->open()

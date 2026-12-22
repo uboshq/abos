@@ -29,7 +29,7 @@ final class Timesheet
         for ($d = $from->copy(); $d <= $to; $d->addDay()) {
             $days[] = $d->toDateString();
         }
-        $names = Technician::query()->with('user')->get()->keyBy('id');
+        $names = Technician::acrossBranches()->with('user')->get()->keyBy('id');
         $name = fn ($id): string => (string) ($names->get((int) $id)?->name() ?? '—');
 
         $sessions = $this->sessions($from, $to);
