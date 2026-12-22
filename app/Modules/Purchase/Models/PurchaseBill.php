@@ -130,6 +130,8 @@ class PurchaseBill extends Model implements Drillable, SettlementTerms, \App\Cor
 
         // ⭐ অন্যান্য খরচ — ঘাট, টোল ইত্যাদি; ভাড়ার মতোই আনার খরচ ([[PurchaseBillService::bringingInCost()]]; নমুনা v6 গ, ২১ নভেম্বর ২০২৬)
         'other_cost',
+        // ⭐ আমদানির শুল্ক আর সিএন্ডএফ/খালাস — মালের দামে বসে (ক্রয়ের ফ্যাক্টরি ভাগ, ২২ ডিসেম্বর ২০২৬)
+        'import_duty', 'clearing_cost',
 
         /*
          * ── আমদানি চালান — পাঁচটা ঘর, একই কারণে এখানে ─────────────
@@ -179,6 +181,8 @@ class PurchaseBill extends Model implements Drillable, SettlementTerms, \App\Cor
             // এক পয়সা করে হারাত, আর ধরা পড়ত মাস শেষে
             'transport_cost' => 'decimal:4',
             'other_cost' => 'decimal:4',
+            'import_duty' => 'decimal:4',
+            'clearing_cost' => 'decimal:4',
             // ⭐ আনলোডিং (মালিক, ১৮ নভেম্বর ২০২৬) — কেবল সেবা বসায় ([[ChargesUnloading]])
             'unload_amount' => 'decimal:4',
             'unload_rate' => 'decimal:4',

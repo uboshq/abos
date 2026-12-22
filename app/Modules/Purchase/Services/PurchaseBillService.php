@@ -300,6 +300,9 @@ final class PurchaseBillService
                 'transport_cost' => $data['transport_cost'] ?? 0,
                 // ⭐ অন্যান্য খরচ — ভাড়ার সাথে একই আনার খরচে ([[bringingInCost()]]; নমুনা v6 গ, ২১ নভেম্বর ২০২৬)
                 'other_cost' => self::otherCostOf($data, '0'),
+                // ⭐ আমদানির শুল্ক আর সিএন্ডএফ/খালাস — মালের দামে ([[importCost()]]; ক্রয়ের ফ্যাক্টরি ভাগ, ২২ ডিসেম্বর ২০২৬)
+                'import_duty' => self::otherCostOf($data, '0', 'import_duty'),
+                'clearing_cost' => self::otherCostOf($data, '0', 'clearing_cost'),
                 'vehicle_no' => $data['vehicle_no'] ?? null,
                 'driver_name' => $data['driver_name'] ?? null,
 
@@ -381,6 +384,8 @@ final class PurchaseBillService
                 'narration' => $data['narration'] ?? null,
                 // ⓘ ঘরটা না পাঠালে (API, পুরনো ফর্ম) আগের অঙ্কই থাকে — খালি মানে শূন্য নয়
                 'other_cost' => self::otherCostOf($data, (string) ($bill->other_cost ?? '0')),
+                'import_duty' => self::otherCostOf($data, (string) ($bill->import_duty ?? '0'), 'import_duty'),
+                'clearing_cost' => self::otherCostOf($data, (string) ($bill->clearing_cost ?? '0'), 'clearing_cost'),
                 'financial_year_id' => $this->resolveFinancialYear($trxDate)->id,
             ]);
 
@@ -730,17 +735,30 @@ final class PurchaseBillService
     }
 
     /**
+     * ⭐ আমদানির শুল্ক + সিএন্ডএফ/খালাস খরচ — ক্রয়ের ফ্যাক্টরি ভাগ (মালিক, ২২ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ আন্তর্জাতিক নিয়মে (IAS 2 ¶১১) ক্রয়মূল্যে ঢোকে আমদানি শুল্ক, ফেরত-না-পাওয়া কর আর মাল আনা-খালাসের খরচ।
+     *   তাই এটা ভাড়ার সাথে একই ভাগে মালের দামে বসে ([[bringingInShares()]]); ⛔ কিন্তু দেনাটা গাড়িওয়ালার নয় —
+     *   খাতায় আলাদা ঘরে ([[postImportCharges()]], ২১১৯)। ⚠️ আমদানির ভ্যাট আর অগ্রিম আয়কর ফেরতযোগ্য, মালের দাম নয় —
+     *   ওগুলো এই ঘরে লেখা যাবে না (পর্দাতেও লেখা)।
+     */
+    private function importCost(PurchaseBill $bill): string
+    {
+        return bcadd((string) ($bill->import_duty ?? '0'), (string) ($bill->clearing_cost ?? '0'), 4);
+    }
+
+    /**
      * ⭐ ফর্মের "অন্যান্য খরচ" — না পাঠালে `$kept`, খালি পাঠালে ০ (নমুনা v6 গ)।
      *
      * @param  array<string, mixed>  $data
      */
-    private static function otherCostOf(array $data, string $kept): string
+    private static function otherCostOf(array $data, string $kept, string $field = 'other_cost'): string
     {
-        if (! array_key_exists('other_cost', $data)) {
+        if (! array_key_exists($field, $data)) {
             return $kept;
         }
 
-        $given = $data['other_cost'];
+        $given = $data[$field];
 
         return is_numeric($given) && bccomp((string) $given, '0', 4) > 0 ? bcadd((string) $given, '0', 4) : '0';
     }
@@ -779,9 +797,10 @@ final class PurchaseBillService
      * @param  Collection<int, PurchaseBillLine>  $direct
      * @return array<int, string> সারির id → তার ভাগ
      */
-    private function bringingInShares(PurchaseBill $bill, $direct): array
+    private function bringingInShares(PurchaseBill $bill, $direct, ?string $only = null): array
     {
-        $cost = $this->bringingInCost($bill);
+        // ⓘ স্তরে বসে সবটা — ভাড়া, অন্যান্য, আমদানির শুল্ক ও খালাস; খাতার জন্য কেবল একটা অংশ চাইলে `$only`
+        $cost = $only ?? bcadd($this->bringingInCost($bill), $this->importCost($bill), 4);
 
         $goodsTotal = $direct->reduce(
             fn (string $sum, PurchaseBillLine $line) => bcadd($sum, $this->goodsValueOf($line), 4),
@@ -824,12 +843,12 @@ final class PurchaseBillService
      * ⓘ তাই উত্তরটা আসে **যা সত্যিই বসেছে** তার যোগফল থেকে, আর তখন
      * দুই খাতার ফারাক গাণিতিকভাবেই অসম্ভব।
      */
-    private function capitalisedBringingIn(PurchaseBill $bill): string
+    private function capitalisedBringingIn(PurchaseBill $bill, ?string $only = null): string
     {
         $direct = $bill->lines->filter(fn (PurchaseBillLine $line) => $line->receiptLine === null);
 
         return array_reduce(
-            $this->bringingInShares($bill, $direct),
+            $this->bringingInShares($bill, $direct, $only ?? $this->bringingInCost($bill)),
             fn (string $sum, string $share) => bcadd($sum, $share, 4),
             '0',
         );
@@ -920,6 +939,38 @@ final class PurchaseBillService
             'party_id' => $bill->carrier_id,
             'narration' => $narration,
         ];
+    }
+
+    /**
+     * ⭐ আমদানির শুল্ক আর খালাস খরচ খাতায় — ক্রয়ের ফ্যাক্টরি ভাগ (মালিক, ২২ ডিসেম্বর ২০২৬; [[importCost()]])।
+     *
+     * ⓘ ভাড়ার জোড়ার মতোই ([[postBringingIn()]]): যতটা চালান-ছাড়া সারির দামে বসেছে ততটা Dr মজুদ, বাকিটা Dr ক্রয়-দর-পার্থক্য;
+     *   ক্রেডিট পুরোটা প্রদেয় আমদানি শুল্ক ও খালাস (২১১৯) — কাস্টমস/এজেন্টকে শোধ করলে ওই ঘরটাই ডেবিট হয়।
+     * ⓘ শূন্য হলে কিছুই বসে না — পুরনো প্রতিটা বিলের দাখিলা হুবহু আগের মতো।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     */
+    private function postImportCharges(PurchaseBill $bill, array &$lines): void
+    {
+        $total = $this->importCost($bill);
+
+        if (bccomp($total, '0', 4) <= 0) {
+            return;
+        }
+
+        $inStock = $this->capitalisedBringingIn($bill, $total);
+        $notInStock = bcsub($total, $inStock, 4);
+        $narration = __('purchase::message.import_charges', ['no' => $bill->document_no]);
+
+        if (bccomp($inStock, '0', 4) > 0) {
+            $lines[] = ['account_id' => $this->account(StandardChart::INVENTORY)->id, 'debit' => $inStock, 'narration' => $narration];
+        }
+
+        if (bccomp($notInStock, '0', 4) > 0) {
+            $lines[] = ['account_id' => $this->account(StandardChart::PURCHASE_PRICE_VARIANCE)->id, 'debit' => $notInStock, 'narration' => $narration];
+        }
+
+        $lines[] = ['account_id' => $this->account(StandardChart::IMPORT_CHARGES_PAYABLE)->id, 'credit' => $total, 'narration' => $narration];
     }
 
     /**
@@ -1491,6 +1542,8 @@ final class PurchaseBillService
                 'narration' => $data['narration'] ?? null,
                 // ⓘ পুরনো দাখিলা উপরে উল্টে গেছে, নিচে নতুন করে বসে — নতুন অঙ্কটাই খাতায় যায়
                 'other_cost' => self::otherCostOf($data, (string) ($bill->other_cost ?? '0')),
+                'import_duty' => self::otherCostOf($data, (string) ($bill->import_duty ?? '0'), 'import_duty'),
+                'clearing_cost' => self::otherCostOf($data, (string) ($bill->clearing_cost ?? '0'), 'clearing_cost'),
                 'financial_year_id' => $this->resolveFinancialYear($trxDate)->id,
             ]);
 
@@ -1842,6 +1895,7 @@ final class PurchaseBillService
         }
 
         $this->postBringingIn($bill, $lines);
+        $this->postImportCharges($bill, $lines);
 
         /*
          * ⭐ আনলোডিং — Dr মজুদ (চালান-ছাড়া সারির স্তরে যতটা বসল) / Cr টিল বা ২১১৭ ঠিকাদারের নামে। ⓘ জোড়াটা নিজেই মেলে, তাই

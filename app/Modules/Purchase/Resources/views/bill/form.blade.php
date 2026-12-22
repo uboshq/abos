@@ -262,6 +262,17 @@
                             :value="old('other_cost', bccomp((string) ($bill->other_cost ?? '0'), '0', 4) > 0 ? $bill->other_cost : null)" />
             </div>
 
+            {{-- ⭐ আমদানির শুল্ক আর সিএন্ডএফ/খালাস — ঐচ্ছিক; মালের দামে বসে (ক্রয়ের ফ্যাক্টরি ভাগ, ২২ ডিসেম্বর ২০২৬) --}}
+            <div class="mt-3 grid gap-3 sm:grid-cols-2" data-import-cost>
+                <x-ui.field name="import_duty" type="number" step="0.01" min="0" inputmode="decimal" numeric
+                            :label="__('purchase::field.import_duty')"
+                            :value="old('import_duty', bccomp((string) ($bill->import_duty ?? '0'), '0', 4) > 0 ? $bill->import_duty : null)" />
+                <x-ui.field name="clearing_cost" type="number" step="0.01" min="0" inputmode="decimal" numeric
+                            :label="__('purchase::field.clearing_cost')"
+                            :value="old('clearing_cost', bccomp((string) ($bill->clearing_cost ?? '0'), '0', 4) > 0 ? $bill->clearing_cost : null)" />
+                <p class="text-xs text-(--color-ink-muted) sm:col-span-2">{{ __('purchase::field.import_cost_note') }}</p>
+            </div>
+
             <div class="mt-3">
                 <x-ui.field name="narration" :label="__('purchase::field.narration')"
                             :value="old('narration', $bill->narration)" />

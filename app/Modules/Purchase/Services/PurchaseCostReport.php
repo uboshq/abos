@@ -158,7 +158,7 @@ final class PurchaseCostReport
         $bills = $billIds->isEmpty() ? collect() : DB::table('pur_bills')
             ->where('company_id', CompanyContext::id())
             ->whereIn('id', $billIds)
-            ->get(['id', 'transport_cost', 'other_cost'])->keyBy('id');
+            ->get(['id', 'transport_cost', 'other_cost', 'import_duty', 'clearing_cost'])->keyBy('id');
 
         $billLines = $billIds->isEmpty() ? collect() : DB::table('pur_bill_lines')
             ->whereIn('purchase_bill_id', $billIds)
@@ -178,7 +178,9 @@ final class PurchaseCostReport
                 $weights[$line->id] = self::value($line);
             }
             $fareOf += self::spread((string) ($bill->transport_cost ?? '0'), $weights);
-            $otherOf += self::spread(bcadd((string) ($bill->other_cost ?? '0'), $vouchers[$billId] ?? '0', 4), $weights);
+            // ⓘ আমদানির শুল্ক আর খালাস খরচও "অন্যান্য"-তে (ক্রয়ের ফ্যাক্টরি ভাগ, ২২ ডিসেম্বর ২০২৬)
+            $imported = bcadd((string) ($bill->import_duty ?? '0'), (string) ($bill->clearing_cost ?? '0'), 4);
+            $otherOf += self::spread(bcadd(bcadd((string) ($bill->other_cost ?? '0'), $imported, 4), $vouchers[$billId] ?? '0', 4), $weights);
         }
 
         $names = $this->names($receipts->pluck('supplier_id')->merge($directBills->pluck('supplier_id')));

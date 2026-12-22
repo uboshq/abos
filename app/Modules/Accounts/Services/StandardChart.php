@@ -232,6 +232,12 @@ final class StandardChart implements ProvisionsCompany
     /** কুরিয়ার · সার্ভিস · বাকি সব ভেন্ডর — যাঁদের নিজের ঘর নেই। */
     public const VENDOR_PAYABLE = '2118';
 
+    /**
+     * ⭐ আমদানির শুল্ক আর সিএন্ডএফ/খালাস খরচ যাঁর কাছে বাকি — কাস্টমস, বন্দর, সিএন্ডএফ এজেন্ট (ক্রয়ের ফ্যাক্টরি ভাগ, ২২ ডিসেম্বর ২০২৬)।
+     * ⓘ মালের দামে বসে ([[PurchaseBillService::postImportCharges()]]); পরে পরিশোধের ভাউচারে এই ঘরটা ডেবিট হয়ে শোধ হয়।
+     */
+    public const IMPORT_CHARGES_PAYABLE = '2119';
+
     public const VAT_PAYABLE = '2120';
 
     /** ⭐ উৎসে কর্তিত কর — AIT আর VDS, সরকারকে জমা না দেওয়া পর্যন্ত দায় ([[WithheldTax]], #১, ২০ অক্টোবর ২০২৬) */
@@ -1391,6 +1397,7 @@ final class StandardChart implements ProvisionsCompany
             ['2116', 'Transport Payable', 'প্রদেয় পরিবহন', $L, '2110', false, []],
             ['2117', 'Labour Payable', 'প্রদেয় হাম্মালি', $L, '2110', false, []],
             ['2118', 'Vendors & Services Payable', 'প্রদেয় ভেন্ডর ও সেবা', $L, '2110', false, []],
+            ['2119', 'Import Duty & Clearing Payable', 'প্রদেয় আমদানি শুল্ক ও খালাস খরচ', $L, '2110', false, []],
             ['2115', 'Cheques Issued, Not Presented', 'দেওয়া চেক, এখনো ভাঙানো হয়নি', $L, '2100', false, []],
             ['2120', 'VAT Payable', 'প্রদেয় ভ্যাট', $L, '2100', false, []],
             ['2130', 'Salary Payable', 'প্রদেয় বেতন', $L, '2100', false, []],

@@ -141,7 +141,8 @@ return [
     'rate_chart_empty' => 'Nothing has been bought from this supplier before, so there is no rate to show.',
     'rate_chart_needs_supplier' => 'Pick the supplier first — the chart is their rates, not everybody\'s.',
     'discount_over_line_screen' => 'The discount is larger than the line itself.',
-    'shipment_not_in_cost_yet' => 'Held on the bill so the bank and customs can be answered later. Duty and port charges do not reach the item cost yet.',
+    'shipment_not_in_cost_yet' => 'The numbers stay on the bill so the bank and customs can be answered later. Duty and C&F/clearing charges written here are added to the item cost; import VAT and advance income tax are recoverable — do not write them here.',
+    'import_charges' => ':no — import duty and clearing, into the cost of the goods',
     /* ⭐ A changed purchase rate proposes a new sales rate; it never
        applies one. The owner's decision, 6 Sep 2026. */
     'rate_moved' => 'Purchase rate moved',

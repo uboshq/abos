@@ -635,8 +635,26 @@
                                       px-2 text-2xs">
                     </div>
 
-                    {{-- ⭐ সৎ থাকা: শুল্ক ও বন্দর খরচ আজ ক্রয়মূল্যে যায় না,
-                         আর পর্দা সেটাই বলে — ভাড়ার ঘরটার মতোই। --}}
+                    {{-- ⭐ আমদানির শুল্ক আর সিএন্ডএফ/খালাস — মালের দামে বসে (ক্রয়ের ফ্যাক্টরি ভাগ, ২২ ডিসেম্বর ২০২৬);
+                         ⓘ সাধারণ ঘর, Alpine-এর মডেল নয় — "অন্যান্য খরচ"-এর মতো ফর্মের সাথে সরাসরি যায়। --}}
+                    <div class="flex gap-1" data-import-cost>
+                        <input type="number" step="0.01" min="0" inputmode="decimal"
+                               name="import_duty" value="{{ old('import_duty') }}"
+                               placeholder="{{ __('purchase::field.import_duty') }}"
+                               aria-label="{{ __('purchase::field.import_duty') }}"
+                               class="num h-(--spacing-field-dense) min-w-0 flex-1 rounded-(--radius-field)
+                                      border border-(--color-border) bg-(--color-surface-card)
+                                      px-2 text-end text-2xs">
+                        <input type="number" step="0.01" min="0" inputmode="decimal"
+                               name="clearing_cost" value="{{ old('clearing_cost') }}"
+                               placeholder="{{ __('purchase::field.clearing_cost') }}"
+                               aria-label="{{ __('purchase::field.clearing_cost') }}"
+                               class="num h-(--spacing-field-dense) min-w-0 flex-1 rounded-(--radius-field)
+                                      border border-(--color-border) bg-(--color-surface-card)
+                                      px-2 text-end text-2xs">
+                    </div>
+
+                    {{-- ⓘ কোনটা দামে যায় আর কোনটা নয় — পর্দা সেটাই বলে। --}}
                     <p class="text-2xs text-(--color-ink-muted)">
                         {{ __('purchase::message.shipment_not_in_cost_yet') }}
                     </p>
