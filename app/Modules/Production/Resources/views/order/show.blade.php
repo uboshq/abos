@@ -171,6 +171,85 @@
         </section>
     @endif
 
+    {{-- ⭐ শ্রম আর মেশিনের সময় (ধাপ ৪) — কাজের জায়গার হারে চলতি কাজে; আদর্শ মিনিট BOM-এর ধাপ থেকে --}}
+    @if ($canIssue || $order->times->isNotEmpty())
+        <section id="time" data-boxed class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-1 font-semibold">{{ __('production::section.time') }}</h2>
+            <p class="mb-3 max-w-(--spacing-prose-max) text-sm text-(--color-ink-muted)">{{ __('production::message.time_note') }}</p>
+
+            @if ($order->times->isNotEmpty())
+                <div class="overflow-x-auto">
+                    <div role="table" aria-label="{{ __('production::section.time') }}" data-times
+                         class="grid min-w-[36rem] grid-cols-[8rem_minmax(10rem,1.5fr)_minmax(8rem,1fr)_7rem_8rem] gap-x-3 gap-y-2 text-sm">
+                        <div role="row" class="contents text-2xs uppercase text-(--color-ink-muted)">
+                            <div role="columnheader">{{ __('production::field.moved_on') }}</div>
+                            <div role="columnheader">{{ __('production::field.work_center') }}</div>
+                            <div role="columnheader">{{ __('production::field.step_name') }}</div>
+                            <div role="columnheader" class="text-end">{{ __('production::field.minutes') }}</div>
+                            <div role="columnheader" class="text-end">@can('inventory.cost.view'){{ __('production::field.cost') }}@endcan</div>
+                        </div>
+                        @foreach ($order->times->sortBy('id') as $time)
+                            <div role="row" class="contents">
+                                <div role="cell">{{ DateFormat::format($time->logged_on) }}</div>
+                                <div role="cell">{{ $time->workCenter?->code }} · {{ $time->workCenter?->name() }}</div>
+                                <div role="cell">{{ $time->step }}</div>
+                                <div role="cell" class="num text-end">{{ $qty($time->minutes) }}</div>
+                                <div role="cell" class="num text-end">@can('inventory.cost.view')৳{{ Money::format($time->cost()) }}@endcan</div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            @if ($canIssue && $centers->isNotEmpty())
+                <form method="POST" action="{{ route('production.order.time', $order) }}" class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+                    @csrf
+                    <x-ui.select name="work_center_id" :label="__('production::field.work_center')" placeholder="—"
+                                 :options="$centers->mapWithKeys(fn ($c) => [$c->id => $c->code.' · '.$c->name()])->all()" required />
+                    <x-ui.field name="step" :label="__('production::field.step_name')" maxlength="120" />
+                    <x-ui.field name="minutes" type="number" numeric step="0.01" min="0.01" :label="__('production::field.minutes')" required />
+                    <x-ui.field name="on" type="date" :label="__('production::field.moved_on')" :value="now()->toDateString()" />
+                    <div>
+                        <x-ui.button type="submit" tone="primary" icon="plus">{{ __('production::action.log_time') }}</x-ui.button>
+                    </div>
+                </form>
+            @endif
+        </section>
+    @endif
+
+    {{-- ⭐ আদর্শ বনাম আসল (ধাপ ৪) — ছাড়ার সময় আটকানো আদর্শ; বন্ধের পর পার্থক্য তিন ঘরে --}}
+    @can('inventory.cost.view')
+        @if (is_array($order->standard))
+            <section data-boxed data-standard class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 class="mb-3 font-semibold">{{ __('production::section.standard') }}</h2>
+                <dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                        <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.std_material') }}</dt>
+                        <dd class="num text-sm">৳{{ Money::format((string) $order->standard['material']) }} · {{ __('production::field.actual') }} ৳{{ Money::format((string) $order->material_cost) }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.std_conversion') }}</dt>
+                        <dd class="num text-sm">৳{{ Money::format((string) $order->standard['conversion']) }} · {{ __('production::field.actual') }} ৳{{ Money::format((string) $order->conversion_cost) }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.std_unit_cost') }}</dt>
+                        <dd class="num text-sm font-semibold">৳{{ Money::format((string) $order->standard['unit_cost']) }}</dd>
+                    </div>
+                    @if ($order->status === PO::CLOSED)
+                        <div data-variances>
+                            <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.variances') }}</dt>
+                            <dd class="num text-sm">
+                                {{ __('production::field.variance_price') }} ৳{{ Money::format((string) $order->variance_price) }} ·
+                                {{ __('production::field.variance_qty') }} ৳{{ Money::format((string) $order->variance_qty) }} ·
+                                {{ __('production::field.variance_conversion') }} ৳{{ Money::format((string) $order->variance_conversion) }}
+                            </dd>
+                        </div>
+                    @endif
+                </dl>
+            </section>
+        @endif
+    @endcan
+
     @if ($order->moves->isNotEmpty())
         <section data-boxed class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-3 font-semibold">{{ __('production::section.moves') }}</h2>

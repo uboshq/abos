@@ -19,4 +19,7 @@ return [
     'mrp_buy' => 'Propose purchase for all (:count)',
     'mrp_make' => 'Plan orders for all (:count)',
     'open' => 'Open',
+    'add_step' => 'Add step',
+    'log_time' => 'Log time',
+    'new_work_center' => 'New work centre',
 ];

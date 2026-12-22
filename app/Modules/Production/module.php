@@ -54,6 +54,7 @@ return [
         ],
         'master' => [
             ['label' => 'production::menu.boms', 'icon' => 'book', 'route' => 'production.bom.index', 'permission' => 'production.view'],
+            ['label' => 'production::menu.work_centers', 'icon' => 'settings', 'route' => 'production.workcenter.index', 'permission' => 'production.view'],
         ],
     ],
 

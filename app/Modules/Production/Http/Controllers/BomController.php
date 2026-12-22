@@ -15,6 +15,8 @@ use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\BomLine;
+use App\Modules\Production\Models\BomStep;
+use App\Modules\Production\Models\WorkCenter;
 use App\Modules\Production\Models\ProductionOrder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -76,7 +78,7 @@ class BomController extends Controller
     {
         return view('production::bom.show', [
             'menu' => $this->menu->forUser($request->user()),
-            'bom' => $bom->load(['product.unit', 'lines.product.unit']),
+            'bom' => $bom->load(['product.unit', 'lines.product.unit', 'steps.workCenter']),
             'versions' => Bom::query()->where('code', $bom->code)->orderByDesc('version')->get(),
             'used' => $this->used($bom),
         ]);
@@ -107,7 +109,7 @@ class BomController extends Controller
 
         return view('production::bom.form', [
             'menu' => $this->menu->forUser($request->user()),
-            'bom' => $bom->load('lines'),
+            'bom' => $bom->load(['lines', 'steps']),
             ...$this->options(),
         ]);
     }
@@ -137,6 +139,11 @@ class BomController extends Controller
             foreach ($bom->lines as $line) {
                 BomLine::query()->create(['bom_id' => $copy->id, 'product_id' => $line->product_id, 'kind' => $line->kind,
                     'qty' => $line->qty, 'scrap_percent' => $line->scrap_percent, 'sort' => $line->sort]);
+            }
+
+            foreach ($bom->steps as $step) {
+                BomStep::query()->create(['bom_id' => $copy->id, 'work_center_id' => $step->work_center_id, 'name' => $step->name,
+                    'minutes' => $step->minutes, 'setup_minutes' => $step->setup_minutes, 'sort' => $step->sort]);
             }
 
             Bom::query()->where('code', $bom->code)->whereKeyNot($copy->id)->update(['is_active' => false]);
@@ -180,6 +187,12 @@ class BomController extends Controller
             'lines.*.kind' => ['required', Rule::in(BomLine::KINDS)],
             'lines.*.qty' => ['required', 'numeric', 'gt:0'],
             'lines.*.scrap_percent' => ['nullable', 'numeric', 'min:0', 'lt:100'],
+            // ⭐ ধাপ (ধাপ ৪) — কাজের জায়গা, এক ফলনে কত মিনিট, প্রস্তুতির মিনিট; না দিলে শ্রম-মেশিনের আদর্শ শূন্য
+            'steps' => ['nullable', 'array', 'max:50'],
+            'steps.*.work_center_id' => ['required', 'integer', Rule::exists('prd_work_centers', 'id')->where('company_id', $company)->whereNull('deleted_at')],
+            'steps.*.name' => ['required', 'string', 'max:120'],
+            'steps.*.minutes' => ['required', 'numeric', 'min:0', 'max:1000000'],
+            'steps.*.setup_minutes' => ['nullable', 'numeric', 'min:0', 'max:100000'],
         ], [
             'lines.required' => __('production::message.bom_needs_lines'),
             'lines.min' => __('production::message.bom_needs_lines'),
@@ -224,7 +237,19 @@ class BomController extends Controller
                 ]);
             }
 
-            return $bom->fresh(['lines', 'product']);
+            $bom->steps()->delete();
+            foreach (array_values($data['steps'] ?? []) as $i => $step) {
+                BomStep::query()->create([
+                    'bom_id' => $bom->id,
+                    'work_center_id' => $step['work_center_id'],
+                    'name' => $step['name'],
+                    'minutes' => $step['minutes'],
+                    'setup_minutes' => $step['setup_minutes'] ?? '0',
+                    'sort' => $i,
+                ]);
+            }
+
+            return $bom->fresh(['lines', 'steps', 'product']);
         });
     }
 
@@ -234,6 +259,7 @@ class BomController extends Controller
         return [
             'products' => Product::query()->active()->orderBy('name_en')->get(['id', 'name_en', 'name_bn', 'code']),
             'kinds' => [BomLine::INPUT => __('production::field.kind_input'), BomLine::BY_PRODUCT => __('production::field.kind_by_product')],
+            'centers' => WorkCenter::query()->active()->orderBy('code')->get(),
         ];
     }
 }

@@ -338,6 +338,19 @@ final class StandardChart implements ProvisionsCompany
     public const PRODUCTION_VARIANCE = '5155';
 
     /**
+     * ⭐ শোষিত শ্রম ও উপরিখরচ — আদেশে লাগা শ্রম আর মেশিনের ঘণ্টা চলতি কাজে যায় (Dr ১১২২), তার বিপরীত পাশ এখানে (Cr)।
+     *   খরচের ঘরের নিচে, উল্টো দিকে — মাসের আসল বেতন আর বিদ্যুৎ খরচের পাশে বসে কতটা মালের দামে উঠল তা দেখায়
+     *   (absorbed overhead; প্রোডাকশন স্যুট ধাপ ৪, ২২ ডিসেম্বর ২০২৬)।
+     */
+    public const ABSORBED_CONVERSION = '5156';
+
+    /** ⭐ কাঁচামালের পরিমাণের পার্থক্য — আদর্শের চেয়ে বেশি/কম কাঁচামাল লাগল (usage variance; ধাপ ৪) */
+    public const MATERIAL_USAGE_VARIANCE = '5157';
+
+    /** ⭐ শ্রম-মেশিনের পার্থক্য — আদর্শের চেয়ে বেশি/কম সময় বা হার (labour & machine variance; ধাপ ৪) */
+    public const CONVERSION_VARIANCE = '5158';
+
+    /**
      * গণনায় যা কম বা বেশি পাওয়া গেল।
      *
      * ── কেন এই খাতটা দরকার হলো ─────────────────────────────────────
@@ -1645,6 +1658,10 @@ final class StandardChart implements ProvisionsCompany
             // চালানের দর আর বিলের দরের পার্থক্য — ধ্রুবকের মন্তব্যে কারণ
             ['5150', 'Purchase Price Variance', 'ক্রয়মূল্যের পার্থক্য', $X, '5000', false, []],
             ['5155', 'Production Variance', 'উৎপাদন খরচের পার্থক্য', $X, '5000', false, []],
+            // ⭐ প্রোডাকশন স্যুট ধাপ ৪ — ধ্রুবকের মন্তব্যে কারণ; ৫১৫৫ এখন দামের পার্থক্য
+            ['5156', 'Absorbed Labour & Overhead', 'শোষিত শ্রম ও উপরিখরচ', $X, '5000', false, []],
+            ['5157', 'Material Usage Variance', 'কাঁচামালের পরিমাণের পার্থক্য', $X, '5000', false, []],
+            ['5158', 'Labour & Machine Variance', 'শ্রম-মেশিনের পার্থক্য', $X, '5000', false, []],
             // গণনায় কম বা বেশি — ধ্রুবকের মন্তব্যে কারণ
             ['5160', 'Inventory Shortage & Surplus', 'মজুদ ঘাটতি ও উদ্বৃত্ত', $X, '5000', false, []],
 

@@ -16,6 +16,21 @@
         })->values()->all()
         : []);
 
+    $steps = old('steps', $bom->exists
+        ? $bom->steps->map(function ($step) {
+            return [
+                'work_center_id' => (string) $step->work_center_id,
+                'name' => (string) $step->name,
+                'minutes' => (string) $step->minutes,
+                'setup_minutes' => (string) $step->setup_minutes,
+            ];
+        })->values()->all()
+        : []);
+
+    $centerOptions = $centers->mapWithKeys(function ($center) {
+        return [$center->id => $center->code.' · '.$center->name()];
+    })->all();
+
     $productOptions = $products->mapWithKeys(function ($product) {
         return [$product->id => $product->name()];
     })->all();
@@ -32,7 +47,7 @@
 
     <form method="POST"
           action="{{ $bom->exists ? route('production.bom.update', $bom) : route('production.bom.store') }}"
-          x-data="bomForm({ lines: @js($lines) })">
+          x-data="bomForm({ lines: @js($lines), steps: @js($steps) })">
         @csrf
         @if ($bom->exists) @method('PUT') @endif
 
@@ -121,6 +136,62 @@
                 <p x-show="lines.length === 0" class="mt-2 text-center text-sm text-(--color-danger)">
                     {{ __('production::message.bom_needs_lines') }}
                 </p>
+            </div>
+        </section>
+
+        {{-- ⭐ ধাপ (ধাপ ৪) — কোন কাজের জায়গায়, এক ফলনে কত মিনিট; প্রস্তুতির মিনিট আদেশপ্রতি একবার। শ্রম-মেশিনের আদর্শ খরচ এখান থেকে --}}
+        <section data-boxed class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
+                <h2 class="font-semibold">{{ __('production::section.bom_steps') }}</h2>
+                @if ($centers->isNotEmpty())
+                    <x-ui.button type="button" tone="secondary" icon="plus" x-on:click="addStep()">
+                        {{ __('production::action.add_step') }}
+                    </x-ui.button>
+                @endif
+            </div>
+
+            <p class="mb-3 max-w-(--spacing-prose-max) text-sm text-(--color-ink-muted)">
+                {{ $centers->isEmpty() ? __('production::message.no_work_centers') : __('production::message.bom_steps_note') }}
+            </p>
+
+            <div class="overflow-x-auto" x-show="steps.length > 0">
+                <div role="table" aria-label="{{ __('production::section.bom_steps') }}" data-bom-steps
+                     class="grid min-w-[40rem] grid-cols-[minmax(10rem,1.5fr)_minmax(10rem,1.5fr)_8rem_8rem_3rem] items-center gap-x-3 gap-y-2 text-sm">
+                    <div role="row" class="contents text-2xs uppercase text-(--color-ink-muted)">
+                        <div role="columnheader">{{ __('production::field.work_center') }}</div>
+                        <div role="columnheader">{{ __('production::field.step_name') }}</div>
+                        <div role="columnheader" class="text-end">{{ __('production::field.minutes') }}</div>
+                        <div role="columnheader" class="text-end">{{ __('production::field.setup_minutes') }}</div>
+                        <div role="columnheader"><span class="sr-only">{{ __('production::action.remove_line') }}</span></div>
+                    </div>
+
+                    <template x-for="(step, i) in steps" :key="step.key">
+                        <div role="row" class="contents">
+                            <div role="cell">
+                                <x-ui.select cell name="bom_step_center" error-key="steps" :label="__('production::field.work_center')" placeholder="—" :options="$centerOptions"
+                                             x-bind:id="'bs-' + i + '-center'" x-bind:name="'steps[' + i + '][work_center_id]'" x-model="step.work_center_id" required />
+                            </div>
+                            <div role="cell">
+                                <x-ui.field cell name="bom_step_name" error-key="steps" :label="__('production::field.step_name')" maxlength="120"
+                                            x-bind:id="'bs-' + i + '-name'" x-bind:name="'steps[' + i + '][name]'" x-model="step.name" required />
+                            </div>
+                            <div role="cell">
+                                <x-ui.field cell numeric type="number" name="bom_step_minutes" error-key="steps" :label="__('production::field.minutes')"
+                                            x-bind:id="'bs-' + i + '-minutes'" x-bind:name="'steps[' + i + '][minutes]'" x-model="step.minutes" step="0.01" min="0" required />
+                            </div>
+                            <div role="cell">
+                                <x-ui.field cell numeric type="number" name="bom_step_setup" error-key="steps" :label="__('production::field.setup_minutes')"
+                                            x-bind:id="'bs-' + i + '-setup'" x-bind:name="'steps[' + i + '][setup_minutes]'" x-model="step.setup_minutes" step="0.01" min="0" />
+                            </div>
+                            <div role="cell" class="text-end">
+                                <button type="button" x-on:click="removeStep(i)" aria-label="{{ __('production::action.remove_line') }}"
+                                        class="grid size-8 place-items-center rounded-(--radius-field) text-(--color-ink-muted) hover:bg-(--color-surface-hover) hover:text-(--color-danger)">
+                                    <x-ui.icon name="x" class="size-4" />
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
             </div>
         </section>
 

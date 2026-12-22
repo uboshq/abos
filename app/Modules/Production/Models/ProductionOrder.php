@@ -48,6 +48,7 @@ class ProductionOrder extends Model
     protected $fillable = [
         'company_id', 'branch_id', 'document_no', 'bom_id', 'product_id', 'warehouse_id', 'planned_on', 'planned_qty',
         'made_qty', 'scrap_qty', 'status', 'material_cost', 'received_cost', 'variance', 'note', 'created_by', 'closed_at',
+        'conversion_cost', 'standard', 'variance_price', 'variance_qty', 'variance_conversion',
     ];
 
     protected function casts(): array
@@ -61,6 +62,11 @@ class ProductionOrder extends Model
             'received_cost' => 'decimal:4',
             'variance' => 'decimal:4',
             'closed_at' => 'datetime',
+            'conversion_cost' => 'decimal:4',
+            'standard' => 'array',
+            'variance_price' => 'decimal:4',
+            'variance_qty' => 'decimal:4',
+            'variance_conversion' => 'decimal:4',
         ];
     }
 
@@ -84,10 +90,23 @@ class ProductionOrder extends Model
         return $this->hasMany(ProductionOrderMove::class, 'order_id');
     }
 
-    /** চলতি কাজে (WIP) এখনো কত টাকা — দেওয়া কাঁচামাল বাদ গ্রহণ করা মাল */
+    public function times(): HasMany
+    {
+        return $this->hasMany(ProductionOrderTime::class, 'order_id');
+    }
+
+    /** চলতি কাজে (WIP) এখনো কত টাকা — দেওয়া কাঁচামাল আর শ্রম-মেশিনের খরচ (ধাপ ৪) বাদ গ্রহণ করা মাল */
     public function wip(): string
     {
-        return bcsub((string) $this->material_cost, (string) $this->received_cost, 4);
+        return bcsub(bcadd((string) $this->material_cost, (string) $this->conversion_cost, 4), (string) $this->received_cost, 4);
+    }
+
+    /** আদর্শে এক একক তৈরি মালের দাম — ছাড়ার মুহূর্তে আটকানো; পুরনো আদেশে (আদর্শ নেই) null */
+    public function standardUnitCost(): ?string
+    {
+        $unit = $this->standard['unit_cost'] ?? null;
+
+        return $unit === null ? null : (string) $unit;
     }
 
     public function isOpen(): bool

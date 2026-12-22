@@ -18,6 +18,7 @@ use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\ProductionOrder;
 use App\Modules\Production\Models\ProductionOrderMove;
+use App\Modules\Production\Models\WorkCenter;
 use App\Modules\Production\Services\ProductionOrders;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -115,12 +116,13 @@ class ProductionOrderController extends Controller
 
     public function show(Request $request, ProductionOrder $order): View
     {
-        $order->load(['product.unit', 'warehouse', 'bom.lines.product.unit', 'moves.product']);
+        $order->load(['product.unit', 'warehouse', 'bom.lines.product.unit', 'bom.steps.workCenter', 'moves.product', 'times.workCenter']);
 
         return view('production::order.show', [
             'menu' => $this->menu->forUser($request->user()),
             'order' => $order,
             'needs' => $this->needRows($order),
+            'centers' => WorkCenter::query()->active()->orderBy('code')->get(),
         ]);
     }
 
@@ -173,6 +175,21 @@ class ProductionOrderController extends Controller
         $this->orders->issue($order, $lines, $data['on'] ?? null);
 
         return $this->back($order, 'issued');
+    }
+
+    /** শ্রম আর মেশিনের সময় লেখা — কাজের জায়গার হারে চলতি কাজে (ধাপ ৪) */
+    public function time(Request $request, ProductionOrder $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'work_center_id' => ['required', 'integer', Rule::exists('prd_work_centers', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())->whereNull('deleted_at')],
+            'minutes' => ['required', 'numeric', 'gt:0', 'max:100000'],
+            'step' => ['nullable', 'string', 'max:120'],
+            'on' => ['nullable', 'date'],
+        ]);
+
+        $this->orders->logTime($order, (int) $data['work_center_id'], (string) $data['minutes'], $data['step'] ?? null, $data['on'] ?? null);
+
+        return $this->back($order, 'timed');
     }
 
     public function receive(Request $request, ProductionOrder $order): RedirectResponse

@@ -8,6 +8,7 @@ use App\Core\Support\Money;
 use App\Core\Support\RowMenu;
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\ProductionOrder;
+use App\Modules\Production\Models\WorkCenter;
 
 /**
  * ⭐ উৎপাদনের তালিকার "⋮" মেনু — দেখা ভাগ, তারপর কাজ; যে কাজ এখন হয় না সেটা ধূসর, কারণসহ (মালিক, ১৯ ডিসেম্বর ২০২৬: প্রতিটা তালিকায়)।
@@ -78,6 +79,20 @@ final class ProductionRowMenu
             $items[] = ['label' => __('production::action.new_order'), 'icon' => 'plus', 'url' => route('production.order.create', ['bom' => $r['bom']->id]), 'peek' => false,
                 'off' => self::key('production.order.manage')];
         }
+
+        return $items;
+    }
+
+    /** @return list<array<string, mixed>> এক কাজের জায়গা — সম্পাদনা, চালু/বন্ধ, ইতিহাস (ধাপ ৪) */
+    public static function workCenter(WorkCenter $c): array
+    {
+        $items = [RowMenu::head($c->code.' · '.$c->name(), $c->is_active ? __('production::field.active') : __('production::field.inactive')),
+            ...RowMenu::look(null, (string) $c->code, 'production')];
+        $items[] = RowMenu::group('work');
+        $key = self::key('production.bom.manage');
+        $items[] = ['label' => __('core.row_menu.edit'), 'icon' => 'edit', 'url' => route('production.workcenter.edit', $c), 'peek' => false, 'off' => $key];
+        $items[] = self::post($c->is_active ? __('production::action.turn_off') : __('production::action.turn_on'), $c->is_active ? 'pause' : 'play',
+            route('production.workcenter.toggle', $c), $key, null, $c->is_active ? 'danger' : null);
 
         return $items;
     }

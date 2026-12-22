@@ -11,4 +11,7 @@ return [
     'moves' => 'Movements',
     'mrp_make' => 'To make',
     'mrp_buy' => 'To buy',
+    'bom_steps' => 'Steps and work centres',
+    'standard' => 'Standard vs actual',
+    'time' => 'Labour and machine time',
 ];

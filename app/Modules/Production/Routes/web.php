@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Production\Http\Controllers\BomController;
 use App\Modules\Production\Http\Controllers\MaterialPlanController;
 use App\Modules\Production\Http\Controllers\ProductionOrderController;
+use App\Modules\Production\Http\Controllers\WorkCenterController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -26,6 +27,16 @@ Route::middleware('auth')->prefix('production')->group(function () {
         Route::post('/{bom}/toggle', [BomController::class, 'toggle'])->whereNumber('bom')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('toggle');
     });
 
+    // ⭐ কাজের জায়গা (ধাপ ৪) — দেখা `production.view`, সাজানো BOM-এর চাবিতে (ধাপ আর হার একই লোক বসান)
+    Route::prefix('work-centers')->name('workcenter.')->group(function () {
+        Route::get('/', [WorkCenterController::class, 'index'])->middleware('can:production.view')->name('index');
+        Route::get('/create', [WorkCenterController::class, 'create'])->middleware('can:production.bom.manage')->name('create');
+        Route::post('/', [WorkCenterController::class, 'store'])->middleware(['can:production.bom.manage', 'throttle:60,1,production-wc'])->name('store');
+        Route::get('/{center}/edit', [WorkCenterController::class, 'edit'])->whereNumber('center')->middleware('can:production.bom.manage')->name('edit');
+        Route::put('/{center}', [WorkCenterController::class, 'update'])->whereNumber('center')->middleware(['can:production.bom.manage', 'throttle:60,1,production-wc'])->name('update');
+        Route::post('/{center}/toggle', [WorkCenterController::class, 'toggle'])->whereNumber('center')->middleware(['can:production.bom.manage', 'throttle:30,1,production-wc'])->name('toggle');
+    });
+
     // ⭐ MRP — কী কিনতে/বানাতে হবে (ধাপ ৩): দেখা `production.view`; এক চাপে বানানো আদেশের চাবিতে, কেনা ক্রয়ের চাবিতেও ([[PurchaseProposals::available()]])
     Route::prefix('mrp')->name('mrp.')->group(function () {
         Route::get('/', [MaterialPlanController::class, 'index'])->middleware('can:production.view')->name('index');
@@ -43,6 +54,7 @@ Route::middleware('auth')->prefix('production')->group(function () {
         Route::middleware(['can:production.order.manage', 'throttle:60,1,production-order-step'])->group(function () {
             Route::post('/{order}/release', [ProductionOrderController::class, 'release'])->whereNumber('order')->name('release');
             Route::post('/{order}/issue', [ProductionOrderController::class, 'issue'])->whereNumber('order')->name('issue');
+            Route::post('/{order}/time', [ProductionOrderController::class, 'time'])->whereNumber('order')->name('time');
             Route::post('/{order}/receive', [ProductionOrderController::class, 'receive'])->whereNumber('order')->name('receive');
             Route::post('/{order}/close', [ProductionOrderController::class, 'close'])->whereNumber('order')->name('close');
             Route::post('/{order}/cancel', [ProductionOrderController::class, 'cancel'])->whereNumber('order')->name('cancel');

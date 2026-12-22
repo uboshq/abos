@@ -81,6 +81,31 @@
         </div>
     </section>
 
+    @if ($bom->steps->isNotEmpty())
+        <section data-boxed class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-3 font-semibold">{{ __('production::section.bom_steps') }}</h2>
+            <div class="overflow-x-auto">
+                <div role="table" aria-label="{{ __('production::section.bom_steps') }}"
+                     class="grid min-w-[36rem] grid-cols-[minmax(10rem,1.5fr)_minmax(10rem,1.5fr)_8rem_8rem] gap-x-3 gap-y-2 text-sm">
+                    <div role="row" class="contents text-2xs uppercase text-(--color-ink-muted)">
+                        <div role="columnheader">{{ __('production::field.work_center') }}</div>
+                        <div role="columnheader">{{ __('production::field.step_name') }}</div>
+                        <div role="columnheader" class="text-end">{{ __('production::field.minutes') }}</div>
+                        <div role="columnheader" class="text-end">{{ __('production::field.setup_minutes') }}</div>
+                    </div>
+                    @foreach ($bom->steps as $step)
+                        <div role="row" class="contents">
+                            <div role="cell">{{ $step->workCenter?->code }} · {{ $step->workCenter?->name() }}</div>
+                            <div role="cell">{{ $step->name }}</div>
+                            <div role="cell" class="num text-end">{{ $qty($step->minutes) }}</div>
+                            <div role="cell" class="num text-end">{{ $qty($step->setup_minutes) }}</div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
     @if ($versions->count() > 1)
         <section data-boxed class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-3 font-semibold">{{ __('production::section.versions') }}</h2>

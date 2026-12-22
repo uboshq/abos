@@ -119,7 +119,11 @@ final class AProductionOrderMovesMaterialsThroughWorkInProgressTest extends Test
 
         $order = $orders->close($order);
         $this->assertSame(0, bccomp('0', $this->balance(StandardChart::WORK_IN_PROGRESS), 4), '⛔ বন্ধের পরও চলতি কাজে টাকা');
-        $this->assertSame(0, bccomp('310', $this->balance(StandardChart::PRODUCTION_VARIANCE), 4), '⛔ বাকিটা উৎপাদন খরচের পার্থক্যে যায়নি');
+        // ⭐ ধাপ ৪ (২২ ডিসেম্বর ২০২৬): বাকিটা এখন ভাগ হয় — ৮ কার্টনে আদর্শ ময়দা ১৬.৮, চিনি ৪; দেওয়া হলো ২১ আর ৫ →
+        //   পরিমাণের পার্থক্য (৪.২ × ৫০ + ১ × ১০০ = ৩১০), দাম একই ছিল তাই দামের পার্থক্য ০
+        $this->assertSame(0, bccomp('310', $this->balance(StandardChart::MATERIAL_USAGE_VARIANCE), 4), '⛔ বাকিটা কাঁচামালের পরিমাণের পার্থক্যে যায়নি');
+        $this->assertSame(0, bccomp('0', $this->balance(StandardChart::PRODUCTION_VARIANCE), 4), '⛔ দাম না বদলেও দামের পার্থক্য এল');
+        $this->assertSame(0, bccomp('310', (string) $order->variance_qty, 4));
     }
 
     public function test_not_enough_material_moves_nothing(): void

@@ -47,6 +47,12 @@ class Bom extends Model
         return $this->hasMany(BomLine::class, 'bom_id')->orderBy('sort');
     }
 
+    /** @return HasMany<BomStep, $this> ধাপ — কোন কাজের জায়গায় কত মিনিট (ধাপ ৪) */
+    public function steps(): HasMany
+    {
+        return $this->hasMany(BomStep::class, 'bom_id')->orderBy('sort');
+    }
+
     /** @return HasMany<BomLine, $this> কাঁচামাল আর আধা-তৈরি মাল */
     public function inputs(): HasMany
     {

@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Production\Http\Controllers;
+
+use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\ChoiceFacet;
+use App\Core\ListFilter\FilterSet;
+use App\Core\ListFilter\Panel;
+use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
+use App\Http\Controllers\Controller;
+use App\Modules\Production\Models\WorkCenter;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/**
+ * ⭐ কাজের জায়গা — মেশিন, লাইন, হাতের কাজ; ঘণ্টায় শ্রম আর মেশিনের হার (প্রোডাকশন স্যুট ধাপ ৪, ২২ ডিসেম্বর ২০২৬)।
+ * ⓘ মোছা নেই, বন্ধ আছে — পুরনো আদেশের সময় আর BOM-এর ধাপ এই জায়গার নাম ধরে রাখে।
+ */
+class WorkCenterController extends Controller
+{
+    use SortsLists;
+
+    public function __construct(private readonly MenuBuilder $menu) {}
+
+    public function index(Request $request): View
+    {
+        $set = new FilterSet([
+            (new ChoiceFacet('kind', __('production::field.wc_kind'), collect(WorkCenter::KINDS)->mapWithKeys(fn (string $k) => [$k => [
+                'label' => __('production::field.wc_kind_'.$k), 'apply' => fn (Builder $q) => $q->where('kind', $k),
+            ]])->all()))->look('violet', '◈'),
+            (new ChoiceFacet('state', __('production::field.state'), [
+                'active' => ['label' => __('production::field.active'), 'apply' => fn (Builder $q) => $q->where('is_active', true)],
+                'inactive' => ['label' => __('production::field.inactive'), 'apply' => fn (Builder $q) => $q->where('is_active', false)],
+            ], default: 'active'))->look('green', '✓'),
+        ]);
+
+        $base = fn () => WorkCenter::query()->when((string) $request->query('q') !== '', function (Builder $q) use ($request) {
+            $term = '%'.$request->query('q').'%';
+            $q->where(fn (Builder $w) => $w->where('code', 'like', $term)->orWhere('name_en', 'like', $term)->orWhere('name_bn', 'like', $term));
+        });
+
+        $query = $base();
+        $set->apply($query, $request);
+        $sort = $this->applySort($query, $request, [
+            'code' => fn ($q) => $q->orderBy('code'),
+            'recent' => fn ($q) => $q->orderByDesc('id'),
+        ]);
+
+        return view('production::workcenter.index', [
+            'menu' => $this->menu->forUser($request->user()),
+            'centers' => $query->paginate(PerPage::of())->withQueryString(),
+            'filters' => Panel::of($set, $base, $request),
+            'q' => $request->query('q'),
+            'sort' => $sort,
+            'sortOptions' => ['code' => __('production::field.sort_code'), 'recent' => __('production::field.sort_recent')],
+        ]);
+    }
+
+    public function create(Request $request): View
+    {
+        return view('production::workcenter.form', [
+            'menu' => $this->menu->forUser($request->user()),
+            'center' => new WorkCenter(['kind' => 'machine', 'is_active' => true, 'labour_rate' => '0', 'machine_rate' => '0']),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $center = new WorkCenter(['company_id' => CompanyContext::id(), 'created_by' => auth()->id()]);
+        $center->fill($this->validated($request, null))->save();
+
+        return redirect()->route('production.workcenter.index')->with('saved', __('production::message.wc_saved'));
+    }
+
+    public function edit(Request $request, WorkCenter $center): View
+    {
+        return view('production::workcenter.form', ['menu' => $this->menu->forUser($request->user()), 'center' => $center]);
+    }
+
+    public function update(Request $request, WorkCenter $center): RedirectResponse
+    {
+        $center->fill($this->validated($request, $center))->save();
+
+        return redirect()->route('production.workcenter.index')->with('saved', __('production::message.wc_saved'));
+    }
+
+    public function toggle(WorkCenter $center): RedirectResponse
+    {
+        $center->forceFill(['is_active' => ! $center->is_active])->save();
+
+        return redirect()->route('production.workcenter.index')->with('saved', __('production::message.wc_saved'));
+    }
+
+    /** @return array<string, mixed> */
+    private function validated(Request $request, ?WorkCenter $center): array
+    {
+        $data = $request->validate([
+            'code' => ['required', 'string', 'max:30', Rule::unique('prd_work_centers', 'code')->where('company_id', CompanyContext::id())->ignore($center?->id)],
+            'name_en' => ['required', 'string', 'max:120'],
+            'name_bn' => ['nullable', 'string', 'max:120'],
+            'kind' => ['required', Rule::in(WorkCenter::KINDS)],
+            'labour_rate' => ['required', 'numeric', 'min:0'],
+            'machine_rate' => ['required', 'numeric', 'min:0'],
+            'is_active' => ['nullable', 'boolean'],
+            'note' => ['nullable', 'string', 'max:300'],
+        ]);
+
+        return [...$data, 'is_active' => (bool) ($data['is_active'] ?? false)];
+    }
+}

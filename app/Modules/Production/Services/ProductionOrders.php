@@ -17,6 +17,8 @@ use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\BomLine;
 use App\Modules\Production\Models\ProductionOrder;
 use App\Modules\Production\Models\ProductionOrderMove;
+use App\Modules\Production\Models\ProductionOrderTime;
+use App\Modules\Production\Models\WorkCenter;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -27,8 +29,11 @@ use Illuminate\Validation\ValidationException;
  * ── খাতায় কী যায় (IAS 2) ─────────────────────────────────────────────
  *   কাঁচামাল দেওয়া:  চলতি কাজ (১১২২) ডেবিট / মজুদ (১১২০) ক্রেডিট — দর FIFO/গড় স্তর থেকে, লট ধরে
  *   ফেরত কাঁচামাল:   উল্টো, যে দরে বেরিয়েছিল সেই গড় দরে
- *   তৈরি মাল গ্রহণ:  মজুদ (১১২০) ডেবিট / চলতি কাজ (১১২২) ক্রেডিট — দর = এখন পর্যন্ত দেওয়া খরচ ÷ (মোট আশা করা পরিমাণ)
- *   বন্ধ:            চলতি কাজে যা থেকে যায় → উৎপাদন খরচের পার্থক্য (৫১৫৫)
+ *   শ্রম ও মেশিন:    চলতি কাজ (১১২২) ডেবিট / শোষিত শ্রম ও উপরিখরচ (৫১৫৬) ক্রেডিট — কাজের জায়গার ঘণ্টার হারে (ধাপ ৪)
+ *   তৈরি মাল গ্রহণ:  মজুদ (১১২০) ডেবিট / চলতি কাজ (১১২২) ক্রেডিট — দর = ছাড়ার সময় আটকানো আদর্শ একক খরচ (ধাপ ৪);
+ *                    আদর্শ ছাড়া পুরনো আদেশে আগের মতো: দেওয়া খরচ ÷ পরিকল্পিত পরিমাণ, শেষ গ্রহণে বাকি সবটা
+ *   বন্ধ:            চলতি কাজে যা থাকে তিন ভাগে — দাম (৫১৫৫), কাঁচামালের পরিমাণ (৫১৫৭), শ্রম-মেশিন (৫১৫৮);
+ *                    আদর্শ না থাকলে পুরোটা ৫১৫৫-এ
  * ⓘ মজুদ আর খরচের স্তর রেস্টুরেন্টের রান্নার একই পথে ([[\App\Modules\Restaurant\Services\ProductionService]]) — নতুন কোনো
  *   স্টকের অঙ্ক নেই। প্রতিটা চলাচল এক লেনদেনে: মজুদ, স্তর, খাতা একসাথে, নয়তো কিছুই না।
  */
@@ -74,7 +79,7 @@ final class ProductionOrders
         return DB::transaction(function () use ($order): ProductionOrder {
             $order = $this->locked($order);
             $this->assertStatus($order, [ProductionOrder::PLANNED]);
-            $order->forceFill(['status' => ProductionOrder::RELEASED])->save();
+            $order->forceFill(['status' => ProductionOrder::RELEASED, 'standard' => $this->standard($order)])->save();
 
             return $order;
         });
@@ -173,9 +178,13 @@ final class ProductionOrders
             $warehouse = $this->warehouse($order);
             $madeAfter = bcadd((string) $order->made_qty, $qty, 4);
             $last = bccomp($madeAfter, (string) $order->planned_qty, 4) >= 0;
-            $cost = $last
-                ? $order->wip()
-                : bcmul(bcdiv((string) $order->material_cost, (string) $order->planned_qty, 8), $qty, 4);
+            $unit = $order->standardUnitCost();
+            $cost = match (true) {
+                // ⭐ আদর্শ খরচে — পার্থক্য চলতি কাজে থাকে, বন্ধে নিজের তিন ঘরে যায়
+                $unit !== null => bcmul($unit, $qty, 4),
+                $last => $order->wip(),
+                default => bcmul(bcdiv(bcadd((string) $order->material_cost, (string) $order->conversion_cost, 4), (string) $order->planned_qty, 8), $qty, 4),
+            };
 
             if (bccomp($cost, '0', 4) <= 0) {
                 throw ValidationException::withMessages(['qty' => __('production::message.no_cost_in_wip')]);
@@ -214,17 +223,138 @@ final class ProductionOrders
             $order = $this->locked($order);
             $left = $order->wip();
             $date = now();
+            $parts = $this->varianceParts($order, $left);
 
-            if (bccomp($left, '0', 4) > 0) {
-                $this->post($order, null, $date, StandardChart::PRODUCTION_VARIANCE, StandardChart::WORK_IN_PROGRESS, $left, 'close');
-            } elseif (bccomp($left, '0', 4) < 0) {
-                $this->post($order, null, $date, StandardChart::WORK_IN_PROGRESS, StandardChart::PRODUCTION_VARIANCE, bcmul($left, '-1', 4), 'close');
+            foreach ([StandardChart::PRODUCTION_VARIANCE => 'price', StandardChart::MATERIAL_USAGE_VARIANCE => 'qty', StandardChart::CONVERSION_VARIANCE => 'conversion'] as $code => $part) {
+                $amount = $parts[$part];
+                if (bccomp($amount, '0', 4) > 0) {
+                    $this->post($order, null, $date, $code, StandardChart::WORK_IN_PROGRESS, $amount, 'close_'.$part);
+                } elseif (bccomp($amount, '0', 4) < 0) {
+                    $this->post($order, null, $date, StandardChart::WORK_IN_PROGRESS, $code, bcmul($amount, '-1', 4), 'close_'.$part);
+                }
             }
 
-            $order->forceFill(['variance' => $left, 'status' => ProductionOrder::CLOSED, 'closed_at' => $date])->save();
+            $order->forceFill(['variance' => $left, 'variance_price' => $parts['price'], 'variance_qty' => $parts['qty'],
+                'variance_conversion' => $parts['conversion'], 'status' => ProductionOrder::CLOSED, 'closed_at' => $date])->save();
 
             return $order->fresh();
         });
+    }
+
+    /**
+     * ⭐ শ্রম আর মেশিনের সময় — কাজের জায়গার আজকের হারে চলতি কাজে (Dr ১১২২ / Cr ৫১৫৬)। ছাড়া বা চলমান আদেশেই।
+     */
+    public function logTime(ProductionOrder $order, int $workCenterId, string $minutes, ?string $step = null, ?string $on = null): ProductionOrder
+    {
+        $this->assertStatus($order, [ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS]);
+
+        if (bccomp($minutes, '0', 2) <= 0) {
+            throw ValidationException::withMessages(['minutes' => __('production::message.qty_positive')]);
+        }
+
+        $date = Carbon::parse($on ?? now());
+
+        return DB::transaction(function () use ($order, $workCenterId, $minutes, $step, $date): ProductionOrder {
+            $order = $this->locked($order);
+            $center = WorkCenter::query()->findOrFail($workCenterId);
+            $hours = bcdiv($minutes, '60', 8);
+            $labour = bcmul($hours, (string) $center->labour_rate, 4);
+            $machine = bcmul($hours, (string) $center->machine_rate, 4);
+            $cost = bcadd($labour, $machine, 4);
+
+            $time = ProductionOrderTime::query()->create(['order_id' => $order->id, 'work_center_id' => $center->id, 'step' => $step,
+                'minutes' => $minutes, 'labour_cost' => $labour, 'machine_cost' => $machine, 'logged_on' => $date->toDateString(), 'created_by' => auth()->id()]);
+
+            if (bccomp($cost, '0', 4) > 0) {
+                $this->post($order, (int) $time->id, $date, StandardChart::WORK_IN_PROGRESS, StandardChart::ABSORBED_CONVERSION, $cost, 'time', 'production_time');
+            }
+
+            $order->forceFill(['conversion_cost' => bcadd((string) $order->conversion_cost, $cost, 4), 'status' => ProductionOrder::IN_PROGRESS])->save();
+
+            return $order->fresh();
+        });
+    }
+
+    /**
+     * ⭐ আদর্শ খরচ — ছাড়ার মুহূর্তে আটকানো: প্রতিটা কাঁচামালের পরিমাণ আর দর (মজুদের স্তর আজ যে দরে দিত; স্তর না থাকলে
+     *   ক্রয়মূল্য), আর প্রতিটা ধাপের মিনিট ও কাজের জায়গার হার। পরে দাম বা হার বদলালেও এই আদেশের আদর্শ বদলায় না।
+     *
+     * @return array<string, mixed>
+     */
+    public function standard(ProductionOrder $order): array
+    {
+        $bom = $order->bom()->with(['steps.workCenter'])->firstOrFail();
+        $factor = bcdiv((string) $order->planned_qty, (string) $bom->yield_qty, 8);
+        $materials = [];
+        $material = '0';
+
+        foreach ($this->needs($order) as $need) {
+            $product = $need['line']->product;
+            $value = $this->costs->costOf($product, $need['qty']);
+            $rate = bccomp($value, '0', 4) > 0 ? bcdiv($value, $need['qty'], 6) : bcadd((string) ($product->purchase_price ?? '0'), '0', 6);
+            $id = (int) $product->id;
+            $materials[$id] = ['qty' => bcadd(($materials[$id]['qty'] ?? '0'), $need['qty'], 4), 'rate' => $rate];
+            $material = bcadd($material, bcmul($need['qty'], $rate, 6), 6);
+        }
+
+        $steps = [];
+        $conversion = '0';
+        foreach ($bom->steps as $step) {
+            $center = $step->workCenter;
+            $minutes = bcadd(bcmul((string) $step->minutes, $factor, 4), (string) $step->setup_minutes, 4);
+            $hours = bcdiv($minutes, '60', 8);
+            $cost = bcadd(bcmul($hours, (string) $center?->labour_rate, 6), bcmul($hours, (string) $center?->machine_rate, 6), 6);
+            $steps[] = ['work_center_id' => (int) $step->work_center_id, 'name' => (string) $step->name, 'minutes' => $minutes,
+                'labour_rate' => (string) $center?->labour_rate, 'machine_rate' => (string) $center?->machine_rate, 'cost' => bcadd($cost, '0', 4)];
+            $conversion = bcadd($conversion, $cost, 6);
+        }
+
+        return [
+            'planned_qty' => (string) $order->planned_qty,
+            'materials' => $materials,
+            'steps' => $steps,
+            'material' => bcadd($material, '0', 4),
+            'conversion' => bcadd($conversion, '0', 4),
+            'unit_cost' => bcdiv(bcadd($material, $conversion, 6), (string) $order->planned_qty, 6),
+        ];
+    }
+
+    /**
+     * চলতি কাজের বাকিটা তিন ভাগে (আদর্শ ধরা হয় যা সত্যিই বানানো হলো তার জন্য):
+     *   পরিমাণ = Σ (আসল পরিমাণ − আদর্শ পরিমাণ) × আদর্শ দর;  দাম = আসল কাঁচামালের খরচ − Σ আসল পরিমাণ × আদর্শ দর;
+     *   শ্রম-মেশিন = আসল শ্রম-মেশিন − আদর্শ শ্রম-মেশিন; গোলের পয়সা দামের ভাগে, যাতে তিনটা মিলে ঠিক বাকিটা হয়।
+     *
+     * @return array{price: string, qty: string, conversion: string}
+     */
+    public function varianceParts(ProductionOrder $order, string $left): array
+    {
+        $standard = $order->standard;
+        if (! is_array($standard) || ! isset($standard['materials'])) {
+            return ['price' => $left, 'qty' => '0', 'conversion' => '0'];
+        }
+
+        $share = bccomp((string) $standard['planned_qty'], '0', 4) > 0 ? bcdiv((string) $order->made_qty, (string) $standard['planned_qty'], 8) : '0';
+        $used = [];
+        foreach ($order->moves()->whereIn('kind', [ProductionOrderMove::ISSUE, ProductionOrderMove::RETURN])->get() as $move) {
+            $sign = $move->kind === ProductionOrderMove::RETURN ? '-1' : '1';
+            $used[(int) $move->product_id] = bcadd($used[(int) $move->product_id] ?? '0', bcmul((string) $move->qty, $sign, 4), 4);
+        }
+
+        $qty = '0';
+        $atStandardRate = '0';
+        foreach ($used + array_fill_keys(array_keys($standard['materials']), '0') as $id => $_) {
+            $actual = $used[$id] ?? '0';
+            $rate = (string) ($standard['materials'][$id]['rate'] ?? '0');
+            $allowed = bcmul((string) ($standard['materials'][$id]['qty'] ?? '0'), $share, 6);
+            $qty = bcadd($qty, bcmul(bcsub($actual, $allowed, 6), $rate, 6), 6);
+            $atStandardRate = bcadd($atStandardRate, bcmul($actual, $rate, 6), 6);
+        }
+
+        $conversion = bcsub((string) $order->conversion_cost, bcmul((string) $standard['conversion'], $share, 6), 6);
+        $qty = bcadd($qty, '0', 4);
+        $conversion = bcadd($conversion, '0', 4);
+
+        return ['price' => bcsub(bcsub($left, $qty, 4), $conversion, 4), 'qty' => $qty, 'conversion' => $conversion];
     }
 
     public function cancel(ProductionOrder $order): ProductionOrder
@@ -261,12 +391,12 @@ final class ProductionOrders
     }
 
     /** $moveId: চলাচলের নিজের উৎস (দেওয়া/গ্রহণ); null মানে আদেশের নিজের (বন্ধ) */
-    private function post(ProductionOrder $order, ?int $moveId, Carbon $date, string $debit, string $credit, string $amount, string $step): void
+    private function post(ProductionOrder $order, ?int $moveId, Carbon $date, string $debit, string $credit, string $amount, string $step, string $source = 'production_move'): void
     {
         $narration = __('production::message.posting_'.$step, ['no' => $order->document_no]);
 
         $this->posting->post(
-            sourceType: $moveId === null ? ProductionOrder::STOCK_SOURCE.':'.$step : 'production_move',
+            sourceType: $moveId === null ? ProductionOrder::STOCK_SOURCE.':'.$step : $source,
             sourceId: $moveId ?? (int) $order->id,
             trxDate: $date,
             lines: [

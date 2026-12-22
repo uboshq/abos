@@ -499,12 +499,14 @@ export function recipeForm({ lines = [] } = {}) {
  * ⭐ BOM-এর ফর্ম — কাঁচামাল/উপজাতের সারি (প্রোডাকশন স্যুট ধাপ ২, ২২ ডিসেম্বর ২০২৬)।
  * ⓘ অপচয় এখানে গুণ — BomLine::grossQty() যা করে হুবহু তাই: qty × (1 + অপচয়% ÷ 100)। উপজাতে অপচয় খাটে না।
  */
-export function bomForm({ lines = [] } = {}) {
+export function bomForm({ lines = [], steps = [] } = {}) {
     return {
         lines,
+        steps,
 
         init() {
             this.lines = this.lines.map((l) => ({ ...l, key: this.nextKey() }));
+            this.steps = this.steps.map((s) => ({ ...s, key: this.nextKey() }));
 
             if (this.lines.length === 0) this.addLine();
         },
@@ -520,6 +522,15 @@ export function bomForm({ lines = [] } = {}) {
 
         removeLine(i) {
             this.lines.splice(i, 1);
+        },
+
+        /* ধাপ ৪ — কাজের জায়গার ধাপ */
+        addStep() {
+            this.steps.push({ work_center_id: '', name: '', minutes: '', setup_minutes: '0', key: this.nextKey() });
+        },
+
+        removeStep(i) {
+            this.steps.splice(i, 1);
         },
 
         gross(line) {
