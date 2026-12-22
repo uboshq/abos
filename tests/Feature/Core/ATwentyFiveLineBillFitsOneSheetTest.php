@@ -47,17 +47,24 @@ final class ATwentyFiveLineBillFitsOneSheetTest extends TestCase
     }
 
     /**
-     * ⭐ ২৫ সারি, প্রতিটায় লট, জমা, আগের বকেয়া, QR, DUPLICATE, নিচের লেখা আর সই — ১০০%-এ এক পাতা, একটুও ছোট না করে।
+     * ⭐ ২৫ সারি, প্রতিটায় লট, জমা, আগের বকেয়া, QR, DUPLICATE, নিচের লেখা আর সই — এক পাতা; বড় নামের জন্য ইঞ্জিন নিজে ৮৫% পর্যন্ত ছোট করতে পারে (মালিক, ২২ ডিসেম্বর)।
      * ⓘ ইংরেজি আর বাংলা দুই রূপই — কাঠামো একটাই।
      */
-    public function test_twenty_five_lines_fit_one_a4_sheet_at_full_size(): void
+    public function test_twenty_five_lines_fit_one_a4_sheet_with_the_big_names(): void
     {
         foreach ([self::TEMPLATE, 'sales::print.invoice-mono_light_bn'] as $template) {
             $pdf = $this->bill(25, 100, $template);
 
             $this->assertSame(1, $this->pages($pdf), "⛔ {$template}: ২৫ সারির বিল এখনো এক পাতার বেশি।");
-            $this->assertSame(100, app(PrintScale::class)->used(), "⛔ {$template}: এক পাতায় আঁটাতে লেখা ছোট করতে হয়েছে।");
-            $this->assertFalse(app(PrintScale::class)->wasAuto());
+            /*
+             * ⭐ মালিক, ২২ ডিসেম্বর ২০২৬ (CO মারফত): এই নকশায় পণ্যের নাম বড় (১২pt bold, ২০ ডিসেম্বরের চাওয়া) থাকবে, আর ২৫ সারিতে
+             *   লেখা নিজে ছোট হয়ে এক পাতায় আঁটবে। তাই এখানে দাবি: এক পাতা বাধ্যতামূলক (উপরে), মাপ ৮৫%-এর কম নয়, আর ছোট হওয়াটা
+             *   ইঞ্জিনের নিজের (wasAuto) — হাতে বসানো মাপ নয়। ⓘ বাকি নকশাগুলোর ১০০%-এর দাবি নিচে যেমন ছিল।
+             */
+            $this->assertGreaterThanOrEqual(85, app(PrintScale::class)->used(), "⛔ {$template}: এক পাতায় আঁটাতে লেখা ৮৫%-এর নিচে নেমেছে।");
+            if (app(PrintScale::class)->used() < 100) {
+                $this->assertTrue(app(PrintScale::class)->wasAuto(), "⛔ {$template}: ছোট হয়েছে, অথচ ইঞ্জিন নিজে করেনি।");
+            }
         }
 
         // ⓘ আঁটসাঁট মানে কিছু বাদ দেওয়া নয় — লট প্রতিটা সারিতে, আর টাকার ঘর সব আছে
