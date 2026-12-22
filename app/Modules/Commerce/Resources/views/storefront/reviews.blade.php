@@ -5,7 +5,8 @@
 @section('head')
     <link rel="canonical" href="{{ route('commerce.storefront.reviews', [$shop->public_id, $product->id]) }}">
     <script type="application/ld+json" data-reviews-ld @nonce>{!! json_encode(array_filter([
-        '@context' => 'https://schema.org',
+        // ⛔ জোড়া লেখা — একটানা লিখলে Blade-এর নিজের context নির্দেশ (Laravel 12) ধরে PHP বানাত, JSON-LD ভাঙত (rt22b)
+        '@'.'context' => 'https://schema.org',
         '@type' => 'Product',
         'name' => $product->name_en,
         'sku' => $product->code,

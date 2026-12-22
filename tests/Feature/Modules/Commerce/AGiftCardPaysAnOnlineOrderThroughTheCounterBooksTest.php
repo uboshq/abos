@@ -119,7 +119,8 @@ final class AGiftCardPaysAnOnlineOrderThroughTheCounterBooksTest extends TestCas
     public function test_someone_elses_store_credit_and_a_switched_off_counter_are_refused(): void
     {
         $order = $this->order(1);
-        $other = Customer::query()->whereKeyNot($this->buyer->id)->where('branch_id', $this->buyer->branch_id)->firstOrFail();
+        // ⓘ শাখার ক্রেতা — ডেমো বীজের গ্রাহক কোম্পানি-জোড়া (branch_id null), তাই শাখায় খুঁজলে কেউ নেই; [[HasBranchCustomers]] (rt21v2/rt22b)
+        $other = $this->branchCustomers((int) $this->buyer->branch_id, 2)[1];
         $credit = GiftCard::query()->create(['branch_id' => $this->buyer->branch_id, 'kind' => GiftCard::CREDIT, 'code' => '9999-0000-1111-2222',
             'customer_id' => $other->id, 'amount' => '50', 'balance' => '50', 'status' => GiftCard::ACTIVE]);
 

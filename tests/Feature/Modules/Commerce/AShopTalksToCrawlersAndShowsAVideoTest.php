@@ -51,7 +51,8 @@ final class AShopTalksToCrawlersAndShowsAVideoTest extends TestCase
         $list = PriceList::query()->create(['code' => 'TWEBP', 'name_en' => 'Web', 'is_active' => true]);
         PriceListItem::query()->create(['price_list_id' => $list->id, 'product_id' => $this->tea->id, 'price' => '170', 'valid_from' => now()->subDay()->toDateString()]);
         $this->shop = Storefront::query()->create(['code' => 'WEBP', 'name_en' => 'Web Page', 'branch_id' => $branch->id, 'price_list_id' => $list->id,
-            'status' => StorefrontStatus::LIVE, 'default_locale' => 'en', 'currency' => 'BDT']);
+            // ⓘ চালু দোকান সার্চে খোলা — আসল পথে চালু করলে noindex নামে ([[Storefronts::goLive()]]); ঘরের ডিফল্ট true (খসড়া গুগলে নয়), হাতে বানানো দোকান তা পেত (rt22b)
+            'status' => StorefrontStatus::LIVE, 'noindex' => false, 'default_locale' => 'en', 'currency' => 'BDT']);
         $this->shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => $warehouse->id]);
         StorefrontProduct::query()->create(['storefront_id' => $this->shop->id, 'product_id' => $this->tea->id, 'published' => true]);
         $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();

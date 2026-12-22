@@ -31,6 +31,7 @@ use Tests\TestCase;
  */
 final class ABuyerDoorShutsEveryAccountPageWithoutTheBuyerTest extends TestCase
 {
+    use \Tests\Concerns\HasBranchCustomers;
     use RefreshDatabase;
 
     private Storefront $shop;
@@ -50,7 +51,8 @@ final class ABuyerDoorShutsEveryAccountPageWithoutTheBuyerTest extends TestCase
         $list = PriceList::query()->create(['code' => 'TWEBDOOR', 'name_en' => 'Web', 'is_active' => true]);
         $this->shop = Storefront::query()->create(['code' => 'WEBDOOR', 'name_en' => 'Web door', 'branch_id' => $branch->id, 'price_list_id' => $list->id,
             'status' => StorefrontStatus::LIVE, 'default_locale' => 'en', 'currency' => 'BDT']);
-        $this->buyer = Customer::query()->where('branch_id', $branch->id)->where('is_active', true)->firstOrFail();
+        // ⓘ শাখার ক্রেতা — ডেমো বীজের গ্রাহক কোম্পানি-জোড়া (branch_id null), তাই শাখায় খুঁজলে কেউ নেই; [[HasBranchCustomers]] (rt21v2/rt22b)
+        $this->buyer = $this->branchCustomers((int) $branch->id, 1)[0];
     }
 
     public function test_every_route_behind_the_door_is_shut_without_the_buyer(): void

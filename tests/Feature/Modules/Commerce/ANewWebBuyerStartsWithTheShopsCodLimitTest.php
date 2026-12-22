@@ -35,6 +35,7 @@ use Tests\TestCase;
  */
 final class ANewWebBuyerStartsWithTheShopsCodLimitTest extends TestCase
 {
+    use \Tests\Concerns\HasBranchCustomers;
     use RefreshDatabase;
 
     private Storefront $shop;
@@ -79,7 +80,7 @@ final class ANewWebBuyerStartsWithTheShopsCodLimitTest extends TestCase
     {
         // ⓘ পুরনো ক্রেতা দোকানের শাখারই — ক্রেতা খোঁজা হয় কেবল দোকানের শাখায় (মালিক, ১২ ডিসেম্বর ২০২৬: প্রতি শাখায় আলাদা গ্রাহক,
         //    [[WebBuyers::known()]]); অন্য শাখার গ্রাহক নিলে নতুন গ্রাহক বানত আর তার ৫০০০ এর সঙ্গে মেলানো হত (rt22b)
-        $old = Customer::query()->where('branch_id', $this->shop->branch_id)->whereNotNull('phone')->where('phone', '!=', '')->orderBy('id')->firstOrFail();
+        $old = $this->branchCustomers((int) $this->shop->branch_id, 1)[0];
         $before = (string) $old->credit_limit;
         $this->limit('5000');
 

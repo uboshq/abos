@@ -31,6 +31,7 @@ use Tests\TestCase;
  */
 final class ABuyerDownloadsOnlyTheirOwnBillTest extends TestCase
 {
+    use \Tests\Concerns\HasBranchCustomers;
     use RefreshDatabase;
 
     public function test_the_bill_opens_only_for_the_buyer_it_belongs_to(): void
@@ -52,7 +53,8 @@ final class ABuyerDownloadsOnlyTheirOwnBillTest extends TestCase
         $shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => Warehouse::query()->where('code', 'WH-MMS')->value('id')]);
         StorefrontProduct::query()->create(['storefront_id' => $shop->id, 'product_id' => $tea->id, 'published' => true]);
 
-        [$buyer, $other] = Customer::query()->where('branch_id', $branch->id)->orderBy('id')->limit(2)->get()->all();
+        // ⓘ শাখার ক্রেতা — ডেমো বীজের গ্রাহক কোম্পানি-জোড়া (branch_id null), তাই শাখায় খুঁজলে কেউ নেই; [[HasBranchCustomers]] (rt21v2/rt22b)
+        [$buyer, $other] = $this->branchCustomers((int) $branch->id, 2);
         $orders = app(OnlineOrders::class);
         $order = $orders->place($shop, ['customer_id' => (int) $buyer->id, 'fulfilment' => 'pickup', 'pay_mode' => 'cod',
             'pickup_branch_id' => (int) $branch->id], [['product_id' => $tea->id, 'qty' => '2']]);

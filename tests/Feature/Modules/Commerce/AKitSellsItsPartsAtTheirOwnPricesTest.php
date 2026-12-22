@@ -96,10 +96,13 @@ final class AKitSellsItsPartsAtTheirOwnPricesTest extends TestCase
             'qty' => [$this->tea->id => '1'], 'kit' => [$kit->id => '2'],
         ])->assertSessionHasNoErrors();
 
-        $lines = OnlineOrder::query()->with('salesOrder.lines')->latest('id')->firstOrFail()->salesOrder->lines->keyBy('product_id');
+        // ⓘ পণ্যপ্রতি মোট — বিক্রয় আদেশ একই পণ্য একাধিক সারিতে ভাগ করতে পারে (keyBy শেষ সারিটাই রাখত, মোটের ভাগ; rt22b)
+        $all = OnlineOrder::query()->with('salesOrder.lines')->latest('id')->firstOrFail()->salesOrder->lines;
+        $lines = $all->keyBy('product_id');
+        $sum = fn (int $id) => $all->where('product_id', $id)->reduce(fn (string $c, $l) => bcadd($c, (string) $l->qty, 4), '0');
         $this->assertCount(2, $lines);
-        $this->assertSame(0, bccomp('3', (string) $lines[$this->tea->id]->qty, 4), 'চা: 1 একা + 2 কিটে');
-        $this->assertSame(0, bccomp('4', (string) $lines[$this->other->id]->qty, 4));
+        $this->assertSame(0, bccomp('3', $sum((int) $this->tea->id), 4), 'চা: 1 একা + 2 কিটে');
+        $this->assertSame(0, bccomp('4', $sum((int) $this->other->id), 4));
         $this->assertSame(0, bccomp('170', (string) $lines[$this->tea->id]->rate, 2), 'কিটে দাম বদলাল');
     }
 
@@ -121,7 +124,8 @@ final class AKitSellsItsPartsAtTheirOwnPricesTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         $order = OnlineOrder::query()->with('salesOrder.lines')->latest('id')->firstOrFail();
-        $this->assertSame([['id' => (int) $kit->id, 'name' => 'Tea Pack', 'qty' => 2]], array_map(fn ($k) => array_intersect_key($k, ['id' => 1, 'name' => 1, 'qty' => 1]), $order->kits));
+        // ⓘ assertEquals — MySQL-এর JSON ঘর চাবির ক্রম নিজে সাজায় (id, qty, name), মান একই (rt22b)
+        $this->assertEquals([['id' => (int) $kit->id, 'name' => 'Tea Pack', 'qty' => 2]], array_map(fn ($k) => array_intersect_key($k, ['id' => 1, 'name' => 1, 'qty' => 1]), $order->kits));
         $this->assertStringContainsString('Tea Pack', (string) $order->salesOrder->lines->firstWhere('product_id', $this->tea->id)?->narration);
 
         // ⓘ (170 + 2 × 30) × 2 = 460
@@ -210,10 +214,18 @@ final class AKitSellsItsPartsAtTheirOwnPricesTest extends TestCase
 
         $this->post(route('commerce.bundle.save'), $form + ['items' => $this->tea->code." 1.5\n".$this->other->code.' 1'])->assertSessionHasErrors('items');
 
-        $this->tea->forceFill(['barcode' => 'DUPBAR1'])->save();
-        Product::query()->whereKeyNot($this->tea->id)->whereKeyNot($this->other->id)->orderBy('id')->firstOrFail()->forceFill(['barcode' => 'DUPBAR1'])->save();
-        $this->post(route('commerce.bundle.save'), $form + ['items' => "DUPBAR1 1\n".$this->other->code.' 1'])->assertSessionHasErrors('items');
+        /*
+         * ⓘ একই বারকোড দুই পণ্যে — ডেটাবেসই দেয় না (inv_products_company_barcode_unique, অক্টোবর ২০২৬ থেকে), তাই আগের মতো দুই পণ্যে
+         *   বসিয়ে ফর্মের "দুবার" কথা দেখা যায় না (rt22b: বসাতেই 1062)। দাবিটা তবু একই: অস্পষ্ট কিট হয় না — দ্বিতীয় পণ্যে বসানো ফেরে,
+         *   আর ফর্মে বারকোড তার একমাত্র পণ্যেই মেলে। ⓘ ফর্মের "দুবার" পাহারা ([[BundleController]]) রইল, সূচক না থাকা ইনস্টলের জন্য।
+         */
         $this->assertSame(0, Bundle::query()->count());
+        $this->tea->forceFill(['barcode' => 'DUPBAR1'])->save();
+        $second = Product::query()->whereKeyNot($this->tea->id)->whereKeyNot($this->other->id)->orderBy('id')->firstOrFail();
+        $this->assertThrows(fn () => $second->forceFill(['barcode' => 'DUPBAR1'])->save(), \Illuminate\Database\UniqueConstraintViolationException::class);
+        $this->post(route('commerce.bundle.save'), $form + ['items' => "DUPBAR1 1\n".$this->other->code.' 1'])->assertSessionHasNoErrors();
+        $this->assertEqualsCanonicalizing([(int) $this->tea->id, (int) $this->other->id],
+            Bundle::query()->sole()->items()->pluck('product_id')->map(fn ($id) => (int) $id)->all(), 'বারকোড তার একমাত্র পণ্যে মিলল না');
     }
 
     public function test_a_kit_can_be_deleted_but_not_from_another_branch(): void
