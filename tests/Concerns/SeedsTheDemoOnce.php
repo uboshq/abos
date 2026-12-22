@@ -1,0 +1,311 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Concerns;
+
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Testing\DatabaseTransactionsManager;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
+use Illuminate\Support\Facades\DB;
+use ReflectionClass;
+use ReflectionMethod;
+use RuntimeException;
+
+/**
+ * ⭐ ডেমোর বীজ প্রতি পরীক্ষায় নয়, একবার — Mac-এর পরীক্ষার গতি (CO-র OK, ২২ ডিসেম্বর ২০২৬)।
+ *
+ * ── কেন ───────────────────────────────────────────────────────────────
+ * ২,৮৯৬টা পরীক্ষা-ফাইল setUp-এ `$this->seed(DemoSeeder::class)` ডাকে। মাপে (abos_test_prof): বীজ প্রতিবার ৭.২–৮.৭ সে,
+ * ১১,৭৫৮টা query; পরীক্ষার আসল কাজ ~৭০ ms। ⛔ অর্থাৎ সময়ের ~৮০% একই বীজ বসিয়ে লেনদেন শেষে মুছে ফেলা — লেনে মিনিটে ~৬টা পরীক্ষা।
+ *
+ * ── কী করে ────────────────────────────────────────────────────────────
+ * পাশে একটা কপি ডাটাবেজ (`<নাম>_seeded`): মূলের স্কিমা + মাইগ্রেশনের সারি, তার উপর DemoSeeder — ঠিক পরীক্ষার মতোই
+ * একটা লেনদেনে, পরীক্ষার লেনদেন-ব্যবস্থাপক বসিয়ে — তারপর commit। যোগ্য পরীক্ষা লেনদেন খোলার আগে ঐ কপিতে বসে, আর তার
+ * প্রথম `seed(DemoSeeder)` কিছু করে না; পরীক্ষা নিজের লেনদেনে চলে আর শেষে rollback — আগের মতোই।
+ *
+ * ── ⛔ পাহারা ──────────────────────────────────────────────────────────
+ *  ১. কেবল চাইলে: `ABOS_TEST_SEED_ONCE=1` (Mac-এর treerun2.sh)। না থাকলে কিছুই বদলায় না।
+ *  ২. কেবল সেই ক্লাস যার setUp-এ `parent::setUp()`-এর ঠিক পরের লাইনই `$this->seed(DemoSeeder::class)`, আর ফাইলে
+ *     দ্বিতীয় সংযোগ / DDL / migrate / বাইরের প্রসেস নেই — নইলে পুরনো পথ ([[seedsTheDemoFirst()]])।
+ *  ৩. সময় বসানো থাকলে (Carbon test-now) পুরনো পথ; দিন বদলালে বা কপি ১৫ মিনিটের বেশি পুরনো হলে নতুন করে বানানো —
+ *     বীজের তারিখ "আজ" ধরে বসে।
+ *  ৪. প্রতিটা পরীক্ষার পরে: লেনদেন হারালে (DDL-এর implicit commit) বা কপির সারির সংখ্যা বদলালে কপি বাতিল, পরেরটা নতুন
+ *     বানায়, আর STDERR-এ সতর্কবার্তা।
+ */
+trait SeedsTheDemoOnce
+{
+    /** কপির নাম|দিন — কোন কপি কবে বানানো */
+    private static ?string $seededFor = null;
+
+    private static int $seededAt = 0;
+
+    /** কপির প্রতিটা টেবিলের সারি — বানানোর ঠিক পরে */
+    private static string $seededMarks = '';
+
+    private static string $markQuery = '';
+
+    /** @var array<class-string, bool> */
+    private static array $seedEligible = [];
+
+    /** এই পরীক্ষা কপিতে বসেছে — প্রথম seed(DemoSeeder) কিছু করবে না */
+    private bool $seedAlreadyThere = false;
+
+    private const SEED_FRESH_FOR = 900;
+
+    /**
+     * ⓘ setUpTraits()-এ, RefreshDatabase লেনদেন খোলার আগে।
+     */
+    protected function sitOnTheSeededCopy(): void
+    {
+        if (getenv('ABOS_TEST_SEED_ONCE') !== '1' || ! $this->seedsTheDemoFirst()) {
+            return;
+        }
+
+        if (Carbon::hasTestNow() || CarbonImmutable::hasTestNow()) {
+            return;
+        }
+
+        $name = (string) config('database.default');
+
+        if (config("database.connections.{$name}.driver") !== 'mysql') {
+            return;
+        }
+
+        $main = (string) config("database.connections.{$name}.database");
+
+        if (! str_starts_with($main, 'abos_test')) {
+            return;
+        }
+
+        $copy = $main.'_seeded';
+
+        if (! RefreshDatabaseState::$migrated
+            || self::$seededFor !== $copy.'|'.date('Ymd')
+            || time() - self::$seededAt > self::SEED_FRESH_FOR) {
+            $this->buildTheSeededCopy($name, $main, $copy);
+        }
+
+        $this->onDatabase($name, $copy);
+        $this->seedAlreadyThere = true;
+
+        // ⓘ RefreshDatabase-এর rollback-এর আগে — লেনদেন বেঁচে আছে কি না
+        $this->beforeApplicationDestroyed(function () use ($name): void {
+            try {
+                $alive = DB::connection($name)->getPdo()->inTransaction();
+            } catch (\Throwable) {
+                $alive = false;
+            }
+
+            if (! $alive) {
+                $this->dropTheSeededCopy('লেনদেন হারিয়েছে (DDL-এর implicit commit?)');
+            }
+        });
+    }
+
+    /**
+     * ⓘ parent::setUpTraits()-এর পরে ডাকা — RefreshDatabase-এর rollback-এর পরে চলে, কপি অক্ষত কি না।
+     */
+    protected function checkTheSeededCopyAfterwards(): void
+    {
+        if (! $this->seedAlreadyThere) {
+            return;
+        }
+
+        $name = (string) config('database.default');
+
+        $this->beforeApplicationDestroyed(function () use ($name): void {
+            if (self::$seededFor === null) {
+                return;
+            }
+
+            try {
+                $now = $this->seededMarks($name);
+            } catch (\Throwable $e) {
+                $this->dropTheSeededCopy('গোনা গেল না: '.$e->getMessage());
+
+                return;
+            }
+
+            if ($now !== self::$seededMarks) {
+                $this->dropTheSeededCopy('সারির সংখ্যা বদলেছে');
+            }
+        });
+    }
+
+    public function seed($class = 'Database\\Seeders\\DatabaseSeeder')
+    {
+        if ($this->seedAlreadyThere && is_string($class) && ltrim($class, '\\') === DemoSeeder::class) {
+            $this->seedAlreadyThere = false;
+
+            return $this;
+        }
+
+        return parent::seed($class);
+    }
+
+    private function buildTheSeededCopy(string $name, string $main, string $copy): void
+    {
+        $this->onDatabase($name, $main);
+
+        if (! RefreshDatabaseState::$migrated) {
+            $this->shouldDispatchMigrationEvents()
+                ? $this->migrateDatabases()
+                : $this->migrateDatabasesWithoutEvents();
+
+            $this->app[Kernel::class]->setArtisan(null);
+
+            RefreshDatabaseState::$migrated = true;
+        }
+
+        if (! str_starts_with($copy, 'abos_test') || $copy === $main) {
+            throw new RuntimeException("⛔ বীজের কপির নাম '{$copy}' — abos_test… নয়।");
+        }
+
+        $db = DB::connection($name);
+        $db->unprepared("DROP DATABASE IF EXISTS `{$copy}`");
+        $db->unprepared("CREATE DATABASE `{$copy}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+
+        $tables = array_map(fn ($r) => (string) array_values((array) $r)[0],
+            $db->select("SHOW FULL TABLES FROM `{$main}` WHERE Table_type = 'BASE TABLE'"));
+
+        $db->unprepared('SET FOREIGN_KEY_CHECKS = 0');
+        $db->unprepared("USE `{$copy}`");
+
+        try {
+            foreach ($tables as $t) {
+                $create = (string) array_values((array) $db->selectOne("SHOW CREATE TABLE `{$main}`.`{$t}`"))[1];
+                $db->unprepared($create);
+
+                // ⓘ মাইগ্রেশন যে সারি বসায় (migrations, ডিফল্ট তালিকা …) — তৈরি-করা কলাম বাদে
+                if ($db->selectOne("SELECT 1 AS x FROM `{$main}`.`{$t}` LIMIT 1") !== null) {
+                    $cols = array_map(fn ($c) => '`'.$c->COLUMN_NAME.'`', $db->select(
+                        "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND EXTRA NOT LIKE '%GENERATED%' ORDER BY ORDINAL_POSITION",
+                        [$main, $t]
+                    ));
+                    $list = implode(', ', $cols);
+                    $db->statement("INSERT INTO `{$copy}`.`{$t}` ({$list}) SELECT {$list} FROM `{$main}`.`{$t}`");
+                }
+            }
+        } finally {
+            $db->unprepared('SET FOREIGN_KEY_CHECKS = 1');
+        }
+
+        $this->onDatabase($name, $copy);
+
+        // ⓘ পরীক্ষার setUp যা বসায় (Http-এর নকল, config) — বীজ ঠিক সেই অবস্থায়, যেমন আগে পরীক্ষার ভেতরে বসত
+        $this->theTestDefaults();
+
+        $db = DB::connection($name);
+        $manager = new DatabaseTransactionsManager([$name]);
+        $this->app->instance('db.transactions', $manager);
+        $db->setTransactionManager($manager);
+        $dispatcher = $db->getEventDispatcher();
+        $db->unsetEventDispatcher();
+        $db->beginTransaction();
+        $db->setEventDispatcher($dispatcher);
+
+        try {
+            parent::seed(DemoSeeder::class);
+            $db->commit();
+        } catch (\Throwable $e) {
+            $db->rollBack();
+            self::$seededFor = null;
+
+            throw $e;
+        }
+
+        $this->app->forgetInstance('db.transactions');
+
+        self::$markQuery = 'SELECT CONCAT_WS(\',\', '.implode(', ', array_map(
+            fn ($t) => "(SELECT COUNT(*) FROM `{$t}`)", $tables)).') AS m';
+        self::$seededMarks = $this->seededMarks($name);
+        self::$seededFor = $copy.'|'.date('Ymd');
+        self::$seededAt = time();
+
+        // ⓘ পরীক্ষাটা নতুন সংযোগে শুরু করে — বীজের সময়ের অবস্থা বয়ে না নিয়ে
+        DB::purge($name);
+    }
+
+    private function seededMarks(string $name): string
+    {
+        return (string) DB::connection($name)->selectOne(self::$markQuery)->m;
+    }
+
+    private function onDatabase(string $name, string $database): void
+    {
+        config(["database.connections.{$name}.database" => $database]);
+        DB::purge($name);
+    }
+
+    private function dropTheSeededCopy(string $why): void
+    {
+        self::$seededFor = null;
+        fwrite(STDERR, "\n⚠️ বীজের কপি বাতিল — ".static::class.'::'.$this->name().": {$why}। পরের পরীক্ষা নতুন কপি বানাবে।\n");
+    }
+
+    /**
+     * ⓘ যোগ্য কি না — ক্লাসপ্রতি একবার পড়া। ⛔ সন্দেহ হলেই "না" (পুরনো পথ, যা আজ চলে)।
+     */
+    private function seedsTheDemoFirst(): bool
+    {
+        return self::$seedEligible[static::class] ??= (function (): bool {
+            if (! in_array(RefreshDatabase::class, class_uses_recursive(static::class), true)
+                || property_exists($this, 'connectionsToTransact')) {
+                return false;
+            }
+
+            $setUp = new ReflectionMethod($this, 'setUp');
+            $declaring = $setUp->getDeclaringClass();
+
+            if ($declaring->getName() === self::class || $declaring->getName() === \Tests\TestCase::class) {
+                return false;
+            }
+
+            // ⓘ মাঝের কোনো ক্লাসের নিজের setUp নয় — সোজা Tests\TestCase-এর
+            $parent = $declaring->getParentClass();
+            if (! $parent || (new ReflectionMethod($parent->getName(), 'setUp'))->getDeclaringClass()->getName() !== \Tests\TestCase::class) {
+                return false;
+            }
+
+            $file = (string) $declaring->getFileName();
+            $source = @file_get_contents($file);
+            if ($source === false) {
+                return false;
+            }
+
+            $lines = array_slice(explode("\n", $source), $setUp->getStartLine() - 1, $setUp->getEndLine() - $setUp->getStartLine() + 1);
+            $body = preg_replace(['#/\*.*?\*/#s', '#^\s*//.*$#m'], '', implode("\n", $lines));
+
+            if (! preg_match('#\{\s*parent::setUp\(\);\s*\$this->seed\(\s*\\\\?(Database\\\\Seeders\\\\)?DemoSeeder::class\s*\);#', (string) $body)) {
+                return false;
+            }
+
+            foreach ([
+                "DB::connection('", 'DB::connection("', 'Schema::create', 'Schema::table', 'Schema::drop', 'Schema::rename',
+                'DB::statement', 'DB::unprepared', "artisan('migrate", "artisan('db:", 'Artisan::call', 'Process::', 'proc_open',
+                'shell_exec', 'exec(', 'new \PDO', 'new PDO', 'RefreshDatabaseState', 'RefreshingDatabase', 'DB::purge',
+                'DB::reconnect', 'database.connections', 'DB::disconnect', 'getPdo()',
+            ] as $risky) {
+                if (str_contains($source, $risky)) {
+                    return false;
+                }
+            }
+
+            // ⓘ ক্লাসের নিজের trait-ও (tests/Concerns …) একই চোখে
+            foreach ((new ReflectionClass(static::class))->getTraits() as $trait) {
+                $traitSource = @file_get_contents((string) $trait->getFileName());
+                if (str_starts_with($trait->getName(), 'Tests\\') && $traitSource !== false
+                    && preg_match('#DB::connection\(|Schema::|DB::statement|DB::unprepared|Artisan::call|proc_open|new \\\\?PDO#', $traitSource)) {
+                    return false;
+                }
+            }
+
+            return true;
+        })();
+    }
+}
