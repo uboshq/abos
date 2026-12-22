@@ -111,6 +111,12 @@ class ProductionOrder extends Model
         return $this->hasMany(ProductionOrderTime::class, 'order_id');
     }
 
+    /** @return HasMany<ProductionOrderLot, $this> লটের বংশলতিকা — ঢোকা কাঁচামালের আর বেরোনো তৈরি মালের লট (দ্বিতীয় ভাগ, কাজ ২) */
+    public function lots(): HasMany
+    {
+        return $this->hasMany(ProductionOrderLot::class, 'order_id');
+    }
+
     /** @return HasMany<ProductionJobWork, $this> বাইরের কারিগরের কাছে পাঠানো (ধাপ ৫) */
     public function jobWorks(): HasMany
     {

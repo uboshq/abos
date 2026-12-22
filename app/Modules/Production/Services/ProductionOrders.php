@@ -18,6 +18,7 @@ use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\BomLine;
 use App\Modules\Production\Models\ProductionJobWork;
 use App\Modules\Production\Models\ProductionOrder;
+use App\Modules\Production\Models\ProductionOrderLot;
 use App\Modules\Production\Models\ProductionOrderMove;
 use App\Modules\Production\Models\ProductionOrderTime;
 use App\Modules\Production\Models\WorkCenter;
@@ -148,6 +149,13 @@ final class ProductionOrders
 
                 $move = ProductionOrderMove::query()->create(['order_id' => $order->id, 'product_id' => $product->id,
                     'kind' => ProductionOrderMove::ISSUE, 'qty' => $qty, 'cost' => $cost, 'moved_on' => $date->toDateString(), 'created_by' => auth()->id()]);
+                // ⭐ লটের বংশলতিকা — মজুদ FEFO-তে যে লট দিল, ঠিক সেগুলোই (এক লাইন কয়েক লটে ভাঙতে পারে)
+                foreach ($out as $movement) {
+                    if ($movement->batch_id !== null) {
+                        ProductionOrderLot::query()->create(['order_id' => $order->id, 'move_id' => $move->id, 'direction' => ProductionOrderLot::IN,
+                            'product_id' => $product->id, 'batch_id' => $movement->batch_id, 'qty' => bcmul((string) $movement->floor_change, '-1', 4)]);
+                    }
+                }
                 // ⓘ প্রতিটা চলাচল খাতায় নিজের উৎসে — এক উৎসে খাতা একবারই খোলে ([[PostingEngine]])
                 $this->post($order, (int) $move->id, $date, StandardChart::WORK_IN_PROGRESS, StandardChart::INVENTORY, $cost, 'issue');
                 $total = bcadd($total, $cost, 4);
@@ -250,6 +258,10 @@ final class ProductionOrders
 
             $move = ProductionOrderMove::query()->create(['order_id' => $order->id, 'product_id' => $product->id,
                 'kind' => ProductionOrderMove::OUTPUT, 'qty' => $qty, 'cost' => $cost, 'moved_on' => $date->toDateString(), 'created_by' => auth()->id()]);
+            if ($lot !== null) {
+                ProductionOrderLot::query()->create(['order_id' => $order->id, 'move_id' => $move->id, 'direction' => ProductionOrderLot::OUT,
+                    'product_id' => $product->id, 'batch_id' => $lot->id, 'qty' => $qty]);
+            }
 
             $this->post($order, (int) $move->id, $date, StandardChart::INVENTORY, StandardChart::WORK_IN_PROGRESS, $cost, 'output');
             $order->forceFill([

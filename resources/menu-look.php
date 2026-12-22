@@ -993,6 +993,7 @@ return [
             'production::report.work_center_hours' => ['reports', 'timer'],
             'production::report.lead_time' => ['reports', 'calendar-clock'],
             'production::report.goods_out' => ['reports', 'truck'],
+            'production::report.lot_genealogy' => ['reports', 'git-branch'],
         ],
         'restaurant' => [
             'restaurant::dashboard.title' => ['direct', 'layout-dashboard'],

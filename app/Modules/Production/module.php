@@ -73,6 +73,9 @@ return [
                 'route_params' => ['slug' => 'lead-time'], 'permission' => 'production.report'],
             ['center_only' => true, 'label' => 'production::report.goods_out', 'icon' => 'send', 'route' => 'production.report.show',
                 'route_params' => ['slug' => 'goods-out'], 'permission' => 'production.report'],
+            // ⭐ লটের বংশলতিকা (দ্বিতীয় ভাগ, কাজ ২) — একটা লটের পেছনে আর সামনে
+            ['center_only' => true, 'label' => 'production::report.lot_genealogy', 'icon' => 'reports', 'route' => 'production.lot.trace',
+                'permission' => 'production.report'],
         ],
     ],
 

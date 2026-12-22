@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Production\Http\Controllers\BomController;
 use App\Modules\Production\Http\Controllers\JobWorkController;
+use App\Modules\Production\Http\Controllers\LotTraceController;
 use App\Modules\Production\Http\Controllers\MaterialPlanController;
 use App\Modules\Production\Http\Controllers\ProductionInspectionController;
 use App\Modules\Production\Http\Controllers\ProductionOrderController;
@@ -24,6 +25,8 @@ Route::middleware('auth')->prefix('production')->group(function () {
     Route::get('/job-work', [JobWorkController::class, 'index'])->middleware('can:production.view')->name('jobwork.index');
 
     Route::get('/reports/{slug}', [ProductionReportController::class, 'show'])->middleware('can:production.report')->name('report.show');
+    // ⭐ লটের বংশলতিকা (দ্বিতীয় ভাগ, কাজ ২) — রিপোর্ট সেন্টারে; ?batch= লট
+    Route::get('/lots/trace', [LotTraceController::class, 'show'])->middleware('can:production.report')->name('lot.trace');
 
 
     Route::prefix('boms')->name('bom.')->group(function () {
