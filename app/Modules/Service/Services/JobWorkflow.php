@@ -716,7 +716,7 @@ final class JobWorkflow
      */
     private function mustBeFree(int $technicianId): void
     {
-        Technician::query()->lockForUpdate()->find($technicianId);
+        Technician::acrossBranches()->lockForUpdate()->find($technicianId);
         $busy = JobCard::query()->where('technician_id', $technicianId)->whereNotNull('work_started_at')->exists()
             || \App\Modules\Service\Models\JobHelper::query()->where('technician_id', $technicianId)->whereNotNull('work_started_at')->exists();
         if ($busy) {

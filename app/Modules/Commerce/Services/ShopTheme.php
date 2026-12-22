@@ -54,7 +54,7 @@ final class ShopTheme
         $column = 'theme_'.$kind.'_id';
 
         return DB::transaction(function () use ($shop, $entity, $column, $file, $userId): Attachment {
-            $locked = Storefront::query()->whereKey($shop->id)->lockForUpdate()->firstOrFail();
+            $locked = Storefront::acrossBranches()->whereKey($shop->id)->lockForUpdate()->firstOrFail();
             $old = $locked->{$column};
 
             try {
@@ -81,7 +81,7 @@ final class ShopTheme
         $column = 'theme_'.$kind.'_id';
 
         DB::transaction(function () use ($shop, $column): void {
-            $locked = Storefront::query()->whereKey($shop->id)->lockForUpdate()->firstOrFail();
+            $locked = Storefront::acrossBranches()->whereKey($shop->id)->lockForUpdate()->firstOrFail();
             $old = $locked->{$column};
             $locked->forceFill([$column => null])->save();
             $shop->setAttribute($column, null);

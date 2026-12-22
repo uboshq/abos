@@ -697,7 +697,7 @@ final class DepositClaimService
     public function startVerifying(DepositClaim $claim): DepositClaim
     {
         return DB::transaction(function () use ($claim) {
-            $fresh = DepositClaim::query()->whereKey($claim->getKey())->lockForUpdate()->firstOrFail();
+            $fresh = DepositClaim::acrossBranches()->whereKey($claim->getKey())->lockForUpdate()->firstOrFail();
 
             if ($fresh->status !== DepositClaim::PENDING) {
                 throw ValidationException::withMessages([

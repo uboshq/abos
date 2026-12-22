@@ -49,7 +49,7 @@ final class RestaurantOrders
                 if ($tableId === null) {
                     throw ValidationException::withMessages(['table_id' => __('restaurant::orders.table_needed')]);
                 }
-                $table = DiningTable::query()->where('branch_id', $branchId)->lockForUpdate()->findOrFail($tableId);
+                $table = DiningTable::acrossBranches()->where('branch_id', $branchId)->lockForUpdate()->findOrFail($tableId);
                 $this->guardTableFree($table);
                 // ⭐ অতিথি বসলেন মানে টেবিল পরিষ্কার হয়ে গেছে — "পরিষ্কার বাকি" দাগ নিজে ওঠে, নইলে বিল শেষে আবার দাগ পড়ার আগ পর্যন্ত
                 //   বোর্ডে ভুল খবর থাকত (গভীর অডিট, ২১ ডিসেম্বর ২০২৬)
@@ -171,7 +171,7 @@ final class RestaurantOrders
         }
 
         DB::transaction(function () use ($order, $to): void {
-            $locked = DiningTable::query()->lockForUpdate()->findOrFail($to->id);
+            $locked = DiningTable::acrossBranches()->lockForUpdate()->findOrFail($to->id);
             $this->guardTableFree($locked, $order->id);
             $order->forceFill(['table_id' => $locked->id])->save();
         });
@@ -252,7 +252,7 @@ final class RestaurantOrders
         $this->guardOpen($order);
 
         return DB::transaction(function () use ($order, $lineIds, $by): RestOrder {
-            RestOrder::query()->whereKey($order->id)->lockForUpdate()->first();
+            RestOrder::acrossBranches()->whereKey($order->id)->lockForUpdate()->first();
             $live = RestOrderLine::query()->where('order_id', $order->id)->whereNull('voided_at')->lockForUpdate()->get();
             $moving = $live->whereIn('id', array_map('intval', $lineIds));
 
@@ -299,7 +299,7 @@ final class RestaurantOrders
         }
 
         return DB::transaction(function () use ($order, $amount, $moneyAccountId, $vouchers): \App\Modules\Accounts\Models\Voucher {
-            $locked = RestOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $locked = RestOrder::acrossBranches()->whereKey($order->id)->lockForUpdate()->firstOrFail();
             $voucher = $vouchers->post($vouchers->create([
                 'type' => \App\Modules\Accounts\Models\Voucher::RECEIPT,
                 'trx_date' => now()->toDateString(),

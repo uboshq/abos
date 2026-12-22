@@ -71,7 +71,7 @@ final class ShiftNoteController extends Controller implements HasMiddleware
     public function read(Request $request, ShiftNote $note): RedirectResponse
     {
         DB::transaction(function () use ($note, $request): void {
-            $locked = ShiftNote::query()->inViewedBranch()->lockForUpdate()->findOrFail($note->id); // ⓘ দেখা শাখার নোটই
+            $locked = ShiftNote::acrossBranches()->inViewedBranch()->lockForUpdate()->findOrFail($note->id); // ⓘ দেখা শাখার নোটই
             if (! $locked->readableBy((int) $request->user()->id)) {
                 throw ValidationException::withMessages(['note' => __('service::validation.shift_note_not_yours')]);
             }

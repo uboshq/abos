@@ -58,7 +58,7 @@ final class FreeDelivery
 
         return DB::transaction(function () use ($shop, $minGoods): FreeDeliveryRule {
             // ⓘ একই দোকানে একসাথে একটাই অপেক্ষায় — দোকানের সারিতে তালা
-            Storefront::query()->lockForUpdate()->findOrFail($shop->id);
+            Storefront::acrossBranches()->lockForUpdate()->findOrFail($shop->id);
 
             if (FreeDeliveryRule::query()->where('storefront_id', $shop->id)->whereIn('status', [FreeDeliveryRule::DRAFT, FreeDeliveryRule::PENDING])->exists()) {
                 throw ValidationException::withMessages(['min_goods' => __('commerce::free_delivery.refuse.waiting')]);

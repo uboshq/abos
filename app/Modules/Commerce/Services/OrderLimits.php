@@ -187,7 +187,7 @@ final class OrderLimits
             return;
         }
 
-        Storefront::query()->whereKey($shop->id)->lockForUpdate()->first(['id']);
+        Storefront::acrossBranches()->whereKey($shop->id)->lockForUpdate()->first(['id']);
 
         $today = (int) DB::table('commerce_orders')->where('company_id', $shop->company_id)->where('storefront_id', $shop->id)
             ->where('created_at', '>=', now()->startOfDay())

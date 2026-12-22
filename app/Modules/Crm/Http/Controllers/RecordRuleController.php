@@ -85,7 +85,7 @@ class RecordRuleController extends Controller implements HasMiddleware
     public function toggle(Request $request, int $rule): RedirectResponse
     {
         DB::transaction(function () use ($request, $rule): void {
-            $row = RecordRule::query()->where('company_id', CompanyContext::id())->inViewedBranch()->lockForUpdate()->findOrFail($rule);
+            $row = RecordRule::acrossBranches()->where('company_id', CompanyContext::id())->inViewedBranch()->lockForUpdate()->findOrFail($rule);
             $this->mayTouch($request, $row->branch_id !== null ? (int) $row->branch_id : null);
             $row->forceFill(['is_active' => ! $row->is_active])->save();
         });

@@ -102,7 +102,7 @@ class BookingDesk
     /** ⭐ জব জমা হলো — অনুরোধ "নেওয়া", জবে বাঁধা। ⓘ খোলা না থাকলে কিছুই নয় (দুবার জমা দিলেও প্রথমটাই) */
     public function attach(string $publicId, JobCard $job): void
     {
-        $booking = Booking::query()->where('public_id', $publicId)->where('state', Booking::NEW)->lockForUpdate()->first();
+        $booking = Booking::acrossBranches()->where('public_id', $publicId)->where('state', Booking::NEW)->lockForUpdate()->first();
         if ($booking === null) {
             return;
         }
@@ -113,7 +113,7 @@ class BookingDesk
     public function decline(Booking $booking, string $reason): void
     {
         DB::transaction(function () use ($booking, $reason): void {
-            $locked = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+            $locked = Booking::acrossBranches()->lockForUpdate()->findOrFail($booking->id);
             if (! $locked->isNew()) {
                 throw ValidationException::withMessages(['reason' => __('service::validation.booking_handled')]);
             }
@@ -157,7 +157,7 @@ class BookingDesk
     public function change(Booking $booking, string $on, string $slot): Booking
     {
         return DB::transaction(function () use ($booking, $on, $slot): Booking {
-            $locked = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+            $locked = Booking::acrossBranches()->lockForUpdate()->findOrFail($booking->id);
             if (! $locked->isNew()) {
                 throw ValidationException::withMessages(['preferred_on' => __('service::validation.booking_handled')]);
             }
@@ -175,7 +175,7 @@ class BookingDesk
     public function cancel(Booking $booking): Booking
     {
         return DB::transaction(function () use ($booking): Booking {
-            $locked = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+            $locked = Booking::acrossBranches()->lockForUpdate()->findOrFail($booking->id);
             if (! $locked->isNew()) {
                 throw ValidationException::withMessages(['preferred_on' => __('service::validation.booking_handled')]);
             }

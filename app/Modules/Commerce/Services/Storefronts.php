@@ -53,7 +53,7 @@ final class Storefronts
     {
         // ⛔ দোকানের সারিতে তালা, অবস্থা তালার ভেতরে আবার — দুই ক্লিক বা দুই কর্মী একসাথে বন্ধ করলে একবারই (sv23 লাল)
         return DB::transaction(function () use ($shop): Storefront {
-            $fresh = Storefront::query()->lockForUpdate()->findOrFail($shop->id);
+            $fresh = Storefront::acrossBranches()->lockForUpdate()->findOrFail($shop->id);
             $this->assertMove($fresh, StorefrontStatus::CLOSED);
             $fresh->forceFill(['status' => StorefrontStatus::CLOSED, 'noindex' => true, 'closed_at' => now()])->save();
 

@@ -304,7 +304,7 @@ final class DepositMatchService
                 throw ValidationException::withMessages(['line' => __('sales::deposit.line_in_the_books')]);
             }
 
-            $fresh = DepositClaim::query()->whereKey($ids->all())->orderBy('id')->lockForUpdate()->get();
+            $fresh = DepositClaim::acrossBranches()->whereKey($ids->all())->orderBy('id')->lockForUpdate()->get();
             if ($fresh->count() !== $ids->count()) {
                 throw ValidationException::withMessages(['claims' => __('sales::deposit.report_not_found')]);
             }
@@ -364,7 +364,7 @@ final class DepositMatchService
         }
 
         return DB::transaction(function () use ($claim, $reason) {
-            $fresh = DepositClaim::query()->whereKey($claim->getKey())->lockForUpdate()->firstOrFail();
+            $fresh = DepositClaim::acrossBranches()->whereKey($claim->getKey())->lockForUpdate()->firstOrFail();
 
             if (! $fresh->isOpen()) {
                 throw ValidationException::withMessages(['claim' => __('sales::portal.already_decided')]);

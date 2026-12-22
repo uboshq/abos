@@ -41,7 +41,7 @@ final class JobLogistics
     {
         return DB::transaction(function () use ($job, $loaner, $deposit, $moneyAccountId): LoanerIssue {
             /** @var Loaner $locked */
-            $locked = Loaner::query()->lockForUpdate()->findOrFail($loaner->id);
+            $locked = Loaner::acrossBranches()->lockForUpdate()->findOrFail($loaner->id);
             if ($locked->status !== Loaner::AVAILABLE) {
                 throw ValidationException::withMessages(['loaner_id' => __('service::validation.loaner_not_available')]);
             }
