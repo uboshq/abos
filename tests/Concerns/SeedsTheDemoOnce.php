@@ -7,7 +7,6 @@ namespace Tests\Concerns;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DemoSeeder;
-use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\DatabaseTransactionsManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
@@ -15,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use ReflectionClass;
 use ReflectionMethod;
 use RuntimeException;
+use Tests\TestCase;
 
 /**
  * ⭐ ডেমোর বীজ প্রতি পরীক্ষায় নয়, একবার — Mac-এর পরীক্ষার গতি (CO-র OK, ২২ ডিসেম্বর ২০২৬)।
@@ -123,10 +123,15 @@ trait SeedsTheDemoOnce
             return;
         }
 
+        // ⓘ মূল ডাটাবেজ এখনো মাইগ্রেট হয়নি (প্রসেসের প্রথম, বা লেনদেন হারানোর পরে) — এই পরীক্ষা পুরনো পথে, RefreshDatabase
+        //   নিজেই migrate:fresh চালায়; কপি বানায় পরের যোগ্য পরীক্ষা। ⓘ মাইগ্রেশন এখানে নয় — একটাই জায়গায় থাকুক।
+        if (! RefreshDatabaseState::$migrated) {
+            return;
+        }
+
         $copy = $main.'_seeded';
 
-        if (! RefreshDatabaseState::$migrated
-            || self::$seededFor !== $copy.'|'.date('Ymd')
+        if (self::$seededFor !== $copy.'|'.date('Ymd')
             || time() - self::$seededAt > self::SEED_FRESH_FOR) {
             $this->buildTheSeededCopy($name, $main, $copy);
         }
@@ -192,16 +197,6 @@ trait SeedsTheDemoOnce
     private function buildTheSeededCopy(string $name, string $main, string $copy): void
     {
         $this->onDatabase($name, $main);
-
-        if (! RefreshDatabaseState::$migrated) {
-            $this->shouldDispatchMigrationEvents()
-                ? $this->migrateDatabases()
-                : $this->migrateDatabasesWithoutEvents();
-
-            $this->app[Kernel::class]->setArtisan(null);
-
-            RefreshDatabaseState::$migrated = true;
-        }
 
         if (! str_starts_with($copy, 'abos_test') || $copy === $main) {
             throw new RuntimeException("⛔ বীজের কপির নাম '{$copy}' — abos_test… নয়।");
@@ -305,7 +300,7 @@ trait SeedsTheDemoOnce
         $declaring = $setUp->getDeclaringClass()->getName();
         $seed = '\$this->seed\(\s*\\\\?(Database\\\\Seeders\\\\)?DemoSeeder::class\s*\);';
 
-        if ($declaring === \Tests\TestCase::class) {
+        if ($declaring === TestCase::class) {
             try {
                 $method = new ReflectionMethod($this, $this->name());
             } catch (\Throwable) {
@@ -319,7 +314,7 @@ trait SeedsTheDemoOnce
         return self::$seedEligible[static::class.'::setUp'] ??= (function () use ($setUp, $seed): bool {
             // ⓘ মাঝের কোনো ক্লাসের নিজের setUp নয় — সোজা Tests\TestCase-এর
             $parent = $setUp->getDeclaringClass()->getParentClass();
-            if (! $parent || (new ReflectionMethod($parent->getName(), 'setUp'))->getDeclaringClass()->getName() !== \Tests\TestCase::class) {
+            if (! $parent || (new ReflectionMethod($parent->getName(), 'setUp'))->getDeclaringClass()->getName() !== TestCase::class) {
                 return false;
             }
 
@@ -351,7 +346,7 @@ trait SeedsTheDemoOnce
 
             $class = new ReflectionClass(static::class);
 
-            for ($c = $class; $c && $c->getName() !== \Tests\TestCase::class; $c = $c->getParentClass()) {
+            for ($c = $class; $c && $c->getName() !== TestCase::class; $c = $c->getParentClass()) {
                 $source = @file_get_contents((string) $c->getFileName());
                 if ($source === false) {
                     return false;
