@@ -13,4 +13,6 @@ return [
     'job_work' => 'Job work',
     'capacity' => 'Capacity calendar',
     'schedule' => 'Schedule (Gantt)',
+    'cost_rollup' => 'Cost rollup',
+    'cost_whatif' => 'Price change: what if',
 ];

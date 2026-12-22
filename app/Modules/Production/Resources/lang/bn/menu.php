@@ -13,4 +13,6 @@ return [
     'job_work' => 'বাইরে কাজ করানো',
     'capacity' => 'ধারণক্ষমতার ক্যালেন্ডার',
     'schedule' => 'সময়সূচি (Gantt)',
+    'cost_rollup' => 'আগাম খরচ',
+    'cost_whatif' => 'দাম বদলালে কী হয়',
 ];

@@ -38,6 +38,9 @@ Route::middleware('auth')->prefix('production')->group(function () {
         // ⭐ বদলের প্রস্তাব (ECO) — পাঠানো আর বাতিল, BOM সাজানোর চাবিতে
         Route::post('/changes/{change}/submit', [BomController::class, 'submitChange'])->whereNumber('change')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('eco_submit');
         Route::post('/changes/{change}/cancel', [BomController::class, 'cancelChange'])->whereNumber('change')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('eco_cancel');
+        // ⭐ আগাম খরচ (দ্বিতীয় ভাগ) — টাকার পাতা, তাই খরচ দেখার চাবিও ([[CostController]])
+        Route::get('/{bom}/cost', [\App\Modules\Production\Http\Controllers\CostController::class, 'bom'])->whereNumber('bom')
+            ->middleware(['can:production.view', 'can:inventory.cost.view'])->name('cost');
         Route::post('/{bom}/toggle', [BomController::class, 'toggle'])->whereNumber('bom')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('toggle');
     });
 
@@ -59,6 +62,10 @@ Route::middleware('auth')->prefix('production')->group(function () {
         Route::post('/closed', [CapacityController::class, 'close'])->middleware(['can:production.bom.manage', 'throttle:30,1,production-cap'])->name('close');
         Route::delete('/closed/{closure}', [CapacityController::class, 'reopen'])->whereNumber('closure')->middleware(['can:production.bom.manage', 'throttle:30,1,production-cap'])->name('reopen');
     });
+
+    // ⭐ দাম বদলালে কী হয় (দ্বিতীয় ভাগ) — কিছু লেখে না, GET; টাকার পাতা ([[CostController::whatIf()]])
+    Route::get('/cost-what-if', [\App\Modules\Production\Http\Controllers\CostController::class, 'whatIf'])
+        ->middleware(['can:production.view', 'can:inventory.cost.view', 'throttle:60,1,production-whatif'])->name('cost.whatif');
 
     // ⭐ MRP — কী কিনতে/বানাতে হবে (ধাপ ৩): দেখা `production.view`; এক চাপে বানানো আদেশের চাবিতে, কেনা ক্রয়ের চাবিতেও ([[PurchaseProposals::available()]])
     Route::prefix('mrp')->name('mrp.')->group(function () {

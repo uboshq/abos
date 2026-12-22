@@ -31,4 +31,5 @@ return [
     'co_receive' => 'Receive co-product',
     'eco_submit' => 'Submit / apply',
     'eco_cancel' => 'Cancel the change',
+    'whatif_run' => 'Work it out',
 ];

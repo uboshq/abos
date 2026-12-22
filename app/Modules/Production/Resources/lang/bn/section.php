@@ -22,4 +22,5 @@ return [
     'cap_capacity' => 'ধারণক্ষমতা',
     'co_products' => 'সহ-পণ্য ও উপজাত',
     'bom_changes' => 'বদলের প্রস্তাব (ECO)',
+    'cost_materials' => 'কাঁচামাল, স্তরে স্তরে',
 ];

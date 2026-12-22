@@ -7,6 +7,11 @@
     <x-slot:header>
         <x-ui.page-header :title="$bom->code.' · v'.$bom->version" :subtitle="$bom->product?->name()"
                           :more="\App\Modules\Production\Support\ProductionRowMenu::bom($bom, $used)">
+            @can('inventory.cost.view')
+                <x-ui.button tone="secondary" icon="wallet" :href="route('production.cost.bom', $bom)" data-cost-link>
+                    {{ __('production::menu.cost_rollup') }}
+                </x-ui.button>
+            @endcan
             @can('production.order.manage')
                 @if ($bom->is_active)
                     <x-ui.button tone="primary" icon="plus" :href="route('production.order.create', ['bom' => $bom->id])">

@@ -22,4 +22,5 @@ return [
     'cap_capacity' => 'Capacity',
     'co_products' => 'Co-products and by-products',
     'bom_changes' => 'Change orders (ECO)',
+    'cost_materials' => 'Materials, level by level',
 ];

@@ -107,4 +107,10 @@ return [
     'release_waiting' => ':no is already waiting for its release signature.',
     'release_waiting_badge' => 'Waiting for release signature',
     'step_release_asked' => ':no sent for signature — it is released to the floor once signed.',
+    'cost_lead' => 'what one unit costs to make at prices of :day',
+    'cost_no_inputs' => 'This BOM has no materials.',
+    'cost_levels_note' => 'A material made in-house shows the materials under it (marked ↳); its own rate is what those cost — the lower rows are already inside it and are not added again.',
+    'whatif_lead' => 'Give new rates for a few materials — see every BOM in effect today whose unit cost moves, and what it does to planned orders.',
+    'whatif_none' => 'No BOM in effect today uses these materials at a different cost.',
+    'whatif_frozen_note' => 'Released and running orders keep the standard frozen at release — a price change does not touch them; they are only counted.',
 ];
