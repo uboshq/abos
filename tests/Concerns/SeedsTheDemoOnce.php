@@ -30,8 +30,8 @@ use RuntimeException;
  *
  * ── ⛔ পাহারা ──────────────────────────────────────────────────────────
  *  ১. কেবল চাইলে: `ABOS_TEST_SEED_ONCE=1` (Mac-এর treerun2.sh)। না থাকলে কিছুই বদলায় না।
- *  ২. কেবল সেই ক্লাস যার setUp-এ `parent::setUp()`-এর ঠিক পরের লাইনই `$this->seed(DemoSeeder::class)`, আর ফাইলে
- *     দ্বিতীয় সংযোগ / DDL / migrate / বাইরের প্রসেস নেই — নইলে পুরনো পথ ([[seedsTheDemoFirst()]])।
+ *  ২. কেবল যেখানে বীজই প্রথম কাজ — setUp-এ `parent::setUp()`-এর পরে, বা (নিজের setUp না থাকলে) পরীক্ষা-পদ্ধতির প্রথম লাইন —
+ *     আর ফাইলে দ্বিতীয় সংযোগ / DDL / migrate / বাইরের প্রসেস / #[Before] নেই; নইলে পুরনো পথ ([[seedsTheDemoFirst()]])।
  *  ৩. সময় বসানো থাকলে (Carbon test-now) পুরনো পথ; দিন বদলালে বা কপি ১৫ মিনিটের বেশি পুরনো হলে নতুন করে বানানো —
  *     বীজের তারিখ "আজ" ধরে বসে।
  *  ৪. প্রতিটা পরীক্ষার পরে: লেনদেন হারালে (DDL-এর implicit commit) বা কপির সারির সংখ্যা বদলালে কপি বাতিল, পরেরটা নতুন
@@ -290,9 +290,58 @@ trait SeedsTheDemoOnce
     }
 
     /**
-     * ⓘ যোগ্য কি না — ক্লাসপ্রতি একবার পড়া। ⛔ সন্দেহ হলেই "না" (পুরনো পথ, যা আজ চলে)।
+     * ⓘ যোগ্য কি না। ⛔ সন্দেহ হলেই "না" (পুরনো পথ, যা আজ চলে)। দুই রূপ:
+     *   · ক্লাসের নিজের setUp: `parent::setUp();`-এর পরে (কেবল `Storage::fake('local');` থাকতে পারে — বীজ লেখে 'public'-এ)
+     *     প্রথম কাজই `$this->seed(DemoSeeder::class);`
+     *   · নিজের setUp নেই: এই পরীক্ষা-পদ্ধতির প্রথম লাইনই `$this->seed(DemoSeeder::class);`
      */
     private function seedsTheDemoFirst(): bool
+    {
+        if (! $this->classIsSafeForTheSeededCopy()) {
+            return false;
+        }
+
+        $setUp = new ReflectionMethod($this, 'setUp');
+        $declaring = $setUp->getDeclaringClass()->getName();
+        $seed = '\$this->seed\(\s*\\\\?(Database\\\\Seeders\\\\)?DemoSeeder::class\s*\);';
+
+        if ($declaring === \Tests\TestCase::class) {
+            try {
+                $method = new ReflectionMethod($this, $this->name());
+            } catch (\Throwable) {
+                return false;
+            }
+
+            return self::$seedEligible[static::class.'::'.$this->name()] ??=
+                (bool) preg_match('#^[^{]*\{\s*'.$seed.'#', $this->sourceOf($method));
+        }
+
+        return self::$seedEligible[static::class.'::setUp'] ??= (function () use ($setUp, $seed): bool {
+            // ⓘ মাঝের কোনো ক্লাসের নিজের setUp নয় — সোজা Tests\TestCase-এর
+            $parent = $setUp->getDeclaringClass()->getParentClass();
+            if (! $parent || (new ReflectionMethod($parent->getName(), 'setUp'))->getDeclaringClass()->getName() !== \Tests\TestCase::class) {
+                return false;
+            }
+
+            return (bool) preg_match('#^[^{]*\{\s*parent::setUp\(\);\s*(Storage::fake\(\'local\'\);\s*)?'.$seed.'#', $this->sourceOf($setUp));
+        })();
+    }
+
+    /** ⓘ পদ্ধতির লেখা, মন্তব্য ছাড়া */
+    private function sourceOf(ReflectionMethod $method): string
+    {
+        $source = @file_get_contents((string) $method->getFileName());
+        if ($source === false) {
+            return '';
+        }
+
+        $lines = array_slice(explode("\n", $source), $method->getStartLine() - 1, $method->getEndLine() - $method->getStartLine() + 1);
+
+        return (string) preg_replace(['#/\*.*?\*/#s', '#^\s*//.*$#m'], '', implode("\n", $lines));
+    }
+
+    /** ⓘ ক্লাসপ্রতি একবার: RefreshDatabase, আর ফাইলে বা নিজের Tests\ trait-এ দ্বিতীয় সংযোগ / DDL / বাইরের প্রসেস নেই */
+    private function classIsSafeForTheSeededCopy(): bool
     {
         return self::$seedEligible[static::class] ??= (function (): bool {
             if (! in_array(RefreshDatabase::class, class_uses_recursive(static::class), true)
@@ -300,49 +349,31 @@ trait SeedsTheDemoOnce
                 return false;
             }
 
-            $setUp = new ReflectionMethod($this, 'setUp');
-            $declaring = $setUp->getDeclaringClass();
+            $class = new ReflectionClass(static::class);
 
-            if ($declaring->getName() === self::class || $declaring->getName() === \Tests\TestCase::class) {
-                return false;
-            }
-
-            // ⓘ মাঝের কোনো ক্লাসের নিজের setUp নয় — সোজা Tests\TestCase-এর
-            $parent = $declaring->getParentClass();
-            if (! $parent || (new ReflectionMethod($parent->getName(), 'setUp'))->getDeclaringClass()->getName() !== \Tests\TestCase::class) {
-                return false;
-            }
-
-            $file = (string) $declaring->getFileName();
-            $source = @file_get_contents($file);
-            if ($source === false) {
-                return false;
-            }
-
-            $lines = array_slice(explode("\n", $source), $setUp->getStartLine() - 1, $setUp->getEndLine() - $setUp->getStartLine() + 1);
-            $body = preg_replace(['#/\*.*?\*/#s', '#^\s*//.*$#m'], '', implode("\n", $lines));
-
-            if (! preg_match('#\{\s*parent::setUp\(\);\s*\$this->seed\(\s*\\\\?(Database\\\\Seeders\\\\)?DemoSeeder::class\s*\);#', (string) $body)) {
-                return false;
-            }
-
-            foreach ([
-                "DB::connection('", 'DB::connection("', 'Schema::create', 'Schema::table', 'Schema::drop', 'Schema::rename',
-                'DB::statement', 'DB::unprepared', "artisan('migrate", "artisan('db:", 'Artisan::call', 'Process::', 'proc_open',
-                'shell_exec', 'exec(', 'new \PDO', 'new PDO', 'RefreshDatabaseState', 'RefreshingDatabase', 'DB::purge',
-                'DB::reconnect', 'database.connections', 'DB::disconnect', 'getPdo()',
-            ] as $risky) {
-                if (str_contains($source, $risky)) {
+            for ($c = $class; $c && $c->getName() !== \Tests\TestCase::class; $c = $c->getParentClass()) {
+                $source = @file_get_contents((string) $c->getFileName());
+                if ($source === false) {
                     return false;
                 }
-            }
 
-            // ⓘ ক্লাসের নিজের trait-ও (tests/Concerns …) একই চোখে
-            foreach ((new ReflectionClass(static::class))->getTraits() as $trait) {
-                $traitSource = @file_get_contents((string) $trait->getFileName());
-                if (str_starts_with($trait->getName(), 'Tests\\') && $traitSource !== false
-                    && preg_match('#DB::connection\(|Schema::|DB::statement|DB::unprepared|Artisan::call|proc_open|new \\\\?PDO#', $traitSource)) {
-                    return false;
+                foreach ([
+                    "DB::connection('", 'DB::connection("', 'Schema::create', 'Schema::table', 'Schema::drop', 'Schema::rename',
+                    'DB::statement', 'DB::unprepared', "artisan('migrate", "artisan('db:", 'Artisan::call', 'Process::', 'proc_open',
+                    'shell_exec', 'exec(', 'new \PDO', 'new PDO', 'RefreshDatabaseState', 'RefreshingDatabase', 'DB::purge',
+                    'DB::reconnect', 'database.connections', 'DB::disconnect', 'getPdo()', '#[Before', '@before', 'beforeApplicationDestroyed',
+                ] as $risky) {
+                    if (str_contains($source, $risky)) {
+                        return false;
+                    }
+                }
+
+                foreach ($c->getTraits() as $trait) {
+                    $traitSource = @file_get_contents((string) $trait->getFileName());
+                    if (str_starts_with($trait->getName(), 'Tests\\') && ($traitSource === false
+                        || preg_match('#DB::connection\(|Schema::|DB::statement|DB::unprepared|Artisan::call|proc_open|new \\\\?PDO|getPdo\(#', $traitSource))) {
+                        return false;
+                    }
                 }
             }
 
