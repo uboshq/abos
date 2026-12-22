@@ -84,6 +84,7 @@ return [
     'split_note' => 'Split from :no',
     'split_done' => 'The picked dishes of :from went to the new order :no.',
     'tip_after_bill' => 'A tip is written after the order is billed.',
+    'tip_once' => 'This order\'s tip is already written — to change it, cancel the earlier tip voucher.',
     'tip_amount' => 'The tip must be more than zero.',
     'tip_account' => 'Pick where the money came in — cash, bank or mobile.',
     'tip_narration' => ':no — guest tip, owed to the staff',
