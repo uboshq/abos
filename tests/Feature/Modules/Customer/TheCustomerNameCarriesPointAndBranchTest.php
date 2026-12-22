@@ -226,6 +226,14 @@ final class TheCustomerNameCarriesPointAndBranchTest extends TestCase
     private function rowsWith(string $html, string $needle): array
     {
         preg_match_all('~<tr\b(?:(?!</tr>).)*?'.preg_quote(e($needle), '~').'(?:(?!</tr>).)*</tr>~su', $html, $match);
+        if ($match[0] === []) {
+            $at = strpos($html, $needle);
+            file_put_contents(storage_path('diag-rest1.html'), $html);
+            fwrite(STDERR, "\nDIAG needle={$needle} found=".var_export($at, true).' trs='.substr_count($html, '<tr')
+                .' invoices='.\App\Modules\Sales\Models\SalesInvoice::query()->count()
+                .' inv-pb='.json_encode(\App\Modules\Sales\Models\SalesInvoice::query()->where('document_no', $needle)->get(['id', 'branch_id', 'status', 'trx_date'])->toArray())
+                .' around='.($at !== false ? substr($html, max(0, $at - 400), 600) : '').' title='.(preg_match('~<title>(.*?)</title>~s', $html, $t) ? $t[1] : '?')."\n");
+        }
         $this->assertNotSame([], $match[0], "দৃশ্যটাই ভুল — তালিকায় {$needle}-এর সারি নেই।");
 
         return $match[0];
