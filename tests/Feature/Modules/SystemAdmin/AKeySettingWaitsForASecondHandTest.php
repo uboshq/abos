@@ -114,6 +114,12 @@ final class AKeySettingWaitsForASecondHandTest extends TestCase
         $rows = $this->reportRows();
         $this->assertCount(1, $rows, '⛔ মাসের রিপোর্টে সারি নেই।');
         $this->assertSame(app(SignedSettings::class)->labelOf(self::KEY), (string) ((array) $rows->first())['document_no']);
+        $mw = app(\App\Http\Middleware\RefuseSwitchedOffScreens::class);
+        $r = new \ReflectionMethod($mw, 'switchFor');
+        $r->setAccessible(true);
+        $k = $r->invoke($mw, 'accounts.report.show', ['slug' => 'owner-self-approved']);
+        fwrite(STDERR, "\nDBGKEY=".var_export($k, true).' VAL='.var_export($k === null ? null : app(SettingsService::class)->get($k, true), true)
+            .' FULL='.var_export(app(SettingsService::class)->get('accounts.full_process', true), true)."\n");
         $this->withoutExceptionHandling();
         $this->get(route('accounts.report.show', ['slug' => 'owner-self-approved']))->assertOk()
             ->assertSee(route('system_admin.control-panel'), false);
