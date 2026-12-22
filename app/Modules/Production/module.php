@@ -64,8 +64,8 @@ return [
             ['label' => 'production::menu.boms', 'icon' => 'book', 'route' => 'production.bom.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.work_centers', 'icon' => 'settings', 'route' => 'production.workcenter.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.qc_specs', 'icon' => 'check', 'route' => 'production.qcspec.index', 'permission' => 'production.view'],
-            // ⓘ টাকার পাতা — মেনুতে খরচ দেখার চাবিতে; রুট দুটো চাবিই চায়
-            ['label' => 'production::menu.cost_whatif', 'icon' => 'swap', 'route' => 'production.cost.whatif', 'permission' => 'inventory.cost.view'],
+            // ⛔ মেনুর সারিতে কেবল মডিউলের নিজের চাবি (ModuleDefinition বুটে থামায়); খরচ দেখার চাবি দরজায় — রুট দুটোই চায়
+            ['label' => 'production::menu.cost_whatif', 'icon' => 'swap', 'route' => 'production.cost.whatif', 'permission' => 'production.view'],
         ],
         // ⭐ রিপোর্ট — মেনুতে একটাই সারি (রিপোর্ট সেন্টার); পাঁচটা রিপোর্ট কেবল সেন্টারে (`center_only`, নিয়ম ক)
         'reports' => [
