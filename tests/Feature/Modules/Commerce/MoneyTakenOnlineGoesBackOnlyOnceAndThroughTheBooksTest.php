@@ -131,10 +131,16 @@ final class MoneyTakenOnlineGoesBackOnlyOnceAndThroughTheBooksTest extends TestC
         [, $payment] = $this->paid('nagad');
 
         $this->post(route('commerce.payment.refund', $payment), ['amount' => '10', 'reason' => 'late'])->assertSessionHasErrors('refund_ref');
-        $this->assertSame(0, OnlineRefund::query()->count());
+        /*
+         * ⓘ "কিছুই লেখা নয়" মানে খাতায় কিছু নয়, টাকা বেরোয় না — ফেরত গেটওয়েতে যাওয়ার আগে "পাঠানো হচ্ছে" সারিতে জায়গা ধরে
+         *   (CO-র টাকা-২ রিভিউ ৪: একসাথে দুটো ফেরত দুবার যায় না), নম্বর না থাকলে সারিটা REJECTED হয়ে চিহ্ন হিসেবে থাকে (rt22b)
+         */
+        $this->assertSame(0, OnlineRefund::query()->where('status', '!=', OnlineRefund::REJECTED)->count());
+        $this->assertSame(0, OnlineRefund::query()->whereNotNull('voucher_id')->count());
+        $this->assertSame(0, bccomp('0', (string) $payment->fresh()?->refunded_amount, 4));
 
         $this->post(route('commerce.payment.refund', $payment), ['amount' => '10', 'reason' => 'late', 'refund_ref' => 'NGR-55'])->assertSessionHasNoErrors();
-        $refund = OnlineRefund::query()->firstOrFail();
+        $refund = OnlineRefund::query()->where('status', '!=', OnlineRefund::REJECTED)->sole();
         $this->assertFalse($refund->by_gateway);
         $this->assertSame('NGR-55', $refund->ref);
         $this->assertNotNull($refund->voucher_id);

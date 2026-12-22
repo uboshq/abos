@@ -93,8 +93,14 @@ final class TheShopReportCountsFromTheOrdersAndSeesWhoIsInTest extends TestCase
     {
         $page = route('commerce.storefront.show', $this->shop->public_id);
 
-        $this->withHeader('User-Agent', 'Mozilla/5.0 Test')->get($page)->assertOk();
-        $this->withHeader('User-Agent', 'Mozilla/5.0 Test')->get($page)->assertOk();
+        /*
+         * ⓘ একজন ক্রেতা = একটা ব্রাউজার, যে সেশনের কুকি ফেরত পাঠায় — ছাপ সেশন ধরে ([[ShopReports]]: IP/ফোন নয়); পরীক্ষার অনুরোধ
+         *   কুকি বয় না, তাই দ্বিতীয়টা নতুন সেশন আর নতুন ছাপ হত (rt22b) — প্রথম উত্তরের সেশন-কুকি দ্বিতীয়টায়
+         */
+        $first = $this->withHeader('User-Agent', 'Mozilla/5.0 Test')->get($page)->assertOk();
+        $session = $first->getCookie((string) config('session.cookie'));
+        $this->assertNotNull($session, 'দোকানের পাতা সেশন খোলেনি');
+        $this->withHeader('User-Agent', 'Mozilla/5.0 Test')->withCookie((string) config('session.cookie'), (string) $session->getValue())->get($page)->assertOk();
         $this->withHeader('User-Agent', 'Googlebot/2.1')->get($page)->assertOk();
 
         $rows = DB::table('commerce_visits')->where('storefront_id', $this->shop->id)->get();

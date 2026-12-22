@@ -79,7 +79,9 @@ final class AProductPageShowsSeveralPhotosTest extends TestCase
         $photos = app(ListingPhotos::class)->of((int) $item->id);
         $this->assertCount(ListingPhotos::MAX, $photos);
         $first = $photos->first();
-        $this->get(route('commerce.listing.photos.show', [$item, $first->id]))->assertOk()->assertHeader('Content-Type', 'image/png');
+        // ⓘ তোলা ছবি WebP হয়ে থাকে (GD-তে WebP না থাকলে JPEG) — স্টোরেজের নিয়ম, ২০ ডিসেম্বর ২০২৬ (e9184793d); দেখায় যা রাখা আছে (rt22b)
+        $this->assertContains((string) $first->mime_type, ['image/webp', 'image/jpeg']);
+        $this->get(route('commerce.listing.photos.show', [$item, $first->id]))->assertOk()->assertHeader('Content-Type', (string) $first->mime_type);
 
         // ⓘ একটা অন্য পণ্যের ছবি — এই পণ্যের নম্বরে চাইলে পাওয়া যায় না
         $this->post(route('commerce.listing.photos.store', $other), ['photo' => UploadedFile::fake()->image('o.png', 40, 40)])->assertSessionHasNoErrors();

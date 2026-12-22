@@ -101,6 +101,10 @@ final class Flows
         $order->loadMissing('salesOrder');
 
         foreach ($flow->conditions as $c) {
+            // ⛔ সারি নয় এমন শর্ত পড়া যায় না — চুপ করে "মিলল না" (skipped) নয়, চলা failed হোক ([[run()]]; abos-64, rt22b)
+            if (! is_array($c)) {
+                throw new \UnexpectedValueException('A flow condition is not a row: '.get_debug_type($c));
+            }
             $field = (string) ($c['field'] ?? '');
             $value = (string) ($c['value'] ?? '');
             $list = array_values(array_filter(array_map(fn ($v) => mb_strtolower(trim($v)), explode(',', $value)), fn ($v) => $v !== ''));

@@ -51,6 +51,11 @@ final class AShopDoorShutsEveryShopPageUnlessTheShopIsLiveTest extends TestCase
     {
         $routes = $this->behindTheShopDoor();
         $this->assertGreaterThanOrEqual(20, count($routes), 'the open shop\'s pages sit behind OpensTheShopDoor');
+        /*
+         * ⓘ দরজার দাবি — প্রতিটা পাতা চার দফায় ডাকা হয়; চেকআউট (ফোনপ্রতি ৩/মিনিট) আর my-data (৩/মিনিট)-র গোনা তৃতীয় দফায় 429 দিত
+         *   (rt22b) — সেটা গতির সীমার কাজ, তার নিজের পরীক্ষা আছে; এখানে কেবল দরজা: গতির সীমা বন্ধ।
+         */
+        $this->withoutMiddleware([\Illuminate\Routing\Middleware\ThrottleRequests::class, \Illuminate\Routing\Middleware\ThrottleRequestsWithRedis::class]);
 
         $this->get(route('commerce.storefront.show', $this->shop->public_id))->assertOk();
 

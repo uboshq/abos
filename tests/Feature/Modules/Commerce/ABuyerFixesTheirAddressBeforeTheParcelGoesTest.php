@@ -93,6 +93,9 @@ final class ABuyerFixesTheirAddressBeforeTheParcelGoesTest extends TestCase
         $this->assertSame(1, (int) $order->fresh()->address_changes);
         $this->assertSame(1, SmsOutbox::query()->where('source', 'commerce_address_changed')->count(), 'no text when nothing changed');
 
+        // ⓘ লিংকের গতির সীমা ৫/মিনিট (commerce.pay.address) — এটা সপ্তম বদল, এক মিনিটে হলে 429 পেত, সেশনে ভুল থাকে না (rt22b);
+        //    ক্রেতা পরে আবার আসেন: এক মিনিট পরে। "তিনবারের বেশি নয়" নিয়ম গতির সীমা থেকে আলাদা, সেটাই এখানে দেখা
+        $this->travel(61)->seconds();
         $this->put($url, ['ship_address' => 'House 10', 'ship_phone' => '01719460099'])->assertSessionHasNoErrors();
         $this->put($url, ['ship_address' => 'House 11', 'ship_phone' => '01719460099'])->assertSessionHasNoErrors();
         $this->put($url, ['ship_address' => 'House 12', 'ship_phone' => '01719460099'])->assertSessionHasErrors('ship_address');

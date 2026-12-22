@@ -52,7 +52,8 @@ final class AGiftListCountsWhatWasGivenTest extends TestCase
         app(SettingsService::class)->set('commerce.online_credit_rule', 'never');
 
         $tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();
-        $other = Product::query()->create(['code' => 'REG-2', 'name_en' => 'Not Wanted', 'name_bn' => 'Not Wanted', 'unit_id' => $tea->unit_id, 'is_active' => true]);
+        // ⓘ তালিকার বাইরের পণ্য — মজুদ আছে এমন ডেমো পণ্য; নতুন বানানো পণ্যের মজুদ শূন্য, দোকান "বিক্রিতে নেই" বলে ফেরাত (rt22b)
+        $other = Product::query()->where('name_en', 'Cosmos Biscuit 40gm')->firstOrFail();
         $list = PriceList::query()->create(['code' => 'TWEBREG', 'name_en' => 'Web', 'is_active' => true]);
         foreach ([$tea, $other] as $p) {
             PriceListItem::query()->create(['price_list_id' => $list->id, 'product_id' => $p->id, 'price' => '100', 'valid_from' => now()->subDay()->toDateString()]);
