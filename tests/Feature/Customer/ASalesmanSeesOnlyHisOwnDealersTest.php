@@ -478,6 +478,9 @@ final class ASalesmanSeesOnlyHisOwnDealersTest extends TestCase
         }
 
         $this->unwall();
+        // ⓘ ডেমোর বিক্রয়কর্মীর ডিপোর দেয়ালও তোলা — দুই দেয়ালের কোনোটা থাকলেই নিজের আলাদা ফাইল (ScheduledReportRunner::hasBranchLimit)।
+        //   আগে সবুজ ছিল বাসি দেয়ালের উত্তরে: বীজের সময়ের "দেয়াল নেই" মনে রাখা থাকত (২৩ ডিসেম্বর ২০২৬)
+        \App\Models\UserDataScope::query()->withoutGlobalScopes()->where('user_id', $this->sales->id)->get()->each->delete();
         ReportRun::query()->withoutGlobalScopes()->delete();
         app(ScheduledReportRunner::class)->runOne($schedule->fresh());
 

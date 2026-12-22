@@ -30,6 +30,18 @@ class UserDataScope extends Model
 
     protected $table = 'user_data_scopes';
 
+    /**
+     * ⛔ দেয়াল বদলালে মনে রাখা উত্তরও মোছে ([[\App\Core\Services\DataScope::forget()]], ২৩ ডিসেম্বর ২০২৬)।
+     * ⓘ DataScope অনুরোধ-জুড়ে একটাই (scoped) আর মানুষপ্রতি উত্তর মনে রাখে। আগে সারি লেখার পরেও পুরনো উত্তর থাকত — একই অনুরোধে বা
+     *   কিউর কাজে দেয়াল বসিয়ে পড়লে "দেয়াল নেই" (ডেমোর বীজে বিক্রয়কর্মীর ডিপো বসানোর আগের উত্তর পুরো পরীক্ষায় থেকে যেত; বীজ-একবারের পথ ধরেছে)।
+     */
+    protected static function booted(): void
+    {
+        $forget = static fn () => app(\App\Core\Services\DataScope::class)->forget();
+        static::saved($forget);
+        static::deleted($forget);
+    }
+
     protected $fillable = [
         'company_id', 'user_id', 'scope_type', 'scope_id', 'created_by',
     ];

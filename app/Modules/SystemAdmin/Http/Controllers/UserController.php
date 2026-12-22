@@ -872,6 +872,9 @@ class UserController extends Controller implements HasMiddleware
             UserDataScope::query()->insert($rows);
         }
 
+        // ⓘ একসাথে মোছা আর বসানো মডেলের ঘটনা ছাড়া — মনে রাখা দেয়াল তাই এখানে নিজে মোছা ([[UserDataScope::booted()]])
+        app(\App\Core\Services\DataScope::class)->forget();
+
         $after = $this->scopeSummary($user, $companyIds);
 
         if ($before !== $after) {
