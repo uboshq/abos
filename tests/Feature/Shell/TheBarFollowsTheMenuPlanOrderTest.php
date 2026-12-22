@@ -49,11 +49,19 @@ final class TheBarFollowsTheMenuPlanOrderTest extends TestCase
         preg_match_all('/<div x-show="open"[^>]*data-modulebar-fold="([^"]+)"/', $bar, $m);
         $folds = $m[1];
 
-        foreach (['dashboard', 'reports'] as $need) {
-            $this->assertContains($need, $folds, "⛔ বিক্রয়ের বারে '{$need}' ড্রপডাউন নেই: ".implode(', ', $folds));
-        }
-
-        $this->assertSame('dashboard', $folds[0], '⛔ বারের প্রথম ঘর ড্যাশবোর্ড নয়: '.implode(', ', $folds));
+        /*
+         * ⓘ দশের বেশি ঘরে বার মেনুর দল ধরে ভাঁজ হয় (মালিক, ৯ নভেম্বর ২০২৬; `menu-look.php`-এর `order`): তখন ড্যাশবোর্ড থাকে
+         *   'start' দলে। কাউন্টার সব সংস্করণে চালু হওয়ার পর (মালিক, ২২ ডিসেম্বর ২০২৬; 9f25a3346) বিক্রয়ের বার এই রূপেই — তাই
+         *   প্রথম ঘর 'dashboard' (মেনুর দল) বা 'start' (দলের ভাঁজ), আর তার ভিতরে বিক্রয়ের ড্যাশবোর্ডের লিংক।
+         */
+        $this->assertContains('reports', $folds, "⛔ বিক্রয়ের বারে 'reports' ড্রপডাউন নেই: ".implode(', ', $folds));
+        $this->assertNotSame([], $folds, '⛔ বিক্রয়ের বারে কোনো ড্রপডাউন নেই।');
+        $this->assertContains($folds[0], ['dashboard', 'start'], '⛔ বারের প্রথম ঘর ড্যাশবোর্ড নয়: '.implode(', ', $folds));
+        $at = strpos($bar, 'data-modulebar-fold="'.$folds[0].'"');
+        $next = isset($folds[1]) ? strpos($bar, 'data-modulebar-fold="'.$folds[1].'"', (int) $at) : false;
+        $firstFold = substr($bar, (int) $at, $next === false ? null : $next - (int) $at);
+        $this->assertStringContainsString('href="'.e(route('module.dashboard', 'sales')).'"', $firstFold,
+            '⛔ বারের প্রথম ঘরে বিক্রয়ের ড্যাশবোর্ড নেই।');
         // ⓘ গ্রাহক ১৬ ডিসেম্বর ২০২৬ থেকে নিজের মেনুতে (মালিক) — বিক্রয়ের বারে আর নেই
         $this->assertNotContains('customer', $folds, '⛔ "গ্রাহক" এখনো বিক্রয়ের বারে: '.implode(', ', $folds));
         $this->assertSame('reports', end($folds), '⛔ "রিপোর্ট" বারের শেষে নয়: '.implode(', ', $folds));
