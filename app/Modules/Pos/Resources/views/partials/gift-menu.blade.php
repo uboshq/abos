@@ -7,7 +7,7 @@
     $state = $card->stateKey();
     $items = [\App\Core\Support\RowMenu::head($card->code, __('pos::gift.state.'.$state)), \App\Core\Support\RowMenu::group('look')];
     $items[] = ['label' => __('core.row_menu.view'), 'icon' => 'eye', 'url' => $show, 'peek' => false];
-    $items[] = ['label' => __('pos::gift.page.print'), 'icon' => 'printer', 'url' => route('pos.gift_cards.print', $card->public_id), 'blank' => true, 'peek' => false];
+    if ($card->printable()) $items[] = ['label' => __('pos::gift.page.print'), 'icon' => 'printer', 'url' => route('pos.gift_cards.print', $card->public_id), 'blank' => true, 'peek' => false];
     if (auth()->user()?->can('governance.audit.view') && \Illuminate\Support\Facades\Route::has('governance.audit.index')) {
         $items[] = ['label' => __('core.row_menu.history'), 'icon' => 'clock', 'url' => route('governance.audit.index', ['q' => $card->code]), 'peek' => false];
     }
