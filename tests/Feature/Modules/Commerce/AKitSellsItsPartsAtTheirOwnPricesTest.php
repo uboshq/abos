@@ -99,9 +99,9 @@ final class AKitSellsItsPartsAtTheirOwnPricesTest extends TestCase
         // ⓘ পণ্যপ্রতি মোট — বিক্রয় আদেশ একই পণ্য একাধিক সারিতে ভাগ করতে পারে (keyBy শেষ সারিটাই রাখত, মোটের ভাগ; rt22b)
         $all = OnlineOrder::query()->with('salesOrder.lines')->latest('id')->firstOrFail()->salesOrder->lines;
         $lines = $all->keyBy('product_id');
-        $sum = fn (int $id) => $all->where('product_id', $id)->reduce(fn (string $c, $l) => bcadd($c, (string) $l->qty, 4), '0');
+        $sum = fn (int $id) => $all->where('product_id', $id)->reduce(fn (string $c, $l) => bcadd($c, (string) $l->ordered_qty, 4), '0');
         $this->assertCount(2, $lines);
-        $seen = $all->map(fn ($l) => $l->product_id.'×'.$l->qty)->implode(', ').' (tea='.$this->tea->id.', other='.$this->other->id.')';
+        $seen = $all->map(fn ($l) => $l->product_id.'×'.$l->ordered_qty)->implode(', ').' (tea='.$this->tea->id.', other='.$this->other->id.')';
         $this->assertSame(0, bccomp('3', $sum((int) $this->tea->id), 4), 'চা: 1 একা + 2 কিটে — আদেশের সারি: '.$seen);
         $this->assertSame(0, bccomp('4', $sum((int) $this->other->id), 4));
         $this->assertSame(0, bccomp('170', (string) $lines[$this->tea->id]->rate, 2), 'কিটে দাম বদলাল');

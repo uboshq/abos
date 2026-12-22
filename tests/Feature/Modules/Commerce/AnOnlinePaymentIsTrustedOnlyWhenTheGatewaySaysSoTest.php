@@ -300,7 +300,7 @@ final class AnOnlinePaymentIsTrustedOnlyWhenTheGatewaySaysSoTest extends TestCas
         // ⭐ settlement-এ ফি আগে থেকে বসানো: মেলা দুই টাকার লেখা ফির যোগফল; বদলানো যায়, ফারাক দেখায়
         $expected = bcadd('8.50', $fee2, 2);
         $this->post(route('commerce.payment.compare'), ['payment_method_id' => $this->method->id, 'report' => "VAL1,{$total}\nVAL2,{$total2}"])
-            ->assertOk()->assertSee('data-expected-fee="'.$expected.'"', false)->assertSee('value="'.$expected.'"', false);
+            ->assertOk()->assertSee('data-expected-fee="'.$expected.'"', false)->assertSee('value="'.rtrim(rtrim($expected, '0'), '.').'"', false); // ⓘ x-ui.field shows a number input without trailing zeros (15.30 → 15.3)
         $entered = bcadd($expected, '0.50', 2);
         // ⓘ ব্যাংক/বিকাশে টাকা গেলে লেনদেন নম্বর লাগে (হিসাবের নিয়ম, অক্টোবর ২০২৬; ফর্মে bank_reference) — আগে পরীক্ষা পাঠাত না (rt22b)
         $this->post(route('commerce.payment.submit'), [

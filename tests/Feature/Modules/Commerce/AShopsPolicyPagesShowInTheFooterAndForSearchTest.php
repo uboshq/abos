@@ -58,7 +58,7 @@ final class AShopsPolicyPagesShowInTheFooterAndForSearchTest extends TestCase
 
         // ⓘ অন্য দোকানে কেবল তার নিজের পাতা
         $html2 = (string) $this->get(route('commerce.storefront.show', $other->public_id))->assertOk()->getContent();
-        preg_match('#data-shop-ld>(.*?)</script>#s', $html2, $m2);
+        preg_match('#data-shop-ld[^>]*>(.*?)</script>#s', $html2, $m2);
         $this->assertSame(['Other Shop Terms'], array_column(json_decode($m2[1], true)['subjectOf'], 'name'));
     }
 }

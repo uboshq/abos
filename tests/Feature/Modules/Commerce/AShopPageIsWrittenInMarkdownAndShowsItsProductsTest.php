@@ -48,10 +48,10 @@ final class AShopPageIsWrittenInMarkdownAndShowsItsProductsTest extends TestCase
         app(SettingsService::class)->set('commerce.enabled', true);
 
         $this->tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();
-        $list = PriceList::query()->create(['code' => 'TWEBCMS', 'name_en' => 'Web', 'is_active' => true]);
+        $list = \App\Modules\Commerce\Support\ShopPriceLists::webOnly(PriceList::query()->create(['code' => 'TWEBCMS', 'name_en' => 'Web', 'is_active' => true]));
         PriceListItem::query()->create(['price_list_id' => $list->id, 'product_id' => $this->tea->id, 'price' => '170', 'valid_from' => now()->subDay()->toDateString()]);
         $this->shop = Storefront::query()->create(['code' => 'WEBCMS', 'name_en' => 'Web Pages', 'branch_id' => $branch->id, 'price_list_id' => $list->id,
-            'status' => StorefrontStatus::LIVE, 'default_locale' => 'en', 'currency' => 'BDT']);
+            'status' => StorefrontStatus::LIVE, 'default_locale' => 'en', 'currency' => 'BDT', 'noindex' => false]); // ⓘ a noindex shop gives no sitemap (404 by design)
         $this->shop->warehouses()->create(['company_id' => $this->company->id, 'warehouse_id' => Warehouse::query()->where('code', 'WH-MMS')->value('id')]);
         StorefrontProduct::query()->create(['storefront_id' => $this->shop->id, 'product_id' => $this->tea->id, 'published' => true]);
         $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
