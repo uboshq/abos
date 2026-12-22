@@ -55,8 +55,8 @@ class PackConversionTest extends TestCase
 
     private function unit(string $code, string $name, ?int $baseId, string $factor, bool $fraction = false): Unit
     {
-        return Unit::query()->create([
-            'code' => $code,
+        // ⓘ ডেমো এখন তৈরি একক নিয়ে আসে (বক্স, পাতা …; ১৬ ডিসেম্বর ২০২৬) — একই কোড থাকলে তাকেই এই সিঁড়িতে বসানো
+        return Unit::query()->updateOrCreate(['code' => $code], [
             'name_en' => $name,
             'name_bn' => $name,
             'base_unit_id' => $baseId,

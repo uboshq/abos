@@ -299,13 +299,14 @@ class MasterDataTest extends TestCase
         $this->lists()->installDefaults();
 
         $this->post(route('master_data.party_type.store'), [
-            'code' => 'SUBDLR',
-            'name_en' => 'Sub-dealer',
-            'name_bn' => 'সাব-ডিলার',
+            // ⓘ তৈরি তালিকায় এখন সাব-ডিস্ট্রিবিউটর আছে (২০ ডিসেম্বর ২০২৬) — নকল-পাহারায় না ঠেকতে তালিকার বাইরের একটা ধরন
+            'code' => 'HAWKER',
+            'name_en' => 'Hawker',
+            'name_bn' => 'ফেরিওয়ালা',
             'applies_to' => PartyType::CUSTOMER,
         ])->assertRedirect();
 
-        $this->assertNotNull(PartyType::query()->where('code', 'SUBDLR')->first());
+        $this->assertNotNull(PartyType::query()->where('code', 'HAWKER')->first());
     }
 
     public function test_only_one_record_can_be_the_default(): void
@@ -372,7 +373,7 @@ class MasterDataTest extends TestCase
     {
         /** @var Unit $gram */
         $gram = $this->lists()->create(Unit::class, [
-            'code' => 'T-G', 'name_en' => 'Gram', 'factor' => 1, 'allows_fraction' => true,
+            'code' => 'T-G', 'name_en' => 'Test Gram', 'factor' => 1, 'allows_fraction' => true,
         ]);
 
         // ⓘ নাম প্রমিত এককের থেকে আলাদা রাখা — নাহলে নতুন নকল-পাহারা
