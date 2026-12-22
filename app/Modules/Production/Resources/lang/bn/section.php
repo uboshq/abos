@@ -25,4 +25,9 @@ return [
     'cost_materials' => 'কাঁচামাল, স্তরে স্তরে',
     'inprocess' => 'প্রক্রিয়ার মাঝে পরিদর্শন',
     'qc_lines' => 'যা মাপা হয়',
+    'open_breakdowns' => 'এখন বিকল',
+    'mp_plans' => 'সার্ভিসের ছক',
+    'log_breakdown' => 'বিকল লিখুন',
+    'new_mp' => 'নতুন সার্ভিসের ছক',
+    'recent_downtime' => 'বন্ধের সময়, গত ৩০ দিন',
 ];

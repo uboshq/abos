@@ -79,6 +79,22 @@ class WorkCenter extends Model
         return bcdiv(bcmul($minutes, (string) ($this->efficiency ?? '100'), 4), '100', 2);
     }
 
+    /**
+     * ⭐ বন্ধের পরে দিনের মিনিট (রক্ষণাবেক্ষণ, ২৩ ডিসেম্বর ২০২৬) — বিকল বা সার্ভিসের ঘড়ির মিনিট দিনের ঘড়ির মিনিটের অংশ হিসেবে কাটা,
+     *   দক্ষতা আর মেশিন সংখ্যা আগের মতোই ([[Maintenance::downMinutes()]])। পুরো দিন বন্ধ = শূন্য।
+     */
+    public function minutesAfterDown(\Carbon\CarbonInterface $day, int $downMinutes): string
+    {
+        $full = $this->minutesOn($day);
+        $clock = max(0, (int) $this->shifts) * (float) ($this->shift_hours ?? 0) * 60;
+        if ($downMinutes <= 0 || $clock <= 0) {
+            return $full;
+        }
+        $left = max(0.0, $clock - $downMinutes) / $clock;
+
+        return bcmul($full, number_format($left, 6, '.', ''), 2);
+    }
+
     public function hourlyRate(): string
     {
         return bcadd((string) $this->labour_rate, (string) $this->machine_rate, 4);

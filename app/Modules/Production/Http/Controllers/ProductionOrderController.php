@@ -228,6 +228,19 @@ class ProductionOrderController extends Controller
             __('production::message.qc_checked_'.$check->result, ['no' => $check->document_no, 'step' => $check->step_name]));
     }
 
+    /** ⭐ নষ্ট লেখা — OEE-র মান ([[ProductionOrders::scrap()]]) */
+    public function scrap(Request $request, ProductionOrder $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'qty' => ['required', 'numeric', 'gt:0', 'max:999999999'],
+            'on' => ['nullable', 'date'],
+        ]);
+
+        $this->orders->scrap($order, (string) $data['qty'], $data['on'] ?? null);
+
+        return $this->back($order, 'scrapped');
+    }
+
     /** বাইরের কারিগরের কাছে পাঠানো (ধাপ ৫) */
     public function jobOut(Request $request, ProductionOrder $order): RedirectResponse
     {

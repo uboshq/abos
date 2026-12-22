@@ -55,6 +55,8 @@ return [
             ['label' => 'production::menu.mrp', 'icon' => 'swap', 'route' => 'production.mrp.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.capacity', 'icon' => 'calendar', 'route' => 'production.capacity.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.schedule', 'icon' => 'list', 'route' => 'production.capacity.schedule', 'permission' => 'production.view'],
+            ['label' => 'production::menu.maintenance', 'icon' => 'settings', 'route' => 'production.maintenance.index', 'permission' => 'production.view'],
+            ['label' => 'production::menu.oee', 'icon' => 'reports', 'route' => 'production.maintenance.oee', 'permission' => 'production.view'],
             ['label' => 'production::menu.qc', 'icon' => 'check', 'route' => 'production.qc.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.job_work', 'icon' => 'send', 'route' => 'production.jobwork.index', 'permission' => 'production.view'],
         ],

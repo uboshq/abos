@@ -16,4 +16,6 @@ return [
     'cost_rollup' => 'Cost rollup',
     'cost_whatif' => 'Price change: what if',
     'qc_specs' => 'Inspection specs',
+    'maintenance' => 'Maintenance',
+    'oee' => 'OEE',
 ];

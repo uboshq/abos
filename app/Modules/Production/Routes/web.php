@@ -54,6 +54,17 @@ Route::middleware('auth')->prefix('production')->group(function () {
         Route::post('/{spec}/toggle', [\App\Modules\Production\Http\Controllers\QcSpecController::class, 'toggle'])->whereNumber('spec')->middleware(['can:production.bom.manage', 'throttle:30,1,production-qcspec'])->name('toggle');
     });
 
+    // ⭐ রক্ষণাবেক্ষণ আর OEE — দেখা `production.view`; বিকল/সারানো মেঝের চাবিতে, ছক আর সার্ভিস কাজের জায়গার চাবিতে
+    Route::prefix('maintenance')->name('maintenance.')->group(function () {
+        Route::get('/', [\App\Modules\Production\Http\Controllers\MaintenanceController::class, 'index'])->middleware('can:production.view')->name('index');
+        Route::get('/oee', [\App\Modules\Production\Http\Controllers\MaintenanceController::class, 'oee'])->middleware(['can:production.view', 'throttle:60,1,production-oee'])->name('oee');
+        Route::post('/plans', [\App\Modules\Production\Http\Controllers\MaintenanceController::class, 'storePlan'])->middleware(['can:production.bom.manage', 'throttle:30,1,production-mp'])->name('plan_store');
+        Route::post('/plans/{plan}/toggle', [\App\Modules\Production\Http\Controllers\MaintenanceController::class, 'togglePlan'])->whereNumber('plan')->middleware(['can:production.bom.manage', 'throttle:30,1,production-mp'])->name('plan_toggle');
+        Route::post('/plans/{plan}/service', [\App\Modules\Production\Http\Controllers\MaintenanceController::class, 'service'])->whereNumber('plan')->middleware(['can:production.bom.manage', 'throttle:30,1,production-mp'])->name('service');
+        Route::post('/breakdown', [\App\Modules\Production\Http\Controllers\MaintenanceController::class, 'breakdown'])->middleware(['can:production.order.manage', 'throttle:30,1,production-down'])->name('breakdown');
+        Route::post('/downtime/{downtime}/repaired', [\App\Modules\Production\Http\Controllers\MaintenanceController::class, 'repaired'])->whereNumber('downtime')->middleware(['can:production.order.manage', 'throttle:30,1,production-down'])->name('repaired');
+    });
+
     // ⭐ কাজের জায়গা (ধাপ ৪) — দেখা `production.view`, সাজানো BOM-এর চাবিতে (ধাপ আর হার একই লোক বসান)
     Route::prefix('work-centers')->name('workcenter.')->group(function () {
         Route::get('/', [WorkCenterController::class, 'index'])->middleware('can:production.view')->name('index');
@@ -96,6 +107,7 @@ Route::middleware('auth')->prefix('production')->group(function () {
             Route::post('/{order}/issue', [ProductionOrderController::class, 'issue'])->whereNumber('order')->name('issue');
             Route::post('/{order}/time', [ProductionOrderController::class, 'time'])->whereNumber('order')->name('time');
             Route::post('/{order}/check', [ProductionOrderController::class, 'check'])->whereNumber('order')->name('check');
+            Route::post('/{order}/scrap', [ProductionOrderController::class, 'scrap'])->whereNumber('order')->name('scrap');
             Route::post('/{order}/job-out', [ProductionOrderController::class, 'jobOut'])->whereNumber('order')->name('jobout');
             Route::post('/{order}/job/{job}/back', [ProductionOrderController::class, 'jobBack'])->whereNumber(['order', 'job'])->name('jobback');
             Route::post('/{order}/receive', [ProductionOrderController::class, 'receive'])->whereNumber('order')->name('receive');

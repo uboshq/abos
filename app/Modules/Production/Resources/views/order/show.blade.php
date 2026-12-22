@@ -260,6 +260,17 @@
                     <x-ui.button type="submit" tone="primary" icon="arrow_down">{{ __('production::action.receive') }}</x-ui.button>
                 </div>
             </form>
+
+            {{-- ⭐ নষ্ট লেখা — মজুদে কিছু ঢোকে না; OEE-র মান এখান থেকে ([[ProductionOrders::scrap()]]) --}}
+            <form method="POST" action="{{ route('production.order.scrap', $order) }}" class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end" data-scrap-form>
+                @csrf
+                <x-ui.field name="qty" id="scrap-qty" type="number" numeric step="0.0001" min="0.0001" :label="__('production::field.scrap_qty')"
+                            :hint="__('production::field.scrap_qty_hint', ['n' => $qty($order->scrap_qty)])" required />
+                <x-ui.field name="on" id="scrap-on" type="date" :label="__('production::field.moved_on')" :value="now()->toDateString()" />
+                <div>
+                    <x-ui.button type="submit" tone="secondary" icon="x">{{ __('production::action.record_scrap') }}</x-ui.button>
+                </div>
+            </form>
         </section>
     @endif
 

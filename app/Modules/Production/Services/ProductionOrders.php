@@ -433,6 +433,28 @@ final class ProductionOrders
             : [[$qty, $unitCost]];
     }
 
+    /**
+     * ⭐ নষ্ট লেখা (OEE-র মান, ২৩ ডিসেম্বর ২০২৬) — চলতি আদেশে কতগুলো একক নষ্ট হলো। মজুদে কিছু ঢোকে না, খাতায় কিছু নড়ে না:
+     *   নষ্টের খরচ চলতি কাজেই থাকে, আর বন্ধের সময় পার্থক্যে যায় (স্বাভাবিকের বেশি নষ্ট = দেখা যায় এমন ক্ষতি)।
+     */
+    public function scrap(ProductionOrder $order, string $qty, ?string $on = null): ProductionOrder
+    {
+        $this->assertStatus($order, [ProductionOrder::IN_PROGRESS]);
+        if (! is_numeric($qty) || bccomp($qty, '0', 4) <= 0) {
+            throw ValidationException::withMessages(['qty' => __('production::message.qty_positive')]);
+        }
+
+        return DB::transaction(function () use ($order, $qty, $on): ProductionOrder {
+            $order = $this->locked($order);
+            $this->assertStatus($order, [ProductionOrder::IN_PROGRESS]);
+            ProductionOrderMove::query()->create(['order_id' => $order->id, 'product_id' => $order->product_id, 'kind' => ProductionOrderMove::SCRAP,
+                'qty' => $qty, 'cost' => '0', 'moved_on' => Carbon::parse($on ?? now())->toDateString(), 'created_by' => auth()->id()]);
+            $order->forceFill(['scrap_qty' => bcadd((string) $order->scrap_qty, $qty, 4)])->save();
+
+            return $order;
+        });
+    }
+
     /** বন্ধ — চলতি কাজে যা থাকে তা উৎপাদন খরচের পার্থক্যে; এর পর আর কিছু নড়ে না। */
     public function close(ProductionOrder $order): ProductionOrder
     {
