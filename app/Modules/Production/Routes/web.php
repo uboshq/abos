@@ -54,6 +54,7 @@ Route::middleware('auth')->prefix('production')->group(function () {
     // ⭐ ধারণক্ষমতার ক্যালেন্ডার (দ্বিতীয় ভাগ, কাজ ৩) — দেখা আর "কবে শেষ" `production.view`; বন্ধের দিন কাজের জায়গার চাবিতে
     Route::prefix('capacity')->name('capacity.')->group(function () {
         Route::get('/', [CapacityController::class, 'index'])->middleware('can:production.view')->name('index');
+        Route::get('/schedule', [CapacityController::class, 'schedule'])->middleware('can:production.view')->name('schedule');
         Route::get('/estimate', [CapacityController::class, 'estimate'])->middleware(['can:production.view', 'throttle:120,1,production-cap-est'])->name('estimate');
         Route::post('/closed', [CapacityController::class, 'close'])->middleware(['can:production.bom.manage', 'throttle:30,1,production-cap'])->name('close');
         Route::delete('/closed/{closure}', [CapacityController::class, 'reopen'])->whereNumber('closure')->middleware(['can:production.bom.manage', 'throttle:30,1,production-cap'])->name('reopen');

@@ -49,7 +49,7 @@ final class CapacityPlan
     /**
      * ⭐ পুরো ছবি — আজ থেকে সব খোলা আদেশ বসানো; ফেরত: প্রতিটা আদেশের শেষের দিন আর জায়গা-দিনের ভরাট।
      *
-     * @return array{orders: array<int, array{order: ProductionOrder, start: string, finish: string|null}>}
+     * @return array{orders: array<int, array{order: ProductionOrder, start: string, finish: string|null, steps: list<array{center: int, code: string, from: string|null, to: string|null, minutes: string}>}>}
      */
     public function build(?CarbonImmutable $today = null): array
     {
@@ -82,8 +82,10 @@ final class CapacityPlan
         $result = [];
         foreach ($orders as $order) {
             $start = $this->startOf($order->planned_on);
-            $result[(int) $order->id] = ['order' => $order, 'start' => $start->toDateString(),
-                'finish' => $this->place($this->remainingSteps($order), $start, (string) $order->document_no)];
+            $spans = [];
+            $finish = $this->place($this->remainingSteps($order), $start, (string) $order->document_no, $spans);
+            // ⓘ সময়সূচির (Gantt) দণ্ড — প্রতিটা ধাপ কোন জায়গায় কোন দিন থেকে কোন দিন
+            $result[(int) $order->id] = ['order' => $order, 'start' => $start->toDateString(), 'finish' => $finish, 'steps' => $spans];
         }
 
         return ['orders' => $result];
@@ -231,14 +233,16 @@ final class CapacityPlan
 
     /**
      * @param  list<array{center: int, minutes: string}>  $steps
+     * @param  list<array{center: int, code: string, from: string|null, to: string|null, minutes: string}>  $spans
      * @return string|null শেষের দিন; ধাপ না থাকলে শুরুর দিনই
      */
-    private function place(array $steps, CarbonImmutable $start, string $no): ?string
+    private function place(array $steps, CarbonImmutable $start, string $no, array &$spans = []): ?string
     {
         $cursor = $start;
         $finish = $start->toDateString();
         foreach ($steps as $step) {
-            $end = $this->placeStep($step['center'], $step['minutes'], $cursor, $no)[1];
+            [$first, $end] = $this->placeStep($step['center'], $step['minutes'], $cursor, $no);
+            $spans[] = ['center' => $step['center'], 'code' => (string) $this->centers[$step['center']]->code, 'from' => $first, 'to' => $end, 'minutes' => $step['minutes']];
             if ($end === null) {
                 return null;
             }

@@ -57,6 +57,39 @@ class CapacityController extends Controller
         ]);
     }
 
+    /**
+     * ⭐ সময়সূচি (Gantt) — প্রতিটা খোলা আদেশ এক সারি, ধাপগুলো কাজের জায়গার রঙে দিনের ঘরে (দুই বা চার সপ্তাহ); দণ্ড আসে
+     *   ধারণক্ষমতার একই সামনে-ভরাট থেকে ([[CapacityPlan::build()]]), তাই ক্যালেন্ডার আর সময়সূচি কখনো আলাদা কথা বলে না
+     *   (SAP-এর planning board, D365-এর Gantt, Odoo-র planning view)।
+     * ⛔ সারি কেবল দর্শকের শাখার দেয়ালের ভিতরের আদেশ; ভরাটে সব শাখা ধরা।
+     */
+    public function schedule(Request $request): View
+    {
+        $weeks = in_array((int) $request->query('weeks'), [2, 4], true) ? (int) $request->query('weeks') : 2;
+        $from = $this->from($request->query('from'), 'week');
+        $days = [];
+        for ($i = 0; $i < $weeks * 7; $i++) {
+            $days[] = $from->addDays($i);
+        }
+
+        $built = $this->plan->build();
+        $visible = \App\Modules\Production\Models\ProductionOrder::query()->whereKey(array_keys($built['orders']))->pluck('id')->flip();
+        $rows = array_values(array_filter($built['orders'], fn (array $r) => $visible->has((int) $r['order']->id)));
+        usort($rows, fn (array $a, array $b) => [$a['start'], (int) $a['order']->id] <=> [$b['start'], (int) $b['order']->id]);
+        $codes = collect($rows)->flatMap(fn (array $r) => array_column($r['steps'], 'code'))->unique()->values()->all();
+
+        return view('production::capacity.schedule', [
+            'menu' => $this->menu->forUser($request->user()),
+            'weeks' => $weeks,
+            'from' => $from,
+            'days' => $days,
+            'prev' => $from->subDays($weeks * 7),
+            'next' => $from->addDays($weeks * 7),
+            'rows' => $rows,
+            'codes' => $codes,
+        ]);
+    }
+
     /** ⭐ নতুন আদেশ কবে শেষ হতে পারে — আদেশের ফর্ম জিজ্ঞেস করে (কিছু লেখে না) */
     public function estimate(Request $request): JsonResponse
     {

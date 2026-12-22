@@ -101,4 +101,6 @@ return [
     'eco_cancelled' => ':no cancelled.',
     'eco_waiting_locked' => 'This version is waiting for a signature — what the signer sees is what goes live, so it cannot be edited now.',
     'bom_not_effective' => 'This version is not in effect on :day — the version for that day is :version.',
+    'gantt_lead' => 'One row per open order — its steps in their work centre’s colour on the days they run; the same plan as the capacity calendar.',
+    'gantt_none' => 'No open orders in this period.',
 ];

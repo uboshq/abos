@@ -155,4 +155,6 @@ return [
     'eco_status_applied' => 'চালু হয়েছে',
     'eco_status_rejected' => 'ফেরানো',
     'eco_status_cancelled' => 'বাতিল',
+    'gantt_weeks' => ':n সপ্তাহ',
+    'gantt_legend' => 'রঙ',
 ];

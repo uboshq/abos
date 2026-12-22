@@ -12,4 +12,5 @@ return [
     'qc' => 'Inspection',
     'job_work' => 'Job work',
     'capacity' => 'Capacity calendar',
+    'schedule' => 'Schedule (Gantt)',
 ];

@@ -155,4 +155,6 @@ return [
     'eco_status_applied' => 'Applied',
     'eco_status_rejected' => 'Sent back',
     'eco_status_cancelled' => 'Cancelled',
+    'gantt_weeks' => ':n weeks',
+    'gantt_legend' => 'Colours',
 ];

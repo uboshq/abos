@@ -125,6 +125,27 @@ final class TheCapacityCalendarSaysWhenAnOrderCanFinishTest extends TestCase
         $this->get(route('production.order.show', $later))->assertOk()->assertSee('data-order-finish', false)->assertSee(DateFormat::format($wed->toDateString()));
     }
 
+    public function test_the_schedule_draws_each_step_on_the_days_it_runs(): void
+    {
+        $mixer = $this->center('CAP-GMIX');
+        $oven = $this->center('CAP-GOVN');
+        $bom = $this->bom('CAP-G', $mixer);
+        BomStep::query()->create(['bom_id' => $bom->id, 'work_center_id' => $oven->id, 'name' => 'Bake', 'minutes' => '30', 'setup_minutes' => '0', 'sort' => 2]);
+        $order = $this->order($bom, '12', $this->mon); // মিক্সার ৭২০ (সোম-মঙ্গল), ওভেন ৩৬০ (মঙ্গল)
+        [$tue, $wed] = [$this->mon->addDay(), $this->mon->addDays(2)];
+
+        $steps = app(CapacityPlan::class)->build()['orders'][$order->id]['steps'];
+        $this->assertSame([['CAP-GMIX', $this->mon->toDateString(), $tue->toDateString()], ['CAP-GOVN', $tue->toDateString(), $tue->toDateString()]],
+            array_map(fn (array $s) => [$s['code'], $s['from'], $s['to']], $steps), '⛔ ধাপের দণ্ড ভুল দিনে');
+
+        $page = $this->get(route('production.capacity.schedule', ['from' => $this->mon->toDateString()]))->assertOk();
+        $page->assertSee('data-gantt-row="'.$order->document_no.'"', false)
+            ->assertSee('data-gantt-cell="'.$this->mon->toDateString().'" data-gantt-step="CAP-GMIX"', false)
+            ->assertSee('data-gantt-cell="'.$tue->toDateString().'" data-gantt-step="CAP-GOVN"', false)
+            ->assertDontSee('data-gantt-cell="'.$wed->toDateString().'"', false);
+        $this->get(route('production.capacity.schedule', ['weeks' => 4]))->assertOk()->assertSee('data-gantt', false);
+    }
+
     public function test_closed_days_weekly_off_and_one_machines_closure_push_the_finish(): void
     {
         $mixer = $this->center('CAP-MIX2');
