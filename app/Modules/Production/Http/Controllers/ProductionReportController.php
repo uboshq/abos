@@ -24,6 +24,7 @@ class ProductionReportController extends Controller
         'work-center-hours' => ProductionReports::WORK_CENTER_HOURS,
         'lead-time' => ProductionReports::LEAD_TIME,
         'goods-out' => ProductionReports::GOODS_OUT,
+        'wip-month-end' => ProductionReports::WIP_MONTH_END,
     ];
 
     public function __construct(

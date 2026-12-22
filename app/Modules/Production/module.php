@@ -77,6 +77,8 @@ return [
                 'route_params' => ['slug' => 'lead-time'], 'permission' => 'production.report'],
             ['center_only' => true, 'label' => 'production::report.goods_out', 'icon' => 'send', 'route' => 'production.report.show',
                 'route_params' => ['slug' => 'goods-out'], 'permission' => 'production.report'],
+            ['center_only' => true, 'label' => 'production::report.wip_month_end', 'icon' => 'wallet', 'route' => 'production.report.show',
+                'route_params' => ['slug' => 'wip-month-end'], 'permission' => 'production.report'],
         ],
     ],
 

@@ -23,4 +23,9 @@ return [
     'released_on' => 'ছাড়া',
     'closed_on' => 'বন্ধ',
     'days' => 'দিন',
+    'wip_month_end' => 'মাসশেষের চলতি কাজ (WIP)',
+    'wip_material_in' => 'দেওয়া কাঁচামাল (ফেরত বাদে)',
+    'wip_conversion' => 'শ্রম, মেশিন আর বাইরের কাজ',
+    'wip_received' => 'গ্রহণ করা মাল',
+    'wip_balance' => 'চলতি কাজে বাকি',
 ];

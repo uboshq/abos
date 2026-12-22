@@ -32,6 +32,8 @@ final class ProductionReports
 
     public const GOODS_OUT = 'production.goods_out';
 
+    public const WIP_MONTH_END = 'production.wip_month_end';
+
     public static function registerAll(ReportEngine $engine): void
     {
         $engine->register(self::variance());
@@ -39,6 +41,7 @@ final class ProductionReports
         $engine->register(self::workCenterHours());
         $engine->register(self::leadTime());
         $engine->register(self::goodsOut());
+        $engine->register(self::wipMonthEnd());
     }
 
     /** বন্ধ আদেশ — আদর্শে কত ঢুকল আর পার্থক্য তিন ঘরে কত গেল (বন্ধের দিনে) */
@@ -215,6 +218,86 @@ final class ProductionReports
                 ['key' => 'sent_on', 'label' => 'production::field.sent_on', 'type' => ReportColumn::DATE],
                 ['key' => 'sent_note', 'label' => 'production::field.sent_note'],
                 ['key' => 'days', 'label' => 'production::report.days', 'type' => ReportColumn::QUANTITY, 'total' => false],
+            ],
+        );
+    }
+
+    /**
+     * ⭐ মাসশেষের চলতি কাজ (WIP) — প্রোডাকশন স্যুট দ্বিতীয় ভাগ, ২৩ ডিসেম্বর ২০২৬ (SAP-এর WIP calculation KKAX / D365-এর
+     *   "WIP at period end"): বাছা দিনের শেষে যে আদেশ তখনো বন্ধ হয়নি, তাতে কত টাকা আটকে — সেদিন পর্যন্ত দেওয়া কাঁচামাল (− ফেরত)
+     *   + লেখা শ্রম-মেশিন + বাইরের কারিগরের বিল − তৈরি মাল আর সহ-পণ্যের গ্রহণ।
+     * ⓘ খাতার চলতি কাজের হিসাবও ঠিক এই চলাচলগুলোতেই নড়ে ([[ProductionOrders::post()]]), তাই রিপোর্টের মোট = সেদিন খাতায় এই
+     *   আদেশগুলোর চলতি কাজ — মাস বন্ধের মিলানো ([[TheMonthEndWipReportMatchesTheBooksTest]])। পরে বন্ধ হওয়া আদেশ সেদিন খোলা ধরা হয়।
+     * ⓘ রিপোর্টের দুই চাবি — রিপোর্ট আর দেখা: প্রতিটা অঙ্ক আদেশের পাতা খোলে, যা `production.view` চায়।
+     */
+    public static function wipMonthEnd(): ReportDefinition
+    {
+        $drill = ['route' => 'production.order.show', 'params' => ['order' => 'order_id']];
+
+        return new ReportDefinition(
+            key: self::WIP_MONTH_END,
+            permission: ['production.report', 'production.view'],
+            title: 'production::report.wip_month_end',
+            filters: ['date_range', 'branch'],
+            asOfDate: true,
+            query: function (array $f): Builder {
+                $company = (int) $f['company_id'];
+                $to = (string) $f['to'];
+
+                $moves = DB::table('prd_order_moves as mv')
+                    ->join('prd_orders as mo', 'mo.id', '=', 'mv.order_id')
+                    ->where('mo.company_id', $company)
+                    ->where('mv.moved_on', '<=', $to)
+                    ->groupBy('mv.order_id')
+                    ->select('mv.order_id')
+                    ->selectRaw("SUM(CASE WHEN mv.kind = '".ProductionOrderMove::ISSUE."' THEN mv.cost WHEN mv.kind = '".ProductionOrderMove::RETURN."' THEN -mv.cost ELSE 0 END) as material_in")
+                    ->selectRaw("SUM(CASE WHEN mv.kind IN ('".ProductionOrderMove::OUTPUT."', '".ProductionOrderMove::BY_PRODUCT."') THEN mv.cost ELSE 0 END) as received");
+                $times = DB::table('prd_order_times as t')
+                    ->join('prd_orders as tor', 'tor.id', '=', 't.order_id')
+                    ->where('tor.company_id', $company)
+                    ->where('t.logged_on', '<=', $to)
+                    ->groupBy('t.order_id')
+                    ->select('t.order_id')
+                    ->selectRaw('SUM(t.labour_cost + t.machine_cost) as conversion');
+                $jobs = DB::table('prd_job_works as j')
+                    ->join('prd_orders as jo', 'jo.id', '=', 'j.order_id')
+                    ->where('jo.company_id', $company)
+                    ->where('j.status', ProductionJobWork::RETURNED)
+                    ->where('j.returned_on', '<=', $to)
+                    ->groupBy('j.order_id')
+                    ->select('j.order_id')
+                    ->selectRaw('SUM(j.charge) as job_charge');
+
+                $in = 'COALESCE(mv.material_in, 0)';
+                $conv = 'COALESCE(tm.conversion, 0) + COALESCE(jw.job_charge, 0)';
+                $out = 'COALESCE(mv.received, 0)';
+
+                return DB::table('prd_orders as o')
+                    ->join('inv_products as p', 'p.id', '=', 'o.product_id')
+                    ->leftJoinSub($moves, 'mv', 'mv.order_id', '=', 'o.id')
+                    ->leftJoinSub($times, 'tm', 'tm.order_id', '=', 'o.id')
+                    ->leftJoinSub($jobs, 'jw', 'jw.order_id', '=', 'o.id')
+                    ->where('o.company_id', $company)
+                    ->whereIn('o.status', [ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS, ProductionOrder::DONE, ProductionOrder::CLOSED])
+                    ->where(fn (Builder $q) => $q->whereNull('o.closed_at')->orWhere(DB::raw('DATE(o.closed_at)'), '>', $to))
+                    ->where(fn (Builder $q) => $q->whereNotNull('mv.order_id')->orWhereNotNull('tm.order_id')->orWhereNotNull('jw.order_id'))
+                    ->tap(ReportEngine::branchWall($f, 'o.branch_id'))
+                    ->orderBy('o.document_no')
+                    ->select(['o.id as order_id', 'o.document_no', self::productName(), 'o.planned_qty', 'o.made_qty'])
+                    ->selectRaw("{$in} as material_in")
+                    ->selectRaw("{$conv} as conversion")
+                    ->selectRaw("{$out} as received")
+                    ->selectRaw("{$in} + {$conv} - {$out} as wip");
+            },
+            columns: [
+                ['key' => 'document_no', 'label' => 'production::field.document_no', 'drill' => $drill],
+                ['key' => 'product_name', 'label' => 'production::field.product'],
+                ['key' => 'planned_qty', 'label' => 'production::field.planned_qty', 'type' => ReportColumn::QUANTITY, 'total' => false],
+                ['key' => 'made_qty', 'label' => 'production::field.made_qty', 'type' => ReportColumn::QUANTITY, 'total' => false],
+                ['key' => 'material_in', 'label' => 'production::report.wip_material_in', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => $drill],
+                ['key' => 'conversion', 'label' => 'production::report.wip_conversion', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => $drill],
+                ['key' => 'received', 'label' => 'production::report.wip_received', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => $drill],
+                ['key' => 'wip', 'label' => 'production::report.wip_balance', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => $drill],
             ],
         );
     }

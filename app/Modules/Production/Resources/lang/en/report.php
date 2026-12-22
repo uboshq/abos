@@ -23,4 +23,9 @@ return [
     'released_on' => 'Released',
     'closed_on' => 'Closed',
     'days' => 'Days',
+    'wip_month_end' => 'Work in progress at month end',
+    'wip_material_in' => 'Materials in (less returns)',
+    'wip_conversion' => 'Labour, machine and job work',
+    'wip_received' => 'Goods received',
+    'wip_balance' => 'Still in WIP',
 ];
