@@ -98,20 +98,27 @@ return [
          * ⭐ HR-এর চারটা রিপোর্ট (ঘাটতির তালিকা #১৬; a6, ২১ অক্টোবর ২০২৬) — প্রতিটা তার পর্দার চাবিতে।
          * ⚠️ স্লাগ [[HrReportController::SLUGS]]-এর হুবহু; চাবিও সেখানকার — নইলে সারি দেখা যায় আর চাপলে ৪০৩/৪০৪।
          */
+        // ⓘ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): রোজের হাজিরার সারাংশ আর চূড়ান্ত পাওনার তালিকা মেনুতে; বাকি ছয়টা
+        //   `center_only` — রিপোর্ট সেন্টারে আগের মতো, ঠিকানাও একই; এক "রিপোর্ট" সারি সেন্টারে নেয়
         'reports' => [
             ['label' => 'hr::menu.report_attendance', 'icon' => 'calendar', 'route' => 'hr.report.show',
                 'route_params' => ['slug' => 'attendance'], 'permission' => 'hr.attendance.view'],
             ['label' => 'hr::menu.report_payroll', 'icon' => 'cash', 'route' => 'hr.report.show',
-                'route_params' => ['slug' => 'payroll'], 'permission' => 'hr.payroll.view'],
+                'route_params' => ['slug' => 'payroll'], 'permission' => 'hr.payroll.view',
+                'center_only' => true],
             ['label' => 'hr::menu.report_headcount', 'icon' => 'people', 'route' => 'hr.report.show',
-                'route_params' => ['slug' => 'headcount'], 'permission' => 'hr.employee.view'],
+                'route_params' => ['slug' => 'headcount'], 'permission' => 'hr.employee.view',
+                'center_only' => true],
             ['label' => 'hr::menu.report_leave_balance', 'icon' => 'clock', 'route' => 'hr.report.show',
-                'route_params' => ['slug' => 'leave-balance'], 'permission' => 'hr.leave.view'],
+                'route_params' => ['slug' => 'leave-balance'], 'permission' => 'hr.leave.view',
+                'center_only' => true],
             // ⭐ ভবিষ্য তহবিলের খাতা — পুরোটাই টাকা, বেতনের চাবিতে (a6, ২১ অক্টোবর ২০২৬)
             ['label' => 'hr::menu.report_provident_fund', 'icon' => 'wallet', 'route' => 'hr.report.show',
-                'route_params' => ['slug' => 'provident-fund'], 'permission' => 'hr.salary.view'],
+                'route_params' => ['slug' => 'provident-fund'], 'permission' => 'hr.salary.view',
+                'center_only' => true],
             // ⭐ গ্র্যাচুইটির দায় — বেতনের চাবিতে (fe, ২১ অক্টোবর ২০২৬, দফা ৮)
-            ['label' => 'hr::menu.report_gratuity', 'icon' => 'wallet', 'route' => 'hr.gratuity.report', 'permission' => 'hr.salary.view'],
+            ['label' => 'hr::menu.report_gratuity', 'icon' => 'wallet', 'route' => 'hr.gratuity.report', 'permission' => 'hr.salary.view',
+                'center_only' => true],
             // ⭐ চূড়ান্ত পাওনা — চাকরি ছাড়া কর্মীর এক কাগজ, মালিকের অনুমোদনে (মালিক, ২১ অক্টোবর ২০২৬; [[FinalSettlements]])
             ['label' => 'hr::menu.final_settlements', 'icon' => 'wallet', 'route' => 'hr.final_settlement.index', 'permission' => 'hr.salary.view'],
             /*
@@ -119,7 +126,9 @@ return [
              * ⛔ সারিটা কোম্পানির সুইচে (`hr.wppf.enabled`, ডিফল্টে বন্ধ) — বন্ধে সারিও নেই, দরজাও ৪০৪ ([[WppfController]])।
              */
             ['label' => 'hr::menu.wppf', 'icon' => 'cash', 'route' => 'hr.wppf.show', 'permission' => 'hr.wppf.view',
-                'setting' => 'hr.wppf.enabled'],
+                'setting' => 'hr.wppf.enabled',
+                'center_only' => true],
+            ['label' => 'hr::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'permission' => 'hr.employee.view'],
         ],
     ],
 

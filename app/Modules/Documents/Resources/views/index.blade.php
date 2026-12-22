@@ -132,6 +132,27 @@
         ];
     }
 
+    /*
+     * ⭐ দেখা — সেন্টার, আমার, শেয়ার করা, সাম্প্রতিক, প্রিয়, আর্কাইভ, রিসাইকেল বিন: একই তালিকা, ভিন্ন ভাগ (মেনু ছাঁটাই, নিয়ম ক —
+     *   মালিক, ২২ ডিসেম্বর ২০২৬)। ছয়টা মেনু-সারি এখানে উঠে এল; প্রতিটা নিজের পুরনো ঠিকানাতেই খোলে, চাবি মেনুর মতোই `documents.view`।
+     */
+    $viewTabs = [];
+
+    if (in_array($view, [DocumentFinder::CENTER, DocumentFinder::MINE, DocumentFinder::SHARED, DocumentFinder::RECENT,
+        DocumentFinder::FAVOURITE, DocumentFinder::ARCHIVE, DocumentFinder::BIN], true) && auth()->user()?->can('documents.view')) {
+        foreach ([
+            DocumentFinder::CENTER => ['documents.index', 'documents::menu.center'],
+            DocumentFinder::MINE => ['documents.mine', 'documents::menu.mine'],
+            DocumentFinder::SHARED => ['documents.shared', 'documents::menu.shared'],
+            DocumentFinder::RECENT => ['documents.recent', 'documents::menu.recent'],
+            DocumentFinder::FAVOURITE => ['documents.favourite', 'documents::menu.favourite'],
+            DocumentFinder::ARCHIVE => ['documents.archived', 'documents::menu.archive'],
+            DocumentFinder::BIN => ['documents.bin', 'documents::menu.recycle'],
+        ] as $key => [$route, $label]) {
+            $viewTabs[] = ['key' => 'view-'.$key, 'label' => __($label), 'url' => route($route), 'active' => $view === $key];
+        }
+    }
+
     /* ⓘ ফোল্ডারের ট্যাব — কেবল সেন্টারে; "সব" প্রথমে, তারপর মালিকের ক্রমে */
     $tabs = [];
 
@@ -187,6 +208,7 @@
         </div>
     @endif
 
+    <x-ui.list-tabs :tabs="$viewTabs" :label="__('documents::field.view_as')" data-document-views />
     <x-ui.list-tabs :tabs="$tabs" :label="__('documents::field.folder')" />
 
     <x-ui.filter-layout :filters="$facetPanel" form="list-form">

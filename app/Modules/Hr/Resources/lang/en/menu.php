@@ -28,4 +28,5 @@ return [
     'wppf' => 'Workers\' profit participation fund (WPPF)',
     // ⭐ final settlement of a leaver — one paper, the owner approves (owner, 21 Oct 2026)
     'final_settlements' => 'Final settlements',
+    'all_reports' => 'Reports',
 ];

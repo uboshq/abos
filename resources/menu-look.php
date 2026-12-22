@@ -362,6 +362,7 @@ return [
             'credit_control::lists.by_salesperson_title' => ['reports', 'id-card'],
             'credit_control::lists.trend_title' => ['reports', 'chart-line'],
             'credit_control::loss.title' => ['reports', 'trash-2'],
+            'credit_control::menu.all_reports' => ['reports', 'chart-column'],
         ],
         'customer' => [
             // ⭐ মালিক, ১৬ ডিসেম্বর ২০২৬: ড্যাশবোর্ড সরাসরি · ডিলার (তালিকা, বাঁধন, ফিল্ড ফোর্স) · ব্যক্তি গ্রাহক সরাসরি · ব্যবসায়িক গ্রাহক
@@ -494,6 +495,7 @@ return [
             'hr::menu.report_gratuity' => ['reports', 'award'],
             'hr::menu.final_settlements' => ['reports', 'handshake'],
             'hr::menu.wppf' => ['reports', 'hand-coins'],
+            'hr::menu.all_reports' => ['reports', 'chart-column'],
         ],
         'inventory' => [
             // ⭐ মেনুর ক্রম আন্তর্জাতিক ধারায় (মালিক, ২৭ নভেম্বর ২০২৬; মালিকের-ফাইল/মেনুর-ক্রম-পরিকল্পনা-২৭-নভেম্বর.html): শুরু → মূল তালিকা →
@@ -601,6 +603,7 @@ return [
             'notification::menu.groups' => ['setup_watch', 'users-round'],
             'notification::menu.schedules' => ['setup_watch', 'calendar-clock'],
             'notification::menu.quiet' => ['setup_watch', 'moon'],
+            'notification::menu.all_reports' => ['reports', 'chart-column'],
             'notification::report.menu.suppression' => ['reports', 'volume-x'],
             'notification::menu.escalations' => ['setup_watch', 'circle-arrow-up'],
             'notification::report.menu.escalation' => ['reports', 'bell-ring'],
@@ -757,6 +760,7 @@ return [
             'promotion::points.title' => ['direct', 'award'],
             'promotion::points.liability.title' => ['reports', 'hand-coins'],
             'promotion::calendar.title' => ['direct', 'calendar-days'],
+            'promotion::menu.all_reports' => ['reports', 'chart-column'],
             'promotion::report.title_register' => ['reports', 'book-open'],
             'promotion::report.title_active' => ['reports', 'circle-play'],
             'promotion::report.title_expired' => ['reports', 'calendar-x'],
@@ -1161,6 +1165,9 @@ return [
             'sales::menu.undelivered' => ['control', 'triangle-alert'],
             'sales::menu.lot_trace' => ['control', 'search'],
             'sales::menu.all_reports' => ['reports', 'chart-column'],
+            // ⓘ অতিথির "রিপোর্ট" সারি — বিক্রয়ের নিজেরটা থাকলে বসে না ([[MenuBuilder::hasReportCenterRow()]]); না থাকলে এই রঙে
+            'credit_control::menu.all_reports' => ['reports', 'files'],
+            'promotion::menu.all_reports' => ['reports', 'notebook-tabs'],
             'sales::register.title' => ['reports', 'library'],
             'sales::deposit.register_title' => ['reports', 'banknote'],
             'sales::due.title' => ['reports', 'calendar-clock'],
