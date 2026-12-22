@@ -28,4 +28,6 @@ return [
     'wip_conversion' => 'শ্রম, মেশিন আর বাইরের কাজ',
     'wip_received' => 'গ্রহণ করা মাল',
     'wip_balance' => 'চলতি কাজে বাকি',
+    'work_center_log' => 'কাজের জায়গার সময়ের খাতা',
+    'logged_on' => 'দিন',
 ];

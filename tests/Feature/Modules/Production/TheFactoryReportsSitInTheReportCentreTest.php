@@ -72,6 +72,9 @@ final class TheFactoryReportsSitInTheReportCentreTest extends TestCase
         $this->get(route('production.report.show', ['slug' => 'work-center-hours', ...$range]))->assertOk()->assertSee('OVEN-R');
         $this->get(route('production.report.show', ['slug' => 'lead-time', ...$range]))->assertOk()->assertSee($closed->document_no);
         $this->get(route('production.report.show', ['slug' => 'goods-out', ...$range]))->assertOk()->assertSee($out->document_no)->assertSee('Karim Job Works');
+        // ⭐ ঘণ্টার টাকায় চাপলে সেই কাজের জায়গার সময়ের খাতা — প্রতিটা সারি তার আদেশ খোলে
+        $this->get(route('production.report.show', ['slug' => 'work-center-log', ...$range,
+            'work_center_id' => WorkCenter::query()->where('code', 'OVEN-R')->value('id')]))->assertOk()->assertSee($closed->document_no);
         $this->get(route('production.report.show', ['slug' => 'nothing']))->assertNotFound();
 
         // সংখ্যা: অপচয় ২ কেজি (১০%), চুলা ১.৫ ঘণ্টা

@@ -79,6 +79,8 @@ return [
                 'route_params' => ['slug' => 'goods-out'], 'permission' => 'production.report'],
             ['center_only' => true, 'label' => 'production::report.wip_month_end', 'icon' => 'wallet', 'route' => 'production.report.show',
                 'route_params' => ['slug' => 'wip-month-end'], 'permission' => 'production.report'],
+            ['center_only' => true, 'label' => 'production::report.work_center_log', 'icon' => 'clock', 'route' => 'production.report.show',
+                'route_params' => ['slug' => 'work-center-log'], 'permission' => 'production.report'],
         ],
     ],
 

@@ -28,4 +28,6 @@ return [
     'wip_conversion' => 'Labour, machine and job work',
     'wip_received' => 'Goods received',
     'wip_balance' => 'Still in WIP',
+    'work_center_log' => 'Work-centre time log',
+    'logged_on' => 'Day',
 ];
