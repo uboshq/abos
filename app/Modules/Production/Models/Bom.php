@@ -30,11 +30,11 @@ class Bom extends Model
 
     protected $table = 'prd_boms';
 
-    protected $fillable = ['company_id', 'product_id', 'code', 'version', 'yield_qty', 'is_active', 'note', 'created_by'];
+    protected $fillable = ['company_id', 'product_id', 'code', 'version', 'yield_qty', 'is_active', 'backflush', 'note', 'created_by'];
 
     protected function casts(): array
     {
-        return ['yield_qty' => 'decimal:4', 'is_active' => 'boolean', 'version' => 'integer'];
+        return ['yield_qty' => 'decimal:4', 'is_active' => 'boolean', 'backflush' => 'boolean', 'version' => 'integer'];
     }
 
     /** @return BelongsTo<\App\Modules\Inventory\Models\Product, $this> */

@@ -43,6 +43,10 @@
                 <dd class="text-sm">{{ $bom->is_active ? __('production::field.active') : __('production::field.inactive') }}</dd>
             </div>
             <div>
+                <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.backflush') }}</dt>
+                <dd class="text-sm" data-bom-backflush="{{ $bom->backflush ? 'on' : 'off' }}">{{ $bom->backflush ? __('production::field.backflush_on') : __('production::field.backflush_off') }}</dd>
+            </div>
+            <div>
                 <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.used') }}</dt>
                 <dd class="text-sm">{{ $used ? __('production::field.used_yes') : __('production::field.used_no') }}</dd>
             </div>

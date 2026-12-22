@@ -96,7 +96,8 @@
                 @endif
 
                 <div class="mt-4 grid gap-3 md:grid-cols-2">
-                    @if ($order->status === PO::IN_PROGRESS)
+                    {{-- ⓘ Backflush-এর BOM-এ ছাড়া আদেশেও — কাঁচামাল গ্রহণের সাথে কাটে --}}
+                    @if ($order->status === PO::IN_PROGRESS || ($order->status === PO::RELEASED && (bool) $order->bom?->backflush))
                         <form method="POST" action="{{ route('production.floor.made', [$center, $order]) }}" class="flex flex-wrap items-end gap-3" data-floor-made-form>
                             @csrf
                             <x-ui.field name="qty" :id="'made-'.$order->id" type="number" numeric step="0.0001" min="0.0001" required

@@ -13,7 +13,8 @@
     $can = auth()->user()?->can('production.order.manage') ?? false;
     $canRelease = $can && $order->status === PO::PLANNED;
     $canIssue = $can && in_array($order->status, [PO::RELEASED, PO::IN_PROGRESS], true);
-    $canReceive = $can && $order->status === PO::IN_PROGRESS;
+    // ⓘ Backflush-এর BOM-এ ছাড়া আদেশেও তৈরি মাল নেওয়া যায় — কাঁচামাল নেওয়ার সময়েই কাটে
+    $canReceive = $can && ($order->status === PO::IN_PROGRESS || ($order->status === PO::RELEASED && (bool) $order->bom?->backflush));
     $canClose = $can && in_array($order->status, [PO::IN_PROGRESS, PO::DONE], true);
     $canCancel = $can && in_array($order->status, [PO::PLANNED, PO::RELEASED], true);
     $left = bcsub((string) $order->planned_qty, (string) $order->made_qty, 4);

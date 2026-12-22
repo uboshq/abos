@@ -178,12 +178,56 @@ final class ProductionOrders
      */
     public function receive(ProductionOrder $order, string $qty, ?string $on = null, ?string $expiry = null): ProductionOrder
     {
-        $this->assertStatus($order, [ProductionOrder::IN_PROGRESS]);
-
         if (bccomp($qty, '0', 4) <= 0) {
             throw ValidationException::withMessages(['qty' => __('production::message.qty_positive')]);
         }
 
+        /*
+         * ⭐ Backflush (দ্বিতীয় ভাগ, ২৩ ডিসেম্বর ২০২৬; SAP-এর backflush / Odoo-র "consume on produce") — BOM-এ চালু থাকলে
+         *   আগে কাঁচামাল কাটে, তারপর গ্রহণ, একটাই লেনদেনে: মজুদ কম থাকলে কিছুই নড়ে না। ⓘ কতটা: এই গ্রহণের পরিমাণের জন্য
+         *   BOM যা বলে, কিন্তু যা দেওয়া বাকি তার বেশি নয় — হাতে আগে দেওয়া কাঁচামাল দুবার কাটে না। লট মজুদের FEFO-তে।
+         */
+        if ((bool) $order->bom()->value('backflush')) {
+            return DB::transaction(function () use ($order, $qty, $on, $expiry): ProductionOrder {
+                $this->assertStatus($this->locked($order), [ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS]);
+                $lines = $this->backflushLines($order, $qty);
+
+                if ($lines !== []) {
+                    $order = $this->issue($order, $lines, $on);
+                }
+
+                return $this->receiveMade($order->fresh(), $qty, $on, $expiry);
+            });
+        }
+
+        return $this->receiveMade($order, $qty, $on, $expiry);
+    }
+
+    /**
+     * Backflush-এ কতটা কাটবে — এই গ্রহণের জন্য BOM-এর দরকার, যা এখনো দেওয়া বাকি তার মধ্যে।
+     *
+     * @return array<int, string> product_id => qty
+     */
+    public function backflushLines(ProductionOrder $order, string $qty): array
+    {
+        $left = collect($this->materialRows($order))->mapWithKeys(fn (array $r) => [(int) $r['product']->id => $r['left']]);
+        $lines = [];
+
+        foreach ($this->needs($order, $qty) as $need) {
+            $productId = (int) $need['line']->product_id;
+            $take = bccomp($need['qty'], (string) ($left[$productId] ?? '0'), 4) > 0 ? (string) ($left[$productId] ?? '0') : $need['qty'];
+
+            if (bccomp($take, '0', 4) > 0) {
+                $lines[$productId] = $take;
+            }
+        }
+
+        return $lines;
+    }
+
+    private function receiveMade(ProductionOrder $order, string $qty, ?string $on, ?string $expiry): ProductionOrder
+    {
+        $this->assertStatus($order, [ProductionOrder::IN_PROGRESS]);
         $date = Carbon::parse($on ?? now());
 
         return DB::transaction(function () use ($order, $qty, $date, $expiry): ProductionOrder {

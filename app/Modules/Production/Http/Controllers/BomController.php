@@ -133,7 +133,7 @@ class BomController extends Controller
 
             $copy = Bom::query()->create([
                 'company_id' => $bom->company_id, 'product_id' => $bom->product_id, 'code' => $bom->code, 'version' => $last + 1,
-                'yield_qty' => $bom->yield_qty, 'is_active' => true, 'note' => $bom->note, 'created_by' => auth()->id(),
+                'yield_qty' => $bom->yield_qty, 'is_active' => true, 'backflush' => (bool) $bom->backflush, 'note' => $bom->note, 'created_by' => auth()->id(),
             ]);
 
             foreach ($bom->lines as $line) {
@@ -181,6 +181,7 @@ class BomController extends Controller
             'product_id' => ['required', 'integer', $product],
             'yield_qty' => ['required', 'numeric', 'gt:0'],
             'is_active' => ['nullable', 'boolean'],
+            'backflush' => ['nullable', 'boolean'],
             'note' => ['nullable', 'string', 'max:300'],
             'lines' => ['required', 'array', 'min:1'],
             'lines.*.product_id' => ['required', 'integer', 'distinct', $product, Rule::notIn([$request->input('product_id')])],
@@ -215,6 +216,7 @@ class BomController extends Controller
                 'product_id' => $data['product_id'],
                 'yield_qty' => $data['yield_qty'],
                 'is_active' => (bool) ($data['is_active'] ?? false),
+                'backflush' => (bool) ($data['backflush'] ?? false),
                 'note' => $data['note'] ?? null,
             ]);
 

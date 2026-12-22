@@ -72,6 +72,13 @@
                     {{ __('production::field.active') }}
                 </label>
 
+                {{-- ⭐ Backflush — তৈরি মাল নিলে কাঁচামাল নিজে কাটে (দ্বিতীয় ভাগ) --}}
+                <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm" title="{{ __('production::field.backflush_hint') }}">
+                    <input type="checkbox" name="backflush" value="1" @checked(old('backflush', $bom->backflush ?? false))
+                           class="size-4 rounded-(--radius-field) border-(--color-border)">
+                    {{ __('production::field.backflush') }}
+                </label>
+
                 <div class="sm:col-span-2 lg:col-span-4">
                     <x-ui.field name="note" :label="__('production::field.note')" :value="old('note', $bom->note)" maxlength="300" />
                 </div>

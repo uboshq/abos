@@ -123,4 +123,8 @@ return [
     'floor_since' => 'Running since :time · :who',
     'scrap_qty' => 'Scrapped',
     'floor_left' => 'Left to give',
+    'backflush' => 'Backflush',
+    'backflush_hint' => 'When goods are received, take the materials of this BOM from stock by itself — for what was made, less what was already issued; lots first-expiry-first-out.',
+    'backflush_on' => 'On — materials taken when goods are received',
+    'backflush_off' => 'Off — materials issued by hand',
 ];
