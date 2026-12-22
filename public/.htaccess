@@ -80,3 +80,15 @@
 <IfModule mod_headers.c>
     Header set Cache-Control "public, max-age=31536000, immutable" env=ABOS_HASHED_FILE
 </IfModule>
+
+# ── সার্ভারের নিজের ফাইল বাইরে নয় — নিরাপত্তা পরীক্ষা, ২৩ ডিসেম্বর ২০২৬ ──
+# ⛔ web.config (IIS-এর নিয়ম) লাইভে 200 দিত; .user.ini আর লুকোনো ফাইলও (.well-known বাদে) যেন কখনো না খোলে।
+<FilesMatch "^(web\.config|\.user\.ini|\.htaccess|\.env.*)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
