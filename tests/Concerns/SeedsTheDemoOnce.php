@@ -293,9 +293,26 @@ trait SeedsTheDemoOnce
         }
     }
 
+    /**
+     * ⓘ শত শত টেবিলের এক SELECT — prepared হলে MySQL টেবিলের সংজ্ঞার ক্যাশ (table_definition_cache) ছাপিয়ে 1615
+     *   "Prepared statement needs to be re-prepared" দেয় (nL2, ২৩ ডিসেম্বর ২০২৬: লম্বা লেনে ৪টা পরীক্ষা এখানে লাল)।
+     *   সরাসরি টেক্সট কোয়েরিতে (PDO::query) prepare নেই, তাই re-prepare-ও নেই; ⓘ তবু 1615 এলে আরও দুইবার।
+     */
     private function seededMarks(string $name): string
     {
-        return (string) DB::connection($name)->selectOne(self::$markQuery)->m;
+        $pdo = DB::connection($name)->getPdo();
+
+        for ($try = 1; ; $try++) {
+            try {
+                $stmt = $pdo->query(self::$markQuery);
+
+                return (string) ($stmt === false ? '' : $stmt->fetchColumn());
+            } catch (\PDOException $e) {
+                if ($try >= 3 || ! str_contains($e->getMessage(), '1615')) {
+                    throw $e;
+                }
+            }
+        }
     }
 
     private function onDatabase(string $name, string $database): void

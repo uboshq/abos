@@ -43,15 +43,15 @@ class ASentBackBillKeepsItsCartTest extends TestCase
     public function test_a_bill_the_server_sends_back_brings_its_key_to_the_counter(): void
     {
         $counter = route('sales.pos.index', ['counter' => 1]);
-        // ⓘ walk-in নেই — ডেমোর ঠিক সেই ভুল
-        app(SettingsService::class)->set('sales.walkin_customer_id', 0);
+        // ⓘ ফেরত পাঠানোর কারণ — নাম ধরে বাছা গ্রাহক নেই। ⛔ আগে "walk-in বসানো নেই" দিয়ে ফেরানো হত; মালিকের হটফিক্সে (a8df1a0ea,
+        //   ২১ ডিসেম্বর) কাউন্টার এখন নিজের walk-in বানিয়ে বিল বসায়, তাই সেটা আর ফেরত নয়
         $product = Product::query()->where('track_serial', false)->firstOrFail();
 
         // ⓘ ফেরত পাঠানোর পরের পাতা একই অনুরোধ-ধারায় (followingRedirects) — আলাদা get()-এ পরীক্ষার সেশন ফ্ল্যাশ হারায়
         //   (Mac fa21-এ ধরা, ১৮ ডিসেম্বর: আসল ব্রাউজারে ফেরার পথ এটাই)
         $page = (string) $this->followingRedirects()->from($counter)->post(route('sales.pos.checkout', ['counter' => 1]), [
             'idempotency_key' => self::KEY,
-            'customer_id' => '',
+            'customer_id' => '999999999',
             'lines' => [['product_id' => $product->id, 'qty' => '1', 'rate' => '100']],
             'paid' => '100',
         ])->assertOk()->assertViewIs('sales::pos.counter')->getContent();

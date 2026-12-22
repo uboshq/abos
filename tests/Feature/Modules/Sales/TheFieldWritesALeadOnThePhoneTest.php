@@ -73,15 +73,17 @@ final class TheFieldWritesALeadOnThePhoneTest extends TestCase
     {
         $sr = $this->staff(['sales.lead.view']);
         Sanctum::actingAs($sr, [AuthController::APP]);
+        // ⓘ শাখা দিতেই হয় (লিড শাখার কাগজ) — নইলে উৎসের আগেই শাখার ভুলে ফেরে
+        $branch = (int) $this->company->defaultBranch()?->id;
 
-        $this->postJson('/api/v1/sales/leads', ['name' => 'এক দোকান', 'source' => 'billboard'])->assertStatus(422)
+        $this->postJson('/api/v1/sales/leads', ['name' => 'এক দোকান', 'branch_id' => $branch, 'source' => 'billboard'])->assertStatus(422)
             ->assertJsonValidationErrors('source');
-        $made = $this->postJson('/api/v1/sales/leads', ['name' => 'এক দোকান', 'source' => 'walk_in'])->assertCreated()->json();
+        $made = $this->postJson('/api/v1/sales/leads', ['name' => 'এক দোকান', 'branch_id' => $branch, 'source' => 'walk_in'])->assertCreated()->json();
 
-        $this->putJson('/api/v1/sales/leads/'.$made['id'], ['name' => 'এক দোকান', 'source' => 'walk_in', 'status' => 'lost'])
+        $this->putJson('/api/v1/sales/leads/'.$made['id'], ['name' => 'এক দোকান', 'branch_id' => $branch, 'source' => 'walk_in', 'status' => 'lost'])
             ->assertStatus(422)->assertJsonValidationErrors('lost_reason');
         $lost = $this->putJson('/api/v1/sales/leads/'.$made['id'], [
-            'name' => 'এক দোকান', 'source' => 'walk_in', 'status' => 'lost', 'lost_reason' => 'অন্য কোম্পানির মাল রাখেন',
+            'name' => 'এক দোকান', 'branch_id' => $branch, 'source' => 'walk_in', 'status' => 'lost', 'lost_reason' => 'অন্য কোম্পানির মাল রাখেন',
         ])->assertOk()->json();
         $this->assertSame('lost', $lost['status']);
         $this->assertSame('অন্য কোম্পানির মাল রাখেন', $lost['lost_reason']);

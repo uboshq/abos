@@ -177,7 +177,11 @@ final class TheSwapScreenFindsThePhoneInOurBooksTest extends TestCase
 
     public function test_a_phone_we_sold_comes_back_as_the_same_piece_in_qc(): void
     {
+        // ⓘ ফেরতের দিনের (৭) ভিতরে আমাদের পিস বদলে নেওয়া যায় না — তখন ওটা বিক্রয় ফেরত ([[TradeInService::assertNotARecentOwnSale()]],
+        //   bfc01e77f); এই দাবি সীমা পেরোনো ফোনের — আগের বিলটা আট দিন আগে কাটা
+        $this->travelTo(now()->subDays(8));
         $first = $this->sell(self::NEW1);
+        $this->travelBack();
         $pieceId = (int) SerialNumber::query()->numbered(self::NEW1)->value('id');
 
         $second = $this->sell(self::NEW2, $this->oldPhone(self::NEW1));

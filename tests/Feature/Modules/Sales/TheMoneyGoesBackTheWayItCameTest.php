@@ -158,11 +158,11 @@ final class TheMoneyGoesBackTheWayItCameTest extends TestCase
 
         // বাছলে সেই পথে — ব্যাংকের খাতে, রেফারেন্সসহ
         $this->takeBack($this->owner, $invoice, '1', ['refund_parts' => [
-            ['method_id' => $bank->id, 'amount' => '100', 'reference' => 'RF-1'],
+            ['method_id' => $bank->id, 'amount' => '100', 'reference' => 'RF-1001'],
         ]])->assertSessionHasNoErrors();
         $refund = CounterRefund::query()->latest('id')->firstOrFail();
         $voucher = Voucher::query()->findOrFail(((array) $refund->voucher_ids)[0]);
-        $this->assertSame('RF-1', $voucher->instrument_no);
+        $this->assertSame('RF-1001', $voucher->instrument_no);
         $this->assertTrue($voucher->lines()->where('account_id', $bank->account_id)->where('credit', '>', 0)->exists(),
             '⛔ ব্যাংকে আসা টাকা ব্যাংক থেকে ফেরত যায়নি।');
 

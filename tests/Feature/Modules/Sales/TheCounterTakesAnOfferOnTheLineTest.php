@@ -305,7 +305,6 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
         $this->post(route('sales.pos.checkout', ['counter' => 1]), [...$this->form([], '420', 'ret-spend'), 'customer_id' => $customer->id, 'points' => '30'])
             ->assertSessionHasNoErrors();
         $bill = SalesInvoice::query()->where('idempotency_key', 'ret-spend')->firstOrFail();
-        $before = $ledger->balance((int) $customer->id);
         $line = $bill->lines()->firstOrFail();
 
         $returns = app(\App\Modules\Sales\Services\SalesReturnService::class);
@@ -316,7 +315,10 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
         );
         $returns->confirm($return->fresh(['lines']));
 
-        $back = bcsub($ledger->balance((int) $customer->id), $before, 4);
+        // ⓘ একই ফেরতে বিলের অর্জিত পয়েন্টও ভাগে কাটে ([[PointsProgram::takeBackForReturn()]], ২০ ডিসেম্বর ২০২৬) — তাই মোট ব্যালান্স নয়,
+        //   খরচের ফেরত সারিটাই মাপা (give_back:<খরচের সারি>)
+        $back = (string) \App\Modules\Promotion\Models\LoyaltyEntry::query()->where('kind', 'adjust')->where('source_type', 'sales_return')
+            ->where('source_id', $return->id)->where('note', 'like', 'give_back:%')->sum('points');
         $share = bcadd(bcdiv(bcmul('30', (string) $return->fresh()->total, 12), (string) $bill->total, 12), '0.00005', 4);
         $this->assertSame(0, bccomp($share, $back, 4), '⛔ ফেরতে খরচ করা পয়েন্টের ভাগ ফেরেনি');
         $this->assertSame(1, \App\Modules\Promotion\Models\LoyaltyEntry::query()->where('kind', 'adjust')->where('source_type', 'sales_return')->where('source_id', $return->id)->count());

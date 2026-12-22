@@ -87,7 +87,10 @@ final class TheCounterPlanKeepsSourceRefillAndDoctorTest extends TestCase
         $this->assertNull($row->credit_due_on, 'পুরো শোধের বিলে শোধের তারিখ বসে না।');
 
         $this->sell('cp-src-2', ['extra' => ['source' => 'walkin', 'credit_due_on' => '']]);
-        $this->assertSame(1, InvoiceExtra::query()->count(), 'দোকানে, তারিখ ছাড়া — সারিই নয়।');
+        // ⓘ ১,০০,০০০ দিয়ে ১০০-র বিল — ফেরতের সারি বিলে থাকে (জমা/ফেরত, MRG ২১ ডিসেম্বর ২০২৬, [[PosController::keepTender()]]);
+        //   দাবিটা উৎস আর শোধের তারিখের: দোকানে, তারিখ ছাড়া — এ দুটোর কিছুই লেখা হয় না
+        $this->assertSame(1, InvoiceExtra::query()->where(fn ($q) => $q->where('source', '<>', 'walkin')->orWhereNotNull('credit_due_on'))->count(),
+            'দোকানে, তারিখ ছাড়া — উৎস বা তারিখের সারি নয়।');
 
         $this->post(route('sales.pos.checkout'), [
             'warehouse_id' => Warehouse::query()->where('is_default', true)->firstOrFail()->id,

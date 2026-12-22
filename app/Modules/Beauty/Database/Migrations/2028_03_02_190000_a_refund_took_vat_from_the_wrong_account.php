@@ -41,9 +41,20 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (Schema::hasIndex('bw_enrolment_payments', 'bwacp_enrol_key_uq')) {
+        // ⛔ প্রতিটা ধাপ আলাদা পাহারায়; ভর্তির unique-টাই enrolment_id-র FK-কে সূচি দেয় — আগে নিজের সূচি, নইলে MySQL 1553
+        //   (nL2, ২৩ ডিসেম্বর ২০২৬: TheBellMigrationGoesBackCleanlyTest-এ পুরো স্কিমা নামাতে এখানে থামত)
+        if (! Schema::hasIndex('bw_enrolment_payments', 'bwacp_key_uq')) {
             Schema::table('bw_enrolment_payments', function (Blueprint $t) {
                 $t->unique(['company_id', 'idempotency_key'], 'bwacp_key_uq');
+            });
+        }
+        if (Schema::hasIndex('bw_enrolment_payments', 'bwacp_enrol_key_uq')) {
+            if (! Schema::hasIndex('bw_enrolment_payments', 'bwacp_enrol_ix')) {
+                Schema::table('bw_enrolment_payments', function (Blueprint $t) {
+                    $t->index('enrolment_id', 'bwacp_enrol_ix');
+                });
+            }
+            Schema::table('bw_enrolment_payments', function (Blueprint $t) {
                 $t->dropUnique('bwacp_enrol_key_uq');
             });
         }

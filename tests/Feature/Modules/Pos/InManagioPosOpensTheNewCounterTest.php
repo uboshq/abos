@@ -78,6 +78,8 @@ final class InManagioPosOpensTheNewCounterTest extends TestCase
             $this->assertSame($customer->name(), $customer->nameWithPoint());
         }
         config(['abos.edition' => 'abos']);
+        // ⓘ দোকান কি না অনুরোধ-প্রতি একবার মনে রাখে ([[PartyKinds::isManagio()]]) — পরীক্ষায় দুই অনুরোধ একই app-এ, তাই ভুলিয়ে দেওয়া
+        app()->forgetInstance('party-kinds.shop.'.CompanyContext::id());
         $this->get(route('customer.create'))->assertOk()->assertSee('location_id', false);
     }
 }
