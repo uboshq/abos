@@ -189,7 +189,8 @@ final class CommerceDemoSeeder
     /** 20 products, the shop's price list, and 100 of each on the shelf (once). */
     private function catalogue(): PriceList
     {
-        $list = PriceList::query()->firstOrCreate(['code' => 'DEMOWEB'], ['name_en' => 'Online shop prices', 'is_active' => true]);
+        // ⓘ web-only — a general list would reprice every counter sale of these goods ([[ShopPriceLists]], CO 22 Dec 2026)
+        $list = \App\Modules\Commerce\Support\ShopPriceLists::webOnly(PriceList::query()->firstOrCreate(['code' => 'DEMOWEB'], ['name_en' => 'Online shop prices', 'is_active' => true]));
         $reason = ReasonCode::query()->where('context', ReasonCode::STOCK_ADJUSTMENT)->where('is_active', true)->first();
         foreach (self::GOODS as $code => [$name, $price]) {
             $product = Product::query()->firstOrCreate(['code' => self::PREFIX.$code],

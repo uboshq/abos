@@ -95,6 +95,7 @@ return [
         'closed' => 'Closed',
     ],
     'refuse' => [
+        'general_price_list' => 'Price list :list is for everyone (no customer, type or area) — given to the shop it would also change the price of every counter bill. Pick a web-only list: tie the price list to the customer type "Web price lists only" or another type.',
         'slot_window' => 'Not a time window: :w (write 10:00-12:00).',
         'slot_many' => 'At most :n windows.',
         'slot_none' => 'Write at least one time window, or switch time choice off.',

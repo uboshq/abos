@@ -48,7 +48,8 @@ final class TheShopScreensWorkFromTheMenuTest extends TestCase
         $this->get(route('commerce.shop.index'))->assertOk();
         $this->get(route('commerce.shop.create'))->assertOk();
 
-        $list = PriceList::query()->create(['code' => 'TWEB', 'name_en' => 'Web', 'is_active' => true]);
+        // ⓘ web-only lists — the shop form refuses a general list, which would reprice the counter ([[ShopPriceLists]], CO 22 Dec 2026)
+        $list = \App\Modules\Commerce\Support\ShopPriceLists::webOnly(PriceList::query()->create(['code' => 'TWEB', 'name_en' => 'Web', 'is_active' => true]));
         $this->post(route('commerce.shop.store'), [
             'code' => 'WEB1', 'name_en' => 'Web shop', 'name_bn' => 'ওয়েব দোকান', 'price_list_id' => $list->id,
             'default_locale' => 'bn', 'currency' => 'BDT', 'show_sold_out' => '1',
