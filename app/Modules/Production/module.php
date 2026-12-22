@@ -53,6 +53,7 @@ return [
         'transactions' => [
             ['label' => 'production::menu.orders', 'icon' => 'list', 'route' => 'production.order.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.mrp', 'icon' => 'swap', 'route' => 'production.mrp.index', 'permission' => 'production.view'],
+            ['label' => 'production::menu.capacity', 'icon' => 'calendar', 'route' => 'production.capacity.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.qc', 'icon' => 'check', 'route' => 'production.qc.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.job_work', 'icon' => 'send', 'route' => 'production.jobwork.index', 'permission' => 'production.view'],
         ],

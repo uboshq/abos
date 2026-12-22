@@ -133,6 +133,21 @@ final class ProductionRowMenu
     }
 
     /** @return array<string, mixed> POST-এর কাজ */
+    /**
+     * ⭐ বন্ধের দিনের সারি (ধারণক্ষমতার ক্যালেন্ডার) — দেখার পাতা নেই; কাজ একটাই: আবার খোলা (মোছা), কাজের জায়গার চাবিতে।
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function closure(\App\Modules\Production\Models\WorkCenterClosure $c): array
+    {
+        $where = $c->work_center_id === null ? __('production::field.cap_whole_factory') : (string) $c->workCenter?->code;
+        $items = [RowMenu::head(\App\Core\Support\DateFormat::format($c->closed_on), $where), RowMenu::group('work')];
+        $items[] = array_filter(['label' => __('production::action.cap_reopen'), 'icon' => 'x', 'url' => route('production.capacity.reopen', $c),
+            'method' => 'delete', 'off' => self::key('production.bom.manage'), 'confirm' => __('production::action.cap_reopen').'?', 'tone' => 'danger'], fn ($v) => $v !== null);
+
+        return $items;
+    }
+
     private static function post(string $label, string $icon, string $url, ?string $off, ?string $confirm = null, ?string $tone = null): array
     {
         return array_filter(['label' => $label, 'icon' => $icon, 'url' => $url, 'method' => 'post', 'off' => $off, 'confirm' => $confirm, 'tone' => $tone],

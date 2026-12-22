@@ -79,6 +79,18 @@
                 <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.planned_on') }}</dt>
                 <dd class="text-sm">{{ DateFormat::format($order->planned_on) }}</dd>
             </div>
+            @if ($finish !== null)
+                <div data-order-finish>
+                    <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.cap_finish') }}</dt>
+                    <dd @class(['text-sm', 'text-(--color-danger)' => $finish['value'] === null])>
+                        @if ($finish['value'] === null)
+                            {{ __('production::message.cap_not_in_year') }}
+                        @else
+                            <a href="{{ route('production.capacity.index', ['from' => $finish['value']]) }}" class="text-(--color-link) underline">{{ DateFormat::format($finish['value']) }}</a>
+                        @endif
+                    </dd>
+                </div>
+            @endif
             <div>
                 <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.planned_qty') }}</dt>
                 <dd class="num text-sm">{{ $qty($order->planned_qty) }} {{ $order->product?->unit?->name() }}</dd>

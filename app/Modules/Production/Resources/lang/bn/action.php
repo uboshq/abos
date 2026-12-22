@@ -26,4 +26,6 @@ return [
     'job_back' => 'ফেরত এল',
     'open_inspection' => 'পরিদর্শন খুলুন',
     'decide' => 'রায় দিন',
+    'cap_close_day' => 'বন্ধের দিন বসান',
+    'cap_reopen' => 'আবার খোলা',
 ];

@@ -130,6 +130,10 @@ class ProductionOrderController extends Controller
             // ⭐ তৈরি মালের পরিদর্শন (ধাপ ৫) — উৎস এই আদেশ
             'inspections' => QualityInspection::query()->where('source_type', ProductionOrder::STOCK_SOURCE)
                 ->where('source_id', $order->id)->orderBy('id')->get(),
+            // ⭐ কবে শেষ হতে পারে (ধারণক্ষমতার ক্যালেন্ডার) — খোলা আদেশে; কথা-দেওয়া আদেশগুলোর পরে সামনে-ভরাট
+            'finish' => in_array($order->status, [ProductionOrder::PLANNED, ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS], true)
+                ? ['value' => app(\App\Modules\Production\Services\CapacityPlan::class)->build()['orders'][(int) $order->id]['finish'] ?? null]
+                : null,
         ]);
     }
 

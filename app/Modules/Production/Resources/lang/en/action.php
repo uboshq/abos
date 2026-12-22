@@ -26,4 +26,6 @@ return [
     'job_back' => 'Came back',
     'open_inspection' => 'Open inspection',
     'decide' => 'Give the verdict',
+    'cap_close_day' => 'Add closed day',
+    'cap_reopen' => 'Open again',
 ];

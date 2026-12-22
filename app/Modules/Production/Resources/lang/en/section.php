@@ -16,4 +16,8 @@ return [
     'time' => 'Labour and machine time',
     'job_work' => 'Job work (outside)',
     'qc' => 'Inspection of goods made',
+    'cap_grid' => 'Work centre × day',
+    'cap_orders' => 'Open orders — when they can finish',
+    'cap_closures' => 'Closed days',
+    'cap_capacity' => 'Capacity',
 ];

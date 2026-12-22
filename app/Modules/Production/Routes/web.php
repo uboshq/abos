@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Production\Http\Controllers\BomController;
+use App\Modules\Production\Http\Controllers\CapacityController;
 use App\Modules\Production\Http\Controllers\JobWorkController;
 use App\Modules\Production\Http\Controllers\MaterialPlanController;
 use App\Modules\Production\Http\Controllers\ProductionInspectionController;
@@ -45,6 +46,14 @@ Route::middleware('auth')->prefix('production')->group(function () {
         Route::get('/{center}/edit', [WorkCenterController::class, 'edit'])->whereNumber('center')->middleware('can:production.bom.manage')->name('edit');
         Route::put('/{center}', [WorkCenterController::class, 'update'])->whereNumber('center')->middleware(['can:production.bom.manage', 'throttle:60,1,production-wc'])->name('update');
         Route::post('/{center}/toggle', [WorkCenterController::class, 'toggle'])->whereNumber('center')->middleware(['can:production.bom.manage', 'throttle:30,1,production-wc'])->name('toggle');
+    });
+
+    // ⭐ ধারণক্ষমতার ক্যালেন্ডার (দ্বিতীয় ভাগ, কাজ ৩) — দেখা আর "কবে শেষ" `production.view`; বন্ধের দিন কাজের জায়গার চাবিতে
+    Route::prefix('capacity')->name('capacity.')->group(function () {
+        Route::get('/', [CapacityController::class, 'index'])->middleware('can:production.view')->name('index');
+        Route::get('/estimate', [CapacityController::class, 'estimate'])->middleware(['can:production.view', 'throttle:120,1,production-cap-est'])->name('estimate');
+        Route::post('/closed', [CapacityController::class, 'close'])->middleware(['can:production.bom.manage', 'throttle:30,1,production-cap'])->name('close');
+        Route::delete('/closed/{closure}', [CapacityController::class, 'reopen'])->whereNumber('closure')->middleware(['can:production.bom.manage', 'throttle:30,1,production-cap'])->name('reopen');
     });
 
     // ⭐ MRP — কী কিনতে/বানাতে হবে (ধাপ ৩): দেখা `production.view`; এক চাপে বানানো আদেশের চাবিতে, কেনা ক্রয়ের চাবিতেও ([[PurchaseProposals::available()]])
