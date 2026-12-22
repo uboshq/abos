@@ -130,13 +130,15 @@ final class AClinicalFaceChartNeedsTheSwitchAndASignedConsentTest extends TestCa
         $this->assertSame('not_clinical', $this->refusal(fn () => app(VisitRecordEngine::class)->chart((int) $line->id, [['zone' => 'lips', 'amount' => '1']], null)));
     }
 
-    public function test_a_new_salon_opens_with_the_counter_screen_on_and_a_depot_does_not(): void
+    public function test_a_new_salon_opens_with_the_counter_screen_on_and_a_depot_keeps_its_own_switch(): void
     {
         $salon = Company::query()->whereKeyNot($this->company->id)->firstOrFail();
         // ⓘ the kind's settings now come with the whole set-up (config/business_kinds.php, 20 Dec 2026)
         app(SetsUpABusinessKind::class)->apply($salon, 'barber', null);
         $this->assertTrue((bool) CompanyContext::forCompany((int) $salon->id, fn () => app(SettingsService::class)->get('sales.screen_pos', false)));
 
+        // ⓘ ডিপো — মালিক, ২২ ডিসেম্বর ২০২৬: সব পর্দা ডিফল্টে চালু (9f25a3346); ধরন বসানো কোম্পানির নিজের বন্ধ করা সুইচ উল্টে দেয় না
+        CompanyContext::forCompany((int) $this->company->id, fn () => app(SettingsService::class)->set('sales.screen_pos', false));
         app(SetsUpABusinessKind::class)->apply($this->company, 'distributor', null);
         $this->assertFalse((bool) CompanyContext::forCompany((int) $this->company->id, fn () => app(SettingsService::class)->get('sales.screen_pos', false)));
     }
