@@ -478,7 +478,8 @@ final class ProductionOrders
     private function locked(ProductionOrder $order): ProductionOrder
     {
         // ⛔ দুইবার চাপ দিলে দুই অনুরোধ একই অবস্থা দেখত — সারি আটকে আবার পড়া ([[StockTransferService]]-এর একই নিয়ম)
-        return ProductionOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+        // ⓘ হাতে থাকা কাগজ — দেয়াল পেরিয়ে আবার পড়া (দরজা আগেই শাখা দেখেছে; [[ARowInHandIsLockedAcrossBranchesTest]])
+        return ProductionOrder::acrossBranches()->whereKey($order->id)->lockForUpdate()->firstOrFail();
     }
 
     private function warehouse(ProductionOrder $order): Warehouse

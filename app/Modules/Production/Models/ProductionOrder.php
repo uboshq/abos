@@ -7,6 +7,7 @@ namespace App\Modules\Production\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Concerns\ScopedToUserBranch;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use Illuminate\Database\Eloquent\Model;
@@ -24,6 +25,8 @@ class ProductionOrder extends Model
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+    // ⛔ শাখার দেয়াল — আদেশ শাখার কাগজ; এক শাখার লোক অন্য শাখার আদেশ দেখতেন আর চালাতেন (নিজের পরীক্ষা, ২২ ডিসেম্বর ২০২৬)
+    use ScopedToUserBranch;
 
     public const NUMBER_SERIES = 'PRD';
 
