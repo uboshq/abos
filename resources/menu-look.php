@@ -978,6 +978,7 @@ return [
         ],
         'restaurant' => [
             'restaurant::dashboard.title' => ['direct', 'layout-dashboard'],
+            'restaurant::menu.counter' => ['direct', 'scan-barcode'],
             'restaurant::menu.kitchen_board' => ['direct', 'chef-hat'],
             'restaurant::menu.kot' => ['kitchen', 'ticket'],
             'restaurant::menu.cooking' => ['kitchen', 'cooking-pot'],

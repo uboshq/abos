@@ -102,7 +102,7 @@ final class OrderController implements HasMiddleware
 
         $order = $this->orders->open($data, $request->user());
 
-        return redirect()->route('restaurant.order.show', $order->id)->with('status', __('restaurant::orders.opened', ['no' => $order->order_no]));
+        return $this->back($request, $order->id)->with('status', __('restaurant::orders.opened', ['no' => $order->order_no]));
     }
 
     public function show(Request $request, int $order, FloorBoard $floor): View
@@ -169,7 +169,7 @@ final class OrderController implements HasMiddleware
 
         $this->orders->addLine($row, $product, (string) $data['qty'], (int) ($data['course'] ?? 1), $data['note'] ?? null, $request->user());
 
-        return redirect()->route('restaurant.order.show', $row->id)->with('status', __('restaurant::orders.added', ['dish' => $product->name()]));
+        return $this->back($request, $row->id)->with('status', __('restaurant::orders.added', ['dish' => $product->name()]));
     }
 
     public function fire(Request $request, int $order): RedirectResponse
@@ -178,7 +178,7 @@ final class OrderController implements HasMiddleware
         $course = $request->filled('course') ? (int) $request->input('course') : null;
         $sent = $this->orders->fire($row, $course);
 
-        return redirect()->route('restaurant.order.show', $row->id)->with('status', __('restaurant::orders.fired', ['n' => $sent]));
+        return $this->back($request, $row->id)->with('status', __('restaurant::orders.fired', ['n' => $sent]));
     }
 
     public function voidLine(Request $request, int $line): RedirectResponse
@@ -204,7 +204,7 @@ final class OrderController implements HasMiddleware
         $row = RestOrder::query()->inViewedBranch()->findOrFail($order);
         $invoice = $this->orders->bill($row, $request->user());
 
-        return redirect()->route('restaurant.order.show', $row->id)->with('status', __('restaurant::orders.billed', ['no' => $invoice->document_no]));
+        return $this->back($request, $row->id)->with('status', __('restaurant::orders.billed', ['no' => $invoice->document_no]));
     }
 
     public function cancel(Request $request, int $order): RedirectResponse
@@ -214,5 +214,16 @@ final class OrderController implements HasMiddleware
         $this->orders->cancel($row, (string) $data['reason'], $request->user());
 
         return redirect()->route('restaurant.order.index')->with('status', __('restaurant::orders.cancelled', ['no' => $row->order_no]));
+    }
+
+    /**
+     * ⭐ কাজ সেরে কোথায় ফেরা — রেস্টুরেন্টের কাউন্টার থেকে এলে (`to=counter`) কাউন্টারেই, নাহলে অর্ডারের পাতায় আগের মতো
+     * ([[CounterController]]; মালিক, ২২ ডিসেম্বর ২০২৬)।
+     */
+    private function back(Request $request, int $orderId): RedirectResponse
+    {
+        return $request->input('to') === 'counter'
+            ? redirect()->route('restaurant.counter', ['order' => $orderId])
+            : redirect()->route('restaurant.order.show', $orderId);
     }
 }

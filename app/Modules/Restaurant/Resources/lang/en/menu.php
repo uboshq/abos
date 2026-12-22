@@ -12,6 +12,7 @@ return [
     'payments' => 'Restaurant payments',
     'wastage' => 'Wastage',
     'market_list' => 'Bazar list',
+    'counter' => 'Restaurant counter',
     'tables' => 'Tables and floor',
     'menu_cards' => 'Menu management',
     'recipes' => 'Recipes and ingredients',

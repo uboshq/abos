@@ -212,6 +212,8 @@ return [
              * তাঁদের `restaurant.kitchen.view` দেওয়া, **তারপর** রুট বদলানো।
              * ওটা মালিকের সিদ্ধান্ত, তাই আজ নয়।
              */
+            // ⭐ রেস্টুরেন্টের নিজের কাউন্টার — টেবিল · মেনুর পদ · অর্ডার এক পর্দায় (মালিক, ২২ ডিসেম্বর ২০২৬, সিদ্ধান্ত ৪ ক; [[CounterController]])
+            ['label' => 'restaurant::menu.counter', 'icon' => 'cash', 'route' => 'restaurant.counter', 'permission' => 'restaurant.view', 'cta' => true],
             ['label' => 'restaurant::menu.kitchen_board', 'icon' => 'grid', 'route' => 'restaurant.kitchen.index',
                 'permission' => 'restaurant.kitchen.view'],
             ['label' => 'restaurant::menu.kot', 'icon' => 'printer', 'route' => 'restaurant.kitchen.tickets',
