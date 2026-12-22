@@ -106,7 +106,8 @@ final class AShopTalksToCrawlersAndShowsAVideoTest extends TestCase
             ->assertSee('src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"', false);
         $csp = (string) $shown->headers->get('Content-Security-Policy');
         if ($csp !== '') {
-            $this->assertStringContainsString("frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com", $csp);
+            // ⓘ `blob:` — কাউন্টারের ছাপার আড়াল-ফ্রেম ([[print-frame.js]]); বাইরের ঠিকানা কেবল এই দুটো প্লেয়ার
+            $this->assertStringContainsString("frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com", $csp);
         }
     }
 }

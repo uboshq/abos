@@ -10,7 +10,11 @@ use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** ⭐ বিউটি কমিশন — কর্মীর পরিকল্পনা, চেয়ার-ভাড়া আর ফ্রিল্যান্সের হার। ধরন (staff / chair_rental / freelance) থাকে কর্মীর সারিতে, bw_professionals.engagement। */
+/**
+ * ⭐ বিউটি কমিশন — কর্মীর পরিকল্পনা, চেয়ার-ভাড়া আর ফ্রিল্যান্সের হার। ধরন (staff / chair_rental / freelance) থাকে কর্মীর সারিতে, bw_professionals.engagement।
+ *
+ * @property array<string, mixed>|null $rules নিজের হারের নিয়ম ('array' cast — larastan casts() দেখে না)
+ */
 class PayTerm extends Model
 {
     use BelongsToCompany;

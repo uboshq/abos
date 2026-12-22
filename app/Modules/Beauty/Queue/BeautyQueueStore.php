@@ -97,7 +97,8 @@ final class BeautyQueueStore implements QueueStore
             $able = $able === null ? $who : array_values(array_intersect($able, $who));
         }
 
-        return array_map('intval', $able ?? []);
+        // ⓘ উপরে খালি তালিকা ফেরত গেছে, তাই লুপ অন্তত একবার চলে — $able এখানে কখনো null নয় (PHPStan L1)
+        return array_map('intval', $able);
     }
 
     public function bookedNear(int $branchId, CarbonImmutable $from, CarbonImmutable $to): array

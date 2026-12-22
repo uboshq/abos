@@ -143,7 +143,12 @@ class ContentSecurityPolicy
              * ⭐ কমার্সের গ্যাপ ২৭ — পণ্যের পাতার ভিডিও: কেবল কুকি-ছাড়া YouTube আর Vimeo-র প্লেয়ার ([[ProductVideo::FRAMES]]);
              *   বাকি সব iframe আগের মতো কেবল নিজের।
              */
-            "frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com",
+            /*
+             * ⭐ `blob:` — বিলের পরে এই পাতাতেই ছাপা ([[print-frame.js]], মালিক ২১ ডিসেম্বর ২০২৬): PDF-টা blob করে আড়ালের ফ্রেমে খোলে।
+             *   ⛔ `blob:` না থাকায় ফ্রেম আটকাত ("Framing 'blob:…' violates …"), আর ১–২ সেকেন্ড পরে ছাপা নতুন ট্যাবে খুলত — কাউন্টার
+             *   থেকে চোখ সরত (rig মাপ, ২২ ডিসেম্বর ২০২৬)। ⓘ blob ঠিকানা কেবল এই পাতার নিজের স্ক্রিপ্টই বানাতে পারে — বাইরের কিছু নয়।
+             */
+            "frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com",
             "base-uri 'self'",
             "frame-ancestors 'self'",
             "object-src 'none'",

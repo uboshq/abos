@@ -19,6 +19,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * ⭐ ওষুধের শক্তি — 500 mg, 120 mg/5 ml (মালিক, ১৮ ডিসেম্বর ২০২৬)। প্রস্তুতকারকের ছাঁচেই।
+ *
+ * @property string $code
+ * @property string $name_en
+ * @property string|null $name_bn
  */
 class Strength extends Model implements Drillable, MasterRecord
 {
