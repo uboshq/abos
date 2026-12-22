@@ -49,10 +49,31 @@ final class CheapPermissionRegistrar extends PermissionRegistrar
     /** এখনকার রোল-অনুমতির ছাপ — তালিকা তোলা থাকলে তারই, নইলে ডাটাবেসের (বোর্ডের মনে রাখা অঙ্কের চাবি; [[DashboardFigureCache]]) */
     public function mark(): string
     {
-        return $this->permissions !== null && $this->permissions === $this->built && $this->builtFrom !== null
-            ? $this->builtFrom
-            : $this->fingerprint();
+        if ($this->permissions === null || $this->permissions !== $this->built) {
+            return $this->fingerprint();
+        }
+
+        if ($this->builtFrom !== null) {
+            return $this->builtFrom;
+        }
+
+        /*
+         * ⭐ প্রথম তালিকার ছাপ নেওয়া হয় না (সাধারণ পাতা তিন প্রশ্নে), তাই ঠান্ডা অনুরোধে — লাইভের প্রতিটা অনুরোধই ঠান্ডা — হোমের
+         *   সাতটা ড্যাশবোর্ড-চাবি সাতবার ছাপ নিত, প্রতিবার তিন প্রশ্ন (২১টা; বীজ-একবারের পরীক্ষা ধরেছে, ২৩ ডিসেম্বর ২০২৬)।
+         *   ⓘ এখন এই তালিকার জন্য একবার। ⛔ builtFrom-এ নয় — ওটা "তালিকা কোন অবস্থা থেকে বানানো" বলে, আর পরে নেওয়া ছাপ তা বলে না;
+         *   তালিকা ভুলে গেলে বা নতুন বানালে (`permissions !== built`) ছাপ আবার নতুন করে।
+         */
+        if ($this->markedFor !== $this->built) {
+            $this->markedFor = $this->built;
+            $this->markMemo = $this->fingerprint();
+        }
+
+        return (string) $this->markMemo;
     }
+
+    private ?Collection $markedFor = null;
+
+    private ?string $markMemo = null;
 
     private function fingerprint(): string
     {
