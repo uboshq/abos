@@ -41,7 +41,7 @@ final class SubscriptionController extends Controller implements HasMiddleware
         $rows = Subscription::query()->with(['customer', ...\App\Modules\Customer\Models\Customer::placeVia('customer'), 'storefront', 'lines.product', 'lastOrder.salesOrder'])->whereIn('storefront_id', Storefront::viewedIds())
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->orderByRaw("CASE status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 ELSE 2 END")->orderBy('next_on')
-            ->paginate(50)->withQueryString();
+            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('commerce::subscription.index', [
             'menu' => $this->menu->forUser($request->user()),

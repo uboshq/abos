@@ -79,7 +79,7 @@ final class PaymentController extends Controller implements HasMiddleware
             'filters' => $filters,
             'totals' => $totals,
             'grand' => $grand,
-            'payments' => $query->with('order.salesOrder')->latest('id')->paginate(50)->withQueryString(),
+            'payments' => $query->with('order.salesOrder')->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'canReconcile' => $request->user()?->can('commerce.payment.reconcile') ?? false,
         ]);
     }
