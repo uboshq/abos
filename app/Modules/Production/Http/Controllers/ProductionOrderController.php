@@ -21,6 +21,7 @@ use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\ProductionJobWork;
 use App\Modules\Production\Models\ProductionOrder;
 use App\Modules\Production\Models\WorkCenter;
+use App\Modules\Production\Services\CapacityPlan;
 use App\Modules\Production\Services\ProductionOrders;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -135,7 +136,7 @@ class ProductionOrderController extends Controller
                 ->where('source_id', $order->id)->orderBy('id')->get(),
             // ⭐ কবে শেষ হতে পারে (ধারণক্ষমতার ক্যালেন্ডার) — খোলা আদেশে; কথা-দেওয়া আদেশগুলোর পরে সামনে-ভরাট
             'finish' => in_array($order->status, [ProductionOrder::PLANNED, ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS], true)
-                ? ['value' => app(\App\Modules\Production\Services\CapacityPlan::class)->build()['orders'][(int) $order->id]['finish'] ?? null]
+                ? ['value' => app(CapacityPlan::class)->build()['orders'][(int) $order->id]['finish'] ?? null]
                 : null,
         ]);
     }

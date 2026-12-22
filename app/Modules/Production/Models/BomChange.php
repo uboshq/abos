@@ -8,15 +8,17 @@ use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Contracts\ShowsItselfForSigning;
+use App\Core\Support\DateFormat;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * ⭐ BOM বদলের প্রস্তাব (ECO) — একটা নতুন সংস্করণের কাগজ: কেন, কবে থেকে, কে চাইলেন, কে সই করলেন ([[BomChanges]];
  *   প্রোডাকশন স্যুট দ্বিতীয় ভাগ, ২৩ ডিসেম্বর ২০২৬)।
  *
- * @property \Illuminate\Support\Carbon|null $effective_from
- * @property \Illuminate\Support\Carbon|null $decided_at
+ * @property Carbon|null $effective_from
+ * @property Carbon|null $decided_at
  */
 class BomChange extends Model implements ShowsItselfForSigning
 {
@@ -88,7 +90,7 @@ class BomChange extends Model implements ShowsItselfForSigning
             'facts' => array_values(array_filter([
                 ['label' => (string) __('production::doc.bom_change'), 'value' => (string) $this->document_no],
                 ['label' => (string) __('production::field.eco_versions'), 'value' => (string) $this->bom?->code.' v'.$this->fromBom?->version.' → v'.$this->bom?->version],
-                ['label' => (string) __('production::field.effective_from'), 'value' => $this->effective_from ? \App\Core\Support\DateFormat::format($this->effective_from) : ''],
+                ['label' => (string) __('production::field.effective_from'), 'value' => $this->effective_from ? DateFormat::format($this->effective_from) : ''],
                 ['label' => (string) __('production::field.eco_reason'), 'value' => (string) $this->reason],
             ], fn (array $f) => $f['value'] !== '')),
             'columns' => [

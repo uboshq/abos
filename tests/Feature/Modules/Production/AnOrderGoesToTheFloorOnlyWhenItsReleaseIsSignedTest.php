@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Modules\Approval\Services\ApprovalFlowService;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\MasterData\Models\Unit;
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\BomLine;
 use App\Modules\Production\Models\ProductionOrder;
@@ -49,7 +50,7 @@ final class AnOrderGoesToTheFloorOnlyWhenItsReleaseIsSignedTest extends TestCase
 
     private function order(string $code): ProductionOrder
     {
-        $unit = (int) \App\Modules\MasterData\Models\Unit::query()->where('code', 'PCS')->value('id');
+        $unit = (int) Unit::query()->where('code', 'PCS')->value('id');
         $in = Product::query()->create(['code' => $code.'-IN', 'name_en' => $code.'-IN', 'unit_id' => $unit, 'is_active' => true, 'track_batch' => false, 'purchase_price' => '10']);
         $out = Product::query()->create(['code' => $code.'-OUT', 'name_en' => $code.'-OUT', 'unit_id' => $unit, 'is_active' => true, 'track_batch' => false]);
         $bom = Bom::query()->create(['product_id' => $out->id, 'code' => $code, 'version' => 1, 'yield_qty' => '1', 'is_active' => true]);

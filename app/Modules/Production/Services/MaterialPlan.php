@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Production\Services;
 
-use App\Core\Contracts\StockDemand;
 use App\Core\Contracts\PurchaseProposals;
+use App\Core\Contracts\StockDemand;
 use App\Core\Contracts\StockSupply;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Services\StockService;

@@ -14,6 +14,7 @@ use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\CostLayerService;
 use App\Modules\Inventory\Services\StockService;
+use App\Modules\MasterData\Models\Unit;
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\BomLine;
 use App\Modules\Production\Models\ProductionOrder;
@@ -51,7 +52,7 @@ final class TheCoProductsShareTheOrdersCostTest extends TestCase
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         $this->warehouse = Warehouse::query()->where('is_default', true)->firstOrFail();
-        $this->unit = (int) \App\Modules\MasterData\Models\Unit::query()->where('code', 'PCS')->value('id');
+        $this->unit = (int) Unit::query()->where('code', 'PCS')->value('id');
     }
 
     private function product(string $code, array $more = []): Product

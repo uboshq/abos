@@ -13,6 +13,7 @@ use App\Modules\Inventory\Models\QualityInspection;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\CostLayerService;
 use App\Modules\Inventory\Services\StockService;
+use App\Modules\MasterData\Models\Unit;
 use App\Modules\Production\Demo\FactoryDemoStep;
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\BomChange;
@@ -49,7 +50,7 @@ final class TheFactoryDemoShowsEveryStageOfAnOrderTest extends TestCase
         $this->actingAs($owner);
 
         $warehouse = Warehouse::query()->where('is_default', true)->firstOrFail();
-        $units = \App\Modules\MasterData\Models\Unit::query()->pluck('id', 'code')->all();
+        $units = Unit::query()->pluck('id', 'code')->all();
         $run = new DemoRun($file, $company, $owner);
         $run->warehouses['FACT'] = $warehouse;
 

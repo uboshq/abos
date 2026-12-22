@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Production\Services;
 
+use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Engines\Posting\PostingEngine;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\DateFormat;
+use App\Core\Support\Money;
+use App\Models\Approval;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Product;
@@ -70,7 +74,7 @@ final class ProductionOrders
         if (! $bom->effectiveOn($day)) {
             $right = Bom::query()->where('code', $bom->code)->effectiveOn(CarbonImmutable::parse($day)->toDateString())->orderByDesc('version')->first();
             throw ValidationException::withMessages(['bom_id' => __('production::message.bom_not_effective', [
-                'day' => \App\Core\Support\DateFormat::format($day), 'version' => $right !== null ? 'v'.$right->version : '—'])]);
+                'day' => DateFormat::format($day), 'version' => $right !== null ? 'v'.$right->version : '—'])]);
         }
 
         return ProductionOrder::query()->create([
@@ -102,9 +106,9 @@ final class ProductionOrders
         return DB::transaction(function () use ($order): ProductionOrder {
             $order = $this->locked($order);
             $this->assertStatus($order, [ProductionOrder::PLANNED]);
-            $engine = app(\App\Core\Engines\Approval\ApprovalEngine::class);
+            $engine = app(ApprovalEngine::class);
 
-            if ($engine->latestFor($order, self::RELEASE_ACTION)?->status === \App\Models\Approval::PENDING) {
+            if ($engine->latestFor($order, self::RELEASE_ACTION)?->status === Approval::PENDING) {
                 throw ValidationException::withMessages(['status' => __('production::message.release_waiting', ['no' => $order->document_no])]);
             }
 
@@ -114,7 +118,7 @@ final class ProductionOrders
                 module: 'production',
                 action: self::RELEASE_ACTION,
                 amount: bcadd(bcadd((string) $standard['material'], (string) $standard['conversion'], 4), '0', 2),
-                reason: $order->document_no.' · '.$order->product?->name().' · '.\App\Core\Support\Money::quantity((string) $order->planned_qty, 3),
+                reason: $order->document_no.' · '.$order->product?->name().' · '.Money::quantity((string) $order->planned_qty, 3),
             );
             if ($approval !== null) {
                 return $order;
@@ -125,9 +129,9 @@ final class ProductionOrders
     }
 
     /** ⭐ শেষ সই পড়লে ছাড়া — তখনকার আদর্শে; পরিকল্পিত ছাড়া অন্য অবস্থার আদেশে কিছু নয় ([[ApplyTheSignedRelease]]) */
-    public function applySignedRelease(\App\Models\Approval $approval): void
+    public function applySignedRelease(Approval $approval): void
     {
-        if ($approval->status !== \App\Models\Approval::APPROVED) {
+        if ($approval->status !== Approval::APPROVED) {
             return;
         }
 
@@ -143,7 +147,7 @@ final class ProductionOrders
     public function releaseWaiting(ProductionOrder $order): bool
     {
         return $order->status === ProductionOrder::PLANNED
-            && app(\App\Core\Engines\Approval\ApprovalEngine::class)->latestFor($order, self::RELEASE_ACTION)?->status === \App\Models\Approval::PENDING;
+            && app(ApprovalEngine::class)->latestFor($order, self::RELEASE_ACTION)?->status === Approval::PENDING;
     }
 
     private function doRelease(ProductionOrder $order): ProductionOrder
@@ -817,9 +821,9 @@ final class ProductionOrders
             $this->assertStatus($order, [ProductionOrder::PLANNED, ProductionOrder::RELEASED]);
             $this->assertNothingOut($order);
             // ⓘ ছাড়ার সই অপেক্ষায় থাকলে তুলে নেওয়া — বাতিল আদেশে সইয়ের ডাক ঝুলে থাকত
-            $engine = app(\App\Core\Engines\Approval\ApprovalEngine::class);
+            $engine = app(ApprovalEngine::class);
             $pending = $engine->latestFor($order, self::RELEASE_ACTION);
-            if ($pending?->status === \App\Models\Approval::PENDING) {
+            if ($pending?->status === Approval::PENDING) {
                 $engine->withdrawStale($pending);
             }
             $order->forceFill(['status' => ProductionOrder::CANCELLED])->save();

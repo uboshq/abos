@@ -9,11 +9,12 @@ use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * ⭐ আদেশে লাগা আসল সময় — কাজের জায়গা, মিনিট, আর সেই দিনের হারে শ্রম ও মেশিনের খরচ (চলতি কাজে যায়)
  *
- * @property \Illuminate\Support\Carbon $logged_on
+ * @property Carbon $logged_on
  */
 class ProductionOrderTime extends Model
 {

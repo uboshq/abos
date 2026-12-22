@@ -12,6 +12,7 @@ use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\CostLayerService;
 use App\Modules\Inventory\Services\StockService;
+use App\Modules\MasterData\Models\Unit;
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\BomLine;
 use App\Modules\Production\Models\WorkCenter;
@@ -37,7 +38,7 @@ final class TheFactoryReportsSitInTheReportCentreTest extends TestCase
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
 
         $warehouse = Warehouse::query()->where('is_default', true)->firstOrFail();
-        $unit = (int) \App\Modules\MasterData\Models\Unit::query()->where('code', 'PCS')->value('id');
+        $unit = (int) Unit::query()->where('code', 'PCS')->value('id');
         [$flour, $biscuit] = array_map(
             fn (string $code): Product => Product::query()->create(['code' => $code, 'name_en' => $code, 'name_bn' => $code, 'unit_id' => $unit, 'is_active' => true, 'track_batch' => false]),
             ['PRD-R-FLOUR', 'PRD-R-BISCUIT'],

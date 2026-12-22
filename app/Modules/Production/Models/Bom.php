@@ -9,10 +9,14 @@ use App\Core\Concerns\HasActiveState;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Modules\Inventory\Models\Product;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 /**
  * BOM — একটা পণ্য বানাতে কী কত লাগে (প্রোডাকশন স্যুট ধাপ ১, মালিক ২২ ডিসেম্বর ২০২৬)।
@@ -20,17 +24,17 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * ⓘ সংস্করণ: পুরনো তালিকা মোছে না — নতুন সংস্করণ বসে, পুরনো আদেশ তার নিজের সংস্করণেই থাকে (SAP-এর BOM alternative/
  *   Dynamics-এর BOM version)। এক পণ্যের একটাই চালু সংস্করণ।
  *
- * @property \Illuminate\Support\Carbon|null $effective_from
- * @property \Illuminate\Support\Carbon|null $effective_to
+ * @property Carbon|null $effective_from
+ * @property Carbon|null $effective_to
  */
 class Bom extends Model
 {
     /**
      * ⭐ এই দিনে এই সংস্করণে আদেশ চলে কি না — চালু, আর কার্যকর সীমার ভিতরে (BOM-এর কার্যকর তারিখ, ২৩ ডিসেম্বর ২০২৬)।
      */
-    public function effectiveOn(\Carbon\CarbonInterface|string $day): bool
+    public function effectiveOn(CarbonInterface|string $day): bool
     {
-        $d = $day instanceof \Carbon\CarbonInterface ? $day->toDateString() : \Carbon\CarbonImmutable::parse($day)->toDateString();
+        $d = $day instanceof CarbonInterface ? $day->toDateString() : CarbonImmutable::parse($day)->toDateString();
 
         return (bool) $this->is_active
             && ($this->effective_from === null || $this->effective_from->toDateString() <= $d)
@@ -38,10 +42,10 @@ class Bom extends Model
     }
 
     /**
-     * @param  \Illuminate\Database\Eloquent\Builder<Bom>  $query
-     * @return \Illuminate\Database\Eloquent\Builder<Bom>
+     * @param  Builder<Bom>  $query
+     * @return Builder<Bom>
      */
-    public function scopeEffectiveOn(\Illuminate\Database\Eloquent\Builder $query, string $day): \Illuminate\Database\Eloquent\Builder
+    public function scopeEffectiveOn(Builder $query, string $day): Builder
     {
         return $query->where('is_active', true)
             ->where(fn ($q) => $q->whereNull('effective_from')->orWhere('effective_from', '<=', $day))

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Production\Support;
 
+use App\Core\Support\DateFormat;
 use App\Core\Support\Money;
 use App\Core\Support\RowMenu;
 use App\Modules\Inventory\Models\QualityInspection;
@@ -11,6 +12,8 @@ use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\ProductionJobWork;
 use App\Modules\Production\Models\ProductionOrder;
 use App\Modules\Production\Models\WorkCenter;
+use App\Modules\Production\Models\WorkCenterClosure;
+use App\Modules\Production\Services\ProductionOrders;
 
 /**
  * ⭐ উৎপাদনের তালিকার "⋮" মেনু — দেখা ভাগ, তারপর কাজ; যে কাজ এখন হয় না সেটা ধূসর, কারণসহ (মালিক, ১৯ ডিসেম্বর ২০২৬: প্রতিটা তালিকায়)।
@@ -31,7 +34,7 @@ final class ProductionRowMenu
         $key = self::key('production.order.manage');
         $items[] = self::post(__('production::action.release'), 'play', route('production.order.release', $o),
             $o->status !== ProductionOrder::PLANNED ? __('production::message.why_state')
-                : (app(\App\Modules\Production\Services\ProductionOrders::class)->releaseWaiting($o) ? __('production::message.release_waiting_badge') : $key));
+                : (app(ProductionOrders::class)->releaseWaiting($o) ? __('production::message.release_waiting_badge') : $key));
         $items[] = ['label' => __('production::action.issue'), 'icon' => 'arrow_up', 'url' => $url.'#issue', 'peek' => false,
             'off' => in_array($o->status, [ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS], true) ? $key : __('production::message.why_state')];
         $items[] = ['label' => __('production::action.receive'), 'icon' => 'arrow_down', 'url' => $url.'#receive', 'peek' => false,
@@ -139,10 +142,10 @@ final class ProductionRowMenu
      *
      * @return list<array<string, mixed>>
      */
-    public static function closure(\App\Modules\Production\Models\WorkCenterClosure $c): array
+    public static function closure(WorkCenterClosure $c): array
     {
         $where = $c->work_center_id === null ? __('production::field.cap_whole_factory') : (string) $c->workCenter?->code;
-        $items = [RowMenu::head(\App\Core\Support\DateFormat::format($c->closed_on), $where), RowMenu::group('work')];
+        $items = [RowMenu::head(DateFormat::format($c->closed_on), $where), RowMenu::group('work')];
         $items[] = array_filter(['label' => __('production::action.cap_reopen'), 'icon' => 'x', 'url' => route('production.capacity.reopen', $c),
             'method' => 'delete', 'off' => self::key('production.bom.manage'), 'confirm' => __('production::action.cap_reopen').'?', 'tone' => 'danger'], fn ($v) => $v !== null);
 

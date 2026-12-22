@@ -9,6 +9,7 @@ use App\Models\Company;
 use App\Models\User;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\MasterData\Models\Unit;
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\BomLine;
 use App\Modules\Production\Models\BomStep;
@@ -48,7 +49,7 @@ final class TheCostRollupAddsEveryLevelAndShowsAPriceChangeTest extends TestCase
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         $this->warehouse = (int) Warehouse::query()->where('is_default', true)->value('id');
-        $this->unit = (int) \App\Modules\MasterData\Models\Unit::query()->where('code', 'PCS')->value('id');
+        $this->unit = (int) Unit::query()->where('code', 'PCS')->value('id');
     }
 
     private function product(string $code, string $price = '0'): Product

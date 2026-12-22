@@ -1,7 +1,10 @@
 <?php
 
 declare(strict_types=1);
+use App\Core\Events\ApprovalDecided;
 use App\Modules\Production\Dashboard\ProductionDashboard;
+use App\Modules\Production\Listeners\ApplyTheSignedBomChange;
+use App\Modules\Production\Listeners\ApplyTheSignedRelease;
 use App\Modules\Production\Reports\ProductionReports;
 
 /**
@@ -107,9 +110,9 @@ return [
     'moves_money' => [],
 
     'listeners' => [
-        \App\Core\Events\ApprovalDecided::class => [
-            \App\Modules\Production\Listeners\ApplyTheSignedBomChange::class,
-            \App\Modules\Production\Listeners\ApplyTheSignedRelease::class,
+        ApprovalDecided::class => [
+            ApplyTheSignedBomChange::class,
+            ApplyTheSignedRelease::class,
         ],
     ],
 

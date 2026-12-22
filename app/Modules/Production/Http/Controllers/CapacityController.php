@@ -6,8 +6,10 @@ namespace App\Modules\Production\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\DateFormat;
 use App\Http\Controllers\Controller;
 use App\Modules\Production\Models\Bom;
+use App\Modules\Production\Models\ProductionOrder;
 use App\Modules\Production\Models\WorkCenter;
 use App\Modules\Production\Models\WorkCenterClosure;
 use App\Modules\Production\Services\CapacityPlan;
@@ -39,7 +41,7 @@ class CapacityController extends Controller
 
         $built = $this->plan->build();
         // ⛔ ভরাট সব শাখার (মেশিন কোম্পানির), কিন্তু আদেশের নম্বর কেবল দর্শকের নিজের দেয়ালের ভিতরের — অন্যটা "অন্য শাখা"
-        $visible = \App\Modules\Production\Models\ProductionOrder::query()->whereKey(array_keys($built['orders']))->pluck('document_no', 'id');
+        $visible = ProductionOrder::query()->whereKey(array_keys($built['orders']))->pluck('document_no', 'id');
 
         return view('production::capacity.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -73,7 +75,7 @@ class CapacityController extends Controller
         }
 
         $built = $this->plan->build();
-        $visible = \App\Modules\Production\Models\ProductionOrder::query()->whereKey(array_keys($built['orders']))->pluck('id')->flip();
+        $visible = ProductionOrder::query()->whereKey(array_keys($built['orders']))->pluck('id')->flip();
         $rows = array_values(array_filter($built['orders'], fn (array $r) => $visible->has((int) $r['order']->id)));
         usort($rows, fn (array $a, array $b) => [$a['start'], (int) $a['order']->id] <=> [$b['start'], (int) $b['order']->id]);
         $codes = collect($rows)->flatMap(fn (array $r) => array_column($r['steps'], 'code'))->unique()->values()->all();
@@ -107,7 +109,7 @@ class CapacityController extends Controller
             'label' => match (true) {
                 $result['no_steps'] => __('production::message.cap_no_steps'),
                 $result['finish'] === null => __('production::message.cap_not_in_year'),
-                default => __('production::message.cap_finish_on', ['date' => \App\Core\Support\DateFormat::format($result['finish'])]),
+                default => __('production::message.cap_finish_on', ['date' => DateFormat::format($result['finish'])]),
             },
             'steps' => $result['steps'],
         ]);

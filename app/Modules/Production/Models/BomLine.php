@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Production\Models;
 
-use App\Modules\Inventory\Models\Product;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Modules\Inventory\Models\Product;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -41,7 +41,7 @@ class BomLine extends Model
         return $this->belongsTo(Bom::class, 'bom_id');
     }
 
-    /** @return BelongsTo<\App\Modules\Inventory\Models\Product, $this> */
+    /** @return BelongsTo<Product, $this> */
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
