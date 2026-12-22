@@ -9,4 +9,6 @@ return [
     'mrp' => 'What to make and buy (MRP)',
     'work_centers' => 'Work centres',
     'all_reports' => 'All reports',
+    'qc' => 'Inspection',
+    'job_work' => 'Job work',
 ];

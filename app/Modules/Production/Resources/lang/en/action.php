@@ -24,4 +24,6 @@ return [
     'new_work_center' => 'New work centre',
     'job_out' => 'Send to job worker',
     'job_back' => 'Came back',
+    'open_inspection' => 'Open inspection',
+    'decide' => 'Give the verdict',
 ];

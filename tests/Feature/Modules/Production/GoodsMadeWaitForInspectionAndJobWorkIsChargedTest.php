@@ -103,6 +103,10 @@ final class GoodsMadeWaitForInspectionAndJobWorkIsChargedTest extends TestCase
             '⛔ রায়ের আগেই তৈরি মাল বিক্রয়যোগ্য');
 
         $this->get(route('production.order.show', $order))->assertOk()->assertSee($inspection->document_no);
+
+        // ⭐ মেনুর "মান যাচাই" তালিকা — আদেশের নম্বরসহ, রায়ের অবস্থায় ছাঁকা
+        $this->get(route('production.qc.index'))->assertOk()->assertSee($inspection->document_no)->assertSee($order->document_no);
+        $this->get(route('production.qc.index', ['status' => QualityInspection::APPROVED]))->assertOk()->assertDontSee($inspection->document_no);
     }
 
     public function test_goods_that_need_no_inspection_go_straight_to_the_shelf(): void
@@ -123,6 +127,8 @@ final class GoodsMadeWaitForInspectionAndJobWorkIsChargedTest extends TestCase
         $job = ProductionJobWork::query()->where('order_id', $order->id)->firstOrFail();
         $this->assertTrue($job->isOut());
         $this->get(route('production.order.show', $order))->assertOk()->assertSee('Rahim Packers')->assertSee('20 kg dough');
+        // ⭐ মেনুর "বাইরে কাজ করানো" তালিকা — ডিফল্টে কেবল যা এখনো বাইরে
+        $this->get(route('production.jobwork.index'))->assertOk()->assertSee($order->document_no)->assertSee('20 kg dough');
 
         // ⛔ মাল বাইরে — বন্ধ নয়
         $orders = app(ProductionOrders::class);
@@ -137,6 +143,8 @@ final class GoodsMadeWaitForInspectionAndJobWorkIsChargedTest extends TestCase
         $job->refresh();
         $this->assertFalse($job->isOut());
         $this->assertSame('RP-17', $job->bill_no);
+        $this->get(route('production.jobwork.index'))->assertOk()->assertDontSee('20 kg dough');
+        $this->get(route('production.jobwork.index', ['state' => 'back']))->assertOk()->assertSee('RP-17');
 
         $order->refresh();
         $this->assertSame(0, bccomp('250', (string) $order->conversion_cost, 4), '⛔ মজুরি আদেশের খরচে যোগ হয়নি');

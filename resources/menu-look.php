@@ -983,6 +983,8 @@ return [
             'production::menu.dashboard' => ['direct', 'layout-dashboard'],
             'production::menu.orders' => ['orders', 'factory'],
             'production::menu.mrp' => ['orders', 'calculator'],
+            'production::menu.qc' => ['orders', 'shield-check'],
+            'production::menu.job_work' => ['orders', 'send'],
             'production::menu.boms' => ['master', 'list-tree'],
             'production::menu.work_centers' => ['master', 'cog'],
             'production::menu.all_reports' => ['reports', 'chart-column'],

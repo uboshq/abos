@@ -24,4 +24,6 @@ return [
     'new_work_center' => 'নতুন কাজের জায়গা',
     'job_out' => 'কারিগরের কাছে পাঠান',
     'job_back' => 'ফেরত এল',
+    'open_inspection' => 'পরিদর্শন খুলুন',
+    'decide' => 'রায় দিন',
 ];

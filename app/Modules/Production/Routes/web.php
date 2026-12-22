@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Modules\Production\Http\Controllers\BomController;
+use App\Modules\Production\Http\Controllers\JobWorkController;
 use App\Modules\Production\Http\Controllers\MaterialPlanController;
+use App\Modules\Production\Http\Controllers\ProductionInspectionController;
 use App\Modules\Production\Http\Controllers\ProductionOrderController;
 use App\Modules\Production\Http\Controllers\ProductionReportController;
 use App\Modules\Production\Http\Controllers\WorkCenterController;
@@ -17,6 +19,10 @@ use Illuminate\Support\Facades\Route;
  */
 Route::middleware('auth')->prefix('production')->group(function () {
     // ⭐ রিপোর্ট সেন্টারের পাঁচ রিপোর্ট — নাম `*.report.show`, যাতে রিপোর্টের দুই পাহারা দরজাটা চেনে
+    // ⭐ মান যাচাই আর বাইরে কাজের তালিকা (মেনুর দুই সারি, নিয়ম ক)
+    Route::get('/inspections', [ProductionInspectionController::class, 'index'])->middleware('can:production.view')->name('qc.index');
+    Route::get('/job-work', [JobWorkController::class, 'index'])->middleware('can:production.view')->name('jobwork.index');
+
     Route::get('/reports/{slug}', [ProductionReportController::class, 'show'])->middleware('can:production.report')->name('report.show');
 
 

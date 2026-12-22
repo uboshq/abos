@@ -72,4 +72,8 @@ return [
     'step_sent_out' => 'Goods of :no sent to the job worker.',
     'step_came_back' => 'Goods of :no came back from the job worker.',
     'posting_job_work' => 'Production :no — job worker charge',
+    'qc_count' => '{0} no inspections|{1} :count inspection|[2,*] :count inspections',
+    'jw_count' => '{0} nothing sent out|{1} :count job work|[2,*] :count job works',
+    'no_inspections' => 'No goods made are waiting for inspection. Mark a product "needs inspection" and its goods are held here when received.',
+    'no_job_work' => 'No goods with a job worker. Send them from an order page.',
 ];

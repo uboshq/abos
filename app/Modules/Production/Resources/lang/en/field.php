@@ -112,4 +112,8 @@ return [
     'bill_no' => 'Bill no.',
     'qc_no' => 'Inspection',
     'wc_kind_outside' => 'Job worker (outside)',
+    'sort_oldest' => 'Oldest first',
+    'sort_sent' => 'Longest out first',
+    'qc_search' => 'Search inspection or order no.',
+    'jw_search' => 'Search order, note or bill no.',
 ];

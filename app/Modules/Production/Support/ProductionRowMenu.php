@@ -6,7 +6,9 @@ namespace App\Modules\Production\Support;
 
 use App\Core\Support\Money;
 use App\Core\Support\RowMenu;
+use App\Modules\Inventory\Models\QualityInspection;
 use App\Modules\Production\Models\Bom;
+use App\Modules\Production\Models\ProductionJobWork;
 use App\Modules\Production\Models\ProductionOrder;
 use App\Modules\Production\Models\WorkCenter;
 
@@ -93,6 +95,39 @@ final class ProductionRowMenu
         $items[] = ['label' => __('core.row_menu.edit'), 'icon' => 'edit', 'url' => route('production.workcenter.edit', $c), 'peek' => false, 'off' => $key];
         $items[] = self::post($c->is_active ? __('production::action.turn_off') : __('production::action.turn_on'), $c->is_active ? 'pause' : 'play',
             route('production.workcenter.toggle', $c), $key, null, $c->is_active ? 'danger' : null);
+
+        return $items;
+    }
+
+    /** তৈরি মালের পরিদর্শন — রায় মজুদের মান-পরীক্ষার পাতায়, আদেশ উৎপাদনে */
+    public static function inspection(QualityInspection $q, ?ProductionOrder $order): array
+    {
+        $qcView = self::key('inventory.qc.view');
+        $items = [RowMenu::head((string) $q->document_no, __('inventory::status.qc_'.$q->status)), RowMenu::group('look')];
+        $items[] = ['label' => __('production::action.open_inspection'), 'icon' => 'eye', 'url' => route('inventory.qc.show', $q), 'peek' => false, 'off' => $qcView];
+        if ($order !== null) {
+            $items[] = ['label' => __('production::doc.order').' '.$order->document_no, 'icon' => 'list', 'url' => route('production.order.show', $order), 'peek' => false];
+        }
+        $items[] = RowMenu::group('work');
+        $items[] = ['label' => __('production::action.decide'), 'icon' => 'check', 'url' => route('inventory.qc.show', $q), 'peek' => false,
+            'off' => $q->isPending() ? self::key('inventory.qc.decide') : __('production::message.why_state')];
+
+        return $items;
+    }
+
+    /** বাইরে কাজ — মাল কোন কারিগরের কাছে; ফেরত লেখা আদেশের পাতায় */
+    public static function jobWork(ProductionJobWork $j): array
+    {
+        $order = $j->order;
+        $url = $order === null ? null : route('production.order.show', $order);
+        $items = [RowMenu::head((string) $order?->document_no, $j->isOut() ? __('production::field.job_out') : __('production::field.job_back')),
+            RowMenu::group('look')];
+        if ($url !== null) {
+            $items[] = ['label' => __('production::doc.order').' '.$order->document_no, 'icon' => 'list', 'url' => $url, 'peek' => false];
+        }
+        $items[] = RowMenu::group('work');
+        $items[] = ['label' => __('production::action.job_back'), 'icon' => 'check', 'url' => ($url ?? '#').'#job', 'peek' => false,
+            'off' => $j->isOut() ? self::key('production.order.manage') : __('production::message.job_already_back')];
 
         return $items;
     }
