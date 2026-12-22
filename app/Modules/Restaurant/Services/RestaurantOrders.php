@@ -311,6 +311,10 @@ final class RestaurantOrders
 
         return DB::transaction(function () use ($order, $amount, $moneyAccountId, $vouchers): \App\Modules\Accounts\Models\Voucher {
             $locked = RestOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            // ⛔ এক অর্ডারে টিপ একবার — দ্বিতীয়টা আগের ভাউচারের লিংক মুছে দিত (পর্যালোচনা fe/review-22); বেশি দিলে ভাউচার বাতিল করে আবার
+            if ($locked->tip_voucher_id !== null) {
+                throw ValidationException::withMessages(['amount' => __('restaurant::orders.tip_once')]);
+            }
             $voucher = $vouchers->post($vouchers->create([
                 'type' => \App\Modules\Accounts\Models\Voucher::RECEIPT,
                 'trx_date' => now()->toDateString(),

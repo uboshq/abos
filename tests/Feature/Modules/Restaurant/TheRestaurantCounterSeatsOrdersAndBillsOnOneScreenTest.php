@@ -113,5 +113,11 @@ final class TheRestaurantCounterSeatsOrdersAndBillsOnOneScreenTest extends TestC
         $this->assertSame(0, bccomp((string) $split->tip_amount, '50', 4));
         $this->assertNotNull($split->tip_voucher_id, '⛔ টিপের ভাউচার বসেনি');
         $this->get(route('restaurant.counter', ['order' => $split->id]))->assertSee('data-counter-tipped', false);
+
+        // ⛔ দ্বিতীয় টিপ নয় — আগের ভাউচারের লিংক হারাত
+        $first = $split->tip_voucher_id;
+        $this->post(route('restaurant.order.tip', $split->id), ['to' => 'counter', 'amount' => 20, 'money_account_id' => $cash->id])->assertSessionHasErrors('amount');
+        $this->assertSame($first, $split->fresh()->tip_voucher_id, '⛔ দ্বিতীয় টিপে প্রথম টিপের ভাউচার হারাল');
+        $this->assertSame(0, bccomp((string) $split->fresh()->tip_amount, '50', 4));
     }
 }
