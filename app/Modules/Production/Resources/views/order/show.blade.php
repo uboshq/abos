@@ -175,6 +175,81 @@
         </form>
     </section>
 
+    {{-- ⭐ প্রক্রিয়ার মাঝে পরিদর্শন — BOM-এর ধাপে বসানো ছক ধরে মাপ; সীমার বাইরে একটাও = নিজে থেকে ফেল, আর তৈরি মাল আটকায় ([[InProcessChecks]]) --}}
+    @if (($points ?? []) !== [])
+        <section id="inprocess" data-boxed data-inprocess class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-1 font-semibold">{{ __('production::section.inprocess') }}</h2>
+            <p class="mb-3 max-w-(--spacing-prose-max) text-sm text-(--color-ink-muted)">{{ __('production::message.inprocess_note') }}</p>
+            <div class="space-y-4">
+                @foreach ($points as $point)
+                    <div class="rounded-(--radius-field) border border-(--color-border) p-3" data-qc-point-row="{{ $point['step']->sort }}"
+                         data-qc-last="{{ $point['last']?->result ?? 'none' }}">
+                        <div class="mb-2 flex flex-wrap items-center gap-2 text-sm">
+                            <span class="font-semibold">{{ $point['step']->name }}</span>
+                            <span class="text-(--color-ink-muted)">· {{ $point['step']->qcSpec?->code }} {{ $point['step']->qcSpec?->name }}</span>
+                            @if ($point['last'] === null)
+                                <span class="rounded-full bg-(--color-badge-pending-bg) px-2 py-0.5 text-2xs text-(--color-badge-pending-ink)">{{ __('production::field.qc_not_checked') }}</span>
+                            @elseif ($point['last']->passed())
+                                <span class="rounded-full bg-(--color-badge-success-bg) px-2 py-0.5 text-2xs text-(--color-badge-success-ink)">{{ __('production::field.qc_result_pass') }}</span>
+                            @else
+                                <span class="rounded-full bg-(--color-badge-danger-bg) px-2 py-0.5 text-2xs text-(--color-badge-danger-ink)">{{ __('production::field.qc_result_fail') }}</span>
+                            @endif
+                        </div>
+                        @if ($can && in_array($order->status, [PO::RELEASED, PO::IN_PROGRESS], true))
+                            <form method="POST" action="{{ route('production.order.check', $order) }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+                                @csrf
+                                <input type="hidden" name="step_id" value="{{ $point['step']->id }}">
+                                @foreach ($point['step']->qcSpec?->lines ?? [] as $line)
+                                    @if ($line->kind === 'check')
+                                        <x-ui.select :name="'values['.$line->id.']'" :id="'qc-'.$point['step']->id.'-'.$line->id" :label="$line->name" placeholder="—"
+                                                     :options="['1' => __('production::field.qc_ok_yes'), '0' => __('production::field.qc_ok_no')]" required />
+                                    @else
+                                        <x-ui.field :name="'values['.$line->id.']'" :id="'qc-'.$point['step']->id.'-'.$line->id" type="number" numeric step="0.0001"
+                                                    :label="$line->name.' ('.$line->range().')'" required />
+                                    @endif
+                                @endforeach
+                                <x-ui.field name="note" :id="'qc-'.$point['step']->id.'-note'" :label="__('production::field.note')" maxlength="300" />
+                                <div>
+                                    <x-ui.button type="submit" tone="primary" icon="check">{{ __('production::action.record_check') }}</x-ui.button>
+                                </div>
+                            </form>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+
+            @if (($checks ?? collect())->isNotEmpty())
+                <table class="mt-4 min-w-full border-collapse text-sm">
+                    <caption class="sr-only">{{ __('production::section.inprocess') }}</caption>
+                    <thead class="text-2xs uppercase text-(--color-ink-muted)">
+                        <tr>
+                            <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.qc_no') }}</th>
+                            <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.moved_on') }}</th>
+                            <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.step_name') }}</th>
+                            <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.qc_values') }}</th>
+                            <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.status') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($checks as $c)
+                            <tr class="border-t border-(--color-border)" data-check="{{ $c->document_no }}" data-check-result="{{ $c->result }}">
+                                <td class="px-2 py-1">{{ $c->document_no }}</td>
+                                <td class="px-2 py-1">{{ DateFormat::format($c->checked_on) }}</td>
+                                <td class="px-2 py-1">{{ $c->step_name }}</td>
+                                <td class="px-2 py-1">
+                                    @foreach ($c->values as $v)
+                                        <span @class(['me-2', 'text-(--color-danger) font-semibold' => ! $v->passed])>{{ $v->name }}: {{ $v->kind === 'check' ? ($v->ok ? '✓' : '✗') : $qty($v->value).($v->unit ? ' '.$v->unit : '') }}</span>
+                                    @endforeach
+                                </td>
+                                <td class="px-2 py-1">{{ __('production::field.qc_result_'.$c->result) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+        </section>
+    @endif
+
     @if ($canReceive)
         <section id="receive" data-boxed class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-1 font-semibold">{{ __('production::section.receive') }}</h2>
@@ -188,6 +263,18 @@
                 <x-ui.field name="expiry" type="date" :label="__('production::field.expiry')" :hint="__('production::field.expiry_hint')" />
                 <div>
                     <x-ui.button type="submit" tone="primary" icon="arrow_down">{{ __('production::action.receive') }}</x-ui.button>
+                </div>
+            </form>
+
+            {{-- ⭐ নষ্ট লেখা — মজুদে কিছু ঢোকে না; OEE-র মান এখান থেকে ([[ProductionOrders::scrap()]]) --}}
+            <form method="POST" action="{{ route('production.order.scrap', $order) }}" class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end" data-scrap-form>
+                @csrf
+                <x-ui.field name="qty" id="scrap-qty" type="number" numeric step="0.0001" min="0.0001" :label="__('production::field.scrap_qty')"
+                            :hint="__('production::field.scrap_qty_hint', ['n' => $qty($order->scrap_qty)])" required />
+                <x-ui.field name="reason" id="scrap-reason" :label="__('production::field.floor_reason')" maxlength="200" required />
+                <x-ui.field name="on" id="scrap-on" type="date" :label="__('production::field.moved_on')" :value="now()->toDateString()" />
+                <div>
+                    <x-ui.button type="submit" tone="secondary" icon="x">{{ __('production::action.record_scrap') }}</x-ui.button>
                 </div>
             </form>
         </section>

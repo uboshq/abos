@@ -1,0 +1,175 @@
+{{--
+    ⭐ রক্ষণাবেক্ষণ — [[MaintenanceController::index()]]; প্রোডাকশন স্যুট, ২৩ ডিসেম্বর ২০২৬।
+    ⓘ উপরে খোলা বিকল (সারানো লিখুন), তারপর সার্ভিসের ছক (কোনটা পাওনা, সার্ভিস বসান), নতুন বিকল আর নতুন ছক, আর গত ৩০ দিনের বন্ধ।
+    ⓘ বন্ধের সময় ধারণক্ষমতার ক্যালেন্ডার থেকে নিজেই কাটে।
+--}}
+@php
+    use App\Core\Support\DateFormat;
+
+    $canFloor = auth()->user()?->can('production.order.manage') ?? false;
+    $canSetup = auth()->user()?->can('production.bom.manage') ?? false;
+    $centerOptions = $centers->mapWithKeys(fn ($c) => [$c->id => $c->code.' · '.$c->name()])->all();
+    $nowLocal = now()->format('Y-m-d\TH:i');
+    $hm = fn (int $m) => intdiv($m, 60).'h '.($m % 60).'m';
+@endphp
+
+<x-layouts.app :menu="$menu">
+    <x-slot:title>{{ __('production::menu.maintenance') }}</x-slot:title>
+
+    <x-ui.page-header :title="__('production::menu.maintenance')" :subtitle="__('production::message.mp_lead')">
+        <x-ui.button tone="secondary" icon="reports" :href="route('production.maintenance.oee')">{{ __('production::menu.oee') }}</x-ui.button>
+    </x-ui.page-header>
+
+    @if (session('saved'))
+        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
+    @endif
+    @if (session('notice'))
+        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-warning-bg) px-3 py-2 text-sm text-(--color-badge-warning-ink)">{{ session('notice') }}</div>
+    @endif
+    <x-ui.errors />
+
+    @if ($open->isNotEmpty())
+        <section data-boxed data-open-breakdowns class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-3 font-semibold text-(--color-danger)">{{ __('production::section.open_breakdowns') }}</h2>
+            <div class="space-y-3">
+                @foreach ($open as $d)
+                    <div class="flex flex-wrap items-end gap-3 text-sm" data-breakdown="{{ $d->workCenter?->code }}">
+                        <div class="min-w-48">
+                            <div class="font-semibold">{{ $d->workCenter?->code }} · {{ $d->workCenter?->name() }}</div>
+                            <div class="text-(--color-ink-muted)">{{ DateFormat::format($d->starts_at) }} {{ $d->starts_at->format('H:i') }} — {{ $d->reason }}</div>
+                        </div>
+                        @if ($canFloor)
+                            <form method="POST" action="{{ route('production.maintenance.repaired', $d) }}" class="flex flex-wrap items-end gap-2">
+                                @csrf
+                                <x-ui.field name="ends_at" :id="'rep-'.$d->id" type="datetime-local" :label="__('production::field.down_ends_at')" :value="$nowLocal" required />
+                                <x-ui.button type="submit" tone="primary" icon="check">{{ __('production::action.mark_repaired') }}</x-ui.button>
+                            </form>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    <section data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-3 font-semibold">{{ __('production::section.mp_plans') }}</h2>
+        @if ($plans === [])
+            <p class="text-sm text-(--color-ink-muted)">{{ __('production::message.mp_none') }}</p>
+        @else
+            <table class="min-w-full border-collapse text-sm">
+                <caption class="sr-only">{{ __('production::section.mp_plans') }}</caption>
+                <thead class="text-2xs uppercase text-(--color-ink-muted)">
+                    <tr>
+                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.work_center') }}</th>
+                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.mp_name') }}</th>
+                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.mp_every') }}</th>
+                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.mp_last') }}</th>
+                        <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.mp_run_hours') }}</th>
+                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.mp_next') }}</th>
+                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.action') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($plans as $row)
+                        <tr class="border-t border-(--color-border) align-top" data-plan="{{ $row['plan']->id }}" data-plan-due="{{ $row['due'] ? '1' : '0' }}">
+                            <td class="px-2 py-1">{{ $row['plan']->workCenter?->code }}</td>
+                            <td class="px-2 py-1">{{ $row['plan']->name }} <span class="text-(--color-ink-muted)">({{ $row['plan']->duration_minutes }} {{ __('production::field.minutes') }})</span></td>
+                            <td class="px-2 py-1">
+                                @if ($row['plan']->every_days){{ __('production::field.mp_every_days', ['n' => $row['plan']->every_days]) }}@endif
+                                @if ($row['plan']->every_days && $row['plan']->every_run_hours) · @endif
+                                @if ($row['plan']->every_run_hours){{ __('production::field.mp_every_hours', ['n' => rtrim(rtrim((string) $row['plan']->every_run_hours, '0'), '.')]) }}@endif
+                            </td>
+                            <td class="px-2 py-1">{{ $row['last'] ? DateFormat::format($row['last']) : '—' }}</td>
+                            <td class="num px-2 py-1 text-end">{{ $row['run_hours'] }}</td>
+                            <td class="px-2 py-1">
+                                @if ($row['scheduled'])
+                                    <span class="rounded-full bg-(--color-badge-info-bg) px-2 py-0.5 text-2xs text-(--color-badge-info-ink)">{{ __('production::field.mp_scheduled') }} {{ DateFormat::format($row['scheduled']) }}</span>
+                                @elseif ($row['due'])
+                                    <span class="rounded-full bg-(--color-badge-danger-bg) px-2 py-0.5 text-2xs text-(--color-badge-danger-ink)">{{ __('production::field.mp_due') }}</span>
+                                @else
+                                    {{ $row['next_on'] ? DateFormat::format($row['next_on']) : '—' }}
+                                @endif
+                            </td>
+                            <td class="px-2 py-1">
+                                @if ($canSetup)
+                                    <form method="POST" action="{{ route('production.maintenance.service', $row['plan']) }}" class="flex flex-wrap items-end gap-2">
+                                        @csrf
+                                        <x-ui.field name="starts_at" :id="'svc-'.$row['plan']->id" type="datetime-local" :label="__('production::field.down_starts_at')" :value="$nowLocal" required />
+                                        <x-ui.button type="submit" tone="secondary" icon="settings">{{ __('production::action.book_service') }}</x-ui.button>
+                                    </form>
+                                    <form method="POST" action="{{ route('production.maintenance.plan_toggle', $row['plan']) }}" class="mt-1">
+                                        @csrf
+                                        <button type="submit" class="text-xs text-(--color-link)">{{ __('production::action.turn_off') }}</button>
+                                    </form>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </section>
+
+    <div class="mt-4 grid gap-4 lg:grid-cols-2">
+        @if ($canFloor && $centerOptions !== [])
+            <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 class="mb-3 font-semibold">{{ __('production::section.log_breakdown') }}</h2>
+                <form method="POST" action="{{ route('production.maintenance.breakdown') }}" class="grid gap-3" data-breakdown-form>
+                    @csrf
+                    <x-ui.select name="work_center_id" id="bd-center" :label="__('production::field.work_center')" placeholder="—" :options="$centerOptions" required />
+                    <x-ui.field name="starts_at" id="bd-start" type="datetime-local" :label="__('production::field.down_starts_at')" :value="$nowLocal" required />
+                    <x-ui.field name="reason" id="bd-reason" :label="__('production::field.down_reason')" maxlength="300" required />
+                    <div><x-ui.button type="submit" tone="primary" icon="alert-triangle">{{ __('production::action.log_breakdown') }}</x-ui.button></div>
+                </form>
+            </section>
+        @endif
+        @if ($canSetup && $centerOptions !== [])
+            <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 class="mb-3 font-semibold">{{ __('production::section.new_mp') }}</h2>
+                <form method="POST" action="{{ route('production.maintenance.plan_store') }}" class="grid gap-3 sm:grid-cols-2" data-plan-form>
+                    @csrf
+                    <x-ui.select name="work_center_id" id="mp-center" :label="__('production::field.work_center')" placeholder="—" :options="$centerOptions" required />
+                    <x-ui.field name="name" id="mp-name" :label="__('production::field.mp_name')" maxlength="120" required />
+                    <x-ui.field name="every_days" id="mp-days" type="number" numeric step="1" min="1" :label="__('production::field.mp_every_days_field')" />
+                    <x-ui.field name="every_run_hours" id="mp-hours" type="number" numeric step="1" min="1" :label="__('production::field.mp_every_hours_field')" />
+                    <x-ui.field name="duration_minutes" id="mp-minutes" type="number" numeric step="1" min="1" :label="__('production::field.mp_duration')" value="60" required />
+                    <x-ui.field name="last_done_on" id="mp-last" type="date" :label="__('production::field.mp_last')" />
+                    <div class="sm:col-span-2"><x-ui.button type="submit" tone="primary" icon="plus">{{ __('production::action.new_mp') }}</x-ui.button></div>
+                </form>
+            </section>
+        @endif
+    </div>
+
+    <section data-boxed class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-3 font-semibold">{{ __('production::section.recent_downtime') }}</h2>
+        @if ($recent->isEmpty())
+            <p class="text-sm text-(--color-ink-muted)">{{ __('production::message.down_none') }}</p>
+        @else
+            <table class="min-w-full border-collapse text-sm">
+                <caption class="sr-only">{{ __('production::section.recent_downtime') }}</caption>
+                <thead class="text-2xs uppercase text-(--color-ink-muted)">
+                    <tr>
+                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.work_center') }}</th>
+                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.down_kind') }}</th>
+                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.down_starts_at') }}</th>
+                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.down_ends_at') }}</th>
+                        <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.down_length') }}</th>
+                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.down_reason') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($recent as $d)
+                        <tr class="border-t border-(--color-border)" data-downtime="{{ $d->kind }}">
+                            <td class="px-2 py-1">{{ $d->workCenter?->code }}</td>
+                            <td class="px-2 py-1">{{ __('production::field.down_kind_'.$d->kind) }}</td>
+                            <td class="px-2 py-1">{{ DateFormat::format($d->starts_at) }} {{ $d->starts_at->format('H:i') }}</td>
+                            <td class="px-2 py-1">{{ $d->ends_at ? DateFormat::format($d->ends_at).' '.$d->ends_at->format('H:i') : __('production::field.down_still') }}</td>
+                            <td class="num px-2 py-1 text-end">{{ $hm((int) floor((($d->ends_at ?? now())->getTimestamp() - $d->starts_at->getTimestamp()) / 60)) }}</td>
+                            <td class="px-2 py-1">{{ $d->reason }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </section>
+</x-layouts.app>

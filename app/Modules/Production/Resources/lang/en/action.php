@@ -39,4 +39,11 @@ return [
     'eco_submit' => 'Submit / apply',
     'eco_cancel' => 'Cancel the change',
     'whatif_run' => 'Work it out',
+    'new_qc_spec' => 'New inspection spec',
+    'record_check' => 'Record inspection',
+    'mark_repaired' => 'Repaired',
+    'book_service' => 'Book service',
+    'log_breakdown' => 'Log breakdown',
+    'new_mp' => 'Add plan',
+    'record_scrap' => 'Record scrap',
 ];

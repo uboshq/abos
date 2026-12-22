@@ -82,7 +82,7 @@ class BomController extends Controller
     {
         return view('production::bom.show', [
             'menu' => $this->menu->forUser($request->user()),
-            'bom' => $bom->load(['product.unit', 'lines.product.unit', 'steps.workCenter']),
+            'bom' => $bom->load(['product.unit', 'lines.product.unit', 'steps.workCenter', 'steps.qcSpec']),
             'versions' => Bom::query()->where('code', $bom->code)->orderByDesc('version')->get(),
             'used' => $this->used($bom),
             // ⓘ ভেঙে আলাদা করার ফর্মের গুদাম (দ্বিতীয় ভাগ)
@@ -232,6 +232,8 @@ class BomController extends Controller
             'steps.*.name' => ['required', 'string', 'max:120'],
             'steps.*.minutes' => ['required', 'numeric', 'min:0', 'max:1000000'],
             'steps.*.setup_minutes' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            // ⭐ পরিদর্শন-বিন্দু — ধাপে মাপকাঠির ছক (ঐচ্ছিক; চালু ছক, নিজের কোম্পানির)
+            'steps.*.qc_spec_id' => ['nullable', 'integer', Rule::exists('prd_qc_specs', 'id')->where('company_id', $company)->where('is_active', true)],
         ], [
             'lines.required' => __('production::message.bom_needs_lines'),
             'lines.min' => __('production::message.bom_needs_lines'),
@@ -299,6 +301,7 @@ class BomController extends Controller
                     'name' => $step['name'],
                     'minutes' => $step['minutes'],
                     'setup_minutes' => $step['setup_minutes'] ?? '0',
+                    'qc_spec_id' => ($step['qc_spec_id'] ?? null) ?: null,
                     'sort' => $i,
                 ]);
             }
@@ -314,6 +317,7 @@ class BomController extends Controller
             'products' => Product::query()->active()->orderBy('name_en')->get(['id', 'name_en', 'name_bn', 'code']),
             'kinds' => [BomLine::INPUT => __('production::field.kind_input'), BomLine::BY_PRODUCT => __('production::field.kind_by_product')],
             'centers' => WorkCenter::query()->active()->orderBy('code')->get(),
+            'specs' => \App\Modules\Production\Models\QcSpec::query()->where('is_active', true)->orderBy('code')->get(),
         ];
     }
 }

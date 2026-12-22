@@ -245,6 +245,13 @@ final class ProductionOrders
      */
     public function receive(ProductionOrder $order, string $qty, ?string $on = null, ?string $expiry = null): ProductionOrder
     {
+        // ⓘ অবস্থার পাহারা receiveMade()-এ (backflush-এ ছাড়া আদেশও চলে); পরিদর্শনের আটক দুই পথেই আগে
+        // ⛔ পরিদর্শন-বিন্দুর শেষ পরিদর্শন নেই বা ফেল — নষ্ট হতে পারে এমন মাল মজুদে নয় ([[InProcessChecks::holds()]])
+        $held = app(InProcessChecks::class)->holds($order);
+        if ($held !== []) {
+            throw ValidationException::withMessages(['qty' => __('production::message.qc_held', ['steps' => implode(', ', $held)])]);
+        }
+
         if (bccomp($qty, '0', 4) <= 0) {
             throw ValidationException::withMessages(['qty' => __('production::message.qty_positive')]);
         }
@@ -906,13 +913,12 @@ final class ProductionOrders
     }
 
     /**
-     * ⭐ নষ্ট — মেঝেতে যা নষ্ট হলো, কতটা আর কেন (মেঝের পর্দা, ২৩ ডিসেম্বর ২০২৬; SAP-এর confirmation-এ scrap-এর মতো)।
-     *   ⓘ মজুদ বা খাতা নড়ে না: নষ্টের খরচ চলতি কাজেই থাকে আর বন্ধে পরিমাণের পার্থক্যে যায় ([[varianceParts()]])।
-     *   এখানে কেবল সংখ্যা আর কারণ, যাতে "কত বানাতে কত নষ্ট" বলা যায়।
+     * ⭐ নষ্ট লেখা (OEE-র মান, ২৩ ডিসেম্বর ২০২৬) — চলতি বা তৈরি-শেষ আদেশে কতগুলো একক নষ্ট হলো, কারণসহ (মেঝের পর্দা আর আদেশের পাতা — একটাই পথ)। মজুদে কিছু ঢোকে না, খাতায় কিছু নড়ে না:
+     *   নষ্টের খরচ চলতি কাজেই থাকে, আর বন্ধের সময় পার্থক্যে যায় (স্বাভাবিকের বেশি নষ্ট = দেখা যায় এমন ক্ষতি)।
      */
     public function scrap(ProductionOrder $order, string $qty, string $reason, ?string $on = null): ProductionOrder
     {
-        if (bccomp($qty, '0', 4) <= 0) {
+        if (! is_numeric($qty) || bccomp($qty, '0', 4) <= 0) {
             throw ValidationException::withMessages(['qty' => __('production::message.qty_positive')]);
         }
 

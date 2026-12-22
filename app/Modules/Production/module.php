@@ -64,15 +64,17 @@ return [
             ['label' => 'production::menu.mrp', 'icon' => 'swap', 'route' => 'production.mrp.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.capacity', 'icon' => 'calendar', 'route' => 'production.capacity.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.schedule', 'icon' => 'list', 'route' => 'production.capacity.schedule', 'permission' => 'production.view'],
+            ['label' => 'production::menu.maintenance', 'icon' => 'settings', 'route' => 'production.maintenance.index', 'permission' => 'production.view'],
+            ['label' => 'production::menu.oee', 'icon' => 'reports', 'route' => 'production.maintenance.oee', 'permission' => 'production.view'],
             ['label' => 'production::menu.qc', 'icon' => 'check', 'route' => 'production.qc.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.job_work', 'icon' => 'send', 'route' => 'production.jobwork.index', 'permission' => 'production.view'],
         ],
         'master' => [
             ['label' => 'production::menu.boms', 'icon' => 'book', 'route' => 'production.bom.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.work_centers', 'icon' => 'settings', 'route' => 'production.workcenter.index', 'permission' => 'production.view'],
-            // ⓘ টাকার পাতা — মেনুতে খরচ দেখার চাবিতে; রুট দুটো চাবিই চায়
+            ['label' => 'production::menu.qc_specs', 'icon' => 'check', 'route' => 'production.qcspec.index', 'permission' => 'production.view'],
+            // ⛔ মেনুর সারিতে কেবল মডিউলের নিজের চাবি (ModuleDefinition বুটে থামায়); খরচ দেখার চাবি দরজায় — রুট দুটোই চায়
             ['label' => 'production::menu.cost_whatif', 'icon' => 'swap', 'route' => 'production.cost.whatif', 'permission' => 'production.view'],
-            // ⓘ মেনুর চাবি মডিউলের নিজের (অন্য মডিউলের চাবি এখানে বুট ভাঙে); টাকার চাবি inventory.cost.view দরজায় ([[Routes/web.php]])
         ],
         // ⭐ রিপোর্ট — মেনুতে একটাই সারি (রিপোর্ট সেন্টার); পাঁচটা রিপোর্ট কেবল সেন্টারে (`center_only`, নিয়ম ক)
         'reports' => [
@@ -119,6 +121,7 @@ return [
     'doc_types' => [
         'PRD' => 'production::doc.order',
         'ECO' => 'production::doc.bom_change',
+        'IPQ' => 'production::doc.inprocess_check',
     ],
 
     'reports' => [

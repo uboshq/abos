@@ -40,6 +40,9 @@ final class CapacityPlan
     /** @var array<string, true> "wc|Y-m-d" বা "0|Y-m-d" (পুরো কারখানা) */
     private array $closed = [];
 
+    /** @var array<int, array<string, array<string, int>>> জায়গা → দিন → ধরন → বন্ধের মিনিট ([[Maintenance::downMinutes()]]) */
+    private array $down = [];
+
     /** @var array<int, array<string, string>> জায়গা → দিন → ভরা মিনিট */
     private array $used = [];
 
@@ -60,6 +63,9 @@ final class CapacityPlan
         $this->closed = [];
         $this->used = [];
         $this->detail = [];
+
+        // ⭐ বিকল আর সার্ভিস (রক্ষণাবেক্ষণ) — সেই দিনের মিনিট কাটে
+        $this->down = app(Maintenance::class)->downMinutes(array_keys($this->centers), $this->today, $this->today->addDays(self::HORIZON));
 
         WorkCenterClosure::query()->where('closed_on', '>=', $this->today->toDateString())
             ->where('closed_on', '<=', $this->today->addDays(self::HORIZON)->toDateString())->get(['work_center_id', 'closed_on'])
@@ -149,6 +155,8 @@ final class CapacityPlan
         $closures = WorkCenterClosure::query()->whereBetween('closed_on', [$first->toDateString(), end($days) ? end($days)->toDateString() : $first->toDateString()])
             ->get(['work_center_id', 'closed_on'])->mapWithKeys(fn (WorkCenterClosure $c) => [((int) $c->work_center_id).'|'.$c->closed_on->toDateString() => true])->all();
 
+        $down = app(Maintenance::class)->downMinutes(array_keys($this->centers), $first, end($days) ?: $first);
+
         $rows = [];
         foreach ($this->centers as $id => $center) {
             if (! $center->is_active && ! isset($this->used[$id])) {
@@ -158,12 +166,14 @@ final class CapacityPlan
             foreach ($days as $day) {
                 $d = $day->toDateString();
                 $isClosed = isset($closures['0|'.$d]) || isset($closures[$id.'|'.$d]);
-                $capacity = $isClosed ? '0' : $center->minutesOn($day);
+                $downHere = (int) array_sum($down[$id][$d] ?? []);
+                $capacity = $isClosed ? '0' : $center->minutesAfterDown($day, $downHere);
                 $isPast = $day->lessThan($this->today);
                 $cells[$d] = [
                     'capacity' => $capacity,
                     'used' => $isPast ? ($past[$id][$d]['used'] ?? '0') : ($this->used[$id][$d] ?? '0'),
                     'closed' => $isClosed || bccomp($capacity, '0', 2) <= 0,
+                    'down' => $downHere,
                     'orders' => $isPast ? ($past[$id][$d]['orders'] ?? []) : array_filter($this->detail[$id][$d] ?? [], fn ($k) => $k !== '', ARRAY_FILTER_USE_KEY),
                 ];
             }
@@ -295,7 +305,7 @@ final class CapacityPlan
             return '0';
         }
 
-        return $this->centers[$center]->minutesOn($day);
+        return $this->centers[$center]->minutesAfterDown($day, (int) array_sum($this->down[$center][$d] ?? []));
     }
 
     private function take(int $center, string $day, string $minutes, string $no): void

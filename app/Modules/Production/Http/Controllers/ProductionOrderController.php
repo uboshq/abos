@@ -129,6 +129,9 @@ class ProductionOrderController extends Controller
             'order' => $order,
             'needs' => $this->needRows($order),
             'releaseWaiting' => $this->orders->releaseWaiting($order),
+            // ⭐ প্রক্রিয়ার মাঝে পরিদর্শন — বিন্দু, শেষ রায়, আর এই আদেশের সব পরিদর্শন
+            'points' => app(\App\Modules\Production\Services\InProcessChecks::class)->points($order),
+            'checks' => \App\Modules\Production\Models\InProcessCheck::query()->with('values')->where('order_id', $order->id)->orderByDesc('id')->get(),
             'centers' => $centers->reject(fn (WorkCenter $c) => $c->isOutside())->values(),
             'outside' => $centers->filter(fn (WorkCenter $c) => $c->isOutside())->values(),
             // ⭐ তৈরি মালের পরিদর্শন (ধাপ ৫) — উৎস এই আদেশ
@@ -206,6 +209,38 @@ class ProductionOrderController extends Controller
         $this->orders->logTime($order, (int) $data['work_center_id'], (string) $data['minutes'], $data['step'] ?? null, $data['on'] ?? null);
 
         return $this->back($order, 'timed');
+    }
+
+    /** ⭐ প্রক্রিয়ার মাঝে পরিদর্শন — এক বিন্দুতে মাপ লেখা; রায় নিজে থেকে ([[InProcessChecks::record()]]) */
+    public function check(Request $request, ProductionOrder $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'step_id' => ['required', 'integer'],
+            'values' => ['required', 'array', 'max:50'],
+            'values.*' => ['nullable', 'string', 'max:30'],
+            'note' => ['nullable', 'string', 'max:300'],
+            'on' => ['nullable', 'date'],
+        ]);
+
+        $check = app(\App\Modules\Production\Services\InProcessChecks::class)
+            ->record($order, (int) $data['step_id'], $data['values'], $data['note'] ?? null, $data['on'] ?? null);
+
+        return redirect()->route('production.order.show', $order)->with($check->passed() ? 'saved' : 'notice',
+            __('production::message.qc_checked_'.$check->result, ['no' => $check->document_no, 'step' => $check->step_name]));
+    }
+
+    /** ⭐ নষ্ট লেখা — OEE-র মান ([[ProductionOrders::scrap()]]) */
+    public function scrap(Request $request, ProductionOrder $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'qty' => ['required', 'numeric', 'gt:0', 'max:999999999'],
+            'reason' => ['required', 'string', 'max:200'],
+            'on' => ['nullable', 'date'],
+        ]);
+
+        $this->orders->scrap($order, (string) $data['qty'], (string) $data['reason'], $data['on'] ?? null);
+
+        return $this->back($order, 'scrapped');
     }
 
     /** বাইরের কারিগরের কাছে পাঠানো (ধাপ ৫) */

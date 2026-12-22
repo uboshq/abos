@@ -24,9 +24,14 @@
                 'name' => (string) $step->name,
                 'minutes' => (string) $step->minutes,
                 'setup_minutes' => (string) $step->setup_minutes,
+                'qc_spec_id' => (string) $step->qc_spec_id,
             ];
         })->values()->all()
         : []);
+
+    $specOptions = ($specs ?? collect())->mapWithKeys(function ($spec) {
+        return [$spec->id => $spec->code.' · '.$spec->name];
+    })->all();
 
     $centerOptions = $centers->mapWithKeys(function ($center) {
         return [$center->id => $center->code.' · '.$center->name()];
@@ -194,6 +199,13 @@
                             <div role="cell">
                                 <x-ui.field cell name="bom_step_name" error-key="steps" :label="__('production::field.step_name')" maxlength="120"
                                             x-bind:id="'bs-' + i + '-name'" x-bind:name="'steps[' + i + '][name]'" x-model="step.name" required />
+                                {{-- ⭐ পরিদর্শন-বিন্দু — এই ধাপে এই ছক ধরে মাপা হয় (ঐচ্ছিক) --}}
+                                @if ($specOptions !== [])
+                                    <div class="mt-1">
+                                        <x-ui.select cell name="bom_step_spec" error-key="steps" :label="__('production::field.qc_point')" :placeholder="__('production::field.qc_point_none')" :options="$specOptions"
+                                                     x-bind:id="'bs-' + i + '-spec'" x-bind:name="'steps[' + i + '][qc_spec_id]'" x-model="step.qc_spec_id" />
+                                    </div>
+                                @endif
                             </div>
                             <div role="cell">
                                 <x-ui.field cell numeric type="number" name="bom_step_minutes" error-key="steps" :label="__('production::field.minutes')"

@@ -11,6 +11,7 @@ use App\Modules\Inventory\Models\QualityInspection;
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\ProductionJobWork;
 use App\Modules\Production\Models\ProductionOrder;
+use App\Modules\Production\Models\QcSpec;
 use App\Modules\Production\Models\WorkCenter;
 use App\Modules\Production\Models\WorkCenterClosure;
 use App\Modules\Production\Services\ProductionOrders;
@@ -99,6 +100,20 @@ final class ProductionRowMenu
         $items[] = ['label' => __('core.row_menu.edit'), 'icon' => 'edit', 'url' => route('production.workcenter.edit', $c), 'peek' => false, 'off' => $key];
         $items[] = self::post($c->is_active ? __('production::action.turn_off') : __('production::action.turn_on'), $c->is_active ? 'pause' : 'play',
             route('production.workcenter.toggle', $c), $key, null, $c->is_active ? 'danger' : null);
+
+        return $items;
+    }
+
+    /** @return list<array<string, mixed>> মাপকাঠির ছক — সারি বদলানো, চালু/বন্ধ */
+    public static function qcSpec(QcSpec $s): array
+    {
+        $items = [RowMenu::head($s->code.' · '.$s->name, $s->is_active ? __('production::field.active') : __('production::field.inactive')),
+            ...RowMenu::look(null, (string) $s->code, 'production')];
+        $items[] = RowMenu::group('work');
+        $key = self::key('production.bom.manage');
+        $items[] = ['label' => __('core.row_menu.edit'), 'icon' => 'edit', 'url' => route('production.qcspec.edit', $s), 'peek' => false, 'off' => $key];
+        $items[] = self::post($s->is_active ? __('production::action.turn_off') : __('production::action.turn_on'), $s->is_active ? 'pause' : 'play',
+            route('production.qcspec.toggle', $s), $key, null, $s->is_active ? 'danger' : null);
 
         return $items;
     }

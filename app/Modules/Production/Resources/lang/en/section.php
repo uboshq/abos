@@ -24,4 +24,11 @@ return [
     'co_products' => 'Co-products and by-products',
     'bom_changes' => 'Change orders (ECO)',
     'cost_materials' => 'Materials, level by level',
+    'inprocess' => 'In-process inspection',
+    'qc_lines' => 'What is measured',
+    'open_breakdowns' => 'Broken down now',
+    'mp_plans' => 'Service plans',
+    'log_breakdown' => 'Log a breakdown',
+    'new_mp' => 'New service plan',
+    'recent_downtime' => 'Downtime, last 30 days',
 ];

@@ -39,4 +39,11 @@ return [
     'eco_submit' => 'পাঠান / চালু করুন',
     'eco_cancel' => 'প্রস্তাব বাতিল',
     'whatif_run' => 'হিসাব করুন',
+    'new_qc_spec' => 'নতুন মাপকাঠির ছক',
+    'record_check' => 'পরিদর্শন লিখুন',
+    'mark_repaired' => 'সারানো হলো',
+    'book_service' => 'সার্ভিস বসান',
+    'log_breakdown' => 'বিকল লিখুন',
+    'new_mp' => 'ছক বসান',
+    'record_scrap' => 'নষ্ট লিখুন',
 ];
