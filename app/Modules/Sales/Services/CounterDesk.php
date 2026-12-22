@@ -155,7 +155,7 @@ final class CounterDesk
 
         return DB::transaction(function () use ($shift, $notes, $counted, $narration): CounterShift {
             // ⓘ সারিতে তালা দিয়ে আবার দেখা — দুই জানালা থেকে একসাথে বন্ধ চাপলে দ্বিতীয়টা থামে
-            $shift = CounterShift::query()->whereKey($shift->id)->lockForUpdate()->firstOrFail();
+            $shift = CounterShift::acrossBranches()->whereKey($shift->id)->lockForUpdate()->firstOrFail();
             $this->assertWritable($shift);
 
             $closed = $this->shifts->close($shift, $counted, $narration);

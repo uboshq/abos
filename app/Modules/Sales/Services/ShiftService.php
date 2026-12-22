@@ -117,7 +117,7 @@ final class ShiftService
              * গোনা থেকে। ⓘ এখন দ্বিতীয়জন তালার অপেক্ষায় থাকেন, তারপর বন্ধ দেখে ফেরেন।
              * পাহারা: [[AShiftClosedTwiceKeepsTheFirstCountTest]]।
              */
-            if (! CounterShift::query()->whereKey($shift->id)->lockForUpdate()->firstOrFail()->isOpen()) {
+            if (! CounterShift::acrossBranches()->whereKey($shift->id)->lockForUpdate()->firstOrFail()->isOpen()) {
                 throw ValidationException::withMessages([
                     'shift' => __('sales::validation.shift_already_closed'),
                 ]);

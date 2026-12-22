@@ -255,7 +255,7 @@ final class CounterRefunds
         $this->assertCanDecide($refund, $owner);
 
         return DB::transaction(function () use ($refund, $owner): CounterRefund {
-            $refund = CounterRefund::query()->whereKey($refund->id)->lockForUpdate()->firstOrFail();
+            $refund = CounterRefund::acrossBranches()->whereKey($refund->id)->lockForUpdate()->firstOrFail();
             if (! $refund->isWaiting()) {
                 throw ValidationException::withMessages(['refund' => __('sales::refund.not_waiting')]);
             }

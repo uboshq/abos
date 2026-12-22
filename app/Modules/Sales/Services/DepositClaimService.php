@@ -742,7 +742,7 @@ final class DepositClaimService
      */
     private function lockPending(DepositClaim $claim): void
     {
-        $fresh = DepositClaim::query()
+        $fresh = DepositClaim::acrossBranches()
             ->whereKey($claim->getKey())
             ->lockForUpdate()
             ->firstOrFail();
