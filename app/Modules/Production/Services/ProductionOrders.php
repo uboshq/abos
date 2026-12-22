@@ -117,6 +117,7 @@ final class ProductionOrders
 
         return DB::transaction(function () use ($order, $lines, $date): ProductionOrder {
             $order = $this->locked($order);
+            $this->assertStatus($order, [ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS]);
             $warehouse = $this->warehouse($order);
             $total = '0';
 
@@ -177,10 +178,20 @@ final class ProductionOrders
 
         return DB::transaction(function () use ($order, $qty, $date, $expiry): ProductionOrder {
             $order = $this->locked($order);
+            $this->assertStatus($order, [ProductionOrder::IN_PROGRESS]);
             $warehouse = $this->warehouse($order);
             $madeAfter = bcadd((string) $order->made_qty, $qty, 4);
             $last = bccomp($madeAfter, (string) $order->planned_qty, 4) >= 0;
             $unit = $order->standardUnitCost();
+            /*
+             * ⛔ আদর্শ শূন্য হলে আদর্শ নেই ধরা — ছাড়ার সময় কাঁচামালের দর জানা না থাকলে (মজুদে স্তর নেই, ক্রয়মূল্য বসানো নেই;
+             *   MRP-তে আগে আদেশ ছাড়া, পরে কেনা) আদর্শ একক খরচ ০ হয়। তখন গ্রহণের দর ০, আর "চলতি কাজে খরচ নেই" বলে তৈরি মাল
+             *   কখনো তোলা যেত না, অথচ আসল কাঁচামাল দামে চলতি কাজে বসে আছে (পর্যালোচনা, ২২ ডিসেম্বর ২০২৬)।
+             *   আগের পথ: দেওয়া খরচ ÷ পরিকল্পিত পরিমাণ, শেষ গ্রহণে বাকি সবটা।
+             */
+            if ($unit !== null && bccomp($unit, '0', 6) <= 0) {
+                $unit = null;
+            }
             $cost = match (true) {
                 // ⭐ আদর্শ খরচে — পার্থক্য চলতি কাজে থাকে, বন্ধে নিজের তিন ঘরে যায়
                 $unit !== null => bcmul($unit, $qty, 4),
@@ -242,6 +253,7 @@ final class ProductionOrders
 
         return DB::transaction(function () use ($order): ProductionOrder {
             $order = $this->locked($order);
+            $this->assertStatus($order, [ProductionOrder::IN_PROGRESS, ProductionOrder::DONE]);
             $this->assertNothingOut($order);
             $left = $order->wip();
             $date = now();
@@ -279,6 +291,7 @@ final class ProductionOrders
 
         return DB::transaction(function () use ($order, $workCenterId, $minutes, $step, $date): ProductionOrder {
             $order = $this->locked($order);
+            $this->assertStatus($order, [ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS]);
             $center = WorkCenter::query()->findOrFail($workCenterId);
 
             // ⛔ বাইরের কারিগরের সময় আমাদের হারে নয় — তাঁর মজুরি আসে বিলে ([[bringBack()]])
@@ -358,7 +371,8 @@ final class ProductionOrders
     public function varianceParts(ProductionOrder $order, string $left): array
     {
         $standard = $order->standard;
-        if (! is_array($standard) || ! isset($standard['materials'])) {
+        // ⓘ শূন্য আদর্শ = আদর্শ নেই (গ্রহণও আসল দরে, [[receive()]]) — ভাগ করলে শ্রম-মেশিনে +X আর দামে −X, দুই উল্টো দাখিলা
+        if (! is_array($standard) || ! isset($standard['materials']) || bccomp((string) ($standard['unit_cost'] ?? '0'), '0', 6) <= 0) {
             return ['price' => $left, 'qty' => '0', 'conversion' => '0'];
         }
 
@@ -409,6 +423,7 @@ final class ProductionOrders
 
         return DB::transaction(function () use ($order, $workCenterId, $note, $on): ProductionJobWork {
             $order = $this->locked($order);
+            $this->assertStatus($order, [ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS]);
             $center = WorkCenter::query()->findOrFail($workCenterId);
 
             if (! $center->isOutside()) {
@@ -476,6 +491,11 @@ final class ProductionOrders
         }
     }
 
+    /**
+     * ⛔ ডাকার পরে অবস্থা আবার দেখা — বাইরের দেখা হাতে থাকা পুরনো কপির; দুই পর্দায় একই সময়ে "বন্ধ" আর "গ্রহণ" হলে গ্রহণ
+     *   তালার পেছনে দাঁড়িয়ে থেকে বন্ধ আদেশে মাল তুলত, অবস্থা DONE/IN_PROGRESS লিখে বন্ধ আদেশ আবার খুলত, আর চলতি কাজে
+     *   টাকা ঝুলত (পর্যালোচনা, ২২ ডিসেম্বর ২০২৬)। তাই প্রতিটা চলাচল তালার পরে [[assertStatus()]] আবার ডাকে।
+     */
     private function locked(ProductionOrder $order): ProductionOrder
     {
         // ⛔ দুইবার চাপ দিলে দুই অনুরোধ একই অবস্থা দেখত — সারি আটকে আবার পড়া ([[StockTransferService]]-এর একই নিয়ম)
