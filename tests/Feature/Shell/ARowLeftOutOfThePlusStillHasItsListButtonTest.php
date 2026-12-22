@@ -61,6 +61,20 @@ final class ARowLeftOutOfThePlusStillHasItsListButtonTest extends TestCase
             ->assertSee('href="'.route('service.batch.create').'"', false);
     }
 
+    public function test_a_depot_finds_the_endless_aisle_on_the_online_order_list(): void
+    {
+        // ⓘ ABOS-এর সব-খোলা কোম্পানি — "+" ডিপোর তালিকা (ধরন full, সংস্করণ abos), তাতে endless aisle নেই; অনলাইন অর্ডারের তালিকায় বোতাম
+        config(['abos.edition' => 'abos']);
+        $this->assertSame('depot', app(CreateMenu::class)->kind());
+        $this->assertNotContains('endless_aisle', app(CreateMenu::class)->ids(), 'ⓘ পরীক্ষার শর্ত: ডিপোর "+"-এ নেই');
+
+        $href = app(CreateMenu::class)->href(auth()->user(), 'endless_aisle');
+        $this->assertSame(route('commerce.aisle.create'), $href);
+        $this->get(route('commerce.order.index'))->assertOk()
+            ->assertSee('data-order-endless-aisle', false)
+            ->assertSee('href="'.route('commerce.aisle.create').'"', false);
+    }
+
     public function test_no_button_for_one_who_may_not(): void
     {
         // ⓘ "+"-এর একই পাহারা — চাবি চাওয়া সারি অচেনা কারও জন্য নয়, আর অজানা সারির ঠিকানা নেই
