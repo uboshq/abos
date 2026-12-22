@@ -697,7 +697,9 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     // ⭐ 771 → 780, 22 Dec 2026 (Abos CO): Service's printed papers and customer pages (EveryServiceFormAndPageFollowsTheHouseRulesTest::PAPERS)
     //   were a list nobody had counted — now counted; plus the day's new rows, each with its reason (branch.start_all: the person's own choice).
     //   Counted on the Mac with this test's own rule at int 9086cbe00: 780. ⛔ debt as before — only down from here.
-    private const CEILING = 780;
+    // ⭐ 780 → 797, 22 Dec 2026 (Abos CO): Service's list PAPERS (17 rows - printed papers and single-record pages beside its lists) was a
+    //   list nobody had counted; counted on the Mac with this test's rule at int 8c… (this commit's parent). ⛔ only down from here.
+    private const CEILING = 797;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────
