@@ -86,8 +86,13 @@ final class TheCounterPlanKeepsSourceRefillAndDoctorTest extends TestCase
         // ⛔ বিল পুরো শোধ — বাকি নেই, তাই শোধের তারিখও নেই (abos-64 রিভিউ: তারিখ কেবল সত্যিকারের বাকিতে, [[PosController::keepExtra()]])
         $this->assertNull($row->credit_due_on, 'পুরো শোধের বিলে শোধের তারিখ বসে না।');
 
-        $this->sell('cp-src-2', ['extra' => ['source' => 'walkin', 'credit_due_on' => '']]);
-        $this->assertSame(1, InvoiceExtra::query()->count(), 'দোকানে, তারিখ ছাড়া — সারিই নয়।');
+        $plain = $this->sell('cp-src-2', ['extra' => ['source' => 'walkin', 'credit_due_on' => '']]);
+        // ⓘ ২১ ডিসেম্বর থেকে ফেরত দেওয়া টাকার জন্য একই সারি আসে ([[PosController::keepTender()]], জমা/ফেরত বিলে) — এখানে ১,০০,০০০ দিয়ে
+        //   ১০০-র বিল, তাই সারি থাকে; দাবিটা তাই উৎস/তারিখের: দোকানে, তারিখ ছাড়া বিলে উৎস বা বাকির কিছু বসে না।
+        $plainRow = InvoiceExtra::query()->where('invoice_id', $plain->id)->first();
+        $this->assertSame(['walkin', null, null], [$plainRow?->source ?? 'walkin', $plainRow?->credit_due_on, $plainRow?->sale_kind],
+            'দোকানে, তারিখ ছাড়া — উৎস বা বাকির সারি নয়।');
+        $this->assertNotNull($plainRow?->change_given, 'ফেরতের টাকা বিলে থাকে — সারিটা সেটারই।');
 
         $this->post(route('sales.pos.checkout'), [
             'warehouse_id' => Warehouse::query()->where('is_default', true)->firstOrFail()->id,

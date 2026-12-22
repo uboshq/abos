@@ -74,9 +74,11 @@ final class TheFieldWritesALeadOnThePhoneTest extends TestCase
         $sr = $this->staff(['sales.lead.view']);
         Sanctum::actingAs($sr, [AuthController::APP]);
 
-        $this->postJson('/api/v1/sales/leads', ['name' => 'এক দোকান', 'source' => 'billboard'])->assertStatus(422)
+        // ⓘ লিড শাখার (১৯ ডিসেম্বর ২০২৬) — এই কর্মীর হেডারে সব শাখা, তাই শাখা বলতে হয়; নইলে উৎসের আগে শাখার ভুলই ফেরে
+        $branch = ['branch_id' => (int) $this->company->defaultBranch()?->id];
+        $this->postJson('/api/v1/sales/leads', ['name' => 'এক দোকান', 'source' => 'billboard'] + $branch)->assertStatus(422)
             ->assertJsonValidationErrors('source');
-        $made = $this->postJson('/api/v1/sales/leads', ['name' => 'এক দোকান', 'source' => 'walk_in'])->assertCreated()->json();
+        $made = $this->postJson('/api/v1/sales/leads', ['name' => 'এক দোকান', 'source' => 'walk_in'] + $branch)->assertCreated()->json();
 
         $this->putJson('/api/v1/sales/leads/'.$made['id'], ['name' => 'এক দোকান', 'source' => 'walk_in', 'status' => 'lost'])
             ->assertStatus(422)->assertJsonValidationErrors('lost_reason');
