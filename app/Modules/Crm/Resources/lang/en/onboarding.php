@@ -14,6 +14,8 @@ return [
     'note' => 'Note',
     'next' => 'Next step: :step',
     'moved' => ':shop — now ":step".',
+    // ⓘ দুজন একসাথে চাপলে দ্বিতীয় চাপ (পর্যালোচনা, ২২ ডিসেম্বর ২০২৬)
+    'moved_already' => 'This shop has moved on already — it is now at: :step. Look at the page again.',
     'already_live' => 'This shop is already live — no more steps.',
     'agreed' => ':shop joined the onboarding queue.',
     'proposal' => 'Proposal',

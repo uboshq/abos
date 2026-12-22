@@ -47,13 +47,21 @@ final class Onboardings
         });
     }
 
-    public function advance(Onboarding $row, ?string $note): Onboarding
+    /**
+     * ⓘ `$from` — পর্দায় যে ধাপ দেখে চাপা হয়েছিল। ⛔ দুজন (বা দুই ট্যাব) একই ধাপ দেখে একসাথে চাপলে দুটো চাপই এক ধাপ করে এগোত,
+     *   অথচ দুজনেই একটা ধাপ সারতে চেয়েছিলেন — "টাকা পেলাম" চাপলে "কোম্পানি খোলা"-ও পার হয়ে যেত, তারিখসহ (পর্যালোচনা, ২২ ডিসেম্বর ২০২৬)।
+     *   তাই তালার পরে ধাপ না মিললে কিছুই বদলায় না। না পাঠালে (পুরনো ফর্ম, API) আগের মতো।
+     */
+    public function advance(Onboarding $row, ?string $note, ?int $from = null): Onboarding
     {
-        return DB::transaction(function () use ($row, $note): Onboarding {
+        return DB::transaction(function () use ($row, $note, $from): Onboarding {
             $locked = Onboarding::query()->whereKey($row->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->step >= Onboarding::LAST) {
                 throw ValidationException::withMessages(['step' => __('crm::onboarding.already_live')]);
+            }
+            if ($from !== null && $from !== (int) $locked->step) {
+                throw ValidationException::withMessages(['step' => __('crm::onboarding.moved_already', ['step' => __('crm::onboarding.step_'.$locked->step)])]);
             }
 
             $next = $locked->step + 1;
