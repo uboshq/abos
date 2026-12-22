@@ -295,6 +295,13 @@ final class HeldWages
 
             $slip->employee?->auditAction('bank_unpaid_asked', __('hr::payroll.bank_unpaid_asked_audit', ['no' => $carrier, 'reason' => $reason]));
 
+            // ⭐ কোম্পানি অনুমোদন বন্ধ রেখেছে — সই ছাড়াই ছাড়া, যিনি চাইলেন তাঁর নামে (মালিক, ২২ ডিসেম্বর ২০২৬)
+            if (app(ApprovalEngine::class)->isSwitchedOff('hr', self::UNPAID_ACTION)) {
+                $this->releaseUnpaid($line, $by, null);
+
+                return $line->fresh();
+            }
+
             $approval = app(ApprovalEngine::class)->request(
                 $line,
                 module: 'hr',
@@ -367,6 +374,12 @@ final class HeldWages
             return;
         }
 
+        $this->releaseUnpaid($line, $signer, $approval);
+    }
+
+    /** ⓘ মজুরি ছাড়া — সইয়ের পরে, বা অনুমোদন বন্ধ কোম্পানিতে সরাসরি (তখন `$approval` নেই) */
+    private function releaseUnpaid(BankUnpaidLine $line, User $signer, ?Approval $approval): void
+    {
         DB::transaction(function () use ($line, $approval, $signer): void {
             $fresh = BankUnpaidLine::query()->whereKey($line->getKey())->lockForUpdate()->first();
 
@@ -383,7 +396,7 @@ final class HeldWages
             }
 
             $fresh->forceFill(['status' => BankUnpaidLine::RELEASED, 'decided_by' => $signer->id, 'decided_at' => now()])->save();
-            $approval->markUsed();
+            $approval?->markUsed();
 
             Employee::query()->find($fresh->employee_id)?->auditAction('bank_unpaid_released', __('hr::payroll.bank_unpaid_released_audit', [
                 'no' => (string) PayrollRun::acrossBranches()->whereKey($fresh->payroll_run_id)->value('document_no'),

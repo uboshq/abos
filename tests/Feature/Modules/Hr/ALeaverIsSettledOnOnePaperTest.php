@@ -113,32 +113,24 @@ final class ALeaverIsSettledOnOnePaperTest extends TestCase
         $this->assertSame(0, bccomp($f['net'], bcsub($f['earnings'], '5000', 2), 2));
     }
 
-    public function test_only_the_owner_approves_even_with_every_approval_off_and_then_it_is_booked(): void
+    /**
+     * ⭐ সব অনুমোদন বন্ধ — কাগজ সই ছাড়াই খাতায়, যিনি চাইলেন তাঁর নামে (মালিক, ২২ ডিসেম্বর ২০২৬: "বন্ধ মানে বন্ধ"; আগের ২১ অক্টোবরের
+     *   "বন্ধেও কেবল মালিক" নিয়ম বদলাল)। ⓘ অনুমোদন চালু কোম্পানিতে দুই হাতের নিয়ম আগের মতোই — নিচের দাবিগুলো।
+     */
+    public function test_with_every_approval_off_the_settlement_is_booked_at_once(): void
     {
         $this->switchEveryApprovalOff();
 
         $clerk = $this->secondHandIn($this->company->id, 'hr.salary.view', 'hr.final_settlement.manage', 'approval.decide');
-        $manager = $this->secondHandIn($this->company->id, 'hr.salary.view', 'hr.payroll.manage', 'hr.salary.manage', 'approval.decide');
 
         $this->actingAs($clerk)->post(route('hr.final_settlement.store'), [
             'employee_id' => $this->employee->id, 'separation' => 'resignation', 'note' => 'Resigned',
         ])->assertSessionHasNoErrors()->assertRedirect();
 
         $settlement = FinalSettlement::query()->latest('id')->firstOrFail();
-        $this->assertSame(FinalSettlement::PENDING, $settlement->status);
-        $this->assertSame(0, LedgerEntry::query()->where('source_type', FinalSettlements::SOURCE_TYPE)->count(), '⛔ অনুমোদনের আগেই খাতায় বসল');
-
-        $service = app(FinalSettlements::class);
-        $this->assertFalse($service->canDecide($settlement, $clerk), '⛔ যিনি বানালেন তিনিই অনুমোদন দিতে পারেন');
-        $this->assertFalse($service->canDecide($settlement, $manager), '⛔ মালিক ছাড়া আরেকজন অনুমোদন দিতে পারেন');
-        $this->actingAs($manager)->post(route('hr.final_settlement.approve', $settlement))->assertSessionHasErrors('settlement');
-        $this->assertSame(FinalSettlement::PENDING, $settlement->fresh()->status);
-
-        $this->assertTrue($service->canDecide($settlement, $this->owner), '⛔ মালিক অনুমোদন দিতে পারেন না');
-        $this->actingAs($this->owner)->post(route('hr.final_settlement.approve', $settlement))->assertSessionHasNoErrors();
-
-        $settlement = $settlement->fresh();
-        $this->assertSame(FinalSettlement::APPROVED, $settlement->status, '⛔ অনুমোদনের পরেও কাগজ অপেক্ষায়');
+        $this->assertSame(FinalSettlement::APPROVED, $settlement->status, '⛔ অনুমোদন বন্ধ, তবু কাগজ সইয়ের অপেক্ষায়');
+        $this->assertSame((int) $clerk->id, (int) $settlement->decided_by, '⛔ খাতায় বসানো মানুষ যিনি চাইলেন তিনি নন');
+        $this->assertNull(app(FinalSettlements::class)->approvalOf($settlement), '⛔ অনুমোদন বন্ধ, তবু সইয়ের অনুরোধ বসল');
 
         $lines = LedgerEntry::query()->where('source_type', FinalSettlements::SOURCE_TYPE)->where('source_id', $settlement->id)->get();
         $this->assertSame(0, bccomp((string) $lines->sum('debit'), (string) $lines->sum('credit'), 2), '⛔ দুই পাশ সমান নয়');

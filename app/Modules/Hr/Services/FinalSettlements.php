@@ -202,6 +202,14 @@ final class FinalSettlements
                 'requested_by' => $by->id,
             ]);
 
+            // ⭐ কোম্পানি অনুমোদন বন্ধ রেখেছে — সই ছাড়াই খাতায়, যিনি চাইলেন তাঁর নামে (মালিক, ২২ ডিসেম্বর ২০২৬)
+            if ($this->engine->isSwitchedOff(self::MODULE, self::ACTION)) {
+                $this->post($settlement);
+                $settlement->forceFill(['status' => FinalSettlement::APPROVED, 'decided_at' => now(), 'decided_by' => (int) $by->id])->save();
+
+                return $settlement;
+            }
+
             $approval = $this->engine->request(
                 $settlement,
                 self::MODULE,

@@ -89,6 +89,26 @@ final class APayrollRunNeedsASecondHandEvenWithApprovalsOffTest extends TestCase
         app(SalaryStructureService::class)->set($this->employee, $this->basic, '2026-01-15', self::BASIC);
 
         $this->switchEveryApprovalOff();
+        /*
+         * ⓘ ২২ ডিসেম্বর ২০২৬ (মালিক): "অনুমোদন বন্ধ মানে বন্ধ" — সব ছক বন্ধ কোম্পানিতে দ্বিতীয় সইও নেই ([[ApprovalEngine::isSwitchedOff()]];
+         *   নিচে নিজের দাবি)। ⭐ যন্ত্রের দ্বিতীয় সই এখন খাটে অনুমোদন চালু কোম্পানিতে, যেখানে HR-এর নিজের ছক নেই — তাই এখানে একটা
+         *   অন্য কাজের ছক চালু রাখা হয় (বিক্রয়ের ছাড়), HR-এর কোনো ছক নয়। এই ফাইলের বাকি সব দাবি সেই চালু কোম্পানির।
+         */
+        ApprovalFlow::query()->where('company_id', $this->company->id)->where('module', 'sales')->where('action', 'discount')->update(['is_active' => true]);
+        $this->forgetTheEnginesFlows();
+    }
+
+    /** ⭐ সব অনুমোদন বন্ধ — রান যিনি বানালেন তাঁর এক চাপেই খাতায় (মালিক, ২২ ডিসেম্বর ২০২৬: "বন্ধ মানে বন্ধ") */
+    public function test_with_every_approval_off_the_maker_confirms_the_run_at_once(): void
+    {
+        $this->switchEveryApprovalOff();
+        $maker = $this->payrollClerk();
+        $run = app(PayrollService::class)->build('2026-08-01');
+
+        $this->as($maker)->post(route('hr.payroll.confirm', $run))->assertSessionHasNoErrors();
+
+        $this->assertSame(DocumentStatus::CONFIRMED, (string) $run->fresh()->status, '⛔ অনুমোদন বন্ধ, তবু রান সইয়ের অপেক্ষায়');
+        $this->assertNull(app(ApprovalEngine::class)->latestFor($run, 'payroll'), '⛔ অনুমোদন বন্ধ, তবু সইয়ের অনুরোধ বসল');
     }
 
     protected function tearDown(): void
@@ -101,6 +121,7 @@ final class APayrollRunNeedsASecondHandEvenWithApprovalsOffTest extends TestCase
 
     public function test_nothing_is_seeded_where_every_approval_is_off(): void
     {
+        $this->switchEveryApprovalOff();
         $report = $this->moneyFlowsFor($this->company);
 
         $this->assertSame([], $report['created'], '⛔ সব সই বন্ধ, তবু ছক বসল: '.implode(', ', $report['created']));

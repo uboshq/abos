@@ -1934,16 +1934,42 @@ final class ApprovalEngine
      */
     public function isSwitchedOff(string $module, string $action): bool
     {
-        $rows = ApprovalFlow::query()->where('module', $module)->where('action', $action);
-        if ((clone $rows)->exists()) {
-            return ! (clone $rows)->where('is_active', true)->exists();
+        // ⓘ প্রতিটা ধাপ-খোঁজায় ডাকা হয় ([[flowFor()]]) — তাই একবারে সব ছকের চালু/বন্ধ পড়া, ছকের পালা আর কোম্পানি বদলালে আবার
+        $key = self::flowsVersion().'|'.CompanyContext::id();
+        if ($this->switchKey !== $key) {
+            $this->switchKey = $key;
+            $this->switchState = ['any' => false, 'anyOn' => false, 'by' => []];
+            foreach (ApprovalFlow::query()->get(['module', 'action', 'is_active']) as $flow) {
+                $k = $flow->module.'|'.$flow->action;
+                $this->switchState['any'] = true;
+                $this->switchState['anyOn'] = $this->switchState['anyOn'] || (bool) $flow->is_active;
+                $this->switchState['by'][$k] = ($this->switchState['by'][$k] ?? false) || (bool) $flow->is_active;
+            }
         }
 
-        return ApprovalFlow::query()->exists() && ! ApprovalFlow::query()->where('is_active', true)->exists();
+        $state = $this->switchState;
+        if (array_key_exists($module.'|'.$action, $state['by'])) {
+            return ! $state['by'][$module.'|'.$action];
+        }
+
+        return $state['any'] && ! $state['anyOn'];
     }
+
+    private ?string $switchKey = null;
+
+    /** @var array{any: bool, anyOn: bool, by: array<string, bool>} */
+    private array $switchState = ['any' => false, 'anyOn' => false, 'by' => []];
 
     private function flowFor(string $module, string $action, ?string $documentType): ?ApprovalFlow
     {
+        /*
+         * ⭐ কোম্পানি অনুমোদন বন্ধ রেখেছে মানে কোথাও কোনো সই নয় — যন্ত্রের "দ্বিতীয় সই"-ও না (বেতন, চূড়ান্ত হিসাব; মালিক, ২২ ডিসেম্বর ২০২৬:
+         *   "অ্যাপ্রুভাল ম্যানেজমেন্ট বন্ধ থাকলে কোনো জায়গায় কাজ করবে না। বন্ধ মানে বন্ধ")। ⓘ যে কোম্পানি কখনো ছক বসায়নি, সেখানে আগের নিয়মই।
+         */
+        if ($this->isSwitchedOff($module, $action)) {
+            return null;
+        }
+
         $flows = $this->flows();
 
         if ($documentType !== null && isset($flows[$module.'|'.$action.'|'.$documentType])) {
