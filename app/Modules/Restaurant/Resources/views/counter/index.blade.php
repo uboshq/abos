@@ -74,7 +74,7 @@
                         @foreach ($loose as $o)
                             <li><a href="{{ route('restaurant.counter', ['order' => $o->id]) }}" data-counter-loose="{{ $o->order_no }}"
                                    @class(['block rounded-(--radius-field) px-2 py-1 hover:bg-(--color-surface-hover)', 'font-semibold text-(--color-brand-600)' => $order?->id === $o->id])>
-                                {{ $o->order_no }} · {{ __('restaurant::orders.kind_'.$o->kind) }}{{ $o->guest_name ? ' · '.$o->guest_name : '' }}</a></li>
+                                {{ $o->order_no }} · {{ $o->table ? $o->table->label() : __('restaurant::orders.kind_'.$o->kind) }}{{ $o->guest_name ? ' · '.$o->guest_name : '' }}</a></li>
                         @endforeach
                     </ul>
                 @endif
@@ -138,6 +138,13 @@
                     <p class="flex justify-between border-t border-(--color-border) pt-2 text-lg font-bold tabular-nums" data-counter-total>
                         <span>{{ __('restaurant::orders.total') }}</span><span>{{ $money($order->total()) }}</span>
                     </p>
+                    {{-- ⓘ জন প্রতি — সমান ভাগে টাকা নিতে কাউন্টারের "ভাগ করে নেওয়া" টাকার ঘরে এই অঙ্ক --}}
+                    @if ($order->covers > 1)
+                        <p class="flex justify-between text-sm tabular-nums text-(--color-ink-muted)" data-counter-per-head>
+                            <span>{{ __('restaurant::counter.per_head', ['n' => $order->covers]) }}</span>
+                            <span>{{ $money(bcdiv((string) $order->total(), (string) $order->covers, 2)) }}</span>
+                        </p>
+                    @endif
 
                     @if ($open && $canManage)
                         <form method="POST" action="{{ route('restaurant.order.fire', $order->id) }}">
@@ -152,6 +159,38 @@
                         </form>
                     @elseif ($order->status === \App\Modules\Restaurant\Models\RestOrder::BILLED)
                         <x-ui.button tone="primary" class="w-full" :href="route('restaurant.payment.index')" data-counter-pay>{{ __('restaurant::counter.take_money') }}</x-ui.button>
+                    @endif
+
+                    {{-- ⭐ বিল ভাগ, পদ ধরে — বাছা পদ একই টেবিলের নতুন অর্ডারে, আলাদা বিল ([[RestaurantOrders::splitOff()]]) --}}
+                    @if ($open && $canManage && $live->count() > 1)
+                        <details class="rounded-(--radius-field) border border-(--color-border) p-2" data-counter-split>
+                            <summary class="cursor-pointer text-sm font-semibold">{{ __('restaurant::counter.split_h') }}</summary>
+                            <form method="POST" action="{{ route('restaurant.order.split', $order->id) }}" class="mt-2 space-y-1 text-sm">
+                                @csrf
+                                <input type="hidden" name="to" value="counter">
+                                @foreach ($live as $l)
+                                    <label class="flex items-center gap-2">
+                                        <input type="checkbox" name="lines[]" value="{{ $l->id }}" data-split-line="{{ $l->product?->code }}">
+                                        <span>{{ \App\Core\Support\Money::quantity((string) $l->qty, 3) }} × {{ $l->product?->name() }}</span>
+                                    </label>
+                                @endforeach
+                                <x-ui.button type="submit" class="mt-2 w-full">{{ __('restaurant::counter.split_btn') }}</x-ui.button>
+                            </form>
+                        </details>
+                    @endif
+
+                    {{-- ⭐ টিপ — বিলের পরে; খাতায় কর্মীর প্রাপ্য টিপে, বিক্রিতে নয় ([[RestaurantOrders::tip()]]) --}}
+                    @if ($canManage && $moneyAccounts->isNotEmpty())
+                        <form method="POST" action="{{ route('restaurant.order.tip', $order->id) }}" class="space-y-2 rounded-(--radius-field) border border-(--color-border) p-2" data-counter-tip>
+                            @csrf
+                            <input type="hidden" name="to" value="counter">
+                            <x-ui.field name="amount" type="number" min="1" step="1" required numeric :label="__('restaurant::counter.tip')" />
+                            <x-ui.money-account name="money_account_id" :accounts="$moneyAccounts" compact required />
+                            <x-ui.button type="submit" class="w-full">{{ __('restaurant::counter.tip_btn') }}</x-ui.button>
+                            @if (bccomp((string) $order->tip_amount, '0', 2) > 0)
+                                <p class="text-xs text-(--color-ink-muted)" data-counter-tipped>{{ __('restaurant::counter.tipped', ['amount' => $money($order->tip_amount)]) }}</p>
+                            @endif
+                        </form>
                     @endif
                     <a class="text-center text-sm text-(--color-brand-600) underline" href="{{ route('restaurant.order.show', $order->id) }}">{{ __('restaurant::counter.open_order') }}</a>
                 @endif

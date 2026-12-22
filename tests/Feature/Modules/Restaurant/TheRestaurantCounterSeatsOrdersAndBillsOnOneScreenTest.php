@@ -76,4 +76,42 @@ final class TheRestaurantCounterSeatsOrdersAndBillsOnOneScreenTest extends TestC
         $this->post(route('restaurant.order.line.add', $order->id), ['product' => $dish->code, 'qty' => 1])
             ->assertRedirect(route('restaurant.order.show', $order->id));
     }
+
+    /** ⭐ বিল ভাগ (পদ ধরে) আর টিপ (মালিক, ২২ ডিসেম্বর ২০২৬) */
+    public function test_a_table_splits_its_bill_by_dish_and_a_tip_goes_to_the_staff(): void
+    {
+        $table = DiningTable::query()->create(['company_id' => $this->company->id, 'branch_id' => CompanyContext::branchId(),
+            'code' => 'C2', 'area' => 'Hall', 'seats' => 4, 'shape' => 'square', 'is_active' => true]);
+        [$tea, $rice] = Product::query()->orderBy('id')->take(2)->get()->all();
+        $this->post(route('restaurant.order.store'), ['to' => 'counter', 'kind' => 'dine_in', 'table_id' => $table->id, 'covers' => 2]);
+        $order = RestOrder::query()->where('table_id', $table->id)->latest('id')->firstOrFail();
+        $this->post(route('restaurant.order.line.add', $order->id), ['to' => 'counter', 'product' => $tea->code, 'qty' => 1]);
+        $this->post(route('restaurant.order.line.add', $order->id), ['to' => 'counter', 'product' => $rice->code, 'qty' => 1]);
+
+        $this->get(route('restaurant.counter', ['order' => $order->id]))->assertSee('data-counter-split', false)->assertSee('data-counter-per-head', false);
+
+        $riceLine = $order->lines()->where('product_id', $rice->id)->firstOrFail();
+        $this->post(route('restaurant.order.split', $order->id), ['to' => 'counter', 'lines' => [$riceLine->id, $order->lines()->where('product_id', $tea->id)->value('id')]])
+            ->assertSessionHasErrors('lines');
+
+        $this->post(route('restaurant.order.split', $order->id), ['to' => 'counter', 'lines' => [$riceLine->id]]);
+        $split = RestOrder::query()->where('split_of_id', $order->id)->firstOrFail();
+        $this->assertSame($table->id, (int) $split->table_id, 'ভাগ করা বিল একই টেবিলে');
+        $this->assertSame($split->id, (int) $riceLine->fresh()->order_id);
+        $this->assertSame(1, $order->lines()->whereNull('voided_at')->count());
+        $this->get(route('restaurant.counter'))->assertSee('data-counter-loose="'.$split->order_no.'"', false);
+
+        // ⓘ টিপ বিলের আগে নয়
+        $cash = app(\App\Modules\Accounts\Services\VoucherService::class)->moneyAccounts()->first();
+        $this->assertNotNull($cash);
+        $this->post(route('restaurant.order.tip', $split->id), ['to' => 'counter', 'amount' => 50, 'money_account_id' => $cash->id])->assertSessionHasErrors('amount');
+
+        $this->post(route('restaurant.order.bill', $split->id), ['to' => 'counter']);
+        $this->post(route('restaurant.order.tip', $split->id), ['to' => 'counter', 'amount' => 50, 'money_account_id' => $cash->id])
+            ->assertSessionHasNoErrors()->assertRedirect(route('restaurant.counter', ['order' => $split->id]));
+        $split = $split->fresh();
+        $this->assertSame(0, bccomp((string) $split->tip_amount, '50', 4));
+        $this->assertNotNull($split->tip_voucher_id, '⛔ টিপের ভাউচার বসেনি');
+        $this->get(route('restaurant.counter', ['order' => $split->id]))->assertSee('data-counter-tipped', false);
+    }
 }

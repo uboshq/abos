@@ -73,11 +73,13 @@ class RestOrder extends Model
 
     protected $fillable = ['company_id', 'branch_id', 'order_no', 'kind', 'table_id', 'covers', 'customer_id', 'guest_name', 'guest_phone',
         'waiter_id', 'menu_card_id', 'status', 'note', 'delivery_address', 'rider_name', 'rider_phone', 'delivery_state',
-        'dispatched_at', 'delivered_at', 'sales_invoice_id', 'billed_at', 'paid_at', 'cancel_reason', 'opened_by'];
+        'dispatched_at', 'delivered_at', 'sales_invoice_id', 'billed_at', 'paid_at', 'cancel_reason', 'opened_by',
+        // ⭐ ভাগ করা বিল আর টিপ (মালিক, ২২ ডিসেম্বর ২০২৬)
+        'split_of_id', 'tip_amount', 'tip_voucher_id'];
 
     protected function casts(): array
     {
-        return ['covers' => 'integer', 'billed_at' => 'datetime', 'paid_at' => 'datetime', 'dispatched_at' => 'datetime', 'delivered_at' => 'datetime'];
+        return ['covers' => 'integer', 'tip_amount' => 'decimal:4', 'billed_at' => 'datetime', 'paid_at' => 'datetime', 'dispatched_at' => 'datetime', 'delivered_at' => 'datetime'];
     }
 
     public function isLive(): bool

@@ -216,6 +216,29 @@ final class OrderController implements HasMiddleware
         return redirect()->route('restaurant.order.index')->with('status', __('restaurant::orders.cancelled', ['no' => $row->order_no]));
     }
 
+    /** ⭐ বিল ভাগ — বাছা পদ নতুন অর্ডারে, একই টেবিলে ([[RestaurantOrders::splitOff()]]) */
+    public function split(Request $request, int $order): RedirectResponse
+    {
+        $row = RestOrder::query()->inViewedBranch()->findOrFail($order);
+        $data = $request->validate(['lines' => ['required', 'array', 'min:1', 'max:200'], 'lines.*' => ['integer']]);
+        $new = $this->orders->splitOff($row, $data['lines'], $request->user());
+
+        return $this->back($request, $new->id)->with('status', __('restaurant::orders.split_done', ['no' => $new->order_no, 'from' => $row->order_no]));
+    }
+
+    /** ⭐ টিপ — বিলের পরে, খাতায় কর্মীর প্রাপ্য টিপে ([[RestaurantOrders::tip()]]) */
+    public function tip(Request $request, int $order): RedirectResponse
+    {
+        $row = RestOrder::query()->inViewedBranch()->findOrFail($order);
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'gt:0', 'max:9999999'],
+            'money_account_id' => ['required', 'integer'],
+        ]);
+        $this->orders->tip($row, (string) $data['amount'], (int) $data['money_account_id'], $request->user());
+
+        return $this->back($request, $row->id)->with('status', __('restaurant::orders.tip_done', ['amount' => \App\Core\Support\Money::format((string) $data['amount'], 2)]));
+    }
+
     /**
      * ⭐ কাজ সেরে কোথায় ফেরা — রেস্টুরেন্টের কাউন্টার থেকে এলে (`to=counter`) কাউন্টারেই, নাহলে অর্ডারের পাতায় আগের মতো
      * ([[CounterController]]; মালিক, ২২ ডিসেম্বর ২০২৬)।

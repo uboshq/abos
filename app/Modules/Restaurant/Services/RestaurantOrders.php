@@ -241,6 +241,80 @@ final class RestaurantOrders
         return $out;
     }
 
+    /**
+     * ⭐ বিল ভাগ, পদ ধরে — বাছা পদগুলো একই টেবিলের নতুন অর্ডারে যায়, প্রতিটা আলাদা বিলে ওঠে (মালিক, ২২ ডিসেম্বর ২০২৬, সিদ্ধান্ত ৪ ক)।
+     * ⓘ রান্নাঘরের টিকিট পদের id ধরে বাঁধা, তাই পদ সরলে টিকিট ঠিক থাকে। ⛔ সব পদ সরানো যায় না — তখন ভাগ নয়, একই বিল।
+     *
+     * @param  list<int|string>  $lineIds
+     */
+    public function splitOff(RestOrder $order, array $lineIds, User $by): RestOrder
+    {
+        $this->guardOpen($order);
+
+        return DB::transaction(function () use ($order, $lineIds, $by): RestOrder {
+            RestOrder::query()->whereKey($order->id)->lockForUpdate()->first();
+            $live = RestOrderLine::query()->where('order_id', $order->id)->whereNull('voided_at')->lockForUpdate()->get();
+            $moving = $live->whereIn('id', array_map('intval', $lineIds));
+
+            if ($moving->isEmpty()) {
+                throw ValidationException::withMessages(['lines' => __('restaurant::orders.split_pick')]);
+            }
+            if ($moving->count() === $live->count()) {
+                throw ValidationException::withMessages(['lines' => __('restaurant::orders.split_all')]);
+            }
+
+            // ⓘ টেবিল খালি কিনা দেখা হয় না — একই টেবিলেরই দ্বিতীয় বিল, ইচ্ছা করে
+            $new = RestOrder::query()->create([
+                'company_id' => $order->company_id, 'branch_id' => $order->branch_id, 'kind' => $order->kind, 'table_id' => $order->table_id,
+                'covers' => 1, 'customer_id' => null, 'guest_name' => $order->guest_name, 'waiter_id' => $by->id,
+                'menu_card_id' => $order->menu_card_id, 'status' => RestOrder::OPEN, 'split_of_id' => $order->id,
+                'note' => __('restaurant::orders.split_note', ['no' => $order->order_no]), 'opened_by' => $by->id,
+                'delivery_address' => $order->delivery_address, 'delivery_state' => $order->delivery_state,
+            ]);
+            $new->forceFill(['order_no' => 'RO-'.str_pad((string) $new->id, 6, '0', STR_PAD_LEFT)])->save();
+
+            foreach ($moving as $line) {
+                $line->forceFill(['order_id' => $new->id])->save();
+            }
+
+            return $new;
+        });
+    }
+
+    /**
+     * ⭐ টিপ — বিলে তোলার পরে অতিথি যা দিলেন: ডেবিট টাকার খাত / ক্রেডিট কর্মীর প্রাপ্য টিপ (২১৫৮), অর্ডারের শাখায়
+     * (সেলুনের টিপের একই পথ — [[BeautyCheckout::postTips()]]; মালিক, ২২ ডিসেম্বর ২০২৬)। ⓘ বিক্রি নয়, তাই বিলে ঢোকে না।
+     */
+    public function tip(RestOrder $order, string $amount, int $moneyAccountId, User $by): \App\Modules\Accounts\Models\Voucher
+    {
+        if (! in_array($order->status, [RestOrder::BILLED, RestOrder::PAID], true)) {
+            throw ValidationException::withMessages(['amount' => __('restaurant::orders.tip_after_bill')]);
+        }
+        if (! is_numeric($amount) || bccomp($amount, '0', 2) <= 0) {
+            throw ValidationException::withMessages(['amount' => __('restaurant::orders.tip_amount')]);
+        }
+        $vouchers = app(\App\Modules\Accounts\Services\VoucherService::class);
+        if (! $vouchers->moneyAccounts()->contains('id', $moneyAccountId)) {
+            throw ValidationException::withMessages(['money_account_id' => __('restaurant::orders.tip_account')]);
+        }
+
+        return DB::transaction(function () use ($order, $amount, $moneyAccountId, $vouchers): \App\Modules\Accounts\Models\Voucher {
+            $locked = RestOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $voucher = $vouchers->post($vouchers->create([
+                'type' => \App\Modules\Accounts\Models\Voucher::RECEIPT,
+                'trx_date' => now()->toDateString(),
+                'branch_id' => (int) $locked->branch_id,
+                'narration' => __('restaurant::orders.tip_narration', ['no' => $locked->order_no]),
+                'origin' => \App\Modules\Accounts\Models\Voucher::ORIGIN_COUNTER,
+            ], $vouchers->twoLineEntry(type: \App\Modules\Accounts\Models\Voucher::RECEIPT,
+                fromAccountId: (int) \App\Modules\Accounts\Services\StandardChart::accountFor(\App\Modules\Accounts\Services\StandardChart::TIPS_PAYABLE)->id,
+                toAccountId: $moneyAccountId, amount: bcadd($amount, '0', 2))));
+            $locked->forceFill(['tip_amount' => bcadd((string) $locked->tip_amount, $amount, 4), 'tip_voucher_id' => $voucher->id])->save();
+
+            return $voucher;
+        });
+    }
+
     /** ⓘ কাউন্টারে বিলটা বাতিল/মোছা হলে অর্ডার আবার খোলা যায়, যাতে টেবিল আটকে না থাকে। */
     public function reopenIfBillDropped(RestOrder $order): bool
     {

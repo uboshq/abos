@@ -79,4 +79,13 @@ return [
     'no_branch' => 'Pick a branch you can work in first (top bar).',
     'priced_by_card' => 'Menu card price (:card)',
     'tiles_h' => 'Add from the menu in one press',
+    'split_pick' => 'Pick at least one dish to split off.',
+    'split_all' => 'Moving every dish is not a split — bill it as one.',
+    'split_note' => 'Split from :no',
+    'split_done' => 'The picked dishes of :from went to the new order :no.',
+    'tip_after_bill' => 'A tip is written after the order is billed.',
+    'tip_amount' => 'The tip must be more than zero.',
+    'tip_account' => 'Pick where the money came in — cash, bank or mobile.',
+    'tip_narration' => ':no — guest tip, owed to the staff',
+    'tip_done' => 'Tip Tk :amount is in the books.',
 ];

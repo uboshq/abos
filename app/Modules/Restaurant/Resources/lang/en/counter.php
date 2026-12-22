@@ -13,5 +13,11 @@ return [
     'open_order' => 'Full order page',
     'order_h' => 'Order',
     'no_order' => 'No order picked.',
+    'per_head' => 'Per head (:n guests)',
+    'split_h' => 'Split the bill — pick dishes for a separate bill',
+    'split_btn' => 'Picked dishes to a separate bill',
+    'tip' => 'Tip (Tk)',
+    'tip_btn' => 'Write the tip',
+    'tipped' => 'Tip on this order: :amount',
     'take_money' => 'Take the money — payments page',
 ];

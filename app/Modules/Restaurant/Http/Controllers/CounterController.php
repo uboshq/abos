@@ -57,7 +57,11 @@ final class CounterController implements HasMiddleware
             'tables' => DiningTable::query()->where('branch_id', $branchId)->where('is_active', true)->orderBy('area')->orderBy('code')->get(),
             'states' => $states,
             'seated' => $seated,
-            'loose' => RestOrder::query()->where('branch_id', $branchId)->whereNull('table_id')->whereIn('status', RestOrder::LIVE)->latest('id')->limit(30)->get(),
+            // ⓘ টেবিলের ঘরে যে অর্ডার দেখা যায় না — টেবিল ছাড়া (নিয়ে যাওয়া, ডেলিভারি) আর একই টেবিলের ভাগ করা বিল
+            'loose' => RestOrder::query()->with('table')->where('branch_id', $branchId)->whereIn('status', RestOrder::LIVE)
+                ->whereNotIn('id', collect($seated)->pluck('id')->all())->latest('id')->limit(30)->get(),
+            'moneyAccounts' => $order !== null && in_array($order->status, [RestOrder::BILLED, RestOrder::PAID], true)
+                ? app(\App\Modules\Accounts\Services\VoucherService::class)->moneyAccounts() : collect(),
             'order' => $order,
             'tiles' => $items->groupBy(fn (MenuCardItem $i) => $i->section ?: '—'),
             'canManage' => (bool) $request->user()?->can('restaurant.order.manage'),

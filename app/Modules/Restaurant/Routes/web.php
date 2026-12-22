@@ -173,6 +173,8 @@ Route::middleware('auth')->prefix('restaurant')->group(function () {
         Route::post('/{order}/fire', [\App\Modules\Restaurant\Http\Controllers\OrderController::class, 'fire'])->whereNumber('order')->name('fire');
         Route::post('/{order}/move', [\App\Modules\Restaurant\Http\Controllers\OrderController::class, 'move'])->whereNumber('order')->name('move');
         Route::post('/{order}/bill', [\App\Modules\Restaurant\Http\Controllers\OrderController::class, 'bill'])->whereNumber('order')->name('bill');
+        Route::post('/{order}/split', [\App\Modules\Restaurant\Http\Controllers\OrderController::class, 'split'])->whereNumber('order')->name('split');
+        Route::post('/{order}/tip', [\App\Modules\Restaurant\Http\Controllers\OrderController::class, 'tip'])->whereNumber('order')->name('tip');
         Route::post('/{order}/cancel', [\App\Modules\Restaurant\Http\Controllers\OrderController::class, 'cancel'])->whereNumber('order')->name('cancel');
     });
 
