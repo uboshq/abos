@@ -79,7 +79,12 @@ final class TheTopBarCarriesTheCompanysOwnNameStyleTest extends TestCase
         $this->assertStringNotContainsString('type="color"', $html, '⛔ নিজের রং আবার পপআপে।');
         // ⓘ ছবি থেকে রং — ছবির ঘরের নাম নেই, তাই ফর্মের সাথে সার্ভারে যায় না (জায়গা খরচ নেই)
         $this->assertMatchesRegularExpression('/<input type="file" accept="image\/\*" @change="photoFile" class="sr-only">/', $html, '⛔ ছবি থেকে রং নেওয়ার ঘর নেই।');
-        $this->assertDoesNotMatchRegularExpression('/<input[^>]*type="file"[^>]*name=/', $html, '⛔ ছবির ঘরের নাম আছে — ছবি সার্ভারে যাবে।');
+        // ⓘ কেবল নামের নকশার অংশে (`<section id="bar-name">`) — একই পাতায় লোগোর ঘর (`name="logo"`) সত্যিই সার্ভারে যায়, সেটা ঠিক (২২ ডিসেম্বর ২০২৬)
+        $start = strpos($html, '<section id="bar-name"');
+        $this->assertNotFalse($start, '⛔ নামের নকশার অংশটাই নেই।');
+        $section = substr($html, $start, strpos($html, '</section>', $start) - $start);
+        $this->assertStringContainsString('@change="photoFile"', $section, '⛔ ছবি থেকে রং নেওয়ার ঘর নামের নকশার অংশে নেই।');
+        $this->assertDoesNotMatchRegularExpression('/<input[^>]*type="file"[^>]*name=/', $section, '⛔ ছবির ঘরের নাম আছে — ছবি সার্ভারে যাবে।');
         $this->assertStringContainsString('data-photo-lens', $html);
         // ⓘ ফন্ট দলে — বাংলা আগে, তারপর ডিসপ্লে, হাতের লেখা, সেরিফ, সান-সেরিফ
         $at = array_map(fn (string $g): int|false => strpos($html, 'data-font-group="'.$g.'"'), BarName::GROUPS);
