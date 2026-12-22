@@ -16,10 +16,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * ⭐ কাজের জায়গা — মেশিন, লাইন বা হাতের কাজের টেবিল; ঘণ্টায় শ্রমের হার আর মেশিনের হার আলাদা (প্রোডাকশন স্যুট ধাপ ৪)।
  * ⓘ আলাদা কেন: পার্থক্যের রিপোর্টে "লোক বেশি লাগল" আর "মেশিন বেশি চলল" দুইটা আলাদা কথা।
  *
- * @property int $shifts
- * @property string $shift_hours
- * @property int $units
- * @property string $efficiency
+ * @property int|null $shifts
+ * @property string|null $shift_hours
+ * @property int|null $units
+ * @property string|null $efficiency
  * @property string|null $off_days
  */
 class WorkCenter extends Model
@@ -93,13 +93,15 @@ class WorkCenter extends Model
     public function minutesAfterDown(CarbonInterface $day, int $downMinutes): string
     {
         $full = $this->minutesOn($day);
-        $clock = max(0, (int) $this->shifts) * (float) ($this->shift_hours ?? 0) * 60;
-        if ($downMinutes <= 0 || $clock <= 0) {
+        // ⓘ bcmath — ঘণ্টা দশমিকে (৭.৫), float নয় (MoneyIsNeverAFloatTest)
+        $clock = bcmul(bcmul((string) max(0, (int) $this->shifts), (string) ($this->shift_hours ?? '0'), 4), '60', 4);
+        if ($downMinutes <= 0 || bccomp($clock, '0', 4) <= 0) {
             return $full;
         }
-        $left = max(0.0, $clock - $downMinutes) / $clock;
+        $remaining = bcsub($clock, (string) $downMinutes, 4);
+        $left = bccomp($remaining, '0', 4) > 0 ? bcdiv($remaining, $clock, 6) : '0';
 
-        return bcmul($full, number_format($left, 6, '.', ''), 2);
+        return bcmul($full, $left, 2);
     }
 
     public function hourlyRate(): string

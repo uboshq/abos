@@ -76,6 +76,10 @@ class EveryListScreenPaginatesTest extends TestCase
      *   বাঁধা    সারির সংখ্যা কোডে বা দিনে বাঁধা — ডেটা বাড়লে বাড়ে না
      */
     private const NOT_REALLY_A_LIST = [
+        // ⭐ Production Suite (Tab3, 23 Dec 2026) — calendars and a calculation, not stored rows that grow
+        'production.capacity.index' => 'the capacity board: each work centre (tens, a factory floor) by the days of the chosen window (7-31 days) - a calendar grid, not a list of records',
+        'production.maintenance.index' => 'maintenance by work centre: each centre\'s plans (a handful) with when they fall due, the open breakdowns (one open per centre at most) and the last 30 days\' stops (at most 50) - bounded by the floor and a window, not by time',
+        'production.mrp.index' => 'the material plan: one line per finished good with a BOM and one per material it needs, worked out from orders and stock now - a computed plan, not stored rows',
         // ⭐ গভীর অডিট (২১ ডিসেম্বর ২০২৬) — নতুন পাতাগুলো পড়ে লেখা
         // ⭐ ২২ ডিসেম্বর ২০২৬ (মালিকের "সব ক") — দুই নতুন পাতা, কোনোটাই সারির তালিকা নয়
         'restaurant.market.index' => 'the bazar list: one line per ingredient the branch\'s recipes use, worked out from the last days\' sales and today\'s stock - a computed shopping list, not stored rows; tens of lines',

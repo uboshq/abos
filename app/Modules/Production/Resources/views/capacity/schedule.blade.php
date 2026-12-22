@@ -27,7 +27,7 @@
             <a href="{{ route('production.capacity.schedule', ['weeks' => $weeks, 'from' => $prev->toDateString()]) }}" class="rounded-(--radius-field) border border-(--color-border) px-3 py-1.5">‹ {{ __('production::field.cap_prev') }}</a>
             <a href="{{ route('production.capacity.schedule', ['weeks' => $weeks]) }}" class="rounded-(--radius-field) border border-(--color-border) px-3 py-1.5">{{ __('production::field.cap_today') }}</a>
             <a href="{{ route('production.capacity.schedule', ['weeks' => $weeks, 'from' => $next->toDateString()]) }}" class="rounded-(--radius-field) border border-(--color-border) px-3 py-1.5">{{ __('production::field.cap_next') }} ›</a>
-            <span class="mx-2 font-semibold">{{ DateFormat::format($days[0]) }} – {{ DateFormat::format(end($days)) }}</span>
+            <span class="px-2 font-semibold">{{ DateFormat::format($days[0]) }} – {{ DateFormat::format(end($days)) }}</span>
             <span class="ms-auto inline-flex overflow-hidden rounded-(--radius-field) border border-(--color-border)">
                 @foreach ([2, 4] as $w)
                     <a href="{{ route('production.capacity.schedule', ['weeks' => $w, 'from' => $from->toDateString()]) }}" @class(['px-3 py-1.5', 'bg-(--color-surface-muted) font-semibold' => $weeks === $w]) @if ($weeks === $w) aria-current="page" @endif>{{ __('production::field.gantt_weeks', ['n' => $w]) }}</a>
@@ -48,44 +48,39 @@
             @if ($rows === [])
                 <p class="p-4 text-sm text-(--color-ink-muted)">{{ __('production::message.gantt_none') }}</p>
             @else
-                <table class="min-w-full border-collapse text-xs">
-                    <caption class="sr-only">{{ __('production::menu.schedule') }}</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col" class="sticky start-0 bg-(--color-surface-card) px-3 py-2 text-start">{{ __('production::doc.order') }}</th>
+                <div role="table" aria-label="{{ __('production::menu.schedule') }}" class="grid text-xs" style="grid-template-columns: 14rem repeat({{ count($days) }}, minmax(3rem, 1fr)) 9rem; min-width: 48rem">
+                        <div role="row" class="contents">
+                            <div role="columnheader" class="sticky start-0 bg-(--color-surface-card) px-3 py-2 text-start">{{ __('production::doc.order') }}</div>
                             @foreach ($days as $day)
-                                <th scope="col" @class(['px-1 py-2 text-center font-medium', 'underline' => $day->toDateString() === $today])>
+                                <div role="columnheader" @class(['px-1 py-2 text-center font-medium', 'underline' => $day->toDateString() === $today])>
                                     {{ __('production::field.weekday_'.$day->dayOfWeekIso) }}<br>{{ $day->format('d') }}
-                                </th>
+                                </div>
                             @endforeach
-                            <th scope="col" class="px-3 py-2 text-start">{{ __('production::field.cap_finish') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
+                            <div role="columnheader" class="px-3 py-2 text-start">{{ __('production::field.cap_finish') }}</div>
+                        </div>
                         @foreach ($rows as $r)
-                            <tr class="border-t border-(--color-border)" data-gantt-row="{{ $r['order']->document_no }}">
-                                <th scope="row" class="sticky start-0 bg-(--color-surface-card) px-3 py-2 text-start font-medium">
+                            <div role="row" class="contents" data-gantt-row="{{ $r['order']->document_no }}">
+                                <div role="rowheader" class="sticky start-0 bg-(--color-surface-card) px-3 py-2 text-start font-medium border-t border-(--color-border)">
                                     <a href="{{ route('production.order.show', $r['order']) }}" class="text-(--color-link) underline">{{ $r['order']->document_no }}</a>
                                     <span class="block font-normal text-(--color-ink-muted)">{{ $r['order']->product?->name() }} · {{ __('production::field.status_'.$r['order']->status) }}</span>
-                                </th>
+                                </div>
                                 @foreach ($days as $day)
                                     @php
                                         $d = $day->toDateString();
                                         $on = array_values(array_filter($r['steps'], fn ($s) => $s['from'] !== null && $s['from'] <= $d && ($s['to'] ?? '9999-12-31') >= $d));
                                     @endphp
-                                    <td class="p-0.5 text-center">
+                                    <div role="cell" class="p-0.5 text-center border-t border-(--color-border)">
                                         @foreach ($on as $s)
                                             <span class="block rounded-(--radius-field) px-1 py-1 {{ $colour($s['code']) }}" data-gantt-cell="{{ $d }}" data-gantt-step="{{ $s['code'] }}">{{ $s['code'] }}</span>
                                         @endforeach
-                                    </td>
+                                    </div>
                                 @endforeach
-                                <td @class(['px-3 py-2', 'text-(--color-danger)' => $r['finish'] === null])>
+                                <div role="cell" @class(['border-t border-(--color-border)', 'px-3 py-2', 'text-(--color-danger)' => $r['finish'] === null])>
                                     {{ $r['finish'] === null ? __('production::message.cap_not_in_year') : DateFormat::format($r['finish']) }}
-                                </td>
-                            </tr>
+                                </div>
+                            </div>
                         @endforeach
-                    </tbody>
-                </table>
+                </div>
             @endif
         </section>
     </div>

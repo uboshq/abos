@@ -61,6 +61,9 @@ class JobWorkController extends Controller
         return view('production::jobwork.index', [
             'menu' => $this->menu->forUser($request->user()),
             'jobs' => $query->paginate(PerPage::of())->withQueryString(),
+            // ⓘ সর্বমোট — বাছা গোটা তালিকার ফেরত আসা কাজের মজুরি (পাতার নয়); কেবল খরচ দেখার চাবিতে, সারির ঘরের মতোই
+            'charges' => $request->user()?->can('inventory.cost.view')
+                ? (string) (clone $query)->reorder()->where('status', ProductionJobWork::RETURNED)->sum('charge') : null,
             'filters' => Panel::of($set, $base, $request),
             'q' => $request->query('q'),
             'sort' => $sort,

@@ -29,9 +29,11 @@ Route::middleware('auth')->prefix('production')->group(function () {
     Route::get('/inspections', [ProductionInspectionController::class, 'index'])->middleware('can:production.view')->name('qc.index');
     Route::get('/job-work', [JobWorkController::class, 'index'])->middleware('can:production.view')->name('jobwork.index');
 
-    Route::get('/reports/{slug}', [ProductionReportController::class, 'show'])->middleware('can:production.report')->name('report.show');
     // ⭐ লটের বংশলতিকা (দ্বিতীয় ভাগ, কাজ ২) — রিপোর্ট সেন্টারে; ?batch= লট
     Route::get('/lots/trace', [LotTraceController::class, 'show'])->middleware('can:production.report')->name('lot.trace');
+    // ⓘ দুই চাবি, সংজ্ঞার মতোই (ProductionReports::KEYS) — রিপোর্টের টাকার ঘর আদেশের পাতায় নেয়, যা production.view চায়
+    //   (EveryReportNamesTheKeyItsWebDoorAsksForTest, EveryReportFigureOpensItsSourceTest)
+    Route::get('/reports/{slug}', [ProductionReportController::class, 'show'])->middleware(['can:production.report', 'can:production.view'])->name('report.show');
 
     Route::prefix('boms')->name('bom.')->group(function () {
         Route::get('/', [BomController::class, 'index'])->middleware('can:production.view')->name('index');

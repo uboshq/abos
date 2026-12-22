@@ -126,7 +126,7 @@ class WorkCenterController extends Controller
             $data[$key] = ($data[$key] ?? null) ?? $center->{$key} ?? $default;
         }
 
-        if ((int) $data['shifts'] * (float) $data['shift_hours'] > 24) {
+        if (bccomp(bcmul((string) (int) $data['shifts'], (string) $data['shift_hours'], 4), '24', 4) > 0) {
             throw ValidationException::withMessages(['shift_hours' => __('production::message.cap_day_over_24')]);
         }
 

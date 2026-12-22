@@ -5,6 +5,7 @@ use App\Core\Events\ApprovalDecided;
 use App\Modules\Production\Dashboard\ProductionDashboard;
 use App\Modules\Production\Listeners\ApplyTheSignedBomChange;
 use App\Modules\Production\Listeners\ApplyTheSignedRelease;
+use App\Modules\Production\Models\WorkCenter;
 use App\Modules\Production\Reports\ProductionReports;
 
 /**
@@ -116,6 +117,11 @@ return [
             ApplyTheSignedBomChange::class,
             ApplyTheSignedRelease::class,
         ],
+    ],
+
+    // ⓘ নকল-পাহারা (DuplicationEngine) — দুটো "Mixer" কেন্দ্র থাকলে সময়ের খাতা আর ক্ষমতার ছকে কোনটা কোনটা বোঝা যায় না
+    'duplicates' => [
+        ['model' => WorkCenter::class, 'name' => ['name_en', 'name_bn']],
     ],
 
     'doc_types' => [

@@ -17,7 +17,9 @@
     <x-slot:title>{{ __('production::menu.maintenance') }}</x-slot:title>
 
     <x-ui.page-header :title="__('production::menu.maintenance')" :subtitle="__('production::message.mp_lead')">
+        <x-slot:actions>
         <x-ui.button tone="secondary" icon="reports" :href="route('production.maintenance.oee')">{{ __('production::menu.oee') }}</x-ui.button>
+        </x-slot:actions>
     </x-ui.page-header>
 
     @if (session('saved'))
@@ -56,32 +58,28 @@
         @if ($plans === [])
             <p class="text-sm text-(--color-ink-muted)">{{ __('production::message.mp_none') }}</p>
         @else
-            <table class="min-w-full border-collapse text-sm">
-                <caption class="sr-only">{{ __('production::section.mp_plans') }}</caption>
-                <thead class="text-2xs uppercase text-(--color-ink-muted)">
-                    <tr>
-                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.work_center') }}</th>
-                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.mp_name') }}</th>
-                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.mp_every') }}</th>
-                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.mp_last') }}</th>
-                        <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.mp_run_hours') }}</th>
-                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.mp_next') }}</th>
-                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.action') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
+            <div role="table" aria-label="{{ __('production::section.mp_plans') }}" class="grid text-sm" style="grid-template-columns: 6rem minmax(10rem, 1.5fr) 9rem 7rem 6rem 9rem minmax(14rem, 2fr); min-width: 64rem">
+                    <div role="row" class="contents">
+                        <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.work_center') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.mp_name') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.mp_every') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.mp_last') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.mp_run_hours') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.mp_next') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.action') }}</div>
+                    </div>
                     @foreach ($plans as $row)
-                        <tr class="border-t border-(--color-border) align-top" data-plan="{{ $row['plan']->id }}" data-plan-due="{{ $row['due'] ? '1' : '0' }}">
-                            <td class="px-2 py-1">{{ $row['plan']->workCenter?->code }}</td>
-                            <td class="px-2 py-1">{{ $row['plan']->name }} <span class="text-(--color-ink-muted)">({{ $row['plan']->duration_minutes }} {{ __('production::field.minutes') }})</span></td>
-                            <td class="px-2 py-1">
+                        <div role="row" class="contents" data-plan="{{ $row['plan']->id }}" data-plan-due="{{ $row['due'] ? '1' : '0' }}">
+                            <div role="cell" class="px-2 py-1 border-t border-(--color-border) align-top">{{ $row['plan']->workCenter?->code }}</div>
+                            <div role="cell" class="px-2 py-1 border-t border-(--color-border) align-top">{{ $row['plan']->name }} <span class="text-(--color-ink-muted)">({{ $row['plan']->duration_minutes }} {{ __('production::field.minutes') }})</span></div>
+                            <div role="cell" class="px-2 py-1 border-t border-(--color-border) align-top">
                                 @if ($row['plan']->every_days){{ __('production::field.mp_every_days', ['n' => $row['plan']->every_days]) }}@endif
                                 @if ($row['plan']->every_days && $row['plan']->every_run_hours) · @endif
                                 @if ($row['plan']->every_run_hours){{ __('production::field.mp_every_hours', ['n' => rtrim(rtrim((string) $row['plan']->every_run_hours, '0'), '.')]) }}@endif
-                            </td>
-                            <td class="px-2 py-1">{{ $row['last'] ? DateFormat::format($row['last']) : '—' }}</td>
-                            <td class="num px-2 py-1 text-end">{{ $row['run_hours'] }}</td>
-                            <td class="px-2 py-1">
+                            </div>
+                            <div role="cell" class="px-2 py-1 border-t border-(--color-border) align-top">{{ $row['last'] ? DateFormat::format($row['last']) : '—' }}</div>
+                            <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border) align-top">{{ $row['run_hours'] }}</div>
+                            <div role="cell" class="px-2 py-1 border-t border-(--color-border) align-top">
                                 @if ($row['scheduled'])
                                     <span class="rounded-full bg-(--color-badge-info-bg) px-2 py-0.5 text-2xs text-(--color-badge-info-ink)">{{ __('production::field.mp_scheduled') }} {{ DateFormat::format($row['scheduled']) }}</span>
                                 @elseif ($row['due'])
@@ -89,8 +87,8 @@
                                 @else
                                     {{ $row['next_on'] ? DateFormat::format($row['next_on']) : '—' }}
                                 @endif
-                            </td>
-                            <td class="px-2 py-1">
+                            </div>
+                            <div role="cell" class="px-2 py-1 border-t border-(--color-border) align-top">
                                 @if ($canSetup)
                                     <form method="POST" action="{{ route('production.maintenance.service', $row['plan']) }}" class="flex flex-wrap items-end gap-2">
                                         @csrf
@@ -102,11 +100,10 @@
                                         <button type="submit" class="text-xs text-(--color-link)">{{ __('production::action.turn_off') }}</button>
                                     </form>
                                 @endif
-                            </td>
-                        </tr>
+                            </div>
+                        </div>
                     @endforeach
-                </tbody>
-            </table>
+            </div>
         @endif
     </section>
 
@@ -145,31 +142,26 @@
         @if ($recent->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('production::message.down_none') }}</p>
         @else
-            <table class="min-w-full border-collapse text-sm">
-                <caption class="sr-only">{{ __('production::section.recent_downtime') }}</caption>
-                <thead class="text-2xs uppercase text-(--color-ink-muted)">
-                    <tr>
-                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.work_center') }}</th>
-                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.down_kind') }}</th>
-                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.down_starts_at') }}</th>
-                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.down_ends_at') }}</th>
-                        <th scope="col" class="px-2 py-1 text-end">{{ __('production::field.down_length') }}</th>
-                        <th scope="col" class="px-2 py-1 text-start">{{ __('production::field.down_reason') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
+            <div role="table" aria-label="{{ __('production::section.recent_downtime') }}" class="grid text-sm" style="grid-template-columns: 6rem 8rem 9rem 9rem 6rem minmax(10rem, 1fr); min-width: 52rem">
+                    <div role="row" class="contents">
+                        <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.work_center') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.down_kind') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.down_starts_at') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.down_ends_at') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-end text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.down_length') }}</div>
+                        <div role="columnheader" class="px-2 py-1 text-start text-2xs uppercase text-(--color-ink-muted)">{{ __('production::field.down_reason') }}</div>
+                    </div>
                     @foreach ($recent as $d)
-                        <tr class="border-t border-(--color-border)" data-downtime="{{ $d->kind }}">
-                            <td class="px-2 py-1">{{ $d->workCenter?->code }}</td>
-                            <td class="px-2 py-1">{{ __('production::field.down_kind_'.$d->kind) }}</td>
-                            <td class="px-2 py-1">{{ DateFormat::format($d->starts_at) }} {{ $d->starts_at->format('H:i') }}</td>
-                            <td class="px-2 py-1">{{ $d->ends_at ? DateFormat::format($d->ends_at).' '.$d->ends_at->format('H:i') : __('production::field.down_still') }}</td>
-                            <td class="num px-2 py-1 text-end">{{ $hm((int) floor((($d->ends_at ?? now())->getTimestamp() - $d->starts_at->getTimestamp()) / 60)) }}</td>
-                            <td class="px-2 py-1">{{ $d->reason }}</td>
-                        </tr>
+                        <div role="row" class="contents" data-downtime="{{ $d->kind }}">
+                            <div role="cell" class="px-2 py-1 border-t border-(--color-border)">{{ $d->workCenter?->code }}</div>
+                            <div role="cell" class="px-2 py-1 border-t border-(--color-border)">{{ __('production::field.down_kind_'.$d->kind) }}</div>
+                            <div role="cell" class="px-2 py-1 border-t border-(--color-border)">{{ DateFormat::format($d->starts_at) }} {{ $d->starts_at->format('H:i') }}</div>
+                            <div role="cell" class="px-2 py-1 border-t border-(--color-border)">{{ $d->ends_at ? DateFormat::format($d->ends_at).' '.$d->ends_at->format('H:i') : __('production::field.down_still') }}</div>
+                            <div role="cell" class="num px-2 py-1 text-end border-t border-(--color-border)">{{ $hm((int) floor((($d->ends_at ?? now())->getTimestamp() - $d->starts_at->getTimestamp()) / 60)) }}</div>
+                            <div role="cell" class="px-2 py-1 border-t border-(--color-border)">{{ $d->reason }}</div>
+                        </div>
                     @endforeach
-                </tbody>
-            </table>
+            </div>
         @endif
     </section>
 </x-layouts.app>

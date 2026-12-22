@@ -9,7 +9,7 @@
         ['key' => 'sent_note', 'label' => __('production::field.sent_note'), 'width' => '14rem', 'render' => fn ($j) => $j->sent_note],
         ['key' => 'status', 'label' => __('production::field.status'), 'width' => '9rem',
          'render' => fn ($j) => $j->isOut() ? __('production::field.job_out') : __('production::field.job_back').' · '.\App\Core\Support\DateFormat::format($j->returned_on)],
-        ['key' => 'charge', 'label' => __('production::field.job_charge'), 'width' => '8rem', 'align' => 'end',
+        ['key' => 'charge', 'label' => __('production::field.job_charge'), 'width' => '8rem', 'align' => 'end', 'total' => 'money',
          'render' => fn ($j) => $cost && ! $j->isOut() ? '৳'.\App\Core\Support\Money::format((string) $j->charge) : ''],
         ['key' => 'bill_no', 'label' => __('production::field.bill_no'), 'width' => '8rem', 'render' => fn ($j) => $j->bill_no],
     ];
@@ -33,6 +33,7 @@
             :rows="$jobs"
             :compact="\App\Core\Support\Ui::compact()"
             :columns="$columns"
+            :grand="$charges !== null ? ['charge' => $charges] : []"
             :row-menu="fn ($j) => view('production::partials.row-menu', ['items' => \App\Modules\Production\Support\ProductionRowMenu::jobWork($j)])" />
 
         <x-ui.pager :rows="$jobs" />

@@ -174,7 +174,9 @@ final class Maintenance
         $rows = [];
         foreach ($centers as $center) {
             $id = (int) $center->id;
-            $clockPerDay = (int) round(max(0, (int) $center->shifts) * (float) $center->shift_hours * 60 * max(0, (int) $center->units));
+            // ⓘ bcmath, float নয় — অর্ধেক মিনিট উপরে গোল (আগের round()-এর মতো)
+            $clockPerDay = (int) bcadd(bcmul(bcmul(bcmul((string) max(0, (int) $center->shifts), (string) ($center->shift_hours ?? '0'), 4), '60', 4),
+                (string) max(0, (int) $center->units), 4), '0.5', 0);
             $planned = 0;
             $broken = 0;
             $serviced = 0;

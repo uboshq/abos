@@ -102,7 +102,7 @@ final class TheCostRollupAddsEveryLevelAndShowsAPriceChangeTest extends TestCase
         $sources = collect($rollup->flatten($t))->mapWithKeys(fn (array $l) => [$l['product']->code => [$l['level'], $l['source']]])->all();
         $this->assertSame(['CR-S' => [0, 'made'], 'CR-R' => [1, 'purchase'], 'CR-R2' => [0, 'purchase']], $sources);
 
-        $this->get(route('production.cost.bom', $tb))->assertOk()
+        $this->get(route('production.bom.cost', $tb))->assertOk()
             ->assertSee('data-cost-unit="124.00"', false)
             ->assertSee('data-cost-row="CR-R" data-cost-level="1"', false);
         $this->get(route('production.bom.show', $tb))->assertOk()->assertSee('data-cost-link', false);
@@ -142,7 +142,7 @@ final class TheCostRollupAddsEveryLevelAndShowsAPriceChangeTest extends TestCase
         $this->assertSame(0, bccomp('3', (string) $roll['unit_cost'], 4));
         $this->assertTrue(collect(app(CostRollup::class)->flatten($roll))->contains(fn (array $l) => $l['loop']), '⛔ ঘুরপাকের চিহ্ন নেই');
 
-        foreach (['production.cost.bom', 'production.cost.whatif'] as $name) {
+        foreach (['production.bom.cost', 'production.cost.whatif'] as $name) {
             $this->assertContains('can:inventory.cost.view', Route::getRoutes()->getByName($name)->gatherMiddleware(), "⛔ {$name} খরচের চাবি চায় না");
         }
     }

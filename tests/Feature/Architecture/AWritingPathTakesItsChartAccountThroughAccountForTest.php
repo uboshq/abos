@@ -42,6 +42,7 @@ final class AWritingPathTakesItsChartAccountThroughAccountForTest extends TestCa
         ['app/Modules/Purchase/Services/PaymentService.php', "->whereIn('code', \$money)->exists();", 'cb-র হাতে — টাকার খাত চেনা money_kind দিয়ে আনবে'],
         ['app/Modules/Purchase/Services/PaymentService.php', "\$account = Account::query()->postable()->where('code', \$code)->first();", 'cb-র হাতে (account()) — accountFor-এ আনবে'],
         ['app/Modules/Sales/Services/CollectionService.php', "->whereIn('code', StandardChart::MONEY_PARENTS)", 'a6-এর হাতে — টাকার খাত চেনা'],
+        ['app/Modules/Production/Services/ProductionOrders.php', "Bom::query()->where('code', \$bom->code)", 'BOM-এর কোড, খাতের নয় — আদেশের দিনে চালু সংস্করণটা বলে দেওয়ার জন্য পড়া, কিছু লেখে না'],
         ['app/Modules/Sales/Services/DirectSaleService.php', "PaymentMethod::query()->where('code', \$legacy)", 'টাকা দেওয়ার পদ্ধতির কোড, খাতের নয়'],
     ];
 

@@ -7,7 +7,8 @@
     use App\Core\Support\Money;
 
     $hours = fn (string $minutes) => Money::quantity(bcdiv($minutes, '60', 4), 1);
-    $pct = fn (array $c) => bccomp($c['capacity'], '0', 2) > 0 ? (int) round((float) bcdiv(bcmul($c['used'], '100', 4), $c['capacity'], 4)) : null;
+    // ⓘ শতাংশ — bcmath-এ অর্ধেক উপরে গোল, float নয়
+    $pct = fn (array $c) => bccomp($c['capacity'], '0', 2) > 0 ? (int) bcadd(bcdiv(bcmul($c['used'], '100', 4), $c['capacity'], 4), '0.5', 0) : null;
     $tone = function (array $c) use ($pct): string {
         if ($c['closed']) {
             return bccomp($c['used'], '0', 2) > 0 ? 'full' : 'closed';
@@ -60,7 +61,7 @@
             <a href="{{ route('production.capacity.index', ['view' => $view, 'from' => $prev->toDateString()]) }}" class="rounded-(--radius-field) border border-(--color-border) px-3 py-1.5" data-cap-prev>‹ {{ __('production::field.cap_prev') }}</a>
             <a href="{{ route('production.capacity.index', ['view' => $view]) }}" class="rounded-(--radius-field) border border-(--color-border) px-3 py-1.5">{{ __('production::field.cap_today') }}</a>
             <a href="{{ route('production.capacity.index', ['view' => $view, 'from' => $next->toDateString()]) }}" class="rounded-(--radius-field) border border-(--color-border) px-3 py-1.5" data-cap-next>{{ __('production::field.cap_next') }} ›</a>
-            <span class="mx-2 font-semibold">{{ DateFormat::format($days[0]) }} – {{ DateFormat::format(end($days)) }}</span>
+            <span class="px-2 font-semibold">{{ DateFormat::format($days[0]) }} – {{ DateFormat::format(end($days)) }}</span>
             <span class="ms-auto inline-flex overflow-hidden rounded-(--radius-field) border border-(--color-border)">
                 <a href="{{ route('production.capacity.index', ['view' => 'week', 'from' => $from->toDateString()]) }}" @class(['px-3 py-1.5', 'bg-(--color-surface-muted) font-semibold' => $view === 'week']) @if ($view === 'week') aria-current="page" @endif>{{ __('production::field.cap_week') }}</a>
                 <a href="{{ route('production.capacity.index', ['view' => 'month', 'from' => $from->toDateString()]) }}" @class(['px-3 py-1.5', 'bg-(--color-surface-muted) font-semibold' => $view === 'month']) @if ($view === 'month') aria-current="page" @endif>{{ __('production::field.cap_month') }}</a>
@@ -71,37 +72,33 @@
             @if ($rows === [])
                 <p class="p-4 text-sm text-(--color-ink-muted)">{{ __('production::message.cap_no_centers') }}</p>
             @else
-                <table class="min-w-full border-collapse text-xs">
-                    <caption class="sr-only">{{ __('production::section.cap_grid') }}</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col" class="sticky start-0 bg-(--color-surface-card) px-3 py-2 text-start">{{ __('production::field.cap_center') }}</th>
+                <div role="table" aria-label="{{ __('production::section.cap_grid') }}" class="grid text-xs" style="grid-template-columns: 14rem repeat({{ count($days) }}, minmax(4.5rem, 1fr)) 7rem; min-width: 48rem">
+                        <div role="row" class="contents">
+                            <div role="columnheader" class="sticky start-0 bg-(--color-surface-card) px-3 py-2 text-start">{{ __('production::field.cap_center') }}</div>
                             @foreach ($days as $day)
-                                <th scope="col" @class(['px-2 py-2 text-center font-medium', 'underline' => $day->toDateString() === $today])>
+                                <div role="columnheader" @class(['px-2 py-2 text-center font-medium', 'underline' => $day->toDateString() === $today])>
                                     {{ __('production::field.weekday_'.$day->dayOfWeekIso) }}<br>{{ $day->format('d') }}
-                                </th>
+                                </div>
                             @endforeach
-                            <th scope="col" class="px-3 py-2 text-end">{{ __('production::field.cap_total') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
+                            <div role="columnheader" class="px-3 py-2 text-end">{{ __('production::field.cap_total') }}</div>
+                        </div>
                         @foreach ($rows as $id => $row)
                             @php
                                 $usedSum = array_reduce($row['cells'], fn ($s, $c) => bcadd($s, $c['used'], 2), '0');
                                 $capSum = array_reduce($row['cells'], fn ($s, $c) => bcadd($s, $c['capacity'], 2), '0');
                             @endphp
-                            <tr class="border-t border-(--color-border)" data-cap-row="{{ $row['center']->code }}">
-                                <th scope="row" class="sticky start-0 bg-(--color-surface-card) px-3 py-2 text-start font-medium">
+                            <div role="row" class="contents" data-cap-row="{{ $row['center']->code }}">
+                                <div role="rowheader" class="sticky start-0 bg-(--color-surface-card) px-3 py-2 text-start font-medium border-t border-(--color-border)">
                                     {{ $row['center']->code }} · {{ $row['center']->name() }}
                                     <span class="block font-normal text-(--color-ink-muted)">{{ $hours($row['center']->minutesOn(now()->startOfWeek()->next(\Carbon\CarbonInterface::MONDAY))) }}h {{ __('production::field.cap_day') }}</span>
-                                </th>
+                                </div>
                                 @foreach ($row['cells'] as $d => $cell)
                                     @php
                                         $t = $tone($cell);
                                         $p = $pct($cell);
                                         $tip = collect($cell['orders'])->map(fn ($m, $no) => (isset($visibleNos[$no]) ? $no : __('production::field.cap_other_branch')).': '.$hours($m).'h')->implode(' · ');
                                     @endphp
-                                    <td class="p-1 text-center">
+                                    <div role="cell" class="p-1 text-center border-t border-(--color-border)">
                                         <div class="rounded-(--radius-field) px-1 py-1.5 {{ $toneClass[$t] }}" data-cap-cell="{{ $d }}" data-cap-tone="{{ $t }}"
                                              title="{{ $tip }}">
                                             @if ($cell['closed'] && bccomp($cell['used'], '0', 2) <= 0)
@@ -111,13 +108,12 @@
                                                 @if ($p !== null)<span class="block opacity-80">{{ $p }}%</span>@endif
                                             @endif
                                         </div>
-                                    </td>
+                                    </div>
                                 @endforeach
-                                <td class="px-3 py-2 text-end tabular-nums">{{ $hours($usedSum) }}/{{ $hours($capSum) }}h</td>
-                            </tr>
+                                <div role="cell" class="px-3 py-2 text-end tabular-nums border-t border-(--color-border)">{{ $hours($usedSum) }}/{{ $hours($capSum) }}h</div>
+                            </div>
                         @endforeach
-                    </tbody>
-                </table>
+                </div>
                 <p class="px-3 py-2 text-xs text-(--color-ink-muted)">{{ __('production::message.cap_past_note') }}</p>
             @endif
         </section>
@@ -142,7 +138,7 @@
                                  :options="['' => __('production::field.cap_whole_factory')] + $centers->mapWithKeys(fn ($c) => [$c->id => $c->code.' · '.$c->name()])->all()"
                                  :selected="old('work_center_id', '')" />
                     <x-ui.field name="note" :label="__('production::field.note')" :value="old('note')" maxlength="200" />
-                    <div class="flex items-end"><button type="submit" class="min-h-(--spacing-touch) rounded-(--radius-field) bg-(--color-brand) px-4 text-sm text-(--color-on-brand)">{{ __('production::action.cap_close_day') }}</button></div>
+                    <div class="flex items-end"><x-ui.button type="submit" tone="primary">{{ __('production::action.cap_close_day') }}</x-ui.button></div>
                 </form>
             @endcan
         </div>
