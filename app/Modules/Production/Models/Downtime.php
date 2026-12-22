@@ -9,13 +9,14 @@ use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * ⭐ কাজের জায়গা বন্ধের সময় — বিকল বা সার্ভিস ([[Maintenance]]; প্রোডাকশন স্যুট, ২৩ ডিসেম্বর ২০২৬)। শেষ না লেখা বিকল এখনো চলছে।
  *   ধারণক্ষমতার ক্যালেন্ডার সেই দিনের মিনিট কাটে; OEE-তে বিকল "সময়ের" ক্ষতি, সার্ভিস পরিকল্পিত (সময় থেকেই বাদ)।
  *
- * @property \Illuminate\Support\Carbon $starts_at
- * @property \Illuminate\Support\Carbon|null $ends_at
+ * @property Carbon $starts_at
+ * @property Carbon|null $ends_at
  */
 class Downtime extends Model
 {

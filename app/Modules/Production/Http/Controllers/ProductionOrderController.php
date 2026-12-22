@@ -18,10 +18,12 @@ use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\QualityInspection;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Production\Models\Bom;
+use App\Modules\Production\Models\InProcessCheck;
 use App\Modules\Production\Models\ProductionJobWork;
 use App\Modules\Production\Models\ProductionOrder;
 use App\Modules\Production\Models\WorkCenter;
 use App\Modules\Production\Services\CapacityPlan;
+use App\Modules\Production\Services\InProcessChecks;
 use App\Modules\Production\Services\ProductionOrders;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -130,8 +132,8 @@ class ProductionOrderController extends Controller
             'needs' => $this->needRows($order),
             'releaseWaiting' => $this->orders->releaseWaiting($order),
             // ⭐ প্রক্রিয়ার মাঝে পরিদর্শন — বিন্দু, শেষ রায়, আর এই আদেশের সব পরিদর্শন
-            'points' => app(\App\Modules\Production\Services\InProcessChecks::class)->points($order),
-            'checks' => \App\Modules\Production\Models\InProcessCheck::query()->with('values')->where('order_id', $order->id)->orderByDesc('id')->get(),
+            'points' => app(InProcessChecks::class)->points($order),
+            'checks' => InProcessCheck::query()->with('values')->where('order_id', $order->id)->orderByDesc('id')->get(),
             'centers' => $centers->reject(fn (WorkCenter $c) => $c->isOutside())->values(),
             'outside' => $centers->filter(fn (WorkCenter $c) => $c->isOutside())->values(),
             // ⭐ তৈরি মালের পরিদর্শন (ধাপ ৫) — উৎস এই আদেশ
@@ -222,7 +224,7 @@ class ProductionOrderController extends Controller
             'on' => ['nullable', 'date'],
         ]);
 
-        $check = app(\App\Modules\Production\Services\InProcessChecks::class)
+        $check = app(InProcessChecks::class)
             ->record($order, (int) $data['step_id'], $data['values'], $data['note'] ?? null, $data['on'] ?? null);
 
         return redirect()->route('production.order.show', $order)->with($check->passed() ? 'saved' : 'notice',

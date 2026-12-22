@@ -19,6 +19,7 @@ use App\Modules\Production\Models\BomChange;
 use App\Modules\Production\Models\BomLine;
 use App\Modules\Production\Models\BomStep;
 use App\Modules\Production\Models\ProductionOrder;
+use App\Modules\Production\Models\QcSpec;
 use App\Modules\Production\Models\WorkCenter;
 use App\Modules\Production\Services\BomChanges;
 use App\Modules\Production\Services\ProductionOrders;
@@ -317,7 +318,7 @@ class BomController extends Controller
             'products' => Product::query()->active()->orderBy('name_en')->get(['id', 'name_en', 'name_bn', 'code']),
             'kinds' => [BomLine::INPUT => __('production::field.kind_input'), BomLine::BY_PRODUCT => __('production::field.kind_by_product')],
             'centers' => WorkCenter::query()->active()->orderBy('code')->get(),
-            'specs' => \App\Modules\Production\Models\QcSpec::query()->where('is_active', true)->orderBy('code')->get(),
+            'specs' => QcSpec::query()->where('is_active', true)->orderBy('code')->get(),
         ];
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Production\Demo\FactoryDemoStep;
+
 /*
  * ⭐ ফ্যাক্টরির ডেমো — একটা বিস্কুট-কেকের কারখানা (প্রোডাকশন স্যুট, ২২ ডিসেম্বর ২০২৬; CO-র কাজ)।
  *
@@ -95,6 +97,6 @@ return [
     ],
 
     'extras' => [
-        \App\Modules\Production\Demo\FactoryDemoStep::class,
+        FactoryDemoStep::class,
     ],
 ];

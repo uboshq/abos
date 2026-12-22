@@ -10,12 +10,13 @@ use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * ⭐ নিয়মিত সার্ভিসের ছক — এক কাজের জায়গায় প্রতি N দিনে বা N ঘণ্টা চলার পরে ([[Maintenance]]; প্রোডাকশন স্যুট, ২৩ ডিসেম্বর ২০২৬)।
  *   দুটো দিলে যেটা আগে আসে। ⓘ মোছা নেই, বন্ধ আছে।
  *
- * @property \Illuminate\Support\Carbon|null $last_done_on
+ * @property Carbon|null $last_done_on
  */
 class MaintenancePlan extends Model
 {
