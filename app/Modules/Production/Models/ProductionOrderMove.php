@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Production\Models;
+
+use App\Modules\Inventory\Models\Product;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * উৎপাদন আদেশের একটা চলাচল — একবার লেখা, বদলায় না (ভুল হলে উল্টো চলাচল: ফেরত কাঁচামাল)।
+ * ⓘ অডিট আদেশের মাথায় ([[ProductionOrder]]); মজুদের নিজের খাতাও এই চলাচল ধরে।
+ */
+class ProductionOrderMove extends Model
+{
+    public const ISSUE = 'issue';
+
+    public const RETURN = 'return';
+
+    public const OUTPUT = 'output';
+
+    public const BY_PRODUCT = 'by_product';
+
+    public const SCRAP = 'scrap';
+
+    protected $table = 'prd_order_moves';
+
+    protected $fillable = ['order_id', 'product_id', 'kind', 'qty', 'cost', 'moved_on', 'created_by'];
+
+    protected function casts(): array
+    {
+        return ['qty' => 'decimal:4', 'cost' => 'decimal:4', 'moved_on' => 'date'];
+    }
+
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(ProductionOrder::class, 'order_id');
+    }
+
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
+    }
+}

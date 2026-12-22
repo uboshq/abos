@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Production\Models;
+
+use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\Warehouse;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * উৎপাদন আদেশ — পরিকল্পিত → ছাড়া → চলছে → শেষ → বন্ধ (বা বাতিল)।
+ *
+ * ⓘ মজুদ আর খাতা নড়ে কেবল চলাচলে ([[ProductionOrderMove]]): কাঁচামাল দেওয়া (চলতি কাজ WIP-এ), তৈরি মাল গ্রহণ (WIP থেকে মজুদে)।
+ *   বন্ধ করলে WIP-এ যা থাকে তা উৎপাদনের পার্থক্যে।
+ */
+class ProductionOrder extends Model
+{
+    use BelongsToCompany;
+    use HasPublicId;
+    use IsAudited;
+
+    public const NUMBER_SERIES = 'PRD';
+
+    public const STOCK_SOURCE = 'production_order';
+
+    public const PLANNED = 'planned';
+
+    public const RELEASED = 'released';
+
+    public const IN_PROGRESS = 'in_progress';
+
+    public const DONE = 'done';
+
+    public const CLOSED = 'closed';
+
+    public const CANCELLED = 'cancelled';
+
+    public const STATUSES = [self::PLANNED, self::RELEASED, self::IN_PROGRESS, self::DONE, self::CLOSED, self::CANCELLED];
+
+    protected $table = 'prd_orders';
+
+    protected $fillable = [
+        'company_id', 'branch_id', 'document_no', 'bom_id', 'product_id', 'warehouse_id', 'planned_on', 'planned_qty',
+        'made_qty', 'scrap_qty', 'status', 'material_cost', 'received_cost', 'variance', 'note', 'created_by', 'closed_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'planned_on' => 'date',
+            'planned_qty' => 'decimal:4',
+            'made_qty' => 'decimal:4',
+            'scrap_qty' => 'decimal:4',
+            'material_cost' => 'decimal:4',
+            'received_cost' => 'decimal:4',
+            'variance' => 'decimal:4',
+            'closed_at' => 'datetime',
+        ];
+    }
+
+    public function bom(): BelongsTo
+    {
+        return $this->belongsTo(Bom::class, 'bom_id');
+    }
+
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
+    }
+
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
+
+    public function moves(): HasMany
+    {
+        return $this->hasMany(ProductionOrderMove::class, 'order_id');
+    }
+
+    /** চলতি কাজে (WIP) এখনো কত টাকা — দেওয়া কাঁচামাল বাদ গ্রহণ করা মাল */
+    public function wip(): string
+    {
+        return bcsub((string) $this->material_cost, (string) $this->received_cost, 4);
+    }
+
+    public function isOpen(): bool
+    {
+        return in_array($this->status, [self::RELEASED, self::IN_PROGRESS, self::DONE], true);
+    }
+
+    public function nameWithPoint(): string
+    {
+        return $this->document_no.' · '.($this->product?->name() ?? '');
+    }
+}
