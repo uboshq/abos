@@ -4,9 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Http\Controllers;
 
+use App\Core\Contracts\BillPricedElsewhere;
+use App\Core\Contracts\CounterGiftCards;
+use App\Core\Contracts\KnowsAUsersEmployee;
+use App\Core\Contracts\PieceSources;
 use App\Core\Contracts\RecipeBook;
+use App\Core\Contracts\SalesOffers;
+use App\Core\Engines\Approval\ApprovalEngine;
+use App\Core\Engines\Attachment\AttachmentEngine;
 use App\Core\Engines\Print\PaperSize;
 use App\Core\Services\AllBranchesView;
+use App\Core\Services\FormIsNotSubmittedTwice;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\BanglaQr;
@@ -14,7 +22,11 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\CounterMode;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
+use App\Core\Support\QrCode;
+use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
+use App\Models\Approval;
+use App\Models\ApprovalFlow;
 use App\Models\AuditTrail;
 use App\Models\Branch;
 use App\Models\User;
@@ -24,28 +36,48 @@ use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\SerialIdentifier;
 use App\Modules\Inventory\Models\SerialNumber;
+use App\Modules\Inventory\Models\UsedGrade;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\PackBarcode;
 use App\Modules\Inventory\Services\ProductVariants;
 use App\Modules\Inventory\Services\StockService;
+use App\Modules\MasterData\Models\EmiPlan;
 use App\Modules\MasterData\Models\PaymentMethod;
+use App\Modules\Sales\Models\CardTerminal;
+use App\Modules\Sales\Models\Doctor;
+use App\Modules\Sales\Models\InvoiceBilledFor;
+use App\Modules\Sales\Models\InvoiceExtra;
+use App\Modules\Sales\Models\InvoiceRx;
+use App\Modules\Sales\Models\RefillReminder;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesInvoiceLine;
 use App\Modules\Sales\Models\TradeIn;
+use App\Modules\Sales\Models\TradeInGuide;
 use App\Modules\Sales\Services\CounterApproval;
+use App\Modules\Sales\Services\CounterFeatures;
 use App\Modules\Sales\Services\CounterOffers;
+use App\Modules\Sales\Services\CounterRefunds;
+use App\Modules\Sales\Services\CounterRx;
+use App\Modules\Sales\Services\HeldCounterSaleFinisher;
+use App\Modules\Sales\Services\PointsOtp;
 use App\Modules\Sales\Services\PosService;
 use App\Modules\Sales\Services\SalesPrice;
 use App\Modules\Sales\Services\ScaleBarcode;
 use App\Modules\Sales\Services\ShiftMovements;
 use App\Modules\Sales\Services\ShiftService;
+use App\Modules\Sales\Services\TradeInService;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -169,7 +201,7 @@ class PosController extends Controller implements HasMiddleware
                 'models' => Product::query()->where('track_serial', true)->whereNull('used_twin_of')->where('is_active', true)
                     ->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn'])
                     ->map(fn (Product $p) => ['id' => (string) $p->id, 'name' => $p->name().' · '.$p->code])->values(),
-                'grades' => \App\Modules\Inventory\Models\UsedGrade::query()->active()->orderBy('sort')->get()
+                'grades' => UsedGrade::query()->active()->orderBy('sort')->get()
                     // ⓘ নমুনা-v2: বদলের কার্ডে "গ্রেড A" (যন্ত্রাংশের গ্রেড D-তে "যন্ত্রাংশ"), পুরনো কেনায় "গ্রেড A — নাম"
                     ->map(fn ($g) => [
                         'id' => (string) $g->id,
@@ -178,14 +210,14 @@ class PosController extends Controller implements HasMiddleware
                         'short' => $g->code === 'D' ? __('sales::counter.grade_parts') : __('sales::counter.grade_short', ['code' => $g->code]),
                         'full' => $g->code === 'D' ? $g->name() : __('sales::counter.grade_full', ['code' => $g->code, 'name' => $g->name()]),
                     ])->values(),
-                'guides' => \App\Modules\Sales\Models\TradeInGuide::query()->get(['model_product_id', 'grade_id', 'price'])
+                'guides' => TradeInGuide::query()->get(['model_product_id', 'grade_id', 'price'])
                     ->mapWithKeys(fn ($g) => [$g->model_product_id.':'.$g->grade_id => (string) $g->price]),
                 'limit' => (string) ($this->settings->get('sales.buyback_cash_limit', 0) ?: '0'),
                 // ⭐ নমুনা s4 "এই মানুষ আগে ২ বার বিক্রি করেছেন (শেষ: …)" — বিক্রেতা প্রতি পুরনো কেনার গোনা আর শেষ তারিখ
-                'sold_before' => \App\Modules\Sales\Models\TradeIn::query()->where('kind', \App\Modules\Sales\Models\TradeIn::KIND_BUY_BACK)
-                    ->where('status', \App\Modules\Sales\Models\TradeIn::DONE)
+                'sold_before' => TradeIn::query()->where('kind', TradeIn::KIND_BUY_BACK)
+                    ->where('status', TradeIn::DONE)
                     ->selectRaw('customer_id, COUNT(*) as n, MAX(trx_date) as last')->groupBy('customer_id')->get()
-                    ->mapWithKeys(fn ($r) => [(string) $r->customer_id => ['n' => (int) $r->n, 'last' => $r->last !== null ? \Illuminate\Support\Carbon::parse($r->last)->format('d-m-Y') : null]]),
+                    ->mapWithKeys(fn ($r) => [(string) $r->customer_id => ['n' => (int) $r->n, 'last' => $r->last !== null ? Carbon::parse($r->last)->format('d-m-Y') : null]]),
             ],
             /*
              * ⭐ F10 ছাপা / F12 আগের বিল — এই শিফট খোলার পরে এই ক্যাশিয়ারের শেষ পোস্ট হওয়া বিল।
@@ -221,7 +253,7 @@ class PosController extends Controller implements HasMiddleware
             'warehouses' => Warehouse::query()->active()->orderBy('code')->get(),
             'warehouse' => $warehouse,
             // ⭐ কাউন্টারের সুবিধার সুইচ — ওষুধেরগুলো কেবল ফার্মেসি-ধরনের কাউন্টারে ([[CounterFeatures]])
-            'features' => app(\App\Modules\Sales\Services\CounterFeatures::class)->for(
+            'features' => app(CounterFeatures::class)->for(
                 $shift?->branch_id !== null ? (int) $shift->branch_id : $this->featureBranch(),
                 $shift?->cash_till_id !== null ? (int) $shift->cash_till_id : null,
             ),
@@ -251,19 +283,19 @@ class PosController extends Controller implements HasMiddleware
              *   [[CardChargeService::requiresCharge()]]) আর কোন পদ্ধতিতে ব্যাংকের বাংলা QR রাখা ([[PaymentMethod::billQr()]])।
              * ⓘ মেশিনের গোপন চাবি যায় না — কেবল নাম আর পদ্ধতি।
              */
-            'cardTerminals' => \App\Modules\Sales\Models\CardTerminal::query()->active()->orderBy('name')->get(['id', 'name', 'payment_method_id', 'driver'])
+            'cardTerminals' => CardTerminal::query()->active()->orderBy('name')->get(['id', 'name', 'payment_method_id', 'driver'])
                 ->map(fn ($t) => ['id' => (int) $t->id, 'name' => (string) $t->name, 'method_id' => (string) $t->payment_method_id])->values(),
             'qrMethodIds' => PaymentMethod::query()->active()->whereNotNull('bangla_qr')->pluck('id')->map(fn ($id) => (string) $id)->values(),
             // ⭐ কার্ডে কিস্তি (EMI) — কাউন্টারের বোতাম চালু (মালিক, ১৭ ডিসেম্বর ২০২৬: "শীঘ্রই লেখা যেগুলো, করে ফেলো");
             //   খাতা আগেই তৈরি ([[CounterEmiService]]) — পর্দা কেবল প্ল্যান বেছে `emi_plan_id` পাঠায়
-            'emiPlans' => \App\Modules\MasterData\Models\EmiPlan::query()->active()->with('paymentMethod')->orderBy('payment_method_id')->orderBy('months')->get()
-                ->map(fn (\App\Modules\MasterData\Models\EmiPlan $plan) => [
+            'emiPlans' => EmiPlan::query()->active()->with('paymentMethod')->orderBy('payment_method_id')->orderBy('months')->get()
+                ->map(fn (EmiPlan $plan) => [
                     'id' => (int) $plan->id,
                     'method_id' => (int) $plan->payment_method_id,
                     'months' => (int) $plan->months,
                     // ⓘ abos-64 (fc20) — স্ট্রিং, float নয়; কাউন্টার Number() দিয়ে পড়ে
-                    'rate' => str_replace(',', '', \App\Core\Support\Money::quantity((string) $plan->merchant_rate, 2)),
-                    'min' => \App\Core\Support\Money::of($plan->min_amount ?? 0),
+                    'rate' => str_replace(',', '', Money::quantity((string) $plan->merchant_rate, 2)),
+                    'min' => Money::of($plan->min_amount ?? 0),
                     'label' => __('sales::counter.emi_plan', ['bank' => $plan->paymentMethod?->name() ?? '', 'months' => $plan->months]),
                 ])->values(),
 
@@ -275,7 +307,7 @@ class PosController extends Controller implements HasMiddleware
              */
             // ⭐ কাউন্টারে পাঠানো বিল আগে — ক্যাশিয়ারের টাকা নেওয়ার অপেক্ষায় ([[CounterFeatures]] `to_counter`)
             'parked' => $this->pos->parked()->pipe(function ($bills) use (&$senders) {
-                $senders = User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->whereIn('id', $bills->pluck('to_counter_by')->filter()->unique())->pluck('name', 'id');
+                $senders = User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->whereIn('id', $bills->pluck('to_counter_by')->filter()->unique())->pluck('name', 'id');
 
                 return $bills;
             })->sortBy(fn (SalesInvoice $bill) => $bill->to_counter_at === null ? 1 : 0)->values()->map(fn (SalesInvoice $bill) => (object) [
@@ -323,8 +355,8 @@ class PosController extends Controller implements HasMiddleware
             'buyWaitUrl' => $request->integer('buy_wait') > 0 ? route('sales.pos.buy_approval_state', $request->integer('buy_wait')) : null,
             'buyFinishUrl' => $request->integer('buy_wait') > 0 ? route('sales.pos.buy_finish', ['trade' => $request->integer('buy_wait')] + $this->stay()) : null,
             // ⓘ মোবাইলের পথ খোলা কি না — সচল ছক থাকলে; না থাকলে "অনুমোদন চান" আগের মতো PIN-এর ঘরে নেয়
-            'buyPhoneOn' => \App\Models\ApprovalFlow::query()->where('module', 'sales')
-                ->where('action', \App\Modules\Sales\Services\TradeInService::APPROVAL_ACTION)->where('is_active', true)->exists(),
+            'buyPhoneOn' => ApprovalFlow::query()->where('module', 'sales')
+                ->where('action', TradeInService::APPROVAL_ACTION)->where('is_active', true)->exists(),
         ]);
     }
 
@@ -373,7 +405,7 @@ class PosController extends Controller implements HasMiddleware
         $resumedId = $request->integer('resumed_invoice_id');
         $pricedElsewhere = $resumedId > 0
             && SalesInvoice::query()->where('status', DocumentStatus::DRAFT)->whereKey($resumedId)->exists()
-            && app(\App\Core\Contracts\BillPricedElsewhere::class)->owner($resumedId) !== null;
+            && app(BillPricedElsewhere::class)->owner($resumedId) !== null;
 
         $data = $request->validate([
             'customer_id' => ['nullable', 'integer',
@@ -546,7 +578,7 @@ class PosController extends Controller implements HasMiddleware
             'refill.lines.*' => ['nullable', 'integer', 'min:1', 'max:180'],
             // ⭐ বিল কোথা থেকে, বাকির শোধের তারিখ ([[InvoiceExtra]], ১৮ ডিসেম্বর ২০২৬)
             'extra' => ['nullable', 'array'],
-            'extra.source' => ['nullable', 'string', \Illuminate\Validation\Rule::in(\App\Modules\Sales\Models\InvoiceExtra::SOURCES)],
+            'extra.source' => ['nullable', 'string', Rule::in(InvoiceExtra::SOURCES)],
             'extra.credit_due_on' => ['nullable', 'date', 'after_or_equal:today'],
             // ⭐ পাইকারি বিক্রি — দাম পণ্যের পাইকারি দরে, দামের পাহারার ভিত্তিও সেটা ([[self::wholesaleLines()]], MRG ২০ ডিসেম্বর ২০২৬)
             'wholesale' => ['nullable', 'boolean'],
@@ -634,17 +666,17 @@ class PosController extends Controller implements HasMiddleware
         $this->guardCompanyBill($data);
         $data = $this->manualBill($data);
         // ⛔ নিয়ন্ত্রিত ওষুধ প্রেসক্রিপশন ছাড়া নয় — ফার্মেসি-ধরনে `batch_guard` চালু থাকলে ([[CounterRx]])
-        app(\App\Modules\Sales\Services\CounterRx::class)->assertPrescribed($data['lines'], $request);
+        app(CounterRx::class)->assertPrescribed($data['lines'], $request);
         $this->assertWholesaleHasACustomer($data);
         $data['lines'] = self::wholesaleLines($data);
         try {
             $result = $this->pos->checkout($data, $data['lines']);
-        } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+        } catch (UniqueConstraintViolationException $e) {
             // ⓘ দুই কাউন্টার একই হাতের বিল নম্বর একসাথে তুললে — ৫০০ নয়, বার্তা
             if (($data['manual_no'] ?? null) === null) {
                 throw $e;
             }
-            throw \Illuminate\Validation\ValidationException::withMessages(['manual.no' => __('sales::counter.mb_twice', ['no' => $data['manual_no']])]);
+            throw ValidationException::withMessages(['manual.no' => __('sales::counter.mb_twice', ['no' => $data['manual_no']])]);
         }
         $this->keepBilledFor($result['invoice'], $data);
         $this->keepRx($result['invoice'], $data, $request->file('rx_photo'));
@@ -689,7 +721,7 @@ class PosController extends Controller implements HasMiddleware
                 'gift_slip_url' => $giftSlip,
                 'last' => ['no' => (string) $invoice->document_no, 'print' => $printUrl, 'show' => route('sales.invoice.show', $invoice)],
                 'customer' => $customer->isEmpty() ? null : ['id' => (int) $invoice->customer_id] + ($this->customerFacts($customer)[(string) $invoice->customer_id] ?? []),
-                'once' => app(\App\Core\Services\FormIsNotSubmittedTwice::class)->newToken(),
+                'once' => app(FormIsNotSubmittedTwice::class)->newToken(),
             ])->header('X-Form-Result', route('sales.pos.index', $this->stay()));
         }
 
@@ -708,8 +740,8 @@ class PosController extends Controller implements HasMiddleware
      */
     private function giftSlipUrl(SalesInvoice $invoice): ?string
     {
-        $cards = app(\App\Core\Contracts\CounterGiftCards::class);
-        if (! \Illuminate\Support\Facades\Route::has('pos.gift_cards.bill_slip')
+        $cards = app(CounterGiftCards::class);
+        if (! Route::has('pos.gift_cards.bill_slip')
             || ! $invoice->lines()->pluck('product_id')->contains(fn ($id) => $cards->isCardProduct((int) $id))) {
             return null;
         }
@@ -727,7 +759,7 @@ class PosController extends Controller implements HasMiddleware
      * ⭐ বদলের ফোন ও NID-র ছবি — বিল বসার পরে, বদলের কাগজে সংযুক্তি (নমুনা s3 "ছবি — ফোন ও NID")।
      * ⓘ ধরন আর মাপ আগেই যাচাই হয়েছে; বদল না থাকলে কিছুই নয়।
      *
-     * @param  array<int, \Illuminate\Http\UploadedFile>|\Illuminate\Http\UploadedFile|null  $photos
+     * @param  array<int, UploadedFile>|UploadedFile|null  $photos
      */
     /**
      * ⭐ হাতের বিল — নম্বর থাকলে আসল তারিখে বিল, হাতের নম্বরসহ। ⛔ সুইচ বন্ধে বা একই নম্বর আগে তোলা থাকলে ফেরায়।
@@ -742,13 +774,13 @@ class PosController extends Controller implements HasMiddleware
             return $data;
         }
 
-        if (! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('manual_bill', $this->featureBranch())) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['manual.no' => __('sales::counter.mb_off')]);
+        if (! app(CounterFeatures::class)->on('manual_bill', $this->featureBranch())) {
+            throw ValidationException::withMessages(['manual.no' => __('sales::counter.mb_off')]);
         }
 
         // ⓘ মোছা বিলও গোনা — ইউনিক ইনডেক্স মোছা সারিও ধরে; না গুনলে ভুলের বার্তার বদলে ৫০০ (Apollo রিভিউ, ১৮ ডিসেম্বর ২০২৬)
         if (SalesInvoice::query()->withTrashed()->where('manual_no', $no)->exists()) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['manual.no' => __('sales::counter.mb_twice', ['no' => $no])]);
+            throw ValidationException::withMessages(['manual.no' => __('sales::counter.mb_twice', ['no' => $no])]);
         }
 
         $data['manual_no'] = $no;
@@ -762,7 +794,7 @@ class PosController extends Controller implements HasMiddleware
      */
     public function manualBills(Request $request): \Illuminate\Contracts\View\View
     {
-        $bills = SalesInvoice::query()->whereNotNull('manual_no')->with(['customer', 'creator', ...\App\Modules\Customer\Models\Customer::placeVia('customer')])
+        $bills = SalesInvoice::query()->whereNotNull('manual_no')->with(['customer', 'creator', ...Customer::placeVia('customer')])
             ->latest('id')->limit(300)->get();
 
         return view('sales::pos.manual-bills', ['bills' => $bills, 'menu' => $this->menu->forUser($request->user())]);
@@ -782,12 +814,12 @@ class PosController extends Controller implements HasMiddleware
         $walkin = (int) $this->settings->get('sales.walkin_customer_id', 0);
         $customer = (int) ($data['customer_id'] ?? 0);
 
-        if (! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('company_bill', $this->featureBranch())) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['company_bill' => __('sales::counter.cb_off')]);
+        if (! app(CounterFeatures::class)->on('company_bill', $this->featureBranch())) {
+            throw ValidationException::withMessages(['company_bill' => __('sales::counter.cb_off')]);
         }
 
         if ($customer === 0 || $customer === $walkin) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['company_bill' => __('sales::counter.cb_pick_company')]);
+            throw ValidationException::withMessages(['company_bill' => __('sales::counter.cb_pick_company')]);
         }
     }
 
@@ -828,7 +860,7 @@ class PosController extends Controller implements HasMiddleware
 
         $share = self::companyShare((string) $invoice->total, $data);
 
-        \App\Modules\Sales\Models\InvoiceBilledFor::query()->create([
+        InvoiceBilledFor::query()->create([
             'company_id' => $invoice->company_id,
             'invoice_id' => $invoice->id,
             'name' => trim((string) $data['company_bill']['name']),
@@ -849,22 +881,22 @@ class PosController extends Controller implements HasMiddleware
         $patient = trim((string) ($data['rx']['patient'] ?? ''));
         // ⭐ তালিকার ডাক্তার — কেবল এই কোম্পানির চালু সারি ([[BelongsToCompany]]-এর দেয়াল); নাম না এলে তালিকার "নাম, পদবি"
         $doc = ! empty($data['rx']['doctor_id'])
-            ? \App\Modules\Sales\Models\Doctor::query()->where('is_active', true)->find((int) $data['rx']['doctor_id'])
+            ? Doctor::query()->where('is_active', true)->find((int) $data['rx']['doctor_id'])
             : null;
         if ($doc !== null && $doctor === '') {
             $doctor = $doc->label();
         }
-        $photo = $photo instanceof \Illuminate\Http\UploadedFile ? $photo : null;
+        $photo = $photo instanceof UploadedFile ? $photo : null;
 
         if ($doctor === '' && $patient === '' && $photo === null) {
             return;
         }
 
         if ($photo !== null) {
-            app(\App\Core\Engines\Attachment\AttachmentEngine::class)->store($photo, 'sales', 'sales_invoice', (int) $invoice->id, userId: (int) auth()->id());
+            app(AttachmentEngine::class)->store($photo, 'sales', 'sales_invoice', (int) $invoice->id, userId: (int) auth()->id());
         }
 
-        \App\Modules\Sales\Models\InvoiceRx::query()->create([
+        InvoiceRx::query()->create([
             'company_id' => $invoice->company_id,
             'invoice_id' => $invoice->id,
             'doctor' => $doctor !== '' ? mb_substr($doctor, 0, 120) : null,
@@ -895,7 +927,7 @@ class PosController extends Controller implements HasMiddleware
         // ⛔ একই দিনে একটাই SMS — দুই ওষুধের দিন সমান হলে হুবহু দুটো বার্তা যেত (abos-64 রিভিউ)
         $want = array_unique($want);
 
-        if ($want === [] || ! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('refill', $invoice->branch_id !== null ? (int) $invoice->branch_id : $this->featureBranch())) {
+        if ($want === [] || ! app(CounterFeatures::class)->on('refill', $invoice->branch_id !== null ? (int) $invoice->branch_id : $this->featureBranch())) {
             return;
         }
 
@@ -908,7 +940,7 @@ class PosController extends Controller implements HasMiddleware
         }
 
         foreach ($want as $productId => $days) {
-            \App\Modules\Sales\Models\RefillReminder::query()->create([
+            RefillReminder::query()->create([
                 'company_id' => $invoice->company_id,
                 'branch_id' => $invoice->branch_id,
                 'invoice_id' => $invoice->id,
@@ -917,7 +949,7 @@ class PosController extends Controller implements HasMiddleware
                 'name' => trim((string) ($data['rx']['patient'] ?? '')) ?: ($customer?->name_bn ?: $customer?->name_en),
                 'phone' => mb_substr($phone, 0, 20),
                 'due_on' => now()->addDays($days)->toDateString(),
-                'status' => \App\Modules\Sales\Models\RefillReminder::WAITING,
+                'status' => RefillReminder::WAITING,
             ]);
         }
     }
@@ -931,7 +963,7 @@ class PosController extends Controller implements HasMiddleware
     private function keepExtra(SalesInvoice $invoice, array $data): void
     {
         $x = (array) ($data['extra'] ?? []);
-        $source = in_array($x['source'] ?? '', \App\Modules\Sales\Models\InvoiceExtra::SOURCES, true) ? (string) $x['source'] : 'walkin';
+        $source = in_array($x['source'] ?? '', InvoiceExtra::SOURCES, true) ? (string) $x['source'] : 'walkin';
         $due = trim((string) ($x['credit_due_on'] ?? ''));
         // ⛔ শোধের তারিখ কেবল বিলে সত্যিই বাকি থাকলে — পুরো শোধের বিলে নয়
         //   (টাকা + পুরনো ফোন + গিফট কার্ড মিলে মোট ছুঁলে বাকি নেই — [[companyShare()]]-এর একই যোগ)
@@ -939,9 +971,9 @@ class PosController extends Controller implements HasMiddleware
             $due = '';
         }
 
-        $kind = (bool) ($data['wholesale'] ?? false) ? \App\Modules\Sales\Models\InvoiceExtra::WHOLESALE : null;
+        $kind = (bool) ($data['wholesale'] ?? false) ? InvoiceExtra::WHOLESALE : null;
         // ⓘ রাখা বিল ফিরে এলে রাখার সময়ের সারিটা আগেই আছে ([[self::keepSaleKind()]]) — একই সারি বদলায়, বিলে একটাই
-        $row = \App\Modules\Sales\Models\InvoiceExtra::query()->where('invoice_id', $invoice->id)->first();
+        $row = InvoiceExtra::query()->where('invoice_id', $invoice->id)->first();
 
         if ($source === 'walkin' && $due === '' && $kind === null) {
             $row?->update(['source' => 'walkin', 'credit_due_on' => null, 'sale_kind' => null]);
@@ -957,7 +989,7 @@ class PosController extends Controller implements HasMiddleware
             return;
         }
 
-        \App\Modules\Sales\Models\InvoiceExtra::query()->create(['company_id' => $invoice->company_id, 'invoice_id' => $invoice->id] + $values);
+        InvoiceExtra::query()->create(['company_id' => $invoice->company_id, 'invoice_id' => $invoice->id] + $values);
     }
 
     /**
@@ -970,7 +1002,7 @@ class PosController extends Controller implements HasMiddleware
      */
     private function keepTender(SalesInvoice $invoice, array $data, string $change): void
     {
-        $row = \App\Modules\Sales\Models\InvoiceExtra::query()->where('invoice_id', $invoice->id)->first();
+        $row = InvoiceExtra::query()->where('invoice_id', $invoice->id)->first();
 
         if (bccomp($change, '0', 4) <= 0) {
             $row?->update(['tendered' => null, 'change_given' => null, 'tender_parts' => null]);
@@ -991,7 +1023,7 @@ class PosController extends Controller implements HasMiddleware
             return;
         }
 
-        \App\Modules\Sales\Models\InvoiceExtra::query()->create(['company_id' => $invoice->company_id, 'invoice_id' => $invoice->id, 'source' => 'walkin'] + $values);
+        InvoiceExtra::query()->create(['company_id' => $invoice->company_id, 'invoice_id' => $invoice->id, 'source' => 'walkin'] + $values);
     }
 
     /**
@@ -1031,7 +1063,7 @@ class PosController extends Controller implements HasMiddleware
         }
 
         foreach ($lines as $k => $line) {
-            $lines[$k]['price_basis'] = \App\Modules\Sales\Models\InvoiceExtra::WHOLESALE;
+            $lines[$k]['price_basis'] = InvoiceExtra::WHOLESALE;
         }
 
         return $lines;
@@ -1055,20 +1087,20 @@ class PosController extends Controller implements HasMiddleware
         $customer = (int) ($data['customer_id'] ?? 0);
 
         if ($customer === 0 || $customer === $walkIn) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['customer_id' => __('sales::counter.wholesale_needs_customer')]);
+            throw ValidationException::withMessages(['customer_id' => __('sales::counter.wholesale_needs_customer')]);
         }
     }
 
     /** ⭐ রাখা বিলও মনে রাখে সে পাইকারি ছিল কি না — ফিরলে কাউন্টার পাইকারিতেই খোলে */
     private function keepSaleKind(SalesInvoice $invoice, bool $wholesale): void
     {
-        $row = \App\Modules\Sales\Models\InvoiceExtra::query()->where('invoice_id', $invoice->id)->first();
-        $kind = $wholesale ? \App\Modules\Sales\Models\InvoiceExtra::WHOLESALE : null;
+        $row = InvoiceExtra::query()->where('invoice_id', $invoice->id)->first();
+        $kind = $wholesale ? InvoiceExtra::WHOLESALE : null;
 
         if ($row !== null) {
             $row->update(['sale_kind' => $kind]);
         } elseif ($kind !== null) {
-            \App\Modules\Sales\Models\InvoiceExtra::query()->create([
+            InvoiceExtra::query()->create([
                 'company_id' => $invoice->company_id,
                 'invoice_id' => $invoice->id,
                 'sale_kind' => $kind,
@@ -1079,9 +1111,9 @@ class PosController extends Controller implements HasMiddleware
     /** ⭐ বিলটা পাইকারি বিক্রি কি না — রসিদ, বিল আর ফেরা রাখা বিলের জন্য */
     public static function isWholesale(SalesInvoice $invoice): bool
     {
-        return \App\Modules\Sales\Models\InvoiceExtra::query()
+        return InvoiceExtra::query()
             ->where('invoice_id', $invoice->id)
-            ->where('sale_kind', \App\Modules\Sales\Models\InvoiceExtra::WHOLESALE)
+            ->where('sale_kind', InvoiceExtra::WHOLESALE)
             ->exists();
     }
 
@@ -1091,11 +1123,11 @@ class PosController extends Controller implements HasMiddleware
         if ($photos === []) {
             return;
         }
-        $trade = \App\Modules\Sales\Models\TradeIn::query()->where('sales_invoice_id', $invoice->id)->first();
+        $trade = TradeIn::query()->where('sales_invoice_id', $invoice->id)->first();
         if ($trade === null) {
             return;
         }
-        $engine = app(\App\Core\Engines\Attachment\AttachmentEngine::class);
+        $engine = app(AttachmentEngine::class);
         foreach ($photos as $photo) {
             $engine->store($photo, 'sales', 'trade_in', (int) $trade->id, userId: (int) auth()->id());
         }
@@ -1197,7 +1229,7 @@ class PosController extends Controller implements HasMiddleware
         }
 
         // ⭐ দাম অন্য পর্দার (বিউটি) — পর্দা অফারের চিপ দেখায় না ([[PosService::pricedElsewhere()]])
-        $locked = app(\App\Core\Contracts\BillPricedElsewhere::class)->owner((int) $invoice->id) !== null;
+        $locked = app(BillPricedElsewhere::class)->owner((int) $invoice->id) !== null;
         $wholesale = self::isWholesale($invoice);
 
         return $invoice->lines->map(fn ($line) => [
@@ -1264,7 +1296,7 @@ class PosController extends Controller implements HasMiddleware
         ]);
 
         $toCounter = (bool) ($data['to_counter'] ?? false)
-            && app(\App\Modules\Sales\Services\CounterFeatures::class)->on('to_counter', $this->featureBranch());
+            && app(CounterFeatures::class)->on('to_counter', $this->featureBranch());
 
         $data['lines'] = self::wholesaleLines($data);
         $invoice = $this->pos->park($data, $data['lines']);
@@ -1331,38 +1363,38 @@ class PosController extends Controller implements HasMiddleware
             return response()->json(['state' => 'done', 'no' => $invoice->document_no, 'text' => __('sales::counter.approval_done', ['no' => $invoice->document_no])]);
         }
 
-        $finisher = app(\App\Modules\Sales\Services\HeldCounterSaleFinisher::class);
+        $finisher = app(HeldCounterSaleFinisher::class);
         $ready = $finisher->readiness($invoice);
 
         /*
          * ⛔ ছাড়ের সইয়ে ঝোলা বিলে চালানই হয়নি (ছাড়ের পাহারা নিশ্চিতের আগে, [[PosService::checkout()]]), আর `readiness()` কেবল
          *   চালান-খসড়া থাকা বিল দেখে — তাই অপেক্ষা আর ফেরত দুটোই "none" পড়ত (Mac fa20)। চালান না থাকলে অবস্থা সরাসরি সই থেকে।
          */
-        if ($ready['state'] === \App\Modules\Sales\Services\HeldCounterSaleFinisher::NOT_HELD) {
+        if ($ready['state'] === HeldCounterSaleFinisher::NOT_HELD) {
             $latest = collect($finisher->latestApprovals($invoice));
-            if ($latest->contains(fn ($a) => $a->status === \App\Models\Approval::PENDING)) {
-                $ready = ['state' => \App\Modules\Sales\Services\HeldCounterSaleFinisher::WAITING, 'reason' => __('sales::auto_finish.waiting')];
-            } elseif ($latest->contains(fn ($a) => $a->status !== \App\Models\Approval::APPROVED)) {
-                $ready = ['state' => \App\Modules\Sales\Services\HeldCounterSaleFinisher::REJECTED, 'reason' => __('sales::auto_finish.rejected')];
+            if ($latest->contains(fn ($a) => $a->status === Approval::PENDING)) {
+                $ready = ['state' => HeldCounterSaleFinisher::WAITING, 'reason' => __('sales::auto_finish.waiting')];
+            } elseif ($latest->contains(fn ($a) => $a->status !== Approval::APPROVED)) {
+                $ready = ['state' => HeldCounterSaleFinisher::REJECTED, 'reason' => __('sales::auto_finish.rejected')];
             } elseif ($latest->isNotEmpty()) {
-                $ready = ['state' => \App\Modules\Sales\Services\HeldCounterSaleFinisher::FINISHED, 'reason' => ''];
+                $ready = ['state' => HeldCounterSaleFinisher::FINISHED, 'reason' => ''];
             }
         }
 
         $state = match ($ready['state']) {
-            \App\Modules\Sales\Services\HeldCounterSaleFinisher::WAITING => 'waiting',
-            \App\Modules\Sales\Services\HeldCounterSaleFinisher::REJECTED => 'rejected',
-            \App\Modules\Sales\Services\HeldCounterSaleFinisher::FINISHED => 'ready',
+            HeldCounterSaleFinisher::WAITING => 'waiting',
+            HeldCounterSaleFinisher::REJECTED => 'rejected',
+            HeldCounterSaleFinisher::FINISHED => 'ready',
             default => 'none',
         };
 
         // ⓘ কার কাছে আছে — নাম কেবল; ফোন নম্বর বা ইমেইল কাউন্টারে যায় না
         $signers = [];
         if ($state === 'waiting') {
-            $engine = app(\App\Core\Engines\Approval\ApprovalEngine::class);
-            $ids = collect($finisher->latestApprovals($invoice))->where('status', \App\Models\Approval::PENDING)
+            $engine = app(ApprovalEngine::class);
+            $ids = collect($finisher->latestApprovals($invoice))->where('status', Approval::PENDING)
                 ->flatMap(fn ($a) => $engine->signersNow($a))->unique()->values()->all();
-            $signers = \App\Models\User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->whereKey($ids)->orderBy('name')->pluck('name')->all();
+            $signers = User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->whereKey($ids)->orderBy('name')->pluck('name')->all();
         }
 
         return response()->json(['state' => $state, 'no' => $invoice->document_no, 'text' => $ready['reason'], 'signers' => $signers]);
@@ -1402,8 +1434,8 @@ class PosController extends Controller implements HasMiddleware
                 'room' => Money::format($w['room'], 2),
                 'amount' => '',
                 'reference' => '',
-            ], app(\App\Modules\Sales\Services\CounterRefunds::class)->waysOf($invoice)),
-            'approvers' => $request->user() !== null ? app(\App\Modules\Sales\Services\CounterRefunds::class)->approversFor($request->user()) : [],
+            ], app(CounterRefunds::class)->waysOf($invoice)),
+            'approvers' => $request->user() !== null ? app(CounterRefunds::class)->approversFor($request->user()) : [],
         ]);
     }
 
@@ -1483,18 +1515,18 @@ class PosController extends Controller implements HasMiddleware
             ]);
         }
 
-        $engine = app(\App\Core\Engines\Approval\ApprovalEngine::class);
-        $approval = $engine->latestFor($trade, \App\Modules\Sales\Services\TradeInService::APPROVAL_ACTION);
+        $engine = app(ApprovalEngine::class);
+        $approval = $engine->latestFor($trade, TradeInService::APPROVAL_ACTION);
         $state = match ($approval?->status) {
-            \App\Models\Approval::APPROVED => 'ready',
-            \App\Models\Approval::REJECTED, \App\Models\Approval::CANCELLED, \App\Models\Approval::RETURNED => 'rejected',
-            \App\Models\Approval::PENDING => 'waiting',
+            Approval::APPROVED => 'ready',
+            Approval::REJECTED, Approval::CANCELLED, Approval::RETURNED => 'rejected',
+            Approval::PENDING => 'waiting',
             default => 'none',
         };
 
         // ⓘ কার কাছে আছে — নাম কেবল; ফোন নম্বর বা ইমেইল কাউন্টারে যায় না
         $signers = $state === 'waiting' && $approval !== null
-            ? \App\Models\User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->whereKey($engine->signersNow($approval))->orderBy('name')->pluck('name')->all()
+            ? User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->whereKey($engine->signersNow($approval))->orderBy('name')->pluck('name')->all()
             : [];
 
         return response()->json([
@@ -1513,7 +1545,7 @@ class PosController extends Controller implements HasMiddleware
         $trade = TradeIn::query()->where('kind', TradeIn::KIND_BUY_BACK)->findOrFail($trade);
         abort_unless((int) $trade->company_id === CompanyContext::id(), 404);
 
-        $trade = app(\App\Modules\Sales\Services\TradeInService::class)->finishWaiting($trade);
+        $trade = app(TradeInService::class)->finishWaiting($trade);
 
         if ($trade->status === TradeIn::CANCELLED) {
             return redirect()->route('sales.pos.index', $this->stay())
@@ -1671,7 +1703,7 @@ class PosController extends Controller implements HasMiddleware
         return response()->json([
             'payload' => $payload,
             // ⓘ সার্ভারে আঁকা SVG, <img>-এর data: ঠিকানা ([[CustomerDisplayController::state()]]-এর একই পথ) — x-html নয়, বাইরের লাইব্রেরি নয়
-            'src' => 'data:image/svg+xml;base64,'.base64_encode(\App\Core\Support\QrCode::svg($payload, 6, 4)),
+            'src' => 'data:image/svg+xml;base64,'.base64_encode(QrCode::svg($payload, 6, 4)),
             'amount' => BanglaQr::amountOf($payload),
             'bill_no' => BanglaQr::billNoOf($payload),
         ]);
@@ -1681,11 +1713,11 @@ class PosController extends Controller implements HasMiddleware
     public function giftCard(Request $request): JsonResponse
     {
         // ⛔ গোপন কোড না মিললে ব্যালান্সও নয়; ৫ বার ভুলে ১৫ মিনিট তালা — Pos-এর ভিতরে ([[CounterGiftCards]], fc20)
-        return response()->json(app(\App\Core\Contracts\CounterGiftCards::class)->counterBalance((string) $request->input('code', ''), (string) $request->input('pin', '')));
+        return response()->json(app(CounterGiftCards::class)->counterBalance((string) $request->input('code', ''), (string) $request->input('pin', '')));
     }
 
     /** ⭐ পয়েন্ট ভাঙানোর কোড পাঠানো — গ্রাহকের খাতার নম্বরে ([[PointsOtp]]) */
-    public function pointsOtp(Request $request, \App\Modules\Sales\Services\PointsOtp $otp): JsonResponse
+    public function pointsOtp(Request $request, PointsOtp $otp): JsonResponse
     {
         $data = $request->validate(['customer_id' => ['required', 'integer'], 'phone' => ['required', 'string', 'max:20']]);
         // ⛔ কেবল এই শাখার গ্রাহক — অন্য শাখার খাতার নম্বরে কোড যায় না (লাইভ-পূর্ব রিভিউ, ২০ ডিসেম্বর ২০২৬)
@@ -1696,7 +1728,7 @@ class PosController extends Controller implements HasMiddleware
     }
 
     /** ⭐ কোড মেলানো — মিললে ৩০ মিনিট এই ক্যাশিয়ার এই গ্রাহকের পয়েন্ট ভাঙাতে পারেন */
-    public function pointsVerify(Request $request, \App\Modules\Sales\Services\PointsOtp $otp): JsonResponse
+    public function pointsVerify(Request $request, PointsOtp $otp): JsonResponse
     {
         $data = $request->validate(['customer_id' => ['required', 'integer'], 'code' => ['required', 'string', 'max:6']]);
         $customer = Customer::query()->inViewedBranch()->findOrFail((int) $data['customer_id']);
@@ -1714,7 +1746,7 @@ class PosController extends Controller implements HasMiddleware
      */
     public function fresh(Request $request): JsonResponse
     {
-        $since = \Illuminate\Support\Carbon::createFromTimestamp(max(0, (int) $request->query('since', 0)))->subMinute();
+        $since = Carbon::createFromTimestamp(max(0, (int) $request->query('since', 0)))->subMinute();
         $ids = Product::query()->soldInViewedBranch()->where('updated_at', '>=', $since)->limit(500)->pluck('id')
             ->merge(DB::table('inv_stock_movements')->where('company_id', CompanyContext::id())->where('created_at', '>=', $since)
                 ->distinct()->limit(500)->pluck('product_id'))
@@ -1731,7 +1763,7 @@ class PosController extends Controller implements HasMiddleware
     {
         $ms = ['nullable', 'integer', 'min:0', 'max:600000'];
         $data = $request->validate(['total' => $ms, 'alive' => $ms, 'ttfb' => $ms, 'download' => $ms, 'dom' => $ms, 'load' => $ms, 'redirect' => $ms]);
-        \Illuminate\Support\Facades\Log::channel('timing')->info('counter.timing', $data + ['company' => CompanyContext::id(), 'user' => $request->user()?->id]);
+        Log::channel('timing')->info('counter.timing', $data + ['company' => CompanyContext::id(), 'user' => $request->user()?->id]);
 
         return response()->json(['ok' => true]);
     }
@@ -2008,7 +2040,7 @@ class PosController extends Controller implements HasMiddleware
     {
         $data = $request->validate(['q' => ['required', 'string', 'min:2', 'max:60']]);
 
-        if (! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('oos', $this->featureBranch())) {
+        if (! app(CounterFeatures::class)->on('oos', $this->featureBranch())) {
             return response()->json([]);
         }
 
@@ -2050,7 +2082,7 @@ class PosController extends Controller implements HasMiddleware
             ->filter(fn ($r) => bccomp((string) $r->qty, '0', 4) > 0)
             ->groupBy('product_id');
 
-        $branches = \App\Models\Branch::query()->withoutGlobalScopes()->where('company_id', $company)
+        $branches = Branch::query()->withoutGlobalScopes()->where('company_id', $company)
             ->get()->keyBy('id');
 
         return response()->json($products->map(fn (Product $p) => [
@@ -2062,7 +2094,7 @@ class PosController extends Controller implements HasMiddleware
                 ->take(3)
                 ->map(fn ($r) => [
                     'branch' => $r->branch_id !== null ? ($branches[$r->branch_id]?->name() ?? '—') : '—',
-                    'qty' => str_replace(',', '', \App\Core\Support\Money::quantity((string) $r->qty, 3)),
+                    'qty' => str_replace(',', '', Money::quantity((string) $r->qty, 3)),
                 ])->values(),
         ]));
     }
@@ -2116,7 +2148,7 @@ class PosController extends Controller implements HasMiddleware
         // ⓘ এক কাগজে অনেক পিস — একবারই খোঁজা; কেনার কাগজ Purchase-এর, চুক্তির ভিতর দিয়ে ([[PieceSources]], fc20)
         $key = $piece->in_source_type.':'.$piece->in_source_id;
         if (! array_key_exists($key, $this->pieceSources)) {
-            $this->pieceSources[$key] = app(\App\Core\Contracts\PieceSources::class)->sourceOf((string) $piece->in_source_type, (int) $piece->in_source_id);
+            $this->pieceSources[$key] = app(PieceSources::class)->sourceOf((string) $piece->in_source_type, (int) $piece->in_source_id);
         }
 
         return $this->pieceSources[$key];
@@ -2166,7 +2198,7 @@ class PosController extends Controller implements HasMiddleware
      * ⓘ পয়েন্ট = খাতার সারির যোগফল (রাতের মেয়াদ-শেষের সারি বাদ দিয়েই আসে); বাকি = খোলা বিলের নিজের বাকি
      *   ([[SalesPartyOpenBills]]-এর একই সূত্র `ownDue()`); শেষ কেনা = পাকা বিলের শেষ তারিখ।
      *
-     * @param  \Illuminate\Support\Collection<int, Customer>  $customers
+     * @param  Collection<int, Customer>  $customers
      * @return array<string, array{code: string, type: string, points: string, due: string, last: ?string}>
      */
     private function customerFacts($customers): array
@@ -2177,7 +2209,7 @@ class PosController extends Controller implements HasMiddleware
         }
 
         // ⓘ লয়্যালটির খাতা Promotion-এর — চুক্তির ভিতর দিয়ে ([[SalesOffers::pointsOfMany()]], fc20)
-        $points = app(\App\Core\Contracts\SalesOffers::class)->pointsOfMany(array_map('intval', $ids));
+        $points = app(SalesOffers::class)->pointsOfMany(array_map('intval', $ids));
         $last = SalesInvoice::query()->whereIn('customer_id', $ids)->whereIn('status', DocumentStatus::POSTED)->whereNull('cancelled_at')
             ->groupBy('customer_id')->selectRaw('customer_id, MAX(trx_date) as last_on')->pluck('last_on', 'customer_id')->all();
         $due = [];
@@ -2196,7 +2228,7 @@ class PosController extends Controller implements HasMiddleware
                 'type' => (string) ($c->typeName() ?? ''),
                 'points' => (string) ($points[$c->id] ?? '0'),
                 'due' => $due[$c->id] ?? '0',
-                'last' => isset($last[$c->id]) ? \Illuminate\Support\Carbon::parse($last[$c->id])->toDateString() : null,
+                'last' => isset($last[$c->id]) ? Carbon::parse($last[$c->id])->toDateString() : null,
             ];
         }
 
@@ -2218,7 +2250,7 @@ class PosController extends Controller implements HasMiddleware
     private function meFacts(User $user): array
     {
         // ⓘ পদ আর কর্মী নম্বর HR-এর — চুক্তির ভিতর দিয়ে; HR বন্ধ থাকলে ফাঁকা ([[KnowsAUsersEmployee::badgeOf()]], fc20)
-        $badge = app(\App\Core\Contracts\KnowsAUsersEmployee::class)->badgeOf((int) $user->id);
+        $badge = app(KnowsAUsersEmployee::class)->badgeOf((int) $user->id);
         $today = SalesInvoice::query()->where('created_by', $user->id)
             // ⓘ বাতিল বিল আজকের হিসাব আর ABV-র গড়ে ঢোকে না (abos-64-এর পর্যালোচনা, ১৮ ডিসেম্বর ২০২৬)
             ->whereIn('status', DocumentStatus::POSTED)->whereNull('cancelled_at')->whereNull('parked_at')
@@ -2453,7 +2485,7 @@ class PosController extends Controller implements HasMiddleware
      */
     private function featureBranch(): ?int
     {
-        return \App\Core\Support\ViewedBranch::one() ?? CompanyContext::branchId();
+        return ViewedBranch::one() ?? CompanyContext::branchId();
     }
 
     private function warehouse(Request $request): ?Warehouse

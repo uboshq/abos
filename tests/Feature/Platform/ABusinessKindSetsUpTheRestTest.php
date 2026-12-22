@@ -12,6 +12,7 @@ use App\Core\Platform\Models\PlatformEvent;
 use App\Core\Platform\Models\PlatformPlan;
 use App\Core\Platform\PlatformRole;
 use App\Core\Services\CompanyProvisioner;
+use App\Core\Services\RoleTemplateRegistry;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
@@ -67,7 +68,7 @@ final class ABusinessKindSetsUpTheRestTest extends TestCase
         }
         $settings = app(SettingsService::class)->definitions();
         $posKinds = array_merge(...array_map('array_keys', array_values(KindCatalogue::KINDS)));
-        $templates = app(\App\Core\Services\RoleTemplateRegistry::class)->all();
+        $templates = app(RoleTemplateRegistry::class)->all();
 
         foreach (BusinessKinds::keys() as $kind) {
             $spec = BusinessKinds::get($kind);

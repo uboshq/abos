@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Shell;
 
 use App\Core\Platform\BusinessKinds;
+use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\CreateMenu;
 use App\Models\Company;
@@ -80,7 +81,7 @@ final class ThePlusMenuFitsTheBusinessTest extends TestCase
     public function test_a_shop_gets_only_the_shop_rows_and_the_hidden_pages_stay_open(): void
     {
         config(['abos.edition' => 'managio']);
-        app(\App\Core\Services\SettingsService::class)->set('sales.screen_pos', true);
+        app(SettingsService::class)->set('sales.screen_pos', true);
         $html = $this->menu();
 
         $this->assertSame('shop', app(CreateMenu::class)->kind());

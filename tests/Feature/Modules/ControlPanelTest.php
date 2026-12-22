@@ -17,6 +17,8 @@ use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Services\SalesOrderService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Route;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
@@ -102,9 +104,9 @@ class ControlPanelTest extends TestCase
             if (isset($definition['owned_by'])) {
                 // ⓘ নমুনা ভরার দাগ (`*.demo_seeded_at`) কোনো পর্দার নয়, একটা কমান্ডের — `artisan:<নাম>`; সেই কমান্ডটা সত্যিই আছে কি না দেখা (২২ ডিসেম্বর ২০২৬)
                 if (str_starts_with((string) $definition['owned_by'], 'artisan:')) {
-                    $this->assertArrayHasKey(substr((string) $definition['owned_by'], 8), \Illuminate\Support\Facades\Artisan::all(), "{$key}: নিজের কমান্ডটাই নেই।");
+                    $this->assertArrayHasKey(substr((string) $definition['owned_by'], 8), Artisan::all(), "{$key}: নিজের কমান্ডটাই নেই।");
                 } else {
-                    $this->assertTrue(\Illuminate\Support\Facades\Route::has($definition['owned_by']), "{$key}: নিজের পর্দাটাই নেই।");
+                    $this->assertTrue(Route::has($definition['owned_by']), "{$key}: নিজের পর্দাটাই নেই।");
                 }
                 $this->assertStringNotContainsString("settings[{$key}]", $everything);
 

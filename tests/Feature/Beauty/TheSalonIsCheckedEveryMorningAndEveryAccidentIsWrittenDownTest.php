@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Beauty;
 
 use App\Core\Services\DataScope;
+use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Branch;
 use App\Models\Company;
@@ -39,7 +40,7 @@ final class TheSalonIsCheckedEveryMorningAndEveryAccidentIsWrittenDownTest exten
         $this->seed(DemoSeeder::class);
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
-        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
+        app(SettingsService::class)->set('beauty.enabled', true);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         $this->branch = (int) CompanyContext::branchId();
         $this->company = (int) $company->id;
@@ -79,7 +80,8 @@ final class TheSalonIsCheckedEveryMorningAndEveryAccidentIsWrittenDownTest exten
     public function test_an_incident_is_logged_in_branch_time_and_closed_with_what_was_done(): void
     {
         $pro = Professional::query()->create(['display_name' => 'Rumi', 'engagement' => 'staff', 'home_branch_id' => $this->branch]);
-        $local = BranchClock::today($this->branch)->setTime(10, 30);
+        // ⓘ গতকাল ১০:৩০ — আজকের ১০:৩০ সকাল সাড়ে দশটার আগে চালালে "ভবিষ্যৎ" হয়ে ফিরত (nL1, ভোরের রান)
+        $local = BranchClock::today($this->branch)->subDay()->setTime(10, 30);
         $this->post(route('beauty.incident.store'), ['branch_id' => $this->branch, 'kind' => 'accident', 'severity' => 'high',
             'occurred_at' => $local->format('Y-m-d\TH:i'), 'professional_id' => $pro->id, 'summary' => 'Hot wax burn on wrist'])
             ->assertRedirect(route('beauty.incident.index'));

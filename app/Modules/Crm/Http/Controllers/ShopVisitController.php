@@ -4,19 +4,27 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
-use App\Core\Support\CompanyContext;
 use App\Core\Engines\Attachment\AttachmentEngine;
+use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListDates;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\Geo;
+use App\Core\Support\PerPage;
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use App\Models\Attachment;
+use App\Models\Company;
+use App\Models\User;
 use App\Modules\Crm\Models\Activity;
+use App\Modules\Crm\Models\Onboarding;
 use App\Modules\Crm\Models\Playbook;
 use App\Modules\Crm\Models\ShopVisit;
+use App\Modules\Crm\Services\Onboardings;
 use App\Modules\Crm\Services\ShopVisits;
+use App\Modules\Crm\Support\ProposalModules;
+use App\Modules\Sales\Models\Lead;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,10 +67,10 @@ final class ShopVisitController extends Controller implements HasMiddleware
         $surveyors = $seesAll ? User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->whereIn('id', (clone $base)->distinct()->pluck('surveyed_by'))->orderBy('name')->pluck('name', 'id')->all() : [];
         $l = fn (string $k) => __('crm::shop_visit.'.$k);
         $list = fn () => (clone $base);
-        $filters = \App\Core\ListFilter\Columns::set(array_values(array_filter([
-            \App\Core\ListFilter\Columns::is('interest', $l('interest'), 'interest', collect(ShopVisit::INTEREST)->mapWithKeys(fn ($k) => [$k => $l('interest_'.$k)])->all()),
-            \App\Core\ListFilter\Columns::is('source', $l('source'), 'source', collect(ShopVisit::SOURCES)->mapWithKeys(fn ($k) => [$k => $l('source_'.$k)])->all()),
-            $surveyors === [] ? null : \App\Core\ListFilter\Columns::is('surveyor', $l('surveyor'), 'surveyed_by', array_map('strval', $surveyors)),
+        $filters = Columns::set(array_values(array_filter([
+            Columns::is('interest', $l('interest'), 'interest', collect(ShopVisit::INTEREST)->mapWithKeys(fn ($k) => [$k => $l('interest_'.$k)])->all()),
+            Columns::is('source', $l('source'), 'source', collect(ShopVisit::SOURCES)->mapWithKeys(fn ($k) => [$k => $l('source_'.$k)])->all()),
+            $surveyors === [] ? null : Columns::is('surveyor', $l('surveyor'), 'surveyed_by', array_map('strval', $surveyors)),
         ])));
         // ⓘ তারিখ — পুরোনো `from`/`to` চাবি, পাতার ওপরের ঘরে ([[ListDates]])
         $query = ListDates::narrow($list(), $request, 'visited_at');
@@ -78,7 +86,7 @@ final class ShopVisitController extends Controller implements HasMiddleware
             'visits' => (clone $query)->count(),
             'interested' => (clone $query)->whereIn('interest', ['hot', 'warm'])->count(),
             'demo' => (clone $query)->where('demo_shown', true)->count(),
-            'won' => (clone $query)->whereHas('lead', fn ($l) => $l->where('status', \App\Modules\Sales\Models\Lead::CONVERTED)->orWhereNotNull('customer_id'))->count(),
+            'won' => (clone $query)->whereHas('lead', fn ($l) => $l->where('status', Lead::CONVERTED)->orWhereNotNull('customer_id'))->count(),
         ];
         $answered = [];
         foreach ((clone $query)->latest('visited_at')->limit(2000)->pluck('answers') as $given) {
@@ -120,7 +128,7 @@ final class ShopVisitController extends Controller implements HasMiddleware
 
         return view('crm::shop-visits.index', [
             'menu' => $this->menu->forUser($user),
-            'rows' => $query->latest('visited_at')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'rows' => $query->latest('visited_at')->paginate(PerPage::of())->withQueryString(),
             'filters' => Panel::of($filters, $list, $request),
             'tiles' => $tiles,
             'board' => $board,
@@ -148,7 +156,7 @@ final class ShopVisitController extends Controller implements HasMiddleware
     public function around(Request $request): JsonResponse
     {
         $data = $request->validate(['phone' => ['nullable', 'string', 'max:30'], 'lat' => ['nullable', 'numeric', 'between:-90,90'], 'lng' => ['nullable', 'numeric', 'between:-180,180']]);
-        $found = $this->visits->lookAround($data['phone'] ?? null, \App\Core\Support\Geo::coordinate($data['lat'] ?? null), \App\Core\Support\Geo::coordinate($data['lng'] ?? null));
+        $found = $this->visits->lookAround($data['phone'] ?? null, Geo::coordinate($data['lat'] ?? null), Geo::coordinate($data['lng'] ?? null));
 
         return response()->json([
             'lead' => $found['lead'] === null ? null : ['no' => $found['lead']->document_no, 'name' => $found['lead']->name, 'status' => $found['lead']->status],
@@ -310,18 +318,18 @@ final class ShopVisitController extends Controller implements HasMiddleware
         return view('crm::shop-visits.proposal', [
             'menu' => $this->menu->forUser($request->user()),
             'visit' => $row,
-            'modules' => \App\Modules\Crm\Support\ProposalModules::for((array) $row->package),
-            'onboarding' => \App\Modules\Crm\Models\Onboarding::query()->where('shop_visit_id', $row->id)->first(),
+            'modules' => ProposalModules::for((array) $row->package),
+            'onboarding' => Onboarding::query()->where('shop_visit_id', $row->id)->first(),
             // ⓘ Company::name() একটা পদ্ধতি (ভাষা ধরে নাম) — `->name` গুণ নয়, তাই ডাকতে হয়
-            'company' => \App\Models\Company::query()->find(\App\Core\Support\CompanyContext::id())?->name(),
+            'company' => Company::query()->find(CompanyContext::id())?->name(),
         ]);
     }
 
     /** ⭐ গ্রাহক "রাজি" — চালু করার সারিতে ওঠে, একবারই ([[Onboardings::agree()]]) */
-    public function agree(Request $request, string $visit): \Illuminate\Http\RedirectResponse
+    public function agree(Request $request, string $visit): RedirectResponse
     {
         $row = $this->visible($request, $visit);
-        app(\App\Modules\Crm\Services\Onboardings::class)->agree($row, $request->user());
+        app(Onboardings::class)->agree($row, $request->user());
 
         /*
          * ⓘ "রাজি" চাপতে পারেন মাঠের যাচাইকারীও (নিজের যাচাই), কিন্তু চালু করার সারি দেখেন কেবল ম্যানেজার (`crm.visit.view_all`) —

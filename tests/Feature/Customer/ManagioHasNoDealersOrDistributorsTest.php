@@ -12,6 +12,7 @@ use App\Modules\MasterData\Models\PartyType;
 use App\Modules\MasterData\Support\PartyKinds;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -40,7 +41,7 @@ final class ManagioHasNoDealersOrDistributorsTest extends TestCase
         }
 
         // ⓘ এডিশন নয়, কোম্পানির ব্যবসার পরিবার (মালিক, ২২ ডিসেম্বর ২০২৬: এক সফটওয়্যার; e75fe8221) — দোকান হলে চ্যানেলের ধরন নেই
-        \Illuminate\Support\Facades\DB::table('companies')->where('id', $company->id)->update(['business_type' => 'grocery', 'business_kinds' => null]);
+        DB::table('companies')->where('id', $company->id)->update(['business_type' => 'grocery', 'business_kinds' => null]);
         app()->forgetInstance('party-kinds.shop.'.$company->id);
         PartyKinds::forget();
         $this->assertCount(7, PartyKinds::channelCodes());
