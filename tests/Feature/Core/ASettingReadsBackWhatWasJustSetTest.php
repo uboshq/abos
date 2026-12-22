@@ -37,4 +37,13 @@ final class ASettingReadsBackWhatWasJustSetTest extends TestCase
         $settings->reset('restaurant.table_alert_minutes');
         $this->assertSame((int) $default, (int) $settings->get('restaurant.table_alert_minutes'), '⛔ ফেরানোর পরে ডিফল্ট এল না');
     }
+
+    public function test_a_company_setting_is_refused_without_a_company(): void
+    {
+        $this->seed(DemoSeeder::class);
+        CompanyContext::clear();
+
+        $this->expectException(\LogicException::class);
+        app(SettingsService::class)->set('restaurant.table_alert_minutes', 45);
+    }
 }
