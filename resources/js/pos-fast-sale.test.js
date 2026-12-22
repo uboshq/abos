@@ -191,3 +191,16 @@ describe('when the fast way is not taken', () => {
         globalThis.fetch = saved
     })
 })
+
+describe('picking from the product popup puts the cursor back in the search box', () => {
+    it('finds the box itself when Alpine has no search ref (the row clicked is already gone)', () => {
+        page()
+        document.body.insertAdjacentHTML('beforeend', '<input type="search" x-ref="search">')
+        const { c } = counter()
+        c.popOpen = true
+        c.pickFromPop({ id: 9, name: 'Biscuit', rate: '10' })
+        expect(c.popOpen).toBe(false)
+        expect(c.lines.length).toBe(1)
+        expect(document.activeElement).toBe(document.querySelector('input[x-ref="search"]'))
+    })
+})

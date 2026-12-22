@@ -1735,7 +1735,15 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.add(p);
             this.closePop();
             this.term = '';
-            this.$nextTick?.(() => this.$refs.search?.focus());
+            this.$nextTick?.(() => this.focusSearch());
+        },
+
+        /*
+         * ⓘ খোঁজার ঘরে ফেরা। পপআপের সারি (x-for) থেকে বাছলে সেই বোতাম ততক্ষণে DOM-ছাড়া — Alpine তখন $refs-এ search
+         *   পায় না (২২ ডিসেম্বর ২০২৬, rig-এ "reading 'focus'"), ফোকাস চুপচাপ হারাত আর পরের স্ক্যান ঘরে পড়ত না; তাই নিজে খুঁজে নিই।
+         */
+        focusSearch() {
+            (this.$refs?.search || document.querySelector('input[x-ref="search"]'))?.focus();
         },
 
         get visible() {
@@ -2540,7 +2548,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
             this.term = '';
             this.cursor = 0;
-            this.$nextTick(() => this.$refs.search.focus());
+            this.$nextTick(() => this.focusSearch());
         },
 
         /*
