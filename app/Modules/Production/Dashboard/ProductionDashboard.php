@@ -36,6 +36,7 @@ final class ProductionDashboard implements ProvidesDashboard
                 new Tile(label: __('production::menu.orders'), href: route('production.order.index'), permission: 'production.view', icon: 'list'),
                 new Tile(label: __('production::action.new_bom'), href: route('production.bom.create'), permission: 'production.bom.manage', icon: 'plus'),
                 new Tile(label: __('production::menu.boms'), href: route('production.bom.index'), permission: 'production.view', icon: 'book'),
+                new Tile(label: __('production::menu.mrp'), href: route('production.mrp.index'), permission: 'production.view', icon: 'swap'),
             ],
             stats: [
                 new Stat(label: __('production::dashboard.planned'), value: (string) ProductionOrder::query()->where('status', ProductionOrder::PLANNED)->count(),

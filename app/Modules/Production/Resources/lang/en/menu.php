@@ -6,4 +6,5 @@ return [
     'dashboard' => 'Production dashboard',
     'orders' => 'Production orders',
     'boms' => 'Bills of materials',
+    'mrp' => 'What to make and buy (MRP)',
 ];

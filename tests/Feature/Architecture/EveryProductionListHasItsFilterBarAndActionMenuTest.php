@@ -8,7 +8,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * ⭐ উৎপাদনের প্রতিটা তালিকা ঘরের ছাঁচে (প্রোডাকশন স্যুট ধাপ ২, ২২ ডিসেম্বর ২০২৬; মালিক, ১৯ ডিসেম্বর: "প্রতিটা তালিকায় অ্যাকশন + ⋮"):
- *   x-ui.table থাকলে :row-menu, x-ui.filter-layout আর x-ui.toolbar — আর কাঁচা <table> নয়।
+ *   x-ui.table থাকলে :row-menu, x-ui.filter-layout আর x-ui.toolbar — আর কাঁচা <table> নয়। ⓘ পাতা ভাগ (pager) কেবল খাতার তালিকায় —
+ *   MRP-র দুই তালিকা আজকের হিসাবের ছবি, পাতা ভাগ হয় না।
  *
  * ⓘ `print/` ফোল্ডার ছাপার কাগজ (PrintEngine আঁকে, PDF) — সেখানে কাগজের টেবিলই ঠিক; পাতার সারি-সম্পাদক আর তথ্যের ছক
  *   (BOM-এর সারি, লাগবে বনাম দেওয়া) role=table ঘরে আঁকা, তালিকা নয়।
@@ -53,7 +54,7 @@ final class EveryProductionListHasItsFilterBarAndActionMenuTest extends TestCase
             }
 
             if ($tags !== []) {
-                foreach (['<x-ui.filter-layout', '<x-ui.toolbar', '<x-ui.pager', '<x-ui.list-totals'] as $frame) {
+                foreach (['<x-ui.filter-layout', '<x-ui.toolbar'] as $frame) {
                     if (! str_contains($text, $frame)) {
                         $red[] = $name.': x-ui.table without '.ltrim($frame, '<');
                     }

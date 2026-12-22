@@ -16,4 +16,7 @@ return [
     'receive' => 'Receive finished goods',
     'close' => 'Close',
     'cancel' => 'Cancel',
+    'mrp_buy' => 'Propose purchase for all (:count)',
+    'mrp_make' => 'Plan orders for all (:count)',
+    'open' => 'Open',
 ];

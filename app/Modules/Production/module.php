@@ -50,6 +50,7 @@ return [
         ],
         'transactions' => [
             ['label' => 'production::menu.orders', 'icon' => 'list', 'route' => 'production.order.index', 'permission' => 'production.view'],
+            ['label' => 'production::menu.mrp', 'icon' => 'swap', 'route' => 'production.mrp.index', 'permission' => 'production.view'],
         ],
         'master' => [
             ['label' => 'production::menu.boms', 'icon' => 'book', 'route' => 'production.bom.index', 'permission' => 'production.view'],

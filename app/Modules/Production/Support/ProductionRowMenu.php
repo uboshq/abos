@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Production\Support;
 
+use App\Core\Support\Money;
 use App\Core\Support\RowMenu;
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\ProductionOrder;
@@ -55,6 +56,28 @@ final class ProductionRowMenu
             route('production.bom.toggle', $b), $key, null, $b->is_active ? 'danger' : null);
         $items[] = ['label' => __('production::action.new_order'), 'icon' => 'plus', 'url' => route('production.order.create', ['bom' => $b->id]), 'peek' => false,
             'off' => ! $b->is_active ? __('production::message.why_state') : self::key('production.order.manage')];
+
+        return $items;
+    }
+
+    /**
+     * MRP-র এক সারি — পণ্যের পাতা, আর বানানোর সারিতে BOM আর "এই BOM-এ নতুন আদেশ"।
+     *
+     * @param  array<string, mixed>  $r
+     * @return list<array<string, mixed>>
+     */
+    public static function planRow(array $r): array
+    {
+        $product = $r['product'];
+        $items = [RowMenu::head((string) $product->name(), Money::quantity((string) $r['net'], 3)), RowMenu::group('look')];
+        $items[] = ['label' => __('production::field.product_page'), 'icon' => 'eye', 'url' => route(...$product->drillRoute()), 'peek' => false];
+
+        if (isset($r['bom'])) {
+            $items[] = ['label' => __('production::field.bom').' '.$r['bom']->code.' v'.$r['bom']->version, 'icon' => 'book', 'url' => route('production.bom.show', $r['bom']), 'peek' => false];
+            $items[] = RowMenu::group('work');
+            $items[] = ['label' => __('production::action.new_order'), 'icon' => 'plus', 'url' => route('production.order.create', ['bom' => $r['bom']->id]), 'peek' => false,
+                'off' => self::key('production.order.manage')];
+        }
 
         return $items;
     }

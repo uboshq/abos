@@ -9,4 +9,6 @@ return [
     'needs' => 'Materials: needed vs issued',
     'receive' => 'Receive finished goods',
     'moves' => 'Movements',
+    'mrp_make' => 'To make',
+    'mrp_buy' => 'To buy',
 ];

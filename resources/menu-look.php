@@ -982,6 +982,7 @@ return [
         'production' => [
             'production::menu.dashboard' => ['direct', 'layout-dashboard'],
             'production::menu.orders' => ['orders', 'factory'],
+            'production::menu.mrp' => ['orders', 'calculator'],
             'production::menu.boms' => ['master', 'list-tree'],
         ],
         'restaurant' => [

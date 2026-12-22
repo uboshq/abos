@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Production\Http\Controllers\BomController;
+use App\Modules\Production\Http\Controllers\MaterialPlanController;
 use App\Modules\Production\Http\Controllers\ProductionOrderController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,13 @@ Route::middleware('auth')->prefix('production')->group(function () {
         Route::put('/{bom}', [BomController::class, 'update'])->whereNumber('bom')->middleware(['can:production.bom.manage', 'throttle:60,1,production-bom'])->name('update');
         Route::post('/{bom}/version', [BomController::class, 'newVersion'])->whereNumber('bom')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('version');
         Route::post('/{bom}/toggle', [BomController::class, 'toggle'])->whereNumber('bom')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('toggle');
+    });
+
+    // ⭐ MRP — কী কিনতে/বানাতে হবে (ধাপ ৩): দেখা `production.view`; এক চাপে বানানো আদেশের চাবিতে, কেনা ক্রয়ের চাবিতেও ([[PurchaseProposals::available()]])
+    Route::prefix('mrp')->name('mrp.')->group(function () {
+        Route::get('/', [MaterialPlanController::class, 'index'])->middleware('can:production.view')->name('index');
+        Route::post('/make', [MaterialPlanController::class, 'make'])->middleware(['can:production.order.manage', 'throttle:10,1,production-mrp'])->name('make');
+        Route::post('/buy', [MaterialPlanController::class, 'buy'])->middleware(['can:production.order.manage', 'throttle:10,1,production-mrp'])->name('buy');
     });
 
     Route::prefix('orders')->name('order.')->group(function () {

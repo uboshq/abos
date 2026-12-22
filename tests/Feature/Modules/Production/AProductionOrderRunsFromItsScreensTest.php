@@ -206,6 +206,7 @@ final class AProductionOrderRunsFromItsScreensTest extends TestCase
             'production.order.release' => 'production.order.manage', 'production.order.issue' => 'production.order.manage',
             'production.order.receive' => 'production.order.manage', 'production.order.close' => 'production.order.manage',
             'production.order.cancel' => 'production.order.manage',
+            'production.mrp.index' => 'production.view', 'production.mrp.make' => 'production.order.manage', 'production.mrp.buy' => 'production.order.manage',
         ];
 
         foreach ($want as $name => $key) {

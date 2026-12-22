@@ -105,6 +105,8 @@ return [
         \App\Core\Contracts\LastPurchaseCost::class => \App\Modules\Purchase\Services\PurchaseLastCost::class,
         // ⭐ মজুদের ড্যাশবোর্ডের "পথে আছে" আর "বিল ছাড়া মাল" ([[StockSupply]])
         \App\Core\Contracts\StockSupply::class => \App\Modules\Purchase\Services\PurchaseStockSupply::class,
+        // ⭐ অন্য মডিউলের ক্রয়ের প্রস্তাব — উৎপাদনের MRP-র "এক চাপে কিনুন" ([[PurchaseProposals]], ২২ ডিসেম্বর ২০২৬)
+        \App\Core\Contracts\PurchaseProposals::class => \App\Modules\Purchase\Services\PurchaseRequisitionProposals::class,
     ],
 
     'menu' => [
