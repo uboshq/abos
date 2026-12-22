@@ -406,6 +406,11 @@ final class SettingsService
         /* ⓘ পড়ার নিয়মের সাথে মিল — নাহলে লেখা হত এক জায়গায়, পড়া হত অন্য জায়গায় */
         $companyId = $this->isProductWide($key) ? null : CompanyContext::id();
 
+        // ⛔ কোম্পানির সেটিং অথচ কোনো কোম্পানি বাছা নেই — আগে চুপচাপ company_id NULL সারি লিখত, যা কোনো কোম্পানি পড়ে না (abos-6a, ২২ ডিসেম্বর ২০২৬)
+        if ($companyId === null && ! $this->isProductWide($key)) {
+            throw new \LogicException("Setting '{$key}' belongs to a company, but no company is in context — wrap the call in CompanyContext::forCompany().");
+        }
+
         $row = Setting::query()->updateOrCreate(
             ['company_id' => $companyId, 'key' => $key],
             [
