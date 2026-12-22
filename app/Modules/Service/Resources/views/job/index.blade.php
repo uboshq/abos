@@ -71,6 +71,11 @@
                             </form>
                         @endcan
                     @endif
+                    {{-- ⓘ একসাথে অনেক ডিভাইস — সার্ভিসের মেনু থেকে সরেছে (নিয়ম ক), "+"-এ কেবল সার্ভিস সেন্টারে; এখানে সবার জন্য ([[CreateMenu::href()]]) --}}
+                    @php($batchIntake = app(\App\Core\Support\CreateMenu::class)->href(auth()->user(), 'repair_batch'))
+                    @if ($batchIntake)
+                        <x-ui.button tone="secondary" :href="$batchIntake" data-job-batch-intake>{{ __('service::menu.batch_new') }}</x-ui.button>
+                    @endif
                     @can('create', JobCard::class)
                         <x-ui.button tone="primary" icon="plus" :href="route('service.job.create')">
                             {{ __('service::menu.new_job') }}
