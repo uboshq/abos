@@ -459,7 +459,7 @@ class Customer extends Model implements AuthenticatableContract, Drillable, IsAM
     public function nameWithPoint(): string
     {
         // ⭐ Managio-তে পয়েন্টের নাম নয় — কেবল গ্রাহকের নাম (মালিক, ১৫ ডিসেম্বর ২০২৬)
-        if (config('abos.edition') === 'managio') {
+        if (\App\Modules\MasterData\Support\PartyKinds::isManagio()) { // ⓘ দোকানের পরিবার, সংস্করণ নয় (২২ ডিসেম্বর ২০২৬)
             return $this->name();
         }
 
@@ -474,7 +474,7 @@ class Customer extends Model implements AuthenticatableContract, Drillable, IsAM
      */
     public function nameAtCounter(): string
     {
-        if (config('abos.edition') === 'managio') {
+        if (\App\Modules\MasterData\Support\PartyKinds::isManagio()) { // ⓘ দোকানের পরিবার, সংস্করণ নয় (২২ ডিসেম্বর ২০২৬)
             return $this->name();
         }
         $point = $this->pointName();

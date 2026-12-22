@@ -118,9 +118,19 @@ final class PartyKinds
      */
     public const MANAGIO_NAMES = ['GENERAL' => ['Supplier', 'সরবরাহকারী']];
 
+    /**
+     * ⭐ দোকানের পরিবার কি না — কোম্পানির নিজের ব্যবসার ধরন দেখে, সংস্করণ দেখে নয় (মালিক, ২২ ডিসেম্বর ২০২৬: এক সফটওয়্যার; দোকানে
+     *   দোকানের ধরন, ডিপোতে ডিপোর)। ⓘ নামটা পুরনো (আগে Managio মানেই দোকান ছিল); ধরন বসানো না থাকলে + বোতামের একই নিয়ম ([[CreateMenu::kind()]])।
+     */
     public static function isManagio(): bool
     {
-        return config('abos.edition') === 'managio';
+        // ⓘ অনুরোধ-প্রতি একবার, কোম্পানি ধরে — তালিকার প্রতিটা সারির নামে ডাকা হয় ([[Customer::nameWithPoint()]])
+        $key = 'party-kinds.shop.'.\App\Core\Support\CompanyContext::id();
+        if (! app()->bound($key)) {
+            app()->instance($key, app(\App\Core\Support\CreateMenu::class)->kind() === 'shop');
+        }
+
+        return (bool) app($key);
     }
 
     /**

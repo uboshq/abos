@@ -168,7 +168,7 @@
                              placeholder="—" />
 
                 {{-- ⭐ Managio-তে পয়েন্ট নেই — দোকানের গ্রাহক, পরিবেশকের এলাকা ভাগ নয় (মালিক, ১৫ ডিসেম্বর ২০২৬: "point er nam bad dite hobe") --}}
-                @unless (config('abos.edition') === 'managio')
+                @unless (\App\Modules\MasterData\Support\PartyKinds::isManagio())
                 <div class="sm:col-span-2">
                     <span id="location_id-label" class="mb-1 block text-sm font-medium">
                         {{ __('customer::field.point') }}

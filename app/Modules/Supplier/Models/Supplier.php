@@ -166,7 +166,7 @@ class Supplier extends Model implements Drillable, IsAMasterRecord
     {
         $codes = [self::VENDOR_CODE, self::MANUFACTURER_CODE];
 
-        return config('abos.edition') === 'managio' ? [...$codes, 'GENERAL'] : $codes;
+        return \App\Modules\MasterData\Support\PartyKinds::isManagio() ? [...$codes, 'GENERAL'] : $codes; // ⓘ দোকানের পরিবার, সংস্করণ নয়
     }
 
     public function scopeSearch(Builder $query, ?string $term): Builder
