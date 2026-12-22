@@ -117,14 +117,14 @@ final class TheMoneyGoesBackTheWayItCameTest extends TestCase
 
     public function test_the_owners_pin_at_the_counter_lets_it_go_now(): void
     {
-        app(CounterPins::class)->set($this->owner, '4321');
+        app(CounterPins::class)->set($this->owner, '4825'); // ⓘ টানা অঙ্ক (৪৩২১) পিনের নিয়মে চলে না
         $invoice = $this->paidAtTheCounter();
 
         $this->takeBack($this->cashier, $invoice, '1', ['approver_id' => $this->owner->id, 'approver_pin' => '9999'])
             ->assertSessionHasErrors('approver_pin');
         $this->assertSame(0, CounterRefund::query()->count(), '⛔ ভুল পিনেও ফেরত বসেছে।');
 
-        $this->takeBack($this->cashier, $invoice, '1', ['approver_id' => $this->owner->id, 'approver_pin' => '4321'])
+        $this->takeBack($this->cashier, $invoice, '1', ['approver_id' => $this->owner->id, 'approver_pin' => '4825'])
             ->assertSessionHasNoErrors();
         $refund = CounterRefund::query()->latest('id')->firstOrFail();
         $this->assertSame(CounterRefund::PAID, $refund->status);
@@ -286,7 +286,7 @@ final class TheMoneyGoesBackTheWayItCameTest extends TestCase
             'paid' => '1000',
             'payments' => [
                 ['payment_method_id' => null, 'amount' => bcsub('1000', $inBank, 2)],
-                ['payment_method_id' => (string) $bank->id, 'amount' => $inBank, 'reference' => 'IN-1'],
+                ['payment_method_id' => (string) $bank->id, 'amount' => $inBank, 'reference' => 'TXN84213'],
             ],
         ])->assertSessionHasNoErrors();
 
