@@ -48,7 +48,7 @@ return [
 
         'service_centre' => ['family' => 'shop', 'modules' => ['service', ...$shop], 'pos' => ['device_repair', 'mobile_phone', 'electronics'], 'seats' => 6,
             'roles' => ['Manager', 'Counter', 'Service Desk', 'Technician', 'Warehouse', 'Accountant'],
-            'settings' => ['inventory.lots_always' => false], 'plus' => ['repair_job']],
+            'settings' => ['inventory.lots_always' => false], 'plus' => ['repair_job', 'repair_batch']],
 
         'pharmacy' => ['family' => 'shop', 'modules' => array_values(array_diff($shop, ['promotion'])), 'pos' => ['pharmacy'], 'seats' => 5,
             'roles' => $shopRoles, 'settings' => ['inventory.lots_always' => true, 'inventory.batch_enabled' => true, 'inventory.expiry_alert_days' => 90]],

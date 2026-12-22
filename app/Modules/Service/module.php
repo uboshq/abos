@@ -30,8 +30,7 @@ $menu = [
         // ⭐ জব কার্ড — S2 (জমা নেওয়া, ওয়ারেন্টি যাচাই, স্লিপ আর ট্যাগ, SMS)
         ['label' => 'service::menu.new_job', 'icon' => 'plus', 'route' => 'service.job.create', 'permission' => 'service.job.create', 'cta' => true],
         ['label' => 'service::menu.jobs', 'icon' => 'list', 'route' => 'service.job.index', 'permission' => 'service.job.view'],
-        // ⭐ ফাঁক ১৫ — প্রতিষ্ঠানের অনেক যন্ত্র একসাথে
-        ['label' => 'service::menu.batch_new', 'icon' => 'plus', 'route' => 'service.batch.create', 'permission' => 'service.job.create'],
+        // ⭐ ফাঁক ১৫ — প্রতিষ্ঠানের অনেক যন্ত্র একসাথে: মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬) — এখন + বোতামে ('repair_batch')
         // ⭐ S3 — বোর্ড আর তিনটা কাজের সারি (জব কার্ডের তালিকাই, ধাপ ধরে ছাঁকা)
         // ⭐ টেকনিশিয়ানের হাতের পর্দা (ফোনে)
         ['label' => 'service::menu.contacts_due', 'icon' => 'chat', 'route' => 'service.contacts.due', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৩২
@@ -39,12 +38,7 @@ $menu = [
         ['label' => 'service::menu.shift_notes', 'icon' => 'chat', 'route' => 'service.shift.index', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৫৪
         ['label' => 'service::menu.my_jobs', 'icon' => 'check', 'route' => 'service.my.index', 'permission' => 'service.job.view'],
         ['label' => 'service::menu.board', 'icon' => 'grid', 'route' => 'service.board', 'permission' => 'service.job.view'],
-        ['label' => 'service::menu.diagnosis', 'icon' => 'check', 'route' => 'service.job.index', 'route_params' => ['state' => JobCard::DIAGNOSING],
-            'permission' => 'service.job.view'],
-        ['label' => 'service::menu.awaiting_consent', 'icon' => 'clock', 'route' => 'service.job.index', 'route_params' => ['state' => JobCard::AWAITING_CONSENT],
-            'permission' => 'service.job.view'],
-        ['label' => 'service::menu.ready', 'icon' => 'check-circle', 'route' => 'service.job.index', 'route_params' => ['state' => JobCard::READY],
-            'permission' => 'service.job.view'],
+        // ⓘ রোগনির্ণয় / সম্মতির অপেক্ষা / তৈরি — মেনু ছাঁটাই, নিয়ম ক (২২ ডিসেম্বর ২০২৬): জব কার্ডের তালিকার নিজের ছাঁকনিতে (`?state=`), মেনুর সারি নয়
         // ⭐ S4 — ব্র্যান্ডে পাঠানো, ওয়ারেন্টির দাবি, যন্ত্রাংশের চাহিদা
         ['label' => 'service::menu.rma', 'icon' => 'share', 'route' => 'service.rma.index', 'permission' => 'service.job.view'],
         ['label' => 'service::menu.warranty_claims', 'icon' => 'receipt', 'route' => 'service.claim.index', 'permission' => 'service.job.view'],
@@ -95,22 +89,23 @@ $menu = [
     ],
     'reports' => [
         // ⭐ S5 — রিপোর্ট (খোলা কাজ, TAT, টেকনিশিয়ান, আয়, দাবি, আবার ফেরত, মতামত)
+        // ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): রিপোর্টের পাতা আর দিনশেষ মেনুতে; বাকি দশটা রিপোর্ট রিপোর্ট সেন্টারে (`center_only`)
         ['label' => 'service::menu.reports', 'icon' => 'reports', 'route' => 'service.report.index', 'permission' => 'service.report.view'],
         // ⭐ ফাঁক ৮৯ — কাউন্টারের দিনশেষ
         ['label' => 'service::menu.day_end', 'icon' => 'reports', 'route' => 'service.report.day', 'permission' => 'service.report.view'],
-        ['label' => 'service::menu.insights', 'icon' => 'reports', 'route' => 'service.report.insights', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১৭৩–১৮৫
-        ['label' => 'service::menu.kpi', 'icon' => 'reports', 'route' => 'service.report.kpi', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২১৬
-        ['label' => 'service::menu.retention', 'icon' => 'reports', 'route' => 'service.report.retention', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২২৯
-        ['label' => 'service::menu.aging', 'icon' => 'reports', 'route' => 'service.report.aging', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২৪৬
-        ['label' => 'service::menu.parts_by_model', 'icon' => 'reports', 'route' => 'service.report.parts_by_model', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২৪৮
-        ['label' => 'service::menu.utilisation', 'icon' => 'reports', 'route' => 'service.report.utilisation', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২৩০
-        ['label' => 'service::menu.tech_trend', 'icon' => 'reports', 'route' => 'service.report.tech_trend', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১৬৬
-        ['label' => 'service::menu.timesheet', 'icon' => 'reports', 'route' => 'service.report.timesheet', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১০৬
-        ['label' => 'service::menu.commission', 'icon' => 'reports', 'route' => 'service.report.commission', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১৩৩
+        ['center_only' => true, 'label' => 'service::menu.insights', 'icon' => 'reports', 'route' => 'service.report.insights', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১৭৩–১৮৫
+        ['center_only' => true, 'label' => 'service::menu.kpi', 'icon' => 'reports', 'route' => 'service.report.kpi', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২১৬
+        ['center_only' => true, 'label' => 'service::menu.retention', 'icon' => 'reports', 'route' => 'service.report.retention', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২২৯
+        ['center_only' => true, 'label' => 'service::menu.aging', 'icon' => 'reports', 'route' => 'service.report.aging', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২৪৬
+        ['center_only' => true, 'label' => 'service::menu.parts_by_model', 'icon' => 'reports', 'route' => 'service.report.parts_by_model', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২৪৮
+        ['center_only' => true, 'label' => 'service::menu.utilisation', 'icon' => 'reports', 'route' => 'service.report.utilisation', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২৩০
+        ['center_only' => true, 'label' => 'service::menu.tech_trend', 'icon' => 'reports', 'route' => 'service.report.tech_trend', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১৬৬
+        ['center_only' => true, 'label' => 'service::menu.timesheet', 'icon' => 'reports', 'route' => 'service.report.timesheet', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১০৬
+        ['center_only' => true, 'label' => 'service::menu.commission', 'icon' => 'reports', 'route' => 'service.report.commission', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১৩৩
         ['label' => 'service::menu.flags', 'icon' => 'settings', 'route' => 'service.flags.index', 'permission' => 'service.settings.manage'], // ⭐ ফাঁক ১২৪
         ['label' => 'service::menu.blocked', 'icon' => 'settings', 'route' => 'service.blocked.index', 'permission' => 'service.settings.manage'], // ⭐ ফাঁক ১১২
         ['label' => 'service::menu.recalls', 'icon' => 'reports', 'route' => 'service.recall.index', 'permission' => 'service.recall.send'], // ⭐ ফাঁক ১০৮
-        ['label' => 'service::menu.csat', 'icon' => 'reports', 'route' => 'service.report.csat', 'permission' => 'service.report.view'], // ⭐ ফাঁক ৯৯
+        ['center_only' => true, 'label' => 'service::menu.csat', 'icon' => 'reports', 'route' => 'service.report.csat', 'permission' => 'service.report.view'], // ⭐ ফাঁক ৯৯
     ],
     'settings' => [
         // ⭐ S5 — সার্ভিসের নিজের সেটিংস

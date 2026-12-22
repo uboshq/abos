@@ -48,6 +48,9 @@ return [
             'can' => ['create', 'App\Modules\Sales\Models\SalesReturn'], 'module' => 'sales'],
         'repair_job' => ['route' => 'service.job.create', 'label' => 'core.create.repair_job', 'group' => 'sales', 'icon' => 'service',
             'can' => ['create', 'App\Modules\Service\Models\JobCard'], 'module' => 'service'],
+        // ⓘ সার্ভিসের মেনু থেকে + বোতামে (মেনু ছাঁটাই, নিয়ম ক — মালিক, ২২ ডিসেম্বর ২০২৬): এক প্রতিষ্ঠানের অনেক যন্ত্র একসাথে
+        'repair_batch' => ['route' => 'service.batch.create', 'label' => 'service::menu.batch_new', 'group' => 'sales', 'icon' => 'service',
+            'can' => 'service.job.create', 'module' => 'service'],
         'customer' => ['route' => 'customer.create', 'label' => 'core.create.customer', 'group' => 'sales', 'icon' => 'customer',
             'can' => 'customer.create', 'module' => 'customer'],
         // ⓘ CRM-এর মেনু থেকে + বোতামে (মেনু ছাঁটাই, নিয়ম ক — মালিক, ২২ ডিসেম্বর ২০২৬): ভিজিটিং কার্ড থেকে লিড
