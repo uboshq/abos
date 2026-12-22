@@ -360,6 +360,7 @@ return [
             'credit_control::lists.by_salesperson_title' => ['reports', 'id-card'],
             'credit_control::lists.trend_title' => ['reports', 'chart-line'],
             'credit_control::loss.title' => ['reports', 'trash-2'],
+            'credit_control::menu.all_reports' => ['reports', 'chart-column'],
         ],
         'customer' => [
             // ⭐ মালিক, ১৬ ডিসেম্বর ২০২৬: ড্যাশবোর্ড সরাসরি · ডিলার (তালিকা, বাঁধন, ফিল্ড ফোর্স) · ব্যক্তি গ্রাহক সরাসরি · ব্যবসায়িক গ্রাহক
@@ -1156,6 +1157,9 @@ return [
             'sales::menu.undelivered' => ['control', 'triangle-alert'],
             'sales::menu.lot_trace' => ['control', 'search'],
             'sales::menu.all_reports' => ['reports', 'chart-column'],
+            // ⓘ অতিথির "রিপোর্ট" সারি — বিক্রয়ের নিজেরটা থাকলে বসে না ([[MenuBuilder::hasReportCenterRow()]]); না থাকলে এই রঙে
+            'credit_control::menu.all_reports' => ['reports', 'files'],
+            'promotion::menu.all_reports' => ['reports', 'notebook-tabs'],
             'sales::register.title' => ['reports', 'library'],
             'sales::deposit.register_title' => ['reports', 'banknote'],
             'sales::due.title' => ['reports', 'calendar-clock'],
