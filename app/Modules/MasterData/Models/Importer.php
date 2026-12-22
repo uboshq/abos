@@ -19,6 +19,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * ⭐ আমদানিকারক কোম্পানি — বিদেশি ওষুধ/পণ্য যে আনে (মালিক, ১৮ ডিসেম্বর ২০২৬: "ইম্পোর্টার কোম্পানি তো লাগবে")। প্রস্তুতকারকের ছাঁচেই।
+ *
+ * @property string $code
+ * @property string $name_en
+ * @property string|null $name_bn
  */
 class Importer extends Model implements Drillable, MasterRecord
 {
