@@ -8,6 +8,7 @@ use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasActiveState;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -73,7 +74,7 @@ class WorkCenter extends Model
      * ⭐ একটা খোলা দিনের মিনিট = শিফট × শিফটের ঘণ্টা × ৬০ × একসাথে চলা মেশিন × দক্ষতা % (SAP-এর available capacity:
      *   operating time × capacities × utilisation)। সাপ্তাহিক ছুটির দিনে শূন্য; বন্ধের তালিকা [[CapacityPlan]] দেখে।
      */
-    public function minutesOn(\Carbon\CarbonInterface $day): string
+    public function minutesOn(CarbonInterface $day): string
     {
         if ($this->isOutside() || in_array($day->dayOfWeekIso, $this->offDays(), true)) {
             return '0';
@@ -89,7 +90,7 @@ class WorkCenter extends Model
      * ⭐ বন্ধের পরে দিনের মিনিট (রক্ষণাবেক্ষণ, ২৩ ডিসেম্বর ২০২৬) — বিকল বা সার্ভিসের ঘড়ির মিনিট দিনের ঘড়ির মিনিটের অংশ হিসেবে কাটা,
      *   দক্ষতা আর মেশিন সংখ্যা আগের মতোই ([[Maintenance::downMinutes()]])। পুরো দিন বন্ধ = শূন্য।
      */
-    public function minutesAfterDown(\Carbon\CarbonInterface $day, int $downMinutes): string
+    public function minutesAfterDown(CarbonInterface $day, int $downMinutes): string
     {
         $full = $this->minutesOn($day);
         $clock = max(0, (int) $this->shifts) * (float) ($this->shift_hours ?? 0) * 60;

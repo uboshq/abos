@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace App\Modules\Production\Models;
 
 use App\Core\Concerns\BelongsToCompany;
-use App\Core\Contracts\ShowsItselfForSigning;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\ScopedToUserBranch;
+use App\Core\Contracts\ShowsItselfForSigning;
+use App\Core\Support\DateFormat;
+use App\Core\Support\Money;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Production\Services\ProductionOrders;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * উৎপাদন আদেশ — পরিকল্পিত → ছাড়া → চলছে → শেষ → বন্ধ (বা বাতিল)।
@@ -26,14 +30,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $variance_price
  * @property string $variance_qty
  * @property string $variance_conversion
- * @property \Illuminate\Support\Carbon|null $released_at
- * @property \Illuminate\Support\Carbon|null $planned_on
+ * @property Carbon|null $released_at
+ * @property Carbon|null $planned_on
  */
 class ProductionOrder extends Model implements ShowsItselfForSigning
 {
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+
     // ⛔ শাখার দেয়াল — আদেশ শাখার কাগজ; এক শাখার লোক অন্য শাখার আদেশ দেখতেন আর চালাতেন (নিজের পরীক্ষা, ২২ ডিসেম্বর ২০২৬)
     use ScopedToUserBranch;
 
@@ -90,14 +95,14 @@ class ProductionOrder extends Model implements ShowsItselfForSigning
     public function signingSheet(): array
     {
         $this->loadMissing(['product', 'bom']);
-        $standard = app(\App\Modules\Production\Services\ProductionOrders::class)->standard($this);
+        $standard = app(ProductionOrders::class)->standard($this);
         $num = fn ($v) => rtrim(rtrim((string) $v, '0'), '.');
         $names = Product::query()->whereKey(array_keys($standard['materials']))->get()->keyBy('id');
         $rows = [];
         foreach ($standard['materials'] as $productId => $m) {
             $rows[] = ['item' => (string) $names->get($productId)?->name(), 'qty' => $num($m['qty']),
-                'rate' => \App\Core\Support\Money::format(bcadd((string) $m['rate'], '0', 2)),
-                'value' => \App\Core\Support\Money::format(bcmul((string) $m['qty'], (string) $m['rate'], 2))];
+                'rate' => Money::format(bcadd((string) $m['rate'], '0', 2)),
+                'value' => Money::format(bcmul((string) $m['qty'], (string) $m['rate'], 2))];
         }
         $total = bcadd((string) $standard['material'], (string) $standard['conversion'], 2);
 
@@ -106,11 +111,11 @@ class ProductionOrder extends Model implements ShowsItselfForSigning
                 ['label' => (string) __('production::doc.order'), 'value' => (string) $this->document_no],
                 ['label' => (string) __('production::field.product'), 'value' => (string) $this->product?->name()],
                 ['label' => (string) __('production::field.planned_qty'), 'value' => $num($this->planned_qty)],
-                ['label' => (string) __('production::field.planned_on'), 'value' => $this->planned_on ? \App\Core\Support\DateFormat::format($this->planned_on) : '—'],
+                ['label' => (string) __('production::field.planned_on'), 'value' => $this->planned_on ? DateFormat::format($this->planned_on) : '—'],
                 ['label' => (string) __('production::field.bom'), 'value' => (string) $this->bom?->code.' v'.$this->bom?->version],
-                ['label' => (string) __('production::field.std_material'), 'value' => \App\Core\Support\Money::format(bcadd((string) $standard['material'], '0', 2))],
-                ['label' => (string) __('production::field.std_conversion'), 'value' => \App\Core\Support\Money::format(bcadd((string) $standard['conversion'], '0', 2))],
-                ['label' => (string) __('production::field.std_total'), 'value' => \App\Core\Support\Money::format($total)],
+                ['label' => (string) __('production::field.std_material'), 'value' => Money::format(bcadd((string) $standard['material'], '0', 2))],
+                ['label' => (string) __('production::field.std_conversion'), 'value' => Money::format(bcadd((string) $standard['conversion'], '0', 2))],
+                ['label' => (string) __('production::field.std_total'), 'value' => Money::format($total)],
             ],
             'columns' => [
                 ['key' => 'item', 'label' => (string) __('production::field.line_product')],

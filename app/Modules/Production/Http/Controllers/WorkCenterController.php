@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -126,7 +127,7 @@ class WorkCenterController extends Controller
         }
 
         if ((int) $data['shifts'] * (float) $data['shift_hours'] > 24) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['shift_hours' => __('production::message.cap_day_over_24')]);
+            throw ValidationException::withMessages(['shift_hours' => __('production::message.cap_day_over_24')]);
         }
 
         // ⓘ ফর্ম `off_days_sent` পাঠায় — সব খালি রাখা মানে "ছুটি নেই"; যে ডাক ঘরটাই পাঠায় না, তার আগের মান (নতুনে শুক্র) থাকে

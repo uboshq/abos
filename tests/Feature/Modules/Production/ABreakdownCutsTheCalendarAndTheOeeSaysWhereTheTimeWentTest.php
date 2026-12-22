@@ -11,6 +11,7 @@ use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\CostLayerService;
 use App\Modules\Inventory\Services\StockService;
+use App\Modules\MasterData\Models\Unit;
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\BomLine;
 use App\Modules\Production\Models\BomStep;
@@ -80,7 +81,7 @@ final class ABreakdownCutsTheCalendarAndTheOeeSaysWhereTheTimeWentTest extends T
         // ⓘ আজই — মাল আর খাতা আজকের তারিখে (আগের দিনে মজুদ ছিল না); মিক্সারের সাপ্তাহিক ছুটি নেই, তাই যেকোনো বারে ৪৮০ মিনিট
         $day = CarbonImmutable::today();
         $warehouse = Warehouse::query()->where('is_default', true)->firstOrFail();
-        $unit = (int) \App\Modules\MasterData\Models\Unit::query()->where('code', 'PCS')->value('id');
+        $unit = (int) Unit::query()->where('code', 'PCS')->value('id');
         [$flour, $cake] = array_map(fn (string $c) => Product::query()->create(['code' => $c, 'name_en' => $c, 'unit_id' => $unit, 'is_active' => true, 'track_batch' => false]),
             ['MNT-FLOUR', 'MNT-CAKE']);
         app(StockService::class)->move(product: $flour, warehouse: $warehouse, sourceType: 'opening', sourceId: 1, floor: '100');

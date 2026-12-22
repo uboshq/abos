@@ -6,9 +6,11 @@ namespace App\Modules\Production\Services;
 
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\ProductionOrder;
+use App\Modules\Production\Models\ProductionOrderTime;
 use App\Modules\Production\Models\WorkCenter;
 use App\Modules\Production\Models\WorkCenterClosure;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
@@ -72,7 +74,7 @@ final class CapacityPlan
             });
 
         // ⓘ আজ লেখা সময় আজকের ঘর আগেই ভরায়
-        \App\Modules\Production\Models\ProductionOrderTime::query()->where('logged_on', $this->today->toDateString())
+        ProductionOrderTime::query()->where('logged_on', $this->today->toDateString())
             ->whereIn('work_center_id', array_keys($this->centers))->get(['work_center_id', 'minutes'])
             ->each(function ($t): void {
                 $this->take((int) $t->work_center_id, $this->today->toDateString(), (string) $t->minutes, '');
@@ -138,7 +140,7 @@ final class CapacityPlan
         $past = [];
         $first = $days[0] ?? $this->today;
         if ($first->lessThan($this->today)) {
-            \App\Modules\Production\Models\ProductionOrderTime::query()
+            ProductionOrderTime::query()
                 ->where('logged_on', '>=', $first->toDateString())->where('logged_on', '<', $this->today->toDateString())
                 ->whereIn('work_center_id', array_keys($this->centers))->with(['order' => fn ($q) => $q->withoutGlobalScope('user-branch')->select(['id', 'document_no'])])->get()
                 ->each(function ($t) use (&$past): void {
@@ -182,7 +184,7 @@ final class CapacityPlan
     }
 
     /** ⓘ আদেশ শুরু: পরিকল্পিত তারিখ, তবে আজের আগে নয় */
-    private function startOf(?\Carbon\CarbonInterface $planned): CarbonImmutable
+    private function startOf(?CarbonInterface $planned): CarbonImmutable
     {
         $start = $planned === null ? $this->today : CarbonImmutable::parse($planned->toDateString());
 

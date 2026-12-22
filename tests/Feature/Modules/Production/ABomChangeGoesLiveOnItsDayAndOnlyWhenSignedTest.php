@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Modules\Approval\Services\ApprovalFlowService;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\MasterData\Models\Unit;
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\BomChange;
 use App\Modules\Production\Models\BomLine;
@@ -54,7 +55,7 @@ final class ABomChangeGoesLiveOnItsDayAndOnlyWhenSignedTest extends TestCase
 
     private function bom(string $code): Bom
     {
-        $unit = (int) \App\Modules\MasterData\Models\Unit::query()->where('code', 'PCS')->value('id');
+        $unit = (int) Unit::query()->where('code', 'PCS')->value('id');
         [$in, $out] = array_map(fn (string $c) => Product::query()->create(['code' => $c, 'name_en' => $c, 'unit_id' => $unit, 'is_active' => true, 'track_batch' => false]),
             [$code.'-IN', $code.'-OUT']);
         $bom = Bom::query()->create(['product_id' => $out->id, 'code' => $code, 'version' => 1, 'yield_qty' => '1', 'is_active' => true]);

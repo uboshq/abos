@@ -14,10 +14,13 @@ use App\Core\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Production\Models\Bom;
+use App\Modules\Production\Models\BomChange;
 use App\Modules\Production\Models\BomLine;
 use App\Modules\Production\Models\BomStep;
-use App\Modules\Production\Models\WorkCenter;
 use App\Modules\Production\Models\ProductionOrder;
+use App\Modules\Production\Models\QcSpec;
+use App\Modules\Production\Models\WorkCenter;
+use App\Modules\Production\Services\BomChanges;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -81,7 +84,7 @@ class BomController extends Controller
             'bom' => $bom->load(['product.unit', 'lines.product.unit', 'steps.workCenter', 'steps.qcSpec']),
             'versions' => Bom::query()->where('code', $bom->code)->orderByDesc('version')->get(),
             'used' => $this->used($bom),
-            'changes' => \App\Modules\Production\Models\BomChange::query()->with(['bom', 'fromBom'])
+            'changes' => BomChange::query()->with(['bom', 'fromBom'])
                 ->whereHas('bom', fn ($q) => $q->where('code', $bom->code))->orderByDesc('id')->get(),
         ]);
     }
@@ -105,7 +108,7 @@ class BomController extends Controller
 
     public function edit(Request $request, Bom $bom): View|RedirectResponse
     {
-        if ($this->used($bom) || app(\App\Modules\Production\Services\BomChanges::class)->lockedForEdit($bom)) {
+        if ($this->used($bom) || app(BomChanges::class)->lockedForEdit($bom)) {
             return redirect()->route('production.bom.show', $bom)->with('notice', __('production::message.bom_in_use'));
         }
 
@@ -119,7 +122,7 @@ class BomController extends Controller
     public function update(Request $request, Bom $bom): RedirectResponse
     {
         // ⛔ সইয়ের অপেক্ষায় থাকা খসড়া বদলায় না — সই যা দেখেছে তা-ই চালু হবে
-        if (app(\App\Modules\Production\Services\BomChanges::class)->lockedForEdit($bom)) {
+        if (app(BomChanges::class)->lockedForEdit($bom)) {
             throw ValidationException::withMessages(['lines' => __('production::message.eco_waiting_locked')]);
         }
         if ($this->used($bom)) {
@@ -137,7 +140,7 @@ class BomController extends Controller
      */
     public function newVersion(Request $request, Bom $bom): RedirectResponse
     {
-        $changes = app(\App\Modules\Production\Services\BomChanges::class);
+        $changes = app(BomChanges::class);
         $change = $changes->propose($bom->load(['lines', 'steps']), $request->string('reason')->trim()->value() ?: null);
 
         if (! $changes->needsSignature()) {
@@ -148,18 +151,18 @@ class BomController extends Controller
     }
 
     /** ⭐ ECO পাঠানো — কবে থেকে, কেন */
-    public function submitChange(Request $request, \App\Modules\Production\Models\BomChange $change): RedirectResponse
+    public function submitChange(Request $request, BomChange $change): RedirectResponse
     {
         $data = $request->validate(['effective_from' => ['required', 'date'], 'reason' => ['nullable', 'string', 'max:500']]);
-        $change = app(\App\Modules\Production\Services\BomChanges::class)->submit($change, $data['effective_from'], $data['reason'] ?? null);
+        $change = app(BomChanges::class)->submit($change, $data['effective_from'], $data['reason'] ?? null);
 
         return redirect()->route('production.bom.show', $change->bom_id)
-            ->with('saved', __($change->status === \App\Modules\Production\Models\BomChange::APPLIED ? 'production::message.eco_applied' : 'production::message.eco_waiting', ['no' => $change->document_no]));
+            ->with('saved', __($change->status === BomChange::APPLIED ? 'production::message.eco_applied' : 'production::message.eco_waiting', ['no' => $change->document_no]));
     }
 
-    public function cancelChange(\App\Modules\Production\Models\BomChange $change): RedirectResponse
+    public function cancelChange(BomChange $change): RedirectResponse
     {
-        $change = app(\App\Modules\Production\Services\BomChanges::class)->cancel($change);
+        $change = app(BomChanges::class)->cancel($change);
 
         return redirect()->route('production.bom.show', (int) $change->from_bom_id)->with('saved', __('production::message.eco_cancelled', ['no' => $change->document_no]));
     }
@@ -283,7 +286,7 @@ class BomController extends Controller
             'products' => Product::query()->active()->orderBy('name_en')->get(['id', 'name_en', 'name_bn', 'code']),
             'kinds' => [BomLine::INPUT => __('production::field.kind_input'), BomLine::BY_PRODUCT => __('production::field.kind_by_product')],
             'centers' => WorkCenter::query()->active()->orderBy('code')->get(),
-            'specs' => \App\Modules\Production\Models\QcSpec::query()->where('is_active', true)->orderBy('code')->get(),
+            'specs' => QcSpec::query()->where('is_active', true)->orderBy('code')->get(),
         ];
     }
 }

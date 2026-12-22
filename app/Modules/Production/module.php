@@ -1,6 +1,11 @@
 <?php
 
 declare(strict_types=1);
+use App\Core\Events\ApprovalDecided;
+use App\Modules\Production\Dashboard\ProductionDashboard;
+use App\Modules\Production\Listeners\ApplyTheSignedBomChange;
+use App\Modules\Production\Listeners\ApplyTheSignedRelease;
+use App\Modules\Production\Reports\ProductionReports;
 
 /**
  * ⭐ প্রোডাকশন স্যুট — ফ্যাক্টরির উৎপাদন (মালিক, ২২ ডিসেম্বর ২০২৬; পরিকল্পনা: মালিকের-ফাইল/পরিকল্পনা-প্রোডাকশন-স্যুট-২২-ডিসেম্বর)।
@@ -22,7 +27,7 @@ return [
 
     'depends_on' => ['master_data', 'accounts', 'inventory'],
 
-    'dashboard' => \App\Modules\Production\Dashboard\ProductionDashboard::class,
+    'dashboard' => ProductionDashboard::class,
 
     /*
      * ⭐ ধাপ ২ (২২ ডিসেম্বর ২০২৬): তিনটা চাবি — দেখা, BOM সাজানো, আদেশ চালানো। প্রতিটা রুটে যাচাই হয় ([[Routes/web.php]]);
@@ -100,9 +105,9 @@ return [
     'moves_money' => [],
 
     'listeners' => [
-        \App\Core\Events\ApprovalDecided::class => [
-            \App\Modules\Production\Listeners\ApplyTheSignedBomChange::class,
-            \App\Modules\Production\Listeners\ApplyTheSignedRelease::class,
+        ApprovalDecided::class => [
+            ApplyTheSignedBomChange::class,
+            ApplyTheSignedRelease::class,
         ],
     ],
 
@@ -113,6 +118,6 @@ return [
     ],
 
     'reports' => [
-        \App\Modules\Production\Reports\ProductionReports::class,
+        ProductionReports::class,
     ],
 ];

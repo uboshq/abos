@@ -9,12 +9,13 @@ use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * ⭐ বন্ধের দিন — পুরো কারখানা (work_center_id null: সরকারি ছুটি) বা এক মেশিন/লাইন (মেরামত, বিদ্যুৎ নেই)।
  *   ধারণক্ষমতার ক্যালেন্ডার সেদিন ঐ জায়গায় শূন্য ঘণ্টা ধরে ([[CapacityPlan]]; SAP-এর factory calendar, D365/Odoo-র leaves)।
  *
- * @property \Illuminate\Support\Carbon $closed_on
+ * @property Carbon $closed_on
  */
 class WorkCenterClosure extends Model
 {

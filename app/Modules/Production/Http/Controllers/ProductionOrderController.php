@@ -5,22 +5,26 @@ declare(strict_types=1);
 namespace App\Modules\Production\Http\Controllers;
 
 use App\Core\Concerns\SortsLists;
+use App\Core\Engines\Print\PaperSize;
 use App\Core\Engines\Print\PrintEngine;
 use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Facets;
 use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
-use App\Core\Engines\Print\PaperSize;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\QualityInspection;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Production\Models\Bom;
+use App\Modules\Production\Models\InProcessCheck;
 use App\Modules\Production\Models\ProductionJobWork;
 use App\Modules\Production\Models\ProductionOrder;
 use App\Modules\Production\Models\ProductionOrderMove;
 use App\Modules\Production\Models\WorkCenter;
+use App\Modules\Production\Services\CapacityPlan;
+use App\Modules\Production\Services\InProcessChecks;
 use App\Modules\Production\Services\ProductionOrders;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -106,8 +110,8 @@ class ProductionOrderController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'bom_id' => ['required', 'integer', Rule::exists('prd_boms', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())->whereNull('deleted_at')],
-            'warehouse_id' => ['required', 'integer', Rule::exists('inv_warehouses', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())],
+            'bom_id' => ['required', 'integer', Rule::exists('prd_boms', 'id')->where('company_id', CompanyContext::id())->whereNull('deleted_at')],
+            'warehouse_id' => ['required', 'integer', Rule::exists('inv_warehouses', 'id')->where('company_id', CompanyContext::id())],
             'planned_qty' => ['required', 'numeric', 'gt:0'],
             'planned_on' => ['nullable', 'date'],
             'note' => ['nullable', 'string', 'max:300'],
@@ -129,8 +133,8 @@ class ProductionOrderController extends Controller
             'needs' => $this->needRows($order),
             'releaseWaiting' => $this->orders->releaseWaiting($order),
             // ⭐ প্রক্রিয়ার মাঝে পরিদর্শন — বিন্দু, শেষ রায়, আর এই আদেশের সব পরিদর্শন
-            'points' => app(\App\Modules\Production\Services\InProcessChecks::class)->points($order),
-            'checks' => \App\Modules\Production\Models\InProcessCheck::query()->with('values')->where('order_id', $order->id)->orderByDesc('id')->get(),
+            'points' => app(InProcessChecks::class)->points($order),
+            'checks' => InProcessCheck::query()->with('values')->where('order_id', $order->id)->orderByDesc('id')->get(),
             'centers' => $centers->reject(fn (WorkCenter $c) => $c->isOutside())->values(),
             'outside' => $centers->filter(fn (WorkCenter $c) => $c->isOutside())->values(),
             // ⭐ তৈরি মালের পরিদর্শন (ধাপ ৫) — উৎস এই আদেশ
@@ -138,7 +142,7 @@ class ProductionOrderController extends Controller
                 ->where('source_id', $order->id)->orderBy('id')->get(),
             // ⭐ কবে শেষ হতে পারে (ধারণক্ষমতার ক্যালেন্ডার) — খোলা আদেশে; কথা-দেওয়া আদেশগুলোর পরে সামনে-ভরাট
             'finish' => in_array($order->status, [ProductionOrder::PLANNED, ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS], true)
-                ? ['value' => app(\App\Modules\Production\Services\CapacityPlan::class)->build()['orders'][(int) $order->id]['finish'] ?? null]
+                ? ['value' => app(CapacityPlan::class)->build()['orders'][(int) $order->id]['finish'] ?? null]
                 : null,
         ]);
     }
@@ -199,7 +203,7 @@ class ProductionOrderController extends Controller
     public function time(Request $request, ProductionOrder $order): RedirectResponse
     {
         $data = $request->validate([
-            'work_center_id' => ['required', 'integer', Rule::exists('prd_work_centers', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())->whereNull('deleted_at')],
+            'work_center_id' => ['required', 'integer', Rule::exists('prd_work_centers', 'id')->where('company_id', CompanyContext::id())->whereNull('deleted_at')],
             'minutes' => ['required', 'numeric', 'gt:0', 'max:100000'],
             'step' => ['nullable', 'string', 'max:120'],
             'on' => ['nullable', 'date'],
@@ -221,7 +225,7 @@ class ProductionOrderController extends Controller
             'on' => ['nullable', 'date'],
         ]);
 
-        $check = app(\App\Modules\Production\Services\InProcessChecks::class)
+        $check = app(InProcessChecks::class)
             ->record($order, (int) $data['step_id'], $data['values'], $data['note'] ?? null, $data['on'] ?? null);
 
         return redirect()->route('production.order.show', $order)->with($check->passed() ? 'saved' : 'notice',
@@ -245,7 +249,7 @@ class ProductionOrderController extends Controller
     public function jobOut(Request $request, ProductionOrder $order): RedirectResponse
     {
         $data = $request->validate([
-            'work_center_id' => ['required', 'integer', Rule::exists('prd_work_centers', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())->whereNull('deleted_at')],
+            'work_center_id' => ['required', 'integer', Rule::exists('prd_work_centers', 'id')->where('company_id', CompanyContext::id())->whereNull('deleted_at')],
             'note' => ['nullable', 'string', 'max:300'],
             'on' => ['nullable', 'date'],
         ]);

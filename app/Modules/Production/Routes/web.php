@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 use App\Modules\Production\Http\Controllers\BomController;
 use App\Modules\Production\Http\Controllers\CapacityController;
+use App\Modules\Production\Http\Controllers\CostController;
 use App\Modules\Production\Http\Controllers\JobWorkController;
+use App\Modules\Production\Http\Controllers\MaintenanceController;
 use App\Modules\Production\Http\Controllers\MaterialPlanController;
 use App\Modules\Production\Http\Controllers\ProductionInspectionController;
 use App\Modules\Production\Http\Controllers\ProductionOrderController;
 use App\Modules\Production\Http\Controllers\ProductionReportController;
+use App\Modules\Production\Http\Controllers\QcSpecController;
 use App\Modules\Production\Http\Controllers\WorkCenterController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,7 +29,6 @@ Route::middleware('auth')->prefix('production')->group(function () {
 
     Route::get('/reports/{slug}', [ProductionReportController::class, 'show'])->middleware('can:production.report')->name('report.show');
 
-
     Route::prefix('boms')->name('bom.')->group(function () {
         Route::get('/', [BomController::class, 'index'])->middleware('can:production.view')->name('index');
         Route::get('/create', [BomController::class, 'create'])->middleware('can:production.bom.manage')->name('create');
@@ -39,30 +41,30 @@ Route::middleware('auth')->prefix('production')->group(function () {
         Route::post('/changes/{change}/submit', [BomController::class, 'submitChange'])->whereNumber('change')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('eco_submit');
         Route::post('/changes/{change}/cancel', [BomController::class, 'cancelChange'])->whereNumber('change')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('eco_cancel');
         // ⭐ আগাম খরচ (দ্বিতীয় ভাগ) — টাকার পাতা, তাই খরচ দেখার চাবিও ([[CostController]])
-        Route::get('/{bom}/cost', [\App\Modules\Production\Http\Controllers\CostController::class, 'bom'])->whereNumber('bom')
+        Route::get('/{bom}/cost', [CostController::class, 'bom'])->whereNumber('bom')
             ->middleware(['can:production.view', 'can:inventory.cost.view'])->name('cost');
         Route::post('/{bom}/toggle', [BomController::class, 'toggle'])->whereNumber('bom')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('toggle');
     });
 
     // ⭐ মাপকাঠির ছক (প্রক্রিয়ার মাঝে পরিদর্শন) — দেখা `production.view`, সাজানো BOM-এর চাবিতে
     Route::prefix('qc-specs')->name('qcspec.')->group(function () {
-        Route::get('/', [\App\Modules\Production\Http\Controllers\QcSpecController::class, 'index'])->middleware('can:production.view')->name('index');
-        Route::get('/create', [\App\Modules\Production\Http\Controllers\QcSpecController::class, 'create'])->middleware('can:production.bom.manage')->name('create');
-        Route::post('/', [\App\Modules\Production\Http\Controllers\QcSpecController::class, 'store'])->middleware(['can:production.bom.manage', 'throttle:60,1,production-qcspec'])->name('store');
-        Route::get('/{spec}/edit', [\App\Modules\Production\Http\Controllers\QcSpecController::class, 'edit'])->whereNumber('spec')->middleware('can:production.bom.manage')->name('edit');
-        Route::put('/{spec}', [\App\Modules\Production\Http\Controllers\QcSpecController::class, 'update'])->whereNumber('spec')->middleware(['can:production.bom.manage', 'throttle:60,1,production-qcspec'])->name('update');
-        Route::post('/{spec}/toggle', [\App\Modules\Production\Http\Controllers\QcSpecController::class, 'toggle'])->whereNumber('spec')->middleware(['can:production.bom.manage', 'throttle:30,1,production-qcspec'])->name('toggle');
+        Route::get('/', [QcSpecController::class, 'index'])->middleware('can:production.view')->name('index');
+        Route::get('/create', [QcSpecController::class, 'create'])->middleware('can:production.bom.manage')->name('create');
+        Route::post('/', [QcSpecController::class, 'store'])->middleware(['can:production.bom.manage', 'throttle:60,1,production-qcspec'])->name('store');
+        Route::get('/{spec}/edit', [QcSpecController::class, 'edit'])->whereNumber('spec')->middleware('can:production.bom.manage')->name('edit');
+        Route::put('/{spec}', [QcSpecController::class, 'update'])->whereNumber('spec')->middleware(['can:production.bom.manage', 'throttle:60,1,production-qcspec'])->name('update');
+        Route::post('/{spec}/toggle', [QcSpecController::class, 'toggle'])->whereNumber('spec')->middleware(['can:production.bom.manage', 'throttle:30,1,production-qcspec'])->name('toggle');
     });
 
     // ⭐ রক্ষণাবেক্ষণ আর OEE — দেখা `production.view`; বিকল/সারানো মেঝের চাবিতে, ছক আর সার্ভিস কাজের জায়গার চাবিতে
     Route::prefix('maintenance')->name('maintenance.')->group(function () {
-        Route::get('/', [\App\Modules\Production\Http\Controllers\MaintenanceController::class, 'index'])->middleware('can:production.view')->name('index');
-        Route::get('/oee', [\App\Modules\Production\Http\Controllers\MaintenanceController::class, 'oee'])->middleware(['can:production.view', 'throttle:60,1,production-oee'])->name('oee');
-        Route::post('/plans', [\App\Modules\Production\Http\Controllers\MaintenanceController::class, 'storePlan'])->middleware(['can:production.bom.manage', 'throttle:30,1,production-mp'])->name('plan_store');
-        Route::post('/plans/{plan}/toggle', [\App\Modules\Production\Http\Controllers\MaintenanceController::class, 'togglePlan'])->whereNumber('plan')->middleware(['can:production.bom.manage', 'throttle:30,1,production-mp'])->name('plan_toggle');
-        Route::post('/plans/{plan}/service', [\App\Modules\Production\Http\Controllers\MaintenanceController::class, 'service'])->whereNumber('plan')->middleware(['can:production.bom.manage', 'throttle:30,1,production-mp'])->name('service');
-        Route::post('/breakdown', [\App\Modules\Production\Http\Controllers\MaintenanceController::class, 'breakdown'])->middleware(['can:production.order.manage', 'throttle:30,1,production-down'])->name('breakdown');
-        Route::post('/downtime/{downtime}/repaired', [\App\Modules\Production\Http\Controllers\MaintenanceController::class, 'repaired'])->whereNumber('downtime')->middleware(['can:production.order.manage', 'throttle:30,1,production-down'])->name('repaired');
+        Route::get('/', [MaintenanceController::class, 'index'])->middleware('can:production.view')->name('index');
+        Route::get('/oee', [MaintenanceController::class, 'oee'])->middleware(['can:production.view', 'throttle:60,1,production-oee'])->name('oee');
+        Route::post('/plans', [MaintenanceController::class, 'storePlan'])->middleware(['can:production.bom.manage', 'throttle:30,1,production-mp'])->name('plan_store');
+        Route::post('/plans/{plan}/toggle', [MaintenanceController::class, 'togglePlan'])->whereNumber('plan')->middleware(['can:production.bom.manage', 'throttle:30,1,production-mp'])->name('plan_toggle');
+        Route::post('/plans/{plan}/service', [MaintenanceController::class, 'service'])->whereNumber('plan')->middleware(['can:production.bom.manage', 'throttle:30,1,production-mp'])->name('service');
+        Route::post('/breakdown', [MaintenanceController::class, 'breakdown'])->middleware(['can:production.order.manage', 'throttle:30,1,production-down'])->name('breakdown');
+        Route::post('/downtime/{downtime}/repaired', [MaintenanceController::class, 'repaired'])->whereNumber('downtime')->middleware(['can:production.order.manage', 'throttle:30,1,production-down'])->name('repaired');
     });
 
     // ⭐ কাজের জায়গা (ধাপ ৪) — দেখা `production.view`, সাজানো BOM-এর চাবিতে (ধাপ আর হার একই লোক বসান)
@@ -85,7 +87,7 @@ Route::middleware('auth')->prefix('production')->group(function () {
     });
 
     // ⭐ দাম বদলালে কী হয় (দ্বিতীয় ভাগ) — কিছু লেখে না, GET; টাকার পাতা ([[CostController::whatIf()]])
-    Route::get('/cost-what-if', [\App\Modules\Production\Http\Controllers\CostController::class, 'whatIf'])
+    Route::get('/cost-what-if', [CostController::class, 'whatIf'])
         ->middleware(['can:production.view', 'can:inventory.cost.view', 'throttle:60,1,production-whatif'])->name('cost.whatif');
 
     // ⭐ MRP — কী কিনতে/বানাতে হবে (ধাপ ৩): দেখা `production.view`; এক চাপে বানানো আদেশের চাবিতে, কেনা ক্রয়ের চাবিতেও ([[PurchaseProposals::available()]])

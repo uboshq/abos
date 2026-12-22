@@ -11,13 +11,14 @@ use App\Core\Concerns\ScopedToUserBranch;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * ⭐ প্রক্রিয়ার মাঝে এক পরিদর্শন — আদেশের এক ধাপে, ছক ধরে, পরিদর্শক যা মাপলেন ([[InProcessChecks]]; প্রোডাকশন স্যুট,
  *   ২৩ ডিসেম্বর ২০২৬)। রায় নিজে থেকে: একটা মাপও সীমার বাইরে = ফেল।
  * ⓘ আদেশের মতোই শাখার কাগজ। মোছা বা বদলানো নেই — ভুল হলে নতুন পরিদর্শন; শেষটাই ধাপের রায়।
  *
- * @property \Illuminate\Support\Carbon $checked_on
+ * @property Carbon $checked_on
  */
 class InProcessCheck extends Model
 {
