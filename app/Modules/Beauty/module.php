@@ -17,7 +17,7 @@ $menu = [
         ['label' => 'beauty::menu.new_booking', 'icon' => 'plus', 'route' => 'beauty.booking.create', 'permission' => 'beauty.appointment.create', 'cta' => true],
         // ⭐ সেলুন কাউন্টার — এক কাউন্টার ইঞ্জিনেরই দরজা, আলাদা কাউন্টার নয় (মালিক, ২২ ডিসেম্বর ২০২৬: "সেলুনের কাউন্টারটা কাউন্টার হিসাবেই রাখো, একটা মেনু সেলুন কাউন্টার")
         ['label' => 'beauty::menu.salon_counter', 'icon' => 'cash', 'route' => 'sales.pos.index', 'route_params' => ['counter' => 1], 'permission' => 'sales.pos',
-            'from' => 'sales', 'setting' => 'sales.screen_pos'],
+            'from' => 'sales', 'setting' => 'sales.screen_pos', 'opens' => ['sales.pos.*', 'sales.print.invoice', 'sales.invoice.show', 'sales.doctor.quick']],
         ['label' => 'beauty::menu.calendar', 'icon' => 'calendar', 'route' => 'beauty.calendar', 'permission' => 'beauty.appointment.view'],
         ['label' => 'beauty::menu.today', 'icon' => 'clock', 'route' => 'beauty.today', 'permission' => 'beauty.appointment.update'],
         ['label' => 'beauty::menu.waitlist', 'icon' => 'inbox', 'route' => 'beauty.waitlist.index', 'permission' => 'beauty.appointment.create'],

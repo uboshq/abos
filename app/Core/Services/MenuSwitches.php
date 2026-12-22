@@ -280,7 +280,13 @@ final class MenuSwitches
          */
         $host = $this->moduleOfRoute((string) ($item['route'] ?? ''));
 
-        if ($host !== null && $host !== $module->code
+        /*
+         * ⭐ ধার দেওয়া সারি (`'from'`) ঘর-মালিকের সুইচে নেভে না — মডিউল একে অপরের উপর নির্ভর নয় (মালিক, ২২ ডিসেম্বর ২০২৬,
+         *   সিদ্ধান্ত ৩: "ভিতরের সব ইঞ্জিন সবসময় চালু")। ⓘ কোম্পানি সেলস বন্ধ রাখলেও রিটেইলের "কাউন্টার খুলুন", সেলুন কাউন্টার,
+         *   রেস্টুরেন্টের ধার করা সারি চলে — সেলসের **নিজের** মেনু আর পর্দা বন্ধ। দরজাও একই কথা বলে
+         *   ([[RefuseSwitchedOffScreens::switchFor()]] → `lentByAModuleThatIsOn()`)। লাইসেন্সের ধার আগে থেকেই এভাবে (নিচে)।
+         */
+        if ($host !== null && $host !== $module->code && ! isset($item['from'])
             && ! $settings->get($this->forModule($host), true)) {
             return false;
         }

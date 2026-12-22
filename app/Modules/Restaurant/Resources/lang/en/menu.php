@@ -13,6 +13,7 @@ return [
     'wastage' => 'Wastage',
     'market_list' => 'Bazar list',
     'counter' => 'Restaurant counter',
+    'cash_counter' => 'Cash counter',
     'tables' => 'Tables and floor',
     'menu_cards' => 'Menu management',
     'recipes' => 'Recipes and ingredients',

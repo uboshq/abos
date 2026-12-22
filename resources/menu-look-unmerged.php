@@ -504,6 +504,7 @@ return [
         'restaurant' => [
             'restaurant::dashboard.title' => ['start', 'layout-dashboard'],
             'restaurant::menu.counter' => ['kitchen', 'scan-barcode'],
+            'restaurant::menu.cash_counter' => ['kitchen', 'wallet'],
             'restaurant::menu.kitchen_board' => ['kitchen', 'chef-hat'],
             'restaurant::menu.kot' => ['kitchen', 'ticket'],
             'restaurant::menu.cooking' => ['kitchen', 'cooking-pot'],

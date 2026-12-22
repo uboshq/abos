@@ -50,7 +50,9 @@ $retail = [
             'transactions' => [
                 // ⭐ "POS কাউন্টার খুলুন" — ভরাট বোতাম, নতুন ট্যাবে পুরো পর্দা (মালিক, ১৬ ডিসেম্বর ২০২৬: Odoo-র "Open Register"-এর মতো)
                 ['label' => 'pos::menu.open_counter', 'icon' => 'cash', 'route' => 'sales.pos.index', 'route_params' => ['counter' => 1], 'permission' => 'sales.pos',
-                    'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'pos', 'cta' => true],
+                    'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'pos', 'cta' => true,
+                    // ⭐ কাউন্টারের ভেতরের দরজা — সেলস বন্ধ থাকলেও রিটেইলের কাউন্টার চলে (মালিক, ২২ ডিসেম্বর ২০২৬, সিদ্ধান্ত ৩)
+                    'opens' => ['sales.pos.*', 'sales.print.invoice', 'sales.invoice.show', 'sales.doctor.quick']],
                 // ⓘ আলাদা "বদল ও পুরাতন কেনা" সারি নেই — কাউন্টারের ভিতরেই বিক্রি/বদল/পুরাতন কেনা (মালিক, ১৮ ডিসেম্বর ২০২৬: "একই কাউন্টারে … ঠিক করো")
                 /*
                  * ⭐ আন্তর্জাতিক রিটেইলের পূর্ণ মেনু (মালিক, ১৬ ডিসেম্বর ২০২৬: "আন্তর্জাতিক স্ট্যান্ডার্ড … যা যা লাগবে সব ঢোকাও") —

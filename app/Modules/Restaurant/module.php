@@ -214,6 +214,9 @@ return [
              */
             // ⭐ রেস্টুরেন্টের নিজের কাউন্টার — টেবিল · মেনুর পদ · অর্ডার এক পর্দায় (মালিক, ২২ ডিসেম্বর ২০২৬, সিদ্ধান্ত ৪ ক; [[CounterController]])
             ['label' => 'restaurant::menu.counter', 'icon' => 'cash', 'route' => 'restaurant.counter', 'permission' => 'restaurant.view', 'cta' => true],
+            // ⭐ টাকা নেওয়া এক কাউন্টার ইঞ্জিনে — শুধু রেস্টুরেন্ট চালু দোকানেও (সেলস/রিটেইল বন্ধ) বিলে তোলা অর্ডারের টাকা এখানে (সিদ্ধান্ত ৩ ও ৪)
+            ['label' => 'restaurant::menu.cash_counter', 'icon' => 'wallet', 'route' => 'sales.pos.index', 'route_params' => ['counter' => 1], 'permission' => 'sales.pos',
+                'from' => 'sales', 'setting' => 'sales.screen_pos', 'opens' => ['sales.pos.*', 'sales.print.invoice', 'sales.invoice.show', 'sales.doctor.quick']],
             ['label' => 'restaurant::menu.kitchen_board', 'icon' => 'grid', 'route' => 'restaurant.kitchen.index',
                 'permission' => 'restaurant.kitchen.view'],
             ['label' => 'restaurant::menu.kot', 'icon' => 'printer', 'route' => 'restaurant.kitchen.tickets',

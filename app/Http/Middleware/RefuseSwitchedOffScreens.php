@@ -191,7 +191,8 @@ final class RefuseSwitchedOffScreens
 
         $module = $this->moduleFor($name, $params);
 
-        if ($module !== null && $this->switchedOffInThisBranch($module)) {
+        // ⭐ ধার দেওয়া দরজা চালু মডিউলের মেনুতে থাকলে খোলা — মডিউল একে অপরের উপর নির্ভর নয় (মালিক, ২২ ডিসেম্বর ২০২৬, সিদ্ধান্ত ৩)
+        if ($module !== null && $this->switchedOffInThisBranch($module) && ! $this->lentByAModuleThatIsOn($module, $name)) {
             return true;
         }
 
@@ -387,7 +388,9 @@ final class RefuseSwitchedOffScreens
 
             if (str_starts_with($scoped, $module->code.'.')
                 && ! $this->settings->get($module->code.'.enabled', true)
-                && ! $this->hostedByAModuleThatIsOn($module->code, $scoped)) {
+                && ! $this->hostedByAModuleThatIsOn($module->code, $scoped)
+                // ⭐ ধার দেওয়া দরজা (`'from'` + `opens`) চালু মডিউলের মেনুতে — মডিউল একে অপরের উপর নির্ভর নয় (মালিক, ২২ ডিসেম্বর ২০২৬, সিদ্ধান্ত ৩)
+                && ! $this->lentByAModuleThatIsOn($module->code, $name)) {
                 return $module->code.'.enabled';
             }
         }
