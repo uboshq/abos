@@ -69,7 +69,6 @@ final class AnOnlineOrderIsBilledAtTheShopsOwnPriceTest extends TestCase
         $settings->set(PricingRule::BELOW, true);
         $settings->set(PricingRule::ABOVE, false);
         $settings->set(PricingRule::TOLERANCE, '0');
-        $settings->flush();
         Customer::query()->update(['credit_limit' => '1000000000']);
 
         $this->warehouse = Warehouse::query()->where('code', 'WH-MMS')->firstOrFail();
@@ -130,7 +129,6 @@ final class AnOnlineOrderIsBilledAtTheShopsOwnPriceTest extends TestCase
 
         $online = $this->onlineOrder()->salesOrder()->firstOrFail()->lines()->firstOrFail();
         app(SettingsService::class)->set('commerce.enabled', false);
-        app(SettingsService::class)->flush();
         $this->assertNull(app(OrderLinePricedElsewhere::class)->agreedRate((int) $online->id), 'কমার্স বন্ধ, তবু দর জানাল');
     }
 

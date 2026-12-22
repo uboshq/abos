@@ -56,7 +56,6 @@ final class ANewWebBuyerStartsWithTheShopsCodLimitTest extends TestCase
         $settings = app(SettingsService::class);
         $settings->set('commerce.enabled', true);
         $settings->set('commerce.online_credit_rule', 'always');
-        $settings->flush();
 
         $this->warehouse = Warehouse::query()->where('code', 'WH-MMS')->firstOrFail();
         $this->tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();
@@ -127,7 +126,6 @@ final class ANewWebBuyerStartsWithTheShopsCodLimitTest extends TestCase
 
         $this->limit('0');
         app(SettingsService::class)->set('commerce.online_credit_rule', 'never');
-        app(SettingsService::class)->flush();
         $this->assertFalse($readiness->newBuyersCannotOrder(), 'নিয়ম "কখনো না" — COD সীমায় মাপা হয় না');
     }
 
@@ -135,7 +133,6 @@ final class ANewWebBuyerStartsWithTheShopsCodLimitTest extends TestCase
     {
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         app(SettingsService::class)->set('commerce.online_credit_rule', 'never');
-        app(SettingsService::class)->flush();
         Customer::query()->update(['credit_limit' => '1000000000']);
 
         $orders = app(OnlineOrders::class);
@@ -171,6 +168,5 @@ final class ANewWebBuyerStartsWithTheShopsCodLimitTest extends TestCase
     private function limit(string $value): void
     {
         app(SettingsService::class)->set('commerce.new_buyer_credit_limit', $value);
-        app(SettingsService::class)->flush();
     }
 }
