@@ -1460,3 +1460,10 @@ html:root[data-ui='navy'] .pos-top:not([style*='--pos-bar']) .pos-top-r2 { backg
     [data-pos-sale] table.pos-lines .pos-qtycell input { width: 56px; min-height: 44px; font-size: 18px; font-weight: 700; text-align: center; }
     [data-pos-sale] table.pos-lines > tbody > tr.pos-ribrow { display: block; margin: -4px 0 8px; }
 }
+
+/* ⭐ কার্টের মাথায় — বিল কোথা থেকে আর কোম্পানির বিল (মালিক, ২২ ডিসেম্বর ২০২৬; উপরের বারে কেবল অবস্থা) */
+[data-pos-sale] .pos-bhead .pos-bsrc { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-ink-muted); margin-inline-start: auto; }
+[data-pos-sale] .pos-bhead .pos-bsrc select { min-height: 32px; padding: 2px 8px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-card); color: var(--color-ink); }
+[data-pos-sale] .pos-bhead .pos-bcb { position: relative; margin: 0; }
+[data-pos-sale] .pos-bhead .pos-bcb > .pos-cbtn { width: auto; padding: 4px 10px; }
+[data-pos-sale] .pos-bhead .pos-bcbbox { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 60; width: 340px; box-shadow: 0 10px 30px rgb(0 0 0 / .15); }

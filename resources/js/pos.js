@@ -1771,6 +1771,14 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return custList.filter((c) => c.corp);
         },
 
+        /** ⓘ "আরও ⋯" মেনু থেকে কোম্পানির বিল — মেনুর একই ক্লিক যেন জানালার "বাইরে চাপ" হয়ে তখনই বন্ধ না করে, তাই পরের ধাপে খোলা */
+        openCompanyBill() {
+            this.moreOpen = false;
+            setTimeout(() => {
+                this.cb.open = true;
+            }, 0);
+        },
+
         toggleCompanyBill() {
             this.cb.open = ! this.cb.open;
         },

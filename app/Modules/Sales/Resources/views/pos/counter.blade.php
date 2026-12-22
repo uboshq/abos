@@ -406,6 +406,48 @@
                         · <span x-text="@js(__('sales::counter.bill_rows', ['n' => '__N__'])).replace('__N__', lines.length)"></span></span>
                         <small class="pos-voidn" x-show="voided.length > 0" x-cloak x-text="@js(__('sales::counter.bill_voided', ['n' => '__N__'])).replace('__N__', voided.length)"></small>
                     </h2>
+                    {{-- ⭐ বিল কোথা থেকে — কার্টের মাথায়, অর্ডারের ধরনের মতো (মালিক, ২২ ডিসেম্বর ২০২৬; আগে উপরের বারে); ডিফল্ট "দোকানে এসে" --}}
+                    <label class="pos-bsrc" data-pos-source><span>{{ __('sales::counter.src_label') }}:</span>
+                    <select name="extra[source]" form="pos-billform" x-model="billSource" aria-label="{{ __('sales::counter.src_label') }}">
+                        @foreach (\App\Modules\Sales\Models\InvoiceExtra::SOURCES as $src)
+                            <option value="{{ $src }}">{{ __('sales::counter.src_'.$src) }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                    {{-- ⭐ কোম্পানির বিল — "আরও ⋯" মেনু থেকে খোলে; চালু থাকলে এখানে ছোট চিপ (মালিক, ২২ ডিসেম্বর ২০২৬) --}}
+                    <div class="pos-cbill pos-bcb" x-show="features.company_bill" x-cloak data-pos-cbill @click.outside="cb.open = false">
+                    <button type="button" class="pos-cbtn" x-show="cb.on || cb.open" @click="toggleCompanyBill()" :aria-expanded="cb.open ? 'true' : 'false'" :class="cb.on ? 'is-on' : ''">
+                        <span>{{ __('sales::counter.cb_btn') }}</span><small x-text="cbSummary"></small>
+                    </button>
+                    <div class="pos-cbbox pos-bcbbox" x-show="cb.open" x-cloak role="dialog" aria-label="{{ __('sales::counter.cb_btn') }}">
+                        <select x-model="cb.id" aria-label="{{ __('sales::counter.cb_company') }}">
+                            <option value="">{{ __('sales::counter.cb_company') }}</option>
+                            <template x-for="c in corpList" :key="c.id"><option :value="c.id" x-text="c.name"></option></template>
+                        </select>
+                        <input type="text" x-model="cb.name" maxlength="120" autocomplete="off" placeholder="{{ __('sales::counter.cb_name') }}" aria-label="{{ __('sales::counter.cb_name') }}">
+                        <div class="pos-cbrow">
+                            <input type="tel" x-model="cb.phone" maxlength="20" autocomplete="off" placeholder="{{ __('sales::counter.cb_phone') }}" aria-label="{{ __('sales::counter.cb_phone') }}">
+                            <input type="text" x-model="cb.ref" maxlength="60" autocomplete="off" placeholder="{{ __('sales::counter.cb_ref') }}" aria-label="{{ __('sales::counter.cb_ref') }}">
+                        </div>
+                        <div class="pos-cbrow">
+                            <button type="button" @click="cbFull()" :aria-pressed="cbIsFull ? 'true' : 'false'">{{ __('sales::counter.cb_full') }}</button>
+                            <button type="button" @click="cbPart()" :aria-pressed="cbIsPart ? 'true' : 'false'">{{ __('sales::counter.cb_part') }}</button>
+                            <input type="number" step="0.01" min="0" inputmode="decimal" x-show="cbIsPart" x-model="cb.share" placeholder="{{ __('sales::counter.cb_share') }}" aria-label="{{ __('sales::counter.cb_share') }}">
+                        </div>
+                        <p class="pos-hint is-r" role="alert" x-show="cb.error !== ''" x-text="cb.error"></p>
+                        <div class="pos-cbrow">
+                            <button type="button" class="pos-btn is-pri" @click="applyCompanyBill()">{{ __('sales::counter.cb_apply') }}</button>
+                            <button type="button" class="pos-btn" x-show="cb.on" @click="clearCompanyBill()">{{ __('sales::counter.cb_clear') }}</button>
+                        </div>
+                    </div>
+                    <template x-if="cb.on">
+                        <div>
+                            <input type="hidden" form="pos-billform" name="company_bill[name]" :value="cb.name">
+                            <input type="hidden" form="pos-billform" name="company_bill[phone]" :value="cb.phone">
+                            <input type="hidden" form="pos-billform" name="company_bill[ref]" :value="cb.ref">
+                        </div>
+                    </template>
+                </div>
                     {{-- ⓘ শিফট কখন থেকে — ওপরের দ্বিতীয় সারিতে আছে; বিলের মাথায় দুবার নয় (নমুনা v2 s1) --}}
                     <button type="button" class="pos-x" @click="clearAll()" x-show="lines.length > 0" x-cloak>
                         <x-ui.icon name="x" :size="16" /> {{ __('sales::counter.cancel_bill') }} · Ctrl+Del
@@ -813,6 +855,7 @@
                     {{-- ⓘ "কাউন্টারে পাঠান" নমুনার চাবির সারিতে নেই — এখানে, Alt+Q আগের মতো --}}
                     <button type="button" role="menuitem" x-show="features.to_counter && mode === 'sale'" x-cloak @click="toCounterKey()" :disabled="lines.length === 0" data-pos-to-counter>{{ __('sales::counter.tc_btn') }}<kbd>Alt+Q</kbd></button>
                     <button type="button" role="menuitem" @click="openPop()">{{ __('sales::counter.k_search') }}<kbd>F2</kbd></button>
+                    <button type="button" role="menuitem" x-show="features.company_bill" x-cloak @click="openCompanyBill()" data-pos-cbill-menu>{{ __('sales::counter.cb_btn') }}</button>
                     <button type="button" role="menuitem" @click="openCheck()">{{ __('sales::counter.k_price') }}<kbd>Ctrl+P</kbd></button>
                     <button type="button" role="menuitem" @click="openPickup()">{{ __('sales::counter.k_pickup') }}<kbd>Alt+T</kbd></button>
                     <button type="button" role="menuitem" @click="openDeposit()">{{ __('sales::counter.k_deposit') }}<kbd>Alt+B</kbd></button>
