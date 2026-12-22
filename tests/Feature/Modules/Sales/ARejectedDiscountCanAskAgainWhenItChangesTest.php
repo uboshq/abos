@@ -80,6 +80,23 @@ final class ARejectedDiscountCanAskAgainWhenItChangesTest extends TestCase
         $this->assertSame(DocumentStatus::CONFIRMED, $service->confirm($bill->fresh())->status);
     }
 
+    /** ⭐ বন্ধ মানে বন্ধ — সইয়ের অপেক্ষার বিল ছক বন্ধ হলে নিজে ছাড়া পায়, ঝুলে থাকা অনুরোধ বাতিল (মালিক, ২২ ডিসেম্বর ২০২৬) */
+    public function test_switching_the_flow_off_lets_a_waiting_bill_through_and_withdraws_its_request(): void
+    {
+        $service = app(SalesInvoiceService::class);
+        $bill = $service->create($this->header(), [$this->line('2000')]);
+
+        $this->assertRefused(fn () => $service->confirm($bill->fresh()), 'প্রস্তুতি — সই চাওয়ার কথা');
+        $asked = Approval::query()->where('approvable_id', $bill->id)->where('action', 'discount')->where('status', Approval::PENDING)->firstOrFail();
+
+        // ⓘ মডেল ধরে বন্ধ — মডেলের ঘটনা ছকের পালা বদলায় ([[ApprovalEngine::flowsChanged()]])
+        ApprovalFlow::query()->where('module', 'sales')->where('action', 'discount')->get()->each->update(['is_active' => false]);
+        ApprovalEngine::flowsChanged();
+
+        $this->assertSame(DocumentStatus::CONFIRMED, $service->confirm($bill->fresh())->status, '⛔ ছক বন্ধ, তবু বিল আটকে');
+        $this->assertSame(Approval::CANCELLED, $asked->fresh()->status, '⛔ পুরনো অনুরোধ সইকারীর তালিকায় ঝুলে রইল');
+    }
+
     private function assertRefused(callable $what, string $why): string
     {
         try {

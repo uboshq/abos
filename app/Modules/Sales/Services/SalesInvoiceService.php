@@ -223,6 +223,15 @@ final class SalesInvoiceService
             $this->approvals->withdrawStale($decided);
         }
 
+        /*
+         * ⭐ বন্ধ মানে বন্ধ — রাখা বিল নিজে ছাড়া পায় (মালিক, ২২ ডিসেম্বর ২০২৬, ছোট কাজ ৭)। ⓘ অনুমোদন চালু থাকতে যে বিল সইয়ের অপেক্ষায়
+         *   রাখা হয়েছিল, কোম্পানি পরে ছক বন্ধ করলে ক্যাশিয়ার "তুলুন" চেপে বিল শেষ করেন (নিচে `request()` বন্ধ ছকে কিছু চায় না);
+         *   ⛔ আগের অপেক্ষার অনুরোধটা সইকারীর তালিকায় ঝুলে থাকত, পাকা বিলের উপর সই চাইত — তাই সেটা "বাতিল" হয়ে যায়।
+         */
+        if ($decided?->status === Approval::PENDING && $this->approvals->isSwitchedOff('sales', 'discount')) {
+            $this->approvals->withdrawStale($decided);
+        }
+
         if ($decided?->status === Approval::REJECTED && $decided->covers($discount)) {
             throw ValidationException::withMessages([
                 'discount' => __('sales::validation.discount_rejected'),
