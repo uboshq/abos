@@ -171,6 +171,9 @@ abstract class TestCase extends BaseTestCase
     {
         $this->refuseToTouchRealData();
 
+        // ⓘ ABOS_TEST_PREMIGRATED=1 হলে আগে-বসানো স্কিমা, মিললে তবেই ([[SeedsTheDemoOnce]])
+        $this->trustTheLoadedSchema();
+
         // ⓘ ABOS_TEST_SEED_ONCE=1 হলে ডেমোর বীজ একবার — RefreshDatabase লেনদেন খোলার আগে ([[SeedsTheDemoOnce]])
         $this->sitOnTheSeededCopy();
 

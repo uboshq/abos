@@ -57,6 +57,47 @@ trait SeedsTheDemoOnce
 
     private const SEED_FRESH_FOR = 900;
 
+    /** এই প্রসেসে কয়টা পরীক্ষা শুরু হয়েছে — আগে-বসানো স্কিমা কেবল প্রথমটাই মানে */
+    private static int $testsStarted = 0;
+
+    /**
+     * ⭐ আগে-বসানো স্কিমা (Mac-এর treerun2.sh, ABOS_TEST_PREMIGRATED=1) — migrate:fresh-এর ~১১৫ সে বাঁচানো।
+     *
+     * ⓘ treerun2 একই কোডের (app/database/config-এর git tree) migrate:fresh-এর ফল mysqldump রাখে আর রানের আগে মূল
+     *   ডাটাবেজে বসায়। ⛔ মানা হয় কেবল তখন: (ক) এটা প্রসেসের প্রথম পরীক্ষা — আগের কোনো পরীক্ষা কিছু লিখে যায়নি; (খ) চালানো
+     *   মাইগ্রেশনের তালিকা হুবহু মাইগ্রেশন-ফাইলের তালিকা। নইলে RefreshDatabase আগের মতোই migrate:fresh চালায়।
+     */
+    protected function trustTheLoadedSchema(): void
+    {
+        if (self::$testsStarted++ > 0 || getenv('ABOS_TEST_PREMIGRATED') !== '1' || RefreshDatabaseState::$migrated
+            || ! in_array(RefreshDatabase::class, class_uses_recursive(static::class), true)) {
+            return;
+        }
+
+        try {
+            $migrator = $this->app['migrator'];
+
+            if (! $migrator->repositoryExists()) {
+                return;
+            }
+
+            $files = array_keys($migrator->getMigrationFiles(array_merge([$this->app->databasePath('migrations')], $migrator->paths())));
+            $ran = $migrator->getRepository()->getRan();
+            sort($files);
+            sort($ran);
+        } catch (\Throwable) {
+            return;
+        }
+
+        if ($files === $ran) {
+            RefreshDatabaseState::$migrated = true;
+
+            return;
+        }
+
+        fwrite(STDERR, "\n⚠️ আগে-বসানো স্কিমা মেলে না (ফাইল ".count($files).', চালানো '.count($ran)."), migrate:fresh চলছে।\n");
+    }
+
     /**
      * ⓘ setUpTraits()-এ, RefreshDatabase লেনদেন খোলার আগে।
      */
