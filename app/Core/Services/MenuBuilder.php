@@ -105,12 +105,15 @@ final class MenuBuilder
             }
 
             $groups = [];
+            // ⭐ শুধু রিপোর্ট সেন্টারের সারি — বাঁয়ের মেনুতে নয়, তবু রিপোর্ট সেন্টার পায় (মালিকের মেনু ছাঁটাই, নিয়ম ক, ২২ ডিসেম্বর ২০২৬)
+            $center = [];
             // ⓘ রেলের শুরুর ক্রমের জন্য — মডিউলের কতগুলো পাতা এই মানুষ খুলতে পারেন ([[arranged()]])
             $offered = 0;
             $open = 0;
 
             foreach ($module->menu as $group => $items) {
                 $visible = [];
+                $centerRows = [];
 
                 foreach ($items as $item) {
                     $planned = (bool) ($item['planned'] ?? false);
@@ -226,7 +229,7 @@ final class MenuBuilder
                      */
                     $reachable = Route::has($item['route']);
 
-                    $visible[] = [
+                    $row = [
                         'label' => __($item['label']),
                         // ⓘ অনুবাদের আগের চাবি — রঙিন মেনুর দল আর নিজের আইকন এটা ধরেই ([[MenuLook]]; মালিক, ৮ নভেম্বর ২০২৬)
                         'key' => (string) $item['label'],
@@ -315,6 +318,18 @@ final class MenuBuilder
                         'badge' => $planned ? null : $this->badge($item),
                     ];
 
+                    // ⓘ `center_only` — সারিটা মেনুতে আঁকা হয় না, কেবল রিপোর্ট সেন্টার আর রিটেইল রিপোর্টের তালিকা পড়ে ([[ReportCenterController]])
+                    if (($item['center_only'] ?? false) === true) {
+                        $centerRows[] = $row;
+                        if (! $planned) {
+                            $open++;
+                        }
+
+                        continue;
+                    }
+
+                    $visible[] = $row;
+
                     if (! $planned) {
                         $open++;
                     }
@@ -323,6 +338,10 @@ final class MenuBuilder
                 if ($visible !== []) {
                     $groups[$group] = $visible;
                 }
+
+                if ($centerRows !== []) {
+                    $center[$group] = $centerRows;
+                }
             }
 
             if ($groups === []) {
@@ -330,6 +349,7 @@ final class MenuBuilder
             }
 
             $menu[] = [
+                'center' => $center,
                 'code' => $module->code,
                 'label' => $module->label(),
                 'icon' => $module->code,
@@ -579,6 +599,10 @@ final class MenuBuilder
                 $menu[$host]['groups'][$entry['code'].':'.$group] = $rows;
                 // ⓘ ড্রপডাউনের দলের নাম (Dynamic, উপরের মেনু) — "অর্থ · লেনদেন"; আশ্রয়দাতার নিজের দলগুলো আগের মতোই
                 $menu[$host]['group_titles'][$entry['code'].':'.$group] = $entry['label'].' · '.__('core.menu.'.$group);
+            }
+
+            foreach ($entry['center'] ?? [] as $group => $rows) {
+                $menu[$host]['center'][$entry['code'].':'.$group] = $rows;
             }
 
             $menu[$host]['codes'][] = $entry['code'];

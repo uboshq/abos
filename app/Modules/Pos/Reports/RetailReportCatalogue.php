@@ -84,7 +84,8 @@ final class RetailReportCatalogue
     {
         $byUrl = [];
         foreach ($menu as $module) {
-            foreach ($module['groups'] ?? [] as $rows) {
+            // ⓘ শুধু-রিপোর্ট-সেন্টারের সারিও ([[MenuBuilder]] `center`) — মেনু থেকে সরলেও তালিকায় থাকে
+            foreach (array_merge(array_values($module['groups'] ?? []), array_values($module['center'] ?? [])) as $rows) {
                 foreach ($rows as $row) {
                     if (($row['url'] ?? null) !== null) {
                         $byUrl[$row['url']] = (string) $row['label'];

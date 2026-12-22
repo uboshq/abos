@@ -82,7 +82,8 @@ final class ReportCenterController extends Controller
         foreach ($menu as $module) {
             $items = [];
 
-            foreach ($module['groups'] as $group => $rows) {
+            // ⓘ মেনুর রিপোর্টের সারি আর শুধু-রিপোর্ট-সেন্টারের সারি ([[MenuBuilder]] `center`) — দুটোই এখানে
+            foreach (array_merge_recursive($module['groups'], $module['center'] ?? []) as $group => $rows) {
                 // ⓘ অতিথি মডিউলের দলের চাবি `অতিথি:দল` ([[MenuBuilder::settleGuestsIntoTheirHosts()]])
                 if ($group !== self::GROUP && ! str_ends_with((string) $group, ':'.self::GROUP)) {
                     continue;
