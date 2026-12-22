@@ -61,7 +61,7 @@ final class TheLineRunsItsOrderFromTheFloorScreenTest extends TestCase
         $unit = (int) Unit::query()->where('code', 'PCS')->value('id');
         [$this->flour, $bread] = array_map(
             fn (string $code): Product => Product::query()->create(['code' => $code, 'name_en' => $code, 'name_bn' => $code, 'unit_id' => $unit,
-                'is_active' => true, 'track_batch' => false, 'barcode' => $code === 'PRD-F-FLOUR' ? '8901000000017' : null]),
+                'is_active' => true, 'track_batch' => false, 'barcode' => $code === 'PRD-F-FLOUR' ? '2000000000015' : null]),
             ['PRD-F-FLOUR', 'PRD-F-BREAD'],
         );
         app(StockService::class)->move(product: $this->flour, warehouse: $warehouse, sourceType: 'opening', sourceId: 1, floor: '100');
@@ -153,7 +153,7 @@ final class TheLineRunsItsOrderFromTheFloorScreenTest extends TestCase
         $this->post(route('production.floor.scan', [$this->mixer, $this->order]), ['code' => 'NOT-A-THING'])->assertSessionHasErrors('code');
         $this->post(route('production.floor.scan', [$this->mixer, $this->order]), ['code' => 'PRD-F-BREAD'])->assertSessionHasErrors('code');
 
-        $this->post(route('production.floor.scan', [$this->mixer, $this->order]), ['code' => '8901000000017', 'qty' => '2'])->assertRedirect();
+        $this->post(route('production.floor.scan', [$this->mixer, $this->order]), ['code' => '2000000000015', 'qty' => '2'])->assertRedirect();
         $this->post(route('production.floor.scan', [$this->mixer, $this->order]), ['code' => 'prd-f-flour'])->assertRedirect();
 
         $issued = $this->order->moves()->where('kind', ProductionOrderMove::ISSUE)->pluck('qty')->map(fn ($q) => (string) $q)->all();

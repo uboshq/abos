@@ -63,9 +63,18 @@ final class EveryFactoryDoorOpensOnlyForItsOwnTest extends TestCase
         $center = WorkCenter::query()->create(['company_id' => $company->id, 'code' => "WC-{$tag}", 'name_en' => "Line {$tag}", 'name_bn' => "লাইন {$tag}",
             'kind' => 'machine', 'labour_rate' => '100', 'machine_rate' => '50', 'is_active' => true]);
         $order = app(ProductionOrders::class)->plan(['bom_id' => $bom->id,
-            'warehouse_id' => Warehouse::query()->where('is_default', true)->value('id'), 'planned_qty' => '5']);
+            'warehouse_id' => $this->storeOf($company, $tag), 'planned_qty' => '5']);
 
         return [$bom, $center, $order];
+    }
+
+    /** ⓘ কোম্পানির নিজের গুদাম — ডেমোতে অন্য কোম্পানির (FMART) কোনো গুদাম নেই, তাই না থাকলে একটা বানানো হয় */
+    private function storeOf(Company $company, string $tag): int
+    {
+        $id = Warehouse::query()->where('is_default', true)->value('id') ?? Warehouse::query()->value('id');
+
+        return (int) ($id ?? Warehouse::query()->create(['company_id' => $company->id, 'branch_id' => $company->defaultBranch()?->id,
+            'code' => "WH-{$tag}", 'name_en' => "Store {$tag}", 'name_bn' => "গুদাম {$tag}", 'is_default' => true, 'is_active' => true])->id);
     }
 
     /** @param  list<string>  $keys */
