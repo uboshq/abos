@@ -8,7 +8,7 @@
 </head>
 <body>
     <main id="main" data-offline data-staff-offline>
-        <h1>{{ __('beauty::pwa.offline_title') }}</h1>
+        <h1 data-page-title>{{ __('beauty::pwa.offline_title') }}</h1>
         <p>{{ __('beauty::pwa.staff_offline_note') }}</p>
         <p><a href="{{ \App\Modules\Beauty\Http\Controllers\Digital\StaffAppController::SCOPE }}">{{ __('beauty::pwa.try_again') }}</a></p>
     </main>

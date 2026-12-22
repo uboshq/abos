@@ -11,7 +11,7 @@
 </head>
 <body class="min-h-screen bg-(--color-surface-app) text-(--color-ink)" data-beauty-queue-join>
     <main class="mx-auto max-w-md p-6">
-        <h1 class="mb-1 text-2xl font-semibold">{{ __('beauty::foh.queue.join_title') }}</h1>
+        <h1 data-page-title class="mb-1 text-2xl font-semibold">{{ __('beauty::foh.queue.join_title') }}</h1>
         <p class="mb-4 text-sm text-(--color-ink-muted)">{{ __('beauty::foh.queue.join_hint') }}</p>
         <form method="POST" action="{{ $action }}" class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             @csrf

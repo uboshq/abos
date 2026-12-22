@@ -12,7 +12,7 @@
 </head>
 <body class="min-h-screen bg-(--color-surface-app) text-(--color-ink)" data-beauty-queue-mine>
     <main class="mx-auto max-w-md p-6 text-center">
-        <h1 class="mb-2 text-lg font-semibold">{{ __('beauty::foh.queue.mine_title') }}</h1>
+        <h1 data-page-title class="mb-2 text-lg font-semibold">{{ __('beauty::foh.queue.mine_title') }}</h1>
         <p class="font-mono text-6xl font-semibold tabular-nums">{{ $ticket->token() }}</p>
         @if ($ahead === null)
             <p class="mt-4 text-(--color-ink-muted)">{{ __('beauty::foh.queue.mine_closed') }}</p>

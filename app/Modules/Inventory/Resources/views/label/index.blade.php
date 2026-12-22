@@ -184,7 +184,7 @@
                             {{-- ⭐ মেনুর ভেতরে খোঁজা — লিখলেই নামগুলো ছেঁকে আসে (মালিক, ২০ ডিসেম্বর ২০২৬) --}}
                             <input type="search" autocomplete="off" @input="filterGroups" @keydown.enter.prevent="filterGroups" data-label-group-search data-kind="{{ $kind }}"
                                    placeholder="{{ __('inventory::label.group_search') }}" aria-label="{{ __('inventory::label.group_search') }}"
-                                   class="mb-1 h-9 w-full basis-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 text-sm">
+                                   class="mb-1 h-(--spacing-field) w-full basis-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 text-sm">
                             @foreach ($groups as $key => $g)
                                 <button type="button" @click="toggleGroup" data-label-group data-kind="{{ $kind }}" data-value="{{ $key }}" data-find="{{ mb_strtolower((string) $g['name']) }}" aria-pressed="false"
                                         class="shrink-0 rounded-full border border-(--color-border) px-3 py-1 text-xs aria-pressed:border-(--color-brand-600) aria-pressed:bg-(--color-brand-600) aria-pressed:text-white">

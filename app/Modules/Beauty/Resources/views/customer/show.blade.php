@@ -232,7 +232,7 @@
                         @if (($t['photos'] ?? []) !== [])
                             <span class="mt-1 flex flex-wrap gap-1" data-guest-visit-photos>
                                 @foreach ($t['photos'] as $p)
-                                    <a href="{{ route('beauty.visit.photo.show', $p['id']) }}" target="_blank"><img src="{{ route('beauty.visit.photo.show', $p['id']) }}" alt="{{ __('beauty::foh.visit.side_is.'.$p['side']) }}" loading="lazy" class="h-12 w-12 rounded-(--radius-field) border border-(--color-border) object-cover"></a>
+                                    <a href="{{ route('beauty.visit.photo.show', $p['id']) }}" target="_blank"><img src="{{ route('beauty.visit.photo.show', $p['id']) }}" alt="{{ __('beauty::foh.visit.side_is.'.$p['side']) }}" loading="lazy" class="size-12 rounded-(--radius-field) border border-(--color-border) object-cover"></a>
                                 @endforeach
                             </span>
                         @endif

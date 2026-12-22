@@ -12,7 +12,7 @@
 
 @section('page')
     <section data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
-        <h1 class="text-base font-semibold">{{ __('beauty::portal.hello', ['name' => $customer->name_en]) }}</h1>
+        <h1 data-page-title class="text-base font-semibold">{{ __('beauty::portal.hello', ['name' => $customer->name_en]) }}</h1>
         @if (session('status'))
             <p class="rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-(--color-badge-success-ink)" data-status>{{ session('status') }}</p>
         @endif

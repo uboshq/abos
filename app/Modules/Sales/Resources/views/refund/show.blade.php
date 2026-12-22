@@ -4,7 +4,7 @@
 
     <div data-boxed class="grid gap-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <div>
-            <h1 class="text-lg font-semibold">{{ __('sales::refund.show_title') }} · ৳{{ \App\Core\Support\Money::format((string) $refund->amount) }}</h1>
+            <h1 data-page-title class="text-lg font-semibold">{{ __('sales::refund.show_title') }} · ৳{{ \App\Core\Support\Money::format((string) $refund->amount) }}</h1>
             <p class="text-sm text-(--color-ink-muted)">{{ $refund->customer?->nameWithPoint() }}</p>
         </div>
 

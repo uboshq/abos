@@ -13,7 +13,7 @@
 
 @section('page')
     <section data-boxed data-class="{{ $c->public_id }}" class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
-        <h1 class="text-base font-semibold">{{ $title }} · {{ $branch->name() }}</h1>
+        <h1 data-page-title class="text-base font-semibold">{{ $title }} · {{ $branch->name() }}</h1>
         <p>{{ $at->translatedFormat('D d M, H:i') }}@if ($offer['teacher']) · {{ $offer['teacher'] }}@endif</p>
         <p class="tabular-nums">{{ $profile->currency }} {{ \App\Core\Support\Money::format((string) $c->price, 2) }}</p>
         <p data-seats-left="{{ $offer['left'] }}" @class(['font-semibold', 'text-(--color-danger)' => $offer['left'] === 0])>

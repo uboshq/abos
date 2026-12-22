@@ -11,7 +11,7 @@
 <body class="bg-(--color-surface-card) text-(--color-ink)" data-academy-certificate>
     <main class="mx-auto max-w-3xl p-10 text-center">
         <p class="text-sm text-(--color-ink-muted)">{{ $company?->name_bn ?: $company?->name_en }}</p>
-        <h1 class="mt-4 text-3xl font-semibold">{{ __('beauty::academy.certificate') }}</h1>
+        <h1 data-page-title class="mt-4 text-3xl font-semibold">{{ __('beauty::academy.certificate') }}</h1>
         <p class="mt-8">{{ __('beauty::academy.cert_line') }}</p>
         <p class="mt-2 text-2xl font-semibold">{{ $enrolment->student?->name }}</p>
         <p class="mt-2">{{ __('beauty::academy.cert_done') }}</p>

@@ -5,7 +5,7 @@
 
 @section('page')
     <section data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
-        <h1 class="text-base font-semibold">{{ __('beauty::booking.your_booking') }} · {{ $branch->name() }}</h1>
+        <h1 data-page-title class="text-base font-semibold">{{ __('beauty::booking.your_booking') }} · {{ $branch->name() }}</h1>
         <p data-state="{{ $appointment->state }}">{{ __('beauty::booking.state.'.$appointment->state) }}</p>
         <ul class="space-y-1">
             @foreach ($lines as $l)

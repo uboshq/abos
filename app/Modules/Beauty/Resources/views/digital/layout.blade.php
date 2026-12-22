@@ -1,4 +1,4 @@
-{{-- Beauty digital (D1) — the brand's own public shell: no app menu, no inline JS (CSP); the accent is used only when it is a plain #rrggbb --}}
+{{-- Beauty digital (D1) — the brand's own public shell: no app menu, no inline JS (CSP); the accent is used only when it is a plain #rrggbb; :root:root so it beats the tokens.css default that loads after it --}}
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="ltr">
 <head>
@@ -10,7 +10,7 @@
     <meta property="og:url" content="{{ url()->current() }}">
     {{-- WCAG 2.2 1.4.11 - the brand accent only with 3:1 on white ([[AccentContrast]]) --}}
     @if (\App\Modules\Beauty\Services\Digital\AccentContrast::usable($brand->accent))
-        <style data-brand-accent @nonce>:root { --color-accent: {{ $brand->accent }}; }</style>
+        <style data-brand-accent @nonce>:root:root { --color-accent: {{ $brand->accent }}; }</style>
     @endif
     {{-- D8 - the brand's app: its manifest, colour and worker (registered by a file, no inline script) --}}
     <link rel="manifest" href="{{ route('beauty.public.pwa.manifest', $brand->booking_slug) }}">

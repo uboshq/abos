@@ -13,7 +13,7 @@
 <body class="min-h-screen bg-(--color-surface-app) text-(--color-ink)">
     <main class="mx-auto max-w-md space-y-4 px-4 py-6">
         <section data-boxed data-review-page class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
-            <h1 class="text-base font-semibold">{{ $shop }}</h1>
+            <h1 data-page-title class="text-base font-semibold">{{ $shop }}</h1>
             @if ($visit)
                 <p class="text-(--color-ink-muted)">{{ __('beauty::retention.visit_on', ['date' => \Illuminate\Support\Carbon::parse($visit)->format('d/m/Y')]) }}</p>
             @endif

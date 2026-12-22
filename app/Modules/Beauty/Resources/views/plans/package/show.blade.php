@@ -42,7 +42,7 @@
 
     <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         @if (bccomp((string) $saving, '0', 1) < 0)
-            <p class="mb-3 text-sm font-semibold text-(--color-danger)" role="alert" data-plan-over-priced>⚠ {{ __('beauty::plan.line.over_priced') }}</p>
+            <p class="mb-3 text-sm font-semibold text-(--color-danger)" role="alert" data-plan-over-priced><x-ui.icon name="alert-triangle" :size="14" class="inline-block align-text-bottom" /> {{ __('beauty::plan.line.over_priced') }}</p>
         @endif
         <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-4" data-plan-facts>
             <div><dt class="text-(--color-ink-muted)">{{ __('beauty::plan.line.total_value') }}</dt><dd class="num">{{ Money::format($total) }}</dd></div>
@@ -60,7 +60,7 @@
             <p class="mt-3 whitespace-pre-line text-sm">{{ $plan->description }}</p>
         @endif
         @if ($plan->image_path)
-            <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($plan->image_path) }}" alt="{{ $plan->name_en }}" class="mt-3 h-32 rounded-(--radius-field) object-cover">
+            <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($plan->image_path) }}" alt="{{ $plan->name_en }}" class="mt-3 max-h-32 rounded-(--radius-field) object-cover">
         @endif
     </section>
 

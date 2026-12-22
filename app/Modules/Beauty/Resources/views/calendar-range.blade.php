@@ -51,7 +51,7 @@
             @endfor
             @foreach ($days as $d)
                 <a href="{{ route('beauty.calendar', ['date' => $d->toDateString()]) }}" data-calendar-day="{{ $d->toDateString() }}"
-                   class="flex min-h-16 flex-col rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-1.5 {{ $d->isToday() ? 'ring-2 ring-(--color-accent)' : '' }}">
+                   class="flex min-h-16 flex-col rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-1.5 {{ $d->isToday() ? 'ring-2 ring-(--color-brand-600)' : '' }}">
                     <span class="font-semibold">{{ $d->format('j') }}</span>
                     @if ($totals[$d->toDateString()] > 0)
                         <span class="mt-auto text-xs">{{ __('beauty::calendar.n_bookings', ['n' => $totals[$d->toDateString()]]) }}</span>

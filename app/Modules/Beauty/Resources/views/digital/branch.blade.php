@@ -7,7 +7,7 @@
     <form method="GET" action="{{ route('beauty.public.book.times', [$brand->booking_slug, $branch->public_id]) }}" class="space-y-4">
     <x-ui.errors />
     <section data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h1 class="text-lg font-semibold">{{ $branch->name() }}</h1>
+        <h1 data-page-title class="text-lg font-semibold">{{ $branch->name() }}</h1>
         @if ($services->isEmpty())
             <h2 class="text-sm font-semibold">{{ __('beauty::booking.services') }}</h2>
             <p class="text-sm text-(--color-ink-muted)">{{ __('beauty::booking.no_service') }}</p>

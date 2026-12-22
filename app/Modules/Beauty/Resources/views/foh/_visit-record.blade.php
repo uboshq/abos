@@ -15,7 +15,7 @@
         <div class="flex flex-wrap gap-2" data-visit-photos>
             @foreach ($r['photos'] as $p)
                 <a href="{{ route('beauty.visit.photo.show', $p['id']) }}" target="_blank" class="text-xs">
-                    <img src="{{ route('beauty.visit.photo.show', $p['id']) }}" alt="{{ __('beauty::foh.visit.side_is.'.$p['side']) }}" loading="lazy" class="h-16 w-16 rounded-(--radius-field) border border-(--color-border) object-cover">
+                    <img src="{{ route('beauty.visit.photo.show', $p['id']) }}" alt="{{ __('beauty::foh.visit.side_is.'.$p['side']) }}" loading="lazy" class="size-16 rounded-(--radius-field) border border-(--color-border) object-cover">
                     <span class="block text-center text-(--color-ink-muted)">{{ __('beauty::foh.visit.side_is.'.$p['side']) }}</span>
                 </a>
             @endforeach

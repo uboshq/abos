@@ -28,7 +28,7 @@
             <p>{{ $next['row']['service'] }}</p>
             @if ($next['allergy'])
                 <p class="mt-2 rounded-(--radius-field) border border-(--color-danger) p-2 font-semibold text-(--color-danger)" data-my-allergy role="alert">
-                    ⚠ {{ __('beauty::foh.my_day.allergy') }}@if ($next['allergy_text']): <span data-my-allergy-text>{{ $next['allergy_text'] }}</span>@else — {{ __('beauty::foh.my_day.allergy_locked') }}@endif
+                    <x-ui.icon name="alert-triangle" :size="14" class="inline-block align-text-bottom" /> {{ __('beauty::foh.my_day.allergy') }}@if ($next['allergy_text']): <span data-my-allergy-text>{{ $next['allergy_text'] }}</span>@else — {{ __('beauty::foh.my_day.allergy_locked') }}@endif
                 </p>
             @endif
             @if ($next['notes'] !== [])
