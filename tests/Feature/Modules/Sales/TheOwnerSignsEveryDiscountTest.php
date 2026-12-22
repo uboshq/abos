@@ -161,17 +161,21 @@ final class TheOwnerSignsEveryDiscountTest extends TestCase
     {
         $flow = $this->flowOf($this->company);
 
-        foreach (['off' => fn () => $flow->forceFill(['is_active' => false])->save(),
-            'gone' => function () use ($flow) {
-                ApprovalFlowStep::query()->where('approval_flow_id', $flow->id)->delete();
-                $flow->delete();
-            }] as $how => $remove) {
-            $remove();
-            $bill = $this->draft(['discount' => '1']);
+        // ⭐ ছক বন্ধ — বন্ধ মানে বন্ধ (মালিক, ২২ ডিসেম্বর ২০২৬): ছাড় সই ছাড়াই যায়; ⓘ আগের "বন্ধেও আটকায়" নিয়ম বদলাল
+        $flow->forceFill(['is_active' => false])->save();
+        \App\Core\Engines\Approval\ApprovalEngine::flowsChanged();
+        $bill = $this->draft(['discount' => '1']);
+        app(SalesInvoiceService::class)->confirm($bill->fresh());
+        $this->assertNotSame(DocumentStatus::DRAFT, $bill->fresh()->status, '⛔ ছক বন্ধ, তবু ছাড় সইয়ের অপেক্ষায়');
 
-            $this->assertSame('discount', $this->held(fn () => app(SalesInvoiceService::class)->confirm($bill->fresh())), "⛔ ছক {$how}: ছাড় সই ছাড়াই গেছে।");
-            $this->assertSame(DocumentStatus::DRAFT, $bill->fresh()->status);
-        }
+        // ⛔ ছকটাই নেই (কেউ মুছে দিয়েছে) — বন্ধ করা নয়, তাই fail-closed আগের মতো (সমন্বয়ক, ২ অক্টোবর ২০২৬)
+        ApprovalFlowStep::query()->where('approval_flow_id', $flow->id)->delete();
+        $flow->delete();
+        \App\Core\Engines\Approval\ApprovalEngine::flowsChanged();
+        $bill = $this->draft(['discount' => '1']);
+
+        $this->assertSame('discount', $this->held(fn () => app(SalesInvoiceService::class)->confirm($bill->fresh())), '⛔ ছক মুছে ফেলায় ছাড় সই ছাড়াই গেছে।');
+        $this->assertSame(DocumentStatus::DRAFT, $bill->fresh()->status);
     }
 
     /** ⛔ এক টাকার মাথার ছাড়ও। */
