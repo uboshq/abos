@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Production\Models;
 
 use App\Modules\Inventory\Models\Product;
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -14,6 +16,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class ProductionOrderMove extends Model
 {
+    use HasPublicId;
+    use IsAudited;
+
     public const ISSUE = 'issue';
 
     public const RETURN = 'return';

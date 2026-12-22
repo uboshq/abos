@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace App\Modules\Production\Models;
 
 use App\Modules\Inventory\Models\Product;
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * BOM-এর একটা সারি — কাঁচামাল (input) বা সাথে বেরোনো উপজাত (by_product)।
- * ⓘ অডিট মাথার কাগজে ([[Bom]]) — সারি মাথার সাথে বদলায়, আলাদা ইতিহাস লাগে না।
  */
 class BomLine extends Model
 {
+    use HasPublicId;
+    use IsAudited;
+
     public const INPUT = 'input';
 
     public const BY_PRODUCT = 'by_product';

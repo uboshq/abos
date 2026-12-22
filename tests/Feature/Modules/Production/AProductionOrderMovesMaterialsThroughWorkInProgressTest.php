@@ -48,7 +48,12 @@ final class AProductionOrderMovesMaterialsThroughWorkInProgressTest extends Test
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
 
         $this->warehouse = Warehouse::query()->where('is_default', true)->firstOrFail();
-        [$this->flour, $this->sugar, $this->biscuit] = Product::query()->where('track_batch', false)->take(3)->get()->all();
+        // ⓘ নিজের তিনটা নতুন পণ্য — ডেমোর পণ্যে আগের খরচের স্তর থাকে, তাতে FIFO-র দর অঙ্কে মিলত না
+        $unit = (int) \App\Modules\MasterData\Models\Unit::query()->where('code', 'PCS')->value('id');
+        [$this->flour, $this->sugar, $this->biscuit] = array_map(
+            fn (string $code): Product => Product::query()->create(['code' => $code, 'name_en' => $code, 'name_bn' => $code, 'unit_id' => $unit, 'is_active' => true, 'track_batch' => false]),
+            ['PRD-T-FLOUR', 'PRD-T-SUGAR', 'PRD-T-BISCUIT'],
+        );
 
         // ময়দা ১০০ কেজি ৫০ টাকায়, চিনি ৫০ কেজি ১০০ টাকায়
         foreach ([[$this->flour, '100', '50'], [$this->sugar, '50', '100']] as [$product, $qty, $rate]) {

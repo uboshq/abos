@@ -71,10 +71,13 @@ final class ProductionOrders
 
     public function release(ProductionOrder $order): ProductionOrder
     {
-        $this->assertStatus($order, [ProductionOrder::PLANNED]);
-        $order->forceFill(['status' => ProductionOrder::RELEASED])->save();
+        return DB::transaction(function () use ($order): ProductionOrder {
+            $order = $this->locked($order);
+            $this->assertStatus($order, [ProductionOrder::PLANNED]);
+            $order->forceFill(['status' => ProductionOrder::RELEASED])->save();
 
-        return $order;
+            return $order;
+        });
     }
 
     /**
@@ -227,10 +230,13 @@ final class ProductionOrders
     public function cancel(ProductionOrder $order): ProductionOrder
     {
         // ⛔ কাঁচামাল বেরিয়ে গেলে বাতিল নয় — আগে ফেরত, নয়তো বন্ধ (খাতায় একটা আধখানা আদেশ ঝুলে থাকত)
-        $this->assertStatus($order, [ProductionOrder::PLANNED, ProductionOrder::RELEASED]);
-        $order->forceFill(['status' => ProductionOrder::CANCELLED])->save();
+        return DB::transaction(function () use ($order): ProductionOrder {
+            $order = $this->locked($order);
+            $this->assertStatus($order, [ProductionOrder::PLANNED, ProductionOrder::RELEASED]);
+            $order->forceFill(['status' => ProductionOrder::CANCELLED])->save();
 
-        return $order;
+            return $order;
+        });
     }
 
     /** @param list<string> $allowed */

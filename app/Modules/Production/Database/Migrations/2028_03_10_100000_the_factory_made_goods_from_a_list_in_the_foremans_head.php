@@ -42,6 +42,7 @@ return new class extends Migration
         if (! Schema::hasTable('prd_bom_lines')) {
             Schema::create('prd_bom_lines', function (Blueprint $table): void {
                 $table->id();
+                $table->publicId();
                 $table->foreignId('bom_id')->constrained('prd_boms', 'id', 'prdbl_bom_fk')->cascadeOnDelete();
                 $table->foreignId('product_id')->constrained('inv_products', 'id', 'prdbl_prod_fk')->restrictOnDelete();
                 // input = কাঁচামাল/আধা-তৈরি মাল; by_product = সাথে বেরোনো উপজাত (খরচের ভাগ নেয় না, নিজের দরে ঢোকে)
@@ -85,6 +86,7 @@ return new class extends Migration
         if (! Schema::hasTable('prd_order_moves')) {
             Schema::create('prd_order_moves', function (Blueprint $table): void {
                 $table->id();
+                $table->publicId();
                 $table->foreignId('order_id')->constrained('prd_orders', 'id', 'prdmv_ord_fk')->cascadeOnDelete();
                 $table->foreignId('product_id')->constrained('inv_products', 'id', 'prdmv_prod_fk')->restrictOnDelete();
                 // issue = কাঁচামাল দেওয়া · return = ফেরত কাঁচামাল · output = তৈরি মাল গ্রহণ · by_product · scrap

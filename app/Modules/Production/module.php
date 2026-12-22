@@ -22,12 +22,8 @@ return [
 
     'depends_on' => ['master_data', 'accounts', 'inventory'],
 
-    'permissions' => [
-        'production.view',
-        'production.bom.manage',
-        'production.order.manage',
-        'production.order.close',
-    ],
+    // ⓘ চাবিগুলো পর্দার সাথে আসবে (ধাপ ২) — যে চাবি কোথাও যাচাই হয় না সেটা ঘোষণা করা নয় ([[EveryRightWeHandOutStopsSomethingTest]])
+    'permissions' => [],
 
     'menu' => [],
 
