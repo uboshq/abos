@@ -596,6 +596,17 @@ final class MenuBuilder
                     $rows = array_map(fn (array $row): array => ['section' => $entry['code']] + $row, $rows);
                 }
 
+                /*
+                 * ⓘ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): প্রতিটা মডিউলের এক "রিপোর্ট" সারি রিপোর্ট সেন্টারে যায়। এক করা টাইলে
+                 *   সেন্টার একটাই — আশ্রয়দাতার (বা আগের অতিথির) সারি থাকলে অতিথিরটা দ্বিতীয়বার বসে না; কেউ না থাকলে প্রথমটা থাকে।
+                 */
+                $rows = array_values(array_filter($rows, fn (array $row): bool => ($row['route'] ?? null) !== 'reports.center'
+                    || ! $this->hasReportCenterRow($menu[$host]['groups'])));
+
+                if ($rows === []) {
+                    continue;
+                }
+
                 $menu[$host]['groups'][$entry['code'].':'.$group] = $rows;
                 // ⓘ ড্রপডাউনের দলের নাম (Dynamic, উপরের মেনু) — "অর্থ · লেনদেন"; আশ্রয়দাতার নিজের দলগুলো আগের মতোই
                 $menu[$host]['group_titles'][$entry['code'].':'.$group] = $entry['label'].' · '.__('core.menu.'.$group);
@@ -1066,5 +1077,23 @@ final class MenuBuilder
     {
         // ⓘ নিয়মটা এখন এক জায়গায় — হোমের ঘরগুলোও একই উত্তর নেয় (ec, Core লাইন-নিরীক্ষা, ১৫ অক্টোবর ২০২৬)
         return $this->switches->moduleIsOn($this->settings, $module, $switchedOff);
+    }
+
+    /**
+     * ⓘ টাইলের কোনো দলে রিপোর্ট সেন্টারের সারি আছে কি না — এক করা টাইলে "রিপোর্ট" একবারই ([[settleGuestsIntoTheirHosts()]])
+     *
+     * @param  array<string, list<array<string, mixed>>>  $groups
+     */
+    private function hasReportCenterRow(array $groups): bool
+    {
+        foreach ($groups as $rows) {
+            foreach ($rows as $row) {
+                if (($row['route'] ?? null) === 'reports.center') {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }
