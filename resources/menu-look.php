@@ -984,6 +984,8 @@ return [
             'production::menu.orders' => ['orders', 'factory'],
             'production::menu.floor' => ['orders', 'wrench'],
             'production::menu.mrp' => ['orders', 'calculator'],
+            'production::menu.capacity' => ['orders', 'calendar-days'],
+            'production::menu.schedule' => ['orders', 'calendar-range'],
             'production::menu.qc' => ['orders', 'shield-check'],
             'production::menu.job_work' => ['orders', 'send'],
             'production::menu.boms' => ['master', 'list-tree'],
@@ -995,6 +997,9 @@ return [
             'production::report.lead_time' => ['reports', 'calendar-clock'],
             'production::report.goods_out' => ['reports', 'truck'],
             'production::report.lot_genealogy' => ['reports', 'git-branch'],
+            'production::menu.cost_whatif' => ['reports', 'arrow-left-right'],
+            'production::report.wip_month_end' => ['reports', 'piggy-bank'],
+            'production::report.work_center_log' => ['reports', 'history'],
         ],
         'restaurant' => [
             'restaurant::dashboard.title' => ['direct', 'layout-dashboard'],
