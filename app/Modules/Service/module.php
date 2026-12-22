@@ -145,6 +145,11 @@ return [
     'dashboard' => ServiceDashboard::class,
 
     // ⓘ চাবি আসে পর্দার সাথে — বাকি পর্দার চাবি তাদের ধাপে (S3–S5)
+    // ⓘ অডিটের বাইরে — কারণ হুবহু EveryChangeableRowRemembersWhoChangedItTest-এর EXEMPT থেকে (দুই পাহারা একই তালিকা পড়ে)
+    'audit_exempt' => [
+        \App\Modules\Service\Models\JobEvent::class => 'জব কার্ডের ধাপ বদলের খাতা — শুধু যোগের, সারিতেই কে, কখন, কোন ধাপ থেকে কোন ধাপে; কার্ডটা নিজেও অডিটে',
+    ],
+
     'permissions' => [
         'service.view',
         'service.job.view',

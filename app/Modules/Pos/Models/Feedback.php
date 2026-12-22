@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Pos\Models;
 
 use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\ListedInViewedBranch;
 use App\Models\User;
@@ -19,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Feedback extends Model
 {
     use \App\Core\Concerns\ScopedToUserDealers;
-    use \App\Core\Concerns\IsAudited;
+    use IsAudited;
     use BelongsToCompany;
     use HasPublicId;
     use ListedInViewedBranch;

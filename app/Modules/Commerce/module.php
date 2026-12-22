@@ -217,6 +217,15 @@ return [
         ],
     ],
 
+    // ⓘ অডিটের বাইরে — কারণ হুবহু EveryChangeableRowRemembersWhoChangedItTest-এর EXEMPT থেকে (দুই পাহারা একই তালিকা পড়ে)
+    'audit_exempt' => [
+        \App\Modules\Commerce\Models\Cart::class => 'ক্রেতার ফেলে যাওয়া কার্টের ছবি — প্রতি চেকআউটে নতুন করে লেখা; টাকা বা মাল নড়ে না, অর্ডার হলে অর্ডারটাই অডিটে',
+        \App\Modules\Commerce\Models\WishlistShare::class => 'ক্রেতার পছন্দের তালিকা শেয়ারের লিংক — টোকেনটাই গোপন, অডিটে গেলে ফাঁস হত; লেখেন কেবল ক্রেতা নিজে',
+        \App\Modules\Commerce\Models\BuyerCode::class => 'লগইনের এককালীন কোডের সারি — কেবল HMAC, ১০ মিনিট; সারিতেই কখন, কতবার চেষ্টা, কোন IP; অডিটে গেলে কোডের ছাপ ছড়াত',
+        \App\Modules\Commerce\Models\FlowRun::class => 'নিয়ম চলার খাতা (কোন অর্ডারে কোন নিয়ম কখন) — কেবল যোগ হয়; নিয়ম নিজে অডিটে',
+        \App\Modules\Commerce\Models\ShipmentEvent::class => 'কুরিয়ারের খবরের খাতা — কেবল যোগ হয়, বদলায় না; চালানের অবস্থা চালানের অডিটে',
+    ],
+
     'permissions' => [
         'commerce.view',
         // ⓘ দোকান খোলা/বন্ধ, ঠিকানা, গুদাম, দামের তালিকা
