@@ -120,7 +120,7 @@ final class CounterDeskController extends Controller implements HasMiddleware
         return response()->json([
             'since' => $shift->opened_at?->format('d-m-Y H:i'),
             'bills' => (int) $figures['bills'],
-            'number' => (int) CounterShift::query()->whereKey($shift->id)->value('x_count'),
+            'number' => (int) CounterShift::acrossBranches()->whereKey($shift->id)->value('x_count'),
             'pickup_due' => (bool) $figures['pickup_due'],
             'full' => $full,
             ...($full ? [

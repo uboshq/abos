@@ -398,7 +398,7 @@ final class HeldWages
             $fresh->forceFill(['status' => BankUnpaidLine::RELEASED, 'decided_by' => $signer->id, 'decided_at' => now()])->save();
             $approval?->markUsed();
 
-            Employee::query()->find($fresh->employee_id)?->auditAction('bank_unpaid_released', __('hr::payroll.bank_unpaid_released_audit', [
+            Employee::acrossBranches()->find($fresh->employee_id)?->auditAction('bank_unpaid_released', __('hr::payroll.bank_unpaid_released_audit', [
                 'no' => (string) PayrollRun::acrossBranches()->whereKey($fresh->payroll_run_id)->value('document_no'),
                 'by' => (string) $signer->name,
                 'reason' => (string) $fresh->reason,
@@ -448,7 +448,7 @@ final class HeldWages
                 'note' => filled($note) ? mb_substr(trim((string) $note), 0, 500) : null,
             ])->save();
 
-            Employee::query()->find($fresh->employee_id)?->auditAction($audit, __('hr::payroll.bank_unpaid_closed_audit', [
+            Employee::acrossBranches()->find($fresh->employee_id)?->auditAction($audit, __('hr::payroll.bank_unpaid_closed_audit', [
                 'no' => (string) PayrollRun::acrossBranches()->whereKey($fresh->payroll_run_id)->value('document_no'),
             ]));
         });

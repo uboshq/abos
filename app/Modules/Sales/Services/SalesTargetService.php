@@ -79,7 +79,8 @@ final class SalesTargetService
 
                 if ($amount === '' || bccomp($amount, '0', 4) <= 0) {
                     // খালি বা শূন্য মানে টার্গেট তুলে নেওয়া
-                    SalesTarget::query()
+                    // ⓘ টার্গেট কোম্পানি-মানুষ-মাসে একটাই (ইউনিক) — অন্য শাখায় বসানোটাও এটাই; দেয়ালে খুঁজলে মুছত না আর নতুন বসাতে ৫০০
+                    SalesTarget::acrossBranches()
                         ->where('user_id', (int) $userId)
                         ->whereDate('month', $first)
                         ->delete();
@@ -87,7 +88,7 @@ final class SalesTargetService
                     continue;
                 }
 
-                SalesTarget::query()->updateOrCreate(
+                SalesTarget::acrossBranches()->updateOrCreate(
                     [
                         'company_id' => CompanyContext::id(),
                         'user_id' => (int) $userId,

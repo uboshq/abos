@@ -28,7 +28,7 @@ final class SalaryChangeSummary implements SummarisesAnApproval
     public function summary(Approval $approval): ?string
     {
         $proposal = $this->salaries->proposalOf($approval);
-        $employee = Employee::query()->find($approval->approvable_id);
+        $employee = Employee::acrossBranches()->find($approval->approvable_id);
 
         if ($proposal === null || $employee === null) {
             return null;

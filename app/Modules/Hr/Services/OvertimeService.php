@@ -336,7 +336,7 @@ final class OvertimeService
     /** @return list<int> */
     private function employeesOf(User $user): array
     {
-        return $this->employeesOf[(int) $user->id] ??= Employee::query()
+        return $this->employeesOf[(int) $user->id] ??= Employee::acrossBranches() // ⓘ "আমি কে" — দেখার শাখা যা-ই হোক
             ->where('user_id', $user->id)
             ->active()
             ->pluck('id')

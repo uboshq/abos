@@ -414,7 +414,8 @@ final class CounterRefunds
         $row = $lock ? Customer::query()->whereKey($customer->id)->lockForUpdate()->firstOrFail() : $customer;
         $have = bcsub('0', $row->outstanding(), 4);
         // ⓘ অপেক্ষায় থাকা অন্য জমা-ফেরতও এই জমা থেকেই যাবে
-        $waiting = (string) CounterRefund::query()->where('customer_id', $customer->id)->where('kind', CounterRefund::ADVANCE)
+        // ⓘ গ্রাহকের জমা সব শাখার — অন্য শাখায় অপেক্ষার ফেরত না গুনলে একই জমা দুবার ফেরত যেত
+        $waiting = (string) CounterRefund::acrossBranches()->where('customer_id', $customer->id)->where('kind', CounterRefund::ADVANCE)
             ->where('status', CounterRefund::WAITING)->sum('amount');
         $free = bcsub($have, $waiting ?: '0', 4);
 
@@ -533,7 +534,8 @@ final class CounterRefunds
     private function usedWays(int $invoiceId): array
     {
         $used = [];
-        foreach (CounterRefund::query()->where('sales_invoice_id', $invoiceId)->whereIn('status', [CounterRefund::PAID, CounterRefund::WAITING])->get(['parts']) as $row) {
+        // ⓘ বিলটা হাতে; অন্য শাখার কাউন্টারে দেওয়া ফেরতও এই বিলেরই
+        foreach (CounterRefund::acrossBranches()->where('sales_invoice_id', $invoiceId)->whereIn('status', [CounterRefund::PAID, CounterRefund::WAITING])->get(['parts']) as $row) {
             foreach ((array) $row->parts as $p) {
                 $key = (int) ($p['method_id'] ?? 0);
                 $used[$key] = bcadd($used[$key] ?? '0', (string) ($p['amount'] ?? '0'), 4);

@@ -107,7 +107,8 @@ final class PayrollService
          * করলে শাখাহীন কর্মীদের বেতন দুইবার হত।
          */
         // ⛔ রান আর প্রদেয় বেতন কোম্পানির — কর্মী-খাতা এক হলেও কেবল রানের কোম্পানির কর্মী (২৫ নভেম্বর ২০২৬)
-        $employees = Employee::query()
+        // ⓘ কোম্পানি-জুড়ে — শাখার দেয়াল নয় (হেডারে এক শাখা বাছা থাকলে মালিকের রানেও কেবল সেই শাখার কর্মী আসত; পর্যালোচনা, ২২ ডিসেম্বর ২০২৬)
+        $employees = Employee::acrossBranches()
             ->where('company_id', CompanyContext::id())
             ->onPayrollFor($monthEnd)
             ->orderBy('code')
@@ -195,7 +196,7 @@ final class PayrollService
 
             // build()-এর হুবহু একই পরিধি — নাহলে "আবার বানান" চাপলে
             // তালিকা বদলে যেত, আর কেউ নীরবে বাদ পড়ত
-            $employees = Employee::query()
+            $employees = Employee::acrossBranches()
                 ->where('company_id', $run->company_id)
                 ->onPayrollFor($monthEnd)
                 ->orderBy('code')
@@ -1411,7 +1412,7 @@ final class PayrollService
      */
     private function bonusEligible(Carbon $on): \Illuminate\Support\Collection
     {
-        return Employee::query()
+        return Employee::acrossBranches()
             ->where('company_id', CompanyContext::id())
             ->whereNotNull('joining_date')
             ->whereDate('joining_date', '<=', $on->copy()->subYearNoOverflow()->toDateString())

@@ -136,7 +136,8 @@ class LeaveController extends Controller implements HasMiddleware
             'leave_type_id.exists' => __('hr::validation.leave_type_closed'),
         ]);
 
-        $employee = Employee::query()->findOrFail($data['employee_id']);
+        // ⓘ নাগাল পরের লাইনে; তালিকাটা নাগাল ধরে (দেখার শাখা নয়), তাই দেয়ালে খুঁজলে তালিকার নামেই ৪০৪
+        $employee = Employee::acrossBranches()->findOrFail($data['employee_id']);
         abort_unless($this->reach()->reaches($request->user(), $employee), 403);
 
         $this->leave->apply(

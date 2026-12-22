@@ -86,7 +86,7 @@ final class CounterDesk
         if (CounterShift::query()->open()->where('cash_till_id', $till->id)->exists()) {
             throw ValidationException::withMessages(['cash_till_id' => __('sales::validation.till_already_open', ['till' => $till->name()])]);
         }
-        if (CounterShift::query()->open()->where('user_id', $me)->exists()) {
+        if (CounterShift::acrossBranches()->open()->where('user_id', $me)->exists()) { // ⓘ সব শাখায় একটাই ([[ShiftService::open()]])
             throw ValidationException::withMessages(['user_id' => __('sales::validation.you_already_have_a_shift')]);
         }
 
@@ -190,7 +190,7 @@ final class CounterDesk
             throw ValidationException::withMessages(['shift' => __('sales::shift.x_only_open')]);
         }
 
-        CounterShift::query()->whereKey($shift->id)->increment('x_count');
+        CounterShift::acrossBranches()->whereKey($shift->id)->increment('x_count');
         $shift->auditAction('shift_x');
 
         $figures = $this->shifts->figures($shift->fresh() ?? $shift);
@@ -213,7 +213,7 @@ final class CounterDesk
     /** ⛔ Z-এর পরে, বা বন্ধ শিফটে, আর কিছু লেখা নয় — বিক্রির পর্দাও এখান দিয়েই জিজ্ঞেস করে (ধাপ ৩) */
     public function assertWritable(CounterShift $shift): void
     {
-        $fresh = CounterShift::query()->whereKey($shift->id)->first() ?? $shift;
+        $fresh = CounterShift::acrossBranches()->whereKey($shift->id)->first() ?? $shift;
 
         if ($fresh->z_at !== null || ! $fresh->isOpen()) {
             throw ValidationException::withMessages(['shift' => __('sales::shift.shift_z_done', [

@@ -242,7 +242,7 @@ final class AttendanceSync implements SyncsToDevices
     /** নিজের কর্মী-রেকর্ড — চলতি কোম্পানির scope-এ, `user_id` ধরে। */
     private function ownEmployee(User $user): ?Employee
     {
-        return Employee::query()->where('user_id', $user->id)->first();
+        return Employee::acrossBranches()->where('user_id', $user->id)->first();
     }
 
     /**

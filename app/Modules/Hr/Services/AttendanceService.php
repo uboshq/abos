@@ -114,7 +114,8 @@ final class AttendanceService
             $marked = 0;
             $conflicts = [];
 
-            $employees = Employee::query()->whereKey(array_keys($rows))->get()->keyBy('id');
+            // ⓘ নাগাল দরজায় দেখা ([[AttendanceController]]); দেয়ালে পড়লে বসানো হাজিরা চুপচাপ বাদ যেত
+            $employees = Employee::acrossBranches()->whereKey(array_keys($rows))->get()->keyBy('id');
 
             // ⓘ কর্মীর তালা সবসময় id-র ক্রমে — দুইটা পাতা উল্টো ক্রমে পাঠালেও একে অন্যকে আটকে না রাখে (ec, Hr লাইন-নিরীক্ষা, ১৪ অক্টোবর ২০২৬)
             ksort($rows);

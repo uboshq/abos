@@ -208,7 +208,8 @@ final class EmployeeService
             ]);
         }
 
-        $taken = Employee::query()
+        // ⓘ কোড কোম্পানিতে একটাই — অন্য শাখার কর্মীর কোডও "নেওয়া"
+        $taken = Employee::acrossBranches()
             ->where('code', $code)
             ->when($exceptId, fn ($q, $id) => $q->whereKeyNot($id))
             ->withTrashed()

@@ -307,7 +307,7 @@ final class PaymentChanges
             'note' => filled($note) ? mb_substr(trim((string) $note), 0, 500) : null,
         ]);
 
-        $employee = Employee::query()->find($change->employee_id);
+        $employee = Employee::acrossBranches()->find($change->employee_id);
 
         // ⓘ "না" হোক বা লেখক ফিরিয়ে নিন — কর্মী জানেন বদলটা বসেনি (cb-র আগের আচরণ)
         if ($employee !== null) {

@@ -21,7 +21,8 @@ final class SalesTargetQuotas implements SalesQuotas
         $ids = $branchIds === null ? null : array_values(array_map('intval', $branchIds));
 
         $quota = [];
-        SalesTarget::query()->forMonth($first)
+        // ⓘ শাখায় নামে কেবল $ids দিয়ে, দেয়ালে নয়
+        SalesTarget::acrossBranches()->forMonth($first)
             ->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids))
             ->get(['user_id', 'amount'])
             ->each(function (SalesTarget $t) use (&$quota): void {
