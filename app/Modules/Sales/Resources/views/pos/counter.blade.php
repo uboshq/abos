@@ -27,7 +27,7 @@
          x-data="pos(@js($products), @js($walkinId), @js($resumed), @js($discountOn), @js($tenderMethods), @js($roundingOn), {
              urls: { giftCard: @js(route('sales.pos.gift_card')), pointsOtp: @js(route('sales.pos.points_otp', [], false)), pointsVerify: @js(route('sales.pos.points_verify', [], false)), tradeLookup: @js(route('sales.pos.trade_lookup', [], false)), oos: @js(route('sales.pos.out_of_stock', [], false)), bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), pieces: @js(route('sales.pos.pieces')), elsewhere: @js(route('sales.pos.elsewhere')), split: @js(route('sales.pos.split', [], false)), batches: @js(route('sales.pos.batches', [], false)), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])),
                      lastPrint: @js($lastBill ? route('sales.print.invoice', ['invoice' => $lastBill->id, 'paper' => $receiptPaper]) : ''),
-                     lastShow: @js($lastBill ? route('sales.invoice.show', $lastBill) : ''),
+                     lastShow: @js($lastBill ? route('sales.invoice.show', $lastBill) : ''), lastNo: @js((string) ($lastBill?->document_no ?? '')),
                      x: @js(route('sales.pos.x', ['shift' => $shift->id])), offers: @js(route('sales.pos.offers')), coupon: @js(route('sales.pos.coupon')), drawer: @js(route('sales.pos.drawer', ['shift' => $shift->id])), csrf: @js(csrf_token()),
                      serials: @js(\Illuminate\Support\Facades\Route::has('inventory.serial.index') ? route('inventory.serial.index') : ''),
                      cardStart: @js(route('sales.pos.card_charge.start')), cardShow: @js(route('sales.pos.card_charge.show', ['charge' => '__C__'])),
@@ -464,7 +464,7 @@
                     </div>
                 @endif
                 @if (session('saved') || session('status'))
-                    <div role="status" class="pos-saved">
+                    <div role="status" class="pos-saved" data-pos-flash>
                         {{ session('saved') ?? session('status') }}
                         <x-ui.print-ready :url="session('print_url')" class="ms-1" />
                         @if (session('gift_slip_url'))
@@ -474,12 +474,18 @@
                     </div>
                 @endif
                 @if ($errors->any())
-                    <div role="alert" class="pos-alert">
+                    <div role="alert" class="pos-alert" data-pos-flash>
                         <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
                         {{-- ⭐ সার্ভার বিল ফেরালে কার্ট ফেরে ([[pos.js]] saveCartBack) — ক্যাশিয়ার জানেন বিলটা জমা হয়নি, আবার টাইপ নয় --}}
                         <p class="pos-backnote" x-show="cartBackNote" x-cloak data-pos-cart-back>{{ __('sales::counter.cart_back') }}</p>
                     </div>
                 @endif
+                {{-- ⭐ দ্রুত পথের "বিল হলো" — পাতা আবার আসে না, তাই উপরের সার্ভারের লেখার জায়গায় এটা ([[pos.js]] afterFastSale) --}}
+                <div role="status" class="pos-saved" x-show="saleText !== ''" x-cloak data-pos-fast-saved>
+                    <span x-text="saleText"></span>
+                    <button type="button" class="ms-1 inline-flex items-center gap-1 font-semibold underline underline-offset-2" @click="printLast()">{{ __('core.print.open_print') }}</button>
+                    <a x-show="saleGift !== ''" x-cloak :href="saleGift" target="_blank" rel="noopener" class="ms-2 underline" data-pos-gift-slip>{{ __('pos::gift.slip_btn') }}</a>
+                </div>
 
                 {{-- ⓘ খালি বিলে ভেতরে ধরার মতো কিছু থাকে না — তাই নিজেই Tab-এ আসে, যাতে কিবোর্ডেও স্ক্রল করা যায় (axe scrollable-region-focusable, POS gate ১১ ডিসেম্বর ২০২৬, 1024) --}}
                 <div class="pos-scroll" tabindex="0" role="region" aria-labelledby="pos-bill-h">
@@ -791,10 +797,8 @@
             <button type="button" class="pos-kb" @click="toggleHeld()">
                 <span>{{ __('sales::counter.k_held') }}@if ($parked->isNotEmpty())<span class="pos-badge tabular-nums">{{ $parked->count() }}</span>@endif</span><kbd>F6</kbd>
             </button>
-            <button type="button" class="pos-kb" @click="printLast()" @disabled(! $lastBill)
-                    @if ($lastBill) title="{{ $lastBill->document_no }}" @endif>{{ __('sales::counter.k_print') }}<kbd>F10</kbd></button>
-            <button type="button" class="pos-kb" @click="openLast()" @disabled(! $lastBill)
-                    @if ($lastBill) title="{{ $lastBill->document_no }}" @endif>{{ __('sales::counter.k_last') }}<kbd>F12</kbd></button>
+            <button type="button" class="pos-kb" @click="printLast()" :disabled="lastBillNo === ''" :title="lastBillNo">{{ __('sales::counter.k_print') }}<kbd>F10</kbd></button>
+            <button type="button" class="pos-kb" @click="openLast()" :disabled="lastBillNo === ''" :title="lastBillNo">{{ __('sales::counter.k_last') }}<kbd>F12</kbd></button>
             <button type="button" class="pos-kb is-pk" @click="openPieces()" :disabled="! hasTracked">{{ __('sales::counter.k_pieces') }}<kbd>Alt+I</kbd></button>
             @if ($pieceBook)
                 <button type="button" class="pos-kb is-pk" @click="openPieceBook(@js($pieceBook), 'serial')" title="{{ __('sales::counter.k_history_hint') }}">{{ __('sales::counter.k_history') }}<kbd>Alt+H</kbd></button>
@@ -821,7 +825,7 @@
                 <div class="contents">
                 <button type="button" class="pos-kb" @click="focusCustomer()">{{ __('sales::counter.k_customer') }}<kbd>F3</kbd></button>
                 <button type="button" class="pos-kb" @click="$press($refs.hold)" :disabled="lines.length === 0">{{ __('sales::counter.k_hold') }}<kbd>F5</kbd></button>
-                <button type="button" class="pos-kb" @click="printLast()" @disabled(! $lastBill)>{{ __('sales::counter.k_print') }}<kbd>F10</kbd></button>
+                <button type="button" class="pos-kb" @click="printLast()" :disabled="lastBillNo === ''">{{ __('sales::counter.k_print') }}<kbd>F10</kbd></button>
                 <button type="button" class="pos-kb is-pk" @click="originKey()">{{ __('sales::counter.k_origin') }}<kbd>Alt+O</kbd></button>
                 <button type="button" class="pos-kb is-pk" @click="openPieces()" :disabled="! hasTracked">{{ __('sales::counter.k_pieces') }}<kbd>Alt+I</kbd></button>
                 <button type="button" class="pos-kb is-pk" @click="focusTradeCheck('checks')">{{ __('sales::counter.k_condition') }}<kbd>Alt+C</kbd></button>
@@ -834,7 +838,7 @@
                 <template x-if="mode === 'buy'">
                 <div class="contents">
                 <button type="button" class="pos-kb" @click="focusCustomer()">{{ __('sales::counter.k_seller') }}<kbd>F3</kbd></button>
-                <button type="button" class="pos-kb" @click="printLast()" @disabled(! $lastBill)>{{ __('sales::counter.k_print') }}<kbd>F10</kbd></button>
+                <button type="button" class="pos-kb" @click="printLast()" :disabled="lastBillNo === ''">{{ __('sales::counter.k_print') }}<kbd>F10</kbd></button>
                 <button type="button" class="pos-kb is-pk" @click="focusTradeCheck('neir')">{{ __('sales::counter.k_neir') }}<kbd>Alt+N</kbd></button>
                 <button type="button" class="pos-kb is-pk" @click="focusTradeCheck('checks')">{{ __('sales::counter.k_condition') }}<kbd>Alt+C</kbd></button>
                 <button type="button" class="pos-kb is-pk" @click="buyPriceKey()">{{ __('sales::counter.k_price_list') }}<kbd>Alt+P</kbd></button>

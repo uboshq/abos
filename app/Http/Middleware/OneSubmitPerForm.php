@@ -100,6 +100,9 @@ class OneSubmitPerForm
          */
         if ($response instanceof RedirectResponse) {
             $this->forms->remember($token, $response->getTargetUrl());
+        } elseif ($response->isSuccessful() && $response->headers->has('X-Form-Result')) {
+            // ⓘ পাতা না বদলানো জমা (কাউন্টারের দ্রুত পথ, [[PosController::checkout()]]) — ফলের ঠিকানা হেডারে; আবার এলে সেখানেই
+            $this->forms->remember($token, (string) $response->headers->get('X-Form-Result'));
         }
 
         return $response;
