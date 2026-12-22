@@ -175,6 +175,12 @@ final class StandardChart implements ProvisionsCompany
     public const INVENTORY = '1120';
 
     /**
+     * ⭐ চলতি কাজ (Work in Progress) — কারখানায় দেওয়া কাঁচামাল, তৈরি মাল হয়ে গুদামে ঢোকার আগ পর্যন্ত (প্রোডাকশন স্যুট,
+     *   মালিক ২২ ডিসেম্বর ২০২৬; IAS 2 — মজুদের অংশ, আলাদা ঘরে)।
+     */
+    public const WORK_IN_PROGRESS = '1122';
+
+    /**
      * প্রদেয় — কোন ঘরে, আর কেন ঘরগুলো আলাদা।
      *
      * ── কেন একটা ঘর যথেষ্ট ছিল না ───────────────────────────────────
@@ -327,6 +333,9 @@ final class StandardChart implements ProvisionsCompany
      * সরবরাহকারী দর নিয়ে নিয়মিত এদিক-ওদিক করছেন।
      */
     public const PURCHASE_PRICE_VARIANCE = '5150';
+
+    /** ⭐ উৎপাদন আদেশ বন্ধে চলতি কাজে (WIP) যা থেকে যায় — আদর্শ আর আসল খরচের পার্থক্য (প্রোডাকশন স্যুট, ২২ ডিসেম্বর ২০২৬) */
+    public const PRODUCTION_VARIANCE = '5155';
 
     /**
      * গণনায় যা কম বা বেশি পাওয়া গেল।
@@ -1356,6 +1365,7 @@ final class StandardChart implements ProvisionsCompany
              * ধরা পড়ত।
              */
             ['1121', 'Imported Goods in Transit', 'আমদানি পণ্য — চলতি চালান', $A, '1100', false, []],
+            ['1122', 'Work in Progress', 'চলতি কাজ (কারখানায়)', $A, '1100', false, []],
 
             /*
              * ব্যাংকে আটকে রাখা মার্জিন — এলসি ও গ্যারান্টি দুইটারই।
@@ -1634,6 +1644,7 @@ final class StandardChart implements ProvisionsCompany
             ['5100', 'Cost of Goods Sold', 'বিক্রীত পণ্যের ব্যয়', $X, '5000', false, []],
             // চালানের দর আর বিলের দরের পার্থক্য — ধ্রুবকের মন্তব্যে কারণ
             ['5150', 'Purchase Price Variance', 'ক্রয়মূল্যের পার্থক্য', $X, '5000', false, []],
+            ['5155', 'Production Variance', 'উৎপাদন খরচের পার্থক্য', $X, '5000', false, []],
             // গণনায় কম বা বেশি — ধ্রুবকের মন্তব্যে কারণ
             ['5160', 'Inventory Shortage & Surplus', 'মজুদ ঘাটতি ও উদ্বৃত্ত', $X, '5000', false, []],
 
