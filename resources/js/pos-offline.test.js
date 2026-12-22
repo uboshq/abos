@@ -53,6 +53,24 @@ describe('keeping a bill when the internet is gone', () => {
         expect(next).toBe('k-2')
         expect(form.querySelector('[name=idempotency_key]').value).toBe('k-2')
     })
+
+    it('gives the next bill its own _once too, so two kept bills are not one form to the server', () => {
+        const form = billForm('k-1')
+        const once = document.createElement('input')
+        once.type = 'hidden'
+        once.name = '_once'
+        once.value = 'once-1'
+        form.appendChild(once)
+        queueBill(store, form)
+        let n = 0
+        freshKey(form, { randomUUID: () => 'u-' + (++n) })
+        expect(form.querySelector('[name=_once]').value).not.toBe('once-1')
+        queueBill(store, form)
+        const kept = readQueue(store).map((b) => Object.fromEntries(b.entries)._once)
+        expect(kept).toHaveLength(2)
+        expect(new Set(kept).size).toBe(2)
+        expect(kept[0]).toBe('once-1')
+    })
 })
 
 describe('sending kept bills when the internet is back', () => {
