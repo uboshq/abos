@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Production\Http\Controllers;
 
 use App\Core\Concerns\SortsLists;
+use App\Core\Engines\Print\PaperSize;
 use App\Core\Engines\Print\PrintEngine;
 use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Facets;
 use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
-use App\Core\Engines\Print\PaperSize;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\QualityInspection;
@@ -19,7 +20,6 @@ use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\ProductionJobWork;
 use App\Modules\Production\Models\ProductionOrder;
-use App\Modules\Production\Models\ProductionOrderMove;
 use App\Modules\Production\Models\WorkCenter;
 use App\Modules\Production\Services\ProductionOrders;
 use Carbon\CarbonImmutable;
@@ -104,8 +104,8 @@ class ProductionOrderController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'bom_id' => ['required', 'integer', Rule::exists('prd_boms', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())->whereNull('deleted_at')],
-            'warehouse_id' => ['required', 'integer', Rule::exists('inv_warehouses', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())],
+            'bom_id' => ['required', 'integer', Rule::exists('prd_boms', 'id')->where('company_id', CompanyContext::id())->whereNull('deleted_at')],
+            'warehouse_id' => ['required', 'integer', Rule::exists('inv_warehouses', 'id')->where('company_id', CompanyContext::id())],
             'planned_qty' => ['required', 'numeric', 'gt:0'],
             'planned_on' => ['nullable', 'date'],
             'note' => ['nullable', 'string', 'max:300'],
@@ -188,7 +188,7 @@ class ProductionOrderController extends Controller
     public function time(Request $request, ProductionOrder $order): RedirectResponse
     {
         $data = $request->validate([
-            'work_center_id' => ['required', 'integer', Rule::exists('prd_work_centers', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())->whereNull('deleted_at')],
+            'work_center_id' => ['required', 'integer', Rule::exists('prd_work_centers', 'id')->where('company_id', CompanyContext::id())->whereNull('deleted_at')],
             'minutes' => ['required', 'numeric', 'gt:0', 'max:100000'],
             'step' => ['nullable', 'string', 'max:120'],
             'on' => ['nullable', 'date'],
@@ -203,7 +203,7 @@ class ProductionOrderController extends Controller
     public function jobOut(Request $request, ProductionOrder $order): RedirectResponse
     {
         $data = $request->validate([
-            'work_center_id' => ['required', 'integer', Rule::exists('prd_work_centers', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())->whereNull('deleted_at')],
+            'work_center_id' => ['required', 'integer', Rule::exists('prd_work_centers', 'id')->where('company_id', CompanyContext::id())->whereNull('deleted_at')],
             'note' => ['nullable', 'string', 'max:300'],
             'on' => ['nullable', 'date'],
         ]);
@@ -263,17 +263,7 @@ class ProductionOrderController extends Controller
      */
     private function needRows(ProductionOrder $order): array
     {
-        $issued = $order->moves()->whereIn('kind', [ProductionOrderMove::ISSUE, ProductionOrderMove::RETURN])->get()
-            ->groupBy('product_id')
-            ->map(fn ($moves) => $moves->reduce(fn (string $sum, ProductionOrderMove $m) => $m->kind === ProductionOrderMove::RETURN
-                ? bcsub($sum, (string) $m->qty, 4) : bcadd($sum, (string) $m->qty, 4), '0'));
-
-        return collect($this->orders->needs($order))->map(function (array $n) use ($issued): array {
-            $got = (string) ($issued[$n['line']->product_id] ?? '0');
-            $left = bcsub($n['qty'], $got, 4);
-
-            return ['product' => $n['line']->product, 'need' => $n['qty'], 'issued' => $got, 'left' => bccomp($left, '0', 4) > 0 ? $left : '0'];
-        })->values()->all();
+        return $this->orders->materialRows($order);
     }
 
     private function back(ProductionOrder $order, string $step): RedirectResponse

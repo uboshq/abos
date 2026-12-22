@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Production\Models;
 
-use App\Modules\Inventory\Models\Product;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Modules\Inventory\Models\Product;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -31,7 +31,7 @@ class ProductionOrderMove extends Model
 
     protected $table = 'prd_order_moves';
 
-    protected $fillable = ['order_id', 'product_id', 'kind', 'qty', 'cost', 'moved_on', 'created_by'];
+    protected $fillable = ['order_id', 'product_id', 'kind', 'qty', 'cost', 'moved_on', 'note', 'created_by'];
 
     protected function casts(): array
     {
@@ -44,7 +44,7 @@ class ProductionOrderMove extends Model
         return $this->belongsTo(ProductionOrder::class, 'order_id');
     }
 
-    /** @return BelongsTo<\App\Modules\Inventory\Models\Product, $this> */
+    /** @return BelongsTo<Product, $this> */
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);

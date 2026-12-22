@@ -9,6 +9,7 @@ use App\Core\Engines\Posting\PostingEngine;
 use App\Core\Support\CompanyContext;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Inventory\Models\Batch;
+use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\BatchService;
 use App\Modules\Inventory\Services\CostLayerService;
@@ -16,6 +17,7 @@ use App\Modules\Inventory\Services\QualityInspectionService;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\BomLine;
+use App\Modules\Production\Models\ProductionFloorRun;
 use App\Modules\Production\Models\ProductionJobWork;
 use App\Modules\Production\Models\ProductionOrder;
 use App\Modules\Production\Models\ProductionOrderLot;
@@ -127,7 +129,7 @@ final class ProductionOrders
                     continue;
                 }
 
-                $product = \App\Modules\Inventory\Models\Product::query()->findOrFail($productId);
+                $product = Product::query()->findOrFail($productId);
                 $available = $this->stock->availableQty($product, $warehouse);
 
                 if (bccomp($available, (string) $qty, 4) < 0) {
@@ -309,7 +311,11 @@ final class ProductionOrders
      */
     public function logTime(ProductionOrder $order, int $workCenterId, string $minutes, ?string $step = null, ?string $on = null): ProductionOrder
     {
-        $this->assertStatus($order, [ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS]);
+        /*
+         * ⓘ তৈরি শেষ (DONE) আদেশেও সময় লেখা যায় — শেষ মাল নেওয়ার পরও লাইনে গোছানোর সময় আর মেঝের চলমান ঘড়ি থাকে
+         *   (মেঝের পর্দা, ২৩ ডিসেম্বর ২০২৬); SAP-এর মতো বন্ধ (CLOSED) হওয়া পর্যন্ত। অবস্থা DONE-ই থাকে।
+         */
+        $this->assertStatus($order, [ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS, ProductionOrder::DONE]);
 
         if (bccomp($minutes, '0', 2) <= 0) {
             throw ValidationException::withMessages(['minutes' => __('production::message.qty_positive')]);
@@ -319,7 +325,7 @@ final class ProductionOrders
 
         return DB::transaction(function () use ($order, $workCenterId, $minutes, $step, $date): ProductionOrder {
             $order = $this->locked($order);
-            $this->assertStatus($order, [ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS]);
+            $this->assertStatus($order, [ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS, ProductionOrder::DONE]);
             $center = WorkCenter::query()->findOrFail($workCenterId);
 
             // ⛔ বাইরের কারিগরের সময় আমাদের হারে নয় — তাঁর মজুরি আসে বিলে ([[bringBack()]])
@@ -339,7 +345,8 @@ final class ProductionOrders
                 $this->post($order, (int) $time->id, $date, StandardChart::WORK_IN_PROGRESS, StandardChart::ABSORBED_CONVERSION, $cost, 'time', 'production_time');
             }
 
-            $order->forceFill(['conversion_cost' => bcadd((string) $order->conversion_cost, $cost, 4), 'status' => ProductionOrder::IN_PROGRESS])->save();
+            $order->forceFill(['conversion_cost' => bcadd((string) $order->conversion_cost, $cost, 4),
+                'status' => $order->status === ProductionOrder::DONE ? ProductionOrder::DONE : ProductionOrder::IN_PROGRESS])->save();
 
             return $order->fresh();
         });
@@ -394,7 +401,7 @@ final class ProductionOrders
      *   পরের কেনার দামই তার ঠিক অনুমান (CO, ২২ ডিসেম্বর ২০২৬)। ক্রয়মূল্য বসানো না থাকলে [[CostLayerService::costOf()]]-এর
      *   নিজের নিয়ম — ঘাটতি স্তরগুলোর গড়ে।
      */
-    private function costOfNeed(\App\Modules\Inventory\Models\Product $product, string $qty): string
+    private function costOfNeed(Product $product, string $qty): string
     {
         $price = (string) ($product->purchase_price ?? '0');
         $onHand = $this->costs->qtyOnHand($product);
@@ -527,6 +534,61 @@ final class ProductionOrders
         if ($order->jobWorks()->where('status', ProductionJobWork::SENT)->exists()) {
             throw ValidationException::withMessages(['status' => __('production::message.goods_still_out')]);
         }
+
+        // ⛔ মেঝেতে ঘড়ি চলছে — বন্ধ বা বাতিল করলে সেই সময় আর কোথাও বসত না (মেঝের পর্দা, ২৩ ডিসেম্বর ২০২৬)
+        if (ProductionFloorRun::query()->where('order_id', $order->id)->running()->exists()) {
+            throw ValidationException::withMessages(['status' => __('production::message.floor_clock_running')]);
+        }
+    }
+
+    /**
+     * ⭐ নষ্ট — মেঝেতে যা নষ্ট হলো, কতটা আর কেন (মেঝের পর্দা, ২৩ ডিসেম্বর ২০২৬; SAP-এর confirmation-এ scrap-এর মতো)।
+     *   ⓘ মজুদ বা খাতা নড়ে না: নষ্টের খরচ চলতি কাজেই থাকে আর বন্ধে পরিমাণের পার্থক্যে যায় ([[varianceParts()]])।
+     *   এখানে কেবল সংখ্যা আর কারণ, যাতে "কত বানাতে কত নষ্ট" বলা যায়।
+     */
+    public function scrap(ProductionOrder $order, string $qty, string $reason, ?string $on = null): ProductionOrder
+    {
+        if (bccomp($qty, '0', 4) <= 0) {
+            throw ValidationException::withMessages(['qty' => __('production::message.qty_positive')]);
+        }
+
+        if (trim($reason) === '') {
+            throw ValidationException::withMessages(['reason' => __('production::message.scrap_needs_reason')]);
+        }
+
+        $date = Carbon::parse($on ?? now());
+
+        return DB::transaction(function () use ($order, $qty, $reason, $date): ProductionOrder {
+            $order = $this->locked($order);
+            $this->assertStatus($order, [ProductionOrder::IN_PROGRESS, ProductionOrder::DONE]);
+
+            ProductionOrderMove::query()->create(['order_id' => $order->id, 'product_id' => $order->product_id,
+                'kind' => ProductionOrderMove::SCRAP, 'qty' => $qty, 'cost' => '0', 'moved_on' => $date->toDateString(),
+                'note' => mb_substr(trim($reason), 0, 200), 'created_by' => auth()->id()]);
+            $order->forceFill(['scrap_qty' => bcadd((string) $order->scrap_qty, $qty, 4)])->save();
+
+            return $order->fresh();
+        });
+    }
+
+    /**
+     * BOM যা বলে বনাম যা দেওয়া হয়েছে — প্রতিটা কাঁচামালে (আদেশের পাতা আর মেঝের পর্দা একই হিসাব পড়ে)।
+     *
+     * @return list<array{product: mixed, need: string, issued: string, left: string}>
+     */
+    public function materialRows(ProductionOrder $order): array
+    {
+        $issued = $order->moves()->whereIn('kind', [ProductionOrderMove::ISSUE, ProductionOrderMove::RETURN])->get()
+            ->groupBy('product_id')
+            ->map(fn ($moves) => $moves->reduce(fn (string $sum, ProductionOrderMove $m) => $m->kind === ProductionOrderMove::RETURN
+                ? bcsub($sum, (string) $m->qty, 4) : bcadd($sum, (string) $m->qty, 4), '0'));
+
+        return collect($this->needs($order))->map(function (array $n) use ($issued): array {
+            $got = (string) ($issued[$n['line']->product_id] ?? '0');
+            $left = bcsub($n['qty'], $got, 4);
+
+            return ['product' => $n['line']->product, 'need' => $n['qty'], 'issued' => $got, 'left' => bccomp($left, '0', 4) > 0 ? $left : '0'];
+        })->values()->all();
     }
 
     /** @param list<string> $allowed */

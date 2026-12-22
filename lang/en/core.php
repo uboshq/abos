@@ -1081,6 +1081,7 @@ return [
         'Backup Watcher' => 'Backup Watcher',
         'Backup Operator' => 'Backup Operator',
         'Kitchen' => 'Kitchen',
+        'Production Operator' => 'Production Operator',
         'User Admin' => 'User Admin',
         'Settings Keeper' => 'Settings Keeper',
         'Notification Watcher' => 'Notification Watcher',

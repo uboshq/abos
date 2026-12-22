@@ -11,4 +11,5 @@ return [
     'all_reports' => 'All reports',
     'qc' => 'Inspection',
     'job_work' => 'Job work',
+    'floor' => 'Shop floor',
 ];

@@ -11,6 +11,7 @@ use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\CostLayerService;
 use App\Modules\Inventory\Services\StockService;
+use App\Modules\MasterData\Models\Unit;
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\BomLine;
 use App\Modules\Production\Models\ProductionOrder;
@@ -45,7 +46,7 @@ final class AProductionOrderRunsFromItsScreensTest extends TestCase
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
 
         $this->warehouse = Warehouse::query()->where('is_default', true)->firstOrFail();
-        $unit = (int) \App\Modules\MasterData\Models\Unit::query()->where('code', 'PCS')->value('id');
+        $unit = (int) Unit::query()->where('code', 'PCS')->value('id');
         [$this->flour, $this->sugar, $this->biscuit] = array_map(
             fn (string $code): Product => Product::query()->create(['code' => $code, 'name_en' => $code, 'name_bn' => $code, 'unit_id' => $unit, 'is_active' => true, 'track_batch' => false]),
             ['PRD-S-FLOUR', 'PRD-S-SUGAR', 'PRD-S-BISCUIT'],
@@ -213,6 +214,9 @@ final class AProductionOrderRunsFromItsScreensTest extends TestCase
             'production.qc.index' => 'production.view',
             'production.jobwork.index' => 'production.view',
             'production.lot.trace' => 'production.report',
+            'production.floor.index' => 'production.floor', 'production.floor.show' => 'production.floor', 'production.floor.start' => 'production.floor',
+            'production.floor.stop' => 'production.floor', 'production.floor.scan' => 'production.floor', 'production.floor.made' => 'production.floor',
+            'production.floor.scrap' => 'production.floor',
             'production.order.jobback' => 'production.order.manage',
             'production.workcenter.index' => 'production.view', 'production.workcenter.create' => 'production.bom.manage',
             'production.workcenter.store' => 'production.bom.manage', 'production.workcenter.edit' => 'production.bom.manage',

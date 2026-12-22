@@ -26,4 +26,10 @@ return [
     'job_back' => 'Came back',
     'open_inspection' => 'Open inspection',
     'decide' => 'Give the verdict',
+    'floor_start' => 'Start',
+    'floor_stop' => 'Stop',
+    'floor_give' => 'Give material',
+    'floor_made' => 'Made',
+    'floor_scrap' => 'Scrapped',
+    'floor_other_center' => 'Other work centre',
 ];

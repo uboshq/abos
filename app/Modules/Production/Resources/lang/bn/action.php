@@ -26,4 +26,10 @@ return [
     'job_back' => 'ফেরত এল',
     'open_inspection' => 'পরিদর্শন খুলুন',
     'decide' => 'রায় দিন',
+    'floor_start' => 'শুরু',
+    'floor_stop' => 'থামা',
+    'floor_give' => 'কাঁচামাল দিন',
+    'floor_made' => 'তৈরি হলো',
+    'floor_scrap' => 'নষ্ট হলো',
+    'floor_other_center' => 'অন্য কাজের জায়গা',
 ];
