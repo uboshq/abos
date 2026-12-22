@@ -75,6 +75,11 @@
                 :facets="$filters"
                 view>
                 <x-slot:actions>
+                    {{-- ⓘ অন্য শাখার মাল দেখে বিক্রি — "+"-এ কেবল দোকানের তালিকায়; ডিপো ধরনেও এখান থেকে, "+"-এর একই পাহারায় ([[CreateMenu::href()]]) --}}
+                    @php($aisle = app(\App\Core\Support\CreateMenu::class)->href(auth()->user(), 'endless_aisle'))
+                    @if ($aisle)
+                        <x-ui.button tone="secondary" :href="$aisle" data-order-endless-aisle>{{ __('pos::menu.endless_aisle') }}</x-ui.button>
+                    @endif
                     @can('commerce.order.manage')
                         <x-ui.button tone="primary" icon="plus" :href="route('commerce.order.create', $only ? ['fulfilment' => $only->value] : [])">
                             {{ __('commerce::order.new') }}
