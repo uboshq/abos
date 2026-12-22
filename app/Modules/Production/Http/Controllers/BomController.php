@@ -81,6 +81,8 @@ class BomController extends Controller
             'bom' => $bom->load(['product.unit', 'lines.product.unit', 'steps.workCenter']),
             'versions' => Bom::query()->where('code', $bom->code)->orderByDesc('version')->get(),
             'used' => $this->used($bom),
+            // ⓘ ভেঙে আলাদা করার ফর্মের গুদাম (দ্বিতীয় ভাগ)
+            'warehouses' => \App\Modules\Inventory\Models\Warehouse::query()->orderBy('name_en')->get(),
         ]);
     }
 
@@ -133,7 +135,7 @@ class BomController extends Controller
 
             $copy = Bom::query()->create([
                 'company_id' => $bom->company_id, 'product_id' => $bom->product_id, 'code' => $bom->code, 'version' => $last + 1,
-                'yield_qty' => $bom->yield_qty, 'is_active' => true, 'backflush' => (bool) $bom->backflush, 'note' => $bom->note, 'created_by' => auth()->id(),
+                'yield_qty' => $bom->yield_qty, 'is_active' => true, 'backflush' => (bool) $bom->backflush, 'purpose' => $bom->purpose ?? Bom::MAKE, 'note' => $bom->note, 'created_by' => auth()->id(),
             ]);
 
             foreach ($bom->lines as $line) {
@@ -163,6 +165,22 @@ class BomController extends Controller
     }
 
     /** কোনো চালু বা শেষ হওয়া আদেশ এই BOM ধরে চলেছে কি না — তখন সারি আর বদলায় না */
+    /** ⭐ ভেঙে আলাদা করা — এক চাপে; অঙ্ক আর খাতা [[ProductionOrders::unbuild()]]-এ */
+    public function unbuild(Request $request, Bom $bom, \App\Modules\Production\Services\ProductionOrders $orders): RedirectResponse
+    {
+        $data = $request->validate([
+            'qty' => ['required', 'numeric', 'gt:0', 'max:999999999'],
+            'warehouse_id' => ['required', 'integer', Rule::exists('inv_warehouses', 'id')->where('company_id', CompanyContext::id())],
+            'batch_id' => ['nullable', 'integer'],
+            'note' => ['nullable', 'string', 'max:300'],
+        ]);
+
+        $order = $orders->unbuild((int) $bom->id, (string) $data['qty'], (int) $data['warehouse_id'],
+            isset($data['batch_id']) ? (int) $data['batch_id'] : null, $data['note'] ?? null);
+
+        return redirect()->route('production.order.show', $order)->with('saved', __('production::message.unbuilt', ['no' => $order->document_no]));
+    }
+
     private function used(Bom $bom): bool
     {
         return ProductionOrder::query()->where('bom_id', $bom->id)->where('status', '<>', ProductionOrder::CANCELLED)->exists();
@@ -184,7 +202,11 @@ class BomController extends Controller
             'backflush' => ['nullable', 'boolean'],
             'note' => ['nullable', 'string', 'max:300'],
             'lines' => ['required', 'array', 'min:1'],
-            'lines.*.product_id' => ['required', 'integer', 'distinct', $product, Rule::notIn([$request->input('product_id')])],
+            // ⓘ পুনর্কাজের BOM-এ পণ্যটা নিজেই কাঁচামাল (দ্বিতীয় ভাগ) — সাধারণ BOM-এ নিজেকে নয়
+            'purpose' => ['nullable', Rule::in(Bom::PURPOSES)],
+            'lines.*.product_id' => $request->input('purpose') === Bom::REWORK
+                ? ['required', 'integer', 'distinct', $product]
+                : ['required', 'integer', 'distinct', $product, Rule::notIn([$request->input('product_id')])],
             'lines.*.kind' => ['required', Rule::in(BomLine::KINDS)],
             'lines.*.qty' => ['required', 'numeric', 'gt:0'],
             'lines.*.scrap_percent' => ['nullable', 'numeric', 'min:0', 'lt:100'],
@@ -211,12 +233,18 @@ class BomController extends Controller
             throw ValidationException::withMessages(['lines' => __('production::message.bom_needs_input')]);
         }
 
+        // ⭐ পুনর্কাজের BOM — যে পণ্য সারানো হচ্ছে সেটাই কাঁচামালের সারিতে থাকতে হবে
+        if (($data['purpose'] ?? Bom::MAKE) === Bom::REWORK && ! $inputs->contains(fn (array $l) => (int) $l['product_id'] === (int) $data['product_id'])) {
+            throw ValidationException::withMessages(['lines' => __('production::message.rework_needs_self')]);
+        }
+
         return DB::transaction(function () use ($bom, $data): Bom {
             $bom->fill([
                 'product_id' => $data['product_id'],
                 'yield_qty' => $data['yield_qty'],
                 'is_active' => (bool) ($data['is_active'] ?? false),
                 'backflush' => (bool) ($data['backflush'] ?? false),
+                'purpose' => $data['purpose'] ?? Bom::MAKE,
                 'note' => $data['note'] ?? null,
             ]);
 

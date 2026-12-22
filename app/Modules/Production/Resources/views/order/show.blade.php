@@ -65,6 +65,10 @@
                 <dd class="text-sm font-semibold" data-order-status="{{ $order->status }}">{{ __('production::field.status_'.$order->status) }}</dd>
             </div>
             <div>
+                <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.purpose') }}</dt>
+                <dd class="text-sm" data-order-kind="{{ $order->kind ?: 'make' }}">{{ __('production::field.kind_'.($order->kind ?: 'make')) }}</dd>
+            </div>
+            <div>
                 <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.bom') }}</dt>
                 <dd class="text-sm">
                     @if ($order->bom)

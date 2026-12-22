@@ -72,6 +72,11 @@
                     {{ __('production::field.active') }}
                 </label>
 
+                {{-- ⭐ ধরন — সাধারণ বা পুনর্কাজ (দ্বিতীয় ভাগ) --}}
+                <x-ui.select name="purpose" :label="__('production::field.purpose')" :hint="__('production::field.purpose_hint')"
+                             :options="['make' => __('production::field.purpose_make'), 'rework' => __('production::field.purpose_rework')]"
+                             :selected="old('purpose', $bom->purpose ?? 'make')" />
+
                 {{-- ⭐ Backflush — তৈরি মাল নিলে কাঁচামাল নিজে কাটে (দ্বিতীয় ভাগ) --}}
                 <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm" title="{{ __('production::field.backflush_hint') }}">
                     <input type="checkbox" name="backflush" value="1" @checked(old('backflush', $bom->backflush ?? false))

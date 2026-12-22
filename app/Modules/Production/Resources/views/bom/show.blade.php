@@ -43,6 +43,10 @@
                 <dd class="text-sm">{{ $bom->is_active ? __('production::field.active') : __('production::field.inactive') }}</dd>
             </div>
             <div>
+                <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.purpose') }}</dt>
+                <dd class="text-sm" data-bom-purpose="{{ $bom->purpose }}">{{ __('production::field.purpose_'.($bom->purpose ?: 'make')) }}</dd>
+            </div>
+            <div>
                 <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.backflush') }}</dt>
                 <dd class="text-sm" data-bom-backflush="{{ $bom->backflush ? 'on' : 'off' }}">{{ $bom->backflush ? __('production::field.backflush_on') : __('production::field.backflush_off') }}</dd>
             </div>
@@ -126,4 +130,26 @@
             </ul>
         </section>
     @endif
+    {{-- ⭐ ভেঙে আলাদা করা (দ্বিতীয় ভাগ) — তৈরি মাল মজুদ থেকে বেরিয়ে এই BOM-এর কাঁচামাল ফেরত; কেবল সাধারণ BOM-এ --}}
+    @can('production.order.manage')
+        @if (($bom->purpose ?: 'make') === 'make')
+            <section id="unbuild" data-boxed class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 class="mb-1 font-semibold">{{ __('production::section.unbuild') }}</h2>
+                <p class="mb-3 max-w-(--spacing-prose-max) text-sm text-(--color-ink-muted)">{{ __('production::message.unbuild_note') }}</p>
+                <form method="POST" action="{{ route('production.bom.unbuild', $bom) }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end"
+                      data-confirm="{{ __('production::message.unbuild_sure') }}">
+                    @csrf
+                    <x-ui.field name="qty" :id="'unbuild-qty'" type="number" numeric step="0.0001" min="0.0001" required
+                                :label="__('production::field.unbuild_qty').($bom->product?->unit ? ' ('.$bom->product->unit->name().')' : '')" />
+                    <x-ui.select name="warehouse_id" :label="__('production::field.warehouse')"
+                                 :options="$warehouses->mapWithKeys(fn ($w) => [$w->id => $w->name()])->all()"
+                                 :selected="$warehouses->firstWhere('is_default', true)?->id" required />
+                    <x-ui.field name="note" :id="'unbuild-note'" :label="__('production::field.note')" maxlength="300" />
+                    <div>
+                        <x-ui.button type="submit" tone="danger" icon="refresh">{{ __('production::action.unbuild') }}</x-ui.button>
+                    </div>
+                </form>
+            </section>
+        @endif
+    @endcan
 </x-layouts.app>

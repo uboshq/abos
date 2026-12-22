@@ -214,6 +214,7 @@ final class AProductionOrderRunsFromItsScreensTest extends TestCase
             'production.qc.index' => 'production.view',
             'production.jobwork.index' => 'production.view',
             'production.lot.trace' => 'production.report',
+            'production.bom.unbuild' => 'production.order.manage',
             'production.floor.index' => 'production.floor', 'production.floor.show' => 'production.floor', 'production.floor.start' => 'production.floor',
             'production.floor.stop' => 'production.floor', 'production.floor.scan' => 'production.floor', 'production.floor.made' => 'production.floor',
             'production.floor.scrap' => 'production.floor',

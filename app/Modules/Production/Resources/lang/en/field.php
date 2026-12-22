@@ -127,4 +127,12 @@ return [
     'backflush_hint' => 'When goods are received, take the materials of this BOM from stock by itself — for what was made, less what was already issued; lots first-expiry-first-out.',
     'backflush_on' => 'On — materials taken when goods are received',
     'backflush_off' => 'Off — materials issued by hand',
+    'purpose' => 'Kind of BOM',
+    'purpose_hint' => 'Rework: the product itself goes in as a material, with whatever else fixing it takes.',
+    'purpose_make' => 'Make',
+    'purpose_rework' => 'Rework',
+    'unbuild_qty' => 'How many to take apart',
+    'kind_make' => 'Production',
+    'kind_rework' => 'Rework',
+    'kind_unbuild' => 'Unbuild',
 ];

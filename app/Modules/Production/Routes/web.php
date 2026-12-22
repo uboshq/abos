@@ -37,6 +37,8 @@ Route::middleware('auth')->prefix('production')->group(function () {
         Route::get('/{bom}/edit', [BomController::class, 'edit'])->whereNumber('bom')->middleware('can:production.bom.manage')->name('edit');
         Route::put('/{bom}', [BomController::class, 'update'])->whereNumber('bom')->middleware(['can:production.bom.manage', 'throttle:60,1,production-bom'])->name('update');
         Route::post('/{bom}/version', [BomController::class, 'newVersion'])->whereNumber('bom')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('version');
+        // ⭐ ভেঙে আলাদা করা (দ্বিতীয় ভাগ) — আদেশ চালানোর চাবিতে
+        Route::post('/{bom}/unbuild', [BomController::class, 'unbuild'])->whereNumber('bom')->middleware(['can:production.order.manage', 'throttle:30,1,production-unbuild'])->name('unbuild');
         Route::post('/{bom}/toggle', [BomController::class, 'toggle'])->whereNumber('bom')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('toggle');
     });
 

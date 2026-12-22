@@ -28,9 +28,17 @@ class Bom extends Model
     use IsAudited;
     use SoftDeletes;
 
+    /** ⓘ সাধারণ BOM — কাঁচামাল থেকে পণ্য */
+    public const MAKE = 'make';
+
+    /** ⓘ পুনর্কাজের BOM — পণ্যটা নিজেই কাঁচামাল (SAP rework BOM); MRP এটা দেখে না */
+    public const REWORK = 'rework';
+
+    public const PURPOSES = [self::MAKE, self::REWORK];
+
     protected $table = 'prd_boms';
 
-    protected $fillable = ['company_id', 'product_id', 'code', 'version', 'yield_qty', 'is_active', 'backflush', 'note', 'created_by'];
+    protected $fillable = ['company_id', 'product_id', 'code', 'version', 'yield_qty', 'is_active', 'backflush', 'purpose', 'note', 'created_by'];
 
     protected function casts(): array
     {

@@ -94,4 +94,11 @@ return [
     'floor_no_centers' => 'No work centres yet. The production manager adds them under Work centres.',
     'floor_no_orders' => 'No open orders for this work centre. Released orders whose BOM has a step here show up here.',
     'floor_running_count' => '{0} nothing running|{1} :count clock running|[2,*] :count clocks running',
+    'rework_needs_self' => 'A rework BOM takes the product it fixes as one of its materials.',
+    'unbuild_needs_make_bom' => 'Only a make BOM with materials can be taken apart.',
+    'unbuild_note' => 'The goods leave the stock and this BOM\'s materials come back at the goods\' cost, shared by today\'s standard prices. Waste is not given back; by-products are not given back.',
+    'unbuild_sure' => 'Take these goods apart? Their materials come back to stock and the order closes at once.',
+    'unbuilt' => 'Taken apart on :no — the materials are back in stock.',
+    'posting_unbuild_in' => 'Goods to unbuild :no',
+    'posting_unbuild_out' => 'Materials back from unbuild :no',
 ];

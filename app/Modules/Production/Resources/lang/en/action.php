@@ -32,4 +32,5 @@ return [
     'floor_made' => 'Made',
     'floor_scrap' => 'Scrapped',
     'floor_other_center' => 'Other work centre',
+    'unbuild' => 'Take apart',
 ];

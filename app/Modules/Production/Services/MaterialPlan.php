@@ -129,7 +129,7 @@ final class MaterialPlan
     /** @return Collection<int, Bom> তৈরি পণ্য ধরে চালু BOM — একাধিক চালু থাকলে সবচেয়ে নতুনটা */
     public function activeBoms(): Collection
     {
-        return Bom::query()->where('is_active', true)->whereHas('inputs')->with('lines')->orderBy('id')->get()->keyBy('product_id');
+        return Bom::query()->where('is_active', true)->where('purpose', Bom::MAKE)->whereHas('inputs')->with('lines')->orderBy('id')->get()->keyBy('product_id');
     }
 
     /**

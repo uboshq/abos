@@ -32,4 +32,5 @@ return [
     'floor_made' => 'তৈরি হলো',
     'floor_scrap' => 'নষ্ট হলো',
     'floor_other_center' => 'অন্য কাজের জায়গা',
+    'unbuild' => 'ভেঙে আলাদা করুন',
 ];

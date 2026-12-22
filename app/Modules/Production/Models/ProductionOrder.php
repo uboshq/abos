@@ -53,6 +53,13 @@ class ProductionOrder extends Model
 
     public const CANCELLED = 'cancelled';
 
+    /** ⓘ আদেশের ধরন (দ্বিতীয় ভাগ) — সাধারণ, পুনর্কাজ, ভেঙে আলাদা */
+    public const KIND_MAKE = 'make';
+
+    public const KIND_REWORK = 'rework';
+
+    public const KIND_UNBUILD = 'unbuild';
+
     public const STATUSES = [self::PLANNED, self::RELEASED, self::IN_PROGRESS, self::DONE, self::CLOSED, self::CANCELLED];
 
     protected $table = 'prd_orders';
@@ -60,7 +67,7 @@ class ProductionOrder extends Model
     protected $fillable = [
         'company_id', 'branch_id', 'document_no', 'bom_id', 'product_id', 'warehouse_id', 'planned_on', 'planned_qty',
         'made_qty', 'scrap_qty', 'status', 'material_cost', 'received_cost', 'variance', 'note', 'created_by', 'closed_at',
-        'conversion_cost', 'standard', 'variance_price', 'variance_qty', 'variance_conversion', 'released_at',
+        'conversion_cost', 'standard', 'variance_price', 'variance_qty', 'variance_conversion', 'released_at', 'kind',
     ];
 
     protected function casts(): array

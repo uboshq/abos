@@ -74,6 +74,7 @@ final class ProductionOrders
             'planned_on' => $data['planned_on'] ?? now()->toDateString(),
             'planned_qty' => $data['planned_qty'],
             'status' => ProductionOrder::PLANNED,
+            'kind' => $bom->purpose === Bom::REWORK ? ProductionOrder::KIND_REWORK : ProductionOrder::KIND_MAKE,
             'note' => $data['note'] ?? null,
             'created_by' => auth()->id(),
         ]);
@@ -438,6 +439,133 @@ final class ProductionOrders
             'conversion' => bcadd($conversion, '0', 4),
             'unit_cost' => bcdiv(bcadd($material, $conversion, 6), (string) $order->planned_qty, 6),
         ];
+    }
+
+    /**
+     * ⭐ ভেঙে আলাদা করা (unbuild, দ্বিতীয় ভাগ, ২৩ ডিসেম্বর ২০২৬; Odoo-র Unbuild Order, SAP-এর disassembly) — তৈরি মাল মজুদ থেকে
+     *   বেরিয়ে চলতি কাজে, BOM-এর প্রতিটা কাঁচামাল চলতি কাজ থেকে মজুদে ফেরত; এক চাপে, এক লেনদেনে, আদেশ সোজা বন্ধ।
+     *
+     * ⓘ দাম: তৈরি মাল যে দামে বেরোল (মজুদের স্তর), সেটাই কাঁচামালে ভাগ — প্রতিটার আজকের আদর্শ দামের অনুপাতে (সব শূন্য হলে
+     *   পরিমাণের অনুপাতে); শেষ কাঁচামাল বাকি পয়সাটা নেয়, তাই চলতি কাজে এক পয়সাও থাকে না, খাতায় কোনো পার্থক্য নেই।
+     * ⓘ পরিমাণ: BOM-এর নিট পরিমাণ (অপচয় বাদ — ভাঙলে যা সত্যিই ফেরে); উপজাত ফেরত নয়। লট-ধরা কাঁচামাল নতুন লটে
+     *   (আদেশের নম্বর), বংশলতিকায় ভাঙা লট থেকে নতুন লট — অভিযোগ এলে পেছনে খোঁজা যায়।
+     * ⛔ কেবল সাধারণ BOM — পুনর্কাজের BOM ভাঙা মানে নিজের পণ্য নিজেকে ফেরত দেওয়া।
+     */
+    public function unbuild(int $bomId, string $qty, int $warehouseId, ?int $batchId = null, ?string $note = null, ?string $on = null): ProductionOrder
+    {
+        if (bccomp($qty, '0', 4) <= 0) {
+            throw ValidationException::withMessages(['qty' => __('production::message.qty_positive')]);
+        }
+
+        $bom = Bom::query()->with(['inputs.product', 'product'])->findOrFail($bomId);
+
+        if ($bom->purpose !== Bom::MAKE || $bom->inputs->isEmpty()) {
+            throw ValidationException::withMessages(['bom_id' => __('production::message.unbuild_needs_make_bom')]);
+        }
+
+        $warehouse = Warehouse::query()->findOrFail($warehouseId);
+        $product = $bom->product()->firstOrFail();
+        $lot = $batchId === null ? null : Batch::query()->where('product_id', $product->id)->findOrFail($batchId);
+        $date = Carbon::parse($on ?? now());
+
+        return DB::transaction(function () use ($bom, $qty, $warehouse, $product, $lot, $note, $date): ProductionOrder {
+            $order = ProductionOrder::query()->create([
+                'company_id' => CompanyContext::id(),
+                'branch_id' => CompanyContext::branchId(),
+                'document_no' => $this->numbers->next(ProductionOrder::NUMBER_SERIES),
+                'bom_id' => $bom->id,
+                'product_id' => $product->id,
+                'warehouse_id' => $warehouse->id,
+                'planned_on' => $date->toDateString(),
+                'planned_qty' => $qty,
+                'status' => ProductionOrder::IN_PROGRESS,
+                'kind' => ProductionOrder::KIND_UNBUILD,
+                'note' => $note,
+                'created_by' => auth()->id(),
+            ]);
+
+            // ১. তৈরি মাল মজুদ থেকে চলতি কাজে — বলা লট, নইলে FEFO
+            $available = $this->stock->availableQty($product, $warehouse);
+            if (bccomp($available, $qty, 4) < 0) {
+                throw ValidationException::withMessages(['qty' => __('production::message.not_enough', [
+                    'product' => $product->name(), 'available' => rtrim(rtrim($available, '0'), '.'),
+                ])]);
+            }
+
+            $out = $this->stock->issue(product: $product, warehouse: $warehouse, sourceType: ProductionOrder::STOCK_SOURCE,
+                sourceId: $order->id, qty: $qty, date: $date, documentNo: $order->document_no, batch: $lot);
+            $value = '0';
+            foreach ($out as $movement) {
+                $part = $this->costs->issue(product: $product, qty: bcmul((string) $movement->floor_change, '-1', 4),
+                    sourceType: ProductionOrder::STOCK_SOURCE, sourceId: $order->id, documentNo: $order->document_no, date: $date,
+                    batch: $movement->batch_id === null ? null : Batch::query()->find($movement->batch_id));
+                $value = bcadd($value, $part['cost'], 4);
+            }
+
+            $in = ProductionOrderMove::query()->create(['order_id' => $order->id, 'product_id' => $product->id, 'kind' => ProductionOrderMove::ISSUE,
+                'qty' => $qty, 'cost' => $value, 'moved_on' => $date->toDateString(), 'created_by' => auth()->id()]);
+            foreach ($out as $movement) {
+                if ($movement->batch_id !== null) {
+                    ProductionOrderLot::query()->create(['order_id' => $order->id, 'move_id' => $in->id, 'direction' => ProductionOrderLot::IN,
+                        'product_id' => $product->id, 'batch_id' => $movement->batch_id, 'qty' => bcmul((string) $movement->floor_change, '-1', 4)]);
+                }
+            }
+            if (bccomp($value, '0', 4) > 0) {
+                $this->post($order, (int) $in->id, $date, StandardChart::WORK_IN_PROGRESS, StandardChart::INVENTORY, $value, 'unbuild_in');
+            }
+
+            // ২. কাঁচামাল ফেরত — আজকের আদর্শ দামের অনুপাতে ভাগ, শেষটা বাকি পয়সা নেয়
+            $factor = bcdiv($qty, (string) $bom->yield_qty, 8);
+            $parts = $bom->inputs->map(function (BomLine $line) use ($factor): array {
+                $back = bcmul((string) $line->qty, $factor, 4);
+                $weight = bcmul($back, $this->unitWorth($line->product, $back), 6);
+
+                return ['line' => $line, 'qty' => $back, 'weight' => $weight];
+            })->filter(fn (array $p): bool => bccomp($p['qty'], '0', 4) > 0)->values();
+
+            $weights = $parts->reduce(fn (string $s, array $p) => bcadd($s, $p['weight'], 6), '0');
+            $byQty = bccomp($weights, '0', 6) <= 0;
+            $total = $byQty ? $parts->reduce(fn (string $s, array $p) => bcadd($s, $p['qty'], 4), '0') : $weights;
+            $given = '0';
+
+            foreach ($parts as $i => $part) {
+                $last = $i === $parts->count() - 1;
+                $share = $last ? bcsub($value, $given, 4) : bcdiv(bcmul($value, $byQty ? $part['qty'] : $part['weight'], 8), $total, 4);
+                $given = bcadd($given, $share, 4);
+                $material = $part['line']->product;
+                $newLot = $material->track_batch
+                    ? app(BatchService::class)->receive(product: $material, batchNo: (string) $order->document_no)
+                    : null;
+
+                $this->stock->move(product: $material, warehouse: $warehouse, sourceType: ProductionOrder::STOCK_SOURCE, sourceId: $order->id,
+                    floor: $part['qty'], date: $date, documentNo: $order->document_no, batch: $newLot);
+                $this->costs->receive(product: $material, qty: $part['qty'], unitCost: bcdiv($share, $part['qty'], 4), sourceType: ProductionOrder::STOCK_SOURCE,
+                    sourceId: $order->id, documentNo: $order->document_no, date: $date, batch: $newLot);
+
+                $move = ProductionOrderMove::query()->create(['order_id' => $order->id, 'product_id' => $material->id, 'kind' => ProductionOrderMove::OUTPUT,
+                    'qty' => $part['qty'], 'cost' => $share, 'moved_on' => $date->toDateString(), 'created_by' => auth()->id()]);
+                if ($newLot !== null) {
+                    ProductionOrderLot::query()->create(['order_id' => $order->id, 'move_id' => $move->id, 'direction' => ProductionOrderLot::OUT,
+                        'product_id' => $material->id, 'batch_id' => $newLot->id, 'qty' => $part['qty']]);
+                }
+                if (bccomp($share, '0', 4) > 0) {
+                    $this->post($order, (int) $move->id, $date, StandardChart::INVENTORY, StandardChart::WORK_IN_PROGRESS, $share, 'unbuild_out');
+                }
+            }
+
+            $order->forceFill(['made_qty' => $qty, 'material_cost' => $value, 'received_cost' => $value, 'variance' => '0',
+                'status' => ProductionOrder::CLOSED, 'closed_at' => now()])->save();
+
+            return $order->fresh();
+        });
+    }
+
+    /** এক এককের আজকের আদর্শ দাম — মজুদের স্তরে (FIFO), নইলে ক্রয়মূল্যে ([[costOfNeed()]]-এর একই নিয়ম) */
+    private function unitWorth(Product $product, string $qty): string
+    {
+        $value = $this->costOfNeed($product, $qty);
+
+        return bccomp($value, '0', 4) > 0 ? bcdiv($value, $qty, 6) : bcadd((string) ($product->purchase_price ?? '0'), '0', 6);
     }
 
     /**
