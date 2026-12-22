@@ -149,7 +149,8 @@ final class TheRetailDemoFillsTheEmptyPagesOnceTest extends TestCase
         $this->assertSame(1, bccomp((string) $card->balance, '0', 4), '⛔ শূন্যের স্টোর ক্রেডিট।');
         $this->assertLessThanOrEqual(0, bccomp((string) $card->balance, '500', 4), '⛔ স্টোর ক্রেডিট ৳৫০০-র বেশি।');
         $this->assertNotNull($card->customer_id);
-        $this->assertLessThanOrEqual(0, bccomp('0', (string) \App\Modules\Customer\Models\Customer::query()->findOrFail($card->customer_id)->outstanding(), 4),
+        // ⓘ outstanding() is debit − credit: a debtor is > 0, money still held for them < 0 (the compare had its two sides swapped — rt22b)
+        $this->assertLessThanOrEqual(0, bccomp((string) \App\Modules\Customer\Models\Customer::query()->findOrFail($card->customer_id)->outstanding(), '0', 4),
             '⛔ স্টোর ক্রেডিট অগ্রিমের চেয়ে বেশি দেওয়া হলো — গ্রাহক এখন দেনাদার।');
 
         $asks = \App\Modules\Promotion\Models\TierChange::query()->where('reason', 'like', RetailDemoSeeder::MARK.'%')->get();

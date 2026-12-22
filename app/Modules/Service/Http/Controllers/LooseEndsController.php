@@ -30,7 +30,9 @@ final class LooseEndsController extends Controller implements HasMiddleware
 
     public static function middleware(): array
     {
-        return [new Middleware('can:service.job.bill'), new Middleware('can:update,job', only: ['release'])];
+        // ⓘ release works only on a CLOSED job, and JobCardPolicy::update() needs an open one — 'update' here made the button a
+        //   certain 403 (rt22b). Letting held stock go is not an edit of the job: the bill key above plus the job in reach ('view').
+        return [new Middleware('can:service.job.bill'), new Middleware('can:view,job', only: ['release'])];
     }
 
     public function __invoke(Request $request, \App\Modules\Service\Services\StorageFee $storage): View

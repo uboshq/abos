@@ -155,7 +155,8 @@ final class ThePointsProgramKeepsItsOwnRulesTest extends TestCase
     public function test_the_points_page_opens_saves_and_owns_its_settings(): void
     {
         $this->owner->givePermissionTo(Permission::findOrCreate('promotion.loyalty', 'web'));
-        $category = ProductCategory::query()->firstOrFail();
+        // ⓘ its own category — DemoSeeder seeds no product categories (only demo:business does; rt22b: firstOrFail found none)
+        $category = ProductCategory::query()->create(['code' => 'TPTS-CAT', 'name_en' => 'Points Test Cat', 'name_bn' => 'Points Test Cat', 'is_active' => true]);
 
         $this->get(route('promotion.points.edit'))->assertOk()
             ->assertSee('data-points-program', false)->assertSee('data-points-section="campaign"', false);

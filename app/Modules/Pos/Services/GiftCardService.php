@@ -176,7 +176,11 @@ final class GiftCardService
     {
         $fraction = bccomp($fraction, '0', 6) < 0 ? '0' : (bccomp($fraction, '1', 6) > 0 ? '1' : $fraction);
         $out = ['taken' => '0', 'short' => '0', 'buyer_short' => '0'];
-        $cardIds = GiftCardMove::query()->where('kind', GiftCardMove::ISSUE)->where('invoice_id', $invoice->id)->pluck('gift_card_id');
+        // ⓘ only the bill's cashback/referral credit (kind CREDIT) — a gift card SOLD on the same bill also carries an ISSUE move with
+        //   this invoice_id, but the buyer paid for it; its return is [[BillGiftCards::takeBack()]] (rt22b: clawback emptied it first)
+        $cardIds = GiftCard::query()->where('kind', GiftCard::CREDIT)
+            ->whereIn('id', GiftCardMove::query()->where('kind', GiftCardMove::ISSUE)->where('invoice_id', $invoice->id)->select('gift_card_id'))
+            ->pluck('id');
         if ($cardIds->isEmpty() || bccomp($fraction, '0', 6) === 0) {
             return $out;
         }
