@@ -54,7 +54,7 @@ final class AKeySettingWaitsForASecondHandTest extends TestCase
         $before = (string) SignedSettings::stored(app(SettingsService::class)->get(self::KEY));
         $wanted = (string) ((int) $before + 5000);
 
-        $this->actingAs($this->owner)->put(route('system_admin.settings.update'), ['settings' => [self::KEY => $wanted]])->assertRedirect();
+        $this->actingAs($this->owner)->put(route('system_admin.settings.update'), ['settings' => $this->asTheScreenSends([self::KEY => $wanted])])->assertRedirect();
 
         $this->assertSame($before, (string) SignedSettings::stored(app(SettingsService::class)->get(self::KEY)), '⛔ জরুরি সেটিং এক হাতেই বসে গেল — দ্বিতীয় সই ছাড়া।');
         $change = SettingChange::query()->where('key', self::KEY)->where('status', SettingChange::PENDING)->first();
@@ -94,7 +94,7 @@ final class AKeySettingWaitsForASecondHandTest extends TestCase
         User::query()->whereKeyNot($this->owner->id)->update(['is_active' => false]);
         $wanted = (string) ((int) SignedSettings::stored(app(SettingsService::class)->get(self::KEY)) + 700);
 
-        $this->actingAs($this->owner)->put(route('system_admin.settings.update'), ['settings' => [self::KEY => $wanted]])->assertRedirect();
+        $this->actingAs($this->owner)->put(route('system_admin.settings.update'), ['settings' => $this->asTheScreenSends([self::KEY => $wanted])])->assertRedirect();
         $change = SettingChange::query()->where('key', self::KEY)->where('status', SettingChange::PENDING)->sole();
         $this->assertNotSame($wanted, (string) SignedSettings::stored(app(SettingsService::class)->get(self::KEY)), '⛔ অনুমোদনের আগেই বসল।');
         $this->assertStringContainsString('data-setting-change-sign', (string) $this->get(route('system_admin.control-panel'))->assertOk()->getContent());
@@ -123,7 +123,7 @@ final class AKeySettingWaitsForASecondHandTest extends TestCase
         $second = $this->secondAdmin();
         $before = (string) SignedSettings::stored(app(SettingsService::class)->get(self::KEY));
 
-        $this->actingAs($this->owner)->put(route('system_admin.settings.update'), ['settings' => [self::KEY => (string) ((int) $before + 100)]]);
+        $this->actingAs($this->owner)->put(route('system_admin.settings.update'), ['settings' => $this->asTheScreenSends([self::KEY => (string) ((int) $before + 100)])]);
         $change = SettingChange::query()->where('key', self::KEY)->where('status', SettingChange::PENDING)->first();
         // ⓘ নিজের বার্তায় থামা — খোঁজ-না-পাওয়ার সাধারণ ত্রুটিতে নয় (Mac, ৭ নভেম্বর ২০২৬: C1 ঐ ত্রুটিতে মরছিল)
         $this->assertNotNull($change, '⛔ সেটিংসের পাতা থেকে জরুরি সেটিং অপেক্ষায় গেল না — এক হাতেই বসল বা হারাল।');
@@ -143,7 +143,7 @@ final class AKeySettingWaitsForASecondHandTest extends TestCase
 
         $key = 'credit_control.risk_points_block';
         $was = (string) SignedSettings::stored(app(SettingsService::class)->get($key));
-        $response = $this->actingAs($only)->put(route('system_admin.settings.update'), ['settings' => [$key => (string) ((int) $was + 9)]]);
+        $response = $this->actingAs($only)->put(route('system_admin.settings.update'), ['settings' => $this->asTheScreenSends([$key => (string) ((int) $was + 9)])]);
         $this->assertSame($was, (string) SignedSettings::stored(app(SettingsService::class)->get($key)), '⛔ দ্বিতীয় কেউ নেই, তবু এক হাতে বসে গেল।');
 
         $this->assertSame($before, (string) SignedSettings::stored(app(SettingsService::class)->get(self::KEY)), '⛔ দ্বিতীয় কেউ নেই, তবু এক হাতে বসে গেল।');
@@ -158,31 +158,7 @@ final class AKeySettingWaitsForASecondHandTest extends TestCase
         $key = 'hr.show_left_employees';
         $was = (bool) app(SettingsService::class)->get($key);
 
-        /* ⓘ পর্দা যা পাঠায় হুবহু তা — প্রতিটা ঘর তার চলতি মানে, শুধু এই একটা উল্টানো।
-           ⚠️ কেবল একটা চাবি পাঠালে বাকি চালু সুইচগুলো "টিক নেই" পড়ে বন্ধের দিকে যেত —
-           আর জরুরিগুলো (বাকির সীমা, অনুমোদন) অপেক্ষায় উঠত; দাবিটা তখন ভুল জিনিস মাপত (Mac, ৭ নভেম্বর ২০২৬) */
-        $payload = [];
-        foreach (app(SettingsService::class)->definitions() as $each => $definition) {
-            // ⓘ নিজের পর্দার সেটিং (`owned_by`) এই পর্দা আঁকে না, আর পাঠালে পুরো অনুরোধ ফেরে ([[OwnedSettings]])
-            if (($definition['menu'] ?? false) || isset($definition['owned_by']) || ($definition['group'] ?? '') === 'screens') {
-                continue;
-            }
-            $value = app(SettingsService::class)->get($each);
-            if ($definition['type'] === 'boolean') {
-                if ($value) {
-                    $payload[$each] = '1';
-                }
-
-                continue;
-            }
-            $payload[$each] = is_scalar($value) ? (string) $value : json_encode($value);
-        }
-        unset($payload[$key]);
-        if (! $was) {
-            $payload[$key] = '1';
-        }
-
-        $this->actingAs($this->owner)->put(route('system_admin.settings.update'), ['settings' => $payload]);
+        $this->actingAs($this->owner)->put(route('system_admin.settings.update'), ['settings' => $this->asTheScreenSends([$key => $was ? null : '1'])]);
 
         $this->assertSame(! $was, (bool) app(SettingsService::class)->get($key), '⛔ সাধারণ সেটিংও আটকে গেল — কেবল জরুরিগুলো দ্বিতীয় হাত চায়।');
         $this->assertSame(0, SettingChange::query()->count(), '⛔ সাধারণ সেটিংয়ের জন্য অপেক্ষার সারি।');
@@ -228,5 +204,46 @@ final class AKeySettingWaitsForASecondHandTest extends TestCase
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         return $user->fresh();
+    }
+
+    /**
+     * ⓘ পর্দা যা পাঠায় হুবহু তা — প্রতিটা ঘর তার চলতি মানে, শুধু চাওয়া ঘরগুলো বদলানো (null = টিক তোলা)।
+     * ⚠️ কেবল একটা চাবি পাঠালে বাকি চালু সুইচগুলো "টিক নেই" পড়ে বন্ধের দিকে যেত — আর জরুরিগুলো (বাকির সীমা, অনুমোদন)
+     *   অপেক্ষায় উঠত; দাবিটা তখন ভুল জিনিস মাপত (Mac, ৭ নভেম্বর ২০২৬)। ২৩ ডিসেম্বর ২০২৬: এক চাবির PUT হিসাবের
+     *   "পূর্ণ পদ্ধতি" (accounts.full_process) বন্ধ করে দিত, আর মালিকের রিপোর্ট ৪০৪ (nrdbg3) — তাই সব PUT এই পথে।
+     *
+     * @param  array<string, string|null>  $changes
+     * @return array<string, string>
+     */
+    private function asTheScreenSends(array $changes): array
+    {
+        $payload = [];
+        foreach (app(SettingsService::class)->definitions() as $each => $definition) {
+            // ⓘ নিজের পর্দার সেটিং (`owned_by`) এই পর্দা আঁকে না, আর পাঠালে পুরো অনুরোধ ফেরে ([[OwnedSettings]])
+            if (($definition['menu'] ?? false) || isset($definition['owned_by']) || ($definition['group'] ?? '') === 'screens') {
+                continue;
+            }
+            $value = app(SettingsService::class)->get($each);
+            if ($definition['type'] === 'boolean') {
+                if ($value) {
+                    $payload[$each] = '1';
+                }
+
+                continue;
+            }
+            // ⓘ খালি ঘর — পাঠানো না পাঠানো এক ("যা ছিল তাই থাক"), তাই "null" লেখা নয়
+            if ($value !== null) {
+                $payload[$each] = is_scalar($value) ? (string) $value : (string) json_encode($value);
+            }
+        }
+
+        foreach ($changes as $key => $value) {
+            unset($payload[$key]);
+            if ($value !== null) {
+                $payload[$key] = $value;
+            }
+        }
+
+        return $payload;
     }
 }
