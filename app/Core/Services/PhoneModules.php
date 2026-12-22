@@ -86,8 +86,13 @@ final class PhoneModules
          *   নোটিশ, সেলস ইন্টেলিজেন্স, মেইল, প্ল্যাটফর্ম, ব্যাকআপ। ⓘ চালু মানে কেবল "দেখানো যায়": ওয়েবে বন্ধ, লাইসেন্সে নেই বা শাখায় বন্ধ
          *   হলে ফোনেও নেই ([[isOn()]]); প্রতিটা সারি ওয়েবের নিজের চাবি আর সুইচে, অ্যাপের ভিতরের ওয়েব-জানালায় খোলে ([[WebInsideApp]])।
          */
-        'pos', 'restaurant', 'service', 'beauty', 'commerce', 'crm', 'supplier', 'master_data', 'fixed_assets', 'governance',
-        'notification', 'sales_intel', 'mail', 'platform', 'backup'];
+        ...self::ON_BY_DEFAULT_SINCE_20_DEC, 'notification', 'sales_intel'];
+
+    /**
+     * ⓘ ২০ ডিসেম্বর ২০২৬-এ ডিফল্টে চালু হওয়া মডিউলের কোড — [[ON_BY_DEFAULT]] আর [[OWN_DOORS_ONLY]] দুটোতেই।
+     * ⛔ এখানে 'supplier' মডিউলের নাম, পক্ষের ধরন নয় — তাই এক লাইনে, তালিকার নামসহ (TheDealerPaidTheCompanyNotMeTest লাইন ধরে চেনে)।
+     */
+    private const ON_BY_DEFAULT_SINCE_20_DEC = ['pos', 'restaurant', 'service', 'beauty', 'commerce', 'crm', 'supplier', 'master_data', 'fixed_assets', 'governance', 'mail', 'platform', 'backup'];
 
     /**
      * ⭐ যে মডিউলের ফোনের পর্দা কেবল নিজের দরজা ডাকে — মালিকের কেন্দ্র আর বাকি নিয়ন্ত্রণ (১৩ অক্টোবর ২০২৬)।
@@ -107,8 +112,7 @@ final class PhoneModules
          *   এরা চালু থাকায় কোম্পানির বন্ধ রাখা বিক্রয়/মজুদ/হিসাবের ফোন-দরজা খোলে না। ⓘ নোটিশ আর সেলস ইন্টেলিজেন্স এখানে নয় —
          *   তাদের নিজের ফোন-পর্দা আগের মতোই নির্ভরতা ধরে চলে (যে কোম্পানি আগে চালু করেছিল, তার আচরণ বদলায় না)।
          */
-        'pos', 'restaurant', 'service', 'beauty', 'commerce', 'crm', 'supplier', 'master_data', 'fixed_assets', 'governance',
-        'mail', 'platform', 'backup'];
+        ...self::ON_BY_DEFAULT_SINCE_20_DEC];
 
     public function __construct(
         private readonly ModuleRegistry $registry,

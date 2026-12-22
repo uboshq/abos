@@ -48,7 +48,7 @@ final class BeautyQuoteStore implements QuoteStore
             'total' => bcadd($this->links->priceOf($a), '0', 2),
             'event_on' => BranchClock::dateOf((int) $a->branch_id, $start),
             'open' => in_array($a->state, [BookingFlow::REQUESTED, BookingFlow::CONFIRMED], true),
-            'customer' => $a->customer_id !== null,
+            'has_party' => $a->customer_id !== null,
             'paid_before' => bcadd((string) $a->deposit_paid, '0', 2),
         ];
     }
