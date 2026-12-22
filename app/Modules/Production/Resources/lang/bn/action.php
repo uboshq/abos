@@ -1,0 +1,19 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'new_bom' => 'নতুন BOM',
+    'new_order' => 'নতুন উৎপাদন আদেশ',
+    'new_version' => 'নতুন সংস্করণ',
+    'add_line' => 'সারি যোগ',
+    'remove_line' => 'সারি মুছুন',
+    'turn_on' => 'চালু করুন',
+    'turn_off' => 'বন্ধ করুন',
+    'print' => 'ছাপুন',
+    'release' => 'ছাড়ুন',
+    'issue' => 'কাঁচামাল দিন',
+    'receive' => 'তৈরি মাল নিন',
+    'close' => 'বন্ধ করুন',
+    'cancel' => 'বাতিল',
+];

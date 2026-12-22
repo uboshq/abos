@@ -1,0 +1,19 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'new_bom' => 'New BOM',
+    'new_order' => 'New production order',
+    'new_version' => 'New version',
+    'add_line' => 'Add line',
+    'remove_line' => 'Remove line',
+    'turn_on' => 'Switch on',
+    'turn_off' => 'Switch off',
+    'print' => 'Print',
+    'release' => 'Release',
+    'issue' => 'Issue materials',
+    'receive' => 'Receive finished goods',
+    'close' => 'Close',
+    'cancel' => 'Cancel',
+];

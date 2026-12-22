@@ -1,0 +1,12 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'bom_head' => 'Product and batch',
+    'bom_lines' => 'Materials and by-products',
+    'versions' => 'Versions',
+    'needs' => 'Materials: needed vs issued',
+    'receive' => 'Receive finished goods',
+    'moves' => 'Movements',
+];

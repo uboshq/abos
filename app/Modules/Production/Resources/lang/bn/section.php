@@ -1,0 +1,12 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'bom_head' => 'পণ্য ও দফা',
+    'bom_lines' => 'কাঁচামাল ও উপজাত',
+    'versions' => 'সংস্করণ',
+    'needs' => 'কাঁচামাল: লাগবে বনাম দেওয়া',
+    'receive' => 'তৈরি মাল গ্রহণ',
+    'moves' => 'চলাচল',
+];

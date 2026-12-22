@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Production\Support;
+
+use App\Core\Support\RowMenu;
+use App\Modules\Production\Models\Bom;
+use App\Modules\Production\Models\ProductionOrder;
+
+/**
+ * ⭐ উৎপাদনের তালিকার "⋮" মেনু — দেখা ভাগ, তারপর কাজ; যে কাজ এখন হয় না সেটা ধূসর, কারণসহ (মালিক, ১৯ ডিসেম্বর ২০২৬: প্রতিটা তালিকায়)।
+ */
+final class ProductionRowMenu
+{
+    /** @return list<array<string, mixed>> এক আদেশ — দেখা, ছাপা, ছাড়া, বাতিল (কাঁচামাল আর গ্রহণে সংখ্যা লাগে, তাই আদেশের পাতায়) */
+    public static function order(ProductionOrder $o): array
+    {
+        $url = route('production.order.show', $o);
+        $items = [RowMenu::head((string) $o->document_no, __('production::field.status_'.$o->status)), ...RowMenu::look($url, (string) $o->document_no, 'production')];
+
+        $items[] = RowMenu::group('paper');
+        $items[] = ['label' => __('production::action.print'), 'icon' => 'printer', 'url' => route('production.order.print', $o), 'peek' => false, 'blank' => true,
+            'off' => $o->status === ProductionOrder::CANCELLED ? __('production::message.why_state') : null];
+
+        $items[] = RowMenu::group('work');
+        $key = self::key('production.order.manage');
+        $items[] = self::post(__('production::action.release'), 'play', route('production.order.release', $o),
+            $o->status === ProductionOrder::PLANNED ? $key : __('production::message.why_state'));
+        $items[] = ['label' => __('production::action.issue'), 'icon' => 'arrow_up', 'url' => $url.'#issue', 'peek' => false,
+            'off' => in_array($o->status, [ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS], true) ? $key : __('production::message.why_state')];
+        $items[] = ['label' => __('production::action.receive'), 'icon' => 'arrow_down', 'url' => $url.'#receive', 'peek' => false,
+            'off' => $o->status === ProductionOrder::IN_PROGRESS ? $key : __('production::message.why_state')];
+        $items[] = self::post(__('production::action.close'), 'check', route('production.order.close', $o),
+            in_array($o->status, [ProductionOrder::IN_PROGRESS, ProductionOrder::DONE], true) ? $key : __('production::message.why_state'), __('production::message.sure_close'));
+        $items[] = self::post(__('production::action.cancel'), 'x', route('production.order.cancel', $o),
+            in_array($o->status, [ProductionOrder::PLANNED, ProductionOrder::RELEASED], true) ? $key : __('production::message.why_state'), __('production::message.sure_cancel'), 'danger');
+
+        return $items;
+    }
+
+    /** @return list<array<string, mixed>> এক BOM — দেখা, সম্পাদনা (আদেশে না চললে), নতুন সংস্করণ, চালু/বন্ধ, এই BOM-এ নতুন আদেশ */
+    public static function bom(Bom $b, bool $used = false): array
+    {
+        $url = route('production.bom.show', $b);
+        $items = [RowMenu::head($b->code.' v'.$b->version, $b->is_active ? __('production::field.active') : __('production::field.inactive')),
+            ...RowMenu::look($url, (string) $b->code, 'production')];
+
+        $items[] = RowMenu::group('work');
+        $key = self::key('production.bom.manage');
+        $items[] = ['label' => __('core.row_menu.edit'), 'icon' => 'edit', 'url' => route('production.bom.edit', $b), 'peek' => false,
+            'off' => $used ? __('production::message.bom_in_use') : $key];
+        $items[] = self::post(__('production::action.new_version'), 'refresh', route('production.bom.version', $b), $key, __('production::message.sure_version'));
+        $items[] = self::post($b->is_active ? __('production::action.turn_off') : __('production::action.turn_on'), $b->is_active ? 'pause' : 'play',
+            route('production.bom.toggle', $b), $key, null, $b->is_active ? 'danger' : null);
+        $items[] = ['label' => __('production::action.new_order'), 'icon' => 'plus', 'url' => route('production.order.create', ['bom' => $b->id]), 'peek' => false,
+            'off' => ! $b->is_active ? __('production::message.why_state') : self::key('production.order.manage')];
+
+        return $items;
+    }
+
+    /** @return array<string, mixed> POST-এর কাজ */
+    private static function post(string $label, string $icon, string $url, ?string $off, ?string $confirm = null, ?string $tone = null): array
+    {
+        return array_filter(['label' => $label, 'icon' => $icon, 'url' => $url, 'method' => 'post', 'off' => $off, 'confirm' => $confirm, 'tone' => $tone],
+            fn ($v) => $v !== null);
+    }
+
+    private static function key(string $permission): ?string
+    {
+        return auth()->user()?->can($permission) ? null : __('core.row_menu.why_no_key');
+    }
+}

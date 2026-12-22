@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Production\Http\Controllers\BomController;
+use App\Modules\Production\Http\Controllers\ProductionOrderController;
+use Illuminate\Support\Facades\Route;
+
+/*
+ * উৎপাদনের রুট — ModuleServiceProvider নিজে নিবন্ধন করে; নামের উপসর্গ "production." আপনাআপনি বসে।
+ *
+ * ⭐ ধাপ ২ (২২ ডিসেম্বর ২০২৬): তিন চাবি রুটেই যাচাই — দেখা `production.view`, BOM সাজানো `production.bom.manage`,
+ *   আদেশের প্রতিটা ধাপ `production.order.manage`। ⓘ লেখার কাজ ছোট throttle-এ, নিজের নাম দিয়ে (খালি throttle:N,M সব রুটে এক গুনতি)।
+ */
+Route::middleware('auth')->prefix('production')->group(function () {
+
+    Route::prefix('boms')->name('bom.')->group(function () {
+        Route::get('/', [BomController::class, 'index'])->middleware('can:production.view')->name('index');
+        Route::get('/create', [BomController::class, 'create'])->middleware('can:production.bom.manage')->name('create');
+        Route::post('/', [BomController::class, 'store'])->middleware(['can:production.bom.manage', 'throttle:60,1,production-bom'])->name('store');
+        Route::get('/{bom}', [BomController::class, 'show'])->whereNumber('bom')->middleware('can:production.view')->name('show');
+        Route::get('/{bom}/edit', [BomController::class, 'edit'])->whereNumber('bom')->middleware('can:production.bom.manage')->name('edit');
+        Route::put('/{bom}', [BomController::class, 'update'])->whereNumber('bom')->middleware(['can:production.bom.manage', 'throttle:60,1,production-bom'])->name('update');
+        Route::post('/{bom}/version', [BomController::class, 'newVersion'])->whereNumber('bom')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('version');
+        Route::post('/{bom}/toggle', [BomController::class, 'toggle'])->whereNumber('bom')->middleware(['can:production.bom.manage', 'throttle:30,1,production-bom'])->name('toggle');
+    });
+
+    Route::prefix('orders')->name('order.')->group(function () {
+        Route::get('/', [ProductionOrderController::class, 'index'])->middleware('can:production.view')->name('index');
+        Route::get('/create', [ProductionOrderController::class, 'create'])->middleware('can:production.order.manage')->name('create');
+        Route::post('/', [ProductionOrderController::class, 'store'])->middleware(['can:production.order.manage', 'throttle:60,1,production-order'])->name('store');
+        Route::get('/{order}', [ProductionOrderController::class, 'show'])->whereNumber('order')->middleware('can:production.view')->name('show');
+        Route::get('/{order}/print', [ProductionOrderController::class, 'print'])->whereNumber('order')->middleware('can:production.view')->name('print');
+
+        Route::middleware(['can:production.order.manage', 'throttle:60,1,production-order-step'])->group(function () {
+            Route::post('/{order}/release', [ProductionOrderController::class, 'release'])->whereNumber('order')->name('release');
+            Route::post('/{order}/issue', [ProductionOrderController::class, 'issue'])->whereNumber('order')->name('issue');
+            Route::post('/{order}/receive', [ProductionOrderController::class, 'receive'])->whereNumber('order')->name('receive');
+            Route::post('/{order}/close', [ProductionOrderController::class, 'close'])->whereNumber('order')->name('close');
+            Route::post('/{order}/cancel', [ProductionOrderController::class, 'cancel'])->whereNumber('order')->name('cancel');
+        });
+    });
+});

@@ -1,0 +1,239 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Production\Http\Controllers;
+
+use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\ChoiceFacet;
+use App\Core\ListFilter\FilterSet;
+use App\Core\ListFilter\Panel;
+use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
+use App\Http\Controllers\Controller;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Production\Models\Bom;
+use App\Modules\Production\Models\BomLine;
+use App\Modules\Production\Models\ProductionOrder;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+/**
+ * ⭐ BOM — উপকরণের তালিকা (প্রোডাকশন স্যুট ধাপ ২, ২২ ডিসেম্বর ২০২৬)।
+ *
+ * ⓘ সংস্করণের নিয়ম (SAP PP / Odoo MRP-এর ধারা): কোনো আদেশ একবার যে BOM ধরে চলেছে, সেটার সারি আর বদলায় না — বদলালে পুরনো
+ *   আদেশের "কত লাগার কথা ছিল" মিথ্যা হয়ে যেত। তখন "নতুন সংস্করণ" — একই কোড, পরের নম্বর, সারি কপি; পুরনোটা বন্ধ হয়, হারায় না।
+ */
+class BomController extends Controller
+{
+    use SortsLists;
+
+    public function __construct(
+        private readonly MenuBuilder $menu,
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $set = new FilterSet([
+            (new ChoiceFacet('state', __('production::field.state'), [
+                'active' => ['label' => __('production::field.active'), 'apply' => fn (Builder $q) => $q->where('is_active', true)],
+                'inactive' => ['label' => __('production::field.inactive'), 'apply' => fn (Builder $q) => $q->where('is_active', false)],
+            ], default: 'active'))->look('green', '✓'),
+        ]);
+
+        $base = fn () => Bom::query()
+            ->when((string) $request->query('q') !== '', function (Builder $q) use ($request) {
+                $term = '%'.$request->query('q').'%';
+                $q->where(fn (Builder $w) => $w->where('code', 'like', $term)
+                    ->orWhereHas('product', fn (Builder $p) => $p->where('name_en', 'like', $term)->orWhere('name_bn', 'like', $term)));
+            });
+
+        $query = $base()->with('product')->withCount(['lines as input_count' => fn (Builder $q) => $q->where('kind', BomLine::INPUT)]);
+        $set->apply($query, $request);
+
+        $sort = $this->applySort($query, $request, [
+            'recent' => fn ($q) => $q->orderByDesc('id'),
+            'code' => fn ($q) => $q->orderBy('code')->orderByDesc('version'),
+        ]);
+
+        return view('production::bom.index', [
+            'menu' => $this->menu->forUser($request->user()),
+            'boms' => $query->paginate(PerPage::of())->withQueryString(),
+            'filters' => Panel::of($set, $base, $request),
+            'q' => $request->query('q'),
+            'sort' => $sort,
+            'sortOptions' => ['recent' => __('production::field.sort_recent'), 'code' => __('production::field.sort_code')],
+        ]);
+    }
+
+    public function show(Request $request, Bom $bom): View
+    {
+        return view('production::bom.show', [
+            'menu' => $this->menu->forUser($request->user()),
+            'bom' => $bom->load(['product.unit', 'lines.product.unit']),
+            'versions' => Bom::query()->where('code', $bom->code)->orderByDesc('version')->get(),
+            'used' => $this->used($bom),
+        ]);
+    }
+
+    public function create(Request $request): View
+    {
+        return view('production::bom.form', [
+            'menu' => $this->menu->forUser($request->user()),
+            'bom' => new Bom(['yield_qty' => '1', 'is_active' => true, 'version' => 1]),
+            ...$this->options(),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validated($request, null);
+        $bom = $this->save(new Bom(['version' => 1, 'code' => $data['code']]), $data);
+
+        return redirect()->route('production.bom.show', $bom)->with('saved', __('production::message.bom_saved'));
+    }
+
+    public function edit(Request $request, Bom $bom): View|RedirectResponse
+    {
+        if ($this->used($bom)) {
+            return redirect()->route('production.bom.show', $bom)->with('notice', __('production::message.bom_in_use'));
+        }
+
+        return view('production::bom.form', [
+            'menu' => $this->menu->forUser($request->user()),
+            'bom' => $bom->load('lines'),
+            ...$this->options(),
+        ]);
+    }
+
+    public function update(Request $request, Bom $bom): RedirectResponse
+    {
+        if ($this->used($bom)) {
+            throw ValidationException::withMessages(['lines' => __('production::message.bom_in_use')]);
+        }
+
+        $this->save($bom, $this->validated($request, $bom));
+
+        return redirect()->route('production.bom.show', $bom)->with('saved', __('production::message.bom_saved'));
+    }
+
+    /** নতুন সংস্করণ — একই কোড, পরের নম্বর, সারি কপি; পুরনোটা বন্ধ (হারায় না, আগের আদেশ ওটাই দেখায়) */
+    public function newVersion(Bom $bom): RedirectResponse
+    {
+        $copy = DB::transaction(function () use ($bom): Bom {
+            $last = (int) Bom::query()->withTrashed()->where('code', $bom->code)->lockForUpdate()->max('version');
+
+            $copy = Bom::query()->create([
+                'company_id' => $bom->company_id, 'product_id' => $bom->product_id, 'code' => $bom->code, 'version' => $last + 1,
+                'yield_qty' => $bom->yield_qty, 'is_active' => true, 'note' => $bom->note, 'created_by' => auth()->id(),
+            ]);
+
+            foreach ($bom->lines as $line) {
+                BomLine::query()->create(['bom_id' => $copy->id, 'product_id' => $line->product_id, 'kind' => $line->kind,
+                    'qty' => $line->qty, 'scrap_percent' => $line->scrap_percent, 'sort' => $line->sort]);
+            }
+
+            Bom::query()->where('code', $bom->code)->whereKeyNot($copy->id)->update(['is_active' => false]);
+
+            return $copy;
+        });
+
+        return redirect()->route('production.bom.edit', $copy)->with('saved', __('production::message.bom_new_version', ['version' => $copy->version]));
+    }
+
+    public function toggle(Bom $bom): RedirectResponse
+    {
+        $bom->forceFill(['is_active' => ! $bom->is_active])->save();
+
+        return redirect()->route('production.bom.show', $bom)
+            ->with('saved', __($bom->is_active ? 'production::message.bom_on' : 'production::message.bom_off'));
+    }
+
+    /** কোনো চালু বা শেষ হওয়া আদেশ এই BOM ধরে চলেছে কি না — তখন সারি আর বদলায় না */
+    private function used(Bom $bom): bool
+    {
+        return ProductionOrder::query()->where('bom_id', $bom->id)->where('status', '<>', ProductionOrder::CANCELLED)->exists();
+    }
+
+    /** @return array<string, mixed> */
+    private function validated(Request $request, ?Bom $bom): array
+    {
+        $company = CompanyContext::id();
+        $product = Rule::exists('inv_products', 'id')->where('company_id', $company);
+
+        return $request->validate([
+            'code' => $bom === null
+                ? ['required', 'string', 'max:30', Rule::unique('prd_boms', 'code')->where('company_id', $company)]
+                : ['prohibited'],
+            'product_id' => ['required', 'integer', $product],
+            'yield_qty' => ['required', 'numeric', 'gt:0'],
+            'is_active' => ['nullable', 'boolean'],
+            'note' => ['nullable', 'string', 'max:300'],
+            'lines' => ['required', 'array', 'min:1'],
+            'lines.*.product_id' => ['required', 'integer', 'distinct', $product, Rule::notIn([$request->input('product_id')])],
+            'lines.*.kind' => ['required', Rule::in(BomLine::KINDS)],
+            'lines.*.qty' => ['required', 'numeric', 'gt:0'],
+            'lines.*.scrap_percent' => ['nullable', 'numeric', 'min:0', 'lt:100'],
+        ], [
+            'lines.required' => __('production::message.bom_needs_lines'),
+            'lines.min' => __('production::message.bom_needs_lines'),
+            'lines.*.product_id.not_in' => __('production::message.bom_self'),
+            'lines.*.product_id.distinct' => __('production::message.bom_twice'),
+        ]);
+    }
+
+    /** @param array<string, mixed> $data */
+    private function save(Bom $bom, array $data): Bom
+    {
+        $inputs = collect($data['lines'])->where('kind', BomLine::INPUT);
+
+        if ($inputs->isEmpty()) {
+            throw ValidationException::withMessages(['lines' => __('production::message.bom_needs_input')]);
+        }
+
+        return DB::transaction(function () use ($bom, $data): Bom {
+            $bom->fill([
+                'product_id' => $data['product_id'],
+                'yield_qty' => $data['yield_qty'],
+                'is_active' => (bool) ($data['is_active'] ?? false),
+                'note' => $data['note'] ?? null,
+            ]);
+
+            if (! $bom->exists) {
+                $bom->company_id = CompanyContext::id();
+                $bom->created_by = auth()->id();
+            }
+
+            $bom->save();
+            $bom->lines()->delete();
+
+            foreach (array_values($data['lines']) as $i => $line) {
+                BomLine::query()->create([
+                    'bom_id' => $bom->id,
+                    'product_id' => $line['product_id'],
+                    'kind' => $line['kind'],
+                    'qty' => $line['qty'],
+                    'scrap_percent' => $line['scrap_percent'] ?? '0',
+                    'sort' => $i,
+                ]);
+            }
+
+            return $bom->fresh(['lines', 'product']);
+        });
+    }
+
+    /** @return array<string, mixed> */
+    private function options(): array
+    {
+        return [
+            'products' => Product::query()->active()->orderBy('name_en')->get(['id', 'name_en', 'name_bn', 'code']),
+            'kinds' => [BomLine::INPUT => __('production::field.kind_input'), BomLine::BY_PRODUCT => __('production::field.kind_by_product')],
+        ];
+    }
+}

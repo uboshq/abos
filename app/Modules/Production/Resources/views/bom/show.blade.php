@@ -1,0 +1,100 @@
+{{-- ⭐ এক BOM-এর পাতা — সারি (অপচয় ধরে আসল পরিমাণসহ) আর একই কোডের সব সংস্করণ --}}
+@php
+    $qty = fn ($v) => rtrim(rtrim((string) $v, '0'), '.');
+@endphp
+
+<x-layouts.app :menu="$menu">
+    <x-slot:header>
+        <x-ui.page-header :title="$bom->code.' · v'.$bom->version" :subtitle="$bom->product?->name()"
+                          :more="\App\Modules\Production\Support\ProductionRowMenu::bom($bom, $used)">
+            @can('production.order.manage')
+                @if ($bom->is_active)
+                    <x-ui.button tone="primary" icon="plus" :href="route('production.order.create', ['bom' => $bom->id])">
+                        {{ __('production::action.new_order') }}
+                    </x-ui.button>
+                @endif
+            @endcan
+        </x-ui.page-header>
+    </x-slot:header>
+
+    @if (session('saved'))
+        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">
+            {{ session('saved') }}
+        </div>
+    @endif
+    @if (session('notice'))
+        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-warning-bg) px-3 py-2 text-sm text-(--color-badge-warning-ink)">
+            {{ session('notice') }}
+        </div>
+    @endif
+
+    <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+                <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.product') }}</dt>
+                <dd class="text-sm">{{ $bom->product?->name() }}</dd>
+            </div>
+            <div>
+                <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.yield_qty') }}</dt>
+                <dd class="num text-sm">{{ $qty($bom->yield_qty) }} {{ $bom->product?->unit?->name() }}</dd>
+            </div>
+            <div>
+                <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.state') }}</dt>
+                <dd class="text-sm">{{ $bom->is_active ? __('production::field.active') : __('production::field.inactive') }}</dd>
+            </div>
+            <div>
+                <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.used') }}</dt>
+                <dd class="text-sm">{{ $used ? __('production::field.used_yes') : __('production::field.used_no') }}</dd>
+            </div>
+            @if ($bom->note)
+                <div class="sm:col-span-2 lg:col-span-4">
+                    <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.note') }}</dt>
+                    <dd class="text-sm">{{ $bom->note }}</dd>
+                </div>
+            @endif
+        </dl>
+    </section>
+
+    <section data-boxed class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-3 font-semibold">{{ __('production::section.bom_lines') }}</h2>
+
+        <div class="overflow-x-auto">
+            <div role="table" aria-label="{{ __('production::section.bom_lines') }}"
+                 class="grid min-w-[36rem] grid-cols-[minmax(12rem,2fr)_9rem_8rem_7rem_8rem] gap-x-3 gap-y-2 text-sm">
+                <div role="row" class="contents text-2xs uppercase text-(--color-ink-muted)">
+                    <div role="columnheader">{{ __('production::field.line_product') }}</div>
+                    <div role="columnheader">{{ __('production::field.kind') }}</div>
+                    <div role="columnheader" class="text-end">{{ __('production::field.qty') }}</div>
+                    <div role="columnheader" class="text-end">{{ __('production::field.scrap_percent') }}</div>
+                    <div role="columnheader" class="text-end">{{ __('production::field.gross_qty') }}</div>
+                </div>
+                @foreach ($bom->lines as $line)
+                    <div role="row" class="contents">
+                        <div role="cell">{{ $line->product?->name() }}</div>
+                        <div role="cell">{{ __('production::field.kind_'.$line->kind) }}</div>
+                        <div role="cell" class="num text-end">{{ $qty($line->qty) }} {{ $line->product?->unit?->name() }}</div>
+                        <div role="cell" class="num text-end">{{ $qty($line->scrap_percent) }}%</div>
+                        <div role="cell" class="num text-end">{{ $line->kind === 'input' ? $qty(bcadd($line->grossQty(), '0', 4)) : $qty($line->qty) }}</div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </section>
+
+    @if ($versions->count() > 1)
+        <section data-boxed class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-3 font-semibold">{{ __('production::section.versions') }}</h2>
+            <ul class="flex flex-wrap gap-2 text-sm">
+                @foreach ($versions as $v)
+                    <li>
+                        <a href="{{ route('production.bom.show', $v) }}" @if ($v->is($bom)) aria-current="page" @endif
+                           class="inline-flex min-h-(--spacing-touch) items-center rounded-(--radius-field) border border-(--color-border) px-3
+                                  {{ $v->is($bom) ? 'font-semibold' : '' }}">
+                            v{{ $v->version }} · {{ $v->is_active ? __('production::field.active') : __('production::field.inactive') }}
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+</x-layouts.app>

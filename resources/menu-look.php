@@ -148,6 +148,8 @@ return [
         'commerce' => ['master', 'promo', 'price', 'orders', 'reports', 'setup'],
         // ⭐ বিউটি ও ওয়েলনেস (১৯ ডিসেম্বর ২০২৬) — বুকিং → সামনের ডেস্ক → কর্মীর দিন → তালিকা → ফ্র্যাঞ্চাইজ → রিপোর্ট
         'beauty' => ['orders', 'counter', 'staff', 'master', 'contracts', 'reports'],
+        // ⭐ উৎপাদন (প্রোডাকশন স্যুট ধাপ ২, ২২ ডিসেম্বর ২০২৬) — ড্যাশবোর্ড, আদেশ, তারপর BOM
+        'production' => ['*', 'orders', 'master'],
     ],
     'modules' => [
         // ⭐ প্ল্যাটফর্মের নিজের মেনু — দল তার panel_sections থেকে (home→start, companies→company, money, support→inbox, control, reports, settings→setup); আগে তালিকায় ছিল না, mgo-তে সব মডিউল চালু হতেই রং ছাড়া দেখাত (CO, ২২ ডিসেম্বর ২০২৬)
@@ -976,6 +978,11 @@ return [
             'commerce::menu.questions' => ['orders', 'message-circle-question'],
             'commerce::menu.reports' => ['reports', 'chart-column'],
             'commerce::menu.quick_setup' => ['setup', 'settings'],
+        ],
+        'production' => [
+            'production::menu.dashboard' => ['direct', 'layout-dashboard'],
+            'production::menu.orders' => ['orders', 'factory'],
+            'production::menu.boms' => ['master', 'list-tree'],
         ],
         'restaurant' => [
             'restaurant::dashboard.title' => ['direct', 'layout-dashboard'],

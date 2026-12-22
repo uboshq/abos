@@ -496,6 +496,45 @@ export function recipeForm({ lines = [] } = {}) {
 }
 
 /*
+ * ⭐ BOM-এর ফর্ম — কাঁচামাল/উপজাতের সারি (প্রোডাকশন স্যুট ধাপ ২, ২২ ডিসেম্বর ২০২৬)।
+ * ⓘ অপচয় এখানে গুণ — BomLine::grossQty() যা করে হুবহু তাই: qty × (1 + অপচয়% ÷ 100)। উপজাতে অপচয় খাটে না।
+ */
+export function bomForm({ lines = [] } = {}) {
+    return {
+        lines,
+
+        init() {
+            this.lines = this.lines.map((l) => ({ ...l, key: this.nextKey() }));
+
+            if (this.lines.length === 0) this.addLine();
+        },
+
+        nextKey() {
+            this._key = (this._key || 0) + 1;
+            return this._key;
+        },
+
+        addLine() {
+            this.lines.push({ product_id: '', kind: 'input', qty: '', scrap_percent: '0', key: this.nextKey() });
+        },
+
+        removeLine(i) {
+            this.lines.splice(i, 1);
+        },
+
+        gross(line) {
+            const qty = parseFloat(line.qty);
+            const scrap = parseFloat(line.scrap_percent);
+
+            if (!isFinite(qty) || qty <= 0) return '—';
+            if (line.kind !== 'input' || !isFinite(scrap) || scrap <= 0) return qty.toFixed(4);
+
+            return (qty * (1 + scrap / 100)).toFixed(4);
+        },
+    };
+}
+
+/*
  * ⭐ নিজে থেকে নতুন — ডেলিভারি ট্র্যাকিং, মালিকের আদেশ, ২ অক্টোবর ২০২৬ ("প্রতি ৩০ সেকেন্ডে")।
  *
  *   <div x-data="liveRefresh({ url: '…', seconds: 30 })" data-live> … </div>

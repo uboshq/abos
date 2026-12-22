@@ -76,11 +76,11 @@ return [
             'pos' => null, 'seats' => 15, 'roles' => ['Manager', 'Accountant', 'Warehouse', 'Field Sales', 'Delivery'],
             'settings' => ['inventory.lots_always' => true, 'customer.credit_limit_enabled' => true]],
 
-        // ⭐ কারখানা (মালিক, ২২ ডিসেম্বর ২০২৬: একটা ফ্যাক্টরির গ্রাহক পাকা) — ক্রয়ের ফ্যাক্টরি ভাগ চালু; পুরো উৎপাদন (Production Suite) পরের সপ্তাহে
+        // ⭐ কারখানা (মালিক, ২২ ডিসেম্বর ২০২৬: একটা ফ্যাক্টরির গ্রাহক পাকা) — ক্রয়ের ফ্যাক্টরি ভাগ চালু; উৎপাদন মডিউল (BOM, আদেশ — প্রোডাকশন স্যুট ধাপ ২) আর + বোতামে "নতুন উৎপাদন আদেশ"
         'factory' => ['family' => 'depot',
-            'modules' => ['purchase', 'supplier', 'inventory', 'sales', 'customer', 'finance', 'approval', 'hr', 'documents', 'notification', 'messaging', 'mail', 'executive'],
+            'modules' => ['purchase', 'supplier', 'inventory', 'production', 'sales', 'customer', 'finance', 'approval', 'hr', 'documents', 'notification', 'messaging', 'mail', 'executive'],
             'pos' => null, 'seats' => 12, 'roles' => ['Manager', 'Accountant', 'Warehouse'],
-            'settings' => ['inventory.lots_always' => true, 'purchase.part_factory' => true]],
+            'settings' => ['inventory.lots_always' => true, 'purchase.part_factory' => true], 'plus' => ['production_order']],
 
         'ecommerce' => ['family' => 'shop', 'modules' => ['commerce', 'crm', ...$shop], 'pos' => ['online_pickup'], 'seats' => 6,
             'roles' => ['Manager', 'Commerce Manager', 'Commerce Staff', 'Warehouse', 'Accountant', 'Delivery'],

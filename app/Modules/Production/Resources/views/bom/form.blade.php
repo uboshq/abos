@@ -1,0 +1,129 @@
+{{--
+    ⭐ BOM-এর ফর্ম — তৈরি পণ্য, কত বানালে (ফলন), আর সারি: কাঁচামাল বা সাথে বেরোনো উপজাত, পরিমাণ, অপচয় %।
+
+    ⓘ অপচয় এখানে গুণ (SAP PP-র component scrap): ১০০ কেজি লাগার কথা, ৫% অপচয় → গুদাম থেকে ১০৫ কেজি বেরোয়
+      ([[BomLine::grossQty()]]) — শেষ ঘরে সেই সংখ্যাটাই চোখের সামনে।
+--}}
+@php
+    $lines = old('lines', $bom->exists
+        ? $bom->lines->map(function ($line) {
+            return [
+                'product_id' => (string) $line->product_id,
+                'kind' => (string) $line->kind,
+                'qty' => (string) $line->qty,
+                'scrap_percent' => (string) $line->scrap_percent,
+            ];
+        })->values()->all()
+        : []);
+
+    $productOptions = $products->mapWithKeys(function ($product) {
+        return [$product->id => $product->name()];
+    })->all();
+@endphp
+
+<x-layouts.app :menu="$menu">
+    <x-slot:header>
+        <x-ui.page-header
+            :title="$bom->exists ? $bom->code.' · v'.$bom->version : __('production::action.new_bom')"
+            :subtitle="__('production::message.bom_subtitle')" />
+    </x-slot:header>
+
+    <x-ui.errors />
+
+    <form method="POST"
+          action="{{ $bom->exists ? route('production.bom.update', $bom) : route('production.bom.store') }}"
+          x-data="bomForm({ lines: @js($lines) })">
+        @csrf
+        @if ($bom->exists) @method('PUT') @endif
+
+        <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-3 font-semibold">{{ __('production::section.bom_head') }}</h2>
+
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                @if (! $bom->exists)
+                    <x-ui.field name="code" :label="__('production::field.code')" :value="old('code')" maxlength="30"
+                                :hint="__('production::field.code_hint')" required />
+                @endif
+
+                <x-ui.select name="product_id" :label="__('production::field.product')" :options="$productOptions"
+                             :selected="old('product_id', $bom->product_id)" placeholder="—" required />
+
+                <x-ui.field name="yield_qty" :label="__('production::field.yield_qty')" type="number" numeric step="0.0001" min="0.0001"
+                            :value="old('yield_qty', $bom->yield_qty ?? '1')" :hint="__('production::field.yield_hint')" required />
+
+                <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm">
+                    <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $bom->is_active ?? true))
+                           class="size-4 rounded-(--radius-field) border-(--color-border)">
+                    {{ __('production::field.active') }}
+                </label>
+
+                <div class="sm:col-span-2 lg:col-span-4">
+                    <x-ui.field name="note" :label="__('production::field.note')" :value="old('note', $bom->note)" maxlength="300" />
+                </div>
+            </div>
+        </section>
+
+        <section data-boxed class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
+                <h2 class="font-semibold">{{ __('production::section.bom_lines') }}</h2>
+                <x-ui.button type="button" tone="secondary" icon="plus" x-on:click="addLine()">
+                    {{ __('production::action.add_line') }}
+                </x-ui.button>
+            </div>
+
+            <p class="mb-3 max-w-(--spacing-prose-max) text-sm text-(--color-ink-muted)">
+                {{ __('production::message.bom_lines_note') }}
+            </p>
+
+            <div class="overflow-x-auto">
+                {{-- ⭐ সারির লাইন-এডিটর — ঘরের CSS ছক (role=table), প্রতিটা ঘর x-ui.select / x-ui.field `cell` (রেসিপির একই নিয়ম) --}}
+                <div role="table" aria-label="{{ __('production::section.bom_lines') }}" data-bom-lines
+                     class="grid min-w-[44rem] grid-cols-[minmax(12rem,2fr)_9rem_8rem_7rem_8rem_3rem] items-center gap-x-3 gap-y-2 text-sm">
+                    <div role="row" class="contents text-2xs uppercase text-(--color-ink-muted)">
+                        <div role="columnheader" class="text-start">{{ __('production::field.line_product') }}</div>
+                        <div role="columnheader" class="text-start">{{ __('production::field.kind') }}</div>
+                        <div role="columnheader" class="text-end">{{ __('production::field.qty') }}</div>
+                        <div role="columnheader" class="text-end">{{ __('production::field.scrap_percent') }}</div>
+                        <div role="columnheader" class="text-end">{{ __('production::field.gross_qty') }}</div>
+                        <div role="columnheader"><span class="sr-only">{{ __('production::action.remove_line') }}</span></div>
+                    </div>
+
+                    <template x-for="(line, i) in lines" :key="line.key">
+                        <div role="row" class="contents">
+                            <div role="cell">
+                                <x-ui.select cell name="bom_line_product" error-key="lines" :label="__('production::field.line_product')" placeholder="—"
+                                             :options="$productOptions"
+                                             x-bind:id="'bl-' + i + '-product'" x-bind:name="'lines[' + i + '][product_id]'" x-model="line.product_id" required class="min-w-[12rem]" />
+                            </div>
+                            <div role="cell">
+                                <x-ui.select cell name="bom_line_kind" error-key="lines" :label="__('production::field.kind')" :options="$kinds"
+                                             x-bind:id="'bl-' + i + '-kind'" x-bind:name="'lines[' + i + '][kind]'" x-model="line.kind" required />
+                            </div>
+                            <div role="cell">
+                                <x-ui.field cell numeric type="number" name="bom_line_qty" error-key="lines" :label="__('production::field.qty')"
+                                            x-bind:id="'bl-' + i + '-qty'" x-bind:name="'lines[' + i + '][qty]'" x-model="line.qty" step="0.0001" min="0.0001" required />
+                            </div>
+                            <div role="cell">
+                                <x-ui.field cell numeric type="number" name="bom_line_scrap" error-key="lines" :label="__('production::field.scrap_percent')"
+                                            x-bind:id="'bl-' + i + '-scrap'" x-bind:name="'lines[' + i + '][scrap_percent]'" x-model="line.scrap_percent" step="0.01" min="0" max="99.99" />
+                            </div>
+                            <div role="cell" class="num text-end text-(--color-ink-muted)" x-text="gross(line)"></div>
+                            <div role="cell" class="text-end">
+                                <button type="button" x-on:click="removeLine(i)" aria-label="{{ __('production::action.remove_line') }}"
+                                        class="grid size-8 place-items-center rounded-(--radius-field) text-(--color-ink-muted) hover:bg-(--color-surface-hover) hover:text-(--color-danger)">
+                                    <x-ui.icon name="x" class="size-4" />
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <p x-show="lines.length === 0" class="mt-2 text-center text-sm text-(--color-danger)">
+                    {{ __('production::message.bom_needs_lines') }}
+                </p>
+            </div>
+        </section>
+
+        <x-ui.form-actions :cancel="$bom->exists ? route('production.bom.show', $bom) : route('production.bom.index')" />
+    </form>
+</x-layouts.app>

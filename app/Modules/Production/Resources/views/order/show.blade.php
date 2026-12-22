@@ -1,0 +1,200 @@
+{{--
+    ⭐ এক উৎপাদন আদেশ — অবস্থা, BOM যা বলে বনাম যা দেওয়া হয়েছে, আর ধাপের বোতাম:
+       ছাড়ুন (পরিকল্পিত) · কাঁচামাল দিন (ছাড়া/চলছে) · তৈরি মাল নিন (চলছে) · বন্ধ করুন (চলছে/তৈরি শেষ) · বাতিল (পরিকল্পিত/ছাড়া)।
+    ⓘ যে ধাপ এখন হয় না তার বোতামই নেই; সেবাও ভুল অবস্থায় আটকায় ([[ProductionOrders::assertStatus()]])।
+    ⓘ টাকার ঘর (কাঁচামালের খরচ, চলতি কাজ, পার্থক্য) কেবল খরচ দেখার চাবিতে — `inventory.cost.view`।
+--}}
+@php
+    use App\Core\Support\DateFormat;
+    use App\Core\Support\Money;
+    use App\Modules\Production\Models\ProductionOrder as PO;
+
+    $qty = fn ($v) => rtrim(rtrim((string) $v, '0'), '.');
+    $can = auth()->user()?->can('production.order.manage') ?? false;
+    $canRelease = $can && $order->status === PO::PLANNED;
+    $canIssue = $can && in_array($order->status, [PO::RELEASED, PO::IN_PROGRESS], true);
+    $canReceive = $can && $order->status === PO::IN_PROGRESS;
+    $canClose = $can && in_array($order->status, [PO::IN_PROGRESS, PO::DONE], true);
+    $canCancel = $can && in_array($order->status, [PO::PLANNED, PO::RELEASED], true);
+    $left = bcsub((string) $order->planned_qty, (string) $order->made_qty, 4);
+@endphp
+
+<x-layouts.app :menu="$menu">
+    <x-slot:header>
+        <x-ui.page-header :title="$order->document_no" :subtitle="$order->product?->name()"
+                          :more="\App\Modules\Production\Support\ProductionRowMenu::order($order)">
+            @if ($order->status !== PO::CANCELLED)
+                <x-ui.button tone="secondary" icon="printer" :href="route('production.order.print', $order)" target="_blank">
+                    {{ __('production::action.print') }}
+                </x-ui.button>
+            @endif
+            @if ($canRelease)
+                <form method="POST" action="{{ route('production.order.release', $order) }}">
+                    @csrf
+                    <x-ui.button type="submit" tone="primary" icon="play">{{ __('production::action.release') }}</x-ui.button>
+                </form>
+            @endif
+            @if ($canClose)
+                <form method="POST" action="{{ route('production.order.close', $order) }}" data-confirm="{{ __('production::message.sure_close') }}">
+                    @csrf
+                    <x-ui.button type="submit" tone="secondary" icon="check">{{ __('production::action.close') }}</x-ui.button>
+                </form>
+            @endif
+            @if ($canCancel)
+                <form method="POST" action="{{ route('production.order.cancel', $order) }}" data-confirm="{{ __('production::message.sure_cancel') }}">
+                    @csrf
+                    <x-ui.button type="submit" tone="danger" icon="x">{{ __('production::action.cancel') }}</x-ui.button>
+                </form>
+            @endif
+        </x-ui.page-header>
+    </x-slot:header>
+
+    @if (session('saved'))
+        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">
+            {{ session('saved') }}
+        </div>
+    @endif
+
+    <x-ui.errors />
+
+    <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+                <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.status') }}</dt>
+                <dd class="text-sm font-semibold" data-order-status="{{ $order->status }}">{{ __('production::field.status_'.$order->status) }}</dd>
+            </div>
+            <div>
+                <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.bom') }}</dt>
+                <dd class="text-sm">
+                    @if ($order->bom)
+                        <a href="{{ route('production.bom.show', $order->bom) }}" class="underline">{{ $order->bom->code }} v{{ $order->bom->version }}</a>
+                    @endif
+                </dd>
+            </div>
+            <div>
+                <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.warehouse') }}</dt>
+                <dd class="text-sm">{{ $order->warehouse?->name() }}</dd>
+            </div>
+            <div>
+                <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.planned_on') }}</dt>
+                <dd class="text-sm">{{ DateFormat::format($order->planned_on) }}</dd>
+            </div>
+            <div>
+                <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.planned_qty') }}</dt>
+                <dd class="num text-sm">{{ $qty($order->planned_qty) }} {{ $order->product?->unit?->name() }}</dd>
+            </div>
+            <div>
+                <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.made_qty') }}</dt>
+                <dd class="num text-sm">{{ $qty($order->made_qty) }}</dd>
+            </div>
+            @can('inventory.cost.view')
+                <div>
+                    <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.material_cost') }}</dt>
+                    <dd class="num text-sm">৳{{ Money::format((string) $order->material_cost) }}</dd>
+                </div>
+                <div>
+                    <dt class="text-2xs text-(--color-ink-muted)">
+                        {{ $order->status === PO::CLOSED ? __('production::field.variance') : __('production::field.wip') }}
+                    </dt>
+                    <dd class="num text-sm font-semibold">৳{{ Money::format($order->status === PO::CLOSED ? (string) $order->variance : $order->wip()) }}</dd>
+                </div>
+            @endcan
+            @if ($order->note)
+                <div class="sm:col-span-2 lg:col-span-4">
+                    <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.note') }}</dt>
+                    <dd class="text-sm">{{ $order->note }}</dd>
+                </div>
+            @endif
+        </dl>
+    </section>
+
+    {{-- BOM যা বলে বনাম যা দেওয়া হয়েছে; "কাঁচামাল দিন"-এর ঘর একই সারিতে — খালি রাখলে বাকিটা পুরো যায় --}}
+    <section id="issue" data-boxed class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-1 font-semibold">{{ __('production::section.needs') }}</h2>
+        <p class="mb-3 max-w-(--spacing-prose-max) text-sm text-(--color-ink-muted)">{{ __('production::message.needs_note') }}</p>
+
+        <form method="POST" action="{{ route('production.order.issue', $order) }}">
+            @csrf
+            <div class="overflow-x-auto">
+                <div role="table" aria-label="{{ __('production::section.needs') }}" data-needs
+                     class="grid min-w-[40rem] {{ $canIssue ? 'grid-cols-[minmax(12rem,2fr)_8rem_8rem_8rem_9rem]' : 'grid-cols-[minmax(12rem,2fr)_8rem_8rem_8rem]' }} items-center gap-x-3 gap-y-2 text-sm">
+                    <div role="row" class="contents text-2xs uppercase text-(--color-ink-muted)">
+                        <div role="columnheader">{{ __('production::field.line_product') }}</div>
+                        <div role="columnheader" class="text-end">{{ __('production::field.need') }}</div>
+                        <div role="columnheader" class="text-end">{{ __('production::field.issued') }}</div>
+                        <div role="columnheader" class="text-end">{{ __('production::field.left') }}</div>
+                        @if ($canIssue)
+                            <div role="columnheader" class="text-end">{{ __('production::field.issue_now') }}</div>
+                        @endif
+                    </div>
+                    @foreach ($needs as $need)
+                        <div role="row" class="contents">
+                            <div role="cell">{{ $need['product']?->name() }}</div>
+                            <div role="cell" class="num text-end">{{ $qty($need['need']) }} {{ $need['product']?->unit?->name() }}</div>
+                            <div role="cell" class="num text-end">{{ $qty($need['issued']) }}</div>
+                            <div role="cell" class="num text-end {{ bccomp($need['left'], '0', 4) > 0 ? 'text-(--color-danger)' : 'text-(--color-ink-muted)' }}">{{ $qty($need['left']) }}</div>
+                            @if ($canIssue)
+                                <div role="cell">
+                                    <x-ui.field cell numeric type="number" :name="'lines['.$need['product']?->id.']'" :id="'issue-'.$need['product']?->id" error-key="lines" :label="__('production::field.issue_now')"
+                                                :placeholder="$qty($need['left'])" step="0.0001" min="0" />
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+            @if ($canIssue)
+                <div class="mt-3 flex flex-wrap items-end justify-end gap-3">
+                    <x-ui.field name="on" type="date" :label="__('production::field.moved_on')" :value="now()->toDateString()" />
+                    <x-ui.button type="submit" tone="primary" icon="arrow_up">{{ __('production::action.issue') }}</x-ui.button>
+                </div>
+            @endif
+        </form>
+    </section>
+
+    @if ($canReceive)
+        <section id="receive" data-boxed class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-1 font-semibold">{{ __('production::section.receive') }}</h2>
+            <p class="mb-3 max-w-(--spacing-prose-max) text-sm text-(--color-ink-muted)">{{ __('production::message.receive_note') }}</p>
+
+            <form method="POST" action="{{ route('production.order.receive', $order) }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+                @csrf
+                <x-ui.field name="qty" type="number" numeric step="0.0001" min="0.0001" :label="__('production::field.receive_qty')"
+                            :value="old('qty', bccomp($left, '0', 4) > 0 ? $qty($left) : '')" required />
+                <x-ui.field name="on" type="date" :label="__('production::field.moved_on')" :value="now()->toDateString()" />
+                <x-ui.field name="expiry" type="date" :label="__('production::field.expiry')" :hint="__('production::field.expiry_hint')" />
+                <div>
+                    <x-ui.button type="submit" tone="primary" icon="arrow_down">{{ __('production::action.receive') }}</x-ui.button>
+                </div>
+            </form>
+        </section>
+    @endif
+
+    @if ($order->moves->isNotEmpty())
+        <section data-boxed class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-3 font-semibold">{{ __('production::section.moves') }}</h2>
+            <div class="overflow-x-auto">
+                <div role="table" aria-label="{{ __('production::section.moves') }}"
+                     class="grid min-w-[36rem] grid-cols-[8rem_minmax(12rem,2fr)_9rem_8rem_8rem] gap-x-3 gap-y-2 text-sm">
+                    <div role="row" class="contents text-2xs uppercase text-(--color-ink-muted)">
+                        <div role="columnheader">{{ __('production::field.moved_on') }}</div>
+                        <div role="columnheader">{{ __('production::field.line_product') }}</div>
+                        <div role="columnheader">{{ __('production::field.move_kind') }}</div>
+                        <div role="columnheader" class="text-end">{{ __('production::field.qty') }}</div>
+                        <div role="columnheader" class="text-end">@can('inventory.cost.view'){{ __('production::field.cost') }}@endcan</div>
+                    </div>
+                    @foreach ($order->moves->sortBy('id') as $move)
+                        <div role="row" class="contents">
+                            <div role="cell">{{ DateFormat::format($move->moved_on) }}</div>
+                            <div role="cell">{{ $move->product?->name() }}</div>
+                            <div role="cell">{{ __('production::field.move_'.$move->kind) }}</div>
+                            <div role="cell" class="num text-end">{{ $qty($move->qty) }}</div>
+                            <div role="cell" class="num text-end">@can('inventory.cost.view')৳{{ Money::format((string) $move->cost) }}@endcan</div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+</x-layouts.app>

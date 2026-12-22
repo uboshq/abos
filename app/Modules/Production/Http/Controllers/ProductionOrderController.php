@@ -1,0 +1,229 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Production\Http\Controllers;
+
+use App\Core\Concerns\SortsLists;
+use App\Core\Engines\Print\PrintEngine;
+use App\Core\ListFilter\ChoiceFacet;
+use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\FilterSet;
+use App\Core\ListFilter\Panel;
+use App\Core\Services\MenuBuilder;
+use App\Core\Engines\Print\PaperSize;
+use App\Core\Support\PerPage;
+use App\Http\Controllers\Controller;
+use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Production\Models\Bom;
+use App\Modules\Production\Models\ProductionOrder;
+use App\Modules\Production\Models\ProductionOrderMove;
+use App\Modules\Production\Services\ProductionOrders;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/**
+ * ⭐ উৎপাদন আদেশ — তালিকা, নতুন, পাতা, প্রতিটা ধাপ আর ছাপা (প্রোডাকশন স্যুট ধাপ ২, ২২ ডিসেম্বর ২০২৬)।
+ *
+ * ⓘ ধাপের অঙ্ক আর খাতা [[ProductionOrders]]-এ (ধাপ ১) — এখানে কেবল অনুরোধ নেওয়া আর ফেরত পাঠানো; ভুল অবস্থায় ধাপটা সেবাই আটকায়।
+ */
+class ProductionOrderController extends Controller
+{
+    use SortsLists;
+
+    /** তালিকার ছাঁকনি — মালিকের তিন ঘর (পরিকল্পনা: পরিকল্পিত · চলছে · বন্ধ) আর বাতিল */
+    public const STAGES = [
+        'planned' => [ProductionOrder::PLANNED],
+        'running' => [ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS, ProductionOrder::DONE],
+        'closed' => [ProductionOrder::CLOSED],
+        'cancelled' => [ProductionOrder::CANCELLED],
+    ];
+
+    public function __construct(
+        private readonly MenuBuilder $menu,
+        private readonly ProductionOrders $orders,
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $stages = [];
+        foreach (self::STAGES as $key => $statuses) {
+            $stages[$key] = ['label' => __('production::field.stage_'.$key), 'apply' => fn (Builder $q) => $q->whereIn('status', $statuses)];
+        }
+
+        $set = new FilterSet([
+            (new ChoiceFacet('stage', __('production::field.stage'), $stages))->look('blue', '●'),
+            Facets::dates(__('production::field.planned_on')),
+        ]);
+
+        $base = fn () => ProductionOrder::query()
+            ->when((string) $request->query('q') !== '', function (Builder $q) use ($request) {
+                $term = '%'.$request->query('q').'%';
+                $q->where(fn (Builder $w) => $w->where('document_no', 'like', $term)
+                    ->orWhereHas('product', fn (Builder $p) => $p->where('name_en', 'like', $term)->orWhere('name_bn', 'like', $term)));
+            })
+            ->when($request->query('from'), fn (Builder $q, $from) => $q->where('planned_on', '>=', $from))
+            ->when($request->query('to'), fn (Builder $q, $to) => $q->where('planned_on', '<=', CarbonImmutable::parse((string) $to)->toDateString()));
+
+        $query = $base()->with(['product', 'warehouse', 'bom']);
+        $set->apply($query, $request);
+
+        $sort = $this->applySort($query, $request, [
+            'recent' => fn ($q) => $q->orderByDesc('id'),
+            'planned_on' => fn ($q) => $q->orderBy('planned_on')->orderBy('id'),
+        ]);
+
+        return view('production::order.index', [
+            'menu' => $this->menu->forUser($request->user()),
+            'orders' => $query->paginate(PerPage::of())->withQueryString(),
+            'filters' => Panel::of($set, $base, $request),
+            'q' => $request->query('q'),
+            'sort' => $sort,
+            'sortOptions' => ['recent' => __('production::field.sort_recent'), 'planned_on' => __('production::field.sort_planned_on')],
+        ]);
+    }
+
+    public function create(Request $request): View
+    {
+        return view('production::order.create', [
+            'menu' => $this->menu->forUser($request->user()),
+            'boms' => Bom::query()->where('is_active', true)->whereHas('inputs')->with('product')->orderBy('code')->get(),
+            'warehouses' => Warehouse::query()->active()->orderBy('code')->get(),
+            'chosenBom' => $request->integer('bom') ?: null,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'bom_id' => ['required', 'integer', Rule::exists('prd_boms', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())->whereNull('deleted_at')],
+            'warehouse_id' => ['required', 'integer', Rule::exists('inv_warehouses', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())],
+            'planned_qty' => ['required', 'numeric', 'gt:0'],
+            'planned_on' => ['nullable', 'date'],
+            'note' => ['nullable', 'string', 'max:300'],
+        ]);
+
+        $order = $this->orders->plan([...$data, 'planned_qty' => (string) $data['planned_qty']]);
+
+        return redirect()->route('production.order.show', $order)->with('saved', __('production::message.order_planned', ['no' => $order->document_no]));
+    }
+
+    public function show(Request $request, ProductionOrder $order): View
+    {
+        $order->load(['product.unit', 'warehouse', 'bom.lines.product.unit', 'moves.product']);
+
+        return view('production::order.show', [
+            'menu' => $this->menu->forUser($request->user()),
+            'order' => $order,
+            'needs' => $this->needRows($order),
+        ]);
+    }
+
+    public function print(Request $request, ProductionOrder $order, PrintEngine $print): Response
+    {
+        // ⛔ বাতিল আদেশ ছাপা হয় না — ছাপলে মেঝেতে চালু আদেশের মতোই দেখাত (ACancelledPaperLooksValidTest-এর নিয়ম)
+        abort_if($order->status === ProductionOrder::CANCELLED, 404);
+
+        $order->load(['product.unit', 'warehouse', 'bom']);
+        $pdf = $print->render(
+            template: 'production::print.order',
+            data: ['title' => __('production::doc.order').' '.$order->document_no, 'order' => $order, 'needs' => $this->needRows($order)],
+            paper: PaperSize::chosen(PaperSize::fromQuery($request), PaperSize::A4),
+        );
+
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$order->document_no.'.pdf"']);
+    }
+
+    public function release(ProductionOrder $order): RedirectResponse
+    {
+        $this->orders->release($order);
+
+        return $this->back($order, 'released');
+    }
+
+    /** কাঁচামাল দেওয়া — খালি ঘর মানে BOM যতটা বলে ততটা; দিলে কেবল যে সারিতে সংখ্যা লেখা */
+    public function issue(Request $request, ProductionOrder $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'lines' => ['nullable', 'array'],
+            'lines.*' => ['nullable', 'numeric', 'min:0'],
+            'on' => ['nullable', 'date'],
+        ]);
+
+        $allowed = collect($this->orders->needs($order))->map(fn (array $n) => (int) $n['line']->product_id)->all();
+        $lines = collect($data['lines'] ?? [])
+            ->filter(fn ($qty) => $qty !== null && $qty !== '')
+            ->mapWithKeys(fn ($qty, $productId) => [(int) $productId => (string) $qty])
+            ->only($allowed)
+            ->all();
+
+        // ⓘ সব ঘর খালি = যা বাকি তা-ই (BOM-এর পুরোটা নয় — আগে কিছু দেওয়া থাকলে দুইবার যেত)
+        if ($lines === []) {
+            $lines = collect($this->needRows($order))
+                ->filter(fn (array $row) => bccomp($row['left'], '0', 4) > 0)
+                ->mapWithKeys(fn (array $row) => [(int) $row['product']->id => $row['left']])
+                ->all();
+        }
+
+        $this->orders->issue($order, $lines, $data['on'] ?? null);
+
+        return $this->back($order, 'issued');
+    }
+
+    public function receive(Request $request, ProductionOrder $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'qty' => ['required', 'numeric', 'gt:0'],
+            'on' => ['nullable', 'date'],
+            'expiry' => ['nullable', 'date'],
+        ]);
+
+        $this->orders->receive($order, (string) $data['qty'], $data['on'] ?? null, $data['expiry'] ?? null);
+
+        return $this->back($order, 'received');
+    }
+
+    public function close(ProductionOrder $order): RedirectResponse
+    {
+        $this->orders->close($order);
+
+        return $this->back($order, 'closed');
+    }
+
+    public function cancel(ProductionOrder $order): RedirectResponse
+    {
+        $this->orders->cancel($order);
+
+        return $this->back($order, 'cancelled');
+    }
+
+    /**
+     * BOM যা বলে বনাম যা দেওয়া হয়েছে — প্রতিটা কাঁচামালে।
+     *
+     * @return list<array{product: mixed, need: string, issued: string, left: string}>
+     */
+    private function needRows(ProductionOrder $order): array
+    {
+        $issued = $order->moves()->whereIn('kind', [ProductionOrderMove::ISSUE, ProductionOrderMove::RETURN])->get()
+            ->groupBy('product_id')
+            ->map(fn ($moves) => $moves->reduce(fn (string $sum, ProductionOrderMove $m) => $m->kind === ProductionOrderMove::RETURN
+                ? bcsub($sum, (string) $m->qty, 4) : bcadd($sum, (string) $m->qty, 4), '0'));
+
+        return collect($this->orders->needs($order))->map(function (array $n) use ($issued): array {
+            $got = (string) ($issued[$n['line']->product_id] ?? '0');
+            $left = bcsub($n['qty'], $got, 4);
+
+            return ['product' => $n['line']->product, 'need' => $n['qty'], 'issued' => $got, 'left' => bccomp($left, '0', 4) > 0 ? $left : '0'];
+        })->values()->all();
+    }
+
+    private function back(ProductionOrder $order, string $step): RedirectResponse
+    {
+        return redirect()->route('production.order.show', $order)->with('saved', __('production::message.step_'.$step, ['no' => $order->document_no]));
+    }
+}
