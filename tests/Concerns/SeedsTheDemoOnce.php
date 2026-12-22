@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Concerns;
 
+use App\Core\Support\CompanyContext;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DemoSeeder;
@@ -188,6 +189,10 @@ trait SeedsTheDemoOnce
     {
         if ($this->seedAlreadyThere && is_string($class) && ltrim($class, '\\') === DemoSeeder::class) {
             $this->seedAlreadyThere = false;
+
+            // ⛔ বীজ শেষে যা রেখে যায়, তা-ই — DemoSeeder-এর শেষ কাজ CompanyContext::clear()। না মুছলে আগের পরীক্ষার
+            //   কোম্পানি (static) থেকে যায়, আর কোম্পানির দেয়াল অন্য কোম্পানির সারি লুকায় (nL3: ৯১টা "Branch নেই")।
+            CompanyContext::clear();
 
             return $this;
         }
