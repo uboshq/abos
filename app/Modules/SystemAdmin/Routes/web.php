@@ -90,9 +90,10 @@ Route::middleware('auth')->prefix('system')->group(function () {
     Route::middleware('can:system_admin.settings.manage')->prefix('own-backup')->name('own_backup.')->group(function () {
         Route::get('/', [\App\Modules\SystemAdmin\Http\Controllers\OwnBackupController::class, 'index'])->name('index');
         Route::get('/download', [\App\Modules\SystemAdmin\Http\Controllers\OwnBackupController::class, 'download'])
-            ->middleware('throttle:6,1,own-backup-download')->name('download');
+            ->middleware(['can:hr.salary.view', 'throttle:6,1,own-backup-download'])->name('download');
+        // ⛔ ZIP-এ বেতনের টেবিল আর অডিটের বদলের মান খোলাই থাকে — তাই নামানো আর ঘণ্টার লিংক কেবল যাঁর বেতন দেখার চাবি আছে (§৮ ⛔১; EveryAuditDoorHidesTheSalaryTest, ২২ ডিসেম্বর ২০২৬)
         Route::post('/agent', [\App\Modules\SystemAdmin\Http\Controllers\OwnBackupController::class, 'agent'])
-            ->middleware('throttle:6,1,own-backup-agent')->name('agent');
+            ->middleware(['can:hr.salary.view', 'throttle:6,1,own-backup-agent'])->name('agent');
         Route::post('/revoke', [\App\Modules\SystemAdmin\Http\Controllers\OwnBackupController::class, 'revoke'])->name('revoke');
     });
 

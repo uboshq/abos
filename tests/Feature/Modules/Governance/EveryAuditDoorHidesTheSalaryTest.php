@@ -69,6 +69,11 @@ final class EveryAuditDoorHidesTheSalaryTest extends TestCase
         'app/Modules/SystemAdmin/Support/ModuleBoard.php' => 'one named on/off field of a module or branch switch, shown as yes/no',
         // ⓘ ২৮ নভেম্বর ২০২৬ — মেইলের বদলের খাতা (ঠিকানা, মেইলবক্স, টেমপ্লেট, উৎসবের সারি; বেতন নেই), তবু FieldSecurity দিয়ে ছাপে
         'app/Modules/Mail/Resources/views/history/index.blade.php' => 'masks through FieldSecurity::show(); mail address/mailbox/template rows only',
+        // ⓘ ২২ ডিসেম্বর ২০২৬ (rest2 রান) — পড়ে দেখা চারটা নতুন পাঠক
+        'app/Modules/Beauty/Resources/views/plans/partials/changes.blade.php' => 'masks through FieldSecurity::show(); package/membership plan rows only',
+        'app/Modules/Sales/Services/SalesPipelineFacts.php' => 'Opportunity estimated_value / expected_close_date only (FIELDS), and only deals the reader may see',
+        'app/Modules/Service/Resources/views/price/history.blade.php' => 'Service PriceItem labour_price / commission only (PriceHistoryController::FIELDS)',
+        'app/Modules/SystemAdmin/Services/OwnBackup.php' => 'the company\'s own backup ZIP, not a screen; download and the hourly link need hr.salary.view (routes), secret fields blanked',
     ];
 
     /** যে পাঠকরা নিজেরাই ছাপে — এদের ঢাকনা FieldSecurity দিয়েই হতে হবে */
@@ -78,6 +83,7 @@ final class EveryAuditDoorHidesTheSalaryTest extends TestCase
         'app/Modules/Governance/Resources/views/audit/show.blade.php',
         'app/Modules/SystemAdmin/Resources/views/role/partials/history.blade.php',
         'app/Modules/Mail/Resources/views/history/index.blade.php',
+        'app/Modules/Beauty/Resources/views/plans/partials/changes.blade.php',
     ];
 
     private Company $company;
