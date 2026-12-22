@@ -210,8 +210,24 @@ final class ProductionOrders
 
             $this->stock->move(product: $product, warehouse: $warehouse, sourceType: ProductionOrder::STOCK_SOURCE, sourceId: $order->id,
                 floor: $qty, date: $date, documentNo: $order->document_no, batch: $lot);
-            $this->costs->receive(product: $product, qty: $qty, unitCost: bcdiv($cost, $qty, 4), sourceType: ProductionOrder::STOCK_SOURCE,
-                sourceId: $order->id, documentNo: $order->document_no, date: $date, batch: $lot);
+            /*
+             * ⭐ ভাঙা পয়সা হারায় না — রেস্টুরেন্টের রান্নার একই নিয়ম ([[\App\Modules\Restaurant\Services\ProductionService]],
+             *   [[NoPaisaIsLostWhenFoodIsCookedTest]]): একটাই স্তর চার ঘরের দরে হলে ১০০ টাকা ÷ ৩ একক = ৩৩.৩৩৩৩ × ৩ = ৯৯.৯৯৯৯
+             *   স্তরে, অথচ খাতায় Dr ১১২০ ১০০ — মজুদের মূল্য প্রতিটা গ্রহণে খাতা থেকে সরে যেত (পর্যালোচনা, ২২ ডিসেম্বর ২০২৬)।
+             *   ⓘ এখন বাকিটা শেষ এককের দরে: ২ একক ৩৩.৩৩৩৩-এ, ১টা ৩৩.৩৩৩৪-এ — মোট ঠিক ১০০। পরিমাণ পূর্ণ সংখ্যা না হলে
+             *   (কেজি) আগের মতো একটা স্তর।
+             */
+            $unitCost = bcdiv($cost, $qty, 4);
+            $rest = bcsub($cost, bcmul($unitCost, $qty, 4), 4);
+            $whole = bccomp($qty, bcadd($qty, '0', 0), 4) === 0;
+            $layers = bccomp($rest, '0', 4) > 0 && $whole && bccomp($qty, '1', 4) > 0
+                ? [[bcsub($qty, '1', 4), $unitCost], ['1', bcadd($unitCost, $rest, 4)]]
+                : [[$qty, $unitCost]];
+
+            foreach ($layers as [$layerQty, $layerCost]) {
+                $this->costs->receive(product: $product, qty: $layerQty, unitCost: $layerCost, sourceType: ProductionOrder::STOCK_SOURCE,
+                    sourceId: $order->id, documentNo: $order->document_no, date: $date, batch: $lot);
+            }
 
             /*
              * ⭐ QC (ধাপ ৫) — যে পণ্যে "পরিদর্শন লাগে" (qc_required) চিহ্ন আছে, তার তৈরি মাল তাকে উঠেই আটকায়, রায়
@@ -332,7 +348,7 @@ final class ProductionOrders
 
         foreach ($this->needs($order) as $need) {
             $product = $need['line']->product;
-            $value = $this->costs->costOf($product, $need['qty']);
+            $value = $this->costOfNeed($product, $need['qty']);
             $rate = bccomp($value, '0', 4) > 0 ? bcdiv($value, $need['qty'], 6) : bcadd((string) ($product->purchase_price ?? '0'), '0', 6);
             $id = (int) $product->id;
             $materials[$id] = ['qty' => bcadd(($materials[$id]['qty'] ?? '0'), $need['qty'], 4), 'rate' => $rate];
@@ -359,6 +375,26 @@ final class ProductionOrders
             'conversion' => bcadd($conversion, '0', 4),
             'unit_cost' => bcdiv(bcadd($material, $conversion, 6), (string) $order->planned_qty, 6),
         ];
+    }
+
+    /**
+     * ⭐ আদর্শের কাঁচামালের দাম — স্তরে যতটা আছে ততটা স্তরের দরে (FIFO), বাকিটা ক্রয়মূল্যে: ঘাটতিটা পরে কিনেই আসবে, তাই
+     *   পরের কেনার দামই তার ঠিক অনুমান (CO, ২২ ডিসেম্বর ২০২৬)। ক্রয়মূল্য বসানো না থাকলে [[CostLayerService::costOf()]]-এর
+     *   নিজের নিয়ম — ঘাটতি স্তরগুলোর গড়ে।
+     */
+    private function costOfNeed(\App\Modules\Inventory\Models\Product $product, string $qty): string
+    {
+        $price = (string) ($product->purchase_price ?? '0');
+        $onHand = $this->costs->qtyOnHand($product);
+
+        if (bccomp($price, '0', 4) <= 0 || bccomp($onHand, $qty, 4) >= 0) {
+            return $this->costs->costOf($product, $qty);
+        }
+
+        $covered = bccomp($onHand, '0', 4) > 0 ? $onHand : '0';
+        $fromLayers = bccomp($covered, '0', 4) > 0 ? $this->costs->costOf($product, $covered) : '0';
+
+        return bcadd($fromLayers, bcmul(bcsub($qty, $covered, 4), $price, 6), 4);
     }
 
     /**
