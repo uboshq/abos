@@ -149,7 +149,7 @@ final class FormBranchPin
         'service.report.commission.pay',      // ⭐ টেকনিশিয়ানের কমিশন দেওয়া — দেওয়ার ভাউচার, দেখা শাখার টাকা থেকে (সার্ভিস, sv24a)
         'service.report.reorder',             // ⭐ যন্ত্রাংশের চাহিদা থেকে ক্রয়ের চাহিদাপত্র — দেখা শাখায় খসড়া (সার্ভিস ফাঁক ১২৭, sv24a)
         'branch.colour',                      // চলতি শাখার বারের রং (মালিক, ৬ ডিসেম্বর ২০২৬) — কাগজ নয়, কিন্তু "চলতি শাখা"-কেই বদলায়:
-                                              //   অন্য ট্যাবে শাখা বদলালে ভুল শাখা রঙিন হত, তাই খোলার শাখার ছাপ লাগে
+        //   অন্য ট্যাবে শাখা বদলালে ভুল শাখা রঙিন হত, তাই খোলার শাখার ছাপ লাগে
         'beauty.rota.copy',                   // Beauty rota: last week's shifts copied into the header branch's week
         'beauty.consent.send',                // Beauty consent: opens a consent paper in the viewed branch and sends its link
         // Beauty: the rest of the module's parameterless POST forms are pinned too - a page opened in one branch never
