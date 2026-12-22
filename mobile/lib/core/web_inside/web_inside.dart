@@ -33,7 +33,7 @@ class WebPaths {
   /// window's title bar; the address itself carries no words.
   static void rememberTitle(String navPath, String label) => _titles[navPath] = label;
 
-  static String titleOf(String navPath) => _titles[navPath] ?? 'ABOS';
+  static String titleOf(String navPath) => _titles[navPath] ?? 'UBOS';
 
   /// The web path a `/home/web/<code>` stands for, or null when the code is not one of ours.
   static String? webPathOf(String code) {

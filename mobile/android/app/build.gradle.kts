@@ -73,7 +73,7 @@ android {
         // ⓘ আসল applicationId ফ্লেভারে (নিচে) — side আজকেরটাই, play নতুন
         applicationId = "com.abos.abos_mobile"
         // ⓘ ফোনের তালিকায় অ্যাপের নাম — managio ফ্লেভার নিজেরটা বসায় (নিচে)
-        manifestPlaceholders["appLabel"] = "ABOS"
+        manifestPlaceholders["appLabel"] = "UBOS Pro" // ⭐ পণ্যের নাম (মালিক, ২২ ডিসেম্বর ২০২৬); ⛔ applicationId আগের মতো — বদলালে মাঠের ফোন আপডেট নেয় না
         // ⭐ SSO-র ফেরার scheme — সার্ভারের SingleSignOn::APP_SCHEMES; প্রতিটা অ্যাপের নিজের
         manifestPlaceholders["ssoScheme"] = "com.abos.abosmobile"
         // You can update the following values to match your application needs.

@@ -5,9 +5,9 @@
   the launcher inflates from XML in its own process.
 -->
 <resources>
-    <string name="today_widget_name">ABOS · আজকের হিসাব</string>
+    <string name="today_widget_name">UBOS · আজকের হিসাব</string>
     <string name="today_widget_description">বিক্রয়, আদায়, টাকা কোথায়, পাওনা ও দেনা, এক নজরে</string>
-    <string name="approvals_widget_name">ABOS · সইয়ের অপেক্ষায়</string>
+    <string name="approvals_widget_name">UBOS · সইয়ের অপেক্ষায়</string>
     <string name="approvals_widget_description">যে নথিগুলো আপনার সিদ্ধান্তের অপেক্ষায়</string>
 
     <string name="approvals_title">সইয়ের অপেক্ষায়</string>

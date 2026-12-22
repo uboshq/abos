@@ -40,7 +40,7 @@ class AppChannel {
   static bool get isManagio => name == 'managio';
 
   /// অ্যাপের নিজের নাম (লগইনের আগে; লগইনের পরে কোম্পানির নাম)
-  static String get appName => isManagio ? 'Managio' : 'ABOS';
+  static String get appName => isManagio ? 'Managio' : 'UBOS Pro';
 
   /// সার্ভারকে বলা রূপ (`X-App-Flavor`) — সংস্করণের দরজা আর পুরনো-বিল্ডের দেয়াল এ ধরে নিজের রিলিজ পড়ে
   static String get flavor => isManagio ? 'managio' : 'abos';

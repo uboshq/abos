@@ -67,7 +67,7 @@ void main() {
       expect(managio, contains('hasReleaseKey) "release"'));
       expect(managio, isNot(contains('isDefault')));
       expect(managio, isNot(contains('versionCode')));
-      expect(_code(), contains('manifestPlaceholders["appLabel"] = "ABOS"'), reason: 'side আর play-এর নাম ABOS-ই থাকে');
+      expect(_code(), contains('manifestPlaceholders["appLabel"] = "UBOS Pro"'), reason: 'side আর play-এর নাম UBOS Pro (মালিক, ২২ ডিসেম্বর ২০২৬)');
       final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
       expect(manifest, contains(r'android:label="${appLabel}"'));
       for (final density in ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {

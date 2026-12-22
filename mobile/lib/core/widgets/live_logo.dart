@@ -79,7 +79,7 @@ class _LiveLogoState extends State<LiveLogo> with SingleTickerProviderStateMixin
     final w = widget.width;
     final h = w * 239 / 748;
     return Semantics(
-      label: 'ABOS',
+      label: 'UBOS',
       image: true,
       child: ExcludeSemantics(
         child: SizedBox(
