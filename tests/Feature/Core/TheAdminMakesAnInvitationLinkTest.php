@@ -58,6 +58,8 @@ final class TheAdminMakesAnInvitationLinkTest extends TestCase
 
     public function test_the_admin_makes_a_link_sees_it_once_and_cancels_it(): void
     {
+        $this->withoutExceptionHandling();
+        fwrite(STDERR, "\nDBGPERM can=".var_export($this->userAdmin->can('system_admin.user.manage'), true).' team='.var_export(app(\Spatie\Permission\PermissionRegistrar::class)->getPermissionsTeamId(), true).' direct='.json_encode(\Illuminate\Support\Facades\DB::table('model_has_permissions')->where('model_id', $this->userAdmin->id)->get())."\n");
         $this->actingAs($this->userAdmin)
             ->post(route('system_admin.user.invite.make', $this->clerk))
             ->assertRedirect(route('system_admin.user.edit', $this->clerk).'?tab=security#user-invite');
