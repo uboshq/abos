@@ -92,3 +92,12 @@
         Deny from all
     </IfModule>
 </FilesMatch>
+
+# ── SVG ফাইল নিজে পাতা হয়ে চলে না — নিরাপত্তা পরীক্ষা, ২৩ ডিসেম্বর ২০২৬ ──
+# ⓘ কোম্পানির SVG লোগো `/storage/…` থেকে সরাসরি Apache দেয়; ভিতরটা আগেই ছাঁটা ([[SafeSvg]]), এটা দ্বিতীয় দেয়াল:
+#   কেউ ফাইলটা সরাসরি খুললেও (img-এর ভিতরে নয়) তাতে কোনো স্ক্রিপ্ট, ফর্ম বা অন্য সাইটে যাওয়া চলে না।
+<IfModule mod_headers.c>
+    <FilesMatch "\.(svg|svgz)$">
+        Header set Content-Security-Policy "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox"
+    </FilesMatch>
+</IfModule>

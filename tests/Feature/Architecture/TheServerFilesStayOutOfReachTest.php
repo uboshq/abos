@@ -20,5 +20,9 @@ final class TheServerFilesStayOutOfReachTest extends TestCase
             '⛔ web.config/.user.ini/.htaccess/.env-এর নিষেধ নেই');
         $this->assertStringContainsString('Require all denied', $htaccess);
         $this->assertStringContainsString('Deny from all', $htaccess);
+
+        // ⛔ SVG লোগো সরাসরি খুললেও স্ক্রিপ্ট নয় — [[SafeSvg]]-এর পরে দ্বিতীয় দেয়াল
+        $this->assertStringContainsString('<FilesMatch "\\.(svg|svgz)$">', $htaccess);
+        $this->assertStringContainsString("default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox", $htaccess);
     }
 }
