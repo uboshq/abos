@@ -19,6 +19,7 @@ use App\Modules\Mail\Services\MailSends;
 use App\Modules\Mail\Services\MailServer;
 use App\Modules\Mail\Services\MailSignatures;
 use App\Modules\Mail\Services\MailTemplates;
+use App\Modules\Mail\Support\MailHtml;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Supplier\Models\Supplier;
 use Illuminate\Http\JsonResponse;
@@ -576,6 +577,6 @@ final class MailController extends Controller implements HasMiddleware
     public static function safe(string $html, bool $images): string
     {
         // ⓘ regex নয়, পার্স করা গাছ ধরে — কেন, [[MailHtml]]-এ (২৩ ডিসেম্বর ২০২৬)
-        return \App\Modules\Mail\Support\MailHtml::clean($html, $images);
+        return MailHtml::clean($html, $images);
     }
 }
