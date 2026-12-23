@@ -6,14 +6,19 @@ namespace App\Modules\Accounts\Http\Requests;
 
 use App\Core\Contracts\KnowsWhereAPersonsMoneyBelongs;
 use App\Core\Contracts\TurnsATypedNameIntoAParty;
+use App\Core\Services\DataScope;
 use App\Core\Services\PartyRegistry;
+use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
+use App\Core\Support\Settlement;
+use App\Models\UserDataScope;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\MoneyCategory;
 use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Accounts\Services\AccountsFacts;
 use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Accounts\Services\VoucherAllocations;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -499,7 +504,7 @@ class VoucherRequest extends FormRequest
              * (fe, মালিক, ৭ অক্টোবর)। ⚠️ আগে সুইচটা কেউ পড়ত না।
              */
             'narration' => [
-                (bool) app(\App\Core\Services\SettingsService::class)->get('accounts.require_narration', true) ? 'required' : 'nullable',
+                (bool) app(SettingsService::class)->get('accounts.require_narration', true) ? 'required' : 'nullable',
                 'string', 'max:500',
             ],
 
@@ -523,7 +528,7 @@ class VoucherRequest extends FormRequest
                  * স্থায়ী সম্পদের পর্দার একই পাহারা ([[FixedAssetController]])।
                  */
                 function (string $attribute, mixed $value, \Closure $fail): void {
-                    if (filled($value) && ! app(\App\Core\Services\DataScope::class)->allows($this->user(), \App\Models\UserDataScope::BRANCH, (int) $value)) {
+                    if (filled($value) && ! app(DataScope::class)->allows($this->user(), UserDataScope::BRANCH, (int) $value)) {
                         $fail(__('accounts::asset.branch_out_of_reach'));
                     }
                 }],
@@ -693,7 +698,7 @@ class VoucherRequest extends FormRequest
                  */
                 'lines.*.account_id' => ['nullable', 'integer',
                     Rule::exists('accounts', 'id')
-                    ->where('company_id', CompanyContext::id())],
+                        ->where('company_id', CompanyContext::id())],
                 'lines.*.debit' => ['nullable', 'numeric', 'min:0'],
                 'lines.*.credit' => ['nullable', 'numeric', 'min:0'],
                 'lines.*.narration' => ['nullable', 'string', 'max:500'],
@@ -832,7 +837,7 @@ class VoucherRequest extends FormRequest
                 $gross = bcadd(bcadd(bcadd(self::moneyOf($this->input('amount')) ?? '0', self::moneyOf($this->input('ait_amount')) ?? '0', 4),
                     self::moneyOf($this->input('vds_amount')) ?? '0', 4), self::moneyOf($this->input('difference_amount')) ?? '0', 4);
                 $partyId = (int) $this->input('party_id', 0);
-                $result = app(\App\Modules\Accounts\Services\VoucherAllocations::class)
+                $result = app(VoucherAllocations::class)
                     ->resolve($this->input('party_type'), $partyId > 0 ? $partyId : null, $rows, $gross);
 
                 foreach ($result['errors'] as $field => $message) {
@@ -865,7 +870,7 @@ class VoucherRequest extends FormRequest
                     return;
                 }
 
-                $limit = \App\Core\Support\Settlement::limit(app(\App\Core\Services\SettingsService::class));
+                $limit = Settlement::limit(app(SettingsService::class));
 
                 if ($kind === 'rounding' && bccomp($amount, $limit, 4) > 0) {
                     $validator->errors()->add('difference.amount', __('accounts::validation.difference_over_limit', [
@@ -888,7 +893,7 @@ class VoucherRequest extends FormRequest
                 $rows = $this->input('bills');
 
                 if (is_array($rows) && $rows !== []) {
-                    $resolved = app(\App\Modules\Accounts\Services\VoucherAllocations::class)->resolve($partyType, $partyId > 0 ? $partyId : null, $rows);
+                    $resolved = app(VoucherAllocations::class)->resolve($partyType, $partyId > 0 ? $partyId : null, $rows);
                     $settles = array_reduce($resolved['rows'], fn (string $sum, array $row) => bcadd($sum, (string) $row['due'], 4), '0');
                 } else {
                     $due = $partyId > 0 && $partyType !== '' ? (string) app(AccountsFacts::class)->dueFrom($partyType, $partyId) : '0';
@@ -1141,11 +1146,9 @@ class VoucherRequest extends FormRequest
                 $filled = 0;
 
                 foreach ((array) $this->input('lines', []) as $index => $line) {
-                    $d = (string) ($line['debit'] ?? 0);
-                    $c = (string) ($line['credit'] ?? 0);
-
-                    $d = $d === '' ? '0' : $d;
-                    $c = $c === '' ? '0' : $c;
+                    // ⓘ ফাঁকা বা অ-সংখ্যা → ০; ভুলটা "numeric" নিয়মই বলে (ডেমোর ফর্ম-হাঁটা, ২৩ ডিসেম্বর ২০২৬: অ-সংখ্যায় bccomp ৫০০ দিত)
+                    $d = self::moneyOf(is_array($line) ? ($line['debit'] ?? null) : null) ?? '0';
+                    $c = self::moneyOf(is_array($line) ? ($line['credit'] ?? null) : null) ?? '0';
 
                     $hasMoney = bccomp($d, '0', 4) > 0 || bccomp($c, '0', 4) > 0;
 

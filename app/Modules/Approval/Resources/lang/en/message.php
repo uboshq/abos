@@ -120,6 +120,7 @@ return [
     'bulk_back' => 'Back to the inbox',
     'confirm_bulk_counted' => 'Approve :count papers at once? Total :total.',
     'bulk_why_not_pending' => 'Already settled',
+    'already_decided' => 'This paper was already settled — open the list again.',
     'bulk_why_money' => 'Money moves (payroll, payment, bank) — approve each one on its own',
     'bulk_why_own' => 'Your own paper — you cannot approve it',
     'bulk_why_multi_step' => 'More than one step — bulk approving is for one-step papers only',
