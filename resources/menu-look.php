@@ -270,7 +270,7 @@ return [
             'accounts::menu.money_custody' => ['bank_cash', 'shield-check'],
             'accounts::menu.money_transfer' => ['bank_cash', 'send'],
             'accounts::menu.cash_count' => ['bank_cash', 'calculator'],
-            'accounts::menu.all_reports' => ['reports', 'chart-column'],
+            'accounts::menu.all_reports' => ['reports_close', 'chart-column'], // ⓘ হিসাবের ক্রমে ভাগের নাম 'reports_close' — 'reports' দিলে সারিটা কোনো ভাগে না পড়ে বারের শেষে একা বসত (Tab 3, ২৪ ডিসেম্বর ২০২৬)
             'accounts::menu.cash_book' => ['bank_cash', 'book-open'],
             'accounts::menu.bank_book' => ['bank_cash', 'landmark'],
             'accounts::menu.monthly_cash' => ['bank_cash', 'calendar-range'],
