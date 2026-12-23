@@ -53,7 +53,7 @@ return [
         'reports' => [
             // ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): স্পেক §১৭-এর ১৬টা রিপোর্ট মেনুতে নয়, রিপোর্ট সেন্টারে (`center_only`) —
             //   এই এক সারি সেখানে নেয়; রোজের সারসংক্ষেপ, নিরীক্ষা, লগ আর মাধ্যমের স্বাস্থ্য মেনুতেই থাকে
-            ['label' => 'notification::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'permission' => 'notification.reports'],
+            ['label' => 'notification::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'route_params' => ['module' => 'notification'], 'permission' => 'notification.reports'],
             // ⭐ কে কখন কোন খবরে কী করলেন (স্পেক §১৩)
             ['label' => 'notification::menu.audit', 'icon' => 'book', 'route' => 'notification.audit.index', 'permission' => 'notification.audit'],
             // ⭐ ধাপ ২ — প্রতিটা চেষ্টা, আর মাধ্যমের স্বাস্থ্য

@@ -16,7 +16,8 @@
     <x-ui.filter-layout :filters="$filters" form="list-form">
     <div data-boxed class="mb-3 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <form id="list-form" method="GET" class="contents">
-            <x-ui.toolbar :title="__('promotion::menu.gifts')" :facets="$filters" />
+            {{-- ⓘ টেবিল নেই, তাই CSV/Excel/ছাপার বোতামও নেই — চাপলে কিছুই নামত না (ছাপা/এক্সপোর্ট-হাঁটা, ২৩ ডিসেম্বর ২০২৬) --}}
+            <x-ui.toolbar :title="__('promotion::menu.gifts')" :facets="$filters" :export="false" :print="false" />
         </form>
     </div>
 

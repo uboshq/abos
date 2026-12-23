@@ -80,7 +80,7 @@ return [
         ],
         // ⭐ রিপোর্ট — মেনুতে একটাই সারি (রিপোর্ট সেন্টার); পাঁচটা রিপোর্ট কেবল সেন্টারে (`center_only`, নিয়ম ক)
         'reports' => [
-            ['label' => 'production::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'permission' => 'production.report'],
+            ['label' => 'production::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'route_params' => ['module' => 'production'], 'permission' => 'production.report'],
             ['center_only' => true, 'label' => 'production::report.variance', 'icon' => 'wallet', 'route' => 'production.report.show',
                 'route_params' => ['slug' => 'variance'], 'permission' => 'production.report'],
             ['center_only' => true, 'label' => 'production::report.material_use', 'icon' => 'alert-triangle', 'route' => 'production.report.show',

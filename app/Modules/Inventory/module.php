@@ -241,7 +241,7 @@ return [
             ['center_only' => true, 'label' => 'inventory::menu.stock_ledger', 'icon' => 'list', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'stock-ledger'], 'permission' => 'inventory.report'],
             // ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): ১৩টা রিপোর্ট রিপোর্ট সেন্টারে (`center_only`); রোজের চারটা (সারাংশ, কী কিনতে হবে, মেয়াদ, লট ধরে মজুদ) মেনুতে
-            ['label' => 'inventory::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'permission' => 'inventory.report'],
+            ['label' => 'inventory::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'route_params' => ['module' => 'inventory'], 'permission' => 'inventory.report'],
             ['label' => 'inventory::menu.stock_summary', 'icon' => 'scale', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'stock-summary'], 'permission' => 'inventory.report'],
             ['center_only' => true, 'label' => 'inventory::menu.stock_value', 'icon' => 'scale', 'route' => 'inventory.report.show',

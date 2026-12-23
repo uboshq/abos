@@ -706,6 +706,7 @@ return [
 
     'export' => [
         'someone_gone' => 'A removed user',
+        'no_list_here' => 'This screen has no list to download right now — there is no table here, or the list is empty. Nothing was downloaded.',
     ],
 
     /*

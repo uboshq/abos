@@ -143,7 +143,7 @@ return [
         ],
         'reports' => [
             // ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): চারটা রিপোর্ট রিপোর্ট সেন্টারে (`center_only`); রোজের "বকেয়া তালিকা" মেনুতে
-            ['label' => 'customer::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'permission' => 'customer.report'],
+            ['label' => 'customer::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'route_params' => ['module' => 'customer'], 'permission' => 'customer.report'],
             // ⭐ খাতা মেলানো — রিপোর্ট সেন্টার ধাপ ৬ (মালিক, ১ অক্টোবর ২০২৬)
             ['center_only' => true, 'label' => 'customer::ledger_check.title', 'icon' => 'scale', 'route' => 'customer.report.show',
                 'route_params' => ['slug' => 'ledger-check'], 'permission' => 'customer.report'],

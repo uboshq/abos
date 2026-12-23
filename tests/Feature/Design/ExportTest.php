@@ -128,13 +128,16 @@ class ExportTest extends TestCase
      * তালিকা নেই এমন পর্দায় রপ্তানি খালি ফাইল নামায় না।
      *
      * খালি একটা CSV পেলে ব্যবহারকারী ভাবতেন ডেটা নেই — অথচ ওই পর্দায়
-     * রপ্তানি করার মতো তালিকাই নেই। তখন পাতাটাই ফেরে।
+     * রপ্তানি করার মতো তালিকাই নেই। ⭐ তখন একই পাতায় ফেরা (ঠিকানায় `export` ছাড়া),
+     * আর কারণটা পাতার উপরে — চুপচাপ একই পাতা নয় (ছাপা/এক্সপোর্ট-হাঁটা, ২৩ ডিসেম্বর ২০২৬)।
      */
     public function test_a_screen_without_a_list_still_shows_the_page(): void
     {
         $this->actingAs($this->user)
             ->get(route('supplier.create', ['export' => 'csv']))
-            ->assertOk()
-            ->assertHeader('content-type', 'text/html; charset=UTF-8');
+            ->assertRedirect(route('supplier.create'))
+            ->assertSessionHasErrors('export');
+
+        // ⓘ কারণটা পাতায় আঁকা হয় কি না — [[AnExportButtonOnlyWhereThereIsAListTest]] (flash টেস্টের পরের অনুরোধে যায় না)
     }
 }

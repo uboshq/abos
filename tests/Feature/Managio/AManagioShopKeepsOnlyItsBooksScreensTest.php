@@ -91,7 +91,7 @@ final class AManagioShopKeepsOnlyItsBooksScreensTest extends TestCase
             ['accounts.voucher.index', ['type' => 'journal']], ['accounts.voucher.index', ['type' => 'contra']],
             ['accounts.voucher.list', []], ['accounts.daybook', []], ['executive.dayclose', []],
             ['accounts.report.show', ['slug' => 'cash-book']], ['accounts.report.show', ['slug' => 'bank-book']],
-            ['accounts.report.show', ['slug' => 'expense-by-head']], ['accounts.report.show', ['slug' => 'ledger']],
+            ['accounts.report.show', ['slug' => 'ledger']],
             ['accounts.report.show', ['slug' => 'customer-ledger']], ['accounts.report.show', ['slug' => 'trial-balance']],
             ['accounts.control.month_end', []], ['accounts.report.final.profit_loss', []], ['accounts.balance_sheet', []],
             ['accounts.year_end.index', []], ['accounts.settings', []],
@@ -99,12 +99,40 @@ final class AManagioShopKeepsOnlyItsBooksScreensTest extends TestCase
     }
 
     /** @return list<array{0: string, 1: array<string, string>}> অর্থ মডিউলের কয়েকটা পাতা */
+    /**
+     * ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬, c25145b92): এই রিপোর্টগুলো মেনুর সারি নয়, রিপোর্ট সেন্টারে (`center_only`) —
+     *   দরজা খোলা, ঠিকানা একই, আর সেন্টারে খুঁজে পাওয়া যায়। ⓘ Managio-র আগের ছাঁটাই (part 4–5) এদের মেনুতে রাখত; মালিকের পরের সিদ্ধান্ত সেটা বদলেছে।
+     *
+     * @return list<array{0: string, 1: array<string, string>}>
+     */
+    private static function inTheCenter(): array
+    {
+        return [['accounts.report.show', ['slug' => 'expense-by-head']]];
+    }
+
     private static function finance(): array
     {
         return [['finance.plan', []], ['finance.expense.index', []], ['finance.income.index', []]];
     }
 
     /** @return list<string> মেনুর সব ঠিকানা */
+    /** @return list<string> রিপোর্ট সেন্টারের সারি (`center_only`) — মেনুর সারির মতোই `_via` ছাড়া */
+    private function centerUrls(): array
+    {
+        $urls = [];
+        foreach (app(MenuBuilder::class)->forUser($this->owner, false) as $module) {
+            foreach ($module['center'] ?? [] as $rows) {
+                foreach ($rows as $row) {
+                    if (($row['url'] ?? null) !== null) {
+                        $urls[] = rtrim((string) preg_replace('/([?&])_via=[a-z_]+(&|$)/', '$1', (string) $row['url']), '?&');
+                    }
+                }
+            }
+        }
+
+        return $urls;
+    }
+
     private function menuUrls(): array
     {
         $urls = [];
@@ -152,6 +180,13 @@ final class AManagioShopKeepsOnlyItsBooksScreensTest extends TestCase
                 .implode(' ', array_filter($urls, fn (string $u): bool => str_contains($u, '/accounts'))));
         }
 
+        $center = $this->centerUrls();
+        foreach (self::inTheCenter() as [$route, $params]) {
+            $this->assertSame(200, $this->get(route($route, $params))->status(), "⛔ {$route} খুলল না।");
+            $this->assertNotContains(route($route, $params), $urls, "⛔ {$route} সেন্টারের রিপোর্ট, অথচ মেনুর সারিতে।");
+            $this->assertContains(route($route, $params), $center, "⛔ {$route} রিপোর্ট সেন্টারেও নেই — কোথাও খুঁজে পাওয়া যায় না।");
+        }
+
         // ⭐ চেক চলছে না — চেকের সারি মেনুতে নেই, তবে দরজা খোলা (পুরনো চেক ভাঙানো যায়)
         $this->assertNotContains(route('accounts.cheque.index'), $urls, '⛔ চেক-পদ্ধতি ছাড়াই চেকের সারি দেখা গেল।');
         $this->get(route('accounts.cheque.index'))->assertOk();
@@ -166,8 +201,10 @@ final class AManagioShopKeepsOnlyItsBooksScreensTest extends TestCase
         foreach (['accounts.cheque.index', 'accounts.cheque.print.log'] as $route) {
             $this->assertContains(route($route), $urls, "⛔ চালু চেক-পদ্ধতি থাকতেও {$route} মেনুতে নেই।");
         }
-        $this->assertContains(route('accounts.report.show', ['slug' => 'cheque-register']), $urls, '⛔ চেকের খাতা মেনুতে নেই। রিপোর্টের সারি: '
-            .implode(' ', array_filter($urls, fn (string $u): bool => str_contains($u, '/accounts/reports'))));
+        // ⓘ চেকের খাতা এখন রিপোর্ট সেন্টারে (নিয়ম ক, c25145b92) — চেক চললে সেখানে ফেরে
+        $center = $this->centerUrls();
+        $this->assertContains(route('accounts.report.show', ['slug' => 'cheque-register']), $center, '⛔ চেকের খাতা রিপোর্ট সেন্টারে নেই। সেন্টারের হিসাবের সারি: '
+            .implode(' ', array_filter($center, fn (string $u): bool => str_contains($u, '/accounts/reports'))));
     }
 
     public function test_switching_them_on_brings_every_screen_back(): void

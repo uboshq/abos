@@ -332,7 +332,7 @@ return [
         ],
         'reports' => [
             // ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): ৩৪টা রিপোর্ট মেনুতে নয়, রিপোর্ট সেন্টারে (`center_only`) — এই এক সারি সেখানে নেয়
-            ['label' => 'sales::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'permission' => 'sales.report'],
+            ['label' => 'sales::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'route_params' => ['module' => 'sales'], 'permission' => 'sales.report'],
             // ⭐ কাগজের খাতা — রিপোর্ট সেন্টার ধাপ ৬ (মালিক, ১ অক্টোবর ২০২৬)
             ['center_only' => true, 'label' => 'sales::register.title', 'icon' => 'list', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'register'], 'permission' => 'sales.report'],

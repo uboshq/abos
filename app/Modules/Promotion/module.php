@@ -118,7 +118,7 @@ return [
         'reports' => [
             // ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): ১১টা রিপোর্ট মেনুতে নয়, রিপোর্ট সেন্টারে (`center_only`) — এই এক সারি
             //   সেখানে নেয়; রোজের দুটো — চালু অফার আর অফারের ব্যবহার — মেনুতেই থাকে
-            ['label' => 'promotion::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'permission' => 'promotion.report'],
+            ['label' => 'promotion::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'route_params' => ['module' => 'promotion'], 'permission' => 'promotion.report'],
             ['center_only' => true, 'label' => 'promotion::report.title_register', 'icon' => 'list', 'route' => 'promotion.report.show',
                 'route_params' => ['slug' => 'register'], 'permission' => 'promotion.report'],
             ['label' => 'promotion::report.title_active', 'icon' => 'star', 'route' => 'promotion.report.show',
