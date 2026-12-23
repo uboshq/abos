@@ -9,6 +9,8 @@ use App\Models\Company;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -89,9 +91,13 @@ final class AnExportButtonOnlyWhereThereIsAListTest extends TestCase
             ->assertRedirect(route('dashboard'))
             ->assertSessionHasErrors('export');
 
-        $html = (string) $this->get(route('dashboard'))->assertOk()->getContent();
-        $this->assertTrue(str_contains($html, __('core.export.no_list_here', [], 'bn')) || str_contains($html, __('core.export.no_list_here', [], 'en')),
-            '⛔ ফাইল নামেনি, অথচ পাতা কারণটা বলল না');
+        /*
+         * ⓘ কারণটা পরের পাতায় পৌঁছায় session-এর flash হয়ে — ব্রাউজার cookie ফেরত দেয়, টেস্টের অনুরোধ দেয় না।
+         *   তাই এখানে সেই একই থলে নিজে বসিয়ে দেখা যে layout-এর [[x-ui.errors]] কারণটা পাতার উপরে আঁকে।
+         */
+        $bag = (new ViewErrorBag)->put('default', new MessageBag(['export' => __('core.export.no_list_here')]));
+        $html = (string) $this->withSession(['errors' => $bag])->get(route('dashboard'))->assertOk()->getContent();
+        $this->assertStringContainsString(e(__('core.export.no_list_here')), $html, '⛔ ফাইল নামেনি, অথচ পাতা কারণটা বলল না');
     }
 
     /**

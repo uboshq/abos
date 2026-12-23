@@ -138,12 +138,6 @@ class ExportTest extends TestCase
             ->assertRedirect(route('supplier.create'))
             ->assertSessionHasErrors('export');
 
-        $html = (string) $this->get(route('supplier.create'))
-            ->assertOk()
-            ->assertHeader('content-type', 'text/html; charset=UTF-8')
-            ->getContent();
-        // ⓘ পাতার ভাষা ব্যবহারকারীর — টেস্টের __() আগের ভাষায় হতে পারে, তাই দুটোর যেকোনো একটা
-        $this->assertTrue(str_contains($html, __('core.export.no_list_here', [], 'bn')) || str_contains($html, __('core.export.no_list_here', [], 'en')),
-            '⛔ ফাইল নামেনি, অথচ পাতা কারণটা বলল না');
+        // ⓘ কারণটা পাতায় আঁকা হয় কি না — [[AnExportButtonOnlyWhereThereIsAListTest]] (flash টেস্টের পরের অনুরোধে যায় না)
     }
 }
