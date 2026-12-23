@@ -340,7 +340,8 @@ trait SeedsTheDemoOnce
      */
     private function seedsTheDemoFirst(): bool
     {
-        if (! $this->classIsSafeForTheSeededCopy()) {
+        // ⓘ জেনেশুনে পুরনো পথে — কারণসহ তালিকা ([[SeedOnceOldPath]])
+        if (isset(SeedOnceOldPath::LIST[static::class]) || ! $this->classIsSafeForTheSeededCopy()) {
             return false;
         }
 

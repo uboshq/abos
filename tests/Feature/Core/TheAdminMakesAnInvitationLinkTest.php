@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace Tests\Feature\Core;
 
 use App\Core\Security\InviteLinks;
+use App\Core\Services\DataScope;
 use App\Core\Services\PermissionSyncer;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\User;
+use App\Models\UserDataScope;
 use App\Models\UserInvite;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\TakesTheDealerWallOffTheDemoSalesman;
 use Tests\TestCase;
 
 /**
@@ -26,7 +29,7 @@ use Tests\TestCase;
 final class TheAdminMakesAnInvitationLinkTest extends TestCase
 {
     use RefreshDatabase;
-    use \Tests\Concerns\TakesTheDealerWallOffTheDemoSalesman;
+    use TakesTheDealerWallOffTheDemoSalesman;
 
     private Company $company;
 
@@ -54,6 +57,17 @@ final class TheAdminMakesAnInvitationLinkTest extends TestCase
 
         $this->clerk = User::factory()->create(['name' => 'New Clerk', 'is_active' => true, 'current_company_id' => $this->company->id]);
         $this->clerk->companies()->attach($this->company->id, ['is_active' => true]);
+        /*
+         * ⓘ ডেমোর বিক্রয়কর্মী (এখানে ইউজার-অ্যাডমিন) এক ডিপোর সীমায় (DemoSeeder, ১২ নভেম্বর ২০২৬) — আর সীমায় বাঁধা অ্যাডমিন সীমাহীন
+         *   সহকর্মীর খাতায় হাত দেন না ([[UserPolicy::seesNoLessThan()]], ⛔৩)। তাই নতুন কর্মী অ্যাডমিনের নিজের ডিপোতে — শাখার অ্যাডমিন
+         *   শাখার নতুন কর্মীকে ডাকেন; সীমাহীনকে ডাকা কেবল মালিকের (নিচের সুপার অ্যাডমিনের পরীক্ষা)। (Mac run tsa2: ৪০৩ ছিল এটাই)
+         */
+        foreach (UserDataScope::query()->where('company_id', $this->company->id)->where('user_id', $this->userAdmin->id)
+            ->where('scope_type', UserDataScope::BRANCH)->pluck('scope_id') as $branchId) {
+            UserDataScope::query()->create(['company_id' => $this->company->id, 'user_id' => $this->clerk->id,
+                'scope_type' => UserDataScope::BRANCH, 'scope_id' => (int) $branchId]);
+        }
+        app(DataScope::class)->forget();
     }
 
     public function test_the_admin_makes_a_link_sees_it_once_and_cancels_it(): void
