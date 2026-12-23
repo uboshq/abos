@@ -678,7 +678,8 @@ class PosController extends Controller implements HasMiddleware
          */
         if (CounterMode::wanted() && $request->header('X-Counter-Fast') === '1') {
             $invoice = $result['invoice'];
-            $customer = $invoice->customer_id !== null ? Customer::query()->with('partyType')->whereKey((int) $invoice->customer_id)->get() : collect();
+            // ⓘ এই বিলেরই ক্রেতা, বিলের সম্পর্ক দিয়ে — তালিকা বা পিকার নয়; বাছাই হয়েছিল কাউন্টারের পিকারে, সেটা দেখা শাখা মানে ([[EveryPartyListFollowsTheViewedBranchTest]])
+            $customer = $invoice->customer_id !== null ? $invoice->customer()->with('partyType')->get() : collect();
 
             return response()->json([
                 'ok' => true,
