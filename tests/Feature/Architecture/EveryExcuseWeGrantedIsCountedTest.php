@@ -704,7 +704,13 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //   748 → 771 step (99a3c3ee1, true total 772) and EveryRouteIsGuardedTest::ANY_SIGNED_IN_USER +1 with the 771 → 780 step
     //   (4dbcc859c, true total 782). Measured with this test's own reflection rule at every ceiling commit: 736, 738, 771→772,
     //   780→782, 797→799; df4bdacf4 and int 70e75d0f6 both 799. ⛔ only down from here.
-    private const CEILING = 799;
+    // ⭐ 799 → 872, 23 Dec 2026 (Abos CO, after reading every row): not a looser check — a wider one. TheBranchWallStandsOnEveryDocument
+    //   used to look only at HasDocumentStatus papers (19); since 7e10ac5eb it looks at every company model with a branch_id (200+), and
+    //   each model that is not walled must say why: NO_WALL_ON_PURPOSE 4 → 56 with fe/branch-wall-guard (4c1b793f8, +52), then 20 Beauty
+    //   models + Inventory ProductBranch (cf8c05260, +21) — the booking engine works across branches and walls on its paths (BranchWall::guard).
+    //   Measured by Tab 3 with this test's own reflection rule at every first-parent commit from 29c074fb7^: 799 until 4c1b793f8, then 851, 872.
+    //   ⛔ only down from here.
+    private const CEILING = 872;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────
