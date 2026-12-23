@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Core;
 
+use App\Core\Services\Ownership;
+use App\Core\Services\PermissionSyncer;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
+use App\Http\Middleware\RefuseSwitchedOffScreens;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Sales\Models\SalesInvoice;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /**
@@ -114,7 +119,7 @@ final class TheDemoWalkFoundLinksThatOpenedNothingTest extends TestCase
     /** ৬ · রিপোর্টের কাগজ-লিংক বন্ধ পর্দায় নয় — [[x-ui.drill]] মেনুর একই প্রশ্ন করে */
     public function test_a_report_link_to_a_switched_off_screen_stays_plain_text(): void
     {
-        $refuses = app(\App\Http\Middleware\RefuseSwitchedOffScreens::class);
+        $refuses = app(RefuseSwitchedOffScreens::class);
         $drill = file_get_contents(resource_path('views/components/ui/drill.blade.php'));
         $this->assertStringContainsString('RefuseSwitchedOffScreens::class)->refuses(', (string) $drill, '⛔ ড্রিল-লিংক বন্ধ পর্দা দেখে না।');
         $this->assertIsBool($refuses->refuses('sales.invoice.index'));
@@ -133,11 +138,11 @@ final class TheDemoWalkFoundLinksThatOpenedNothingTest extends TestCase
     {
         $admin = User::factory()->create(['is_active' => true]);
         $admin->companies()->attach($this->company->id, ['is_active' => true]);
-        CompanyContext::forCompany($this->company->id, fn () => $admin->assignRole(\Spatie\Permission\Models\Role::findOrCreate(\App\Core\Services\PermissionSyncer::ADMIN_ROLE, 'web')));
-        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+        CompanyContext::forCompany($this->company->id, fn () => $admin->assignRole(Role::findOrCreate(PermissionSyncer::ADMIN_ROLE, 'web')));
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
         $this->actingAs($admin->fresh());
 
-        $this->assertFalse(\App\Core\Services\Ownership::viewerOwnsThisCompany(), '⛔ মালিক নন, অথচ "মালিকানা হস্তান্তর" দেখবেন।');
+        $this->assertFalse(Ownership::viewerOwnsThisCompany(), '⛔ মালিক নন, অথচ "মালিকানা হস্তান্তর" দেখবেন।');
         $this->get(route('system_admin.ownership.show'))->assertForbidden();
     }
 }

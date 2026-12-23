@@ -7,7 +7,10 @@ namespace App\Modules\Service\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
+use App\Core\Support\QrCode;
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Models\Company;
 use App\Modules\Service\Models\Booking;
 use App\Modules\Service\Services\BookingDesk;
@@ -108,9 +111,9 @@ class BookingController extends Controller implements HasMiddleware
         $state = in_array($request->query('state'), Booking::STATES, true) ? (string) $request->query('state') : Booking::NEW;
         // ⭐ ফাঁক ৫৭ — দোকানে দাঁড়িয়ে থাকা গ্রাহক আগে
         $bookings = Booking::query()->inViewedBranch()->with('job')->where('state', $state)
-            ->orderByRaw('CASE WHEN walk_in = ? AND preferred_on = ? THEN 0 ELSE 1 END', [true, now()->toDateString()])->latest()->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+            ->orderByRaw('CASE WHEN walk_in = ? AND preferred_on = ? THEN 0 ELSE 1 END', [true, now()->toDateString()])->latest()->paginate(PerPage::of())->withQueryString();
         $code = strtolower((string) Company::query()->find(CompanyContext::id())?->code);
-        $branch = CompanyContext::branchId() === null ? null : \App\Models\Branch::query()->find(CompanyContext::branchId());
+        $branch = CompanyContext::branchId() === null ? null : Branch::query()->find(CompanyContext::branchId());
         $here = (bool) app(SettingsService::class)->get('service.self_intake', false) && $branch !== null && preg_match('/^[A-Za-z0-9_-]{1,30}$/', (string) $branch->code) === 1
             ? route('service.book.here', ['company' => $code, 'branch' => strtolower((string) $branch->code)]) : null;
 
@@ -118,7 +121,7 @@ class BookingController extends Controller implements HasMiddleware
             // ⓘ অনলাইন অনুরোধ বন্ধ থাকলে বাইরের পাতাই নেই (৪০৪) — তখন লিংক নয়, চালুর কথা (ডেমো হাঁটা, ২৩ ডিসেম্বর ২০২৬)
             'link' => (bool) app(SettingsService::class)->get('service.booking.enabled', false) ? route('service.book.form', ['company' => $code]) : null,
             'here' => $here,
-            'hereQr' => $here === null ? null : \App\Core\Support\QrCode::svg($here, 5, 4, (string) __('service::field.self_intake_qr'))]);
+            'hereQr' => $here === null ? null : QrCode::svg($here, 5, 4, (string) __('service::field.self_intake_qr'))]);
     }
 
     /** ⓘ ভরা জমার ফর্মে — জব জমা হলে অনুরোধ নিজেই "নেওয়া" হয় ([[BookingDesk::attach()]]) */
@@ -171,7 +174,7 @@ class BookingController extends Controller implements HasMiddleware
         $this->company($company);
         abort_unless(preg_match('/^[a-z0-9_-]{1,30}$/', $branch) === 1, 404);
         // ⓘ মুছে ফেলা বা বন্ধ শাখার QR কাজ করে না (abos-64)
-        $found = \App\Models\Branch::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())
+        $found = Branch::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())
             ->whereNull('deleted_at')->where('is_active', true)->whereRaw('LOWER(code) = ?', [$branch])->first();
         abort_if($found === null, 404);
         CompanyContext::set((int) CompanyContext::id(), (int) $found->id);

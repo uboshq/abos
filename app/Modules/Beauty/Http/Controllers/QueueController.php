@@ -9,6 +9,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\OneBranchPage;
 use App\Core\Support\PerPage;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
@@ -21,6 +22,7 @@ use App\Modules\Beauty\Support\Lists\QueueListFilters;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -142,9 +144,9 @@ final class QueueController extends Controller
      * ইঞ্জিনের সারি (ক্রমে) → পর্দার মডেল, একই ক্রমে।
      *
      * @param  list<array<string, mixed>>  $rows
-     * @return \Illuminate\Support\Collection<int, QueueTicket>
+     * @return Collection<int, QueueTicket>
      */
-    public static function models(array $rows): \Illuminate\Support\Collection
+    public static function models(array $rows): Collection
     {
         $ids = array_map(fn (array $r) => (int) $r['id'], $rows);
         $found = QueueTicket::query()->withoutGlobalScope('user-branch')->whereIn('id', $ids)->get()->keyBy('id');
@@ -153,10 +155,10 @@ final class QueueController extends Controller
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, Service>  $services
-     * @return \Illuminate\Support\Collection<int, string> id => নাম (ভাষা দেখে)
+     * @param  Collection<int, Service>  $services
+     * @return Collection<int, string> id => নাম (ভাষা দেখে)
      */
-    private static function serviceNames(\Illuminate\Support\Collection $services): \Illuminate\Support\Collection
+    private static function serviceNames(Collection $services): Collection
     {
         $bn = app()->getLocale() === 'bn';
 
@@ -168,7 +170,7 @@ final class QueueController extends Controller
         $branch = ViewedBranch::one() ?? CompanyContext::branchId();
         // ⓘ "সব শাখা"-তে কারণসহ পাতা, শুধু ৪০৪ নয় ([[\App\Core\Support\OneBranchPage]]; ডেমো হাঁটা, ২৩ ডিসেম্বর ২০২৬)
         if ($branch === null) {
-            \App\Core\Support\OneBranchPage::branch();
+            OneBranchPage::branch();
         }
 
         return (int) $branch;

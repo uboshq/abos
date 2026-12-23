@@ -6,6 +6,7 @@ namespace App\Modules\Inventory\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\DateFormat;
 use App\Core\Support\Money;
 use App\Core\Support\PerPage;
 use App\Core\Support\ViewedBranch;
@@ -18,6 +19,7 @@ use App\Modules\Inventory\Services\BatchService;
 use App\Modules\Inventory\Services\OpeningPieces;
 use App\Modules\Inventory\Services\OpeningStockService;
 use App\Modules\Inventory\Services\SerialNumberService;
+use App\Modules\Inventory\Services\StockService;
 use App\Modules\Inventory\Support\Imei;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -542,7 +544,7 @@ class OpeningStockController extends Controller implements HasMiddleware
      */
     private function openedMap(): array
     {
-        $rows = StockMovement::query()->withoutGlobalScopes(\App\Modules\Inventory\Services\StockService::VIEW_WALLS)
+        $rows = StockMovement::query()->withoutGlobalScopes(StockService::VIEW_WALLS)
             ->where('inv_stock_movements.company_id', CompanyContext::id())
             ->where('inv_stock_movements.source_type', OpeningStockService::SOURCE_TYPE)
             ->where('inv_stock_movements.floor_change', '>', 0)
@@ -555,7 +557,7 @@ class OpeningStockController extends Controller implements HasMiddleware
         $map = [];
         foreach ($rows as $r) {
             $map[(int) $r->product_id][(int) $r->warehouse_id] ??= [
-                'date' => \App\Core\Support\DateFormat::format($r->trx_date),
+                'date' => DateFormat::format($r->trx_date),
                 'qty' => rtrim(rtrim(bcadd((string) $r->floor_change, '0', 4), '0'), '.'),
                 'edit' => route('inventory.stock.opening.edit', $r->id),
             ];

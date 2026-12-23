@@ -9,6 +9,7 @@ use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\OneBranchPage;
 use App\Core\Support\PerPage;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
@@ -83,12 +84,13 @@ final class ConsentController extends Controller
         $branch = ViewedBranch::one() ?? CompanyContext::branchId();
         // ⓘ "সব শাখা"-তে কারণসহ পাতা, শুধু ৪০৪ নয় ([[\App\Core\Support\OneBranchPage]]; ডেমো হাঁটা, ২৩ ডিসেম্বর ২০২৬)
         if ($branch === null) {
-            \App\Core\Support\OneBranchPage::branch();
+            OneBranchPage::branch();
         }
         $id = ConsentErrors::wrap(fn () => $this->desk->open((int) $data['form_id'], [
             'branch_id' => (int) $branch, 'signer_name' => $data['signer_name'] ?? null, 'phone' => $data['phone'] ?? null,
             'ticket_id' => $data['queue_ticket_id'] ?? null, 'booking_id' => $data['appointment_id'] ?? null, 'created_by' => $request->user()?->id,
         ]));
+
         // ⓘ দোকানের ট্যাবে খুলতে লিংকটা পাতায় দেখায় — গ্রাহকের ফোন না থাকলেও চলে; খোলা চাবি কেবল এই একবারের flash-এ
         return back()->with('status', __('beauty::foh.consent.opened'))->with('consent_link', $this->desk->link($id));
     }

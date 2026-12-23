@@ -2,12 +2,26 @@
 
 declare(strict_types=1);
 
+use App\Core\Contracts\SetsUpABusinessKind;
+use App\Core\Contracts\ShapesANewCompany;
+use App\Core\Engines\Attachment\AttachmentEngine;
+use App\Core\Engines\Image\ImageEngine;
 use App\Core\Engines\Print\PrintFormat;
 use App\Core\Engines\Print\PrintProfile;
+use App\Core\Platform\PlatformRole;
+use App\Core\Security\LoginWays;
+use App\Core\Services\Ownership;
+use App\Core\Support\BarName;
 use App\Core\Support\DateFormat;
-use App\Modules\SystemAdmin\Dashboard\SystemAdminDashboard;
+use App\Models\ModulePackage;
+use App\Models\NoticeCategory;
+use App\Models\NoticeTemplate;
+use App\Models\SettingChange;
 use App\Modules\SystemAdmin\Dashboard\NoticeWidgets;
+use App\Modules\SystemAdmin\Dashboard\SystemAdminDashboard;
 use App\Modules\SystemAdmin\Reports\NoticeReports;
+use App\Modules\SystemAdmin\Support\BusinessKindSetup;
+use App\Modules\SystemAdmin\Support\PlatformModules;
 
 /**
  * System Administration — কোম্পানি, শাখা, ব্যবহারকারী, Control Panel।
@@ -65,9 +79,9 @@ return [
 
     // ⭐ নতুন কোম্পানির ব্যবসার ধরনের সাজ — প্ল্যাটফর্ম খুললে (পরিকল্পনা ১৩ ডিসেম্বর ২০২৬)
     'bindings' => [
-        \App\Core\Contracts\ShapesANewCompany::class => \App\Modules\SystemAdmin\Support\PlatformModules::class,
+        ShapesANewCompany::class => PlatformModules::class,
         // ⭐ business kind → modules, counter kinds, seats, roles, settings ([[BusinessKindSetup]], 20 Dec 2026)
-        \App\Core\Contracts\SetsUpABusinessKind::class => \App\Modules\SystemAdmin\Support\BusinessKindSetup::class,
+        SetsUpABusinessKind::class => BusinessKindSetup::class,
     ],
 
     'dashboard' => SystemAdminDashboard::class,
@@ -120,7 +134,7 @@ return [
             ['label' => 'system_admin::menu.company_profile', 'icon' => 'building', 'route' => 'system_admin.company.profile', 'section' => 'org', 'loose' => true, 'permission' => 'system_admin.company.manage'],
             // ⭐ আমার প্যাকেজ — প্ল্যান, দাম, পরের বিল, সীমার ব্যবহার, "প্যাকেজ বাড়ান" (CO, মালিকের OK ২০ ডিসেম্বর ২০২৬); কেবল ভাড়ার ইনস্টলে
             ['label' => 'system_admin::menu.package', 'icon' => 'refresh', 'route' => 'system_admin.package', 'section' => 'org', 'loose' => true,
-                'permission' => 'system_admin.settings.manage', 'shown_when' => [\App\Core\Platform\PlatformRole::class, 'enabled', []]],
+                'permission' => 'system_admin.settings.manage', 'shown_when' => [PlatformRole::class, 'enabled', []]],
             ['label' => 'system_admin::menu.companies', 'icon' => 'building', 'route' => 'system_admin.company.index', 'section' => 'org', 'loose' => true, 'platform_moves' => true, 'permission' => 'system_admin.company.manage'],
             /*
              * ⭐ শাখার নিজের সারি — মালিকের নির্দেশ, ২৭ সেপ্টেম্বর ২০২৬।
@@ -139,7 +153,7 @@ return [
              * বসলে রোজকার কাজগুলো একটা ঘর নিচে নেমে যায়।
              */
             ['label' => 'system_admin::menu.ownership', 'icon' => 'handover', 'route' => 'system_admin.ownership.show', 'section' => 'org', 'loose' => true, 'permission' => 'system_admin.ownership.transfer',
-                'shown_when' => [\App\Core\Services\Ownership::class, 'viewerOwnsThisCompany']],
+                'shown_when' => [Ownership::class, 'viewerOwnsThisCompany']],
             /*
              * ⭐ সপ্তম ভাগ "নিরীক্ষা" — কন্ট্রোল প্যানেলের পরিকল্পনা, দফা ১ — "৭টা ভাগে: … · নিরীক্ষা"; নমুনার কার্ড: "বদলের ইতিহাস · সইয়ের হিসাব · নোটিশ রেজিস্টার"।
              * ⓘ ভাগটা ভরে নোটিশের দুই রিপোর্টে (নিচে `reports`, `section => audit`)। ⛔ বদলের ইতিহাসের মেনু-সারি এখানে নয়: পর্দাটা
@@ -558,10 +572,10 @@ return [
      * ধরনের নোটিশ দুই রকম আচরণ করত — নীরবে।
      */
     'duplicates' => [
-        ['model' => \App\Models\NoticeCategory::class, 'name' => ['name_en', 'name_bn']],
-        ['model' => \App\Models\NoticeTemplate::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => NoticeCategory::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => NoticeTemplate::class, 'name' => ['name_en', 'name_bn']],
         // ⓘ এক নামের দুই মডিউল প্যাকেজ — শাখায় কোনটা বসল বোঝা যেত না
-        ['model' => \App\Models\ModulePackage::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => ModulePackage::class, 'name' => ['name_en', 'name_bn']],
     ],
 
     'reports' => [
@@ -584,7 +598,7 @@ return [
     ],
 
     // ⭐ জরুরি সেটিংয়ের বদল — মালিকের নিজে-অনুমোদিত কাগজের রিপোর্ট থেকে (২৫ নভেম্বর ২০২৬)
-    'drill_sources' => ['setting_change' => \App\Models\SettingChange::class],
+    'drill_sources' => ['setting_change' => SettingChange::class],
 
     'settings' => [
         /*
@@ -735,16 +749,16 @@ return [
          * ⓘ বদলায় নিজের পাতায় (`owned_by`) — সিস্টেম › প্রতিষ্ঠান সেটআপ › কোম্পানির প্রোফাইল, সামনে বারের হুবহু নমুনা।
          */
         [
-            'key' => \App\Core\Support\BarName::FONT,
+            'key' => BarName::FONT,
             'label' => 'system_admin::settings.bar_name_font',
             'type' => 'string',
-            'options' => [\App\Core\Support\BarName::class, 'fontOptions'],
+            'options' => [BarName::class, 'fontOptions'],
             'default' => '',
             'group' => 'general',
             'owned_by' => 'system_admin.company.profile',
         ],
         [
-            'key' => \App\Core\Support\BarName::COLOUR,
+            'key' => BarName::COLOUR,
             'label' => 'system_admin::settings.bar_name_colour',
             'type' => 'string',
             'default' => '',
@@ -753,7 +767,7 @@ return [
         ],
         // ⭐ শাখার পিলের রং (মালিক, ২০ ডিসেম্বর ২০২৬) — নামের রঙের পাশেই রাখা
         [
-            'key' => \App\Core\Support\BarName::BRANCH_COLOUR,
+            'key' => BarName::BRANCH_COLOUR,
             'label' => 'system_admin::settings.bar_branch_colour',
             'type' => 'string',
             'default' => '',
@@ -804,7 +818,7 @@ return [
          * ⓘ বদলায় নিজের পাতায় (`owned_by`) — সিস্টেম প্রশাসন › লগইন নিরাপত্তা › লগইনের উপায়; কন্ট্রোল প্যানেল দেখায় না।
          */
         [
-            'key' => \App\Core\Security\LoginWays::PASSKEY,
+            'key' => LoginWays::PASSKEY,
             'label' => 'system_admin::settings.login_passkey',
             'type' => 'boolean',
             'default' => true,
@@ -813,7 +827,7 @@ return [
         ],
         // ⭐ ফোনে QR দিয়ে কম্পিউটারে ঢোকা (লগইনের নমুনা, পর্দা ২১–২২; [[QrSignIn]]) — কোম্পানি ধরে, আঙুল/মুখের মতো শুরুতে চালু
         [
-            'key' => \App\Core\Security\LoginWays::QR,
+            'key' => LoginWays::QR,
             'label' => 'system_admin::settings.login_qr',
             'type' => 'boolean',
             'default' => true,
@@ -822,7 +836,7 @@ return [
         ],
         // ⭐ ফোনের অ্যাপ PIN দিয়ে খোলা (লগইনের নমুনা, পর্দা ২৩; [[AppPin]]) — কোম্পানি ধরে, আঙুল/মুখের মতো শুরুতে চালু
         [
-            'key' => \App\Core\Security\LoginWays::APP_PIN,
+            'key' => LoginWays::APP_PIN,
             'label' => 'system_admin::settings.login_app_pin',
             'type' => 'boolean',
             'default' => true,
@@ -830,7 +844,7 @@ return [
             'owned_by' => 'system_admin.login-ways',
         ],
         [
-            'key' => \App\Core\Security\LoginWays::REMEMBER_DEFAULT,
+            'key' => LoginWays::REMEMBER_DEFAULT,
             'label' => 'system_admin::settings.login_remember_default',
             'type' => 'boolean',
             // ⓘ আগের মতোই — নতুন ব্রাউজারে টিক খালি (ভাগের কম্পিউটারে নাম থেকে না যায়); মালিক চাইলে চালু
@@ -849,7 +863,7 @@ return [
             'platform_moves' => true,
             'label' => 'system_admin::settings.image_kb_slip',
             'type' => 'integer',
-            'default' => \App\Core\Engines\Attachment\AttachmentEngine::SLIP_KB,
+            'default' => AttachmentEngine::SLIP_KB,
             'group' => 'general',
         ],
         [
@@ -862,7 +876,7 @@ return [
             'platform_moves' => true,
             'label' => 'system_admin::settings.slip_max_kb_image',
             'type' => 'integer',
-            'default' => \App\Core\Engines\Attachment\AttachmentEngine::SLIP_IMAGE_MAX_KB,
+            'default' => AttachmentEngine::SLIP_IMAGE_MAX_KB,
             'group' => 'general',
         ],
         [
@@ -870,7 +884,7 @@ return [
             'platform_moves' => true,
             'label' => 'system_admin::settings.slip_max_kb_pdf',
             'type' => 'integer',
-            'default' => \App\Core\Engines\Attachment\AttachmentEngine::SLIP_PDF_MAX_KB,
+            'default' => AttachmentEngine::SLIP_PDF_MAX_KB,
             'group' => 'general',
         ],
         /*
@@ -883,7 +897,7 @@ return [
             'platform_moves' => true,
             'label' => 'system_admin::settings.image_kb_paper',
             'type' => 'integer',
-            'default' => \App\Core\Engines\Image\ImageEngine::KB_DEFAULTS['paper'],
+            'default' => ImageEngine::KB_DEFAULTS['paper'],
             'group' => 'general',
         ],
         /*
@@ -903,7 +917,7 @@ return [
             'platform_moves' => true,
             'label' => 'system_admin::settings.image_kb_photo',
             'type' => 'integer',
-            'default' => \App\Core\Engines\Image\ImageEngine::KB_DEFAULTS['photo'],
+            'default' => ImageEngine::KB_DEFAULTS['photo'],
             'group' => 'general',
         ],
         [
@@ -911,7 +925,7 @@ return [
             'platform_moves' => true,
             'label' => 'system_admin::settings.image_kb_face',
             'type' => 'integer',
-            'default' => \App\Core\Engines\Image\ImageEngine::KB_DEFAULTS['face'],
+            'default' => ImageEngine::KB_DEFAULTS['face'],
             'group' => 'general',
         ],
         [
@@ -919,7 +933,7 @@ return [
             'platform_moves' => true,
             'label' => 'system_admin::settings.image_kb_cover',
             'type' => 'integer',
-            'default' => \App\Core\Engines\Image\ImageEngine::KB_DEFAULTS['cover'],
+            'default' => ImageEngine::KB_DEFAULTS['cover'],
             'group' => 'general',
         ],
         [
@@ -927,7 +941,7 @@ return [
             'platform_moves' => true,
             'label' => 'system_admin::settings.image_kb_mark',
             'type' => 'integer',
-            'default' => \App\Core\Engines\Image\ImageEngine::KB_DEFAULTS['mark'],
+            'default' => ImageEngine::KB_DEFAULTS['mark'],
             'group' => 'general',
         ],
         /*
