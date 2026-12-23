@@ -189,6 +189,40 @@ final class ASupplierLimitRaiseWaitsForTheLastSignatureTest extends TestCase
         $this->assertSame(0, bccomp((string) $this->supplier->fresh()->credit_limit, '8000', 4), '⛔ সীমা কমানো থামল।');
     }
 
+    /**
+     * ⭐ সরবরাহকারী কোম্পানির — হেডারে এক শাখা বাছা মানুষও অন্য শাখায় খোলা সরবরাহকারীর পাতা খোলেন, আর সেই পাতার বোতামে সীমা চাইতে
+     *   পারেন (ডেমোর ফর্ম-হাঁটা, ২৩ ডিসেম্বর ২০২৬: আগে হেডারের শাখা ধরত, বোতাম ৪০৪ দিত)। ⓘ ২৪ ডিসেম্বর থেকে সরবরাহকারী আসে রুটের
+     *   বাঁধনে, পাতার মতোই ([[SupplierController::show()]]) — এই দাবি সেটাই আটকে রাখে।
+     */
+    public function test_a_one_branch_clerk_asks_for_a_supplier_opened_in_another_branch(): void
+    {
+        $branches = $this->company->branches()->withoutGlobalScope('company')->where('is_active', true)->orderBy('id')->pluck('id');
+        $this->assertGreaterThanOrEqual(2, $branches->count(), 'প্রস্তুতিটাই ভুল — ডেমো কোম্পানির দুইটা শাখা নেই');
+        [$home, $other] = [(int) $branches[0], (int) $branches[1]];
+        // ⓘ ধাপ ছাড়া মালিক ছাড়া কেউ সীমা চাইতে পারেন না (নিয়ম) — দাবিটা দরজার, তাই ধাপ বসানো
+        $this->twoStepFlow();
+
+        $this->supplier->forceFill(['branch_id' => $other])->save();
+        $this->clerk->forceFill(['current_branch_id' => $home, 'view_all_branches' => false])->save();
+        CompanyContext::set($this->company->id, $home);
+        $this->actingAs($this->clerk);
+
+        // ⓘ দাবির ভিত্তি: কর্মীর দেখা শাখায় সরবরাহকারী সত্যিই নেই — নাহলে দেয়ালটা পরীক্ষাই হত না
+        $this->assertFalse(Supplier::query()->inViewedBranch()->whereKey($this->supplier->id)->exists(),
+            'প্রস্তুতিটাই ভুল — কর্মীর দেখা শাখাতেই সরবরাহকারী আছে');
+
+        $this->get(route('supplier.show', $this->supplier->id))->assertOk();
+        $this->ask(['amount' => '50000', 'reason' => 'অন্য শাখার চালান'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('supplier.show', $this->supplier->id));
+
+        // ⓘ অনুরোধ সরবরাহকারীর শাখার খাতায় (সেবা: branch_id = সরবরাহকারীর) — তাই খোঁজা সব শাখা জুড়ে
+        $made = SupplierCreditRequest::acrossBranches()->sole();
+        $this->assertSame($this->supplier->id, (int) $made->supplier_id,
+            '⛔ অন্য শাখার সরবরাহকারীর সীমার অনুরোধ জমা হলো না — খোলা পাতার বোতাম আবার ৪০৪');
+        $this->assertSame($other, (int) $made->branch_id, '⛔ অনুরোধ সরবরাহকারীর শাখার খাতায় বসেনি');
+    }
+
     // ── যন্ত্রপাতি ──────────────────────────────────────────────────────
 
     private function ask(array $data)
