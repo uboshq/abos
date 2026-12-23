@@ -8,12 +8,14 @@ use App\Core\Services\PermissionSyncer;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\User;
+use App\Models\UserDataScope;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\TakesTheDealerWallOffTheDemoSalesman;
 use Tests\TestCase;
 
 /**
@@ -26,8 +28,9 @@ use Tests\TestCase;
 final class TheUserAdminCouldUnlockTheOwnersSecondDoorTest extends TestCase
 {
     use RefreshDatabase;
+
     // ⓘ এই পরীক্ষার প্রশ্ন ডিলারের দেয়াল নয় — ডেমোর বিক্রয়কর্মীর চিহ্ন তোলা (⛔১৬, ৪ অক্টোবর ২০২৬)
-    use \Tests\Concerns\TakesTheDealerWallOffTheDemoSalesman;
+    use TakesTheDealerWallOffTheDemoSalesman;
 
     private Company $company;
 
@@ -86,6 +89,11 @@ final class TheUserAdminCouldUnlockTheOwnersSecondDoorTest extends TestCase
         // ⓘ সত্যিই সাধারণ কর্মী — এই কোম্পানিতে, কোনো চাবি ছাড়া। আগে হিসাবরক্ষক ছিলেন, যাঁর চাবি User Admin-এর নেই; নিজের চেয়ে বেশি ক্ষমতার মানুষের তালা খোলা এখন আটকায় ([[UserPolicy::update()]], ৬ অক্টোবর ২০২৬)
         $clerk = User::factory()->create(['is_active' => true, 'current_company_id' => $this->company->id]);
         $clerk->companies()->attach($this->company->id, ['is_active' => true]);
+        // ⓘ সাধারণ কর্মী — ইউজার-অ্যাডমিনের (ডেমোর বিক্রয়কর্মী) নিজের ডিপোতেই; দেয়ালহীন কেউ তাঁর চেয়ে বেশি দেখেন, আর বেশি দেখা মানুষ তিনি বদলাতে
+        //   পারেন না ([[UserPolicy::seesNoLessThan()]])। ⓘ আগে সবুজ ছিল বাসি দেয়ালের উত্তরে — বীজের সময়ের "দেয়াল নেই" মনে রাখা থাকত (২৩ ডিসেম্বর ২০২৬)
+        foreach (UserDataScope::query()->withoutGlobalScopes()->where('user_id', $this->userAdmin->id)->where('company_id', $this->company->id)->get() as $wall) {
+            UserDataScope::query()->create(['company_id' => $wall->company_id, 'user_id' => $clerk->id, 'scope_type' => $wall->scope_type, 'scope_id' => $wall->scope_id]);
+        }
         $this->assertFalse($clerk->hasRole(PermissionSyncer::SUPER_ADMIN_ROLE));
         $clerk->forceFill(['two_step_required' => true])->save();
 

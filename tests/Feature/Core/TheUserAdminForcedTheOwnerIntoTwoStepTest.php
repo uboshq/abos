@@ -8,10 +8,12 @@ use App\Core\Services\PermissionSyncer;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\User;
+use App\Models\UserDataScope;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\TakesTheDealerWallOffTheDemoSalesman;
 use Tests\TestCase;
 
 /**
@@ -23,7 +25,7 @@ use Tests\TestCase;
 final class TheUserAdminForcedTheOwnerIntoTwoStepTest extends TestCase
 {
     use RefreshDatabase;
-    use \Tests\Concerns\TakesTheDealerWallOffTheDemoSalesman;
+    use TakesTheDealerWallOffTheDemoSalesman;
 
     public function test_two_step_is_switched_on_only_for_someone_the_admin_may_edit(): void
     {
@@ -48,6 +50,11 @@ final class TheUserAdminForcedTheOwnerIntoTwoStepTest extends TestCase
 
         $clerk = User::factory()->create(['is_active' => true, 'current_company_id' => $company->id]);
         $clerk->companies()->attach($company->id, ['is_active' => true]);
+        // ⓘ সাধারণ কর্মী — ইউজার-অ্যাডমিনের (ডেমোর বিক্রয়কর্মী) নিজের ডিপোতেই; দেয়ালহীন কেউ তাঁর চেয়ে বেশি দেখেন, আর বেশি দেখা মানুষ তিনি বদলাতে
+        //   পারেন না ([[UserPolicy::seesNoLessThan()]])। ⓘ আগে সবুজ ছিল বাসি দেয়ালের উত্তরে — বীজের সময়ের "দেয়াল নেই" মনে রাখা থাকত (২৩ ডিসেম্বর ২০২৬)
+        foreach (UserDataScope::query()->withoutGlobalScopes()->where('user_id', $admin->id)->where('company_id', $company->id)->get() as $wall) {
+            UserDataScope::query()->create(['company_id' => $wall->company_id, 'user_id' => $clerk->id, 'scope_type' => $wall->scope_type, 'scope_id' => $wall->scope_id]);
+        }
 
         $this->actingAs($admin->fresh())
             ->put(route('system_admin.user.two_step.set', $clerk), ['required' => 1])
