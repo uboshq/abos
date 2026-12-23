@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Platform;
 
+use App\Core\Support\SpreadsheetCell;
 use App\Models\Company;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -52,7 +53,7 @@ final class CompanyExport
             DB::table($table)->where('company_id', $company->id)->orderBy($cols[0])->select($cols)
                 ->chunk(2000, function ($chunk) use ($tmp, &$n): void {
                     foreach ($chunk as $row) {
-                        fputcsv($tmp, array_map(fn ($v) => is_scalar($v) || $v === null ? $v : json_encode($v), (array) $row));
+                        fputcsv($tmp, SpreadsheetCell::row(array_map(fn ($v) => is_scalar($v) || $v === null ? $v : json_encode($v), (array) $row)));
                         $n++;
                     }
                 });

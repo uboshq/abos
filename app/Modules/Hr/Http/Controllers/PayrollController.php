@@ -6,16 +6,22 @@ namespace App\Modules\Hr\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
+use App\Core\Support\SpreadsheetCell;
 use App\Http\Controllers\Controller;
 use App\Modules\Hr\Models\PayrollRun;
 use App\Modules\Hr\Models\Payslip;
 use App\Modules\Hr\Services\PayrollService;
+use App\Modules\Hr\Services\SalaryTax;
+use App\Modules\Hr\Services\SensitiveViews;
 use App\Modules\Hr\Support\BranchReach;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 /**
@@ -65,26 +71,26 @@ class PayrollController extends Controller implements HasMiddleware
         $pay = $request->user()->can('hr.salary.view');
 
         // ⛔ রান কোম্পানির খাতার কাগজ — কর্মী-খাতা এক হলেও তালিকা আর মোট এই কোম্পানির
-        $list = PayrollRun::query()->where('hr_payroll_runs.company_id', \App\Core\Support\CompanyContext::id())
-                ->with('branch')
-                ->when($limited, fn ($q) => $q->select('hr_payroll_runs.*')
-                    ->selectSub($seen('COUNT(*)'), 'seen_count')
-                    ->selectSub($seen('COALESCE(SUM(hr_payslips.gross), 0)'), 'seen_gross')
-                    ->selectSub($seen('COALESCE(SUM(hr_payslips.deductions), 0)'), 'seen_deductions')
-                    ->selectSub($seen('COALESCE(SUM(hr_payslips.net), 0)'), 'seen_net'))
+        $list = PayrollRun::query()->where('hr_payroll_runs.company_id', CompanyContext::id())
+            ->with('branch')
+            ->when($limited, fn ($q) => $q->select('hr_payroll_runs.*')
+                ->selectSub($seen('COUNT(*)'), 'seen_count')
+                ->selectSub($seen('COALESCE(SUM(hr_payslips.gross), 0)'), 'seen_gross')
+                ->selectSub($seen('COALESCE(SUM(hr_payslips.deductions), 0)'), 'seen_deductions')
+                ->selectSub($seen('COALESCE(SUM(hr_payslips.net), 0)'), 'seen_net'))
                 /*
                  * ⭐ খোঁজা — টুলবারের ঘরটা সত্যিই কাজ করে (১৯ সেপ্টেম্বর ২০২৬)।
                  * ⓘ রানের নম্বর আর বিবরণ।
                  */
-                ->when(trim((string) $request->query('q')) ?: null, fn ($q, $term) => $q->where(
-                    fn ($w) => $w->where('document_no', 'like', "%{$term}%")
-                        ->orWhere('narration', 'like', "%{$term}%"),
-                ))
-                ->when(preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) (is_string($request->query('month')) ? $request->query('month') : '')) === 1,
-                    fn ($q) => $q->whereDate('month', '>=', $request->query('month').'-01')
-                        ->whereDate('month', '<=', \Illuminate\Support\Carbon::parse($request->query('month').'-01')->endOfMonth()->toDateString()))
-                ->orderBy('month', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
-                ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc');
+            ->when(trim((string) $request->query('q')) ?: null, fn ($q, $term) => $q->where(
+                fn ($w) => $w->where('document_no', 'like', "%{$term}%")
+                    ->orWhere('narration', 'like', "%{$term}%"),
+            ))
+            ->when(preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) (is_string($request->query('month')) ? $request->query('month') : '')) === 1,
+                fn ($q) => $q->whereDate('month', '>=', $request->query('month').'-01')
+                    ->whereDate('month', '<=', Carbon::parse($request->query('month').'-01')->endOfMonth()->toDateString()))
+            ->orderBy('month', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
+            ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc');
 
         return view('hr::payroll.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -94,7 +100,7 @@ class PayrollController extends Controller implements HasMiddleware
                 ? ['gross_total' => 't.seen_gross', 'deduction_total' => 't.seen_deductions', 'net_total' => 't.seen_net']
                 : ['gross_total' => 't.gross_total', 'deduction_total' => 't.deduction_total', 'net_total' => 't.net_total']),
             // ⓘ withQueryString — পরের পাতায় গেলে খোঁজা আর ঘনত্ব হারায় না
-            'runs' => $list->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'runs' => $list->paginate(PerPage::of())->withQueryString(),
         ]);
     }
 
@@ -158,7 +164,7 @@ class PayrollController extends Controller implements HasMiddleware
         $run->setRelation('payslips', $slips);
         $limited = $reach->viewing($request->user()) !== null;
         // ⭐ রানের বেতন খোলা — নিরীক্ষায়, অঙ্ক ছাড়া (ঘাটতির তালিকা #১৮; [[SensitiveViews]])
-        app(\App\Modules\Hr\Services\SensitiveViews::class)->seen($run, 'payroll_viewed');
+        app(SensitiveViews::class)->seen($run, 'payroll_viewed');
 
         return view('hr::payroll.show', [
             'menu' => $this->menu->forUser($request->user()),
@@ -177,7 +183,7 @@ class PayrollController extends Controller implements HasMiddleware
                 'net' => (string) $run->net_total,
             ],
             // ⭐ করের ধাপ বসানো নেই — উৎসে কিছুই কাটা হয়নি, পাতায় সেটা স্পষ্ট (a6, ২১ অক্টোবর ২০২৬; [[SalaryTax::note()]])
-            'taxNote' => $run->isBonus() ? null : app(\App\Modules\Hr\Services\SalaryTax::class)->note(),
+            'taxNote' => $run->isBonus() ? null : app(SalaryTax::class)->note(),
             // ব্যাংকে কতজনের বেতন যাবে — ফাইলটা নামানোর আগে জানা দরকার
             'bankRows' => $run->payslips->where('payment_method', 'bank')
                 ->filter(fn ($s) => bccomp((string) $s->net, '0', 4) > 0)->count(),
@@ -228,7 +234,7 @@ class PayrollController extends Controller implements HasMiddleware
         $csv = "\u{FEFF}".__('hr::payroll.left_out_head')."\r\n";
 
         foreach ($this->payroll->leftOutOfTheBankFile($run, request()->user()) as $row) {
-            $csv .= implode(',', array_map(fn (string $v) => '"'.str_replace('"', '""', ltrim($v, "=+-@\t\r")).'"',
+            $csv .= implode(',', array_map(fn (string $v) => '"'.str_replace('"', '""', SpreadsheetCell::text($v)).'"',
                 [$row['code'], $row['name'], $row['reason'], $row['paid'] ? '' : $row['deadline']]))."\r\n";
         }
 

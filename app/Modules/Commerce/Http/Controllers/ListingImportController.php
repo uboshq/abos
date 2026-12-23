@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\SpreadsheetCell;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\ProductPage;
 use App\Modules\Commerce\Models\Storefront;
@@ -307,6 +308,6 @@ final class ListingImportController extends Controller implements HasMiddleware
     /** ⛔ স্প্রেডশিটে সূত্র হয়ে না চলে */
     private function safe(string $value): string
     {
-        return $value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true) ? "'".$value : $value;
+        return SpreadsheetCell::text($value);
     }
 }

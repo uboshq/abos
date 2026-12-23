@@ -4,15 +4,29 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Controllers;
 
+use App\Core\Engines\Print\PaperSize;
+use App\Core\Engines\Print\PrintEngine;
+use App\Core\Services\ExportJournal;
 use App\Core\Services\MenuBuilder;
+use App\Core\Services\SettingsService;
+use App\Core\Support\PerPage;
+use App\Core\Support\SpreadsheetCell;
 use App\Http\Controllers\Controller;
+use App\Modules\Service\Models\Contract;
 use App\Modules\Service\Models\Equipment;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * ⭐ সার্ভিসের ফাঁক ২৩৬ — গ্রাহকের জায়গার যন্ত্রের খাতা: তালিকা (খোঁজা, "সার্ভিস বাকি" ছাঁকনি), নতুন যন্ত্র, "সার্ভিস হলো"
@@ -34,7 +48,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     {
         $term = trim((string) $request->query('q', ''));
         $due = $request->boolean('due');
-        $days = max(0, (int) app(\App\Core\Services\SettingsService::class)->get('service.equipment.due_days', 14));
+        $days = max(0, (int) app(SettingsService::class)->get('service.equipment.due_days', 14));
 
         return view('service::equipment.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -43,7 +57,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'days' => $days,
             'contracts' => $this->contracts(),
             'equipment' => $this->filtered($term, $due, $days)->with('contract')->withCount('jobs')->withMax('jobs', 'received_at')
-                ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+                ->paginate(PerPage::of())->withQueryString(),
         ]);
     }
 
@@ -60,7 +74,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'installed_on' => ['nullable', 'date', 'before_or_equal:today'],
             'interval_months' => ['nullable', 'integer', 'min:1', 'max:120'],
             'warranty_until' => ['nullable', 'date'], // ⭐ ফাঁক ২৫০
-            'contract_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(array_keys($this->contracts()))], // ⭐ ফাঁক ২৫১
+            'contract_id' => ['nullable', 'integer', Rule::in(array_keys($this->contracts()))], // ⭐ ফাঁক ২৫১
             'note' => ['nullable', 'string', 'max:300'],
         ]);
         $installed = isset($data['installed_on']) ? Carbon::parse($data['installed_on']) : null;
@@ -90,12 +104,12 @@ final class EquipmentController extends Controller implements HasMiddleware
     /** @return array<int, string> ⭐ ফাঁক ২৫১ — চালু সেবা চুক্তি, বাছার জন্য */
     private function contracts(): array
     {
-        return \App\Modules\Service\Models\Contract::query()->where('status', \App\Modules\Service\Models\Contract::ACTIVE)->orderByDesc('id')->limit(500)
+        return Contract::query()->where('status', Contract::ACTIVE)->orderByDesc('id')->limit(500)
             ->get(['id', 'document_no', 'title'])->mapWithKeys(fn ($c) => [(int) $c->id => trim($c->document_no.' · '.$c->title)])->all();
     }
 
     /** ⓘ তালিকা আর CSV-র একই ছাঁকনি আর ক্রম */
-    private function filtered(string $term, bool $due, int $days): \Illuminate\Database\Eloquent\Builder
+    private function filtered(string $term, bool $due, int $days): Builder
     {
         // ⭐ ফাঁক ২৫৪ — স্টিকারের নম্বর স্ক্যান করলে ঠিক সেই যন্ত্র
         if (preg_match('/^EQ-(\d+)$/i', $term, $m) === 1) {
@@ -112,12 +126,12 @@ final class EquipmentController extends Controller implements HasMiddleware
     /**
      * ⭐ ফাঁক ২৫২ — যন্ত্রের খাতা CSV-তে (তালিকার একই খোঁজ আর "বাকি" ছাঁকনি); Excel-এর বাংলার জন্য BOM, সূত্র-ঢোকানো আটকাতে ' আগে।
      */
-    public function export(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function export(Request $request): StreamedResponse
     {
-        $days = max(0, (int) app(\App\Core\Services\SettingsService::class)->get('service.equipment.due_days', 14));
+        $days = max(0, (int) app(SettingsService::class)->get('service.equipment.due_days', 14));
         $query = $this->filtered(trim((string) $request->query('q', '')), $request->boolean('due'), $days)->with('contract');
-        app(\App\Core\Services\ExportJournal::class)->wrote((clone $query)->count());
-        $safe = fn (?string $v): string => preg_match('/^[=+\-@\t\r]/', ltrim((string) $v, ' ')) === 1 ? "'".$v : (string) $v;
+        app(ExportJournal::class)->wrote((clone $query)->count());
+        $safe = fn (?string $v): string => SpreadsheetCell::text($v);
 
         return response()->streamDownload(function () use ($query, $safe): void {
             $out = fopen('php://output', 'w');
@@ -158,7 +172,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             }
             if (count($rows) >= self::IMPORT_MAX) {
                 fclose($fh);
-                throw \Illuminate\Validation\ValidationException::withMessages(['file' => __('service::validation.equipment_import_too_many', ['n' => self::IMPORT_MAX])]);
+                throw ValidationException::withMessages(['file' => __('service::validation.equipment_import_too_many', ['n' => self::IMPORT_MAX])]);
             }
             $cells = array_map(fn ($c) => trim(preg_replace('/^\xEF\xBB\xBF/', '', (string) $c)), array_pad(array_slice($cells, 0, count(self::IMPORT)), count(self::IMPORT), ''));
             $rows[$line] = array_map(fn (string $v) => $v === '' ? null : $v, array_combine(self::IMPORT, $cells));
@@ -166,7 +180,7 @@ final class EquipmentController extends Controller implements HasMiddleware
         fclose($fh);
         $errors = [];
         foreach ($rows as $no => $row) {
-            $v = \Illuminate\Support\Facades\Validator::make($row, [
+            $v = Validator::make($row, [
                 'customer_name' => ['required', 'string', 'max:150'], 'customer_phone' => ['nullable', 'string', 'max:30'],
                 'name' => ['required', 'string', 'max:120'], 'brand' => ['nullable', 'string', 'max:60'], 'model' => ['nullable', 'string', 'max:80'],
                 'serial_no' => ['nullable', 'string', 'max:80'], 'location' => ['nullable', 'string', 'max:300'],
@@ -178,9 +192,9 @@ final class EquipmentController extends Controller implements HasMiddleware
             }
         }
         if ($rows === [] || $errors !== []) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['file' => $rows === [] ? [__('service::validation.equipment_import_empty')] : array_slice($errors, 0, 20)]);
+            throw ValidationException::withMessages(['file' => $rows === [] ? [__('service::validation.equipment_import_empty')] : array_slice($errors, 0, 20)]);
         }
-        [$added, $skipped] = \Illuminate\Support\Facades\DB::transaction(function () use ($rows, $request): array {
+        [$added, $skipped] = DB::transaction(function () use ($rows, $request): array {
             $added = 0;
             $skipped = 0;
             foreach ($rows as $row) {
@@ -206,10 +220,10 @@ final class EquipmentController extends Controller implements HasMiddleware
      * ⭐ ফাঁক ২৫৪ — যন্ত্রের গায়ের স্টিকার (ServiceTitan-এর "equipment tag"): লেবেল প্রিন্টারে EQ-নম্বরের বারকোড, যন্ত্র, সিরিয়াল,
      *   গ্রাহক আর ফোন — পরের বার টেকনিশিয়ান স্ক্যান করে খাতায় যন্ত্রটা পান। কাগজ কাজের ট্যাগের সেটিংয়েই (`service.tag.paper`)।
      */
-    public function tag(Request $request, Equipment $equipment, \App\Core\Engines\Print\PrintEngine $print): \Illuminate\Http\Response
+    public function tag(Request $request, Equipment $equipment, PrintEngine $print): Response
     {
-        $paper = \App\Core\Engines\Print\PaperSize::chosen(\App\Core\Engines\Print\PaperSize::fromQuery($request),
-            (string) app(\App\Core\Services\SettingsService::class)->get('service.tag.paper', 'label-50x30'));
+        $paper = PaperSize::chosen(PaperSize::fromQuery($request),
+            (string) app(SettingsService::class)->get('service.tag.paper', 'label-50x30'));
         $pdf = $print->render(template: 'service::print.equipment-tag', data: ['title' => $equipment->tagNo(), 'equipment' => $equipment], paper: $paper);
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$equipment->tagNo().'.pdf"']);

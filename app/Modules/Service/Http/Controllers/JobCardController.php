@@ -6,21 +6,43 @@ namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Concerns\AuthorizesResource;
 use App\Core\Concerns\SortsLists;
+use App\Core\Engines\Attachment\AttachmentEngine;
+use App\Core\Engines\Drill\DrillResolver;
 use App\Core\Engines\Print\PaperSize;
 use App\Core\Engines\Print\PrintEngine;
+use App\Core\Services\ExportJournal;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
+use App\Core\Support\PerPage;
+use App\Core\Support\SpreadsheetCell;
 use App\Http\Controllers\Controller;
+use App\Models\Company;
+use App\Models\User;
+use App\Modules\Accounts\Models\Account;
+use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Sales\Services\OrderStanding;
 use App\Modules\Service\Http\Requests\JobCardRequest;
+use App\Modules\Service\Models\Equipment;
 use App\Modules\Service\Models\JobCard;
+use App\Modules\Service\Models\Loaner;
+use App\Modules\Service\Models\PriceItem;
+use App\Modules\Service\Models\QuoteLine;
+use App\Modules\Service\Models\Technician;
+use App\Modules\Service\Services\JobBilling;
 use App\Modules\Service\Services\JobCardService;
+use App\Modules\Service\Services\JobLogistics;
+use App\Modules\Service\Services\JobWorkflow;
+use App\Modules\Service\Services\StorageFee;
 use App\Modules\Service\Services\WarrantyCheck;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * ⭐ জব কার্ড — জমা নেওয়া, তালিকা, দেখা, স্লিপ আর ট্যাগ ছাপা (সার্ভিস ম্যানেজমেন্ট S2)।
@@ -50,10 +72,10 @@ class JobCardController extends Controller implements HasMiddleware
      * ⭐ ফাঁক ৯৭ (১৯ ডিসেম্বর ২০২৬) — কাজের তালিকা CSV-তে (Excel খোলে), তালিকার একই খোঁজ, অবস্থা আর হেডারের শাখা মেনে;
      *   সর্বোচ্চ ১০,০০০ সারি; নামানোটা রপ্তানির খাতায় লেখা থাকে ([[ExportJournal]])।
      */
-    public function export(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function export(Request $request): StreamedResponse
     {
         $rows = $this->filtered($request)->with(['technician.user', 'branch'])->orderByDesc('id')->limit(10000)->get();
-        app(\App\Core\Services\ExportJournal::class)->wrote($rows->count());
+        app(ExportJournal::class)->wrote($rows->count());
 
         return response()->streamDownload(function () use ($rows): void {
             $out = fopen('php://output', 'w');
@@ -62,7 +84,7 @@ class JobCardController extends Controller implements HasMiddleware
                 ['job_no', 'received_at', 'branch', 'status', 'customer_name', 'customer_phone', 'device', 'imei1', 'serial_no', 'technician', 'promised_on', 'quote_total', 'delivered_at']));
             foreach ($rows as $j) {
                 // ⓘ = + - @ tab CR দিয়ে শুরু (আগের ফাঁকা বাদে) লেখা — কেবল অঙ্কের ফোন নম্বর বাদে (রিভিউ abos-64) — Excel-এ সূত্র হয়ে চলত — আগে একটা ' বসে (CSV injection)
-                fputcsv($out, array_map(fn ($v): string => (preg_match('/^[=+\-@\t\r]/', ltrim((string) $v, ' ')) === 1 && preg_match('/^\+?[0-9 ]+$/', (string) $v) !== 1) ? "'".$v : (string) $v, [
+                fputcsv($out, array_map(fn ($v): string => preg_match('/^\+?[0-9 ]+$/', (string) $v) === 1 ? (string) $v : SpreadsheetCell::text((string) $v), [
                     $j->document_no, $j->received_at?->format('Y-m-d H:i'), $j->branch?->name(), __('service::field.state_is.'.$j->status),
                     $j->customer_name, $j->customer_phone, $j->deviceName(), $j->imei1, $j->serial_no, $j->technician?->name(),
                     $j->promised_on?->format('Y-m-d'), $j->quote_total, $j->delivered_at?->format('Y-m-d H:i'),
@@ -72,8 +94,8 @@ class JobCardController extends Controller implements HasMiddleware
         }, 'service-jobs-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    /** @return \Illuminate\Database\Eloquent\Builder<JobCard> তালিকা আর রপ্তানির একই খোঁজ */
-    private function filtered(Request $request): \Illuminate\Database\Eloquent\Builder
+    /** @return Builder<JobCard> তালিকা আর রপ্তানির একই খোঁজ */
+    private function filtered(Request $request): Builder
     {
         $state = (string) $request->query('state', '');
 
@@ -105,11 +127,11 @@ class JobCardController extends Controller implements HasMiddleware
 
         return view('service::job.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'jobs' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'jobs' => $query->paginate(PerPage::of())->withQueryString(),
             'q' => $request->query('q'),
             'sort' => $sort,
             // ⭐ ফাঁক ৮২ — একসাথে টেকনিশিয়ান বসানোর তালিকা
-            'technicians' => \App\Modules\Service\Models\Technician::query()->with('user')->where('is_active', true)->get()->sortBy(fn ($t) => $t->name())->values(),
+            'technicians' => Technician::query()->with('user')->where('is_active', true)->get()->sortBy(fn ($t) => $t->name())->values(),
             'sortOptions' => ['recent' => __('service::field.sort_recent'), 'promised' => __('service::field.sort_promised'), 'express' => __('service::field.sort_express')],
         ]);
     }
@@ -174,7 +196,7 @@ class JobCardController extends Controller implements HasMiddleware
     {
         $data = $request->validatedWithChecks();
         // ⭐ ফাঁক ১০০ — জমা আর ছবি এক লেনদেনে (abos-64): ছবি রাখা না গেলে কাজও হয় না, এতিম সারি থাকে না
-        $job = \Illuminate\Support\Facades\DB::transaction(function () use ($service, $data, $request): JobCard {
+        $job = DB::transaction(function () use ($service, $data, $request): JobCard {
             $job = $service->receive($data);
             // ⭐ ফাঁক ২৪০ — একই দলে: আগের কাজের দলের নম্বর (না থাকলে তার নিজের নম্বর, আর সেটা আগের কাজেও বসে)
             if (ctype_digit((string) $request->input('batch_of', '')) && ($lead = JobCard::query()->lockForUpdate()->find((int) $request->input('batch_of'))) !== null) {
@@ -186,13 +208,13 @@ class JobCardController extends Controller implements HasMiddleware
             }
             // ⭐ ফাঁক ২৪৩ — এই কোম্পানির চালু যন্ত্র হলেই জোড়া
             if (ctype_digit((string) $request->input('equipment_id', ''))
-                && \App\Modules\Service\Models\Equipment::query()->whereKey((int) $request->input('equipment_id'))->where('is_active', true)->exists()) {
+                && Equipment::query()->whereKey((int) $request->input('equipment_id'))->where('is_active', true)->exists()) {
                 $job->forceFill(['equipment_id' => (int) $request->input('equipment_id')])->save();
             }
             $files = array_values(array_filter((array) $request->file('intake_photos', [])));
             if ($files !== []) {
-                $engine = app(\App\Core\Engines\Attachment\AttachmentEngine::class);
-                $module = (string) app(\App\Core\Engines\Drill\DrillResolver::class)->moduleFor(JobCard::drillSourceType());
+                $engine = app(AttachmentEngine::class);
+                $module = (string) app(DrillResolver::class)->moduleFor(JobCard::drillSourceType());
                 $ids = [];
                 foreach ($files as $file) {
                     $ids[] = $engine->store(file: $file, module: $module, entity: JobCard::drillSourceType(), entityId: (int) $job->id)->id;
@@ -207,34 +229,34 @@ class JobCardController extends Controller implements HasMiddleware
             ->with('saved', __('service::message.received', ['no' => $job->document_no]));
     }
 
-    public function show(Request $request, JobCard $job, \App\Modules\Service\Services\JobWorkflow $workflow): View
+    public function show(Request $request, JobCard $job, JobWorkflow $workflow): View
     {
         return view('service::job.show', [
             'menu' => $this->menu->forUser($request->user()),
             'job' => $job->load(['branch', 'receiver', 'piece.product', 'technician.user', 'lines', 'events.user', 'rma', 'invoice', 'trips', 'loanerIssues', 'fieldVisits.technician.user']),
             // ⭐ S6 — ধার দেওয়ার মতো লোনার
-            'availableLoaners' => \App\Modules\Service\Models\Loaner::query()->where('status', \App\Modules\Service\Models\Loaner::AVAILABLE)
+            'availableLoaners' => Loaner::query()->where('status', Loaner::AVAILABLE)
                 ->orderBy('name')->pluck('name', 'id')->all(),
             // ⭐ ফাঁক ৪৯ — জামানত কোন টাকার খাতে আসে
-            'moneyAccounts' => \App\Modules\Accounts\Models\Account::query()->whereIn('money_kind', \App\Modules\Accounts\Models\Account::MONEY_KINDS)
+            'moneyAccounts' => Account::query()->whereIn('money_kind', Account::MONEY_KINDS)
                 ->where('is_group', false)->where('is_active', true)
                 // ⓘ জবের শাখার টিল আর শাখাহীন (সব শাখার) খাত — অন্য শাখার টিলে নয় (abos-64)
-                ->where(\App\Modules\Service\Services\JobLogistics::tillWall((int) $job->branch_id))
+                ->where(JobLogistics::tillWall((int) $job->branch_id))
                 ->orderBy('code')->get(['id', 'code', 'name_en', 'name_bn'])
                 ->mapWithKeys(fn ($a) => [$a->id => $a->code.' '.$a->name()])->all(),
             // ⭐ S4 — কাউন্টারে কত উঠবে ([[JobBilling]])
             // ⭐ S5 — দামের তালিকার যা এই যন্ত্রে খাটে
-            'priceItems' => \App\Modules\Service\Models\PriceItem::query()->for($job)->with('part')->limit(40)->get(),
+            'priceItems' => PriceItem::query()->for($job)->with('part')->limit(40)->get(),
             // ⭐ S5 — গ্রাহকের খাতায় জমা আগাম (আদায় থেকে; বিলে কাউন্টার মেলায়)
-            'advance' => $job->customer === null ? null : app(\App\Modules\Sales\Services\OrderStanding::class)->for($job->customer)['advance'],
-            'billTotal' => app(\App\Modules\Service\Services\JobBilling::class)->total($job),
+            'advance' => $job->customer === null ? null : app(OrderStanding::class)->for($job->customer)['advance'],
+            'billTotal' => app(JobBilling::class)->total($job),
             'passcode' => session('service.passcode.'.$job->id),
             // ⭐ S3 — কাজের ধাপ: এখান থেকে কোথায় যাওয়া যায়, আর কাকে দেওয়া যায়
             'next' => $workflow->nextFor($job),
             // ⭐ ফাঁক ১১ — হাতে কত কাজ, দক্ষতা মেলে কিনা ([[Technician::choicesFor()]])
-            'technicians' => \App\Modules\Service\Models\Technician::choicesFor($job),
+            'technicians' => Technician::choicesFor($job),
             // ⭐ S4 — ব্র্যান্ডে পাঠানোর সময় পিস কোন গুদামে থাকবে
-            'warehouses' => \App\Modules\Inventory\Models\Warehouse::query()->get()->mapWithKeys(fn ($w) => [$w->id => $w->name()])->all(),
+            'warehouses' => Warehouse::query()->get()->mapWithKeys(fn ($w) => [$w->id => $w->name()])->all(),
         ]);
     }
 
@@ -256,7 +278,7 @@ class JobCardController extends Controller implements HasMiddleware
             template: 'service::print.slip',
             // ⓘ sv24: স্লিপের মাথায় দোকানের নাম — $company না দিলে পাতা ভাঙত
             data: ['title' => __('service::doc.job').' '.$job->document_no, 'job' => $job->load('branch'), 'terms' => $this->terms($settings, $job),
-                'company' => \App\Models\Company::query()->find($job->company_id)],
+                'company' => Company::query()->find($job->company_id)],
             paper: $paper,
         );
 
@@ -281,7 +303,7 @@ class JobCardController extends Controller implements HasMiddleware
             data: [
                 'title' => __('service::field.quote_doc').' '.$job->document_no,
                 'job' => $job->load(['branch', 'lines']),
-                'validUntil' => app(\App\Modules\Service\Services\JobWorkflow::class)->quoteValidUntil($job),
+                'validUntil' => app(JobWorkflow::class)->quoteValidUntil($job),
             ],
             paper: $paper,
         );
@@ -299,7 +321,7 @@ class JobCardController extends Controller implements HasMiddleware
             data: [
                 'title' => __('service::field.repair_report').' '.$job->document_no,
                 'job' => $job->load(['branch', 'lines', 'technician.user']),
-                'tester' => $job->qc_by === null ? null : \App\Models\User::query()->whereKey($job->qc_by)->value('name'),
+                'tester' => $job->qc_by === null ? null : User::query()->whereKey($job->qc_by)->value('name'),
             ],
             paper: $paper,
         );
@@ -316,7 +338,7 @@ class JobCardController extends Controller implements HasMiddleware
             data: [
                 'title' => __('service::field.wipe_certificate').' '.$job->document_no,
                 'job' => $job->load(['branch']),
-                'by' => $job->wipe_by === null ? null : \App\Models\User::query()->whereKey($job->wipe_by)->value('name'),
+                'by' => $job->wipe_by === null ? null : User::query()->whereKey($job->wipe_by)->value('name'),
             ],
             paper: PaperSize::chosen(PaperSize::fromQuery($request), PaperSize::A4),
         );
@@ -350,7 +372,7 @@ class JobCardController extends Controller implements HasMiddleware
             data: [
                 'title' => __('service::field.warranty_card').' '.$job->document_no,
                 'job' => $job->load(['branch']),
-                'covered' => $job->lines()->whereIn('kind', [\App\Modules\Service\Models\QuoteLine::LABOUR, \App\Modules\Service\Models\QuoteLine::PART])
+                'covered' => $job->lines()->whereIn('kind', [QuoteLine::LABOUR, QuoteLine::PART])
                     ->where(fn ($q) => $q->whereNull('customer_supplied')->orWhere('customer_supplied', false))
                     ->orderBy('line_no')->get(),
                 'terms' => $terms !== '' ? array_values(array_filter(array_map('trim', preg_split('/\R/', $terms) ?: []))) : (array) __('service::field.warranty_terms_default'),
@@ -408,7 +430,7 @@ class JobCardController extends Controller implements HasMiddleware
 
         $terms = $own !== '' ? $own : (string) __('service::message.default_terms');
         // ⭐ ফাঁক ৫৫ — রাখার খরচ চালু থাকলে জমার সময়েই স্লিপে লেখা থাকে
-        $storage = app(\App\Modules\Service\Services\StorageFee::class)->notice(null, $job);
+        $storage = app(StorageFee::class)->notice(null, $job);
 
         return $storage === null ? $terms : $terms."\n".$storage;
     }
