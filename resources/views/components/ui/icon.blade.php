@@ -96,6 +96,8 @@
         /* থালা ও ছুরি-কাঁটা — রেস্টুরেন্ট একটা সাজানোর স্তর, রান্নাঘর
            তার ভেতরের একটা পর্দা মাত্র (৩ সেপ্টেম্বর ২০২৬) */
         'restaurant' => '🍽️',
+        /* কারখানা — উৎপাদন (প্রোডাকশন স্যুট, ২২ ডিসেম্বর ২০২৬) */
+        'production' => '🏭',
         'service' => '🔧',
         'beauty' => '💇',
         /* অনলাইনের ঝুড়ি — ডিজিটাল কমার্স */
@@ -154,7 +156,7 @@
     $moduleTiles = [
         'dashboard' => 'layout-dashboard', 'master_data' => 'library', 'customer' => 'handshake', 'promotion' => 'gift',
         'supplier' => 'factory', 'sales' => 'truck', 'purchase' => 'package-open', 'inventory' => 'warehouse',
-        'accounts' => 'book-open', 'finance' => 'landmark', 'hr' => 'users', 'restaurant' => 'utensils', 'pos' => 'store', 'service' => 'wrench', 'beauty' => 'scissors',
+        'accounts' => 'book-open', 'finance' => 'landmark', 'hr' => 'users', 'restaurant' => 'utensils', 'production' => 'cog', 'pos' => 'store', 'service' => 'wrench', 'beauty' => 'scissors',
         'approval' => 'circle-check-big', 'governance' => 'scale', 'system_admin' => 'shield-check', 'backup' => 'database-backup', 'platform' => 'globe',
         'documents' => 'folder-open', 'fixed_assets' => 'building-2', 'executive' => 'gauge', 'assistant' => 'brain',
         'notification' => 'bell', 'messaging' => 'messages-square', 'mail' => 'mail-open', 'credit_control' => 'credit-card',
@@ -267,6 +269,8 @@
         'service' => '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
         'restaurant' => '<circle cx="10" cy="12" r="6.5"/><circle cx="10" cy="12" r="2.6"/>'
             .'<path d="M18.5 4v7M21 4v7M19.75 11v9"/>',
+        /* করাত-দাঁতের ছাদ আর চিমনি — কারখানা (উৎপাদন, ২২ ডিসেম্বর ২০২৬) */
+        'production' => '<path d="M3 20V10l5 3V10l5 3V10l5 3V4h3v16z"/><path d="M7 17h2M12 17h2M17 17h1"/>',
         /* কেনাকাটার ব্যাগ — অনলাইন দোকান (ডিজিটাল কমার্স); মোবাইলের নিচের বারে ফাঁকা ঘর নয় (sv23 লাল) */
         'commerce' => '<path d="M6 7h12l1 13H5L6 7z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>',
         /* দোকানের সামনেটা — ছাউনি আর দরজা (POS কাউন্টার) */

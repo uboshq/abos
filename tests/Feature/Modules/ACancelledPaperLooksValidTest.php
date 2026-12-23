@@ -291,6 +291,7 @@ class ACancelledPaperLooksValidTest extends TestCase
             'accounts.cheque.print.setup.layout.store' => 'চেকের নকশা সংরক্ষণ, কাগজ নয়',
             'accounts.cheque.print.setup.book.store' => 'চেক বই সংরক্ষণ, কাগজ নয়',
             'accounts.cheque.print.free.store' => 'শুধু চেক ছাপা — খাতার বাইরের পাতা, বাতিল হওয়ার মতো ডকুমেন্ট নেই',
+            'production.order.print' => 'উৎপাদন আদেশের কাগজ — বাতিল আদেশ ছাপাই হয় না (404), বন্ধ আদেশে মাথায় "বন্ধ" (AProductionOrderRunsFromItsScreensTest)',
             'documents.print' => 'তোলা আসল ফাইলটাই ব্রাউজারে খোলে (DocumentFileController::print) — ABOS-এর আঁকা কাগজ নয়, চিহ্ন বসানোর জায়গা নেই; ডকুমেন্টের "বাতিল" অবস্থাও নেই, আর কে ছাপতে পারেন তা দেয়াল ঠিক করে (ADocumentStaysBehindItsWallsTest)',
         ];
 

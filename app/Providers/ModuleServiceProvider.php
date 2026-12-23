@@ -111,6 +111,8 @@ class ModuleServiceProvider extends ServiceProvider
         // ⭐ মজুদের ড্যাশবোর্ডের চাহিদা ও যোগান — বিক্রয়/ক্রয় বন্ধ থাকলে শূন্য (মালিকের চূড়ান্ত নমুনা, 10 নভেম্বর 2026 রাত)
         $this->app->bind(\App\Core\Contracts\StockDemand::class, \App\Core\Services\NoStockDemand::class);
         $this->app->bind(\App\Core\Contracts\StockSupply::class, \App\Core\Services\NoStockSupply::class);
+        // ⭐ ক্রয়ের প্রস্তাব — ক্রয় বন্ধ থাকলে রাখার জায়গা নেই ([[PurchaseProposals]], উৎপাদনের MRP)
+        $this->app->bind(\App\Core\Contracts\PurchaseProposals::class, \App\Core\Services\NoPurchaseProposals::class);
 
         // ⓘ সরবরাহকারী বন্ধ থাকলে কারো ব্যাংক তথ্য নেই — ভাউচারের ব্যাংকে-পাঠানো আটকানোর মতো কিছু নেই ([[PayeeBankGuard]])
         $this->app->bind(\App\Core\Contracts\PayeeBankGuard::class, \App\Core\Services\NoPayeeBankGuard::class);

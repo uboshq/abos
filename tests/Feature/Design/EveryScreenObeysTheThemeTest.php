@@ -48,6 +48,7 @@ class EveryScreenObeysTheThemeTest extends TestCase
         'app/Modules/Purchase/Resources/views/print/' => 'ক্রয় বিলের ছাপার নকশা — একই কারণ',
         'app/Modules/Finance/Resources/views/hand-loan/print/' => 'হাওলাতের চিঠি, ছাপার কাগজ — একই কারণ',
         'app/Modules/Service/Resources/views/print/' => 'সার্ভিসের জমা-স্লিপ, কাজের রিপোর্ট, ডিভাইসের ট্যাগ — ছাপার কাগজ, শেলের বাইরে; একই কারণ',
+        'app/Modules/Production/Resources/views/print/' => 'উৎপাদন আদেশের ছাপা পাতা — মেঝে আর গুদামের A4/রোল কাগজ, শেলের বাইরে; Service print/-এর একই কারণ (প্রোডাকশন স্যুট, ২৩ ডিসেম্বর ২০২৬)',
         // ⓘ কমার্সের ছাপার কাগজ — উপহারের রসিদ, প্যাকিং স্লিপ, তোলার তালিকা; নিজের <style>-এ ছাপার ছাঁচ, থিম নয় (look19, ১৯ ডিসেম্বর ২০২৬)
         'app/Modules/Commerce/Resources/views/order/gift-receipt.blade.php' => 'উপহারের রসিদ — ছাপার কাগজ, Service print/-এর একই কারণ',
         'app/Modules/Commerce/Resources/views/order/packing-slips.blade.php' => 'প্যাকিং স্লিপ — ছাপার কাগজ, একই কারণ',
@@ -76,6 +77,7 @@ class EveryScreenObeysTheThemeTest extends TestCase
         'app/Modules/Purchase/Resources/views/print/' => 'ক্রয় বিলের ছাপার নকশা — একই কারণ',
         'app/Modules/Finance/Resources/views/hand-loan/print/' => 'হাওলাতের চিঠি, ছাপার কাগজ — একই কারণ',
         'app/Modules/Service/Resources/views/print/' => 'সার্ভিসের জমা-স্লিপ আর কাজের রিপোর্ট — ছাপার কাগজ নিজের ছাঁচে; একই কারণ',
+        'app/Modules/Production/Resources/views/print/' => 'উৎপাদন আদেশের ছাপা পাতা — তথ্যের আর সইয়ের ছক নিজের ছাঁচে, ছাপার কাগজ; একই কারণ (২৩ ডিসেম্বর ২০২৬)',
         // ⓘ কমার্সের ছাপার কাগজ — উপহারের রসিদ, প্যাকিং স্লিপ, তোলার তালিকা; নিজের <style>-এ ছাপার ছাঁচ, থিম নয় (look19, ১৯ ডিসেম্বর ২০২৬)
         'app/Modules/Commerce/Resources/views/order/gift-receipt.blade.php' => 'উপহারের রসিদ — ছাপার কাগজ, Service print/-এর একই কারণ',
         'app/Modules/Commerce/Resources/views/order/packing-slips.blade.php' => 'প্যাকিং স্লিপ — ছাপার কাগজ, একই কারণ',

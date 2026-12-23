@@ -85,6 +85,9 @@ return [
             'can' => 'inventory.stock.adjust', 'module' => 'inventory'],
         'stock_transfer' => ['route' => 'inventory.transfer.create', 'label' => 'core.create.stock_transfer', 'group' => 'inventory', 'icon' => 'truck',
             'can' => ['create', 'App\Modules\Inventory\Models\StockTransfer'], 'module' => 'inventory'],
+        // ⭐ উৎপাদন (প্রোডাকশন স্যুট ধাপ ২, ২২ ডিসেম্বর ২০২৬) — "নতুন উৎপাদন আদেশ" মেনুর সারি নয়, + বোতামে (নিয়ম ক); কারখানার ধরনে ([[business_kinds]] factory 'plus')
+        'production_order' => ['route' => 'production.order.create', 'label' => 'production::action.new_order', 'group' => 'inventory', 'icon' => 'plus',
+            'can' => 'production.order.manage', 'module' => 'production'],
 
         // accounts
         'receipt' => ['route' => 'accounts.voucher.create', 'params' => ['type' => 'receipt'], 'label' => 'accounts::approval.receipt', 'group' => 'accounts',

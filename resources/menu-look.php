@@ -148,6 +148,8 @@ return [
         'commerce' => ['master', 'promo', 'price', 'orders', 'reports', 'setup'],
         // ⭐ বিউটি ও ওয়েলনেস (১৯ ডিসেম্বর ২০২৬) — বুকিং → সামনের ডেস্ক → কর্মীর দিন → তালিকা → ফ্র্যাঞ্চাইজ → রিপোর্ট
         'beauty' => ['orders', 'counter', 'staff', 'master', 'contracts', 'reports'],
+        // ⭐ উৎপাদন (প্রোডাকশন স্যুট ধাপ ২, ২২ ডিসেম্বর ২০২৬) — ড্যাশবোর্ড, আদেশ, তারপর BOM
+        'production' => ['*', 'orders', 'master', 'reports'],
     ],
     'modules' => [
         // ⭐ প্ল্যাটফর্মের নিজের মেনু — দল তার panel_sections থেকে (home→start, companies→company, money, support→inbox, control, reports, settings→setup); আগে তালিকায় ছিল না, mgo-তে সব মডিউল চালু হতেই রং ছাড়া দেখাত (CO, ২২ ডিসেম্বর ২০২৬)
@@ -986,6 +988,31 @@ return [
             'commerce::menu.questions' => ['orders', 'message-circle-question'],
             'commerce::menu.reports' => ['reports', 'chart-column'],
             'commerce::menu.quick_setup' => ['setup', 'settings'],
+        ],
+        'production' => [
+            'production::menu.dashboard' => ['direct', 'layout-dashboard'],
+            'production::menu.orders' => ['orders', 'factory'],
+            'production::menu.floor' => ['orders', 'wrench'],
+            'production::menu.mrp' => ['orders', 'calculator'],
+            'production::menu.capacity' => ['orders', 'calendar-days'],
+            'production::menu.schedule' => ['orders', 'calendar-range'],
+            'production::menu.maintenance' => ['master', 'activity'],
+            'production::menu.oee' => ['reports', 'gauge'],
+            'production::menu.qc_specs' => ['master', 'ruler'],
+            'production::menu.qc' => ['orders', 'shield-check'],
+            'production::menu.job_work' => ['orders', 'send'],
+            'production::menu.boms' => ['master', 'list-tree'],
+            'production::menu.work_centers' => ['master', 'cog'],
+            'production::menu.all_reports' => ['reports', 'chart-column'],
+            'production::report.variance' => ['reports', 'scale'],
+            'production::report.material_use' => ['reports', 'trash-2'],
+            'production::report.work_center_hours' => ['reports', 'timer'],
+            'production::report.lead_time' => ['reports', 'calendar-clock'],
+            'production::report.goods_out' => ['reports', 'truck'],
+            'production::report.lot_genealogy' => ['reports', 'git-branch'],
+            'production::menu.cost_whatif' => ['reports', 'arrow-left-right'],
+            'production::report.wip_month_end' => ['reports', 'piggy-bank'],
+            'production::report.work_center_log' => ['reports', 'history'],
         ],
         'restaurant' => [
             'restaurant::dashboard.title' => ['direct', 'layout-dashboard'],

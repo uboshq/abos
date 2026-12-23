@@ -104,6 +104,13 @@ final class FormBranchPin
      * নতুন দরজা দুই তালিকার কোনোটায় না থাকলে সেই দাবি লাল হয়।
      */
     public const CREATE_DOORS = [
+        // ⭐ Production Suite (Tab3, 23 Dec 2026) — each writes rows of the work being done now: the plan's orders and purchase
+        //   requests, a closed capacity day, a breakdown, a maintenance plan
+        'production.mrp.make',
+        'production.mrp.buy',
+        'production.capacity.close',
+        'production.maintenance.breakdown',
+        'production.maintenance.plan_store',
         'pos.card_settle.submit',             // ⭐ কার্ড/MFS নিষ্পত্তি — নিষ্পত্তির কাগজ আর টাকার দাখিলা বসায় (গভীর অডিট, ২১ ডিসেম্বর ২০২৬)
         'promotion.points.liability.true_up', // ⭐ পয়েন্টের দায় মেলানো (IFRS 15, ২১৬৩) — ভাউচার বসায় (CO, ba4, ১৯ ডিসেম্বর ২০২৬)
         // ⭐ CRM (Architecture red ba4, CO, ১৯ ডিসেম্বর ২০২৬) — শাখার সারি লেখে, তাই ফর্মটা যে শাখায় ভরা সেখানেই বসুক
@@ -142,7 +149,7 @@ final class FormBranchPin
         'service.report.commission.pay',      // ⭐ টেকনিশিয়ানের কমিশন দেওয়া — দেওয়ার ভাউচার, দেখা শাখার টাকা থেকে (সার্ভিস, sv24a)
         'service.report.reorder',             // ⭐ যন্ত্রাংশের চাহিদা থেকে ক্রয়ের চাহিদাপত্র — দেখা শাখায় খসড়া (সার্ভিস ফাঁক ১২৭, sv24a)
         'branch.colour',                      // চলতি শাখার বারের রং (মালিক, ৬ ডিসেম্বর ২০২৬) — কাগজ নয়, কিন্তু "চলতি শাখা"-কেই বদলায়:
-                                              //   অন্য ট্যাবে শাখা বদলালে ভুল শাখা রঙিন হত, তাই খোলার শাখার ছাপ লাগে
+        //   অন্য ট্যাবে শাখা বদলালে ভুল শাখা রঙিন হত, তাই খোলার শাখার ছাপ লাগে
         'beauty.rota.copy',                   // Beauty rota: last week's shifts copied into the header branch's week
         'beauty.consent.send',                // Beauty consent: opens a consent paper in the viewed branch and sends its link
         // Beauty: the rest of the module's parameterless POST forms are pinned too - a page opened in one branch never

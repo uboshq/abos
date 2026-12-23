@@ -55,6 +55,11 @@ final class SettingsWriter
                 continue;
             }
 
+            // ⛔ সীমা ঘোষণা থাকলে তার বাইরে নয় — "যা ছিল তাই থাক" (গ্রহণের ছাদ ০–৫০; ২৩ ডিসেম্বর ২০২৬)
+            if (is_int($value) && ((isset($definition['min']) && $value < (int) $definition['min']) || (isset($definition['max']) && $value > (int) $definition['max']))) {
+                continue;
+            }
+
             // ⛔ তালিকা আছে এমন যেকোনো ঘরে তালিকার বাইরের কিছু নয় — লাইভে ~১৮টা বাছাইয়ের সারিতে "0" বসেছিল (৩ অক্টোবর ২০২৬)
             if (! SettingOptions::allows($definition, $value)) {
                 continue;
