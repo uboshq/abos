@@ -199,6 +199,8 @@ final class ASupplierLimitRaiseWaitsForTheLastSignatureTest extends TestCase
         $branches = $this->company->branches()->withoutGlobalScope('company')->where('is_active', true)->orderBy('id')->pluck('id');
         $this->assertGreaterThanOrEqual(2, $branches->count(), 'প্রস্তুতিটাই ভুল — ডেমো কোম্পানির দুইটা শাখা নেই');
         [$home, $other] = [(int) $branches[0], (int) $branches[1]];
+        // ⓘ ধাপ ছাড়া মালিক ছাড়া কেউ সীমা চাইতে পারেন না (নিয়ম) — দাবিটা দরজার, তাই ধাপ বসানো
+        $this->twoStepFlow();
 
         $this->supplier->forceFill(['branch_id' => $other])->save();
         $this->clerk->forceFill(['current_branch_id' => $home, 'view_all_branches' => false])->save();
