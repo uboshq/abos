@@ -64,6 +64,8 @@ class TheMenuStandsInTheOrderTheOwnerAskedForTest extends TestCase
         ['business', 'restaurant'],
         ['business', 'service'],
         ['business', 'beauty'],
+        // ⓘ প্রোডাকশন (ফ্যাক্টরি; ২২ ডিসেম্বর চুক্তি) মালিকের তালিকায় নেই — তালিকা না নাড়িয়ে ব্যবসার ভাগের শেষে (৭৪); মালিক বললে সরবে
+        ['business', 'production'],
 
         ['finance', 'accounts'],
 

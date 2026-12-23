@@ -24,7 +24,8 @@ return [
 
     'version' => '0.1.0',
 
-    'nav' => ['section' => 'business', 'order' => 72],
+    // ⓘ ব্যবসার ভাগের শেষে (৭৪) — মালিকের ২০ ডিসেম্বরের তালিকায় প্রোডাকশন নেই; আগে ৭২ ছিল, সার্ভিসের সাথে একই ঘর (pa2, ২৩ ডিসেম্বর ২০২৬)
+    'nav' => ['section' => 'business', 'order' => 74],
 
     'depends_on' => ['master_data', 'accounts', 'inventory'],
 

@@ -44,6 +44,7 @@
             :rows="$centers"
             :compact="\App\Core\Support\Ui::compact()"
             :columns="$columns"
+            :grand="$rates"
             :row-menu="fn ($c) => view('production::partials.row-menu', ['items' => \App\Modules\Production\Support\ProductionRowMenu::workCenter($c)])" />
 
         <x-ui.pager :rows="$centers" />

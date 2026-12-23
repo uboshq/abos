@@ -25,5 +25,6 @@
                 </a>
             @endforeach
         </div>
+        <x-ui.pager :rows="$centers" />
     @endif
 </x-layouts.app>

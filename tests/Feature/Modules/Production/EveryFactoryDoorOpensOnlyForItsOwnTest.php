@@ -109,13 +109,23 @@ final class EveryFactoryDoorOpensOnlyForItsOwnTest extends TestCase
         ];
     }
 
+    private ?Bom $spare = null;
+
+    /** ⓘ কোনো আদেশ নেই এমন BOM — একবারই বানানো */
+    private function spareBom(): Bom
+    {
+        return $this->spare ??= Bom::query()->create(['company_id' => $this->company->id, 'product_id' => $this->bom->product_id,
+            'code' => 'BOM-OWN-SPARE', 'version' => 1, 'yield_qty' => '1', 'is_active' => true]);
+    }
+
     /** @return array<string, string> প্রতিটা সাজানোর পাতা — নাম => ঠিকানা */
     private function managePages(): array
     {
         return [
             'order.create' => route('production.order.create'),
             'bom.create' => route('production.bom.create'),
-            'bom.edit' => route('production.bom.edit', $this->bom),
+            // ⓘ অব্যবহৃত BOM — আদেশ আছে এমন BOM-এর সাজানোর পাতা নকশামাফিক BOM-এর পাতায় ফেরায় ("ব্যবহৃত", BomController::edit())
+            'bom.edit' => route('production.bom.edit', $this->spareBom()),
             'workcenter.create' => route('production.workcenter.create'),
             'workcenter.edit' => route('production.workcenter.edit', $this->center),
         ];

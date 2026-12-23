@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Production\Demo;
 
 use App\Core\Support\CompanyContext;
-use App\Modules\Accounts\Services\CashTillService;
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\BomLine;
 use App\Modules\Production\Models\BomStep;
@@ -15,7 +14,6 @@ use App\Modules\Production\Models\WorkCenterClosure;
 use App\Modules\Production\Services\BomChanges;
 use App\Modules\Production\Services\ProductionOrders;
 use App\Modules\Production\Services\ShopFloor;
-use App\Modules\Sales\Services\PosService;
 use Database\Seeders\DemoBusiness\DemoRun;
 use Database\Seeders\DemoBusiness\Steps\DemoStep;
 use Illuminate\Support\Facades\DB;
@@ -161,14 +159,8 @@ final class FactoryDemoStep implements DemoStep
             $orders->close($orders->receive($o->fresh(), '300', $on(-3)));
         });
 
-        $this->order($run, 'cookies sold', function () use ($run): void {
-            $till = app(CashTillService::class)->ensurePrimaryTill();
-            app(PosService::class)->checkout([
-                'warehouse_id' => $run->warehouse('FACT')->id, 'customer_id' => $run->customers['C-002']->id ?? null,
-                'account_id' => (int) $till->account_id, 'paid' => '2100', 'narration' => 'demo:factory:cookie-sale',
-                'idempotency_key' => 'demo:factory:cookie-sale', 'trx_date' => $run->day(-2)->toDateString(),
-            ], [['product_id' => $run->products['FG-COOKIE']->id, 'qty' => '50', 'rate' => '42']]);
-        }, 'production demo sales');
+        // ⓘ কুকির বিক্রি বিক্রয়ের নিজের ধাপে ([[\App\Modules\Sales\Demo\FactoryGoodsSoldStep]]) — প্রোডাকশন বিক্রয়ের উপর নির্ভর নয় (BoundariesTest)
+
 
         $this->order($run, 'cookies rewrapped (rework)', function () use ($orders, $rework, $store, $on, $clock): void {
             $o = $orders->release($orders->plan(['bom_id' => $rework->id, 'warehouse_id' => $store, 'planned_qty' => '50', 'planned_on' => $on(-1)]));

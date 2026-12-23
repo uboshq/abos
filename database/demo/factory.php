@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Production\Demo\FactoryDemoStep;
+use App\Modules\Sales\Demo\FactoryGoodsSoldStep;
 
 /*
  * ⭐ ফ্যাক্টরির ডেমো — একটা বিস্কুট-কেকের কারখানা (প্রোডাকশন স্যুট, ২২ ডিসেম্বর ২০২৬; CO-র কাজ)।
@@ -98,5 +99,7 @@ return [
 
     'extras' => [
         FactoryDemoStep::class,
+        // ⓘ বানানো কুকি কাউন্টারে বিক্রি — বিক্রয়ের ধাপ, ফ্যাক্টরির পরে (প্রোডাকশন বিক্রয়ের উপর নির্ভর নয়)
+        FactoryGoodsSoldStep::class,
     ],
 ];

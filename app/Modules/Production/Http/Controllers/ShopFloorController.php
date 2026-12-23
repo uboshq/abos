@@ -32,8 +32,9 @@ class ShopFloorController extends Controller
 
     public function index(Request $request): View
     {
-        $centers = WorkCenter::query()->where('is_active', true)->where('kind', '!=', WorkCenter::OUTSIDE)->orderBy('code')->get();
-        $running = ProductionFloorRun::query()->running()->whereIn('work_center_id', $centers->modelKeys())
+        $centers = WorkCenter::query()->where('is_active', true)->where('kind', '!=', WorkCenter::OUTSIDE)->orderBy('code')
+            ->paginate(50)->withQueryString();
+        $running = ProductionFloorRun::query()->running()->whereIn('work_center_id', $centers->getCollection()->modelKeys())
             ->whereHas('order')->selectRaw('work_center_id, count(*) as n')->groupBy('work_center_id')->pluck('n', 'work_center_id');
 
         return view('production::floor.index', [

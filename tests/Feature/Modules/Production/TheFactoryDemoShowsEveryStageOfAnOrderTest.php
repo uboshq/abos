@@ -74,13 +74,14 @@ final class TheFactoryDemoShowsEveryStageOfAnOrderTest extends TestCase
         }
 
         app(FactoryDemoStep::class)->run($run);
+        app(\App\Modules\Sales\Demo\FactoryGoodsSoldStep::class)->run($run);
 
         $this->assertSame([], $run->notes(), 'no order was left out');
         $this->assertSame(10, $run->counts()['production orders'] ?? 0, 'seven of part one, then cookie, rework and unbuild');
         $this->assertSame(5, $run->counts()['production BOMs'] ?? 0);
         $this->assertSame(1, $run->counts()['production capacity settings'] ?? 0);
         $this->assertSame(1, $run->counts()['production change orders'] ?? 0);
-        $this->assertSame(1, $run->counts()['production demo sales'] ?? 0);
+        $this->assertSame(1, $run->counts()['factory goods sold'] ?? 0, 'the cookie sale is the Sales step after the factory');
         $this->assertSame(1, $run->counts()['production floor clocks'] ?? 0);
 
         // ⭐ দ্বিতীয় ভাগ — শিফট, বন্ধের দিন, ECO, backflush, মেঝের ঘড়ি, পুনর্কাজ, ভেঙে আলাদা, আর ময়দার লট থেকে কুকির বিল
