@@ -98,8 +98,6 @@ final class EveryDoorIntoAnotherCompanyAsksTheKeyThereTest extends TestCase
         'app/Modules/Inventory/Services/PackBackfill.php' => 'কনসোলের ব্যাকফিল — মানুষ নেই',
         'app/Core/Services/CompanyProvisioner.php' => 'নতুন কোম্পানি খোলা — মালিক/প্রভিশনিং',
         'app/Http/Controllers/Api/AuthController.php' => 'টোকেন নবায়নে দুই ধাপ বাধ্যতামূলক কি না পড়া — কেবল মানুষটার নিজের চলতি কোম্পানিতে, শুধু পড়া, কিছু লেখা নয় (পুনঃনিরীক্ষা, ৯ অক্টোবর ২০২৬)',
-        'app/Modules/Crm/Services/Workflows.php' => 'CRM-এর নিজে-চলা কাজ — ঘটনার শ্রোতা (fire) আর অপেক্ষা জাগানোর ক্রন (wake), কোনো মানুষের চাবি নয়; '
-            .'কোম্পানি আসে ঘটনার সারির নিজের company_id থেকে, নিয়ম আর বিষয় দুটোই সেই company_id ধরে তোলা, আর ঢুকে কেবল সেই নিয়মের কাজগুলো করে (২৩ ডিসেম্বর ২০২৬, nL লাল)',
         'app/Modules/Sales/Services/TrackingNotices.php' => 'ঘটনার শ্রোতা — কোনো মানুষ নেই; চালানটা যে কোম্পানির, কেবল সেই কোম্পানির ভেতরে চলে (CompanyContext::forCompany) আর সেই কোম্পানিরই লেখক, অনুমোদনকারী ও মালিককে জানায়',
         // ⓘ fc20 (abos-64, ১৯ ডিসেম্বর ২০২৬) — সদস্যপদের স্তর বদলের শেষ সই
         'app/Modules/Promotion/Services/MemberTiers.php' => 'applySigned(): সইয়ের শ্রোতা — কোনো মানুষের চাবি নয়; বদলের সারি সইয়ের নিজের company_id ধরে তোলা (তালাসহ), আর '
