@@ -800,17 +800,17 @@ final class ServiceReports
         $delivered = $this->jobs()->where('status', JobCard::DELIVERED)->whereBetween('delivered_at', [$start, $end])
             ->get(['id', 'imei1', 'serial_no', 'delivered_at']);
         // ⓘ খালি IMEI/সিরিয়াল কোনোদিন মেলে না ([[cameBack()]]) — তাই বাদ দিলে ফল একই
-        $withDevice = $delivered->filter(fn ($j): bool => ! blank($j->imei1) || ! blank($j->serial_no))->values();
+        $withDevice = $delivered->filter(fn ($j): bool => ! blank($j->getAttribute('imei1')) || ! blank($j->getAttribute('serial_no')))->values();
         $later = $this->laterJobs($withDevice, $start);
 
         $out = [];
         foreach ($spans as [$from, $to]) {
             $in = fn ($at): bool => $at instanceof CarbonInterface && $at->greaterThanOrEqualTo($from) && $at->lessThanOrEqualTo($to);
             $tat = self::turnaroundOf($events->filter(fn ($e): bool => $in($e->happened_at))->unique('job_card_id'), $readyJobs);
-            $done = $withDevice->filter(fn ($j): bool => $in($j->delivered_at))->values();
+            $done = $withDevice->filter(fn ($j): bool => $in($j->getAttribute('delivered_at')))->values();
             $back = count(self::cameBack($done, $later->filter(fn ($l): bool => $l->received_at instanceof CarbonInterface && $l->received_at->greaterThanOrEqualTo($from))));
             $out[] = ['from' => $from, 'to' => $to, 'avg_hours' => $tat['avg_hours'] ?? 0.0, 'median_hours' => $tat['median_hours'] ?? 0.0,
-                'delivered' => $delivered->filter(fn ($j): bool => $in($j->delivered_at))->count(), 'comebacks' => $back];
+                'delivered' => $delivered->filter(fn ($j): bool => $in($j->getAttribute('delivered_at')))->count(), 'comebacks' => $back];
         }
 
         return $out;
