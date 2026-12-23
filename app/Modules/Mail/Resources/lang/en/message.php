@@ -58,4 +58,5 @@ return [
     'draft_saved' => 'Draft saved',
     'spam_done' => 'Reported as spam — the mail is in the spam folder.',
     'no_junk' => 'This mailbox has no spam folder.',
+    'server_not_public' => 'The mail server must be a public internet name on a mail port (IMAP 143/993, SMTP 25/465/587/2525) — not an address inside a private network.',
 ];

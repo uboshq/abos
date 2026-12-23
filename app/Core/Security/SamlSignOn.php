@@ -30,6 +30,7 @@ use OneLogin\Saml2\Settings;
  *   সময়      NotBefore / NotOnOrAfter (Conditions আর SubjectConfirmation), লাইব্রেরির ৩ মিনিটের ঘড়ি-ছাড় সহ
  *   InResponseTo  এই কোম্পানিতে আমাদেরই পাঠানো, এখনো খোলা অনুরোধ; IdP-র নিজে থেকে পাঠানো উত্তর নয়
  *   replay   assertion-এর ID একবারই ([[remember()]]) — একই উত্তর দ্বিতীয়বার এলে ফেরে
+ *   SHA-1    সই বা ডাইজেস্ট SHA-1 হলে ফেরে ([[usesSha1()]]); Destination ঘর না থাকলেও ফেরে (`requireDestination`)
  *   খোঁজা    জোড়া দিয়েই, কোম্পানি ধরে (issuer = IdP-র entity ID, subject = NameID) — ⛔ ইমেইলে নয়, আর জোড়া না থাকলে "জোড়া নেই"
  */
 final class SamlSignOn
@@ -157,6 +158,12 @@ final class SamlSignOn
             return null;
         }
 
+        if (self::usesSha1($response->getXMLDocument())) {
+            Log::warning('saml answer refused', ['company' => $companyId, 'why' => 'sha1 signature or digest']);
+
+            return null;
+        }
+
         $subject = trim((string) $response->getNameId());
         $assertion = (string) $response->getAssertionId();
         $until = $response->getAssertionNotOnOrAfter();
@@ -175,6 +182,28 @@ final class SamlSignOn
         }
 
         return ['issuer' => trim((string) $app->issuer), 'subject' => $subject, 'email' => $this->email($app, $response, $subject)];
+    }
+
+    /**
+     * ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬ — php-saml SHA-1 সই/ডাইজেস্ট এখনো মানে, বন্ধের সুইচ নেই। SHA-1 ভাঙা হ্যাশ;
+     *    উত্তরের যেকোনো সই বা ডাইজেস্ট SHA-1 হলে উত্তরটাই ফেরে (Google, Microsoft Entra, Okta — সবাই আগে থেকেই SHA-256)।
+     */
+    private static function usesSha1(?\DOMDocument $document): bool
+    {
+        if ($document === null) {
+            return true;
+        }
+
+        $xpath = new \DOMXPath($document);
+        $xpath->registerNamespace('ds', 'http://www.w3.org/2000/09/xmldsig#');
+
+        foreach ($xpath->query('//ds:SignatureMethod/@Algorithm | //ds:DigestMethod/@Algorithm') ?: [] as $algorithm) {
+            if (preg_match('/sha1$/i', trim((string) $algorithm->nodeValue)) === 1) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -266,6 +295,8 @@ final class SamlSignOn
                 'wantNameId' => true,
                 'wantXMLValidation' => true,
                 'rejectUnsolicitedResponsesWithInResponseTo' => true,
+                // ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬: লাইব্রেরির নিজের মান false — Destination ছাড়া উত্তরও মানত
+                'requireDestination' => true,
                 'destinationStrictlyMatches' => true,
                 'relaxDestinationValidation' => false,
                 'requestedAuthnContext' => false,

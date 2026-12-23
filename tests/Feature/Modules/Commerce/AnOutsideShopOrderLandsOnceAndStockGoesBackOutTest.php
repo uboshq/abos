@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Commerce;
 
+use App\Core\Security\PublicAddress;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Branch;
@@ -115,8 +116,17 @@ final class AnOutsideShopOrderLandsOnceAndStockGoesBackOutTest extends TestCase
             ->get(route('commerce.marketplace.index'))->assertOk()->assertSee('NO-SUCH')->assertDontSee('SHP-SECRET')->assertDontSee('whsec');
     }
 
+    protected function tearDown(): void
+    {
+        PublicAddress::$resolver = null;
+
+        parent::tearDown();
+    }
+
     public function test_stock_and_price_go_out_from_the_shelf_to_woocommerce(): void
     {
+        // ⓘ পরীক্ষায় DNS নেই — দোকানের নাম সাধারণ ইন্টারনেটের একটা IP ([[PublicAddress]])
+        PublicAddress::$resolver = fn (string $host): array => ['93.184.216.34'];
         $this->link->forceFill(['kind' => 'woocommerce', 'credentials' => ['base_url' => 'https://shop.example.com', 'consumer_key' => 'ck',
             'consumer_secret' => 'cs', 'webhook_secret' => 'w']])->save();
         Http::fake([
@@ -128,6 +138,23 @@ final class AnOutsideShopOrderLandsOnceAndStockGoesBackOutTest extends TestCase
         Http::assertSent(fn (SentRequest $r) => $r->method() === 'PUT' && str_ends_with($r->url(), '/products/42')
             && $r['regular_price'] === '180.00' && is_int($r['stock_quantity']));
         $this->assertNotNull($this->link->fresh()->last_push_at);
+    }
+
+    /** ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬ (SSRF): দোকানের নাম ভেতরের IP-তে গেলে আমাদের সার্ভার সেটা ডাকে না */
+    public function test_a_woocommerce_address_inside_a_private_network_is_never_called(): void
+    {
+        $this->link->forceFill(['kind' => 'woocommerce', 'credentials' => ['base_url' => 'https://shop.example.com', 'consumer_key' => 'ck',
+            'consumer_secret' => 'cs', 'webhook_secret' => 'w']])->save();
+        PublicAddress::$resolver = fn (string $host): array => ['10.0.0.5'];
+        Http::fake();
+
+        try {
+            app(Marketplaces::class)->pushStock($this->link->fresh()->load('storefront'));
+            $this->fail('⛔ ভেতরের ঠিকানায় মজুদ পাঠানো হলো।');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('public internet', $e->getMessage());
+        }
+        Http::assertNothingSent();
     }
 
     public function test_the_daraz_signature_follows_its_rule(): void

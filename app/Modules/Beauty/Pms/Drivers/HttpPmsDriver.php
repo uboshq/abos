@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Pms\Drivers;
 
+use App\Core\Security\PublicAddress;
 use App\Modules\Beauty\Models\PmsLink;
 use App\Modules\Beauty\Pms\PmsDriver;
 use App\Modules\Beauty\Pms\PmsResult;
@@ -20,6 +21,9 @@ use Illuminate\Support\Facades\Http;
  *   একই) আর `X-Signature: sha256=<hex>` (বডির HMAC, শাখার গোপন চাবিতে)।
  *   2xx {"status": "accepted"|"pending", "ref": "..."} → গৃহীত বা পাঠানো (PMS পরে ফিরতি খবর দেবে); 409 = আগেই নেওয়া (একই চাবি) → গৃহীত;
  *   অন্য 4xx → ফেরত (আবার পাঠালেও একই); 5xx, 429 বা সাড়া নেই → পরে আবার।
+ * ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬ (SSRF): ঠিকানা শাখার প্রশাসকের লেখা, আর PMS-এর উত্তর (অবস্থা, বার্তা) পর্দায় ওঠে — ভেতরের
+ *   ঠিকানা (10.x, 127.0.0.1, মেঘের মেটাডেটা) দিলে আমাদের সার্ভার দিয়ে ভেতরের নেটওয়ার্ক দেখা যেত। এখন প্রতিটা ডাকের ঠিক আগে
+ *   [[PublicAddress]] (DNS rebinding-ও ধরে), আর অন্য ঠিকানায় ঘুরে যাওয়া নয়।
  */
 final class HttpPmsDriver implements PmsDriver
 {
@@ -27,12 +31,12 @@ final class HttpPmsDriver implements PmsDriver
 
     public function verifyGuest(PmsLink $link, string $room, string $guest): ?bool
     {
-        if (blank($link->endpoint)) {
+        if (blank($link->endpoint) || ! PublicAddress::ok((string) $link->endpoint)) {
             return null;
         }
         try {
             $query = ['room' => $room, 'name' => $guest];
-            $response = Http::timeout(self::TIMEOUT)->acceptJson()
+            $response = Http::timeout(self::TIMEOUT)->acceptJson()->withOptions(['allow_redirects' => false])
                 ->withHeaders(['X-Signature' => $this->sign($link, http_build_query($query))])
                 ->get(rtrim((string) $link->endpoint, '/').'/guests', $query);
         } catch (ConnectionException) {
@@ -50,9 +54,12 @@ final class HttpPmsDriver implements PmsDriver
         if (blank($link->endpoint)) {
             return PmsResult::refused(__('beauty::pms.no_endpoint'));
         }
+        if (! PublicAddress::ok((string) $link->endpoint)) {
+            return PmsResult::refused(__('beauty::pms.endpoint_not_public'));
+        }
         $body = (string) json_encode($charge->toArray(), JSON_UNESCAPED_UNICODE);
         try {
-            $response = Http::timeout(self::TIMEOUT)->acceptJson()
+            $response = Http::timeout(self::TIMEOUT)->acceptJson()->withOptions(['allow_redirects' => false])
                 ->withHeaders(['Idempotency-Key' => $charge->key, 'X-Signature' => $this->sign($link, $body)])
                 ->withBody($body, 'application/json')
                 ->post(rtrim((string) $link->endpoint, '/').'/charges');

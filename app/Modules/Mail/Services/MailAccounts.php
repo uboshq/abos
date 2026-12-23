@@ -111,6 +111,11 @@ final class MailAccounts
             ->update(['status' => MailAccount::EXPIRED]);
     }
 
+    /** ⓘ মেইলের নিজের দরজা — এর বাইরের পোর্ট নিজের IMAP/SMTP-তে বসে না ([[ImapMailServer::mustBeAMailServer()]]) */
+    public const IMAP_PORTS = [143, 993];
+
+    public const SMTP_PORTS = [25, 465, 587, 2525];
+
     /** @return array<string, mixed> */
     private function servers(array $data): array
     {
@@ -128,10 +133,18 @@ final class MailAccounts
                 }
             }
 
-            return [
+            $servers = [
                 'imap_host' => $data['imap_host'], 'imap_port' => (int) ($data['imap_port'] ?? 993), 'imap_secure' => $data['imap_secure'] ?? 'ssl',
                 'smtp_host' => $data['smtp_host'], 'smtp_port' => (int) ($data['smtp_port'] ?? 465), 'smtp_secure' => $data['smtp_secure'] ?? 'ssl',
             ];
+            // ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬ — নিজের সার্ভার কেবল সাধারণ ইন্টারনেটের নাম আর মেইলের পোর্টে ([[ImapMailServer::mustBeAMailServer()]])
+            foreach (['imap' => self::IMAP_PORTS, 'smtp' => self::SMTP_PORTS] as $side => $ports) {
+                if (! in_array($servers[$side.'_port'], $ports, true) || ! \App\Core\Security\PublicAddress::host((string) $servers[$side.'_host'])) {
+                    throw ValidationException::withMessages([$side.'_host' => __('mail::message.server_not_public')]);
+                }
+            }
+
+            return $servers;
         }
 
         return [

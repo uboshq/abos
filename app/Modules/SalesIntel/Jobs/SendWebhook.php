@@ -6,7 +6,7 @@ namespace App\Modules\SalesIntel\Jobs;
 
 use App\Modules\SalesIntel\Models\Connect\ApiKey;
 use App\Modules\SalesIntel\Models\Connect\WebhookSend;
-use App\Modules\SalesIntel\Services\Connect\PublicAddress;
+use App\Core\Security\PublicAddress;
 use App\Modules\SalesIntel\Services\Connect\Webhooks;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;

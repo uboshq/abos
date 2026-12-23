@@ -34,6 +34,12 @@ final class SafeSvg
     /** ভেতরসহ মুছে ফেলার উপাদান (ছোট হাতে, নামের স্থানীয় অংশ) */
     private const DROPPED = ['script', 'foreignobject', 'iframe', 'embed', 'object', 'handler', 'listener'];
 
+    /** ⓘ SVG-র নিজের নামের জগৎ — এর বাইরের ঘর (HTML-এর meta, form, base …) লোগোয় থাকে না */
+    private const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    /** ⓘ যে অ্যানিমেশন খোলা অবস্থায় অন্য ঘরের মান বসায় — href বা on… বসালে কালো-তালিকা তা দেখত না */
+    private const ANIMATIONS = ['set', 'animate', 'animatemotion', 'animatetransform', 'animatecolor', 'discard'];
+
     /** পরিষ্কার SVG — বা null, যদি এটা পড়ার মতো SVG-ই না হয় */
     public static function clean(string $bytes): ?string
     {
@@ -49,7 +55,8 @@ final class SafeSvg
 
         $root = $dom->documentElement;
 
-        if (! $loaded || ! $root instanceof DOMElement || strtolower($root->localName) !== 'svg') {
+        // ⓘ নামের জগৎ ছাড়া <svg> ব্রাউজার ছবি হিসেবে আঁকেই না — আর ভিতরের ঘর চেনার উপায়ও থাকে না
+        if (! $loaded || ! $root instanceof DOMElement || strtolower($root->localName) !== 'svg' || $root->namespaceURI !== self::SVG_NS) {
             return null;
         }
 
@@ -66,7 +73,10 @@ final class SafeSvg
 
             $name = strtolower($element->localName);
 
+            // ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬: কেবল SVG-র ঘর থাকে; অ্যানিমেশন যদি href/on… বসায় তো যায়
             if (in_array($name, self::DROPPED, true)
+                || $element->namespaceURI !== self::SVG_NS
+                || (in_array($name, self::ANIMATIONS, true) && self::setsALinkOrAHandler($element))
                 || ($name === 'style' && preg_match('/javascript:|@import/i', (string) $element->textContent) === 1)) {
                 $element->parentNode->removeChild($element);
 
@@ -86,6 +96,14 @@ final class SafeSvg
         $clean = $dom->saveXML($root);
 
         return $clean === false ? null : $clean;
+    }
+
+    private static function setsALinkOrAHandler(DOMElement $animation): bool
+    {
+        $target = strtolower(trim($animation->getAttribute('attributeName')));
+        $target = str_contains($target, ':') ? substr($target, (int) strrpos($target, ':') + 1) : $target;
+
+        return $target === 'href' || str_starts_with($target, 'on') || $target === 'src' || $target === 'action';
     }
 
     private static function unsafe(DOMAttr $attribute): bool

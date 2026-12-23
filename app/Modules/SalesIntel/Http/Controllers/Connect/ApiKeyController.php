@@ -16,7 +16,7 @@ use App\Modules\SalesIntel\Models\Connect\ApiKey;
 use App\Modules\SalesIntel\Models\Connect\MailReceipt;
 use App\Modules\SalesIntel\Models\Distributor;
 use App\Modules\SalesIntel\Services\Connect\GoogleSheet;
-use App\Modules\SalesIntel\Services\Connect\PublicAddress;
+use App\Core\Security\PublicAddress;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;

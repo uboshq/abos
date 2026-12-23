@@ -645,12 +645,13 @@ final class SingleSignOn
     {
         $endpoints = $this->endpoints($app);
 
-        if ($endpoints === null) {
+        // ⛔ অফিসের নিজের IdP-র token ঠিকানা আবার দেখা — মনে রাখা ঘণ্টার মাঝে নামের IP ভেতরে সরলে (DNS rebinding) নয়
+        if ($endpoints === null || ($app->provider === SsoApp::OIDC && ! PublicAddress::ok($endpoints['token']))) {
             return null;
         }
 
         try {
-            $answer = Http::asForm()->acceptJson()->timeout(20)->post($endpoints['token'], [
+            $answer = Http::asForm()->acceptJson()->timeout(20)->withOptions(['allow_redirects' => false])->post($endpoints['token'], [
                 'grant_type' => 'authorization_code',
                 'code' => $code,
                 'redirect_uri' => $this->backUrl(),
@@ -782,6 +783,12 @@ final class SingleSignOn
      */
     private function discover(string $issuer): ?array
     {
+        // ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬ (SSRF): issuer অফিসের প্রশাসকের লেখা — https://127.0.0.1, 10.x, 169.254.169.254 দিলে
+        //    আমাদের সার্ভার নিজের ভেতরের ঠিকানা ডাকত। কেবল সাধারণ ইন্টারনেটের ঠিকানা, আর অন্য ঠিকানায় ঘুরে যাওয়া নয়।
+        if (! PublicAddress::ok($issuer)) {
+            return null;
+        }
+
         $key = 'sso:discovery:'.hash('sha256', $issuer);
         $kept = Cache::get($key);
 
@@ -790,7 +797,7 @@ final class SingleSignOn
         }
 
         try {
-            $doc = Http::acceptJson()->timeout(10)->get($issuer.'/.well-known/openid-configuration');
+            $doc = Http::acceptJson()->timeout(10)->withOptions(['allow_redirects' => false])->get($issuer.'/.well-known/openid-configuration');
         } catch (\Throwable) {
             return null;
         }
@@ -799,7 +806,7 @@ final class SingleSignOn
         $token = (string) $doc->json('token_endpoint', '');
 
         if (! $doc->successful() || rtrim((string) $doc->json('issuer', ''), '/') !== $issuer
-            || ! str_starts_with($authorize, 'https://') || ! str_starts_with($token, 'https://')) {
+            || ! str_starts_with($authorize, 'https://') || ! str_starts_with($token, 'https://') || ! PublicAddress::ok($token)) {
             return null;
         }
 

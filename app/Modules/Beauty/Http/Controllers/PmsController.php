@@ -127,6 +127,10 @@ final class PmsController extends Controller
             'endpoint' => ['nullable', 'url:https', 'max:255', Rule::requiredIf(fn () => $request->input('driver') === PmsLink::HTTP && $request->boolean('enabled'))],
             'secret' => ['nullable', 'string', 'min:16', 'max:200'],
         ]);
+        // ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬ (SSRF) — কেবল সাধারণ ইন্টারনেটের ঠিকানা; পাঠানোর আগে আবার দেখা হয় ([[HttpPmsDriver]])
+        if (filled($data['endpoint'] ?? null) && ! \App\Core\Security\PublicAddress::ok((string) $data['endpoint'])) {
+            return back()->withInput()->withErrors(['endpoint' => __('beauty::pms.endpoint_not_public')]);
+        }
         $hotel = null;
         if (filled($data['hotel_code'] ?? null)) {
             $hotel = \App\Modules\Beauty\Imports\ImportCells::customerByCode((string) $data['hotel_code']);

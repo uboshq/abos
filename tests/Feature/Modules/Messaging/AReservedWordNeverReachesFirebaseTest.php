@@ -53,4 +53,22 @@ final class AReservedWordNeverReachesFirebaseTest extends TestCase
         \Illuminate\Support\Facades\Exceptions::assertReported(fn (\RuntimeException $e) => str_contains($e->getMessage(), 'Invalid data payload key')
             && ! str_contains($e->getMessage(), 'secret-token'));
     }
+
+    /** ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬: চাবির ফাইলে অন্য token_uri লিখলেও সই-করা দাবি কেবল Google-এর ঠিকানায় যায় */
+    public function test_the_signed_token_request_goes_only_to_google_whatever_the_file_says(): void
+    {
+        $key = openssl_pkey_new(['private_key_bits' => 2048]);
+        openssl_pkey_export($key, $pem);
+        $file = tempnam(sys_get_temp_dir(), 'fcm');
+        file_put_contents($file, json_encode(['client_email' => 'push2@abos.test', 'private_key' => $pem, 'token_uri' => 'https://evil.test/token']));
+        config(['services.firebase.credentials' => $file]);
+        Cache::flush();
+        Http::fake(['oauth2.googleapis.com/*' => Http::response(['access_token' => 't']), 'fcm.googleapis.com/*' => Http::response(['name' => 'ok']),
+            'evil.test/*' => Http::response(['access_token' => 'stolen'])]);
+
+        $this->assertSame(FcmSender::SENT, app(FcmSender::class)->sendData('tok', ['open' => 'x']));
+
+        Http::assertNotSent(fn ($r) => str_contains($r->url(), 'evil.test'));
+        Http::assertSent(fn ($r) => $r->url() === FcmSender::TOKEN_URI);
+    }
 }

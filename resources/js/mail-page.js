@@ -1029,7 +1029,10 @@ if (root) {
     }
 
     // ⓘ খসড়া — এই যন্ত্রে, এই কর্মীর জন্য; পাঠালে মোছে (মেইলের লেখা সার্ভারে জমা হয় না)
-    const DRAFT = 'abos.mail.draft'
+    // ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬: চাবি আগে সবার এক ছিল ('abos.mail.draft') — দোকানের এক কম্পিউটারে পরের জন
+    //    আগের জনের না-পাঠানো মেইল (কাকে, বিষয়, লেখা) দেখতেন। এখন কোম্পানি + কর্মী ধরে; পুরনো সবার-এক খসড়া মোছা।
+    const DRAFT = root.dataset.draftKey || 'abos.mail.draft.nobody'
+    try { localStorage.removeItem('abos.mail.draft') } catch (e) { /* জমা রাখা বন্ধ থাকলে কিছু নেই */ }
     let draftTimer = null
     function saveDraft () {
         const form = $('[data-compose]')

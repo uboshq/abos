@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Mail;
 
+use App\Core\Security\PublicAddress;
 use App\Core\Services\PermissionSyncer;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
@@ -182,6 +183,49 @@ final class NobodyOpensAnotherPersonsMailTest extends TestCase
         $this->as($none);
         $this->get('/mail')->assertForbidden();
         $this->getJson('/mail/accounts')->assertForbidden();
+    }
+
+    /**
+     * ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬ (SSRF/পোর্ট-খোঁজা): নিজের IMAP-এ সার্ভারের ভেতরের যন্ত্র বা মেইলের নয় এমন পোর্ট বসত, আর
+     *   "সংযোগ হলো না" বলে দিত কোন দরজা খোলা। এখন বসেই না, আর সংযোগের চেষ্টাও হয় না।
+     */
+    public function test_an_own_imap_server_inside_a_private_network_or_on_a_non_mail_port_is_refused(): void
+    {
+        $this->as($this->clerk);
+        $own = fn (array $o): array => ['kind' => 'own', 'provider' => 'imap', 'email' => 'me@adi.test', 'secret' => 'x',
+            'imap_host' => 'imap.example.org', 'imap_port' => 993, 'imap_secure' => 'ssl', 'smtp_host' => 'smtp.example.org', 'smtp_port' => 465, 'smtp_secure' => 'ssl', ...$o];
+
+        try {
+            PublicAddress::$resolver = fn (string $host): array => ['93.184.216.34'];
+            $this->postJson('/mail/accounts', $own(['imap_host' => '127.0.0.1']))->assertStatus(422)->assertJsonValidationErrors('imap_host');
+            $this->postJson('/mail/accounts', $own(['smtp_host' => '10.0.0.5']))->assertStatus(422)->assertJsonValidationErrors('smtp_host');
+            $this->postJson('/mail/accounts', $own(['imap_port' => 3306]))->assertStatus(422)->assertJsonValidationErrors('imap_host');
+            $this->postJson('/mail/accounts', $own(['imap_host' => 'localhost']))->assertStatus(422)->assertJsonValidationErrors('imap_host');
+
+            PublicAddress::$resolver = fn (string $host): array => ['192.168.1.20'];
+            $this->postJson('/mail/accounts', $own([]))->assertStatus(422)->assertJsonValidationErrors('imap_host');
+            $this->assertFalse(MailAccount::query()->where('email', 'me@adi.test')->exists());
+
+            // ⓘ সাধারণ ইন্টারনেটের নাম, মেইলের পোর্ট — বসে
+            PublicAddress::$resolver = fn (string $host): array => ['93.184.216.34'];
+            $this->postJson('/mail/accounts', $own([]))->assertOk();
+        } finally {
+            PublicAddress::$resolver = null;
+        }
+    }
+
+    /** ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬: খসড়ার চাবি সবার এক ছিল — এক কম্পিউটারে পরের জন আগের জনের না-পাঠানো মেইল দেখতেন */
+    public function test_an_unsent_draft_is_kept_under_this_persons_own_key(): void
+    {
+        $this->as($this->clerk);
+        $this->get('/mail')->assertOk()
+            ->assertSee('data-draft-key="abos.mail.draft.'.$this->co->id.'.'.$this->clerk->id.'"', false);
+
+        $other = $this->person('Other Clerk', ['mail.use']);
+        $this->as($other);
+        $this->get('/mail')->assertOk()
+            ->assertSee('data-draft-key="abos.mail.draft.'.$this->co->id.'.'.$other->id.'"', false)
+            ->assertDontSee('abos.mail.draft.'.$this->co->id.'.'.$this->clerk->id, false);
     }
 
     // ── সাহায্যকারী ─────────────────────────────────────────────────

@@ -112,7 +112,7 @@ final class AnOfficeSignsInWithSamlTest extends TestCase
     }
 
     /**
-     * IdP-র উত্তর — `$o` দিয়ে যেকোনো অংশ বদলানো যায়: subject, audience, not_before, not_on_or_after, assertion_id, sign, key, cert, company.
+     * IdP-র উত্তর — `$o` দিয়ে যেকোনো অংশ বদলানো যায়: subject, audience, not_before, not_on_or_after, assertion_id, sign, key, cert, company, sha1 (পুরনো SHA-1 সই), destination (false = ঘরটাই নেই).
      *
      * @param  array<string, mixed>  $o
      */
@@ -153,9 +153,10 @@ final class AnOfficeSignsInWithSamlTest extends TestCase
             $root = $dom->documentElement;
             $dsig = new XMLSecurityDSig();
             $dsig->setCanonicalMethod(XMLSecurityDSig::EXC_C14N);
-            $dsig->addReferenceList([$root], XMLSecurityDSig::SHA256,
+            $old = ($o['sha1'] ?? false) === true;
+            $dsig->addReferenceList([$root], $old ? XMLSecurityDSig::SHA1 : XMLSecurityDSig::SHA256,
                 ['http://www.w3.org/2000/09/xmldsig#enveloped-signature', XMLSecurityDSig::EXC_C14N], ['id_name' => 'ID', 'overwrite' => false]);
-            $key = new XMLSecurityKey(XMLSecurityKey::RSA_SHA256, ['type' => 'private']);
+            $key = new XMLSecurityKey($old ? XMLSecurityKey::RSA_SHA1 : XMLSecurityKey::RSA_SHA256, ['type' => 'private']);
             $key->loadKey($pair['key'], false);
             $dsig->sign($key);
             $dsig->add509Cert($pair['cert'], true);
@@ -165,7 +166,8 @@ final class AnOfficeSignsInWithSamlTest extends TestCase
         }
 
         $response = '<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" '
-            .'ID="_r'.bin2hex(random_bytes(16)).'" Version="2.0" IssueInstant="'.$issued.'" Destination="'.$acs.'" InResponseTo="'.$inResponseTo.'">'
+            .'ID="_r'.bin2hex(random_bytes(16)).'" Version="2.0" IssueInstant="'.$issued.'"'
+            .(($o['destination'] ?? true) === false ? '' : ' Destination="'.$acs.'"').' InResponseTo="'.$inResponseTo.'">'
             .'<saml:Issuer>'.self::ENTITY.'</saml:Issuer>'
             .'<samlp:Status><samlp:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:Success"/></samlp:Status>'
             .$assertion.'</samlp:Response>';
@@ -245,6 +247,28 @@ final class AnOfficeSignsInWithSamlTest extends TestCase
         $trip = $this->trip();
 
         $this->refusedWith($this->acs($this->answer($trip['request'], ['pair' => self::strangerIdp()]), $trip['state']), 'refused');
+    }
+
+    /**
+     * ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬: php-saml SHA-1 সই এখনো মেনে নেয় (বন্ধের কোনো সুইচ নেই) — SHA-1 ভাঙা হ্যাশ
+     *    (NIST ২০৩০-এর আগে বাদ, SAML-এর নিরাপত্তা নির্দেশিকাও SHA-256 চায়); তাই সই বা ডাইজেস্ট SHA-1 হলে আমরাই ফেরাই।
+     */
+    public function test_an_answer_signed_with_old_sha1_is_refused(): void
+    {
+        $this->linkAs($this->user, $this->company);
+        $trip = $this->trip();
+
+        $this->refusedWith($this->acs($this->answer($trip['request'], ['sha1' => true]), $trip['state']), 'refused');
+        $this->assertSame(0, DB::table('sso_tickets')->count());
+    }
+
+    /** ⛔ একই নিরীক্ষা — Destination ছাড়া উত্তর কোন ঠিকানার জন্য তা বলে না; লাইব্রেরি নিজে থেকে তা মানত (requireDestination বন্ধ ছিল) */
+    public function test_an_answer_without_a_destination_is_refused(): void
+    {
+        $this->linkAs($this->user, $this->company);
+        $trip = $this->trip();
+
+        $this->refusedWith($this->acs($this->answer($trip['request'], ['destination' => false]), $trip['state']), 'refused');
     }
 
     public function test_an_answer_for_another_audience_is_refused(): void
