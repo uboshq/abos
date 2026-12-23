@@ -565,6 +565,7 @@ final class MergedModulesTest extends TestCase
 
         return new DOMXPath($dom);
     }
+
     /**
      * ⭐ মালিকের ২০ ডিসেম্বরের নিয়ম — "এক সারির দল মাথা ছাড়া" ([[MenuLook::forRows()]] তখন kind null দেয়)। সারিটা তবু দল-হারা নয়:
      *   ক্যাটালগে তার দল আছে, আর এই মেনুতে সেই দলে সে একাই। তখন দলের নাম; নাহলে null (সত্যিই কোনো দলে নেই, বা খোলা 'direct')।
