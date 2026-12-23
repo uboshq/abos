@@ -62,6 +62,6 @@ return [
     'fields_changed' => ':count field(s) changed',
     'by_system' => 'System',
     'no_history' => 'No change recorded yet.',
+    'user_edit_owner_only' => "The owner's account — only the owner can change it",
     'user_edit_in' => 'To change, open company :company',
-    'user_edit_not_yours' => 'This person holds more rights than you — only the owner or someone with equal rights can change them',
 ];

@@ -8,6 +8,7 @@ use App\Core\Engines\Booking\BookingEngine;
 use App\Core\Engines\Booking\BookingFlow;
 use App\Core\Engines\Booking\BookingRequest;
 use App\Core\Engines\Consent\ConsentEngine;
+use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\Notification;
@@ -51,12 +52,14 @@ final class AGuestChecksHerselfInOnTheTabletTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // ⓘ দিনের মাঝখানে — "তিন ঘণ্টা পরের" বুকিং সন্ধ্যা ৯টার পরে মাঝরাত পেরিয়ে শিফটের বাইরে যেত, আর SlotTaken (fw2, ২৩ ডিসেম্বর ২০২৬, ২০:৪৫)
+        $this->travelTo(CarbonImmutable::now('Asia/Dhaka')->setTime(10, 0));
         $this->seed(DemoSeeder::class);
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         $this->companyId = (int) $company->id;
         $this->branchId = (int) $company->defaultBranch()->id;
         CompanyContext::set($this->companyId, $this->branchId);
-        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
+        app(SettingsService::class)->set('beauty.enabled', true);
         $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $this->actingAs($this->owner);
         DB::table('bw_branch_profiles')->insert([

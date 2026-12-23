@@ -20,6 +20,15 @@
     যায় — মালিক নিজেই খুঁজে পাননি। ⓘ এখন মাউস রাখলেই লেখা ওঠে, আর
     পর্দা-পাঠক ব্যবহারকারীও কাজটা শুনতে পান।
 --}}
+{{--
+    ⛔ সুইচ কেবল গোটা ব্যবস্থার মালিকের ([[WholeDatabaseAccess]]) — বাকিরা কেবল অবস্থা দেখেন। ডেমোর ফর্ম-হাঁটা, ২৩ ডিসেম্বর ২০২৬:
+    এক কোম্পানির super admin-ও পিলটা চাপতে পেতেন, আর সার্ভার বলত ৪০৪ ("কেবল মালিক")।
+--}}
+@if (! ($canToggle ?? app(\App\Core\Security\WholeDatabaseAccess::class)->allows(auth()->user())))
+    <x-ui.badge :tone="$company->is_active ? 'success' : 'draft'" data-company-state>
+        {{ $company->is_active ? __('core.state.active') : __('core.state.inactive') }}
+    </x-ui.badge>
+@else
 <x-ui.state-toggle
     :active="$company->is_active"
     :action="route('system_admin.company.toggle', $company->id)"
@@ -40,3 +49,4 @@
         প্রশ্নটা কেবল একটা বাড়তি ক্লিক।
     --}}
     :confirm="$company->is_active ? __('system_admin::message.confirm_deactivate_company') : null" />
+@endif

@@ -12,9 +12,13 @@ use App\Core\Engines\Dashboard\DateRange;
 use App\Core\Engines\Dashboard\Listing;
 use App\Core\Engines\Dashboard\Stat;
 use App\Core\Engines\Dashboard\Tile;
+use App\Core\Platform\PlatformRole;
 use App\Core\Security\LoginLock;
 use App\Core\Services\PermissionSyncer;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\ContactMask;
+use App\Core\Support\DateFormat;
+use App\Core\Support\RoleLabel;
 use App\Core\Support\Ui;
 use App\Models\AuditTrail;
 use App\Models\Company;
@@ -130,9 +134,9 @@ final class SystemAdminDashboard implements ProvidesDashboard
                         ['key' => 'name', 'label' => __('system_admin::dashboard.name'),
                             'render' => fn ($u) => $u->name],
                         ['key' => 'email', 'label' => __('system_admin::dashboard.email'),
-                            'render' => fn ($u) => \App\Core\Support\ContactMask::email($u->email)], // ⭐ দফা ১২: হোম খোলে সেটিংসের চাবিতে — ঠিকানা আংশিক ঢাকা
+                            'render' => fn ($u) => ContactMask::email($u->email)], // ⭐ দফা ১২: হোম খোলে সেটিংসের চাবিতে — ঠিকানা আংশিক ঢাকা
                         ['key' => 'joined', 'label' => __('system_admin::dashboard.joined'), 'width' => '10rem',
-                            'render' => fn ($u) => $u->created_at ? \App\Core\Support\DateFormat::spokenDate($u->created_at) : '—'],
+                            'render' => fn ($u) => $u->created_at ? DateFormat::spokenDate($u->created_at) : '—'],
                     ],
                     // ⛔ "নতুন ব্যবহারকারী" — অন্য কোম্পানির নাম এখানে বসত
                     rows: User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->latest('id')->limit(8)->get(),
@@ -224,7 +228,7 @@ final class SystemAdminDashboard implements ProvidesDashboard
                 ->orderByDesc('n')->limit(8)->get();
             $cards[] = Card::make(__('system_admin::dashboard.two_step'), 'radial', [
                 'p' => $roles->take(4)->map(fn ($r) => [
-                    mb_strimwidth(\App\Core\Support\RoleLabel::for((string) $r->name), 0, 18, '…'),
+                    mb_strimwidth(RoleLabel::for((string) $r->name), 0, 18, '…'),
                     (int) $r->n === 0 ? 0 : (int) $r->on_ / (int) $r->n,
                 ])->all(),
             ], value: $all === 0 ? '' : intdiv(100 * $on, $all).'%', sub: __('system_admin::dashboard.two_step_board_hint', ['on' => $on, 'all' => $all]),
@@ -245,7 +249,7 @@ final class SystemAdminDashboard implements ProvidesDashboard
             if (Ui::viewerWearsOwnDashboard()) {
                 $cards[] = Card::make(__('system_admin::dashboard.by_role'), 'hbars', [
                     'v' => $roles->map(fn ($r) => (int) $r->n)->all(),
-                    'l' => $roles->map(fn ($r) => mb_strimwidth(\App\Core\Support\RoleLabel::for((string) $r->name), 0, 14, '…'))->all(),
+                    'l' => $roles->map(fn ($r) => mb_strimwidth(RoleLabel::for((string) $r->name), 0, 14, '…'))->all(),
                 ], sub: __('system_admin::dashboard.by_role_hint'), href: route('system_admin.role.index'), colour: '#2160d8');
             }
         }
@@ -670,6 +674,6 @@ final class SystemAdminDashboard implements ProvidesDashboard
     /** ⓘ ভাড়ার ইনস্টলে (প্ল্যাটফর্ম চালু) প্ল্যাটফর্মের মানুষ নন এমন জনের কাছে কোম্পানির তালিকা নেই — [[MenuBuilder]]-এর `platform_moves` */
     private static function companiesMoved(): bool
     {
-        return \App\Core\Platform\PlatformRole::enabled() && \App\Core\Platform\PlatformRole::of(auth()->user()) === null;
+        return PlatformRole::enabled() && PlatformRole::of(auth()->user()) === null;
     }
 }

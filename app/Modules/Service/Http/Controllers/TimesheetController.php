@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Controllers;
 
+use App\Core\Services\ExportJournal;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\SpreadsheetCell;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Services\Timesheet;
 use Illuminate\Http\Request;
@@ -34,7 +36,7 @@ final class TimesheetController extends Controller implements HasMiddleware
     public function export(Request $request, Timesheet $sheet): StreamedResponse
     {
         $data = $sheet->week($this->day($request));
-        app(\App\Core\Services\ExportJournal::class)->wrote($data['rows']->count());
+        app(ExportJournal::class)->wrote($data['rows']->count());
 
         return response()->streamDownload(function () use ($data): void {
             $out = fopen('php://output', 'w');
@@ -42,7 +44,7 @@ final class TimesheetController extends Controller implements HasMiddleware
             fputcsv($out, [__('service::field.technician'), ...$data['days'], __('service::field.ts_hours'), __('service::field.rep_jobs')]);
             foreach ($data['rows'] as $r) {
                 // ⓘ নাম = + - @ দিয়ে শুরু হলে আগে ' (CSV injection)
-                $tech = preg_match('/^[=+\-@\t\r]/', ltrim($r['technician'], ' ')) === 1 ? "'".$r['technician'] : $r['technician'];
+                $tech = SpreadsheetCell::text($r['technician']);
                 fputcsv($out, [$tech, ...array_map(fn (int $m): string => self::hours($m), array_values($r['days'])), self::hours($r['total']), (string) $r['jobs']]);
             }
             fclose($out);
@@ -56,7 +58,7 @@ final class TimesheetController extends Controller implements HasMiddleware
         $month = $request->filled('month') ? Carbon::createFromFormat('Y-m-d', $request->query('month').'-01') : Carbon::today();
         abort_if($month->copy()->startOfMonth()->isAfter(Carbon::today()), 422);
         $data = $sheet->month($month);
-        app(\App\Core\Services\ExportJournal::class)->wrote($data['rows']->count());
+        app(ExportJournal::class)->wrote($data['rows']->count());
 
         return response()->streamDownload(function () use ($data): void {
             $out = fopen('php://output', 'w');
@@ -64,7 +66,7 @@ final class TimesheetController extends Controller implements HasMiddleware
             fputcsv($out, [__('service::field.technician'), __('service::field.ts_hours'), __('service::field.rep_done'), __('service::field.rep_comeback'),
                 __('service::field.rep_labour'), __('service::field.rep_incentive')]);
             foreach ($data['rows'] as $r) {
-                $tech = preg_match('/^[=+\-@\t\r]/', ltrim($r['technician'], ' ')) === 1 ? "'".$r['technician'] : $r['technician'];
+                $tech = SpreadsheetCell::text($r['technician']);
                 fputcsv($out, [$tech, self::hours($r['minutes']), (string) $r['done'], (string) $r['comebacks'],
                     bcadd($r['labour'], '0', 2), bcadd($r['incentive'], '0', 2)]);
             }

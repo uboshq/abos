@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Controllers;
 
+use App\Core\Services\ExportJournal;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\SpreadsheetCell;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Services\KpiExtras;
 use Illuminate\Http\Request;
@@ -31,9 +33,9 @@ final class KpiExtrasController extends Controller implements HasMiddleware
     {
         [$from, $to] = KpiController::span($request);
         $rows = $extras->csvRows($from, $to);
-        app(\App\Core\Services\ExportJournal::class)->wrote(count($rows));
+        app(ExportJournal::class)->wrote(count($rows));
         // ⓘ = + - @ দিয়ে শুরু লেখা Excel-এ সূত্র হত (CSV injection) — আগে একটা ' বসে; কেবল সংখ্যা (যেমন -২.৫০) বাদে
-        $safe = fn (string $v): string => preg_match('/^[=+\-@\t\r]/', ltrim($v, ' ')) === 1 && preg_match('/^-?[0-9.]+$/', $v) !== 1 ? "'".$v : $v;
+        $safe = fn (string $v): string => SpreadsheetCell::text($v);
 
         return response()->streamDownload(function () use ($rows, $safe, $from, $to): void {
             $out = fopen('php://output', 'w');

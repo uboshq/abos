@@ -4,19 +4,33 @@ declare(strict_types=1);
 
 namespace App\Modules\Pos\Http\Controllers;
 
+use App\Core\Engines\Print\PaperSize;
+use App\Core\Services\MenuBuilder;
+use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\Money;
+use App\Http\Middleware\RefuseSwitchedOffScreens;
 use App\Models\AuditTrail;
 use App\Models\PartyMessage;
 use App\Models\User;
-use App\Core\Services\MenuBuilder;
 use App\Modules\Accounts\Models\CashTill;
 use App\Modules\Inventory\Models\SerialNumber;
 use App\Modules\Inventory\Services\StockFacts;
+use App\Modules\MasterData\Models\PaymentMethod;
+use App\Modules\Sales\Models\CounterEmi;
 use App\Modules\Sales\Models\CounterShift;
+use App\Modules\Sales\Models\InvoiceExtra;
 use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Models\ShiftMovement;
+use App\Modules\Sales\Services\CounterVat;
+use App\Modules\Sales\Support\SalesOrderStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
 
 /**
@@ -35,15 +49,15 @@ final class RetailBooksController
     /** বিক্রির রসিদ — পাকা বিল, নতুনটা আগে; রসিদ আবার ছাপা যায় */
     public function receipts(Request $request): View
     {
-        $paper = (string) app(\App\Core\Services\SettingsService::class)->get('pos.receipt.paper', \App\Core\Engines\Print\PaperSize::THERMAL_80);
+        $paper = (string) app(SettingsService::class)->get('pos.receipt.paper', PaperSize::THERMAL_80);
         [$from, $to] = $this->range($request);
         // ⭐ খুচরা/পাইকারি — বিক্রির ধরনের রিপোর্টের অঙ্ক থেকে আসে ([[SaleKindReports]]); দাগ না থাকা বিল খুচরা
-        $kind = in_array($request->query('kind'), ['retail', \App\Modules\Sales\Models\InvoiceExtra::WHOLESALE], true) ? (string) $request->query('kind') : null;
-        $wholesale = fn ($q) => $q->select(\Illuminate\Support\Facades\DB::raw(1))->from('sal_invoice_extras as e')
-            ->whereColumn('e.invoice_id', 'sal_invoices.id')->where('e.sale_kind', \App\Modules\Sales\Models\InvoiceExtra::WHOLESALE);
+        $kind = in_array($request->query('kind'), ['retail', InvoiceExtra::WHOLESALE], true) ? (string) $request->query('kind') : null;
+        $wholesale = fn ($q) => $q->select(DB::raw(1))->from('sal_invoice_extras as e')
+            ->whereColumn('e.invoice_id', 'sal_invoices.id')->where('e.sale_kind', InvoiceExtra::WHOLESALE);
         $rows = SalesInvoice::query()->with('customer')->whereIn('status', DocumentStatus::POSTED)
             ->whereBetween('trx_date', [$from, $to])
-            ->when($kind === \App\Modules\Sales\Models\InvoiceExtra::WHOLESALE, fn ($q) => $q->whereExists($wholesale))
+            ->when($kind === InvoiceExtra::WHOLESALE, fn ($q) => $q->whereExists($wholesale))
             ->when($kind === 'retail', fn ($q) => $q->whereNotExists($wholesale))
             ->latest('id')->limit(self::LIMIT)->get()
             ->map(fn (SalesInvoice $i) => [
@@ -93,14 +107,14 @@ final class RetailBooksController
     public function installments(Request $request): View
     {
         [$from, $to] = $this->range($request);
-        $rows = \App\Modules\Sales\Models\CounterEmi::query()->with(['invoice.customer', 'plan'])
+        $rows = CounterEmi::query()->with(['invoice.customer', 'plan'])
             ->whereHas('invoice', fn ($q) => $q->whereBetween('trx_date', [$from, $to])->whereIn('status', DocumentStatus::POSTED)->whereNull('cancelled_at'))
             ->latest('id')->limit(self::LIMIT)->get()
             ->map(fn ($e) => [
                 ['text' => $e->invoice?->document_no ?? '—', 'href' => $e->invoice ? route('sales.invoice.show', $e->invoice) : null],
                 $e->invoice?->trx_date?->format('d-m-Y'),
                 $e->invoice?->customer?->name(),
-                \App\Modules\MasterData\Models\PaymentMethod::query()->whereKey($e->payment_method_id)->first()?->name() ?? '—',
+                PaymentMethod::query()->whereKey($e->payment_method_id)->first()?->name() ?? '—',
                 ['text' => (string) $e->months, 'num' => true],
                 ['text' => $this->money($e->amount), 'num' => true],
                 ['text' => rtrim(rtrim((string) $e->merchant_rate, '0'), '.').'%', 'num' => true],
@@ -118,8 +132,8 @@ final class RetailBooksController
     public function taxFree(Request $request): View
     {
         [$from, $to] = $this->range($request);
-        $paper = \App\Modules\Sales\Services\CounterVat::REASONS_WITH_PAPER;
-        $rows = \App\Modules\Sales\Models\SalesInvoice::query()->with('customer')
+        $paper = CounterVat::REASONS_WITH_PAPER;
+        $rows = SalesInvoice::query()->with('customer')
             ->whereNotNull('vat_exempt_reason')->whereNull('cancelled_at')
             ->whereBetween('trx_date', [$from, $to])->latest('id')->limit(self::LIMIT)->get()
             ->map(fn ($i) => [
@@ -137,19 +151,19 @@ final class RetailBooksController
     /** ⭐ লেঅ্যাওয়ে — মাল তুলে রাখা আদেশ, অগ্রিম কিস্তিতে (১৮ ডিসেম্বর ২০২৬; বিক্রয় আদেশেরই এক ধরন, মাল ধরে রাখে) */
     public function layaway(Request $request): View
     {
-        return $this->orders($request, \App\Modules\Sales\Support\SalesOrderStatus::SOURCE_LAYAWAY, 'layaway');
+        return $this->orders($request, SalesOrderStatus::SOURCE_LAYAWAY, 'layaway');
     }
 
     /** ⭐ প্রি-অর্ডার — মাল আসার আগেই অগ্রিম নিয়ে আদেশ */
     public function preorders(Request $request): View
     {
-        return $this->orders($request, \App\Modules\Sales\Support\SalesOrderStatus::SOURCE_PREORDER, 'preorders');
+        return $this->orders($request, SalesOrderStatus::SOURCE_PREORDER, 'preorders');
     }
 
     private function orders(Request $request, string $source, string $page): View
     {
         [$from, $to] = $this->range($request);
-        $orders = \App\Modules\Sales\Models\SalesOrder::query()->with('customer')->where('source', $source)
+        $orders = SalesOrder::query()->with('customer')->where('source', $source)
             ->whereBetween('trx_date', [$from, $to])->latest('id')->limit(self::LIMIT)->get();
         $rows = $orders->map(function ($o) {
             $owed = $o->customer?->outstanding() ?? '0';
@@ -161,7 +175,7 @@ final class RetailBooksController
                 $o->customer?->name(),
                 ['text' => $this->money($o->total), 'num' => true],
                 ['text' => $this->money($advance), 'num' => true, 'tone' => bccomp($advance, '0', 4) > 0 ? 'ok' : 'muted'],
-                \App\Modules\Sales\Support\SalesOrderStatus::label((string) $o->status),
+                SalesOrderStatus::label((string) $o->status),
             ];
         });
 
@@ -194,12 +208,12 @@ final class RetailBooksController
             ->whereBetween('cancelled_at', [$from.' 00:00:00', $to.' 23:59:59'])->latest('cancelled_at')->limit(self::LIMIT)->get();
         $names = $this->names($bills->pluck('cancelled_by'));
         $rows = $bills->map(fn (SalesInvoice $i) => [
-                ['text' => $i->document_no, 'href' => route('sales.invoice.show', $i)],
-                $i->cancelled_at?->format('d-m-Y H:i'),
-                $names[$i->cancelled_by] ?? null,
-                ['text' => $this->money($i->total), 'num' => true],
-                $i->cancel_reason,
-            ]);
+            ['text' => $i->document_no, 'href' => route('sales.invoice.show', $i)],
+            $i->cancelled_at?->format('d-m-Y H:i'),
+            $names[$i->cancelled_by] ?? null,
+            ['text' => $this->money($i->total), 'num' => true],
+            $i->cancel_reason,
+        ]);
 
         return $this->page($request, 'void_audit', ['no', 'cancelled_at', 'by', 'total', 'reason'], $rows, $from, $to);
     }
@@ -235,14 +249,14 @@ final class RetailBooksController
             ->whereBetween('created_at', [$from.' 00:00:00', $to.' 23:59:59'])->latest('id')->limit(self::LIMIT)->get();
         $names = $this->names($moves->pluck('created_by'));
         $rows = $moves->map(fn (ShiftMovement $m) => [
-                $m->created_at?->format('d-m-Y H:i'),
-                $m->shift?->till?->name(),
-                __('pos::books.move.'.$m->kind),
-                ['text' => $this->money($m->amount), 'num' => true],
-                $m->reference,
-                $names[$m->created_by] ?? null,
-                $m->witness?->name,
-            ]);
+            $m->created_at?->format('d-m-Y H:i'),
+            $m->shift?->till?->name(),
+            __('pos::books.move.'.$m->kind),
+            ['text' => $this->money($m->amount), 'num' => true],
+            $m->reference,
+            $names[$m->created_by] ?? null,
+            $m->witness?->name,
+        ]);
 
         return $this->page($request, 'cash_in_out', ['when', 'till', 'kind', 'amount', 'reference', 'by', 'witness'], $rows, $from, $to);
     }
@@ -383,8 +397,8 @@ final class RetailBooksController
                     : ['text' => __('pos::books.warranty_off'), 'tone' => 'muted'],
             ]);
         // ⓘ সার্ভিস বন্ধ থাকলে "জব কার্ড খুলুন" নয় — চাপলে ৪০৪ পেত (ডেমো হাঁটা, ২৩ ডিসেম্বর ২০২৬)
-        $action = \Illuminate\Support\Facades\Route::has('service.job.create')
-            && ! app(\App\Http\Middleware\RefuseSwitchedOffScreens::class)->refuses('service.job.create')
+        $action = Route::has('service.job.create')
+            && ! app(RefuseSwitchedOffScreens::class)->refuses('service.job.create')
             ? ['href' => route('service.job.create'), 'text' => __('pos::books.open_job')] : null;
 
         return $this->page($request, 'warranty', ['serial', 'product', 'customer', 'sold_on', 'warranty_to', 'state'], $rows, null, null, $action, $q);
@@ -392,7 +406,7 @@ final class RetailBooksController
 
     /**
      * @param  list<string>  $columns
-     * @param  \Illuminate\Support\Collection<int, list<mixed>>  $rows
+     * @param  Collection<int, list<mixed>>  $rows
      * @param  array{href: string, text: string}|null  $action
      */
     private function page(Request $request, string $page, array $columns, $rows, ?string $from = null, ?string $to = null, ?array $action = null, ?string $search = null): View
@@ -425,12 +439,12 @@ final class RetailBooksController
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, mixed>  $ids
+     * @param  Collection<int, mixed>  $ids
      * @return array<int, string>
      */
     private function names($ids): array
     {
-        return User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->whereIn('id', $ids->filter()->unique()->values())->pluck('name', 'id')->all();
+        return User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->whereIn('id', $ids->filter()->unique()->values())->pluck('name', 'id')->all();
     }
 
     private function control(Request $request): void
@@ -440,11 +454,11 @@ final class RetailBooksController
 
     private function money(mixed $value): string
     {
-        return $value === null ? '—' : \App\Core\Support\Money::format((string) $value);
+        return $value === null ? '—' : Money::format((string) $value);
     }
 
     private function qty(string $value): string
     {
-        return \App\Core\Support\Money::quantity($value, 3);
+        return Money::quantity($value, 3);
     }
 }

@@ -309,7 +309,9 @@ final class TicketDesk
     /** TKT-000001 — কোম্পানি ধরে, সারি তালা দিয়ে (একসাথে দুটো টিকিট একই নম্বর পায় না)। */
     private function nextNumber(int $companyId): string
     {
-        $last = Ticket::acrossDealers()->where('company_id', $companyId)->lockForUpdate()
+        // ⛔ নম্বর কোম্পানি জুড়ে — শাখার দেয়ালও বাদ: এক শাখা বাছা অবস্থায় অন্য শাখার শেষ নম্বর না দেখে আবার TKT-000001 দিত, আর unique
+        //   চাবিতে ৫০০ (ডেমোর ফর্ম-হাঁটা, ২৩ ডিসেম্বর ২০২৬; [[TheFormWalkFoundServerErrorsTest]])
+        $last = Ticket::acrossDealers()->withoutGlobalScope('user-branch')->where('company_id', $companyId)->lockForUpdate()
             ->orderByDesc('id')->value('ticket_no');
         $n = $last !== null && preg_match('/(\d+)$/', (string) $last, $m) ? (int) $m[1] + 1 : 1;
 

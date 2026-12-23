@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace App\Core\Services;
 
+use App\Core\Contracts\ExportRules;
+use App\Core\Support\SpreadsheetCell;
+use App\Models\User;
 use BackedEnum;
 use Closure;
 use DateTimeInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\Support\Renderable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 
 /**
  * পর্দায় যে তালিকাটা দেখা যাচ্ছে, সেটাই CSV হয়ে বেরোয়।
@@ -329,7 +334,7 @@ class ListExport
     private static function rowKey(mixed $row): ?int
     {
         $key = match (true) {
-            $row instanceof \Illuminate\Database\Eloquent\Model => $row->getKey(),
+            $row instanceof Model => $row->getKey(),
             is_array($row) => $row['id'] ?? null,
             is_object($row) => $row->id ?? null,
             default => null,
@@ -712,12 +717,12 @@ class ListExport
      * ⭐ এই মানুষ এই পাতা থেকে নামাতে পারেন কি না — সাধারণ চাবি, আর পাতার মডিউলের বাড়তি চাবি থাকলে সেটাও
      * ([[ExportRules]], CRM চতুর্থ ফাঁক ৩০)। বোতাম আর দরজা ([[ExportListing]]) একই প্রশ্ন করে — বোতাম থাকলে ৪০৩ নয়।
      */
-    public static function mayExport(?\App\Models\User $user, ?\Illuminate\Http\Request $request = null): bool
+    public static function mayExport(?User $user, ?Request $request = null): bool
     {
         if (! ($user?->can('system_admin.list.export') ?? false)) {
             return false;
         }
-        $rule = app(\App\Core\Contracts\ExportRules::class)->for($request ?? request());
+        $rule = app(ExportRules::class)->for($request ?? request());
 
         return $rule === null || $user->can($rule['permission']);
     }
@@ -812,15 +817,8 @@ class ListExport
          * ⓘ আগে প্রতিটা "-500.00" হয়ে যেত "'-500.00" — Excel-এ লেখা, যোগ হত না, আর CSV-তে উদ্ধৃতিটা চোখে পড়ত।
          * ⚠️ কেবল ঐচ্ছিক বিয়োগ, অঙ্ক (লাখের কমাসহ), দশমিক আর শেষে ঐচ্ছিক % — "-" এর পরে অন্য যা-কিছু, আর = + @ TAB CR আগের মতোই আটকায়।
          */
-        if (preg_match('/^-[0-9][0-9,]*(\.[0-9]+)?%?\z/', $value) === 1) {
-            return $value;
-        }
-
-        if ($value !== '' && str_contains("=+-@\t\r", $value[0])) {
-            return "'".$value;
-        }
-
-        return $value;
+        // ⓘ নিয়মটা এখন এক জায়গায় — সব রপ্তানির একই পাহারা ([[SpreadsheetCell]])
+        return SpreadsheetCell::text($value);
     }
 
     /**

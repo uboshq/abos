@@ -6,6 +6,7 @@ namespace App\Modules\Commerce\Services;
 
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
+use App\Core\Support\SpreadsheetCell;
 use App\Modules\Commerce\Models\ProductPage;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
@@ -38,7 +39,7 @@ final class ProductFeed
 
     public function build(Storefront $shop): string
     {
-        $w = new XMLWriter();
+        $w = new XMLWriter;
         $w->openMemory();
         $w->startDocument('1.0', 'UTF-8');
         $w->startElement('rss');
@@ -76,7 +77,7 @@ final class ProductFeed
             $out = fopen('php://temp', 'r+');
             fputcsv($out, self::COLUMNS, ',', '"', '');
             foreach ($this->rows($shop) as $row) {
-                fputcsv($out, array_map(fn (string $c) => preg_match('/^[=+\-@\t\r]/', $c) === 1 ? "'".$c : $c,
+                fputcsv($out, array_map(fn (string $c) => SpreadsheetCell::text($c),
                     array_map(fn (string $k) => (string) ($row[$k] ?? ''), self::COLUMNS)), ',', '"', '');
             }
             rewind($out);

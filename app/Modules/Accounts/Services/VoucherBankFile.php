@@ -6,6 +6,7 @@ namespace App\Modules\Accounts\Services;
 
 use App\Core\Contracts\PayeeBankAccount;
 use App\Core\Support\Money;
+use App\Core\Support\SpreadsheetCell;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Accounts\Models\VoucherLine;
@@ -93,9 +94,7 @@ final class VoucherBankFile
     /** ⓘ সূত্রের মতো শুরু হলে আগে ' (এক্সেলে খুলে সূত্র চলবে না), কমা বা উদ্ধৃতি থাকলে উদ্ধৃতিতে — বেতনের ফাইলের একই নিয়ম */
     private static function field(string $value): string
     {
-        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
-            $value = "'".$value;
-        }
+        $value = SpreadsheetCell::text($value);
 
         if (str_contains($value, ',') || str_contains($value, '"') || str_contains($value, "\n")) {
             return '"'.str_replace('"', '""', $value).'"';

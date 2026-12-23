@@ -5,28 +5,49 @@ declare(strict_types=1);
 namespace App\Modules\Approval\Http\Controllers;
 
 use App\Core\Contracts\ApprovalBundles;
+use App\Core\Contracts\PartyOpenBills;
 use App\Core\Contracts\ShowsItselfForSigning;
+use App\Core\Contracts\SignaturesWaitingElsewhere;
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Engines\Approval\ApprovalSla;
 use App\Core\Engines\Approval\AuthorityService;
 use App\Core\Engines\Approval\BulkApproval;
+use App\Core\Engines\Approval\DocumentFingerprint;
+use App\Core\Engines\Approval\SignedButNotPosted;
+use App\Core\Engines\Drill\DrillResolver;
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\FilterSet;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Panels\FactRegistry;
 use App\Core\Services\MenuBuilder;
+use App\Core\Services\NotificationService;
+use App\Core\Services\PaperPreview;
+use App\Core\Services\PermissionSyncer;
+use App\Core\Support\AmountInWords;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\LookPreview;
+use App\Core\Support\LookRegistry;
 use App\Core\Support\Money;
+use App\Core\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
 use App\Models\ApprovalDecision;
+use App\Models\Branch;
 use App\Models\User;
 use App\Modules\Approval\Services\ApprovalFacts;
 use App\Modules\Approval\Services\ApprovalFlowService;
 use App\Modules\Approval\Services\ApprovalInbox;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -97,7 +118,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
     public static function boardLook(?User $user): bool
     {
         return in_array(
-            \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen($user?->ui)),
+            LookRegistry::lookFor(LookPreview::orChosen($user?->ui)),
             self::BOARD_LOOKS,
             true,
         );
@@ -219,7 +240,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
          * ⓘ যাঁর জন্য এমন সই অপেক্ষায়, তিনি `approval.decide` ছাড়াও বাক্সটা খোলেন — কেবল নিজের সারি দেখতে; সারিগুলো মডিউল
          * নিজে ছাঁকে (চাবি, নাগাল, যিনি চেয়েছেন তিনি নন)।
          */
-        $elsewhere = app(\App\Core\Contracts\SignaturesWaitingElsewhere::class)->waitingFor($user);
+        $elsewhere = app(SignaturesWaitingElsewhere::class)->waitingFor($user);
 
         abort_unless($user->can('approval.decide') || $user->can('approval.report') || $elsewhere !== [], 403);
 
@@ -245,7 +266,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
             if ($chosen > 0 && $chosen !== $user->id) {
                 abort_unless(isset($signers[$chosen]), 404);
 
-                $subject = User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->findOrFail($chosen);
+                $subject = User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->findOrFail($chosen);
             }
         } elseif ($request->query('person') !== null) {
             abort(403);
@@ -323,7 +344,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
         $sumAll = Money::round((string) ((clone $list)->reorder()->withoutEagerLoads()->sum('amount') ?? '0'));
 
         $approvals = self::sorted($list, $sort)
-            ->paginate(\App\Core\Support\PerPage::of(self::PER_PAGE))
+            ->paginate(PerPage::of(self::PER_PAGE))
             ->withQueryString();
 
         $rows = $approvals->getCollection();
@@ -334,7 +355,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
          * একবারে; একই কাগজে একাধিক ধাপে সিদ্ধান্ত থাকলে শেষেরটা।
          */
         $myDecisions = $tab === 'done'
-            ? \App\Models\ApprovalDecision::query()->whereIn('approval_id', $rows->pluck('id'))->where('user_id', $subject->id)
+            ? ApprovalDecision::query()->whereIn('approval_id', $rows->pluck('id'))->where('user_id', $subject->id)
                 ->orderByDesc('decided_at')->orderByDesc('id')->get()->unique('approval_id')->keyBy('approval_id')
             : collect();
 
@@ -439,7 +460,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
     /**
      * ⭐ অনুমোদন দেওয়ার পরে কোন কাগজ খুলবে — দফা ১: তালিকায় ঠিক পরেরটা, শেষেরটা হলে আগেরটা, একটাই থাকলে কিছুই নয়।
      *
-     * @param  \Illuminate\Support\Collection<int, Approval>  $rows
+     * @param  Collection<int, Approval>  $rows
      */
     private static function nextAfterDecision($rows, int $id): ?int
     {
@@ -472,7 +493,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
      */
     private function branchChoices(): array
     {
-        return \App\Models\Branch::query()
+        return Branch::query()
             ->ordered()
             ->get()
             ->mapWithKeys(fn ($b) => [(int) $b->id => (string) $b->name()])
@@ -509,15 +530,15 @@ class ApprovalInboxController extends Controller implements HasMiddleware
     }
 
     /** নিজের পাঠানো আর আটকে থাকা কাগজের ছাঁকনি — তারিখ, মডিউল, অবস্থা */
-    private function ownListFilters(bool $withStatus): \App\Core\ListFilter\FilterSet
+    private function ownListFilters(bool $withStatus): FilterSet
     {
         $modules = Approval::query()->distinct()->orderBy('module')->pluck('module')->filter()
             ->mapWithKeys(fn ($m) => [$m => $this->flows->choices()[$m]['label'] ?? $m])->all();
 
-        return \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::between(__('core.table.date'), 'created_at'),
-            \App\Core\ListFilter\Columns::is('module', __('approval::field.module'), 'module', $modules),
-            $withStatus ? \App\Core\ListFilter\Columns::is('state', __('approval::field.status'), 'status', collect([Approval::PENDING, Approval::APPROVED, Approval::REJECTED, Approval::RETURNED, Approval::CANCELLED])
+        return Columns::set([
+            Columns::between(__('core.table.date'), 'created_at'),
+            Columns::is('module', __('approval::field.module'), 'module', $modules),
+            $withStatus ? Columns::is('state', __('approval::field.status'), 'status', collect([Approval::PENDING, Approval::APPROVED, Approval::REJECTED, Approval::RETURNED, Approval::CANCELLED])
                 ->mapWithKeys(fn ($v) => [$v => __('approval::status.'.$v)])->all()) : null,
         ]);
     }
@@ -533,12 +554,12 @@ class ApprovalInboxController extends Controller implements HasMiddleware
         // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
         // ⓘ ক্রম একই প্রশ্নে বসে — ফেরত মান নয়, $approvals-ই চলে, তাই তার ধরন (Approval) হারায় না (PHPStan, ২৮ নভেম্বর ২০২৬)
         $approvals = $approvals->with(['decisions.user']);
-        \App\Core\ListFilter\ListSort::apply($approvals, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]);
+        ListSort::apply($approvals, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]);
         $approvals = $approvals
-            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+            ->paginate(PerPage::of())->withQueryString();
 
         return view('approval::inbox.mine', [
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
+            'filters' => Panel::of($filters, $base, $request),
             'menu' => $this->menu->forUser($request->user()),
             'labels' => $this->flows->labels(),
             'approvals' => $approvals,
@@ -554,7 +575,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
      */
     public function signedUnposted(Request $request): View
     {
-        $signed = app(\App\Core\Engines\Approval\SignedButNotPosted::class);
+        $signed = app(SignedButNotPosted::class);
 
         $base = fn () => self::searched($signed->query($request->user()), (string) $request->query('q', ''));
         $filters = $this->ownListFilters(withStatus: false);
@@ -562,10 +583,10 @@ class ApprovalInboxController extends Controller implements HasMiddleware
         $filters->apply($approvals, $request);
         $approvals = $approvals->with(['decisions.user'])
             ->orderByDesc('decided_at')
-            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+            ->paginate(PerPage::of())->withQueryString();
 
         return view('approval::inbox.mine', [
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
+            'filters' => Panel::of($filters, $base, $request),
             'papers' => $signed->papers($request->user()),
             'menu' => $this->menu->forUser($request->user()),
             'labels' => $this->flows->labels(),
@@ -580,7 +601,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
         ]);
     }
 
-    public function paper(Request $request, int $approval): \Illuminate\Http\Response
+    public function paper(Request $request, int $approval): Response
     {
         /** @var User $user */
         $user = $request->user();
@@ -588,9 +609,9 @@ class ApprovalInboxController extends Controller implements HasMiddleware
 
         // ⛔ the same two questions as the paper beside it: may this person open the record, and read the paper itself
         abort_if($detail === null || $detail['documentHidden'], 403);
-        abort_unless($detail['document'] instanceof \Illuminate\Database\Eloquent\Model, 404);
+        abort_unless($detail['document'] instanceof Model, 404);
 
-        return app(\App\Core\Services\PaperPreview::class)->render($detail['document']);
+        return app(PaperPreview::class)->render($detail['document']);
     }
 
     public function show(Request $request, int $approval): View
@@ -638,21 +659,21 @@ class ApprovalInboxController extends Controller implements HasMiddleware
     private function partyPapersOf(string $type, int $id, ?object $document): array
     {
         try {
-            $bills = app(\App\Core\Contracts\PartyOpenBills::class)->openBills($type, $id, 6);
+            $bills = app(PartyOpenBills::class)->openBills($type, $id, 6);
         } catch (\Throwable $e) {
             report($e);
 
             return [];
         }
 
-        $drill = app(\App\Core\Engines\Drill\DrillResolver::class);
+        $drill = app(DrillResolver::class);
         $out = [];
 
         foreach ($bills as $bill) {
             $source = (string) ($bill['against_type'] ?? '');
             $billId = (int) ($bill['id'] ?? 0);
 
-            if ($document instanceof \Illuminate\Database\Eloquent\Model
+            if ($document instanceof Model
                 && method_exists($document, 'drillSourceType')
                 && $document::drillSourceType() === $source && (int) $document->getKey() === $billId) {
                 continue;
@@ -665,7 +686,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
                 'no' => (string) ($bill['no'] ?? ''),
                 'date' => $bill['date'] ?? null,
                 'amount' => (string) ($bill['outstanding'] ?? '0'),
-                'url' => isset($route[0]) && \Illuminate\Support\Facades\Route::has($route[0]) ? route($route[0], $route[1] ?? []) : null,
+                'url' => isset($route[0]) && Route::has($route[0]) ? route($route[0], $route[1] ?? []) : null,
             ];
 
             if (count($out) === 5) {
@@ -724,7 +745,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
          * করতে পারবে")। ⛔ আগে অনুমোদন শেষ হলেই `canDecide` মিথ্যা, আর যিনি চাননি তাঁর কাছে কাগজ বন্ধ — মালিক নিজে অনুমোদন দিয়ে
          * RCV-0440/0441 খুলতে গিয়ে "খোলার অনুমতি আপনার নেই" দেখলেন, অথচ ওই দুটো পোস্ট হয়নি আর কারণটা কাগজেই।
          */
-        $owner = $user->roles->contains('name', \App\Core\Services\PermissionSyncer::SUPER_ADMIN_ROLE);
+        $owner = $user->roles->contains('name', PermissionSyncer::SUPER_ADMIN_ROLE);
         $mayReadDocument = $mine || $canDecide || $owner;
 
         $document = $mayReadDocument ? $this->documentOf($entry) : null;
@@ -739,7 +760,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
             'deadline' => $this->deadlineOf($entry),
 
             // ⭐ টাকা কথায় — দফা ৬, বিস্তারিতের মাথায় (অঙ্কের নিচে নয়, পাশে বন্ধনীতে, পরিকল্পনার ছবির মতো)
-            'amountWords' => $entry->amount === null ? null : \App\Core\Support\AmountInWords::of((string) $entry->amount),
+            'amountWords' => $entry->amount === null ? null : AmountInWords::of((string) $entry->amount),
 
             // ⭐ কার হয়ে অনুমোদন দেবেন — কেবল যিনি দিতে পারেন (দফা ২)
             'standInFor' => $canDecide && ($for = $this->engine->standInFor($entry, $user)) !== null
@@ -775,7 +796,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
              * দিতেন। ছাপ না থাকলে বা মেলানো না গেলে উপরের ঘড়ির নিয়মই ([[DocumentFingerprint::changedSinceAsked()]])।
              */
             'changedSinceAsked' => $document !== null
-                && app(\App\Core\Engines\Approval\DocumentFingerprint::class)->changedSinceAsked($entry, $document),
+                && app(DocumentFingerprint::class)->changedSinceAsked($entry, $document),
             'labels' => $this->flows->labels(),
             'document' => $document,
 
@@ -788,7 +809,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
 
             // ⭐ "দেখুন" — ছাপলে যে কাগজ বেরোয় সেটা; ছাপার কাগজ না থাকলে null, তখন আগের জানালাই
             'printView' => $document !== null && $user->can('approval.decide')
-                && app(\App\Core\Services\PaperPreview::class)->typeOf($document) !== null
+                && app(PaperPreview::class)->typeOf($document) !== null
                     ? route('approval.inbox.paper', $entry->id) : null,
 
             'canDecide' => $canDecide,
@@ -911,7 +932,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
     {
         $path = route('approval.inbox.show', $approval->id, false);
 
-        return app(\App\Core\Services\NotificationService::class)->mine($user)
+        return app(NotificationService::class)->mine($user)
             ->where('url', 'like', '%'.$path)
             ->exists();
     }
@@ -1068,7 +1089,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
 
         $entry = Approval::query()->findOrFail($approval);
 
-        $this->engine->approve($entry, $request->user(), $validated['remarks'] ?? null);
+        $this->settle($entry, fn () => $this->engine->approve($entry, $request->user(), $validated['remarks'] ?? null));
 
         return $this->backToInbox($request)
             ->with('saved', __('approval::message.approved'));
@@ -1176,9 +1197,9 @@ class ApprovalInboxController extends Controller implements HasMiddleware
          * গ্লোবাল স্কোপ নেই। ⓘ তাই ব্যক্তিটা সত্যিই এই কোম্পানির সইকারী
          * কি না সেটা ইঞ্জিন মেলায়; এখানে কেবল সারিটা তোলা হয়।
          */
-        $to = User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->findOrFail($validated['to']);
+        $to = User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->findOrFail($validated['to']);
 
-        $this->engine->forward($entry, $request->user(), $to, $validated['remarks']);
+        $this->settle($entry, fn () => $this->engine->forward($entry, $request->user(), $to, $validated['remarks']));
 
         return $this->backToInbox($request)
             ->with('saved', __('approval::message.forwarded', ['name' => $to->name]));
@@ -1206,12 +1227,12 @@ class ApprovalInboxController extends Controller implements HasMiddleware
 
         $entry = Approval::query()->findOrFail($approval);
 
-        $this->engine->reject(
+        $this->settle($entry, fn () => $this->engine->reject(
             $entry,
             $request->user(),
             $validated['remarks'],
             ($validated['reason_code'] ?? '') !== '' ? $validated['reason_code'] : null,
-        );
+        ));
 
         return $this->backToInbox($request)
             ->with('saved', __('approval::message.rejected'));
@@ -1224,7 +1245,8 @@ class ApprovalInboxController extends Controller implements HasMiddleware
     {
         $validated = $request->validate(['remarks' => ['required', 'string', 'max:500']]);
 
-        $this->engine->sendBack(Approval::query()->findOrFail($approval), $request->user(), $validated['remarks']);
+        $entry = Approval::query()->findOrFail($approval);
+        $this->settle($entry, fn () => $this->engine->sendBack($entry, $request->user(), $validated['remarks']));
 
         return $this->backToInbox($request)
             ->with('saved', __('approval::message.sent_back'));
@@ -1235,11 +1257,29 @@ class ApprovalInboxController extends Controller implements HasMiddleware
     {
         $entry = Approval::query()->findOrFail($approval);
 
-        $this->engine->cancel($entry, $request->user());
+        $this->settle($entry, fn () => $this->engine->cancel($entry, $request->user()));
 
         return redirect()
             ->route('approval.inbox.mine')
             ->with('saved', __('approval::message.withdrawn'));
+    }
+
+    /**
+     * ⭐ ইঞ্জিনকে ডাকা — কাগজটা মাঝখানে কেউ মীমাংসা করে ফেললে ৫০০ নয়, পর্দায় কথা (ফোনের দরজার [[ApprovalApiController::settle()]]
+     *   একই নিয়ম)। ডেমোর ফর্ম-হাঁটা, ২৩ ডিসেম্বর ২০২৬: আগেই সই হওয়া কাগজে "না" চাপলে ৫০০ — পুরনো পাতা বা দুই ট্যাব থেকে এমনই হয়।
+     * ⛔ কাগজটা তখনও অপেক্ষায় থাকলে ব্যতিক্রমটা অন্য কিছুর — চাপা দেওয়া হয় না।
+     */
+    private function settle(Approval $entry, callable $decide): mixed
+    {
+        try {
+            return $decide();
+        } catch (\RuntimeException $e) {
+            if ($entry->fresh()?->isPending() === false) {
+                throw ValidationException::withMessages(['approval' => __('approval::message.already_decided')]);
+            }
+
+            throw $e;
+        }
     }
 
     /** ⓘ নিয়মটা [[ApprovalInbox::deadlineOf()]]-এ — ওয়েব আর ফোন একই জায়গা থেকে পড়ে (দফা ২১) */
@@ -1267,7 +1307,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
          */
         $back = (string) $request->input('back', '');
 
-        if (isset(self::OTHER_INBOXES[$back]) && \Illuminate\Support\Facades\Route::has($back)) {
+        if (isset(self::OTHER_INBOXES[$back]) && Route::has($back)) {
             parse_str((string) $request->input('from', ''), $from);
 
             return redirect()->route($back, array_intersect_key(array_filter($from, 'is_scalar'), array_flip(self::OTHER_INBOXES[$back])));

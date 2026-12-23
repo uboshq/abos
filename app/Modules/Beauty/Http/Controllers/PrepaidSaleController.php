@@ -16,9 +16,8 @@ use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Beauty\Models\MembershipPlan;
 use App\Modules\Beauty\Models\PackagePlan;
-use App\Modules\Beauty\Models\Service;
+use App\Modules\Beauty\Prepaid\BeautyPrepaidStore;
 use App\Modules\Customer\Models\Customer;
-use App\Modules\MasterData\Models\Tax;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -118,9 +117,9 @@ final class PrepaidSaleController extends Controller
             'name_en' => ['required', 'string', 'max:120'],
             'name_bn' => ['nullable', 'string', 'max:120'],
             'price' => ['required', 'numeric', 'gt:0', 'max:99999999'],
-            'vat_rate_id' => ['nullable', 'integer', Rule::exists('taxes', 'id')->where('company_id', CompanyContext::id())],
+            'vat_rate_id' => ['nullable', 'integer', Rule::exists('mdm_taxes', 'id')->where('company_id', CompanyContext::id())],
             'validity_days' => ['nullable', 'integer', 'between:1,1825'],
-            'period' => ['nullable', Rule::in(array_keys(\App\Modules\Beauty\Prepaid\BeautyPrepaidStore::PERIOD_MONTHS))],
+            'period' => ['nullable', Rule::in(array_keys(BeautyPrepaidStore::PERIOD_MONTHS))],
             'service_id' => ['array', 'max:6'],
             'service_id.*' => ['nullable', 'integer', Rule::exists('bw_services', 'id')->where('company_id', CompanyContext::id())],
             'sessions' => ['array', 'max:6'],

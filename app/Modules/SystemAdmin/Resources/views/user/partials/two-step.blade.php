@@ -40,7 +40,9 @@
         {{ $label }}
     </span>
 
-    @if (! $required)
+    {{-- ⓘ বদলাতে পারেন না এমন সারিতে কেবল অবস্থা — বোতাম চাপলে ৪০৩/৪০৪ হত ([[UserRowAccess]]) --}}
+    @if (! \App\Modules\SystemAdmin\Support\UserRowAccess::canChange($user))
+    @elseif (! $required)
         <form method="POST" action="{{ route('system_admin.user.two_step.set', $user) }}">
             @csrf
             @method('PUT')

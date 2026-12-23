@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\SalesIntel\Services\Connect;
 
+use App\Core\Support\SpreadsheetCell;
 use App\Modules\SalesIntel\Models\Connect\ApiKey;
 use App\Modules\SalesIntel\Models\Connect\CodeMap;
 use Illuminate\Database\Eloquent\Model;
@@ -42,8 +43,9 @@ final class CodeSheet
         fputcsv($out, self::HEADER, ',', '"', '');
         foreach ($rows as $r) {
             $id = $r->our_id ?? $r->suggested_id;
-            fputcsv($out, [$r->their_code, (string) $r->hint_name, (string) ($r->hint_phone ?: $r->hint_barcode),
-                $id !== null ? ($ours[(int) $id] ?? '') : ''], ',', '"', '');
+            fputcsv($out, [SpreadsheetCell::text((string) $r->their_code), SpreadsheetCell::text((string) $r->hint_name),
+                SpreadsheetCell::phone((string) ($r->hint_phone ?: $r->hint_barcode)),
+                SpreadsheetCell::text($id !== null ? (string) ($ours[(int) $id] ?? '') : '')], ',', '"', '');
         }
         rewind($out);
         $csv = (string) stream_get_contents($out);
@@ -68,8 +70,9 @@ final class CodeSheet
         $blank = 0;
 
         foreach ($lines as $n => $row) {
-            $theirs = trim($row['their_code'] ?? '');
-            $ourCode = trim($row['our_code'] ?? '');
+            // ⓘ নামানোর সময় সূত্র-পাহারার ' ([[export()]]) — ফেরার পথে উঠে যায়
+            $theirs = SpreadsheetCell::unguard(trim($row['their_code'] ?? ''));
+            $ourCode = SpreadsheetCell::unguard(trim($row['our_code'] ?? ''));
             if ($ourCode === '') {
                 $blank++;
 

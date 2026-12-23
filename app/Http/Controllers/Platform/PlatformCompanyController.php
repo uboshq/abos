@@ -4,19 +4,34 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Platform;
 
+use App\Core\ListFilter\Columns;
+use App\Core\Platform\Billing\PlatformBilling;
+use App\Core\Platform\BusinessKinds;
+use App\Core\Platform\Models\PlatformCoupon;
+use App\Core\Platform\Models\PlatformDiscount;
 use App\Core\Platform\Models\PlatformEvent;
+use App\Core\Platform\Models\PlatformInvoice;
 use App\Core\Platform\Models\PlatformPlan;
 use App\Core\Platform\Models\PlatformRequest;
+use App\Core\Platform\Models\PlatformViewGrant;
 use App\Core\Platform\PlatformDesk;
+use App\Core\Platform\PlatformLimits;
+use App\Core\Platform\TwoPerson;
+use App\Core\Services\Ownership;
 use App\Core\Support\LoginMobile;
 use App\Core\Support\PerPage;
+use App\Core\Support\SpreadsheetCell;
 use App\Models\Branch;
 use App\Models\Company;
+use App\Models\User;
+use App\Modules\SystemAdmin\Support\PlatformModules;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * ⭐ সব কোম্পানি, অনুমোদনের অপেক্ষা, নতুন কোম্পানি, কোম্পানির পাতা — মালিক, ১৩ ডিসেম্বর ২০২৬ (নমুনা ১, ২, ৫)।
@@ -35,12 +50,12 @@ final class PlatformCompanyController extends PlatformController
             fn () => Company::query()->with('platformPlan')->when($term, fn ($q, $t) => $q->where(fn ($w) => $w->where('name_en', 'like', "%{$t}%")
                 ->orWhere('name_bn', 'like', "%{$t}%")->orWhere('code', 'like', "%{$t}%")->orWhere('email', 'like', "%{$t}%")->orWhere('phone', 'like', "%{$t}%"))),
             [
-                \App\Core\ListFilter\Columns::is('status', __('platform.col_status'), 'platform_status',
+                Columns::is('status', __('platform.col_status'), 'platform_status',
                     collect(['trial', 'active', 'suspended', 'closed', 'vendor'])->mapWithKeys(fn ($s) => [$s => __('platform.status.'.$s)])->all()),
-                \App\Core\ListFilter\Columns::is('plan', __('platform.col_plan'), 'platform_plan_id',
-                    \App\Core\Platform\Models\PlatformPlan::query()->orderBy('sort')->get()->mapWithKeys(fn ($p) => [(string) $p->id => $p->name()])->all()),
-                \App\Core\ListFilter\Columns::is('type', __('platform.col_type'), 'business_type',
-                    collect(\App\Core\Platform\BusinessKinds::keys())->mapWithKeys(fn ($t) => [$t => __('platform.types.'.$t)])->all()),
+                Columns::is('plan', __('platform.col_plan'), 'platform_plan_id',
+                    PlatformPlan::query()->orderBy('sort')->get()->mapWithKeys(fn ($p) => [(string) $p->id => $p->name()])->all()),
+                Columns::is('type', __('platform.col_type'), 'business_type',
+                    collect(BusinessKinds::keys())->mapWithKeys(fn ($t) => [$t => __('platform.types.'.$t)])->all()),
             ],
             ['name_az' => ['name_en', 'asc'], 'name_za' => ['name_en', 'desc'], 'newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']],
         );
@@ -61,7 +76,7 @@ final class PlatformCompanyController extends PlatformController
     }
 
     /** ⭐ তালিকার খোঁজা ও ছাঁকনি — নাম/কোড/ইমেইল/ফোন, অবস্থা, প্ল্যান, ধরন (১৫ ডিসেম্বর ২০২৬) */
-    private function filtered(Request $request): \Illuminate\Database\Eloquent\Builder
+    private function filtered(Request $request): Builder
     {
         $q = Company::query()->with('platformPlan')->orderByRaw("platform_status = 'vendor' desc")->orderBy('name_en')->orderBy('id');
         if ($term = trim((string) $request->query('q', ''))) {
@@ -82,7 +97,7 @@ final class PlatformCompanyController extends PlatformController
     }
 
     /** ⭐ তালিকা Excel-এ (CSV, বাংলা ঠিক রাখতে BOM) — ছাঁকনি মেনে */
-    public function export(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function export(Request $request): StreamedResponse
     {
         $this->authorizePlatform('view');
         $rows = $this->filtered($request)->get();
@@ -94,7 +109,7 @@ final class PlatformCompanyController extends PlatformController
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, [__('platform.col_code'), __('platform.col_name'), __('platform.col_status'), __('platform.col_plan'), __('platform.col_type'), __('platform.col_people'), __('platform.edit.phone'), __('platform.edit.email'), __('platform.edit.bin'), __('platform.edit.district'), __('platform.trial_until')]);
             foreach ($rows as $c) {
-                fputcsv($out, [$c->code, $c->name(), __('platform.status.'.$c->platform_status), $c->platformPlan?->name(), $c->business_type ? __('platform.types.'.$c->business_type) : '', (int) ($people[$c->id] ?? 0), $c->phone, $c->email, $c->bin, $c->district, $c->trial_ends_at]);
+                fputcsv($out, SpreadsheetCell::row([$c->code, $c->name(), __('platform.status.'.$c->platform_status), $c->platformPlan?->name(), $c->business_type ? __('platform.types.'.$c->business_type) : '', (int) ($people[$c->id] ?? 0), $c->phone, $c->email, $c->bin, $c->district, $c->trial_ends_at]));
             }
             fclose($out);
         }, 'companies-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
@@ -104,7 +119,7 @@ final class PlatformCompanyController extends PlatformController
     {
         $this->authorizePlatform('open');
 
-        return $this->page('create', ['plans' => PlatformPlan::query()->where('is_active', true)->orderBy('sort')->get(), 'types' => \App\Core\Platform\BusinessKinds::offered()]);
+        return $this->page('create', ['plans' => PlatformPlan::query()->where('is_active', true)->orderBy('sort')->get(), 'types' => BusinessKinds::offered()]);
     }
 
     public function store(Request $request, PlatformDesk $desk): RedirectResponse
@@ -114,10 +129,10 @@ final class PlatformCompanyController extends PlatformController
 
         $data = $request->validate([
             'business_name' => ['required', 'string', 'max:160', 'regex:/[A-Za-z]/'],
-            'business_type' => ['required', Rule::in(\App\Core\Platform\BusinessKinds::keys())],
+            'business_type' => ['required', Rule::in(BusinessKinds::keys())],
             // ⭐ more kinds besides the main one (owner, 20 Dec 2026)
             'business_kinds' => ['nullable', 'array'],
-            'business_kinds.*' => ['string', Rule::in(\App\Core\Platform\BusinessKinds::keys())],
+            'business_kinds.*' => ['string', Rule::in(BusinessKinds::keys())],
             'plan_id' => ['required', 'integer', Rule::exists('platform_plans', 'id')->where('is_active', true)],
             'start' => ['required', Rule::in(['trial', 'active'])],
             'admin_name' => ['required', 'string', 'max:120'],
@@ -136,7 +151,7 @@ final class PlatformCompanyController extends PlatformController
         ]);
         $coupon = null;
         if (filled($extra['coupon'] ?? null)) {
-            $coupon = \App\Core\Platform\Models\PlatformCoupon::query()->where('code', mb_strtoupper(trim((string) $extra['coupon'])))->first();
+            $coupon = PlatformCoupon::query()->where('code', mb_strtoupper(trim((string) $extra['coupon'])))->first();
             if (! $coupon || ! $coupon->usable()) {
                 return back()->withInput()->withErrors(['coupon' => __('platform.coupon.bad')]);
             }
@@ -146,7 +161,7 @@ final class PlatformCompanyController extends PlatformController
 
         // ⭐ প্ল্যানের সুবিধা — প্ল্যানে না থাকা মডিউল বন্ধ (ব্যবসার ধরনের সাজের পরে)
         $openedPlan = PlatformPlan::query()->find((int) $data['plan_id']);
-        app(\App\Modules\SystemAdmin\Support\PlatformModules::class)->applyPlan($opened['company'], $openedPlan?->modules, $request->user(), (string) $openedPlan?->code);
+        app(PlatformModules::class)->applyPlan($opened['company'], $openedPlan?->modules, $request->user(), (string) $openedPlan?->code);
 
         $fill = array_filter([
             'name_bn' => $extra['name_bn'] ?? null, 'legal_name' => $extra['legal_name'] ?? null, 'bin' => $extra['bin'] ?? null, 'tin' => $extra['tin'] ?? null,
@@ -158,7 +173,7 @@ final class PlatformCompanyController extends PlatformController
             $opened['company']->forceFill($fill)->save();
         }
         if ($coupon) {
-            \App\Core\Platform\Models\PlatformDiscount::query()->create([
+            PlatformDiscount::query()->create([
                 'company_id' => $opened['company']->id, 'kind' => $coupon->kind, 'value' => $coupon->value,
                 'starts_on' => today(), 'ends_on' => today()->addMonthsNoOverflow($coupon->months)->subDay(),
                 'reason' => __('platform.coupon.reason', ['code' => $coupon->code]), 'created_by' => $request->user()->id,
@@ -180,29 +195,29 @@ final class PlatformCompanyController extends PlatformController
             'branches' => Branch::query()->withoutGlobalScopes()->where('company_id', $company->id)->count(),
             'events' => PlatformEvent::query()->with('user')->where('company_id', $company->id)->latest('created_at')->limit(50)->get(),
             // ⭐ ছাড়, বিল, পরের বিল কেমন হবে (১৫ ডিসেম্বর ২০২৬)
-            'discounts' => \App\Core\Platform\Models\PlatformDiscount::query()->with('creator')->where('company_id', $company->id)->latest('id')->get(),
-            'bills' => \App\Core\Platform\Models\PlatformInvoice::query()->where('company_id', $company->id)->latest('period')->limit(24)->get(),
-            'preview' => app(\App\Core\Platform\Billing\PlatformBilling::class)->preview($company, today()),
+            'discounts' => PlatformDiscount::query()->with('creator')->where('company_id', $company->id)->latest('id')->get(),
+            'bills' => PlatformInvoice::query()->where('company_id', $company->id)->latest('period')->limit(24)->get(),
+            'preview' => app(PlatformBilling::class)->preview($company, today()),
             // ⭐ সুপার অ্যাডমিন সামলানো + রোলের সারাংশ (১৫ ডিসেম্বর ২০২৬) — নাম আর সংখ্যা, ব্যবসার তথ্য নয়
-            'owners' => app(\App\Core\Services\Ownership::class)->activeOwnersIn($company->id),
-            'members' => \App\Models\User::query()->where('is_active', true)->whereHas('companies', fn ($q) => $q->whereKey($company->id))->orderBy('name')->get(['id', 'name', 'email']),
+            'owners' => app(Ownership::class)->activeOwnersIn($company->id),
+            'members' => User::query()->where('is_active', true)->whereHas('companies', fn ($q) => $q->whereKey($company->id))->orderBy('name')->get(['id', 'name', 'email']),
             'roleCounts' => DB::table('model_has_roles as mhr')->join('roles as r', 'r.id', '=', 'mhr.role_id')
-                ->where('mhr.company_id', $company->id)->where('mhr.model_type', \App\Models\User::class)
+                ->where('mhr.company_id', $company->id)->where('mhr.model_type', User::class)
                 ->selectRaw('r.name, count(*) as n')->groupBy('r.name')->orderByDesc('n')->pluck('n', 'r.name'),
             // ⭐ সাপোর্টের দেখার সম্মতি আর ছবির মাপ (১৬ ডিসেম্বর ২০২৬)
-            'grants' => \App\Core\Platform\Models\PlatformViewGrant::query()->with(['asker', 'decider'])->where('company_id', $company->id)->latest('id')->limit(5)->get(),
-            'imageLimits' => \App\Http\Controllers\Platform\PlatformCompanySettingsController::valuesFor($company->id),
+            'grants' => PlatformViewGrant::query()->with(['asker', 'decider'])->where('company_id', $company->id)->latest('id')->limit(5)->get(),
+            'imageLimits' => PlatformCompanySettingsController::valuesFor($company->id),
             // ⭐ ব্যবসার ধরন আর চালু মডিউল (২০ ডিসেম্বর ২০২৬) — বদল আলাদা পাতায়, আগে দেখে ([[PlatformBusinessKindController]])
-            'modulesOn' => collect(app(\App\Modules\SystemAdmin\Support\PlatformModules::class)->tree($company))
+            'modulesOn' => collect(app(PlatformModules::class)->tree($company))
                 ->filter(fn (array $m) => (bool) $m['on'])->pluck('label')->values()->all(),
             // ⭐ সীমার ব্যবহার — মানুষ, শাখা, কোম্পানি; ৮০%-এ হলুদ (CO, মালিকের OK ২০ ডিসেম্বর ২০২৬; [[PlatformLimits]])
-            'usage' => collect(\App\Core\Platform\PlatformLimits::KINDS)
-                ->mapWithKeys(fn (string $kind) => [$kind => app(\App\Core\Platform\PlatformLimits::class)->of($company, $kind)])->all(),
-            'limitMode' => app(\App\Core\Platform\PlatformLimits::class)->mode($company),
+            'usage' => collect(PlatformLimits::KINDS)
+                ->mapWithKeys(fn (string $kind) => [$kind => app(PlatformLimits::class)->of($company, $kind)])->all(),
+            'limitMode' => app(PlatformLimits::class)->mode($company),
             // ⭐ প্ল্যান বদলের ইতিহাস — কে, কবে, কোন প্ল্যান থেকে কোনটায় ([[PlatformCompanyEditController]] লেখে)
             'planHistory' => PlatformEvent::query()->with('user')->where('company_id', $company->id)->where('action', 'plan')
                 ->where('field', 'platform_plan_id')->latest('created_at')->limit(30)->get(),
-            'planNames' => \App\Core\Platform\Models\PlatformPlan::query()->get()->mapWithKeys(fn ($p) => [(string) $p->id => $p->name()])->all(),
+            'planNames' => PlatformPlan::query()->get()->mapWithKeys(fn ($p) => [(string) $p->id => $p->name()])->all(),
         ]);
     }
 
@@ -219,8 +234,8 @@ final class PlatformCompanyController extends PlatformController
         if ($data['to'] === 'closed' && $company->legal_hold_at !== null) {
             return back()->withErrors(['to' => __('platform.hold.blocks_close')]);
         }
-        if ($data['to'] === 'closed' && \App\Core\Platform\TwoPerson::on()) {
-            \App\Core\Platform\TwoPerson::ask('close', $company, [], $data['reason'], $request->user());
+        if ($data['to'] === 'closed' && TwoPerson::on()) {
+            TwoPerson::ask('close', $company, [], $data['reason'], $request->user());
 
             return back()->with('saved', __('platform.two.waiting'));
         }

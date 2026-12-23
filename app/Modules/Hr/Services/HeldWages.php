@@ -8,6 +8,7 @@ use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
+use App\Core\Support\SpreadsheetCell;
 use App\Models\Approval;
 use App\Models\ApprovalDecision;
 use App\Models\Company;
@@ -481,7 +482,7 @@ final class HeldWages
         $csv = '';
 
         foreach ($rows as $row) {
-            $csv .= implode(',', array_map(fn (string $v) => '"'.str_replace('"', '""', ltrim($v, "=+-@\t\r")).'"', $row))."\r\n";
+            $csv .= implode(',', array_map(fn (string $v) => '"'.str_replace('"', '""', SpreadsheetCell::text($v)).'"', $row))."\r\n";
         }
 
         return [

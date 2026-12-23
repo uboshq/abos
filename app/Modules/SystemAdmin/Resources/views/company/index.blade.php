@@ -15,6 +15,8 @@
     /* কলাম ধরে — টেবিল আর টুলবারের Columns মেনু দুইজনেই এই একটা
        তালিকা পড়ে। আগে এটা টেবিলের ভেতরেই লেখা ছিল; তখন Columns মেনুকে
        দেওয়ার মতো কিছু ছিল না। */
+    // ⓘ সুইচ কেবল গোটা ব্যবস্থার মালিকের — একবার জিজ্ঞেস, সারি-প্রতি নয়
+    $canToggle = app(\App\Core\Security\WholeDatabaseAccess::class)->allows(auth()->user());
     $columns = [
         ['key' => 'code', 'label' => __('master_data::field.code'), 'width' => '8rem',
          'render' => fn ($c) => new \Illuminate\Support\HtmlString(
@@ -29,7 +31,7 @@
         ['key' => 'phone', 'label' => __('core.print.phone'), 'width' => '11rem',
          'render' => fn ($c) => $c->phone ?: '—'],
         ['key' => 'state', 'label' => __('inventory::field.state'), 'width' => '9rem',
-         'render' => fn ($c) => view('system_admin::company.partials.state', ['company' => $c])],
+         'render' => fn ($c) => view('system_admin::company.partials.state', ['company' => $c, 'canToggle' => $canToggle])],
         ['key' => 'actions', 'label' => __('core.table.action_menu'), 'width' => '8rem',
          'render' => fn ($c) => view('system_admin::company.partials.actions', ['company' => $c])],
     ];

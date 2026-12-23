@@ -8,8 +8,10 @@ use App\Core\Concerns\AuthorizesResource;
 use App\Core\Concerns\FiltersByDate;
 use App\Core\Concerns\SortsLists;
 use App\Core\Engines\Approval\ApprovalEngine;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PerPage;
 use App\Core\Support\ProcessBand;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Services\VoucherApproval;
@@ -23,6 +25,8 @@ use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Services\ChallanBills;
 use App\Modules\Sales\Services\DirectSaleService;
 use App\Modules\Sales\Services\SalesInvoiceService;
+use App\Modules\Sales\Support\InvoiceListFilters;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -59,7 +63,7 @@ class SalesInvoiceController extends Controller implements HasMiddleware
          * ⭐ ছাঁকনি — কেন্দ্রীয় ইঞ্জিন ([[InvoiceListFilters]], ১৫ নভেম্বর ২০২৬): অবস্থা, আদায়ের অবস্থা, তারিখ, ডিপো, এলাকা, টাকা।
          * ⓘ তালিকার নিজের কোয়েরি (`listed`) ছাঁকনি ছাড়া — প্যানেলের সংখ্যা আর কার্ড সেটা থেকেই গোনা হয়।
          */
-        $filters = app(\App\Modules\Sales\Support\InvoiceListFilters::class)->set($request);
+        $filters = app(InvoiceListFilters::class)->set($request);
         $base = fn () => self::listed($request);
         $query = $base();
 
@@ -70,7 +74,7 @@ class SalesInvoiceController extends Controller implements HasMiddleware
         $bandBase = $base();
         $filters->applyExcept($bandBase, $request, 'stage');
         $filters->apply($query, $request);
-        $stage = \App\Modules\Sales\Support\InvoiceListFilters::singleStage($request);
+        $stage = InvoiceListFilters::singleStage($request);
 
         $sort = $this->applySort($query, $request, [
             'recent' => fn ($q) => $q->orderByDesc('trx_date')->orderByDesc('id'),
@@ -133,7 +137,7 @@ class SalesInvoiceController extends Controller implements HasMiddleware
         // ⓘ চালান আছে কি না — সারির মেনুর "মাল কীভাবে যাবে" কেবল তখন (ডেমো হাঁটা, ২৩ ডিসেম্বর ২০২৬: চালান ছাড়া বিলে ৪০৪)।
         //   ⛔ listed()-এ নয়, কেবল এই পাতার সারিতে — ফিল্টারের GROUP BY গোনায় উপ-প্রশ্নটা ঢুকলে only_full_group_by-তে 500 (dw2)।
         $invoices = $query->withExists(['lines as has_challan' => fn ($q) => $q->whereNotNull('delivery_challan_line_id')])
-            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+            ->paginate(PerPage::of())->withQueryString();
 
         // ⭐ the row menus' "due" in seven queries for the page, not seven per row ([[SalesInvoice::primeDue()]]; speed work 23 Nov 2026)
         SalesInvoice::primeDue($invoices->getCollection());
@@ -149,7 +153,7 @@ class SalesInvoiceController extends Controller implements HasMiddleware
             ],
             'q' => $request->query('q'),
             // ⭐ ছাঁকনি প্যানেল আর কার্ড — ইঞ্জিন থেকে
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
+            'filters' => Panel::of($filters, $base, $request),
             'sort' => $sort,
             'sortOptions' => $this->sortLabels(),
             'showCancelled' => $request->boolean('cancelled'),
@@ -177,9 +181,9 @@ class SalesInvoiceController extends Controller implements HasMiddleware
      * ⭐ তালিকার কোয়েরি — ওয়েবের তালিকা আর ফোনের তালিকা ([[SalesPaperApiController]]) একই দরজা দিয়ে ঢোকে (১৩ অক্টোবর ২০২৬)।
      * ⓘ দেয়াল মডেলের নিজের স্কোপে (কোম্পানি, দেখার শাখা, বিক্রয়কর্মীর ডিলার)।
      *
-     * @return \Illuminate\Database\Eloquent\Builder<SalesInvoice>
+     * @return Builder<SalesInvoice>
      */
-    public static function listed(Request $request): \Illuminate\Database\Eloquent\Builder
+    public static function listed(Request $request): Builder
     {
         return SalesInvoice::query()
             ->search($request->query('q'))

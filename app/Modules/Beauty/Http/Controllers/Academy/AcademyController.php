@@ -4,12 +4,19 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Http\Controllers\Academy;
 
+use App\Core\Concerns\GrandTotals;
 use App\Core\Engines\Enrolment\EnrolmentEngine;
 use App\Core\Engines\Enrolment\EnrolmentRefused;
+use App\Core\ListFilter\Panel;
+use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\Money;
 use App\Core\Support\PerPage;
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
+use App\Models\Company;
+use App\Modules\Accounts\Models\CashTill;
 use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Beauty\Models\Academy\Batch;
 use App\Modules\Beauty\Models\Academy\Course;
@@ -17,15 +24,17 @@ use App\Modules\Beauty\Models\Academy\Enrolment;
 use App\Modules\Beauty\Models\Academy\Student;
 use App\Modules\Beauty\Models\BranchProfile;
 use App\Modules\Beauty\Models\Professional;
+use App\Modules\Beauty\Support\BeautyListFilters;
+use App\Modules\Beauty\Support\BeautyLists;
 use App\Modules\Beauty\Support\BranchWall;
-use App\Modules\Accounts\Models\CashTill;
-use App\Core\Services\DataScope;
+use App\Modules\MasterData\Models\Tax;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Collection;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -38,7 +47,7 @@ use Illuminate\View\View;
  */
 final class AcademyController extends Controller implements HasMiddleware
 {
-    use \App\Core\Concerns\GrandTotals;
+    use GrandTotals;
 
     private const MONEY = ['nullable', 'regex:/^\d{1,14}(\.\d{1,4})?$/'];
 
@@ -55,38 +64,38 @@ final class AcademyController extends Controller implements HasMiddleware
     {
         $state = (string) $request->query('state', '');
         $reach = app(DataScope::class)->viewBranchIds($request->user());
-        $branches = \App\Models\Branch::query()->when($reach !== null, fn ($q) => $q->whereIn('id', $reach ?: [0]))->orderBy('name_en')->get()
+        $branches = Branch::query()->when($reach !== null, fn ($q) => $q->whereIn('id', $reach ?: [0]))->orderBy('name_en')->get()
             ->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all();
-        $set = \App\Modules\Beauty\Support\BeautyListFilters::batches($branches);
+        $set = BeautyListFilters::batches($branches);
         // ⓘ শাখার দেয়াল base-এ — তালিকা আর প্রতিটা বিকল্পের সংখ্যা একই দেয়ালে
         $base = fn () => Batch::query()->when($reach !== null, fn ($q) => $q->whereIn('branch_id', $reach ?: [0]));
         $rows = $base()->with('course')->withCount(['enrolments as students' => fn ($q) => $q->where('state', '!=', 'dropped')]);
         $set->apply($rows, $request);
-        $sort = \App\Modules\Beauty\Support\BeautyLists::sort($rows, $request, [
+        $sort = BeautyLists::sort($rows, $request, [
             'recent' => fn ($q) => $q->orderByDesc('starts_on')->orderByDesc('id'),
             'oldest' => fn ($q) => $q->orderBy('starts_on')->orderBy('id'),
             'name' => fn ($q) => $q->orderBy('name'),
         ]);
 
         return view('beauty::academy.index', ['menu' => $this->menu->forUser($request->user()), 'state' => $state, 'sort' => $sort,
-            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
+            'filters' => Panel::of($set, $base, $request),
             'rows' => $rows->paginate(PerPage::of())->withQueryString(), 'courses' => Course::query()->where('active', true)->orderBy('name')->pluck('name', 'id')->all(),
-            'branches' => \App\Models\Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all(),
+            'branches' => Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all(),
             'trainers' => Professional::query()->where('active', true)->orderBy('display_name')->pluck('display_name', 'id')->all()]);
     }
 
     public function courses(Request $request): View
     {
-        $set = \App\Modules\Beauty\Support\BeautyListFilters::courses();
+        $set = BeautyListFilters::courses();
         $q = trim((string) $request->query('q', ''));
         $base = fn () => Course::query()->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('name', 'like', '%'.$q.'%')->orWhere('code', 'like', '%'.$q.'%')));
         $rows = $base();
         $set->apply($rows, $request);
-        $sort = \App\Modules\Beauty\Support\BeautyLists::sort($rows, $request, ['name' => fn ($w) => $w->orderBy('name'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
+        $sort = BeautyLists::sort($rows, $request, ['name' => fn ($w) => $w->orderBy('name'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
 
         return view('beauty::academy.courses', ['menu' => $this->menu->forUser($request->user()), 'sort' => $sort,
-            'courses' => $rows->paginate(PerPage::of())->withQueryString(), 'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
-            'taxes' => \App\Modules\MasterData\Models\Tax::query()->orderBy('name_en')->get()->mapWithKeys(fn ($t) => [$t->id => $t->name_en.' · '.$t->rate.'%'])->all()]);
+            'courses' => $rows->paginate(PerPage::of())->withQueryString(), 'filters' => Panel::of($set, $base, $request),
+            'taxes' => Tax::query()->orderBy('name_en')->get()->mapWithKeys(fn ($t) => [$t->id => $t->name_en.' · '.$t->rate.'%'])->all()]);
     }
 
     public function storeCourse(Request $request): RedirectResponse
@@ -97,7 +106,7 @@ final class AcademyController extends Controller implements HasMiddleware
             'fee' => ['required', 'regex:/^\d{1,14}(\.\d{1,4})?$/'], 'installments' => ['required', 'integer', 'min:1', 'max:24'],
             'min_attendance' => ['required', 'numeric', 'min:0', 'max:100'],
             // ⓘ কোর্সের ভ্যাট সেবার মতো (CO ১৯ ডিসেম্বর) — না বাছলে ভ্যাট নেই
-            'vat_rate_id' => ['nullable', 'integer', Rule::exists('taxes', 'id')->where('company_id', CompanyContext::id())],
+            'vat_rate_id' => ['nullable', 'integer', Rule::exists('mdm_taxes', 'id')->where('company_id', CompanyContext::id())],
         ]);
         Course::query()->create($data + ['active' => true]);
 
@@ -123,7 +132,7 @@ final class AcademyController extends Controller implements HasMiddleware
     {
         BranchWall::guard($request->user(), $batch->branch_id);
         $batch->load('course');
-        $set = \App\Modules\Beauty\Support\BeautyListFilters::students();
+        $set = BeautyListFilters::students();
         $base = fn () => Enrolment::query()->where('batch_id', $batch->id);
         $rows = $base()->with('student')
             ->withSum('payments as paid', 'amount')
@@ -136,7 +145,7 @@ final class AcademyController extends Controller implements HasMiddleware
         $all = Enrolment::query()->with('student')->where('batch_id', $batch->id)->orderBy('id')->get(['id', 'student_id', 'state']);
 
         return view('beauty::academy.batch', ['menu' => $this->menu->forUser($request->user()), 'batch' => $batch, 'all' => $all,
-            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
+            'filters' => Panel::of($set, $base, $request),
             'rows' => $rows->paginate(PerPage::of())->withQueryString(), 'totals' => $totals, 'accounts' => $this->accounts($batch), 'today' => $this->today($batch)->toDateString()]);
     }
 
@@ -218,7 +227,7 @@ final class AcademyController extends Controller implements HasMiddleware
         BranchWall::guard($request->user(), $batch->branch_id);
         $total = $this->engine(fn () => $this->engine->close((int) $batch->id));
 
-        return redirect()->route('beauty.academy.batch', ['batch' => $batch->public_id])->with('saved', __('beauty::academy.m.closed', ['amount' => \App\Core\Support\Money::format($total)]));
+        return redirect()->route('beauty.academy.batch', ['batch' => $batch->public_id])->with('saved', __('beauty::academy.m.closed', ['amount' => Money::format($total)]));
     }
 
     public function certificate(Request $request, Batch $batch, Enrolment $enrolment): View
@@ -228,7 +237,7 @@ final class AcademyController extends Controller implements HasMiddleware
         $batch->load('course');
 
         return view('beauty::academy.certificate', ['batch' => $batch, 'enrolment' => $enrolment->load('student'),
-            'company' => \App\Models\Company::query()->find(CompanyContext::id())]);
+            'company' => Company::query()->find(CompanyContext::id())]);
     }
 
     private function back(Batch $batch, string $message): RedirectResponse
@@ -249,7 +258,7 @@ final class AcademyController extends Controller implements HasMiddleware
      *
      * @return array{net: string, paid: string, due: string}
      */
-    private function studentTotals(\Illuminate\Database\Eloquent\Builder $rows): array
+    private function studentTotals(Builder $rows): array
     {
         $net = '0';
         $paid = '0';

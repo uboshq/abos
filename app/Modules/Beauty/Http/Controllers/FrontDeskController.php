@@ -7,19 +7,28 @@ namespace App\Modules\Beauty\Http\Controllers;
 use App\Core\Engines\Booking\BookingFlow;
 use App\Core\Engines\Queue\QueueEngine;
 use App\Core\Services\MenuBuilder;
+use App\Core\Services\SmsOutboxService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\OneBranchPage;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
+use App\Models\SmsOutbox;
+use App\Modules\Beauty\Customers\GuestFlags;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\AppointmentLine;
+use App\Modules\Beauty\Models\BackbarUse;
+use App\Modules\Beauty\Models\BranchProfile;
 use App\Modules\Beauty\Models\Professional;
 use App\Modules\Beauty\Models\QueueTicket;
 use App\Modules\Beauty\Models\Service;
+use App\Modules\Beauty\Services\BeautyCheckout;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -50,11 +59,11 @@ final class FrontDeskController extends Controller
             'menu' => $this->menu->forUser($request->user()),
             ...$this->day($this->branch(), $this->dayOf($request)),
             // ⚠️ ব্যাকবারের মাল কম ছিল — সেবা থামেনি, মজুদ থেকে বেরোয়নি; গুদামে খোঁজ নিতে (abos-64)
-            'shortages' => \App\Modules\Beauty\Models\BackbarUse::query()->where('branch_id', $this->branch())
-                ->where('state', \App\Modules\Beauty\Models\BackbarUse::SHORT)->where('created_at', '>=', now()->subDays(7))
+            'shortages' => BackbarUse::query()->where('branch_id', $this->branch())
+                ->where('state', BackbarUse::SHORT)->where('created_at', '>=', now()->subDays(7))
                 ->orderByDesc('id')->limit(20)->get(),
             // ⚠️ নিশ্চিত বিলে আটকে থাকা প্যাকেজ কাটা বা টিপের ভাউচার — কারণসহ, "আবার চালাও" (abos-64)
-            'stuck' => app(\App\Modules\Beauty\Services\BeautyCheckout::class)->stuck($this->branch()),
+            'stuck' => app(BeautyCheckout::class)->stuck($this->branch()),
         ]);
     }
 
@@ -86,7 +95,7 @@ final class FrontDeskController extends Controller
      * ⭐ কর্মী দেরিতে (পরিকল্পনা §13 সারি ১৬) — এই বুকিংয়ের কর্মীদের আজকের পরের পাকা বুকিংয়ের গ্রাহককে SMS: "প্রায় N মিনিট দেরি"।
      * ⓘ সেবার খবর, বিজ্ঞাপন নয়; একই বুকিংয়ে ৩০ মিনিটে একবারের বেশি নয় (দুবার চাপলেও একটা SMS)।
      */
-    public function late(Request $request, Appointment $appointment, \App\Core\Services\SmsOutboxService $sms): RedirectResponse
+    public function late(Request $request, Appointment $appointment, SmsOutboxService $sms): RedirectResponse
     {
         $data = $request->validate(['minutes' => ['required', 'integer', Rule::in(self::LATE_MINUTES)]]);
         abort_unless((int) $appointment->branch_id === $this->branch(), 404);
@@ -106,9 +115,9 @@ final class FrontDeskController extends Controller
             if ($next === null) {
                 continue;
             }
-            $already = \App\Models\SmsOutbox::query()->where('source', 'booking_late')->where('source_id', $next->id)
+            $already = SmsOutbox::query()->where('source', 'booking_late')->where('source_id', $next->id)
                 ->where('created_at', '>=', now()->subMinutes(30))->exists();
-            $phone = (string) \Illuminate\Support\Facades\DB::table('customers')->where('company_id', CompanyContext::id())->where('id', $next->customer_id)->value('phone');
+            $phone = (string) DB::table('customers')->where('company_id', CompanyContext::id())->where('id', $next->customer_id)->value('phone');
             if ($already || $phone === '') {
                 continue;
             }
@@ -123,7 +132,7 @@ final class FrontDeskController extends Controller
 
     private static function tz(int $branchId): string
     {
-        return (string) (\App\Modules\Beauty\Models\BranchProfile::query()->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka');
+        return (string) (BranchProfile::query()->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka');
     }
 
     /**
@@ -143,7 +152,7 @@ final class FrontDeskController extends Controller
         // the guests through each booking (company wall, no branch wall - a guest of another branch keeps her name here)
         $customers = $bookings->load('customer')->pluck('customer')->filter()->keyBy('id');
         // ⭐ জন্মদিন, প্রথমবার, VIP — এক খোঁজে সবার (পরিকল্পনা ৪৪; [[GuestFlags]])
-        $flags = app(\App\Modules\Beauty\Customers\GuestFlags::class)->for($customers->keys()->all(), \Carbon\CarbonImmutable::parse($local->toDateString()));
+        $flags = app(GuestFlags::class)->for($customers->keys()->all(), CarbonImmutable::parse($local->toDateString()));
 
         return [
             'day' => $day,
@@ -176,7 +185,7 @@ final class FrontDeskController extends Controller
         $branch = ViewedBranch::one() ?? CompanyContext::branchId();
         // ⓘ "সব শাখা"-তে কারণসহ পাতা, শুধু ৪০৪ নয় ([[\App\Core\Support\OneBranchPage]]; ডেমো হাঁটা, ২৩ ডিসেম্বর ২০২৬)
         if ($branch === null) {
-            \App\Core\Support\OneBranchPage::branch();
+            OneBranchPage::branch();
         }
 
         return (int) $branch;
