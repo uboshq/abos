@@ -216,5 +216,17 @@ final class PartyKinds
     public static function forget(): void
     {
         self::$active = [];
+
+        /*
+         * ⛔ "দোকান কি না"-র উত্তরও — সেটা এখন অনুরোধের ঝুলিতে ([[isManagio()]], ffbcefae6), অ্যাপের পাত্রে নয়। আগে কেবল চালু ধরনের
+         *   তালিকা মুছত, তাই ব্যবসার ধরন বদলের পরে একই অনুরোধে পুরনো উত্তরটাই থাকত (ডিপো থেকে দোকান হলেও চ্যানেলের ধরন দেখাত;
+         *   ManagioHasNoDealersOrDistributorsTest ধরেছে; Tab 3, ২৪ ডিসেম্বর ২০২৬)।
+         */
+        $bag = request()->attributes;
+        foreach (array_keys($bag->all()) as $key) {
+            if (str_starts_with((string) $key, 'party-kinds.shop.')) {
+                $bag->remove((string) $key);
+            }
+        }
     }
 }

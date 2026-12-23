@@ -67,10 +67,19 @@ class LeaveApplication extends Model
         ];
     }
 
-    /** @return BelongsTo<Employee, $this> */
+    /**
+     * ⛔ কর্মী শাখার দেয়ালের বাইরে পড়া — ছুটির সারিটাই দরজা (Tab 3, ২৪ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ ছুটির আবেদন আগে নিজের নাগালের নিয়ম পেরিয়ে আসে ([[LeaveSigner]]: নিজের দল, নাগালের বাইরে হলেও — সারিতে বোতামের বদলে
+     *   "HR-এর কাছে গেছে")। ⛔ কর্মীর দেয়াল (00622259b) বসার পরে ঢাকার ব্যবস্থাপকের তালিকায় নেত্রকোনার কর্মীর সারি আসত, কিন্তু
+     *   নামের ঘরে "—": সম্পর্কটা দেয়ালে আটকাত, আর নাম ধরে খোঁজাও (`whereHas('employee')`) তাঁকে হারাত।
+     *   (LeaveSignaturesKeepTheirDutiesApartTest ধরেছে)। ⭐ যিনি সারিটা দেখতে পান, তিনি সারির মানুষটার নামও দেখেন — তার বেশি কিছু নয়।
+     *
+     * @return BelongsTo<Employee, $this>
+     */
     public function employee(): BelongsTo
     {
-        return $this->belongsTo(Employee::class);
+        return $this->belongsTo(Employee::class)->withoutGlobalScope('user-branch');
     }
 
     /** @return BelongsTo<LeaveType, $this> */
