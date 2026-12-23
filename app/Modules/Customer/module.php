@@ -9,12 +9,24 @@ declare(strict_types=1);
  * বাকি দশটা মডিউলের নমুনা — এখানে যা লেখা আছে, বাকিগুলোতেও ঠিক তাই থাকবে।
  */
 
+use App\Core\Contracts\PartyCreditLimit;
+use App\Core\Events\ApprovalDecided;
+use App\Modules\Accounts\Events\ChequeBounced;
 use App\Modules\Customer\Dashboard\CustomerDashboard;
 use App\Modules\Customer\Dashboard\CustomerWidgets;
 use App\Modules\Customer\Imports\CustomerImporter;
+use App\Modules\Customer\Imports\CustomerLimitImporter;
+use App\Modules\Customer\Imports\CustomerOpeningDueImporter;
+use App\Modules\Customer\Listeners\ApplyTheLimitOnTheLastSignature;
+use App\Modules\Customer\Listeners\ApplyTheSignedCreditRequest;
+use App\Modules\Customer\Listeners\BlockTheCustomerOnABouncedCheque;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Panels\CustomerCardFacts;
+use App\Modules\Customer\Reports\Filters\CustomerFilter;
+use App\Modules\Customer\Reports\LedgerCheckReports;
 use App\Modules\Customer\Reports\PartyReports;
+use App\Modules\Customer\Services\CustomerCreditDefaults;
+use App\Modules\Customer\Services\CustomerCreditLimit;
 use App\Modules\Customer\Support\DealerScreens;
 use App\Modules\MasterData\Support\PartyKinds;
 
@@ -330,7 +342,7 @@ return [
      * ⓘ হিসাব গ্রাহককে চেনে না; কোর চুক্তি দেয়, বাস্তবায়ন এখান থেকে — অঙ্ক গ্রাহকের নিজের হিসাবেই।
      */
     'bindings' => [
-        \App\Core\Contracts\PartyCreditLimit::class => \App\Modules\Customer\Services\CustomerCreditLimit::class,
+        PartyCreditLimit::class => CustomerCreditLimit::class,
     ],
 
     /*
@@ -356,9 +368,9 @@ return [
     'imports' => [
         'customer' => CustomerImporter::class,
         // ⭐ বাকির সীমা — একসাথে অনেকের, সই মেনে (২ অক্টোবর ২০২৬; [[CustomerLimitImporter]])
-        'customer_limit' => \App\Modules\Customer\Imports\CustomerLimitImporter::class,
+        'customer_limit' => CustomerLimitImporter::class,
         // ⭐ খাতায় থাকা গ্রাহকের পুরনো বাকি (MRG, ২১ ডিসেম্বর ২০২৬; [[PartyOpeningDueImporter]])
-        'customer_opening_due' => \App\Modules\Customer\Imports\CustomerOpeningDueImporter::class,
+        'customer_opening_due' => CustomerOpeningDueImporter::class,
     ],
 
     // Report engine এগুলো boot-এ নিবন্ধন করে, তাই রিপোর্ট যোগ করতে
@@ -368,12 +380,12 @@ return [
      * ⓘ পর্দা বাছাই-ঘর আঁকে, আর ইঞ্জিন ঠিকানার মান এই তালিকা দিয়ে মেলায় — বাইরের নম্বর এলে রিপোর্টই ফেরে।
      */
     'report_filters' => [
-        'customer_id' => \App\Modules\Customer\Reports\Filters\CustomerFilter::class,
+        'customer_id' => CustomerFilter::class,
     ],
 
     'reports' => [
         PartyReports::class,
-        \App\Modules\Customer\Reports\LedgerCheckReports::class,
+        LedgerCheckReports::class,
     ],
 
     /*
@@ -554,13 +566,13 @@ return [
      * ⭐ সীমা বাড়ানোর শেষ সই পড়লে নতুন সীমা নিজে বসে — ২ অক্টোবর ২০২৬ ([[ApplyTheLimitOnTheLastSignature]])।
      */
     'listeners' => [
-        \App\Core\Events\ApprovalDecided::class => [
-            \App\Modules\Customer\Listeners\ApplyTheLimitOnTheLastSignature::class,
+        ApprovalDecided::class => [
+            ApplyTheLimitOnTheLastSignature::class,
             // ⭐ সীমা বাড়ানোর অনুরোধ — মালিকের সই পড়লে বসে, "না" হলে থাকে (বাকি নিয়ন্ত্রণ ধাপ ২.৫)
-            \App\Modules\Customer\Listeners\ApplyTheSignedCreditRequest::class,
+            ApplyTheSignedCreditRequest::class,
         ],
         // ⭐ চেক ফেরত — গ্রাহকের বাকি নিজে থেকেই বন্ধ, খোলেন কেবল মালিক (বাকি নিয়ন্ত্রণ ধাপ ২.৪)
-        \App\Modules\Accounts\Events\ChequeBounced::class => [\App\Modules\Customer\Listeners\BlockTheCustomerOnABouncedCheque::class],
+        ChequeBounced::class => [BlockTheCustomerOnABouncedCheque::class],
     ],
 
     /*
@@ -568,6 +580,6 @@ return [
      * ⓘ ডিফল্টে নয়, কারণ ডিফল্ট চলতি কোম্পানিতেও গিয়ে পড়ত।
      */
     'provisions' => [
-        \App\Modules\Customer\Services\CustomerCreditDefaults::class,
+        CustomerCreditDefaults::class,
     ],
 ];
