@@ -49,6 +49,9 @@ use Illuminate\Validation\ValidationException;
  */
 final class ProductionOrders
 {
+    /** গ্রহণে পরিকল্পনার ওপরে কত শতাংশ পর্যন্ত — ফলন একটু বেশি হয় ([[receiveMade()]]) */
+    public const OVER_RECEIPT_PERCENT = 10;
+
     public function __construct(
         private readonly NumberSeriesEngine $numbers,
         private readonly StockService $stock,
@@ -309,6 +312,18 @@ final class ProductionOrders
             $this->assertStatus($order, [ProductionOrder::IN_PROGRESS]);
             $warehouse = $this->warehouse($order);
             $madeAfter = bcadd((string) $order->made_qty, $qty, 4);
+            /*
+             * ⛔ পরিকল্পনার ছাদ — আগে ছিল না (ব্যবসার নিয়ম ভাঙার খোঁজ, ২৩ ডিসেম্বর ২০২৬): আদর্শ খরচে প্রতিটা গ্রহণ "আদর্শ × পরিমাণ"
+             *   দরে মজুদে তোলে, তাই ১০-এর আদেশে এক গ্রহণেই ১০,০০০ একক উঠত — ভূতের মাল, চলতি কাজ ঋণাত্মক। ⓘ ফলন একটু বেশি হয়
+             *   (SAP-এর over-delivery tolerance), তাই পরিকল্পনার ওপরে OVER_RECEIPT_PERCENT% পর্যন্ত; বেশি হলে আগে আদেশের পরিমাণ বাড়ান।
+             */
+            $ceiling = bcdiv(bcmul((string) $order->planned_qty, bcadd('100', (string) self::OVER_RECEIPT_PERCENT, 4), 8), '100', 4);
+            if (bccomp($madeAfter, $ceiling, 4) > 0) {
+                throw ValidationException::withMessages(['qty' => __('production::message.over_planned', [
+                    'left' => rtrim(rtrim(bcsub($ceiling, (string) $order->made_qty, 4), '0'), '.') ?: '0',
+                    'planned' => rtrim(rtrim((string) $order->planned_qty, '0'), '.'),
+                ])]);
+            }
             $last = bccomp($madeAfter, (string) $order->planned_qty, 4) >= 0;
             $unit = $order->standardUnitCost();
             /*
@@ -421,6 +436,14 @@ final class ProductionOrders
             $planned = is_array($frozen) ? (string) $frozen['qty']
                 : bcmul((string) $line->qty, bcdiv((string) $order->planned_qty, (string) $order->bom()->value('yield_qty'), 8), 4);
             $doneBefore = $this->receivedQtyOf($order, $productId);
+            // ⛔ মূল পণ্যের একই ছাদ ([[receiveMade()]]) — আগে সহ-পণ্য "শেষ" আদেশেও বারবার উঠত, কেবল চলতি কাজের টাকায় থামত
+            $ceiling = bcdiv(bcmul($planned, bcadd('100', (string) self::OVER_RECEIPT_PERCENT, 4), 8), '100', 4);
+            if (bccomp(bcadd($doneBefore, $qty, 4), $ceiling, 4) > 0) {
+                throw ValidationException::withMessages(['qty' => __('production::message.over_planned', [
+                    'left' => rtrim(rtrim(bcsub($ceiling, $doneBefore, 4), '0'), '.') ?: '0',
+                    'planned' => rtrim(rtrim($planned, '0'), '.'),
+                ])]);
+            }
             $last = bccomp(bcadd($doneBefore, $qty, 4), $planned, 4) >= 0;
 
             if (is_array($frozen) && bccomp((string) ($order->standard['unit_cost'] ?? '0'), '0', 6) > 0) {

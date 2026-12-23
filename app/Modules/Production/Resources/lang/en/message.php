@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'bom_not_usable' => 'This BOM is not active or has no materials.',
+    'over_planned' => 'More than planned — this order can take only :left more (planned :planned, plus 10%). If more was made, raise the order\'s quantity first.',
     'qty_positive' => 'The quantity must be more than zero.',
     'not_enough' => 'Not enough :product in the warehouse — :available there.',
     'nothing_issued' => 'No material was issued.',
