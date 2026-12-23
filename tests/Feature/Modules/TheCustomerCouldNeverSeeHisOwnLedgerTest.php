@@ -66,7 +66,7 @@ class TheCustomerCouldNeverSeeHisOwnLedgerTest extends TestCase
 
         app(StandardChart::class)->install();
         // ⓘ ধাপ গ-এর আগের গ্রহণের দরজা — এই ফাইল সেটাই মাপে; ব্যাংক স্টেটমেন্টে মেলানোর নিয়ম [[TheBankStatementHasTheFinalWordTest]]-এ
-        app(\App\Core\Services\SettingsService::class)->set(\App\Modules\Sales\Models\DepositClaim::BANK_LINE_FIRST, false);
+        app(SettingsService::class)->set(DepositClaim::BANK_LINE_FIRST, false);
 
         $this->bank = Account::query()->create([
             'company_id' => $this->company->id,
@@ -260,7 +260,7 @@ class TheCustomerCouldNeverSeeHisOwnLedgerTest extends TestCase
         try {
             $this->claimFor($this->karim, '50000', 'TRX-SAME');
             $this->fail('⛔ একই রেফারেন্স দুইবার দাবি করা গেল।');
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             $this->assertArrayHasKey('reference', $e->errors());
         }
     }

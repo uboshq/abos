@@ -11,6 +11,7 @@ use App\Core\Support\CompanyContext;
 use App\Models\FinancialYear;
 use App\Models\User;
 use App\Models\UserDataScope;
+use App\Modules\Customer\Models\Customer;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -96,7 +97,7 @@ class ResolveCompanyContext
              *   কিন্তু রুটের বাঁধন (`{claim}`) কন্ট্রোলারের আগে চলে: ওয়েবে "No company in context … DepositClaim", পোর্টালে নিজের দাবির
              *   পাতা ৫০০; পরীক্ষায় (কনসোলে) দেয়াল নীরবে খোলা থাকত (RequestsLikeTheWeb, nocw4, ২৪ ডিসেম্বর ২০২৬)। ⭐ গ্রাহকের প্রসঙ্গ তাঁর নিজের সারি থেকে, এখানেই।
              */
-            if ($user instanceof \App\Modules\Customer\Models\Customer) {
+            if ($user instanceof Customer) {
                 CompanyContext::set((int) $user->company_id, $user->branch_id === null ? null : (int) $user->branch_id);
             }
 
