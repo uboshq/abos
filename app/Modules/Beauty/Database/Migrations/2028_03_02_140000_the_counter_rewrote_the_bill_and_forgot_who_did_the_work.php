@@ -63,10 +63,28 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (Schema::hasColumn('bw_bill_lines', 'line_no')) {
+        /*
+         * ⛔ ২৪ ডিসেম্বর ২০২৬ (TheBellMigrationGoesBackCleanly, 1553): bwbl_invoice_line_no_uq-এর প্রথম ঘর sales_invoice_id —
+         *   বিলের FK সেটাকেই নিজের index হিসেবে ধরে, তাই সোজা মোছা যেত না। আগে বিলের ঘরে নিজের index, তারপর unique মোছা;
+         *   প্রতিটা ধাপ নিজের পাহারায়।
+         */
+        if (Schema::hasIndex('bw_bill_lines', 'bwbl_invoice_line_no_uq')) {
+            if (! Schema::hasIndex('bw_bill_lines', 'bwbl_invoice_idx')) {
+                Schema::table('bw_bill_lines', function (Blueprint $t): void {
+                    $t->index('sales_invoice_id', 'bwbl_invoice_idx');
+                });
+            }
             Schema::table('bw_bill_lines', function (Blueprint $t): void {
                 $t->dropUnique('bwbl_invoice_line_no_uq');
+            });
+        }
+        if (Schema::hasForeignKey('bw_bill_lines', 'bwbl_line_ref_fk')) {
+            Schema::table('bw_bill_lines', function (Blueprint $t): void {
                 $t->dropForeign('bwbl_line_ref_fk');
+            });
+        }
+        if (Schema::hasColumn('bw_bill_lines', 'line_no')) {
+            Schema::table('bw_bill_lines', function (Blueprint $t): void {
                 $t->dropColumn('line_no');
             });
         }
