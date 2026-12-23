@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Production\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PlainNumber;
 use App\Http\Controllers\Controller;
 use App\Modules\Production\Models\ProductionFloorRun;
@@ -34,7 +35,7 @@ class ShopFloorController extends Controller
     public function index(Request $request): View
     {
         $centers = WorkCenter::query()->where('is_active', true)->where('kind', '!=', WorkCenter::OUTSIDE)->orderBy('code')
-            ->paginate(50)->withQueryString();
+            ->paginate(PerPage::of())->withQueryString();
         $running = ProductionFloorRun::query()->running()->whereIn('work_center_id', $centers->getCollection()->modelKeys())
             ->whereHas('order')->selectRaw('work_center_id, count(*) as n')->groupBy('work_center_id')->pluck('n', 'work_center_id');
 
