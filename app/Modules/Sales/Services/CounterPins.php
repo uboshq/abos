@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Services;
 
+use App\Core\Support\CompanyContext;
 use App\Models\User;
 use App\Modules\Sales\Models\CounterPin;
 use Illuminate\Support\Facades\DB;
@@ -60,6 +61,16 @@ final class CounterPins
      */
     public function verify(int $userId, string $pin, string $field = 'pin'): void
     {
+        /*
+         * ⛔ চলে-যাওয়া কর্মীর পিন আর কিছু খোলে না (ব্যবসার নিয়ম ভাঙার খোঁজ, ২৩ ডিসেম্বর ২০২৬): চাকরি ছাড়লে এই কোম্পানিতে
+         *   প্রবেশ বন্ধ হয় ([[\App\Modules\Hr\Services\LeaversLoseTheirLogin]]), কিন্তু পিনের সারি থেকে যেত — তাঁর পিনে পুরনো
+         *   ফোন গাইডের বেশি দামে কেনা, হাতে-লেখা কার্ড স্লিপ, ড্রয়ারের সাক্ষী সবই চলত। এখন মানুষটা সক্রিয়, আর এই কোম্পানিতে সক্রিয়।
+         */
+        $user = User::query()->find($userId);
+        if ($user === null || ! $user->is_active || ! $user->companies()->whereKey((int) CompanyContext::id())->exists()) {
+            throw ValidationException::withMessages([$field => __('sales::shift.pin_user_gone', ['name' => $user->name ?? ''])]);
+        }
+
         $row = CounterPin::query()->where('user_id', $userId)->first();
 
         if ($row === null) {
