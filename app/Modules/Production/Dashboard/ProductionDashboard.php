@@ -73,7 +73,7 @@ final class ProductionDashboard implements ProvidesDashboard
     }
 
     /**
-     * ⭐ সাতটা গ্রাফ — উপরের পাঁচ সংখ্যা নিজের রূপে দুইটা "এক নজরে" কার্ড হয়, মিলিয়ে প্রথম পর্দায় আট ([[DashboardDefinition::forPage()]])।
+     * ⭐ আটটা গ্রাফ — সাধারণ রূপে চারটা করে দুই ভরা সারি (TheModuleDashboardFillsItsRowsTest); নিজের রূপে উপরের পাঁচ সংখ্যা দুইটা "এক নজরে" কার্ড হয়, প্রথম পর্দায় আট ([[DashboardDefinition::forPage()]])।
      * ⓘ প্রতিটা যোগ = তার উৎসের পাতা: অবস্থার যোগ = বাতিল ছাড়া সব আদেশ; বানানো মাল = বন্ধ আদেশের made_qty; ঘণ্টা = সময়ের খাতা।
      *
      * @return list<array<string, mixed>>
@@ -141,6 +141,17 @@ final class ProductionDashboard implements ProvidesDashboard
         arsort($down);
         $down = array_slice($down, 0, 8, true);
 
+        // ৮ আদেশের ধরন — বানানো, আবার-কাজ, ভেঙে ফেরত (বাতিল ছাড়া, শেষ তিরিশ দিনে খোলা)
+        $kindColours = [ProductionOrder::KIND_MAKE => Svg::PALETTE[0], ProductionOrder::KIND_REWORK => Svg::STATUS[2], ProductionOrder::KIND_UNBUILD => Svg::PALETTE[8]];
+        $byKind = ProductionOrder::query()->where('status', '!=', ProductionOrder::CANCELLED)->where('created_at', '>=', $since)
+            ->selectRaw('kind, COUNT(*) as n')->groupBy('kind')->pluck('n', 'kind');
+        $kindParts = [];
+        foreach ($kindColours as $kind => $colour) {
+            $n = (int) ($byKind[$kind] ?? 0);
+            $kindParts[] = [(string) __('production::field.kind_'.$kind), $n, $colour, (string) $n];
+        }
+        $kinds = array_sum(array_column($kindParts, 1));
+
         // ৬ কোন চালু আদেশে কত টাকা আটকে (চলতি কাজ)
         $stuck = $money ? ProductionOrder::query()->whereIn('status', ProductionOrderController::STAGES['running'])
             ->get(['id', 'document_no', 'material_cost', 'conversion_cost', 'received_cost'])
@@ -168,6 +179,8 @@ final class ProductionDashboard implements ProvidesDashboard
             ], sub: $t('viz_wip_sub'), href: route('production.order.index', ['stage' => ['running']]), colour: Svg::PALETTE[5]),
             Card::make($t('viz_opened_daily'), 'line', array_sum($openedDaily) === 0 ? [] : ['v' => array_values($openedDaily), 'l' => $dayLabels, 'color' => Svg::PALETTE[6]],
                 value: (string) array_sum($openedDaily), sub: $t('viz_opened_daily_sub', ['days' => self::DAILY]), href: route('production.order.index'), colour: Svg::PALETTE[6]),
+            Card::make($t('viz_kind'), 'donut', $kinds === 0 ? [] : ['c' => (string) $kinds, 'cs' => $t('viz_orders'), 'p' => $kindParts],
+                value: $kinds > 0 ? (string) $kinds : '', sub: $t('viz_kind_sub', ['days' => self::DAYS]), href: route('production.order.index'), colour: Svg::PALETTE[0]),
         ];
     }
 }

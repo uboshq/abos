@@ -30,4 +30,6 @@ return [
     'viz_wip_sub' => 'Work in progress, largest first',
     'viz_opened_daily' => 'New orders per day',
     'viz_opened_daily_sub' => 'Last :days days',
+    'viz_kind' => 'Orders by kind',
+    'viz_kind_sub' => 'Opened in the last :days days, not cancelled',
 ];

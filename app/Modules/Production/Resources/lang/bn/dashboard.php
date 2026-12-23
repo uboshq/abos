@@ -30,4 +30,6 @@ return [
     'viz_wip_sub' => 'চলতি কাজ, বড় থেকে ছোট',
     'viz_opened_daily' => 'রোজ কত নতুন আদেশ',
     'viz_opened_daily_sub' => 'শেষ :days দিন',
+    'viz_kind' => 'ধরন ধরে আদেশ',
+    'viz_kind_sub' => 'শেষ :days দিনে খোলা, বাতিল ছাড়া',
 ];
