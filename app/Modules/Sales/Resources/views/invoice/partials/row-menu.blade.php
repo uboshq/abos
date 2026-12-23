@@ -83,7 +83,9 @@
     }
 
     /* ⭐ "মাল কীভাবে যাবে" — চালান নিশ্চিতের চাবিতে (মালিকের অনুমোদিত বদল, ১ অক্টোবর ২০২৬) */
-    if (! $isCancelled && $user?->can('sales.challan.create')) {
+    // ⓘ চালান ছাড়া বিলে (কাউন্টারের বিল) সারিটা নেই — খুললে কেবল ৪০৪ পেত (ডেমো হাঁটা, ২৩ ডিসেম্বর ২০২৬)
+    $hasChallan = $invoice->has_challan ?? $invoice->lines()->whereNotNull('delivery_challan_line_id')->exists();
+    if (! $isCancelled && $hasChallan && $user?->can('sales.challan.create')) {
         $items[] = ['label' => __('core.row_menu.transport'), 'icon' => 'challan', 'url' => route('sales.invoice.transport', $invoice)];
     }
 

@@ -25,7 +25,11 @@
     @if (session('saved'))
         <div role="status" class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2.5 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
     @endif
-    <p class="mb-3 text-sm">{{ __('service::field.booking_link') }}: <a class="font-medium text-(--color-link) hover:underline" href="{{ $link }}">{{ $link }}</a></p>
+    @if ($link)
+        <p class="mb-3 text-sm">{{ __('service::field.booking_link') }}: <a class="font-medium text-(--color-link) hover:underline" href="{{ $link }}">{{ $link }}</a></p>
+    @else
+        <p class="mb-3 text-sm text-(--color-ink-muted)" data-booking-off>{{ __('service::field.booking_off') }}</p>
+    @endif
     @if ($here)
         {{-- ⭐ ফাঁক ৫৭ — কাউন্টারে লাগানোর QR: স্ক্যান করলে এই শাখার জমার খসড়ার ফর্ম --}}
         <section data-boxed class="mb-3 flex flex-wrap items-center gap-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-3" data-self-intake>

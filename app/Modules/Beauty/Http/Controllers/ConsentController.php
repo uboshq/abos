@@ -81,7 +81,10 @@ final class ConsentController extends Controller
             'appointment_id' => ['nullable', 'integer', Rule::exists('bw_appointments', 'id')->where('company_id', CompanyContext::id())],
         ]);
         $branch = ViewedBranch::one() ?? CompanyContext::branchId();
-        abort_if($branch === null, 404);
+        // ⓘ "সব শাখা"-তে কারণসহ পাতা, শুধু ৪০৪ নয় ([[\App\Core\Support\OneBranchPage]]; ডেমো হাঁটা, ২৩ ডিসেম্বর ২০২৬)
+        if ($branch === null) {
+            \App\Core\Support\OneBranchPage::branch();
+        }
         $id = ConsentErrors::wrap(fn () => $this->desk->open((int) $data['form_id'], [
             'branch_id' => (int) $branch, 'signer_name' => $data['signer_name'] ?? null, 'phone' => $data['phone'] ?? null,
             'ticket_id' => $data['queue_ticket_id'] ?? null, 'booking_id' => $data['appointment_id'] ?? null, 'created_by' => $request->user()?->id,

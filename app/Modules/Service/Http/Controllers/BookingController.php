@@ -115,7 +115,9 @@ class BookingController extends Controller implements HasMiddleware
             ? route('service.book.here', ['company' => $code, 'branch' => strtolower((string) $branch->code)]) : null;
 
         return view('service::booking.index', ['menu' => $this->menu->forUser($request->user()), 'bookings' => $bookings, 'state' => $state,
-            'link' => route('service.book.form', ['company' => $code]), 'here' => $here,
+            // ⓘ অনলাইন অনুরোধ বন্ধ থাকলে বাইরের পাতাই নেই (৪০৪) — তখন লিংক নয়, চালুর কথা (ডেমো হাঁটা, ২৩ ডিসেম্বর ২০২৬)
+            'link' => (bool) app(SettingsService::class)->get('service.booking.enabled', false) ? route('service.book.form', ['company' => $code]) : null,
+            'here' => $here,
             'hereQr' => $here === null ? null : \App\Core\Support\QrCode::svg($here, 5, 4, (string) __('service::field.self_intake_qr'))]);
     }
 
