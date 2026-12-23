@@ -305,6 +305,11 @@ trait SeedsTheDemoOnce
      */
     private function seededMarks(string $name): string
     {
+        // ⓘ কোনো পরীক্ষা শেষে সংযোগ ছেড়ে দিলে (disconnect) getPdo() খালি — তখন "গোনা গেল না" বলে কপিটাই ফেলা হত, আর পরের
+        //   পরীক্ষা পুরো বীজ আবার বানাত (i23d, ২৩ ডিসেম্বর ২০২৬: Shell-এ ২০৪ বার, রান কয়েক ঘণ্টা ধীর)। আবার জুড়ে নিয়ে গোনা।
+        if (DB::connection($name)->getPdo() === null) {
+            DB::reconnect($name);
+        }
         $pdo = DB::connection($name)->getPdo();
 
         for ($try = 1; ; $try++) {
