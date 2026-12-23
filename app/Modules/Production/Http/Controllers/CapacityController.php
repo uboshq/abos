@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Production\Http\Controllers;
 
+use App\Core\ListFilter\ChoiceFacet;
+use App\Core\ListFilter\FilterSet;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DateFormat;
@@ -14,6 +17,7 @@ use App\Modules\Production\Models\WorkCenter;
 use App\Modules\Production\Models\WorkCenterClosure;
 use App\Modules\Production\Services\CapacityPlan;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,14 +47,30 @@ class CapacityController extends Controller
         // ⛔ ভরাট সব শাখার (মেশিন কোম্পানির), কিন্তু আদেশের নম্বর কেবল দর্শকের নিজের দেয়ালের ভিতরের — অন্যটা "অন্য শাখা"
         $visible = ProductionOrder::query()->whereKey(array_keys($built['orders']))->pluck('document_no', 'id');
 
+        /*
+         * ⭐ ছাঁকনি — কাজের জায়গার ধরন (মেশিন · লাইন · হাতের কাজ), সব তালিকার একই প্যানেলে (EveryProductionListHasItsFilterBarAndActionMenuTest);
+         *   ছকের সারি কেবল বাছা ধরনের কেন্দ্র। ⓘ ভরাট (কোন আদেশ কবে) সব কেন্দ্র ধরেই হয় — ছাঁকনি কেবল দেখানো।
+         */
+        $set = new FilterSet([
+            (new ChoiceFacet('kind', __('production::field.wc_kind'), collect(WorkCenter::KINDS)
+                ->reject(fn (string $k) => $k === WorkCenter::OUTSIDE)
+                ->mapWithKeys(fn (string $k) => [$k => ['label' => __('production::field.wc_kind_'.$k), 'apply' => fn (Builder $q) => $q->where('kind', $k)]])
+                ->all()))->look('violet', '◈'),
+        ]);
+        $base = fn () => WorkCenter::query()->where('kind', '!=', WorkCenter::OUTSIDE);
+        $shown = $base();
+        $set->apply($shown, $request);
+        $shownIds = $shown->pluck('id')->map(fn ($id) => (int) $id)->flip()->all();
+
         return view('production::capacity.index', [
             'menu' => $this->menu->forUser($request->user()),
+            'filters' => Panel::of($set, $base, $request),
             'view' => $view,
             'from' => $from,
             'days' => $days,
             'prev' => $view === 'month' ? $from->subMonth()->startOfMonth() : $from->subDays(7),
             'next' => $view === 'month' ? $from->addMonth()->startOfMonth() : $from->addDays(7),
-            'rows' => $this->plan->grid($days),
+            'rows' => array_filter($this->plan->grid($days), fn ($row, $id) => isset($shownIds[(int) $id]), ARRAY_FILTER_USE_BOTH),
             'orders' => array_values(array_filter($built['orders'], fn (array $r) => $visible->has((int) $r['order']->id))),
             'visibleNos' => $visible->values()->flip()->all(),
             'closures' => WorkCenterClosure::query()->with('workCenter')->where('closed_on', '>=', CarbonImmutable::today()->toDateString())

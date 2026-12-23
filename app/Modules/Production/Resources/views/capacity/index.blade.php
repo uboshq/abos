@@ -6,8 +6,6 @@
     use App\Core\Support\DateFormat;
     use App\Core\Support\Money;
 
-    $noFilters = ['sections' => [], 'count' => 0, 'counted' => false];
-
     $hours = fn (string $minutes) => Money::quantity(bcdiv($minutes, '60', 4), 1);
     // ⓘ শতাংশ — bcmath-এ অর্ধেক উপরে গোল, float নয়
     $pct = fn (array $c) => bccomp($c['capacity'], '0', 2) > 0 ? (int) bcadd(bcdiv(bcmul($c['used'], '100', 4), $c['capacity'], 4), '0.5', 0) : null;
@@ -57,6 +55,13 @@
 
     <x-ui.errors />
 
+    {{-- ⓘ ছাঁকনির GET ফর্ম — সপ্তাহ/মাস আর শুরুর দিন ধরে রাখে --}}
+    <form id="list-form" method="GET" class="hidden">
+        <input type="hidden" name="view" value="{{ $view }}">
+        <input type="hidden" name="from" value="{{ $from->toDateString() }}">
+    </form>
+
+    <x-ui.filter-layout :filters="$filters" form="list-form">
     <div class="space-y-4" data-capacity>
         {{-- ⓘ সপ্তাহ/মাস আর আগে-পরে --}}
         <nav class="flex flex-wrap items-center gap-2 text-sm" aria-label="{{ __('production::section.cap_grid') }}">
@@ -120,16 +125,12 @@
             @endif
         </section>
 
-        {{-- ⓘ বাড়ির তালিকার ফ্রেম (EveryProductionListHasItsFilterBarAndActionMenuTest) — ছাঁকনির কিছু নেই, জানালা উপরের ক্যালেন্ডারেই --}}
-        <x-ui.filter-layout :filters="$noFilters" form="cap-orders" :noun="__('production::section.cap_orders')">
         <div data-boxed data-cap-orders class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             <x-ui.toolbar :title="__('production::section.cap_orders')" :count="(string) count($orders)" :columns="$orderColumns" :search="false" :filter="false" />
             <x-ui.table :rows="$orders" :columns="$orderColumns" :empty="__('production::message.cap_no_orders')"
                         :row-menu="fn ($r) => view('production::partials.row-menu', ['items' => \App\Modules\Production\Support\ProductionRowMenu::order($r['order'])])" />
         </div>
-        </x-ui.filter-layout>
 
-        <x-ui.filter-layout :filters="$noFilters" form="cap-closures" :noun="__('production::section.cap_closures')">
         <div data-boxed data-cap-closures class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             <x-ui.toolbar :title="__('production::section.cap_closures')" :count="(string) $closures->count()" :columns="$closureColumns" :search="false" :filter="false" />
             <x-ui.table :rows="$closures" :columns="$closureColumns" :empty="__('production::message.cap_no_closures')"
@@ -148,6 +149,6 @@
                 </form>
             @endcan
         </div>
-        </x-ui.filter-layout>
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>
