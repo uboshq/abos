@@ -160,6 +160,7 @@ return [
     'mp_needs_interval' => 'Say when: every so many days, or every so many running hours (or both).',
     'mp_saved' => 'Service plan saved.',
     'mp_serviced' => 'Service booked: :name.',
+    'mp_already_booked' => 'A service is already booked on this work centre at that time — the same stop is not counted twice.',
     'down_not_future' => 'A breakdown cannot start in the future.',
     'down_already_open' => ':center is already logged as broken down — mark that repaired first.',
     'down_not_open' => 'This downtime is already closed.',

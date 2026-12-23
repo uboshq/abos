@@ -113,6 +113,29 @@ final class ABreakdownCutsTheCalendarAndTheOeeSaysWhereTheTimeWentTest extends T
             ->assertSee('data-oee-row="MNT-MIX" data-oee="42.0"', false);
     }
 
+    /** ⛔ প্রোডাকশন নিরীক্ষা (২৩ ডিসেম্বর ২০২৬): "সার্ভিস বসান" দুবার চাপলে দুই সারি বসত, আর ক্যালেন্ডার একই ২ ঘণ্টা দুবার কাটত */
+    public function test_the_same_service_booked_twice_is_one_stop_not_two(): void
+    {
+        $plan = MaintenancePlan::query()->create(['company_id' => CompanyContext::id(), 'work_center_id' => $this->mixer->id, 'name' => 'Grease',
+            'every_days' => 7, 'duration_minutes' => 120, 'is_active' => true]);
+        $day = CarbonImmutable::today()->next(CarbonImmutable::MONDAY);
+        $at = $day->setTime(8, 0)->format('Y-m-d\TH:i');
+
+        $this->post(route('production.maintenance.service', $plan), ['starts_at' => $at])->assertSessionHasNoErrors();
+        $this->post(route('production.maintenance.service', $plan), ['starts_at' => $at])->assertSessionHasErrors('starts_at');
+        // ⓘ আধা ঘণ্টা পরে শুরু, তবু প্রথমটার ভেতরে — একই বন্ধ
+        $this->post(route('production.maintenance.service', $plan), ['starts_at' => $day->setTime(8, 30)->format('Y-m-d\TH:i')])->assertSessionHasErrors('starts_at');
+        $this->assertSame(1, Downtime::query()->where('kind', Downtime::MAINTENANCE)->count());
+
+        $plan2 = app(CapacityPlan::class);
+        $plan2->build();
+        $this->assertSame(120, $plan2->grid([$day])[(int) $this->mixer->id]['cells'][$day->toDateString()]['down'], '⛔ একই সার্ভিস দুবার কাটা');
+
+        // ⓘ শেষের পরে আরেকটা — আলাদা বন্ধ, চলে
+        $this->post(route('production.maintenance.service', $plan), ['starts_at' => $day->setTime(10, 0)->format('Y-m-d\TH:i')])->assertSessionHasNoErrors();
+        $this->assertSame(2, Downtime::query()->where('kind', Downtime::MAINTENANCE)->count());
+    }
+
     public function test_a_plan_is_due_by_days_and_a_booked_service_resets_it(): void
     {
         $this->post(route('production.maintenance.plan_store'), ['work_center_id' => $this->mixer->id, 'name' => 'Oil', 'duration_minutes' => '30'])->assertSessionHasErrors('every_days');

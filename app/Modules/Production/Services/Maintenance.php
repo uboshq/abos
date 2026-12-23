@@ -61,11 +61,24 @@ final class Maintenance
     public function service(MaintenancePlan $plan, string $startsAt, ?int $minutes = null, ?string $note = null): Downtime
     {
         $start = CarbonImmutable::parse($startsAt);
+        $end = $start->addMinutes(max(1, $minutes ?? (int) $plan->duration_minutes));
 
-        return Downtime::query()->create(['company_id' => CompanyContext::id(), 'work_center_id' => $plan->work_center_id,
-            'kind' => Downtime::MAINTENANCE, 'plan_id' => $plan->id, 'starts_at' => $start,
-            'ends_at' => $start->addMinutes(max(1, $minutes ?? (int) $plan->duration_minutes)),
-            'reason' => $note ?? $plan->name, 'created_by' => auth()->id()]);
+        /*
+         * ⛔ একই জায়গায় সময়ে-মেলা দ্বিতীয় সার্ভিস নয় — দুবার চাপলে দুই সারি বসত, আর [[downMinutes()]] দুটোই যোগ করত:
+         *   ক্যালেন্ডারে আর OEE-তে একই বন্ধ দুবার কাটা (প্রোডাকশন নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬)। জায়গার সারিতে তালা, তারপর দেখা।
+         */
+        return DB::transaction(function () use ($plan, $start, $end, $note): Downtime {
+            WorkCenter::query()->whereKey($plan->work_center_id)->lockForUpdate()->first();
+            $booked = Downtime::query()->where('work_center_id', $plan->work_center_id)->where('kind', Downtime::MAINTENANCE)
+                ->where('starts_at', '<', $end)->where('ends_at', '>', $start)->exists();
+            if ($booked) {
+                throw ValidationException::withMessages(['starts_at' => __('production::message.mp_already_booked')]);
+            }
+
+            return Downtime::query()->create(['company_id' => CompanyContext::id(), 'work_center_id' => $plan->work_center_id,
+                'kind' => Downtime::MAINTENANCE, 'plan_id' => $plan->id, 'starts_at' => $start, 'ends_at' => $end,
+                'reason' => $note ?? $plan->name, 'created_by' => auth()->id()]);
+        });
     }
 
     /** ⭐ বিকল — শুরু লেখা; একই জায়গায় একটা খোলা বিকল থাকতে আরেকটা নয় */
