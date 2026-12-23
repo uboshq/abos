@@ -99,10 +99,13 @@
     {{-- গাইডের বেশি / গাইড নেই — আরেকজনের PIN (সার্ভারের একই নিয়ম) --}}
     <div class="pos-trade-pin" x-show="tradeNeedsPin" x-cloak>
         <p>{{ __('sales::counter.trade_pin_note') }}</p>
+        @if ($overriders->isEmpty())
+            <p role="alert">{{ __('sales::counter.override_nobody') }}</p>
+        @endif
         <label><span>{{ __('sales::counter.trade_approver') }} *</span>
             <select x-model="trade.approver_id">
                 <option value="">{{ __('sales::counter.trade_approver_pick') }}</option>
-                @foreach ($witnesses as $w)
+                @foreach ($overriders as $w)
                     <option value="{{ $w->id }}">{{ $w->name }}</option>
                 @endforeach
             </select>

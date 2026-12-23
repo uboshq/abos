@@ -221,6 +221,8 @@ final class CardChargeService
             if ($approverId === $userId) {
                 throw ValidationException::withMessages(['approver_id' => __('sales::card_machine.approver_is_you')]);
             }
+            // ⛔ "ম্যানেজারের পিন" — এখন সত্যিই অনুমোদনের চাবিধারী ([[CounterOverride]])
+            app(CounterOverride::class)->assertMayApprove($approverId, 'approver_id', __('sales::card_machine.approver_is_you'));
 
             app(CounterPins::class)->verify($approverId, (string) $approverPin, 'approver_pin');
             $decider = $approverId;

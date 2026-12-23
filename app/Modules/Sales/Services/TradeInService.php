@@ -8,9 +8,14 @@ use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Engines\Attachment\AttachmentEngine;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Engines\Posting\PostingEngine;
+use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
+use App\Models\Approval;
+use App\Models\ApprovalDecision;
+use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\SerialNumber;
@@ -25,6 +30,7 @@ use App\Modules\Sales\Models\TradeIn;
 use App\Modules\Sales\Models\TradeInGuide;
 use App\Modules\Sales\Support\BuyBackChecks;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -113,7 +119,7 @@ final class TradeInService
      */
     private function assertNotARecentOwnSale(string $imei, \Closure $fail): void
     {
-        $days = (int) (app(\App\Core\Services\SettingsService::class)->get('sales.own_sale_return_days', 7) ?: 0);
+        $days = (int) (app(SettingsService::class)->get('sales.own_sale_return_days', 7) ?: 0);
         if ($days <= 0 || $imei === '') {
             return;
         }
@@ -156,9 +162,8 @@ final class TradeInService
         if ($approver <= 0) {
             throw ValidationException::withMessages(['trade_in.approver_id' => $reason]);
         }
-        if ($approver === (int) auth()->id()) {
-            throw ValidationException::withMessages(['trade_in.approver_id' => __('sales::trade_in.approver_is_you')]);
-        }
+        // ⛔ অনুমোদনের চাবিধারী, নিজে নন ([[CounterOverride]])
+        app(CounterOverride::class)->assertMayApprove($approver, 'trade_in.approver_id', __('sales::trade_in.approver_is_you'));
 
         app(CounterPins::class)->verify($approver, (string) ($in['approver_pin'] ?? ''), 'trade_in.approver_pin');
 
@@ -233,7 +238,7 @@ final class TradeInService
         $this->assertCanTakeIn($in, $seller, $walkInId);
 
         $price = bcadd((string) $in['price'], '0', 4);
-        $limit = (string) (app(\App\Core\Services\SettingsService::class)->get('sales.buyback_cash_limit', 0) ?: '0');
+        $limit = (string) (app(SettingsService::class)->get('sales.buyback_cash_limit', 0) ?: '0');
 
         // ⭐ PIN-এর বদলে ম্যানেজারের মোবাইলে (নমুনা s4 "অনুমোদন চান") — কাগজ বসে অপেক্ষায়, কিছুই নড়ে না; সই এলে শেষ
         $reason = $this->approvalReason($in, $limit);
@@ -250,7 +255,7 @@ final class TradeInService
         $date = now()->toDateString();
         $branchId = $warehouse->branch_id ?? CompanyContext::branchId();
 
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($in, $seller, $warehouse, $date, $branchId, $price, $approver, $tillAccountId, $pay, $photos) {
+        return DB::transaction(function () use ($in, $seller, $warehouse, $date, $branchId, $price, $approver, $tillAccountId, $pay, $photos) {
             $trade = $this->intake($in, $seller, $warehouse, $date, $branchId, [
                 'kind' => TradeIn::KIND_BUY_BACK,
                 'status' => TradeIn::DONE,
@@ -302,7 +307,7 @@ final class TradeInService
         $date = now()->toDateString();
         $branchId = $warehouse->branch_id ?? CompanyContext::branchId();
 
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($in, $seller, $warehouse, $date, $branchId, $price, $tillAccountId, $pay, $photos, $imei, $reason, $engine) {
+        return DB::transaction(function () use ($in, $seller, $warehouse, $date, $branchId, $price, $tillAccountId, $pay, $photos, $imei, $reason, $engine) {
             $trade = $this->openRow($in, $seller, $warehouse, $date, $branchId, [
                 'kind' => TradeIn::KIND_BUY_BACK,
                 'status' => TradeIn::WAITING,
@@ -339,7 +344,7 @@ final class TradeInService
     {
         $engine = app(ApprovalEngine::class);
 
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($trade, $engine) {
+        return DB::transaction(function () use ($trade, $engine) {
             /** @var TradeIn $trade */
             $trade = TradeIn::acrossBranches()->whereKey($trade->id)->lockForUpdate()->firstOrFail();
 
@@ -350,14 +355,14 @@ final class TradeInService
             $approval = $engine->latestFor($trade, self::APPROVAL_ACTION);
             $status = $approval?->status;
 
-            if (in_array($status, [\App\Models\Approval::REJECTED, \App\Models\Approval::CANCELLED, \App\Models\Approval::RETURNED], true)) {
+            if (in_array($status, [Approval::REJECTED, Approval::CANCELLED, Approval::RETURNED], true)) {
                 $trade->forceFill(['status' => TradeIn::CANCELLED, 'held_input' => null])->save();
                 $trade->auditAction('buy_back_refused', __('sales::trade_in.refused_audit', ['no' => $trade->document_no]));
 
                 return $trade;
             }
 
-            if ($status !== \App\Models\Approval::APPROVED) {
+            if ($status !== Approval::APPROVED) {
                 throw ValidationException::withMessages(['trade' => __('sales::trade_in.still_waiting', ['no' => $trade->document_no])]);
             }
 
@@ -375,7 +380,7 @@ final class TradeInService
             $branchId = $trade->branch_id;
             $price = bcadd((string) $trade->price, '0', 4);
 
-            $signer = $approval->decisions()->where('decision', \App\Models\ApprovalDecision::APPROVED)->latest('id')->value('user_id');
+            $signer = $approval->decisions()->where('decision', ApprovalDecision::APPROVED)->latest('id')->value('user_id');
             $trade->forceFill(['trx_date' => $date, 'approved_by' => $signer])->save();
 
             $this->receivePiece($trade, $in, $seller, $warehouse, $date, $branchId, '—');
@@ -417,16 +422,16 @@ final class TradeInService
      *
      * @param  array{by: string, method: PaymentMethod|null, ref: string|null}  $pay
      */
-    private function payOut(TradeIn $trade, Customer $seller, array $pay, string $price, string $date, ?int $branchId, int $tillAccountId): ?\App\Modules\Accounts\Models\Voucher
+    private function payOut(TradeIn $trade, Customer $seller, array $pay, string $price, string $date, ?int $branchId, int $tillAccountId): ?Voucher
     {
         // ⓘ পাওনা হিসেবে রাখা — কোনো টাকা বেরোয় না; ঢোকার খাতায় বিক্রেতার নামে ক্রেডিটটাই দোকানের দেনা হয়ে থাকে
         if ($pay['by'] === 'credit') {
             return null;
         }
 
-        $vouchers = app(\App\Modules\Accounts\Services\VoucherService::class);
+        $vouchers = app(VoucherService::class);
         $voucher = $vouchers->post($vouchers->create([
-            'type' => \App\Modules\Accounts\Models\Voucher::PAYMENT,
+            'type' => Voucher::PAYMENT,
             'trx_date' => $date,
             'branch_id' => $branchId,
             'party_type' => 'customer',
@@ -439,9 +444,9 @@ final class TradeInService
             },
             'instrument_no' => $pay['ref'],
             'narration' => __('sales::trade_in.paid_narration', ['no' => $trade->document_no]),
-            'origin' => \App\Modules\Accounts\Models\Voucher::ORIGIN_COUNTER,
+            'origin' => Voucher::ORIGIN_COUNTER,
         ], $vouchers->twoLineEntry(
-            type: \App\Modules\Accounts\Models\Voucher::PAYMENT,
+            type: Voucher::PAYMENT,
             fromAccountId: $pay['method'] !== null ? (int) $pay['method']->account_id : $tillAccountId,
             toAccountId: StandardChart::accountFor(StandardChart::RECEIVABLE)->id,
             amount: $price,
@@ -588,7 +593,7 @@ final class TradeInService
         $sold = SerialNumber::query()->numbered($imei)->where('status', SerialNumber::SOLD)->lockForUpdate()->first();
         $originBill = null;
         if ($sold !== null) {
-            $originBill = (string) (\App\Modules\Sales\Models\SalesInvoice::query()->whereKey((int) $sold->out_source_id)->value('document_no') ?? '');
+            $originBill = (string) (SalesInvoice::query()->whereKey((int) $sold->out_source_id)->value('document_no') ?? '');
             $sold->forceFill([
                 'product_id' => $used->id,
                 'status' => SerialNumber::IN_QC,

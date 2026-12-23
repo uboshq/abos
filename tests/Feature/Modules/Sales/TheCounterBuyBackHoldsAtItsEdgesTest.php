@@ -16,15 +16,20 @@ use App\Modules\Accounts\Services\CashTillService;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\SerialNumber;
 use App\Modules\Inventory\Models\UsedGrade;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\TradeIn;
 use App\Modules\Sales\Models\TradeInGuide;
+use App\Modules\Sales\Services\CounterOverride;
 use App\Modules\Sales\Services\CounterPins;
 use App\Modules\Sales\Services\PosService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\Concerns\PutsMoneyInTheTill;
 use Tests\TestCase;
 
@@ -64,6 +69,10 @@ final class TheCounterBuyBackHoldsAtItsEdgesTest extends TestCase
 
         $this->manager = User::factory()->create(['name' => 'Edge Manager', 'current_company_id' => $this->company->id]);
         $this->manager->companies()->attach($this->company->id, ['is_active' => true]);
+        // ⛔ অনুমোদক এখন অনুমোদনের চাবিধারী ([[\App\Modules\Sales\Services\CounterOverride]], ২৩ ডিসেম্বর ২০২৬)
+        CompanyContext::forCompany((int) $this->company->id, fn () => $this->manager->givePermissionTo(
+            Permission::findOrCreate(CounterOverride::PERMISSION, 'web')));
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
         foreach ([$this->owner, $this->manager] as $user) {
             $this->actingAs($user);
             app(CounterPins::class)->set($user, '2580');
@@ -149,7 +158,7 @@ final class TheCounterBuyBackHoldsAtItsEdgesTest extends TestCase
             $this->assertArrayHasKey('document_no', $e->errors());
         }
 
-        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('sal_returns')->where('sales_invoice_id', $bill->id)->count());
+        $this->assertSame(0, DB::table('sal_returns')->where('sales_invoice_id', $bill->id)->count());
     }
 
     /** @return array<string, mixed> */
@@ -183,6 +192,6 @@ final class TheCounterBuyBackHoldsAtItsEdgesTest extends TestCase
 
         $this->assertSame($trades, TradeIn::query()->count(), '⛔ থামা কেনার কাগজ রয়ে গেল।');
         $this->assertSame($vouchers, Voucher::query()->count(), '⛔ থামা কেনায় ড্রয়ার থেকে টাকা গেল।');
-        $this->assertNull(\App\Modules\Inventory\Models\SerialNumber::query()->numbered(self::OLD)->first(), '⛔ থামা কেনার ফোন মজুদে ঢুকল।');
+        $this->assertNull(SerialNumber::query()->numbered(self::OLD)->first(), '⛔ থামা কেনার ফোন মজুদে ঢুকল।');
     }
 }
