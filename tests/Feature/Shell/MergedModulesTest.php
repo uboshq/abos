@@ -94,6 +94,19 @@ final class MergedModulesTest extends TestCase
                         continue;
                     }
 
+                    /*
+                     * ⓘ মডিউলের "রিপোর্ট" সারি (মেনু ছাঁটাই নিয়ম ক) রিপোর্ট সেন্টারে যায়, আর এক করা টাইলে সেন্টার একটাই — অতিথিরটা
+                     *   ইচ্ছা করেই বসে না, আশ্রয়দাতার সারিটাই সেই পাতা খোলে ([[MenuBuilder::hasReportCenterRow()]], 7e006ded0)।
+                     *   সারিতে নিজের মডিউল থাকে (`?module=`, যাতে সুইচ নিজের), তাই এখানে কেবল পাতাটা মেলানো: সেন্টারের সারি আছে কি না।
+                     */
+                    if (strtok((string) $row['url'], '?') === route('reports.center')) {
+                        $this->assertNotEmpty(array_filter($urls, fn (string $u): bool => strtok($u, '?') === route('reports.center')),
+                            "⛔ {$member} › {$row['key']} — {$host}-এর মেনুতে রিপোর্ট সেন্টারের কোনো সারিই নেই");
+                        $checked++;
+
+                        continue;
+                    }
+
                     $this->assertContains($this->withoutVia((string) $row['url']), $urls, "⛔ {$member} › {$row['key']} ({$row['url']}) — {$host}-এর মেনুতে নেই, সারিটা হারিয়েছে");
                     $checked++;
                 }
@@ -552,6 +565,7 @@ final class MergedModulesTest extends TestCase
 
         return new DOMXPath($dom);
     }
+
     /**
      * ⭐ মালিকের ২০ ডিসেম্বরের নিয়ম — "এক সারির দল মাথা ছাড়া" ([[MenuLook::forRows()]] তখন kind null দেয়)। সারিটা তবু দল-হারা নয়:
      *   ক্যাটালগে তার দল আছে, আর এই মেনুতে সেই দলে সে একাই। তখন দলের নাম; নাহলে null (সত্যিই কোনো দলে নেই, বা খোলা 'direct')।

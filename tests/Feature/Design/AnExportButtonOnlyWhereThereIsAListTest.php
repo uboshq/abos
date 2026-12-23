@@ -9,6 +9,8 @@ use App\Models\Company;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -87,17 +89,22 @@ final class AnExportButtonOnlyWhereThereIsAListTest extends TestCase
      */
     public function test_a_file_asked_where_no_table_was_drawn_comes_back_with_the_reason(): void
     {
-        $this->get(route('dashboard', ['export' => 'xlsx']))
-            ->assertRedirect(route('dashboard'))
-            ->assertSessionHasErrors('export');
+        // ⓘ একটা ফর্ম — বোতাম আছে (টুলবার নেই এমন পাতাতেও ঠিকানা লেখা যায়), টেবিল নেই
+        $this->get(route('supplier.create', ['export' => 'xlsx']))
+            ->assertRedirect(route('supplier.create'))
+            ->assertSessionHasErrors(['export' => __('core.export.no_list_here')]);
 
         /*
-         * ⓘ কারণটা পরের পাতায় পৌঁছায় session-এর flash হয়ে — ব্রাউজার cookie ফেরত দেয়, টেস্টের অনুরোধ দেয় না।
-         *   তাই এখানে সেই একই থলে নিজে বসিয়ে দেখা যে layout-এর [[x-ui.errors]] কারণটা পাতার উপরে আঁকে।
+         * ⓘ কারণটা পরের পাতায় পৌঁছায় session-এর flash হয়ে (উপরে দেখা: ঠিক এই কারণ, `export` ঘরে); এখানে সেই থলেটাই ভাগ করে দেখা
+         *   যে layout-এর [[x-ui.errors]] ঘরহীন এই কারণটা বাক্সে আঁকে — [[AReasonWithNoFieldStillReachesThePageTest]]-এর একই পথ।
          */
-        $bag = (new ViewErrorBag)->put('default', new MessageBag(['export' => __('core.export.no_list_here')]));
-        $html = (string) $this->withSession(['errors' => $bag])->get(route('dashboard'))->assertOk()->getContent();
-        $this->assertStringContainsString(e(__('core.export.no_list_here')), $html, '⛔ ফাইল নামেনি, অথচ পাতা কারণটা বলল না');
+        $reason = __('core.export.no_list_here');
+        View::share('errors', (new ViewErrorBag)->put('default', new MessageBag(['export' => [$reason]])));
+        // ⓘ HTTP অনুরোধে ShareErrorsFromSession থলেটা session থেকে আবার বসায়, তাই বাক্সটা সরাসরি আঁকা — layout যেটা বসায়
+        $box = Blade::render('<x-ui.errors />');
+        preg_match_all('#<div role="alert".*?</div>#s', $box, $boxes);
+        $this->assertSame(1, array_sum(array_map(fn (string $one): int => substr_count($one, e($reason)), $boxes[0])),
+            '⛔ ফাইল নামেনি, অথচ পাতা কারণটা বলল না');
     }
 
     /**
