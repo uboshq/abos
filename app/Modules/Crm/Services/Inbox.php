@@ -73,13 +73,13 @@ final class Inbox
     {
         $now ??= CarbonImmutable::now();
         $channel = (string) ($data['channel'] ?? '');
-        $this->mustBe(in_array($channel, self::CHANNELS, true), "Unknown channel: {$channel}");
+        $this->mustBe(in_array($channel, self::CHANNELS, true), __('crm::inbox.refuse.unknown_channel', ['channel' => $channel]));
         $address = $this->address($channel, (string) ($data['address'] ?? ''));
-        $this->mustBe($address !== null, 'A message needs who it came from.');
+        $this->mustBe($address !== null, __('crm::inbox.refuse.no_address'));
         $body = trim((string) ($data['body'] ?? ''));
-        $this->mustBe($body !== '', 'An empty message is not kept.');
+        $this->mustBe($body !== '', __('crm::inbox.refuse.empty_message'));
         $branchId = (int) ($data['branch_id'] ?? 0);
-        $this->mustBe($branchId > 0, 'A message lands in a branch.');
+        $this->mustBe($branchId > 0, __('crm::inbox.refuse.no_branch'));
         $externalId = ($data['external_id'] ?? '') !== '' ? (string) $data['external_id'] : null;
 
         return DB::transaction(function () use ($companyId, $channel, $address, $body, $branchId, $externalId, $data, $now) {
@@ -145,18 +145,18 @@ final class Inbox
         $canned = null;
         if ($cannedReplyId !== null) {
             $canned = CannedReply::query()->whereKey($cannedReplyId)->where('company_id', $conversation->company_id)->where('is_active', true)->first();
-            $this->mustBe($canned !== null, 'No such saved reply.');
-            $this->mustBe($canned->owner_user_id === null || (int) $canned->owner_user_id === $byUserId, 'That saved reply is someone else\'s own.');
+            $this->mustBe($canned !== null, __('crm::inbox.refuse.no_canned'));
+            $this->mustBe($canned->owner_user_id === null || (int) $canned->owner_user_id === $byUserId, __('crm::inbox.refuse.canned_not_yours'));
             if (trim($body) === '') {
                 $body = $this->fill($canned, $conversation, $byUserId);
             }
         }
         $body = trim($body);
-        $this->mustBe($body !== '', 'An empty reply is not sent.');
+        $this->mustBe($body !== '', __('crm::inbox.refuse.empty_reply'));
 
         return DB::transaction(function () use ($conversation, $body, $byUserId, $canned, $now) {
             $conversation = $this->unscoped()->whereKey($conversation->id)->lockForUpdate()->firstOrFail();
-            $this->mustBe($conversation->status !== 'closed', 'This conversation is closed — it opens again when the customer writes.');
+            $this->mustBe($conversation->status !== 'closed', __('crm::inbox.closed_note'));
 
             $outboxId = null;
             $externalId = null;
@@ -167,7 +167,7 @@ final class Inbox
                 $outboxId = (int) $outbox->id;
             } elseif ($conversation->channel === 'email') {
                 $user = User::query()->whereKey($byUserId)->first();
-                $this->mustBe($user !== null && $this->canReply($conversation, $user), 'Mail is off, or you have no mailbox to send from.');
+                $this->mustBe($user !== null && $this->canReply($conversation, $user), __('crm::inbox.no_sender_mail'));
                 $externalId = $this->sendMail($conversation, $user, $body);
                 $status = 'sent';
             } elseif ($conversation->channel === 'chat' && str_starts_with((string) $conversation->address, LiveChat::ADDRESS_PREFIX)) {
@@ -215,7 +215,7 @@ final class Inbox
     public function note(Conversation $conversation, string $body, int $byUserId, ?CarbonImmutable $now = null): ConversationMessage
     {
         $body = trim($body);
-        $this->mustBe($body !== '', 'An empty note is not kept.');
+        $this->mustBe($body !== '', __('crm::inbox.refuse.empty_note'));
 
         return ConversationMessage::query()->create([
             'company_id' => $conversation->company_id,
@@ -239,7 +239,7 @@ final class Inbox
     {
         if ($userId !== null) {
             $user = User::query()->whereKey($userId)->first();
-            $this->mustBe($user !== null && (bool) $user->is_active, 'That user cannot take conversations.');
+            $this->mustBe($user !== null && (bool) $user->is_active, __('crm::inbox.cannot_take'));
         }
         $conversation->owner_user_id = $userId;
         $conversation->save();
@@ -247,7 +247,7 @@ final class Inbox
 
     public function setStatus(Conversation $conversation, string $status, ?CarbonImmutable $now = null): void
     {
-        $this->mustBe(in_array($status, self::STATUSES, true), "Unknown status: {$status}");
+        $this->mustBe(in_array($status, self::STATUSES, true), __('crm::inbox.refuse.unknown_status', ['status' => $status]));
         $conversation->status = $status;
         $conversation->closed_at = $status === 'closed' ? ($now ?? CarbonImmutable::now()) : null;
         if ($status === 'closed') {
@@ -302,11 +302,11 @@ final class Inbox
     public function saveCanned(int $companyId, array $data, ?CannedReply $reply = null): CannedReply
     {
         $shortcut = ltrim(strtolower(trim((string) ($data['shortcut'] ?? ''))), '/');
-        $this->mustBe(preg_match('/^[a-z0-9_-]{1,30}$/', $shortcut) === 1, 'A shortcut is 1–30 letters, digits, - or _.');
-        $this->mustBe(trim((string) ($data['title'] ?? '')) !== '' && trim((string) ($data['body'] ?? '')) !== '', 'A saved reply needs a title and words.');
+        $this->mustBe(preg_match('/^[a-z0-9_-]{1,30}$/', $shortcut) === 1, __('crm::inbox.refuse.shortcut_shape'));
+        $this->mustBe(trim((string) ($data['title'] ?? '')) !== '' && trim((string) ($data['body'] ?? '')) !== '', __('crm::inbox.refuse.canned_needs_words'));
         $taken = CannedReply::query()->where('company_id', $companyId)->where('shortcut', $shortcut)
             ->when($reply !== null, fn ($q) => $q->whereKeyNot($reply->id))->exists();
-        $this->mustBe(! $taken, "The shortcut /{$shortcut} is already used.");
+        $this->mustBe(! $taken, __('crm::inbox.refuse.shortcut_taken', ['shortcut' => $shortcut]));
 
         $reply ??= new CannedReply(['company_id' => $companyId]);
         $reply->fill([
@@ -348,7 +348,7 @@ final class Inbox
         try {
             return $this->mailbox->send($user, (string) $conversation->address, Str::limit($subject, 250, ''), $body);
         } catch (RuntimeException $e) {
-            throw new LogicException('The mail did not go: '.$e->getMessage(), 0, $e);
+            throw new LogicException(__('crm::inbox.refuse.mail_failed', ['why' => $e->getMessage()]), 0, $e);
         }
     }
 
