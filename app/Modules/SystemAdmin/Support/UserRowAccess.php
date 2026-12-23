@@ -29,13 +29,15 @@ final class UserRowAccess
 
         /*
          * ⓘ মানুষটা অন্য কোম্পানিরও সদস্য — সার্ভার সেখানেও দেখে ([[UserPolicy::update()]]: প্রতিটা কোম্পানিতে তাঁকে ঢাকতে হবে)।
-         *   সেখানে আমি মালিক না হলে বোতাম নেই (TCL-এর ফর্ম-হাঁটা, ২৩ ডিসেম্বর ২০২৬: দুই ধাপের বোতাম চেপে ৪০৩)।
-         *   ⓘ সাবধানের দিকে: সেখানে তাঁর প্রতিটা ক্ষমতা আমারও থাকলে সার্ভার রাজি হত — তবু সারি-প্রতি সব কোম্পানির ভূমিকা পড়া
-         *   তালিকার no-lazy-load নিয়ম ভাঙে; সম্পাদনার পাতা থেকে বদল তখনো খোলা।
+         *   সেখানে আমি মালিক নই আর সেখানে তাঁর কোনো ক্ষমতা আছে (ভূমিকা, নিজের নামের অনুমতি বা ব্যতিক্রম) — বোতাম নেই
+         *   (TCL-এর ফর্ম-হাঁটা, ২৩ ডিসেম্বর ২০২৬: দুই ধাপের বোতাম চেপে ৪০৩)। ক্ষমতা না থাকলে সার্ভারও রাজি — বোতাম থাকে।
+         *   ⓘ সাবধানের দিকে: সেখানে তাঁর প্রতিটা ক্ষমতা আমারও থাকলে সার্ভার রাজি হত — সেটা জানতে সারি-প্রতি ক্ষমতা মেলাতে হয়;
+         *   সম্পাদনার পাতা থেকে বদল তখনো খোলা। ⓘ কোয়েরি কোম্পানি-প্রতি একবার, সারি-প্রতি নয়।
          */
         $owns = self::viewerOwns();
         foreach ($target->companies as $other) {
-            if ((int) $other->id !== $company && ! in_array((int) $other->id, $owns, true)) {
+            $id = (int) $other->id;
+            if ($id !== $company && ! in_array($id, $owns, true) && self::holdsPowerIn($id, (int) $target->id)) {
                 return false;
             }
         }
@@ -45,6 +47,24 @@ final class UserRowAccess
         }
 
         return ! $target->roles->contains('name', PermissionSyncer::SUPER_ADMIN_ROLE);
+    }
+
+    /** এই কোম্পানিতে মানুষটার কোনো ক্ষমতা আছে কি — ভূমিকা, নিজের নামের অনুমতি, বা দেওয়া ব্যতিক্রম; কোম্পানি-প্রতি অনুরোধে একবার */
+    private static function holdsPowerIn(int $companyId, int $userId): bool
+    {
+        $attributes = request()->attributes;
+        $key = 'user-row-access.powers.'.$companyId;
+
+        if (! $attributes->has($key)) {
+            $morph = (new User)->getMorphClass();
+            $ids = DB::table('model_has_roles')->where('model_type', $morph)->where('company_id', $companyId)->pluck('model_id')
+                ->merge(DB::table('model_has_permissions')->where('model_type', $morph)->where('company_id', $companyId)->pluck('model_id'))
+                ->merge(DB::table('user_permission_overrides')->where('company_id', $companyId)->where('granted', true)->pluck('user_id'))
+                ->map(fn ($id): int => (int) $id)->unique()->flip()->all();
+            $attributes->set($key, $ids);
+        }
+
+        return isset($attributes->get($key)[$userId]);
     }
 
     /**

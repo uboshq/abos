@@ -18,7 +18,7 @@ use Tests\TestCase;
 /**
  * ⛔ mgo ডেমোর ফর্ম-হাঁটা, দ্বিতীয় পাস (TCL, ২৩ ডিসেম্বর ২০২৬): পর্দায় বোতাম ছিল, চাপলে ৪০৩ — পর্দার মিথ্যা।
  *   ১ · নতুন কোম্পানি — পাতা খুলত, জমায় "কেবল গোটা ব্যবস্থার মালিক" (store-এর দরজা create-এ ছিল না)।
- *   ২ · ব্যবহারকারীর দুই ধাপ — মানুষটা অন্য কোম্পানিরও সদস্য, যেখানে আমি মালিক নই: সার্ভার সেখানেও দেখে ([[UserPolicy::update()]])।
+ *   ২ · ব্যবহারকারীর দুই ধাপ — মানুষটার অন্য কোম্পানিতে ভূমিকা আছে, যেখানে আমি মালিক নই: সার্ভার সেখানেও দেখে ([[UserPolicy::update()]])।
  */
 final class TheFormWalkFoundButtonsThatRefuseTest extends TestCase
 {
@@ -66,17 +66,27 @@ final class TheFormWalkFoundButtonsThatRefuseTest extends TestCase
         $this->get(route('system_admin.company.create'))->assertOk();
     }
 
-    public function test_no_two_step_button_on_a_person_who_is_also_in_a_company_i_do_not_own(): void
+    public function test_no_two_step_button_on_a_person_who_holds_a_role_in_a_company_i_do_not_own(): void
     {
         $both = User::factory()->create(['name' => 'Walk Both Companies', 'is_active' => true, 'current_company_id' => $this->company->id]);
         $both->companies()->attach($this->company->id, ['is_active' => true]);
         $both->companies()->attach($this->other->id, ['is_active' => true]);
         $twoStep = 'action="'.route('system_admin.user.two_step.set', $both).'"';
 
+        // ⓘ অন্য কোম্পানিতে কোনো ক্ষমতা নেই — সার্ভার রাজি, তাই বোতামও আছে
+        $this->actingAs($this->localOwner->fresh());
+        $this->get(route('system_admin.user.index'))->assertOk()->assertSee('Walk Both Companies')->assertSee($twoStep, false);
+
+        // ⓘ সেখানে একটা ভূমিকা — যেখানে আমি মালিক নই; সার্ভার না বলে, বোতামও নেই
+        CompanyContext::forCompany((int) $this->other->id,
+            fn () => $both->assignRole(Role::findOrCreate(PermissionSyncer::ADMIN_ROLE, 'web')));
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);
+
         $this->actingAs($this->localOwner->fresh());
         $this->get(route('system_admin.user.index'))->assertOk()->assertSee('Walk Both Companies')->assertDontSee($twoStep, false);
-        // ⓘ সার্ভারের উত্তর একই — বোতাম না থাকাটা সত্যি
-        $this->assertSame(403, $this->put(route('system_admin.user.two_step.set', $both), ['required' => 1])->status());
+        $this->assertSame(403, $this->put(route('system_admin.user.two_step.set', $both), ['required' => 1])->status(),
+            'প্রস্তুতিটাই ভুল — সার্ভার এই বদলে রাজি, তাহলে বোতাম লুকানো ভুল হত।');
 
         // ⓘ দুই কোম্পানিরই মালিক — বোতাম আছে
         $this->actingAs($this->owner->fresh());
