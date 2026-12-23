@@ -18,6 +18,7 @@ use App\Modules\Beauty\Models\Shift;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
@@ -99,7 +100,7 @@ final class NoPhoneIsFloodedWithCodeTextsTest extends TestCase
         $this->hold('01719800033', '10.2.0.100')->assertRedirect()->assertSessionHasNoErrors();
     }
 
-    private function hold(string $phone, string $ip): \Illuminate\Testing\TestResponse
+    private function hold(string $phone, string $ip): TestResponse
     {
         $this->flushSession();
         $html = (string) $this->withServerVariables(['REMOTE_ADDR' => $ip])

@@ -49,6 +49,7 @@ return [
     'sms_requested' => 'Request received for :when - the branch will confirm.',
     'refuse' => [
         'phone' => 'Give a full mobile number.',
+        'too_many_codes' => 'Too many codes went to this number - please try again later (five an hour at most).',
         'inactive' => 'This number cannot book online - please call the branch.',
         'taken' => 'That time was just taken - please pick another.',
         'code_wrong' => 'The code does not match.',
