@@ -9,6 +9,7 @@ use App\Models\Company;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
@@ -94,14 +95,15 @@ final class AnExportButtonOnlyWhereThereIsAListTest extends TestCase
             ->assertSessionHasErrors(['export' => __('core.export.no_list_here')]);
 
         /*
-         * ⓘ কারণটা পরের পাতায় পৌঁছায় session-এর flash হয়ে; এখানে সেই থলেটাই পাতায় ভাগ করে দেখা যে layout-এর
-         *   [[x-ui.errors]] কারণটা পাতার উপরের বাক্সে আঁকে — [[AReasonWithNoFieldStillReachesThePageTest]]-এর একই পথ।
+         * ⓘ কারণটা পরের পাতায় পৌঁছায় session-এর flash হয়ে (উপরে দেখা: ঠিক এই কারণ, `export` ঘরে); এখানে সেই থলেটাই ভাগ করে দেখা
+         *   যে layout-এর [[x-ui.errors]] ঘরহীন এই কারণটা বাক্সে আঁকে — [[AReasonWithNoFieldStillReachesThePageTest]]-এর একই পথ।
          */
         $reason = __('core.export.no_list_here');
         View::share('errors', (new ViewErrorBag)->put('default', new MessageBag(['export' => [$reason]])));
-        $page = (string) $this->get(route('supplier.create'))->assertOk()->getContent();
-        preg_match_all('#<div role="alert".*?</div>#s', $page, $boxes);
-        $this->assertSame(1, array_sum(array_map(fn (string $box): int => substr_count($box, e($reason)), $boxes[0])),
+        // ⓘ HTTP অনুরোধে ShareErrorsFromSession থলেটা session থেকে আবার বসায়, তাই বাক্সটা সরাসরি আঁকা — layout যেটা বসায়
+        $box = Blade::render('<x-ui.errors />');
+        preg_match_all('#<div role="alert".*?</div>#s', $box, $boxes);
+        $this->assertSame(1, array_sum(array_map(fn (string $one): int => substr_count($one, e($reason)), $boxes[0])),
             '⛔ ফাইল নামেনি, অথচ পাতা কারণটা বলল না');
     }
 
