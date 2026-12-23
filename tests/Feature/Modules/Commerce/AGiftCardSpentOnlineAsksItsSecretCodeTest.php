@@ -86,23 +86,24 @@ final class AGiftCardSpentOnlineAsksItsSecretCodeTest extends TestCase
         $card = $cards->sell('100', $this->cashId, null, null, null, 'GCPIN8801');
         $pin = $cards->issuePin($card);
 
-        $this->post(route('commerce.pay.gift', $order->pay_token), ['gift_card' => ['code' => $card->code]])
+        $this->fromIp()->post(route('commerce.pay.gift', $order->pay_token), ['gift_card' => ['code' => $card->code]])
             ->assertSessionHasErrors('gift_card.pin');
         $this->assertSame(0, OrderGiftCard::query()->count(), '⛔ গোপন কোড ছাড়াই অনলাইনে কার্ডের টাকা খরচ হলো।');
         $this->assertSame(0, bccomp('100', (string) $card->fresh()->balance, 4));
 
         $wrong = $pin === '000000' ? '111111' : '000000';
         foreach (range(1, GiftCardService::PIN_TRIES) as $i) {
-            $this->post(route('commerce.pay.gift', $order->pay_token), ['gift_card' => ['code' => $card->code, 'pin' => $wrong]])
+            $this->fromIp()->post(route('commerce.pay.gift', $order->pay_token), ['gift_card' => ['code' => $card->code, 'pin' => $wrong]])
                 ->assertSessionHasErrors('gift_card.pin');
         }
-        $this->post(route('commerce.pay.gift', $order->pay_token), ['gift_card' => ['code' => $card->code, 'pin' => $pin]])
+        $this->fromIp()->post(route('commerce.pay.gift', $order->pay_token), ['gift_card' => ['code' => $card->code, 'pin' => $pin]])
             ->assertSessionHasErrors(['gift_card.pin' => __('pos::gift.pin_locked')]);
         $this->assertSame(0, OrderGiftCard::query()->count(), '⛔ পাঁচ ভুলের পরেও তালা পড়ল না।');
 
+        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail()); // ⓘ কার্ড বেচে দোকান, অতিথি নয়
         $other = $cards->sell('50', $this->cashId, null, null, null, 'GCPIN8802');
         $otherPin = $cards->issuePin($other);
-        $this->post(route('commerce.pay.gift', $order->pay_token), ['gift_card' => ['code' => $other->code, 'pin' => $otherPin]])
+        $this->fromIp()->post(route('commerce.pay.gift', $order->pay_token), ['gift_card' => ['code' => $other->code, 'pin' => $otherPin]])
             ->assertSessionHasNoErrors();
         $this->assertSame(0, bccomp('50', (string) OrderGiftCard::query()->sole()->amount, 4), 'ঠিক কোডে কার্ড চলে না — দাবির ভিত্তি নেই।');
     }
@@ -112,9 +113,25 @@ final class AGiftCardSpentOnlineAsksItsSecretCodeTest extends TestCase
         $order = $this->order(2);
         $card = app(GiftCardService::class)->sell('40', $this->cashId, null, null, null, 'GCPIN8803');
 
-        $this->post(route('commerce.pay.gift', $order->pay_token), ['gift_card' => ['code' => $card->code]])->assertSessionHasNoErrors();
+        $this->fromIp()->post(route('commerce.pay.gift', $order->pay_token), ['gift_card' => ['code' => $card->code]])->assertSessionHasNoErrors();
         $this->assertSame(1, OrderGiftCard::query()->count());
     }
+
+    /**
+     * ⓘ পরিশোধের দরজার নিজের সীমা আছে (IP প্রতি মিনিটে ৫, `commerce.pay.gift`) — প্রতিটা চেষ্টা আলাদা IP থেকে, যাতে দাবিটা
+     *   কার্ডের নিজের গোনা দেখে (অনেক IP থেকে অনুমান করা ঠিক এটাই)।
+     * ⚠️ অতিথি হিসেবে — লগইন থাকলে সীমা IP নয়, মানুষ ধরে গোনে (Laravel throttle), আর পাতাটা ক্রেতা খোলেন অতিথি হয়েই
+     *   (sc7: মালিক লগইন থাকায় ছয় নম্বর চেষ্টা ৪২৯)।
+     */
+    private function fromIp(): self
+    {
+        $this->app['auth']->forgetGuards();
+        $this->ip = ($this->ip ?? 0) + 1;
+
+        return $this->withServerVariables(['REMOTE_ADDR' => '10.9.0.'.$this->ip]);
+    }
+
+    private ?int $ip = null;
 
     private function order(int $qty): OnlineOrder
     {

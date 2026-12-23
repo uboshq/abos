@@ -68,7 +68,8 @@ final class TheNsmSeesEachDepotsStockTest extends TestCase
         $today = now()->toDateString();
         $yesterday = now()->subDay()->toDateString();
         $older = now()->subDays(3)->toDateString();
-        $this->recordCount($this->rahman, $this->a, $older, '911');
+        // ⓘ পুরোনো দিনের সংখ্যা স্বতন্ত্র — "911" পাতার যেকোনো টোকেন বা ফাইলের নামেও থাকতে পারত (sdp6-এ তাই লাল হয়েছিল)
+        $this->recordCount($this->rahman, $this->a, $older, '9173.25');
         $this->recordCount($this->rahman, $this->a, $yesterday, '120');
         $this->recordCount($this->rahman, $this->b, $yesterday, '0');
         $this->recordCount($this->karim, $this->a, $today, '44.5');
@@ -77,7 +78,7 @@ final class TheNsmSeesEachDepotsStockTest extends TestCase
 
         $page->assertSee('রহমান ট্রেডার্স')->assertSee('করিম এন্টারপ্রাইজ');
         $page->assertSee('120')->assertSee('44.5')->assertSee(__('sales_intel::stock.out'));
-        $page->assertDontSee('911', false);
+        $page->assertDontSee('9,173.25', false)->assertDontSee('9173.25', false);
         $this->assertSame(3, $page->viewData('rows')->total(), '⛔ শেষ দিনের ছবিতে পুরোনো দিনের সারি ঢুকল, বা এক ডিপোর শেষ দিন অন্যটাকে ঢাকল');
     }
 

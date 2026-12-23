@@ -93,6 +93,15 @@ final class SafeSvg
             }
         }
 
+        // ⓘ ঘর মুছে যাওয়ার পর অব্যবহৃত নামের জগৎ-ঘোষণাও (যেমন xmlns:h="…xhtml") — কেবল SVG, xlink আর xml থাকে
+        foreach (self::nodes($xpath, 'namespace::*', $root) as $ns) {
+            $uri = (string) $ns->nodeValue;
+            $prefix = (string) $ns->localName;
+            if ($prefix !== 'xmlns' && $prefix !== 'xml' && ! in_array($uri, [self::SVG_NS, 'http://www.w3.org/1999/xlink'], true)) {
+                $root->removeAttributeNS($uri, $prefix);
+            }
+        }
+
         $clean = $dom->saveXML($root);
 
         return $clean === false ? null : $clean;
@@ -124,9 +133,9 @@ final class SafeSvg
     }
 
     /** @return list<DOMNode> */
-    private static function nodes(DOMXPath $xpath, string $query): array
+    private static function nodes(DOMXPath $xpath, string $query, ?DOMNode $context = null): array
     {
-        $found = $xpath->query($query);
+        $found = $context === null ? $xpath->query($query) : $xpath->query($query, $context);
 
         return $found === false ? [] : iterator_to_array($found, false);
     }

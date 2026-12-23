@@ -70,8 +70,9 @@ final class ACommissionClaimIsSettledByAnotherHandWhenApprovalsAreOnTest extends
     private function approvals(bool $on): void
     {
         ApprovalFlow::query()->update(['is_active' => false]);
-        ApprovalFlow::query()->create(['company_id' => $this->company->id, 'module' => 'sales', 'action' => 'discount',
-            'document_type' => '', 'threshold_amount' => null, 'is_active' => $on]);
+        // ⓘ ডেমোতে sales · discount ছক আগে থেকেই আছে — একই চাবিতে দ্বিতীয় সারি নয় (Mac run sl4: approval_flow_scope-এ ১০৬২)
+        ApprovalFlow::query()->updateOrCreate(['company_id' => $this->company->id, 'module' => 'sales', 'action' => 'discount', 'document_type' => ''],
+            ['threshold_amount' => null, 'is_active' => $on]);
         ApprovalEngine::flowsChanged();
         $this->app->forgetInstance(ApprovalEngine::class);
         $this->assertSame(! $on, app(ApprovalEngine::class)->isSwitchedOff('sales', 'commission_claim'), 'দৃশ্যটাই ভুল — অনুমোদনের অবস্থা বসেনি');
