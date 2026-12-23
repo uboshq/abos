@@ -11,6 +11,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PlainNumber;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
@@ -183,7 +184,7 @@ class BomController extends Controller
     public function unbuild(Request $request, Bom $bom, ProductionOrders $orders): RedirectResponse
     {
         $data = $request->validate([
-            'qty' => ['required', 'numeric', 'gt:0', 'max:999999999'],
+            'qty' => ['required', 'numeric', PlainNumber::RULE, 'gt:0', 'max:999999999'],
             'warehouse_id' => ['required', 'integer', Rule::exists('inv_warehouses', 'id')->where('company_id', CompanyContext::id())],
             'batch_id' => ['nullable', 'integer'],
             'note' => ['nullable', 'string', 'max:300'],
@@ -212,7 +213,7 @@ class BomController extends Controller
                 ? ['required', 'string', 'max:30', Rule::unique('prd_boms', 'code')->where('company_id', $company)]
                 : ['prohibited'],
             'product_id' => ['required', 'integer', $product],
-            'yield_qty' => ['required', 'numeric', 'gt:0'],
+            'yield_qty' => ['required', 'numeric', PlainNumber::RULE, 'gt:0'],
             'is_active' => ['nullable', 'boolean'],
             'backflush' => ['nullable', 'boolean'],
             'note' => ['nullable', 'string', 'max:300'],
@@ -223,16 +224,16 @@ class BomController extends Controller
                 ? ['required', 'integer', 'distinct', $product]
                 : ['required', 'integer', 'distinct', $product, Rule::notIn([$request->input('product_id')])],
             'lines.*.kind' => ['required', Rule::in(BomLine::KINDS)],
-            'lines.*.qty' => ['required', 'numeric', 'gt:0'],
-            'lines.*.scrap_percent' => ['nullable', 'numeric', 'min:0', 'lt:100'],
+            'lines.*.qty' => ['required', 'numeric', PlainNumber::RULE, 'gt:0'],
+            'lines.*.scrap_percent' => ['nullable', 'numeric', PlainNumber::RULE, 'min:0', 'lt:100'],
             // ⭐ সহ-পণ্যের খরচের ভাগ % — কেবল উপজাত সারিতে; কাঁচামালে শূন্য রাখা হয়
-            'lines.*.cost_share' => ['nullable', 'numeric', 'min:0', 'lt:100'],
+            'lines.*.cost_share' => ['nullable', 'numeric', PlainNumber::RULE, 'min:0', 'lt:100'],
             // ⭐ ধাপ (ধাপ ৪) — কাজের জায়গা, এক ফলনে কত মিনিট, প্রস্তুতির মিনিট; না দিলে শ্রম-মেশিনের আদর্শ শূন্য
             'steps' => ['nullable', 'array', 'max:50'],
             'steps.*.work_center_id' => ['required', 'integer', Rule::exists('prd_work_centers', 'id')->where('company_id', $company)->whereNull('deleted_at')],
             'steps.*.name' => ['required', 'string', 'max:120'],
-            'steps.*.minutes' => ['required', 'numeric', 'min:0', 'max:1000000'],
-            'steps.*.setup_minutes' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            'steps.*.minutes' => ['required', 'numeric', PlainNumber::RULE, 'min:0', 'max:1000000'],
+            'steps.*.setup_minutes' => ['nullable', 'numeric', PlainNumber::RULE, 'min:0', 'max:100000'],
             // ⭐ পরিদর্শন-বিন্দু — ধাপে মাপকাঠির ছক (ঐচ্ছিক; চালু ছক, নিজের কোম্পানির)
             'steps.*.qc_spec_id' => ['nullable', 'integer', Rule::exists('prd_qc_specs', 'id')->where('company_id', $company)->where('is_active', true)],
         ], [

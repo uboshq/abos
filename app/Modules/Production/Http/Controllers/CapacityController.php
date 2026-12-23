@@ -10,6 +10,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DateFormat;
+use App\Core\Support\PlainNumber;
 use App\Http\Controllers\Controller;
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\ProductionOrder;
@@ -117,7 +118,7 @@ class CapacityController extends Controller
     {
         $data = $request->validate([
             'bom_id' => ['required', 'integer', Rule::exists('prd_boms', 'id')->where('company_id', CompanyContext::id())->whereNull('deleted_at')],
-            'qty' => ['required', 'numeric', 'gt:0', 'max:999999999'],
+            'qty' => ['required', 'numeric', PlainNumber::RULE, 'gt:0', 'max:999999999'],
             'on' => ['nullable', 'date'],
         ]);
 

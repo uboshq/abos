@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Production\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PlainNumber;
 use App\Http\Controllers\Controller;
 use App\Modules\Production\Models\ProductionFloorRun;
 use App\Modules\Production\Models\ProductionOrder;
@@ -72,7 +73,7 @@ class ShopFloorController extends Controller
     public function stop(Request $request, WorkCenter $center, ProductionOrder $order): RedirectResponse
     {
         $this->here($center, $order);
-        $data = $request->validate(['minutes' => ['nullable', 'numeric', 'gt:0', 'max:'.ShopFloor::LONGEST_MINUTES]]);
+        $data = $request->validate(['minutes' => ['nullable', 'numeric', PlainNumber::RULE, 'gt:0', 'max:'.ShopFloor::LONGEST_MINUTES]]);
 
         $run = ProductionFloorRun::query()->running()->where('order_id', $order->id)->where('work_center_id', $center->id)->first();
         abort_if($run === null, 404);
@@ -87,7 +88,7 @@ class ShopFloorController extends Controller
         $this->here($center, $order);
         $data = $request->validate([
             'code' => ['required', 'string', 'max:100'],
-            'qty' => ['nullable', 'numeric', 'gt:0', 'max:999999999'],
+            'qty' => ['nullable', 'numeric', PlainNumber::RULE, 'gt:0', 'max:999999999'],
         ]);
 
         $done = $this->floor->scanIssue($order, (string) $data['code'], isset($data['qty']) ? (string) $data['qty'] : null);
@@ -98,7 +99,7 @@ class ShopFloorController extends Controller
     public function made(Request $request, WorkCenter $center, ProductionOrder $order): RedirectResponse
     {
         $this->here($center, $order);
-        $data = $request->validate(['qty' => ['required', 'numeric', 'gt:0', 'max:999999999']]);
+        $data = $request->validate(['qty' => ['required', 'numeric', PlainNumber::RULE, 'gt:0', 'max:999999999']]);
 
         $this->orders->receive($order, (string) $data['qty']);
 
@@ -109,7 +110,7 @@ class ShopFloorController extends Controller
     {
         $this->here($center, $order);
         $data = $request->validate([
-            'qty' => ['required', 'numeric', 'gt:0', 'max:999999999'],
+            'qty' => ['required', 'numeric', PlainNumber::RULE, 'gt:0', 'max:999999999'],
             'reason' => ['required', 'string', 'max:200'],
         ]);
 

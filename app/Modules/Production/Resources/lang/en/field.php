@@ -44,6 +44,7 @@ return [
     'bom' => 'BOM',
     'warehouse' => 'Warehouse',
     'planned_on' => 'Plan date',
+    'over_receipt_percent' => 'Most above plan (%)',
     'planned_qty' => 'Planned qty',
     'made_qty' => 'Made',
     'material_cost' => 'Material cost',

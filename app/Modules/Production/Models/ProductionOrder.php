@@ -73,6 +73,7 @@ class ProductionOrder extends Model implements ShowsItselfForSigning
         'company_id', 'branch_id', 'document_no', 'bom_id', 'product_id', 'warehouse_id', 'planned_on', 'planned_qty',
         'made_qty', 'scrap_qty', 'status', 'material_cost', 'received_cost', 'variance', 'note', 'created_by', 'closed_at',
         'conversion_cost', 'standard', 'variance_price', 'variance_qty', 'variance_conversion', 'released_at', 'kind',
+        'over_receipt_percent',
     ];
 
     protected function casts(): array

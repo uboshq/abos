@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Production\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PlainNumber;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Production\Models\Bom;
@@ -49,7 +50,7 @@ class CostController extends Controller
             'product' => ['nullable', 'array', 'max:'.self::MAX_PRICES],
             'product.*' => ['nullable', 'integer'],
             'price' => ['nullable', 'array', 'max:'.self::MAX_PRICES],
-            'price.*' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+            'price.*' => ['nullable', 'numeric', PlainNumber::RULE, 'min:0', 'max:999999999'],
         ]);
 
         // ⓘ কেবল যে মাল কোনো BOM-এ কাঁচামাল — বাকি পণ্যের দর বদলালে কিছুই বদলায় না

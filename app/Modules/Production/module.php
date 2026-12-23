@@ -134,4 +134,20 @@ return [
     'reports' => [
         ProductionReports::class,
     ],
+
+    /*
+     * ⛔ গ্রহণের ছাদ — পরিকল্পনার ওপরে কত % পর্যন্ত তৈরি মাল তোলা যায় (SAP-এর over-delivery tolerance; ব্যবসার নিয়ম ভাঙার খোঁজ,
+     *   ২৩ ডিসেম্বর ২০২৬)। আদেশের নিজের ঘর থাকলে সেটাই ([[ProductionOrders::overReceiptPercent()]])। ০–৫০।
+     */
+    'settings' => [
+        [
+            'key' => 'production.over_receipt_percent',
+            'label' => 'production::settings.over_receipt_percent',
+            'type' => 'integer',
+            'default' => 10,
+            'min' => 0,
+            'max' => 50,
+            'group' => 'limits',
+        ],
+    ],
 ];

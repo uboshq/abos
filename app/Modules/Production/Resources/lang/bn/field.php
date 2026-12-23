@@ -44,6 +44,7 @@ return [
     'bom' => 'BOM',
     'warehouse' => 'গুদাম',
     'planned_on' => 'পরিকল্পনার তারিখ',
+    'over_receipt_percent' => 'পরিকল্পনার ওপরে সর্বোচ্চ (%)',
     'planned_qty' => 'পরিকল্পিত পরিমাণ',
     'made_qty' => 'তৈরি হয়েছে',
     'material_cost' => 'কাঁচামালের খরচ',

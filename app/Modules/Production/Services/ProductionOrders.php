@@ -7,6 +7,7 @@ namespace App\Modules\Production\Services;
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Engines\Posting\PostingEngine;
+use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DateFormat;
 use App\Core\Support\Money;
@@ -49,8 +50,10 @@ use Illuminate\Validation\ValidationException;
  */
 final class ProductionOrders
 {
-    /** গ্রহণে পরিকল্পনার ওপরে কত শতাংশ পর্যন্ত — ফলন একটু বেশি হয় ([[receiveMade()]]) */
+    /** গ্রহণে পরিকল্পনার ওপরে কত শতাংশ পর্যন্ত — ডিফল্ট; কোম্পানির সেটিং আর আদেশের নিজের ঘর আগে ([[overReceiptPercent()]]) */
     public const OVER_RECEIPT_PERCENT = 10;
+
+    public const OVER_RECEIPT_MAX = 50;
 
     public function __construct(
         private readonly NumberSeriesEngine $numbers,
@@ -92,6 +95,8 @@ final class ProductionOrders
             'status' => ProductionOrder::PLANNED,
             'kind' => $bom->purpose === Bom::REWORK ? ProductionOrder::KIND_REWORK : ProductionOrder::KIND_MAKE,
             'note' => $data['note'] ?? null,
+            // ⓘ ফাঁকা = কোম্পানির সেটিং ([[overReceiptPercent()]])
+            'over_receipt_percent' => isset($data['over_receipt_percent']) && $data['over_receipt_percent'] !== '' ? max(0, min(self::OVER_RECEIPT_MAX, (int) $data['over_receipt_percent'])) : null,
             'created_by' => auth()->id(),
         ]);
     }
@@ -317,11 +322,11 @@ final class ProductionOrders
              *   দরে মজুদে তোলে, তাই ১০-এর আদেশে এক গ্রহণেই ১০,০০০ একক উঠত — ভূতের মাল, চলতি কাজ ঋণাত্মক। ⓘ ফলন একটু বেশি হয়
              *   (SAP-এর over-delivery tolerance), তাই পরিকল্পনার ওপরে OVER_RECEIPT_PERCENT% পর্যন্ত; বেশি হলে আগে আদেশের পরিমাণ বাড়ান।
              */
-            $ceiling = bcdiv(bcmul((string) $order->planned_qty, bcadd('100', (string) self::OVER_RECEIPT_PERCENT, 4), 8), '100', 4);
+            $ceiling = $this->receiptCeiling($order, (string) $order->planned_qty);
             if (bccomp($madeAfter, $ceiling, 4) > 0) {
                 throw ValidationException::withMessages(['qty' => __('production::message.over_planned', [
                     'left' => rtrim(rtrim(bcsub($ceiling, (string) $order->made_qty, 4), '0'), '.') ?: '0',
-                    'planned' => rtrim(rtrim((string) $order->planned_qty, '0'), '.'),
+                    'planned' => rtrim(rtrim((string) $order->planned_qty, '0'), '.'), 'percent' => $this->overReceiptPercent($order),
                 ])]);
             }
             $last = bccomp($madeAfter, (string) $order->planned_qty, 4) >= 0;
@@ -437,11 +442,11 @@ final class ProductionOrders
                 : bcmul((string) $line->qty, bcdiv((string) $order->planned_qty, (string) $order->bom()->value('yield_qty'), 8), 4);
             $doneBefore = $this->receivedQtyOf($order, $productId);
             // ⛔ মূল পণ্যের একই ছাদ ([[receiveMade()]]) — আগে সহ-পণ্য "শেষ" আদেশেও বারবার উঠত, কেবল চলতি কাজের টাকায় থামত
-            $ceiling = bcdiv(bcmul($planned, bcadd('100', (string) self::OVER_RECEIPT_PERCENT, 4), 8), '100', 4);
+            $ceiling = $this->receiptCeiling($order, $planned);
             if (bccomp(bcadd($doneBefore, $qty, 4), $ceiling, 4) > 0) {
                 throw ValidationException::withMessages(['qty' => __('production::message.over_planned', [
                     'left' => rtrim(rtrim(bcsub($ceiling, $doneBefore, 4), '0'), '.') ?: '0',
-                    'planned' => rtrim(rtrim($planned, '0'), '.'),
+                    'planned' => rtrim(rtrim($planned, '0'), '.'), 'percent' => $this->overReceiptPercent($order),
                 ])]);
             }
             $last = bccomp(bcadd($doneBefore, $qty, 4), $planned, 4) >= 0;
@@ -999,6 +1004,31 @@ final class ProductionOrders
      *   তালার পেছনে দাঁড়িয়ে থেকে বন্ধ আদেশে মাল তুলত, অবস্থা DONE/IN_PROGRESS লিখে বন্ধ আদেশ আবার খুলত, আর চলতি কাজে
      *   টাকা ঝুলত (পর্যালোচনা, ২২ ডিসেম্বর ২০২৬)। তাই প্রতিটা চলাচল তালার পরে [[assertStatus()]] আবার ডাকে।
      */
+    /**
+     * ⭐ গ্রহণের ছাদের শতাংশ — আদেশের নিজের ঘর থাকলে সেটা, নইলে কোম্পানির সেটিং `production.over_receipt_percent`, নইলে ১০
+     *   (SAP-এ over-delivery tolerance উপাদান/আদেশ ধরে; CO, ২৩ ডিসেম্বর ২০২৬)। ⛔ ০–৫০-এর বাইরে কিছু এলে সীমায় টেনে আনা।
+     */
+    public function overReceiptPercent(ProductionOrder $order): int
+    {
+        $own = $order->over_receipt_percent;
+
+        return $own !== null ? max(0, min(self::OVER_RECEIPT_MAX, (int) $own)) : $this->companyOverReceiptPercent();
+    }
+
+    /** কোম্পানির সেটিং (আদেশে নিজের ঘর না থাকলে) — ০–৫০-এর বাইরে কিছু পড়ে না */
+    public function companyOverReceiptPercent(): int
+    {
+        $value = (int) app(SettingsService::class)->get('production.over_receipt_percent', self::OVER_RECEIPT_PERCENT);
+
+        return max(0, min(self::OVER_RECEIPT_MAX, $value));
+    }
+
+    /** পরিকল্পনা × (১ + শতাংশ) — চার ঘরে */
+    private function receiptCeiling(ProductionOrder $order, string $planned): string
+    {
+        return bcdiv(bcmul($planned, bcadd('100', (string) $this->overReceiptPercent($order), 4), 8), '100', 4);
+    }
+
     private function locked(ProductionOrder $order): ProductionOrder
     {
         // ⛔ দুইবার চাপ দিলে দুই অনুরোধ একই অবস্থা দেখত — সারি আটকে আবার পড়া ([[StockTransferService]]-এর একই নিয়ম)

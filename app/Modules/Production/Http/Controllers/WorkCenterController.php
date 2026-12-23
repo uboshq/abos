@@ -11,6 +11,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PlainNumber;
 use App\Http\Controllers\Controller;
 use App\Modules\Production\Models\WorkCenter;
 use Illuminate\Database\Eloquent\Builder;
@@ -116,16 +117,16 @@ class WorkCenterController extends Controller
             'name_en' => ['required', 'string', 'max:120'],
             'name_bn' => ['nullable', 'string', 'max:120'],
             'kind' => ['required', Rule::in(WorkCenter::KINDS)],
-            'labour_rate' => ['required', 'numeric', 'min:0'],
-            'machine_rate' => ['required', 'numeric', 'min:0'],
+            'labour_rate' => ['required', 'numeric', PlainNumber::RULE, 'min:0'],
+            'machine_rate' => ['required', 'numeric', PlainNumber::RULE, 'min:0'],
             'is_active' => ['nullable', 'boolean'],
             'note' => ['nullable', 'string', 'max:300'],
             // ⭐ ধারণক্ষমতা (দ্বিতীয় ভাগ, কাজ ৩) — দিনে শিফট × ঘণ্টা ২৪-এর বেশি নয়
             // ⓘ ঐচ্ছিক — পুরনো ডাক (ডেমো, API) এগুলো পাঠায় না; না এলে আগের মান, নতুনে ১ শিফট × ৮ ঘণ্টা × ১ × ১০০%
             'shifts' => ['nullable', 'integer', 'min:0', 'max:3'],
-            'shift_hours' => ['nullable', 'numeric', 'min:0', 'max:24'],
+            'shift_hours' => ['nullable', 'numeric', PlainNumber::RULE, 'min:0', 'max:24'],
             'units' => ['nullable', 'integer', 'min:0', 'max:999'],
-            'efficiency' => ['nullable', 'numeric', 'min:1', 'max:200'],
+            'efficiency' => ['nullable', 'numeric', PlainNumber::RULE, 'min:1', 'max:200'],
             'off_days' => ['nullable', 'array'],
             'off_days.*' => ['integer', Rule::in(WorkCenter::WEEKDAYS)],
         ]);

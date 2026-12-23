@@ -42,6 +42,11 @@
                 <x-ui.field name="planned_on" :label="__('production::field.planned_on')" type="date"
                             :value="old('planned_on', now()->toDateString())" />
 
+                {{-- ⛔ ফাঁকা = কোম্পানির সেটিং; পরিকল্পনার ওপরে এর বেশি মাল তোলা যায় না --}}
+                <x-ui.field name="over_receipt_percent" :label="__('production::field.over_receipt_percent')" type="number" numeric step="1" min="0"
+                            :max="\App\Modules\Production\Services\ProductionOrders::OVER_RECEIPT_MAX" :placeholder="$overReceiptDefault"
+                            :value="old('over_receipt_percent')" />
+
                 <div class="sm:col-span-2 lg:col-span-4">
                     <x-ui.field name="note" :label="__('production::field.note')" :value="old('note')" maxlength="300" />
                 </div>

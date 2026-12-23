@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Production;
 
+use App\Core\Services\SettingsService;
+use App\Core\Services\SettingsWriter;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\User;
@@ -11,6 +13,7 @@ use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\CostLayerService;
 use App\Modules\Inventory\Services\StockService;
+use App\Modules\MasterData\Models\Unit;
 use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\BomLine;
 use App\Modules\Production\Models\ProductionOrder;
@@ -45,7 +48,7 @@ final class NoMoreGoodsComeOffAnOrderThanItWasPlannedForTest extends TestCase
 
     private function product(string $code): Product
     {
-        $unit = (int) \App\Modules\MasterData\Models\Unit::query()->where('code', 'PCS')->value('id');
+        $unit = (int) Unit::query()->where('code', 'PCS')->value('id');
 
         return Product::query()->create(['code' => $code, 'name_en' => $code, 'name_bn' => $code, 'unit_id' => $unit, 'is_active' => true, 'track_batch' => false]);
     }
@@ -53,6 +56,61 @@ final class NoMoreGoodsComeOffAnOrderThanItWasPlannedForTest extends TestCase
     private function stockOf(Product $product): string
     {
         return app(StockService::class)->availableQty($product, $this->warehouse);
+    }
+
+    /** ১০০ ময়দা @৫০, রুটির BOM (ফলন ১০, ময়দা ২০), আর জারি-করা ১০-এর আদেশ */
+    private function issuedOrder(string $tag, ?int $ownPercent = null): ProductionOrder
+    {
+        $flour = $this->product($tag.'-FLOUR');
+        app(StockService::class)->move(product: $flour, warehouse: $this->warehouse, sourceType: 'opening', sourceId: 1, floor: '100');
+        app(CostLayerService::class)->receive(product: $flour, qty: '100', unitCost: '50', sourceType: 'opening', sourceId: 1);
+        $bread = $this->product($tag.'-BREAD');
+        $bom = Bom::query()->create(['product_id' => $bread->id, 'code' => $tag.'-BREAD', 'yield_qty' => '10', 'is_active' => true]);
+        BomLine::query()->create(['bom_id' => $bom->id, 'product_id' => $flour->id, 'kind' => BomLine::INPUT, 'qty' => '20', 'scrap_percent' => '0']);
+
+        $orders = app(ProductionOrders::class);
+
+        return $orders->issue($orders->release($orders->plan(['bom_id' => $bom->id, 'warehouse_id' => $this->warehouse->id, 'planned_qty' => '10',
+            'over_receipt_percent' => $ownPercent])));
+    }
+
+    /** ⭐ কোম্পানির সেটিং ০ — পরিকল্পনার এক কণাও বেশি নয়; আর আদেশের নিজের ঘর সেটিংকে হারায় */
+    public function test_the_company_setting_sets_the_ceiling_and_the_order_own_value_wins(): void
+    {
+        app(SettingsService::class)->set('production.over_receipt_percent', 0);
+        $orders = app(ProductionOrders::class);
+
+        $tight = $this->issuedOrder('OT');
+        $this->assertSame(0, $orders->overReceiptPercent($tight));
+        try {
+            $orders->receive($tight, '10.5');
+            $this->fail('⛔ সেটিং ০, তবু পরিকল্পনার ওপরে মাল উঠল');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('qty', $e->errors());
+        }
+
+        $own = $this->issuedOrder('OW', 30);
+        $this->assertSame(30, (int) $own->over_receipt_percent);
+        $done = $orders->receive($own, '13');
+        $this->assertSame(ProductionOrder::DONE, $done->status, '⛔ আদেশের নিজের ৩০% মানা হয়নি');
+    }
+
+    /** ⛔ সেটিংয়ের পর্দা ০–৫০-এর বাইরে কিছু রাখে না — "যা ছিল তাই থাক" */
+    public function test_the_settings_screen_keeps_the_ceiling_between_zero_and_fifty(): void
+    {
+        $settings = app(SettingsService::class);
+        $definition = $settings->definitions()['production.over_receipt_percent'] ?? null;
+        $this->assertNotNull($definition, '⛔ সেটিংয়ের ঘোষণা নেই');
+        $editable = ['production.over_receipt_percent' => $definition];
+        $writer = app(SettingsWriter::class);
+        $user = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+
+        $writer->apply($editable, ['production.over_receipt_percent' => '60'], $user);
+        $this->assertSame(10, (int) $settings->get('production.over_receipt_percent'));
+        $writer->apply($editable, ['production.over_receipt_percent' => '-1'], $user);
+        $this->assertSame(10, (int) $settings->get('production.over_receipt_percent'));
+        $writer->apply($editable, ['production.over_receipt_percent' => '25'], $user);
+        $this->assertSame(25, (int) $settings->get('production.over_receipt_percent'));
     }
 
     public function test_an_order_for_ten_does_not_put_ten_thousand_on_the_shelf(): void

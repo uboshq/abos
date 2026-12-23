@@ -14,6 +14,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PlainNumber;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\QualityInspection;
 use App\Modules\Inventory\Models\Warehouse;
@@ -103,6 +104,7 @@ class ProductionOrderController extends Controller
                 ->whereHas('inputs')->with('product')->orderBy('code')->orderBy('version')->get(),
             'warehouses' => Warehouse::query()->active()->orderBy('code')->get(),
             'chosenBom' => $request->integer('bom') ?: null,
+            'overReceiptDefault' => $this->orders->companyOverReceiptPercent(),
         ]);
     }
 
@@ -111,9 +113,11 @@ class ProductionOrderController extends Controller
         $data = $request->validate([
             'bom_id' => ['required', 'integer', Rule::exists('prd_boms', 'id')->where('company_id', CompanyContext::id())->whereNull('deleted_at')],
             'warehouse_id' => ['required', 'integer', Rule::exists('inv_warehouses', 'id')->where('company_id', CompanyContext::id())],
-            'planned_qty' => ['required', 'numeric', 'gt:0'],
+            'planned_qty' => ['required', 'numeric', PlainNumber::RULE, 'gt:0'],
             'planned_on' => ['nullable', 'date'],
             'note' => ['nullable', 'string', 'max:300'],
+            // ⛔ এই আদেশের নিজের গ্রহণের ছাদ — ফাঁকা মানে কোম্পানির সেটিং ([[ProductionOrders::overReceiptPercent()]])
+            'over_receipt_percent' => ['nullable', 'integer', 'min:0', 'max:'.ProductionOrders::OVER_RECEIPT_MAX],
         ]);
 
         $order = $this->orders->plan([...$data, 'planned_qty' => (string) $data['planned_qty']]);
@@ -174,7 +178,7 @@ class ProductionOrderController extends Controller
     {
         $data = $request->validate([
             'lines' => ['nullable', 'array'],
-            'lines.*' => ['nullable', 'numeric', 'min:0'],
+            'lines.*' => ['nullable', 'numeric', PlainNumber::RULE, 'min:0'],
             'on' => ['nullable', 'date'],
         ]);
 
@@ -203,7 +207,7 @@ class ProductionOrderController extends Controller
     {
         $data = $request->validate([
             'work_center_id' => ['required', 'integer', Rule::exists('prd_work_centers', 'id')->where('company_id', CompanyContext::id())->whereNull('deleted_at')],
-            'minutes' => ['required', 'numeric', 'gt:0', 'max:100000'],
+            'minutes' => ['required', 'numeric', PlainNumber::RULE, 'gt:0', 'max:100000'],
             'step' => ['nullable', 'string', 'max:120'],
             'on' => ['nullable', 'date'],
         ]);
@@ -235,7 +239,7 @@ class ProductionOrderController extends Controller
     public function scrap(Request $request, ProductionOrder $order): RedirectResponse
     {
         $data = $request->validate([
-            'qty' => ['required', 'numeric', 'gt:0', 'max:999999999'],
+            'qty' => ['required', 'numeric', PlainNumber::RULE, 'gt:0', 'max:999999999'],
             'reason' => ['required', 'string', 'max:200'],
             'on' => ['nullable', 'date'],
         ]);
@@ -265,7 +269,7 @@ class ProductionOrderController extends Controller
         abort_unless((int) $job->order_id === (int) $order->id, 404);
 
         $data = $request->validate([
-            'charge' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'charge' => ['required', 'numeric', PlainNumber::RULE, 'min:0', 'max:999999999'],
             'bill_no' => ['nullable', 'string', 'max:60'],
             'on' => ['nullable', 'date'],
         ]);
@@ -278,7 +282,7 @@ class ProductionOrderController extends Controller
     public function receive(Request $request, ProductionOrder $order): RedirectResponse
     {
         $data = $request->validate([
-            'qty' => ['required', 'numeric', 'gt:0'],
+            'qty' => ['required', 'numeric', PlainNumber::RULE, 'gt:0'],
             'on' => ['nullable', 'date'],
             'expiry' => ['nullable', 'date'],
         ]);
@@ -293,7 +297,7 @@ class ProductionOrderController extends Controller
     {
         $data = $request->validate([
             'product_id' => ['required', 'integer'],
-            'qty' => ['required', 'numeric', 'gt:0', 'max:999999999'],
+            'qty' => ['required', 'numeric', PlainNumber::RULE, 'gt:0', 'max:999999999'],
             'on' => ['nullable', 'date'],
         ]);
 

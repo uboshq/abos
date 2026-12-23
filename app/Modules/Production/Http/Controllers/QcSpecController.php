@@ -11,6 +11,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PlainNumber;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Production\Models\QcSpec;
@@ -123,8 +124,8 @@ class QcSpecController extends Controller
             'lines.*.name' => ['nullable', 'string', 'max:80'],
             'lines.*.kind' => ['nullable', Rule::in(QcSpecLine::KINDS)],
             'lines.*.unit' => ['nullable', 'string', 'max:20'],
-            'lines.*.min_value' => ['nullable', 'numeric'],
-            'lines.*.max_value' => ['nullable', 'numeric'],
+            'lines.*.min_value' => ['nullable', 'numeric', PlainNumber::RULE],
+            'lines.*.max_value' => ['nullable', 'numeric', PlainNumber::RULE],
         ]);
 
         $lines = collect($data['lines'] ?? [])->filter(fn (array $l) => trim((string) ($l['name'] ?? '')) !== '')->values();

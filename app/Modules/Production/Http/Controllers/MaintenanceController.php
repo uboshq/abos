@@ -6,6 +6,7 @@ namespace App\Modules\Production\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PlainNumber;
 use App\Http\Controllers\Controller;
 use App\Modules\Production\Models\Downtime;
 use App\Modules\Production\Models\MaintenancePlan;
@@ -45,7 +46,7 @@ class MaintenanceController extends Controller
             'work_center_id' => ['required', 'integer', Rule::exists('prd_work_centers', 'id')->where('company_id', CompanyContext::id())->whereNull('deleted_at')],
             'name' => ['required', 'string', 'max:120'],
             'every_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
-            'every_run_hours' => ['nullable', 'numeric', 'min:1', 'max:100000'],
+            'every_run_hours' => ['nullable', 'numeric', PlainNumber::RULE, 'min:1', 'max:100000'],
             'duration_minutes' => ['required', 'integer', 'min:1', 'max:10080'],
             'last_done_on' => ['nullable', 'date', 'before_or_equal:today'],
         ]);

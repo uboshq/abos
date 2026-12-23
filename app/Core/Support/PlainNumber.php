@@ -18,6 +18,12 @@ namespace App\Core\Support;
  */
 final class PlainNumber
 {
+    /**
+     * ⛔ ফর্মের নিয়ম — সাধারণ দশমিক ছাড়া কিছু নয় (`1e5`, `INF` `numeric` পেরোয়, bcmath-এ ৫০০)। Sales-এর
+     * [[\App\Modules\Sales\Http\Requests\PlainNumber::RULE]]-এর সমান; Production-এর মতো স্বাধীন মডিউল এটা নেয়।
+     */
+    public const RULE = 'regex:/^[+-]?(\d+(\.\d*)?|\.\d+)$/';
+
     /** সংখ্যা হলে যন্ত্রের লেখা, নইলে null। */
     public static function from(mixed $raw): ?string
     {
