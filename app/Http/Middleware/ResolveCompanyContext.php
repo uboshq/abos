@@ -91,6 +91,15 @@ class ResolveCompanyContext
          * তাঁর নিজের সারি থেকেই আসে (PortalController::customer)।
          */
         if (! $user instanceof User) {
+            /*
+             * ⛔ `auth:portal`-এর পথে `user()` নিজেই গ্রাহক — উপরের "কর্মী নেই" শাখা তখন চলে না, আর প্রসঙ্গ বসত কেবল কন্ট্রোলারে।
+             *   কিন্তু রুটের বাঁধন (`{claim}`) কন্ট্রোলারের আগে চলে: ওয়েবে "No company in context … DepositClaim", পোর্টালে নিজের দাবির
+             *   পাতা ৫০০; পরীক্ষায় (কনসোলে) দেয়াল নীরবে খোলা থাকত (RequestsLikeTheWeb, nocw4, ২৪ ডিসেম্বর ২০২৬)। ⭐ গ্রাহকের প্রসঙ্গ তাঁর নিজের সারি থেকে, এখানেই।
+             */
+            if ($user instanceof \App\Modules\Customer\Models\Customer) {
+                CompanyContext::set((int) $user->company_id, $user->branch_id === null ? null : (int) $user->branch_id);
+            }
+
             return $next($request);
         }
 
