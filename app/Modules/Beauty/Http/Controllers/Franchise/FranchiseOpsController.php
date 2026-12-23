@@ -122,7 +122,9 @@ final class FranchiseOpsController extends Controller implements HasMiddleware
         $reach = self::ownsTheFranchise($request->user()) ? null : app(\App\Core\Services\DataScope::class)->viewBranchIds($request->user());
         $checklists = InspectionChecklist::query()->orderByDesc('active')->orderBy('name')->get();
         $set = \App\Modules\Beauty\Support\BeautyListFilters::inspections($this->branches(), $checklists->pluck('name', 'id')->all());
-        $base = fn () => Inspection::query()
+        // ⛔ মডেলে শাখার দেয়াল ([[\App\Core\Concerns\ScopedToUserBranch]], ২২ ডিসেম্বর) — ফ্র্যাঞ্চাইজের মালিকের জন্য দেয়ালের ওপারে; বাকিদের
+        //   দেয়াল থাকে, সাথে নিজের নাগালের ছাঁকনি (int-24-এর লাল, ২৪ ডিসেম্বর ২০২৬)
+        $base = fn () => ($reach === null ? Inspection::acrossBranches() : Inspection::query())
             // ⓘ ফ্র্যাঞ্চাইজের মালিক সব শাখা; বাকিরা নিজের নাগালের শাখার পরিদর্শন ([[seesBranch()]])
             ->when($reach !== null, fn ($w) => $w->whereIn('branch_id', $reach ?: [0]))
             ->when($q !== '', fn ($w) => $w->where('note', 'like', '%'.$q.'%'));
@@ -193,8 +195,10 @@ final class FranchiseOpsController extends Controller implements HasMiddleware
         return redirect()->route('beauty.franchise.inspection', ['inspection' => $done->id])->with('saved', __('beauty::franchise.m.inspected', ['score' => $done->score]));
     }
 
-    public function inspection(Request $request, Inspection $inspection): View
+    public function inspection(Request $request, int $inspection): View
     {
+        // ⛔ ঠিকানা থেকে দেয়ালের ওপারে খোঁজা, তারপর নিজের নিয়ম: মালিক সব শাখা, বাকিরা নিজের নাগাল — নইলে মডেলের দেয়াল মালিককেও ৪০৪ দিত
+        $inspection = Inspection::acrossBranches()->findOrFail($inspection);
         abort_unless(self::seesBranch($request->user(), (int) $inspection->branch_id), 404);
         $inspection->load('checklist');
 

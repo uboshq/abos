@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Shell;
 
+use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\CreateMenu;
 use App\Models\Company;
@@ -54,6 +55,10 @@ final class ARowLeftOutOfThePlusStillHasItsListButtonTest extends TestCase
 
     public function test_the_job_list_offers_many_devices_at_once(): void
     {
+        // ⓘ পরীক্ষার শর্ত: কোম্পানি সার্ভিস চালায় (ডকব্লকের "সার্ভিস চালালে") — `service.enabled` ডিফল্টে বন্ধ, আর ধরন জোর করে বসালে
+        //   ধরনের setup চলে না; বন্ধ থাকলে জবের তালিকাটাই নেই (i24C, ২৪ ডিসেম্বর ২০২৬: href null ছিল এই কারণেই)
+        app(SettingsService::class)->set('service.enabled', true);
+
         $this->assertSame(route('service.batch.create'), app(CreateMenu::class)->href(auth()->user(), 'repair_batch'));
 
         $this->get(route('service.job.index'))->assertOk()
