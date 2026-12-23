@@ -9,6 +9,7 @@ use App\Core\Engines\Attachment\AttachmentException;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Services\StandardChart;
@@ -78,7 +79,7 @@ class HandLoanController extends Controller implements HasMiddleware
          * গোনা ([[HandLoanService::standing()]]-এর মন্তব্য)। ⚠️ উপরের দুই
          * যোগফল ছাঁকা হয় না: "কত পাব, কত দেব" প্রশ্নটা পুরো প্রতিষ্ঠানের।
          */
-        $term = mb_strtolower(trim((string) $request->query('q')));
+        $term = mb_strtolower(trim(PhoneInput::text($request, 'q')));
 
         $rows = $term === '' ? $standing['rows'] : array_values(array_filter(
             $standing['rows'],
@@ -139,7 +140,7 @@ class HandLoanController extends Controller implements HasMiddleware
          * পাশের ট্যাবে থাকে।
          */
         $tab = in_array($request->query('tab'), ['all', 'they', 'we', 'due'], true)
-            ? (string) $request->query('tab')
+            ? PhoneInput::text($request, 'tab')
             : 'people';
 
         /*

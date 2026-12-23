@@ -11,6 +11,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Beauty\Models\BranchProfile;
@@ -62,7 +63,7 @@ final class ServiceController extends Controller
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $list = Service::query()
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%')->orWhere('code', 'like', '%'.$q.'%')))
             ->tap(fn ($w) => ListSort::apply($w, $request, ServiceListFilters::SORTS));
@@ -172,7 +173,7 @@ final class ServiceController extends Controller
 
     private function form(Request $request, Service $service): View
     {
-        $tab = in_array($request->query('tab'), self::PARTS, true) ? (string) $request->query('tab') : 'variant';
+        $tab = in_array($request->query('tab'), self::PARTS, true) ? PhoneInput::text($request, 'tab') : 'variant';
         $id = $service->exists ? (int) $service->id : 0;
         [$brand, $branch] = $this->where();
 

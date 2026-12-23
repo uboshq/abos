@@ -9,6 +9,7 @@ use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Customers\BeautyProfileCard;
 use App\Modules\Beauty\Customers\CustomerProfiles;
@@ -35,7 +36,7 @@ final class CustomerController extends Controller
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $visits = fn ($w) => $w->selectRaw('COUNT(*)')->from('bw_appointments')->whereColumn('bw_appointments.customer_id', 'customers.id')
             ->where('bw_appointments.state', BookingFlow::COMPLETED);
 

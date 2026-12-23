@@ -7,6 +7,7 @@ namespace App\Modules\MasterData\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DateFormat;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\MasterData\Models\Location;
@@ -252,9 +253,9 @@ class LocationController extends Controller implements HasMiddleware
             'location' => new Location([
                 'is_active' => true,
                 'level' => $level,
-                'code' => (string) $request->query('code', ''),
-                'name_en' => (string) $request->query('name_en', ''),
-                'name_bn' => (string) $request->query('name_bn', ''),
+                'code' => PhoneInput::text($request, 'code', ''),
+                'name_en' => PhoneInput::text($request, 'name_en', ''),
+                'name_bn' => PhoneInput::text($request, 'name_bn', ''),
                 'assigned_to' => $request->integer('assigned_to') ?: null,
             ]),
 

@@ -11,6 +11,7 @@ use App\Core\Security\FieldSecurity;
 use App\Core\Services\PaperTrail;
 use App\Core\Services\SettingsService;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\DocumentDelivery;
 use App\Modules\Hr\Models\Employee;
@@ -48,7 +49,7 @@ class TaxCertificateController extends Controller implements HasMiddleware
         // ⛔ সনদ কোম্পানির কাগজ — অন্য কোম্পানির মাথা দিয়ে নয়
         abort_unless((int) $employee->company_id === (int) \App\Core\Support\CompanyContext::id(), 404);
 
-        $start = preg_match('/^\d{4}$/', (string) $request->query('year'))
+        $start = preg_match('/^\d{4}$/', PhoneInput::text($request, 'year'))
             ? (int) $request->query('year')
             : SalaryTax::incomeYearOf(Carbon::today()->subMonthNoOverflow());
 

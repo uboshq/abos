@@ -15,6 +15,7 @@ use App\Core\Services\SettingsService;
 use App\Core\Support\DateFormat;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\MasterData\Models\Location;
@@ -63,7 +64,7 @@ final class DeliveryCostController extends Controller implements HasMiddleware
             ]);
         }
 
-        $by = in_array($request->query('by'), DeliveryCostReport::GROUPS, true) ? (string) $request->query('by') : 'challan';
+        $by = in_array($request->query('by'), DeliveryCostReport::GROUPS, true) ? PhoneInput::text($request, 'by') : 'challan';
         $threshold = $this->threshold($request);
         $filters = $this->filters($threshold);
 
@@ -79,8 +80,8 @@ final class DeliveryCostController extends Controller implements HasMiddleware
         $totals = $this->report->totals($rows, $threshold);
         $decimals = DeliveryCostReport::decimals($rows);
 
-        $from = (string) $request->query('from', '');
-        $to = (string) $request->query('to', '');
+        $from = PhoneInput::text($request, 'from', '');
+        $to = PhoneInput::text($request, 'to', '');
         $title = __('sales::delivery_cost.title');
 
         // ⭐ কাগজ আর ফাইলের মাথা — নাম আর সময়কাল; টাকার কলাম ফাইলে সংখ্যা ([[ListExport::numeric()]])

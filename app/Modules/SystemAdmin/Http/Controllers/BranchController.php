@@ -7,6 +7,7 @@ namespace App\Modules\SystemAdmin\Http\Controllers;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Company;
@@ -53,7 +54,7 @@ final class BranchController extends Controller implements HasMiddleware
     {
         $mine = $this->myCompanyIds($request);
         $companyId = (int) $request->query('company');
-        $q = trim((string) $request->query('q'));
+        $q = trim(PhoneInput::text($request, 'q'));
 
         $rows = Branch::query()
             /* ⓘ সব কোম্পানির শাখা একসাথে — তাই গ্লোবাল স্কোপ সরিয়ে, নিজের কোম্পানিগুলো দিয়ে বাঁধা */

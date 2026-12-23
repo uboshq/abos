@@ -6,6 +6,7 @@ namespace App\Modules\SalesIntel\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Modules\SalesIntel\Models\Distributor;
 use App\Modules\SalesIntel\Models\Entry;
 use App\Modules\SalesIntel\Models\TeamMember;
@@ -45,9 +46,9 @@ final class CollectionController implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $tab = in_array($request->query('tab'), self::TABS, true) ? (string) $request->query('tab') : 'all';
+        $tab = in_array($request->query('tab'), self::TABS, true) ? PhoneInput::text($request, 'tab') : 'all';
         $base = Entry::query()->where('kind', 'collection')->where('status', '!=', 'rejected')
-            ->when(trim((string) $request->query('q')) ?: null, fn ($q, $term) => $q->where(fn ($w) => $w->where('reference', 'like', "%{$term}%")
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($q, $term) => $q->where(fn ($w) => $w->where('reference', 'like', "%{$term}%")
                 ->orWhereHas('distributor', fn ($d) => $d->where('name', 'like', "%{$term}%"))));
 
         $sum = fn (?string $status) => (string) (clone $base)->when($status, fn ($q) => $q->where('match_status', $status))->sum('net_amount');

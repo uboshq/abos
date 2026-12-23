@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Finance\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Finance\Services\AccountAnalysis;
@@ -35,7 +36,7 @@ class AccountAnalysisController extends Controller implements HasMiddleware
 
     public function index(Request $request, AccountAnalysis $analysis): View
     {
-        $period = in_array($request->query('period'), self::PERIODS, true) ? (string) $request->query('period') : 'this_year';
+        $period = in_array($request->query('period'), self::PERIODS, true) ? PhoneInput::text($request, 'period') : 'this_year';
 
         [$from, $to] = $this->range($period, $request);
 

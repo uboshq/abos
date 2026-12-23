@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Core\Services\FormIsNotSubmittedTwice;
+use App\Core\Support\PhoneInput;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,7 +40,7 @@ class OneSubmitPerForm
 
     public function handle(Request $request, Closure $next): Response
     {
-        $token = (string) $request->input(FormIsNotSubmittedTwice::FIELD, '');
+        $token = PhoneInput::posted($request, FormIsNotSubmittedTwice::FIELD, '');
 
         /*
          * ⚠️ টোকেন না থাকলে কাজ থামে না, আর সেটা ইচ্ছাকৃত।

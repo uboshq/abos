@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Promotion\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\ApprovalDecision;
 use App\Modules\Promotion\Models\Promotion;
@@ -299,12 +300,12 @@ final class PromotionController extends Controller implements HasMiddleware
          */
         $rows = Promotion::query()
             ->with('creator')
-            ->when($request->string('status')->toString() !== '',
-                fn ($q) => $q->where('status', $request->string('status')->toString()))
-            ->when($request->string('type')->toString() !== '',
-                fn ($q) => $q->where('type', $request->string('type')->toString()))
-            ->when($request->string('q')->toString() !== '', function ($q) use ($request) {
-                $needle = '%'.$request->string('q')->toString().'%';
+            ->when(str(PhoneInput::posted($request, 'status'))->toString() !== '',
+                fn ($q) => $q->where('status', str(PhoneInput::posted($request, 'status'))->toString()))
+            ->when(str(PhoneInput::posted($request, 'type'))->toString() !== '',
+                fn ($q) => $q->where('type', str(PhoneInput::posted($request, 'type'))->toString()))
+            ->when(str(PhoneInput::posted($request, 'q'))->toString() !== '', function ($q) use ($request) {
+                $needle = '%'.str(PhoneInput::posted($request, 'q'))->toString().'%';
 
                 /*
                  * ⓘ তিনটা ঘরেই খোঁজা: কোড, ইংরেজি নাম, বাংলা নাম।

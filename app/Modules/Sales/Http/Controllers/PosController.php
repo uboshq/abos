@@ -22,6 +22,7 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\CounterMode;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\QrCode;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
@@ -1406,7 +1407,7 @@ class PosController extends Controller implements HasMiddleware
     public function bill(Request $request): JsonResponse
     {
         try {
-            $invoice = $this->pos->soldOn((string) $request->query('no'));
+            $invoice = $this->pos->soldOn(PhoneInput::text($request, 'no'));
         } catch (ValidationException $e) {
             return response()->json(['message' => $e->getMessage()], 404);
         }
@@ -1716,7 +1717,7 @@ class PosController extends Controller implements HasMiddleware
     public function giftCard(Request $request): JsonResponse
     {
         // ⛔ গোপন কোড না মিললে ব্যালান্সও নয়; ৫ বার ভুলে ১৫ মিনিট তালা — Pos-এর ভিতরে ([[CounterGiftCards]], fc20)
-        return response()->json(app(CounterGiftCards::class)->counterBalance((string) $request->input('code', ''), (string) $request->input('pin', '')));
+        return response()->json(app(CounterGiftCards::class)->counterBalance(PhoneInput::posted($request, 'code', ''), PhoneInput::posted($request, 'pin', '')));
     }
 
     /** ⭐ পয়েন্ট ভাঙানোর কোড পাঠানো — গ্রাহকের খাতার নম্বরে ([[PointsOtp]]) */
@@ -1778,7 +1779,7 @@ class PosController extends Controller implements HasMiddleware
 
     public function lookup(Request $request, PackBarcode $barcodes): JsonResponse
     {
-        $raw = trim((string) $request->query('code'));
+        $raw = trim(PhoneInput::text($request, 'code'));
 
         if ($raw === '') {
             return response()->json(null, 404);

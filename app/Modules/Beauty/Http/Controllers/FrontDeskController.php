@@ -10,6 +10,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Services\SmsOutboxService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\OneBranchPage;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
@@ -175,9 +176,9 @@ final class FrontDeskController extends Controller
 
     private function dayOf(Request $request): Carbon
     {
-        $raw = (string) $request->query('day', '');
+        $raw = PhoneInput::day($request->query('day'));
 
-        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw) === 1 ? Carbon::parse($raw) : Carbon::today();
+        return $raw !== null ? Carbon::parse($raw) : Carbon::today();
     }
 
     private function branch(): int

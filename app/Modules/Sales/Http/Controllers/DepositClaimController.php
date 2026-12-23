@@ -6,6 +6,7 @@ namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Sales\Models\DepositClaim;
@@ -55,7 +56,7 @@ class DepositClaimController extends Controller implements HasMiddleware
              * ⭐ খোঁজা — টুলবারের ঘরটা সত্যিই কাজ করে (১৯ সেপ্টেম্বর ২০২৬)।
              * ⓘ রেফারেন্স, নোট, আর গ্রাহকের নাম/কোড।
              */
-            ->when(trim((string) $request->query('q')) ?: null, fn ($q, $term) => $q->where(
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($q, $term) => $q->where(
                 fn ($w) => $w->where('reference', 'like', "%{$term}%")
                     ->orWhere('note', 'like', "%{$term}%")
                     // ⭐ গ্রাহকের নিজের খোঁজার নিয়ম — নাম, মোবাইল, ঠিকানা, পয়েন্ট (মালিক, ২৩ নভেম্বর ২০২৬; [[PartySearch]])

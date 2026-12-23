@@ -6,6 +6,7 @@ namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\SpreadsheetCell;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\OnlineOrder;
@@ -132,7 +133,7 @@ final class OrderExportController extends Controller implements HasMiddleware
 
         $shop = $request->integer('shop') > 0 && Storefront::query()->inViewedBranch()->whereKey($request->integer('shop'))->exists() ? $request->integer('shop') : null;
 
-        return ['from' => $from, 'to' => $to, 'shop' => $shop, 'status' => OnlineOrderStatus::tryFrom((string) $request->query('status'))?->value];
+        return ['from' => $from, 'to' => $to, 'shop' => $shop, 'status' => OnlineOrderStatus::tryFrom(PhoneInput::text($request, 'status'))?->value];
     }
 
     private function safe(string $value): string

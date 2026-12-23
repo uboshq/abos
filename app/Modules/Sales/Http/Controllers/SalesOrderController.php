@@ -12,6 +12,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
@@ -82,9 +83,9 @@ class SalesOrderController extends Controller implements HasMiddleware
      */
     public function track(Request $request, OrderTracking $tracking): View
     {
-        $term = trim((string) $request->query('q')) ?: null;
+        $term = trim(PhoneInput::text($request, 'q')) ?: null;
         $stage = in_array($request->query('stage'), OrderTracking::STAGES, true)
-            ? (string) $request->query('stage')
+            ? PhoneInput::text($request, 'stage')
             : 'all';
 
         // ⓘ গ্রাহকের পাতা থেকে এলে কেবল তাঁর আদেশ — সংখ্যা আর তালিকা এক কথা বলে
@@ -115,7 +116,7 @@ class SalesOrderController extends Controller implements HasMiddleware
          * ⭐ ট্যাব — অপেক্ষমাণ, আংশিক, ব্যাক অর্ডার, ইতিহাস এক তালিকায় (নকশার পর্যালোচনা, ধাপ ৭-এর ২,
          * ১ অক্টোবর ২০২৬)। ⓘ অচেনা বা চাবিহীন ট্যাব মানে "সব" — ভুল ঠিকানায় খালি পাতা নয়।
          */
-        $tab = (string) $request->query('tab', OrderTracking::LIST_ALL);
+        $tab = PhoneInput::text($request, 'tab', OrderTracking::LIST_ALL);
         $tab = isset(OrderTracking::LIST_TABS[$tab])
             && ($request->user()?->can(OrderTracking::LIST_TABS[$tab]['permission']) ?? false)
             ? $tab : OrderTracking::LIST_ALL;

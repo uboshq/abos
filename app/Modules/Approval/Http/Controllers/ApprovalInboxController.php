@@ -30,6 +30,7 @@ use App\Core\Support\LookPreview;
 use App\Core\Support\LookRegistry;
 use App\Core\Support\Money;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
 use App\Models\ApprovalDecision;
@@ -279,13 +280,13 @@ class ApprovalInboxController extends Controller implements HasMiddleware
          * জায়গা রিপোর্ট; ইনবক্সে সেটা দেখালে নিরীক্ষক আর সহকর্মীর প্রশ্ন গুলিয়ে যেত।
          */
         $tabs = $this->tabQueries($subject, $own);
-        $tab = (string) $request->query('tab', 'waiting');
+        $tab = PhoneInput::text($request, 'tab', 'waiting');
         $tab = isset($tabs[$tab]) ? $tab : 'waiting';
 
         $branch = (int) $request->query('branch', 0);
-        $band = (string) $request->query('amount', '');
+        $band = PhoneInput::text($request, 'amount', '');
         $band = isset(self::AMOUNT_BANDS[$band]) ? $band : '';
-        $sort = (string) $request->query('sort', '');
+        $sort = PhoneInput::text($request, 'sort', '');
         $sort = in_array($sort, self::SORTS, true) ? $sort : (in_array($tab, ['waiting', 'behalf'], true) ? 'late' : 'new');
 
         /*
@@ -293,7 +294,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
          * (নিচে), নাহলে "ক্রয়" বাছার পর বাকি চিপ শূন্য দেখাত।
          */
         $filtered = $this->narrowed(
-            self::searched(clone $tabs[$tab], (string) $request->query('q', '')),
+            self::searched(clone $tabs[$tab], PhoneInput::text($request, 'q', '')),
             $branch,
             $band,
         );
@@ -313,7 +314,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
             ->groupBy('module')
             ->pluck('tally', 'module');
 
-        $selected = trim((string) $request->query('module', ''));
+        $selected = trim(PhoneInput::text($request, 'module', ''));
 
         $modules = [];
 
@@ -546,7 +547,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
     public function mine(Request $request): View
     {
         // ⭐ সব তালিকার একই ছাঁকনি, ডান পাশের প্যানেলে (মালিকের অডিট, ২৫ নভেম্বর ২০২৬; [[Columns]])
-        $base = fn () => self::searched(Approval::query(), (string) $request->query('q', ''))
+        $base = fn () => self::searched(Approval::query(), PhoneInput::text($request, 'q', ''))
             ->where('requested_by', $request->user()?->id);
         $filters = $this->ownListFilters(withStatus: true);
         $approvals = $base();
@@ -577,7 +578,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
     {
         $signed = app(SignedButNotPosted::class);
 
-        $base = fn () => self::searched($signed->query($request->user()), (string) $request->query('q', ''));
+        $base = fn () => self::searched($signed->query($request->user()), PhoneInput::text($request, 'q', ''));
         $filters = $this->ownListFilters(withStatus: false);
         $approvals = $base();
         $filters->apply($approvals, $request);
@@ -1305,15 +1306,15 @@ class ApprovalInboxController extends Controller implements HasMiddleware
          * ⭐ অন্য মডিউলের ইনবক্স থেকে সিদ্ধান্ত — সেখানেই ফেরা (ডকুমেন্ট ইনবক্স, মালিক "ok", ১ ডিসেম্বর ২০২৬)।
          * ⛔ কেবল [[OTHER_INBOXES]]-এর রুটের নাম — বাইরের ঠিকানা বা যেকোনো রুট নয়; প্রশ্ন-অংশ থেকেও কেবল চেনা চাবি।
          */
-        $back = (string) $request->input('back', '');
+        $back = PhoneInput::posted($request, 'back', '');
 
         if (isset(self::OTHER_INBOXES[$back]) && Route::has($back)) {
-            parse_str((string) $request->input('from', ''), $from);
+            parse_str(PhoneInput::posted($request, 'from', ''), $from);
 
             return redirect()->route($back, array_intersect_key(array_filter($from, 'is_scalar'), array_flip(self::OTHER_INBOXES[$back])));
         }
 
-        parse_str((string) $request->input('from', ''), $from);
+        parse_str(PhoneInput::posted($request, 'from', ''), $from);
 
         $keep = [];
 

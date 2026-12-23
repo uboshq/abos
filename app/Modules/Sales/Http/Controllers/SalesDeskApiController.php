@@ -6,6 +6,7 @@ namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Support\DateFormat;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Sales\Models\PrintJob;
@@ -47,7 +48,7 @@ final class SalesDeskApiController extends Controller implements HasMiddleware
      */
     public function depotCheck(Request $request): JsonResponse
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $query = DepotCheckController::deliveryOrders($q);
 
         $orders = $query === null ? collect() : (clone $query)->with(['customer.location.parent', 'customer.branch', 'lines'])->orderBy('id')->limit(50)->get();
@@ -92,7 +93,7 @@ final class SalesDeskApiController extends Controller implements HasMiddleware
     /** `GET /sales/print-queue?q=&page=` — ছাপা হয়নি এমন কাগজ, ব্যর্থতার কারণসহ */
     public function printQueue(Request $request): JsonResponse
     {
-        $jobs = app(PrintQueue::class)->pending((string) $request->query('q'));
+        $jobs = app(PrintQueue::class)->pending(PhoneInput::text($request, 'q'));
 
         return response()->json([
             'jobs' => collect($jobs->items())->map(fn (PrintJob $j) => [

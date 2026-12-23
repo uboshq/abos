@@ -20,6 +20,7 @@ use App\Core\Platform\TwoPerson;
 use App\Core\Services\Ownership;
 use App\Core\Support\LoginMobile;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\SpreadsheetCell;
 use App\Models\Branch;
 use App\Models\Company;
@@ -79,17 +80,17 @@ final class PlatformCompanyController extends PlatformController
     private function filtered(Request $request): Builder
     {
         $q = Company::query()->with('platformPlan')->orderByRaw("platform_status = 'vendor' desc")->orderBy('name_en')->orderBy('id');
-        if ($term = trim((string) $request->query('q', ''))) {
+        if ($term = trim(PhoneInput::text($request, 'q', ''))) {
             $q->where(fn ($w) => $w->where('name_en', 'like', "%{$term}%")->orWhere('name_bn', 'like', "%{$term}%")->orWhere('code', 'like', "%{$term}%")
                 ->orWhere('email', 'like', "%{$term}%")->orWhere('phone', 'like', "%{$term}%"));
         }
-        if ($status = (string) $request->query('status', '')) {
+        if ($status = PhoneInput::text($request, 'status', '')) {
             $q->where('platform_status', $status);
         }
         if ($plan = (int) $request->query('plan', 0)) {
             $q->where('platform_plan_id', $plan);
         }
-        if ($type = (string) $request->query('type', '')) {
+        if ($type = PhoneInput::text($request, 'type', '')) {
             $q->where('business_type', $type);
         }
 

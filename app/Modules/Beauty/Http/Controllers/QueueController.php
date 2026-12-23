@@ -11,6 +11,7 @@ use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\OneBranchPage;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
@@ -59,7 +60,7 @@ final class QueueController extends Controller
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $rows,
             'filters' => Panel::plain(QueueListFilters::set(), $request),
-            'q' => trim((string) $request->query('q', '')),
+            'q' => trim(PhoneInput::text($request, 'q', '')),
             'stats' => $this->desk->stats($branch),
             'fromAway' => (clone $today)->whereIn('state', QueueTicket::OPEN)->whereIn('source', ['web', 'sms', 'qr'])->count(),
         ]);
@@ -90,7 +91,7 @@ final class QueueController extends Controller
 
     public function call(Request $request, QueueTicket $ticket): RedirectResponse
     {
-        QueueErrors::wrap(fn () => $this->desk->call((int) $ticket->id, $request->string('station')->toString()));
+        QueueErrors::wrap(fn () => $this->desk->call((int) $ticket->id, str(PhoneInput::posted($request, 'station'))->toString()));
 
         return back()->with('status', __('beauty::foh.queue.called', ['token' => $ticket->token()]));
     }
@@ -103,7 +104,7 @@ final class QueueController extends Controller
             $pro = $request->validate([
                 'professional_id' => ['nullable', 'integer', Rule::exists('bw_professionals', 'id')->where('company_id', CompanyContext::id())],
             ])['professional_id'] ?? null;
-            QueueErrors::wrap(fn () => $this->desk->serve((int) $ticket->id, $request->string('station')->toString(), $pro === null ? null : (int) $pro));
+            QueueErrors::wrap(fn () => $this->desk->serve((int) $ticket->id, str(PhoneInput::posted($request, 'station'))->toString(), $pro === null ? null : (int) $pro));
         } catch (ValidationException $e) {
             throw ValidationException::withMessages([$key => collect($e->errors())->flatten()->first()]);
         }
@@ -120,7 +121,7 @@ final class QueueController extends Controller
 
     public function leave(Request $request, QueueTicket $ticket): RedirectResponse
     {
-        QueueErrors::wrap(fn () => $this->desk->leave((int) $ticket->id, $request->string('reason')->toString()));
+        QueueErrors::wrap(fn () => $this->desk->leave((int) $ticket->id, str(PhoneInput::posted($request, 'reason'))->toString()));
 
         return back();
     }

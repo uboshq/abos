@@ -10,6 +10,7 @@ use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\User;
@@ -166,8 +167,8 @@ class EmployeeController extends Controller implements HasMiddleware
          * এলে চলতি মাস। ⚠️ নিজ নিজ চাবি — হাজিরা `hr.attendance.view`, ছুটি `hr.leave.view`; প্রোফাইল
          * খোলার চাবি দিয়ে বাকি দুইটা খোলে না। শাখার বেড়া উপরের `authorize('view')`-এ আগেই পেরোনো।
          */
-        $month = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $request->query('month'))
-            ? Carbon::createFromFormat('Y-m-d', $request->query('month').'-01')->startOfMonth()
+        $month = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', PhoneInput::text($request, 'month'))
+            ? Carbon::parse(PhoneInput::moment(PhoneInput::text($request, 'month').'-01') ?? 'now')->startOfMonth()
             : now()->startOfMonth();
 
         $seesAttendance = (bool) $request->user()?->can('hr.attendance.view');
@@ -228,7 +229,7 @@ class EmployeeController extends Controller implements HasMiddleware
         $this->authorize('view', $employee);
         abort_unless((int) $change->employee_id === (int) $employee->id, 404);
 
-        app(PaymentChanges::class)->reject($change, $request->user(), $request->string('note')->toString());
+        app(PaymentChanges::class)->reject($change, $request->user(), str(PhoneInput::posted($request, 'note'))->toString());
 
         return redirect()->route('hr.employee.show', $employee)->with('saved', __('hr::payment_change.rejected'));
     }

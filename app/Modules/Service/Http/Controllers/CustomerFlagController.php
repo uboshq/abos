@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Models\CustomerFlag;
 use App\Modules\Service\Models\JobCard;
@@ -33,7 +34,7 @@ final class CustomerFlagController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $q = CustomerFlag::normal((string) $request->query('q', ''));
+        $q = CustomerFlag::normal(PhoneInput::text($request, 'q', ''));
 
         return view('service::flags.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -61,7 +62,7 @@ final class CustomerFlagController extends Controller implements HasMiddleware
     public function destroy(Request $request, CustomerFlag $flag): RedirectResponse
     {
         $request->validate(['why' => ['required', 'string', 'max:300']]);
-        $flag->auditAction('unflagged', (string) $request->input('why'));
+        $flag->auditAction('unflagged', PhoneInput::posted($request, 'why'));
         $flag->delete();
 
         return redirect()->route('service.flags.index')->with('saved', __('service::message.flag_removed'));

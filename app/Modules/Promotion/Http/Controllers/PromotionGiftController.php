@@ -8,6 +8,7 @@ use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\UserDataScope;
 use App\Modules\Inventory\Models\Batch;
@@ -65,7 +66,7 @@ final class PromotionGiftController extends Controller implements HasMiddleware
             ->where('benefit_kind', BenefitKind::GOODS->value)
             ->whereNull('reversed_at')
             // ⭐ খোঁজা আর ছাঁকনি (মালিকের অডিট, ২৫ নভেম্বর ২০২৬) — অফারের কোড/নাম
-            ->when(trim((string) $request->query('q', '')), fn ($q, $t) => $q->whereHas('promotion', fn ($p) => $p->where(fn ($w) => $w
+            ->when(trim(PhoneInput::text($request, 'q', '')), fn ($q, $t) => $q->whereHas('promotion', fn ($p) => $p->where(fn ($w) => $w
                 ->where('code', 'like', '%'.$t.'%')->orWhere('name_en', 'like', '%'.$t.'%')->orWhere('name_bn', 'like', '%'.$t.'%'))))
 
             /*

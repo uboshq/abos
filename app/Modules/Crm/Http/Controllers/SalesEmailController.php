@@ -6,6 +6,7 @@ namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Models\EmailTemplate;
 use App\Modules\Crm\Models\TrackedEmail;
@@ -45,7 +46,7 @@ class SalesEmailController extends Controller implements HasMiddleware
         $base = TrackedEmail::query()->where('company_id', CompanyContext::id())
             ->when(! $user->can('crm.email_template.manage'), fn ($q) => $q->where('user_id', $user->id));
 
-        $list = fn () => (clone $base)->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('subject', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+        $list = fn () => (clone $base)->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('subject', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
         $filters = \App\Core\ListFilter\Columns::set([]);
         $query = $list()->with('sender');
         $filters->apply($query, $request);
@@ -129,8 +130,8 @@ class SalesEmailController extends Controller implements HasMiddleware
     {
         $user = $request->user();
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নাম, বিষয়), সাজানো, পাতা
-        $list = fn () => $this->emails->templatesFor($user)->when(trim((string) $request->query('q')) !== '',
-            fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%')->orWhere('subject', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%')));
+        $list = fn () => $this->emails->templatesFor($user)->when(trim(PhoneInput::text($request, 'q')) !== '',
+            fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')->orWhere('subject', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')));
         $filters = \App\Core\ListFilter\Columns::set([]);
         $query = $list();
         $filters->apply($query, $request);

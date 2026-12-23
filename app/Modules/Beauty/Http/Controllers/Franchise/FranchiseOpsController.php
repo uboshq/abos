@@ -8,6 +8,7 @@ use App\Core\Engines\Settlement\SettlementEngine;
 use App\Core\Engines\Settlement\SettlementRefused;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Beauty\Models\Franchise\CrossRedemption;
@@ -50,10 +51,10 @@ final class FranchiseOpsController extends Controller implements HasMiddleware
 
     public function redemptions(Request $request): View
     {
-        $period = (string) $request->query('period', '');
+        $period = PhoneInput::text($request, 'period', '');
         $to = (int) $request->query('to_company', 0);
-        $open = (string) $request->query('open', '');
-        $q = trim((string) $request->query('q', ''));
+        $open = PhoneInput::text($request, 'open', '');
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $set = \App\Modules\Beauty\Support\BeautyListFilters::redemptions($this->partners());
         $base = fn () => CrossRedemption::query()
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('reference', 'like', '%'.$q.'%')->orWhere('statement_no', 'like', '%'.$q.'%')));
@@ -118,7 +119,7 @@ final class FranchiseOpsController extends Controller implements HasMiddleware
     public function inspectionsIndex(Request $request): View
     {
         $branch = (int) $request->query('branch', 0);
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $reach = self::ownsTheFranchise($request->user()) ? null : app(\App\Core\Services\DataScope::class)->viewBranchIds($request->user());
         $checklists = InspectionChecklist::query()->orderByDesc('active')->orderBy('name')->get();
         $set = \App\Modules\Beauty\Support\BeautyListFilters::inspections($this->branches(), $checklists->pluck('name', 'id')->all());

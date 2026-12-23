@@ -6,6 +6,7 @@ namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\Cart;
 use App\Modules\Commerce\Models\Storefront;
@@ -38,7 +39,7 @@ final class AbandonedCartController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $status = in_array($request->query('status'), self::STATUSES, true) ? (string) $request->query('status') : Cart::OPEN;
+        $status = in_array($request->query('status'), self::STATUSES, true) ? PhoneInput::text($request, 'status') : Cart::OPEN;
         $shopIds = Storefront::viewedIds();
 
         $rows = Cart::query()->with(['storefront', 'customer'])->whereIn('storefront_id', $shopIds)->where('status', $status)

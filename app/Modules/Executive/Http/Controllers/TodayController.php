@@ -7,6 +7,7 @@ namespace App\Modules\Executive\Http\Controllers;
 use App\Core\Engines\Dashboard\DateRange;
 use App\Core\Engines\Dashboard\Series;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Executive\Services\Alerts;
 use App\Modules\Executive\Services\Board;
@@ -46,7 +47,7 @@ final class TodayController extends Controller implements HasMiddleware
         $companyId = $request->integer('company') ?: null;
         $branchId = $request->integer('branch') ?: null;
 
-        $board = $this->board->build($user, (string) $request->query('period', Figures::TODAY), $companyId, $branchId);
+        $board = $this->board->build($user, PhoneInput::text($request, 'period', Figures::TODAY), $companyId, $branchId);
         $companies = array_map(fn (array $c) => ['id' => $c['id'], 'name' => $c['name'], 'only' => $c['only']], $board['companies']);
 
         $month = ['from' => Carbon::today()->startOfMonth()->toDateString(), 'to' => Carbon::today()->toDateString()];

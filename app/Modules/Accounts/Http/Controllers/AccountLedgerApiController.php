@@ -6,6 +6,7 @@ namespace App\Modules\Accounts\Http\Controllers;
 
 use App\Core\Support\DateFormat;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Models\LedgerEntry;
@@ -36,7 +37,7 @@ final class AccountLedgerApiController extends Controller
         $balances = $this->ledger->balances($accounts);
         $byId = $accounts->keyBy('id');
 
-        $term = mb_strtolower(trim((string) $request->query('q', '')));
+        $term = mb_strtolower(trim(PhoneInput::text($request, 'q', '')));
 
         $rows = $accounts
             ->filter(fn (Account $a) => $term === ''

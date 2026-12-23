@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Models\InsuranceClaim;
@@ -42,7 +43,7 @@ final class InsuranceClaimController extends Controller implements HasMiddleware
     {
         $jobs = ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->select('svc_job_cards.id');
         $all = InsuranceClaim::query()->whereIn('job_card_id', $jobs);
-        $state = in_array($request->query('state'), InsuranceClaim::STATES, true) ? (string) $request->query('state') : null;
+        $state = in_array($request->query('state'), InsuranceClaim::STATES, true) ? PhoneInput::text($request, 'state') : null;
 
         return view('service::insurance.index', [
             'menu' => $this->menu->forUser($request->user()),

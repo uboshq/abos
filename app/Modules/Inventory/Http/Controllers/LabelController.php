@@ -8,6 +8,7 @@ use App\Core\Engines\Print\PaperSize;
 use App\Core\Engines\Print\PrintEngine;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
 use Illuminate\Http\Request;
@@ -80,7 +81,7 @@ class LabelController extends Controller implements HasMiddleware
          * ⭐ দুই ট্যাব — "স্টকে আছে" (ডিফল্ট) আর "সব পণ্য" (মালিক, ১৮ ডিসেম্বর ২০২৬, MRG): স্টকের ট্যাবে প্রতিটা পণ্যে
          *   যতটা মজুদ ততটা স্টিকার আগে থেকে বসানো, সব টিক দেওয়া; সংখ্যা বাড়ানো-কমানো যায়।
          */
-        $tab = in_array($request->query('tab'), ['all', ...self::PIECE_TABS], true) ? (string) $request->query('tab') : 'stock';
+        $tab = in_array($request->query('tab'), ['all', ...self::PIECE_TABS], true) ? PhoneInput::text($request, 'tab') : 'stock';
         $onHand = $this->onHand();
         $products = Product::query()->soldInViewedBranch()->active()->with(['unit', 'brandRow', 'categoryRow'])->orderBy('name_en')->get();
         if ($tab === 'stock') {
@@ -254,7 +255,7 @@ class LabelController extends Controller implements HasMiddleware
      */
     private function unpack(Request $request): void
     {
-        $pack = trim((string) $request->input('pack', ''));
+        $pack = trim(PhoneInput::posted($request, 'pack', ''));
         if ($pack === '') {
             return;
         }

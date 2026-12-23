@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Executive\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Executive\Reports\ExecutiveReports;
 use App\Modules\Executive\Services\CompanyLens;
@@ -46,7 +47,7 @@ final class AnalysisController extends Controller implements HasMiddleware
     public function show(Request $request): View
     {
         $user = $request->user();
-        $period = in_array($request->query('period'), self::PERIODS, true) ? (string) $request->query('period') : self::MONTH;
+        $period = in_array($request->query('period'), self::PERIODS, true) ? PhoneInput::text($request, 'period') : self::MONTH;
 
         $range = [
             'from' => match ($period) {

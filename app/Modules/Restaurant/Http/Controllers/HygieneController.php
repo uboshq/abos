@@ -7,6 +7,7 @@ namespace App\Modules\Restaurant\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\Actor;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Restaurant\Models\HygieneCheck;
@@ -96,7 +97,7 @@ class HygieneController extends Controller implements HasMiddleware
 
     private function day(Request $request): CarbonImmutable
     {
-        $raw = (string) $request->query('day', '');
+        $raw = PhoneInput::text($request, 'day', '');
 
         try {
             return $raw !== '' ? CarbonImmutable::createFromFormat('Y-m-d', $raw)->startOfDay() : CarbonImmutable::today();

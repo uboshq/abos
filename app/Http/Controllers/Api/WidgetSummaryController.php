@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Core\Support\PhoneInput;
 use App\Core\Support\UnchangedAnswer;
 use App\Core\Widgets\WidgetSummaries;
 use App\Core\Widgets\WidgetSummary;
@@ -33,7 +34,7 @@ class WidgetSummaryController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $asked = array_filter(array_map('trim', explode(',', (string) $request->query('keys', ''))));
+        $asked = array_filter(array_map('trim', explode(',', PhoneInput::text($request, 'keys', ''))));
         $widgets = [];
         foreach (WidgetSummaries::visibleTo($user) as $key => $summary) {
             /** @var WidgetSummary $summary */

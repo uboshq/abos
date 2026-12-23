@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Platform;
 
 use App\Core\Platform\Models\CompanyApiKey;
 use App\Core\Platform\Models\CompanyWebhook;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use Illuminate\Database\Eloquent\Builder;
@@ -66,7 +67,10 @@ final class OpenApiController extends Controller
         $query->where($query->getModel()->getTable().'.company_id', (int) $request->attributes->get('company_api_key')->company_id);
 
         if ($request->filled('updated_since')) {
-            $query->where('updated_at', '>=', \Illuminate\Support\Carbon::parse((string) $request->query('updated_since')));
+            // ⛔ ঘরের মাপের পাহারা (২৪ ডিসেম্বর ২০২৬): `?updated_since=abc` বা অ্যারে আগে Carbon-এ ৫০০ — এখন ৪২২, কারণসহ
+            $since = PhoneInput::moment($request->query('updated_since'));
+            abort_if($since === null, 422, 'updated_since is not a date or time.');
+            $query->where('updated_at', '>=', \Illuminate\Support\Carbon::parse($since));
         }
 
         $page = $query->orderBy('id')->paginate((int) $request->query('per_page', 50));

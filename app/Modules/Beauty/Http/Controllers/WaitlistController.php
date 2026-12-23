@@ -12,6 +12,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Models\Professional;
 use App\Modules\Beauty\Models\Service;
@@ -41,7 +42,7 @@ final class WaitlistController extends Controller
     {
         $branch = (int) CompanyContext::branchId();
         $tz = $this->tz($branch);
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $q).'%';
         $list = WaitlistEntry::query()->where('branch_id', $branch)
             ->when($q !== '', fn ($w) => $w->whereHas('customer',

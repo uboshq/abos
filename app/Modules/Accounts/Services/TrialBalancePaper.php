@@ -10,6 +10,7 @@ use App\Core\Engines\Report\ReportEngine;
 use App\Core\Services\ExportJournal;
 use App\Core\Services\SettingsService;
 use App\Core\Support\PaperLanguage;
+use App\Core\Support\PhoneInput;
 use App\Models\Branch;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -30,7 +31,7 @@ final class TrialBalancePaper
 
     public function response(Request $request): Response
     {
-        $how = (string) $request->query('export');
+        $how = PhoneInput::text($request, 'export');
         $locale = PaperLanguage::for();
         $previous = app()->getLocale();
         app()->setLocale($locale);

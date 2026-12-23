@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Service\Models\PartFit;
@@ -31,7 +32,7 @@ final class PartFitController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $rows = PartFit::query()->with('product')
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('brand', 'like', '%'.$q.'%')->orWhere('model', 'like', '%'.$q.'%')
                 ->orWhereHas('product', fn ($p) => $p->where('code', 'like', '%'.$q.'%')->orWhere('name', 'like', '%'.$q.'%'))))

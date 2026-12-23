@@ -6,6 +6,7 @@ namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\MarketplaceLink;
 use App\Modules\Commerce\Models\MarketplaceOrder;
@@ -51,7 +52,7 @@ final class MarketplaceController extends Controller implements HasMiddleware
     public function save(Request $request): RedirectResponse
     {
         $row = $request->filled('id') ? MarketplaceLink::query()->findOrFail((int) $request->input('id')) : null;
-        $kind = $row?->kind ?? (string) $request->input('kind');
+        $kind = $row?->kind ?? PhoneInput::posted($request, 'kind');
         abort_unless(in_array($kind, MarketplaceLink::KINDS, true), 422);
 
         $rules = [

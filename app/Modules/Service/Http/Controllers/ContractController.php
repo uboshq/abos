@@ -8,6 +8,7 @@ use App\Core\Concerns\AuthorizesResource;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyMessages;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Warehouse;
@@ -44,7 +45,7 @@ class ContractController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         // ⭐ ফাঁক ১০৩ — "শিগগির শেষ": চালু, নবায়ন হয়নি, শেষ সেটিংয়ের দিনের ভেতরে (০ হলে ৩০)
         $ending = $request->boolean('ending');
         $days = (int) app(\App\Core\Services\SettingsService::class)->get('service.contract_remind_days', 0);

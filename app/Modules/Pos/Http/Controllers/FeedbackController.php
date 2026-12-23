@@ -10,6 +10,7 @@ use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Pos\Models\Feedback;
 use App\Modules\Sales\Models\SalesInvoice;
@@ -31,7 +32,7 @@ final class FeedbackController extends Controller
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $list = fn () => Feedback::query()->inViewedBranch()->with(['invoice:id,document_no', 'customer', 'creator:id,name'])
             ->when($q !== '', function (Builder $w) use ($q): void {
                 $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q).'%';

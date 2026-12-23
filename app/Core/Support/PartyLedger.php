@@ -153,11 +153,11 @@ final class PartyLedger
      */
     public static function filter(Builder $query, Request $request): Builder
     {
-        $term = trim((string) $request->query('q'));
+        $term = trim(PhoneInput::text($request, 'q'));
         $from = self::date($request->query('from'));
         $to = self::date($request->query('to'));
-        $kind = (string) $request->query('kind');
-        $side = (string) $request->query('side');
+        $kind = PhoneInput::text($request, 'kind');
+        $side = PhoneInput::text($request, 'side');
 
         return $query
             ->when($term !== '', function ($q) use ($term) {

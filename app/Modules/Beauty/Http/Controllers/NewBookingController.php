@@ -10,6 +10,7 @@ use App\Core\Engines\Booking\BookingRequest;
 use App\Core\Engines\Booking\SlotTaken;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Booking\StaffTierPrice;
 use App\Modules\Beauty\Models\Appointment;
@@ -103,7 +104,7 @@ class NewBookingController extends Controller implements HasMiddleware
         }
 
         // ⭐ গ্রাহক প্রথম ধাপেই — খোঁজা (ফোন, নাম বা কোড) অথবা নতুন (নাম আর মোবাইল)
-        $guestQ = trim((string) $request->query('guest_q', ''));
+        $guestQ = trim(PhoneInput::text($request, 'guest_q', ''));
         $guest = $request->integer('customer_id') > 0 ? $this->guest($request->integer('customer_id')) : null;
         $found = $guest === null && mb_strlen($guestQ) >= 2 ? $this->findGuests($guestQ) : collect();
 
@@ -121,8 +122,8 @@ class NewBookingController extends Controller implements HasMiddleware
             'guestQ' => $guestQ,
             'guest' => $guest,
             'found' => $found,
-            'newName' => (string) $request->query('name', ''),
-            'newPhone' => (string) $request->query('phone', ''),
+            'newName' => PhoneInput::text($request, 'name', ''),
+            'newPhone' => PhoneInput::text($request, 'phone', ''),
             'formKey' => (string) Str::uuid7(),
             'repeatWeeks' => collect([1, 2, 3, 4, 6, 8, 12])->mapWithKeys(fn (int $w) => [$w => __('beauty::desk.repeat.weeks', ['n' => $w])])->all(),
         ]);

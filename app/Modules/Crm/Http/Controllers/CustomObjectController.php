@@ -8,6 +8,7 @@ use App\Core\Services\CustomFieldService;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\CustomField;
@@ -60,8 +61,8 @@ final class CustomObjectController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নাম), কীসের সাথে জোড়া প্যানেলে (গোনাসহ), সাজানো, পাতা
-        $list = fn () => CustomObject::query()->when(trim((string) $request->query('q')) !== '',
-            fn ($q) => $q->where(fn ($w) => $w->where('name_en', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%')->orWhere('name_bn', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%')));
+        $list = fn () => CustomObject::query()->when(trim(PhoneInput::text($request, 'q')) !== '',
+            fn ($q) => $q->where(fn ($w) => $w->where('name_en', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')->orWhere('name_bn', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')));
         $filters = \App\Core\ListFilter\Columns::set([
             \App\Core\ListFilter\Columns::is('links_to', __('crm::object.links_to'), 'links_to',
                 collect(CustomObject::LINKS)->mapWithKeys(fn ($l) => [$l => __('crm::object.links.'.$l)])->all()),

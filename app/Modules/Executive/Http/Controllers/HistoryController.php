@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Executive\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Executive\Services\CompanyLens;
 use App\Modules\Executive\Services\Figures;
@@ -44,7 +45,7 @@ final class HistoryController extends Controller implements HasMiddleware
 
         // ⓘ না বললে গত মাসের আজকের দিন — মালিকের প্রশ্নটাই এটা
         try {
-            $date = Carbon::parse((string) $request->query('date', ''))->toDateString();
+            $date = Carbon::parse(PhoneInput::moment($request->query('date')) ?? 'now')->toDateString();
         } catch (Throwable) {
             $date = null;
         }
@@ -53,7 +54,7 @@ final class HistoryController extends Controller implements HasMiddleware
             ? $date
             : Carbon::today()->subMonthNoOverflow()->toDateString();
 
-        $figure = in_array($request->query('figure'), Figures::KEYS, true) ? (string) $request->query('figure') : Figures::RECEIVABLE;
+        $figure = in_array($request->query('figure'), Figures::KEYS, true) ? PhoneInput::text($request, 'figure') : Figures::RECEIVABLE;
 
         $header = $this->lens->headerBranch($user);
         $current = (int) ($user->current_company_id ?? 0);

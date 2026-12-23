@@ -7,6 +7,7 @@ namespace App\Modules\SalesIntel\Http\Controllers;
 use App\Core\ListFilter\ListSort;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Middleware\RefuseSwitchedOffScreens;
 use App\Modules\Inventory\Services\ProductService;
@@ -52,8 +53,8 @@ final class ProductController implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $tab = in_array($request->query('tab'), self::TABS, true) ? (string) $request->query('tab') : 'active';
-        $term = trim((string) $request->query('q')) ?: null;
+        $tab = in_array($request->query('tab'), self::TABS, true) ? PhoneInput::text($request, 'tab') : 'active';
+        $term = trim(PhoneInput::text($request, 'q')) ?: null;
 
         $base = Product::query()->with('unit')
             ->when($term, fn ($q) => $q->where(fn ($w) => $w->where('code', 'like', "%{$term}%")

@@ -6,6 +6,7 @@ namespace App\Modules\Pos\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Models\User;
 use App\Modules\Pos\Dashboard\RetailDashboard;
 use App\Modules\Sales\Models\SalesInvoice;
@@ -25,7 +26,7 @@ final class RetailDashboardController
 {
     public function __invoke(Request $request, MenuBuilder $menu): View
     {
-        $period = in_array($request->query('period'), RetailDashboard::PERIODS, true) ? (string) $request->query('period') : 'today';
+        $period = in_array($request->query('period'), RetailDashboard::PERIODS, true) ? PhoneInput::text($request, 'period') : 'today';
         $cashiers = $this->cashiers();
         $cashier = $request->integer('cashier');
         $cashier = $cashiers->has($cashier) ? $cashier : null;

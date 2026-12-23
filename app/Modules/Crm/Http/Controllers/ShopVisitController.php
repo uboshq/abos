@@ -13,6 +13,7 @@ use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Geo;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Attachment;
 use App\Models\Company;
@@ -75,7 +76,7 @@ final class ShopVisitController extends Controller implements HasMiddleware
         // ⓘ তারিখ — পুরোনো `from`/`to` চাবি, পাতার ওপরের ঘরে ([[ListDates]])
         $query = ListDates::narrow($list(), $request, 'visited_at');
         $filters->apply($query, $request);
-        if (filled($q = trim((string) $request->query('q', '')))) {
+        if (filled($q = trim(PhoneInput::text($request, 'q', '')))) {
             $digits = (string) preg_replace('/\D+/', '', $q);
             $query->where(fn ($w) => $w->where('shop_name', 'like', '%'.$q.'%')->orWhere('document_no', 'like', '%'.$q.'%')
                 ->orWhere('address', 'like', '%'.$q.'%')->when($digits !== '', fn ($x) => $x->orWhere('phone', 'like', '%'.$digits.'%')));

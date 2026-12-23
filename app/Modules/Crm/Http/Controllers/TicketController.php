@@ -8,6 +8,7 @@ use App\Core\Services\CustomFieldService;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\User;
@@ -63,7 +64,7 @@ class TicketController extends Controller implements HasMiddleware
         $query = Ticket::query()
             ->when(CompanyContext::branchId() !== null, fn ($q) => $q->where('branch_id', CompanyContext::branchId()))
             ->when($request->filled('q'), function ($q) use ($request) {
-                $like = '%'.str_replace(['%', '_'], ['\%', '\_'], trim((string) $request->query('q'))).'%';
+                $like = '%'.str_replace(['%', '_'], ['\%', '\_'], trim(PhoneInput::text($request, 'q'))).'%';
                 $q->where(fn ($w) => $w->where('ticket_no', 'like', $like)
                     ->orWhere('subject', 'like', $like)
                     ->orWhere('contact_mobile', 'like', $like));

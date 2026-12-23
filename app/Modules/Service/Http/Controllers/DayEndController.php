@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Services\DayEnd;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ final class DayEndController extends Controller implements HasMiddleware
     public function __invoke(Request $request, DayEnd $dayEnd): View
     {
         $request->validate(['day' => ['nullable', 'date', 'before_or_equal:today']]);
-        $day = $request->filled('day') ? Carbon::parse((string) $request->query('day')) : Carbon::today();
+        $day = $request->filled('day') ? Carbon::parse(PhoneInput::moment($request->query('day')) ?? 'now') : Carbon::today();
 
         return view('service::report.day', ['menu' => $this->menu->forUser($request->user()), 'eod' => $dayEnd->for($day)]);
     }

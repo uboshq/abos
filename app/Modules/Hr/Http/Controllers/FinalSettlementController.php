@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Hr\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Hr\Models\Employee;
 use App\Modules\Hr\Models\FinalSettlement;
@@ -43,7 +44,7 @@ final class FinalSettlementController extends Controller implements HasMiddlewar
 
     public function index(Request $request): View
     {
-        $term = is_string($request->query('q')) ? trim($request->query('q')) : '';
+        $term = is_string($request->query('q')) ? trim(PhoneInput::text($request, 'q')) : '';
         $query = FinalSettlement::query()->where('hr_final_settlements.company_id', \App\Core\Support\CompanyContext::id())->with('employee')
             ->whereIn('employee_id', app(BranchReach::class)->employeesInView(Employee::query()->withTrashed(), $request->user())
                 ->when($term !== '', fn ($q) => $q->search($term))->select('id'))

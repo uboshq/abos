@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Http\Controllers;
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
 use App\Models\Branch;
@@ -57,7 +58,7 @@ class CampaignController extends Controller implements HasMiddleware
         $base = fn () => Campaign::query()
             ->when(CompanyContext::branchId() !== null, fn ($q) => $q->where('branch_id', CompanyContext::branchId()))
             ->when($request->filled('q'), function ($q) use ($request) {
-                $like = '%'.str_replace(['%', '_'], ['\%', '\_'], trim((string) $request->query('q'))).'%';
+                $like = '%'.str_replace(['%', '_'], ['\%', '\_'], trim(PhoneInput::text($request, 'q'))).'%';
                 $q->where(fn ($w) => $w->where('document_no', 'like', $like)->orWhere('name', 'like', $like));
             });
         $filters = \App\Core\ListFilter\Columns::set([

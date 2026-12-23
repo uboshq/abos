@@ -11,6 +11,7 @@ use App\Core\Engines\Drill\DrillResolver;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
 use App\Core\Services\PostedEdit;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
 use App\Models\DocumentRevision;
@@ -267,7 +268,7 @@ class VoucherController extends Controller implements HasMiddleware
             ->where('money_kind', \App\Modules\Accounts\Models\Account::BANK)->first();
         abort_if($account === null, 404);
 
-        $date = (string) $request->query('date', now()->toDateString());
+        $date = PhoneInput::text($request, 'date', now()->toDateString());
         abort_unless(preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1, 422);
 
         $file = app(\App\Modules\Accounts\Services\VoucherBankFile::class)->of($account, $date);
@@ -305,7 +306,7 @@ class VoucherController extends Controller implements HasMiddleware
             403,
         );
 
-        $type = (string) $request->query('party_type', '');
+        $type = PhoneInput::text($request, 'party_type', '');
         $id = (int) $request->query('party_id', 0);
 
         if ($id <= 0 || ! app(PartyRegistry::class)->knows($type)) {
@@ -766,7 +767,7 @@ class VoucherController extends Controller implements HasMiddleware
      */
     public function simulate(Request $request): JsonResponse
     {
-        $type = $this->assertType((string) $request->input('type'));
+        $type = $this->assertType(PhoneInput::posted($request, 'type'));
         // ⭐ খরচেও — পোস্টের আগে খাতায় যা যাবে (খরচের ভাউচার ১০০%, ভাগ C; ⛔ আগে ৪০৪, §০-এর ফাঁক ৫)। লাইন একই [[VoucherWriter::linesFor()]] থেকে
         // ⭐ কন্ট্রা আর জাবেদায়ও — হিসাবের সারাংশ (মালিক, ৬ নভেম্বর ২০২৬: "ভাউচারের কাজ korar somoy হিসাবের সারাংশ ase na eta deko")
         abort_unless(in_array($type, [Voucher::RECEIPT, Voucher::PAYMENT, Voucher::EXPENSE, Voucher::CONTRA, Voucher::JOURNAL], true), 404);

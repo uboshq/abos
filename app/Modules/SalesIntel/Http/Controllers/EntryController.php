@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\SalesIntel\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\ProductUnit;
 use App\Modules\SalesIntel\Models\Distributor;
@@ -115,8 +116,8 @@ final class EntryController implements HasMiddleware
 
         $saved = $this->entries->save([
             'kind' => $kind,
-            'mode' => (string) $request->input('mode'),
-            'entry_date' => (string) $request->input('entry_date'),
+            'mode' => PhoneInput::posted($request, 'mode'),
+            'entry_date' => PhoneInput::posted($request, 'entry_date'),
             'distributor_id' => $distributor->id,
             'sr_member_id' => $sr?->id,
             'route_id' => $route?->id,

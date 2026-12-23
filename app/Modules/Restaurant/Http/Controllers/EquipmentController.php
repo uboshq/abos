@@ -7,6 +7,7 @@ namespace App\Modules\Restaurant\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\Actor;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Restaurant\Models\Equipment;
@@ -38,7 +39,7 @@ class EquipmentController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $warn = max(0, (int) $this->settings->get('restaurant.equipment.warn_days', 7));
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $branches = \App\Modules\Restaurant\Services\RestaurantBranch::reachable();
         // ⭐ ABOS-এর তালিকার ছাঁচ — অবস্থা আর শাখা ধরে গোনা ছাঁকনি ([[Panel::of()]]); অবস্থা না বাছলে আগের মতোই অবসরপ্রাপ্ত বাদ
         //   (`?retired=1` পুরনো লিংকে অবসরপ্রাপ্তও)

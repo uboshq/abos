@@ -9,6 +9,7 @@ use App\Core\Module\ModuleRegistry;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\BranchModulePackage;
@@ -39,7 +40,7 @@ class ModulePackageController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $q = is_string($request->query('q')) ? trim($request->query('q')) : '';
+        $q = is_string($request->query('q')) ? trim(PhoneInput::text($request, 'q')) : '';
         $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $q).'%';
 
         $rows = ModulePackage::query()
@@ -129,7 +130,7 @@ class ModulePackageController extends Controller implements HasMiddleware
 
     private function form(Request $request, ModulePackage $package): View
     {
-        $q = is_string($request->query('q')) ? trim($request->query('q')) : '';
+        $q = is_string($request->query('q')) ? trim(PhoneInput::text($request, 'q')) : '';
         $branches = $package->exists ? $this->board->branches($q)->paginate(PerPage::of())->withQueryString() : null;
 
         return view('system_admin::module-board.package-form', [

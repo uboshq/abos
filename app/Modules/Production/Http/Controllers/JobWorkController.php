@@ -10,6 +10,7 @@ use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Production\Models\ProductionJobWork;
 use App\Modules\Production\Models\ProductionOrder;
@@ -45,8 +46,8 @@ class JobWorkController extends Controller
 
         $base = fn () => ProductionJobWork::query()
             ->whereHas('order')
-            ->when((string) $request->query('q') !== '', function (Builder $q) use ($request) {
-                $term = '%'.$request->query('q').'%';
+            ->when(PhoneInput::text($request, 'q') !== '', function (Builder $q) use ($request) {
+                $term = '%'.PhoneInput::text($request, 'q').'%';
                 $q->where(fn (Builder $w) => $w->where('sent_note', 'like', $term)->orWhere('bill_no', 'like', $term)
                     ->orWhereIn('order_id', ProductionOrder::query()->where('document_no', 'like', $term)->select('id')));
             });

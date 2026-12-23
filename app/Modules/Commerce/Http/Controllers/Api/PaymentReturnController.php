@@ -8,6 +8,7 @@ use App\Core\Module\ModuleRegistry;
 use App\Core\Services\MenuSwitches;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OnlinePayment;
@@ -41,7 +42,7 @@ final class PaymentReturnController extends Controller
     /** ⓘ গেটওয়ের সার্ভার নিজে জানায় (SSLCommerz IPN) — ক্রেতা ফিরুক বা না ফিরুক */
     public function ipn(Request $request): Response
     {
-        $tran = (string) $request->input('tran_id');
+        $tran = PhoneInput::posted($request, 'tran_id');
         $payment = $this->find($tran);
         $this->payments->complete($payment, $request->all());
 

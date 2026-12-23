@@ -11,6 +11,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\PlainNumber;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
@@ -47,8 +48,8 @@ class QcSpecController extends Controller
             ], default: 'active'))->look('green', '✓'),
         ]);
 
-        $base = fn () => QcSpec::query()->when((string) $request->query('q') !== '', function (Builder $q) use ($request) {
-            $term = '%'.$request->query('q').'%';
+        $base = fn () => QcSpec::query()->when(PhoneInput::text($request, 'q') !== '', function (Builder $q) use ($request) {
+            $term = '%'.PhoneInput::text($request, 'q').'%';
             $q->where(fn (Builder $w) => $w->where('code', 'like', $term)->orWhere('name', 'like', $term)
                 ->orWhereHas('product', fn (Builder $p) => $p->where('name_en', 'like', $term)->orWhere('name_bn', 'like', $term)));
         });

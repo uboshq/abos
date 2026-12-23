@@ -11,6 +11,7 @@ use App\Core\Services\SettingsService;
 use App\Core\Support\AmountInWords;
 use App\Core\Support\DateFormat;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Accounts\Support\VoucherDesigns;
@@ -45,9 +46,9 @@ class VoucherSampleController extends Controller implements HasMiddleware
 
     public function show(Request $request): Response
     {
-        $size = in_array($request->query('size'), VoucherDesigns::SIZES, true) ? (string) $request->query('size') : 'a4';
-        $type = in_array($request->query('type'), self::TYPES, true) ? (string) $request->query('type') : Voucher::RECEIPT;
-        $asked = (string) $request->query('design', (string) $this->settings->get(VoucherDesigns::key($size)));
+        $size = in_array($request->query('size'), VoucherDesigns::SIZES, true) ? PhoneInput::text($request, 'size') : 'a4';
+        $type = in_array($request->query('type'), self::TYPES, true) ? PhoneInput::text($request, 'type') : Voucher::RECEIPT;
+        $asked = PhoneInput::text($request, 'design', (string) $this->settings->get(VoucherDesigns::key($size)));
 
         // ⓘ অচেনা নকশা হলে তালিকার প্রথমটা
         $template = VoucherDesigns::template($size, $asked)

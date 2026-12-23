@@ -7,6 +7,7 @@ namespace App\Modules\Commerce\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Modules\Commerce\Models\ProductPage;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
@@ -48,7 +49,7 @@ final class ListingController implements HasMiddleware
         $only = $request->query('only');
 
         $filtered = Product::query()
-            ->when(trim((string) $request->query('q')) ?: null, fn ($query, $term) => $query->where(
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($query, $term) => $query->where(
                 fn ($w) => $w->where('code', 'like', "%{$term}%")->orWhere('name_en', 'like', "%{$term}%")
                     ->orWhere('name_bn', 'like', "%{$term}%")->orWhere('barcode', 'like', "%{$term}%")
             ))

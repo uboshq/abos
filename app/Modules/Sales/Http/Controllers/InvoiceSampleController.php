@@ -11,6 +11,7 @@ use App\Core\Engines\Print\PrintProfile;
 use App\Core\Services\BranchSettings;
 use App\Core\Services\SettingsService;
 use App\Core\Support\DateFormat;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Sales\Support\InvoiceDesigns;
 use App\Modules\Sales\Support\InvoicePrintLook;
@@ -64,8 +65,8 @@ class InvoiceSampleController extends Controller implements HasMiddleware
     private function sample(Request $request): Response
     {
         /* ⓘ `?size=` — A4 · A5 · থার্মাল, প্রতিটার নিজের তালিকা ([[PaperDesigns]]) */
-        $size = in_array($request->query('size'), PaperDesigns::SIZES, true) ? (string) $request->query('size') : 'a4';
-        $asked = (string) $request->query('design', (string) app(BranchSettings::class)->get(PaperDesigns::key('invoice', $size)));
+        $size = in_array($request->query('size'), PaperDesigns::SIZES, true) ? PhoneInput::text($request, 'size') : 'a4';
+        $asked = PhoneInput::text($request, 'design', (string) app(BranchSettings::class)->get(PaperDesigns::key('invoice', $size)));
         $template = PaperDesigns::template('invoice', $size, $asked)
             ?? PaperDesigns::template('invoice', $size, PaperDesigns::codes('invoice', $size)[0] ?? null)
             ?? InvoiceDesigns::ALL[InvoiceDesigns::FALLBACK];

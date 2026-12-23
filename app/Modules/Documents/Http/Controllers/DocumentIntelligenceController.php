@@ -6,6 +6,7 @@ namespace App\Modules\Documents\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Documents\Models\Document;
@@ -52,7 +53,7 @@ final class DocumentIntelligenceController extends Controller
                 ->firstOrFail();
         }
 
-        $tool = in_array($request->query('tool'), self::TOOLS, true) ? (string) $request->query('tool') : 'classify';
+        $tool = in_array($request->query('tool'), self::TOOLS, true) ? PhoneInput::text($request, 'tool') : 'classify';
         $result = null;
         $text = null;
         $versions = collect();
@@ -71,7 +72,7 @@ final class DocumentIntelligenceController extends Controller
             $document->auditAction('document_abe_used', $tool);
         }
 
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
 
         return view('documents::intelligence', [
             'menu' => $this->menu->forUser($user),
@@ -88,7 +89,7 @@ final class DocumentIntelligenceController extends Controller
                 ? Document::query()->inViewedBranch()->visibleTo($user)->notArchived()
                     ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('dms_documents.name', 'like', '%'.addcslashes($q, '\\%_').'%')
                         ->orWhere('dms_documents.document_no', 'like', '%'.addcslashes($q, '\\%_').'%')))
-                    ->when($request->string('doc_type')->value(), fn ($w, $t) => $w->where('dms_documents.doc_type', $t))
+                    ->when(str(PhoneInput::posted($request, 'doc_type'))->value(), fn ($w, $t) => $w->where('dms_documents.doc_type', $t))
                     ->when($request->query('sort') === 'name', fn ($w) => $w->orderBy('dms_documents.name'))
                     ->orderByDesc('dms_documents.updated_at')
                     ->paginate(20)
@@ -136,7 +137,7 @@ final class DocumentIntelligenceController extends Controller
             'classify' => $this->abe->classify($text),
             'extract' => $this->abe->extract($text, $document->doc_type),
             'summarize' => $this->abe->summarize($text, max(1, min(15, (int) $this->settings->get('documents.abe_summary_lines', 5)))),
-            'ask' => $this->abe->ask($text, (string) $request->query('ask', '')),
+            'ask' => $this->abe->ask($text, PhoneInput::text($request, 'ask', '')),
             default => $this->abe->glossaryFor($text),
         };
     }

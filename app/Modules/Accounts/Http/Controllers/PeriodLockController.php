@@ -7,6 +7,7 @@ namespace App\Modules\Accounts\Http\Controllers;
 use App\Core\Engines\Audit\AuditEngine;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\FinancialYear;
 use App\Models\PeriodLock;
@@ -73,7 +74,7 @@ class PeriodLockController extends Controller implements HasMiddleware
             ?? FinancialYear::query()->orderByDesc('starts_on')->first();
 
         $state = in_array($request->query('state'), ['open', 'closed'], true) ? $request->query('state') : '';
-        $term = is_string($request->query('q')) ? mb_strtolower(trim($request->query('q'))) : '';
+        $term = is_string($request->query('q')) ? mb_strtolower(trim(PhoneInput::text($request, 'q'))) : '';
         $sort = $request->query('sort') === 'oldest' ? 'oldest' : 'recent';
 
         $months = array_values(array_filter($this->monthsOf($year), fn (array $m): bool => ($state === '' || ($state === 'closed') === ($m['lock'] !== null))

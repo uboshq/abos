@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Models\CalendarLink;
 use App\Modules\Crm\Services\CalendarSync;
@@ -48,14 +49,14 @@ final class CalendarSyncController extends Controller implements HasMiddleware
         abort_unless(in_array($provider, CalendarSync::PROVIDERS, true), 404);
         $kept = (array) $request->session()->pull(self::STATE, []);
         $ok = ($kept['provider'] ?? null) === $provider && is_string($request->query('state'))
-            && hash_equals((string) ($kept['state'] ?? ''), (string) $request->query('state'))
+            && hash_equals((string) ($kept['state'] ?? ''), PhoneInput::text($request, 'state'))
             && (int) ($kept['company'] ?? 0) === (int) CompanyContext::id();
         if (! $ok || ! is_string($request->query('code')) || $request->query('code') === '') {
             return redirect()->route('crm.activity.index')->with('failed', __('crm::activity.sync_refused'));
         }
 
         try {
-            $this->sync->finish($provider, (string) $request->query('code'), (int) CompanyContext::id(), (int) $request->user()->id,
+            $this->sync->finish($provider, PhoneInput::text($request, 'code'), (int) CompanyContext::id(), (int) $request->user()->id,
                 route('crm.calendar_sync.back', $provider));
         } catch (InvalidArgumentException) {
             return redirect()->route('crm.activity.index')->with('failed', __('crm::activity.sync_refused'));

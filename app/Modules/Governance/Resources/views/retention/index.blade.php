@@ -22,7 +22,7 @@
     $facetPanel = \App\Core\ListFilter\Facets::panel($abosHead ? [\App\Core\ListFilter\Facets::pick('kept', __('governance::retention.how_long'),
         ['forever' => __('governance::retention.forever'), 'limited' => __('governance::retention.limited')])] : []);
     // ⓘ সারি কোডে বাঁধা, তাই খোঁজা, ছাঁকনি আর সাজানো এখানেই — কেবল ABOS রূপে
-    $find = mb_strtolower(request()->string('q')->trim()->value());
+    $find = mb_strtolower(str(\App\Core\Support\PhoneInput::posted(request(), 'q'))->trim()->value());
     $shown = collect($rows)
         ->filter(fn ($row) => $find === '' || str_contains(mb_strtolower($kind($row)), $find))
         ->filter(fn ($row) => match (request('kept')) {

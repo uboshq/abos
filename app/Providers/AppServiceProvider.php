@@ -32,6 +32,7 @@ use App\Core\Services\ShellFacts;
 use App\Core\Support\AlpineLiteral;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Csp;
+use App\Core\Support\PhoneInput;
 use App\Models\Notification;
 use App\Models\User;
 use App\Policies\UserPolicy;
@@ -472,7 +473,7 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('login', fn ($request) => [
             // ⛔ তালার একই রূপ — নম্বর অন্যভাবে লিখে নতুন থলে নয় ([[LoginLock::canonical()]], ১৪ অক্টোবর ২০২৬)
-            Limit::perMinute(10)->by('name|'.$request->ip().'|'.LoginLock::canonical((string) $request->input('identifier'))),
+            Limit::perMinute(10)->by('name|'.$request->ip().'|'.LoginLock::canonical(PhoneInput::posted($request, 'identifier'))),
             Limit::perMinute(120)->by('address|'.$request->ip()),
         ]);
 
@@ -481,7 +482,7 @@ class AppServiceProvider extends ServiceProvider
          * একই ফোনে মিনিটে ৩, একই ঠিকানা থেকে মিনিটে ১০ আর ঘণ্টায় ৬০। ⓘ ভুয়া অর্ডারে মাল আটকে রাখা (stock hold) থামায়।
          */
         RateLimiter::for('commerce-checkout', fn ($request) => [
-            Limit::perMinute(3)->by('cc-phone|'.\App\Core\Services\DuplicateGuard::normalisePhone((string) $request->input('phone'))),
+            Limit::perMinute(3)->by('cc-phone|'.\App\Core\Services\DuplicateGuard::normalisePhone(PhoneInput::posted($request, 'phone'))),
             Limit::perMinute(10)->by('cc-ip|'.$request->ip()),
             Limit::perHour(60)->by('cc-ip-h|'.$request->ip()),
         ]);

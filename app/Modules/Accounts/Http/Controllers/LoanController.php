@@ -7,6 +7,7 @@ namespace App\Modules\Accounts\Http\Controllers;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\Loan;
@@ -58,7 +59,7 @@ class LoanController extends Controller implements HasMiddleware
              * ⚠️ নিচের "মোট বকেয়া" খোঁজা মানে না, ইচ্ছাকৃত — ওটা সব ঋণের
              * মোট (কারণ নিচে লেখা), খোঁজার ফল নয়।
              */
-            ->when(trim((string) $request->query('q')) ?: null, fn ($query, $term) => $query->where(
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($query, $term) => $query->where(
                 fn ($w) => $w->where('document_no', 'like', "%{$term}%")
                     ->orWhere('lender', 'like', "%{$term}%")
                     ->orWhere('account_no', 'like', "%{$term}%")

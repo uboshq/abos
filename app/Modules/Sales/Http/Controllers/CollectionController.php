@@ -10,6 +10,7 @@ use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ProcessBand;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
@@ -69,7 +70,7 @@ class CollectionController extends Controller implements HasMiddleware
         // [[ProcessBand::forStatuses()]]-এ লেখা
         $bandBase = clone $query;
 
-        $stage = (string) $request->query('stage', '');
+        $stage = PhoneInput::text($request, 'stage', '');
 
         if (in_array($stage, DocumentStatus::ALL, true)) {
             $query->where('status', $stage);

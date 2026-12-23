@@ -11,6 +11,7 @@ use App\Core\Concerns\SortsLists;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ProcessBand;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
@@ -58,7 +59,7 @@ class DeliveryChallanController extends Controller implements HasMiddleware
         // ⭐ ধাপের ট্যাব — আগের আলাদা "DO" পাতার, এখন এই তালিকারই (৩ অক্টোবর ২০২৬, [[DeliveryOrderTabs]])
         $tabs = app(\App\Modules\Sales\Services\DeliveryOrderTabs::class);
         $tab = in_array($request->query('tab'), \App\Modules\Sales\Services\DeliveryOrderTabs::LISTED, true)
-            ? (string) $request->query('tab') : null;
+            ? PhoneInput::text($request, 'tab') : null;
 
         /*
          * ⭐ ছাঁকনি — কেন্দ্রীয় ইঞ্জিন ([[ChallanListFilters]], ১৫ নভেম্বর ২০২৬): অবস্থা, পৌঁছানো, তারিখ, ডিপো, এলাকা।

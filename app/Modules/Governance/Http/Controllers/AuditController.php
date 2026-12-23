@@ -11,6 +11,7 @@ use App\Core\Module\ModuleRegistry;
 use App\Core\Security\FieldSecurity;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\AuditTrail;
 use App\Models\User;
@@ -154,7 +155,7 @@ class AuditController extends Controller implements HasMiddleware
          * ⭐ আগের-পরের মানে খোঁজা — কন্ট্রোল প্যানেলের পরিকল্পনা, মালিকের অনুমোদিত, ২১ অক্টোবর ২০২৬, দফা ১৩।
          * ⛔ ঢাকা ঘরের মানে খোঁজা হয় না ([[FieldSecurity]]): নইলে "25000" লিখে মিল এলেই বেতনটা জানা হয়ে যেত — সারির মান ঢাকা থাকলেও।
          */
-        $term = trim((string) $request->query('q', ''));
+        $term = trim(PhoneInput::text($request, 'q', ''));
         $hidden = collect([
             ...array_keys(FieldSecurity::all()[$entry->auditable_type] ?? []),
             ...array_keys(FieldSecurity::sectionGuarded()[$entry->auditable_type] ?? []),
@@ -215,7 +216,7 @@ class AuditController extends Controller implements HasMiddleware
      */
     private function momentAsked(Request $request): Carbon
     {
-        $asked = (string) $request->query('on', '');
+        $asked = PhoneInput::text($request, 'on', '');
 
         if ($asked === '') {
             return Carbon::now();

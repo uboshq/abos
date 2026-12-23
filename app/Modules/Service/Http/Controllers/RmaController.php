@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\RmaCase;
 use App\Modules\Inventory\Models\Warehouse;
@@ -50,7 +51,7 @@ class RmaController extends Controller implements HasMiddleware
 
     public function claims(Request $request): View
     {
-        $state = (string) $request->query('state', 'open');
+        $state = PhoneInput::text($request, 'state', 'open');
         $jobs = \App\Core\Support\ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereIn('intake_kind', [JobCard::OWN_REPAIR, JobCard::OWN_RMA])
             ->when(in_array($state, JobCard::CLAIM_STATES, true), fn ($q) => $q->where('claim_state', $state))
             ->with('claimVoucher.lines')->orderByDesc('id');

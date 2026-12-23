@@ -6,6 +6,7 @@ namespace App\Modules\SalesIntel\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
+use App\Core\Support\PhoneInput;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -55,7 +56,7 @@ final class SettingsPageController implements HasMiddleware
 
         foreach (self::KEYS as $key => $type) {
             $field = str_replace('.', '_', $key);
-            $this->settings->set($key, $type === 'bool' ? $request->boolean($field) : (string) $request->input($field));
+            $this->settings->set($key, $type === 'bool' ? $request->boolean($field) : PhoneInput::posted($request, $field));
         }
 
         return redirect()->route('sales_intel.settings')->with('saved', __('sales_intel::message.settings_saved'));

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Hr\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\Voucher;
@@ -56,8 +57,8 @@ class HeldWageController extends Controller implements HasMiddleware
             'papers' => HeldWagePayment::query()->where('company_id', \App\Core\Support\CompanyContext::id())->with('voucher')
                 // ⓘ ভাউচার প্রতি একটা, পাতায় পাতায় — গোটা টেবিল তুলে পরে কাটা নয় (আগে কুড়িটার পরেরগুলো নামানোই যেত না)
                 ->whereIn('id', HeldWagePayment::query()->where('company_id', \App\Core\Support\CompanyContext::id())->whereNotNull('voucher_id')->selectRaw('MAX(id)')->groupBy('voucher_id'))
-                ->when(is_string($request->query('q')) && trim($request->query('q')) !== '', fn ($q) => $q->whereHas('voucher',
-                    fn ($v) => $v->where('document_no', 'like', '%'.addcslashes(trim($request->query('q')), '%_\\').'%')))
+                ->when(is_string($request->query('q')) && trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->whereHas('voucher',
+                    fn ($v) => $v->where('document_no', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')))
                 ->when(in_array($request->query('channel'), ['bank', 'mfs'], true), fn ($q) => $q->where('channel', $request->query('channel')))
                 ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
         ]);
@@ -87,7 +88,7 @@ class HeldWageController extends Controller implements HasMiddleware
     {
         abort_unless(app(BranchReach::class)->reaches($request->user(), $payment->payslip?->employee), 404);
 
-        $this->held->askBankUnpaid($payment, $request->string('reason')->toString(), $request->user());
+        $this->held->askBankUnpaid($payment, str(PhoneInput::posted($request, 'reason'))->toString(), $request->user());
 
         return redirect()->to(route('hr.payroll.held.index').'#bank-awaiting')->with('saved', __('hr::payroll.bank_unpaid_asked_ok'));
     }

@@ -12,6 +12,7 @@ use App\Core\Services\CustomFieldService;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\PartyLedger;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
@@ -81,11 +82,11 @@ class CustomerController extends Controller implements HasMiddleware
             ->when($request->boolean('over_limit'), fn ($q) => $q->overCreditLimit())
             ->when($request->filled('party_type'), fn ($q) => $q->where('party_type_id', $request->integer('party_type')))
             // ⭐ মেনুর ধরন-সারি (`?kind=CONSUMER`, ১৬ ডিসেম্বর ২০২৬) — কোড ধরে, এই কোম্পানির ধরনের তালিকা থেকে
-            ->when($request->filled('kind'), fn ($q) => $q->whereIn('party_type_id', PartyType::query()->where('code', (string) $request->query('kind'))->select('id')))
+            ->when($request->filled('kind'), fn ($q) => $q->whereIn('party_type_id', PartyType::query()->where('code', PhoneInput::text($request, 'kind'))->select('id')))
             // ⭐ a whole group (`?segment=chn|b2b|b2c`, owner 20 Dec 2026: "all channel partners") - the kinds of that group in this
             //   company's list; ⛔ a kind this edition never shows (the channel in Managio) stays out; an unknown group = no rows
             ->when($request->filled('segment'), fn ($q) => $q->whereIn('party_type_id', PartyType::query()
-                ->where('segment', in_array($request->query('segment'), [PartyKinds::B2C, PartyKinds::B2B, PartyKinds::CHANNEL], true) ? (string) $request->query('segment') : '-')
+                ->where('segment', in_array($request->query('segment'), [PartyKinds::B2C, PartyKinds::B2B, PartyKinds::CHANNEL], true) ? PhoneInput::text($request, 'segment') : '-')
                 ->whereNotIn('code', PartyKinds::offInThisEdition())->select('id')));
 
         $query = $base()

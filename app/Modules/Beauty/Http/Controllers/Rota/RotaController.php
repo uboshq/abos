@@ -8,6 +8,7 @@ use App\Core\Engines\Rota\RotaEngine;
 use App\Core\Engines\Rota\RotaRefused;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Models\Professional;
 use Carbon\CarbonImmutable;
@@ -40,12 +41,12 @@ final class RotaController extends Controller implements HasMiddleware
         $branchId = (int) CompanyContext::branchId();
         $monday = $this->monday($request);
         $pick = $request->integer('professional_id') ?: null;
-        $day = (string) $request->query('date', '');
+        $day = PhoneInput::text($request, 'date', '');
 
         $grid = $this->rota->week($branchId, $monday);
         // ⭐ ছাঁকনির বার (ডেমো অডিট, CO ২০ ডিসেম্বর ২০২৬) — সপ্তাহ (আগের `week` চাবি) আর ঘরের ধরন; ছক নিজেই হিসাব, তাই গোনা ছাড়া প্যানেল
         $kinds = ['shift' => __('beauty::rota.f.has_shift'), 'leave' => __('beauty::rota.leave'), 'elsewhere' => __('beauty::rota.elsewhere'), 'off' => __('beauty::rota.off')];
-        $has = is_string($request->query('has')) && isset($kinds[$request->query('has')]) ? (string) $request->query('has') : null;
+        $has = is_string($request->query('has')) && isset($kinds[$request->query('has')]) ? PhoneInput::text($request, 'has') : null;
         if ($has !== null) {
             $grid['people'] = array_values(array_filter($grid['people'], fn (array $p) => collect($p['cells'])->contains(fn ($c) => $c['kind'] === $has)));
         }
@@ -106,9 +107,9 @@ final class RotaController extends Controller implements HasMiddleware
 
     private function monday(Request $request): CarbonImmutable
     {
-        $w = (string) $request->input('week', '');
+        $w = PhoneInput::day($request->input('week'));
 
-        return (preg_match('/^\d{4}-\d{2}-\d{2}$/', $w) === 1 ? CarbonImmutable::parse($w) : CarbonImmutable::today())->startOfWeek();
+        return ($w !== null ? CarbonImmutable::parse($w) : CarbonImmutable::today())->startOfWeek();
     }
 
     private function back(string $date, string $message): RedirectResponse

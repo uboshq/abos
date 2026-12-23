@@ -9,6 +9,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Support\AbosHead;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\LoginAttempt;
 use App\Models\User;
@@ -118,9 +119,9 @@ final class LoginSecurityController extends Controller implements HasMiddleware
      */
     private function narrowed(Collection $rows, Request $request): Collection
     {
-        $find = mb_strtolower($request->string('q')->trim()->value());
-        $step = $request->string('two_step')->value();
-        $state = $request->string('state')->value();
+        $find = mb_strtolower(str(PhoneInput::posted($request, 'q'))->trim()->value());
+        $step = str(PhoneInput::posted($request, 'two_step'))->value();
+        $state = str(PhoneInput::posted($request, 'state'))->value();
 
         $rows = $rows
             ->filter(fn (array $r): bool => $find === '' || str_contains(mb_strtolower($r['user']->name.' '.$r['user']->email), $find))
@@ -149,7 +150,7 @@ final class LoginSecurityController extends Controller implements HasMiddleware
         $f = $request->validate([
             'reason' => ['nullable', 'string', 'max:40'], 'from' => ['nullable', 'date'], 'to' => ['nullable', 'date'],
         ]);
-        $find = $request->string('q')->trim()->value();
+        $find = str(PhoneInput::posted($request, 'q'))->trim()->value();
 
         return $wrong
             ->when($find !== '', function (Builder $q) use ($find): void {

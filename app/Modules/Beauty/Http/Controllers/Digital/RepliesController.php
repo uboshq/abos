@@ -10,6 +10,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\InboundReply;
@@ -37,7 +38,7 @@ final class RepliesController extends Controller
             // a reply tied to a booking shows in that booking's branch; one with several bookings shows everywhere
             ->when($branch !== null, fn ($q) => $q->where(fn ($w) => $w->whereNull('appointment_id')
                 ->orWhereIn('appointment_id', Appointment::query()->where('branch_id', $branch)->select('id'))))
-            ->when(trim((string) $request->query('q')) ?: null, fn ($q, $term) => $q->where(
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($q, $term) => $q->where(
                 fn ($w) => $w->where('phone', 'like', "%{$term}%")->orWhere('body', 'like', "%{$term}%")));
         $filters = Columns::set([
             Columns::between(__('beauty::booking.two_way.col_at'), 'created_at'),

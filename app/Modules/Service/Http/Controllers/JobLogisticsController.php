@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\Loaner;
@@ -35,7 +36,7 @@ class JobLogisticsController extends Controller implements HasMiddleware
     public function trips(Request $request): View
     {
         $request->validate(['date' => ['nullable', 'date']]);
-        $day = $request->filled('date') ? Carbon::parse((string) $request->query('date')) : today();
+        $day = $request->filled('date') ? Carbon::parse(PhoneInput::moment($request->query('date')) ?? 'now') : today();
         $trips = Trip::query()->with('job')
             ->where(fn ($q) => $q->whereDate('scheduled_on', $day)
                 ->orWhere(fn ($w) => $w->where('state', Trip::PLANNED)->whereDate('scheduled_on', '<', $day)))

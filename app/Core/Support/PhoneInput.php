@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Core\Support;
 
+use DateTimeImmutable;
+use Exception;
 use Illuminate\Http\Request;
 
 /**
@@ -49,5 +51,24 @@ final class PhoneInput
         [$y, $m, $d] = array_map('intval', explode('-', $raw));
 
         return checkdate($m, $d, $y) ? $raw : null;
+    }
+
+    /**
+     * ⭐ ঠিকানার একটা সময় বা দিন, যে লেখা PHP পড়তে পারে ("2026-12-24", "2026-12", "today") — নইলে null।
+     * ⓘ ঘরের মাপের পাহারা ([[\Tests\Feature\Architecture\ARequestValueIsReadInItsShapeTest]], ২৪ ডিসেম্বর ২০২৬): `?date=abc` বা
+     *   `?date[]=x` আগে `Carbon::parse` থেকে সোজা ৫০০ দিত। এখানে যা পাস করে, Carbon তা পড়তে পারে।
+     */
+    public static function moment(mixed $raw): ?string
+    {
+        if (! is_string($raw) || trim($raw) === '' || strlen($raw) > 64) {
+            return null;
+        }
+        try {
+            new DateTimeImmutable($raw);
+        } catch (Exception) {
+            return null;
+        }
+
+        return $raw;
     }
 }

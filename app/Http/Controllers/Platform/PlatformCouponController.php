@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Platform;
 use App\Core\Platform\Models\PlatformCoupon;
 use App\Core\Platform\Models\PlatformDiscount;
 use App\Core\Platform\Models\PlatformEvent;
+use App\Core\Support\PhoneInput;
 use App\Models\Company;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,7 +39,7 @@ final class PlatformCouponController extends PlatformController
     public function store(Request $request): RedirectResponse
     {
         $this->authorizePlatform('plans');
-        $request->merge(['code' => mb_strtoupper(trim((string) $request->input('code')))]);
+        $request->merge(['code' => mb_strtoupper(trim(PhoneInput::posted($request, 'code')))]);
         $data = $request->validate([
             'code' => ['required', 'string', 'max:32', 'alpha_dash', 'unique:platform_coupons,code'],
             'kind' => ['required', Rule::in([PlatformDiscount::PERCENT, PlatformDiscount::AMOUNT])],

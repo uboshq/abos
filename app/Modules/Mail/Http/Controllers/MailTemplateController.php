@@ -7,6 +7,7 @@ namespace App\Modules\Mail\Http\Controllers;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Modules\Customer\Models\Customer;
@@ -44,9 +45,9 @@ final class MailTemplateController extends Controller implements HasMiddleware
     {
         $defaults->ensure();
         $user = $request->user();
-        $category = (string) $request->query('cat', 'collect');
-        $whose = (string) $request->query('whose', '');
-        $look = (string) $request->query('look', 'all');
+        $category = PhoneInput::text($request, 'cat', 'collect');
+        $whose = PhoneInput::text($request, 'whose', '');
+        $look = PhoneInput::text($request, 'look', 'all');
 
         $all = MailTemplate::query()->seenBy($user)->orderBy('name')->get();
         /*
@@ -64,7 +65,7 @@ final class MailTemplateController extends Controller implements HasMiddleware
             ->paginate(PerPage::of())
             ->withQueryString();
 
-        $selected = $request->query('t') ? $all->firstWhere('public_id', (string) $request->query('t')) : $list->getCollection()->first();
+        $selected = $request->query('t') ? $all->firstWhere('public_id', PhoneInput::text($request, 't')) : $list->getCollection()->first();
         $customer = $request->query('customer') && $user->can('customer.view') ? Customer::query()->inViewedBranch()->find((int) $request->query('customer')) : null;
         $values = $this->fields->values($user, null) + ($customer ? $this->fields->forCustomer($customer) : []);
         $company = (string) (Company::query()->whereKey(CompanyContext::id())->value('name_en') ?? '');

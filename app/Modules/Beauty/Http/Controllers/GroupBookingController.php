@@ -13,6 +13,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\AppointmentLine;
@@ -48,7 +49,7 @@ final class GroupBookingController extends Controller
     {
         $branch = (int) CompanyContext::branchId();
         $tz = $this->tz($branch);
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $list = Appointment::query()->where('branch_id', $branch)->whereNotNull('group_name')
             ->when($q !== '', fn ($w) => $w->where('group_name', 'like', '%'.str_replace(['%', '_'], ['\\%', '\\_'], $q).'%'))
             ->tap(fn ($w) => ListSort::apply($w, $request, GroupListFilters::SORTS));

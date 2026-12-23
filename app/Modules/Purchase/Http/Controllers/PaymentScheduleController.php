@@ -7,6 +7,7 @@ namespace App\Modules\Purchase\Http\Controllers;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Purchase\Models\PurchaseBill;
 use Illuminate\Database\Eloquent\Builder;
@@ -102,10 +103,10 @@ class PaymentScheduleController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $tab = in_array($request->query('tab'), self::TABS, true) ? (string) $request->query('tab') : 'all';
+        $tab = in_array($request->query('tab'), self::TABS, true) ? PhoneInput::text($request, 'tab') : 'all';
         $today = Carbon::today();
 
-        $find = is_string($request->query('q')) ? trim($request->query('q')) : '';
+        $find = is_string($request->query('q')) ? trim(PhoneInput::text($request, 'q')) : '';
         $like = '%'.addcslashes($find, '%_\\').'%';
 
         $list = $this->outstanding($tab, $today)

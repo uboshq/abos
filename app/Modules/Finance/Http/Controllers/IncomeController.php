@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Finance\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Services\StandardChart;
@@ -74,7 +75,7 @@ class IncomeController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'from' => $from,
             'to' => $to,
-            'heads' => $this->matching($rows, trim((string) $request->query('q', ''))),
+            'heads' => $this->matching($rows, trim(PhoneInput::text($request, 'q', ''))),
 
             /* ⚠️ ছাঁকার আগের সারি থেকে — খোঁজা যোগফল বদলায় না (নিচে `matching`) */
             'totals' => $this->split($rows),

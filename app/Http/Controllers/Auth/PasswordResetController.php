@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Core\Engines\Audit\AuditEngine;
 use App\Core\Support\MailReach;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\RefuseInactiveAccounts;
 use App\Models\User;
@@ -150,7 +151,7 @@ class PasswordResetController extends Controller
     {
         return view('auth.reset', [
             'token' => $token,
-            'email' => (string) $request->query('email', ''),
+            'email' => PhoneInput::text($request, 'email', ''),
         ]);
     }
 
@@ -168,7 +169,7 @@ class PasswordResetController extends Controller
             'token' => ['required', 'string'],
             'email' => ['required', 'string', 'email', 'max:191'],
             // ⛔ ৮ অক্ষর (বড় ক্ষমতায় ১২, [[LongerForTopRoles]]) আর ফাঁসের তালিকা — নিরীক্ষা ২৭ সেপ্টেম্বর ২০২৬; কারণ UserController-এ
-            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()->uncompromised(), \App\Core\Security\LongerForTopRoles::for(PasswordBroker::getUser(['email' => (string) $request->input('email')]))],
+            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()->uncompromised(), \App\Core\Security\LongerForTopRoles::for(PasswordBroker::getUser(['email' => PhoneInput::posted($request, 'email')]))],
         ]);
 
         $status = PasswordBroker::reset($data, function (User $user, string $password): void {

@@ -8,6 +8,7 @@ use App\Core\Concerns\GrandTotals;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\SpreadsheetCell;
 use App\Http\Controllers\Controller;
 use App\Modules\Hr\Models\PayrollRun;
@@ -82,13 +83,13 @@ class PayrollController extends Controller implements HasMiddleware
                  * ⭐ খোঁজা — টুলবারের ঘরটা সত্যিই কাজ করে (১৯ সেপ্টেম্বর ২০২৬)।
                  * ⓘ রানের নম্বর আর বিবরণ।
                  */
-            ->when(trim((string) $request->query('q')) ?: null, fn ($q, $term) => $q->where(
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($q, $term) => $q->where(
                 fn ($w) => $w->where('document_no', 'like', "%{$term}%")
                     ->orWhere('narration', 'like', "%{$term}%"),
             ))
             ->when(preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) (is_string($request->query('month')) ? $request->query('month') : '')) === 1,
-                fn ($q) => $q->whereDate('month', '>=', $request->query('month').'-01')
-                    ->whereDate('month', '<=', Carbon::parse($request->query('month').'-01')->endOfMonth()->toDateString()))
+                fn ($q) => $q->whereDate('month', '>=', PhoneInput::text($request, 'month').'-01')
+                    ->whereDate('month', '<=', Carbon::parse(PhoneInput::moment(PhoneInput::text($request, 'month').'-01') ?? 'now')->endOfMonth()->toDateString()))
             ->orderBy('month', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
             ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc');
 

@@ -9,6 +9,7 @@ use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Models\User;
 use App\Modules\SalesIntel\Models\Entry;
 use Illuminate\Http\Request;
@@ -38,8 +39,8 @@ final class SubmittedController implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $tab = array_key_exists((string) $request->query('tab'), self::TABS) ? (string) $request->query('tab') : 'waiting';
-        $term = trim((string) $request->query('q')) ?: null;
+        $tab = array_key_exists(PhoneInput::text($request, 'tab'), self::TABS) ? PhoneInput::text($request, 'tab') : 'waiting';
+        $term = trim(PhoneInput::text($request, 'q')) ?: null;
 
         $mine = Entry::query()->where('created_by', $request->user()->id)
             ->when($term, fn ($q) => $q->where(fn ($w) => $w->where('reference', 'like', "%{$term}%")

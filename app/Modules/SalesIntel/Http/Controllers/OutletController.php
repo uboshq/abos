@@ -10,6 +10,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Modules\SalesIntel\Models\Distributor;
 use App\Modules\SalesIntel\Models\Outlet;
 use App\Modules\SalesIntel\Models\SalesRoute;
@@ -41,7 +42,7 @@ final class OutletController implements HasMiddleware
     public function index(Request $request): View
     {
         $list = Outlet::query()->with(['distributor', 'route'])
-            ->when(trim((string) $request->query('q')) ?: null, fn ($query, $term) => $query->where(
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($query, $term) => $query->where(
                 fn ($w) => $w->where('code', 'like', "%{$term}%")->orWhere('name', 'like', "%{$term}%")
                     ->orWhere('keeper_name', 'like', "%{$term}%")->orWhere('phone', 'like', "%{$term}%")
             ))

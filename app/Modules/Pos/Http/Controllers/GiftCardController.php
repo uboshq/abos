@@ -10,6 +10,7 @@ use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Customer\Models\Customer;
@@ -41,10 +42,10 @@ final class GiftCardController extends Controller
     {
         $found = null;
         if (filled($request->query('code'))) {
-            $found = GiftCard::query()->with('customer')->where('code', trim((string) $request->query('code')))->first();
+            $found = GiftCard::query()->with('customer')->where('code', trim(PhoneInput::text($request, 'code')))->first();
         }
 
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $list = fn () => GiftCard::query()->inViewedBranch()->with('customer')->where('kind', $kind)
             ->when($q !== '', function (Builder $w) use ($q): void {
                 $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q).'%';
@@ -116,7 +117,7 @@ final class GiftCardController extends Controller
         return view('pos::gift-cards.create', [
             'menu' => $this->menu->forUser($request->user()),
             'kind' => $kind,
-            'way' => in_array($request->query('way'), ['sell', 'free', 'bulk'], true) ? (string) $request->query('way') : 'sell',
+            'way' => in_array($request->query('way'), ['sell', 'free', 'bulk'], true) ? PhoneInput::text($request, 'way') : 'sell',
             'moneyAccounts' => $this->moneyAccounts(),
             'customers' => $kind === GiftCard::CREDIT
                 ? Customer::query()->inViewedBranch()->active()->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn'])
@@ -138,7 +139,7 @@ final class GiftCardController extends Controller
     /** ⓘ পুরনো পথ — এক ঘরের বেচা (কাউন্টারের লোক, আগের টেস্টও); নতুন ফর্মও এখানেই আসে `way`-সহ */
     public function sell(Request $request, GiftCardService $cards): RedirectResponse
     {
-        $way = (string) $request->input('way', 'sell');
+        $way = PhoneInput::posted($request, 'way', 'sell');
         if ($way === 'free') {
             return $this->giveFree($request, $cards);
         }

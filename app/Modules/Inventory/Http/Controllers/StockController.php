@@ -9,6 +9,7 @@ use App\Core\Concerns\SortsLists;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Product;
@@ -355,7 +356,7 @@ class StockController extends Controller implements HasMiddleware
      */
     private function chosenStockFilter(Request $request): string
     {
-        $stock = (string) $request->query('stock', 'holding');
+        $stock = PhoneInput::text($request, 'stock', 'holding');
 
         return in_array($stock, ['holding', 'zero', 'all'], true) ? $stock : 'holding';
     }
@@ -534,7 +535,7 @@ class StockController extends Controller implements HasMiddleware
             'narration' => $request->input('narration'),
         ], [[
             'product_id' => $data['product']->id,
-            'counted_qty' => (string) $request->input('counted'),
+            'counted_qty' => PhoneInput::posted($request, 'counted'),
 
             /*
              * ⓘ লটের ঘরটা সারির সাথে যায়, কাগজের সাথে নয়।
@@ -604,7 +605,7 @@ class StockController extends Controller implements HasMiddleware
         [$paper, $held] = $this->counts->issue(
             product: $data['product'],
             warehouse: $data['warehouse'],
-            qty: (string) $request->input('qty'),
+            qty: PhoneInput::posted($request, 'qty'),
             reason: $data['reason'],
             date: $request->input('trx_date'),
             narration: $request->input('narration'),
@@ -615,7 +616,7 @@ class StockController extends Controller implements HasMiddleware
         }
 
         return back()->with('saved', __('inventory::message.issued', [
-            'qty' => rtrim(rtrim((string) $request->input('qty'), '0'), '.'),
+            'qty' => rtrim(rtrim(PhoneInput::posted($request, 'qty'), '0'), '.'),
             'reason' => $data['reason']->name(),
             'account' => $data['reason']->account?->label()
                 ?? __('inventory::message.issue_no_account'),
@@ -629,7 +630,7 @@ class StockController extends Controller implements HasMiddleware
         $this->stock->hold(
             product: $data['product'],
             warehouse: $data['warehouse'],
-            qty: (string) $request->input('qty'),
+            qty: PhoneInput::posted($request, 'qty'),
             reason: $data['reason'],
             date: $request->input('trx_date'),
             narration: $request->input('narration'),
@@ -676,7 +677,7 @@ class StockController extends Controller implements HasMiddleware
         $this->stock->release(
             product: $data['product'],
             warehouse: $data['warehouse'],
-            qty: (string) $request->input('qty'),
+            qty: PhoneInput::posted($request, 'qty'),
             reason: $data['reason'],
             date: $request->input('trx_date'),
             batch: $batch,

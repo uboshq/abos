@@ -7,6 +7,7 @@ namespace App\Modules\Customer\Http\Requests;
 use App\Core\Services\DataScope;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Models\UserDataScope;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -139,7 +140,7 @@ class CustomerRequest extends FormRequest
     {
         // ⭐ রেফারার — কোড বা মোবাইল থেকে একজন ক্রেতা; না মিললে বা একাধিক মিললে -1 (exists থামায়)
         if ($this->has('referred_by_code')) {
-            $code = trim((string) $this->input('referred_by_code'));
+            $code = trim(PhoneInput::posted($this, 'referred_by_code'));
             $id = null;
             if ($code !== '') {
                 $hits = \App\Modules\Customer\Models\Customer::query()->where(fn ($q) => $q->where('code', $code)->orWhere('phone', $code))->limit(2)->pluck('id');
@@ -152,13 +153,13 @@ class CustomerRequest extends FormRequest
         // ⛔ খালি ঘর মানে ০ — "" null হয়ে `NOT NULL` ঘরে ৫০০ দিত (Customer নিরীক্ষা, ১৩ অক্টোবর ২০২৬;
         // [[ABlankNumberBrokeTheCustomerFormTest]])। ⓘ যে ঘর আসেইনি (সুইচ বন্ধ), সেটা ছোঁয়া হয় না
         foreach (['credit_limit', 'credit_days', 'opening_balance'] as $key) {
-            if ($this->has($key) && trim((string) $this->input($key)) === '') {
+            if ($this->has($key) && trim(PhoneInput::posted($this, $key)) === '') {
                 $this->merge([$key => '0']);
             }
         }
 
         $side = $this->input('opening_side');
-        $amount = trim((string) $this->input('opening_balance', ''));
+        $amount = trim(PhoneInput::posted($this, 'opening_balance', ''));
 
         // ⛔ দিকটা গ্রাহকের কলাম নয় — রেখে দিলে `Customer::create()` mass-assignment-এ ভাঙত (৫০০)
         $this->request->remove('opening_side');

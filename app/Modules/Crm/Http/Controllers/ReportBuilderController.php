@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Services\ReportBuilder;
 use Illuminate\Http\RedirectResponse;
@@ -114,7 +115,7 @@ class ReportBuilderController extends Controller implements HasMiddleware
             throw ValidationException::withMessages(['object' => $e->getMessage()]);
         }
 
-        $this->builder->save((string) $request->input('name'), $settings, $request->user(), $request->boolean('shared'));
+        $this->builder->save(PhoneInput::posted($request, 'name'), $settings, $request->user(), $request->boolean('shared'));
 
         return redirect()->route('crm.builder.index', array_filter($settings, fn ($v) => $v !== null && $v !== false))
             ->with('saved', __('crm::builder.saved'));

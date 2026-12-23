@@ -12,6 +12,7 @@ use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\UserDataScope;
@@ -48,7 +49,7 @@ final class ReportController extends Controller
     {
         // the prepaid tabs (liability, expiry) have their own key - the menu offers them to its holder; every other tab
         // needs the report key (Architecture: the menu asks what the route asks)
-        $this->authorize(in_array((string) $request->query('tab'), self::PREPAID_TABS, true) ? 'beauty.report.prepaid' : 'beauty.report.view');
+        $this->authorize(in_array(PhoneInput::text($request, 'tab'), self::PREPAID_TABS, true) ? 'beauty.report.prepaid' : 'beauty.report.view');
         $reach = $scope->idsFor($request->user(), UserDataScope::BRANCH);
         $options = Branch::query()->where('company_id', CompanyContext::id())
             ->when($reach !== null, fn ($q) => $q->whereIn('id', $reach))
@@ -395,7 +396,7 @@ final class ReportController extends Controller
      */
     private function sortRows(array &$rows, Request $request, array $sorts): string
     {
-        $chosen = (string) $request->query('sort', '');
+        $chosen = PhoneInput::text($request, 'sort', '');
         if (! array_key_exists($chosen, $sorts)) {
             $chosen = (string) array_key_first($sorts);
         }

@@ -7,6 +7,7 @@ namespace App\Modules\Hr\Http\Controllers;
 use App\Core\Services\BranchSettings;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\User;
@@ -157,7 +158,7 @@ class HolidayController extends Controller implements HasMiddleware
         $year = $request->integer('year', $editing->exists ? $editing->holiday_date->year : (int) now()->year);
         $year = $year >= 2000 && $year <= 2100 ? $year : (int) now()->year;
         $view = $this->reach->viewing($request->user());
-        $find = is_string($request->query('q')) ? trim($request->query('q')) : '';
+        $find = is_string($request->query('q')) ? trim(PhoneInput::text($request, 'q')) : '';
 
         $holidays = Holiday::query()
             ->with('branch')

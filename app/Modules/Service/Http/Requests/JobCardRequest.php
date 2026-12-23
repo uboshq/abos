@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Requests;
 
+use App\Core\Support\PhoneInput;
 use App\Modules\Inventory\Support\Imei;
 use App\Modules\Service\Models\JobCard;
 use Closure;
@@ -116,7 +117,7 @@ class JobCardRequest extends FormRequest
             'battery_in' => ['nullable', 'integer', 'min:0', 'max:100'], // ⭐ ফাঁক ১৩৮
             'cycles_in' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'activation_lock' => [(bool) app(\App\Core\Services\SettingsService::class)->get('service.activation_lock_required', false)
-                && in_array((string) $this->input('device_type'), JobCard::LOCKABLE_TYPES, true) ? 'required' : 'nullable', Rule::in(JobCard::ACTIVATION_LOCKS)],
+                && in_array(PhoneInput::posted($this, 'device_type'), JobCard::LOCKABLE_TYPES, true) ? 'required' : 'nullable', Rule::in(JobCard::ACTIVATION_LOCKS)],
             'sms_locale' => ['nullable', Rule::in(JobCard::SMS_LOCALES)], // ⭐ ফাঁক ৫৪
         ];
     }
@@ -136,7 +137,7 @@ class JobCardRequest extends FormRequest
             // ⭐ ফাঁক ১১২ — চুরি/হারানো তালিকায় থাকা যন্ত্র নেওয়া হয় না ("তবুও নিন" দিয়েও না); তালিকা থেকে সরাতে পারেন ম্যানেজার
             $blocked = \App\Modules\Service\Models\BlockedDevice::matching([$this->input('imei1'), $this->input('imei2'), $this->input('serial_no')]);
             if ($blocked !== null) {
-                $field = trim((string) $this->input('imei1')) !== '' ? 'imei1' : (trim((string) $this->input('imei2')) !== '' ? 'imei2' : 'serial_no');
+                $field = trim(PhoneInput::posted($this, 'imei1')) !== '' ? 'imei1' : (trim(PhoneInput::posted($this, 'imei2')) !== '' ? 'imei2' : 'serial_no');
                 $validator->errors()->add($field, __('service::validation.device_blocked', ['reason' => __('service::field.blocked_reason_is.'.$blocked->reason)]));
 
                 return;
@@ -146,7 +147,7 @@ class JobCardRequest extends FormRequest
             }
             $open = JobCard::openWithCodes([$this->input('imei1'), $this->input('imei2'), $this->input('serial_no')]);
             if ($open !== null) {
-                $field = trim((string) $this->input('imei1')) !== '' ? 'imei1' : (trim((string) $this->input('imei2')) !== '' ? 'imei2' : 'serial_no');
+                $field = trim(PhoneInput::posted($this, 'imei1')) !== '' ? 'imei1' : (trim(PhoneInput::posted($this, 'imei2')) !== '' ? 'imei2' : 'serial_no');
                 $validator->errors()->add($field, __('service::validation.device_already_open',
                     ['no' => $open->document_no, 'state' => __('service::field.state_is.'.$open->status)]));
                 $validator->errors()->add('duplicate_ok', __('service::validation.device_already_open_hint'));

@@ -9,6 +9,7 @@ use App\Core\Engines\Attachment\AttachmentEngine;
 use App\Core\Engines\Attachment\AttachmentException;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Company;
@@ -70,7 +71,7 @@ class WithdrawalController extends Controller implements HasMiddleware
          * কোড বা মোবাইল। ⚠️ "কে কোথায়" ছাঁকা হয় না — সীমার হিসাবটা সবার।
          */
         $tab = $request->query('tab') === 'standing' ? 'standing' : 'rows';
-        $term = trim((string) $request->query('q'));
+        $term = trim(PhoneInput::text($request, 'q'));
 
         $standing = $this->withdrawals->standing(
             is_string($month) && $month !== '' ? $month.'-01' : null,

@@ -14,6 +14,7 @@ use App\Core\Security\SingleSignOn;
 use App\Core\Security\TrustedComputers;
 use App\Core\Services\LoginJournal;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\LoginAttempt;
 use App\Models\SsoApp;
@@ -80,10 +81,10 @@ final class SingleSignOnController extends Controller
      */
     public function appStart(Request $request): RedirectResponse
     {
-        $provider = (string) $request->query('provider', '');
-        $challenge = (string) $request->query('challenge', '');
-        $device = (string) $request->query('device', '');
-        $typed = mb_substr((string) $request->query('identifier', ''), 0, 191);
+        $provider = PhoneInput::text($request, 'provider', '');
+        $challenge = PhoneInput::text($request, 'challenge', '');
+        $device = PhoneInput::text($request, 'device', '');
+        $typed = mb_substr(PhoneInput::text($request, 'identifier', ''), 0, 191);
         $flavor = SingleSignOn::flavor($request->query('app'));
 
         if (! in_array($provider, SsoApp::PROVIDERS, true) || ! SingleSignOn::validChallenge($challenge) || ! SingleSignOn::validDevice($device)) {

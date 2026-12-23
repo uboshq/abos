@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Concerns;
 
+use App\Core\Support\PhoneInput;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Http\Request;
 
@@ -30,7 +31,7 @@ trait SortsLists
      */
     protected function applySort(Builder $query, Request $request, array $sorts): string
     {
-        $chosen = (string) $request->query('sort', '');
+        $chosen = PhoneInput::text($request, 'sort', '');
 
         // অজানা মান নীরবে ডিফল্টে ফেরে — ব্যবহারকারী পুরনো বুকমার্ক
         // খুললে বা কেউ URL হাতে বদলালে পাতাটা ভাঙার কোনো কারণ নেই

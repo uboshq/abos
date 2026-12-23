@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\User;
@@ -44,8 +45,8 @@ class PartnerController extends Controller implements HasMiddleware
     {
         $base = Partner::query()->where('company_id', CompanyContext::id())->inViewedBranch();
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নাম), চালু/বন্ধ প্যানেলে (গোনাসহ), সাজানো, পাতা
-        $list = fn () => (clone $base)->when(trim((string) $request->query('q')) !== '',
-            fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%')->orWhere('contact_name', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%')));
+        $list = fn () => (clone $base)->when(trim(PhoneInput::text($request, 'q')) !== '',
+            fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')->orWhere('contact_name', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')));
         $filters = \App\Core\ListFilter\Columns::set([
             \App\Core\ListFilter\Columns::is('active', __('crm::partners.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
         ]);
@@ -98,10 +99,10 @@ class PartnerController extends Controller implements HasMiddleware
 
     public function registrations(Request $request): View
     {
-        $status = in_array($request->query('status'), DealRegistration::STATUSES, true) ? (string) $request->query('status') : null;
+        $status = in_array($request->query('status'), DealRegistration::STATUSES, true) ? PhoneInput::text($request, 'status') : null;
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — অবস্থা এখন প্যানেলে (?status= আগের মতোই, গোনাসহ), খোঁজা (প্রার্থী), সাজানো
         $all = fn () => DealRegistration::query()->where('company_id', CompanyContext::id())->inViewedBranch()
-            ->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('prospect', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+            ->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('prospect', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
         $filters = \App\Core\ListFilter\Columns::set([
             \App\Core\ListFilter\Columns::is('status', __('crm::partners.state'), 'status',
                 collect(DealRegistration::STATUSES)->mapWithKeys(fn ($s) => [$s => __('crm::partners.status.'.$s)])->all()),

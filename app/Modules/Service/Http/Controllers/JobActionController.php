@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Controllers;
 
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\PriceItem;
@@ -129,8 +130,8 @@ class JobActionController extends Controller implements HasMiddleware
     {
         // ⭐ ফাঁক ১৪৪ — তৈরি লেখা বাছলে রোগনির্ণয়ের শুরুতে বসে (তালিকার বাইরের লেখা নয়)
         $request->validate(['diagnosis_pick' => ['nullable', 'string', Rule::in(JobCard::canned('diagnosis'))]]);
-        if (($pick = (string) $request->input('diagnosis_pick', '')) !== '') {
-            $own = trim((string) $request->input('diagnosis', ''));
+        if (($pick = PhoneInput::posted($request, 'diagnosis_pick', '')) !== '') {
+            $own = trim(PhoneInput::posted($request, 'diagnosis', ''));
             $request->merge(['diagnosis' => $own === '' || str_contains($own, $pick) ? ($own === '' ? $pick : $own) : $pick."\n".$own]);
         }
         $data = $request->validate([

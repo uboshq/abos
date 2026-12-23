@@ -7,6 +7,7 @@ namespace App\Modules\Commerce\Http\Controllers;
 use App\Core\Engines\Print\PaperSize;
 use App\Core\Engines\Print\PrintEngine;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\Storefront;
@@ -75,7 +76,7 @@ final class PickListController extends Controller implements HasMiddleware
     private function orders(Request $request): array
     {
         $shop = $request->integer('shop') > 0 ? $request->integer('shop') : null;
-        $fulfilment = Fulfilment::tryFrom((string) $request->query('fulfilment'))?->value;
+        $fulfilment = Fulfilment::tryFrom(PhoneInput::text($request, 'fulfilment'))?->value;
 
         $orders = OnlineOrder::query()->inViewedBranch()
             ->with(['storefront', 'salesOrder.lines.product', 'customer', ...Customer::placeVia('customer')])

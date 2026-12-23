@@ -16,6 +16,7 @@ use App\Core\Services\PartyRegistry;
 use App\Core\Services\SettingsService;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Sales\Metrics\SalesMetrics;
 use App\Modules\Sales\Models\SalesInvoice;
@@ -57,7 +58,7 @@ final class SalesDashboard implements ProvidesDashboard
          * ⭐ ডিফল্ট `today` — কেউ কিছু না বাছলে আচরণ আগের মতোই।
          */
         $period = in_array(request('period'), Widget::PERIODS, true)
-            ? (string) request('period')
+            ? PhoneInput::posted(request(), 'period')
             : 'today';
 
         [$sold, $collected] = match ($period) {

@@ -10,6 +10,7 @@ use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Http\Middleware\RefuseSwitchedOffScreens;
 use App\Models\AuditTrail;
 use App\Models\PartyMessage;
@@ -52,7 +53,7 @@ final class RetailBooksController
         $paper = (string) app(SettingsService::class)->get('pos.receipt.paper', PaperSize::THERMAL_80);
         [$from, $to] = $this->range($request);
         // ⭐ খুচরা/পাইকারি — বিক্রির ধরনের রিপোর্টের অঙ্ক থেকে আসে ([[SaleKindReports]]); দাগ না থাকা বিল খুচরা
-        $kind = in_array($request->query('kind'), ['retail', InvoiceExtra::WHOLESALE], true) ? (string) $request->query('kind') : null;
+        $kind = in_array($request->query('kind'), ['retail', InvoiceExtra::WHOLESALE], true) ? PhoneInput::text($request, 'kind') : null;
         $wholesale = fn ($q) => $q->select(DB::raw(1))->from('sal_invoice_extras as e')
             ->whereColumn('e.invoice_id', 'sal_invoices.id')->where('e.sale_kind', InvoiceExtra::WHOLESALE);
         $rows = SalesInvoice::query()->with('customer')->whereIn('status', DocumentStatus::POSTED)
@@ -379,7 +380,7 @@ final class RetailBooksController
      */
     public function warranty(Request $request): View
     {
-        $q = trim((string) $request->input('q', ''));
+        $q = trim(PhoneInput::posted($request, 'q', ''));
         $today = Carbon::today();
         $rows = SerialNumber::query()->with('product')->whereNotNull('warranty_to')
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('serial_no', 'like', '%'.$q.'%')

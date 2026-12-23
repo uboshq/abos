@@ -6,6 +6,7 @@ namespace App\Modules\Beauty\Support\Lists;
 
 use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\FilterSet;
+use App\Core\Support\PhoneInput;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -45,7 +46,7 @@ final class JourneyListFilters
     {
         $raw = $request->query('jstate');
         $states = array_values(array_intersect(is_array($raw) ? array_map('strval', $raw) : (is_scalar($raw) && $raw !== '' ? [(string) $raw] : []), ['now', 'waiting', 'done']));
-        $q = mb_strtolower(trim((string) $request->query('q', '')));
+        $q = mb_strtolower(trim(PhoneInput::text($request, 'q', '')));
 
         return array_values(array_filter($rows, function (array $j) use ($states, $q, $guests): bool {
             $state = $j['current'] !== null ? 'now' : ($j['next'] !== null ? 'waiting' : 'done');

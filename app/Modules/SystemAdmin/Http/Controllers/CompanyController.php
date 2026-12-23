@@ -19,6 +19,7 @@ use App\Core\Support\BarName;
 use App\Core\Support\CodeFromName;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\UploadLimit;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
@@ -117,8 +118,8 @@ class CompanyController extends Controller implements HasMiddleware
                  * খোঁজাও দুই ঘরেই — নাহলে বাংলা পর্দায় যে নামটা চোখে দেখা
                  * যাচ্ছে সেটা লিখে কিছুই মিলত না।
                  */
-                ->when(trim((string) $request->query('q')) !== '', function ($query) use ($request) {
-                    $like = '%'.str_replace(['%', '_'], ['\%', '\_'], trim((string) $request->query('q'))).'%';
+                ->when(trim(PhoneInput::text($request, 'q')) !== '', function ($query) use ($request) {
+                    $like = '%'.str_replace(['%', '_'], ['\%', '\_'], trim(PhoneInput::text($request, 'q'))).'%';
 
                     $query->where(fn ($inner) => $inner
                         ->where('code', 'like', $like)
@@ -499,7 +500,7 @@ class CompanyController extends Controller implements HasMiddleware
             'code_confirm' => [
                 Rule::requiredIf(fn () => $company->codeChangeNeedsSuperAdmin()
                     && filled($request->input('code'))
-                    && strtoupper(trim((string) $request->input('code'))) !== $company->code),
+                    && strtoupper(trim(PhoneInput::posted($request, 'code'))) !== $company->code),
                 'nullable', 'string',
             ],
 
@@ -567,7 +568,7 @@ class CompanyController extends Controller implements HasMiddleware
             $data['code'] = strtoupper(trim($data['code']));
 
             if ($data['code'] !== $company->code && $company->codeChangeNeedsSuperAdmin()
-                && trim((string) $request->input('code_confirm')) !== $company->code) {
+                && trim(PhoneInput::posted($request, 'code_confirm')) !== $company->code) {
                 return back()->withInput()->withErrors([
                     'code_confirm' => __('system_admin::message.code_confirm_old', ['code' => $company->code]),
                 ]);

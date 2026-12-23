@@ -9,6 +9,7 @@ use App\Core\Concerns\SortsLists;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\Cheque;
@@ -65,7 +66,7 @@ class ChequeController extends Controller implements HasMiddleware
              * আর দুইটাতেই whereHas চালানো এই তালিকার জন্য ভারী। মানুষ চেক
              * খোঁজেন হাতের কাগজের নম্বর দেখে — সেটা এখানেই আছে।
              */
-            ->when(trim((string) $request->query('q')) ?: null, fn ($query, $term) => $query->where(
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($query, $term) => $query->where(
                 fn ($w) => $w->where('cheque_no', 'like', "%{$term}%")
                     ->orWhere('bank_name', 'like', "%{$term}%")
                     ->orWhere('document_no', 'like', "%{$term}%")

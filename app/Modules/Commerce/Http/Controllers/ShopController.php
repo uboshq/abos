@@ -11,6 +11,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Models\Branch;
 use App\Modules\Commerce\Models\Cart;
 use App\Modules\Commerce\Models\Storefront;
@@ -50,7 +51,7 @@ final class ShopController implements HasMiddleware
     public function index(Request $request): View
     {
         $list = Storefront::query()->with(['domains' => fn ($q) => $q->where('is_primary', true)])->withCount(['warehouses', 'products'])->inViewedBranch()
-            ->when(trim((string) $request->query('q')) ?: null, fn ($query, $term) => $query->where(
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($query, $term) => $query->where(
                 fn ($w) => $w->where('code', 'like', "%{$term}%")->orWhere('name_en', 'like', "%{$term}%")->orWhere('name_bn', 'like', "%{$term}%")
             ))
             ->tap(fn ($q) => ListSort::apply($q, $request, ['name_az' => ['name_en', 'asc'], 'code' => ['code', 'asc'], 'newest' => ['id', 'desc']]));

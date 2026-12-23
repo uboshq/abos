@@ -6,6 +6,7 @@ namespace App\Modules\Supplier\Http\Requests;
 
 use App\Core\Services\DataScope;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Models\UserDataScope;
 use App\Modules\Supplier\Reports\PrincipalCommission;
 use Illuminate\Foundation\Http\FormRequest;
@@ -35,7 +36,7 @@ class SupplierRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         foreach (['credit_limit', 'credit_days', 'opening_balance'] as $key) {
-            if ($this->has($key) && trim((string) $this->input($key)) === '') {
+            if ($this->has($key) && trim(PhoneInput::posted($this, $key)) === '') {
                 $this->merge([$key => '0']);
             }
         }
