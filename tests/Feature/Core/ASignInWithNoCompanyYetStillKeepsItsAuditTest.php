@@ -32,7 +32,8 @@ final class ASignInWithNoCompanyYetStillKeepsItsAuditTest extends TestCase
         $before = AuditFieldChange::query()->withoutGlobalScopes()->count();
 
         // ⓘ ঢোকার দরজায় যা হয়: সারির একটা ঘর বদলে save()
-        $user->fresh()->forceFill(['name' => 'Rahim Bhai (signed in)'])->save();
+        // ⛔ ২৪ ডিসেম্বর ২০২৬: ওয়েবের মতো চালানো — কনসোলে পাহারা চুপ থাকে, তাই আগে এই পরীক্ষা সারানোর আগেও সবুজ হতো ([[RequestsLikeTheWeb]])
+        $this->asTheWeb(fn () => $user->fresh()->forceFill(['name' => 'Rahim Bhai (signed in)'])->save());
 
         $rows = AuditFieldChange::query()->withoutGlobalScopes()->where('field', 'name')->get();
         $this->assertGreaterThan($before, AuditFieldChange::query()->withoutGlobalScopes()->count(), '⛔ কোম্পানি ছাড়া অনুরোধে মানুষের বদল খাতায় উঠল না');

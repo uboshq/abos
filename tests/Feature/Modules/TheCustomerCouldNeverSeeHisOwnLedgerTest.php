@@ -45,6 +45,9 @@ class TheCustomerCouldNeverSeeHisOwnLedgerTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** ⛔ ওয়েবের মতো — পোর্টালের রুট-বাঁধনে কোম্পানির প্রসঙ্গ না থাকলে ৫০০ (nocw4, ২৪ ডিসেম্বর ২০২৬; [[ResolveCompanyContext]]) */
+    protected bool $requestsLikeTheWeb = true;
+
     private Company $company;
 
     private Customer $karim;
