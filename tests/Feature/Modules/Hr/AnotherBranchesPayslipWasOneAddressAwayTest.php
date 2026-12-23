@@ -132,13 +132,18 @@ final class AnotherBranchesPayslipWasOneAddressAwayTest extends TestCase
         $this->assertFalse($this->clerk->can('manageSalary', $this->theirs));
         $this->assertFalse($this->clerk->can('update', $this->theirs));
 
+        /*
+         * ⓘ ২৪ ডিসেম্বর ২০২৬: কর্মীর উপর শাখার দেয়াল (00622259b) বসার পর অন্য শাখার মানুষ ঠিকানা থেকেই খোঁজে পাওয়া যায় না —
+         *   নীতির 403-এর আগেই 404। এটা কড়া দিক: মানুষটা আছেন কিনা সেটাও বলা হয় না (অন্য দেয়ালের id-পাতার মতো)।
+         *   দাবি একই — পাতা বন্ধ; 200 বা রিডাইরেক্ট এলে লাল।
+         */
         $this->actingAs($this->clerk)
             ->get(route('hr.employee.salary', $this->theirs))
-            ->assertForbidden();
+            ->assertNotFound();
 
         $this->actingAs($this->clerk)
             ->get(route('hr.employee.show', $this->theirs))
-            ->assertForbidden();
+            ->assertNotFound();
     }
 
     /** ⛔ অন্য শাখার রানের বেতনের পাতা — ছাপার ঠিকানাতেও */
