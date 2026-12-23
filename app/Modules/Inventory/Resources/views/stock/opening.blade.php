@@ -25,8 +25,12 @@
                 ['key' => 'trx_date', 'label' => __('inventory::field.date'), 'width' => '7rem',
                  'render' => fn ($r) => \App\Core\Support\DateFormat::format($r->trx_date)],
                 ['key' => 'product', 'label' => __('inventory::field.product'),
-                 'render' => fn ($r) => $r->product_code . ' - '
-                     . (app()->getLocale() === 'bn' && $r->name_bn ? $r->name_bn : $r->name_en)],
+                 // ⭐ একই পণ্য × গুদাম × লটে একাধিক খোলা মজুদ — লাল "দুইবার" (মালিক, ২৩ ডিসেম্বর ২০২৬)
+                 'render' => fn ($r) => new \Illuminate\Support\HtmlString(e($r->product_code . ' - '
+                     . (app()->getLocale() === 'bn' && $r->name_bn ? $r->name_bn : $r->name_en))
+                     . ((int) ($r->openings ?? 1) > 1
+                         ? ' <span data-opening-twice title="'.e(__('inventory::message.opening_twice_hint')).'" class="ms-1 rounded-full bg-(--color-badge-danger-bg) px-2 py-0.5 text-2xs font-semibold text-(--color-badge-danger-ink)">'.e(__('inventory::message.opening_twice_mark')).'</span>'
+                         : ''))],
                 ['key' => 'warehouse', 'label' => __('inventory::field.warehouse'), 'width' => '10rem',
                  'render' => fn ($r) => app()->getLocale() === 'bn' && $r->warehouse_bn
                      ? $r->warehouse_bn : $r->warehouse_en],
@@ -137,12 +141,16 @@
                 'serial' => (bool) $p->track_serial,
                 // ⭐ নম্বরের ধরন — স্ক্যানের টিক এ থেকে আগে বাছা (IMEI-১/২ বা কেবল সিরিয়াল)
                 'kind' => $p->usesSerialOnly() ? 'serial' : 'imei',
+                // ⭐ গুদাম → আগে বসানো খোলা মজুদ — বাছার সাথে সাথে পপআপ (মালিক, ২৩ ডিসেম্বর ২০২৬)
+                'opened' => (object) ($opened[$p->id] ?? []),
             ])->values()->all();
             $cartTexts = [
                 'not_tracked' => __('inventory::message.opening_pieces_not_tracked'),
                 'needs_number' => __('inventory::message.opening_pieces_needs_number'),
                 'bad_imei' => __('inventory::validation.imei_invalid', ['no' => ':no']),
                 'twice' => __('inventory::message.opening_scan_twice', ['no' => ':no']),
+                'already' => __('inventory::message.opening_already_popup', ['product' => ':product', 'date' => ':date', 'qty' => ':qty']),
+                'in_cart' => __('inventory::message.opening_already_in_cart', ['product' => ':product']),
             ];
             $seed = collect((array) old('rows', []))->map(fn ($r, $i) => array_merge((array) $r, [
                 'error' => collect($errors->get("rows.$i.*"))->flatten()->implode(' '),
@@ -301,6 +309,24 @@
                     </table>
                 </div>
 
+
+                {{-- ⭐ "আগেই দেওয়া আছে" — মালিক, ২৩ ডিসেম্বর ২০২৬: খোলা মজুদ একবারই; বদলাতে সংশোধনের পাতা, নয়তো বন্ধ (সারি খালি হয়) --}}
+                <dialog data-opening-already role="alertdialog" aria-labelledby="opening-already-title" x-on:close="closeAlready()"
+                        class="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-0 text-(--color-ink) shadow-xl backdrop:bg-black/40">
+                    <div class="p-5">
+                        <div class="mb-3 flex items-start gap-3">
+                            <span class="mt-0.5 text-(--color-badge-warning-ink)"><x-ui.icon name="alert-triangle" :size="20" /></span>
+                            <h2 id="opening-already-title" class="font-semibold">{{ __('inventory::message.opening_already_title') }}</h2>
+                        </div>
+                        <p class="mb-4 text-sm" data-opening-already-text x-text="already.text"></p>
+                        <div class="flex justify-end gap-2">
+                            <a x-show="already.edit" :href="already.edit" data-opening-already-edit
+                               class="inline-flex h-(--spacing-field) items-center rounded-(--radius-field) bg-(--color-brand-600) px-4 text-sm font-semibold text-white hover:bg-(--color-brand-700)">{{ __('inventory::message.opening_already_edit') }}</a>
+                            <button type="button" x-on:click="closeAlready()" data-opening-already-close
+                                    class="inline-flex h-(--spacing-field) items-center rounded-(--radius-field) border border-(--color-border) px-4 text-sm hover:bg-(--color-surface-sunken)">{{ __('core.action.close') }}</button>
+                        </div>
+                    </div>
+                </dialog>
 
                 {{-- ⭐ স্ক্যানের প্যানেল — স্ক্যানার নিজেই Enter চাপে: IMEI-১ → IMEI-২ → সিরিয়াল → পিস যোগ; রং থেকে যায় পরের পিসেও --}}
                 {{-- ⓘ ব্রাউজারের নিজের <dialog> — সবকিছুর উপরে (top layer); আগে fixed div বাঁয়ের মেনুর নিচে ঢুকে "ঠিক আছে" ঢাকত --}}

@@ -23,7 +23,7 @@ use Tests\TestCase;
  * *"লট Opening দেবে"*।
  *
  * ⭐ ফ্রি একই লটে বসে, খরচের স্তরে বা খাতায় নয়; বিক্রয়মূল্য লিখলে পণ্যের দাম ও নীতি বদলায় ক্রয়ের নিয়মে, না লিখলে
- * পুরনো দাম অক্ষত; খালি লট "Opening", আর একই পণ্যে আবার দিলে সেই লটেই যোগ হয় — হাতে লেখা লট দুইবার নয়।
+ * পুরনো দাম অক্ষত; খালি লট "Opening" — আর (মালিক, ২৩ ডিসেম্বর ২০২৬) সেটাও একবারই, হাতে লেখা লটের মতো।
  */
 final class TheOpeningCartHadNoFreeNoPriceAndNoOpeningLotTest extends TestCase
 {
@@ -99,17 +99,73 @@ final class TheOpeningCartHadNoFreeNoPriceAndNoOpeningLotTest extends TestCase
         $this->assertSame(0, bccomp((string) $p->pricing_pct, '30', 4));
     }
 
-    public function test_a_blank_lot_is_opening_and_a_second_time_adds_into_it(): void
+    /**
+     * ⛔ মালিক, ২৩ ডিসেম্বর ২০২৬ (MGC, Hoco DS64): আগে দ্বিতীয়বার দিলে "Opening" লটে চুপচাপ যোগ হত — ২ আর ২ মিলে মজুদ ৪,
+     *   যদিও দোকানে ২টাই। এখন খোলা মজুদ পণ্য × গুদামে একবারই; দ্বিতীয়বার থামে, আর বার্তায় আগের দিন ও পরিমাণ।
+     */
+    public function test_a_blank_lot_is_opening_and_a_second_time_is_refused_with_the_first_ones_day_and_qty(): void
     {
         $p = $this->product('OPEN-LOT');
 
         $this->cart([['product' => 'OPEN-LOT', 'qty' => '4', 'unit_cost' => '10', 'batch_no' => '']])->assertSessionHasNoErrors();
-        $this->cart([['product' => 'OPEN-LOT', 'qty' => '6', 'unit_cost' => '10', 'batch_no' => '']])->assertSessionHasNoErrors();
+        $this->cart([['product' => 'OPEN-LOT', 'qty' => '6', 'unit_cost' => '10', 'batch_no' => '']])
+            ->assertSessionHasErrors('rows.0.product_id');
+
+        $said = (string) collect(session('errors')->get('rows.0.product_id'))->first();
+        $this->assertStringContainsString(\App\Core\Support\DateFormat::format(now()->toDateString()), $said, '⛔ আগের দিনটা বলেনি।');
+        $this->assertStringContainsString('(', $said);
 
         $lots = Batch::query()->where('product_id', $p->id)->pluck('batch_no')->all();
         $this->assertSame(['Opening'], $lots, '⛔ খালি লট একটাই "Opening" লট নয়।');
-        $this->assertSame(0, bccomp((string) StockMovement::query()->where('product_id', $p->id)->sum('floor_change'), '10', 4),
-            '⛔ দ্বিতীয়বার "Opening" লটে যোগ হয়নি।');
+        $this->assertSame(0, bccomp((string) StockMovement::query()->where('product_id', $p->id)->sum('floor_change'), '4', 4),
+            '⛔ দ্বিতীয়বার খোলা মজুদ যোগ হয়ে গেল।');
+    }
+
+    /** ⭐ পর্দা পণ্য বাছার সাথে সাথে জানায় — পাতায় "আগেই দেওয়া আছে"-র খবর (গুদাম ধরে) আর পপআপটা */
+    public function test_the_page_knows_which_product_already_has_its_opening_and_carries_the_popup(): void
+    {
+        $p = $this->product('SEEN-ONCE');
+        $this->cart([['product' => 'SEEN-ONCE', 'qty' => '2', 'unit_cost' => '10', 'batch_no' => '']])->assertSessionHasNoErrors();
+        $first = StockMovement::query()->where('product_id', $p->id)->where('source_type', 'opening')->sole();
+
+        $page = $this->get(route('inventory.stock.opening'))->assertOk()
+            ->assertSee('data-opening-already', false)
+            ->assertSee(__('inventory::message.opening_already_title'));
+
+        $opened = $page->viewData('opened');
+        $this->assertSame(route('inventory.stock.opening.edit', $first->id), $opened[$p->id][$this->store->id]['edit'] ?? null,
+            '⛔ পণ্যের "এই গুদামে আগেই দেওয়া" খবর বা পপআপের সংশোধনের লিংক নেই।');
+        $this->assertSame('2', $opened[$p->id][$this->store->id]['qty'] ?? null);
+    }
+
+    /** ⭐ নতুন নিয়মের আগে ঢোকা দ্বৈত খোলা মজুদ তালিকায় লাল "দুইবার" — একটাই থাকলে নয় */
+    public function test_an_older_double_opening_wears_a_red_twice_mark_on_the_list(): void
+    {
+        $p = $this->product('OLD-TWICE');
+        $this->cart([['product' => 'OLD-TWICE', 'qty' => '2', 'unit_cost' => '10', 'batch_no' => '']])->assertSessionHasNoErrors();
+        $this->get(route('inventory.stock.opening'))->assertOk()->assertDontSee('data-opening-twice', false);
+
+        // ⓘ পুরনো নিয়মে যেমন ঢুকত — একই পণ্য, গুদাম আর লটে দ্বিতীয় খোলা মজুদ, সরাসরি
+        $first = StockMovement::query()->where('product_id', $p->id)->where('source_type', 'opening')->sole();
+        app(\App\Modules\Inventory\Services\StockService::class)->move(product: $p, warehouse: $this->store, sourceType: 'opening', sourceId: $p->id,
+            floor: '2', date: now()->toDateString(), documentNo: 'OPENING', batch: \App\Modules\Inventory\Models\Batch::query()->find($first->batch_id));
+
+        $this->get(route('inventory.stock.opening'))->assertOk()
+            ->assertSee('data-opening-twice', false)
+            ->assertSee(__('inventory::message.opening_twice_mark'));
+    }
+
+    /** ⛔ একই কার্টে একই পণ্য দুই সারিতে — দ্বিতীয় সারি থামে, আর পুরো কার্ট এক লেনদেন বলে কিছুই বসে না */
+    public function test_the_same_product_twice_in_one_cart_is_refused_on_its_second_row(): void
+    {
+        $p = $this->product('TWICE-ROW');
+
+        $this->cart([
+            ['product' => 'TWICE-ROW', 'qty' => '2', 'unit_cost' => '10', 'batch_no' => ''],
+            ['product' => 'TWICE-ROW', 'qty' => '2', 'unit_cost' => '10', 'batch_no' => ''],
+        ])->assertSessionHasErrors('rows.1.product_id');
+
+        $this->assertSame(0, StockMovement::query()->where('product_id', $p->id)->count());
     }
 
     public function test_a_hand_written_lot_still_goes_in_only_once(): void
