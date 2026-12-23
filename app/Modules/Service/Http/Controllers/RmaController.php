@@ -51,7 +51,8 @@ class RmaController extends Controller implements HasMiddleware
 
     public function claims(Request $request): View
     {
-        $state = PhoneInput::text($request, 'state', 'open');
+        // ⓘ ঠিকানায় না থাকলে "খোলা"; ছাঁকনির "—" (`?state=`) মানে যেকোনো অবস্থা — খালিটা default দিয়ে ঢাকা নয় (input-shape পুনঃপাঠ, ২৪ ডিসেম্বর ২০২৬)
+        $state = $request->query->has('state') ? PhoneInput::text($request, 'state') : 'open';
         $jobs = \App\Core\Support\ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereIn('intake_kind', [JobCard::OWN_REPAIR, JobCard::OWN_RMA])
             ->when(in_array($state, JobCard::CLAIM_STATES, true), fn ($q) => $q->where('claim_state', $state))
             ->with('claimVoucher.lines')->orderByDesc('id');
