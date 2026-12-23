@@ -257,10 +257,12 @@ final class BusinessKindSetup implements SetsUpABusinessKind
      */
     private function missingRoles(Company $company, array $roles): array
     {
+        // ⓘ নাম মেলে বড়-ছোট হাত না দেখে — ডাটাবেজ যেভাবে মেলায় (আর Role::create যেভাবে "আছে" বলে):
+        //   পুরনো কোম্পানির "manager" আছে, তালিকায় "Manager" — আগে "নেই" ভেবে বানাতে গিয়ে RoleAlreadyExists, 500 (mgo ডেমোর ফর্ম-হাঁটা, ২৩ ডিসেম্বর ২০২৬)
         $have = Role::query()->where('guard_name', self::GUARD)->where('company_id', (int) $company->id)->whereIn('name', $roles)
-            ->pluck('name')->map(fn ($n): string => (string) $n)->all();
+            ->pluck('name')->map(fn ($n): string => mb_strtolower((string) $n))->all();
 
-        return array_values(array_filter($roles, fn (string $r): bool => ! in_array($r, $have, true) && $this->permissionsOf($r) !== []));
+        return array_values(array_filter($roles, fn (string $r): bool => ! in_array(mb_strtolower($r), $have, true) && $this->permissionsOf($r) !== []));
     }
 
     /** @param  list<string>  $roles */
