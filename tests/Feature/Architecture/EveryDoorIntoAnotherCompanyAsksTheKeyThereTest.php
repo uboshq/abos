@@ -35,6 +35,10 @@ final class EveryDoorIntoAnotherCompanyAsksTheKeyThereTest extends TestCase
         'app/Modules/Crm/Services/Workflows.php' => 'runActions(): a workflow rule acts in the company of the record it is about (the wait row\'s and the '
             .'workflow\'s own company_id, read with that company filter) — from the five-minute clock (CrmClock wake(), no person, no login) or '
             .'from an event of a record of that same company (fire()); it reads and writes nothing of another company and gives no one a key',
+        'app/Modules/Pos/Services/CompanyShopKinds.php' => 'on()/choose(): a company\'s company-level shop kinds — read or written only for the '
+            .'company handed in: the platform\'s business-kind page (PlatformBusinessKindController, platform staff past authorizePlatform, '
+            .'through BusinessKindSetup) or the current company itself (MasterLists::counters() reads CompanyContext::id()); it touches only '
+            .'that company\'s kind rows and gives no one a key (business kind, owner 20 Dec 2026)',
         'app/Modules/Crm/Services/SalesEmails.php' => 'opened(): বিক্রয়ের মেইলের খোলার চিহ্ন (পিক্সেল) — মানুষ নেই, লগইন নেই; গোপন track_token মিললে কেবল সেই মেইলের নিজের কোম্পানিতে ঢুকে পাঠানো কর্মীকে একটা খবর দেয়, কিছু পড়ে না, কিছু ফেরায় না (২২ ডিসেম্বর ২০২৬)',
         'app/Modules/SystemAdmin/Http/Controllers/OwnBackupController.php' => 'pull(): দোকানের কম্পিউটারের ঘণ্টার ব্যাকআপ — মানুষ নেই, লগইন নেই; সই-করা লিংক আর কোম্পানির নিজের সেটিংয়ে রাখা `v` মিললে কেবল সেই কোম্পানির ডেটা জিপ করে, না মিললে ৪০৪ (২১ ডিসেম্বর ২০২৬)',
         // ⭐ CRM প্রচার আর ইনবক্স (Architecture reds ba3/ba5, CO, ১৯ ডিসেম্বর ২০২৬)

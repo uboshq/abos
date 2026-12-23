@@ -305,9 +305,9 @@ return [
         ['key' => 'crm.fields.guard', 'label' => 'crm::fields.setting', 'type' => 'boolean', 'default' => false,
             'group' => 'general', 'owned_by' => 'crm.fields.index', 'owned_where' => 'crm::fields.owned_where'],
         ['key' => 'crm.call.recording', 'label' => 'crm::fields.recording', 'type' => 'boolean', 'default' => false,
-            'group' => 'general', 'owned_by' => 'crm.activity', 'owned_where' => 'crm::fields.recording_where'],
+            'group' => 'general', 'owned_by' => 'crm.activity.index', 'owned_where' => 'crm::fields.recording_where'],
         ['key' => 'crm.call.recording_days', 'label' => 'crm::fields.recording_days', 'type' => 'integer', 'default' => 90,
-            'group' => 'general', 'owned_by' => 'crm.activity', 'owned_where' => 'crm::fields.recording_where'],
+            'group' => 'general', 'owned_by' => 'crm.activity.index', 'owned_where' => 'crm::fields.recording_where'],
         /* ⭐ পঞ্চম ফাঁক ৩৩ — দোকানের CRM-এর তিন নিয়ম ([[OutletBoard::SETTINGS]]) */
         ['key' => 'crm.outlet.quiet_days', 'label' => 'crm::outlet.knobs.quiet_days', 'type' => 'integer', 'default' => 30,
             'group' => 'general', 'owned_by' => 'crm.outlet', 'owned_where' => 'crm::outlet.setting_where'],

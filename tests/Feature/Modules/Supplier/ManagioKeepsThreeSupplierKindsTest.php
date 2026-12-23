@@ -13,6 +13,7 @@ use App\Modules\MasterData\Support\PartyKinds;
 use App\Modules\Supplier\Models\Supplier;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -130,6 +131,13 @@ final class ManagioKeepsThreeSupplierKindsTest extends TestCase
     private function edition(string $edition): void
     {
         config(['abos.edition' => $edition]);
+        /*
+         * ⓘ মালিক, ২২ ডিসেম্বর ২০২৬ (এক সফটওয়্যার, e75fe8221): ধরন চলে কোম্পানির ব্যবসার পরিবারে, সংস্করণে নয় — ডেমোর TDEPOT
+         *   নিজে ডিপো, তাই "Managio দোকান" মানে দোকানের ধরন বসানো (মুদি); ABOS-এ ধরন খালি, তখন সংস্করণের ডিফল্ট (ডিপো)
+         */
+        DB::table('companies')->where('id', $this->company->id)
+            ->update(['business_type' => $edition === 'managio' ? 'grocery' : null, 'business_kinds' => null]);
+        app()->forgetInstance('party-kinds.shop.'.$this->company->id);
         PartyKinds::forget();
     }
 

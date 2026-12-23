@@ -145,7 +145,9 @@ final class AManagioShopSeesOnlyItsOwnScreensTest extends TestCase
         // ⭐ প্রমোশন মেনু ছাড়া চলে — নিজের পাতাগুলো (দিনপঞ্জি) মেনুতে নেই, অফারের পাতা রিটেইলের ভাগ থেকে খোলে
         $this->assertNotContains(route('promotion.calendar'), $urls, '⛔ প্রমোশনের নিজের মেনু Managio-তে দেখা গেল।');
         $this->assertContains(route('promotion.index'), $urls, '⛔ অফারের সারি রিটেইলের ভাগে নেই।');
-        $this->assertContains(route('promotion.report.show', ['slug' => 'discounts']), $urls, '⛔ অফার ও ছাড়ের রিপোর্ট নেই।');
+        // ⓘ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): রিপোর্ট রিপোর্ট-সেন্টারে, মেনুতে নয় (Pos-এর সারি `center_only`) — তবু খোলে
+        $this->assertNotContains(route('promotion.report.show', ['slug' => 'discounts']), $urls, '⛔ অফারের রিপোর্ট মেনুতে — নিয়ম ক বলে কেবল রিপোর্ট-সেন্টারে।');
+        $this->get(route('promotion.report.show', ['slug' => 'discounts']))->assertOk();
     }
 
     /** ⭐ লেবেল, মাল গোনা আর IMEI খোঁজ Managio-র মেনুতে একবারই — রিটেইলের ভাগে (গভীর অডিট, ২১ ডিসেম্বর ২০২৬: দুই নামে দুই জায়গায় ছিল) */
