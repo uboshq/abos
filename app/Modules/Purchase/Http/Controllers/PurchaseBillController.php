@@ -10,6 +10,7 @@ use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ProcessBand;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
@@ -64,7 +65,7 @@ class PurchaseBillController extends Controller implements HasMiddleware
          * ⭐ দুই কাউন্টারের নিজের তালিকা (মালিক, ১৬ ডিসেম্বর ২০২৬): `?channel=store_counter` — রিটেইলের "সরাসরি ক্রয়",
          *   `?channel=direct` — ক্রয়ের "সরাসরি মাল গ্রহণ"। মেনু তালিকা খোলে, ফিল্টারের ডানে "+ নতুন" কাউন্টার খোলে।
          */
-        $channel = in_array($request->query('channel'), ['store_counter', 'direct'], true) ? (string) $request->query('channel') : '';
+        $channel = in_array($request->query('channel'), ['store_counter', 'direct'], true) ? PhoneInput::text($request, 'channel') : '';
         if ($channel !== '') {
             $query->where('entry_channel', $channel);
         }
@@ -73,7 +74,7 @@ class PurchaseBillController extends Controller implements HasMiddleware
         // [[ProcessBand::forStatuses()]]-এ লেখা
         $bandBase = clone $query;
 
-        $stage = (string) $request->query('stage', '');
+        $stage = PhoneInput::text($request, 'stage', '');
 
         if (in_array($stage, DocumentStatus::ALL, true)) {
             $query->where('status', $stage);

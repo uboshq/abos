@@ -7,6 +7,7 @@ namespace App\Modules\SalesIntel\Http\Controllers\Connect;
 use App\Core\ListFilter\ListSort;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Modules\SalesIntel\Models\Connect\ApiKey;
 use App\Modules\SalesIntel\Models\Connect\CodeMap;
 use App\Modules\SalesIntel\Models\Connect\WaitingEntry;
@@ -51,7 +52,7 @@ final class CodeMapController implements HasMiddleware
     {
         $keys = ApiKey::query()->whereNull('revoked_at')->orderBy('name')->get(['id', 'name', 'last_four', 'distributor_id']);
         $key = $keys->firstWhere('id', (int) $request->query('key')) ?? $keys->first();
-        $tab = in_array($request->query('tab'), self::TABS, true) ? (string) $request->query('tab') : 'sr';
+        $tab = in_array($request->query('tab'), self::TABS, true) ? PhoneInput::text($request, 'tab') : 'sr';
 
         $counts = $key === null ? collect() : CodeMap::query()->where('api_key_id', $key->id)->groupBy('kind')
             ->select('kind', DB::raw('count(*) as total'), DB::raw('sum(case when our_id is not null then 1 else 0 end) as mapped'),
@@ -59,7 +60,7 @@ final class CodeMapController implements HasMiddleware
             ->get()->keyBy('kind');
         $waitingCount = $key === null ? 0 : WaitingEntry::query()->where('api_key_id', $key->id)->where('status', 'waiting')->count();
 
-        $term = trim((string) $request->query('q')) ?: null;
+        $term = trim(PhoneInput::text($request, 'q')) ?: null;
         $rows = null;
         $choices = [];
         if ($key !== null && $tab !== 'waiting') {

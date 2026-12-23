@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Sales\Models\GatePass;
 use App\Modules\Sales\Services\GatePassService;
@@ -35,7 +36,7 @@ class GatePassController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $term = trim((string) $request->query('q'));
+        $term = trim(PhoneInput::text($request, 'q'));
         $showCancelled = $request->boolean('cancelled');
 
         $passes = GatePass::query()

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Models\Contact;
 use App\Modules\Crm\Models\DealContact;
@@ -44,7 +45,7 @@ class ContactController extends Controller implements HasMiddleware
         $user = $request->user();
         $base = $this->contacts->visibleTo($user)
             ->when($request->filled('q'), function ($q) use ($request) {
-                $like = '%'.str_replace(['%', '_'], ['\%', '\_'], trim((string) $request->query('q'))).'%';
+                $like = '%'.str_replace(['%', '_'], ['\%', '\_'], trim(PhoneInput::text($request, 'q'))).'%';
                 $q->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('phone', 'like', $like)
                     ->orWhere('email', 'like', $like)->orWhere('job_title', 'like', $like));
             });

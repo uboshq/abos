@@ -6,6 +6,7 @@ namespace App\Modules\SalesIntel\Http\Controllers\Connect;
 
 use App\Core\Services\ImportRunner;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Modules\SalesIntel\Imports\MasterImporter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -62,7 +63,7 @@ final class MasterImportController implements HasMiddleware
     {
         $checked = $request->session()->get('si_import');
         $mine = $this->mine();
-        $kind = $checked['kind'] ?? (isset($mine[$request->query('kind')]) ? (string) $request->query('kind') : 'outlets');
+        $kind = $checked['kind'] ?? (isset($mine[$request->query('kind')]) ? PhoneInput::text($request, 'kind') : 'outlets');
 
         return view('sales_intel::connect.import.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -126,7 +127,7 @@ final class MasterImportController implements HasMiddleware
     public function store(Request $request): RedirectResponse
     {
         $checked = $request->session()->get('si_import');
-        $token = (string) $request->input('token');
+        $token = PhoneInput::posted($request, 'token');
         $path = self::DIR.'/'.$token.'.csv';
 
         if ($checked === null || ! hash_equals((string) $checked['token'], $token) || ! Storage::disk('local')->exists($path)) {

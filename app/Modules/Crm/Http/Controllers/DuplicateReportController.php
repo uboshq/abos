@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Crm\Services\PossibleDuplicates;
@@ -36,7 +37,7 @@ class DuplicateReportController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $kind = in_array($request->query('kind'), PossibleDuplicates::KINDS, true) ? (string) $request->query('kind') : 'customers';
+        $kind = in_array($request->query('kind'), PossibleDuplicates::KINDS, true) ? PhoneInput::text($request, 'kind') : 'customers';
         $found = $this->duplicates->find($kind, $request->user());
         $page = LengthAwarePaginator::resolveCurrentPage();
         $groups = new LengthAwarePaginator(array_slice($found['groups'], ($page - 1) * 25, 25), count($found['groups']), 25, $page,

@@ -8,6 +8,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\UserDataScope;
@@ -45,7 +46,7 @@ final class JourneyController extends Controller implements HasMiddleware
         $steps = $this->journey->steps($appointment);
         abort_if($steps === [], 404);
         // ⭐ ঘরের তালিকার ছাঁচ — ধাপের অবস্থায় ছাঁকা (শেষ · চলছে · বাকি); পুরো দিনের সময় আর মাথা সব ধাপ থেকেই
-        $state = (string) $request->query('state', '');
+        $state = PhoneInput::text($request, 'state', '');
         $shown = in_array($state, ['done', 'now', 'next'], true) ? array_values(array_filter($steps, fn (array $s): bool => $s['state'] === $state)) : $steps;
 
         return view('beauty::journey.show', [
@@ -87,7 +88,7 @@ final class JourneyController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'branches' => $branchNames, 'branch' => $branch,
             'rows' => $rows, 'guests' => $guests, 'counts' => $counts,
-            'filters' => Panel::plain($filters, $request), 'q' => trim((string) $request->query('q', '')),
+            'filters' => Panel::plain($filters, $request), 'q' => trim(PhoneInput::text($request, 'q', '')),
         ]);
     }
 }

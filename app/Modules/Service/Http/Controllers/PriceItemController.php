@@ -8,6 +8,7 @@ use App\Core\Concerns\AuthorizesResource;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\Actor;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Service\Models\JobCard;
@@ -36,7 +37,7 @@ class PriceItemController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $items = PriceItem::query()->with('part')
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('name', 'like', "%{$q}%")->orWhere('model', 'like', "%{$q}%")
                 ->orWhere('brand', 'like', "%{$q}%")->orWhere('fault', 'like', "%{$q}%")))

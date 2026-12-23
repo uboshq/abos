@@ -195,7 +195,11 @@ final class SalesAnalytics
         $first = $day->copy()->startOfMonth();
 
         // ⛔ দেয়ালের ভেতরের মানুষ (ফিল্ড ফোর্স) কেবল নিজের আর নিচের লোকের লক্ষ্য — গোটা কোম্পানির নয় (মালিক, ১২ নভেম্বর ২০২৬; নিরাপত্তা অডিট)
-        $targets = SalesTarget::query()->forMonth($first)->when(app(\App\Core\Services\DealerScope::class)->walled(), fn ($q) => $q->whereIn('user_id', app(\App\Core\Services\DealerScope::class)->reachOf(auth()->user())))->pluck('amount', 'user_id');
+        // ⓘ দেয়ালের ভেতরের মানুষের লক্ষ্য কোম্পানি-জন-মাসে একটাই — কোন শাখায় বসানো তা নয়, তাঁর নাগাল (reachOf) ছাঁকে; শাখার দেয়ালে
+        //   খুঁজলে যাঁর শাখা নেই বা অন্য শাখায় বসানো, তাঁর নিজের লক্ষ্যই হারাত (i24A, ২৪ ডিসেম্বর ২০২৬)
+        $walled = app(\App\Core\Services\DealerScope::class)->walled();
+        $targets = ($walled ? SalesTarget::acrossBranches() : SalesTarget::query())->forMonth($first)
+            ->when($walled, fn ($q) => $q->whereIn('user_id', app(\App\Core\Services\DealerScope::class)->reachOf(auth()->user())))->pluck('amount', 'user_id');
 
         if ($targets->isEmpty()) {
             return ['month' => $first->format('Y-m'), 'target' => null, 'achieved' => '0.0000', 'percent' => null];

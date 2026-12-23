@@ -6,6 +6,7 @@ namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\CashTill;
@@ -73,8 +74,8 @@ class ShiftController extends Controller implements HasMiddleware
                 ->get(),
 
             // আজকের বন্ধ হওয়া শিফটগুলো — মালিকের চোখে দিনের ছবি; ⭐ যেকোনো দিনের আর এক কাউন্টারের (মালিক, ২১ ডিসেম্বর ২০২৬)
-            'day' => $day = (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('day')) === 1 ? (string) $request->query('day') : now()->toDateString()),
-            'tillPick' => $tillPick = (ctype_digit((string) $request->query('till')) ? (int) $request->query('till') : null),
+            'day' => $day = (preg_match('/^\d{4}-\d{2}-\d{2}$/', PhoneInput::text($request, 'day')) === 1 ? PhoneInput::text($request, 'day') : now()->toDateString()),
+            'tillPick' => $tillPick = (ctype_digit(PhoneInput::text($request, 'till')) ? (int) $request->query('till') : null),
             'allTills' => CashTill::query()->orderBy('code')->get(),
             'closed' => CounterShift::query()
                 ->whereDate('opened_at', $day)

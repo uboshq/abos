@@ -7,6 +7,7 @@ namespace App\Modules\Executive\Http\Controllers;
 use App\Core\Engines\Report\ReportEngine;
 use App\Core\Engines\Report\Trend;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Executive\Services\Comparison;
 use App\Modules\Executive\Services\Figures;
@@ -48,13 +49,13 @@ final class CompareController extends Controller implements HasMiddleware
 
         $result = $this->comparison->build(
             $user,
-            (string) $request->query('mode', Comparison::COMPANIES),
+            PhoneInput::text($request, 'mode', Comparison::COMPANIES),
             $request->integer('company') ?: null,
-            (string) $request->query('against', Trend::PREVIOUS_MONTH),
+            PhoneInput::text($request, 'against', Trend::PREVIOUS_MONTH),
         );
 
-        $grain = in_array($request->query('grain'), Trend::GRAINS, true) ? (string) $request->query('grain') : Trend::MONTHLY;
-        $figure = in_array($request->query('figure'), Figures::COMPARED, true) ? (string) $request->query('figure') : Figures::SALES;
+        $grain = in_array($request->query('grain'), Trend::GRAINS, true) ? PhoneInput::text($request, 'grain') : Trend::MONTHLY;
+        $figure = in_array($request->query('figure'), Figures::COMPARED, true) ? PhoneInput::text($request, 'figure') : Figures::SALES;
 
         // ⓘ জের-এর সংখ্যার ধারা হয় না (খোপে খোপে "আজ" একই) — তখন বিক্রি
         $figure = Figures::definition($figure)['period'] ? $figure : Figures::SALES;

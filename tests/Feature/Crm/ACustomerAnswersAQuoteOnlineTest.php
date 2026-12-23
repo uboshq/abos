@@ -150,4 +150,13 @@ final class ACustomerAnswersAQuoteOnlineTest extends TestCase
     {
         $this->get('/crm/quote/'.str_repeat('a', 48))->assertNotFound();
     }
+
+    /** ⛔ অতিথির পাতার অডিট (২৪ ডিসেম্বর ২০২৬): "এখনো দেখছি"-তে `view` অ্যারে হলে আগে `(string)` অ্যারে থেকে ৫০০ — এখন কেবল "গোনা হলো না" */
+    public function test_a_list_where_the_view_belongs_counts_nothing_not_a_500(): void
+    {
+        $token = $this->link($this->sentQuotation());
+        $this->get(route('crm.quote.public', $token))->assertOk();
+
+        $this->postJson(route('crm.quote.beat', $token), ['view' => ['x']])->assertOk()->assertJson(['ok' => false]);
+    }
 }

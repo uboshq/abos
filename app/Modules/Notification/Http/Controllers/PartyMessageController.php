@@ -15,6 +15,7 @@ use App\Core\Services\PartyMessageResender;
 use App\Core\Services\PartyRegistry;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\PartyMessage;
 use App\Models\PartyMessageTemplate;
@@ -99,7 +100,7 @@ class PartyMessageController extends Controller
     /** @return array<string, string> লেখার পাতার ট্যাব — সংরক্ষণের পরে একই ট্যাবে ফেরা */
     private function tabOf(Request $request): array
     {
-        $tab = (string) $request->input('tab', '');
+        $tab = PhoneInput::posted($request, 'tab', '');
 
         return in_array($tab, self::TEMPLATE_TABS, true) && $tab !== 'all' ? ['tab' => $tab] : [];
     }
@@ -115,8 +116,8 @@ class PartyMessageController extends Controller
      */
     public function messages(Request $request, PartyMessageResender $resender, PartyRegistry $parties): View
     {
-        $tab = in_array($request->query('tab'), array_keys(self::TABS), true) ? (string) $request->query('tab') : 'all';
-        $search = is_string($request->query('q')) ? mb_substr(trim($request->query('q')), 0, 60) : '';
+        $tab = in_array($request->query('tab'), array_keys(self::TABS), true) ? PhoneInput::text($request, 'tab') : 'all';
+        $search = is_string($request->query('q')) ? mb_substr(trim(PhoneInput::text($request, 'q')), 0, 60) : '';
         $filters = $this->filters();
 
         $base = fn () => PartyMessage::query()
@@ -301,7 +302,7 @@ class PartyMessageController extends Controller
     {
         PartyMessageTemplate::ensureStarters((int) CompanyContext::id());
 
-        $tab = in_array($request->query('tab'), self::TEMPLATE_TABS, true) ? (string) $request->query('tab') : 'all';
+        $tab = in_array($request->query('tab'), self::TEMPLATE_TABS, true) ? PhoneInput::text($request, 'tab') : 'all';
 
         $all = PartyMessageTemplate::query()->orderBy('channel')->orderByRaw('document_type IS NULL DESC')
             ->orderBy('document_type')->orderBy('sort')->orderBy('id')->get();
@@ -313,8 +314,8 @@ class PartyMessageController extends Controller
         });
 
         // ⓘ খোঁজা আর ছাঁকনি — কেবল তালিকার সারিতে; ট্যাবের গোনা আর পাশের সম্পাদক আগের মতো
-        $find = mb_strtolower($request->string('q')->trim()->value());
-        $type = $request->string('type')->value();
+        $find = mb_strtolower(str(PhoneInput::posted($request, 'q'))->trim()->value());
+        $type = str(PhoneInput::posted($request, 'type'))->value();
         $typeNames = self::templateTypes();
         $typeNames = collect($typeNames)
             ->mapWithKeys(fn ($key) => [(string) $key => (string) __('notification::party.types.'.$key)])->all();

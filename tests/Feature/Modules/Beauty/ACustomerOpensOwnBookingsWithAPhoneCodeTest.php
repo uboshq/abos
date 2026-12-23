@@ -91,6 +91,15 @@ final class ACustomerOpensOwnBookingsWithAPhoneCodeTest extends TestCase
         $this->get(route('beauty.public.me', 'glow'))->assertRedirect(route('beauty.public.me.sign_in', 'glow'));
     }
 
+    /** ⛔ অতিথির পাতার অডিট (২৪ ডিসেম্বর ২০২৬): ছাঁচ মেলা কিন্তু অসম্ভব দিন (`?day=2026-13-45`) আগে Carbon-এ ৫০০ — এখন বুকিংয়ের দিনটাই */
+    public function test_an_impossible_day_on_the_move_page_shows_the_booking_day_not_a_500(): void
+    {
+        $mine = $this->book('01719800023');
+
+        $this->get(route('beauty.public.me.move', ['glow', $mine->public_id, 'day' => '2026-13-45']))->assertOk();
+        $this->get(route('beauty.public.me.move', ['glow', $mine->public_id]).'?day[]=2026-12-30')->assertOk();
+    }
+
     public function test_a_new_time_moves_the_booking_in_one_step_and_the_window_closes_changes(): void
     {
         $mine = $this->book('01719800023');

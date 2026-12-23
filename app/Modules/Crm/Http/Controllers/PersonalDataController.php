@@ -6,6 +6,7 @@ namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
 use App\Modules\Crm\Models\DataRequest;
@@ -44,7 +45,7 @@ final class PersonalDataController extends Controller implements HasMiddleware
     {
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নম্বর), ধরন আর অবস্থা প্যানেলে (গোনাসহ), সাজানো
         $base = fn () => DataRequest::query()
-            ->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('request_no', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+            ->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('request_no', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
         $filters = \App\Core\ListFilter\Columns::set([
             \App\Core\ListFilter\Columns::is('kind', __('crm::privacy.kind'), 'kind', (array) __('crm::privacy.kinds')),
             \App\Core\ListFilter\Columns::is('status', __('crm::privacy.status_label'), 'status', (array) __('crm::privacy.status')),

@@ -8,6 +8,7 @@ use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Services\Cohort;
 use App\Modules\Customer\Models\Customer;
@@ -52,7 +53,7 @@ class CohortController extends Controller implements HasMiddleware
         $report = $this->cohort->build($span);
         abort_unless(in_array($month, $report['months'], true), 404);
         $members = $report['members'][$month] ?? [];
-        $back = (string) $request->query('back', '');
+        $back = PhoneInput::text($request, 'back', '');
         $ids = array_keys(in_array($back, ['1', '0'], true) ? array_filter($members, fn (bool $b) => $b === ($back === '1')) : $members);
 
         return view('crm::cohort.month', [

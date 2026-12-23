@@ -11,6 +11,7 @@ use App\Core\Services\PartyRegistry;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\Settlement;
 use App\Models\UserDataScope;
 use App\Modules\Accounts\Models\Account;
@@ -125,8 +126,8 @@ class VoucherRequest extends FormRequest
          * তাই নগদ জমার রসিদ কখনো পোস্টই হত না। ⭐ নম্বর না থাকলে স্লিপটাই নম্বর: একই খাতে একই স্লিপ দুইবার ওঠে না (ইনডেক্স আর
          * চলতি উত্তর দুটোই), আর স্লিপের নিজের কলামেও থাকে।
          */
-        if ($this->input('instrument') === 'deposit' && trim((string) $this->input('instrument_no', '')) === '' && filled($this->input('deposit_slip_no'))) {
-            $this->merge(['instrument_no' => trim((string) $this->input('deposit_slip_no'))]);
+        if ($this->input('instrument') === 'deposit' && trim(PhoneInput::posted($this, 'instrument_no', '')) === '' && filled($this->input('deposit_slip_no'))) {
+            $this->merge(['instrument_no' => trim(PhoneInput::posted($this, 'deposit_slip_no'))]);
         }
 
         /*
@@ -163,7 +164,7 @@ class VoucherRequest extends FormRequest
             $this->merge(['note_counts' => $counts === [] ? null : $counts]);
         }
 
-        $picked = trim((string) $this->input('party', ''));
+        $picked = trim(PhoneInput::posted($this, 'party', ''));
 
         if ($picked !== '' && str_contains($picked, ':')) {
             [$partyType, $partyId] = explode(':', $picked, 2);
@@ -192,7 +193,7 @@ class VoucherRequest extends FormRequest
          * ধরন বানালে নামটা কোথাও থাকত না, আর একই মানুষ তিন বানানে
          * তিনজন হয়ে যেতেন।
          */
-        $typed = trim((string) $this->input('party_new', ''));
+        $typed = trim(PhoneInput::posted($this, 'party_new', ''));
 
         /*
          * ⛔ প্রিভিউতে নাম থেকে মানুষ বানানো নয় — "খাতায় যা যাবে" কিছুই লেখে না ([[VoucherController::simulate()]]); নাহলে নাম
@@ -212,7 +213,7 @@ class VoucherRequest extends FormRequest
              */
             $parties = app(TurnsATypedNameIntoAParty::class);
 
-            $personId = $parties->fromTypedName($typed, (string) $this->input('party_mobile', ''));
+            $personId = $parties->fromTypedName($typed, PhoneInput::posted($this, 'party_mobile', ''));
 
             if ($personId !== null) {
                 $this->merge([
@@ -313,7 +314,7 @@ class VoucherRequest extends FormRequest
      */
     private function fillAccountFromParty(): void
     {
-        $type = (string) $this->input('party_type', '');
+        $type = PhoneInput::posted($this, 'party_type', '');
         $partyId = (int) $this->input('party_id', 0);
 
         if ($type === '' || $partyId <= 0) {
@@ -329,7 +330,7 @@ class VoucherRequest extends FormRequest
          * ⓘ পরিশোধে টাকা যায় টাকার খাত থেকে (`from`, পর্দায় বাছা), আর দেনা
          * কমে সরবরাহকারীর পোস্টযোগ্য খাতে (২১১১, `to`)।
          */
-        if ((string) $this->input('type') === Voucher::PAYMENT) {
+        if (PhoneInput::posted($this, 'type') === Voucher::PAYMENT) {
             /*
              * ⭐ গ্রাহককে দেওয়া টাকা (অগ্রিম বা বেশি দেওয়া টাকা ফেরত) তাঁর প্রাপ্যে (১১১০) ডেবিট — আদায়ের উল্টো পথ
              * (মালিক, ২ ডিসেম্বর ২০২৬: *"কাস্টমারকে পেমেন্ট দিতে চাইলে হচ্ছে না"*)। ⛔ আগে কেবল সরবরাহকারীর খাত বসত; পর্দায় পক্ষ
@@ -341,7 +342,7 @@ class VoucherRequest extends FormRequest
                 default => null,
             };
 
-            if ($code !== null && trim((string) $this->input('to_account_id', '')) === '') {
+            if ($code !== null && trim(PhoneInput::posted($this, 'to_account_id', '')) === '') {
                 $account = Account::query()
                     ->where('company_id', CompanyContext::id())
                     ->where('code', $code)
@@ -355,7 +356,7 @@ class VoucherRequest extends FormRequest
             return;
         }
 
-        if (trim((string) $this->input('from_account_id', '')) !== '') {
+        if (trim(PhoneInput::posted($this, 'from_account_id', '')) !== '') {
             return;
         }
 
@@ -379,7 +380,7 @@ class VoucherRequest extends FormRequest
          * ⓘ কাউন্টারের সাধারণ আদায় (গ্রাহক, শ্রেণি ছাড়া) আগের মতোই
          * প্রাপ্য পায় — ঐ পথটা একটুও বদলায়নি।
          */
-        $code = match ([(string) $this->input('type'), $type]) {
+        $code = match ([PhoneInput::posted($this, 'type'), $type]) {
             [Voucher::RECEIPT, 'customer'] => StandardChart::RECEIVABLE,
             default => null,
         };
@@ -393,7 +394,7 @@ class VoucherRequest extends FormRequest
          * ⚠️ কেবল তাঁদের জন্য যাঁদের মূলধনের রেকর্ড আছে — একজন অচেনা ব্যক্তির
          * টাকা আন্দাজে মূলধন বানালে ঠিক সেই ভুলটাই ফিরত যেটা 5e7d508c সারাল।
          */
-        if ($code === null && (string) $this->input('type') === Voucher::RECEIPT && $type === 'person') {
+        if ($code === null && PhoneInput::posted($this, 'type') === Voucher::RECEIPT && $type === 'person') {
             /*
              * ⭐ চুক্তিটা জিজ্ঞেস করা হয়, মডিউলটা নয় — ২১ সেপ্টেম্বর ২০২৬।
              *
@@ -461,7 +462,7 @@ class VoucherRequest extends FormRequest
 
     private function fillAccountFromCategory(): void
     {
-        if (trim((string) $this->input('from_account_id', '')) !== '') {
+        if (trim(PhoneInput::posted($this, 'from_account_id', '')) !== '') {
             return;
         }
 
@@ -888,7 +889,7 @@ class VoucherRequest extends FormRequest
                  */
                 $moved = bcadd(bcadd(self::moneyOf($this->input('amount')) ?? '0', self::moneyOf($this->input('ait_amount')) ?? '0', 4),
                     self::moneyOf($this->input('vds_amount')) ?? '0', 4);
-                $partyType = (string) $this->input('party_type', '');
+                $partyType = PhoneInput::posted($this, 'party_type', '');
                 $partyId = (int) $this->input('party_id', 0);
                 $rows = $this->input('bills');
 
@@ -1096,7 +1097,7 @@ class VoucherRequest extends FormRequest
                 }
 
                 $type = $this->route('voucher')?->type ?? $this->input('type');
-                $party = trim((string) $this->input('party_type', ''));
+                $party = trim(PhoneInput::posted($this, 'party_type', ''));
 
                 $field = match ([$type, $party]) {
                     [Voucher::RECEIPT, 'customer'] => 'from_account_id',
@@ -1128,7 +1129,7 @@ class VoucherRequest extends FormRequest
                     return;
                 }
 
-                $type = trim((string) $this->input('party_type', ''));
+                $type = trim(PhoneInput::posted($this, 'party_type', ''));
                 $id = (int) $this->input('party_id', 0);
 
                 if ($type !== '' && $id > 0 && ! app(PartyRegistry::class)->exists($type, $id)) {

@@ -18,6 +18,7 @@ use App\Core\Services\PermissionSyncer;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\LoginMobile;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\RoleLabel;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\RefuseInactiveAccounts;
@@ -89,9 +90,9 @@ class UserController extends Controller implements HasMiddleware
         $roleChoices = Role::query()->whereIn('company_id', $seen)->orderBy('name')->pluck('name')
             ->unique()->mapWithKeys(fn ($name) => [(string) $name => RoleLabel::for((string) $name)])->all();
 
-        $status = (string) $request->query('status', '');
+        $status = PhoneInput::text($request, 'status', '');
         $company = (int) $request->query('company', 0);
-        $role = (string) $request->query('role', '');
+        $role = PhoneInput::text($request, 'role', '');
 
         return view('system_admin::user.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -150,8 +151,8 @@ class UserController extends Controller implements HasMiddleware
                  * ⚠️ `where(fn …)`-এর ভেতরে — বাইরে `orWhere` বসালে উপরের
                  * কোম্পানির ছাঁকনিটা ভেঙে অন্য কোম্পানির মানুষও মিলে যেত।
                  */
-                ->when(trim((string) $request->query('q')) !== '', function ($query) use ($request) {
-                    $like = '%'.str_replace(['%', '_'], ['\%', '\_'], trim((string) $request->query('q'))).'%';
+                ->when(trim(PhoneInput::text($request, 'q')) !== '', function ($query) use ($request) {
+                    $like = '%'.str_replace(['%', '_'], ['\%', '\_'], trim(PhoneInput::text($request, 'q'))).'%';
 
                     $query->where(fn ($inner) => $inner
                         ->where('name', 'like', $like)
@@ -369,7 +370,7 @@ class UserController extends Controller implements HasMiddleware
          * পাসওয়ার্ড বসানো আগের মতো চলে (প্রশাসকের কাজ, নিচে সব সেশন কাটে)।
          */
         if (($data['password'] ?? '') !== '' && $request->user()?->is($user)
-            && ! Hash::check((string) $request->input('current_password', ''), (string) $user->password)) {
+            && ! Hash::check(PhoneInput::posted($request, 'current_password', ''), (string) $user->password)) {
             throw ValidationException::withMessages([
                 'current_password' => __('core.profile.password_wrong'),
             ]);

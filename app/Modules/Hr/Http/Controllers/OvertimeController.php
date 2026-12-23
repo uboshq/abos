@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Hr\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Hr\Models\OvertimeSheet;
 use App\Modules\Hr\Services\OvertimeService;
@@ -46,10 +47,10 @@ class OvertimeController extends Controller implements HasMiddleware
      */
     public function index(Request $request): View
     {
-        $month = $this->monthFrom((string) $request->query('month'));
+        $month = $this->monthFrom(PhoneInput::text($request, 'month'));
         $user = $request->user();
         $team = app(LeaveSigner::class)->teamOf($user);
-        $find = is_string($request->query('q')) ? trim($request->query('q')) : '';
+        $find = is_string($request->query('q')) ? trim(PhoneInput::text($request, 'q')) : '';
 
         $query = $user->can('hr.attendance.view')
             ? OvertimeSheet::query()->where(fn ($q) => $q

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Core\Services\SmsOutboxService;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\SmsGatewayPhone;
 use Illuminate\Http\JsonResponse;
@@ -30,7 +31,7 @@ final class SmsGatewayController extends Controller
             return response()->json(['message' => 'unauthorised'], 401);
         }
 
-        $version = mb_substr((string) $request->input('app_version', ''), 0, 20);
+        $version = mb_substr(PhoneInput::posted($request, 'app_version', ''), 0, 20);
 
         return response()->json(['messages' => $this->outbox->take($phone, $version === '' ? null : $version)])->header('Cache-Control', 'no-store');
     }

@@ -10,6 +10,7 @@ use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\BranchModule;
@@ -72,7 +73,7 @@ class BranchModuleController extends Controller implements HasMiddleware
         $company = $this->company($request);
 
         return CompanyContext::forCompany((int) $company->id, function () use ($request, $menu, $companies, $company): View {
-            $q = is_string($request->query('q')) ? trim($request->query('q')) : '';
+            $q = is_string($request->query('q')) ? trim(PhoneInput::text($request, 'q')) : '';
             $state = is_string($request->query('state')) ? $request->query('state') : '';
             $query = $this->board->branches($q, $state, Branch::typesFrom($request->query('type')));
             $allowed = (clone $query)->pluck('id')->map(fn ($id) => (int) $id)->all();

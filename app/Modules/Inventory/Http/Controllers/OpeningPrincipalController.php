@@ -7,6 +7,7 @@ namespace App\Modules\Inventory\Http\Controllers;
 use App\Core\Engines\Audit\AuditEngine;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\CostLayer;
@@ -42,7 +43,7 @@ class OpeningPrincipalController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $productId = (int) $request->query('product_id', 0);
-        $supplierFilter = (string) $request->query('supplier', '');
+        $supplierFilter = PhoneInput::text($request, 'supplier', '');
 
         $rows = $this->openingLayers()
             ->when($productId > 0, fn ($q) => $q->where('l.product_id', $productId))

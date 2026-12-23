@@ -13,6 +13,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Models\Branch;
 use App\Modules\Commerce\Models\CourierAccount;
 use App\Modules\Commerce\Models\DeliveryZone;
@@ -78,7 +79,7 @@ final class OrderController implements HasMiddleware
 
     public function create(Request $request): View
     {
-        return $this->form($request, Fulfilment::tryFrom((string) $request->query('fulfilment')) ?? Fulfilment::DELIVERY);
+        return $this->form($request, Fulfilment::tryFrom(PhoneInput::text($request, 'fulfilment')) ?? Fulfilment::DELIVERY);
     }
 
     /** ⓘ এন্ডলেস আইল — কাউন্টারে মাল নেই, অন্য গুদাম থেকে অর্ডার; একই ফর্ম, পৌঁছানো আগে থেকে বাছা */
@@ -230,7 +231,7 @@ final class OrderController implements HasMiddleware
     {
         $list = OnlineOrder::query()->with(['storefront', 'salesOrder', 'customer', ...Customer::placeVia('customer'), 'pickupBranch'])->inViewedBranch()
             ->when($only, fn ($q, Fulfilment $f) => $q->where('fulfilment', $f->value))
-            ->when(trim((string) $request->query('q')) ?: null, fn ($query, $term) => $query->where(fn ($w) => $w
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($query, $term) => $query->where(fn ($w) => $w
                 ->where('ship_phone', 'like', '%'.preg_replace('/\D+/', '', $term).'%')
                 ->orWhere('ship_name', 'like', "%{$term}%")
                 ->orWhereHas('salesOrder', fn ($s) => $s->where('document_no', 'like', "%{$term}%"))

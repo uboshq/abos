@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Services;
 
 use App\Core\Contracts\ExportRules;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\SpreadsheetCell;
 use App\Models\User;
 use BackedEnum;
@@ -174,7 +175,7 @@ class ListExport
             return null;
         }
 
-        $format = (string) request()->query('export');
+        $format = PhoneInput::text(request(), 'export');
 
         return in_array($format, self::FORMATS, true) ? $format : null;
     }

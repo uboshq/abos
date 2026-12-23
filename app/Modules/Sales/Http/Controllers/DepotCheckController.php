@@ -6,6 +6,7 @@ namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Support\SalesOrderStatus;
@@ -47,7 +48,7 @@ final class DepotCheckController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $ready = class_exists(self::DELIVERY_ORDER) && class_exists(self::STATUS);
         // ⭐ ছাঁকনি — তারিখ আর ডিপো, দুই তালিকাতেই একই (মালিকের অডিট, ২৫ নভেম্বর ২০২৬)
         $filters = \App\Core\ListFilter\Columns::set([

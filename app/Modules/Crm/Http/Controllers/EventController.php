@@ -6,6 +6,7 @@ namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Crm\Models\Event;
@@ -47,7 +48,7 @@ final class EventController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নাম), খোলা/বন্ধ প্যানেলে (গোনাসহ), সাজানো, পাতা
-        $list = fn () => $this->scoped()->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('title', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+        $list = fn () => $this->scoped()->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('title', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
         $filters = \App\Core\ListFilter\Columns::set([
             \App\Core\ListFilter\Columns::is('open', __('crm::event.state'), 'is_open', ['1' => __('crm::event.open'), '0' => __('crm::event.closed')]),
         ]);

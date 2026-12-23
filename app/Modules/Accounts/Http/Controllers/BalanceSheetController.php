@@ -11,6 +11,7 @@ use App\Core\Services\ExportJournal;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\PaperLanguage;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
@@ -122,7 +123,7 @@ class BalanceSheetController extends Controller implements HasMiddleware
     public function statements(Request $request): Response|\Illuminate\Http\RedirectResponse
     {
         $request->validate(['as_of' => ['nullable', 'date_format:Y-m-d']]);
-        $asOf = is_string($request->query('as_of')) && $request->query('as_of') !== '' ? (string) $request->query('as_of') : now()->toDateString();
+        $asOf = is_string($request->query('as_of')) && $request->query('as_of') !== '' ? PhoneInput::text($request, 'as_of') : now()->toDateString();
         $asked = $request->integer('branch_id') ?: null;
         abort_if($asked !== null && ! app(DataScope::class)->allows($request->user(), UserDataScope::BRANCH, $asked), 404);
 
@@ -196,9 +197,9 @@ class BalanceSheetController extends Controller implements HasMiddleware
     {
         $request->validate(['from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from']]);
 
-        $to = is_string($request->query('to')) && $request->query('to') !== '' ? (string) $request->query('to') : now()->toDateString();
+        $to = is_string($request->query('to')) && $request->query('to') !== '' ? PhoneInput::text($request, 'to') : now()->toDateString();
         $from = is_string($request->query('from')) && $request->query('from') !== ''
-            ? (string) $request->query('from')
+            ? PhoneInput::text($request, 'from')
             : Carbon::parse(FinancialYear::forDate($to)?->starts_on ?? Carbon::parse($to)->startOfYear())->toDateString();
 
         // ⓘ "থেকে" নিজে না দিলে বছরের শুরু; শেষের তারিখ তার আগে হলে খালি সময় — শুরুটা শেষের দিনে নামে

@@ -6,6 +6,7 @@ namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Crm\Services\ActivityGoals;
@@ -88,7 +89,7 @@ class GoalController extends Controller implements HasMiddleware
 
     private function month(Request $request): CarbonImmutable
     {
-        $raw = (string) $request->query('month', '');
+        $raw = PhoneInput::text($request, 'month', '');
 
         return preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $raw) === 1
             ? CarbonImmutable::createFromFormat('Y-m-d', $raw.'-01')->startOfDay()

@@ -6,6 +6,7 @@ namespace App\Modules\Promotion\Http\Controllers;
 
 use App\Core\Contracts\CouponPapers;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
@@ -107,7 +108,7 @@ final class PromotionCouponController extends Controller implements HasMiddlewar
             ? Promotion::query()->findOrFail((int) $request->query('offer'))
             : null;
 
-        $search = PromotionCoupon::normalise((string) $request->query('q', ''));
+        $search = PromotionCoupon::normalise(PhoneInput::text($request, 'q', ''));
 
         $rows = PromotionCoupon::query()
             ->with(['promotion', ...Customer::placeVia('customer')])

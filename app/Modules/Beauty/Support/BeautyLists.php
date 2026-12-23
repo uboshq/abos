@@ -4,6 +4,7 @@ namespace App\Modules\Beauty\Support;
 
 use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\DateRangeFacet;
+use App\Core\Support\PhoneInput;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -50,7 +51,7 @@ final class BeautyLists
      */
     public static function sort(Builder $query, Request $request, array $sorts): string
     {
-        $chosen = (string) $request->query('sort', '');
+        $chosen = PhoneInput::text($request, 'sort', '');
         if (! array_key_exists($chosen, $sorts)) {
             $chosen = (string) array_key_first($sorts);
         }

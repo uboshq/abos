@@ -13,6 +13,8 @@ use App\Modules\Service\Models\JobEvent;
 use App\Modules\Service\Models\QuoteLine;
 use App\Modules\Service\Models\Technician;
 use App\Modules\Service\Models\WorkSession;
+use Carbon\CarbonInterface;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -60,6 +62,18 @@ final class ServiceReports
             ->orderBy('happened_at')->get(['job_card_id', 'happened_at'])->unique('job_card_id');
         $jobs = $this->jobs()->whereIn('id', $ready->pluck('job_card_id'))->get(['id', 'received_at', 'promised_on'])->keyBy('id');
 
+        return self::turnaroundOf($ready, $jobs);
+    }
+
+    /**
+     * ⓘ এক হিসাব, দুই পথে: এক সময়কাল ([[turnaround()]]) আর সপ্তাহের সারি ([[weekly()]]), যেখানে সব সপ্তাহের ঘটনা একবারে পড়া।
+     *
+     * @param  Collection<int, JobEvent>  $ready  প্রতি কাজের প্রথম "প্রস্তুত", সময় ধরে সাজানো
+     * @param  Collection<int, JobCard>  $jobs  id ধরে
+     * @return array{count: int, avg_hours: ?float, median_hours: ?float, within_promise: int}
+     */
+    private static function turnaroundOf(Collection $ready, Collection $jobs): array
+    {
         $hours = [];
         $kept = 0;
         foreach ($ready as $e) {
@@ -546,10 +560,28 @@ final class ServiceReports
             return [];
         }
 
-        $later = $this->jobs()->where('received_at', '>=', $from)
+        return self::cameBack($done, $this->laterJobs($done, $from));
+    }
+
+    /** @return Collection<int, JobCard> যে কাজ `$from`-এর পরে জমা, যন্ত্র `$done`-এর কোনোটার */
+    private function laterJobs(Collection $done, Carbon $from): Collection
+    {
+        if ($done->isEmpty()) {
+            return new Collection;
+        }
+
+        return $this->jobs()->where('received_at', '>=', $from)
             ->where(fn ($q) => $q->whereIn('imei1', $done->pluck('imei1')->filter())->orWhereIn('serial_no', $done->pluck('serial_no')->filter()))
             ->get(['id', 'imei1', 'serial_no', 'received_at']);
+    }
 
+    /**
+     * @param  Collection<int, JobCard>  $done
+     * @param  Collection<int, JobCard>  $later
+     * @return list<int>
+     */
+    private static function cameBack(Collection $done, Collection $later): array
+    {
         return $done->filter(fn (JobCard $d) => $later->contains(fn (JobCard $l) => $l->id !== $d->id
             && (($d->imei1 && $l->imei1 === $d->imei1) || ($d->serial_no && $l->serial_no === $d->serial_no))
             && $l->received_at->greaterThan($d->delivered_at) && $l->received_at->lessThanOrEqualTo($d->delivered_at->copy()->addDays(30))))
@@ -739,15 +771,38 @@ final class ServiceReports
      */
     public function weekly(int $weeks = 8): array
     {
-        $out = [];
         $end = Carbon::today()->endOfDay();
+        $spans = [];
         for ($i = $weeks - 1; $i >= 0; $i--) {
             $to = $end->copy()->subWeeks($i);
-            $from = $to->copy()->subDays(6)->startOfDay();
-            $tat = $this->turnaround($from, $to);
-            $back = $this->comebackRate($from, $to);
+            $spans[] = [$to->copy()->subDays(6)->startOfDay(), $to];
+        }
+        if ($spans === []) {
+            return [];
+        }
+        $start = $spans[0][0];
+
+        /*
+         * ⓘ সব সপ্তাহ একবারে পড়া, তারপর সপ্তাহে ভাগ — হিসাব [[turnaround()]] আর [[comebackRate()]]-এরই
+         *   (হোমের কোয়েরির ছাদ, ২৪ ডিসেম্বর ২০২৬: সপ্তাহপ্রতি চার-পাঁচটা প্রশ্নে আট সপ্তাহে ৪০টা হত)।
+         */
+        $events = JobEvent::query()->where('to_state', JobCard::READY)->whereColumn('from_state', '!=', 'to_state')->whereBetween('happened_at', [$start, $end])
+            ->orderBy('happened_at')->get(['job_card_id', 'happened_at']);
+        $readyJobs = $events->isEmpty() ? new Collection
+            : $this->jobs()->whereIn('id', $events->pluck('job_card_id')->unique()->values())->get(['id', 'received_at', 'promised_on'])->keyBy('id');
+        $delivered = $this->jobs()->where('status', JobCard::DELIVERED)->whereBetween('delivered_at', [$start, $end])
+            ->get(['id', 'imei1', 'serial_no', 'delivered_at']);
+        $withDevice = $delivered->filter(fn (JobCard $j) => $j->imei1 !== null || $j->serial_no !== null)->values();
+        $later = $this->laterJobs($withDevice, $start);
+
+        $out = [];
+        foreach ($spans as [$from, $to]) {
+            $in = fn (?DateTimeInterface $at): bool => $at instanceof CarbonInterface && $at->greaterThanOrEqualTo($from) && $at->lessThanOrEqualTo($to);
+            $tat = self::turnaroundOf($events->filter(fn (JobEvent $e) => $in($e->happened_at))->unique('job_card_id'), $readyJobs);
+            $done = $withDevice->filter(fn (JobCard $j) => $in($j->delivered_at))->values();
+            $back = count(self::cameBack($done, $later->filter(fn (JobCard $l) => $l->received_at !== null && $l->received_at->greaterThanOrEqualTo($from))));
             $out[] = ['from' => $from, 'to' => $to, 'avg_hours' => $tat['avg_hours'] ?? 0.0, 'median_hours' => $tat['median_hours'] ?? 0.0,
-                'delivered' => $back['delivered'], 'comebacks' => $back['comebacks']];
+                'delivered' => $delivered->filter(fn (JobCard $j) => $in($j->delivered_at))->count(), 'comebacks' => $back];
         }
 
         return $out;

@@ -6,6 +6,7 @@ namespace App\Modules\Purchase\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Modules\Purchase\Models\CompanyLink\CompanyLink;
 use App\Modules\Purchase\Models\CompanyLink\LinkSend;
 use App\Modules\Purchase\Services\CompanyLink\CompanyLinkClient;
@@ -127,7 +128,7 @@ final class CompanyLinkController implements HasMiddleware
     /** পর্দা ২৪ */
     public function products(Request $request, CompanyLink $link): View
     {
-        $tab = in_array($request->query('tab'), self::PRODUCT_TABS, true) ? (string) $request->query('tab') : 'all';
+        $tab = in_array($request->query('tab'), self::PRODUCT_TABS, true) ? PhoneInput::text($request, 'tab') : 'all';
         $map = $link->products()->get()->keyBy('product_id');
         $rows = $this->matcher->companyProducts($link)->map(fn ($p) => ['product' => $p, 'map' => $map->get($p->id)]);
 
@@ -188,7 +189,7 @@ final class CompanyLinkController implements HasMiddleware
     /** পর্দা ২৫ */
     public function log(Request $request, CompanyLink $link): View
     {
-        $tab = in_array($request->query('tab'), self::LOG_TABS, true) ? (string) $request->query('tab') : 'all';
+        $tab = in_array($request->query('tab'), self::LOG_TABS, true) ? PhoneInput::text($request, 'tab') : 'all';
         $base = LinkSend::query()->where('link_id', $link->id);
 
         return view('purchase::company_link.log', [

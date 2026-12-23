@@ -10,6 +10,7 @@ use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Models\BranchProfile;
 use App\Modules\Beauty\Models\Professional;
@@ -93,7 +94,7 @@ final class CalendarRangeController extends Controller implements HasMiddleware
         $working = $lines->pluck('pro')->filter()->unique()->all();
         $base = fn () => Professional::query()->where('active', true)
             ->where(fn ($q) => $q->where('home_branch_id', $branchId)->orWhereIn('id', $working))
-            ->when(trim((string) $request->query('q')) ?: null, fn ($q, $term) => $q->where('display_name', 'like', '%'.$term.'%'));
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($q, $term) => $q->where('display_name', 'like', '%'.$term.'%'));
         $filters = Columns::set([
             Columns::is('pro', __('beauty::calendar.professional'), 'id', $base()->orderBy('display_name')->pluck('display_name', 'id')->all()),
         ]);

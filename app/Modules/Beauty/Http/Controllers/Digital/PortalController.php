@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Http\Controllers\Digital;
 
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Beauty\Models\Appointment;
@@ -99,8 +100,9 @@ final class PortalController extends Controller
         abort_unless($this->portal->changeable($appointment), 404);
         $profile = BranchProfile::query()->where('branch_id', $appointment->branch_id)->firstOrFail();
         $tz = $profile->timezone ?: 'Asia/Dhaka';
-        $asked = $request->query('day');
-        $day = is_string($asked) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $asked) === 1
+        // ⛔ ছাঁচ মিললেও সত্যিকারের দিন হতে হবে — "2026-13-45" বুকিংয়ের দিন, ৫০০ নয় (অতিথির পাতার অডিট, ২৪ ডিসেম্বর ২০২৬)
+        $asked = PhoneInput::day($request->query('day'));
+        $day = $asked !== null
             ? CarbonImmutable::parse($asked, $tz)->startOfDay()
             : $this->portal->startsAt($appointment)->setTimezone($tz)->startOfDay();
 

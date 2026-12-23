@@ -7,6 +7,7 @@ namespace App\Modules\Sales\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Sales\Models\Doctor;
 use Illuminate\Http\JsonResponse;
@@ -35,7 +36,7 @@ class DoctorController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $all = $request->boolean('inactive');
 
         $doctors = Doctor::query()

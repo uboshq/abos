@@ -11,6 +11,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Support\Accent;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\LookRegistry;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\Ui;
 use App\Core\Support\UserLocale;
 use App\Http\Middleware\RefuseSwitchedOffScreens;
@@ -64,7 +65,7 @@ class WorkspaceController extends Controller
 
         // ⭐ বাছা সময় — মূল সূচকের প্রবাহগুলো এটা মানে ([[HomePeriod]], ৫ অক্টোবর ২০২৬)
         $period = in_array($request->query('period'), \App\Core\Dashboard\Widget::PERIODS, true)
-            ? (string) $request->query('period')
+            ? PhoneInput::text($request, 'period')
             : 'today';
 
         /*

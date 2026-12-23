@@ -11,6 +11,7 @@ use App\Core\Services\CustomFieldService;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\PartyLedger;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
@@ -119,7 +120,7 @@ class SupplierController extends Controller implements HasMiddleware
         $query = Supplier::query()->inViewedBranch()
             ->when($services, fn ($q) => $q->onlyServiceProviders(), fn ($q) => $q->onlySuppliers())
             // ⭐ মেনুর ধরন-সারি (`?kind=GENERAL`, ১৬ ডিসেম্বর ২০২৬) — কোড ধরে, এই কোম্পানির ধরনের তালিকা থেকে
-            ->when($request->filled('kind'), fn ($q) => $q->whereIn('party_type_id', PartyType::query()->where('code', (string) $request->query('kind'))->select('id')))
+            ->when($request->filled('kind'), fn ($q) => $q->whereIn('party_type_id', PartyType::query()->where('code', PhoneInput::text($request, 'kind'))->select('id')))
             ->search($request->query('q'))
             ->when(! $request->boolean('inactive'), fn ($q) => $q->active())
             ->with(['partyType', 'paymentTerm'])
@@ -133,7 +134,7 @@ class SupplierController extends Controller implements HasMiddleware
          * ⭐ বাকির দেয়ালের তিন ঘর — সীমা · সীমায় গোনা বাকি · অবশিষ্ট, আর "সীমা পেরোনো / সীমার কাছে" ছাঁকনি (মালিক, ১৮ নভেম্বর ২০২৬)।
          * ⓘ বাকির অঙ্ক গোটা কোম্পানির — দেয়াল যা দেখে ([[SupplierCreditWall]]), শাখার ছাঁকনিতে নয়।
          */
-        $credit = in_array($request->query('credit'), ['over', 'near', 'over_or_near'], true) ? (string) $request->query('credit') : null;
+        $credit = in_array($request->query('credit'), ['over', 'near', 'over_or_near'], true) ? PhoneInput::text($request, 'credit') : null;
         \App\Modules\Supplier\Services\SupplierCreditWall::withUsed($query);
         \App\Modules\Supplier\Services\SupplierCreditWall::narrow($query, $credit);
 

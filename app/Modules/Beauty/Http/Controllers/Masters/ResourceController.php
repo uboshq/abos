@@ -9,6 +9,7 @@ use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Beauty\Models\Resource;
@@ -34,7 +35,7 @@ final class ResourceController extends Controller
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $list = Resource::query()->when($q !== '', fn ($w) => $w->where('name', 'like', '%'.$q.'%'))
             ->tap(fn ($w) => ListSort::apply($w, $request, ResourceListFilters::SORTS));
         // ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026) — ছাঁকনি নিজের শ্রেণিতে ([[ResourceListFilters]]); পুরনো `?branch=` এখনো খাটে

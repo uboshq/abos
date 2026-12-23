@@ -8,6 +8,7 @@ use App\Core\Concerns\AuthorizesResource;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Purchase\Models\PurchaseContract;
@@ -56,7 +57,7 @@ class PurchaseContractController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $query = PurchaseContract::query()
-            ->when(trim((string) $request->query('q')) ?: null, fn ($q, $term) => $q->where(
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($q, $term) => $q->where(
                 fn ($w) => $w->where('document_no', 'like', "%{$term}%")->orWhere('supplier_ref', 'like', "%{$term}%")
                     ->orWhereHas('supplier', fn ($x) => $x->search($term))))
             ->with('supplier')

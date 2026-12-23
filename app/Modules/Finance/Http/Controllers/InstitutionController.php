@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Finance\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
@@ -45,7 +46,7 @@ class InstitutionController extends Controller implements HasMiddleware
     {
         $kind = in_array($request->query('kind'), Institution::KINDS, true) ? $request->query('kind') : null;
 
-        $term = trim((string) $request->query('q'));
+        $term = trim(PhoneInput::text($request, 'q'));
         $state = $request->query('state');
 
         // ⓘ ধরন (ট্যাব), অবস্থা আর খোঁজা — তালিকা আর সর্বমোট একই ছাঁকা কোয়েরি থেকে

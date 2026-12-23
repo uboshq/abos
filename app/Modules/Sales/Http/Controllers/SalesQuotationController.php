@@ -16,6 +16,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\DateFormat;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
@@ -74,7 +75,7 @@ class SalesQuotationController extends Controller implements HasMiddleware
      */
     public function index(Request $request): View
     {
-        $tab = (string) $request->query('tab', 'all');
+        $tab = PhoneInput::text($request, 'tab', 'all');
         $tab = array_key_exists($tab, SalesQuotation::TABS) ? $tab : 'all';
 
         $base = SalesQuotation::query()->search($request->query('q'));

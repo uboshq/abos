@@ -11,6 +11,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\PlainNumber;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
@@ -57,8 +58,8 @@ class BomController extends Controller
         ]);
 
         $base = fn () => Bom::query()
-            ->when((string) $request->query('q') !== '', function (Builder $q) use ($request) {
-                $term = '%'.$request->query('q').'%';
+            ->when(PhoneInput::text($request, 'q') !== '', function (Builder $q) use ($request) {
+                $term = '%'.PhoneInput::text($request, 'q').'%';
                 $q->where(fn (Builder $w) => $w->where('code', 'like', $term)
                     ->orWhereHas('product', fn (Builder $p) => $p->where('name_en', 'like', $term)->orWhere('name_bn', 'like', $term)));
             });
@@ -147,7 +148,7 @@ class BomController extends Controller
     public function newVersion(Request $request, Bom $bom): RedirectResponse
     {
         $changes = app(BomChanges::class);
-        $change = $changes->propose($bom->load(['lines', 'steps']), $request->string('reason')->trim()->value() ?: null);
+        $change = $changes->propose($bom->load(['lines', 'steps']), str(PhoneInput::posted($request, 'reason'))->trim()->value() ?: null);
 
         if (! $changes->needsSignature()) {
             $change = $changes->submit($change);

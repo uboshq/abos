@@ -9,6 +9,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Models\BranchProfile;
 use App\Modules\Beauty\Models\Professional;
@@ -33,7 +34,7 @@ final class ProfessionalBlockController extends Controller
     public function index(Request $request): View
     {
         $tz = $this->tz();
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $list = ProfessionalBlock::query()
             ->when($q !== '', fn ($w) => $w->where('reason', 'like', '%'.str_replace(['%', '_'], ['\\%', '\\_'], $q).'%'))
             ->tap(fn ($w) => ListSort::apply($w, $request, BlockListFilters::SORTS));

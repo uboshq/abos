@@ -8,6 +8,7 @@ use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Modules\Restaurant\Http\Lists\RestaurantListFilters;
 use App\Core\Support\CompanyContext;
 use App\Modules\Restaurant\Services\RestaurantBranch;
@@ -48,7 +49,7 @@ final class MenuCardController implements HasMiddleware
     /** The house-rules list (CO, 19 Dec 2026): filter bar, search, sort, row "Action" menu, pages; new and edit open their own form. */
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $list = MenuCard::query()->inReach()->with('branch')->withCount('items')
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('code', 'like', '%'.$q.'%')
                 ->orWhere('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%')));
@@ -91,7 +92,7 @@ final class MenuCardController implements HasMiddleware
     public function show(Request $request, int $card): View
     {
         $row = MenuCard::query()->inReach()->findOrFail($card);
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         // ⓘ the card's dishes as a house list (CO, 19 Dec 2026): section and "available" facets, search on the product, sort, pages
         $list = MenuCardItem::query()->where('menu_card_id', $row->id)->with('product')
             ->when($q !== '', fn ($w) => $w->whereHas('product', fn ($p) => $p->where(fn ($x) => $x->where('code', 'like', '%'.$q.'%')

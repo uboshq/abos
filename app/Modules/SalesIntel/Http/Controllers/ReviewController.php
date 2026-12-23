@@ -6,6 +6,7 @@ namespace App\Modules\SalesIntel\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Modules\SalesIntel\Models\Entry;
 use App\Modules\SalesIntel\Models\TeamMember;
 use App\Modules\SalesIntel\Services\EntryService;
@@ -40,11 +41,11 @@ final class ReviewController implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $tab = in_array($request->query('tab'), self::TABS, true) ? (string) $request->query('tab') : 'waiting';
+        $tab = in_array($request->query('tab'), self::TABS, true) ? PhoneInput::text($request, 'tab') : 'waiting';
         $date = $this->date($request);
 
         $base = Entry::query()->with(['distributor', 'sr'])
-            ->when($request->filled('kind'), fn ($q) => $q->where('kind', (string) $request->query('kind')));
+            ->when($request->filled('kind'), fn ($q) => $q->where('kind', PhoneInput::text($request, 'kind')));
 
         $waiting = (clone $base)->where('status', 'submitted')->orderBy('submitted_at');
         $done = (clone $base)->whereIn('status', ['approved', 'returned', 'rejected'])->whereDate('entry_date', $date)->latest('decided_at');
@@ -100,7 +101,7 @@ final class ReviewController implements HasMiddleware
     private function date(Request $request): Carbon
     {
         try {
-            return $request->filled('date') ? Carbon::parse((string) $request->query('date'))->startOfDay() : Carbon::today();
+            return $request->filled('date') ? Carbon::parse(PhoneInput::moment($request->query('date')) ?? 'now')->startOfDay() : Carbon::today();
         } catch (\Throwable) {
             throw ValidationException::withMessages(['date' => __('validation.date', ['attribute' => 'date'])]);
         }

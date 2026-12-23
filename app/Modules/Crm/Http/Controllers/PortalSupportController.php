@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Models\KbArticle;
 use App\Modules\Crm\Models\Ticket;
@@ -102,7 +103,7 @@ final class PortalSupportController extends Controller
     public function help(Request $request): View
     {
         $customer = $this->customer();
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q'));
 
         return view('crm::portal.help', [
             'customer' => $customer,

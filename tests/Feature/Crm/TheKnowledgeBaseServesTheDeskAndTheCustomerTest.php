@@ -88,6 +88,17 @@ final class TheKnowledgeBaseServesTheDeskAndTheCustomerTest extends TestCase
         $this->post(route('crm.portal.article.vote', $inside->id), ['helpful' => '1'])->assertNotFound();
     }
 
+    /** ⛔ অতিথির পাতার অডিট (২৪ ডিসেম্বর ২০২৬): পোর্টালের খোঁজে `?q[]=x` আগে `(string)` অ্যারে থেকে ৫০০ — এখন খালি খোঁজ */
+    public function test_a_list_in_the_portal_search_box_is_an_empty_search_not_a_500(): void
+    {
+        $this->article('Public router help', true);
+        $customer = Customer::acrossDealers()->where('company_id', $this->company->id)->orderBy('id')->firstOrFail();
+        $customer->forceFill(['portal_enabled' => true, 'is_active' => true])->saveQuietly();
+
+        $this->actingAs($customer->fresh(), 'portal');
+        $this->get(route('crm.portal.help').'?q[]=router')->assertOk()->assertSee('Public router help');
+    }
+
     /** @param list<string> $keys */
     private function person(array $keys): User
     {

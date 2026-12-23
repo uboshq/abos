@@ -9,6 +9,7 @@ use App\Core\Engines\Print\PrintEngine;
 use App\Core\Services\DataScope;
 use App\Core\Services\ExportJournal;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
@@ -45,7 +46,7 @@ class DayBookController extends Controller implements HasMiddleware
     {
         $request->validate(['date' => ['nullable', 'date_format:Y-m-d'], 'branch_id' => ['nullable', 'integer']]);
 
-        $date = is_string($request->query('date')) && $request->query('date') !== '' ? (string) $request->query('date') : now()->toDateString();
+        $date = is_string($request->query('date')) && $request->query('date') !== '' ? PhoneInput::text($request, 'date') : now()->toDateString();
 
         $asked = $request->integer('branch_id') ?: null;
         $scope = app(DataScope::class);

@@ -6,6 +6,7 @@ namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Modules\Service\Models\PriceItem;
@@ -26,7 +27,8 @@ final class PublicPriceController extends Controller
         CompanyContext::set((int) $found->id, $found->defaultBranch()?->id);
         abort_unless((bool) $settings->get('service.enabled', false) && (bool) $settings->get('service.price_list_public', false), 404);
 
-        $q = mb_substr(trim((string) $request->query('q', '')), 0, 60);
+        // ⛔ `?q[]=x` অ্যারে — লেখা নয়, খালি খোঁজ (অতিথির পাতার অডিট, ২৪ ডিসেম্বর ২০২৬; আগে ৫০০)
+        $q = mb_substr(trim(PhoneInput::text($request, 'q')), 0, 60);
         $like = addcslashes($q, '%_\\'); // ⓘ ক্রেতার % বা _ অক্ষর হিসেবেই
         $items = PriceItem::query()->where('is_active', true)
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('brand', 'like', '%'.$like.'%')->orWhere('model', 'like', '%'.$like.'%')

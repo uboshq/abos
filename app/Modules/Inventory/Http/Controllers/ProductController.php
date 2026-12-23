@@ -10,6 +10,7 @@ use App\Core\Services\CustomFieldService;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Services\SourceParties;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Inventory\Http\Requests\ProductRequest;
@@ -89,7 +90,7 @@ class ProductController extends Controller implements HasMiddleware
 
         // ⭐ খোঁজায় কিছু না মিললে বানান-ভুলের কাছাকাছি পণ্য — "আপনি কি এগুলো খুঁজছিলেন?" (মালিক, ২১ ডিসেম্বর ২০২৬; [[Fuzzy]])
         $nearMiss = [];
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         if ($q !== '' && $products->total() === 0) {
             $names = Product::query()->soldInViewedBranch()->active()->limit(5000)->get(['id', 'code', 'name_en', 'name_bn'])
                 ->mapWithKeys(fn (Product $p) => [(int) $p->id => trim($p->name_en.' '.$p->name_bn.' '.$p->code)]);

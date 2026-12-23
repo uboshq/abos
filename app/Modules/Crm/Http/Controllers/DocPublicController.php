@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Engines\Attachment\AttachmentEngine;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Modules\Crm\Models\SharedDoc;
@@ -59,7 +60,7 @@ final class DocPublicController extends Controller
     {
         $doc = $this->doc($token);
 
-        return response()->json(['ok' => $this->docs->beat($doc, (string) $request->input('view', ''))]);
+        return response()->json(['ok' => $this->docs->beat($doc, PhoneInput::posted($request, 'view'))]);
     }
 
     private function doc(string $token): SharedDoc

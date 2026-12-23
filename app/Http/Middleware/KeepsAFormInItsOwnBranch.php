@@ -8,6 +8,7 @@ use App\Core\Services\DataScope;
 use App\Core\Services\FormBranchPin;
 use App\Core\Services\FormIsNotSubmittedTwice;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Models\Branch;
 use App\Models\User;
 use App\Models\UserDataScope;
@@ -42,8 +43,8 @@ class KeepsAFormInItsOwnBranch
     public function handle(Request $request, Closure $next): Response
     {
         $present = $request->has(FormBranchPin::FIELD);
-        $stamp = (string) $request->input(FormBranchPin::FIELD, '');
-        $confirm = (string) $request->input(FormBranchPin::CONFIRM, '');
+        $stamp = PhoneInput::posted($request, FormBranchPin::FIELD, '');
+        $confirm = PhoneInput::posted($request, FormBranchPin::CONFIRM, '');
 
         // ⓘ যন্ত্রের ঘর — কোনো সেবার `$request->all()`-এ যেন না পড়ে (`_once`-এর একই কারণ)
         $request->request->remove(FormBranchPin::FIELD);

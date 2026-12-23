@@ -11,6 +11,7 @@ use App\Core\Services\OpenPeriod;
 use App\Core\Services\PartyRegistry;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Accounts\Models\Account;
@@ -69,7 +70,7 @@ class FixedAssetController extends Controller implements HasMiddleware
                 fn ($q, $status) => $q->where('status', $status))
             // খোঁজা — নাম, কাগজের নম্বর আর গায়ের ট্যাগ; গুদামে দাঁড়িয়ে
             // মানুষের হাতে ট্যাগ নম্বরটাই থাকে।
-            ->when(trim((string) $request->query('q')) ?: null, fn ($query, $term) => $query->where(
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($query, $term) => $query->where(
                 fn ($w) => $w->where('name', 'like', "%{$term}%")
                     ->orWhere('document_no', 'like', "%{$term}%")
                     ->orWhere('tag_no', 'like', "%{$term}%")

@@ -6,6 +6,7 @@ namespace App\Modules\Documents\Http\Controllers;
 
 use App\Core\Concerns\SortsLists;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\AuditTrail;
 use App\Models\User;
@@ -175,10 +176,10 @@ final class DocumentController extends Controller
             'signatureRows' => $document->signatures()->with(['signer', 'version'])->orderByDesc('signed_at')->orderByDesc('id')->get(),
             'links' => $this->links->of($document, $this->user($request)),
             'linkTypes' => $this->links->types(),
-            'linkType' => (string) $request->query('link_type', ''),
-            'linkQuery' => (string) $request->query('link_q', ''),
+            'linkType' => PhoneInput::text($request, 'link_type', ''),
+            'linkQuery' => PhoneInput::text($request, 'link_q', ''),
             'linkCandidates' => $request->filled('link_q') && $request->user()?->can('link', $document)
-                ? $this->links->candidates((string) $request->query('link_type'), (string) $request->query('link_q'), $this->user($request))
+                ? $this->links->candidates(PhoneInput::text($request, 'link_type'), PhoneInput::text($request, 'link_q'), $this->user($request))
                 : [],
             'sharePeople' => $request->user()?->can('share', $document) ? $this->grants->people() : [],
             'shareRoles' => $request->user()?->can('share', $document) ? $this->grants->roles() : [],

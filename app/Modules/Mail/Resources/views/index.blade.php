@@ -19,9 +19,9 @@
     ];
     $mailWords = trans('mail::field') + ['msg' => trans('mail::message')];
     $prefill = array_filter([
-        'compose' => request()->boolean('compose'), 'to' => (string) request('to', ''), 'paper' => (string) request('paper', ''),
-        'id' => (int) request('id', 0), 'party' => (string) request('party', ''), 'subject' => (string) request('subject', ''),
-        'template' => (string) request('template', ''),
+        'compose' => request()->boolean('compose'), 'to' => \App\Core\Support\PhoneInput::posted(request(), 'to', ''), 'paper' => \App\Core\Support\PhoneInput::posted(request(), 'paper', ''),
+        'id' => (int) request('id', 0), 'party' => \App\Core\Support\PhoneInput::posted(request(), 'party', ''), 'subject' => \App\Core\Support\PhoneInput::posted(request(), 'subject', ''),
+        'template' => \App\Core\Support\PhoneInput::posted(request(), 'template', ''),
     ]);
 @endphp
 <x-layouts.app :menu="$menu ?? []">

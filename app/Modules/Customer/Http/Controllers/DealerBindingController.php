@@ -7,6 +7,7 @@ namespace App\Modules\Customer\Http\Controllers;
 use App\Core\Services\DealerScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\AbosHead;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\DealerBinding;
@@ -49,8 +50,8 @@ final class DealerBindingController extends Controller implements HasMiddleware
         // ⭐ এক সারির বার কেবল তিন ABOS রূপে (মালিকের "ok", ২৫ নভেম্বর ২০২৬; নমুনা X57NWrioqvAT1qcaZG8LHd) — বাকি রূপে আগের পাতা
         $bar = AbosHead::on();
         $tab = $request->query('tab') === 'who' ? 'who' : 'bind';
-        $find = $bar ? $request->string('q')->trim()->value() : '';
-        $sort = $bar ? $request->string('sort')->value() : '';
+        $find = $bar ? str(PhoneInput::posted($request, 'q'))->trim()->value() : '';
+        $sort = $bar ? str(PhoneInput::posted($request, 'sort'))->value() : '';
 
         $rows = DealerBinding::query()
             ->with(['user', ...Customer::placeVia('customer')])

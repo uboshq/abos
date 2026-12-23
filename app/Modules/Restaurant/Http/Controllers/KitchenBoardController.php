@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Restaurant\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
@@ -201,7 +202,7 @@ class KitchenBoardController extends Controller implements HasMiddleware
      */
     public function advance(Request $request, KitchenTicket $ticket): RedirectResponse
     {
-        $to = (string) $request->input('to');
+        $to = PhoneInput::posted($request, 'to');
 
         abort_unless(in_array($to, KitchenTicket::STATES, true), 422);
 

@@ -6,6 +6,7 @@ namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Models\KbArticle;
 use App\Modules\Crm\Services\Knowledge;
@@ -44,7 +45,7 @@ final class KnowledgeController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $manage = $request->user()->can('crm.kb.manage');
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
 
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — অবস্থা প্যানেলে, কেবল যিনি সাজান তাঁর; বাকিরা কেবল প্রকাশিত
         $base = fn () => KbArticle::query()->where('company_id', CompanyContext::id())

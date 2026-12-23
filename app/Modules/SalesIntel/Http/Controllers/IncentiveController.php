@@ -8,6 +8,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Models\User;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\SalesIntel\Models\Distributor;
@@ -45,7 +46,7 @@ final class IncentiveController implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $tab = in_array($request->query('tab'), self::TABS, true) ? (string) $request->query('tab') : 'active';
+        $tab = in_array($request->query('tab'), self::TABS, true) ? PhoneInput::text($request, 'tab') : 'active';
         $today = Carbon::today()->toDateString();
         $month = $this->month($request);
 
@@ -206,7 +207,7 @@ final class IncentiveController implements HasMiddleware
 
     private function month(Request $request): Carbon
     {
-        $raw = (string) $request->query('month', $request->input('month', now()->format('Y-m')));
+        $raw = PhoneInput::text($request, 'month', PhoneInput::posted($request, 'month', now()->format('Y-m')));
 
         // ⓘ রিপোর্টের অঙ্ক থেকে এলে পুরো তারিখ (YYYY-MM-DD) — মাসটুকুই নেওয়া
         $raw = preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw) === 1 ? substr($raw, 0, 7) : $raw;

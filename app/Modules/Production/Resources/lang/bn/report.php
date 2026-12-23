@@ -43,5 +43,6 @@ return [
     'wip_received' => 'গ্রহণ করা মাল',
     'wip_balance' => 'চলতি কাজে বাকি',
     'work_center_log' => 'কাজের জায়গার সময়ের খাতা',
+    'filter_work_center' => 'কাজের জায়গা',
     'logged_on' => 'দিন',
 ];

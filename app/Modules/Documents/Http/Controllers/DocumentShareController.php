@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Documents\Http\Controllers;
 
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Models\DocumentGrant;
@@ -25,7 +26,7 @@ final class DocumentShareController extends Controller
 
     public function store(Request $request, Document $document): RedirectResponse
     {
-        $type = (string) $request->input('grantee_type');
+        $type = PhoneInput::posted($request, 'grantee_type');
         $allowed = $type === DocumentGrant::ROLE ? $this->grants->roles() : $this->grants->people();
 
         $data = $request->validate([

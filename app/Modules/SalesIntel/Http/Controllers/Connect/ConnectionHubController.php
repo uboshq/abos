@@ -6,6 +6,7 @@ namespace App\Modules\SalesIntel\Http\Controllers\Connect;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Modules\SalesIntel\Models\Connect\ApiCall;
 use App\Modules\SalesIntel\Models\Connect\ApiKey;
 use App\Modules\SalesIntel\Models\Connect\MailReceipt;
@@ -39,7 +40,7 @@ final class ConnectionHubController implements HasMiddleware
     {
         $today = now()->startOfDay();
         $base = ApiKey::query()->where('is_test', false);
-        $state = in_array($request->query('state'), ['live', 'waiting'], true) ? (string) $request->query('state') : null;
+        $state = in_array($request->query('state'), ['live', 'waiting'], true) ? PhoneInput::text($request, 'state') : null;
 
         $calls = ApiCall::query()->where('created_at', '>=', $today)->groupBy('api_key_id')
             ->select('api_key_id',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Finance\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
 use App\Modules\Accounts\Models\Account;
@@ -95,7 +96,7 @@ class ExpenseController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'from' => $from,
             'to' => $to,
-            'heads' => $this->matching($this->heads($from, $to), trim((string) $request->query('q', ''))),
+            'heads' => $this->matching($this->heads($from, $to), trim(PhoneInput::text($request, 'q', ''))),
             'waiting' => $waiting,
 
             /*

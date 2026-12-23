@@ -6,6 +6,7 @@ namespace App\Modules\SalesIntel\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Modules\SalesIntel\Models\GeoUnit;
 use App\Modules\SalesIntel\Services\ForecastBoard;
 use Illuminate\Http\Request;
@@ -34,8 +35,8 @@ final class ForecastController implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $kind = in_array($request->query('tab'), ForecastBoard::KINDS, true) ? (string) $request->query('tab') : 'secondary';
-        $level = in_array($request->query('level'), ForecastBoard::LEVELS, true) ? (string) $request->query('level') : 'area';
+        $kind = in_array($request->query('tab'), ForecastBoard::KINDS, true) ? PhoneInput::text($request, 'tab') : 'secondary';
+        $level = in_array($request->query('level'), ForecastBoard::LEVELS, true) ? PhoneInput::text($request, 'level') : 'area';
         $units = GeoUnit::query()->where('is_active', true)->orderBy('code')->get();
         $under = $request->integer('under') ?: null;
         if ($under !== null && ! $units->contains('id', $under)) {

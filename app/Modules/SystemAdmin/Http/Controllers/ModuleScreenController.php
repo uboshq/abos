@@ -12,6 +12,7 @@ use App\Core\Services\MenuSwitches;
 use App\Core\Services\PhoneModules;
 use App\Core\Services\SettingsService;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\SystemAdmin\Support\ModuleBoard;
 use Illuminate\Http\Request;
@@ -50,7 +51,7 @@ class ModuleScreenController extends Controller implements HasMiddleware
             return [...$m, 'count' => $items->count(), 'off' => $items->filter(fn (array $i) => ! $this->settings->get($i['key'], true))->count()];
         });
 
-        $q = is_string($request->query('q')) ? mb_strtolower(trim($request->query('q'))) : '';
+        $q = is_string($request->query('q')) ? mb_strtolower(trim(PhoneInput::text($request, 'q'))) : '';
         $shown = $modules->filter(fn (array $m) => ($q === '' || str_contains(mb_strtolower($m['label'].' '.$m['code']), $q)
             || collect($m['groups'])->flatMap(fn ($g) => $g['items'])->contains(fn ($i) => str_contains(mb_strtolower(__($i['label'])), $q)))
             && ($request->query('state') !== 'diff' || $m['off'] > 0) && ($request->query('state') !== 'same' || $m['off'] === 0));
@@ -101,7 +102,7 @@ class ModuleScreenController extends Controller implements HasMiddleware
 
     public function app(Request $request): View
     {
-        $q = is_string($request->query('q')) ? mb_strtolower(trim($request->query('q'))) : '';
+        $q = is_string($request->query('q')) ? mb_strtolower(trim(PhoneInput::text($request, 'q'))) : '';
         $groupOf = [];
         foreach ($this->board->groups() as $g) {
             foreach ($g['codes'] as $code) {

@@ -6,6 +6,7 @@ namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Models\CannedReply;
 use App\Modules\Crm\Services\Inbox;
@@ -39,7 +40,7 @@ class CannedReplyController extends Controller implements HasMiddleware
         // ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), সাজানো, পাতা (CO ২০ ডিসেম্বর ২০২৬, মালিকের অডিট)
         $base = fn () => $this->visible((int) $request->user()->id)
             ->when($request->filled('q'), function ($q) use ($request) {
-                $like = '%'.str_replace(['%', '_'], ['\%', '\_'], trim((string) $request->query('q'))).'%';
+                $like = '%'.str_replace(['%', '_'], ['\%', '\_'], trim(PhoneInput::text($request, 'q'))).'%';
                 $q->where(fn ($w) => $w->where('shortcut', 'like', $like)->orWhere('title', 'like', $like)->orWhere('body', 'like', $like));
             });
         $filters = \App\Core\ListFilter\Columns::set([

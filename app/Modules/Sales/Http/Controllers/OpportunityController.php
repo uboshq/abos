@@ -7,6 +7,7 @@ namespace App\Modules\Sales\Http\Controllers;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
@@ -56,7 +57,7 @@ class OpportunityController extends Controller implements HasMiddleware
         $query = $this->opportunities->visibleTo($user)
             ->with(['customer', 'lead', 'stage', 'salesperson'])
             ->when($request->filled('q'), function ($q) use ($request) {
-                $like = '%'.str_replace(['%', '_'], ['\%', '\_'], trim((string) $request->query('q'))).'%';
+                $like = '%'.str_replace(['%', '_'], ['\%', '\_'], trim(PhoneInput::text($request, 'q'))).'%';
 
                 $q->where(fn ($w) => $w->where('title', 'like', $like)
                     ->orWhere('document_no', 'like', $like));

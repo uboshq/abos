@@ -8,6 +8,7 @@ use App\Core\Engines\Settlement\SettlementEngine;
 use App\Core\Engines\Settlement\SettlementRefused;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Beauty\Models\Franchise\CrossRedemption;
@@ -50,10 +51,10 @@ final class FranchiseOpsController extends Controller implements HasMiddleware
 
     public function redemptions(Request $request): View
     {
-        $period = (string) $request->query('period', '');
+        $period = PhoneInput::text($request, 'period', '');
         $to = (int) $request->query('to_company', 0);
-        $open = (string) $request->query('open', '');
-        $q = trim((string) $request->query('q', ''));
+        $open = PhoneInput::text($request, 'open', '');
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $set = \App\Modules\Beauty\Support\BeautyListFilters::redemptions($this->partners());
         $base = fn () => CrossRedemption::query()
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('reference', 'like', '%'.$q.'%')->orWhere('statement_no', 'like', '%'.$q.'%')));
@@ -118,11 +119,13 @@ final class FranchiseOpsController extends Controller implements HasMiddleware
     public function inspectionsIndex(Request $request): View
     {
         $branch = (int) $request->query('branch', 0);
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $reach = self::ownsTheFranchise($request->user()) ? null : app(\App\Core\Services\DataScope::class)->viewBranchIds($request->user());
         $checklists = InspectionChecklist::query()->orderByDesc('active')->orderBy('name')->get();
         $set = \App\Modules\Beauty\Support\BeautyListFilters::inspections($this->branches(), $checklists->pluck('name', 'id')->all());
-        $base = fn () => Inspection::query()
+        // ⛔ মডেলে শাখার দেয়াল ([[\App\Core\Concerns\ScopedToUserBranch]], ২২ ডিসেম্বর) — ফ্র্যাঞ্চাইজের মালিকের জন্য দেয়ালের ওপারে; বাকিদের
+        //   দেয়াল থাকে, সাথে নিজের নাগালের ছাঁকনি (int-24-এর লাল, ২৪ ডিসেম্বর ২০২৬)
+        $base = fn () => ($reach === null ? Inspection::acrossBranches() : Inspection::query())
             // ⓘ ফ্র্যাঞ্চাইজের মালিক সব শাখা; বাকিরা নিজের নাগালের শাখার পরিদর্শন ([[seesBranch()]])
             ->when($reach !== null, fn ($w) => $w->whereIn('branch_id', $reach ?: [0]))
             ->when($q !== '', fn ($w) => $w->where('note', 'like', '%'.$q.'%'));
@@ -193,8 +196,10 @@ final class FranchiseOpsController extends Controller implements HasMiddleware
         return redirect()->route('beauty.franchise.inspection', ['inspection' => $done->id])->with('saved', __('beauty::franchise.m.inspected', ['score' => $done->score]));
     }
 
-    public function inspection(Request $request, Inspection $inspection): View
+    public function inspection(Request $request, int $inspection): View
     {
+        // ⛔ ঠিকানা থেকে দেয়ালের ওপারে খোঁজা, তারপর নিজের নিয়ম: মালিক সব শাখা, বাকিরা নিজের নাগাল — নইলে মডেলের দেয়াল মালিককেও ৪০৪ দিত
+        $inspection = Inspection::acrossBranches()->findOrFail($inspection);
         abort_unless(self::seesBranch($request->user(), (int) $inspection->branch_id), 404);
         $inspection->load('checklist');
 

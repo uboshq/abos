@@ -75,7 +75,7 @@
             @if ($tab === 'categories')
                 <select name="group" aria-label="{{ __('platform.cs.group') }}" class="h-(--spacing-field) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm">
                     <option value="">{{ __('platform.cs.all_groups') }}</option>
-                    @foreach ($groups as $g)<option value="{{ $g->id }}" @selected((string) request('group') === (string) $g->id)>{{ $g->name() }}</option>@endforeach
+                    @foreach ($groups as $g)<option value="{{ $g->id }}" @selected(\App\Core\Support\PhoneInput::posted(request(), 'group') === (string) $g->id)>{{ $g->name() }}</option>@endforeach
                 </select>
             @endif
             @if ($tab !== 'groups')

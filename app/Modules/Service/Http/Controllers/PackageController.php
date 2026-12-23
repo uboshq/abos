@@ -7,6 +7,7 @@ namespace App\Modules\Service\Http\Controllers;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Customer\Models\Customer;
@@ -60,9 +61,9 @@ final class PackageController extends Controller implements HasMiddleware
                 ->orderByDesc('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'customer' => $customer,
             // ⓘ গ্রাহক খোঁজা — নাম, ফোন বা কোড; শাখার দেয়াল গ্রাহক মডেলের নিজের ছাঁকনিতে
-            'found' => $customer === null && trim((string) $request->query('q', '')) !== ''
+            'found' => $customer === null && trim(PhoneInput::text($request, 'q', '')) !== ''
                 ? Customer::query()->inViewedBranch()->where(function ($w) use ($request): void {
-                    $term = '%'.addcslashes(mb_substr(trim((string) $request->query('q')), 0, 60), '%_\\').'%';
+                    $term = '%'.addcslashes(mb_substr(trim(PhoneInput::text($request, 'q')), 0, 60), '%_\\').'%';
                     $w->where('name_en', 'like', $term)->orWhere('name_bn', 'like', $term)->orWhere('phone', 'like', $term)->orWhere('code', 'like', $term);
                 })->orderBy('name_en')->limit(20)->get()
                 : collect(),

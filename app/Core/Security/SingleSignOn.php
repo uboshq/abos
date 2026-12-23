@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Security;
 
+use App\Core\Support\PhoneInput;
 use App\Models\SsoApp;
 use App\Models\User;
 use App\Models\UserSsoLink;
@@ -254,7 +255,7 @@ final class SingleSignOn
     public function back(Request $request): array
     {
         $trip = (array) $request->session()->pull(self::SESSION, []);
-        $state = (string) $request->query('state', '');
+        $state = PhoneInput::text($request, 'state', '');
         $companyId = (int) ($trip['company'] ?? 0);
         // ⓘ কেবল বার্তায় নাম দেখাতে — এই ব্রাউজারের নিজের যাত্রা থেকে; না থাকলে "SSO"
         $tripProvider = in_array($trip['provider'] ?? null, SsoApp::PROVIDERS, true) ? (string) $trip['provider'] : '';
@@ -278,7 +279,7 @@ final class SingleSignOn
             // ⭐ SAML — ACS আগেই উত্তর যাচাই করে এই সারিতে রেখেছে ([[SamlSignOn::acs()]]); না থাকলে IdP মানা হয়নি
             $who = self::samlAnswer($waiting->answer ?? null);
         } else {
-            $code = (string) $request->query('code', '');
+            $code = PhoneInput::text($request, 'code', '');
 
             if ($request->query('error') !== null || $code === '' || strlen($code) > 2048) {
                 return $base + ['error' => 'cancelled'];

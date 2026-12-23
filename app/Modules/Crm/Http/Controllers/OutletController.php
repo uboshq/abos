@@ -6,6 +6,7 @@ namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Services\OutletBoard;
 use App\Modules\Customer\Models\Customer;
@@ -38,7 +39,7 @@ class OutletController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $board = $this->board->board();
-        $view = in_array($request->query('view'), self::VIEWS, true) ? (string) $request->query('view') : 'quiet';
+        $view = in_array($request->query('view'), self::VIEWS, true) ? PhoneInput::text($request, 'view') : 'quiet';
         $list = collect($board[$view]);
 
         $per = PerPage::of();

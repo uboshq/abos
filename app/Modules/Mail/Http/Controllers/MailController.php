@@ -6,6 +6,7 @@ namespace App\Modules\Mail\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Mail\Models\MailAccount;
@@ -109,17 +110,17 @@ final class MailController extends Controller implements HasMiddleware
     public function list(Request $request, string $account): JsonResponse
     {
         $box = $this->open($request, $account);
-        $folder = (string) $request->query('folder', 'INBOX');
+        $folder = PhoneInput::text($request, 'folder', 'INBOX');
         $page = max(1, (int) $request->query('page', 1));
         $per = min(100, max(10, (int) $request->query('per', 50)));
 
-        return $this->guarded(fn () => $this->server->list($box, $folder, $page, $per, (string) $request->query('q', '')) + ['page' => $page, 'per' => $per], $box);
+        return $this->guarded(fn () => $this->server->list($box, $folder, $page, $per, PhoneInput::text($request, 'q', '')) + ['page' => $page, 'per' => $per], $box);
     }
 
     public function read(Request $request, string $account): JsonResponse
     {
         $box = $this->open($request, $account);
-        $folder = (string) $request->query('folder', 'INBOX');
+        $folder = PhoneInput::text($request, 'folder', 'INBOX');
         $uid = (int) $request->query('uid');
         $profile = app(MailSignatures::class)->profile($request->user());
 
@@ -145,7 +146,7 @@ final class MailController extends Controller implements HasMiddleware
         $box = $this->open($request, $account);
 
         try {
-            $f = $this->server->attachment($box, (string) $request->query('folder', 'INBOX'), (int) $request->query('uid'), (string) $request->query('part'));
+            $f = $this->server->attachment($box, PhoneInput::text($request, 'folder', 'INBOX'), (int) $request->query('uid'), PhoneInput::text($request, 'part'));
         } catch (\Throwable) {
             abort(502, __('mail::message.server_error'));
         }
@@ -227,20 +228,20 @@ final class MailController extends Controller implements HasMiddleware
     public function compose(Request $request, MailTemplates $templates, MailFields $fields, MailSignatures $signatures, MailPapers $papers): JsonResponse
     {
         $user = $request->user();
-        $to = (string) $request->query('to', '');
-        $box = $request->query('from') ? $this->open($request, (string) $request->query('from')) : null;
+        $to = PhoneInput::text($request, 'to', '');
+        $box = $request->query('from') ? $this->open($request, PhoneInput::text($request, 'from')) : null;
         $profile = $signatures->profile($user);
         $values = $fields->values($user, $to);
         $paper = null;
 
         if ($request->query('paper') && ($request->query('id') || $request->query('no'))) {
-            $kind = (string) $request->query('paper');
+            $kind = PhoneInput::text($request, 'paper');
             abort_unless(isset(MailPapers::KINDS[$kind]), 422, __('mail::message.paper_unknown'));
-            $id = $request->query('id') ? (int) $request->query('id') : $papers->idOf($kind, (string) $request->query('no'));
+            $id = $request->query('id') ? (int) $request->query('id') : $papers->idOf($kind, PhoneInput::text($request, 'no'));
             abort_if($id === null, 404, __('mail::message.paper_unknown'));
-            $no = $papers->numberOf($kind, $id) ?: (string) $request->query('no', '');
+            $no = $papers->numberOf($kind, $id) ?: PhoneInput::text($request, 'no', '');
             $paper = ['kind' => $kind, 'id' => $id, 'no' => $no, 'label' => __('mail::field.papers.'.$kind),
-                'party' => (string) $request->query('party', 'customer')];
+                'party' => PhoneInput::text($request, 'party', 'customer')];
             $values['{বিল নম্বর}'] = $no;
 
             if ($kind === 'invoice' && ($inv = SalesInvoice::query()->find($id))) {
@@ -345,7 +346,7 @@ final class MailController extends Controller implements HasMiddleware
         $box = $this->open($request, $account);
 
         try {
-            $raw = $this->server->raw($box, (string) $request->query('folder', 'INBOX'), (int) $request->query('uid'));
+            $raw = $this->server->raw($box, PhoneInput::text($request, 'folder', 'INBOX'), (int) $request->query('uid'));
         } catch (\Throwable) {
             abort(502, __('mail::message.server_error'));
         }
@@ -360,7 +361,7 @@ final class MailController extends Controller implements HasMiddleware
      */
     public function party(Request $request, MailFields $fields): JsonResponse
     {
-        $email = mb_strtolower(trim((string) $request->query('email', '')));
+        $email = mb_strtolower(trim(PhoneInput::text($request, 'email', '')));
 
         if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return response()->json(['party' => null]);

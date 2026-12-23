@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
@@ -45,7 +46,7 @@ final class PriceBookController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $target = $this->target($request->query('target'));
-        $q = $request->string('q')->toString();
+        $q = str(PhoneInput::posted($request, 'q'))->toString();
         $lists = $this->book->lists($target, $q, match ($request->query('status')) {
             'active' => true,
             'inactive' => false,

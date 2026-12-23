@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Beauty\Services\Franchise;
 
 use App\Core\Services\SettingsService;
+use App\Core\Support\PhoneInput;
 use App\Models\Branch;
 use App\Modules\Beauty\Models\Franchise\FranchiseAgreement;
 use App\Modules\Beauty\Models\Franchise\FranchiseDisclosure;
@@ -118,7 +119,7 @@ final class FranchiseService
         foreach ((array) ($agreement->opening_schedule ?? []) as $step) {
             $by = (string) ($step['by'] ?? '');
             $want = (int) ($step['count'] ?? 0);
-            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $by) === 1 && Carbon::parse($by)->lt($today) && $have < $want) {
+            if (PhoneInput::day($by) !== null && Carbon::parse($by)->lt($today) && $have < $want) {
                 $out[] = ['by' => $by, 'want' => $want, 'have' => $have];
             }
         }

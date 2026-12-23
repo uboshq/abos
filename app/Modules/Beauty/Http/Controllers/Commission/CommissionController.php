@@ -8,6 +8,7 @@ use App\Core\Engines\Commission\CommissionEngine;
 use App\Core\Engines\Commission\CommissionRefused;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Beauty\Models\Commission\CommissionLine;
@@ -144,7 +145,7 @@ final class CommissionController extends Controller implements HasMiddleware
     public function plans(Request $request): View
     {
         $set = \App\Modules\Beauty\Support\BeautyListFilters::rates();
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $base = fn () => Professional::query()->where('active', true)->when($q !== '', fn ($w) => $w->where('display_name', 'like', '%'.$q.'%'));
         $people = $base();
         $set->apply($people, $request);
@@ -254,7 +255,7 @@ final class CommissionController extends Controller implements HasMiddleware
 
     private function period(Request $request): string
     {
-        $p = (string) $request->input('period', CarbonImmutable::today()->format('Y-m'));
+        $p = PhoneInput::posted($request, 'period', CarbonImmutable::today()->format('Y-m'));
 
         return preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $p) === 1 ? $p : CarbonImmutable::today()->format('Y-m');
     }

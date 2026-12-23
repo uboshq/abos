@@ -11,6 +11,7 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\DateFormat;
 use App\Core\Support\Money;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Models\PartyMessage;
@@ -46,7 +47,7 @@ class PartyAutoController extends Controller
 
     public function index(Request $request, PartyRegistry $parties): View
     {
-        $tab = in_array($request->query('tab'), self::TABS, true) ? (string) $request->query('tab') : 'rules';
+        $tab = in_array($request->query('tab'), self::TABS, true) ? PhoneInput::text($request, 'tab') : 'rules';
         $now = now();
 
         PartyMessageTemplate::ensureStarters((int) CompanyContext::id());

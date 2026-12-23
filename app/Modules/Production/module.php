@@ -6,6 +6,7 @@ use App\Modules\Production\Dashboard\ProductionDashboard;
 use App\Modules\Production\Listeners\ApplyTheSignedBomChange;
 use App\Modules\Production\Listeners\ApplyTheSignedRelease;
 use App\Modules\Production\Models\WorkCenter;
+use App\Modules\Production\Reports\Filters\WorkCenterFilter;
 use App\Modules\Production\Reports\ProductionReports;
 
 /**
@@ -133,6 +134,11 @@ return [
 
     'reports' => [
         ProductionReports::class,
+    ],
+
+    /* ⭐ রিপোর্টের ছাঁকনি "কাজের জায়গা" — ওয়েবের বাছাই-ঘর আর ফোন এক উৎসে ([[ReportFilters]]; int-24-এর লাল, ২৪ ডিসেম্বর ২০২৬) */
+    'report_filters' => [
+        'work_center_id' => WorkCenterFilter::class,
     ],
 
     /*

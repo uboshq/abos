@@ -81,7 +81,7 @@
         ->map(fn ($column) => ['key' => $column->key, 'label' => __($column->label)])
         ->all();
 
-    $hiddenKeys = collect(explode(',', (string) request('hide')))
+    $hiddenKeys = collect(explode(',', \App\Core\Support\PhoneInput::posted(request(), 'hide')))
         ->map(fn ($key) => trim($key))
         ->filter()
         ->all();

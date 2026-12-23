@@ -8,6 +8,7 @@ use App\Core\Concerns\SortsLists;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Hr\Models\Employee;
 use App\Modules\Hr\Models\LeaveApplication;
@@ -159,7 +160,7 @@ class LeaveController extends Controller implements HasMiddleware
         $this->leave->approve(
             $this->reachable($request, $application),
             $request->user(),
-            $request->string('remarks')->toString() ?: null,
+            str(PhoneInput::posted($request, 'remarks'))->toString() ?: null,
         );
 
         return back()->with('saved', __('hr::message.leave_approved'));
@@ -229,7 +230,7 @@ class LeaveController extends Controller implements HasMiddleware
 
     public function types(Request $request): View
     {
-        $find = is_string($request->query('q')) ? '%'.addcslashes(trim($request->query('q')), '%_\\').'%' : '%%';
+        $find = is_string($request->query('q')) ? '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%' : '%%';
         $types = LeaveType::query()
             ->when($find !== '%%', fn ($q) => $q->where(fn ($w) => $w->where('code', 'like', $find)->orWhere('name_en', 'like', $find)->orWhere('name_bn', 'like', $find)))
             ->when(in_array($request->query('paid'), ['yes', 'no'], true), fn ($q) => $q->where('is_paid', $request->query('paid') === 'yes'))

@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PaperTrail;
+use App\Core\Support\PhoneInput;
 use App\Models\DocumentDelivery;
 use App\Models\DocumentShare;
 use Illuminate\Http\Request;
@@ -37,7 +38,7 @@ class PaperHistoryController extends Controller
 
     public function show(Request $request): View
     {
-        $type = (string) $request->query('type', '');
+        $type = PhoneInput::text($request, 'type', '');
         $id = (int) $request->query('id', 0);
 
         abort_if($type === '' || $id <= 0, 404);
@@ -86,8 +87,8 @@ class PaperHistoryController extends Controller
             // ⭐ পুরো বার — কীভাবে বেরোল, কে (নাম খোঁজা), সাজানো (মালিক, ২৪ নভেম্বর ২০২৬)
             ->when(in_array($request->query('how'), [DocumentDelivery::PRINTED, DocumentDelivery::DOWNLOADED, DocumentDelivery::SHARED, DocumentDelivery::OPENED], true),
                 fn ($q) => $q->where('how', $request->query('how')))
-            ->when(is_string($request->query('q')) && trim($request->query('q')) !== '',
-                fn ($q) => $q->whereHas('user', fn ($u) => $u->where('name', 'like', '%'.addcslashes(trim($request->query('q')), '%_\\').'%')))
+            ->when(is_string($request->query('q')) && trim(PhoneInput::text($request, 'q')) !== '',
+                fn ($q) => $q->whereHas('user', fn ($u) => $u->where('name', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')))
             ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
             ->paginate(100)
             ->withQueryString();

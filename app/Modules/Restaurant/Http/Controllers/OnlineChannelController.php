@@ -7,6 +7,7 @@ namespace App\Modules\Restaurant\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\Actor;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Restaurant\Models\OnlineChannel;
@@ -41,7 +42,7 @@ class OnlineChannelController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         // ⭐ ABOS-এর তালিকার ছাঁচ — ধরন আর চালু ধরে গোনা ছাঁকনি ([[Panel::of()]])
         $set = new \App\Core\ListFilter\FilterSet([
             \App\Modules\Restaurant\Support\RestaurantLists::choice('kind', __('restaurant::screen.on_kind'), collect(OnlineChannel::KINDS)->mapWithKeys(fn ($k) => [$k => __('restaurant::screen.on_kind_is.'.$k)])->all(), 'kind', 'blue', '◆'),

@@ -6,6 +6,7 @@ namespace App\Modules\Accounts\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\ComplianceObligation;
 use App\Modules\Accounts\Services\ComplianceObligations;
@@ -44,10 +45,10 @@ final class ComplianceObligationController extends Controller implements HasMidd
 
     public function index(Request $request): View
     {
-        $tab = in_array($request->query('tab'), self::TABS, true) ? (string) $request->query('tab') : 'open';
+        $tab = in_array($request->query('tab'), self::TABS, true) ? PhoneInput::text($request, 'tab') : 'open';
         $base = fn () => ComplianceObligation::query()->inViewedBranch();
 
-        $term = trim((string) $request->query('q'));
+        $term = trim(PhoneInput::text($request, 'q'));
         $query = $base()
             ->when($tab === 'open', fn ($q) => $q->open())
             ->when($tab === 'overdue', fn ($q) => $q->overdue())
@@ -60,7 +61,7 @@ final class ComplianceObligationController extends Controller implements HasMidd
             // ⭐ প্যানেলের ছাঁকনি — কী করতে হবে (ধরন_বিষয়) আর শেষ তারিখ; সর্বমোটও এই একই প্রশ্ন থেকে
             ->when(is_string($request->query('kind')) && preg_match('/^('.implode('|', ComplianceObligation::KINDS).')_([a-z]+)$/', $request->query('kind')) === 1,
                 function ($q) use ($request) {
-                    preg_match('/^('.implode('|', ComplianceObligation::KINDS).')_([a-z]+)$/', (string) $request->query('kind'), $m);
+                    preg_match('/^('.implode('|', ComplianceObligation::KINDS).')_([a-z]+)$/', PhoneInput::text($request, 'kind'), $m);
                     $q->where('kind', $m[1])->where('subject', $m[2]);
                 })
             ->when($this->day($request, 'from'), fn ($q, $day) => $q->whereDate('due_on', '>=', $day))

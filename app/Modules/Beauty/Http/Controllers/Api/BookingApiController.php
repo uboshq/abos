@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Beauty\Http\Controllers\Api;
 
 use App\Core\Platform\Models\CompanyApiKey;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Beauty\Models\Appointment;
@@ -55,7 +56,7 @@ final class BookingApiController extends Controller
 
     public function services(Request $request): JsonResponse
     {
-        [$profile, $brand] = $this->branchOf((string) $request->query('branch', ''));
+        [$profile, $brand] = $this->branchOf(PhoneInput::text($request, 'branch', ''));
 
         return response()->json(['data' => $this->catalog->services($brand, (int) $profile->branch_id)->map(fn (array $r) => [
             'id' => $r['service']->public_id,

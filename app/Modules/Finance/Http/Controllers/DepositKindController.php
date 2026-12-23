@@ -6,6 +6,7 @@ namespace App\Modules\Finance\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Finance\Models\Deposit;
 use App\Modules\Finance\Models\DepositKind;
@@ -46,10 +47,10 @@ class DepositKindController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $term = trim((string) $request->query('q'));
+        $term = trim(PhoneInput::text($request, 'q'));
 
         $issuer = in_array($request->query('tab'), DepositKind::ISSUERS, true)
-            ? (string) $request->query('tab')
+            ? PhoneInput::text($request, 'tab')
             : 'all';
 
         $kinds = DepositKind::query()

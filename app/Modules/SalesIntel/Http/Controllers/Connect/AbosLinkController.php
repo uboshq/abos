@@ -6,6 +6,7 @@ namespace App\Modules\SalesIntel\Http\Controllers\Connect;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Modules\SalesIntel\Models\Connect\ApiCall;
 use App\Modules\SalesIntel\Models\Connect\ApiKey;
 use App\Modules\SalesIntel\Models\Entry;
@@ -40,7 +41,7 @@ final class AbosLinkController
     {
         $user = $request->user();
         abort_unless($user->can('sales_intel.settings.manage') || $user->can('sales_intel.entry.approve'), 403);
-        $tab = in_array($request->query('tab'), self::TABS, true) ? (string) $request->query('tab') : 'linked';
+        $tab = in_array($request->query('tab'), self::TABS, true) ? PhoneInput::text($request, 'tab') : 'linked';
 
         // ⓘ সংযুক্ত = চাবিটা অন্তত একবার ব্যবহার হয়েছে; অপেক্ষায় = দেওয়া হয়েছে, তাঁর ABOS এখনো ডাকেনি। পাতায় ভাগ, গোনা ডাটাবেজে
         $base = ApiKey::query()->where('kind', 'abos')->whereNull('revoked_at');

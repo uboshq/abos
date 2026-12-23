@@ -9,6 +9,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingOptions;
 use App\Core\Services\SettingsService;
 use App\Core\Services\SettingsWriter;
+use App\Core\Support\PhoneInput;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -145,11 +146,11 @@ final class RetailSettingsController implements HasMiddleware
         // ⭐ বারের রং: 'look' (চেহারার মতো), সারির একটা কড়া রং, বা 'custom' → রঙের বাক্সের যেকোনো রং; ঠিক #rrggbb ছাড়া কিছু জমা হয় না
         if (array_key_exists('pos.bar.colour', $submitted)) {
             // ⓘ "অন্য রং" বাক্সে রং বদলালে সেটাই জেতে; নইলে পপআপে বাছা ঘর
-            $custom = trim((string) $request->input('bar_custom', ''));
+            $custom = trim(PhoneInput::posted($request, 'bar_custom', ''));
             $custom = $custom !== '' && $custom[0] !== '#' ? '#'.$custom : $custom;
             // ⓘ ক্রম: লেখা কোড → হাতে বাছা রং (বদলালে) → সারিতে বাছা ঘর
-            $pick = strtolower((string) $request->input('bar_pick', ''));
-            $picked = $pick !== '' && $pick !== strtolower((string) $request->input('bar_pick_was', '')) ? $pick : '';
+            $pick = strtolower(PhoneInput::posted($request, 'bar_pick', ''));
+            $picked = $pick !== '' && $pick !== strtolower(PhoneInput::posted($request, 'bar_pick_was', '')) ? $pick : '';
             $bar = $custom !== '' ? $custom : ($picked !== '' ? $picked : (string) $submitted['pos.bar.colour']);
             if ($bar === 'look' || preg_match('/^#[0-9a-fA-F]{6}$/', $bar) === 1) {
                 $submitted['pos.bar.colour'] = strtolower($bar);

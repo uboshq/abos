@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Sales\Services\ProductTargetService;
 use Illuminate\Http\RedirectResponse;
@@ -37,7 +38,7 @@ class ProductTargetController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $month = $this->targets->readMonth(is_string($request->query('month')) ? $request->query('month') : null);
-        $q = is_string($request->query('q')) ? trim($request->query('q')) : '';
+        $q = is_string($request->query('q')) ? trim(PhoneInput::text($request, 'q')) : '';
 
         return view('sales::product-target.index', [
             'menu' => $this->menu->forUser($request->user()),

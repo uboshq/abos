@@ -9,6 +9,7 @@ use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Modules\MasterData\Models\EmiPlan;
 use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\MasterData\Services\EmiPlanService;
@@ -41,7 +42,7 @@ final class EmiPlanController implements HasMiddleware
         $methods = PaymentMethod::query()->active()->with('account')->orderBy('code')->get()
             ->filter(fn (PaymentMethod $m): bool => EmiPlanService::takesEmi($m))->values();
 
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $list = fn () => EmiPlan::query()->with('paymentMethod')
             ->when($q !== '', function (Builder $w) use ($q): void {
                 $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q).'%';

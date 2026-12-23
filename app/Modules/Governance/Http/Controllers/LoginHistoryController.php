@@ -7,6 +7,7 @@ namespace App\Modules\Governance\Http\Controllers;
 use App\Core\Concerns\FiltersByDate;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Governance\Services\CompanylessRows;
@@ -96,7 +97,7 @@ class LoginHistoryController extends Controller implements HasMiddleware
             ->when($this->readDate($request->query('to')),
                 fn (Builder $q, string $d) => $q->whereDate('created_at', '<=', $d))
             /* ⓘ খোঁজা উপরের কোম্পানির ছাঁকনির ভিতরেই (একটা বন্ধনীতে, নাহলে orWhere দেয়াল ভাঙত): যে নামে ঢোকার চেষ্টা, IP, বা মানুষের নাম */
-            ->when($request->string('q')->trim()->value(), function (Builder $q, string $term): void {
+            ->when(str(PhoneInput::posted($request, 'q'))->trim()->value(), function (Builder $q, string $term): void {
                 $like = '%'.addcslashes($term, '%_\\').'%';
                 $q->where(fn (Builder $w) => $w->where('identifier', 'like', $like)
                     ->orWhere('ip_address', 'like', $like)

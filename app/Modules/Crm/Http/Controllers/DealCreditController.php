@@ -6,6 +6,7 @@ namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Crm\Services\DealCredits;
@@ -35,7 +36,7 @@ final class DealCreditController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $raw = (string) $request->query('month', '');
+        $raw = PhoneInput::text($request, 'month', '');
         $month = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $raw) === 1
             ? CarbonImmutable::createFromFormat('Y-m-d', $raw.'-01')->startOfDay()
             : CarbonImmutable::now()->startOfMonth();

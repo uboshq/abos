@@ -8,6 +8,7 @@ use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SourceParties;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Models\LedgerEntry;
@@ -128,7 +129,7 @@ class VoucherListController extends Controller implements HasMiddleware
         // ⓘ with no tab asked for, open the first tab that has rows: a shop's receipts are all against sales bills, so the plain
         //   receipt tab was empty while 400 deposits sat one tab over (mgo demo shops, 19 Dec 2026); nothing anywhere = receipt as before
         $tab = in_array($request->query('tab'), self::TABS, true)
-            ? (string) $request->query('tab')
+            ? PhoneInput::text($request, 'tab')
             : (collect(self::TABS)->first(fn (string $each) => ($counts[$each] ?? 0) > 0) ?? Voucher::RECEIPT);
 
         if (isset(self::DOCUMENT_TABS[$tab])) {
@@ -184,7 +185,7 @@ class VoucherListController extends Controller implements HasMiddleware
     /** @param  array<string, int>  $counts */
     private function documents(Request $request, string $tab, array $counts): View
     {
-        $term = trim((string) $request->query('q', ''));
+        $term = trim(PhoneInput::text($request, 'q', ''));
 
         $query = $this->posted(self::DOCUMENT_TABS[$tab], $request)
             ->when($term !== '', fn ($q) => $q->having('document_no', 'like', '%'.$term.'%'));

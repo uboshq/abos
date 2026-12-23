@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Documents\Http\Requests;
 
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Models\User;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Services\DocumentChoices;
@@ -99,7 +100,7 @@ class DocumentDetailsRequest extends FormRequest
     {
         $rules = ['meta' => ['nullable', 'array']];
 
-        foreach ($choices->metadataFields((string) $this->input('doc_type')) as $field) {
+        foreach ($choices->metadataFields(PhoneInput::posted($this, 'doc_type')) as $field) {
             $rules['meta.'.$field->id] = [
                 $field->is_required ? 'required' : 'nullable',
                 ...match ($field->kind) {

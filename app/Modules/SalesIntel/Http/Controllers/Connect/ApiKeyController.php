@@ -10,6 +10,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Modules\MasterData\Models\Brand;
 use App\Modules\SalesIntel\Models\Connect\ApiCall;
 use App\Modules\SalesIntel\Models\Connect\ApiKey;
@@ -45,7 +46,7 @@ final class ApiKeyController implements HasMiddleware
     {
         $today = now()->startOfDay();
         $list = ApiKey::query()->with('distributor:id,code,name')->orderByRaw('revoked_at is not null')
-            ->when(trim((string) $request->query('q')) ?: null, fn ($q, $term) => $q->where(fn ($w) => $w->where('name', 'like', "%{$term}%")->orWhere('last_four', $term)))
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($q, $term) => $q->where(fn ($w) => $w->where('name', 'like', "%{$term}%")->orWhere('last_four', $term)))
             ->tap(fn ($q) => ListSort::apply($q, $request, ['name_az' => ['name', 'asc'], 'newest' => ['id', 'desc']]));
         $filters = Columns::set([
             Columns::is('kind', __('sales_intel::connect.field.kind'), 'kind', collect(ApiKey::KINDS)->mapWithKeys(fn ($k) => [$k => __('sales_intel::connect.kind.'.$k)])->all()),

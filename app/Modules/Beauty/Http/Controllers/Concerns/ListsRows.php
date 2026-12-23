@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Beauty\Http\Controllers\Concerns;
 
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -26,7 +27,7 @@ trait ListsRows
      */
     protected function rowsPage(array $rows, Request $request, array $searchIn = [], array $sorts = [], array $sum = [], string $pageName = 'page'): array
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         if ($q !== '' && $searchIn !== []) {
             $needle = mb_strtolower($q);
             $rows = array_values(array_filter($rows, function (array $row) use ($searchIn, $needle): bool {
@@ -40,7 +41,7 @@ trait ListsRows
             }));
         }
 
-        $sort = (string) $request->query('sort', '');
+        $sort = PhoneInput::text($request, 'sort', '');
         if (! isset($sorts[$sort])) {
             $sort = (string) (array_key_first($sorts) ?? '');
         }

@@ -8,6 +8,7 @@ use App\Core\Services\DataScope;
 use App\Core\Services\LedgerBalances;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
@@ -131,7 +132,7 @@ class MoneyCustodyController extends Controller implements HasMiddleware
          * ⓘ নিচের সর্বমোট পাতাই দেখানো সারি থেকে যোগ করে; পথের টাকার সারি ছাঁকনিতে ধরা পড়ে না — ওটা কারও কাছে নেই।
          */
         $all = $this->rows($tills, $officeCash, $banks, $branch);
-        $q = mb_strtolower(trim((string) $request->query('q')));
+        $q = mb_strtolower(trim(PhoneInput::text($request, 'q')));
         $text = fn (array $row, string $key): string => trim(strip_tags((string) ($row[$key] ?? '')));
         $choices = fn (string $key): array => collect($all)->map(fn (array $r) => $text($r, $key))->filter()->unique()->sort()->mapWithKeys(fn (string $v) => [$v => $v])->all();
         $rows = array_values(array_filter(is_array($all) ? $all : collect($all)->all(), fn (array $row): bool => ($q === '' || str_contains(mb_strtolower($text($row, 'code').' '.$text($row, 'name').' '.$text($row, 'holder')), $q))

@@ -6,6 +6,7 @@ namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\MasterData\Models\Location;
 use App\Modules\MasterData\Models\PartyType;
@@ -54,7 +55,7 @@ class LeadController extends Controller implements HasMiddleware
         $query = $this->leads->visibleTo($user)
             ->with(['owner', 'location'])
             ->when($request->filled('q'), function ($q) use ($request) {
-                $like = '%'.str_replace(['%', '_'], ['\%', '\_'], trim((string) $request->query('q'))).'%';
+                $like = '%'.str_replace(['%', '_'], ['\%', '\_'], trim(PhoneInput::text($request, 'q'))).'%';
 
                 $q->where(fn ($w) => $w->where('name', 'like', $like)
                     ->orWhere('phone', 'like', $like)

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Documents\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\AuditTrail;
 use App\Models\User;
@@ -37,7 +38,7 @@ final class DocumentAuditController extends Controller
         $from = $this->date($request->query('from')) ?? Carbon::today()->subDays(30)->toDateString();
         $to = $this->date($request->query('to')) ?? Carbon::today()->toDateString();
         $who = (int) $request->query('user_id');
-        $action = (string) $request->query('action', '');
+        $action = PhoneInput::text($request, 'action', '');
 
         $rows = AuditTrail::query()
             ->where('auditable_type', Document::class)
@@ -45,7 +46,7 @@ final class DocumentAuditController extends Controller
             ->whereBetween('created_at', [$from.' 00:00:00', $to.' 23:59:59'])
             ->when($who > 0, fn ($q) => $q->where('user_id', $who))
             ->when($action !== '', fn ($q) => $q->where('action', $action))
-            ->when($request->string('q')->trim()->value(), fn ($q, $s) => $q->where(fn ($w) => $w->where('document_no', 'like', '%'.addcslashes($s, '%_\\').'%')->orWhere('label', 'like', '%'.addcslashes($s, '%_\\').'%')))
+            ->when(str(PhoneInput::posted($request, 'q'))->trim()->value(), fn ($q, $s) => $q->where(fn ($w) => $w->where('document_no', 'like', '%'.addcslashes($s, '%_\\').'%')->orWhere('label', 'like', '%'.addcslashes($s, '%_\\').'%')))
             ->with('user')
             ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
             ->paginate(\App\Core\Support\PerPage::of())

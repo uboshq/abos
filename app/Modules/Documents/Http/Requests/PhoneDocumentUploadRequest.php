@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Documents\Http\Requests;
 
+use App\Core\Support\PhoneInput;
 use App\Models\Branch;
 
 /**
@@ -15,7 +16,7 @@ final class PhoneDocumentUploadRequest extends DocumentUploadRequest
 {
     protected function prepareForValidation(): void
     {
-        $branch = trim((string) $this->input('branch', ''));
+        $branch = trim(PhoneInput::posted($this, 'branch', ''));
 
         if ($branch !== '') {
             // ⓘ না পেলে -1 — `Rule::in(নাগালের শাখা)` সেটা ফেরায়, ফাঁকা (গোটা কোম্পানি) হয়ে যায় না

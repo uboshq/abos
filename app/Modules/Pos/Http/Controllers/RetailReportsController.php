@@ -7,6 +7,7 @@ namespace App\Modules\Pos\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\Ownership;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Modules\Pos\Reports\RetailReportCatalogue;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -22,7 +23,7 @@ final class RetailReportsController
     {
         $user = $request->user();
         $built = $menu->forUser($user);
-        $search = mb_substr(trim((string) $request->query('q', '')), 0, 60);
+        $search = mb_substr(trim(PhoneInput::text($request, 'q', '')), 0, 60);
         $owner = $user !== null && CompanyContext::id() !== null && $ownership->isOwnerIn($user, (int) CompanyContext::id());
         $groups = RetailReportCatalogue::forMenu($built, $owner, $search);
 

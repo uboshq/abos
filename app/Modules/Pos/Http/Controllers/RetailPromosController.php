@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Pos\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Promotion\Models\Promotion;
 use App\Modules\Promotion\Services\BillPromotionEngine;
@@ -97,7 +98,7 @@ final class RetailPromosController extends Controller implements HasMiddleware
     private function page(Request $request, string $page, PromotionType $newType, \Closure $filter): View
     {
         // ⭐ ঘরের তালিকার ছাঁচ (মালিক, ১৯ ডিসেম্বর ২০২৬) — অবস্থা ধরে গোনা ছাঁকনি ([[Panel::of()]]) আর কোড/নামে খোঁজা
-        $q = trim($request->string('q')->toString());
+        $q = trim(str(PhoneInput::posted($request, 'q'))->toString());
         $set = \App\Core\ListFilter\Columns::set([
             \App\Core\ListFilter\Columns::is('status', __('pos::promos.status'), 'status',
                 collect(\App\Modules\Promotion\Support\PromotionStatus::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()])->all()),

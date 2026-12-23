@@ -6,6 +6,7 @@ namespace App\Modules\SalesIntel\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Modules\SalesIntel\Models\StockCount;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -33,7 +34,7 @@ final class DepotStockController implements HasMiddleware
     public function index(Request $request): View
     {
         $on = self::day($request->query('on'));
-        $term = trim((string) $request->query('q')) ?: null;
+        $term = trim(PhoneInput::text($request, 'q')) ?: null;
 
         $query = StockCount::query()
             ->join('si_distributors', 'si_distributors.id', '=', 'si_stock_counts.distributor_id')

@@ -7,6 +7,7 @@ namespace App\Modules\Accounts\Http\Controllers;
 use App\Core\Services\ImportRunner;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\BankReconciliation;
@@ -60,7 +61,7 @@ class BankReconciliationController extends Controller implements HasMiddleware
                  * মিলকরণ মাসে একটা করে। তালিকার প্রথম কলামটাই ব্যাংকের নাম,
                  * তাই মানুষ ওটা দিয়েই খোঁজেন।
                  */
-                ->when(trim((string) $request->query('q')) ?: null, fn ($query, $term) => $query->where(
+                ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($query, $term) => $query->where(
                     fn ($w) => $w->where('narration', 'like', "%{$term}%")
                         ->orWhereHas('bankAccount', fn ($a) => $a->where('name_en', 'like', "%{$term}%")
                             ->orWhere('name_bn', 'like', "%{$term}%")

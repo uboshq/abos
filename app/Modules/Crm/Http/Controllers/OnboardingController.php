@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Modules\Crm\Models\Onboarding;
 use App\Modules\Crm\Services\Onboardings;
 use Illuminate\Http\RedirectResponse;
@@ -29,7 +30,7 @@ final class OnboardingController implements HasMiddleware
     public function index(Request $request): View
     {
         $rows = Onboarding::query()->with('visit:id,public_id,document_no,phone,whatsapp,offered_price')
-            ->orderByRaw('CASE WHEN step >= ? THEN 1 ELSE 0 END', [Onboarding::LAST])->orderBy('agreed_at')->paginate(50)->withQueryString();
+            ->orderByRaw('CASE WHEN step >= ? THEN 1 ELSE 0 END', [Onboarding::LAST])->orderBy('agreed_at')->paginate(PerPage::of())->withQueryString();
         $stuck = $this->onboardings->stuckDays();
 
         // ⓘ উপরের যোগফল গোটা সারির — পাতার নয় (তালিকা এখন পাতায় ভাগ; TheListThatGrowsForeverAndThePageThatNeverEndsTest)।

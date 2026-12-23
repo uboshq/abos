@@ -7,6 +7,7 @@ namespace App\Modules\Beauty\Http\Controllers\Plans;
 use App\Core\Concerns\SortsLists;
 use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Models\Membership;
 use App\Modules\Beauty\Models\MembershipPlan;
@@ -54,12 +55,12 @@ final class MembershipPlanController extends Controller implements HasMiddleware
             'branch_id' => ['nullable', 'integer'],
             'online' => ['nullable', Rule::in(['yes', 'no'])],
         ]);
-        $term = trim((string) $request->query('q', ''));
+        $term = trim(PhoneInput::text($request, 'q', ''));
         $query = MembershipPlan::query()
             ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('name_en', 'like', '%'.$term.'%')->orWhere('name_bn', 'like', '%'.$term.'%')))
             ->when($request->query('status') === 'active', fn ($q) => $q->where('is_active', true))
             ->when($request->query('status') === 'inactive', fn ($q) => $q->where('is_active', false))
-            ->when($request->filled('period'), fn ($q) => $q->where('period', (string) $request->query('period')))
+            ->when($request->filled('period'), fn ($q) => $q->where('period', PhoneInput::text($request, 'period')))
             ->when($request->query('online') === 'yes', fn ($q) => $q->where('sell_online', true))
             ->when($request->query('online') === 'no', fn ($q) => $q->where('sell_online', false))
             ->when($request->filled('branch_id'), fn ($q) => $q->where(fn ($w) => $w->whereNull('branches')

@@ -6,6 +6,7 @@ namespace App\Modules\Commerce\Services;
 
 use App\Core\Services\SettingsService;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\MasterData\Models\Currency;
@@ -41,7 +42,7 @@ final class ShopCurrencies
             return;
         }
 
-        $code = strtoupper(substr((string) $request->query('cur'), 0, 3));
+        $code = strtoupper(substr(PhoneInput::text($request, 'cur'), 0, 3));
         $key = 'commerce.cur.'.$shop->id;
         $this->options($shop)->contains('code', $code) ? $request->session()->put($key, $code) : $request->session()->forget($key);
     }

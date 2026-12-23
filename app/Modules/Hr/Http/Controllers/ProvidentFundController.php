@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Hr\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Hr\Models\Employee;
 use App\Modules\Hr\Services\ProvidentFund;
@@ -92,7 +93,7 @@ class ProvidentFundController extends Controller implements HasMiddleware
     /** ⓘ ঠিকানার `?on=` — ভুল লেখা বা খালি হলে পরের মাসের প্রথম দিন (হার সাধারণত মাসের শুরু থেকে বদলায়) */
     private function dateFrom(Request $request): Carbon
     {
-        $raw = (string) $request->query('on');
+        $raw = PhoneInput::text($request, 'on');
 
         return preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw) && strtotime($raw) !== false
             ? Carbon::createFromFormat('Y-m-d', $raw)->startOfDay()

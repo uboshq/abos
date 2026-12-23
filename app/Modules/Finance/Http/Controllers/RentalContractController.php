@@ -9,6 +9,7 @@ use App\Core\Engines\Attachment\AttachmentEngine;
 use App\Core\Engines\Attachment\AttachmentException;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Finance\Models\RentalContract;
@@ -142,7 +143,7 @@ class RentalContractController extends Controller implements HasMiddleware
              * ⭐ খোঁজা — টুলবারের ঘরটা সত্যিই কাজ করে (১৯ সেপ্টেম্বর ২০২৬)।
              * ⓘ নম্বর, বাড়িওয়ালা, তাঁর ফোন, আর কোন জায়গা (`subject`)।
              */
-            ->when(trim((string) $request->query('q')) ?: null, fn ($q, $term) => $q->where(
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($q, $term) => $q->where(
                 fn ($w) => $w->where('document_no', 'like', "%{$term}%")
                     ->orWhere('counterparty', 'like', "%{$term}%")
                     ->orWhere('counterparty_phone', 'like', "%{$term}%")
@@ -175,7 +176,7 @@ class RentalContractController extends Controller implements HasMiddleware
         $subject = null;
 
         if (filled($request->query('subject'))) {
-            [$type, $id] = array_pad(explode(':', (string) $request->query('subject'), 2), 2, null);
+            [$type, $id] = array_pad(explode(':', PhoneInput::text($request, 'subject'), 2), 2, null);
 
             if (app(RentalSubjects::class)->knows((string) $type) && (int) $id > 0) {
                 $subject = ['type' => (string) $type, 'id' => (int) $id];

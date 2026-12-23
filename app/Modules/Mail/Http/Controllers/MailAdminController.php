@@ -7,6 +7,7 @@ namespace App\Modules\Mail\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\SpreadsheetCell;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -66,8 +67,8 @@ final class MailAdminController extends Controller implements HasMiddleware
         $usedMb = collect($server)->sum('used_mb');
         $quotaMb = $live->sum('quota_mb');
 
-        $chip = (string) $request->query('show', 'all');
-        $q = mb_strtolower(trim((string) $request->query('q', '')));
+        $chip = PhoneInput::text($request, 'show', 'all');
+        $q = mb_strtolower(trim(PhoneInput::text($request, 'q', '')));
         /*
          * ⭐ তালিকা ৫০টা করে পাতায় (মালিক, ২৮ নভেম্বর ২০২৬, সিদ্ধান্ত ১-খ: "আসলেই পাতা ভাগ")। ⓘ উপরের যোগফল আর ডোমেইনের
          * স্বাস্থ্য গোটা কোম্পানির — তাই ওগুলো সব ঠিকানা থেকে (`$all`); কেবল চোখের তালিকাটা ভাগ হয়, একই ছাঁকনি সার্ভারে।

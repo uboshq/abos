@@ -139,6 +139,15 @@ final class ALeftCartIsRemindedOnlyWithConsentAndStopsOnOrderTest extends TestCa
         $this->assertSame(0, $this->sent());
     }
 
+    /** ⛔ অতিথির পাতার অডিট (২৪ ডিসেম্বর ২০২৬): দোকানের পাতায় `?cart[]=x` আগে `(string)` অ্যারে থেকে ৫০০ — এখন কার্ট নেই, সাধারণ পাতা */
+    public function test_a_list_where_the_cart_link_belongs_opens_the_plain_shop_not_a_500(): void
+    {
+        $cart = app(CartReminders::class)->capture($this->shop, '01719400006', 'Link', [['product_id' => $this->tea->id, 'qty' => '3']], true, null);
+
+        $this->get(route('commerce.storefront.show', $this->shop->public_id).'?cart[]='.$cart->token)
+            ->assertOk()->assertDontSee(__('commerce::cart.stop'));
+    }
+
     private function sent(): int
     {
         return SmsOutbox::query()->where('source', 'commerce_cart')->count();

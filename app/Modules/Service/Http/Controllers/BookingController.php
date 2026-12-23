@@ -8,6 +8,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\QrCode;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
@@ -108,7 +109,7 @@ class BookingController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $state = in_array($request->query('state'), Booking::STATES, true) ? (string) $request->query('state') : Booking::NEW;
+        $state = in_array($request->query('state'), Booking::STATES, true) ? PhoneInput::text($request, 'state') : Booking::NEW;
         // ⭐ ফাঁক ৫৭ — দোকানে দাঁড়িয়ে থাকা গ্রাহক আগে
         $bookings = Booking::query()->inViewedBranch()->with('job')->where('state', $state)
             ->orderByRaw('CASE WHEN walk_in = ? AND preferred_on = ? THEN 0 ELSE 1 END', [true, now()->toDateString()])->latest()->paginate(PerPage::of())->withQueryString();

@@ -16,7 +16,7 @@
     ];
     $facetPanel = \App\Core\ListFilter\Facets::panel($abosHead ? [\App\Core\ListFilter\Facets::pick('check', __('backup::screen.col_check'),
         ['ok' => __('backup::screen.checked'), 'none' => __('backup::screen.unchecked'), 'bad' => __('backup::screen.check_broke')])] : []);
-    $find = mb_strtolower(request()->string('q')->trim()->value());
+    $find = mb_strtolower(str(\App\Core\Support\PhoneInput::posted(request(), 'q'))->trim()->value());
     $shown = $files
         ->filter(fn ($f) => $find === '' || str_contains(mb_strtolower($f['name']), $find))
         ->filter(fn ($f) => match (request('check')) {

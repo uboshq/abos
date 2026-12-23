@@ -11,6 +11,7 @@ use App\Core\Services\NoticeAudience;
 use App\Core\Services\NoticeBoard;
 use App\Core\Services\NoticeLifecycle;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Notice;
 use App\Models\NoticeRole;
@@ -51,7 +52,7 @@ class NoticeController extends Controller
         $user = $request->user();
 
         $mine = $user->can('system_admin.notice.manage');
-        $find = is_string($request->query('q')) ? trim($request->query('q')) : '';
+        $find = is_string($request->query('q')) ? trim(PhoneInput::text($request, 'q')) : '';
 
         return view('system_admin::notice.index', [
             'menu' => $this->menu->forUser($user),
@@ -71,8 +72,8 @@ class NoticeController extends Controller
                 ? Notice::query()->with(['author', 'audience'])
                     // ⭐ পুরো বার — খোঁজা, অবস্থা, অগ্রাধিকার, সাজানো (মালিক, ২৪ নভেম্বর ২০২৬: প্রতিটা তালিকায় পুরো বার)
                     ->when($find !== '', fn ($q) => $q->where('title', 'like', '%'.addcslashes($find, '%_\\').'%'))
-                    ->when(\App\Core\Support\NoticeStatus::tryFrom((string) $request->query('status')), fn ($q, $s) => $q->where('status', $s->value))
-                    ->when(\App\Core\Support\NoticePriority::tryFrom((string) $request->query('priority')), fn ($q, $p) => $q->where('priority', $p->value))
+                    ->when(\App\Core\Support\NoticeStatus::tryFrom(PhoneInput::text($request, 'status')), fn ($q, $s) => $q->where('status', $s->value))
+                    ->when(\App\Core\Support\NoticePriority::tryFrom(PhoneInput::text($request, 'priority')), fn ($q, $p) => $q->where('priority', $p->value))
                     ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
                     ->paginate(\App\Core\Support\PerPage::of())->withQueryString()
                 : null,
@@ -212,7 +213,7 @@ class NoticeController extends Controller
     {
         $entry = Notice::query()->findOrFail($notice);
 
-        app(NoticeLifecycle::class)->recall($entry, (string) $request->input('reason', ''));
+        app(NoticeLifecycle::class)->recall($entry, PhoneInput::posted($request, 'reason', ''));
 
         return back()->with('saved', __('core.notice.recalled_done'));
     }

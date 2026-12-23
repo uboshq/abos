@@ -9,6 +9,7 @@ use App\Core\Concerns\GrandTotals;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\MasterData\Models\Vehicle;
@@ -57,7 +58,7 @@ final class TransportAssignmentController extends Controller implements HasMiddl
 
     public function index(Request $request): View
     {
-        $tab = in_array($request->query('tab'), self::TABS, true) ? (string) $request->query('tab') : 'unassigned';
+        $tab = in_array($request->query('tab'), self::TABS, true) ? PhoneInput::text($request, 'tab') : 'unassigned';
 
         $base = DeliveryChallan::query()
             ->whereIn('sal_challans.status', DocumentStatus::POSTED)
@@ -67,7 +68,7 @@ final class TransportAssignmentController extends Controller implements HasMiddl
 
         $vehicleId = (int) $request->query('vehicle');
         $customerId = (int) $request->query('customer');
-        $driver = trim((string) $request->query('driver'));
+        $driver = trim(PhoneInput::text($request, 'driver'));
 
         $base->when($vehicleId > 0, fn ($q) => $q->where('sal_challans.vehicle_id', $vehicleId))
             ->when($customerId > 0, fn ($q) => $q->where('sal_challans.customer_id', $customerId))

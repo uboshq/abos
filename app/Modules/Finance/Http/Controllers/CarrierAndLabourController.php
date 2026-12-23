@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Finance\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Finance\Services\CarrierAndLabourLedger;
 use Illuminate\Http\Request;
@@ -35,15 +36,15 @@ class CarrierAndLabourController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $tab = array_key_exists((string) $request->query('tab'), CarrierAndLabourLedger::HEADS)
-            ? (string) $request->query('tab') : 'transport';
+        $tab = array_key_exists(PhoneInput::text($request, 'tab'), CarrierAndLabourLedger::HEADS)
+            ? PhoneInput::text($request, 'tab') : 'transport';
 
         $today = Carbon::today();
         $from = $this->date($request->query('from')) ?? $today->copy()->startOfMonth()->toDateString();
         $to = $this->date($request->query('to')) ?? $today->toDateString();
 
         $head = $this->ledger->head($tab);
-        $party = $request->has('party') ? (string) $request->query('party') : null;
+        $party = $request->has('party') ? PhoneInput::text($request, 'party') : null;
 
         return view('finance::carrier-labour.index', [
             'menu' => $this->menu->forUser($request->user()),

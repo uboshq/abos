@@ -7,6 +7,7 @@ namespace App\Modules\SalesIntel\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\Money;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Modules\SalesIntel\Models\BankLine;
 use App\Modules\SalesIntel\Models\Entry;
 use App\Modules\SalesIntel\Services\BankMatching;
@@ -42,7 +43,7 @@ final class ReconcileController implements HasMiddleware
     {
         [$from, $to] = $this->period($request);
         $banks = BankLine::query()->distinct()->orderBy('bank_name')->pluck('bank_name')->all();
-        $bank = in_array($request->query('bank'), $banks, true) ? (string) $request->query('bank') : ($banks[0] ?? null);
+        $bank = in_array($request->query('bank'), $banks, true) ? PhoneInput::text($request, 'bank') : ($banks[0] ?? null);
 
         $lines = BankLine::query()->where('bank_name', $bank ?? '')->whereBetween('txn_date', [$from->toDateString(), $to->toDateString()])
             ->with('entry.distributor')->orderBy('txn_date')->orderBy('id');
@@ -128,7 +129,7 @@ final class ReconcileController implements HasMiddleware
     /** @return array{0: Carbon, 1: Carbon} ⓘ ডিফল্ট এ মাসের ১ তারিখ থেকে আজ */
     private function period(Request $request): array
     {
-        $read = fn (string $key) => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query($key)) ? Carbon::parse((string) $request->query($key)) : null;
+        $read = fn (string $key) => ($day = PhoneInput::day($request->query($key))) !== null ? Carbon::parse($day) : null;
         $from = $read('from') ?? now()->startOfMonth();
         $to = $read('to') ?? now()->startOfDay();
 

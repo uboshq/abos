@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Mail\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\AuditTrail;
 use App\Modules\Mail\Models\MailAccount;
@@ -42,8 +43,8 @@ final class MailHistoryController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $type = (string) $request->query('type', '');
-        $q = trim((string) $request->query('q', ''));
+        $type = PhoneInput::text($request, 'type', '');
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $from = $request->date('from');
         $to = $request->date('to');
 
@@ -74,7 +75,7 @@ final class MailHistoryController extends Controller implements HasMiddleware
 
     public function sent(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $from = $request->date('from');
         $to = $request->date('to');
 

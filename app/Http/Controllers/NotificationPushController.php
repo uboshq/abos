@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Core\Notifications\ChannelRegistry;
 use App\Core\Services\NotificationAudit;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Models\NotificationChannel;
 use App\Models\NotificationSubscription;
 use Illuminate\Http\JsonResponse;
@@ -36,7 +37,7 @@ class NotificationPushController extends Controller
 
         // ⛔ কেবল চেনা পুশ-সেবার ঠিকানা — সার্ভার এখানে অনুরোধ পাঠায়, তাই অচেনা ঠিকানা নয় (SSRF)
         $check->after(function ($validator) use ($request) {
-            if (! NotificationSubscription::knownEndpoint((string) $request->input('endpoint'))) {
+            if (! NotificationSubscription::knownEndpoint(PhoneInput::posted($request, 'endpoint'))) {
                 $validator->errors()->add('endpoint', (string) __('core.notify.push_unknown_service'));
             }
         });

@@ -10,6 +10,7 @@ use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Models\Branch;
 use App\Modules\Accounts\Models\CashTill;
 use App\Modules\Pos\Models\EfdDevice;
@@ -41,7 +42,7 @@ final class EfdController implements HasMiddleware
     public function index(Request $request): View
     {
         $statuses = [EfdSend::AWAITING, EfdSend::FAILED, EfdSend::PENDING, EfdSend::SENT];
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
 
         // ⭐ ২০ ডিসেম্বর ২০২৬ (CO): পাঠানোর লগ নিয়মের ছাঁচে — অবস্থার ছাঁকনি (চাবি `status` আগের মতোই), খোঁজা (বিল, EFD নম্বর, যন্ত্র),
         //   সাজানো, ⋮ (বিল, আবার পাঠানো, ইতিহাস), সর্বমোট বিলের টাকা

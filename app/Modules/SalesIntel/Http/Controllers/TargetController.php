@@ -8,6 +8,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Models\User;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\SalesIntel\Models\BudgetLine;
@@ -50,7 +51,7 @@ final class TargetController implements HasMiddleware
     public function index(Request $request): View
     {
         [$year, $month] = $this->period($request);
-        $tab = in_array($request->query('tab'), self::TABS, true) ? (string) $request->query('tab') : 'month';
+        $tab = in_array($request->query('tab'), self::TABS, true) ? PhoneInput::text($request, 'tab') : 'month';
         $plan = $request->filled('v')
             ? TargetPlan::query()->where('year', $year)->where('version', (int) $request->query('v'))->first()
             : $this->plans->latest($year);

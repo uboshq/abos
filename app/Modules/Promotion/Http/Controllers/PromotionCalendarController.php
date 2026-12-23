@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Promotion\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Promotion\Services\PromotionCalendar;
 use Illuminate\Http\Request;
@@ -40,7 +41,7 @@ final class PromotionCalendarController extends Controller implements HasMiddlew
 
     public function __invoke(Request $request): View
     {
-        $month = $this->calendar->monthOf($request->string('month')->toString());
+        $month = $this->calendar->monthOf(str(PhoneInput::posted($request, 'month'))->toString());
 
         return view('promotion::calendar', [
             'menu' => $this->menu->forUser($request->user()),

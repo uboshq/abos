@@ -10,6 +10,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Models\User;
 use App\Modules\SalesIntel\Models\Distributor;
 use App\Modules\SalesIntel\Models\GeoUnit;
@@ -50,7 +51,7 @@ final class GeoUnitController implements HasMiddleware
         $tree = $this->treeOrder($all);
 
         $match = GeoUnit::query()
-            ->when(trim((string) $request->query('q')) ?: null, fn ($query, $term) => $query->where(
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($query, $term) => $query->where(
                 fn ($w) => $w->where('code', 'like', "%{$term}%")->orWhere('name_bn', 'like', "%{$term}%")->orWhere('name_en', 'like', "%{$term}%")
             ));
         $filters = Columns::set([
@@ -62,7 +63,7 @@ final class GeoUnitController implements HasMiddleware
         // ⓘ খোঁজা বা কোনো ছাঁকনি বাছা — তখন "বন্ধ" ঘরের নিচটাও খোঁজার ফলে আসে
         $narrowed = $request->filled('q') || $request->filled('level') || $request->filled('active');
 
-        $sort = is_string($request->query('sort')) && in_array($request->query('sort'), ['code', 'name_az'], true) ? (string) $request->query('sort') : 'tree';
+        $sort = is_string($request->query('sort')) && in_array($request->query('sort'), ['code', 'name_az'], true) ? PhoneInput::text($request, 'sort') : 'tree';
         $ids = array_flip($match->pluck('id')->all());
         $closed = $this->closed($request);
 

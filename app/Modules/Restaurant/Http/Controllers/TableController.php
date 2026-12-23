@@ -8,6 +8,7 @@ use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Modules\Restaurant\Http\Lists\RestaurantListFilters;
 use App\Core\Support\CompanyContext;
 use App\Modules\Restaurant\Services\RestaurantBranch;
@@ -44,7 +45,7 @@ final class TableController implements HasMiddleware
     public function index(Request $request, FloorBoard $floor): View
     {
         $branchId = $this->branchAsked($request);
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $all = DiningTable::query()->where('branch_id', $branchId)->orderBy('area')->orderBy('sort')->orderBy('code')->get();
 
         $list = DiningTable::query()->where('branch_id', $branchId)
@@ -120,7 +121,7 @@ final class TableController implements HasMiddleware
     private function form(Request $request, DiningTable $table): View
     {
         if (! $table->exists && filled($request->query('area'))) {
-            $table->area = mb_substr(trim((string) $request->query('area')), 0, 40);
+            $table->area = mb_substr(trim(PhoneInput::text($request, 'area')), 0, 40);
         }
 
         return view('restaurant::tables.form', [

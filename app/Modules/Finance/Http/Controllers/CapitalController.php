@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Finance\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
+use App\Core\Support\PhoneInput;
 use App\Modules\Accounts\Services\BalanceSheetService;
 use App\Core\Engines\Attachment\AttachmentEngine;
 use App\Core\Engines\Attachment\AttachmentException;
@@ -132,7 +133,7 @@ class CapitalController extends Controller implements HasMiddleware
         // ⓘ ভুল তারিখ ছাঁকনি নয়, ৫০০-ও নয়
         $day = function (string $key) use ($request): ?string {
             try {
-                return filled($request->query($key)) ? \Illuminate\Support\Carbon::parse((string) $request->query($key))->toDateString() : null;
+                return filled($request->query($key)) ? \Illuminate\Support\Carbon::parse(PhoneInput::moment($request->query($key)) ?? 'now')->toDateString() : null;
             } catch (\Throwable) {
                 return null;
             }
@@ -164,7 +165,7 @@ class CapitalController extends Controller implements HasMiddleware
                  * ⓘ নম্বর, বিবরণ, আর মানুষের নাম/কোড (মাস্টার ডেটা থেকে)।
                  * ⛔ খোঁজার ঘর যা খোঁজে না, সেটা মৃত বোতাম।
                  */
-                ->when(trim((string) $request->query('q')) ?: null, fn ($q, $term) => $q->where(
+                ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($q, $term) => $q->where(
                     fn ($w) => $w->where('document_no', 'like', "%{$term}%")
                         ->orWhere('narration', 'like', "%{$term}%")
                         ->orWhereHas('person', fn ($p) => $p->where('name_en', 'like', "%{$term}%")

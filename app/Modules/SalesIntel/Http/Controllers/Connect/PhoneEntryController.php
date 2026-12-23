@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\SalesIntel\Http\Controllers\Connect;
 
+use App\Core\Support\PhoneInput;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\ProductUnit;
 use App\Modules\SalesIntel\Models\Distributor;
@@ -77,7 +78,7 @@ final class PhoneEntryController implements HasMiddleware
     public function index(Request $request): JsonResponse
     {
         abort_unless($request->user()?->can('sales_intel.entry.create'), 403);
-        $status = (string) $request->query('status', '');
+        $status = PhoneInput::text($request, 'status', '');
 
         $rows = Entry::query()->where('created_by', $request->user()->id)
             ->when(in_array($status, Entry::STATUSES, true), fn ($q) => $q->where('status', $status))

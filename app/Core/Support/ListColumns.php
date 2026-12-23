@@ -37,7 +37,7 @@ final class ListColumns
     public static function hidden(?string $screen = null): array
     {
         if (request()->has('hide')) {
-            return self::parse((string) request('hide'));
+            return self::parse(PhoneInput::posted(request(), 'hide'));
         }
 
         $screen ??= self::screen();

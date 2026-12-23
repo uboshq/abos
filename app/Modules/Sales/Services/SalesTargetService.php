@@ -124,7 +124,8 @@ final class SalesTargetService
         $first = Carbon::parse(SalesTarget::monthOf($month));
         $last = $first->copy()->endOfMonth();
 
-        $targets = SalesTarget::query()->forMonth($first)->get()->keyBy('user_id');
+        // ⓘ টার্গেট কোম্পানি-মানুষ-মাসে একটাই — জনের সারিটা কোন শাখায় বসানো তা দেখার কথা নয়; সারির তালিকা ঠিক করে sellers()
+        $targets = SalesTarget::acrossBranches()->forMonth($first)->get()->keyBy('user_id');
         $achieved = $this->achievedByUser($first, $last);
 
         $rows = [];

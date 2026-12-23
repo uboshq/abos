@@ -43,5 +43,6 @@ return [
     'wip_received' => 'Goods received',
     'wip_balance' => 'Still in WIP',
     'work_center_log' => 'Work-centre time log',
+    'filter_work_center' => 'Work centre',
     'logged_on' => 'Day',
 ];

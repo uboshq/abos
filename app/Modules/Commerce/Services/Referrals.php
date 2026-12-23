@@ -6,6 +6,7 @@ namespace App\Modules\Commerce\Services;
 
 use App\Core\Contracts\OnlineGiftCards;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OnlineReturn;
 use App\Modules\Commerce\Models\Referral;
@@ -59,7 +60,7 @@ final class Referrals
     /** ⓘ দোকানের পাতা ?ref=… নিয়ে খুললে সেশনে মনে রাখা — অচেনা কোড চুপচাপ বাদ */
     public function remember(Request $request, Storefront $shop): void
     {
-        $code = Str::upper(trim((string) $request->query('ref', '')));
+        $code = Str::upper(trim(PhoneInput::text($request, 'ref', '')));
 
         if (! (bool) $shop->referral_on || preg_match('/^[A-Z0-9]{8}$/', $code) !== 1 || ! $request->hasSession()) {
             return;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Models\FieldVisit;
 use App\Modules\Service\Models\JobCard;
@@ -42,7 +43,7 @@ class FieldVisitController extends Controller implements HasMiddleware
     {
         $request->validate(['date' => ['nullable', 'date'], 'technician' => ['nullable', 'integer']]);
         $user = $request->user();
-        $day = $request->filled('date') ? Carbon::parse((string) $request->query('date')) : today();
+        $day = $request->filled('date') ? Carbon::parse(PhoneInput::moment($request->query('date')) ?? 'now') : today();
         $mine = Technician::query()->where('user_id', $user->id)->value('id');
         // ⓘ ব্যবস্থাপক সবার তালিকা দেখেন (চাইলে একজনের); টেকনিশিয়ান কেবল নিজেরটা
         $technician = $user->can('service.field.manage') ? ($request->integer('technician') ?: null) : $mine;
@@ -72,7 +73,7 @@ class FieldVisitController extends Controller implements HasMiddleware
         $request->validate(['date' => ['nullable', 'date'], 'view' => ['nullable', 'in:day,week']]);
         $user = $request->user();
         $week = $request->query('view') === 'week';
-        $day = ($request->filled('date') ? Carbon::parse((string) $request->query('date')) : today())->startOfDay();
+        $day = ($request->filled('date') ? Carbon::parse(PhoneInput::moment($request->query('date')) ?? 'now') : today())->startOfDay();
         $from = $week ? $day->copy()->startOfWeek(Carbon::SATURDAY) : $day->copy();
         $to = $week ? $from->copy()->addDays(6)->endOfDay() : $day->copy()->endOfDay();
 

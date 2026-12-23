@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Http\Requests;
 
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -75,7 +76,7 @@ class SalesOrderRequest extends FormRequest
     public function documentData(): array
     {
         // ⭐ লেঅ্যাওয়ে / প্রি-অর্ডার — Retail মেনু থেকে খোলা আদেশ (১৮ ডিসেম্বর ২০২৬); অন্য কোনো মান চলে না
-        $source = in_array($this->input('source'), \App\Modules\Sales\Support\SalesOrderStatus::RETAIL_SOURCES, true) ? ['source' => (string) $this->input('source')] : [];
+        $source = in_array($this->input('source'), \App\Modules\Sales\Support\SalesOrderStatus::RETAIL_SOURCES, true) ? ['source' => PhoneInput::posted($this, 'source')] : [];
 
         return $this->safe()->only([
             'customer_id', 'warehouse_id', 'trx_date', 'deliver_on', 'narration',

@@ -6,6 +6,7 @@ namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Core\Support\CompanyContext;
 use App\Modules\MasterData\Models\Vehicle;
@@ -51,8 +52,8 @@ class DeliveryStageController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $tabs = ['open', ...DeliveryStage::ALL];
-        $tab = in_array($request->query('stage'), $tabs, true) ? (string) $request->query('stage') : 'open';
-        $term = trim((string) $request->query('q'));
+        $tab = in_array($request->query('stage'), $tabs, true) ? PhoneInput::text($request, 'stage') : 'open';
+        $term = trim(PhoneInput::text($request, 'q'));
         $f = $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date']]);
 
         /*

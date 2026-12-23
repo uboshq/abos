@@ -10,6 +10,7 @@ use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Promotion\Models\CustomerTier;
 use App\Modules\Promotion\Models\MemberTier;
@@ -41,7 +42,7 @@ final class MembershipController implements HasMiddleware
     public function index(Request $request): View
     {
         $tiers = $this->tiers->tiers();
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
 
         // ⭐ ২০ ডিসেম্বর ২০২৬ (CO): সদস্যের তালিকা নিয়মের ছাঁচে — স্তর আর উৎসের ছাঁকনি (চাবি `tier` আগের মতোই), খোঁজা, সাজানো, ⋮, সর্বমোট কেনা
         $list = fn () => CustomerTier::query()->with(['tier', 'customer'])
