@@ -59,7 +59,7 @@ final class PlatformViewAsController extends PlatformController
         $user = $request->user();
         $companyId = (int) CompanyContext::id();
 
-        abort_unless($grant->company_id === $companyId && $ownership->isOwnerIn($user, $companyId), 403);
+        abort_unless((int) $grant->company_id === $companyId && $ownership->isOwnerIn($user, $companyId), 403);
         abort_unless(in_array($grant->status, ['asked', 'granted'], true), 409);
 
         $data = $request->validate(['decision' => ['required', 'in:grant,refuse,revoke']]);

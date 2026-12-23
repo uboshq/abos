@@ -60,7 +60,7 @@ final class CompanyIntegrationsController extends Controller
     public function keyRevoke(Request $request, CompanyApiKey $key): RedirectResponse
     {
         $companyId = $this->guard($request);
-        abort_unless($key->company_id === $companyId, 404);
+        abort_unless((int) $key->company_id === $companyId, 404);
 
         $key->forceFill(['revoked_at' => now()])->save();
         PlatformEvent::write($request->user(), $companyId, 'api_key', 'revoke', $key->prefix.'…', null);
@@ -93,7 +93,7 @@ final class CompanyIntegrationsController extends Controller
     public function hookToggle(Request $request, CompanyWebhook $hook): RedirectResponse
     {
         $companyId = $this->guard($request);
-        abort_unless($hook->company_id === $companyId, 404);
+        abort_unless((int) $hook->company_id === $companyId, 404);
 
         $hook->forceFill(['is_active' => ! $hook->is_active, 'fails' => 0])->save();
         PlatformEvent::write($request->user(), $companyId, 'webhook', $hook->is_active ? 'on' : 'off', null, $hook->url);
@@ -104,7 +104,7 @@ final class CompanyIntegrationsController extends Controller
     public function hookDelete(Request $request, CompanyWebhook $hook): RedirectResponse
     {
         $companyId = $this->guard($request);
-        abort_unless($hook->company_id === $companyId, 404);
+        abort_unless((int) $hook->company_id === $companyId, 404);
 
         PlatformEvent::write($request->user(), $companyId, 'webhook', 'remove', $hook->url, null);
         $hook->delete();
@@ -115,7 +115,7 @@ final class CompanyIntegrationsController extends Controller
     public function hookTest(Request $request, CompanyWebhook $hook): RedirectResponse
     {
         $companyId = $this->guard($request);
-        abort_unless($hook->company_id === $companyId, 404);
+        abort_unless((int) $hook->company_id === $companyId, 404);
 
         SendCompanyWebhook::dispatch($hook->id, 'ping', ['message' => 'Managio webhook test']);
 
