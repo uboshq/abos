@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Controllers;
 
+use App\Core\Services\ExportJournal;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\SpreadsheetCell;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Models\PriceItem;
 use App\Modules\Service\Services\PriceImport;
@@ -37,7 +40,7 @@ final class PriceImportController extends Controller implements HasMiddleware
     public function show(Request $request): View
     {
         $held = $request->session()->get(self::SESSION);
-        $rows = is_array($held) && ($held['company'] ?? null) === \App\Core\Support\CompanyContext::id() ? $held['rows'] : [];
+        $rows = is_array($held) && ($held['company'] ?? null) === CompanyContext::id() ? $held['rows'] : [];
 
         return view('service::price.import', ['menu' => $this->menu->forUser($request->user()), 'rows' => $rows]);
     }
@@ -47,7 +50,7 @@ final class PriceImportController extends Controller implements HasMiddleware
         $request->validate(['file' => ['required', 'file', 'max:4096', 'mimes:csv,txt,xlsx']]);
         $file = $request->file('file');
         $rows = $import->read((string) $file->getRealPath(), (string) $file->getClientOriginalExtension());
-        $request->session()->put(self::SESSION, ['company' => \App\Core\Support\CompanyContext::id(), 'rows' => $rows]);
+        $request->session()->put(self::SESSION, ['company' => CompanyContext::id(), 'rows' => $rows]);
 
         return redirect()->route('service.price.import');
     }
@@ -55,7 +58,7 @@ final class PriceImportController extends Controller implements HasMiddleware
     public function run(Request $request, PriceImport $import): RedirectResponse
     {
         $held = $request->session()->get(self::SESSION);
-        $rows = is_array($held) && ($held['company'] ?? null) === \App\Core\Support\CompanyContext::id() ? $held['rows'] : [];
+        $rows = is_array($held) && ($held['company'] ?? null) === CompanyContext::id() ? $held['rows'] : [];
         $done = $import->apply($rows);
         $request->session()->forget(self::SESSION);
 
@@ -65,13 +68,13 @@ final class PriceImportController extends Controller implements HasMiddleware
     public function export(): StreamedResponse
     {
         $items = PriceItem::query()->with('part')->orderBy('brand')->orderBy('model')->orderBy('name')->limit(PriceImport::MAX_ROWS)->get();
-        app(\App\Core\Services\ExportJournal::class)->wrote($items->count());
+        app(ExportJournal::class)->wrote($items->count());
 
         return response()->streamDownload(function () use ($items): void {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, PriceImport::COLUMNS);
-            $safe = fn (?string $v): string => $v !== null && preg_match('/^[=+\-@\t\r]/', ltrim($v, ' ')) === 1 ? "'".$v : (string) $v;
+            $safe = fn (?string $v): string => SpreadsheetCell::text($v);
             foreach ($items as $i) {
                 fputcsv($out, [$i->device_type, $safe($i->brand), $safe($i->model), $safe($i->name), $safe($i->fault), bcadd((string) $i->labour_price, '0', 2),
                     $safe($i->part?->code), $i->minutes, $i->warranty_days, $i->commission === null ? '' : bcadd((string) $i->commission, '0', 2)]);

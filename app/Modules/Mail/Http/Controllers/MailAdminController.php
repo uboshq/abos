@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Mail\Http\Controllers;
 
+use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
-use App\Core\Services\MenuBuilder;
+use App\Core\Support\SpreadsheetCell;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Mail\Models\MailAddress;
@@ -278,7 +279,7 @@ final class MailAdminController extends Controller implements HasMiddleware
             fputcsv($out, [__('mail::field.admin.col_address'), __('mail::field.admin.col_owner'), __('mail::field.admin.col_kind'), __('mail::field.admin.col_quota'), __('mail::field.admin.col_status')]);
 
             foreach ($rows as $r) {
-                fputcsv($out, [$r->email, (string) ($r->user?->name ?? $r->display_name ?? ''), __('mail::field.admin.kind_'.$r->kind), $r->quota_mb.' MB', __('mail::field.admin.status_'.$r->status)]);
+                fputcsv($out, SpreadsheetCell::row([$r->email, (string) ($r->user?->name ?? $r->display_name ?? ''), __('mail::field.admin.kind_'.$r->kind), $r->quota_mb.' MB', __('mail::field.admin.status_'.$r->status)]));
             }
 
             fclose($out);

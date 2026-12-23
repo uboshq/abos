@@ -4,9 +4,16 @@ declare(strict_types=1);
 
 namespace App\Core\Services;
 
+use App\Core\Contracts\GathersItsRows;
 use App\Core\Contracts\Importer;
+use App\Core\Contracts\ImportNeedsKeys;
+use App\Core\Contracts\PrefillsItsTemplate;
+use App\Core\Contracts\PreviewsARow;
 use App\Core\Contracts\RefusesAPartialImport;
+use App\Core\Contracts\SetsItsOwnRowLimit;
 use App\Core\Module\ModuleRegistry;
+use App\Core\Support\SpreadsheetCell;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -51,7 +58,7 @@ final class ImportRunner
      */
     public static function maxRowsFor(string $class): int
     {
-        return is_subclass_of($class, \App\Core\Contracts\SetsItsOwnRowLimit::class) ? $class::maxRows() : self::MAX_ROWS;
+        return is_subclass_of($class, SetsItsOwnRowLimit::class) ? $class::maxRows() : self::MAX_ROWS;
     }
 
     public function __construct(private readonly ModuleRegistry $registry) {}
@@ -71,7 +78,7 @@ final class ImportRunner
          * ইমপোর্টার আসেই না। ⓘ কনসোলে মানুষ নেই — সেখানে আগের মতো সব।
          */
         $user = auth()->user();
-        $settings = app(\App\Core\Services\SettingsService::class);
+        $settings = app(SettingsService::class);
 
         foreach ($this->registry->all() as $module) {
             if ($user !== null && ! (bool) $settings->get($module->code.'.enabled', true)) {
@@ -91,9 +98,9 @@ final class ImportRunner
     }
 
     /** @param  class-string  $class */
-    private static function mayRun(string $class, \Illuminate\Contracts\Auth\Authenticatable $user): bool
+    private static function mayRun(string $class, Authenticatable $user): bool
     {
-        if (! is_subclass_of($class, \App\Core\Contracts\ImportNeedsKeys::class)) {
+        if (! is_subclass_of($class, ImportNeedsKeys::class)) {
             return false;
         }
 
@@ -130,7 +137,7 @@ final class ImportRunner
         $class = $this->importerFor($key);
         $importer = app($class);
         $max = self::maxRowsFor($class);
-        $previews = $importer instanceof \App\Core\Contracts\PreviewsARow;
+        $previews = $importer instanceof PreviewsARow;
 
         $rows = [];
         $ok = 0;
@@ -157,7 +164,7 @@ final class ImportRunner
 
             if ($previews) {
                 // ⭐ "আগে → পরে" — কেবল ভুলহীন সারিতে; ফাঁকা মানে বদল নেই, তাই পাতায় নয়
-                if ($errors === [] && $importer instanceof \App\Core\Contracts\PreviewsARow) {
+                if ($errors === [] && $importer instanceof PreviewsARow) {
                     $row['preview'] = $importer->preview($data);
                     if ($row['preview'] === '') {
                         $unchanged++;
@@ -215,7 +222,7 @@ final class ImportRunner
         $count = 0;
         foreach ($this->rows($file, $columns) as $ignored) {
             if (++$count > $max) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
+                throw ValidationException::withMessages([
                     'file' => __('core.import.too_many_rows', ['max' => number_format($max)]),
                 ]);
             }
@@ -250,7 +257,7 @@ final class ImportRunner
         }
 
         // ⭐ জমানো সারি শেষে ([[GathersItsRows]]) — সারি-ধরা পথেও
-        if ($importer instanceof \App\Core\Contracts\GathersItsRows) {
+        if ($importer instanceof GathersItsRows) {
             try {
                 DB::transaction(fn () => $importer->finish());
             } catch (\Throwable $e) {
@@ -318,7 +325,7 @@ final class ImportRunner
                 }
 
                 // ⭐ জমানো সারি একবারে — একই লেনদেনে ([[GathersItsRows]])
-                if ($importer instanceof \App\Core\Contracts\GathersItsRows) {
+                if ($importer instanceof GathersItsRows) {
                     $importer->finish();
                 }
 
@@ -370,7 +377,7 @@ final class ImportRunner
     /** ⛔ ফাইলটা Excel-এ খোলে — = + - @ দিয়ে শুরু ঘর সূত্র হয়ে চলত (CSV injection); সামনে ' বসে */
     private static function safeCell(string $value): string
     {
-        return $value !== '' && str_contains('=+-@', $value[0]) ? "'".$value : $value;
+        return SpreadsheetCell::text($value);
     }
 
     /**
@@ -424,10 +431,11 @@ final class ImportRunner
 
         // ⭐ এখনকার সারি আগে থেকেই ভরা — কেবল ইমপোর্টারের নিজের ছাঁকনিগুলো যায় ([[PrefillsItsTemplate]])
         $importer = app($class);
-        if ($importer instanceof \App\Core\Contracts\PrefillsItsTemplate) {
+        if ($importer instanceof PrefillsItsTemplate) {
             $allowed = array_intersect_key(array_map(fn ($v): string => is_scalar($v) ? trim((string) $v) : '', $filters), $importer->templateFilters());
             foreach ($importer->templateRows(array_filter($allowed, fn (string $v): bool => $v !== '')) as $row) {
-                fputcsv($out, array_map(fn (string $k): string => (string) ($row[$k] ?? ''), array_keys($columns)), ',', '"', '');
+                // ⛔ আগে-ভরা সারিতে দোকানের নিজের লেখা (পণ্যের নাম, নোট) — সূত্র হয়ে চলে না; ফেরত এলে ' ওঠে ([[rows()]])
+                fputcsv($out, array_map(fn (string $k): string => SpreadsheetCell::text((string) ($row[$k] ?? '')), array_keys($columns)), ',', '"', '');
             }
         }
     }
@@ -531,7 +539,8 @@ final class ImportRunner
             $data = [];
 
             foreach ($map as $name => $index) {
-                $data[$name] = $index === false ? '' : trim((string) ($values[$index] ?? ''));
+                // ⓘ আমাদের নমুনায় বসানো ' ([[SpreadsheetCell::text()]]) ফেরার পথে উঠে যায়
+                $data[$name] = $index === false ? '' : SpreadsheetCell::unguard(trim((string) ($values[$index] ?? '')));
             }
 
             yield $line => $data;
@@ -606,7 +615,7 @@ final class ImportRunner
      */
     private function xlsxLines(string $path): \Generator
     {
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         if ($zip->open($path, ZipArchive::RDONLY) !== true) {
             throw $this->fileRefused('xlsx_unreadable');
         }
@@ -616,7 +625,7 @@ final class ImportRunner
             throw $this->fileRefused('xlsx_macro');
         }
 
-        $options = new Options();
+        $options = new Options;
         // ⓘ খালি সারিও গোনা — নইলে ভুলের "সারি" নম্বর Excel-এর সারির সঙ্গে মিলত না
         $options->SHOULD_PRESERVE_EMPTY_ROWS = true;
         $reader = new Reader($options);

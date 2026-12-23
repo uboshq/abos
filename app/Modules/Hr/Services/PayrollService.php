@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Hr\Services;
 
 use App\Core\Concerns\ReadsTheRowUnderLock;
+use App\Core\Contracts\PayrollExtras;
 use App\Core\Engines\Approval\DocumentApproval;
 use App\Core\Engines\Approval\PaperChangedWhileChecking;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
@@ -13,14 +14,15 @@ use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
+use App\Core\Support\SpreadsheetCell;
 use App\Models\Company;
 use App\Models\FinancialYear;
 use App\Models\User;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Hr\Models\Employee;
-use App\Modules\Hr\Models\MaternityDelivery;
 use App\Modules\Hr\Models\HeldWagePayment;
+use App\Modules\Hr\Models\MaternityDelivery;
 use App\Modules\Hr\Models\PayrollRun;
 use App\Modules\Hr\Models\Payslip;
 use App\Modules\Hr\Models\PayslipLine;
@@ -31,6 +33,7 @@ use App\Modules\Hr\Support\WorkCalendar;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -69,7 +72,7 @@ final class PayrollService
         private readonly OvertimeService $overtime,
         private readonly SalaryTax $tax,
         private readonly Gratuity $gratuity,
-        private readonly \App\Core\Contracts\PayrollExtras $extras,
+        private readonly PayrollExtras $extras,
     ) {}
 
     /**
@@ -623,7 +626,7 @@ final class PayrollService
             }
 
             HeldWagePayment::query()->insertOrIgnore([[
-                'public_id' => (string) \Illuminate\Support\Str::uuid7(),
+                'public_id' => (string) Str::uuid7(),
                 'company_id' => (int) $slip->company_id,
                 'payslip_id' => (int) $slip->id,
                 'payroll_run_id' => (int) $slip->payroll_run_id,
@@ -1407,9 +1410,9 @@ final class PayrollService
     /**
      * উৎসব ভাতা কারা পান — রানের দিনে অন্তত এক বছরের চাকরি, আর সেদিন চাকরিতে।
      *
-     * @return \Illuminate\Support\Collection<int, Employee>
+     * @return Collection<int, Employee>
      */
-    private function bonusEligible(Carbon $on): \Illuminate\Support\Collection
+    private function bonusEligible(Carbon $on): Collection
     {
         return Employee::query()
             ->where('company_id', CompanyContext::id())
@@ -1576,9 +1579,7 @@ final class PayrollService
          * ⓘ হিসাবের নাম "=HYPERLINK(...)" লেখা থাকলে ফাইলটা এক্সেলে খোলামাত্র সূত্র চলত। = + - @ আর ট্যাব/CR দিয়ে শুরু হওয়া ঘর
          * এখন লেখা হিসেবেই পড়ে। অঙ্কের ঘর এতে পড়ে না — নিট শূন্যের বেশি না হলে সারিটাই বাদ।
          */
-        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
-            $value = "'".$value;
-        }
+        $value = SpreadsheetCell::text($value);
 
         if (str_contains($value, ',') || str_contains($value, '"') || str_contains($value, "\n")) {
             return '"'.str_replace('"', '""', $value).'"';
