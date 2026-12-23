@@ -67,7 +67,7 @@ final class InterestAccrualService
          * ⛔ নাগালের শাখা, হেডারের নয় — পুরো-ERP পুনঃঅডিট, ৯ অক্টোবর ২০২৬ ([[ActingBranches]])। ⓘ আগে এক শাখা বাছা থাকলে নতুন
          * জমা বসত কেবল সেই শাখায়, অথচ [[reverseBefore()]] সব শাখার আগের জমা উল্টাত — বাকি শাখার সুদ সে মাসে খরচ থেকে উধাও।
          */
-        $facilities = ActingBranches::narrow(BankFacility::query()->live(), 'fin_bank_facilities.branch_id')
+        $facilities = ActingBranches::narrow(BankFacility::acrossBranches()->live(), 'fin_bank_facilities.branch_id')
             ->where('kind', '!=', BankFacility::GUARANTEE)
             ->where('interest_rate', '>', 0)
             ->where(fn ($q) => $q->whereNull('sanctioned_on')->orWhere('sanctioned_on', '<=', $end->toDateString()))

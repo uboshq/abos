@@ -76,7 +76,7 @@ final class InsurancePrepaymentService
             ->whereIn('policy_id', ActingBranches::narrow(InsurancePolicy::acrossBranches(), 'fin_insurance_policies.branch_id')->select('id'))
             // ⓘ ভাউচারের শাখার দেয়াল ছাড়া — নইলে হেডারের শাখাই আবার ফিরে আসত, অন্য শাখার কিস্তি বাদ পড়ত
             ->whereHas('voucher', fn ($q) => $q->withoutGlobalScope('user-branch')->whereIn('status', DocumentStatus::POSTED)->where('trx_date', '<=', $end->toDateString()))
-            ->with(['policy', 'voucher' => fn ($q) => $q->withoutGlobalScope('user-branch'), 'voucher.lines.account'])
+            ->with(['policy' => fn ($q) => $q->withoutGlobalScope('user-branch'), 'voucher' => fn ($q) => $q->withoutGlobalScope('user-branch'), 'voucher.lines.account'])
             ->orderBy('period_from')->orderBy('id')->get();
 
         foreach ($premiums as $premium) {

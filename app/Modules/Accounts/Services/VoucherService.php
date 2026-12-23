@@ -578,7 +578,9 @@ final class VoucherService
 
         $class = app(DrillResolver::class)->map()[$type] ?? null;
         $model = $class === null ? null : new $class;
-        $document = $model instanceof Model && $id > 0 ? $model->newQuery()->lockForUpdate()->find($id) : null;
+        // ⓘ কাগজ কোম্পানির দেয়ালে, শাখার দেয়ালে নয় — শর্ত কাগজ নিজেই বলে; হেডারে অন্য শাখা থাকলে মাথার শাখার মুনাফা-ঘোষণা,
+        //   পলিসির শাখার দাবি, চুক্তির নিজের ভাউচার "পাওয়া যায়নি" হত (২২ ডিসেম্বরের দেয়ালের পরে, i24A)
+        $document = $model instanceof Model && $id > 0 ? $model->newQuery()->withoutGlobalScope('user-branch')->lockForUpdate()->find($id) : null;
 
         if ($document === null) {
             throw ValidationException::withMessages(['against_id' => __('accounts::validation.against_unknown')]);

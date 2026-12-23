@@ -340,7 +340,8 @@ final class FinancePapersPostInTheirOwnBranchTest extends TestCase
         $this->assertNotEmpty($shares, 'দৃশ্যটাই বানানো যায়নি — কোনো ভাগ বসেনি');
         $this->assertSame([$head], LedgerEntry::query()->whereIn('source_type', array_values(Voucher::SOURCE_TYPES))->where('source_id', $shares[0]->voucher_id)
             ->distinct()->pluck('branch_id')->map(fn ($b) => (int) $b)->all(), '⛔ লাভ ঘোষণার খাতার সারি হেডারের শাখায় বসল');
-        $this->assertSame([$head], ProfitShare::query()->where('voucher_id', $shares[0]->voucher_id)->distinct()->pluck('branch_id')
+        // ⓘ সব শাখা জুড়ে পড়া — হেডারে অন্য শাখা, আর ভাগের সারিতে এখন শাখার দেয়াল (২২ ডিসেম্বর ২০২৬); দাবি একই: সারি মাথার শাখায়
+        $this->assertSame([$head], ProfitShare::acrossBranches()->where('voucher_id', $shares[0]->voucher_id)->distinct()->pluck('branch_id')
             ->map(fn ($b) => (int) $b)->all(), '⛔ ভাগের সারি আর খাতা আলাদা শাখায়');
     }
 
