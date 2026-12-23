@@ -766,7 +766,8 @@ final class DepositService
                 return;
             }
 
-            $deposit = $movement->deposit;
+            // ⓘ চলাচলের নিজের জমা — শেষ সই যে শাখা থেকেই পড়ুক (জমার শাখার দেয়াল ছাড়া)
+            $deposit = $movement->deposit()->withoutGlobalScope('user-branch')->firstOrFail();
             $this->lockFresh($deposit);
             $this->lockFresh($voucher);
 
@@ -816,7 +817,8 @@ final class DepositService
 
             $this->vouchers->cancel($voucher, $reason);
 
-            $deposit = $movement?->deposit;
+            // ⓘ চলাচলের নিজের জমা — "না" যে শাখা থেকেই আসুক
+            $deposit = $movement?->deposit()->withoutGlobalScope('user-branch')->first();
 
             if ($deposit !== null && $movement->kind === DepositMovement::OPENED && $deposit->status === Deposit::AWAITING) {
                 $deposit->forceFill([

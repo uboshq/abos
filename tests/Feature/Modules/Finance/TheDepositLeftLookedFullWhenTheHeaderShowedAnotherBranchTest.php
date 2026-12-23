@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Finance;
 
+use App\Core\Services\DataScope;
 use App\Core\Support\CompanyContext;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\LedgerEntry;
 use App\Models\User;
+use App\Models\UserDataScope;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Accounts\Services\CashTillService;
 use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Finance\Models\RentalAccrual;
 use App\Modules\Finance\Models\RentalContract;
 use App\Modules\Finance\Services\RentalAccrualService;
@@ -20,6 +23,7 @@ use App\Modules\Finance\Services\RentalContractService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Tests\Concerns\PutsMoneyInTheTill;
 use Tests\TestCase;
 
@@ -115,6 +119,50 @@ final class TheDepositLeftLookedFullWhenTheHeaderShowedAnotherBranchTest extends
     }
 
     /** ⓘ মালিক "সব শাখা" নয়, হেডারে অন্য একটা শাখা বেছেছেন */
+    /**
+     * ⛔ কোম্পানিতে খোঁজা, বিচার নাগালে (CO, ২৪ ডিসেম্বর ২০২৬) — এক শাখায় আটকানো কর্মী অন্য শাখার চুক্তির আইডি হাতে বসিয়ে তার বিপরীতে
+     *   ভাউচার পাকা করতে পারেন না; উত্তর "কাগজ পাওয়া যায়নি"। ⭐ মালিক হেডারে সেই একই অন্য শাখা রেখে একই ভাউচার পাকা করেন — নাগাল সব শাখা।
+     */
+    public function test_a_clerk_kept_to_one_branch_cannot_write_a_voucher_against_another_branchs_contract(): void
+    {
+        $contract = $this->open('Walled Landlord', $this->month(-1));
+        $owner = auth()->user();
+        $lines = [
+            ['account_id' => StandardChart::find(StandardChart::PREPAID_RENT)->id, 'debit' => '500', 'credit' => '0'],
+            ['account_id' => StandardChart::find(StandardChart::OWNER_CAPITAL)->id, 'debit' => '0', 'credit' => '500'],
+        ];
+        $paper = fn (): array => ['type' => Voucher::JOURNAL, 'trx_date' => now()->toDateString(), 'narration' => 'against another branch',
+            'against_type' => RentalContract::drillSourceType(), 'against_id' => $contract->id];
+
+        $clerk = User::factory()->create(['current_company_id' => $this->company->id, 'current_branch_id' => $this->elsewhere->id,
+            'is_active' => true, 'view_all_branches' => false]);
+        $clerk->companies()->attach($this->company->id, ['is_active' => true]);
+        UserDataScope::query()->create(['company_id' => $this->company->id, 'user_id' => $clerk->id,
+            'scope_type' => UserDataScope::BRANCH, 'scope_id' => $this->elsewhere->id]);
+        app(DataScope::class)->forget();
+        CompanyContext::set($this->company->id, $this->elsewhere->id);
+        $this->actingAs($clerk);
+        $this->assertFalse(app(DataScope::class)->allows($clerk, UserDataScope::BRANCH, (int) $contract->branch_id),
+            'দৃশ্যটাই বানানো যায়নি — চুক্তির শাখা কর্মীর নাগালে');
+
+        $vouchers = app(VoucherService::class);
+        $draft = $vouchers->create($paper(), $lines);
+        try {
+            $vouchers->post($draft);
+            $this->fail('⛔ নাগালের বাইরের চুক্তির বিপরীতে ভাউচার পাকা হলো');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('against_id', $e->errors(), '⛔ অন্য কারণে থামল, নাগালের কারণে নয়');
+        }
+        $this->assertFalse(Voucher::acrossBranches()->whereKey($draft->id)->firstOrFail()->isPosted(), '⛔ ভাউচার পাকা হয়ে গেল');
+
+        // ⭐ মালিক, হেডারে একই অন্য শাখা — খোলে
+        $this->actingAs($owner);
+        $this->lookAtTheOtherBranch();
+        app(DataScope::class)->forget();
+        $posted = $vouchers->post($vouchers->create($paper(), $lines));
+        $this->assertTrue($posted->fresh()->isPosted(), '⛔ মালিকের ভাউচারও আটকাল — নাগাল সব শাখা হওয়ার কথা');
+    }
+
     private function lookAtTheOtherBranch(): void
     {
         auth()->user()->forceFill(['view_all_branches' => false, 'current_branch_id' => $this->elsewhere->id])->save();

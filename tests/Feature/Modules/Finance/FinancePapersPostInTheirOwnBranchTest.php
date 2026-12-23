@@ -317,7 +317,8 @@ final class FinancePapersPostInTheirOwnBranchTest extends TestCase
         ]);
         $vouchers->post($receipt);
 
-        $row = CapitalEntry::query()->where('voucher_id', $receipt->id)->first();
+        // ⓘ সব শাখা জুড়ে পড়া — হেডারে NTK, সারি MMS-এ (মূলধনে এখন শাখার দেয়াল); দাবি একই: সারি রসিদের শাখায়
+        $row = CapitalEntry::acrossBranches()->where('voucher_id', $receipt->id)->first();
         $this->assertNotNull($row, 'দৃশ্যটাই বানানো যায়নি — রসিদ থেকে মূলধনের সারি বসেনি');
         $this->assertSame($this->branch('MMS')->id, (int) $row->branch_id, '⛔ রসিদের মূলধনের সারি হেডারের শাখায় বসল');
     }
@@ -340,7 +341,8 @@ final class FinancePapersPostInTheirOwnBranchTest extends TestCase
         $this->assertNotEmpty($shares, 'দৃশ্যটাই বানানো যায়নি — কোনো ভাগ বসেনি');
         $this->assertSame([$head], LedgerEntry::query()->whereIn('source_type', array_values(Voucher::SOURCE_TYPES))->where('source_id', $shares[0]->voucher_id)
             ->distinct()->pluck('branch_id')->map(fn ($b) => (int) $b)->all(), '⛔ লাভ ঘোষণার খাতার সারি হেডারের শাখায় বসল');
-        $this->assertSame([$head], ProfitShare::query()->where('voucher_id', $shares[0]->voucher_id)->distinct()->pluck('branch_id')
+        // ⓘ সব শাখা জুড়ে পড়া — হেডারে অন্য শাখা, আর ভাগের সারিতে এখন শাখার দেয়াল (২২ ডিসেম্বর ২০২৬); দাবি একই: সারি মাথার শাখায়
+        $this->assertSame([$head], ProfitShare::acrossBranches()->where('voucher_id', $shares[0]->voucher_id)->distinct()->pluck('branch_id')
             ->map(fn ($b) => (int) $b)->all(), '⛔ ভাগের সারি আর খাতা আলাদা শাখায়');
     }
 

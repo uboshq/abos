@@ -74,7 +74,7 @@ final class RentalAccrualService
         $failed = [];
 
         // ⛔ মানুষটার নাগালের শাখা ([[ActingBranches]]; সুদ জমার নিয়ম) — এক শাখায় সীমিত মানুষ অন্য শাখার মাস বসাতেন (১৩ অক্টোবর ২০২৬); কনসোলে গোটা কোম্পানি
-        $contracts = ActingBranches::narrow(RentalContract::query()->active(), 'fin_rental_contracts.branch_id')
+        $contracts = ActingBranches::narrow(RentalContract::acrossBranches()->active(), 'fin_rental_contracts.branch_id')
             ->whereDate('starts_on', '<=', $end->toDateString())
             ->whereDate('ends_on', '>=', $start->toDateString())
             ->orderBy('id')->get();

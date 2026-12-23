@@ -23,7 +23,12 @@ trait OpensOnlyInReach
 {
     public function resolveRouteBinding($value, $field = null): ?Model
     {
-        $row = parent::resolveRouteBinding($value, $field);
+        /*
+         * ⛔ ২২ ডিসেম্বর ২০২৬ থেকে অর্থের কাগজে শাখার গ্লোবাল দেয়ালও আছে (`user-branch`, 221980003) — সেটা হেডারে বাছা শাখা ধরে, তাই
+         *   parent::resolveRouteBinding() মালিককেও হেডারের শাখায় আটকাত (দাবির পাতা ৪০৪; i24A)। ⭐ খোঁজা দেয়াল ছাড়া, বিচার নাগালে — কোরের
+         *   [[\App\Core\Concerns\OpensInReach]]-এর একই নিয়ম; এক শাখায় আটকানো কর্মীর জন্য আগের মতোই ৪০৪।
+         */
+        $row = $this->resolveRouteBindingQuery($this->newQuery()->withoutGlobalScope('user-branch'), $value, $field)->first();
 
         return $row !== null && ActingBranches::allows($row->getAttribute('branch_id')) ? $row : null;
     }
