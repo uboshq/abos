@@ -15,8 +15,8 @@
 {{-- ⓘ নামটা ভাঙে না — কারণটা [[index.blade.php]]-এর `name` কলামে লেখা --}}
 {{-- ⓘ মালিকের তালিকায় নিজের অন্য কোম্পানির মানুষও থাকেন; ভূমিকা কোম্পানি ধরে, তাই সম্পাদনা সেই কোম্পানিতে — এখানে লিংক নয়
      (ডেমো হাঁটা, ২৩ ডিসেম্বর ২০২৬: লিংক চাপলে ৪০৪ পেত) --}}
-@if (($user->companies->contains('id', \App\Core\Support\CompanyContext::id())))
+@if (\App\Modules\SystemAdmin\Support\UserRowAccess::canChange($user))
 <a href="{{ route('system_admin.user.edit', $user) }}" class="whitespace-nowrap text-(--color-link) underline-offset-2 hover:underline">{{ $user->name }}</a>
 @else
-<span class="whitespace-nowrap" data-user-elsewhere title="{{ __('system_admin::field.user_edit_in', ['company' => $user->companies->map(fn ($c) => $c->code)->implode(', ')]) }}">{{ $user->name }}</span>
+<span class="whitespace-nowrap" data-user-elsewhere title="{{ $user->companies->contains('id', \App\Core\Support\CompanyContext::id()) ? __('system_admin::field.user_edit_owner_only') : __('system_admin::field.user_edit_in', ['company' => $user->companies->map(fn ($c) => $c->code)->implode(', ')]) }}">{{ $user->name }}</span>
 @endif

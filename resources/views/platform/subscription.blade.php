@@ -76,6 +76,10 @@
         @if ($asked)
             <p class="text-sm text-(--color-ink-muted)">{{ __('platform.raise_waiting', ['when' => $asked->created_at?->diffForHumans()]) }}</p>
             <p class="mt-1 text-sm">{{ $asked->note }}</p>
+        {{-- ⓘ অনুরোধ কেবল ব্যবসার সুপার অ্যাডমিনের ([[PlatformSubscriptionController::raise()]]) — অ্যাডমিন দেখেন কাকে বলতে হবে, বোতাম নয়
+             (ডেমোর ফর্ম-হাঁটা, ২৩ ডিসেম্বর ২০২৬: অ্যাডমিন চাপলে ৪০৩) --}}
+        @elseif (! auth()->user()?->hasRole(\App\Core\Services\PermissionSyncer::SUPER_ADMIN_ROLE))
+            <p class="text-sm text-(--color-ink-muted)" data-raise-owner-only>{{ __('platform.raise_owner_only') }}</p>
         @else
             <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.subscription_note') }}</p>
             <form method="POST" action="{{ route('platform.subscription.raise.store') }}" class="space-y-2">

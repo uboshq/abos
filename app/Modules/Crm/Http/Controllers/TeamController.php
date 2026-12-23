@@ -41,7 +41,9 @@ class TeamController extends Controller implements HasMiddleware
             'access' => ['required', Rule::in(TeamMember::ACCESS)],
         ]);
         $deal = $data['type'] === 'opportunity' ? Opportunity::query()->visibleTo($request->user())->findOrFail((int) $data['id']) : null;
-        $customer = $data['type'] === 'customer' ? Customer::query()->inViewedBranch()->findOrFail((int) $data['id']) : null;
+        // ⓘ গ্রাহকের পাতা যে নিয়মে খোলে সেটাই ([[Customer::openInReach()]] — নাগাল, হেডারের শাখা নয়); আগে হেডারের শাখা ধরত, তাই খোলা
+        //   পাতা থেকে দল যোগ করলে ৪০৪ (ডেমোর ফর্ম-হাঁটা, ২৩ ডিসেম্বর ২০২৬)
+        $customer = $data['type'] === 'customer' ? Customer::openInReach((int) $data['id'], $request->user()) : null;
 
         try {
             $this->teams->add($request->user(), $deal, $customer, (int) $data['user_id'], $data['role'], $data['access']);

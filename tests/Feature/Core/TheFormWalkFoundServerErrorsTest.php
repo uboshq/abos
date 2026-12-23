@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Core;
 
+use App\Core\Services\PermissionSyncer;
 use App\Core\Support\CompanyContext;
 use App\Models\Approval;
 use App\Models\Branch;
@@ -15,6 +16,8 @@ use App\Modules\Hr\Models\PayrollRun;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Symfony\Component\Finder\Finder;
 use Tests\TestCase;
 
@@ -59,8 +62,9 @@ final class TheFormWalkFoundServerErrorsTest extends TestCase
             ->assertRedirect($inbox)->assertSessionHasErrors(['approval' => __('approval::message.already_decided')]);
         $this->from($inbox)->post(route('approval.inbox.approve', $done->id))
             ->assertRedirect($inbox)->assertSessionHasErrors('approval');
+        // ⓘ ফেরতের দরজা নিজেই আগে বলে "এটা ফেরত পাঠানো যায় না" — কথাটা যেকোনো, ৫০০ নয়
         $this->from($inbox)->post(route('approval.inbox.send_back', $done->id), ['remarks' => 'Fix it'])
-            ->assertRedirect($inbox)->assertSessionHasErrors('approval');
+            ->assertRedirect($inbox)->assertSessionHasErrors();
 
         $this->assertSame(Approval::APPROVED, $done->fresh()->status, '⛔ সই হওয়া কাগজের অবস্থা বদলে গেল।');
     }
@@ -69,6 +73,7 @@ final class TheFormWalkFoundServerErrorsTest extends TestCase
     public function test_a_journal_line_with_words_for_money_is_a_rule_error(): void
     {
         $this->post(route('accounts.voucher.store', Voucher::JOURNAL), [
+            'type' => Voucher::JOURNAL,
             'trx_date' => now()->toDateString(),
             'narration' => 'Form walk',
             'lines' => [
@@ -116,5 +121,33 @@ final class TheFormWalkFoundServerErrorsTest extends TestCase
         }
 
         $this->assertSame([], $missing, "⛔ যাচাইয়ের নিয়ম এমন টেবিল খোঁজে যা নেই — মান এলেই ৫০০:\n".implode("\n", $missing));
+    }
+
+    /**
+     * ৫ · মালিক নন এমন অ্যাডমিনের পর্দায় এমন বোতাম নেই যা চাপলে ৪০৩/৪০৪ — মালিকের সারির সম্পাদনা/দুই ধাপ, আর কোম্পানির চালু/বন্ধ
+     *   (সেটা কেবল গোটা ব্যবস্থার মালিকের)। মালিক নিজে সবই পান।
+     */
+    public function test_an_admin_who_is_not_the_owner_sees_no_button_that_would_refuse_them(): void
+    {
+        $admin = User::factory()->create(['name' => 'Walk Admin', 'is_active' => true]);
+        $admin->companies()->attach($this->company->id, ['is_active' => true]);
+        CompanyContext::forCompany($this->company->id, fn () => $admin->assignRole(Role::findOrCreate(PermissionSyncer::ADMIN_ROLE, 'web')));
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $ownerEdit = 'href="'.route('system_admin.user.edit', $this->owner).'"';
+        $ownerTwoStep = 'action="'.route('system_admin.user.two_step.set', $this->owner).'"';
+
+        $this->actingAs($admin->fresh());
+        $list = $this->get(route('system_admin.user.index'))->assertOk();
+        $list->assertDontSee($ownerEdit, false)->assertDontSee($ownerTwoStep, false)->assertSee(__('system_admin::field.user_edit_owner_only'), false);
+
+        $companies = $this->get(route('system_admin.company.index'));
+        if ($companies->getStatusCode() === 200) {
+            $companies->assertDontSee('action="'.route('system_admin.company.toggle', $this->company->id).'"', false);
+        }
+
+        // ⓘ মালিক নিজে — নিজের সারির সম্পাদনা আছে
+        $this->actingAs($this->owner->fresh());
+        $this->get(route('system_admin.user.index'))->assertOk()->assertSee($ownerEdit, false);
     }
 }
