@@ -93,6 +93,8 @@ final class ADrawnFilterBoxThatChangesNothingTest extends TestCase
         'si_distributor_id' => ['si_distributor_id' => 987637],
         'si_sr_id' => ['si_sr_id' => 987636],
         'si_geo_id' => ['si_geo_id' => 987635],
+        // ⓘ উৎপাদনের কাজের জায়গার সময়ের খাতা (২৩ ডিসেম্বর ২০২৬) — একটা কাজের জায়গা বাছা
+        'work_center_id' => ['work_center_id' => 987634],
 
         /*
          * ⭐ নোটিফিকেশন রিপোর্টের ছাঁকনি — ১২ অক্টোবর ২০২৬। ⓘ মডিউল, গুরুত্ব, মাধ্যম আর অবস্থার আইডি একটা স্থির তালিকার ক্রম (১ থেকে,

@@ -172,12 +172,27 @@ class EveryModuleIsOnTheRailOrBehindMoreTest extends TestCase
          * ⭐ শব্দের শুরুতে মিল আগে, মাঝখানের মিল পরে (fe, ২৫ অক্টোবর ২০২৬): "স্থায়ী" লিখলে প্রথম ফল শব্দের শুরুতে মেলা ("স্থায়ী সম্পদ")
          * — "অস্থায়ী"-ওয়ালা পাতা (বাকি নিয়ন্ত্রণ · অস্থায়ী সীমা) তার পরে। ⓘ খোঁজার শব্দ স্থায়ী সম্পদ মডিউলের নামের প্রথম শব্দ, পরীক্ষার ভাষা যা-ই হোক।
          */
-        $assetsName = (string) app(\App\Core\Module\ModuleRegistry::class)->get('fixed_assets')?->label();
-        $word = mb_strtolower((string) preg_split('/\s+/u', trim($assetsName))[0]);
-        $midWord = collect($menu)->flatMap(fn (array $m) => collect($m['groups'] ?? [])->flatten(1))
+        /*
+         * ⓘ ২৪ ডিসেম্বর ২০২৬: মালিকের মেনু-ছাঁটাই (বাকি নিয়ন্ত্রণ, 5dceca918) "অস্থায়ী সীমা"-কে রিপোর্ট কেন্দ্রে পাঠাল — মেনুতে আর
+         *   "স্থায়ী"-র মাঝখানের মিল নেই। ⭐ তাই শব্দটা আগে স্থায়ী সম্পদের নামের প্রথম শব্দ, সেটা না চললে মেনু নিজেই একটা জোড়া দেয়: এক
+         *   পাতার নামের একটা শব্দ, যা আরেক পাতার নামে শব্দের মাঝখানে মেলে। ⛔ দাবি একই — শব্দের শুরুর মিল আগে।
+         */
+        $labels = collect($menu)->flatMap(fn (array $m) => collect($m['groups'] ?? [])->flatten(1))
             ->filter(fn (array $i) => ($i['url'] ?? null) !== null)
-            ->contains(fn (array $i) => preg_match('/\p{L}'.preg_quote($word, '/').'/u', mb_strtolower((string) ($i['label'] ?? ''))) === 1);
-        $this->assertTrue($midWord, "প্রস্তুতিটাই ভুল — মেনুতে \"{$word}\" শব্দের মাঝখানে মেলে এমন পাতা নেই, ক্রমের দাবি অর্থহীন");
+            ->map(fn (array $i) => mb_strtolower((string) ($i['label'] ?? '')))->unique()->values();
+        $midIn = fn (string $w): bool => $labels->contains(fn (string $l) => preg_match('/\p{L}'.preg_quote($w, '/').'/u', $l) === 1);
+        $assetsName = (string) app(\App\Core\Module\ModuleRegistry::class)->get('fixed_assets')?->label();
+        $candidates = [mb_strtolower((string) preg_split('/\s+/u', trim($assetsName))[0])];
+        foreach ($labels as $label) {
+            foreach (preg_split('/[\s·,\-—\/()]+/u', $label) ?: [] as $w) {
+                if (mb_strlen($w) >= 3) {
+                    $candidates[] = $w;
+                }
+            }
+        }
+        $word = collect($candidates)->first(fn (string $w) => $w !== '' && $midIn($w));
+        $this->assertNotNull($word, 'প্রস্তুতিটাই ভুল — মেনুতে কোনো শব্দ আরেক পাতার নামের মাঝখানে মেলে না, ক্রমের দাবি অর্থহীন');
+        $word = (string) $word;
         $ranked = $this->getJson(route('search', ['q' => $word]))->assertOk()->json('hits');
         $this->assertMatchesRegularExpression('/(?:^|[\s·,\-—\/(])'.preg_quote($word, '/').'/u', mb_strtolower((string) ($ranked[0]['label'] ?? '')),
             "⛔ \"{$word}\" লিখলে প্রথম ফল শব্দের শুরুতে মেলা নয় — শব্দের মাঝখানের মিল (\"অস্থায়ী\") আগে বসেছে");

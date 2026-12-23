@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Production\Models;
 
+use App\Core\Concerns\BelongsToCompanyThroughParent;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Modules\Inventory\Models\Product;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class BomLine extends Model
 {
+    use BelongsToCompanyThroughParent;
     use HasPublicId;
     use IsAudited;
 
@@ -29,6 +31,12 @@ class BomLine extends Model
     protected $table = 'prd_bom_lines';
 
     protected $fillable = ['bom_id', 'product_id', 'kind', 'qty', 'scrap_percent', 'sort', 'cost_share'];
+
+    /** ⓘ নিজের company_id নেই — দেয়াল কাগজের (bom); সরাসরি কোয়েরিও অন্য কোম্পানির সারি পায় না */
+    protected function companyParent(): string
+    {
+        return 'bom';
+    }
 
     protected function casts(): array
     {
