@@ -565,7 +565,10 @@ final class SalesBoard
     {
         $first = Carbon::today()->startOfMonth();
         // ⛔ দেয়ালের ভেতরের মানুষ কেবল নিজের আর নিচের লোকের লক্ষ্য দেখেন — সহকর্মীদের নাম আর অর্জন নয় (মালিক, ১২ নভেম্বর ২০২৬)
-        $targets = \App\Modules\Sales\Models\SalesTarget::query()->forMonth($first)->when(app(\App\Core\Services\DealerScope::class)->walled(), fn ($q) => $q->whereIn('user_id', app(\App\Core\Services\DealerScope::class)->reachOf(auth()->user())))->pluck('amount', 'user_id');
+        // ⓘ দেয়ালের ভেতরে নাগাল ছাঁকে, শাখার দেয়াল নয় — [[SalesAnalytics::targetAchievement()]]-এর একই নিয়ম
+        $walled = app(\App\Core\Services\DealerScope::class)->walled();
+        $targets = ($walled ? \App\Modules\Sales\Models\SalesTarget::acrossBranches() : \App\Modules\Sales\Models\SalesTarget::query())->forMonth($first)
+            ->when($walled, fn ($q) => $q->whereIn('user_id', app(\App\Core\Services\DealerScope::class)->reachOf(auth()->user())))->pluck('amount', 'user_id');
         $achieved = app(\App\Modules\Sales\Services\SalesTargetService::class)->achievedByUser($first, $first->copy()->endOfMonth());
         $names = \App\Models\User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->whereIn('id', $targets->keys()->all() ?: [0])->pluck('name', 'id');
         $rows = $targets->filter(fn ($t) => (float) $t > 0)

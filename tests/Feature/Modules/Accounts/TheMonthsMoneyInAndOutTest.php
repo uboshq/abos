@@ -98,7 +98,9 @@ final class TheMonthsMoneyInAndOutTest extends TestCase
             ->assertOk()
             ->assertSee(now()->locale(app()->getLocale())->translatedFormat('F'));
 
-        $this->assertStringContainsString('monthly-cash', (string) $this->get(route('accounts.report.show', ['slug' => 'day-book']))->getContent());
+        // ⓘ মেনু ছাঁটাই নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): মাসের নগদ `center_only` — বাঁয়ের মেনুতে আঁকা হয় না, দরজা রিপোর্ট সেন্টার
+        $this->assertStringContainsString('monthly-cash', (string) $this->get(route('reports.center'))->assertOk()->getContent(),
+            '⛔ মাসের নগদের দরজা নেই — রিপোর্ট সেন্টারে সারিটা পাওয়া যায় না');
     }
 
     // ── সহায়ক ───────────────────────────────────────────────────────────
