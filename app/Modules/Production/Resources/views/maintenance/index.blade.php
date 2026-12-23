@@ -116,7 +116,7 @@
                     <x-ui.select name="work_center_id" id="bd-center" :label="__('production::field.work_center')" placeholder="—" :options="$centerOptions" required />
                     <x-ui.field name="starts_at" id="bd-start" type="datetime-local" :label="__('production::field.down_starts_at')" :value="$nowLocal" required />
                     <x-ui.field name="reason" id="bd-reason" :label="__('production::field.down_reason')" maxlength="300" required />
-                    <div><x-ui.button type="submit" tone="primary" icon="alert-triangle">{{ __('production::action.log_breakdown') }}</x-ui.button></div>
+                    <div><x-ui.button type="submit" tone="primary"><x-ui.icon name="alert-triangle" :size="16" class="shrink-0" /> {{ __('production::action.log_breakdown') }}</x-ui.button></div>
                 </form>
             </section>
         @endif

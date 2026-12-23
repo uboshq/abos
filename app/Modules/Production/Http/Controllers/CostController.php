@@ -38,6 +38,8 @@ class CostController extends Controller
             'roll' => $roll = $this->rollup->roll($bom, [], $on->toDateString()),
             // ⓘ একক প্রতি খরচ — পাতা `inventory.cost.view`-এর দরজার ভেতরে (রুট); নামটা বিক্রয়-সারির `unit_cost`-এর থেকে আলাদা
             'perUnit' => (string) $roll['unit_cost'],
+            // ⓘ মালের মোট আলাদা নামে — পাতায় চাবিটা থিমের নামের বানানে মেলে ([[EveryScreenObeysTheThemeTest]])
+            'materialCost' => (string) $roll['material'],
         ]);
     }
 

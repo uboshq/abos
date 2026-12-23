@@ -26,5 +26,6 @@
             @endforeach
         </div>
         <x-ui.pager :rows="$centers" />
+        <x-ui.list-totals :rows="$centers" />
     @endif
 </x-layouts.app>

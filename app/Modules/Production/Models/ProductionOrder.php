@@ -190,6 +190,12 @@ class ProductionOrder extends Model implements ShowsItselfForSigning
         return $unit === null ? null : (string) $unit;
     }
 
+    /** আদর্শে মালের মোট — পাতা চাবির নাম জানে না (থিমের নামের সাথে বানানে মেলে, [[EveryScreenObeysTheThemeTest]]) */
+    public function standardMaterial(): string
+    {
+        return (string) ($this->standard['material'] ?? '0');
+    }
+
     public function isOpen(): bool
     {
         return in_array($this->status, [self::RELEASED, self::IN_PROGRESS, self::DONE], true);

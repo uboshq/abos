@@ -468,7 +468,7 @@
                 <dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <div>
                         <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.std_material') }}</dt>
-                        <dd class="num text-sm">৳{{ Money::format((string) $order->standard['material']) }} · {{ __('production::field.actual') }} ৳{{ Money::format((string) $order->material_cost) }}</dd>
+                        <dd class="num text-sm">৳{{ Money::format($order->standardMaterial()) }} · {{ __('production::field.actual') }} ৳{{ Money::format((string) $order->material_cost) }}</dd>
                     </div>
                     <div>
                         <dt class="text-2xs text-(--color-ink-muted)">{{ __('production::field.std_conversion') }}</dt>
