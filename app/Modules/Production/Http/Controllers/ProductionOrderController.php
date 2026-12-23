@@ -137,11 +137,11 @@ class ProductionOrderController extends Controller
             'releaseWaiting' => $this->orders->releaseWaiting($order),
             // ⭐ প্রক্রিয়ার মাঝে পরিদর্শন — বিন্দু, শেষ রায়, আর এই আদেশের সব পরিদর্শন
             'points' => app(InProcessChecks::class)->points($order),
-            'checks' => InProcessCheck::query()->with('values')->where('order_id', $order->id)->orderByDesc('id')->get(),
+            'checks' => InProcessCheck::acrossBranches()->with('values')->where('order_id', $order->id)->orderByDesc('id')->get(),
             'centers' => $centers->reject(fn (WorkCenter $c) => $c->isOutside())->values(),
             'outside' => $centers->filter(fn (WorkCenter $c) => $c->isOutside())->values(),
             // ⭐ তৈরি মালের পরিদর্শন (ধাপ ৫) — উৎস এই আদেশ
-            'inspections' => QualityInspection::query()->where('source_type', ProductionOrder::STOCK_SOURCE)
+            'inspections' => QualityInspection::acrossBranches()->where('source_type', ProductionOrder::STOCK_SOURCE)
                 ->where('source_id', $order->id)->orderBy('id')->get(),
             // ⭐ কবে শেষ হতে পারে (ধারণক্ষমতার ক্যালেন্ডার) — খোলা আদেশে; কথা-দেওয়া আদেশগুলোর পরে সামনে-ভরাট
             'finish' => in_array($order->status, [ProductionOrder::PLANNED, ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS], true)

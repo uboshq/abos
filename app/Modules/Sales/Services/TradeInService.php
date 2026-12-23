@@ -126,7 +126,7 @@ final class TradeInService
 
         $piece = SerialNumber::query()->numbered($imei)->where('status', SerialNumber::SOLD)
             ->where('out_source_type', SalesInvoice::drillSourceType())->latest('id')->first(['id', 'out_source_id']);
-        $invoice = $piece === null ? null : SalesInvoice::query()->whereKey((int) $piece->out_source_id)->first(['id', 'document_no', 'trx_date']);
+        $invoice = $piece === null ? null : SalesInvoice::acrossBranches()->whereKey((int) $piece->out_source_id)->first(['id', 'document_no', 'trx_date']);
 
         if ($invoice === null || $invoice->trx_date === null) {
             return;
@@ -298,7 +298,7 @@ final class TradeInService
 
         $imei = trim((string) $in['imei']);
         $inStock = SerialNumber::query()->numbered($imei)->where('status', '!=', SerialNumber::SOLD)->exists();
-        $waiting = TradeIn::query()->where('status', TradeIn::WAITING)->where('held_input->imei', $imei)->exists();
+        $waiting = TradeIn::acrossBranches()->where('status', TradeIn::WAITING)->where('held_input->imei', $imei)->exists();
         if ($inStock || $waiting) {
             throw ValidationException::withMessages(['trade_in.imei' => __('sales::trade_in.imei_taken', ['imei' => $imei])]);
         }
@@ -593,7 +593,7 @@ final class TradeInService
         $sold = SerialNumber::query()->numbered($imei)->where('status', SerialNumber::SOLD)->lockForUpdate()->first();
         $originBill = null;
         if ($sold !== null) {
-            $originBill = (string) (SalesInvoice::query()->whereKey((int) $sold->out_source_id)->value('document_no') ?? '');
+            $originBill = (string) (SalesInvoice::acrossBranches()->whereKey((int) $sold->out_source_id)->value('document_no') ?? '');
             $sold->forceFill([
                 'product_id' => $used->id,
                 'status' => SerialNumber::IN_QC,

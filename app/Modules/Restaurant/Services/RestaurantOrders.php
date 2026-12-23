@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Restaurant\Services;
 
 use App\Core\Concerns\ReadsTheRowUnderLock;
+use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\Money;
 use App\Models\User;
+use App\Modules\Accounts\Models\Voucher;
+use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Restaurant\Models\DiningTable;
 use App\Modules\Restaurant\Models\MenuCard;
@@ -16,6 +21,7 @@ use App\Modules\Restaurant\Models\RestOrder;
 use App\Modules\Restaurant\Models\RestOrderLine;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Services\PosService;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -206,9 +212,9 @@ final class RestaurantOrders
              * ⭐ সার্ভিস চার্জ — কেবল বসে খাওয়ার বিলে, পদের দামের যোগফলের ওপর (গভীর অডিট, ২১ ডিসেম্বর ২০২৬; সেটিং
              *   `restaurant.service_charge_percent`, ০ = নেই)। ⓘ বিলের "খরচ" ঘরে বসে, কাউন্টার খুললে সেখানেই দেখায় ও বদলানো যায়।
              */
-            $pct = (string) (app(\App\Core\Services\SettingsService::class)->get('restaurant.service_charge_percent', 0) ?: '0');
+            $pct = (string) (app(SettingsService::class)->get('restaurant.service_charge_percent', 0) ?: '0');
             $service = $order->kind === RestOrder::DINE_IN && is_numeric($pct) && bccomp($pct, '0', 4) > 0
-                ? \App\Core\Support\Money::round(bcdiv(bcmul((string) $lines->reduce(fn ($sum, RestOrderLine $l) => bcadd($sum, bcmul((string) $l->qty, (string) $l->rate, 4), 4), '0'), $pct, 4), '100', 4))
+                ? Money::round(bcdiv(bcmul((string) $lines->reduce(fn ($sum, RestOrderLine $l) => bcadd($sum, bcmul((string) $l->qty, (string) $l->rate, 4), 4), '0'), $pct, 4), '100', 4))
                 : null;
 
             $invoice = RestaurantPricedBills::vouching($this->cardPriced($order, $lines), fn () => $this->pos->park([
@@ -226,10 +232,10 @@ final class RestaurantOrders
     /**
      * The lines whose rate is the order's menu card price for that dish today - a hand-changed rate is not vouched.
      *
-     * @param  \Illuminate\Support\Collection<int, RestOrderLine>  $lines
+     * @param  Collection<int, RestOrderLine>  $lines
      * @return list<array{product_id: int, rate: string, reason: string}>
      */
-    private function cardPriced(RestOrder $order, \Illuminate\Support\Collection $lines): array
+    private function cardPriced(RestOrder $order, Collection $lines): array
     {
         if ($order->menu_card_id === null) {
             return [];
@@ -296,7 +302,7 @@ final class RestaurantOrders
      * ⭐ টিপ — বিলে তোলার পরে অতিথি যা দিলেন: ডেবিট টাকার খাত / ক্রেডিট কর্মীর প্রাপ্য টিপ (২১৫৮), অর্ডারের শাখায়
      * (সেলুনের টিপের একই পথ — [[BeautyCheckout::postTips()]]; মালিক, ২২ ডিসেম্বর ২০২৬)। ⓘ বিক্রি নয়, তাই বিলে ঢোকে না।
      */
-    public function tip(RestOrder $order, string $amount, int $moneyAccountId, User $by): \App\Modules\Accounts\Models\Voucher
+    public function tip(RestOrder $order, string $amount, int $moneyAccountId, User $by): Voucher
     {
         if (! in_array($order->status, [RestOrder::BILLED, RestOrder::PAID], true)) {
             throw ValidationException::withMessages(['amount' => __('restaurant::orders.tip_after_bill')]);
@@ -304,25 +310,25 @@ final class RestaurantOrders
         if (! is_numeric($amount) || bccomp($amount, '0', 2) <= 0) {
             throw ValidationException::withMessages(['amount' => __('restaurant::orders.tip_amount')]);
         }
-        $vouchers = app(\App\Modules\Accounts\Services\VoucherService::class);
+        $vouchers = app(VoucherService::class);
         if (! $vouchers->moneyAccounts()->contains('id', $moneyAccountId)) {
             throw ValidationException::withMessages(['money_account_id' => __('restaurant::orders.tip_account')]);
         }
 
-        return DB::transaction(function () use ($order, $amount, $moneyAccountId, $vouchers): \App\Modules\Accounts\Models\Voucher {
+        return DB::transaction(function () use ($order, $amount, $moneyAccountId, $vouchers): Voucher {
             $locked = RestOrder::acrossBranches()->whereKey($order->id)->lockForUpdate()->firstOrFail();
             // ⛔ এক অর্ডারে টিপ একবার — দ্বিতীয়টা আগের ভাউচারের লিংক মুছে দিত (পর্যালোচনা fe/review-22); বেশি দিলে ভাউচার বাতিল করে আবার
             if ($locked->tip_voucher_id !== null) {
                 throw ValidationException::withMessages(['amount' => __('restaurant::orders.tip_once')]);
             }
             $voucher = $vouchers->post($vouchers->create([
-                'type' => \App\Modules\Accounts\Models\Voucher::RECEIPT,
+                'type' => Voucher::RECEIPT,
                 'trx_date' => now()->toDateString(),
                 'branch_id' => (int) $locked->branch_id,
                 'narration' => __('restaurant::orders.tip_narration', ['no' => $locked->order_no]),
-                'origin' => \App\Modules\Accounts\Models\Voucher::ORIGIN_COUNTER,
-            ], $vouchers->twoLineEntry(type: \App\Modules\Accounts\Models\Voucher::RECEIPT,
-                fromAccountId: (int) \App\Modules\Accounts\Services\StandardChart::accountFor(\App\Modules\Accounts\Services\StandardChart::TIPS_PAYABLE)->id,
+                'origin' => Voucher::ORIGIN_COUNTER,
+            ], $vouchers->twoLineEntry(type: Voucher::RECEIPT,
+                fromAccountId: (int) StandardChart::accountFor(StandardChart::TIPS_PAYABLE)->id,
                 toAccountId: $moneyAccountId, amount: bcadd($amount, '0', 2))));
             $locked->forceFill(['tip_amount' => bcadd((string) $locked->tip_amount, $amount, 4), 'tip_voucher_id' => $voucher->id])->save();
 
@@ -336,7 +342,7 @@ final class RestaurantOrders
         if ($order->status !== RestOrder::BILLED) {
             return false;
         }
-        $invoice = SalesInvoice::query()->withTrashed()->find($order->sales_invoice_id);
+        $invoice = SalesInvoice::acrossBranches()->withTrashed()->find($order->sales_invoice_id);
         if ($invoice !== null && $invoice->deleted_at === null && $invoice->status !== DocumentStatus::CANCELLED) {
             return false;
         }

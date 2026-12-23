@@ -5,16 +5,20 @@ declare(strict_types=1);
 namespace App\Modules\Mail\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Mail\Models\MailAccount;
 use App\Modules\Mail\Models\MailLink;
+use App\Modules\Mail\Models\MailOutbox;
 use App\Modules\Mail\Models\MailTemplate;
 use App\Modules\Mail\Services\MailAccess;
 use App\Modules\Mail\Services\MailAccounts;
 use App\Modules\Mail\Services\MailDefaults;
 use App\Modules\Mail\Services\MailFields;
+use App\Modules\Mail\Services\MailOptOuts;
 use App\Modules\Mail\Services\MailPapers;
+use App\Modules\Mail\Services\MailSender;
 use App\Modules\Mail\Services\MailSends;
 use App\Modules\Mail\Services\MailServer;
 use App\Modules\Mail\Services\MailSignatures;
@@ -26,10 +30,14 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
  * ⭐ মেইলের পর্দা আর তার ডাক — নিজের ট্যাবে (মালিক, ২৬ নভেম্বর ২০২৬, নমুনা v4 "ok")।
@@ -256,7 +264,7 @@ final class MailController extends Controller implements HasMiddleware
         ]);
     }
 
-    public function send(Request $request, string $account, \App\Modules\Mail\Services\MailSender $sender): JsonResponse
+    public function send(Request $request, string $account, MailSender $sender): JsonResponse
     {
         $box = $this->open($request, $account);
         abort_unless($this->access->canSendFrom($request->user(), $box), 403);
@@ -289,8 +297,8 @@ final class MailController extends Controller implements HasMiddleware
         $skipped = 0;
         $tpl = ! empty($data['template']) ? MailTemplate::query()->where('public_id', $data['template'])->first() : null;
 
-        if (\App\Modules\Mail\Services\MailOptOuts::isMarketing($tpl)) {
-            $optOuts = app(\App\Modules\Mail\Services\MailOptOuts::class);
+        if (MailOptOuts::isMarketing($tpl)) {
+            $optOuts = app(MailOptOuts::class);
 
             foreach (['to', 'cc', 'bcc'] as $k) {
                 $before = count($mail[$k] ?? []);
@@ -308,10 +316,10 @@ final class MailController extends Controller implements HasMiddleware
                 return response()->json(['message' => __('mail::message.schedule_no_files')], 422);
             }
 
-            \App\Modules\Mail\Models\MailOutbox::query()->create(['mail_account_id' => $box->id, 'user_id' => $user->id, 'payload' => $mail,
-                'send_at' => \Illuminate\Support\Carbon::parse($data['send_at'])]);
+            MailOutbox::query()->create(['mail_account_id' => $box->id, 'user_id' => $user->id, 'payload' => $mail,
+                'send_at' => Carbon::parse($data['send_at'])]);
 
-            return response()->json(['ok' => true, 'message' => __('mail::message.scheduled', ['at' => \Illuminate\Support\Carbon::parse($data['send_at'])->format('d-m-Y H:i')])]);
+            return response()->json(['ok' => true, 'message' => __('mail::message.scheduled', ['at' => Carbon::parse($data['send_at'])->format('d-m-Y H:i')])]);
         }
 
         $files = array_map(fn ($f) => ['name' => $f->getClientOriginalName(), 'mime' => $f->getMimeType() ?: 'application/octet-stream', 'bytes' => (string) file_get_contents($f->getRealPath())],
@@ -319,9 +327,9 @@ final class MailController extends Controller implements HasMiddleware
 
         try {
             $id = $sender->send($user, $box, $mail, $files);
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+        } catch (HttpExceptionInterface $e) {
             return response()->json(['message' => $e->getMessage() ?: __('mail::message.paper_no_pdf')], 422);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             return response()->json(['message' => collect($e->errors())->flatten()->first() ?: __('mail::message.paper_no_pdf')], 422);
         } catch (\Throwable $e) {
             return response()->json(['message' => __('mail::message.send_failed', ['why' => mb_substr($e->getMessage(), 0, 160)])], 422);
@@ -365,7 +373,7 @@ final class MailController extends Controller implements HasMiddleware
 
             if ($c) {
                 $due = $this->dueOf($c);
-                $bills = SalesInvoice::query()->where('customer_id', $c->id)->posted()->withCollected()
+                $bills = SalesInvoice::acrossBranches()->where('customer_id', $c->id)->posted()->withCollected()
                     ->orderByDesc('trx_date')->limit(30)->get()
                     ->map(fn ($b) => ['no' => (string) $b->document_no, 'id' => $b->id, 'date' => $b->trx_date->format('d-m'), 'due' => (string) $b->dueAmount()])
                     ->filter(fn ($b) => bccomp($b['due'], '0', 2) > 0)->take(5)->values()
@@ -419,7 +427,7 @@ final class MailController extends Controller implements HasMiddleware
 
         if ($emails->isNotEmpty() && $user->can('customer.view')) {
             $customers = Customer::query()->whereIn(DB::raw('LOWER(email)'), $emails->all())->get();
-            $dues = DB::table('ledger_entries')->where('company_id', \App\Core\Support\CompanyContext::id())->where('party_type', Customer::drillSourceType())->whereIn('party_id', $customers->pluck('id'))
+            $dues = DB::table('ledger_entries')->where('company_id', CompanyContext::id())->where('party_type', Customer::drillSourceType())->whereIn('party_id', $customers->pluck('id'))
                 ->groupBy('party_id')->selectRaw('party_id, COALESCE(SUM(debit - credit), 0) b')->pluck('b', 'party_id');
 
             foreach ($customers as $c) {
@@ -517,10 +525,10 @@ final class MailController extends Controller implements HasMiddleware
     public function unread(Request $request): JsonResponse
     {
         $user = $request->user();
-        $key = 'mail.unread.'.\App\Core\Support\CompanyContext::id().'.'.$user->id;
+        $key = 'mail.unread.'.CompanyContext::id().'.'.$user->id;
 
         // ⓘ 2 মিনিট জমা — প্রতিটা খোলা ট্যাব মেইল সার্ভারে আলাদা করে ঢোকে না
-        $total = \Illuminate\Support\Facades\Cache::remember($key, 120, function () use ($user) {
+        $total = Cache::remember($key, 120, function () use ($user) {
             $total = 0;
 
             foreach ($this->access->listed($user)->filter(fn (MailAccount $a) => $a->isUsable())->take(6) as $box) {
@@ -550,7 +558,7 @@ final class MailController extends Controller implements HasMiddleware
 
     private function dueOf(Customer $c): string
     {
-        return (string) (DB::table('ledger_entries')->where('company_id', \App\Core\Support\CompanyContext::id())
+        return (string) (DB::table('ledger_entries')->where('company_id', CompanyContext::id())
             ->where('party_type', Customer::drillSourceType())->where('party_id', $c->id)
             ->selectRaw('COALESCE(SUM(debit - credit), 0) b')->value('b') ?? '0');
     }
@@ -560,7 +568,7 @@ final class MailController extends Controller implements HasMiddleware
     {
         try {
             return response()->json($work());
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface|\Illuminate\Validation\ValidationException $e) {
+        } catch (HttpExceptionInterface|ValidationException $e) {
             throw $e;
         } catch (\Throwable $e) {
             $box->forceFill(['last_error' => mb_substr($e->getMessage(), 0, 500)])->saveQuietly();

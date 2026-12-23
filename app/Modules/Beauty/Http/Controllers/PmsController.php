@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Beauty\Http\Controllers;
 
 use App\Core\ListFilter\Facets;
+use App\Core\Security\PublicAddress;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -12,11 +13,13 @@ use App\Core\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\UserDataScope;
+use App\Modules\Beauty\Imports\ImportCells;
 use App\Modules\Beauty\Models\PmsLink;
 use App\Modules\Beauty\Models\RoomCharge;
 use App\Modules\Beauty\Pms\RoomCharges;
 use App\Modules\Beauty\Support\BranchClock;
 use App\Modules\Beauty\Support\BranchWall;
+use App\Modules\Sales\Models\SalesInvoice;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -48,7 +51,7 @@ final class PmsController extends Controller
         $rows = (clone $base)->when($states !== [], fn ($q) => $q->whereIn('state', $states))
             ->orderByRaw("FIELD(state, 'failed', 'retrying', 'sent', 'accepted')")->orderBy('id')
             ->paginate(PerPage::of())->withQueryString();
-        $bills = \App\Modules\Sales\Models\SalesInvoice::query()->whereIn('id', $rows->getCollection()->pluck('sales_invoice_id')->all() ?: [0])->pluck('document_no', 'id');
+        $bills = SalesInvoice::acrossBranches()->whereIn('id', $rows->getCollection()->pluck('sales_invoice_id')->all() ?: [0])->pluck('document_no', 'id');
 
         return view('beauty::pms.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -70,7 +73,7 @@ final class PmsController extends Controller
         return view('beauty::pms.settle', [
             'menu' => $this->menu->forUser($request->user()),
             'charge' => $charge,
-            'bill' => \App\Modules\Sales\Models\SalesInvoice::query()->find($charge->sales_invoice_id),
+            'bill' => SalesInvoice::acrossBranches()->find($charge->sales_invoice_id),
         ]);
     }
 
@@ -128,12 +131,12 @@ final class PmsController extends Controller
             'secret' => ['nullable', 'string', 'min:16', 'max:200'],
         ]);
         // ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬ (SSRF) — কেবল সাধারণ ইন্টারনেটের ঠিকানা; পাঠানোর আগে আবার দেখা হয় ([[HttpPmsDriver]])
-        if (filled($data['endpoint'] ?? null) && ! \App\Core\Security\PublicAddress::ok((string) $data['endpoint'])) {
+        if (filled($data['endpoint'] ?? null) && ! PublicAddress::ok((string) $data['endpoint'])) {
             return back()->withInput()->withErrors(['endpoint' => __('beauty::pms.endpoint_not_public')]);
         }
         $hotel = null;
         if (filled($data['hotel_code'] ?? null)) {
-            $hotel = \App\Modules\Beauty\Imports\ImportCells::customerByCode((string) $data['hotel_code']);
+            $hotel = ImportCells::customerByCode((string) $data['hotel_code']);
             if ($hotel === null) {
                 return back()->withInput()->withErrors(['hotel_code' => __('beauty::pms.hotel_unknown')]);
             }

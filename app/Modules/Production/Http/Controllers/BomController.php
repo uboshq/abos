@@ -199,7 +199,7 @@ class BomController extends Controller
     /** কোনো চালু বা শেষ হওয়া আদেশ এই BOM ধরে চলেছে কি না — তখন সারি আর বদলায় না */
     private function used(Bom $bom): bool
     {
-        return ProductionOrder::query()->where('bom_id', $bom->id)->where('status', '<>', ProductionOrder::CANCELLED)->exists();
+        return ProductionOrder::acrossBranches()->where('bom_id', $bom->id)->where('status', '<>', ProductionOrder::CANCELLED)->exists();
     }
 
     /** @return array<string, mixed> */

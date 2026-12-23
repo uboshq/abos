@@ -52,7 +52,7 @@ class ProductionInspectionController extends Controller
         ]);
 
         $rows = $query->paginate(PerPage::of())->withQueryString();
-        $orders = ProductionOrder::query()->whereIn('id', $rows->getCollection()->pluck('source_id')->filter()->unique()->all())->get()->keyBy('id');
+        $orders = ProductionOrder::acrossBranches()->whereIn('id', $rows->getCollection()->pluck('source_id')->filter()->unique()->all())->get()->keyBy('id');
 
         return view('production::qc.index', [
             'menu' => $this->menu->forUser($request->user()),

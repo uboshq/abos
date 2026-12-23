@@ -6,6 +6,7 @@ namespace App\Modules\Production\Services;
 
 use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\StockMovement;
+use App\Modules\Inventory\Services\StockService;
 use App\Modules\Production\Models\ProductionOrder;
 use App\Modules\Production\Models\ProductionOrderLot;
 use App\Modules\Production\Models\ProductionOrderMove;
@@ -20,7 +21,8 @@ use Illuminate\Support\Collection;
  * ⓘ সামনের গাছ: লটটা কোন আদেশে ঢুকল → সেই আদেশ থেকে কোন লট বেরোল → তার সামনে; আর প্রতিটা স্তরে লটটার মজুদ থেকে
  *   বাকি বেরোনো (বিক্রি, চালান, স্থানান্তর, সমন্বয়) — মজুদের চলাচলের সারি থেকে, তাই কোনো মডিউলের উপর ভর নেই।
  * ⛔ চক্র আর অসীম গভীরতা — একই লট দুবার এলে আর ঢোকা নয়, আর সবচেয়ে বেশি MAX_DEPTH স্তর।
- * ⓘ শাখার দেয়াল: আদেশ নিজের শাখায় সীমিত ([[ProductionOrder]]-এর `ScopedToUserBranch`) — অন্য শাখার আদেশ গাছে আসে না।
+ * ⛔ শাখার দেয়াল নয় (২৪ ডিসেম্বর ২০২৬, কোম্পানি-জোড়া কাজের নিয়ম): খারাপ লট ফেরাতে গাছ পুরোটা চাই — হেডারে এক শাখা বাছা থাকলে
+ *   অন্য শাখার আদেশ আর চলাচল বাদ পড়ত, আর ফেরানো অসম্পূর্ণ থাকত। পাতাটা নিজে লটের চাবিতে খোলে।
  */
 final class LotGenealogy
 {
@@ -111,7 +113,7 @@ final class LotGenealogy
     }
 
     /**
-     * এই লটের আদেশের সারি — কেবল এই শাখার আদেশে (আদেশের দেয়াল `whereHas` দিয়ে)।
+     * এই লটের আদেশের সারি — সব শাখার আদেশে (গাছ কোম্পানি-জোড়া; উপরের ⛔)।
      *
      * @return Collection<int, ProductionOrderLot>
      */
@@ -119,8 +121,8 @@ final class LotGenealogy
     {
         return ProductionOrderLot::query()
             ->where('batch_id', $batch->id)->where('direction', $direction)
-            ->whereHas('order')
-            ->with('order.product')
+            ->whereHas('order', fn ($q) => $q->withoutGlobalScope('user-branch'))
+            ->with(['order' => fn ($q) => $q->withoutGlobalScope('user-branch'), 'order.product'])
             ->orderBy('id')
             ->get();
     }
@@ -149,7 +151,7 @@ final class LotGenealogy
      */
     private function wentOut(Batch $batch): array
     {
-        return StockMovement::query()
+        return StockMovement::query()->withoutGlobalScopes(StockService::VIEW_WALLS)
             ->where('batch_id', $batch->id)
             ->where('floor_change', '<', 0)
             ->where('source_type', '!=', ProductionOrder::STOCK_SOURCE)

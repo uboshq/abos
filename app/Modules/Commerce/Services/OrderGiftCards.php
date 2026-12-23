@@ -73,7 +73,7 @@ final class OrderGiftCards
             }
 
             $customer = Customer::query()->findOrFail($fresh->customer_id);
-            $so = SalesOrder::query()->find($fresh->sales_order_id);
+            $so = SalesOrder::acrossBranches()->find($fresh->sales_order_id);
             $nth = OrderGiftCard::query()->where('online_order_id', $fresh->id)->count() + 1;
 
             $move = $this->cards->redeemForOrder($code, $want, $customer, (int) ($so?->branch_id ?? $customer->branch_id),
@@ -112,7 +112,7 @@ final class OrderGiftCards
             }
 
             $customer = Customer::query()->findOrFail($order->customer_id);
-            $so = SalesOrder::query()->find($order->sales_order_id);
+            $so = SalesOrder::acrossBranches()->find($order->sales_order_id);
 
             $moveId = $this->cards->restoreForOrder((int) $fresh->spend_move_id, $customer, (int) ($so?->branch_id ?? $customer->branch_id), 'restore:'.$fresh->id);
             $fresh->forceFill(['restore_move_id' => $moveId])->save();

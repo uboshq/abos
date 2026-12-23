@@ -219,7 +219,7 @@ final class ShopVisitController extends Controller implements HasMiddleware
             'visit' => $row,
             'photos' => app(AttachmentEngine::class)->listFor('crm', ShopVisit::PHOTO_SHOP, (int) $row->id),
             'paperPhotos' => app(AttachmentEngine::class)->listFor('crm', ShopVisit::PHOTO_PAPER, (int) $row->id),
-            'task' => $row->followup_activity_id ? Activity::query()->find($row->followup_activity_id) : null,
+            'task' => $row->followup_activity_id ? Activity::acrossBranches()->find($row->followup_activity_id) : null,
             // ⓘ নম্বর যা বলে — যাচাইকারীর বাছাইয়ের সাথে না মিললে পাতায় পাশে দেখায় (পরিকল্পনা ৬)
             'scoreSays' => $this->visits->interestFromScore($row->score === null ? null : (int) $row->score),
             'mayEdit' => $this->visits->mayEdit($row, $request->user()),

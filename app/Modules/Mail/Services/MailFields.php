@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Mail\Services;
 
+use App\Core\Support\CompanyContext;
+use App\Models\Company;
 use App\Models\User;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Promotion\Services\LoyaltyLedger;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Supplier\Models\Supplier;
 use Illuminate\Support\Facades\DB;
@@ -33,7 +36,7 @@ final class MailFields
         $out = [
             '{তারিখ}' => now()->format('d-m-Y'),
             '{আমার নাম}' => (string) $user->name,
-            '{কোম্পানি}' => (string) (\App\Models\Company::query()->whereKey(\App\Core\Support\CompanyContext::id())->value('name_en') ?? ''),
+            '{কোম্পানি}' => (string) (Company::query()->whereKey(CompanyContext::id())->value('name_en') ?? ''),
         ];
 
         $email = mb_strtolower(trim((string) $email));
@@ -61,13 +64,13 @@ final class MailFields
     /** @return array<string, string> */
     public function forCustomer(Customer $c): array
     {
-        $due = (string) (DB::table('ledger_entries')->where('company_id', \App\Core\Support\CompanyContext::id() ?? $c->company_id)
+        $due = (string) (DB::table('ledger_entries')->where('company_id', CompanyContext::id() ?? $c->company_id)
             ->where('party_type', Customer::drillSourceType())->where('party_id', $c->id)
             ->selectRaw('COALESCE(SUM(debit - credit), 0) b')->value('b') ?? '0');
 
-        $oldest = SalesInvoice::query()->where('customer_id', $c->id)->posted()->withCollected()->orderBy('trx_date')->limit(200)->get()
+        $oldest = SalesInvoice::acrossBranches()->where('customer_id', $c->id)->posted()->withCollected()->orderBy('trx_date')->limit(200)->get()
             ->first(fn ($b) => bccomp((string) $b->dueAmount(), '0', 2) > 0);
-        $last = SalesInvoice::query()->where('customer_id', $c->id)->posted()->latest('trx_date')->first();
+        $last = SalesInvoice::acrossBranches()->where('customer_id', $c->id)->posted()->latest('trx_date')->first();
 
         $out = [
             '{গ্রাহকের নাম}' => $c->name(),
@@ -82,9 +85,9 @@ final class MailFields
             $out['{শেষ বিল}'] = (string) $last->document_no.' · '.$last->trx_date->format('d-m-Y');
         }
 
-        if (class_exists(\App\Modules\Promotion\Services\LoyaltyLedger::class)) {
+        if (class_exists(LoyaltyLedger::class)) {
             try {
-                $out['{পয়েন্ট}'] = bcadd((string) app(\App\Modules\Promotion\Services\LoyaltyLedger::class)->balance($c->id), '0', 0);
+                $out['{পয়েন্ট}'] = bcadd((string) app(LoyaltyLedger::class)->balance($c->id), '0', 0);
             } catch (\Throwable) {
                 // ⓘ পয়েন্ট চালু না থাকলে ঘরটা যেমন ছিল তেমন থাকে
             }
