@@ -7,6 +7,8 @@ namespace Tests\Feature\Architecture;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasDocumentStatus;
 use App\Core\Concerns\ScopedToUserBranch;
+use App\Modules\Accounts\Models\MoneyTransfer;
+use App\Modules\Customer\Models\Customer;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
@@ -263,7 +265,7 @@ class TheBranchWallStandsOnEveryDocumentTest extends TestCase
      */
     public function test_the_wall_detector_can_tell_the_two_apart(): void
     {
-        $this->assertFalse($this->walled(\App\Modules\Customer\Models\Customer::class),
+        $this->assertFalse($this->walled(Customer::class),
             'গ্রাহক শাখার দেয়ালের বাইরে থাকার কথা, অথচ যন্ত্র বলছে ভিতরে।');
 
         $walled = null;
@@ -278,7 +280,7 @@ class TheBranchWallStandsOnEveryDocumentTest extends TestCase
         $this->assertNotNull($walled, 'ScopedToUserBranch-ওয়ালা একটাও মডেল নেই — নমুনা পাওয়া গেল না।');
 
         // ⓘ নিজের হাতে লেখা দেয়ালও চেনে — টাকা বদলি দুই দিকের শাখা দেখে, trait নয় (MoneyTransfer)
-        $this->assertTrue($this->walled(\App\Modules\Accounts\Models\MoneyTransfer::class),
+        $this->assertTrue($this->walled(MoneyTransfer::class),
             'MoneyTransfer-এর নিজের user-branch দেয়াল যন্ত্র চিনছে না।');
 
         $this->assertTrue($this->walled($walled), implode(PHP_EOL, [
@@ -293,7 +295,7 @@ class TheBranchWallStandsOnEveryDocumentTest extends TestCase
          * যায়। ⚠️ ঐ হাঁটাটা ভাঙলে যে মডেলগুলো ভিত্তি-শ্রেণি থেকে দেয়াল
          * পায় তারা হঠাৎ অরক্ষিত দেখাত।
          */
-        $this->assertFalse($this->uses(\App\Modules\Customer\Models\Customer::class, HasDocumentStatus::class.'NopeNotReal'),
+        $this->assertFalse($this->uses(Customer::class, HasDocumentStatus::class.'NopeNotReal'),
             'যে ট্রেইট নেই তাকেও যন্ত্র আছে বলছে — তাহলে সব উত্তরই হ্যাঁ।');
     }
 
