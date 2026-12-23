@@ -8,6 +8,7 @@ use App\Modules\Notification\Reports\Filters\PriorityFilter;
 use App\Modules\Notification\Reports\Filters\RecipientFilter;
 use App\Modules\Notification\Reports\Filters\StatusFilter;
 use App\Modules\Notification\Reports\NotificationReports;
+use App\Modules\Notification\Widgets\NoticesSummary;
 
 /**
  * ⭐ বিজ্ঞপ্তি ব্যবস্থাপনা — মালিকের স্পেক, ১০ অক্টোবর ২০২৬ (`docs/cloud-tasks/notification-management-spec-bn.md`)।
@@ -276,6 +277,6 @@ return [
 
     // ⭐ ফোনের হোম-স্ক্রিনে ৭ নোটিশ (a6, ২০ অক্টোবর ২০২৬) — ফোনের সুইচ system_admin-এর, এই মডিউলেরটা ফোনে ডিফল্ট বন্ধ
     'phone_widgets' => [
-        \App\Modules\Notification\Widgets\NoticesSummary::class,
+        NoticesSummary::class,
     ],
 ];

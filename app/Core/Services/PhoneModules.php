@@ -92,7 +92,11 @@ final class PhoneModules
      * ⓘ ২০ ডিসেম্বর ২০২৬-এ ডিফল্টে চালু হওয়া মডিউলের কোড — [[ON_BY_DEFAULT]] আর [[OWN_DOORS_ONLY]] দুটোতেই।
      * ⛔ এখানে 'supplier' মডিউলের নাম, পক্ষের ধরন নয় — তাই এক লাইনে, তালিকার নামসহ (TheDealerPaidTheCompanyNotMeTest লাইন ধরে চেনে)।
      */
-    private const ON_BY_DEFAULT_SINCE_20_DEC = ['pos', 'restaurant', 'service', 'beauty', 'commerce', 'crm', 'supplier', 'master_data', 'fixed_assets', 'governance', 'mail', 'platform', 'backup'];
+    /*
+     * ⓘ 'production' — উৎপাদন মডিউল এসেছে ২২ ডিসেম্বর ২০২৬ (Production Suite), এই তালিকার পরে; মালিকের ২০ ডিসেম্বরের নিয়মে ("every module
+     *   of the ERP in the app") সেও ফোনে, বাকিদের মতো অ্যাপের ভিতরের ওয়েব-জানালায় (Tab 3, ২৪ ডিসেম্বর ২০২৬; ThePhoneShowedEveryModuleTest ধরেছে)।
+     */
+    private const ON_BY_DEFAULT_SINCE_20_DEC = ['pos', 'restaurant', 'service', 'beauty', 'commerce', 'crm', 'supplier', 'master_data', 'fixed_assets', 'governance', 'mail', 'platform', 'backup', 'production'];
 
     /**
      * ⭐ যে মডিউলের ফোনের পর্দা কেবল নিজের দরজা ডাকে — মালিকের কেন্দ্র আর বাকি নিয়ন্ত্রণ (১৩ অক্টোবর ২০২৬)।

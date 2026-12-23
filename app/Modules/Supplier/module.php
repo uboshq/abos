@@ -2,12 +2,33 @@
 
 declare(strict_types=1);
 
+use App\Core\Contracts\PartyTaxIds;
+use App\Core\Contracts\PayeeBankAccount;
+use App\Core\Contracts\PayeeBankGuard;
+use App\Core\Contracts\PayeeBankView;
+use App\Core\Contracts\SignaturesWaitingElsewhere;
+use App\Core\Events\ApprovalDecided;
 use App\Modules\MasterData\Support\PartyKinds;
 use App\Modules\Supplier\Dashboard\SupplierDashboard;
 use App\Modules\Supplier\Dashboard\SupplierWidgets;
 use App\Modules\Supplier\Imports\SupplierImporter;
+use App\Modules\Supplier\Imports\SupplierOpeningDueImporter;
+use App\Modules\Supplier\Listeners\ApplyTheSignedSupplierLimit;
 use App\Modules\Supplier\Models\Supplier;
+use App\Modules\Supplier\Models\SupplierBankDetail;
+use App\Modules\Supplier\Reports\Filters\SupplierFilter;
+use App\Modules\Supplier\Reports\LedgerCheckReports;
 use App\Modules\Supplier\Reports\PartyReports;
+use App\Modules\Supplier\Reports\PrincipalCommissionReport;
+use App\Modules\Supplier\Reports\PrincipalLinesReport;
+use App\Modules\Supplier\Services\PayeesOnTheVoucherForm;
+use App\Modules\Supplier\Services\SupplierBankWaiting;
+use App\Modules\Supplier\Services\SupplierPayeeBankAccount;
+use App\Modules\Supplier\Services\SupplierPayeeBankGuard;
+use App\Modules\Supplier\Services\SupplierPayeeBankView;
+use App\Modules\Supplier\Services\SupplierTaxIds;
+use App\Modules\Supplier\Support\SupplierRows;
+use App\Modules\Supplier\Widgets\PrincipalCommissionSummary;
 
 /**
  * Supplier — প্ল্যান Phase 5।
@@ -71,9 +92,9 @@ return [
             ['label' => 'supplier::menu.kinds.MANUF', 'icon' => 'supplier', 'route' => 'supplier.index', 'route_params' => ['kind' => 'MANUF'],
                 'permission' => 'supplier.view', 'shown_when' => [PartyKinds::class, 'isOn', ['MANUF']]],
             ['label' => 'supplier::menu.managio_list', 'icon' => 'supplier', 'route' => 'supplier.index',
-                'permission' => 'supplier.view', 'shown_when' => [\App\Modules\Supplier\Support\SupplierRows::class, 'managioList', []]],
+                'permission' => 'supplier.view', 'shown_when' => [SupplierRows::class, 'managioList', []]],
             ['label' => 'supplier::menu.kinds.GENERAL', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'GENERAL'],
-                'permission' => 'supplier.view', 'shown_when' => [\App\Modules\Supplier\Support\SupplierRows::class, 'directSupplier', []]],
+                'permission' => 'supplier.view', 'shown_when' => [SupplierRows::class, 'directSupplier', []]],
             ['label' => 'supplier::menu.kinds.INDIV', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'INDIV'],
                 'permission' => 'supplier.view', 'shown_when' => [PartyKinds::class, 'isOn', ['INDIV']]],
             ['label' => 'supplier::menu.kinds.SERVICE', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'SERVICE'],
@@ -124,18 +145,18 @@ return [
      * [[SignaturesWaitingElsewhere]])। ⓘ কোর এই মডিউলের নাম জানে না; বাঁধনটা এখান থেকে।
      */
     'bindings' => [
-        \App\Core\Contracts\SignaturesWaitingElsewhere::class => \App\Modules\Supplier\Services\SupplierBankWaiting::class,
+        SignaturesWaitingElsewhere::class => SupplierBankWaiting::class,
         // ⛔ ভাউচারেও সই-না-পাওয়া ব্যাংকে টাকা নয় (a4, ২৪ অক্টোবর ২০২৬)
-        \App\Core\Contracts\PayeeBankGuard::class => \App\Modules\Supplier\Services\SupplierPayeeBankGuard::class,
+        PayeeBankGuard::class => SupplierPayeeBankGuard::class,
         // ⭐ ব্যাংক ফাইলে (BEFTN) সই-পাওয়া পুরো হিসাব (cb-ma-4)
-        \App\Core\Contracts\PayeeBankAccount::class => \App\Modules\Supplier\Services\SupplierPayeeBankAccount::class,
+        PayeeBankAccount::class => SupplierPayeeBankAccount::class,
         // ⭐ হিসাবের পর্দায় BIN · TIN আর প্রাপকের ব্যাংক (ঢাকা নম্বরে) — মিল-তালিকা #৬০, #৬৬ (২৫ অক্টোবর ২০২৬)
-        \App\Core\Contracts\PartyTaxIds::class => \App\Modules\Supplier\Services\SupplierTaxIds::class,
-        \App\Core\Contracts\PayeeBankView::class => \App\Modules\Supplier\Services\SupplierPayeeBankView::class,
+        PartyTaxIds::class => SupplierTaxIds::class,
+        PayeeBankView::class => SupplierPayeeBankView::class,
     ],
 
     'form_choices' => [
-        \App\Modules\Supplier\Services\PayeesOnTheVoucherForm::class,
+        PayeesOnTheVoucherForm::class,
     ],
 
     'permissions' => [
@@ -158,7 +179,7 @@ return [
      * ([[SupplierBank::accountShown()]]), তাই ব্লেড-খোঁজার `sensitive_fields` নয়।
      */
     'section_guarded_fields' => [
-        \App\Modules\Supplier\Models\SupplierBankDetail::class => [
+        SupplierBankDetail::class => [
             'account_no' => 'supplier.bank.view',
         ],
     ],
@@ -210,7 +231,7 @@ return [
     'imports' => [
         'supplier' => SupplierImporter::class,
         // ⭐ খাতায় থাকা সরবরাহকারীর পুরনো দেনা (MRG, ২১ ডিসেম্বর ২০২৬; [[PartyOpeningDueImporter]])
-        'supplier_opening_due' => \App\Modules\Supplier\Imports\SupplierOpeningDueImporter::class,
+        'supplier_opening_due' => SupplierOpeningDueImporter::class,
     ],
 
     // Report engine এগুলো boot-এ নিবন্ধন করে, তাই রিপোর্ট যোগ করতে
@@ -220,16 +241,16 @@ return [
      * ⓘ পর্দা বাছাই-ঘর আঁকে, আর ইঞ্জিন ঠিকানার মান এই তালিকা দিয়ে মেলায় — বাইরের নম্বর এলে রিপোর্টই ফেরে।
      */
     'report_filters' => [
-        'supplier_id' => \App\Modules\Supplier\Reports\Filters\SupplierFilter::class,
+        'supplier_id' => SupplierFilter::class,
     ],
 
     'reports' => [
         PartyReports::class,
-        \App\Modules\Supplier\Reports\LedgerCheckReports::class,
+        LedgerCheckReports::class,
         // ⭐ প্রিন্সিপালের কমিশন — কেবল রিপোর্ট, খাতায় কিছু বসে না (মালিক, ৫ অক্টোবর ২০২৬)
-        \App\Modules\Supplier\Reports\PrincipalCommissionReport::class,
+        PrincipalCommissionReport::class,
         // ⭐ কমিশনের অঙ্কের উৎস — আদায় আর প্রিন্সিপালকে দেওয়ার খাতা-সারি (মালিক, ২৪ অক্টোবর ২০২৬)
-        \App\Modules\Supplier\Reports\PrincipalLinesReport::class,
+        PrincipalLinesReport::class,
     ],
 
     /*
@@ -251,9 +272,9 @@ return [
     'moves_money' => [],
 
     'listeners' => [
-        \App\Core\Events\ApprovalDecided::class => [
+        ApprovalDecided::class => [
             // ⭐ শেষ সই পড়লে নতুন সীমা নিজে বসে, "না" হলে অনুরোধ থাকে "না" হয়ে
-            \App\Modules\Supplier\Listeners\ApplyTheSignedSupplierLimit::class,
+            ApplyTheSignedSupplierLimit::class,
         ],
     ],
 
@@ -266,7 +287,7 @@ return [
      * ⓘ সংখ্যা ওয়েবের বাক্সের হুবহু ([[PrincipalCommissionFigures]]), চাবি `supplier.report`।
      */
     'phone_widgets' => [
-        \App\Modules\Supplier\Widgets\PrincipalCommissionSummary::class,
+        PrincipalCommissionSummary::class,
     ],
 
     'settings' => [

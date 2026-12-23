@@ -1,6 +1,21 @@
 <?php
 
 declare(strict_types=1);
+use App\Core\Events\ApprovalDecided;
+use App\Modules\SalesIntel\Dashboard\SalesIntelDashboard;
+use App\Modules\SalesIntel\Imports\DistributorImporter;
+use App\Modules\SalesIntel\Imports\OutletImporter;
+use App\Modules\SalesIntel\Imports\ProductImporter;
+use App\Modules\SalesIntel\Imports\SalesRouteImporter;
+use App\Modules\SalesIntel\Imports\TeamMemberImporter;
+use App\Modules\SalesIntel\Listeners\MoveTheEntryOnItsDecision;
+use App\Modules\SalesIntel\Listeners\MoveTheTargetPlanOnItsDecision;
+use App\Modules\SalesIntel\Models\Entry;
+use App\Modules\SalesIntel\Models\GeoUnit;
+use App\Modules\SalesIntel\Reports\Filters\DistributorFilter;
+use App\Modules\SalesIntel\Reports\Filters\GeoFilter;
+use App\Modules\SalesIntel\Reports\Filters\SrFilter;
+use App\Modules\SalesIntel\Reports\SalesIntelReports;
 
 /*
  * ⭐ সেলস ইন্টেলিজেন্স — FMCG কোম্পানির সারা দেশের বিক্রয়-দলের রিপোর্টিং (মালিক, ২৮ নভেম্বর ২০২৬; পরিকল্পনা:
@@ -36,7 +51,7 @@ return [
 
     'depends_on' => ['master_data', 'customer', 'sales', 'inventory'],
 
-    'dashboard' => \App\Modules\SalesIntel\Dashboard\SalesIntelDashboard::class,
+    'dashboard' => SalesIntelDashboard::class,
 
     'menu' => [
         'dashboard' => [
@@ -137,23 +152,23 @@ return [
     ],
 
     // ⭐ রিপোর্টের সংজ্ঞা — ReportEngine এখান থেকে নিবন্ধন করে (নমুনা v3-এর পর্দা ১২)
-    'reports' => [\App\Modules\SalesIntel\Reports\SalesIntelReports::class],
+    'reports' => [SalesIntelReports::class],
 
     // ⭐ মাস্টার তালিকার আমদানি — নমুনা v4-এর পর্দা ২১ (সমন্বয়কের অংশ, ৫ ডিসেম্বর ২০২৬); সব, নয়তো কিছুই না ([[MasterImporter]])
     'imports' => [
-        'si_distributors' => \App\Modules\SalesIntel\Imports\DistributorImporter::class,
-        'si_routes' => \App\Modules\SalesIntel\Imports\SalesRouteImporter::class,
-        'si_outlets' => \App\Modules\SalesIntel\Imports\OutletImporter::class,
-        'si_team' => \App\Modules\SalesIntel\Imports\TeamMemberImporter::class,
+        'si_distributors' => DistributorImporter::class,
+        'si_routes' => SalesRouteImporter::class,
+        'si_outlets' => OutletImporter::class,
+        'si_team' => TeamMemberImporter::class,
         // ⓘ পণ্য — Inventory-র আসল আমদানি, একই টেবিল (পরিকল্পনার কাজ ১৩, "শুধু সেলস ইন্টেলিজেন্স" সংস্করণ)
-        'si_products' => \App\Modules\SalesIntel\Imports\ProductImporter::class,
+        'si_products' => ProductImporter::class,
     ],
 
     // ⓘ এন্ট্রির তালিকার ছাঁকনি — সারাংশের অঙ্ক থেকে সেই সারির এন্ট্রিগুলো খোলে ([[SalesIntelReports::entries()]]); নাম `si_`-দিয়ে, অন্য মডিউলের সাথে না মিশতে
     'report_filters' => [
-        'si_distributor_id' => \App\Modules\SalesIntel\Reports\Filters\DistributorFilter::class,
-        'si_sr_id' => \App\Modules\SalesIntel\Reports\Filters\SrFilter::class,
-        'si_geo_id' => \App\Modules\SalesIntel\Reports\Filters\GeoFilter::class,
+        'si_distributor_id' => DistributorFilter::class,
+        'si_sr_id' => SrFilter::class,
+        'si_geo_id' => GeoFilter::class,
     ],
 
     // ⭐ অনুমোদন ABOS-এর ইঞ্জিনে (পরিকল্পনা §৫) — ছক না থাকলে স্বয়ংক্রিয় পাশ নেই, AM-এর যাচাই ([[EntryService]])
@@ -161,18 +176,18 @@ return [
 
     // ⓘ রিপোর্টের টাকার ঘর থেকে এন্ট্রি খোলে ([[\App\Core\Engines\Drill\DrillResolver]])
     'drill_sources' => [
-        'si_entry' => \App\Modules\SalesIntel\Models\Entry::class,
+        'si_entry' => Entry::class,
     ],
 
     // ⓘ এলাকার গাছ — একই নামের ঘর দুবার বসলে নকল-পাহারা সতর্ক করে (কাজ আটকায় না; মালিক, ১৮ নভেম্বর ২০২৬)
     'duplicates' => [
-        ['model' => \App\Modules\SalesIntel\Models\GeoUnit::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => GeoUnit::class, 'name' => ['name_en', 'name_bn']],
     ],
 
     'listeners' => [
-        \App\Core\Events\ApprovalDecided::class => [
-            \App\Modules\SalesIntel\Listeners\MoveTheEntryOnItsDecision::class,
-            \App\Modules\SalesIntel\Listeners\MoveTheTargetPlanOnItsDecision::class,
+        ApprovalDecided::class => [
+            MoveTheEntryOnItsDecision::class,
+            MoveTheTargetPlanOnItsDecision::class,
         ],
     ],
 

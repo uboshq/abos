@@ -2,9 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Modules\CreditControl\Assistant\OverdueTool;
 use App\Modules\CreditControl\Dashboard\CreditDashboard;
 use App\Modules\CreditControl\Models\CreditProfile;
+use App\Modules\CreditControl\Reports\CreditControlLists;
 use App\Modules\CreditControl\Reports\CreditPositionReports;
+use App\Modules\CreditControl\Widgets\BigDuesSummary;
+use App\Modules\CreditControl\Widgets\ChequesSummary;
+use App\Modules\CreditControl\Widgets\CreditLimitsSummary;
 
 /**
  * ⭐ বাকি নিয়ন্ত্রণ — মালিকের "Credit Control & Credit Risk Management v2.0", তাঁর নিজের চূড়ান্ত নিয়মে বাঁকানো
@@ -176,18 +181,18 @@ return [
 
     'reports' => [
         CreditPositionReports::class,
-        \App\Modules\CreditControl\Reports\CreditControlLists::class,
+        CreditControlLists::class,
     ],
 
     // ⭐ ফোনের হোম-স্ক্রিন উইজেট — বাকির সীমার ঝুঁকি, চেকের দিন (cb, ২০ অক্টোবর ২০২৬; গ্রাহকের নাম লাগে বলে এখানে)
     // ⭐ ফোনের হোম-স্ক্রিন উইজেট — "বড় বকেয়া" (মালিক, ২০ অক্টোবর ২০২৬; [[WidgetSummaries]])
     'phone_widgets' => [
-        \App\Modules\CreditControl\Widgets\CreditLimitsSummary::class,
-        \App\Modules\CreditControl\Widgets\ChequesSummary::class,
-        \App\Modules\CreditControl\Widgets\BigDuesSummary::class,
+        CreditLimitsSummary::class,
+        ChequesSummary::class,
+        BigDuesSummary::class,
     ],
     // ⭐ কোপাইলটের দরজা — কেবল পড়ার, নিজের চাবির পেছনে ([[ToolRegistry]]; ১১ নভেম্বর ২০২৬)
     'assistant_tools' => [
-        \App\Modules\CreditControl\Assistant\OverdueTool::class,
+        OverdueTool::class,
     ],
 ];

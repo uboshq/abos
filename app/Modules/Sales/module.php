@@ -2,34 +2,153 @@
 
 declare(strict_types=1);
 
+use App\Core\Contracts\ApprovalBundles;
+use App\Core\Contracts\CouponPapers;
 use App\Core\Contracts\CreditHolds;
+use App\Core\Contracts\CreditWall;
+use App\Core\Contracts\CustomerQuotations;
+use App\Core\Contracts\CustomerSalesFilters;
+use App\Core\Contracts\CustomerSalesPapers;
+use App\Core\Contracts\CustomerTrade;
+use App\Core\Contracts\DealLines;
+use App\Core\Contracts\HomeSalesFilters;
+use App\Core\Contracts\LeadFacts;
+use App\Core\Contracts\LeadIntake;
+use App\Core\Contracts\OldReceiptPapers;
+use App\Core\Contracts\PartyOpenBills;
+use App\Core\Contracts\PipelineBulk;
+use App\Core\Contracts\PipelineFacts;
+use App\Core\Contracts\SalesHandover;
+use App\Core\Contracts\SalesQuotas;
+use App\Core\Contracts\StockDemand;
 use App\Core\Engines\Print\PaperSize;
+use App\Core\Events\ApprovalDecided;
+use App\Core\Events\PartyBooked;
+use App\Modules\Accounts\Events\ChequeCleared;
+use App\Modules\Accounts\Events\VoucherCancelled;
+use App\Modules\Accounts\Events\VoucherPosted;
+use App\Modules\MasterData\Models\OpportunityStage;
+use App\Modules\Sales\Assistant\ProductNeedTool;
+use App\Modules\Sales\Assistant\SalesSummaryTool;
 use App\Modules\Sales\Auth\CustomerProvider;
+use App\Modules\Sales\Dashboard\DealWidgets;
 use App\Modules\Sales\Dashboard\SalesActivity;
 use App\Modules\Sales\Dashboard\SalesDashboard;
 use App\Modules\Sales\Dashboard\SalesWidgets;
+use App\Modules\Sales\Events\CollectionConfirmed;
+use App\Modules\Sales\Events\DeliveryOrderCancelled;
+use App\Modules\Sales\Events\DeliveryOrderSupervisorApproved;
 use App\Modules\Sales\Events\InvoiceConfirmed;
+use App\Modules\Sales\Events\LeadWritten;
+use App\Modules\Sales\Events\SalesOrderApproved;
+use App\Modules\Sales\Events\SalesOrderCancelled;
+use App\Modules\Sales\Events\SalesOrderClosed;
+use App\Modules\Sales\Events\SalesOrderLineRejected;
+use App\Modules\Sales\Events\SalesReturnConfirmed;
+use App\Modules\Sales\Forecasts\NetSalesHistory;
+use App\Modules\Sales\Forecasts\ProductSalesHistory;
+use App\Modules\Sales\Imports\CustomerTargetImporter;
+use App\Modules\Sales\Imports\ProductTargetImporter;
 use App\Modules\Sales\Integrity\SalesChecks;
+use App\Modules\Sales\Listeners\ApplyTheSignedCardSettlement;
+use App\Modules\Sales\Listeners\ApplyTheSignedPriceChange;
+use App\Modules\Sales\Listeners\ConfirmTheChallanOnTheLastSignature;
+use App\Modules\Sales\Listeners\ConfirmTheCollectionOnTheLastSignature;
+use App\Modules\Sales\Listeners\FinishTheCancellationOnTheLastSignature;
+use App\Modules\Sales\Listeners\FinishTheHeldSaleOnTheLastSignature;
+use App\Modules\Sales\Listeners\FinishTheReturnOnTheLastSignature;
+use App\Modules\Sales\Listeners\HoldAndCheckTheDeliveryOrder;
+use App\Modules\Sales\Listeners\HoldTheStockForTheApprovedOrder;
+use App\Modules\Sales\Listeners\MoveTheDeliveryOrderOnItsSignature;
+use App\Modules\Sales\Listeners\MoveTheOrderOnItsSignature;
+use App\Modules\Sales\Listeners\RecheckTheHeldDeliveryOrders;
+use App\Modules\Sales\Listeners\ReleaseTheDeliveryOrderStock;
+use App\Modules\Sales\Listeners\SettleTheClaimWithItsCollection;
+use App\Modules\Sales\Listeners\SettleTheClaimWithItsReceipt;
+use App\Modules\Sales\Listeners\SpreadTheBalanceOverTheBills;
 use App\Modules\Sales\Metrics\SalesMetrics;
-use App\Modules\Sales\Services\CreditExposure;
-use App\Modules\Sales\Services\SalesDefaults;
-use App\Modules\Sales\Services\SalesResponsibility;
 use App\Modules\Sales\Models\Collection;
 use App\Modules\Sales\Models\CommissionClaim;
+use App\Modules\Sales\Models\CreditDecision;
 use App\Modules\Sales\Models\DeliveryChallan;
-use App\Modules\MasterData\Models\OpportunityStage;
+use App\Modules\Sales\Models\Lead;
+use App\Modules\Sales\Models\Opportunity;
 use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Models\SalesInvoiceCancellation;
 use App\Modules\Sales\Models\SalesInvoiceLine;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Models\SalesQuotation;
 use App\Modules\Sales\Models\SalesReturn;
 use App\Modules\Sales\Models\Shipment;
+use App\Modules\Sales\Models\TradeIn;
 use App\Modules\Sales\Panels\SalesFacts;
+use App\Modules\Sales\Phone\GatePassPaper;
+use App\Modules\Sales\Phone\LoadingSheetPaper;
+use App\Modules\Sales\Phone\PriceListAllPaper;
+use App\Modules\Sales\Phone\PriceListCustomerPaper;
+use App\Modules\Sales\Phone\PriceListTerritoryPaper;
+use App\Modules\Sales\Phone\PriceListTierPaper;
+use App\Modules\Sales\Phone\SalesReturnPaper;
+use App\Modules\Sales\Phone\ShipmentPaper;
+use App\Modules\Sales\Phone\TransportPaper;
+use App\Modules\Sales\Profile\SalesProfile;
+use App\Modules\Sales\Reports\AreaSalesReports;
+use App\Modules\Sales\Reports\BillerReports;
+use App\Modules\Sales\Reports\CollectionTargetReports;
+use App\Modules\Sales\Reports\CreditControlReports;
+use App\Modules\Sales\Reports\CustomerInsightReports;
+use App\Modules\Sales\Reports\DailySummaryReports;
+use App\Modules\Sales\Reports\DeliveryReports;
+use App\Modules\Sales\Reports\DepositRegisterReport;
+use App\Modules\Sales\Reports\DueAgeingReports;
+use App\Modules\Sales\Reports\Filters\SalesmanFilter;
+use App\Modules\Sales\Reports\MarginReport;
+use App\Modules\Sales\Reports\MoneyInReports;
+use App\Modules\Sales\Reports\PartyTargetReport;
+use App\Modules\Sales\Reports\ProductInsightReports;
+use App\Modules\Sales\Reports\ReturnRateReports;
 use App\Modules\Sales\Reports\RouteReports;
+use App\Modules\Sales\Reports\SaleKindReports;
 use App\Modules\Sales\Reports\SalesChannelReports;
+use App\Modules\Sales\Reports\SalesForceReports;
+use App\Modules\Sales\Reports\SalesOrderBookReports;
+use App\Modules\Sales\Reports\SalespersonReports;
+use App\Modules\Sales\Reports\SalesRegisterReports;
 use App\Modules\Sales\Reports\SalesReports;
+use App\Modules\Sales\Reports\SalesReturnReasonReports;
+use App\Modules\Sales\Reports\SalesTrendReports;
+use App\Modules\Sales\Reports\SchemeCostReports;
+use App\Modules\Sales\Services\CounterFeatures;
+use App\Modules\Sales\Services\CounterSaleBundle;
+use App\Modules\Sales\Services\CreditExposure;
+use App\Modules\Sales\Services\SalesCouponPapers;
+use App\Modules\Sales\Services\SalesCreditWall;
+use App\Modules\Sales\Services\SalesCustomerFilters;
+use App\Modules\Sales\Services\SalesCustomerPapers;
+use App\Modules\Sales\Services\SalesCustomerQuotations;
+use App\Modules\Sales\Services\SalesCustomerTrade;
+use App\Modules\Sales\Services\SalesDealLines;
+use App\Modules\Sales\Services\SalesDefaults;
+use App\Modules\Sales\Services\SalesHandoverService;
+use App\Modules\Sales\Services\SalesHomeFilters;
+use App\Modules\Sales\Services\SalesLeadFacts;
+use App\Modules\Sales\Services\SalesLeadIntake;
+use App\Modules\Sales\Services\SalesOldCollections;
+use App\Modules\Sales\Services\SalesPartyOpenBills;
+use App\Modules\Sales\Services\SalesPipelineBulk;
+use App\Modules\Sales\Services\SalesPipelineFacts;
+use App\Modules\Sales\Services\SalesResponsibility;
+use App\Modules\Sales\Services\SalesStockDemand;
+use App\Modules\Sales\Services\SalesTargetQuotas;
+use App\Modules\Sales\Support\DistributionScreens;
 use App\Modules\Sales\Support\InvoiceDesigns;
 use App\Modules\Sales\Support\PaperDesigns;
+use App\Modules\Sales\Widgets\ChallansTodaySummary;
+use App\Modules\Sales\Widgets\CollectionsTodaySummary;
+use App\Modules\Sales\Widgets\QuickActionsSummary;
+use App\Modules\Sales\Widgets\SalesTodaySummary;
+use App\Modules\Sales\Widgets\SrBoardSummary;
+use App\Modules\Sales\Widgets\TargetSummary;
 
 /**
  * Sales — প্ল্যান Phase 8।
@@ -101,48 +220,48 @@ return [
         CreditHolds::class => CreditExposure::class,
 
         // ⭐ CRM ৪৫ — বিক্রয়কর্মীর লক্ষ্য আর অর্জন, পূর্বাভাসের পাশে ([[SalesQuotas]])
-        \App\Core\Contracts\SalesQuotas::class => \App\Modules\Sales\Services\SalesTargetQuotas::class,
+        SalesQuotas::class => SalesTargetQuotas::class,
 
         // ⭐ স্টক ছাড়া বিক্রয় ভাউচারের (SV) বাকির দেয়াল — বিলের একই দেয়াল (নকশা v5, ২৩ নভেম্বর ২০২৬)
-        \App\Core\Contracts\CreditWall::class => \App\Modules\Sales\Services\SalesCreditWall::class,
+        CreditWall::class => SalesCreditWall::class,
 
         // ⭐ মজুদের ড্যাশবোর্ডের "মজুদ শেষ" — খোলা আদেশে আটকে থাকা চাহিদা আর হারানো বিক্রি ([[StockDemand]])
-        \App\Core\Contracts\StockDemand::class => \App\Modules\Sales\Services\SalesStockDemand::class,
+        StockDemand::class => SalesStockDemand::class,
 
         // ⭐ গ্রাহক তালিকার 👁 — এক নজরের সারাংশের বিল ও জমার অংশ (মালিক, ২৭ সেপ্টেম্বর ২০২৬)
-        \App\Core\Contracts\CustomerTrade::class => \App\Modules\Sales\Services\SalesCustomerTrade::class,
+        CustomerTrade::class => SalesCustomerTrade::class,
 
         // ⭐ গ্রাহকের তালিকার টপ/বটম বিক্রি আর "ভালো কাস্টমার" (মালিক, ১ অক্টোবর ২০২৬)
-        \App\Core\Contracts\CustomerSalesFilters::class => \App\Modules\Sales\Services\SalesCustomerFilters::class,
+        CustomerSalesFilters::class => SalesCustomerFilters::class,
         // ⭐ CRM-এর টাইমলাইন, সেগমেন্ট, জরিপ, স্তর আর অভিযোগের ফেরত — বিক্রির মডেলে হাত না দিয়ে (CRM রিভিউ ৫; [[CustomerSalesPapers]])
-        \App\Core\Contracts\CustomerSalesPapers::class => \App\Modules\Sales\Services\SalesCustomerPapers::class,
+        CustomerSalesPapers::class => SalesCustomerPapers::class,
         // ⭐ CRM-এর অনলাইন উত্তরের লিংক আর জেতা চুক্তি — কোটেশনের মডেলে হাত না দিয়ে ([[CustomerQuotations]], রিভিউ ৫)
-        \App\Core\Contracts\CustomerQuotations::class => \App\Modules\Sales\Services\SalesCustomerQuotations::class,
+        CustomerQuotations::class => SalesCustomerQuotations::class,
         // ⓘ হোমের ছাঁকনির গুদাম, এলাকা আর SR — বিক্রয় জানে (মালিক, ৪ অক্টোবর ২০২৬; [[HomeSalesFilters]])
-        \App\Core\Contracts\HomeSalesFilters::class => \App\Modules\Sales\Services\SalesHomeFilters::class,
+        HomeSalesFilters::class => SalesHomeFilters::class,
         // ⓘ রসিদের "কোন বিলের বিপরীতে" — গ্রাহকের খোলা বিল, বিলের নিজের বাকিতে (Accounts-Finance অডিট ম১)
-        \App\Core\Contracts\PartyOpenBills::class => \App\Modules\Sales\Services\SalesPartyOpenBills::class,
+        PartyOpenBills::class => SalesPartyOpenBills::class,
 
         // ⛔ কুপন কেবল পাকা কাগজের সত্যিকারের সারিতে — প্রমোশন বিক্রয়কে চেনে না, চুক্তি চেনে (গভীর অডিট, ২৯ সেপ্টেম্বর ২০২৬)
-        \App\Core\Contracts\CouponPapers::class => \App\Modules\Sales\Services\SalesCouponPapers::class,
+        CouponPapers::class => SalesCouponPapers::class,
 
         // ⭐ সইয়ে আটকে থাকা কাউন্টারের বিক্রি এক পাতায়, এক ক্লিকে নিশ্চিত (মালিক, ২৮ সেপ্টেম্বর ২০২৬)
-        \App\Core\Contracts\ApprovalBundles::class => \App\Modules\Sales\Services\CounterSaleBundle::class,
+        ApprovalBundles::class => CounterSaleBundle::class,
 
         // ⭐ রসিদের তালিকায় আগের আদায় (COL-…), কেবল দেখা — টাকা ঢোকার কাগজ একটাই, রসিদ (মালিক, ২০ নভেম্বর ২০২৬)
-        \App\Core\Contracts\OldReceiptPapers::class => \App\Modules\Sales\Services\SalesOldCollections::class,
+        OldReceiptPapers::class => SalesOldCollections::class,
         // ⭐ CRM তৃতীয় ফাঁক ১৬ — একজনের খোলা লিড আর সুযোগ একসাথে আরেকজনের হাতে
-        \App\Core\Contracts\SalesHandover::class => \App\Modules\Sales\Services\SalesHandoverService::class,
+        SalesHandover::class => SalesHandoverService::class,
         // ⭐ CRM তৃতীয় ফাঁক ১৭ — সুযোগের সারি, আয়ের কিস্তির জন্য
-        \App\Core\Contracts\DealLines::class => \App\Modules\Sales\Services\SalesDealLines::class,
+        DealLines::class => SalesDealLines::class,
         // ⭐ পার্টনারের অনুমোদিত রেজিস্ট্রেশনে লিড — একই LeadService ([[LeadIntake]], CRM তৃতীয় ফাঁক ২০)
-        \App\Core\Contracts\LeadIntake::class => \App\Modules\Sales\Services\SalesLeadIntake::class,
+        LeadIntake::class => SalesLeadIntake::class,
         // ⭐ পাইপলাইন পরিদর্শন — খোলা সুযোগ আর তাদের বদল ([[PipelineFacts]], CRM চতুর্থ ফাঁক ২১)
-        \App\Core\Contracts\PipelineFacts::class => \App\Modules\Sales\Services\SalesPipelineFacts::class,
+        PipelineFacts::class => SalesPipelineFacts::class,
         // ⭐ নতুন লিড, স্পিড-টু-লিডের জন্য ([[LeadFacts]], CRM চতুর্থ ফাঁক ২২)
-        \App\Core\Contracts\LeadFacts::class => \App\Modules\Sales\Services\SalesLeadFacts::class,
+        LeadFacts::class => SalesLeadFacts::class,
         // ⭐ লিড আর সুযোগ একসাথে বদল — বিক্রয়ের নিজের নিয়মে ([[PipelineBulk]], CRM চতুর্থ ফাঁক ২৪)
-        \App\Core\Contracts\PipelineBulk::class => \App\Modules\Sales\Services\SalesPipelineBulk::class,
+        PipelineBulk::class => SalesPipelineBulk::class,
     ],
 
     'menu' => [
@@ -489,7 +608,7 @@ return [
                 'permission' => 'sales.scheme.view', 'setting' => 'sales.distribution_screens'],
             // ⓘ menu only, no 'setting': the counter's staff commission row opens this same address ([[DistributionScreens]])
             ['label' => 'sales::menu.commission', 'icon' => 'wallet', 'route' => 'sales.commission.index',
-                'permission' => 'sales.commission.view', 'shown_when' => [\App\Modules\Sales\Support\DistributionScreens::class, 'on', []]],
+                'permission' => 'sales.commission.view', 'shown_when' => [DistributionScreens::class, 'on', []]],
             ['label' => 'sales::menu.deposit_claims', 'icon' => 'attachment', 'route' => 'sales.claim.index',
                 'permission' => 'sales.claim.view', 'setting' => 'sales.distribution_screens'],
             // ⭐ ব্যাংক স্টেটমেন্টে মেলানো (ধাপ গ, ১৮ নভেম্বর ২০২৬)
@@ -906,9 +1025,9 @@ return [
     ],
 
     'drill_sources' => [
-        'sales_invoice_cancellation' => \App\Modules\Sales\Models\SalesInvoiceCancellation::class,
+        'sales_invoice_cancellation' => SalesInvoiceCancellation::class,
         'commission_claim' => CommissionClaim::class,
-        'trade_in' => \App\Modules\Sales\Models\TradeIn::class,
+        'trade_in' => TradeIn::class,
         'sales_order' => SalesOrder::class,
         'sales_quotation' => SalesQuotation::class,
         'delivery_challan' => DeliveryChallan::class,
@@ -917,8 +1036,8 @@ return [
         'collection' => Collection::class,
         'sales_return' => SalesReturn::class,
         // ⭐ CRM ষষ্ঠ তালিকা ৪৯ — লিড আর ডিলের নিজস্ব ঘর (কোম্পানি নিজে যোগ করে)
-        'sales_lead' => \App\Modules\Sales\Models\Lead::class,
-        'sales_opportunity' => \App\Modules\Sales\Models\Opportunity::class,
+        'sales_lead' => Lead::class,
+        'sales_opportunity' => Opportunity::class,
     ],
 
     /* ⭐ ৪৯ — লিড আর ডিলে কোম্পানির নিজস্ব ঘর: লেখা, সংখ্যা, তারিখ, বাছাই ([[CustomFieldService]]); ফর্মে, পাতায়, তালিকার ছাঁকনিতে */
@@ -926,9 +1045,9 @@ return [
 
     // ডিলারের মাসিক লক্ষ্য একসাথে অনেকের (৩ অক্টোবর ২০২৬; [[CustomerTargetImporter]])
     'imports' => [
-        'customer_target' => \App\Modules\Sales\Imports\CustomerTargetImporter::class,
+        'customer_target' => CustomerTargetImporter::class,
         // পণ্যের মাসিক লক্ষ্য একসাথে অনেকের (২৩ নভেম্বর ২০২৬; [[ProductTargetImporter]])
-        'product_target' => \App\Modules\Sales\Imports\ProductTargetImporter::class,
+        'product_target' => ProductTargetImporter::class,
     ],
 
     /*
@@ -936,49 +1055,49 @@ return [
      * ⓘ পর্দা বাছাই-ঘর আঁকে, আর ইঞ্জিন ঠিকানার মান এই তালিকা দিয়ে মেলায় — বাইরের নম্বর এলে রিপোর্টই ফেরে।
      */
     'report_filters' => [
-        'salesman_id' => \App\Modules\Sales\Reports\Filters\SalesmanFilter::class,
+        'salesman_id' => SalesmanFilter::class,
     ],
 
     'reports' => [
         SalesReports::class,
         // ⭐ কাগজের খাতা — রিপোর্ট সেন্টার ধাপ ৬, বিক্রয়ের অর্ধেক
-        \App\Modules\Sales\Reports\SalesRegisterReports::class,
-        \App\Modules\Sales\Reports\MarginReport::class,
-        \App\Modules\Sales\Reports\SalesReturnReasonReports::class,
+        SalesRegisterReports::class,
+        MarginReport::class,
+        SalesReturnReasonReports::class,
         SalesChannelReports::class,
         // ⭐ খুচরা বনাম পাইকারি — বিক্রি আর মুনাফা আলাদা (গভীর অডিট, ২১ ডিসেম্বর ২০২৬)
-        \App\Modules\Sales\Reports\SaleKindReports::class,
+        SaleKindReports::class,
         RouteReports::class,
         // ⭐ খোলা আদেশ ও ব্যাক অর্ডার, সীমায় আটকানো আদেশ, বিক্রয় খাতা — পরিকল্পনা সংস্করণ ২ §৯ (৪ অক্টোবর ২০২৬)
-        \App\Modules\Sales\Reports\SalesOrderBookReports::class,
+        SalesOrderBookReports::class,
         // ⭐ বাকি ও আদায় — সীমার ব্যবহার, বাকি বন্ধ, ঝুঁকির গ্রাহক, সীমা বদলের ইতিহাস (৫ অক্টোবর ২০২৬)
-        \App\Modules\Sales\Reports\CreditControlReports::class,
+        CreditControlReports::class,
         // ⭐ ডেলিভারির রিপোর্ট — OTIF আদেশের লাইন ধরে (পরিকল্পনা সংস্করণ ২ §৯, ৬ অক্টোবর ২০২৬)
-        \App\Modules\Sales\Reports\DeliveryReports::class,
+        DeliveryReports::class,
         // ⭐ বিক্রয়কর্মী ধরে বিক্রি (পরিকল্পনা সংস্করণ ২ §৯ গ)
-        \App\Modules\Sales\Reports\SalespersonReports::class,
+        SalespersonReports::class,
         // ⭐ কে কত বিল করেছেন — কাজের হিসাব (মালিক, ২৩ নভেম্বর ২০২৬)
-        \App\Modules\Sales\Reports\BillerReports::class,
+        BillerReports::class,
         // ⭐ আদায়ের লক্ষ্য বনাম অর্জন (পরিকল্পনা সংস্করণ ২ §৯ ঙ)
-        \App\Modules\Sales\Reports\CollectionTargetReports::class,
+        CollectionTargetReports::class,
         // ⭐ পক্ষভিত্তিক লক্ষ্য বনাম আদায় — মালিক, ১৪ অক্টোবর ২০২৬ ([[PartyTargetReport]])
-        \App\Modules\Sales\Reports\PartyTargetReport::class,
+        PartyTargetReport::class,
         // ⭐ প্রতিদিনের জমার খাতা — খবর, মিল, খাতায়, অপেক্ষা (ধাপ গ, ১৮ নভেম্বর ২০২৬)
-        \App\Modules\Sales\Reports\DepositRegisterReport::class,
+        DepositRegisterReport::class,
         // ⭐ টাকা আসা — দিন, শাখা, এলাকার স্তর, বিক্রয়কর্মী, মাধ্যম, রসিদ, বাদ গেছে (মালিক, ২৩ নভেম্বর ২০২৬)
-        \App\Modules\Sales\Reports\MoneyInReports::class,
+        MoneyInReports::class,
         // ⭐ এলাকা ধরে বিক্রয় (এরিয়া › টেরিটরি › পয়েন্ট › গ্রাহক) আর শাখা ধরে বিক্রয় (মালিক, ২৩ নভেম্বর ২০২৬)
-        \App\Modules\Sales\Reports\AreaSalesReports::class,
+        AreaSalesReports::class,
         // ⭐ আন্তর্জাতিক মানের বিশ্লেষণ — লক্ষ্য বনাম বিক্রয়, গ্রাহকের ABC, নতুন/ঘুমন্ত/হারানো, আদায়ের দক্ষতা ও DSO; পণ্যের ABC; বিক্রির ধারা
-        \App\Modules\Sales\Reports\CustomerInsightReports::class,
-        \App\Modules\Sales\Reports\ProductInsightReports::class,
-        \App\Modules\Sales\Reports\SalesTrendReports::class,
+        CustomerInsightReports::class,
+        ProductInsightReports::class,
+        SalesTrendReports::class,
         // ⭐ স্কিম ও ছাড়ের খরচ, ফেরতের হার, বিক্রয়কর্মীর কাজ, এলাকা ধরে বাকির বয়স, দৈনিক সারাংশ (রিপোর্ট ১০–১৫; দামের প্রাপ্তি পণ্যের ফাইলে)
-        \App\Modules\Sales\Reports\SchemeCostReports::class,
-        \App\Modules\Sales\Reports\ReturnRateReports::class,
-        \App\Modules\Sales\Reports\SalesForceReports::class,
-        \App\Modules\Sales\Reports\DueAgeingReports::class,
-        \App\Modules\Sales\Reports\DailySummaryReports::class,
+        SchemeCostReports::class,
+        ReturnRateReports::class,
+        SalesForceReports::class,
+        DueAgeingReports::class,
+        DailySummaryReports::class,
     ],
 
     /*
@@ -994,24 +1113,24 @@ return [
     'events' => [
         InvoiceConfirmed::class,
         // ⭐ ফেরত পাকা — বিউটির কমিশন উল্টো সারিতে (Service Mgt, ১৯ ডিসেম্বর ২০২৬)
-        \App\Modules\Sales\Events\SalesReturnConfirmed::class,
+        SalesReturnConfirmed::class,
         // ⭐ লিড লেখা হলো — CRM স্কোর গোনে আর বণ্টনের নিয়মে মালিক বাছে (CRM ধাপ C2, ১৬ ডিসেম্বর ২০২৬)
-        \App\Modules\Sales\Events\LeadWritten::class,
+        LeadWritten::class,
         // ⭐ আদায় পাকা — টাকার জন্য আটকে থাকা DO আবার যাচাই (বিক্রয়ের কাজের ধারা, ২ অক্টোবর ২০২৬)
-        \App\Modules\Sales\Events\CollectionConfirmed::class,
+        CollectionConfirmed::class,
         // ⭐ ডেলিভারি অর্ডার — সুপারভাইজার পেরোল / থামল (২ অক্টোবর ২০২৬); শোনেন abos-86 (হিসাব, মজুদ)
-        \App\Modules\Sales\Events\DeliveryOrderSupervisorApproved::class,
-        \App\Modules\Sales\Events\DeliveryOrderCancelled::class,
+        DeliveryOrderSupervisorApproved::class,
+        DeliveryOrderCancelled::class,
         // ⭐ ডেলিভারি অর্ডার — সুপারভাইজার পেরোল / থামল (২ অক্টোবর ২০২৬); শোনেন abos-86 (হিসাব, মজুদ)
-        \App\Modules\Sales\Events\DeliveryOrderSupervisorApproved::class,
-        \App\Modules\Sales\Events\DeliveryOrderCancelled::class,
+        DeliveryOrderSupervisorApproved::class,
+        DeliveryOrderCancelled::class,
         // ⭐ বিক্রয় আদেশ বাতিল / বন্ধ (৪ অক্টোবর ২০২৬); শোনেন abos-86 (নতুন ধারার হোল্ড ছাড়া)
-        \App\Modules\Sales\Events\SalesOrderCancelled::class,
-        \App\Modules\Sales\Events\SalesOrderClosed::class,
+        SalesOrderCancelled::class,
+        SalesOrderClosed::class,
         // ⭐ বিক্রয় আদেশের শেষ সই (নতুন ধারা); শোনেন abos-86 (হোল্ড, তারপর `confirmed`)
-        \App\Modules\Sales\Events\SalesOrderApproved::class,
+        SalesOrderApproved::class,
         // ⭐ এক লাইনের বাকিটা "আর দেওয়া হবে না" (নকশার ধাপ ৭); শোনেন abos-86 (নতুন ধারার হোল্ড ছোট করা)
-        \App\Modules\Sales\Events\SalesOrderLineRejected::class,
+        SalesOrderLineRejected::class,
     ],
 
     /*
@@ -1052,46 +1171,46 @@ return [
      */
     'listeners' => [
         // ⭐ গ্রাহকের খাতা বদলালে বিলের অটো বাকি আবার গোনা (মালিক, ২৫ নভেম্বর ২০২৬; [[AutoDues]])
-        \App\Core\Events\PartyBooked::class => [\App\Modules\Sales\Listeners\SpreadTheBalanceOverTheBills::class],
+        PartyBooked::class => [SpreadTheBalanceOverTheBills::class],
         /*
          * ⭐ ডেলিভারি অর্ডারের হিসাব আর মাল — বিক্রয়ের কাজের ধারা, ধাপ গ + ঘ (৩ অক্টোবর ২০২৬)।
          * সুপারভাইজারের শেষ অনুমোদনে মাল আটকানো আর হিসাবের যাচাই; বাতিলে ছাড়; টাকা এলে আটকে থাকা DO আবার।
          */
-        \App\Modules\Sales\Events\DeliveryOrderSupervisorApproved::class => [\App\Modules\Sales\Listeners\HoldAndCheckTheDeliveryOrder::class],
-        \App\Modules\Sales\Events\DeliveryOrderCancelled::class => [\App\Modules\Sales\Listeners\ReleaseTheDeliveryOrderStock::class],
+        DeliveryOrderSupervisorApproved::class => [HoldAndCheckTheDeliveryOrder::class],
+        DeliveryOrderCancelled::class => [ReleaseTheDeliveryOrderStock::class],
         // ⭐ অনুমোদিত বিক্রয় আদেশ — মাল ধরা, তারপর নিশ্চিত (SO+DO মেশানো, ধাপ ৪, ৪ অক্টোবর ২০২৬; [[HoldTheStockForTheApprovedOrder]])
-        \App\Modules\Sales\Events\SalesOrderApproved::class => [\App\Modules\Sales\Listeners\HoldTheStockForTheApprovedOrder::class],
-        \App\Modules\Sales\Events\CollectionConfirmed::class => [
-            \App\Modules\Sales\Listeners\RecheckTheHeldDeliveryOrders::class,
+        SalesOrderApproved::class => [HoldTheStockForTheApprovedOrder::class],
+        CollectionConfirmed::class => [
+            RecheckTheHeldDeliveryOrders::class,
             // ⭐ জমার খবরের আদায় পাকা — খবর "খাতায়" (ধাপ গ, ১৮ নভেম্বর ২০২৬)
-            \App\Modules\Sales\Listeners\SettleTheClaimWithItsCollection::class,
+            SettleTheClaimWithItsCollection::class,
         ],
-        \App\Modules\Accounts\Events\VoucherPosted::class => [
-            \App\Modules\Sales\Listeners\RecheckTheHeldDeliveryOrders::class,
+        VoucherPosted::class => [
+            RecheckTheHeldDeliveryOrders::class,
             // ⭐ জমার খবরের রসিদ ভাউচার পাকা — খবর "খাতায়" (মালিক, ২০ নভেম্বর ২০২৬: খবরের টাকা রসিদে, আদায়ে নয়)
-            \App\Modules\Sales\Listeners\SettleTheClaimWithItsReceipt::class,
+            SettleTheClaimWithItsReceipt::class,
         ],
         // ⓘ খবরের অপেক্ষার রসিদ হিসাব থেকে বাতিল — খবর আবার রসিদহীন ([[SettleTheClaimWithItsReceipt]])
-        \App\Modules\Accounts\Events\VoucherCancelled::class => [\App\Modules\Sales\Listeners\SettleTheClaimWithItsReceipt::class],
-        \App\Modules\Accounts\Events\ChequeCleared::class => [\App\Modules\Sales\Listeners\RecheckTheHeldDeliveryOrders::class],
-        \App\Core\Events\ApprovalDecided::class => [
-            \App\Modules\Sales\Listeners\FinishTheHeldSaleOnTheLastSignature::class,
+        VoucherCancelled::class => [SettleTheClaimWithItsReceipt::class],
+        ChequeCleared::class => [RecheckTheHeldDeliveryOrders::class],
+        ApprovalDecided::class => [
+            FinishTheHeldSaleOnTheLastSignature::class,
             // ⭐ দাম বদলের কাগজ — শেষ সইয়ে নতুন দাম বসে, "না"-তে কিছুই না ([[PriceChanges]], ১২ ডিসেম্বর ২০২৬)
-            \App\Modules\Sales\Listeners\ApplyTheSignedPriceChange::class,
+            ApplyTheSignedPriceChange::class,
             // ⭐ settlement কাগজ — শেষ সইয়ে clearing থেকে ব্যাংকে, "না"-তে কিছুই না ([[CardSettlements::applySigned()]])
-            \App\Modules\Sales\Listeners\ApplyTheSignedCardSettlement::class,
+            ApplyTheSignedCardSettlement::class,
             // ⭐ অফিসের চালানও — শেষ সইয়ে নিজে পাকা ([[SignedChallanConfirmer]], ২৯ সেপ্টেম্বর ২০২৬)
-            \App\Modules\Sales\Listeners\ConfirmTheChallanOnTheLastSignature::class,
+            ConfirmTheChallanOnTheLastSignature::class,
             // ⭐ DO-র সুপারভাইজার — শেষ সইয়ে অনুমোদিত, ফেরতে থামে ([[MoveTheDeliveryOrderOnItsSignature]], ২ অক্টোবর ২০২৬)
-            \App\Modules\Sales\Listeners\MoveTheDeliveryOrderOnItsSignature::class,
+            MoveTheDeliveryOrderOnItsSignature::class,
             // ⭐ বিক্রয় আদেশের সুপারভাইজার — নতুন ধারা ([[MoveTheOrderOnItsSignature]], ৪ অক্টোবর ২০২৬)
-            \App\Modules\Sales\Listeners\MoveTheOrderOnItsSignature::class,
+            MoveTheOrderOnItsSignature::class,
             // ⭐ বাতিল-ইনভয়েস — শেষ সইয়ে পাকা, প্রত্যাখ্যানে বাতিল (৪ অক্টোবর ২০২৬)
-            \App\Modules\Sales\Listeners\FinishTheCancellationOnTheLastSignature::class,
+            FinishTheCancellationOnTheLastSignature::class,
             // ⭐ ফেরত — শেষ সইয়ে পাকা, প্রত্যাখ্যানে বাতিল (বিক্রয় পরিকল্পনা §৬, ৬ অক্টোবর ২০২৬)
-            \App\Modules\Sales\Listeners\FinishTheReturnOnTheLastSignature::class,
+            FinishTheReturnOnTheLastSignature::class,
             // ⭐ টাকা আদায় — শেষ সইয়ে নিজে পাকা (মালিক, ১১ অক্টোবর ২০২৬; [[SignedPaperFinisher]])
-            \App\Modules\Sales\Listeners\ConfirmTheCollectionOnTheLastSignature::class,
+            ConfirmTheCollectionOnTheLastSignature::class,
         ],
     ],
 
@@ -1105,36 +1224,36 @@ return [
     // ⭐ ফোনের নিজের পর্দায় লেনদেনের তালিকা আর পাতা (মালিক, ১৭ অক্টোবর ২০২৬; [[PhonePaperRegistry]])
     // ⭐ কোপাইলটের দরজা — কেবল পড়ার, নিজের চাবির পেছনে ([[ToolRegistry]]; ১১ নভেম্বর ২০২৬)
     'assistant_tools' => [
-        \App\Modules\Sales\Assistant\SalesSummaryTool::class,
-        \App\Modules\Sales\Assistant\ProductNeedTool::class,
+        SalesSummaryTool::class,
+        ProductNeedTool::class,
     ],
 
     // ⭐ পূর্বাভাসের উৎস — দিনে নিট বিক্রি আর পণ্য ধরে বিক্রি ([[ForecastEngine]]; কোপাইলট, ১১ নভেম্বর ২০২৬)
     'forecasts' => [
-        \App\Modules\Sales\Forecasts\NetSalesHistory::class,
-        \App\Modules\Sales\Forecasts\ProductSalesHistory::class,
+        NetSalesHistory::class,
+        ProductSalesHistory::class,
     ],
 
     // ⭐ প্রোফাইলের "এই মাসে আমার কাজ" — বিক্রি, অর্ডার, লক্ষ্যের %, মেলানো জমা ([[ContributesToAProfile]]; ২১ নভেম্বর ২০২৬)
     'profile' => [
-        \App\Modules\Sales\Profile\SalesProfile::class,
+        SalesProfile::class,
     ],
 
     'phone_papers' => [
-        \App\Modules\Sales\Phone\SalesReturnPaper::class,
-        \App\Modules\Sales\Phone\GatePassPaper::class,
-        \App\Modules\Sales\Phone\ShipmentPaper::class,
-        \App\Modules\Sales\Phone\LoadingSheetPaper::class,
-        \App\Modules\Sales\Phone\TransportPaper::class,
-        \App\Modules\Sales\Phone\PriceListCustomerPaper::class,
-        \App\Modules\Sales\Phone\PriceListTierPaper::class,
-        \App\Modules\Sales\Phone\PriceListTerritoryPaper::class,
-        \App\Modules\Sales\Phone\PriceListAllPaper::class,
+        SalesReturnPaper::class,
+        GatePassPaper::class,
+        ShipmentPaper::class,
+        LoadingSheetPaper::class,
+        TransportPaper::class,
+        PriceListCustomerPaper::class,
+        PriceListTierPaper::class,
+        PriceListTerritoryPaper::class,
+        PriceListAllPaper::class,
     ],
 
     'widgets' => [
         SalesWidgets::class,
-        \App\Modules\Sales\Dashboard\DealWidgets::class,
+        DealWidgets::class,
     ],
 
     /*
@@ -1382,7 +1501,7 @@ return [
         ],
         ...array_map(fn (int $n) => [
             'key' => "sales.print.signature.{$n}",
-            'label' => "sales::settings.invoice_info.signature_label",
+            'label' => 'sales::settings.invoice_info.signature_label',
             'label_n' => $n,
             'type' => 'string',
             'default' => null,
@@ -2153,7 +2272,7 @@ return [
             'default' => true,
             'group' => 'counter_features',
             'per_branch' => true,
-        ], [...\App\Modules\Sales\Services\CounterFeatures::ALL, ...\App\Modules\Sales\Services\CounterFeatures::PHARMACY]),
+        ], [...CounterFeatures::ALL, ...CounterFeatures::PHARMACY]),
         ['key' => 'sales.pos_salesperson', 'label' => 'sales::settings.pos_salesperson', 'type' => 'select',
             'options' => ['off', 'optional', 'required'], 'option_label' => 'sales::settings.pos_salesperson_is.',
             'default' => 'off', 'group' => 'entry'],
@@ -2316,18 +2435,18 @@ return [
      * ⓘ অডিট বসালে প্রতিটা কাউন্টার বিক্রিতে আরও দুই সারি জমত, নতুন কোনো তথ্য ছাড়া; আর সারি বদলানো বা মোছা মডেলেই বন্ধ।
      */
     'audit_exempt' => [
-        \App\Modules\Sales\Models\CreditDecision::class => 'append-only record of what the credit wall saw and said; never edited',
+        CreditDecision::class => 'append-only record of what the credit wall saw and said; never edited',
     ],
 
     // ⭐ ফোনের হোম-স্ক্রিন উইজেট — আজকের চালান (নকশা ৬), মালিকের আদেশ ২০ অক্টোবর ২০২৬ (ec)
     // ⭐ ফোনের হোম-স্ক্রিনে ৮ দ্রুত কাজ আর ৯ লক্ষ্য বনাম অর্জন (a6, ২০ অক্টোবর ২০২৬)
     // ⭐ ফোনের হোম-স্ক্রিন উইজেট ([[WidgetSummaries]]; মালিকের আদেশ, ২০ অক্টোবর ২০২৬)
     'phone_widgets' => [
-        \App\Modules\Sales\Widgets\ChallansTodaySummary::class,
-        \App\Modules\Sales\Widgets\QuickActionsSummary::class,
-        \App\Modules\Sales\Widgets\TargetSummary::class,
-        \App\Modules\Sales\Widgets\SrBoardSummary::class,
-        \App\Modules\Sales\Widgets\SalesTodaySummary::class,
-        \App\Modules\Sales\Widgets\CollectionsTodaySummary::class,
+        ChallansTodaySummary::class,
+        QuickActionsSummary::class,
+        TargetSummary::class,
+        SrBoardSummary::class,
+        SalesTodaySummary::class,
+        CollectionsTodaySummary::class,
     ],
 ];

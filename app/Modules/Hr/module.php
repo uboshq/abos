@@ -3,32 +3,48 @@
 declare(strict_types=1);
 
 use App\Core\Contracts\KnowsAUsersEmployee;
+use App\Core\Contracts\PeopleOnLeave;
 use App\Core\Engines\Print\PaperSize;
 use App\Core\Events\ApprovalDecided;
 use App\Core\Events\ApprovalWithdrawn;
+use App\Modules\Accounts\Events\VoucherCancelled;
 use App\Modules\Hr\Dashboard\HrDashboard;
 use App\Modules\Hr\Dashboard\HrWidgets;
-use App\Modules\Hr\Listeners\FinishTheClaimOnTheLastSignature;
 use App\Modules\Hr\Listeners\CloseThePaymentChangeOnWithdrawal;
-use App\Modules\Hr\Listeners\ReleaseHeldWagesWhenTheVoucherFalls;
-use App\Modules\Hr\Listeners\FinishThePaymentChangeOnTheLastSignature;
 use App\Modules\Hr\Listeners\FinishTheBankUnpaidLineOnTheLastSignature;
-use App\Modules\Hr\Listeners\FinishTheSalaryChangeOnTheLastSignature;
+use App\Modules\Hr\Listeners\FinishTheClaimOnTheLastSignature;
 use App\Modules\Hr\Listeners\FinishTheFinalSettlementOnTheLastSignature;
+use App\Modules\Hr\Listeners\FinishThePaymentChangeOnTheLastSignature;
+use App\Modules\Hr\Listeners\FinishTheSalaryChangeOnTheLastSignature;
+use App\Modules\Hr\Listeners\ReleaseHeldWagesWhenTheVoucherFalls;
 use App\Modules\Hr\Models\BankUnpaidLine;
 use App\Modules\Hr\Models\Employee;
 use App\Modules\Hr\Models\ExpenseClaim;
 use App\Modules\Hr\Models\FinalSettlement;
 use App\Modules\Hr\Models\GratuityProvision;
 use App\Modules\Hr\Models\HeldWagePayment;
+use App\Modules\Hr\Models\LeaveApplication;
+use App\Modules\Hr\Models\LeaveType;
+use App\Modules\Hr\Models\OvertimeSheet;
 use App\Modules\Hr\Models\PayrollRun;
 use App\Modules\Hr\Models\Payslip;
 use App\Modules\Hr\Models\PayslipLine;
+use App\Modules\Hr\Models\SalaryHead;
 use App\Modules\Hr\Models\SalaryStructure;
 use App\Modules\Hr\Models\WppfProvision;
 use App\Modules\Hr\Panels\EmployeeFacts;
+use App\Modules\Hr\Profile\EmployeeProfile;
 use App\Modules\Hr\Reports\HrReports;
+use App\Modules\Hr\Services\EarnedLeave;
+use App\Modules\Hr\Services\FinalSettlementSummary;
+use App\Modules\Hr\Services\LeaveTypeDefaults;
+use App\Modules\Hr\Services\PaymentChangeSummary;
+use App\Modules\Hr\Services\PayrollRunSummary;
+use App\Modules\Hr\Services\SalaryChangeSummary;
 use App\Modules\Hr\Services\UserEmployee;
+use App\Modules\Hr\Services\UsersOnLeave;
+use App\Modules\Hr\Support\WorkCalendar;
+use App\Modules\Hr\Widgets\AttendanceSummary;
 
 /**
  * HR ও পে-রোল — প্ল্যানের ফেজ ৯।
@@ -87,9 +103,9 @@ return [
             // ⭐ অধিকালের শিট — হাজিরা থেকে, ব্যবস্থাপকের সই (BLA ধারা ১০৮; a6, ২১ অক্টোবর ২০২৬)
             // ⭐ চাবি না থাকলেও পাতার নিজের নীতি — দল থাকা ব্যবস্থাপক সারি দেখেন আর পাতা খোলে (a6, ২১ অক্টোবর ২০২৬; [[MenuBuilder::pageLets()]])
             ['label' => 'hr::menu.overtime', 'icon' => 'clock', 'route' => 'hr.overtime.index', 'permission' => 'hr.attendance.view',
-                'policy' => ['viewAny', \App\Modules\Hr\Models\OvertimeSheet::class]],
+                'policy' => ['viewAny', OvertimeSheet::class]],
             ['label' => 'hr::menu.leave', 'icon' => 'clock', 'route' => 'hr.leave.index', 'permission' => 'hr.leave.view',
-                'policy' => ['viewAny', \App\Modules\Hr\Models\LeaveApplication::class]],
+                'policy' => ['viewAny', LeaveApplication::class]],
             // ⭐ খরচের দাবি আর অগ্রিম — কর্মী নিজে (মালিকের আদেশ, ৭ অক্টোবর ২০২৬; [[ExpenseClaimController]])
             ['label' => 'hr::menu.claims', 'icon' => 'wallet', 'route' => 'hr.claim.index', 'permission' => 'hr.claim.self'],
         ],
@@ -338,7 +354,7 @@ return [
         'salary_change' => [
             'signer_key' => 'hr.salary.view',
             'second_hand' => ['hr.salary.manage'],
-            'summary' => \App\Modules\Hr\Services\SalaryChangeSummary::class,
+            'summary' => SalaryChangeSummary::class,
         ],
         /*
          * ⛔ বেতনের রানের সই — নিট কেবল `hr.salary.view`-এ (fe, ২১ অক্টোবর ২০২৬, a6)।
@@ -352,7 +368,7 @@ return [
             'signer_key' => 'hr.salary.view',
             'second_hand' => ['hr.payroll.manage'],
             'amount_key' => 'hr.salary.view',
-            'summary' => \App\Modules\Hr\Services\PayrollRunSummary::class,
+            'summary' => PayrollRunSummary::class,
         ],
         /*
          * ⛔ বেতনের ঠিকানার বদল — সই দেন বদলটা লেখার চাবি থাকা আরেকজন (`hr.employee.manage` + `hr.identity.view`), যিনি চাইলেন তিনি নন।
@@ -361,7 +377,7 @@ return [
         'payment_change' => [
             'signer_key' => 'hr.identity.view',
             'second_hand' => ['hr.employee.manage'],
-            'summary' => \App\Modules\Hr\Services\PaymentChangeSummary::class,
+            'summary' => PaymentChangeSummary::class,
         ],
         /*
          * ⛔ "ব্যাংক এই লাইন দেয়নি" — মজুরি আবার দেওয়ার তালিকায় ফেরে, তাই বেতনের রানের অবিকল নিয়ম: `hr.payroll.manage` + `hr.salary.view`
@@ -389,7 +405,7 @@ return [
             'second_hand' => ['hr.final_settlement.approve'],
             'amount_key' => 'hr.salary.view',
             'no_bulk' => true,
-            'summary' => \App\Modules\Hr\Services\FinalSettlementSummary::class,
+            'summary' => FinalSettlementSummary::class,
         ],
     ],
 
@@ -443,8 +459,8 @@ return [
 
     /* ⭐ নামের নকল-পাহারা — ছুটির ধরন আর বেতনের খাত ("নৈমিত্তিক ছুটি" বা "বাড়িভাড়া" দুবার নয়); তৈরি/বদলের পথে DuplicationEngine ডাকা হয় */
     'duplicates' => [
-        ['model' => \App\Modules\Hr\Models\LeaveType::class, 'name' => ['name_en', 'name_bn']],
-        ['model' => \App\Modules\Hr\Models\SalaryHead::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => LeaveType::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => SalaryHead::class, 'name' => ['name_en', 'name_bn']],
     ],
 
     'drill_sources' => [
@@ -484,7 +500,7 @@ return [
     'bindings' => [
         KnowsAUsersEmployee::class => UserEmployee::class,
         // ⭐ কে ছুটিতে — CRM-এর লিড বণ্টন তাঁকে বাদ দেয় (CRM পঞ্চম ফাঁক ৩৭)
-        \App\Core\Contracts\PeopleOnLeave::class => \App\Modules\Hr\Services\UsersOnLeave::class,
+        PeopleOnLeave::class => UsersOnLeave::class,
     ],
 
     /*
@@ -507,7 +523,7 @@ return [
      * ⓘ চলতি কোম্পানিতে `abos:hr-install-leave-types` বা ছুটির ধরনের পর্দার বোতাম; বারবার চালানো নিরাপদ।
      */
     'provisions' => [
-        \App\Modules\Hr\Services\LeaveTypeDefaults::class,
+        LeaveTypeDefaults::class,
     ],
 
     'dashboard' => HrDashboard::class,
@@ -587,9 +603,9 @@ return [
             'key' => 'hr.weekly_off',
             'label' => 'hr::settings.weekly_off',
             'type' => 'choice',
-            'options' => array_keys(\App\Modules\Hr\Support\WorkCalendar::WEEKLY_OFF),
+            'options' => array_keys(WorkCalendar::WEEKLY_OFF),
             'option_label' => 'hr::settings.weekly_off_',
-            'default' => \App\Modules\Hr\Support\WorkCalendar::DEFAULT_WEEKLY_OFF,
+            'default' => WorkCalendar::DEFAULT_WEEKLY_OFF,
             'group' => 'entry',
             // ⭐ শাখা নিজের দিন বাছতে পারে — দোকান আর কারখানা আলাদা (ধারা ১০৩, ১১৪; fe, ২১ অক্টোবর ২০২৬); বদলটা ছুটির দিনের পর্দায় ([[HolidayController::storeWeeklyOff()]])
             'per_branch' => true,
@@ -605,7 +621,7 @@ return [
             'key' => 'hr.earned_leave_carry_cap',
             'label' => 'hr::settings.earned_leave_carry_cap',
             'type' => 'integer',
-            'default' => \App\Modules\Hr\Services\EarnedLeave::DEFAULT_CARRY_CAP,
+            'default' => EarnedLeave::DEFAULT_CARRY_CAP,
             'group' => 'entry',
         ],
         [
@@ -818,7 +834,7 @@ return [
             FinishTheFinalSettlementOnTheLastSignature::class,
         ],
         // ⭐ বকেয়া মজুরির খসড়া ভাউচার বাতিল — একই কথা ([[HeldWages::releaseFor()]])
-        \App\Modules\Accounts\Events\VoucherCancelled::class => [ReleaseHeldWagesWhenTheVoucherFalls::class],
+        VoucherCancelled::class => [ReleaseHeldWagesWhenTheVoucherFalls::class],
         // ⭐ অনুমোদনের কেন্দ্রের "ফিরিয়ে নিন" — বেতনের ঠিকানার অপেক্ষার বদলটাও বন্ধ (fe, ২১ অক্টোবর ২০২৬)
         ApprovalWithdrawn::class => [CloseThePaymentChangeOnWithdrawal::class, FinishTheBankUnpaidLineOnTheLastSignature::class,
             FinishTheFinalSettlementOnTheLastSignature::class],
@@ -882,12 +898,12 @@ return [
 
     // ⭐ প্রোফাইলের পরিচয় — পদ, ফোন, কর্মী নম্বর, যোগদান ([[ContributesToAProfile]]; ২১ নভেম্বর ২০২৬)
     'profile' => [
-        \App\Modules\Hr\Profile\EmployeeProfile::class,
+        EmployeeProfile::class,
     ],
 
     // ⭐ ফোনের হোম-স্ক্রিনে ১৯ আমার উপস্থিতি — নিজেরটাই, বেতন নয় (a6, ২০ অক্টোবর ২০২৬)
     'phone_widgets' => [
-        \App\Modules\Hr\Widgets\AttendanceSummary::class,
+        AttendanceSummary::class,
     ],
 
 ];
