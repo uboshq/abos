@@ -109,6 +109,11 @@ final class CompanyContext
              * ⓘ খরচ নগণ্য: প্রতি অনুরোধে একবার-দুইবার, আর কোম্পানি
              * বদলানো এমনিতেই বিরল।
              */
+            $fr = [];
+            foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 10) as $f) {
+                if (isset($f['class']) && str_starts_with($f['class'], 'App\\')) { $fr[] = class_basename($f['class']).'::'.$f['function']; }
+            }
+            fwrite(STDERR, 'DBGFORGET co='.var_export($companyId, true).' '.implode(' < ', array_slice($fr, 0, 6)).PHP_EOL);
             app(PermissionRegistrar::class)->forgetCachedPermissions();
         }
     }

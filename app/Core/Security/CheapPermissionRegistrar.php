@@ -78,6 +78,11 @@ final class CheapPermissionRegistrar extends PermissionRegistrar
 
     private function fingerprint(): string
     {
+        $fr = [];
+        foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 14) as $f) {
+            if (isset($f['class']) && str_starts_with($f['class'], 'App\\')) { $fr[] = class_basename($f['class']).'::'.$f['function']; }
+        }
+        fwrite(STDERR, 'DBGFP perm='.($this->permissions === null ? 'null' : ($this->permissions === $this->built ? 'built' : 'other')).' from='.($this->builtFrom === null ? 'null' : 'set').' '.implode(' < ', array_slice($fr, 0, 7)).PHP_EOL);
         $of = function (Builder $query, array $columns): string {
             $row = "CONCAT_WS('|', ".implode(', ', array_map(fn (string $c): string => "IFNULL({$c}, '~')", $columns)).')';
             $mark = $query->selectRaw("COUNT(*) as n, COALESCE(SUM(CRC32({$row})), 0) as s, COALESCE(BIT_XOR(CRC32(REVERSE({$row}))), 0) as x")->first();
