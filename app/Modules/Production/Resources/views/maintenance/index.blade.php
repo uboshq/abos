@@ -162,6 +162,7 @@
                         </div>
                     @endforeach
             </div>
+            <x-ui.pager :rows="$recent" />
         @endif
     </section>
 </x-layouts.app>

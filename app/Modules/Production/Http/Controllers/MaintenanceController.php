@@ -6,6 +6,7 @@ namespace App\Modules\Production\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PlainNumber;
 use App\Http\Controllers\Controller;
 use App\Modules\Production\Models\Downtime;
@@ -35,7 +36,8 @@ class MaintenanceController extends Controller
             'menu' => $this->menu->forUser($request->user()),
             'plans' => $this->maintenance->schedule(),
             'open' => Downtime::query()->with('workCenter')->whereNull('ends_at')->where('kind', Downtime::BREAKDOWN)->orderBy('starts_at')->get(),
-            'recent' => Downtime::query()->with('workCenter')->where('starts_at', '>=', now()->subDays(30))->orderByDesc('starts_at')->limit(50)->get(),
+            // ⓘ গত ৩০ দিনের বন্ধ থাকা পাতায় ভাগ — আগে শেষ ৫০টায় কাটা, তার আগেরগুলো কেউ দেখত না (২৪ ডিসেম্বর ২০২৬)
+            'recent' => Downtime::query()->with('workCenter')->where('starts_at', '>=', now()->subDays(30))->orderByDesc('starts_at')->orderByDesc('id')->paginate(PerPage::of())->withQueryString(),
             'centers' => WorkCenter::query()->active()->where('kind', '!=', WorkCenter::OUTSIDE)->orderBy('code')->get(),
         ]);
     }
