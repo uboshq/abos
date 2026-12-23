@@ -40,12 +40,15 @@ final class TheFactoryDemoOpensEveryProductionPageTest extends TestCase
 
         $bom = (int) Bom::query()->where('company_id', $company->id)->value('id');
         $center = (int) WorkCenter::query()->where('company_id', $company->id)->value('id');
+        // ⓘ মেঝের পাতা কেবল ঘরের ভেতরের চালু কাজের জায়গার — বাইরের (job-work) জায়গায় ৪০৪ ইচ্ছাকৃত, মেঝের তালিকাতেও নেই
+        $floor = (int) WorkCenter::query()->where('company_id', $company->id)->where('is_active', true)
+            ->where('kind', '!=', WorkCenter::OUTSIDE)->value('id');
         $spec = (int) QcSpec::query()->where('company_id', $company->id)->value('id');
         $order = (int) ProductionOrder::query()->where('company_id', $company->id)->value('id');
-        $this->assertGreaterThan(0, $bom * $center * $order, 'প্রস্তুতিটাই অসম্পূর্ণ — ডেমো BOM/কাজের জায়গা/আদেশ বানায়নি।');
+        $this->assertGreaterThan(0, $bom * $center * $floor * $order, 'প্রস্তুতিটাই অসম্পূর্ণ — ডেমো BOM/কাজের জায়গা/আদেশ বানায়নি।');
 
         $pages = [
-            route('production.bom.index'), route('production.bom.create'), route('production.bom.show', $bom), route('production.bom.edit', $bom),
+            route('production.bom.index'), route('production.bom.create'), route('production.bom.show', $bom),
             route('production.bom.cost', $bom),
             route('production.workcenter.index'), route('production.workcenter.create'), route('production.workcenter.edit', $center),
             route('production.qcspec.index'), route('production.qcspec.create'),
@@ -53,7 +56,7 @@ final class TheFactoryDemoOpensEveryProductionPageTest extends TestCase
             route('production.maintenance.index'), route('production.maintenance.oee'),
             route('production.capacity.index'), route('production.capacity.schedule'), route('production.capacity.estimate', ['bom_id' => $bom, 'qty' => 10]), route('production.cost.whatif'),
             route('production.mrp.index'),
-            route('production.floor.index'), route('production.floor.show', $center),
+            route('production.floor.index'), route('production.floor.show', $floor),
             route('production.order.index'), route('production.order.create'), route('production.order.show', $order), route('production.order.print', $order),
         ];
         if ($spec > 0) {
@@ -72,5 +75,11 @@ final class TheFactoryDemoOpensEveryProductionPageTest extends TestCase
             }
         }
         $this->assertSame([], $bad, "⛔ ফ্যাক্টরির ডেমোতে প্রোডাকশনের পাতা খুলল না:\n".implode("\n", $bad));
+
+        // ⓘ চালু BOM-এর সম্পাদনা খোলে না — নিয়মটা ইচ্ছাকৃত (নতুন সংস্করণ বানাতে হয়): পাতাটা হয় খোলে, নয়তো BOM-এর পাতায় ফেরায়, কথাসহ
+        $edit = $this->get(route('production.bom.edit', $bom));
+        if ($edit->getStatusCode() !== 200) {
+            $edit->assertRedirect(route('production.bom.show', $bom))->assertSessionHas('notice');
+        }
     }
 }
