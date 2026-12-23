@@ -7,6 +7,7 @@ namespace App\Modules\Hr\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Concerns\NamesItsPartyInNotices;
 use App\Core\Concerns\SharedAcrossCompaniesWhenAsked;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 /**
  * একটা ছুটির আবেদন।
@@ -21,11 +23,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * মঞ্জুর হলে দিনগুলো হাজিরার খাতায় "ছুটি" হয়ে বসে যায় — নাহলে ছুটিতে
  * থাকা লোকটাকে অনুপস্থিত দেখাত, আর বেতন থেকে কাটা যেত।
  *
- * @property \Illuminate\Support\Carbon $from_date
- * @property \Illuminate\Support\Carbon $to_date
- * @property \Illuminate\Support\Carbon|null $expected_delivery_date
- * @property \Illuminate\Support\Carbon|null $actual_delivery_date
- * @property \Illuminate\Support\Carbon|null $decided_at
+ * @property Carbon $from_date
+ * @property Carbon $to_date
+ * @property Carbon|null $expected_delivery_date
+ * @property Carbon|null $actual_delivery_date
+ * @property Carbon|null $decided_at
  */
 class LeaveApplication extends Model
 {
@@ -33,7 +35,7 @@ class LeaveApplication extends Model
     use HasFactory;
     use HasPublicId;
     use IsAudited;
-    use \App\Core\Concerns\NamesItsPartyInNotices; // ⭐ বিজ্ঞপ্তিতে পক্ষের নাম (গ্রাহক হলে · পয়েন্ট) — মালিক, ১৯ অক্টোবর ২০২৬
+    use NamesItsPartyInNotices; // ⭐ বিজ্ঞপ্তিতে পক্ষের নাম (গ্রাহক হলে · পয়েন্ট) — মালিক, ১৯ অক্টোবর ২০২৬
     use SharedAcrossCompaniesWhenAsked;
     use SoftDeletes;
 
