@@ -30,7 +30,10 @@ final class CounterOverride
     {
         $company = (int) CompanyContext::id();
 
-        return app(ShiftMovements::class)->witnessesFor($me)
+        // ⛔ সাক্ষীর তালিকা কেবল id আর নাম তোলে — `is_active` সেখানে null, তাই পুরো সারি আবার পড়া (Mac run sl2: তালিকা খালি আসছিল)
+        $ids = app(ShiftMovements::class)->witnessesFor($me)->pluck('id');
+
+        return User::query()->whereKey($ids)->where('is_active', true)->orderBy('name')->get()
             ->filter(fn (User $u): bool => $this->mayApprove($u, $company))
             ->values();
     }
