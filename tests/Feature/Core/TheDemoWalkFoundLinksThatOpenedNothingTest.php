@@ -72,7 +72,8 @@ final class TheDemoWalkFoundLinksThatOpenedNothingTest extends TestCase
     public function test_the_queue_screen_asks_for_one_branch_instead_of_a_bare_404(): void
     {
         app(SettingsService::class)->set('service.enabled', true);
-        $this->owner->forceFill(['view_all_branches' => true])->save();
+        // ⓘ ডেমোর মালিকের মতো: "সব শাখা", চলতি শাখা খালি — প্রসঙ্গের শাখাও তখন খালি ([[ResolveCompanyContext]])
+        $this->owner->forceFill(['view_all_branches' => true, 'current_branch_id' => null])->save();
 
         $this->actingAs($this->owner->fresh())->get(route('service.queue.screen'))
             ->assertRedirect(route('service.job.index'))
@@ -100,7 +101,8 @@ final class TheDemoWalkFoundLinksThatOpenedNothingTest extends TestCase
     public function test_a_one_branch_page_explains_itself_when_all_branches_are_picked(): void
     {
         app(SettingsService::class)->set('beauty.enabled', true);
-        $this->owner->forceFill(['view_all_branches' => true])->save();
+        // ⓘ ডেমোর মালিকের মতো: "সব শাখা", চলতি শাখা খালি — প্রসঙ্গের শাখাও তখন খালি ([[ResolveCompanyContext]])
+        $this->owner->forceFill(['view_all_branches' => true, 'current_branch_id' => null])->save();
 
         $this->actingAs($this->owner->fresh())->get(route('beauty.queue.index'))
             ->assertStatus(409)->assertSee(__('core.one_branch_page.title'));
@@ -131,7 +133,7 @@ final class TheDemoWalkFoundLinksThatOpenedNothingTest extends TestCase
     {
         $admin = User::factory()->create(['is_active' => true]);
         $admin->companies()->attach($this->company->id, ['is_active' => true]);
-        CompanyContext::forCompany($this->company->id, fn () => $admin->assignRole(\Spatie\Permission\Models\Role::findOrCreate(\App\Core\Services\PermissionSyncer::SUPER_ADMIN_ROLE, 'web')));
+        CompanyContext::forCompany($this->company->id, fn () => $admin->assignRole(\Spatie\Permission\Models\Role::findOrCreate(\App\Core\Services\PermissionSyncer::ADMIN_ROLE, 'web')));
         app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
         $this->actingAs($admin->fresh());
 

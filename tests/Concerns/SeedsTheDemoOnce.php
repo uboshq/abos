@@ -312,16 +312,25 @@ trait SeedsTheDemoOnce
         }
         $pdo = DB::connection($name)->getPdo();
 
-        for ($try = 1; ; $try++) {
-            try {
-                $stmt = $pdo->query(self::$markQuery);
+        // ⓘ PDO::query-ও সার্ভারে prepare করে যদি ATTR_EMULATE_PREPARES বন্ধ থাকে (লারাভেলের নিজের মান) — dw2, ২৩ ডিসেম্বর ২০২৬:
+        //   ৪৯টা পরীক্ষা এখানেই 1615। এই এক কোয়েরির জন্য নকল-prepare চালু = খাঁটি টেক্সট কোয়েরি (COM_QUERY), পরে আগের মান ফেরত।
+        $emulated = (bool) $pdo->getAttribute(\PDO::ATTR_EMULATE_PREPARES);
+        $pdo->setAttribute(\PDO::ATTR_EMULATE_PREPARES, true);
 
-                return (string) ($stmt === false ? '' : $stmt->fetchColumn());
-            } catch (\PDOException $e) {
-                if ($try >= 3 || ! str_contains($e->getMessage(), '1615')) {
-                    throw $e;
+        try {
+            for ($try = 1; ; $try++) {
+                try {
+                    $stmt = $pdo->query(self::$markQuery);
+
+                    return (string) ($stmt === false ? '' : $stmt->fetchColumn());
+                } catch (\PDOException $e) {
+                    if ($try >= 3 || ! str_contains($e->getMessage(), '1615')) {
+                        throw $e;
+                    }
                 }
             }
+        } finally {
+            $pdo->setAttribute(\PDO::ATTR_EMULATE_PREPARES, $emulated);
         }
     }
 

@@ -130,7 +130,10 @@ class SalesInvoiceController extends Controller implements HasMiddleware
             ->value('s') ?? '0');
 
         $menu = $this->menu->forUser($request->user());
-        $invoices = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        // ⓘ চালান আছে কি না — সারির মেনুর "মাল কীভাবে যাবে" কেবল তখন (ডেমো হাঁটা, ২৩ ডিসেম্বর ২০২৬: চালান ছাড়া বিলে ৪০৪)।
+        //   ⛔ listed()-এ নয়, কেবল এই পাতার সারিতে — ফিল্টারের GROUP BY গোনায় উপ-প্রশ্নটা ঢুকলে only_full_group_by-তে 500 (dw2)।
+        $invoices = $query->withExists(['lines as has_challan' => fn ($q) => $q->whereNotNull('delivery_challan_line_id')])
+            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         // ⭐ the row menus' "due" in seven queries for the page, not seven per row ([[SalesInvoice::primeDue()]]; speed work 23 Nov 2026)
         SalesInvoice::primeDue($invoices->getCollection());
@@ -189,8 +192,6 @@ class SalesInvoiceController extends Controller implements HasMiddleware
             // ⚠️ কেবল এখনো খসড়া — পাকা হওয়া কাউন্টার-বিক্রি তালিকায় থাকেই
             ->whereNotIn('sal_invoices.id', DirectSaleService::openCounterDrafts()->select('sal_invoices.id'))
             ->with(['customer.location.parent', 'customer.branch'])
-            // ⓘ চালান আছে কি না — সারির মেনুর "মাল কীভাবে যাবে" কেবল তখন (ডেমো হাঁটা, ২৩ ডিসেম্বর ২০২৬: চালান ছাড়া বিলে ৪০৪)
-            ->withExists(['lines as has_challan' => fn ($q) => $q->whereNotNull('delivery_challan_line_id')])
             /*
              * এক গ্রাহকের চালানগুলো।
              *
