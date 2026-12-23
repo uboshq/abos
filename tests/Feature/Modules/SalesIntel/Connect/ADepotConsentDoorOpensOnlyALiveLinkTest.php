@@ -53,8 +53,12 @@ final class ADepotConsentDoorOpensOnlyALiveLinkTest extends TestCase
         $this->get('/sales-intel/consent/short')->assertNotFound();
 
         $was = $this->company->platform_status;
+        // ⓘ স্থগিত কোম্পানির লিংকও খোলে — ডিপো যেন সবসময় "হ্যাঁ" তুলে নিতে পারে (bffac7de9, StaysOpenForAClosedCompany);
+        //   কেবল নতুন "হ্যাঁ" ফেরে ([[ConsentController::answer()]])
         $this->company->forceFill(['platform_status' => 'suspended'])->save();
-        $this->get(route('sales_intel.consent.show', ['token' => $this->link]))->assertNotFound();
+        $this->get(route('sales_intel.consent.show', ['token' => $this->link]))->assertOk();
+        $this->post(route('sales_intel.consent.answer', ['token' => $this->link]), ['answer' => 'yes', 'name' => 'Rahman', 'phone' => '01711000000', 'agree' => '1'])
+            ->assertSessionHasErrors('answer');
         $this->company->forceFill(['platform_status' => $was])->save();
 
         CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);

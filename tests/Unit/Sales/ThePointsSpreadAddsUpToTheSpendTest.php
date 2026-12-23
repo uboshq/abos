@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Sales;
 
+use App\Core\Contracts\CounterGiftCards;
+use App\Core\Services\NoCounterGiftCards;
 use App\Core\Services\NoSalesOffers;
 use App\Modules\Sales\Services\CounterOffers;
 use Eris\Generators;
 use Eris\TestTrait;
+use Illuminate\Container\Container;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -19,6 +22,24 @@ use PHPUnit\Framework\TestCase;
 final class ThePointsSpreadAddsUpToTheSpendTest extends TestCase
 {
     use TestTrait;
+
+    /*
+     * ⓘ ভাগের আগে গিফট-কার্ডের সারি বাদ পড়ে (`app(CounterGiftCards::class)`, ২০ ডিসেম্বর ২০২৬) — এটা অ্যাপ ছাড়া ইউনিট পরীক্ষা, তাই
+     *   ঐ এক চুক্তির খালি রূপটা (কোনো সারিই কার্ড নয়, অ্যাপে Pos বন্ধ থাকলে যেটা বসে) নিজের ছোট কন্টেইনারে; আগে চারটাই ত্রুটি দিত।
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $container = new Container;
+        $container->bind(CounterGiftCards::class, NoCounterGiftCards::class);
+        Container::setInstance($container);
+    }
+
+    protected function tearDown(): void
+    {
+        Container::setInstance(null);
+        parent::tearDown();
+    }
 
     public function test_the_hand_worked_three_way_split(): void
     {

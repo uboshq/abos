@@ -316,10 +316,16 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
         );
         $returns->confirm($return->fresh(['lines']));
 
-        $back = bcsub($ledger->balance((int) $customer->id), $before, 4);
+        // ⓘ একই ফেরতে দুটো আলাদা সারি: খরচের ভাগ ফেরত (source sales_return) আর এই বিলে জমা পয়েন্টের ভাগ কাটা
+        //   ([[PointsProgram::takeBackForReturn()]], source promotion:return, ২০ ডিসেম্বর থেকে) — তাই ব্যালান্সের মোট বদল নয়, প্রতিটা সারি আলাদা দেখা।
+        $entries = \App\Modules\Promotion\Models\LoyaltyEntry::query()->where('kind', 'adjust')->where('source_id', $return->id);
+        $given = (string) (clone $entries)->where('source_type', 'sales_return')->sum('points');
+        $taken = (string) (clone $entries)->where('source_type', \App\Modules\Promotion\Services\PointsProgram::RETURN_SOURCE)->sum('points');
         $share = bcadd(bcdiv(bcmul('30', (string) $return->fresh()->total, 12), (string) $bill->total, 12), '0.00005', 4);
-        $this->assertSame(0, bccomp($share, $back, 4), '⛔ ফেরতে খরচ করা পয়েন্টের ভাগ ফেরেনি');
-        $this->assertSame(1, \App\Modules\Promotion\Models\LoyaltyEntry::query()->where('kind', 'adjust')->where('source_type', 'sales_return')->where('source_id', $return->id)->count());
+        $this->assertSame(0, bccomp($share, $given, 4), '⛔ ফেরতে খরচ করা পয়েন্টের ভাগ ফেরেনি');
+        $this->assertSame(1, (clone $entries)->where('source_type', 'sales_return')->count());
+        $this->assertSame(0, bccomp(bcadd($given, $taken, 4), bcsub($ledger->balance((int) $customer->id), $before, 4), 4),
+            '⛔ ব্যালান্সের বদল দুই সারির যোগ নয়');
     }
 
     /**

@@ -83,17 +83,18 @@ final class TheKitchenSatInADepotsMenuTest extends TestCase
     }
 
     /**
-     * ⓘ আর এটা রেস্তোরাঁর একার নিয়ম নয় — POS-ও একইভাবে বন্ধ।
-     *
-     * ⚠️ দাবিটা এখানে, কারণ দুইটা একই সিদ্ধান্তের দুই প্রয়োগ: **ডিপোর
-     * কাজে লাগে না এমন পর্দা ডিফল্টে থাকবে না**। ⓘ কেউ একটা ফেরালে
-     * এই ফাইলটা মনে করিয়ে দেবে অন্যটাও কেন বন্ধ।
+     * ⓘ কাউন্টারের পর্দা — আগে ডিপোতে ডিফল্ট বন্ধ ছিল; মালিকের ২২ ডিসেম্বরের "এক সফটওয়্যার, সব চালু"-র পরে ডিফল্ট চালু,
+     *   আর কোম্পানির নিজের সুইচই একমাত্র বন্ধ করার পথ।
      */
-    public function test_the_counter_screen_is_off_for_the_same_reason(): void
+    public function test_the_counter_screen_is_on_by_default_and_its_own_switch_turns_it_off(): void
     {
+        // ⓘ মালিক, ২২ ডিসেম্বর ২০২৬ — এক সফটওয়্যার, সব পর্দা ডিফল্টে চালু (9f25a3346); কাউন্টারও। বন্ধ কেবল কোম্পানির নিজের সুইচে —
+        //   তাই দাবিটা এখন: ডিফল্টে চালু, আর সুইচ বন্ধ করলে বন্ধ থাকে
+        $this->assertTrue((bool) app(SettingsService::class)->get('sales.screen_pos'), 'কাউন্টারের পর্দা ডিফল্টে চালু থাকার কথা (এক সফটওয়্যার)।');
+        app(SettingsService::class)->set('sales.screen_pos', false);
         $this->assertFalse(
             (bool) app(SettingsService::class)->get('sales.screen_pos'),
-            'কাউন্টারের পর্দা ডিফল্টে চালু হয়ে গেছে — ডিপোতে ওটা লাগে না।',
+            'কোম্পানির নিজের সুইচে বন্ধ করা কাউন্টার আবার চালু হয়ে গেল।',
         );
     }
 

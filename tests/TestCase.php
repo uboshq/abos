@@ -6,9 +6,12 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Tests\Concerns\SeedsTheDemoOnce;
 
 abstract class TestCase extends BaseTestCase
 {
+    use SeedsTheDemoOnce;
+
     /**
      * তালা ধরে রাখা সংযোগটা — গোটা প্রসেসের জন্য একটাই।
      *
@@ -130,6 +133,15 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
+        $this->theTestDefaults();
+    }
+
+    /**
+     * ⓘ প্রতিটা পরীক্ষার শুরুর অবস্থা — setUp বসায়; ডেমোর বীজের কপিও ঠিক এই অবস্থায় বানানো হয় ([[SeedsTheDemoOnce]]),
+     *   যেমন আগে পরীক্ষার ভেতরে বসত। ⚠️ এখানে যা যোগ হবে, তা বারবার ডাকলেও একই থাকতে হবে।
+     */
+    protected function theTestDefaults(): void
+    {
         Http::fake(['api.pwnedpasswords.com/*' => Http::response('', 200)]);
 
         /*
@@ -159,7 +171,17 @@ abstract class TestCase extends BaseTestCase
     {
         $this->refuseToTouchRealData();
 
-        return parent::setUpTraits();
+        // ⓘ ABOS_TEST_PREMIGRATED=1 হলে আগে-বসানো স্কিমা, মিললে তবেই ([[SeedsTheDemoOnce]])
+        $this->trustTheLoadedSchema();
+
+        // ⓘ ABOS_TEST_SEED_ONCE=1 হলে ডেমোর বীজ একবার — RefreshDatabase লেনদেন খোলার আগে ([[SeedsTheDemoOnce]])
+        $this->sitOnTheSeededCopy();
+
+        $uses = parent::setUpTraits();
+
+        $this->checkTheSeededCopyAfterwards();
+
+        return $uses;
     }
 
     /**

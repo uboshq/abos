@@ -56,7 +56,7 @@
     </x-slot:header>
     @if (request()->boolean('print'))<span hidden data-print-on-load></span>@endif
 
-    <div class="mx-auto grid max-w-3xl gap-4" data-proposal="{{ $visit->public_id }}">
+    <div class="grid gap-4 lg:grid-cols-2" data-proposal="{{ $visit->public_id }}">
         <section class="{{ $box }}">
             <p class="text-sm text-(--color-ink-muted)">{{ $company }}</p>
             <h2 class="text-lg font-semibold">{{ __('crm::onboarding.to', ['shop' => $visit->shop_name]) }}</h2>

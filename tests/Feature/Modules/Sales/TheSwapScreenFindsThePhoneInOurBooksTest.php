@@ -179,6 +179,9 @@ final class TheSwapScreenFindsThePhoneInOurBooksTest extends TestCase
     {
         $first = $this->sell(self::NEW1);
         $pieceId = (int) SerialNumber::query()->numbered(self::NEW1)->value('id');
+        // ⓘ ফেরতের দিনের (sales.own_sale_return_days, ৭) পরে ফিরল — তখনই এটা সত্যিই পুরনো কেনা ([[TradeInService::assertNotARecentOwnSale()]];
+        //   ভিতরে এলে বিক্রয় ফেরত, নিচের আলাদা দাবি)। বিলের তারিখ সরাসরি পেছানো — মডেলের পাকা-কাগজের পাহারা পেরিয়ে, শুধু পরীক্ষায়।
+        SalesInvoice::query()->whereKey($first->id)->update(['trx_date' => now()->subDays(8)->toDateString()]);
 
         $second = $this->sell(self::NEW2, $this->oldPhone(self::NEW1));
 
@@ -196,6 +199,22 @@ final class TheSwapScreenFindsThePhoneInOurBooksTest extends TestCase
         $this->assertSame($pieceId, (int) $trade->serial_number_id);
         $this->assertSame((string) $first->document_no, $trade->origin_bill_no, '⛔ বদলের কাগজে মূল বিল বসেনি।');
         $this->assertStringContainsString((string) $first->document_no, (string) $piece->remarks);
+    }
+
+    public function test_a_phone_we_sold_inside_the_return_days_is_sent_to_the_return_not_bought(): void
+    {
+        $first = $this->sell(self::NEW1);
+
+        try {
+            $this->sell(self::NEW2, $this->oldPhone(self::NEW1));
+            $this->fail('⛔ ৭ দিনের ভিতরে আমাদেরই বেচা ফোন পুরনো কেনা হয়ে বসল — আয় খাতায় থেকে মজুদ আর লাভ দুটোই বেশি।');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->assertArrayHasKey('trade_in.imei', $e->errors());
+            $this->assertStringContainsString((string) $first->document_no, $e->errors()['trade_in.imei'][0]);
+        }
+
+        $this->assertSame(0, TradeIn::query()->count(), '⛔ ফেরানো বদলের কাগজ রয়ে গেল।');
+        $this->assertSame(SerialNumber::SOLD, SerialNumber::query()->numbered(self::NEW1)->value('status'), '⛔ ফেরানো বদলে পিস নড়ল।');
     }
 
     public function test_a_phone_from_outside_has_no_origin_bill(): void

@@ -238,7 +238,8 @@ final class ALogoCouldCarryAScriptTest extends TestCase
     {
         config(['abos.uploads.post_max_size' => '8M', 'abos.uploads.upload_max_filesize' => '50M']);
         $this->assertSame('7.7', UploadLimit::megabytes(UploadLimit::pictureBytes()), 'প্রস্তুতিটাই ভুল — লাইভের সীমা বসেনি।');
-        $limit = ini_set('memory_limit', '1G');
+        // ⓘ যা ইতিমধ্যে লাগছে তার ওপরে ১ GB — লম্বা লেনে প্রক্রিয়া আগে থেকেই ১ GB পেরোতে পারে, তখন "1G" বসানোই যায় না (nL2, ২৩ ডিসেম্বর ২০২৬)
+        $limit = ini_set('memory_limit', (string) (memory_get_usage(true) + 1024 * 1024 * 1024));
 
         try {
             foreach (['png' => 4000, 'jpg' => 3000] as $type => $edge) {
