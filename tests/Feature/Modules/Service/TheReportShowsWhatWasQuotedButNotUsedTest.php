@@ -25,6 +25,9 @@ final class TheReportShowsWhatWasQuotedButNotUsedTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** ⛔ ২৪ ডিসেম্বর ২০২৬: অপেক্ষার ঘরের পর্দা লাইভের মতো ওয়েব অনুরোধে — দরজা খালি প্রসঙ্গে 500 দিত ([[RequestsLikeTheWeb]]) */
+    protected bool $requestsLikeTheWeb = true;
+
     protected function setUp(): void
     {
         parent::setUp();

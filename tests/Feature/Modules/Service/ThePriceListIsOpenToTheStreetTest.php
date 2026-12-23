@@ -21,6 +21,9 @@ final class ThePriceListIsOpenToTheStreetTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** ⛔ ২৪ ডিসেম্বর ২০২৬: লাইভের মতো ওয়েব অনুরোধ — দরজা `defaultBranch()` খালি প্রসঙ্গে ডেকে 500 দিত, কনসোলে চুপ ([[RequestsLikeTheWeb]]) */
+    protected bool $requestsLikeTheWeb = true;
+
     private string $code;
 
     protected function setUp(): void
@@ -53,5 +56,20 @@ final class ThePriceListIsOpenToTheStreetTest extends TestCase
         $this->get(route('service.prices.public', ['company' => $this->code, 'q' => 'nokia']))->assertOk()
             ->assertSee('Battery change')->assertDontSee('Screen change');
         $this->get(route('service.prices.public', ['company' => 'no-such-shop']))->assertNotFound();
+    }
+
+    /** ⛔ ২৪ ডিসেম্বর ২০২৬: অন্য কোম্পানির প্রসঙ্গে থেকে কোনো কোম্পানির প্রধান শাখা চাইলে null আসত — পাহারা প্রসঙ্গের কোম্পানি বসাত */
+    public function test_a_company_names_its_main_branch_whatever_company_is_in_context(): void
+    {
+        $depot = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        $other = Company::query()->whereKeyNot($depot->id)->whereHas('branches', fn ($q) => $q->withoutGlobalScope('company'))->firstOrFail();
+
+        CompanyContext::set((int) $other->id);
+        $branch = $depot->defaultBranch();
+        $this->assertNotNull($branch, '⛔ অন্য কোম্পানির প্রসঙ্গে প্রধান শাখা পাওয়া গেল না।');
+        $this->assertSame((int) $depot->id, (int) $branch->company_id);
+
+        CompanyContext::clear();
+        $this->assertSame((int) $branch->id, (int) $depot->defaultBranch()?->id, '⛔ প্রসঙ্গ ছাড়া প্রধান শাখা আলাদা এল।');
     }
 }

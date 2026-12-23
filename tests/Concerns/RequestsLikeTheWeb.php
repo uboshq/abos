@@ -56,6 +56,27 @@ trait RequestsLikeTheWeb
         }
     }
 
+    /**
+     * ⓘ HTTP ছাড়া কাজের জন্য (যেমন লগইনের দরজায় মানুষের সারি save) — কাজটুকু ওয়েবের মতো, শেষে আগের মান ফেরত।
+     *
+     * @template T
+     *
+     * @param  callable(): T  $work
+     * @return T
+     */
+    protected function asTheWeb(callable $work): mixed
+    {
+        $flag = new ReflectionProperty($this->app, 'isRunningInConsole');
+        $was = $flag->getValue($this->app);
+        $flag->setValue($this->app, false);
+
+        try {
+            return $work();
+        } finally {
+            $flag->setValue($this->app, $was);
+        }
+    }
+
     protected function requestsAsTheWeb(): bool
     {
         return (property_exists($this, 'requestsLikeTheWeb') && $this->requestsLikeTheWeb === true)
