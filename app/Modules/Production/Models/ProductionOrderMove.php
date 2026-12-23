@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Production\Models;
 
+use App\Core\Concerns\BelongsToCompanyThroughParent;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Modules\Inventory\Models\Product;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class ProductionOrderMove extends Model
 {
+    use BelongsToCompanyThroughParent;
     use HasPublicId;
     use IsAudited;
 
@@ -32,6 +34,12 @@ class ProductionOrderMove extends Model
     protected $table = 'prd_order_moves';
 
     protected $fillable = ['order_id', 'product_id', 'kind', 'qty', 'cost', 'moved_on', 'note', 'created_by'];
+
+    /** ⓘ নিজের company_id নেই — দেয়াল কাগজের (order); সরাসরি কোয়েরিও অন্য কোম্পানির সারি পায় না */
+    protected function companyParent(): string
+    {
+        return 'order';
+    }
 
     protected function casts(): array
     {

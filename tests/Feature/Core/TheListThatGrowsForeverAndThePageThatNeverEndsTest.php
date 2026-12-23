@@ -171,6 +171,9 @@ final class TheListThatGrowsForeverAndThePageThatNeverEndsTest extends TestCase
         'App\Modules\Service\Http\Controllers\RecallController' => 'রিকল ডেস্ক — নতুন রিকলের ফর্ম আর শেষ ৩০টা (limit)',
         'App\Modules\Service\Http\Controllers\TimesheetController' => 'এক সপ্তাহের সময়ের খাতা — সপ্তাহে বাঁধা',
         'App\Modules\SystemAdmin\Http\Controllers\OwnBackupController' => 'নিজের ব্যাকআপ — তিনটা বাক্স (নামানো, পেনড্রাইভ, সার্ভার), তালিকা নয়',
+        // ── উৎপাদনের পরিকল্পনার বোর্ড (Production Suite, ২২–২৩ ডিসেম্বর ২০২৬) ──────────
+        'App\Modules\Production\Http\Controllers\CapacityController' => 'ধারণক্ষমতার ছক — কাজের জায়গা × এক সপ্তাহ/মাসের দিন (কারখানার মেশিন-লাইনের সংখ্যায় বাঁধা); সামনের বন্ধের দিন limit(100); পাতায় ভাঙলে এক দিনের ভরাট দুই পাতায় পড়ত',
+        'App\Modules\Production\Http\Controllers\MaterialPlanController' => 'হিসাব, তালিকা নয়: খোলা আদেশের কাঁচামালের ঘাটতি (MRP) — প্রতিটা কাঁচামাল এক সারি, পণ্যের সংখ্যায় বাঁধা; পাতায় ভাঙলে "সব কেনো/বানাও" এক পাতার সারিই ধরত',
     ];
 
     /**

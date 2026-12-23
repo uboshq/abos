@@ -66,7 +66,8 @@ final class ProductionReports
                 ->select(['o.id as order_id', 'o.document_no', self::productName(), 'o.made_qty'])
                 ->selectRaw('o.received_cost as standard_cost')
                 ->selectRaw('o.variance_price as variance_price')
-                ->selectRaw('o.variance_qty as variance_qty')
+                // ⓘ ব্যবহারের পার্থক্য (usage variance) টাকায় — কলামের নাম `_qty`-তে শেষ হলে পর্দা ওটাকে পরিমাণ ভাবত
+                ->selectRaw('o.variance_qty as variance_usage')
                 ->selectRaw('o.variance_conversion as variance_conversion')
                 ->selectRaw('o.variance_price + o.variance_qty + o.variance_conversion as variance_total'),
             columns: [
@@ -75,7 +76,7 @@ final class ProductionReports
                 ['key' => 'made_qty', 'label' => 'production::field.made_qty', 'type' => ReportColumn::QUANTITY, 'total' => false],
                 ['key' => 'standard_cost', 'label' => 'production::report.standard_cost', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => ['route' => 'production.order.show', 'params' => ['order' => 'order_id']]],
                 ['key' => 'variance_price', 'label' => 'production::field.variance_price', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => ['route' => 'production.order.show', 'params' => ['order' => 'order_id']]],
-                ['key' => 'variance_qty', 'label' => 'production::field.variance_qty', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => ['route' => 'production.order.show', 'params' => ['order' => 'order_id']]],
+                ['key' => 'variance_usage', 'label' => 'production::field.variance_qty', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => ['route' => 'production.order.show', 'params' => ['order' => 'order_id']]],
                 ['key' => 'variance_conversion', 'label' => 'production::field.variance_conversion', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => ['route' => 'production.order.show', 'params' => ['order' => 'order_id']]],
                 ['key' => 'variance_total', 'label' => 'production::report.variance_total', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => ['route' => 'production.order.show', 'params' => ['order' => 'order_id']]],
             ],

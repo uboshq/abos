@@ -21,11 +21,12 @@ class SupplierLimitRequestController extends Controller
 {
     public function __construct(private readonly SupplierLimitRequests $requests) {}
 
-    public function store(Request $request, int $supplier): RedirectResponse
+    /**
+     * ⓘ সরবরাহকারী কোম্পানির (শাখার দেয়ালের বাইরে, কারণসহ) — পাতা যেমন খোলে ([[SupplierController::show()]], একই রুট-বাঁধন), সীমার
+     *   অনুরোধও তেমন; আগে হেডারের শাখা ধরত, তাই খোলা পাতার বোতাম ৪০৪ দিত (ডেমোর ফর্ম-হাঁটা, ২৩ ডিসেম্বর ২০২৬)।
+     */
+    public function store(Request $request, Supplier $supplier): RedirectResponse
     {
-        // ⓘ সরবরাহকারী কোম্পানির (শাখার দেয়ালের বাইরে, কারণসহ) — পাতা যেমন খোলে ([[SupplierController::show()]]), সীমার অনুরোধও তেমন;
-        //   আগে হেডারের শাখা ধরত, তাই খোলা পাতার বোতাম ৪০৪ দিত (ডেমোর ফর্ম-হাঁটা, ২৩ ডিসেম্বর ২০২৬)
-        $supplier = Supplier::query()->whereKey($supplier)->firstOrFail();
 
         $data = $request->validate([
             // ⛔ "1e5" `numeric` পার হয় — সেবা কেবল সাধারণ দশমিক নেয়, এখানেও
