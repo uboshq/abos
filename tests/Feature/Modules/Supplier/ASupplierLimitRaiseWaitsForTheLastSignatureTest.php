@@ -216,8 +216,11 @@ final class ASupplierLimitRaiseWaitsForTheLastSignatureTest extends TestCase
             ->assertSessionHasNoErrors()
             ->assertRedirect(route('supplier.show', $this->supplier->id));
 
-        $this->assertSame($this->supplier->id, (int) SupplierCreditRequest::query()->sole()->supplier_id,
+        // ⓘ অনুরোধ সরবরাহকারীর শাখার খাতায় (সেবা: branch_id = সরবরাহকারীর) — তাই খোঁজা সব শাখা জুড়ে
+        $made = SupplierCreditRequest::acrossBranches()->sole();
+        $this->assertSame($this->supplier->id, (int) $made->supplier_id,
             '⛔ অন্য শাখার সরবরাহকারীর সীমার অনুরোধ জমা হলো না — খোলা পাতার বোতাম আবার ৪০৪');
+        $this->assertSame($other, (int) $made->branch_id, '⛔ অনুরোধ সরবরাহকারীর শাখার খাতায় বসেনি');
     }
 
     // ── যন্ত্রপাতি ──────────────────────────────────────────────────────
