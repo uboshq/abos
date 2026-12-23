@@ -7,6 +7,7 @@ namespace App\Modules\SalesIntel\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PhoneInput;
 use App\Modules\SalesIntel\Services\DepotBoard;
+use App\Modules\SalesIntel\Services\TargetPace;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -45,7 +46,7 @@ final class DepotBoardController implements HasMiddleware
             'depots' => $depots['rows'],
             'total' => $depots['total'],
             'target' => $target,
-            'achieved' => $target === null ? null : \App\Modules\SalesIntel\Services\TargetPace::achievement($depots['total'], $target),
+            'achieved' => $target === null ? null : TargetPace::achievement($depots['total'], $target),
             'srs' => $this->board->topSrs($from, $to),
             'waiting' => $this->board->waiting(),
         ]);

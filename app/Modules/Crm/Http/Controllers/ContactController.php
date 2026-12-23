@@ -4,17 +4,23 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Models\Contact;
 use App\Modules\Crm\Models\DealContact;
 use App\Modules\Crm\Services\Contacts;
+use App\Modules\Customer\Models\Customer;
 use App\Modules\Sales\Models\Opportunity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -51,18 +57,18 @@ class ContactController extends Controller implements HasMiddleware
             });
 
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — মুখ্য/অন্য প্যানেলে (গোনাসহ), সাজানো
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::is('primary', __('crm::contact.primary'), 'is_primary', ['1' => __('crm::contact.primary'), '0' => __('crm::contact.roles.other')]),
+        $filters = Columns::set([
+            Columns::is('primary', __('crm::contact.primary'), 'is_primary', ['1' => __('crm::contact.primary'), '0' => __('crm::contact.roles.other')]),
         ]);
         // ⓘ গ্রাহকের নামের পাশে পয়েন্ট আর শাখা — গোটা পাতার জন্য একবারে ([[Customer::placeVia()]])
-        $query = (clone $base)->with(['customer', ...\App\Modules\Customer\Models\Customer::placeVia('customer'), 'lead']);
+        $query = (clone $base)->with(['customer', ...Customer::placeVia('customer'), 'lead']);
         $filters->apply($query, $request);
 
         return view('crm::contact.index', [
             'menu' => $this->menu->forUser($user),
-            'filters' => \App\Core\ListFilter\Panel::of($filters, fn () => clone $base, $request),
-            'contacts' => \App\Core\ListFilter\ListSort::apply($query, $request, ['name_az' => ['name', 'asc'], 'name_za' => ['name', 'desc'], 'newest' => ['id', 'desc']])
-                ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'filters' => Panel::of($filters, fn () => clone $base, $request),
+            'contacts' => ListSort::apply($query, $request, ['name_az' => ['name', 'asc'], 'name_za' => ['name', 'desc'], 'newest' => ['id', 'desc']])
+                ->paginate(PerPage::of())->withQueryString(),
             'totals' => ['all' => (clone $base)->count(), 'primary' => (clone $base)->where('is_primary', true)->count(),
                 'with_email' => (clone $base)->whereNotNull('email')->count()],
             'q' => $request->query('q'),
@@ -104,8 +110,8 @@ class ContactController extends Controller implements HasMiddleware
     {
         $row = $this->contacts->visibleTo($request->user())->findOrFail($contact);
         /* ⭐ চতুর্থ ফাঁক ২৮ — মানুষটা সরলে তাঁর অধীনেরা শিকড়ে (সারি নরম-মোছা, তাই FK-র nullOnDelete এখানে খাটে না) */
-        \Illuminate\Support\Facades\DB::transaction(function () use ($row): void {
-            \App\Modules\Crm\Models\Contact::query()->where('reports_to_id', $row->id)->lockForUpdate()->get()
+        DB::transaction(function () use ($row): void {
+            Contact::query()->where('reports_to_id', $row->id)->lockForUpdate()->get()
                 ->each(fn ($c) => $c->forceFill(['reports_to_id' => null])->save());
             $row->delete();
         });
@@ -148,8 +154,8 @@ class ContactController extends Controller implements HasMiddleware
             'is_primary' => ['nullable', 'boolean'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'reports_to_id' => ['nullable', 'integer'],
-            'influence' => ['nullable', Rule::in(\App\Modules\Crm\Models\Contact::INFLUENCE)],
-            'attitude' => ['nullable', Rule::in(\App\Modules\Crm\Models\Contact::ATTITUDE)],
+            'influence' => ['nullable', Rule::in(Contact::INFLUENCE)],
+            'attitude' => ['nullable', Rule::in(Contact::ATTITUDE)],
         ]);
     }
 

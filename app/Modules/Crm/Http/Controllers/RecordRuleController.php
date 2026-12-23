@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -41,18 +44,18 @@ class RecordRuleController extends Controller implements HasMiddleware
         $base = RecordRule::query()->where('company_id', CompanyContext::id())->inViewedBranch();
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (বার্তা), কীসের নিয়ম আর চালু/বন্ধ প্যানেলে (গোনাসহ), সাজানো
         $list = fn () => (clone $base)->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('message', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::is('object', __('crm::rules.object'), 'object',
+        $filters = Columns::set([
+            Columns::is('object', __('crm::rules.object'), 'object',
                 collect(RecordRuleBook::FIELDS)->keys()->mapWithKeys(fn ($o) => [$o => __('crm::rules.objects.'.$o)])->all()),
-            \App\Core\ListFilter\Columns::is('active', __('crm::rules.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
+            Columns::is('active', __('crm::rules.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
         ]);
         $query = $list()->with('branch');
         $filters->apply($query, $request);
 
         return view('crm::rules.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
-            'rows' => \App\Core\ListFilter\ListSort::apply($query, $request, ['code' => [['object', 'asc'], ['field', 'asc'], ['id', 'asc']], 'newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']])
+            'filters' => Panel::of($filters, $list, $request),
+            'rows' => ListSort::apply($query, $request, ['code' => [['object', 'asc'], ['field', 'asc'], ['id', 'asc']], 'newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']])
                 ->paginate(PerPage::of())->withQueryString(),
             'totals' => ['all' => (clone $base)->count(), 'on' => (clone $base)->where('is_active', true)->count()],
             'branches' => Branch::query()->where('company_id', CompanyContext::id())->ordered()->get()->mapWithKeys(fn (Branch $b) => [$b->id => $b->name()])->all(),

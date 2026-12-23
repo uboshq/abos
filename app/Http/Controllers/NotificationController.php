@@ -10,9 +10,11 @@ use App\Core\Notifications\PreferenceWriter;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\NotificationAudit;
 use App\Core\Services\NotificationService;
+use App\Core\Services\StatusNotices;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\MailReach;
 use App\Core\Support\NotificationKinds;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Models\Notification;
 use App\Models\NotificationChannel;
@@ -175,7 +177,7 @@ class NotificationController extends Controller
         if ($request->query('part') === 'bell') {
             return view('components.shell.partials.bell-list', [
                 'mine' => $this->notifications->unreadFor($user),
-                'notices' => app(\App\Core\Services\StatusNotices::class)->all(),
+                'notices' => app(StatusNotices::class)->all(),
             ]);
         }
         $f = $request->validate([
@@ -205,7 +207,7 @@ class NotificationController extends Controller
             default => $query->orderByDesc('id'),
         };
 
-        $rows = $query->with('onBehalfOf:id,name')->paginate(\App\Core\Support\PerPage::of(self::PER_PAGE))->withQueryString();
+        $rows = $query->with('onBehalfOf:id,name')->paginate(PerPage::of(self::PER_PAGE))->withQueryString();
 
         // ⓘ পাতায় যা দেখানো হলো তা "দেখা" — খোলা নয়, তাই পড়া নয় (স্পেক: দেখা আর পড়া আলাদা)
         $this->notifications->markSeen($user, $rows->getCollection()->pluck('id')->map(fn ($id) => (int) $id)->all());
@@ -336,7 +338,7 @@ class NotificationController extends Controller
 
         // ⭐ একটা নোটিশের ✕ — পরের ঘণ্টার পপআপ পর্যন্ত, গোটা লগইন নয় (মালিক, ১৮ নভেম্বর ২০২৬; [[StatusNotices::close()]])
         if (preg_match('/^[a-f0-9]{40}$/', $key) === 1) {
-            \App\Core\Services\StatusNotices::close($key);
+            StatusNotices::close($key);
         }
 
         /*
@@ -345,7 +347,7 @@ class NotificationController extends Controller
          * ⓘ এখানে, কারণ এই দরজা সবার — দিন বন্ধের চাবি ছাড়াও জরুরি খবর আসে।
          */
         if ($request->boolean('later')) {
-            $request->session()->put('daycheck.snooze_until', now()->addMinutes(\App\Core\Services\StatusNotices::snoozeMinutes())->getTimestamp());
+            $request->session()->put('daycheck.snooze_until', now()->addMinutes(StatusNotices::snoozeMinutes())->getTimestamp());
         }
 
         return back();

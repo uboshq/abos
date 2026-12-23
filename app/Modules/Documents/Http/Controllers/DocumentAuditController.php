@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Documents\Http\Controllers;
 
+use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\AuditTrail;
@@ -49,11 +51,11 @@ final class DocumentAuditController extends Controller
             ->when(str(PhoneInput::posted($request, 'q'))->trim()->value(), fn ($q, $s) => $q->where(fn ($w) => $w->where('document_no', 'like', '%'.addcslashes($s, '%_\\').'%')->orWhere('label', 'like', '%'.addcslashes($s, '%_\\').'%')))
             ->with('user')
             ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
-            ->paginate(\App\Core\Support\PerPage::of())
+            ->paginate(PerPage::of())
             ->withQueryString();
 
         // ⛔ এই খাতা নামানো যায় না — সব রূপে, ঠিকানাতেও (টুলবার কেবল ABOS রূপে; [[ListExport::refuse()]])
-        app(\App\Core\Services\ListExport::class)->refuse();
+        app(ListExport::class)->refuse();
 
         return view('documents::audit', [
             'menu' => $this->menu->forUser($user),

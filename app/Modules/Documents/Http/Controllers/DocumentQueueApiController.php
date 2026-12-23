@@ -7,6 +7,7 @@ namespace App\Modules\Documents\Http\Controllers;
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DateFormat;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
@@ -56,7 +57,7 @@ final class DocumentQueueApiController extends Controller implements HasMiddlewa
             ->with(['requester'])
             ->orderBy('approvals.due_at')
             ->orderBy('approvals.id')
-            ->paginate(\App\Core\Support\PerPage::of(), ['*'], 'page', max(1, (int) $request->query('page', 1)));
+            ->paginate(PerPage::of(), ['*'], 'page', max(1, (int) $request->query('page', 1)));
 
         return $this->approvals($rows, ! $mine);
     }
@@ -77,7 +78,7 @@ final class DocumentQueueApiController extends Controller implements HasMiddlewa
                 ->with(['document', 'version', 'signer'])
                 ->orderByDesc('signed_at')
                 ->orderByDesc('id')
-                ->paginate(\App\Core\Support\PerPage::of(), ['*'], 'page', $page);
+                ->paginate(PerPage::of(), ['*'], 'page', $page);
 
             // ⭐ নম্বরের পাশে পক্ষ — আলাদা ঘর `party`, পাতার একবারে (মালিক, ১৯ অক্টোবর ২০২৬; [[DocumentParties]]); পুরনো অ্যাপ উপেক্ষা করে
             $parties = app(DocumentParties::class)->of(collect($rows->items())->pluck('document_id'));
@@ -108,7 +109,7 @@ final class DocumentQueueApiController extends Controller implements HasMiddlewa
             ->with('requester')
             ->orderBy('approvals.due_at')
             ->orderBy('approvals.id')
-            ->paginate(\App\Core\Support\PerPage::of(), ['*'], 'page', $page);
+            ->paginate(PerPage::of(), ['*'], 'page', $page);
 
         return $this->approvals($rows, $tab === 'to_sign', $tab);
     }

@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
@@ -47,17 +51,17 @@ final class LandingPageController extends Controller implements HasMiddleware
         $list = fn () => LandingPage::query()
             ->when(CompanyContext::branchId() !== null, fn ($q) => $q->where('branch_id', CompanyContext::branchId()))
             ->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('title', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::is('active', __('crm::landing.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
+        $filters = Columns::set([
+            Columns::is('active', __('crm::landing.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
         ]);
         $query = $list();
         $filters->apply($query, $request);
-        $pages = \App\Core\ListFilter\ListSort::apply($query, $request, ['newest' => [['is_active', 'desc'], ['id', 'desc']], 'oldest' => ['id', 'asc'], 'name_az' => ['title', 'asc']])
-            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $pages = ListSort::apply($query, $request, ['newest' => [['is_active', 'desc'], ['id', 'desc']], 'oldest' => ['id', 'asc'], 'name_az' => ['title', 'asc']])
+            ->paginate(PerPage::of())->withQueryString();
 
         return view('crm::landing.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
+            'filters' => Panel::of($filters, $list, $request),
             'pages' => $pages,
             'stats' => $pages->getCollection()->mapWithKeys(fn (LandingPage $p) => [$p->id => $this->pages->stats($p)])->all(),
             'forms' => WebForm::query()->where('is_active', true)

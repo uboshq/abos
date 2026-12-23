@@ -7,6 +7,7 @@ namespace App\Modules\Governance\Http\Controllers;
 use App\Core\Concerns\FiltersByDate;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -106,7 +107,7 @@ class LoginHistoryController extends Controller implements HasMiddleware
                         ->where('name', 'like', $like)->select('users.id')));
             })
             ->when($request->query('sort') === 'oldest', fn (Builder $q) => $q->orderBy('created_at')->orderBy('id'), fn (Builder $q) => $q->latestFirst())
-            ->paginate(\App\Core\Support\PerPage::of())
+            ->paginate(PerPage::of())
             ->withQueryString();
 
         return view('governance::login.index', [

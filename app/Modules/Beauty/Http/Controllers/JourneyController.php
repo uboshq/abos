@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Http\Controllers;
 
+use App\Core\ListFilter\Facets;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
@@ -16,6 +17,7 @@ use App\Modules\Beauty\Journey\SpaJourney;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Support\BranchWall;
 use App\Modules\Beauty\Support\Lists\JourneyListFilters;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -52,8 +54,8 @@ final class JourneyController extends Controller implements HasMiddleware
         return view('beauty::journey.show', [
             'menu' => $this->menu->forUser($request->user()),
             'appointment' => $appointment, 'steps' => $steps, 'shown' => $shown,
-            'filters' => \App\Core\ListFilter\Facets::panel([
-                \App\Core\ListFilter\Facets::pick('state', __('beauty::journey.f.state'), (array) __('beauty::journey.states')),
+            'filters' => Facets::panel([
+                Facets::pick('state', __('beauty::journey.f.state'), (array) __('beauty::journey.states')),
             ], $request),
             'guest' => $appointment->customer?->name(),
             'branch' => Branch::query()->find($appointment->branch_id)?->name(),
@@ -72,7 +74,7 @@ final class JourneyController extends Controller implements HasMiddleware
 
         $all = $this->journey->today($branch);
         // the guests through today's bookings (company wall, no branch wall)
-        $guests = \Illuminate\Database\Eloquent\Collection::make(array_column($all, 'appointment'))->load('customer')->pluck('customer')->filter()->keyBy('id');
+        $guests = Collection::make(array_column($all, 'appointment'))->load('customer')->pluck('customer')->filter()->keyBy('id');
         // ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026) — শাখা প্যানেলে, অবস্থা আর খোঁজা সারিতে ([[JourneyListFilters]])
         $branchNames = $options->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all();
         $filters = JourneyListFilters::set($branchNames, $branch);

@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\CustomFieldService;
 use App\Core\Services\DataScope;
+use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
@@ -63,8 +68,8 @@ final class CustomObjectController extends Controller implements HasMiddleware
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নাম), কীসের সাথে জোড়া প্যানেলে (গোনাসহ), সাজানো, পাতা
         $list = fn () => CustomObject::query()->when(trim(PhoneInput::text($request, 'q')) !== '',
             fn ($q) => $q->where(fn ($w) => $w->where('name_en', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')->orWhere('name_bn', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')));
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::is('links_to', __('crm::object.links_to'), 'links_to',
+        $filters = Columns::set([
+            Columns::is('links_to', __('crm::object.links_to'), 'links_to',
                 collect(CustomObject::LINKS)->mapWithKeys(fn ($l) => [$l => __('crm::object.links.'.$l)])->all()),
         ]);
         $query = $list();
@@ -72,9 +77,9 @@ final class CustomObjectController extends Controller implements HasMiddleware
 
         return view('crm::object.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
-            'objects' => \App\Core\ListFilter\ListSort::apply($query, $request, ['name_az' => ['name_en', 'asc'], 'name_za' => ['name_en', 'desc'], 'newest' => ['id', 'desc']])
-                ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'filters' => Panel::of($filters, $list, $request),
+            'objects' => ListSort::apply($query, $request, ['name_az' => ['name_en', 'asc'], 'name_za' => ['name_en', 'desc'], 'newest' => ['id', 'desc']])
+                ->paginate(PerPage::of())->withQueryString(),
             'counts' => $this->records($request->user())->selectRaw('object_id, COUNT(*) as n')->groupBy('object_id')->pluck('n', 'object_id')->all(),
             'canDesign' => $request->user()->can('crm.object.design'),
         ]);
@@ -98,7 +103,7 @@ final class CustomObjectController extends Controller implements HasMiddleware
         $user = $request->user();
         $fields = $this->fields->fieldsFor($kind->entity());
         /* ⓘ পর্দায় ১০০০ (বেশি হলে বলা হয়); নামানো ফাইলে পুরোটা (২০,০০০ পর্যন্ত) — abos-64 */
-        $cap = app(\App\Core\Services\ListExport::class)->wanted() ? self::EXPORT_MAX : self::SCREEN_MAX;
+        $cap = app(ListExport::class)->wanted() ? self::EXPORT_MAX : self::SCREEN_MAX;
         $rows = $this->records($user)->where('object_id', $kind->id)->orderByDesc('id')->limit($cap + 1)->get();
         $cut = $rows->count() > $cap;
         $rows = $rows->take($cap);

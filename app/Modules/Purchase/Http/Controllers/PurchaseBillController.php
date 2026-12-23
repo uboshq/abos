@@ -10,7 +10,9 @@ use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
+use App\Core\Support\PlainNumber;
 use App\Core\Support\ProcessBand;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
@@ -115,7 +117,7 @@ class PurchaseBillController extends Controller implements HasMiddleware
             'channel' => $channel,
             'menu' => $this->menu->forUser($request->user()),
             'grand' => $this->grandTotals($query, ['total' => 't.total', 'paid_total' => 'COALESCE(t.paid_total, 0) + COALESCE(t.voucher_paid_total, 0)', 'due' => 'GREATEST(t.total - t.ait_amount - t.vds_amount - COALESCE(t.paid_total, 0) - COALESCE(t.voucher_paid_total, 0) - COALESCE(t.returned_total, 0), 0)']),
-            'bills' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'bills' => $query->paginate(PerPage::of())->withQueryString(),
             // ⓘ "শাখা" কলাম কেবল হেডারে "সব শাখা" থাকলে — এক শাখা বাছলে সব সারি একই শাখার
             'showBranch' => ViewedBranch::one() === null,
             'totals' => [
@@ -388,7 +390,7 @@ class PurchaseBillController extends Controller implements HasMiddleware
              * হিসেবে পড়া হত।
              */
             'pricing' => $products
-                ->filter(fn (Product $p) => bccomp(\App\Core\Support\PlainNumber::from($p->purchase_price ?? 0) ?? '0', '0', 6) === 1)
+                ->filter(fn (Product $p) => bccomp(PlainNumber::from($p->purchase_price ?? 0) ?? '0', '0', 6) === 1)
                 ->mapWithKeys(fn (Product $p) => [$p->id => [
                     'rate' => (string) $p->purchase_price,
                     'sale' => (string) ($p->sale_price ?? ''),

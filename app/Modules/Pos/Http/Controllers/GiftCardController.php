@@ -4,23 +4,31 @@ declare(strict_types=1);
 
 namespace App\Modules\Pos\Http\Controllers;
 
+use App\Core\Contracts\CounterGiftCards;
 use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
+use App\Core\Services\PartyRegistry;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\Money;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
+use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Pos\Models\GiftCard;
 use App\Modules\Pos\Models\GiftCardMove;
 use App\Modules\Pos\Services\GiftCardService;
+use App\Modules\Sales\Models\SalesInvoice;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 use Illuminate\View\View;
 
 /**
@@ -73,7 +81,7 @@ final class GiftCardController extends Controller
             'kind' => $kind,
             // ⓘ সর্বমোট — ছাঁকা গোটা তালিকার বাকি (সব পাতার; টাকার তালিকার নিচে মোট)
             'grand' => ['balance' => (string) (clone $query)->reorder()->sum('balance')],
-            'cards' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'cards' => $query->paginate(PerPage::of())->withQueryString(),
             'filters' => Panel::of($filters, $list, $request),
             'liability' => (string) GiftCard::query()->inViewedBranch()->where('kind', $kind)
                 ->whereIn('status', [GiftCard::ACTIVE, GiftCard::USED, GiftCard::BLOCKED])->sum('balance'),
@@ -123,7 +131,7 @@ final class GiftCardController extends Controller
                 ? Customer::query()->inViewedBranch()->active()->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn'])
                 : collect(),
             // ⓘ বিক্রির ক্রেতা খোঁজা — ভাউচার আর আদায়ের একই খোঁজার তালিকা ([[PartyRegistry::forPicker()]])
-            'buyerOptions' => $kind === GiftCard::CREDIT ? [] : (collect(app(\App\Core\Services\PartyRegistry::class)->forPicker())->firstWhere('type', 'customer')['options'] ?? []),
+            'buyerOptions' => $kind === GiftCard::CREDIT ? [] : (collect(app(PartyRegistry::class)->forPicker())->firstWhere('type', 'customer')['options'] ?? []),
             'canSell' => (bool) $request->user()?->can('sales.pos'),
             'canManage' => (bool) $request->user()?->can('pos.settings.manage'),
             'steps' => ['500', '1000', '2000', '5000', '10000'],
@@ -223,7 +231,7 @@ final class GiftCardController extends Controller
     {
         $card = $this->card($card);
         $moves = GiftCardMove::query()->where('gift_card_id', $card->id)->latest('id')
-            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+            ->paginate(PerPage::of())->withQueryString();
 
         return view('pos::gift-cards.show', [
             'menu' => $this->menu->forUser($request->user()),
@@ -316,8 +324,8 @@ final class GiftCardController extends Controller
      */
     public function billSlip(string $invoice): View
     {
-        $bill = \App\Modules\Sales\Models\SalesInvoice::query()->where('public_id', $invoice)->firstOrFail();
-        $rows = app(\App\Core\Contracts\CounterGiftCards::class)->receiptCards((int) $bill->id);
+        $bill = SalesInvoice::query()->where('public_id', $invoice)->firstOrFail();
+        $rows = app(CounterGiftCards::class)->receiptCards((int) $bill->id);
         $cards = GiftCard::query()->whereIn('code', array_column($rows, 'code'))->get()->keyBy('code');
         foreach ($cards as $card) {
             $card->auditAction('printed', __('pos::gift.audit', ['code' => $card->code, 'amount' => (string) $card->balance]));
@@ -375,7 +383,7 @@ final class GiftCardController extends Controller
         $brokeAll = (string) GiftCardMove::query()->whereIn('gift_card_id', GiftCard::query()->inViewedBranch()->where('kind', GiftCard::GIFT)->select('id'))
             ->where('kind', GiftCardMove::BREAKAGE)->sum('amount');
 
-        $book = \App\Modules\Accounts\Services\StandardChart::find(\App\Modules\Accounts\Services\StandardChart::GIFT_CARD_LIABILITY)?->balanceInView() ?? '0';
+        $book = StandardChart::find(StandardChart::GIFT_CARD_LIABILITY)?->balanceInView() ?? '0';
         $book = bccomp($book, '0', 4) < 0 ? bcmul($book, '-1', 4) : $book;
         $cardsTotal = bcadd($byKind[GiftCard::GIFT]['balance'], $byKind[GiftCard::CREDIT]['balance'], 4);
 
@@ -404,7 +412,7 @@ final class GiftCardController extends Controller
     {
         $done = $cards->breakage();
 
-        return back()->with('status', __('pos::gift.breakage_done', ['count' => $done['count'], 'amount' => \App\Core\Support\Money::format($done['amount'], 2)]));
+        return back()->with('status', __('pos::gift.breakage_done', ['count' => $done['count'], 'amount' => Money::format($done['amount'], 2)]));
     }
 
     private function card(string $publicId): GiftCard
@@ -412,13 +420,13 @@ final class GiftCardController extends Controller
         return GiftCard::query()->inViewedBranch()->with('customer')->where('public_id', $publicId)->firstOrFail();
     }
 
-    /** @return \Illuminate\Support\Collection<int, Account> */
-    private function moneyAccounts(): \Illuminate\Support\Collection
+    /** @return Collection<int, Account> */
+    private function moneyAccounts(): Collection
     {
         return Account::query()->whereIn('money_kind', Account::MONEY_KINDS)->where('is_group', false)->orderBy('code')->get(['id', 'code', 'name_en', 'name_bn']);
     }
 
-    private function moneyRule(): \Illuminate\Validation\Rules\Exists
+    private function moneyRule(): Exists
     {
         return Rule::exists('accounts', 'id')->where('company_id', CompanyContext::id())->whereIn('money_kind', Account::MONEY_KINDS);
     }

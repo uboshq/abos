@@ -5,7 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
@@ -15,6 +20,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -63,12 +69,12 @@ class DepositClaimController extends Controller implements HasMiddleware
                     ->orWhereHas('customer', fn ($c) => $c->search($term)),
             ))
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
-            ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, ['newest' => ['claimed_on', 'desc'], 'oldest' => ['claimed_on', 'asc'], 'amount_high' => ['amount', 'desc'], 'amount_low' => ['amount', 'asc']]));
+            ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['claimed_on', 'desc'], 'oldest' => ['claimed_on', 'asc'], 'amount_high' => ['amount', 'desc'], 'amount_low' => ['amount', 'asc']]));
 
         // ⭐ সব তালিকার একই ছাঁকনি, ডান পাশের প্যানেলে (মালিকের অডিট, ২৫ নভেম্বর ২০২৬; [[Columns]])
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::between(__('core.table.date'), 'claimed_on'),
-            \App\Core\ListFilter\Columns::is('bank', __('sales::portal.bank_account'), 'bank_account_id', \App\Modules\Accounts\Models\Account::query()->postable()
+        $filters = Columns::set([
+            Columns::between(__('core.table.date'), 'claimed_on'),
+            Columns::is('bank', __('sales::portal.bank_account'), 'bank_account_id', Account::query()->postable()
                 ->whereIn('id', DepositClaim::query()->select('bank_account_id'))->get()->mapWithKeys(fn ($a) => [$a->id => $a->code.' — '.$a->name()])->all()),
         ]);
         $whole = clone $query;
@@ -76,9 +82,9 @@ class DepositClaimController extends Controller implements HasMiddleware
         $filters->apply($query, $request);
 
         return view('sales::claim.index', [
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
+            'filters' => Panel::of($filters, $base, $request),
             'menu' => $this->menu->forUser($request->user()),
-            'claims' => (clone $query)->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'claims' => (clone $query)->paginate(PerPage::of())->withQueryString(),
             // ⭐ যোগফলের পট্টি — গোটা ছাঁকনির দাবির অঙ্ক, পাতার নয় (মালিক, ৫ অক্টোবর ২০২৬)
             'grand' => $this->grandTotals($query, ['amount' => 't.amount']),
             'status' => $status,
@@ -94,8 +100,8 @@ class DepositClaimController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             // ⓘ ব্যাংকে মেলানো খবরে খাত ব্যাংকের সারি থেকে — তখন ঘরটা ফাঁকা আসে ([[DepositClaimService::accept()]])
-            'account_id' => [\Illuminate\Validation\Rule::requiredIf($claim->statement_line_id === null), 'nullable', 'integer',
-                \Illuminate\Validation\Rule::exists('accounts', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())],
+            'account_id' => [Rule::requiredIf($claim->statement_line_id === null), 'nullable', 'integer',
+                Rule::exists('accounts', 'id')->where('company_id', CompanyContext::id())],
 
             /*
              * অঙ্ক ও তারিখ সংশোধনযোগ্য।

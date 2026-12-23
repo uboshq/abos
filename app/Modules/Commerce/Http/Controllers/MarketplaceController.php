@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\Security\PublicAddress;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PhoneInput;
@@ -41,7 +42,7 @@ final class MarketplaceController extends Controller implements HasMiddleware
     {
         return view('commerce::marketplace.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'links' => MarketplaceLink::query()->with(['storefront', 'customer', ...\App\Modules\Customer\Models\Customer::placeVia('customer')])->whereIn('storefront_id', Storefront::viewedIds())->orderBy('name')->get(),
+            'links' => MarketplaceLink::query()->with(['storefront', 'customer', ...Customer::placeVia('customer')])->whereIn('storefront_id', Storefront::viewedIds())->orderBy('name')->get(),
             'recent' => MarketplaceOrder::query()->with(['link', 'onlineOrder.salesOrder'])
                 ->whereIn('link_id', MarketplaceLink::query()->whereIn('storefront_id', Storefront::viewedIds())->select('id'))->latest('id')->limit(50)->get(),
             'shops' => Storefront::query()->inViewedBranch()->orderBy('code')->get()->mapWithKeys(fn ($s) => [$s->id => $s->code.' · '.$s->name()])->all(),
@@ -108,7 +109,7 @@ final class MarketplaceController extends Controller implements HasMiddleware
 
             // ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬ (SSRF): নামটা ভেতরের IP-তে গেলেও (10.0.0.5.nip.io) নয় — [[PublicAddress]]
             if (($parts['scheme'] ?? '') !== 'https' || $host === '' || $host === 'localhost' || filter_var($host, FILTER_VALIDATE_IP) !== false || ! str_contains($host, '.')
-                || ! \App\Core\Security\PublicAddress::ok((string) $cred['base_url'])) {
+                || ! PublicAddress::ok((string) $cred['base_url'])) {
                 throw ValidationException::withMessages(['cred.base_url' => __('commerce::marketplace.refuse.domain')]);
             }
         }

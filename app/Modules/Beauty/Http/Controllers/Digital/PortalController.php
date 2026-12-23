@@ -13,10 +13,12 @@ use App\Modules\Beauty\Models\BranchProfile;
 use App\Modules\Beauty\Models\Brand;
 use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Services\Digital\CustomerPortal;
+use App\Modules\Beauty\Services\Digital\WebBookings;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -110,7 +112,7 @@ final class PortalController extends Controller
             'brand' => $this->brandOf($request),
             'appointment' => $appointment,
             'day' => $day,
-            'days' => app(\App\Modules\Beauty\Services\Digital\WebBookings::class)->days($profile),
+            'days' => app(WebBookings::class)->days($profile),
             'starts' => $this->portal->freeStartsFor($appointment, $day),
             'tz' => $tz,
             ...$this->details(collect([$appointment])),
@@ -125,7 +127,7 @@ final class PortalController extends Controller
         try {
             $startsAt = CarbonImmutable::parse($data['starts'])->utc();
         } catch (\Throwable) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['starts' => __('beauty::booking.refuse.taken')]);
+            throw ValidationException::withMessages(['starts' => __('beauty::booking.refuse.taken')]);
         }
 
         $this->portal->reschedule($this->portal->own($customerId, $booking), $customerId, $startsAt);

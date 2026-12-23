@@ -4,20 +4,29 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Core\Contracts\HomeBoard;
+use App\Core\Contracts\HomeSalesFilters;
 use App\Core\Dashboard\ActivityRegistry;
 use App\Core\Dashboard\DashboardRegistry;
+use App\Core\Dashboard\HomeFilter;
+use App\Core\Dashboard\HomeLayout;
+use App\Core\Dashboard\HomePeriod;
+use App\Core\Dashboard\Widget;
 use App\Core\Engines\Dashboard\DashboardEngine;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\Accent;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\LookPreview;
 use App\Core\Support\LookRegistry;
 use App\Core\Support\PhoneInput;
 use App\Core\Support\Ui;
 use App\Core\Support\UserLocale;
 use App\Http\Middleware\RefuseSwitchedOffScreens;
+use App\Models\Branch;
 use App\Models\Company;
 use App\Models\LookSkin;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -60,11 +69,11 @@ class WorkspaceController extends Controller
 
         // ⭐ হোমের ছাঁকনি — কেবল নতুন ড্যাশবোর্ডে; তালিকার বাইরের নম্বর নেয় না (মালিক, ৪ অক্টোবর ২০২৬)
         // ⓘ ৫ অক্টোবর ২০২৬ থেকে নতুন হোম সব সাইটে, সুইচ ছাড়াই — তাই ফিল্টারও সবসময়
-        $filterChoices = app(\App\Core\Contracts\HomeSalesFilters::class)->choices();
-        $filter = \App\Core\Dashboard\HomeFilter::fromRequest($request, $filterChoices, app(\App\Core\Contracts\HomeSalesFilters::class));
+        $filterChoices = app(HomeSalesFilters::class)->choices();
+        $filter = HomeFilter::fromRequest($request, $filterChoices, app(HomeSalesFilters::class));
 
         // ⭐ বাছা সময় — মূল সূচকের প্রবাহগুলো এটা মানে ([[HomePeriod]], ৫ অক্টোবর ২০২৬)
-        $period = in_array($request->query('period'), \App\Core\Dashboard\Widget::PERIODS, true)
+        $period = in_array($request->query('period'), Widget::PERIODS, true)
             ? PhoneInput::text($request, 'period')
             : 'today';
 
@@ -78,8 +87,8 @@ class WorkspaceController extends Controller
          * ⭐ গোটা-ব্যবসার বোর্ড কেবল নতুন "ABOS"-এ ([[Ui::home()]]); বাকি সব রূপ আগের হোম হুবহু পায় — মালিকের নিয়ম, ১৯ নভেম্বর
          * ২০২৬: অন্য রূপের নকশা এক পিক্সেলও বদলাবে না। ⓘ বোর্ডের কোয়েরিও কেবল তখন চলে।
          */
-        $board = \App\Core\Support\Ui::home(\App\Core\Support\LookRegistry::lookFor(
-            \App\Core\Support\LookPreview::orChosen($request->user()?->ui))) === 'board';
+        $board = Ui::home(LookRegistry::lookFor(
+            LookPreview::orChosen($request->user()?->ui))) === 'board';
 
         return view($board ? 'workspace.home-abos' : 'workspace.home', [
             'menu' => $menu,
@@ -104,7 +113,7 @@ class WorkspaceController extends Controller
             'roleLivesIn' => ! $hasWork ? $this->whereTheirRolesAre($request->user()) : [],
 
             // ⭐ হোমের ছাঁকনি — কেবল এই কার্ডগুলো গোনার সময় চালু; বদলায় শুধু বিক্রি আর বকেয়া ([[HomeFilter]])
-            'groups' => $filter->during(fn () => \App\Core\Dashboard\HomePeriod::during($period,
+            'groups' => $filter->during(fn () => HomePeriod::during($period,
                 fn () => $this->widgets->forUser($request->user()))),
             'period' => $period,
             'filter' => $filter,
@@ -127,7 +136,7 @@ class WorkspaceController extends Controller
              */
             'overall' => array_values(array_filter(
                 // ⓘ চার্টও হোমের বাছা সময়ে আঁকা হয় — যে চার্ট সময় মানে (এ মাসের আয়-ব্যয়), সে HomePeriod::chosen() পড়ে (৫ অক্টোবর ২০২৬)
-                \App\Core\Dashboard\HomePeriod::during($period, fn () => $this->engine->overall($request->user())),
+                HomePeriod::during($period, fn () => $this->engine->overall($request->user())),
                 fn (array $row) => ! $this->doors->refuses('module.dashboard', ['module' => $row['module']]),
             )),
 
@@ -142,15 +151,15 @@ class WorkspaceController extends Controller
             'happenings' => $this->activity->forUser($request->user()),
 
             // ⭐ হোমের সাজ — ব্যবহারকারীর নিজের ক্রম আর লুকানো অংশ (মালিক, ৪ অক্টোবর ২০২৬)
-            'layout' => \App\Core\Dashboard\HomeLayout::for($request->user()),
+            'layout' => HomeLayout::for($request->user()),
 
             /*
              * ⭐ গোটা-ব্যবসার বোর্ড — ৮টা গ্রাফ আগে, তারপর ৮টা ঘর, তালিকা, সব প্রতিষ্ঠান, আজ যা করতে হবে (মালিকের অনুমোদিত নমুনা,
              * ১৯ নভেম্বর ২০২৬)। ⓘ কোর কোনো সংখ্যা গোনে না — উত্তর মডিউলের ([[\App\Core\Contracts\HomeBoard]]); বাছা সময় আর ছাঁকনি
              * ভিতরে চালু, যেমন মূল সূচকে।
              */
-            'board' => $board ? $filter->during(fn () => \App\Core\Dashboard\HomePeriod::during($period,
-                fn () => app(\App\Core\Contracts\HomeBoard::class)->for($request->user(), $period))) : null,
+            'board' => $board ? $filter->during(fn () => HomePeriod::during($period,
+                fn () => app(HomeBoard::class)->for($request->user(), $period))) : null,
         ]);
     }
 
@@ -158,7 +167,7 @@ class WorkspaceController extends Controller
      * ⭐ "লেআউট সাজান" রাখা — ক্রম আর কোন অংশ দেখা যাবে; কেবল নিজের জন্য (মালিক, ৪ অক্টোবর ২০২৬)।
      * ⓘ "আগের মতো" চাপলে ঘরটা খালি — তখন সব দেখা, আগের ক্রমে।
      */
-    public function saveLayout(Request $request): \Illuminate\Http\RedirectResponse
+    public function saveLayout(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'position' => ['nullable', 'array'],
@@ -176,14 +185,14 @@ class WorkspaceController extends Controller
         }
 
         $positions = (array) ($data['position'] ?? []);
-        $order = \App\Core\Dashboard\HomeLayout::UNITS;
-        usort($order, fn (string $a, string $b) => [(int) ($positions[$a] ?? 9), array_search($a, \App\Core\Dashboard\HomeLayout::UNITS, true)]
-            <=> [(int) ($positions[$b] ?? 9), array_search($b, \App\Core\Dashboard\HomeLayout::UNITS, true)]);
+        $order = HomeLayout::UNITS;
+        usort($order, fn (string $a, string $b) => [(int) ($positions[$a] ?? 9), array_search($a, HomeLayout::UNITS, true)]
+            <=> [(int) ($positions[$b] ?? 9), array_search($b, HomeLayout::UNITS, true)]);
 
         $shown = array_keys(array_filter((array) ($data['show'] ?? [])));
-        $hidden = array_values(array_diff(\App\Core\Dashboard\HomeLayout::PARTS, $shown));
+        $hidden = array_values(array_diff(HomeLayout::PARTS, $shown));
 
-        $user->forceFill(['home_layout' => \App\Core\Dashboard\HomeLayout::from($order, $hidden)->toArray()])->save();
+        $user->forceFill(['home_layout' => HomeLayout::from($order, $hidden)->toArray()])->save();
 
         return redirect()->route('dashboard', array_filter(['period' => $request->input('period')]));
     }
@@ -193,7 +202,7 @@ class WorkspaceController extends Controller
      * ⓘ "আগের মতো করুন" (`reset`) ঘরটা খালি করে — তখন খোলা পাতার অনুপাতে, সমান হলে আগের ক্রমে।
      * ⛔ নিজের মেনুতে নেই এমন কোড (চাবি নেই, বা বন্ধ মডিউল) ফেলে দেওয়া হয় — রাখা হলেও আঁকা হত না, কিন্তু সারিতে বাজে জিনিস জমত।
      */
-    public function saveRail(Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    public function saveRail(Request $request): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
             'pinned' => ['nullable', 'array', 'max:64'],
@@ -208,7 +217,7 @@ class WorkspaceController extends Controller
         if ($request->boolean('reset')) {
             $user->forceFill(['nav_layout' => null])->save();
         } else {
-            $mine = array_column(app(\App\Core\Services\MenuBuilder::class)->forUser($user), 'code');
+            $mine = array_column(app(MenuBuilder::class)->forUser($user), 'code');
             $keep = fn (array $codes): array => array_values(array_unique(array_filter($codes, fn ($c) => in_array($c, $mine, true))));
 
             $user->forceFill(['nav_layout' => [
@@ -320,11 +329,11 @@ class WorkspaceController extends Controller
     public function colourBranch(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'colour' => ['required', 'string', Rule::in(\App\Models\Branch::COLOURS)],
+            'colour' => ['required', 'string', Rule::in(Branch::COLOURS)],
         ]);
 
         $user = $request->user();
-        $branch = \App\Models\Branch::query()
+        $branch = Branch::query()
             ->where('company_id', (int) $user->current_company_id)
             ->whereKey((int) $user->current_branch_id)
             ->firstOrFail();

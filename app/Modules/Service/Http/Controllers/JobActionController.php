@@ -4,18 +4,35 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Controllers;
 
+use App\Core\Engines\Attachment\AttachmentEngine;
+use App\Core\Engines\Drill\DrillResolver;
+use App\Core\Services\SettingsService;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Modules\Service\Models\GoodwillRequest;
 use App\Modules\Service\Models\JobCard;
+use App\Modules\Service\Models\JobHelper;
+use App\Modules\Service\Models\JobSublet;
+use App\Modules\Service\Models\JobUpdate;
 use App\Modules\Service\Models\PriceItem;
 use App\Modules\Service\Models\QuoteLine;
+use App\Modules\Service\Models\RemoteSession;
 use App\Modules\Service\Models\Technician;
+use App\Modules\Service\Models\WorkSession;
+use App\Modules\Service\Services\FieldService;
+use App\Modules\Service\Services\Goodwill;
+use App\Modules\Service\Services\JobBilling;
+use App\Modules\Service\Services\JobParts;
+use App\Modules\Service\Services\JobSublets;
 use App\Modules\Service\Services\JobWorkflow;
+use App\Modules\Service\Services\PartsMarkup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * ⭐ জব কার্ডের কাজ — ধাপ বদল, টেকনিশিয়ান, প্রস্তাব, সম্মতি, আটকে থাকার কারণ, কাজের ঘড়ি (S3)।
@@ -56,7 +73,7 @@ class JobActionController extends Controller implements HasMiddleware
     }
 
     /** ⭐ ফাঁক ৮৩ — কাজ থেকেই ঘাটতির যন্ত্রাংশের বিশেষ অর্ডার (ক্রয়-চাহিদার খসড়া, [[JobParts::specialOrder()]]) */
-    public function specialOrder(Request $request, JobCard $job, \App\Modules\Service\Services\JobParts $parts): RedirectResponse
+    public function specialOrder(Request $request, JobCard $job, JobParts $parts): RedirectResponse
     {
         $data = $request->validate(['note' => ['nullable', 'string', 'max:300']]);
         $pr = $parts->specialOrder($job, $data['note'] ?? null);
@@ -65,7 +82,7 @@ class JobActionController extends Controller implements HasMiddleware
     }
 
     /** ⭐ ফাঁক ১৪ — কোটেশনের যন্ত্রাংশের কয়টা সত্যিই লাগল ([[JobBilling::recordUse()]]) */
-    public function used(Request $request, JobCard $job, \App\Modules\Service\Services\JobBilling $billing): RedirectResponse
+    public function used(Request $request, JobCard $job, JobBilling $billing): RedirectResponse
     {
         $data = $request->validate([
             'used' => ['nullable', 'array'], 'used.*' => ['nullable', 'numeric', 'min:0'],
@@ -113,9 +130,9 @@ class JobActionController extends Controller implements HasMiddleware
         $before = $job->technician;
         $handoff = trim((string) ($data['handoff_note'] ?? ''));
         $isHandoff = $before !== null && (int) $before->id !== (int) $technician->id;
-        if ($isHandoff && $handoff === '' && $job->status !== \App\Modules\Service\Models\JobCard::RECEIVED
-            && (bool) app(\App\Core\Services\SettingsService::class)->get('service.handoff_note_required', false)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['handoff_note' => __('service::validation.handoff_note_needed')]);
+        if ($isHandoff && $handoff === '' && $job->status !== JobCard::RECEIVED
+            && (bool) app(SettingsService::class)->get('service.handoff_note_required', false)) {
+            throw ValidationException::withMessages(['handoff_note' => __('service::validation.handoff_note_needed')]);
         }
         $this->workflow->assign($job, $technician);
         if ($isHandoff && $handoff !== '') {
@@ -178,7 +195,7 @@ class JobActionController extends Controller implements HasMiddleware
 
         $picked = PriceItem::query()->for($job)->with('part')->whereKey($data['price_items'] ?? [])->get();
         // ⭐ ফাঁক ১২২ — কাজ যাঁর হাতে, তাঁর গ্রেডের হারে মজুরি (সাধারণ বা কেউ না থাকলে তালিকার দামই)
-        $hand = $job->technician_id !== null ? \App\Modules\Service\Models\Technician::query()->find($job->technician_id) : null;
+        $hand = $job->technician_id !== null ? Technician::query()->find($job->technician_id) : null;
         foreach ($picked as $item) {
             $rated = $hand?->ratePercent() > 100;
             $lines[] = ['kind' => QuoteLine::LABOUR, 'description' => $item->name.($rated ? ' ('.__('service::field.grade_is.'.$hand->grade).')' : ''), 'qty' => '1',
@@ -186,24 +203,24 @@ class JobActionController extends Controller implements HasMiddleware
             // ⭐ ফাঁক ৯৪ — মূল যন্ত্রাংশ আর কিটের বাকিগুলো, সংখ্যাসহ
             foreach ($item->partLines() as $p) {
                 $lines[] = ['kind' => QuoteLine::PART, 'product_code' => $p['product']->code, 'description' => $p['product']->name(),
-                    'qty' => $p['qty'], 'unit_price' => app(\App\Modules\Service\Services\PartsMarkup::class)->price($p['product']), 'price_item_id' => $item->id]; // ⭐ ফাঁক ১১৫
+                    'qty' => $p['qty'], 'unit_price' => app(PartsMarkup::class)->price($p['product']), 'price_item_id' => $item->id]; // ⭐ ফাঁক ১১৫
             }
         }
 
         $diag = [];
-        $mustTick = (bool) app(\App\Core\Services\SettingsService::class)->get('service.diag.required', false);
+        $mustTick = (bool) app(SettingsService::class)->get('service.diag.required', false);
         // ⓘ ফল পরীক্ষার নিজের লেখার hash ধরে (abos-64) — পাতা খোলার পরে তালিকা বদলালেও ফল ভুল পরীক্ষায় বসে না; অচেনা hash বাদ
         foreach ($job->diagChecklist() as $item) {
             $result = (string) ($data['diag'][md5($item)] ?? '');
             if ($result === '' && $mustTick) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['diag' => __('service::validation.diag_incomplete')]);
+                throw ValidationException::withMessages(['diag' => __('service::validation.diag_incomplete')]);
             }
             if ($result !== '') {
                 $diag[$item] = $result;
             }
         }
         // ⓘ কোটেশন আর চেকলিস্ট এক লেনদেনে — একটা রইল আরেকটা হারাল, তা হয় না
-        \Illuminate\Support\Facades\DB::transaction(function () use ($job, $data, $lines, $diag): void {
+        DB::transaction(function () use ($job, $data, $lines, $diag): void {
             $this->workflow->quote($job, $data['diagnosis'], isset($data['diagnosis_fee']) ? (string) $data['diagnosis_fee'] : null, $lines, $data['fault_code'] ?? null);
             if ($diag !== []) {
                 $job->newQuery()->whereKey($job->id)->update(['diag_checks' => json_encode($diag, JSON_UNESCAPED_UNICODE)]);
@@ -225,7 +242,7 @@ class JobActionController extends Controller implements HasMiddleware
             'note' => ['nullable', 'string', 'max:300'],
             'decline_code' => ['nullable', Rule::in(JobCard::DECLINE_CODES)], // ⭐ ফাঁক ২৬০
             'signer_name' => ['nullable', 'string', 'max:120'],
-            'signature' => ['nullable', 'string', 'max:'.\App\Modules\Service\Services\FieldService::SIGNATURE_MAX],
+            'signature' => ['nullable', 'string', 'max:'.FieldService::SIGNATURE_MAX],
         ]);
         $this->workflow->consent($job, $data['answer'] === 'yes', $data['via'], $data['note'] ?? null,
             ['name' => $data['signer_name'] ?? null, 'png' => $data['signature'] ?? null, 'ip' => $request->ip()], isset($data['option']) ? (int) $data['option'] : null);
@@ -302,7 +319,7 @@ class JobActionController extends Controller implements HasMiddleware
     public function clock(Request $request, JobCard $job): RedirectResponse
     {
         $data = $request->validate(['run' => ['required', Rule::in(['start', 'stop'])],
-            'stop_reason' => ['nullable', Rule::in(\App\Modules\Service\Models\WorkSession::STOP_REASONS)]]); // ⭐ ফাঁক ১৮৮
+            'stop_reason' => ['nullable', Rule::in(WorkSession::STOP_REASONS)]]); // ⭐ ফাঁক ১৮৮
         $this->workflow->clock($job, $data['run'] === 'start', $data['run'] === 'stop' ? ($data['stop_reason'] ?? null) : null);
 
         return $this->back($request, $job, __('service::message.clock_'.$data['run']));
@@ -318,7 +335,7 @@ class JobActionController extends Controller implements HasMiddleware
     }
 
     /** ⭐ ফাঁক ১০৭ — সহকারীর ঘড়ি: সহকারী নিজে, নয়তো কাজ ভাগ করার চাবিওয়ালা */
-    public function helperClock(Request $request, JobCard $job, \App\Modules\Service\Models\JobHelper $helper): RedirectResponse
+    public function helperClock(Request $request, JobCard $job, JobHelper $helper): RedirectResponse
     {
         abort_unless((int) $helper->job_card_id === (int) $job->id, 404);
         $user = $request->user();
@@ -333,14 +350,14 @@ class JobActionController extends Controller implements HasMiddleware
     public function ber(Request $request, JobCard $job): RedirectResponse
     {
         $data = $request->validate([
-            'ber_reason' => ['required', \Illuminate\Validation\Rule::in(JobCard::BER_REASONS)],
+            'ber_reason' => ['required', Rule::in(JobCard::BER_REASONS)],
             'ber_value' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'ber_note' => ['nullable', 'string', 'max:255'],
         ]);
-        \Illuminate\Support\Facades\DB::transaction(function () use ($job, $data): void {
+        DB::transaction(function () use ($job, $data): void {
             $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if ($locked->outcome !== JobCard::UNREPAIRABLE) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['ber_reason' => __('service::validation.ber_not_unrepairable')]);
+                throw ValidationException::withMessages(['ber_reason' => __('service::validation.ber_not_unrepairable')]);
             }
             $locked->forceFill(['ber_reason' => $data['ber_reason'], 'ber_value' => $data['ber_value'] ?? null, 'ber_note' => $data['ber_note'] ?? null])->save();
         });
@@ -353,10 +370,10 @@ class JobActionController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             'labels' => ['nullable', 'array', 'max:5'],
-            'labels.*' => ['string', \Illuminate\Validation\Rule::in(JobCard::labelChoices())],
+            'labels.*' => ['string', Rule::in(JobCard::labelChoices())],
         ], ['labels.*.in' => __('service::validation.label_unknown')]);
         $labels = array_values(array_unique($data['labels'] ?? []));
-        \Illuminate\Support\Facades\DB::transaction(function () use ($job, $labels): void {
+        DB::transaction(function () use ($job, $labels): void {
             JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id)->forceFill(['labels' => $labels === [] ? null : $labels])->save();
         });
 
@@ -367,9 +384,9 @@ class JobActionController extends Controller implements HasMiddleware
     public function goodwill(Request $request, JobCard $job): RedirectResponse
     {
         $data = $request->validate(['goodwill_reason' => ['required', 'string', 'min:5', 'max:255']]);
-        $asked = app(\App\Modules\Service\Services\Goodwill::class)->ask($job, $data['goodwill_reason']);
+        $asked = app(Goodwill::class)->ask($job, $data['goodwill_reason']);
 
-        return $this->back($request, $job, __($asked->status === \App\Modules\Service\Models\GoodwillRequest::APPROVED ? 'service::message.goodwill_granted' : 'service::message.goodwill_asked'));
+        return $this->back($request, $job, __($asked->status === GoodwillRequest::APPROVED ? 'service::message.goodwill_granted' : 'service::message.goodwill_asked'));
     }
 
     /** ⭐ ফাঁক ১১১ — যন্ত্র বাইরের মেরামতকারীর কাছে ([[JobSublets::send()]]) */
@@ -382,17 +399,17 @@ class JobActionController extends Controller implements HasMiddleware
             'cost' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'expected_on' => ['nullable', 'date', 'after_or_equal:today'],
         ]);
-        app(\App\Modules\Service\Services\JobSublets::class)->send($job, $data);
+        app(JobSublets::class)->send($job, $data);
 
         return $this->back($request, $job, __('service::message.sublet_sent'));
     }
 
     /** ⭐ ফাঁক ১১১ — বাইরে থেকে ফেরত, আসল খরচসহ ([[JobSublets::back()]]) */
-    public function subletBack(Request $request, JobCard $job, \App\Modules\Service\Models\JobSublet $sublet): RedirectResponse
+    public function subletBack(Request $request, JobCard $job, JobSublet $sublet): RedirectResponse
     {
         abort_unless((int) $sublet->job_card_id === (int) $job->id, 404);
         $data = $request->validate(['cost' => ['required', 'numeric', 'min:0', 'max:99999999']]);
-        app(\App\Modules\Service\Services\JobSublets::class)->back($job, $sublet, $data['cost']);
+        app(JobSublets::class)->back($job, $sublet, $data['cost']);
 
         return $this->back($request, $job, __('service::message.sublet_back'));
     }
@@ -439,20 +456,20 @@ class JobActionController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             'progress_note' => ['required', 'string', 'max:500'],
-            'progress_photos' => ['nullable', 'array', 'max:'.\App\Modules\Service\Models\JobUpdate::MAX_PHOTOS],
+            'progress_photos' => ['nullable', 'array', 'max:'.JobUpdate::MAX_PHOTOS],
             'progress_photos.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'for_customer' => ['nullable', 'boolean'],
         ]);
         abort_unless($job->isOpen(), 422);
         $files = array_values(array_filter((array) $request->file('progress_photos', [])));
-        \Illuminate\Support\Facades\DB::transaction(function () use ($job, $data, $files, $request): void {
-            $update = \App\Modules\Service\Models\JobUpdate::query()->create([
+        DB::transaction(function () use ($job, $data, $files, $request): void {
+            $update = JobUpdate::query()->create([
                 'job_card_id' => $job->id, 'note' => $data['progress_note'], 'for_customer' => (bool) ($data['for_customer'] ?? false),
                 'created_by' => $request->user()?->id,
             ]);
             if ($files !== []) {
-                $engine = app(\App\Core\Engines\Attachment\AttachmentEngine::class);
-                $module = (string) app(\App\Core\Engines\Drill\DrillResolver::class)->moduleFor(JobCard::drillSourceType());
+                $engine = app(AttachmentEngine::class);
+                $module = (string) app(DrillResolver::class)->moduleFor(JobCard::drillSourceType());
                 $ids = [];
                 foreach ($files as $file) {
                     $ids[] = $engine->store(file: $file, module: $module, entity: JobCard::drillSourceType(), entityId: (int) $job->id)->id;
@@ -475,13 +492,13 @@ class JobActionController extends Controller implements HasMiddleware
         $data = $request->validate(['seal_no' => ['required', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-]{3,30}$/']]);
         $no = mb_strtoupper($data['seal_no']);
         // ⓘ রিভিউ ১৯ ডিসেম্বর — ধাপ আর "নম্বর আর কোথাও নেই" তালার ভেতরে দেখা: একসাথে দুই জবে একই সিল বসত
-        $job = \Illuminate\Support\Facades\DB::transaction(function () use ($job, $no): JobCard {
+        $job = DB::transaction(function () use ($job, $no): JobCard {
             $locked = JobCard::query()->withoutGlobalScope('user-branch')->lockForUpdate()->findOrFail($job->id);
             if (! in_array($locked->status, [JobCard::IN_REPAIR, JobCard::QC, JobCard::READY], true)) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['seal_no' => __('service::validation.seal_stage')]);
+                throw ValidationException::withMessages(['seal_no' => __('service::validation.seal_stage')]);
             }
             if (JobCard::query()->withoutGlobalScope('user-branch')->where('seal_no', $no)->whereKeyNot($locked->id)->lockForUpdate()->exists()) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['seal_no' => __('service::validation.seal_reused')]);
+                throw ValidationException::withMessages(['seal_no' => __('service::validation.seal_reused')]);
             }
             $locked->forceFill(['seal_no' => $no])->save();
 
@@ -500,7 +517,7 @@ class JobActionController extends Controller implements HasMiddleware
             'cycles_out' => ['nullable', 'integer', 'min:0', 'max:9999'],
         ]);
         if (! in_array($job->status, [JobCard::IN_REPAIR, JobCard::QC, JobCard::READY], true)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['battery_out' => __('service::validation.battery_stage')]);
+            throw ValidationException::withMessages(['battery_out' => __('service::validation.battery_stage')]);
         }
         $job->forceFill(['battery_out' => (int) $data['battery_out'], 'cycles_out' => isset($data['cycles_out']) ? (int) $data['cycles_out'] : null])->save();
         $job->auditAction('battery_measured', $data['battery_out'].'%');
@@ -515,16 +532,16 @@ class JobActionController extends Controller implements HasMiddleware
     public function remote(Request $request, JobCard $job): RedirectResponse
     {
         $data = $request->validate([
-            'via' => ['required', Rule::in(\App\Modules\Service\Models\RemoteSession::VIAS)],
+            'via' => ['required', Rule::in(RemoteSession::VIAS)],
             'started_at' => ['required', 'date', 'before_or_equal:now', 'after:'.now()->subDays(30)->toDateString()],
             'minutes' => ['required', 'integer', 'min:1', 'max:600'],
-            'outcome' => ['required', Rule::in(\App\Modules\Service\Models\RemoteSession::OUTCOMES)],
+            'outcome' => ['required', Rule::in(RemoteSession::OUTCOMES)],
             'note' => ['nullable', 'string', 'max:300'],
         ]);
         if (! in_array($job->status, array_values(array_diff(JobCard::OPEN_STATES, [JobCard::READY])), true)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['via' => __('service::validation.remote_stage')]);
+            throw ValidationException::withMessages(['via' => __('service::validation.remote_stage')]);
         }
-        \App\Modules\Service\Models\RemoteSession::query()->create([...$data, 'job_card_id' => $job->id, 'created_by' => $request->user()?->id]);
+        RemoteSession::query()->create([...$data, 'job_card_id' => $job->id, 'created_by' => $request->user()?->id]);
 
         return $this->back($request, $job, __('service::message.remote_saved'));
     }
@@ -536,7 +553,7 @@ class JobActionController extends Controller implements HasMiddleware
             'wipe_note' => ['required', 'string', 'max:300'],
         ]);
         if ($job->wipe_at !== null || $job->status === JobCard::DELIVERED) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['wipe_method' => __('service::validation.wipe_not_now')]);
+            throw ValidationException::withMessages(['wipe_method' => __('service::validation.wipe_not_now')]);
         }
         $job->forceFill(['wipe_method' => $data['wipe_method'], 'wipe_note' => $data['wipe_note'], 'wipe_at' => now(), 'wipe_by' => $request->user()?->id])->save();
         $job->auditAction('wiped', $data['wipe_method'].' · '.$data['wipe_note']);

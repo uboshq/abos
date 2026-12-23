@@ -9,9 +9,14 @@ use App\Core\Platform\Models\CompanyWebhook;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
+use App\Modules\Customer\Models\Customer;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Sales\Models\SalesInvoice;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 /**
  * ⭐ কোম্পানির খোলা API, কেবল পড়া (১৬ ডিসেম্বর ২০২৬) — `/api/open/v1/*`, চাবি [[AuthenticatesCompanyKey]]।
@@ -36,24 +41,24 @@ final class OpenApiController extends Controller
 
     public function customers(Request $request): JsonResponse
     {
-        return $this->list($request, \App\Modules\Customer\Models\Customer::query(),
+        return $this->list($request, Customer::query(),
             ['id', 'code', 'name_en', 'name_bn', 'phone', 'email', 'customer_type', 'is_active', 'created_at', 'updated_at']);
     }
 
     public function products(Request $request): JsonResponse
     {
-        return $this->list($request, \App\Modules\Inventory\Models\Product::query(),
+        return $this->list($request, Product::query(),
             ['id', 'code', 'name_en', 'name_bn', 'barcode', 'brand', 'category', 'created_at', 'updated_at']);
     }
 
     public function salesInvoices(Request $request): JsonResponse
     {
-        return $this->list($request, \App\Modules\Sales\Models\SalesInvoice::query(),
+        return $this->list($request, SalesInvoice::query(),
             ['id', 'document_no', 'branch_id', 'customer_id', 'subtotal', 'total', 'status', 'created_at', 'updated_at']);
     }
 
     /**
-     * @param  Builder<\Illuminate\Database\Eloquent\Model>  $query
+     * @param  Builder<Model>  $query
      * @param  list<string>  $fields
      */
     private function list(Request $request, Builder $query, array $fields): JsonResponse
@@ -70,7 +75,7 @@ final class OpenApiController extends Controller
             // ⛔ ঘরের মাপের পাহারা (২৪ ডিসেম্বর ২০২৬): `?updated_since=abc` বা অ্যারে আগে Carbon-এ ৫০০ — এখন ৪২২, কারণসহ
             $since = PhoneInput::moment($request->query('updated_since'));
             abort_if($since === null, 422, 'updated_since is not a date or time.');
-            $query->where('updated_at', '>=', \Illuminate\Support\Carbon::parse($since));
+            $query->where('updated_at', '>=', Carbon::parse($since));
         }
 
         $page = $query->orderBy('id')->paginate((int) $request->query('per_page', 50));

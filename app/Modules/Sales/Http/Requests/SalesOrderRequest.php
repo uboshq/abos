@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Http\Requests;
 
+use App\Core\Services\DealerScope;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PhoneInput;
+use App\Modules\Sales\Support\SalesOrderStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -30,7 +32,7 @@ class SalesOrderRequest extends FormRequest
                  * ⓘ `exists` কাঁচা কোয়েরি, ডিলারের দেয়াল সেখানে চলে না; তাই আলাদা প্রশ্ন।
                  */
                 static function (string $attribute, mixed $value, \Closure $fail): void {
-                    if (! app(\App\Core\Services\DealerScope::class)->allowsCustomer((int) $value)) {
+                    if (! app(DealerScope::class)->allowsCustomer((int) $value)) {
                         $fail(__('customer::binding.dealer_out_of_reach'));
                     }
                 }],
@@ -76,7 +78,7 @@ class SalesOrderRequest extends FormRequest
     public function documentData(): array
     {
         // ⭐ লেঅ্যাওয়ে / প্রি-অর্ডার — Retail মেনু থেকে খোলা আদেশ (১৮ ডিসেম্বর ২০২৬); অন্য কোনো মান চলে না
-        $source = in_array($this->input('source'), \App\Modules\Sales\Support\SalesOrderStatus::RETAIL_SOURCES, true) ? ['source' => PhoneInput::posted($this, 'source')] : [];
+        $source = in_array($this->input('source'), SalesOrderStatus::RETAIL_SOURCES, true) ? ['source' => PhoneInput::posted($this, 'source')] : [];
 
         return $this->safe()->only([
             'customer_id', 'warehouse_id', 'trx_date', 'deliver_on', 'narration',

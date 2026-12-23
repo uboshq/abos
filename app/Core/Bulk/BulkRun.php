@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace App\Core\Bulk;
 
+use App\Core\Engines\Approval\ApprovalEngine;
+use App\Core\Engines\Approval\BulkApproval;
 use App\Core\Support\LookPreview;
 use App\Core\Support\LookRegistry;
+use App\Core\Support\MakerChecker;
 use App\Core\Support\PhoneInput;
 use App\Core\Support\Ui;
+use App\Models\Approval;
+use App\Models\User;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
@@ -159,17 +164,17 @@ final class BulkRun
      * ⓘ একটা একটা অনুমোদনের একই প্রশ্ন ([[ApprovalEngine::canDecide()]] — পালা, ধাপ, টাকার সীমা), সাথে:
      *   ⛔ নিজের কাগজ নিজে নয় — মালিক ছাড়া ([[MakerChecker::isAnotherHand()]]; মালিক, ২০ নভেম্বর ২০২৬: "মালিক নিজের কাগজ নিজে")।
      */
-    public static function approvalFor(Model $paper): ?\App\Models\Approval
+    public static function approvalFor(Model $paper): ?Approval
     {
-        return \App\Models\Approval::query()
+        return Approval::query()
             ->where('approvable_type', $paper::class)
             ->where('approvable_id', $paper->getKey())
-            ->where('status', \App\Models\Approval::PENDING)
+            ->where('status', Approval::PENDING)
             ->orderByDesc('id')
             ->first();
     }
 
-    public static function whyNotApprove(Model $paper, \App\Models\User $user): ?string
+    public static function whyNotApprove(Model $paper, User $user): ?string
     {
         $approval = self::approvalFor($paper);
 
@@ -178,12 +183,12 @@ final class BulkRun
         }
 
         // ⓘ অনুমোদনের ইনবক্সের একসাথে সইয়ের একই নিয়ম ([[BulkApproval::review()]]): টাকার কাজ একটা একটা, এক ধাপের কাগজ, সীমা, পালা
-        $bulk = app(\App\Core\Engines\Approval\BulkApproval::class);
-        $engine = app(\App\Core\Engines\Approval\ApprovalEngine::class);
+        $bulk = app(BulkApproval::class);
+        $engine = app(ApprovalEngine::class);
         $why = $bulk->review([(int) $approval->id], $user)['skip'][0]['why'] ?? null;
 
         // ⭐ মালিক নিজের কাগজ নিজে অনুমোদন দেন (২০ নভেম্বর ২০২৬) — "নিজের" বাদ, বাকি নিয়ম একই
-        if ($why === 'own' && \App\Core\Support\MakerChecker::isAnotherHand($user, $approval->requested_by !== null ? (int) $approval->requested_by : null)) {
+        if ($why === 'own' && MakerChecker::isAnotherHand($user, $approval->requested_by !== null ? (int) $approval->requested_by : null)) {
             $why = match (true) {
                 $bulk->movesMoney($approval) => 'money',
                 ($engine->standingOf($approval)['levels'] ?? 1) > 1 => 'multi_step',
@@ -201,11 +206,11 @@ final class BulkRun
     }
 
     /** ⓘ অনুমোদন দেওয়া — একটা একটা অনুমোদনের একই দরজা ([[ApprovalEngine::approve()]]); কাগজ পাকা হওয়া তার পরের কাজ, মডিউলের নিজের */
-    public static function approve(Model $paper, \App\Models\User $user): void
+    public static function approve(Model $paper, User $user): void
     {
         $approval = self::approvalFor($paper) ?? throw new \DomainException((string) __('core.bulk.why.not_waiting'));
 
-        app(\App\Core\Engines\Approval\ApprovalEngine::class)->approve($approval, $user);
+        app(ApprovalEngine::class)->approve($approval, $user);
     }
 
     /**

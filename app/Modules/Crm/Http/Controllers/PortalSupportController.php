@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Models\KbArticle;
 use App\Modules\Crm\Models\Ticket;
 use App\Modules\Crm\Services\Knowledge;
+use App\Modules\Crm\Services\PortalTickets;
 use App\Modules\Crm\Services\TicketDesk;
 use App\Modules\Crm\Support\ModulesOn;
 use App\Modules\Customer\Models\Customer;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -42,7 +45,7 @@ final class PortalSupportController extends Controller
 
         return view('crm::portal.index', [
             'customer' => $customer,
-            'tickets' => $this->mine($customer)->orderByDesc('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'tickets' => $this->mine($customer)->orderByDesc('id')->paginate(PerPage::of())->withQueryString(),
         ]);
     }
 
@@ -80,7 +83,7 @@ final class PortalSupportController extends Controller
             'customer' => $customer,
             'ticket' => $ticket,
             /* ⓘ নিজের টিকিটের পথ ধরে — গ্রাহক আসে গার্ড থেকে, টিকিট তাঁর নিজের ([[mine()]]); ভেতরের নোট বাদ */
-            'messages' => app(\App\Modules\Crm\Services\PortalTickets::class)->messagesOf($ticket),
+            'messages' => app(PortalTickets::class)->messagesOf($ticket),
         ]);
     }
 
@@ -133,13 +136,13 @@ final class PortalSupportController extends Controller
     /** ⛔ খসড়া, অবসরে, ভেতরের লেখা বা অন্য কোম্পানির — ৪০৪ */
     private function forCustomers(Customer $customer, int $id): KbArticle
     {
-        return app(\App\Modules\Crm\Services\PortalTickets::class)->article($customer, $id);
+        return app(PortalTickets::class)->article($customer, $id);
     }
 
-    /** @return \Illuminate\Database\Eloquent\Builder<Ticket> কেবল এই গ্রাহকের, এই কোম্পানির */
+    /** @return Builder<Ticket> কেবল এই গ্রাহকের, এই কোম্পানির */
     private function mine(Customer $customer)
     {
-        return app(\App\Modules\Crm\Services\PortalTickets::class)->of($customer);
+        return app(PortalTickets::class)->of($customer);
     }
 
     private function customer(): Customer

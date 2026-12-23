@@ -9,15 +9,16 @@ use App\Core\Services\NumberSeriesCatchUp;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\PhoneInput;
+use App\Core\Support\SourceName;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
-use App\Models\Approval;
 use App\Models\ErrorEvent;
 use App\Models\LedgerEntry;
 use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Accounts\Services\DuplicateParties;
 use App\Modules\Accounts\Services\MonthEndChecklist;
 use App\Modules\Accounts\Services\PostingBacklog;
+use App\Modules\Accounts\Services\VoucherApproval;
 use App\Modules\Accounts\Services\VoucherParties;
 use App\Modules\Backup\Models\BackupRun;
 use Carbon\CarbonImmutable;
@@ -92,7 +93,7 @@ class FinanceControlController extends Controller implements HasMiddleware
             ->all();
 
         // ⓘ কেবল টাটকা অনুরোধ "সইয়ের অপেক্ষায়" — বাসিটা বদলানো খসড়া, পুরনো হলে নিচের দিনের নিয়মেই আটকে ([[VoucherApproval::waitingIds()]])
-        $awaitingIds = collect(app(\App\Modules\Accounts\Services\VoucherApproval::class)->waitingIds()['awaiting']);
+        $awaitingIds = collect(app(VoucherApproval::class)->waitingIds()['awaiting']);
 
         $stuck = Voucher::query()
             ->where('status', DocumentStatus::DRAFT)
@@ -263,7 +264,7 @@ class FinanceControlController extends Controller implements HasMiddleware
 
     private function sourceLabel(string $type): string
     {
-        return \App\Core\Support\SourceName::of($type);
+        return SourceName::of($type);
     }
 
     /** কমান্ড হলে তার নাম (`abos:backup-due`), নাহলে বর্ণনা। */

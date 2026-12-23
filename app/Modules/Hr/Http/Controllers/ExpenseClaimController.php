@@ -6,7 +6,10 @@ namespace App\Modules\Hr\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
 use App\Core\Engines\Approval\PaperSigningFacts;
+use App\Core\ListFilter\ListDates;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
@@ -51,7 +54,7 @@ class ExpenseClaimController extends Controller implements HasMiddleware
 
         $query = ExpenseClaim::query()->with(['employee', 'expenseAccount'])
             // ⛔ সবার দাবির মোট এই কোম্পানির খাতার — নিজের দাবি যে কোম্পানিরই হোক
-            ->when($all, fn ($q) => $q->where('company_id', \App\Core\Support\CompanyContext::id()))
+            ->when($all, fn ($q) => $q->where('company_id', CompanyContext::id()))
             ->when(
                 $all,
                 fn ($q) => app(BranchReach::class)->throughEmployee($q, $request->user()),
@@ -60,7 +63,7 @@ class ExpenseClaimController extends Controller implements HasMiddleware
             ->when(in_array($request->query('status'), ExpenseClaim::STATES, true), fn ($q) => $q->where('status', $request->query('status')))
             ->when(is_string($request->query('q')) && trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('document_no', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'))
             // ⭐ খরচের তারিখ থেকে–পর্যন্ত (মালিক, ২১ ডিসেম্বর ২০২৬)
-            ->tap(fn ($q) => \App\Core\ListFilter\ListDates::narrow($q, $request, 'spent_on'))
+            ->tap(fn ($q) => ListDates::narrow($q, $request, 'spent_on'))
             ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc');
 
         $employee = $this->claims->employeeOf($request->user());
@@ -70,7 +73,7 @@ class ExpenseClaimController extends Controller implements HasMiddleware
             'tab' => $all ? 'all' : 'mine',
             // ⛔ মোট কেবল অনুমোদিত বা দেওয়া দাবির — অপেক্ষার বা প্রত্যাখ্যাত নয় (মালিক, ২৪ অক্টোবর ২০২৬)
             'grand' => $this->grandTotals($query, ['amount' => "CASE WHEN t.status IN ('".ExpenseClaim::APPROVED."', '".ExpenseClaim::PAID."') THEN t.amount ELSE 0 END"]),
-            'claims' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'claims' => $query->paginate(PerPage::of())->withQueryString(),
             'openAdvance' => $employee === null ? null : $this->claims->openAdvance($employee),
         ]);
     }

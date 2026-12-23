@@ -8,11 +8,15 @@ use App\Core\Engines\Print\PaperSize;
 use App\Core\Engines\Print\PrintableDocument;
 use App\Core\Engines\Print\PrintEngine;
 use App\Core\Engines\Print\PrintProfile;
+use App\Core\Services\BranchSettings;
 use App\Core\Services\SettingsService;
 use App\Core\Support\AmountInWords;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\DateFormat;
+use App\Core\Support\PaperLanguage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Modules\Sales\Support\PaperDesigns;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -64,16 +68,16 @@ abstract class PaperSampleController extends Controller implements HasMiddleware
     public function show(Request $request): Response
     {
         $branch = is_numeric($request->query('branch'))
-            && \App\Models\Branch::query()->whereKey((int) $request->query('branch'))->where('company_id', \App\Core\Support\CompanyContext::id())->exists()
+            && Branch::query()->whereKey((int) $request->query('branch'))->where('company_id', CompanyContext::id())->exists()
                 ? (int) $request->query('branch') : null;
 
-        return app(\App\Core\Services\BranchSettings::class)->during($branch, fn (): Response => $this->drawn($request));
+        return app(BranchSettings::class)->during($branch, fn (): Response => $this->drawn($request));
     }
 
     private function drawn(Request $request): Response
     {
         $size = in_array($request->query('size'), PaperDesigns::SIZES, true) ? PhoneInput::text($request, 'size') : 'a4';
-        $asked = PhoneInput::text($request, 'design', (string) app(\App\Core\Services\BranchSettings::class)->get(PaperDesigns::key($this->paper(), $size)));
+        $asked = PhoneInput::text($request, 'design', (string) app(BranchSettings::class)->get(PaperDesigns::key($this->paper(), $size)));
 
         // ⓘ অচেনা নকশা হলে তালিকার প্রথমটা — পুরনো লিংক বা ভুল লেখায় পাতা ভাঙে না
         $template = PaperDesigns::template($this->paper(), $size, $asked)
@@ -150,6 +154,6 @@ abstract class PaperSampleController extends Controller implements HasMiddleware
     /** @return array{0: string, 1: string} ইংরেজি আর বাংলায় কথায় টাকা */
     protected function words(string $amount): array
     {
-        return [AmountInWords::of($amount, \App\Core\Support\PaperLanguage::pin('en')), AmountInWords::of($amount, \App\Core\Support\PaperLanguage::pin('bn'))];
+        return [AmountInWords::of($amount, PaperLanguage::pin('en')), AmountInWords::of($amount, PaperLanguage::pin('bn'))];
     }
 }

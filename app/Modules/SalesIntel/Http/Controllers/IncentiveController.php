@@ -21,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -216,10 +217,10 @@ final class IncentiveController implements HasMiddleware
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, IncentivePayout>  $rows
+     * @param  Collection<int, IncentivePayout>  $rows
      * @return array<string, string> "ধরন:id" → নাম
      */
-    private function payeeNames(\Illuminate\Support\Collection $rows): array
+    private function payeeNames(Collection $rows): array
     {
         $out = [];
         $members = TeamMember::query()->whereIn('id', $rows->whereIn('payee_type', ['sr', 'am'])->pluck('payee_id'))->pluck('name', 'id');

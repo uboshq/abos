@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Modules\Crm\Models\ChatWidget;
 use App\Modules\Crm\Models\SiteView;
 use App\Modules\Crm\Models\SiteVisitor;
 use Illuminate\Http\Request;
@@ -35,17 +39,17 @@ class VisitController extends Controller implements HasMiddleware
 
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — কোন সাইট প্যানেলে (গোনাসহ), সাজানো, পাতা
         $list = fn () => (clone $base)->when(ctype_digit(trim(PhoneInput::text($request, 'q'))), fn ($q) => $q->whereKey((int) trim(PhoneInput::text($request, 'q'))));
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::is('site', __('crm::visits.site'), 'widget_id',
-                \App\Modules\Crm\Models\ChatWidget::query()->where('company_id', CompanyContext::id())->orderBy('name')->pluck('name', 'id')->all()),
+        $filters = Columns::set([
+            Columns::is('site', __('crm::visits.site'), 'widget_id',
+                ChatWidget::query()->where('company_id', CompanyContext::id())->orderBy('name')->pluck('name', 'id')->all()),
         ]);
         $query = $list()->with('widget');
         $filters->apply($query, $request);
 
         return view('crm::visits.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
-            'rows' => \App\Core\ListFilter\ListSort::apply($query, $request, ['newest' => [['last_seen_at', 'desc'], ['id', 'desc']], 'oldest' => ['last_seen_at', 'asc']])
+            'filters' => Panel::of($filters, $list, $request),
+            'rows' => ListSort::apply($query, $request, ['newest' => [['last_seen_at', 'desc'], ['id', 'desc']], 'oldest' => ['last_seen_at', 'asc']])
                 ->paginate(PerPage::of())->withQueryString(),
             'totals' => [
                 'visitors' => (clone $base)->count(),

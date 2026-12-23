@@ -4,17 +4,21 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Controllers;
 
+use App\Core\Concerns\GrandTotals;
 use App\Core\Engines\Print\PaperSize;
 use App\Core\Engines\Print\PrintEngine;
+use App\Core\ListFilter\ListDates;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Models\Estimate;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\PriceItem;
+use App\Modules\Service\Services\PartsMarkup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -34,7 +38,7 @@ use Illuminate\View\View;
  */
 class EstimateController extends Controller implements HasMiddleware
 {
-    use \App\Core\Concerns\GrandTotals;
+    use GrandTotals;
 
     public function __construct(private readonly MenuBuilder $menu) {}
 
@@ -52,7 +56,7 @@ class EstimateController extends Controller implements HasMiddleware
         $estimates = Estimate::query()->with('job')
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('document_no', 'like', '%'.$q.'%')
                 ->orWhere('customer_name', 'like', '%'.$q.'%')->orWhere('customer_phone', 'like', '%'.$q.'%')))
-            ->tap(fn ($w) => \App\Core\ListFilter\ListDates::narrow($w, $request))
+            ->tap(fn ($w) => ListDates::narrow($w, $request))
             ->orderByDesc('id');
 
         return view('service::estimate.index', [
@@ -60,7 +64,7 @@ class EstimateController extends Controller implements HasMiddleware
             'q' => $q,
             // ⓘ sv24a — টাকার তালিকার নিচে সব পাতার মোট ([[GrandTotals]])
             'grand' => $this->grandTotals($estimates, ['total' => 't.total']),
-            'estimates' => $estimates->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'estimates' => $estimates->paginate(PerPage::of())->withQueryString(),
         ]);
     }
 
@@ -92,7 +96,7 @@ class EstimateController extends Controller implements HasMiddleware
             $lines[] = ['description' => $item->name, 'amount' => Money::round((string) $item->labour_price)];
             foreach ($item->partLines() as $p) { // ⭐ ফাঁক ৯৪ — কিটসহ
                 $lines[] = ['description' => $p['product']->name().(bccomp($p['qty'], '1', 4) === 0 ? '' : ' × '.rtrim(rtrim($p['qty'], '0'), '.')),
-                    'amount' => Money::round(bcmul(app(\App\Modules\Service\Services\PartsMarkup::class)->price($p['product']), $p['qty'], 4))]; // ⭐ ফাঁক ১১৫
+                    'amount' => Money::round(bcmul(app(PartsMarkup::class)->price($p['product']), $p['qty'], 4))]; // ⭐ ফাঁক ১১৫
             }
         }
         foreach ($data['lines'] ?? [] as $i => $line) {

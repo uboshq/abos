@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Http\Controllers;
 
+use App\Core\ListFilter\ListSort;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Sales\Models\GatePass;
@@ -44,8 +46,8 @@ class GatePassController extends Controller implements HasMiddleware
             ->when(! $showCancelled, fn ($q) => $q->where('status', GatePass::ISSUED))
             ->with(['challan.customer.location.parent', 'challan.customer.branch', 'issuer'])
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
-            ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, ['newest' => ['issued_at', 'desc'], 'oldest' => ['issued_at', 'asc']]))
-            ->paginate(\App\Core\Support\PerPage::of())
+            ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['issued_at', 'desc'], 'oldest' => ['issued_at', 'asc']]))
+            ->paginate(PerPage::of())
             ->withQueryString();
 
         return view('sales::gate_pass.index', [

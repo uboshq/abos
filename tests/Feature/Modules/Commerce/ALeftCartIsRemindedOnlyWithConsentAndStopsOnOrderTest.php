@@ -21,6 +21,7 @@ use App\Modules\Sales\Models\PriceListItem;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
@@ -154,7 +155,7 @@ final class ALeftCartIsRemindedOnlyWithConsentAndStopsOnOrderTest extends TestCa
     }
 
     /** @param  array<string, string>  $extra */
-    private function checkout(string $phone, array $extra): \Illuminate\Testing\TestResponse
+    private function checkout(string $phone, array $extra): TestResponse
     {
         return $this->post(route('commerce.storefront.checkout', $this->shop->public_id), [
             'name' => 'Cart Buyer', 'phone' => $phone, 'fulfilment' => 'pickup', 'qty' => [$this->tea->id => 1], ...$extra,

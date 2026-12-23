@@ -14,6 +14,7 @@ use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Services\AccountLedger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 /**
  * ⭐ হিসাবের ছক আর একটা খাতের খাতা, ফোনের নিজের পর্দায় — মালিক, ১৭ অক্টোবর ২০২৬: *"mobile er ta mobile app style e zate bujazay"*
@@ -103,7 +104,7 @@ final class AccountLedgerApiController extends Controller
         return $account->nature === Account::CREDIT ? bcmul($natural, '-1', 4) : $natural;
     }
 
-    /** @param  \Illuminate\Support\Collection<int, Account>  $byId */
+    /** @param  Collection<int, Account>  $byId */
     private function depth(Account $account, $byId): int
     {
         $depth = 0;

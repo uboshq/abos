@@ -9,15 +9,19 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\CashTill;
 use App\Modules\Sales\Models\CounterShift;
 use App\Modules\Sales\Models\ShiftMovement;
+use App\Modules\Sales\Services\CounterRefunds;
 use App\Modules\Sales\Services\ShiftMovements;
 use App\Modules\Sales\Services\ShiftService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -154,7 +158,7 @@ class ShiftController extends Controller implements HasMiddleware
              */
             'deposit' => $shift->isOpen() ? null : $this->depositPart($request, $shift),
             // ⭐ এই দিনের টাকা ফেরত — কে, কত, মালিক নিজে না অনুমতি নিয়ে (CO, ২১ ডিসেম্বর ২০২৬; [[CounterRefunds::onDay()]])
-            'refundsToday' => app(\App\Modules\Sales\Services\CounterRefunds::class)->onDay(
+            'refundsToday' => app(CounterRefunds::class)->onDay(
                 ($shift->opened_at ?? now())->toDateString(),
                 $shift->branch_id !== null ? (int) $shift->branch_id : null,
             ),
@@ -162,8 +166,8 @@ class ShiftController extends Controller implements HasMiddleware
     }
 
     /**
-     * @return array{counted: string, deposited: string, left: string, rows: \Illuminate\Support\Collection<int, ShiftMovement>, mine: bool,
-     *               banks: \Illuminate\Support\Collection<int, \App\Modules\Accounts\Models\Account>, witnesses: \Illuminate\Support\Collection<int, \App\Models\User>}
+     * @return array{counted: string, deposited: string, left: string, rows: Collection<int, ShiftMovement>, mine: bool,
+     *               banks: Collection<int, Account>, witnesses: Collection<int, User>}
      */
     private function depositPart(Request $request, CounterShift $shift): array
     {
@@ -179,7 +183,7 @@ class ShiftController extends Controller implements HasMiddleware
             'rows' => $rows,
             'mine' => $mine,
             // ⓘ তালিকা কেবল যিনি জমা দিতে পারেন তাঁর জন্য — অন্যদের পাতায় ফর্মই নেই
-            'banks' => $mine ? $movements->accountsFor($shift, \App\Modules\Accounts\Models\Account::BANK) : collect(),
+            'banks' => $mine ? $movements->accountsFor($shift, Account::BANK) : collect(),
             'witnesses' => $mine ? $movements->witnessesFor((int) $request->user()->id) : collect(),
         ];
     }

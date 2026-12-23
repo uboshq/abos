@@ -8,14 +8,21 @@ use App\Core\Engines\Print\PaperSize;
 use App\Core\Engines\Print\PrintEngine;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\SerialIdentifier;
+use App\Modules\Inventory\Models\SerialNumber;
+use App\Modules\Inventory\Models\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -109,7 +116,7 @@ class LabelController extends Controller implements HasMiddleware
             // ⭐ গ্রুপ ধরে বাছা — শ্রেণি আর ব্র্যান্ডের চিপ, এই তালিকার পণ্যগুলোরই (মালিক, MRG, ২০ ডিসেম্বর ২০২৬)
             'categories' => self::groups($products, 'category'),
             // ⓘ নমুনার মাথায় দোকানের নাম — ছাপার কাগজের একই ঘর (কোম্পানির ইংরেজি নাম)
-            'shop' => (string) (\App\Models\Company::query()->find(\App\Core\Support\CompanyContext::id())?->name_en ?? ''),
+            'shop' => (string) (Company::query()->find(CompanyContext::id())?->name_en ?? ''),
             'brands' => self::groups($products, 'brand'),
         ]);
     }
@@ -117,7 +124,7 @@ class LabelController extends Controller implements HasMiddleware
     /**
      * তালিকার পণ্যগুলোর শ্রেণি বা ব্র্যান্ড — চাবি => [নাম, কয়টা পণ্য]; নাম ধরে সাজানো, যাদের নেই তারা বাদ।
      *
-     * @param  \Illuminate\Support\Collection<int, Product>  $products
+     * @param  Collection<int, Product>  $products
      * @return array<string, array{name: string, count: int}>
      */
     private static function groups(Collection $products, string $kind): array
@@ -161,10 +168,10 @@ class LabelController extends Controller implements HasMiddleware
     /** @return array<int, int> পণ্য → এই শাখার গুদামে হাতে থাকা গোটা পিস */
     private function onHand(): array
     {
-        $ids = \App\Modules\Inventory\Models\Warehouse::idsInViewedBranch();
+        $ids = Warehouse::idsInViewedBranch();
 
-        return \Illuminate\Support\Facades\DB::table('inv_stock_movements')
-            ->where('company_id', \App\Core\Support\CompanyContext::id())
+        return DB::table('inv_stock_movements')
+            ->where('company_id', CompanyContext::id())
             ->when($ids !== null, fn ($q) => $q->whereIn('warehouse_id', $ids))
             ->groupBy('product_id')->selectRaw('product_id, SUM(floor_change) AS q')->pluck('q', 'product_id')
             ->map(fn ($q) => bccomp((string) $q, '0', 4) > 0 ? (int) bcadd((string) $q, '0', 0) : 0)->all(); // ⓘ পুরো টুকরো কয়টা — bcadd শূন্যের দিকে কাটে, ঋণাত্মক হলে ০
@@ -194,7 +201,7 @@ class LabelController extends Controller implements HasMiddleware
      * ([[SerialIdentifier]] — বাক্সের IMEI1 বা SERIAL)। না থাকলে null — পিসটা এই ট্যাবে আসে না।
      * ⓘ ধরন বসানো নেই এমন পুরোনো পণ্যে মূল নম্বর ১৫ অঙ্ক হলে IMEI, নইলে সিরিয়াল।
      */
-    public static function numberFor(\App\Modules\Inventory\Models\SerialNumber $piece, string $tab): ?string
+    public static function numberFor(SerialNumber $piece, string $tab): ?string
     {
         $kind = (string) ($piece->product?->serial_kind ?? '');
         if ($kind === '') {
@@ -205,12 +212,12 @@ class LabelController extends Controller implements HasMiddleware
 
             return $own === '' ? null : $own;
         }
-        $want = $tab === 'imei' ? \App\Modules\Inventory\Models\SerialIdentifier::IMEI1 : \App\Modules\Inventory\Models\SerialIdentifier::SERIAL;
+        $want = $tab === 'imei' ? SerialIdentifier::IMEI1 : SerialIdentifier::SERIAL;
         // ⛔ প্রতিটা পিসের মূল নম্বরও একটা SERIAL সারি হয়ে বসে ([[SerialNumber::booted()]]) — সেটা বাদ, নইলে ফোনের "সিরিয়াল" স্টিকারে
         //   বাক্সের সিরিয়ালের বদলে আবার IMEI ছাপত (Mac imp2, ২০ ডিসেম্বর ২০২৬)
-        $own = \App\Modules\Inventory\Models\SerialIdentifier::normalise((string) $piece->serial_no);
+        $own = SerialIdentifier::normalise((string) $piece->serial_no);
         $other = $piece->identifiers->first(fn ($i): bool => $i->kind === $want
-            && \App\Modules\Inventory\Models\SerialIdentifier::normalise((string) $i->value) !== $own)?->value;
+            && SerialIdentifier::normalise((string) $i->value) !== $own)?->value;
 
         return filled($other) ? trim((string) $other) : null;
     }
@@ -219,13 +226,13 @@ class LabelController extends Controller implements HasMiddleware
      * মজুদে থাকা পিস — নম্বর রাখা পণ্যের, তাকে আছে (বিক্রি নয়), দেখার শাখার গুদামে, নাগালের দেয়াল মেনে; এই ট্যাবের নম্বর আছে এমনগুলো।
      *
      * @param  list<int>|null  $only  ছাপার সময় — বাছা পিসগুলোই
-     * @return Collection<int, array{piece: \App\Modules\Inventory\Models\SerialNumber, product: Product, number: string}>
+     * @return Collection<int, array{piece: SerialNumber, product: Product, number: string}>
      */
     private function pieces(string $tab, ?array $only = null): Collection
     {
-        $warehouses = \App\Modules\Inventory\Models\Warehouse::idsInViewedBranch();
+        $warehouses = Warehouse::idsInViewedBranch();
 
-        return \App\Modules\Inventory\Models\SerialNumber::query()->inReach()->inStock()
+        return SerialNumber::query()->inReach()->inStock()
             ->when($warehouses !== null, fn ($q) => $q->whereIn('inv_serial_numbers.warehouse_id', $warehouses))
             ->when($only !== null, fn ($q) => $q->whereIn('inv_serial_numbers.id', $only))
             ->whereHas('product', fn ($q) => $q->where('track_serial', true)->where('is_active', true))
@@ -293,7 +300,7 @@ class LabelController extends Controller implements HasMiddleware
             // ⭐ পিস ধরে (IMEI/সিরিয়াল ট্যাব) — প্রতি পিসে একটা স্টিকার; নম্বর এখানে আবার খোঁজা হয়, পাতা থেকে আসা লেখা নয়
             'pieces' => ['required_without:products', 'array', 'min:1', 'max:'.self::MAX_LABELS],
             'pieces.*' => ['integer'],
-            'piece_tab' => ['required_with:pieces', \Illuminate\Validation\Rule::in(self::PIECE_TABS)],
+            'piece_tab' => ['required_with:pieces', Rule::in(self::PIECE_TABS)],
 
             /*
              * কপির সংখ্যা — একটা করে নয়।
@@ -314,7 +321,7 @@ class LabelController extends Controller implements HasMiddleware
             'show_shop' => ['nullable', 'boolean'],
             'show_name' => ['nullable', 'boolean'],
             'show_colour' => ['nullable', 'boolean'],
-            'code' => ['nullable', \Illuminate\Validation\Rule::in(self::CODE_KINDS)],
+            'code' => ['nullable', Rule::in(self::CODE_KINDS)],
         ]);
 
         $copies = (int) ($data['copies'] ?? 1);
@@ -422,7 +429,7 @@ class LabelController extends Controller implements HasMiddleware
              *   স্টিকার পিস ধরে: মজুদে থাকা পিসগুলোর রং একে একে (মালিক, ১৮ ডিসেম্বর ২০২৬: "Label e color to ase ni")
              */
             $pieceColours = $product->track_serial
-                ? \App\Modules\Inventory\Models\SerialNumber::query()->inReach()->inStock()->where('product_id', $product->id)
+                ? SerialNumber::query()->inReach()->inStock()->where('product_id', $product->id)
                     ->orderBy('color')->orderBy('id')->pluck('color')->map(fn ($c) => trim((string) $c))->values()->all()
                 : [];
             // ⓘ পণ্যের নিজের রং (ফর্মের "রং" ঘর, বা ভ্যারিয়েন্টের রং), না থাকলে নামের শেষের চেনা রঙের শব্দ

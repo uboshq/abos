@@ -10,11 +10,13 @@ use App\Models\User;
 use App\Models\UserSsoLink;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 /**
  * ⭐ Google, Microsoft আর অফিসের SSO দিয়ে ঢোকা — OpenID Connect, authorization-code + PKCE (S256) + state + nonce
@@ -217,7 +219,7 @@ final class SingleSignOn
             ->delete();
 
         DB::table('sso_states')->insert([
-            'public_id' => (string) \Illuminate\Support\Str::uuid7(),
+            'public_id' => (string) Str::uuid7(),
             'state' => $state,
             'purpose' => $purpose,
             'company_id' => $companyId,
@@ -364,7 +366,7 @@ final class SingleSignOn
         $ticket = self::b64(random_bytes(32));
 
         DB::table('sso_tickets')->insert([
-            'public_id' => (string) \Illuminate\Support\Str::uuid7(),
+            'public_id' => (string) Str::uuid7(),
             'ticket_hash' => hash('sha256', $ticket),
             'company_id' => $companyId,
             'user_id' => $userId,
@@ -631,7 +633,7 @@ final class SingleSignOn
 
             DB::table('sso_states')->where('id', $row->id)->where('company_id', $companyId)->delete();
 
-            $fresh = \Illuminate\Support\Carbon::parse((string) $row->created_at)->gt(now()->subMinutes(self::STATE_MINUTES));
+            $fresh = Carbon::parse((string) $row->created_at)->gt(now()->subMinutes(self::STATE_MINUTES));
 
             return $fresh ? $row : null;
         });

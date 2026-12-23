@@ -7,14 +7,17 @@ namespace App\Modules\Finance\Http\Controllers;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Engines\Attachment\AttachmentEngine;
 use App\Core\Engines\Attachment\AttachmentException;
+use App\Core\ListFilter\ListSort;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Finance\Models\BankFacility;
 use App\Modules\Finance\Models\Institution;
+use App\Modules\Finance\Models\InterestAccrual;
 use App\Modules\Finance\Services\BankFacilityService;
 use App\Modules\Finance\Services\InterestAccrualService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -23,6 +26,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -139,7 +143,7 @@ class BankFacilityController extends Controller implements HasMiddleware
      */
     private function facilityList(string $tab, string $term, Request $request): LengthAwarePaginator
     {
-        return $this->facilityQuery($tab, $term, $request)->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        return $this->facilityQuery($tab, $term, $request)->paginate(PerPage::of())->withQueryString();
     }
 
     /** ⓘ তালিকার কোয়েরি, পাতা ভাঙার আগে — সর্বমোটও ঠিক এটাই যোগ করে ([[GrandTotals]]) */
@@ -148,7 +152,7 @@ class BankFacilityController extends Controller implements HasMiddleware
         // ⓘ ভুল তারিখ ছাঁকনি নয়, ৫০০-ও নয়
         $day = function (string $key) use ($request): ?string {
             try {
-                return filled($request->query($key)) ? \Illuminate\Support\Carbon::parse(PhoneInput::moment($request->query($key)) ?? 'now')->toDateString() : null;
+                return filled($request->query($key)) ? Carbon::parse(PhoneInput::moment($request->query($key)) ?? 'now')->toDateString() : null;
             } catch (\Throwable) {
                 return null;
             }
@@ -177,7 +181,7 @@ class BankFacilityController extends Controller implements HasMiddleware
             ->when($day('from'), fn ($q, $d) => $q->whereDate('renews_on', '>=', $d))
             ->when($day('to'), fn ($q, $d) => $q->whereDate('renews_on', '<=', $d))
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
-            ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, [
+            ->tap(fn ($q) => ListSort::apply($q, $request, [
                 'newest' => ['id', 'desc'], 'oldest' => ['id', 'asc'], 'due_soon' => ['renews_on', 'asc'],
                 'amount_high' => ['limit_amount', 'desc'], 'amount_low' => ['limit_amount', 'asc'],
             ]));
@@ -405,7 +409,7 @@ class BankFacilityController extends Controller implements HasMiddleware
             'statements' => $this->facilities->statementGaps($bankFacility),
 
             /* ⭐ মাসিক সুদ জমা — কোন মাসে কত, উল্টেছে কি না (পরিকল্পনা ৩.৩) */
-            'accruals' => \App\Modules\Finance\Models\InterestAccrual::query()
+            'accruals' => InterestAccrual::query()
                 ->where('bank_facility_id', $bankFacility->id)->with(['voucher', 'reversalVoucher'])
                 ->orderByDesc('for_month')->get(),
         ]);
@@ -424,7 +428,7 @@ class BankFacilityController extends Controller implements HasMiddleware
             'month' => ['required', 'date_format:Y-m'],
         ]);
 
-        $done = app(InterestAccrualService::class)->run(\Illuminate\Support\Carbon::createFromFormat('Y-m-d', $data['month'].'-01'));
+        $done = app(InterestAccrualService::class)->run(Carbon::createFromFormat('Y-m-d', $data['month'].'-01'));
 
         return back()->with('saved', __('finance::bank_loan_report.accrual_done', $done));
     }

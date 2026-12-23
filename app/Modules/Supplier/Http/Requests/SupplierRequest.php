@@ -8,9 +8,11 @@ use App\Core\Services\DataScope;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PhoneInput;
 use App\Models\UserDataScope;
+use App\Modules\Supplier\Models\Supplier;
 use App\Modules\Supplier\Reports\PrincipalCommission;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 /**
  * সরবরাহকারীর ইনপুট যাচাই — অলঙ্ঘনীয় শর্ত ৪।
@@ -51,7 +53,7 @@ class SupplierRequest extends FormRequest
      */
     public function after(): array
     {
-        return [function (\Illuminate\Validation\Validator $validator): void {
+        return [function (Validator $validator): void {
             $value = $this->input('branch_id');
 
             if ($value !== null && $value !== '') {
@@ -60,7 +62,7 @@ class SupplierRequest extends FormRequest
 
             $current = $this->route('supplier');
 
-            if ($current instanceof \App\Modules\Supplier\Models\Supplier && $current->branch_id === null) {
+            if ($current instanceof Supplier && $current->branch_id === null) {
                 return;
             }
 

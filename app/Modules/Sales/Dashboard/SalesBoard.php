@@ -4,17 +4,40 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Dashboard;
 
+use App\Core\Contracts\StockDemand;
 use App\Core\Engines\Report\ReportEngine;
+use App\Core\Services\DataScope;
+use App\Core\Services\DealerScope;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\FiscalYearStart;
+use App\Core\Support\ViewedBranch;
+use App\Models\User;
+use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Customer\Models\Customer;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Services\StockFacts;
+use App\Modules\MasterData\Models\Brand;
+use App\Modules\MasterData\Models\ReasonCode;
+use App\Modules\MasterData\Models\SalesChannel;
 use App\Modules\Sales\Metrics\SalesAnalytics;
+use App\Modules\Sales\Metrics\SalesMetrics;
+use App\Modules\Sales\Models\CollectionApplication;
+use App\Modules\Sales\Models\DeliveryChallan;
 use App\Modules\Sales\Models\DeliveryOrder;
+use App\Modules\Sales\Models\RouteVisit;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesInvoiceLine;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Models\SalesQuotation;
+use App\Modules\Sales\Models\SalesReturn;
+use App\Modules\Sales\Models\SalesTarget;
+use App\Modules\Sales\Services\CommissionEngine;
+use App\Modules\Sales\Services\SalesTargetService;
 use App\Modules\Sales\Support\DeliveryOrderStatus;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -41,7 +64,7 @@ final class SalesBoard
     public function problems(): array
     {
         // ⓘ সারি 1 আর সারি 4 দুই জায়গাতেই লাগে — এক অনুরোধে একবারই গোনা (অনুরোধ, কোম্পানি ও দেখা শাখা ধরে; পরের অনুরোধে নতুন করে)
-        $key = spl_object_id(request()).'.'.\App\Core\Support\CompanyContext::id().'.'.(\App\Core\Support\ViewedBranch::one() ?? 'all');
+        $key = spl_object_id(request()).'.'.CompanyContext::id().'.'.(ViewedBranch::one() ?? 'all');
 
         return self::$problemsOnce[$key] ??= $this->countProblems();
     }
@@ -68,10 +91,10 @@ final class SalesBoard
             'note' => '', 'sev' => $late->isEmpty() ? 'ok' : 'urgent', 'href' => self::link('sales.delivery_order.index')];
 
         // 3 — মাল নেই বলে আটকে: খোলা আদেশে যে পণ্যের বিক্রিযোগ্য মজুদ শূন্য বা কম; আর 30 দিনের হারানো বিক্রি
-        $open = app(\App\Core\Contracts\StockDemand::class)->openByProduct();
-        $stock = app(\App\Modules\Inventory\Services\StockFacts::class)->snapshot()->keyBy('id');
+        $open = app(StockDemand::class)->openByProduct();
+        $stock = app(StockFacts::class)->snapshot()->keyBy('id');
         $short = collect($open)->filter(fn (array $o, $id) => bccomp((string) ($stock[(int) $id]?->getAttribute('available_qty') ?? '0'), '0', 4) <= 0);
-        $lost = array_sum(array_map('floatval', app(\App\Core\Contracts\StockDemand::class)->lostByProduct($today->copy()->subDays(30)->toDateString())));
+        $lost = array_sum(array_map('floatval', app(StockDemand::class)->lostByProduct($today->copy()->subDays(30)->toDateString())));
         $out[] = ['key' => 'stock', 'n' => (string) $short->count(), 'detail' => __('sales::board.p.stock_detail', ['value' => self::short((string) $short->sum(fn ($o) => (float) $o['value']))]),
             'note' => __('sales::board.p.stock_note', ['value' => self::short((string) $lost)]), 'sev' => $short->isEmpty() ? 'ok' : 'urgent', 'href' => self::link('sales.order.index')];
 
@@ -127,7 +150,7 @@ final class SalesBoard
         $ranges = [
             'today' => [$today, $today],
             'month' => [Carbon::today()->startOfMonth()->toDateString(), $today],
-            'year' => [\App\Core\Support\FiscalYearStart::on(Carbon::today()), $today],
+            'year' => [FiscalYearStart::on(Carbon::today()), $today],
         ];
         $cols = [];
 
@@ -173,13 +196,13 @@ final class SalesBoard
         $from = Carbon::today()->startOfMonth();
         $to = Carbon::today();
         $sales = (string) $this->analytics->totals($from->toDateString(), $to->toDateString())['net'];
-        $gross = app(\App\Core\Contracts\StockDemand::class)->grossProfit($from->toDateString(), $to->toDateString());
+        $gross = app(StockDemand::class)->grossProfit($from->toDateString(), $to->toDateString());
         $sum = fn (array $codes) => array_reduce($codes, fn (string $c, string $code) => bcadd($c, self::moved($code, $from, $to), 4), '0');
         $vehicle = $sum(self::DIRECT_COST_CODES['vehicle']);
         $labour = $sum(self::DIRECT_COST_CODES['labour']);
         $direct = bcadd($vehicle, $labour, 4);
-        $opex = self::moved(\App\Modules\Accounts\Services\StandardChart::OPERATING_EXPENSES, $from, $to);
-        $income = self::moved(\App\Modules\Accounts\Services\StandardChart::INCOME, $from, $to);
+        $opex = self::moved(StandardChart::OPERATING_EXPENSES, $from, $to);
+        $income = self::moved(StandardChart::INCOME, $from, $to);
         $expense = self::moved('5000', $from, $to);
         $commission = $this->commission($from, $to);
 
@@ -192,7 +215,7 @@ final class SalesBoard
             'direct' => $direct,
             'commission' => $commission,
             'other_cost' => bcsub($opex, $direct, 4),
-            'other_income' => bcsub($income, $sum(\App\Modules\Accounts\Services\StandardChart::NET_SALES), 4),
+            'other_income' => bcsub($income, $sum(StandardChart::NET_SALES), 4),
             'net' => bcsub(bcsub($income, $expense, 4), $commission, 4),
         ];
     }
@@ -239,7 +262,7 @@ final class SalesBoard
             ->groupBy('product_id')->selectRaw('product_id, SUM(amount) as v')->pluck('v', 'product_id');
         $now = $by($from, $today);
         $last = $by($lastFrom, $lastTo);
-        $names = \App\Modules\Inventory\Models\Product::query()->whereIn('id', array_unique([...$now->keys()->all(), ...$last->keys()->all()]) ?: [0])->get()
+        $names = Product::query()->whereIn('id', array_unique([...$now->keys()->all(), ...$last->keys()->all()]) ?: [0])->get()
             ->mapWithKeys(fn ($p) => [(int) $p->id => $p->name()]);
 
         return [
@@ -273,9 +296,9 @@ final class SalesBoard
 
             return $out;
         };
-        $now = $run(\App\Modules\Sales\Metrics\SalesMetrics::netByDay($from->toDateString(), $today->toDateString()), $from, $today->day);
+        $now = $run(SalesMetrics::netByDay($from->toDateString(), $today->toDateString()), $from, $today->day);
         $lyFrom = $from->copy()->subYear();
-        $lastYear = $run(\App\Modules\Sales\Metrics\SalesMetrics::netByDay($lyFrom->toDateString(), $lyFrom->copy()->endOfMonth()->toDateString()), $lyFrom, $lyFrom->daysInMonth);
+        $lastYear = $run(SalesMetrics::netByDay($lyFrom->toDateString(), $lyFrom->copy()->endOfMonth()->toDateString()), $lyFrom, $lyFrom->daysInMonth);
         $done = end($now) ?: 0.0;
 
         return [
@@ -374,11 +397,11 @@ final class SalesBoard
         $month = Carbon::today()->startOfMonth()->toDateString();
         $since = Carbon::today()->subDays(89)->toDateString();
         $invoices = SalesInvoice::query()->whereIn('status', DocumentStatus::POSTED)->withCollected()->where('trx_date', '>=', Carbon::today()->subYear()->toDateString())->get();
-        $applied = \App\Modules\Sales\Models\CollectionApplication::query()
+        $applied = CollectionApplication::query()
             ->whereHas('collection', fn ($q) => $q->whereIn('status', DocumentStatus::POSTED)->where('trx_date', '>=', $month))
             ->whereIn('target_invoice_id', $invoices->pluck('id')->all() ?: [0])
             ->groupBy('target_invoice_id')->selectRaw('target_invoice_id, SUM(amount) as v')->pluck('v', 'target_invoice_id');
-        $names = \App\Models\User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->whereIn('id', $invoices->pluck('sales_person_id')->filter()->unique()->all() ?: [0])->pluck('name', 'id');
+        $names = User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->whereIn('id', $invoices->pluck('sales_person_id')->filter()->unique()->all() ?: [0])->pluck('name', 'id');
         $today = Carbon::today()->toDateString();
         $rows = [];
         $tc = 0.0;
@@ -419,7 +442,7 @@ final class SalesBoard
         return [
             'ordered' => (string) SalesOrder::query()->where('status', '<>', DocumentStatus::CANCELLED)->whereBetween('trx_date', $range)->sum('total'),
             'approved' => (string) DeliveryOrder::query()->whereIn('status', [DeliveryOrderStatus::ACCOUNTS_APPROVED, DeliveryOrderStatus::DEPOT_CHECK, DeliveryOrderStatus::INVOICED])->whereBetween('trx_date', $range)->sum('total'),
-            'dispatched' => (string) \App\Modules\Sales\Models\DeliveryChallan::query()->whereIn('status', DocumentStatus::POSTED)->whereBetween('trx_date', $range)->sum('total'),
+            'dispatched' => (string) DeliveryChallan::query()->whereIn('status', DocumentStatus::POSTED)->whereBetween('trx_date', $range)->sum('total'),
             'invoiced' => (string) SalesInvoice::query()->whereIn('status', DocumentStatus::POSTED)->whereBetween('trx_date', $range)->sum('total'),
             'collected' => $this->analytics->collection($from, $to),
         ];
@@ -434,15 +457,15 @@ final class SalesBoard
     {
         $from = Carbon::today()->startOfMonth();
         $range = [$from->toDateString(), Carbon::today()->toDateString()];
-        $returns = \App\Modules\Sales\Models\SalesReturn::query()->whereIn('status', DocumentStatus::POSTED)->whereBetween('trx_date', $range)
+        $returns = SalesReturn::query()->whereIn('status', DocumentStatus::POSTED)->whereBetween('trx_date', $range)
             ->groupBy('reason_code_id')->selectRaw('reason_code_id, SUM(subtotal) as v')->get();
-        $reasons = \App\Modules\MasterData\Models\ReasonCode::query()->whereIn('id', $returns->pluck('reason_code_id')->filter()->all() ?: [0])->get()
+        $reasons = ReasonCode::query()->whereIn('id', $returns->pluck('reason_code_id')->filter()->all() ?: [0])->get()
             ->mapWithKeys(fn ($r) => [(int) $r->id => $r->drillLabel()]);
         $rows = $returns->sortByDesc(fn ($r) => (float) $r->v)->take(3)
             ->map(fn ($r) => ['name' => (string) ($reasons[(int) $r->reason_code_id] ?? __('sales::board.r4.no_reason')), 'value' => bcadd((string) $r->v, '0', 4), 'kind' => 'return'])->values()->all();
         $lines = SalesInvoiceLine::query()->whereHas('invoice', fn ($q) => $q->whereIn('status', DocumentStatus::POSTED)->whereBetween('trx_date', $range))
             ->selectRaw('COALESCE(SUM(discount), 0) as d, COALESCE(SUM(promotion_discount), 0) as p')->first();
-        $cash = self::moved(\App\Modules\Accounts\Services\StandardChart::COLLECTION_DISCOUNT, $from, Carbon::today());
+        $cash = self::moved(StandardChart::COLLECTION_DISCOUNT, $from, Carbon::today());
         $lineDiscount = bcsub((string) ($lines->d ?? '0'), (string) ($lines->p ?? '0'), 4);
 
         foreach ([['volume', bccomp($lineDiscount, '0', 4) > 0 ? $lineDiscount : '0'], ['promotion', (string) ($lines->p ?? '0')], ['cash', ltrim($cash, '-')]] as [$k, $v]) {
@@ -469,7 +492,7 @@ final class SalesBoard
             ->whereHas('invoice', fn ($q) => $q->whereIn('status', DocumentStatus::POSTED)->where('trx_date', '>=', $from))
             ->groupBy('inv_products.brand_id')->selectRaw('inv_products.brand_id as brand, SUM(sal_invoice_lines.amount) as v')->get()
             ->filter(fn ($r) => (float) $r->v > 0)->sortByDesc(fn ($r) => (float) $r->v)->values();
-        $names = \App\Modules\MasterData\Models\Brand::query()->whereIn('id', $rows->pluck('brand')->filter()->all() ?: [0])->get()->mapWithKeys(fn ($b) => [(int) $b->id => $b->drillLabel()]);
+        $names = Brand::query()->whereIn('id', $rows->pluck('brand')->filter()->all() ?: [0])->get()->mapWithKeys(fn ($b) => [(int) $b->id => $b->drillLabel()]);
         $top = $rows->take(6)->map(fn ($r) => ['name' => (string) ($names[(int) $r->brand] ?? __('sales::board.r5.no_brand')), 'value' => bcadd((string) $r->v, '0', 4)])->all();
         $rest = $rows->slice(6)->sum(fn ($r) => (float) $r->v);
 
@@ -522,7 +545,7 @@ final class SalesBoard
     {
         $from = Carbon::today()->startOfMonth()->toDateString();
         $invoices = SalesInvoice::query()->whereIn('status', DocumentStatus::POSTED)->where('trx_date', '>=', $from)->with('customer')->get(['id', 'customer_id', 'total', 'trx_date', 'due_on']);
-        $channels = \App\Modules\MasterData\Models\SalesChannel::query()->get()->mapWithKeys(fn ($c) => [(int) $c->id => $c->drillLabel()]);
+        $channels = SalesChannel::query()->get()->mapWithKeys(fn ($c) => [(int) $c->id => $c->drillLabel()]);
         $parts = $invoices->groupBy(fn ($i) => (int) ($i->customer?->channel_id ?? 0))
             ->map(fn ($list, $id) => ['name' => (string) ($channels[(int) $id] ?? __('sales::board.r5.no_channel')), 'value' => number_format($list->sum(fn ($i) => (float) $i->total), 4, '.', '')])
             ->sortByDesc(fn ($p) => (float) $p['value'])->values()->all();
@@ -566,11 +589,11 @@ final class SalesBoard
         $first = Carbon::today()->startOfMonth();
         // ⛔ দেয়ালের ভেতরের মানুষ কেবল নিজের আর নিচের লোকের লক্ষ্য দেখেন — সহকর্মীদের নাম আর অর্জন নয় (মালিক, ১২ নভেম্বর ২০২৬)
         // ⓘ দেয়ালের ভেতরে নাগাল ছাঁকে, শাখার দেয়াল নয় — [[SalesAnalytics::targetAchievement()]]-এর একই নিয়ম
-        $walled = app(\App\Core\Services\DealerScope::class)->walled();
-        $targets = ($walled ? \App\Modules\Sales\Models\SalesTarget::acrossBranches() : \App\Modules\Sales\Models\SalesTarget::query())->forMonth($first)
-            ->when($walled, fn ($q) => $q->whereIn('user_id', app(\App\Core\Services\DealerScope::class)->reachOf(auth()->user())))->pluck('amount', 'user_id');
-        $achieved = app(\App\Modules\Sales\Services\SalesTargetService::class)->achievedByUser($first, $first->copy()->endOfMonth());
-        $names = \App\Models\User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->whereIn('id', $targets->keys()->all() ?: [0])->pluck('name', 'id');
+        $walled = app(DealerScope::class)->walled();
+        $targets = ($walled ? SalesTarget::acrossBranches() : SalesTarget::query())->forMonth($first)
+            ->when($walled, fn ($q) => $q->whereIn('user_id', app(DealerScope::class)->reachOf(auth()->user())))->pluck('amount', 'user_id');
+        $achieved = app(SalesTargetService::class)->achievedByUser($first, $first->copy()->endOfMonth());
+        $names = User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->whereIn('id', $targets->keys()->all() ?: [0])->pluck('name', 'id');
         $rows = $targets->filter(fn ($t) => (float) $t > 0)
             ->map(fn ($t, $id) => ['name' => (string) ($names[(int) $id] ?? ''), 'pct' => (int) round((float) ($achieved[(int) $id] ?? 0) / (float) $t * 100)])
             ->sortByDesc('pct')->take(7)->values()->all();
@@ -588,10 +611,10 @@ final class SalesBoard
         $from = Carbon::today()->startOfMonth()->toDateString();
         $to = Carbon::today()->toDateString();
         // ⛔ দেয়ালের ভেতরের মানুষের আলাদা চাবি — নাহলে মালিকের গোটা তালিকা দশ মিনিট তাঁকে দেখাত (নিরাপত্তা অডিট, ১২ নভেম্বর ২০২৬)
-        $key = 'abos.sales-board-sr-commission.'.\App\Core\Support\CompanyContext::id().'.'.(\App\Core\Support\ViewedBranch::one() ?? 'all').'.'.$to.(app(\App\Core\Services\DealerScope::class)->walled() ? '.u'.auth()->id() : '.all');
+        $key = 'abos.sales-board-sr-commission.'.CompanyContext::id().'.'.(ViewedBranch::one() ?? 'all').'.'.$to.(app(DealerScope::class)->walled() ? '.u'.auth()->id() : '.all');
 
-        return \Illuminate\Support\Facades\Cache::remember($key, 600, function () use ($from, $to): array {
-            $engine = app(\App\Modules\Sales\Services\CommissionEngine::class);
+        return Cache::remember($key, 600, function () use ($from, $to): array {
+            $engine = app(CommissionEngine::class);
             $by = [];
 
             foreach (SalesInvoice::query()->whereIn('status', DocumentStatus::POSTED)->whereBetween('trx_date', [$from, $to])->get() as $invoice) {
@@ -602,7 +625,7 @@ final class SalesBoard
                 $by[$sr]['commission'] = bcadd($by[$sr]['commission'], (string) $engine->preview($invoice)['total'], 4);
             }
 
-            $names = \App\Models\User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->whereIn('id', array_keys($by) ?: [0])->pluck('name', 'id');
+            $names = User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->whereIn('id', array_keys($by) ?: [0])->pluck('name', 'id');
             $rows = collect($by)->map(fn (array $v, $id) => ['name' => (string) ($names[(int) $id] ?? __('sales::board.r4.nobody')), 'sales' => $v['sales'],
                 'rate' => bccomp($v['sales'], '0', 4) > 0 ? bcdiv(bcmul($v['commission'], '100', 4), $v['sales'], 1) : null, 'commission' => $v['commission']])
                 ->sortByDesc(fn (array $r) => (float) $r['sales'])->take(7)->values()->all();
@@ -628,7 +651,7 @@ final class SalesBoard
         $now = SalesInvoice::query()->whereIn('status', DocumentStatus::POSTED)->whereBetween('trx_date', [$from->toDateString(), $to->toDateString()])->get(['id', 'sales_person_id', 'customer_id', 'subtotal', 'discount']);
         $last = SalesInvoice::query()->whereIn('status', DocumentStatus::POSTED)->whereBetween('trx_date', [$lastFrom->toDateString(), $lastTo->toDateString()])
             ->groupBy('sales_person_id')->selectRaw('sales_person_id, SUM(subtotal - discount) as v')->pluck('v', 'sales_person_id');
-        $returns = \App\Modules\Sales\Models\SalesReturn::query()->whereIn('status', DocumentStatus::POSTED)->whereBetween('trx_date', [$from->toDateString(), $to->toDateString()])
+        $returns = SalesReturn::query()->whereIn('status', DocumentStatus::POSTED)->whereBetween('trx_date', [$from->toDateString(), $to->toDateString()])
             ->get(['sales_invoice_id', 'sales_person_id', 'subtotal']);
         $bySr = $now->groupBy('sales_person_id')->map(fn ($l) => ['sales' => $l->sum(fn ($i) => (float) $i->subtotal - (float) $i->discount), 'shops' => $l->pluck('customer_id')->unique()->count(), 'bills' => $l->count()])
             ->sortByDesc('sales');
@@ -640,7 +663,7 @@ final class SalesBoard
 
         $targets = $this->srTargets();
         $cei = collect($this->collectionEffectiveness()['rows'])->keyBy('name');
-        $names = \App\Models\User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->whereIn('id', $top->keys()->all())->pluck('name', 'id');
+        $names = User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->whereIn('id', $top->keys()->all())->pluck('name', 'id');
         $maxShops = max(1, $top->max('shops'));
         $maxAvg = max(1.0, $top->max(fn ($s) => $s['bills'] > 0 ? $s['sales'] / $s['bills'] : 0));
         $clamp = fn (float $v) => (int) round(max(0, min(100, $v)));
@@ -678,7 +701,7 @@ final class SalesBoard
         $before = $sum($lastFrom, $lastTo);
         $due = SalesInvoice::query()->whereIn('status', DocumentStatus::POSTED)->withCollected()->whereIn('customer_id', $now->keys()->all() ?: [0])->get()
             ->groupBy('customer_id')->map(fn ($l) => $l->sum(fn ($i) => max(0, (float) $i->dueAmount())));
-        $names = \App\Modules\Customer\Models\Customer::query()->inViewedBranch()->whereIn('id', $now->keys()->all() ?: [0])->get()->mapWithKeys(fn ($c) => [(int) $c->id => $c->name()]);
+        $names = Customer::query()->inViewedBranch()->whereIn('id', $now->keys()->all() ?: [0])->get()->mapWithKeys(fn ($c) => [(int) $c->id => $c->name()]);
 
         return $now->map(fn ($v, $id) => ['name' => (string) ($names[(int) $id] ?? ''), 'sales' => bcadd((string) $v, '0', 4),
             'growth' => (float) ($before[$id] ?? 0) > 0 ? (int) round(((float) $v - (float) $before[$id]) / (float) $before[$id] * 100) : null,
@@ -728,10 +751,10 @@ final class SalesBoard
     /** এ মাসের পাকা বিলের SR কমিশন — কমিশনের হিসাব থেকে, 10 মিনিট মনে রাখা (বিল ধরে গোনা ভারী) */
     private function commission(Carbon $from, Carbon $to): string
     {
-        $key = 'abos.sales-board-commission.'.\App\Core\Support\CompanyContext::id().'.'.(\App\Core\Support\ViewedBranch::one() ?? 'all').'.'.$to->toDateString().(app(\App\Core\Services\DealerScope::class)->walled() ? '.u'.auth()->id() : '.all');
+        $key = 'abos.sales-board-commission.'.CompanyContext::id().'.'.(ViewedBranch::one() ?? 'all').'.'.$to->toDateString().(app(DealerScope::class)->walled() ? '.u'.auth()->id() : '.all');
 
-        return \Illuminate\Support\Facades\Cache::remember($key, 600, function () use ($from, $to): string {
-            $engine = app(\App\Modules\Sales\Services\CommissionEngine::class);
+        return Cache::remember($key, 600, function () use ($from, $to): string {
+            $engine = app(CommissionEngine::class);
 
             return SalesInvoice::query()->whereIn('status', DocumentStatus::POSTED)->whereBetween('trx_date', [$from->toDateString(), $to->toDateString()])
                 ->get()->reduce(fn (string $c, SalesInvoice $i) => bcadd($c, (string) $engine->preview($i)['total'], 4), '0');
@@ -741,13 +764,13 @@ final class SalesBoard
     /** একটা খাতের (ও নিচের) সময়ের নড়াচড়া, দেখার নাগালে */
     private static function moved(string $code, Carbon $from, Carbon $to): string
     {
-        $account = \App\Modules\Accounts\Services\StandardChart::find($code);
+        $account = StandardChart::find($code);
 
         if ($account === null) {
             return '0';
         }
 
-        $ids = app(\App\Core\Services\DataScope::class)->viewBranchIds(auth()->user());
+        $ids = app(DataScope::class)->viewBranchIds(auth()->user());
         $before = $from->copy()->subDay()->toDateString();
         $total = '0';
 
@@ -812,18 +835,18 @@ final class SalesBoard
             return null;
         }
 
-        return ['name' => (string) (\App\Modules\Customer\Models\Customer::query()->inViewedBranch()->find($worst['id'])?->name() ?? ''), 'pct' => $worst['pct']];
+        return ['name' => (string) (Customer::query()->inViewedBranch()->find($worst['id'])?->name() ?? ''), 'pct' => $worst['pct']];
     }
 
     /** @return array{name: string, pct: int}|null রুট-পরিকল্পনার যে রুটের দোকান সবচেয়ে কম কিনেছে (30 দিন) */
     private function weakestRoute(): ?array
     {
-        $plans = \App\Modules\Sales\Models\RouteVisit::query()->with(['route', 'user'])->get();
+        $plans = RouteVisit::query()->with(['route', 'user'])->get();
         $since = Carbon::today()->subDays(30)->toDateString();
         $worst = null;
 
         foreach ($plans->unique('route_id') as $plan) {
-            $shops = \App\Modules\Customer\Models\Customer::query()->inViewedBranch()->where('location_id', $plan->route_id)->pluck('id');
+            $shops = Customer::query()->inViewedBranch()->where('location_id', $plan->route_id)->pluck('id');
 
             if ($shops->isEmpty()) {
                 continue;

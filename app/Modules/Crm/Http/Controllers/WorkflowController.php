@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Crm\Models\Mark;
 use App\Modules\Crm\Models\Workflow;
 use App\Modules\Crm\Models\WorkflowRun;
+use App\Modules\Crm\Models\WorkflowWait;
 use App\Modules\Crm\Services\TicketDesk;
 use App\Modules\Crm\Services\Workflows;
 use Illuminate\Http\RedirectResponse;
@@ -53,26 +58,26 @@ final class WorkflowController extends Controller implements HasMiddleware
     {
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নাম), কখন আর চালু/বন্ধ প্যানেলে (গোনাসহ), সাজানো, পাতা
         $list = fn () => Workflow::query()->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::is('trigger', __('crm::workflow.when'), 'trigger',
+        $filters = Columns::set([
+            Columns::is('trigger', __('crm::workflow.when'), 'trigger',
                 collect(array_keys(Workflows::TRIGGERS))->mapWithKeys(fn ($t) => [$t => (__('crm::workflow.triggers')[$t] ?? $t)])->all()),
-            \App\Core\ListFilter\Columns::is('active', __('crm::workflow.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
+            Columns::is('active', __('crm::workflow.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
         ]);
         $query = $list();
         $filters->apply($query, $request);
-        $rules = \App\Core\ListFilter\ListSort::apply($query, $request, ['code' => [['trigger', 'asc'], ['sort_order', 'asc'], ['id', 'asc']], 'name_az' => ['name', 'asc'], 'newest' => ['id', 'desc']])
-            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $rules = ListSort::apply($query, $request, ['code' => [['trigger', 'asc'], ['sort_order', 'asc'], ['id', 'asc']], 'name_az' => ['name', 'asc'], 'newest' => ['id', 'desc']])
+            ->paginate(PerPage::of())->withQueryString();
         $counts = WorkflowRun::query()->selectRaw('workflow_id, status, COUNT(*) as n')
             ->whereIn('workflow_id', $rules->pluck('id'))->groupBy('workflow_id', 'status')->get()
             ->groupBy('workflow_id')->map(fn ($g) => $g->pluck('n', 'status')->map(fn ($n) => (int) $n)->all())->all();
 
         return view('crm::workflow.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
+            'filters' => Panel::of($filters, $list, $request),
             'rules' => $rules,
             'counts' => $counts,
             /* ⭐ চতুর্থ ফাঁক ২৭ — কয়টা জিনিস এখন অপেক্ষায় */
-            'waiting' => \App\Modules\Crm\Models\WorkflowWait::query()->selectRaw('workflow_id, COUNT(*) as n')
+            'waiting' => WorkflowWait::query()->selectRaw('workflow_id, COUNT(*) as n')
                 ->whereIn('workflow_id', $rules->pluck('id'))->groupBy('workflow_id')->pluck('n', 'workflow_id')->map(fn ($n) => (int) $n)->all(),
             'runs' => WorkflowRun::query()->orderByDesc('id')->limit(50)->get(),
             'names' => Workflow::query()->pluck('name', 'id')->all(),

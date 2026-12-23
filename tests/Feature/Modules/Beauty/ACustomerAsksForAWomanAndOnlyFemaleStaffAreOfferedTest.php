@@ -18,6 +18,7 @@ use App\Modules\Beauty\Models\Shift;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
@@ -119,7 +120,7 @@ final class ACustomerAsksForAWomanAndOnlyFemaleStaffAreOfferedTest extends TestC
         return $p;
     }
 
-    private function hold(string $pro, string $starts): \Illuminate\Testing\TestResponse
+    private function hold(string $pro, string $starts): TestResponse
     {
         return $this->post(route('beauty.public.book.hold', ['glow', $this->branch->public_id]), [
             's' => [$this->cut->public_id], 'pro' => $pro, 'starts' => $starts, 'name' => 'Sadia', 'phone' => '01719800021', 'policy' => '1',

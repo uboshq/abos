@@ -8,6 +8,7 @@ use App\Core\Services\ImportRunner;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PhoneInput;
 use App\Modules\SalesIntel\Imports\MasterImporter;
+use App\Modules\SalesIntel\Imports\ProductImporter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -99,7 +100,7 @@ final class MasterImportController implements HasMiddleware
         Storage::disk('local')->putFileAs(self::DIR, $file, $token.'.csv');
 
         $key = self::KINDS[$data['kind']];
-        /** @var class-string<MasterImporter|\App\Modules\SalesIntel\Imports\ProductImporter> $class */
+        /** @var class-string<MasterImporter|ProductImporter> $class */
         $class = $this->imports->importerFor($key);
         $checked = $this->imports->check($key, $file);
 

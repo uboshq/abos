@@ -8,6 +8,7 @@ use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Modules\SalesIntel\Models\Distributor;
@@ -108,7 +109,7 @@ final class DistributorController implements HasMiddleware
     /** @return array<string, mixed> */
     private function validated(Request $request, ?Distributor $distributor): array
     {
-        $company = \App\Core\Support\CompanyContext::id();
+        $company = CompanyContext::id();
 
         $data = $request->validate([
             'code' => ['required', 'string', 'max:20', Rule::unique('si_distributors', 'code')->where('company_id', $company)->ignore($distributor?->id)],

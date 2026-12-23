@@ -6,10 +6,12 @@ namespace App\Modules\Beauty\Http\Controllers\Rota;
 
 use App\Core\Engines\Rota\RotaEngine;
 use App\Core\Engines\Rota\RotaRefused;
+use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Modules\Beauty\Models\Professional;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -53,11 +55,11 @@ final class RotaController extends Controller implements HasMiddleware
 
         return view('beauty::rota.index', ['menu' => $this->menu->forUser($request->user()), 'monday' => $monday,
             'grid' => $grid, 'branchId' => $branchId,
-            'filters' => \App\Core\ListFilter\Facets::panel([
-                \App\Core\ListFilter\Facets::day('week', __('beauty::rota.f.week'), $monday->toDateString()),
-                \App\Core\ListFilter\Facets::pick('has', __('beauty::rota.f.has'), $kinds),
+            'filters' => Facets::panel([
+                Facets::day('week', __('beauty::rota.f.week'), $monday->toDateString()),
+                Facets::pick('has', __('beauty::rota.f.has'), $kinds),
             ], $request),
-            'branches' => \App\Models\Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all(),
+            'branches' => Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all(),
             'professionals' => Professional::query()->where('active', true)->orderBy('display_name')->pluck('display_name', 'id')->all(),
             'pick' => $pick, 'day' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) === 1 ? $day : $monday->toDateString()]);
     }

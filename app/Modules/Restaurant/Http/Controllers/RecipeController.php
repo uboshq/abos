@@ -6,8 +6,12 @@ namespace App\Modules\Restaurant\Http\Controllers;
 
 use App\Core\Concerns\AuthorizesResource;
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\FilterSet;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
@@ -15,12 +19,13 @@ use App\Modules\Restaurant\Http\Requests\RecipeRequest;
 use App\Modules\Restaurant\Models\Production;
 use App\Modules\Restaurant\Models\Recipe;
 use App\Modules\Restaurant\Models\RecipeLine;
+use App\Modules\Restaurant\Support\RestaurantLists;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -64,9 +69,9 @@ class RecipeController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         // ⭐ ABOS-এর তালিকার ছাঁচ — ধরন ধরে গোনা ছাঁকনি ([[Panel::of()]]); "নিষ্ক্রিয়ও দেখান" আগের মতোই base-এ (`?inactive=1`)
-        $set = new \App\Core\ListFilter\FilterSet([
-            \App\Modules\Restaurant\Support\RestaurantLists::choice('kind', __('inventory::field.recipe_kind'), ['to_order' => __('inventory::field.recipe_to_order'), 'batch' => __('inventory::field.recipe_batch')], 'kind', 'violet'),
-            \App\Core\ListFilter\Facets::flag('inactive', __('inventory::action.show_inactive')),
+        $set = new FilterSet([
+            RestaurantLists::choice('kind', __('inventory::field.recipe_kind'), ['to_order' => __('inventory::field.recipe_to_order'), 'batch' => __('inventory::field.recipe_batch')], 'kind', 'violet'),
+            Facets::flag('inactive', __('inventory::action.show_inactive')),
         ]);
         $base = fn () => Recipe::query()
             ->when(! $request->boolean('inactive'), fn ($q) => $q->where('is_active', true))
@@ -97,8 +102,8 @@ class RecipeController extends Controller implements HasMiddleware
 
         return view('restaurant::recipe.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'recipes' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
-            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
+            'recipes' => $query->paginate(PerPage::of())->withQueryString(),
+            'filters' => Panel::of($set, $base, $request),
             'q' => $request->query('q'),
             'kind' => $request->query('kind'),
             'showInactive' => $request->boolean('inactive'),

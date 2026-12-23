@@ -13,6 +13,7 @@ use App\Models\SyncConflict;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * ফোনের সাথে সার্ভারের একমাত্র কথোপকথন — `/api/v1/sync/**`।
@@ -315,7 +316,7 @@ class SyncController extends Controller
         $token = $request->user()?->currentAccessToken();
         $prefix = AuthController::ACCESS.':';
 
-        if ($token instanceof \Laravel\Sanctum\PersonalAccessToken && str_starts_with((string) $token->name, $prefix)) {
+        if ($token instanceof PersonalAccessToken && str_starts_with((string) $token->name, $prefix)) {
             abort_if($asked !== substr((string) $token->name, strlen($prefix)), 403, __('sync.device_not_yours'));
         }
 

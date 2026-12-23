@@ -4,30 +4,40 @@ declare(strict_types=1);
 
 namespace App\Modules\Purchase\Http\Controllers;
 
-use App\Core\Support\CompanyContext;
-use App\Core\Support\Money;
-use App\Core\Support\PhoneInput;
-use Illuminate\Validation\ValidationException;
-use Illuminate\Http\JsonResponse;
 use App\Core\Concerns\AuthorizesResource;
 use App\Core\Concerns\FiltersByDate;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
+use App\Core\Engines\Approval\ApprovalEngine;
+use App\Core\Engines\Approval\HeldForApproval;
 use App\Core\Services\MenuBuilder;
+use App\Core\Services\PartyRegistry;
+use App\Core\Services\SettingsService;
+use App\Core\Services\SlipIsNotUsedTwice;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\Money;
+use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\MasterData\Models\TransferMode;
 use App\Modules\Purchase\Http\Requests\PaymentRequest;
 use App\Modules\Purchase\Models\Payment;
 use App\Modules\Purchase\Models\PurchaseBill;
 use App\Modules\Purchase\Services\PaymentService;
+use App\Modules\Purchase\Services\PaymentWithholding;
 use App\Modules\Supplier\Models\Supplier;
+use App\Modules\Supplier\Models\SupplierBankDetail;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -90,7 +100,7 @@ class PaymentController extends Controller implements HasMiddleware
         return view('purchase::payment.index', [
             'menu' => $this->menu->forUser($request->user()),
             'grand' => $this->grandTotals($query, ['amount' => 't.amount']),
-            'payments' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'payments' => $query->paginate(PerPage::of())->withQueryString(),
             'totals' => [
                 'rows' => (clone $totalled)->count(),
                 'money' => (clone $totalled)->sum('amount'),
@@ -148,7 +158,7 @@ class PaymentController extends Controller implements HasMiddleware
             return response()->json(['state' => 'empty', 'message' => '']);
         }
 
-        $used = app(\App\Core\Services\SlipIsNotUsedTwice::class)->isUsed(
+        $used = app(SlipIsNotUsedTwice::class)->isUsed(
             'pur_payments', $no, (int) $supplier->id, 'supplier_id', isset($data['payment']) ? (int) $data['payment'] : null,
             isset($data['account_id']) ? (int) $data['account_id'] : null,
         );
@@ -171,11 +181,11 @@ class PaymentController extends Controller implements HasMiddleware
         $supplier = Supplier::query()->inViewedBranch()->find((int) $data['supplier_id']);
         abort_if($supplier === null, 404);
         // ⭐ কাটা — পোস্টের একই হিসাবে ([[PaymentWithholding::forLines()]]); প্রিভিউ আর খাতা কখনো আলাদা নয়
-        $cut = \App\Modules\Purchase\Services\PaymentWithholding::forLines($supplier, $request->lineData());
+        $cut = PaymentWithholding::forLines($supplier, $request->lineData());
         $paper->forceFill(['ait_amount' => $cut['ait'], 'vds_amount' => $cut['vds']]);
-        $branchId = $supplier === null ? null : (app(\App\Core\Services\PartyRegistry::class)
+        $branchId = $supplier === null ? null : (app(PartyRegistry::class)
             ->branchesOf([['supplier', (int) $supplier->id]])['supplier:'.$supplier->id] ?? null);
-        $branch = \App\Models\Branch::query()->find($branchId ?? CompanyContext::branchId());
+        $branch = Branch::query()->find($branchId ?? CompanyContext::branchId());
 
         $rows = [];
         $debit = '0';
@@ -221,7 +231,7 @@ class PaymentController extends Controller implements HasMiddleware
 
         try {
             $this->service->confirm($payment->fresh());
-        } catch (\App\Core\Engines\Approval\HeldForApproval) {
+        } catch (HeldForApproval) {
             return redirect()->route('purchase.payment.show', $payment)->with('saved', __('purchase::message.payment_sent_to_sign'));
         } catch (ValidationException $e) {
             return redirect()->route('purchase.payment.edit', $payment)->withErrors($e->errors())->withInput()
@@ -324,17 +334,17 @@ class PaymentController extends Controller implements HasMiddleware
 
         return [
             // ⓘ যাঁদের ব্যাংক তথ্য (সই-পাওয়া বা অপেক্ষার) আছে — এক প্রশ্নে; পর্দা কেবল এঁদের বাক্স আঁকে (নকশা #৬)
-            'bankSuppliers' => $suppliers->whereIn('id', \App\Modules\Supplier\Models\SupplierBankDetail::query()
+            'bankSuppliers' => $suppliers->whereIn('id', SupplierBankDetail::query()
                 ->whereIn('supplier_id', $suppliers->pluck('id'))->distinct()->pluck('supplier_id')->all())->values(),
             /*
              * ⭐ নকশার ডানের "নিয়ন্ত্রণ" আর নিচের মূল বোতাম — কোম্পানিতে টাকা দেওয়ায় সই চালু থাকলে "সইয়ে পাঠান", নইলে "পোস্ট"
              * (নকশা #১১)। ⓘ পোস্টের মুহূর্তে আসল বিচার [[DocumentApproval::assertClear()]]-এর; এটা কেবল বোতামের নাম।
              */
-            'signatures' => app(\App\Core\Engines\Approval\ApprovalEngine::class)->requires('purchase', 'payment', null, class_basename(Payment::class)),
+            'signatures' => app(ApprovalEngine::class)->requires('purchase', 'payment', null, class_basename(Payment::class)),
             // ⭐ মাথায় "সই দেবেন: … (ধাপ 1/N)" — একই ছক, একই শর্ত (মিল-তালিকা #৪; [[ApprovalEngine::firstSigner()]])
-            'firstSigner' => app(\App\Core\Engines\Approval\ApprovalEngine::class)->firstSigner('purchase', 'payment', null, class_basename(Payment::class)),
-            'threeHands' => (bool) app(\App\Core\Services\SettingsService::class)->get('purchase.payment_three_hands', true),
-            'modes' => \App\Modules\MasterData\Models\TransferMode::query()->orderBy('code')->get()
+            'firstSigner' => app(ApprovalEngine::class)->firstSigner('purchase', 'payment', null, class_basename(Payment::class)),
+            'threeHands' => (bool) app(SettingsService::class)->get('purchase.payment_three_hands', true),
+            'modes' => TransferMode::query()->orderBy('code')->get()
                 ->mapWithKeys(fn ($m) => [$m->id => $m->name_en ?: $m->code])->all(),
 
             /*

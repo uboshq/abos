@@ -6,14 +6,18 @@ namespace App\Modules\Accounts\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
 use App\Core\Contracts\CapitalisesABillLine;
+use App\Core\ListFilter\ListSort;
+use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\OpenPeriod;
 use App\Core\Services\PartyRegistry;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
+use App\Models\UserDataScope;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\AssetCategory;
 use App\Modules\Accounts\Models\AssetCostPart;
@@ -76,12 +80,12 @@ class FixedAssetController extends Controller implements HasMiddleware
                     ->orWhere('tag_no', 'like', "%{$term}%")
             ))
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
-            ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, ['newest' => ['acquired_on', 'desc'], 'oldest' => ['acquired_on', 'asc'],
+            ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['acquired_on', 'desc'], 'oldest' => ['acquired_on', 'asc'],
                 'amount_high' => ['cost', 'desc'], 'amount_low' => ['cost', 'asc'], 'code' => ['code', 'asc']]));
 
         return view('accounts::asset.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'assets' => (clone $query)->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'assets' => (clone $query)->paginate(PerPage::of())->withQueryString(),
             // ⭐ যোগফলের পট্টি — ছাঁকা সব সম্পদের কেনা দাম, পাতার নয় (মালিক, ৫ অক্টোবর ২০২৬)
             'grand' => $this->grandTotals($query, ['cost' => 't.cost']),
             'q' => $request->query('q'),
@@ -260,7 +264,7 @@ class FixedAssetController extends Controller implements HasMiddleware
             // ⛔ নিজের নাগালের শাখায় — শাখায় সীমিত মানুষ অন্য শাখায় সম্পদ আর তার টাকা বসাতে পারতেন (fixed-assets রিভিউ, ১১ অক্টোবর ২০২৬)
             'branch_id' => ['nullable', 'integer', Rule::exists('branches', 'id')->where('company_id', CompanyContext::id()),
                 function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
-                    if (! app(\App\Core\Services\DataScope::class)->allows($request->user(), \App\Models\UserDataScope::BRANCH, (int) $value)) {
+                    if (! app(DataScope::class)->allows($request->user(), UserDataScope::BRANCH, (int) $value)) {
                         $fail(__('accounts::asset.branch_out_of_reach'));
                     }
                 }],

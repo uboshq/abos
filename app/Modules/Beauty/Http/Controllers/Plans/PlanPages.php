@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Http\Controllers\Plans;
 
+use App\Core\ListFilter\Facets;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Models\AuditTrail;
 use App\Models\Branch;
@@ -14,6 +16,7 @@ use App\Modules\MasterData\Models\Tax;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -30,8 +33,8 @@ trait PlanPages
             ->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all();
     }
 
-    /** @return \Illuminate\Support\Collection<int, Branch> ছাঁকনির শাখা */
-    protected function branchModels(): \Illuminate\Support\Collection
+    /** @return Collection<int, Branch> ছাঁকনির শাখা */
+    protected function branchModels(): Collection
     {
         return Branch::query()->where('company_id', CompanyContext::id())->orderBy('name_en')->get();
     }
@@ -117,7 +120,7 @@ trait PlanPages
             ->when(in_array($action, self::TRAIL_ACTIONS, true), fn ($q) => $q->where('action', $action))
             ->when($term !== '', fn ($q) => $q->whereHas('changes', fn ($c) => $c->where('field', 'like', '%'.mb_substr($term, 0, 60).'%')))
             ->when($request->query('sort') === 'oldest', fn ($q) => $q->oldest('id'), fn ($q) => $q->latest('id'))
-            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+            ->paginate(PerPage::of())->withQueryString();
     }
 
     /** @var list<string> ইতিহাসের ছাঁকনির কাজগুলো */
@@ -127,8 +130,8 @@ trait PlanPages
     protected function trailFilters(Request $request): array
     {
         return [
-            'filters' => \App\Core\ListFilter\Facets::panel([
-                \App\Core\ListFilter\Facets::pick('action', __('beauty::plan.history_action'),
+            'filters' => Facets::panel([
+                Facets::pick('action', __('beauty::plan.history_action'),
                     collect(self::TRAIL_ACTIONS)->mapWithKeys(fn ($a) => [$a => __('beauty::plan.actions.'.$a)])->all()),
             ], $request),
             'sortOptions' => ['latest' => __('beauty::plan.sort.latest'), 'oldest' => __('beauty::plan.sort.oldest')],

@@ -7,6 +7,7 @@ namespace App\Modules\Beauty\Http\Controllers;
 use App\Core\Engines\Dashboard\Breakdown;
 use App\Core\Engines\Dashboard\DateRange;
 use App\Core\Engines\Dashboard\Series;
+use App\Core\ListFilter\Facets;
 use App\Core\Services\DataScope;
 use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
@@ -81,9 +82,9 @@ final class ReportController extends Controller
             'branch' => $branch,
             'branches' => $named,
             // ⭐ ABOS-এর ছাঁকনির প্যানেল (রিপোর্ট মোড) — শাখা আর তারিখের পরিসর; চাবি আগের মতোই (`branch`, `from`/`to`), পুরনো লিংক খোলে
-            'filters' => \App\Core\ListFilter\Facets::panel(array_values(array_filter([
-                count($named) > 1 ? \App\Core\ListFilter\Facets::pick('branch', __('beauty::report.branch'), $named, __('beauty::report.all_branches'))->look('blue', '🏬') : null,
-                \App\Core\ListFilter\Facets::dates(__('beauty::report.dates')),
+            'filters' => Facets::panel(array_values(array_filter([
+                count($named) > 1 ? Facets::pick('branch', __('beauty::report.branch'), $named, __('beauty::report.all_branches'))->look('blue', '🏬') : null,
+                Facets::dates(__('beauty::report.dates')),
             ])), $request, ['from' => $from->toDateString(), 'to' => $to->toDateString()]),
         ];
 
@@ -333,9 +334,8 @@ final class ReportController extends Controller
             (string) __('beauty::retention.kind.'.$r['kind']), (string) $r['sent'], (string) $r['no_consent'], (string) $r['skipped'],
             (string) $r['guests'], (string) $r['came_back'], $r['rate'].'%',
         ], $rows), [__('beauty::report.total'), (string) $t['sent'], (string) $t['no_consent'], (string) $t['skipped'], (string) $t['guests'],
-            (string) $t['came_back'], \App\Modules\Beauty\Reports\BeautyReports::percent($t['came_back'], $t['guests']).'%']];
+            (string) $t['came_back'], BeautyReports::percent($t['came_back'], $t['guests']).'%']];
     }
-
 
     /**
      * @param  list<array<string, mixed>>  $rows

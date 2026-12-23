@@ -10,12 +10,14 @@ use App\Core\Engines\Print\PrintEngine;
 use App\Core\Security\FieldSecurity;
 use App\Core\Services\PaperTrail;
 use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\DocumentDelivery;
 use App\Modules\Hr\Models\Employee;
 use App\Modules\Hr\Services\SalaryTax;
+use App\Modules\Hr\Services\SensitiveViews;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -47,7 +49,7 @@ class TaxCertificateController extends Controller implements HasMiddleware
     {
         $this->authorize('viewSalary', $employee);
         // ⛔ সনদ কোম্পানির কাগজ — অন্য কোম্পানির মাথা দিয়ে নয়
-        abort_unless((int) $employee->company_id === (int) \App\Core\Support\CompanyContext::id(), 404);
+        abort_unless((int) $employee->company_id === (int) CompanyContext::id(), 404);
 
         $start = preg_match('/^\d{4}$/', PhoneInput::text($request, 'year'))
             ? (int) $request->query('year')
@@ -56,7 +58,7 @@ class TaxCertificateController extends Controller implements HasMiddleware
         $document = $this->documentFor($employee, $start);
         $documentNo = 'TDS-'.$employee->code.'-'.$start.'-'.($start + 1);
 
-        app(\App\Modules\Hr\Services\SensitiveViews::class)->seen($employee, 'salary_viewed', $employee);
+        app(SensitiveViews::class)->seen($employee, 'salary_viewed', $employee);
 
         $paper = PaperSize::chosen(PaperSize::fromQuery($request), $this->settings->get('hr.print.paper.payslip'));
         $pdf = $this->print->render(

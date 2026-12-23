@@ -18,13 +18,17 @@ use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\RefuseInactiveAccounts;
 use App\Http\Middleware\SuperAdminMustHaveTwoSteps;
+use App\Models\LoginAttempt;
 use App\Models\SyncDevice;
 use App\Models\User;
+use App\Models\UserSsoLink;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /**
@@ -166,11 +170,11 @@ class AuthController extends Controller
         $company = $found['company'];
         // ⛔ মানুষটাকে তোলা হয় কেবল এই কোম্পানির সদস্যদের মধ্যে থেকে ([[EveryUserListAsksWhichCompanyTest]])
         $user = User::query()->whereHas('companies', fn ($q) => $q->whereKey($company))->find($found['user']);
-        $provider = (string) \App\Models\UserSsoLink::query()->where('company_id', $company)->whereKey($found['link'])->value('provider');
+        $provider = (string) UserSsoLink::query()->where('company_id', $company)->whereKey($found['link'])->value('provider');
         $name = $provider === '' ? __('auth.sso.name.any') : __('auth.sso.name.'.$provider);
 
         if ($user === null || ! $user->is_active || ! $user->canAccessCompany($company) || ! $sso->stillOffered($company, $found['link'])) {
-            $journal->failed(($provider ?: 'sso').':'.($user?->login_id ?: $user?->email ?: 'unknown'), $user, \App\Models\LoginAttempt::SSO_OFF);
+            $journal->failed(($provider ?: 'sso').':'.($user?->login_id ?: $user?->email ?: 'unknown'), $user, LoginAttempt::SSO_OFF);
 
             return response()->json(['reason' => 'off', 'message' => __('auth.sso.off', ['provider' => $name])], 403);
         }
@@ -179,7 +183,7 @@ class AuthController extends Controller
         $journalName = $provider.':'.$lockName;
 
         if (($minutes = $lock->locked($lockName)) !== null) {
-            $journal->failed($journalName, $user, \App\Models\LoginAttempt::LOCKED);
+            $journal->failed($journalName, $user, LoginAttempt::LOCKED);
 
             return response()->json(['reason' => 'locked', 'message' => __('auth.locked', ['minutes' => $minutes])], 423);
         }
@@ -195,7 +199,7 @@ class AuthController extends Controller
                     'codeWasWrong' => $needsCode->wasWrong,
                     'message' => $needsCode->getMessage(),
                 ], 409);
-            } catch (\Illuminate\Validation\ValidationException $e) {
+            } catch (ValidationException $e) {
                 return response()->json(['reason' => 'locked', 'message' => collect($e->errors())->flatten()->first()], 423);
             }
         }
@@ -234,7 +238,7 @@ class AuthController extends Controller
         try {
             $user = $passkeys->appLogin($request, $data['challengeId'], (array) $data['credential']);
         } catch (PasskeyRefused $refused) {
-            \Illuminate\Support\Facades\Log::info('app passkey sign-in refused', ['reason' => $refused->reason, 'ip' => $request->ip()]);
+            Log::info('app passkey sign-in refused', ['reason' => $refused->reason, 'ip' => $request->ip()]);
 
             return response()->json(['reason' => 'passkey', 'message' => __('auth.card.passkey_failed')], 401);
         }
@@ -618,6 +622,7 @@ class AuthController extends Controller
 
     /** উত্তর-হারানোর পথ কতক্ষণ খোলা — দুর্বল নেটে আবার চেষ্টা এর মধ্যেই হয়; তার পরে পুরনো টোকেন মানে চুরি */
     private const LOST_ANSWER_SECONDS = 900;
+
     /** Sanctum-এর লেখা টোকেন "id|গোপন" — সারি-নম্বরটা */
     private static function tokenId(string $plain): int
     {

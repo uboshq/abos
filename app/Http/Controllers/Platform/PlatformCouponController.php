@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Platform;
 
+use App\Core\ListFilter\Columns;
 use App\Core\Platform\Models\PlatformCoupon;
 use App\Core\Platform\Models\PlatformDiscount;
 use App\Core\Platform\Models\PlatformEvent;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Models\Company;
 use Illuminate\Http\RedirectResponse;
@@ -27,13 +29,13 @@ final class PlatformCouponController extends PlatformController
         [$query, $filters] = $this->listBar($request,
             fn () => PlatformCoupon::query()->when($term, fn ($q, $t) => $q->where(fn ($w) => $w->where('code', 'like', "%{$t}%")->orWhere('note', 'like', "%{$t}%"))),
             [
-                \App\Core\ListFilter\Columns::is('active', __('platform.coupon.state'), 'is_active', ['1' => __('platform.coupon.start'), '0' => __('platform.coupon.stop')]),
-                \App\Core\ListFilter\Columns::is('kind', __('platform.discount.kind'), 'kind', [PlatformDiscount::PERCENT => __('platform.discount.percent'), PlatformDiscount::AMOUNT => __('platform.discount.amount')]),
+                Columns::is('active', __('platform.coupon.state'), 'is_active', ['1' => __('platform.coupon.start'), '0' => __('platform.coupon.stop')]),
+                Columns::is('kind', __('platform.discount.kind'), 'kind', [PlatformDiscount::PERCENT => __('platform.discount.percent'), PlatformDiscount::AMOUNT => __('platform.discount.amount')]),
             ],
             ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc'], 'code' => ['code', 'asc'], 'amount_high' => ['value', 'desc']],
         );
 
-        return $this->page('coupons', ['coupons' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(), 'filters' => $filters]);
+        return $this->page('coupons', ['coupons' => $query->paginate(PerPage::of())->withQueryString(), 'filters' => $filters]);
     }
 
     public function store(Request $request): RedirectResponse

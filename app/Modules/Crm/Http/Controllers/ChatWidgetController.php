@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Crm\Models\ChatWidget;
 use App\Modules\Crm\Models\Conversation;
 use App\Modules\Crm\Services\LiveChat;
+use App\Modules\Crm\Services\SiteTracker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -40,17 +45,17 @@ class ChatWidgetController extends Controller implements HasMiddleware
         $base = ChatWidget::query()->where('company_id', CompanyContext::id());
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা, চালু/বন্ধ প্যানেলে (গোনাসহ), সাজানো
         $list = fn () => (clone $base)->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::is('active', __('crm::chat.state'), 'is_active', ['1' => __('crm::chat.on'), '0' => __('crm::chat.off')]),
+        $filters = Columns::set([
+            Columns::is('active', __('crm::chat.state'), 'is_active', ['1' => __('crm::chat.on'), '0' => __('crm::chat.off')]),
         ]);
         $query = $list()->with('branch');
         $filters->apply($query, $request);
 
         return view('crm::chat.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
-            'widgets' => \App\Core\ListFilter\ListSort::apply($query, $request, ['newest' => ['id', 'desc'], 'name_az' => ['name', 'asc']])
-                ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'filters' => Panel::of($filters, $list, $request),
+            'widgets' => ListSort::apply($query, $request, ['newest' => ['id', 'desc'], 'name_az' => ['name', 'asc']])
+                ->paginate(PerPage::of())->withQueryString(),
             'totals' => [
                 'all' => (clone $base)->count(),
                 'active' => (clone $base)->where('is_active', true)->count(),
@@ -97,7 +102,7 @@ class ChatWidgetController extends Controller implements HasMiddleware
             'widget' => $record,
             'snippet' => '<script src="'.asset('crm-chat-widget.js').'" data-abos-chat="'.$record->token.'" async></script>',
             'trackSnippet' => '<script src="'.asset('crm-track.js').'" data-abos-track="'.$record->token.'" data-endpoint="'.e(route('api.crm.track.beat', $record->token)).'" data-consent-text="'
-                .e(app(\App\Modules\Crm\Services\SiteTracker::class)->consentText($record)).'" data-yes="'.e(__('crm::visits.yes')).'" data-no="'.e(__('crm::visits.no')).'" data-stop="'.e(__('crm::visits.stop')).'" async></script>',
+                .e(app(SiteTracker::class)->consentText($record)).'" data-yes="'.e(__('crm::visits.yes')).'" data-no="'.e(__('crm::visits.no')).'" data-stop="'.e(__('crm::visits.stop')).'" async></script>',
         ]);
     }
 

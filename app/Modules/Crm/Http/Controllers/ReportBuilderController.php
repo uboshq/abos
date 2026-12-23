@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\Money;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Modules\Crm\Models\ReportSubscription;
 use App\Modules\Crm\Services\ReportBuilder;
+use App\Modules\Crm\Services\ReportSubscriptions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -57,15 +61,15 @@ class ReportBuilderController extends Controller implements HasMiddleware
             if ($settings['group'] !== null) {
                 $grouped = $this->builder->grouped($settings, $user);
                 /* ⓘ বারের মাপ bcmath-এ — যোগফল টাকা হতে পারে */
-                $top = \App\Core\Support\Money::of($settings['measure'] === 'sum' ? $grouped->max('total') : $grouped->max('count'));
+                $top = Money::of($settings['measure'] === 'sum' ? $grouped->max('total') : $grouped->max('count'));
                 $max = bccomp($top, '1', 4) < 0 ? '1' : $top;
                 $columns = [
                     ['key' => 'label', 'label' => $this->builder->fieldLabel($settings['object'], $settings['group']), 'render' => fn ($r) => $r->label],
                     ['key' => 'count', 'label' => __('crm::builder.count'), 'width' => '7rem', 'render' => fn ($r) => (string) $r->count, 'total' => 'quantity'],
                     ...($settings['sum'] !== null ? [['key' => 'total', 'label' => __('crm::builder.sum_of', ['field' => $this->builder->fieldLabel($settings['object'], $settings['sum'])]),
-                        'width' => '10rem', 'render' => fn ($r) => \App\Core\Support\Money::format($r->total), 'total' => 'money']] : []),
+                        'width' => '10rem', 'render' => fn ($r) => Money::format($r->total), 'total' => 'money']] : []),
                     ['key' => 'bar', 'label' => __('crm::builder.bar'), 'render' => fn ($r) => new HtmlString('<span class="block h-2 rounded-(--radius-field) bg-(--color-link)" style="width:'
-                        .max(1, (int) bcdiv(bcmul('100', \App\Core\Support\Money::of($settings['measure'] === 'sum' ? $r->total : $r->count), 4), $max, 0)).'%"></span>')],
+                        .max(1, (int) bcdiv(bcmul('100', Money::of($settings['measure'] === 'sum' ? $r->total : $r->count), 4), $max, 0)).'%"></span>')],
                 ];
                 // ⓘ সব ভাগ এক পাতায় — ভাগগুলোর যোগই গোটা ফলের
                 $grand = ['count' => (string) $grouped->sum('count')]
@@ -98,9 +102,9 @@ class ReportBuilderController extends Controller implements HasMiddleware
             'totals' => $totals,
             'columns' => $columns,
             'grand' => $grand,
-            'saved' => $this->builder->savedFor($user)->latest('id')->paginate(\App\Core\Support\PerPage::of(), ['*'], 'saved_page'),
+            'saved' => $this->builder->savedFor($user)->latest('id')->paginate(PerPage::of(), ['*'], 'saved_page'),
             /* ⭐ চতুর্থ ফাঁক ২৩ — কোন রিপোর্ট নিজে থেকে আমার কাছে আসে */
-            'every' => \App\Modules\Crm\Models\ReportSubscription::query()->where('user_id', $user->id)
+            'every' => ReportSubscription::query()->where('user_id', $user->id)
                 ->get(['report_id', 'frequency', 'is_active', 'stopped_because'])->keyBy('report_id'),
         ]);
     }
@@ -140,9 +144,9 @@ class ReportBuilderController extends Controller implements HasMiddleware
     /** ⭐ চতুর্থ ফাঁক ২৩ — রাখা রিপোর্ট নিজের কাছে নিয়মিত আনা, বা থামানো ([[ReportSubscriptions]]) */
     public function every(Request $request, int $report): RedirectResponse
     {
-        $data = $request->validate(['frequency' => ['required', 'string', 'in:off,'.implode(',', \App\Modules\Crm\Models\ReportSubscription::FREQUENCIES)]]);
+        $data = $request->validate(['frequency' => ['required', 'string', 'in:off,'.implode(',', ReportSubscription::FREQUENCIES)]]);
         try {
-            app(\App\Modules\Crm\Services\ReportSubscriptions::class)->choose($request->user(), $report, $data['frequency']);
+            app(ReportSubscriptions::class)->choose($request->user(), $report, $data['frequency']);
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages(['frequency' => $e->getMessage()]);
         }

@@ -9,15 +9,18 @@ use App\Core\Engines\Attachment\AttachmentEngine;
 use App\Core\Engines\Attachment\AttachmentException;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\Loan;
 use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Finance\Models\BankFacility;
 use App\Modules\Finance\Models\Deposit;
 use App\Modules\Finance\Models\DepositKind;
 use App\Modules\Finance\Models\DepositMovement;
 use App\Modules\Finance\Models\Institution;
+use App\Modules\Finance\Services\DepositAccrualService;
 use App\Modules\Finance\Services\DepositService;
 use App\Modules\MasterData\Models\Person;
 use App\Modules\MasterData\Services\PersonResolver;
@@ -25,6 +28,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -124,7 +128,7 @@ class DepositController extends Controller implements HasMiddleware
                 ->orderByRaw('matures_on IS NULL')
                 ->orderBy('matures_on')
                 ->orderByDesc('id')
-                ->paginate(\App\Core\Support\PerPage::of())
+                ->paginate(PerPage::of())
                 ->withQueryString(),
         ]);
     }
@@ -164,7 +168,7 @@ class DepositController extends Controller implements HasMiddleware
         // ⓘ ভুল তারিখ ছাঁকনি নয়, ৫০০-ও নয়
         $day = function (string $key) use ($request): ?string {
             try {
-                return filled($request->query($key)) ? \Illuminate\Support\Carbon::parse(PhoneInput::moment($request->query($key)) ?? 'now')->toDateString() : null;
+                return filled($request->query($key)) ? Carbon::parse(PhoneInput::moment($request->query($key)) ?? 'now')->toDateString() : null;
             } catch (\Throwable) {
                 return null;
             }
@@ -173,7 +177,7 @@ class DepositController extends Controller implements HasMiddleware
         return view('finance::deposit.index', [
             'kindChoices' => DepositKind::query()->where('issuer', $issuer)->orderBy('sort')->orderBy('code')->get()
                 ->mapWithKeys(fn (DepositKind $k) => [(string) $k->id => $k->name()])->all(),
-            'institutionChoices' => \App\Modules\Finance\Models\Institution::query()->orderBy('name_en')->get()
+            'institutionChoices' => Institution::query()->orderBy('name_en')->get()
                 ->mapWithKeys(fn ($i) => [(string) $i->id => $i->label()])->all(),
             'menu' => $this->menu->forUser($request->user()),
             'issuer' => $issuer,
@@ -282,7 +286,7 @@ class DepositController extends Controller implements HasMiddleware
                 ->orderByRaw('matures_on IS NULL')
                 ->orderBy('matures_on')
                 ->orderByDesc('id'), ['principal' => 't.principal']),
-            'deposits' => $list->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'deposits' => $list->paginate(PerPage::of())->withQueryString(),
         ]);
     }
 
@@ -337,7 +341,7 @@ class DepositController extends Controller implements HasMiddleware
                 ->orderByDesc('id')
                 ->get(),
             // ⭐ চালু ব্যাংক ঋণ — নতুন বন্ধক এখানে (অর্থ-মডিউলের পরিকল্পনা ৪.৫, ৬ অক্টোবর ২০২৬)
-            'pledgeableFacilities' => \App\Modules\Finance\Models\BankFacility::query()->live()
+            'pledgeableFacilities' => BankFacility::query()->live()
                 ->orderBy('bank')->orderByDesc('id')->get(),
         ]);
     }
@@ -679,8 +683,8 @@ class DepositController extends Controller implements HasMiddleware
             'month' => ['required', 'date_format:Y-m'],
         ]);
 
-        $done = app(\App\Modules\Finance\Services\DepositAccrualService::class)
-            ->run(\Illuminate\Support\Carbon::createFromFormat('Y-m-d', $data['month'].'-01'));
+        $done = app(DepositAccrualService::class)
+            ->run(Carbon::createFromFormat('Y-m-d', $data['month'].'-01'));
 
         return back()->with('saved', __('finance::deposit_report.accrual_done', $done));
     }

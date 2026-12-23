@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\SystemAdmin\Http\Controllers;
 
+use App\Core\Engines\Duplication\DuplicationEngine;
 use App\Core\ListFilter\Facets;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Services\MenuBuilder;
@@ -12,7 +13,6 @@ use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
-use App\Models\BranchModulePackage;
 use App\Models\ModulePackage;
 use App\Modules\SystemAdmin\Support\ModuleBoard;
 use App\Modules\SystemAdmin\Support\ModulePackages;
@@ -156,7 +156,7 @@ class ModulePackageController extends Controller implements HasMiddleware
 
         // ⓘ নতুন করে, বা নাম বদলালে — কেবল মডিউল বদলে আগের নামের জন্য থামে না
         if ($package === null || $package->name_en !== $data['name_en'] || (string) $package->name_bn !== (string) ($data['name_bn'] ?? '')) {
-            app(\App\Core\Engines\Duplication\DuplicationEngine::class)->check(ModulePackage::class, $data, $package?->id);
+            app(DuplicationEngine::class)->check(ModulePackage::class, $data, $package?->id);
         }
         unset($data['allow_duplicate']);
 

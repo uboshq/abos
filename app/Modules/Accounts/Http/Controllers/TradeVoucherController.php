@@ -9,10 +9,12 @@ use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
 use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\TradeVoucher;
+use App\Modules\Accounts\Services\AccountsReversalService;
 use App\Modules\Accounts\Services\AccountsSignature;
 use App\Modules\Accounts\Services\TradeVoucherService;
 use App\Modules\Accounts\Support\TradeCatalog;
@@ -21,6 +23,9 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -118,7 +123,7 @@ class TradeVoucherController extends Controller implements HasMiddleware
             // ⛔ থামলে খসড়ার পাতায় — ফর্মে ফিরলে আবার চাপায় দ্বিতীয় খসড়া হত ([[NoteController::store()]])
             try {
                 $voucher = $this->vouchers->confirm($voucher);
-            } catch (\Illuminate\Validation\ValidationException $stopped) {
+            } catch (ValidationException $stopped) {
                 return redirect()->route('accounts.trade_voucher.show', $page)->withErrors($stopped->errors());
             }
 
@@ -181,7 +186,7 @@ class TradeVoucherController extends Controller implements HasMiddleware
 
         // ⭐ পোস্ট হওয়া ভাউচার — উল্টো কাগজ, নিজের নম্বরে; ছক থাকলে আগে অনুমোদন
         if ($voucher->isConfirmed()) {
-            $paper = app(\App\Modules\Accounts\Services\AccountsReversalService::class)
+            $paper = app(AccountsReversalService::class)
                 ->reverseTradeVoucher($voucher, $request->user(), $data['cancel_reason']);
 
             return back()->with('saved', $paper === null ? __('accounts::reversal.awaiting', ['no' => $voucher->document_no])
@@ -201,12 +206,12 @@ class TradeVoucherController extends Controller implements HasMiddleware
     {
         $table = $partyType === 'customer' ? 'customers' : 'suppliers';
 
-        if ($ids === [] || ! \Illuminate\Support\Facades\Schema::hasTable($table)) {
+        if ($ids === [] || ! Schema::hasTable($table)) {
             return [];
         }
 
-        return \Illuminate\Support\Facades\DB::table($table)
-            ->where('company_id', \App\Core\Support\CompanyContext::id())->whereIn('id', $ids)->pluck('credit_days', 'id')
+        return DB::table($table)
+            ->where('company_id', CompanyContext::id())->whereIn('id', $ids)->pluck('credit_days', 'id')
             ->map(fn ($d) => (int) ($d ?? 0))->all();
     }
 

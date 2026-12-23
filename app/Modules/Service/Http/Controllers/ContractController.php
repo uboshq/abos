@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Concerns\AuthorizesResource;
+use App\Core\Concerns\GrandTotals;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyMessages;
+use App\Core\Services\SettingsService;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
@@ -27,9 +29,8 @@ use Illuminate\View\View;
 /** ⭐ S6 — সেবা চুক্তি (AMC) আর বাড়তি ওয়ারেন্টি, রক্ষণাবেক্ষণের সূচিসহ ([[ContractService]]) */
 class ContractController extends Controller implements HasMiddleware
 {
-    use \App\Core\Concerns\GrandTotals;
-
     use AuthorizesResource;
+    use GrandTotals;
 
     public function __construct(private readonly MenuBuilder $menu, private readonly ContractService $contracts) {}
 
@@ -48,8 +49,8 @@ class ContractController extends Controller implements HasMiddleware
         $q = trim(PhoneInput::text($request, 'q', ''));
         // ⭐ ফাঁক ১০৩ — "শিগগির শেষ": চালু, নবায়ন হয়নি, শেষ সেটিংয়ের দিনের ভেতরে (০ হলে ৩০)
         $ending = $request->boolean('ending');
-        $days = (int) app(\App\Core\Services\SettingsService::class)->get('service.contract_remind_days', 0);
-        $contracts = Contract::query()->with(['customer', 'items', ...\App\Modules\Customer\Models\Customer::placeVia('customer')])
+        $days = (int) app(SettingsService::class)->get('service.contract_remind_days', 0);
+        $contracts = Contract::query()->with(['customer', 'items', ...Customer::placeVia('customer')])
             ->when($ending, fn ($w) => $w->where('status', Contract::ACTIVE)->whereNull('renewed_by_id')
                 ->whereDate('ends_on', '<=', today()->addDays($days > 0 ? $days : 30)))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('document_no', 'like', "%{$q}%")->orWhere('title', 'like', "%{$q}%")
@@ -63,7 +64,7 @@ class ContractController extends Controller implements HasMiddleware
 
     public function visits(Request $request): View
     {
-        $visits = ContractVisit::query()->with(['contract.customer', ...\App\Modules\Customer\Models\Customer::placeVia('contract.customer')])->where('state', ContractVisit::DUE)
+        $visits = ContractVisit::query()->with(['contract.customer', ...Customer::placeVia('contract.customer')])->where('state', ContractVisit::DUE)
             ->whereDate('due_on', '<=', today()->addDays(14))->orderBy('due_on')->paginate(PerPage::of());
 
         return view('service::contract.visits', ['menu' => $this->menu->forUser($request->user()), 'visits' => $visits]);

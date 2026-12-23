@@ -4,10 +4,19 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\Contracts\CustomerMailbox;
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
+use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
+use App\Models\User;
+use App\Modules\Crm\Models\BranchSender;
 use App\Modules\Crm\Models\EmailTemplate;
 use App\Modules\Crm\Models\TrackedEmail;
 use App\Modules\Crm\Services\SalesEmails;
@@ -15,6 +24,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -47,7 +57,7 @@ class SalesEmailController extends Controller implements HasMiddleware
             ->when(! $user->can('crm.email_template.manage'), fn ($q) => $q->where('user_id', $user->id));
 
         $list = fn () => (clone $base)->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('subject', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
-        $filters = \App\Core\ListFilter\Columns::set([]);
+        $filters = Columns::set([]);
         $query = $list()->with('sender');
         $filters->apply($query, $request);
 
@@ -58,9 +68,9 @@ class SalesEmailController extends Controller implements HasMiddleware
         return view('crm::email.index', [
             'menu' => $this->menu->forUser($user),
             // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (বিষয়), প্যানেল (গোনাসহ), সাজানো
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
-            'emails' => \App\Core\ListFilter\ListSort::apply($query, $request, ['newest' => ['sent_at', 'desc'], 'oldest' => ['sent_at', 'asc']])
-                ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'filters' => Panel::of($filters, $list, $request),
+            'emails' => ListSort::apply($query, $request, ['newest' => ['sent_at', 'desc'], 'oldest' => ['sent_at', 'asc']])
+                ->paginate(PerPage::of())->withQueryString(),
             'totals' => [
                 'sent' => $sent,
                 'opened' => $opened,
@@ -132,19 +142,19 @@ class SalesEmailController extends Controller implements HasMiddleware
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নাম, বিষয়), সাজানো, পাতা
         $list = fn () => $this->emails->templatesFor($user)->when(trim(PhoneInput::text($request, 'q')) !== '',
             fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')->orWhere('subject', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')));
-        $filters = \App\Core\ListFilter\Columns::set([]);
+        $filters = Columns::set([]);
         $query = $list();
         $filters->apply($query, $request);
 
         return view('crm::email.templates', [
             'menu' => $this->menu->forUser($user),
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
-            'templates' => \App\Core\ListFilter\ListSort::apply($query, $request, ['name_az' => ['name', 'asc'], 'name_za' => ['name', 'desc'], 'newest' => ['id', 'desc']])
-                ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'filters' => Panel::of($filters, $list, $request),
+            'templates' => ListSort::apply($query, $request, ['name_az' => ['name', 'asc'], 'name_za' => ['name', 'desc'], 'newest' => ['id', 'desc']])
+                ->paginate(PerPage::of())->withQueryString(),
             'mayShare' => $user->can('crm.email_template.manage'),
             'branches' => $user->can('crm.email_template.manage') ? $this->reachable($user) : collect(),
-            'boxes' => app(\App\Core\Contracts\CustomerMailbox::class)->sharedBoxes(),
-            'senders' => \App\Modules\Crm\Models\BranchSender::query()->where('company_id', CompanyContext::id())->pluck('mailbox', 'branch_id'),
+            'boxes' => app(CustomerMailbox::class)->sharedBoxes(),
+            'senders' => BranchSender::query()->where('company_id', CompanyContext::id())->pluck('mailbox', 'branch_id'),
         ]);
     }
 
@@ -168,12 +178,12 @@ class SalesEmailController extends Controller implements HasMiddleware
         return redirect()->route('crm.email.templates')->with('saved', __('crm::email.sender_saved'));
     }
 
-    /** @return \Illuminate\Support\Collection<int, \App\Models\Branch> */
-    private function reachable(\App\Models\User $user): \Illuminate\Support\Collection
+    /** @return Collection<int, Branch> */
+    private function reachable(User $user): Collection
     {
-        $reach = app(\App\Core\Services\DataScope::class)->viewBranchIds($user);
+        $reach = app(DataScope::class)->viewBranchIds($user);
 
-        return \App\Models\Branch::query()->where('company_id', CompanyContext::id())
+        return Branch::query()->where('company_id', CompanyContext::id())
             ->when($reach !== null, fn ($q) => $q->whereIn('id', array_map('intval', $reach)))->orderBy('name_en')->get();
     }
 

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -13,6 +16,7 @@ use App\Models\Branch;
 use App\Models\User;
 use App\Modules\Crm\Models\DealRegistration;
 use App\Modules\Crm\Models\Partner;
+use App\Modules\Crm\Services\FieldGuard;
 use App\Modules\Crm\Services\PartnerDesk;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,16 +51,16 @@ class PartnerController extends Controller implements HasMiddleware
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নাম), চালু/বন্ধ প্যানেলে (গোনাসহ), সাজানো, পাতা
         $list = fn () => (clone $base)->when(trim(PhoneInput::text($request, 'q')) !== '',
             fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')->orWhere('contact_name', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')));
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::is('active', __('crm::partners.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
+        $filters = Columns::set([
+            Columns::is('active', __('crm::partners.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
         ]);
         $query = $list()->with(['branch', 'owner'])->withCount(['registrations as pending_count' => fn ($q) => $q->where('status', DealRegistration::PENDING)]);
         $filters->apply($query, $request);
 
         return view('crm::partners.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
-            'rows' => \App\Core\ListFilter\ListSort::apply($query, $request, ['name_az' => ['name', 'asc'], 'name_za' => ['name', 'desc'], 'newest' => ['id', 'desc']])
+            'filters' => Panel::of($filters, $list, $request),
+            'rows' => ListSort::apply($query, $request, ['name_az' => ['name', 'asc'], 'name_za' => ['name', 'desc'], 'newest' => ['id', 'desc']])
                 ->paginate(PerPage::of())->withQueryString(),
             'totals' => ['all' => (clone $base)->count(), 'on' => (clone $base)->where('is_active', true)->count()],
             'branches' => $this->branches(),
@@ -103,8 +107,8 @@ class PartnerController extends Controller implements HasMiddleware
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — অবস্থা এখন প্যানেলে (?status= আগের মতোই, গোনাসহ), খোঁজা (প্রার্থী), সাজানো
         $all = fn () => DealRegistration::query()->where('company_id', CompanyContext::id())->inViewedBranch()
             ->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('prospect', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::is('status', __('crm::partners.state'), 'status',
+        $filters = Columns::set([
+            Columns::is('status', __('crm::partners.state'), 'status',
                 collect(DealRegistration::STATUSES)->mapWithKeys(fn ($s) => [$s => __('crm::partners.status.'.$s)])->all()),
         ]);
         $base = $all();
@@ -112,13 +116,13 @@ class PartnerController extends Controller implements HasMiddleware
 
         return view('crm::partners.registrations', [
             'menu' => $this->menu->forUser($request->user()),
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $all, $request),
-            'rows' => \App\Core\ListFilter\ListSort::apply((clone $base)->with(['partner', 'branch', 'decider']), $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc'], 'amount_high' => ['expected_value', 'desc']])
+            'filters' => Panel::of($filters, $all, $request),
+            'rows' => ListSort::apply((clone $base)->with(['partner', 'branch', 'decider']), $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc'], 'amount_high' => ['expected_value', 'desc']])
                 ->paginate(PerPage::of())->withQueryString(),
             'totals' => [
                 'count' => (clone $base)->count(),
                 /* ⛔ ঘরের পাহারা (চতুর্থ ফাঁক ২৬) — সারিতে ঢাকা অঙ্ক যোগফলে ফাঁস হত (রিভিউ abos-64) */
-                'value' => app(\App\Modules\Crm\Services\FieldGuard::class)->money((string) ((clone $base)->selectRaw('COALESCE(SUM(expected_value), 0) as s')->value('s')), $request->user()),
+                'value' => app(FieldGuard::class)->money((string) ((clone $base)->selectRaw('COALESCE(SUM(expected_value), 0) as s')->value('s')), $request->user()),
             ],
             'status' => $status,
         ]);

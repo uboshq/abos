@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Accounts\Http\Controllers;
 
+use App\Core\Contracts\Drillable;
+use App\Core\Contracts\NoteTargetLines;
 use App\Core\Engines\Approval\ApprovalEngine;
+use App\Core\Engines\Drill\DrillResolver;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
@@ -13,7 +16,9 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
+use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\Note;
+use App\Modules\Accounts\Services\AccountsReversalService;
 use App\Modules\Accounts\Services\AccountsSignature;
 use App\Modules\Accounts\Services\NoteAccounts;
 use App\Modules\Accounts\Services\NoteLineBuilder;
@@ -26,6 +31,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -245,7 +251,7 @@ class NoteController extends Controller implements HasMiddleware
             'partyRoute' => $this->parties->routesOf($pair)[$key] ?? null,
             'accounts' => $accounts,
             'postings' => $this->postingPreview($note, $accounts['control']),
-            'billIssuedAt' => $target instanceof \App\Core\Contracts\NoteTargetLines ? $target->noteTargetIssuedAt() : null,
+            'billIssuedAt' => $target instanceof NoteTargetLines ? $target->noteTargetIssuedAt() : null,
             'returnLinks' => $this->returnLinks($note),
             'approver' => $this->approverFor($note->type()),
             'binMissing' => self::companyBinMissing(),
@@ -269,7 +275,7 @@ class NoteController extends Controller implements HasMiddleware
 
         // ⭐ পাকা নোট — উল্টো কাগজ (বাতিল-নোট), নিজের নম্বরে (মালিকের সংস্করণ ২, ৪ অক্টোবর ২০২৬); খসড়া আগের মতো
         if ($note->isConfirmed()) {
-            $paper = app(\App\Modules\Accounts\Services\AccountsReversalService::class)
+            $paper = app(AccountsReversalService::class)
                 ->reverseNote($note, $request->user(), $data['cancel_reason']);
 
             return back()->with('saved', $paper === null ? __('accounts::reversal.awaiting', ['no' => $note->document_no])
@@ -300,14 +306,14 @@ class NoteController extends Controller implements HasMiddleware
      *
      * @return list<array{code: string, name: string, party: bool, debit: string, credit: string}>
      */
-    private function postingPreview(Note $note, \App\Modules\Accounts\Models\Account $control): array
+    private function postingPreview(Note $note, Account $control): array
     {
         if ($note->lines->isEmpty()) {
             return [];
         }
 
         $rows = app(NotePosting::class)->lines($note, $control);
-        $names = \App\Modules\Accounts\Models\Account::query()->whereKey(array_column($rows, 'account_id'))->get()->keyBy('id');
+        $names = Account::query()->whereKey(array_column($rows, 'account_id'))->get()->keyBy('id');
 
         return array_map(fn (array $r) => [
             'code' => (string) ($names[$r['account_id']]->code ?? ''),
@@ -321,16 +327,16 @@ class NoteController extends Controller implements HasMiddleware
     /** @return list<array{no: string, url: string|null}> */
     private function returnLinks(Note $note): array
     {
-        $map = app(\App\Core\Engines\Drill\DrillResolver::class)->map();
+        $map = app(DrillResolver::class)->map();
 
         return $note->lines->whereNotNull('return_id')
             ->unique(fn ($l) => $l->return_type.':'.$l->return_id)
             ->map(function ($l) use ($map) {
                 $class = $map[(string) $l->return_type] ?? null;
                 $paper = is_string($class) ? $class::query()->withoutGlobalScope('user-branch')->find($l->return_id) : null;
-                [$route, $params] = $paper instanceof \App\Core\Contracts\Drillable ? $paper->drillRoute() : [null, []];
+                [$route, $params] = $paper instanceof Drillable ? $paper->drillRoute() : [null, []];
 
-                return ['no' => (string) $l->return_no, 'url' => $route !== null && \Illuminate\Support\Facades\Route::has($route) ? route($route, $params) : null];
+                return ['no' => (string) $l->return_no, 'url' => $route !== null && Route::has($route) ? route($route, $params) : null];
             })->values()->all();
     }
 

@@ -7,6 +7,7 @@ namespace App\Modules\Inventory\Http\Controllers;
 use App\Core\Concerns\SortsLists;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
@@ -87,7 +88,7 @@ class SerialNumberController extends Controller implements HasMiddleware
 
         return view('inventory::serial.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'serials' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'serials' => $query->paginate(PerPage::of())->withQueryString(),
             'serial' => $serial,
             'sort' => $sort,
             'sortOptions' => [

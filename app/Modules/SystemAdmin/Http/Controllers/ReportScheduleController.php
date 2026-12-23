@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\SystemAdmin\Http\Controllers;
 
+use App\Core\Engines\Report\ReportDefinition;
 use App\Core\Engines\Report\ReportEngine;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\ReportRun;
@@ -58,7 +60,7 @@ final class ReportScheduleController extends Controller implements HasMiddleware
                 ->when($request->query('sort') === 'next', fn ($q) => $q->orderByRaw('next_run_at IS NULL')->orderBy('next_run_at'),
                     fn ($q) => $q->orderBy('created_at', $request->query('sort') === 'oldest' ? 'asc' : 'desc'))
                 ->orderBy('id')
-                ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+                ->paginate(PerPage::of())->withQueryString(),
             'runs' => ReportRun::query()->latest('ran_at')->limit(20)->get(),
             'reportTitles' => $titles,
         ]);
@@ -195,7 +197,7 @@ final class ReportScheduleController extends Controller implements HasMiddleware
             if (in_array((string) $data['report_key'], $this->reports->keys(), true)
                 && ! isset($data['filters']['from'])
                 && $this->reports->get((string) $data['report_key'])->hasFilter('date_range')) {
-                $data['filters'][\App\Core\Engines\Report\ReportDefinition::SCHEDULE_PERIOD]
+                $data['filters'][ReportDefinition::SCHEDULE_PERIOD]
                     = $this->reports->get((string) $data['report_key'])->defaultPeriod;
             }
         }

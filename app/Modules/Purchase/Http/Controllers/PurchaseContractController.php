@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Purchase\Http\Controllers;
 
 use App\Core\Concerns\AuthorizesResource;
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
@@ -19,6 +23,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -63,25 +68,25 @@ class PurchaseContractController extends Controller implements HasMiddleware
             ->with('supplier')
             ->withCount('lines')
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম (চালু চুক্তি আগে, মেয়াদ শেষ আগে)
-            ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, [
-                'due_soon' => [[\Illuminate\Support\Facades\DB::raw("CASE WHEN status = '".DocumentStatus::CONFIRMED."' THEN 0 ELSE 1 END"), 'asc'], ['ends_on', 'asc']],
+            ->tap(fn ($q) => ListSort::apply($q, $request, [
+                'due_soon' => [[DB::raw("CASE WHEN status = '".DocumentStatus::CONFIRMED."' THEN 0 ELSE 1 END"), 'asc'], ['ends_on', 'asc']],
                 'newest' => ['id', 'desc'],
                 'oldest' => ['id', 'asc'],
             ]));
 
         // ⭐ সব তালিকার একই ছাঁকনি, ডান পাশের প্যানেলে (মালিকের অডিট, ২৫ নভেম্বর ২০২৬; [[Columns]])
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::between(__('purchase::field.ends_on'), 'ends_on', bar: false),
-            \App\Core\ListFilter\Columns::is('status', __('purchase::field.state'), 'status', collect(['draft', 'confirmed', 'cancelled'])->mapWithKeys(fn ($v) => [$v => __('core.status.'.$v)])->all()),
-            \App\Core\ListFilter\Columns::is('supplier', __('purchase::field.supplier'), 'supplier_id', Supplier::query()->inViewedBranch()->whereIn('id', PurchaseContract::query()->select('supplier_id'))->get()->mapWithKeys(fn ($x) => [$x->id => $x->name()])->all()),
+        $filters = Columns::set([
+            Columns::between(__('purchase::field.ends_on'), 'ends_on', bar: false),
+            Columns::is('status', __('purchase::field.state'), 'status', collect(['draft', 'confirmed', 'cancelled'])->mapWithKeys(fn ($v) => [$v => __('core.status.'.$v)])->all()),
+            Columns::is('supplier', __('purchase::field.supplier'), 'supplier_id', Supplier::query()->inViewedBranch()->whereIn('id', PurchaseContract::query()->select('supplier_id'))->get()->mapWithKeys(fn ($x) => [$x->id => $x->name()])->all()),
         ]);
         $base = fn () => PurchaseContract::query();
         $filters->apply($query, $request);
 
         return view('purchase::contract.index', [
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
+            'filters' => Panel::of($filters, $base, $request),
             'menu' => $this->menu->forUser($request->user()),
-            'contracts' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'contracts' => $query->paginate(PerPage::of())->withQueryString(),
         ]);
     }
 

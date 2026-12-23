@@ -13,6 +13,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
@@ -74,7 +75,7 @@ final class NoteListController extends Controller implements HasMiddleware
         $plain = (clone $drafts)->whereNotExists($this->signing());
 
         $grand = $this->grandTotals(clone $posted, ['grand_total' => 't.total + t.returned_total']);
-        $rows = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $rows = $query->paginate(PerPage::of())->withQueryString();
 
         $pairs = collect($rows->items())->map(fn (Note $n) => [$n->party_type, (int) $n->party_id]);
         $ids = collect($rows->items())->map(fn (Note $n) => (int) $n->id)->all();

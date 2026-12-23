@@ -4,13 +4,21 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Controllers;
 
+use App\Core\Engines\Attachment\AttachmentEngine;
+use App\Core\Engines\Drill\DrillResolver;
 use App\Core\Services\MenuBuilder;
+use App\Core\Services\SettingsService;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Models\Attachment;
+use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\Service\Models\FieldVisit;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\Technician;
 use App\Modules\Service\Services\FieldService;
+use App\Modules\Service\Services\JobBilling;
+use App\Modules\Service\Services\JobParts;
+use App\Modules\Service\Services\JobWorkflow;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -129,16 +137,16 @@ class FieldVisitController extends Controller implements HasMiddleware
     private function collectView(FieldVisit $visit): array
     {
         $job = $visit->job;
-        $billing = app(\App\Modules\Service\Services\JobBilling::class);
+        $billing = app(JobBilling::class);
         $open = $job !== null && $visit->state === FieldVisit::DONE && $job->status === JobCard::READY
             && (request()->user()?->can('collect', $visit) ?? false) && (request()->user()?->can('bill', $job) ?? false) && $billing->needsBill($job);
 
         return ['collect' => $open ? [
             'due' => $billing->total($job),
             // ⭐ ৭৯-এর পরে: বাসায় বিল হলে আগে বাছা থাকে টেকনিশিয়ানের ভ্যান ([[JobParts::warehouseFor()]])
-            'warehouse' => old('warehouse_id', app(\App\Modules\Service\Services\JobParts::class)->warehouseFor($job, $visit)?->id),
-            'warehouses' => app(\App\Modules\Service\Services\JobParts::class)->collectWarehouses($job, $visit)->mapWithKeys(fn ($w) => [$w->id => $w->name()])->all(),
-            'methods' => \App\Modules\MasterData\Models\PaymentMethod::query()->active()->orderBy('code')->get()->mapWithKeys(fn ($m) => [$m->id => (app()->getLocale() === 'bn' ? ($m->name_bn ?: $m->name_en) : $m->name_en) ?: $m->code])->all(),
+            'warehouse' => old('warehouse_id', app(JobParts::class)->warehouseFor($job, $visit)?->id),
+            'warehouses' => app(JobParts::class)->collectWarehouses($job, $visit)->mapWithKeys(fn ($w) => [$w->id => $w->name()])->all(),
+            'methods' => PaymentMethod::query()->active()->orderBy('code')->get()->mapWithKeys(fn ($m) => [$m->id => (app()->getLocale() === 'bn' ? ($m->name_bn ?: $m->name_en) : $m->name_en) ?: $m->code])->all(),
         ] : null];
     }
 
@@ -164,9 +172,9 @@ class FieldVisitController extends Controller implements HasMiddleware
         $this->field->start($visit);
         // ⭐ ফাঁক ২৫৮ — "পথে" — গ্রাহককে SMS, কত মিনিটে পৌঁছাবেন (সেটিং `service.field.on_way_sms`, ডিফল্ট বন্ধ);
         //   কাজের SMS-এর একই পথ ([[JobWorkflow::text()]]: ফোন, ভাষা, অগ্রগতির SMS-এর সুইচ)
-        if ((bool) app(\App\Core\Services\SettingsService::class)->get('service.field.on_way_sms', false) && $visit->job !== null) {
+        if ((bool) app(SettingsService::class)->get('service.field.on_way_sms', false) && $visit->job !== null) {
             $eta = isset($data['eta_minutes']) ? (int) $data['eta_minutes'] : null;
-            app(\App\Modules\Service\Services\JobWorkflow::class)->text($visit->job,
+            app(JobWorkflow::class)->text($visit->job,
                 $eta === null ? 'service::notify.on_way_sms' : 'service::notify.on_way_sms_eta',
                 ['tech' => (string) ($visit->technician?->name() ?? ''), 'eta' => (string) $eta]);
         }
@@ -237,13 +245,13 @@ class FieldVisitController extends Controller implements HasMiddleware
     }
 
     /** ⭐ ফাঁক ৭৭ — বাসাতেই বিল আর টাকা ([[JobBilling::collectAtVisit()]]); ভিজিটের কাজের চাবি + কাজের বিলের চাবি দুটোই */
-    public function collect(Request $request, FieldVisit $visit, \App\Modules\Service\Services\JobBilling $billing): RedirectResponse
+    public function collect(Request $request, FieldVisit $visit, JobBilling $billing): RedirectResponse
     {
         $this->authorize('bill', $visit->job);
         $data = $request->validate([
-            'warehouse_id' => ['required', 'integer', \Illuminate\Validation\Rule::in($visit->job === null ? [] : app(\App\Modules\Service\Services\JobParts::class)->collectWarehouses($visit->job, $visit)->pluck('id')->all())],
+            'warehouse_id' => ['required', 'integer', Rule::in($visit->job === null ? [] : app(JobParts::class)->collectWarehouses($visit->job, $visit)->pluck('id')->all())],
             'paid' => ['required', 'numeric', 'gt:0', 'max:99999999'],
-            'payment_method_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(\App\Modules\MasterData\Models\PaymentMethod::query()->active()->pluck('id')->all())],
+            'payment_method_id' => ['nullable', 'integer', Rule::in(PaymentMethod::query()->active()->pluck('id')->all())],
             'reference' => ['nullable', 'string', 'max:100'],
         ]);
         $invoice = $billing->collectAtVisit($visit, (int) $data['warehouse_id'], (string) $data['paid'],
@@ -254,7 +262,7 @@ class FieldVisitController extends Controller implements HasMiddleware
     }
 
     /** ⭐ ফাঁক ৬৮ — ভিজিটের আগে/পরের ছবি, কাজের কাগজে (কাজের পাতার কাগজের তালিকায় দেখা যায়); কেবল পৌঁছানোর পরে */
-    public function photo(Request $request, FieldVisit $visit, \App\Core\Engines\Attachment\AttachmentEngine $attachments, \App\Core\Engines\Drill\DrillResolver $drill): RedirectResponse
+    public function photo(Request $request, FieldVisit $visit, AttachmentEngine $attachments, DrillResolver $drill): RedirectResponse
     {
         $data = $request->validate([
             'photo' => ['required', 'image', 'max:10240'],
@@ -263,7 +271,7 @@ class FieldVisitController extends Controller implements HasMiddleware
         abort_unless($visit->state === FieldVisit::ARRIVED, 422);
         $stored = $attachments->store(file: $request->file('photo'), module: (string) $drill->moduleFor(JobCard::drillSourceType()),
             entity: JobCard::drillSourceType(), entityId: (int) $visit->job_card_id);
-        \App\Models\Attachment::query()->whereKey($stored->id)
+        Attachment::query()->whereKey($stored->id)
             ->update(['original_name' => mb_substr(FieldService::photoPrefix($visit, $data['when']).$stored->original_name, 0, 250)]);
         $this->field->keepPhoto($visit, $data['when'], (int) $stored->id);
 

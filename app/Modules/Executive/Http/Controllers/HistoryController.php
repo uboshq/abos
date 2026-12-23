@@ -9,6 +9,7 @@ use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Executive\Services\CompanyLens;
 use App\Modules\Executive\Services\Figures;
+use App\Modules\Executive\Services\SalesBasis;
 use App\Modules\Executive\Services\Snapshots;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -75,7 +76,7 @@ final class HistoryController extends Controller implements HasMiddleware
                 Carbon::parse($date)->subDays(self::DAYS - 1)->subMonthNoOverflow()->toDateString(),
                 Carbon::parse($date)->subMonthNoOverflow()->toDateString()),
             // ⭐ পুরনো সারি নিট না হওয়া পর্যন্ত বিক্রির ধারায় বদলের দিনের চিহ্ন ([[SalesBasis]], ২১ অক্টোবর ২০২৬)
-            'basisSince' => $figure === Figures::SALES ? app(\App\Modules\Executive\Services\SalesBasis::class)->pending(array_map(fn (array $c) => (int) $c['id'], $companies)) : null,
+            'basisSince' => $figure === Figures::SALES ? app(SalesBasis::class)->pending(array_map(fn (array $c) => (int) $c['id'], $companies)) : null,
         ]);
     }
 }

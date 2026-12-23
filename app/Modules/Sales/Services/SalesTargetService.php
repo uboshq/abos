@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Services;
 
+use App\Core\Services\DealerScope;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Models\User;
 use App\Modules\Sales\Http\Requests\PlainNumber;
+use App\Modules\Sales\Metrics\SalesMetrics;
 use App\Modules\Sales\Models\SalesTarget;
 use App\Modules\Sales\Reports\LineNetSale;
 use Illuminate\Support\Carbon;
@@ -197,7 +199,7 @@ final class SalesTargetService
             ->when($branchIds !== null, fn ($q) => $q->whereIn('r.branch_id', $branchIds))
             // ⭐ ফেরতের নিজের দায়িত্বপ্রাপ্ত জন (`r.sales_person_id`, ফেরত নিশ্চিতের মুহূর্তে বসা; মালিক, ২৩ নভেম্বর ২০২৬) — বিলের বা ফেরতের লেখক নন
             ->selectRaw('r.sales_person_id as seller_id')
-            ->selectRaw('0 - '.\App\Modules\Sales\Metrics\SalesMetrics::returnNetSql('r').' as line_amount');
+            ->selectRaw('0 - '.SalesMetrics::returnNetSql('r').' as line_amount');
 
         $rows = DB::query()->fromSub($perLine->unionAll($perReturn), 'x')
             ->whereNotNull('x.seller_id')
@@ -251,10 +253,10 @@ final class SalesTargetService
              * তাঁকে তালিকা থেকে ফেলা চলবে না। ⛔ আর তিনি নিজে পাতাটা খুললে কেবল নিজে আর নিচের গাছ —
              * অন্য বিক্রয়কর্মীর অর্জন তাঁর এলাকার বাইরে (মালিকের উত্তর ২)।
              */
-            ->filter(fn (User $user) => $user->can('sales.invoice.create') || app(\App\Core\Services\DealerScope::class)->walled($user))
+            ->filter(fn (User $user) => $user->can('sales.invoice.create') || app(DealerScope::class)->walled($user))
             ->filter(function (User $user): bool {
                 $viewer = auth()->user();
-                $scope = app(\App\Core\Services\DealerScope::class);
+                $scope = app(DealerScope::class);
 
                 return ! $viewer instanceof User || ! $scope->walled($viewer) || in_array((int) $user->id, $scope->reachOf($viewer), true);
             })

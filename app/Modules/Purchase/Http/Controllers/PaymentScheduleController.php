@@ -5,17 +5,27 @@ declare(strict_types=1);
 namespace App\Modules\Purchase\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
+use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\DateFormat;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Models\Approval;
+use App\Models\User;
+use App\Modules\Purchase\Models\Payment;
 use App\Modules\Purchase\Models\PurchaseBill;
+use App\Modules\Purchase\Services\PaymentProposalService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -116,15 +126,15 @@ class PaymentScheduleController extends Controller implements HasMiddleware
             ->when($find !== '', fn ($q) => $q->where(fn ($w) => $w->where('pur_bills.document_no', 'like', $like)
                 ->orWhere('pur_bills.supplier_bill_no', 'like', $like)
                 ->orWhereHas('supplier', fn ($s) => $s->where('name_en', 'like', $like)->orWhere('name_bn', 'like', $like)->orWhere('code', 'like', $like))))
-            ->when(\App\Core\Support\DateFormat::plainDay($request->query('from')), fn ($q, $d) => $q->whereRaw(self::WHEN.' >= ?', [$d]))
-            ->when(\App\Core\Support\DateFormat::plainDay($request->query('to')), fn ($q, $d) => $q->whereRaw(self::WHEN.' <= ?', [$d]))
+            ->when(DateFormat::plainDay($request->query('from')), fn ($q, $d) => $q->whereRaw(self::WHEN.' >= ?', [$d]))
+            ->when(DateFormat::plainDay($request->query('to')), fn ($q, $d) => $q->whereRaw(self::WHEN.' <= ?', [$d]))
             ->when($request->query('sort') === 'largest', fn ($q) => $q->orderByDesc('pur_bills.total'))
             ->orderByRaw(self::WHEN)
             ->orderBy('pur_bills.id');
 
         // ⭐ সর্বমোট — ট্যাবের সব পাতা মিলে, বিলের তালিকার হুবহু হিসাবে ([[GrandTotals]])
         $grand = $this->grandTotals($list, ['total' => 't.total', 'amount' => 'GREATEST(t.total - t.ait_amount - t.vds_amount - COALESCE(t.paid_total, 0) - COALESCE(t.voucher_paid_total, 0) - COALESCE(t.returned_total, 0), 0)']);
-        $rows = $list->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $rows = $list->paginate(PerPage::of())->withQueryString();
 
         return view('purchase::payment-schedule.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -142,18 +152,18 @@ class PaymentScheduleController extends Controller implements HasMiddleware
      * ⭐ পরিশোধের প্রস্তাব — বাছা বিল আর অঙ্ক থেকে সরবরাহকারী প্রতি একটা খসড়া পরিশোধ ([[PaymentProposalService]])।
      * ⓘ খাতায় কিছু নয়; অনুমোদন আর টাকা দেওয়া আজকের পথে, পরিশোধের তালিকা থেকে।
      */
-    public function propose(Request $request): \Illuminate\Http\RedirectResponse
+    public function propose(Request $request): RedirectResponse
     {
         abort_unless($request->user()?->can('purchase.payment.create'), 403);
 
         $data = $request->validate([
             'picks' => ['required', 'array'],
             'picks.*' => ['nullable', 'numeric', 'min:0'],
-            'account_id' => ['required', 'integer', \Illuminate\Validation\Rule::in(PaymentController::moneyAccounts()->pluck('id')->all())],
+            'account_id' => ['required', 'integer', Rule::in(PaymentController::moneyAccounts()->pluck('id')->all())],
             'trx_date' => ['nullable', 'date', 'before_or_equal:today'],
         ]);
 
-        $made = app(\App\Modules\Purchase\Services\PaymentProposalService::class)
+        $made = app(PaymentProposalService::class)
             ->propose((array) $data['picks'], (int) $data['account_id'], $data['trx_date'] ?? null);
 
         return redirect()->route('purchase.payment_schedule.proposal', ['no' => (string) $made[0]->proposal_no])
@@ -207,10 +217,10 @@ class PaymentScheduleController extends Controller implements HasMiddleware
             return back()->withErrors(['ids' => __('purchase::schedule.sign_all_changed')]);
         }
 
-        $engine = app(\App\Core\Engines\Approval\ApprovalEngine::class);
+        $engine = app(ApprovalEngine::class);
         $byId = $approvalOf->filter()->keyBy('id');
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($now, $byId, $engine, $request): void {
+        DB::transaction(function () use ($now, $byId, $engine, $request): void {
             foreach ($now as $id) {
                 $engine->approve($byId[$id], $request->user(), __('purchase::schedule.sign_all_remark'));
             }
@@ -222,21 +232,21 @@ class PaymentScheduleController extends Controller implements HasMiddleware
     /**
      * প্রস্তাবের কাগজ, প্রতিটার শেষ অনুমোদন, আর এই মানুষের সইয়ের অপেক্ষায় যেগুলো (আইডি আর মোট)।
      *
-     * @return array{0: \Illuminate\Support\Collection<int, \App\Modules\Purchase\Models\Payment>, 1: \Illuminate\Support\Collection<int, ?\App\Models\Approval>, 2: array{ids: list<int>, total: string}}
+     * @return array{0: Collection<int, Payment>, 1: Collection<int, ?Approval>, 2: array{ids: list<int>, total: string}}
      */
-    private function proposalFor(string $no, \App\Models\User $user): array
+    private function proposalFor(string $no, User $user): array
     {
-        $payments = \App\Modules\Purchase\Models\Payment::query()->where('proposal_no', $no)
+        $payments = Payment::query()->where('proposal_no', $no)
             ->with(['supplier', 'creator', 'lines.bill'])->orderBy('id')->get();
 
         abort_if($payments->isEmpty(), 404);
 
-        $approvals = app(\App\Core\Engines\Approval\ApprovalEngine::class);
+        $approvals = app(ApprovalEngine::class);
         $approvalOf = $payments->mapWithKeys(fn ($p) => [$p->id => $approvals->latestFor($p, 'payment')]);
 
         // ⓘ নতুন নিয়ম নেই — যে কাগজে এই মানুষ একা সই দিতে পারতেন, কেবল সেগুলো ([[ApprovalEngine::canDecide()]])
         $mine = $payments->filter(fn ($p) => ($a = $approvalOf[$p->id] ?? null) !== null
-            && $a->status === \App\Models\Approval::PENDING && $approvals->canDecide($a, $user));
+            && $a->status === Approval::PENDING && $approvals->canDecide($a, $user));
 
         return [$payments, $approvalOf, [
             'ids' => $mine->map(fn ($p) => (int) $approvalOf[$p->id]->id)->values()->all(),

@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -34,7 +35,7 @@ final class ServiceInsightsController extends Controller implements HasMiddlewar
         $from = $request->filled('from') ? Carbon::parse(PhoneInput::moment($request->query('from')) ?? 'now')->startOfDay() : $to->copy()->subDays(29)->startOfDay();
         // ⓘ শুরু শেষের পরে নয়, আর এক বছরের বেশি নয় — বহু বছরের সব কাজ একসাথে তোলা নয় (abos-64)
         if ($from->gt($to) || $from->diffInDays($to) > 366) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['from' => __('service::validation.insights_span')]);
+            throw ValidationException::withMessages(['from' => __('service::validation.insights_span')]);
         }
 
         return view('service::report.insights', [

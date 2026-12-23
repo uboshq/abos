@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Models\CustomerHealthRow;
@@ -37,19 +41,19 @@ class HealthController extends Controller implements HasMiddleware
 
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — দল এখন প্যানেলে (?band= আগের মতোই, গোনাসহ), সাজানো (কম স্কোর আগে), পাতা
         $list = fn () => clone $base;
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::is('band', __('crm::health.band'), 'band',
+        $filters = Columns::set([
+            Columns::is('band', __('crm::health.band'), 'band',
                 collect(CustomerHealth::BANDS)->mapWithKeys(fn ($b) => [$b => __('crm::health.bands.'.$b)])->all()),
         ]);
         // ⓘ গ্রাহকের নামের পাশে পয়েন্ট আর শাখা — গোটা পাতার জন্য একবারে ([[Customer::placeVia()]])
-        $query = $list()->with(['customer', ...\App\Modules\Customer\Models\Customer::placeVia('customer')]);
+        $query = $list()->with(['customer', ...Customer::placeVia('customer')]);
         $filters->apply($query, $request);
 
         return view('crm::health.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
-            'rows' => \App\Core\ListFilter\ListSort::apply($query, $request, ['amount_low' => [['score', 'asc'], ['customer_id', 'asc']], 'amount_high' => ['score', 'desc']])
-                ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'filters' => Panel::of($filters, $list, $request),
+            'rows' => ListSort::apply($query, $request, ['amount_low' => [['score', 'asc'], ['customer_id', 'asc']], 'amount_high' => ['score', 'desc']])
+                ->paginate(PerPage::of())->withQueryString(),
             'totals' => collect(CustomerHealth::BANDS)->mapWithKeys(fn ($b) => [$b => (clone $base)->where('band', $b)->count()])->all(),
             'average' => (int) (clone $base)->selectRaw('ROUND(AVG(score)) as a')->value('a'),
             'band' => $band,

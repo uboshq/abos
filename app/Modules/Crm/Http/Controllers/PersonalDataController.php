@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Engines\Approval\ApprovalEngine;
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
@@ -46,21 +50,21 @@ final class PersonalDataController extends Controller implements HasMiddleware
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নম্বর), ধরন আর অবস্থা প্যানেলে (গোনাসহ), সাজানো
         $base = fn () => DataRequest::query()
             ->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('request_no', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::is('kind', __('crm::privacy.kind'), 'kind', (array) __('crm::privacy.kinds')),
-            \App\Core\ListFilter\Columns::is('status', __('crm::privacy.status_label'), 'status', (array) __('crm::privacy.status')),
+        $filters = Columns::set([
+            Columns::is('kind', __('crm::privacy.kind'), 'kind', (array) __('crm::privacy.kinds')),
+            Columns::is('status', __('crm::privacy.status_label'), 'status', (array) __('crm::privacy.status')),
         ]);
         $query = $base();
         $filters->apply($query, $request);
-        $requests = \App\Core\ListFilter\ListSort::apply($query, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']])
-            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $requests = ListSort::apply($query, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']])
+            ->paginate(PerPage::of())->withQueryString();
         $names = Customer::query()->withoutGlobalScopes()->whereIn('id', $requests->getCollection()->pluck('customer_id'))->get()
             ->mapWithKeys(fn (Customer $c) => [(int) $c->id => $c->drillLabel()]);
 
         return view('crm::privacy.index', [
             'menu' => $this->menu->forUser($request->user()),
             'requests' => $requests,
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
+            'filters' => Panel::of($filters, $base, $request),
             'names' => $names,
             'customers' => Customer::query()->inViewedBranch()->orderBy('name_en')->limit(1000)->get()
                 ->mapWithKeys(fn (Customer $c) => [(int) $c->id => $c->drillLabel()]),

@@ -11,7 +11,12 @@ use App\Core\Services\NoticeAudience;
 use App\Core\Services\NoticeBoard;
 use App\Core\Services\NoticeLifecycle;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\DateFormat;
+use App\Core\Support\NoticePriority;
+use App\Core\Support\NoticeStatus;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
+use App\Core\Support\RoleLabel;
 use App\Http\Controllers\Controller;
 use App\Models\Notice;
 use App\Models\NoticeRole;
@@ -72,10 +77,10 @@ class NoticeController extends Controller
                 ? Notice::query()->with(['author', 'audience'])
                     // ⭐ পুরো বার — খোঁজা, অবস্থা, অগ্রাধিকার, সাজানো (মালিক, ২৪ নভেম্বর ২০২৬: প্রতিটা তালিকায় পুরো বার)
                     ->when($find !== '', fn ($q) => $q->where('title', 'like', '%'.addcslashes($find, '%_\\').'%'))
-                    ->when(\App\Core\Support\NoticeStatus::tryFrom(PhoneInput::text($request, 'status')), fn ($q, $s) => $q->where('status', $s->value))
-                    ->when(\App\Core\Support\NoticePriority::tryFrom(PhoneInput::text($request, 'priority')), fn ($q, $p) => $q->where('priority', $p->value))
+                    ->when(NoticeStatus::tryFrom(PhoneInput::text($request, 'status')), fn ($q, $s) => $q->where('status', $s->value))
+                    ->when(NoticePriority::tryFrom(PhoneInput::text($request, 'priority')), fn ($q, $p) => $q->where('priority', $p->value))
                     ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
-                    ->paginate(\App\Core\Support\PerPage::of())->withQueryString()
+                    ->paginate(PerPage::of())->withQueryString()
                 : null,
 
             'mine' => $mine ? null : $this->board->forUser($user)
@@ -357,7 +362,7 @@ class NoticeController extends Controller
              * ফিরে যেত — ⛔ আর ভুলটা দেখা যেত ডিপ্লয়ের পরে।
              */
             // ⛔ কেবল চেনা অগ্রাধিকার — অচেনা মান সম্পাদনায় enum-এ ভেঙে ৫০০ দিত ([[ABadPriorityIsAFormErrorTest]])
-            'priority' => ['nullable', 'string', Rule::enum(\App\Core\Support\NoticePriority::class)],
+            'priority' => ['nullable', 'string', Rule::enum(NoticePriority::class)],
             'notice_category_id' => ['nullable', 'integer',
                 Rule::exists('notice_categories', 'id')->where('company_id', CompanyContext::id())],
             'summary' => ['nullable', 'string', 'max:300'],
@@ -428,7 +433,7 @@ class NoticeController extends Controller
             ->where('company_id', CompanyContext::id())
             ->orderBy('name')
             ->pluck('name')
-            ->mapWithKeys(fn (string $name) => [$name => \App\Core\Support\RoleLabel::for($name)])
+            ->mapWithKeys(fn (string $name) => [$name => RoleLabel::for($name)])
             ->all();
     }
 
@@ -459,7 +464,7 @@ class NoticeController extends Controller
 
         foreach ($people as $person) {
             isset($seen[$person->id])
-                ? $read[] = ['name' => $person->name, 'at' => \App\Core\Support\DateFormat::spoken($seen[$person->id])]
+                ? $read[] = ['name' => $person->name, 'at' => DateFormat::spoken($seen[$person->id])]
                 : $unread[] = $person->name;
         }
 

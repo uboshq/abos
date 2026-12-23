@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Support\DateFormat;
+use App\Core\Support\ListSummary;
 use App\Core\Support\Money;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Sales\Models\DeliveryOrder;
 use App\Modules\Sales\Models\PrintJob;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Services\DeliveryPerformance;
@@ -53,7 +56,7 @@ final class SalesDeskApiController extends Controller implements HasMiddleware
 
         $orders = $query === null ? collect() : (clone $query)->with(['customer.location.parent', 'customer.branch', 'lines'])->orderBy('id')->limit(50)->get();
         // ⓘ ডিপোর যাচাইয়ের DO সবই counted (হিসাবের অনুমোদিত, বিল বাকি) — মোট DO-র নিজের নিয়মে ([[DeliveryOrder::listSummary()]]; excuse কাটা, ২০ ডিসেম্বর ২০২৬)
-        $grand = $query === null ? ['total' => '0'] : ['total' => \App\Core\Support\ListSummary::of($query, \App\Modules\Sales\Models\DeliveryOrder::listSummary())['counted']['total']];
+        $grand = $query === null ? ['total' => '0'] : ['total' => ListSummary::of($query, DeliveryOrder::listSummary())['counted']['total']];
         $held = DepotCheckController::heldOrders($q)->limit(50)->get()->load(['customer.location.parent', 'customer.branch']);
 
         return response()->json([
@@ -132,7 +135,7 @@ final class SalesDeskApiController extends Controller implements HasMiddleware
 
         $performance = app(DeliveryPerformance::class);
         $summary = $performance->summary($from, $to);
-        $late = $performance->late($from, $to)->paginate(\App\Core\Support\PerPage::of(), ['*'], 'page', max(1, (int) $request->query('page', 1)));
+        $late = $performance->late($from, $to)->paginate(PerPage::of(), ['*'], 'page', max(1, (int) $request->query('page', 1)));
         // ⓘ পয়েন্ট আর শাখা এক ডাকে, সারি ধরে নয়
         $late->getCollection()->loadMissing(['customer.location.parent', 'customer.branch']);
         $today = Carbon::today();

@@ -11,9 +11,11 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Services\MenuSwitches;
 use App\Core\Services\PhoneModules;
 use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Modules\SystemAdmin\Support\ModuleBoard;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -79,7 +81,7 @@ class ModuleScreenController extends Controller implements HasMiddleware
 
         return view('system_admin::module-board.screens', [
             // ⓘ লেখা চলতি কোম্পানিতেই (কন্ট্রোল প্যানেলের দরজা), তাই ঘরে কেবল সেটাই
-            'company' => \App\Models\Company::query()->findOrFail(\App\Core\Support\CompanyContext::id()),
+            'company' => Company::query()->findOrFail(CompanyContext::id()),
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $rows,
             'open' => $open,
@@ -119,7 +121,7 @@ class ModuleScreenController extends Controller implements HasMiddleware
 
         return view('system_admin::module-board.app', [
             // ⓘ লেখা চলতি কোম্পানিতেই (কন্ট্রোল প্যানেলের দরজা), তাই ঘরে কেবল সেটাই
-            'company' => \App\Models\Company::query()->findOrFail(\App\Core\Support\CompanyContext::id()),
+            'company' => Company::query()->findOrFail(CompanyContext::id()),
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $this->paged($all, $request),
             'facets' => Facets::panel([

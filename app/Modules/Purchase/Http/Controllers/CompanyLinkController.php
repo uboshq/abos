@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Purchase\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Modules\Purchase\Models\CompanyLink\CompanyLink;
@@ -217,8 +218,8 @@ final class CompanyLinkController implements HasMiddleware
     private function validated(Request $request, ?CompanyLink $link): array
     {
         $data = $request->validate([
-            'supplier_id' => ['required', 'integer', Rule::exists('suppliers', 'id')->where('company_id', \App\Core\Support\CompanyContext::id()),
-                Rule::unique('pur_si_links', 'supplier_id')->where('company_id', \App\Core\Support\CompanyContext::id())->ignore($link?->id)],
+            'supplier_id' => ['required', 'integer', Rule::exists('suppliers', 'id')->where('company_id', CompanyContext::id()),
+                Rule::unique('pur_si_links', 'supplier_id')->where('company_id', CompanyContext::id())->ignore($link?->id)],
             'remote_url' => ['required', 'string', 'max:190', 'url:https'],
             'token' => [$link === null ? 'required' : 'nullable', 'string', 'min:12', 'max:200', 'starts_with:abos_si_'],
             'sends_primary' => ['boolean'],

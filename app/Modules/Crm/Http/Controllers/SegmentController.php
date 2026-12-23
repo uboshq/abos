@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
@@ -52,15 +56,15 @@ class SegmentController extends Controller implements HasMiddleware
         $base = fn () => Segment::query()
             ->when(! $request->boolean('retired'), fn ($q) => $q->whereNull('retired_at'))
             ->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
-        $filters = \App\Core\ListFilter\Columns::set([]);
+        $filters = Columns::set([]);
         $query = $base();
         $filters->apply($query, $request);
-        $segments = \App\Core\ListFilter\ListSort::apply($query, $request, ['name_az' => ['name', 'asc'], 'name_za' => ['name', 'desc'], 'newest' => ['id', 'desc']])
-            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $segments = ListSort::apply($query, $request, ['name_az' => ['name', 'asc'], 'name_za' => ['name', 'desc'], 'newest' => ['id', 'desc']])
+            ->paginate(PerPage::of())->withQueryString();
 
         return view('crm::segment.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
+            'filters' => Panel::of($filters, $base, $request),
             'segments' => $segments,
             'counts' => $segments->getCollection()->mapWithKeys(fn (Segment $s) => [(int) $s->id => $this->segments->count($s, CompanyContext::branchId())]),
         ]);

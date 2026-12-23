@@ -13,6 +13,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
@@ -75,7 +76,7 @@ final class TradeVoucherListController extends Controller implements HasMiddlewa
             'tds_amount' => 't.tds_amount',
             'party_total' => 't.party_total',
         ]);
-        $rows = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $rows = $query->paginate(PerPage::of())->withQueryString();
 
         $pairs = collect($rows->items())->map(fn (TradeVoucher $v) => [$v->party_type, (int) $v->party_id]);
         $ids = collect($rows->items())->map(fn (TradeVoucher $v) => (int) $v->id)->all();

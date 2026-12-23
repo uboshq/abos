@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Restaurant\Http\Controllers;
 
+use App\Core\ListFilter\FilterSet;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\Actor;
 use App\Core\Support\DocumentStatus;
@@ -11,6 +13,7 @@ use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Restaurant\Models\OnlineChannel;
+use App\Modules\Restaurant\Support\RestaurantLists;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesInvoiceLine;
 use App\Modules\Sales\Models\SalesReturn;
@@ -19,6 +22,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -44,20 +48,20 @@ class OnlineChannelController extends Controller implements HasMiddleware
     {
         $q = trim(PhoneInput::text($request, 'q', ''));
         // ⭐ ABOS-এর তালিকার ছাঁচ — ধরন আর চালু ধরে গোনা ছাঁকনি ([[Panel::of()]])
-        $set = new \App\Core\ListFilter\FilterSet([
-            \App\Modules\Restaurant\Support\RestaurantLists::choice('kind', __('restaurant::screen.on_kind'), collect(OnlineChannel::KINDS)->mapWithKeys(fn ($k) => [$k => __('restaurant::screen.on_kind_is.'.$k)])->all(), 'kind', 'blue', '◆'),
-            \App\Modules\Restaurant\Support\RestaurantLists::yesNo('active', __('restaurant::screen.on_active'), 'is_active'),
+        $set = new FilterSet([
+            RestaurantLists::choice('kind', __('restaurant::screen.on_kind'), collect(OnlineChannel::KINDS)->mapWithKeys(fn ($k) => [$k => __('restaurant::screen.on_kind_is.'.$k)])->all(), 'kind', 'blue', '◆'),
+            RestaurantLists::yesNo('active', __('restaurant::screen.on_active'), 'is_active'),
         ]);
         $base = fn () => OnlineChannel::query()->when($q !== '', fn ($w) => $w->where('name', 'like', '%'.$q.'%'));
         $listing = $base()->with('customer');
         $set->apply($listing, $request);
-        $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($listing, $request, ['name' => fn ($w) => $w->orderByDesc('is_active')->orderBy('name'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
+        $sort = RestaurantLists::sort($listing, $request, ['name' => fn ($w) => $w->orderByDesc('is_active')->orderBy('name'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
         $channels = $listing->get();
         $ids = $channels->pluck('customer_id')->filter()->unique()->all();
         $sales = $this->netSales($ids, now()->subDays(30)->toDateString());
 
         return view('restaurant::online.index', ['menu' => $this->menu->forUser($request->user()), 'channels' => $channels, 'sales' => $sales,
-            'sort' => $sort, 'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request)]);
+            'sort' => $sort, 'filters' => Panel::of($set, $base, $request)]);
     }
 
     /**
@@ -67,9 +71,9 @@ class OnlineChannelController extends Controller implements HasMiddleware
      * The rows keep the shape the page reads: `bills` and `amount` per customer.
      *
      * @param  list<int>  $customerIds
-     * @return \Illuminate\Support\Collection<int, object{bills: int, amount: string}>
+     * @return Collection<int, object{bills: int, amount: string}>
      */
-    private function netSales(array $customerIds, string $since): \Illuminate\Support\Collection
+    private function netSales(array $customerIds, string $since): Collection
     {
         if ($customerIds === []) {
             return collect();

@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Promotion\Http\Controllers;
 
 use App\Core\Contracts\CouponPapers;
+use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\AbosHead;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
@@ -21,6 +24,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\HtmlString;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -79,7 +83,7 @@ final class PromotionCouponController extends Controller implements HasMiddlewar
         return array_values(array_filter([
             ['key' => 'code', 'label' => __('promotion::coupon.code'), 'width' => '10rem', 'render' => fn ($r) => (string) $r->code],
             $offer === null ? ['key' => 'offer', 'label' => __('promotion::coupon_screen.offer'), 'render' => fn ($r) => $r->promotion
-                ? new \Illuminate\Support\HtmlString('<a class="underline" href="'.e(route('promotion.coupon.index', ['offer' => $r->promotion_id])).'">'.e($r->promotion->code).'</a>') : '—'] : null,
+                ? new HtmlString('<a class="underline" href="'.e(route('promotion.coupon.index', ['offer' => $r->promotion_id])).'">'.e($r->promotion->code).'</a>') : '—'] : null,
             ['key' => 'used', 'label' => __('promotion::coupon.used_count'), 'numeric' => true, 'render' => fn ($r) => (string) $r->used_count],
             ['key' => 'max', 'label' => __('promotion::coupon.max_uses'), 'numeric' => true, 'render' => fn ($r) => (string) $r->max_uses],
             ['key' => 'left', 'label' => __('promotion::coupon.uses_left'), 'numeric' => true, 'render' => fn ($r) => $badge($r->usesLeft() > 0 ? 'info' : 'danger', (string) $r->usesLeft())],
@@ -117,16 +121,16 @@ final class PromotionCouponController extends Controller implements HasMiddlewar
             ->when($search !== '', fn ($q) => $q->where('code', 'like', '%'.addcslashes($search, '%_\\').'%'))
             ->when($request->query('sort') === 'code', fn ($q) => $q->orderBy('code'))
             ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
-            ->paginate(\App\Core\Support\PerPage::of())
+            ->paginate(PerPage::of())
             ->withQueryString();
 
-        $abosHead = \App\Core\Support\AbosHead::on();
+        $abosHead = AbosHead::on();
 
         return view('promotion::coupons', [
             'abosHead' => $abosHead,
             'columns' => self::columns($offer),
             // ⓘ ছাঁকনি কেবল ABOS রূপের বারে (মালিক, ২৪ নভেম্বর ২০২৬); পাতায় php ব্লক নেই, তাই এখানে
-            'facetPanel' => \App\Core\ListFilter\Facets::panel($abosHead ? [\App\Core\ListFilter\Facets::pick('state', __('promotion::coupon.is_active'), ['on' => __('promotion::coupon.is_active'), 'off' => __('promotion::coupon_screen.off')])] : []),
+            'facetPanel' => Facets::panel($abosHead ? [Facets::pick('state', __('promotion::coupon.is_active'), ['on' => __('promotion::coupon.is_active'), 'off' => __('promotion::coupon_screen.off')])] : []),
             'menu' => $this->menu->forUser($request->user()),
             'offer' => $offer,
             'rows' => $rows,

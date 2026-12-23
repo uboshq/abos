@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace App\Modules\Documents\Http\Controllers;
 
 use App\Core\Engines\Approval\ApprovalEngine;
+use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Documents\Services\DocumentChoices;
 use App\Modules\Documents\Services\DocumentFavourites;
 use App\Modules\Documents\Services\DocumentInbox;
-use App\Core\Support\PerPage;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -84,8 +85,8 @@ final class DocumentInboxController extends Controller
             'sort' => $sort,
             'choices' => $choices,
             // ⓘ ছাঁকনি ডান প্যানেলে — অন্য সব তালিকার একই যন্ত্র ([[Facets]])
-            'facets' => \App\Core\ListFilter\Facets::panel([
-                \App\Core\ListFilter\Facets::pick('folder', __('documents::field.folder'), $folders, '—'),
+            'facets' => Facets::panel([
+                Facets::pick('folder', __('documents::field.folder'), $folders, '—'),
             ]),
             // ⓘ ফোনে একটা দিক — কাগজ বাছা থাকলে ডান পাশ, নাহলে তালিকা (অনুমোদনের বোর্ডের একই নিয়ম)
             'picked' => $request->filled('open') && $open !== null,

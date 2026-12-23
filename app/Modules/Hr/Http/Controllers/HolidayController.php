@@ -6,10 +6,13 @@ namespace App\Modules\Hr\Http\Controllers;
 
 use App\Core\Services\BranchSettings;
 use App\Core\Services\MenuBuilder;
+use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
+use App\Models\BranchSetting;
 use App\Models\User;
 use App\Modules\Hr\Models\Holiday;
 use App\Modules\Hr\Support\BranchReach;
@@ -19,6 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -127,7 +131,7 @@ class HolidayController extends Controller implements HasMiddleware
                 throw ValidationException::withMessages(['branch_id' => __('hr::validation.weekly_off_company_needs_all_branches')]);
             }
 
-            app(\App\Core\Services\SettingsService::class)->set('hr.weekly_off', $value);
+            app(SettingsService::class)->set('hr.weekly_off', $value);
 
             return back()->with('saved', __('hr::message.weekly_off_saved'));
         }
@@ -168,7 +172,7 @@ class HolidayController extends Controller implements HasMiddleware
             ->when($find !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes($find, '%_\\').'%'))
             ->orderBy('holiday_date', $request->query('sort') === 'newest' ? 'desc' : 'asc')
             ->orderBy('id')
-            ->paginate(\App\Core\Support\PerPage::of())
+            ->paginate(PerPage::of())
             ->withQueryString();
 
         return view('hr::holiday.index', [
@@ -180,7 +184,7 @@ class HolidayController extends Controller implements HasMiddleware
             'mayAllBranches' => $this->reach->branches($request->user()) === null,
             'weeklyOff' => __('hr::settings.weekly_off_'.app(WorkCalendar::class)->weeklyOffKey()),
             // ⭐ শাখার নিজের সাপ্তাহিক ছুটি — শাখা → মান (না থাকলে কোম্পানির মতো)
-            'branchWeeklyOff' => \App\Models\BranchSetting::query()->where('company_id', CompanyContext::id())
+            'branchWeeklyOff' => BranchSetting::query()->where('company_id', CompanyContext::id())
                 ->where('key', 'hr.weekly_off')->pluck('value', 'branch_id')->all(),
             'weeklyOffOptions' => array_keys(WorkCalendar::WEEKLY_OFF),
             'weeklyOffKey' => app(WorkCalendar::class)->weeklyOffKey(),
@@ -246,8 +250,8 @@ class HolidayController extends Controller implements HasMiddleware
         return $row;
     }
 
-    /** @return \Illuminate\Support\Collection<int, Branch> */
-    private function branchesFor(?User $user): \Illuminate\Support\Collection
+    /** @return Collection<int, Branch> */
+    private function branchesFor(?User $user): Collection
     {
         $limited = $this->reach->branches($user);
 

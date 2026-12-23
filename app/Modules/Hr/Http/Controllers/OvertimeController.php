@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Hr\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Hr\Models\OvertimeSheet;
@@ -67,7 +68,7 @@ class OvertimeController extends Controller implements HasMiddleware
             ->when($request->query('sort') === 'hours', fn ($q) => $q->orderByDesc('hr_overtime_sheets.hours'))
             ->when($request->query('sort') === 'days', fn ($q) => $q->orderByDesc('hr_overtime_sheets.days'))
             ->orderBy('hr_overtime_sheets.id')
-            ->paginate(\App\Core\Support\PerPage::of())
+            ->paginate(PerPage::of())
             ->withQueryString();
 
         return view('hr::overtime.index', [

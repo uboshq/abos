@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\Contracts\SalesQuotas;
+use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PhoneInput;
@@ -12,7 +14,9 @@ use App\Models\User;
 use App\Modules\Crm\Models\ForecastCall;
 use App\Modules\Crm\Models\ForecastCategory;
 use App\Modules\Crm\Models\ForecastFinal;
+use App\Modules\Crm\Services\FieldGuard;
 use App\Modules\Crm\Services\Forecasts;
+use App\Modules\Inventory\Models\Product;
 use App\Modules\MasterData\Models\OpportunityStage;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -48,7 +52,7 @@ class ForecastController extends Controller implements HasMiddleware
             new Middleware('can:crm.forecast.view'),
             /* ⛔ ঘরের পাহারা (চতুর্থ ফাঁক ২৬) — পূর্বাভাসের পাতা পুরোটাই টাকার অঙ্ক; অঙ্কের চাবি ছাড়া পাহারা চালু থাকলে বন্ধ, ভাগের নাম বাদে */
             new Middleware(static function (Request $request, \Closure $next) {
-                abort_unless(app(\App\Modules\Crm\Services\FieldGuard::class)->seesValue($request->user()), 403, __('crm::fields.forecast_needs_value'));
+                abort_unless(app(FieldGuard::class)->seesValue($request->user()), 403, __('crm::fields.forecast_needs_value'));
 
                 return $next($request);
             }, except: ['categories', 'saveCategories']),
@@ -75,8 +79,8 @@ class ForecastController extends Controller implements HasMiddleware
         $names = User::query()->whereKey($people->all())->pluck('name', 'id');
 
         /* ⭐ ৪৫ — লক্ষ্য আর অর্জন বিক্রির খাতা থেকে, শাখার দেয়ালে ([[SalesQuotas]]); বিক্রি বন্ধ = null, ঘর দেখায় না */
-        $quotas = app(\App\Core\Contracts\SalesQuotas::class)->month($month->toDateString(),
-            app(\App\Core\Services\DataScope::class)->viewBranchIds($request->user()));
+        $quotas = app(SalesQuotas::class)->month($month->toDateString(),
+            app(DataScope::class)->viewBranchIds($request->user()));
         if ($quotas !== null) {
             $people = $people->merge($all ? array_keys($quotas) : [])->map(fn ($id) => (int) $id)->unique()->values();
             $names = User::query()->whereKey($people->all())->pluck('name', 'id');
@@ -122,7 +126,7 @@ class ForecastController extends Controller implements HasMiddleware
         $person = $all ? ($request->integer('person') ?: null) : (int) $request->user()->id;
 
         $rows = $this->forecasts->byProduct($companyId, $month, $person);
-        $names = \App\Modules\Inventory\Models\Product::query()->whereKey(array_keys($rows))->get()->mapWithKeys(fn ($p) => [(int) $p->id => $p->name()]);
+        $names = Product::query()->whereKey(array_keys($rows))->get()->mapWithKeys(fn ($p) => [(int) $p->id => $p->name()]);
         $cols = ['won', 'commit', 'best_case', 'pipeline', 'weighted'];
         $totals = collect($cols)->mapWithKeys(fn (string $c) => [$c => round(array_sum(array_column($rows, $c)), 2)])->all();
 

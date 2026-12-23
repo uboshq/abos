@@ -6,6 +6,8 @@ namespace App\Modules\MasterData\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
+use App\Core\Support\DateFormat;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Core\Support\PlainNumber;
 use App\Http\Controllers\Controller;
@@ -65,11 +67,11 @@ class ExchangeRateController extends Controller implements HasMiddleware
             'rates' => $currency->rates()
                 ->with('creator')
                 // ⭐ পুরো বার — কার্যকর তারিখের পরিসর, উৎস খোঁজা, পুরনো আগে (মালিক, ২৪ নভেম্বর ২০২৬)
-                ->when(\App\Core\Support\DateFormat::plainDay($request->query('from')), fn ($q, $d) => $q->whereDate('effective_from', '>=', $d))
-                ->when(\App\Core\Support\DateFormat::plainDay($request->query('to')), fn ($q, $d) => $q->whereDate('effective_from', '<=', $d))
+                ->when(DateFormat::plainDay($request->query('from')), fn ($q, $d) => $q->whereDate('effective_from', '>=', $d))
+                ->when(DateFormat::plainDay($request->query('to')), fn ($q, $d) => $q->whereDate('effective_from', '<=', $d))
                 ->when(is_string($request->query('q')) && trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('source', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'))
                 ->when($request->query('sort') === 'oldest', fn ($q) => $q->reorder()->orderBy('effective_from')->orderBy('id'))
-                ->paginate(\App\Core\Support\PerPage::of())
+                ->paginate(PerPage::of())
                 ->withQueryString(),
             'today' => $currency->rateOn(),
         ]);

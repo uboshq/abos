@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\ListSort;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -14,11 +16,15 @@ use App\Modules\Crm\Models\Conversation;
 use App\Modules\Crm\Models\ConversationMessage;
 use App\Modules\Crm\Models\Ticket;
 use App\Modules\Crm\Services\Inbox;
+use App\Modules\Crm\Services\TicketDesk;
+use App\Modules\Customer\Models\Customer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -75,12 +81,12 @@ class InboxController extends Controller implements HasMiddleware
             ->when($who === 'mine', fn ($q) => $q->where('owner_user_id', $me))
             ->when($who === 'nobody', fn ($q) => $q->whereNull('owner_user_id'))
             ->when($who === 'unread', fn ($q) => $q->where('unread', '>', 0))
-            ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, [
+            ->tap(fn ($q) => ListSort::apply($q, $request, [
                 'newest' => ['last_message_at', 'desc'], /* ⓘ অপেক্ষায় নেই (null) এমনগুলো শেষে — MySQL-এ null আগে বসে */
-                'waiting_long' => [[\Illuminate\Support\Facades\DB::raw('waiting_since IS NULL'), 'asc'], ['waiting_since', 'asc']], 'oldest' => ['id', 'asc'],
+                'waiting_long' => [[DB::raw('waiting_since IS NULL'), 'asc'], ['waiting_since', 'asc']], 'oldest' => ['id', 'asc'],
             ]));
 
-        $conversations = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $conversations = $query->paginate(PerPage::of())->withQueryString();
 
         return view('crm::inbox.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -110,7 +116,7 @@ class InboxController extends Controller implements HasMiddleware
             'conversation' => $record,
             'messages' => $messages,
             'customer' => $record->customer_id !== null ? $this->customerNames([(int) $record->customer_id])[(int) $record->customer_id] ?? null : null,
-            'customerUrl' => $record->customer_id !== null && $user->can('customer.view') && \Illuminate\Support\Facades\Route::has('customer.show')
+            'customerUrl' => $record->customer_id !== null && $user->can('customer.view') && Route::has('customer.show')
                 ? route('customer.show', $record->customer_id) : null,
             'ticket' => $ticket,
             'people' => $this->workers()->union($this->peopleNames($messages->pluck('sent_by_user_id')->filter()->all())),
@@ -176,7 +182,7 @@ class InboxController extends Controller implements HasMiddleware
         $record = Conversation::query()->findOrFail($conversation);
         $data = $request->validate([
             'subject' => ['nullable', 'string', 'max:180'],
-            'priority' => ['nullable', Rule::in(\App\Modules\Crm\Services\TicketDesk::PRIORITIES)],
+            'priority' => ['nullable', Rule::in(TicketDesk::PRIORITIES)],
         ]);
 
         $ticket = $this->guard('subject', fn () => $this->inbox->toTicket($record, (int) $request->user()->id,
@@ -213,7 +219,7 @@ class InboxController extends Controller implements HasMiddleware
             return [];
         }
 
-        return \App\Modules\Customer\Models\Customer::acrossDealers()->whereKey(array_unique($ids))->get()
+        return Customer::acrossDealers()->whereKey(array_unique($ids))->get()
             ->mapWithKeys(fn ($c) => [(int) $c->id => $c->name().' · '.$c->code])->all();
     }
 

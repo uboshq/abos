@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Finance\Http\Controllers;
 
+use App\Core\ListFilter\ListSort;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
@@ -60,13 +62,13 @@ class InstitutionController extends Controller implements HasMiddleware
                 ->orWhere('phone', 'like', "%{$term}%")));
 
         // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম (চালু আগে, নাম ধরে)
-        $institutions = \App\Core\ListFilter\ListSort::apply($filtered(), $request, [
+        $institutions = ListSort::apply($filtered(), $request, [
             'name_az' => [['is_active', 'desc'], ['name_en', 'asc']],
             'name_za' => [['is_active', 'desc'], ['name_en', 'desc']],
             'newest' => ['created_at', 'desc'],
             'oldest' => ['created_at', 'asc'],
         ])
-            ->paginate(\App\Core\Support\PerPage::of())
+            ->paginate(PerPage::of())
             ->withQueryString();
 
         return view('finance::institution.index', [

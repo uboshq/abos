@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Promotion\Http\Controllers;
 
+use App\Core\ListFilter\ListSort;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\ApprovalDecision;
@@ -13,22 +15,22 @@ use App\Modules\Promotion\Models\PromotionBudget;
 use App\Modules\Promotion\Models\PromotionCondition;
 use App\Modules\Promotion\Models\PromotionScope;
 use App\Modules\Promotion\Services\BudgetGuard;
-use App\Modules\Promotion\Services\PromotionApprovalChain;
 use App\Modules\Promotion\Services\BudgetKeeper;
+use App\Modules\Promotion\Services\PromotionApprovalChain;
 use App\Modules\Promotion\Services\PromotionLifecycle;
 use App\Modules\Promotion\Services\PromotionRules;
 use App\Modules\Promotion\Support\BenefitKind;
 use App\Modules\Promotion\Support\ConditionKind;
-use App\Modules\Promotion\Support\PromotionCombines;
-use App\Modules\Promotion\Support\ScopeKind;
 use App\Modules\Promotion\Support\Decimal;
-use Illuminate\Validation\Rule;
+use App\Modules\Promotion\Support\PromotionCombines;
 use App\Modules\Promotion\Support\PromotionStatus;
 use App\Modules\Promotion\Support\PromotionType;
+use App\Modules\Promotion\Support\ScopeKind;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -317,8 +319,8 @@ final class PromotionController extends Controller implements HasMiddleware
                     ->orWhere('name_bn', 'like', $needle));
             })
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
-            ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, ['newest' => ['starts_on', 'desc'], 'oldest' => ['starts_on', 'asc'], 'due_soon' => ['ends_on', 'asc'], 'name_az' => ['name_en', 'asc']]))
-            ->paginate(\App\Core\Support\PerPage::of())
+            ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['starts_on', 'desc'], 'oldest' => ['starts_on', 'asc'], 'due_soon' => ['ends_on', 'asc'], 'name_az' => ['name_en', 'asc']]))
+            ->paginate(PerPage::of())
             ->withQueryString();
 
         return view('promotion::index', [

@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Models\Playbook;
@@ -13,6 +17,7 @@ use App\Modules\Crm\Models\PlaybookAnswer;
 use App\Modules\Crm\Services\Playbooks;
 use App\Modules\MasterData\Models\OpportunityStage;
 use App\Modules\Sales\Models\Opportunity;
+use App\Modules\Sales\Services\OpportunityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -43,8 +48,8 @@ class PlaybookController extends Controller implements HasMiddleware
     {
         $base = Playbook::query()->where('company_id', CompanyContext::id());
         $list = fn () => (clone $base)->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::is('active', __('crm::playbook.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
+        $filters = Columns::set([
+            Columns::is('active', __('crm::playbook.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
         ]);
         $query = $list()->withCount('questions');
         $filters->apply($query, $request);
@@ -52,9 +57,9 @@ class PlaybookController extends Controller implements HasMiddleware
         return view('crm::playbook.index', [
             'menu' => $this->menu->forUser($request->user()),
             // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নাম), চালু/বন্ধ প্যানেলে (গোনাসহ), সাজানো
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
-            'books' => \App\Core\ListFilter\ListSort::apply($query, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc'], 'name_az' => ['name', 'asc']])
-                ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'filters' => Panel::of($filters, $list, $request),
+            'books' => ListSort::apply($query, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc'], 'name_az' => ['name', 'asc']])
+                ->paginate(PerPage::of())->withQueryString(),
             'stages' => OpportunityStage::query()->withTrashed()->pluck('name_en', 'id'),
             'answeredDeals' => PlaybookAnswer::query()->where('company_id', CompanyContext::id())
                 ->groupBy('playbook_id')->selectRaw('playbook_id, COUNT(DISTINCT opportunity_id) as deals')->pluck('deals', 'playbook_id'),
@@ -139,7 +144,7 @@ class PlaybookController extends Controller implements HasMiddleware
     {
         $record = Opportunity::query()->visibleTo($request->user())->findOrFail($deal);
         /* ⛔ দলের "read" ভূমিকা উত্তর লেখেন না ([[OpportunityService::mayEdit()]]) */
-        abort_unless(app(\App\Modules\Sales\Services\OpportunityService::class)->mayEdit($record, $request->user()), 403);
+        abort_unless(app(OpportunityService::class)->mayEdit($record, $request->user()), 403);
 
         return [
             $record,

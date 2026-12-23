@@ -6,7 +6,12 @@ namespace App\Modules\Service\Services;
 
 use App\Core\Services\SettingsService;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\Money;
 use App\Core\Support\ViewedBranch;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Inventory\Services\StockService;
+use App\Modules\Sales\Models\SalesReturn;
 use App\Modules\Service\Models\FieldVisit;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\JobEvent;
@@ -253,7 +258,7 @@ final class ServiceReports
         $jobs = $this->jobs()->with(['invoice', 'lines', 'technician.user'])->withSum('sublets', 'cost')->where('status', JobCard::DELIVERED)
             ->whereBetween('delivered_at', [$from, $to])->get();
         $billIds = $jobs->filter(fn (JobCard $j) => $j->invoice !== null && in_array($j->invoice->status, DocumentStatus::POSTED, true))->pluck('sales_invoice_id');
-        $returns = $billIds->isEmpty() ? collect() : \App\Modules\Sales\Models\SalesReturn::query()->whereIn('sales_invoice_id', $billIds)
+        $returns = $billIds->isEmpty() ? collect() : SalesReturn::query()->whereIn('sales_invoice_id', $billIds)
             ->whereIn('status', DocumentStatus::POSTED)->get(['sales_invoice_id', 'total', 'tax', 'cost_of_goods'])->groupBy('sales_invoice_id');
         $rows = $jobs
             ->map(function (JobCard $j) use ($rate, $pct, $returns): array {
@@ -283,7 +288,7 @@ final class ServiceReports
             foreach (['revenue', 'parts', 'labour', 'incentive', 'sublet', 'profit'] as $k) {
                 $t[$k] = (string) $g->reduce(fn (string $s, array $r) => bcadd($s, $r[$k], 4), '0');
             }
-            $t['margin'] = bccomp($t['revenue'], '0', 4) > 0 ? \App\Core\Support\Money::round(bcdiv(bcmul($t['profit'], '100', 6), $t['revenue'], 4), 1) : null;
+            $t['margin'] = bccomp($t['revenue'], '0', 4) > 0 ? Money::round(bcdiv(bcmul($t['profit'], '100', 6), $t['revenue'], 4), 1) : null;
 
             return $t;
         };
@@ -376,13 +381,13 @@ final class ServiceReports
         if ($jobIds->isEmpty()) {
             return collect();
         }
-        $stock = app(\App\Modules\Inventory\Services\StockService::class);
+        $stock = app(StockService::class);
         // ⛔ abos-64 — মজুদ পড়া দেখা-শাখার গুদাম থেকেই ("সব শাখা"-তে সব), নইলে শাখার লাগা আর কোম্পানির মজুদ মিলত না
-        $warehouses = ViewedBranch::narrow(\App\Modules\Inventory\Models\Warehouse::query(), 'branch_id')->get();
+        $warehouses = ViewedBranch::narrow(Warehouse::query(), 'branch_id')->get();
         // ⛔ abos-64 — গোনা কোয়েরিতে, পণ্য একবারে (আগে প্রতি পণ্যে আলাদা খোঁজ)
         $used = QuoteLine::query()->whereIn('job_card_id', $jobIds)->where('kind', QuoteLine::PART)->whereNotNull('product_id')
             ->groupBy('product_id')->selectRaw('product_id, SUM(COALESCE(used_qty, qty)) as used')->pluck('used', 'product_id');
-        $products = \App\Modules\Inventory\Models\Product::query()->whereIn('id', $used->keys())->get()->keyBy('id');
+        $products = Product::query()->whereIn('id', $used->keys())->get()->keyBy('id');
         // ⭐ ফাঁক ১২৭ — কত সপ্তাহের মাল হাতে রাখা হবে (আনার প্রস্তাব = সেই সপ্তাহের লাগা − হাতে, ওপরের পূর্ণ সংখ্যায়)
         $cover = max(1, (int) app(SettingsService::class)->get('service.reorder_cover_weeks', 4));
 
@@ -402,7 +407,7 @@ final class ServiceReports
                 $suggest = bccomp($need, '0', 6) > 0 ? self::ceilUp($need) : '0';
 
                 return ['product_id' => (int) $productId, 'part' => (string) $product->name(), 'used' => $usedQty, 'available' => $available,
-                    'weeks' => bccomp($perWeek, '0', 6) > 0 ? \App\Core\Support\Money::round(bcdiv(bccomp($available, '0', 4) > 0 ? $available : '0', $perWeek, 6), 1) : null, 'suggest' => $suggest];
+                    'weeks' => bccomp($perWeek, '0', 6) > 0 ? Money::round(bcdiv(bccomp($available, '0', 4) > 0 ? $available : '0', $perWeek, 6), 1) : null, 'suggest' => $suggest];
             })
             ->filter()
             ->sortBy(fn (array $r) => $r['weeks'] ?? PHP_FLOAT_MAX)->take($top)->values();

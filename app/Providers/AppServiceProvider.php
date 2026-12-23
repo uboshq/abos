@@ -8,6 +8,10 @@ use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Engines\Drill\DrillResolver;
 use App\Core\Engines\Print\PrintScale;
 use App\Core\Licence\LicenceReader;
+use App\Core\Platform\Billing\HttpVoiceCaller;
+use App\Core\Platform\Billing\LogVoiceCaller;
+use App\Core\Platform\Billing\VoiceCaller;
+use App\Core\Platform\Models\PlatformSetting;
 use App\Core\Platform\PlatformRole;
 use App\Core\Security\CheapPermissionRegistrar;
 use App\Core\Security\LoginLock;
@@ -15,6 +19,7 @@ use App\Core\Security\StaffSessionHandler;
 use App\Core\Services\DashboardFigureCache;
 use App\Core\Services\DataScope;
 use App\Core\Services\DealerScope;
+use App\Core\Services\DuplicateGuard;
 use App\Core\Services\FormBranchPin;
 use App\Core\Services\FormIsNotSubmittedTwice;
 use App\Core\Services\GateMemo;
@@ -49,6 +54,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -60,9 +66,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         // ⭐ বিলের ভয়েস কল — সেবাদাতা বসানো পর্যন্ত কেবল খাতায় লেখে ([[\App\Core\Platform\Billing\VoiceCaller]], ১৫ ডিসেম্বর ২০২৬)
-        $this->app->bind(\App\Core\Platform\Billing\VoiceCaller::class, fn () => \App\Core\Platform\Models\PlatformSetting::get('voice_provider') === 'http'
-            ? new \App\Core\Platform\Billing\HttpVoiceCaller
-            : new \App\Core\Platform\Billing\LogVoiceCaller);
+        $this->app->bind(VoiceCaller::class, fn () => PlatformSetting::get('voice_provider') === 'http'
+            ? new HttpVoiceCaller
+            : new LogVoiceCaller);
 
         /*
          * ── কেন `register()`-এ, `boot()`-এ নয় ───────────────────────
@@ -351,11 +357,11 @@ class AppServiceProvider extends ServiceProvider
          *   বার্তা (১৮ ডিসেম্বর ২০২৬, s3-এর স্ক্রিনশটে ধরা)। ⓘ লাইভ আগে থেকেই https — সেখানে কিছু বদলায় না।
          */
         if (str_starts_with((string) config('app.url'), 'https://') && ! $this->app->runningUnitTests()) {
-            \Illuminate\Support\Facades\URL::forceScheme('https');
+            URL::forceScheme('https');
         }
 
         // ⭐ কোম্পানির webhook — গ্রাহক, পণ্য, বিল তৈরি হলে (প্ল্যাটফর্ম চালু থাকলে কেবল; ১৬ ডিসেম্বর ২০২৬)
-        \App\Providers\CompanyHooks::listen();
+        CompanyHooks::listen();
 
         /*
          * ⭐ প্ল্যাটফর্মের দরজা (মালিক, ১৩ ডিসেম্বর ২০২৬) — `platform.*` কোনো মডিউলের অনুমতি নয়, Spatie-তে নেই; উত্তর কেবল
@@ -482,7 +488,7 @@ class AppServiceProvider extends ServiceProvider
          * একই ফোনে মিনিটে ৩, একই ঠিকানা থেকে মিনিটে ১০ আর ঘণ্টায় ৬০। ⓘ ভুয়া অর্ডারে মাল আটকে রাখা (stock hold) থামায়।
          */
         RateLimiter::for('commerce-checkout', fn ($request) => [
-            Limit::perMinute(3)->by('cc-phone|'.\App\Core\Services\DuplicateGuard::normalisePhone(PhoneInput::posted($request, 'phone'))),
+            Limit::perMinute(3)->by('cc-phone|'.DuplicateGuard::normalisePhone(PhoneInput::posted($request, 'phone'))),
             Limit::perMinute(10)->by('cc-ip|'.$request->ip()),
             Limit::perHour(60)->by('cc-ip-h|'.$request->ip()),
         ]);

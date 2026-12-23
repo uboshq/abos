@@ -19,6 +19,7 @@ use App\Models\FinancialYear;
 use App\Models\UserDataScope;
 use App\Modules\Accounts\Services\BalanceSheetService;
 use App\Modules\Accounts\Services\FinancialStatements;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -120,7 +121,7 @@ class BalanceSheetController extends Controller implements HasMiddleware
      * বাংলা বা ইংরেজি (`?lang=en`) — মালিক, ১৭ নভেম্বর ২০২৬ "ok"। ⓘ কেবল কাগজ (`?export=print|pdf`), "তালিকা নামানো" চাবির একই দরজায়
      * ([[ExportListing]]); কাগজ না চাইলে স্থিতিপত্রের পাতায় ফেরে।
      */
-    public function statements(Request $request): Response|\Illuminate\Http\RedirectResponse
+    public function statements(Request $request): Response|RedirectResponse
     {
         $request->validate(['as_of' => ['nullable', 'date_format:Y-m-d']]);
         $asOf = is_string($request->query('as_of')) && $request->query('as_of') !== '' ? PhoneInput::text($request, 'as_of') : now()->toDateString();

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
+use App\Core\ListFilter\ListSort;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\ComplianceObligation;
@@ -67,13 +69,13 @@ final class ComplianceObligationController extends Controller implements HasMidd
             ->when($this->day($request, 'from'), fn ($q, $day) => $q->whereDate('due_on', '>=', $day))
             ->when($this->day($request, 'to'), fn ($q, $day) => $q->whereDate('due_on', '<=', $day))
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম (খোলা: শেষ দিন আগে; সম্পন্ন: শেষ কাজ আগে)
-            ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, [
+            ->tap(fn ($q) => ListSort::apply($q, $request, [
                 'due_soon' => $tab === 'done' ? ['done_at', 'desc'] : ['due_on', 'asc'],
                 'newest' => ['id', 'desc'],
                 'oldest' => ['id', 'asc'],
             ]));
 
-        $rows = (clone $query)->with('doneBy')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $rows = (clone $query)->with('doneBy')->paginate(PerPage::of())->withQueryString();
 
         $counts = [
             'open' => $base()->open()->count(),

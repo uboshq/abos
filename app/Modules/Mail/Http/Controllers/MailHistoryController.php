@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Mail\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\AuditTrail;
@@ -58,7 +59,7 @@ final class MailHistoryController extends Controller implements HasMiddleware
                 ->orWhereHas('changes', fn (Builder $c) => $c->where('old_value', 'like', '%'.$q.'%')->orWhere('new_value', 'like', '%'.$q.'%'))))
             ->with(['user:id,name', 'changes'])
             ->latest('id')
-            ->paginate(\App\Core\Support\PerPage::of())
+            ->paginate(PerPage::of())
             ->withQueryString();
 
         return view('mail::history.index', [
@@ -88,7 +89,7 @@ final class MailHistoryController extends Controller implements HasMiddleware
                 ->orWhere('paper_no', 'like', '%'.$q.'%')->orWhereHas('sender', fn (Builder $u) => $u->where('name', 'like', '%'.$q.'%'))))
             ->with('sender:id,name')
             ->latest('sent_at')
-            ->paginate(\App\Core\Support\PerPage::of())
+            ->paginate(PerPage::of())
             ->withQueryString();
 
         return view('mail::history.sent', ['menu' => app(MenuBuilder::class)->forUser(auth()->user()), 'rows' => $rows, 'q' => $q, 'from' => $from?->format('Y-m-d'), 'to' => $to?->format('Y-m-d'),

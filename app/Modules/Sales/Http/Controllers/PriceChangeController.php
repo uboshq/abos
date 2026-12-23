@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
@@ -54,7 +56,7 @@ final class PriceChangeController extends Controller implements HasMiddleware
             ->when($from !== '', fn ($w) => $w->whereDate('created_at', '>=', $from))
             ->when($to !== '', fn ($w) => $w->whereDate('created_at', '<=', $to))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('document_no', 'like', '%'.$q.'%')->orWhere('reason', 'like', '%'.$q.'%')))
-            ->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+            ->latest('id')->paginate(PerPage::of())->withQueryString();
         $waiting = PriceChange::query()->where('status', PriceChange::PENDING)->with('approval')->latest('id')->get()
             ->filter(fn (PriceChange $p) => $p->shownStatus() === PriceChange::PENDING);
         $sent = $request->session()->get('price_change_sent');
@@ -93,7 +95,7 @@ final class PriceChangeController extends Controller implements HasMiddleware
             'products' => $products,
             'max' => PriceChange::MAX_LINES,
             'signer' => $this->changes->signer(),
-            'draftKey' => 'abos.price-change.'.\App\Core\Support\CompanyContext::id().'.'.$request->user()?->id,
+            'draftKey' => 'abos.price-change.'.CompanyContext::id().'.'.$request->user()?->id,
         ]);
     }
 

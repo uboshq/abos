@@ -10,6 +10,7 @@ use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Pos\Models\Feedback;
@@ -61,7 +62,7 @@ final class FeedbackController extends Controller
             'amount_high' => [['rating', 'desc'], ['id', 'desc']],
             'amount_low' => [['rating', 'asc'], ['id', 'desc']],
         ]);
-        $rows = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $rows = $query->paginate(PerPage::of())->withQueryString();
         $base = Feedback::query()->inViewedBranch()->where('created_at', '>=', now()->subDays(30));
 
         return view('pos::feedback', [

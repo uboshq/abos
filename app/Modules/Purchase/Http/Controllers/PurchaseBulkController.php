@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Purchase\Http\Controllers;
 
-use App\Core\Bulk\BulkOutcome;
 use App\Core\Bulk\BulkRun;
 use App\Core\Engines\Approval\HeldForApproval;
 use App\Core\Support\DocumentStatus;

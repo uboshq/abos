@@ -15,6 +15,7 @@ use App\Modules\Service\Models\JobCard;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
@@ -107,8 +108,8 @@ final class PortalController extends Controller
         return view('service::portal.jobs', ['code' => $company, 'company' => Company::query()->find(CompanyContext::id()), 'jobs' => $this->jobsOf((string) $in['phone'])]);
     }
 
-    /** @return \Illuminate\Support\Collection<int, JobCard> সেই ফোনের কাজ, এই কোম্পানির, নতুন আগে */
-    private function jobsOf(string $phone): \Illuminate\Support\Collection
+    /** @return Collection<int, JobCard> সেই ফোনের কাজ, এই কোম্পানির, নতুন আগে */
+    private function jobsOf(string $phone): Collection
     {
         $tail = substr(preg_replace('/\D/', '', $phone) ?? '', -10);
         if (strlen($tail) < 10) {

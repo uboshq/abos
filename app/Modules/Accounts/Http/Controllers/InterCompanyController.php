@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace App\Modules\Accounts\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\DocumentStatus;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Modules\Accounts\Http\Requests\InterCompanyRequest;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\InterCompanyTransfer;
@@ -47,9 +53,9 @@ class InterCompanyController extends Controller implements HasMiddleware
         // ⭐ সব তালিকার একই ছাঁকনি আর কাজের খোঁজা (মালিকের অডিট, ২৫ নভেম্বর ২০২৬; [[Columns]])
         $base = fn () => InterCompanyTransfer::query()
             ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($q, $term) => $q->where('purpose', 'like', "%{$term}%"));
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::between(__('accounts::field.date'), 'trx_date'),
-            \App\Core\ListFilter\Columns::is('counter', __('accounts::field.inter_company_counter'), 'counter_company_id', \App\Models\Company::query()
+        $filters = Columns::set([
+            Columns::between(__('accounts::field.date'), 'trx_date'),
+            Columns::is('counter', __('accounts::field.inter_company_counter'), 'counter_company_id', Company::query()
                 ->whereIn('id', InterCompanyTransfer::query()->select('counter_company_id'))->get()->mapWithKeys(fn ($c) => [$c->id => $c->name()])->all()),
         ]);
         $rows = $base();
@@ -57,15 +63,15 @@ class InterCompanyController extends Controller implements HasMiddleware
         $rows = $rows
             ->with(['counterCompany', 'creator'])
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
-            ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, ['newest' => ['trx_date', 'desc'], 'oldest' => ['trx_date', 'asc'],
+            ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['trx_date', 'desc'], 'oldest' => ['trx_date', 'asc'],
                 'amount_high' => ['amount', 'desc'], 'amount_low' => ['amount', 'asc']]))
-            ->paginate(\App\Core\Support\PerPage::of())
+            ->paginate(PerPage::of())
             ->withQueryString();
 
         return view('accounts::inter-company.index', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $rows,
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
+            'filters' => Panel::of($filters, $base, $request),
 
             /*
              * ⭐ প্রতিটা সারি কী ধরনের ছিল — গোটা পাতার জন্য **একটাই**
@@ -156,13 +162,13 @@ class InterCompanyController extends Controller implements HasMiddleware
         // ⓘ সইয়ের জন্য থামলে "হয়ে গেছে" বলা মিথ্যা হত ([[AccountsSignature]])
         return redirect()
             ->route('accounts.inter_company.index')
-            ->with('status', $transfer->status === \App\Core\Support\DocumentStatus::DRAFT
+            ->with('status', $transfer->status === DocumentStatus::DRAFT
                 ? __('accounts::message.inter_company_awaiting')
                 : __('accounts::message.inter_company_done', ['company' => $transfer->counterCompany->name()]));
     }
 
     /** ⭐ দুই পাশ একসাথে উল্টানো — কারণসহ (গ১২; [[InterCompanyService::reverse()]]) */
-    public function reverse(\Illuminate\Http\Request $request, InterCompanyTransfer $transfer): RedirectResponse
+    public function reverse(Request $request, InterCompanyTransfer $transfer): RedirectResponse
     {
         $data = $request->validate(['cancel_reason' => ['required', 'string', 'min:3', 'max:500']]);
 

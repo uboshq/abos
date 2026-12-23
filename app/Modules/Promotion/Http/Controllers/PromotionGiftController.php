@@ -8,6 +8,7 @@ use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\UserDataScope;
@@ -85,7 +86,7 @@ final class PromotionGiftController extends Controller implements HasMiddleware
         $base = fn () => clone $rows;
         $panel = Panel::of($filters, $base, $request);
         $filters->apply($rows, $request);
-        $rows = $rows->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $rows = $rows->paginate(PerPage::of())->withQueryString();
 
         /*
          * ⓘ একটা পাতার সব উপহার-পণ্যের লট একবারে — সারি ধরে ধরে নয়।

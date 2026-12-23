@@ -4,19 +4,30 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Http\Controllers\Franchise;
 
+use App\Core\Concerns\GrandTotals;
+use App\Core\Engines\Settlement\SettlementEngine;
+use App\Core\Engines\Settlement\SettlementRefused;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Modules\Beauty\Models\Franchise\FranchiseAgreement;
 use App\Modules\Beauty\Models\Franchise\FranchiseDisclosure;
+use App\Modules\Beauty\Models\Franchise\Inspection;
 use App\Modules\Beauty\Models\Franchise\RoyaltyRun;
 use App\Modules\Beauty\Services\Franchise\FranchiseService;
+use App\Modules\Beauty\Support\BeautyListFilters;
+use App\Modules\Beauty\Support\BeautyLists;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -24,9 +35,9 @@ use Illuminate\View\View;
  */
 final class AgreementController extends Controller implements HasMiddleware
 {
-    use \App\Core\Concerns\GrandTotals;
+    use GrandTotals;
 
-    public function __construct(private readonly MenuBuilder $menu, private readonly FranchiseService $franchise, private readonly \App\Core\Engines\Settlement\SettlementEngine $settlement) {}
+    public function __construct(private readonly MenuBuilder $menu, private readonly FranchiseService $franchise, private readonly SettlementEngine $settlement) {}
 
     public static function middleware(): array
     {
@@ -41,13 +52,13 @@ final class AgreementController extends Controller implements HasMiddleware
     {
         $state = PhoneInput::text($request, 'state', '');
         $q = trim(PhoneInput::text($request, 'q', ''));
-        $set = \App\Modules\Beauty\Support\BeautyListFilters::agreements();
+        $set = BeautyListFilters::agreements();
         $base = fn () => FranchiseAgreement::query()
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('document_no', 'like', '%'.$q.'%')
                 ->orWhereHas('franchisee', fn ($c) => $c->where('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%'))));
         $rows = $base()->with('franchisee');
         $set->apply($rows, $request);
-        $sort = \App\Modules\Beauty\Support\BeautyLists::sort($rows, $request, [
+        $sort = BeautyLists::sort($rows, $request, [
             'recent' => fn ($w) => $w->orderByDesc('id'),
             'oldest' => fn ($w) => $w->orderBy('id'),
             'number' => fn ($w) => $w->orderBy('document_no'),
@@ -55,8 +66,8 @@ final class AgreementController extends Controller implements HasMiddleware
         $grand = $this->grandTotals($rows, ['initial_fee' => 't.initial_fee']);
 
         return view('beauty::franchise.index', ['menu' => $this->menu->forUser($request->user()), 'state' => $state, 'q' => $q, 'grand' => $grand, 'sort' => $sort,
-            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
-            'rows' => $rows->paginate(\App\Core\Support\PerPage::of())->withQueryString()]);
+            'filters' => Panel::of($set, $base, $request),
+            'rows' => $rows->paginate(PerPage::of())->withQueryString()]);
     }
 
     public function create(Request $request): View
@@ -72,7 +83,7 @@ final class AgreementController extends Controller implements HasMiddleware
         $data = $request->validate([
             'franchisee_company_id' => ['required', 'integer', Rule::in(array_keys($this->companies()))],
             'type' => ['required', Rule::in(FranchiseAgreement::TYPES)],
-            'parent_agreement_id' => ['nullable', 'integer', Rule::exists('bw_franchise_agreements', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())->where('type', 'master')],
+            'parent_agreement_id' => ['nullable', 'integer', Rule::exists('bw_franchise_agreements', 'id')->where('company_id', CompanyContext::id())->where('type', 'master')],
             'areas' => ['nullable', 'string', 'max:500'],
             'exclusive' => ['nullable', 'boolean'],
             'opening' => ['nullable', 'string', 'max:500'],
@@ -126,14 +137,14 @@ final class AgreementController extends Controller implements HasMiddleware
     {
         $agreement->load(['franchisee', 'parent', 'disclosures']);
         // ⓘ পাতার তারিখের পরিসর — রয়্যালটির মাস আর পরিদর্শনের দিন একই পরিসরে ([[BeautyListFilters::agreementPage()]])
-        [$from, $to] = \App\Modules\Beauty\Support\BeautyLists::range($request);
+        [$from, $to] = BeautyLists::range($request);
         $runs = $agreement->runs()->when($from, fn ($q) => $q->where('period', '>=', substr($from, 0, 7)))->when($to, fn ($q) => $q->where('period', '<=', substr($to, 0, 7)))->get();
 
         return view('beauty::franchise.show', ['menu' => $this->menu->forUser($request->user()), 'agreement' => $agreement,
             'behind' => $this->franchise->openingBehind($agreement), 'clashes' => $this->franchise->territoryClashes($agreement),
             'lastMonth' => Carbon::today()->subMonthNoOverflow()->format('Y-m'), 'runs' => $runs,
-            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::agreementPage($request),
-            'inspections' => \App\Modules\Beauty\Models\Franchise\Inspection::query()->where('agreement_id', $agreement->id)->with(['checklist', 'branch'])
+            'filters' => BeautyListFilters::agreementPage($request),
+            'inspections' => Inspection::query()->where('agreement_id', $agreement->id)->with(['checklist', 'branch'])
                 ->when($from, fn ($q) => $q->where('inspected_at', '>=', $from))->when($to, fn ($q) => $q->where('inspected_at', '<', Carbon::parse($to)->addDay()->toDateString()))
                 ->orderByDesc('inspected_at')->limit(20)->get()]);
     }
@@ -201,8 +212,8 @@ final class AgreementController extends Controller implements HasMiddleware
     {
         try {
             return $call();
-        } catch (\App\Core\Engines\Settlement\SettlementRefused $e) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['period' => __('beauty::franchise.v.'.$e->reason, $e->params)]);
+        } catch (SettlementRefused $e) {
+            throw ValidationException::withMessages(['period' => __('beauty::franchise.v.'.$e->reason, $e->params)]);
         }
     }
 
@@ -214,7 +225,7 @@ final class AgreementController extends Controller implements HasMiddleware
     /** @return array<int, string> ফ্র্যাঞ্চাইজি হতে পারে এমন অন্য চালু কোম্পানি */
     private function companies(): array
     {
-        return \App\Models\Company::query()->where('is_active', true)->whereKeyNot(\App\Core\Support\CompanyContext::id())->orderBy('name_en')
+        return Company::query()->where('is_active', true)->whereKeyNot(CompanyContext::id())->orderBy('name_en')
             ->get()->mapWithKeys(fn ($c) => [(int) $c->id => (string) ($c->name_bn ?: $c->name_en)])->all();
     }
 }

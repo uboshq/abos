@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Core\Engines\Assistant\AssistantEngine;
 use App\Core\Engines\Search\SearchEngine;
 use App\Core\Engines\Search\SearchHit;
 use App\Core\Engines\Search\StartingPoints;
+use App\Core\Services\MenuBuilder;
 use App\Core\Support\PhoneInput;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -84,7 +87,7 @@ class SearchController extends Controller
          */
         if ($request->user() !== null) {
             try {
-                app(\App\Core\Engines\Assistant\AssistantEngine::class)->recordSearch(
+                app(AssistantEngine::class)->recordSearch(
                     $request->user(), $term, count($all), parse_url((string) $request->headers->get('referer', ''), PHP_URL_PATH) ?: null,
                 );
             } catch (\Throwable $e) {
@@ -108,12 +111,12 @@ class SearchController extends Controller
      *
      * @return list<array{type: string, no: string, label: string, url: string}>
      */
-    private function pagesMatching(string $term, ?\App\Models\User $user): array
+    private function pagesMatching(string $term, ?User $user): array
     {
         $needle = mb_strtolower($term);
         $out = [];
 
-        foreach (app(\App\Core\Services\MenuBuilder::class)->forUser($user) as $module) {
+        foreach (app(MenuBuilder::class)->forUser($user) as $module) {
             /*
              * ⭐ মডিউলের নামেও — লিখলে সরাসরি তার প্রথম পাতায় (মালিক, ২৪ অক্টোবর ২০২৬): বাঁ রেলে সব মডিউল ধরে না, বাকিগুলো
              * "⋯ আরও"-তে; নাম জানা থাকলে খোঁজার ঘর থেকেই এক চালে। ⓘ চাবিহীন মডিউল এখানে আসেই না (forUser ছেঁকে দেয়)।

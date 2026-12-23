@@ -5,18 +5,20 @@ declare(strict_types=1);
 namespace App\Modules\Hr\Http\Controllers;
 
 use App\Core\Concerns\SortsLists;
+use App\Core\Engines\Duplication\DuplicationEngine;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Hr\Models\Employee;
 use App\Modules\Hr\Models\LeaveApplication;
 use App\Modules\Hr\Models\LeaveType;
 use App\Modules\Hr\Models\MaternityDelivery;
-use App\Modules\Hr\Services\MaternityDeliveryService;
 use App\Modules\Hr\Services\LeaveService;
 use App\Modules\Hr\Services\LeaveTypeDefaults;
+use App\Modules\Hr\Services\MaternityDeliveryService;
 use App\Modules\Hr\Support\BranchReach;
 use App\Modules\Hr\Support\LeaveSigner;
 use Illuminate\Http\RedirectResponse;
@@ -66,7 +68,7 @@ class LeaveController extends Controller implements HasMiddleware
 
         $sort = $this->applySort($query, $request, $this->sorts());
 
-        $applications = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $applications = $query->paginate(PerPage::of())->withQueryString();
 
         return view('hr::leave.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -267,7 +269,7 @@ class LeaveController extends Controller implements HasMiddleware
             : app(NumberSeriesEngine::class)->next('LVT');
 
         // ⭐ একই নামের ধরন দুবার নয় — নিশ্চিত করলে তবেই ([[DuplicationEngine]], Hr module.php-র duplicates)
-        app(\App\Core\Engines\Duplication\DuplicationEngine::class)->check(LeaveType::class, $data);
+        app(DuplicationEngine::class)->check(LeaveType::class, $data);
 
         LeaveType::create([
             ...$data,

@@ -6,29 +6,49 @@ namespace App\Modules\Accounts\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
+use App\Core\Contracts\OldReceiptPapers;
+use App\Core\Contracts\PartyCreditLimit;
 use App\Core\Contracts\PartyOpenBills;
+use App\Core\Contracts\PartyTaxIds;
+use App\Core\Contracts\PayeeBankView;
+use App\Core\Engines\Approval\ApprovalEngine;
+use App\Core\Engines\Audit\AuditEngine;
 use App\Core\Engines\Drill\DrillResolver;
+use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Services\MenuBuilder;
+use App\Core\Services\OpenPeriod;
 use App\Core\Services\PartyRegistry;
 use App\Core\Services\PostedEdit;
+use App\Core\Services\SettingsService;
+use App\Core\Support\AmountInWords;
+use App\Core\Support\Money;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
+use App\Models\Branch;
 use App\Models\DocumentRevision;
 use App\Models\User;
 use App\Modules\Accounts\Http\Requests\VoucherRequest;
+use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Accounts\Services\AccountsFacts;
+use App\Modules\Accounts\Services\AccountsReversalService;
 use App\Modules\Accounts\Services\DepositFormOptions;
+use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Accounts\Services\VoucherAllocations;
 use App\Modules\Accounts\Services\VoucherApproval;
+use App\Modules\Accounts\Services\VoucherBankFile;
 use App\Modules\Accounts\Services\VoucherListFilters;
 use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Accounts\Services\VoucherWriter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -143,7 +163,7 @@ class VoucherController extends Controller implements HasMiddleware
         // ⭐ সর্বমোট — ছাঁকা তালিকার সব পাতা মিলে, পাতা ভাঙার আগে ([[GrandTotals]])
         $grand = $this->grandTotals($query, ['amount' => Voucher::countedAmountSql()]); // ⓘ কেবল পাকা — [[Voucher::countedAmount()]]
 
-        $vouchers = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $vouchers = $query->paginate(PerPage::of())->withQueryString();
 
         /*
          * ⭐ পক্ষ · কী বাবদ · কোথায় · মাধ্যম — ১৯ সেপ্টেম্বর ২০২৬, মালিকের
@@ -183,7 +203,7 @@ class VoucherController extends Controller implements HasMiddleware
              */
             'oldPapers' => $type === Voucher::RECEIPT && ! $request->boolean('awaiting') && blank($request->query('status'))
                 && array_diff(array_keys($chosen), ['from', 'to', 'party', 'branch_id']) === []
-                ? app(\App\Core\Contracts\OldReceiptPapers::class)->forReceiptList($chosen, is_string($request->query('q')) ? $request->query('q') : null)
+                ? app(OldReceiptPapers::class)->forReceiptList($chosen, is_string($request->query('q')) ? $request->query('q') : null)
                 : null,
 
             // ⭐ "সংশোধিত" দাগ — এই পাতার ভাউচারগুলোর, একটা প্রশ্নে (পাকা ভাউচার সম্পাদনা, ৫ অক্টোবর ২০২৬)
@@ -262,18 +282,18 @@ class VoucherController extends Controller implements HasMiddleware
      * ⭐ প্রতিটা নামানো নিরীক্ষায় — কে, কখন (খাতা নিজে), কোন খাত, কোন দিন, কোন ভাউচার, কয় সারি, কয়টা বাদ (`bank_file_downloaded`)।
      * ⓘ যে প্রাপকের সই-পাওয়া হিসাব নেই, তার সারি যায় না — সংখ্যাটা উত্তরের মাথায় (`X-Skipped`), যাতে ফাইলটা পুরো ভাবা না হয়।
      */
-    public function bankFile(Request $request): \Illuminate\Http\Response
+    public function bankFile(Request $request): Response
     {
-        $account = \App\Modules\Accounts\Models\Account::query()->whereKey((int) $request->query('account', 0))
-            ->where('money_kind', \App\Modules\Accounts\Models\Account::BANK)->first();
+        $account = Account::query()->whereKey((int) $request->query('account', 0))
+            ->where('money_kind', Account::BANK)->first();
         abort_if($account === null, 404);
 
         $date = PhoneInput::text($request, 'date', now()->toDateString());
         abort_unless(preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1, 422);
 
-        $file = app(\App\Modules\Accounts\Services\VoucherBankFile::class)->of($account, $date);
+        $file = app(VoucherBankFile::class)->of($account, $date);
 
-        app(\App\Core\Engines\Audit\AuditEngine::class)->record($account, 'bank_file_downloaded', [
+        app(AuditEngine::class)->record($account, 'bank_file_downloaded', [
             'date' => [null, $date],
             'rows' => [null, (string) $file['rows']],
             'skipped' => [null, (string) $file['skipped']],
@@ -330,12 +350,12 @@ class VoucherController extends Controller implements HasMiddleware
              * বাকির সীমা (গ্রাহক; সুইচ বন্ধ হলে null, ০.০০ মানে বাকি নেই), BIN/TIN (সরবরাহকারী), প্রাপকের ব্যাংক {state, line}।
              * ⓘ পক্ষ বাছা হয় ব্রাউজারে, তাই পাতায় আগে থেকে নয় — এই উত্তরেই।
              */
-            'credit' => app(\App\Core\Contracts\PartyCreditLimit::class)->creditOf($type, $id),
-            'tax_ids' => app(\App\Core\Contracts\PartyTaxIds::class)->taxIdsOf($type, $id),
-            'payee_bank' => app(\App\Core\Contracts\PayeeBankView::class)->bankOf($type, $id),
+            'credit' => app(PartyCreditLimit::class)->creditOf($type, $id),
+            'tax_ids' => app(PartyTaxIds::class)->taxIdsOf($type, $id),
+            'payee_bank' => app(PayeeBankView::class)->bankOf($type, $id),
             // ⓘ পক্ষের নিজের শাখা — কেবল তথ্য (নকশার "শাখা: গ্রাহকের শাখা"); টাকা বসে বাক্সের শাখায় (মালিক, ১৯ অক্টোবর ২০২৬)
             'party_branch' => ($branchId = app(PartyRegistry::class)->branchesOf([[$type, $id]])[$type.':'.$id] ?? null) === null
-                ? null : \App\Models\Branch::query()->find($branchId)?->name(),
+                ? null : Branch::query()->find($branchId)?->name(),
         ]);
     }
 
@@ -356,7 +376,7 @@ class VoucherController extends Controller implements HasMiddleware
     {
         // ⭐ গ্রাহকের বিক্রয় বিল আর সরবরাহকারীর ক্রয় বিল (cb-ma-5) — লেখার যাচাইয়ের একই উৎস
         // ⓘ নোটসহ — কার্ডে দেখানোর জন্য (a5-এর চুক্তি, `kind`); প্রয়োগ হয় কেবল বিলে ([[VoucherAllocations::openBillsOf()]])
-        return app(\App\Modules\Accounts\Services\VoucherAllocations::class)->openBillsOf($type, $id, 50, true);
+        return app(VoucherAllocations::class)->openBillsOf($type, $id, 50, true);
     }
 
     /**
@@ -554,7 +574,7 @@ class VoucherController extends Controller implements HasMiddleware
          * ⓘ খসড়া খাতায় বসেনি — তার বাতিল আগের মতো সাধারণ।
          */
         if ($voucher->isPosted() && ! $voucher->isCancelled()) {
-            $paper = app(\App\Modules\Accounts\Services\AccountsReversalService::class)
+            $paper = app(AccountsReversalService::class)
                 ->reverseVoucher($voucher, $request->user(), $validated['cancel_reason']);
 
             return back()->with('saved', __('accounts::reversal.saved', ['no' => $voucher->document_no, 'rev' => $paper->document_no]));
@@ -637,8 +657,8 @@ class VoucherController extends Controller implements HasMiddleware
              * ধরনটাই); তিন হাত: লেখক ≠ পাকাকারী ([[VoucherService::MAKER_CHECKER]])।
              */
             'moneySignatures' => in_array($type, [Voucher::RECEIPT, Voucher::PAYMENT], true)
-                && app(\App\Core\Engines\Approval\ApprovalEngine::class)->requires(VoucherApproval::MODULE, $type, null, class_basename(Voucher::class)),
-            'moneyThreeHands' => (bool) app(\App\Core\Services\SettingsService::class)->get(VoucherService::MAKER_CHECKER, true),
+                && app(ApprovalEngine::class)->requires(VoucherApproval::MODULE, $type, null, class_basename(Voucher::class)),
+            'moneyThreeHands' => (bool) app(SettingsService::class)->get(VoucherService::MAKER_CHECKER, true),
 
             /*
              * ⭐ মাথার তথ্যের সারি — "নম্বর: সংরক্ষণে বসবে (RCV-…) · বানালেন · সই দেবেন: … (ধাপ 1/N) · মাস খোলা ✓" (নকশা পাতা ২ আর ৪;
@@ -646,10 +666,10 @@ class VoucherController extends Controller implements HasMiddleware
              * ([[NumberSeriesEngine::prefixOf()]]); প্রথম সই একই ছক থেকে ([[ApprovalEngine::firstSigner()]])।
              */
             'moneyPrefix' => in_array($type, [Voucher::RECEIPT, Voucher::PAYMENT], true)
-                ? app(\App\Core\Engines\NumberSeries\NumberSeriesEngine::class)->prefixOf(Voucher::DOC_TYPES[$type])
+                ? app(NumberSeriesEngine::class)->prefixOf(Voucher::DOC_TYPES[$type])
                 : '',
             'moneyFirstSigner' => in_array($type, [Voucher::RECEIPT, Voucher::PAYMENT], true)
-                ? app(\App\Core\Engines\Approval\ApprovalEngine::class)->firstSigner(VoucherApproval::MODULE, $type, null, class_basename(Voucher::class))
+                ? app(ApprovalEngine::class)->firstSigner(VoucherApproval::MODULE, $type, null, class_basename(Voucher::class))
                 : null,
         ];
     }
@@ -806,9 +826,9 @@ class VoucherController extends Controller implements HasMiddleware
             ->filter(fn (array $l) => filled($l['party_type'] ?? null) && (int) ($l['party_id'] ?? 0) > 0)
             ->map(fn (array $l) => [(string) $l['party_type'], (int) $l['party_id']])->values()->all();
         $names = app(PartyRegistry::class)->labelsOf($pairs);
-        $accounts = \App\Modules\Accounts\Models\Account::query()
+        $accounts = Account::query()
             ->whereKey(array_map(fn (array $l) => (int) $l['account_id'], $ledger['lines']))->get()->keyBy('id');
-        $branch = \App\Models\Branch::query()->find($ledger['branch_id']);
+        $branch = Branch::query()->find($ledger['branch_id']);
 
         $rows = [];
         $debit = '0';
@@ -821,8 +841,8 @@ class VoucherController extends Controller implements HasMiddleware
                 'account' => $account === null ? '—' : $account->code.' '.$account->name(),
                 'party' => $names[($line['party_type'] ?? '').':'.(int) ($line['party_id'] ?? 0)] ?? null,
                 'branch' => $branch?->name(),
-                'debit' => bccomp($d, '0', 4) > 0 ? \App\Core\Support\Money::format($d) : '',
-                'credit' => bccomp($c, '0', 4) > 0 ? \App\Core\Support\Money::format($c) : '',
+                'debit' => bccomp($d, '0', 4) > 0 ? Money::format($d) : '',
+                'credit' => bccomp($c, '0', 4) > 0 ? Money::format($c) : '',
             ];
             $debit = bcadd($debit, $d, 4);
             $credit = bcadd($credit, $c, 4);
@@ -836,10 +856,10 @@ class VoucherController extends Controller implements HasMiddleware
         return response()->json([
             // ⭐ জাবেদা: পোস্ট হলে প্রতিটা খাতের জের কত হবে, আর মাসটা খোলা কি না (জাবেদার আন্তর্জাতিক নকশা, মালিক "ok", ২ ডিসেম্বর ২০২৬)
             'effect' => $type === Voucher::JOURNAL ? $this->effectOf($ledger['lines'], $accounts) : [],
-            'period_open' => app(\App\Core\Services\OpenPeriod::class)->isOpen((string) ($data['trx_date'] ?? now()->toDateString())),
+            'period_open' => app(OpenPeriod::class)->isOpen((string) ($data['trx_date'] ?? now()->toDateString())),
             'rows' => $rows,
-            'debit' => \App\Core\Support\Money::format($debit),
-            'credit' => \App\Core\Support\Money::format($credit),
+            'debit' => Money::format($debit),
+            'credit' => Money::format($credit),
             'balanced' => bccomp($debit, $credit, 4) === 0,
             'summary' => $this->summaryOf($type, $data, $ledger['lines'], $accounts),
             // ⭐ নিট — পক্ষের হাতে যা যায়, সার্ভারের হিসাবে (পরিশোধে মোট − AIT − VDS; চুক্তি §৫) — ফোনের preview-এর একই ঘর
@@ -861,11 +881,10 @@ class VoucherController extends Controller implements HasMiddleware
      *
      * @param  array<string, mixed>  $data
      * @param  list<array<string, mixed>>  $lines
-     * @param  \Illuminate\Support\Collection<int, \App\Modules\Accounts\Models\Account>  $accounts
-     * ⭐ উৎসে কর্তন (পরিশোধে, [[WithheldTax::onPayment()]]) — AIT আর VDS খাতার ২১২১/২১২২-এর সারি থেকে; মোট = দেওয়া + AIT + VDS,
-     * পক্ষের খাতে যতটা কমে (নকশা পাতা ৪-এর "বিলে প্রয়োগ (মোট) − AIT − VDS = নিট")। রসিদে পক্ষ যা কেটে রাখলেন — ১১৩৮/১১৩৫-এর ডেবিট
-     * সারি থেকে ([[WithheldAtSource]]); মোট = পাওয়া + VDS + AIT, পক্ষের খাত যতটা কমে (নকশা পাতা ২-এর "বিলে প্রয়োগ")।
-     *
+     * @param  Collection<int, Account>  $accounts
+     *                                              ⭐ উৎসে কর্তন (পরিশোধে, [[WithheldTax::onPayment()]]) — AIT আর VDS খাতার ২১২১/২১২২-এর সারি থেকে; মোট = দেওয়া + AIT + VDS,
+     *                                              পক্ষের খাতে যতটা কমে (নকশা পাতা ৪-এর "বিলে প্রয়োগ (মোট) − AIT − VDS = নিট")। রসিদে পক্ষ যা কেটে রাখলেন — ১১৩৮/১১৩৫-এর ডেবিট
+     *                                              সারি থেকে ([[WithheldAtSource]]); মোট = পাওয়া + VDS + AIT, পক্ষের খাত যতটা কমে (নকশা পাতা ২-এর "বিলে প্রয়োগ")।
      * @return array{amount: string, gross: string, ait: string, vds: string, charge: string, net: string, words: string, matches: bool}
      */
     /**
@@ -875,7 +894,7 @@ class VoucherController extends Controller implements HasMiddleware
      * @param  list<array<string, mixed>>  $lines
      * @return list<array{account_id: int, account: string, before: string, before_side: string, change: string, raises: bool, after: string, after_side: string}>
      */
-    private function effectOf(array $lines, \Illuminate\Support\Collection $accounts): array
+    private function effectOf(array $lines, Collection $accounts): array
     {
         $moves = [];
         foreach ($lines as $line) {
@@ -884,7 +903,7 @@ class VoucherController extends Controller implements HasMiddleware
         }
 
         $side = fn (string $signed, bool $creditNature): string => (bccomp($signed, '0', 4) >= 0) !== $creditNature ? 'debit' : 'credit';
-        $abs = fn (string $v): string => \App\Core\Support\Money::format(ltrim($v, '-'));
+        $abs = fn (string $v): string => Money::format(ltrim($v, '-'));
 
         $out = [];
         foreach ($moves as $id => $raw) {
@@ -894,7 +913,7 @@ class VoucherController extends Controller implements HasMiddleware
                 continue;
             }
 
-            $creditNature = $account->nature === \App\Modules\Accounts\Models\Account::CREDIT;
+            $creditNature = $account->nature === Account::CREDIT;
             $before = (string) $account->balanceInView();
             $change = $creditNature ? bcmul($raw, '-1', 4) : $raw;
             $after = bcadd($before, $change, 4);
@@ -915,15 +934,15 @@ class VoucherController extends Controller implements HasMiddleware
         return $out;
     }
 
-    private function summaryOf(string $type, array $data, array $lines, \Illuminate\Support\Collection $accounts): array
+    private function summaryOf(string $type, array $data, array $lines, Collection $accounts): array
     {
         $receipt = $type === Voucher::RECEIPT;
         $moneyId = (int) ($data[$receipt ? 'to_account_id' : 'from_account_id'] ?? 0);
-        $chargeCodes = [\App\Modules\Accounts\Services\StandardChart::BANK_CHARGES, \App\Modules\Accounts\Services\StandardChart::MFS_CHARGES];
+        $chargeCodes = [StandardChart::BANK_CHARGES, StandardChart::MFS_CHARGES];
         // ⓘ পরিশোধে আমরা কাটি (Cr ২১২১/২১২২), রসিদে পক্ষ কাটেন (Dr ১১৩৫/১১৩৮, [[WithheldAtSource]])
         $withheldCodes = $receipt
-            ? ['ait' => \App\Modules\Accounts\Services\StandardChart::ADVANCE_INCOME_TAX, 'vds' => \App\Modules\Accounts\Services\StandardChart::VDS_RECEIVABLE]
-            : ['ait' => \App\Modules\Accounts\Services\StandardChart::TAX_DEDUCTED_AT_SOURCE, 'vds' => \App\Modules\Accounts\Services\StandardChart::VDS_PAYABLE];
+            ? ['ait' => StandardChart::ADVANCE_INCOME_TAX, 'vds' => StandardChart::VDS_RECEIVABLE]
+            : ['ait' => StandardChart::TAX_DEDUCTED_AT_SOURCE, 'vds' => StandardChart::VDS_PAYABLE];
         $withheldSide = $receipt ? 'debit' : 'credit';
         $amount = bcadd(is_numeric($data['amount'] ?? null) ? (string) $data['amount'] : '0', '0', 4);
         $net = '0';
@@ -953,13 +972,13 @@ class VoucherController extends Controller implements HasMiddleware
             : bccomp($net, bcadd($amount, $charge, 4), 4) === 0;
 
         return [
-            'amount' => \App\Core\Support\Money::format($amount),
-            'gross' => \App\Core\Support\Money::format($gross),
-            'ait' => \App\Core\Support\Money::format($cut['ait']),
-            'vds' => \App\Core\Support\Money::format($cut['vds']),
-            'charge' => \App\Core\Support\Money::format($charge),
-            'net' => \App\Core\Support\Money::format($net),
-            'words' => \App\Core\Support\AmountInWords::of($amount, app()->getLocale()),
+            'amount' => Money::format($amount),
+            'gross' => Money::format($gross),
+            'ait' => Money::format($cut['ait']),
+            'vds' => Money::format($cut['vds']),
+            'charge' => Money::format($charge),
+            'net' => Money::format($net),
+            'words' => AmountInWords::of($amount, app()->getLocale()),
             'matches' => $matches,
         ];
     }
@@ -986,7 +1005,7 @@ class VoucherController extends Controller implements HasMiddleware
             'transfer_mode_id' => ['nullable', 'integer'],
         ]);
 
-        $account = \App\Modules\Accounts\Models\Account::query()->find((int) $data['account_id']);
+        $account = Account::query()->find((int) $data['account_id']);
         abort_if($account === null, 404);
 
         $no = trim((string) ($data['instrument_no'] ?? ''));

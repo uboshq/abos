@@ -34,6 +34,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -88,7 +89,6 @@ final class ServiceController extends Controller
             'canEdit' => (bool) $request->user()?->can('beauty.service.manage'),
         ]);
     }
-
 
     /** ⭐ চালু/বন্ধ — তালিকার সারির ⋮ মেনু থেকে (মালিকের আদেশ, 19 ডিসেম্বর 2026); বদল ইতিহাসে থাকে (IsAudited) */
     public function toggle(Service $service): RedirectResponse
@@ -292,9 +292,9 @@ final class ServiceController extends Controller
     }
 
     /** এই কোম্পানির সারি কি না — exists নিয়ম global scope মানে না, তাই company_id হাতে @param class-string<Model> $model */
-    public static function mine(string $model): \Illuminate\Validation\Rules\Exists
+    public static function mine(string $model): Exists
     {
-        return Rule::exists((new $model())->getTable(), 'id')->where('company_id', CompanyContext::id());
+        return Rule::exists((new $model)->getTable(), 'id')->where('company_id', CompanyContext::id());
     }
 
     /** দেখা শাখা আর তার ব্র্যান্ড — দাম ইঞ্জিনের জন্য @return array{0: ?int, 1: ?int} */

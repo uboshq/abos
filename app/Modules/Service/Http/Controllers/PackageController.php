@@ -7,6 +7,7 @@ namespace App\Modules\Service\Http\Controllers;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
@@ -58,7 +59,7 @@ final class PackageController extends Controller implements HasMiddleware
             'packages' => Package::query()->with('priceItem')->orderByDesc('is_active')->orderBy('name_en')->get(),
             // ⓘ sv24a — বিক্রির তালিকা পাতায় ভাগ, গ্রাহকের নামের পাশে পয়েন্ট আর শাখা
             'sales' => $sold->with(['package', 'customer', ...Customer::placeVia('customer')])
-                ->orderByDesc('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+                ->orderByDesc('id')->paginate(PerPage::of())->withQueryString(),
             'customer' => $customer,
             // ⓘ গ্রাহক খোঁজা — নাম, ফোন বা কোড; শাখার দেয়াল গ্রাহক মডেলের নিজের ছাঁকনিতে
             'found' => $customer === null && trim(PhoneInput::text($request, 'q', '')) !== ''

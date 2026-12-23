@@ -17,6 +17,7 @@ use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\AppointmentLine;
+use App\Modules\Beauty\Models\BranchProfile;
 use App\Modules\Beauty\Models\Professional;
 use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Support\Lists\GroupListFilters;
@@ -158,6 +159,6 @@ final class GroupBookingController extends Controller
 
     private function tz(int $branchId): string
     {
-        return (string) (\App\Modules\Beauty\Models\BranchProfile::query()->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka');
+        return (string) (BranchProfile::query()->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka');
     }
 }

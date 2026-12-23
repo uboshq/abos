@@ -7,8 +7,10 @@ namespace App\Modules\Beauty\Support\Lists;
 use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\FilterSet;
 use App\Core\Support\PhoneInput;
+use App\Modules\Customer\Models\Customer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 /**
  * ⭐ ডেস্কের "এখন কোথায়"-এর ছাঁকনি ([[JourneyController::desk()]]) — শাখা আর অবস্থা (এখন চলছে / পরের ধাপের অপেক্ষায় / শেষ)।
@@ -39,7 +41,7 @@ final class JourneyListFilters
      * অবস্থা আর খোঁজা সারিতে।
      *
      * @param  list<array<string, mixed>>  $rows
-     * @param  \Illuminate\Support\Collection<int, \App\Modules\Customer\Models\Customer>  $guests
+     * @param  Collection<int, Customer>  $guests
      * @return list<array<string, mixed>>
      */
     public static function keep(array $rows, Request $request, $guests): array

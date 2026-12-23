@@ -8,6 +8,7 @@ use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SourceParties;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
@@ -155,7 +156,7 @@ class VoucherListController extends Controller implements HasMiddleware
          * কী আছে। ⚠️ তারিখের ছাঁকনি সংখ্যাতেও খাটে, নাহলে ট্যাব বলত
          * "১২০" আর খুললে দেখাত "৩"।
          */
-        $vouchers = (clone $query)->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $vouchers = (clone $query)->paginate(PerPage::of())->withQueryString();
 
         return view('accounts::voucher.list', [
             'menu' => $this->menu->forUser($request->user()),
@@ -167,7 +168,7 @@ class VoucherListController extends Controller implements HasMiddleware
             'partyNames' => app(VoucherParties::class)->of($vouchers->getCollection()),
             // ⭐ যোগফলের পট্টি — গোটা ছাঁকনির অঙ্ক, পাতার নয় (মালিক, ৫ অক্টোবর ২০২৬)
             // ⓘ কেবল পাকা ভাউচার মোটে — বাতিল আর খসড়া নয় ([[Voucher::countedAmount()]])
-            'grand' => $this->grandTotals($query, ['amount' => \App\Modules\Accounts\Models\Voucher::countedAmountSql()]),
+            'grand' => $this->grandTotals($query, ['amount' => Voucher::countedAmountSql()]),
             'q' => $request->query('q'),
             'sort' => $sort,
             'sortOptions' => [
@@ -197,7 +198,7 @@ class VoucherListController extends Controller implements HasMiddleware
             'document_no' => fn ($q) => $q->orderBy('document_no'),
         ]);
 
-        $bills = (clone $query)->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $bills = (clone $query)->paginate(PerPage::of())->withQueryString();
 
         return view('accounts::voucher.list', [
             'menu' => $this->menu->forUser($request->user()),

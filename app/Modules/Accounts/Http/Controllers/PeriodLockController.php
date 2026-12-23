@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Models\FinancialYear;
 use App\Models\PeriodLock;
 use App\Modules\Accounts\Services\MonthEndChecklist;
+use App\Modules\Accounts\Services\PostingBacklog;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -185,7 +186,7 @@ class PeriodLockController extends Controller implements HasMiddleware
          * পোস্ট "মাস বন্ধ" বলে থামত — কাগজ চিরকাল আটকে, বছর বন্ধও আর হত না। বছর বন্ধের একই দুই প্রশ্ন ([[PostingBacklog]]): সইয়ের
          * অপেক্ষা (সব মডিউল, ভাউচারসহ) আর নিশ্চিত হয়েও খাতায় না-ওঠা।
          */
-        $backlog = app(\App\Modules\Accounts\Services\PostingBacklog::class);
+        $backlog = app(PostingBacklog::class);
         // ⓘ সব মডিউলের অপেক্ষা গোনে, বাসি ভাউচারসহ — বাসিগুলো নিজের বাক্যে, তাই এখান থেকে বাদ
         $awaiting = max($awaiting, $backlog->awaitingSignatureBetween($month->startOfMonth()->toDateString(), $month->endOfMonth()->toDateString()) - $stale);
         $unposted = $backlog->countBetween($month->startOfMonth()->toDateString(), $month->endOfMonth()->toDateString());

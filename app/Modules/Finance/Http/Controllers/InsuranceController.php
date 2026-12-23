@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Finance\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
+use App\Core\ListFilter\ListSort;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Finance\Models\Institution;
+use App\Modules\Finance\Models\InsuranceClaim;
 use App\Modules\Finance\Models\InsurancePolicy;
 use App\Modules\Finance\Models\InsurancePremium;
 use App\Modules\Finance\Models\InsurancePrepayment;
@@ -20,6 +23,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -64,13 +68,13 @@ class InsuranceController extends Controller implements HasMiddleware
             'policies' => $this->picked($tab, $request)
                 ->with(['institution', 'premiums'])
                 // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম (মেয়াদ শেষ আগে)
-                ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, [
+                ->tap(fn ($q) => ListSort::apply($q, $request, [
                     'due_soon' => ['ends_on', 'asc'],
                     'newest' => ['created_at', 'desc'],
                     'amount_high' => ['sum_insured', 'desc'],
                     'amount_low' => ['sum_insured', 'asc'],
                 ]))
-                ->paginate(\App\Core\Support\PerPage::of())
+                ->paginate(PerPage::of())
                 ->withQueryString(),
         ]);
     }
@@ -86,7 +90,7 @@ class InsuranceController extends Controller implements HasMiddleware
                 ->with(['voucher', 'reversalVoucher', 'expenseAccount'])->orderByDesc('for_month')->orderBy('id')->get(),
 
             /* ⭐ এই পলিসির দাবি — জমা থাকাগুলোও (পরিকল্পনা ৬.৪) */
-            'claims' => \App\Modules\Finance\Models\InsuranceClaim::query()->where('policy_id', $policy->id)
+            'claims' => InsuranceClaim::query()->where('policy_id', $policy->id)
                 ->orderByDesc('claimed_on')->orderByDesc('id')->get(),
         ]);
     }
@@ -101,7 +105,7 @@ class InsuranceController extends Controller implements HasMiddleware
             'month' => ['required', 'date_format:Y-m'],
         ]);
 
-        $done = app(InsurancePrepaymentService::class)->run(\Illuminate\Support\Carbon::createFromFormat('Y-m-d', $data['month'].'-01'));
+        $done = app(InsurancePrepaymentService::class)->run(Carbon::createFromFormat('Y-m-d', $data['month'].'-01'));
 
         return back()->with('saved', __('finance::insurance.prepaid_done', $done));
     }
@@ -192,7 +196,7 @@ class InsuranceController extends Controller implements HasMiddleware
         $term = trim(PhoneInput::text($request, 'q'));
         $day = function (string $key) use ($request): ?string {
             try {
-                return filled($request->query($key)) ? \Illuminate\Support\Carbon::parse(PhoneInput::moment($request->query($key)) ?? 'now')->toDateString() : null;
+                return filled($request->query($key)) ? Carbon::parse(PhoneInput::moment($request->query($key)) ?? 'now')->toDateString() : null;
             } catch (\Throwable) {
                 return null;
             }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Core\Services\SmsOutboxService;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\SmsGatewayPhone;
@@ -66,7 +67,7 @@ final class SmsGatewayController extends Controller
         $phone = SmsGatewayPhone::byToken($request->bearerToken());
         if ($phone !== null) {
             // ⛔ স্থগিত বা বন্ধ কোম্পানির ফোন SMS নেয় না, খবরও দেয় না (৪০৪; [[GuardsGuestApiRoutes]], ১৯ ডিসেম্বর ২০২৬)
-            \App\Core\Support\CompanyContext::checkGuestCompany((int) $phone->company_id);
+            CompanyContext::checkGuestCompany((int) $phone->company_id);
         }
 
         return $phone;
