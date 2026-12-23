@@ -90,6 +90,15 @@ final class ACustomerAsksForAWomanAndOnlyFemaleStaffAreOfferedTest extends TestC
         $this->assertSame((int) $this->lima->id, (int) AppointmentLine::query()->where('appointment_id', $booking->id)->value('professional_id'));
     }
 
+    /** ⛔ অতিথির পাতার অডিট (২৪ ডিসেম্বর ২০২৬): খোলা বুকিং পাতায় ছাঁচ মেলা কিন্তু অসম্ভব দিন (`?day=2026-13-45`) আগে Carbon-এ ৫০০ — এখন প্রথম খোলা দিন */
+    public function test_an_impossible_day_on_the_open_booking_page_shows_the_first_day_not_a_500(): void
+    {
+        $this->get(route('beauty.public.book.times', ['glow', $this->branch->public_id,
+            's' => [$this->cut->public_id], 'day' => '2026-13-45']))->assertOk();
+        $this->get(route('beauty.public.book.times', ['glow', $this->branch->public_id,
+            's' => [$this->cut->public_id], 'day' => '2026-02-30']))->assertOk();
+    }
+
     public function test_no_female_professional_no_choice_and_a_bad_pro_value_is_refused(): void
     {
         Professional::query()->whereIn('id', [$this->nadia->id, $this->lima->id])->update(['gender' => 'male']);

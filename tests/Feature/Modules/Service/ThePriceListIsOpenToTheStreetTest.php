@@ -54,4 +54,15 @@ final class ThePriceListIsOpenToTheStreetTest extends TestCase
             ->assertSee('Battery change')->assertDontSee('Screen change');
         $this->get(route('service.prices.public', ['company' => 'no-such-shop']))->assertNotFound();
     }
+
+    /** ⛔ অতিথির পাতার অডিট (২৪ ডিসেম্বর ২০২৬): `?q[]=x` আগে `(string)` অ্যারে থেকে ৫০০ দিত — এখন খালি খোঁজ, পুরো তালিকা */
+    public function test_a_list_in_the_search_box_is_an_empty_search_not_a_500(): void
+    {
+        CompanyContext::set(Company::query()->where('code', 'TDEPOT')->value('id'));
+        app(SettingsService::class)->set('service.price_list_public', true);
+        CompanyContext::clear();
+
+        $this->get('/repair/prices/'.$this->code.'?q[]=nokia')->assertOk()
+            ->assertSee('Screen change')->assertSee('Battery change')->assertDontSee('Retired job');
+    }
 }

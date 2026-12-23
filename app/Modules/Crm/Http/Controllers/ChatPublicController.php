@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Support\Csp;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Services\LiveChat;
 use Illuminate\Http\JsonResponse;
@@ -29,7 +30,8 @@ final class ChatPublicController extends Controller
             abort(404);
         }
 
-        $key = (string) $request->query('v', '');
+        // ⛔ `?v[]=x` অ্যারে — চাবি নয়, 404 (অতিথির পাতার অডিট, ২৪ ডিসেম্বর ২০২৬; আগে ৫০০)
+        $key = PhoneInput::text($request, 'v');
         abort_unless($this->chat->validKey($key), 404);
 
         $response = response()->view('crm::chat.frame', [
@@ -67,7 +69,7 @@ final class ChatPublicController extends Controller
 
             return response()->json([
                 'ok' => true,
-                'messages' => $this->chat->messages($widget, (string) $request->query('v', ''), (int) $request->query('after', 0)),
+                'messages' => $this->chat->messages($widget, PhoneInput::text($request, 'v'), (int) PhoneInput::text($request, 'after', '0')),
             ]);
         } catch (InvalidArgumentException) {
             // ⓘ আগে এটা — InvalidArgumentException নিজেও LogicException
@@ -86,7 +88,7 @@ final class ChatPublicController extends Controller
         }
 
         try {
-            $message = $this->chat->send($widget, (string) $request->input('v', ''), (string) $request->input('body', ''),
+            $message = $this->chat->send($widget, PhoneInput::posted($request, 'v'), PhoneInput::posted($request, 'body'),
                 is_string($request->input('name')) ? $request->input('name') : null);
         } catch (InvalidArgumentException $e) {
             return response()->json(['ok' => false, 'message' => $e->getMessage()], 422);

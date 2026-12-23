@@ -61,6 +61,29 @@ final class TheCustomerSeesAllTheirJobsTest extends TestCase
         $this->assertNull(Cache::get($key), '⛔ কোডটা আবার চলবে।');
     }
 
+    /**
+     * ⛔ অতিথির পাতার অডিট (২৪ ডিসেম্বর ২০২৬): ফোনের তালা অন্য অনুরোধ ধরে রাখলে ৫ সেকেন্ড পরে আগে LockTimeoutException → ৫০০;
+     *   এখন "কোড ভুল", কোড পোড়ে না — তালা ছাড়লে একই কোডে ঢোকা যায়।
+     */
+    public function test_a_held_phone_lock_answers_wrong_code_not_a_500(): void
+    {
+        app(SettingsService::class)->set('service.portal.enabled', true);
+        $this->job('01711666777');
+        $phone = (string) PartyMessages::phone('01711666777');
+        $key = 'svc-portal:'.$this->company->id.':'.hash('sha256', $phone);
+        Cache::put($key, ['hash' => hash('sha256', '123456'), 'expires' => now()->addMinutes(10)->timestamp], 600);
+
+        $held = Cache::lock('svc-portal-lock:'.$this->company->id.':'.hash('sha256', $phone), 10);
+        $this->assertTrue($held->get());
+        $this->post(route('service.portal.verify', ['company' => 'tdepot']), ['phone' => '01711666777', 'code' => '123456'])
+            ->assertRedirect(route('service.portal.form', ['company' => 'tdepot']))->assertSessionHasErrors('code');
+        $this->assertNotNull(Cache::get($key), 'the code is not burnt by a busy lock');
+
+        $held->release();
+        $this->post(route('service.portal.verify', ['company' => 'tdepot']), ['phone' => '01711666777', 'code' => '123456'])
+            ->assertRedirect(route('service.portal.jobs', ['company' => 'tdepot']));
+    }
+
     public function test_five_wrong_codes_burn_the_code(): void
     {
         app(SettingsService::class)->set('service.portal.enabled', true);

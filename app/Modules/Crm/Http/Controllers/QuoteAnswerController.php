@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Modules\Crm\Models\QuoteLink;
@@ -58,7 +59,7 @@ final class QuoteAnswerController extends Controller
         $link = $this->link($token);
         abort_if($link->revoked_at !== null, 404);
 
-        return response()->json(['ok' => app(\App\Modules\Crm\Services\DocViews::class)->beat($link, (string) $request->input('view', ''))]);
+        return response()->json(['ok' => app(\App\Modules\Crm\Services\DocViews::class)->beat($link, PhoneInput::posted($request, 'view'))]);
     }
 
     public function answer(Request $request, string $token): RedirectResponse

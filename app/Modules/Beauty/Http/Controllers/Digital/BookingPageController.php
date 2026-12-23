@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Http\Controllers\Digital;
 
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Models\Brand;
 use App\Modules\Beauty\Services\Digital\BookingCatalog;
@@ -65,8 +66,9 @@ final class BookingPageController extends Controller
         $women = $request->query('pro') === self::WOMEN;
         $pro = $women ? null : $this->proAsked((int) $row['branch']->id, $request->query('pro'));
         $days = $this->bookings->days($row['profile']);
-        $day = is_string($request->query('day')) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $request->query('day')) === 1
-            ? \Carbon\CarbonImmutable::parse($request->query('day'), $row['profile']->timezone ?: 'Asia/Dhaka') : $days[0];
+        // ⛔ ছাঁচ মিললেও সত্যিকারের দিন হতে হবে — "2026-13-45" প্রথম দিন, ৫০০ নয় (অতিথির পাতার অডিট, ২৪ ডিসেম্বর ২০২৬)
+        $asked = PhoneInput::day($request->query('day'));
+        $day = $asked !== null ? \Carbon\CarbonImmutable::parse($asked, $row['profile']->timezone ?: 'Asia/Dhaka') : $days[0];
 
         $starts = $women
             ? $this->bookings->freeStartsWithOneOf($row['profile'], $services, $this->womenOf((int) $row['branch']->id), $day, $guests, $together)

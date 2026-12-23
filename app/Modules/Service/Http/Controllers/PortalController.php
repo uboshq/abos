@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\SmsOutbox;
 use App\Modules\Service\Models\JobCard;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -61,22 +62,28 @@ final class PortalController extends Controller
         // ⛔ রিভিউ (abos-64): চেষ্টা গোনা ফোনের সাথে, তুলনার আগেই পরমাণু increment — একসাথে পাঠানো অনুরোধ বা নতুন কোড গোনা শূন্য করে না;
         //   ঘণ্টায় ৫ চেষ্টা, তারপর কোডও বাতিল; মেয়াদ প্রথম বসানোর সময় থেকেই ধরা ('expires'), ভুল চেষ্টায় বাড়ে না
         // ⛔ রিভিউ ২ (abos-64): ফাইল-ক্যাশে add/increment পরমাণু নয় — গোনা আর মেলানো ফোনের তালার ভেতরে (FileStore-ও তালা দেয়)
-        $ok = $phone !== null && (bool) Cache::lock('svc-portal-lock:'.CompanyContext::id().':'.hash('sha256', $phone), 10)->block(5, function () use ($phone, $data): bool {
-            $tries = (int) Cache::get($this->failKey($phone), 0) + 1;
-            Cache::put($this->failKey($phone), $tries, 3600);
-            $held = Cache::get($this->key($phone));
-            if ($tries > 5 || ! is_array($held) || (int) ($held['expires'] ?? 0) < now()->timestamp
-                || ! hash_equals((string) ($held['hash'] ?? ''), hash('sha256', (string) $data['code']))) {
-                if ($tries >= 5) {
-                    Cache::forget($this->key($phone));
+        // ⛔ অতিথির পাতার অডিট (২৪ ডিসেম্বর ২০২৬): তালা ৫ সেকেন্ডে না পেলে আগে LockTimeoutException → ৫০০; এখন "কোড ভুল", যেমন
+        //   বিউটির পোর্টালে ([[\App\Modules\Beauty\Services\Digital\CustomerPortal::prove()]])
+        try {
+            $ok = $phone !== null && (bool) Cache::lock('svc-portal-lock:'.CompanyContext::id().':'.hash('sha256', $phone), 10)->block(5, function () use ($phone, $data): bool {
+                $tries = (int) Cache::get($this->failKey($phone), 0) + 1;
+                Cache::put($this->failKey($phone), $tries, 3600);
+                $held = Cache::get($this->key($phone));
+                if ($tries > 5 || ! is_array($held) || (int) ($held['expires'] ?? 0) < now()->timestamp
+                    || ! hash_equals((string) ($held['hash'] ?? ''), hash('sha256', (string) $data['code']))) {
+                    if ($tries >= 5) {
+                        Cache::forget($this->key($phone));
+                    }
+
+                    return false;
                 }
+                Cache::forget($this->key($phone));
 
-                return false;
-            }
-            Cache::forget($this->key($phone));
-
-            return true;
-        });
+                return true;
+            });
+        } catch (LockTimeoutException) {
+            $ok = false;
+        }
         if (! $ok) {
             return redirect()->route('service.portal.form', ['company' => $company])->withErrors(['code' => __('service::validation.portal_code_wrong')]);
         }

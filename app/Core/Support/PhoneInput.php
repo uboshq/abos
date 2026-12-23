@@ -25,4 +25,29 @@ final class PhoneInput
 
         return is_scalar($value) ? (string) $value : $default;
     }
+
+    /**
+     * জমার (POST বা JSON) একটা ঘর লেখা হিসেবে — অ্যারে বা অন্য কিছু এলে [$default] (৫০০ নয়)।
+     * ⓘ অতিথির পাতার অডিট, ২৪ ডিসেম্বর ২০২৬: লগইন ছাড়া খোলা দরজায় `view[]=x` বা `{"body":[1]}` পাঠালে `(string)` অ্যারে থেকে ৫০০ দিত।
+     */
+    public static function posted(Request $request, string $key, string $default = ''): string
+    {
+        $value = $request->input($key, $default);
+
+        return is_scalar($value) ? (string) $value : $default;
+    }
+
+    /**
+     * ⭐ ঠিকানার একটা দিন (YYYY-MM-DD), সত্যিকারের দিন হলে — নইলে null। ⓘ ছাঁচ মিললেও "2026-13-45" দিন নয়, আর Carbon তাতে
+     *   ব্যতিক্রম ছুড়ে ৫০০ দিত (অতিথির পাতার অডিট, ২৪ ডিসেম্বর ২০২৬; নিয়মটা [[\App\Modules\Sales\Http\Controllers\PortalController]]-এর)।
+     */
+    public static function day(mixed $raw): ?string
+    {
+        if (! is_string($raw) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw) !== 1) {
+            return null;
+        }
+        [$y, $m, $d] = array_map('intval', explode('-', $raw));
+
+        return checkdate($m, $d, $y) ? $raw : null;
+    }
 }

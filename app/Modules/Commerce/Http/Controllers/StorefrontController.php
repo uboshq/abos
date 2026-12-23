@@ -6,6 +6,7 @@ namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\Contracts\ConsentRecorder;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\PlainNumber;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
@@ -525,7 +526,7 @@ final class StorefrontController extends Controller
     /** ⭐ D5জ — লিংকের খোলা কার্ট (এই দোকানের); নইলে null */
     private function openCart(Request $request, Storefront $shop): ?Cart
     {
-        $token = (string) $request->query('cart', '');
+        $token = PhoneInput::text($request, 'cart'); // ⛔ `?cart[]=x` — কার্ট নেই, ৫০০ নয় (অতিথির পাতার অডিট, ২৪ ডিসেম্বর ২০২৬)
 
         return strlen($token) === 40
             ? Cart::query()->where('token', $token)->where('storefront_id', $shop->id)->where('status', Cart::OPEN)->first()

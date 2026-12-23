@@ -114,6 +114,24 @@ final class AWebsiteVisitorChatsIntoTheInboxTest extends TestCase
         $this->assertSame([], $this->getJson(route('api.crm.chat.messages', [$widget->token, 'v' => $other]))->json('messages'));
     }
 
+    /**
+     * ⛔ অতিথির পাতার অডিট (২৪ ডিসেম্বর ২০২৬): চাবি বা লেখার জায়গায় অ্যারে (`?v[]=x`, `{"body":["x"]}`) আগে `(string)` অ্যারে থেকে
+     *   ৫০০ দিত — এখন ভুল চাবির মতোই: পাতা ৪০৪, API ৪২২; কোনো বার্তা বসে না।
+     */
+    public function test_a_list_where_a_key_or_a_message_belongs_is_refused_not_a_500(): void
+    {
+        $widget = $this->widget();
+        $key = Str::random(40);
+        auth()->logout();
+
+        $this->get('/crm/chat/'.$widget->token.'?v[]='.$key)->assertNotFound();
+        $this->getJson(route('api.crm.chat.messages', $widget->token).'?v[]='.$key)->assertStatus(422);
+        $this->postJson(route('api.crm.chat.send', $widget->token), ['v' => [$key], 'body' => 'Hello'])->assertStatus(422);
+        $this->postJson(route('api.crm.chat.send', $widget->token), ['v' => $key, 'body' => ['Hello']])->assertStatus(422);
+
+        $this->assertSame(0, Conversation::acrossDealers()->withoutGlobalScopes()->where('channel', 'chat')->count());
+    }
+
     public function test_the_widget_hourly_cap_holds(): void
     {
         $widget = $this->widget();
