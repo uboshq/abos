@@ -153,10 +153,17 @@ class Company extends Model
             ->withTimestamps();
     }
 
+    /**
+     * ⛔ ২৪ ডিসেম্বর ২০২৬ (কোম্পানি-ছাড়া লেখা/পড়ার খোঁজ, CO): পাবলিক পাতাগুলো (মেরামতের দরজা, সার্ভিসের বুকিং, পোর্টাল,
+     *   দামের তালিকা) প্রসঙ্গ বসানোর জন্যই এটা ডাকে — `CompanyContext::set($id, $company->defaultBranch()?->id)` — অথচ শাখার
+     *   কোম্পানি-পাহারা তখনো খালি প্রসঙ্গে ছুঁড়ত "No company in context" → লাইভে 500 (পরীক্ষা কনসোলে চলে, তাই দেখেনি;
+     *   [[RequestsLikeTheWeb]])। ⓘ সম্পর্কটা নিজেই `company_id = এই কোম্পানি` বসায়, তাই পাহারা সরানো নিরাপদ — আর অন্য
+     *   কোম্পানির প্রসঙ্গে থেকেও (forCompany) এই কোম্পানির শাখা ঠিক আসে, আগে null আসত।
+     */
     public function defaultBranch(): ?Branch
     {
-        return $this->branches()->where('is_default', true)->first()
-            ?? $this->branches()->where('is_active', true)->orderBy('id')->first();
+        return $this->branches()->withoutGlobalScope('company')->where('is_default', true)->first()
+            ?? $this->branches()->withoutGlobalScope('company')->where('is_active', true)->orderBy('id')->first();
     }
 
     public function currentFinancialYear(): ?FinancialYear
