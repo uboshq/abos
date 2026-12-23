@@ -317,7 +317,8 @@ final class FinancePapersPostInTheirOwnBranchTest extends TestCase
         ]);
         $vouchers->post($receipt);
 
-        $row = CapitalEntry::query()->where('voucher_id', $receipt->id)->first();
+        // ⓘ সব শাখা জুড়ে পড়া — হেডারে NTK, সারি MMS-এ (মূলধনে এখন শাখার দেয়াল); দাবি একই: সারি রসিদের শাখায়
+        $row = CapitalEntry::acrossBranches()->where('voucher_id', $receipt->id)->first();
         $this->assertNotNull($row, 'দৃশ্যটাই বানানো যায়নি — রসিদ থেকে মূলধনের সারি বসেনি');
         $this->assertSame($this->branch('MMS')->id, (int) $row->branch_id, '⛔ রসিদের মূলধনের সারি হেডারের শাখায় বসল');
     }

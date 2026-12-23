@@ -817,7 +817,8 @@ final class DepositService
 
             $this->vouchers->cancel($voucher, $reason);
 
-            $deposit = $movement?->deposit;
+            // ⓘ চলাচলের নিজের জমা — "না" যে শাখা থেকেই আসুক
+            $deposit = $movement?->deposit()->withoutGlobalScope('user-branch')->first();
 
             if ($deposit !== null && $movement->kind === DepositMovement::OPENED && $deposit->status === Deposit::AWAITING) {
                 $deposit->forceFill([

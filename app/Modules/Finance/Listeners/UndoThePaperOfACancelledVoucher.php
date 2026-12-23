@@ -184,7 +184,7 @@ final class UndoThePaperOfACancelledVoucher
         $id = (int) $voucher->id;
         $paper = null;
 
-        if (($movement = DepositMovement::query()->where('voucher_id', $id)->with('deposit')->first()) !== null) {
+        if (($movement = DepositMovement::query()->where('voucher_id', $id)->with(['deposit' => fn ($q) => $q->withoutGlobalScope('user-branch')])->first()) !== null) {
             $paper = (string) $movement->deposit?->document_no;
         } elseif (($accrual = RentalAccrual::query()->where('voucher_id', $id)->first()) !== null) {
             $paid = RentalAdjustment::query()->where('rental_contract_id', $accrual->rental_contract_id)

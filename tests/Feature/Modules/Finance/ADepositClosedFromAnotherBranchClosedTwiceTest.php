@@ -97,7 +97,8 @@ final class ADepositClosedFromAnotherBranchClosedTwiceTest extends TestCase
         $this->assertSame(1, DepositMovement::query()->where('deposit_id', $fdr->id)->where('kind', DepositMovement::CLOSED)->count());
 
         // ⓘ জমাটা অন্য পথে বন্ধ — অপেক্ষার ভাঙার শেষ সই এখন আর কিছু বসায় না
-        Deposit::query()->whereKey($fdr->id)->update(['status' => Deposit::CLOSED]);
+        // ⓘ সব শাখা জুড়ে লেখা — হেডারে NTK, জমা MMS-এ, আর জমায় এখন শাখার দেয়াল (২২ ডিসেম্বর ২০২৬); নইলে জমাটা বন্ধই হত না
+        Deposit::acrossBranches()->whereKey($fdr->id)->update(['status' => Deposit::CLOSED]);
 
         try {
             app(DepositService::class)->finishSigned(Voucher::acrossBranches()->findOrFail($first->voucher_id));
