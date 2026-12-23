@@ -9,6 +9,7 @@ use App\Core\Module\ModuleRegistry;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Models\Company;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -115,7 +116,7 @@ class TheMenuStandsInTheOrderTheOwnerAskedForTest extends TestCase
     {
         return CompanyContext::forCompany(
             // ⓘ চলতি কোম্পানি না থাকলে ডেমোর TDEPOT — আগে এখানে নেই-এমন `$this->company()` ডাকা হত, তাই null-এ Error দিত (phpstan L1)
-            (int) ($user->current_company_id ?? \App\Models\Company::query()->where('code', 'TDEPOT')->value('id')),
+            (int) ($user->current_company_id ?? Company::query()->where('code', 'TDEPOT')->value('id')),
             fn () => app(MenuBuilder::class)->forUser($user),
         );
     }
@@ -327,7 +328,7 @@ class TheMenuStandsInTheOrderTheOwnerAskedForTest extends TestCase
     {
         $owner = $this->owner();
         $apart = CompanyContext::forCompany(
-            (int) ($owner->current_company_id ?? \App\Models\Company::query()->where('code', 'TDEPOT')->value('id')),
+            (int) ($owner->current_company_id ?? Company::query()->where('code', 'TDEPOT')->value('id')),
             fn () => app(MenuBuilder::class)->forUser($owner, merged: false),
         );
         $codes = array_merge(...array_map(fn (array $m) => $m['codes'] ?? [$m['code']], $apart));

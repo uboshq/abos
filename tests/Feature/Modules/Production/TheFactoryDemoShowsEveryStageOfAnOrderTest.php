@@ -23,6 +23,7 @@ use App\Modules\Production\Models\ProductionOrder;
 use App\Modules\Production\Models\WorkCenter;
 use App\Modules\Production\Models\WorkCenterClosure;
 use App\Modules\Production\Services\LotGenealogy;
+use App\Modules\Sales\Demo\FactoryGoodsSoldStep;
 use Database\Seeders\DemoBusiness\BusinessFile;
 use Database\Seeders\DemoBusiness\DemoRun;
 use Database\Seeders\DemoSeeder;
@@ -74,7 +75,7 @@ final class TheFactoryDemoShowsEveryStageOfAnOrderTest extends TestCase
         }
 
         app(FactoryDemoStep::class)->run($run);
-        app(\App\Modules\Sales\Demo\FactoryGoodsSoldStep::class)->run($run);
+        app(FactoryGoodsSoldStep::class)->run($run);
 
         $this->assertSame([], $run->notes(), 'no order was left out');
         $this->assertSame(10, $run->counts()['production orders'] ?? 0, 'seven of part one, then cookie, rework and unbuild');

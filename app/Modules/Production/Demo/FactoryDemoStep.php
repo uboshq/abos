@@ -161,7 +161,6 @@ final class FactoryDemoStep implements DemoStep
 
         // ⓘ কুকির বিক্রি বিক্রয়ের নিজের ধাপে ([[\App\Modules\Sales\Demo\FactoryGoodsSoldStep]]) — প্রোডাকশন বিক্রয়ের উপর নির্ভর নয় (BoundariesTest)
 
-
         $this->order($run, 'cookies rewrapped (rework)', function () use ($orders, $rework, $store, $on, $clock): void {
             $o = $orders->release($orders->plan(['bom_id' => $rework->id, 'warehouse_id' => $store, 'planned_qty' => '50', 'planned_on' => $on(-1)]));
             $o = $orders->issue($o, null, $on(-1));
