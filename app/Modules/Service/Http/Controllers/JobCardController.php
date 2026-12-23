@@ -84,7 +84,7 @@ class JobCardController extends Controller implements HasMiddleware
                 ['job_no', 'received_at', 'branch', 'status', 'customer_name', 'customer_phone', 'device', 'imei1', 'serial_no', 'technician', 'promised_on', 'quote_total', 'delivered_at']));
             foreach ($rows as $j) {
                 // ⓘ = + - @ tab CR দিয়ে শুরু (আগের ফাঁকা বাদে) লেখা — কেবল অঙ্কের ফোন নম্বর বাদে (রিভিউ abos-64) — Excel-এ সূত্র হয়ে চলত — আগে একটা ' বসে (CSV injection)
-                fputcsv($out, array_map(fn ($v): string => preg_match('/^\+?[0-9 ]+$/', (string) $v) === 1 ? (string) $v : SpreadsheetCell::text((string) $v), [
+                fputcsv($out, array_map(fn ($v): string => SpreadsheetCell::phone((string) $v), [
                     $j->document_no, $j->received_at?->format('Y-m-d H:i'), $j->branch?->name(), __('service::field.state_is.'.$j->status),
                     $j->customer_name, $j->customer_phone, $j->deviceName(), $j->imei1, $j->serial_no, $j->technician?->name(),
                     $j->promised_on?->format('Y-m-d'), $j->quote_total, $j->delivered_at?->format('Y-m-d H:i'),

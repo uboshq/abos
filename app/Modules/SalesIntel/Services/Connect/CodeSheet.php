@@ -43,8 +43,9 @@ final class CodeSheet
         fputcsv($out, self::HEADER, ',', '"', '');
         foreach ($rows as $r) {
             $id = $r->our_id ?? $r->suggested_id;
-            fputcsv($out, SpreadsheetCell::row([(string) $r->their_code, (string) $r->hint_name, (string) ($r->hint_phone ?: $r->hint_barcode),
-                $id !== null ? ($ours[(int) $id] ?? '') : '']), ',', '"', '');
+            fputcsv($out, [SpreadsheetCell::text((string) $r->their_code), SpreadsheetCell::text((string) $r->hint_name),
+                SpreadsheetCell::phone((string) ($r->hint_phone ?: $r->hint_barcode)),
+                SpreadsheetCell::text($id !== null ? (string) ($ours[(int) $id] ?? '') : '')], ',', '"', '');
         }
         rewind($out);
         $csv = (string) stream_get_contents($out);

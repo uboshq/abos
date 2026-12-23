@@ -38,6 +38,17 @@ final class SpreadsheetCell
     }
 
     /**
+     * ফোনের ঘর — "+880 1711 450921"-এর মতো কেবল অঙ্ক আর ফাঁকা হলে যেমন আছে (সূত্র হয়ে কিছু চালাতে পারে না, আর ' বসলে
+     *   নম্বরটা ভাঙা দেখায়); অন্য কিছু থাকলে [[text()]]-এর একই পাহারা।
+     */
+    public static function phone(?string $value): string
+    {
+        $value = (string) $value;
+
+        return preg_match('/^\+?[0-9 ]+$/', $value) === 1 ? $value : self::text($value);
+    }
+
+    /**
      * পুরো একটা সারি — লেখা পাহারায়, অঙ্ক (int/float/bool/null) যেমন আছে।
      *
      * @param  array<array-key, mixed>  $cells

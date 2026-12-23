@@ -57,6 +57,11 @@ final class EveryExportWritesItsTextThroughOneGuardTest extends TestCase
         $this->assertSame('', SpreadsheetCell::text(null));
         $this->assertSame("'nothing", SpreadsheetCell::unguard("'nothing"), "⛔ মানুষের নিজের ' মুছে গেল");
 
+        // ⓘ ফোনের ঘর — কেবল অঙ্ক আর ফাঁকা হলে ' ছাড়া (সূত্র চালাতে পারে না); অন্য কিছু থাকলে একই পাহারা
+        $this->assertSame('+880 1711 450921', SpreadsheetCell::phone('+880 1711 450921'));
+        $this->assertSame("'+880=1", SpreadsheetCell::phone('+880=1'));
+        $this->assertSame("'=HYPERLINK(\"x\")", SpreadsheetCell::phone('=HYPERLINK("x")'));
+
         // ⛔ অঙ্কের ঘর ছোঁয়া হয় না — int/float/null যেমন আছে
         $this->assertSame([-5, 1.5, null, "'=1", 'ok'], SpreadsheetCell::row([-5, 1.5, null, '=1', 'ok']));
     }
