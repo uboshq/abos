@@ -155,8 +155,8 @@ class ACostFileLeavesATraceTest extends TestCase
      */
     public function test_a_page_that_gives_no_file_writes_nothing(): void
     {
-        // ড্যাশবোর্ডে রপ্তানিযোগ্য কোনো তালিকা নেই
-        $this->get(route('dashboard', ['export' => 'csv']))->assertOk();
+        // ড্যাশবোর্ডে রপ্তানিযোগ্য কোনো তালিকা নেই — ⓘ এখন কারণসহ একই পাতায় ফেরে ([[ExportListing]], ২৩ ডিসেম্বর ২০২৬)
+        $this->get(route('dashboard', ['export' => 'csv']))->assertRedirect(route('dashboard'))->assertSessionHasErrors('export');
 
         $this->assertSame(0, ExportLog::query()->count(),
             'কোনো ফাইল বেরোয়নি, তবু খাতায় সারি বসেছে।');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Core\Contracts\ExportRules;
 use App\Core\Services\ExportJournal;
 use App\Core\Services\ListExport;
 use App\Core\Services\ListPaper;
@@ -45,7 +46,7 @@ class ExportListing
             abort(403);
         }
         /* ⓘ মডিউলের সারির সীমা ([[ExportRules]]) */
-        $rule = $this->export->wanted() ? app(\App\Core\Contracts\ExportRules::class)->for($request) : null;
+        $rule = $this->export->wanted() ? app(ExportRules::class)->for($request) : null;
 
         /** @var Response $response */
         $response = $next($request);

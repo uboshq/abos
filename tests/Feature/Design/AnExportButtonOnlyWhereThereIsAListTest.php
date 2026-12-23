@@ -69,14 +69,29 @@ final class AnExportButtonOnlyWhereThereIsAListTest extends TestCase
         }
     }
 
+    /**
+     * ⓘ বোতাম বন্ধ মানে ঠিকানাতেও বন্ধ ([[x-ui.toolbar]]-এর `refuse()`): `?export=csv` লিখলেও ফাইল নয়, পাতাটাই।
+     */
     #[DataProvider('pagesWithoutATable')]
-    public function test_asking_such_a_page_for_a_file_comes_back_with_the_reason(string $route): void
+    public function test_asking_such_a_page_for_a_file_gives_no_file(string $route): void
     {
         $this->get(route($route, ['export' => 'csv']))
-            ->assertRedirect(route($route))
-            ->assertSessionHasErrors(['export' => __('core.export.no_list_here')]);
+            ->assertOk()
+            ->assertHeader('content-type', 'text/html; charset=UTF-8');
+    }
 
-        $this->get(route($route))->assertOk()->assertSee(__('core.export.no_list_here'));
+    /**
+     * ⭐ বোতাম আছে কিন্তু পাতায় টেবিল আঁকা হয়নি (ফর্ম, খালি তালিকা): একই পাতায় ফেরা, ঠিকানায় `export` ছাড়া, আর কারণটা পাতার উপরে।
+     */
+    public function test_a_file_asked_where_no_table_was_drawn_comes_back_with_the_reason(): void
+    {
+        $this->get(route('dashboard', ['export' => 'xlsx']))
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHasErrors('export');
+
+        $html = (string) $this->get(route('dashboard'))->assertOk()->getContent();
+        $this->assertTrue(str_contains($html, __('core.export.no_list_here', [], 'bn')) || str_contains($html, __('core.export.no_list_here', [], 'en')),
+            '⛔ ফাইল নামেনি, অথচ পাতা কারণটা বলল না');
     }
 
     /**
