@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Services;
 
+use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Engines\Posting\PostingEngine;
+use App\Core\Services\PermissionSyncer;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
@@ -151,6 +153,7 @@ final class CommissionClaimService
     public function settle(CommissionClaim $claim, Carbon|string|null $onDate = null): CommissionClaim
     {
         $this->assertPending($claim);
+        $this->assertAnotherHandSettles($claim);
 
         $date = $onDate ?? now()->toDateString();
 
@@ -432,6 +435,31 @@ final class CommissionClaimService
         $claim->setRawAttributes($fresh->getAttributes(), true);
 
         $this->assertPending($claim);
+    }
+
+    /**
+     * ⛔ লেখা আর মানা দুই হাতে — কিন্তু কেবল কোম্পানির অনুমোদন চালু থাকলে (ব্যবসার নিয়ম ভাঙার খোঁজ, ২৩ ডিসেম্বর ২০২৬; CO-র সিদ্ধান্ত)।
+     *
+     * ⓘ আগে যিনি দাবি লিখতেন তিনিই মানতেন — সরবরাহকারীর পাওনা (২১০১) কমত একজনের কথায়; সীমা ছাড়ানো দাবিতেও, যদি তাঁর
+     *   `sales.commission.override` থাকে। ⭐ এখন অনুমোদন চালু থাকলে নিজের লেখা দাবি নিজে মানা নয় — মালিক (super admin) বাদে।
+     * ⛔ অনুমোদন বন্ধ মানে বন্ধ (মালিক, ২২ ডিসেম্বর ২০২৬: "অ্যাপ্রুভাল ম্যানেজমেন্ট বন্ধ থাকলে কোনো জায়গায় কাজ করবে না। বন্ধ মানে বন্ধ,
+     *   শেষ হিসাব।") — তখন আগের মতোই একজনে চলে ([[\App\Core\Engines\Approval\ApprovalEngine::isSwitchedOff()]])।
+     */
+    private function assertAnotherHandSettles(CommissionClaim $claim): void
+    {
+        $me = auth()->user();
+
+        if ($me === null || (int) $claim->created_by !== (int) $me->id) {
+            return;
+        }
+        if (app(ApprovalEngine::class)->isSwitchedOff('sales', 'commission_claim')) {
+            return;
+        }
+        if ($me->hasRole(PermissionSyncer::SUPER_ADMIN_ROLE)) {
+            return;
+        }
+
+        throw ValidationException::withMessages(['claim' => __('sales::validation.commission_settle_own', ['no' => $claim->document_no])]);
     }
 
     private function assertPending(CommissionClaim $claim): void
