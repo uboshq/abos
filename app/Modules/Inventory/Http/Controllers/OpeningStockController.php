@@ -604,7 +604,7 @@ class OpeningStockController extends Controller implements HasMiddleware
                     WHERE twin.company_id = inv_stock_movements.company_id AND twin.product_id = inv_stock_movements.product_id
                       AND twin.warehouse_id = inv_stock_movements.warehouse_id AND twin.batch_id <=> inv_stock_movements.batch_id
                       AND twin.source_type = '".OpeningStockService::SOURCE_TYPE."' AND twin.floor_change > 0
-                      AND NOT EXISTS (SELECT 1 FROM inv_stock_movements undo WHERE undo.source_type = '".OpeningStockService::CORRECTED."' AND undo.source_id = twin.id)
+                      AND NOT EXISTS (SELECT 1 FROM inv_stock_movements fixer WHERE fixer.source_type = '".OpeningStockService::CORRECTED."' AND fixer.source_id = twin.id)
                 ) as openings"),
             ])
             ->when($request->query('sort') === 'oldest', fn ($q) => $q->orderBy('inv_stock_movements.id'))
