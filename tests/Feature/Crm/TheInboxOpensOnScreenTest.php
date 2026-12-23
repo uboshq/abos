@@ -93,6 +93,10 @@ final class TheInboxOpensOnScreenTest extends TestCase
         $this->get(route('crm.inbox.show', $talk->id))->assertOk()
             ->assertDontSee(route('crm.inbox.reply', $talk->id), false)->assertSee(__('crm::inbox.no_sender'));
         $this->post(route('crm.inbox.reply', $talk->id), ['body' => 'Hi'])->assertSessionHasErrors('body');
+        // ⛔ মেনু-যাচাই (CO, ২৪ ডিসেম্বর ২০২৬): ফেরানোর কথাটা কোডে ইংরেজিতে লেখা ছিল, পুরনো নাম "ABOS"-সহ — বাংলার মানুষও ইংরেজি পেতেন
+        $said = (string) session('errors')->first('body');
+        $this->assertContains($said, [__('crm::inbox.no_sender', [], 'bn'), __('crm::inbox.no_sender', [], 'en')],
+            '⛔ ফেরানোর কথাটা মানুষের ভাষায় নয় (কোডে লেখা ইংরেজি): '.$said);
 
         $this->assertSame(0, ConversationMessage::query()->where('conversation_id', $talk->id)->where('direction', 'out')->count(),
             '⛔ পাঠানোর পথ নেই এমন মাধ্যমে "পাঠানো" উত্তর জমল।');

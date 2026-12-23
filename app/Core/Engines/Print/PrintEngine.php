@@ -138,7 +138,7 @@ final class PrintEngine
         }
 
         $mpdf->SetTitle((string) ($data['title'] ?? $template));
-        $mpdf->SetCreator('ABOS');
+        $mpdf->SetCreator('UBOS');
         self::roomForBigPapers();
         $mpdf->WriteHTML($html);
 
@@ -425,7 +425,7 @@ final class PrintEngine
         }
 
         $mpdf->SetTitle($title);
-        $mpdf->SetCreator('ABOS');
+        $mpdf->SetCreator('UBOS');
         self::roomForBigPapers();
         $mpdf->WriteHTML($html);
 
@@ -530,7 +530,7 @@ final class PrintEngine
         }
 
         $out->SetTitle($title);
-        $out->SetCreator('ABOS');
+        $out->SetCreator('UBOS');
 
         $pages = $out->setSourceFile(StreamReader::createByString($virtual));
 
@@ -593,7 +593,7 @@ final class PrintEngine
     private function write(Mpdf $mpdf, string $html, string $title): string
     {
         $mpdf->SetTitle($title);
-        $mpdf->SetCreator('ABOS');
+        $mpdf->SetCreator('UBOS');
         self::roomForBigPapers();
         $mpdf->WriteHTML($html);
 

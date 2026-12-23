@@ -174,7 +174,7 @@ final class Inbox
                 // ⓘ পাঠানোর গেটওয়ে নেই — উত্তরটা কথোপকথনেই থাকে, দর্শকের উইজেট তুলে নেয় ([[LiveChat::messages()]])
                 $status = 'sent';
             } else {
-                throw new InvalidArgumentException('Replies on this channel cannot be sent from ABOS yet — keep a note or open a ticket.');
+                throw new InvalidArgumentException(__('crm::inbox.no_sender'));
             }
 
             $message = ConversationMessage::query()->create([

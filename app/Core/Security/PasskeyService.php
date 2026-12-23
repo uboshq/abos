@@ -147,7 +147,7 @@ final class PasskeyService
     private function creationOptions(User $user, Request $request): PublicKeyCredentialCreationOptions
     {
         return PublicKeyCredentialCreationOptions::create(
-            PublicKeyCredentialRpEntity::create((string) config('app.name', 'ABOS'), $this->rpId($request)),
+            PublicKeyCredentialRpEntity::create((string) config('app.name', 'UBOS Pro'), $this->rpId($request)),
             PublicKeyCredentialUserEntity::create(
                 (string) ($user->login_id ?: ($user->email ?: $user->name)),
                 $this->handle($user),
