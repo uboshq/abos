@@ -46,11 +46,14 @@ final class OrderGiftCards
         return $pos !== null && $this->cards->isAvailable() && $this->switches->moduleIsOn($this->settings, $pos) && $this->payments->booksAreOn();
     }
 
-    public function apply(OnlineOrder $order, string $code, ?string $amount = null): OrderGiftCard
+    public function apply(OnlineOrder $order, string $code, ?string $amount = null, ?string $pin = null): OrderGiftCard
     {
         if (! $this->isOn()) {
             throw ValidationException::withMessages(['gift_card.code' => __('commerce::payment.refuse.gift_off')]);
         }
+
+        // ⛔ কার্ডের গোপন কোড, লেনদেনের আগে — কাউন্টারের মতোই ([[OnlineGiftCards::assertPin()]])
+        $this->cards->assertPin($code, $pin);
 
         return DB::transaction(function () use ($order, $code, $amount): OrderGiftCard {
             $fresh = OnlineOrder::query()->lockForUpdate()->findOrFail($order->id);

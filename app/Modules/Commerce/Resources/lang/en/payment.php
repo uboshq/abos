@@ -7,6 +7,8 @@ return [
     // ⭐ D5ঘ — gift card / store credit
     'gift_title' => 'Gift card / store credit',
     'gift_code' => 'Gift card or store credit number',
+    'gift_pin' => "Card's secret code",
+    'gift_pin_hint' => 'The secret code given with the card - leave empty if the card has none.',
     'gift_amount' => 'Amount (optional)',
     'gift_amount_hint' => 'Left empty: up to :due or the card balance, whichever is less.',
     'gift_use' => 'Use the card',
