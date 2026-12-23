@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Engines\Audit;
 
+use App\Core\Support\Actor;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Models\AssistantEvent;
@@ -27,11 +28,11 @@ use App\Models\NotificationJob;
 use App\Models\NotificationProviderEvent;
 use App\Models\NotificationRuleVersion;
 use App\Models\NotificationSubscription;
-use App\Models\SmsOutbox;
 use App\Models\NotificationSuppression;
 use App\Models\NotificationTemplateVersion;
 use App\Models\RecentPaper;
 use App\Models\SavedView;
+use App\Models\SmsOutbox;
 use App\Models\SyncChange;
 use App\Models\SyncConflict;
 use App\Models\SyncDevice;
@@ -279,7 +280,7 @@ final class AuditEngine
                 'company_id' => $companyId,
                 'branch_id' => $this->branchIdFor($subject, $companyId),
                 // ⛔ কেবল কর্মী — পোর্টালের গ্রাহকের id এখানে বসলে অন্য কর্মীর নামে চড়ত ([[Actor]])
-                'user_id' => \App\Core\Support\Actor::userId(),
+                'user_id' => Actor::userId(),
                 'action' => $action,
                 'auditable_type' => $subject::class,
                 'auditable_id' => $subject->getKey(),
@@ -320,7 +321,12 @@ final class AuditEngine
             }
 
             if ($rows !== []) {
-                AuditFieldChange::insert($rows);
+                /*
+                 * ⛔ ২৪ ডিসেম্বর ২০২৬ (Managio লাইভ, পাসকি দিয়ে ঢোকা): insert() কোম্পানির পাহারা খাটায়, আর লগইনের অনুরোধে
+                 *   কোম্পানি তখনো বসেনি — "No company in context" ছুঁড়ত, ঢোকাটা 500 দিত। সারিগুলোর company_id হাতে বসানো,
+                 *   insert কিছু ছাঁকে না, তাই পাহারার দরকার নেই (AuditTrail::create-এর মতোই)।
+                 */
+                AuditFieldChange::query()->withoutGlobalScopes()->insert($rows);
             }
 
             return $trail;
