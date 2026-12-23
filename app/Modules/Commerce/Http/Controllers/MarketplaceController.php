@@ -105,7 +105,9 @@ final class MarketplaceController extends Controller implements HasMiddleware
             $parts = parse_url((string) ($cred['base_url'] ?? ''));
             $host = strtolower((string) ($parts['host'] ?? ''));
 
-            if (($parts['scheme'] ?? '') !== 'https' || $host === '' || $host === 'localhost' || filter_var($host, FILTER_VALIDATE_IP) !== false || ! str_contains($host, '.')) {
+            // ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬ (SSRF): নামটা ভেতরের IP-তে গেলেও (10.0.0.5.nip.io) নয় — [[PublicAddress]]
+            if (($parts['scheme'] ?? '') !== 'https' || $host === '' || $host === 'localhost' || filter_var($host, FILTER_VALIDATE_IP) !== false || ! str_contains($host, '.')
+                || ! \App\Core\Security\PublicAddress::ok((string) $cred['base_url'])) {
                 throw ValidationException::withMessages(['cred.base_url' => __('commerce::marketplace.refuse.domain')]);
             }
         }

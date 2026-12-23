@@ -259,7 +259,11 @@ final class Marketplaces
     /** @param list<array{sku: string, qty: int, price: string|null}> $rows */
     private function pushWoo(MarketplaceLink $link, array $rows): int
     {
-        $http = $this->woo($link);
+        // ⛔ পাঠানোর ঠিক আগে আবার — নামের IP পরে ভেতরে সরলে (DNS rebinding) আমাদের সার্ভার ভেতরের ঠিকানা ডাকে না
+        if (! \App\Core\Security\PublicAddress::ok((string) $link->secret('base_url'))) {
+            throw new \RuntimeException('woocommerce address is not a public internet address');
+        }
+        $http = $this->woo($link)->withOptions(['allow_redirects' => false]);
         $base = rtrim($link->secret('base_url'), '/').'/wp-json/wc/v3/products';
         $sent = 0;
 
