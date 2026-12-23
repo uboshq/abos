@@ -59,6 +59,11 @@
                           :search-placeholder="__('sales::crm.lead_search')"
                           :export="false" :share="false" :print="false" :facets="$facetPanel">
                 <x-slot:actions>
+                    {{-- ⓘ ভিজিটিং কার্ড থেকে লিড — CRM-এর মেনু থেকে সরেছে (নিয়ম ক), "+"-এ কেবল ডিপো/অনলাইনে; এখানে সবার জন্য ([[CreateMenu::href()]]) --}}
+                    @php($cardScan = app(\App\Core\Support\CreateMenu::class)->href(auth()->user(), 'crm_card'))
+                    @if ($cardScan)
+                        <x-ui.button tone="secondary" :href="$cardScan" data-lead-card-scan>{{ __('crm::card.title') }}</x-ui.button>
+                    @endif
                     <x-ui.button tone="primary" icon="plus" :href="route('sales.lead.create')">
                         {{ __('sales::crm.new_lead') }}
                     </x-ui.button>

@@ -38,6 +38,22 @@ final class TheReportCenterShowsOnlyWhatOpensTest extends TestCase
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
     }
 
+    /**
+     * ⭐ মেনু ছাঁটাই, নিয়ম ক (২২ ডিসেম্বর ২০২৬): মডিউলের "রিপোর্ট" সারি এই সেন্টারই খোলে — সেন্টারের ভিতরে সেটা নিজের দিকে
+     *   লিংক হয়ে বসে না; আর যে রিপোর্ট মেনু থেকে সরেছে (`center_only`), সে এখানে আছে।
+     */
+    public function test_the_menus_reports_row_is_not_a_link_to_the_center_itself(): void
+    {
+        $body = (string) $this->get(route('reports.center'))->assertOk()->getContent();
+
+        preg_match_all('/<a href="([^"]+)" data-map-done/', $body, $m);
+        $self = array_filter(array_map('html_entity_decode', $m[1]), fn (string $url) => strtok($url, '?') === route('reports.center'));
+
+        $this->assertSame([], array_values($self), '⛔ রিপোর্ট সেন্টারের ভিতরে নিজের দিকেই লিংক।');
+        $this->assertStringContainsString(route('notification.report.show', ['slug' => 'user-wise']), html_entity_decode($body),
+            '⛔ মেনু থেকে সরানো বিজ্ঞপ্তির রিপোর্ট সেন্টারেও নেই।');
+    }
+
     /** ⭐ মালিকের চোখে প্রতিটা "তৈরি" লিংক সত্যিই খোলে — মৃত লিংক নেই, আর মডিউলগুলো ভাগে ভাগে। */
     public function test_every_built_link_on_the_center_opens(): void
     {

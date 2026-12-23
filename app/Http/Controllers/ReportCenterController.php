@@ -95,6 +95,11 @@ final class ReportCenterController extends Controller
                         continue;
                     }
 
+                    // ⓘ মেনু ছাঁটাইয়ের "রিপোর্ট" সারি (নিয়ম ক, ২২ ডিসেম্বর ২০২৬) এই পাতাই খোলে — সেন্টারের ভিতরে নিজের দিকে লিংক নয়
+                    if (strtok((string) $row['url'], '?') === route('reports.center')) {
+                        continue;
+                    }
+
                     $items[] = ['label' => $row['label'], 'url' => $row['url']];
                     $reports[$row['url']] = $row['label'];
                 }

@@ -22,4 +22,6 @@ return [
     'sms_phones' => 'SMS phones',
     // ⭐ the merged module's name — Notifications + Messages & calls (owner, 23 Nov 2026)
     'merged_title' => 'Communication',
+    // ⓘ মেনু ছাঁটাই, নিয়ম ক (২২ ডিসেম্বর ২০২৬): বিজ্ঞপ্তির সব রিপোর্ট এক সারিতে — রিপোর্ট সেন্টার খোলে
+    'all_reports' => 'Reports',
 ];

@@ -74,8 +74,7 @@ return [
             ['label' => 'sales_intel::menu.reconcile', 'icon' => 'list', 'route' => 'sales_intel.reconcile.index', 'permission' => 'sales_intel.view'],
             // ⭐ নমুনা v3-এর পর্দা ১০–১১ (abos-82) — ইনসেনটিভের নিয়ম ও হিসাব, বাজেট ও লক্ষ্য
             ['label' => 'sales_intel::menu.incentive_schemes', 'icon' => 'list', 'route' => 'sales_intel.incentives.index', 'permission' => 'sales_intel.view'],
-            ['label' => 'sales_intel::menu.incentive_calc', 'icon' => 'list', 'route' => 'sales_intel.incentives.index', 'route_params' => ['tab' => 'calc'], 'permission' => 'sales_intel.view'],
-            ['label' => 'sales_intel::menu.budget', 'icon' => 'list', 'route' => 'sales_intel.targets.index', 'route_params' => ['tab' => 'budget'], 'permission' => 'sales_intel.view'],
+            // ⓘ ইনসেনটিভের হিসাব আর বাজেট — মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): ইনসেনটিভ আর লক্ষ্যের তালিকার নিজের ট্যাবে (`?tab=calc`, `?tab=budget`)
             ['label' => 'sales_intel::menu.targets', 'icon' => 'list', 'route' => 'sales_intel.targets.index', 'permission' => 'sales_intel.view'],
             // ⭐ নমুনা v4-এর পর্দা ১৭ — তৈরি (৫ ডিসেম্বর ২০২৬)
             ['label' => 'sales_intel::menu.forecast', 'icon' => 'list', 'route' => 'sales_intel.forecast.index', 'permission' => 'sales_intel.report'],
@@ -87,8 +86,10 @@ return [
         ],
         'reports' => [
             // ⭐ নমুনা v3-এর পর্দা ১২ — রিপোর্ট ইঞ্জিনে ([[SalesIntelReports]]); বারোটাই, নমুনার ক্রমে (৫ ইনসেনটিভ, ১১ বাজেট — fe/si-targets)
+            // ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): দৈনিক IMS মেনুতে থাকে, বাকি এগারোটা রিপোর্ট সেন্টারে (`center_only`) — এই এক সারি সেখানে নেয়
+            ['label' => 'sales_intel::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'permission' => 'sales_intel.report'],
             ...array_map(
-                fn (string $slug, string $label) => ['label' => 'sales_intel::menu.'.$label, 'icon' => 'list', 'route' => 'sales_intel.report.show',
+                fn (string $slug, string $label) => [...($slug === 'daily-ims' ? [] : ['center_only' => true]), 'label' => 'sales_intel::menu.'.$label, 'icon' => 'list', 'route' => 'sales_intel.report.show',
                     'route_params' => ['slug' => $slug], 'permission' => 'sales_intel.report'],
                 ['daily-ims', 'delivery', 'lifting', 'distributor-summary', 'incentive', 'collection', 'sr-daily', 'by-area', 'by-region', 'by-division', 'budget', 'by-month'],
                 ['r_daily_ims', 'r_delivery', 'r_lifting', 'r_distributor', 'r_incentive', 'r_collection', 'r_am_daily', 'r_rsm', 'r_dsm', 'r_national', 'r_budget', 'r_annual'],

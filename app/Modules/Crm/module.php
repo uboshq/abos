@@ -159,9 +159,7 @@ return [
             /* ⭐ তৃতীয় ফাঁক ১১ — গ্রাহক আর লিডের মানুষেরা */
             ['label' => 'crm::contact.title', 'icon' => 'people', 'route' => 'crm.contact.index',
                 'permission' => 'crm.contact.view'],
-            /* ⭐ দ্বিতীয় ফাঁক ৯ — ভিজিটিং কার্ড থেকে লিড */
-            ['label' => 'crm::card.title', 'icon' => 'documents', 'route' => 'crm.card.create',
-                'permission' => 'crm.card.scan'],
+            /* ⭐ দ্বিতীয় ফাঁক ৯ — ভিজিটিং কার্ড থেকে লিড: মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬) — এখন উপরের + বোতামে ([[config/create_menu.php]] 'crm_card') */
             /* ⭐ দ্বিতীয় ফাঁক ৫ — প্লেবুক */
             ['label' => 'crm::playbook.title', 'icon' => 'documents', 'route' => 'crm.playbook.index',
                 'permission' => 'crm.playbook.manage'],
@@ -181,44 +179,46 @@ return [
         ],
         /* ⭐ সপ্তম তালিকা ২ — CRM-এর রিপোর্টগুলো রিপোর্ট সেন্টারে ([[ReportCenterController]] 'reports' দল পড়ে) */
         'reports' => [
+            // ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): পূর্বাভাস আর সকালের পাতা মেনুতে থাকে, বাকি রিপোর্ট রিপোর্ট সেন্টারে (`center_only`) — এই এক সারি সেখানে নেয়
+            ['label' => 'crm::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'permission' => 'crm.forecast.view'],
             /* ⭐ C6 — বিক্রির পূর্বাভাস */
             ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
                 'permission' => 'crm.forecast.view'],
             /* ⭐ চতুর্থ ফাঁক ২৯ — সম্ভাব্য দ্বিগুণ */
-            ['label' => 'crm::duplicates.menu', 'icon' => 'reports', 'route' => 'crm.duplicates.index',
+            ['center_only' => true, 'label' => 'crm::duplicates.menu', 'icon' => 'reports', 'route' => 'crm.duplicates.index',
                 'permission' => 'crm.duplicates.view'],
             /* ⭐ চতুর্থ ফাঁক ২৫ — ডেটার মান */
-            ['label' => 'crm::quality.title', 'icon' => 'reports', 'route' => 'crm.quality.index',
+            ['center_only' => true, 'label' => 'crm::quality.title', 'icon' => 'reports', 'route' => 'crm.quality.index',
                 'permission' => 'crm.quality.view'],
             /* ⭐ পঞ্চম ফাঁক ৩৫ — মালিকের সকালের পাতা */
             ['label' => 'crm::morning.title', 'icon' => 'reports', 'route' => 'crm.morning.index',
                 'permission' => 'crm.morning.view'],
             /* ⭐ পঞ্চম ফাঁক ৩৪ — কোহর্ট */
-            ['label' => 'crm::cohort.title', 'icon' => 'reports', 'route' => 'crm.cohort.index',
+            ['center_only' => true, 'label' => 'crm::cohort.title', 'icon' => 'reports', 'route' => 'crm.cohort.index',
                 'permission' => 'crm.cohort.view'],
             /* ⭐ চতুর্থ ফাঁক ২২ — স্পিড-টু-লিড */
-            ['label' => 'crm::speed.title', 'icon' => 'reports', 'route' => 'crm.speed.index',
+            ['center_only' => true, 'label' => 'crm::speed.title', 'icon' => 'reports', 'route' => 'crm.speed.index',
                 'permission' => 'crm.speed.view'],
             /* ⭐ চতুর্থ ফাঁক ২১ — পাইপলাইন পরিদর্শন */
-            ['label' => 'crm::pipeline.title', 'icon' => 'reports', 'route' => 'crm.pipeline.inspect',
+            ['center_only' => true, 'label' => 'crm::pipeline.title', 'icon' => 'reports', 'route' => 'crm.pipeline.inspect',
                 'permission' => 'crm.pipeline.inspect'],
             /* ⭐ তৃতীয় ফাঁক ১৭ — আয়ের কিস্তি */
-            ['label' => 'crm::revenue.title', 'icon' => 'reports', 'route' => 'crm.revenue.index',
+            ['center_only' => true, 'label' => 'crm::revenue.title', 'icon' => 'reports', 'route' => 'crm.revenue.index',
                 'permission' => 'crm.revenue.view'],
             /* ⭐ তৃতীয় ফাঁক ১২ — গ্রাহকের স্বাস্থ্য */
-            ['label' => 'crm::health.title', 'icon' => 'alert-triangle', 'route' => 'crm.health.index',
+            ['center_only' => true, 'label' => 'crm::health.title', 'icon' => 'alert-triangle', 'route' => 'crm.health.index',
                 'permission' => 'crm.health.view'],
             /* ⭐ দ্বিতীয় ফাঁক ৬ — নিজের রিপোর্ট */
-            ['label' => 'crm::builder.title', 'icon' => 'reports', 'route' => 'crm.builder.index',
+            ['center_only' => true, 'label' => 'crm::builder.title', 'icon' => 'reports', 'route' => 'crm.builder.index',
                 'permission' => 'crm.report.build'],
             /* ⭐ দ্বিতীয় ফাঁক ১ — হার-জিত (সেখান থেকে ধাপের শর্ত) */
-            ['label' => 'crm::stage.win_loss', 'icon' => 'reports', 'route' => 'crm.deal_stage.win_loss',
+            ['center_only' => true, 'label' => 'crm::stage.win_loss', 'icon' => 'reports', 'route' => 'crm.deal_stage.win_loss',
                 'permission' => 'crm.win_loss.view'],
             /* ⭐ দ্বিতীয় ফাঁক ২ — আটকে থাকা ডিল */
-            ['label' => 'crm::alert.stuck', 'icon' => 'reports', 'route' => 'crm.deal_stage.stuck',
+            ['center_only' => true, 'label' => 'crm::alert.stuck', 'icon' => 'reports', 'route' => 'crm.deal_stage.stuck',
                 'permission' => 'crm.win_loss.view'],
             /* ⭐ C7 — জেতা চুক্তির কৃতিত্বের ভাগ */
-            ['label' => 'crm::credit.title', 'icon' => 'reports', 'route' => 'crm.credit.index',
+            ['center_only' => true, 'label' => 'crm::credit.title', 'icon' => 'reports', 'route' => 'crm.credit.index',
                 'permission' => 'crm.credit.view'],
         ],
     ],

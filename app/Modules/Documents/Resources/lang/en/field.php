@@ -10,6 +10,8 @@ return [
     'name' => 'Document name',
     'doc_type' => 'Type',
     'folder' => 'Folder',
+    // ⓘ তালিকার ওপরের ভাগ — সেন্টার, আমার, শেয়ার করা, সাম্প্রতিক, প্রিয়, আর্কাইভ, বিন (মেনু ছাঁটাই, ২২ ডিসেম্বর ২০২৬)
+    'view_as' => 'View',
     'owner' => 'Owner',
     'version' => 'Version',
     'confidentiality' => 'Confidentiality',

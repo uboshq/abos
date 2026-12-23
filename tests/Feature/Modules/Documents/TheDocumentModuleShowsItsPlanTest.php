@@ -75,7 +75,8 @@ final class TheDocumentModuleShowsItsPlanTest extends TestCase
         $pages = $this->menuPages();
 
         // ⭐ ২১ — মালিকের পুরো মেনু; "ইনবক্স" আর "প্রিয়" আসল হয়ে ফিরেছে (অষ্টম ধাপ, ১ ডিসেম্বর ২০২৬)
-        $this->assertCount(21, $pages, 'DOC-এর মেনুতে ২১টা পাতা থাকার কথা — পাওয়া গেল '.count($pages).'টা।');
+        // ⓘ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): ২১ → ১৩ — ছয়টা দেখা সেন্টারের "দেখা" সারিতে, আপলোড আর নতুন ছাঁচ তালিকার "নতুন" বোতামে
+        $this->assertCount(13, $pages, 'DOC-এর মেনুতে ১৩টা পাতা থাকার কথা — পাওয়া গেল '.count($pages).'টা।');
 
         $person = User::factory()->create(['current_company_id' => $company->id]);
         $person->companies()->attach($company->id);
@@ -176,11 +177,17 @@ final class TheDocumentModuleShowsItsPlanTest extends TestCase
 
         $rows = collect($doc['groups'])->flatten(1);
 
-        $this->assertCount(21, $rows, 'মেনুতে DOC-এর সারি ২১টা নয়।');
+        $this->assertCount(13, $rows, 'মেনুতে DOC-এর সারি ১৩টা নয়।');
 
         // ⭐ ইনবক্স আর প্রিয় এখন আসল — মেনুতে নিজের ঠিকানায়, পরিকল্পনার পাতায় নয়
-        foreach (['inbox' => route('documents.inbox'), 'favourite' => route('documents.favourite')] as $real => $url) {
-            $this->assertTrue($rows->contains(fn ($row) => ($row['url'] ?? null) === $url), "⛔ «{$real}» মেনুতে নেই।");
+        $this->assertTrue($rows->contains(fn ($row) => ($row['url'] ?? null) === route('documents.inbox')), '⛔ «inbox» মেনুতে নেই।');
+
+        // ⓘ প্রিয় আর বাকি দেখাগুলো মেনু থেকে সেন্টারের "দেখা" সারিতে — প্রতিটা সেখানে নিজের পুরনো ঠিকানায়
+        $center = (string) $this->actingAs($person)->get(route('documents.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('data-document-views', $center, '⛔ সেন্টারে "দেখা" সারি নেই।');
+        foreach (['documents.mine', 'documents.shared', 'documents.recent', 'documents.favourite', 'documents.archived', 'documents.bin'] as $view) {
+            $this->assertStringContainsString('href="'.e(route($view)).'"', $center, "⛔ «{$view}» সেন্টারের \"দেখা\" সারিতে নেই।");
+            $this->actingAs($person)->get(route($view))->assertOk();
         }
         $this->assertSame([], DocumentPlan::screenSlugs(), '⛔ পরিকল্পনার পাতা এখনো বাকি আছে।');
         $this->assertSame(0, $rows->where('url', null)->count(), 'DOC-এর কোনো সারি নিভে আছে (ঠিকানা নেই)।');

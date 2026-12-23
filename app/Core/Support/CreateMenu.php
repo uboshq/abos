@@ -97,24 +97,44 @@ final class CreateMenu
         $rows = config('create_menu.rows');
 
         return collect($this->ids())
-            ->map(fn (string $id) => ['id' => $id, ...$rows[$id]])
-            ->filter(fn (array $e) => $this->allowed($user, $e['can'] ?? null))
-            ->filter(fn (array $e) => $this->moduleOn($e['module'] ?? null))
-            ->filter(fn (array $e) => ! ($e['setting'] ?? null) || (bool) $this->settings->get($e['setting'], true))
-            // ⭐ এক কোম্পানি + এক শাখা — "শাখায় স্থানান্তর" নেই ([[Tenancy::hides()]])
-            ->filter(fn (array $e) => ! Tenancy::hides((string) ($e['route'] ?? ''), (array) ($e['params'] ?? [])))
-            ->map(function (array $e) {
-                try {
-                    $e['href'] = route($e['route'], $e['params'] ?? []);
-                } catch (Throwable) {
-                    return null;
-                }
-
-                return $e;
-            })
+            ->map(fn (string $id) => $this->usable($user, ['id' => $id, ...$rows[$id]]))
             ->filter()
             ->sortBy(fn (array $e) => array_search($e['group'], self::GROUPS, true), SORT_REGULAR)
             ->groupBy('group');
+    }
+
+    /**
+     * ⭐ একটা "+" সারির ঠিকানা — কোম্পানির ধরনের "+" তালিকায় থাকুক বা না থাকুক, বাকি সব পাহারা একই (চাবি, মডিউল, সেটিং,
+     *   এক-শাখা, রুট)। তালিকার নিজের বোতামের জন্য: মেনু ছাঁটাইয়ে (নিয়ম ক) মেনু থেকে সরা সারি কেবল কিছু ধরনের "+"-এ থাকে —
+     *   ভিজিটিং কার্ড ডিপো/অনলাইনে, একসাথে অনেক ডিভাইস সার্ভিস সেন্টারে; বাকিদের জন্য তালিকার বোতাম (পর্যালোচনা, ২২ ডিসেম্বর ২০২৬)।
+     */
+    public function href(?User $user, string $id): ?string
+    {
+        $row = config('create_menu.rows')[$id] ?? null;
+
+        return is_array($row) ? ($this->usable($user, ['id' => $id, ...$row])['href'] ?? null) : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $e
+     * @return array<string, mixed>|null
+     */
+    private function usable(?User $user, array $e): ?array
+    {
+        if (! $this->allowed($user, $e['can'] ?? null) || ! $this->moduleOn($e['module'] ?? null)
+            || (($e['setting'] ?? null) && ! (bool) $this->settings->get($e['setting'], true))
+            // ⭐ এক কোম্পানি + এক শাখা — "শাখায় স্থানান্তর" নেই ([[Tenancy::hides()]])
+            || Tenancy::hides((string) ($e['route'] ?? ''), (array) ($e['params'] ?? []))) {
+            return null;
+        }
+
+        try {
+            $e['href'] = route($e['route'], $e['params'] ?? []);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return $e;
     }
 
     /** @param  string|array{0: string, 1: string}|null  $can */
