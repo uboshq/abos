@@ -33,6 +33,11 @@ final class FcmSender
 
     public const OFF = 'off';
 
+    /** ⓘ Google-এর OAuth টোকেনের ঠিকানা — সেবা-অ্যাকাউন্টের JSON-এ যা-ই থাকুক */
+
+    public const TOKEN_URI = 'https://oauth2.googleapis.com/token';
+
+
     private const SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
 
     /** ⭐ Firebase-এর চাবি আর প্রজেক্ট বসানো আছে কি — বিজ্ঞপ্তির মাধ্যমের "সংযুক্ত" প্রশ্ন (বিজ্ঞপ্তি ব্যবস্থাপনা, ধাপ ২) */
@@ -142,7 +147,12 @@ final class FcmSender
         return [
             'client_email' => (string) $json['client_email'],
             'private_key' => (string) $json['private_key'],
-            'token_uri' => (string) ($json['token_uri'] ?? 'https://oauth2.googleapis.com/token'),
+            /*
+             * ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬: ঠিকানাটা ফাইলের কথায় নয় — আগে JSON-এর `token_uri` যা বলত সেখানেই আমাদের
+             *    সই-করা দাবি (JWT) যেত; বদলানো ফাইলে অন্য সার্ভার সেটা নিয়ে Google থেকে আমাদের নামে টোকেন আনতে পারত, আর
+             *    আমাদের সার্ভার ভেতরের ঠিকানাও ডাকত। Google-এর ঠিকানা স্থির: কেবল এটাই।
+             */
+            'token_uri' => self::TOKEN_URI,
         ];
     }
 
