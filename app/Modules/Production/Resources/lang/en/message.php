@@ -12,6 +12,8 @@ return [
     'wrong_status' => 'The order is ":status" — this step does not apply now.',
     'posting_issue' => 'Production :no — materials issued',
     'posting_output' => 'Production :no — finished goods received',
+    // ⓘ সহ-পণ্য/উপজাত গ্রহণের খাতার কথা — আগে ছিল না, ভাউচারে কাঁচা চাবি বসত (প্রোডাকশন নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬)
+    'posting_by_product' => 'Production :no — co-product received',
     'posting_close' => 'Production :no — closed, cost variance',
     'bom_count' => '{0} no BOMs|{1} :count BOM|[2,*] :count BOMs',
     'order_count' => '{0} no orders|{1} :count order|[2,*] :count orders',
@@ -158,6 +160,7 @@ return [
     'mp_needs_interval' => 'Say when: every so many days, or every so many running hours (or both).',
     'mp_saved' => 'Service plan saved.',
     'mp_serviced' => 'Service booked: :name.',
+    'mp_already_booked' => 'A service is already booked on this work centre at that time — the same stop is not counted twice.',
     'down_not_future' => 'A breakdown cannot start in the future.',
     'down_already_open' => ':center is already logged as broken down — mark that repaired first.',
     'down_not_open' => 'This downtime is already closed.',

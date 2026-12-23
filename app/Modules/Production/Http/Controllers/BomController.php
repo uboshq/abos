@@ -24,6 +24,7 @@ use App\Modules\Production\Models\QcSpec;
 use App\Modules\Production\Models\WorkCenter;
 use App\Modules\Production\Services\BomChanges;
 use App\Modules\Production\Services\ProductionOrders;
+use App\Modules\Production\Support\WarehouseInReach;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -88,7 +89,7 @@ class BomController extends Controller
             'versions' => Bom::query()->where('code', $bom->code)->orderByDesc('version')->get(),
             'used' => $this->used($bom),
             // ⓘ ভেঙে আলাদা করার ফর্মের গুদাম (দ্বিতীয় ভাগ)
-            'warehouses' => Warehouse::query()->orderBy('name_en')->get(),
+            'warehouses' => Warehouse::query()->active()->orderBy('name_en')->get(),
             'changes' => BomChange::query()->with(['bom', 'fromBom'])
                 ->whereHas('bom', fn ($q) => $q->where('code', $bom->code))->orderByDesc('id')->get(),
         ]);
@@ -185,7 +186,7 @@ class BomController extends Controller
     {
         $data = $request->validate([
             'qty' => ['required', 'numeric', PlainNumber::RULE, 'gt:0', 'max:999999999'],
-            'warehouse_id' => ['required', 'integer', Rule::exists('inv_warehouses', 'id')->where('company_id', CompanyContext::id())],
+            'warehouse_id' => ['required', 'integer', new WarehouseInReach],
             'batch_id' => ['nullable', 'integer'],
             'note' => ['nullable', 'string', 'max:300'],
         ]);

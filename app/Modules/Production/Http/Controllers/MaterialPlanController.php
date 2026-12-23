@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace App\Modules\Production\Http\Controllers;
 
 use App\Core\Contracts\PurchaseProposals;
-use App\Core\Support\CompanyContext;
-use App\Models\Company;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Production\Services\MaterialPlan;
 use App\Modules\Production\Services\ProductionOrders;
+use App\Modules\Production\Support\WarehouseInReach;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -45,7 +45,7 @@ class MaterialPlanController extends Controller
     public function make(Request $request, ProductionOrders $orders): RedirectResponse
     {
         $data = $request->validate([
-            'warehouse_id' => ['required', 'integer', Rule::exists('inv_warehouses', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())],
+            'warehouse_id' => ['required', 'integer', new WarehouseInReach],
         ]);
 
         // ⛔ দুই পাতা থেকে একসাথে চাপ — কোম্পানির সারিতে তালা, তারপর হিসাব; দ্বিতীয়টা প্রথমটার আদেশ "আসছে" দেখে কিছু বানায় না
