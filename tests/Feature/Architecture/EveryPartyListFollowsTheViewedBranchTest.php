@@ -28,8 +28,6 @@ final class EveryPartyListFollowsTheViewedBranchTest extends TestCase
         'app/Modules/Sales/Http/Controllers/PortalController.php' => 'গ্রাহক-পোর্টালের লগইন — গ্রাহক নিজে ঢুকছেন, কর্মীর হেডার নেই',
         'app/Modules/Sales/Http/Controllers/SalesOrderController.php' => 'একজনকে নাম ধরে খোঁজা (find) — তালিকা নয়',
         'app/Modules/Supplier/Http/Controllers/SupplierController.php' => 'একজন সরবরাহকারীর ধরন আছে কি না (exists) — তালিকা নয়',
-        // ⓘ ২৪ ডিসেম্বর ২০২৬ (i24C) — ডেমোর ফর্ম-হাঁটায় (২৩ ডিসেম্বর) হেডারের শাখা তুলে দেওয়া: সরবরাহকারীর পাতা কোম্পানির, বোতাম ৪০৪ দিত
-        'app/Modules/Supplier/Http/Controllers/SupplierLimitRequestController.php' => 'খোলা পাতার একজন সরবরাহকারীকে চাবি ধরে (whereKey → firstOrFail) — তালিকা বা বাছাই নয়; পাতাটাই কোম্পানির, তাই অনুরোধও (SupplierController::show())',
         // ⓘ ৬ অক্টোবর ২০২৬ (ec, পাহারার মিথ্যা লাল) — প্রতিটা লাইন পড়ে মেলানো: একজনকে চাবি ধরে খোঁজা, বা আগেই শাখায়
         //   ছাঁকা আইডির নাম আনা; কোনোটাই বাছাইয়ের তালিকা নয়
         'app/Modules/Sales/Http/Controllers/DirectSaleApiController.php' => 'ফোনের পাঠানো একজন গ্রাহক public_id ধরে, আর বাছা সরবরাহকারীদের id→public_id মানচিত্র — তালিকা নয়',
