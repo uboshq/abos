@@ -21,6 +21,8 @@ final class NoOnlineGiftCards implements OnlineGiftCards
         return null;
     }
 
+    public function assertPin(string $code, ?string $pin): void {}
+
     public function redeemForOrder(string $code, string $amount, Model $customer, int $branchId, string $orderNo, string $ref): array
     {
         throw new LogicException('No gift cards: the retail module is not installed.');

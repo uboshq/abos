@@ -8,6 +8,7 @@ use App\Core\Engines\Booking\BookingEngine;
 use App\Core\Engines\Booking\BookingFlow;
 use App\Core\Engines\Booking\BookingRequest;
 use App\Core\Engines\Booking\SlotTaken;
+use App\Core\Engines\Prepaid\Holding;
 use App\Core\Engines\Prepaid\PrepaidEngine;
 use App\Core\Services\DuplicateGuard;
 use App\Core\Services\SmsOutboxService;
@@ -67,7 +68,8 @@ final class CustomerPortal
         $needle = $this->needle($phone);
         $customerId = $this->known($needle);
 
-        if ($customerId === null) {
+        // ⛔ এক নম্বরে কোডের বন্যা নয় — চুপচাপ, উত্তর একই থাকে (চেনা নম্বর কি না বোঝা যায় না; [[PhoneCodeGate]])
+        if ($customerId === null || ! app(PhoneCodeGate::class)->mayText('portal', $phone)) {
             return;
         }
 
@@ -164,7 +166,7 @@ final class CustomerPortal
             ->orderByDesc('starts_at')->limit(10)->get();
     }
 
-    /** @return array{holdings: list<\App\Core\Engines\Prepaid\Holding>, gift_cards: string, points: string, points_worth: string} */
+    /** @return array{holdings: list<Holding>, gift_cards: string, points: string, points_worth: string} */
     public function balances(int $customerId): array
     {
         return $this->prepaid->balances($customerId);

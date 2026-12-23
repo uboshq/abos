@@ -30,6 +30,11 @@ final class PosOnlineGiftCards implements OnlineGiftCards
         return $balance === null ? null : (string) $balance;
     }
 
+    public function assertPin(string $code, ?string $pin): void
+    {
+        $this->cards->assertPin($code, $pin);
+    }
+
     public function redeemForOrder(string $code, string $amount, Model $customer, int $branchId, string $orderNo, string $ref): array
     {
         assert($customer instanceof Customer);

@@ -8,6 +8,7 @@ use App\Core\Contracts\CustomerByPhone;
 use App\Core\Engines\Booking\BookingEngine;
 use App\Core\Engines\Booking\BookingFlow;
 use App\Core\Engines\Booking\BookingRequest;
+use App\Core\Engines\Booking\PlacedLine;
 use App\Core\Engines\Booking\SlotTaken;
 use App\Core\Services\DuplicateGuard;
 use App\Core\Services\SettingsService;
@@ -67,7 +68,7 @@ final class WebBookings
     /**
      * @param  list<Service>  $services
      * @param  list<array{name: string, service: Service}>  $guests  plan row 32 - the people brought along, one service each
-     * @return list<array{starts_at: CarbonImmutable, lines: list<\App\Core\Engines\Booking\PlacedLine>}>
+     * @return list<array{starts_at: CarbonImmutable, lines: list<PlacedLine>}>
      */
     public function freeStarts(BranchProfile $profile, array $services, ?int $professionalId, CarbonImmutable $localDay, array $guests = [], bool $together = false): array
     {
@@ -147,6 +148,11 @@ final class WebBookings
 
         if (! $offered) {
             throw ValidationException::withMessages(['starts' => __('beauty::booking.refuse.taken')]);
+        }
+
+        // ⛔ এক নম্বরে কোডের বন্যা নয় — বুক করার আগেই, যাতে সময়ও আটকে না থাকে ([[PhoneCodeGate]])
+        if (! app(PhoneCodeGate::class)->mayText('hold', $phone)) {
+            throw ValidationException::withMessages(['phone' => __('beauty::booking.refuse.too_many_codes')]);
         }
 
         $requestOnly = collect([...$services, ...array_column($guests, 'service')])->contains(fn (Service $s) => (bool) $s->clinical);

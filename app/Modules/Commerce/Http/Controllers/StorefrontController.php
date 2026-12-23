@@ -11,18 +11,27 @@ use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Commerce\Models\BuyerAddress;
 use App\Modules\Commerce\Models\Cart;
+use App\Modules\Commerce\Models\ContentPage;
 use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\OnlineOrder;
+use App\Modules\Commerce\Models\OnlineReturn;
 use App\Modules\Commerce\Models\OrderGiftCard;
 use App\Modules\Commerce\Models\PaymentGateway;
+use App\Modules\Commerce\Models\ProductPage;
+use App\Modules\Commerce\Models\Review;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Models\Subscription;
+use App\Modules\Commerce\Services\BoughtTogether;
 use App\Modules\Commerce\Services\Bundles;
+use App\Modules\Commerce\Services\BuyerAddressFix;
+use App\Modules\Commerce\Services\BuyerBin;
 use App\Modules\Commerce\Services\BuyerCancels;
 use App\Modules\Commerce\Services\BuyerLogins;
+use App\Modules\Commerce\Services\BuyerParcels;
 use App\Modules\Commerce\Services\CartReminders;
 use App\Modules\Commerce\Services\CodBlocks;
+use App\Modules\Commerce\Services\DeliveryCheck;
 use App\Modules\Commerce\Services\Experiments;
 use App\Modules\Commerce\Services\GiftOptions;
 use App\Modules\Commerce\Services\GiftRegistry;
@@ -37,6 +46,7 @@ use App\Modules\Commerce\Services\Questions;
 use App\Modules\Commerce\Services\QuoteRequests;
 use App\Modules\Commerce\Services\Recommendations;
 use App\Modules\Commerce\Services\Referrals;
+use App\Modules\Commerce\Services\RelatedPicks;
 use App\Modules\Commerce\Services\Reviews;
 use App\Modules\Commerce\Services\SearchWords;
 use App\Modules\Commerce\Services\ShopCurrencies;
@@ -296,8 +306,8 @@ final class StorefrontController extends Controller
             'shop' => $store,
             'product' => $item,
             'summary' => app(Reviews::class)->summary($store, [$item->id])[$item->id] ?? null,
-            'reviews' => \App\Modules\Commerce\Models\Review::query()->with('customer')->where('storefront_id', $store->id)->where('product_id', $item->id)
-                ->where('status', \App\Modules\Commerce\Models\Review::PUBLISHED)->latest('id')->paginate(20),
+            'reviews' => Review::query()->with('customer')->where('storefront_id', $store->id)->where('product_id', $item->id)
+                ->where('status', Review::PUBLISHED)->latest('id')->paginate(20),
         ]);
     }
 
@@ -328,19 +338,19 @@ final class StorefrontController extends Controller
         $viewed = collect($seen)->map(fn (int $id) => $shelf->get($id))->filter()->take(4)->values()->all();
 
         // ⭐ গ্যাপ ৩৯ — কর্মীর বাছা "এগুলোও দেখুন": লেখার ক্রমে, কেবল এখন তাকে আছে আর বিক্রি শেষ নয় এমন
-        $pickedIds = array_map('intval', (array) (\App\Modules\Commerce\Models\StorefrontProduct::query()->where('storefront_id', $store->id)
+        $pickedIds = array_map('intval', (array) (StorefrontProduct::query()->where('storefront_id', $store->id)
             ->where('product_id', $page->product_id)->value('related') ?? []));
         $picked = collect($pickedIds)->map(fn (int $id) => $shelf->get($id))
-            ->filter(fn (?array $l) => $l !== null && $l['state']->value !== 'sold_out')->take(\App\Modules\Commerce\Services\RelatedPicks::MAX)->values()->all();
+            ->filter(fn (?array $l) => $l !== null && $l['state']->value !== 'sold_out')->take(RelatedPicks::MAX)->values()->all();
 
         // ⭐ একসাথে কেনা হয় — এই দোকানের অর্ডার থেকে, কেবল এখন কেনা যায় এমন, চারটা
-        $together = collect(app(\App\Modules\Commerce\Services\BoughtTogether::class)->with($store, (int) $page->product_id))
+        $together = collect(app(BoughtTogether::class)->with($store, (int) $page->product_id))
             ->map(fn (int $id) => $shelf->get($id))->filter(fn (?array $l) => $l !== null && $l['state']->value !== 'sold_out')->take(4)->values()->all();
 
         // ⭐ গ্যাপ ৭ — একই মডেলের অন্য রূপ (Inventory-র রঙ/রূপ, প্রতিটা আলাদা পণ্য, নিজের মজুদ আর দাম): এই দোকানের তাকে যা আছে
         $item = $line['product'];
         $model = $item->variant_of_id !== null ? (int) $item->variant_of_id
-            : (\App\Modules\Inventory\Models\Product::query()->where('variant_of_id', $item->id)->exists() ? (int) $item->id : null);
+            : (Product::query()->where('variant_of_id', $item->id)->exists() ? (int) $item->id : null);
         $options = $model === null ? [] : $shelf->filter(fn (array $l) => (int) $l['product']->variant_of_id === $model)
             ->sortBy(fn (array $l) => (string) ($l['product']->variant_label ?? $l['product']->name_en))->values()->all();
 
@@ -354,7 +364,7 @@ final class StorefrontController extends Controller
             // Gap 78: each option's own picture (its main image, else its first web photo)
             'optionPhotos' => app(ListingPhotos::class)->firstOf(array_map(fn (array $l) => (int) $l['product']->id, $options)),
             'compared' => array_map('intval', (array) $request->session()->get(self::COMPARE.$store->id, [])),
-            'optionSlugs' => \App\Modules\Commerce\Models\ProductPage::query()->whereIn('product_id', array_map(fn (array $l) => (int) $l['product']->id, $options))
+            'optionSlugs' => ProductPage::query()->whereIn('product_id', array_map(fn (array $l) => (int) $l['product']->id, $options))
                 ->pluck('slug', 'product_id')->all(),
             'summary' => app(Reviews::class)->summary($store, [(int) $page->product_id])[(int) $page->product_id] ?? null,
             // ⭐ E8 — উত্তর পাওয়া প্রশ্ন সবার; নিজের অপেক্ষার প্রশ্ন কেবল নিজের
@@ -365,9 +375,9 @@ final class StorefrontController extends Controller
             'picked' => $picked,
             'viewed' => $viewed,
             // ⭐ গ্যাপ ৪৮ — "আপনার এলাকায় ডেলিভারি" (কেবল দেখানো; ?area= থেকে)
-            'deliveryCheck' => app(\App\Modules\Commerce\Services\DeliveryCheck::class)->for($store, is_string($request->query('area')) ? $request->query('area') : null),
-            'deliveryAreas' => app(\App\Modules\Commerce\Services\DeliveryCheck::class)->areas($store),
-            'togetherSlugs' => \App\Modules\Commerce\Models\ProductPage::query()->whereIn('product_id', array_map(fn (array $l) => (int) $l['product']->id, [...$together, ...$viewed, ...$picked]))
+            'deliveryCheck' => app(DeliveryCheck::class)->for($store, is_string($request->query('area')) ? $request->query('area') : null),
+            'deliveryAreas' => app(DeliveryCheck::class)->areas($store),
+            'togetherSlugs' => ProductPage::query()->whereIn('product_id', array_map(fn (array $l) => (int) $l['product']->id, [...$together, ...$viewed, ...$picked]))
                 ->pluck('slug', 'product_id')->all(),
         ]);
     }
@@ -416,7 +426,7 @@ final class StorefrontController extends Controller
             'lines' => $lines->all(),
             'brands' => $lines->mapWithKeys(fn (array $l) => [(int) $l['product']->id => $this->brandOf($l['product'])])->all(),
             'ratings' => app(Reviews::class)->summary($store, $ids),
-            'pages' => \App\Modules\Commerce\Models\ProductPage::query()->whereIn('product_id', $ids)->pluck('slug', 'product_id')->all(),
+            'pages' => ProductPage::query()->whereIn('product_id', $ids)->pluck('slug', 'product_id')->all(),
         ]);
     }
 
@@ -424,7 +434,7 @@ final class StorefrontController extends Controller
     public function page(Request $request, string $shop, string $slug): View
     {
         $store = $this->shop($request);
-        $page = \App\Modules\Commerce\Models\ContentPage::query()->where('storefront_id', $store->id)->where('slug', $slug)->where('is_published', true)->first();
+        $page = ContentPage::query()->where('storefront_id', $store->id)->where('slug', $slug)->where('is_published', true)->first();
         abort_if($page === null, 404);
 
         $wanted = array_map('intval', (array) ($page->products ?? []));
@@ -437,7 +447,7 @@ final class StorefrontController extends Controller
             'shop' => $store,
             'page' => $page,
             'items' => $items,
-            'slugs' => \App\Modules\Commerce\Models\ProductPage::query()->whereIn('product_id', $wanted)->pluck('slug', 'product_id')->all(),
+            'slugs' => ProductPage::query()->whereIn('product_id', $wanted)->pluck('slug', 'product_id')->all(),
         ]);
     }
 
@@ -630,8 +640,8 @@ final class StorefrontController extends Controller
         }
 
         // ⭐ ক্রেতার BIN — সুইচ বন্ধে ঘরটা আসেই না, এলেও নেওয়া হয় না; চালু থাকলে ৯ বা ১৩ অঙ্ক
-        $data['buyer_bin'] = (bool) $shop->ask_bin ? \App\Modules\Commerce\Services\BuyerBin::normalize($data['buyer_bin'] ?? null) : null;
-        if (! \App\Modules\Commerce\Services\BuyerBin::valid($data['buyer_bin'])) {
+        $data['buyer_bin'] = (bool) $shop->ask_bin ? BuyerBin::normalize($data['buyer_bin'] ?? null) : null;
+        if (! BuyerBin::valid($data['buyer_bin'])) {
             throw ValidationException::withMessages(['buyer_bin' => __('commerce::checkout.bin_invalid')]);
         }
 
@@ -788,7 +798,7 @@ final class StorefrontController extends Controller
 
             // ⭐ গ্যাপ ৪০ — কোন শর্তে, কখন, কোন লেখায় সম্মতি — অর্ডার বসার একই লেনদেনে (রিভিউ: সম্মতি ছাড়া অর্ডার থাকে না);
             //    লেখার sha256 — পরে পাতা বদলালেও কোন লেখায় সম্মতি ছিল প্রমাণ থাকে
-            if (($terms = $data['_terms'] ?? null) instanceof \App\Modules\Commerce\Models\ContentPage) {
+            if (($terms = $data['_terms'] ?? null) instanceof ContentPage) {
                 $placed->forceFill(['terms_slug' => $terms->slug, 'terms_accepted_at' => now(),
                     'terms_hash' => hash('sha256', implode("\n", [(string) $terms->title_en, (string) $terms->title_bn, (string) $terms->body_en, (string) $terms->body_bn]))])->save();
             }
@@ -851,18 +861,18 @@ final class StorefrontController extends Controller
             // ⭐ D5ক — ফেরত চাওয়ার ঘর, কেবল সীমার ভিতরে; আগের অনুরোধ আর তাদের অবস্থা
             'returnRoom' => $this->returns->returnable($order) ? $this->returns->room($order) : [],
             'returnKits' => $this->returns->returnable($order) ? $this->returns->kitRoom($order) : [],
-            'returnRows' => \App\Modules\Commerce\Models\OnlineReturn::query()->where('online_order_id', $order->id)->latest('id')->get(),
+            'returnRows' => OnlineReturn::query()->where('online_order_id', $order->id)->latest('id')->get(),
             // ⭐ D5ঘ — গিফট কার্ড / স্টোর ক্রেডিট
             'giftOn' => app(OrderGiftCards::class)->isOn(),
             'giftRows' => OrderGiftCard::query()->where('online_order_id', $order->id)->orderBy('id')->get(),
             // ⭐ গ্যাপ ৩১ — পার্সেল কোথায়
-            'parcels' => app(\App\Modules\Commerce\Services\BuyerParcels::class)->forOrders([$order->id])[$order->id] ?? collect(),
+            'parcels' => app(BuyerParcels::class)->forOrders([$order->id])[$order->id] ?? collect(),
             // ⭐ গ্যাপ ৩৩ — ক্রেতা নিজে বাতিল (দোকানের সুইচ, সময়, টাকা নেই)
             'canCancel' => app(BuyerCancels::class)->allowed($order),
             // ⓘ রিভিউ — বোতাম না থাকলে কারণ (আটকানো, সময় পেরোনো, টাকা এসেছে বা টাকা দেওয়া চলছে)
             'cancelWhy' => app(BuyerCancels::class)->reason($order),
             // ⭐ গ্যাপ ৪৬
-            'canFixAddress' => app(\App\Modules\Commerce\Services\BuyerAddressFix::class)->allowed($order),
+            'canFixAddress' => app(BuyerAddressFix::class)->allowed($order),
         ]);
     }
 
@@ -875,18 +885,19 @@ final class StorefrontController extends Controller
             'gift_card' => ['required', 'array'],
             'gift_card.code' => ['required', 'string', 'max:24'],
             'gift_card.amount' => ['nullable', 'regex:/^\d{1,12}(\.\d{1,2})?$/'],
+            'gift_card.pin' => ['nullable', 'string', 'max:12'],
         ]);
 
-        $row = app(OrderGiftCards::class)->apply($order, (string) $data['gift_card']['code'], $data['gift_card']['amount'] ?? null);
+        $row = app(OrderGiftCards::class)->apply($order, (string) $data['gift_card']['code'], $data['gift_card']['amount'] ?? null, $data['gift_card']['pin'] ?? null);
 
         return redirect()->route('commerce.pay.show', $order->pay_token)
             ->with('saved', __('commerce::payment.gift_paid', ['amount' => Money::format($row->amount, 2)]));
     }
 
     /** ⭐ গ্যাপ ৪০ — দোকানের শর্তের পাতা, কেবল প্রকাশিত থাকলে (নইলে শর্ত চাওয়া হয় না — অচল লিংকে সম্মতি নয়) */
-    private function termsPage(Storefront $shop): ?\App\Modules\Commerce\Models\ContentPage
+    private function termsPage(Storefront $shop): ?ContentPage
     {
-        return blank($shop->terms_slug) ? null : \App\Modules\Commerce\Models\ContentPage::query()
+        return blank($shop->terms_slug) ? null : ContentPage::query()
             ->where('storefront_id', $shop->id)->where('slug', $shop->terms_slug)->where('is_published', true)->first();
     }
 
@@ -910,7 +921,7 @@ final class StorefrontController extends Controller
         // ⛔ রিভিউ (abos-64) — লিংক হাতে থাকলেই ফোন বদল নয়; কেবল ঠিকানা (ফোন বদল লগইন করা ক্রেতার অ্যাকাউন্টে)
         $data = $request->validate(['ship_address' => self::ADDRESS_RULES['ship_address']]);
 
-        app(\App\Modules\Commerce\Services\BuyerAddressFix::class)->change($order, $data['ship_address'], null);
+        app(BuyerAddressFix::class)->change($order, $data['ship_address'], null);
 
         return redirect()->route('commerce.pay.show', $order->pay_token)->with('saved', __('commerce::address_fix.done'));
     }

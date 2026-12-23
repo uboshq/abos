@@ -4,16 +4,29 @@ declare(strict_types=1);
 
 namespace App\Modules\Pos\Services;
 
+use App\Core\Engines\Approval\ApprovalEngine;
+use App\Core\Services\SettingsService;
+use App\Core\Services\SmsOutboxService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\Money;
+use App\Models\Approval;
+use App\Models\User;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\Voucher;
+use App\Modules\Accounts\Services\OpeningBalanceService;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Customer\Services\CustomerService;
 use App\Modules\Pos\Models\GiftCard;
 use App\Modules\Pos\Models\GiftCardMove;
+use App\Modules\Pos\Notifications\GiftCardMail;
+use App\Modules\Sales\Models\SalesInvoice;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -77,7 +90,7 @@ final class GiftCardService
                 'customer_id' => $customer?->id, 'amount' => $amount, 'balance' => $amount, 'status' => GiftCard::ACTIVE,
                 'expires_on' => $expiresOn, 'note' => __('pos::gift.opening_note'), 'created_by' => auth()->id(),
             ]);
-            app(\App\Modules\Accounts\Services\OpeningBalanceService::class)->forLiability(
+            app(OpeningBalanceService::class)->forLiability(
                 'pos_gift_card', (int) $card->id, $card->code, $amount, StandardChart::GIFT_CARD_LIABILITY, null, $branchId);
 
             $this->move($card, GiftCardMove::ISSUE, $amount, null, null, __('pos::gift.opening_note'));
@@ -130,12 +143,12 @@ final class GiftCardService
      * ⓘ [[credit()]]-এর মতো কার্ড, কিন্তু উৎস ছাড়ের খরচ: ডেবিট ৫৩০০ / ক্রেডিট ২১৫১ — ক্রেতার নিজের জমা কাটে না।
      * ⓘ মেয়াদ সেটিং `promotion.cashback_days` (ফাঁকা/০ = মেয়াদ নেই)।
      */
-    public function cashback(Customer $customer, string $amount, \App\Modules\Sales\Models\SalesInvoice $invoice, string $why = 'cashback'): GiftCard
+    public function cashback(Customer $customer, string $amount, SalesInvoice $invoice, string $why = 'cashback'): GiftCard
     {
         $amount = $this->amount($amount);
         $liability = StandardChart::accountFor(StandardChart::GIFT_CARD_LIABILITY);
         $expense = StandardChart::accountFor(StandardChart::DISCOUNT_GIVEN);
-        $days = (int) app(\App\Core\Services\SettingsService::class)->get('promotion.cashback_days', 90);
+        $days = (int) app(SettingsService::class)->get('promotion.cashback_days', 90);
 
         return DB::transaction(function () use ($customer, $amount, $invoice, $liability, $expense, $days, $why): GiftCard {
             // ⓘ রেফারেলের পুরস্কারও একই পথে — যিনি নিয়ে এলেন তাঁর নামে ([[CounterOffers::earnOn()]])
@@ -174,7 +187,7 @@ final class GiftCardService
      *
      * @return array{taken: string, short: string, buyer_short: string}
      */
-    public function clawback(\App\Modules\Sales\Models\SalesInvoice $invoice, string $ref, string $fraction): array
+    public function clawback(SalesInvoice $invoice, string $ref, string $fraction): array
     {
         $fraction = bccomp($fraction, '0', 6) < 0 ? '0' : (bccomp($fraction, '1', 6) > 0 ? '1' : $fraction);
         $out = ['taken' => '0', 'short' => '0', 'buyer_short' => '0'];
@@ -296,6 +309,19 @@ final class GiftCardService
      * কাউন্টারের খোঁজা আর বিল দুই পথেই একই গোনা; তালার সময় ঠিক কোডও চলে না। মিললে গোনা মোছে।
      * ⓘ কোড ছাড়া পুরনো কার্ড — গোনার কিছু নেই।
      */
+    /**
+     * ⛔ অনলাইনে কার্ডে পরিশোধের আগে গোপন কোড — আগে কেবল নম্বরেই খরচ হত, যে নম্বরটা দেখেছে (ছাপা কার্ড, ছবি) সে-ই খরচ করতে পারত
+     *   (নিরাপত্তা নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬; [[AGiftCardSpentOnlineAsksItsSecretCodeTest]])। কাউন্টারের একই [[pinCheck()]]।
+     */
+    public function assertPin(string $code, ?string $pin): void
+    {
+        $said = $this->pinCheck($this->find($code), $pin);
+
+        if ($said !== self::PIN_OK) {
+            throw ValidationException::withMessages(['gift_card.pin' => __($said === self::PIN_LOCKED ? 'pos::gift.pin_locked' : 'pos::gift.pin_wrong')]);
+        }
+    }
+
     public function pinCheck(GiftCard $card, ?string $pin): string
     {
         if ((string) ($card->getAttribute('pin_hash') ?? '') === '') {
@@ -324,7 +350,7 @@ final class GiftCardService
     public function issuePin(GiftCard $card): string
     {
         $pin = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        $card->forceFill(['pin_hash' => \Illuminate\Support\Facades\Hash::make($pin)])->save();
+        $card->forceFill(['pin_hash' => Hash::make($pin)])->save();
 
         return $pin;
     }
@@ -334,14 +360,14 @@ final class GiftCardService
     {
         $hash = (string) ($card->getAttribute('pin_hash') ?? '');
 
-        return $hash === '' || \Illuminate\Support\Facades\Hash::check(trim((string) $pin), $hash);
+        return $hash === '' || Hash::check(trim((string) $pin), $hash);
     }
 
     /**
      * ⭐ বিল পাকা হওয়ার লেনদেনের ভেতরে — কার্ডে তালা, ব্যালান্স কমানো, নড়াচড়া, আর খাতা:
      *   ডেবিট ২১৫১ দায় / ক্রেডিট ক্রেতার পাওনা (বিলের একটা অংশ শোধ; বদলের টাকার একই পথ)।
      */
-    public function redeem(string $code, string $amount, Customer $customer, \App\Modules\Sales\Models\SalesInvoice $invoice): GiftCard
+    public function redeem(string $code, string $amount, Customer $customer, SalesInvoice $invoice): GiftCard
     {
         $amount = $this->amountFor('gift_card.amount', $amount);
         $card = GiftCard::query()->whereKey($this->find($code)->id)->lockForUpdate()->firstOrFail();
@@ -514,7 +540,7 @@ final class GiftCardService
         $liability = StandardChart::accountFor(StandardChart::GIFT_CARD_LIABILITY);
 
         return DB::transaction(function () use ($count, $amount, $total, $moneyAccountId, $expiresOn, $who, $liability, $reference): array {
-            $batch = 'GB-'.now()->format('ymd').'-'.strtoupper(\Illuminate\Support\Str::random(5));
+            $batch = 'GB-'.now()->format('ymd').'-'.strtoupper(Str::random(5));
             $voucher = $this->vouchers->post($this->vouchers->create([
                 'type' => Voucher::RECEIPT,
                 'trx_date' => now()->toDateString(),
@@ -552,16 +578,16 @@ final class GiftCardService
      *
      * @param  array<string, mixed>  $who
      */
-    public function giveFree(string $amount, string $reason, ?string $expiresOn, array $who, \App\Models\User $by): GiftCard
+    public function giveFree(string $amount, string $reason, ?string $expiresOn, array $who, User $by): GiftCard
     {
         $amount = $this->amount($amount);
         $reason = trim($reason);
         if ($reason === '') {
             throw ValidationException::withMessages(['reason' => __('pos::gift.reason_needed')]);
         }
-        $approvals = app(\App\Core\Engines\Approval\ApprovalEngine::class);
+        $approvals = app(ApprovalEngine::class);
         $flowOn = $approvals->requires(self::MODULE, self::FREE_ACTION, $amount, class_basename(GiftCard::class));
-        if (! $flowOn && ! \App\Modules\Customer\Services\CustomerService::isSuperAdmin($by)) {
+        if (! $flowOn && ! CustomerService::isSuperAdmin($by)) {
             throw ValidationException::withMessages(['reason' => __('pos::gift.free_needs_flow')]);
         }
 
@@ -579,7 +605,7 @@ final class GiftCardService
                 module: self::MODULE,
                 action: self::FREE_ACTION,
                 amount: $amount,
-                reason: __('pos::gift.free_word', ['code' => $card->code, 'amount' => \App\Core\Support\Money::format($amount, 2), 'reason' => $reason]),
+                reason: __('pos::gift.free_word', ['code' => $card->code, 'amount' => Money::format($amount, 2), 'reason' => $reason]),
                 userId: $by->id,
             );
             if ($approval === null) {
@@ -592,7 +618,7 @@ final class GiftCardService
     }
 
     /** ⭐ শেষ সই পড়লে কার্ড চালু, "না" হলে বাতিল ([[\App\Modules\Pos\Listeners\ApplyTheSignedFreeGiftCard]]) */
-    public function applySignedFree(\App\Models\Approval $approval): void
+    public function applySignedFree(Approval $approval): void
     {
         DB::transaction(function () use ($approval): void {
             $card = GiftCard::query()->withoutGlobalScopes()->where('company_id', $approval->company_id)
@@ -600,13 +626,13 @@ final class GiftCardService
             if ($card === null || $card->status !== GiftCard::PENDING) {
                 return;
             }
-            if ($approval->status === \App\Models\Approval::REJECTED) {
+            if ($approval->status === Approval::REJECTED) {
                 $card->forceFill(['status' => GiftCard::VOID, 'closed_at' => now()])->save();
                 $card->auditAction('gift_card_free_refused', __('pos::gift.audit', ['code' => $card->code, 'amount' => (string) $card->amount]));
 
                 return;
             }
-            if ($approval->status === \App\Models\Approval::APPROVED) {
+            if ($approval->status === Approval::APPROVED) {
                 CompanyContext::forCompany((int) $card->company_id, fn () => $this->activateFree($card));
             }
         });
@@ -834,7 +860,7 @@ final class GiftCardService
     {
         $text = __('pos::gift.resend_text', [
             'code' => $card->code,
-            'balance' => \App\Core\Support\Money::format((string) $card->balance, 2),
+            'balance' => Money::format((string) $card->balance, 2),
             'expiry' => $card->expires_on?->format('d-m-Y') ?? __('pos::gift.no_expiry'),
         ]).((string) $card->message !== '' ? ' — '.$card->message : '');
 
@@ -843,13 +869,13 @@ final class GiftCardService
             if ($phone === '') {
                 throw ValidationException::withMessages(['channel' => __('pos::gift.no_mobile')]);
             }
-            app(\App\Core\Services\SmsOutboxService::class)->queue($phone, $text, 'pos_gift_card', (int) $card->id);
+            app(SmsOutboxService::class)->queue($phone, $text, 'pos_gift_card', (int) $card->id);
         } else {
             $mail = trim((string) ($card->recipient_email ?: ($card->buyer_email ?: $card->customer?->email)));
             if ($mail === '' || filter_var($mail, FILTER_VALIDATE_EMAIL) === false) {
                 throw ValidationException::withMessages(['channel' => __('pos::gift.no_email')]);
             }
-            \Illuminate\Support\Facades\Notification::route('mail', $mail)->notify(new \App\Modules\Pos\Notifications\GiftCardMail((string) $card->code, $text));
+            Notification::route('mail', $mail)->notify(new GiftCardMail((string) $card->code, $text));
         }
         $card->auditAction('gift_card_resent', __('pos::gift.resent_audit', ['code' => $card->code, 'channel' => $channel]));
     }
@@ -887,7 +913,7 @@ final class GiftCardService
             $fail('not_theirs');
         }
         if (bccomp($amount, (string) $card->balance, 4) > 0) {
-            $fail('over_balance', ['balance' => \App\Core\Support\Money::format((string) $card->balance, 2)]);
+            $fail('over_balance', ['balance' => Money::format((string) $card->balance, 2)]);
         }
     }
 

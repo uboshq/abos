@@ -22,6 +22,12 @@ interface OnlineGiftCards
     public function balanceOf(string $code): ?string;
 
     /**
+     * ⛔ কার্ডের গোপন কোড — কাউন্টারের একই গোনা আর তালা; গোপন কোড ছাড়া কার্ডে কিছু চায় না। ভুল হলে `gift_card.pin`-এ থামে।
+     * ⓘ খরচের লেনদেনের আগে ডাকা — ভুলের গোনা লেনদেনের সাথে মুছে যায় না।
+     */
+    public function assertPin(string $code, ?string $pin): void;
+
+    /**
      * অর্ডারে খরচ — ডেবিট কার্ডের দায় / ক্রেডিট ক্রেতার অগ্রিম।
      *
      * @return array{move_id: int, card_id: int, amount: string}

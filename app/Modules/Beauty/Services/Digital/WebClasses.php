@@ -14,6 +14,7 @@ use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\BranchProfile;
 use App\Modules\Beauty\Models\ClassSession;
 use App\Modules\Beauty\Models\PayLink;
+use App\Modules\Beauty\Models\Professional;
 use App\Modules\Beauty\Models\Service;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -54,7 +55,7 @@ final class WebClasses
             ->where('starts_at', '<=', $now->addDays(max(1, (int) $profile->booking_horizon_days))->format('Y-m-d H:i:s'))
             ->orderBy('starts_at')->limit(50)->get();
         $services = Service::query()->whereIn('id', $classes->pluck('service_id'))->where('active', true)->where('clinical', false)->get()->keyBy('id');
-        $teachers = \App\Modules\Beauty\Models\Professional::query()->whereIn('id', $classes->pluck('professional_id')->filter())->pluck('display_name', 'id');
+        $teachers = Professional::query()->whereIn('id', $classes->pluck('professional_id')->filter())->pluck('display_name', 'id');
 
         return $classes->filter(fn (ClassSession $c) => $services->has($c->service_id))->map(function (ClassSession $c) use ($services, $teachers) {
             $this->releaseUnpaid($c);
@@ -78,6 +79,10 @@ final class WebClasses
         }
         if ((int) $class->seats - $this->seats->taken($class) <= 0) {
             throw ValidationException::withMessages(['phone' => __('beauty::desk.class.full')]);
+        }
+        // ⛔ এক নম্বরে কোডের বন্যা নয় ([[PhoneCodeGate]])
+        if (! app(PhoneCodeGate::class)->mayText('class', $phone)) {
+            throw ValidationException::withMessages(['phone' => __('beauty::booking.refuse.too_many_codes')]);
         }
 
         $ticket = Str::random(40);

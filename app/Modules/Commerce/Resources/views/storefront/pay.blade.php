@@ -131,6 +131,7 @@
             <form method="POST" action="{{ route('commerce.pay.gift', $order->pay_token) }}" class="grid gap-2 border-t border-(--color-border) pt-3 sm:grid-cols-3">
                 @csrf
                 <x-ui.field name="gift_card[code]" error-key="gift_card.code" :label="__('commerce::payment.gift_code')" maxlength="24" required autocomplete="off" spellcheck="false" inputmode="numeric" />
+                <x-ui.field name="gift_card[pin]" error-key="gift_card.pin" type="password" :label="__('commerce::payment.gift_pin')" :hint="__('commerce::payment.gift_pin_hint')" maxlength="12" autocomplete="off" inputmode="numeric" />
                 <x-ui.field name="gift_card[amount]" error-key="gift_card.amount" type="number" numeric :label="__('commerce::payment.gift_amount')" :hint="__('commerce::payment.gift_amount_hint', ['due' => \App\Core\Support\Money::format($due, 2)])" />
                 <div class="flex items-end"><x-ui.button type="submit" tone="secondary">{{ __('commerce::payment.gift_use') }}</x-ui.button></div>
             </form>
