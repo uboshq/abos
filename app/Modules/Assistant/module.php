@@ -72,7 +72,9 @@ return [
         // ⓘ একজন দিনে কত প্রশ্ন (ধাপ ৪)
         ['key' => 'assistant.daily_questions', 'super_admin_only' => true, 'label' => 'assistant::settings.daily_questions', 'type' => 'integer', 'default' => 200, 'group' => 'general'],
         // ⓘ ভাষার মডেলের ঠিকানা — NEXUS-এর সার্ভার (অফিসের Mac mini); খালি = বন্ধ, নজর-সারাংশ-প্রস্তাব-খসড়া তবু চলে
-        ['key' => 'assistant.model_url', 'super_admin_only' => true, 'label' => 'assistant::settings.model_url', 'type' => 'string', 'default' => '', 'group' => 'model'],
+        // ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬: চাবিটা সার্ভারের .env-এর (সব কোম্পানির এক), তাই ঠিকানাও গোটা ব্যবস্থার — আগে প্রতিটা
+        //    কোম্পানির সুপার অ্যাডমিন (ভাড়ার Managio-য় দোকানের মালিক) নিজের সার্ভারের ঠিকানা বসিয়ে আমাদের চাবি নিজের কাছে আনাতে পারতেন
+        ['key' => 'assistant.model_url', 'scope' => 'product', 'super_admin_only' => true, 'label' => 'assistant::settings.model_url', 'type' => 'string', 'default' => '', 'group' => 'model'],
         // ⓘ সার্ভারের ভাষা — NEXUS-এর পুরনো চুক্তি (/v1/assistant/interpret) বা OpenAI-ধাঁচের চ্যাট (/v1/chat/completions — NEXUS-এর গেটওয়ে বা Ollama; মালিক, ১২ নভেম্বর ২০২৬: Mac mini-তে মডেল বসেছে)
         ['key' => 'assistant.model_kind', 'super_admin_only' => true, 'label' => 'assistant::settings.model_kind', 'type' => 'select', 'options' => ['nexus', 'chat'], 'option_label' => 'assistant::settings.kind.', 'default' => 'nexus', 'group' => 'model'],
         ['key' => 'assistant.model_name', 'super_admin_only' => true, 'label' => 'assistant::settings.model_name', 'type' => 'string', 'default' => 'qwen3:4b-instruct', 'group' => 'model'],
