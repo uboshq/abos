@@ -17,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\TakesTheDealerWallOffTheDemoSalesman;
 use Tests\TestCase;
 
 /**
@@ -28,7 +29,7 @@ use Tests\TestCase;
 final class TheAdminMakesAnInvitationLinkTest extends TestCase
 {
     use RefreshDatabase;
-    use \Tests\Concerns\TakesTheDealerWallOffTheDemoSalesman;
+    use TakesTheDealerWallOffTheDemoSalesman;
 
     private Company $company;
 
