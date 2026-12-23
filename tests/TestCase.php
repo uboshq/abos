@@ -6,10 +6,12 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Tests\Concerns\RequestsLikeTheWeb;
 use Tests\Concerns\SeedsTheDemoOnce;
 
 abstract class TestCase extends BaseTestCase
 {
+    use RequestsLikeTheWeb;
     use SeedsTheDemoOnce;
 
     /**
