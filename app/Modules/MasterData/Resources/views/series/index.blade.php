@@ -76,7 +76,7 @@
             @endif
             <x-ui.toolbar :title="$abosHead ? __('master_data::menu.number_series') : null"
                           :info="$abosHead ? __('master_data::message.series_note').' '.__('master_data::message.series_placeholders') : null"
-                          :search-placeholder="__('master_data::field.doc_type')" :density="false" :quiet="['fy']" :facets="$facetPanel" />
+                          :search-placeholder="__('master_data::field.doc_type')" :density="false" :quiet="['fy']" :facets="$facetPanel" :export="false" :print="false" />
         </form>
 
         @if ($abosHead)

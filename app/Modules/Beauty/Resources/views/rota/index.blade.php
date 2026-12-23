@@ -16,7 +16,7 @@
     <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">
     <div data-boxed data-rota-week class="mb-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <form id="list-form" method="GET" class="contents">
-            <x-ui.toolbar :title="__('beauty::rota.week_of', ['date' => $monday->format('d/m/Y')])" :count="(string) count($grid['people'])" :search="false" :facets="$filters" :density="false">
+            <x-ui.toolbar :title="__('beauty::rota.week_of', ['date' => $monday->format('d/m/Y')])" :count="(string) count($grid['people'])" :search="false" :facets="$filters" :density="false" :export="false" :print="false">
                 <x-slot:actions>
                     <x-ui.button tone="secondary" :href="route('beauty.rota.index', ['week' => $monday->subWeek()->toDateString()])">{{ __('beauty::rota.prev') }}</x-ui.button>
                     <x-ui.button tone="secondary" :href="route('beauty.rota.index', ['week' => $monday->addWeek()->toDateString()])">{{ __('beauty::rota.next') }}</x-ui.button>

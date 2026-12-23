@@ -110,7 +110,7 @@
                      ⚠️ দুইটা একসাথে থাকলে একই মই পর্দায় দুইবার — মালিক ধূসর
                      লেখাটাকেই দাগিয়ে বলেছিলেন "এগুলো আলাদা ট্যাব হবে"। --}}
                 <x-ui.toolbar :sort="\App\Core\ListFilter\ListSort::labels(['code', 'name_az', 'name_za', 'newest'])" :title="__('master_data::menu.locations')"
-                :columns="$columns" :facets="$facetPanel">
+                :columns="$columns" :facets="$facetPanel" :export="$level !== null || $q" :print="$level !== null || $q">
         <x-slot:actions>
             @can('master_data.manage')
                     {{-- ⓘ স্তরের পাতায় বোতামটা **ঐ স্তরেরই** — "নতুন পয়েন্ট",

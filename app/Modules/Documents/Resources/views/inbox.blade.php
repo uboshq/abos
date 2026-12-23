@@ -64,7 +64,7 @@
                 @if ($tab !== 'all')
                     <input type="hidden" name="tab" value="{{ $tab }}">
                 @endif
-                <x-ui.toolbar :quiet="['tab', 'open']" :facets="$facets"
+                <x-ui.toolbar :quiet="['tab', 'open']" :facets="$facets" :export="false" :print="false"
                     :search-placeholder="__('documents::inbox.search')"
                     :sort="['due' => __('documents::inbox.sort_due'), 'newest' => __('core.list_sort.newest'), 'oldest' => __('core.list_sort.oldest')]">
                 </x-ui.toolbar>

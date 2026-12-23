@@ -92,7 +92,7 @@
         <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border)
                     bg-(--color-surface-card)">
             <form id="list-form" method="GET" class="contents">
-                <x-ui.toolbar :columns="$columns" :facets="$facetPanel">
+                <x-ui.toolbar :columns="$columns" :facets="$facetPanel" :export="(bool) $q" :print="(bool) $q">
                 </x-ui.toolbar>
             </form>
 
