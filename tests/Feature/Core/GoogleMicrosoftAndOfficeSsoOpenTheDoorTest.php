@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Core;
 
 use App\Core\Security\MfaService;
+use App\Core\Security\PublicAddress;
 use App\Core\Security\SingleSignOn;
 use App\Core\Security\Totp;
 use App\Http\Controllers\Auth\LoginController;
@@ -52,6 +53,9 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // ⓘ পরীক্ষায় DNS নেই — অফিসের IdP-র নাম সাধারণ ইন্টারনেটের একটা IP ([[PublicAddress]])
+        PublicAddress::$resolver = fn (string $host): array => ['93.184.216.34'];
 
         $this->user = User::factory()->create([
             'email' => 'alamin@univer.test', 'login_id' => 'alamin', 'password' => self::PASSWORD, 'is_active' => true,
@@ -276,6 +280,30 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
         $this->back($trip['state'])->assertOk();
         $this->assertAuthenticatedAs($this->user);
         $this->assertDatabaseHas('login_history', ['user_id' => $this->user->id, 'identifier' => 'oidc:alamin', 'succeeded' => true]);
+    }
+
+    protected function tearDown(): void
+    {
+        PublicAddress::$resolver = null;
+
+        parent::tearDown();
+    }
+
+    /**
+     * ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬ (SSRF): অফিসের প্রশাসক issuer-এ ভেতরের ঠিকানা লিখলে (10.x, 127.0.0.1, মেঘের মেটাডেটা)
+     *    আমাদের সার্ভার সেটা ডাকত। এখন ডাকেই না — বোতাম "কোন অফিস" বলে ফেরে।
+     */
+    public function test_office_sso_never_calls_an_issuer_inside_a_private_network(): void
+    {
+        $this->linkAs($this->user, $this->company, SsoApp::OIDC, self::ISSUER);
+        $this->providerAnswers(SsoApp::OIDC, 'later');
+        PublicAddress::$resolver = fn (string $host): array => ['10.0.0.5'];
+
+        $response = $this->post(route('login.sso'), ['provider' => SsoApp::OIDC, 'identifier' => '']);
+
+        $response->assertRedirect(route('login'));
+        $this->assertGuest();
+        Http::assertNotSent(fn (SentRequest $sent): bool => str_contains($sent->url(), '/.well-known/openid-configuration'));
     }
 
     /** ⛔ NEXUS-এর শিক্ষা খ (৮ ডিসেম্বর ২০২৬): টিকিট খরচ হয় দুই ধাপ পেরোনোর পরে — ভুল কোডে টিকিট নষ্ট হয় না */

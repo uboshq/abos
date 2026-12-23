@@ -16,7 +16,7 @@ use App\Modules\SalesIntel\Models\Distributor;
 use App\Modules\SalesIntel\Models\Entry;
 use App\Modules\SalesIntel\Models\GeoUnit;
 use App\Modules\SalesIntel\Models\TeamMember;
-use App\Modules\SalesIntel\Services\Connect\PublicAddress;
+use App\Core\Security\PublicAddress;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
