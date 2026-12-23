@@ -100,6 +100,7 @@ final class AGiftCardSpentOnlineAsksItsSecretCodeTest extends TestCase
             ->assertSessionHasErrors(['gift_card.pin' => __('pos::gift.pin_locked')]);
         $this->assertSame(0, OrderGiftCard::query()->count(), '⛔ পাঁচ ভুলের পরেও তালা পড়ল না।');
 
+        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail()); // ⓘ কার্ড বেচে দোকান, অতিথি নয়
         $other = $cards->sell('50', $this->cashId, null, null, null, 'GCPIN8802');
         $otherPin = $cards->issuePin($other);
         $this->fromIp()->post(route('commerce.pay.gift', $order->pay_token), ['gift_card' => ['code' => $other->code, 'pin' => $otherPin]])
@@ -119,9 +120,12 @@ final class AGiftCardSpentOnlineAsksItsSecretCodeTest extends TestCase
     /**
      * ⓘ পরিশোধের দরজার নিজের সীমা আছে (IP প্রতি মিনিটে ৫, `commerce.pay.gift`) — প্রতিটা চেষ্টা আলাদা IP থেকে, যাতে দাবিটা
      *   কার্ডের নিজের গোনা দেখে (অনেক IP থেকে অনুমান করা ঠিক এটাই)।
+     * ⚠️ অতিথি হিসেবে — লগইন থাকলে সীমা IP নয়, মানুষ ধরে গোনে (Laravel throttle), আর পাতাটা ক্রেতা খোলেন অতিথি হয়েই
+     *   (sc7: মালিক লগইন থাকায় ছয় নম্বর চেষ্টা ৪২৯)।
      */
     private function fromIp(): self
     {
+        $this->app['auth']->forgetGuards();
         $this->ip = ($this->ip ?? 0) + 1;
 
         return $this->withServerVariables(['REMOTE_ADDR' => '10.9.0.'.$this->ip]);
