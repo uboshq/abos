@@ -174,7 +174,10 @@ final class FrontDeskController extends Controller
     private function branch(): int
     {
         $branch = ViewedBranch::one() ?? CompanyContext::branchId();
-        abort_if($branch === null, 404);
+        // ⓘ "সব শাখা"-তে কারণসহ পাতা, শুধু ৪০৪ নয় ([[\App\Core\Support\OneBranchPage]]; ডেমো হাঁটা, ২৩ ডিসেম্বর ২০২৬)
+        if ($branch === null) {
+            \App\Core\Support\OneBranchPage::branch();
+        }
 
         return (int) $branch;
     }

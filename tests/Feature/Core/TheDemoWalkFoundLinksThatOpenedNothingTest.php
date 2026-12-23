@@ -95,4 +95,47 @@ final class TheDemoWalkFoundLinksThatOpenedNothingTest extends TestCase
         $here->companies()->attach($this->company->id, ['is_active' => true]);
         $this->get(route('system_admin.user.index'))->assertOk()->assertSee('href="'.route('system_admin.user.edit', $here).'"', false);
     }
+
+    /** ৫ · এক শাখার পাতা (সেলুনের "আজ"/"লাইন") "সব শাখা"-তে — শুধু ৪০৪ নয়, কারণসহ পাতা; এক শাখা বাছলে খোলে */
+    public function test_a_one_branch_page_explains_itself_when_all_branches_are_picked(): void
+    {
+        app(SettingsService::class)->set('beauty.enabled', true);
+        $this->owner->forceFill(['view_all_branches' => true])->save();
+
+        $this->actingAs($this->owner->fresh())->get(route('beauty.queue.index'))
+            ->assertStatus(409)->assertSee(__('core.one_branch_page.title'));
+
+        $this->owner->forceFill(['view_all_branches' => false, 'current_branch_id' => $this->company->defaultBranch()?->id])->save();
+        $this->actingAs($this->owner->fresh())->get(route('beauty.queue.index'))->assertOk();
+    }
+
+    /** ৬ · রিপোর্টের কাগজ-লিংক বন্ধ পর্দায় নয় — [[x-ui.drill]] মেনুর একই প্রশ্ন করে */
+    public function test_a_report_link_to_a_switched_off_screen_stays_plain_text(): void
+    {
+        $refuses = app(\App\Http\Middleware\RefuseSwitchedOffScreens::class);
+        $drill = file_get_contents(resource_path('views/components/ui/drill.blade.php'));
+        $this->assertStringContainsString('RefuseSwitchedOffScreens::class)->refuses(', (string) $drill, '⛔ ড্রিল-লিংক বন্ধ পর্দা দেখে না।');
+        $this->assertIsBool($refuses->refuses('sales.invoice.index'));
+    }
+
+    /** ৭ · অনলাইন অর্ডারের "ছাপুন" কেবল উপহারের অর্ডারে — ছাপার কাগজটাই উপহারের রসিদ */
+    public function test_the_order_print_item_is_only_on_a_gift_order(): void
+    {
+        $view = file_get_contents(app_path('Modules/Commerce/Resources/views/order/show.blade.php'));
+        $this->assertMatchesRegularExpression('/\$order->is_gift \? \[\x27label\x27 => __\(\x27core\.row_menu\.print\x27\)/', (string) $view,
+            '⛔ উপহার নয় এমন অর্ডারেও "ছাপুন" — উপহারের রসিদ ৪০৪ দিত।');
+    }
+
+    /** ৮ · "মালিকানা হস্তান্তর" মেনুতে কেবল মালিকের — business_admin সব চাবি পেলেও নয় */
+    public function test_the_ownership_row_shows_only_to_the_owner(): void
+    {
+        $admin = User::factory()->create(['is_active' => true]);
+        $admin->companies()->attach($this->company->id, ['is_active' => true]);
+        CompanyContext::forCompany($this->company->id, fn () => $admin->assignRole(\Spatie\Permission\Models\Role::findOrCreate(\App\Core\Services\PermissionSyncer::SUPER_ADMIN_ROLE, 'web')));
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->actingAs($admin->fresh());
+
+        $this->assertFalse(\App\Core\Services\Ownership::viewerOwnsThisCompany(), '⛔ মালিক নন, অথচ "মালিকানা হস্তান্তর" দেখবেন।');
+        $this->get(route('system_admin.ownership.show'))->assertForbidden();
+    }
 }

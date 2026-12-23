@@ -25,7 +25,10 @@
     {{ $slot }}
 {{-- ⚠️ ঠিকানাটা সত্যিই আছে কি না — একটা মডিউল নেই-এমন রুট ঘোষণা করলে (২ অক্টোবর ২০২৬: ReasonCode →
      master_data.reason.show) গোটা রিপোর্ট ৫০০ দিত; এখন সেই এক ঘর কেবল লেখা হয়ে থাকে --}}
-@elseif ($target['resolved'] && $target['route'] && \Illuminate\Support\Facades\Route::has($target['route'][0]))
+{{-- ⓘ কোম্পানির বন্ধ পর্দায় লিংক নয় — চাপলে কেবল ৪০৪ পেত ([[RefuseSwitchedOffScreens::refuses()]], মেনুর একই প্রশ্ন; ডেমো হাঁটা,
+     ২৩ ডিসেম্বর ২০২৬: বদলের ইতিহাসে বন্ধ "গাড়ির ধরন"/"মুদ্রার হার"-এর লিংক) --}}
+@elseif ($target['resolved'] && $target['route'] && \Illuminate\Support\Facades\Route::has($target['route'][0])
+    && ! app(\App\Http\Middleware\RefuseSwitchedOffScreens::class)->refuses($target['route'][0], (array) ($target['route'][1] ?? [])))
     <a href="{{ route($target['route'][0], $target['route'][1] ?? []) }}"
        {{ $attributes->merge(['class' => 'text-(--color-brand-500) underline-offset-2 hover:underline']) }}
        title="{{ $target['label'] }}">

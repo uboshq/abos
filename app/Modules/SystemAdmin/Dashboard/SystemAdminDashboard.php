@@ -52,7 +52,9 @@ final class SystemAdminDashboard implements ProvidesDashboard
              * দফা ৪: "হোমে মেনুর নকল বোতাম → ভাগের কার্ড"; Microsoft 365 Admin Center)। ⓘ চাবি না থাকলে কার্ডটাই নেই ([[DashboardEngine]])।
              */
             tiles: [
-                new Tile(label: __('system_admin::menu.section_org'), href: route('system_admin.company.index'),
+                // ⓘ ভাড়ার ইনস্টলে কোম্পানির তালিকা প্ল্যাটফর্মে গেছে (মেনুর `platform_moves`-এর একই নিয়ম) — তখন ভাগের প্রথম পর্দা শাখার তালিকা
+                //   (ডেমো হাঁটা, ২৩ ডিসেম্বর ২০২৬: কার্ড চাপলে ৪০৩ পেত)
+                new Tile(label: __('system_admin::menu.section_org'), href: self::companiesMoved() ? route('system_admin.branch.index') : route('system_admin.company.index'),
                     permission: 'system_admin.company.manage', icon: 'building'),
                 new Tile(label: __('system_admin::menu.section_people'), href: route('system_admin.user.index'),
                     permission: 'system_admin.user.manage', icon: 'people'),
@@ -112,7 +114,7 @@ final class SystemAdminDashboard implements ProvidesDashboard
                     label: __('system_admin::menu.companies'),
                     value: (string) Company::query()->count(),
                     hint: __('system_admin::dashboard.companies_hint'),
-                    href: route('system_admin.company.index'),
+                    href: self::companiesMoved() ? null : route('system_admin.company.index'),
                 ),
 
                 ...self::backgroundJobs(),
@@ -663,5 +665,11 @@ final class SystemAdminDashboard implements ProvidesDashboard
          */
         return (int) Carbon::createFromTimestamp($newest, config('app.timezone'))
             ->diffInDays(Carbon::now());
+    }
+
+    /** ⓘ ভাড়ার ইনস্টলে (প্ল্যাটফর্ম চালু) প্ল্যাটফর্মের মানুষ নন এমন জনের কাছে কোম্পানির তালিকা নেই — [[MenuBuilder]]-এর `platform_moves` */
+    private static function companiesMoved(): bool
+    {
+        return \App\Core\Platform\PlatformRole::enabled() && \App\Core\Platform\PlatformRole::of(auth()->user()) === null;
     }
 }

@@ -147,6 +147,18 @@ final class Ownership
         return $title !== '' ? $title : null;
     }
 
+    /**
+     * ⓘ মেনুর `shown_when` — যিনি ঢুকেছেন তিনি কি চলতি কোম্পানির মালিক (ডেমো হাঁটা, ২৩ ডিসেম্বর ২০২৬: business_admin সব চাবি পান,
+     *   তাই "মালিকানা হস্তান্তর" মেনুতে দেখতেন, অথচ পাতা কেবল মালিকের — চাপলে ৪০৩)।
+     */
+    public static function viewerOwnsThisCompany(): bool
+    {
+        $user = auth()->user();
+        $companyId = CompanyContext::id();
+
+        return $user instanceof User && $companyId !== null && app(self::class)->isOwnerIn($user, (int) $companyId);
+    }
+
     /** ইনি কি এই কোম্পানির সক্রিয় owner? */
     public function isOwnerIn(User $user, int $companyId): bool
     {

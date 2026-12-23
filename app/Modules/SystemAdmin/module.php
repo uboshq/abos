@@ -138,7 +138,8 @@ return [
              * একবারও হয় না — আর যে কাজ রোজ লাগে না, সেটা তালিকার মাথায়
              * বসলে রোজকার কাজগুলো একটা ঘর নিচে নেমে যায়।
              */
-            ['label' => 'system_admin::menu.ownership', 'icon' => 'handover', 'route' => 'system_admin.ownership.show', 'section' => 'org', 'loose' => true, 'permission' => 'system_admin.ownership.transfer'],
+            ['label' => 'system_admin::menu.ownership', 'icon' => 'handover', 'route' => 'system_admin.ownership.show', 'section' => 'org', 'loose' => true, 'permission' => 'system_admin.ownership.transfer',
+                'shown_when' => [\App\Core\Services\Ownership::class, 'viewerOwnsThisCompany']],
             /*
              * ⭐ সপ্তম ভাগ "নিরীক্ষা" — কন্ট্রোল প্যানেলের পরিকল্পনা, দফা ১ — "৭টা ভাগে: … · নিরীক্ষা"; নমুনার কার্ড: "বদলের ইতিহাস · সইয়ের হিসাব · নোটিশ রেজিস্টার"।
              * ⓘ ভাগটা ভরে নোটিশের দুই রিপোর্টে (নিচে `reports`, `section => audit`)। ⛔ বদলের ইতিহাসের মেনু-সারি এখানে নয়: পর্দাটা
