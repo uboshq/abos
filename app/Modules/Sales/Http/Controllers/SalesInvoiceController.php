@@ -189,6 +189,8 @@ class SalesInvoiceController extends Controller implements HasMiddleware
             // ⚠️ কেবল এখনো খসড়া — পাকা হওয়া কাউন্টার-বিক্রি তালিকায় থাকেই
             ->whereNotIn('sal_invoices.id', DirectSaleService::openCounterDrafts()->select('sal_invoices.id'))
             ->with(['customer.location.parent', 'customer.branch'])
+            // ⓘ চালান আছে কি না — সারির মেনুর "মাল কীভাবে যাবে" কেবল তখন (ডেমো হাঁটা, ২৩ ডিসেম্বর ২০২৬: চালান ছাড়া বিলে ৪০৪)
+            ->withExists(['lines as has_challan' => fn ($q) => $q->whereNotNull('delivery_challan_line_id')])
             /*
              * এক গ্রাহকের চালানগুলো।
              *

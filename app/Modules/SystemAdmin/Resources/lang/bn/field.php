@@ -70,4 +70,5 @@ return [
     'fields_changed' => ':countটা ঘর বদল',
     'by_system' => 'সিস্টেম',
     'no_history' => 'এখনো কোনো বদল লেখা হয়নি।',
+    'user_edit_in' => 'বদলাতে :company কোম্পানিতে যান',
 ];

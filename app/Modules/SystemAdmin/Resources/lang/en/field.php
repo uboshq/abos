@@ -62,4 +62,5 @@ return [
     'fields_changed' => ':count field(s) changed',
     'by_system' => 'System',
     'no_history' => 'No change recorded yet.',
+    'user_edit_in' => 'To change, open company :company',
 ];

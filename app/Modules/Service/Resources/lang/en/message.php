@@ -192,4 +192,5 @@ return [
     'equipment_serviced' => 'Service recorded; next date set.',
     'ready_reminded' => 'Ready over :d days — :sent reminded, :skipped skipped (no phone or sent recently).',
     'equipment_imported' => ':added equipment imported, :skipped already there (same serial).',
+    'queue_pick_branch' => 'The waiting-room screen is for one branch — pick a branch in the top bar and press it again.',
 ];

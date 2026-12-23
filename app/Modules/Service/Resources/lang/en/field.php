@@ -372,6 +372,7 @@ return [
     'book_cancel' => 'Cancel the request',
     'book_mine_closed' => 'The shop has already handled this request — call the shop to change it.',
     'booking_link' => 'Share this link with customers',
+    'booking_off' => 'Online repair requests are switched off — turn them on and the link to share with customers appears here (Settings: Service → online requests).',
     'booking_accept' => 'Take in',
     'booking_decline' => 'Decline',
     'decline_reason' => 'Reason (the customer sees it)',

@@ -35,7 +35,10 @@ final class QueueScreenController extends Controller
             $settings->set('service.queue_token', $token);
         }
         $branch = ViewedBranch::one() ?? CompanyContext::branchId();
-        abort_if($branch === null, 404);
+        // ⓘ হেডারে "সব শাখা" — পর্দা এক শাখার; আগে কেবল ৪০৪ দিত, কেন তা না বলে (ডেমো হাঁটা, ২৩ ডিসেম্বর ২০২৬)
+        if ($branch === null) {
+            return redirect()->route('service.job.index')->withErrors(['branch' => __('service::message.queue_pick_branch')]);
+        }
         $code = strtolower((string) Company::query()->find(CompanyContext::id())?->code);
 
         return redirect()->route('service.queue.kiosk', ['company' => $code, 'branch' => $branch, 'token' => $token]);
