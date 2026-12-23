@@ -105,12 +105,10 @@ class EveryListScreenPaginatesTest extends TestCase
         'crm.morning.index' => 'not a list - the morning summary of one day (yesterday or a day within the last year), cards and short top lists',
         'crm.quality.index' => 'already pages - 25 a page with x-ui.pager (page key "page"), but the paginator is made inside FieldFill::of and LeadFacts::quality, one level under the DataQuality service this guard reads',
         // ⭐ রেস্টুরেন্টের "শীঘ্রই" থেকে আসা পর্দা (মালিক, ১৭ ডিসেম্বর ২০২৬)
-        'restaurant.equipment.index' => 'রান্নাঘরের যন্ত্র — একটা রেস্টুরেন্টে কয়েক ডজন; সার্ভিস কাছে যেগুলোর সেগুলো উপরে সাজাতে পুরোটা লাগে',
         'restaurant.hygiene.index' => 'একটা দিনের স্বাস্থ্যবিধির খাতা — দিনে কয়েকটা মাপ, দিন বদলে আগের দিন',
         'restaurant.online.index' => 'অনলাইন অর্ডারের চ্যানেল — হাতে লেখা কয়েকটা সারি (Foodpanda, Pathao…)',
         'restaurant.analytics.index' => 'তালিকা নয় — রান্নাঘরের টিকিটের সারসংক্ষেপ (৭/৩০/৯০ দিন), পাতা ভাগের কিছু নেই',
         // ⓘ fc20 (abos-64, ১৯ ডিসেম্বর ২০২৬) — বোর্ড আর দিনে-বাঁধা পাতা; সত্যিকারের তালিকা দুইটা (মূসক ৬.৩, সার্ভিসের বুকিং) পাতা ভাগ করে
-        'restaurant.payment.index' => 'একটা দিনের টাকার পাতা — তারিখে বাঁধা, আর নিচের যোগ (পথে পথে, ওয়েটারে ওয়েটারে) পুরো দিনের; পাতা ভাগ করলে যোগ ভুল হত',
         'restaurant.service.index' => 'পরিবেশনের বোর্ড — কেবল তৈরি টিকিট আর চলতি টেবিল; পরিবেশন হলেই সরে যায় (দূরের অর্ডার ৩০টায় বাঁধা)',
         // ⓘ sv24a (Service Mgt)
         'service.fields' => 'যন্ত্রের ধরন ধরে বাড়তি ঘরের সেটিং — ধরনের সংখ্যা বাঁধা, প্রতি ধরনে হাতে-গোনা ঘর; তালিকা নয়, একটা ফর্ম',
