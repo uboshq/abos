@@ -361,6 +361,8 @@ return [
         'report' => 'Report',
         'approve' => 'Approve',
         'override' => 'Override',
+        // ⓘ ২৩ ডিসেম্বর ২০২৬ — প্রোডাকশন স্যুটের মেঝের পর্দা (production.floor)
+        'floor' => 'Shop floor',
         'close' => 'Close',
         'request_limit' => 'Request a limit raise',
         'reopen' => 'Reopen',

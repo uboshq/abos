@@ -7,6 +7,7 @@ namespace App\Modules\SystemAdmin\Support;
 use App\Core\Services\PermissionSyncer;
 use App\Core\Support\CompanyContext;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 /**
  * ⭐ ব্যবহারকারীর তালিকার সারিতে বদলের বোতাম (সম্পাদনা, পাসওয়ার্ড, দুই ধাপ) দেখানো হবে কি না — চাপলে ৪০৩/৪০৪ দেয় এমন বোতাম
@@ -26,24 +27,66 @@ final class UserRowAccess
             return false;
         }
 
-        if (self::viewerOwnsHere()) {
+        /*
+         * ⓘ মানুষটা অন্য কোম্পানিরও সদস্য — সার্ভার সেখানেও দেখে ([[UserPolicy::update()]]: প্রতিটা কোম্পানিতে তাঁকে ঢাকতে হবে)।
+         *   সেখানে আমি মালিক নই আর সেখানে তাঁর কোনো ক্ষমতা আছে (ভূমিকা, নিজের নামের অনুমতি বা ব্যতিক্রম) — বোতাম নেই
+         *   (TCL-এর ফর্ম-হাঁটা, ২৩ ডিসেম্বর ২০২৬: দুই ধাপের বোতাম চেপে ৪০৩)। ক্ষমতা না থাকলে সার্ভারও রাজি — বোতাম থাকে।
+         *   ⓘ সাবধানের দিকে: সেখানে তাঁর প্রতিটা ক্ষমতা আমারও থাকলে সার্ভার রাজি হত — সেটা জানতে সারি-প্রতি ক্ষমতা মেলাতে হয়;
+         *   সম্পাদনার পাতা থেকে বদল তখনো খোলা। ⓘ কোয়েরি কোম্পানি-প্রতি একবার, সারি-প্রতি নয়।
+         */
+        $owns = self::viewerOwns();
+        foreach ($target->companies as $other) {
+            $id = (int) $other->id;
+            if ($id !== $company && ! in_array($id, $owns, true) && self::holdsPowerIn($id, (int) $target->id)) {
+                return false;
+            }
+        }
+
+        if (in_array($company, $owns, true)) {
             return true;
         }
 
         return ! $target->roles->contains('name', PermissionSyncer::SUPER_ADMIN_ROLE);
     }
 
-    /** আমি এই কোম্পানির মালিক কি না — অনুরোধে একবার */
-    private static function viewerOwnsHere(): bool
+    /** এই কোম্পানিতে মানুষটার কোনো ক্ষমতা আছে কি — ভূমিকা, নিজের নামের অনুমতি, বা দেওয়া ব্যতিক্রম; কোম্পানি-প্রতি অনুরোধে একবার */
+    private static function holdsPowerIn(int $companyId, int $userId): bool
     {
         $attributes = request()->attributes;
-        $key = 'user-row-access.owner.'.CompanyContext::id();
+        $key = 'user-row-access.powers.'.$companyId;
+
+        if (! $attributes->has($key)) {
+            $morph = (new User)->getMorphClass();
+            $ids = DB::table('model_has_roles')->where('model_type', $morph)->where('company_id', $companyId)->pluck('model_id')
+                ->merge(DB::table('model_has_permissions')->where('model_type', $morph)->where('company_id', $companyId)->pluck('model_id'))
+                ->merge(DB::table('user_permission_overrides')->where('company_id', $companyId)->where('granted', true)->pluck('user_id'))
+                ->map(fn ($id): int => (int) $id)->unique()->flip()->all();
+            $attributes->set($key, $ids);
+        }
+
+        return isset($attributes->get($key)[$userId]);
+    }
+
+    /**
+     * যে কোম্পানিগুলোয় আমি মালিক (super_admin) — অনুরোধে একবার, এক কোয়েরিতে
+     *
+     * @return list<int>
+     */
+    private static function viewerOwns(): array
+    {
+        $attributes = request()->attributes;
+        $key = 'user-row-access.owns';
 
         if (! $attributes->has($key)) {
             $viewer = auth()->user();
-            $attributes->set($key, $viewer instanceof User && $viewer->hasRole(PermissionSyncer::SUPER_ADMIN_ROLE));
+            $attributes->set($key, $viewer instanceof User
+                ? DB::table('model_has_roles')->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+                    ->where('model_has_roles.model_type', $viewer->getMorphClass())->where('model_has_roles.model_id', $viewer->id)
+                    ->where('roles.name', PermissionSyncer::SUPER_ADMIN_ROLE)
+                    ->pluck('model_has_roles.company_id')->filter()->map(fn ($id): int => (int) $id)->unique()->values()->all()
+                : []);
         }
 
-        return (bool) $attributes->get($key);
+        return $attributes->get($key);
     }
 }

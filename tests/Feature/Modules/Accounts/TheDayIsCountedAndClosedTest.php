@@ -17,9 +17,9 @@ use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\CashCount;
 use App\Modules\Accounts\Models\CashTill;
 use App\Modules\Accounts\Services\AccountService;
-use App\Modules\Executive\Services\DayClosingService;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Executive\Services\DayClosingService;
 use App\Modules\Supplier\Models\Supplier;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -206,6 +206,33 @@ final class TheDayIsCountedAndClosedTest extends TestCase
     /**
      * ⭐ মালিক, ১৮ নভেম্বর ২০২৬ ("ওকে, তাহলে তোমার প্ল্যান মতো এটা করো"): বন্ধ দিনে পরে যা বসে তা চোখের সামনে, আর কারণ লিখে দিন আবার খোলা।
      */
+    /**
+     * ⛔ ২৩ ডিসেম্বর ২০২৬ (mgo ফর্ম-হাঁটা, DEMOUNIVER: 1062 → 500): কোম্পানির পুরো দিন আবার খোলা আর শাখার নিজের দিন বন্ধ —
+     *   আগে প্রথম সারি (কোম্পানির, খোলা) দেখে দিনটা "খোলা" ধরা হত: শাখার বন্ধ দিনে এন্ট্রি ঢুকত, আর বন্ধ করলে নতুন সারি বানাতে গিয়ে 500।
+     */
+    public function test_a_branch_day_stays_closed_when_the_whole_company_day_was_reopened_and_closing_twice_never_breaks(): void
+    {
+        $base = ['company_id' => $this->company->id, 'day' => self::DAY, 'closed_by' => $this->owner->id, 'closed_at' => now()];
+        DayClose::query()->create($base + ['branch_id' => null, 'reopened_by' => $this->owner->id, 'reopened_at' => now(), 'reopen_reason' => 'Old bills']);
+        DayClose::query()->create($base + ['branch_id' => $this->a->id]);
+
+        $this->assertNotNull(DayClose::closedOn(self::DAY, $this->a->id), '⛔ শাখার বন্ধ দিন "খোলা" দেখাল — কোম্পানির খোলা সারি আড়াল করল');
+        $this->assertNull(DayClose::closedOn(self::DAY), 'ⓘ কোম্পানির পুরো দিন খোলা — শাখা না জানা কাগজে দিন খোলা');
+
+        $this->owner->forceFill(['current_branch_id' => $this->a->id, 'view_all_branches' => false])->save();
+        $this->actingAs($this->owner->fresh());
+
+        // ⓘ আবার বন্ধ চাইলে 500 নয় — "আগেই বন্ধ"
+        $this->post(route('executive.dayclose.close'), ['date' => self::DAY])->assertSessionHasErrors('date');
+
+        // ⓘ শাখার দিনও খোলা হলে বন্ধ করলে নিজের সারিটাই আবার বন্ধ — নতুন সারি নয়
+        DayClose::query()->where('branch_id', $this->a->id)->update(['reopened_by' => $this->owner->id, 'reopened_at' => now(), 'reopen_reason' => 'Late bill']);
+        $this->post(route('executive.dayclose.close'), ['date' => self::DAY, 'gap_reason' => 'Counted later'])->assertSessionHasNoErrors();
+        $this->assertSame(2, DayClose::query()->count(), '⛔ আবার বন্ধে নতুন সারি হলো');
+        $this->assertNull(DayClose::query()->where('branch_id', $this->a->id)->value('reopened_at'), '⛔ শাখার দিন আবার বন্ধ হলো না');
+        $this->assertNotNull(DayClose::query()->whereNull('branch_id')->value('reopened_at'), '⛔ শাখা বন্ধ করতে গিয়ে কোম্পানির দিন বন্ধ হলো');
+    }
+
     public function test_an_entry_after_the_close_is_listed_and_the_day_can_be_reopened_with_a_reason(): void
     {
         $this->theDay();

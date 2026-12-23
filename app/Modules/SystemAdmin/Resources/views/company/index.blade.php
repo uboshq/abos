@@ -80,11 +80,14 @@
                           :count="trans_choice('core.count.records', $companies->total(), ['count' => $companies->total()])"
                           :search-placeholder="__('system_admin::message.company_search')"
                           :columns="$columns" :facets="$facetPanel">
+                {{-- ⓘ খোলার বোতাম কেবল যাঁকে create()/store() ঢুকতে দেয় — চাপলে ৪০৩ দেয় এমন বোতাম পর্দার মিথ্যা --}}
+                @if ($canOpen ?? false)
                 <x-slot:actions>
                     <x-ui.button tone="primary" icon="plus" :href="route('system_admin.company.create')">
                         {{ __('core.action.create') }}
                     </x-ui.button>
                 </x-slot:actions>
+                @endif
             </x-ui.toolbar>
         </form>
 

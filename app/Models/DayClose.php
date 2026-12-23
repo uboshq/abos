@@ -8,6 +8,7 @@ use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Support\CompanyContext;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -19,9 +20,9 @@ use Illuminate\Support\Carbon;
  *   (`accounts.backdate.override`), তিনি পারেন।
  * ⓘ শাখা খালি = গোটা কোম্পানির দিন বন্ধ — তখন সব শাখার ঐ দিন বন্ধ। শাখার দিন বন্ধ কেবল ঐ শাখার।
  *
- * @property \Illuminate\Support\Carbon $day
- * @property \Illuminate\Support\Carbon|null $closed_at
- * @property \Illuminate\Support\Carbon|null $reopened_at
+ * @property Carbon $day
+ * @property Carbon|null $closed_at
+ * @property Carbon|null $reopened_at
  */
 class DayClose extends Model
 {
@@ -75,21 +76,25 @@ class DayClose extends Model
      */
     public static function closedOn(Carbon|string $day, ?int $branchId = null): ?self
     {
-        $record = self::recordOn($day, $branchId);
-
-        return $record !== null && $record->reopened_at === null ? $record : null;
+        // ⛔ ২৩ ডিসেম্বর ২০২৬: আগে প্রথম সারিটাই দেখা হত — কোম্পানির পুরো দিন আবার খোলা থাকলে শাখার নিজের বন্ধ চোখে পড়ত না,
+        //   বন্ধ শাখার দিনে এন্ট্রি ঢুকত। এখন যে-কোনো না-খোলা সারি (কোম্পানির বা এই শাখার) থাকলেই দিন বন্ধ।
+        return self::scopeToDay($day, $branchId)->whereNull('reopened_at')->orderBy('id')->first();
     }
 
     /** এই দিনের বন্ধের দাগ — খোলা থাকলেও (আবার বন্ধ করলে একই সারি নতুন করে বসে) */
     public static function recordOn(Carbon|string $day, ?int $branchId = null): ?self
+    {
+        return self::scopeToDay($day, $branchId)->orderBy('id')->first();
+    }
+
+    /** @return Builder<self> কোম্পানির পুরো দিনের সারি আর (শাখা জানা থাকলে) ঐ শাখার সারি */
+    private static function scopeToDay(Carbon|string $day, ?int $branchId): Builder
     {
         $date = ($day instanceof Carbon ? $day : Carbon::parse($day))->toDateString();
 
         return self::query()
             ->where('company_id', CompanyContext::id())
             ->where('day', $date)
-            ->where(fn ($q) => $q->whereNull('branch_id')->when($branchId !== null, fn ($q) => $q->orWhere('branch_id', $branchId)))
-            ->orderBy('id')
-            ->first();
+            ->where(fn ($q) => $q->whereNull('branch_id')->when($branchId !== null, fn ($q) => $q->orWhere('branch_id', $branchId)));
     }
 }

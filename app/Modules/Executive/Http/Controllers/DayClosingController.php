@@ -12,7 +12,9 @@ use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\DayClose;
+use App\Modules\Accounts\Services\DayChecklist;
 use App\Modules\Executive\Services\DayClosingService;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -55,7 +57,7 @@ class DayClosingController extends Controller implements HasMiddleware
     public function snooze(Request $request): RedirectResponse
     {
         // ⓘ "দেখাবে না" (`off`) বাছা থাকলেও জরুরি খবরের জন্য ১ ঘণ্টা — পপআপের "পরে"-র একই নিয়ম ([[NotificationController::closeBanner()]])
-        $minutes = \App\Modules\Accounts\Services\DayChecklist::popupEvery() ?? 60;
+        $minutes = DayChecklist::popupEvery() ?? 60;
         $request->session()->put('daycheck.snooze_until', now()->addMinutes($minutes)->getTimestamp());
 
         return back();
@@ -79,7 +81,7 @@ class DayClosingController extends Controller implements HasMiddleware
             'canClose' => $request->user()->can('accounts.day_close.close'),
             'canReopen' => $request->user()->can('accounts.day_close.reopen'),
             // ⭐ বন্ধের আগে চেকলিস্ট — যা বাকি, লিংকসহ; কেবল সতর্কতা (মালিক, ১৮ নভেম্বর ২০২৬)
-            'checklist' => app(\App\Modules\Accounts\Services\DayChecklist::class)->for($day),
+            'checklist' => app(DayChecklist::class)->for($day),
         ]);
     }
 
@@ -108,6 +110,28 @@ class DayClosingController extends Controller implements HasMiddleware
             throw ValidationException::withMessages(['gap_reason' => __('accounts::dayclose.close.reason_needed')]);
         }
 
+        try {
+            $this->writeClose($day, $branchId, $count, $reason, $request);
+        } catch (UniqueConstraintViolationException) {
+            // ⓘ দুই অনুরোধ একসাথে (দুবার চাপ) — পরেরটা দেখে দিন আগেই বন্ধ
+            return back()->withErrors(['date' => __('accounts::dayclose.close.already', ['date' => $day->format('d-m-Y')])]);
+        }
+
+        return redirect()->route('executive.dayclose', ['date' => $day->toDateString()])
+            ->with('status', __('accounts::dayclose.close.done', ['date' => $day->format('d-m-Y')]));
+    }
+
+    /**
+     * বন্ধের দাগ লেখা — এই শাখার (বা গোটা কোম্পানির) নিজের সারি থাকলে সেটাই আবার বন্ধ, না থাকলে নতুন সারি।
+     *
+     * ⛔ ২৩ ডিসেম্বর ২০২৬ (mgo ফর্ম-হাঁটা, DEMOUNIVER): [[DayClose::recordOn()]] কোম্পানির সারি আর শাখার সারি দুটোই দেয়, প্রথমটা আগে।
+     *   কোম্পানির পুরো দিন আবার খোলা থাকলে সেটা ফিরত, শাখা মিলত না, তাই নতুন সারি বানাতে গিয়ে শাখার পুরনো সারিতে ধাক্কা (1062 → 500)।
+     *   এখন ঠিক এই শাখার সারিটাই খোঁজা হয়।
+     *
+     * @param  array<string, mixed>|null  $count
+     */
+    private function writeClose(Carbon $day, ?int $branchId, ?array $count, string $reason, Request $request): void
+    {
         DB::transaction(function () use ($day, $branchId, $count, $reason, $request): void {
             $values = [
                 'cash_counted' => $count['counted'] ?? null,
@@ -122,9 +146,14 @@ class DayClosingController extends Controller implements HasMiddleware
             ];
 
             // ⓘ আগে খোলা হয়ে থাকলে একই সারি আবার বন্ধ — আগের অবস্থা নিরীক্ষার খাতায় থাকে
-            $record = DayClose::recordOn($day, $branchId);
+            $record = DayClose::query()
+                ->where('company_id', CompanyContext::id())
+                ->where('day', $day->toDateString())
+                ->when($branchId === null, fn ($q) => $q->whereNull('branch_id'), fn ($q) => $q->where('branch_id', $branchId))
+                ->lockForUpdate()
+                ->first();
 
-            if ($record !== null && (int) ($record->branch_id ?? 0) === (int) ($branchId ?? 0)) {
+            if ($record !== null) {
                 $record->update($values);
 
                 return;
@@ -132,9 +161,6 @@ class DayClosingController extends Controller implements HasMiddleware
 
             DayClose::query()->create(['company_id' => CompanyContext::id(), 'branch_id' => $branchId, 'day' => $day->toDateString()] + $values);
         });
-
-        return redirect()->route('executive.dayclose', ['date' => $day->toDateString()])
-            ->with('status', __('accounts::dayclose.close.done', ['date' => $day->format('d-m-Y')]));
     }
 
     /**
