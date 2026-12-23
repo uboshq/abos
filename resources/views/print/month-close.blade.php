@@ -66,7 +66,7 @@
 </htmlpageheader>
 <htmlpagefooter name="monthFoot">
     <table width="100%" style="border-top: 0.2mm solid #999999;"><tr>
-        <td style="font-size: 7.5pt; color: #444444; padding-top: 1.2mm;">{{ $t('printed_at') }}: {{ $p['printed_at'] }} · ABOS</td>
+        <td style="font-size: 7.5pt; color: #444444; padding-top: 1.2mm;">{{ $t('printed_at') }}: {{ $p['printed_at'] }} · UBOS</td>
         <td style="text-align: right; font-size: 9pt; font-weight: bold; padding-top: 1.2mm;">{{ $t('page') }} {PAGENO} / {nbpg}</td>
     </tr></table>
 </htmlpagefooter>

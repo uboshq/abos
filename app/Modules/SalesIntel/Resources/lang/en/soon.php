@@ -13,8 +13,8 @@ return [
     'outlets' => 'Shops — which distributor and which route.',
     'routes' => 'Routes — which shops are visited on which day.',
     'team' => 'Sales team and hierarchy: SR → Area Manager → RSM → DSM/DDSM → National Sales Manager → GM → CEO.',
-    'products' => "Products, SKUs and units — from ABOS's own product list.",
-    'ims' => 'IMS (distributor-to-shop sales) entry — per product (sent, returned, actually sold) or a single total value. The SR enters it; the distributor may, or it comes from the distributor\'s ABOS.',
+    'products' => "Products, SKUs and units — from UBOS's own product list.",
+    'ims' => 'IMS (distributor-to-shop sales) entry — per product (sent, returned, actually sold) or a single total value. The SR enters it; the distributor may, or it comes from the distributor\'s UBOS.',
     'delivery' => 'What reached the shops — quantity, invoice value, returns, net delivery.',
     'returns' => 'Goods returned from shops.',
     'collection' => 'What each distributor deposited — date, reference, bank/cash/mobile banking.',
@@ -42,6 +42,6 @@ return [
     'r_annual' => 'Annual business summary.',
     'settings' => 'How IMS is counted, approval steps and company rules.',
     'api' => 'Integration — API keys, OpenAPI docs, webhooks.',
-    'abos_link' => "Distributors running ABOS send their buying, selling and deposits here by themselves — nobody types it twice.",
+    'abos_link' => "Distributors running UBOS send their buying, selling and deposits here by themselves — nobody types it twice.",
     'import' => 'Bring data in from Excel.',
 ];

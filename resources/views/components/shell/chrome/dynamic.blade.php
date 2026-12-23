@@ -59,9 +59,9 @@
     {{-- ⭐ ওয়াফলের পাশে পণ্যের নাম — এখানে ABOS-এর লোগো, ছোট সাদা পাতে (মালিক, ১৯ নভেম্বর ২০২৬: "ok final")।
          ⛔ অন্য কোম্পানির নাম বা লোগো পর্দায় কোথাও নয় — কেবল ABOS। চলতি মডিউলের নাম আর বারে নয়: নিচের মেনুর সারিতে
          সেটা মোটা হয়ে দেখায় ([[shell.dynamic.nav]])। --}}
-    <a href="{{ route('dashboard') }}" data-dyn-brand title="ABOS"
+    <a href="{{ route('dashboard') }}" data-dyn-brand title="UBOS"
        class="dyn-brand flex shrink-0 items-center">
-        <img src="{{ asset('brand/abos-logo-lockup-transparent.png') }}" alt="ABOS">
+        <img src="{{ asset('brand/abos-logo-lockup-transparent.png') }}" alt="UBOS">
     </a>
 
     {{-- ⭐ ডান কোণের শেষ দুইটা — ⚙ সেটিংস (চেহারার পাতা) আর ? সাহায্য (নতুন কী এল)। ⓘ markup এখানে, বারের শুরুতে, কিন্তু

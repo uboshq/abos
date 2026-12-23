@@ -31,8 +31,8 @@ return [
         'calls_off' => 'কল এখনো চালু করা হয়নি।',
     ],
     'call' => [
-        'incoming_voice' => 'ABOS ভয়েস কল আসছে…',
-        'incoming_video' => 'ABOS ভিডিও কল আসছে…',
+        'incoming_voice' => 'UBOS ভয়েস কল আসছে…',
+        'incoming_video' => 'UBOS ভিডিও কল আসছে…',
         'missed' => 'মিসড কল — :name',
     ],
 ];

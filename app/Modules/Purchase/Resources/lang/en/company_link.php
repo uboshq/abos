@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'title' => 'Link with the company',
-    'info' => 'Your purchases from, sales of and payments to the company whose products you sell go to its Sales Intelligence on their own at day end — the SR does not write them again. The company makes an ABOS-link key on its "API & links" page and gives it to you.',
+    'info' => 'Your purchases from, sales of and payments to the company whose products you sell go to its Sales Intelligence on their own at day end — the SR does not write them again. The company makes an UBOS-link key on its "API & links" page and gives it to you.',
     'another' => 'Another company',
     'first' => 'Set up a link with a company',
     'stop' => 'Stop the link',
@@ -16,7 +16,7 @@ return [
     'company' => 'Company',
     'field' => [
         'supplier' => 'Which supplier',
-        'remote_url' => "Company's ABOS address",
+        'remote_url' => "Company's UBOS address",
         'token' => 'Link key',
         'token_keep' => 'Give a new key to change it — leave empty to keep the current one (…:last)',
         'send_at' => 'When',
@@ -79,11 +79,11 @@ return [
     'pieces' => ':p products · :q pcs',
 
     'error' => [
-        'unreachable' => "Could not reach the company's ABOS — check the address and network; it will try again by itself.",
+        'unreachable' => "Could not reach the company's UBOS — check the address and network; it will try again by itself.",
         'key_refused' => 'The company did not recognise the key — it may be revoked; ask the company for a new one.',
         'scope' => 'This key may not do that — ask the company to tick it on the key. :what',
-        'http' => "The company's ABOS answered :status — it will try again later.",
-        'not_a_distributor_key' => 'This key is not for one distributor — ask the company for an "ABOS link" key.',
+        'http' => "The company's UBOS answered :status — it will try again later.",
+        'not_a_distributor_key' => 'This key is not for one distributor — ask the company for an "UBOS link" key.',
         'not_tested' => 'Not matched with the company yet — "Test" first.',
         'unmatched' => "Products :codes have no company code — set them on \"Match products\" and send again.",
     ],

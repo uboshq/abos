@@ -62,7 +62,7 @@
      * সবসময় একই রঙে। ⓘ অক্ষর মানে একটা গোটা গ্রাফিম (`\X`), বাইট নয়; হসন্তে শেষ হলে পরেরটাও, নইলে "ক্" একা ঝুলত।
      * ⓘ ABOS-এর চিহ্ন রেলের মাথায়, হোমের বোতাম হয়ে ([[shell.sidebar]])।
      */
-    $brandName = $company?->name() ?? 'ABOS';
+    $brandName = $company?->name() ?? 'UBOS';
     $brandLogo = $company?->logoUrl();
     $brandInitials = '';
     foreach (array_slice(preg_split('/\s+/u', trim($brandName), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 2) as $word) {
@@ -167,7 +167,7 @@
         <a href="{{ route('dashboard') }}" data-shell-product data-managio-wordmark data-brand-shell hidden tabindex="-1" aria-hidden="true"></a>
         @else
         <a href="{{ route('dashboard') }}" data-shell-product x-data
-           class="hidden h-[46px] shrink-0 items-center overflow-hidden rounded-[12px] bg-(--color-logo-plate) px-4 md:flex" title="ABOS"
+           class="hidden h-[46px] shrink-0 items-center overflow-hidden rounded-[12px] bg-(--color-logo-plate) px-4 md:flex" title="UBOS"
            style="--topbar-control-h: 46px"
            data-logo-plate>
             {{-- ⭐ চিহ্ন পুরোটা সাদা পাতের ভিতরে — মালিক, ৯ নভেম্বর ২০২৬ ("iconti tik koro box er bahire ache"): নড়াচড়ায় "A" ১.২৮ গুণ বড় আর

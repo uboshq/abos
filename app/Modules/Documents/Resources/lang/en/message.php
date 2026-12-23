@@ -76,7 +76,7 @@ return [
     'withdraw_confirm' => 'Withdraw the approval request? The document becomes a draft again.',
     'queue_to_sign' => 'Waiting for my signature',
     'queue_sent' => 'Sent by me',
-    'queue_subtitle' => 'The ABOS signature inbox, documents only — signing happens on the inbox page',
+    'queue_subtitle' => 'The UBOS signature inbox, documents only — signing happens on the inbox page',
     'queue_empty' => 'No document is waiting here.',
     'cannot_ask_signature' => 'A signature cannot be asked on this document — it needs at least one file and must not be archived.',
     'already_signed' => 'The current version is already signed.',
@@ -150,7 +150,7 @@ return [
     'pattern_hint' => 'The part in brackets is the value, for example: Policy No[:\\s]*(\\S+)',
     'audit_subtitle' => 'Who, what, when, which IP, which device — only for documents you can see. Nobody can delete it.',
     'audit_action_hint' => 'For example: document_downloaded',
-    'templates_subtitle' => 'Fill a template to make a new document — a PDF from the ABOS print engine',
+    'templates_subtitle' => 'Fill a template to make a new document — a PDF from the UBOS print engine',
     'no_templates' => 'No templates yet.',
     'editor_subtitle' => 'Text and {{ name }} fields — save to see a sample below',
     'editor_rules' => '# Heading

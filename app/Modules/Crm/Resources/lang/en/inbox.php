@@ -31,7 +31,7 @@ return [
     'canned' => 'Saved reply',
     'canned_pick' => 'Write my own',
     'canned_hint' => 'Pick a saved reply and leave the box empty to send its words — name, ticket and your name are filled in',
-    'no_sender' => 'Replies on this channel cannot be sent from ABOS — keep a note or open a ticket',
+    'no_sender' => 'Replies on this channel cannot be sent from UBOS — keep a note or open a ticket',
     'no_sender_mail' => 'Mail replies go through the Mail module — Mail is off, or you have no mailbox to send from',
     'closed_note' => 'This conversation is closed — it opens again when the customer writes',
     'note' => 'Internal note',

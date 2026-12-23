@@ -90,7 +90,7 @@ return [
     'reviewed_by' => 'Reviewed by',
     'released_by' => 'Released by',
     'paid_stamp' => 'PAID',
-    'computer_generated' => 'Computer-generated paper · ABOS',
+    'computer_generated' => 'Computer-generated paper · UBOS',
     'collection_receipt' => 'COLLECTION RECEIPT',
     'collected_by' => 'Collected by',
     'version' => 'Version',

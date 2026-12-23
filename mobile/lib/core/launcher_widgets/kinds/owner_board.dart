@@ -34,7 +34,7 @@ class OwnerBoardWidget extends LauncherWidgetKind {
     num n(Object? v) => num.tryParse('${v ?? 0}') ?? 0;
     final l = AppLocale.l10n;
 
-    final company = '${summary['company'] ?? 'ABOS'}';
+    final company = '${summary['company'] ?? 'UBOS'}';
     final branch = summary['branch'] == null ? l.launcherWidgetOwnerAllBranches : '${summary['branch']}';
 
     final sales = day('sales');

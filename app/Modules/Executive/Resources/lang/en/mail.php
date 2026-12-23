@@ -11,5 +11,5 @@ return [
     'daily_subject' => 'Daily summary — :date · :company · delivered ৳:delivered · collected ৳:collected · to order :reorder products',
     'daily_intro' => 'Today\'s summary is below. The full report is attached as a PDF (A4).',
     'daily_open' => 'Open the full report',
-    'daily_footer' => 'This email was sent by ABOS.',
+    'daily_footer' => 'This email was sent by UBOS.',
 ];

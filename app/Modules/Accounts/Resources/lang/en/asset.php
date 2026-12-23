@@ -67,7 +67,7 @@ return [
     'funded_credit' => 'Bought on credit',
     'funded_credit_note' => 'Sits in what is owed to that supplier; paying later brings it down.',
     'funded_opening' => 'Carried from the old books',
-    'funded_opening_note' => 'The business already owned it; today it is only being written into ABOS.',
+    'funded_opening_note' => 'The business already owned it; today it is only being written into UBOS.',
     'funded_already' => 'Already recorded in the books',
     'funded_already_note' => 'For a purchase already entered as a voucher or bill — nothing is posted here, or it would be counted twice.',
     'funding_person' => 'Who provided it',
@@ -176,7 +176,7 @@ return [
     'capitalised_qty' => 'Quantity',
     'below_threshold' => 'An asset must cost at least :limit. Record anything cheaper on an expense voucher.',
 
-    'import_label' => 'Fixed assets from before ABOS',
+    'import_label' => 'Fixed assets from before UBOS',
     'import_name_missing' => 'The item has no name.',
     'import_accumulated_over_cost' => 'Depreciation to date cannot be more than the cost.',
     'import_refused' => 'If any row is wrong the whole file is returned. Fix the rows and send it again.',

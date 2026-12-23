@@ -65,7 +65,7 @@ return [
     ],
     's15' => [
         'title' => 'Document relationships',
-        'summary' => 'Customer (contracts, correspondence), supplier (agreements, certificates), purchase (RFQ, PO, bill, supporting papers), employee (appointment letter, NID, certificates). DOC becomes the central document layer of ABOS.',
+        'summary' => 'Customer (contracts, correspondence), supplier (agreements, certificates), purchase (RFQ, PO, bill, supporting papers), employee (appointment letter, NID, certificates). DOC becomes the central document layer of UBOS.',
     ],
     's16' => [
         'title' => 'Advanced search',
@@ -97,11 +97,11 @@ return [
     ],
     's23' => [
         'title' => 'Notifications',
-        'summary' => 'New document, shared, approval required, approved, rejected, signature required, signature completed, expiry warning, expired, renewal required, updated, permission changed — through the central ABOS notifications.',
+        'summary' => 'New document, shared, approval required, approved, rejected, signature required, signature completed, expiry warning, expired, renewal required, updated, permission changed — through the central UBOS notifications.',
     ],
     's24' => [
         'title' => 'UI/UX',
-        'summary' => 'The same look as the rest of ABOS: professional, clean, fast.',
+        'summary' => 'The same look as the rest of UBOS: professional, clean, fast.',
     ],
     's25' => [
         'title' => 'The most important rule',

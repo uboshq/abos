@@ -31,8 +31,8 @@ return [
         'calls_off' => 'Calls are not set up yet.',
     ],
     'call' => [
-        'incoming_voice' => 'ABOS voice call…',
-        'incoming_video' => 'ABOS video call…',
+        'incoming_voice' => 'UBOS voice call…',
+        'incoming_video' => 'UBOS video call…',
         'missed' => 'Missed call — :name',
     ],
 ];

@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>ABOS</string>
+	<string>UBOS Pro</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -25,9 +25,9 @@
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>QR পড়তে, স্লিপ বা রসিদের ছবি আর নিজের প্রোফাইলের ছবি তুলতে ABOS ক্যামেরা ব্যবহার করে। কেবল আপনার পাঠানো ছবিটাই অফিসে যায়।</string>
+	<string>QR পড়তে, স্লিপ বা রসিদের ছবি আর নিজের প্রোফাইলের ছবি তুলতে UBOS ক্যামেরা ব্যবহার করে। কেবল আপনার পাঠানো ছবিটাই অফিসে যায়।</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>প্রোফাইলের ছবি বা কাগজের ছবি বাছতে ABOS কেবল আপনার বাছা ছবিটাই নেয় — বাকি ছবি দেখে না, কোথাও পাঠায় না।</string>
+	<string>প্রোফাইলের ছবি বা কাগজের ছবি বাছতে UBOS কেবল আপনার বাছা ছবিটাই নেয় — বাকি ছবি দেখে না, কোথাও পাঠায় না।</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
@@ -52,7 +52,7 @@
 		</dict>
 	</dict>
 	<key>NSFaceIDUsageDescription</key>
-	<string>ABOS খুলতে আপনার মুখ চেনা হবে — শুধু এই ফোনেই, কোথাও পাঠানো হয় না।</string>
+	<string>UBOS খুলতে আপনার মুখ চেনা হবে — শুধু এই ফোনেই, কোথাও পাঠানো হয় না।</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

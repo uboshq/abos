@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // ⭐ Products & SKU (sample v4 screen 14, owner "ok", 5 Dec 2026)
 return [
-    'info' => 'The ABOS product list itself. New products are made in Inventory; here only the three rates are set (pack size comes from the Inventory pack). Primary uses the distributor rate; secondary, delivery and return use the shop rate. A rate change records its start date; earlier entries do not change.',
+    'info' => 'The UBOS product list itself. New products are made in Inventory; here only the three rates are set (pack size comes from the Inventory pack). Primary uses the distributor rate; secondary, delivery and return use the shop rate. A rate change records its start date; earlier entries do not change.',
     'tab' => ['active' => 'Active', 'missing' => 'Rate missing', 'closed' => 'Closed'],
     'count' => '{0} No products|{1} :count product|[2,*] :count products',
     'search' => 'Search: product code, name…',

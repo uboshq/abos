@@ -152,5 +152,5 @@
 </table>
 
 <p style="margin-top: 2mm; font-size: 7.4pt; color: #5d6c7b; text-align: right;">
-    {{ $t('printed', ['at' => now()->format('d-m-Y h:i A'), 'by' => auth()->user()?->name ?? 'ABOS']) }}
+    {{ $t('printed', ['at' => now()->format('d-m-Y h:i A'), 'by' => auth()->user()?->name ?? 'UBOS']) }}
 </p>

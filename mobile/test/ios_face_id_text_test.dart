@@ -9,7 +9,7 @@ void main() {
     final plist = File('ios/Runner/Info.plist').readAsStringSync();
     final m = RegExp(r'<key>NSFaceIDUsageDescription</key>\s*<string>([^<]+)</string>').firstMatch(plist);
     expect(m, isNotNull, reason: '⛔ Face ID-এর লেখা নেই — iPhone-এ তালা খুললেই অ্যাপ বন্ধ');
-    expect(m!.group(1), contains('ABOS'));
+    expect(m!.group(1), contains('UBOS'));
     expect(RegExp('[ঀ-৿]').hasMatch(m.group(1)!), isTrue, reason: 'বাংলায়');
   });
 }

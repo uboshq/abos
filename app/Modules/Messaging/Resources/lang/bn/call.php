@@ -13,8 +13,8 @@ return [
 
     'incoming' => [
         'title' => 'কল আসছে',
-        'voice' => 'ABOS ভয়েস কল আসছে…',
-        'video' => 'ABOS ভিডিও কল আসছে…',
+        'voice' => 'UBOS ভয়েস কল আসছে…',
+        'video' => 'UBOS ভিডিও কল আসছে…',
         'answer' => 'ধরুন',
         'decline' => 'কেটে দিন',
     ],

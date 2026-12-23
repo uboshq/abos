@@ -11,7 +11,7 @@ return [
     'owner_phone' => 'মালিক · ফোন',
     'address' => 'ঠিকানা',
     'territory' => 'টেরিটরি',
-    'abos_linked' => 'ABOS-সংযুক্ত',
+    'abos_linked' => 'UBOS-সংযুক্ত',
     'credit_limit' => 'বাকির সীমা',
     'opening_due' => 'শুরুর বকেয়া',
     'status' => 'অবস্থা',

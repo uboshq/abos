@@ -5,7 +5,7 @@ declare(strict_types=1);
 /** Core strings, English. Every key here must also exist in lang/bn/core.php — rule 9. */
 return [
     // ⓘ যন্ত্রের ছোট নাম ([[Device]], কোরে, ৮ ডিসেম্বর ২০২৬)
-    'device' => ['system' => 'Night job (system)', 'app' => 'ABOS app', 'browser' => 'Browser'],
+    'device' => ['system' => 'Night job (system)', 'app' => 'UBOS app', 'browser' => 'Browser'],
     'band' => [
         'process' => 'Where the papers stand',
     ],
@@ -428,7 +428,7 @@ return [
     ],
     'licence' => [
         'title' => 'Software licence',
-        'missing' => 'No ABOS licence is installed on this server. Enter the activation code and the licence downloads itself.',
+        'missing' => 'No UBOS licence is installed on this server. Enter the activation code and the licence downloads itself.',
         'unreadable' => 'The licence could not be read. The file may be damaged — fetch it again with your code.',
         'forged' => 'The licence signature does not match. It was not issued for this software, or it has been altered.',
         'expired' => 'The licence ran out on :date. Everything works again once it is renewed — nothing has been lost.',
@@ -440,7 +440,7 @@ return [
         'companies' => 'Companies allowed',
         'unlimited' => 'No limit',
         'edition' => 'Edition',
-        'editions' => ['full' => 'Full ABOS', 'sales_intel' => 'Sales Intelligence only'],
+        'editions' => ['full' => 'Full UBOS', 'sales_intel' => 'Sales Intelligence only'],
         'edition_modules' => 'Chosen modules: :list',
         'still_open' => 'Your own books stay open even after expiry — backup and export always work. Unpaid means no new work, never your data held hostage.',
         'how_to_renew' => 'Contact your supplier to renew, then enter the new code below.',
@@ -488,8 +488,8 @@ return [
          * `house` ঘরটা রাখা হয়েছে, মুছে দেওয়া হয়নি: অনুপস্থিত চাবি
          * খুঁজতে গিয়ে পাতা ভাঙার চেয়ে একটা সঠিক মান রাখা ভালো।
          */
-        'house' => 'ABOS',
-        'name' => 'ABOS',
+        'house' => 'UBOS Pro',
+        'name' => 'UBOS Pro',
         /* Nor is a company's own slogan, for the same reason. */
         'powered_by_slogan' => 'Empowering Tomorrow',
     ],
@@ -509,7 +509,7 @@ return [
         'title' => 'Appearance',
         'subtitle' => 'Your own colour, theme and language — not a company setting',
         'ui' => 'How the ERP looks',
-        'ui_note' => 'Whatever you pick here, the whole of ABOS becomes — every screen, every list. Not a colour change: five are exact copies of real ERPs, two are ABOS own designs.',
+        'ui_note' => 'Whatever you pick here, the whole of UBOS becomes — every screen, every list. Not a colour change: five are exact copies of real ERPs, two are UBOS own designs.',
         'match_accent' => 'Use the colour this look was designed with',
         'accent' => 'Colour',
         'accent_note' => 'A fixed set rather than a free picker: each one has had its contrast checked, so no choice leaves a button unreadable.',
@@ -559,7 +559,7 @@ return [
     'accent' => [
         /* ABOS own colour, taken from the logo. First in the list. */
         'univer' => 'Univer teal',
-        'abos' => 'ABOS teal',
+        'abos' => 'UBOS teal',
         'blue' => 'Blue',
         'teal' => 'Teal',
         'indigo' => 'Indigo',
@@ -620,9 +620,9 @@ return [
         'linear_blurb' => 'A near-black screen, one indigo, almost no chrome at all.',
         // Shown as "ABOS Smart" (owner, 20 Nov 2026) — the key `rose`, data-ui, CSS and saved choices are unchanged
         'rose' => 'UBOS Smart',
-        'rose_blurb' => 'An ABOS original — a flat menu in the frame blue, the module list at its foot, a rounded work panel.',
+        'rose_blurb' => 'An UBOS original — a flat menu in the frame blue, the module list at its foot, a rounded work panel.',
         'navy' => 'UBOS',
-        'navy_blurb' => 'An ABOS original — navy bar, white icon rail, module menu, breadcrumb.',
+        'navy_blurb' => 'An UBOS original — navy bar, white icon rail, module menu, breadcrumb.',
         'material' => 'Material',
         'material_blurb' => 'Like Google — a navigation rail on the left, clean calm screens, blue for the main action.',
         'material_more' => 'More',
@@ -631,7 +631,7 @@ return [
         'glass' => 'Liquid Glass',
         'glass_blurb' => 'Like Apple — clear glass over a wallpaper, blur to taste.',
         'blue' => 'Univer',
-        'blue_blurb' => 'An ABOS original — a bright teal frame, white floating panels, clearly round corners.',
+        'blue_blurb' => 'An UBOS original — a bright teal frame, white floating panels, clearly round corners.',
         'like' => 'Like :erp',
     ],
 
@@ -1577,12 +1577,12 @@ return [
         'email_taken_now' => 'That address now belongs to another account.',
         'email_mail_subject' => 'Confirm your new email address',
         'email_mail_greeting' => 'Hello :name,',
-        'email_mail_line' => 'This address was given as the new email for an ABOS account. Open the link below to confirm it.',
+        'email_mail_line' => 'This address was given as the new email for an UBOS account. Open the link below to confirm it.',
         'email_mail_action' => 'Confirm this address',
         'email_mail_expiry' => 'The link works for :minutes minutes.',
         'email_mail_ignore' => 'If you did not ask for this, do nothing — nothing will change.',
         'email_warn_subject' => 'Someone asked to change your email address',
-        'email_warn_line' => 'A request was made to move your ABOS account to :email.',
+        'email_warn_line' => 'A request was made to move your UBOS account to :email.',
         'email_warn_ok' => 'If that was you, open the link sent to the new address. Nothing has changed yet.',
         'email_warn_not_you' => 'If that was not you, change your password now — someone may be using your account.',
         'contact' => 'Contact',
@@ -1714,10 +1714,10 @@ return [
         'title' => 'For you',
         'none' => 'Nothing new.',
         'mark_all' => 'Mark all read',
-        'channel_test_title' => 'Test notification from ABOS',
+        'channel_test_title' => 'Test notification from UBOS',
         'channel_test_body' => 'Sent to check that this channel delivers. Nothing to do.',
         'push_title' => 'Push in this browser',
-        'push_note' => 'Critical and high-priority notifications reach this browser even when ABOS is closed. The browser asks for permission.',
+        'push_note' => 'Critical and high-priority notifications reach this browser even when UBOS is closed. The browser asks for permission.',
         'push_on' => 'Turn on',
         'push_off' => 'Turn off',
         'push_failed' => 'That did not work — check the browser permission, then try again.',
@@ -1808,10 +1808,10 @@ return [
         'settings_link' => 'Which news I get',
         'by_email' => 'By email',
         'mail_silent' => '⚠️ This server has no mail set up, so ticking "By email" will not send anything yet. Your choice is kept, and letters start going out the day mail is configured.',
-        'mail_greeting' => ':name, here is something from ABOS for you —',
-        'mail_button' => 'Open it in ABOS',
+        'mail_greeting' => ':name, here is something from UBOS for you —',
+        'mail_button' => 'Open it in UBOS',
         'mail_fallback' => 'If the button does not open, paste this address into your browser:',
-        'mail_optout' => 'To stop letters like this one, open ABOS, go to "Which news I get" and untick "By email".',
+        'mail_optout' => 'To stop letters like this one, open UBOS, go to "Which news I get" and untick "By email".',
         'kind' => [
             'documents_new' => 'New document',
             'documents_new_note' => 'When someone uploads a document that you own',
@@ -1940,9 +1940,9 @@ return [
         'export' => 'Save this look to a file',
         'import' => 'Add a look from a file',
         'imported_ok' => '":name" is in, as a draft. Look it over, then publish.',
-        'file_not_a_look' => 'That is not an ABOS look file.',
+        'file_not_a_look' => 'That is not an UBOS look file.',
         'file_not_json' => 'The file could not be read — it does not contain valid JSON.',
-        'file_wrong_format' => 'The file is format :found and this ABOS knows up to :known. It probably comes from a newer version.',
+        'file_wrong_format' => 'The file is format :found and this UBOS knows up to :known. It probably comes from a newer version.',
         'file_unknown_parent' => 'The file stands on ":name", and there is no look by that name here.',
         'mine_note' => 'Looks your own company built. Each stands on one of the ten above, with only a few colours changed.',
         'stands_on' => 'Stands on :name',

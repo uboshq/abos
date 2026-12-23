@@ -366,7 +366,7 @@ class NativeForWeb {
 
   static Widget? _papers(String webPath, String path, String title) {
     final query = Uri.parse(webPath).queryParameters;
-    final named = title.isEmpty || title == 'ABOS' ? null : title;
+    final named = title.isEmpty || title == 'UBOS' ? null : title;
 
     final type = RegExp(r'^/accounts/vouchers/([a-z_-]+)$').firstMatch(path)?.group(1);
     if (type != null && _voucherViews.containsKey(type)) {
@@ -442,7 +442,7 @@ class _DeliveryOrderDoor extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final orders = ref.watch(ordersReplaceDoProvider);
     if (orders && tab != null) {
-      return WebInsideScreen(webPath: webPath, title: title ?? 'ABOS');
+      return WebInsideScreen(webPath: webPath, title: title ?? 'UBOS');
     }
     return DeliveryOrderListScreen(
       key: ValueKey('delivery-orders-web-$tab'),

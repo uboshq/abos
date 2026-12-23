@@ -63,7 +63,7 @@ return [
     'sms' => [
         'title' => 'SMS — on the office phone\'s SIM',
         'switch' => 'SMS on',
-        'how' => 'The ABOS app on an office Android phone takes SMS from the queue, sends them on its own SIM and reports back',
+        'how' => 'The UBOS app on an office Android phone takes SMS from the queue, sends them on its own SIM and reports back',
         'cost' => 'The SIM\'s own SMS package',
         'status' => 'Sent · delivered · failed',
         'phone' => 'Phone',
