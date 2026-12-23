@@ -25,7 +25,18 @@ final class PublicAddress
             return false;
         }
 
-        $host = trim((string) $parts['host'], '[]');
+        return self::host((string) $parts['host']);
+    }
+
+    /**
+     * ⓘ কেবল নাম/IP — ঠিকানা নয় (মেইলের IMAP/SMTP সার্ভার, ২৩ ডিসেম্বর ২০২৬): নামের প্রতিটা IP সাধারণ ইন্টারনেটের হতে হবে।
+     */
+    public static function host(string $host): bool
+    {
+        $host = trim(strtolower($host), "[] \t\n\r\0\x0B");
+        if ($host === '' || $host === 'localhost' || str_ends_with($host, '.localhost')) {
+            return false;
+        }
         $ips = filter_var($host, FILTER_VALIDATE_IP) !== false ? [$host] : self::resolve($host);
 
         if ($ips === []) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Mail\Services;
 
+use App\Core\Security\PublicAddress;
 use App\Modules\Mail\Models\MailAccount;
 use RuntimeException;
 use Symfony\Component\Mailer\Mailer;
@@ -299,6 +300,7 @@ final class ImapMailServer implements MailServer
             throw new RuntimeException(__('mail::message.no_imap'));
         }
 
+        self::mustBeAMailServer((string) $account->imap_host, (int) ($account->imap_port ?: 993), MailAccounts::IMAP_PORTS);
         imap_timeout(IMAP_OPENTIMEOUT, 10);
         imap_timeout(IMAP_READTIMEOUT, 15);
 
@@ -323,8 +325,23 @@ final class ImapMailServer implements MailServer
         imap_alerts();
     }
 
+    /**
+     * ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬ (SSRF/পোর্ট-খোঁজা): নিজের IMAP-এ যেকোনো নাম আর যেকোনো পোর্ট (১–৬৫৫৩৫) বসত, আর
+     *   "সংযোগ হলো না"-র উত্তর বলে দিত সার্ভারের ভেতরের কোন যন্ত্রে কোন দরজা খোলা (127.0.0.1:3306 …)। এখন সাধারণ ইন্টারনেটের নাম
+     *   আর মেইলের পোর্টই কেবল; ডাকার ঠিক আগে আবার দেখা (নামের IP পরে ভেতরে সরলেও)।
+     *
+     * @param  list<int>  $ports
+     */
+    public static function mustBeAMailServer(string $host, int $port, array $ports): void
+    {
+        if (! in_array($port, $ports, true) || ! PublicAddress::host($host)) {
+            throw new RuntimeException(__('mail::message.server_not_public'));
+        }
+    }
+
     private function smtpDsn(MailAccount $account): string
     {
+        self::mustBeAMailServer((string) $account->smtp_host, (int) ($account->smtp_port ?: 465), MailAccounts::SMTP_PORTS);
         $scheme = ($account->smtp_secure ?: 'ssl') === 'ssl' ? 'smtps' : 'smtp';
 
         return $scheme.'://'.rawurlencode((string) ($account->username ?: $account->email)).':'.rawurlencode((string) $account->secret)
