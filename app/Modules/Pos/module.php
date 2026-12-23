@@ -203,11 +203,13 @@ return [
         'pos.gift_card.import',
         // ⭐ কাউন্টারের কার্ড/MFS টাকা clearing থেকে ব্যাংকে — settlement কাগজ তোলা (২১ ডিসেম্বর ২০২৬; [[CardSettleController]])
         'pos.card_settle',
+        // ⛔ কাউন্টারের তত্ত্বাবধায়ক-অনুমোদন — গাইডের বেশি দামে পুরনো ফোন, হাতে-লেখা কার্ড স্লিপ (২৩ ডিসেম্বর ২০২৬; [[CounterOverride]])
+        'pos.override.approve',
     ],
 
     // ⓘ টাকা মেলানো হিসাবের কাজ — ম্যানেজার আর হিসাবরক্ষক; ক্যাশিয়ার নয় (যে টাকা নিল, সে-ই ব্যাংকে মেলায় না)
     'role_templates' => [
-        'Manager' => ['pos.card_settle'],
+        'Manager' => ['pos.card_settle', 'pos.override.approve'],
         'Accountant' => ['pos.card_settle'],
     ],
 

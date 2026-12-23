@@ -22,6 +22,7 @@ use App\Modules\Sales\Models\CardCharge;
 use App\Modules\Sales\Models\CardTerminal;
 use App\Modules\Sales\Models\CounterEmi;
 use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Services\CounterOverride;
 use App\Modules\Sales\Services\CounterPins;
 use App\Modules\Sales\Services\ShiftService;
 use App\Modules\Sales\Support\CardTerminalDrivers;
@@ -29,6 +30,8 @@ use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /**
@@ -87,6 +90,10 @@ final class TheCardMachineIsToldTheAmountTest extends TestCase
         // ⓘ জোড়া মেশিন চুপ থাকলে হাতে লেখায় ম্যানেজারের PIN (Nexus CO, ১২ ডিসেম্বর ২০২৬)
         $this->manager = User::factory()->create(['name' => 'Floor Manager', 'current_company_id' => $this->company->id]);
         $this->manager->companies()->attach($this->company->id, ['is_active' => true]);
+        // ⛔ অনুমোদক এখন অনুমোদনের চাবিধারী ([[\App\Modules\Sales\Services\CounterOverride]], ২৩ ডিসেম্বর ২০২৬)
+        CompanyContext::forCompany((int) $this->company->id, fn () => $this->manager->givePermissionTo(
+            Permission::findOrCreate(CounterOverride::PERMISSION, 'web')));
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
         foreach ([$this->owner, $this->manager] as $user) {
             $this->actingAs($user);
             app(CounterPins::class)->set($user, '2580');

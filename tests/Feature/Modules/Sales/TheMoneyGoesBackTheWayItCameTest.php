@@ -168,7 +168,7 @@ final class TheMoneyGoesBackTheWayItCameTest extends TestCase
 
         // ⛔ পথে আসা টাকার বেশি সেই পথে নয়
         $this->takeBack($this->owner, $invoice, '1', ['refund_parts' => [
-            ['method_id' => $bank->id, 'amount' => '100', 'reference' => 'RF-2'],
+            ['method_id' => $bank->id, 'amount' => '100', 'reference' => 'RF-2002'],
         ]])->assertSessionHasNoErrors();
         $this->assertSame(0, bccomp(app(CounterRefunds::class)->waysOf($invoice->fresh())[1]['room'], '500', 4));
     }

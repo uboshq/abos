@@ -158,6 +158,8 @@ class PosController extends Controller implements HasMiddleware
              */
             'bankTo' => $shift === null ? collect() : app(ShiftMovements::class)->accountsFor($shift, Account::BANK),
             'witnesses' => $shift === null ? collect() : app(ShiftMovements::class)->witnessesFor((int) $request->user()->id),
+            // ⛔ গাইডের বেশি দামে কেনা আর হাতে-লেখা কার্ড স্লিপ — কেবল অনুমোদনের চাবিধারী ([[CounterOverride]])
+            'overriders' => $shift === null ? collect() : app(\App\Modules\Sales\Services\CounterOverride::class)->approversFor((int) $request->user()->id),
             // ⭐ নিজের ঘর (নমুনা s6) — পদ · কর্মী নম্বর, মোবাইল, শেষ প্রবেশ, আজকের বিল
             'me' => $shift === null ? null : $this->meFacts($request->user()),
             /*

@@ -6,6 +6,7 @@ namespace Tests\Feature\Modules\Sales;
 
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Models\AuditTrail;
 use App\Models\Company;
 use App\Models\LedgerEntry;
 use App\Models\User;
@@ -17,13 +18,19 @@ use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\SerialNumber;
 use App\Modules\Inventory\Models\UsedGrade;
+use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\TradeIn;
 use App\Modules\Sales\Models\TradeInGuide;
+use App\Modules\Sales\Services\CounterOverride;
 use App\Modules\Sales\Services\CounterPins;
 use App\Modules\Sales\Services\PosService;
+use App\Modules\Sales\Services\SalesInvoiceService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\Concerns\PutsMoneyInTheTill;
 use Tests\TestCase;
 
@@ -63,6 +70,10 @@ final class AnOldPhoneBoughtIsPaidFromTheDrawerTest extends TestCase
 
         $this->manager = User::factory()->create(['name' => 'Floor Manager', 'current_company_id' => $company->id]);
         $this->manager->companies()->attach($company->id, ['is_active' => true]);
+        // ⛔ অনুমোদক এখন অনুমোদনের চাবিধারী ([[\App\Modules\Sales\Services\CounterOverride]], ২৩ ডিসেম্বর ২০২৬)
+        CompanyContext::forCompany((int) $company->id, fn () => $this->manager->givePermissionTo(
+            Permission::findOrCreate(CounterOverride::PERMISSION, 'web')));
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
         foreach ([$this->owner, $this->manager] as $user) {
             $this->actingAs($user);
             app(CounterPins::class)->set($user, '2580');
@@ -134,12 +145,12 @@ final class AnOldPhoneBoughtIsPaidFromTheDrawerTest extends TestCase
     public function test_our_own_sale_within_the_return_days_is_a_return_not_a_buy(): void
     {
         $other = Product::query()->whereKeyNot($this->phone->id)->firstOrFail();
-        $invoice = app(\App\Modules\Sales\Services\SalesInvoiceService::class)->confirm(app(\App\Modules\Sales\Services\SalesInvoiceService::class)->create(
-            ['customer_id' => $this->seller->id, 'warehouse_id' => \App\Modules\Inventory\Models\Warehouse::query()->where('is_default', true)->value('id'), 'trx_date' => now()->subDays(2)->toDateString()],
+        $invoice = app(SalesInvoiceService::class)->confirm(app(SalesInvoiceService::class)->create(
+            ['customer_id' => $this->seller->id, 'warehouse_id' => Warehouse::query()->where('is_default', true)->value('id'), 'trx_date' => now()->subDays(2)->toDateString()],
             [['product_id' => $other->id, 'qty' => '1', 'rate' => '100']],
         ));
         SerialNumber::query()->create(['company_id' => CompanyContext::id(), 'product_id' => $this->phone->id, 'serial_no' => self::OLD1,
-            'status' => SerialNumber::SOLD, 'out_source_type' => \App\Modules\Sales\Models\SalesInvoice::drillSourceType(), 'out_source_id' => $invoice->id]);
+            'status' => SerialNumber::SOLD, 'out_source_type' => SalesInvoice::drillSourceType(), 'out_source_id' => $invoice->id]);
         app(SettingsService::class)->set('sales.buyback_cash_limit', '50000');
         $vouchers = Voucher::query()->count();
 
@@ -177,7 +188,7 @@ final class AnOldPhoneBoughtIsPaidFromTheDrawerTest extends TestCase
         $this->assertSame([Voucher::PAYMENT, 'customer', (int) $this->seller->id], [$voucher->type, $voucher->party_type, (int) $voucher->party_id]);
         $this->assertSame(0, bccomp('15000', (string) $voucher->amount, 4));
         $till = LedgerEntry::query()->where('source_type', Voucher::SOURCE_TYPES[Voucher::PAYMENT])->where('source_id', $voucher->id)->where('credit', '>', 0)->sole();
-        $this->assertTrue((bool) \App\Modules\Accounts\Models\Account::query()->find($till->account_id)?->isCash(), '⛔ টাকা ড্রয়ার (নগদ) থেকে যায়নি।');
+        $this->assertTrue((bool) Account::query()->find($till->account_id)?->isCash(), '⛔ টাকা ড্রয়ার (নগদ) থেকে যায়নি।');
 
         // ⭐ খাতা — মজুদ বাড়ল দামে, ক্রেতার পাওনা অপরিবর্তিত
         $this->assertSame(0, bccomp(bcadd($invBefore, '15000', 4), $this->sum(StandardChart::INVENTORY, 'debit'), 4), '⛔ মজুদে দাম বসেনি।');
@@ -190,7 +201,7 @@ final class AnOldPhoneBoughtIsPaidFromTheDrawerTest extends TestCase
         $piece = SerialNumber::query()->numbered(self::OLD1)->firstOrFail();
         $this->assertSame([SerialNumber::IN_QC, (int) $trade->serial_number_id], [$piece->status, (int) $piece->id]);
         $this->assertSame((int) $this->phone->id, (int) Product::query()->find($piece->product_id)?->used_twin_of);
-        $this->assertTrue(\App\Models\AuditTrail::query()->forRecord(TradeIn::class, (int) $trade->id)->where('action', 'buy_back_taken')->exists());
+        $this->assertTrue(AuditTrail::query()->forRecord(TradeIn::class, (int) $trade->id)->where('action', 'buy_back_taken')->exists());
     }
 
     public function test_above_the_limit_another_persons_pin_is_needed(): void

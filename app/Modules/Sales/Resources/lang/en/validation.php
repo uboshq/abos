@@ -176,6 +176,7 @@ return [
 
     // ডিলারের কমিশন — কোম্পানির কাছে দাবি
     'commission_needs_a_figure' => 'A commission needs either a rate or an amount.',
+    'commission_settle_own' => 'You wrote claim «:no» yourself — with approvals on, someone else must settle it.',
     'commission_over_amount' => 'This commission is over :limit. It cannot be entered without approval.',
     'commission_over_percent' => 'This commission is over :limit%. It cannot be entered without approval.',
     'commission_already_decided' => ':no has already been decided.',

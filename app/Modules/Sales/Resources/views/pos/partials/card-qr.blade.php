@@ -38,9 +38,12 @@
                                 <input type="text" x-model="s10.last4" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="{{ __('sales::counter.s10_last4') }}" aria-label="{{ __('sales::counter.s10_last4') }}">
                             </div>
                             <div class="pos-s10-row" x-show="s10NeedsManager">
+                                @if ($overriders->isEmpty())
+                                    <p role="alert">{{ __('sales::counter.override_nobody') }}</p>
+                                @endif
                                 <select x-model="s10.approver" aria-label="{{ __('sales::counter.trade_approver') }}">
                                     <option value="">{{ __('sales::counter.trade_approver_pick') }}</option>
-                                    @foreach ($witnesses as $w)
+                                    @foreach ($overriders as $w)
                                         <option value="{{ $w->id }}">{{ $w->name }}</option>
                                     @endforeach
                                 </select>

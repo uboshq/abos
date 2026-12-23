@@ -353,10 +353,13 @@
                             <span x-text="@js(__('sales::counter.buy_needs_manager', ['amount' => '__A__'])).replace('__A__', money(trade.price || 0))"></span>
                         </div>
                         <div class="pos-buyrow" x-show="tradeNeedsPin" x-cloak>
+                            @if ($overriders->isEmpty())
+                                <p role="alert">{{ __('sales::counter.override_nobody') }}</p>
+                            @endif
                             <label class="pos-buyf"><span>{{ __('sales::counter.trade_approver') }} <i class="pos-req">*</i></span>
                                 <select class="pos-buyin" x-model="trade.approver_id" x-ref="buyApprover">
                                     <option value="">{{ __('sales::counter.trade_approver_pick') }}</option>
-                                    @foreach ($witnesses as $w)
+                                    @foreach ($overriders as $w)
                                         <option value="{{ $w->id }}">{{ $w->name }}</option>
                                     @endforeach
                                 </select></label>
