@@ -63,6 +63,7 @@ class CompanyController extends Controller implements HasMiddleware
     {
         return view('system_admin::company.index', [
             'menu' => $this->menu->forUser($request->user()),
+            'canOpen' => $this->mayOpenACompany($request),
 
             /*
              * সব কোম্পানি, কেবল চলতিটা নয়।
@@ -134,6 +135,9 @@ class CompanyController extends Controller implements HasMiddleware
     {
         if (PlatformRole::enabled() && PlatformRole::of($request->user()) === null) {
             abort_if($this->opensOnItsPackage($request) === null, 403, __('platform.moved_to_platform'));
+        } else {
+            // ⓘ store()-এর একই দরজা — আগে পাতা খুলত, জমায় ৪০৩ (TCL-এর ফর্ম-হাঁটা, ২৩ ডিসেম্বর ২০২৬)
+            $this->mustOwnTheWholeSystem($request);
         }
 
         return view('system_admin::company.form', [
@@ -402,6 +406,16 @@ class CompanyController extends Controller implements HasMiddleware
             ->exists();
 
         return $isSuperAdminHere ? $from : null;
+    }
+
+    /** ⓘ নতুন কোম্পানির বোতাম — create()/store() যাকে ঢুকতে দেয়, কেবল তাঁর পর্দায় */
+    private function mayOpenACompany(Request $request): bool
+    {
+        if (PlatformRole::enabled() && PlatformRole::of($request->user()) === null) {
+            return $this->opensOnItsPackage($request) !== null;
+        }
+
+        return app(WholeDatabaseAccess::class)->allows($request->user());
     }
 
     private function mustOwnTheWholeSystem(Request $request, int $status = 403): void
