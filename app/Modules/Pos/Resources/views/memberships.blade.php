@@ -162,7 +162,7 @@
                 <form method="POST" action="{{ route('pos.memberships.change') }}" class="grid gap-3 sm:grid-cols-4">
                     @csrf
                     <label class="flex flex-col gap-1 text-sm font-medium">{{ __('promotion::tiers.change_customer') }}
-                        <input name="customer" value="{{ old('customer', (string) request()->query('customer', '')) }}" required maxlength="40" autocomplete="off" class="{{ $field }}">
+                        <input name="customer" value="{{ old('customer', \App\Core\Support\PhoneInput::text(request(), 'customer', '')) }}" required maxlength="40" autocomplete="off" class="{{ $field }}">
                     </label>
                     <label class="flex flex-col gap-1 text-sm font-medium">{{ __('promotion::tiers.change_to') }}
                         <select name="tier_id" class="{{ $field }}">

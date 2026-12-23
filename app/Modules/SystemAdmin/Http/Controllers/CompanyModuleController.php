@@ -8,6 +8,7 @@ use App\Core\ListFilter\Facets;
 use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Modules\SystemAdmin\Support\ModuleBoard;
@@ -38,7 +39,7 @@ class CompanyModuleController extends Controller implements HasMiddleware
         $mine = $this->board->companiesFor($request->user());
         $off = $this->board->companyOff($mine->pluck('id')->map(fn ($id) => (int) $id)->all());
 
-        $q = is_string($request->query('q')) ? mb_strtolower(trim($request->query('q'))) : '';
+        $q = is_string($request->query('q')) ? mb_strtolower(trim(PhoneInput::text($request, 'q'))) : '';
         $state = $request->query('state');
         $shown = $mine->filter(fn (Company $c) => ($q === '' || str_contains(mb_strtolower($c->code.' '.$c->name_en.' '.$c->name_bn), $q))
             && ($state !== 'diff' || $off[$c->id] !== []) && ($state !== 'same' || $off[$c->id] === []));

@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Crm\Models\CustomerTier;
@@ -50,7 +51,7 @@ class SegmentController extends Controller implements HasMiddleware
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা, সাজানো, প্যানেল (গোনাসহ)
         $base = fn () => Segment::query()
             ->when(! $request->boolean('retired'), fn ($q) => $q->whereNull('retired_at'))
-            ->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+            ->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
         $filters = \App\Core\ListFilter\Columns::set([]);
         $query = $base();
         $filters->apply($query, $request);

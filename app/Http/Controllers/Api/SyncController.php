@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api;
 use App\Core\Engines\Sync\SyncRegistry;
 use App\Core\Engines\Sync\SyncService;
 use App\Core\Services\PhoneModules;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\SyncConflict;
 use App\Models\User;
@@ -173,7 +174,7 @@ class SyncController extends Controller
          * পুরনো অ্যাপ ঘরটা পাঠায়ই না, তখন কার্সর এই যন্ত্রের `sync_states`-এ ([[SyncService::pull()]])।
          */
         $paged = $request->query->has('cursor');
-        $cursor = $paged ? (string) $request->query('cursor', '') : null;
+        $cursor = $paged ? PhoneInput::text($request, 'cursor', '') : null;
 
         return response()->json($this->sync->pull($user, $deviceId, $module, $limit, $cursor, $paged));
     }
@@ -300,7 +301,7 @@ class SyncController extends Controller
      */
     private function deviceId(Request $request): string
     {
-        $asked = trim((string) $request->query('deviceId', ''));
+        $asked = trim(PhoneInput::text($request, 'deviceId', ''));
 
         /*
          * ⛔ যন্ত্রের নাম টোকেনের নিজের নাম থেকে — `sync:<deviceId>` ([[AuthController::issue()]]), কর্মক্ষেত্র-দরজার মতো

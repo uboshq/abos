@@ -10,6 +10,7 @@ use App\Core\Support\AmountInWords;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DateFormat;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Finance\Reports\HandLoanReports;
 use App\Modules\MasterData\Models\Person;
@@ -39,9 +40,7 @@ final class HandLoanLetterController extends Controller implements HasMiddleware
     public function __invoke(Request $request, Person $person): Response
     {
         // ⛔ কেবল Y-m-d — "?as_of=abc" আগে Carbon::parse-এ ৫০০ দিত (Finance লাইন-নিরীক্ষা, ১৩ অক্টোবর ২০২৬)
-        $raw = $request->query('as_of');
-        $asOf = is_string($raw) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw) === 1
-            ? Carbon::parse($raw)->toDateString() : Carbon::today()->toDateString();
+        $asOf = PhoneInput::day($request->query('as_of')) ?? Carbon::today()->toDateString();
         $paper = PaperSize::chosen(PaperSize::fromQuery($request), PaperSize::A4);
         $asFile = $request->boolean('download');
 

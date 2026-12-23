@@ -6,6 +6,7 @@ namespace App\Modules\Accounts\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Attachment;
 use App\Models\Branch;
@@ -46,7 +47,7 @@ class AssetVerificationController extends Controller implements HasMiddleware
     {
         // ⭐ সব তালিকার একই ছাঁকনি আর কাজের খোঁজা (মালিকের অডিট, ২৫ নভেম্বর ২০২৬; [[Columns]])
         $base = fn () => AssetVerification::query()
-            ->when(trim((string) $request->query('q')) ?: null, fn ($q, $term) => $q->where('title', 'like', "%{$term}%"));
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($q, $term) => $q->where('title', 'like', "%{$term}%"));
         $filters = \App\Core\ListFilter\Columns::set([
             \App\Core\ListFilter\Columns::between(__('accounts::asset.verify_started'), 'started_on'),
             \App\Core\ListFilter\Columns::is('branch', __('accounts::asset.branch'), 'branch_id', Branch::query()->orderBy('code')->get()->mapWithKeys(fn ($b) => [$b->id => $b->name()])->all()),

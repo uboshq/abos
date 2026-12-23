@@ -11,6 +11,7 @@ use App\Core\Engines\Print\PrintProfile;
 use App\Core\Services\SettingsService;
 use App\Core\Support\AmountInWords;
 use App\Core\Support\DateFormat;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Sales\Support\PaperDesigns;
 use Illuminate\Http\Request;
@@ -71,8 +72,8 @@ abstract class PaperSampleController extends Controller implements HasMiddleware
 
     private function drawn(Request $request): Response
     {
-        $size = in_array($request->query('size'), PaperDesigns::SIZES, true) ? (string) $request->query('size') : 'a4';
-        $asked = (string) $request->query('design', (string) app(\App\Core\Services\BranchSettings::class)->get(PaperDesigns::key($this->paper(), $size)));
+        $size = in_array($request->query('size'), PaperDesigns::SIZES, true) ? PhoneInput::text($request, 'size') : 'a4';
+        $asked = PhoneInput::text($request, 'design', (string) app(\App\Core\Services\BranchSettings::class)->get(PaperDesigns::key($this->paper(), $size)));
 
         // ⓘ অচেনা নকশা হলে তালিকার প্রথমটা — পুরনো লিংক বা ভুল লেখায় পাতা ভাঙে না
         $template = PaperDesigns::template($this->paper(), $size, $asked)

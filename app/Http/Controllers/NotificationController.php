@@ -13,6 +13,7 @@ use App\Core\Services\NotificationService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\MailReach;
 use App\Core\Support\NotificationKinds;
+use App\Core\Support\PhoneInput;
 use App\Models\Notification;
 use App\Models\NotificationChannel;
 use App\Models\NotificationChoice;
@@ -331,7 +332,7 @@ class NotificationController extends Controller
      */
     public function closeBanner(Request $request): RedirectResponse
     {
-        $key = (string) $request->input('key', '');
+        $key = PhoneInput::posted($request, 'key', '');
 
         // ⭐ একটা নোটিশের ✕ — পরের ঘণ্টার পপআপ পর্যন্ত, গোটা লগইন নয় (মালিক, ১৮ নভেম্বর ২০২৬; [[StatusNotices::close()]])
         if (preg_match('/^[a-f0-9]{40}$/', $key) === 1) {

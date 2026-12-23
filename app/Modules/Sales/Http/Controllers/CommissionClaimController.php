@@ -8,6 +8,7 @@ use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Sales\Models\CommissionClaim;
@@ -58,7 +59,7 @@ class CommissionClaimController extends Controller implements HasMiddleware
              * ⭐ খোঁজা — টুলবারের ঘরটা সত্যিই কাজ করে (১৯ সেপ্টেম্বর ২০২৬)।
              * ⓘ নম্বর, বিবরণ, আর ডিলার ও কোম্পানির নাম/কোড।
              */
-            ->when(trim((string) $request->query('q')) ?: null, fn ($q, $term) => $q->where(
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($q, $term) => $q->where(
                 fn ($w) => $w->where('document_no', 'like', "%{$term}%")
                     ->orWhere('narration', 'like', "%{$term}%")
                     // ⭐ পক্ষের নিজের খোঁজার নিয়ম — নাম, মোবাইল, ঠিকানা, পয়েন্ট (মালিক, ২৩ নভেম্বর ২০২৬; [[PartySearch]])

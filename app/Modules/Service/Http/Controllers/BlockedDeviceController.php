@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Models\BlockedDevice;
 use Illuminate\Http\RedirectResponse;
@@ -28,7 +29,7 @@ final class BlockedDeviceController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $q = BlockedDevice::normal((string) $request->query('q', ''));
+        $q = BlockedDevice::normal(PhoneInput::text($request, 'q', ''));
 
         return view('service::blocked.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -61,7 +62,7 @@ final class BlockedDeviceController extends Controller implements HasMiddleware
     public function destroy(Request $request, BlockedDevice $device): RedirectResponse
     {
         $request->validate(['why' => ['required', 'string', 'max:300']]);
-        $device->auditAction('unblocked', (string) $request->input('why'));
+        $device->auditAction('unblocked', PhoneInput::posted($request, 'why'));
         $device->delete();
 
         return redirect()->route('service.blocked.index')->with('saved', __('service::message.blocked_removed', ['code' => $device->code]));

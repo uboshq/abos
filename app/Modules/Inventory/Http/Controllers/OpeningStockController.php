@@ -9,6 +9,7 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\DateFormat;
 use App\Core\Support\Money;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Batch;
@@ -640,7 +641,7 @@ class OpeningStockController extends Controller implements HasMiddleware
     /** তালিকার ছাঁকনি — খোঁজা (পণ্যের কোড/নাম), গুদাম, তারিখ; তালিকা আর তার যোগফল দুজনেই এটাই */
     private function narrowed(Request $request): Builder
     {
-        $term = is_string($request->query('q')) ? trim($request->query('q')) : '';
+        $term = is_string($request->query('q')) ? trim(PhoneInput::text($request, 'q')) : '';
         $like = '%'.addcslashes($term, '%_\\').'%';
         $warehouse = $request->query('warehouse');
         $day = fn (string $key): ?string => is_string($request->query($key)) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $request->query($key)) === 1 ? $request->query($key) : null;

@@ -8,6 +8,7 @@ use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Http\Middleware\OpensTheBrandDoor;
 use App\Modules\Beauty\Models\Brand;
@@ -32,7 +33,7 @@ final class BrandController extends Controller
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $list = Brand::query()
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%')
                 ->orWhere('booking_slug', 'like', '%'.$q.'%')))
@@ -99,7 +100,7 @@ final class BrandController extends Controller
     /** @return array<string, mixed> */
     private function validated(Request $request, ?Brand $brand): array
     {
-        $request->merge(['booking_slug' => strtolower(trim((string) $request->input('booking_slug')))]);
+        $request->merge(['booking_slug' => strtolower(trim(PhoneInput::posted($request, 'booking_slug')))]);
         $data = $request->validate([
             'name_en' => ['required', 'string', 'max:120'],
             'name_bn' => ['nullable', 'string', 'max:120'],

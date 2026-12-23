@@ -14,6 +14,7 @@ use App\Core\Services\ExportJournal;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\SpreadsheetCell;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
@@ -97,15 +98,15 @@ class JobCardController extends Controller implements HasMiddleware
     /** @return Builder<JobCard> তালিকা আর রপ্তানির একই খোঁজ */
     private function filtered(Request $request): Builder
     {
-        $state = (string) $request->query('state', '');
+        $state = PhoneInput::text($request, 'state', '');
 
         return JobCard::query()
             ->when($state === 'open', fn ($q) => $q->whereIn('status', JobCard::OPEN_STATES))
             ->when($state === 'late', fn ($q) => $q->late()) // ⭐ ফাঁক ২৭
-            ->when((string) $request->query('label') !== '', fn ($q) => $q->whereJsonContains('labels', (string) $request->query('label'))) // ⭐ ফাঁক ১৫৩
+            ->when(PhoneInput::text($request, 'label') !== '', fn ($q) => $q->whereJsonContains('labels', PhoneInput::text($request, 'label'))) // ⭐ ফাঁক ১৫৩
             ->when(in_array($state, JobCard::STATES, true), fn ($q) => $q->where('status', $state))
-            ->when((string) $request->query('q') !== '', function ($q) use ($request) {
-                $term = '%'.trim((string) $request->query('q')).'%';
+            ->when(PhoneInput::text($request, 'q') !== '', function ($q) use ($request) {
+                $term = '%'.trim(PhoneInput::text($request, 'q')).'%';
                 $q->where(fn ($w) => $w->where('document_no', 'like', $term)->orWhere('customer_name', 'like', $term)
                     ->orWhere('customer_phone', 'like', $term)->orWhere('imei1', 'like', $term)->orWhere('imei2', 'like', $term)
                     ->orWhere('serial_no', 'like', $term)->orWhere('model', 'like', $term)->orWhere('bin', 'like', $term)->orWhere('batch_ref', 'like', $term) // ⭐ ফাঁক ২৪০
@@ -142,7 +143,7 @@ class JobCardController extends Controller implements HasMiddleware
      */
     public function scan(Request $request): RedirectResponse
     {
-        $code = mb_substr(trim((string) $request->query('code', '')), 0, 60);
+        $code = mb_substr(trim(PhoneInput::text($request, 'code', '')), 0, 60);
         if ($code === '') {
             return redirect()->route('service.job.index');
         }
@@ -155,7 +156,7 @@ class JobCardController extends Controller implements HasMiddleware
 
     public function create(Request $request, WarrantyCheck $warranty, SettingsService $settings): View
     {
-        $code = trim((string) $request->query('code', ''));
+        $code = trim(PhoneInput::text($request, 'code', ''));
         $verdict = $code === '' ? null : $warranty->check($code);
 
         return view('service::job.form', [
@@ -177,19 +178,19 @@ class JobCardController extends Controller implements HasMiddleware
      */
     private function from(Request $request): array
     {
-        $source = in_array($request->query('source'), JobCard::SOURCES, true) ? (string) $request->query('source') : null;
+        $source = in_array($request->query('source'), JobCard::SOURCES, true) ? PhoneInput::text($request, 'source') : null;
         $text = fn (string $key, int $max) => is_string($v = $request->query($key)) ? mb_substr(trim($v), 0, $max) : null;
 
         return ['source' => $source, 'source_ref' => $source === null ? null : $text('source_ref', 60),
             'name' => $text('name', 200), 'phone' => $text('phone', 30), 'problem' => $text('problem', 2000),
             // ⭐ ফাঁক ৮৬ — এস্টিমেট থেকে: যন্ত্র আর আনুমানিক খরচও
-            'device_type' => in_array($request->query('device_type'), JobCard::DEVICE_TYPES, true) ? (string) $request->query('device_type') : null,
+            'device_type' => in_array($request->query('device_type'), JobCard::DEVICE_TYPES, true) ? PhoneInput::text($request, 'device_type') : null,
             'brand' => $text('brand', 60), 'model' => $text('model', 120),
-            'estimate' => is_numeric($request->query('estimate')) ? (string) $request->query('estimate') : null,
+            'estimate' => is_numeric($request->query('estimate')) ? PhoneInput::text($request, 'estimate') : null,
             // ⭐ ফাঁক ২৪০ — "এই গ্রাহকের আরেকটা যন্ত্র": দলের প্রথম কাজ
-            'batch_of' => ctype_digit((string) $request->query('batch_of', '')) ? (int) $request->query('batch_of') : null,
+            'batch_of' => ctype_digit(PhoneInput::text($request, 'batch_of', '')) ? (int) $request->query('batch_of') : null,
             // ⭐ ফাঁক ২৪৩ — যন্ত্রের খাতা থেকে
-            'equipment_id' => ctype_digit((string) $request->query('equipment_id', '')) ? (int) $request->query('equipment_id') : null];
+            'equipment_id' => ctype_digit(PhoneInput::text($request, 'equipment_id', '')) ? (int) $request->query('equipment_id') : null];
     }
 
     public function store(JobCardRequest $request, JobCardService $service): RedirectResponse
@@ -199,7 +200,7 @@ class JobCardController extends Controller implements HasMiddleware
         $job = DB::transaction(function () use ($service, $data, $request): JobCard {
             $job = $service->receive($data);
             // ⭐ ফাঁক ২৪০ — একই দলে: আগের কাজের দলের নম্বর (না থাকলে তার নিজের নম্বর, আর সেটা আগের কাজেও বসে)
-            if (ctype_digit((string) $request->input('batch_of', '')) && ($lead = JobCard::query()->lockForUpdate()->find((int) $request->input('batch_of'))) !== null) {
+            if (ctype_digit(PhoneInput::posted($request, 'batch_of', '')) && ($lead = JobCard::query()->lockForUpdate()->find((int) $request->input('batch_of'))) !== null) {
                 $ref = $lead->batch_ref ?: (string) $lead->document_no;
                 if ($lead->batch_ref === null || $lead->batch_ref === '') {
                     $lead->forceFill(['batch_ref' => $ref])->save();
@@ -207,7 +208,7 @@ class JobCardController extends Controller implements HasMiddleware
                 $job->forceFill(['batch_ref' => $ref])->save();
             }
             // ⭐ ফাঁক ২৪৩ — এই কোম্পানির চালু যন্ত্র হলেই জোড়া
-            if (ctype_digit((string) $request->input('equipment_id', ''))
+            if (ctype_digit(PhoneInput::posted($request, 'equipment_id', ''))
                 && Equipment::query()->whereKey((int) $request->input('equipment_id'))->where('is_active', true)->exists()) {
                 $job->forceFill(['equipment_id' => (int) $request->input('equipment_id')])->save();
             }

@@ -6,6 +6,7 @@ namespace App\Core\Bulk;
 
 use App\Core\Support\LookPreview;
 use App\Core\Support\LookRegistry;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\Ui;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -91,7 +92,7 @@ final class BulkRun
      */
     public static function back(Request $request, string $listUrl): string
     {
-        $back = (string) $request->input('back', '');
+        $back = PhoneInput::posted($request, 'back', '');
         $base = strtok($listUrl, '?') ?: $listUrl;
 
         return $back !== '' && str_starts_with($back, $base) ? $back : $listUrl;

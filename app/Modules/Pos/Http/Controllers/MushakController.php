@@ -7,6 +7,7 @@ namespace App\Modules\Pos\Http\Controllers;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Models\Company;
 use App\Modules\Sales\Models\SalesInvoice;
 use Illuminate\Http\Request;
@@ -25,7 +26,7 @@ final class MushakController
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->input('q', ''));
+        $q = trim(PhoneInput::posted($request, 'q', ''));
         $bills = SalesInvoice::query()->with('customer')->whereIn('status', DocumentStatus::POSTED)
             ->when($q !== '', fn ($w) => $w->where('document_no', 'like', '%'.$q.'%'))
             ->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString();

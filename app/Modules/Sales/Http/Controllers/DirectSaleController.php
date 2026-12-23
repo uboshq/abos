@@ -12,6 +12,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\NumberSeries;
 use App\Modules\Accounts\Models\Account;
@@ -1025,12 +1026,12 @@ class DirectSaleController extends Controller implements HasMiddleware
 
     public function drafts(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $f = $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date']]);
 
         /* ⭐ দুই ট্যাব — খসড়া আর অনুমোদনের অপেক্ষায় (মালিক, ২৮ সেপ্টেম্বর ২০২৬); ⭐ তৃতীয় — সই হয়েছে, শেষ হয়নি
            (লাইভ DRF-0008, fe, ৭ অক্টোবর ২০২৬; [[HeldCounterSaleFinisher::signedNotFinished()]]) */
-        $tab = in_array($request->query('tab'), ['approval', 'signed'], true) ? (string) $request->query('tab') : 'drafts';
+        $tab = in_array($request->query('tab'), ['approval', 'signed'], true) ? PhoneInput::text($request, 'tab') : 'drafts';
 
         $query = match ($tab) {
             'approval' => DirectSaleService::awaitingApproval(),
@@ -1435,7 +1436,7 @@ class DirectSaleController extends Controller implements HasMiddleware
      */
     private function openFromSource(Request $request): array|RedirectResponse
     {
-        $key = (string) $request->query('source', '');
+        $key = PhoneInput::text($request, 'source', '');
         $id = (int) $request->query('source_id', 0);
         $source = app(CounterSaleSources::class)->find($key, $id);
 

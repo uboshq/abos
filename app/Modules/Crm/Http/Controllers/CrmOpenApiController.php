@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Models\Campaign;
 use App\Modules\Crm\Models\Survey;
@@ -81,7 +82,10 @@ final class CrmOpenApiController extends Controller
         $table = $query->getModel()->getTable();
         $query->where($table.'.company_id', (int) $request->attributes->get('company_api_key')->company_id);
         if ($request->filled('updated_since')) {
-            $query->where($table.'.updated_at', '>=', Carbon::parse((string) $request->query('updated_since')));
+            // ⛔ ঘরের মাপের পাহারা (২৪ ডিসেম্বর ২০২৬): `?updated_since=abc` বা অ্যারে আগে Carbon-এ ৫০০ — এখন ৪২২, কারণসহ
+            $since = PhoneInput::moment($request->query('updated_since'));
+            abort_if($since === null, 422, 'updated_since is not a date or time.');
+            $query->where($table.'.updated_at', '>=', Carbon::parse($since));
         }
 
         $page = $query->orderBy($table.'.id')->paginate((int) $request->query('per_page', 50));

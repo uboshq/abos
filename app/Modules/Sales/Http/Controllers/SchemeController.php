@@ -6,6 +6,7 @@ namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Concerns\SortsLists;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\MasterData\Models\Brand;
@@ -58,8 +59,8 @@ class SchemeController extends Controller implements HasMiddleware
         $query = Scheme::query()
             ->withCount('rules')
             ->when($request->filled('q'), fn ($q) => $q->where(
-                fn ($w) => $w->where('code', 'like', '%'.$request->query('q').'%')
-                    ->orWhere('name', 'like', '%'.$request->query('q').'%'),
+                fn ($w) => $w->where('code', 'like', '%'.PhoneInput::text($request, 'q').'%')
+                    ->orWhere('name', 'like', '%'.PhoneInput::text($request, 'q').'%'),
             ))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->query('status')));
 
@@ -216,7 +217,7 @@ class SchemeController extends Controller implements HasMiddleware
          * (`target_id`, ফোন/API) আগের মতোই চলে; দুটোই এলে আর না মিললে থামে — কোনটা ঠিক, আন্দাজ নয়।
          */
         if (is_array($request->input('targets'))) {
-            $chosen = $request->input('targets.'.$request->input('applies_to'));
+            $chosen = $request->input('targets.'.PhoneInput::posted($request, 'applies_to'));
             $given = $request->input('target_id');
 
             if (filled($given) && filled($chosen) && (string) $given !== (string) $chosen) {

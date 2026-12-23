@@ -6,6 +6,7 @@ namespace App\Modules\Documents\Http\Controllers;
 
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Documents\Services\DocumentChoices;
@@ -42,9 +43,9 @@ final class DocumentInboxController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 403);
 
-        $tab = in_array($request->query('tab'), self::TABS, true) ? (string) $request->query('tab') : 'all';
-        $term = mb_strtolower(trim((string) $request->query('q', '')));
-        $sort = in_array($request->query('sort'), ['due', 'newest', 'oldest'], true) ? (string) $request->query('sort') : 'due';
+        $tab = in_array($request->query('tab'), self::TABS, true) ? PhoneInput::text($request, 'tab') : 'all';
+        $term = mb_strtolower(trim(PhoneInput::text($request, 'q', '')));
+        $sort = in_array($request->query('sort'), ['due', 'newest', 'oldest'], true) ? PhoneInput::text($request, 'sort') : 'due';
 
         $all = $this->inbox->items($user);
 
@@ -54,7 +55,7 @@ final class DocumentInboxController extends Controller
         }
 
         $folders = $choices->folders();
-        $folder = array_key_exists((string) $request->query('folder'), $folders) ? (string) $request->query('folder') : null;
+        $folder = array_key_exists(PhoneInput::text($request, 'folder'), $folders) ? PhoneInput::text($request, 'folder') : null;
 
         $rows = $all->filter(fn (array $i) => $tab === 'done' ? $i['done'] : (! $i['done'] && ($tab === 'all' || $i['kind'] === $tab)))
             ->filter(fn (array $i) => $folder === null || $i['document']->folder === $folder)
@@ -65,7 +66,7 @@ final class DocumentInboxController extends Controller
         $page = $this->paginate($listed, $request);
         $rows = collect($page->items());
 
-        $open = $rows->firstWhere('key', (string) $request->query('open')) ?? $rows->first();
+        $open = $rows->firstWhere('key', PhoneInput::text($request, 'open')) ?? $rows->first();
 
         return view('documents::inbox', [
             'menu' => $this->menu->forUser($user),

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Platform;
 use App\Core\Platform\Models\PlatformEvent;
 use App\Core\Platform\PlatformFeature;
 use App\Core\Platform\TwoPerson;
+use App\Core\Support\PhoneInput;
 use App\Models\Company;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -130,7 +131,7 @@ final class PlatformControlsController extends PlatformController
     public function domainStore(Request $request, Company $company): RedirectResponse
     {
         $this->authorizePlatform('shape');
-        $request->merge(['host' => mb_strtolower(trim((string) $request->input('host')))]);
+        $request->merge(['host' => mb_strtolower(trim(PhoneInput::posted($request, 'host')))]);
         $data = $request->validate(['host' => ['required', 'string', 'max:191', 'regex:/^(?!-)[a-z0-9-]+(\.[a-z0-9-]+)+$/', 'unique:company_domains,host']]);
         DB::table('company_domains')->insert(['company_id' => $company->id, 'host' => $data['host'], 'token' => Str::random(32), 'status' => 'pending', 'created_at' => now(), 'updated_at' => now()]);
         PlatformEvent::write($request->user(), $company->id, 'domain', $data['host'], null, 'pending');

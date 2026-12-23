@@ -8,6 +8,7 @@ use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\NumberSeriesProvisioner;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\FinancialYear;
@@ -141,7 +142,7 @@ class NumberSeriesController extends Controller implements HasMiddleware
             ->orderBy('doc_type')
             ->get();
         $labels = $this->docTypeLabels();
-        $term = is_string($request->query('q')) ? mb_strtolower(trim($request->query('q'))) : '';
+        $term = is_string($request->query('q')) ? mb_strtolower(trim(PhoneInput::text($request, 'q'))) : '';
         $module = is_string($request->query('module')) ? $request->query('module') : '';
 
         return view('master_data::series.index', [

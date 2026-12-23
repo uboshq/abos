@@ -116,10 +116,10 @@ final class SalesReturnApiController extends Controller implements HasMiddleware
             'lines.*.to_hold' => ['nullable', 'boolean'],
         ]);
 
-        $invoice = $this->invoiceOf((string) $request->input('invoice'));
+        $invoice = $this->invoiceOf(PhoneInput::posted($request, 'invoice'));
         $invoice->loadMissing('lines.challanLine');
         $reason = ReasonCode::query()->active()->inContext(ReasonCode::SALES_RETURN)
-            ->where('public_id', (string) $request->input('reason'))->value('id');
+            ->where('public_id', PhoneInput::posted($request, 'reason'))->value('id');
 
         if ($reason === null) {
             throw ValidationException::withMessages(['reason' => __('sales::sync.unknown_reference')]);

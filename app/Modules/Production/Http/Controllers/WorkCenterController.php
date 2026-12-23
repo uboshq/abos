@@ -11,6 +11,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\PlainNumber;
 use App\Http\Controllers\Controller;
 use App\Modules\Production\Models\WorkCenter;
@@ -43,8 +44,8 @@ class WorkCenterController extends Controller
             ], default: 'active'))->look('green', '✓'),
         ]);
 
-        $base = fn () => WorkCenter::query()->when((string) $request->query('q') !== '', function (Builder $q) use ($request) {
-            $term = '%'.$request->query('q').'%';
+        $base = fn () => WorkCenter::query()->when(PhoneInput::text($request, 'q') !== '', function (Builder $q) use ($request) {
+            $term = '%'.PhoneInput::text($request, 'q').'%';
             $q->where(fn (Builder $w) => $w->where('code', 'like', $term)->orWhere('name_en', 'like', $term)->orWhere('name_bn', 'like', $term));
         });
 

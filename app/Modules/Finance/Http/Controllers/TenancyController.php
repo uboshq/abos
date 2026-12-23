@@ -8,6 +8,7 @@ use App\Core\Concerns\GrandTotals;
 use App\Core\Engines\Report\ReportEngine;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Accounts\Models\Account;
@@ -62,7 +63,7 @@ class TenancyController extends Controller implements HasMiddleware
 
         $query = Tenancy::query()->inViewedBranch()
             ->where('status', $tab === 'closed' ? Tenancy::CLOSED : Tenancy::ACTIVE)
-            ->when(trim((string) $request->query('q')) ?: null, fn ($q, $term) => $q->where(
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($q, $term) => $q->where(
                 fn ($w) => $w->where('tenant', 'like', "%{$term}%")->orWhere('document_no', 'like', "%{$term}%")
                     ->orWhere('premises', 'like', "%{$term}%")->orWhere('tenant_phone', 'like', "%{$term}%")
             ))

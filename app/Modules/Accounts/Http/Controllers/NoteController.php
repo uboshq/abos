@@ -10,6 +10,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Modules\Accounts\Models\Note;
@@ -58,7 +59,7 @@ class NoteController extends Controller implements HasMiddleware
     /** ⭐ পুরনো তালিকার ঠিকানা — দিক ধরে নতুন পাতায় (`?direction=debit&kind=customer` → গ্রাহকের ডেবিট নোট) */
     public function legacyIndex(Request $request): RedirectResponse
     {
-        $type = self::typeFor((string) $request->query('direction', Note::CREDIT), (string) $request->query('kind', ''));
+        $type = self::typeFor(PhoneInput::text($request, 'direction', Note::CREDIT), PhoneInput::text($request, 'kind', ''));
 
         return redirect()->route('accounts.note.'.$type.'.index', $request->except(['direction', 'kind']), 301);
     }
@@ -66,8 +67,8 @@ class NoteController extends Controller implements HasMiddleware
     /** ⭐ পুরনো "নতুন নোট" ঠিকানা — দিক আর পক্ষের ধরন ধরে */
     public function legacyCreate(Request $request): RedirectResponse
     {
-        $kind = (string) $request->query('kind', '');
-        $type = self::typeFor((string) $request->query('direction', Note::CREDIT), $kind);
+        $kind = PhoneInput::text($request, 'kind', '');
+        $type = self::typeFor(PhoneInput::text($request, 'direction', Note::CREDIT), $kind);
         $query = $request->except(['direction']);
 
         if (! in_array($kind, Note::TYPE_KINDS[$type], true)) {
@@ -96,7 +97,7 @@ class NoteController extends Controller implements HasMiddleware
     {
         $type = $this->typeOf($request);
         $kinds = Note::TYPE_KINDS[$type];
-        $kind = in_array((string) $request->query('kind'), $kinds, true) ? (string) $request->query('kind') : $kinds[0];
+        $kind = in_array(PhoneInput::text($request, 'kind'), $kinds, true) ? PhoneInput::text($request, 'kind') : $kinds[0];
         $accounts = app(NoteAccounts::class);
         $catalog = app(TradeCatalog::class);
         $builder = app(NoteLineBuilder::class);
@@ -111,7 +112,7 @@ class NoteController extends Controller implements HasMiddleware
             'kind' => $kind,
             'parties' => $accounts->partyOptions($kind),
             'partyId' => $request->integer('party_id') ?: null,
-            'billNo' => (string) $request->query('bill', ''),
+            'billNo' => PhoneInput::text($request, 'bill', ''),
             'reasons' => Note::REASONS,
             'numberPreview' => app(NumberSeriesEngine::class)->upcoming(Note::TYPES[$type] === Note::CREDIT ? 'CN' : 'DN'),
             'approver' => $this->approverFor($type),
@@ -138,7 +139,7 @@ class NoteController extends Controller implements HasMiddleware
         $lines = $request->input('lines');
 
         if (! is_array($lines) && is_string($request->input('lines_json'))) {
-            $lines = json_decode((string) $request->input('lines_json'), true);
+            $lines = json_decode(PhoneInput::posted($request, 'lines_json'), true);
         }
 
         $request->merge(['lines' => is_array($lines) ? array_values($lines) : []]);
@@ -211,12 +212,12 @@ class NoteController extends Controller implements HasMiddleware
      */
     public function bill(Request $request): JsonResponse
     {
-        $type = (string) $request->query('type', '');
-        $kind = (string) $request->query('kind', '');
-        $found = $this->notes->billFor($type, $kind, $request->integer('party_id'), (string) $request->query('no', ''));
+        $type = PhoneInput::text($request, 'type', '');
+        $kind = PhoneInput::text($request, 'kind', '');
+        $found = $this->notes->billFor($type, $kind, $request->integer('party_id'), PhoneInput::text($request, 'no', ''));
 
         if ($found === null) {
-            return response()->json(['message' => __('accounts::note.against_not_found', ['no' => (string) $request->query('no', '')])], 404);
+            return response()->json(['message' => __('accounts::note.against_not_found', ['no' => PhoneInput::text($request, 'no', '')])], 404);
         }
 
         // ⛔ ক্রয় বিলের দর কেনা দর — চাবি না থাকলে JSON-এও যায় না; সার্ভার মাল ফেরতের সারির দর নিজে বিল থেকে নেয়

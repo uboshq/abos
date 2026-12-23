@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Services;
 
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Modules\Inventory\Models\Product;
 use Illuminate\Http\Request;
@@ -49,6 +50,6 @@ final class CounterRx
 
     public function hasPrescription(Request $request): bool
     {
-        return trim((string) $request->input('rx.doctor', '')) !== '' || $request->hasFile('rx_photo');
+        return trim(PhoneInput::posted($request, 'rx.doctor', '')) !== '' || $request->hasFile('rx_photo');
     }
 }

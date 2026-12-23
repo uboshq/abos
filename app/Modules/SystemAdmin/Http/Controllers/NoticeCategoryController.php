@@ -7,6 +7,7 @@ namespace App\Modules\SystemAdmin\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\NoticePriority;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\NoticeCategory;
 use Illuminate\Http\RedirectResponse;
@@ -42,11 +43,11 @@ final class NoticeCategoryController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'categories' => NoticeCategory::query()
                 // ⭐ পুরো বার — খোঁজা, অগ্রাধিকার, সাজানো (মালিক, ২৪ নভেম্বর ২০২৬)
-                ->when(is_string($request->query('q')) && trim($request->query('q')) !== '', fn ($q) => $q->where(fn ($w) => $w
-                    ->where('code', 'like', '%'.addcslashes(trim($request->query('q')), '%_\\').'%')
-                    ->orWhere('name_en', 'like', '%'.addcslashes(trim($request->query('q')), '%_\\').'%')
-                    ->orWhere('name_bn', 'like', '%'.addcslashes(trim($request->query('q')), '%_\\').'%')))
-                ->when(NoticePriority::tryFrom((string) $request->query('priority')), fn ($q, $p) => $q->where('default_priority', $p->value))
+                ->when(is_string($request->query('q')) && trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where(fn ($w) => $w
+                    ->where('code', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')
+                    ->orWhere('name_en', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')
+                    ->orWhere('name_bn', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')))
+                ->when(NoticePriority::tryFrom(PhoneInput::text($request, 'priority')), fn ($q, $p) => $q->where('default_priority', $p->value))
                 ->orderBy($request->query('sort') === 'name' ? 'name_en' : 'code')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'priorities' => collect(NoticePriority::cases())
                 ->mapWithKeys(fn (NoticePriority $p) => [$p->value => $p->label()]),

@@ -9,6 +9,7 @@ use App\Core\Concerns\FiltersByDate;
 use App\Core\Concerns\SortsLists;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Restaurant\Http\Requests\ProductionRequest;
@@ -64,8 +65,8 @@ class ProductionController extends Controller implements HasMiddleware
             \App\Modules\Restaurant\Support\RestaurantLists::dates('trx_date', __('core.list_filter.date')),
         ]);
         $base = fn () => Production::query()
-            ->when((string) $request->query('q') !== '', function ($q) use ($request) {
-                $term = '%'.$request->query('q').'%';
+            ->when(PhoneInput::text($request, 'q') !== '', function ($q) use ($request) {
+                $term = '%'.PhoneInput::text($request, 'q').'%';
 
                 $q->where(fn ($w) => $w->where('document_no', 'like', $term)
                     ->orWhereHas('product', fn ($p) => $p

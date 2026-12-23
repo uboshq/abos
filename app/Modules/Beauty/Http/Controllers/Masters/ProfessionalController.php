@@ -10,6 +10,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\User;
@@ -47,7 +48,7 @@ final class ProfessionalController extends Controller
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $list = Professional::query()
             ->when($q !== '', fn ($w) => $w->where('display_name', 'like', '%'.$q.'%'))
             ->tap(fn ($w) => ListSort::apply($w, $request, ProfessionalListFilters::SORTS));
@@ -154,7 +155,7 @@ final class ProfessionalController extends Controller
         return view('beauty::masters.professional.form', [
             'menu' => $this->menu->forUser($request->user()),
             'pro' => $pro,
-            'tab' => in_array($request->query('tab'), self::PARTS, true) ? (string) $request->query('tab') : 'skill',
+            'tab' => in_array($request->query('tab'), self::PARTS, true) ? PhoneInput::text($request, 'tab') : 'skill',
             // ⓘ HR বন্ধ থাকলে কর্মচারীর তালিকা নয় — ঘরটাই লুকায় ([[\App\Modules\Beauty\Support\OtherModules]])
             'employees' => \App\Modules\Beauty\Support\OtherModules::on('hr') ? Employee::query()->orderBy('code')->limit(1000)->get(['id', 'code', 'name_en']) : null,
             'users' => User::query()->whereHas('companies', fn ($c) => $c->whereKey($cid))->orderBy('name')->limit(1000)->get(['id', 'name', 'email']),

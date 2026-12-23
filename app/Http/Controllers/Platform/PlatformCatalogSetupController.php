@@ -8,6 +8,7 @@ use App\Core\Platform\Catalog\CatalogBrand;
 use App\Core\Platform\Catalog\CatalogCategory;
 use App\Core\Platform\Catalog\CatalogGroup;
 use App\Core\Platform\Models\PlatformEvent;
+use App\Core\Support\PhoneInput;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -29,7 +30,7 @@ class PlatformCatalogSetupController extends PlatformController
         $groups = CatalogGroup::query()->withCount('categories')->orderBy('sort')->orderBy('name_en')->get();
         $categories = CatalogCategory::query()->with(['group', 'parent'])->withCount('models')
             ->when($term && $tab === 'categories', fn ($q) => $q->where(fn ($w) => $w->where('name_en', 'like', "%{$term}%")->orWhere('name_bn', 'like', "%{$term}%")))
-            ->when($tab === 'categories' && ctype_digit((string) $request->query('group')), fn ($q) => $q->where('group_id', (int) $request->query('group')))
+            ->when($tab === 'categories' && ctype_digit(PhoneInput::text($request, 'group')), fn ($q) => $q->where('group_id', (int) $request->query('group')))
             ->orderBy('group_id')->orderBy('sort')->orderBy('name_en')->get();
         $brands = CatalogBrand::query()->withCount('models')
             ->when($term && $tab === 'brands', fn ($q) => $q->where('name', 'like', "%{$term}%"))

@@ -9,6 +9,7 @@ use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Modules\SalesIntel\Models\GeoUnit;
 use App\Modules\SalesIntel\Services\DistributorBook;
 use Illuminate\Database\Eloquent\Builder;
@@ -42,9 +43,9 @@ final class DistributorSummaryController implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $tab = in_array($request->query('tab'), self::TABS, true) ? (string) $request->query('tab') : 'month';
+        $tab = in_array($request->query('tab'), self::TABS, true) ? PhoneInput::text($request, 'tab') : 'month';
         [$from, $to] = self::period($tab);
-        $term = trim((string) $request->query('q')) ?: null;
+        $term = trim(PhoneInput::text($request, 'q')) ?: null;
 
         $query = $this->book->query($from, $to)
             ->when($term, fn ($q) => $q->where(fn ($w) => $w->where('si_distributors.name', 'like', "%{$term}%")->orWhere('si_distributors.code', 'like', "%{$term}%")));
@@ -53,7 +54,7 @@ final class DistributorSummaryController implements HasMiddleware
         $whole = clone $query;
         $filters->apply($query, $request);
 
-        $sort = array_key_exists((string) $request->query('sort'), self::SORTS) ? (string) $request->query('sort') : 'due';
+        $sort = array_key_exists(PhoneInput::text($request, 'sort'), self::SORTS) ? PhoneInput::text($request, 'sort') : 'due';
         [$column, $direction] = self::SORTS[$sort];
         $totals = $this->book->totals($query);
         $rows = $query->orderBy($column, $direction)->orderBy('si_distributors.id')->paginate(PerPage::of())->withQueryString();

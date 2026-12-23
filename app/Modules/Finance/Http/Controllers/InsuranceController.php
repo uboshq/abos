@@ -7,6 +7,7 @@ namespace App\Modules\Finance\Http\Controllers;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Finance\Models\Institution;
 use App\Modules\Finance\Models\InsurancePolicy;
@@ -52,7 +53,7 @@ class InsuranceController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $tab = in_array($request->query('tab'), self::TABS, true) ? (string) $request->query('tab') : 'all';
+        $tab = in_array($request->query('tab'), self::TABS, true) ? PhoneInput::text($request, 'tab') : 'all';
 
         return view('finance::insurance.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -188,10 +189,10 @@ class InsuranceController extends Controller implements HasMiddleware
     /** ট্যাবের সারি, প্যানেলের ছাঁকনি (কী বীমা, মেয়াদ শেষ) আর খোঁজা বসিয়ে — তালিকা আর সর্বমোট একই কোয়েরি */
     private function picked(string $tab, Request $request): Builder
     {
-        $term = trim((string) $request->query('q'));
+        $term = trim(PhoneInput::text($request, 'q'));
         $day = function (string $key) use ($request): ?string {
             try {
-                return filled($request->query($key)) ? \Illuminate\Support\Carbon::parse((string) $request->query($key))->toDateString() : null;
+                return filled($request->query($key)) ? \Illuminate\Support\Carbon::parse(PhoneInput::moment($request->query($key)) ?? 'now')->toDateString() : null;
             } catch (\Throwable) {
                 return null;
             }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Executive\Http\Controllers;
 
 use App\Core\Engines\Print\PrintEngine;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Executive\Services\DailySummary;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ final class DailySummaryController extends Controller
 {
     public function show(Request $request, DailySummary $summary, PrintEngine $print): Response
     {
-        $day = $this->day((string) $request->query('date', ''));
+        $day = $this->day(PhoneInput::text($request, 'date', ''));
         $data = $summary->for($day);
 
         if ($request->boolean('pdf')) {

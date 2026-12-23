@@ -9,6 +9,7 @@ use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Modules\SalesIntel\Models\Distributor;
 use App\Modules\SalesIntel\Models\GeoUnit;
 use Illuminate\Http\RedirectResponse;
@@ -40,7 +41,7 @@ final class DistributorController implements HasMiddleware
     public function index(Request $request): View
     {
         $list = Distributor::query()->with('territory')
-            ->when(trim((string) $request->query('q')) ?: null, fn ($query, $term) => $query->where(
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($query, $term) => $query->where(
                 fn ($w) => $w->where('code', 'like', "%{$term}%")
                     ->orWhere('name', 'like', "%{$term}%")
                     ->orWhere('owner_name', 'like', "%{$term}%")

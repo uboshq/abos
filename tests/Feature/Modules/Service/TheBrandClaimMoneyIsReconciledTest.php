@@ -76,6 +76,23 @@ final class TheBrandClaimMoneyIsReconciledTest extends TestCase
         $this->get(route('service.claim.index'))->assertOk()->assertSee('data-claim-recon', false)->assertSee('data-claim-ages', false);
     }
 
+    /**
+     * ⛔ input-shape পুনঃপাঠ (২৪ ডিসেম্বর ২০২৬): ঠিকানায় অবস্থা না থাকলে "খোলা"; ছাঁকনির "—" (`?state=`) মানে যেকোনো অবস্থা —
+     *   খালিটা "খোলা" দিয়ে ঢাকলে "সব" বাছাই চুপচাপ "খোলা" হয়ে যেত।
+     */
+    public function test_an_empty_state_filter_shows_every_claim_and_no_filter_shows_the_open_ones(): void
+    {
+        $open = $this->job('Acme');
+        $open->forceFill(['claim_amount' => '500', 'claim_state' => 'open'])->save();
+        $gone = $this->job('Zeta');
+        $gone->forceFill(['claim_amount' => '300', 'claim_state' => 'rejected'])->save();
+
+        $this->get(route('service.claim.index'))->assertOk()->assertSee($open->document_no)->assertDontSee($gone->document_no);
+        $this->get(route('service.claim.index').'?state=')->assertOk()->assertSee($open->document_no)->assertSee($gone->document_no);
+        $this->get(route('service.claim.index', ['state' => 'rejected']))->assertOk()->assertDontSee($open->document_no)->assertSee($gone->document_no);
+        $this->get(route('service.claim.index').'?state[]=open')->assertOk();
+    }
+
     private function job(string $brand): JobCard
     {
         return JobCard::query()->create([

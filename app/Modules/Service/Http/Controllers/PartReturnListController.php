@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Models\PartReturn;
@@ -32,7 +33,7 @@ final class PartReturnListController extends Controller implements HasMiddleware
 
     public function __invoke(Request $request): View
     {
-        $show = (string) $request->query('show', 'open');
+        $show = PhoneInput::text($request, 'show', 'open');
         $rows = ViewedBranch::narrow(PartReturn::query(), 'svc_part_returns.branch_id')->with(['job', 'product', 'purchaseReturn'])->orderByDesc('id')->get();
         if ($show === 'open') {
             $rows = $rows->filter(fn (PartReturn $r) => in_array($r->settlement(), ['not_sent', 'awaiting_replacement'], true))->values();

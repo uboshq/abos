@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Service\Models\Technician;
@@ -46,8 +47,8 @@ class VanController extends Controller implements HasMiddleware
             'products' => $user->can('service.technician.manage')
                 // ⓘ abos-64 (৭৯ গ) — ৫০০-র বেশি পণ্যে খোঁজার ঘর
                 ? Product::query()->where('is_active', true)
-                    ->when(trim((string) $request->query('q', '')) !== '', function ($q) use ($request): void {
-                        $term = '%'.addcslashes(mb_substr(trim((string) $request->query('q')), 0, 80), '%_\\').'%';
+                    ->when(trim(PhoneInput::text($request, 'q', '')) !== '', function ($q) use ($request): void {
+                        $term = '%'.addcslashes(mb_substr(trim(PhoneInput::text($request, 'q')), 0, 80), '%_\\').'%';
                         $q->where(fn ($w) => $w->where('name_en', 'like', $term)->orWhere('name_bn', 'like', $term)->orWhere('code', 'like', $term));
                     })
                     ->orderBy('name_en')->limit(500)->get()

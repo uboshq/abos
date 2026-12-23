@@ -9,6 +9,7 @@ use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
 use App\Core\Services\SettingsService;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\TradeVoucher;
@@ -90,7 +91,7 @@ class TradeVoucherController extends Controller implements HasMiddleware
         $lines = $request->input('lines');
 
         if (! is_array($lines) && is_string($request->input('lines_json'))) {
-            $lines = json_decode((string) $request->input('lines_json'), true);
+            $lines = json_decode(PhoneInput::posted($request, 'lines_json'), true);
         }
 
         $request->merge(['lines' => is_array($lines) ? array_values($lines) : []]);

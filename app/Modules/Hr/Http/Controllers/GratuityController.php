@@ -6,6 +6,7 @@ namespace App\Modules\Hr\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Hr\Models\FinalSettlement;
 use App\Modules\Hr\Models\GratuityProvision;
@@ -38,7 +39,7 @@ class GratuityController extends Controller implements HasMiddleware
 
     public function report(Request $request): View
     {
-        $raw = (string) $request->query('on');
+        $raw = PhoneInput::text($request, 'on');
         $on = preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw) && strtotime($raw) !== false
             ? Carbon::createFromFormat('Y-m-d', $raw)->startOfDay()
             : now()->subMonthNoOverflow()->endOfMonth()->startOfDay();

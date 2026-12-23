@@ -13,6 +13,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
 use App\Modules\Accounts\Models\Note;
@@ -108,7 +109,7 @@ final class NoteListController extends Controller implements HasMiddleware
      */
     private function listed(Request $request, string $type): Builder
     {
-        $term = trim((string) $request->query('q', ''));
+        $term = trim(PhoneInput::text($request, 'q', ''));
         /* ⭐ পক্ষের নাম, কোড আর পয়েন্ট দিয়েও খোঁজা ([[PartyRegistry::matching()]]) */
         $parties = $term !== '' ? $this->parties->matching($term, $this->parties->types()) : [];
 

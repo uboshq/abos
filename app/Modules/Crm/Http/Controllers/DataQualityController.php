@@ -6,6 +6,7 @@ namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Crm\Services\DataQuality;
@@ -31,7 +32,7 @@ class DataQualityController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $object = in_array($request->query('object'), self::OBJECTS, true) ? (string) $request->query('object') : 'leads';
+        $object = in_array($request->query('object'), self::OBJECTS, true) ? PhoneInput::text($request, 'object') : 'leads';
         $people = User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))
             ->orderBy('name')->pluck('name', 'id')->mapWithKeys(fn ($n, $id) => [(int) $id => (string) $n])->all();
         $owner = $object === 'leads' && isset($people[(int) $request->query('owner')]) ? (int) $request->query('owner') : null;

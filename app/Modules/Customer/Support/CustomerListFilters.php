@@ -13,6 +13,7 @@ use App\Core\ListFilter\ListCard;
 use App\Core\ListFilter\RangeFacet;
 use App\Core\Support\DateFormat;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Models\LedgerEntry;
 use App\Modules\Customer\Models\Customer;
@@ -203,7 +204,7 @@ final class CustomerListFilters
 
     private function rank(Builder $query, Request $request): ?string
     {
-        $rank = (string) $request->query('rank');
+        $rank = PhoneInput::text($request, 'rank');
 
         if (! in_array($rank, ['top', 'bottom'], true)) {
             return null;
@@ -242,7 +243,7 @@ final class CustomerListFilters
     /** ⓘ চিপের লেখা — টপ/বটমের শিরোনামই */
     private function rankTitleFor(Request $request): ?string
     {
-        $rank = (string) $request->query('rank');
+        $rank = PhoneInput::text($request, 'rank');
         $n = max(1, min(500, $request->integer('rank_n') ?: self::RANK_DEFAULT));
         $by = $request->query('rank_by') === 'due' ? 'due' : 'sales';
         $from = $this->date($request->query('sales_from')) ?? now()->subDays(self::SALES_DAYS)->toDateString();

@@ -7,6 +7,7 @@ namespace App\Modules\SalesIntel\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Models\User;
 use App\Modules\SalesIntel\Models\TeamMember;
 use App\Modules\SalesIntel\Services\TodayBoard;
@@ -41,7 +42,7 @@ final class TodayController
         $under = $canReview ? $this->board->srsUnder($me) : [];
 
         $default = $me?->position === 'sr' || ! $canReview ? 'sr' : 'am';
-        $tab = in_array($request->query('tab'), self::TABS, true) && ($request->query('tab') === 'sr' || $canReview) ? (string) $request->query('tab') : $default;
+        $tab = in_array($request->query('tab'), self::TABS, true) && ($request->query('tab') === 'sr' || $canReview) ? PhoneInput::text($request, 'tab') : $default;
 
         $shared = [
             'menu' => $this->menu->forUser($user),

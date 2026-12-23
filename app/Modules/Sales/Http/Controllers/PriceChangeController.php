@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Sales\Models\PriceChange;
@@ -44,10 +45,10 @@ final class PriceChangeController extends Controller implements HasMiddleware
     {
         // ⭐ ছাঁকনি — অবস্থা, তারিখ থেকে–পর্যন্ত, নম্বর/কারণ খোঁজা (মালিক, ২১ ডিসেম্বর ২০২৬: "যেখানে যা যা ফিল্টার করার দরকার")
         $state = in_array($request->query('state'), [PriceChange::PENDING, PriceChange::APPLIED, PriceChange::PARTLY, PriceChange::REJECTED, PriceChange::CANCELLED], true)
-            ? (string) $request->query('state') : '';
-        $from = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('from')) === 1 ? (string) $request->query('from') : '';
-        $to = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('to')) === 1 ? (string) $request->query('to') : '';
-        $q = trim((string) $request->query('q', ''));
+            ? PhoneInput::text($request, 'state') : '';
+        $from = preg_match('/^\d{4}-\d{2}-\d{2}$/', PhoneInput::text($request, 'from')) === 1 ? PhoneInput::text($request, 'from') : '';
+        $to = preg_match('/^\d{4}-\d{2}-\d{2}$/', PhoneInput::text($request, 'to')) === 1 ? PhoneInput::text($request, 'to') : '';
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $papers = PriceChange::query()->with(['requester', 'approval'])
             ->when($state !== '', fn ($w) => $w->where('status', $state))
             ->when($from !== '', fn ($w) => $w->whereDate('created_at', '>=', $from))
@@ -105,7 +106,7 @@ final class PriceChangeController extends Controller implements HasMiddleware
             'lines.*.new_price' => ['required', 'string', 'max:24'],
         ]);
 
-        $doc = $this->changes->submit((array) $request->input('lines', []), (string) $request->input('reason'), $request->user());
+        $doc = $this->changes->submit((array) $request->input('lines', []), PhoneInput::posted($request, 'reason'), $request->user());
 
         return redirect()->route('sales.price_change.index')->with('price_change_sent', $doc->id);
     }

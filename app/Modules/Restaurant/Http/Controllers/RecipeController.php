@@ -8,6 +8,7 @@ use App\Core\Concerns\AuthorizesResource;
 use App\Core\Concerns\SortsLists;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Restaurant\Http\Requests\RecipeRequest;
@@ -76,8 +77,8 @@ class RecipeController extends Controller implements HasMiddleware
              * কিন্তু ওটা আলাদা একটা প্রশ্ন, আর তার উত্তর দেবে খাদ্য-খরচের
              * রিপোর্ট। এক ঘরে দুই প্রশ্ন মেশালে কোনোটারই উত্তর পরিষ্কার হত না।
              */
-            ->when((string) $request->query('q') !== '', function ($q) use ($request) {
-                $term = '%'.$request->query('q').'%';
+            ->when(PhoneInput::text($request, 'q') !== '', function ($q) use ($request) {
+                $term = '%'.PhoneInput::text($request, 'q').'%';
 
                 $q->whereHas('product', fn ($p) => $p
                     ->where('name_en', 'like', $term)

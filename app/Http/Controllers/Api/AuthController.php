@@ -14,6 +14,7 @@ use App\Core\Security\PasskeyService;
 use App\Core\Security\SingleSignOn;
 use App\Core\Services\LoginJournal;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\RefuseInactiveAccounts;
 use App\Http\Middleware\SuperAdminMustHaveTwoSteps;
@@ -593,7 +594,7 @@ class AuthController extends Controller
          * ফোনের নামও দেখা হত না — আগে চুরি যাওয়া পুরনো টোকেন দিনের পর দিন পরে এনে কেউ নতুন জোড়া পেতেন, আর আসল ফোনের (অব্যবহৃত)
          * জোড়া মুছে আসল মানুষকেই বের করে দিতেন। সীমার পরে এটা সাধারণ পুনঃব্যবহার — সব বাতিল ([[refuseAReusedToken()]])।
          */
-        $sentDevice = (string) $request->input('deviceId', '');
+        $sentDevice = PhoneInput::posted($request, 'deviceId', '');
         if ($age > self::LOST_ANSWER_SECONDS || $deviceId === '' || ! hash_equals($deviceId, $sentDevice)) {
             return null;
         }
@@ -752,7 +753,7 @@ class AuthController extends Controller
         $current = (string) ($user->currentAccessToken()->name ?? '');
         $deviceId = str_starts_with($current, self::ACCESS.':')
             ? substr($current, strlen(self::ACCESS.':'))
-            : trim((string) $request->input('deviceId', ''));
+            : trim(PhoneInput::posted($request, 'deviceId', ''));
 
         // ⭐ বের হলে এই ফোনে আর বার্তা নয় — FCM টোকেন মোছা ([[PushTokenController]], ২ অক্টোবর ২০২৬)
         if ($deviceId !== '') {

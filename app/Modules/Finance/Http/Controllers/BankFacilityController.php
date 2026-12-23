@@ -10,6 +10,7 @@ use App\Core\Engines\Attachment\AttachmentException;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Finance\Models\BankFacility;
@@ -94,7 +95,7 @@ class BankFacilityController extends Controller implements HasMiddleware
          */
         $tab = $request->query('tab') === 'closed' ? 'closed' : 'active';
 
-        $term = trim((string) $request->query('q'));
+        $term = trim(PhoneInput::text($request, 'q'));
 
         $facilities = $this->facilityList($tab, $term, $request);
 
@@ -147,7 +148,7 @@ class BankFacilityController extends Controller implements HasMiddleware
         // ⓘ ভুল তারিখ ছাঁকনি নয়, ৫০০-ও নয়
         $day = function (string $key) use ($request): ?string {
             try {
-                return filled($request->query($key)) ? \Illuminate\Support\Carbon::parse((string) $request->query($key))->toDateString() : null;
+                return filled($request->query($key)) ? \Illuminate\Support\Carbon::parse(PhoneInput::moment($request->query($key)) ?? 'now')->toDateString() : null;
             } catch (\Throwable) {
                 return null;
             }

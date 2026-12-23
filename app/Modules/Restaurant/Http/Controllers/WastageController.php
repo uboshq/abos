@@ -6,6 +6,7 @@ namespace App\Modules\Restaurant\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Modules\Restaurant\Services\RestaurantBranch;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
@@ -39,10 +40,10 @@ final class WastageController implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $from = $request->filled('from') ? rescue(fn () => Carbon::parse((string) $request->query('from')), today()->startOfMonth(), false) : today()->startOfMonth();
-        $to = $request->filled('to') ? rescue(fn () => Carbon::parse((string) $request->query('to')), today(), false) : today();
+        $from = $request->filled('from') ? rescue(fn () => Carbon::parse(PhoneInput::moment($request->query('from')) ?? 'now'), today()->startOfMonth(), false) : today()->startOfMonth();
+        $to = $request->filled('to') ? rescue(fn () => Carbon::parse(PhoneInput::moment($request->query('to')) ?? 'now'), today(), false) : today();
 
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $reasons = ReasonCode::query()->where('context', ReasonCode::STOCK_ADJUSTMENT)->where('is_active', true)->orderBy('code')->get();
         // ⭐ ABOS-এর তালিকার ছাঁচ — তারিখ (আগের `from`/`to`, ডিফল্ট এই মাস), কারণ আর কারণ-কোড ধরে গোনা ছাঁকনি ([[Panel::of()]])
         $set = new \App\Core\ListFilter\FilterSet([

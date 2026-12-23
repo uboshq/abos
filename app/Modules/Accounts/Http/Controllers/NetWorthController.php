@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Services\NetWorthStatement;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ final class NetWorthController extends Controller
     {
         $owner = $this->authorizeOwner($request);
 
-        $picked = strtoupper((string) $request->query('company', ''));
+        $picked = strtoupper(PhoneInput::text($request, 'company', ''));
         $company = collect($owner['companies'])->first(fn (array $c) => strtoupper($c['code']) === $picked);
 
         return view('accounts::report.net-worth', [

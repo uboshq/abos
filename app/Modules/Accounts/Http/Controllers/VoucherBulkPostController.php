@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
 use App\Models\User;
@@ -163,7 +164,7 @@ class VoucherBulkPostController extends Controller implements HasMiddleware
     private function backUrl(Request $request): string
     {
         $list = route('accounts.voucher.list');
-        $back = (string) $request->input('back', '');
+        $back = PhoneInput::posted($request, 'back', '');
 
         return str_starts_with($back, $list) ? $back : $list;
     }

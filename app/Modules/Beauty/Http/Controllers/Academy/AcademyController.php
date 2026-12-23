@@ -13,6 +13,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Company;
@@ -62,7 +63,7 @@ final class AcademyController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $state = (string) $request->query('state', '');
+        $state = PhoneInput::text($request, 'state', '');
         $reach = app(DataScope::class)->viewBranchIds($request->user());
         $branches = Branch::query()->when($reach !== null, fn ($q) => $q->whereIn('id', $reach ?: [0]))->orderBy('name_en')->get()
             ->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all();
@@ -87,7 +88,7 @@ final class AcademyController extends Controller implements HasMiddleware
     public function courses(Request $request): View
     {
         $set = BeautyListFilters::courses();
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $base = fn () => Course::query()->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('name', 'like', '%'.$q.'%')->orWhere('code', 'like', '%'.$q.'%')));
         $rows = $base();
         $set->apply($rows, $request);

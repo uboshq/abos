@@ -13,6 +13,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
 use App\Modules\Accounts\Models\TradeVoucher;
@@ -109,7 +110,7 @@ final class TradeVoucherListController extends Controller implements HasMiddlewa
     /** @return Builder<TradeVoucher> */
     private function listed(Request $request, string $kind): Builder
     {
-        $term = trim((string) $request->query('q', ''));
+        $term = trim(PhoneInput::text($request, 'q', ''));
         $parties = $term !== '' ? $this->parties->matching($term, $this->parties->types()) : [];
 
         return TradeVoucher::query()

@@ -7,6 +7,7 @@ namespace App\Modules\Inventory\Http\Controllers;
 use App\Core\Engines\Approval\HeldForApproval;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Inventory\Models\Batch;
@@ -201,7 +202,7 @@ final class StockPhoneController extends Controller implements HasMiddleware
             'narration' => $request->input('narration'),
         ], [[
             'product_id' => $product->id,
-            'counted_qty' => (string) $request->input('counted'),
+            'counted_qty' => PhoneInput::posted($request, 'counted'),
             'batch_no' => $request->input('batch_no'),
             'expiry_date' => $request->input('expiry_date'),
             'unit_cost' => $free ? null : $request->input('unit_cost'),
@@ -257,7 +258,7 @@ final class StockPhoneController extends Controller implements HasMiddleware
         [$paper, $held] = $this->counts->issue(
             product: $product,
             warehouse: $warehouse,
-            qty: (string) $request->input('qty'),
+            qty: PhoneInput::posted($request, 'qty'),
             reason: $reason,
             date: $request->input('trx_date'),
             narration: $request->input('narration'),
@@ -269,7 +270,7 @@ final class StockPhoneController extends Controller implements HasMiddleware
 
         return response()->json(['status' => 'done', 'id' => (string) $paper->public_id, 'no' => (string) $paper->document_no,
             'notice' => __('inventory::message.issued', [
-                'qty' => Money::quantity((string) $request->input('qty')),
+                'qty' => Money::quantity(PhoneInput::posted($request, 'qty')),
                 'reason' => $reason->name(),
                 'account' => $reason->account?->label() ?? __('inventory::message.issue_no_account'),
             ])], 201);

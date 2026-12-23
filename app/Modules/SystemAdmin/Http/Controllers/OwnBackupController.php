@@ -7,6 +7,7 @@ namespace App\Modules\SystemAdmin\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Modules\SystemAdmin\Services\OwnBackup;
@@ -107,7 +108,7 @@ final class OwnBackupController extends Controller
         $companyId = (int) $row->id;
 
         $current = CompanyContext::forCompany($companyId, fn () => $this->agentRow());
-        abort_if($current === null || ! hash_equals((string) $current['v'], (string) $request->query('v')), 404);
+        abort_if($current === null || ! hash_equals((string) $current['v'], PhoneInput::text($request, 'v')), 404);
 
         $path = CompanyContext::forCompany($companyId, fn () => $this->backup->zip($companyId));
         $this->backup->markTaken($companyId, 'computer');

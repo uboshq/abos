@@ -6,6 +6,7 @@ namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Crm\Models\Mark;
@@ -51,7 +52,7 @@ final class WorkflowController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নাম), কখন আর চালু/বন্ধ প্যানেলে (গোনাসহ), সাজানো, পাতা
-        $list = fn () => Workflow::query()->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+        $list = fn () => Workflow::query()->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
         $filters = \App\Core\ListFilter\Columns::set([
             \App\Core\ListFilter\Columns::is('trigger', __('crm::workflow.when'), 'trigger',
                 collect(array_keys(Workflows::TRIGGERS))->mapWithKeys(fn ($t) => [$t => (__('crm::workflow.triggers')[$t] ?? $t)])->all()),
@@ -81,7 +82,7 @@ final class WorkflowController extends Controller implements HasMiddleware
 
     public function create(Request $request): View
     {
-        $trigger = (string) $request->query('trigger', '');
+        $trigger = PhoneInput::text($request, 'trigger', '');
 
         return $this->form($request, new Workflow(['trigger' => isset(Workflows::TRIGGERS[$trigger]) ? $trigger : null, 'is_active' => true]));
     }

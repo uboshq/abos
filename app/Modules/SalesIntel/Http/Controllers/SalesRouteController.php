@@ -10,6 +10,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Modules\SalesIntel\Models\Distributor;
 use App\Modules\SalesIntel\Models\SalesRoute;
 use App\Modules\SalesIntel\Models\TeamMember;
@@ -41,7 +42,7 @@ final class SalesRouteController implements HasMiddleware
     public function index(Request $request): View
     {
         $list = SalesRoute::query()->with(['distributor', 'sr'])->withCount('outlets')
-            ->when(trim((string) $request->query('q')) ?: null, fn ($query, $term) => $query->where(
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($query, $term) => $query->where(
                 fn ($w) => $w->where('code', 'like', "%{$term}%")->orWhere('name', 'like', "%{$term}%")
             ))
             ->tap(fn ($q) => ListSort::apply($q, $request, ['name_az' => ['name', 'asc'], 'code' => ['code', 'asc'], 'newest' => ['id', 'desc']]));

@@ -8,6 +8,7 @@ use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Services\DataScope;
 use App\Core\Services\PhoneModules;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\UnchangedAnswer;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
@@ -210,8 +211,8 @@ class DashboardTodayController extends Controller
          * defolt, malik kauke dibe mone korle nijer hate anumoti dibe") না থাকলে ঘরটাই নেই — চুক্তির নিয়ম ক; পুরনো অ্যাপ ঘরটা পড়ে না।
          */
         if ($on('finance') && $user->can('finance.working_capital.view') && class_exists(WorkingCapital::class)) {
-            $asked = (string) $request->query('wcDate', '');
-            $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $asked) === 1 ? Carbon::parse($asked)->startOfDay() : Carbon::today();
+            $asked = PhoneInput::day($request->query('wcDate'));
+            $date = $asked !== null ? Carbon::parse($asked)->startOfDay() : Carbon::today();
             $wc = app(WorkingCapital::class)->on($date->greaterThan(Carbon::today()) ? Carbon::today() : $date, (int) $request->query('wcSpan', '6'));
             $body['workingCapital'] = [
                 'date' => $wc['date'],

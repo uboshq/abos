@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\SalesIntel\Http\Controllers\Connect;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -32,7 +33,7 @@ final class ApiDocController implements HasMiddleware
 
     public function show(Request $request): View
     {
-        $lang = in_array($request->query('lang'), self::LANGS, true) ? (string) $request->query('lang') : (app()->getLocale() === 'en' ? 'en' : 'bn');
+        $lang = in_array($request->query('lang'), self::LANGS, true) ? PhoneInput::text($request, 'lang') : (app()->getLocale() === 'en' ? 'en' : 'bn');
 
         return view('sales_intel::connect.docs', [
             'menu' => $this->menu->forUser($request->user()),

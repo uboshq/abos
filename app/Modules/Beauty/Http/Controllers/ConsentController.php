@@ -11,6 +11,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\OneBranchPage;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Consent\ConsentErrors;
@@ -35,7 +36,7 @@ final class ConsentController extends Controller
         $editing = $request->filled('edit') ? ConsentForm::query()->find((int) $request->query('edit')) : null;
         // ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026) — আগে শেষ 50টা <ul>-এ; এখন ছাঁকনি, খোঁজা, পাতা ([[ConsentListFilters]]).
         //   ⓘ ফর্ম সম্পাদনার চাবি এখন `?edit=` — `form` নামটা ছাঁকনির (কোন ফর্মের সম্মতি)
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $list = Consent::query()->with('form')
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('signer_name', 'like', '%'.str_replace(['%', '_'], ['\\%', '\\_'], $q).'%')->orWhere('phone', 'like', '%'.str_replace(['%', '_'], ['\\%', '\\_'], $q).'%')))
             ->tap(fn ($w) => ListSort::apply($w, $request, ConsentListFilters::SORTS));

@@ -7,6 +7,7 @@ namespace App\Modules\SystemAdmin\Http\Controllers;
 use App\Core\Engines\Report\ReportEngine;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\ReportRun;
 use App\Models\ReportSchedule;
@@ -42,7 +43,7 @@ final class ReportScheduleController extends Controller implements HasMiddleware
     {
         $request = request();
         $titles = $this->reportTitles();
-        $find = is_string($request->query('q')) ? mb_strtolower(trim($request->query('q'))) : '';
+        $find = is_string($request->query('q')) ? mb_strtolower(trim(PhoneInput::text($request, 'q'))) : '';
         // ⓘ খোঁজা রিপোর্টের নামে (দেখানো নাম) আর চাবিতে
         $keys = $find === '' ? [] : array_keys(array_filter($titles, fn ($t, $k) => str_contains(mb_strtolower((string) $t.' '.$k), $find), ARRAY_FILTER_USE_BOTH));
 

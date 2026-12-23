@@ -6,6 +6,7 @@ namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Services\ExportJournal;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\SpreadsheetCell;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Services\Timesheet;
@@ -55,7 +56,7 @@ final class TimesheetController extends Controller implements HasMiddleware
     public function paysheet(Request $request, Timesheet $sheet): StreamedResponse
     {
         $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
-        $month = $request->filled('month') ? Carbon::createFromFormat('Y-m-d', $request->query('month').'-01') : Carbon::today();
+        $month = $request->filled('month') ? Carbon::parse(PhoneInput::moment(PhoneInput::text($request, 'month').'-01') ?? 'now') : Carbon::today();
         abort_if($month->copy()->startOfMonth()->isAfter(Carbon::today()), 422);
         $data = $sheet->month($month);
         app(ExportJournal::class)->wrote($data['rows']->count());
@@ -84,6 +85,6 @@ final class TimesheetController extends Controller implements HasMiddleware
     {
         $request->validate(['week' => ['nullable', 'date', 'before_or_equal:today']]);
 
-        return $request->filled('week') ? Carbon::parse((string) $request->query('week')) : Carbon::today();
+        return $request->filled('week') ? Carbon::parse(PhoneInput::moment($request->query('week')) ?? 'now') : Carbon::today();
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\SalesIntel\Http\Controllers\Connect;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Modules\SalesIntel\Models\Connect\ApiKey;
 use App\Modules\SalesIntel\Models\Entry;
 use App\Modules\SalesIntel\Services\Connect\SalesFile;
@@ -112,7 +113,7 @@ final class SalesFileController implements HasMiddleware
     public function store(Request $request): RedirectResponse
     {
         [$state, $path, $key] = $this->current($request);
-        abort_unless(hash_equals((string) $state['token'], (string) $request->input('token')), 409);
+        abort_unless(hash_equals((string) $state['token'], PhoneInput::posted($request, 'token')), 409);
         abort_if(SalesFile::unmapped($state['map']) !== [] || $state['counts']['stop'] > 0, 409);
 
         $grouped = $this->files->group($path, $state['map'], $state['kind']);

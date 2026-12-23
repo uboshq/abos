@@ -10,6 +10,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Services\MenuSwitches;
 use App\Core\Services\SettingOptions;
 use App\Core\Services\SettingsService;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\PlainNumber;
 use App\Http\Controllers\Controller;
 use App\Modules\SystemAdmin\Support\ControlPanelTabs;
@@ -132,7 +133,7 @@ class ControlPanelController extends Controller implements HasMiddleware
      */
     private function subjects(Request $request, string $tab): View
     {
-        $text = fn (string $key): string => is_string($request->query($key)) ? trim($request->query($key)) : '';
+        $text = fn (string $key): string => is_string($request->query($key)) ? trim(PhoneInput::text($request, $key)) : '';
         [$q, $module, $level, $sort] = [mb_strtolower($text('q')), $text('module'), $text('level'), $text('sort')];
         $everywhere = $q !== '' || $module !== '' || $level !== '';
         $signed = app(\App\Core\Services\SignedSettings::class);

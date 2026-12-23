@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Http\Controllers;
 
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Sales\Services\DeliveryOrderTabs;
 use Illuminate\Http\RedirectResponse;
@@ -26,7 +27,7 @@ class DeliveryOrderController extends Controller implements HasMiddleware
 
     public function index(Request $request): RedirectResponse
     {
-        $tab = in_array($request->query('tab'), DeliveryOrderTabs::LISTED, true) ? (string) $request->query('tab') : 'awaiting';
+        $tab = in_array($request->query('tab'), DeliveryOrderTabs::LISTED, true) ? PhoneInput::text($request, 'tab') : 'awaiting';
 
         return redirect()->route('sales.challan.index', ['tab' => $tab, ...$request->except(['tab', 'page'])], 301);
     }

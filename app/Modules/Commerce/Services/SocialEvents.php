@@ -7,6 +7,7 @@ namespace App\Modules\Commerce\Services;
 use App\Core\Contracts\CustomerConsent;
 use App\Core\Services\DuplicateGuard;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Modules\Commerce\Jobs\SendSocialEvent;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\SocialChannel;
@@ -56,9 +57,9 @@ final class SocialEvents
             return;
         }
 
-        $utm = strtolower(trim((string) $request->query('utm_source', '')));
-        $fbclid = (string) $request->query('fbclid', '');
-        $ttclid = (string) $request->query('ttclid', '');
+        $utm = strtolower(trim(PhoneInput::text($request, 'utm_source', '')));
+        $fbclid = PhoneInput::text($request, 'fbclid', '');
+        $ttclid = PhoneInput::text($request, 'ttclid', '');
 
         if ($utm === '' && $fbclid === '' && $ttclid === '') {
             return;

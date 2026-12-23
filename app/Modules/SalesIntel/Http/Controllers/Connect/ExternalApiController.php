@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\SalesIntel\Http\Controllers\Connect;
 
+use App\Core\Support\PhoneInput;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\SalesIntel\Models\Connect\ApiCall;
 use App\Modules\SalesIntel\Models\Connect\ApiKey;
@@ -154,7 +155,7 @@ final class ExternalApiController
 
     public function store(Request $request): JsonResponse
     {
-        $kind = (string) $request->input('kind');
+        $kind = PhoneInput::posted($request, 'kind');
         $key = $this->need($request, in_array($kind, Entry::KINDS, true) ? $kind : '—');
 
         // ⛔ লেখক আগে যাচাই — চাবির মানুষ এই কোম্পানিতে না থাকলে অপেক্ষাতেও কিছু রাখা হয় না

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Beauty\Http\Controllers\Plans;
 
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Models\AuditTrail;
 use App\Models\Branch;
 use App\Modules\Beauty\Models\Service;
@@ -109,8 +110,8 @@ trait PlanPages
     {
         // ⓘ ইতিহাসও তালিকা — কাজের ধরনে ছাঁকা, ঘরের নামে খোঁজা, পুরনো/নতুন আগে (CO ২০ ডিসেম্বর ২০২৬)
         $request ??= request();
-        $action = (string) $request->query('action', '');
-        $term = trim((string) $request->query('q', ''));
+        $action = PhoneInput::text($request, 'action', '');
+        $term = trim(PhoneInput::text($request, 'q', ''));
 
         return AuditTrail::query()->forRecord($record::class, (int) $record->getKey())->with(['user:id,name', 'changes'])
             ->when(in_array($action, self::TRAIL_ACTIONS, true), fn ($q) => $q->where('action', $action))
@@ -131,7 +132,7 @@ trait PlanPages
                     collect(self::TRAIL_ACTIONS)->mapWithKeys(fn ($a) => [$a => __('beauty::plan.actions.'.$a)])->all()),
             ], $request),
             'sortOptions' => ['latest' => __('beauty::plan.sort.latest'), 'oldest' => __('beauty::plan.sort.oldest')],
-            'q' => trim((string) $request->query('q', '')),
+            'q' => trim(PhoneInput::text($request, 'q', '')),
         ];
     }
 

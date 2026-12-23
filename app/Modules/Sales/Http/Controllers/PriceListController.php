@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Sales\Services\SalePriceBook;
@@ -39,7 +40,7 @@ final class PriceListController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $q = $request->string('q')->toString();
+        $q = str(PhoneInput::posted($request, 'q'))->toString();
         $products = $this->book->list($q, (int) $request->query('category') ?: null, $request->query('sort'));
 
         return view('sales::price_list.index', [

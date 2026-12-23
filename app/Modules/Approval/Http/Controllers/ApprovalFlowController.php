@@ -7,6 +7,7 @@ namespace App\Modules\Approval\Http\Controllers;
 use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\ApprovalFlow;
 use App\Models\User;
@@ -76,7 +77,7 @@ class ApprovalFlowController extends Controller implements HasMiddleware
     private function page(Request $request, ?ApprovalFlow $opened): View
     {
         $names = $this->approverNames();
-        $q = trim((string) $request->query('q'));
+        $q = trim(PhoneInput::text($request, 'q'));
 
         $flows = ApprovalFlow::query()
             ->with('steps')

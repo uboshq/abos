@@ -9,6 +9,7 @@ use App\Core\Security\MfaService;
 use App\Core\Security\PasskeyRefused;
 use App\Core\Security\PasskeyService;
 use App\Core\Security\TrustedComputers;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Api\MeDevicesController;
 use App\Models\User;
 use App\Core\Support\Device;
@@ -105,7 +106,7 @@ class PasskeyController extends Controller
     /** পর্দা ১৬ — "আঙুল বা মুখ চালু হয়েছে · এই কম্পিউটার: Chrome · Windows · ৭ ডিসেম্বর" */
     public function done(Request $request): View|RedirectResponse
     {
-        $key = $this->user($request)->passkeys()->where('public_id', (string) $request->query('key'))->first();
+        $key = $this->user($request)->passkeys()->where('public_id', PhoneInput::text($request, 'key'))->first();
 
         if ($key === null) {
             return redirect()->route('me.devices');

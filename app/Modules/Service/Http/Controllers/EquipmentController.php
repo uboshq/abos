@@ -10,6 +10,7 @@ use App\Core\Services\ExportJournal;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\SpreadsheetCell;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Models\Contract;
@@ -46,7 +47,7 @@ final class EquipmentController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $term = trim((string) $request->query('q', ''));
+        $term = trim(PhoneInput::text($request, 'q', ''));
         $due = $request->boolean('due');
         $days = max(0, (int) app(SettingsService::class)->get('service.equipment.due_days', 14));
 
@@ -129,7 +130,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     public function export(Request $request): StreamedResponse
     {
         $days = max(0, (int) app(SettingsService::class)->get('service.equipment.due_days', 14));
-        $query = $this->filtered(trim((string) $request->query('q', '')), $request->boolean('due'), $days)->with('contract');
+        $query = $this->filtered(trim(PhoneInput::text($request, 'q', '')), $request->boolean('due'), $days)->with('contract');
         app(ExportJournal::class)->wrote((clone $query)->count());
         $safe = fn (?string $v): string => SpreadsheetCell::text($v);
 

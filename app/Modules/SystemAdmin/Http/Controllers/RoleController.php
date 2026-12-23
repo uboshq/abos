@@ -12,6 +12,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Services\PermissionSyncer;
 use App\Core\Services\RoleTerms;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\RoleLabel;
 use App\Http\Controllers\Controller;
 use App\Models\ApprovalFlowStep;
@@ -111,8 +112,8 @@ class RoleController extends Controller implements HasMiddleware
             'effectiveUser' => null,
             'effectiveHeld' => [],
             'companyUsers' => collect(),
-            'tab' => (string) $request->query('tab', 'permissions'),
-            'only' => in_array($request->query('only'), ['empty', 'clash'], true) ? (string) $request->query('only') : null,
+            'tab' => PhoneInput::text($request, 'tab', 'permissions'),
+            'only' => in_array($request->query('only'), ['empty', 'clash'], true) ? PhoneInput::text($request, 'only') : null,
             'newKind' => null,
         ];
     }

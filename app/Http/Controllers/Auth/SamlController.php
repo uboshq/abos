@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Core\Security\SamlSignOn;
 use App\Core\Security\SingleSignOn;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\SsoApp;
@@ -41,7 +42,7 @@ final class SamlController extends Controller
     {
         [$app, $publicId] = $this->appOf($company);
 
-        $state = $this->saml->acs($app, $publicId, (string) $request->input('SAMLResponse', ''), (string) $request->input('RelayState', ''));
+        $state = $this->saml->acs($app, $publicId, PhoneInput::posted($request, 'SAMLResponse', ''), PhoneInput::posted($request, 'RelayState', ''));
 
         // ⓘ ৩০৩ — POST-এর পরে ফেরার পাতা GET-এ। state না চেনা গেলেও সেখানেই (state ছাড়া) — সেখানে "সময় পেরিয়েছে", সেশনের
         //   বার্তা সেশনওয়ালা পাতাতেই বসে (এখানে সেশন নেই)

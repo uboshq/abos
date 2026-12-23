@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Hr\Http\Controllers;
 
 use App\Core\Support\DateFormat;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Hr\Models\Attendance;
 use App\Modules\Hr\Models\Employee;
@@ -47,7 +48,7 @@ final class HrRegisterApiController extends Controller implements HasMiddleware
     /** `GET /hr/attendance?date=` — সেদিনের বেতনভুক্ত কর্মী, প্রত্যেকের বসানো অবস্থা, আর অবস্থা ধরে গোনা */
     public function attendance(Request $request): JsonResponse
     {
-        $raw = trim((string) $request->query('date', ''));
+        $raw = trim(PhoneInput::text($request, 'date', ''));
         $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw) === 1 && strtotime($raw) !== false ? Carbon::parse($raw) : Carbon::today();
 
         // ⭐ দেখার শাখা — ওয়েবের পাতার একই ছাঁকনি ([[BranchReach::viewing()]], fe, ২১ অক্টোবর ২০২৬)
@@ -139,7 +140,7 @@ final class HrRegisterApiController extends Controller implements HasMiddleware
     public function approve(Request $request, string $id): JsonResponse
     {
         $this->leave->approve($this->reachable($request, $id), $request->user(),
-            trim((string) $request->input('remarks', '')) ?: null);
+            trim(PhoneInput::posted($request, 'remarks', '')) ?: null);
 
         return response()->json(['message' => __('hr::message.leave_approved')]);
     }

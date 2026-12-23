@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Inventory\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Services\StockFacts;
 use Illuminate\Http\Request;
@@ -59,7 +60,7 @@ class StockAnalysisController extends Controller implements HasMiddleware
             $days = StockFacts::WINDOWS[0];
         }
 
-        $type = (string) $request->query('type', 'slow');
+        $type = PhoneInput::text($request, 'type', 'slow');
         if (! in_array($type, self::TYPES, true)) {
             $type = 'slow';
         }
@@ -101,7 +102,7 @@ class StockAnalysisController extends Controller implements HasMiddleware
      */
     public function age(Request $request): View
     {
-        $bucket = (string) $request->query('bucket', '90+');
+        $bucket = PhoneInput::text($request, 'bucket', '90+');
         if (! array_key_exists($bucket, self::AGE_BUCKETS)) {
             $bucket = '90+';
         }

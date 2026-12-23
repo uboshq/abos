@@ -11,7 +11,7 @@
 --}}
 @php
     $panel = app(\App\Modules\SystemAdmin\Support\ControlPanelTabs::class);
-    $find = trim((string) request()->query('find', ''));
+    $find = trim(\App\Core\Support\PhoneInput::text(request(), 'find', ''));
     $found = $panel->find($find);
 @endphp
 

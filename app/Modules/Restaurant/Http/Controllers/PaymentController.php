@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Restaurant\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Modules\Restaurant\Services\RestaurantBranch;
 use App\Modules\Restaurant\Services\RestaurantTakings;
 use App\Modules\Restaurant\Models\RestOrder;
@@ -31,9 +32,9 @@ final class PaymentController implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $day = $request->filled('date') ? rescue(fn () => Carbon::parse((string) $request->query('date')), today(), false) : today();
+        $day = $request->filled('date') ? rescue(fn () => Carbon::parse(PhoneInput::moment($request->query('date')) ?? 'now'), today(), false) : today();
 
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         // ⭐ ABOS-এর তালিকার ছাঁচ — দিনের ঘর (আগের `date` চাবি) আর অবস্থা ধরে গোনা ছাঁকনি ([[Panel::of()]])
         $set = new \App\Core\ListFilter\FilterSet([
             \App\Core\ListFilter\Facets::day('date', __('restaurant::payments.day'), $day->toDateString()),

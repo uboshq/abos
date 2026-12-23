@@ -11,6 +11,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\User;
@@ -68,7 +69,7 @@ final class PurchaseCostReportController extends Controller implements HasMiddle
             ? bcadd((string) $raw, '0', 4) : bcadd($default, '0', 4);
 
         $by = is_string($request->query('by')) && in_array($request->query('by'), PurchaseCostReport::GROUPS, true)
-            ? (string) $request->query('by') : 'invoice';
+            ? PhoneInput::text($request, 'by') : 'invoice';
 
         // ⓘ পিকারে কেবল মাথায় বাছা শাখার সরবরাহকারী ([[Supplier::scopeInViewedBranch()]])
         $suppliers = Supplier::query()->inViewedBranch()->orderBy('id')->get()
@@ -76,9 +77,9 @@ final class PurchaseCostReportController extends Controller implements HasMiddle
         $products = Product::query()->orderBy('id')->get()
             ->mapWithKeys(fn (Product $p) => [(string) $p->id => $p->name()])->sort()->all();
 
-        $supplierId = is_scalar($request->query('supplier_id')) && isset($suppliers[(string) $request->query('supplier_id')])
+        $supplierId = is_scalar($request->query('supplier_id')) && isset($suppliers[PhoneInput::text($request, 'supplier_id')])
             ? (int) $request->query('supplier_id') : null;
-        $productId = is_scalar($request->query('product_id')) && isset($products[(string) $request->query('product_id')])
+        $productId = is_scalar($request->query('product_id')) && isset($products[PhoneInput::text($request, 'product_id')])
             ? (int) $request->query('product_id') : null;
 
         $set = $this->filters($suppliers, $products, $default);

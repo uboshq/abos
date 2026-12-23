@@ -11,6 +11,7 @@ use App\Core\Services\BranchSettings;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\SystemAdmin\Support\ControlPanelTabs;
@@ -114,7 +115,7 @@ class PrintControlController extends Controller implements HasMiddleware
     public function preview(Request $request): Response
     {
         $target = in_array($request->query('paper'), PrintProfile::TARGETS, true)
-            ? (string) $request->query('paper')
+            ? PhoneInput::text($request, 'paper')
             : PrintProfile::TARGETS[0];
 
         $sample = PrintSample::for($target);
@@ -125,7 +126,7 @@ class PrintControlController extends Controller implements HasMiddleware
             paper: $sample['paper'],
             profile: PrintProfile::previewing(
                 $target,
-                (string) $request->query('format', self::defaultFormat($target)),
+                PhoneInput::text($request, 'format', self::defaultFormat($target)),
             ),
         );
 

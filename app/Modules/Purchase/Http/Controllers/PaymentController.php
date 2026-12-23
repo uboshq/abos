@@ -6,6 +6,7 @@ namespace App\Modules\Purchase\Http\Controllers;
 
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Http\JsonResponse;
 use App\Core\Concerns\AuthorizesResource;
@@ -60,7 +61,7 @@ class PaymentController extends Controller implements HasMiddleware
         $query = Payment::query()
             ->search($request->query('q'))
             // ⭐ এক প্রস্তাবের পরিশোধগুলো (?proposal=PP-…) — ধাপ খ ১১, ৭ অক্টোবর ২০২৬
-            ->when(filled($request->query('proposal')), fn ($q) => $q->where('proposal_no', (string) $request->query('proposal')))
+            ->when(filled($request->query('proposal')), fn ($q) => $q->where('proposal_no', PhoneInput::text($request, 'proposal')))
             ->with(['supplier', 'account'])
             // বাতিলগুলো লুকানো, মোছা নয় (নিয়ম ৫)
             ->when(! $request->boolean('cancelled'),

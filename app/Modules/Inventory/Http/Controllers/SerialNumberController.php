@@ -7,6 +7,7 @@ namespace App\Modules\Inventory\Http\Controllers;
 use App\Core\Concerns\SortsLists;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\SerialNumber;
@@ -53,7 +54,7 @@ class SerialNumberController extends Controller implements HasMiddleware
     /** ⭐ ফেরত আসা পিস দেখে গুদামে ফেরত নেওয়া (মজুদ ছ৩; [[SerialNumberService::backToStock()]]) */
     public function backToStock(Request $request, SerialNumber $serial): RedirectResponse
     {
-        $piece = $this->serials->backToStock($serial, $request->string('note')->trim()->value() ?: null);
+        $piece = $this->serials->backToStock($serial, str(PhoneInput::posted($request, 'note'))->trim()->value() ?: null);
 
         return back()->with('saved', __('inventory::message.serial_back_in_stock', ['no' => $piece->serial_no]));
     }
@@ -67,7 +68,7 @@ class SerialNumberController extends Controller implements HasMiddleware
          * ([[SerialNumber::scopeNumbered()]])। ⓘ কাগজে নম্বর বড় হরফে
          * ছাপা থাকে, আর মানুষ যেভাবে পারেন টাইপ করেন।
          */
-        $serial = trim((string) $request->query('serial'));
+        $serial = trim(PhoneInput::text($request, 'serial'));
 
         if ($serial !== '') {
             $query->numbered($serial);

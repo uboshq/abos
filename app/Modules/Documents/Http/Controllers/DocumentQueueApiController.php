@@ -7,6 +7,7 @@ namespace App\Modules\Documents\Http\Controllers;
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DateFormat;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
 use App\Models\User;
@@ -66,7 +67,7 @@ final class DocumentQueueApiController extends Controller implements HasMiddlewa
         $user = $request->user();
         abort_unless($user instanceof User, 403);
 
-        $tab = in_array($request->query('tab'), self::SIGN_TABS, true) ? (string) $request->query('tab') : 'to_sign';
+        $tab = in_array($request->query('tab'), self::SIGN_TABS, true) ? PhoneInput::text($request, 'tab') : 'to_sign';
         $page = max(1, (int) $request->query('page', 1));
 
         if ($tab === 'signed') {

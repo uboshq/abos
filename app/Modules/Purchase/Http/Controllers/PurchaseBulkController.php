@@ -8,6 +8,7 @@ use App\Core\Bulk\BulkOutcome;
 use App\Core\Bulk\BulkRun;
 use App\Core\Engines\Approval\HeldForApproval;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Purchase\Models\PurchaseBill;
@@ -79,7 +80,7 @@ class PurchaseBulkController extends Controller
         $label = fn (Model $row): string => (string) $row->getAttribute('document_no');
 
         if ($action === BulkRun::CANCEL) {
-            $reason = trim((string) $request->input('reason', ''));
+            $reason = trim(PhoneInput::posted($request, 'reason', ''));
 
             // ⛔ কারণ ছাড়া বাতিল নয় — একক দরজার একই নিয়ম (required|string|max:500)
             if ($reason === '' || mb_strlen($reason) > 500) {

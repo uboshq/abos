@@ -6,6 +6,7 @@ namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Crm\Models\SocialPost;
@@ -45,10 +46,10 @@ final class SocialPostController extends Controller implements HasMiddleware
     {
         $companyId = (int) CompanyContext::id();
         // ⓘ জোড়ার ঘর এক মাধ্যমের — ?network= দিয়ে বাছা (১৯ ডিসেম্বর: LinkedIn, X, Google যোগ)
-        $network = array_key_exists((string) $request->query('network'), SocialPosts::NETWORKS) ? (string) $request->query('network') : 'facebook';
+        $network = array_key_exists(PhoneInput::text($request, 'network'), SocialPosts::NETWORKS) ? PhoneInput::text($request, 'network') : 'facebook';
         $c = $this->posts->settings($companyId, $network);
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (লেখা), অবস্থা প্যানেলে (গোনাসহ), সাজানো, পাতা
-        $list = fn () => $this->scoped()->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('message', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+        $list = fn () => $this->scoped()->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('message', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
         $filters = \App\Core\ListFilter\Columns::set([
             \App\Core\ListFilter\Columns::is('status', __('crm::social.state'), 'status',
                 collect((array) __('crm::social.states'))->all()),
@@ -136,7 +137,7 @@ final class SocialPostController extends Controller implements HasMiddleware
 
     public function check(Request $request): RedirectResponse
     {
-        $network = array_key_exists((string) $request->input('network'), SocialPosts::NETWORKS) ? (string) $request->input('network') : 'facebook';
+        $network = array_key_exists(PhoneInput::posted($request, 'network'), SocialPosts::NETWORKS) ? PhoneInput::posted($request, 'network') : 'facebook';
         try {
             $ok = $this->posts->check((int) CompanyContext::id(), null, $network);
         } catch (InvalidArgumentException) {

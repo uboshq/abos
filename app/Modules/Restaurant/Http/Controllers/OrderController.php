@@ -6,6 +6,7 @@ namespace App\Modules\Restaurant\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Modules\Restaurant\Services\RestaurantBranch;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Restaurant\Models\DiningTable;
@@ -42,9 +43,9 @@ final class OrderController implements HasMiddleware
     public function index(Request $request, FloorBoard $floor): View
     {
         $branchId = RestaurantBranch::current() ?? 0;
-        $status = (string) $request->query('status', 'live');
-        $kind = (string) $request->query('kind', '');
-        $q = trim((string) $request->query('q', ''));
+        $status = PhoneInput::text($request, 'status', 'live');
+        $kind = PhoneInput::text($request, 'kind', '');
+        $q = trim(PhoneInput::text($request, 'q', ''));
 
         // ⭐ ABOS-এর তালিকার ছাঁচ — গোনা ছাঁকনি ([[Panel::of()]]); শাখার দেয়াল আর খোঁজা base-এ, তাই সংখ্যা আর তালিকা এক কথা বলে।
         //   ⓘ "চলছে" (খোলা + কাউন্টারে) ডিফল্ট, আগের মতোই; পুরনো লিংক (`?status=paid`, `?kind=delivery`) একই তালিকা খোলে

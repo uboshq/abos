@@ -6,6 +6,7 @@ namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Models\CustomerHealthRow;
 use App\Modules\Crm\Services\CustomerHealth;
@@ -30,7 +31,7 @@ class HealthController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $band = in_array($request->query('band'), CustomerHealth::BANDS, true) ? (string) $request->query('band') : null;
+        $band = in_array($request->query('band'), CustomerHealth::BANDS, true) ? PhoneInput::text($request, 'band') : null;
         $base = CustomerHealthRow::query()->where('company_id', CompanyContext::id())
             ->whereIn('customer_id', Customer::query()->inViewedBranch()->select('customers.id'));
 

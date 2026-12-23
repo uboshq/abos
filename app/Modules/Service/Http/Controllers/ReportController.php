@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Services\ServiceReports;
 use Illuminate\Http\Request;
@@ -28,8 +29,8 @@ class ReportController extends Controller implements HasMiddleware
     public function __invoke(Request $request, ServiceReports $reports): View
     {
         $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date']]);
-        $to = $request->filled('to') ? Carbon::parse((string) $request->query('to'))->endOfDay() : now()->endOfDay();
-        $from = $request->filled('from') ? Carbon::parse((string) $request->query('from'))->startOfDay() : $to->copy()->subDays(29)->startOfDay();
+        $to = $request->filled('to') ? Carbon::parse(PhoneInput::moment($request->query('to')) ?? 'now')->endOfDay() : now()->endOfDay();
+        $from = $request->filled('from') ? Carbon::parse(PhoneInput::moment($request->query('from')) ?? 'now')->startOfDay() : $to->copy()->subDays(29)->startOfDay();
         if ($from->greaterThan($to) || $from->diffInDays($to) > 366) {
             $from = $to->copy()->subDays(29)->startOfDay();
         }

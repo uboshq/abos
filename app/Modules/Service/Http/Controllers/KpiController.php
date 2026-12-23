@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Services\ServiceKpis;
 use Illuminate\Http\Request;
@@ -30,8 +31,8 @@ final class KpiController extends Controller implements HasMiddleware
     public static function span(Request $request): array
     {
         $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date', 'after_or_equal:from']]);
-        $to = $request->filled('to') ? Carbon::parse((string) $request->query('to'))->endOfDay() : now()->endOfDay();
-        $from = $request->filled('from') ? Carbon::parse((string) $request->query('from'))->startOfDay() : $to->copy()->subDays(29)->startOfDay();
+        $to = $request->filled('to') ? Carbon::parse(PhoneInput::moment($request->query('to')) ?? 'now')->endOfDay() : now()->endOfDay();
+        $from = $request->filled('from') ? Carbon::parse(PhoneInput::moment($request->query('from')) ?? 'now')->startOfDay() : $to->copy()->subDays(29)->startOfDay();
         if ($from->gt($to) || $from->diffInDays($to) > 366) {
             throw ValidationException::withMessages(['from' => __('service::validation.insights_span')]);
         }

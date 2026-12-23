@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Services\OpsReports;
 use Illuminate\Http\Request;
@@ -40,7 +41,7 @@ final class OpsReportController extends Controller implements HasMiddleware
     {
         $request->validate(['date' => ['nullable', 'date']]);
         $user = $request->user();
-        $day = ($request->filled('date') ? \Illuminate\Support\Carbon::parse((string) $request->query('date')) : today())->startOfDay();
+        $day = ($request->filled('date') ? \Illuminate\Support\Carbon::parse(PhoneInput::moment($request->query('date')) ?? 'now') : today())->startOfDay();
         $technicians = \App\Modules\Service\Models\Technician::query()->inViewedBranch()->with('user')->where('is_active', true)
             ->when(! $user->can('service.field.manage'), fn ($q) => $q->where('user_id', $user->id))
             ->get()->sortBy(fn ($t) => $t->name())->values();

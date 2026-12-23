@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Restaurant\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Modules\Restaurant\Services\RestaurantBranch;
 use App\Modules\Restaurant\Models\RestOrder;
 use App\Modules\Restaurant\Services\DeliveryDesk;
@@ -32,10 +33,10 @@ final class DeliveryController implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $kind = in_array($request->query('kind'), [RestOrder::DELIVERY, RestOrder::TAKEAWAY], true) ? (string) $request->query('kind') : '';
+        $kind = in_array($request->query('kind'), [RestOrder::DELIVERY, RestOrder::TAKEAWAY], true) ? PhoneInput::text($request, 'kind') : '';
         $done = $request->boolean('done');
 
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $finished = [DeliveryDesk::DELIVERED, DeliveryDesk::COLLECTED];
         // ⭐ ABOS-এর তালিকার ছাঁচ — গোনা ছাঁকনি ([[Panel::of()]]); চাবি আগের মতোই (`done`, `kind`), "চলছে" ডিফল্ট
         $set = new \App\Core\ListFilter\FilterSet([

@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Http\Controllers;
 use App\Core\Contracts\DealLines;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Services\RevenueSchedules;
 use Carbon\CarbonImmutable;
@@ -37,7 +38,7 @@ class RevenueController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $raw = (string) $request->query('from', '');
+        $raw = PhoneInput::text($request, 'from', '');
         $from = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $raw) === 1
             ? CarbonImmutable::createFromFormat('Y-m-d', $raw.'-01')->startOfDay() : CarbonImmutable::now()->startOfMonth();
         $outlook = $this->schedules->outlook($request->user(), $from);

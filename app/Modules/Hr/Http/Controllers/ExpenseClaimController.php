@@ -7,6 +7,7 @@ namespace App\Modules\Hr\Http\Controllers;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Engines\Approval\PaperSigningFacts;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Hr\Models\ExpenseClaim;
@@ -57,7 +58,7 @@ class ExpenseClaimController extends Controller implements HasMiddleware
                 fn ($q) => $q->where('requested_by', $request->user()->id),
             )
             ->when(in_array($request->query('status'), ExpenseClaim::STATES, true), fn ($q) => $q->where('status', $request->query('status')))
-            ->when(is_string($request->query('q')) && trim($request->query('q')) !== '', fn ($q) => $q->where('document_no', 'like', '%'.addcslashes(trim($request->query('q')), '%_\\').'%'))
+            ->when(is_string($request->query('q')) && trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('document_no', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'))
             // ⭐ খরচের তারিখ থেকে–পর্যন্ত (মালিক, ২১ ডিসেম্বর ২০২৬)
             ->tap(fn ($q) => \App\Core\ListFilter\ListDates::narrow($q, $request, 'spent_on'))
             ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc');

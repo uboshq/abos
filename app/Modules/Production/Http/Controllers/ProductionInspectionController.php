@@ -10,6 +10,7 @@ use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\QualityInspection;
 use App\Modules\Production\Models\ProductionOrder;
@@ -38,8 +39,8 @@ class ProductionInspectionController extends Controller
 
         $base = fn () => QualityInspection::query()
             ->where('source_type', ProductionOrder::STOCK_SOURCE)
-            ->when((string) $request->query('q') !== '', function (Builder $q) use ($request) {
-                $term = '%'.$request->query('q').'%';
+            ->when(PhoneInput::text($request, 'q') !== '', function (Builder $q) use ($request) {
+                $term = '%'.PhoneInput::text($request, 'q').'%';
                 $q->where(fn (Builder $w) => $w->where('document_no', 'like', $term)
                     ->orWhereIn('source_id', ProductionOrder::query()->where('document_no', 'like', $term)->select('id')));
             });

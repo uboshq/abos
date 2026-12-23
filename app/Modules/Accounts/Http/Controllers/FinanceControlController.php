@@ -8,6 +8,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Services\NumberSeriesCatchUp;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
@@ -140,8 +141,9 @@ class FinanceControlController extends Controller implements HasMiddleware
 
     public function monthEnd(Request $request, MonthEndChecklist $checklist): View
     {
-        $month = preg_match('/^\d{4}-\d{2}$/', (string) $request->query('month'))
-            ? CarbonImmutable::createFromFormat('!Y-m', (string) $request->query('month'))
+        $asked = PhoneInput::text($request, 'month');
+        $month = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $asked) === 1
+            ? CarbonImmutable::createFromFormat('!Y-m', $asked)
             : CarbonImmutable::now()->subMonthNoOverflow()->startOfMonth();
 
         return view('accounts::control.month-end', [
@@ -198,8 +200,8 @@ class FinanceControlController extends Controller implements HasMiddleware
      */
     public function duplicates(Request $request, DuplicateParties $finder): View
     {
-        $kind = array_key_exists((string) $request->query('tab'), DuplicateParties::KINDS)
-            ? (string) $request->query('tab')
+        $kind = array_key_exists(PhoneInput::text($request, 'tab'), DuplicateParties::KINDS)
+            ? PhoneInput::text($request, 'tab')
             : 'customer';
 
         return view('accounts::control.duplicates', [

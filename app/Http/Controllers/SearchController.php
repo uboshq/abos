@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Core\Engines\Search\SearchEngine;
 use App\Core\Engines\Search\SearchHit;
 use App\Core\Engines\Search\StartingPoints;
+use App\Core\Support\PhoneInput;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -36,7 +37,7 @@ class SearchController extends Controller
 
     public function __invoke(Request $request): JsonResponse
     {
-        $term = trim((string) $request->query('q', ''));
+        $term = trim(PhoneInput::text($request, 'q', ''));
 
         /*
          * ⭐ খালি বাক্স — সাম্প্রতিক কাগজ আর প্রস্তাবিত কাজ, ২ অক্টোবর ২০২৬।

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Beauty\Http\Controllers\Franchise;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Models\Franchise\FranchiseAgreement;
 use App\Modules\Beauty\Models\Franchise\FranchiseDisclosure;
@@ -38,8 +39,8 @@ final class AgreementController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $state = (string) $request->query('state', '');
-        $q = trim((string) $request->query('q', ''));
+        $state = PhoneInput::text($request, 'state', '');
+        $q = trim(PhoneInput::text($request, 'q', ''));
         $set = \App\Modules\Beauty\Support\BeautyListFilters::agreements();
         $base = fn () => FranchiseAgreement::query()
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('document_no', 'like', '%'.$q.'%')

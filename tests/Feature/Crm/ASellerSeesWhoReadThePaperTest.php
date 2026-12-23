@@ -112,6 +112,19 @@ final class ASellerSeesWhoReadThePaperTest extends TestCase
             ->assertSee(__('crm::doc.panel_title'))->assertSee('Price list');
     }
 
+    /** ⛔ অতিথির পাতার অডিট (২৪ ডিসেম্বর ২০২৬): "এখনো দেখছি"-তে `view` অ্যারে হলে আগে `(string)` অ্যারে থেকে ৫০০ — এখন কেবল "গোনা হলো না" */
+    public function test_a_list_where_the_view_belongs_counts_nothing_not_a_500(): void
+    {
+        $token = $this->share(Customer::query()->firstOrFail());
+        auth()->logout();
+        $this->get(route('crm.doc.public', $token))->assertOk();
+        $view = DocView::query()->withoutGlobalScopes()->firstOrFail();
+
+        $this->postJson(route('crm.doc.beat', $token), ['view' => [$view->public_id]])->assertOk()->assertJson(['ok' => false]);
+        $this->post(route('crm.doc.beat', $token).'?view[]='.$view->public_id)->assertOk()->assertJson(['ok' => false]);
+        $this->assertSame(0, (int) $view->fresh()->seconds);
+    }
+
     public function test_a_closed_link_opens_nothing(): void
     {
         $customer = Customer::query()->firstOrFail();

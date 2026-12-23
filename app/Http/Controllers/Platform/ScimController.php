@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Platform;
 use App\Core\Platform\Models\CompanyApiKey;
 use App\Core\Platform\Models\PlatformEvent;
 use App\Core\Services\Ownership;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -49,7 +50,7 @@ final class ScimController extends Controller
         $companyId = $this->company($request);
         $query = $this->members($companyId);
 
-        if (preg_match('/^\s*userName\s+eq\s+"([^"]+)"\s*$/i', (string) $request->query('filter', ''), $m) === 1) {
+        if (preg_match('/^\s*userName\s+eq\s+"([^"]+)"\s*$/i', PhoneInput::text($request, 'filter', ''), $m) === 1) {
             $query->where('users.email', mb_strtolower($m[1]));
         }
 
@@ -88,7 +89,7 @@ final class ScimController extends Controller
         }
 
         $name = trim((string) ($request->input('displayName') ?? $request->input('name.formatted')
-            ?? trim($request->input('name.givenName', '').' '.$request->input('name.familyName', '')))) ?: $email;
+            ?? trim(PhoneInput::posted($request, 'name.givenName', '').' '.PhoneInput::posted($request, 'name.familyName', '')))) ?: $email;
 
         // ⛔ প্যাকেজের মানুষের সীমা — SCIM দিয়েও (block-এ থামে, charge-এ চলে; [[PlatformLimits]])
         $company = \App\Models\Company::query()->with('platformPlan')->find($companyId);

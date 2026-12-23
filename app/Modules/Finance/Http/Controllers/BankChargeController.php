@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Finance\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Finance\Services\BankCharges;
 use Illuminate\Http\Request;
@@ -46,7 +47,7 @@ class BankChargeController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $period = in_array($request->query('period'), self::PERIODS, true) ? (string) $request->query('period') : 'this_month';
+        $period = in_array($request->query('period'), self::PERIODS, true) ? PhoneInput::text($request, 'period') : 'this_month';
 
         [$from, $to] = $this->range($period, $request);
 

@@ -9,6 +9,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Support\LookFile;
 use App\Core\Support\LookPreview;
 use App\Core\Support\LookSchema;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\Ui;
 use App\Http\Controllers\Controller;
 use App\Models\LookSkin;
@@ -55,7 +56,7 @@ class LookController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             // ⭐ পুরো বার — খোঁজা, কার উপর দাঁড়ানো, সাজানো (মালিক, ২৪ নভেম্বর ২০২৬)
             'skins' => LookSkin::query()
-                ->when(is_string($request->query('q')) && trim($request->query('q')) !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes(trim($request->query('q')), '%_\\').'%'))
+                ->when(is_string($request->query('q')) && trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'))
                 ->when(is_string($request->query('parent')) && $request->query('parent') !== '', fn ($q) => $q->where('parent', $request->query('parent')))
                 ->when($request->query('sort') === 'newest', fn ($q) => $q->orderByDesc('id'))
                 ->orderBy('name')->orderBy('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),

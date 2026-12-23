@@ -6,6 +6,7 @@ namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Sales\Models\DeliveryState;
 use App\Modules\Sales\Models\Shipment;
@@ -51,7 +52,7 @@ class LoadingSheetController extends Controller implements HasMiddleware
         // ⓘ গুদামের কাজ খোলা ট্রিপে — যেগুলো এখনো বেরোয়নি; বেরোনোগুলো ডিসপ্যাচ রেজিস্টারে
         // ⭐ সব তালিকার একই ছাঁকনি আর কাজের খোঁজা (মালিকের অডিট, ২৫ নভেম্বর ২০২৬; [[Columns]])
         $base = fn () => Shipment::query()->where('status', DocumentStatus::DRAFT)
-            ->when(trim((string) $request->query('q')) ?: null, fn ($q, $term) => $q->where(
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($q, $term) => $q->where(
                 fn ($w) => $w->where('document_no', 'like', "%{$term}%")->orWhere('vehicle_no', 'like', "%{$term}%")->orWhere('driver_name', 'like', "%{$term}%")));
         $filters = \App\Core\ListFilter\Columns::set([
             \App\Core\ListFilter\Columns::between(__('core.table.date'), 'trx_date'),

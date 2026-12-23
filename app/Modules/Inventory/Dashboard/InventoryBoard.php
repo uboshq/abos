@@ -8,6 +8,7 @@ use App\Core\Contracts\StockDemand;
 use App\Core\Contracts\StockSupply;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
+use App\Core\Support\PhoneInput;
 use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\StockCount;
@@ -45,8 +46,8 @@ final class InventoryBoard
      */
     public function picked(): array
     {
-        $id = fn (string $k): ?int => ctype_digit((string) request()->query($k, '')) && (int) request()->query($k) > 0 ? (int) request()->query($k) : null;
-        $abc = strtoupper((string) request()->query('abc', ''));
+        $id = fn (string $k): ?int => ctype_digit(PhoneInput::text(request(), $k, '')) && (int) request()->query($k) > 0 ? (int) request()->query($k) : null;
+        $abc = strtoupper(PhoneInput::text(request(), 'abc', ''));
 
         return ['warehouse' => $id('warehouse'), 'brand' => $id('brand'), 'category' => $id('category'), 'abc' => in_array($abc, ['A', 'B', 'C'], true) ? $abc : null];
     }

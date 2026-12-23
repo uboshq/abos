@@ -6,6 +6,7 @@ namespace App\Modules\Restaurant\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\Actor;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Restaurant\Models\GuestProfile;
@@ -34,7 +35,7 @@ class GuestController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = trim(PhoneInput::text($request, 'q', ''));
         // ⭐ ABOS-এর তালিকার ছাঁচ — খাবারের ধরন আর অ্যালার্জি ধরে গোনা ছাঁকনি ([[Panel::of()]]); চাবি আগের মতোই (`diet`, `allergy`)
         $set = new \App\Core\ListFilter\FilterSet([
             \App\Modules\Restaurant\Support\RestaurantLists::choice('diet', __('restaurant::screen.gu_diet'), collect(GuestProfile::DIETS)->mapWithKeys(fn ($d) => [$d => __('restaurant::screen.gu_diet_is.'.$d)])->all(), 'diet', 'green', '🥗'),

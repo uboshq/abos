@@ -9,6 +9,7 @@ use App\Core\Engines\Attachment\AttachmentEngine;
 use App\Core\Engines\Attachment\AttachmentException;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\Loan;
@@ -114,7 +115,7 @@ class DepositController extends Controller implements HasMiddleware
                 ->with(['kind', 'movements'])
                 ->when($kind !== null, fn ($q) => $q->where('kind_id', $kind->id))
                 // ⭐ পুরো বার — নম্বর খোঁজা, ইস্যুকারী, অবস্থা, সাজানো (মালিক, ২৪ নভেম্বর ২০২৬); কিছু না বাছলে আগের মতোই সব
-                ->when(is_string($request->query('q')) && trim($request->query('q')) !== '', fn ($q) => $q->where('document_no', 'like', '%'.addcslashes(trim($request->query('q')), '%_\\').'%'))
+                ->when(is_string($request->query('q')) && trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('document_no', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'))
                 ->when(in_array($request->query('issuer'), DepositKind::ISSUERS, true), fn ($q) => $q->whereHas('kind', fn ($k) => $k->where('issuer', $request->query('issuer'))))
                 ->when(in_array($request->query('status'), [Deposit::ACTIVE, Deposit::AWAITING, Deposit::CLOSED, Deposit::CANCELLED], true), fn ($q) => $q->where('status', $request->query('status')))
                 ->when($request->query('sort') === 'largest', fn ($q) => $q->orderByDesc('principal'))
@@ -148,7 +149,7 @@ class DepositController extends Controller implements HasMiddleware
          *     ⓘ কলামটা (`pledged_to_loan_id`) ছিল, পর্দা ছিল না।
          */
         $tab = in_array($request->query('tab'), ['closed', 'maturing', 'pledged', 'institution'], true)
-            ? (string) $request->query('tab')
+            ? PhoneInput::text($request, 'tab')
             : 'active';
 
         // ⓘ কত দিনের ভিতরে — মালিকের তিনটা জানালা, ডিফল্ট ৩০
@@ -158,12 +159,12 @@ class DepositController extends Controller implements HasMiddleware
 
         $maturingBy = now()->addDays($within)->endOfDay();
 
-        $term = trim((string) $request->query('q'));
+        $term = trim(PhoneInput::text($request, 'q'));
 
         // ⓘ ভুল তারিখ ছাঁকনি নয়, ৫০০-ও নয়
         $day = function (string $key) use ($request): ?string {
             try {
-                return filled($request->query($key)) ? \Illuminate\Support\Carbon::parse((string) $request->query($key))->toDateString() : null;
+                return filled($request->query($key)) ? \Illuminate\Support\Carbon::parse(PhoneInput::moment($request->query($key)) ?? 'now')->toDateString() : null;
             } catch (\Throwable) {
                 return null;
             }
@@ -267,8 +268,8 @@ class DepositController extends Controller implements HasMiddleware
                             ->orWhere('name_bn', 'like', "%{$term}%")),
                 ))
                 // ⭐ প্যানেলের ছাঁকনি — জমার ধরন, প্রতিষ্ঠান, মেয়াদ শেষ
-                ->when(ctype_digit((string) $request->query('kind_id')), fn ($q) => $q->where('kind_id', (int) $request->query('kind_id')))
-                ->when(ctype_digit((string) $request->query('institution_id')), fn ($q) => $q->where('institution_id', (int) $request->query('institution_id')))
+                ->when(ctype_digit(PhoneInput::text($request, 'kind_id')), fn ($q) => $q->where('kind_id', (int) $request->query('kind_id')))
+                ->when(ctype_digit(PhoneInput::text($request, 'institution_id')), fn ($q) => $q->where('institution_id', (int) $request->query('institution_id')))
                 ->when($day('from'), fn ($q, $d) => $q->whereDate('matures_on', '>=', $d))
                 ->when($day('to'), fn ($q, $d) => $q->whereDate('matures_on', '<=', $d))
                 ->with(['kind', 'movements', 'person', 'pledgedToLoan'])

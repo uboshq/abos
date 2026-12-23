@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Services\MorningPage;
 use Carbon\CarbonImmutable;
@@ -33,7 +34,7 @@ class MorningController extends Controller implements HasMiddleware
     {
         $yesterday = CarbonImmutable::yesterday();
         $day = $yesterday;
-        $asked = (string) $request->query('day', '');
+        $asked = PhoneInput::text($request, 'day', '');
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $asked) === 1) {
             $try = CarbonImmutable::createFromFormat('!Y-m-d', $asked);
             if ($try !== false && $try <= $yesterday && $try >= $yesterday->subYear()) {

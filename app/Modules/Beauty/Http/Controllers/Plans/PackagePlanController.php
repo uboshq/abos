@@ -7,6 +7,7 @@ namespace App\Modules\Beauty\Http\Controllers\Plans;
 use App\Core\Concerns\SortsLists;
 use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Models\Package;
 use App\Modules\Beauty\Models\PackagePlan;
@@ -51,7 +52,7 @@ final class PackagePlanController extends Controller implements HasMiddleware
             'online' => ['nullable', Rule::in(['yes', 'no'])],
             'service' => ['nullable', 'integer'],
         ]);
-        $term = trim((string) $request->query('q', ''));
+        $term = trim(PhoneInput::text($request, 'q', ''));
         $query = PackagePlan::query()
             ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('name_en', 'like', '%'.$term.'%')->orWhere('name_bn', 'like', '%'.$term.'%')))
             ->when($request->query('status') === 'active', fn ($q) => $q->where('is_active', true))
@@ -107,7 +108,7 @@ final class PackagePlanController extends Controller implements HasMiddleware
         $items = $this->itemsOf($plan);
         $total = PlanBuilder::totalValue($items);
         // ⓘ সারির ধরন ধরে ছাঁকনি (সেবা/পণ্য) — ABOS-এর তালিকার ছাঁচ; মোট মূল্যমান আর সাশ্রয় পুরো প্যাকেজের, ছাঁকনির নয়
-        $type = in_array($request->query('type'), ['service', 'product'], true) ? (string) $request->query('type') : null;
+        $type = in_array($request->query('type'), ['service', 'product'], true) ? PhoneInput::text($request, 'type') : null;
         $shown = $type === null ? $items : array_values(array_filter($items, fn (array $r) => $r['type'] === $type));
         $sold = Package::query()->where('plan_id', $plan->id);
 

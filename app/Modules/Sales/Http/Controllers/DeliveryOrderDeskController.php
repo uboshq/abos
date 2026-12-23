@@ -10,6 +10,7 @@ use App\Core\Concerns\SortsLists;
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
 use App\Modules\Customer\Models\Customer;
@@ -72,8 +73,8 @@ class DeliveryOrderDeskController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $tab = array_key_exists((string) $request->query('tab'), self::TABS) ? (string) $request->query('tab') : 'all';
-        $term = trim((string) $request->query('q', ''));
+        $tab = array_key_exists(PhoneInput::text($request, 'tab'), self::TABS) ? PhoneInput::text($request, 'tab') : 'all';
+        $term = trim(PhoneInput::text($request, 'q', ''));
 
         $query = $this->tab(DeliveryOrder::query(), $tab)
             ->with(['customer.location.parent', 'customer.branch', 'warehouse'])

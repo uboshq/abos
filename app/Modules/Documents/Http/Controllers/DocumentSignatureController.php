@@ -7,6 +7,7 @@ namespace App\Modules\Documents\Http\Controllers;
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
 use App\Models\User;
@@ -41,7 +42,7 @@ final class DocumentSignatureController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 403);
 
-        $tab = in_array($request->query('tab'), self::TABS, true) ? (string) $request->query('tab') : 'to_sign';
+        $tab = in_array($request->query('tab'), self::TABS, true) ? PhoneInput::text($request, 'tab') : 'to_sign';
 
         $f = $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date'], 'q' => ['nullable', 'string', 'max:100']]);
 

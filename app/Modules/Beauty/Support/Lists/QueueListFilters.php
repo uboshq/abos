@@ -6,6 +6,7 @@ namespace App\Modules\Beauty\Support\Lists;
 
 use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\FilterSet;
+use App\Core\Support\PhoneInput;
 use App\Modules\Beauty\Models\QueueTicket;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -50,7 +51,7 @@ final class QueueListFilters
     {
         $raw = $request->query('qstate');
         $states = array_values(array_intersect(is_array($raw) ? array_map('strval', $raw) : (is_scalar($raw) && $raw !== '' ? [(string) $raw] : []), self::STATES));
-        $q = mb_strtolower(trim((string) $request->query('q', '')));
+        $q = mb_strtolower(trim(PhoneInput::text($request, 'q', '')));
 
         return $rows->filter(function (QueueTicket $t) use ($states, $q): bool {
             if ($states !== [] && ! in_array(self::stateOf($t), $states, true)) {

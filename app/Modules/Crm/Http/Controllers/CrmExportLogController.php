@@ -6,6 +6,7 @@ namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\ExportLog;
 use App\Modules\Crm\Services\CrmExportRules;
@@ -33,7 +34,7 @@ class CrmExportLogController extends Controller implements HasMiddleware
             ->when(\App\Core\Support\CompanyContext::branchId() !== null,
                 fn ($q) => $q->where('branch_id', \App\Core\Support\CompanyContext::branchId()));
 
-        $list = fn () => (clone $base)->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('route', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+        $list = fn () => (clone $base)->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('route', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
         $filters = \App\Core\ListFilter\Columns::set([]);
         $query = $list()->with('user');
         $filters->apply($query, $request);
