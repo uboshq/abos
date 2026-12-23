@@ -575,15 +575,7 @@ final class MailController extends Controller implements HasMiddleware
      */
     public static function safe(string $html, bool $images): string
     {
-        $html = (string) preg_replace('#<(script|iframe|object|embed|form|meta|link|base)\b[^>]*>.*?</\1>#is', '', $html);
-        $html = (string) preg_replace('#<(script|iframe|object|embed|form|meta|link|base)\b[^>]*/?>#is', '', $html);
-        $html = (string) preg_replace('#\son[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)#is', '', $html);
-        $html = (string) preg_replace('#(href|src)\s*=\s*(["\'])\s*javascript:[^"\']*\2#is', '$1="#"', $html);
-
-        if (! $images) {
-            $html = (string) preg_replace('#(<img\b[^>]*?)\ssrc\s*=\s*(["\'])(https?:)?//#is', '$1 data-blocked-src=$2$3//', $html);
-        }
-
-        return $html;
+        // ⓘ regex নয়, পার্স করা গাছ ধরে — কেন, [[MailHtml]]-এ (২৩ ডিসেম্বর ২০২৬)
+        return \App\Modules\Mail\Support\MailHtml::clean($html, $images);
     }
 }
