@@ -184,6 +184,20 @@ final class NobodyOpensAnotherPersonsMailTest extends TestCase
         $this->getJson('/mail/accounts')->assertForbidden();
     }
 
+    /** ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬: খসড়ার চাবি সবার এক ছিল — এক কম্পিউটারে পরের জন আগের জনের না-পাঠানো মেইল দেখতেন */
+    public function test_an_unsent_draft_is_kept_under_this_persons_own_key(): void
+    {
+        $this->as($this->clerk);
+        $this->get('/mail')->assertOk()
+            ->assertSee('data-draft-key="abos.mail.draft.'.$this->co->id.'.'.$this->clerk->id.'"', false);
+
+        $other = $this->person('Other Clerk', ['mail.use']);
+        $this->as($other);
+        $this->get('/mail')->assertOk()
+            ->assertSee('data-draft-key="abos.mail.draft.'.$this->co->id.'.'.$other->id.'"', false)
+            ->assertDontSee('abos.mail.draft.'.$this->co->id.'.'.$this->clerk->id, false);
+    }
+
     // ── সাহায্যকারী ─────────────────────────────────────────────────
 
     private function person(string $name, array $keys, bool $superAdmin = false): User

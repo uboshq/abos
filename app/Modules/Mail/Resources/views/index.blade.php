@@ -35,6 +35,7 @@
          data-routes="{{ json_encode($mailRoutes, JSON_UNESCAPED_SLASHES) }}"
          data-prefill="{{ json_encode((object) $prefill, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
          data-csrf="{{ csrf_token() }}"
+         data-draft-key="abos.mail.draft.{{ \App\Core\Support\CompanyContext::id() }}.{{ auth()->id() }}"
          data-manage="{{ $canManage ? '1' : '0' }}"
          data-approve="{{ $canApprove ? '1' : '0' }}">
 
