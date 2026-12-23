@@ -85,6 +85,8 @@ final class TheRepairPagesOpenOnlyForTheRightPeopleTest extends TestCase
         $this->get(route('service.booking.index'))->assertRedirect();
 
         $this->actingAs($this->person([]))->get(route('service.booking.index'))->assertForbidden();
+        // ⓘ বাইরের ফর্মের লিংক কেবল অনলাইন অনুরোধ চালু থাকলে — বন্ধে ফর্মটাই ৪০৪ ([[TheDemoWalkFoundLinksThatOpenedNothingTest]])
+        app(SettingsService::class)->set('service.booking.enabled', true);
         $this->actingAs($this->person(['service.job.view']))->get(route('service.booking.index'))->assertOk()
             ->assertSee(__('service::message.no_bookings'))
             ->assertSee(route('service.book.form', ['company' => $this->code]), false);

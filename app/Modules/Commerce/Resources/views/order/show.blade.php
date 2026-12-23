@@ -23,7 +23,7 @@
     <x-slot:header>
         <x-ui.page-header :more="array_values(array_filter([
                 ($canManage ?? false) && ($status ?? null) === 'placed' ? ['label' => __('commerce::order_edit.open'), 'url' => route('commerce.order.edit_lines', $order), 'icon' => 'edit'] : null,
-                ['label' => __('core.row_menu.print'), 'url' => route('commerce.order.gift_receipt', $order), 'icon' => 'printer', 'blank' => true],
+                /* ছাপার কাগজটা উপহারের রসিদ — উপহার নয় এমন অর্ডারে ৪০৪ দিত (ডেমো হাঁটা, ২৩ ডিসেম্বর ২০২৬) */ $order->is_gift ? ['label' => __('core.row_menu.print'), 'url' => route('commerce.order.gift_receipt', $order), 'icon' => 'printer', 'blank' => true] : null,
                 auth()->user()?->can('governance.audit.view') && \Illuminate\Support\Facades\Route::has('governance.audit.index')
                     ? ['label' => __('core.row_menu.history'), 'url' => route('governance.audit.index', ['q' => $so?->document_no ?? '#'.$order->id, 'module' => 'commerce']), 'icon' => 'clock'] : null,
             ]))"

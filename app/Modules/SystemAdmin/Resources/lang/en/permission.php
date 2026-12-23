@@ -284,6 +284,7 @@ return [
         'commerce.order' => 'Online orders',
         'pos.membership' => 'Memberships',
         'pos.efd' => 'EFD (VAT device)',
+        'pos.override' => 'Supervisor override at the counter (trade-in above the guide price, hand-written card slip)',
         'restaurant.equipment' => 'Kitchen equipment',
         'restaurant.hygiene' => 'Hygiene log',
         'restaurant.guest' => 'Guests',

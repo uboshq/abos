@@ -311,6 +311,7 @@ return [
         'commerce.order' => 'অনলাইন অর্ডার',
         'pos.membership' => 'সদস্যপদ',
         'pos.efd' => 'ইএফডি (ভ্যাট যন্ত্র)',
+        'pos.override' => 'কাউন্টারে তত্ত্বাবধায়কের অনুমোদন (গাইডের বেশি দামে পুরনো ফোন কেনা, হাতে-লেখা কার্ড স্লিপ)',
         'restaurant.equipment' => 'রান্নাঘরের যন্ত্রপাতি',
         'restaurant.hygiene' => 'পরিচ্ছন্নতার খাতা',
         'restaurant.guest' => 'অতিথি',

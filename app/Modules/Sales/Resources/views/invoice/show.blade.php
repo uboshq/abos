@@ -75,7 +75,9 @@
                      দরজা বন্ধ করা এক জিনিস নয় — ঠিকানা টাইপ করেও আসা যায়। --}}
                 @unless ($draft)
                     {{-- ⭐ মাল কীভাবে যাবে — নিশ্চিতের পরে, ছাপার আগে (মালিকের অনুমোদিত বদল, ১ অক্টোবর ২০২৬) --}}
-                    @if (! in_array($invoice->status, [\App\Core\Support\DocumentStatus::CANCELLED], true))
+                    {{-- ⓘ চালান ছাড়া বিলে (কাউন্টারের বিল) বোতাম নেই — খুললে কেবল ৪০৪ পেত (ডেমো হাঁটা, ২৩ ডিসেম্বর ২০২৬) --}}
+                    @if (! in_array($invoice->status, [\App\Core\Support\DocumentStatus::CANCELLED], true)
+                        && $invoice->lines->contains(fn ($l) => $l->delivery_challan_line_id !== null))
                         @can('sales.challan.create')
                             <x-ui.button tone="secondary" :href="route('sales.invoice.transport', $invoice)" data-transport-button>
                                 {{ __('sales::transport.button') }}

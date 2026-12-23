@@ -382,7 +382,9 @@ final class RetailBooksController
                     ? ['text' => __('pos::books.warranty_on', ['n' => (int) $today->diffInDays($s->warranty_to)]), 'tone' => 'ok']
                     : ['text' => __('pos::books.warranty_off'), 'tone' => 'muted'],
             ]);
+        // ⓘ সার্ভিস বন্ধ থাকলে "জব কার্ড খুলুন" নয় — চাপলে ৪০৪ পেত (ডেমো হাঁটা, ২৩ ডিসেম্বর ২০২৬)
         $action = \Illuminate\Support\Facades\Route::has('service.job.create')
+            && ! app(\App\Http\Middleware\RefuseSwitchedOffScreens::class)->refuses('service.job.create')
             ? ['href' => route('service.job.create'), 'text' => __('pos::books.open_job')] : null;
 
         return $this->page($request, 'warranty', ['serial', 'product', 'customer', 'sold_on', 'warranty_to', 'state'], $rows, null, null, $action, $q);

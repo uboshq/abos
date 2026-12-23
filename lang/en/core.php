@@ -2297,4 +2297,8 @@ return [
         'open' => 'Open a new branch',
         'raise' => 'Upgrade the package',
     ],
+    'one_branch_page' => [
+        'title' => 'This page is for one branch',
+        'body' => 'The top bar shows "All branches" right now. Pick one branch there, then open this page again.',
+    ],
 ];
