@@ -26,6 +26,7 @@ use App\Modules\Production\Models\WorkCenter;
 use App\Modules\Production\Services\CapacityPlan;
 use App\Modules\Production\Services\InProcessChecks;
 use App\Modules\Production\Services\ProductionOrders;
+use App\Modules\Production\Support\WarehouseInReach;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -112,7 +113,7 @@ class ProductionOrderController extends Controller
     {
         $data = $request->validate([
             'bom_id' => ['required', 'integer', Rule::exists('prd_boms', 'id')->where('company_id', CompanyContext::id())->whereNull('deleted_at')],
-            'warehouse_id' => ['required', 'integer', Rule::exists('inv_warehouses', 'id')->where('company_id', CompanyContext::id())],
+            'warehouse_id' => ['required', 'integer', new WarehouseInReach],
             'planned_qty' => ['required', 'numeric', PlainNumber::RULE, 'gt:0'],
             'planned_on' => ['nullable', 'date'],
             'note' => ['nullable', 'string', 'max:300'],
