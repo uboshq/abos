@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Security;
 
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -77,7 +78,7 @@ final class CheapPermissionRegistrar extends PermissionRegistrar
 
     private function fingerprint(): string
     {
-        $of = function (\Illuminate\Database\Query\Builder $query, array $columns): string {
+        $of = function (Builder $query, array $columns): string {
             $row = "CONCAT_WS('|', ".implode(', ', array_map(fn (string $c): string => "IFNULL({$c}, '~')", $columns)).')';
             $mark = $query->selectRaw("COUNT(*) as n, COALESCE(SUM(CRC32({$row})), 0) as s, COALESCE(BIT_XOR(CRC32(REVERSE({$row}))), 0) as x")->first();
 

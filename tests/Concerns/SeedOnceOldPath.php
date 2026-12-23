@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Concerns;
 
+use Tests\Feature\Core\TheSameOrderPushedTwiceLandsOnceTest;
+
 /**
  * ⭐ যে পরীক্ষা জেনেশুনে পুরনো পথে চলে — ডেমোর বীজ নিজের ভেতরে, প্রতিবার ([[SeedsTheDemoOnce]], CO-র OK, ২৩ ডিসেম্বর ২০২৬)।
  *
@@ -17,7 +19,7 @@ final class SeedOnceOldPath
 {
     /** @var array<class-string, string> পরীক্ষার ক্লাস => কেন পুরনো পথে */
     public const LIST = [
-        \Tests\Feature\Core\TheSameOrderPushedTwiceLandsOnceTest::class => 'ফোনের সিঙ্কের "শেষ মিনিট আবার পাঠানো" ডেমোর সারি এক মিনিটের '
+        TheSameOrderPushedTwiceLandsOnceTest::class => 'ফোনের সিঙ্কের "শেষ মিনিট আবার পাঠানো" ডেমোর সারি এক মিনিটের '
             .'ভেতরে বানানো ধরে নেয় — কপির সারি ১৫ মিনিট পর্যন্ত পুরনো (nlb0 সবুজ, nL1 লাল, ২৩ ডিসেম্বর ২০২৬)',
     ];
 }

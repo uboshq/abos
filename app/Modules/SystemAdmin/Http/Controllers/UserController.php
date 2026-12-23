@@ -9,6 +9,7 @@ use App\Core\ListFilter\ListSort;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Platform\PlatformLimits;
 use App\Core\Security\InviteLinks;
+use App\Core\Security\LongerForTopRoles;
 use App\Core\Security\MfaService;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
@@ -873,7 +874,7 @@ class UserController extends Controller implements HasMiddleware
         }
 
         // ⓘ একসাথে মোছা আর বসানো মডেলের ঘটনা ছাড়া — মনে রাখা দেয়াল তাই এখানে নিজে মোছা ([[UserDataScope::booted()]])
-        app(\App\Core\Services\DataScope::class)->forget();
+        app(DataScope::class)->forget();
 
         $after = $this->scopeSummary($user, $companyIds);
 
@@ -1202,7 +1203,7 @@ class UserController extends Controller implements HasMiddleware
                  */
                 Password::min(8)->letters()->numbers()->uncompromised(),
                 // ⭐ মেঝে ৮ (মালিক, ১৬ ডিসেম্বর ২০২৬); সুপার অ্যাডমিন/প্ল্যাটফর্মের লোক ১২ — [[LongerForTopRoles]]
-                \App\Core\Security\LongerForTopRoles::for($user),
+                LongerForTopRoles::for($user),
 
                 /* ⭐ দ্বিতীয়বার লেখা মিলতে হবে — মালিক, ৩০ সেপ্টেম্বর ২০২৬: "2 bar like confam korlei valo vul hoyna" */
                 'confirmed',

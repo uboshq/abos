@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Services\DataScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -37,7 +38,7 @@ class UserDataScope extends Model
      */
     protected static function booted(): void
     {
-        $forget = static fn () => app(\App\Core\Services\DataScope::class)->forget();
+        $forget = static fn () => app(DataScope::class)->forget();
         static::saved($forget);
         static::deleted($forget);
     }

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Customer;
 
+use App\Core\Engines\Report\ReportColumn;
+use App\Core\Engines\Report\ReportDefinition;
 use App\Core\Engines\Report\ReportEngine;
 use App\Core\Services\DealerScope;
+use App\Core\Services\PermissionOverrides;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Api\AuthController;
@@ -13,8 +16,10 @@ use App\Models\Company;
 use App\Models\FinancialYear;
 use App\Models\ReportRun;
 use App\Models\User;
+use App\Models\UserDataScope;
 use App\Modules\Accounts\Services\OpeningBalanceService;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Customer\Models\DealerBinding;
 use App\Modules\Customer\Services\CustomerMetrics;
 use App\Modules\Customer\Services\DealerBindingService;
 use App\Modules\Sales\Models\SalesInvoice;
@@ -23,10 +28,14 @@ use App\Modules\Sales\Services\DealerOwnership;
 use App\Modules\SystemAdmin\Services\ScheduledReportRunner;
 use App\Modules\SystemAdmin\Services\ScheduleService;
 use Database\Seeders\DemoSeeder;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Testing\TestResponse;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -112,7 +121,7 @@ final class ASalesmanSeesOnlyHisOwnDealersTest extends TestCase
          * ২০২৬)। এই দাবিগুলো নিজের ছক বানায়: ডেমোর বাঁধন মোছা, আর শুরু চিহ্ন ছাড়া — "চিহ্ন ছাড়া/চিহ্নসহ"
          * তুলনাটা তাহলেই একই মানুষের দুই অবস্থা।
          */
-        \App\Modules\Customer\Models\DealerBinding::query()->withoutGlobalScopes()->where('user_id', $this->sales->id)->delete();
+        DealerBinding::query()->withoutGlobalScopes()->where('user_id', $this->sales->id)->delete();
 
         $bindings = app(DealerBindingService::class);
         $bindings->bind((int) $this->sales->id, [(int) $this->mine->id], now()->toDateString());
@@ -135,7 +144,7 @@ final class ASalesmanSeesOnlyHisOwnDealersTest extends TestCase
         $this->wall();
 
         // ⓘ পাহারা তোলার আগে চালু — নইলে আগে তোলা সারিতে খাটে না, আর দাবিটা কিছুই মাপে না
-        \Illuminate\Database\Eloquent\Model::preventLazyLoading(true);
+        Model::preventLazyLoading(true);
 
         try {
             $people = User::query()->whereIn('id', [$this->sales->id, $this->owner->id])->get();
@@ -143,7 +152,7 @@ final class ASalesmanSeesOnlyHisOwnDealersTest extends TestCase
                 'দৃশ্যটাই বানানো যায়নি — চিহ্নসহ বিক্রয়কর্মী দেয়ালে নেই।');
             $this->assertFalse(app(DealerScope::class)->walled($people->firstWhere('id', $this->owner->id)));
         } finally {
-            \Illuminate\Database\Eloquent\Model::preventLazyLoading(false);
+            Model::preventLazyLoading(false);
         }
     }
 
@@ -245,7 +254,7 @@ final class ASalesmanSeesOnlyHisOwnDealersTest extends TestCase
         try {
             $result = app(ReportEngine::class)->run('sales.monthly', ['customer_id' => $this->theirs->id, 'from' => now()->startOfMonth()->toDateString(), 'to' => now()->toDateString()]);
             $this->assertSame(0, $result->totalRows, '⛔ রিপোর্টের ছাঁকনি দিয়ে অন্যের ডিলারের বিক্রি দেখা গেছে।');
-        } catch (\Illuminate\Validation\ValidationException) {
+        } catch (ValidationException) {
             // ⭐ ফেরত — ছাঁকনির উৎস অন্যের ডিলার চেনেই না
         }
 
@@ -268,12 +277,12 @@ final class ASalesmanSeesOnlyHisOwnDealersTest extends TestCase
     public function test_a_report_that_does_not_lay_the_dealer_wall_is_refused_not_leaked(): void
     {
         $engine = app(ReportEngine::class);
-        $engine->register(new \App\Core\Engines\Report\ReportDefinition(
+        $engine->register(new ReportDefinition(
             key: 'guard.forgot_the_dealer_wall',
             title: 'Forgot the dealer wall',
-            query: fn (array $f) => \Illuminate\Support\Facades\DB::table('sal_invoices')->where('company_id', $f['company_id'])
+            query: fn (array $f) => DB::table('sal_invoices')->where('company_id', $f['company_id'])
                 ->tap(ReportEngine::branchWall($f, 'sal_invoices.branch_id'))->select('id'),
-            columns: [['key' => 'id', 'label' => 'Id', 'type' => \App\Core\Engines\Report\ReportColumn::TEXT]],
+            columns: [['key' => 'id', 'label' => 'Id', 'type' => ReportColumn::TEXT]],
             filters: ['branch'],
         ));
 
@@ -283,7 +292,7 @@ final class ASalesmanSeesOnlyHisOwnDealersTest extends TestCase
         try {
             $engine->run('guard.forgot_the_dealer_wall');
             $this->fail('⛔ ডিলারের দেয়াল ছাড়া রিপোর্ট বিক্রয়কর্মী পেয়ে গেছেন।');
-        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+        } catch (AuthorizationException $e) {
             $this->assertStringContainsString('guard.forgot_the_dealer_wall', $e->getMessage());
         }
 
@@ -354,7 +363,7 @@ final class ASalesmanSeesOnlyHisOwnDealersTest extends TestCase
     public function test_a_salesman_with_no_binding_sees_nothing_and_the_switch_off_restores_everything(): void
     {
         $this->wall();
-        $binding = \App\Modules\Customer\Models\DealerBinding::query()->withoutGlobalScopes()->where('user_id', $this->sales->id)->firstOrFail();
+        $binding = DealerBinding::query()->withoutGlobalScopes()->where('user_id', $this->sales->id)->firstOrFail();
         $binding->forceFill(['ends_on' => now()->subDay()->toDateString(), 'starts_on' => now()->subDays(5)->toDateString()])->save();
         $this->forget();
 
@@ -480,7 +489,7 @@ final class ASalesmanSeesOnlyHisOwnDealersTest extends TestCase
         $this->unwall();
         // ⓘ ডেমোর বিক্রয়কর্মীর ডিপোর দেয়ালও তোলা — দুই দেয়ালের কোনোটা থাকলেই নিজের আলাদা ফাইল (ScheduledReportRunner::hasBranchLimit)।
         //   আগে সবুজ ছিল বাসি দেয়ালের উত্তরে: বীজের সময়ের "দেয়াল নেই" মনে রাখা থাকত (২৩ ডিসেম্বর ২০২৬)
-        \App\Models\UserDataScope::query()->withoutGlobalScopes()->where('user_id', $this->sales->id)->get()->each->delete();
+        UserDataScope::query()->withoutGlobalScopes()->where('user_id', $this->sales->id)->get()->each->delete();
         ReportRun::query()->withoutGlobalScopes()->delete();
         app(ScheduledReportRunner::class)->runOne($schedule->fresh());
 
@@ -543,14 +552,14 @@ final class ASalesmanSeesOnlyHisOwnDealersTest extends TestCase
 
         // ⛔ অন্য কোম্পানির মানুষ — ভুল করে বাঁধা আর উপরে বসানো, তবু আসেন না
         $stranger = User::factory()->create(['email' => 'stranger@abos.test', 'is_active' => true]);
-        \Illuminate\Support\Facades\DB::table('dealer_bindings')->insert([
-            'public_id' => (string) \Illuminate\Support\Str::uuid(), 'company_id' => $this->company->id,
+        DB::table('dealer_bindings')->insert([
+            'public_id' => (string) Str::uuid(), 'company_id' => $this->company->id,
             'user_id' => $stranger->id, 'customer_id' => $this->mine->id, 'starts_on' => now()->toDateString(),
             'created_at' => now(), 'updated_at' => now(),
         ]);
-        \Illuminate\Support\Facades\DB::table('staff_supervisors')->where('user_id', $rsm->id)->delete();
-        \Illuminate\Support\Facades\DB::table('staff_supervisors')->insert([
-            'public_id' => (string) \Illuminate\Support\Str::uuid(), 'company_id' => $this->company->id,
+        DB::table('staff_supervisors')->where('user_id', $rsm->id)->delete();
+        DB::table('staff_supervisors')->insert([
+            'public_id' => (string) Str::uuid(), 'company_id' => $this->company->id,
             'user_id' => $rsm->id, 'supervisor_id' => $stranger->id, 'created_at' => now(), 'updated_at' => now(),
         ]);
 
@@ -572,9 +581,9 @@ final class ASalesmanSeesOnlyHisOwnDealersTest extends TestCase
         $user->companies()->attach($this->company->id, ['is_active' => true]);
         CompanyContext::forCompany($this->company->id, fn () => $user->assignRole('salesman'));
         // ⓘ ডেমোর বিক্রয়কর্মীর মতো নিজের ডিপো — দেয়ালের ভেতরে ডিপো না থাকলে কিছুই নয় (১২ নভেম্বর ২০২৬)
-        \App\Models\UserDataScope::query()->withoutGlobalScopes()->create([
+        UserDataScope::query()->withoutGlobalScopes()->create([
             'company_id' => $this->company->id, 'user_id' => $user->id,
-            'scope_type' => \App\Models\UserDataScope::BRANCH, 'scope_id' => (int) $this->company->defaultBranch()?->id,
+            'scope_type' => UserDataScope::BRANCH, 'scope_id' => (int) $this->company->defaultBranch()?->id,
         ]);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
@@ -600,7 +609,7 @@ final class ASalesmanSeesOnlyHisOwnDealersTest extends TestCase
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         app(DealerScope::class)->forget();
-        app(\App\Core\Services\PermissionOverrides::class)->forget();
+        app(PermissionOverrides::class)->forget();
         CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);
     }
 
