@@ -567,6 +567,21 @@ final class VoucherService
      * ⓘ যে কাগজ কেবল সূত্র — কিছু মেটায় না (ঋণ সুবিধা, ভাড়ার চুক্তি) — তার কেবল থাকা মাপা হয়। ⛔ আর যে কাগজ মেটে
      * ([[SettledByAVoucher]]) অথচ শর্ত বলে না, তার বিপরীতে লেখাই যায় না — নীরবে মেনে নিলে ফাঁকটা ফিরত।
      */
+    /** কাগজের শাখা চলতি মানুষের নাগালে, নয়তো তিনি এই ভাউচারের সইকারী; মানুষ না থাকলে সত্য */
+    private function againstInReach(Model $document, Voucher $voucher): bool
+    {
+        $user = auth()->user();
+
+        if (! $user instanceof User) {
+            return true;
+        }
+
+        $branch = $document->getAttribute('branch_id');
+
+        return app(DataScope::class)->allows($user, UserDataScope::BRANCH, $branch === null ? null : (int) $branch)
+            || ($voucher->exists && \App\Core\Engines\Approval\PaperSigners::isSigner($user, $voucher));
+    }
+
     private function assertAgainstFits(Voucher $voucher): void
     {
         $type = (string) ($voucher->against_type ?? '');
@@ -581,6 +596,16 @@ final class VoucherService
         // ⓘ কাগজ কোম্পানির দেয়ালে, শাখার দেয়ালে নয় — শর্ত কাগজ নিজেই বলে; হেডারে অন্য শাখা থাকলে মাথার শাখার মুনাফা-ঘোষণা,
         //   পলিসির শাখার দাবি, চুক্তির নিজের ভাউচার "পাওয়া যায়নি" হত (২২ ডিসেম্বরের দেয়ালের পরে, i24A)
         $document = $model instanceof Model && $id > 0 ? $model->newQuery()->withoutGlobalScope('user-branch')->lockForUpdate()->find($id) : null;
+
+        /*
+         * ⛔ কোম্পানিতে খোঁজা, বিচার নাগালে (CO, ২৪ ডিসেম্বর ২০২৬) — এক শাখায় আটকানো কর্মী অন্য শাখার কাগজের আইডি হাতে বসিয়ে তার
+         *   বিপরীতে ভাউচার লিখতে পারেন না; উত্তর "পাওয়া যায়নি", আছে কি নেই তাও বলা হয় না। ⓘ মালিক ও সব-শাখার মানুষের নাগাল সব শাখা।
+         *   ⓘ শেষ সইয়ে ভাউচার পাকা করেন এই ভাউচারের সইকারী — নাগালের বাইরে হলেও ([[\App\Core\Concerns\OpensInReach::opensFor()]]-এর
+         *   একই ছাড়)। কর্মী না থাকলে (কনসোল, সারির কাজ) শাখার প্রশ্ন নেই, দেয়ালের মতোই।
+         */
+        if ($document !== null && ! $this->againstInReach($document, $voucher)) {
+            $document = null;
+        }
 
         if ($document === null) {
             throw ValidationException::withMessages(['against_id' => __('accounts::validation.against_unknown')]);
