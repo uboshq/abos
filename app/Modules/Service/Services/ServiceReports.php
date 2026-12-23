@@ -14,7 +14,6 @@ use App\Modules\Service\Models\QuoteLine;
 use App\Modules\Service\Models\Technician;
 use App\Modules\Service\Models\WorkSession;
 use Carbon\CarbonInterface;
-use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -68,8 +67,8 @@ final class ServiceReports
     /**
      * ⓘ এক হিসাব, দুই পথে: এক সময়কাল ([[turnaround()]]) আর সপ্তাহের সারি ([[weekly()]]), যেখানে সব সপ্তাহের ঘটনা একবারে পড়া।
      *
-     * @param  Collection<int, JobEvent>  $ready  প্রতি কাজের প্রথম "প্রস্তুত", সময় ধরে সাজানো
-     * @param  Collection<int, JobCard>  $jobs  id ধরে
+     * @param  Collection<int, mixed>  $ready  প্রতি কাজের প্রথম "প্রস্তুত", সময় ধরে সাজানো (JobEvent)
+     * @param  Collection<int|string, mixed>  $jobs  id ধরে (JobCard)
      * @return array{count: int, avg_hours: ?float, median_hours: ?float, within_promise: int}
      */
     private static function turnaroundOf(Collection $ready, Collection $jobs): array
@@ -563,7 +562,10 @@ final class ServiceReports
         return self::cameBack($done, $this->laterJobs($done, $from));
     }
 
-    /** @return Collection<int, JobCard> যে কাজ `$from`-এর পরে জমা, যন্ত্র `$done`-এর কোনোটার */
+    /**
+     * @param  Collection<int, mixed>  $done
+     * @return Collection<int, mixed> যে কাজ `$from`-এর পরে জমা, যন্ত্র `$done`-এর কোনোটার
+     */
     private function laterJobs(Collection $done, Carbon $from): Collection
     {
         if ($done->isEmpty()) {
@@ -576,8 +578,8 @@ final class ServiceReports
     }
 
     /**
-     * @param  Collection<int, JobCard>  $done
-     * @param  Collection<int, JobCard>  $later
+     * @param  Collection<int, mixed>  $done
+     * @param  Collection<int, mixed>  $later
      * @return list<int>
      */
     private static function cameBack(Collection $done, Collection $later): array
@@ -792,17 +794,18 @@ final class ServiceReports
             : $this->jobs()->whereIn('id', $events->pluck('job_card_id')->unique()->values())->get(['id', 'received_at', 'promised_on'])->keyBy('id');
         $delivered = $this->jobs()->where('status', JobCard::DELIVERED)->whereBetween('delivered_at', [$start, $end])
             ->get(['id', 'imei1', 'serial_no', 'delivered_at']);
-        $withDevice = $delivered->filter(fn (JobCard $j) => $j->imei1 !== null || $j->serial_no !== null)->values();
+        // ⓘ খালি IMEI/সিরিয়াল কোনোদিন মেলে না ([[cameBack()]]) — তাই বাদ দিলে ফল একই
+        $withDevice = $delivered->filter(fn ($j): bool => ! blank($j->imei1) || ! blank($j->serial_no))->values();
         $later = $this->laterJobs($withDevice, $start);
 
         $out = [];
         foreach ($spans as [$from, $to]) {
-            $in = fn (?DateTimeInterface $at): bool => $at instanceof CarbonInterface && $at->greaterThanOrEqualTo($from) && $at->lessThanOrEqualTo($to);
-            $tat = self::turnaroundOf($events->filter(fn (JobEvent $e) => $in($e->happened_at))->unique('job_card_id'), $readyJobs);
-            $done = $withDevice->filter(fn (JobCard $j) => $in($j->delivered_at))->values();
-            $back = count(self::cameBack($done, $later->filter(fn (JobCard $l) => $l->received_at !== null && $l->received_at->greaterThanOrEqualTo($from))));
+            $in = fn ($at): bool => $at instanceof CarbonInterface && $at->greaterThanOrEqualTo($from) && $at->lessThanOrEqualTo($to);
+            $tat = self::turnaroundOf($events->filter(fn ($e): bool => $in($e->happened_at))->unique('job_card_id'), $readyJobs);
+            $done = $withDevice->filter(fn ($j): bool => $in($j->delivered_at))->values();
+            $back = count(self::cameBack($done, $later->filter(fn ($l): bool => $l->received_at instanceof CarbonInterface && $l->received_at->greaterThanOrEqualTo($from))));
             $out[] = ['from' => $from, 'to' => $to, 'avg_hours' => $tat['avg_hours'] ?? 0.0, 'median_hours' => $tat['median_hours'] ?? 0.0,
-                'delivered' => $delivered->filter(fn (JobCard $j) => $in($j->delivered_at))->count(), 'comebacks' => $back];
+                'delivered' => $delivered->filter(fn ($j): bool => $in($j->delivered_at))->count(), 'comebacks' => $back];
         }
 
         return $out;
