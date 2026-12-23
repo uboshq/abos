@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\MasterData\Support;
 
+use App\Core\Platform\BusinessKinds;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\CreateMenu;
 use App\Models\Company;
 use App\Modules\MasterData\Models\PartyType;
 
@@ -128,9 +130,9 @@ final class PartyKinds
         // ⛔ অনুরোধের নিজের ঝুলিতে, অ্যাপের পাত্রে নয় — পাত্র অনুরোধের চেয়ে বেশি বাঁচে (কিউ-কর্মী, টেস্টে একের পর এক অনুরোধ):
         //   সেখানে প্রথম উত্তরটাই থেকে যেত, ধরন বা সংস্করণ বদলালেও (sp1: InManagioPosOpensTheNewCounterTest, ২২ ডিসেম্বর ২০২৬)
         $bag = request()->attributes;
-        $key = 'party-kinds.shop.'.\App\Core\Support\CompanyContext::id();
+        $key = 'party-kinds.shop.'.CompanyContext::id();
         if (! $bag->has($key)) {
-            $bag->set($key, app(\App\Core\Support\CreateMenu::class)->kind() === 'shop');
+            $bag->set($key, app(CreateMenu::class)->kind() === 'shop');
         }
 
         return (bool) $bag->get($key);
@@ -170,7 +172,7 @@ final class PartyKinds
     {
         // ডিপো (পরিবেশক ব্যবসা) — গ্রাহক পরিবেশক, সরবরাহকারী প্রিন্সিপাল; বাকি সব দোকান — সাধারণ গ্রাহক, সরাসরি সরবরাহকারী।
         // ⓘ কোনটা ডিপো, তা ব্যবসার ধরনের এক তালিকা বলে ([[config/business_kinds.php]] 'family', ২০ ডিসেম্বর ২০২৬)
-        return \App\Core\Platform\BusinessKinds::family($businessType) === 'depot'
+        return BusinessKinds::family($businessType) === 'depot'
             ? ['customer' => 'DISTRIB', 'supplier' => 'VENDOR']
             : ['customer' => 'CONSUMER', 'supplier' => 'GENERAL'];
     }
@@ -216,5 +218,17 @@ final class PartyKinds
     public static function forget(): void
     {
         self::$active = [];
+
+        /*
+         * ⛔ "দোকান কি না"-র উত্তরও — সেটা এখন অনুরোধের ঝুলিতে ([[isManagio()]], ffbcefae6), অ্যাপের পাত্রে নয়। আগে কেবল চালু ধরনের
+         *   তালিকা মুছত, তাই ব্যবসার ধরন বদলের পরে একই অনুরোধে পুরনো উত্তরটাই থাকত (ডিপো থেকে দোকান হলেও চ্যানেলের ধরন দেখাত;
+         *   ManagioHasNoDealersOrDistributorsTest ধরেছে; Tab 3, ২৪ ডিসেম্বর ২০২৬)।
+         */
+        $bag = request()->attributes;
+        foreach (array_keys($bag->all()) as $key) {
+            if (str_starts_with((string) $key, 'party-kinds.shop.')) {
+                $bag->remove((string) $key);
+            }
+        }
     }
 }
