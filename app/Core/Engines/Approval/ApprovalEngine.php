@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Core\Engines\Approval;
 
 use App\Core\Events\ApprovalDecided;
+use App\Core\Events\ApprovalWithdrawn;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Services\NotificationService;
 use App\Core\Services\PermissionSyncer;
 use App\Core\Services\SettingsService;
 use App\Core\Support\Actor;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
 use App\Core\Support\PlainNumber;
 use App\Models\Approval;
@@ -22,12 +24,16 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Spatie\Permission\Models\Role;
 use Throwable;
 
 /**
@@ -69,9 +75,11 @@ final class ApprovalEngine
     private ?int $flowCacheCompany = null;
 
     /**
-     * ইনার রোলের আইডিগুলো — ব্যবহারকারী ধরে, একবার।
+     * ইনার রোলের আইডিগুলো — কোম্পানি আর ব্যবহারকারী ধরে, একবার।
+     * ⛔ রোল কোম্পানির (spatie teams) — কেবল মানুষ ধরে মনে রাখলে এক অনুরোধে দুই কোম্পানির কাগজে প্রথমটার রোল উত্তর দিত
+     *   (নিরাপত্তা নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬; [[ASignersRolesAreAskedInThePapersOwnCompanyTest]])।
      *
-     * @var array<int, list<int>>
+     * @var array<string, list<int>>
      */
     private array $roleCache = [];
 
@@ -284,7 +292,7 @@ final class ApprovalEngine
 
             return (string) ($step->approver_type === ApprovalFlowStep::BY_USER
                 ? User::query()->whereKey($step->approver_id)->value('name')
-                : \Spatie\Permission\Models\Role::query()->whereKey($step->approver_id)->value('name'));
+                : Role::query()->whereKey($step->approver_id)->value('name'));
         })->filter()->unique()->implode(' / ');
 
         return [
@@ -674,7 +682,7 @@ final class ApprovalEngine
      * ⓘ অপেক্ষায় না থাকা অনুরোধের কাগজ তোলাই হয় না — একার পথেও না।
      *
      * @param  iterable<Approval>  $approvals
-     * @return array<int, bool>  অনুরোধের id → ফেরত দেওয়া যায় কি না
+     * @return array<int, bool> অনুরোধের id → ফেরত দেওয়া যায় কি না
      */
     public function canSendBackMany(iterable $approvals): array
     {
@@ -682,7 +690,7 @@ final class ApprovalEngine
         $papers = [];
 
         foreach ($approvals->filter(fn (Approval $a) => $a->isPending())->groupBy('approvable_type') as $type => $group) {
-            $class = \Illuminate\Database\Eloquent\Relations\Relation::getMorphedModel((string) $type) ?? (string) $type;
+            $class = Relation::getMorphedModel((string) $type) ?? (string) $type;
 
             if (! class_exists($class) || ! is_subclass_of($class, Model::class)) {
                 continue;
@@ -717,7 +725,7 @@ final class ApprovalEngine
             return false;
         }
 
-        if (! $paper instanceof Model || (string) $paper->getAttribute('status') !== \App\Core\Support\DocumentStatus::DRAFT) {
+        if (! $paper instanceof Model || (string) $paper->getAttribute('status') !== DocumentStatus::DRAFT) {
             return false;
         }
 
@@ -735,11 +743,11 @@ final class ApprovalEngine
     public function sendBack(Approval $approval, User $user, string $note): Approval
     {
         if (trim($note) === '') {
-            throw \Illuminate\Validation\ValidationException::withMessages(['remarks' => __('approval::validation.send_back_needs_a_note')]);
+            throw ValidationException::withMessages(['remarks' => __('approval::validation.send_back_needs_a_note')]);
         }
 
         if (! $this->canSendBack($approval)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['remarks' => __('approval::validation.cannot_send_back')]);
+            throw ValidationException::withMessages(['remarks' => __('approval::validation.cannot_send_back')]);
         }
 
         return DB::transaction(function () use ($approval, $user, $note) {
@@ -824,7 +832,7 @@ final class ApprovalEngine
             return [$amount, $payload];
         }
 
-        return [null, [...($payload ?? []), Approval::SEALED_AMOUNT => \Illuminate\Support\Facades\Crypt::encryptString((string) $amount)]];
+        return [null, [...($payload ?? []), Approval::SEALED_AMOUNT => Crypt::encryptString((string) $amount)]];
     }
 
     /** অনুরোধকারী নিজে প্রত্যাহার করলে। */
@@ -848,7 +856,7 @@ final class ApprovalEngine
 
             // ⭐ কাগজের মডিউলকে জানানো — পাকা হওয়ার পরে ([[ApprovalWithdrawn]]; a6, ২১ অক্টোবর ২০২৬)
             $withdrawn = $locked->fresh();
-            DB::afterCommit(fn () => event(\App\Core\Events\ApprovalWithdrawn::from($withdrawn)));
+            DB::afterCommit(fn () => event(ApprovalWithdrawn::from($withdrawn)));
 
             return $withdrawn;
         });
@@ -2288,7 +2296,7 @@ final class ApprovalEngine
     {
         $names = $user->roles->pluck('name')->all();
 
-        if (! in_array(ApprovalSla::FALLBACK_ROLE, $names, true) && ! in_array(\App\Core\Services\PermissionSyncer::SUPER_ADMIN_ROLE, $names, true)) {
+        if (! in_array(ApprovalSla::FALLBACK_ROLE, $names, true) && ! in_array(PermissionSyncer::SUPER_ADMIN_ROLE, $names, true)) {
             return [];
         }
 
@@ -2307,7 +2315,8 @@ final class ApprovalEngine
 
     private function roleIds(User $user): array
     {
-        return $this->roleCache[$user->id] ??= array_map('intval', $user->roles->modelKeys());
+        // ⓘ রোলের সম্পর্ক থেকে নতুন করে, লোড-করা তালিকা নয় — মানুষটার রোল অন্য কোম্পানির প্রসঙ্গে লোড হয়ে থাকতে পারে
+        return $this->roleCache[CompanyContext::id().':'.$user->id] ??= array_map('intval', $user->roles()->pluck('roles.id')->all());
     }
 
     /**
