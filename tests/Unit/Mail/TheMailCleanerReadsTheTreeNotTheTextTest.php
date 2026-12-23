@@ -69,7 +69,8 @@ final class TheMailCleanerReadsTheTreeNotTheTextTest extends TestCase
 
         $shut = MailHtml::clean($html, false);
         $this->assertStringContainsString('data-blocked-src="https://tracker.example/p.gif"', $shut);
-        $this->assertStringNotContainsString('src="https://tracker.example', $shut);
+        // ⓘ `data-blocked-src="…"`-এর ভেতরেও `src="…"` লেখা থাকে — তাই শব্দের শুরু ধরে খোঁজা (sx1-এর লাল ছিল এই পরীক্ষারই ভুল)
+        $this->assertDoesNotMatchRegularExpression('/(?<![\w-])src="https:\/\/tracker\.example/', $shut);
         $this->assertStringContainsString('<img src="data:image/png;base64,AAAA">', $shut, 'লেখার ভেতরের ছবি (মেইলে cid হয়) থাকে');
         $this->assertStringContainsString('<a>x</a>', $shut, '⛔ data: কেবল ছবির src-এ, লিংকে নয়');
 
