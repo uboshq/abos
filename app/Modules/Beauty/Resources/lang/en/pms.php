@@ -33,6 +33,7 @@ return [
     'not_in_room' => 'The hotel has no guest :guest in room :room.',
     'not_both' => 'A bill goes either to the company or to the room, not both.',
     'no_endpoint' => 'The PMS address is not set.',
+    'endpoint_not_public' => 'The PMS address must be a public internet address (https) — not one inside a private network.',
     'no_answer' => 'The PMS did not answer.',
     'pms_rejected' => 'The hotel refused the charge.',
     'cannot_retry' => 'Only a failed charge, or one still being tried, can be sent again.',

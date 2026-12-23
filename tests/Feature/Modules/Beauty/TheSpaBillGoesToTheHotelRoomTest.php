@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Beauty;
 
 use App\Core\Contracts\CustomerByPhone;
+use App\Core\Security\PublicAddress;
 use App\Core\Engines\Booking\BookingFlow;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
@@ -64,6 +65,8 @@ final class TheSpaBillGoesToTheHotelRoomTest extends TestCase
         CompanyContext::set($company->id, $this->branch);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         app(SettingsService::class)->set('beauty.enabled', true);
+        // ⓘ পরীক্ষায় DNS নেই — PMS-এর নাম সাধারণ ইন্টারনেটের একটা IP ([[PublicAddress]])
+        PublicAddress::$resolver = fn (string $host): array => ['93.184.216.34'];
 
         $product = Product::query()->create(['code' => 'BW-SPA-RM', 'name_en' => 'Massage RM', 'is_service' => true, 'sale_price' => '2500',
             'status' => DocumentStatus::CONFIRMED, 'is_active' => true]);
@@ -74,6 +77,7 @@ final class TheSpaBillGoesToTheHotelRoomTest extends TestCase
 
     protected function tearDown(): void
     {
+        PublicAddress::$resolver = null;
         Carbon::setTestNow();
         parent::tearDown();
     }
@@ -278,6 +282,24 @@ final class TheSpaBillGoesToTheHotelRoomTest extends TestCase
             'endpoint' => self::PMS])->assertRedirect();
         $this->assertSame(self::SECRET, $link->fresh()->secret);
         $this->assertFalse($link->fresh()->enabled);
+    }
+
+    /** ⛔ নিরাপত্তা-নিরীক্ষা, ২৩ ডিসেম্বর ২০২৬ (SSRF): ভেতরের নেটওয়ার্কের ঠিকানা বসে না, আর আগে বসে থাকলেও ডাকা হয় না */
+    public function test_a_pms_address_inside_a_private_network_is_neither_saved_nor_called(): void
+    {
+        PublicAddress::$resolver = fn (string $host): array => ['10.0.0.5'];
+        $this->post(route('beauty.pms.settings.update'), ['branch' => $this->branch, 'enabled' => '1', 'driver' => 'http', 'hotel_code' => $this->hotel->code,
+            'endpoint' => self::PMS, 'secret' => self::SECRET])->assertSessionHasErrors('endpoint');
+        $this->post(route('beauty.pms.settings.update'), ['branch' => $this->branch, 'enabled' => '1', 'driver' => 'http', 'hotel_code' => $this->hotel->code,
+            'endpoint' => 'https://169.254.169.254/latest', 'secret' => self::SECRET])->assertSessionHasErrors('endpoint');
+        $this->assertSame(0, PmsLink::query()->where('branch_id', $this->branch)->whereNotNull('endpoint')->count());
+
+        // ⓘ আগে বসে থাকা ঠিকানা (বা নামের IP পরে ভেতরে সরল) — ডাকের ঠিক আগে আবার দেখা
+        Http::fake();
+        $link = $this->link(PmsLink::HTTP);
+        $driver = new \App\Modules\Beauty\Pms\Drivers\HttpPmsDriver();
+        $this->assertNull($driver->verifyGuest($link, '101', 'Guest'));
+        Http::assertNothingSent();
     }
 
     public function test_seeing_the_list_does_not_let_one_match_resend_or_change_the_link(): void
