@@ -15,6 +15,7 @@ use App\Modules\Beauty\Models\ShopFloor\Incident;
 use App\Modules\Beauty\Models\ShopFloor\ShopCheck;
 use App\Modules\Beauty\Models\ShopFloor\ShopChecklist;
 use App\Modules\Beauty\Support\BranchClock;
+use Carbon\CarbonImmutable;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
@@ -79,7 +80,8 @@ final class TheSalonIsCheckedEveryMorningAndEveryAccidentIsWrittenDownTest exten
     public function test_an_incident_is_logged_in_branch_time_and_closed_with_what_was_done(): void
     {
         $pro = Professional::query()->create(['display_name' => 'Rumi', 'engagement' => 'staff', 'home_branch_id' => $this->branch]);
-        $local = BranchClock::today($this->branch)->setTime(10, 30);
+        // ⓘ এক ঘণ্টা আগের, শাখার ঘড়িতে — আগে "আজ ১০:৩০" ছিল, আর সকাল ১০:৩০-এর আগে চালালে সেটাই ভবিষ্যৎ, ফর্ম ফেরত দিত (Mac tsa1, ২৩ ডিসেম্বর ২০২৬)
+        $local = CarbonImmutable::now(BranchClock::zone($this->branch))->subHour()->second(0);
         $this->post(route('beauty.incident.store'), ['branch_id' => $this->branch, 'kind' => 'accident', 'severity' => 'high',
             'occurred_at' => $local->format('Y-m-d\TH:i'), 'professional_id' => $pro->id, 'summary' => 'Hot wax burn on wrist'])
             ->assertRedirect(route('beauty.incident.index'));
