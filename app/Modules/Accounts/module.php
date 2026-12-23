@@ -207,7 +207,7 @@ return [
              */
             ['label' => 'accounts::menu.month_close', 'icon' => 'calendar', 'route' => 'executive.month_close', 'permission' => 'accounts.report.month_close', 'needs_setting' => 'accounts.full_process'],
             // ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): ১৪টা রিপোর্ট রিপোর্ট সেন্টারে (`center_only`); রোজের বই, খতিয়ান আর আর্থিক বিবরণী মেনুতে
-            ['label' => 'accounts::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'permission' => 'accounts.report'],
+            ['label' => 'accounts::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'route_params' => ['module' => 'accounts'], 'permission' => 'accounts.report'],
             ['label' => 'accounts::menu.cash_book', 'icon' => 'cash', 'route' => 'accounts.report.show', 'route_params' => ['slug' => 'cash-book'], 'permission' => 'accounts.report'],
             ['label' => 'accounts::menu.bank_book', 'icon' => 'building', 'route' => 'accounts.report.show', 'route_params' => ['slug' => 'bank-book'], 'permission' => 'accounts.report'],
 

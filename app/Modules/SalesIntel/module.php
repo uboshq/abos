@@ -87,7 +87,7 @@ return [
         'reports' => [
             // ⭐ নমুনা v3-এর পর্দা ১২ — রিপোর্ট ইঞ্জিনে ([[SalesIntelReports]]); বারোটাই, নমুনার ক্রমে (৫ ইনসেনটিভ, ১১ বাজেট — fe/si-targets)
             // ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): দৈনিক IMS মেনুতে থাকে, বাকি এগারোটা রিপোর্ট সেন্টারে (`center_only`) — এই এক সারি সেখানে নেয়
-            ['label' => 'sales_intel::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'permission' => 'sales_intel.report'],
+            ['label' => 'sales_intel::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'route_params' => ['module' => 'sales_intel'], 'permission' => 'sales_intel.report'],
             ...array_map(
                 fn (string $slug, string $label) => [...($slug === 'daily-ims' ? [] : ['center_only' => true]), 'label' => 'sales_intel::menu.'.$label, 'icon' => 'list', 'route' => 'sales_intel.report.show',
                     'route_params' => ['slug' => $slug], 'permission' => 'sales_intel.report'],

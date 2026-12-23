@@ -84,7 +84,7 @@ return [
         'reports' => [
             // ⭐ খাতা মেলানো — রিপোর্ট সেন্টার ধাপ ৬ (মালিক, ১ অক্টোবর ২০২৬)
             // ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): তিনটা রিপোর্ট রিপোর্ট সেন্টারে; রোজের "পাওনা তালিকা" আর প্রিন্সিপালের হিসাব মেনুতে
-            ['label' => 'supplier::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'permission' => 'supplier.report'],
+            ['label' => 'supplier::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'route_params' => ['module' => 'supplier'], 'permission' => 'supplier.report'],
             ['center_only' => true, 'label' => 'supplier::ledger_check.title', 'icon' => 'scale', 'route' => 'supplier.report.show',
                 'route_params' => ['slug' => 'ledger-check'], 'permission' => 'supplier.report'],
             ['label' => 'supplier::menu.payable_list', 'icon' => 'wallet', 'route' => 'supplier.report.show',

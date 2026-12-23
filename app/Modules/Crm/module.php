@@ -180,7 +180,7 @@ return [
         /* ⭐ সপ্তম তালিকা ২ — CRM-এর রিপোর্টগুলো রিপোর্ট সেন্টারে ([[ReportCenterController]] 'reports' দল পড়ে) */
         'reports' => [
             // ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): পূর্বাভাস আর সকালের পাতা মেনুতে থাকে, বাকি রিপোর্ট রিপোর্ট সেন্টারে (`center_only`) — এই এক সারি সেখানে নেয়
-            ['label' => 'crm::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'permission' => 'crm.forecast.view'],
+            ['label' => 'crm::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'route_params' => ['module' => 'crm'], 'permission' => 'crm.forecast.view'],
             /* ⭐ C6 — বিক্রির পূর্বাভাস */
             ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
                 'permission' => 'crm.forecast.view'],

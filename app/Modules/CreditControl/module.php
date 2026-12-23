@@ -105,7 +105,7 @@ return [
             ['label' => 'credit_control::loss.title', 'icon' => 'alert-triangle', 'route' => 'credit_control.loss.show',
                 'permission' => 'credit_control.credit_loss',
                 'center_only' => true],
-            ['label' => 'credit_control::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'permission' => 'credit_control.view'],
+            ['label' => 'credit_control::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'route_params' => ['module' => 'credit_control'], 'permission' => 'credit_control.view'],
         ],
     ],
 

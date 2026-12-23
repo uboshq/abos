@@ -128,7 +128,7 @@ return [
             ['label' => 'hr::menu.wppf', 'icon' => 'cash', 'route' => 'hr.wppf.show', 'permission' => 'hr.wppf.view',
                 'setting' => 'hr.wppf.enabled',
                 'center_only' => true],
-            ['label' => 'hr::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'permission' => 'hr.employee.view'],
+            ['label' => 'hr::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'route_params' => ['module' => 'hr'], 'permission' => 'hr.employee.view'],
         ],
     ],
 
