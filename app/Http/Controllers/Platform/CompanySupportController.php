@@ -31,7 +31,7 @@ final class CompanySupportController extends Controller
 
     public function show(Request $request, PlatformTicket $ticket, MenuBuilder $menu): View
     {
-        abort_unless($ticket->company_id === (int) CompanyContext::id(), 404);
+        abort_unless((int) $ticket->company_id === (int) CompanyContext::id(), 404);
 
         return view('platform.support', [
             'menu' => $menu->forUser($request->user()),
@@ -63,7 +63,7 @@ final class CompanySupportController extends Controller
 
     public function reply(Request $request, PlatformTicket $ticket): RedirectResponse
     {
-        abort_unless($ticket->company_id === (int) CompanyContext::id(), 404);
+        abort_unless((int) $ticket->company_id === (int) CompanyContext::id(), 404);
         $data = $request->validate(['body' => ['required', 'string', 'max:10000']]);
         $ticket->messages()->create(['user_id' => $request->user()->id, 'from_platform' => false, 'body' => $data['body']]);
         $ticket->forceFill(['status' => 'open', 'closed_at' => null])->save();
