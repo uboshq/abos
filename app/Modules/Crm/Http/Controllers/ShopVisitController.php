@@ -312,7 +312,7 @@ final class ShopVisitController extends Controller implements HasMiddleware
             'visit' => $row,
             'modules' => \App\Modules\Crm\Support\ProposalModules::for((array) $row->package),
             'onboarding' => \App\Modules\Crm\Models\Onboarding::query()->where('shop_visit_id', $row->id)->first(),
-            'company' => \App\Models\Company::query()->find(\App\Core\Support\CompanyContext::id())?->name,
+            'company' => \App\Models\Company::query()->find(\App\Core\Support\CompanyContext::id())?->name(),
         ]);
     }
 
