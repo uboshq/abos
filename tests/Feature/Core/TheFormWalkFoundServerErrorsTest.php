@@ -14,6 +14,8 @@ use App\Modules\Crm\Services\TicketDesk;
 use App\Modules\Hr\Models\PayrollRun;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
+use Symfony\Component\Finder\Finder;
 use Tests\TestCase;
 
 /**
@@ -93,5 +95,26 @@ final class TheFormWalkFoundServerErrorsTest extends TestCase
         $second = $desk->open($this->company->id, ['subject' => 'Battery', 'contact_mobile' => '01700000002', 'branch_id' => $away->id]);
 
         $this->assertNotSame($first->ticket_no, $second->ticket_no, '⛔ দুই শাখার অভিযোগ একই নম্বর পেল।');
+    }
+
+    /**
+     * ৪ · প্রতিটা "exists:/unique:" নিয়মের টেবিল সত্যিই আছে — বিউটির কোর্স আর আগাম বিক্রি `taxes` খুঁজত (টেবিলটা `mdm_taxes`), আর কর
+     *   বাছলেই ৫০০। ⓘ নিয়মটা কেবল মান থাকলে চলে, তাই খালি ফর্মের পরীক্ষা এটা ধরে না — এখানে কোড পড়ে সব নিয়ম একসাথে।
+     */
+    public function test_every_exists_and_unique_rule_names_a_table_that_is_there(): void
+    {
+        $missing = [];
+        foreach ((new Finder)->files()->in(app_path())->name('*.php') as $file) {
+            $code = (string) file_get_contents($file->getPathname());
+            preg_match_all("/Rule::(?:exists|unique)\\(\\s*'([a-z0-9_]+)'/", $code, $a);
+            preg_match_all("/['\"|](?:exists|unique):([a-z0-9_]+)[,'\"|]/", $code, $b);
+            foreach (array_unique(array_merge($a[1], $b[1])) as $table) {
+                if (! Schema::hasTable($table)) {
+                    $missing[] = $table.' ← '.str_replace(base_path().DIRECTORY_SEPARATOR, '', $file->getPathname());
+                }
+            }
+        }
+
+        $this->assertSame([], $missing, "⛔ যাচাইয়ের নিয়ম এমন টেবিল খোঁজে যা নেই — মান এলেই ৫০০:\n".implode("\n", $missing));
     }
 }
