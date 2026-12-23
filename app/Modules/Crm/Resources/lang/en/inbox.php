@@ -72,4 +72,20 @@ return [
     'uses' => 'Used',
     'open_conversations' => 'Open conversations',
     'no_canned' => 'No saved replies',
+    /* ⛔ মেনু-যাচাই (২৪ ডিসেম্বর ২০২৬): ইনবক্সের ফেরানোর কথা — আগে কোডে ইংরেজিতে লেখা ছিল */
+    'refuse' => [
+        'unknown_channel' => 'Unknown channel: :channel',
+        'no_address' => 'A message needs who it came from',
+        'empty_message' => 'An empty message is not kept',
+        'no_branch' => 'A message lands in a branch',
+        'no_canned' => 'No such saved reply',
+        'canned_not_yours' => 'That saved reply is someone else\'s own',
+        'empty_reply' => 'An empty reply is not sent',
+        'empty_note' => 'An empty note is not kept',
+        'unknown_status' => 'Unknown status: :status',
+        'shortcut_shape' => 'A short name is 1–30 letters, digits, - or _',
+        'canned_needs_words' => 'A saved reply needs a title and words',
+        'shortcut_taken' => 'The short name /:shortcut is already used',
+        'mail_failed' => 'The mail did not go: :why',
+    ],
 ];

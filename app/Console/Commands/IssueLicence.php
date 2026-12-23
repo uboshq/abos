@@ -31,7 +31,7 @@ final class IssueLicence extends Command
         {--issued-to= : কোন সার্ভার বা ডোমেইনের জন্য}
         {--companies=0 : সর্বোচ্চ কয়টা কোম্পানি (০ = সীমা নেই)}
         {--expires= : শেষ দিন YYYY-MM-DD (খালি = চিরকালীন)}
-        {--edition=full : সংস্করণ — full (পুরো ABOS) বা sales_intel (শুধু সেলস ইন্টেলিজেন্স); config abos.licence.editions}
+        {--edition=full : সংস্করণ — full (পুরো UBOS) বা sales_intel (শুধু সেলস ইন্টেলিজেন্স); config abos.licence.editions}
         {--modules= : সংস্করণের বদলে সরাসরি মডিউলের কোড, কমা দিয়ে (যেমন sales_intel,approval)}
         {--out=licence.json : কোথায় লেখা হবে}';
 

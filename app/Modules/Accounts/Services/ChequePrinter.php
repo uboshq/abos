@@ -232,7 +232,7 @@ final class ChequePrinter
             'fontdata' => $fonts['fontdata'],
         ]);
         $mpdf->SetTitle('Cheque');
-        $mpdf->SetCreator('ABOS');
+        $mpdf->SetCreator('UBOS');
         $mpdf->AddPage();
 
         $dx = (string) $layout->offset_x;

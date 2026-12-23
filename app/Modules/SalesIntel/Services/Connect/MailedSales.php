@@ -235,7 +235,7 @@ final class MailedSales
             $text[] = implode("\n", [...$part, ...array_map(fn ($l) => '• '.$l, $lines)]);
         }
         $body = implode("\n\n——\n\n", $text);
-        $subject = 'Re: '.($mail->subject !== '' ? $mail->subject : 'ABOS Sales Intelligence');
+        $subject = 'Re: '.($mail->subject !== '' ? $mail->subject : 'UBOS Sales Intelligence');
         Mail::raw($body, function (Message $m) use ($mail, $subject): void {
             $m->to($mail->from)->subject(mb_substr($subject, 0, 190));
             $headers = $m->getSymfonyMessage()->getHeaders();
