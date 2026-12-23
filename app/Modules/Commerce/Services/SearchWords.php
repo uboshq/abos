@@ -48,7 +48,7 @@ final class SearchWords
         }
 
         return DB::transaction(function () use ($shop, $words, $userId): SearchWord {
-            Storefront::query()->whereKey($shop->id)->lockForUpdate()->first();
+            Storefront::acrossBranches()->whereKey($shop->id)->lockForUpdate()->first();
 
             if (SearchWord::query()->where('storefront_id', $shop->id)->where('is_active', true)->count() >= SearchWord::MAX_PER_SHOP) {
                 throw ValidationException::withMessages(['words' => __('commerce::search_words.refuse.full', ['n' => SearchWord::MAX_PER_SHOP])]);

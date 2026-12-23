@@ -6,6 +6,7 @@ namespace App\Modules\Restaurant\Models;
 
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\ListedInViewedBranch;
+use App\Core\Concerns\ScopedToUserBranch;
 use App\Core\Concerns\IsAudited;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -31,6 +32,8 @@ class TableBooking extends Model
     use \App\Core\Concerns\HasPublicId;
     use \App\Core\Concerns\ScopedToUserDealers;
     use ListedInViewedBranch;
+    // ⭐ শাখার দেয়াল — তালিকায় ছাঁকাই যথেষ্ট ছিল না, সরাসরি ঠিকানায় অন্য শাখার কাগজ খুলত (২২ ডিসেম্বর ২০২৬)
+    use ScopedToUserBranch;
     use BelongsToCompany;
     use IsAudited;
 

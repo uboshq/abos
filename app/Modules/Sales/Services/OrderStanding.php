@@ -51,7 +51,7 @@ final class OrderStanding
         $cheques = $this->exposure->unclearedCheques($customer);
         $limit = bcadd((string) ($customer->credit_limit ?? '0'), '0', 4);
 
-        $claims = DepositClaim::query()
+        $claims = DepositClaim::acrossBranches()
             ->where('customer_id', $customer->id)
             ->pending()
             ->selectRaw('COALESCE(SUM(amount), 0) as total, COUNT(*) as n')

@@ -126,7 +126,7 @@ final class ShiftMovements
 
         return DB::transaction(function () use ($shift, $kind, $amount, $to, $drawer, $witnessId, $reference, $narration): ShiftMovement {
             // ⓘ ড্রয়ারে এখন যা থাকার কথা — শিফটের সারি তালা দিয়ে, যাতে দুই তোলা একসাথে সীমা পেরোতে না পারে
-            $locked = CounterShift::query()->whereKey($shift->id)->lockForUpdate()->firstOrFail();
+            $locked = CounterShift::acrossBranches()->whereKey($shift->id)->lockForUpdate()->firstOrFail();
             $expected = $this->drawerNow($locked);
 
             if (bccomp($amount, $expected, 4) > 0) {

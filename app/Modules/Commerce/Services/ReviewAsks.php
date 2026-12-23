@@ -48,7 +48,7 @@ final class ReviewAsks
 
         foreach ($orders as $order) {
             $customer = Customer::query()->find($order->customer_id);
-            $shop = Storefront::query()->find($order->storefront_id);
+            $shop = Storefront::acrossBranches()->find($order->storefront_id);
             $can = $customer !== null && $shop !== null && (bool) $customer->is_active && filled($customer->phone)
                 && $this->consent->allows((int) $customer->id, 'sms') !== false
                 && $this->reviews->reviewable($shop, $customer) !== [];

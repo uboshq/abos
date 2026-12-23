@@ -16,14 +16,14 @@ final class UserEmployee implements KnowsAUsersEmployee
 {
     public function employeeIdOf(int $userId): ?int
     {
-        $id = Employee::query()->where('user_id', $userId)->orderBy('id')->value('id');
+        $id = Employee::acrossBranches()->where('user_id', $userId)->orderBy('id')->value('id');
 
         return $id === null ? null : (int) $id;
     }
 
     public function badgeOf(int $userId): array
     {
-        $employee = Employee::query()->with('designation')->where('user_id', $userId)->orderBy('id')->first();
+        $employee = Employee::acrossBranches()->with('designation')->where('user_id', $userId)->orderBy('id')->first();
 
         return ['role' => (string) ($employee?->designation?->name() ?? ''), 'code' => (string) ($employee?->code ?? '')];
     }

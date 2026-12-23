@@ -72,7 +72,7 @@ final class TimeSlots
             return ['slot_date' => null, 'slot_window' => null];
         }
 
-        Storefront::query()->whereKey($shop->id)->lockForUpdate()->value('id');
+        Storefront::acrossBranches()->whereKey($shop->id)->lockForUpdate()->value('id');
         $fresh = Storefront::query()->findOrFail($shop->id);
         $pick = collect($this->offered($fresh))->firstWhere('value', (string) $value);
 

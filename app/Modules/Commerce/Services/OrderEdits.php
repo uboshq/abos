@@ -58,7 +58,7 @@ final class OrderEdits
             $fresh = $this->orders->rejectRemainder($line, $qty, $reason);
 
             if (filled($order->ship_phone)) {
-                $shop = Storefront::query()->withTrashed()->find($order->storefront_id);
+                $shop = Storefront::acrossBranches()->withTrashed()->find($order->storefront_id);
                 $no = (string) SalesOrder::query()->whereKey($order->sales_order_id)->value('document_no');
                 DB::afterCommit(fn () => $this->sms->queue((string) $order->ship_phone,
                     __('commerce::order_edit.sms', ['shop' => $shop?->name() ?? '', 'no' => $no, 'due' => Money::format(app(OnlinePayments::class)->due($order->fresh()), 2)]),

@@ -8,6 +8,7 @@ use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\ListedInViewedBranch;
+use App\Core\Concerns\ScopedToUserBranch;
 use App\Models\User;
 use App\Modules\Finance\Support\OpensOnlyInReach;
 use Carbon\CarbonInterface;
@@ -32,6 +33,8 @@ class InsurancePolicy extends Model
     use HasPublicId;
     use IsAudited;
     use ListedInViewedBranch;
+    // ⭐ শাখার দেয়াল — তালিকায় ছাঁকাই যথেষ্ট ছিল না, সরাসরি ঠিকানায় অন্য শাখার কাগজ খুলত (২২ ডিসেম্বর ২০২৬)
+    use ScopedToUserBranch;
     use OpensOnlyInReach;
 
     public const VEHICLE = 'vehicle';

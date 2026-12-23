@@ -60,7 +60,7 @@ final class DayEnd
             'count' => $g->count(),
         ])->sort(fn ($a, $b) => bccomp((string) $b['amount'], (string) $a['amount'], 4))->values()->all();
 
-        $techNames = Technician::query()->with('user')->whereIn('id', $rows->pluck('technician_id')->filter()->unique()->all())->get()
+        $techNames = Technician::acrossBranches()->with('user')->whereIn('id', $rows->pluck('technician_id')->filter()->unique()->all())->get()
             ->mapWithKeys(fn (Technician $t) => [(int) $t->id => $t->name()]);
 
         $technicians = $rows->groupBy(fn ($r) => (int) ($r->technician_id ?? 0))->map(fn ($g, int $id) => [

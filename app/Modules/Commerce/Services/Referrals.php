@@ -138,7 +138,7 @@ final class Referrals
             }
 
             $order = OnlineOrder::query()->find($row->online_order_id);
-            $shop = Storefront::query()->find($row->storefront_id);
+            $shop = Storefront::acrossBranches()->find($row->storefront_id);
 
             if ($order === null || $shop === null || $order->status === OnlineOrderStatus::CANCELLED) {
                 return $this->void($row, 'cancelled');

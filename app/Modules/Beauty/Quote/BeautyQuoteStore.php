@@ -179,6 +179,6 @@ final class BeautyQuoteStore implements QuoteStore
 
     public function lock(int $quoteId): void
     {
-        Quote::query()->whereKey($quoteId)->lockForUpdate()->value('id');
+        Quote::acrossBranches()->whereKey($quoteId)->lockForUpdate()->value('id');
     }
 }

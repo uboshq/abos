@@ -39,7 +39,7 @@ final class VanStock
     {
         return DB::transaction(function () use ($technician): Warehouse {
             /** @var Technician $locked */
-            $locked = Technician::query()->lockForUpdate()->findOrFail($technician->id);
+            $locked = Technician::acrossBranches()->lockForUpdate()->findOrFail($technician->id);
             $this->mustBe($locked->van_warehouse_id === null, 'van', 'van_already');
             $this->mustBe($locked->branch_id !== null, 'van', 'van_needs_branch');
             // ⛔ শাখার প্রধান গুদাম আগে — নইলে ভ্যানটাই "প্রথম গুদাম" হয়ে প্রধান হয়ে যেত ([[WarehouseService::create()]])

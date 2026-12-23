@@ -46,7 +46,7 @@ class BookingDesk
         }
 
         return DB::transaction(function () use ($data, $phone, $ip): Booking {
-            $today = Booking::query()->where('phone', $phone)->where('state', Booking::NEW)
+            $today = Booking::acrossBranches()->where('phone', $phone)->where('state', Booking::NEW)
                 ->where('created_at', '>=', Carbon::now()->subDay())->lockForUpdate()->count();
             if ($today >= self::PER_PHONE_PER_DAY) {
                 throw ValidationException::withMessages(['phone' => __('service::validation.booking_too_many')]);
@@ -59,7 +59,7 @@ class BookingDesk
             $walkIn = (bool) ($data['walk_in'] ?? false);
             if ($walkIn) {
                 // ⓘ একই ফোনে আজকের খোলা walk-in থাকলে সেটাই (দোকানে বারবার খবর নয়; Service Mgt)
-                $same = Booking::query()->where('phone', $phone)->where('state', Booking::NEW)->where('walk_in', true)
+                $same = Booking::acrossBranches()->where('phone', $phone)->where('state', Booking::NEW)->where('walk_in', true)
                     ->whereDate('preferred_on', Carbon::today())->first();
                 if ($same !== null) {
                     return $same;
@@ -102,7 +102,7 @@ class BookingDesk
     /** ⭐ জব জমা হলো — অনুরোধ "নেওয়া", জবে বাঁধা। ⓘ খোলা না থাকলে কিছুই নয় (দুবার জমা দিলেও প্রথমটাই) */
     public function attach(string $publicId, JobCard $job): void
     {
-        $booking = Booking::query()->where('public_id', $publicId)->where('state', Booking::NEW)->lockForUpdate()->first();
+        $booking = Booking::acrossBranches()->where('public_id', $publicId)->where('state', Booking::NEW)->lockForUpdate()->first();
         if ($booking === null) {
             return;
         }
@@ -113,7 +113,7 @@ class BookingDesk
     public function decline(Booking $booking, string $reason): void
     {
         DB::transaction(function () use ($booking, $reason): void {
-            $locked = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+            $locked = Booking::acrossBranches()->lockForUpdate()->findOrFail($booking->id);
             if (! $locked->isNew()) {
                 throw ValidationException::withMessages(['reason' => __('service::validation.booking_handled')]);
             }
@@ -133,7 +133,7 @@ class BookingDesk
         if ($perSlot <= 0 || empty($on) || empty($slot)) {
             return;
         }
-        $taken = Booking::query()
+        $taken = Booking::acrossBranches()
             ->where('branch_id', $branchId)
             ->whereDate('preferred_on', (string) $on)
             ->where('preferred_slot', $slot)
@@ -157,7 +157,7 @@ class BookingDesk
     public function change(Booking $booking, string $on, string $slot): Booking
     {
         return DB::transaction(function () use ($booking, $on, $slot): Booking {
-            $locked = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+            $locked = Booking::acrossBranches()->lockForUpdate()->findOrFail($booking->id);
             if (! $locked->isNew()) {
                 throw ValidationException::withMessages(['preferred_on' => __('service::validation.booking_handled')]);
             }
@@ -175,7 +175,7 @@ class BookingDesk
     public function cancel(Booking $booking): Booking
     {
         return DB::transaction(function () use ($booking): Booking {
-            $locked = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+            $locked = Booking::acrossBranches()->lockForUpdate()->findOrFail($booking->id);
             if (! $locked->isNew()) {
                 throw ValidationException::withMessages(['preferred_on' => __('service::validation.booking_handled')]);
             }

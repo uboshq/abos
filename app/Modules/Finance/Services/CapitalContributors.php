@@ -38,7 +38,7 @@ final class CapitalContributors implements KnowsWhereAPersonsMoneyBelongs
          * টাকা আন্দাজে মূলধন বানালে ঠিক সেই ভুলটাই ফিরত যেটা `5e7d508c`
          * সারিয়েছিল।
          */
-        return CapitalEntry::query()->where('person_id', $personId)->exists()
+        return CapitalEntry::acrossBranches()->where('person_id', $personId)->exists()
             ? StandardChart::OWNER_CAPITAL
             : null;
     }
@@ -51,7 +51,7 @@ final class CapitalContributors implements KnowsWhereAPersonsMoneyBelongs
      */
     public function peopleItKnowsAbout(): array
     {
-        return CapitalEntry::query()
+        return CapitalEntry::acrossBranches()
             ->whereNotNull('person_id')
             ->distinct()
             ->pluck('person_id')
@@ -71,7 +71,7 @@ final class CapitalContributors implements KnowsWhereAPersonsMoneyBelongs
     {
         $out = [];
 
-        foreach (HandLoanAccount::query()->whereNotNull('person_id')->where('status', HandLoanAccount::ACTIVE)->pluck('person_id') as $id) {
+        foreach (HandLoanAccount::acrossBranches()->whereNotNull('person_id')->where('status', HandLoanAccount::ACTIVE)->pluck('person_id') as $id) {
             $out[(string) $id] = StandardChart::HAND_LOAN;
         }
 

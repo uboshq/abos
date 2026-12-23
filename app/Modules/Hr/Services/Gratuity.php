@@ -117,7 +117,8 @@ final class Gratuity
     public function rows(Carbon $asOf, ?User $for = null): array
     {
         // ⛔ দায় এই কোম্পানির খাতার (২১৩৪) — বসা সঞ্চিতির সাথে মেলে
-        $staff = Employee::query()->where('company_id', CompanyContext::id())->onPayrollFor($asOf->copy()->endOfMonth())->orderBy('code');
+        // ⓘ মানুষ ধরে চাইলে নিচে তাঁর দেখার শাখায় নামে; না চাইলে (সঞ্চিতি) পুরো কোম্পানি — শাখার দেয়ালে নয়
+        $staff = Employee::acrossBranches()->where('company_id', CompanyContext::id())->onPayrollFor($asOf->copy()->endOfMonth())->orderBy('code');
         $staff = $for === null ? $staff : app(BranchReach::class)->employeesInView($staff, $for);
         $rows = [];
 
@@ -160,7 +161,7 @@ final class Gratuity
             $head = Company::query()->find(CompanyContext::id())?->defaultBranch()?->id;
             $byBranch = [];
 
-            foreach (Employee::query()->withTrashed()->where('company_id', CompanyContext::id())->whereNotNull('joining_date')->get() as $employee) {
+            foreach (Employee::acrossBranches()->withTrashed()->where('company_id', CompanyContext::id())->whereNotNull('joining_date')->get() as $employee) {
                 $branch = $employee->branch_id === null ? $head : (int) $employee->branch_id;
                 $key = (string) $branch;
                 $row = $employee->trashed() ? ['obligation' => '0.00'] : $this->obligation($employee, $monthEnd);

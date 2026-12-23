@@ -636,7 +636,7 @@ final class ServiceReports
                     'avg_hours' => round($g->avg(fn (JobCard $j) => $j->received_at->diffInMinutes($ready[$j->id]->happened_at) / 60), 1)])
                 ->sortByDesc('avg_hours')->values(),
             'utilisation' => $this->benchMinutes($from, $to)->map(fn (int $minutes, int $techId): array => [
-                'technician' => (string) (Technician::query()->with('user')->find($techId)?->name() ?? '—'),
+                'technician' => (string) (Technician::acrossBranches()->with('user')->find($techId)?->name() ?? '—'),
                 'hours' => round($minutes / 60, 1), 'rate' => round($minutes * 100 / $available, 1)])
                 ->sortByDesc('hours')->values(),
         ];

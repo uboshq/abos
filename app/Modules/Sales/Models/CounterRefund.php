@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Models;
 
+use App\Core\Concerns\ScopedToUserBranch;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\IsAudited;
 use App\Models\User;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class CounterRefund extends Model
 {
+    use ScopedToUserBranch;
     use \App\Core\Concerns\HasPublicId;
     use IsAudited;
     use BelongsToCompany;

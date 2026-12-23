@@ -148,7 +148,7 @@ final class FinalSettlementController extends Controller implements HasMiddlewar
     {
         return app(BranchReach::class)->employeesInView(Employee::query()->withTrashed(), $request->user())
             ->whereNotNull('leaving_date')
-            ->whereNotIn('id', FinalSettlement::query()->whereIn('status', [FinalSettlement::PENDING, FinalSettlement::APPROVED])->select('employee_id'))
+            ->whereNotIn('id', FinalSettlement::acrossBranches()->whereIn('status', [FinalSettlement::PENDING, FinalSettlement::APPROVED])->select('employee_id'))
             ->orderByDesc('leaving_date')->limit(200)->get();
     }
 }

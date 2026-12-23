@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Supplier\Models;
 
+use App\Core\Concerns\ScopedToUserBranch;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
@@ -25,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class SupplierCreditRequest extends Model implements ShowsItselfForSigning
 {
+    use ScopedToUserBranch;
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;

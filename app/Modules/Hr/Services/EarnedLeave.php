@@ -210,7 +210,8 @@ final class EarnedLeave
         $next = Carbon::create($year + 1, 1, 1)->startOfDay();
         $written = 0;
 
-        Employee::query()
+        // ⓘ কোম্পানি-জুড়ে — শাখার দেয়াল নয় (হেডারে এক শাখা বাছা থাকলে মালিকের রানেও কেবল সেই শাখার কর্মী আসত; পর্যালোচনা, ২২ ডিসেম্বর ২০২৬)
+        Employee::acrossBranches()
             ->where(fn ($q) => $q->whereNull('joining_date')->orWhereDate('joining_date', '<=', Carbon::create($year, 12, 31)->toDateString()))
             ->orderBy('id')
             ->each(function (Employee $employee) use ($type, $year, $next, &$written): void {

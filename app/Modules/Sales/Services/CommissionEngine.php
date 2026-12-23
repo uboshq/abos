@@ -67,7 +67,8 @@ final class CommissionEngine
 
         $on = $invoice->trx_date;
 
-        $schemes = Scheme::query()
+        // ⓘ স্কিম কোম্পানির — branch_id কেবল কোথায় বানানো; দেয়ালে পড়লে দেখার শাখা বদলালে কমিশন বদলাত (পর্যালোচনা, ২২ ডিসেম্বর ২০২৬)
+        $schemes = Scheme::acrossBranches()
             ->liveOn($on)
             ->with(['rules' => fn ($q) => $q->orderBy('level_order')->orderBy('slab_from')])
             ->orderBy('code')

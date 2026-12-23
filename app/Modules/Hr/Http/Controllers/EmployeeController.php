@@ -379,7 +379,7 @@ class EmployeeController extends Controller implements HasMiddleware
                         return;
                     }
 
-                    if (! app(BranchReach::class)->reaches($request->user(), Employee::query()->find($value))) {
+                    if (! app(BranchReach::class)->reaches($request->user(), Employee::acrossBranches()->find($value))) {
                         $fail(__('hr::validation.manager_out_of_reach'));
                     }
                 },
@@ -389,7 +389,7 @@ class EmployeeController extends Controller implements HasMiddleware
                     }
 
                     $seen = [];
-                    for ($id = (int) $value; $id > 0 && ! isset($seen[$id]); $id = (int) Employee::query()->whereKey($id)->value('reports_to_employee_id')) {
+                    for ($id = (int) $value; $id > 0 && ! isset($seen[$id]); $id = (int) Employee::acrossBranches()->whereKey($id)->value('reports_to_employee_id')) {
                         if ($id === (int) $employee->id) {
                             $fail(__('hr::validation.reports_to_loop'));
 
@@ -499,7 +499,8 @@ class EmployeeController extends Controller implements HasMiddleware
 
             // ⓘ যাঁর অধীনে বসানো যায় — এই কোম্পানির চালু কর্মীরা, নিজে বাদ
             // ⛔ শাখার দেয়াল — কর্মী মডেলে শাখার স্কোপ নেই, তাই তালিকায় অন্য শাখার সবার নাম-পদবি আসত (পুনঃঅডিট ৯ অক্টোবর ২০২৬, HR ১০)
-            'managers' => Employee::query()->active()
+            // ⓘ নাগাল ঠিক করে whereIn; দেয়ালে পড়লে অন্য শাখার এখনকার ম্যানেজার তালিকা থেকে পড়ে সেভে সংযোগ মুছত
+            'managers' => Employee::acrossBranches()->active()
                 ->where(fn ($q) => $q->whereIn('id', app(BranchReach::class)->employees(Employee::query(), request()->user())->select('id'))
                     // ⓘ এখনকার ম্যানেজার নাগালের বাইরে হলেও তালিকায় থাকেন — নইলে সেভ চাপলেই সংযোগটা নীরবে মুছত
                     ->when($employee->reports_to_employee_id, fn ($w, $id) => $w->orWhere('id', $id)))
@@ -546,7 +547,8 @@ class EmployeeController extends Controller implements HasMiddleware
      */
     private function taggableUsers(Employee $employee): Collection
     {
-        $taken = Employee::query()
+        // ⓘ অন্য শাখার কর্মীর সাথে বাঁধা ব্যবহারকারীও "বাঁধা" — নইলে একজন দুই কর্মীতে
+        $taken = Employee::acrossBranches()
             ->whereNotNull('user_id')
             ->whereKeyNot($employee->id)
             ->pluck('user_id');

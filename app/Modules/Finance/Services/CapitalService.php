@@ -457,7 +457,7 @@ final class CapitalService
          * তিনজনের আলাদা **অংশ %**। মালিক নিজে প্রশ্নটা করেছেন, আর ওই
          * শতাংশটাই মুনাফা ভাগের হিসাব।
          */
-        $given = CapitalEntry::query()
+        $given = CapitalEntry::acrossBranches()
             ->posted()
             // ⭐ হেডারে বাছা শাখা — শাখা বাছলে কেবল সেই শাখার মূলধন (মালিকের প্রশ্ন, ৫ অক্টোবর ২০২৬); ⛔ লাভ বণ্টনে নয়
             ->when(! $wholeCompany, fn ($q) => $q->inViewedBranch())
@@ -609,7 +609,7 @@ final class CapitalService
      */
     private function latestTerms(array $personIds): array
     {
-        $rows = CapitalEntry::query()
+        $rows = CapitalEntry::acrossBranches()
             ->posted()
             ->whereIn('person_id', $personIds)
             ->where(fn ($q) => $q->whereNull('voucher_id')
@@ -756,7 +756,7 @@ final class CapitalService
      */
     private function withdrawnBy(int $personId, bool $wholeCompany = true): string
     {
-        $sum = Withdrawal::query()
+        $sum = Withdrawal::acrossBranches()
             ->where('person_id', $personId)
             ->posted()
             // ⛔ মূলধনের একই শাখা — হেডারে এক শাখা বাছা থাকলে মূলধন সেই শাখার, অথচ তোলা গোটা কোম্পানির গোনা হত: "অতিরিক্ত তোলা" ভুয়া (১৩ অক্টোবর ২০২৬)

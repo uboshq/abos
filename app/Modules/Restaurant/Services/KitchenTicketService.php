@@ -61,7 +61,7 @@ final class KitchenTicketService
         return DB::transaction(function () use (
             $sourceType, $sourceId, $documentNo, $lines, $branchId, $note, $companyId
         ) {
-            $already = KitchenTicket::query()
+            $already = KitchenTicket::acrossBranches()
                 ->where('source_type', $sourceType)
                 ->where('source_id', $sourceId)
                 ->exists();
@@ -146,7 +146,7 @@ final class KitchenTicketService
      */
     public function withdraw(string $sourceType, int $sourceId): int
     {
-        return KitchenTicket::query()
+        return KitchenTicket::acrossBranches()
             ->where('source_type', $sourceType)
             ->where('source_id', $sourceId)
             ->delete();

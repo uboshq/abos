@@ -410,7 +410,7 @@ final class WithdrawalService
 
         $caps = WithdrawalLimit::query()->pluck('monthly_cap', 'person_id');
 
-        $personIds = Withdrawal::query()->distinct()->pluck('person_id')
+        $personIds = Withdrawal::acrossBranches()->distinct()->pluck('person_id')
             ->merge($caps->keys())
             ->merge(DB::table('acc_capital_entries')
                 ->where('company_id', CompanyContext::id())
@@ -439,7 +439,7 @@ final class WithdrawalService
              * নিরীক্ষা, ১৩ অক্টোবর ২০২৬)। ⓘ আগে পর্দা কেবল তারিখ ধরত: আজ চাওয়া গত মাসের তারিখের উত্তোলন "বাকি"-তে কমত না, অথচ
              * পাহারা সেটা গুনত — পর্দা "৫,০০০ বাকি" বলত আর অনুরোধ ফিরত।
              */
-            $thisMonth = Withdrawal::query()
+            $thisMonth = Withdrawal::acrossBranches()
                 ->where('person_id', $personId)
                 ->where('status', '!=', DocumentStatus::CANCELLED)
                 ->where(fn ($q) => $q
@@ -449,7 +449,7 @@ final class WithdrawalService
                     ]))
                 ->sum('amount');
 
-            $everything = Withdrawal::query()
+            $everything = Withdrawal::acrossBranches()
                 ->where('person_id', $personId)
                 ->posted()
                 ->sum('amount');
@@ -525,7 +525,7 @@ final class WithdrawalService
         $from = $month->copy()->startOfMonth();
         $to = $month->copy()->endOfMonth();
 
-        $already = Withdrawal::query()
+        $already = Withdrawal::acrossBranches()
             ->where('person_id', $personId)
             ->where('status', '!=', DocumentStatus::CANCELLED)
             ->where(fn ($q) => $q

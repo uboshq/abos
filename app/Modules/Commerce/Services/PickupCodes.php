@@ -45,7 +45,7 @@ final class PickupCodes
             return null;
         }
 
-        $required = (bool) Storefront::query()->whereKey($order->storefront_id)->value('pickup_code_required');
+        $required = (bool) Storefront::acrossBranches()->whereKey($order->storefront_id)->value('pickup_code_required');
 
         return $required ? $this->fresh() : null;
     }

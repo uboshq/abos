@@ -49,7 +49,7 @@ final class RestaurantOrders
                 if ($tableId === null) {
                     throw ValidationException::withMessages(['table_id' => __('restaurant::orders.table_needed')]);
                 }
-                $table = DiningTable::query()->where('branch_id', $branchId)->lockForUpdate()->findOrFail($tableId);
+                $table = DiningTable::acrossBranches()->where('branch_id', $branchId)->lockForUpdate()->findOrFail($tableId);
                 $this->guardTableFree($table);
                 // ⭐ অতিথি বসলেন মানে টেবিল পরিষ্কার হয়ে গেছে — "পরিষ্কার বাকি" দাগ নিজে ওঠে, নইলে বিল শেষে আবার দাগ পড়ার আগ পর্যন্ত
                 //   বোর্ডে ভুল খবর থাকত (গভীর অডিট, ২১ ডিসেম্বর ২০২৬)
@@ -171,7 +171,7 @@ final class RestaurantOrders
         }
 
         DB::transaction(function () use ($order, $to): void {
-            $locked = DiningTable::query()->lockForUpdate()->findOrFail($to->id);
+            $locked = DiningTable::acrossBranches()->lockForUpdate()->findOrFail($to->id);
             $this->guardTableFree($locked, $order->id);
             $order->forceFill(['table_id' => $locked->id])->save();
         });
@@ -261,7 +261,7 @@ final class RestaurantOrders
         $this->guardOpen($order);
 
         return DB::transaction(function () use ($order, $lineIds, $by): RestOrder {
-            RestOrder::query()->whereKey($order->id)->lockForUpdate()->first();
+            RestOrder::acrossBranches()->whereKey($order->id)->lockForUpdate()->first();
             $live = RestOrderLine::query()->where('order_id', $order->id)->whereNull('voided_at')->lockForUpdate()->get();
             $moving = $live->whereIn('id', array_map('intval', $lineIds));
             // ⛔ তালার পরে আবার খোলা কিনা — ততক্ষণে অন্য যন্ত্রে বিল হয়ে গেলে বিলের পদ সরানো যায় না (পর্যালোচনা, ২২ ডিসেম্বর ২০২৬)
@@ -310,7 +310,7 @@ final class RestaurantOrders
         }
 
         return DB::transaction(function () use ($order, $amount, $moneyAccountId, $vouchers): \App\Modules\Accounts\Models\Voucher {
-            $locked = RestOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $locked = RestOrder::acrossBranches()->whereKey($order->id)->lockForUpdate()->firstOrFail();
             // ⛔ এক অর্ডারে টিপ একবার — দ্বিতীয়টা আগের ভাউচারের লিংক মুছে দিত (পর্যালোচনা fe/review-22); বেশি দিলে ভাউচার বাতিল করে আবার
             if ($locked->tip_voucher_id !== null) {
                 throw ValidationException::withMessages(['amount' => __('restaurant::orders.tip_once')]);
@@ -379,7 +379,7 @@ final class RestaurantOrders
         }
         $order->forceFill(['status' => RestOrder::PAID, 'paid_at' => now()])->save();
         if ($order->table_id !== null) {
-            DiningTable::query()->whereKey($order->table_id)->update(['needs_cleaning' => true]);
+            DiningTable::acrossBranches()->whereKey($order->table_id)->update(['needs_cleaning' => true]);
         }
     }
 
@@ -392,7 +392,7 @@ final class RestaurantOrders
 
     private function guardTableFree(DiningTable $table, ?int $exceptOrderId = null): void
     {
-        $busy = ! $table->is_active || RestOrder::query()->where('table_id', $table->id)->whereIn('status', RestOrder::LIVE)
+        $busy = ! $table->is_active || RestOrder::acrossBranches()->where('table_id', $table->id)->whereIn('status', RestOrder::LIVE)
             ->when($exceptOrderId !== null, fn ($q) => $q->whereKeyNot($exceptOrderId))->exists();
 
         if ($busy) {

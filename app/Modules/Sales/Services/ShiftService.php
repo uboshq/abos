@@ -62,7 +62,8 @@ final class ShiftService
              * দুইটা খোলা থাকলে দিনশেষে ঘাটতিটা কোন ড্রয়ারের তা তিনি
              * নিজেও বলতে পারতেন না।
              */
-            if (CounterShift::query()->open()->where('user_id', auth()->id())->exists()) {
+            // ⓘ একজনের একটাই খোলা শিফট — সব শাখায়; দেয়ালে দেখলে হেডারের শাখা বদলে দ্বিতীয় শিফট খোলা যেত
+            if (CounterShift::acrossBranches()->open()->where('user_id', auth()->id())->exists()) {
                 throw ValidationException::withMessages([
                     'user_id' => __('sales::validation.you_already_have_a_shift'),
                 ]);
@@ -117,7 +118,7 @@ final class ShiftService
              * গোনা থেকে। ⓘ এখন দ্বিতীয়জন তালার অপেক্ষায় থাকেন, তারপর বন্ধ দেখে ফেরেন।
              * পাহারা: [[AShiftClosedTwiceKeepsTheFirstCountTest]]।
              */
-            if (! CounterShift::query()->whereKey($shift->id)->lockForUpdate()->firstOrFail()->isOpen()) {
+            if (! CounterShift::acrossBranches()->whereKey($shift->id)->lockForUpdate()->firstOrFail()->isOpen()) {
                 throw ValidationException::withMessages([
                     'shift' => __('sales::validation.shift_already_closed'),
                 ]);
@@ -227,7 +228,8 @@ final class ShiftService
     /** এই ব্যবহারকারীর খোলা শিফট, থাকলে। */
     public function openFor(int $userId): ?CounterShift
     {
-        return CounterShift::query()->open()->where('user_id', $userId)->with('till')->first();
+        // ⓘ "আমার খোলা শিফট" — দেখার শাখা যা-ই হোক
+        return CounterShift::acrossBranches()->open()->where('user_id', $userId)->with('till')->first();
     }
 
     private function money(mixed $value): string

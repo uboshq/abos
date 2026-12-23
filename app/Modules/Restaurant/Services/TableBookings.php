@@ -98,13 +98,13 @@ final class TableBookings
 
     private function guardTable(int $branchId, int $tableId, int $party, Carbon $startsAt, int $minutes, ?int $exceptId): void
     {
-        $table = DiningTable::query()->where('branch_id', $branchId)->lockForUpdate()->findOrFail($tableId);
+        $table = DiningTable::acrossBranches()->where('branch_id', $branchId)->lockForUpdate()->findOrFail($tableId);
         if (! $table->is_active || $table->seats < $party) {
             throw ValidationException::withMessages(['table_id' => __('restaurant::bookings.too_small', ['seats' => $table->seats])]);
         }
 
         $endsAt = $startsAt->copy()->addMinutes($minutes);
-        $clash = TableBooking::query()->where('table_id', $tableId)->where('status', TableBooking::BOOKED)
+        $clash = TableBooking::acrossBranches()->where('table_id', $tableId)->where('status', TableBooking::BOOKED)
             ->when($exceptId !== null, fn ($q) => $q->whereKeyNot($exceptId))
             ->where('starts_at', '<', $endsAt)
             ->get()->first(fn (TableBooking $b) => $b->endsAt()->gt($startsAt));

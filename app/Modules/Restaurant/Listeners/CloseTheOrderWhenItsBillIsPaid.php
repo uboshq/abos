@@ -23,7 +23,7 @@ final class CloseTheOrderWhenItsBillIsPaid
             return;
         }
 
-        $order = RestOrder::query()->where('sales_invoice_id', $invoiceId)->first();
+        $order = RestOrder::acrossBranches()->where('sales_invoice_id', $invoiceId)->first();
         if ($order !== null) {
             $this->orders->markPaid($order);
         }

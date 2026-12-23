@@ -73,7 +73,7 @@ final class InsurancePrepaymentService
             ->whereNotNull('voucher_id')
             ->where('period_to', '>', $end->toDateString())
             // ⛔ নাগালের শাখা, হেডারের নয় — উল্টো দাখিলার একই সারি ([[reverseBefore()]], [[ActingBranches]]; পুনঃঅডিট, ৯ অক্টোবর ২০২৬)
-            ->whereIn('policy_id', ActingBranches::narrow(InsurancePolicy::query(), 'fin_insurance_policies.branch_id')->select('id'))
+            ->whereIn('policy_id', ActingBranches::narrow(InsurancePolicy::acrossBranches(), 'fin_insurance_policies.branch_id')->select('id'))
             // ⓘ ভাউচারের শাখার দেয়াল ছাড়া — নইলে হেডারের শাখাই আবার ফিরে আসত, অন্য শাখার কিস্তি বাদ পড়ত
             ->whereHas('voucher', fn ($q) => $q->withoutGlobalScope('user-branch')->whereIn('status', DocumentStatus::POSTED)->where('trx_date', '<=', $end->toDateString()))
             ->with(['policy', 'voucher' => fn ($q) => $q->withoutGlobalScope('user-branch'), 'voucher.lines.account'])

@@ -89,14 +89,14 @@ final class UndoThePaperOfACancelledVoucher
             $this->refuseWhatCannotUndoItself($voucher);
         }
 
-        Withdrawal::query()->where('voucher_id', $voucherId)->where('status', DocumentStatus::CONFIRMED)->get()
+        Withdrawal::acrossBranches()->where('voucher_id', $voucherId)->where('status', DocumentStatus::CONFIRMED)->get()
             ->each(fn (Withdrawal $withdrawal) => $withdrawal->unsettle($voucherId));
 
         /*
          * ⛔ যে ভাগ থেকে টাকা তোলা বা মূলধনে নেওয়া হয়ে গেছে, তার ঘোষণা বাতিল নয় — খাতা ২১৯০ পুরোটা ফেরাত অথচ তোলা টাকা থেকে
          * যেত, ২১৯০ ঋণাত্মক (ec, Finance লাইন-নিরীক্ষা, ১৩ অক্টোবর ২০২৬; [[TheProfitOutlivedItsCancelledPaperTest]])।
          */
-        foreach (ProfitShare::query()->where('voucher_id', $voucherId)->where('status', ProfitShare::POSTED)->get() as $share) {
+        foreach (ProfitShare::acrossBranches()->where('voucher_id', $voucherId)->where('status', ProfitShare::POSTED)->get() as $share) {
             if ($share->person_id !== null
                 && bccomp(app(ProfitDistribution::class)->outstandingFor((int) $share->person_id), (string) $share->amount, 4) < 0) {
                 throw ValidationException::withMessages([
@@ -105,10 +105,10 @@ final class UndoThePaperOfACancelledVoucher
             }
         }
 
-        ProfitShare::query()->where('voucher_id', $voucherId)->whereIn('status', [ProfitShare::POSTED, ProfitShare::DRAFT])
+        ProfitShare::acrossBranches()->where('voucher_id', $voucherId)->whereIn('status', [ProfitShare::POSTED, ProfitShare::DRAFT])
             ->update(['status' => ProfitShare::CANCELLED]);
 
-        CapitalEntry::query()->where('voucher_id', $voucherId)->where('in_kind', CapitalEntry::PROFIT)->delete();
+        CapitalEntry::acrossBranches()->where('voucher_id', $voucherId)->where('in_kind', CapitalEntry::PROFIT)->delete();
 
         RentalAdjustment::query()->where('voucher_id', $voucherId)->get()
             ->each(fn (RentalAdjustment $month) => $month->delete());
@@ -123,7 +123,7 @@ final class UndoThePaperOfACancelledVoucher
      */
     private function undoTheClaimStep(int $voucherId): void
     {
-        $claim = InsuranceClaim::query()
+        $claim = InsuranceClaim::acrossBranches()
             ->where(fn ($q) => $q->where('approval_voucher_id', $voucherId)->orWhere('close_voucher_id', $voucherId))
             ->first();
 
@@ -189,15 +189,15 @@ final class UndoThePaperOfACancelledVoucher
         } elseif (($accrual = RentalAccrual::query()->where('voucher_id', $id)->first()) !== null) {
             $paid = RentalAdjustment::query()->where('rental_contract_id', $accrual->rental_contract_id)
                 ->whereDate('for_month', $accrual->for_month->toDateString())->exists();
-            $paper = $paid ? (string) RentalContract::query()->whereKey($accrual->rental_contract_id)->value('document_no') : null;
+            $paper = $paid ? (string) RentalContract::acrossBranches()->whereKey($accrual->rental_contract_id)->value('document_no') : null;
         } elseif ($voucher->against_type === RentalContract::drillSourceType()
             && ! RentalAdjustment::query()->where('voucher_id', $id)->exists()) {
-            $paper = (string) RentalContract::query()->whereKey((int) $voucher->against_id)->value('document_no');
-        } elseif (($claim = InsuranceClaim::query()->where('approval_voucher_id', $id)->first()) !== null) {
+            $paper = (string) RentalContract::acrossBranches()->whereKey((int) $voucher->against_id)->value('document_no');
+        } elseif (($claim = InsuranceClaim::acrossBranches()->where('approval_voucher_id', $id)->first()) !== null) {
             // ⓘ অনুমোদন ফেরে কেবল যতক্ষণ টাকা আসেনি আর দাবি খোলা — নইলে পাওয়া টাকা কোন দাবির, তা খাতা আর জানত না
             $paper = $claim->closed_on !== null || bccomp((string) $claim->received_amount, '0', 4) > 0 ? $claim->drillDocumentNo() : null;
         } elseif ($voucher->against_type === InsuranceClaim::drillSourceType()
-            && ($claim = InsuranceClaim::query()->find((int) $voucher->against_id)) !== null && $claim->closed_on !== null) {
+            && ($claim = InsuranceClaim::acrossBranches()->find((int) $voucher->against_id)) !== null && $claim->closed_on !== null) {
             $paper = $claim->drillDocumentNo();
         }
 

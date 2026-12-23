@@ -53,7 +53,8 @@ class GratuityController extends Controller implements HasMiddleware
             // ⓘ খাতার ২১৩৪-এর জের — সঞ্চিতির যোগ − চূড়ান্ত পাওনায় মেটানো গ্র্যাচুইটি ([[FinalSettlements]]), এই কোম্পানির
             'booked' => bcsub(
                 (string) GratuityProvision::query()->where('company_id', CompanyContext::id())->whereDate('month', '<=', $on->toDateString())->sum('amount'),
-                (string) FinalSettlement::query()->where('company_id', CompanyContext::id())->where('status', FinalSettlement::APPROVED)
+                // ⓘ খাতার জের কোম্পানির — সঞ্চিতি পুরো কোম্পানির, তাই মেটানোও সব শাখার (দেয়ালে পড়লে জের বেশি দেখাত)
+                (string) FinalSettlement::acrossBranches()->where('company_id', CompanyContext::id())->where('status', FinalSettlement::APPROVED)
                     ->whereDate('last_day', '<=', $on->toDateString())->sum('gratuity'),
                 4,
             ),

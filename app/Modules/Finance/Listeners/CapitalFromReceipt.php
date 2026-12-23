@@ -48,7 +48,7 @@ final class CapitalFromReceipt
         // ⛔ শাখার দেয়াল ছাড়া — সইকারীর হেডারে অন্য শাখা থাকলে রসিদটা "নেই" হত, আর মূলধনের সারি বসতই না (পুনঃঅডিট, ৯ অক্টোবর ২০২৬)
         $voucher = Voucher::query()->withoutGlobalScope('user-branch')->where('public_id', $event->publicId)->with('lines')->first();
 
-        if ($voucher === null || CapitalEntry::query()->where('voucher_id', $voucher->id)->exists()) {
+        if ($voucher === null || CapitalEntry::acrossBranches()->where('voucher_id', $voucher->id)->exists()) {
             return;
         }
 
@@ -66,7 +66,7 @@ final class CapitalFromReceipt
         $personId = (int) $event->payload['party_id'];
 
         // আগে যে ভূমিকায় দিয়েছেন (মালিক / অংশীদার) — নাহলে মালিক
-        $role = CapitalEntry::query()->where('person_id', $personId)->latest('id')->value('contributor_type')
+        $role = CapitalEntry::acrossBranches()->where('person_id', $personId)->latest('id')->value('contributor_type')
             ?? CapitalEntry::OWNER;
 
         $entry = app(CapitalService::class)->record([

@@ -37,7 +37,7 @@ final class ShopPauses
         }
 
         return DB::transaction(function () use ($shop, $data, $userId): ShopPause {
-            Storefront::query()->whereKey($shop->id)->lockForUpdate()->first();
+            Storefront::acrossBranches()->whereKey($shop->id)->lockForUpdate()->first();
             ShopPause::query()->where('storefront_id', $shop->id)->where('is_active', true)->get()->each(fn (ShopPause $p) => $p->update(['is_active' => false]));
 
             return ShopPause::query()->create([...$data, 'storefront_id' => $shop->id, 'is_active' => true, 'created_by' => $userId]);

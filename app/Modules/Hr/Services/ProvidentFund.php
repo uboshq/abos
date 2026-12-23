@@ -149,7 +149,7 @@ final class ProvidentFund
 
         $proposedPercent = $this->employeePercent();
         $rows = [];
-        $staff = Employee::query()->onPayrollFor($on->copy()->endOfMonth());
+        $staff = Employee::acrossBranches()->onPayrollFor($on->copy()->endOfMonth()); // ⓘ শাখায় নামে কেবল নিচের $for দিয়ে, দেয়ালে নয়
         // ⓘ মানুষ ধরে চাইলে কেবল তাঁর দেখার শাখার কর্মী — পর্দায় যা দেখেন, "বসান" ঠিক তাতেই ([[BranchReach::employeesInView()]])
         $staff = $for === null ? $staff : app(BranchReach::class)->employeesInView($staff, $for);
 

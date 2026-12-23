@@ -46,7 +46,7 @@ final class ShopNotices
         }
 
         return DB::transaction(function () use ($shop, $data, $userId): ShopNotice {
-            Storefront::query()->whereKey($shop->id)->lockForUpdate()->first();
+            Storefront::acrossBranches()->whereKey($shop->id)->lockForUpdate()->first();
 
             if (ShopNotice::query()->where('storefront_id', $shop->id)->where('is_active', true)->count() >= self::MAX_ACTIVE) {
                 throw ValidationException::withMessages(['text_en' => __('commerce::shop_notice.refuse.too_many', ['max' => self::MAX_ACTIVE])]);

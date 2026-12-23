@@ -20,7 +20,7 @@ final class PaymentChangeSummary implements SummarisesAnApproval
     public function summary(Approval $approval): ?string
     {
         $change = PaymentChange::query()->find($approval->approvable_id);
-        $employee = $change === null ? null : Employee::query()->find($change->employee_id);
+        $employee = $change === null ? null : Employee::acrossBranches()->find($change->employee_id);
 
         if ($change === null || $employee === null) {
             return null;
