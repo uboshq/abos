@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests\Concerns;
 
 use App\Core\Support\CompanyContext;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use ReflectionProperty;
 
 /**
@@ -29,6 +32,12 @@ trait RequestsLikeTheWeb
         if (! $this->requestsAsTheWeb()) {
             return parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
         }
+
+        /*
+         * ⓘ CSRF নিজেই "কনসোল + পরীক্ষা" দেখে চুপ থাকে ([[PreventRequestForgery::runningUnitTests()]]) — ওয়েব হলে সব পোস্ট
+         *   419 দিত। সাধারণ পরীক্ষার মতোই বন্ধ রাখা; পরীক্ষা করা হচ্ছে কেবল কোম্পানির পাহারা।
+         */
+        $this->withoutMiddleware([PreventRequestForgery::class, ValidateCsrfToken::class, VerifyCsrfToken::class]);
 
         $flag = new ReflectionProperty($this->app, 'isRunningInConsole');
         $was = $flag->getValue($this->app);
