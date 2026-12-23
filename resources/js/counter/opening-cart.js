@@ -130,6 +130,8 @@ export default function openingCart({ products = [], rows = {}, count = 15, text
         nextKey: count,
         texts,
         scan: { open: false, row: null, imei1: '', imei2: '', serial: '', color: '', useImei1: true, useImei2: true, useSerial: false, error: '' },
+        // ⭐ "আগেই দেওয়া আছে"-র পপআপ — মালিক, ২৩ ডিসেম্বর ২০২৬ (MGC, Hoco DS64 দুইবার খোলা মজুদে ৪ দেখাল)
+        already: { open: false, row: null, text: '', edit: '' },
 
         // ── স্ক্যানের প্যানেল ────────────────────────────────────────────
         productOf(row) {
@@ -328,7 +330,60 @@ export default function openingCart({ products = [], rows = {}, count = 15, text
          * ⭐ পণ্য বাছা — দর, বিক্রয়মূল্য আর পণ্যের নীতি (markup বা margin) ফিরে আসে, ক্রয়ের পর্দার মতো
          * ([[direct-purchase.js]])। ⓘ আগে লেখা দর থাকলে সেটা টেকে — মানুষের লেখা মুছে দেওয়া হয় না।
          */
+        /**
+         * ⭐ বাছা গুদামে এই পণ্যের খোলা মজুদ আগেই বসানো কি না — থাকলে পপআপ: কবে, কত, আর "সংশোধন করুন"।
+         * ⓘ গুদাম পাতার উপরের বাছাই থেকে; সার্ভারও নিজে থামায়, এটা কেবল আগেভাগে জানানো।
+         */
+        openedIn(product) {
+            const select = this.$root && this.$root.querySelector ? this.$root.querySelector('[name="warehouse_id"]') : null
+            const warehouse = select ? String(select.value || '') : ''
+            const opened = (product && product.opened) || {}
+            return warehouse !== '' && opened[warehouse] ? opened[warehouse] : null
+        },
+
+        warnAlready(row, product, earlier) {
+            this.already.row = row
+            this.already.edit = earlier.edit || ''
+            this.already.text = (this.texts.already || '')
+                .replace(':product', product.name || product.code || '')
+                .replace(':date', earlier.date || '')
+                .replace(':qty', earlier.qty || '')
+            this.already.open = true
+            const dialog = this.$root && this.$root.querySelector ? this.$root.querySelector('[data-opening-already]') : null
+            if (dialog && ! dialog.open && typeof dialog.showModal === 'function') dialog.showModal()
+        },
+
+        /** পপআপ বন্ধ — সারিটা খালি হয়, যাতে একই পণ্য দ্বিতীয়বার না যায় */
+        closeAlready() {
+            const row = this.already.row
+            if (row) {
+                row.product_id = ''
+                row.search = ''
+                row.open = false
+            }
+            this.already = { open: false, row: null, text: '', edit: '' }
+            const dialog = this.$root && this.$root.querySelector ? this.$root.querySelector('[data-opening-already]') : null
+            if (dialog && dialog.open) dialog.close()
+        },
+
         pick(row, product) {
+            const earlier = this.openedIn(product)
+            if (earlier) {
+                this.warnAlready(row, product, earlier)
+                return
+            }
+
+            // ⓘ একই কার্টের অন্য সারিতে এই পণ্য আগেই — দ্বিতীয় সারি নয় (সার্ভারও থামায়)
+            if (this.rows.some((other) => other !== row && other.product_id === String(product.id))) {
+                this.already.row = row
+                this.already.edit = ''
+                this.already.text = (this.texts.in_cart || '').replace(':product', product.name || product.code || '')
+                this.already.open = true
+                const dialog = this.$root && this.$root.querySelector ? this.$root.querySelector('[data-opening-already]') : null
+                if (dialog && ! dialog.open && typeof dialog.showModal === 'function') dialog.showModal()
+                return
+            }
+
             row.product_id = String(product.id)
             row.search = product.barcode ? `${product.code} — ${product.name} — ${product.barcode}` : `${product.code} — ${product.name}`
             row.open = false

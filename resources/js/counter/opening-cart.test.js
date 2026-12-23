@@ -217,3 +217,65 @@ describe('openingCart — Enter', () => {
         expect(grown[2].focus).toHaveBeenCalled()
     })
 })
+
+/*
+ * ⛔ মালিক, ২৩ ডিসেম্বর ২০২৬ (MGC, Hoco DS64 দুইবার খোলা মজুদে ৪): খোলা মজুদ একবারই — বাছা গুদামে আগেই দেওয়া থাকলে
+ *   পণ্য বাছার সাথে সাথে পপআপ (কবে, কত, "সংশোধন করুন"), সারিতে পণ্য বসে না; একই কার্টের অন্য সারিতে থাকলেও।
+ */
+describe('openingCart — আগেই দেওয়া খোলা মজুদ', () => {
+    function withWarehouse(cart, id) {
+        const dialog = { open: false, showModal: vi.fn(function () { this.open = true }), close: vi.fn(function () { this.open = false }) }
+        cart.$root = {
+            querySelector: (sel) => (sel === '[name="warehouse_id"]' ? { value: String(id) } : sel === '[data-opening-already]' ? dialog : null),
+            querySelectorAll: () => [],
+        }
+
+        return dialog
+    }
+
+    const opened = [{ ...products[0], opened: { 7: { date: '18/12/2026', qty: '2', edit: '/inventory/stock/opening/25/edit' } } }]
+    const texts = { already: ':product — :date, :qty', in_cart: ':product আগেই কার্টে' }
+
+    it('বাছা গুদামে আগেই দেওয়া থাকলে পপআপ খোলে, সারিতে পণ্য বসে না, আর বন্ধ করলে সারি খালি', () => {
+        const cart = make({ products: opened, texts })
+        const dialog = withWarehouse(cart, 7)
+        const row = cart.rows[0]
+
+        cart.pick(row, cart.products[0])
+
+        expect(row.product_id).toBe('')
+        expect(cart.already.open).toBe(true)
+        expect(cart.already.text).toBe('Napa 500mg — 18/12/2026, 2')
+        expect(cart.already.edit).toBe('/inventory/stock/opening/25/edit')
+        expect(dialog.showModal).toHaveBeenCalled()
+
+        row.search = 'NAPA-500'
+        cart.closeAlready()
+        expect(row.search).toBe('')
+        expect(cart.already.open).toBe(false)
+        expect(dialog.close).toHaveBeenCalled()
+    })
+
+    it('অন্য গুদামে দেওয়া থাকলে এই গুদামে বাছা চলে', () => {
+        const cart = make({ products: opened, texts })
+        withWarehouse(cart, 8)
+
+        cart.pick(cart.rows[0], cart.products[0])
+
+        expect(cart.rows[0].product_id).toBe('1')
+        expect(cart.already.open).toBe(false)
+    })
+
+    it('একই কার্টের অন্য সারিতে একই পণ্য থাকলে দ্বিতীয় সারিতে বসে না', () => {
+        const cart = make({ texts })
+        withWarehouse(cart, 7)
+
+        cart.pick(cart.rows[0], cart.products[1])
+        cart.pick(cart.rows[1], cart.products[1])
+
+        expect(cart.rows[0].product_id).toBe('2')
+        expect(cart.rows[1].product_id).toBe('')
+        expect(cart.already.text).toBe('Napa Extra আগেই কার্টে')
+        expect(cart.already.edit).toBe('')
+    })
+})

@@ -77,6 +77,9 @@ class OpeningStockController extends Controller implements HasMiddleware
 
             'entered' => $this->entered($request),
 
+            // ⭐ কোন পণ্যের কোন গুদামে খোলা মজুদ আগেই বসানো — পণ্য বাছার সাথে সাথে পপআপ (মালিক, ২৩ ডিসেম্বর ২০২৬)
+            'opened' => $this->openedMap(),
+
             /*
              * মোট মূল্য নিজের কোয়েরিতে, তালিকা থেকে নয়।
              *
@@ -529,6 +532,38 @@ class OpeningStockController extends Controller implements HasMiddleware
      *
      * @return Collection<int, Product>
      */
+    /**
+     * ⭐ আগে বসানো খোলা মজুদ — পণ্য → গুদাম → {দিন, পরিমাণ, সংশোধনের ঠিকানা} (মালিক, ২৩ ডিসেম্বর ২০২৬, MGC-র Hoco DS64:
+     *   একই পণ্যে দুইবার খোলা মজুদ পড়ে মজুদ দ্বিগুণ দেখাল)। ⓘ পর্দা পণ্য বাছার সাথে সাথে জানায়, সার্ভার নিজেও থামায়
+     *   ([[OpeningStockService::assertSane()]])। ⓘ সংশোধিত/মোছা সারি বাদ ([[OpeningStockService::correctionOf()]]); লট ধরা
+     *   পণ্যে কেবল "Opening" লট (খালি লট) — হাতে লেখা আলাদা লট চালুর দিনে আলাদা বসতেই পারে।
+     *
+     * @return array<int, array<int, array{date: string, qty: string, edit: string}>>
+     */
+    private function openedMap(): array
+    {
+        $rows = StockMovement::query()->withoutGlobalScopes(\App\Modules\Inventory\Services\StockService::VIEW_WALLS)
+            ->where('inv_stock_movements.company_id', CompanyContext::id())
+            ->where('inv_stock_movements.source_type', OpeningStockService::SOURCE_TYPE)
+            ->where('inv_stock_movements.floor_change', '>', 0)
+            ->whereNotExists(fn ($q) => OpeningStockService::correctionOf($q, 'inv_stock_movements.id'))
+            ->leftJoin('inv_batches as b', 'b.id', '=', 'inv_stock_movements.batch_id')
+            ->where(fn ($q) => $q->whereNull('inv_stock_movements.batch_id')->orWhere('b.batch_no', OpeningStockService::OPENING_LOT))
+            ->orderBy('inv_stock_movements.id')
+            ->get(['inv_stock_movements.id', 'inv_stock_movements.product_id', 'inv_stock_movements.warehouse_id', 'inv_stock_movements.trx_date', 'inv_stock_movements.floor_change']);
+
+        $map = [];
+        foreach ($rows as $r) {
+            $map[(int) $r->product_id][(int) $r->warehouse_id] ??= [
+                'date' => \App\Core\Support\DateFormat::format($r->trx_date),
+                'qty' => rtrim(rtrim(bcadd((string) $r->floor_change, '0', 4), '0'), '.'),
+                'edit' => route('inventory.stock.opening.edit', $r->id),
+            ];
+        }
+
+        return $map;
+    }
+
     private function openProducts()
     {
         return Product::query()->soldInViewedBranch()->active()->orderBy('name_en')->get();
@@ -560,6 +595,17 @@ class OpeningStockController extends Controller implements HasMiddleware
                 'inv_stock_movements.floor_change as qty',
                 DB::raw('COALESCE(inv_cost_layers.qty_in * inv_cost_layers.unit_cost, 0) as value'),
                 'inv_cost_layers.unit_cost',
+                /*
+                 * ⭐ দ্বৈত চিহ্ন — মালিক, ২৩ ডিসেম্বর ২০২৬ (MGC, Hoco DS64): একই পণ্য × গুদাম × লটে কয়টা জীবিত খোলা মজুদ
+                 *   (সংশোধিত/মোছা বাদ)। ১-এর বেশি হলে তালিকায় লাল "দুইবার" — নতুন নিয়মের আগে যা ঢুকেছে তা চোখে পড়ে।
+                 *   ⓘ লট null-নিরাপদ মেলে (`<=>`); হাতে লেখা আলাদা লট আলাদা গোনা — চালুর দিনে কয়েক লট থাকতেই পারে।
+                 */
+                DB::raw("(SELECT COUNT(*) FROM inv_stock_movements twin
+                    WHERE twin.company_id = inv_stock_movements.company_id AND twin.product_id = inv_stock_movements.product_id
+                      AND twin.warehouse_id = inv_stock_movements.warehouse_id AND twin.batch_id <=> inv_stock_movements.batch_id
+                      AND twin.source_type = '".OpeningStockService::SOURCE_TYPE."' AND twin.floor_change > 0
+                      AND NOT EXISTS (SELECT 1 FROM inv_stock_movements undo WHERE undo.source_type = '".OpeningStockService::CORRECTED."' AND undo.source_id = twin.id)
+                ) as openings"),
             ])
             ->when($request->query('sort') === 'oldest', fn ($q) => $q->orderBy('inv_stock_movements.id'))
             ->when($request->query('sort') === 'name', fn ($q) => $q->orderBy('inv_products.name_en'))

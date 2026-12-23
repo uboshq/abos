@@ -232,22 +232,22 @@ final class OpeningStockService
             $no = trim((string) ($row['batch_no'] ?? ''));
 
             /*
-             * ⭐ লট খালি → "Opening" — মালিক, ৬ অক্টোবর ২০২৬ (সিরিজ নয়, খোলা মজুদের জন্য)। ⓘ একই পণ্যে আগে থেকে
-             * "Opening" লট থাকলে সেই লটেই যোগ হয় — হাতে লেখা লটের একই নিয়ম ([[BatchService::receive()]] খুঁজে পেলে সেটাই দেয়),
-             * আর তাই এই লটে "আগেই বসানো" আটকায় না (`$topUp`)।
+             * ⭐ লট খালি → "Opening" — মালিক, ৬ অক্টোবর ২০২৬ (সিরিজ নয়, খোলা মজুদের জন্য)।
+             * ⛔ মালিক, ২৩ ডিসেম্বর ২০২৬ (MGC, Hoco DS64 — ১৮ আর ২১ ডিসেম্বর দুইবার ২টা করে, মজুদ ৪ দেখাল): খোলা মজুদ এক পণ্যে
+             *    এক গুদামে **একবারই**। আগে এই "Opening" লটে "আগেই বসানো" যাচাই বন্ধ ছিল (`$topUp`), তাই দ্বিতীয়বার দিলে চুপচাপ
+             *    যোগ হত। এখন আটকায় — বদলাতে হলে আগের সারির "সংশোধন" ([[correct()]]); মাল বেরিয়ে গেলে গণনা ও সমন্বয়।
+             *    ⓘ আন্তর্জাতিক মান (SAP-এর initial entry, Odoo/NetSuite-এর opening balance): চালুর দিনে প্রতি পণ্য × গুদাম (লট
+             *    ধরা হলে × লট) একটা খোলা হিসাব; পরের ভুল সংশোধন বা সমন্বয়ে, দ্বিতীয় খোলা হিসাবে নয়।
              */
-            $topUp = false;
-
             if ($no === '') {
                 $no = self::OPENING_LOT;
-                $topUp = true;
             }
 
             $batch = app(BatchService::class)->receive(product: $product, batchNo: $no, expiry: ($row['expiry_date'] ?? null) ?: null);
         }
 
         $this->lockProduct($product);
-        $this->assertSane($product, $warehouse, $qty, $cost, $batch, $topUp ?? false, $date ?? now());
+        $this->assertSane($product, $warehouse, $qty, $cost, $batch, false, $date ?? now());
 
         // ⭐ ফ্রি — খরচ ছাড়া, একই লটে (ক্রয়ের মতো); খরচের স্তরে বসে না
         $free = trim((string) ($row['free_qty'] ?? ''));
@@ -314,6 +314,22 @@ final class OpeningStockService
             // ⓘ সংশোধিত বা মুছে ফেলা সারি আর বসানো নয় — একই লট আবার দেওয়া যায় (৬ অক্টোবর ২০২৬)
             ->whereNotExists(fn ($q) => self::correctionOf($q, 'inv_stock_movements.id'))
             ->exists();
+    }
+
+    /**
+     * ⓘ আগে বসানো খোলা মজুদের সারি — [[exists()]]-এর একই শর্তে, প্রথমটা; "আগেই বসানো"-র বার্তায় তারিখ আর পরিমাণ, আর পর্দার পপআপে
+     *   সংশোধনের লিংক ([[\App\Modules\Inventory\Http\Controllers\OpeningStockController::openedMap()]])।
+     */
+    public function earlier(Product $product, Warehouse $warehouse, ?Batch $batch = null): ?StockMovement
+    {
+        return StockMovement::query()->withoutGlobalScopes(StockService::VIEW_WALLS)
+            ->where('product_id', $product->id)
+            ->where('warehouse_id', $warehouse->id)
+            ->where('source_type', self::SOURCE_TYPE)
+            ->when($product->track_batch && $batch !== null, fn ($q) => $q->where('batch_id', $batch->id))
+            ->whereNotExists(fn ($q) => self::correctionOf($q, 'inv_stock_movements.id'))
+            ->orderBy('id')
+            ->first();
     }
 
     /** ⓘ মূল সারির উল্টো চলাচল আছে কি না — তালিকা আর [[exists()]] একই শর্তে */
@@ -649,7 +665,8 @@ final class OpeningStockService
      *
      * ⓘ আগে যাচাই চলত তালা ছাড়া, আর একক পথে লেনদেনের বাইরেও: দুইবার চাপা বা দুই ট্যাবে দুইজনই "বসেনি" দেখতেন, আর মজুদ,
      * খরচের স্তর আর Dr মজুদ / Cr শুরুর মূলধন দুইবার বসত। ⓘ তালা পড়ার পরের সাধারণ পড়া সর্বশেষ কমিট দেখে, তাই দ্বিতীয়জন
-     * অপেক্ষা শেষে প্রথমজনের সারি দেখেন আর থামেন। ⚠️ "Opening" লটে যোগ (`$topUp`) ইচ্ছা করেই বারবার চলে — মালিকের নিয়ম।
+     * অপেক্ষা শেষে প্রথমজনের সারি দেখেন আর থামেন। ⛔ "Opening" লটেও একবারই (মালিক, ২৩ ডিসেম্বর ২০২৬); `$topUp` কেবল
+     * [[correct()]]-এর জন্য — সেখানে পুরনো সারিটা আগেই উল্টানো, তাই নিজেকে "আগেই বসানো" দেখে না।
      */
     private function lockProduct(Product $product): void
     {
@@ -715,10 +732,14 @@ final class OpeningStockService
         }
 
         if (! $topUp && $this->exists($product, $warehouse, $batch)) {
+            $earlier = $this->earlier($product, $warehouse, $batch);
+
             throw ValidationException::withMessages([
                 'product_id' => __('inventory::message.opening_already_done', [
                     'product' => $product->name(),
                     'warehouse' => $warehouse->name(),
+                    'date' => $earlier === null ? '—' : \App\Core\Support\DateFormat::format($earlier->trx_date),
+                    'qty' => $earlier === null ? '—' : rtrim(rtrim(bcadd((string) $earlier->floor_change, '0', 4), '0'), '.'),
                 ]),
             ]);
         }
