@@ -85,6 +85,7 @@ final class MergedModulesTest extends TestCase
             $this->assertSame($family['label'], $entry['label'], "⛔ {$host}: এক করা মডিউলের নাম");
             // ⓘ `_via` = কোন টাইল থেকে এলেন (মালিক, ১৬ ডিসেম্বর ২০২৬, 22ac6d0bb6) — ঠিকানা একই পাতা, তাই তুলনা তা বাদে
             $urls = array_map(fn (string $u): string => $this->withoutVia($u), collect($entry['groups'])->flatten(1)->pluck('url')->filter()->all());
+            $center = array_map(fn (string $u): string => $this->withoutVia($u), collect($entry['center'] ?? [])->flatten(1)->pluck('url')->filter()->all());
 
             foreach ([$host, ...$family['guests']] as $member) {
                 $this->assertContains($member, $entry['codes'], "⛔ {$member} {$host}-এর ভিতরে নেই");
@@ -108,6 +109,20 @@ final class MergedModulesTest extends TestCase
                     }
 
                     $this->assertContains($this->withoutVia((string) $row['url']), $urls, "⛔ {$member} › {$row['key']} ({$row['url']}) — {$host}-এর মেনুতে নেই, সারিটা হারিয়েছে");
+                    $checked++;
+                }
+
+                /*
+                 * ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): অনেক রিপোর্ট মেনুর সারি থেকে রিপোর্ট সেন্টারে (`center_only`) গেছে — সেগুলোও
+                 *   এক করার পরে হারায় না: সদস্যের সেন্টারের প্রতিটা সারি আশ্রয়দাতার সেন্টারে, একই ঠিকানায় (Tab 3, ২৪ ডিসেম্বর ২০২৬)।
+                 *   ⓘ ছাঁটাইয়ের পরে কেবল মেনুর সারি গুনলে দাবিটা ১৬৫টায় নেমেছিল — সীমা নামানো নয়, সরানো সারিগুলোও দাবির ভিতরে আনা।
+                 */
+                foreach (collect($this->entry($apart, $member)['center'] ?? [])->flatten(1) as $row) {
+                    if (($row['url'] ?? null) === null) {
+                        continue;
+                    }
+
+                    $this->assertContains($this->withoutVia((string) $row['url']), $center, "⛔ {$member} › {$row['key']} ({$row['url']}) — {$host}-এর রিপোর্ট সেন্টারে নেই, সারিটা হারিয়েছে");
                     $checked++;
                 }
             }
@@ -315,10 +330,15 @@ final class MergedModulesTest extends TestCase
         $looks = MenuLook::forRows('accounts', $rows);
 
         $kinds = [];
-        foreach ($looks as $look) {
-            $this->assertNotNull($look['kind'], '⛔ হিসাব ও অর্থের একটা সারি কোনো ভাগে নেই');
-            if ($look['starts']) {
-                $kinds[] = $look['kind'];
+        foreach ($looks as $i => $look) {
+            /*
+             * ⭐ এক সারির ভাগ মাথা ছাড়া (মালিক, ২০ ডিসেম্বর ২০২৬) — মেনু ছাঁটাইয়ের পরে (নিয়ম ক, c25145b92) হিসাবের একটা ভাগে একটাই সারি
+             *   থাকতে পারে; ভাগটা তবু নিজের জায়গায় গোনা, যোগাযোগের ভাগের মতোই ([[soleRowGroup()]]; Tab 3, ২৪ ডিসেম্বর ২০২৬)।
+             */
+            $kind = $look['kind'] ?? $this->soleRowGroup('accounts', $rows, $i);
+            $this->assertNotNull($kind, '⛔ হিসাব ও অর্থের একটা সারি কোনো ভাগে নেই: '.($rows[$i]['key'] ?? '?'));
+            if ($look['starts'] || $look['kind'] === null) {
+                $kinds[] = $kind;
             }
         }
 

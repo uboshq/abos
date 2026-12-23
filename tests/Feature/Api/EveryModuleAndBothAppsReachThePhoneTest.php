@@ -27,7 +27,9 @@ final class EveryModuleAndBothAppsReachThePhoneTest extends TestCase
     use RefreshDatabase;
 
     private const NEW_ON_THE_PHONE = ['pos', 'restaurant', 'service', 'beauty', 'commerce', 'crm', 'supplier', 'master_data',
-        'fixed_assets', 'governance', 'notification', 'sales_intel', 'mail', 'platform', 'backup'];
+        'fixed_assets', 'governance', 'notification', 'sales_intel', 'mail', 'platform', 'backup',
+        // ⓘ উৎপাদন — ২২ ডিসেম্বর ২০২৬-এর নতুন মডিউল, একই নিয়মে ফোনে (২৪ ডিসেম্বর ২০২৬)
+        'production'];
 
     private const WRITE = '/api/v1/notifications/read-all';
 

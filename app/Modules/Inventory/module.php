@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 use App\Core\Engines\Print\PaperSize;
 use App\Core\Events\ApprovalDecided;
+use App\Core\Support\Edition;
 use App\Models\UserDataScope;
 use App\Modules\Inventory\Assistant\StockOnHandTool;
 use App\Modules\Inventory\Assistant\StockSummaryTool;
 use App\Modules\Inventory\Dashboard\InventoryDashboard;
 use App\Modules\Inventory\Dashboard\InventoryWidgets;
 use App\Modules\Inventory\Imports\OpeningStockImporter;
+use App\Modules\Inventory\Imports\PriceUpdateImporter;
 use App\Modules\Inventory\Imports\ProductImporter;
 use App\Modules\Inventory\Listeners\FinishTheIssueOnTheLastSignature;
 use App\Modules\Inventory\Models\CostLayer;
@@ -27,6 +29,8 @@ use App\Modules\Inventory\Reports\InventoryAnalysisReports;
 use App\Modules\Inventory\Reports\InventoryControlReports;
 use App\Modules\Inventory\Reports\StockReports;
 use App\Modules\Inventory\Services\GoodsWaitingToBePlaced;
+use App\Modules\Inventory\Support\SerialRow;
+use App\Modules\Inventory\Support\StockProcess;
 use App\Modules\Inventory\Widgets\StockAlertsSummary;
 
 /**
@@ -100,7 +104,7 @@ return [
             ['label' => 'inventory::label.title', 'icon' => 'printer', 'route' => 'inventory.label.index',
                 'permission' => 'inventory.product.view',
                 // ⓘ Managio-তে এই পাতা রিটেইল ম্যানেজমেন্টের মেনুতে (দোকানের ঘর) — দুই জায়গায় দুই নামে একই পাতা নয় (গভীর অডিট, ২১ ডিসেম্বর ২০২৬)
-                'shown_when' => [\App\Core\Support\Edition::class, 'isNot', ['managio']]],
+                'shown_when' => [Edition::class, 'isNot', ['managio']]],
 
             ['label' => 'inventory::menu.warehouses', 'icon' => 'building', 'route' => 'inventory.warehouse.index', 'permission' => 'inventory.warehouse.view', 'needs_setting' => 'inventory.full_process'],
 
@@ -140,7 +144,7 @@ return [
                 'route' => 'purchase.receipt.index', 'permission' => 'purchase.receipt.view',
                 'setting' => 'purchase.screen_receipts', 'opens' => ['purchase.receipt.*'],
                 // ⓘ অতিথি সারি — দরজা ক্রয়ের, তাই পূর্ণ মজুদ পদ্ধতি বন্ধে কেবল মেনু থেকে সরে (Managio, [[StockProcess]])
-                'shown_when' => [\App\Modules\Inventory\Support\StockProcess::class, 'full']],
+                'shown_when' => [StockProcess::class, 'full']],
 
             /*
              * বসানোর সারিটা মজুদের **ঠিক আগে** — মালিকের সিদ্ধান্ত,
@@ -196,7 +200,7 @@ return [
             ['label' => 'inventory::menu.lot_assign', 'icon' => 'attachment', 'route' => 'inventory.stock.lot', 'permission' => 'inventory.stock.lot', 'needs_setting' => 'inventory.full_process'],
             // ⓘ এক শাখার দোকানে স্থানান্তরের জায়গা নেই — কেবল মেনু থেকে সরে ([[StockProcess::fullOrManyBranches()]])
             ['label' => 'inventory::menu.transfers', 'icon' => 'swap', 'route' => 'inventory.transfer.index', 'permission' => 'inventory.transfer.view',
-                'shown_when' => [\App\Modules\Inventory\Support\StockProcess::class, 'fullOrManyBranches']],
+                'shown_when' => [StockProcess::class, 'fullOrManyBranches']],
 
             /*
              * ⭐ মাল গোনা — ২৪ সেপ্টেম্বর ২০২৬।
@@ -207,7 +211,7 @@ return [
             ['label' => 'inventory::menu.counts', 'icon' => 'check-circle', 'route' => 'inventory.count.index',
                 'permission' => 'inventory.count.view',
                 // ⓘ Managio-তে এই পাতা রিটেইল ম্যানেজমেন্টের মেনুতে (দোকানের ঘর) — দুই জায়গায় দুই নামে একই পাতা নয় (গভীর অডিট, ২১ ডিসেম্বর ২০২৬)
-                'shown_when' => [\App\Core\Support\Edition::class, 'isNot', ['managio']]],
+                'shown_when' => [Edition::class, 'isNot', ['managio']]],
 
             /*
              * ⭐ গুণমান পরিদর্শন — ২৪ সেপ্টেম্বর ২০২৬।
@@ -227,7 +231,7 @@ return [
             ['label' => 'inventory::menu.serials', 'icon' => 'search', 'route' => 'inventory.serial.index',
                 'permission' => 'inventory.serial.view',
                 // ⓘ Managio-তে রিটেইলের ভাগে থাকলে এখানে নয় (যন্ত্রের পর্দা বন্ধ হলে রিটেইল থেকে সরে, তখন এখানে) — গভীর অডিট, ২১ ডিসেম্বর ২০২৬
-                'shown_when' => [\App\Modules\Inventory\Support\SerialRow::class, 'shown']],
+                'shown_when' => [SerialRow::class, 'shown']],
 
             /*
              * রান্না — লেনদেনে, রেসিপির পাশে নয়।
@@ -275,7 +279,7 @@ return [
             /* ⭐ গুদামভিত্তিক মজুদ ও সমন্বয়ের ইতিহাস — ২১ সেপ্টেম্বর ২০২৬ */
             ['center_only' => true, 'label' => 'inventory::menu.stock_by_warehouse', 'icon' => 'building', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'stock-by-warehouse'], 'permission' => 'inventory.report',
-                'shown_when' => [\App\Modules\Inventory\Support\StockProcess::class, 'fullOrManyBranches']],
+                'shown_when' => [StockProcess::class, 'fullOrManyBranches']],
             ['center_only' => true, 'label' => 'inventory::menu.adjustments', 'icon' => 'clock', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'adjustments'], 'permission' => 'inventory.report'],
             /*
@@ -713,7 +717,7 @@ return [
         'opening_stock' => OpeningStockImporter::class,
 
         // ⭐ আগে থেকে থাকা পণ্যের দাম একসাথে — নমুনায় এখনকার দাম ভরা (MRG, ২১ ডিসেম্বর ২০২৬; [[PriceUpdateImporter]])
-        'price_update' => \App\Modules\Inventory\Imports\PriceUpdateImporter::class,
+        'price_update' => PriceUpdateImporter::class,
     ],
 
     /*

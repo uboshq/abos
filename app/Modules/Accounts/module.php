@@ -1,8 +1,11 @@
 <?php
 
 declare(strict_types=1);
+use App\Core\Contracts\DayCloseReminder;
+use App\Core\Contracts\OnlineMoneyBooks;
 use App\Core\Engines\Print\PaperSize;
 use App\Core\Events\ApprovalDecided;
+use App\Core\Events\ApprovalWithdrawn;
 use App\Modules\Accounts\Dashboard\AccountsActivity;
 use App\Modules\Accounts\Dashboard\AccountsDashboard;
 use App\Modules\Accounts\Dashboard\AccountsWidgets;
@@ -18,7 +21,11 @@ use App\Modules\Accounts\Imports\FixedAssetOpeningImporter;
 use App\Modules\Accounts\Imports\OpeningBalanceImporter;
 use App\Modules\Accounts\Integrity\AccountsChecks;
 use App\Modules\Accounts\Integrity\FixedAssetChecks;
+use App\Modules\Accounts\Integrity\StockValueChecks;
+use App\Modules\Accounts\Listeners\CancelTheHandoverOnWithdrawal;
 use App\Modules\Accounts\Listeners\FinishTheAccountsPaperOnTheLastSignature;
+use App\Modules\Accounts\Listeners\PostTheVoucherOnTheLastSignature;
+use App\Modules\Accounts\Listeners\TellThePartyTheMoneyCame;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\AssetCapitalisationPaper;
 use App\Modules\Accounts\Models\AssetCategory;
@@ -39,14 +46,30 @@ use App\Modules\Accounts\Models\LoanMovement;
 use App\Modules\Accounts\Models\MoneyCategory;
 use App\Modules\Accounts\Models\MoneyTransfer;
 use App\Modules\Accounts\Models\Note;
+use App\Modules\Accounts\Models\PurchaseVoucherPaper;
+use App\Modules\Accounts\Models\SalesVoucherPaper;
+use App\Modules\Accounts\Models\TradeVoucher;
 use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Accounts\Models\YearClosing;
+use App\Modules\Accounts\Phone\InterCompanyPaper;
+use App\Modules\Accounts\Profile\AccountsProfile;
 use App\Modules\Accounts\Reports\BranchDuesReports;
 use App\Modules\Accounts\Reports\CoreReports;
+use App\Modules\Accounts\Reports\Filters\AccountFilter;
+use App\Modules\Accounts\Reports\Filters\CostCentreFilter;
 use App\Modules\Accounts\Reports\FixedAssetReports;
+use App\Modules\Accounts\Reports\OwnerSelfApprovedReport;
+use App\Modules\Accounts\Services\AccountsOnlineMoneyBooks;
 use App\Modules\Accounts\Services\CashTillService;
 use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Accounts\Services\TickerDayReminder;
+use App\Modules\Accounts\Support\AccountsProcess;
 use App\Modules\Accounts\Support\VoucherDesigns;
+use App\Modules\Accounts\Support\VoucherPaper;
+use App\Modules\Accounts\Widgets\BankReconcileSummary;
+use App\Modules\Accounts\Widgets\ExpensesSummary;
+use App\Modules\Accounts\Widgets\MoneyInHandSummary;
+use App\Modules\Accounts\Widgets\ProfitSummary;
 
 /**
  * Accounts — প্ল্যান সেকশন ১৯.২।
@@ -103,14 +126,14 @@ return [
 
     // ⭐ চলন্ত বারে দিন বা মাস বন্ধ হয়নি — কোরের প্রশ্ন, হিসাবের উত্তর (মালিক, ১৮ নভেম্বর ২০২৬; [[TickerDayReminder]])
     'bindings' => [
-        \App\Core\Contracts\DayCloseReminder::class => \App\Modules\Accounts\Services\TickerDayReminder::class,
+        DayCloseReminder::class => TickerDayReminder::class,
         // ⭐ অনলাইনে নেওয়া টাকার রসিদ আর ফেরত — কমার্স হিসাব চেনে না ([[AccountsOnlineMoneyBooks]])
-        \App\Core\Contracts\OnlineMoneyBooks::class => \App\Modules\Accounts\Services\AccountsOnlineMoneyBooks::class,
+        OnlineMoneyBooks::class => AccountsOnlineMoneyBooks::class,
     ],
 
     // ⭐ ফোনের নিজের পর্দায় লেনদেনের তালিকা আর পাতা (মালিক, ১৭ অক্টোবর ২০২৬; [[PhonePaperRegistry]])
     'phone_papers' => [
-        \App\Modules\Accounts\Phone\InterCompanyPaper::class,
+        InterCompanyPaper::class,
     ],
 
     'menu' => [
@@ -223,7 +246,7 @@ return [
             ['center_only' => true, 'label' => 'accounts::menu.cheque_register', 'icon' => 'book', 'route' => 'accounts.report.show',
                 'route_params' => ['slug' => 'cheque-register'], 'permission' => 'accounts.report',
                 // ⓘ চেক চললে নিজে থেকে ফেরে — নইলে কেউ চেক ভাঙাতে পারত না ([[AccountsProcess::chequesShown()]])
-                'shown_when' => [\App\Modules\Accounts\Support\AccountsProcess::class, 'chequesShown']],
+                'shown_when' => [AccountsProcess::class, 'chequesShown']],
 
             // ⭐ মালিকের নিজে পাকা করা কাগজ — নিজে লিখে নিজে অনুমোদন বা পোস্ট (মালিক, ২০ নভেম্বর ২০২৬; [[OwnerSelfApprovedReport]])
             ['center_only' => true, 'label' => 'accounts::menu.owner_self_approved', 'icon' => 'check-circle', 'route' => 'accounts.report.show',
@@ -344,11 +367,11 @@ return [
              * "আজ কোন চেকগুলো পাশ হওয়ার কথা" প্রশ্নটা প্রতিদিন সকালে
              * ওঠে, বছরে একবার নয়।
              */
-            ['label' => 'accounts::menu.cheques', 'icon' => 'challan', 'route' => 'accounts.cheque.index', 'permission' => 'accounts.cheque.view', 'shown_when' => [\App\Modules\Accounts\Support\AccountsProcess::class, 'chequesShown']],
+            ['label' => 'accounts::menu.cheques', 'icon' => 'challan', 'route' => 'accounts.cheque.index', 'permission' => 'accounts.cheque.view', 'shown_when' => [AccountsProcess::class, 'chequesShown']],
             // ⭐ চেক ছাপা — চেকের খাতার পাশে (মালিকের নমুনা, ১০ নভেম্বর ২০২৬): ছাপা চেকের খাতা, শুধু চেক ছাপা (হিসাব ছাড়া), বই ও মাপ
-            ['label' => 'accounts::cheque_print.menu_log', 'icon' => 'book', 'route' => 'accounts.cheque.print.log', 'permission' => 'accounts.cheque.view', 'shown_when' => [\App\Modules\Accounts\Support\AccountsProcess::class, 'chequesShown']],
-            ['label' => 'accounts::cheque_print.menu', 'icon' => 'challan', 'route' => 'accounts.cheque.print.free', 'permission' => 'accounts.cheque.print_free', 'shown_when' => [\App\Modules\Accounts\Support\AccountsProcess::class, 'chequesShown']],
-            ['label' => 'accounts::cheque_print.menu_setup', 'icon' => 'settings', 'route' => 'accounts.cheque.print.setup', 'permission' => 'accounts.cheque.layout', 'shown_when' => [\App\Modules\Accounts\Support\AccountsProcess::class, 'chequesShown']],
+            ['label' => 'accounts::cheque_print.menu_log', 'icon' => 'book', 'route' => 'accounts.cheque.print.log', 'permission' => 'accounts.cheque.view', 'shown_when' => [AccountsProcess::class, 'chequesShown']],
+            ['label' => 'accounts::cheque_print.menu', 'icon' => 'challan', 'route' => 'accounts.cheque.print.free', 'permission' => 'accounts.cheque.print_free', 'shown_when' => [AccountsProcess::class, 'chequesShown']],
+            ['label' => 'accounts::cheque_print.menu_setup', 'icon' => 'settings', 'route' => 'accounts.cheque.print.setup', 'permission' => 'accounts.cheque.layout', 'shown_when' => [AccountsProcess::class, 'chequesShown']],
             /*
              * ⭐ ডেবিট ও ক্রেডিট নোট — মানচিত্র §৭, ২০ সেপ্টেম্বর ২০২৬।
              *
@@ -669,9 +692,9 @@ return [
         /* ⓘ এক নাম, দুই দিক — খাতটাই পার্থক্য বলে ([[Note::drillSourceType()]]) */
         'note' => Note::class,
         // ⭐ স্টক ছাড়া ভাউচার — খাতায় দুই নাম, একটাই কাগজ ([[TradeVoucher::sourceType()]])
-        'trade_voucher' => \App\Modules\Accounts\Models\TradeVoucher::class,
-        'sales_voucher' => \App\Modules\Accounts\Models\SalesVoucherPaper::class,
-        'purchase_voucher' => \App\Modules\Accounts\Models\PurchaseVoucherPaper::class,
+        'trade_voucher' => TradeVoucher::class,
+        'sales_voucher' => SalesVoucherPaper::class,
+        'purchase_voucher' => PurchaseVoucherPaper::class,
         'cheque' => Cheque::class,
         'account' => Account::class,
         'cash_till' => CashTill::class,
@@ -863,8 +886,8 @@ return [
      * বাছাই (১৭ অক্টোবর ২০২৬; [[ReportApiController::choices()]])। ⓘ ওয়েবের পাতা নিজের বাছাই-ঘরই আঁকে, এগুলো তাতে কিছু বদলায় না।
      */
     'report_filters' => [
-        'account_id' => \App\Modules\Accounts\Reports\Filters\AccountFilter::class,
-        'cost_center_id' => \App\Modules\Accounts\Reports\Filters\CostCentreFilter::class,
+        'account_id' => AccountFilter::class,
+        'cost_center_id' => CostCentreFilter::class,
     ],
 
     'reports' => [
@@ -873,7 +896,7 @@ return [
         // ⭐ স্থায়ী সম্পদের দশটা কাগজ (ধাপ ৫)
         FixedAssetReports::class,
         // ⭐ মালিকের নিজে পাকা করা কাগজ (মালিক, ২০ নভেম্বর ২০২৬)
-        \App\Modules\Accounts\Reports\OwnerSelfApprovedReport::class,
+        OwnerSelfApprovedReport::class,
     ],
 
     // হোম পর্দার টাকার সংখ্যাগুলো
@@ -894,7 +917,7 @@ return [
         // ⭐ সম্পদের খাতা = হিসাবের খাতা (স্থায়ী সম্পদ ধাপ ৫)
         FixedAssetChecks::class,
         // ⭐ মজুদের দাম = মজুদ খাত (পুরো-সফটওয়্যার অডিট, ২১ ডিসেম্বর ২০২৬)
-        \App\Modules\Accounts\Integrity\StockValueChecks::class,
+        StockValueChecks::class,
     ],
 
     // "সদ্য কী হয়েছে" — টাকার দিক থেকে
@@ -929,7 +952,7 @@ return [
          * ⓘ এখন "টাকা প্রাপ্তির রসিদ" নকশার A4 রূপ এটা পড়ে; A5-এ একটাই কপি ধরে।
          */
         [
-            'key' => \App\Modules\Accounts\Support\VoucherPaper::COPIES,
+            'key' => VoucherPaper::COPIES,
             'per_branch' => true,
             'label' => 'accounts::settings.voucher_copies',
             'type' => 'choice',
@@ -1293,28 +1316,28 @@ return [
         ApprovalDecided::class => [
             FinishTheAccountsPaperOnTheLastSignature::class,
             // ⭐ ভাউচারও — শেষ সইয়ে নিজে পোস্ট (মালিক, ১১ অক্টোবর ২০২৬; [[SignedPaperFinisher]])
-            \App\Modules\Accounts\Listeners\PostTheVoucherOnTheLastSignature::class,
+            PostTheVoucherOnTheLastSignature::class,
         ],
         // ⭐ রসিদ পোস্ট হলে পার্টিকে "টাকা পেয়েছি" — কেবল সারিতে বসানো, পোস্ট আটকায় না (ধাপ ৩, ট্যাব ঙ; [[TellThePartyTheMoneyCame]])
         VoucherPosted::class => [
-            \App\Modules\Accounts\Listeners\TellThePartyTheMoneyCame::class,
+            TellThePartyTheMoneyCame::class,
         ],
         // ⭐ ড্রয়ার বুঝে নেওয়ার অনুরোধ ফেরালে কাগজটাও বাতিল — নইলে কাউন্টার আর খোলে না (মালিক, ১৫ ডিসেম্বর ২০২৬)
-        \App\Core\Events\ApprovalWithdrawn::class => [
-            \App\Modules\Accounts\Listeners\CancelTheHandoverOnWithdrawal::class,
+        ApprovalWithdrawn::class => [
+            CancelTheHandoverOnWithdrawal::class,
         ],
     ],
 
     // ⭐ প্রোফাইলের "এই মাসে আমার কাজ" — পোস্ট করা ভাউচার ([[ContributesToAProfile]]; ২১ নভেম্বর ২০২৬)
     'profile' => [
-        \App\Modules\Accounts\Profile\AccountsProfile::class,
+        AccountsProfile::class,
     ],
 
     // ⭐ ফোনের হোম-স্ক্রিন উইজেট — টাকা হাতে, খরচ, লাভ, ব্যাংক মেলানো (cb, ২০ অক্টোবর ২০২৬; [[WidgetSummaries]])
     'phone_widgets' => [
-        \App\Modules\Accounts\Widgets\MoneyInHandSummary::class,
-        \App\Modules\Accounts\Widgets\ExpensesSummary::class,
-        \App\Modules\Accounts\Widgets\ProfitSummary::class,
-        \App\Modules\Accounts\Widgets\BankReconcileSummary::class,
+        MoneyInHandSummary::class,
+        ExpensesSummary::class,
+        ProfitSummary::class,
+        BankReconcileSummary::class,
     ],
 ];

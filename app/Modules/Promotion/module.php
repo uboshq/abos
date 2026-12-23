@@ -28,9 +28,18 @@ declare(strict_types=1);
  * বলে দেখায়। ⓘ পর্দা তৈরি হওয়ার দিনেই সারিটা এখানে যোগ হবে।
  */
 
+use App\Core\Contracts\FreeGoodsOffers;
+use App\Core\Contracts\SalesOffers;
+use App\Core\Events\ApprovalDecided;
 use App\Modules\Promotion\Dashboard\PromotionDashboard;
+use App\Modules\Promotion\Listeners\ApplyTheSignedPointAdjustment;
+use App\Modules\Promotion\Listeners\ApplyTheSignedTierChange;
+use App\Modules\Promotion\Models\MemberTier;
 use App\Modules\Promotion\Models\Promotion;
 use App\Modules\Promotion\Reports\PromotionReports;
+use App\Modules\Promotion\Services\PromotionFreeGoods;
+use App\Modules\Promotion\Services\PromotionSalesOffers;
+use App\Modules\Promotion\Widgets\OffersSummary;
 
 return [
     'code' => 'promotion',
@@ -68,9 +77,9 @@ return [
      * ⓘ মডিউল বন্ধ থাকলে কোরের খালি বাস্তবায়ন বসে ([[NoSalesOffers]])।
      */
     'bindings' => [
-        \App\Core\Contracts\SalesOffers::class => \App\Modules\Promotion\Services\PromotionSalesOffers::class,
+        SalesOffers::class => PromotionSalesOffers::class,
         // ⭐ অর্ডারের লাইনে কয়টা ফ্রি — ১ অক্টোবর ২০২৬ ([[PromotionFreeGoods]])
-        \App\Core\Contracts\FreeGoodsOffers::class => \App\Modules\Promotion\Services\PromotionFreeGoods::class,
+        FreeGoodsOffers::class => PromotionFreeGoods::class,
     ],
 
     'menu' => [
@@ -270,7 +279,7 @@ return [
     'duplicates' => [
         ['model' => Promotion::class, 'name' => ['name_en', 'name_bn']],
         // ⓘ দুইটা "গোল্ড" স্তর থাকলে কাউন্টারে কোনটা কোনটা বোঝা যেত না
-        ['model' => \App\Modules\Promotion\Models\MemberTier::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => MemberTier::class, 'name' => ['name_en', 'name_bn']],
     ],
 
     'dashboard' => PromotionDashboard::class,
@@ -289,7 +298,7 @@ return [
 
     /* ⭐ স্তর বদলের শেষ সই পড়লে নতুন স্তর বসে ([[ApplyTheSignedTierChange]]) */
     'listeners' => [
-        \App\Core\Events\ApprovalDecided::class => [\App\Modules\Promotion\Listeners\ApplyTheSignedTierChange::class, \App\Modules\Promotion\Listeners\ApplyTheSignedPointAdjustment::class],
+        ApprovalDecided::class => [ApplyTheSignedTierChange::class, ApplyTheSignedPointAdjustment::class],
     ],
 
     /* ⓘ প্রতিবেদনের সংজ্ঞা — ReportEngine এখান থেকে নিবন্ধন করে */
@@ -438,6 +447,6 @@ return [
 
     // ⭐ ফোনের হোম-স্ক্রিনে চলতি, সই হওয়া অফার (উইজেটের চুক্তি §১৮; মালিকের আদেশ, ২০ অক্টোবর ২০২৬)
     'phone_widgets' => [
-        \App\Modules\Promotion\Widgets\OffersSummary::class,
+        OffersSummary::class,
     ],
 ];
