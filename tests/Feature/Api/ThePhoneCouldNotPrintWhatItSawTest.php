@@ -7,9 +7,9 @@ namespace Tests\Feature\Api;
 use App\Core\Engines\Print\PaperSize;
 use App\Core\Engines\Print\PrintableDocument;
 use App\Core\Engines\Report\ReportColumn;
-use App\Core\Licence\LicenceReader;
 use App\Core\Engines\Report\ReportDefinition;
 use App\Core\Engines\Report\ReportEngine;
+use App\Core\Licence\LicenceReader;
 use App\Core\Security\FieldSecurity;
 use App\Core\Services\ListExport;
 use App\Core\Services\PaperTrail;
@@ -21,12 +21,12 @@ use App\Models\Company;
 use App\Models\ExportLog;
 use App\Models\User;
 use App\Modules\Customer\Models\Customer;
-use App\Modules\Inventory\Models\Product;
 use App\Modules\Hr\Models\SalaryHead;
 use App\Modules\Hr\Services\EmployeeService;
 use App\Modules\Hr\Services\PayrollService;
 use App\Modules\Hr\Services\SalaryHeadService;
 use App\Modules\Hr\Services\SalaryStructureService;
+use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\MasterData\Services\MasterListService;
 use App\Modules\Purchase\Models\PurchaseBill;
@@ -127,7 +127,7 @@ final class ThePhoneCouldNotPrintWhatItSawTest extends TestCase
          * বিলের ডিফল্ট ক্লাসিক ([[AClassicTableInvoiceCanBeChosenTest]]), তাই নকশাটা এখানে
          * বেঁধে দেওয়া — নইলে পরীক্ষাটা মাপার কাগজই পেত না।
          */
-        app(\App\Core\Services\SettingsService::class)->set('sales.print.design.invoice', 'standard');
+        app(SettingsService::class)->set('sales.print.design.invoice', 'standard');
 
         $this->user = User::factory()->create(['current_company_id' => $this->company->id, 'is_active' => true]);
         $this->user->companies()->attach($this->company->id, ['is_active' => true]);
@@ -515,7 +515,16 @@ final class ThePhoneCouldNotPrintWhatItSawTest extends TestCase
 
         $this->phone($this->papersUrl('SalesInvoice', $invoice->public_id))->assertOk();
 
-        CompanyContext::forCompany($this->company->id, fn () => app(SettingsService::class)->set('sales.enabled', false));
+        /*
+         * ⓘ মালিক, ২২ ডিসেম্বর ২০২৬, সিদ্ধান্ত ৩ (d66a4a7fa): রিটেইল, রেস্টুরেন্ট আর সেলুনের কাউন্টার সারি বিক্রয়ের বিলের
+         *   কাগজ ধার করে ('opens' → sales.print.invoice) — সেগুলো চালু থাকলে বিক্রয় বন্ধেও কাউন্টারের বিল ছাপা হয়। তাই
+         *   "বন্ধ মডিউলের কাগজ" দেখতে ধার-নেওয়া তিনটাও বন্ধ; ধার খোলা থাকার দাবি AModuleSwitchedOffStillLendsItsEngineTest-এ।
+         */
+        CompanyContext::forCompany($this->company->id, function (): void {
+            foreach (['sales', 'pos', 'restaurant', 'beauty'] as $module) {
+                app(SettingsService::class)->set($module.'.enabled', false);
+            }
+        });
 
         $this->phone($this->pdfUrl('SalesInvoice', $invoice->public_id))->assertNotFound();
         $this->phone($this->papersUrl('SalesInvoice', $invoice->public_id))->assertNotFound();
@@ -739,7 +748,7 @@ final class ThePhoneCouldNotPrintWhatItSawTest extends TestCase
         $this->grant(self::REPORT_KEY);
 
         $rows = null;
-        \Illuminate\Support\Facades\View::creator('print.report', function ($view) use (&$rows): void {
+        View::creator('print.report', function ($view) use (&$rows): void {
             $rows = $view->getData()['rows'];
         });
 

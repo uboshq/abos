@@ -150,6 +150,43 @@ final class APlanStopsOrBillsAtItsLimitTest extends TestCase
         $second = Company::query()->where('code', 'SHOP2')->firstOrFail();
         $this->assertSame($this->company->id, (int) $second->platform_parent_id, '⛔ নতুন কোম্পানি মূলের প্যাকেজে বসেনি।');
         $this->assertSame(['used' => 2, 'max' => 2], app(PlatformLimits::class)->of($second, 'companies'), 'গোনা মূলের প্যাকেজে।');
+        $this->assertTrue(PlatformEvent::query()->where('company_id', $this->company->id)->where('action', 'company_opened')->exists(),
+            '⛔ গ্রাহকের কোম্পানি খোলা প্ল্যাটফর্মের খাতায় নেই।');
+    }
+
+    /**
+     * ⭐ গ্রাহকের নিজের কোম্পানি খোলার দরজা — শর্ত কড়া (CO, ২৩ ডিসেম্বর ২০২৬): charge-এ সীমা পেরিয়েও খোলে, সাধারণ সদস্য পারেন না,
+     *   আর প্ল্যাটফর্ম বন্ধে আগের নিয়ম (গোটা ব্যবস্থার মালিক ছাড়া ৪০৩)।
+     */
+    public function test_only_the_customers_own_super_admin_opens_a_company_and_charge_lets_it_pass_the_limit(): void
+    {
+        // ⓘ আরেকটা কোম্পানি ডাটাবেসে — তাই গ্রাহক "গোটা ব্যবস্থার মালিক" নন, দরজা কেবল প্যাকেজের পথে খোলে
+        $other = app(CompanyProvisioner::class)->create(['code' => 'OTHR', 'name_en' => 'Other Customer'],
+            ['code' => 'OTHRHQ', 'name_en' => 'Main', 'is_default' => true], CompanyProvisioner::currentBangladeshiYear());
+        $other->forceFill(['platform_status' => 'active', 'platform_plan_id' => $this->plan('start')->id])->save();
+
+        $start = $this->plan('start');
+        $start->forceFill(['max_companies' => 1, 'limit_mode' => 'charge'])->save();
+        $form = fn (string $code): array => [
+            'name_en' => 'Shop '.$code, 'code' => $code, 'branch_name_en' => 'Main', 'branch_code' => $code.'HQ',
+            'year_name' => 'FY', 'year_starts_on' => now()->startOfYear()->toDateString(), 'year_ends_on' => now()->endOfYear()->toDateString(),
+        ];
+
+        // ⛔ সাধারণ সদস্য — super_admin নন
+        $this->actingAs($this->member())->post(route('system_admin.company.store'), $form('MEMB'))->assertForbidden();
+        $this->assertNull(Company::query()->where('code', 'MEMB')->first());
+
+        // ⭐ charge — সীমা পেরিয়েও খোলে, মূলের প্যাকেজে
+        $this->actingAs($this->owner)->post(route('system_admin.company.store'), $form('CHRG'))->assertSessionHasNoErrors();
+        $opened = Company::query()->where('code', 'CHRG')->firstOrFail();
+        $this->assertSame($this->company->id, (int) $opened->platform_parent_id, '⛔ অন্য গ্রাহকের প্যাকেজে বসল।');
+        $this->assertSame(['used' => 2, 'max' => 1], app(PlatformLimits::class)->of($this->company->fresh(), 'companies'));
+        $this->assertSame(1, app(PlatformLimits::class)->of($other->fresh(), 'companies')['used'], '⛔ অন্য গ্রাহকের গোনায় উঠল।');
+
+        // ⛔ প্ল্যাটফর্ম বন্ধ — আগের নিয়ম: গোটা ব্যবস্থার মালিক নন, তাই ৪০৩
+        config(['abos.platform.enabled' => false]);
+        $this->actingAs($this->owner)->post(route('system_admin.company.store'), $form('OFFP'))->assertForbidden();
+        $this->assertNull(Company::query()->where('code', 'OFFP')->first());
     }
 
     public function test_my_package_shows_the_plan_the_next_bill_and_the_three_limits_and_asks_to_raise(): void

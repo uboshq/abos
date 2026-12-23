@@ -34,6 +34,10 @@ final class PlatformOwnsThisPage
         'system_admin.company.update',
         // ⓘ টপ বারে নামের ফন্ট আর রং — নিজের প্রোফাইলেরই ঘর; তালিকায় না থাকায় Managio-তে সেভ 403 দিত (MRG, ২০ ডিসেম্বর ২০২৬)
         'system_admin.company.bar_name',
+        // ⭐ গ্রাহক নিজে কোম্পানি খোলেন, তাঁর প্যাকেজে গোনা (মালিক, ২০ ডিসেম্বর ২০২৬, 4fce8bae6; CO-র হ্যাঁ ২৩ ডিসেম্বর) — দরজা এখানে খোলা,
+        //   ⛔ কড়া শর্ত নিয়ন্ত্রকে: [[CompanyController::opensOnItsPackage()]] (প্ল্যাটফর্ম চালু, সীমা খাটে, চলতি কোম্পানির super_admin)
+        'system_admin.company.create',
+        'system_admin.company.store',
     ];
 
     public function handle(Request $request, Closure $next): Response

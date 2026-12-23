@@ -6,9 +6,12 @@ namespace App\Core\Services;
 
 use App\Core\Module\ModuleDefinition;
 use App\Core\Module\ModuleRegistry;
+use App\Core\Platform\PlatformRole;
+use App\Core\Support\Actor;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\LookPreview;
 use App\Core\Support\LookRegistry;
+use App\Core\Support\Tenancy;
 use App\Core\Support\Ui;
 use App\Models\BranchModule;
 use App\Models\User;
@@ -161,14 +164,14 @@ final class MenuBuilder
                     }
 
                     // ⭐ এক কোম্পানি + এক শাখা — শাখার সারি নেই; দ্বিতীয় শাখা খুললে নিজে ফেরে ([[\App\Core\Support\Tenancy::hides()]])
-                    if (\App\Core\Support\Tenancy::hides((string) ($item['route'] ?? ''), (array) ($item['route_params'] ?? []))) {
+                    if (Tenancy::hides((string) ($item['route'] ?? ''), (array) ($item['route_params'] ?? []))) {
                         continue;
                     }
 
                     // ⭐ ভাড়ার ইনস্টলে (প্ল্যাটফর্ম চালু) কোম্পানি আর মডিউল-কেনা সিস্টেম অ্যাডমিন থেকে প্ল্যাটফর্মে যায় (পরিকল্পনা ১৫ ডিসেম্বর ২০২৬);
                     // Adi-র মতো নিজের ইনস্টলে যেমন আছে তেমন
-                    if (($item['platform_moves'] ?? false) === true && \App\Core\Platform\PlatformRole::enabled()
-                        && \App\Core\Platform\PlatformRole::of($user) === null) {
+                    if (($item['platform_moves'] ?? false) === true && PlatformRole::enabled()
+                        && PlatformRole::of($user) === null) {
                         continue;
                     }
 
@@ -448,6 +451,16 @@ final class MenuBuilder
             $host = null;
         }
 
+        /*
+         * ⭐ কেবল ধার-নেওয়া সারি জ্বলছে, অথচ পাতার নিজের মডিউলের ঘরে একই রুটের নিজের সারি আছে — সেগুলো জ্বলেনি কেবল রুটের
+         *   প্রশ্ন-চিহ্নের জন্য (যেমন সরবরাহকারীর ধরনের সারি `supplier.index?kind=VENDOR`; /suppliers/create-এ ধরন নেই)। তখনও নিজের
+         *   ঘরই জ্বলে, নিচের একই নিয়মে (fc22) — ⛔ আগে মাস্টার ডাটার "সরবরাহকারী" সারি একাই জ্বলত, তাই সরবরাহকারীর পাতায় মাস্টার
+         *   ডাটার মেনু আসত (nL1: APrincipalIsTheFactoryAndASupplierIsAServiceTest)। ⓘ মাস্টার ডাটা থেকে এলে (`_via`) সেটাই থাকে।
+         */
+        if (count($activeIn) === 1 && ! is_string($host)) {
+            $menu = $this->litInItsOwnHome($menu);
+        }
+
         if (count($activeIn) < 2) {
             return $menu;
         }
@@ -638,6 +651,54 @@ final class MenuBuilder
      *
      * @param  list<array<string, mixed>>  $menu
      */
+    /**
+     * ⓘ [[keepTheHost()]]-এর এক ঘর জ্বলার ক্ষেত্র: জ্বলা সারিগুলো সব ধার-নেওয়া হলে, আর পাতার রুটের মডিউলের নিজের ঘরে সেই রুটের
+     *   নিজের সারি থাকলে — আলো সেখানে সরে (প্রথম নিজের সারি), ধার-নেওয়া কপি নেভে। নইলে মেনু যেমন ছিল।
+     *
+     * @param  list<array<string, mixed>>  $menu
+     * @return list<array<string, mixed>>
+     */
+    private function litInItsOwnHome(array $menu): array
+    {
+        $routeModule = Str::before((string) request()->route()?->getName(), '.');
+        $litRoutes = [];
+        foreach ($menu as $entry) {
+            foreach ($entry['groups'] as $rows) {
+                foreach ($rows as $row) {
+                    if (! ($row['active'] ?? false)) {
+                        continue;
+                    }
+                    if ((string) ($row['module'] ?? '') === $routeModule) {
+                        return $menu;
+                    }
+                    $litRoutes[(string) $row['route']] = true;
+                }
+            }
+        }
+
+        foreach ($menu as $i => $entry) {
+            foreach ($entry['groups'] as $group => $rows) {
+                foreach ($rows as $j => $row) {
+                    if (($row['url'] ?? null) !== null && (string) ($row['module'] ?? '') === $routeModule
+                        && isset($litRoutes[(string) $row['route']])) {
+                        foreach ($menu as $k => $other) {
+                            foreach ($other['groups'] as $g => $otherRows) {
+                                foreach ($otherRows as $r => $_) {
+                                    $menu[$k]['groups'][$g][$r]['active'] = false;
+                                }
+                            }
+                        }
+                        $menu[$i]['groups'][$group][$j]['active'] = true;
+
+                        return $menu;
+                    }
+                }
+            }
+        }
+
+        return $menu;
+    }
+
     private function ownHomeOfTheLitRow(array $menu): ?string
     {
         foreach ($menu as $entry) {
@@ -992,7 +1053,7 @@ final class MenuBuilder
          * একজনের সংখ্যা আরেকজনের পর্দায় যায় না। ⚠️ সংখ্যাটা সাজসজ্জা; কাজ সারার পর পাঁচ মিনিট
          * পুরনো থাকতে পারে, পর্দা নিজে সবসময় তাজা গোনে।
          */
-        $key = sprintf('menu-badge:%s:%s:%s:%s', $counter, CompanyContext::id() ?? '-', \App\Core\Support\Actor::userId() ?? '-', CompanyContext::branchId() ?? '-');
+        $key = sprintf('menu-badge:%s:%s:%s:%s', $counter, CompanyContext::id() ?? '-', Actor::userId() ?? '-', CompanyContext::branchId() ?? '-');
 
         try {
             $count = (int) Cache::remember($key, 300, fn () => (int) app($counter)->pendingCount());

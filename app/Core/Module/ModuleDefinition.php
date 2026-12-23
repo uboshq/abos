@@ -4,17 +4,29 @@ declare(strict_types=1);
 
 namespace App\Core\Module;
 
+use App\Core\Contracts\AnswersAnInboundReply;
+use App\Core\Contracts\BillPricedElsewhere;
 use App\Core\Contracts\ChecksItsOwnBooks;
 use App\Core\Contracts\ContributesActivity;
+use App\Core\Contracts\ContributesBuilderObjects;
 use App\Core\Contracts\ContributesFacts;
+use App\Core\Contracts\ContributesPanels;
+use App\Core\Contracts\ContributesSegmentRules;
+use App\Core\Contracts\ContributesToAProfile;
 use App\Core\Contracts\DashboardWidgets;
+use App\Core\Contracts\ExportRules;
+use App\Core\Contracts\HoldsCustomerPersonalData;
 use App\Core\Contracts\Importer;
 use App\Core\Contracts\OffersChoicesOnAForm;
 use App\Core\Contracts\ProvidesDashboard;
 use App\Core\Contracts\ProvidesMetrics;
 use App\Core\Contracts\ProvisionsCompany;
 use App\Core\Contracts\ReportFilterSource;
+use App\Core\Contracts\SummarisesAnApproval;
+use App\Core\Engines\Assistant\AssistantTool;
+use App\Core\Engines\Forecast\ForecastSource;
 use App\Core\Events\DomainEvent;
+use App\Core\Phone\PhonePaper;
 use App\Core\Widgets\WidgetSummary;
 use Illuminate\Contracts\Auth\UserProvider;
 use InvalidArgumentException;
@@ -90,7 +102,7 @@ final class ModuleDefinition
          * ওখানে ক্রস-মডিউল ট্যাবের পুরো ব্যবস্থাটা কোনোদিন চলতেই পারেনি।
          * নতুন চাবি যোগ করলে এখানেও যোগ করবেন — এই লাইনটাই ঐ পাহারা।
          *
-         * @var array<string, list<array{label: string, route: string, icon?: string, permission?: string, route_params?: array<string, mixed>, planned?: bool, setting?: string, needs_setting?: string, needs_module?: string, also_closes?: list<string>, from?: string, center_only?: bool, shown_when?: array{0: class-string, 1: string, 2?: list<mixed>}}>>
+         * @var array<string, list<array{label: string, route: string, icon?: string, permission?: string, route_params?: array<string, mixed>, planned?: bool, setting?: string, needs_setting?: string, needs_module?: string, also_closes?: list<string>, from?: string, opens?: list<string>, center_only?: bool, shown_when?: array{0: class-string, 1: string, 2?: list<mixed>}}>>
          */
         public readonly array $menu,
         /**
@@ -226,7 +238,7 @@ final class ModuleDefinition
          * ক্লাসের সারি কোন চাবির পেছনে — অর্থাৎ প্রতিটা মডিউলের নাম
          * (সেকশন ১৯.৭)।
          *
-         * @var list<class-string<ContributesActivity>>  ⓘ [[validateActivity()]] যা ফেরত দেয়
+         * @var list<class-string<ContributesActivity>> ⓘ [[validateActivity()]] যা ফেরত দেয়
          */
         public readonly array $activity,
 
@@ -498,7 +510,7 @@ final class ModuleDefinition
          *
          * ⓘ শেষে, ডিফল্টসহ — নাম ধরে ডাকা প্রতিটা জায়গা অবিকল চলে।
          *
-         * @var list<class-string<\App\Core\Phone\PhonePaper>>
+         * @var list<class-string<PhonePaper>>
          */
         public readonly array $phonePapers = [],
 
@@ -538,7 +550,7 @@ final class ModuleDefinition
          * ⭐ কোপাইলটের দরজা — এই মডিউলের পড়ার টুল ([[AssistantTool]]; পূর্ণ পরিকল্পনা অংশ ১০, ১১ নভেম্বর ২০২৬)।
          * ⓘ কোর মডিউলের নাম জানে না; [[ToolRegistry]] এখান থেকে পড়ে। ⓘ শেষে, ডিফল্টসহ — নাম ধরে ডাকা প্রতিটা জায়গা অবিকল চলে।
          *
-         * @var list<class-string<\App\Core\Engines\Assistant\AssistantTool>>
+         * @var list<class-string<AssistantTool>>
          */
         public readonly array $assistantTools = [],
 
@@ -546,21 +558,21 @@ final class ModuleDefinition
          * ⭐ গ্রাহকের তথ্যের অনুরোধে এই মডিউলের ভাগ — রপ্তানি আর মোছা ([[HoldsCustomerPersonalData]]; পরিকল্পনা ৪৩, ১৯ ডিসেম্বর ২০২৬)।
          * ⓘ শেষে, ডিফল্টসহ — নাম ধরে ডাকা প্রতিটা জায়গা অবিকল চলে।
          *
-         * @var list<class-string<\App\Core\Contracts\HoldsCustomerPersonalData>>
+         * @var list<class-string<HoldsCustomerPersonalData>>
          */
         public readonly array $personalData = [],
 
         /**
          * ⭐ CRM-এর ভাগে এই মডিউলের নিয়ম ([[\App\Core\Contracts\ContributesSegmentRules]]; পরিকল্পনা ৭১, ১৯ ডিসেম্বর ২০২৬)।
          *
-         * @var list<class-string<\App\Core\Contracts\ContributesSegmentRules>>
+         * @var list<class-string<ContributesSegmentRules>>
          */
         public readonly array $segmentRules = [],
 
         /**
          * ⭐ পূর্বাভাসের উৎস — দিন ধরে ইতিহাস ([[ForecastSource]]); হিসাবের নিয়ম একটাই, [[ForecastEngine]]-এ।
          *
-         * @var list<class-string<\App\Core\Engines\Forecast\ForecastSource>>
+         * @var list<class-string<ForecastSource>>
          */
         public readonly array $forecasts = [],
 
@@ -568,7 +580,7 @@ final class ModuleDefinition
          * ⭐ প্রোফাইলে এই মডিউলের যা বলার আছে — পরিচয়ের ঘর আর "এই মাসে আমার কাজ"-এর সংখ্যা ([[ContributesToAProfile]];
          *   [[ProfileFacts]] এখান থেকে পড়ে, কোর মডিউলের নাম জানে না)।
          *
-         * @var list<class-string<\App\Core\Contracts\ContributesToAProfile>>
+         * @var list<class-string<ContributesToAProfile>>
          */
         public readonly array $profile = [],
 
@@ -576,7 +588,7 @@ final class ModuleDefinition
          * ⭐ অনুমোদনের কাজ ধরে নিয়ম — সইকারীর চাবি (`signer_key`) আর ইনবক্সের সারির লেখা (`summary`); a6, ২১ অক্টোবর ২০২৬
          * (Hr §৮ ⚠️৫, fe-র উত্তর ২ ও ৪; [[ApprovalRules]])। ⓘ শেষে, ডিফল্টসহ — নাম ধরে ডাকা প্রতিটা জায়গা অবিকল চলে।
          *
-         * @var array<string, array{signer_key?: string, amount_key?: string, second_hand?: list<string>, no_bulk?: bool, summary?: class-string<\App\Core\Contracts\SummarisesAnApproval>}>
+         * @var array<string, array{signer_key?: string, amount_key?: string, second_hand?: list<string>, no_bulk?: bool, summary?: class-string<SummarisesAnApproval>}>
          */
         public readonly array $approvalRules = [],
 
@@ -594,7 +606,7 @@ final class ModuleDefinition
          * ⓘ `facts`-এর ছাঁচ, কেবল এক সারির বদলে পুরো একটা অংশ ([[ContributesPanels]], [[PanelRegistry]])। পাতা কেবল
          *    `<x-ui.record-panels entity="…">` ডাকে, কোন মডিউল কী আঁকে জানে না — তীর উল্টো দিকে যায় না।
          *
-         * @var list<class-string<\App\Core\Contracts\ContributesPanels>>
+         * @var list<class-string<ContributesPanels>>
          */
         public readonly array $panels = [],
 
@@ -603,7 +615,7 @@ final class ModuleDefinition
          * ⓘ `bindings`-এ নয়: বাঁধন একটাই থাকে, তাই দ্বিতীয় মডিউলের নিয়ম প্রথমটাকে চুপচাপ মুছত। এখানে সব মডিউলের নিয়ম
          *    পাশাপাশি থাকে, আর [[ExportRuleBook]] প্রথম অ-null উত্তর নেয় (abos-64-এর পর্যালোচনা, ২০ ডিসেম্বর ২০২৬)।
          *
-         * @var list<class-string<\App\Core\Contracts\ExportRules>>
+         * @var list<class-string<ExportRules>>
          */
         public readonly array $exportRules = [],
 
@@ -611,7 +623,7 @@ final class ModuleDefinition
          * A customer's reply to our message (`inbound_replies`, plan rows 17/73) - side by side like `export_rules`,
          * asked by [[\App\Core\Services\InboundReplyBook]]; a binding would let one module silently replace another's.
          *
-         * @var list<class-string<\App\Core\Contracts\AnswersAnInboundReply>>
+         * @var list<class-string<AnswersAnInboundReply>>
          */
         public readonly array $inboundReplies = [],
 
@@ -620,7 +632,7 @@ final class ModuleDefinition
          * [[\App\Core\Services\PricedBillsBook]]; a binding would let the last module to bind silently replace the others
          * (Beauty and Restaurant both park bills whose prices their own engines set - Abos CO, 19 Dec 2026).
          *
-         * @var list<class-string<\App\Core\Contracts\BillPricedElsewhere>>
+         * @var list<class-string<BillPricedElsewhere>>
          */
         public readonly array $pricedBills = [],
 
@@ -628,7 +640,7 @@ final class ModuleDefinition
          * ⭐ "নিজের রিপোর্ট"-এ এই মডিউলের তথ্য (`builder_objects`) — পাশাপাশি, `segment_rules`-এর মতো; CRM-এর রিপোর্ট-বানানো
          *   ([[\App\Modules\Crm\Services\ReportBuilder]]) এখান থেকে পড়ে, মডিউলের টেবিল চেনে না (পরিকল্পনার সারি ৮১; ২০ ডিসেম্বর ২০২৬)।
          *
-         * @var list<class-string<\App\Core\Contracts\ContributesBuilderObjects>>
+         * @var list<class-string<ContributesBuilderObjects>>
          */
         public readonly array $builderObjects = [],
     ) {}
@@ -902,11 +914,11 @@ final class ModuleDefinition
             ),
             phoneWidgets: self::validatePhoneWidgets($raw['phone_widgets'] ?? [], $path),
             approvalFallbacks: self::validateApprovalFallbacks($raw['approval_fallbacks'] ?? [], $raw['approvals'] ?? [], $path),
-            assistantTools: self::validateImplements($raw['assistant_tools'] ?? [], \App\Core\Engines\Assistant\AssistantTool::class, 'assistant tool', $path),
-            personalData: self::validateImplements($raw['personal_data'] ?? [], \App\Core\Contracts\HoldsCustomerPersonalData::class, 'personal data holder', $path),
-            segmentRules: self::validateImplements($raw['segment_rules'] ?? [], \App\Core\Contracts\ContributesSegmentRules::class, 'segment rule provider', $path),
-            forecasts: self::validateImplements($raw['forecasts'] ?? [], \App\Core\Engines\Forecast\ForecastSource::class, 'forecast source', $path),
-            profile: self::validateImplements($raw['profile'] ?? [], \App\Core\Contracts\ContributesToAProfile::class, 'profile provider', $path),
+            assistantTools: self::validateImplements($raw['assistant_tools'] ?? [], AssistantTool::class, 'assistant tool', $path),
+            personalData: self::validateImplements($raw['personal_data'] ?? [], HoldsCustomerPersonalData::class, 'personal data holder', $path),
+            segmentRules: self::validateImplements($raw['segment_rules'] ?? [], ContributesSegmentRules::class, 'segment rule provider', $path),
+            forecasts: self::validateImplements($raw['forecasts'] ?? [], ForecastSource::class, 'forecast source', $path),
+            profile: self::validateImplements($raw['profile'] ?? [], ContributesToAProfile::class, 'profile provider', $path),
             approvalRules: self::validateApprovalRules(
                 $raw['approval_rules'] ?? [],
                 $raw['approvals'] ?? [],
@@ -915,10 +927,10 @@ final class ModuleDefinition
             ),
             ownRoles: self::validateOwnRoles($raw['own_roles'] ?? [], $raw['role_templates'] ?? [], $path),
             panels: self::validatePanels($raw['panels'] ?? [], $path),
-            exportRules: self::validateImplements($raw['export_rules'] ?? [], \App\Core\Contracts\ExportRules::class, 'export rule', $path),
-            inboundReplies: self::validateImplements($raw['inbound_replies'] ?? [], \App\Core\Contracts\AnswersAnInboundReply::class, 'inbound reply', $path),
-            pricedBills: self::validateImplements($raw['priced_bills'] ?? [], \App\Core\Contracts\BillPricedElsewhere::class, 'priced bills', $path),
-            builderObjects: self::validateImplements($raw['builder_objects'] ?? [], \App\Core\Contracts\ContributesBuilderObjects::class, 'report builder objects', $path),
+            exportRules: self::validateImplements($raw['export_rules'] ?? [], ExportRules::class, 'export rule', $path),
+            inboundReplies: self::validateImplements($raw['inbound_replies'] ?? [], AnswersAnInboundReply::class, 'inbound reply', $path),
+            pricedBills: self::validateImplements($raw['priced_bills'] ?? [], BillPricedElsewhere::class, 'priced bills', $path),
+            builderObjects: self::validateImplements($raw['builder_objects'] ?? [], ContributesBuilderObjects::class, 'report builder objects', $path),
         );
     }
 
@@ -970,7 +982,7 @@ final class ModuleDefinition
 
             $summary = $rule['summary'] ?? null;
 
-            if ($summary !== null && (! is_string($summary) || ! is_subclass_of($summary, \App\Core\Contracts\SummarisesAnApproval::class))) {
+            if ($summary !== null && (! is_string($summary) || ! is_subclass_of($summary, SummarisesAnApproval::class))) {
                 throw new InvalidArgumentException(
                     "{$path}: approval_rules.{$action}.summary must be a class implementing SummarisesAnApproval."
                 );
@@ -1028,12 +1040,12 @@ final class ModuleDefinition
      * ফোনের লেনদেন-তালিকার ধরনগুলো সত্যিই আছে কি না — বুট-টাইমে, পথসহ; নইলে ফোনে একটা ধরন নীরবে ৪০৪ দিত।
      *
      * @param  array<int, mixed>  $papers
-     * @return list<class-string<\App\Core\Phone\PhonePaper>>
+     * @return list<class-string<PhonePaper>>
      */
     private static function validatePhonePapers(array $papers, string $path): array
     {
         foreach ($papers as $class) {
-            if (! is_string($class) || ! class_exists($class) || ! is_subclass_of($class, \App\Core\Phone\PhonePaper::class)) {
+            if (! is_string($class) || ! class_exists($class) || ! is_subclass_of($class, PhonePaper::class)) {
                 throw new InvalidArgumentException(
                     "{$path}: phone paper '".(is_string($class) ? $class : gettype($class))."' must be a class extending PhonePaper."
                 );
@@ -1333,13 +1345,13 @@ final class ModuleDefinition
     {
         foreach ($bindings as $contract => $implementation) {
             /* ⓘ রপ্তানির নিয়ম পাশাপাশি থাকে (`export_rules`, [[ExportRuleBook]]) — এখানে বাঁধলে অন্য মডিউলের নিয়ম চুপচাপ হারাত */
-            if ($contract === \App\Core\Contracts\ExportRules::class) {
+            if ($contract === ExportRules::class) {
                 throw new InvalidArgumentException("{$path}: export rules go in 'export_rules', not 'bindings' — a binding would silently replace every other module's rule.");
             }
-            if ($contract === \App\Core\Contracts\AnswersAnInboundReply::class) {
+            if ($contract === AnswersAnInboundReply::class) {
                 throw new InvalidArgumentException("{$path}: inbound replies go in 'inbound_replies', not 'bindings' - a binding would silently replace every other module's.");
             }
-            if ($contract === \App\Core\Contracts\BillPricedElsewhere::class) {
+            if ($contract === BillPricedElsewhere::class) {
                 throw new InvalidArgumentException("{$path}: priced bills go in 'priced_bills', not 'bindings' - a binding would silently replace every other module's.");
             }
             if (! is_string($contract) || ! interface_exists($contract)) {
@@ -1563,12 +1575,12 @@ final class ModuleDefinition
      * প্যানেল-সরবরাহকারীরা — তথ্যের মতোই: ক্লাসটা আছে কি না, চুক্তিটা মানে কি না।
      *
      * @param  array<mixed>  $panels
-     * @return list<class-string<\App\Core\Contracts\ContributesPanels>>
+     * @return list<class-string<ContributesPanels>>
      */
     private static function validatePanels(array $panels, string $path): array
     {
         foreach ($panels as $class) {
-            if (! is_string($class) || ! class_exists($class) || ! is_subclass_of($class, \App\Core\Contracts\ContributesPanels::class)) {
+            if (! is_string($class) || ! class_exists($class) || ! is_subclass_of($class, ContributesPanels::class)) {
                 throw new InvalidArgumentException(
                     "{$path}: panel provider '".(is_string($class) ? $class : gettype($class))."' must exist and implement ContributesPanels."
                 );
