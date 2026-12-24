@@ -17,6 +17,7 @@ use App\Modules\Restaurant\Models\Recipe;
 use App\Modules\Restaurant\Models\RecipeLine;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Feature\Modules\Sales\OpensTheCounter;
 use Tests\TestCase;
 
 /**
@@ -36,6 +37,7 @@ use Tests\TestCase;
  */
 class TheCounterSaidZeroWhileTheRiceWasInTheStoreTest extends TestCase
 {
+    use OpensTheCounter;
     use RefreshDatabase;
 
     private User $user;
@@ -133,8 +135,9 @@ class TheCounterSaidZeroWhileTheRiceWasInTheStoreTest extends TestCase
          * পর্যন্ত পৌঁছায় কি না জানা যেত না — আর ভুলটা ঠিক ওই
          * দূরত্বটাতেই ছিল।
          */
+        // ⭐ এক কাউন্টার (মালিক, ২৪ ডিসেম্বর ২০২৬) — ক্যাশিয়ারের পর্দা এখন নতুন কাউন্টার, খোলা শিফটে
         $products = $this->actingAs($this->user)
-            ->get(route('sales.pos.index'))
+            ->counterPage()
             ->assertOk()
             ->viewData('products');
 
