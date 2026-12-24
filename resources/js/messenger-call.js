@@ -18,6 +18,9 @@
  */
 const POLL_IDLE_MS = 2000
 const POLL_RINGING_MS = 2000
+/** ⓘ এই উত্তরগুলোর পরে আর জিজ্ঞাসা নয় — দরজা বন্ধ, বারবার কড়া নেড়ে লাভ নেই */
+export const DOOR_SHUT = [401, 403, 404, 419]
+let stopped = false
 const RING_GIVE_UP_MS = 50000
 const AV_COLOURS = 6
 
@@ -158,6 +161,14 @@ async function poll () {
     if (document.visibilityState === 'hidden') return
 
     const res = await api(urlFor('unread'))
+    /*
+     * ⛔ দরজা বন্ধ (লগআউট 401/419, চাবি নেই 403, বার্তা বন্ধ 404) — আর জিজ্ঞাসা নয়; পাতা আবার খুললে আবার শুরু।
+     * ⓘ লাইভের খাতা, ২৪ ডিসেম্বর ২০২৬: Managio-তে একটা খোলা পুরোনো পাতা ছয় দিনে ৪৯,০০০ বার 404 পেয়েও প্রতি ২ সেকেন্ডে জিজ্ঞেস করে গেছে।
+     */
+    if (DOOR_SHUT.includes(res.status)) {
+        stopped = true
+        return
+    }
     if (res.ok && res.data) {
         setBadge(res.data.unread_total)
         showRinging(res.data.ringing || null)
@@ -168,7 +179,7 @@ async function poll () {
 
 function schedule () {
     clearTimeout(pollTimer)
-    if (document.visibilityState === 'hidden') return
+    if (stopped || document.visibilityState === 'hidden') return
     const busy = ringingNow !== null || call.phase === 'ringing'
     pollTimer = setTimeout(poll, busy ? POLL_RINGING_MS : POLL_IDLE_MS)
 }
@@ -708,7 +719,7 @@ function wire () {
     }, true)
 
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') poll()
+        if (document.visibilityState === 'visible' && !stopped) poll()
         else clearTimeout(pollTimer)
     })
 
@@ -741,6 +752,7 @@ export function bootMessenger (doc = document) {
     if (!found || found.dataset.msgrBooted === '1') return found ? root : null
     found.dataset.msgrBooted = '1'
     root = found
+    stopped = false
     urls = parse(root.dataset.urls)
     words = parse(root.dataset.words)
     wire()

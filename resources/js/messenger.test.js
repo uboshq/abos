@@ -338,3 +338,26 @@ describe('ঘ — বার্তায় পাঠান', () => {
         expect(dialog.hidden).toBe(true)
     })
 })
+
+describe('ঘ — দরজা বন্ধ হলে আর কড়া নাড়া নয় (লাইভের খাতা, ২৪ ডিসেম্বর ২০২৬)', () => {
+    it('না-পড়ার প্রশ্নে 404 এলে পাতা আবার সামনে এলেও আর জিজ্ঞাসা যায় না', async () => {
+        mountChrome({ unread_total: 0, ringing: null })
+        const asked = []
+        globalThis.fetch = vi.fn(async (url) => {
+            const u = new URL(String(url), 'http://abos.test')
+            if (u.pathname === '/messages/x/unread') {
+                asked.push(u.pathname)
+                return { ok: false, status: 404, json: async () => ({ message: 'Not Found' }) }
+            }
+            return { ok: true, status: 204, json: async () => null }
+        })
+
+        bootMessenger()
+        await flush()
+        expect(asked.length).toBe(1)
+
+        document.dispatchEvent(new Event('visibilitychange'))
+        await flush()
+        expect(asked.length).toBe(1)
+    })
+})
