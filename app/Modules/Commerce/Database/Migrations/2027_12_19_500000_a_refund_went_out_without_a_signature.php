@@ -26,9 +26,27 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('commerce_refunds', function (Blueprint $table): void {
-            $table->dropConstrainedForeignId('approval_id');
-            $table->dropColumn(['status', 'decided_at']);
-        });
+        /*
+         * ⛔ ২৪ ডিসেম্বর ২০২৬ (TheBellMigrationGoesBackCleanly, 1091, i24e2): উপরের up() অনেক গাছে কিছুই বসায়নি — ঘরগুলো এনেছে
+         *   2028_02_10 (`cm_refund_approval_fk` নামে FK), আর তার down() ইচ্ছে করে খালি। তাই ডিফল্ট নামে FK মোছা ভেঙে পড়ত।
+         *   এখন approval_id-এর ওপর যে FK আছে, তার আসল নামেই মোছা; তারপর যে ঘর আছে কেবল সেটা — প্রতিটা ধাপ নিজের পাহারায়।
+         */
+        if (! Schema::hasTable('commerce_refunds')) {
+            return;
+        }
+        foreach (Schema::getForeignKeys('commerce_refunds') as $fk) {
+            if (($fk['columns'] ?? []) === ['approval_id']) {
+                Schema::table('commerce_refunds', function (Blueprint $table) use ($fk): void {
+                    $table->dropForeign((string) $fk['name']);
+                });
+            }
+        }
+        foreach (['approval_id', 'status', 'decided_at'] as $col) {
+            if (Schema::hasColumn('commerce_refunds', $col)) {
+                Schema::table('commerce_refunds', function (Blueprint $table) use ($col): void {
+                    $table->dropColumn($col);
+                });
+            }
+        }
     }
 };
