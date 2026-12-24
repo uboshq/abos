@@ -37,7 +37,9 @@ form[data-abos-counter] .ds-head .ds-paper :is(input, select):focus-visible { ou
 form[data-abos-counter] .ds-row2 { grid-template-columns: minmax(0, 1fr) !important; background: #fff; border: 1px solid #dbe3f0; border-top: 4px solid #0b6c7a;
     border-radius: 14px; padding: 10px 12px; box-shadow: 0 2px 6px rgb(30 58 138 / .08); }
 form[data-abos-counter] .ds-row2 .ds-rcpt { display: none !important; }
-form[data-abos-counter] .ds-row2 > div > section[data-boxed] { border: 0 !important; box-shadow: none !important; padding: 0 !important; background: transparent !important; }
+/* ⓘ পপআপ বাদ — ⋯ → সম্পাদনায় এই ঘরটাই পর্দার মাঝে পপআপ হয়; স্বচ্ছ পটভূমি আর শূন্য ফাঁকা লাগলে পেছনের বিল ভেসে উঠত,
+   মাথার রঙিন পটি বাঁয়ে কেটে যেত আর আড়াআড়ি স্ক্রল আসত (মালিকের ছবি, ২৪ ডিসেম্বর ২০২৬); ক্রয়ের পাতা একই ছাঁচে (counter-v2-purchase.css) */
+form[data-abos-counter] .ds-row2 > div > section[data-boxed]:not(.entry-as-popup) { border: 0 !important; box-shadow: none !important; padding: 0 !important; background: transparent !important; }
 form[data-abos-counter] .ds-picked-pill { font-size: 24px !important; color: #0b3b5c !important; border-left-width: 6px !important; padding: 4px 16px !important; height: auto !important; }
 
 /* তথ্যের টাইল: গাঢ় রঙের ঢাল, সাদা লেখা, ৫৮px (নমুনা `.ib`) */
