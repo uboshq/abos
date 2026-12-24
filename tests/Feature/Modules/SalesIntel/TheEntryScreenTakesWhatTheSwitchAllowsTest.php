@@ -86,6 +86,26 @@ final class TheEntryScreenTakesWhatTheSwitchAllowsTest extends TestCase
         $this->assertSame(0, Entry::query()->count());
     }
 
+    /**
+     * ⛔ মাইনাস দর বা মাইনাস ফ্রি দিয়ে বিক্রি "বাড়ানো" যায় না — ফোনের পথ আগে থেকেই আটকাত, পর্দা আটকাত না
+     * (চূড়ান্ত নিরীক্ষা, ২৪ ডিসেম্বর ২০২৬)।
+     */
+    public function test_the_screen_takes_no_minus_figure_just_like_the_phone(): void
+    {
+        $product = Product::query()->firstOrFail();
+
+        $this->post(route('sales_intel.entries.store', 'secondary'), [
+            'mode' => 'product', 'entry_date' => '2026-12-01', 'distributor_id' => $this->distributor->id, 'submit' => '1',
+            'lines' => [['product_id' => $product->id, 'qty' => '10', 'qty_returned' => '-5', 'qty_free' => '-2', 'rate' => '-45']],
+        ])->assertSessionHasErrors(['lines.0.rate', 'lines.0.qty_returned', 'lines.0.qty_free']);
+
+        $this->post(route('sales_intel.entries.store', 'secondary'), [
+            'mode' => 'value', 'entry_date' => '2026-12-01', 'distributor_id' => $this->distributor->id, 'gross' => '1000', 'return' => '-300', 'discount' => '-50',
+        ])->assertSessionHasErrors(['return', 'discount']);
+
+        $this->assertSame(0, Entry::query()->count());
+    }
+
     public function test_another_companys_distributor_takes_no_entry(): void
     {
         $other = Company::query()->where('id', '!=', $this->company->id)->firstOrFail();

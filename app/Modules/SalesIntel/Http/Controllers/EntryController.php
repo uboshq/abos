@@ -76,6 +76,7 @@ final class EntryController implements HasMiddleware
 
     private function keep(Request $request, string $kind, ?Entry $entry): RedirectResponse
     {
+        // ⛔ কোনো অঙ্ক মাইনাস নয় — ফোনের পথ ([[EntryPayload]]) আগে থেকেই min:0; ওয়েবের পাতায় ছিল না (চূড়ান্ত নিরীক্ষা, ২৪ ডিসেম্বর ২০২৬)
         $request->validate([
             'mode' => ['required', 'in:product,value'],
             'entry_date' => ['required', 'date'],
@@ -85,16 +86,16 @@ final class EntryController implements HasMiddleware
             'reference' => ['nullable', 'string', 'max:64'],
             'note' => ['nullable', 'string', 'max:1000'],
             'outlet_count' => ['nullable', 'integer', 'min:0', 'max:100000'],
-            'gross' => ['nullable', 'numeric'],
-            'return' => ['nullable', 'numeric'],
-            'discount' => ['nullable', 'numeric'],
+            'gross' => ['nullable', 'numeric', 'min:0'],
+            'return' => ['nullable', 'numeric', 'min:0'],
+            'discount' => ['nullable', 'numeric', 'min:0'],
             'lines' => ['array', 'max:300'],
             'lines.*.product_id' => ['required', 'integer'],
-            'lines.*.qty' => ['required', 'numeric'],
-            'lines.*.qty_returned' => ['nullable', 'numeric'],
-            'lines.*.qty_free' => ['nullable', 'numeric'],
-            'lines.*.rate' => ['required', 'numeric'],
-            'lines.*.qty_reached' => ['nullable', 'numeric'],
+            'lines.*.qty' => ['required', 'numeric', 'min:0'],
+            'lines.*.qty_returned' => ['nullable', 'numeric', 'min:0'],
+            'lines.*.qty_free' => ['nullable', 'numeric', 'min:0'],
+            'lines.*.rate' => ['required', 'numeric', 'min:0'],
+            'lines.*.qty_reached' => ['nullable', 'numeric', 'min:0'],
             'lines.*.reason' => ['nullable', 'string', 'max:12'],
             'outlet_id' => ['nullable', 'integer'],
         ]);
