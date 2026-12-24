@@ -58,8 +58,10 @@ final class EveryPrintLinkOpensANewTabTest extends TestCase
         $this->assertMatchesRegularExpression('/x-ref="confirm"[^>]*data-opens-print/s', $totals, '⛔ কাউন্টারের "নিশ্চিত করুন" ছাপার ট্যাব খোলে না');
         $this->assertStringContainsString("<x-ui.print-ready :url=\"session('print_url')\"", $totals);
 
-        $pos = (string) file_get_contents(base_path('app/Modules/Sales/Resources/views/pos/index.blade.php'));
-        $this->assertStringContainsString('data-opens-print', $pos, '⛔ POS-এর "সম্পূর্ণ" ছাপার ট্যাব খোলে না');
+        // এক কাউন্টার (২৪ ডিসে): পুরোনো pos/index মুছে গেছে — এখন একটাই কাউন্টার, তার "সম্পূর্ণ" বোতাম pay-panel-এ।
+        $pay = (string) file_get_contents(base_path('app/Modules/Sales/Resources/views/pos/partials/pay-panel.blade.php'));
+        $this->assertMatchesRegularExpression('/x-ref="checkout"[^>]*data-opens-print/s', $pay, '⛔ কাউন্টারের "সম্পূর্ণ" ছাপার ট্যাব খোলে না');
+        $pos = (string) file_get_contents(base_path('app/Modules/Sales/Resources/views/pos/counter.blade.php'));
         $this->assertStringContainsString("<x-ui.print-ready :url=\"session('print_url')\"", $pos);
 
         foreach (['DirectSaleController', 'PosController'] as $controller) {
