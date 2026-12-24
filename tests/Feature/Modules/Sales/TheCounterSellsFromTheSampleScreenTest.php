@@ -273,11 +273,13 @@ final class TheCounterSellsFromTheSampleScreenTest extends TestCase
         $this->assertSame(['address' => '', 'phone' => ''], $pickupFacts['deliver_to'], '⛔ দোকানে নেওয়া বিলের রসিদে পৌঁছানোর ঠিকানা');
     }
 
-    public function test_the_office_screen_without_counter_mode_stays_as_before(): void
+    /** ⭐ অফিসের সাদা পর্দা আর নেই — কাউন্টার মোড ছাড়া এলেও নতুন কাউন্টারে (মালিক, ২৪ ডিসেম্বর ২০২৬: "ব্যাকএন্ডে ইঞ্জিন একটা") */
+    public function test_without_counter_mode_the_counter_still_opens(): void
     {
         app(ShiftService::class)->open($this->till, '0');
 
-        $this->get(route('sales.pos.index'))->assertOk()->assertViewIs('sales::pos.index');
+        $this->get(route('sales.pos.index'))->assertRedirect(route('sales.pos.index', ['counter' => 1]));
+        $this->get(route('sales.pos.index', ['counter' => 1]))->assertOk()->assertViewIs('sales::pos.counter');
     }
 
     public function test_hold_and_resume_come_back_in_counter_mode(): void

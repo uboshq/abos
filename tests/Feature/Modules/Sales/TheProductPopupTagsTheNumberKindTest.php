@@ -30,6 +30,7 @@ use Tests\TestCase;
 final class TheProductPopupTagsTheNumberKindTest extends TestCase
 {
     use RefreshDatabase;
+    use OpensTheCounter;
 
     private Company $company;
 
@@ -52,7 +53,7 @@ final class TheProductPopupTagsTheNumberKindTest extends TestCase
     /** @return Collection<int, object> পর্দার পণ্যের তালিকা, id ধরে */
     private function catalogue(): Collection
     {
-        return collect($this->get(route('sales.pos.index'))->assertOk()->viewData('products'))->keyBy('id');
+        return collect($this->counterPage()->assertOk()->viewData('products'))->keyBy('id');
     }
 
     /** @return list<Product> মজুদ-আছে (তালিকায় আসে) এমন তিনটা পণ্য */
