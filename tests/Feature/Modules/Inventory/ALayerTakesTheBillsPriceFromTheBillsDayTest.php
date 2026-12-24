@@ -88,10 +88,11 @@ final class ALayerTakesTheBillsPriceFromTheBillsDayTest extends TestCase
         $costs = $this->costs();
 
         // ⓘ কিছুই বেরোয়নি — নতুন দামের পরেও বাতিল চলে, আর সব খালি হয়
+        // ⓘ গোনা এই চালানের স্তর ধরে (নতুন দামের স্তরও একই ধরন পায়, [[CostLayerService::revalue()]]) — খালি id ৩ ধরলে অন্য কাগজের ৩ নম্বরের মালও গোনায় ঢুকত (rm3, ২৪ ডিসেম্বর ২০২৬)
         $costs->receive($this->product, '5', '80', 'test_receipt', 3, 'GRN-3');
         $costs->revalue('test_receipt', 3, $this->product->id, '90', now()->toDateString());
         $costs->cancelLayers('test_receipt', 3, now()->toDateString());
-        $this->assertSame(0, bccomp((string) CostLayer::query()->where('source_id', 3)->sum('qty_remaining'), '0', 4), '⛔ বাতিলের পরেও স্তরে মাল।');
+        $this->assertSame(0, bccomp((string) CostLayer::query()->where('source_id', 3)->where('source_type', 'test_receipt')->sum('qty_remaining'), '0', 4), '⛔ বাতিলের পরেও স্তরে মাল।');
 
         // ⛔ দুটো বেরিয়ে গেছে — নতুন দামে সরানোর পরেও চালানটা "ছোঁয়া"
         $costs->receive($this->product, '5', '80', 'test_receipt', 4, 'GRN-4');
