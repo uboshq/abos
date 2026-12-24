@@ -16,6 +16,9 @@
       total     band | box | big | plain | double
       summary_first · account · movement · stub · seal   (bool)
       logo      top | left | none
+      headline  bar | line | box   (রিটেইলের ছয় নকশা — কাগজটা কী, বড় করে: "বিল · INVOICE")
+      title     bill | tax | warranty   (headline-এর লেখা: বিল · কর চালান · বিল ও ওয়ারেন্টি)
+      barcode   bool — নিচে বিল নম্বরের Code 128, ফেরতের সময় কাউন্টারে স্ক্যান
 
     ⓘ সুইচ সব [[InvoicePaperView]]-এর; `data-*` চিহ্ন অন্য নকশার নামেই।
 --}}
@@ -25,6 +28,7 @@
         'font' => 'hindsiliguri', 'lang' => \App\Core\Support\PaperLanguage::pin('en'), 'header' => 'center', 'rule' => 'dashed', 'items' => 'lines',
         'total' => 'box', 'summary_first' => false, 'account' => false, 'movement' => false, 'stub' => false,
         'seal' => false, 'logo' => 'top', 'size' => 8, 'hero' => false, 'qr_top' => false, 'upper' => false,
+        'headline' => null, 'title' => 'bill', 'barcode' => false,
     ], $style ?? []);
     // ⭐ ছাপার মেনুর বাছাই বা কোম্পানির "ছাপার ভাষা" থাকলে সেই এক ভাষা — দুই-ভাষার রোলও ([[PaperLanguage::pin()]]; ২০ ডিসেম্বর ২০২৬)
     $st['lang'] = \App\Core\Support\PaperLanguage::pin((string) $st['lang']);
@@ -95,6 +99,11 @@
     /* ⚠️ মোনো আর সেরিফ অক্ষরে বাংলা নেই — বাংলা আসতে পারে এমন ঘর বাংলা অক্ষরে, নইলে বাক্স ছাপা হয় */
     table.pay td, table.signatures td, table.seals td, .footnote { font-family: hindsiliguri, sans-serif; }
     .hero { text-align: center; margin: 2mm 0 1mm; }
+    .hl { font-family: hindsiliguri, sans-serif; font-weight: bold; font-size: {{ $fs + 3 }}pt; letter-spacing: 0.4mm; text-align: center; padding: 1mm 0; margin: 0.5mm 0 1mm; }
+    .hl-bar { background: #000; color: #fff; }
+    .hl-box { border: 0.5mm solid #000; }
+    .hl-line { border-top: 0.4mm solid #000; border-bottom: 0.4mm solid #000; }
+    .bill-bars { text-align: center; margin-top: 2mm; }
     .hero-val { font-size: {{ $fs + 14 }}pt; font-weight: bold; font-family: dejavusans; line-height: 1.1; }
     @if ($st['upper'])
     table.kv td, table.it th, table.sums td, .title, .pay-head { text-transform: uppercase; }
@@ -143,7 +152,16 @@
 
 <div class="rule"></div>
 
-@if ($st['header'] === 'big_no')
+{{--
+    ⭐ রিটেইলের নকশা — কাগজটা কী, সবার আগে বড় করে (মালিক, ২৪ ডিসেম্বর ২০২৬: "হেডলাইন যেমন বিল অথবা ইনভয়েস, এটা তো দেয়া নাই")।
+    ⓘ দোকানের কাগজের ভাষা ইংরেজিতে বাঁধা থাকলে কেবল ইংরেজি; নইলে বাংলা · ইংরেজি দুটোই, কারণ ক্রেতা দুটোই চেনেন।
+--}}
+@if ($st['headline'] !== null)
+    @php $hlKey = match ($st['title']) { 'tax' => 'tax_invoice', 'warranty' => 'warranty_invoice', default => 'bill_heading' }; @endphp
+    @php $hlEn = __('sales::invoice_design.'.$hlKey, [], 'en'); @endphp
+    @php $hlText = $st['lang'] === 'en' ? $hlEn : __('sales::invoice_design.'.$hlKey, [], 'bn').' · '.$hlEn; @endphp
+    <div class="hl hl-{{ $st['headline'] }}" data-retail-headline>{{ $hlText }}</div>
+@elseif ($st['header'] === 'big_no')
     <div class="small">{{ mb_strtoupper($L('heading')) }}</div>
     <div class="big-no">{{ $facts['bill']['bill_no'] }}</div>
 @else
@@ -428,6 +446,12 @@
     <table class="signatures" style="margin-top: 8mm"><tr>
         <td><div class="sig-line bn">{{ $v->bn('received_by') }}</div></td>
     </tr></table>
+@endif
+
+{{-- ⭐ বিল নম্বরের বারকোড — ফেরত বা বদলের সময় কাউন্টারে স্ক্যান করলেই আসল বিল ([[Barcode::pdf()]], ২০৩ dpi-র পূর্ণ ডটে) --}}
+@if ($st['barcode'] && filled($facts['bill']['bill_no'] ?? null))
+    <div class="bill-bars" data-bill-barcode>{!! \App\Core\Support\Barcode::pdf((string) $facts['bill']['bill_no'], 60, 9, 0.3) !!}</div>
+    <div class="c small">{{ $facts['bill']['bill_no'] }}</div>
 @endif
 
 <div class="printed">{{ $v->printedAt() }}</div>
