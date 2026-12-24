@@ -10693,7 +10693,7 @@ class AppL10nEn extends AppL10n {
   String get coCounterTotal => 'Total';
 
   @override
-  String get coCounterChange => 'Give back';
+  String get coCounterChange => 'Change';
 
   @override
   String get coCounterSeeBill => 'See the bill';
@@ -10730,7 +10730,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String coCounterGiveBack(String amount) {
-    return 'Give back $amount';
+    return 'Change $amount';
   }
 
   @override
@@ -10783,7 +10783,7 @@ class AppL10nEn extends AppL10n {
   String get coDayCounted => 'Counted cash';
 
   @override
-  String get coDayNote => 'Note (optional)';
+  String get coDayNote => 'Remarks (optional)';
 
   @override
   String get coDayClose => 'Close the counter';
@@ -10861,7 +10861,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String coBuyHeld(String no) {
-    return 'Bill $no is waiting for approval';
+    return 'Bill $no is awaiting approval';
   }
 
   @override
@@ -11003,10 +11003,10 @@ class AppL10nEn extends AppL10n {
   String get coCounterUndo => 'Undo';
 
   @override
-  String get coCounterMaxParts => 'At most 5 payment parts';
+  String get coCounterMaxParts => 'Receive money in at most 5 parts';
 
   @override
-  String get coCounterChangeTitle => 'Give the customer back';
+  String get coCounterChangeTitle => 'Give the customer their change';
 
   @override
   String get coCounterChangeBig => 'Change';

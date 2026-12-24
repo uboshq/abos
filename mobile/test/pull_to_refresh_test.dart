@@ -108,6 +108,10 @@ void main() {
   /// with its reason. Being here is a decision somebody made, not an oversight
   /// — which is the whole difference this file is trying to keep.
   const notPullable = {
+    // The price & stock check answers one scan or one typed code at a time;
+    // its empty states are "scan something" and "that code is unknown" — a
+    // pull has no list to fetch, the next scan is the refresh (24 Dec 2026).
+    'price_check_screen.dart',
     // The menu is built from GET /me at sign-in; there is nothing on this
     // screen for a pull to fetch, and its message sends the person to the
     // office rather than to a gesture. (ⓘ 12 Oct 2026: the "no menu" state

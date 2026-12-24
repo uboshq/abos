@@ -730,7 +730,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     decoration: BoxDecoration(color: _Palette.ink, borderRadius: BorderRadius.circular(10)),
                     child: Text(w.wayOff,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.white, fontSize: 12.5)),
+                        style: const TextStyle(color: Colors.white, fontSize: 12.5)), // dark-ok: লগইন সবসময় মুক্তা-সাদা; গাঢ় কালির ফিতায় সাদা লেখা
                   ),
                 ),
               ],
@@ -823,7 +823,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   children: [
                     Text('UNIVER BANGLADESH',
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF007A99), letterSpacing: .3)),
-                    Text('Empowering Tomorrow', style: TextStyle(fontSize: 12, color: Color(0xFFB88A00))),
+                    // ⓘ গাঢ় সোনালি — সাদায় WCAG AA (৫.২:১); আগের #B88A00 ছিল ৩.১৫:১
+                    Text('Empowering Tomorrow', style: TextStyle(fontSize: 12, color: Color(0xFF8A6700))),
                   ],
                 ),
               ],
@@ -898,7 +899,7 @@ class _WayIcon extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                backgroundColor: Colors.white,
+                backgroundColor: Colors.white, // dark-ok: লগইন সবসময় মুক্তা-সাদা (মালিক, ১ অক্টোবর)
                 side: const BorderSide(color: _Palette.border),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),

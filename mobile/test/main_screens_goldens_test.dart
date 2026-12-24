@@ -101,7 +101,14 @@ void main() {
           // ⛔ লোগো আর পেছনের "A" ছবি — ফাইল থেকে পড়া অ্যাসিঙ্ক, আগে পড়া শেষের আগেই ছবি তোলা হত, তাই login_light-এ লোগো
           // নেই (ছবি-নিরীক্ষা, ২২ অক্টোবর ২০২৬)। পড়া শেষ করে তারপর ছবি
           final images = find.byType(Image).evaluate().toList();
-          expect(images, hasLength(2), reason: 'লোগো আর পেছনের "A"');
+          // ⓘ ১ নভেম্বরের বাক্স (e0772a0d9): পেছনের লোগো, জীবন্ত ABOS লোগোর অক্ষরগুলো আর Powered by UNIVER-এর চিহ্ন — সবকটা আঁকা চাই
+          final names = images
+              .map((e) => (e.widget as Image).image)
+              .whereType<AssetImage>()
+              .map((i) => i.assetName)
+              .toSet();
+          expect(names, containsAll(['assets/branding/abos-icon-transparent.png', 'assets/branding/live/a.png', 'assets/branding/univer-mark.png']),
+              reason: 'পেছনের লোগো, জীবন্ত লোগোর "A" আর UNIVER চিহ্ন');
           await tester.runAsync(() async {
             for (final e in images) {
               await precacheImage((e.widget as Image).image, e);

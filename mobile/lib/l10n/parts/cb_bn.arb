@@ -3201,7 +3201,7 @@
       }
     }
   },
-  "launcherWidgetSignedOut": "সাইন আউট করা হয়েছে",
+  "launcherWidgetSignedOut": "লগআউট করা হয়েছে",
   "@launcherWidgetSignedOut": {
     "description": "Home-screen widget after sign-out: why the figures are gone"
   },

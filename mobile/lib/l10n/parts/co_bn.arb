@@ -133,7 +133,7 @@
     }
   },
   "coCounterTotal": "মোট",
-  "coCounterChange": "ফেরত দিন",
+  "coCounterChange": "ফেরত টাকা",
   "coCounterSeeBill": "বিল দেখুন",
   "coCounterNext": "নতুন বিল",
   "coCounterEmpty": "বারকোড স্ক্যান করুন বা পণ্যের নাম লিখুন",
@@ -145,7 +145,7 @@
   "coCounterCash": "নগদ টাকা",
   "coCounterReceived": "নগদ জমা",
   "coCounterReference": "লেনদেন নম্বর",
-  "coCounterGiveBack": "ফেরত দিন {amount}",
+  "coCounterGiveBack": "ফেরত টাকা {amount}",
   "@coCounterGiveBack": {
     "placeholders": {
       "amount": {
@@ -346,8 +346,8 @@
     }
   },
   "coCounterUndo": "ফিরিয়ে আনুন",
-  "coCounterMaxParts": "সর্বোচ্চ ৫ ভাগে টাকা নেওয়া যায়",
-  "coCounterChangeTitle": "গ্রাহককে ফেরত দিন",
-  "coCounterChangeBig": "ফেরত",
+  "coCounterMaxParts": "সর্বোচ্চ 5 ভাগে টাকা নেওয়া যায়",
+  "coCounterChangeTitle": "গ্রাহককে ফেরত টাকা দিন",
+  "coCounterChangeBig": "ফেরত টাকা",
   "coNavRetail": "রিটেল"
 }

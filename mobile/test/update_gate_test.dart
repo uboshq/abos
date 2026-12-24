@@ -47,6 +47,17 @@ void main() {
           UpdateVerdict.blocked);
     });
 
+    test('⛔ the APK number (20000 + N) is read as the build N', () {
+      // Live published 20074 while phones know 74 — they nagged for ever.
+      const live = AppRelease(versionCode: 20075, minimumCode: 75);
+      expect(UpdateStatus.of(live, current: 75).verdict, UpdateVerdict.fine);
+      expect(UpdateStatus.of(live, current: 76).verdict, UpdateVerdict.fine);
+      expect(UpdateStatus.of(live, current: 74).verdict, UpdateVerdict.blocked);
+      const notice = AppRelease(versionCode: 20075, minimumCode: 70);
+      expect(UpdateStatus.of(notice, current: 74).verdict,
+          UpdateVerdict.available);
+    });
+
     test('a server with no minimum set blocks nobody', () {
       const noMinimum = AppRelease(versionCode: 5);
       expect(UpdateStatus.of(noMinimum, current: 1).verdict,

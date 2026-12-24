@@ -16331,7 +16331,7 @@ abstract class AppL10n {
   /// Home-screen widget after sign-out: why the figures are gone
   ///
   /// In bn, this message translates to:
-  /// **'সাইন আউট করা হয়েছে'**
+  /// **'লগআউট করা হয়েছে'**
   String get launcherWidgetSignedOut;
 
   /// Widget row: cash (money channel)
@@ -17495,7 +17495,7 @@ abstract class AppL10n {
   /// No description provided for @coCounterChange.
   ///
   /// In bn, this message translates to:
-  /// **'ফেরত দিন'**
+  /// **'ফেরত টাকা'**
   String get coCounterChange;
 
   /// No description provided for @coCounterSeeBill.
@@ -17567,7 +17567,7 @@ abstract class AppL10n {
   /// No description provided for @coCounterGiveBack.
   ///
   /// In bn, this message translates to:
-  /// **'ফেরত দিন {amount}'**
+  /// **'ফেরত টাকা {amount}'**
   String coCounterGiveBack(String amount);
 
   /// No description provided for @coCounterSell.
@@ -18047,19 +18047,19 @@ abstract class AppL10n {
   /// No description provided for @coCounterMaxParts.
   ///
   /// In bn, this message translates to:
-  /// **'সর্বোচ্চ ৫ ভাগে টাকা নেওয়া যায়'**
+  /// **'সর্বোচ্চ 5 ভাগে টাকা নেওয়া যায়'**
   String get coCounterMaxParts;
 
   /// No description provided for @coCounterChangeTitle.
   ///
   /// In bn, this message translates to:
-  /// **'গ্রাহককে ফেরত দিন'**
+  /// **'গ্রাহককে ফেরত টাকা দিন'**
   String get coCounterChangeTitle;
 
   /// No description provided for @coCounterChangeBig.
   ///
   /// In bn, this message translates to:
-  /// **'ফেরত'**
+  /// **'ফেরত টাকা'**
   String get coCounterChangeBig;
 
   /// No description provided for @coNavRetail.
@@ -22277,7 +22277,7 @@ abstract class AppL10n {
   /// Me page settings row: set or remove the app PIN (server PIN sign-in)
   ///
   /// In bn, this message translates to:
-  /// **'অ্যাপ PIN — পাসওয়ার্ডের বদলে ৪ অঙ্ক'**
+  /// **'অ্যাপ PIN — পাসওয়ার্ডের বদলে 4 অঙ্ক'**
   String get menuPageAppPin;
 
   /// Title of the app PIN screen
@@ -22403,7 +22403,7 @@ abstract class AppL10n {
   /// App PIN: weak PIN
   ///
   /// In bn, this message translates to:
-  /// **'এত সহজ PIN নয় — ১১১১ বা ১২৩৪-এর মতো নয়, অন্য চারটা অঙ্ক দিন।'**
+  /// **'এত সহজ PIN নয় — 1111 বা 1234-এর মতো নয়, অন্য চারটা অঙ্ক দিন।'**
   String get appPinTooEasyExample;
 
   /// App PIN: mismatch

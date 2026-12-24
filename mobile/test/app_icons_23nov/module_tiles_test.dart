@@ -103,9 +103,10 @@ NavTree _treeOf(List<MenuModule> me) {
   return NavTree.from([...native, ...repo.webTiles(me, native)], server: ServerModules.of(me));
 }
 
+// ⭐ ওয়েবের অনুমোদিত ক্রম (মালিক, ১৬ ডিসেম্বর ২০২৬; অ্যাপে ২১ ডিসেম্বর, 0.4.69) — গ্রাহক, বিক্রয়, CRM, রিটেল, সরবরাহকারী, ক্রয়, ইনভেন্টরি …
 const _approvedOrder = [
-  'sales', 'purchase', 'inventory', 'accounts', 'approval', 'hr', 'reports', 'documents', 'executive',
-  'notification', 'assistant', 'system_admin', 'master_data',
+  'sales', 'purchase', 'inventory', 'accounts', 'hr', 'reports', 'executive', 'documents',
+  'notification', 'approval', 'assistant', 'system_admin', 'master_data',
 ];
 
 void main() {
@@ -131,20 +132,20 @@ void main() {
     final tree = _treeOf(_mergedMe);
     expect(tree.modules.map((m) => m.code), _approvedOrder);
     expect(tree.modules.map((m) => m.label), [
-      'বিক্রয়', 'ক্রয়', 'মজুদ', 'হিসাব ও অর্থ', 'অনুমোদন', 'কর্মী', 'রিপোর্ট', 'নথি', 'মালিকের কেন্দ্র',
-      'যোগাযোগ', 'Copilot', 'সিস্টেম ও প্রশাসন', 'মাস্টার ডাটা',
+      'বিক্রয়', 'ক্রয়', 'মজুদ', 'হিসাব ও অর্থ', 'কর্মী', 'রিপোর্ট', 'মালিকের কেন্দ্র', 'নথি',
+      'যোগাযোগ', 'অনুমোদন', 'Copilot', 'সিস্টেম ও প্রশাসন', 'মাস্টার ডাটা',
     ]);
     expect(tree.modules.map((m) => m.def.icon).toList(), [
       Icons.shopping_cart,
       Icons.shopping_bag_outlined,
       Icons.view_in_ar_outlined,
       Icons.account_balance_wallet_outlined,
-      Icons.approval_outlined,
       Icons.groups_outlined,
       Icons.bar_chart_rounded,
-      Icons.folder_copy_outlined,
       Icons.space_dashboard_outlined,
+      Icons.folder_copy_outlined,
       Icons.mark_chat_unread_outlined,
+      Icons.approval_outlined,
       Icons.psychology_outlined, // ⓘ drawn as the live mark, never shown
       Icons.admin_panel_settings_outlined,
       Icons.dataset_outlined,

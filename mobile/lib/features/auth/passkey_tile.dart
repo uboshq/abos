@@ -8,7 +8,7 @@ import '../../core/auth/auth_exceptions.dart';
 import '../../core/auth/auth_state.dart';
 import '../../core/auth/token_storage.dart';
 import '../../core/locale/l10n.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 
 /// ⭐ "আমি" পাতার "আঙুলের ছাপ" সারি — অ্যাপ PIN-এর ঠিক নিচে (মালিকের ok, ৯ ডিসেম্বর ২০২৬; নমুনা "ফোনে আঙুলের ছাপ চালু
 /// করা")। চাপলে আগে পাসওয়ার্ড আবার, তারপর Android-এর নিজের আঙুলের জানালা, শেষে সারিতে "চালু ✓"। চালু থাকলে চাপলে বন্ধ
@@ -107,11 +107,11 @@ class _PasskeyTileState extends ConsumerState<PasskeyTile> {
                   key: const ValueKey('me-passkey-on'),
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: AppColors.successSurface,
+                    color: context.palette.successSurface,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(context.l10n.passkeyOnBadge,
-                      style: const TextStyle(color: AppColors.success, fontSize: 12, fontWeight: FontWeight.w700)),
+                      style: TextStyle(color: context.palette.success, fontSize: 12, fontWeight: FontWeight.w700)),
                 )
               : const Icon(Icons.chevron_right),
           onTap: _tap,
@@ -172,7 +172,7 @@ class _PasswordSheetState extends State<_PasswordSheet> {
             Text(context.l10n.passkeySheetTitle, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             Text(context.l10n.passkeySheetBody,
-                style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceMuted, height: 1.6)),
+                style: TextStyle(fontSize: 13, color: context.palette.onSurfaceMuted, height: 1.6)),
             const SizedBox(height: 14),
             TextField(
               key: const ValueKey('passkey-password'),

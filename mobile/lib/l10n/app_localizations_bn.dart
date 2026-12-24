@@ -9810,7 +9810,7 @@ class AppL10nBn extends AppL10n {
   }
 
   @override
-  String get launcherWidgetSignedOut => 'সাইন আউট করা হয়েছে';
+  String get launcherWidgetSignedOut => 'লগআউট করা হয়েছে';
 
   @override
   String get launcherWidgetCash => 'নগদ';
@@ -10529,7 +10529,7 @@ class AppL10nBn extends AppL10n {
   String get coCounterTotal => 'মোট';
 
   @override
-  String get coCounterChange => 'ফেরত দিন';
+  String get coCounterChange => 'ফেরত টাকা';
 
   @override
   String get coCounterSeeBill => 'বিল দেখুন';
@@ -10566,7 +10566,7 @@ class AppL10nBn extends AppL10n {
 
   @override
   String coCounterGiveBack(String amount) {
-    return 'ফেরত দিন $amount';
+    return 'ফেরত টাকা $amount';
   }
 
   @override
@@ -10838,13 +10838,13 @@ class AppL10nBn extends AppL10n {
   String get coCounterUndo => 'ফিরিয়ে আনুন';
 
   @override
-  String get coCounterMaxParts => 'সর্বোচ্চ ৫ ভাগে টাকা নেওয়া যায়';
+  String get coCounterMaxParts => 'সর্বোচ্চ 5 ভাগে টাকা নেওয়া যায়';
 
   @override
-  String get coCounterChangeTitle => 'গ্রাহককে ফেরত দিন';
+  String get coCounterChangeTitle => 'গ্রাহককে ফেরত টাকা দিন';
 
   @override
-  String get coCounterChangeBig => 'ফেরত';
+  String get coCounterChangeBig => 'ফেরত টাকা';
 
   @override
   String get coNavRetail => 'রিটেল';
@@ -13236,7 +13236,7 @@ class AppL10nBn extends AppL10n {
   String get siSend => 'জমা দিন';
 
   @override
-  String get menuPageAppPin => 'অ্যাপ PIN — পাসওয়ার্ডের বদলে ৪ অঙ্ক';
+  String get menuPageAppPin => 'অ্যাপ PIN — পাসওয়ার্ডের বদলে 4 অঙ্ক';
 
   @override
   String get appPinTitle => 'অ্যাপ PIN';
@@ -13312,7 +13312,7 @@ class AppL10nBn extends AppL10n {
 
   @override
   String get appPinTooEasyExample =>
-      'এত সহজ PIN নয় — ১১১১ বা ১২৩৪-এর মতো নয়, অন্য চারটা অঙ্ক দিন।';
+      'এত সহজ PIN নয় — 1111 বা 1234-এর মতো নয়, অন্য চারটা অঙ্ক দিন।';
 
   @override
   String get appPinMismatch => 'দুই ঘরের PIN মেলেনি।';

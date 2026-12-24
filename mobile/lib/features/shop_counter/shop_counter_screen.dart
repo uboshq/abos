@@ -407,7 +407,7 @@ class _ShopCounterScreenState extends State<ShopCounterScreen> {
                 CircleAvatar(
                   radius: 44,
                   backgroundColor: p.success,
-                  child: const Icon(Icons.check, size: 52, color: Colors.white),
+                  child: const Icon(Icons.check, size: 52, color: Colors.white), // dark-ok: রঙিন বোতামের উপর সাদা — দুই মোডেই
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(l.coCounterReceivedAmount(Money.taka(bill.total)),
@@ -631,7 +631,7 @@ class _ShopCounterScreenState extends State<ShopCounterScreen> {
               const SizedBox(width: AppSpacing.sm),
               IconButton.filled(
                 tooltip: l.coCounterAdd,
-                style: IconButton.styleFrom(backgroundColor: p.success, foregroundColor: Colors.white),
+                style: IconButton.styleFrom(backgroundColor: p.success, foregroundColor: Colors.white), // dark-ok: রঙিন বোতামের উপর সাদা — দুই মোডেই
                 icon: const Icon(Icons.add),
                 onPressed: () => _add(x),
               ),
@@ -857,12 +857,12 @@ class _ShopCounterScreenState extends State<ShopCounterScreen> {
                     key: const Key('shop-counter-sell'),
                     style: FilledButton.styleFrom(
                       backgroundColor: p.success,
-                      foregroundColor: Colors.white,
+                      foregroundColor: Colors.white, // dark-ok: রঙিন বোতামের উপর সাদা — দুই মোডেই
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     onPressed: canSell ? _pay : null,
                     child: _busy
-                        ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                        ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)) // dark-ok: রঙিন বোতামের উপর সাদা — দুই মোডেই
                         : Text('${l.coCounterPay} ›', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
                   ),
                 ),
@@ -934,10 +934,10 @@ class _PaySheetState extends State<_PaySheet> {
 
   Color _colourOf(ShopPayMethod m) {
     final n = m.name.toLowerCase();
-    if (n.contains('bkash') || n.contains('বিকাশ')) return const Color(0xFFD6246E);
-    if (n.contains('nagad') || n.contains('নগদ')) return const Color(0xFFF26722);
-    if (n.contains('rocket') || n.contains('রকেট')) return const Color(0xFF7B3FA0);
-    if (m.kind == 'card' || n.contains('card') || n.contains('কার্ড')) return const Color(0xFF3557C8);
+    if (n.contains('bkash') || n.contains('বিকাশ')) return const Color(0xFFD6246E); // l10n-ok: সার্ভারের টাকার পথের নাম মেলানো, পর্দার লেখা নয়
+    if (n.contains('nagad') || n.contains('নগদ')) return const Color(0xFFF26722); // l10n-ok: সার্ভারের টাকার পথের নাম মেলানো, পর্দার লেখা নয়
+    if (n.contains('rocket') || n.contains('রকেট')) return const Color(0xFF7B3FA0); // l10n-ok: সার্ভারের টাকার পথের নাম মেলানো, পর্দার লেখা নয়
+    if (m.kind == 'card' || n.contains('card') || n.contains('কার্ড')) return const Color(0xFF3557C8); // l10n-ok: সার্ভারের টাকার পথের নাম মেলানো, পর্দার লেখা নয়
     return const Color(0xFF0F766E);
   }
 
@@ -1028,7 +1028,7 @@ class _PaySheetState extends State<_PaySheet> {
               key: key,
               style: FilledButton.styleFrom(
                 backgroundColor: bg,
-                foregroundColor: Colors.white,
+                foregroundColor: Colors.white, // dark-ok: রঙিন বোতামের উপর সাদা — দুই মোডেই
                 shape: shape,
                 padding: const EdgeInsets.symmetric(horizontal: 6),
               ),
@@ -1187,7 +1187,7 @@ class _PaySheetState extends State<_PaySheet> {
                 key: const Key('pay-finish'),
                 style: FilledButton.styleFrom(
                   backgroundColor: p.success,
-                  foregroundColor: Colors.white,
+                  foregroundColor: Colors.white, // dark-ok: রঙিন বোতামের উপর সাদা — দুই মোডেই
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 onPressed: _left > 0 ? null : _finish,

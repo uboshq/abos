@@ -153,11 +153,21 @@ class UpdateStatus {
     return of(release, current: current);
   }
 
+  /// The APK's own versionCode is `20000 + N` (android/app/build.gradle.kts);
+  /// the phone knows only N ([AppConfig.appVersionCode]).
+  static const int apkOffset = 20000;
+
+  /// ⛔ The server publishes the APK's number (20074) while the phone compares
+  /// its own N (74): every handset saw "a new version is available" for ever,
+  /// even right after updating (final audit, 24 Dec 2026). Both sides are
+  /// brought to N before comparing; a server that already says N is read as is.
+  static int _asBuild(int code) => code >= apkOffset ? code - apkOffset : code;
+
   static UpdateStatus of(AppRelease release, {required int current}) {
-    if (current < release.minimumCode) {
+    if (current < _asBuild(release.minimumCode)) {
       return UpdateStatus(verdict: UpdateVerdict.blocked, release: release);
     }
-    if (current < release.versionCode) {
+    if (current < _asBuild(release.versionCode)) {
       return UpdateStatus(verdict: UpdateVerdict.available, release: release);
     }
     return fine;

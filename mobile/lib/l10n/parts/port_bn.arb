@@ -214,7 +214,7 @@
   "@siSend": {
     "description": "SI: submit button"
   },
-  "menuPageAppPin": "অ্যাপ PIN — পাসওয়ার্ডের বদলে ৪ অঙ্ক",
+  "menuPageAppPin": "অ্যাপ PIN — পাসওয়ার্ডের বদলে 4 অঙ্ক",
   "@menuPageAppPin": {
     "description": "Me page settings row: set or remove the app PIN (server PIN sign-in)"
   },
@@ -326,7 +326,7 @@
   "@appPinNotNow": {
     "description": "App PIN offer: later"
   },
-  "appPinTooEasyExample": "এত সহজ PIN নয় — ১১১১ বা ১২৩৪-এর মতো নয়, অন্য চারটা অঙ্ক দিন।",
+  "appPinTooEasyExample": "এত সহজ PIN নয় — 1111 বা 1234-এর মতো নয়, অন্য চারটা অঙ্ক দিন।",
   "@appPinTooEasyExample": {
     "description": "App PIN: weak PIN"
   },

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/auth/app_pin.dart';
 import '../../core/locale/l10n.dart';
+import '../../core/navigation/top_bar/abos_screen_bar.dart';
 import '../../core/widgets/brand_logo.dart';
 
 /// ⭐ অ্যাপ PIN-এর পর্দা — লগইনের বাক্সের একই গড়ন: সাদা বাক্স, চারদিকে সোনালি ঢালের পাড়, জীবন্ত লোগো (মালিক,
@@ -47,7 +48,7 @@ class PinCard extends StatelessWidget {
           ),
           child: Container(
             padding: const EdgeInsets.fromLTRB(22, 24, 22, 18),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(23)),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(23)), // dark-ok: PIN-এর নিজের সাদা বাক্স, প্রতিটা লেখার রং _Palette থেকে বাঁধা
             child: child,
           ),
         ),
@@ -62,7 +63,7 @@ InputDecoration _field(String label, IconData icon) {
     labelStyle: const TextStyle(color: _Palette.muted, fontSize: 15),
     prefixIcon: Icon(icon, color: _Palette.muted),
     filled: true,
-    fillColor: Colors.white,
+    fillColor: Colors.white, // dark-ok: PIN-এর নিজের সাদা বাক্স, প্রতিটা লেখার রং _Palette থেকে বাঁধা
     counterText: '',
     constraints: const BoxConstraints(minHeight: 54),
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -115,7 +116,7 @@ Widget _errorBox(String text, {Key? key}) => Semantics(
 
 ButtonStyle get _primary => FilledButton.styleFrom(
       backgroundColor: _Palette.ink,
-      foregroundColor: Colors.white,
+      foregroundColor: Colors.white, // dark-ok: PIN-এর নিজের সাদা বাক্স, প্রতিটা লেখার রং _Palette থেকে বাঁধা
       disabledBackgroundColor: _Palette.ink.withValues(alpha: 0.6),
       minimumSize: const Size.fromHeight(56),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -256,7 +257,7 @@ class _PinGateViewState extends State<PinGateView> {
           onPressed: gate.busy ? null : _submit,
           child: gate.busy
               ? const SizedBox(
-                  height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) // dark-ok: PIN-এর নিজের সাদা বাক্স, প্রতিটা লেখার রং _Palette থেকে বাঁধা
               : Text(context.l10n.appPinOpen),
         ),
         if (gate.offline)
@@ -439,7 +440,7 @@ class _AppPinSettingsScreenState extends State<AppPinSettingsScreen> {
     const gap = SizedBox(height: 14);
     final on = _on ?? false;
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.appPinTitle)),
+      appBar: AbosScreenBar(title: context.l10n.appPinTitle),
       backgroundColor: _Palette.page,
       body: SafeArea(
         child: SingleChildScrollView(
