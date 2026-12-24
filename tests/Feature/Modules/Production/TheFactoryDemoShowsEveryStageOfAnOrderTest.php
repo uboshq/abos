@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Production;
 
+use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\User;
@@ -24,6 +25,7 @@ use App\Modules\Production\Models\WorkCenter;
 use App\Modules\Production\Models\WorkCenterClosure;
 use App\Modules\Production\Services\LotGenealogy;
 use App\Modules\Sales\Demo\FactoryGoodsSoldStep;
+use App\Modules\Sales\Models\PricingRule;
 use Database\Seeders\DemoBusiness\BusinessFile;
 use Database\Seeders\DemoBusiness\DemoRun;
 use Database\Seeders\DemoSeeder;
@@ -58,7 +60,7 @@ final class TheFactoryDemoShowsEveryStageOfAnOrderTest extends TestCase
         // ⓘ মাস্টার আর খোলার দিনের ধাপের কাজটুকু — ফাইলের পণ্য, খোলার মজুদ আর তার খরচের স্তর
         foreach ($file->products() as $row) {
             $product = Product::query()->create(['code' => $row['code'], 'name_en' => $row['name_en'], 'name_bn' => $row['name_bn'] ?? null,
-                'unit_id' => $units[$row['unit'] ?? 'PCS'], 'purchase_price' => $row['purchase_price'], 'sale_price' => $row['sale_price'],
+                'unit_id' => $units[$row['unit'] ?? 'PCS'], 'purchase_price' => $row['purchase_price'], 'sale_price' => $row['sale_price'], 'wholesale_price' => $row['wholesale_price'] ?? null,
                 'is_active' => true, 'track_batch' => (bool) ($row['batch'] ?? false)]);
             $qty = (string) ($row['opening']['FACT'] ?? '0');
             if (bccomp($qty, '0', 4) > 0) {
@@ -75,6 +77,13 @@ final class TheFactoryDemoShowsEveryStageOfAnOrderTest extends TestCase
         }
 
         app(FactoryDemoStep::class)->run($run);
+        // ⭐ mgo-র কোম্পানির মতো কড়া দামের নিয়ম — মান দাম থেকে নিচে ০%-ও নয়, আটকাও (prd-walk, ২৪ ডিসেম্বর ২০২৬): কুকির বিল পাইকারি
+        //   দরে (৪২, খুচরা ৫০), তাই ভিত্তি-দর পাইকারি না হলে বিলটা ফেরত আসত আর ডেমোতে বিক্রিই থাকত না
+        $settings = app(SettingsService::class);
+        $settings->set(PricingRule::POLICY, PricingRule::BLOCK);
+        $settings->set(PricingRule::BELOW, true);
+        $settings->set(PricingRule::TOLERANCE, '0');
+        $settings->flush();
         app(FactoryGoodsSoldStep::class)->run($run);
 
         $this->assertSame([], $run->notes(), 'no order was left out');
