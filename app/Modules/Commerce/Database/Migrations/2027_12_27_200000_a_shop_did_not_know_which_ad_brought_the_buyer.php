@@ -48,10 +48,28 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('commerce_orders', function (Blueprint $table) {
-            $table->dropIndex('cmor_src_ix');
-            $table->dropColumn(['source', 'click_ids']);
-        });
+        /*
+         * ⛔ ২৪ ডিসেম্বর ২০২৬ (TheBellMigrationGoesBackCleanly, 1553, i24e1): দোকানের FK (`cmor_sf_fk`) নিজের আলাদা index পায়নি —
+         *   MySQL `cmor_src_ix` (storefront_id, source) বসার সময় নিজের বানানো FK-index সরিয়ে দেয়, তাই সোজা মোছা যেত না।
+         *   আগে storefront_id-এ নিজের index, তারপর `cmor_src_ix`, তারপর কলাম — প্রতিটা ধাপ নিজের পাহারায়।
+         */
+        if (Schema::hasIndex('commerce_orders', 'cmor_src_ix')) {
+            if (! Schema::hasIndex('commerce_orders', 'cmor_sf_ix')) {
+                Schema::table('commerce_orders', function (Blueprint $table) {
+                    $table->index('storefront_id', 'cmor_sf_ix');
+                });
+            }
+            Schema::table('commerce_orders', function (Blueprint $table) {
+                $table->dropIndex('cmor_src_ix');
+            });
+        }
+        foreach (['source', 'click_ids'] as $col) {
+            if (Schema::hasColumn('commerce_orders', $col)) {
+                Schema::table('commerce_orders', function (Blueprint $table) use ($col) {
+                    $table->dropColumn($col);
+                });
+            }
+        }
         Schema::dropIfExists('commerce_social_channels');
     }
 };
