@@ -74,6 +74,7 @@ final class TheSalesIntelOnlyLicenceOpensOnlyItsOwnPartTest extends TestCase
 
         $door = app(RefuseSwitchedOffScreens::class);
         $this->assertTrue($door->refuses('sales.pos.index'), 'বিক্রির ঠিকানা খুলে গেল');
+        $this->assertTrue($door->refuses('sales.pos.open'), 'কাউন্টার খোলার ঠিকানা খুলে গেল');
         $this->assertFalse($door->refuses('sales_intel.distributors.index'));
 
         $phone = app(PhoneModules::class);
@@ -84,6 +85,9 @@ final class TheSalesIntelOnlyLicenceOpensOnlyItsOwnPartTest extends TestCase
         // ⓘ ঠিকানা দিয়েও — দরজা ৪০৪ দেয়, পর্দা খোলে না
         $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $this->actingAs($owner)->get(route('sales.pos.index'))->assertNotFound();
+        // ⭐ এক কাউন্টার (২৪ ডিসেম্বর ২০২৬) — আসল দরজা `counter=1`, আর শিফট খোলার পাতা; দুটোই বন্ধ
+        $this->actingAs($owner)->get(route('sales.pos.index', ['counter' => 1]))->assertNotFound();
+        $this->actingAs($owner)->get(route('sales.pos.open', ['counter' => 1]))->assertNotFound();
     }
 
     public function test_an_old_paper_without_an_edition_is_the_full_abos_and_a_sleeping_lock_changes_nothing(): void

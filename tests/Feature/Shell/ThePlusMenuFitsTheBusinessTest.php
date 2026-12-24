@@ -85,7 +85,9 @@ final class ThePlusMenuFitsTheBusinessTest extends TestCase
         $html = $this->menu();
 
         $this->assertSame('shop', app(CreateMenu::class)->kind());
-        foreach (['sales.pos.index', 'pos.purchase', 'sales.return.create', 'customer.create', 'supplier.create', 'inventory.product.create', 'inventory.stock.adjust'] as $route) {
+        // ⭐ one counter (owner, 24 Dec 2026): the + POS row opens the new counter itself, not the gone office screen
+        $this->assertStringContainsString('href="'.e(route('sales.pos.index', ['counter' => 1])).'"', $html, "⛔ the shop's + has no counter");
+        foreach (['pos.purchase', 'sales.return.create', 'customer.create', 'supplier.create', 'inventory.product.create', 'inventory.stock.adjust'] as $route) {
             $this->assertStringContainsString('href="'.route($route).'"', $html, "⛔ the shop's + has no {$route}");
         }
         $this->assertStringContainsString('href="'.route('accounts.voucher.create', ['type' => 'expense']).'"', $html, '⛔ the shop\'s + has no expense');

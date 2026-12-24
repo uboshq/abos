@@ -18,6 +18,7 @@ use App\Modules\MasterData\Models\Unit;
 use App\Modules\Sales\Services\SellableStock;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Feature\Modules\Sales\OpensTheCounter;
 use Tests\TestCase;
 
 /**
@@ -32,6 +33,7 @@ use Tests\TestCase;
  */
 final class TheExpiredLotIsNotForSaleAnywhereTest extends TestCase
 {
+    use OpensTheCounter;
     use RefreshDatabase;
 
     /**
@@ -144,7 +146,8 @@ final class TheExpiredLotIsNotForSaleAnywhereTest extends TestCase
 
         // ── POS কাউন্টার ───────────────────────────────────────────────
         app(\App\Core\Services\SettingsService::class)->set('sales.screen_pos', true); // ⓘ কাউন্টার পর্দা ডিফল্টে বন্ধ
-        $pos =collect($this->get(route('sales.pos.index', ['warehouse_id' => $warehouse->id]))->assertOk()->viewData('products'));
+        // ⭐ এক কাউন্টার (মালিক, ২৪ ডিসেম্বর ২০২৬) — নতুন কাউন্টার, খোলা শিফটে
+        $pos = collect($this->counterPage(['warehouse_id' => $warehouse->id])->assertOk()->viewData('products'));
         $is('5', $pos->firstWhere('id', $lotted->id)?->available ?? 'নেই', 'POS কাউন্টার, লটের পণ্য');
         $is('5', $pos->firstWhere('id', $plain->id)?->available ?? 'নেই', 'POS কাউন্টার, লট ছাড়া পণ্য');
     }

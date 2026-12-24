@@ -17,6 +17,7 @@ use App\Modules\Sales\Services\PosService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\View;
+use Tests\Feature\Modules\Sales\OpensTheCounter;
 use Tests\TestCase;
 
 /**
@@ -29,6 +30,7 @@ use Tests\TestCase;
  */
 class PosParkScreenTest extends TestCase
 {
+    use OpensTheCounter;
     use RefreshDatabase;
 
     private Product $product;
@@ -73,7 +75,8 @@ class PosParkScreenTest extends TestCase
     /** বোতামটা চাপলে বিলটা খসড়া হয়ে কাউন্টারে ঝুলে থাকে। */
     public function test_holding_a_cart_leaves_a_draft_waiting(): void
     {
-        $this->park()->assertRedirect(route('sales.pos.index'));
+        // ⭐ এক কাউন্টার (মালিক, ২৪ ডিসেম্বর ২০২৬): POS-এর প্রতিটা POST কাউন্টারেই ফেরে (`counter=1`)
+        $this->park()->assertRedirect(route('sales.pos.index', ['counter' => 1]));
 
         $bill = SalesInvoice::query()->latest('id')->firstOrFail();
 
@@ -114,7 +117,7 @@ class PosParkScreenTest extends TestCase
 
         $no = SalesInvoice::query()->latest('id')->value('document_no');
 
-        $this->get(route('sales.pos.index'))
+        $this->counterPage()
             ->assertOk()
             ->assertSee($no);
     }
@@ -132,7 +135,7 @@ class PosParkScreenTest extends TestCase
 
         $response = $this->post(route('sales.pos.resume', ['invoice' => $bill->id]));
 
-        $response->assertRedirect(route('sales.pos.index', ['resume' => $bill->id]));
+        $response->assertRedirect(route('sales.pos.index', ['resume' => $bill->id, 'counter' => 1]));
 
         /*
          * রেন্ডার হওয়া HTML-এ খোঁজা হয় না, কন্ট্রোলার টেমপ্লেটে কী
@@ -143,11 +146,12 @@ class PosParkScreenTest extends TestCase
          */
         $seen = [];
 
-        View::composer('sales::pos.index', function ($view) use (&$seen) {
+        // ⓘ অফিসের সাদা পর্দা (`sales::pos.index`) আর নেই — একই তথ্য এখন কাউন্টারের ভিউ পায়
+        View::composer('sales::pos.counter', function ($view) use (&$seen) {
             $seen = $view->getData();
         });
 
-        $this->get(route('sales.pos.index', ['resume' => $bill->id]))->assertOk();
+        $this->counterPage(['resume' => $bill->id])->assertOk();
 
         $this->assertCount(1, $seen['resumed']);
         $this->assertSame($this->product->id, $seen['resumed'][0]['product_id']);
@@ -168,17 +172,17 @@ class PosParkScreenTest extends TestCase
         $this->post(route('sales.pos.resume', ['invoice' => $bill->id]));
 
         $seen = [];
-        View::composer('sales::pos.index', function ($view) use (&$seen) {
+        View::composer('sales::pos.counter', function ($view) use (&$seen) {
             $seen = $view->getData();
         });
-        $html = $this->get(route('sales.pos.index', ['resume' => $bill->id]))->assertOk()->getContent();
+        $html = $this->counterPage(['resume' => $bill->id])->assertOk()->getContent();
 
         $this->assertSame($this->customer->id, $seen['resumedCustomerId']);
         $id = preg_quote((string) $this->customer->id, '/');
         $this->assertMatchesRegularExpression('/<option value="'.$id.'" selected|name="customer_id" id="pos-customer"[^>]*value="'.$id.'"/', $html);
 
         // a new sale still opens on the cash customer
-        $this->get(route('sales.pos.index'))->assertOk();
+        $this->counterPage()->assertOk();
         $this->assertSame(0, $seen['resumedCustomerId']);
     }
 

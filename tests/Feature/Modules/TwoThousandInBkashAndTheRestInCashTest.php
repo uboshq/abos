@@ -23,6 +23,7 @@ use App\Modules\Sales\Services\PosService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Tests\Feature\Modules\Sales\OpensTheCounter;
 use Tests\TestCase;
 
 /**
@@ -38,6 +39,7 @@ use Tests\TestCase;
  */
 class TwoThousandInBkashAndTheRestInCashTest extends TestCase
 {
+    use OpensTheCounter;
     use RefreshDatabase;
 
     private Company $company;
@@ -358,7 +360,7 @@ class TwoThousandInBkashAndTheRestInCashTest extends TestCase
      * আর বন্ধ পর্দার রুটও বন্ধ। তাই পর্দার পরীক্ষায় আগে সুইচটা চালু
      * করতে হয় — নাহলে ৪০৪, আর পরীক্ষাটা কিছুই প্রমাণ করত না।
      */
-    private function openTheCounter(): void
+    private function switchTheCounterOn(): void
     {
         app(SettingsService::class)->set('sales.screen_pos', true);
     }
@@ -366,9 +368,9 @@ class TwoThousandInBkashAndTheRestInCashTest extends TestCase
     /** ছাড়ের ঘরটা কাউন্টারের পর্দায় আছে। */
     public function test_the_counter_screen_offers_a_discount_box(): void
     {
-        $this->openTheCounter();
+        $this->switchTheCounterOn();
 
-        $html = $this->get(route('sales.pos.index'))->assertOk()->getContent();
+        $html = $this->counterPage()->assertOk()->getContent();
 
         $this->assertStringContainsString('[discount]', $html,
             'কাউন্টারে ছাড়ের ঘরটা নেই।');
@@ -470,7 +472,7 @@ class TwoThousandInBkashAndTheRestInCashTest extends TestCase
     /** পর্দাটা বলে আর কতটুকু ফেরত নেওয়া যায়। */
     public function test_the_screen_says_how_much_room_is_left(): void
     {
-        $this->openTheCounter();
+        $this->switchTheCounterOn();
 
         $sale = $this->sell('1000', ['paid' => '1000']);
 
@@ -492,9 +494,9 @@ class TwoThousandInBkashAndTheRestInCashTest extends TestCase
      */
     public function test_every_function_key_is_wired(): void
     {
-        $this->openTheCounter();
+        $this->switchTheCounterOn();
 
-        $html = $this->get(route('sales.pos.index'))->assertOk()->getContent();
+        $html = $this->counterPage()->assertOk()->getContent();
 
         foreach (['f1', 'f2', 'f3', 'f4', 'f6', 'f7', 'f8', 'f9', 'f10'] as $key) {
             $this->assertStringContainsString("keydown.window.{$key}.prevent=\"", $html,
@@ -505,13 +507,20 @@ class TwoThousandInBkashAndTheRestInCashTest extends TestCase
     /** কোন কি কী করে, সেটা পর্দাতেই লেখা — নাহলে কি-গুলোর মানে নেই। */
     public function test_the_keys_are_written_down_on_the_screen(): void
     {
-        $this->openTheCounter();
+        $this->switchTheCounterOn();
 
-        $this->get(route('sales.pos.index'))
+        /*
+         * ⭐ এক কাউন্টার (মালিক, ২৪ ডিসেম্বর ২০২৬) — অফিসের পর্দার "কি-বোর্ডের শর্টকাট / বিল ধরে ফেরত / বিক্রয় সম্পূর্ণ" এখন
+         *   কাউন্টারের F1 তালিকা: শিরোনাম, F8 ফেরত, F9 পরিশোধ — একই তিন দাবি, আর প্রতিটা লেখা তার চাবির পাশেই।
+         */
+        $html = $this->counterPage()
             ->assertOk()
-            ->assertSee(__('sales::message.pos_keys'))
-            ->assertSee(__('sales::message.key_return'))
-            ->assertSee(__('sales::message.key_checkout'));
+            ->assertSee(__('sales::counter.keys'))
+            ->assertSee(__('sales::counter.k_return'))
+            ->assertSee(__('sales::counter.k_pay'))
+            ->getContent();
+        $this->assertMatchesRegularExpression('/<kbd>F8<\/kbd><\/dt><dd>'.preg_quote(e(__('sales::counter.k_return')), '/').'<\/dd>/u', $html, 'F8-এর পাশে ফেরত লেখা নেই।');
+        $this->assertMatchesRegularExpression('/<kbd>F9<\/kbd><\/dt><dd>'.preg_quote(e(__('sales::counter.k_pay')), '/').'<\/dd>/u', $html, 'F9-এর পাশে পরিশোধ লেখা নেই।');
     }
 
     /**
@@ -524,9 +533,9 @@ class TwoThousandInBkashAndTheRestInCashTest extends TestCase
      */
     public function test_the_counter_screen_offers_the_payment_methods(): void
     {
-        $this->openTheCounter();
+        $this->switchTheCounterOn();
 
-        $html = $this->get(route('sales.pos.index'))->assertOk()->getContent();
+        $html = $this->counterPage()->assertOk()->getContent();
 
         $this->assertStringContainsString('payments[', $html, 'ভাগ করে দেওয়ার ঘরগুলো নেই।');
         $this->assertStringContainsString('বিকাশ', $html, 'উপায়ের তালিকায় বিকাশ নেই।');
