@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Models\PartReturn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Carbon;
@@ -38,8 +41,8 @@ final class PartReturnListController extends Controller implements HasMiddleware
         if ($show === 'open') {
             $rows = $rows->filter(fn (PartReturn $r) => in_array($r->settlement(), ['not_sent', 'awaiting_replacement'], true))->values();
         }
-        $page = new \Illuminate\Pagination\LengthAwarePaginator($rows->forPage(\Illuminate\Pagination\Paginator::resolveCurrentPage(), \App\Core\Support\PerPage::of())->values(),
-            $rows->count(), \App\Core\Support\PerPage::of(), null, ['path' => $request->url(), 'query' => $request->query()]);
+        $page = new LengthAwarePaginator($rows->forPage(Paginator::resolveCurrentPage(), PerPage::of())->values(),
+            $rows->count(), PerPage::of(), null, ['path' => $request->url(), 'query' => $request->query()]);
         $credited = (string) $rows->filter(fn (PartReturn $r) => $r->settlement() === 'credited')
             ->reduce(fn (string $s, PartReturn $r) => bcadd($s, (string) ($r->purchaseReturn?->total ?? '0'), 4), '0');
 

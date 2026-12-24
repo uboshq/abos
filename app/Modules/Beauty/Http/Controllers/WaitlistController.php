@@ -14,6 +14,7 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Modules\Beauty\Models\BranchProfile;
 use App\Modules\Beauty\Models\Professional;
 use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Models\WaitlistEntry;
@@ -23,7 +24,6 @@ use App\Modules\Beauty\Support\Lists\WaitlistListFilters;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -131,6 +131,6 @@ final class WaitlistController extends Controller
 
     private function tz(int $branchId): string
     {
-        return (string) (\App\Modules\Beauty\Models\BranchProfile::query()->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka');
+        return (string) (BranchProfile::query()->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka');
     }
 }

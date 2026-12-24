@@ -7,18 +7,21 @@ namespace App\Modules\Inventory\Http\Controllers;
 use App\Core\Engines\Audit\AuditEngine;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\CostLayer;
+use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\OpeningStockService;
-use Illuminate\View\View;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 /**
  * আগে বসানো খোলা মজুদে প্রিন্সিপাল বসানো — মালিক, ৬ অক্টোবর ২০২৬।
@@ -52,7 +55,7 @@ class OpeningPrincipalController extends Controller implements HasMiddleware
             ->orderBy('l.id')
             ->select(['l.id', 'l.product_id', 'l.qty_in', 'l.qty_remaining', 'l.trx_date', 'l.supplier_id',
                 'p.code as product_code', 'p.name_en', 'p.name_bn', 'w.name_en as warehouse_name', 'b.batch_no'])
-            ->paginate(\App\Core\Support\PerPage::of())
+            ->paginate(PerPage::of())
             ->withQueryString();
 
         return view('inventory::stock.opening-principal', [
@@ -105,7 +108,7 @@ class OpeningPrincipalController extends Controller implements HasMiddleware
     }
 
     /** খোলা মজুদের স্তর — তার চলাচল ধরে গুদাম আর শাখা, দেখা শাখার দেয়ালে */
-    private function openingLayers(): \Illuminate\Database\Query\Builder
+    private function openingLayers(): Builder
     {
         $branch = ViewedBranch::one();
 
@@ -117,7 +120,7 @@ class OpeningPrincipalController extends Controller implements HasMiddleware
             ->where('l.company_id', CompanyContext::id())
             ->where('l.source_type', OpeningStockService::SOURCE_TYPE)
             ->when($branch !== null, fn ($q) => $q->where('w.branch_id', $branch))
-            ->when(\App\Modules\Inventory\Models\Warehouse::idsInViewedBranch(), fn ($q, array $ids) => $q->whereIn('w.id', $ids))
-            ->when(\App\Modules\Inventory\Models\Warehouse::idsInViewedBranch() === [], fn ($q) => $q->whereRaw('1 = 0'));
+            ->when(Warehouse::idsInViewedBranch(), fn ($q, array $ids) => $q->whereIn('w.id', $ids))
+            ->when(Warehouse::idsInViewedBranch() === [], fn ($q) => $q->whereRaw('1 = 0'));
     }
 }

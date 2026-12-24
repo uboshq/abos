@@ -13,6 +13,7 @@ use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Models\DocumentVersion;
 use App\Modules\Documents\Services\DocumentChoices;
 use App\Modules\Documents\Services\DocumentIntelligence;
+use App\Modules\Documents\Services\DocumentLibrary;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -64,7 +65,7 @@ final class DocumentIntelligenceController extends Controller
              * তাই প্রিভিউ ৪০৩ ([[DocumentLibrary::serve()]]); অথচ এখানে তুলনা, প্রশ্ন আর সারাংশ পুরো লেখা দেখাত (Documents লাইন-ধরে
              * নিরীক্ষা, ১৪ অক্টোবর ২০২৬; [[TheAnalysisPageReadsOnlyWhatYouMayTest]])।
              */
-            $library = app(\App\Modules\Documents\Services\DocumentLibrary::class);
+            $library = app(DocumentLibrary::class);
             $mayRead = fn (?DocumentVersion $v): bool => $user->can('download', $document) || $library->opensInline($v);
             $text = $mayRead($document->currentVersion) ? $this->abe->textOf($document->currentVersion) : null;
             $versions = $document->versions()->with('author')->orderByDesc('major')->orderByDesc('minor')->get();

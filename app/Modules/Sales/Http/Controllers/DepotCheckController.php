@@ -5,19 +5,25 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Modules\Sales\Models\SalesOrder;
-use App\Modules\Sales\Support\SalesOrderStatus;
 use App\Modules\Sales\Services\CounterSaleSources;
+use App\Modules\Sales\Support\SalesOrderStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -51,10 +57,10 @@ final class DepotCheckController extends Controller implements HasMiddleware
         $q = trim(PhoneInput::text($request, 'q', ''));
         $ready = class_exists(self::DELIVERY_ORDER) && class_exists(self::STATUS);
         // ⭐ ছাঁকনি — তারিখ আর ডিপো, দুই তালিকাতেই একই (মালিকের অডিট, ২৫ নভেম্বর ২০২৬)
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::between(__('sales::counter_source.column.date'), 'trx_date'),
-            \App\Core\ListFilter\Columns::is('depot', __('sales::filter.depot'), 'branch_id',
-                \App\Models\Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [$b->id => $b->name()])->all()),
+        $filters = Columns::set([
+            Columns::between(__('sales::counter_source.column.date'), 'trx_date'),
+            Columns::is('depot', __('sales::filter.depot'), 'branch_id',
+                Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [$b->id => $b->name()])->all()),
         ]);
         $base = fn () => self::deliveryOrders($q) ?? self::heldOrders($q);
         $query = self::deliveryOrders($q);
@@ -70,18 +76,18 @@ final class DepotCheckController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'orders' => $query === null
                 ? new LengthAwarePaginator([], 0, 50)
-                : (clone $query)->with(['customer.location.parent', 'customer.branch', 'lines'])->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, ['oldest' => ['id', 'asc'], 'newest' => ['id', 'desc']]))->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+                : (clone $query)->with(['customer.location.parent', 'customer.branch', 'lines'])->tap(fn ($q) => ListSort::apply($q, $request, ['oldest' => ['id', 'asc'], 'newest' => ['id', 'desc']]))->paginate(PerPage::of())->withQueryString(),
             // ⓘ সর্বমোট — গোটা ছাঁকা তালিকার, সব পাতার ([[GrandTotals]])
             'grand' => $query === null ? [] : $this->grandTotals($query, ['total' => 't.total']),
             'ready' => $ready,
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
+            'filters' => Panel::of($filters, $base, $request),
 
             /*
              * ⭐ বিক্রয় আদেশও — নতুন ধারার সংরক্ষিত আদেশ, যার চালান এখনো পুরো হয়নি (নকশা "DO বিক্রয় আদেশে মেশানো", ধাপ ৬)।
              * ⓘ খোলা DO নিজের নম্বরে শেষ হয়, তাই দুই তালিকা পাশাপাশি; আংশিক চালানের পরে আদেশ আবার এখানে আসে।
              */
             'salesOrders' => $held
-                ->paginate(\App\Core\Support\PerPage::of(), pageName: 'orders_page')
+                ->paginate(PerPage::of(), pageName: 'orders_page')
                 ->withQueryString(),
         ]);
     }
@@ -90,7 +96,7 @@ final class DepotCheckController extends Controller implements HasMiddleware
      * ডিপোর যাচাইয়ের অপেক্ষায় DO — হিসাবের অনুমোদন পেয়েছে বা যাচাই চলছে; নম্বর বা দোকানের নাম/কোডে খোঁজা।
      * ⓘ ওয়েবের পাতা আর ফোনের দরজা ([[SalesDeskApiController::depotCheck()]]) এক প্রশ্নেই পড়ে। DO মডিউল না থাকলে `null`।
      */
-    public static function deliveryOrders(string $q): ?\Illuminate\Database\Eloquent\Builder
+    public static function deliveryOrders(string $q): ?Builder
     {
         $model = self::DELIVERY_ORDER;
 
@@ -110,7 +116,7 @@ final class DepotCheckController extends Controller implements HasMiddleware
      * ⭐ বিক্রয় আদেশও — নতুন ধারার সংরক্ষিত আদেশ, যার চালান এখনো পুরো হয়নি (নকশা "DO বিক্রয় আদেশে মেশানো", ধাপ ৬)।
      * ⓘ খোলা DO নিজের নম্বরে শেষ হয়, তাই দুই তালিকা পাশাপাশি; আংশিক চালানের পরে আদেশ আবার এখানে আসে।
      */
-    public static function heldOrders(string $q): \Illuminate\Database\Eloquent\Builder
+    public static function heldOrders(string $q): Builder
     {
         return SalesOrder::query()
             ->where('status', SalesOrderStatus::CONFIRMED)

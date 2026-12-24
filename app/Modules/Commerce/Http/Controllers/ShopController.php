@@ -9,15 +9,21 @@ use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
+use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Models\Branch;
 use App\Modules\Commerce\Models\Cart;
+use App\Modules\Commerce\Models\SocialChannel;
 use App\Modules\Commerce\Models\Storefront;
+use App\Modules\Commerce\Services\BuyerCancels;
+use App\Modules\Commerce\Services\OrderLimits;
 use App\Modules\Commerce\Services\Storefronts;
 use App\Modules\Commerce\Services\TimeSlots;
+use App\Modules\Commerce\Services\UnpaidOrderCancels;
 use App\Modules\Commerce\Support\ShopPriceLists;
+use App\Modules\Commerce\Support\ShopRobots;
 use App\Modules\Commerce\Support\StorefrontStatus;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\MasterData\Models\Currency;
@@ -134,8 +140,8 @@ final class ShopController implements HasMiddleware
      */
     public function saveSocial(Request $request, Storefront $shop, string $kind): RedirectResponse
     {
-        abort_unless(in_array($kind, \App\Modules\Commerce\Models\SocialChannel::KINDS, true), 404);
-        $row = \App\Modules\Commerce\Models\SocialChannel::query()->where('storefront_id', $shop->id)->where('kind', $kind)->first();
+        abort_unless(in_array($kind, SocialChannel::KINDS, true), 404);
+        $row = SocialChannel::query()->where('storefront_id', $shop->id)->where('kind', $kind)->first();
 
         $data = $request->validate([
             // Gap 85: a GA4 measurement ID looks like G-XXXXXXX
@@ -151,7 +157,7 @@ final class ShopController implements HasMiddleware
         }
 
         if ($row === null) {
-            \App\Modules\Commerce\Models\SocialChannel::query()->create([...$fill, 'company_id' => CompanyContext::id(), 'storefront_id' => $shop->id, 'kind' => $kind]);
+            SocialChannel::query()->create([...$fill, 'company_id' => CompanyContext::id(), 'storefront_id' => $shop->id, 'kind' => $kind]);
         } else {
             $row->fill($fill)->save();
         }
@@ -162,7 +168,7 @@ final class ShopController implements HasMiddleware
     /** ⭐ D6খ — ফিডের নতুন চাবি; আগের ঠিকানা সঙ্গে সঙ্গে বন্ধ */
     public function feedToken(Storefront $shop): RedirectResponse
     {
-        $shop->forceFill(['feed_token' => \Illuminate\Support\Str::random(40)])->save();
+        $shop->forceFill(['feed_token' => Str::random(40)])->save();
 
         return back()->with('saved', __('commerce::shop.feed.made'));
     }
@@ -259,9 +265,9 @@ final class ShopController implements HasMiddleware
                 ->whereNotIn('id', $shop->exists ? $shop->warehouses->pluck('warehouse_id') : [])
                 ->orderBy('code')->get()->mapWithKeys(fn ($w) => [$w->id => $name($w)])->all(),
             // ⭐ D6গ — Meta/TikTok সংযোগ (চাবি কখনো পাতায় নয়)
-            'socials' => $shop->exists ? \App\Modules\Commerce\Models\SocialChannel::query()->where('storefront_id', $shop->id)->get()->keyBy('kind') : collect(),
+            'socials' => $shop->exists ? SocialChannel::query()->where('storefront_id', $shop->id)->get()->keyBy('kind') : collect(),
             // ⭐ D6 — দেখানোর মুদ্রার পছন্দ
-            'currencies' => (bool) app(\App\Core\Services\SettingsService::class)->get('master_data.multi_currency_enabled')
+            'currencies' => (bool) app(SettingsService::class)->get('master_data.multi_currency_enabled')
                 ? Currency::query()->where('is_active', true)->where('is_default', false)->orderBy('code')->pluck('code')->all() : [],
             // ⭐ E6 — শেষ ধাপের কুপন: কেবল Promotion-এর সই-করা চালু কুপন (আগে বাছা কোডটাও দেখায়, পাঠানোর আগে আবার যাচাই)
             'coupons' => collect(app(SalesOffers::class)->shareableCoupons())->mapWithKeys(fn (array $c) => [$c['code'] => $c['code'].' · '.$c['name']])
@@ -333,12 +339,12 @@ final class ShopController implements HasMiddleware
             // ⭐ গ্যাপ ২৫ — দোকানের robots.txt; চেনা নির্দেশ ছাড়া সব বাদ ([[ShopRobots::clean()]])
             'robots_txt' => ['nullable', 'string', 'max:5000'],
             // ⭐ গ্যাপ ৩০ — খালি = বন্ধ
-            'unpaid_cancel_hours' => ['nullable', 'integer', 'between:1,'.\App\Modules\Commerce\Services\UnpaidOrderCancels::MAX_HOURS],
+            'unpaid_cancel_hours' => ['nullable', 'integer', 'between:1,'.UnpaidOrderCancels::MAX_HOURS],
             // ⭐ গ্যাপ ৪০ — শর্তের পাতা: এই দোকানের নিজের পাতা কেবল (নতুন দোকানে পাতা নেই — আগে দোকান, তারপর পাতা, তারপর এখানে)
             'terms_slug' => ['nullable', 'string', 'max:120', Rule::exists('commerce_content_pages', 'slug')->where('company_id', CompanyContext::id())->where('storefront_id', $shop?->id ?? 0)],
-            'buyer_cancel_minutes' => ['nullable', 'integer', 'between:1,'.\App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES],
+            'buyer_cancel_minutes' => ['nullable', 'integer', 'between:1,'.BuyerCancels::MAX_MINUTES],
             // ⭐ গ্যাপ ৫১ — দিনে সর্বোচ্চ অর্ডার; খালি = সীমা নেই
-            'max_orders_per_day' => ['nullable', 'integer', 'between:1,'.\App\Modules\Commerce\Services\OrderLimits::MAX_PER_DAY],
+            'max_orders_per_day' => ['nullable', 'integer', 'between:1,'.OrderLimits::MAX_PER_DAY],
             'pickup_lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:pickup_lng'],
             'pickup_lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:pickup_lat'],
             'gift_wrap_product_id' => ['nullable', 'integer', Rule::exists('commerce_storefront_products', 'product_id')->where('company_id', CompanyContext::id())->where('storefront_id', $shop?->id ?? 0)->where('published', true)],
@@ -348,7 +354,7 @@ final class ShopController implements HasMiddleware
         ShopPriceLists::assertNotGeneral(isset($data['price_list_id']) ? (int) $data['price_list_id'] : null, 'price_list_id');
         ShopPriceLists::assertNotGeneral(isset($data['trade_price_list_id']) ? (int) $data['trade_price_list_id'] : null, 'trade_price_list_id');
 
-        $robots = \App\Modules\Commerce\Support\ShopRobots::clean((string) ($data['robots_txt'] ?? ''));
+        $robots = ShopRobots::clean((string) ($data['robots_txt'] ?? ''));
         $data['robots_txt'] = $robots === '' ? null : $robots;
 
         $data['cart_steps'] = $this->cartSteps((string) ($data['cart_steps'] ?? ''));

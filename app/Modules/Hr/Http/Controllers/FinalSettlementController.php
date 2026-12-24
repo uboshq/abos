@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Hr\Http\Controllers;
 
+use App\Core\Concerns\GrandTotals;
+use App\Core\Concerns\SortsLists;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Hr\Models\Employee;
@@ -15,8 +19,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -26,8 +30,8 @@ use Illuminate\View\View;
  */
 final class FinalSettlementController extends Controller implements HasMiddleware
 {
-    use \App\Core\Concerns\GrandTotals;
-    use \App\Core\Concerns\SortsLists;
+    use GrandTotals;
+    use SortsLists;
 
     public function __construct(
         private readonly FinalSettlements $settlements,
@@ -45,7 +49,7 @@ final class FinalSettlementController extends Controller implements HasMiddlewar
     public function index(Request $request): View
     {
         $term = is_string($request->query('q')) ? trim(PhoneInput::text($request, 'q')) : '';
-        $query = FinalSettlement::query()->where('hr_final_settlements.company_id', \App\Core\Support\CompanyContext::id())->with('employee')
+        $query = FinalSettlement::query()->where('hr_final_settlements.company_id', CompanyContext::id())->with('employee')
             ->whereIn('employee_id', app(BranchReach::class)->employeesInView(Employee::query()->withTrashed(), $request->user())
                 ->when($term !== '', fn ($q) => $q->search($term))->select('id'))
             ->when(is_string($request->query('status')) && $request->query('status') !== '', fn ($q) => $q->where('status', $request->query('status')))
@@ -66,7 +70,7 @@ final class FinalSettlementController extends Controller implements HasMiddlewar
             ],
             // ⛔ মোট কেবল অনুমোদিত কাগজের — অপেক্ষার, ফেরত বা তুলে নেওয়া কাগজ যোগে নয় (মালিক, ২৪ অক্টোবর ২০২৬)
             'grand' => $this->grandTotals($query, ['net' => "CASE WHEN t.status = '".FinalSettlement::APPROVED."' THEN t.net ELSE 0 END"]),
-            'rows' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'rows' => $query->paginate(PerPage::of())->withQueryString(),
             // ⓘ শেষ দিন বসানো, অথচ খোলা বা অনুমোদিত কাগজ নেই — নতুন কাগজের বাছাই
             'leavers' => $request->user()->can('hr.final_settlement.manage') ? $this->leavers($request) : collect(),
         ]);
@@ -144,7 +148,7 @@ final class FinalSettlementController extends Controller implements HasMiddlewar
         return is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 && strtotime($value) !== false ? $value : null;
     }
 
-    /** @return \Illuminate\Support\Collection<int, Employee> */
+    /** @return Collection<int, Employee> */
     private function leavers(Request $request)
     {
         return app(BranchReach::class)->employeesInView(Employee::query()->withTrashed(), $request->user())

@@ -10,6 +10,7 @@ use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Promotion\Models\CustomerTier;
@@ -74,7 +75,7 @@ final class MembershipController implements HasMiddleware
             'oldest' => [['since', 'asc'], ['id', 'asc']],
         ]);
         $grand = ['spend' => (string) (clone $query)->reorder()->sum('spend_12m')];
-        $members = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $members = $query->paginate(PerPage::of())->withQueryString();
 
         return view('pos::memberships', [
             'menu' => $this->menu->forUser($request->user()),

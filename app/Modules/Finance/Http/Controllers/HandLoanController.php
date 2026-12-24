@@ -24,6 +24,7 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -547,7 +548,7 @@ class HandLoanController extends Controller implements HasMiddleware
     private function assertPartyIsHere(string $kind, int $id): void
     {
         if (! app(PartyRegistry::class)->exists($kind, $id)) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'party' => __('validation.exists', ['attribute' => __('finance::field.party_link')]),
             ]);
         }

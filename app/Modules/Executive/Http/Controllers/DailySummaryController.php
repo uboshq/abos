@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Executive\Http\Controllers;
 
+use App\Core\Engines\Print\PaperSize;
 use App\Core\Engines\Print\PrintEngine;
+use App\Core\Services\MenuBuilder;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Executive\Services\DailySummary;
@@ -24,7 +26,7 @@ final class DailySummaryController extends Controller
         $data = $summary->for($day);
 
         if ($request->boolean('pdf')) {
-            $pdf = $print->render(template: 'print.daily-summary', data: ['s' => $data], paper: \App\Core\Engines\Print\PaperSize::A4_LANDSCAPE);
+            $pdf = $print->render(template: 'print.daily-summary', data: ['s' => $data], paper: PaperSize::A4_LANDSCAPE);
 
             return response($pdf, 200, [
                 'Content-Type' => 'application/pdf',
@@ -33,7 +35,7 @@ final class DailySummaryController extends Controller
         }
 
         return response()->view('executive::daily-summary', [
-            'menu' => app(\App\Core\Services\MenuBuilder::class)->forUser($request->user()),
+            'menu' => app(MenuBuilder::class)->forUser($request->user()),
             's' => $data,
             'prevUrl' => route('executive.daily_summary', ['date' => $day->copy()->subDay()->toDateString()]),
             'nextUrl' => $day->isToday() ? null : route('executive.daily_summary', ['date' => $day->copy()->addDay()->toDateString()]),

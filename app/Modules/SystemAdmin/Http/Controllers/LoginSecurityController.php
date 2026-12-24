@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\SystemAdmin\Http\Controllers;
 
+use App\Core\Security\IdleClock;
 use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\AbosHead;
@@ -65,18 +66,18 @@ final class LoginSecurityController extends Controller implements HasMiddleware
             ->get()->keyBy('tokenable_id');
 
         $rows = $people->map(fn (User $u) => [
-                'user' => $u,
-                'two_step' => $u->mfa_secret !== null && $u->mfa_confirmed_at !== null,
-                'required' => (bool) $u->two_step_required,
-                'last_in' => $lastIn[$u->id] ?? null,
-                'phones' => (int) ($phones[$u->id]->n ?? 0),
-                'phone_used' => $phones[$u->id]->used ?? null,
+            'user' => $u,
+            'two_step' => $u->mfa_secret !== null && $u->mfa_confirmed_at !== null,
+            'required' => (bool) $u->two_step_required,
+            'last_in' => $lastIn[$u->id] ?? null,
+            'phones' => (int) ($phones[$u->id]->n ?? 0),
+            'phone_used' => $phones[$u->id]->used ?? null,
         ]);
         $facts = [
             'menu' => $this->menu->forUser($request->user()),
             'failedCount' => $failedCount,
             // ⓘ কোম্পানির সর্বোচ্চ — প্রত্যেকের নিজের মিনিট এর মধ্যে ([[IdleClock::companyMax()]], ৮ ডিসেম্বর ২০২৬)
-            'logoutMinutes' => app(\App\Core\Security\IdleClock::class)->companyMax(),
+            'logoutMinutes' => app(IdleClock::class)->companyMax(),
         ];
 
         // ⭐ এক সারির বার কেবল তিন ABOS রূপে (মালিকের "ok", ২৫ নভেম্বর ২০২৬; নমুনা BNUbjUdEXdfYqxgyjbcn2m) — বাকি রূপে আগের পাতা

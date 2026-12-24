@@ -7,6 +7,7 @@ namespace App\Modules\Customer\Http\Controllers;
 use App\Core\Services\DealerScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\AbosHead;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
@@ -69,7 +70,7 @@ final class DealerBindingController extends Controller implements HasMiddleware
             ->orderBy('user_id')
             ->orderByDesc('starts_on')
             ->orderByDesc('id')
-            ->paginate(\App\Core\Support\PerPage::of())
+            ->paginate(PerPage::of())
             ->withQueryString();
 
         $staff = $this->bindings->staff();

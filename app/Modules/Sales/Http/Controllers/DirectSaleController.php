@@ -7,20 +7,28 @@ namespace App\Modules\Sales\Http\Controllers;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Contracts\RecipeBook;
 use App\Core\Engines\Approval\HeldForApproval;
+use App\Core\Engines\Audit\AuditEngine;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
+use App\Core\ListFilter\ListSort;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\CounterMode;
+use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Models\Approval;
 use App\Models\NumberSeries;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Inventory\Services\BatchAllocator;
 use App\Modules\Inventory\Services\FreeAllowance;
+use App\Modules\Inventory\Services\FreeRatio;
 use App\Modules\Inventory\Services\PackConversion;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\MasterData\Models\TransferMode;
@@ -28,13 +36,17 @@ use App\Modules\MasterData\Models\Vehicle;
 use App\Modules\Sales\Http\Requests\DirectSaleRules;
 use App\Modules\Sales\Models\DeliveryChallan;
 use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Models\SalesInvoiceCancellation;
+use App\Modules\Sales\Services\CounterDepositWait;
 use App\Modules\Sales\Services\CounterSaleSources;
 use App\Modules\Sales\Services\CreditExposure;
+use App\Modules\Sales\Services\DirectSaleOptions;
 use App\Modules\Sales\Services\DirectSaleService;
 use App\Modules\Sales\Services\HeldCounterSaleFinisher;
-use App\Modules\Sales\Services\SaleNumber;
+use App\Modules\Sales\Services\LastSaleRates;
 use App\Modules\Sales\Services\MarginGuard;
 use App\Modules\Sales\Services\SaleEditor;
+use App\Modules\Sales\Services\SaleNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -140,7 +152,7 @@ class DirectSaleController extends Controller implements HasMiddleware
          */
         $finishing = $request->integer('draft') > 0
             ? SalesInvoice::query()->whereKey($request->integer('draft'))
-                ->where('status', \App\Core\Support\DocumentStatus::DRAFT)->first(['id', 'customer_id'])
+                ->where('status', DocumentStatus::DRAFT)->first(['id', 'customer_id'])
             : null;
         $finishingFor = $finishing === null ? null : $customers->firstWhere('id', (int) $finishing->customer_id);
 
@@ -155,7 +167,7 @@ class DirectSaleController extends Controller implements HasMiddleware
          */
         $editing = $request->integer('edit') > 0
             ? SalesInvoice::query()->whereKey($request->integer('edit'))
-                ->where('status', \App\Core\Support\DocumentStatus::CONFIRMED)->first(['id', 'customer_id', 'total'])
+                ->where('status', DocumentStatus::CONFIRMED)->first(['id', 'customer_id', 'total'])
             : null;
 
         // শীট আর প্যাকের ড্রপডাউন — একই তালিকা, তাই একবারই তোলা
@@ -243,7 +255,7 @@ class DirectSaleController extends Controller implements HasMiddleware
              * আর তিনটা মাথাই — নগদ · ব্যাংক · মোবাইল মানি।
              */
             // ⓘ ফোনের কাউন্টারের সাথে একই তালিকা ([[DirectSaleOptions::depositMethods()]], ৪ অক্টোবর ২০২৬)
-            'depositMethods' => app(\App\Modules\Sales\Services\DirectSaleOptions::class)->depositMethods(),
+            'depositMethods' => app(DirectSaleOptions::class)->depositMethods(),
 
             /*
              * ── বাহকের তালিকা — পরিবহনকারী ও ভাড়ার গাড়ি ────────────────
@@ -261,7 +273,7 @@ class DirectSaleController extends Controller implements HasMiddleware
              * খোঁজা হয়, আর কোম্পানি চাইলে আরও ধরন যোগ করতে পারে।
              */
             // ⓘ ফোনের কাউন্টারের সাথে একই তালিকা ([[DirectSaleOptions::carriers()]], ৪ অক্টোবর ২০২৬)
-            'carriers' => app(\App\Modules\Sales\Services\DirectSaleOptions::class)->carriers(),
+            'carriers' => app(DirectSaleOptions::class)->carriers(),
 
             /*
              * ── চালকের পরামর্শ — একবার লিখলে পরের বার আসে ─────────────
@@ -277,7 +289,7 @@ class DirectSaleController extends Controller implements HasMiddleware
 
             // ⭐ অন্য শাখার টিলের খাত বাদ (৩০ সেপ্টেম্বর ২০২৬) — [[Account::scopeNotAnotherBranchsTill()]]
             // ⓘ ফোনের কাউন্টারের সাথে একই তালিকা — অন্যের নগদ বাক্স আর অন্য শাখার টিল বাদ ([[DirectSaleOptions::moneyAccounts()]])
-            'moneyAccounts' => collect(app(\App\Modules\Sales\Services\DirectSaleOptions::class)->moneyAccounts()),
+            'moneyAccounts' => collect(app(DirectSaleOptions::class)->moneyAccounts()),
 
             /*
              * চার্ট / বাল্ক DO-র শীটের জন্য — আসল পণ্য ও তাদের মজুদ।
@@ -501,7 +513,7 @@ class DirectSaleController extends Controller implements HasMiddleware
      * ⓘ ক্রেতা বাছা হলে একবার; ⛔ অন্য শাখার বা অন্য কোম্পানির ক্রেতা নয় — দেখা শাখার সীমা ([[Customer::inViewedBranch]])।
      * ⓘ যাচাই নিজে হাতে, freeAllowed-এর একই কারণে (`sales/direct/…`-এ validate() ৩০২ দিত)।
      */
-    public function lastRates(Request $request, \App\Modules\Sales\Services\LastSaleRates $rates): JsonResponse
+    public function lastRates(Request $request, LastSaleRates $rates): JsonResponse
     {
         $id = (int) $request->query('customer_id', 0);
         $customer = $id > 0 ? Customer::query()->inViewedBranch()->whereKey($id)->first() : null;
@@ -528,7 +540,7 @@ class DirectSaleController extends Controller implements HasMiddleware
             return response()->json(['message' => $check->errors()->first()], 422);
         }
 
-        return response()->json(['data' => app(\App\Modules\Inventory\Services\FreeRatio::class)
+        return response()->json(['data' => app(FreeRatio::class)
             ->lastArrival((int) $check->validated()['product_id'])]);
     }
 
@@ -627,8 +639,8 @@ class DirectSaleController extends Controller implements HasMiddleware
          */
         $beyond = (bool) $this->settings->get('sales.free_beyond_pool', false)
             ? ['beyond_pool' => true, 'pool' => $batch !== null
-                ? app(\App\Modules\Inventory\Services\BatchAllocator::class)->lockedFreeBalance($batch, $warehouse)
-                : app(\App\Modules\Inventory\Services\StockService::class)->freeAvailableQty($product, $warehouse)]
+                ? app(BatchAllocator::class)->lockedFreeBalance($batch, $warehouse)
+                : app(StockService::class)->freeAvailableQty($product, $warehouse)]
             : [];
 
         if ($batch !== null) {
@@ -663,15 +675,15 @@ class DirectSaleController extends Controller implements HasMiddleware
     {
         $response = $this->storeNow($request);
 
-        if (! $request->boolean(\App\Core\Support\CounterMode::PARAM)) {
+        if (! $request->boolean(CounterMode::PARAM)) {
             return $response;
         }
 
         $target = $response->getTargetUrl();
         $home = route('sales.direct.create');
 
-        if (strtok($target, '?') === $home && ! str_contains($target, \App\Core\Support\CounterMode::PARAM.'=')) {
-            $response->setTargetUrl($target.(str_contains($target, '?') ? '&' : '?').\App\Core\Support\CounterMode::PARAM.'=1');
+        if (strtok($target, '?') === $home && ! str_contains($target, CounterMode::PARAM.'=')) {
+            $response->setTargetUrl($target.(str_contains($target, '?') ? '&' : '?').CounterMode::PARAM.'=1');
         }
 
         return $response;
@@ -721,7 +733,7 @@ class DirectSaleController extends Controller implements HasMiddleware
             // ⓘ সই-ছক থাকলে নতুন রূপ সইয়ের অপেক্ষায় ([[SaleEditor::edit()]]) — বার্তা সেটাই বলে
             return redirect()
                 ->route('sales.invoice.show', $edited)
-                ->with('saved', __($edited->status === \App\Core\Support\DocumentStatus::CONFIRMED
+                ->with('saved', __($edited->status === DocumentStatus::CONFIRMED
                     ? 'sales::message.sale_edited' : 'sales::message.sale_edited_awaiting', ['no' => $edited->document_no]));
         }
 
@@ -916,8 +928,8 @@ class DirectSaleController extends Controller implements HasMiddleware
                 }
             }
 
-            if (! $found && ($batch = \App\Modules\Inventory\Models\Batch::query()->find($batchId)) !== null) {
-                $came = app(\App\Modules\Inventory\Services\FreeRatio::class)->arrivedIn($batch);
+            if (! $found && ($batch = Batch::query()->find($batchId)) !== null) {
+                $came = app(FreeRatio::class)->arrivedIn($batch);
                 $lots[(string) $batch->product_id][] = [
                     'id' => (string) $batch->id,
                     'productId' => (string) $batch->product_id,
@@ -936,13 +948,13 @@ class DirectSaleController extends Controller implements HasMiddleware
     private function lotsFor(?Warehouse $warehouse): array
     {
         // ⓘ ফোনের কাউন্টারের সাথে একই তালিকা ([[DirectSaleOptions::lots()]], ৪ অক্টোবর ২০২৬)
-        return app(\App\Modules\Sales\Services\DirectSaleOptions::class)->lots($warehouse);
+        return app(DirectSaleOptions::class)->lots($warehouse);
     }
 
     /** ⓘ ফোনের কাউন্টারের সাথে একই তালিকা ([[DirectSaleOptions::catalogue()]], ৪ অক্টোবর ২০২৬) */
     private function catalogue(?Warehouse $warehouse): Collection
     {
-        return app(\App\Modules\Sales\Services\DirectSaleOptions::class)->catalogue($warehouse, self::INLINE_CATALOGUE_LIMIT);
+        return app(DirectSaleOptions::class)->catalogue($warehouse, self::INLINE_CATALOGUE_LIMIT);
     }
 
     private function warehouse(Request $request): ?Warehouse
@@ -991,7 +1003,7 @@ class DirectSaleController extends Controller implements HasMiddleware
      * কত টাকা। ⛔ কারণ ছাড়া নয় — মালিকের কথায়, কাউন্টারে বিল মুছে দেওয়া নীরবে হলে চোখের আড়ালে বিক্রি মুছত।
      * ⓘ পাকা বিলে এই দরজা কিছুই করে না — পাকা বিল ভুল হলে বাতিল-ইনভয়েস ([[SalesInvoiceCancellationService]])।
      */
-    public function void(Request $request): RedirectResponse|\Illuminate\Http\JsonResponse
+    public function void(Request $request): RedirectResponse|JsonResponse
     {
         abort_unless($request->user()?->can('sales.invoice.create'), 403);
 
@@ -1006,11 +1018,11 @@ class DirectSaleController extends Controller implements HasMiddleware
         if (filled($data['resume_invoice_id'] ?? null)) {
             $this->sales->discardParked(SalesInvoice::query()->findOrFail((int) $data['resume_invoice_id']), $data['reason']);
         } else {
-            $customer = \App\Modules\Customer\Models\Customer::query()
+            $customer = Customer::query()
                 ->find((int) ($data['customer_id'] ?? 0) ?: (int) $this->settings->get('sales.walkin_customer_id', 0));
 
             if ($customer !== null) {
-                app(\App\Core\Engines\Audit\AuditEngine::class)->record($customer, 'counter_bill_voided', [
+                app(AuditEngine::class)->record($customer, 'counter_bill_voided', [
                     'lines' => [(int) ($data['lines'] ?? 0), 0],
                     'total' => [(string) ($data['total'] ?? '0'), '0'],
                 ], $data['reason']);
@@ -1045,9 +1057,9 @@ class DirectSaleController extends Controller implements HasMiddleware
             ->when($f['from'] ?? null, fn ($query, $d) => $query->whereDate('trx_date', '>=', $d))
             ->when($f['to'] ?? null, fn ($query, $d) => $query->whereDate('trx_date', '<=', $d))
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
-            ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc'], 'amount_high' => ['total', 'desc'], 'amount_low' => ['total', 'asc']]));
+            ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc'], 'amount_high' => ['total', 'desc'], 'amount_low' => ['total', 'asc']]));
 
-        $drafts = (clone $query)->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $drafts = (clone $query)->paginate(PerPage::of())->withQueryString();
 
         return view('sales::direct.drafts', [
             'menu' => $this->menu->forUser($request->user()),
@@ -1078,7 +1090,7 @@ class DirectSaleController extends Controller implements HasMiddleware
      * (`against_*`); কোনোটাই না থাকলে কাউন্টারে রাখা খসড়া। ⚠️ এক কোয়েরিতে সব সারির,
      * নাহলে পঞ্চাশ সারিতে পঞ্চাশবার খোঁজা হত।
      *
-     * @param  \Illuminate\Support\Collection<int, SalesInvoice>  $drafts
+     * @param  Collection<int, SalesInvoice>  $drafts
      * @return array<int, string>
      */
     private function whyStuck($drafts): array
@@ -1089,12 +1101,12 @@ class DirectSaleController extends Controller implements HasMiddleware
         ]);
 
         // ⭐ জমা-ভাউচারের অপেক্ষা ভাউচারের নিজের উত্তর থেকে — বাসি অনুরোধ অপেক্ষা নয় ([[CounterDepositWait]]; CO, ২০ ডিসেম্বর ২০২৬)
-        $wait = app(\App\Modules\Sales\Services\CounterDepositWait::class);
+        $wait = app(CounterDepositWait::class);
         $vouchers = $wait->vouchersOf(array_map('intval', $invoiceIds), true);
         $depositState = $wait->states($vouchers);
 
-        $pending = \App\Models\Approval::query()
-            ->where('status', \App\Models\Approval::PENDING)
+        $pending = Approval::query()
+            ->where('status', Approval::PENDING)
             ->where(fn ($q) => $q
                 ->where(fn ($w) => $w->where('approvable_type', DeliveryChallan::class)
                     ->whereIn('approvable_id', $challans->filter()->values()->all()))
@@ -1110,7 +1122,7 @@ class DirectSaleController extends Controller implements HasMiddleware
         foreach ($drafts as $draft) {
             $challanId = (int) $challans->get($draft->id, 0);
             $voucher = $vouchers->first(fn ($v) => (int) $v->against_id === $draft->id
-                && in_array($depositState[(int) $v->id] ?? null, \App\Modules\Sales\Services\CounterDepositWait::AWAITING, true));
+                && in_array($depositState[(int) $v->id] ?? null, CounterDepositWait::AWAITING, true));
 
             $why[$draft->id] = match (true) {
                 $draft->draft_paused_at !== null => __('sales::message.stuck_paused'),
@@ -1254,7 +1266,7 @@ class DirectSaleController extends Controller implements HasMiddleware
     }
 
     /** ⓘ [[HeldCounterSaleFinisher::signedNotFinished()]]-এর একই শর্ত, তোলা সারিতে — অপেক্ষায় নয়, রাখা খসড়া নয়, ছবি আছে */
-    private function signedNotFinished(SalesInvoice $draft, \Illuminate\Support\Collection $held): bool
+    private function signedNotFinished(SalesInvoice $draft, Collection $held): bool
     {
         return ! $held->has($draft->id) && $draft->counter_draft === null && $draft->counter_screen !== null;
     }
@@ -1335,7 +1347,7 @@ class DirectSaleController extends Controller implements HasMiddleware
             return null;
         }
 
-        $old = SalesInvoice::query()->where('status', \App\Core\Support\DocumentStatus::CANCELLED)->find($id);
+        $old = SalesInvoice::query()->where('status', DocumentStatus::CANCELLED)->find($id);
 
         if ($old === null) {
             return null;
@@ -1345,7 +1357,7 @@ class DirectSaleController extends Controller implements HasMiddleware
 
         // ⓘ পর্দার ছবি না থাকলে (সেবা বা ফোন থেকে বিক্রি — `screen` ফাঁকা) বিলের সারি থেকে গড়া
         if ((array) ($saved['screen'] ?? []) === []) {
-            $saved = app(\App\Modules\Sales\Services\DirectSaleOptions::class)->screenFromDraft($old);
+            $saved = app(DirectSaleOptions::class)->screenFromDraft($old);
         }
 
         $screen = (array) ($saved['screen'] ?? []);
@@ -1358,7 +1370,7 @@ class DirectSaleController extends Controller implements HasMiddleware
         $screen['dueOn'] = '';
         $fields = array_diff_key((array) ($saved['fields'] ?? []), array_flip(['invoice_no', 'challan_no', 'trx_date', 'due_on']));
 
-        $cxl = \App\Modules\Sales\Models\SalesInvoiceCancellation::query()->where('sales_invoice_id', $old->id)->orderByDesc('id')->value('document_no');
+        $cxl = SalesInvoiceCancellation::query()->where('sales_invoice_id', $old->id)->orderByDesc('id')->value('document_no');
         session()->now('approval_notice', __('sales::cancellation.reissue_notice', ['cxl' => (string) $cxl, 'no' => (string) $old->document_no]));
 
         return [
@@ -1403,7 +1415,7 @@ class DirectSaleController extends Controller implements HasMiddleware
          * পাতা চুপচাপ একটা খালি নতুন বিল খুলত। ⭐ ছবি না থাকলে খসড়ার নিজের সারি থেকে পর্দা।
          */
         if ($saved === []) {
-            $saved = app(\App\Modules\Sales\Services\DirectSaleOptions::class)->screenFromDraft($draft);
+            $saved = app(DirectSaleOptions::class)->screenFromDraft($draft);
         }
 
         if ($saved === []) {
@@ -1455,7 +1467,7 @@ class DirectSaleController extends Controller implements HasMiddleware
 
         try {
             $source->assertReadyForCounter();
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             return redirect()->route('sales.direct.depot_check')->withErrors($e->errors());
         }
 
@@ -1691,6 +1703,6 @@ class DirectSaleController extends Controller implements HasMiddleware
     private function paymentTerms(): array
     {
         // ⓘ ফোনের কাউন্টারের সাথে একই তালিকা ([[DirectSaleOptions::paymentTerms()]])
-        return app(\App\Modules\Sales\Services\DirectSaleOptions::class)->paymentTerms();
+        return app(DirectSaleOptions::class)->paymentTerms();
     }
 }

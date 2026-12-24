@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\Contracts\CustomerQuotations;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Modules\Crm\Models\QuoteLink;
+use App\Modules\Crm\Services\DocViews;
 use App\Modules\Crm\Services\QuoteLinks;
 use App\Modules\Crm\Support\ModulesOn;
-use App\Core\Contracts\CustomerQuotations;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -41,7 +43,7 @@ final class QuoteAnswerController extends Controller
         $quotations = app(CustomerQuotations::class);
         $quotation = $quotations->findForGuest((int) $link->quotation_id, ['lines.product', 'customer']) ?? abort(404);
         // ⭐ দ্বিতীয় ফাঁক ৭ — প্রতিটি খোলা খাতায়, পাঠানো মানুষের ঘণ্টায় খবর ([[DocViews]])
-        $view = app(\App\Modules\Crm\Services\DocViews::class)->viewed($link, request()->ip(), request()->userAgent());
+        $view = app(DocViews::class)->viewed($link, request()->ip(), request()->userAgent());
 
         return view('crm::quote.public', [
             'view' => $view,
@@ -54,12 +56,12 @@ final class QuoteAnswerController extends Controller
     }
 
     /** ⭐ দ্বিতীয় ফাঁক ৭ — পাতা খোলা থাকার সময় */
-    public function beat(Request $request, string $token): \Illuminate\Http\JsonResponse
+    public function beat(Request $request, string $token): JsonResponse
     {
         $link = $this->link($token);
         abort_if($link->revoked_at !== null, 404);
 
-        return response()->json(['ok' => app(\App\Modules\Crm\Services\DocViews::class)->beat($link, PhoneInput::posted($request, 'view'))]);
+        return response()->json(['ok' => app(DocViews::class)->beat($link, PhoneInput::posted($request, 'view'))]);
     }
 
     public function answer(Request $request, string $token): RedirectResponse

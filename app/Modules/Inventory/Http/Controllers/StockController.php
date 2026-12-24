@@ -6,17 +6,21 @@ namespace App\Modules\Inventory\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\StockCount;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\PackConversion;
 use App\Modules\Inventory\Services\StockCountService;
 use App\Modules\Inventory\Services\StockService;
+use App\Modules\Inventory\Support\ProductListFilters;
 use App\Modules\MasterData\Models\ReasonCode;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
@@ -228,7 +232,7 @@ class StockController extends Controller implements HasMiddleware
          */
         $productBase = fn () => Product::query()->soldInViewedBranch()->search($request->query('q'))
             ->tap(fn (EloquentBuilder $q) => $this->applyStockFilter($q, $stock, $warehouse));
-        $productSet = \App\Modules\Inventory\Support\ProductListFilters::set($productBase, false, ['sale', 'cost', 'stock', 'warehouse', 'added', 'status', 'inactive']);
+        $productSet = ProductListFilters::set($productBase, false, ['sale', 'cost', 'stock', 'warehouse', 'added', 'status', 'inactive']);
         $productSet->apply($query, $request);
 
         $sort = $this->applySort($query, $request, $this->sorts());
@@ -248,7 +252,7 @@ class StockController extends Controller implements HasMiddleware
             'unplaced_free' => 't.unplaced_free_total',
             // ⭐ বিক্রয় মূল্যে মজুদ — মজুদের মূল্যের একই পরিমাণ × পণ্যের বিক্রয়মূল্য (মালিক, ২০ ডিসেম্বর ২০২৬)
             'sale_value' => 'TRUNCATE((t.floor_total + t.unplaced_total) * COALESCE(t.sale_price, 0), 4)',
-        // ⛔ মূল্যে কেবল কেনা মাল — ফ্রি মালের খরচ শূন্য, তার স্তরই নেই (গ১৯, Inventory অডিট, ৪ অক্টোবর ২০২৬)
+            // ⛔ মূল্যে কেবল কেনা মাল — ফ্রি মালের খরচ শূন্য, তার স্তরই নেই (গ১৯, Inventory অডিট, ৪ অক্টোবর ২০২৬)
         ] + ($this->maySeeCost($request) ? ['stock_value' => 'CASE WHEN t.layer_qty_total > 0 THEN TRUNCATE((t.floor_total + t.unplaced_total) * TRUNCATE(t.layer_value_total / t.layer_qty_total, 4), 4) ELSE 0 END'] : [])
 
         /*
@@ -262,7 +266,7 @@ class StockController extends Controller implements HasMiddleware
             ? ['not_billed_value' => 'CASE WHEN t.layer_qty_total > t.floor_total + t.unplaced_total THEN TRUNCATE((t.layer_qty_total - t.floor_total - t.unplaced_total) * TRUNCATE(t.layer_value_total / t.layer_qty_total, 4), 4) ELSE 0 END']
             : []));
 
-        $products = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $products = $query->paginate(PerPage::of())->withQueryString();
 
         return view('inventory::stock.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -280,7 +284,7 @@ class StockController extends Controller implements HasMiddleware
             'ladders' => $this->packs->laddersFor($products->getCollection(), packsOnly: true),
             'warehouses' => Warehouse::query()->active()->orderBy('code')->get(),
             'warehouse' => $warehouse,
-            'productFilters' => \App\Core\ListFilter\Panel::of($productSet, $productBase, $request),
+            'productFilters' => Panel::of($productSet, $productBase, $request),
             'productFilterKeys' => $productSet->keys(),
             'sort' => $sort,
             'sortOptions' => $this->sortLabels(),
@@ -529,7 +533,7 @@ class StockController extends Controller implements HasMiddleware
          * একটা কাগজ বেশি তৈরি হয়।
          */
         $count = $this->counts->record([
-            'kind' => $free ? \App\Modules\Inventory\Models\StockCount::KIND_FREE : \App\Modules\Inventory\Models\StockCount::KIND_COUNT,
+            'kind' => $free ? StockCount::KIND_FREE : StockCount::KIND_COUNT,
             'warehouse_id' => $data['warehouse']->id,
             'count_date' => $request->input('trx_date'),
             'narration' => $request->input('narration'),

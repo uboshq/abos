@@ -4,13 +4,27 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Http\Controllers\Digital;
 
+use App\Core\Services\SettingsService;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
+use App\Modules\Beauty\Models\Appointment;
+use App\Modules\Beauty\Models\AppointmentLine;
+use App\Modules\Beauty\Models\BranchProfile;
 use App\Modules\Beauty\Models\Brand;
+use App\Modules\Beauty\Models\Professional;
+use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Services\Digital\BookingCatalog;
+use App\Modules\Beauty\Services\Digital\BookNowLinks;
+use App\Modules\Beauty\Services\Digital\CustomerPortal;
+use App\Modules\Beauty\Services\Digital\LastMinuteOffers;
+use App\Modules\Beauty\Services\Digital\PayLinks;
 use App\Modules\Beauty\Services\Digital\WebBookings;
+use App\Modules\Beauty\Services\Digital\WebClasses;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -50,7 +64,7 @@ final class BookingPageController extends Controller
             'professionals' => $this->catalog->professionals((int) $row['branch']->id),
             'hasWomen' => $this->womenOf((int) $row['branch']->id) !== [],
             // plan row 10 online - the branch's coming classes and the seats left
-            'classes' => app(\App\Modules\Beauty\Services\Digital\WebClasses::class)->upcoming($row['profile']),
+            'classes' => app(WebClasses::class)->upcoming($row['profile']),
         ]);
     }
 
@@ -68,13 +82,13 @@ final class BookingPageController extends Controller
         $days = $this->bookings->days($row['profile']);
         // ⛔ ছাঁচ মিললেও সত্যিকারের দিন হতে হবে — "2026-13-45" প্রথম দিন, ৫০০ নয় (অতিথির পাতার অডিট, ২৪ ডিসেম্বর ২০২৬)
         $asked = PhoneInput::day($request->query('day'));
-        $day = $asked !== null ? \Carbon\CarbonImmutable::parse($asked, $row['profile']->timezone ?: 'Asia/Dhaka') : $days[0];
+        $day = $asked !== null ? CarbonImmutable::parse($asked, $row['profile']->timezone ?: 'Asia/Dhaka') : $days[0];
 
         $starts = $women
             ? $this->bookings->freeStartsWithOneOf($row['profile'], $services, $this->womenOf((int) $row['branch']->id), $day, $guests, $together)
             : $this->bookings->freeStarts($row['profile'], $services, $pro?->id, $day, $guests, $together);
         // plan rows 74 + 51 - each start's online offer: the bigger of last-minute and the branch's off-peak hours, never both
-        $offers = app(\App\Modules\Beauty\Services\Digital\LastMinuteOffers::class);
+        $offers = app(LastMinuteOffers::class);
         $offerOf = [];
         foreach ($starts as $s) {
             if (($o = $offers->best($row['profile'], $s['starts_at'])) !== null) {
@@ -100,17 +114,17 @@ final class BookingPageController extends Controller
      *
      * @return array{window_hours: int|null, window_minutes: int, deposit_percent: string|null, deposit_new_only: bool}
      */
-    private function policy(\App\Modules\Beauty\Models\BranchProfile $profile): array
+    private function policy(BranchProfile $profile): array
     {
         $window = (int) ($profile->cancel_window_min ?? 240);
-        $payLinks = app(\App\Modules\Beauty\Services\Digital\PayLinks::class);
+        $payLinks = app(PayLinks::class);
 
         return [
             'window_hours' => $window % 60 === 0 ? intdiv($window, 60) : null,
             'window_minutes' => $window,
-            'deposit_percent' => $payLinks->asksDeposit() ? (string) app(\App\Core\Services\SettingsService::class)->get('beauty.web_deposit_percent', '0') : null,
+            'deposit_percent' => $payLinks->asksDeposit() ? (string) app(SettingsService::class)->get('beauty.web_deposit_percent', '0') : null,
             // row 20 (CO) - with "new guests only" a guest served here before pays none: the terms say so
-            'deposit_new_only' => (bool) app(\App\Core\Services\SettingsService::class)->get('beauty.web_deposit_new_only', false),
+            'deposit_new_only' => (bool) app(SettingsService::class)->get('beauty.web_deposit_new_only', false),
         ];
     }
 
@@ -141,21 +155,21 @@ final class BookingPageController extends Controller
         [$guests, $together] = $this->partyAsked($b, (int) $row['branch']->id, $data['g'] ?? null, $data['gm'] ?? null, $services);
 
         try {
-            $startsAt = \Carbon\CarbonImmutable::parse($data['starts'])->utc();
+            $startsAt = CarbonImmutable::parse($data['starts'])->utc();
         } catch (\Throwable) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['starts' => __('beauty::booking.refuse.taken')]);
+            throw ValidationException::withMessages(['starts' => __('beauty::booking.refuse.taken')]);
         }
 
         $proId = $pro?->id;
         if ($women) {
             // the first female professional free at that start does it; none free = the time was taken
             $proId = $this->bookings->oneOfFreeAt($row['profile'], $services, $this->womenOf((int) $row['branch']->id), $startsAt, $guests, $together)
-                ?? throw \Illuminate\Validation\ValidationException::withMessages(['starts' => __('beauty::booking.refuse.taken')]);
+                ?? throw ValidationException::withMessages(['starts' => __('beauty::booking.refuse.taken')]);
         }
 
         $appointment = $this->bookings->hold($row['profile'], $services, $proId, $startsAt, $data['name'], $data['phone'], $request->session()->getId(), $guests, $together);
         // D6 - the channel that brought this booking (Book Now on Facebook / Instagram / Google, the website widget ...)
-        app(\App\Modules\Beauty\Services\Digital\BookNowLinks::class)->stamp($request, $appointment);
+        app(BookNowLinks::class)->stamp($request, $appointment);
         $appointment->forceFill(['policy_accepted_at' => now()])->saveQuietly();
         $mine = (array) $request->session()->get(self::MINE, []);
         $request->session()->put(self::MINE, array_values(array_unique([...$mine, (string) $appointment->public_id])));
@@ -170,13 +184,13 @@ final class BookingPageController extends Controller
 
         return view('beauty::digital.booking', [
             'brand' => $b, 'branch' => $row['branch'], 'profile' => $row['profile'], 'appointment' => $appointment,
-            'lines' => \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $appointment->id)->orderBy('starts_at')->get(),
-            'names' => \App\Modules\Beauty\Models\Service::query()->whereIn('id', \App\Modules\Beauty\Models\AppointmentLine::query()
+            'lines' => AppointmentLine::query()->where('appointment_id', $appointment->id)->orderBy('starts_at')->get(),
+            'names' => Service::query()->whereIn('id', AppointmentLine::query()
                 ->where('appointment_id', $appointment->id)->pluck('service_id'))->get()->keyBy('id'),
             'waiting' => $this->bookings->waiting($appointment),
             'requestOnly' => $this->bookings->requestOnly($appointment),
             'tz' => $row['profile']->timezone ?: 'Asia/Dhaka',
-            'depositOwed' => app(\App\Modules\Beauty\Services\Digital\PayLinks::class)->depositOwed($appointment),
+            'depositOwed' => app(PayLinks::class)->depositOwed($appointment),
             'payToken' => $request->session()->get(self::PAY.'.'.$appointment->public_id),
         ]);
     }
@@ -189,7 +203,7 @@ final class BookingPageController extends Controller
 
         // D4: the phone is proved - the customer's own page opens without a second code
         if ($proved->customer_id !== null) {
-            app(\App\Modules\Beauty\Services\Digital\CustomerPortal::class)->signIn($request, (int) $proved->customer_id);
+            app(CustomerPortal::class)->signIn($request, (int) $proved->customer_id);
         }
 
         if ($token !== null) {
@@ -200,7 +214,7 @@ final class BookingPageController extends Controller
         return redirect()->route('beauty.public.book.booking', [$b->booking_slug, $row['branch']->public_id, $appointment->public_id]);
     }
 
-    /** @return array{0: Brand, 1: array{profile: \App\Modules\Beauty\Models\BranchProfile, branch: \App\Models\Branch}} */
+    /** @return array{0: Brand, 1: array{profile: BranchProfile, branch: Branch}} */
     private function branchOf(Request $request, string $branch): array
     {
         $b = $this->brand_($request);
@@ -210,18 +224,18 @@ final class BookingPageController extends Controller
         return [$b, $row];
     }
 
-    /** @return array{0: Brand, 1: array<string, mixed>, 2: \App\Modules\Beauty\Models\Appointment} only a booking held in this browser */
+    /** @return array{0: Brand, 1: array<string, mixed>, 2: Appointment} only a booking held in this browser */
     private function mine(Request $request, string $branch, string $booking): array
     {
         [$b, $row] = $this->branchOf($request, $branch);
         abort_unless(in_array($booking, (array) $request->session()->get(self::MINE, []), true), 404);
-        $appointment = \App\Modules\Beauty\Models\Appointment::query()->where('public_id', $booking)->where('branch_id', $row['branch']->id)->first();
+        $appointment = Appointment::query()->where('public_id', $booking)->where('branch_id', $row['branch']->id)->first();
         abort_if($appointment === null, 404);
 
         return [$b, $row, $appointment];
     }
 
-    /** @return list<\App\Modules\Beauty\Models\Service> the asked services that this branch sells online, in the asked order */
+    /** @return list<Service> the asked services that this branch sells online, in the asked order */
     private function servicesAsked(Brand $brand, int $branchId, mixed $ids): array
     {
         $ids = array_values(array_filter(array_slice((array) $ids, 0, WebBookings::MAX_SERVICES), fn ($v) => is_string($v) && preg_match('/^[0-9a-f-]{36}$/i', $v) === 1));
@@ -235,8 +249,8 @@ final class BookingPageController extends Controller
      * the two is refused (never guessed); "together" puts everyone at the same start, so each person has one service
      * (the desk group booking's own rule).
      *
-     * @param  list<\App\Modules\Beauty\Models\Service>  $services
-     * @return array{0: list<array{name: string, service: \App\Modules\Beauty\Models\Service}>, 1: bool}
+     * @param  list<Service>  $services
+     * @return array{0: list<array{name: string, service: Service}>, 1: bool}
      */
     private function partyAsked(Brand $brand, int $branchId, mixed $rows, mixed $mode, array $services): array
     {
@@ -249,14 +263,14 @@ final class BookingPageController extends Controller
             }
             $service = $id === '' ? null : ($this->servicesAsked($brand, $branchId, [$id])[0] ?? null);
             if ($name === '' || $service === null) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['g.'.$i => __('beauty::booking.group.incomplete')]);
+                throw ValidationException::withMessages(['g.'.$i => __('beauty::booking.group.incomplete')]);
             }
             $guests[] = ['name' => mb_substr($name, 0, 80), 'service' => $service];
         }
 
         $together = $guests !== [] && $mode === 'together';
         if ($together && count($services) !== 1) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['gm' => __('beauty::booking.group.one_each')]);
+            throw ValidationException::withMessages(['gm' => __('beauty::booking.group.one_each')]);
         }
 
         return [$guests, $together];
@@ -268,7 +282,7 @@ final class BookingPageController extends Controller
         return $this->catalog->professionals($branchId)->where('gender', 'female')->map(fn ($p) => (int) $p->id)->values()->all();
     }
 
-    private function proAsked(int $branchId, mixed $id): ?\App\Modules\Beauty\Models\Professional
+    private function proAsked(int $branchId, mixed $id): ?Professional
     {
         if (! is_string($id) || $id === '') {
             return null;

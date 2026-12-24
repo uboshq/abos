@@ -7,7 +7,9 @@ namespace Tests\Feature\Modules\Service;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
+use App\Models\ExportLog;
 use App\Models\User;
+use App\Modules\Service\Http\Controllers\QueueScreenController;
 use App\Modules\Service\Models\FieldVisit;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\QuoteLine;
@@ -86,14 +88,14 @@ final class TheReportShowsWhatWasQuotedButNotUsedTest extends TestCase
         $a = $this->job(JobCard::DELIVERED);
         $a->forceFill(['customer_name' => '=HYPERLINK("x")'])->save();
         $b = $this->job(JobCard::IN_REPAIR);
-        $logs = \App\Models\ExportLog::query()->count();
+        $logs = ExportLog::query()->count();
 
         $csv = $this->get(route('service.job.export', ['q' => $a->document_no]))->assertOk()->streamedContent();
 
         $this->assertStringContainsString($a->document_no, $csv);
         $this->assertStringNotContainsString($b->document_no, $csv, '⛔ খোঁজের বাইরের কাজও নামল।');
         $this->assertStringContainsString("'=HYPERLINK", $csv, '⛔ সূত্রের মতো লেখা Excel-এ চলত।');
-        $this->assertSame($logs + 1, \App\Models\ExportLog::query()->count(), '⛔ রপ্তানির খাতায় লেখা হয়নি।');
+        $this->assertSame($logs + 1, ExportLog::query()->count(), '⛔ রপ্তানির খাতায় লেখা হয়নি।');
     }
 
     /** ⭐ ফাঁক ৯৯ — মতামতের পাতা: গড়, খুশি − অখুশি, অখুশিদের তালিকা আর ফোন-ফেরত লেখা */
@@ -130,9 +132,9 @@ final class TheReportShowsWhatWasQuotedButNotUsedTest extends TestCase
     /** ⭐ ফাঁক ১০৫ — অপেক্ষার ঘরের পর্দা: চলমান আর প্রস্তুত আলাদা, নাম ঢাকা, নম্বরের শেষ চার; চাবি ছাড়া নয় */
     public function test_the_waiting_room_screen_masks_names(): void
     {
-        $this->assertSame('R••• U•••', \App\Modules\Service\Http\Controllers\QueueScreenController::mask('Rahim Uddin Khan'));
+        $this->assertSame('R••• U•••', QueueScreenController::mask('Rahim Uddin Khan'));
         $kiosk = $this->get(route('service.queue.screen'))->assertRedirect()->headers->get('Location');
-        $token = (string) app(\App\Core\Services\SettingsService::class)->get('service.queue_token', '');
+        $token = (string) app(SettingsService::class)->get('service.queue_token', '');
         $this->assertSame(40, strlen($token), '⛔ কিয়স্ক-চাবি তৈরি হয়নি।');
         $this->get((string) $kiosk)->assertOk();
         $this->assertGuest(); // ⛔ টিভিতে কর্মীর লগইন থাকে না

@@ -6,7 +6,12 @@ namespace App\Modules\Service\Services;
 
 use App\Core\Services\SettingsService;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\Money;
 use App\Core\Support\ViewedBranch;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Inventory\Services\StockService;
+use App\Modules\Sales\Models\SalesReturn;
 use App\Modules\Service\Models\FieldVisit;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\JobEvent;
@@ -14,7 +19,6 @@ use App\Modules\Service\Models\QuoteLine;
 use App\Modules\Service\Models\Technician;
 use App\Modules\Service\Models\WorkSession;
 use Carbon\CarbonInterface;
-use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -68,8 +72,8 @@ final class ServiceReports
     /**
      * ⓘ এক হিসাব, দুই পথে: এক সময়কাল ([[turnaround()]]) আর সপ্তাহের সারি ([[weekly()]]), যেখানে সব সপ্তাহের ঘটনা একবারে পড়া।
      *
-     * @param  Collection<int, JobEvent>  $ready  প্রতি কাজের প্রথম "প্রস্তুত", সময় ধরে সাজানো
-     * @param  Collection<int, JobCard>  $jobs  id ধরে
+     * @param  Collection<int, mixed>  $ready  প্রতি কাজের প্রথম "প্রস্তুত", সময় ধরে সাজানো (JobEvent)
+     * @param  Collection<int|string, mixed>  $jobs  id ধরে (JobCard)
      * @return array{count: int, avg_hours: ?float, median_hours: ?float, within_promise: int}
      */
     private static function turnaroundOf(Collection $ready, Collection $jobs): array
@@ -254,7 +258,7 @@ final class ServiceReports
         $jobs = $this->jobs()->with(['invoice', 'lines', 'technician.user'])->withSum('sublets', 'cost')->where('status', JobCard::DELIVERED)
             ->whereBetween('delivered_at', [$from, $to])->get();
         $billIds = $jobs->filter(fn (JobCard $j) => $j->invoice !== null && in_array($j->invoice->status, DocumentStatus::POSTED, true))->pluck('sales_invoice_id');
-        $returns = $billIds->isEmpty() ? collect() : \App\Modules\Sales\Models\SalesReturn::query()->whereIn('sales_invoice_id', $billIds)
+        $returns = $billIds->isEmpty() ? collect() : SalesReturn::query()->whereIn('sales_invoice_id', $billIds)
             ->whereIn('status', DocumentStatus::POSTED)->get(['sales_invoice_id', 'total', 'tax', 'cost_of_goods'])->groupBy('sales_invoice_id');
         $rows = $jobs
             ->map(function (JobCard $j) use ($rate, $pct, $returns): array {
@@ -284,7 +288,7 @@ final class ServiceReports
             foreach (['revenue', 'parts', 'labour', 'incentive', 'sublet', 'profit'] as $k) {
                 $t[$k] = (string) $g->reduce(fn (string $s, array $r) => bcadd($s, $r[$k], 4), '0');
             }
-            $t['margin'] = bccomp($t['revenue'], '0', 4) > 0 ? \App\Core\Support\Money::round(bcdiv(bcmul($t['profit'], '100', 6), $t['revenue'], 4), 1) : null;
+            $t['margin'] = bccomp($t['revenue'], '0', 4) > 0 ? Money::round(bcdiv(bcmul($t['profit'], '100', 6), $t['revenue'], 4), 1) : null;
 
             return $t;
         };
@@ -377,13 +381,13 @@ final class ServiceReports
         if ($jobIds->isEmpty()) {
             return collect();
         }
-        $stock = app(\App\Modules\Inventory\Services\StockService::class);
+        $stock = app(StockService::class);
         // ⛔ abos-64 — মজুদ পড়া দেখা-শাখার গুদাম থেকেই ("সব শাখা"-তে সব), নইলে শাখার লাগা আর কোম্পানির মজুদ মিলত না
-        $warehouses = ViewedBranch::narrow(\App\Modules\Inventory\Models\Warehouse::query(), 'branch_id')->get();
+        $warehouses = ViewedBranch::narrow(Warehouse::query(), 'branch_id')->get();
         // ⛔ abos-64 — গোনা কোয়েরিতে, পণ্য একবারে (আগে প্রতি পণ্যে আলাদা খোঁজ)
         $used = QuoteLine::query()->whereIn('job_card_id', $jobIds)->where('kind', QuoteLine::PART)->whereNotNull('product_id')
             ->groupBy('product_id')->selectRaw('product_id, SUM(COALESCE(used_qty, qty)) as used')->pluck('used', 'product_id');
-        $products = \App\Modules\Inventory\Models\Product::query()->whereIn('id', $used->keys())->get()->keyBy('id');
+        $products = Product::query()->whereIn('id', $used->keys())->get()->keyBy('id');
         // ⭐ ফাঁক ১২৭ — কত সপ্তাহের মাল হাতে রাখা হবে (আনার প্রস্তাব = সেই সপ্তাহের লাগা − হাতে, ওপরের পূর্ণ সংখ্যায়)
         $cover = max(1, (int) app(SettingsService::class)->get('service.reorder_cover_weeks', 4));
 
@@ -403,7 +407,7 @@ final class ServiceReports
                 $suggest = bccomp($need, '0', 6) > 0 ? self::ceilUp($need) : '0';
 
                 return ['product_id' => (int) $productId, 'part' => (string) $product->name(), 'used' => $usedQty, 'available' => $available,
-                    'weeks' => bccomp($perWeek, '0', 6) > 0 ? \App\Core\Support\Money::round(bcdiv(bccomp($available, '0', 4) > 0 ? $available : '0', $perWeek, 6), 1) : null, 'suggest' => $suggest];
+                    'weeks' => bccomp($perWeek, '0', 6) > 0 ? Money::round(bcdiv(bccomp($available, '0', 4) > 0 ? $available : '0', $perWeek, 6), 1) : null, 'suggest' => $suggest];
             })
             ->filter()
             ->sortBy(fn (array $r) => $r['weeks'] ?? PHP_FLOAT_MAX)->take($top)->values();
@@ -563,7 +567,10 @@ final class ServiceReports
         return self::cameBack($done, $this->laterJobs($done, $from));
     }
 
-    /** @return Collection<int, JobCard> যে কাজ `$from`-এর পরে জমা, যন্ত্র `$done`-এর কোনোটার */
+    /**
+     * @param  Collection<int, mixed>  $done
+     * @return Collection<int, mixed> যে কাজ `$from`-এর পরে জমা, যন্ত্র `$done`-এর কোনোটার
+     */
     private function laterJobs(Collection $done, Carbon $from): Collection
     {
         if ($done->isEmpty()) {
@@ -576,8 +583,8 @@ final class ServiceReports
     }
 
     /**
-     * @param  Collection<int, JobCard>  $done
-     * @param  Collection<int, JobCard>  $later
+     * @param  Collection<int, mixed>  $done
+     * @param  Collection<int, mixed>  $later
      * @return list<int>
      */
     private static function cameBack(Collection $done, Collection $later): array
@@ -792,17 +799,18 @@ final class ServiceReports
             : $this->jobs()->whereIn('id', $events->pluck('job_card_id')->unique()->values())->get(['id', 'received_at', 'promised_on'])->keyBy('id');
         $delivered = $this->jobs()->where('status', JobCard::DELIVERED)->whereBetween('delivered_at', [$start, $end])
             ->get(['id', 'imei1', 'serial_no', 'delivered_at']);
-        $withDevice = $delivered->filter(fn (JobCard $j) => $j->imei1 !== null || $j->serial_no !== null)->values();
+        // ⓘ খালি IMEI/সিরিয়াল কোনোদিন মেলে না ([[cameBack()]]) — তাই বাদ দিলে ফল একই
+        $withDevice = $delivered->filter(fn ($j): bool => ! blank($j->getAttribute('imei1')) || ! blank($j->getAttribute('serial_no')))->values();
         $later = $this->laterJobs($withDevice, $start);
 
         $out = [];
         foreach ($spans as [$from, $to]) {
-            $in = fn (?DateTimeInterface $at): bool => $at instanceof CarbonInterface && $at->greaterThanOrEqualTo($from) && $at->lessThanOrEqualTo($to);
-            $tat = self::turnaroundOf($events->filter(fn (JobEvent $e) => $in($e->happened_at))->unique('job_card_id'), $readyJobs);
-            $done = $withDevice->filter(fn (JobCard $j) => $in($j->delivered_at))->values();
-            $back = count(self::cameBack($done, $later->filter(fn (JobCard $l) => $l->received_at !== null && $l->received_at->greaterThanOrEqualTo($from))));
+            $in = fn ($at): bool => $at instanceof CarbonInterface && $at->greaterThanOrEqualTo($from) && $at->lessThanOrEqualTo($to);
+            $tat = self::turnaroundOf($events->filter(fn ($e): bool => $in($e->happened_at))->unique('job_card_id'), $readyJobs);
+            $done = $withDevice->filter(fn ($j): bool => $in($j->getAttribute('delivered_at')))->values();
+            $back = count(self::cameBack($done, $later->filter(fn ($l): bool => $l->received_at instanceof CarbonInterface && $l->received_at->greaterThanOrEqualTo($from))));
             $out[] = ['from' => $from, 'to' => $to, 'avg_hours' => $tat['avg_hours'] ?? 0.0, 'median_hours' => $tat['median_hours'] ?? 0.0,
-                'delivered' => $delivered->filter(fn (JobCard $j) => $in($j->delivered_at))->count(), 'comebacks' => $back];
+                'delivered' => $delivered->filter(fn ($j): bool => $in($j->getAttribute('delivered_at')))->count(), 'comebacks' => $back];
         }
 
         return $out;

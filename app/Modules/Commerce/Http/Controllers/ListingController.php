@@ -13,7 +13,9 @@ use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Services\ProductPages;
 use App\Modules\Commerce\Services\ShopShelf;
+use App\Modules\Commerce\Support\ProductVideo;
 use App\Modules\Inventory\Models\Product;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -143,7 +145,7 @@ final class ListingController implements HasMiddleware
             'seo_description' => ['nullable', 'string', 'max:160'],
             // ⭐ গ্যাপ ২৭ — কেবল YouTube/Vimeo-র লিংক, ফাইল নয় ([[ProductVideo]])
             'video_url' => ['nullable', 'string', 'max:300', function (string $attribute, mixed $value, \Closure $fail): void {
-                if (\App\Modules\Commerce\Support\ProductVideo::embed((string) $value) === null) {
+                if (ProductVideo::embed((string) $value) === null) {
                     $fail(__('commerce::listing.video_bad'));
                 }
             }],
@@ -165,9 +167,9 @@ final class ListingController implements HasMiddleware
      * ⭐ fc22a — তালিকার সর্বমোট: গোটা ছাঁকা তালিকার বিক্রয়যোগ্য মজুদ (দোকানের তাক থেকে, [[ShopShelf]] — এক ইঞ্জিন)।
      * ⓘ দামের যোগ অর্থহীন, তাই কেবল মজুদের ঘরে; তাক SQL-এ নয়, তাই ৫০০ করে টুকরোয় পড়া।
      *
-     * @param  \Illuminate\Database\Eloquent\Builder<Product>  $filtered
+     * @param  Builder<Product>  $filtered
      */
-    private function sellableTotal(Storefront $shop, \Illuminate\Database\Eloquent\Builder $filtered): string
+    private function sellableTotal(Storefront $shop, Builder $filtered): string
     {
         $sum = '0';
 

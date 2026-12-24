@@ -6,8 +6,11 @@ namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
@@ -68,10 +71,10 @@ class CommissionClaimController extends Controller implements HasMiddleware
             ));
 
         // ⭐ সব তালিকার একই ছাঁকনি, ডান পাশের প্যানেলে (মালিকের অডিট, ২৫ নভেম্বর ২০২৬; [[Columns]])
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::between(__('accounts::field.date'), 'trx_date'),
-            \App\Core\ListFilter\Columns::is('status', __('sales::field.state'), 'status', collect([CommissionClaim::PENDING, CommissionClaim::SETTLED, CommissionClaim::REJECTED, CommissionClaim::CANCELLED])->mapWithKeys(fn ($v) => [$v => $v === CommissionClaim::CANCELLED ? __('core.status.cancelled') : __('sales::field.commission_'.$v)])->all()),
-            \App\Core\ListFilter\Columns::is('supplier', __('supplier::menu.party'), 'supplier_id', \App\Modules\Supplier\Models\Supplier::query()->inViewedBranch()->whereIn('id', CommissionClaim::query()->select('supplier_id'))->get()->mapWithKeys(fn ($x) => [$x->id => $x->name()])->all()),
+        $filters = Columns::set([
+            Columns::between(__('accounts::field.date'), 'trx_date'),
+            Columns::is('status', __('sales::field.state'), 'status', collect([CommissionClaim::PENDING, CommissionClaim::SETTLED, CommissionClaim::REJECTED, CommissionClaim::CANCELLED])->mapWithKeys(fn ($v) => [$v => $v === CommissionClaim::CANCELLED ? __('core.status.cancelled') : __('sales::field.commission_'.$v)])->all()),
+            Columns::is('supplier', __('supplier::menu.party'), 'supplier_id', Supplier::query()->inViewedBranch()->whereIn('id', CommissionClaim::query()->select('supplier_id'))->get()->mapWithKeys(fn ($x) => [$x->id => $x->name()])->all()),
         ]);
         $base = fn () => CommissionClaim::query();
         $filters->apply($query, $request);
@@ -79,10 +82,10 @@ class CommissionClaimController extends Controller implements HasMiddleware
         $sort = $this->applySort($query, $request, $this->sorts());
 
         return view('sales::commission.index', [
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
+            'filters' => Panel::of($filters, $base, $request),
             'menu' => $this->menu->forUser($request->user()),
             'grand' => $this->grandTotals($query, ['amount' => 't.amount']),
-            'claims' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'claims' => $query->paginate(PerPage::of())->withQueryString(),
             /*
              * ⓘ ডিলার ও কোম্পানির তালিকা দুইটা আর এখানে নয় — ফর্মটা
              * `create`-এ সরার পর তালিকার পাতায় ওগুলোর কোনো ব্যবহারকারী

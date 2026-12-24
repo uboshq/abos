@@ -7,10 +7,13 @@ namespace App\Modules\Service\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Modules\Service\Models\FieldVisit;
+use App\Modules\Service\Models\Technician;
 use App\Modules\Service\Services\OpsReports;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 /** ⭐ সার্ভিসের দশম তালিকা — কাজ চালানোর রিপোর্ট ([[OpsReports]]) */
@@ -23,7 +26,7 @@ final class OpsReportController extends Controller implements HasMiddleware
         return [
             new Middleware('can:service.report.view', only: ['aging', 'partsByModel']),
             new Middleware('can:service.job.view', only: ['skills']),
-            new Middleware('can:viewAny,'.\App\Modules\Service\Models\FieldVisit::class, only: ['daySheet']),
+            new Middleware('can:viewAny,'.FieldVisit::class, only: ['daySheet']),
         ];
     }
 
@@ -41,13 +44,13 @@ final class OpsReportController extends Controller implements HasMiddleware
     {
         $request->validate(['date' => ['nullable', 'date']]);
         $user = $request->user();
-        $day = ($request->filled('date') ? \Illuminate\Support\Carbon::parse(PhoneInput::moment($request->query('date')) ?? 'now') : today())->startOfDay();
-        $technicians = \App\Modules\Service\Models\Technician::query()->inViewedBranch()->with('user')->where('is_active', true)
+        $day = ($request->filled('date') ? Carbon::parse(PhoneInput::moment($request->query('date')) ?? 'now') : today())->startOfDay();
+        $technicians = Technician::query()->inViewedBranch()->with('user')->where('is_active', true)
             ->when(! $user->can('service.field.manage'), fn ($q) => $q->where('user_id', $user->id))
             ->get()->sortBy(fn ($t) => $t->name())->values();
-        $visits = \App\Modules\Service\Models\FieldVisit::query()->with('job')->whereIn('technician_id', $technicians->pluck('id'))
+        $visits = FieldVisit::query()->with('job')->whereIn('technician_id', $technicians->pluck('id'))
             ->whereBetween('scheduled_at', [$day, $day->copy()->endOfDay()])
-            ->whereNotIn('state', [\App\Modules\Service\Models\FieldVisit::CANCELLED])->orderBy('scheduled_at')->get()->groupBy('technician_id');
+            ->whereNotIn('state', [FieldVisit::CANCELLED])->orderBy('scheduled_at')->get()->groupBy('technician_id');
 
         return view('service::field.day-sheet', ['menu' => $this->menu->forUser($request->user()), 'day' => $day,
             'sheets' => $technicians->filter(fn ($t) => $visits->has($t->id))->map(fn ($t) => ['technician' => $t, 'visits' => $visits->get($t->id)])->values()]);
@@ -68,7 +71,7 @@ final class OpsReportController extends Controller implements HasMiddleware
      */
     public function skills(Request $request): View
     {
-        $techs = \App\Modules\Service\Models\Technician::query()->inViewedBranch()->with('user')->where('is_active', true)->get()
+        $techs = Technician::query()->inViewedBranch()->with('user')->where('is_active', true)->get()
             ->sortBy(fn ($t) => $t->name())->values();
         $soon = today()->addDays(30);
         $cell = function ($t, string $skill) use ($soon): string {
@@ -82,10 +85,10 @@ final class OpsReportController extends Controller implements HasMiddleware
 
             return $until !== null && $until->lte($soon) ? 'soon' : 'ok';
         };
-        $grid = $techs->map(fn ($t) => ['technician' => $t, 'cells' => collect(\App\Modules\Service\Models\Technician::SKILLS)
+        $grid = $techs->map(fn ($t) => ['technician' => $t, 'cells' => collect(Technician::SKILLS)
             ->mapWithKeys(fn (string $s) => [$s => $cell($t, $s)])->all()]);
 
         return view('service::report.skills', ['menu' => $this->menu->forUser($request->user()), 'grid' => $grid,
-            'able' => collect(\App\Modules\Service\Models\Technician::SKILLS)->mapWithKeys(fn (string $s) => [$s => $grid->filter(fn ($r) => in_array($r['cells'][$s], ['ok', 'soon'], true))->count()])->all()]);
+            'able' => collect(Technician::SKILLS)->mapWithKeys(fn (string $s) => [$s => $grid->filter(fn ($r) => in_array($r['cells'][$s], ['ok', 'soon'], true))->count()])->all()]);
     }
 }

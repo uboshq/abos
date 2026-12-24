@@ -6,6 +6,7 @@ namespace App\Modules\Documents\Http\Controllers;
 
 use App\Core\Concerns\SortsLists;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\AuditTrail;
@@ -254,7 +255,7 @@ final class DocumentController extends Controller
             default => $this->applySort($query, $request, $this->sorts()),
         };
 
-        $documents = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $documents = $query->paginate(PerPage::of())->withQueryString();
 
         return view('documents::index', [
             'menu' => $this->menu->forUser($request->user()),

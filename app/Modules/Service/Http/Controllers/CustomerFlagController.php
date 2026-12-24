@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Models\CustomerFlag;
@@ -14,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -38,7 +40,7 @@ final class CustomerFlagController extends Controller implements HasMiddleware
 
         return view('service::flags.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'rows' => CustomerFlag::query()->when($q !== '', fn ($w) => $w->where('phone', 'like', '%'.$q.'%'))->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'rows' => CustomerFlag::query()->when($q !== '', fn ($w) => $w->where('phone', 'like', '%'.$q.'%'))->latest('id')->paginate(PerPage::of())->withQueryString(),
         ]);
     }
 
@@ -50,7 +52,7 @@ final class CustomerFlagController extends Controller implements HasMiddleware
         ]);
         $phone = CustomerFlag::normal($job->customer_phone);
         if ($phone === '') {
-            throw \Illuminate\Validation\ValidationException::withMessages(['kind' => __('service::validation.flag_no_phone')]);
+            throw ValidationException::withMessages(['kind' => __('service::validation.flag_no_phone')]);
         }
         $flag = CustomerFlag::query()->firstOrNew(['phone' => $phone, 'kind' => $data['kind']]);
         $flag->fill(['note' => $data['note'] ?? null, 'created_by' => $flag->created_by ?? $request->user()?->id])->save();

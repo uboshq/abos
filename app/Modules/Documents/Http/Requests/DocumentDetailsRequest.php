@@ -8,6 +8,7 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\PhoneInput;
 use App\Models\User;
 use App\Modules\Documents\Models\Document;
+use App\Modules\Documents\Services\DocumentAccess;
 use App\Modules\Documents\Services\DocumentChoices;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -88,7 +89,7 @@ class DocumentDetailsRequest extends FormRequest
     {
         $user = $this->user();
 
-        return $user instanceof User ? app(\App\Modules\Documents\Services\DocumentAccess::class)->departmentsFor($user) : [];
+        return $user instanceof User ? app(DocumentAccess::class)->departmentsFor($user) : [];
     }
 
     /**

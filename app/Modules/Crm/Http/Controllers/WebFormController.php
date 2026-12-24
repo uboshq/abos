@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
@@ -50,17 +54,17 @@ class WebFormController extends Controller implements HasMiddleware
         $base = fn () => WebForm::query()
             ->when(CompanyContext::branchId() !== null, fn ($q) => $q->where('branch_id', CompanyContext::branchId()))
             ->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::is('active', __('crm::webform.active'), 'is_active', ['1' => __('crm::webform.active'), '0' => __('crm::webform.closed')]),
+        $filters = Columns::set([
+            Columns::is('active', __('crm::webform.active'), 'is_active', ['1' => __('crm::webform.active'), '0' => __('crm::webform.closed')]),
         ]);
         $query = $base();
         $filters->apply($query, $request);
-        $forms = \App\Core\ListFilter\ListSort::apply($query, $request, ['name_az' => [['is_active', 'desc'], ['name', 'asc']], 'newest' => ['id', 'desc']])
-            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $forms = ListSort::apply($query, $request, ['name_az' => [['is_active', 'desc'], ['name', 'asc']], 'newest' => ['id', 'desc']])
+            ->paginate(PerPage::of())->withQueryString();
 
         return view('crm::webform.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
+            'filters' => Panel::of($filters, $base, $request),
             'forms' => $forms,
             'entries' => WebFormEntry::query()->whereIn('form_id', $forms->getCollection()->pluck('id'))
                 ->selectRaw('form_id, count(*) as n')->groupBy('form_id')->pluck('n', 'form_id'),
@@ -115,7 +119,7 @@ class WebFormController extends Controller implements HasMiddleware
             'form' => $record,
             'owner' => User::query()->whereKey($record->owner_user_id)->value('name'),
             'entries' => WebFormEntry::query()->where('form_id', $record->id)->orderByDesc('at')->orderByDesc('id')
-                ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+                ->paginate(PerPage::of())->withQueryString(),
             'postUrl' => url('/api/v1/crm/forms/'.$record->token),
             'canManage' => $request->user()->can('crm.campaign.manage'),
         ]);

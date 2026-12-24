@@ -10,10 +10,11 @@ use App\Core\Concerns\SortsLists;
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
-use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Models\Approval;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
@@ -164,7 +165,7 @@ class SalesOrderController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             // ⭐ ফেরত আর বাতিল মোটে নয় — ফোনের দরজার একই নিয়ম (fe, ১৭ অক্টোবর ২০২৬)
             'grand' => $this->grandTotals((clone $query)->whereNotIn($query->getModel()->qualifyColumn('status'), SalesOrderStatus::UNCOUNTED), ['total' => 't.total']),
-            'orders' => $orders = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'orders' => $orders = $query->paginate(PerPage::of())->withQueryString(),
             // ⭐ প্রতিটা আদেশের অবস্থা ও অগ্রগতি — পাতার পঞ্চাশটার জন্য একবারে ([[OrderProgress::compute()]])
             'states' => app(OrderProgress::class)->compute($orders->getCollection()),
             'q' => $request->query('q'),
@@ -265,7 +266,7 @@ class SalesOrderController extends Controller implements HasMiddleware
     /**
      * ⭐ আদেশের পাতার নতুন ধারার অংশ — সইয়ের অপেক্ষা, পরিমাণ কমানোর অধিকার, ধরা মাল, আর "জমা" বোতাম (নকশার ধাপ ৮)।
      *
-     * @return array{approval: ?\App\Models\Approval, mayLower: bool, held: array<int, string>, atp: array<int, array{have: string, want: string}>, replacesDo: bool}
+     * @return array{approval: ?Approval, mayLower: bool, held: array<int, string>, atp: array<int, array{have: string, want: string}>, replacesDo: bool}
      */
     private function flowFacts(Request $request, SalesOrder $order): array
     {

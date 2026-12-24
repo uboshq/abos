@@ -6,15 +6,20 @@ namespace App\Http\Controllers\Platform;
 
 use App\Core\Platform\Models\CompanyApiKey;
 use App\Core\Platform\Models\PlatformEvent;
+use App\Core\Platform\PlatformLimits;
 use App\Core\Services\Ownership;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Models\User;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * ⭐ SCIM 2.0 (RFC 7643/7644), কেবল Users — Entra ID / Okta / Google থেকে ইউজার যোগ-বন্ধ (১৬ ডিসেম্বর ২০২৬)।
@@ -92,11 +97,11 @@ final class ScimController extends Controller
             ?? trim(PhoneInput::posted($request, 'name.givenName', '').' '.PhoneInput::posted($request, 'name.familyName', '')))) ?: $email;
 
         // ⛔ প্যাকেজের মানুষের সীমা — SCIM দিয়েও (block-এ থামে, charge-এ চলে; [[PlatformLimits]])
-        $company = \App\Models\Company::query()->with('platformPlan')->find($companyId);
+        $company = Company::query()->with('platformPlan')->find($companyId);
         if ($company !== null) {
             try {
-                app(\App\Core\Platform\PlatformLimits::class)->assertRoom($company, 'users', 'userName', 1, null);
-            } catch (\Illuminate\Validation\ValidationException $e) {
+                app(PlatformLimits::class)->assertRoom($company, 'users', 'userName', 1, null);
+            } catch (ValidationException $e) {
                 return $this->error(403, (string) collect($e->errors())->flatten()->first(), 'tooMany');
             }
         }
@@ -115,7 +120,7 @@ final class ScimController extends Controller
 
         PlatformEvent::write(null, $companyId, 'scim', 'create', null, $email, 'SCIM key '.$this->key($request)->prefix);
         if ($company !== null) {
-            app(\App\Core\Platform\PlatformLimits::class)->noticeIfNear($company);
+            app(PlatformLimits::class)->noticeIfNear($company);
         }
 
         return $this->scim($this->resource($this->members($companyId)->where('users.id', $user->id)->firstOrFail()), 201);
@@ -189,7 +194,7 @@ final class ScimController extends Controller
         return $this->scim($this->resource($this->members($companyId)->where('users.id', $id)->firstOrFail()));
     }
 
-    private function members(int $companyId): \Illuminate\Database\Query\Builder
+    private function members(int $companyId): Builder
     {
         return DB::table('users')->join('company_user as cu', 'cu.user_id', '=', 'users.id')
             ->where('cu.company_id', $companyId)
@@ -209,8 +214,8 @@ final class ScimController extends Controller
             'active' => (bool) $r->is_active && (bool) $r->cu_active,
             'meta' => [
                 'resourceType' => 'User',
-                'created' => $r->created_at ? \Illuminate\Support\Carbon::parse($r->created_at)->toIso8601String() : null,
-                'lastModified' => $r->updated_at ? \Illuminate\Support\Carbon::parse($r->updated_at)->toIso8601String() : null,
+                'created' => $r->created_at ? Carbon::parse($r->created_at)->toIso8601String() : null,
+                'lastModified' => $r->updated_at ? Carbon::parse($r->updated_at)->toIso8601String() : null,
                 'location' => url('/api/scim/v2/Users/'.$r->id),
             ],
         ];

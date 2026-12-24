@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -53,7 +54,7 @@ class OutletController extends Controller implements HasMiddleware
             'on' => $board['on'],
             'view' => $view,
             // ⭐ ABOS-এর তালিকার ছাঁচ (ba3, 20 Dec 2026) — বোর্ড মুহূর্তে গোনা (OutletBoard), তাই প্যানেল গোনা ছাড়া; ঘর পুরোনো `view` চাবিই
-            'filters' => \App\Core\ListFilter\Facets::panel([\App\Core\ListFilter\Facets::one('view', __('crm::outlet.title'),
+            'filters' => Facets::panel([Facets::one('view', __('crm::outlet.title'),
                 collect(self::VIEWS)->mapWithKeys(fn (string $v) => [$v => __('crm::outlet.views.'.$v, ['n' => $this->board->setting('crm.outlet.quiet_days')])])->all(), $view)], $request),
             'rows' => $rows,
             'names' => $names,

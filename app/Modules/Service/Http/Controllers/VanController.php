@@ -8,6 +8,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\StockCount;
 use App\Modules\Service\Models\Technician;
 use App\Modules\Service\Services\VanStock;
 use Illuminate\Http\RedirectResponse;
@@ -29,7 +30,7 @@ class VanController extends Controller implements HasMiddleware
         return [
             new Middleware('can:service.job.view', only: ['show']),
             new Middleware('can:service.technician.manage', only: ['open', 'level', 'refill']),
-            new Middleware('can:create,'.\App\Modules\Inventory\Models\StockCount::class, only: ['count']), // ⭐ ফাঁক ২০৩
+            new Middleware('can:create,'.StockCount::class, only: ['count']), // ⭐ ফাঁক ২০৩
         ];
     }
 
@@ -43,7 +44,7 @@ class VanController extends Controller implements HasMiddleware
         return view('service::technician.van', [
             'menu' => $this->menu->forUser($user), 'technician' => $technician, 'rows' => $this->vans->refillList($technician),
             'manage' => $user->can('service.technician.manage'),
-            'sheet' => $user->can('create', \App\Modules\Inventory\Models\StockCount::class) ? $this->vans->countSheet($technician) : [], // ⭐ ফাঁক ২০৩
+            'sheet' => $user->can('create', StockCount::class) ? $this->vans->countSheet($technician) : [], // ⭐ ফাঁক ২০৩
             'products' => $user->can('service.technician.manage')
                 // ⓘ abos-64 (৭৯ গ) — ৫০০-র বেশি পণ্যে খোঁজার ঘর
                 ? Product::query()->where('is_active', true)

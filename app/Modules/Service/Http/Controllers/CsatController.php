@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Services\SettingsService;
 use App\Core\Support\Actor;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
@@ -47,7 +49,7 @@ final class CsatController extends Controller implements HasMiddleware
         $count = $rated()->count();
         $happy = $rated()->where('csat_score', '>=', 4)->count();
         // ⓘ রিভিউ (abos-64): অখুশির একটাই নিয়ম — ফোন-ফেরতের তালিকা আর অখুশি% দুটোই সেটিং থেকে
-        $below = max(1, (int) app(\App\Core\Services\SettingsService::class)->get('service.csat.alert_below', 2));
+        $below = max(1, (int) app(SettingsService::class)->get('service.csat.alert_below', 2));
         $unhappy = $rated()->where('csat_score', '<=', $below)->count();
         // ⭐ ফাঁক ১৬৭ — শেষ ১২ মাসের ধারা (পাতার সময়সীমা যাই হোক): মাসে কতজন, গড় তারা, খুশি% − অখুশি%
         $start = now()->startOfMonth()->subMonths(11);
@@ -71,7 +73,7 @@ final class CsatController extends Controller implements HasMiddleware
             'score' => $count === 0 ? null : round(($happy - $unhappy) * 100 / $count, 1),
             'rows' => $rated()->where('csat_score', '<=', $below)
                 ->when($request->boolean('open'), fn ($q) => $q->whereNull('csat_followed_at'))
-                ->with(['technician.user', 'csatFollower'])->orderByRaw('csat_followed_at is not null')->orderByDesc('csat_at')->paginate(\App\Core\Support\PerPage::of())->withQueryString(), // ⓘ sv24a
+                ->with(['technician.user', 'csatFollower'])->orderByRaw('csat_followed_at is not null')->orderByDesc('csat_at')->paginate(PerPage::of())->withQueryString(), // ⓘ sv24a
         ]);
     }
 

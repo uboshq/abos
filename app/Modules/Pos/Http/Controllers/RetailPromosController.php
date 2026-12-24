@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Modules\Pos\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Promotion\Models\Promotion;
 use App\Modules\Promotion\Services\BillPromotionEngine;
 use App\Modules\Promotion\Support\ConditionKind;
+use App\Modules\Promotion\Support\PromotionStatus;
 use App\Modules\Promotion\Support\PromotionType;
 use App\Modules\Promotion\Support\ScopeKind;
 use Illuminate\Database\Eloquent\Builder;
@@ -99,9 +103,9 @@ final class RetailPromosController extends Controller implements HasMiddleware
     {
         // ⭐ ঘরের তালিকার ছাঁচ (মালিক, ১৯ ডিসেম্বর ২০২৬) — অবস্থা ধরে গোনা ছাঁকনি ([[Panel::of()]]) আর কোড/নামে খোঁজা
         $q = trim(str(PhoneInput::posted($request, 'q'))->toString());
-        $set = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::is('status', __('pos::promos.status'), 'status',
-                collect(\App\Modules\Promotion\Support\PromotionStatus::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()])->all()),
+        $set = Columns::set([
+            Columns::is('status', __('pos::promos.status'), 'status',
+                collect(PromotionStatus::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()])->all()),
         ]);
         $base = fn () => Promotion::query()->tap($filter)
             ->when($q !== '', fn (Builder $w) => $w->where(fn (Builder $x) => $x->where('code', 'like', '%'.$q.'%')
@@ -109,13 +113,13 @@ final class RetailPromosController extends Controller implements HasMiddleware
         $list = $base()->with('creator');
         $set->apply($list, $request);
         $rows = $list->orderByDesc('starts_on')->orderByDesc('id')
-            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+            ->paginate(PerPage::of())->withQueryString();
 
         return view('pos::promos', [
             'menu' => $this->menu->forUser($request->user()),
             'page' => $page,
             'rows' => $rows,
-            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
+            'filters' => Panel::of($set, $base, $request),
             'newUrl' => $newType->isBuilt() ? route('promotion.create', ['type' => $newType->value]) : null,
         ]);
     }

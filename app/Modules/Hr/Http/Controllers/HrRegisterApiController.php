@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace App\Modules\Hr\Http\Controllers;
 
 use App\Core\Support\DateFormat;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Hr\Models\Attendance;
 use App\Modules\Hr\Models\Employee;
 use App\Modules\Hr\Models\LeaveApplication;
+use App\Modules\Hr\Services\LeaveService;
 use App\Modules\Hr\Support\BranchReach;
 use App\Modules\Hr\Support\LeaveSigner;
-use App\Modules\Hr\Services\LeaveService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -107,7 +108,7 @@ final class HrRegisterApiController extends Controller implements HasMiddleware
             ->when($request->boolean('pending'), fn ($q) => $q->pending())
             ->orderByDesc('from_date')
             ->orderByDesc('id')
-            ->paginate(\App\Core\Support\PerPage::of(), ['*'], 'page', max(1, (int) $request->query('page', 1)));
+            ->paginate(PerPage::of(), ['*'], 'page', max(1, (int) $request->query('page', 1)));
 
         return response()->json([
             'rows' => collect($page->items())->map(fn (LeaveApplication $a) => [

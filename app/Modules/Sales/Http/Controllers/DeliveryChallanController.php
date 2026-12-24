@@ -8,9 +8,11 @@ use App\Core\Concerns\AuthorizesResource;
 use App\Core\Concerns\FiltersByDate;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Core\Support\ProcessBand;
 use App\Http\Controllers\Controller;
@@ -22,7 +24,13 @@ use App\Modules\MasterData\Models\Vehicle;
 use App\Modules\Sales\Http\Requests\DeliveryChallanRequest;
 use App\Modules\Sales\Models\DeliveryChallan;
 use App\Modules\Sales\Models\SalesOrder;
+use App\Modules\Sales\Services\ChallanBills;
+use App\Modules\Sales\Services\ChallanOffers;
 use App\Modules\Sales\Services\DeliveryChallanService;
+use App\Modules\Sales\Services\DeliveryOrderTabs;
+use App\Modules\Sales\Support\ChallanListFilters;
+use App\Modules\Sales\Support\InvoiceListFilters;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -57,15 +65,15 @@ class DeliveryChallanController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         // ⭐ ধাপের ট্যাব — আগের আলাদা "DO" পাতার, এখন এই তালিকারই (৩ অক্টোবর ২০২৬, [[DeliveryOrderTabs]])
-        $tabs = app(\App\Modules\Sales\Services\DeliveryOrderTabs::class);
-        $tab = in_array($request->query('tab'), \App\Modules\Sales\Services\DeliveryOrderTabs::LISTED, true)
+        $tabs = app(DeliveryOrderTabs::class);
+        $tab = in_array($request->query('tab'), DeliveryOrderTabs::LISTED, true)
             ? PhoneInput::text($request, 'tab') : null;
 
         /*
          * ⭐ ছাঁকনি — কেন্দ্রীয় ইঞ্জিন ([[ChallanListFilters]], ১৫ নভেম্বর ২০২৬): অবস্থা, পৌঁছানো, তারিখ, ডিপো, এলাকা।
          * ⓘ তালিকার নিজের কোয়েরি ছাঁকনি ছাড়া — বাতিল লুকানো (নিয়ম ৫) আর উপরের ধাপের ট্যাব সহ; প্যানেলের সংখ্যা আর কার্ড এটা থেকেই।
          */
-        $filters = app(\App\Modules\Sales\Support\ChallanListFilters::class)->set();
+        $filters = app(ChallanListFilters::class)->set();
         $base = fn () => self::listed($request)
             // বাতিলগুলো লুকানো, মোছা নয় (নিয়ম ৫)
             ->when(! $request->boolean('cancelled') && $tab !== 'cancelled',
@@ -78,7 +86,7 @@ class DeliveryChallanController extends Controller implements HasMiddleware
         $bandBase = $base();
         $filters->applyExcept($bandBase, $request, 'stage');
         $filters->apply($query, $request);
-        $stage = \App\Modules\Sales\Support\InvoiceListFilters::singleStage($request);
+        $stage = InvoiceListFilters::singleStage($request);
 
         $sort = $this->applySort($query, $request, [
             'recent' => fn ($q) => $q->orderByDesc('trx_date')->orderByDesc('id'),
@@ -90,10 +98,10 @@ class DeliveryChallanController extends Controller implements HasMiddleware
         return view('sales::challan.index', [
             'menu' => $this->menu->forUser($request->user()),
             'grand' => $this->grandTotals($query, ['total' => 't.total']),
-            'challans' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'challans' => $query->paginate(PerPage::of())->withQueryString(),
             'q' => $request->query('q'),
             // ⭐ ছাঁকনি প্যানেল আর কার্ড — ইঞ্জিন থেকে
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
+            'filters' => Panel::of($filters, $base, $request),
             'sort' => $sort,
             'sortOptions' => $this->sortLabels(),
             'showCancelled' => $request->boolean('cancelled'),
@@ -117,9 +125,9 @@ class DeliveryChallanController extends Controller implements HasMiddleware
      * ⭐ তালিকার কোয়েরি — ওয়েবের তালিকা আর ফোনের তালিকা ([[SalesPaperApiController]]) একই দরজা দিয়ে ঢোকে (১৩ অক্টোবর ২০২৬):
      * খোঁজা, আর কাউন্টারের খোলা খসড়া বাদ। ⓘ দেয়াল মডেলের নিজের স্কোপে।
      *
-     * @return \Illuminate\Database\Eloquent\Builder<DeliveryChallan>
+     * @return Builder<DeliveryChallan>
      */
-    public static function listed(Request $request): \Illuminate\Database\Eloquent\Builder
+    public static function listed(Request $request): Builder
     {
         return DeliveryChallan::query()
             ->search($request->query('q'))
@@ -162,7 +170,7 @@ class DeliveryChallanController extends Controller implements HasMiddleware
     {
         $challan->load(['lines.product.unit', 'customer', 'warehouse', 'order', 'creator']);
 
-        $bills = app(\App\Modules\Sales\Services\ChallanBills::class);
+        $bills = app(ChallanBills::class);
 
         return view('sales::challan.show', [
             'menu' => $this->menu->forUser($request->user()),
@@ -184,7 +192,7 @@ class DeliveryChallanController extends Controller implements HasMiddleware
      */
     private function offerPanel(Request $request, DeliveryChallan $challan): ?array
     {
-        $offers = app(\App\Modules\Sales\Services\ChallanOffers::class);
+        $offers = app(ChallanOffers::class);
 
         if (! $offers->enabled() || ! $request->user()?->can('promotion.apply')) {
             return null;

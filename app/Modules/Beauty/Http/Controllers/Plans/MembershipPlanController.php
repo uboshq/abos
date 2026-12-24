@@ -7,6 +7,7 @@ namespace App\Modules\Beauty\Http\Controllers\Plans;
 use App\Core\Concerns\SortsLists;
 use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Models\Membership;
@@ -70,7 +71,7 @@ final class MembershipPlanController extends Controller implements HasMiddleware
 
         return view('beauty::plans.membership.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'plans' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'plans' => $query->paginate(PerPage::of())->withQueryString(),
             // the whole filtered list's active members (every page) - the fee columns are a price list, not added up
             'grand' => ['members' => (int) (clone $query)->reorder()->get(['id'])->sum('members_count')],
             'q' => $term,
@@ -109,7 +110,7 @@ final class MembershipPlanController extends Controller implements HasMiddleware
             'benefits' => $benefits,
             'free' => $this->freeRows($benefits),
             // ⓘ বিনা মূল্যের সেবা — ছোট তালিকা, ছাঁকনির ঘর নেই; প্যানেল ছাঁচের জন্য (টুলবারের কলাম, ছাপা)
-            'filters' => \App\Core\ListFilter\Facets::panel([], $request),
+            'filters' => Facets::panel([], $request),
             'serviceNames' => Service::query()->whereKey(array_keys((array) ($benefits['free'] ?? [])))->pluck('name_en', 'id')->all(),
             'periods' => $this->periods(),
             'sold' => (clone $sold)->count(),

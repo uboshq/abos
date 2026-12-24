@@ -163,6 +163,7 @@
                     @endforeach
             </div>
             <x-ui.pager :rows="$recent" />
+            <x-ui.list-totals :rows="$recent" />
         @endif
     </section>
 </x-layouts.app>

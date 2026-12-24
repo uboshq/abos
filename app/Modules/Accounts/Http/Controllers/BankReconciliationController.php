@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace App\Modules\Accounts\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\ImportRunner;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\BankReconciliation;
+use App\Modules\Accounts\Models\BankStatementLine;
 use App\Modules\Accounts\Services\BankReconciliationService;
 use App\Modules\Accounts\Services\BankStatementService;
 use App\Modules\Accounts\Services\VoucherParties;
@@ -53,7 +58,7 @@ class BankReconciliationController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $base = fn () => BankReconciliation::query()
-                ->with(['bankAccount', 'confirmer'])
+            ->with(['bankAccount', 'confirmer'])
                 /*
                  * খোঁজা — ব্যাংক হিসাবের নাম/কোড/নম্বর, আর বিবরণ।
                  *
@@ -61,27 +66,27 @@ class BankReconciliationController extends Controller implements HasMiddleware
                  * মিলকরণ মাসে একটা করে। তালিকার প্রথম কলামটাই ব্যাংকের নাম,
                  * তাই মানুষ ওটা দিয়েই খোঁজেন।
                  */
-                ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($query, $term) => $query->where(
-                    fn ($w) => $w->where('narration', 'like', "%{$term}%")
-                        ->orWhereHas('bankAccount', fn ($a) => $a->where('name_en', 'like', "%{$term}%")
-                            ->orWhere('name_bn', 'like', "%{$term}%")
-                            ->orWhere('code', 'like', "%{$term}%")
-                            ->orWhere('account_number', 'like', "%{$term}%"))
-                ));
+            ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($query, $term) => $query->where(
+                fn ($w) => $w->where('narration', 'like', "%{$term}%")
+                    ->orWhereHas('bankAccount', fn ($a) => $a->where('name_en', 'like', "%{$term}%")
+                        ->orWhere('name_bn', 'like', "%{$term}%")
+                        ->orWhere('code', 'like', "%{$term}%")
+                        ->orWhere('account_number', 'like', "%{$term}%"))
+            ));
         // ⭐ সব তালিকার একই ছাঁকনি, ডান পাশের প্যানেলে (মালিকের অডিট, ২৫ নভেম্বর ২০২৬; [[Columns]])
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::between(__('accounts::recon.statement_date'), 'statement_date'),
-            \App\Core\ListFilter\Columns::is('status', __('accounts::field.state'), 'status', [BankReconciliation::DRAFT => __('accounts::recon.draft'), BankReconciliation::CONFIRMED => __('accounts::recon.confirmed')]),
+        $filters = Columns::set([
+            Columns::between(__('accounts::recon.statement_date'), 'statement_date'),
+            Columns::is('status', __('accounts::field.state'), 'status', [BankReconciliation::DRAFT => __('accounts::recon.draft'), BankReconciliation::CONFIRMED => __('accounts::recon.confirmed')]),
         ]);
         $query = $base();
         $filters->apply($query, $request);
 
         return view('accounts::reconciliation.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
+            'filters' => Panel::of($filters, $base, $request),
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬)
-            'reconciliations' => \App\Core\ListFilter\ListSort::apply($query, $request, ['newest' => ['statement_date', 'desc'], 'oldest' => ['statement_date', 'asc']])
-                ->paginate(\App\Core\Support\PerPage::of())
+            'reconciliations' => ListSort::apply($query, $request, ['newest' => ['statement_date', 'desc'], 'oldest' => ['statement_date', 'asc']])
+                ->paginate(PerPage::of())
                 ->withQueryString(),
             'q' => $request->query('q'),
         ]);
@@ -149,7 +154,7 @@ class BankReconciliationController extends Controller implements HasMiddleware
                 : [],
 
             // ⓘ এই মাসে খাতায় মেলা ব্যাংক-সারি, তাদের কাগজসহ — মিল খোলার জায়গা
-            'matchedLines' => \App\Modules\Accounts\Models\BankStatementLine::query()
+            'matchedLines' => BankStatementLine::query()
                 ->where('bank_account_id', $reconciliation->bank_account_id)
                 ->whereNotNull('matched_line_id')
                 ->whereBetween('trx_date', [
@@ -190,9 +195,9 @@ class BankReconciliationController extends Controller implements HasMiddleware
     }
 
     /** ⛔ এই মিলকরণের ব্যাংক খাতের সারি ছাড়া নয় — ৪০৪ */
-    private function statementLineOf(BankReconciliation $reconciliation, int $line): \App\Modules\Accounts\Models\BankStatementLine
+    private function statementLineOf(BankReconciliation $reconciliation, int $line): BankStatementLine
     {
-        $row = \App\Modules\Accounts\Models\BankStatementLine::query()
+        $row = BankStatementLine::query()
             ->where('bank_account_id', $reconciliation->bank_account_id)
             ->whereKey($line)
             ->first();

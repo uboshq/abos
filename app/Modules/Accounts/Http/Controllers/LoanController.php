@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
@@ -19,6 +23,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -65,12 +70,12 @@ class LoanController extends Controller implements HasMiddleware
                     ->orWhere('account_no', 'like', "%{$term}%")
             ))
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
-            ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]));
+            ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]));
 
         // ⭐ সব তালিকার একই ছাঁকনি, ডান পাশের প্যানেলে (মালিকের অডিট, ২৫ নভেম্বর ২০২৬; [[Columns]])
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::is('kind', __('accounts::field.loan_kind'), 'kind', Loan::query()->distinct()->pluck('kind')->mapWithKeys(fn ($k) => [$k => (new Loan(['kind' => $k]))->kindLabel()])->all()),
-            \App\Core\ListFilter\Columns::between(__('accounts::field.starts_on'), 'start_date', bar: false),
+        $filters = Columns::set([
+            Columns::is('kind', __('accounts::field.loan_kind'), 'kind', Loan::query()->distinct()->pluck('kind')->mapWithKeys(fn ($k) => [$k => (new Loan(['kind' => $k]))->kindLabel()])->all()),
+            Columns::between(__('accounts::field.starts_on'), 'start_date', bar: false),
         ]);
         $whole = clone $list;
         $base = fn () => clone $whole;
@@ -82,10 +87,10 @@ class LoanController extends Controller implements HasMiddleware
          */
         $grand = $this->grandTotals($list, ['sanctioned' => 't.sanctioned']) + ['outstanding' => (clone $list)->get()
             ->reduce(fn (string $sum, Loan $l) => bcadd($sum, (string) $l->outstanding(), 4), '0')];
-        $loans = $list->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $loans = $list->paginate(PerPage::of())->withQueryString();
 
         return view('accounts::loan.index', [
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
+            'filters' => Panel::of($filters, $base, $request),
             'menu' => $this->menu->forUser($request->user()),
             'loans' => $loans,
             'grand' => $grand,
@@ -392,9 +397,9 @@ class LoanController extends Controller implements HasMiddleware
      * থাকত (ec-র কোড-তালিকা, ২৩ অক্টোবর ২০২৬)। এখন দলটা খোঁজা হয় দল হিসেবে, আর নিচের পোস্টযোগ্য সব খাত, যত গভীরেই হোক।
      * ⓘ সার্ভার এখনো কোম্পানির যেকোনো খাত নেয় (পুরনো ক্যাশ-ক্রেডিট ঋণ ২১১১-এ) — সেটা fe-র আলাদা সিদ্ধান্ত।
      *
-     * @return \Illuminate\Support\Collection<int, Account>
+     * @return Collection<int, Account>
      */
-    private function accountsUnder(string $parentCode): \Illuminate\Support\Collection
+    private function accountsUnder(string $parentCode): Collection
     {
         $parent = StandardChart::find($parentCode);
 

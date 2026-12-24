@@ -8,18 +8,22 @@ use App\Core\Contracts\ProvidesDashboard;
 use App\Core\Dashboard\Widget;
 use App\Core\Engines\Dashboard\Breakdown;
 use App\Core\Engines\Dashboard\DashboardDefinition;
+use App\Core\Engines\Dashboard\DateRange;
 use App\Core\Engines\Dashboard\Listing;
 use App\Core\Engines\Dashboard\Series;
 use App\Core\Engines\Dashboard\Stat;
 use App\Core\Engines\Dashboard\Tile;
+use App\Core\Engines\Report\ReportEngine;
 use App\Core\Services\PartyRegistry;
 use App\Core\Services\SettingsService;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
 use App\Core\Support\PhoneInput;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Customer\Services\CustomerMetrics;
 use App\Modules\Sales\Metrics\SalesMetrics;
 use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Reports\PartyTargetReport;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -74,8 +78,8 @@ final class SalesDashboard implements ProvidesDashboard
 
         // ⭐ লক্ষ্য বনাম আদায় — রিপোর্টের একই হিসাব (মালিক, ১৪ অক্টোবর ২০২৬; [[PartyTargetReport::thisMonth()]])
         // ⓘ কেবল যাঁর কাছে রিপোর্টটা খোলে (হিসাব বা বিক্রয়ের চাবি, যেকোনো একটা) — ঘর আর তালিকা দুইটাই তাঁর
-        $versus = app(\App\Core\Engines\Report\ReportEngine::class)->get(\App\Modules\Sales\Reports\PartyTargetReport::KEY)->allows(auth()->user())
-            ? \App\Modules\Sales\Reports\PartyTargetReport::thisMonth()
+        $versus = app(ReportEngine::class)->get(PartyTargetReport::KEY)->allows(auth()->user())
+            ? PartyTargetReport::thisMonth()
             : null;
 
         // ⭐ পিছিয়ে থাকা গ্রাহকের "পয়েন্ট · শাখা" — মালিক, ১৯ অক্টোবর ২০২৬ (স্থায়ী নিয়ম); পাঁচ সারির এক প্রশ্নে, সারি ধরে নয়
@@ -168,8 +172,8 @@ final class SalesDashboard implements ProvidesDashboard
                     href: route('accounts.report.show', ['slug' => 'party-target']),
                     tone: match (true) {
                         $versus['percent'] === null => Stat::NEUTRAL,
-                        bccomp($versus['percent'], \App\Modules\Sales\Reports\PartyTargetReport::MET_AT, 1) >= 0 => Stat::GOOD,
-                        bccomp($versus['percent'], \App\Modules\Sales\Reports\PartyTargetReport::NEAR_AT, 1) >= 0 => Stat::WARN,
+                        bccomp($versus['percent'], PartyTargetReport::MET_AT, 1) >= 0 => Stat::GOOD,
+                        bccomp($versus['percent'], PartyTargetReport::NEAR_AT, 1) >= 0 => Stat::WARN,
                         default => Stat::BAD,
                     },
                 )]),
@@ -201,7 +205,7 @@ final class SalesDashboard implements ProvidesDashboard
                     // ⓘ বিল বনাম আদায় — পাশাপাশি স্তম্ভই আন্তর্জাতিক রীতি (মালিক, ৪ অক্টোবর ২০২৬: "vino rokomer graph")
                     chart: 'bars',
                     // ⭐ কোন তারিখ থেকে কোন তারিখ (মালিক, ৫ অক্টোবর ২০২৬) — নতুন রূপে বছরের শুরু, পুরনোয় ছয় মাস আগের ১ তারিখ
-                    range: \App\Core\Engines\Dashboard\DateRange::label(
+                    range: DateRange::label(
                         config('abos.dashboards_v2') ? Carbon::today()->startOfYear() : Carbon::today()->startOfMonth()->subMonths(5),
                         Carbon::today()),
                 ),
@@ -244,7 +248,7 @@ final class SalesDashboard implements ProvidesDashboard
                         ['key' => 'inflow', 'label' => __('sales::party_target.inflow'), 'width' => '8rem', 'render' => fn ($r) => Money::format($r->inflow)],
                         ['key' => 'target', 'label' => __('sales::party_target.target'), 'width' => '8rem', 'render' => fn ($r) => Money::format($r->target)],
                         ['key' => 'percent', 'label' => __('sales::party_target.percent'), 'width' => '5rem',
-                            'render' => fn ($r) => (\App\Modules\Sales\Reports\PartyTargetReport::percent((string) $r->inflow, (string) $r->target) ?? '—').'%'],
+                            'render' => fn ($r) => (PartyTargetReport::percent((string) $r->inflow, (string) $r->target) ?? '—').'%'],
                     ],
                     rows: $versus['lagging'],
                     empty: __('sales::party_target.nobody_lagging'),
@@ -348,7 +352,7 @@ final class SalesDashboard implements ProvidesDashboard
      */
     private static function outstanding(): string
     {
-        return app(\App\Modules\Customer\Services\CustomerMetrics::class)
+        return app(CustomerMetrics::class)
             ->dues(auth()->user(), Carbon::today()->toDateString())['amount'];
     }
 

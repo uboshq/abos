@@ -9,6 +9,7 @@ use App\Core\Concerns\SortsLists;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
@@ -75,7 +76,7 @@ class ChequeController extends Controller implements HasMiddleware
 
         $sort = $this->applySort($query, $request, $this->sorts());
 
-        $cheques = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $cheques = $query->paginate(PerPage::of())->withQueryString();
 
         return view('accounts::cheque.index', [
             'menu' => $this->menu->forUser($request->user()),

@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Engines\Approval\ApprovalEngine;
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
@@ -14,6 +18,7 @@ use App\Models\Branch;
 use App\Modules\Crm\Models\Campaign;
 use App\Modules\Crm\Models\Segment;
 use App\Modules\Crm\Services\Campaigns;
+use App\Modules\Crm\Services\CampaignTracking;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -61,17 +66,17 @@ class CampaignController extends Controller implements HasMiddleware
                 $like = '%'.str_replace(['%', '_'], ['\%', '\_'], trim(PhoneInput::text($request, 'q'))).'%';
                 $q->where(fn ($w) => $w->where('document_no', 'like', $like)->orWhere('name', 'like', $like));
             });
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::is('status', __('crm::campaign.status_label'), 'status', collect(self::STATUSES)->mapWithKeys(fn ($s) => [$s => __('crm::campaign.status.'.$s)])->all()),
+        $filters = Columns::set([
+            Columns::is('status', __('crm::campaign.status_label'), 'status', collect(self::STATUSES)->mapWithKeys(fn ($s) => [$s => __('crm::campaign.status.'.$s)])->all()),
         ]);
         $query = $base();
         $filters->apply($query, $request);
-        $campaigns = \App\Core\ListFilter\ListSort::apply($query, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc'], 'name_az' => ['name', 'asc']])
-            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $campaigns = ListSort::apply($query, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc'], 'name_az' => ['name', 'asc']])
+            ->paginate(PerPage::of())->withQueryString();
 
         return view('crm::campaign.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
+            'filters' => Panel::of($filters, $base, $request),
             'campaigns' => $campaigns,
             'q' => $request->query('q'),
         ]);
@@ -124,7 +129,7 @@ class CampaignController extends Controller implements HasMiddleware
             'campaign' => $record,
             'segment' => Segment::query()->whereKey($record->segment_id)->value('name'),
             'results' => $this->campaigns->results($record),
-            'tracking' => $record->road === 'email' && $record->track ? app(\App\Modules\Crm\Services\CampaignTracking::class)->stats($record) : null,
+            'tracking' => $record->road === 'email' && $record->track ? app(CampaignTracking::class)->stats($record) : null,
             'approval' => $this->approvals->latestFor($record, Campaigns::ACTION),
             'canManage' => $request->user()->can('crm.campaign.manage'),
             'due' => $record->send_at === null || $record->send_at->isPast(),

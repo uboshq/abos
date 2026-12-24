@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Http\Controllers;
 
+use App\Core\ListFilter\ListSort;
+use App\Core\Services\CustomFieldService;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Modules\MasterData\Models\Location;
 use App\Modules\MasterData\Models\PartyType;
 use App\Modules\Sales\Models\Lead;
@@ -64,13 +68,13 @@ class LeadController extends Controller implements HasMiddleware
             ->when(in_array($request->query('status'), Lead::STATUSES, true),
                 fn ($q) => $q->where('status', $request->query('status')))
             // ⭐ ৪৯ — নিজস্ব ঘরে ছাঁকা
-            ->tap(fn ($q) => app(\App\Core\Services\CustomFieldService::class)->filter($q, Lead::drillSourceType(), (array) $request->query('cf', [])))
+            ->tap(fn ($q) => app(CustomFieldService::class)->filter($q, Lead::drillSourceType(), (array) $request->query('cf', [])))
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
-            ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]));
+            ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]));
 
         return view('sales::crm.lead.index', [
             'menu' => $this->menu->forUser($user),
-            'leads' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'leads' => $query->paginate(PerPage::of())->withQueryString(),
             'q' => $request->query('q'),
             'status' => $request->query('status'),
         ]);
@@ -87,7 +91,7 @@ class LeadController extends Controller implements HasMiddleware
 
     public function store(Request $request): RedirectResponse
     {
-        $fields = app(\App\Core\Services\CustomFieldService::class);
+        $fields = app(CustomFieldService::class);
         $fields->check(Lead::drillSourceType(), (array) $request->input('custom', []));
         $lead = $this->leads->create([...$this->validated($request), ...$this->branch($request)], $request->user(), companyRules: true);
         $fields->save($lead, (array) $request->input('custom', []));
@@ -129,7 +133,7 @@ class LeadController extends Controller implements HasMiddleware
     {
         $record = $this->leads->find($lead, $request->user());
 
-        $fields = app(\App\Core\Services\CustomFieldService::class);
+        $fields = app(CustomFieldService::class);
         $fields->check(Lead::drillSourceType(), (array) $request->input('custom', []));
         $this->leads->update($record, $this->validated($request), $request->user(), companyRules: true);
         $fields->save($record, (array) $request->input('custom', []));
@@ -206,7 +210,7 @@ class LeadController extends Controller implements HasMiddleware
         return [
             'locations' => $this->locations(),
             'branches' => CompanyContext::branchId() === null
-                ? \App\Models\Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [$b->id => $b->name()])
+                ? Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [$b->id => $b->name()])
                 : collect(),
             'owners' => $request->user()->can('sales.lead.manage')
                 ? $this->leads->owners()->mapWithKeys(fn ($u) => [$u->id => $u->name])

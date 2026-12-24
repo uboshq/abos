@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Mail\Http\Controllers;
 
+use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
-use App\Core\Services\MenuBuilder;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
@@ -180,7 +180,7 @@ final class MailTemplateController extends Controller implements HasMiddleware
         return [
             'name' => $data['name'], 'category' => $data['category'], 'locale' => $data['locale'], 'format' => $html !== null ? 'html' : $data['format'],
             'colour' => $data['colour'] ?? null, 'subject' => (string) ($data['subject'] ?? ''),
-            'body' => $html !== null ? \App\Modules\Mail\Http\Controllers\MailController::safe($html, true) : (string) $data['body'],
+            'body' => $html !== null ? MailController::safe($html, true) : (string) $data['body'],
             'button' => $data['button'] ?? null, 'attach_paper' => $request->boolean('attach_paper'),
             'auto' => $request->has('auto_on') || $request->has('auto_day')
                 ? ['on' => $request->boolean('auto_on'), 'rule' => $data['category'] === 'festival' ? 'festival' : 'due_30', 'day' => $data['auto_day'] ?? 'mon', 'at' => $data['auto_at'] ?? '10:00']

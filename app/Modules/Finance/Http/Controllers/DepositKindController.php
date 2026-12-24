@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Finance\Http\Controllers;
 
+use App\Core\Engines\Duplication\DuplicationEngine;
+use App\Core\ListFilter\ListSort;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Finance\Models\Deposit;
@@ -66,12 +69,12 @@ class DepositKindController extends Controller implements HasMiddleware
             ->when($request->query('state') === 'inactive', fn ($q) => $q->where('is_active', false))
             ->withCount('deposits')
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
-            ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, [
+            ->tap(fn ($q) => ListSort::apply($q, $request, [
                 'code' => [['issuer', 'asc'], ['sort', 'asc'], ['code', 'asc']],
                 'name_az' => ['name_en', 'asc'],
                 'newest' => ['id', 'desc'],
             ]))
-            ->paginate(\App\Core\Support\PerPage::of())
+            ->paginate(PerPage::of())
             ->withQueryString();
 
         $counts = ['all' => DepositKind::query()->count()];
@@ -100,7 +103,7 @@ class DepositKindController extends Controller implements HasMiddleware
     {
         $data = $this->validated($request, null);
         // ⭐ একই নামের ধরন দুবার নয় — নিশ্চিত করলে তবেই ([[DuplicationEngine]], Finance module.php-র duplicates)
-        app(\App\Core\Engines\Duplication\DuplicationEngine::class)->check(DepositKind::class, $data);
+        app(DuplicationEngine::class)->check(DepositKind::class, $data);
         $kind = DepositKind::query()->create([
             'company_id' => CompanyContext::id(),
             ...$data,
@@ -122,7 +125,7 @@ class DepositKindController extends Controller implements HasMiddleware
     public function update(Request $request, DepositKind $depositKind): RedirectResponse
     {
         $data = $this->validated($request, $depositKind);
-        app(\App\Core\Engines\Duplication\DuplicationEngine::class)->check(DepositKind::class, $data, (int) $depositKind->id);
+        app(DuplicationEngine::class)->check(DepositKind::class, $data, (int) $depositKind->id);
 
         /*
          * ⛔ যে ধরনে জমা খোলা হয়েছে, তার আকার, প্রতিষ্ঠান আর "কেবল ব্যক্তির নামে" বদলায় না — লাইন-ধরে নিরীক্ষা, ১৩ অক্টোবর ২০২৬।

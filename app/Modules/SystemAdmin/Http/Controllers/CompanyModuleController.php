@@ -7,6 +7,7 @@ namespace App\Modules\SystemAdmin\Http\Controllers;
 use App\Core\ListFilter\Facets;
 use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
@@ -57,7 +58,7 @@ class CompanyModuleController extends Controller implements HasMiddleware
         $ids = ModuleBoard::picked($request->query('pick', []), $shown->pluck('id')->map(fn ($id) => (int) $id)->all());
         if ($ids === [] && $shown->isNotEmpty()) {
             // ⓘ খোলা কোম্পানিটাই আগে — নামের প্রথমটা নয়
-            $here = (int) \App\Core\Support\CompanyContext::id();
+            $here = (int) CompanyContext::id();
             $ids = [$shown->contains('id', $here) ? $here : (int) $shown->first()->id];
         }
         $names = $mine->mapWithKeys(fn (Company $c) => [(int) $c->id => $c->name()])->all();

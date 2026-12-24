@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace App\Modules\Restaurant\Http\Controllers;
 
+use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\FilterSet;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
-use App\Modules\Restaurant\Services\RestaurantBranch;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\MasterData\Models\ReasonCode;
 use App\Modules\Restaurant\Models\Wastage;
+use App\Modules\Restaurant\Services\RestaurantBranch;
 use App\Modules\Restaurant\Services\WastageBook;
+use App\Modules\Restaurant\Support\RestaurantLists;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -46,10 +51,10 @@ final class WastageController implements HasMiddleware
         $q = trim(PhoneInput::text($request, 'q', ''));
         $reasons = ReasonCode::query()->where('context', ReasonCode::STOCK_ADJUSTMENT)->where('is_active', true)->orderBy('code')->get();
         // ⭐ ABOS-এর তালিকার ছাঁচ — তারিখ (আগের `from`/`to`, ডিফল্ট এই মাস), কারণ আর কারণ-কোড ধরে গোনা ছাঁকনি ([[Panel::of()]])
-        $set = new \App\Core\ListFilter\FilterSet([
-            \App\Core\ListFilter\Facets::dates(__('restaurant::lists.dates')),
-            \App\Modules\Restaurant\Support\RestaurantLists::choice('cause', __('restaurant::wastage.cause'), collect(Wastage::CAUSES)->mapWithKeys(fn ($c) => [$c => __('restaurant::wastage.cause_'.$c)])->all(), 'cause', 'red', '!'),
-            \App\Modules\Restaurant\Support\RestaurantLists::choice('reason', __('restaurant::wastage.reason'), $reasons->mapWithKeys(fn ($r) => [(string) $r->id => (string) $r->code])->all(), 'reason_code_id', 'violet', '#'),
+        $set = new FilterSet([
+            Facets::dates(__('restaurant::lists.dates')),
+            RestaurantLists::choice('cause', __('restaurant::wastage.cause'), collect(Wastage::CAUSES)->mapWithKeys(fn ($c) => [$c => __('restaurant::wastage.cause_'.$c)])->all(), 'cause', 'red', '!'),
+            RestaurantLists::choice('reason', __('restaurant::wastage.reason'), $reasons->mapWithKeys(fn ($r) => [(string) $r->id => (string) $r->code])->all(), 'reason_code_id', 'violet', '#'),
         ]);
         $base = fn () => Wastage::query()->where('branch_id', RestaurantBranch::current() ?? 0)
             ->whereBetween('trx_date', [$from->toDateString(), $to->toDateString()])
@@ -57,15 +62,15 @@ final class WastageController implements HasMiddleware
         $rows = $base()->with(['product', 'reason', 'creator']);
         $set->apply($rows, $request);
         $sorted = clone $rows;
-        $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($sorted, $request, ['recent' => fn ($w) => $w->latest('id'), 'oldest' => fn ($w) => $w->oldest('id'), 'amount' => fn ($w) => $w->orderByDesc('cost')]);
+        $sort = RestaurantLists::sort($sorted, $request, ['recent' => fn ($w) => $w->latest('id'), 'oldest' => fn ($w) => $w->oldest('id'), 'amount' => fn ($w) => $w->orderByDesc('cost')]);
 
         return view('restaurant::wastage.index', [
             'menu' => $this->menu->forUser($request->user()),
             'from' => $from,
             'to' => $to,
-            'rows' => $sorted->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'rows' => $sorted->paginate(PerPage::of())->withQueryString(),
             'sort' => $sort,
-            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
+            'filters' => Panel::of($set, $base, $request),
             'byCause' => (clone $rows)->selectRaw('cause, COUNT(*) AS n, COALESCE(SUM(cost), 0) AS cost')->groupBy('cause')->get()->keyBy('cause'),
             'total' => (string) (clone $rows)->sum('cost'),
             'products' => Product::query()->active()->orderBy('code')->limit(800)->get(['id', 'code', 'name_en', 'name_bn']),

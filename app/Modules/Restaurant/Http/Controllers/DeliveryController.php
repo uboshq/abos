@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Restaurant\Http\Controllers;
 
+use App\Core\ListFilter\FilterSet;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
-use App\Modules\Restaurant\Services\RestaurantBranch;
 use App\Modules\Restaurant\Models\RestOrder;
 use App\Modules\Restaurant\Services\DeliveryDesk;
+use App\Modules\Restaurant\Services\RestaurantBranch;
+use App\Modules\Restaurant\Support\RestaurantLists;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -39,28 +43,28 @@ final class DeliveryController implements HasMiddleware
         $q = trim(PhoneInput::text($request, 'q', ''));
         $finished = [DeliveryDesk::DELIVERED, DeliveryDesk::COLLECTED];
         // ⭐ ABOS-এর তালিকার ছাঁচ — গোনা ছাঁকনি ([[Panel::of()]]); চাবি আগের মতোই (`done`, `kind`), "চলছে" ডিফল্ট
-        $set = new \App\Core\ListFilter\FilterSet([
-            \App\Modules\Restaurant\Support\RestaurantLists::choice('done', __('restaurant::delivery.state'), ['0' => __('restaurant::delivery.running'), '1' => __('restaurant::delivery.done_today')], 'delivery_state', 'violet', '●',
+        $set = new FilterSet([
+            RestaurantLists::choice('done', __('restaurant::delivery.state'), ['0' => __('restaurant::delivery.running'), '1' => __('restaurant::delivery.done_today')], 'delivery_state', 'violet', '●',
                 fn ($w, string $v) => $v === '1' ? $w->whereIn('delivery_state', $finished)->whereDate('delivered_at', today())
                     : $w->where(fn ($x) => $x->whereNull('delivery_state')->orWhereNotIn('delivery_state', $finished)), '0'),
-            \App\Modules\Restaurant\Support\RestaurantLists::choice('kind', __('restaurant::orders.kind'), [RestOrder::DELIVERY => __('restaurant::orders.kind_delivery'), RestOrder::TAKEAWAY => __('restaurant::orders.kind_takeaway')], 'kind', 'blue', '🛵'),
-            \App\Modules\Restaurant\Support\RestaurantLists::choice('step', __('restaurant::delivery.step'), collect(DeliveryDesk::STEPS)->flatten()->unique()->values()->mapWithKeys(fn ($s) => [$s => __('restaurant::delivery.step_'.$s)])->all(), 'delivery_state', 'amber', '→'),
+            RestaurantLists::choice('kind', __('restaurant::orders.kind'), [RestOrder::DELIVERY => __('restaurant::orders.kind_delivery'), RestOrder::TAKEAWAY => __('restaurant::orders.kind_takeaway')], 'kind', 'blue', '🛵'),
+            RestaurantLists::choice('step', __('restaurant::delivery.step'), collect(DeliveryDesk::STEPS)->flatten()->unique()->values()->mapWithKeys(fn ($s) => [$s => __('restaurant::delivery.step_'.$s)])->all(), 'delivery_state', 'amber', '→'),
         ]);
         $base = fn () => RestOrder::query()->where('branch_id', RestaurantBranch::current() ?? 0)
             ->whereIn('kind', [RestOrder::DELIVERY, RestOrder::TAKEAWAY])->where('status', '!=', RestOrder::CANCELLED)
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('order_no', 'like', '%'.$q.'%')->orWhere('guest_name', 'like', '%'.$q.'%')->orWhere('guest_phone', 'like', '%'.$q.'%')));
         $query = $base()->with(['lines', 'invoice']);
         $set->apply($query, $request);
-        $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($query, $request, ['oldest' => fn ($w) => $w->orderBy('id'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
+        $sort = RestaurantLists::sort($query, $request, ['oldest' => fn ($w) => $w->orderBy('id'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
         $grand = RestOrder::grandOf($query);
-        $orders = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $orders = $query->paginate(PerPage::of())->withQueryString();
 
         return view('restaurant::delivery.index', [
             'menu' => $this->menu->forUser($request->user()),
             'orders' => $orders,
             'grand' => $grand,
             'sort' => $sort,
-            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
+            'filters' => Panel::of($set, $base, $request),
             'desk' => $this->desk,
             'kind' => $kind,
             'done' => $done,

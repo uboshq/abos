@@ -14,6 +14,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\DateFormat;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\Money;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
@@ -141,12 +142,12 @@ final class DeliveryCostController extends Controller implements HasMiddleware
         $raw = $request->query('threshold');
 
         if (is_scalar($raw) && is_numeric((string) $raw) && bccomp((string) $raw, '0', 4) >= 0 && bccomp((string) $raw, '100', 4) <= 0) {
-            return \App\Core\Support\Money::round((string) $raw, 2);
+            return Money::round((string) $raw, 2);
         }
 
         $setting = $this->settings->get(DeliveryCostReport::THRESHOLD_KEY, DeliveryCostReport::DEFAULT_THRESHOLD);
 
-        return \App\Core\Support\Money::round(is_numeric($setting) ? (string) $setting : DeliveryCostReport::DEFAULT_THRESHOLD, 2);
+        return Money::round(is_numeric($setting) ? (string) $setting : DeliveryCostReport::DEFAULT_THRESHOLD, 2);
     }
 
     private function filters(string $threshold): FilterSet

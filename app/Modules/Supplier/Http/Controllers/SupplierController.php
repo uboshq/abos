@@ -11,6 +11,7 @@ use App\Core\Services\CustomFieldService;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\PartyLedger;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
@@ -20,8 +21,11 @@ use App\Modules\MasterData\Models\PartyType;
 use App\Modules\MasterData\Models\PaymentTerm;
 use App\Modules\Supplier\Http\Requests\SupplierRequest;
 use App\Modules\Supplier\Models\Supplier;
-use App\Modules\Supplier\Support\SupplierRows;
+use App\Modules\Supplier\Models\SupplierCreditRequest;
+use App\Modules\Supplier\Services\SupplierBank;
+use App\Modules\Supplier\Services\SupplierCreditWall;
 use App\Modules\Supplier\Services\SupplierService;
+use App\Modules\Supplier\Support\SupplierRows;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Http\RedirectResponse;
@@ -135,8 +139,8 @@ class SupplierController extends Controller implements HasMiddleware
          * ⓘ বাকির অঙ্ক গোটা কোম্পানির — দেয়াল যা দেখে ([[SupplierCreditWall]]), শাখার ছাঁকনিতে নয়।
          */
         $credit = in_array($request->query('credit'), ['over', 'near', 'over_or_near'], true) ? PhoneInput::text($request, 'credit') : null;
-        \App\Modules\Supplier\Services\SupplierCreditWall::withUsed($query);
-        \App\Modules\Supplier\Services\SupplierCreditWall::narrow($query, $credit);
+        SupplierCreditWall::withUsed($query);
+        SupplierCreditWall::narrow($query, $credit);
 
         $sort = $this->applySort($query, $request, $this->sorts());
 
@@ -145,7 +149,7 @@ class SupplierController extends Controller implements HasMiddleware
 
         $suppliers = $query
             // পেজিনেশন বাধ্যতামূলক (সেকশন ৯)
-            ->paginate(\App\Core\Support\PerPage::of())
+            ->paginate(PerPage::of())
             ->withQueryString();
 
         return view('supplier::index', [
@@ -298,13 +302,13 @@ class SupplierController extends Controller implements HasMiddleware
      */
     private function creditCard(Supplier $supplier): array
     {
-        $wall = app(\App\Modules\Supplier\Services\SupplierCreditWall::class);
+        $wall = app(SupplierCreditWall::class);
 
         return [
             'creditUsed' => $wall->used($supplier),
             'creditRoom' => $wall->room($supplier),
             'creditState' => $wall->state($supplier),
-            'limitRequests' => \App\Modules\Supplier\Models\SupplierCreditRequest::query()
+            'limitRequests' => SupplierCreditRequest::query()
                 ->where('supplier_id', $supplier->id)
                 ->with(['approval', 'requester'])
                 ->latest('id')
@@ -320,7 +324,7 @@ class SupplierController extends Controller implements HasMiddleware
      */
     private function bankCard(Supplier $supplier, Request $request): array
     {
-        $bank = app(\App\Modules\Supplier\Services\SupplierBank::class);
+        $bank = app(SupplierBank::class);
         $signed = $bank->signedFor($supplier);
         $pending = $bank->pendingFor($supplier);
         $viewer = $request->user();

@@ -7,11 +7,14 @@ namespace App\Modules\Beauty\Http\Controllers\Plans;
 use App\Core\Concerns\SortsLists;
 use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Models\Package;
 use App\Modules\Beauty\Models\PackagePlan;
+use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Prepaid\PlanBuilder;
+use App\Modules\Inventory\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -67,7 +70,7 @@ final class PackagePlanController extends Controller implements HasMiddleware
         $sort = $this->applySort($query, $request, $this->sorts());
         // the whole filtered list's packages sold (every page) - the price column is a price list, it is not added up
         $grand = ['sold' => (int) (clone $query)->reorder()->get(['id'])->sum('sold_count')];
-        $plans = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $plans = $query->paginate(PerPage::of())->withQueryString();
 
         $services = $this->serviceOptions();
         // ⓘ মোট মূল্যমান — নতুন ছকের সারি থেকে; পুরনো/সিড প্যাকেজে (সারির মূল্যমান নেই) সেবার এখনকার দাম × সেশন (CO, ডেমো ২০ ডিসেম্বর ২০২৬)
@@ -117,8 +120,8 @@ final class PackagePlanController extends Controller implements HasMiddleware
             'plan' => $plan,
             'items' => $shown,
             'names' => $this->names($items),
-            'filters' => \App\Core\ListFilter\Facets::panel([
-                \App\Core\ListFilter\Facets::pick('type', __('beauty::plan.line.type'), ['service' => __('beauty::plan.types.service'), 'product' => __('beauty::plan.types.product')]),
+            'filters' => Facets::panel([
+                Facets::pick('type', __('beauty::plan.line.type'), ['service' => __('beauty::plan.types.service'), 'product' => __('beauty::plan.types.product')]),
             ], $request),
             'total' => $total,
             'saving' => PlanBuilder::savingPercent($total, bcadd((string) $plan->price, '0', 4)),
@@ -284,8 +287,8 @@ final class PackagePlanController extends Controller implements HasMiddleware
      */
     private function names(array $items): array
     {
-        $services = \App\Modules\Beauty\Models\Service::query()->whereKey(array_column(array_filter($items, fn ($i) => $i['type'] === PlanBuilder::SERVICE), 'id'))->pluck('name_en', 'id');
-        $products = \App\Modules\Inventory\Models\Product::query()->whereKey(array_column(array_filter($items, fn ($i) => $i['type'] === PlanBuilder::PRODUCT), 'id'))->get()->mapWithKeys(fn ($p) => [$p->id => $p->name()]);
+        $services = Service::query()->whereKey(array_column(array_filter($items, fn ($i) => $i['type'] === PlanBuilder::SERVICE), 'id'))->pluck('name_en', 'id');
+        $products = Product::query()->whereKey(array_column(array_filter($items, fn ($i) => $i['type'] === PlanBuilder::PRODUCT), 'id'))->get()->mapWithKeys(fn ($p) => [$p->id => $p->name()]);
         $out = [];
         foreach ($items as $i) {
             $out[$i['type'].':'.$i['id']] = (string) ($i['type'] === PlanBuilder::SERVICE ? ($services[$i['id']] ?? '—') : ($products[$i['id']] ?? '—'));

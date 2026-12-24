@@ -7,6 +7,7 @@ namespace App\Modules\Beauty\Http\Controllers\Masters;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
@@ -15,6 +16,7 @@ use App\Modules\Beauty\Models\BranchClosure;
 use App\Modules\Beauty\Models\BranchProfile;
 use App\Modules\Beauty\Models\Brand;
 use App\Modules\Beauty\Support\Lists\BranchListFilters;
+use App\Modules\Inventory\Models\Warehouse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -164,7 +166,7 @@ final class BranchProfileController extends Controller
     /** @return array<int, string> শাখার গুদাম (মোছা নয়) — ব্যাকবারের গুদাম বাছতে */
     public static function branchWarehouses(int $branchId): array
     {
-        return \App\Modules\Inventory\Models\Warehouse::query()->withoutGlobalScopes()->where('company_id', \App\Core\Support\CompanyContext::id())
+        return Warehouse::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())
             ->where('branch_id', $branchId)->whereNull('deleted_at')->orderBy('name_en')->get(['id', 'name_en'])
             ->mapWithKeys(fn ($w) => [(int) $w->id => (string) $w->name_en])->all();
     }

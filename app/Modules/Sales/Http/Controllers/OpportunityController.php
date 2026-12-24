@@ -5,15 +5,21 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
+use App\Core\ListFilter\ListSort;
+use App\Core\Services\CustomFieldService;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Sales\Models\Lead;
 use App\Modules\Sales\Models\Opportunity;
+use App\Modules\Sales\Models\SalesOrder;
+use App\Modules\Sales\Models\SalesQuotation;
 use App\Modules\Sales\Services\OpportunityService;
+use App\Modules\Sales\Services\OrderProgress;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -67,13 +73,13 @@ class OpportunityController extends Controller implements HasMiddleware
             ->when($request->boolean('overdue'), fn ($q) => $q->overdue(now()->toDateString()))
             ->when($request->query('won') === 'month', fn ($q) => $q->wonBetween(now()->startOfMonth(), now()))
             // ⭐ ৪৯ — নিজস্ব ঘরে ছাঁকা
-            ->tap(fn ($q) => app(\App\Core\Services\CustomFieldService::class)->filter($q, Opportunity::drillSourceType(), (array) $request->query('cf', [])))
+            ->tap(fn ($q) => app(CustomFieldService::class)->filter($q, Opportunity::drillSourceType(), (array) $request->query('cf', [])))
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
-            ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]));
+            ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]));
 
         return view('sales::crm.opportunity.index', [
             'menu' => $this->menu->forUser($user),
-            'opportunities' => (clone $query)->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'opportunities' => (clone $query)->paginate(PerPage::of())->withQueryString(),
             // ⭐ যোগফলের পট্টি — গোটা ছাঁকনির আনুমানিক মূল্য, পাতার নয় (মালিক, ৫ অক্টোবর ২০২৬)
             'grand' => $this->grandTotals($query, ['value' => 't.estimated_value']),
             'stages' => $this->opportunities->stages()->mapWithKeys(fn ($s) => [$s->id => $s->name()]),
@@ -115,7 +121,7 @@ class OpportunityController extends Controller implements HasMiddleware
     {
         [$data, $lines] = $this->validated($request);
 
-        $fields = app(\App\Core\Services\CustomFieldService::class);
+        $fields = app(CustomFieldService::class);
         $fields->check(Opportunity::drillSourceType(), (array) $request->input('custom', []));
         $opportunity = $this->opportunities->create($data, $lines, $request->user());
         $fields->save($opportunity, (array) $request->input('custom', []));
@@ -138,14 +144,14 @@ class OpportunityController extends Controller implements HasMiddleware
          * ⭐ CRM ষষ্ঠ তালিকা ৪৩ — ডিলের কোটেশন আর তার থেকে হওয়া বিক্রয় আদেশ, অবস্থাসহ। কাগজ বিক্রির; এখানে শুধু দেখা আর লিংক।
          * ⓘ শাখার দেয়াল মডেলের নিজের scope-এ — দেয়ালের বাইরে হলে শুধু নম্বর-ছাড়া "#id" থাকে, লিংক নয়।
          */
-        $quotation = $record->sales_quotation_id ? \App\Modules\Sales\Models\SalesQuotation::query()->find($record->sales_quotation_id) : null;
-        $order = $quotation !== null ? \App\Modules\Sales\Models\SalesOrder::query()->where('sales_quotation_id', $quotation->id)->first() : null;
+        $quotation = $record->sales_quotation_id ? SalesQuotation::query()->find($record->sales_quotation_id) : null;
+        $order = $quotation !== null ? SalesOrder::query()->where('sales_quotation_id', $quotation->id)->first() : null;
 
         return view('sales::crm.opportunity.show', [
             'menu' => $this->menu->forUser($request->user()),
             'quotation' => $quotation,
             'order' => $order,
-            'orderState' => $order !== null ? app(\App\Modules\Sales\Services\OrderProgress::class)->of($order) : null,
+            'orderState' => $order !== null ? app(OrderProgress::class)->of($order) : null,
             'opportunity' => $record->load(['customer', 'lead', 'stage', 'salesperson', 'lines.product']),
             'canEdit' => $this->opportunities->mayEdit($record, $request->user()),
 
@@ -186,7 +192,7 @@ class OpportunityController extends Controller implements HasMiddleware
 
         [$data, $lines] = $this->validated($request);
 
-        $fields = app(\App\Core\Services\CustomFieldService::class);
+        $fields = app(CustomFieldService::class);
         $fields->check(Opportunity::drillSourceType(), (array) $request->input('custom', []));
         $this->opportunities->update($record, $data, $lines, $request->user());
         $fields->save($record, (array) $request->input('custom', []));

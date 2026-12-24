@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace App\Modules\Restaurant\Http\Controllers;
 
+use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\FilterSet;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
-use App\Modules\Restaurant\Services\RestaurantBranch;
 use App\Modules\Restaurant\Models\DiningTable;
 use App\Modules\Restaurant\Models\TableBooking;
+use App\Modules\Restaurant\Services\RestaurantBranch;
 use App\Modules\Restaurant\Services\TableBookings;
+use App\Modules\Restaurant\Support\RestaurantLists;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -43,22 +48,22 @@ final class ReservationController implements HasMiddleware
 
         $q = trim(PhoneInput::text($request, 'q', ''));
         // ⭐ ABOS-এর তালিকার ছাঁচ — দিনের ঘর (আগের `date` চাবি) আর অবস্থা ধরে গোনা ছাঁকনি ([[Panel::of()]])
-        $set = new \App\Core\ListFilter\FilterSet([
-            \App\Core\ListFilter\Facets::day('date', __('restaurant::bookings.day'), $day->toDateString()),
-            \App\Modules\Restaurant\Support\RestaurantLists::choice('status', __('restaurant::bookings.status'), collect(TableBooking::STATUSES)->mapWithKeys(fn ($s) => [$s => __('restaurant::bookings.status_'.$s)])->all(), 'status', 'violet'),
+        $set = new FilterSet([
+            Facets::day('date', __('restaurant::bookings.day'), $day->toDateString()),
+            RestaurantLists::choice('status', __('restaurant::bookings.status'), collect(TableBooking::STATUSES)->mapWithKeys(fn ($s) => [$s => __('restaurant::bookings.status_'.$s)])->all(), 'status', 'violet'),
         ]);
         $base = fn () => TableBooking::query()->where('branch_id', $branchId)->whereDate('starts_at', $day->toDateString())
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('guest_name', 'like', '%'.$q.'%')->orWhere('guest_phone', 'like', '%'.$q.'%')));
         $query = $base()->with(['table', 'order']);
         $set->apply($query, $request);
-        $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($query, $request, ['time' => fn ($w) => $w->orderBy('starts_at'), 'recent' => fn ($w) => $w->orderByDesc('starts_at')]);
+        $sort = RestaurantLists::sort($query, $request, ['time' => fn ($w) => $w->orderBy('starts_at'), 'recent' => fn ($w) => $w->orderByDesc('starts_at')]);
 
         return view('restaurant::reservation.index', [
             'menu' => $this->menu->forUser($request->user()),
             'day' => $day,
             'sort' => $sort,
-            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
-            'bookings' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'filters' => Panel::of($set, $base, $request),
+            'bookings' => $query->paginate(PerPage::of())->withQueryString(),
             'tables' => DiningTable::query()->where('branch_id', $branchId)->where('is_active', true)->orderBy('area')->orderBy('code')->get(),
             'canManage' => (bool) $request->user()?->can('restaurant.reservation.manage'),
             'canSeat' => (bool) $request->user()?->can('restaurant.order.manage'),

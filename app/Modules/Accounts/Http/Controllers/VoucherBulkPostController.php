@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Accounts\Http\Controllers;
 
+use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
@@ -121,7 +122,7 @@ class VoucherBulkPostController extends Controller implements HasMiddleware
             //   ⛔ আগে সব 'awaiting' ছিল, তাই NEEDS-এর খসড়া "অনুমোদনে যাবে" দল থেকে হারিয়ে পোস্টের দলে পড়ত (fe, ৩১ অক্টোবর ২০২৬, Mac-এ দফা ১৪)
             $pending = in_array($state, [VoucherSigning::AWAITING, VoucherSigning::STALE], true)
                 && ($action = $this->approvals->actionFor($voucher)) !== null
-                && app(\App\Core\Engines\Approval\ApprovalEngine::class)->latestFor($voucher, $action)?->status === Approval::PENDING;
+                && app(ApprovalEngine::class)->latestFor($voucher, $action)?->status === Approval::PENDING;
 
             $why = match (true) {
                 ! $voucher->isDraft() => 'not_draft',

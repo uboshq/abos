@@ -7,11 +7,13 @@ namespace App\Modules\Customer\Http\Controllers;
 use App\Core\Concerns\AuthorizesResource;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Panel;
 use App\Core\Panels\FactRegistry;
 use App\Core\Services\CustomFieldService;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\PartyLedger;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
@@ -23,6 +25,7 @@ use App\Modules\Customer\Services\CustomerService;
 use App\Modules\Customer\Support\CustomerListFilters;
 use App\Modules\MasterData\Models\Location;
 use App\Modules\MasterData\Models\PartyType;
+use App\Modules\MasterData\Models\SalesChannel;
 use App\Modules\MasterData\Support\PartyKinds;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -137,7 +140,7 @@ class CustomerController extends Controller implements HasMiddleware
         $customers = $query
             // পেজিনেশন বাধ্যতামূলক (সেকশন ৯) — শেয়ার্ড হোস্টে পুরো তালিকা
             // এক রেসপন্সে পাঠানো মানে টাইমআউট।
-            ->paginate(\App\Core\Support\PerPage::of())
+            ->paginate(PerPage::of())
             ->withQueryString();
 
         /*
@@ -164,7 +167,7 @@ class CustomerController extends Controller implements HasMiddleware
             'partyTypeFilter' => $request->integer('party_type') ?: null,
             'rankTitle' => $rankTitle,
             // ⭐ ছাঁকনি প্যানেল — ইঞ্জিন থেকে (১৪ নভেম্বর ২০২৬; [[FilterSet]], [[filter-layout]])
-            'filters' => \App\Core\ListFilter\Panel::of($filters->set($request), $base, $request),
+            'filters' => Panel::of($filters->set($request), $base, $request),
             // ⭐ দেখার শাখার এলাকা ([[Location::scopeInViewedBranch()]], ৬ অক্টোবর ২০২৬)
             'areas' => Location::query()->inViewedBranch()->atLevel(Location::TERRITORY)->where('is_active', true)->orderBy('name_en')->get(),
             'points' => Location::query()->inViewedBranch()->atLevel(Location::POINT)->where('is_active', true)->orderBy('name_en')->get(),
@@ -344,7 +347,7 @@ class CustomerController extends Controller implements HasMiddleware
             // "both" ধরনগুলোও আসে: একটা প্রতিষ্ঠান একইসাথে গ্রাহক ও
             // সরবরাহকারী হতে পারে, আর দুইবার লিখতে বলার মানে নেই
             'partyTypes' => PartyType::query()->for(PartyType::CUSTOMER)->active()->shownHere()->orderBy('code')->get(),
-            'salesChannels' => \App\Modules\MasterData\Models\SalesChannel::query()->active()->defaultFirst()->get(),
+            'salesChannels' => SalesChannel::query()->active()->defaultFirst()->get(),
             'requireBangla' => $this->settings->enabled('customer.require_bn_name'),
             'creditLimitOn' => $this->settings->enabled('customer.credit_limit_enabled'),
         ];

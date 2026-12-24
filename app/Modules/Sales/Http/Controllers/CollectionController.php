@@ -8,8 +8,11 @@ use App\Core\Concerns\AuthorizesResource;
 use App\Core\Concerns\FiltersByDate;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
+use App\Core\Services\DealerScope;
 use App\Core\Services\MenuBuilder;
+use App\Core\Services\PermissionSyncer;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Core\Support\ProcessBand;
 use App\Http\Controllers\Controller;
@@ -22,10 +25,10 @@ use App\Modules\Sales\Services\CollectionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -115,7 +118,7 @@ class CollectionController extends Controller implements HasMiddleware
         return view('sales::collection.index', [
             'menu' => $this->menu->forUser($request->user()),
             'grand' => $this->grandTotals((clone $query)->whereIn('sal_collections.status', DocumentStatus::POSTED), ['amount' => 't.amount']),
-            'collections' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'collections' => $query->paginate(PerPage::of())->withQueryString(),
             'totals' => [
                 'rows' => (clone $totalled)->count(),
                 'money' => (string) (clone $posted)->sum('sal_collections.amount'),
@@ -282,7 +285,7 @@ class CollectionController extends Controller implements HasMiddleware
             ->when(ctype_digit($id), fn ($q) => $q->whereKey((int) $id), fn ($q) => $q->where('public_id', $id))
             ->first();
 
-        if ($customer !== null && ! app(\App\Core\Services\DealerScope::class)->allowsCustomer((int) $customer->id)) {
+        if ($customer !== null && ! app(DealerScope::class)->allowsCustomer((int) $customer->id)) {
             return null;
         }
 
@@ -305,7 +308,7 @@ class CollectionController extends Controller implements HasMiddleware
 
         if (in_array((string) $collection->status, DocumentStatus::POSTED, true)
             && (int) $collection->created_by === (int) $user->id
-            && ! $user->roles->contains('name', \App\Core\Services\PermissionSyncer::SUPER_ADMIN_ROLE)) {
+            && ! $user->roles->contains('name', PermissionSyncer::SUPER_ADMIN_ROLE)) {
             throw ValidationException::withMessages(['reason' => __('sales::collection_rules.second_person_cancels')]);
         }
 

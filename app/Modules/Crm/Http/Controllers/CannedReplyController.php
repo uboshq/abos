@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Models\CannedReply;
 use App\Modules\Crm\Services\Inbox;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -43,17 +48,17 @@ class CannedReplyController extends Controller implements HasMiddleware
                 $like = '%'.str_replace(['%', '_'], ['\%', '\_'], trim(PhoneInput::text($request, 'q'))).'%';
                 $q->where(fn ($w) => $w->where('shortcut', 'like', $like)->orWhere('title', 'like', $like)->orWhere('body', 'like', $like));
             });
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::is('active', __('crm::inbox.active'), 'is_active', ['1' => __('core.state.active'), '0' => __('core.state.inactive')]),
+        $filters = Columns::set([
+            Columns::is('active', __('crm::inbox.active'), 'is_active', ['1' => __('core.state.active'), '0' => __('core.state.inactive')]),
         ]);
         $query = $base();
         $filters->apply($query, $request);
-        $replies = \App\Core\ListFilter\ListSort::apply($query, $request, ['code' => ['shortcut', 'asc'], 'name_az' => ['title', 'asc'], 'newest' => ['id', 'desc']])
-            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $replies = ListSort::apply($query, $request, ['code' => ['shortcut', 'asc'], 'name_az' => ['title', 'asc'], 'newest' => ['id', 'desc']])
+            ->paginate(PerPage::of())->withQueryString();
 
         return view('crm::canned.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
+            'filters' => Panel::of($filters, $base, $request),
             'replies' => $replies,
             'q' => $request->query('q'),
         ]);
@@ -110,7 +115,7 @@ class CannedReplyController extends Controller implements HasMiddleware
     }
 
     /** সবার উত্তর আর এই মানুষের নিজের — অন্যের নিজেরটা নয় */
-    private function visible(int $userId): \Illuminate\Database\Eloquent\Builder
+    private function visible(int $userId): Builder
     {
         return CannedReply::query()->where(fn ($q) => $q->whereNull('owner_user_id')->orWhere('owner_user_id', $userId));
     }

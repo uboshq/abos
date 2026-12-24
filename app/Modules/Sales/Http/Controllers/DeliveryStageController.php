@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
+use App\Core\ListFilter\ListSort;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
-use App\Core\Support\CompanyContext;
 use App\Modules\MasterData\Models\Vehicle;
 use App\Modules\Sales\Models\DeliveryChallan;
 use App\Modules\Sales\Models\DeliveryState;
@@ -67,11 +69,11 @@ class DeliveryStageController extends Controller implements HasMiddleware
             ->when($f['from'] ?? null, fn ($query, $d) => $query->whereDate('stage_at', '>=', $d))
             ->when($f['to'] ?? null, fn ($query, $d) => $query->whereDate('stage_at', '<=', $d))
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
-            ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, ['newest' => ['stage_at', 'desc'], 'oldest' => ['stage_at', 'asc']]));
+            ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['stage_at', 'desc'], 'oldest' => ['stage_at', 'asc']]));
 
         // ⭐ সর্বমোট — ছাঁকা তালিকার সব পাতা মিলে, সারির টাকা চালানের ([[GrandTotals]])
         $grand = $this->grandTotals($list, ['total' => '(SELECT COALESCE(c.total, 0) FROM sal_challans c WHERE c.id = t.delivery_challan_id)']);
-        $rows = $list->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $rows = $list->paginate(PerPage::of())->withQueryString();
 
         /*
          * ⭐ সারির "পরের ধাপ" — কেবল ধাপ বদলানোর চাবিধারীর জন্য (কোঅর্ডিনেটর, ২৯ সেপ্টেম্বর ২০২৬)।

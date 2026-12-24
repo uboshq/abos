@@ -21,14 +21,19 @@ use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OnlinePayment;
 use App\Modules\Commerce\Models\OnlineRefund;
 use App\Modules\Commerce\Models\OnlineReturn;
+use App\Modules\Commerce\Models\OrderGiftCard;
 use App\Modules\Commerce\Models\Shipment;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Services\OnlineOrders;
 use App\Modules\Commerce\Services\OnlinePayments;
 use App\Modules\Commerce\Services\OnlineReturns;
+use App\Modules\Commerce\Services\OrderAssignment;
+use App\Modules\Commerce\Services\OrderGiftCards;
+use App\Modules\Commerce\Services\OrderTags;
 use App\Modules\Commerce\Support\Fulfilment;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
+use App\Modules\Commerce\Support\ShipmentStatus;
 use App\Modules\Commerce\Support\StorefrontStatus;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
@@ -38,6 +43,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -134,10 +140,10 @@ final class OrderController implements HasMiddleware
             'returnRoom' => app(OnlineReturns::class)->returnable($order) ? app(OnlineReturns::class)->room($order) : [],
             'returnKits' => app(OnlineReturns::class)->returnable($order) ? app(OnlineReturns::class)->kitRoom($order) : [],
             // ⭐ গ্যাপ ৬১ — এই ফোনে আগে কতগুলো পার্সেল ফেরত এসেছে (COD ঝুঁকি)
-            'returnedParcels' => filled($order->ship_phone) ? Shipment::query()->where('status', \App\Modules\Commerce\Support\ShipmentStatus::RETURNED->value)
+            'returnedParcels' => filled($order->ship_phone) ? Shipment::query()->where('status', ShipmentStatus::RETURNED->value)
                 ->whereIn('online_order_id', OnlineOrder::query()->where('ship_phone', $order->ship_phone)->select('id'))->count() : 0,
             // ⭐ গ্যাপ ৫০ — কাকে দেওয়া যায়
-            'assignable' => $request->user()?->can('commerce.order.manage') ? app(\App\Modules\Commerce\Services\OrderAssignment::class)->staff((int) $order->company_id) : collect(),
+            'assignable' => $request->user()?->can('commerce.order.manage') ? app(OrderAssignment::class)->staff((int) $order->company_id) : collect(),
         ]);
     }
 
@@ -174,9 +180,9 @@ final class OrderController implements HasMiddleware
     }
 
     /** ⭐ D5ঘ — বাতিল অর্ডারের কার্ডের টাকা কার্ডে ফেরত ([[OrderGiftCards::restore()]]) */
-    public function restoreGift(\App\Modules\Commerce\Models\OrderGiftCard $orderGiftCard): RedirectResponse
+    public function restoreGift(OrderGiftCard $orderGiftCard): RedirectResponse
     {
-        $row = app(\App\Modules\Commerce\Services\OrderGiftCards::class)->restore($orderGiftCard);
+        $row = app(OrderGiftCards::class)->restore($orderGiftCard);
 
         return back()->with('saved', __('commerce::payment.gift_restored_done', ['amount' => Money::format($row->amount, 2)]));
     }
@@ -289,7 +295,7 @@ final class OrderController implements HasMiddleware
                 'apply' => fn ($q) => $q->whereExists(fn ($s) => $s->selectRaw('1')->from('commerce_shipments')
                     ->whereColumn('commerce_shipments.online_order_id', 'commerce_orders.id')
                     ->where('commerce_shipments.courier_id', $account->id)
-                    ->where('commerce_shipments.status', '<>', \App\Modules\Commerce\Support\ShipmentStatus::CANCELLED->value)),
+                    ->where('commerce_shipments.status', '<>', ShipmentStatus::CANCELLED->value)),
             ];
         }
 
@@ -306,8 +312,8 @@ final class OrderController implements HasMiddleware
         }
 
         try {
-            return \App\Modules\Commerce\Services\OrderTags::parse($raw)[0] ?? null;
-        } catch (\Illuminate\Validation\ValidationException) {
+            return OrderTags::parse($raw)[0] ?? null;
+        } catch (ValidationException) {
             return null;
         }
     }

@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Crm\Models\SocialPost;
 use App\Modules\Crm\Services\SocialPosts;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -50,8 +55,8 @@ final class SocialPostController extends Controller implements HasMiddleware
         $c = $this->posts->settings($companyId, $network);
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (লেখা), অবস্থা প্যানেলে (গোনাসহ), সাজানো, পাতা
         $list = fn () => $this->scoped()->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('message', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::is('status', __('crm::social.state'), 'status',
+        $filters = Columns::set([
+            Columns::is('status', __('crm::social.state'), 'status',
                 collect((array) __('crm::social.states'))->all()),
         ]);
         $query = $list();
@@ -59,9 +64,9 @@ final class SocialPostController extends Controller implements HasMiddleware
 
         return view('crm::social.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
-            'posts' => \App\Core\ListFilter\ListSort::apply($query, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']])
-                ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'filters' => Panel::of($filters, $list, $request),
+            'posts' => ListSort::apply($query, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']])
+                ->paginate(PerPage::of())->withQueryString(),
             'branches' => CompanyContext::branchId() === null
                 ? Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [$b->id => $b->name()])->all() : [],
             'canManage' => $request->user()->can('crm.social.manage'),
@@ -147,7 +152,7 @@ final class SocialPostController extends Controller implements HasMiddleware
         return back()->with($ok ? 'saved' : 'failed', __($ok ? 'crm::social.check_ok' : 'crm::social.check_bad'));
     }
 
-    /** @return \Illuminate\Database\Eloquent\Builder<SocialPost> */
+    /** @return Builder<SocialPost> */
     private function scoped()
     {
         return SocialPost::query()->when(CompanyContext::branchId() !== null, fn ($q) => $q->where('branch_id', CompanyContext::branchId()));

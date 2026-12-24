@@ -13,6 +13,7 @@ use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\SocialChannel;
 use App\Modules\Commerce\Models\Storefront;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -228,8 +229,8 @@ final class SocialEvents
         ]);
     }
 
-    /** @return \Illuminate\Support\Collection<int, array{id: string, qty: int|float, price: int|float}> */
-    private function lines(OnlineOrder $order): \Illuminate\Support\Collection
+    /** @return Collection<int, array{id: string, qty: int|float, price: int|float}> */
+    private function lines(OnlineOrder $order): Collection
     {
         return collect($order->salesOrder?->lines ?? [])->map(fn ($l) => [
             'id' => (string) ($l->product?->code ?? $l->product_id),

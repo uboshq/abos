@@ -6,10 +6,13 @@ namespace App\Modules\Inventory\Http\Controllers;
 
 use App\Core\Concerns\AuthorizesResource;
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\CustomFieldService;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Services\SourceParties;
+use App\Core\Support\Fuzzy;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
@@ -20,11 +23,22 @@ use App\Modules\Inventory\Models\StockMovement;
 use App\Modules\Inventory\Services\ProductImageService;
 use App\Modules\Inventory\Services\ProductService;
 use App\Modules\Inventory\Services\StockService;
+use App\Modules\Inventory\Support\InternalBarcode;
+use App\Modules\Inventory\Support\ProductListFilters;
 use App\Modules\MasterData\Models\Brand;
+use App\Modules\MasterData\Models\Country;
+use App\Modules\MasterData\Models\DosageForm;
+use App\Modules\MasterData\Models\Generic;
+use App\Modules\MasterData\Models\HsCode;
+use App\Modules\MasterData\Models\Importer;
+use App\Modules\MasterData\Models\Manufacturer;
 use App\Modules\MasterData\Models\ProductCategory;
+use App\Modules\MasterData\Models\Strength;
+use App\Modules\MasterData\Models\SubCategory;
 use App\Modules\MasterData\Models\Tax;
 use App\Modules\MasterData\Models\Unit;
 use Illuminate\Contracts\Database\Query\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -67,7 +81,7 @@ class ProductController extends Controller implements HasMiddleware
         $base = fn () => Product::query()->soldInViewedBranch()
             ->search($request->query('q'))
             ->when(! $request->filled('status') && ! $request->boolean('inactive'), fn ($q) => $q->active());
-        $filters = \App\Modules\Inventory\Support\ProductListFilters::set($base, (bool) $request->user()?->can('inventory.cost.view'));
+        $filters = ProductListFilters::set($base, (bool) $request->user()?->can('inventory.cost.view'));
 
         $query = $base()
             /*
@@ -86,7 +100,7 @@ class ProductController extends Controller implements HasMiddleware
 
         $sort = $this->applySort($query, $request, $this->sorts());
 
-        $products = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $products = $query->paginate(PerPage::of())->withQueryString();
 
         // ⭐ খোঁজায় কিছু না মিললে বানান-ভুলের কাছাকাছি পণ্য — "আপনি কি এগুলো খুঁজছিলেন?" (মালিক, ২১ ডিসেম্বর ২০২৬; [[Fuzzy]])
         $nearMiss = [];
@@ -94,7 +108,7 @@ class ProductController extends Controller implements HasMiddleware
         if ($q !== '' && $products->total() === 0) {
             $names = Product::query()->soldInViewedBranch()->active()->limit(5000)->get(['id', 'code', 'name_en', 'name_bn'])
                 ->mapWithKeys(fn (Product $p) => [(int) $p->id => trim($p->name_en.' '.$p->name_bn.' '.$p->code)]);
-            $ids = \App\Core\Support\Fuzzy::nearest($q, $names);
+            $ids = Fuzzy::nearest($q, $names);
             $nearMiss = $ids === [] ? [] : Product::query()->whereIn('id', $ids)->get()
                 ->sortBy(fn (Product $p) => array_search((int) $p->id, $ids, true))->values()->all();
         }
@@ -105,7 +119,7 @@ class ProductController extends Controller implements HasMiddleware
             'products' => $products,
             'q' => $request->query('q'),
             'showInactive' => $request->boolean('inactive'),
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
+            'filters' => Panel::of($filters, $base, $request),
             'sortOptions' => $this->sortLabels(),
             'sort' => $sort,
             'stock' => $this->stock,
@@ -113,7 +127,7 @@ class ProductController extends Controller implements HasMiddleware
     }
 
     /** ⭐ বারকোড না থাকা পণ্যের জন্য দোকানের নিজের একটা বৈধ EAN-13 — ফর্মের "বারকোড বানান" বোতাম ([[InternalBarcode]]) */
-    public function nextBarcode(\App\Modules\Inventory\Support\InternalBarcode $barcodes): \Illuminate\Http\JsonResponse
+    public function nextBarcode(InternalBarcode $barcodes): JsonResponse
     {
         return response()->json(['barcode' => $barcodes->next()]);
     }
@@ -151,7 +165,7 @@ class ProductController extends Controller implements HasMiddleware
             ->with(['warehouse', 'reasonCode'])
             ->orderByDesc('trx_date')
             ->orderByDesc('id')
-            ->paginate(\App\Core\Support\PerPage::of())
+            ->paginate(PerPage::of())
             ->withQueryString();
 
         return view('inventory::product.show', [
@@ -351,15 +365,15 @@ class ProductController extends Controller implements HasMiddleware
             'taxes' => Tax::query()->active()->orderBy('code')->get(),
             'brands' => Brand::query()->active()->orderBy('name_en')->get(),
             'categories' => ProductCategory::query()->active()->orderBy('name_en')->get(),
-            'subCategories' => \App\Modules\MasterData\Models\SubCategory::query()->active()->orderBy('name_en')->get(),
-            'manufacturers' => \App\Modules\MasterData\Models\Manufacturer::query()->active()->orderBy('name_en')->get(),
+            'subCategories' => SubCategory::query()->active()->orderBy('name_en')->get(),
+            'manufacturers' => Manufacturer::query()->active()->orderBy('name_en')->get(),
             // ⭐ ফার্মেসির তালিকা — মাস্টার ডাটা থেকে (মালিক, ১৮ ডিসেম্বর ২০২৬)
-            'importers' => \App\Modules\MasterData\Models\Importer::query()->active()->orderBy('name_en')->get(),
-            'dosageForms' => \App\Modules\MasterData\Models\DosageForm::query()->active()->orderBy('name_en')->get(),
-            'genericList' => \App\Modules\MasterData\Models\Generic::query()->active()->orderBy('name_en')->pluck('name_en'),
-            'strengthList' => \App\Modules\MasterData\Models\Strength::query()->active()->orderBy('name_en')->pluck('name_en'),
-            'hsCodes' => \App\Modules\MasterData\Models\HsCode::query()->active()->orderBy('code')->get(),
-            'countries' => \App\Modules\MasterData\Models\Country::query()->active()->orderBy('name_en')->get(),
+            'importers' => Importer::query()->active()->orderBy('name_en')->get(),
+            'dosageForms' => DosageForm::query()->active()->orderBy('name_en')->get(),
+            'genericList' => Generic::query()->active()->orderBy('name_en')->pluck('name_en'),
+            'strengthList' => Strength::query()->active()->orderBy('name_en')->pluck('name_en'),
+            'hsCodes' => HsCode::query()->active()->orderBy('code')->get(),
+            'countries' => Country::query()->active()->orderBy('name_en')->get(),
             // ⭐ কোন শাখায় বিক্রি হয় (৩০ সেপ্টেম্বর ২০২৬) — এক শাখার কোম্পানিতে ঘরটাই দেখায় না
             'branches' => Branch::query()->orderBy('name_en')->get(),
             // ব্র্যান্ডের ঘরটা প্রতি-কোম্পানি সুইচে (নিয়ম ৭)

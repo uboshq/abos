@@ -6,15 +6,19 @@ namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Concerns\FiltersByDate;
 use App\Core\Concerns\GrandTotals;
+use App\Core\ListFilter\ListSort;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\MasterData\Models\Vehicle;
 use App\Modules\Sales\Models\DeliveryChallan;
 use App\Modules\Sales\Models\GatePass;
+use App\Modules\Sales\Services\FarePayment;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -85,10 +89,10 @@ final class TransportAssignmentController extends Controller implements HasMiddl
         $query = self::inTab(clone $base, $tab)
             ->with(['customer.location.parent', 'customer.branch', 'vehicle'])
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
-            ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, ['newest' => ['sal_challans.trx_date', 'desc'], 'oldest' => ['sal_challans.trx_date', 'asc']], 'sal_challans.id'));
+            ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['sal_challans.trx_date', 'desc'], 'oldest' => ['sal_challans.trx_date', 'asc']], 'sal_challans.id'));
 
         $grand = $this->grandTotals($query, ['transport_cost' => 't.transport_cost']);
-        $challans = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $challans = $query->paginate(PerPage::of())->withQueryString();
 
         return view('sales::transport.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -134,11 +138,11 @@ final class TransportAssignmentController extends Controller implements HasMiddl
 
         return match ($tab) {
             // ⓘ [[FarePayment::isDue()]]-এর একই শর্ত, কোয়েরিতে: পরে-দেব, বাহক আছে, ভাউচার নেই বা বাতিল
-            'fare_due' => $query->where('sal_challans.fare_rule', \App\Modules\Sales\Services\FarePayment::RULE)
-                ->where('sal_challans.fare_status', \App\Modules\Sales\Services\FarePayment::DUE)
+            'fare_due' => $query->where('sal_challans.fare_rule', FarePayment::RULE)
+                ->where('sal_challans.fare_status', FarePayment::DUE)
                 ->whereNotNull('sal_challans.carrier_id')
                 ->where(fn ($w) => $w->whereNull('sal_challans.fare_voucher_id')
-                    ->orWhereIn('sal_challans.fare_voucher_id', \App\Modules\Accounts\Models\Voucher::query()
+                    ->orWhereIn('sal_challans.fare_voucher_id', Voucher::query()
                         ->where('status', DocumentStatus::CANCELLED)->select('id'))),
             'passed' => $query->whereExists($passed),
             'assigned' => $query->whereNotExists($passed)->where($named),

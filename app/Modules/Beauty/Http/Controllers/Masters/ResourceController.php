@@ -8,6 +8,7 @@ use App\Core\Engines\Duplication\DuplicationEngine;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
@@ -54,7 +55,6 @@ final class ResourceController extends Controller
         ]);
     }
 
-
     /** ⭐ চালু/বন্ধ — তালিকার সারির ⋮ মেনু থেকে (মালিকের আদেশ, 19 ডিসেম্বর 2026); বদল ইতিহাসে থাকে (IsAudited) */
     public function toggle(Resource $resource): RedirectResponse
     {
@@ -65,7 +65,7 @@ final class ResourceController extends Controller
 
     public function create(Request $request): View
     {
-        return $this->form($request, new Resource(['capacity' => 1, 'active' => true, 'branch_id' => \App\Core\Support\CompanyContext::branchId()]));
+        return $this->form($request, new Resource(['capacity' => 1, 'active' => true, 'branch_id' => CompanyContext::branchId()]));
     }
 
     public function store(Request $request): RedirectResponse

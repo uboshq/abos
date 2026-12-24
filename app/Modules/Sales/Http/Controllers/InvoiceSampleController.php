@@ -10,9 +10,12 @@ use App\Core\Engines\Print\PrintEngine;
 use App\Core\Engines\Print\PrintProfile;
 use App\Core\Services\BranchSettings;
 use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\DateFormat;
+use App\Core\Support\PaperLanguage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Modules\Sales\Support\InvoiceDesigns;
 use App\Modules\Sales\Support\InvoicePrintLook;
 use App\Modules\Sales\Support\PaperDesigns;
@@ -52,7 +55,7 @@ class InvoiceSampleController extends Controller implements HasMiddleware
     public function show(Request $request): Response
     {
         $branch = is_numeric($request->query('branch'))
-            && \App\Models\Branch::query()->whereKey((int) $request->query('branch'))->where('company_id', \App\Core\Support\CompanyContext::id())->exists()
+            && Branch::query()->whereKey((int) $request->query('branch'))->where('company_id', CompanyContext::id())->exists()
                 ? (int) $request->query('branch') : null;
 
         return app(BranchSettings::class)->during($branch, fn (): Response => $this->sample($request));
@@ -89,7 +92,7 @@ class InvoiceSampleController extends Controller implements HasMiddleware
             'transport' => ['carrier' => $s('carrier'), 'driver_name' => 'Karim', 'driver_phone' => '01800-000000', 'vehicle' => 'Truck DM-TA-11-0000',
                 'delivery_date' => $today],
             'bill' => ['bill_date' => $today, 'bill_no' => 'S-0000', 'order_no' => 'SO-0000',
-                'type' => __('sales::print.classic.credit', [], \App\Core\Support\PaperLanguage::pin('en')), 'created_by' => $s('creator')],
+                'type' => __('sales::print.classic.credit', [], PaperLanguage::pin('en')), 'created_by' => $s('creator')],
             'total_items' => '2',
             'total_delivery' => '16',
             'items' => [

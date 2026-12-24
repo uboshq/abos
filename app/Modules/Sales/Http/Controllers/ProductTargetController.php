@@ -7,6 +7,7 @@ namespace App\Modules\Sales\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Modules\Sales\Http\Requests\PlainNumber;
 use App\Modules\Sales\Services\ProductTargetService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,8 +55,8 @@ class ProductTargetController extends Controller implements HasMiddleware
         $data = $request->validate([
             'month' => ['required', 'date'],
             'target' => ['nullable', 'array'],
-            'target.*.qty' => ['nullable', 'numeric', \App\Modules\Sales\Http\Requests\PlainNumber::RULE, 'min:0'],
-            'target.*.amount' => ['nullable', 'numeric', \App\Modules\Sales\Http\Requests\PlainNumber::RULE, 'min:0'],
+            'target.*.qty' => ['nullable', 'numeric', PlainNumber::RULE, 'min:0'],
+            'target.*.amount' => ['nullable', 'numeric', PlainNumber::RULE, 'min:0'],
         ]);
 
         $month = $this->targets->readMonth($data['month']);

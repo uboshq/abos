@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Platform;
 
+use App\Core\ListFilter\Columns;
 use App\Core\Platform\Models\PlatformEvent;
+use App\Core\Platform\Models\PlatformRow;
 use App\Core\Platform\PlatformFeature;
 use App\Core\Platform\TwoPerson;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Models\Company;
 use Illuminate\Http\RedirectResponse;
@@ -27,11 +30,11 @@ final class PlatformControlsController extends PlatformController
         // ⭐ এক-লাইনের বার (১৬ ডিসেম্বর ২০২৬)
         $term = self::term($request);
         [$query, $filters] = $this->listBar($request,
-            fn () => \App\Core\Platform\Models\PlatformRow::of('platform_features')->when($term, fn ($q, $t) => $q->where(fn ($w) => $w->where('key', 'like', "%{$t}%")->orWhere('name', 'like', "%{$t}%"))),
-            [\App\Core\ListFilter\Columns::is('default', __('platform.feat.default'), 'default_on', ['1' => __('platform.feat.on_all'), '0' => __('platform.feat.off_all')])],
+            fn () => PlatformRow::of('platform_features')->when($term, fn ($q, $t) => $q->where(fn ($w) => $w->where('key', 'like', "%{$t}%")->orWhere('name', 'like', "%{$t}%"))),
+            [Columns::is('default', __('platform.feat.default'), 'default_on', ['1' => __('platform.feat.on_all'), '0' => __('platform.feat.off_all')])],
             ['code' => ['key', 'asc'], 'name_az' => ['name', 'asc'], 'newest' => ['id', 'desc']],
         );
-        $features = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $features = $query->paginate(PerPage::of())->withQueryString();
         $counts = DB::table('platform_company_features')->selectRaw('platform_feature_id, SUM(is_on) as on_n, COUNT(*) as n')->groupBy('platform_feature_id')->get()->keyBy('platform_feature_id');
 
         return $this->page('features', ['features' => $features, 'counts' => $counts, 'filters' => $filters]);
@@ -91,19 +94,19 @@ final class PlatformControlsController extends PlatformController
         // ⭐ এক-লাইনের বার (১৬ ডিসেম্বর ২০২৬)
         $term = self::term($request);
         [$query, $filters] = $this->listBar($request,
-            fn () => \App\Core\Platform\Models\PlatformRow::of('platform_pending_actions')->from('platform_pending_actions as p')
+            fn () => PlatformRow::of('platform_pending_actions')->from('platform_pending_actions as p')
                 ->leftJoin('companies as c', 'c.id', '=', 'p.company_id')
                 ->leftJoin('users as a', 'a.id', '=', 'p.asked_by')->leftJoin('users as d', 'd.id', '=', 'p.decided_by')
                 ->select(['p.*', 'c.name_en as company_name', 'a.name as asker', 'd.name as decider'])
                 ->when($term, fn ($q, $t) => $q->where(fn ($w) => $w->where('p.reason', 'like', "%{$t}%")->orWhere('c.name_en', 'like', "%{$t}%")->orWhere('a.name', 'like', "%{$t}%"))),
             [
-                \App\Core\ListFilter\Columns::is('status', __('platform.bill.status'), 'p.status', collect(['waiting', 'done', 'refused'])->mapWithKeys(fn ($k) => [$k => __('platform.two.statuses.'.$k)])->all()),
-                \App\Core\ListFilter\Columns::is('kind', __('platform.two.kind'), 'p.kind', collect(\App\Core\Platform\TwoPerson::KINDS)->mapWithKeys(fn ($k) => [$k => __('platform.two.kinds.'.$k)])->all()),
-                \App\Core\ListFilter\Columns::between(__('platform.two.asked'), 'p.created_at'),
+                Columns::is('status', __('platform.bill.status'), 'p.status', collect(['waiting', 'done', 'refused'])->mapWithKeys(fn ($k) => [$k => __('platform.two.statuses.'.$k)])->all()),
+                Columns::is('kind', __('platform.two.kind'), 'p.kind', collect(TwoPerson::KINDS)->mapWithKeys(fn ($k) => [$k => __('platform.two.kinds.'.$k)])->all()),
+                Columns::between(__('platform.two.asked'), 'p.created_at'),
             ],
             ['newest' => ['p.id', 'desc'], 'oldest' => ['p.id', 'asc']],
         );
-        $rows = $query->orderByRaw("p.status = 'waiting' desc")->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $rows = $query->orderByRaw("p.status = 'waiting' desc")->paginate(PerPage::of())->withQueryString();
 
         return $this->page('approvals', ['rows' => $rows, 'filters' => $filters]);
     }

@@ -4,21 +4,32 @@ declare(strict_types=1);
 
 namespace App\Modules\Approval\Http\Controllers;
 
+use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PhoneInput;
+use App\Core\Support\RoleLabel;
 use App\Http\Controllers\Controller;
+use App\Models\Approval;
+use App\Models\ApprovalCondition;
 use App\Models\ApprovalFlow;
+use App\Models\ApprovalFlowStep;
+use App\Models\AuditTrail;
+use App\Models\Branch;
 use App\Models\User;
 use App\Modules\Approval\Http\Requests\ApprovalFlowRequest;
 use App\Modules\Approval\Services\ApprovalFlowService;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Role;
 
@@ -125,7 +136,7 @@ class ApprovalFlowController extends Controller implements HasMiddleware
             ...($opened === null ? [] : [
                 ...$this->formData(),
                 'fields' => $this->conditionFields($choices, $opened),
-                'branches' => \App\Models\Branch::query()->ordered()->get(),
+                'branches' => Branch::query()->ordered()->get(),
                 'lastChange' => $this->lastChangeOf($opened),
             ]),
         ]);
@@ -163,7 +174,7 @@ class ApprovalFlowController extends Controller implements HasMiddleware
          * নিয়ম), আর কাগজের নিজের টেবিলের কলাম — ইঞ্জিন ঠিক ঐ কলামগুলোই মাপে ([[ApprovalEngine::fieldsOf()]])। ⛔ কেবল প্রথমটা নিলে
          * ভাউচারে (payload জমা হয় না) তালিকা খালি থাকত, অথচ আগে হাতে লিখে শর্ত বসানো যেত।
          */
-        $seen = \App\Models\Approval::query()
+        $seen = Approval::query()
             ->latest('id')
             ->limit(500)
             ->get(['module', 'action', 'payload', 'approvable_type'])
@@ -172,9 +183,9 @@ class ApprovalFlowController extends Controller implements HasMiddleware
                 $fields = $group->flatMap(fn ($a) => (array) (((array) $a->payload)['fields_seen'] ?? array_keys((array) $a->payload)));
 
                 foreach ($group->pluck('approvable_type')->filter()->unique() as $type) {
-                    if (class_exists($type) && is_subclass_of($type, \Illuminate\Database\Eloquent\Model::class)) {
-                        $columns = \Illuminate\Support\Facades\Schema::getColumnListing((new $type)->getTable());
-                        $fields = $fields->merge(array_keys(\App\Core\Engines\Approval\ApprovalEngine::fieldsOf((new $type)->forceFill(array_fill_keys($columns, '')))));
+                    if (class_exists($type) && is_subclass_of($type, Model::class)) {
+                        $columns = Schema::getColumnListing((new $type)->getTable());
+                        $fields = $fields->merge(array_keys(ApprovalEngine::fieldsOf((new $type)->forceFill(array_fill_keys($columns, '')))));
                     }
                 }
 
@@ -196,7 +207,7 @@ class ApprovalFlowController extends Controller implements HasMiddleware
 
                 foreach (array_unique($fields) as $field) {
                     $label = 'approval::condition.'.$field;
-                    $named[(string) $field] = \Illuminate\Support\Facades\Lang::has($label) ? __($label) : str_replace('_', ' ', (string) $field);
+                    $named[(string) $field] = Lang::has($label) ? __($label) : str_replace('_', ' ', (string) $field);
                 }
 
                 asort($named);
@@ -210,7 +221,7 @@ class ApprovalFlowController extends Controller implements HasMiddleware
     /**
      * ⭐ "শেষ বদল: কে · কবে" — নিয়ম, তার ধাপ বা শর্তের সবচেয়ে নতুন নিরীক্ষা-সারি (দফা ১৭)।
      *
-     * @return array{who: ?string, at: \Carbon\CarbonInterface}|null
+     * @return array{who: ?string, at: CarbonInterface}|null
      */
     private function lastChangeOf(ApprovalFlow $flow): ?array
     {
@@ -218,11 +229,11 @@ class ApprovalFlowController extends Controller implements HasMiddleware
             return null;
         }
 
-        $trail = \App\Models\AuditTrail::query()
+        $trail = AuditTrail::query()
             ->where(fn ($q) => $q
                 ->where(fn ($one) => $one->where('auditable_type', ApprovalFlow::class)->where('auditable_id', $flow->id))
-                ->orWhere(fn ($steps) => $steps->where('auditable_type', \App\Models\ApprovalFlowStep::class)->whereIn('auditable_id', $flow->steps->pluck('id')))
-                ->orWhere(fn ($terms) => $terms->where('auditable_type', \App\Models\ApprovalCondition::class)->whereIn('auditable_id', $flow->conditions->pluck('id'))))
+                ->orWhere(fn ($steps) => $steps->where('auditable_type', ApprovalFlowStep::class)->whereIn('auditable_id', $flow->steps->pluck('id')))
+                ->orWhere(fn ($terms) => $terms->where('auditable_type', ApprovalCondition::class)->whereIn('auditable_id', $flow->conditions->pluck('id'))))
             ->latest('id')
             ->first(['user_id', 'created_at']);
 
@@ -470,7 +481,7 @@ class ApprovalFlowController extends Controller implements HasMiddleware
              * সেটা ধরে নেওয়া যায় না, তাই লিখে রাখা।
              */
             /* ⛔ কেবল এই কোম্পানির রোল — চূড়ান্ত অডিট, ৩০ সেপ্টেম্বর ২০২৬ (⛔১৫): আগে সব কোম্পানির রোল দেখাত, আর ভুল রোল বাছলে সীমা নীরবে অকেজো হত */
-            'role' => Role::query()->where('company_id', CompanyContext::id())->pluck('name', 'id')->map(fn ($name) => \App\Core\Support\RoleLabel::for((string) $name))->all(),
+            'role' => Role::query()->where('company_id', CompanyContext::id())->pluck('name', 'id')->map(fn ($name) => RoleLabel::for((string) $name))->all(),
 
             'user' => $this->companyUsers()->pluck('name', 'id')->all(),
         ];

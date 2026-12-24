@@ -9,6 +9,7 @@ use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Modules\MasterData\Models\EmiPlan;
 use App\Modules\MasterData\Models\PaymentMethod;
@@ -70,7 +71,7 @@ final class EmiPlanController implements HasMiddleware
 
         return view('pos::emi-plans', [
             'menu' => $this->menu->forUser($request->user()),
-            'plans' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'plans' => $query->paginate(PerPage::of())->withQueryString(),
             'filters' => Panel::of($filters, $list, $request),
             'methods' => $methods,
             'months' => EmiPlan::MONTHS,

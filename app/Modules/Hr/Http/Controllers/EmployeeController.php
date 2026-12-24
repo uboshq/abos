@@ -10,6 +10,7 @@ use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
@@ -24,7 +25,9 @@ use App\Modules\Hr\Services\EmployeeService;
 use App\Modules\Hr\Services\JobHistory;
 use App\Modules\Hr\Services\LeaveService;
 use App\Modules\Hr\Services\PaymentChanges;
+use App\Modules\Hr\Services\ProvidentFund;
 use App\Modules\Hr\Services\SalaryStructureService;
+use App\Modules\Hr\Services\SensitiveViews;
 use App\Modules\Hr\Support\BranchReach;
 use App\Modules\MasterData\Models\Department;
 use App\Modules\MasterData\Models\Designation;
@@ -102,7 +105,7 @@ class EmployeeController extends Controller implements HasMiddleware
 
         return view('hr::employee.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'employees' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'employees' => $query->paginate(PerPage::of())->withQueryString(),
             'q' => $request->query('q'),
             'sort' => $sort,
             'sortOptions' => $this->sortLabels(),
@@ -151,10 +154,10 @@ class EmployeeController extends Controller implements HasMiddleware
 
         // ⭐ কে কার বেতন বা পরিচয় দেখলেন — নিরীক্ষায়, অঙ্ক ছাড়া (ঘাটতির তালিকা #১৮; [[SensitiveViews]])
         if ($seesSalary) {
-            app(\App\Modules\Hr\Services\SensitiveViews::class)->seen($employee, 'salary_viewed', $employee);
+            app(SensitiveViews::class)->seen($employee, 'salary_viewed', $employee);
         }
-        if (\App\Core\Security\FieldSecurity::visible($employee, 'national_id')) {
-            app(\App\Modules\Hr\Services\SensitiveViews::class)->seen($employee, 'identity_viewed', $employee);
+        if (FieldSecurity::visible($employee, 'national_id')) {
+            app(SensitiveViews::class)->seen($employee, 'identity_viewed', $employee);
         }
 
         $employee->load(['department', 'designation', 'employmentType', 'branch', 'creator', 'user', 'photo',
@@ -180,7 +183,7 @@ class EmployeeController extends Controller implements HasMiddleware
             'components' => $seesSalary ? $this->salaries->componentsOn($employee, now()) : [],
             'totals' => $seesSalary ? $this->salaries->totalsOn($employee, now()) : null,
             // ⭐ ভবিষ্য তহবিলের খাতা — বেতনের চাবিতে, নিশ্চিত রানের স্লিপ থেকে (a6, ২১ অক্টোবর ২০২৬; [[ProvidentFund::ledgerOf()]])
-            'pfLedger' => $seesSalary ? app(\App\Modules\Hr\Services\ProvidentFund::class)->ledgerOf($employee) : [],
+            'pfLedger' => $seesSalary ? app(ProvidentFund::class)->ledgerOf($employee) : [],
             'month' => $month,
             'attendance' => $seesAttendance ? [
                 'summary' => $this->attendance->monthlySummary($employee, $month),

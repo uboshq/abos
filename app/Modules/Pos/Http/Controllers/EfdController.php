@@ -10,6 +10,7 @@ use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Models\Branch;
 use App\Modules\Accounts\Models\CashTill;
@@ -75,7 +76,7 @@ final class EfdController implements HasMiddleware
             'drivers' => app(EfdDrivers::class)->keys(),
             'filters' => Panel::of($filters, $list, $request),
             'grand' => $grand,
-            'sends' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'sends' => $query->paginate(PerPage::of())->withQueryString(),
             'canManage' => (bool) $request->user()?->can('pos.efd.manage'),
         ]);
     }

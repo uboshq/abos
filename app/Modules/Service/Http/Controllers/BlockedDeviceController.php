@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Models\BlockedDevice;
@@ -33,7 +34,7 @@ final class BlockedDeviceController extends Controller implements HasMiddleware
 
         return view('service::blocked.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'rows' => BlockedDevice::query()->when($q !== '', fn ($w) => $w->where('code', 'like', '%'.$q.'%'))->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'rows' => BlockedDevice::query()->when($q !== '', fn ($w) => $w->where('code', 'like', '%'.$q.'%'))->latest('id')->paginate(PerPage::of())->withQueryString(),
         ]);
     }
 

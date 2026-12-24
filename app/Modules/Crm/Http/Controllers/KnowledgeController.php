@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Models\KbArticle;
@@ -56,16 +60,16 @@ final class KnowledgeController extends Controller implements HasMiddleware
                     $b->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('body', 'like', $like)->orWhere('category', 'like', $like));
                 }
             });
-        $filters = \App\Core\ListFilter\Columns::set(array_values(array_filter([
-            $manage ? \App\Core\ListFilter\Columns::is('status', __('crm::kb.status_label'), 'status', collect(self::STATUSES)->mapWithKeys(fn ($s) => [$s => __('crm::kb.status.'.$s)])->all()) : null,
+        $filters = Columns::set(array_values(array_filter([
+            $manage ? Columns::is('status', __('crm::kb.status_label'), 'status', collect(self::STATUSES)->mapWithKeys(fn ($s) => [$s => __('crm::kb.status.'.$s)])->all()) : null,
         ])));
         $query = $base();
         $filters->apply($query, $request);
-        $articles = \App\Core\ListFilter\ListSort::apply($query->reorder(), $request, ['newest' => ['helpful', 'desc'], 'name_az' => ['title', 'asc'], 'oldest' => ['id', 'asc']])
-            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $articles = ListSort::apply($query->reorder(), $request, ['newest' => ['helpful', 'desc'], 'name_az' => ['title', 'asc'], 'oldest' => ['id', 'asc']])
+            ->paginate(PerPage::of())->withQueryString();
 
         return view('crm::kb.index', ['menu' => $this->menu->forUser($request->user()), 'articles' => $articles,
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request), 'q' => $q, 'canManage' => $manage]);
+            'filters' => Panel::of($filters, $base, $request), 'q' => $q, 'canManage' => $manage]);
     }
 
     public function show(Request $request, int $article): View

@@ -4,20 +4,32 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Controllers;
 
+use App\Core\Concerns\GrandTotals;
+use App\Core\ListFilter\ListDates;
 use App\Core\Services\MenuBuilder;
+use App\Core\Services\NotificationService;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
+use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Modules\Accounts\Models\Account;
 use App\Modules\Inventory\Models\RmaCase;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\Service\Models\JobCard;
+use App\Modules\Service\Models\JobEvent;
 use App\Modules\Service\Models\QuoteLine;
+use App\Modules\Service\Services\CostBooking;
 use App\Modules\Service\Services\RmaDesk;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -26,7 +38,7 @@ use Illuminate\View\View;
  */
 class RmaController extends Controller implements HasMiddleware
 {
-    use \App\Core\Concerns\GrandTotals;
+    use GrandTotals;
 
     public function __construct(private readonly MenuBuilder $menu) {}
 
@@ -44,7 +56,7 @@ class RmaController extends Controller implements HasMiddleware
     {
         $jobs = JobCard::query()->with('rma')->whereNotNull('rma_case_id')
             ->when(! $request->boolean('all'), fn ($q) => $q->where('status', JobCard::SENT_TO_BRAND))
-            ->orderByRaw('expected_back_on is null')->orderBy('expected_back_on')->tap(fn ($w) => \App\Core\ListFilter\ListDates::narrow($w, $request))->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+            ->orderByRaw('expected_back_on is null')->orderBy('expected_back_on')->tap(fn ($w) => ListDates::narrow($w, $request))->paginate(PerPage::of())->withQueryString();
 
         return view('service::rma.index', ['menu' => $this->menu->forUser($request->user()), 'jobs' => $jobs]);
     }
@@ -53,15 +65,15 @@ class RmaController extends Controller implements HasMiddleware
     {
         // ⓘ ঠিকানায় না থাকলে "খোলা"; ছাঁকনির "—" (`?state=`) মানে যেকোনো অবস্থা — খালিটা default দিয়ে ঢাকা নয় (input-shape পুনঃপাঠ, ২৪ ডিসেম্বর ২০২৬)
         $state = $request->query->has('state') ? PhoneInput::text($request, 'state') : 'open';
-        $jobs = \App\Core\Support\ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereIn('intake_kind', [JobCard::OWN_REPAIR, JobCard::OWN_RMA])
+        $jobs = ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereIn('intake_kind', [JobCard::OWN_REPAIR, JobCard::OWN_RMA])
             ->when(in_array($state, JobCard::CLAIM_STATES, true), fn ($q) => $q->where('claim_state', $state))
             ->with('claimVoucher.lines')->orderByDesc('id');
         $grand = $this->grandTotals($jobs, ['claim_amount' => 't.claim_amount']);
-        $jobs = $jobs->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $jobs = $jobs->paginate(PerPage::of())->withQueryString();
 
         return view('service::rma.claims', ['menu' => $this->menu->forUser($request->user()), 'jobs' => $jobs, 'state' => $state, 'grand' => $grand,
             'recon' => self::reconcile(), 'books' => self::booksMatch(),
-            'moneyAccounts' => $request->user()->can('accounts.voucher.create') ? \App\Modules\Accounts\Models\Account::query()->whereIn('money_kind', \App\Modules\Accounts\Models\Account::MONEY_KINDS)
+            'moneyAccounts' => $request->user()->can('accounts.voucher.create') ? Account::query()->whereIn('money_kind', Account::MONEY_KINDS)
                 ->where('is_group', false)->where('is_active', true)->orderBy('code')->get()->mapWithKeys(fn ($a) => [$a->id => $a->code.' · '.$a->name()])->all() : []]);
     }
 
@@ -74,11 +86,11 @@ class RmaController extends Controller implements HasMiddleware
      */
     public static function booksMatch(): array
     {
-        $rows = \App\Core\Support\ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereNotNull('claim_state')->where('claim_state', '!=', 'rejected')
+        $rows = ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereNotNull('claim_state')->where('claim_state', '!=', 'rejected')
             ->where('claim_received', '>', 0)->with('claimVoucher.lines')->get(['id', 'claim_received', 'claim_voucher_id']);
         $out = ['posted' => '0', 'draft' => '0', 'unbooked' => '0', 'unbooked_jobs' => 0, 'mismatch' => '0', 'mismatch_jobs' => 0];
         foreach ($rows as $j) {
-            $k = \App\Modules\Service\Services\CostBooking::state($j->claimVoucher, (string) $j->claim_received);
+            $k = CostBooking::state($j->claimVoucher, (string) $j->claim_received);
             $out[$k] = bcadd($out[$k], (string) $j->claim_received, 4);
             $out['unbooked_jobs'] += $k === 'unbooked' ? 1 : 0;
             $out['mismatch_jobs'] += $k === 'mismatch' ? 1 : 0;
@@ -91,13 +103,13 @@ class RmaController extends Controller implements HasMiddleware
     public function book(Request $request, RmaDesk $desk): RedirectResponse
     {
         $data = $request->validate(['money_account_id' => ['required', 'integer']]);
-        $jobs = \App\Core\Support\ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereNotNull('claim_state')->where('claim_state', '!=', 'rejected')
+        $jobs = ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereNotNull('claim_state')->where('claim_state', '!=', 'rejected')
             ->where('claim_received', '>', 0)->with('claimVoucher')->orderBy('id')->limit(500)->get()
             ->filter(fn (JobCard $j) => $j->claimVoucher === null || $j->claimVoucher->isCancelled())->take(50);
         // ⓘ খাতটাই ভুল হলে সবগুলোতে একই — আগেই থামা
-        if (! \App\Modules\Accounts\Models\Account::query()->whereKey((int) $data['money_account_id'])->whereIn('money_kind', \App\Modules\Accounts\Models\Account::MONEY_KINDS)
+        if (! Account::query()->whereKey((int) $data['money_account_id'])->whereIn('money_kind', Account::MONEY_KINDS)
             ->where('is_group', false)->where('is_active', true)->exists()) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['money_account_id' => __('service::validation.claim_book_account')]);
+            throw ValidationException::withMessages(['money_account_id' => __('service::validation.claim_book_account')]);
         }
         // ⓘ abos-64 — প্রতিটা আলাদা লেনদেনে; কোনোটা আটকালে আগেরগুলো খসড়া থাকে — কয়টা হলো আর কোনটা আটকাল দুটোই দেখানো
         $n = 0;
@@ -123,12 +135,12 @@ class RmaController extends Controller implements HasMiddleware
      *
      *   ⓘ দাবি = এল + বাকি + মাফ + বাতিল (abos-64): "পাওয়া গেছে" দাবিতে যা আসেনি তা "মাফ"।
      *
-     * @return array{claimed: string, received: string, outstanding: string, waived: string, rejected: string, ages: array<string, string>, brands: \Illuminate\Support\Collection<int, array{brand: string, outstanding: string, jobs: int}>}
+     * @return array{claimed: string, received: string, outstanding: string, waived: string, rejected: string, ages: array<string, string>, brands: Collection<int, array{brand: string, outstanding: string, jobs: int}>}
      */
     public static function reconcile(): array
     {
         // ⓘ হেডারের শাখা মানে (abos-64)
-        $rows = \App\Core\Support\ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereNotNull('claim_state')->whereNotNull('claim_amount')
+        $rows = ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereNotNull('claim_state')->whereNotNull('claim_amount')
             ->get(['id', 'brand', 'claim_amount', 'claim_received', 'claim_state', 'claim_opened_on', 'received_at']);
         $sum = fn ($c, string $f) => (string) $c->reduce(fn (string $s, JobCard $j) => bcadd($s, (string) ($j->{$f} ?? '0'), 4), '0');
         $due = fn (JobCard $j): string => bcsub((string) $j->claim_amount, (string) ($j->claim_received ?? '0'), 4);
@@ -171,7 +183,7 @@ class RmaController extends Controller implements HasMiddleware
         })->sortByDesc('short')->values();
 
         // ⭐ ফাঁক ১৮ — টেকনিশিয়ানের চাওয়া, এখনো দেওয়া হয়নি (দেখা যায় এমন কাজেরই — শাখার দেয়াল কাজের)
-        $asks = \App\Modules\Service\Models\JobEvent::query()->with(['job', 'user'])
+        $asks = JobEvent::query()->with(['job', 'user'])
             ->whereNotNull('part_ask')->whereNull('part_done_at')
             ->whereIn('job_card_id', JobCard::query()->select('id'))
             ->orderBy('happened_at')->limit(200)->get();
@@ -180,13 +192,13 @@ class RmaController extends Controller implements HasMiddleware
     }
 
     /** ⭐ ফাঁক ১৮ — চাওয়া যন্ত্রাংশ দেওয়া হলো: চিহ্ন, আর যিনি চেয়েছিলেন তাঁকে খবর */
-    public function askDone(Request $request, \App\Modules\Service\Models\JobEvent $event, \App\Core\Services\NotificationService $notify): RedirectResponse
+    public function askDone(Request $request, JobEvent $event, NotificationService $notify): RedirectResponse
     {
         abort_if($event->part_ask === null || $event->part_done_at !== null, 404);
         $job = JobCard::query()->findOrFail($event->job_card_id); // ⓘ শাখার দেয়াল কাজের — দেখা না গেলে 404
         $event->forceFill(['part_done_at' => now(), 'part_done_by' => $request->user()->id])->save();
 
-        $asker = $event->user_id === null ? null : \App\Models\User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->where('is_active', true)->find($event->user_id);
+        $asker = $event->user_id === null ? null : User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->where('is_active', true)->find($event->user_id);
         if ($asker !== null && $asker->id !== $request->user()->id) {
             $notify->send($asker, 'service.part_given', __('service::message.part_given', ['part' => $event->part_ask, 'no' => $job->document_no]), null,
                 route('service.my.index'), priority: 'normal', key: 'svc-part-given:'.$event->id, about: $job);

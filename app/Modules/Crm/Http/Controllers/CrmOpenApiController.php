@@ -14,6 +14,7 @@ use App\Modules\Crm\Services\FieldGuard;
 use App\Modules\Crm\Support\ModulesOn;
 use App\Modules\Sales\Models\Lead;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -65,7 +66,7 @@ final class CrmOpenApiController extends Controller
     }
 
     /**
-     * @param  Builder<\Illuminate\Database\Eloquent\Model>  $query
+     * @param  Builder<Model>  $query
      * @param  list<string>  $fields
      */
     private function list(Request $request, Builder $query, array $fields): JsonResponse

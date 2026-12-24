@@ -4,21 +4,33 @@ declare(strict_types=1);
 
 namespace App\Modules\SystemAdmin\Http\Controllers;
 
+use App\Core\ListFilter\Facets;
 use App\Core\Module\ModuleRegistry;
-use App\Core\Services\OwnedSettings;
+use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\MenuSwitches;
+use App\Core\Services\OwnedSettings;
 use App\Core\Services\SettingOptions;
 use App\Core\Services\SettingsService;
+use App\Core\Services\SignedSettings;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\DateFormat;
 use App\Core\Support\PhoneInput;
 use App\Core\Support\PlainNumber;
 use App\Http\Controllers\Controller;
+use App\Models\AuditFieldChange;
+use App\Models\AuditTrail;
+use App\Models\Setting;
+use App\Models\SettingChange;
 use App\Modules\SystemAdmin\Support\ControlPanelTabs;
 use App\Modules\SystemAdmin\Support\ControlSubjects;
+use App\Modules\SystemAdmin\Support\ModuleBoard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /**
@@ -73,7 +85,6 @@ class ControlPanelController extends Controller implements HasMiddleware
         if (ControlSubjects::fromTab($tab) !== null) {
             return $this->subjects($request, $tab);
         }
-
 
         return view('system_admin::control-panel.edit', [
             'menu' => $this->menu->forUser($request->user()),
@@ -136,8 +147,8 @@ class ControlPanelController extends Controller implements HasMiddleware
         $text = fn (string $key): string => is_string($request->query($key)) ? trim(PhoneInput::text($request, $key)) : '';
         [$q, $module, $level, $sort] = [mb_strtolower($text('q')), $text('module'), $text('level'), $text('sort')];
         $everywhere = $q !== '' || $module !== '' || $level !== '';
-        $signed = app(\App\Core\Services\SignedSettings::class);
-        $changed = \App\Models\Setting::query()->where(fn ($w) => $w->where('company_id', \App\Core\Support\CompanyContext::id())->orWhereNull('company_id'))
+        $signed = app(SignedSettings::class);
+        $changed = Setting::query()->where(fn ($w) => $w->where('company_id', CompanyContext::id())->orWhereNull('company_id'))
             ->get(['key', 'updated_at'])->groupBy('key')->map(fn ($rows) => $rows->max('updated_at'));
 
         $rows = [];
@@ -184,9 +195,9 @@ class ControlPanelController extends Controller implements HasMiddleware
             'moduleLabels' => $labels,
             'settings' => $this->settings,
             'history' => $this->history(),
-            'facets' => \App\Core\ListFilter\Facets::panel([
-                \App\Core\ListFilter\Facets::pick('module', __('system_admin::module_board.module'), array_intersect_key($labels, array_flip($used))),
-                \App\Core\ListFilter\Facets::pick('level', __('system_admin::control.level'), [
+            'facets' => Facets::panel([
+                Facets::pick('module', __('system_admin::module_board.module'), array_intersect_key($labels, array_flip($used))),
+                Facets::pick('level', __('system_admin::control.level'), [
                     'per_branch' => __('system_admin::control.level_branch'),
                     'signed' => __('system_admin::control.level_signed'),
                     'product' => __('system_admin::control.level_product'),
@@ -196,9 +207,9 @@ class ControlPanelController extends Controller implements HasMiddleware
     }
 
     /** নামানো ফাইলে এখন যা দেখা যাচ্ছে — বিষয়, মডিউল, নিয়ন্ত্রণ, মান, শেষ বদল */
-    private function offerAsAFile(\Illuminate\Support\Collection $rows): void
+    private function offerAsAFile(Collection $rows): void
     {
-        $export = app(\App\Core\Services\ListExport::class);
+        $export = app(ListExport::class);
 
         if (! $export->wanted()) {
             return;
@@ -214,7 +225,7 @@ class ControlPanelController extends Controller implements HasMiddleware
             'level' => implode(', ', array_filter([$r['per_branch'] ? __('system_admin::control.level_branch') : null,
                 $r['signed'] ? __('system_admin::control.level_signed') : null, $r['product'] ? __('system_admin::control.level_product') : null])),
             'value' => is_bool($r['value']) ? __('system_admin::control.value_'.($r['value'] ? 'on' : 'off')) : (is_scalar($r['value']) ? (string) $r['value'] : ''),
-            default => $r['changed'] !== null ? \App\Core\Support\DateFormat::spoken($r['changed']) : '',
+            default => $r['changed'] !== null ? DateFormat::spoken($r['changed']) : '',
         });
     }
 
@@ -225,31 +236,31 @@ class ControlPanelController extends Controller implements HasMiddleware
      * কেবল এই কোম্পানির শেষ বিশটা পড়া। ⓘ চাবি সেটিং-সারি থেকে (ডিফল্টে ফেরালে সারি নেই — তখন তৈরির সময়ের `key`), নাম
      * ঘোষণা থেকে, পর্দার ভাষায়।
      *
-     * @return list<array{when: \Illuminate\Support\Carbon, who: ?string, label: string, from: ?string, to: ?string, self: bool}>
+     * @return list<array{when: Carbon, who: ?string, label: string, from: ?string, to: ?string, self: bool}>
      */
     private function history(): array
     {
         $definitions = $this->settings->definitions();
 
-        $trails = \App\Models\AuditTrail::query()
-            ->where('auditable_type', \App\Models\Setting::class)
+        $trails = AuditTrail::query()
+            ->where('auditable_type', Setting::class)
             ->with(['changes', 'user'])
             ->latest('id')
             ->limit(20)
             ->get();
 
-        $keys = \App\Models\Setting::query()->whereIn('id', $trails->pluck('auditable_id'))->pluck('key', 'id');
+        $keys = Setting::query()->whereIn('id', $trails->pluck('auditable_id'))->pluck('key', 'id');
 
         // ⭐ মালিক নিজে চেয়ে নিজে অনুমোদন দিলে দাগ — অনুমোদনের অডিট-সারি বলে কোন সারিটা তার ([[SignedSettings::sign()]])
-        $own = \App\Models\AuditFieldChange::query()
-            ->where('field', \App\Core\Services\SignedSettings::ROW)
+        $own = AuditFieldChange::query()
+            ->where('field', SignedSettings::ROW)
             ->whereIn('new_value', $trails->pluck('id')->map(fn ($id) => (string) $id))
-            ->whereIn('audit_trail_id', \App\Models\AuditTrail::query()
-                ->where('auditable_type', \App\Models\SettingChange::class)
-                ->where('action', \App\Core\Services\SignedSettings::OWN)->select('id'))
+            ->whereIn('audit_trail_id', AuditTrail::query()
+                ->where('auditable_type', SettingChange::class)
+                ->where('action', SignedSettings::OWN)->select('id'))
             ->pluck('new_value')->map(fn ($id) => (int) $id)->all();
 
-        return $trails->map(function (\App\Models\AuditTrail $trail) use ($definitions, $keys, $own): array {
+        return $trails->map(function (AuditTrail $trail) use ($definitions, $keys, $own): array {
             $value = $trail->changes->firstWhere('field', 'value');
             $key = (string) ($keys[$trail->auditable_id] ?? $trail->changes->firstWhere('field', 'key')?->new_value ?? '');
             $label = isset($definitions[$key]['label']) ? __((string) $definitions[$key]['label']) : $key;
@@ -417,7 +428,7 @@ class ControlPanelController extends Controller implements HasMiddleware
         $changed = 0;
         $refused = [];
         $superAdminOnly = [];
-        $signed = app(\App\Core\Services\SignedSettings::class);
+        $signed = app(SignedSettings::class);
         $waiting = [];
         $blocked = [];
 
@@ -705,7 +716,7 @@ class ControlPanelController extends Controller implements HasMiddleware
          */
         foreach ($this->switches->tree() as $module) {
             // ⓘ তালাবন্ধ মডিউল (হিসাব ইত্যাদি) হাতে বানানো অনুরোধেও বন্ধ হয় না ([[ModuleBoard::LOCKED]]; মালিক, ২৪ নভেম্বর ২০২৬)
-            if (! ($module['essential'] ?? false) && ! app(\App\Modules\SystemAdmin\Support\ModuleBoard::class)->locked($module['code'])) {
+            if (! ($module['essential'] ?? false) && ! app(ModuleBoard::class)->locked($module['code'])) {
                 $known[$module['key']] = true;
             }
 

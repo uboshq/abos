@@ -4,17 +4,25 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Http\Controllers\Commission;
 
+use App\Core\Concerns\GrandTotals;
 use App\Core\Engines\Commission\CommissionEngine;
 use App\Core\Engines\Commission\CommissionRefused;
+use App\Core\ListFilter\Panel;
+use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\Money;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Beauty\Models\Commission\CommissionLine;
 use App\Modules\Beauty\Models\Commission\CommissionPlan;
 use App\Modules\Beauty\Models\Commission\PayTerm;
 use App\Modules\Beauty\Models\Professional;
+use App\Modules\Beauty\Support\BeautyListFilters;
+use App\Modules\Beauty\Support\BeautyLists;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,7 +40,7 @@ use Illuminate\View\View;
  */
 final class CommissionController extends Controller implements HasMiddleware
 {
-    use \App\Core\Concerns\GrandTotals;
+    use GrandTotals;
 
     public function __construct(private readonly MenuBuilder $menu, private readonly CommissionEngine $engine) {}
 
@@ -48,9 +56,9 @@ final class CommissionController extends Controller implements HasMiddleware
         $all = $this->seesAll($request);
         $period = $this->period($request);
         $own = $all ? null : $this->ownIds($request);
-        $branches = \App\Models\Branch::query()->whereIn('id', app(\App\Core\Services\DataScope::class)->viewBranchIds($request->user())
-            ?? \App\Models\Branch::query()->pluck('id')->all())->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all();
-        $set = \App\Modules\Beauty\Support\BeautyListFilters::commission($period, $branches);
+        $branches = Branch::query()->whereIn('id', app(DataScope::class)->viewBranchIds($request->user())
+            ?? Branch::query()->pluck('id')->all())->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all();
+        $set = BeautyListFilters::commission($period, $branches);
         // ⓘ সংখ্যা গোনে কমিশনের সারি ধরে (মানুষ ধরে নয়) — দলবাঁধা কোয়েরিতে COUNT ভুল বলে
         $base = fn () => CommissionLine::query()->where('period', $period)->when($own !== null, fn ($q) => $q->whereIn('professional_id', $own));
         $rows = $base();
@@ -73,7 +81,7 @@ final class CommissionController extends Controller implements HasMiddleware
         $targets = $page->getCollection()->mapWithKeys(fn ($r): array => [(int) $r->professional_id => $this->engine->target((int) $r->professional_id, $period)])->all();
 
         return view('beauty::commission.index', ['menu' => $this->menu->forUser($request->user()), 'period' => $period, 'rows' => $page,
-            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
+            'filters' => Panel::of($set, $base, $request),
             'grand' => $grand, 'people' => $people, 'all' => $all, 'targets' => $targets]);
     }
 
@@ -81,7 +89,7 @@ final class CommissionController extends Controller implements HasMiddleware
     {
         abort_unless($this->seesAll($request) || in_array((int) $professional->id, $this->ownIds($request), true), 403);
         $period = $this->period($request);
-        $set = \App\Modules\Beauty\Support\BeautyListFilters::statement($period);
+        $set = BeautyListFilters::statement($period);
         $base = fn () => CommissionLine::query()->where('professional_id', $professional->id)->where('period', $period);
         $lines = $base();
         $set->apply($lines, $request);
@@ -103,7 +111,7 @@ final class CommissionController extends Controller implements HasMiddleware
         }
 
         return view('beauty::commission.statement', $data + ['lines' => $lines->paginate(PerPage::of())->withQueryString(),
-            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request)]);
+            'filters' => Panel::of($set, $base, $request)]);
     }
 
     public function close(Request $request): RedirectResponse
@@ -129,7 +137,7 @@ final class CommissionController extends Controller implements HasMiddleware
         $paid = $this->engine(fn () => $this->engine->settleFreelance((int) $professional->id, CarbonImmutable::now(), (int) $data['money_account_id'], $request->user()?->id));
 
         return redirect()->route('beauty.commission.statement', ['professional' => $professional->id, 'period' => $this->period($request)])
-            ->with('saved', __('beauty::commission.m.settled', ['net' => \App\Core\Support\Money::format($paid['net']), 'wht' => \App\Core\Support\Money::format($paid['wht'])]));
+            ->with('saved', __('beauty::commission.m.settled', ['net' => Money::format($paid['net']), 'wht' => Money::format($paid['wht'])]));
     }
 
     /** চেয়ার-ভাড়াটের কাছ থেকে ভাড়া আদায় ([[CommissionEngine::collectRent()]]) */
@@ -139,20 +147,20 @@ final class CommissionController extends Controller implements HasMiddleware
         $got = $this->engine(fn () => $this->engine->collectRent((int) $professional->id, (string) $data['amount'], (int) $data['money_account_id'], $request->user()?->id));
 
         return redirect()->route('beauty.commission.statement', ['professional' => $professional->id, 'period' => $this->period($request)])
-            ->with('saved', __('beauty::commission.m.rent_collected', ['amount' => \App\Core\Support\Money::format($got['amount']), 'due' => \App\Core\Support\Money::format($got['due_after'])]));
+            ->with('saved', __('beauty::commission.m.rent_collected', ['amount' => Money::format($got['amount']), 'due' => Money::format($got['due_after'])]));
     }
 
     public function plans(Request $request): View
     {
-        $set = \App\Modules\Beauty\Support\BeautyListFilters::rates();
+        $set = BeautyListFilters::rates();
         $q = trim(PhoneInput::text($request, 'q', ''));
         $base = fn () => Professional::query()->where('active', true)->when($q !== '', fn ($w) => $w->where('display_name', 'like', '%'.$q.'%'));
         $people = $base();
         $set->apply($people, $request);
-        $sort = \App\Modules\Beauty\Support\BeautyLists::sort($people, $request, ['name' => fn ($w) => $w->orderBy('display_name'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
+        $sort = BeautyLists::sort($people, $request, ['name' => fn ($w) => $w->orderBy('display_name'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
 
         return view('beauty::commission.plans', ['menu' => $this->menu->forUser($request->user()), 'sort' => $sort,
-            'plans' => CommissionPlan::query()->orderBy('name')->get(), 'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
+            'plans' => CommissionPlan::query()->orderBy('name')->get(), 'filters' => Panel::of($set, $base, $request),
             'people' => $people->paginate(PerPage::of(), ['id', 'public_id', 'display_name', 'engagement'])->withQueryString(),
             'terms' => PayTerm::query()->get()->keyBy('professional_id')]);
     }
@@ -178,8 +186,8 @@ final class CommissionController extends Controller implements HasMiddleware
     {
         $money = ['nullable', 'regex:/^\d{1,14}(\.\d{1,4})?$/'];
         $data = $request->validate([
-            'professional_id' => ['required', 'integer', Rule::exists('bw_professionals', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())],
-            'plan_id' => ['nullable', 'integer', Rule::exists('bw_commission_plans', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())],
+            'professional_id' => ['required', 'integer', Rule::exists('bw_professionals', 'id')->where('company_id', CompanyContext::id())],
+            'plan_id' => ['nullable', 'integer', Rule::exists('bw_commission_plans', 'id')->where('company_id', CompanyContext::id())],
             'rent_amount' => $money,
             'freelance_percent' => ['nullable', 'regex:/^\d{1,3}(\.\d{1,4})?$/', 'lte:100'],
             'service_percent' => ['nullable', 'regex:/^\d{1,3}(\.\d{1,4})?$/', 'lte:100'],

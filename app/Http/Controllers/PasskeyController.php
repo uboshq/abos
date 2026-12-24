@@ -8,11 +8,14 @@ use App\Core\Security\LoginWays;
 use App\Core\Security\MfaService;
 use App\Core\Security\PasskeyRefused;
 use App\Core\Security\PasskeyService;
+use App\Core\Security\SingleSignOn;
 use App\Core\Security\TrustedComputers;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\Device;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Api\MeDevicesController;
+use App\Models\SsoApp;
 use App\Models\User;
-use App\Core\Support\Device;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -122,7 +125,7 @@ class PasskeyController extends Controller
     /**
      * পর্দা ২৭ — প্রোফাইল › আমার ডিভাইস ও লগইন: আঙুল/মুখের চাবি, ফোন, বিশ্বস্ত কম্পিউটার, Authenticator, ব্যাকআপ কোড।
      */
-    public function devices(Request $request, MeDevicesController $phones, \App\Core\Security\SingleSignOn $sso): View
+    public function devices(Request $request, MeDevicesController $phones, SingleSignOn $sso): View
     {
         $user = $this->user($request);
 
@@ -140,9 +143,9 @@ class PasskeyController extends Controller
             // ⭐ "এটা আমি নই" — মিলে যাওয়ার পর্দার শেষ প্রবেশ চিনতে পারেননি (পর্দা ১৯): কী করবেন, উপরে লাল ঘরে
             'notMe' => $request->query('not_me') === '1',
             // ⭐ নিজের Google / Microsoft / SSO জোড়া, আর এই কোম্পানিতে চালু provider ([[SingleSignOn]])
-            'ssoLinks' => $sso->linksOf($user, (int) \App\Core\Support\CompanyContext::id()),
-            'ssoWays' => array_values(array_filter(\App\Models\SsoApp::PROVIDERS,
-                fn (string $p) => $sso->app((int) \App\Core\Support\CompanyContext::id(), $p) !== null)),
+            'ssoLinks' => $sso->linksOf($user, (int) CompanyContext::id()),
+            'ssoWays' => array_values(array_filter(SsoApp::PROVIDERS,
+                fn (string $p) => $sso->app((int) CompanyContext::id(), $p) !== null)),
         ]);
     }
 

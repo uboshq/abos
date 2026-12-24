@@ -9,6 +9,7 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
 use App\Core\Support\PhoneInput;
 use App\Models\UserDataScope;
+use App\Modules\Customer\Models\Customer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -62,8 +63,8 @@ class CustomerRequest extends FormRequest
             'email' => ['nullable', 'email', 'max:191'],
             // ⭐ লয়্যালটি — জন্মতারিখ আর কে নিয়ে এলেন (কোড বা মোবাইল লিখলে আইডি নিচে বসে)
             'birth_date' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
-            'referred_by_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('customers', 'id')->where('company_id', \App\Core\Support\CompanyContext::id()),
-                \Illuminate\Validation\Rule::notIn([(int) ($this->route('customer')?->id ?? 0)])],
+            'referred_by_id' => ['nullable', 'integer', Rule::exists('customers', 'id')->where('company_id', CompanyContext::id()),
+                Rule::notIn([(int) ($this->route('customer')?->id ?? 0)])],
             'address_en' => ['nullable', 'string', 'max:500'],
             'address_bn' => ['nullable', 'string', 'max:500'],
             // ⭐ কাগজের ভাষা (চেকলিস্ট ভা-১৬; [[PaperLanguage]])
@@ -143,7 +144,7 @@ class CustomerRequest extends FormRequest
             $code = trim(PhoneInput::posted($this, 'referred_by_code'));
             $id = null;
             if ($code !== '') {
-                $hits = \App\Modules\Customer\Models\Customer::query()->where(fn ($q) => $q->where('code', $code)->orWhere('phone', $code))->limit(2)->pluck('id');
+                $hits = Customer::query()->where(fn ($q) => $q->where('code', $code)->orWhere('phone', $code))->limit(2)->pluck('id');
                 $id = $hits->count() === 1 ? (int) $hits->first() : -1;
             }
             $this->merge(['referred_by_id' => $id]);

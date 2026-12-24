@@ -4,21 +4,34 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Http\Controllers;
 
+use App\Core\Contracts\CustomerByPhone;
 use App\Core\Engines\Booking\BookingFlow;
+use App\Core\Engines\Prepaid\Holding;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
+use App\Models\UserDataScope;
 use App\Modules\Beauty\Customers\BeautyProfileCard;
 use App\Modules\Beauty\Customers\CustomerProfiles;
+use App\Modules\Beauty\Customers\GuestFlags;
+use App\Modules\Beauty\Customers\GuestReferrals;
 use App\Modules\Beauty\Models\CustomerProfile;
+use App\Modules\Beauty\Models\Membership;
 use App\Modules\Beauty\Models\ProfileConsent;
+use App\Modules\Beauty\Reports\BeautyReports;
+use App\Modules\Beauty\Services\MembershipBenefits;
+use App\Modules\Beauty\Support\BranchClock;
 use App\Modules\Beauty\Support\Lists\GuestListFilters;
 use App\Modules\Customer\Models\Customer;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -51,7 +64,7 @@ final class CustomerController extends Controller
         $whole = clone $list;
         $filters->apply($list, $request);
         $rows = $list->select('customers.*')->selectSub($visits, 'beauty_visits')
-            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+            ->paginate(PerPage::of())->withQueryString();
 
         return view('beauty::customer.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -67,7 +80,7 @@ final class CustomerController extends Controller
     {
         abort_unless((int) $customer->company_id === (int) CompanyContext::id(), 404);
         $data = $request->validate(['referrer_phone' => ['required', 'string', 'max:20']]);
-        $by = app(\App\Modules\Beauty\Customers\GuestReferrals::class)->setReferrer($customer, (string) $data['referrer_phone']);
+        $by = app(GuestReferrals::class)->setReferrer($customer, (string) $data['referrer_phone']);
 
         return back()->with('status', __('beauty::guest.referral.saved', ['name' => $by->name()]));
     }
@@ -81,23 +94,23 @@ final class CustomerController extends Controller
             'customer' => $customer,
             'card' => $card,
             // ⭐ জন্মদিন, প্রথমবার, VIP (পরিকল্পনা ৪৪; [[GuestFlags]])
-            'flags' => app(\App\Modules\Beauty\Customers\GuestFlags::class)->for([(int) $customer->id],
-                \App\Modules\Beauty\Support\BranchClock::today(CompanyContext::branchId() ?? $request->user()->branch_id))[(int) $customer->id] ?? null,
-            'anniversary' => \App\Modules\Beauty\Models\CustomerProfile::query()->where('customer_id', $customer->id)->value('anniversary_on'),
+            'flags' => app(GuestFlags::class)->for([(int) $customer->id],
+                BranchClock::today(CompanyContext::branchId() ?? $request->user()->branch_id))[(int) $customer->id] ?? null,
+            'anniversary' => CustomerProfile::query()->where('customer_id', $customer->id)->value('anniversary_on'),
             // ⭐ নিজের সদস্যপদ — চালু বা স্থগিত, স্থগিত/খোলার জন্য (পরিকল্পনা §৭-১০)
             'memberships' => $request->user()->can('beauty.membership.view')
-                ? \App\Modules\Beauty\Models\Membership::query()->where('customer_id', $customer->id)
-                    ->whereIn('state', [\App\Core\Engines\Prepaid\Holding::ACTIVE, \App\Modules\Beauty\Services\MembershipBenefits::FROZEN])
+                ? Membership::query()->where('customer_id', $customer->id)
+                    ->whereIn('state', [Holding::ACTIVE, MembershipBenefits::FROZEN])
                     ->orderBy('id')->limit(20)->get()
                 : collect(),
             // ⭐ জীবনভর মূল্য (পরিকল্পনা ৭৯) — রিপোর্টের চাবি যাঁর, আর তাঁর শাখা-দেয়ালের ভেতরের বিল/বিক্রি ([[\App\Modules\Beauty\Reports\BeautyReports::guests()]])
             'lifetime' => $request->user()->can('beauty.report.view')
-                ? (app(\App\Modules\Beauty\Reports\BeautyReports::class)->guests(\Carbon\CarbonImmutable::now()->endOfDay(),
-                    app(\App\Core\Services\DataScope::class)->idsFor($request->user(), \App\Models\UserDataScope::BRANCH), (int) $customer->id, 1)[0] ?? null)
+                ? (app(BeautyReports::class)->guests(CarbonImmutable::now()->endOfDay(),
+                    app(DataScope::class)->idsFor($request->user(), UserDataScope::BRANCH), (int) $customer->id, 1)[0] ?? null)
                 : null,
             // ⭐ কে নিয়ে এলেন, আর ইনি কতজনকে এনেছেন (পরিকল্পনা ৪৫)
-            'referral' => app(\App\Modules\Beauty\Customers\GuestReferrals::class)->forGuest($customer),
-            'professionals' => \Illuminate\Support\Facades\DB::table('bw_professionals')->where('company_id', CompanyContext::id())
+            'referral' => app(GuestReferrals::class)->forGuest($customer),
+            'professionals' => DB::table('bw_professionals')->where('company_id', CompanyContext::id())
                 ->orderBy('display_name')->pluck('display_name', 'id')->all(),
         ]);
     }
@@ -150,24 +163,24 @@ final class CustomerController extends Controller
     public function freeze(Request $request, Customer $customer, string $membership): RedirectResponse
     {
         $data = $request->validate(['days' => ['required', 'integer', 'between:1,365']]);
-        app(\App\Modules\Beauty\Services\MembershipBenefits::class)->freeze($this->membershipOf($customer, $membership), (int) $data['days'],
-            $request->user(), \App\Modules\Beauty\Support\BranchClock::today(CompanyContext::branchId() ?? $request->user()->branch_id));
+        app(MembershipBenefits::class)->freeze($this->membershipOf($customer, $membership), (int) $data['days'],
+            $request->user(), BranchClock::today(CompanyContext::branchId() ?? $request->user()->branch_id));
 
         return back()->with('status', __('beauty::prepaid.frozen_saved'));
     }
 
     public function unfreeze(Request $request, Customer $customer, string $membership): RedirectResponse
     {
-        app(\App\Modules\Beauty\Services\MembershipBenefits::class)->unfreeze($this->membershipOf($customer, $membership),
-            $request->user(), \App\Modules\Beauty\Support\BranchClock::today(CompanyContext::branchId() ?? $request->user()->branch_id));
+        app(MembershipBenefits::class)->unfreeze($this->membershipOf($customer, $membership),
+            $request->user(), BranchClock::today(CompanyContext::branchId() ?? $request->user()->branch_id));
 
         return back()->with('status', __('beauty::prepaid.unfrozen_saved'));
     }
 
     /** ⛔ এই গ্রাহকেরই সদস্যপদ — অন্যেরটা ৪০৪ */
-    private function membershipOf(Customer $customer, string $publicId): \App\Modules\Beauty\Models\Membership
+    private function membershipOf(Customer $customer, string $publicId): Membership
     {
-        return \App\Modules\Beauty\Models\Membership::query()->where('public_id', $publicId)->where('customer_id', $customer->id)->firstOrFail();
+        return Membership::query()->where('public_id', $publicId)->where('customer_id', $customer->id)->firstOrFail();
     }
 
     public function family(Request $request, Customer $customer): RedirectResponse
@@ -177,7 +190,7 @@ final class CustomerController extends Controller
             'relation' => ['nullable', 'string', 'max:20'],
             'may_use' => ['nullable', 'boolean'],
         ]);
-        $member = app(\App\Core\Contracts\CustomerByPhone::class)->forPhone((int) CompanyContext::id(), $data['member_phone'], null,
+        $member = app(CustomerByPhone::class)->forPhone((int) CompanyContext::id(), $data['member_phone'], null,
             (int) (CompanyContext::branchId() ?? $request->user()->branch_id));
         $this->profiles->addFamily((int) $customer->id, $member, $data['relation'] ?? null, $request->boolean('may_use'), $request->user());
 

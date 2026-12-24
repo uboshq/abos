@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * শেয়ার — ABOS-এর ভিতরের মানুষ বা ভূমিকাকে, দেখা বা নামানো, ঐচ্ছিক মেয়াদসহ (§১৪; চতুর্থ ধাপ)।
@@ -61,11 +62,11 @@ final class DocumentShareController extends Controller
     private function refuseSelfAndBeyond(Request $request, string $type, int $granteeId, bool $givesWhatTheyLack): void
     {
         if ($type === DocumentGrant::USER && $granteeId === (int) $request->user()?->getKey()) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['grantee_id' => __('documents::message.not_to_yourself')]);
+            throw ValidationException::withMessages(['grantee_id' => __('documents::message.not_to_yourself')]);
         }
 
         if ($givesWhatTheyLack) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['download' => __('documents::message.cannot_give_download')]);
+            throw ValidationException::withMessages(['download' => __('documents::message.cannot_give_download')]);
         }
     }
 }

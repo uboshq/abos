@@ -6,9 +6,14 @@ namespace App\Modules\Inventory\Dashboard;
 
 use App\Core\Contracts\StockDemand;
 use App\Core\Contracts\StockSupply;
+use App\Core\Security\FieldSecurity;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
 use App\Core\Support\PhoneInput;
+use App\Core\Support\ViewedBranch;
+use App\Models\LedgerEntry;
+use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\StockCount;
@@ -16,9 +21,12 @@ use App\Modules\Inventory\Models\StockMovement;
 use App\Modules\Inventory\Models\StockTransfer;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\StockFacts;
+use App\Modules\MasterData\Models\Brand;
+use App\Modules\MasterData\Models\ProductCategory;
 use App\Modules\MasterData\Models\ReasonCode;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -112,8 +120,8 @@ final class InventoryBoard
         $warehouses = Warehouse::query()->where('is_active', true)->orderBy('id')->get();
         $brandIds = $all->pluck('brand_id')->filter()->unique()->all();
         $categoryIds = $all->pluck('category_id')->filter()->unique()->all();
-        $brands = \App\Modules\MasterData\Models\Brand::query()->whereIn('id', $brandIds)->get();
-        $categories = \App\Modules\MasterData\Models\ProductCategory::query()->whereIn('id', $categoryIds)->get();
+        $brands = Brand::query()->whereIn('id', $brandIds)->get();
+        $categories = ProductCategory::query()->whereIn('id', $categoryIds)->get();
         $nameOf = fn ($m) => method_exists($m, 'name') ? (string) $m->name() : (string) ($m->name_bn ?? $m->name_en ?? $m->name ?? '');
 
         $filter = function (string $key, string $allLabel, Collection $rows, ?int $picked) use ($opt, $nameOf): array {
@@ -266,7 +274,7 @@ final class InventoryBoard
         $turns = $dio !== null && bccomp($dio, '0', 0) > 0 ? bcdiv('365', $dio, 1) : null;
         $risk = bcadd(collect($this->expiringLots(60))->reduce(fn (string $c, array $l) => bcadd($c, $l['value'], 4), '0'), $this->notMoved(90)['value'], 4);
         $warehouses = Warehouse::query()->where('is_active', true)->count();
-        $costShown = \App\Core\Security\FieldSecurity::visible(StockMovement::class, 'unit_cost')
+        $costShown = FieldSecurity::visible(StockMovement::class, 'unit_cost')
             && $snap->first()?->getAttributes() !== null && array_key_exists('avg_cost', $snap->first()->getAttributes());
 
         $today = Carbon::today();
@@ -275,7 +283,7 @@ final class InventoryBoard
         // ⓘ GMROI = গত 365 দিনের গ্রস লাভ ÷ আজকের মজুদ (কেনা দামে) — গড় মজুদের সবচেয়ে কাছের সহজ মাপ
         $gp = $this->demand->grossProfit($today->copy()->subDays(365)->toDateString(), $today->toDateString());
         // ⛔ লাভ ÷ কেনা দাম — খরচ ছাড়া এটাও খরচের কথা বলে দেয়
-        $gmroi = ! $costShown ? \App\Core\Security\FieldSecurity::mask() : (bccomp($cost, '0', 4) > 0 ? bcdiv($gp, $cost, 2) : null);
+        $gmroi = ! $costShown ? FieldSecurity::mask() : (bccomp($cost, '0', 4) > 0 ? bcdiv($gp, $cost, 2) : null);
 
         $rows = [
             ['label' => __('inventory::board.v.products'), 'value' => $snap->count().' · '.$warehouses, 'tone' => 'var(--color-dash-ffffff)'],
@@ -443,8 +451,8 @@ final class InventoryBoard
         $from = Carbon::today()->startOfMonth()->toDateString();
         $to = Carbon::today()->toDateString();
         $ids = $this->snapshot()->pluck('id')->all() ?: [0];
-        $sum = fn (string $table, string $expr, array $types, bool $not = false) => (string) (\Illuminate\Support\Facades\DB::table($table)
-            ->where('company_id', \App\Core\Support\CompanyContext::id())
+        $sum = fn (string $table, string $expr, array $types, bool $not = false) => (string) (DB::table($table)
+            ->where('company_id', CompanyContext::id())
             ->whereBetween('trx_date', [$from, $to])->whereIn('product_id', $ids)
             ->where('source_type', '<>', 'opening')
             ->when($types !== [], fn ($q) => $not ? $q->whereNotIn('source_type', $types) : $q->whereIn('source_type', $types))
@@ -695,19 +703,19 @@ final class InventoryBoard
      */
     public function trend(): ?array
     {
-        if (! \App\Core\Security\FieldSecurity::visible(StockMovement::class, 'unit_cost')) {
+        if (! FieldSecurity::visible(StockMovement::class, 'unit_cost')) {
             return null;
         }
 
-        $account = \App\Modules\Accounts\Services\StandardChart::find(\App\Modules\Accounts\Services\StandardChart::INVENTORY);
+        $account = StandardChart::find(StandardChart::INVENTORY);
 
         if ($account === null) {
             return null;
         }
 
         $from = Carbon::today()->startOfMonth()->subMonths(11);
-        $q = fn () => \App\Core\Support\ViewedBranch::narrow(\App\Models\LedgerEntry::query(), 'ledger_entries.branch_id')
-            ->where('ledger_entries.company_id', \App\Core\Support\CompanyContext::id())->where('account_id', $account->id);
+        $q = fn () => ViewedBranch::narrow(LedgerEntry::query(), 'ledger_entries.branch_id')
+            ->where('ledger_entries.company_id', CompanyContext::id())->where('account_id', $account->id);
 
         $before = (string) ($q()->where('trx_date', '<', $from->toDateString())->selectRaw('COALESCE(SUM(debit - credit), 0) as b')->value('b') ?? '0');
         $rows = $q()->where('trx_date', '>=', $from->toDateString())
@@ -918,8 +926,8 @@ final class InventoryBoard
     public static function short(string $amount): string
     {
         // ⛔ এই বোর্ডের প্রতিটা টাকা কেনা দামে — খরচের চাবি ছাড়া অঙ্কের জায়গায় "আছে, কিন্তু আপনার জন্য নয়" চিহ্ন ([[FieldSecurity::mask()]])
-        if (! \App\Core\Security\FieldSecurity::visible(StockMovement::class, 'unit_cost')) {
-            return \App\Core\Security\FieldSecurity::mask();
+        if (! FieldSecurity::visible(StockMovement::class, 'unit_cost')) {
+            return FieldSecurity::mask();
         }
 
         $neg = bccomp($amount, '0', 4) < 0;

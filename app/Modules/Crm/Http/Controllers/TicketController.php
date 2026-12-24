@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\ListSort;
 use App\Core\Services\CustomFieldService;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
@@ -16,6 +18,7 @@ use App\Modules\Crm\Models\Ticket;
 use App\Modules\Crm\Models\TicketMessage;
 use App\Modules\Crm\Services\TicketDesk;
 use App\Modules\Crm\Services\TicketRouting;
+use App\Modules\Customer\Models\Customer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -76,11 +79,11 @@ class TicketController extends Controller implements HasMiddleware
             // ⭐ CRM সপ্তম তালিকা ১ — হোমের "সময় পেরোনো টিকিট" ঘরের একই scope
             ->when($request->boolean('late'), fn ($q) => $q->late())
             ->when(in_array($priority, TicketDesk::PRIORITIES, true), fn ($q) => $q->where('priority', $priority))
-            ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, [
+            ->tap(fn ($q) => ListSort::apply($q, $request, [
                 'due_soon' => ['resolve_due', 'asc'], 'newest' => ['id', 'desc'], 'oldest' => ['id', 'asc'],
             ]));
 
-        $tickets = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $tickets = $query->paginate(PerPage::of())->withQueryString();
 
         return view('crm::ticket.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -222,7 +225,7 @@ class TicketController extends Controller implements HasMiddleware
             return [];
         }
 
-        return \App\Modules\Customer\Models\Customer::acrossDealers()->whereKey(array_unique($ids))->get()
+        return Customer::acrossDealers()->whereKey(array_unique($ids))->get()
             ->mapWithKeys(fn ($c) => [(int) $c->id => $c->name().' · '.$c->code])->all();
     }
 

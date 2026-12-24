@@ -10,6 +10,7 @@ use App\Core\Concerns\SortsLists;
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
@@ -97,7 +98,7 @@ class DeliveryOrderDeskController extends Controller implements HasMiddleware
             'newStopped' => $this->orders->newOnesStopped(),
             // ⭐ ফেরত আর বাতিল মোটে নয় — ফোনের দরজার একই নিয়ম (fe, ১৭ অক্টোবর ২০২৬)
             'grand' => $this->grandTotals((clone $query)->whereNotIn($query->getModel()->qualifyColumn('status'), DeliveryOrderStatus::UNCOUNTED), ['total' => 't.total']),
-            'orders' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'orders' => $query->paginate(PerPage::of())->withQueryString(),
             'tab' => $tab,
             'counts' => collect(self::TABS)->map(fn ($s, string $key) => $this->tab(DeliveryOrder::query(), $key)->count())->all(),
             'q' => $term,

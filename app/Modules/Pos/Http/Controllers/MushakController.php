@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Pos\Http\Controllers;
 
+use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
-use App\Core\Services\MenuBuilder;
+use App\Core\Support\Money;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Models\Company;
 use App\Modules\Sales\Models\SalesInvoice;
@@ -29,7 +31,7 @@ final class MushakController
         $q = trim(PhoneInput::posted($request, 'q', ''));
         $bills = SalesInvoice::query()->with('customer')->whereIn('status', DocumentStatus::POSTED)
             ->when($q !== '', fn ($w) => $w->where('document_no', 'like', '%'.$q.'%'))
-            ->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+            ->latest('id')->paginate(PerPage::of())->withQueryString();
 
         return view('pos::book', [
             'menu' => $this->menu->forUser($request->user()),
@@ -39,7 +41,7 @@ final class MushakController
                 $i->document_no,
                 $i->trx_date?->format('d-m-Y'),
                 $i->customer?->name(),
-                ['text' => \App\Core\Support\Money::format((string) $i->total), 'num' => true],
+                ['text' => Money::format((string) $i->total), 'num' => true],
                 ['text' => __('pos::books.mushak_print'), 'href' => route('pos.mushak_63.show', $i), 'blank' => true],
             ]),
             'from' => null, 'to' => null, 'action' => null, 'limit' => null, 'search' => $q, 'pager' => $bills,
@@ -62,10 +64,10 @@ final class MushakController
                 'name' => $line->product?->name() ?? (string) ($line->description ?? ''),
                 'unit' => (string) ($line->product?->unit?->code ?? ''),
                 // ⓘ abos-64 (fc20) — সব সংখ্যা bcmath স্ট্রিং; পাতায় কেবল Money::format (float নয় — MoneyIsNeverAFloatTest)
-                'qty' => str_replace(',', '', \App\Core\Support\Money::quantity((string) $line->qty, 3)),
+                'qty' => str_replace(',', '', Money::quantity((string) $line->qty, 3)),
                 'unit_price' => bccomp((string) $line->qty, '0', 4) > 0 ? bcdiv($net, (string) $line->qty, 4) : (string) $line->rate,
                 'net' => $net,
-                'vat_rate' => bccomp($net, '0', 4) > 0 ? \App\Core\Support\Money::quantity(bcdiv(bcmul($tax, '100', 4), $net, 4), 2) : '0',
+                'vat_rate' => bccomp($net, '0', 4) > 0 ? Money::quantity(bcdiv(bcmul($tax, '100', 4), $net, 4), 2) : '0',
                 'vat' => bcadd($tax, '0', 4),
                 'gross' => bcadd($gross, '0', 4),
             ];
@@ -75,8 +77,8 @@ final class MushakController
             'invoice' => $invoice,
             'company' => $company,
             'lines' => $lines,
-            'totals' => ['net' => \App\Core\Support\Money::sumOf($lines, fn (array $l) => $l['net']), 'vat' => \App\Core\Support\Money::sumOf($lines, fn (array $l) => $l['vat']),
-                'gross' => \App\Core\Support\Money::sumOf($lines, fn (array $l) => $l['gross'])],
+            'totals' => ['net' => Money::sumOf($lines, fn (array $l) => $l['net']), 'vat' => Money::sumOf($lines, fn (array $l) => $l['vat']),
+                'gross' => Money::sumOf($lines, fn (array $l) => $l['gross'])],
         ]);
     }
 }

@@ -6,6 +6,7 @@ namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Concerns\SortsLists;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
@@ -68,7 +69,7 @@ class SchemeController extends Controller implements HasMiddleware
 
         return view('sales::scheme.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'schemes' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'schemes' => $query->paginate(PerPage::of())->withQueryString(),
             'q' => $request->query('q'),
             'status' => $request->query('status'),
             'sort' => $sort,

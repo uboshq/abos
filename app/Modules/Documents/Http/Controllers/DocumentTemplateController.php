@@ -7,6 +7,7 @@ namespace App\Modules\Documents\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\Actor;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -40,7 +41,7 @@ final class DocumentTemplateController extends Controller
                 ->when(trim(str(PhoneInput::posted($request, 'q'))->value()), fn ($q, $s) => $q->where(fn ($w) => $w->where('title', 'like', '%'.addcslashes($s, '%_\\').'%')->orWhere('code', 'like', '%'.addcslashes($s, '%_\\').'%')))
                 ->when(str(PhoneInput::posted($request, 'doc_type'))->value(), fn ($q, $v) => $q->where('doc_type', $v))
                 ->when(str(PhoneInput::posted($request, 'folder'))->value(), fn ($q, $v) => $q->where('folder', $v))
-                ->orderBy($request->query('sort') === 'code' ? 'code' : 'title')->orderBy('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+                ->orderBy($request->query('sort') === 'code' ? 'code' : 'title')->orderBy('id')->paginate(PerPage::of())->withQueryString(),
             'choices' => $this->choices,
         ]);
     }

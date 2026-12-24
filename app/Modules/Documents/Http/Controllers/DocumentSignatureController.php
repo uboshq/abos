@@ -7,6 +7,7 @@ namespace App\Modules\Documents\Http\Controllers;
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
@@ -57,7 +58,7 @@ final class DocumentSignatureController extends Controller
                 ->when($f['to'] ?? null, fn ($q, $d) => $q->whereDate('signed_at', '<=', $d))
                 ->orderBy('signed_at', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
                 ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
-                ->paginate(\App\Core\Support\PerPage::of())
+                ->paginate(PerPage::of())
                 ->withQueryString();
         } else {
             $rows = ($tab === 'asked'
@@ -79,7 +80,7 @@ final class DocumentSignatureController extends Controller
                         $q->orderBy($column, $way);
                     }
                 })
-                ->paginate(\App\Core\Support\PerPage::of())
+                ->paginate(PerPage::of())
                 ->withQueryString();
         }
 

@@ -8,6 +8,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\MasterData\Models\ProductCategory;
 use App\Modules\Sales\Services\SalePriceBook;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,7 +47,7 @@ final class PriceListController extends Controller implements HasMiddleware
         return view('sales::price_list.index', [
             'menu' => $this->menu->forUser($request->user()),
             'products' => $products,
-            'categories' => \App\Modules\MasterData\Models\ProductCategory::query()->orderBy('name_en')->get()->mapWithKeys(fn ($c) => [$c->id => $c->name()])->all(),
+            'categories' => ProductCategory::query()->orderBy('name_en')->get()->mapWithKeys(fn ($c) => [$c->id => $c->name()])->all(),
             'last' => $this->book->lastChanges($products->items()),
             'q' => $q,
             'canEdit' => (bool) $request->user()?->can('inventory.product.update'),

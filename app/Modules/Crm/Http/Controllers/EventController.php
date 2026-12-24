@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
@@ -49,17 +53,17 @@ final class EventController extends Controller implements HasMiddleware
     {
         // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নাম), খোলা/বন্ধ প্যানেলে (গোনাসহ), সাজানো, পাতা
         $list = fn () => $this->scoped()->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('title', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
-        $filters = \App\Core\ListFilter\Columns::set([
-            \App\Core\ListFilter\Columns::is('open', __('crm::event.state'), 'is_open', ['1' => __('crm::event.open'), '0' => __('crm::event.closed')]),
+        $filters = Columns::set([
+            Columns::is('open', __('crm::event.state'), 'is_open', ['1' => __('crm::event.open'), '0' => __('crm::event.closed')]),
         ]);
         $query = $list();
         $filters->apply($query, $request);
-        $events = \App\Core\ListFilter\ListSort::apply($query, $request, ['newest' => ['starts_at', 'desc'], 'oldest' => ['starts_at', 'asc'], 'name_az' => ['title', 'asc']])
-            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $events = ListSort::apply($query, $request, ['newest' => ['starts_at', 'desc'], 'oldest' => ['starts_at', 'asc'], 'name_az' => ['title', 'asc']])
+            ->paginate(PerPage::of())->withQueryString();
 
         return view('crm::event.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
+            'filters' => Panel::of($filters, $list, $request),
             'events' => $events,
             'counts' => EventRegistration::query()->whereIn('event_id', $events->getCollection()->pluck('id'))->whereIn('status', ['registered', 'attended'])
                 ->selectRaw('event_id, count(*) as n')->groupBy('event_id')->pluck('n', 'event_id')->all(),

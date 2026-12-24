@@ -19,6 +19,7 @@ use App\Modules\Beauty\Models\ProfessionalBranch;
 use App\Modules\Beauty\Models\ProfessionalSkill;
 use App\Modules\Beauty\Models\Skill;
 use App\Modules\Beauty\Support\Lists\ProfessionalListFilters;
+use App\Modules\Beauty\Support\OtherModules;
 use App\Modules\Hr\Models\Employee;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -72,7 +73,6 @@ final class ProfessionalController extends Controller
             'canEdit' => (bool) $request->user()?->can('beauty.professional.manage'),
         ]);
     }
-
 
     /** ⭐ চালু/বন্ধ — তালিকার সারির ⋮ মেনু থেকে (মালিকের আদেশ, 19 ডিসেম্বর 2026); বদল ইতিহাসে থাকে (IsAudited) */
     public function toggle(Professional $professional): RedirectResponse
@@ -157,7 +157,7 @@ final class ProfessionalController extends Controller
             'pro' => $pro,
             'tab' => in_array($request->query('tab'), self::PARTS, true) ? PhoneInput::text($request, 'tab') : 'skill',
             // ⓘ HR বন্ধ থাকলে কর্মচারীর তালিকা নয় — ঘরটাই লুকায় ([[\App\Modules\Beauty\Support\OtherModules]])
-            'employees' => \App\Modules\Beauty\Support\OtherModules::on('hr') ? Employee::query()->orderBy('code')->limit(1000)->get(['id', 'code', 'name_en']) : null,
+            'employees' => OtherModules::on('hr') ? Employee::query()->orderBy('code')->limit(1000)->get(['id', 'code', 'name_en']) : null,
             'users' => User::query()->whereHas('companies', fn ($c) => $c->whereKey($cid))->orderBy('name')->limit(1000)->get(['id', 'name', 'email']),
             'branches' => Branch::query()->get(),
             'skills' => Skill::query()->orderBy('name')->get(['id', 'name']),
@@ -172,7 +172,7 @@ final class ProfessionalController extends Controller
     {
         $cid = CompanyContext::id();
         // ⓘ HR বন্ধ: কর্মচারীর ঘর পাতায় নেই, আর পাঠালেও নেওয়া হয় না — আগের বাঁধন যেমন ছিল তেমন থাকে
-        if (! \App\Modules\Beauty\Support\OtherModules::on('hr')) {
+        if (! OtherModules::on('hr')) {
             $request->request->remove('employee_id');
         }
         $data = $request->validate([

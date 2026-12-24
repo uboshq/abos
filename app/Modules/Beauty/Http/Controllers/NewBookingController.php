@@ -13,7 +13,9 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Booking\StaffTierPrice;
+use App\Modules\Beauty\Customers\GuestReferrals;
 use App\Modules\Beauty\Models\Appointment;
+use App\Modules\Beauty\Models\BranchProfile;
 use App\Modules\Beauty\Models\Professional;
 use App\Modules\Beauty\Models\Service;
 use App\Modules\Customer\Models\Customer;
@@ -23,7 +25,6 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -164,6 +165,7 @@ class NewBookingController extends Controller implements HasMiddleware
         if (! app()->bound(CustomerByPhone::class)) {
             return collect();
         }
+
         // ⓘ গ্রাহকের নিজের খোঁজা (নাম, কোড, ফোন) — [[Customer::scopeSearch()]]
         // the picker follows the branch chosen in the header (all branches = every guest); a guest of another branch is
         // still found by her phone below ([[CustomerByPhone]], company-wide)
@@ -218,7 +220,7 @@ class NewBookingController extends Controller implements HasMiddleware
             // the guest just picked or made (one by key, company wall)
             $guest = Customer::find($customerId);
             if ($guest !== null && $guest->referred_by_id === null) {
-                app(\App\Modules\Beauty\Customers\GuestReferrals::class)->setReferrer($guest, (string) $data['referrer_phone']);
+                app(GuestReferrals::class)->setReferrer($guest, (string) $data['referrer_phone']);
             }
         }
 
@@ -267,6 +269,6 @@ class NewBookingController extends Controller implements HasMiddleware
 
     private function tz(int $branchId): string
     {
-        return (string) (\App\Modules\Beauty\Models\BranchProfile::query()->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka');
+        return (string) (BranchProfile::query()->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka');
     }
 }
