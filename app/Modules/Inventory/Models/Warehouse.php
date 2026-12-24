@@ -13,12 +13,17 @@ use App\Core\Concerns\IsMasterRecord;
 use App\Core\Concerns\ScopedToUserWarehouse;
 use App\Core\Contracts\Drillable;
 use App\Core\Contracts\MasterRecord;
+use App\Core\Services\DataScope;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\ViewedBranch;
 use App\Models\Branch;
+use App\Models\User;
+use App\Models\UserDataScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 /**
  * একটা গুদাম।
@@ -59,6 +64,18 @@ class Warehouse extends Model implements Drillable, MasterRecord
      *
      * @return list<int>|null
      */
+    /** ⓘ [[self::idsInViewedBranch()]]-এর জমার প্রজন্ম — কোনো গুদাম জমা বা মোছা হলেই বাড়ে। */
+    private static int $generation = 0;
+
+    protected static function booted(): void
+    {
+        $bump = static function (): void {
+            self::$generation++;
+        };
+        static::saved($bump);
+        static::deleted($bump);
+    }
+
     public static function idsInViewedBranch(): ?array
     {
         /*
@@ -67,8 +84,8 @@ class Warehouse extends Model implements Drillable, MasterRecord
          * পরিমাণ আর মূল্য দেখতেন। ⓘ নিচের কোয়েরি নিজেই নাগালের দেয়াল মানে ([[ScopedToUserWarehouse]]), তাই তালিকাটা সেখান থেকেই।
          */
         $user = auth()->user();
-        $limited = $user instanceof \App\Models\User
-            && app(\App\Core\Services\DataScope::class)->idsFor($user, \App\Models\UserDataScope::WAREHOUSE) !== null;
+        $limited = $user instanceof User
+            && app(DataScope::class)->idsFor($user, UserDataScope::WAREHOUSE) !== null;
 
         /*
          * ⭐ শাখা-সীমিত মানুষ "সব শাখা"-তে — কেবল তাঁর নাগালের শাখার গুদাম (মজুদ লাইন-ধরে নিরীক্ষা, ১৩ অক্টোবর ২০২৬)।
@@ -76,16 +93,37 @@ class Warehouse extends Model implements Drillable, MasterRecord
          * বয়সের পাতা, কম-মজুদ, ধীর-চলা আর শেষ-মজুদের তালিকায় তৃতীয় শাখার মালও দেখতেন। ⓘ [[StockFacts::value()]] এই
          * ঘটনাটা আগে থেকেই আলাদা ধরে ([[DataScope::viewBranchIds()]]); এখন কাঁচা পথগুলোও একই নাগাল মানে।
          */
-        $reach = $user instanceof \App\Models\User ? app(\App\Core\Services\DataScope::class)->viewBranchIds($user) : null;
+        $reach = $user instanceof User ? app(DataScope::class)->viewBranchIds($user) : null;
         $allBranches = ViewedBranch::one() === null;
 
         if ($allBranches && ! $limited && $reach === null) {
             return null;
         }
 
-        return static::query()
+        /*
+         * ⭐ এক অনুরোধে একবার — মজুদের পাতায় একই প্রশ্ন ২৩ বার কোয়েরি হত (লাইভের গতি, ২৪ ডিসেম্বর ২০২৬)। ⓘ জমা থাকে এই অনুরোধেই
+         *   (পরের অনুরোধ বা অন্য মানুষ পায় না), আর চাবিতে উত্তরের সব উপাদান: কোম্পানি, মানুষ, দেখা শাখা, নাগাল, সীমা।
+         * ⛔ কোনো গুদাম জমা/মোছা হলে [[self::$generation]] বাড়ে — পুরোনো জমা আর মেলে না। ⛔ কিউ-কর্মী (কনসোল) এক অনুরোধ-বস্তু
+         *   বহু কাজে বয়ে বেড়ায়, আর অন্য প্রক্রিয়ার নতুন গুদাম সে দেখে না — তাই সেখানে জমা নেই।
+         */
+        $memoOn = ! app()->runningInConsole() || app()->runningUnitTests();
+        $memo = 'warehouse.ids_in_viewed_branch|'.implode('|', [
+            self::$generation, CompanyContext::id(), $user?->getAuthIdentifier(), ViewedBranch::one(),
+            $reach === null ? '-' : implode(',', $reach), $limited ? 1 : 0,
+        ]);
+        $attributes = request()->attributes;
+        if ($memoOn && $attributes->has($memo)) {
+            return $attributes->get($memo);
+        }
+
+        $ids = static::query()
             ->when($allBranches && $reach !== null, fn ($q) => $q->where(fn ($w) => $w->whereIn('branch_id', $reach === [] ? [0] : $reach)->orWhereNull('branch_id')))
             ->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if ($memoOn) {
+            $attributes->set($memo, $ids);
+        }
+
+        return $ids;
     }
 
     /**
@@ -100,7 +138,7 @@ class Warehouse extends Model implements Drillable, MasterRecord
      */
     public function makeDefault(): static
     {
-        \Illuminate\Support\Facades\DB::transaction(function () {
+        DB::transaction(function () {
             static::query()
                 ->withoutGlobalScopes(['user-warehouse', self::VIEWED_BRANCH])
                 ->where('is_default', true)
