@@ -329,7 +329,7 @@ class ContentSecurityPolicy
                 'accelerometer=()',
                 'gyroscope=()',
                 'magnetometer=()',
-                'display-capture=()',
+                // ⛔ display-capture একবারই — উপরে `(self)`; দ্বিতীয় `()` শেষে বসে আগেরটা মুছে দিত (চূড়ান্ত নিরীক্ষা, ২৪ ডিসেম্বর ২০২৬)
                 'browsing-topics=()',
                 'fullscreen=(self)',
             ]));

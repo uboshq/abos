@@ -85,6 +85,21 @@ final class TheBrowserWasNeverToldWhatNotToShareTest extends TestCase
     }
 
     /**
+     * ⛔ একই যন্ত্র দুবার — শেষেরটাই জেতে (Structured Fields)। লাইভে `display-capture=(self)`-এর পরে আবার
+     * `display-capture=()` ছিল, তাই মিটিংয়ে পর্দা ভাগ করা ব্রাউজার না জিজ্ঞেস করেই আটকাত (চূড়ান্ত নিরীক্ষা, ২৪ ডিসেম্বর ২০২৬)।
+     */
+    public function test_each_browser_feature_is_named_once_and_screen_share_stays_ours(): void
+    {
+        $policy = (string) $this->get('https://localhost/login')->headers->get('Permissions-Policy');
+        $names = array_map(fn (string $part): string => trim(explode('=', $part)[0]), explode(',', $policy));
+
+        $this->assertSame([], array_keys(array_filter(array_count_values($names), fn (int $n): bool => $n > 1)),
+            '⛔ Permissions-Policy-তে একই যন্ত্র দুবার — শেষেরটা আগেরটাকে মুছে দেয়।');
+        $this->assertMatchesRegularExpression('/(^|,\s*)display-capture=\(self\)(,|$)/', $policy,
+            '⛔ মিটিংয়ে পর্দা ভাগ করা নিজের সাইটের জন্য খোলা নয়।');
+    }
+
+    /**
      * ⛔ CSP-র সুইচ কেবল CSP নেভায় — এই দুইটা নয়, HSTS-এর মতোই।
      */
     public function test_switching_the_content_policy_off_does_not_take_these_with_it(): void
