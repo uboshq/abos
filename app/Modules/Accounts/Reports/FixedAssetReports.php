@@ -60,7 +60,7 @@ final class FixedAssetReports
             key: self::REGISTER,
             permission: 'accounts.report',
             title: 'accounts::asset_report.register',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'asset_category_id'],
             asOfDate: true,
             query: fn (array $f) => DB::query()->fromSub(self::asOf($f, (string) $f['to']), 'x')
                 ->whereRaw('x.in_books = 1')
@@ -93,13 +93,13 @@ final class FixedAssetReports
             key: self::SCHEDULE,
             permission: 'accounts.report',
             title: 'accounts::asset_report.schedule',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'asset_category_id'],
             query: function (array $f): Builder {
                 $rows = DB::table('acc_depreciation_entries as de')
                     ->join('acc_fixed_assets as fa', 'fa.id', '=', 'de.fixed_asset_id')
                     ->where('de.company_id', $f['company_id'])
                     ->where('fa.company_id', $f['company_id'])
-                    ->tap(ReportEngine::branchWall($f, 'fa.branch_id'))
+                    ->tap(ReportEngine::branchWall($f, 'fa.branch_id'))->tap(self::category($f))
                     ->whereBetween('de.period_end', [$f['from'], $f['to']])
                     ->groupBy('fa.id', 'de.period_end')
                     ->select(['fa.id', 'de.period_end'])
@@ -136,7 +136,7 @@ final class FixedAssetReports
             key: self::MOVEMENT,
             permission: 'accounts.report',
             title: 'accounts::asset_report.movement',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'asset_category_id'],
             query: function (array $f): Builder {
                 $before = date('Y-m-d', strtotime((string) $f['from'].' -1 day'));
                 $open = self::asOf($f, $before);
@@ -148,7 +148,7 @@ final class FixedAssetReports
                     ->where('fa.company_id', $f['company_id'])
                     ->whereNull('fa.deleted_at')
                     ->where('fa.status', '!=', FixedAsset::AWAITING)
-                    ->tap(ReportEngine::branchWall($f, 'fa.branch_id'))
+                    ->tap(ReportEngine::branchWall($f, 'fa.branch_id'))->tap(self::category($f))
                     ->joinSub($open, 'o', 'o.id', '=', 'fa.id')
                     ->joinSub($close, 'z', 'z.id', '=', 'fa.id')
                     ->select(['fa.id', 'fa.category_id'])
@@ -212,7 +212,7 @@ final class FixedAssetReports
             key: self::NBV,
             permission: 'accounts.report',
             title: 'accounts::asset_report.nbv_title',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'asset_category_id'],
             asOfDate: true,
             query: fn (array $f) => DB::query()->fromSub(self::asOf($f, (string) $f['to']), 'x')
                 ->whereRaw('x.in_books = 1')
@@ -242,7 +242,7 @@ final class FixedAssetReports
             key: self::DISPOSALS,
             permission: 'accounts.report',
             title: 'accounts::asset_report.disposals',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'asset_category_id'],
             query: fn (array $f) => DB::query()->fromSub(self::asOf($f, (string) $f['to']), 'x')
                 ->whereBetween('x.disposed_on', [$f['from'], $f['to']])
                 ->select(['x.disposed_on', 'x.document_no', 'x.name', 'x.category_name', 'x.branch_name', 'x.status_label', 'x.disposal_reason'])
@@ -277,7 +277,7 @@ final class FixedAssetReports
             key: self::FULLY_DEPRECIATED,
             permission: 'accounts.report',
             title: 'accounts::asset_report.fully_depreciated',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'asset_category_id'],
             asOfDate: true,
             query: fn (array $f) => DB::query()->fromSub(self::asOf($f, (string) $f['to']), 'x')
                 ->whereRaw('x.in_books = 1')
@@ -310,13 +310,13 @@ final class FixedAssetReports
             key: self::EXPIRING,
             permission: 'accounts.report',
             title: 'accounts::asset_report.expiring',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'asset_category_id'],
             query: function (array $f): Builder {
                 $base = fn (string $column, string $what) => DB::table('acc_fixed_assets as fa')
                     ->where('fa.company_id', $f['company_id'])
                     ->whereNull('fa.deleted_at')
                     ->whereIn('fa.status', FixedAsset::IN_SERVICE)
-                    ->tap(ReportEngine::branchWall($f, 'fa.branch_id'))
+                    ->tap(ReportEngine::branchWall($f, 'fa.branch_id'))->tap(self::category($f))
                     ->whereBetween('fa.'.$column, [$f['from'], $f['to']])
                     ->select(['fa.document_no', 'fa.name', 'fa.serial_no', 'fa.insurance_policy_no'])
                     ->selectRaw('fa.'.$column.' AS ends_on')
@@ -345,7 +345,7 @@ final class FixedAssetReports
             key: self::VARIANCE,
             permission: 'accounts.report',
             title: 'accounts::asset_report.variance',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'asset_category_id'],
             query: function (array $f): Builder {
                 $results = collect([...AssetVerificationLine::RESULTS, 'unchecked'])
                     ->map(fn ($r) => 'WHEN '.DB::getPdo()->quote($r).' THEN '.DB::getPdo()->quote((string) __('accounts::asset.verify_'.$r)))
@@ -357,7 +357,7 @@ final class FixedAssetReports
                     ->leftJoin('branches as b', 'b.id', '=', 'v.branch_id')
                     ->where('l.company_id', $f['company_id'])
                     ->where('v.company_id', $f['company_id'])
-                    ->tap(ReportEngine::branchWall($f, 'v.branch_id'))
+                    ->tap(ReportEngine::branchWall($f, 'v.branch_id'))->tap(self::category($f))
                     ->whereBetween('v.started_on', [$f['from'], $f['to']])
                     ->where(fn ($q) => $q->whereNull('l.result')->orWhere('l.result', '!=', AssetVerificationLine::FOUND))
                     ->select(['v.document_no as count_no', 'v.started_on', 'fa.document_no', 'fa.name', 'l.expected_location', 'l.found_location', 'l.note'])
@@ -387,13 +387,13 @@ final class FixedAssetReports
             key: self::BOOK_VS_TAX,
             permission: 'accounts.report',
             title: 'accounts::asset_report.book_vs_tax',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'asset_category_id'],
             query: fn (array $f) => DB::table('acc_asset_tax_years as t')
                 ->join('acc_fixed_assets as fa', 'fa.id', '=', 't.fixed_asset_id')
                 ->leftJoin('acc_asset_categories as c', 'c.id', '=', 'fa.category_id')
                 ->where('t.company_id', $f['company_id'])
                 ->where('fa.company_id', $f['company_id'])
-                ->tap(ReportEngine::branchWall($f, 'fa.branch_id'))
+                ->tap(ReportEngine::branchWall($f, 'fa.branch_id'))->tap(self::category($f))
                 ->whereBetween('t.year_end', [$f['from'], $f['to']])
                 ->select(['t.year_end', 'fa.document_no', 'fa.name', 't.rate', 't.opening_wdv', 't.closing_wdv'])
                 ->selectRaw(self::categoryName('c').' AS category_name')
@@ -424,13 +424,13 @@ final class FixedAssetReports
             key: self::MAINTENANCE,
             permission: 'accounts.report',
             title: 'accounts::asset_report.maintenance',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'asset_category_id'],
             query: function (array $f): Builder {
                 $repairs = DB::table('acc_asset_events as ev')
                     ->join('acc_fixed_assets as fa', 'fa.id', '=', 'ev.fixed_asset_id')
                     ->where('ev.company_id', $f['company_id'])
                     ->where('fa.company_id', $f['company_id'])
-                    ->tap(ReportEngine::branchWall($f, 'fa.branch_id'))
+                    ->tap(ReportEngine::branchWall($f, 'fa.branch_id'))->tap(self::category($f))
                     ->where('ev.kind', AssetEvent::REPAIR)
                     ->where('ev.status', AssetEvent::POSTED)
                     ->whereBetween('ev.happened_on', [$f['from'], $f['to']])
@@ -478,7 +478,7 @@ final class FixedAssetReports
             ->where('fa.company_id', $f['company_id'])
             ->whereNull('fa.deleted_at')
             ->where('fa.status', '!=', FixedAsset::AWAITING)
-            ->tap(ReportEngine::branchWall($f, 'fa.branch_id'))
+            ->tap(ReportEngine::branchWall($f, 'fa.branch_id'))->tap(self::category($f))
             ->select(['fa.id', 'fa.document_no', 'fa.tag_no', 'fa.name', 'fa.location', 'fa.acquired_on', 'fa.status', 'fa.salvage',
                 'fa.disposed_on', 'fa.disposal_amount', 'fa.disposal_reason'])
             ->selectRaw(self::categoryName('c').' AS category_name')
@@ -491,6 +491,16 @@ final class FixedAssetReports
             ->selectRaw('fa.cost AS cost_all')
             ->selectRaw('(SELECT COALESCE(SUM(de.amount), 0) FROM acc_depreciation_entries de WHERE de.fixed_asset_id = fa.id) + '
                 .self::eventSum('accumulated_change', null, null).' AS acc_all');
+    }
+
+    /**
+     * ⭐ শ্রেণির ছাঁকনি — শাখার দেয়ালের পাশে, প্রতিটা কোয়েরিতে (মালিক, ২৪ ডিসেম্বর ২০২৬)। ⓘ প্রতিটা কোয়েরিতেই `fa` আছে।
+     *
+     * @param  array<string, mixed>  $f
+     */
+    private static function category(array $f): \Closure
+    {
+        return fn ($q) => $q->when($f['asset_category_id'] ?? null, fn ($q, $category) => $q->where('fa.category_id', $category));
     }
 
     /** পাকা ঘটনার যোগফল, তারিখের শর্তসহ বা ছাড়া */

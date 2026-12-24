@@ -56,6 +56,7 @@ use App\Modules\Accounts\Profile\AccountsProfile;
 use App\Modules\Accounts\Reports\BranchDuesReports;
 use App\Modules\Accounts\Reports\CoreReports;
 use App\Modules\Accounts\Reports\Filters\AccountFilter;
+use App\Modules\Accounts\Reports\Filters\AssetCategoryFilter;
 use App\Modules\Accounts\Reports\Filters\CostCentreFilter;
 use App\Modules\Accounts\Reports\FixedAssetReports;
 use App\Modules\Accounts\Reports\OwnerSelfApprovedReport;
@@ -888,6 +889,8 @@ return [
     'report_filters' => [
         'account_id' => AccountFilter::class,
         'cost_center_id' => CostCentreFilter::class,
+        // ⭐ স্থায়ী সম্পদের শ্রেণি — সম্পদের দশটা রিপোর্ট (২৪ ডিসেম্বর ২০২৬)
+        'asset_category_id' => AssetCategoryFilter::class,
     ],
 
     'reports' => [
