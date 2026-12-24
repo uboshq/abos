@@ -11,8 +11,8 @@ use App\Models\FinancialYear;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\YearEndService;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Contracts\Database\Query\Expression;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -336,7 +336,8 @@ final class CoreReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'accounts.report',
             title: 'accounts::menu.day_book',
-            filters: ['date_range', 'branch'],
+            // ⭐ খাত আর খরচের কেন্দ্র দিয়েও ছাঁকা যায় — আন্তর্জাতিক জার্নাল-বই (SAP/Odoo) এই দুটো চায় (মালিক, ২৪ ডিসেম্বর ২০২৬: "ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['date_range', 'branch', 'account', 'cost_centre'],
             // খাতের নাম join করে আনা হয়, id নয়: "১৪" দেখে কেউ বলতে পারে
             // না কোন খাত, আর প্রতিটা সারির জন্য আলাদা কোয়েরি করলে একশো
             // সারিতে একশো কোয়েরি হত।
@@ -348,6 +349,8 @@ final class CoreReports
                 ->leftJoin('accounts', 'accounts.id', '=', 'ledger_entries.account_id')
                 ->where('ledger_entries.company_id', $f['company_id'])
                 ->tap(ReportEngine::branchWall($f, 'ledger_entries.branch_id'))
+                ->when($f['account_id'] ?? null, fn ($q, $account) => $q->where('ledger_entries.account_id', $account))
+                ->when($f['cost_center_id'] ?? null, fn ($q, $centre) => $q->where('ledger_entries.cost_center_id', $centre))
                 ->whereBetween('ledger_entries.trx_date', [$f['from'], $f['to']])
                 ->orderBy('ledger_entries.trx_date')
                 ->orderBy('ledger_entries.id')
@@ -386,17 +389,20 @@ final class CoreReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'accounts.report',
             title: 'accounts::menu.ledger',
-            filters: ['date_range', 'branch', 'account'],
+            // ⭐ খরচের কেন্দ্রও — এক খাতের এক কেন্দ্রের চলাচল, শুরুর জেরসহ (মালিক, ২৪ ডিসেম্বর ২০২৬)
+            filters: ['date_range', 'branch', 'account', 'cost_centre'],
             runningBalance: true,
             // ⭐ শুরুর জের — অডিট গ৯, ৪ অক্টোবর ২০২৬
             opening: fn (array $f) => self::openingOf(DB::table('ledger_entries')
                 ->where('company_id', $f['company_id'])
                 ->when($f['account_id'] ?? null, fn ($q, $account) => $q->where('account_id', $account))
+                ->when($f['cost_center_id'] ?? null, fn ($q, $centre) => $q->where('cost_center_id', $centre))
                 ->tap(ReportEngine::branchWall($f, 'branch_id'))
                 ->where('trx_date', '<', $f['from']), 'debit', 'credit'),
             query: fn (array $f) => DB::table('ledger_entries')
                 ->where('company_id', $f['company_id'])
                 ->when($f['account_id'] ?? null, fn ($q, $account) => $q->where('account_id', $account))
+                ->when($f['cost_center_id'] ?? null, fn ($q, $centre) => $q->where('cost_center_id', $centre))
                 ->tap(ReportEngine::branchWall($f, 'branch_id'))
                 ->whereBetween('trx_date', [$f['from'], $f['to']])
                 ->orderBy('trx_date')
@@ -648,7 +654,8 @@ final class CoreReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'accounts.report',
             title: $title,
-            filters: ['date_range', 'branch'],
+            // ⭐ একটা নির্দিষ্ট নগদ/ব্যাংক খাতও বাছা যায় — "এই ব্যাংকের বই" (মালিক, ২৪ ডিসেম্বর ২০২৬); তালিকায় কেবল টাকার খাত
+            filters: ['date_range', 'branch', 'account'],
             runningBalance: true,
             // ⭐ শুরুর জের — অডিট গ৯: ৫ লাখ নগদে মাসের ২ তারিখের ২০,০০০ খরচ আর "−২০,০০০" নয়
             opening: fn (array $f) => self::openingOf(DB::table('ledger_entries')
@@ -656,6 +663,7 @@ final class CoreReports
                 ->where('ledger_entries.company_id', $f['company_id'])
                 ->whereIn('accounts.money_kind', (array) $kind)
                 ->where('accounts.is_group', false)
+                ->when($f['account_id'] ?? null, fn ($q, $account) => $q->where('ledger_entries.account_id', $account))
                 ->tap(ReportEngine::branchWall($f, 'ledger_entries.branch_id'))
                 ->where('ledger_entries.trx_date', '<', $f['from']), 'ledger_entries.debit', 'ledger_entries.credit'),
             query: fn (array $f) => DB::table('ledger_entries')
@@ -663,6 +671,7 @@ final class CoreReports
                 ->where('ledger_entries.company_id', $f['company_id'])
                 ->whereIn('accounts.money_kind', (array) $kind)
                 ->where('accounts.is_group', false)
+                ->when($f['account_id'] ?? null, fn ($q, $account) => $q->where('ledger_entries.account_id', $account))
                 ->tap(ReportEngine::branchWall($f, 'ledger_entries.branch_id'))
                 ->whereBetween('ledger_entries.trx_date', [$f['from'], $f['to']])
                 ->orderBy('ledger_entries.trx_date')
@@ -1229,7 +1238,7 @@ final class CoreReports
         $investing = self::subtreeIds($companyId, [StandardChart::FIXED_ASSETS, StandardChart::DEPOSITS_AND_INVESTMENTS, '1161', '1162', '1163', StandardChart::HAND_LOAN]);
         $financing = self::subtreeIds($companyId, ['2200', '2170', '2180', StandardChart::PROFIT_PAYABLE]);
         $nonOperating = [...$investing, ...$financing] ?: [0];
-        $close = \App\Modules\Accounts\Services\YearEndService::closingSources();
+        $close = YearEndService::closingSources();
 
         $sameDoc = fn (string $where) => 'EXISTS (SELECT 1 FROM ledger_entries m JOIN accounts ma ON ma.id = m.account_id'
             .' WHERE m.company_id = ledger_entries.company_id AND m.source_type = ledger_entries.source_type'
@@ -1496,13 +1505,15 @@ final class CoreReports
             // ⛔ আগে মেনু কেবল `.final` দেখে সারি দেখাত অথচ এখানে `accounts.report`-ও চাইত — খুললেই ৪০৩
             permission: 'accounts.report.final',
             title: 'accounts::menu.expense_by_head',
-            filters: ['date_range', 'branch'],
+            // ⭐ খরচের কেন্দ্র ধরে — "এই প্রকল্প/গাড়ি/গুদামে কোন খাতে কত" (মালিক, ২৪ ডিসেম্বর ২০২৬)
+            filters: ['date_range', 'branch', 'cost_centre'],
             groupBy: 'account_id',
             query: fn (array $f) => DB::table('ledger_entries')
                 ->join('accounts', 'accounts.id', '=', 'ledger_entries.account_id')
                 ->where('ledger_entries.company_id', $f['company_id'])
                 ->whereBetween('ledger_entries.trx_date', [$f['from'], $f['to']])
                 ->tap(ReportEngine::branchWall($f, 'ledger_entries.branch_id'))
+                ->when($f['cost_center_id'] ?? null, fn ($q, $centre) => $q->where('ledger_entries.cost_center_id', $centre))
                 ->where('accounts.type', Account::EXPENSE)
                 // ⛔ বছর বন্ধের দাখিলা বাদ — নইলে বছরের শেষ দিন পড়লে আয়-খরচ শূন্য দেখাত ([[YearEndService::closingSources()]])
                 ->whereNotIn('ledger_entries.source_type', YearEndService::closingSources())
@@ -1551,13 +1562,15 @@ final class CoreReports
             // ⛔ আগে মেনু কেবল `.final` দেখে সারি দেখাত অথচ এখানে `accounts.report`-ও চাইত — খুললেই ৪০৩
             permission: 'accounts.report.final',
             title: 'accounts::field.income_by_head',
-            filters: ['date_range', 'branch'],
+            // ⭐ খরচের কেন্দ্র ধরে — "এই প্রকল্প/গাড়ি/গুদামে কোন খাতে কত" (মালিক, ২৪ ডিসেম্বর ২০২৬)
+            filters: ['date_range', 'branch', 'cost_centre'],
             groupBy: 'account_id',
             query: fn (array $f) => DB::table('ledger_entries')
                 ->join('accounts', 'accounts.id', '=', 'ledger_entries.account_id')
                 ->where('ledger_entries.company_id', $f['company_id'])
                 ->whereBetween('ledger_entries.trx_date', [$f['from'], $f['to']])
                 ->tap(ReportEngine::branchWall($f, 'ledger_entries.branch_id'))
+                ->when($f['cost_center_id'] ?? null, fn ($q, $centre) => $q->where('ledger_entries.cost_center_id', $centre))
                 ->where('accounts.type', Account::INCOME)
                 // ⛔ বছর বন্ধের দাখিলা বাদ — নইলে বছরের শেষ দিন পড়লে আয়-খরচ শূন্য দেখাত ([[YearEndService::closingSources()]])
                 ->whereNotIn('ledger_entries.source_type', YearEndService::closingSources())

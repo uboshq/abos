@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Accounts\Http\Controllers;
 
+use App\Core\Engines\Report\ReportChoices;
 use App\Core\Engines\Report\ReportEngine;
+use App\Core\Engines\Report\ReportResult;
 use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\AbosHead;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
@@ -14,10 +17,14 @@ use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\CostCenter;
 use App\Modules\Accounts\Reports\BranchesSideBySideReport;
 use App\Modules\Accounts\Reports\ChequeReports;
+use App\Modules\Accounts\Reports\CoreReports;
 use App\Modules\Accounts\Reports\ExpenseAnalysisReport;
+use App\Modules\Accounts\Reports\Filters\MoneyAccountFilter;
 use App\Modules\Accounts\Reports\FixedAssetReports;
 use App\Modules\Accounts\Reports\MonthlyCashReport;
+use App\Modules\Accounts\Reports\OwnerSelfApprovedReport;
 use App\Modules\Accounts\Reports\PartyLedgerReports;
+use App\Modules\Accounts\Services\FinancialStatements;
 use App\Modules\Accounts\Services\TrialBalancePaper;
 use App\Modules\Accounts\Services\TrialBalanceStatement;
 use Illuminate\Http\Request;
@@ -90,9 +97,9 @@ class ReportController extends Controller implements HasMiddleware
          */
         'inflow' => 'accounts.inflow',
         // ⭐ টাকা আসার ভাগ — দিন, শাখা, মাধ্যম; পাতার ট্যাব ([[CoreReports::inflowBreakdowns()]]; মালিক, ২৩ নভেম্বর ২০২৬)
-        'inflow-day' => \App\Modules\Accounts\Reports\CoreReports::INFLOW_DAY,
-        'inflow-branch' => \App\Modules\Accounts\Reports\CoreReports::INFLOW_BRANCH,
-        'inflow-channel' => \App\Modules\Accounts\Reports\CoreReports::INFLOW_CHANNEL,
+        'inflow-day' => CoreReports::INFLOW_DAY,
+        'inflow-branch' => CoreReports::INFLOW_BRANCH,
+        'inflow-channel' => CoreReports::INFLOW_CHANNEL,
         'ledger' => 'accounts.ledger',
         // ⭐ কাস্টমার ও সাপ্লায়ার লেজার — মালিক, ৩ অক্টোবর ২০২৬
         'customer-ledger' => PartyLedgerReports::CUSTOMER,
@@ -110,7 +117,7 @@ class ReportController extends Controller implements HasMiddleware
         // ⭐ চেকের খাতা — আগামী তারিখের, আজ জমার, ফেরত (২ অক্টোবর ২০২৬)
         'cheque-register' => ChequeReports::KEY,
         // ⭐ মালিকের নিজে পাকা করা কাগজ — সেতুটা মেনুর সারির সাথেই (মালিক, ২০ নভেম্বর ২০২৬)
-        'owner-self-approved' => \App\Modules\Accounts\Reports\OwnerSelfApprovedReport::KEY,
+        'owner-self-approved' => OwnerSelfApprovedReport::KEY,
         /*
          * ⭐ পক্ষভিত্তিক লক্ষ্য বনাম আদায় — মালিক, ১৪ অক্টোবর ২০২৬: "Accounts → রিপোর্ট"। ⓘ রিপোর্টটা Sales-এর (লক্ষ্য সেখানে),
          * তাই চাবিটা লেখা হিসেবে — Accounts Sales-এর উপর নির্ভর করে না ([[BoundariesTest]]); Sales বন্ধ থাকলে চাবিটা নেই, দরজা ৪০৪।
@@ -199,9 +206,9 @@ class ReportController extends Controller implements HasMiddleware
      *
      * @return array<string, mixed>
      */
-    private function profitLossForm(Request $request, string $key, \App\Core\Engines\Report\ReportResult $result): array
+    private function profitLossForm(Request $request, string $key, ReportResult $result): array
     {
-        if ($key !== 'accounts.profit_loss' || ! \App\Core\Support\AbosHead::on($request->user())) {
+        if ($key !== 'accounts.profit_loss' || ! AbosHead::on($request->user())) {
             return [];
         }
 
@@ -213,7 +220,7 @@ class ReportController extends Controller implements HasMiddleware
         ];
 
         return ['reportTabs' => $tabs] + ($list ? [] : [
-            'pl' => app(\App\Modules\Accounts\Services\FinancialStatements::class)->profitOrLoss(
+            'pl' => app(FinancialStatements::class)->profitOrLoss(
                 (string) $result->filters['from'], (string) $result->filters['to'],
                 ($result->filters['branch_id'] ?? null) === null ? null : (int) $result->filters['branch_id'],
             ),
@@ -345,8 +352,9 @@ class ReportController extends Controller implements HasMiddleware
             'accounts' => $definition->hasFilter('account')
                 // ⓘ টাকার হিসাবে কেবল টাকার খাত — ফোনের একই তালিকা থেকে ([[MoneyAccountFilter]])
                 // ⓘ টাকা আসার সব রূপেও তাই — সেখানে খাত মানে টাকা যে খাতে ঢুকেছে
-                ? ($key === MonthlyCashReport::KEY || isset(self::INFLOW_TABS[$slug])
-                    ? \App\Modules\Accounts\Reports\Filters\MoneyAccountFilter::accounts()->get()
+                // ⓘ নগদ বই আর ব্যাংক বইয়েও তাই — বইটা কেবল টাকার খাতের (২৪ ডিসেম্বর ২০২৬)
+                ? (in_array($key, [MonthlyCashReport::KEY, 'accounts.cash_book', 'accounts.bank_book'], true) || isset(self::INFLOW_TABS[$slug])
+                    ? MoneyAccountFilter::accounts()->get()
                     : Account::query()->postable()->active()->orderBy('code')->get())
                 : collect(),
 
@@ -414,7 +422,7 @@ class ReportController extends Controller implements HasMiddleware
                 Facets::pick('status', __('accounts::cheque.status'),
                     collect(['pdc', 'due', 'pending', 'deposited', 'cleared', 'bounced', 'cancelled'])->mapWithKeys(fn (string $c) => [$c => __('accounts::cheque.state_'.$c)])->all(),
                     __('accounts::cheque.status_all'))->look('amber', '●'),
-            ] : (isset(self::INFLOW_TABS[$slug]) ? \App\Core\Engines\Report\ReportChoices::facets($definition) : []),
+            ] : (isset(self::INFLOW_TABS[$slug]) ? ReportChoices::facets($definition) : []),
         ] + ($key === 'accounts.trial_balance' ? [
             // ⭐ রেওয়ামিল বিবরণী আকারে — দল, উপমোট, অবস্থার সারি; একই ইঞ্জিনের সারি থেকে (মালিক, ১৭ নভেম্বর ২০২৬)
             'statement' => app(TrialBalanceStatement::class)->build($request->only($definition->requestKeys())),
