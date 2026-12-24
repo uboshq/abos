@@ -418,10 +418,17 @@ class AppServiceProvider extends ServiceProvider
                 $user = $event->user;
                 if (! (bool) ($user->start_all_branches ?? false) && (bool) ($user->view_all_branches ?? true) && $user->current_company_id !== null) {
                     try {
-                        if ($user->current_branch_id === null) {
-                            $user->switchCompany((int) $user->current_company_id);
-                        }
-                        $user->forceFill(['view_all_branches' => false])->save();
+                        /*
+                         * ⛔ নিজের কোম্পানির ভিতরে — লগইনের মুহূর্তে কোম্পানি তখনো বসেনি, আর সেভের অডিট (`IsAudited`) কোম্পানি ছাড়া
+                         *   লেখে না: লাইভে (Managio, পাসকি লগইন, ২৪ ডিসেম্বর ২০২৬) "No company in context" — ধরা পড়ত, কিন্তু মানুষটা
+                         *   "সব শাখা"-তেই থেকে যেতেন, নিয়মটা খাটত না (শেষ অডিট)।
+                         */
+                        CompanyContext::forCompany((int) $user->current_company_id, function () use ($user): void {
+                            if ($user->current_branch_id === null) {
+                                $user->switchCompany((int) $user->current_company_id);
+                            }
+                            $user->forceFill(['view_all_branches' => false])->save();
+                        });
                     } catch (\Throwable $e) {
                         report($e); // ⓘ শাখা বসানো না গেলে লগইন থামে না — আগের মতো "সব শাখা"
                     }
