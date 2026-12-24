@@ -60,13 +60,15 @@ final class PartyReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'supplier.report',
             title: 'supplier::menu.payable_list',
-            filters: ['date_range', 'branch', 'party_type'],
+            // ⭐ একজন সরবরাহকারী বেছেও (মালিক, ২৪ ডিসেম্বর ২০২৬: "প্রত্যেকটা দেখে ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['date_range', 'branch', 'party_type', 'supplier_id'],
             groupBy: 'party_id',
             query: fn (array $f) => DB::table('ledger_entries')
                 ->join('suppliers', 'suppliers.id', '=', 'ledger_entries.party_id')
                 ->where('ledger_entries.company_id', $f['company_id'])
                 ->where('ledger_entries.party_type', Supplier::drillSourceType())
                 ->tap(ReportEngine::branchWall($f, 'ledger_entries.branch_id'))
+                ->when($f['supplier_id'] ?? null, fn ($q, $supplier) => $q->where('ledger_entries.party_id', $supplier))
                 /*
                  * পক্ষের ধরন ধরে ছাঁকা — "ট্রান্সপোর্টারদের কত দিতে হবে"।
                  *
@@ -173,7 +175,8 @@ final class PartyReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'supplier.report',
             title: 'supplier::menu.payment_schedule',
-            filters: ['date_range', 'branch', 'party_type'],
+            // ⭐ একজন সরবরাহকারী বেছেও (মালিক, ২৪ ডিসেম্বর ২০২৬: "প্রত্যেকটা দেখে ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['date_range', 'branch', 'party_type', 'supplier_id'],
             query: function (array $f) {
                 /*
                  * ⛔ বিলের বাকি — বিলের নিজের সংজ্ঞায় — পুনঃনিরীক্ষা, ৯ অক্টোবর ২০২৬।
@@ -215,6 +218,7 @@ final class PartyReports
                     ->where('pur_bills.status', DocumentStatus::CONFIRMED)
                     ->whereNull('pur_bills.deleted_at')
                     ->tap(ReportEngine::branchWall($f, 'pur_bills.branch_id'))
+                    ->when($f['supplier_id'] ?? null, fn ($q, $supplier) => $q->where('pur_bills.supplier_id', $supplier))
                     // ⭐ ধরন বাছা না থাকলে কেবল পণ্যের সরবরাহকারী (মালিক, ২ অক্টোবর ২০২৬)
                     ->when(
                         $f['party_type_id'] ?? null,
@@ -289,7 +293,8 @@ final class PartyReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'supplier.report',
             title: 'supplier::menu.ageing',
-            filters: ['date_range', 'branch', 'party_type'],
+            // ⭐ একজন সরবরাহকারী বেছেও (মালিক, ২৪ ডিসেম্বর ২০২৬: "প্রত্যেকটা দেখে ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['date_range', 'branch', 'party_type', 'supplier_id'],
             groupBy: 'party_id',
             query: function (array $f) {
                 $asOf = Carbon::parse($f['to']);
@@ -322,6 +327,7 @@ final class PartyReports
                     ->where('ledger_entries.company_id', $f['company_id'])
                     ->where('ledger_entries.party_type', Supplier::drillSourceType())
                     ->tap(ReportEngine::branchWall($f, 'ledger_entries.branch_id'))
+                    ->when($f['supplier_id'] ?? null, fn ($q, $supplier) => $q->where('ledger_entries.party_id', $supplier))
                     /* একই ছাঁকনি — বয়সের তালিকাতেও প্রশ্নটা একই */
                     // ⭐ ধরন বাছা না থাকলে কেবল পণ্যের সরবরাহকারী (মালিক, ২ অক্টোবর ২০২৬)
                     ->when($f['party_type_id'] ?? null,
