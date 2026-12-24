@@ -52,7 +52,11 @@ $retail = [
                 ['label' => 'pos::menu.open_counter', 'icon' => 'cash', 'route' => 'sales.pos.index', 'route_params' => ['counter' => 1], 'permission' => 'sales.pos',
                     'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'pos', 'cta' => true,
                     // ⭐ কাউন্টারের ভেতরের দরজা — সেলস বন্ধ থাকলেও রিটেইলের কাউন্টার চলে (মালিক, ২২ ডিসেম্বর ২০২৬, সিদ্ধান্ত ৩)
-                    'opens' => ['sales.pos.*', 'sales.print.invoice', 'sales.invoice.show', 'sales.doctor.quick']],
+                    'opens' => ['sales.pos.*', 'sales.print.invoice', 'sales.invoice.show', 'sales.doctor.quick'],
+                    // ⛔ সুইচ বন্ধে কাউন্টারের সব দরজা বন্ধ (খোঁজা, গিফট কার্ড, খোলা) — সারিটা `counter=1` বলে দরজা কেবল ঐ হুবহু ঠিকানা
+                    //   চিনত; উপসর্গটা আগে সেলস মেনুর "কাউন্টার" সারি বন্ধ করত, সেটা এক কাউন্টারে সরে গেছে (মালিক, ২৪ ডিসেম্বর ২০২৬;
+                    //   [[RefuseSwitchedOffScreens]], ম্যাক রান oc2: SwitchedOffScreensTest, TheCounterLooksUpAGiftCardTest)
+                    'also_closes' => ['sales.pos.']],
                 // ⓘ আলাদা "বদল ও পুরাতন কেনা" সারি নেই — কাউন্টারের ভিতরেই বিক্রি/বদল/পুরাতন কেনা (মালিক, ১৮ ডিসেম্বর ২০২৬: "একই কাউন্টারে … ঠিক করো")
                 /*
                  * ⭐ আন্তর্জাতিক রিটেইলের পূর্ণ মেনু (মালিক, ১৬ ডিসেম্বর ২০২৬: "আন্তর্জাতিক স্ট্যান্ডার্ড … যা যা লাগবে সব ঢোকাও") —
