@@ -35,17 +35,23 @@ final class InManagioPosOpensTheNewCounterTest extends TestCase
             ->assertRedirect(route('sales.pos.index', ['counter' => 1, 'warehouse' => 5]));
     }
 
-    public function test_abos_keeps_the_office_screen(): void
+    /**
+     * ⭐ আদিতেও (abos সংস্করণ) POS মানেই নতুন কাউন্টার — অফিসের পুরনো সাদা পর্দা আর নেই
+     *   (মালিক, ২৪ ডিসেম্বর ২০২৬: "রিটেইল ম্যানেজমেন্ট আলাদা মডিউল, সেলস আলাদা, ব্যাকএন্ডে ইঞ্জিন একটা")।
+     */
+    public function test_abos_sends_pos_to_the_counter_too(): void
     {
         config(['abos.edition' => 'abos']);
-        $this->get(route('sales.pos.index'))->assertOk();
+        $this->get(route('sales.pos.index', ['warehouse' => 5]))
+            ->assertRedirect(route('sales.pos.index', ['counter' => 1, 'warehouse' => 5]));
     }
 
     public function test_managio_create_menu_starts_with_pos_and_the_purchase_counter(): void
     {
         config(['abos.edition' => 'managio']);
         $html = $this->get(route('inventory.product.index'))->assertOk()->getContent();
-        $pos = strpos($html, 'href="'.route('sales.pos.index').'"');
+        // ⓘ "+"-এর POS সরাসরি কাউন্টারে (`counter=1`) — অফিসের পর্দা নেই, মাঝের redirect-ও নয়
+        $pos = strpos($html, 'href="'.e(route('sales.pos.index', ['counter' => 1])).'"');
         $direct = strpos($html, route('sales.direct.create'));
         $this->assertNotFalse($pos, 'POS is missing from the create menu');
         $this->assertTrue($direct === false || $pos < $direct, 'POS must come first');

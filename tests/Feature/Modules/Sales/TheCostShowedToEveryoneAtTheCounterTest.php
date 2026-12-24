@@ -57,6 +57,7 @@ use Tests\TestCase;
 final class TheCostShowedToEveryoneAtTheCounterTest extends TestCase
 {
     use RefreshDatabase;
+    use OpensTheCounter;
 
     private const PURCHASE_PRICE = '37.73';
 
@@ -268,6 +269,12 @@ final class TheCostShowedToEveryoneAtTheCounterTest extends TestCase
 
         [$url, $canary] = $this->plainDoor($door);
 
+        if ($door === 'pos.index') {
+            // ⓘ কাউন্টার খোলে কেবল খোলা শিফটে (অফিসের পর্দা নেই, ২৪ ডিসেম্বর ২০২৬) — কর্মীর নিজের শিফট
+            $this->actingAs($clerk);
+            $this->openTheCounter();
+        }
+
         foreach ([false, true] as $keyed) {
             if ($keyed) {
                 $clerk->givePermissionTo('sales.cost.view');
@@ -416,7 +423,7 @@ final class TheCostShowedToEveryoneAtTheCounterTest extends TestCase
             'direct.free_allowed' => [route('sales.direct.free_allowed', [
                 'product_id' => $this->product->id, 'qty' => '3',
             ]), '"known":true'],
-            'pos.index' => [route('sales.pos.index'), self::CODE],
+            'pos.index' => [route('sales.pos.index', ['counter' => 1]), self::CODE],
             'pos.lookup' => [route('sales.pos.lookup', ['code' => self::CODE]), self::CODE],
             'pos.bill' => [route('sales.pos.bill', ['no' => $no]), $no],
             'print.invoice' => [route('sales.print.invoice', $this->invoice), $no],

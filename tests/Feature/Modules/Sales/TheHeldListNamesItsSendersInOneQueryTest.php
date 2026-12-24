@@ -27,6 +27,7 @@ use Tests\TestCase;
 final class TheHeldListNamesItsSendersInOneQueryTest extends TestCase
 {
     use RefreshDatabase;
+    use OpensTheCounter;
 
     public function test_three_bills_from_three_senders_cost_one_users_query_and_keep_their_names(): void
     {
@@ -59,9 +60,11 @@ final class TheHeldListNamesItsSendersInOneQueryTest extends TestCase
 
         $ids = $senders->pluck('id')->map(fn ($id): int => (int) $id)->all();
 
+        // ⓘ শিফট খোলা আগে — গোনা কেবল কাউন্টারের পাতার নিজের প্রশ্ন (অফিসের পর্দা নেই, ২৪ ডিসেম্বর ২০২৬)
+        $this->openTheCounter();
         DB::flushQueryLog();
         DB::enableQueryLog();
-        $page = $this->get(route('sales.pos.index'))->assertOk();
+        $page = $this->get(route('sales.pos.index', ['counter' => 1]))->assertOk();
         $log = DB::getQueryLog();
         DB::disableQueryLog();
 

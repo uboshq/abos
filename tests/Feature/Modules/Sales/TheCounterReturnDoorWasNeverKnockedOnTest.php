@@ -144,7 +144,7 @@ final class TheCounterReturnDoorWasNeverKnockedOnTest extends TestCase
         $this->actingAs($this->outsider->fresh())
             ->post(route('sales.pos.return'), $this->takeBackPayload($invoice))
             ->assertSessionHasNoErrors()
-            ->assertRedirect(route('sales.pos.index'));
+            ->assertRedirect(route('sales.pos.index', ['counter' => 1]));
 
         $return = SalesReturn::query()->latest('id')->first();
 

@@ -30,6 +30,7 @@ use Tests\TestCase;
 final class TheMedicineCounterKnowsItsDoctorGenericAndMrpTest extends TestCase
 {
     use RefreshDatabase;
+    use OpensTheCounter;
 
     protected function setUp(): void
     {
@@ -88,12 +89,12 @@ final class TheMedicineCounterKnowsItsDoctorGenericAndMrpTest extends TestCase
 
     public function test_the_counter_list_carries_generic_and_mrp(): void
     {
-        $id = (int) collect($this->get(route('sales.pos.index'))->viewData('products'))->first()->id;
+        $id = (int) collect($this->counterPage()->viewData('products'))->first()->id;
         $product = Product::query()->findOrFail($id);
         $product->forceFill(['generic_name' => 'Paracetamol', 'strength' => '500 mg', 'mrp' => '10', 'rx_required' => true, 'pack_size' => 10])->save();
         $product->forceFill(['mrp' => '12'])->save();
 
-        $row = collect($this->get(route('sales.pos.index'))->assertOk()->viewData('products'))->firstWhere('id', $id);
+        $row = collect($this->counterPage()->assertOk()->viewData('products'))->firstWhere('id', $id);
 
         $this->assertSame('Paracetamol 500 mg', $row->generic);
         $this->assertSame(0, bccomp('12', (string) $row->mrp, 4));

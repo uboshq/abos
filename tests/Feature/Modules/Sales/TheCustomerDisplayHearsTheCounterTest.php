@@ -27,6 +27,7 @@ use Tests\TestCase;
 final class TheCustomerDisplayHearsTheCounterTest extends TestCase
 {
     use RefreshDatabase;
+    use OpensTheCounter;
 
     private User $owner;
 
@@ -74,7 +75,8 @@ final class TheCustomerDisplayHearsTheCounterTest extends TestCase
         $this->assertSame((string) __('sales::field.cash'), $paid['parts'][0]['label']);
         $this->assertSame(2.0, (float) $paid['pieces']);
 
-        $html = $this->withSession(['display_paid' => $paid])->get(route('sales.pos.index'))->assertOk()->getContent();
+        $this->withSession(['display_paid' => $paid]);
+        $html = $this->counterPage()->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/<script type="application\/json" id="pos-display-paid"[^>]*>\{[^<]*"bill_no":"'.preg_quote((string) $invoice->document_no, '/').'"/', (string) $html);
     }
 
@@ -87,14 +89,15 @@ final class TheCustomerDisplayHearsTheCounterTest extends TestCase
         $this->actingAs($this->owner);
 
         $this->assertTrue(Route::has('pos.display.push'), 'গ্রাহকের ডিসপ্লের দরজা নেই।');
-        $this->get(route('sales.pos.index'))->assertOk()
+        $this->counterPage()->assertOk()
             ->assertSee('<meta name="pos-display-push" content="'.route('pos.display.push').'">', false)
             ->assertDontSee('id="pos-display-paid"', false);
     }
 
     public function test_the_counter_catalogue_carries_the_colour_field(): void
     {
-        $html = (string) $this->actingAs($this->owner)->get(route('sales.pos.index'))->assertOk()->getContent();
+        $this->actingAs($this->owner);
+        $html = (string) $this->counterPage()->assertOk()->getContent();
 
         $this->assertStringContainsString('&quot;colour&quot;:null', $html, 'কাউন্টারের পণ্যে রঙের ঘর নেই — ডিসপ্লে রং দেখাতে পারবে না।');
     }

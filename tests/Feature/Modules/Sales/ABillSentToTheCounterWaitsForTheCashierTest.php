@@ -30,6 +30,7 @@ use Tests\TestCase;
 final class ABillSentToTheCounterWaitsForTheCashierTest extends TestCase
 {
     use RefreshDatabase;
+    use OpensTheCounter;
 
     private Company $company;
 
@@ -68,7 +69,7 @@ final class ABillSentToTheCounterWaitsForTheCashierTest extends TestCase
         $this->assertNotNull($sent->to_counter_at);
         $this->assertSame($this->owner->id, (int) $sent->to_counter_by);
 
-        $first = collect($this->get(route('sales.pos.index'))->assertOk()->viewData('parked'))->first();
+        $first = collect($this->counterPage()->assertOk()->viewData('parked'))->first();
         $this->assertSame($sent->id, $first->id, 'ⓘ কাউন্টারে পাঠানো বিল তালিকায় আগে');
         $this->assertTrue($first->to_counter);
     }

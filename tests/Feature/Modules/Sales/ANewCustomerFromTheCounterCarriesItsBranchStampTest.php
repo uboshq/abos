@@ -20,6 +20,7 @@ use Tests\TestCase;
 final class ANewCustomerFromTheCounterCarriesItsBranchStampTest extends TestCase
 {
     use RefreshDatabase;
+    use OpensTheCounter;
 
     protected function setUp(): void
     {
@@ -29,14 +30,14 @@ final class ANewCustomerFromTheCounterCarriesItsBranchStampTest extends TestCase
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         config(['abos.branch_pin.grace_until' => now()->subMinute()->toIso8601String()]);
-        // ⓘ POS-এর পর্দা সুইচে চলে — বন্ধ থাকলে ৪০৪ (Mac cs20); এই সংস্করণে অফিসের POS পাতা খোলে
+        // ⓘ POS-এর পর্দা সুইচে চলে — বন্ধ থাকলে ৪০৪ (Mac cs20); অফিসের পর্দা আর নেই, সব সংস্করণে নতুন কাউন্টার (২৪ ডিসেম্বর ২০২৬)
         app(\App\Core\Services\SettingsService::class)->set('sales.screen_pos', true);
         config(['abos.edition' => 'abos']);
     }
 
     public function test_the_counter_page_carries_the_stamp_and_a_stamped_save_lands(): void
     {
-        $html = $this->get(route('sales.pos.index'))->assertOk()->getContent();
+        $html = $this->counterPage()->assertOk()->getContent();
         $this->assertStringContainsString('name="'.FormBranchPin::FIELD.'"', (string) $html, '⛔ কাউন্টারের পাতায় শাখার ছাপের ঘর নেই — pos.js পাঠাবে কী?');
 
         $stamp = app(FormBranchPin::class)->stamp();

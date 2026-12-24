@@ -119,7 +119,7 @@ final class TheCounterBillsTheNextCustomerWithoutReloadingTest extends TestCase
             ->assertSessionHas('display_paid');
 
         $this->sell('1000', 'old-2', $this->freshOnce(), ['X-Counter-Fast' => '1'], false)
-            ->assertRedirect(route('sales.pos.index'))
+            ->assertRedirect(route('sales.pos.index', ['counter' => 1]))
             ->assertSessionHas('print_url');
     }
 }

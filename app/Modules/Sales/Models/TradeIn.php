@@ -224,6 +224,6 @@ class TradeIn extends Model implements Drillable, ShowsItselfForSigning
     {
         return $this->sales_invoice_id !== null
             ? ['sales.invoice.show', ['invoice' => $this->sales_invoice_id]]
-            : ['sales.pos.index', []];
+            : ['sales.pos.index', ['counter' => 1]];
     }
 }

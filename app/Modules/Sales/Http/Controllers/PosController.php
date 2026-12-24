@@ -152,23 +152,21 @@ class PosController extends Controller implements HasMiddleware
          * ⓘ অফিসের সাধারণ পর্দা (কাউন্টার মোড ছাড়া) আগের মতোই।
          */
         /*
-         * ⭐ Managio-তে POS মানেই নতুন কাউন্টার — অফিসের পুরনো সাদা পর্দা নয়
-         *   (মালিক, ১৫ ডিসেম্বর ২০২৬: "Puraton counter dila keno?" — মেনুর POS `?counter=1` ছাড়া খুলত)।
+         * ⭐ POS মানেই নতুন কাউন্টার, সব সংস্করণে — অফিসের পুরনো সাদা পর্দা আর কোথাও খোলে না
+         *   (মালিক, ১৫ ডিসেম্বর ২০২৬ Managio-তে: "Puraton counter dila keno?"; ২৪ ডিসেম্বর ২০২৬ আদিতেও: "রিটেইল ম্যানেজমেন্ট আলাদা
+         *   মডিউল, সেলস আলাদা, ব্যাকএন্ডে ইঞ্জিন একটা")। `?counter=1` ছাড়া এলে সেখানেই ফেরত।
          */
-        if (! CounterMode::wanted() && config('abos.edition') === 'managio') {
+        if (! CounterMode::wanted()) {
             return redirect()->route('sales.pos.index', ['counter' => 1] + $request->query());
         }
 
-        $shift = null;
-        if (CounterMode::wanted()) {
-            $shift = app(ShiftService::class)->openFor((int) $request->user()->id);
+        $shift = app(ShiftService::class)->openFor((int) $request->user()->id);
 
-            if ($shift === null) {
-                return redirect()->route('sales.pos.open', ['counter' => 1]);
-            }
+        if ($shift === null) {
+            return redirect()->route('sales.pos.open', ['counter' => 1]);
         }
 
-        return view($shift !== null ? 'sales::pos.counter' : 'sales::pos.index', [
+        return view('sales::pos.counter', [
             'shift' => $shift,
 
             /*
@@ -177,7 +175,7 @@ class PosController extends Controller implements HasMiddleware
              *   এখন মাথায় এক লাইন আর শিফটের শাখায় যাওয়ার বোতাম — হেডারের শাখা বাছার একই দরজা (branch.switch)।
              * ⛔ চুপচাপ শাখা বদলানো নয়, পাহারায় ছাড়ও নয় (সমন্বয়ক, ১০ ডিসেম্বর ২০২৬)।
              */
-            'allBranchesShift' => $shift !== null && $shift->branch_id !== null && app(AllBranchesView::class)->on($request->user())
+            'allBranchesShift' => $shift->branch_id !== null && app(AllBranchesView::class)->on($request->user())
                 ? Branch::query()->find((int) $shift->branch_id)
                 : null,
 
@@ -185,23 +183,23 @@ class PosController extends Controller implements HasMiddleware
              * ⭐ Ctrl+T টাকা তোলা — কোন নগদ খাতে (সেফ/মূল ক্যাশ; এই ড্রয়ারটা নিজে নয়), আর কে সাক্ষী (আমি ছাড়া কোম্পানির যে কেউ, তাঁর পিনে)।
              * ⓘ নিয়ম [[ShiftMovements::pickup()]]-এ — এখানে কেবল বাছার তালিকা।
              */
-            'pickupTo' => $shift === null ? collect() : app(ShiftMovements::class)->accountsFor($shift, Account::CASH),
+            'pickupTo' => app(ShiftMovements::class)->accountsFor($shift, Account::CASH),
             /*
              * ⭐ Alt+B ব্যাংকে জমা — কোন ব্যাংক খাতে ([[ShiftMovements::bankDeposit()]]); টাকা তোলার তালিকার একই শাখার নিয়ম
              *   (মালিকের ok ১০ ডিসেম্বর ২০২৬, টাকা তোলার ধাঁচ) — তালিকা এক জায়গায়: [[ShiftMovements::accountsFor()]]
              */
-            'bankTo' => $shift === null ? collect() : app(ShiftMovements::class)->accountsFor($shift, Account::BANK),
-            'witnesses' => $shift === null ? collect() : app(ShiftMovements::class)->witnessesFor((int) $request->user()->id),
+            'bankTo' => app(ShiftMovements::class)->accountsFor($shift, Account::BANK),
+            'witnesses' => app(ShiftMovements::class)->witnessesFor((int) $request->user()->id),
             // ⛔ গাইডের বেশি দামে কেনা আর হাতে-লেখা কার্ড স্লিপ — কেবল অনুমোদনের চাবিধারী ([[CounterOverride]])
-            'overriders' => $shift === null ? collect() : app(CounterOverride::class)->approversFor((int) $request->user()->id),
+            'overriders' => app(CounterOverride::class)->approversFor((int) $request->user()->id),
             // ⭐ নিজের ঘর (নমুনা s6) — পদ · কর্মী নম্বর, মোবাইল, শেষ প্রবেশ, আজকের বিল
-            'me' => $shift === null ? null : $this->meFacts($request->user()),
+            'me' => $this->meFacts($request->user()),
             /*
              * ⭐ বদল ও পুরনো কেনার পর্দা (মালিক, ১৭ ডিসেম্বর ২০২৬: "বাই এবং এক্সচেঞ্জের নমুনা অনুযায়ী কাউন্টারগুলো করে ফেলো") —
              *   নম্বর-রাখা নতুন মডেল, গ্রেড, মডেল×গ্রেডের দামের গাইড আর পুরনো কেনার নগদ সীমা।
              * ⓘ পর্দা কেবল দেখায় কখন PIN লাগবে; আসল যাচাই সার্ভারেই ([[TradeInService::assertCanTakeIn()]], [[TradeInService::approverFor()]])।
              */
-            'trade' => $shift === null ? null : [
+            'trade' => [
                 'models' => Product::query()->where('track_serial', true)->whereNull('used_twin_of')->where('is_active', true)
                     ->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn'])
                     ->map(fn (Product $p) => ['id' => (string) $p->id, 'name' => $p->name().' · '.$p->code])->values(),
@@ -228,7 +226,7 @@ class PosController extends Controller implements HasMiddleware
              * ⓘ বিলে শিফটের ঘর নেই; শিফট এক জনের এক ড্রয়ারে, তাই "আমার, শিফট খোলার পরে, কাউন্টারের চাবিসহ" = এই শিফটের
              *   (শিফটের বিল-গোনা [[ShiftService::figures()]]-এর একই সংজ্ঞা — অফিসের বিল আসে না)।
              */
-            'lastBill' => $shift === null ? null : SalesInvoice::query()->withoutGlobalScope('user-branch')
+            'lastBill' => SalesInvoice::query()->withoutGlobalScope('user-branch')
                 ->where('created_by', (int) $request->user()->id)
                 ->where('status', '!=', DocumentStatus::DRAFT)
                 ->whereNull('parked_at')
@@ -246,7 +244,7 @@ class PosController extends Controller implements HasMiddleware
             ],
             // ⭐ বিক্রয়কর্মী বাছা — সেটিং বন্ধ থাকলে তালিকাই যায় না
             'salespersonMode' => (string) $this->settings->get('sales.pos_salesperson', 'off'),
-            'salespeople' => $shift === null || $this->settings->get('sales.pos_salesperson', 'off') === 'off' ? collect() : User::query()
+            'salespeople' => $this->settings->get('sales.pos_salesperson', 'off') === 'off' ? collect() : User::query()
                 ->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id())->where('company_user.is_active', true))
                 ->orderBy('name')->get(['id', 'name']),
             'menu' => $this->menu->forUser($request->user()),
@@ -258,8 +256,8 @@ class PosController extends Controller implements HasMiddleware
             'warehouse' => $warehouse,
             // ⭐ কাউন্টারের সুবিধার সুইচ — ওষুধেরগুলো কেবল ফার্মেসি-ধরনের কাউন্টারে ([[CounterFeatures]])
             'features' => app(CounterFeatures::class)->for(
-                $shift?->branch_id !== null ? (int) $shift->branch_id : $this->featureBranch(),
-                $shift?->cash_till_id !== null ? (int) $shift->cash_till_id : null,
+                $shift->branch_id !== null ? (int) $shift->branch_id : $this->featureBranch(),
+                $shift->cash_till_id !== null ? (int) $shift->cash_till_id : null,
             ),
             'walkinId' => (int) $this->settings->get('sales.walkin_customer_id', 0),
             'todaysTotal' => $this->pos->todaysTotal(),
@@ -365,14 +363,15 @@ class PosController extends Controller implements HasMiddleware
     }
 
     /**
-     * ⓘ কাউন্টার মোডে থাকলে ফেরার ঠিকানাতেও কাউন্টার মোড — নাহলে বিক্রির পরে মেনু-বারসহ অফিসের পর্দা খুলে যেত।
+     * ⓘ ফেরার ঠিকানা সবসময় কাউন্টারেই — অফিসের পর্দা আর নেই (মালিক, ২৪ ডিসেম্বর ২০২৬: "ব্যাকএন্ডে ইঞ্জিন একটা"), তাই
+     *   `counter=1` ছাড়া ফিরলে [[index()]] আবার কাউন্টারে পাঠাত — দুবার redirect।
      *
      * @param  array<string, mixed>  $params
      * @return array<string, mixed>
      */
     private function stay(array $params = []): array
     {
-        return CounterMode::wanted() ? [...$params, CounterMode::PARAM => 1] : $params;
+        return [...$params, CounterMode::PARAM => 1];
     }
 
     /** ঠিকানায় বলা খসড়াটা — থাকলে, আর সেটা এখনো খসড়া হলে। */

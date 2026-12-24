@@ -20,6 +20,7 @@ use App\Modules\Sales\Services\PosService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Tests\Feature\Modules\Sales\OpensTheCounter;
 use Tests\TestCase;
 
 /**
@@ -47,6 +48,7 @@ use Tests\TestCase;
  */
 class TheManagerNeverSawTheDiscountTest extends TestCase
 {
+    use OpensTheCounter;
     use RefreshDatabase;
 
     private Company $company;
@@ -348,9 +350,10 @@ class TheManagerNeverSawTheDiscountTest extends TestCase
 
         // ২. তুললেন — কার্ট ফিরল, আর অনুমোদনের ঘরটা এল।
         $this->post(route('sales.pos.resume', ['invoice' => $parked->id]))
-            ->assertRedirect(route('sales.pos.index', ['resume' => $parked->id]));
+            ->assertRedirect(route('sales.pos.index', ['resume' => $parked->id, 'counter' => 1]));
 
-        $this->get(route('sales.pos.index', ['resume' => $parked->id]))
+        // ⭐ এক কাউন্টার (মালিক, ২৪ ডিসেম্বর ২০২৬) — তোলা বিল নতুন কাউন্টারে খোলে, খোলা শিফটে
+        $this->counterPage(['resume' => $parked->id])
             ->assertOk()
             ->assertSee(__('sales::message.pos_needs_approval'))
             ->assertSee('name="approver_password"', false)

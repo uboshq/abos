@@ -10,6 +10,7 @@ use App\Models\Company;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Feature\Modules\Sales\OpensTheCounter;
 use Tests\TestCase;
 
 /**
@@ -25,6 +26,7 @@ use Tests\TestCase;
  */
 class SwitchedOffScreensTest extends TestCase
 {
+    use OpensTheCounter;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -146,10 +148,13 @@ class SwitchedOffScreensTest extends TestCase
     public function test_the_counter_is_shut_by_default_and_so_is_its_scan(): void
     {
         // ⭐ এখন ডিফল্ট চালু (মালিক, ২২ ডিসেম্বর ২০২৬: "এক সফটওয়্যার, সব চালু") — কোম্পানি নিজে বন্ধ করলে তিনটাই বন্ধ, সেটাই এখানে
-        $this->get(route('sales.pos.index'))->assertOk();
+        // ⭐ এক কাউন্টার (মালিক, ২৪ ডিসেম্বর ২০২৬) — POS মানে নতুন কাউন্টার (`counter=1`, খোলা শিফটে)
+        $this->counterPage()->assertOk();
         $this->switchOff('sales.screen_pos');
 
         $this->get(route('sales.pos.index'))->assertNotFound();
+        $this->get(route('sales.pos.index', ['counter' => 1]))->assertNotFound();
+        $this->get(route('sales.pos.open', ['counter' => 1]))->assertNotFound();
         $this->getJson(route('sales.pos.lookup', ['code' => '123']))->assertNotFound();
         $this->get(route('sales.shift.index'))->assertNotFound();
     }
@@ -159,7 +164,7 @@ class SwitchedOffScreensTest extends TestCase
     {
         app(SettingsService::class)->set('sales.screen_pos', true);
 
-        $this->get(route('sales.pos.index'))->assertOk();
+        $this->counterPage()->assertOk();
         $this->get(route('sales.shift.index'))->assertOk();
     }
 

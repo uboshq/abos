@@ -24,6 +24,7 @@ use App\Modules\Sales\Services\PosService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Tests\Feature\Modules\Sales\OpensTheCounter;
 use Tests\TestCase;
 
 /**
@@ -39,6 +40,7 @@ use Tests\TestCase;
  */
 class PosTest extends TestCase
 {
+    use OpensTheCounter;
     use RefreshDatabase;
 
     private Company $company;
@@ -362,7 +364,8 @@ class PosTest extends TestCase
 
     public function test_the_counter_screen_opens_with_the_catalogue(): void
     {
-        $response = $this->actingAs($this->user)->get(route('sales.pos.index'))->assertOk();
+        // ⭐ এক কাউন্টার (মালিক, ২৪ ডিসেম্বর ২০২৬) — তালিকাটা এখন নতুন কাউন্টার থেকে, খোলা শিফটে
+        $response = $this->actingAs($this->user)->counterPage()->assertOk();
 
         $products = $response->viewData('products');
 
@@ -407,7 +410,7 @@ class PosTest extends TestCase
         $invoice = SalesInvoice::query()->latest('id')->firstOrFail();
 
         // ⭐ ৮০mm রসিদ নতুন ট্যাবে, POS খালি হয়ে পরের ক্রেতার জন্য (মালিক, ২৩ নভেম্বর ২০২৬)
-        $response->assertRedirect(route('sales.pos.index'))
+        $response->assertRedirect(route('sales.pos.index', ['counter' => 1]))
             ->assertSessionHas('print_url', route('sales.print.invoice', [
                 'invoice' => $invoice->id,
                 'paper' => '80mm',
@@ -435,6 +438,9 @@ class PosTest extends TestCase
         $stranger->forceFill(['current_company_id' => $this->company->id])->save();
 
         $this->actingAs($stranger)->get(route('sales.pos.index'))->assertForbidden();
+        // ⛔ কাউন্টারের আসল দরজাতেও (`counter=1`) — অনুমতি ছাড়া কাউন্টার খোলে না, শিফটের পাতাও নয়
+        $this->actingAs($stranger)->get(route('sales.pos.index', ['counter' => 1]))->assertForbidden();
+        $this->actingAs($stranger)->get(route('sales.pos.open', ['counter' => 1]))->assertForbidden();
     }
 
     /** এক কোম্পানির কাউন্টারে অন্য কোম্পানির পণ্য আসে না। */
@@ -450,7 +456,7 @@ class PosTest extends TestCase
         app(SettingsService::class)->set('sales.screen_pos', true);
 
         $products = $this->actingAs($this->user)
-            ->get(route('sales.pos.index'))
+            ->counterPage()
             ->assertOk()
             ->viewData('products');
 

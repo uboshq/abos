@@ -23,7 +23,7 @@ return [
 
     'rows' => [
         // sales
-        'pos' => ['route' => 'sales.pos.index', 'label' => 'pos::menu.pos', 'group' => 'sales', 'icon' => 'cash', 'can' => 'sales.pos', 'module' => 'pos'],
+        'pos' => ['route' => 'sales.pos.index', 'params' => ['counter' => 1], 'label' => 'pos::menu.pos', 'group' => 'sales', 'icon' => 'cash', 'can' => 'sales.pos', 'module' => 'pos'],
         'direct_sale' => ['route' => 'sales.direct.create', 'label' => 'core.create.direct_sale', 'group' => 'sales', 'icon' => 'sales',
             'can' => 'sales.challan.create', 'module' => 'sales', 'setting' => 'sales.screen_direct'],
         // ⓘ সেলসের মেনু থেকে + বোতামে (মেনু ছাঁটাই, নিয়ম ক — মালিক, ২২ ডিসেম্বর ২০২৬)

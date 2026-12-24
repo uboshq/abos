@@ -222,7 +222,11 @@ final class AFormLandsInTheBranchItWasOpenedInTest extends TestCase
         \App\Modules\Accounts\Models\CashTill::query()->withoutGlobalScopes()->whereKey($till->id)->update(['branch_id' => null]);
         $product = Product::query()->orderBy('id')->firstOrFail();
         $sale = ['warehouse_id' => $warehouse->id, 'paid' => '300', 'lines' => [['product_id' => $product->id, 'qty' => '2', 'rate' => '150']]];
-        $counter = route('sales.pos.index');
+        // ⭐ এক কাউন্টার (মালিক, ২৪ ডিসেম্বর ২০২৬) — বিক্রির পর্দা নতুন কাউন্টার (`counter=1`), আর তা খোলে কেবল খোলা শিফটে:
+        //   শিফট সেই শাখাহীন টিলেই, তাই দুই শাখাতেই একই শিফট — দাবিটা আগের মতোই কেবল ছাপ মাপে
+        $counter = route('sales.pos.index', ['counter' => 1]);
+        $this->actingAs($owner);
+        app(\App\Modules\Sales\Services\ShiftService::class)->open(\App\Modules\Accounts\Models\CashTill::query()->withoutGlobalScopes()->findOrFail($till->id), '0');
         $invoices = fn () => \App\Modules\Sales\Models\SalesInvoice::query()->withoutGlobalScopes()->where('company_id', $this->company->id)->count();
 
         $this->as($owner, $this->opened->id);

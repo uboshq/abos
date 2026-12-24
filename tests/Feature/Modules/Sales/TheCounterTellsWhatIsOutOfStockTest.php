@@ -30,6 +30,7 @@ use Tests\TestCase;
 final class TheCounterTellsWhatIsOutOfStockTest extends TestCase
 {
     use RefreshDatabase;
+    use OpensTheCounter;
 
     private Company $company;
 
@@ -49,7 +50,7 @@ final class TheCounterTellsWhatIsOutOfStockTest extends TestCase
     /** একটা মজুদ-আছে পণ্য — তার সব মজুদ অন্য গুদামে সরিয়ে দিয়ে এখানে শূন্য করা হয় */
     private function emptiedHere(): array
     {
-        $id = (int) collect($this->get(route('sales.pos.index'))->assertOk()->viewData('products'))->first()->id;
+        $id = (int) collect($this->counterPage()->assertOk()->viewData('products'))->first()->id;
         $product = Product::query()->findOrFail($id);
 
         $other = Warehouse::acrossWarehouses()->whereKeyNot($this->here->id)->first();
@@ -78,7 +79,7 @@ final class TheCounterTellsWhatIsOutOfStockTest extends TestCase
 
     public function test_a_product_in_stock_here_is_not_listed(): void
     {
-        $id = (int) collect($this->get(route('sales.pos.index'))->viewData('products'))->first()->id;
+        $id = (int) collect($this->counterPage()->viewData('products'))->first()->id;
         $code = (string) Product::query()->findOrFail($id)->code;
 
         $rows = $this->getJson(route('sales.pos.out_of_stock', ['q' => $code]))->assertOk()->json();
@@ -97,7 +98,7 @@ final class TheCounterTellsWhatIsOutOfStockTest extends TestCase
 
     public function test_medicine_buttons_stay_hidden_without_the_pharmacy_kind(): void
     {
-        $features = $this->get(route('sales.pos.index'))->assertOk()->viewData('features');
+        $features = $this->counterPage()->assertOk()->viewData('features');
 
         foreach (CounterFeatures::ALL as $feature) {
             $this->assertTrue($features[$feature], "ⓘ {$feature} ডিফল্টে চালু");
