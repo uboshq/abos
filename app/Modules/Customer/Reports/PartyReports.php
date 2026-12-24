@@ -9,6 +9,7 @@ use App\Core\Engines\Report\ReportDefinition;
 use App\Core\Engines\Report\ReportEngine;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\MasterData\Models\Location;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -59,7 +60,7 @@ final class PartyReports
      * ১ লাখ বকেয়ার পাশে কাল ৫০ হাজারের বিল আজ বাতিল হলে ৯০+ = ৫০ হাজার, ০–৩০ = ৫০ হাজার — সবচেয়ে ঝুঁকির বকেয়াটাই লুকাত।
      * ⓘ উল্টো সারি মূলের হুবহু আয়না ([[PostingEngine::reverse()]]), তাই মোট বকেয়া বদলায় না; সম্পাদনার নতুন দাখিলা থাকে।
      */
-    private static function withoutUndonePostings(\Illuminate\Database\Query\Builder $q, string $to): void
+    private static function withoutUndonePostings(Builder $q, string $to): void
     {
         $q->where('ledger_entries.source_type', 'not like', '%:reversal')
             ->whereNotExists(fn ($undo) => $undo->selectRaw('1')->from('ledger_entries as undo')
@@ -101,7 +102,8 @@ final class PartyReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'customer.report',
             title: 'customer::menu.collection',
-            filters: ['date_range', 'branch', 'party_type'],
+            // ⭐ এলাকা আর বিক্রয়কর্মী দিয়েও — দোকানের মইয়ের তিন ধাপের যেকোনোটায় (মালিক, ২৪ ডিসেম্বর ২০২৬: "প্রত্যেকটা দেখে ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['date_range', 'branch', 'party_type', 'location_id', 'salesman_id'],
             groupBy: 'party_id',
             query: fn (array $f) => DB::table('ledger_entries')
                 ->join('customers', 'customers.id', '=', 'ledger_entries.party_id')
@@ -110,6 +112,7 @@ final class PartyReports
                 ->where('ledger_entries.party_type', Customer::drillSourceType())
                 ->tap(ReportEngine::branchWall($f, 'ledger_entries.branch_id'))
                 ->tap(ReportEngine::dealerWall($f, 'customers.id'))
+                ->tap(self::area($f))
                 /*
                  * পক্ষের ধরন ধরে ছাঁকা — "ডিলারদের কত বকেয়া, পাইকারদের কত"।
                  *
@@ -170,7 +173,8 @@ final class PartyReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'customer.report',
             title: 'customer::menu.no_limit',
-            filters: ['branch'],
+            // ⭐ এলাকা আর বিক্রয়কর্মী দিয়েও — দোকানের মইয়ের তিন ধাপের যেকোনোটায় (মালিক, ২৪ ডিসেম্বর ২০২৬: "প্রত্যেকটা দেখে ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['branch', 'location_id', 'salesman_id'],
             groupBy: 'id',
             query: fn (array $f) => DB::table('customers')
                 ->leftJoinSub(
@@ -197,6 +201,7 @@ final class PartyReports
                  */
                 ->tap(ReportEngine::branchWall($f, 'customers.branch_id'))
                 ->tap(ReportEngine::dealerWall($f, 'customers.id'))
+                ->tap(self::area($f))
 
                 ->where(fn ($q) => $q->whereNull('customers.credit_limit')
                     ->orWhere('customers.credit_limit', '<=', 0))
@@ -238,7 +243,8 @@ final class PartyReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'customer.report',
             title: 'customer::menu.due_list',
-            filters: ['date_range', 'branch', 'party_type'],
+            // ⭐ এলাকা আর বিক্রয়কর্মী দিয়েও — দোকানের মইয়ের তিন ধাপের যেকোনোটায় (মালিক, ২৪ ডিসেম্বর ২০২৬: "প্রত্যেকটা দেখে ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['date_range', 'branch', 'party_type', 'location_id', 'salesman_id'],
             groupBy: 'party_id',
             query: fn (array $f) => DB::table('ledger_entries')
                 ->join('customers', 'customers.id', '=', 'ledger_entries.party_id')
@@ -247,6 +253,7 @@ final class PartyReports
                 ->where('ledger_entries.party_type', Customer::drillSourceType())
                 ->tap(ReportEngine::branchWall($f, 'ledger_entries.branch_id'))
                 ->tap(ReportEngine::dealerWall($f, 'customers.id'))
+                ->tap(self::area($f))
                 /*
                  * পক্ষের ধরন ধরে ছাঁকা — "ডিলারদের কত বকেয়া, পাইকারদের কত"।
                  *
@@ -303,7 +310,8 @@ final class PartyReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'customer.report',
             title: 'customer::menu.ageing',
-            filters: ['date_range', 'branch', 'party_type'],
+            // ⭐ এলাকা আর বিক্রয়কর্মী দিয়েও — দোকানের মইয়ের তিন ধাপের যেকোনোটায় (মালিক, ২৪ ডিসেম্বর ২০২৬: "প্রত্যেকটা দেখে ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['date_range', 'branch', 'party_type', 'location_id', 'salesman_id'],
             groupBy: 'party_id',
             query: function (array $f) {
                 $asOf = Carbon::parse($f['to']);
@@ -355,6 +363,7 @@ final class PartyReports
                     ->where('ledger_entries.party_type', Customer::drillSourceType())
                     ->tap(ReportEngine::branchWall($f, 'ledger_entries.branch_id'))
                     ->tap(ReportEngine::dealerWall($f, 'customers.id'))
+                    ->tap(self::area($f))
                     /* একই ছাঁকনি — প্রশ্নটা এখানেও একই */
                     ->when($f['party_type_id'] ?? null,
                         fn ($q, $type) => $q->where('customers.party_type_id', $type))
@@ -467,6 +476,20 @@ final class PartyReports
      * ⓘ তিনটাই যথেষ্ট: দোকান বসে পয়েন্টে (কখনো রুটে), আর এরিয়া তার ঠিক
      * উপরে বা আরেক ধাপ উপরে। ⚠️ `leftJoin` — মই না থাকলেও সারিটা থাকে।
      */
+    /**
+     * ⭐ এলাকা আর বিক্রয়কর্মী — মইয়ের তিন ধাপ (`l0`/`l1`/`l2`, [[joinLadder()]]) ধরে; বিক্রয়ের রিপোর্টের একই অর্থ (২৪ ডিসেম্বর ২০২৬)।
+     *
+     * @param  array<string, mixed>  $f
+     */
+    private static function area(array $f): \Closure
+    {
+        return fn ($q) => $q
+            ->when(! empty($f['location_id']), fn ($w) => $w->where(fn ($m) => $m->where('l0.id', (int) $f['location_id'])
+                ->orWhere('l1.id', (int) $f['location_id'])->orWhere('l2.id', (int) $f['location_id'])))
+            ->when(! empty($f['salesman_id']), fn ($w) => $w->where(fn ($m) => $m->where('l0.assigned_to', (int) $f['salesman_id'])
+                ->orWhere('l1.assigned_to', (int) $f['salesman_id'])->orWhere('l2.assigned_to', (int) $f['salesman_id'])));
+    }
+
     private static function joinLadder($query): void
     {
         $query->leftJoin('mdm_locations as l0', 'l0.id', '=', 'customers.location_id')
