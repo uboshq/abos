@@ -130,7 +130,8 @@ final class StockReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'inventory.report',
             title: 'inventory::menu.stock_value',
-            filters: ['date_range'],
+            // ⭐ পণ্য, ব্র্যান্ড আর শ্রেণি দিয়েও ছাঁকা যায় (মালিক, ২৪ ডিসেম্বর ২০২৬: "প্রত্যেকটা দেখে ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['date_range', 'product_id', 'brand_id', 'category_id'],
             groupBy: 'product_id',
             query: function (array $f) use ($in, $out, $free) {
                 /*
@@ -145,6 +146,7 @@ final class StockReports
 
                 return DB::table('inv_products as p')
                     ->leftJoin('mdm_units as u', 'u.id', '=', 'p.unit_id')
+                    ->tap(self::narrow($f, null))
                     ->leftJoinSub($in($before, null), 'oi', 'oi.product_id', '=', 'p.id')
                     ->leftJoinSub($out($before, null), 'oo', 'oo.product_id', '=', 'p.id')
                     ->leftJoinSub($in($f, $f['from']), 'pi', 'pi.product_id', '=', 'p.id')
@@ -301,7 +303,8 @@ final class StockReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'inventory.report',
             title: 'inventory::menu.stock_by_batch',
-            filters: ['branch'],
+            // ⭐ গুদাম, পণ্য, ব্র্যান্ড আর শ্রেণি দিয়েও ছাঁকা যায় (মালিক, ২৪ ডিসেম্বর ২০২৬: "প্রত্যেকটা দেখে ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['branch', 'warehouse_id', 'product_id', 'brand_id', 'category_id'],
             query: fn (array $f) => DB::table('inv_stock_movements as m')
                 ->join('inv_products as p', 'p.id', '=', 'm.product_id')
                 ->join('inv_warehouses as w', 'w.id', '=', 'm.warehouse_id')
@@ -317,6 +320,7 @@ final class StockReports
                 ->where('m.company_id', $f['company_id'])
                 ->tap(ReportEngine::branchWall($f, 'm.branch_id'))
                 ->tap(ReportEngine::warehouseWall($f, 'm.warehouse_id'))
+                ->tap(self::narrow($f, 'm.warehouse_id'))
                 /*
                  * ⛔ `w.name_bn` এখানে ছিল না — ২২ সেপ্টেম্বর ২০২৬।
                  *
@@ -448,7 +452,8 @@ final class StockReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'inventory.report',
             title: 'inventory::menu.expiring',
-            filters: ['branch'],
+            // ⭐ গুদাম, পণ্য, ব্র্যান্ড আর শ্রেণি দিয়েও ছাঁকা যায় (মালিক, ২৪ ডিসেম্বর ২০২৬: "প্রত্যেকটা দেখে ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['branch', 'warehouse_id', 'product_id', 'brand_id', 'category_id'],
             query: fn (array $f) => DB::table('inv_batches as b')
                 ->join('inv_products as p', 'p.id', '=', 'b.product_id')
                 ->leftJoin('inv_stock_movements as m', function ($join) {
@@ -459,6 +464,7 @@ final class StockReports
                 ->whereNotNull('b.expiry_date')
                 ->tap(ReportEngine::branchWall($f, 'm.branch_id'))
                 ->tap(ReportEngine::warehouseWall($f, 'm.warehouse_id'))
+                ->tap(self::narrow($f, 'm.warehouse_id'))
                 ->groupBy('b.id', 'b.batch_no', 'b.expiry_date', 'b.mrp', 'p.code', 'p.name_en', 'p.name_bn')
                 // শূন্য বা ঋণাত্মক লট বাদ — তালিকাটা কাজের জিনিস, ইতিহাস নয়
                 ->havingRaw('COALESCE(SUM(m.floor_change), 0) > 0')
@@ -589,13 +595,15 @@ final class StockReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'inventory.report',
             title: 'inventory::menu.stock_summary',
-            filters: ['date_range', 'branch'],
+            // ⭐ গুদাম, পণ্য, ব্র্যান্ড আর শ্রেণি দিয়েও ছাঁকা যায় (মালিক, ২৪ ডিসেম্বর ২০২৬: "প্রত্যেকটা দেখে ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['date_range', 'branch', 'warehouse_id', 'product_id', 'brand_id', 'category_id'],
             groupBy: 'product_id',
             query: fn (array $f) => DB::table('inv_stock_movements as m')
                 ->join('inv_products as p', 'p.id', '=', 'm.product_id')
                 ->where('m.company_id', $f['company_id'])
                 ->tap(ReportEngine::branchWall($f, 'm.branch_id'))
                 ->tap(ReportEngine::warehouseWall($f, 'm.warehouse_id'))
+                ->tap(self::narrow($f, 'm.warehouse_id'))
                 // শুরুর তারিখ ধরা হয় না: মজুদ একটা মুহূর্তের অবস্থা,
                 // পরিসরের নয় — ব্যালেন্স শিটে ঠিক একই যুক্তি
                 ->where('m.trx_date', '<=', $f['to'])
@@ -658,7 +666,8 @@ final class StockReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'inventory.report',
             title: 'inventory::menu.hold_report',
-            filters: ['date_range', 'branch'],
+            // ⭐ গুদাম, পণ্য, ব্র্যান্ড আর শ্রেণি দিয়েও ছাঁকা যায় (মালিক, ২৪ ডিসেম্বর ২০২৬: "প্রত্যেকটা দেখে ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['date_range', 'branch', 'warehouse_id', 'product_id', 'brand_id', 'category_id'],
             groupBy: 'product_id',
             query: fn (array $f) => DB::table('inv_stock_movements as m')
                 ->join('inv_products as p', 'p.id', '=', 'm.product_id')
@@ -666,6 +675,7 @@ final class StockReports
                 ->where('m.company_id', $f['company_id'])
                 ->tap(ReportEngine::branchWall($f, 'm.branch_id'))
                 ->tap(ReportEngine::warehouseWall($f, 'm.warehouse_id'))
+                ->tap(self::narrow($f, 'm.warehouse_id'))
                 ->where('m.trx_date', '<=', $f['to'])
                 ->where('m.hold_change', '<>', 0)
                 ->groupBy('m.product_id', 'p.code', 'p.name_en', 'p.name_bn', 'm.reason_code_id', 'r.name_en', 'r.name_bn')
@@ -720,7 +730,8 @@ final class StockReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'inventory.report',
             title: 'inventory::menu.stock_by_warehouse',
-            filters: ['date_range', 'branch'],
+            // ⭐ গুদাম, পণ্য, ব্র্যান্ড আর শ্রেণি দিয়েও ছাঁকা যায় (মালিক, ২৪ ডিসেম্বর ২০২৬: "প্রত্যেকটা দেখে ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['date_range', 'branch', 'warehouse_id', 'product_id', 'brand_id', 'category_id'],
 
             /*
              * ⛔ `groupBy` পর্দার দল নয় — ইঞ্জিনের **গোনার** চাবি।
@@ -739,6 +750,7 @@ final class StockReports
                 ->where('m.company_id', $f['company_id'])
                 ->tap(ReportEngine::branchWall($f, 'm.branch_id'))
                 ->tap(ReportEngine::warehouseWall($f, 'm.warehouse_id'))
+                ->tap(self::narrow($f, 'm.warehouse_id'))
 
                 /*
                  * ⓘ শুরুর তারিখ ধরা হয় না — মজুদ একটা মুহূর্তের অবস্থা,
@@ -840,7 +852,8 @@ final class StockReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'inventory.report',
             title: 'inventory::menu.adjustments',
-            filters: ['date_range', 'branch'],
+            // ⭐ গুদাম, পণ্য, ব্র্যান্ড আর শ্রেণি দিয়েও ছাঁকা যায় (মালিক, ২৪ ডিসেম্বর ২০২৬: "প্রত্যেকটা দেখে ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['date_range', 'branch', 'warehouse_id', 'product_id', 'brand_id', 'category_id'],
             query: fn (array $f) => DB::table('inv_stock_movements as m')
                 ->join('inv_products as p', 'p.id', '=', 'm.product_id')
                 ->join('inv_warehouses as w', 'w.id', '=', 'm.warehouse_id')
@@ -849,6 +862,7 @@ final class StockReports
                 ->where('m.company_id', $f['company_id'])
                 ->tap(ReportEngine::branchWall($f, 'm.branch_id'))
                 ->tap(ReportEngine::warehouseWall($f, 'm.warehouse_id'))
+                ->tap(self::narrow($f, 'm.warehouse_id'))
 
                 /* ⓘ এটা ঘটনার তালিকা, অবস্থার নয় — তাই পুরো পরিসর। */
                 ->whereBetween('m.trx_date', [$f['from'], $f['to']])
@@ -936,7 +950,8 @@ final class StockReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'inventory.report',
             title: 'inventory::menu.reserved_report',
-            filters: ['date_range', 'branch'],
+            // ⭐ গুদাম, পণ্য, ব্র্যান্ড আর শ্রেণি দিয়েও ছাঁকা যায় (মালিক, ২৪ ডিসেম্বর ২০২৬: "প্রত্যেকটা দেখে ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['date_range', 'branch', 'warehouse_id', 'product_id', 'brand_id', 'category_id'],
             groupBy: 'product_id',
             query: fn (array $f) => DB::table('inv_stock_movements as m')
                 ->join('inv_products as p', 'p.id', '=', 'm.product_id')
@@ -953,6 +968,7 @@ final class StockReports
                     ->whereIn('m.source_type', ['delivery_challan', 'delivery_challan:cancel']))
                 ->tap(ReportEngine::branchWall($f, 'm.branch_id'))
                 ->tap(ReportEngine::warehouseWall($f, 'm.warehouse_id'))
+                ->tap(self::narrow($f, 'm.warehouse_id'))
                 ->where('m.trx_date', '<=', $f['to'])
                 ->where('m.reserved_change', '<>', 0)
                 ->groupBy(
@@ -1038,9 +1054,9 @@ final class StockReports
          * বিক্রি করতে বলা হচ্ছে।
          */
         $suggested = 'CASE
-                WHEN p.max_level IS NOT NULL THEN GREATEST(p.max_level - '.$available.", 0)
+                WHEN p.max_level IS NOT NULL THEN GREATEST(p.max_level - '.$available.', 0)
                 WHEN p.reorder_qty IS NOT NULL THEN p.reorder_qty
-                WHEN p.reorder_level IS NOT NULL THEN GREATEST(p.reorder_level - ".$available.', 0)
+                WHEN p.reorder_level IS NOT NULL THEN GREATEST(p.reorder_level - '.$available.', 0)
                 ELSE NULL
             END';
 
@@ -1056,7 +1072,8 @@ final class StockReports
              * মজুদ তার সাথে মেলালে প্রস্তাবটাই ভুল হত। ⭐ তাই ছাঁকনি নেই, আর
              * শাখায় আটকানো মানুষকে রিপোর্টটা ফেরানো হয়।
              */
-            filters: [],
+            // ⭐ শাখা নয়, তবে পণ্য, ব্র্যান্ড আর শ্রেণি — স্তরটা পণ্যের, তাই এগুলো প্রস্তাব ভাঙে না (মালিক, ২৪ ডিসেম্বর ২০২৬)
+            filters: ['product_id', 'brand_id', 'category_id'],
             branchless: ReportDefinition::WHOLE_COMPANY,
 
             /*
@@ -1075,6 +1092,7 @@ final class StockReports
                 ->where('p.company_id', $f['company_id'])
                 ->whereNull('p.deleted_at')
                 ->where('p.is_active', true)
+                ->tap(self::narrow($f, null))
 
                 /*
                  * ⛔ যে পণ্যে পুনঃক্রয়ের স্তর বলা নেই, সে এই তালিকায়
@@ -1139,6 +1157,21 @@ final class StockReports
      * ঠিক; ⚠️ কিন্তু নতুন কোয়েরিতে উপনাম বদলালে ওটা নীরবে ভুল কলাম
      * পড়ত, তাই এখানে উপনামটা হাতে দেওয়া।
      */
+    /**
+     * ⭐ গুদাম, পণ্য, ব্র্যান্ড, শ্রেণি — ঘোষিত ছাঁকনিগুলো, `p` (পণ্য) ধরে; গুদাম কেবল চলাচলের সারিতে (২৪ ডিসেম্বর ২০২৬)।
+     * ⓘ `$f`-এ কেবল রিপোর্টের ঘোষিত ছাঁকনি আসে ([[ReportFilters::resolve()]]) — যেটা ঘোষণায় নেই সেটা এখানে খালি।
+     *
+     * @param  array<string, mixed>  $f
+     */
+    private static function narrow(array $f, ?string $warehouseColumn): \Closure
+    {
+        return fn ($q) => $q
+            ->when($warehouseColumn !== null && ! empty($f['warehouse_id']), fn ($w) => $w->where($warehouseColumn, (int) $f['warehouse_id']))
+            ->when(! empty($f['product_id']), fn ($w) => $w->where('p.id', (int) $f['product_id']))
+            ->when(! empty($f['brand_id']), fn ($w) => $w->where('p.brand_id', (int) $f['brand_id']))
+            ->when(! empty($f['category_id']), fn ($w) => $w->where('p.category_id', (int) $f['category_id']));
+    }
+
     private static function productNameFrom(string $alias): Expression
     {
         $name = app()->getLocale() === 'bn'
