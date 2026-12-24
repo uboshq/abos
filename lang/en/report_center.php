@@ -39,6 +39,17 @@ return [
         'team' => 'Salespeople & targets',
         'orders' => 'Orders & delivery',
         'schemes' => 'Schemes, commission & claims',
+        'books' => 'Books & ledgers',
+        'money' => 'Money & cheques',
+        'statements' => 'Financial statements',
+        'analysis' => 'Income & expense analysis',
+        'checks' => 'Checks & month close',
+        'stock' => 'Stock position',
+        'movement' => 'Stock movement',
+        'control' => 'Control & alerts',
+        'purchases' => 'Purchases',
+        'receiving' => 'Orders & receiving',
+        'payables' => 'Payables & settlement',
     ],
 
     'plan' => [

@@ -227,17 +227,17 @@ return [
         ],
         'reports' => [
             // ⭐ কাগজের খাতা — রিপোর্ট সেন্টার ধাপ ৬ (মালিক, ১ অক্টোবর ২০২৬)
-            ['label' => 'purchase::register.title', 'icon' => 'list', 'route' => 'purchase.report.show',
+            ['report_group' => 'purchases', 'label' => 'purchase::register.title', 'icon' => 'list', 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'register'], 'permission' => 'purchase.report', 'needs_setting' => 'purchase.full_process'],
             // ⭐ পরিশোধের সূচি — আজ কাকে দিতে হবে, সপ্তাহে কত যাবে (রিপোর্ট সেন্টার ধাপ ৪)
-            ['label' => 'purchase::due.title', 'icon' => 'calendar', 'route' => 'purchase.report.show',
+            ['report_group' => 'payables', 'label' => 'purchase::due.title', 'icon' => 'calendar', 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'payment-due'], 'permission' => 'purchase.report'],
             // ⭐ ক্রয় বিশ্লেষণ ও দরের বিশ্লেষণ — রিপোর্ট সেন্টার ধাপ ৩ ([[PurchaseAnalysisReports]])
-            ['label' => 'purchase::analysis.title', 'icon' => 'scale', 'route' => 'purchase.report.show',
+            ['report_group' => 'purchases', 'label' => 'purchase::analysis.title', 'icon' => 'scale', 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'analysis'], 'permission' => 'purchase.report'],
-            ['label' => 'purchase::analysis.price_title', 'icon' => 'scale', 'route' => 'purchase.report.show',
+            ['report_group' => 'purchases', 'label' => 'purchase::analysis.price_title', 'icon' => 'scale', 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'price-analysis'], 'permission' => 'purchase.report', 'needs_setting' => 'purchase.full_process'],
-            ['label' => 'purchase::menu.pending_orders', 'icon' => 'clock', 'route' => 'purchase.report.show',
+            ['report_group' => 'receiving', 'label' => 'purchase::menu.pending_orders', 'icon' => 'clock', 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'pending-orders'], 'permission' => 'purchase.report', 'needs_setting' => 'purchase.full_process'],
             /*
              * ⭐ মিলকরণের ব্যতিক্রম — ২৪ সেপ্টেম্বর ২০২৬।
@@ -246,11 +246,11 @@ return [
              * মিলকরণের ফল। ⚠️ সারিটা বিনা-বিলের ঠিক পাশে, কারণ
              * দুইটাই একই প্রশ্নের দুই দিক: কাগজ তিনটা মিলছে কি না।
              */
-            ['label' => 'purchase::menu.match_exceptions', 'icon' => 'alert-triangle',
+            ['report_group' => 'payables', 'label' => 'purchase::menu.match_exceptions', 'icon' => 'alert-triangle',
                 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'match-exceptions'], 'permission' => 'purchase.report', 'needs_setting' => 'purchase.full_process'],
 
-            ['label' => 'purchase::menu.uninvoiced', 'icon' => 'alert-triangle', 'route' => 'purchase.report.show',
+            ['report_group' => 'receiving', 'label' => 'purchase::menu.uninvoiced', 'icon' => 'alert-triangle', 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'uninvoiced'], 'permission' => 'purchase.report', 'needs_setting' => 'purchase.full_process'],
             /*
              * ⭐ দরের ইতিহাস — ২৪ সেপ্টেম্বর ২০২৬।
@@ -264,19 +264,19 @@ return [
              * ⓘ দরের ইতিহাসের পাশে: দাম আর সময়, দুইটাই এক সরবরাহকারীর
              * সম্পর্কে দুইটা আলাদা প্রশ্ন, আর দুইটাই দরাদরির কাজে লাগে।
              */
-            ['label' => 'purchase::menu.supplier_performance', 'icon' => 'clock',
+            ['report_group' => 'purchases', 'label' => 'purchase::menu.supplier_performance', 'icon' => 'clock',
                 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'supplier-performance'], 'permission' => 'purchase.report', 'needs_setting' => 'purchase.full_process'],
 
-            ['label' => 'purchase::menu.price_history', 'icon' => 'scale',
+            ['report_group' => 'purchases', 'label' => 'purchase::menu.price_history', 'icon' => 'scale',
                 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'price-history'], 'permission' => 'purchase.report'],
 
-            ['label' => 'purchase::menu.by_supplier', 'icon' => 'supplier', 'route' => 'purchase.report.show',
+            ['report_group' => 'purchases', 'label' => 'purchase::menu.by_supplier', 'icon' => 'supplier', 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'by-supplier'], 'permission' => 'purchase.report'],
 
             // ⭐ ক্রয়ের খরচ — ক্রয় ইনভয়েস অনুযায়ী (নমুনা v6 গ, ২১ নভেম্বর ২০২৬); নিজের চাবি — প্রতিটা সারিতে ক্রয় মূল্য
-            ['label' => 'purchase::cost_report.menu', 'icon' => 'scale', 'route' => 'purchase.cost_report.index',
+            ['report_group' => 'purchases', 'label' => 'purchase::cost_report.menu', 'icon' => 'scale', 'route' => 'purchase.cost_report.index',
                 'permission' => 'purchase.cost.report', 'needs_setting' => 'purchase.full_process'],
 
             /*
@@ -288,7 +288,7 @@ return [
              * দেখতে পারা আর নিজের মার্জিন দেখতে পারা এক জিনিস নয়, তাই
              * চাবিটাও আলাদা।
              */
-            ['label' => 'supplier::menu.settlement', 'icon' => 'check-circle', 'route' => 'purchase.report.show',
+            ['report_group' => 'payables', 'label' => 'supplier::menu.settlement', 'icon' => 'check-circle', 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'settlement'], 'permission' => 'purchase.settlement.view', 'needs_setting' => 'purchase.full_process'],
 
             /*
@@ -297,7 +297,7 @@ return [
              * দুইটাই একই প্রশ্নের দুই অর্ধেক: নিষ্পত্তি বলে "এই মাসে কত
              * এল", আর এটা বলে "ওই টাকা খেটে বছরে কত আনছে"।
              */
-            ['label' => 'supplier::menu.return_on_capital', 'icon' => 'scale', 'route' => 'purchase.report.show',
+            ['report_group' => 'payables', 'label' => 'supplier::menu.return_on_capital', 'icon' => 'scale', 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'return-on-capital'], 'permission' => 'purchase.settlement.view', 'needs_setting' => 'purchase.full_process'],
         ],
     ],

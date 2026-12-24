@@ -242,45 +242,45 @@ return [
              */
         ],
         'reports' => [
-            ['center_only' => true, 'label' => 'inventory::menu.stock_ledger', 'icon' => 'list', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'report_group' => 'movement', 'label' => 'inventory::menu.stock_ledger', 'icon' => 'list', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'stock-ledger'], 'permission' => 'inventory.report'],
             // ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): ১৩টা রিপোর্ট রিপোর্ট সেন্টারে (`center_only`); রোজের চারটা (সারাংশ, কী কিনতে হবে, মেয়াদ, লট ধরে মজুদ) মেনুতে
             ['label' => 'inventory::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'route_params' => ['module' => 'inventory'], 'permission' => 'inventory.report'],
-            ['label' => 'inventory::menu.stock_summary', 'icon' => 'scale', 'route' => 'inventory.report.show',
+            ['report_group' => 'stock', 'label' => 'inventory::menu.stock_summary', 'icon' => 'scale', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'stock-summary'], 'permission' => 'inventory.report'],
-            ['center_only' => true, 'label' => 'inventory::menu.stock_value', 'icon' => 'scale', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'report_group' => 'stock', 'label' => 'inventory::menu.stock_value', 'icon' => 'scale', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'stock-value'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
             // ⭐ মজুদের অবস্থা ও চলাচল — রিপোর্ট সেন্টার ধাপ ৩ ([[InventoryAnalysisReports]])
-            ['center_only' => true, 'label' => 'inventory::stockview.position', 'icon' => 'scale', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'report_group' => 'stock', 'label' => 'inventory::stockview.position', 'icon' => 'scale', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'stock-position'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
-            ['center_only' => true, 'label' => 'inventory::stockview.movement', 'icon' => 'list', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'report_group' => 'movement', 'label' => 'inventory::stockview.movement', 'icon' => 'list', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'movement-summary'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
             // ⭐ মাসওয়ারি মাল আসা-যাওয়া — মালিক, ১ অক্টোবর ২০২৬: "ekhoni lagbe"
-            ['center_only' => true, 'label' => 'inventory::stockview.monthly', 'icon' => 'list', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'report_group' => 'movement', 'label' => 'inventory::stockview.monthly', 'icon' => 'list', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'monthly-movement'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
             // ⭐ গণনা বনাম খাতা — রিপোর্ট সেন্টার ধাপ ৬ ([[InventoryControlReports]])
-            ['center_only' => true, 'label' => 'inventory::control.count_vs_book', 'icon' => 'scale', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'report_group' => 'control', 'label' => 'inventory::control.count_vs_book', 'icon' => 'scale', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'count-vs-book'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
             // ⭐ মজুদের সতর্কতা — রিপোর্ট সেন্টার ধাপ ৪ ([[InventoryControlReports]])
-            ['center_only' => true, 'label' => 'inventory::control.stock_alerts', 'icon' => 'alert-triangle', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'report_group' => 'control', 'label' => 'inventory::control.stock_alerts', 'icon' => 'alert-triangle', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'stock-alerts'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
             // ⭐ ধীর ও অচল মাল — রিপোর্ট সেন্টার ধাপ ৪ ([[InventoryControlReports]])
-            ['center_only' => true, 'label' => 'inventory::control.slow_dead', 'icon' => 'clock', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'report_group' => 'control', 'label' => 'inventory::control.slow_dead', 'icon' => 'clock', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'slow-dead'], 'permission' => 'inventory.report'],
 
             // ⭐ লটের গতিপথ — রিপোর্ট সেন্টার ধাপ ৪ ([[InventoryControlReports]])
-            ['center_only' => true, 'label' => 'inventory::control.lot_trace', 'icon' => 'list', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'report_group' => 'control', 'label' => 'inventory::control.lot_trace', 'icon' => 'list', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'lot-trace'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
             /* ⭐ গুদামভিত্তিক মজুদ ও সমন্বয়ের ইতিহাস — ২১ সেপ্টেম্বর ২০২৬ */
-            ['center_only' => true, 'label' => 'inventory::menu.stock_by_warehouse', 'icon' => 'building', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'report_group' => 'stock', 'label' => 'inventory::menu.stock_by_warehouse', 'icon' => 'building', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'stock-by-warehouse'], 'permission' => 'inventory.report',
                 'shown_when' => [StockProcess::class, 'fullOrManyBranches']],
-            ['center_only' => true, 'label' => 'inventory::menu.adjustments', 'icon' => 'clock', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'report_group' => 'movement', 'label' => 'inventory::menu.adjustments', 'icon' => 'clock', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'adjustments'], 'permission' => 'inventory.report'],
             /*
              * ⭐ সংরক্ষিত মাল — ২৪ সেপ্টেম্বর ২০২৬।
@@ -296,21 +296,21 @@ return [
              * বানানো হয় না — সেটা ক্রয়ের সিদ্ধান্ত, মজুদের নয়
              * (মালিকের সীমানার টেবিল)।
              */
-            ['label' => 'inventory::menu.replenishment', 'icon' => 'purchase', 'route' => 'inventory.report.show',
+            ['report_group' => 'control', 'label' => 'inventory::menu.replenishment', 'icon' => 'purchase', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'replenishment'], 'permission' => 'inventory.report'],
 
-            ['center_only' => true, 'label' => 'inventory::menu.reserved_report', 'icon' => 'lock', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'report_group' => 'stock', 'label' => 'inventory::menu.reserved_report', 'icon' => 'lock', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'reserved'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
-            ['center_only' => true, 'label' => 'inventory::menu.hold_report', 'icon' => 'lock', 'route' => 'inventory.report.show',
+            ['center_only' => true, 'report_group' => 'stock', 'label' => 'inventory::menu.hold_report', 'icon' => 'lock', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'hold'], 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
             // মরা · ধীর · দ্রুত চলা মাল — ড্যাশবোর্ডের সংখ্যার ড্রিল-ডাউন
-            ['label' => 'inventory::menu.stock_movement', 'icon' => 'share', 'route' => 'inventory.stock.movement',
+            ['report_group' => 'movement', 'label' => 'inventory::menu.stock_movement', 'icon' => 'share', 'route' => 'inventory.stock.movement',
                 'permission' => 'inventory.report', 'needs_setting' => 'inventory.full_process'],
 
             // স্টকের বয়স — কোন বাকেটে কত টাকা আটকে
-            ['label' => 'inventory::menu.stock_age', 'icon' => 'clock', 'route' => 'inventory.stock.age',
+            ['report_group' => 'control', 'label' => 'inventory::menu.stock_age', 'icon' => 'clock', 'route' => 'inventory.stock.age',
                 'permission' => 'inventory.report'],
 
             /*
@@ -329,7 +329,7 @@ return [
              * খালি একটা পাতা খুলত, আর মেনুতে জায়গা নিত। ব্যাচের সুইচ
              * চালু থাকলেই কেবল দেখা যায় (নিয়ম ৭)।
              */
-            ['label' => 'inventory::menu.expiring', 'icon' => 'alert-triangle', 'route' => 'inventory.report.show',
+            ['report_group' => 'control', 'label' => 'inventory::menu.expiring', 'icon' => 'alert-triangle', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'expiring'], 'permission' => 'inventory.report',
                 'setting' => 'inventory.batch_enabled'],
 
@@ -342,7 +342,7 @@ return [
              * ⓘ মেয়াদের সারিটার মতোই ব্যাচের সুইচের পিছনে: যে ব্যবসায়
              * লট ধরা হয় না, তার কাছে এটা একটা খালি পাতা হত (নিয়ম ৭)।
              */
-            ['label' => 'inventory::menu.stock_by_batch', 'icon' => 'grid', 'route' => 'inventory.report.show',
+            ['report_group' => 'stock', 'label' => 'inventory::menu.stock_by_batch', 'icon' => 'grid', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'stock-by-batch'], 'permission' => 'inventory.report',
                 'setting' => 'inventory.batch_enabled'],
 

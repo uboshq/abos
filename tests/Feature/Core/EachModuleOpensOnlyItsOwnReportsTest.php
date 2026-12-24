@@ -80,11 +80,15 @@ final class EachModuleOpensOnlyItsOwnReportsTest extends TestCase
         $this->assertStringContainsString(e(route('reports.center', ['module' => 'sales'])), $body, '⛔ "পুরো পাতায়" লিংক নেই।');
     }
 
-    /** ⛔ সেলসের প্রতিটা রিপোর্ট-সারির একটা ভাগ আছে, আর ভাগের নাম দুই ভাষাতেই লেখা */
+    /** ⛔ সেলস, হিসাব, মজুদ আর ক্রয়ের প্রতিটা রিপোর্ট-সারির একটা ভাগ আছে, আর ভাগের নাম দুই ভাষাতেই লেখা (২৪ ডিসেম্বর ২০২৬) */
     public function test_every_sales_report_row_names_a_group_with_a_label(): void
     {
-        $rows = app(ModuleRegistry::class)->get('sales')?->menu['reports'] ?? [];
-        $this->assertNotSame([], $rows);
+        $rows = [];
+        foreach (['sales', 'accounts', 'inventory', 'purchase'] as $code) {
+            $own = app(ModuleRegistry::class)->get($code)?->menu['reports'] ?? [];
+            $this->assertNotSame([], $own, "⛔ {$code}-এর রিপোর্ট-সারি নেই।");
+            $rows = [...$rows, ...$own];
+        }
 
         foreach ($rows as $row) {
             if ($row['route'] === 'reports.center') {
