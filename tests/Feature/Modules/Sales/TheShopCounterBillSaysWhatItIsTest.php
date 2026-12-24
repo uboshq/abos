@@ -65,7 +65,7 @@ final class TheShopCounterBillSaysWhatItIsTest extends TestCase
                 ->assertOk()->getContent();
 
             $this->assertStringContainsString('data-retail-headline', $html, "{$code}: মাথায় কাগজের নাম নেই।");
-            $this->assertStringContainsString($heading, $html, "{$code}: মাথার লেখা ভুল।");
+            $this->assertStringContainsString(e($heading), $html, "{$code}: মাথার লেখা ভুল।");
 
             if ($barcode) {
                 $this->assertStringContainsString('data-bill-barcode', $html, "{$code}: বিল নম্বরের বারকোড নেই — ফেরতে স্ক্যান করা যাবে না।");

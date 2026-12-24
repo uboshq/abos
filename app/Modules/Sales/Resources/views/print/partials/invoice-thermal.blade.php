@@ -160,7 +160,7 @@
     @php $hlKey = match ($st['title']) { 'tax' => 'tax_invoice', 'warranty' => 'warranty_invoice', default => 'bill_heading' }; @endphp
     @php $hlEn = __('sales::invoice_design.'.$hlKey, [], 'en'); @endphp
     @php $hlText = $st['lang'] === 'en' ? $hlEn : __('sales::invoice_design.'.$hlKey, [], 'bn').' · '.$hlEn; @endphp
-    <div class="hl hl-{{ $st['headline'] }}" data-retail-headline>{{ $hlText }}</div>
+    <div @class(['hl', 'hl-bar' => $st['headline'] === 'bar', 'hl-box' => $st['headline'] === 'box', 'hl-line' => $st['headline'] === 'line']) data-retail-headline>{{ $hlText }}</div>
 @elseif ($st['header'] === 'big_no')
     <div class="small">{{ mb_strtoupper($L('heading')) }}</div>
     <div class="big-no">{{ $facts['bill']['bill_no'] }}</div>

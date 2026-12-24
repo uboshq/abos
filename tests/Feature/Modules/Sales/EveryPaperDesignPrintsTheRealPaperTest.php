@@ -8,6 +8,7 @@ use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Models\Company;
+use App\Models\Setting;
 use App\Models\User;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\Voucher;
@@ -143,7 +144,8 @@ final class EveryPaperDesignPrintsTheRealPaperTest extends TestCase
         $this->assertCount(40, PaperDesigns::codes('invoice', 'a4'));
         $this->assertContains('mono_bold_classic_bn', PaperDesigns::codes('invoice', 'a4'), '⛔ বাংলা মোনো সাহসী ক্লাসিক তালিকায় নেই।');
         $this->assertCount(29, PaperDesigns::codes('invoice', 'a5'));
-        $this->assertCount(28, PaperDesigns::codes('invoice', 'thermal'));
+        // ⓘ ৩৪ — রিটেইলের ছয় নকশা যোগ হয়েছে (মালিক, ২৪ ডিসেম্বর ২০২৬: "নমুনা সবগুলা … বসায় দাও")
+        $this->assertCount(34, PaperDesigns::codes('invoice', 'thermal'));
 
         foreach (['challan', 'order', 'receipt'] as $paper) {
             foreach (PaperDesigns::SIZES as $size) {
@@ -205,7 +207,7 @@ final class EveryPaperDesignPrintsTheRealPaperTest extends TestCase
                 $settings->set($key, $code);
             } else {
                 $definition = $settings->definitions()[$key];
-                \App\Models\Setting::query()->updateOrCreate(
+                Setting::query()->updateOrCreate(
                     ['company_id' => CompanyContext::id(), 'key' => $key],
                     ['module' => $definition['module'], 'group' => $definition['group'], 'type' => $definition['type'], 'value' => $code],
                 );
