@@ -45,6 +45,8 @@ final class PaperDesigns
 
     /** মালিকের ক্রম — বিলের থার্মাল */
     private const THERMAL_ORDER = [
+        // ⭐ রিটেইলের ছয় নকশা — দোকানের কাউন্টারের বিল, তালিকার সবার আগে (মালিক, ২৪ ডিসেম্বর ২০২৬: "যে নমুনাগুলো করা আছে … সবগুলা … বসায় দাও")
+        'retail_classic', 'retail_big', 'retail_vat', 'retail_small', 'retail_bilingual', 'retail_gadget',
         'hero_total', 'qr_first', 'clean_air', 'bold_block', 'big_number', 'supermarket', 'pos_standard',
         'retail_box', 'bank_slip', 'two_language', 'bangla', 'compact', 'ink_saver', 'cut_stub',
         'summary_first', 'ledger_grid', 'account', 'movement', 'seal_boxes', 'serif', 'swiss',

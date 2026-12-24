@@ -20,4 +20,8 @@ return [
     'credit' => 'Credit',
     'balance' => 'Balance',
     'thanks' => 'Thank you for your business',
+    // ⭐ রিটেইলের ছয় থার্মাল নকশার মাথা (মালিক, ২৪ ডিসেম্বর ২০২৬)
+    'bill_heading' => 'INVOICE',
+    'tax_invoice' => 'TAX INVOICE',
+    'warranty_invoice' => 'INVOICE & WARRANTY',
 ];
