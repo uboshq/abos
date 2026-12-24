@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Services;
 
+use App\Core\Contracts\BillPricedElsewhere;
+use App\Core\Contracts\CounterGiftCards;
 use App\Core\Contracts\SalesOffers;
 use App\Core\Engines\Audit\AuditEngine;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
+use App\Models\User;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\CashTill;
 use App\Modules\Accounts\Models\Voucher;
@@ -28,7 +31,9 @@ use App\Modules\MasterData\Models\EmiPlan;
 use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\MasterData\Models\TransferMode;
 use App\Modules\MasterData\Services\MethodFitsAccount;
+use App\Modules\Sales\Demo\WalkInCustomer;
 use App\Modules\Sales\Metrics\SalesMetrics;
+use App\Modules\Sales\Models\CounterRefund;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesInvoiceLine;
 use App\Modules\Sales\Models\SalesReturn;
@@ -236,7 +241,7 @@ final class PosService
         }
         sort($numbers);
         foreach ($numbers as $no) {
-            \App\Modules\Inventory\Models\SerialNumber::query()->numbered($no)->lockForUpdate()->get(['id']);
+            SerialNumber::query()->numbered($no)->lockForUpdate()->get(['id']);
         }
     }
 
@@ -279,7 +284,7 @@ final class PosService
      *
      * @param  array<string, mixed>  $data
      * @param  list<array<string, mixed>>  $lines
-     * @return array{invoice: SalesInvoice, change: string}
+     * @return array{invoice: SalesInvoice, change: string, replayed?: bool}
      */
     public function checkout(array $data, array $lines): array
     {
@@ -290,7 +295,7 @@ final class PosService
     /**
      * @param  array<string, mixed>  $data
      * @param  list<array<string, mixed>>  $lines
-     * @return array{invoice: SalesInvoice, change: string}
+     * @return array{invoice: SalesInvoice, change: string, replayed?: bool}
      */
     private function checkoutAtCounter(array $data, array $lines): array
     {
@@ -307,7 +312,7 @@ final class PosService
         app(ProductVariants::class)->refuseModels($lines);
 
         // ⛔ গিফট-কার্ড সারি (Pos-এর, CO ২০ ডিসেম্বর ২০২৬) — ছাড় নয়, পরিমাণ পূর্ণ সংখ্যা; খসড়া বসার আগেই ([[CounterGiftCards::assertCardLines()]])
-        app(\App\Core\Contracts\CounterGiftCards::class)->assertCardLines($lines);
+        app(CounterGiftCards::class)->assertCardLines($lines);
 
         // ⛔ নম্বর-রাখা পণ্যে প্রতিটা পিসের নম্বর — খসড়া বসার আগেই (১১ ডিসেম্বর ২০২৬)
         $this->assertSerialsCover($lines);
@@ -325,7 +330,7 @@ final class PosService
 
         // ⛔ গিফট কার্ড / স্টোর ক্রেডিট — নম্বর, মেয়াদ, ব্যালান্স, কার মালিকানা — খসড়া বসার আগেই (১৮ ডিসেম্বর ২০২৬; [[GiftCardService]])
         if (filled($data['gift_card']['code'] ?? null)) {
-            app(\App\Core\Contracts\CounterGiftCards::class)->assertCanRedeem((string) $data['gift_card']['code'], (string) ($data['gift_card']['amount'] ?? ''), $customer, isset($data['gift_card']['pin']) ? (string) $data['gift_card']['pin'] : null);
+            app(CounterGiftCards::class)->assertCanRedeem((string) $data['gift_card']['code'], (string) ($data['gift_card']['amount'] ?? ''), $customer, isset($data['gift_card']['pin']) ? (string) $data['gift_card']['pin'] : null);
         }
 
         /*
@@ -358,7 +363,8 @@ final class PosService
         $key = trim((string) ($data['idempotency_key'] ?? '')) ?: null;
 
         if ($key !== null && ($already = $this->soldUnder($key)) !== null) {
-            return $this->result($already, $paid);
+            // ⓘ `replayed` — বিলটা আগেই বসেছে; কন্ট্রোলার বিলের পরের অংশ (কোম্পানির বিল, প্রেসক্রিপশন, রিফিল, ছবি) আবার লেখে না (অডিট, ২৪ ডিসেম্বর ২০২৬)
+            return $this->result($already, $paid) + ['replayed' => true];
         }
 
         /*
@@ -455,7 +461,7 @@ final class PosService
             $write = fn () => $resumed !== null
                 ? ($priced ? $this->invoices->keepPricedLines($resumed, $head) : $this->invoices->update($resumed, $head, $lines))
                 : $this->invoices->create($head, $lines);
-            $rounds = app(\App\Core\Services\SettingsService::class)->enabled('sales.pos_rounding');
+            $rounds = app(SettingsService::class)->enabled('sales.pos_rounding');
             $invoice = $rounds ? $this->invoices->wholeTaka($write) : $write();
 
             /*
@@ -803,7 +809,7 @@ final class PosService
                 if (bccomp($credit, (string) $invoice->total, 4) > 0) {
                     throw ValidationException::withMessages(['gift_card.amount' => __('pos::gift.over_bill')]);
                 }
-                app(\App\Core\Contracts\CounterGiftCards::class)->redeem((string) $gift['code'], (string) $gift['amount'], $customer, $invoice);
+                app(CounterGiftCards::class)->redeem((string) $gift['code'], (string) $gift['amount'], $customer, $invoice);
             }
 
             /*
@@ -1087,11 +1093,10 @@ final class PosService
      *
      * @param  array<string, mixed>  $data
      * @param  list<array<string, mixed>>  $lines
-     * ⭐ টাকার পথ তিনটা (CO, মালিকের OK ২১ ডিসেম্বর ২০২৬; `refund_mode`): `way` — যে পথে দিয়েছিল সে পথে, অনুমোদনসহ
-     *   ([[CounterRefunds]]); `credit` — গ্রাহকের জমায় থাকে (ফেরতে পাওনা কমেছে, টাকা যায় না; নামের গ্রাহকই কেবল);
-     *   `none` — কিছু না। ⓘ পুরনো ফর্মের `refund` = `way`।
-     *
-     * @return array{return: SalesReturn, refund: ?Voucher, counter_refund: ?\App\Modules\Sales\Models\CounterRefund}
+     *                                             ⭐ টাকার পথ তিনটা (CO, মালিকের OK ২১ ডিসেম্বর ২০২৬; `refund_mode`): `way` — যে পথে দিয়েছিল সে পথে, অনুমোদনসহ
+     *                                             ([[CounterRefunds]]); `credit` — গ্রাহকের জমায় থাকে (ফেরতে পাওনা কমেছে, টাকা যায় না; নামের গ্রাহকই কেবল);
+     *                                             `none` — কিছু না। ⓘ পুরনো ফর্মের `refund` = `way`।
+     * @return array{return: SalesReturn, refund: ?Voucher, counter_refund: ?CounterRefund}
      */
     public function takeBack(array $data, array $lines): array
     {
@@ -1105,7 +1110,7 @@ final class PosService
         }
 
         // ⛔ পিন লেনদেনের বাইরে দেখা — ভুলের গোনা থেকে যায় ([[CounterPins::verify()]])
-        $pinApprover = $mode === 'way' && $me instanceof \App\Models\User
+        $pinApprover = $mode === 'way' && $me instanceof User
             ? $refunds->checkedApprover($me, $data['approver_id'] ?? null, $data['approver_pin'] ?? null)
             : null;
 
@@ -1128,7 +1133,7 @@ final class PosService
                 // ⛔ কেবল যতটা শোধ বাকির বেশি হয়ে গেছে — বাকির বিলের ফেরতে ড্রয়ার থেকে নগদ নয় ([[refundable()]])
                 $amount = $this->refundable($invoice->fresh(), (string) $return->total);
                 // ⭐ ক্যাশব্যাক আগেই খরচ হয়ে থাকলে ঘাটতিটা ফেরতের নগদ থেকে — পাওনায় লেখা ডেবিট এতে মেলে ([[GiftCardService::clawback()]])
-                $amount = bcsub($amount, app(\App\Core\Contracts\CounterGiftCards::class)->shortfall('return:'.$return->id), 4);
+                $amount = bcsub($amount, app(CounterGiftCards::class)->shortfall('return:'.$return->id), 4);
 
                 if (bccomp($amount, '0', 4) > 0) {
                     // ⭐ পথে পথে, অনুমোদনসহ — ছাড়া না পেলে মালিকের কাছে অনুরোধ, টাকা যায় পরে ([[CounterRefunds::forReturn()]])
@@ -1451,7 +1456,7 @@ final class PosService
     private function pricedElsewhere(array $data, array $lines): bool
     {
         $draft = $this->draftToFinish($data['resumed_invoice_id'] ?? null);
-        if ($draft === null || app(\App\Core\Contracts\BillPricedElsewhere::class)->owner((int) $draft->id) === null) {
+        if ($draft === null || app(BillPricedElsewhere::class)->owner((int) $draft->id) === null) {
             return false;
         }
 
@@ -1576,7 +1581,7 @@ final class PosService
          *   ([[WalkInCustomer::ensure()]]); নাম বলে বাছা গ্রাহক না পেলে আগের মতোই থামে।
          */
         if ($customer === null && ! $customerId) {
-            $customer = app(\App\Modules\Sales\Demo\WalkInCustomer::class)->ensure();
+            $customer = app(WalkInCustomer::class)->ensure();
         }
 
         if ($customer === null) {

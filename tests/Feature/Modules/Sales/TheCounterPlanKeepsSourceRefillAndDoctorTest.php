@@ -122,6 +122,23 @@ final class TheCounterPlanKeepsSourceRefillAndDoctorTest extends TestCase
         $this->assertSame([(int) $seclo], RefillReminder::query()->where('invoice_id', $bill->id)->pluck('product_id')->map(fn ($v) => (int) $v)->all());
     }
 
+    /**
+     * ⛔ একই চাবিতে দ্বিতীয়বার (দুবার Enter, অফলাইন সারি) — বিল একটাই, রসিদ ফেরে, আর প্রেসক্রিপশন/রিফিল দুবার বসে না
+     *   (শেষ অডিট, ২৪ ডিসেম্বর ২০২৬; [[PosController::checkout()]] `replayed`)। ⓘ আগে দ্বিতীয় উত্তরটা ৫০০ — প্রেসক্রিপশনের সারি প্রতি বিলে একটাই।
+     */
+    public function test_the_same_bill_sent_twice_comes_back_as_its_receipt_and_writes_nothing_twice(): void
+    {
+        $this->pharmacyOn();
+        $extra = ['rx' => ['doctor' => 'Dr. Twice', 'patient' => 'Rahim'], 'refill' => ['days' => '15', 'phone' => '01711-000000']];
+
+        $bill = $this->sell('cp-twice-1', $extra);
+        $again = $this->sell('cp-twice-1', $extra);
+
+        $this->assertSame($bill->id, $again->id, 'একই চাবিতে দ্বিতীয় বিল নয়।');
+        $this->assertSame(1, InvoiceRx::query()->where('invoice_id', $bill->id)->count(), 'প্রেসক্রিপশন একবারই।');
+        $this->assertSame(1, RefillReminder::query()->where('invoice_id', $bill->id)->count(), 'রিফিলের সারি একবারই।');
+    }
+
     public function test_the_doctor_from_the_list_is_kept_by_id_and_another_companys_doctor_is_not(): void
     {
         $doc = Doctor::query()->create(['company_id' => $this->company->id, 'name' => 'Dr. Ayesha', 'designation' => 'MBBS, FCPS', 'is_active' => true]);

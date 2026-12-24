@@ -681,13 +681,20 @@ class PosController extends Controller implements HasMiddleware
             }
             throw ValidationException::withMessages(['manual.no' => __('sales::counter.mb_twice', ['no' => $data['manual_no']])]);
         }
-        $this->keepBilledFor($result['invoice'], $data);
-        $this->keepRx($result['invoice'], $data, $request->file('rx_photo'));
-        $this->keepRefill($result['invoice'], $data);
-        $this->keepExtra($result['invoice'], $data);
-        $this->keepTender($result['invoice'], $data, (string) $result['change']);
-        $this->logVoided($result['invoice'], $data['voided'] ?? []);
-        $this->keepTradePhotos($result['invoice'], $request->file('trade_photos', []));
+        /*
+         * ⛔ একই চাবিতে আবার এলে (দুবার Enter, অফলাইন সারি) বিলটা আগেই বসেছে — পরের অংশগুলো আবার নয় (শেষ অডিট, ২৪ ডিসেম্বর ২০২৬)।
+         * ⓘ আগে আবার চলত: কোম্পানির বিল/প্রেসক্রিপশন/রিফিলের সারি প্রতি বিলে একটাই (unique), তাই দ্বিতীয় উত্তরটা ৫০০ — বিক্রি
+         *   হয়ে গেছে অথচ ক্যাশিয়ার রসিদের বদলে ভুলের পাতা দেখতেন; প্রেসক্রিপশনের ছবি দুবার জুড়ত। এখন আগের বিলের রসিদই ফেরে।
+         */
+        if (! ($result['replayed'] ?? false)) {
+            $this->keepBilledFor($result['invoice'], $data);
+            $this->keepRx($result['invoice'], $data, $request->file('rx_photo'));
+            $this->keepRefill($result['invoice'], $data);
+            $this->keepExtra($result['invoice'], $data);
+            $this->keepTender($result['invoice'], $data, (string) $result['change']);
+            $this->logVoided($result['invoice'], $data['voided'] ?? []);
+            $this->keepTradePhotos($result['invoice'], $request->file('trade_photos', []));
+        }
 
         /*
          * সোজা রসিদে — কাউন্টারে বিক্রির পরের কাজটা ছাপা, আর কিছু নয়।
