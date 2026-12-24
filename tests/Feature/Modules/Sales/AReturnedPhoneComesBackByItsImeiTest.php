@@ -237,7 +237,7 @@ final class AReturnedPhoneComesBackByItsImeiTest extends TestCase
     /** @param list<string> $serials */
     private function sell(array $serials, string $rate): SalesInvoice
     {
-        $this->checkout($serials, $rate)->assertRedirect(route('sales.pos.index'))->assertSessionHasNoErrors();
+        $this->checkout($serials, $rate)->assertRedirect(route('sales.pos.index', ['counter' => 1]))->assertSessionHasNoErrors();
 
         return SalesInvoice::query()->latest('id')->with('lines')->firstOrFail();
     }

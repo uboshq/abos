@@ -363,14 +363,15 @@ class PosController extends Controller implements HasMiddleware
     }
 
     /**
-     * ⓘ কাউন্টার মোডে থাকলে ফেরার ঠিকানাতেও কাউন্টার মোড — নাহলে বিক্রির পরে মেনু-বারসহ অফিসের পর্দা খুলে যেত।
+     * ⓘ ফেরার ঠিকানা সবসময় কাউন্টারেই — অফিসের পর্দা আর নেই (মালিক, ২৪ ডিসেম্বর ২০২৬: "ব্যাকএন্ডে ইঞ্জিন একটা"), তাই
+     *   `counter=1` ছাড়া ফিরলে [[index()]] আবার কাউন্টারে পাঠাত — দুবার redirect।
      *
      * @param  array<string, mixed>  $params
      * @return array<string, mixed>
      */
     private function stay(array $params = []): array
     {
-        return CounterMode::wanted() ? [...$params, CounterMode::PARAM => 1] : $params;
+        return [...$params, CounterMode::PARAM => 1];
     }
 
     /** ঠিকানায় বলা খসড়াটা — থাকলে, আর সেটা এখনো খসড়া হলে। */

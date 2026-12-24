@@ -110,7 +110,7 @@ final class TheGadgetCounterFindsAndPrintsThePieceTest extends TestCase
             'warehouse_id' => $this->here->id,
             'paid' => '100',
             'lines' => [['product_id' => $this->phone->id, 'qty' => '1', 'rate' => '100', 'serials' => [self::A1], 'warranty_months' => '12']],
-        ])->assertRedirect(route('sales.pos.index'))->assertSessionHasNoErrors();
+        ])->assertRedirect(route('sales.pos.index', ['counter' => 1]))->assertSessionHasNoErrors();
 
         $invoice = SalesInvoice::query()->latest('id')->firstOrFail();
         $piece = SerialNumber::query()->numbered(self::A1)->firstOrFail();
@@ -134,7 +134,7 @@ final class TheGadgetCounterFindsAndPrintsThePieceTest extends TestCase
             'warehouse_id' => $this->here->id,
             'paid' => '100',
             'lines' => [['product_id' => $this->phone->id, 'qty' => '1', 'rate' => '100']],
-        ])->assertRedirect(route('sales.pos.index'));
+        ])->assertRedirect(route('sales.pos.index', ['counter' => 1]));
 
         $invoice = SalesInvoice::query()->latest('id')->firstOrFail();
         $this->assertStringNotContainsString('data-line-pieces', $this->receipt($invoice));
@@ -151,7 +151,7 @@ final class TheGadgetCounterFindsAndPrintsThePieceTest extends TestCase
             'warehouse_id' => $this->here->id,
             'paid' => '100',
             'lines' => [['product_id' => $this->phone->id, 'qty' => '1', 'rate' => '100', 'serials' => [self::A1]]],
-        ])->assertRedirect(route('sales.pos.index'))->assertSessionHasNoErrors();
+        ])->assertRedirect(route('sales.pos.index', ['counter' => 1]))->assertSessionHasNoErrors();
         $counter = SalesInvoice::query()->latest('id')->firstOrFail();
         $this->assertNotNull($counter->idempotency_key, 'প্রস্তুতিটাই ভুল — কাউন্টারের বিলে চাবি বসেনি।');
         $this->assertStringNotContainsString('data-saving', $this->receipt($counter), '⛔ ছাড় ছাড়া বিলে "সাশ্রয়" ছাপা হলো।');
