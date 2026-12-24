@@ -10,6 +10,7 @@ use App\Core\Engines\Report\ReportEngine;
 use App\Models\Approval;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Support\ConductType;
+use App\Modules\Sales\Reports\Filters\SalesFilters;
 use App\Modules\Sales\Services\CreditExposure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
@@ -57,7 +58,7 @@ final class CreditControlReports
             key: self::CREDIT_USE,
             permission: 'sales.report',
             title: 'sales::credit.use_title',
-            filters: ['branch'],
+            filters: ['branch', 'customer_id', 'location_id', 'salesman_id'],
             query: function (array $f): Builder {
                 $ids = self::activeIds($f);
                 $held = self::held($ids);
@@ -90,7 +91,7 @@ final class CreditControlReports
             key: self::BLOCKED_CUSTOMERS,
             permission: 'sales.report',
             title: 'sales::credit.blocked_title',
-            filters: ['branch'],
+            filters: ['branch', 'customer_id', 'location_id', 'salesman_id'],
             query: fn (array $f): Builder => self::customers($f)
                 ->whereNotNull('customers.credit_blocked_at')
                 ->leftJoin('users as bu', 'bu.id', '=', 'customers.credit_blocked_by')
@@ -122,7 +123,7 @@ final class CreditControlReports
             key: self::RISKY_CUSTOMERS,
             permission: 'sales.report',
             title: 'sales::credit.risk_title',
-            filters: ['branch'],
+            filters: ['branch', 'customer_id', 'location_id', 'salesman_id'],
             query: function (array $f): Builder {
                 $credit = app(CreditExposure::class);
                 // ⓘ দেয়াল চালু থাকলে দেয়ালেরই ছাড়ের দিন (০ হলেও), নইলে [[RISK_DAYS_FALLBACK]] (১১ অক্টোবর ২০২৬)
@@ -132,7 +133,7 @@ final class CreditControlReports
                     ->where('customers.company_id', $f['company_id'])
                     ->where('customers.is_active', true)
                     ->tap(ReportEngine::branchWall($f, 'customers.branch_id'))
-                    ->tap(ReportEngine::dealerWall($f, 'customers.id')) // ⛔১৬ — বিক্রয়কর্মী কেবল নিজের ডিলার
+                    ->tap(ReportEngine::dealerWall($f, 'customers.id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'customers.id')) // ⛔১৬ — বিক্রয়কর্মী কেবল নিজের ডিলার
                     ->withOutstanding()
                     ->get()
                     ->keyBy(fn (Customer $c) => (int) $c->id)
@@ -217,7 +218,7 @@ final class CreditControlReports
             key: self::LIMIT_HISTORY,
             permission: 'sales.report',
             title: 'sales::credit.history_title',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'customer_id', 'location_id', 'salesman_id'],
             query: function (array $f): Builder {
                 $pdo = DB::getPdo();
                 $status = 'CASE a.status';
@@ -235,7 +236,7 @@ final class CreditControlReports
                     ->where('a.module', 'customer')
                     ->where('a.action', 'credit_limit')
                     ->tap(ReportEngine::branchWall($f, 'customers.branch_id'))
-                    ->tap(ReportEngine::dealerWall($f, 'customers.id')) // ⛔১৬ — বিক্রয়কর্মী কেবল নিজের ডিলার
+                    ->tap(ReportEngine::dealerWall($f, 'customers.id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'customers.id')) // ⛔১৬ — বিক্রয়কর্মী কেবল নিজের ডিলার
                     ->whereBetween(DB::raw('DATE(a.requested_at)'), [$f['from'], $f['to']])
                     ->orderByDesc('a.requested_at')
                     ->orderByDesc('a.id')
@@ -276,7 +277,7 @@ final class CreditControlReports
             ->whereNull('customers.deleted_at')
             ->where('customers.is_active', true)
             ->tap(ReportEngine::branchWall($f, 'customers.branch_id'))
-            ->tap(ReportEngine::dealerWall($f, 'customers.id')) // ⛔১৬ — বিক্রয়কর্মী কেবল নিজের ডিলার
+            ->tap(ReportEngine::dealerWall($f, 'customers.id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'customers.id')) // ⛔১৬ — বিক্রয়কর্মী কেবল নিজের ডিলার
             ->select(['customers.id', 'customers.code as customer_code'])
             ->selectRaw(self::name().' as customer_name')
             ->selectRaw("'".Customer::drillSourceType()."' as party_type_literal");
@@ -290,7 +291,7 @@ final class CreditControlReports
             ->whereNull('customers.deleted_at')
             ->where('customers.is_active', true)
             ->tap(ReportEngine::branchWall($f, 'customers.branch_id'))
-            ->tap(ReportEngine::dealerWall($f, 'customers.id')) // ⛔১৬ — বিক্রয়কর্মী কেবল নিজের ডিলার
+            ->tap(ReportEngine::dealerWall($f, 'customers.id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'customers.id')) // ⛔১৬ — বিক্রয়কর্মী কেবল নিজের ডিলার
             ->pluck('customers.id')->map(fn ($id) => (int) $id)->all();
     }
 

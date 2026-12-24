@@ -11,7 +11,9 @@ use App\Core\Support\DocumentStatus;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Models\SalesReturn;
+use App\Modules\Sales\Reports\Filters\SalesFilters;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -41,7 +43,7 @@ final class SalesRegisterReports
             key: 'sales.register',
             permission: 'sales.report',
             title: 'sales::register.title',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'customer_id', 'location_id', 'salesman_id'],
             query: fn (array $f) => DB::query()
                 ->fromSub(self::orders($f)
                     ->unionAll(self::invoices($f))
@@ -140,7 +142,7 @@ final class SalesRegisterReports
             ->join('customers as c', 'c.id', '=', "{$a}.customer_id")
             ->where("{$a}.company_id", $f['company_id'])
             ->tap(ReportEngine::branchWall($f, "{$a}.branch_id"))
-            ->tap(ReportEngine::dealerWall($f, "{$a}.customer_id"))
+            ->tap(ReportEngine::dealerWall($f, "{$a}.customer_id"))->tap(fn ($q) => SalesFilters::who($q, $f, "{$a}.customer_id"))
             ->whereBetween("{$a}.trx_date", [$f['from'], $f['to']])
             ->whereNull("{$a}.deleted_at")
             ->selectRaw("{$a}.trx_date")
@@ -154,6 +156,6 @@ final class SalesRegisterReports
             ->selectRaw("CASE {$a}.status {$statuses} ELSE {$a}.status END as status_label")
             ->selectRaw("{$a}.total")
             // ⓘ "আজ" অ্যাপের ঘড়ি থেকে, ডেটাবেসের নয় — UTC ডেটাবেসে রাত ১২টা থেকে ভোর ৬টা বয়স এক দিন কম দেখাত (৬ অক্টোবর ২০২৬)
-            ->selectRaw("CASE WHEN {$a}.status IN ('{$open}') THEN DATEDIFF(?, {$a}.trx_date) END as age_days", [\Illuminate\Support\Carbon::today()->toDateString()]);
+            ->selectRaw("CASE WHEN {$a}.status IN ('{$open}') THEN DATEDIFF(?, {$a}.trx_date) END as age_days", [Carbon::today()->toDateString()]);
     }
 }

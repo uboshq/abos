@@ -9,6 +9,7 @@ use App\Core\Engines\Report\ReportDefinition;
 use App\Core\Engines\Report\ReportEngine;
 use App\Core\Support\DocumentStatus;
 use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Reports\Filters\SalesFilters;
 use App\Modules\Sales\Support\DeliveryOrderStatus;
 use App\Modules\Sales\Support\SalesOrderStatus;
 use Illuminate\Database\Query\Builder;
@@ -49,7 +50,7 @@ final class SalesOrderBookReports
             key: self::OPEN_ORDERS,
             permission: 'sales.report',
             title: 'sales::order_book.open_title',
-            filters: ['date_range', 'branch', 'customer_id'],
+            filters: ['date_range', 'branch', 'customer_id', 'location_id', 'salesman_id', ...SalesFilters::WHAT],
             query: function (array $f): Builder {
                 $held = '(select COALESCE(SUM(h.qty - h.consumed_qty), 0) from sal_do_stock_holds h'
                     .' where h.delivery_order_line_id = l.id and h.released_at is null)';
@@ -61,7 +62,8 @@ final class SalesOrderBookReports
                     ->join('inv_products as p', 'p.id', '=', 'l.product_id')
                     ->where('o.company_id', $f['company_id'])
                     ->tap(ReportEngine::branchWall($f, 'o.branch_id'))
-                ->tap(ReportEngine::dealerWall($f, 'o.customer_id'))
+                    ->tap(ReportEngine::dealerWall($f, 'o.customer_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'o.customer_id'))
+                    ->tap(fn ($q) => SalesFilters::what($q, $f, 'l.product_id'))
                     ->whereNull('o.deleted_at')
                     ->whereNotIn('o.status', DeliveryOrderStatus::CLOSED)
                     ->where('o.status', '<>', DeliveryOrderStatus::DRAFT)
@@ -104,7 +106,7 @@ final class SalesOrderBookReports
             key: self::CREDIT_BLOCKED,
             permission: 'sales.report',
             title: 'sales::order_book.blocked_title',
-            filters: ['branch', 'customer_id'],
+            filters: ['branch', 'customer_id', 'location_id', 'salesman_id'],
             /*
              * ⭐ দুই কাগজ এক তালিকায় — সমন্বয়ক, ৪ অক্টোবর ২০২৬ (DO বিক্রয় আদেশে মেশানো, ধাপ ৩)।
              *
@@ -118,7 +120,7 @@ final class SalesOrderBookReports
                     ->join('customers as cu', 'cu.id', '=', 'o.customer_id')
                     ->where('o.company_id', $f['company_id'])
                     ->tap(ReportEngine::branchWall($f, 'o.branch_id'))
-                ->tap(ReportEngine::dealerWall($f, 'o.customer_id'))
+                    ->tap(ReportEngine::dealerWall($f, 'o.customer_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'o.customer_id'))
                     ->whereNull('o.deleted_at')
                     ->where('o.status', DeliveryOrderStatus::ACCOUNTS_HELD)
                     ->when($f['customer_id'] ?? null, fn ($q, $id) => $q->where('o.customer_id', (int) $id))
@@ -132,7 +134,7 @@ final class SalesOrderBookReports
                     ->join('customers as cu', 'cu.id', '=', 's.customer_id')
                     ->where('s.company_id', $f['company_id'])
                     ->tap(ReportEngine::branchWall($f, 's.branch_id'))
-                ->tap(ReportEngine::dealerWall($f, 's.customer_id'))
+                    ->tap(ReportEngine::dealerWall($f, 's.customer_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 's.customer_id'))
                     ->whereNull('s.deleted_at')
                     ->where('s.status', SalesOrderStatus::CREDIT_HELD)
                     ->when($f['customer_id'] ?? null, fn ($q, $id) => $q->where('s.customer_id', (int) $id))
@@ -170,12 +172,12 @@ final class SalesOrderBookReports
             key: self::INVOICE_BOOK,
             permission: 'sales.report',
             title: 'sales::order_book.invoice_title',
-            filters: ['date_range', 'branch', 'customer_id'],
+            filters: ['date_range', 'branch', 'customer_id', 'location_id', 'salesman_id'],
             query: function (array $f): Builder {
                 $bills = SalesInvoice::query()->withCollected()->toBase()
                     ->where('sal_invoices.company_id', $f['company_id'])
                     ->tap(ReportEngine::branchWall($f, 'sal_invoices.branch_id'))
-                ->tap(ReportEngine::dealerWall($f, 'sal_invoices.customer_id'))
+                    ->tap(ReportEngine::dealerWall($f, 'sal_invoices.customer_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'sal_invoices.customer_id'))
                     ->whereIn('sal_invoices.status', [...DocumentStatus::POSTED, DocumentStatus::CANCELLED])
                     ->whereBetween('sal_invoices.trx_date', [$f['from'], $f['to']])
                     ->when($f['customer_id'] ?? null, fn ($q, $id) => $q->where('sal_invoices.customer_id', (int) $id));

@@ -8,6 +8,7 @@ use App\Core\Engines\Report\ReportColumn;
 use App\Core\Engines\Report\ReportDefinition;
 use App\Core\Engines\Report\ReportEngine;
 use App\Core\Support\DocumentStatus;
+use App\Modules\Sales\Reports\Filters\SalesFilters;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
@@ -60,7 +61,7 @@ final class SalesReturnReasonReports
              * [[ReportDefinition::requestKeys()]] অচেনা নাম হুবহু ঠিকানা
              * থেকে নেয়, তাই পর্দা আর API দুইটাই একই নামে পাঠায়।
              */
-            filters: ['date_range', 'branch', 'customer_id', 'product_id'],
+            filters: ['date_range', 'branch', 'customer_id', 'product_id', 'location_id', 'salesman_id', 'brand_id', 'category_id'],
             groupBy: 'reason_code_id',
 
             // "সবচেয়ে বড়" মানে টাকার অঙ্ক — ক্ষতিটা ওখানেই
@@ -83,9 +84,10 @@ final class SalesReturnReasonReports
                 })
                 ->where('sr.company_id', $f['company_id'])
                 ->tap(ReportEngine::branchWall($f, 'sr.branch_id'))
-                ->tap(ReportEngine::dealerWall($f, 'sr.customer_id'))
+                ->tap(ReportEngine::dealerWall($f, 'sr.customer_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'sr.customer_id'))
                 ->when($f['customer_id'] ?? null, fn ($q, $c) => $q->where('sr.customer_id', (int) $c))
                 ->when($f['product_id'] ?? null, fn ($q, $p) => $q->where('rl.product_id', (int) $p))
+                ->tap(fn ($q) => SalesFilters::what($q, ['brand_id' => $f['brand_id'] ?? null, 'category_id' => $f['category_id'] ?? null], 'rl.product_id'))
                 ->whereBetween('sr.trx_date', [$f['from'], $f['to']])
                 ->whereNull('sr.deleted_at')
                 ->whereIn('sr.status', DocumentStatus::POSTED)

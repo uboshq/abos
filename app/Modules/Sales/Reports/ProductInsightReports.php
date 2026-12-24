@@ -7,8 +7,11 @@ namespace App\Modules\Sales\Reports;
 use App\Core\Engines\Report\ReportColumn;
 use App\Core\Engines\Report\ReportDefinition;
 use App\Core\Engines\Report\ReportEngine;
+use App\Core\Support\DocumentStatus;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\Sales\Reports\Filters\SalesFilters;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -51,7 +54,9 @@ final class ProductInsightReports
             key: self::TARGET,
             permission: 'sales.report',
             title: 'sales::product_target.report_title',
-            filters: ['date_range', 'branch'],
+            // ⭐ ব্র্যান্ড আর শ্রেণি — লক্ষ্য আর বিক্রি দুই দিকেই (মালিক, ২৪ ডিসেম্বর ২০২৬; [[SalesFilters]]); ⓘ গ্রাহক/বিক্রয়কর্মী নয়: লক্ষ্যটা
+            //   পণ্যের, গোটা কোম্পানির — বিক্রিতে গ্রাহক ছাঁকলে লক্ষ্যের সাথে তুলনাটাই ভুল হত
+            filters: ['date_range', 'branch', 'brand_id', 'category_id'],
             groupBy: 'product_id',
             rankBy: 'net_sales',
             query: function (array $f): Builder {
@@ -61,9 +66,10 @@ final class ProductInsightReports
                     ->join('inv_products as p', 'p.id', '=', 'pt.product_id')
                     ->where('pt.company_id', $f['company_id'])
                     ->whereBetween('pt.month', [
-                        \Illuminate\Support\Carbon::parse((string) $f['from'])->startOfMonth()->toDateString(),
-                        \Illuminate\Support\Carbon::parse((string) $f['to'])->startOfMonth()->toDateString(),
+                        Carbon::parse((string) $f['from'])->startOfMonth()->toDateString(),
+                        Carbon::parse((string) $f['to'])->startOfMonth()->toDateString(),
                     ])
+                    ->tap(fn ($q) => SalesFilters::what($q, $f, 'pt.product_id'))
                     ->selectRaw('pt.product_id as product_id, '.self::productName().' as product, 0 as qty, 0 as net_sales, pt.qty as target_qty, pt.amount as target');
 
                 return DB::query()->fromSub($sold->unionAll($targets), 'x')
@@ -111,7 +117,7 @@ final class ProductInsightReports
             key: self::PRICE,
             permission: 'sales.report',
             title: 'sales::product_insight.price_title',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', ...SalesFilters::WHO, 'brand_id', 'category_id'],
             groupBy: 'product_id',
             rankBy: 'lost',
             query: function (array $f): Builder {
@@ -123,10 +129,12 @@ final class ProductInsightReports
                     ->join('sal_invoices as i', 'i.id', '=', 'il.sales_invoice_id')
                     ->join('inv_products as p', 'p.id', '=', 'il.product_id')
                     ->where('i.company_id', $f['company_id'])->whereNull('i.deleted_at')
-                    ->whereIn('i.status', \App\Core\Support\DocumentStatus::POSTED)
+                    ->whereIn('i.status', DocumentStatus::POSTED)
                     ->whereBetween('i.trx_date', [$f['from'], $f['to']])
                     ->tap(ReportEngine::branchWall($f, 'i.branch_id'))
                     ->tap(ReportEngine::dealerWall($f, 'i.customer_id'))
+                    ->tap(fn ($q) => SalesFilters::who($q, $f, 'i.customer_id'))
+                    ->tap(fn ($q) => SalesFilters::what($q, $f, 'il.product_id'))
                     ->groupBy('il.product_id', 'p.code', 'p.name_en', 'p.name_bn')
                     ->selectRaw('il.product_id as product_id, '.DB::getPdo()->quote(Product::drillSourceType()).' as source_type, '
                         .self::productName().' as product, SUM(il.qty) as qty, '
@@ -189,7 +197,7 @@ final class ProductInsightReports
             key: self::ABC,
             permission: 'sales.report',
             title: 'sales::product_insight.abc_title',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', ...SalesFilters::WHO, 'brand_id', 'category_id'],
             query: function (array $f): Builder {
                 // ⓘ ভিতরে নিট বিক্রি আছে এমন পণ্য, বাইরে ক্রম, অংশ আর জমা অংশ — জানালার যোগ গোটা ফলের উপর, পাতার উপর নয়
                 $ranked = DB::query()->fromSub(self::rows($f)->havingRaw('SUM(x.revenue) - SUM(x.returned) > 0'), 'n')

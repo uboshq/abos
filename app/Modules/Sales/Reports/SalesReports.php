@@ -12,7 +12,9 @@ use App\Modules\Inventory\Models\Product;
 use App\Modules\Sales\Metrics\SalesMetrics;
 use App\Modules\Sales\Models\DeliveryChallan;
 use App\Modules\Sales\Models\SalesOrder;
+use App\Modules\Sales\Reports\Filters\SalesFilters;
 use Illuminate\Contracts\Database\Query\Expression;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -53,7 +55,8 @@ final class SalesReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'sales.report',
             title: 'sales::menu.pending_orders',
-            filters: ['date_range', 'branch'],
+            // ⭐ গ্রাহক, এলাকা, বিক্রয়কর্মী, পণ্য, ব্র্যান্ড, শ্রেণি (মালিক, ২৪ ডিসেম্বর ২০২৬; [[SalesFilters]])
+            filters: ['date_range', 'branch', ...SalesFilters::WHO, ...SalesFilters::WHAT],
             query: fn (array $f) => DB::table('sal_order_lines as ol')
                 ->join('sal_orders as o', 'o.id', '=', 'ol.sales_order_id')
                 ->join('inv_products as p', 'p.id', '=', 'ol.product_id')
@@ -64,6 +67,8 @@ final class SalesReports
                 ->whereBetween('o.trx_date', [$f['from'], $f['to']])
                 ->whereNull('o.deleted_at')
                 ->where('o.status', DocumentStatus::CONFIRMED)
+                ->tap(fn ($q) => SalesFilters::who($q, $f, 'o.customer_id'))
+                ->tap(fn ($q) => SalesFilters::what($q, $f, 'ol.product_id'))
                 // ⭐ "আর দেওয়া হবে না" অংশ বাদ (নকশা "DO বিক্রয় আদেশে মেশানো", ধাপ ৭)
                 ->whereRaw("ol.ordered_qty - ol.rejected_qty > {$delivered}")
                 ->orderBy('o.trx_date')
@@ -121,7 +126,7 @@ final class SalesReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'sales.report',
             title: 'sales::menu.undelivered',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', ...SalesFilters::WHO, ...SalesFilters::WHAT],
             query: fn (array $f) => DB::table('sal_challan_lines as cl')
                 ->join('sal_challans as c', 'c.id', '=', 'cl.delivery_challan_id')
                 ->join('inv_products as p', 'p.id', '=', 'cl.product_id')
@@ -132,6 +137,8 @@ final class SalesReports
                 ->whereBetween('c.trx_date', [$f['from'], $f['to']])
                 ->whereNull('c.deleted_at')
                 ->where('c.status', DocumentStatus::CONFIRMED)
+                ->tap(fn ($q) => SalesFilters::who($q, $f, 'c.customer_id'))
+                ->tap(fn ($q) => SalesFilters::what($q, $f, 'cl.product_id'))
                 ->whereRaw("cl.delivered_qty > {$invoiced}")
                 ->orderBy('c.trx_date')
                 ->orderBy('c.document_no')
@@ -175,7 +182,7 @@ final class SalesReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'sales.report',
             title: 'sales::menu.by_customer',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', ...SalesFilters::WHO],
             groupBy: 'customer_id',
 
             /*
@@ -273,7 +280,7 @@ final class SalesReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'sales.report',
             title: 'sales::menu.by_product',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', ...SalesFilters::WHO, 'brand_id', 'category_id'],
             groupBy: 'product_id',
 
             // "সবচেয়ে বড়" মানে এখানে মুনাফা, বিক্রয় নয় — রিপোর্টটার
@@ -368,7 +375,7 @@ final class SalesReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'sales.report',
             title: 'sales::menu.by_brand',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', ...SalesFilters::WHO, 'category_id'],
             groupBy: 'brand_id',
 
             // "সবচেয়ে বড়" মানে এখানে বিক্রয় — দরকষাকষির সংখ্যাটা ওটাই
@@ -447,7 +454,7 @@ final class SalesReports
      *
      * @param  array<string, mixed>  $f
      */
-    private static function customerBills(array $f): \Illuminate\Database\Query\Builder
+    private static function customerBills(array $f): Builder
     {
         return DB::table('sal_invoices as i')
             ->where('i.company_id', $f['company_id'])
@@ -456,6 +463,7 @@ final class SalesReports
             ->whereBetween('i.trx_date', [$f['from'], $f['to']])
             ->whereNull('i.deleted_at')
             ->whereIn('i.status', DocumentStatus::POSTED)
+            ->tap(fn ($q) => SalesFilters::who($q, $f, 'i.customer_id'))
             ->selectRaw('i.customer_id as customer_id, 1 as n, i.subtotal as subtotal, i.discount as discount, i.tax as tax, '
                 .'i.total as total, '.SalesMetrics::billNetSql('i').' as sold, 0 as returned, '
                 .'('.SalesMetrics::billNetSql('i').' - i.cost_of_goods) as profit');
@@ -466,7 +474,7 @@ final class SalesReports
      *
      * @param  array<string, mixed>  $f
      */
-    private static function customerReturns(array $f): \Illuminate\Database\Query\Builder
+    private static function customerReturns(array $f): Builder
     {
         return DB::table('sal_returns as r')
             ->where('r.company_id', $f['company_id'])
@@ -475,6 +483,7 @@ final class SalesReports
             ->whereBetween('r.trx_date', [$f['from'], $f['to']])
             ->whereNull('r.deleted_at')
             ->whereIn('r.status', DocumentStatus::POSTED)
+            ->tap(fn ($q) => SalesFilters::who($q, $f, 'r.customer_id'))
             ->selectRaw('r.customer_id as customer_id, 0 as n, 0 as subtotal, 0 as discount, 0 as tax, 0 as total, 0 as sold, '
                 .SalesMetrics::returnNetSql('r').' as returned, '
                 .'(r.cost_of_goods - '.SalesMetrics::returnNetSql('r').') as profit');
@@ -493,7 +502,7 @@ final class SalesReports
      *
      * @param  array<string, mixed>  $f
      */
-    public static function lineUnion(array $f): \Illuminate\Database\Query\Builder
+    public static function lineUnion(array $f): Builder
     {
         $bills = DB::table('sal_invoice_lines as il')
             ->join('sal_invoices as i', 'i.id', '=', 'il.sales_invoice_id')
@@ -506,6 +515,9 @@ final class SalesReports
             ->whereNull('i.deleted_at')
             // খাতায় বসা বিল — byCustomer()-এর একই কারণে
             ->whereIn('i.status', DocumentStatus::POSTED)
+            // ⭐ গ্রাহক/এলাকা/বিক্রয়কর্মী আর পণ্য/ব্র্যান্ড/শ্রেণি — যে রিপোর্ট ঘোষণা করে কেবল তারই ([[SalesFilters]])
+            ->tap(fn ($q) => SalesFilters::who($q, $f, 'i.customer_id'))
+            ->tap(fn ($q) => SalesFilters::what($q, $f, 'il.product_id'))
             ->selectRaw('il.product_id as product_id, il.qty as qty, il.discount as discount, '
                 .LineNetSale::sql().' as revenue, 0 as returned, il.qty * il.unit_cost as cost');
 
@@ -517,11 +529,14 @@ final class SalesReports
             ->whereBetween('r.trx_date', [$f['from'], $f['to']])
             ->whereNull('r.deleted_at')
             ->whereIn('r.status', DocumentStatus::POSTED)
+            ->tap(fn ($q) => SalesFilters::who($q, $f, 'r.customer_id'))
+            ->tap(fn ($q) => SalesFilters::what($q, $f, 'rl.product_id'))
             ->selectRaw('rl.product_id as product_id, 0 - rl.qty as qty, 0 as discount, 0 as revenue, rl.amount as returned, '
                 .'0 - COALESCE(r.cost_of_goods * rl.amount / NULLIF(r.subtotal, 0), 0) as cost');
 
         return $bills->unionAll($returns);
     }
+
     private static function customerName(): Expression
     {
         $name = app()->getLocale() === 'bn'

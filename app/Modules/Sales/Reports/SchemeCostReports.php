@@ -11,6 +11,7 @@ use App\Core\Engines\Report\Trend;
 use App\Core\Support\DocumentStatus;
 use App\Modules\Sales\Metrics\SalesMetrics;
 use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Reports\Filters\SalesFilters;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -68,7 +69,7 @@ final class SchemeCostReports
             ->whereIn('i.status', DocumentStatus::POSTED)
             ->whereBetween('i.trx_date', [$f['from'], $f['to']])
             ->tap(ReportEngine::branchWall($f, 'i.branch_id'))
-            ->tap(ReportEngine::dealerWall($f, 'i.customer_id'))
+            ->tap(ReportEngine::dealerWall($f, 'i.customer_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'i.customer_id'))
             ->selectRaw('pa.promotion_id as promotion_id, i.id as invoice_id, i.customer_id as customer_id, pa.source_line_id as line_id, '
                 .'pa.product_id as product_id, pa.benefit_kind as kind, pa.worth as worth, i.trx_date as trx_date, i.document_no as document_no');
     }
@@ -95,7 +96,7 @@ final class SchemeCostReports
             key: self::SCHEMES,
             permission: 'sales.report',
             title: 'sales::scheme_cost.title',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'customer_id', 'location_id', 'salesman_id'],
             groupBy: 'promotion_id',
             rankBy: 'cost',
             query: function (array $f): Builder {
@@ -130,7 +131,7 @@ final class SchemeCostReports
                     ->whereIn('i0.status', DocumentStatus::POSTED)
                     ->whereBetween('i0.trx_date', [$before['from'], $before['to']])
                     ->tap(ReportEngine::branchWall($f, 'i0.branch_id'))
-                    ->tap(ReportEngine::dealerWall($f, 'i0.customer_id'))
+                    ->tap(ReportEngine::dealerWall($f, 'i0.customer_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'i0.customer_id'))
                     ->groupBy('d.promotion_id')->selectRaw('d.promotion_id, SUM(l0.amount - l0.tax) as v');
 
                 $sales = '(COALESCE(ls.v, 0) + COALESCE(bs.v, 0))';
@@ -175,7 +176,7 @@ final class SchemeCostReports
             key: self::BILLS,
             permission: 'sales.report',
             title: 'sales::scheme_cost.title_bills',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'customer_id', 'location_id', 'salesman_id'],
             query: function (array $f): Builder {
                 $pdo = DB::getPdo();
                 $kind = 'CASE WHEN a.kind IN ('.self::PRICE_KINDS.') THEN '.$pdo->quote((string) __('sales::scheme_cost.price_cut'))
@@ -214,7 +215,7 @@ final class SchemeCostReports
             key: self::DISCOUNTS,
             permission: 'sales.report',
             title: 'sales::scheme_cost.title_discounts',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'customer_id', 'location_id', 'salesman_id'],
             groupBy: 'person_id',
             rankBy: 'discount_total',
             sections: fn (array $f): array => SalespersonReports::teamsFor($f),
@@ -229,7 +230,7 @@ final class SchemeCostReports
                     ->whereIn('i.status', DocumentStatus::POSTED)
                     ->whereBetween('i.trx_date', [$f['from'], $f['to']])
                     ->tap(ReportEngine::branchWall($f, 'i.branch_id'))
-                    ->tap(ReportEngine::dealerWall($f, 'i.customer_id'))
+                    ->tap(ReportEngine::dealerWall($f, 'i.customer_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'i.customer_id'))
                     ->when(isset($f['team_ids']), fn (Builder $q) => $q->whereIn('i.sales_person_id', $f['team_ids'] === [] ? [0] : $f['team_ids']))
                     ->when(isset($f['team_outside']), fn (Builder $q) => $q->where(fn ($w) => $w->whereNull('i.sales_person_id')
                         ->when($f['team_outside'] !== [], fn ($n) => $n->orWhereNotIn('i.sales_person_id', $f['team_outside']))))

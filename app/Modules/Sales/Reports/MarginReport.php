@@ -9,7 +9,9 @@ use App\Core\Engines\Report\ReportDefinition;
 use App\Core\Engines\Report\ReportEngine;
 use App\Core\Support\DocumentStatus;
 use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Reports\Filters\SalesFilters;
 use App\Modules\Sales\Services\MarginGuard;
+use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -48,7 +50,7 @@ final class MarginReport
             key: self::KEY,
             permission: self::PERMISSION,
             title: 'sales::margin.report_title',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'customer_id', 'location_id', 'salesman_id', ...SalesFilters::WHAT],
             query: function (array $f) {
                 /*
                  * ⓘ বিক্রয় = `amount − tax` — পণ্যভিত্তিক রিপোর্টের হুবহু সংজ্ঞা:
@@ -76,7 +78,7 @@ final class MarginReport
                     ->tap(fn ($q) => LineNetSale::joinBasis($q, (int) $f['company_id'], $f['from'], $f['to']))
                     ->where('i.company_id', $f['company_id'])
                     ->tap(ReportEngine::branchWall($f, 'i.branch_id'))
-                ->tap(ReportEngine::dealerWall($f, 'i.customer_id'))
+                    ->tap(ReportEngine::dealerWall($f, 'i.customer_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'i.customer_id'))->tap(fn ($q) => SalesFilters::what($q, $f, 'il.product_id'))
                     ->whereBetween('i.trx_date', [$f['from'], $f['to']])
                     ->whereNull('i.deleted_at')
                     // খাতায় বসা বিল — খসড়ার খরচ এখনো টানাই হয়নি (শূন্য)
@@ -156,7 +158,7 @@ final class MarginReport
         return app(MarginGuard::class)->floor();
     }
 
-    private static function productName(): \Illuminate\Database\Query\Expression
+    private static function productName(): Expression
     {
         $name = app()->getLocale() === 'bn'
             ? "COALESCE(NULLIF(p.name_bn, ''), p.name_en)"
@@ -165,7 +167,7 @@ final class MarginReport
         return DB::raw("CONCAT(p.code, ' - ', {$name}) as product_name");
     }
 
-    private static function name(string $alias, string $as): \Illuminate\Database\Query\Expression
+    private static function name(string $alias, string $as): Expression
     {
         $name = app()->getLocale() === 'bn'
             ? "COALESCE(NULLIF({$alias}.name_bn, ''), {$alias}.name_en)"

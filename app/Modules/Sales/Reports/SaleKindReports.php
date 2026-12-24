@@ -10,7 +10,9 @@ use App\Core\Engines\Report\ReportEngine;
 use App\Core\Support\DocumentStatus;
 use App\Modules\Sales\Metrics\SalesMetrics;
 use App\Modules\Sales\Models\InvoiceExtra;
+use App\Modules\Sales\Reports\Filters\SalesFilters;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -35,7 +37,7 @@ final class SaleKindReports
         return new ReportDefinition(
             key: self::KEY,
             title: 'sales::sale_kind.report_title',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'customer_id', 'location_id', 'salesman_id'],
             groupBy: 'sale_kind',
             rankBy: 'net_sales',
             permission: 'sales.report',
@@ -63,7 +65,7 @@ final class SaleKindReports
     }
 
     /** ধরনের নাম — ড্রাইভারকে দিয়ে উদ্ধৃতি ([[SalesChannelReports::channelName()]]-এর একই কারণ) */
-    private static function kindName(): \Illuminate\Database\Query\Expression
+    private static function kindName(): Expression
     {
         $pdo = DB::getPdo();
         $wholesale = $pdo->quote(__('sales::sale_kind.kinds.wholesale'));
@@ -85,7 +87,7 @@ final class SaleKindReports
             ->leftJoin('sal_invoice_extras as e', 'e.invoice_id', '=', 'i.id')
             ->where('i.company_id', $f['company_id'])
             ->tap(ReportEngine::branchWall($f, 'i.branch_id'))
-            ->tap(ReportEngine::dealerWall($f, 'i.customer_id'))
+            ->tap(ReportEngine::dealerWall($f, 'i.customer_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'i.customer_id'))
             ->whereBetween('i.trx_date', [$f['from'], $f['to']])
             ->whereNull('i.deleted_at')
             ->whereIn('i.status', DocumentStatus::POSTED)
@@ -100,7 +102,7 @@ final class SaleKindReports
             ->leftJoin('sal_invoice_extras as e', 'e.invoice_id', '=', 'r.sales_invoice_id')
             ->where('r.company_id', $f['company_id'])
             ->tap(ReportEngine::branchWall($f, 'r.branch_id'))
-            ->tap(ReportEngine::dealerWall($f, 'r.customer_id'))
+            ->tap(ReportEngine::dealerWall($f, 'r.customer_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'r.customer_id'))
             ->whereBetween('r.trx_date', [$f['from'], $f['to']])
             ->whereNull('r.deleted_at')
             ->whereIn('r.status', DocumentStatus::POSTED)

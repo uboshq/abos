@@ -9,6 +9,7 @@ use App\Core\Engines\Report\ReportDefinition;
 use App\Core\Engines\Report\ReportEngine;
 use App\Core\Support\DocumentStatus;
 use App\Modules\Sales\Metrics\SalesMetrics;
+use App\Modules\Sales\Reports\Filters\SalesFilters;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -58,7 +59,7 @@ final class SalesTrendReports
             key: $key,
             permission: 'sales.report',
             title: $title,
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'customer_id', 'location_id', 'salesman_id'],
             // ⓘ খুললেই চলতি অর্থবছর — "এই মাস"-এ একটাই সারি আসত, ধারা দেখা যেত না
             defaultPeriod: ReportDefinition::PERIOD_FISCAL_YEAR,
             query: function (array $f) use ($months): Builder {
@@ -71,11 +72,11 @@ final class SalesTrendReports
                 $bills = fn (string $a, string $b): Builder => DB::table('sal_invoices as i')
                     ->where('i.company_id', $company)->whereNull('i.deleted_at')
                     ->whereIn('i.status', DocumentStatus::POSTED)->whereBetween('i.trx_date', [$a, $b])
-                    ->tap(ReportEngine::branchWall($f, 'i.branch_id'))->tap(ReportEngine::dealerWall($f, 'i.customer_id'));
+                    ->tap(ReportEngine::branchWall($f, 'i.branch_id'))->tap(ReportEngine::dealerWall($f, 'i.customer_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'i.customer_id'));
                 $returns = fn (string $a, string $b): Builder => DB::table('sal_returns as sr')
                     ->where('sr.company_id', $company)->whereNull('sr.deleted_at')
                     ->whereIn('sr.status', DocumentStatus::POSTED)->whereBetween('sr.trx_date', [$a, $b])
-                    ->tap(ReportEngine::branchWall($f, 'sr.branch_id'))->tap(ReportEngine::dealerWall($f, 'sr.customer_id'));
+                    ->tap(ReportEngine::branchWall($f, 'sr.branch_id'))->tap(ReportEngine::dealerWall($f, 'sr.customer_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'sr.customer_id'));
                 $net = SalesMetrics::billNetSql('i');
                 $back = SalesMetrics::returnNetSql('sr');
                 // ⓘ গত বছরের সারি এক বছর এগিয়ে এ বছরের একই ভাগে বসে

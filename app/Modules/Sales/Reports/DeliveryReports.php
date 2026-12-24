@@ -8,6 +8,8 @@ use App\Core\Engines\Report\ReportColumn;
 use App\Core\Engines\Report\ReportDefinition;
 use App\Core\Engines\Report\ReportEngine;
 use App\Core\Support\DocumentStatus;
+use App\Modules\Sales\Models\GatePass;
+use App\Modules\Sales\Reports\Filters\SalesFilters;
 use App\Modules\Sales\Services\DeliveryStage;
 use App\Modules\Sales\Support\DeliveryOrderStatus;
 use App\Modules\Sales\Support\SalesOrderStatus;
@@ -105,7 +107,7 @@ final class DeliveryReports
             ->whereRaw("{$wanted} > 0")
             ->whereRaw("{$promised} BETWEEN ? AND ?", [$f['from'], $f['to']])
             ->tap(ReportEngine::branchWall($f, 'o.branch_id'))
-            ->tap(ReportEngine::dealerWall($f, 'o.customer_id'))
+            ->tap(ReportEngine::dealerWall($f, 'o.customer_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'o.customer_id'))
             ->groupBy('l.id')
             ->selectRaw('MIN(o.document_no) as document_no, MIN(o.id) as source_id, MIN(o.trx_date) as order_date, '
                 .'MIN('.self::name('cu').') as customer, MIN(o.customer_id) as customer_id, MIN('.self::name('p').') as product, '
@@ -140,7 +142,7 @@ final class DeliveryReports
             key: self::CHALLAN_STATUS,
             permission: self::KEY,
             title: 'sales::challan_status.title',
-            filters: ['date_range'],
+            filters: ['date_range', 'branch', 'customer_id', 'location_id', 'salesman_id'],
             query: function (array $f): Builder {
                 $company = (int) $f['company_id'];
                 $pdo = DB::getPdo();
@@ -157,7 +159,7 @@ final class DeliveryReports
 
                 $gate = DB::table('sal_gate_passes as gp')
                     ->where('gp.company_id', $company)
-                    ->where('gp.status', \App\Modules\Sales\Models\GatePass::ISSUED)
+                    ->where('gp.status', GatePass::ISSUED)
                     ->groupBy('gp.delivery_challan_id')
                     ->selectRaw('gp.delivery_challan_id, MIN(gp.issued_at) as gate_at');
 
@@ -198,7 +200,7 @@ final class DeliveryReports
                     ->whereIn('c.status', DocumentStatus::POSTED)
                     ->whereBetween('c.trx_date', [$f['from'], $f['to']])
                     ->tap(ReportEngine::branchWall($f, 'c.branch_id'))
-                    ->tap(ReportEngine::dealerWall($f, 'c.customer_id'))
+                    ->tap(ReportEngine::dealerWall($f, 'c.customer_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'c.customer_id'))
                     ->selectRaw('c.document_no as document_no, '.$pdo->quote('delivery_challan').' as source_type, c.id as source_id, '
                         .'c.trx_date as trx_date, '.self::name('cu').' as customer, c.customer_id as customer_id, o.document_no as order_no, '
                         ."COALESCE(NULLIF(c.vehicle_no, ''), '') as vehicle, {$stage} as stage, "
@@ -249,7 +251,7 @@ final class DeliveryReports
             key: self::ORDER_TO_DISPATCH,
             permission: self::KEY,
             title: 'sales::order_dispatch.title',
-            filters: ['date_range'],
+            filters: ['date_range', 'branch', 'customer_id', 'location_id', 'salesman_id'],
             query: function (array $f): Builder {
                 $company = (int) $f['company_id'];
                 $pdo = DB::getPdo();
@@ -264,7 +266,7 @@ final class DeliveryReports
 
                 $gate = DB::query()->fromSub($links, 'lk')
                     ->join('sal_gate_passes as gp', 'gp.delivery_challan_id', '=', 'lk.delivery_challan_id')
-                    ->where('gp.status', \App\Modules\Sales\Models\GatePass::ISSUED)
+                    ->where('gp.status', GatePass::ISSUED)
                     ->groupBy('lk.sales_invoice_id')
                     ->selectRaw('lk.sales_invoice_id, MIN(gp.issued_at) as gate_at');
 
@@ -289,7 +291,7 @@ final class DeliveryReports
                     ->whereNotIn('d.status', [DeliveryOrderStatus::DRAFT, DeliveryOrderStatus::REJECTED, DeliveryOrderStatus::CANCELLED])
                     ->whereBetween('d.trx_date', [$f['from'], $f['to']])
                     ->tap(ReportEngine::branchWall($f, 'd.branch_id'))
-                    ->tap(ReportEngine::dealerWall($f, 'd.customer_id'))
+                    ->tap(ReportEngine::dealerWall($f, 'd.customer_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'd.customer_id'))
                     ->selectRaw('d.document_no as do_no, d.trx_date as trx_date, '.self::name('cu').' as customer, d.customer_id as customer_id, '
                         .'i.document_no as invoice_no, '.$pdo->quote('sales_invoice').' as invoice_type, i.id as invoice_id, '
                         ."{$start} as submitted_at, d.approved_at as approved_at, i.created_at as invoiced_at, g.gate_at as gate_at, "
@@ -351,7 +353,7 @@ final class DeliveryReports
             key: self::OTIF,
             permission: self::KEY,
             title: 'sales::otif.title',
-            filters: ['date_range'],
+            filters: ['date_range', 'branch', 'customer_id', 'location_id', 'salesman_id'],
             query: fn (array $f): Builder => self::lines($f)->orderBy('x.promised_on')->orderBy('x.document_no'),
             summary: function (array $totals): array {
                 $due = (int) ($totals['due'] ?? 0);

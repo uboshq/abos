@@ -9,6 +9,7 @@ use App\Core\Engines\Report\ReportDefinition;
 use App\Core\Engines\Report\ReportEngine;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Reports\Filters\SalesFilters;
 use App\Modules\Sales\Services\CreditExposure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
@@ -39,7 +40,7 @@ final class CollectionDueReport
             key: self::KEY,
             permission: 'sales.report',
             title: 'sales::due.title',
-            filters: ['branch', 'customer_id'],
+            filters: ['branch', 'customer_id', 'location_id', 'salesman_id'],
             query: fn (array $f) => self::query($f),
             columns: [
                 ['key' => 'customer_code', 'label' => 'sales::due.code', 'type' => ReportColumn::TEXT, 'width' => '7rem',
@@ -69,7 +70,7 @@ final class CollectionDueReport
         $bills = SalesInvoice::query()->posted()->withCollected()->toBase()
             ->where('sal_invoices.company_id', $f['company_id'])
             ->tap(ReportEngine::branchWall($f, 'sal_invoices.branch_id'))
-                ->tap(ReportEngine::dealerWall($f, 'sal_invoices.customer_id'))
+            ->tap(ReportEngine::dealerWall($f, 'sal_invoices.customer_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'sal_invoices.customer_id'))
             ->when($f['customer_id'] ?? null, fn ($w, $id) => $w->where('sal_invoices.customer_id', (int) $id));
 
         $due = SalesInvoice::dueSql('i');

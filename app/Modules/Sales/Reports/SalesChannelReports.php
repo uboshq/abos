@@ -9,6 +9,7 @@ use App\Core\Engines\Report\ReportDefinition;
 use App\Core\Engines\Report\ReportEngine;
 use App\Core\Support\DocumentStatus;
 use App\Modules\Sales\Metrics\SalesMetrics;
+use App\Modules\Sales\Reports\Filters\SalesFilters;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Facades\DB;
@@ -62,7 +63,7 @@ final class SalesChannelReports
         return new ReportDefinition(
             key: self::KEY,
             title: 'sales::channel.report_title',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'customer_id', 'location_id', 'salesman_id'],
             groupBy: 'channel_id',
             rankBy: 'net_after_returns',
             permission: self::PERMISSION,
@@ -119,7 +120,7 @@ final class SalesChannelReports
         $invoices = DB::table('sal_invoices as i')
             ->where('i.company_id', $f['company_id'])
             ->tap(ReportEngine::branchWall($f, 'i.branch_id'))
-                ->tap(ReportEngine::dealerWall($f, 'i.customer_id'))
+            ->tap(ReportEngine::dealerWall($f, 'i.customer_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'i.customer_id'))
             ->whereBetween('i.trx_date', [$f['from'], $f['to']])
             ->whereNull('i.deleted_at')
             ->whereIn('i.status', DocumentStatus::POSTED)
@@ -137,7 +138,7 @@ final class SalesChannelReports
         $returns = DB::table('sal_returns as r')
             ->where('r.company_id', $f['company_id'])
             ->tap(ReportEngine::branchWall($f, 'r.branch_id'))
-                ->tap(ReportEngine::dealerWall($f, 'r.customer_id'))
+            ->tap(ReportEngine::dealerWall($f, 'r.customer_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'r.customer_id'))
             ->whereBetween('r.trx_date', [$f['from'], $f['to']])
             ->whereNull('r.deleted_at')
             ->whereIn('r.status', DocumentStatus::POSTED)

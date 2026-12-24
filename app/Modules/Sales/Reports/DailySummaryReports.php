@@ -9,6 +9,7 @@ use App\Core\Engines\Report\ReportDefinition;
 use App\Core\Engines\Report\ReportEngine;
 use App\Core\Support\DocumentStatus;
 use App\Modules\Sales\Metrics\SalesMetrics;
+use App\Modules\Sales\Reports\Filters\SalesFilters;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -51,7 +52,7 @@ final class DailySummaryReports
             key: self::KEY,
             permission: 'sales.report',
             title: 'sales::daily_summary.title',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'customer_id', 'location_id', 'salesman_id'],
             // ⓘ একটাই তারিখ — "কোন দিনের সারাংশ"
             asOfDate: true,
             groupBy: 'branch_id',
@@ -74,12 +75,12 @@ final class DailySummaryReports
                 $bills = DB::table('sal_invoices as i')
                     ->where('i.company_id', $company)->whereNull('i.deleted_at')
                     ->whereIn('i.status', DocumentStatus::POSTED)->whereBetween('i.trx_date', [$month, $to])
-                    ->tap(ReportEngine::branchWall($f, 'i.branch_id'))->tap(ReportEngine::dealerWall($f, 'i.customer_id'))
+                    ->tap(ReportEngine::branchWall($f, 'i.branch_id'))->tap(ReportEngine::dealerWall($f, 'i.customer_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'i.customer_id'))
                     ->selectRaw($row('i.branch_id', $today('i.trx_date', '1'), $today('i.trx_date', $net), monthNet: $net));
                 $returns = DB::table('sal_returns as sr')
                     ->where('sr.company_id', $company)->whereNull('sr.deleted_at')
                     ->whereIn('sr.status', DocumentStatus::POSTED)->whereBetween('sr.trx_date', [$month, $to])
-                    ->tap(ReportEngine::branchWall($f, 'sr.branch_id'))->tap(ReportEngine::dealerWall($f, 'sr.customer_id'))
+                    ->tap(ReportEngine::branchWall($f, 'sr.branch_id'))->tap(ReportEngine::dealerWall($f, 'sr.customer_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'sr.customer_id'))
                     ->selectRaw($row('sr.branch_id', returned: $today('sr.trx_date', $back), monthNet: "0 - {$back}"));
                 // ⓘ আসা টাকা মাসের ১ তারিখ থেকে — একই সারি থেকে দিনের তিন মাধ্যম আর মাসের মোট
                 $kind = fn (string $k): string => $today('m.trx_date', "CASE WHEN m.kind = '{$k}' THEN m.amount ELSE 0 END");
@@ -88,7 +89,7 @@ final class DailySummaryReports
                 // দিন শেষে গ্রাহকদের বাকি — গ্রাহক ধরে জের, শূন্যের নিচে নয় (অগ্রিম বাকি কমায় না), তারপর শাখা ধরে যোগ
                 $balances = DB::table('ledger_entries as d')
                     ->where('d.company_id', $company)->where('d.party_type', 'customer')->where('d.trx_date', '<=', $to)
-                    ->tap(ReportEngine::branchWall($f, 'd.branch_id'))->tap(ReportEngine::dealerWall($f, 'd.party_id'))
+                    ->tap(ReportEngine::branchWall($f, 'd.branch_id'))->tap(ReportEngine::dealerWall($f, 'd.party_id'))->tap(fn ($q) => SalesFilters::who($q, $f, 'd.party_id'))
                     ->groupBy('d.branch_id', 'd.party_id')
                     ->selectRaw('d.branch_id as branch_id, GREATEST(SUM(d.debit) - SUM(d.credit), 0) as v');
                 $due = DB::query()->fromSub($balances, 'b')->selectRaw($row('b.branch_id', due: 'b.v'));
