@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Demo;
 
 use App\Modules\Accounts\Services\CashTillService;
+use App\Modules\Sales\Models\InvoiceExtra;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Services\PosService;
 use Database\Seeders\DemoBusiness\DemoRun;
@@ -46,7 +47,10 @@ final class FactoryGoodsSoldStep implements DemoStep
                     'warehouse_id' => $run->warehouse('FACT')->id, 'customer_id' => $run->customers['C-002']->id ?? null,
                     'account_id' => (int) $till->account_id, 'paid' => '2100', 'narration' => self::KEY,
                     'idempotency_key' => self::KEY, 'trx_date' => $run->day(-2)->toDateString(),
-                ], [['product_id' => $cookie->id, 'qty' => '50', 'rate' => '42']]);
+                    // ⭐ ৪২ = কুকির পাইকারি দর, আর মেঘনা (C-002) নামের পাইকারি গ্রাহক — কাউন্টারে "পাইকারি বিক্রি" বাছার মতোই ভিত্তি-দর
+                    //   পাইকারি ([[\App\Modules\Sales\Http\Controllers\PosController::wholesaleLines()]])। ⛔ আগে ছিল না: মান দাম ৫০ ধরে ০%
+                    //   সহনশীলতায় বিলটা আটকাত, ডেমোতে কুকির বিক্রিই থাকত না (prd-walk, ২৪ ডিসেম্বর ২০২৬)। পাহারা একই, কেবল ভিত্তি-দর।
+                ], [['product_id' => $cookie->id, 'qty' => '50', 'rate' => '42', 'price_basis' => InvoiceExtra::WHOLESALE]]);
             });
             $run->count('factory goods sold');
         } catch (Throwable $e) {
