@@ -85,13 +85,18 @@ final class PurchaseReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'purchase.report',
             title: 'purchase::menu.pending_orders',
-            filters: ['date_range', 'branch'],
+            // ⭐ সরবরাহকারী, পণ্য, ব্র্যান্ড আর শ্রেণি দিয়েও ছাঁকা যায় (মালিক, ২৪ ডিসেম্বর ২০২৬: "প্রত্যেকটা দেখে ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['date_range', 'branch', 'supplier_id', 'product_id', 'brand_id', 'category_id'],
             query: fn (array $f) => DB::table('pur_order_lines as ol')
                 ->join('pur_orders as o', 'o.id', '=', 'ol.purchase_order_id')
                 ->join('inv_products as p', 'p.id', '=', 'ol.product_id')
                 ->join('suppliers as s', 's.id', '=', 'o.supplier_id')
                 ->where('o.company_id', $f['company_id'])
                 ->tap(ReportEngine::branchWall($f, 'o.branch_id'))
+                ->when($f['supplier_id'] ?? null, fn ($q, $supplier) => $q->where('o.supplier_id', $supplier))
+                ->when($f['product_id'] ?? null, fn ($q, $product) => $q->where('ol.product_id', $product))
+                ->when($f['brand_id'] ?? null, fn ($q, $brand) => $q->where('p.brand_id', $brand))
+                ->when($f['category_id'] ?? null, fn ($q, $category) => $q->where('p.category_id', $category))
                 ->whereBetween('o.trx_date', [$f['from'], $f['to']])
                 ->whereNull('o.deleted_at')
                 ->where('o.status', DocumentStatus::CONFIRMED)
@@ -157,13 +162,18 @@ final class PurchaseReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'purchase.report',
             title: 'purchase::menu.uninvoiced',
-            filters: ['date_range', 'branch'],
+            // ⭐ সরবরাহকারী, পণ্য, ব্র্যান্ড আর শ্রেণি দিয়েও ছাঁকা যায় (মালিক, ২৪ ডিসেম্বর ২০২৬: "প্রত্যেকটা দেখে ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['date_range', 'branch', 'supplier_id', 'product_id', 'brand_id', 'category_id'],
             query: fn (array $f) => DB::table('pur_receipt_lines as rl')
                 ->join('pur_receipts as r', 'r.id', '=', 'rl.purchase_receipt_id')
                 ->join('inv_products as p', 'p.id', '=', 'rl.product_id')
                 ->join('suppliers as s', 's.id', '=', 'r.supplier_id')
                 ->where('r.company_id', $f['company_id'])
                 ->tap(ReportEngine::branchWall($f, 'r.branch_id'))
+                ->when($f['supplier_id'] ?? null, fn ($q, $supplier) => $q->where('r.supplier_id', $supplier))
+                ->when($f['product_id'] ?? null, fn ($q, $product) => $q->where('rl.product_id', $product))
+                ->when($f['brand_id'] ?? null, fn ($q, $brand) => $q->where('p.brand_id', $brand))
+                ->when($f['category_id'] ?? null, fn ($q, $category) => $q->where('p.category_id', $category))
                 ->whereBetween('r.trx_date', [$f['from'], $f['to']])
                 ->whereNull('r.deleted_at')
                 ->where('r.status', DocumentStatus::CONFIRMED)
@@ -208,7 +218,8 @@ final class PurchaseReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'purchase.report',
             title: 'purchase::menu.by_supplier',
-            filters: ['date_range', 'branch'],
+            // ⭐ সরবরাহকারী দিয়েও ছাঁকা যায় (মালিক, ২৪ ডিসেম্বর ২০২৬: "প্রত্যেকটা দেখে ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['date_range', 'branch', 'supplier_id'],
             groupBy: 'supplier_id',
 
             // এক সরবরাহকারীর উপর কতটা নির্ভরতা — তিনি থামলে কী থামে
@@ -217,6 +228,7 @@ final class PurchaseReports
                 ->join('suppliers as s', 's.id', '=', 'b.supplier_id')
                 ->where('b.company_id', $f['company_id'])
                 ->tap(ReportEngine::branchWall($f, 'b.branch_id'))
+                ->when($f['supplier_id'] ?? null, fn ($q, $supplier) => $q->where('b.supplier_id', $supplier))
                 ->whereBetween('b.trx_date', [$f['from'], $f['to']])
                 ->whereNull('b.deleted_at')
                 /*
@@ -281,7 +293,8 @@ final class PurchaseReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'purchase.report',
             title: 'purchase::menu.match_exceptions',
-            filters: ['date_range', 'branch'],
+            // ⭐ সরবরাহকারী দিয়েও ছাঁকা যায় (মালিক, ২৪ ডিসেম্বর ২০২৬: "প্রত্যেকটা দেখে ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['date_range', 'branch', 'supplier_id'],
 
             /*
              * ⛔ `rankBy` নেই, ইচ্ছাকৃতভাবে।
@@ -297,6 +310,7 @@ final class PurchaseReports
                 ->join('suppliers as s', 's.id', '=', 'b.supplier_id')
                 ->where('b.company_id', $f['company_id'])
                 ->tap(ReportEngine::branchWall($f, 'b.branch_id'))
+                ->when($f['supplier_id'] ?? null, fn ($q, $supplier) => $q->where('b.supplier_id', $supplier))
                 ->whereBetween('b.trx_date', [$f['from'], $f['to']])
                 ->whereNull('b.deleted_at')
 
@@ -378,13 +392,18 @@ final class PurchaseReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'purchase.report',
             title: 'purchase::menu.price_history',
-            filters: ['date_range', 'branch'],
+            // ⭐ সরবরাহকারী, পণ্য, ব্র্যান্ড আর শ্রেণি দিয়েও ছাঁকা যায় (মালিক, ২৪ ডিসেম্বর ২০২৬: "প্রত্যেকটা দেখে ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['date_range', 'branch', 'supplier_id', 'product_id', 'brand_id', 'category_id'],
             query: fn (array $f) => DB::table('pur_bill_lines as l')
                 ->join('pur_bills as b', 'b.id', '=', 'l.purchase_bill_id')
                 ->join('suppliers as s', 's.id', '=', 'b.supplier_id')
                 ->join('inv_products as p', 'p.id', '=', 'l.product_id')
                 ->where('b.company_id', $f['company_id'])
                 ->tap(ReportEngine::branchWall($f, 'b.branch_id'))
+                ->when($f['supplier_id'] ?? null, fn ($q, $supplier) => $q->where('b.supplier_id', $supplier))
+                ->when($f['product_id'] ?? null, fn ($q, $product) => $q->where('l.product_id', $product))
+                ->when($f['brand_id'] ?? null, fn ($q, $brand) => $q->where('p.brand_id', $brand))
+                ->when($f['category_id'] ?? null, fn ($q, $category) => $q->where('p.category_id', $category))
                 ->whereBetween('b.trx_date', [$f['from'], $f['to']])
                 ->whereNull('b.deleted_at')
 
@@ -468,7 +487,8 @@ final class PurchaseReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — সূচি ও ফোন এখান থেকে পড়ে (২৭ সেপ্টেম্বর ২০২৬)
             permission: 'purchase.report',
             title: 'purchase::menu.supplier_performance',
-            filters: ['date_range', 'branch'],
+            // ⭐ সরবরাহকারী দিয়েও ছাঁকা যায় (মালিক, ২৪ ডিসেম্বর ২০২৬: "প্রত্যেকটা দেখে ফিল্টারগুলো ঠিক করতে হবে")
+            filters: ['date_range', 'branch', 'supplier_id'],
             groupBy: 'supplier_id',
 
             /* ⓘ যাঁর কাছ থেকে সবচেয়ে বেশি কেনা হয়, তাঁর দেরিটাই সবচেয়ে দামি */
@@ -478,6 +498,7 @@ final class PurchaseReports
                 ->leftJoin('pur_orders as o', 'o.id', '=', 'r.purchase_order_id')
                 ->where('r.company_id', $f['company_id'])
                 ->tap(ReportEngine::branchWall($f, 'r.branch_id'))
+                ->when($f['supplier_id'] ?? null, fn ($q, $supplier) => $q->where('r.supplier_id', $supplier))
                 ->whereBetween('r.trx_date', [$f['from'], $f['to']])
                 ->whereNull('r.deleted_at')
                 ->where('r.status', '<>', $cancelled)

@@ -45,7 +45,8 @@ final class PurchaseRegisterReports
             key: 'purchase.register',
             permission: 'purchase.report',
             title: 'purchase::register.title',
-            filters: ['date_range', 'branch'],
+            // ⭐ সরবরাহকারী দিয়েও — চার অংশের প্রতিটায় ([[paper()]]; মালিক, ২৪ ডিসেম্বর ২০২৬)
+            filters: ['date_range', 'branch', 'supplier_id'],
             query: fn (array $f) => DB::query()
                 ->fromSub(self::orders($f)
                     ->unionAll(self::receipts($f))
@@ -158,6 +159,7 @@ final class PurchaseRegisterReports
             ->join('suppliers as s', 's.id', '=', "{$a}.supplier_id")
             ->where("{$a}.company_id", $f['company_id'])
             ->tap(ReportEngine::branchWall($f, "{$a}.branch_id"))
+            ->when($f['supplier_id'] ?? null, fn ($q, $supplier) => $q->where("{$a}.supplier_id", $supplier))
             ->whereBetween("{$a}.trx_date", [$f['from'], $f['to']])
             ->whereNull("{$a}.deleted_at")
             ->selectRaw("{$a}.trx_date")
