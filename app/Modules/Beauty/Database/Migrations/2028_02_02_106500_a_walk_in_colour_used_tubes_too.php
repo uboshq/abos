@@ -40,13 +40,28 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('bw_backbar_uses', function (Blueprint $t): void {
-            if (Schema::hasColumn('bw_backbar_uses', 'queue_ticket_id')) {
-                $t->dropUnique('bwbu_ticket_once');
+        /*
+         * ⓘ ক্রম জরুরি: টোকেনের FK (`bwbu_ticket_fk`) ভর দেয় `bwbu_ticket_once`-এর ওপর (প্রথম কলাম queue_ticket_id) — আগে
+         *   index ফেললে MySQL ১৫৫৩ দেয় (TheBellMigrationGoesBackCleanly, i24E, ২৪ ডিসেম্বর ২০২৬)। তাই আগে FK, তারপর index,
+         *   তারপর কলাম — প্রতিটা ধাপ আলাদা আর পাহারা দেওয়া, যাতে আধা-নামা অবস্থা থেকেও আবার চালানো যায়।
+         */
+        if (in_array('bwbu_ticket_fk', array_column(Schema::getForeignKeys('bw_backbar_uses'), 'name'), true)) {
+            Schema::table('bw_backbar_uses', function (Blueprint $t): void {
                 $t->dropForeign('bwbu_ticket_fk');
-                $t->dropColumn(['queue_ticket_id', 'ticket_seq']);
+            });
+        }
+        if (Schema::hasIndex('bw_backbar_uses', 'bwbu_ticket_once')) {
+            Schema::table('bw_backbar_uses', function (Blueprint $t): void {
+                $t->dropUnique('bwbu_ticket_once');
+            });
+        }
+        foreach (['queue_ticket_id', 'ticket_seq'] as $col) {
+            if (Schema::hasColumn('bw_backbar_uses', $col)) {
+                Schema::table('bw_backbar_uses', function (Blueprint $t) use ($col): void {
+                    $t->dropColumn($col);
+                });
             }
-        });
+        }
     }
 
     /** ⓘ ->change() ধাপের পাহারা: কলামটা এখনো null নিতে না পারলে তবেই বদলাও */
