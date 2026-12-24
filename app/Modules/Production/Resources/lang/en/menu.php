@@ -8,7 +8,7 @@ return [
     'boms' => 'Bills of materials',
     'mrp' => 'What to make and buy (MRP)',
     'work_centers' => 'Work centres',
-    'all_reports' => 'All reports',
+    'all_reports' => 'Reports',
     'qc' => 'Inspection',
     'job_work' => 'Job work',
     'floor' => 'Shop floor',

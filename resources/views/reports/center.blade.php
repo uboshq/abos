@@ -4,14 +4,46 @@
     ⓘ পাতাটা একটা মানচিত্র (`x-ui.site-map`, [[MapEngine]]) — অর্থের মানচিত্রের সাথে একই আঁকা। উপরে নিজের প্রিয়
     রিপোর্ট, তারপর মডিউলের কার্ড। ⛔ "বাকি" লাইন কেবল মালিক/অ্যাডমিন দেখেন; বাকিরা কেবল যা খোলে।
 --}}
+@php
+    $pageTitle = $module === null ? __('report_center.title') : __('report_center.module_title', ['module' => $module['label']]);
+@endphp
 <x-layouts.app :menu="$menu">
-    <x-slot:title>{{ __('report_center.title') }}</x-slot:title>
+    <x-slot:title>{{ $pageTitle }}</x-slot:title>
 
     <x-ui.site-map :map="$map"
-                   :title="__('report_center.title')"
-                   :subtitle="__('report_center.subtitle')"
+                   :title="$pageTitle"
+                   :subtitle="$module === null ? __('report_center.subtitle') : __('report_center.module_subtitle')"
                    :done-label="__('report_center.lines_done')"
                    :reconciled-on="$reconciledOn">
+
+        {{-- ⭐ খোঁজা আর মডিউল বাছাই (মালিক, ২৪ ডিসেম্বর ২০২৬: "এই রিপোর্টগুলো থেকে সার্চ করে বাছা যায়") — লেখা মাত্র তালিকা
+             ছোট হয় ([[report-finder.js]]), বানান একটু ভুলেও কাছেরটা; Enter চাপলে প্রথমটা খোলে --}}
+        <section data-boxed data-report-finder-bar
+                 class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-3">
+            <label for="report-finder" class="mb-1 block text-sm font-semibold">{{ __('report_center.search') }}</label>
+            <input id="report-finder" type="search" autocomplete="off" data-report-finder autofocus
+                   placeholder="{{ __('report_center.search_hint') }}"
+                   class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2">
+
+            @if (count($chips) > 1)
+                <nav class="mt-3 flex flex-wrap gap-1.5" aria-label="{{ __('report_center.all_modules') }}" data-report-modules>
+                    <a href="{{ route('reports.center') }}" @if ($module === null) aria-current="page" @endif
+                       @class(['rounded-full border px-3 py-1 text-sm',
+                               'border-(--color-brand-600) bg-(--color-brand-50) font-semibold text-(--color-brand-700)' => $module === null,
+                               'border-(--color-border) text-(--color-link) hover:bg-(--color-surface-sunken)' => $module !== null])>{{ __('report_center.all_modules') }}</a>
+                    @foreach ($chips as $chip)
+                        @php $on = $module !== null && $module['code'] === $chip['code']; @endphp
+                        <a href="{{ route('reports.center', ['module' => $chip['code']]) }}" data-report-module="{{ $chip['code'] }}"
+                           @if ($on) aria-current="page" @endif
+                           @class(['rounded-full border px-3 py-1 text-sm',
+                                   'border-(--color-brand-600) bg-(--color-brand-50) font-semibold text-(--color-brand-700)' => $on,
+                                   'border-(--color-border) text-(--color-link) hover:bg-(--color-surface-sunken)' => ! $on])>{{ $chip['title'] }}</a>
+                    @endforeach
+                </nav>
+            @endif
+
+            <p class="mt-3 text-sm text-(--color-ink-muted)" data-report-none hidden role="status">{{ __('report_center.no_match') }}</p>
+        </section>
 
         {{-- ⭐ আমার প্রিয় — রিপোর্টের পাতায় "এই দৃশ্যটা রেখে দিন" দিয়ে রাখা, ছাঁকনিসহ --}}
         <section data-boxed data-favourites

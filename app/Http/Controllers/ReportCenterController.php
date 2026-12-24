@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Core\Engines\Map\MapEngine;
 use App\Core\Engines\Report\ReportCenterPlan;
+use App\Core\Module\ModuleRegistry;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\ScreenAddress;
 use App\Models\SavedView;
@@ -41,9 +42,13 @@ final class ReportCenterController extends Controller
     /** মেনুর কোন দলে রিপোর্ট থাকে — [[ModuleDefinition::MENU_GROUPS]]-এর একটা */
     private const GROUP = 'reports';
 
+    /** কোনো মডিউলের নয় এমন বাকি লাইনের ভাগ */
+    private const ACROSS = 'across';
+
     public function __construct(
         private readonly MenuBuilder $menu,
         private readonly MapEngine $maps,
+        private readonly ModuleRegistry $modules,
     ) {}
 
     public function show(Request $request): View
@@ -54,21 +59,81 @@ final class ReportCenterController extends Controller
 
         [$sections, $reports] = $this->sections($menu);
 
+        /*
+         * ⭐ মডিউলের নিজের রিপোর্ট — মালিক, ২৪ ডিসেম্বর ২০২৬: *"সব মডিউলের রিপোর্ট একসাথে দেখাইলে খুঁজতে পাওয়াটাই
+         *   অসুবিধা … সেলস মডিউলে রিপোর্ট নামে একটা মেনু থাকবে … ক্লিক করলে তার এখানে কী কী রিপোর্ট আছে এগুলো সবগুলো
+         *   ওপেন হবে"*। ⓘ মেনুর "রিপোর্ট" সারি `?module=<কোড>` পাঠায় — আগে সেটা পড়াই হত না, তাই সেলস থেকেও সব মডিউল আসত।
+         * ⓘ অচেনা বা বন্ধ মডিউল — পুরো সেন্টার, খালি পাতা নয় (চাবিহীন মানুষের কাছে অন্যের মডিউলের নাম ফাঁস হয় না)।
+         */
+        $map = $this->maps->draw($sections, $user);
+
+        // ⓘ মডিউলের চিপ — আঁকা মানচিত্র থেকে, তাই কেবল যে মডিউলের অন্তত একটা রিপোর্ট এই মানুষ খুলতে পারেন
+        $chips = [];
+
+        foreach ($map->sections as $section) {
+            if ($section['code'] !== null && $section['code'] !== self::ACROSS) {
+                $chips[] = ['code' => (string) $section['code'], 'title' => $section['title']];
+            }
+        }
+
+        $module = $this->moduleOf($menu, $request->query('module'));
+
+        if ($module !== null) {
+            [$sections, $reports] = $this->sections([$module], true);
+            $map = $this->maps->draw($sections, $user);
+        }
+
+        // ⭐ মেনুর পাশের প্যানেল (পথ ক) — একই তালিকা, কেবল টুকরোটা ([[report-finder.js]] `reportPanel()`)
+        if ($request->boolean('panel')) {
+            return view('reports.panel', [
+                'map' => $map,
+                'title' => $module === null ? __('report_center.title') : __('report_center.module_title', ['module' => $module['label']]),
+                'full' => route('reports.center', $module === null ? [] : ['module' => $module['code']]),
+            ]);
+        }
+
         return view('reports.center', [
             'menu' => $menu,
-            'map' => $this->maps->draw($sections, $user),
+            'map' => $map,
             'favourites' => $this->favourites($user, $reports),
             'reconciledOn' => ReportCenterPlan::RECONCILED_ON,
+            'chips' => $chips,
+            'module' => $module === null ? null : ['code' => $module['code'], 'label' => $module['label']],
         ]);
+    }
+
+    /**
+     * মেনুর কোন মডিউল — নিজের কোডে, বা এক করা মডিউলের অতিথির কোডে ([[MenuBuilder::settleGuestsIntoTheirHosts()]])।
+     *
+     * @param  list<array<string, mixed>>  $menu
+     * @return array<string, mixed>|null
+     */
+    private function moduleOf(array $menu, mixed $code): ?array
+    {
+        if (! is_string($code) || $code === '') {
+            return null;
+        }
+
+        foreach ($menu as $module) {
+            if ($module['code'] === $code || in_array($code, $module['codes'] ?? [], true)) {
+                return $module;
+            }
+        }
+
+        return null;
     }
 
     /**
      * মডিউল ধরে ভাগ — তৈরি রিপোর্ট মেনু থেকে, বাকিগুলো মালিকের তালিকা থেকে।
      *
+     * ⭐ `$split` — একটা মডিউলের নিজের পাতা: রিপোর্টগুলো সারির `report_group` ধরে ভাগ (বিক্রয়, গ্রাহক ও আদায়, পণ্য …),
+     *   অতিথি মডিউলের রিপোর্ট তার নিজের নামে; ভাগ না বলা সারি মডিউলের নামের ভাগে। ⓘ সব মডিউলের পাতায় আগের মতোই
+     *   মডিউল-প্রতি এক ভাগ।
+     *
      * @param  list<array<string, mixed>>  $menu
      * @return array{0: list<array<string, mixed>>, 1: array<string, string>} ভাগগুলো, আর লিংক → রিপোর্টের নাম
      */
-    private function sections(array $menu): array
+    private function sections(array $menu, bool $split = false): array
     {
         $plan = [];
 
@@ -80,7 +145,8 @@ final class ReportCenterController extends Controller
         $reports = [];
 
         foreach ($menu as $module) {
-            $items = [];
+            /** @var array<string, array{title: string, items: list<array<string, mixed>>}> $buckets */
+            $buckets = [(string) $module['code'] => ['title' => (string) $module['label'], 'items' => []]];
 
             // ⓘ মেনুর রিপোর্টের সারি আর শুধু-রিপোর্ট-সেন্টারের সারি ([[MenuBuilder]] `center`) — দুটোই এখানে
             foreach (array_merge_recursive($module['groups'], $module['center'] ?? []) as $group => $rows) {
@@ -100,20 +166,28 @@ final class ReportCenterController extends Controller
                         continue;
                     }
 
-                    $items[] = ['label' => $row['label'], 'url' => $row['url']];
+                    [$key, $title] = $split ? $this->bucketOf($module, (string) $group, $row) : [(string) $module['code'], ''];
+                    $buckets[$key] ??= ['title' => $title, 'items' => []];
+                    $buckets[$key]['items'][] = ['label' => $row['label'], 'url' => $row['url']];
                     $reports[$row['url']] = $row['label'];
                 }
             }
 
             foreach ($module['codes'] ?? [$module['code']] as $code) {
                 foreach ($plan[$code] ?? [] as $line) {
-                    $items = $this->withPlanLine($items, $line, $reports);
+                    $buckets[(string) $module['code']]['items'] = $this->withPlanLine($buckets[(string) $module['code']]['items'], $line, $reports);
                 }
             }
 
-            if ($items !== []) {
-                $sections[] = ['title' => $module['label'], 'code' => $module['code'], 'items' => $items];
+            foreach ($buckets as $key => $bucket) {
+                if ($bucket['items'] !== []) {
+                    $sections[] = ['title' => $bucket['title'], 'code' => $key, 'items' => $bucket['items']];
+                }
             }
+        }
+
+        if ($split) {
+            return [$sections, $reports];
         }
 
         $across = [];
@@ -123,10 +197,35 @@ final class ReportCenterController extends Controller
         }
 
         if ($across !== []) {
-            $sections[] = ['title' => __('report_center.across'), 'code' => 'across', 'items' => $across];
+            $sections[] = ['title' => __('report_center.across'), 'code' => self::ACROSS, 'items' => $across];
         }
 
         return [$sections, $reports];
+    }
+
+    /**
+     * একটা সারি মডিউলের পাতার কোন ভাগে — অতিথির সারি অতিথির নামে, নিজের সারি তার `report_group`-এ।
+     *
+     * @param  array<string, mixed>  $module
+     * @param  array<string, mixed>  $row
+     * @return array{0: string, 1: string} ভাগের চাবি, শিরোনাম
+     */
+    private function bucketOf(array $module, string $group, array $row): array
+    {
+        if ($group !== self::GROUP) {
+            $guest = strstr($group, ':', true);
+            $definition = $guest === false ? null : $this->modules->get($guest);
+
+            return [$module['code'].'.'.$guest, $definition?->label() ?? (string) $module['label']];
+        }
+
+        $name = $row['report_group'] ?? null;
+
+        if (! is_string($name) || $name === '') {
+            return [(string) $module['code'], (string) $module['label']];
+        }
+
+        return [$module['code'].'.'.$name, __('report_center.groups.'.$name)];
     }
 
     /**

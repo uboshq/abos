@@ -39,5 +39,5 @@ return [
     'replenishment' => 'What to buy',
     'serials' => 'Serial Numbers',
     // ⓘ মেনু ছাঁটাই, নিয়ম ক (২২ ডিসেম্বর ২০২৬) — রিপোর্ট সেন্টার খোলে
-    'all_reports' => 'All reports',
+    'all_reports' => 'Reports',
 ];

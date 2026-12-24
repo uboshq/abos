@@ -3861,3 +3861,31 @@ main#main section[data-sales-target] :is(h2, h3, p, span, b, strong, small, div,
 }
 .form-draft-btn.is-main { background: var(--color-brand-500); border-color: var(--color-brand-500); color: var(--color-brand-ink); }
 .form-draft-btn:focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
+
+/* ⭐ মেনুর পাশের রিপোর্ট-প্যানেল (মালিক, ২৪ ডিসেম্বর ২০২৬, পথ ক; [[reports.panel]], [[report-finder.js]]) — বাঁ দিক থেকে, পুরো উচ্চতা;
+   ফোনে পুরো পর্দা। ⓘ dialog-এর নিজের showModal(): Esc-এ বন্ধ, পেছনের পাতা inert */
+dialog[data-report-panel] {
+    margin: 0;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    height: 100dvh;
+    max-height: 100dvh;
+    width: min(28rem, 100vw);
+    max-width: 100vw;
+    padding: 0;
+    border: 0;
+    border-inline-end: 1px solid var(--color-border);
+    background: var(--color-surface-card);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-overlay);
+}
+
+dialog[data-report-panel][open] {
+    display: flex;
+    flex-direction: column;
+}
+
+dialog[data-report-panel]::backdrop {
+    background: var(--color-ask-backdrop);
+}

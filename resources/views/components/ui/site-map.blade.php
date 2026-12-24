@@ -102,7 +102,7 @@
             <ul class="divide-y divide-(--color-border)">
                 @foreach ($section['items'] as $item)
                     {{-- ⓘ সরু পর্দায় নাম আর টীকা দুই লাইনে — মালিকের ফোন ডান দিক কাটে --}}
-                    <li class="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-3 py-1.5 text-sm">
+                    <li class="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-3 py-1.5 text-sm" data-map-item>
                         {{-- হয়েছে হলে লিংক, বাকি হলে সাদামাটা লেখা — ⛔ যা "হয়েছে" বলা হয় তা ক্লিকে সত্যিই খোলে --}}
                         @if ($item['url'])
                             <span class="text-(--color-success)" aria-hidden="true">✓</span>

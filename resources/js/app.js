@@ -59,6 +59,7 @@ import { pdfPeek } from './pdf-peek.js'
 import { wireDialogs } from './dialog-open.js'
 import { keepMenusOnScreen } from './keep-on-screen.js'
 import { foldMenuGroups } from './menu-fold.js'
+import { reportFinder, reportPanel } from './report-finder.js'
 import { bulkBars, pickColumns } from './bulk-bar.js'
 import { arrangeBoards, watchScrollingBoxes } from './board-arrange.js'
 import { fitVizBoards } from './viz-fit.js'
@@ -317,6 +318,9 @@ arrangeBoards()
 watchScrollingBoxes()
 // ⭐ নিজের রূপের বোর্ড — প্রথম বারোটা চার্ট এক পর্দায় (মালিক, ৭ ডিসেম্বর ২০২৬; [[viz-fit.js]])
 fitVizBoards()
+// ⭐ রিপোর্টের পাতায় খোঁজা — লেখা মাত্র তালিকা ছোট (মালিক, ২৪ ডিসেম্বর ২০২৬; [[report-finder.js]])
+reportFinder()
+reportPanel()
 
 window.Alpine = Alpine
 // ⭐ ভাসমান তালিকা পর্দার ভেতরে — Dynamic-এর মডিউল-মেনু ([[keep-on-screen.js]])

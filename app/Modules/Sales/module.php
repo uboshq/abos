@@ -439,26 +439,26 @@ return [
             // ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): ৩৪টা রিপোর্ট মেনুতে নয়, রিপোর্ট সেন্টারে (`center_only`) — এই এক সারি সেখানে নেয়
             ['label' => 'sales::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'route_params' => ['module' => 'sales'], 'permission' => 'sales.report'],
             // ⭐ কাগজের খাতা — রিপোর্ট সেন্টার ধাপ ৬ (মালিক, ১ অক্টোবর ২০২৬)
-            ['center_only' => true, 'label' => 'sales::register.title', 'icon' => 'list', 'route' => 'sales.report.show',
+            ['report_group' => 'sales', 'center_only' => true, 'label' => 'sales::register.title', 'icon' => 'list', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'register'], 'permission' => 'sales.report'],
             // ⭐ প্রতিদিনের জমার খাতা (জমার খবর ধাপ গ, ১৮ নভেম্বর ২০২৬)
-            ['label' => 'sales::deposit.register_title', 'icon' => 'list', 'route' => 'sales.report.show',
+            ['report_group' => 'customers', 'label' => 'sales::deposit.register_title', 'icon' => 'list', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'deposit-register'], 'permission' => 'sales.claim.view'],
-            ['center_only' => true, 'label' => 'sales::menu.pending_orders', 'icon' => 'clock', 'route' => 'sales.report.show',
+            ['report_group' => 'orders', 'center_only' => true, 'label' => 'sales::menu.pending_orders', 'icon' => 'clock', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'pending-orders'], 'permission' => 'sales.report'],
             // ⭐ আদায়ের সূচি — কার কাছে আজ যেতে হবে, সপ্তাহে কত আসার কথা (রিপোর্ট সেন্টার ধাপ ৪)
-            ['center_only' => true, 'label' => 'sales::due.title', 'icon' => 'calendar', 'route' => 'sales.report.show',
+            ['report_group' => 'customers', 'center_only' => true, 'label' => 'sales::due.title', 'icon' => 'calendar', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'collection-due'], 'permission' => 'sales.report'],
             // ⭐ পরিকল্পনা সংস্করণ ২ §৯ — খোলা আদেশ ও ব্যাক অর্ডার, সীমায় আটকানো আদেশ, বিক্রয় খাতা (৪ অক্টোবর ২০২৬)
-            ['center_only' => true, 'label' => 'sales::order_book.open_title', 'icon' => 'list', 'route' => 'sales.report.show',
+            ['report_group' => 'orders', 'center_only' => true, 'label' => 'sales::order_book.open_title', 'icon' => 'list', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'open-orders'], 'permission' => 'sales.report'],
-            ['center_only' => true, 'label' => 'sales::order_book.blocked_title', 'icon' => 'alert-triangle', 'route' => 'sales.report.show',
+            ['report_group' => 'orders', 'center_only' => true, 'label' => 'sales::order_book.blocked_title', 'icon' => 'alert-triangle', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'credit-blocked'], 'permission' => 'sales.report'],
-            ['center_only' => true, 'label' => 'sales::order_book.invoice_title', 'icon' => 'book', 'route' => 'sales.report.show',
+            ['report_group' => 'sales', 'center_only' => true, 'label' => 'sales::order_book.invoice_title', 'icon' => 'book', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'invoice-book'], 'permission' => 'sales.report'],
-            ['center_only' => true, 'label' => 'sales::menu.undelivered', 'icon' => 'alert-triangle', 'route' => 'sales.report.show',
+            ['report_group' => 'orders', 'center_only' => true, 'label' => 'sales::menu.undelivered', 'icon' => 'alert-triangle', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'uninvoiced'], 'permission' => 'sales.report'],
-            ['center_only' => true, 'label' => 'sales::menu.by_customer', 'icon' => 'customer', 'route' => 'sales.report.show',
+            ['report_group' => 'customers', 'center_only' => true, 'label' => 'sales::menu.by_customer', 'icon' => 'customer', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'by-customer'], 'permission' => 'sales.report'],
 
             /*
@@ -470,74 +470,74 @@ return [
              * ক্রয়মূল্য, মুনাফা ও মার্জিনের কলাম তিনটা আলাদা করে ঢাকা
              * (নিয়ম ২৪)। মেনু ধরে আটকালে হয় তাঁর কাজ বন্ধ, নয় সব খোলা।
              */
-            ['center_only' => true, 'label' => 'sales::menu.by_product', 'icon' => 'inventory', 'route' => 'sales.report.show',
+            ['report_group' => 'products', 'center_only' => true, 'label' => 'sales::menu.by_product', 'icon' => 'inventory', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'by-product'], 'permission' => 'sales.report'],
 
             /*
              * ব্র্যান্ড ধরে — দুইশো পণ্যের তালিকায় যা চোখে পড়ে না,
              * বিশটা ব্র্যান্ডে পড়ে। আর দরকষাকষিটাও হয় ব্র্যান্ড ধরে।
              */
-            ['center_only' => true, 'label' => 'sales::menu.by_brand', 'icon' => 'star', 'route' => 'sales.report.show',
+            ['report_group' => 'products', 'center_only' => true, 'label' => 'sales::menu.by_brand', 'icon' => 'star', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'by-brand'], 'permission' => 'sales.report'],
 
             /* ⭐ মাসওয়ারি বিক্রয় — মালিক, ১ অক্টোবর ২০২৬ ([[MonthlySalesReport]]) */
-            ['center_only' => true, 'label' => 'sales::monthly.title', 'icon' => 'calendar', 'route' => 'sales.report.show',
+            ['report_group' => 'sales', 'center_only' => true, 'label' => 'sales::monthly.title', 'icon' => 'calendar', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'monthly'], 'permission' => 'sales.report'],
-            ['center_only' => true, 'label' => 'sales::margin.report_title', 'icon' => 'reports', 'route' => 'sales.margin.report.show',
+            ['report_group' => 'sales', 'center_only' => true, 'label' => 'sales::margin.report_title', 'icon' => 'reports', 'route' => 'sales.margin.report.show',
                 'route_params' => ['slug' => 'margin'], 'permission' => 'sales.margin.report'],
             /* ⭐ ডেলিভারি খরচ — চালান অনুযায়ী, খরচ % আর সীমা (মালিক, ২১ নভেম্বর ২০২৬; [[DeliveryCostReport]]) */
-            ['center_only' => true, 'label' => 'sales::delivery_cost.menu', 'icon' => 'reports', 'route' => 'sales.delivery_cost.index',
+            ['report_group' => 'orders', 'center_only' => true, 'label' => 'sales::delivery_cost.menu', 'icon' => 'reports', 'route' => 'sales.delivery_cost.index',
                 'permission' => 'sales.delivery_cost.report', 'setting' => 'sales.distribution_screens'],
-            ['center_only' => true, 'label' => 'sales::return_reason.report_title', 'icon' => 'refresh', 'route' => 'sales.return.report.show',
+            ['report_group' => 'sales', 'center_only' => true, 'label' => 'sales::return_reason.report_title', 'icon' => 'refresh', 'route' => 'sales.return.report.show',
                 'route_params' => ['slug' => 'by-reason'], 'permission' => 'sales.return.report'],
-            ['center_only' => true, 'label' => 'sales::channel.report_title', 'icon' => 'share', 'route' => 'sales.report.show',
+            ['report_group' => 'sales', 'center_only' => true, 'label' => 'sales::channel.report_title', 'icon' => 'share', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'by-channel'], 'permission' => 'sales.report'],
-            ['center_only' => true, 'label' => 'sales::route.report_title', 'icon' => 'reports', 'route' => 'sales.report.show',
+            ['report_group' => 'sales', 'center_only' => true, 'label' => 'sales::route.report_title', 'icon' => 'reports', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'by-route'], 'permission' => 'sales.report'],
             /* ⭐ বিক্রয়কর্মী ধরে বিক্রি — পরিকল্পনা সংস্করণ ২ §৯ গ, ৬ অক্টোবর ২০২৬ ([[SalespersonReports]]) */
-            ['center_only' => true, 'label' => 'sales::salesperson_report.title', 'icon' => 'people', 'route' => 'sales.report.show',
+            ['report_group' => 'team', 'center_only' => true, 'label' => 'sales::salesperson_report.title', 'icon' => 'people', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'by-salesperson'], 'permission' => 'sales.report'],
             /* ⭐ কে কত বিল করেছেন — কাজের হিসাব, বিক্রি বা লক্ষ্য নয় (মালিক, ২৩ নভেম্বর ২০২৬; [[BillerReports]]) */
-            ['center_only' => true, 'label' => 'sales::biller_report.title', 'icon' => 'people', 'route' => 'sales.report.show',
+            ['report_group' => 'team', 'center_only' => true, 'label' => 'sales::biller_report.title', 'icon' => 'people', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'by-biller'], 'permission' => 'sales.report'],
             /* ⭐ আদেশ থেকে রওনার সময় — DO ধরে, পরিকল্পনা সংস্করণ ২ §৯ ঘ ([[DeliveryReports::ORDER_TO_DISPATCH]]) */
-            ['center_only' => true, 'label' => 'sales::order_dispatch.title', 'icon' => 'clock', 'route' => 'sales.report.show',
+            ['report_group' => 'orders', 'center_only' => true, 'label' => 'sales::order_dispatch.title', 'icon' => 'clock', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'order-to-dispatch'], 'permission' => 'sales.report'],
             /* ⭐ আদায়ের লক্ষ্য বনাম অর্জন — ডিলার ধরে, পরিকল্পনা সংস্করণ ২ §৯ ঙ ([[CollectionTargetReports]]) */
-            ['center_only' => true, 'label' => 'sales::collection_target.title', 'icon' => 'wallet', 'route' => 'sales.report.show',
+            ['report_group' => 'customers', 'center_only' => true, 'label' => 'sales::collection_target.title', 'icon' => 'wallet', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'collection-target'], 'permission' => 'sales.report'],
             /* ⭐ টাকা আসা — আসল টাকা কত এল; বাকি রূপ পাতার ট্যাবে ([[MoneyInReports]]; মালিক, ২৩ নভেম্বর ২০২৬) */
-            ['center_only' => true, 'label' => 'sales::money_in.menu', 'icon' => 'wallet', 'route' => 'sales.report.show',
+            ['report_group' => 'customers', 'center_only' => true, 'label' => 'sales::money_in.menu', 'icon' => 'wallet', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'money-in'], 'permission' => 'sales.report'],
             /* ⭐ এলাকা ধরে বিক্রয় — স্তর পাতার ট্যাবে; আর শাখা ধরে বিক্রয় ([[AreaSalesReports]]; মালিক, ২৩ নভেম্বর ২০২৬) */
-            ['center_only' => true, 'label' => 'sales::area_sales.menu', 'icon' => 'globe', 'route' => 'sales.report.show',
+            ['report_group' => 'sales', 'center_only' => true, 'label' => 'sales::area_sales.menu', 'icon' => 'globe', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'area-sales'], 'permission' => 'sales.report'],
-            ['center_only' => true, 'label' => 'sales::area_sales.menu_branch', 'icon' => 'reports', 'route' => 'sales.report.show',
+            ['report_group' => 'sales', 'center_only' => true, 'label' => 'sales::area_sales.menu_branch', 'icon' => 'reports', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'branch-sales'], 'permission' => 'sales.report'],
             /* ⭐ আন্তর্জাতিক মানের বিশ্লেষণ — রূপগুলো পাতার ট্যাবে ([[CustomerInsightReports]], [[ProductInsightReports]], [[SalesTrendReports]]) */
-            ['center_only' => true, 'label' => 'sales::customer_insight.menu_target', 'icon' => 'scale', 'route' => 'sales.report.show',
+            ['report_group' => 'team', 'center_only' => true, 'label' => 'sales::customer_insight.menu_target', 'icon' => 'scale', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'target-sales'], 'permission' => 'sales.report'],
-            ['center_only' => true, 'label' => 'sales::sales_trend.menu', 'icon' => 'calendar', 'route' => 'sales.report.show',
+            ['report_group' => 'sales', 'center_only' => true, 'label' => 'sales::sales_trend.menu', 'icon' => 'calendar', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'sales-trend'], 'permission' => 'sales.report'],
-            ['center_only' => true, 'label' => 'sales::product_insight.menu_abc', 'icon' => 'inventory', 'route' => 'sales.report.show',
+            ['report_group' => 'products', 'center_only' => true, 'label' => 'sales::product_insight.menu_abc', 'icon' => 'inventory', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'product-abc'], 'permission' => 'sales.report'],
-            ['center_only' => true, 'label' => 'sales::customer_insight.menu_abc', 'icon' => 'customer', 'route' => 'sales.report.show',
+            ['report_group' => 'customers', 'center_only' => true, 'label' => 'sales::customer_insight.menu_abc', 'icon' => 'customer', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'customer-abc'], 'permission' => 'sales.report'],
-            ['center_only' => true, 'label' => 'sales::customer_insight.menu_customers', 'icon' => 'people', 'route' => 'sales.report.show',
+            ['report_group' => 'customers', 'center_only' => true, 'label' => 'sales::customer_insight.menu_customers', 'icon' => 'people', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'customers-new'], 'permission' => 'sales.report'],
-            ['center_only' => true, 'label' => 'sales::customer_insight.menu_efficiency', 'icon' => 'wallet', 'route' => 'sales.report.show',
+            ['report_group' => 'customers', 'center_only' => true, 'label' => 'sales::customer_insight.menu_efficiency', 'icon' => 'wallet', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'collection-efficiency'], 'permission' => 'sales.report'],
-            ['center_only' => true, 'label' => 'sales::scheme_cost.menu', 'icon' => 'megaphone', 'route' => 'sales.report.show',
+            ['report_group' => 'sales', 'center_only' => true, 'label' => 'sales::scheme_cost.menu', 'icon' => 'megaphone', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'scheme-cost'], 'permission' => 'sales.report'],
-            ['center_only' => true, 'label' => 'sales::product_insight.menu_price', 'icon' => 'wallet', 'route' => 'sales.report.show',
+            ['report_group' => 'products', 'center_only' => true, 'label' => 'sales::product_insight.menu_price', 'icon' => 'wallet', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'price-realisation'], 'permission' => 'sales.report'],
-            ['center_only' => true, 'label' => 'sales::return_rate.menu', 'icon' => 'refresh', 'route' => 'sales.report.show',
+            ['report_group' => 'sales', 'center_only' => true, 'label' => 'sales::return_rate.menu', 'icon' => 'refresh', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'return-rate'], 'permission' => 'sales.report'],
-            ['center_only' => true, 'label' => 'sales::sales_force.menu', 'icon' => 'people', 'route' => 'sales.report.show',
+            ['report_group' => 'team', 'center_only' => true, 'label' => 'sales::sales_force.menu', 'icon' => 'people', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'salesperson-productivity'], 'permission' => 'sales.report'],
-            ['center_only' => true, 'label' => 'sales::due_ageing.menu', 'icon' => 'clock', 'route' => 'sales.report.show',
+            ['report_group' => 'customers', 'center_only' => true, 'label' => 'sales::due_ageing.menu', 'icon' => 'clock', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'due-ageing'], 'permission' => 'sales.report'],
-            ['label' => 'sales::daily_summary.menu', 'icon' => 'calendar', 'route' => 'sales.report.show',
+            ['report_group' => 'sales', 'label' => 'sales::daily_summary.menu', 'icon' => 'calendar', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'daily-summary'], 'permission' => 'sales.report'],
 
             /*
@@ -556,7 +556,7 @@ return [
              * তাই সারিটা সবসময় থাকে। লট না থাকলে পর্দার তালিকা খালি,
              * আর পর্দাই বলে দেয় কিছু নেই।
              */
-            ['label' => 'sales::menu.lot_trace', 'icon' => 'search', 'route' => 'sales.lot.trace',
+            ['report_group' => 'products', 'label' => 'sales::menu.lot_trace', 'icon' => 'search', 'route' => 'sales.lot.trace',
                 'permission' => 'sales.challan.view'],
 
             /*
@@ -565,17 +565,17 @@ return [
              * এখানে কোনো কাগজ তৈরি হয় না; মাসে একবার সংখ্যা বসে আর
              * বাকি দিনগুলো দেখা হয় — সেটা প্রতিবেদনের স্বভাব।
              */
-            ['label' => 'sales::target.title', 'icon' => 'scale', 'route' => 'sales.target.index',
+            ['report_group' => 'team', 'label' => 'sales::target.title', 'icon' => 'scale', 'route' => 'sales.target.index',
                 'permission' => 'sales.target.view'],
             // ⭐ ডিলারের মাসিক আদায়ের লক্ষ্য — বিলের "টার্গেট রিমাইন্ডার" (মালিক, ৩ অক্টোবর ২০২৬)
-            ['label' => 'sales::customer_target.title', 'icon' => 'scale', 'route' => 'sales.customer_target.index',
+            ['report_group' => 'team', 'label' => 'sales::customer_target.title', 'icon' => 'scale', 'route' => 'sales.customer_target.index',
                 'permission' => 'sales.customer_target.view', 'setting' => 'sales.distribution_screens'],
             // ⭐ পণ্যের মাসিক বিক্রির লক্ষ্য — পণ্য ধরে লক্ষ্য বনাম বিক্রয়ের জন্য (মালিক, ২৩ নভেম্বর ২০২৬); চাবি লক্ষ্যমাত্রার
-            ['label' => 'sales::product_target.title', 'icon' => 'scale', 'route' => 'sales.product_target.index',
+            ['report_group' => 'team', 'label' => 'sales::product_target.title', 'icon' => 'scale', 'route' => 'sales.product_target.index',
                 'permission' => 'sales.target.view'],
 
             /* রুটের খাতা — লক্ষ্যমাত্রার পাশে: দুইটাই মাস ধরে দেখা হয় (NEXUS §২৭) */
-            ['label' => 'sales::route.title', 'icon' => 'globe', 'route' => 'sales.route.index',
+            ['report_group' => 'orders', 'label' => 'sales::route.title', 'icon' => 'globe', 'route' => 'sales.route.index',
                 'permission' => 'sales.route.view', 'setting' => 'sales.distribution_screens'],
 
             /*
@@ -590,15 +590,15 @@ return [
              * দেওয়া হলো। আগে কেবল দ্বিতীয়টা ছিল, তাই "এই হারটা কে ঠিক
              * করল" প্রশ্নের উত্তর ছিল একজন মানুষের স্মৃতি।
              */
-            ['label' => 'sales::menu.schemes', 'icon' => 'megaphone', 'route' => 'sales.scheme.index',
+            ['report_group' => 'schemes', 'label' => 'sales::menu.schemes', 'icon' => 'megaphone', 'route' => 'sales.scheme.index',
                 'permission' => 'sales.scheme.view', 'setting' => 'sales.distribution_screens'],
             // ⓘ menu only, no 'setting': the counter's staff commission row opens this same address ([[DistributionScreens]])
-            ['label' => 'sales::menu.commission', 'icon' => 'wallet', 'route' => 'sales.commission.index',
+            ['report_group' => 'schemes', 'label' => 'sales::menu.commission', 'icon' => 'wallet', 'route' => 'sales.commission.index',
                 'permission' => 'sales.commission.view', 'shown_when' => [DistributionScreens::class, 'on', []]],
-            ['label' => 'sales::menu.deposit_claims', 'icon' => 'attachment', 'route' => 'sales.claim.index',
+            ['report_group' => 'schemes', 'label' => 'sales::menu.deposit_claims', 'icon' => 'attachment', 'route' => 'sales.claim.index',
                 'permission' => 'sales.claim.view', 'setting' => 'sales.distribution_screens'],
             // ⭐ ব্যাংক স্টেটমেন্টে মেলানো (ধাপ গ, ১৮ নভেম্বর ২০২৬)
-            ['label' => 'sales::menu.deposit_match', 'icon' => 'attachment', 'route' => 'sales.claim.match.index',
+            ['report_group' => 'schemes', 'label' => 'sales::menu.deposit_match', 'icon' => 'attachment', 'route' => 'sales.claim.match.index',
                 'permission' => 'sales.claim.match', 'setting' => 'sales.distribution_screens'],
         ],
     ],

@@ -23,6 +23,24 @@ return [
     'no_favourites' => 'No favourites yet. Set the filters on any report and choose "Save this view" from its title menu — it will appear here.',
     'open' => 'Report Center',
 
+    // Each module's own report page and search (owner, 24 Dec 2026)
+    'module_title' => ':module — Reports',
+    'module_subtitle' => 'Every report of this module, grouped — type above to find one',
+    'all_modules' => 'All modules',
+    'open_page' => 'Full page',
+    'close' => 'Close',
+    'search' => 'Find a report',
+    'search_hint' => 'Type a report name — e.g. month, customer, due',
+    'no_match' => 'No report by that name. Try another word, or see "All modules".',
+    'groups' => [
+        'sales' => 'Sales',
+        'customers' => 'Customers & collection',
+        'products' => 'Products',
+        'team' => 'Salespeople & targets',
+        'orders' => 'Orders & delivery',
+        'schemes' => 'Schemes, commission & claims',
+    ],
+
     'plan' => [
         'executive' => 'Executive page — branches side by side: sales, profit, cash, receivable, payable, stock value',
         'branch_profit_loss' => 'Profit and loss by branch',

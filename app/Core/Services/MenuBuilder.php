@@ -261,6 +261,10 @@ final class MenuBuilder
                         // ⭐ বাঁয়ের মেনুর কোন ভাগে — মডিউলের nav.panel_sections-এর একটা নাম ([[ModuleDefinition::validateNav()]])
                         'section' => $item['section'] ?? null,
 
+                        // ⭐ মডিউলের রিপোর্ট-তালিকার কোন ভাগে (মালিক, ২৪ ডিসেম্বর ২০২৬: "রিপোর্টে ক্লিক করলে … ভাগ করে … সার্চ করে বাছা
+                        //   যায়") — `report_center.groups.<নাম>`; না দিলে মডিউলের নামের এক ভাগ ([[ReportCenterController]])
+                        'report_group' => $item['report_group'] ?? null,
+
                         /*
                          * ⭐ সারিটা বারে বসবে, ভাঁজের ভিতরে নয় — ২৪ সেপ্টেম্বর ২০২৬।
                          *
