@@ -787,7 +787,7 @@ final class ModuleDefinition
 
                 // ⭐ চাবির পাশে পাতার নিজের নীতি — [ক্ষমতা, মডেলের ক্লাস]; ভুল লিখলে সারি নীরবে লুকাত (a6, ২১ অক্টোবর ২০২৬; [[MenuBuilder::pageLets()]])
                 if (isset($item['policy']) && (! is_array($item['policy']) || count($item['policy']) !== 2
-                    || ! is_string($item['policy'][0]) || ! is_string($item['policy'][1]) || ! class_exists($item['policy'][1]))) {
+                    || ! is_string($item['policy'][0]) || ! is_string($item['policy'][1]) || ! self::classIs($item['policy'][1]))) {
                     throw new InvalidArgumentException(
                         "{$path}: menu item '{$item['route']}' has a 'policy' that is not [ability, existing model class]. "
                         .'The row would ask a question nobody answers and stay hidden.'
@@ -982,7 +982,7 @@ final class ModuleDefinition
 
             $summary = $rule['summary'] ?? null;
 
-            if ($summary !== null && (! is_string($summary) || ! is_subclass_of($summary, SummarisesAnApproval::class))) {
+            if ($summary !== null && (! is_string($summary) || ! self::subclassIs($summary, SummarisesAnApproval::class))) {
                 throw new InvalidArgumentException(
                     "{$path}: approval_rules.{$action}.summary must be a class implementing SummarisesAnApproval."
                 );
@@ -1005,11 +1005,11 @@ final class ModuleDefinition
     private static function validateImplements(array $classes, string $contract, string $what, string $path): array
     {
         foreach ($classes as $class) {
-            if (! is_string($class) || ! class_exists($class)) {
+            if (! is_string($class) || ! self::classIs($class)) {
                 throw new InvalidArgumentException("{$path}: {$what} '".(is_string($class) ? $class : gettype($class))."' does not exist.");
             }
 
-            if (! is_subclass_of($class, $contract)) {
+            if (! self::subclassIs($class, $contract)) {
                 throw new InvalidArgumentException("{$path}: {$what} {$class} must implement ".class_basename($contract).'.');
             }
         }
@@ -1020,13 +1020,13 @@ final class ModuleDefinition
     private static function validatePhoneWidgets(array $widgets, string $path): array
     {
         foreach ($widgets as $class) {
-            if (! is_string($class) || ! class_exists($class)) {
+            if (! is_string($class) || ! self::classIs($class)) {
                 throw new InvalidArgumentException(
                     "{$path}: phone widget '".(is_string($class) ? $class : gettype($class))."' does not exist."
                 );
             }
 
-            if (! is_subclass_of($class, WidgetSummary::class)) {
+            if (! self::subclassIs($class, WidgetSummary::class)) {
                 throw new InvalidArgumentException(
                     "{$path}: phone widget {$class} must implement the WidgetSummary contract."
                 );
@@ -1045,7 +1045,7 @@ final class ModuleDefinition
     private static function validatePhonePapers(array $papers, string $path): array
     {
         foreach ($papers as $class) {
-            if (! is_string($class) || ! class_exists($class) || ! is_subclass_of($class, PhonePaper::class)) {
+            if (! is_string($class) || ! self::classIs($class) || ! self::subclassIs($class, PhonePaper::class)) {
                 throw new InvalidArgumentException(
                     "{$path}: phone paper '".(is_string($class) ? $class : gettype($class))."' must be a class extending PhonePaper."
                 );
@@ -1248,7 +1248,7 @@ final class ModuleDefinition
     private static function validateAuditExempt(array $exempt, string $path): array
     {
         foreach ($exempt as $class => $reason) {
-            if (! is_string($class) || ! class_exists($class)) {
+            if (! is_string($class) || ! self::classIs($class)) {
                 throw new InvalidArgumentException(
                     "{$path}: audit_exempt names '".(is_string($class) ? $class : gettype($class))."', which does not exist."
                 );
@@ -1279,7 +1279,7 @@ final class ModuleDefinition
     private static function validateSensitiveFields(array $fields, array $permissions, string $path): array
     {
         foreach ($fields as $class => $map) {
-            if (! is_string($class) || ! class_exists($class)) {
+            if (! is_string($class) || ! self::classIs($class)) {
                 throw new InvalidArgumentException(
                     "{$path}: sensitive_fields names '".(is_string($class) ? $class : gettype($class))."', which does not exist."
                 );
@@ -1354,14 +1354,14 @@ final class ModuleDefinition
             if ($contract === BillPricedElsewhere::class) {
                 throw new InvalidArgumentException("{$path}: priced bills go in 'priced_bills', not 'bindings' - a binding would silently replace every other module's.");
             }
-            if (! is_string($contract) || ! interface_exists($contract)) {
+            if (! is_string($contract) || ! self::interfaceIs($contract)) {
                 throw new InvalidArgumentException(
                     "{$path}: binding key '".(is_string($contract) ? $contract : gettype($contract))
                     ."' is not an interface. A module binds a contract, not a class."
                 );
             }
 
-            if (! is_string($implementation) || ! class_exists($implementation)) {
+            if (! is_string($implementation) || ! self::classIs($implementation)) {
                 throw new InvalidArgumentException(
                     "{$path}: binding for {$contract} points at '"
                     .(is_string($implementation) ? $implementation : gettype($implementation))
@@ -1369,7 +1369,7 @@ final class ModuleDefinition
                 );
             }
 
-            if (! is_subclass_of($implementation, $contract)) {
+            if (! self::subclassIs($implementation, $contract)) {
                 throw new InvalidArgumentException(
                     "{$path}: {$implementation} does not implement {$contract}. The container would "
                     .'accept it and the first method call would fail, far from here.'
@@ -1384,13 +1384,13 @@ final class ModuleDefinition
     private static function validateEvents(array $events, string $path): array
     {
         foreach ($events as $class) {
-            if (! is_string($class) || ! class_exists($class)) {
+            if (! is_string($class) || ! self::classIs($class)) {
                 throw new InvalidArgumentException(
                     "{$path}: event '".(is_string($class) ? $class : gettype($class))."' does not exist."
                 );
             }
 
-            if (! is_subclass_of($class, DomainEvent::class)) {
+            if (! self::subclassIs($class, DomainEvent::class)) {
                 throw new InvalidArgumentException(
                     "{$path}: event {$class} must extend DomainEvent."
                 );
@@ -1425,7 +1425,7 @@ final class ModuleDefinition
         $validated = [];
 
         foreach ($listeners as $event => $handlers) {
-            if (! is_string($event) || ! class_exists($event) || ! is_subclass_of($event, DomainEvent::class)) {
+            if (! is_string($event) || ! self::classIs($event) || ! self::subclassIs($event, DomainEvent::class)) {
                 throw new InvalidArgumentException(
                     "{$path}: listeners are declared for '".(is_string($event) ? $event : gettype($event))
                     ."', which is not a DomainEvent."
@@ -1433,14 +1433,14 @@ final class ModuleDefinition
             }
 
             foreach ((array) $handlers as $handler) {
-                if (! is_string($handler) || ! class_exists($handler)) {
+                if (! is_string($handler) || ! self::classIs($handler)) {
                     throw new InvalidArgumentException(
                         "{$path}: listener '".(is_string($handler) ? $handler : gettype($handler))
                         ."' for {$event} does not exist."
                     );
                 }
 
-                if (! method_exists($handler, 'handle')) {
+                if (! self::methodIs($handler, 'handle')) {
                     throw new InvalidArgumentException(
                         "{$path}: listener {$handler} needs a handle() method. Without it the event would fire, "
                         .'nothing would happen, and nothing would say why.'
@@ -1480,13 +1480,13 @@ final class ModuleDefinition
             return null;
         }
 
-        if (! is_string($class) || ! class_exists($class)) {
+        if (! is_string($class) || ! self::classIs($class)) {
             throw new InvalidArgumentException(
                 "{$path}: dashboard provider '".(is_string($class) ? $class : gettype($class))."' does not exist."
             );
         }
 
-        if (! is_subclass_of($class, ProvidesDashboard::class)) {
+        if (! self::subclassIs($class, ProvidesDashboard::class)) {
             throw new InvalidArgumentException(
                 "{$path}: dashboard provider {$class} must implement the ProvidesDashboard contract."
             );
@@ -1498,13 +1498,13 @@ final class ModuleDefinition
     private static function validateMetrics(array $metrics, string $path): array
     {
         foreach ($metrics as $class) {
-            if (! is_string($class) || ! class_exists($class)) {
+            if (! is_string($class) || ! self::classIs($class)) {
                 throw new InvalidArgumentException(
                     "{$path}: metric provider '".(is_string($class) ? $class : gettype($class))."' does not exist."
                 );
             }
 
-            if (! is_subclass_of($class, ProvidesMetrics::class)) {
+            if (! self::subclassIs($class, ProvidesMetrics::class)) {
                 throw new InvalidArgumentException(
                     "{$path}: metric provider {$class} must implement the ProvidesMetrics contract."
                 );
@@ -1526,13 +1526,13 @@ final class ModuleDefinition
     private static function validateActivity(array $providers, string $path): array
     {
         foreach ($providers as $class) {
-            if (! is_string($class) || ! class_exists($class)) {
+            if (! is_string($class) || ! self::classIs($class)) {
                 throw new InvalidArgumentException(
                     "{$path}: activity provider '".(is_string($class) ? $class : gettype($class))."' does not exist."
                 );
             }
 
-            if (! is_subclass_of($class, ContributesActivity::class)) {
+            if (! self::subclassIs($class, ContributesActivity::class)) {
                 throw new InvalidArgumentException(
                     "{$path}: activity provider {$class} must implement the ContributesActivity contract."
                 );
@@ -1555,13 +1555,13 @@ final class ModuleDefinition
     private static function validateIntegrity(array $checks, string $path): array
     {
         foreach ($checks as $class) {
-            if (! is_string($class) || ! class_exists($class)) {
+            if (! is_string($class) || ! self::classIs($class)) {
                 throw new InvalidArgumentException(
                     "{$path}: integrity provider '".(is_string($class) ? $class : gettype($class))."' does not exist."
                 );
             }
 
-            if (! is_subclass_of($class, ChecksItsOwnBooks::class)) {
+            if (! self::subclassIs($class, ChecksItsOwnBooks::class)) {
                 throw new InvalidArgumentException(
                     "{$path}: integrity provider {$class} must implement the ChecksItsOwnBooks contract."
                 );
@@ -1580,7 +1580,7 @@ final class ModuleDefinition
     private static function validatePanels(array $panels, string $path): array
     {
         foreach ($panels as $class) {
-            if (! is_string($class) || ! class_exists($class) || ! is_subclass_of($class, ContributesPanels::class)) {
+            if (! is_string($class) || ! self::classIs($class) || ! self::subclassIs($class, ContributesPanels::class)) {
                 throw new InvalidArgumentException(
                     "{$path}: panel provider '".(is_string($class) ? $class : gettype($class))."' must exist and implement ContributesPanels."
                 );
@@ -1602,13 +1602,13 @@ final class ModuleDefinition
     private static function validateFacts(array $facts, string $path): array
     {
         foreach ($facts as $class) {
-            if (! is_string($class) || ! class_exists($class)) {
+            if (! is_string($class) || ! self::classIs($class)) {
                 throw new InvalidArgumentException(
                     "{$path}: fact provider '".(is_string($class) ? $class : gettype($class))."' does not exist."
                 );
             }
 
-            if (! is_subclass_of($class, ContributesFacts::class)) {
+            if (! self::subclassIs($class, ContributesFacts::class)) {
                 throw new InvalidArgumentException(
                     "{$path}: fact provider {$class} must implement the ContributesFacts contract."
                 );
@@ -1656,7 +1656,7 @@ final class ModuleDefinition
                 );
             }
 
-            if (! is_string($spec['model']) || ! class_exists($spec['model'])) {
+            if (! is_string($spec['model']) || ! self::classIs($spec['model'])) {
                 throw new InvalidArgumentException(
                     "{$path}: data scope '{$type}' names a model that does not exist."
                 );
@@ -1675,13 +1675,13 @@ final class ModuleDefinition
                 );
             }
 
-            if (! is_string($class) || ! class_exists($class)) {
+            if (! is_string($class) || ! self::classIs($class)) {
                 throw new InvalidArgumentException(
                     "{$path}: auth provider '".(is_string($class) ? $class : gettype($class))."' does not exist."
                 );
             }
 
-            if (! is_subclass_of($class, UserProvider::class)) {
+            if (! self::subclassIs($class, UserProvider::class)) {
                 throw new InvalidArgumentException(
                     "{$path}: auth provider {$class} must implement the UserProvider contract."
                 );
@@ -1707,7 +1707,7 @@ final class ModuleDefinition
                 );
             }
 
-            if (! is_string($class) || ! class_exists($class) || ! is_subclass_of($class, ReportFilterSource::class)) {
+            if (! is_string($class) || ! self::classIs($class) || ! self::subclassIs($class, ReportFilterSource::class)) {
                 throw new InvalidArgumentException(
                     "{$path}: report filter '{$key}' must name a class implementing the ReportFilterSource contract."
                 );
@@ -1720,13 +1720,13 @@ final class ModuleDefinition
     private static function validateProvisions(array $provisions, string $path): array
     {
         foreach ($provisions as $class) {
-            if (! is_string($class) || ! class_exists($class)) {
+            if (! is_string($class) || ! self::classIs($class)) {
                 throw new InvalidArgumentException(
                     "{$path}: company provisioner '".(is_string($class) ? $class : gettype($class))."' does not exist."
                 );
             }
 
-            if (! is_subclass_of($class, ProvisionsCompany::class)) {
+            if (! self::subclassIs($class, ProvisionsCompany::class)) {
                 throw new InvalidArgumentException(
                     "{$path}: company provisioner {$class} must implement the ProvisionsCompany contract."
                 );
@@ -1773,13 +1773,13 @@ final class ModuleDefinition
     private static function validateImports(array $imports, string $path): array
     {
         foreach ($imports as $key => $class) {
-            if (! is_string($class) || ! class_exists($class)) {
+            if (! is_string($class) || ! self::classIs($class)) {
                 throw new InvalidArgumentException(
                     "{$path}: importer '{$key}' points at '".(is_string($class) ? $class : gettype($class))."', which does not exist."
                 );
             }
 
-            if (! is_subclass_of($class, Importer::class)) {
+            if (! self::subclassIs($class, Importer::class)) {
                 throw new InvalidArgumentException(
                     "{$path}: importer {$class} must implement the Importer contract."
                 );
@@ -1982,13 +1982,13 @@ final class ModuleDefinition
     private static function validateWidgets(array $widgets, array $permissions, string $path): array
     {
         foreach ($widgets as $class) {
-            if (! is_string($class) || ! class_exists($class)) {
+            if (! is_string($class) || ! self::classIs($class)) {
                 throw new InvalidArgumentException(
                     "{$path}: dashboard widget provider '".(is_string($class) ? $class : gettype($class))."' does not exist."
                 );
             }
 
-            if (! is_subclass_of($class, DashboardWidgets::class)) {
+            if (! self::subclassIs($class, DashboardWidgets::class)) {
                 throw new InvalidArgumentException(
                     "{$path}: widget provider {$class} must implement the DashboardWidgets contract."
                 );
@@ -2017,13 +2017,13 @@ final class ModuleDefinition
     private static function validateReports(array $reports, string $path): array
     {
         foreach ($reports as $class) {
-            if (! is_string($class) || ! class_exists($class)) {
+            if (! is_string($class) || ! self::classIs($class)) {
                 throw new InvalidArgumentException(
                     "{$path}: report provider '".(is_string($class) ? $class : gettype($class))."' does not exist."
                 );
             }
 
-            if (! method_exists($class, 'registerAll')) {
+            if (! self::methodIs($class, 'registerAll')) {
                 throw new InvalidArgumentException(
                     "{$path}: report provider {$class} needs a static registerAll(ReportEngine) method."
                 );
@@ -2048,7 +2048,7 @@ final class ModuleDefinition
         foreach ($duplicates as $rule) {
             $model = is_array($rule) ? ($rule['model'] ?? null) : null;
 
-            if (! is_string($model) || ! class_exists($model)) {
+            if (! is_string($model) || ! self::classIs($model)) {
                 throw new InvalidArgumentException(
                     "{$path}: duplicate rule names a model that does not exist: "
                     .(is_string($model) ? $model : gettype($model)).'.'
@@ -2198,5 +2198,39 @@ final class ModuleDefinition
         }
 
         return $raw[$key];
+    }
+
+    /*
+     * ⭐ ক্লাসের যাচাই কেবল কমান্ড লাইনে — লাইভের গতি (মালিক, ২৪ ডিসেম্বর ২০২৬: "সফটওয়্যারটা অনেক বেশি স্লো")।
+     *
+     * ⛔ আগে প্রতিটা ওয়েব-অনুরোধে সব মডিউলের module.php পড়ার সময় প্রতিটা ঘোষিত ক্লাসে `class_exists` / `is_subclass_of`
+     *   চলত — আর ওই প্রশ্নটাই ক্লাসের ফাইল লোড করে। ফল: লগইন পাতাতেই ১৭০০ ফাইল (রিপোর্ট ১০০, শ্রোতা ৭৮, চুক্তি ১০২…), আর
+     *   লাইভের ভরা opcache-এ প্রতিবার নতুন করে কম্পাইল।
+     * ⓘ যাচাইটা হারায়নি: টেস্ট, ডিপ্লয়ের `artisan` (config:cache, migrate) আর প্রতিটা কমান্ড কমান্ড লাইনে চলে, আর সেখানে
+     *   পুরো যাচাই হয় — ভুল ঘোষণা ডিপ্লয়েই থামে, ব্যবহারকারীর পর্দায় পৌঁছানোর আগে। ওয়েবে ঘোষণা কেবল পড়া হয়।
+     */
+    private static function checksClasses(): bool
+    {
+        return PHP_SAPI === 'cli' || PHP_SAPI === 'phpdbg';
+    }
+
+    private static function classIs(mixed $class): bool
+    {
+        return ! self::checksClasses() || class_exists($class);
+    }
+
+    private static function interfaceIs(mixed $interface): bool
+    {
+        return ! self::checksClasses() || interface_exists($interface);
+    }
+
+    private static function subclassIs(mixed $class, string $parent): bool
+    {
+        return ! self::checksClasses() || is_subclass_of($class, $parent);
+    }
+
+    private static function methodIs(mixed $class, string $method): bool
+    {
+        return ! self::checksClasses() || method_exists($class, $method);
     }
 }
