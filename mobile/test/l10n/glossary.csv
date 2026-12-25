@@ -124,3 +124,7 @@
 "মেয়াদ পেরিয়েছে","past the due date; a request that expired","","","","","","","Overdue / Expired","","cb l10n 0.4.43",""
 "মেয়াদ","bill due date (credit control)","","","","","","","Due","","cb l10n 0.4.43",""
 "সাধারণ সীমা","permanent credit limit, as opposed to temporary","","","","","","","Standard limit","","cb l10n 0.4.43",""
+"নগদ টাকা","counter: the cash way of paying","","","","","","","Cash","","fe 24 Dec 2026: counter phrase, longer than টাকা/ফেরত so the single word's English does not apply",""
+"টাকা নিন","counter: the take-payment button","","","","","","","Take payment","","fe 24 Dec 2026: counter phrase, longer than টাকা/ফেরত so the single word's English does not apply",""
+"ঠিক টাকা","counter: the customer pays the exact bill","","","","","","","Exact","","fe 24 Dec 2026: counter phrase, longer than টাকা/ফেরত so the single word's English does not apply",""
+"ফেরত টাকা","counter: the change given back to a customer","","","","","","","Change","","fe 24 Dec 2026: counter phrase, longer than টাকা/ফেরত so the single word's English does not apply",""

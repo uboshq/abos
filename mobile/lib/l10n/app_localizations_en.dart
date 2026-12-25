@@ -10565,6 +10565,456 @@ class AppL10nEn extends AppL10n {
       'The server does not have these figures yet';
 
   @override
+  String get coScanTitle => 'Scan a barcode';
+
+  @override
+  String get coScanHint => 'Point the camera at the barcode';
+
+  @override
+  String get coScanNoCamera => 'The camera is needed to read a barcode.';
+
+  @override
+  String get coScanAskCamera => 'Turn on the camera';
+
+  @override
+  String get coPriceTitle => 'Price & stock';
+
+  @override
+  String get coPriceHint => 'Barcode, code or name';
+
+  @override
+  String get coPriceClear => 'Clear';
+
+  @override
+  String get coPriceStart => 'Find a product';
+
+  @override
+  String get coPriceStartHint => 'Scan a barcode, or type a name or code';
+
+  @override
+  String coPriceNoBarcode(String code) {
+    return '$code — no product has this code';
+  }
+
+  @override
+  String get coPriceSale => 'Selling price';
+
+  @override
+  String get coPriceNone => 'No price set';
+
+  @override
+  String coPricePack(String pack, String factor, String amount) {
+    return 'One $pack ($factor pcs) = $amount';
+  }
+
+  @override
+  String get coPriceStock => 'In hand (sellable)';
+
+  @override
+  String get coPriceNoStockRow => 'Stock figures not downloaded yet';
+
+  @override
+  String coPriceBreakdown(String floor, String reserved, String hold) {
+    return 'On shelf $floor · held for orders $reserved · blocked $hold';
+  }
+
+  @override
+  String get navScreenPriceCheck => 'Price & stock check';
+
+  @override
+  String get coCounterTitle => 'Shop counter';
+
+  @override
+  String get navScreenShopCounter => 'Shop counter (retail sale)';
+
+  @override
+  String get coCounterLoadFailed => 'Could not open the counter';
+
+  @override
+  String get coCounterRetry => 'Try again';
+
+  @override
+  String get coCounterShiftClosed =>
+      'The counter is not open — open the counter first, then you can sell.';
+
+  @override
+  String coCounterNoPrice(String name) {
+    return '$name — no price set, cannot be sold';
+  }
+
+  @override
+  String coCounterSerialsTitle(String name) {
+    return '$name — IMEI/serial';
+  }
+
+  @override
+  String coCounterSerialsHint(String qty) {
+    return '$qty numbers, one per line';
+  }
+
+  @override
+  String coCounterSerialsCount(String given, String qty) {
+    return 'IMEI $given/$qty';
+  }
+
+  @override
+  String coCounterSerialsMissing(String name) {
+    return '$name — give one IMEI/serial for each piece sold';
+  }
+
+  @override
+  String coCounterRateTitle(String name) {
+    return '$name — rate';
+  }
+
+  @override
+  String get coCounterCancel => 'Cancel';
+
+  @override
+  String get coCounterSave => 'Keep';
+
+  @override
+  String coCounterShort(String amount) {
+    return 'Not enough money — $amount more needed';
+  }
+
+  @override
+  String get coCounterFailed => 'The bill was not made';
+
+  @override
+  String get coCounterOk => 'OK';
+
+  @override
+  String coCounterDone(String no) {
+    return 'Bill $no made';
+  }
+
+  @override
+  String get coCounterTotal => 'Total';
+
+  @override
+  String get coCounterChange => 'Change';
+
+  @override
+  String get coCounterSeeBill => 'See the bill';
+
+  @override
+  String get coCounterNext => 'New bill';
+
+  @override
+  String get coCounterEmpty => 'Scan a barcode or type a product name';
+
+  @override
+  String get coCounterRemove => 'Remove line';
+
+  @override
+  String get coCounterLess => 'Less';
+
+  @override
+  String get coCounterMore => 'More';
+
+  @override
+  String get coCounterWalkIn => 'Walk-in customer';
+
+  @override
+  String get coCounterHow => 'How';
+
+  @override
+  String get coCounterCash => 'Cash';
+
+  @override
+  String get coCounterReceived => 'Cash received';
+
+  @override
+  String get coCounterReference => 'Transaction no.';
+
+  @override
+  String coCounterGiveBack(String amount) {
+    return 'Change $amount';
+  }
+
+  @override
+  String get coCounterSell => 'Make the bill';
+
+  @override
+  String get coCounterCustomerHint => 'Customer name or phone';
+
+  @override
+  String get coDayTitle => 'Day close';
+
+  @override
+  String get navScreenDayClose => 'Day close (close the counter)';
+
+  @override
+  String get coDayLoadFailed => 'Could not load the figures';
+
+  @override
+  String get coDayNotOpen => 'You have no counter open right now.';
+
+  @override
+  String get coDayTill => 'Counter';
+
+  @override
+  String get coDaySince => 'Opened';
+
+  @override
+  String get coDayBills => 'Bills';
+
+  @override
+  String get coDayOpening => 'Opening cash';
+
+  @override
+  String get coDayIn => 'Cash in';
+
+  @override
+  String get coDayOut => 'Cash out';
+
+  @override
+  String get coDayExpected => 'Should be in the drawer';
+
+  @override
+  String get coDayCountTitle => 'Count the drawer cash';
+
+  @override
+  String get coDayCountHint =>
+      'How many of each note — the match shows after counting';
+
+  @override
+  String get coDayCounted => 'Counted cash';
+
+  @override
+  String get coDayNote => 'Remarks (optional)';
+
+  @override
+  String get coDayClose => 'Close the counter';
+
+  @override
+  String get coDayConfirmTitle => 'Close the counter?';
+
+  @override
+  String coDayConfirm(String amount) {
+    return 'Counted cash $amount. After closing, no more sales.';
+  }
+
+  @override
+  String get coDayCloseFailed => 'Could not close';
+
+  @override
+  String get coDayClosed => 'The counter is closed';
+
+  @override
+  String get coDayMatch => 'Matches';
+
+  @override
+  String get coDayOver => 'Over';
+
+  @override
+  String get coDayShort => 'Short';
+
+  @override
+  String get coBuyTitle => 'Purchase counter';
+
+  @override
+  String get navScreenBuyCounter => 'Purchase counter (goods arrived)';
+
+  @override
+  String get coBuyLoadFailed => 'Could not open the purchase counter';
+
+  @override
+  String get coBuySupplier => 'Supplier';
+
+  @override
+  String get coBuyPickSupplier => 'Pick the supplier first';
+
+  @override
+  String get coBuyRate => 'Buying rate';
+
+  @override
+  String get coBuySellPrice => 'Selling price';
+
+  @override
+  String coBuyNeedPrices(String name) {
+    return '$name — give the buying rate and selling price (tap the line)';
+  }
+
+  @override
+  String coBuyLine(String qty, String rate, String sell) {
+    return '$qty × $rate · sells at $sell';
+  }
+
+  @override
+  String get coBuyBillNo => 'Bill no. (optional)';
+
+  @override
+  String get coBuyPaidNow => 'Paid now';
+
+  @override
+  String get coBuyPaidFrom => 'Paid from';
+
+  @override
+  String get coBuySave => 'Save the purchase';
+
+  @override
+  String coBuyDone(String no) {
+    return 'Purchase bill $no made';
+  }
+
+  @override
+  String coBuyHeld(String no) {
+    return 'Bill $no is awaiting approval';
+  }
+
+  @override
+  String coBuyTotal(String amount) {
+    return 'Total $amount';
+  }
+
+  @override
+  String get coBuyFailed => 'The purchase was not saved';
+
+  @override
+  String get coCounterSearchHint => 'Name, code or barcode';
+
+  @override
+  String get coCounterScan => 'Scan';
+
+  @override
+  String get coCounterHold => 'Hold';
+
+  @override
+  String coCounterHeld(String count) {
+    return 'Held $count';
+  }
+
+  @override
+  String get coCounterHeldTitle => 'Held bills';
+
+  @override
+  String coCounterHeldRow(String items, String amount) {
+    return '$items items · $amount';
+  }
+
+  @override
+  String get coCounterHeldDone => 'Bill held — pick it up later from \"Held\"';
+
+  @override
+  String get coCounterResumeBusy => 'Finish or hold the current bill first';
+
+  @override
+  String get coCounterInStockOnly => 'In stock only';
+
+  @override
+  String coCounterFound(String count) {
+    return '$count found — tap to add';
+  }
+
+  @override
+  String get coCounterNotFound => 'Nothing found';
+
+  @override
+  String coCounterStockLeft(String qty) {
+    return '$qty in stock';
+  }
+
+  @override
+  String get coCounterNoStock => 'Out of stock';
+
+  @override
+  String coCounterSubtotal(String count) {
+    return 'Subtotal ($count)';
+  }
+
+  @override
+  String get coCounterDiscount => 'Discount';
+
+  @override
+  String get coCounterLineEdit => 'Rate / discount';
+
+  @override
+  String get coCounterLineDiscount => 'Discount (taka, whole line)';
+
+  @override
+  String get coCounterDiscountTooBig =>
+      'Discount cannot be more than the amount';
+
+  @override
+  String get coCounterBillDiscount => 'Discount on the whole bill';
+
+  @override
+  String get coCounterPay => 'Take payment';
+
+  @override
+  String get coCounterToPay => 'To pay';
+
+  @override
+  String get coCounterStillDue => 'Still due';
+
+  @override
+  String get coCounterHowPaid => 'How paid';
+
+  @override
+  String get coCounterOnCredit => 'On credit';
+
+  @override
+  String get coCounterCreditNeedsName => 'Pick a customer to sell on credit';
+
+  @override
+  String coCounterCreditLeft(String amount) {
+    return '$amount goes on credit';
+  }
+
+  @override
+  String get coCounterCashNotes => 'Cash received (tap to set)';
+
+  @override
+  String get coCounterExact => 'Exact';
+
+  @override
+  String get coCounterTypeAmount => 'Type…';
+
+  @override
+  String get coCounterAmount => 'Amount';
+
+  @override
+  String get coCounterAdd => 'Add';
+
+  @override
+  String get coCounterFinish => 'Finish bill';
+
+  @override
+  String coCounterLimit(String amount) {
+    return 'Limit $amount';
+  }
+
+  @override
+  String coCounterReceivedAmount(String amount) {
+    return '$amount received';
+  }
+
+  @override
+  String get coCounterNextCustomer => 'Next customer';
+
+  @override
+  String coCounterRemoved(String name) {
+    return '$name removed';
+  }
+
+  @override
+  String get coCounterUndo => 'Undo';
+
+  @override
+  String get coCounterMaxParts => 'Receive money in at most 5 parts';
+
+  @override
+  String get coCounterChangeTitle => 'Give the customer their change';
+
+  @override
+  String get coCounterChangeBig => 'Change';
+
+  @override
+  String get coNavRetail => 'Retail';
+
+  @override
   String get collectTitle => 'Receive money';
 
   @override

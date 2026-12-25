@@ -8,6 +8,8 @@ import '../../core/locale/l10n.dart';
 /// shows itself, so a new server module is never blank.
 const Map<String, String Function(AppL10n l)> reportModuleNames = {
   'sales': _sales,
+  // ⓘ রিটেলের টাইল (0.4.69) — রিপোর্টের তালিকাতেও একই নাম
+  'pos': _retail,
   'purchase': _purchase,
   'inventory': _inventory,
   'accounts': _accounts,
@@ -28,6 +30,8 @@ const Map<String, String Function(AppL10n l)> reportModuleNames = {
   'governance': _governance,
   'master_data': _masterData,
   'restaurant': _restaurant,
+  // ⓘ সেলস ইন্টেলিজেন্সের টাইল — রিপোর্টের তালিকাতেও একই নাম
+  'sales_intel': _salesIntel,
   'system_admin': _systemAdmin,
 };
 
@@ -35,6 +39,8 @@ const Map<String, String Function(AppL10n l)> reportModuleNames = {
 String reportModuleName(String code, AppL10n l) => reportModuleNames[code]?.call(l) ?? code;
 
 String _sales(AppL10n l) => l.navModuleSales;
+String _retail(AppL10n l) => l.coNavRetail;
+String _salesIntel(AppL10n l) => l.navModuleSalesIntel;
 String _purchase(AppL10n l) => l.navModulePurchase;
 String _inventory(AppL10n l) => l.navModuleInventory;
 String _accounts(AppL10n l) => l.navModuleAccounts;

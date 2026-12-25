@@ -9810,7 +9810,7 @@ class AppL10nBn extends AppL10n {
   }
 
   @override
-  String get launcherWidgetSignedOut => 'সাইন আউট করা হয়েছে';
+  String get launcherWidgetSignedOut => 'লগআউট করা হয়েছে';
 
   @override
   String get launcherWidgetCash => 'নগদ';
@@ -10399,6 +10399,455 @@ class AppL10nBn extends AppL10n {
 
   @override
   String get launcherWidgetTodayNotOnServer => 'এই হিসাব এখনো সার্ভারে নেই';
+
+  @override
+  String get coScanTitle => 'বারকোড পড়ুন';
+
+  @override
+  String get coScanHint => 'ক্যামেরা বারকোডের দিকে ধরুন';
+
+  @override
+  String get coScanNoCamera => 'বারকোড পড়তে ক্যামেরার অনুমতি লাগবে।';
+
+  @override
+  String get coScanAskCamera => 'ক্যামেরা চালু করুন';
+
+  @override
+  String get coPriceTitle => 'দাম ও স্টক';
+
+  @override
+  String get coPriceHint => 'বারকোড, কোড বা নাম';
+
+  @override
+  String get coPriceClear => 'মুছুন';
+
+  @override
+  String get coPriceStart => 'পণ্য খুঁজুন';
+
+  @override
+  String get coPriceStartHint => 'বারকোড স্ক্যান করুন, অথবা নাম বা কোড লিখুন';
+
+  @override
+  String coPriceNoBarcode(String code) {
+    return '$code — এই কোডে কোনো পণ্য নেই';
+  }
+
+  @override
+  String get coPriceSale => 'বিক্রির দাম';
+
+  @override
+  String get coPriceNone => 'দাম বসানো নেই';
+
+  @override
+  String coPricePack(String pack, String factor, String amount) {
+    return 'এক $pack ($factorটা) = $amount';
+  }
+
+  @override
+  String get coPriceStock => 'হাতে আছে (বিক্রি করা যায়)';
+
+  @override
+  String get coPriceNoStockRow => 'মজুদের হিসাব এখনো নামানো হয়নি';
+
+  @override
+  String coPriceBreakdown(String floor, String reserved, String hold) {
+    return 'তাকে $floor · অর্ডারে আটকে $reserved · আটকানো $hold';
+  }
+
+  @override
+  String get navScreenPriceCheck => 'দাম ও স্টক দেখা';
+
+  @override
+  String get coCounterTitle => 'দোকানের কাউন্টার';
+
+  @override
+  String get navScreenShopCounter => 'দোকানের কাউন্টার (খুচরা বিক্রি)';
+
+  @override
+  String get coCounterLoadFailed => 'কাউন্টার খোলা গেল না';
+
+  @override
+  String get coCounterRetry => 'আবার চেষ্টা';
+
+  @override
+  String get coCounterShiftClosed =>
+      'কাউন্টার খোলা নেই — আগে কাউন্টার খুলুন, তারপর বিক্রি করা যাবে।';
+
+  @override
+  String coCounterNoPrice(String name) {
+    return '$name — দাম বসানো নেই, বিক্রি করা যাবে না';
+  }
+
+  @override
+  String coCounterSerialsTitle(String name) {
+    return '$name — IMEI/সিরিয়াল';
+  }
+
+  @override
+  String coCounterSerialsHint(String qty) {
+    return '$qtyটা নম্বর, প্রতি লাইনে একটা';
+  }
+
+  @override
+  String coCounterSerialsCount(String given, String qty) {
+    return 'IMEI $given/$qty';
+  }
+
+  @override
+  String coCounterSerialsMissing(String name) {
+    return '$name — যতটা বিক্রি, ততটা IMEI/সিরিয়াল দিন';
+  }
+
+  @override
+  String coCounterRateTitle(String name) {
+    return '$name — দর';
+  }
+
+  @override
+  String get coCounterCancel => 'বাতিল';
+
+  @override
+  String get coCounterSave => 'রাখুন';
+
+  @override
+  String coCounterShort(String amount) {
+    return 'টাকা কম — আরও $amount লাগবে';
+  }
+
+  @override
+  String get coCounterFailed => 'বিল হলো না';
+
+  @override
+  String get coCounterOk => 'ঠিক আছে';
+
+  @override
+  String coCounterDone(String no) {
+    return 'বিল $no হয়েছে';
+  }
+
+  @override
+  String get coCounterTotal => 'মোট';
+
+  @override
+  String get coCounterChange => 'ফেরত টাকা';
+
+  @override
+  String get coCounterSeeBill => 'বিল দেখুন';
+
+  @override
+  String get coCounterNext => 'নতুন বিল';
+
+  @override
+  String get coCounterEmpty => 'বারকোড স্ক্যান করুন বা পণ্যের নাম লিখুন';
+
+  @override
+  String get coCounterRemove => 'সারি বাদ';
+
+  @override
+  String get coCounterLess => 'কম';
+
+  @override
+  String get coCounterMore => 'বেশি';
+
+  @override
+  String get coCounterWalkIn => 'হাঁটা গ্রাহক';
+
+  @override
+  String get coCounterHow => 'কীভাবে';
+
+  @override
+  String get coCounterCash => 'নগদ টাকা';
+
+  @override
+  String get coCounterReceived => 'নগদ জমা';
+
+  @override
+  String get coCounterReference => 'লেনদেন নম্বর';
+
+  @override
+  String coCounterGiveBack(String amount) {
+    return 'ফেরত টাকা $amount';
+  }
+
+  @override
+  String get coCounterSell => 'বিল করুন';
+
+  @override
+  String get coCounterCustomerHint => 'গ্রাহকের নাম বা ফোন';
+
+  @override
+  String get coDayTitle => 'দিন শেষের হিসাব';
+
+  @override
+  String get navScreenDayClose => 'দিন শেষের হিসাব (কাউন্টার বন্ধ)';
+
+  @override
+  String get coDayLoadFailed => 'হিসাব আনা গেল না';
+
+  @override
+  String get coDayNotOpen => 'আপনার কোনো কাউন্টার এখন খোলা নেই।';
+
+  @override
+  String get coDayTill => 'কাউন্টার';
+
+  @override
+  String get coDaySince => 'খোলা হয়েছে';
+
+  @override
+  String get coDayBills => 'বিল';
+
+  @override
+  String get coDayOpening => 'শুরুর নগদ';
+
+  @override
+  String get coDayIn => 'নগদ এসেছে';
+
+  @override
+  String get coDayOut => 'নগদ গেছে';
+
+  @override
+  String get coDayExpected => 'ড্রয়ারে থাকার কথা';
+
+  @override
+  String get coDayCountTitle => 'ড্রয়ারের নগদ গুনুন';
+
+  @override
+  String get coDayCountHint => 'কোন নোট কয়টা — গোনার পরে মিল দেখাবে';
+
+  @override
+  String get coDayCounted => 'গোনা নগদ';
+
+  @override
+  String get coDayNote => 'মন্তব্য (ঐচ্ছিক)';
+
+  @override
+  String get coDayClose => 'কাউন্টার বন্ধ করুন';
+
+  @override
+  String get coDayConfirmTitle => 'কাউন্টার বন্ধ করবেন?';
+
+  @override
+  String coDayConfirm(String amount) {
+    return 'গোনা নগদ $amount। বন্ধ করলে আর বিক্রি হবে না।';
+  }
+
+  @override
+  String get coDayCloseFailed => 'বন্ধ করা গেল না';
+
+  @override
+  String get coDayClosed => 'কাউন্টার বন্ধ হয়েছে';
+
+  @override
+  String get coDayMatch => 'মিলেছে';
+
+  @override
+  String get coDayOver => 'বেশি';
+
+  @override
+  String get coDayShort => 'কম';
+
+  @override
+  String get coBuyTitle => 'কেনার কাউন্টার';
+
+  @override
+  String get navScreenBuyCounter => 'কেনার কাউন্টার (দোকানে মাল এল)';
+
+  @override
+  String get coBuyLoadFailed => 'কেনার কাউন্টার খোলা গেল না';
+
+  @override
+  String get coBuySupplier => 'সরবরাহকারী';
+
+  @override
+  String get coBuyPickSupplier => 'আগে সরবরাহকারী বাছুন';
+
+  @override
+  String get coBuyRate => 'কেনা দর';
+
+  @override
+  String get coBuySellPrice => 'বিক্রির দাম';
+
+  @override
+  String coBuyNeedPrices(String name) {
+    return '$name — কেনা দর আর বিক্রির দাম দিন (সারিতে চাপুন)';
+  }
+
+  @override
+  String coBuyLine(String qty, String rate, String sell) {
+    return '$qty × $rate · বিক্রি $sell';
+  }
+
+  @override
+  String get coBuyBillNo => 'বিল নম্বর (ঐচ্ছিক)';
+
+  @override
+  String get coBuyPaidNow => 'এখন দিলাম';
+
+  @override
+  String get coBuyPaidFrom => 'কোথা থেকে';
+
+  @override
+  String get coBuySave => 'কেনা জমা করুন';
+
+  @override
+  String coBuyDone(String no) {
+    return 'কেনার বিল $no হয়েছে';
+  }
+
+  @override
+  String coBuyHeld(String no) {
+    return 'বিল $no অনুমোদনের অপেক্ষায়';
+  }
+
+  @override
+  String coBuyTotal(String amount) {
+    return 'মোট $amount';
+  }
+
+  @override
+  String get coBuyFailed => 'কেনা জমা হলো না';
+
+  @override
+  String get coCounterSearchHint => 'নাম, কোড বা বারকোড লিখুন';
+
+  @override
+  String get coCounterScan => 'স্ক্যান';
+
+  @override
+  String get coCounterHold => 'ধরে রাখুন';
+
+  @override
+  String coCounterHeld(String count) {
+    return 'ধরা বিল $count';
+  }
+
+  @override
+  String get coCounterHeldTitle => 'ধরে রাখা বিল';
+
+  @override
+  String coCounterHeldRow(String items, String amount) {
+    return '$itemsটা পণ্য · $amount';
+  }
+
+  @override
+  String get coCounterHeldDone =>
+      'বিলটা ধরে রাখা হলো — পরে উপরের \"ধরা বিল\" থেকে তুলুন';
+
+  @override
+  String get coCounterResumeBusy => 'আগে এখনকার বিলটা শেষ করুন বা ধরে রাখুন';
+
+  @override
+  String get coCounterInStockOnly => 'শুধু স্টকে আছে';
+
+  @override
+  String coCounterFound(String count) {
+    return '$countটা মিলেছে — চাপলেই কার্টে উঠবে';
+  }
+
+  @override
+  String get coCounterNotFound => 'কিছু মেলেনি';
+
+  @override
+  String coCounterStockLeft(String qty) {
+    return 'স্টকে $qty';
+  }
+
+  @override
+  String get coCounterNoStock => 'স্টক নেই';
+
+  @override
+  String coCounterSubtotal(String count) {
+    return 'উপমোট ($countটা)';
+  }
+
+  @override
+  String get coCounterDiscount => 'ছাড়';
+
+  @override
+  String get coCounterLineEdit => 'দর / ছাড়';
+
+  @override
+  String get coCounterLineDiscount => 'ছাড় (টাকায়, পুরো সারিতে)';
+
+  @override
+  String get coCounterDiscountTooBig => 'ছাড় দামের বেশি হতে পারে না';
+
+  @override
+  String get coCounterBillDiscount => 'পুরো বিলে ছাড়';
+
+  @override
+  String get coCounterPay => 'টাকা নিন';
+
+  @override
+  String get coCounterToPay => 'মোট দিতে হবে';
+
+  @override
+  String get coCounterStillDue => 'আর লাগবে';
+
+  @override
+  String get coCounterHowPaid => 'যেভাবে নিলেন';
+
+  @override
+  String get coCounterOnCredit => 'বাকিতে';
+
+  @override
+  String get coCounterCreditNeedsName => 'বাকিতে দিতে হলে আগে গ্রাহক বাছুন';
+
+  @override
+  String coCounterCreditLeft(String amount) {
+    return 'বাকি থাকবে $amount';
+  }
+
+  @override
+  String get coCounterCashNotes => 'নগদ পেলাম (চাপলেই বসে)';
+
+  @override
+  String get coCounterExact => 'ঠিক টাকা';
+
+  @override
+  String get coCounterTypeAmount => 'লিখুন…';
+
+  @override
+  String get coCounterAmount => 'টাকা';
+
+  @override
+  String get coCounterAdd => 'যোগ করুন';
+
+  @override
+  String get coCounterFinish => 'বিল শেষ করুন';
+
+  @override
+  String coCounterLimit(String amount) {
+    return 'সীমা $amount';
+  }
+
+  @override
+  String coCounterReceivedAmount(String amount) {
+    return '$amount পাওয়া গেছে';
+  }
+
+  @override
+  String get coCounterNextCustomer => 'পরের গ্রাহক';
+
+  @override
+  String coCounterRemoved(String name) {
+    return '$name বাদ গেল';
+  }
+
+  @override
+  String get coCounterUndo => 'ফিরিয়ে আনুন';
+
+  @override
+  String get coCounterMaxParts => 'সর্বোচ্চ 5 ভাগে টাকা নেওয়া যায়';
+
+  @override
+  String get coCounterChangeTitle => 'গ্রাহককে ফেরত টাকা দিন';
+
+  @override
+  String get coCounterChangeBig => 'ফেরত টাকা';
+
+  @override
+  String get coNavRetail => 'রিটেল';
 
   @override
   String get collectTitle => 'টাকা নেওয়া';
@@ -12787,7 +13236,7 @@ class AppL10nBn extends AppL10n {
   String get siSend => 'জমা দিন';
 
   @override
-  String get menuPageAppPin => 'অ্যাপ PIN — পাসওয়ার্ডের বদলে ৪ অঙ্ক';
+  String get menuPageAppPin => 'অ্যাপ PIN — পাসওয়ার্ডের বদলে 4 অঙ্ক';
 
   @override
   String get appPinTitle => 'অ্যাপ PIN';
@@ -12863,7 +13312,7 @@ class AppL10nBn extends AppL10n {
 
   @override
   String get appPinTooEasyExample =>
-      'এত সহজ PIN নয় — ১১১১ বা ১২৩৪-এর মতো নয়, অন্য চারটা অঙ্ক দিন।';
+      'এত সহজ PIN নয় — 1111 বা 1234-এর মতো নয়, অন্য চারটা অঙ্ক দিন।';
 
   @override
   String get appPinMismatch => 'দুই ঘরের PIN মেলেনি।';

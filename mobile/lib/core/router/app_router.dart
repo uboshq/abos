@@ -30,6 +30,10 @@ import '../../features/orders/delivery_tracking_screen.dart';
 import '../../features/orders/new_order_screen.dart';
 import '../../features/orders/order_prefill.dart';
 import '../../features/orders/order_list_screen.dart';
+import '../../features/shop_counter/day_close_screen.dart';
+import '../../features/shop_counter/purchase_counter_screen.dart';
+import '../../features/shop_counter/shop_counter_screen.dart';
+import '../../features/price_check/price_check_screen.dart';
 import '../../features/products/product_list_screen.dart';
 import '../../features/scan/paper_scan_screen.dart';
 import '../../features/splash/splash_screen.dart';
@@ -229,6 +233,30 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             path: 'deposit-report',
             builder: (context, state) => const ModuleGateView(
                 path: 'deposit-report', child: DepositRequestScreen()),
+          ),
+          // ⭐ দোকানের কাউন্টার — খুচরা বিক্রি, ওয়েবের একই PosService (মালিক, ২০ ডিসেম্বর ২০২৬)
+          _framed(
+            path: 'shop-counter',
+            builder: (context, state) => const ModuleGateView(
+                path: 'shop-counter', child: ShopCounterScreen()),
+          ),
+          // ⭐ দিন শেষের হিসাব — নিজের কাউন্টার গুনে বন্ধ (মালিক, ২০ ডিসেম্বর ২০২৬)
+          _framed(
+            path: 'day-close',
+            builder: (context, state) => const ModuleGateView(
+                path: 'day-close', child: DayCloseScreen()),
+          ),
+          // ⭐ কেনার কাউন্টার — দোকানে মাল এলে ফোনে বিল (মালিক, ২০ ডিসেম্বর ২০২৬)
+          _framed(
+            path: 'buy-counter',
+            builder: (context, state) => const ModuleGateView(
+                path: 'buy-counter', child: PurchaseCounterScreen()),
+          ),
+          // ⭐ দাম ও স্টক দেখা — ফোনের নিজের পর্দা (মালিক, ২০ ডিসেম্বর ২০২৬)
+          _framed(
+            path: 'price-check',
+            builder: (context, state) => const ModuleGateView(
+                path: 'price-check', child: PriceCheckScreen()),
           ),
           _framed(
             path: 'products',

@@ -6,6 +6,7 @@ import '../../config/app_config.dart';
 import '../../locale/app_locale.dart';
 import '../../locale/l10n.dart';
 import '../../messenger/messenger_unread.dart';
+import '../../profile/face_image.dart';
 import '../../sync_engine/sync_engine.dart';
 import '../../sync_engine/sync_status.dart';
 import '../../theme/app_look.dart';
@@ -351,8 +352,9 @@ class _AbosTopBarState extends State<AbosTopBar> {
                       padding: const EdgeInsetsDirectional.only(end: 6),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(6),
-                        child: Image.network(
-                          logo,
+                        // ⛔ FaceImage দিয়ে — পিন করা সংযোগ আর টোকেন-নবায়ন সহ; কাঁচা Image.network সেগুলো এড়িয়ে যেত
+                        child: Image(
+                          image: FaceImage(logo),
                           key: const ValueKey('top-company-logo'),
                           width: 28,
                           height: 28,

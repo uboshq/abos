@@ -47,6 +47,10 @@ class ModuleGate {
     'quotations': 'sales',
     'delivery-orders': 'sales',
     'counter': 'sales',
+    // ⭐ রিটেলের পর্দা — বিক্রয়ের মেনু লুকালেও থাকে (মালিক, ২১ ডিসেম্বর ২০২৬)
+    'shop-counter': 'pos',
+    'day-close': 'pos',
+    'buy-counter': 'pos',
     'collections': 'sales',
     'deposit-report': 'sales',
     'deliveries': 'sales',

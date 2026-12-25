@@ -55,10 +55,11 @@ void main() {
         .decoration
         .fillColor!;
     final greeting = tester.widget<Text>(find.byKey(const ValueKey('login-greeting'))).style!.color!;
-    // ⓘ মুক্তার রং: পাতা #EEF5F7, কার্ড সাদা ৮৫%, ঘর সাদা; কালি #0B2A31
+    // ⓘ মুক্তার রং: পাতা #EEF5F7, কার্ড সাদা (সোনালি পাড়ের ভেতরে), ঘর সাদা; কালি #0B2A31
     expect(page, const Color(0xFFEEF5F7), reason: '⛔ অন্ধকারে লগইনের পাতা মুক্তা নয়: $page');
     expect(card.computeLuminance(), closeTo(1, 0.001), reason: '⛔ অন্ধকারে লগইনের কার্ড মুক্তা-সাদা নয়: $card');
-    expect(card.a, closeTo(0.85, 0.005), reason: '⛔ কার্ড মুক্তার ৮৫% সাদা নয়: $card');
+    // ⓘ ১ নভেম্বর ২০২৬ মালিকের অনুমোদিত ওয়েবের বাক্স (সোনালি পাড়, e0772a0d9): পাড়ের ভেতরে কার্ড পুরো সাদা, আর ৮৫% কাচ নয়
+    expect(card.a, closeTo(1, 0.005), reason: '⛔ সোনালি পাড়ের ভেতরের কার্ড পুরো সাদা নয়: $card');
     expect(field.computeLuminance(), closeTo(1, 0.001), reason: '⛔ অন্ধকারে লগইনের ঘর সাদা নয়: $field');
     expect(greeting, const Color(0xFF0B2A31), reason: '⛔ শুভেচ্ছা মুক্তার কালিতে নয়: $greeting');
   });
