@@ -15,4 +15,12 @@ return [
     'money_share' => 'Share of net sales',
     'drill' => ':amount — open the report for this period',
     'chart' => 'Net sales, last year and money in',
+    'tab_dealer' => 'By dealer, monthly',
+    'tab_manager' => 'By manager, monthly',
+    'title_dealer' => 'By dealer, monthly — net sales and money in',
+    'title_manager' => 'By manager, monthly — net sales and money in',
+    'dealer' => 'Dealer',
+    'manager' => 'Manager (responsible)',
+    'no_dealer' => 'Dealer not known',
+    'no_manager' => 'Nobody responsible',
 ];

@@ -31,10 +31,103 @@ final class SalesTrendReports
 
     public const QUARTERLY = 'sales.trend_quarterly';
 
+    /** ⭐ ডিলার ধরে মাসে — প্রতিটা ডিলারের প্রতিটা মাসের নিট বিক্রি আর আসা টাকা (মালিক, ২৪ ডিসেম্বর ২০২৬) */
+    public const DEALER = 'sales.trend_dealer';
+
+    /** ⭐ ম্যানেজার ধরে মাসে — দায়িত্বপ্রাপ্ত জনের ([[ResponsibleSql::person()]]) প্রতিটা মাসের নিট বিক্রি আর আসা টাকা */
+    public const MANAGER = 'sales.trend_manager';
+
     public static function registerAll(ReportEngine $engine): void
     {
         $engine->register(self::trend(self::MONTHLY, 'sales::sales_trend.title_monthly', 1));
         $engine->register(self::trend(self::QUARTERLY, 'sales::sales_trend.title_quarterly', 3));
+        $engine->register(self::byParty(self::DEALER, 'dealer'));
+        $engine->register(self::byParty(self::MANAGER, 'manager'));
+    }
+
+    /**
+     * ⭐ ডিলার × মাস আর ম্যানেজার × মাস — মালিক, ২৪ ডিসেম্বর ২০২৬: *"মান্থ ওয়াইজ ইনফ্লো এবং সেলস রিপোর্ট, ডিলার ওয়াইজ এবং
+     * ম্যানেজার ওয়াইজ, এটা কোথায় দেখবে?"*
+     *
+     * এক সারি = এক ডিলার (বা এক দায়িত্বপ্রাপ্ত জন) × এক মাস: নিট বিক্রি, আসা টাকা আর নিট বিক্রির কত ভাগ এল।
+     *
+     * ⛔ দ্বিতীয় কোনো গণনা নয়: নিট বিক্রি বিলের নিট − ফেরতের নিট, ভ্যাট বাদে ([[SalesMetrics::billNetSql()]],
+     * [[SalesMetrics::returnNetSql()]] — মাস ধরে ধারার একই সংজ্ঞা); আসা টাকা "টাকা আসা"-র একই সারি ([[MoneyInReports::rows()]])।
+     * তাই একই সময় আর ছাঁকনিতে সব সারির যোগ = মাস ধরে ধারার যোগ। দায়িত্বপ্রাপ্ত জন কাগজের দিনের — টাকা আসার রিপোর্টের একই নিয়ম।
+     * ⓘ যে টাকার গ্রাহক জানা নেই, বা যে ডিলারের দায়িত্বে কেউ নেই — নিজের নামের সারিতে, হারায় না।
+     */
+    private static function byParty(string $key, string $by): ReportDefinition
+    {
+        return new ReportDefinition(
+            key: $key,
+            permission: 'sales.report',
+            title: 'sales::sales_trend.title_'.$by,
+            filters: ['date_range', 'branch', 'customer_id', 'location_id', 'salesman_id'],
+            defaultPeriod: ReportDefinition::PERIOD_FISCAL_YEAR,
+            query: function (array $f) use ($by): Builder {
+                $company = (int) $f['company_id'];
+                [$from, $to] = [(string) $f['from'], (string) $f['to']];
+                $pdo = DB::getPdo();
+                $net = SalesMetrics::billNetSql('i');
+                $back = SalesMetrics::returnNetSql('sr');
+
+                $bills = DB::table('sal_invoices as i')
+                    ->where('i.company_id', $company)->whereNull('i.deleted_at')
+                    ->whereIn('i.status', DocumentStatus::POSTED)->whereBetween('i.trx_date', [$from, $to])
+                    ->tap(ReportEngine::branchWall($f, 'i.branch_id'))->tap(ReportEngine::dealerWall($f, 'i.customer_id'))
+                    ->selectRaw("i.customer_id as customer_id, i.trx_date as trx_date, {$net} as net");
+                $returns = DB::table('sal_returns as sr')
+                    ->where('sr.company_id', $company)->whereNull('sr.deleted_at')
+                    ->whereIn('sr.status', DocumentStatus::POSTED)->whereBetween('sr.trx_date', [$from, $to])
+                    ->tap(ReportEngine::branchWall($f, 'sr.branch_id'))->tap(ReportEngine::dealerWall($f, 'sr.customer_id'))
+                    ->selectRaw("sr.customer_id as customer_id, sr.trx_date as trx_date, 0 - {$back} as net");
+
+                // ⓘ বিক্রির সারিতে ডিলারের নাম আর সেদিনের দায়িত্বপ্রাপ্ত — টাকা আসার সারির একই আকারে
+                $sold = DB::query()->fromSub($bills->unionAll($returns), 'b')
+                    ->leftJoin('customers as cu', 'cu.id', '=', 'b.customer_id')
+                    ->tap(fn (Builder $q) => SalesPlace::join($q))
+                    ->when(! empty($f['location_id']), fn (Builder $q) => SalesPlace::under($q, (int) $f['location_id']))
+                    ->when(! empty($f['customer_id']), fn (Builder $q) => $q->where('cu.id', (int) $f['customer_id']))
+                    ->selectRaw('b.customer_id as customer_id, '.SalesPlace::named('cu').' as customer, '
+                        .ResponsibleSql::person($company, 'cu.id', 'b.trx_date')." as person_id, DATE_FORMAT(b.trx_date, '%Y-%m') as month, "
+                        .'b.net as net, 0 as money');
+                $sold = DB::query()->fromSub($sold, 's')
+                    ->when(! empty($f['salesman_id']), fn (Builder $q) => $q->where('s.person_id', (int) $f['salesman_id']))
+                    ->select('s.customer_id', 's.customer', 's.person_id', 's.month', 's.net', 's.money');
+
+                $money = MoneyInReports::rows($f)
+                    ->selectRaw("m.customer_id as customer_id, m.customer as customer, m.person_id as person_id, DATE_FORMAT(m.trx_date, '%Y-%m') as month, "
+                        .'0 as net, m.amount as money');
+
+                $query = DB::query()->fromSub($sold->unionAll($money), 'x');
+                $netSales = 'SUM(x.net)';
+                $figures = "{$netSales} as net_sales, SUM(x.money) as money_in, "
+                    ."CASE WHEN {$netSales} > 0 THEN ROUND(SUM(x.money) * 100 / ({$netSales}), 2) END as money_share";
+
+                if ($by === 'dealer') {
+                    $nobody = $pdo->quote((string) __('sales::sales_trend.no_dealer'));
+
+                    return $query->groupBy('x.customer_id', 'x.month')
+                        ->selectRaw("x.customer_id as customer_id, COALESCE(MIN(x.customer), {$nobody}) as party, x.month as month, {$figures}")
+                        ->orderByRaw('MIN(x.customer) IS NULL, MIN(x.customer)')->orderBy('x.customer_id')->orderBy('x.month');
+                }
+
+                $nobody = $pdo->quote((string) __('sales::sales_trend.no_manager'));
+
+                return $query->leftJoin('users as u', 'u.id', '=', 'x.person_id')
+                    ->groupBy('x.person_id', 'x.month')
+                    ->selectRaw("x.person_id as person_id, COALESCE(MIN(u.name), {$nobody}) as party, x.month as month, {$figures}")
+                    ->orderByRaw('MIN(u.name) IS NULL, MIN(u.name)')->orderBy('x.person_id')->orderBy('x.month');
+            },
+            columns: [
+                ['key' => 'party', 'label' => 'sales::sales_trend.'.$by],
+                ['key' => 'month', 'label' => 'sales::sales_trend.month', 'width' => '7rem'],
+                ['key' => 'net_sales', 'label' => 'sales::area_sales.net_sales', 'type' => ReportColumn::MONEY],
+                ['key' => 'money_in', 'label' => 'sales::sales_trend.money_in', 'type' => ReportColumn::MONEY],
+                ['key' => 'money_share', 'label' => 'sales::sales_trend.money_share', 'type' => ReportColumn::PERCENT,
+                    'ratio' => ['money_in', 'net_sales'], 'width' => '8rem'],
+            ],
+        );
     }
 
     /** সময়ের ভাগের প্রথম দিন, `Y-m-01` — মাস, বা তিন মাসের ভাগ (জানুয়ারি, এপ্রিল, জুলাই, অক্টোবর থেকে) */

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Sales;
 
 use App\Core\Engines\Report\ReportEngine;
+use App\Core\Engines\Report\ReportResult;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\User;
@@ -12,6 +13,7 @@ use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\MasterData\Models\Location;
+use App\Modules\Sales\Models\CustomerTarget;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Reports\AreaSalesReports;
 use App\Modules\Sales\Reports\CustomerInsightReports;
@@ -57,7 +59,7 @@ final class TheSalesAnalysisReportsAgreeWithEachOtherTest extends TestCase
             'code' => 'AN-A', 'name_en' => 'AN Area', 'level' => Location::AREA, 'is_active' => true]);
         Customer::query()->whereKey($this->customer)->update(['location_id' => $area->id]);
         // ⓘ মডেল দিয়ে — `public_id` আর কোম্পানি মডেল নিজেই বসায়
-        \App\Modules\Sales\Models\CustomerTarget::query()->updateOrCreate(
+        CustomerTarget::query()->updateOrCreate(
             ['company_id' => $this->company->id, 'customer_id' => $this->customer, 'month' => now()->startOfMonth()->toDateString()],
             ['amount' => '1000', 'closes_on' => now()->endOfMonth()->toDateString()]);
 
@@ -68,7 +70,8 @@ final class TheSalesAnalysisReportsAgreeWithEachOtherTest extends TestCase
 
         foreach ([CustomerInsightReports::targetKey(Location::AREA), CustomerInsightReports::targetKey(SalesPlace::CUSTOMER),
             CustomerInsightReports::efficiencyKey(Location::AREA), CustomerInsightReports::EFFICIENCY_BRANCH,
-            CustomerInsightReports::ABC, ProductInsightReports::ABC, SalesTrendReports::MONTHLY, SalesTrendReports::QUARTERLY] as $key) {
+            CustomerInsightReports::ABC, ProductInsightReports::ABC, SalesTrendReports::MONTHLY, SalesTrendReports::QUARTERLY,
+            SalesTrendReports::DEALER, SalesTrendReports::MANAGER] as $key) {
             $this->assertSame($net, $this->total($key, 'net_sales'), "⛔ {$key}: নিট বিক্রি এলাকা ধরে বিক্রয়ের মোটের সমান নয় — দ্বিতীয় গণনা।");
         }
 
@@ -99,6 +102,32 @@ final class TheSalesAnalysisReportsAgreeWithEachOtherTest extends TestCase
             $this->assertSame('A', $rows->first()['class'], "⛔ {$key}: সবচেয়ে বড় সারি A শ্রেণিতে নেই।");
             $this->assertEmpty($rows->pluck('class')->diff(['A', 'B', 'C'])->all());
         }
+    }
+
+    /**
+     * ⭐ ডিলার × মাস আর ম্যানেজার × মাস (মালিক, ২৪ ডিসেম্বর ২০২৬) — আসা টাকার যোগ মাস ধরে ধারার সমান, ডিলারের সারিতে তাঁর নাম আর
+     * এই মাস, আর একজন ডিলার বাছলে কেবল তাঁর সারি।
+     */
+    public function test_dealer_and_manager_by_month_add_up_to_the_monthly_trend(): void
+    {
+        $this->sell('7');
+
+        foreach ([SalesTrendReports::DEALER, SalesTrendReports::MANAGER] as $key) {
+            $this->assertSame($this->total(SalesTrendReports::MONTHLY, 'money_in'), $this->total($key, 'money_in'), "⛔ {$key}: আসা টাকা মাস ধরে ধারার মোটের সমান নয়।");
+        }
+
+        $rows = collect($this->report(SalesTrendReports::DEALER)->rows);
+        $mine = $rows->first(fn (array $r) => (int) $r['customer_id'] === $this->customer);
+        $this->assertNotNull($mine, '⛔ বিক্রি করা ডিলার ডিলার × মাসে নেই।');
+        $this->assertSame('Rahim Traders', $mine['party']);
+        $this->assertSame(now()->format('Y-m'), $mine['month']);
+        $this->assertTrue(bccomp((string) $mine['net_sales'], '0', 2) > 0);
+
+        $one = app(ReportEngine::class)->run(SalesTrendReports::DEALER, ['from' => $this->today, 'to' => $this->today, 'customer_id' => $this->customer], 1, 500);
+        $this->assertSame([$this->customer], collect($one->rows)->pluck('customer_id')->map(fn ($v) => (int) $v)->unique()->values()->all(), '⛔ ডিলার বাছলেও অন্যের সারি এসেছে।');
+
+        $this->get(route('sales.report.show', ['slug' => 'sales-trend-dealer']))->assertOk()->assertSee('Rahim Traders');
+        $this->get(route('sales.report.show', ['slug' => 'sales-trend-manager']))->assertOk();
     }
 
     public function test_a_first_bill_makes_a_new_customer_and_an_old_last_bill_makes_a_sleeping_then_a_lost_one(): void
@@ -146,7 +175,7 @@ final class TheSalesAnalysisReportsAgreeWithEachOtherTest extends TestCase
         }
     }
 
-    private function report(string $key): \App\Core\Engines\Report\ReportResult
+    private function report(string $key): ReportResult
     {
         return app(ReportEngine::class)->run($key, ['from' => $this->today, 'to' => $this->today], 1, 500);
     }

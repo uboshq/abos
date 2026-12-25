@@ -85,6 +85,9 @@ class SalesReportController extends Controller implements HasMiddleware
         // ⭐ বিক্রির ধারা — মাস আর তিন মাস ধরে ([[SalesTrendReports]])
         'sales-trend' => \App\Modules\Sales\Reports\SalesTrendReports::MONTHLY,
         'sales-trend-quarterly' => \App\Modules\Sales\Reports\SalesTrendReports::QUARTERLY,
+        // ⭐ ডিলার × মাস আর ম্যানেজার × মাস (মালিক, ২৪ ডিসেম্বর ২০২৬)
+        'sales-trend-dealer' => \App\Modules\Sales\Reports\SalesTrendReports::DEALER,
+        'sales-trend-manager' => \App\Modules\Sales\Reports\SalesTrendReports::MANAGER,
         // ⭐ ABC — পণ্য আর গ্রাহক ([[ProductInsightReports]], [[CustomerInsightReports]])
         'product-abc' => \App\Modules\Sales\Reports\ProductInsightReports::ABC,
         'customer-abc' => \App\Modules\Sales\Reports\CustomerInsightReports::ABC,
@@ -158,6 +161,8 @@ class SalesReportController extends Controller implements HasMiddleware
         [
             'sales-trend' => 'sales::sales_trend.tab_monthly',
             'sales-trend-quarterly' => 'sales::sales_trend.tab_quarterly',
+            'sales-trend-dealer' => 'sales::sales_trend.tab_dealer',
+            'sales-trend-manager' => 'sales::sales_trend.tab_manager',
         ],
         [
             'customers-new' => 'sales::customer_insight.tab_new',
