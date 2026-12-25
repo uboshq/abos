@@ -119,14 +119,17 @@ final class TheSalesAnalysisReportsAgreeWithEachOtherTest extends TestCase
         $rows = collect($this->report(SalesTrendReports::DEALER)->rows);
         $mine = $rows->first(fn (array $r) => (int) $r['customer_id'] === $this->customer);
         $this->assertNotNull($mine, '⛔ বিক্রি করা ডিলার ডিলার × মাসে নেই।');
-        $this->assertSame('Rahim Traders', $mine['party']);
+        // ⓘ পাতার ভাষায় নাম — বাংলায় name_bn, না থাকলে name_en (বাকি সব বিক্রির রিপোর্টের মতো)
+        $dealer = Customer::query()->findOrFail($this->customer);
+        $shown = app()->getLocale() === 'bn' && filled($dealer->name_bn) ? (string) $dealer->name_bn : (string) $dealer->name_en;
+        $this->assertSame($shown, $mine['party']);
         $this->assertSame(now()->format('Y-m'), $mine['month']);
         $this->assertTrue(bccomp((string) $mine['net_sales'], '0', 2) > 0);
 
         $one = app(ReportEngine::class)->run(SalesTrendReports::DEALER, ['from' => $this->today, 'to' => $this->today, 'customer_id' => $this->customer], 1, 500);
         $this->assertSame([$this->customer], collect($one->rows)->pluck('customer_id')->map(fn ($v) => (int) $v)->unique()->values()->all(), '⛔ ডিলার বাছলেও অন্যের সারি এসেছে।');
 
-        $this->get(route('sales.report.show', ['slug' => 'sales-trend-dealer']))->assertOk()->assertSee('Rahim Traders');
+        $this->get(route('sales.report.show', ['slug' => 'sales-trend-dealer']))->assertOk()->assertSee($shown);
         $this->get(route('sales.report.show', ['slug' => 'sales-trend-manager']))->assertOk();
     }
 

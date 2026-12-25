@@ -121,14 +121,17 @@ class TheBillSplitsByCategoryWithTheBillsOwnVatTest extends TestCase
         ], $rates);
         $this->assertSame(bcadd((string) $bill->lines()->sum('tax'), '0', 2), bcadd($rates[0]['vat'], $rates[1]['vat'], 2), '⛔ হারের ভাগের যোগ বিলের ভ্যাট নয়।');
 
-        // ⓘ রোলের ছাপা PDF — থার্মাল partial-এর তথ্য ধরে আবার HTML-এ আঁকা, সারি দুটো দেখতে
-        $data = null;
-        View::composer('sales::print.partials.invoice-thermal', function ($view) use (&$data): void {
-            $data ??= $view->getData();
+        // ⓘ রোলের ছাপা PDF — থার্মাল partial-কে অনুরোধের ভিতরেই (কোম্পানির সেটিং তখনো জানা) আরেকবার HTML-এ আঁকা;
+        //   অনুরোধ শেষে কোম্পানি-প্রসঙ্গ মুছে যায়, তখন আঁকলে ভ্যাট বন্ধ ধরে সারি আসে না
+        $html = null;
+        View::composer('sales::print.partials.invoice-thermal', function ($view) use (&$html): void {
+            if ($html === null) {
+                $html = '';
+                $html = view('sales::print.partials.invoice-thermal', $view->getData())->render();
+            }
         });
         $this->get(route('sales.print.invoice', $bill).'?paper=80mm')->assertOk();
-        $this->assertNotNull($data, '⛔ রোলে থার্মাল partial আঁকা হয়নি।');
-        $html = view('sales::print.partials.invoice-thermal', $data)->render();
+        $this->assertNotSame('', (string) $html, '⛔ রোলে থার্মাল partial আঁকা হয়নি।');
         $this->assertStringContainsString('data-vat-rate="15"', $html);
         $this->assertStringContainsString('data-vat-rate="5"', $html);
 
