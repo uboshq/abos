@@ -1,0 +1,353 @@
+{
+  "@@locale": "bn",
+  "coScanTitle": "বারকোড পড়ুন",
+  "@coScanTitle": {
+    "description": "Title of the camera screen that reads one barcode"
+  },
+  "coScanHint": "ক্যামেরা বারকোডের দিকে ধরুন",
+  "coScanNoCamera": "বারকোড পড়তে ক্যামেরার অনুমতি লাগবে।",
+  "coScanAskCamera": "ক্যামেরা চালু করুন",
+  "coPriceTitle": "দাম ও স্টক",
+  "@coPriceTitle": {
+    "description": "Price and stock check screen title"
+  },
+  "coPriceHint": "বারকোড, কোড বা নাম",
+  "coPriceClear": "মুছুন",
+  "coPriceStart": "পণ্য খুঁজুন",
+  "coPriceStartHint": "বারকোড স্ক্যান করুন, অথবা নাম বা কোড লিখুন",
+  "coPriceNoBarcode": "{code} — এই কোডে কোনো পণ্য নেই",
+  "@coPriceNoBarcode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "coPriceSale": "বিক্রির দাম",
+  "coPriceNone": "দাম বসানো নেই",
+  "coPricePack": "এক {pack} ({factor}টা) = {amount}",
+  "@coPricePack": {
+    "placeholders": {
+      "pack": {
+        "type": "String"
+      },
+      "factor": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "coPriceStock": "হাতে আছে (বিক্রি করা যায়)",
+  "coPriceNoStockRow": "মজুদের হিসাব এখনো নামানো হয়নি",
+  "coPriceBreakdown": "তাকে {floor} · অর্ডারে আটকে {reserved} · আটকানো {hold}",
+  "@coPriceBreakdown": {
+    "placeholders": {
+      "floor": {
+        "type": "String"
+      },
+      "reserved": {
+        "type": "String"
+      },
+      "hold": {
+        "type": "String"
+      }
+    }
+  },
+  "navScreenPriceCheck": "দাম ও স্টক দেখা",
+  "coCounterTitle": "দোকানের কাউন্টার",
+  "navScreenShopCounter": "দোকানের কাউন্টার (খুচরা বিক্রি)",
+  "coCounterLoadFailed": "কাউন্টার খোলা গেল না",
+  "coCounterRetry": "আবার চেষ্টা",
+  "coCounterShiftClosed": "কাউন্টার খোলা নেই — আগে কাউন্টার খুলুন, তারপর বিক্রি করা যাবে।",
+  "coCounterNoPrice": "{name} — দাম বসানো নেই, বিক্রি করা যাবে না",
+  "@coCounterNoPrice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coCounterSerialsTitle": "{name} — IMEI/সিরিয়াল",
+  "@coCounterSerialsTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coCounterSerialsHint": "{qty}টা নম্বর, প্রতি লাইনে একটা",
+  "@coCounterSerialsHint": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "coCounterSerialsCount": "IMEI {given}/{qty}",
+  "@coCounterSerialsCount": {
+    "placeholders": {
+      "given": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "coCounterSerialsMissing": "{name} — যতটা বিক্রি, ততটা IMEI/সিরিয়াল দিন",
+  "@coCounterSerialsMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coCounterRateTitle": "{name} — দর",
+  "@coCounterRateTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coCounterCancel": "বাতিল",
+  "coCounterSave": "রাখুন",
+  "coCounterShort": "টাকা কম — আরও {amount} লাগবে",
+  "@coCounterShort": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "coCounterFailed": "বিল হলো না",
+  "coCounterOk": "ঠিক আছে",
+  "coCounterDone": "বিল {no} হয়েছে",
+  "@coCounterDone": {
+    "placeholders": {
+      "no": {
+        "type": "String"
+      }
+    }
+  },
+  "coCounterTotal": "মোট",
+  "coCounterChange": "ফেরত টাকা",
+  "coCounterSeeBill": "বিল দেখুন",
+  "coCounterNext": "নতুন বিল",
+  "coCounterEmpty": "বারকোড স্ক্যান করুন বা পণ্যের নাম লিখুন",
+  "coCounterRemove": "সারি বাদ",
+  "coCounterLess": "কম",
+  "coCounterMore": "বেশি",
+  "coCounterWalkIn": "হাঁটা গ্রাহক",
+  "coCounterHow": "কীভাবে",
+  "coCounterCash": "নগদ টাকা",
+  "coCounterReceived": "নগদ জমা",
+  "coCounterReference": "লেনদেন নম্বর",
+  "coCounterGiveBack": "ফেরত টাকা {amount}",
+  "@coCounterGiveBack": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "coCounterSell": "বিল করুন",
+  "coCounterCustomerHint": "গ্রাহকের নাম বা ফোন",
+  "coDayTitle": "দিন শেষের হিসাব",
+  "navScreenDayClose": "দিন শেষের হিসাব (কাউন্টার বন্ধ)",
+  "coDayLoadFailed": "হিসাব আনা গেল না",
+  "coDayNotOpen": "আপনার কোনো কাউন্টার এখন খোলা নেই।",
+  "coDayTill": "কাউন্টার",
+  "coDaySince": "খোলা হয়েছে",
+  "coDayBills": "বিল",
+  "coDayOpening": "শুরুর নগদ",
+  "coDayIn": "নগদ এসেছে",
+  "coDayOut": "নগদ গেছে",
+  "coDayExpected": "ড্রয়ারে থাকার কথা",
+  "coDayCountTitle": "ড্রয়ারের নগদ গুনুন",
+  "coDayCountHint": "কোন নোট কয়টা — গোনার পরে মিল দেখাবে",
+  "coDayCounted": "গোনা নগদ",
+  "coDayNote": "মন্তব্য (ঐচ্ছিক)",
+  "coDayClose": "কাউন্টার বন্ধ করুন",
+  "coDayConfirmTitle": "কাউন্টার বন্ধ করবেন?",
+  "coDayConfirm": "গোনা নগদ {amount}। বন্ধ করলে আর বিক্রি হবে না।",
+  "coDayCloseFailed": "বন্ধ করা গেল না",
+  "coDayClosed": "কাউন্টার বন্ধ হয়েছে",
+  "coDayMatch": "মিলেছে",
+  "coDayOver": "বেশি",
+  "coDayShort": "কম",
+  "@coDayConfirm": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "coBuyTitle": "কেনার কাউন্টার",
+  "navScreenBuyCounter": "কেনার কাউন্টার (দোকানে মাল এল)",
+  "coBuyLoadFailed": "কেনার কাউন্টার খোলা গেল না",
+  "coBuySupplier": "সরবরাহকারী",
+  "coBuyPickSupplier": "আগে সরবরাহকারী বাছুন",
+  "coBuyRate": "কেনা দর",
+  "coBuySellPrice": "বিক্রির দাম",
+  "coBuyNeedPrices": "{name} — কেনা দর আর বিক্রির দাম দিন (সারিতে চাপুন)",
+  "coBuyLine": "{qty} × {rate} · বিক্রি {sell}",
+  "coBuyBillNo": "বিল নম্বর (ঐচ্ছিক)",
+  "coBuyPaidNow": "এখন দিলাম",
+  "coBuyPaidFrom": "কোথা থেকে",
+  "coBuySave": "কেনা জমা করুন",
+  "coBuyDone": "কেনার বিল {no} হয়েছে",
+  "coBuyHeld": "বিল {no} অনুমোদনের অপেক্ষায়",
+  "coBuyTotal": "মোট {amount}",
+  "coBuyFailed": "কেনা জমা হলো না",
+  "@coBuyNeedPrices": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@coBuyLine": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      },
+      "sell": {
+        "type": "String"
+      }
+    }
+  },
+  "@coBuyDone": {
+    "placeholders": {
+      "no": {
+        "type": "String"
+      }
+    }
+  },
+  "@coBuyHeld": {
+    "placeholders": {
+      "no": {
+        "type": "String"
+      }
+    }
+  },
+  "@coBuyTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "coCounterSearchHint": "নাম, কোড বা বারকোড লিখুন",
+  "coCounterScan": "স্ক্যান",
+  "coCounterHold": "ধরে রাখুন",
+  "coCounterHeld": "ধরা বিল {count}",
+  "@coCounterHeld": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "coCounterHeldTitle": "ধরে রাখা বিল",
+  "coCounterHeldRow": "{items}টা পণ্য · {amount}",
+  "@coCounterHeldRow": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "coCounterHeldDone": "বিলটা ধরে রাখা হলো — পরে উপরের \"ধরা বিল\" থেকে তুলুন",
+  "coCounterResumeBusy": "আগে এখনকার বিলটা শেষ করুন বা ধরে রাখুন",
+  "coCounterInStockOnly": "শুধু স্টকে আছে",
+  "coCounterFound": "{count}টা মিলেছে — চাপলেই কার্টে উঠবে",
+  "@coCounterFound": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "coCounterNotFound": "কিছু মেলেনি",
+  "coCounterStockLeft": "স্টকে {qty}",
+  "@coCounterStockLeft": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "coCounterNoStock": "স্টক নেই",
+  "coCounterSubtotal": "উপমোট ({count}টা)",
+  "@coCounterSubtotal": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "coCounterDiscount": "ছাড়",
+  "coCounterLineEdit": "দর / ছাড়",
+  "coCounterLineDiscount": "ছাড় (টাকায়, পুরো সারিতে)",
+  "coCounterDiscountTooBig": "ছাড় দামের বেশি হতে পারে না",
+  "coCounterBillDiscount": "পুরো বিলে ছাড়",
+  "coCounterPay": "টাকা নিন",
+  "coCounterToPay": "মোট দিতে হবে",
+  "coCounterStillDue": "আর লাগবে",
+  "coCounterHowPaid": "যেভাবে নিলেন",
+  "coCounterOnCredit": "বাকিতে",
+  "coCounterCreditNeedsName": "বাকিতে দিতে হলে আগে গ্রাহক বাছুন",
+  "coCounterCreditLeft": "বাকি থাকবে {amount}",
+  "@coCounterCreditLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "coCounterCashNotes": "নগদ পেলাম (চাপলেই বসে)",
+  "coCounterExact": "ঠিক টাকা",
+  "coCounterTypeAmount": "লিখুন…",
+  "coCounterAmount": "টাকা",
+  "coCounterAdd": "যোগ করুন",
+  "coCounterFinish": "বিল শেষ করুন",
+  "coCounterLimit": "সীমা {amount}",
+  "@coCounterLimit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "coCounterReceivedAmount": "{amount} পাওয়া গেছে",
+  "@coCounterReceivedAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "coCounterNextCustomer": "পরের গ্রাহক",
+  "coCounterRemoved": "{name} বাদ গেল",
+  "@coCounterRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coCounterUndo": "ফিরিয়ে আনুন",
+  "coCounterMaxParts": "সর্বোচ্চ 5 ভাগে টাকা নেওয়া যায়",
+  "coCounterChangeTitle": "গ্রাহককে ফেরত টাকা দিন",
+  "coCounterChangeBig": "ফেরত টাকা",
+  "coNavRetail": "রিটেল"
+}

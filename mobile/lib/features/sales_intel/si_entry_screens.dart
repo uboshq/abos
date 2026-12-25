@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/locale/app_locale.dart';
+import '../../core/navigation/top_bar/abos_screen_bar.dart';
 import '../../core/locale/l10n.dart';
 import '../../core/sales_intel/si_api.dart';
 import '../../core/sync_engine/sync_engine.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/paged_list.dart';
 
@@ -38,11 +40,11 @@ String? _kindWord(String k) => switch (k) {
       _ => null,
     };
 
-Color _statusColor(String s) => switch (s) {
-      'approved' => AppColors.success,
-      'returned' => AppColors.warning,
-      'rejected' => AppColors.danger,
-      _ => AppColors.onSurfaceMuted,
+Color _statusColor(BuildContext context, String s) => switch (s) {
+      'approved' => context.palette.success,
+      'returned' => context.palette.warning,
+      'rejected' => context.palette.danger,
+      _ => context.palette.onSurfaceMuted,
     };
 
 final NumberFormat _taka = NumberFormat('#,##0.00', 'en');
@@ -80,7 +82,7 @@ class _SiEntriesScreenState extends State<SiEntriesScreen> {
   Widget build(BuildContext context) {
     final waiting = _waiting;
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.siMyEntries)),
+      appBar: AbosScreenBar(title: context.l10n.siMyEntries),
       floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey('si-new'),
         onPressed: _new,
@@ -114,7 +116,7 @@ class _WaitingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-        color: AppColors.primarySoft,
+        color: context.palette.primarySoft,
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Row(children: [
@@ -146,10 +148,10 @@ class _EntryCard extends StatelessWidget {
             Text(_money(row.netAmount), style: text.titleSmall?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
           ]),
           const SizedBox(height: AppSpacing.xs),
-          Text('${row.entryDate} · ${row.distributor ?? '—'}', style: text.bodySmall?.copyWith(color: AppColors.onSurfaceMuted)),
+          Text('${row.entryDate} · ${row.distributor ?? '—'}', style: text.bodySmall?.copyWith(color: context.palette.onSurfaceMuted)),
           const SizedBox(height: AppSpacing.xs),
           Text(_statusWord(row.status) ?? row.status,
-              style: text.labelMedium?.copyWith(color: _statusColor(row.status), fontWeight: FontWeight.w600)),
+              style: text.labelMedium?.copyWith(color: _statusColor(context, row.status), fontWeight: FontWeight.w600)),
           if (row.decisionNote != null && (row.status == 'returned' || row.status == 'rejected')) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(context.l10n.siReason(row.decisionNote!), style: text.bodySmall),
@@ -327,7 +329,7 @@ class _SiNewEntryScreenState extends State<SiNewEntryScreen> {
     final setup = _setup;
     if (setup == null) {
       return Scaffold(
-        appBar: AppBar(title: Text(context.l10n.siNewEntry)),
+        appBar: AbosScreenBar(title: context.l10n.siNewEntry),
         body: Center(
           child: _error == null
               ? const CircularProgressIndicator()
@@ -343,7 +345,7 @@ class _SiNewEntryScreenState extends State<SiNewEntryScreen> {
     final secondLabel = switch (_kind) { 'secondary' => context.l10n.siSecondReturned, 'delivery' => context.l10n.siSecondReached, _ => null };
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.siNewEntry)),
+      appBar: AbosScreenBar(title: context.l10n.siNewEntry),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 120),
         children: [
@@ -435,7 +437,7 @@ class _SiNewEntryScreenState extends State<SiNewEntryScreen> {
                       ),
                     ]),
                     Text(context.l10n.siRateCarton(_money(l.product.rate), l.product.carton),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.onSurfaceMuted)),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: context.palette.onSurfaceMuted)),
                     const SizedBox(height: AppSpacing.xs),
                     Row(children: [
                       Expanded(

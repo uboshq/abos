@@ -47,3 +47,6 @@ key-play.properties
 # বিতরণের জন্য নামকরণ করা APK — গিটে নয়, ৫২ MB বাইনারি
 # প্রতিটা রিলিজে চিরকালের জন্য রিপোতে জমে যেত।
 dist/
+
+# flutter golden-test failure images — produced by a failing run, never committed
+test/**/failures/

@@ -108,6 +108,10 @@ void main() {
     expect(find.text('PAPER'), findsOneWidget, reason: 'লিংকের কাগজের পর্দা');
     expect(find.byKey(const ValueKey('app-lock')), findsOneWidget, reason: '⛔ লিংকে খোলা পর্দায় তালা নেই');
     // ⓘ অ্যাপের আসল গঠনেও তালা প্রতিটা পর্দার উপরে — main.dart-এর builder
-    expect(File('lib/main.dart').readAsStringSync(), contains('builder: (context, child) => AppLockGate('));
+    // ⓘ ০.৪.৬৫ থেকে builder-এর বাইরের খোলস অ্যাপ PIN-এর দরজা (PinGateView); তালা তার ঠিক ভিতরে, প্রতিটা পর্দার উপরে
+    expect(
+        File('lib/main.dart').readAsStringSync(),
+        matches(RegExp(r'builder: \(context, child\) => (PinGateView\([^;]*?child: )?AppLockGate\(')),
+        reason: '⛔ main.dart-এর builder-এ প্রতিটা পর্দার উপরে AppLockGate নেই');
   });
 }

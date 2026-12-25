@@ -173,7 +173,7 @@ void main() {
       await WidgetHub.clear();
       expect(files(), isEmpty, reason: '⛔ বেরোনোর পরে আগের জনের সহকর্মীদের মুখ ফোনে');
       final auth = File('lib/core/auth/auth_controller.dart').readAsStringSync();
-      final local = auth.substring(auth.indexOf('Future<void> _clearLocalSession()'));
+      final local = auth.substring(auth.indexOf('Future<void> _clearLocalSession('));
       expect(local, contains('WidgetHub.clear()'), reason: 'বেরোনো আর দূর থেকে বের করা (ApiClient-এর ৪০১) এই পথেই');
       expect(auth, contains('ApiClient.onSessionExpired = _handleSessionExpired'));
     });
