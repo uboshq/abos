@@ -194,7 +194,9 @@
 @if (filled($facts['bill_to']['address']))<div class="small">{{ $facts['bill_to']['address'] }}</div>@endif
 @if (filled($facts['bill_to']['phone']))<div class="small">{{ $facts['bill_to']['phone'] }}</div>@endif
 {{-- ⭐ বিলের ভাগ — পণ্যের ভাগ ধরে যোগফল, করযোগ্য মূল্য আর ভ্যাট, বিলের রাখা অঙ্ক থেকে ([[BillSplit::forInvoice()]]; অ্যাপোলো তালিকার ১১) --}}
-@php $split = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? app(\App\Modules\Sales\Services\BillSplit::class)->forInvoice($doc) : null; @endphp
+{{-- ⛔ $doc এখানে ছাপার DTO (PrintableDocument), বিল নয় — বিল আসে $sourceDocument-এ। আগে $doc দেখে ভাগ, ভ্যাট-হার, পয়েন্ট, Rx আর "কার জন্য" কোনোটাই রোলে আসত না (২৫ ডিসেম্বর ২০২৬) --}}
+@php $bill = ($sourceDocument ?? null) instanceof \App\Modules\Sales\Models\SalesInvoice ? $sourceDocument : null; @endphp
+@php $split = $bill ? app(\App\Modules\Sales\Services\BillSplit::class)->forInvoice($bill) : null; @endphp
 @if ($split && $split['groups'] !== [])
     <div class="rule"></div>
     <table class="sums" data-bill-split>
@@ -211,7 +213,7 @@
     </table>
 @endif
 {{-- ⭐ ভ্যাটের হার ধরে — প্রতিটা হারে করযোগ্য মূল্য আর ভ্যাট, বিলের রাখা অঙ্ক থেকে ([[BillSplit::vatRates()]]; ২৫ ডিসেম্বর ২০২৬) --}}
-@php $vatRates = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? app(\App\Modules\Sales\Services\BillSplit::class)->vatRates($doc) : null; @endphp
+@php $vatRates = $bill ? app(\App\Modules\Sales\Services\BillSplit::class)->vatRates($bill) : null; @endphp
 @if ($vatRates)
     <div class="rule"></div>
     <table class="sums" data-vat-rates>
@@ -221,18 +223,18 @@
     </table>
 @endif
 {{-- ⭐ পয়েন্ট — এই বিলে কত পেলেন, কত খরচ করলেন, আর এখন মোট কত (Core-এর চুক্তি দিয়ে, [[SalesOffers::pointsOnPaper()]]) --}}
-@php $billPoints = $doc instanceof \App\Modules\Sales\Models\SalesInvoice && $doc->customer_id ? app(\App\Core\Contracts\SalesOffers::class)->pointsOnPaper(\App\Modules\Sales\Models\SalesInvoice::drillSourceType(), (int) $doc->id) : null; @endphp
+@php $billPoints = $bill && $bill->customer_id ? app(\App\Core\Contracts\SalesOffers::class)->pointsOnPaper(\App\Modules\Sales\Models\SalesInvoice::drillSourceType(), (int) $bill->id) : null; @endphp
 @if ($billPoints && (bccomp($billPoints['earned'], '0', 2) > 0 || bccomp($billPoints['spent'], '0', 2) > 0))
-    @php $pointsNow = app(\App\Core\Contracts\SalesOffers::class)->pointsOf((int) $doc->customer_id)['points'] ?? '0'; @endphp
+    @php $pointsNow = app(\App\Core\Contracts\SalesOffers::class)->pointsOf((int) $bill->customer_id)['points'] ?? '0'; @endphp
     <div class="small" data-bill-points>{{ __('sales::counter.points_line', ['earned' => rtrim(rtrim(bcadd($billPoints['earned'], '0', 2), '0'), '.'), 'spent' => rtrim(rtrim(bcadd($billPoints['spent'], '0', 2), '0'), '.'), 'now' => rtrim(rtrim(bcadd((string) $pointsNow, '0', 2), '0'), '.')], $st['lang']) }}</div>
 @endif
 {{-- ⭐ কোম্পানির বিল — যিনি মাল নিলেন, আর কোম্পানি কত দেবে ([[InvoiceBilledFor]], ১৮ ডিসেম্বর ২০২৬) --}}
 {{-- ⭐ ওষুধের বিল — ডাক্তার আর রোগী ([[InvoiceRx]]) --}}
-@php $rx = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? $doc->rx : null; @endphp
+@php $rx = $bill ? $bill->rx : null; @endphp
 @if ($rx && ($rx->doctor || $rx->patient))
     <div class="small" data-rx>{{ $rx->doctor ? __('sales::counter.rx_doctor', [], $st['lang']).': '.$rx->doctor : '' }}{{ $rx->doctor && $rx->patient ? ' · ' : '' }}{{ $rx->patient ? __('sales::counter.rx_patient', [], $st['lang']).': '.$rx->patient : '' }}</div>
 @endif
-@php $billedFor = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? $doc->billedFor : null; @endphp
+@php $billedFor = $bill ? $bill->billedFor : null; @endphp
 @if ($billedFor)
     <div class="small" data-billed-for>{{ __('sales::counter.cb_for', [], $st['lang']) }}: <strong>{{ $billedFor->name }}</strong>{{ $billedFor->phone ? ' · '.$billedFor->phone : '' }}{{ $billedFor->ref ? ' · '.$billedFor->ref : '' }}</div>
     <div class="small" data-company-share>{{ __('sales::counter.cb_share', [], $st['lang']) }}: {{ $paper->money($billedFor->company_share) }}</div>
