@@ -214,6 +214,7 @@ interface SalesOffers
 
     /**
      * ⭐ বিল ফেরত হলে ফেরতের ভাগে বিলের পয়েন্ট কাটা — `$fraction` = ফেরতের টাকা ÷ বিলের টাকা; একটা ফেরতে একবারই।
+     *
      * @return string কাটা পয়েন্ট
      */
     public function takeBackBillPoints(int $customerId, string $fraction, string $billSourceType, int $billId, int $returnId): string;
@@ -237,6 +238,13 @@ interface SalesOffers
      * @return array<int, string> customer_id => পয়েন্ট
      */
     public function pointsOfMany(array $customerIds): array;
+
+    /**
+     * ⭐ একটা কাগজে পয়েন্ট — কত পেলেন আর কত খরচ করলেন, উল্টানো সারি বাদে (রিটেলের রসিদের "পয়েন্ট" লাইন, ২৫ ডিসেম্বর ২০২৬)।
+     *
+     * @return array{earned: string, spent: string} দুটোই শূন্য বা ধনাত্মক
+     */
+    public function pointsOnPaper(string $sourceType, int $sourceId): array;
 
     /**
      * ⭐ কম্বোর "ফোনে লাগিয়ে দেওয়া" উপাদান — অফার প্রতি পণ্যের তালিকা (fc20)।

@@ -441,6 +441,21 @@ final class PromotionSalesOffers implements SalesOffers
             ->map(fn ($pts) => (string) $pts)->all();
     }
 
+    public function pointsOnPaper(string $sourceType, int $sourceId): array
+    {
+        // ⓘ পাওয়া ধনাত্মক, খরচ ঋণাত্মক লেখা ([[LoyaltyLedger::redeem()]]); উল্টানো সারি আর তার উল্টোটা দুটোই বাদ
+        $rows = \App\Modules\Promotion\Models\LoyaltyEntry::query()
+            ->where('source_type', $sourceType)->where('source_id', $sourceId)
+            ->whereIn('kind', [\App\Modules\Promotion\Support\LoyaltyKind::EARN->value, \App\Modules\Promotion\Support\LoyaltyKind::REDEEM->value])
+            ->whereDoesntHave('reversal')
+            ->groupBy('kind')->selectRaw('kind, COALESCE(SUM(points), 0) as pts')->pluck('pts', 'kind');
+
+        return [
+            'earned' => bcadd((string) ($rows[\App\Modules\Promotion\Support\LoyaltyKind::EARN->value] ?? '0'), '0', 2),
+            'spent' => bcmul((string) ($rows[\App\Modules\Promotion\Support\LoyaltyKind::REDEEM->value] ?? '0'), '-1', 2),
+        ];
+    }
+
     public function fittedItems(array $promotionIds): array
     {
         if ($promotionIds === []) {

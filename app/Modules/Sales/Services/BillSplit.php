@@ -60,6 +60,49 @@ final class BillSplit
     }
 
     /**
+     * ⭐ ভ্যাটের হার ধরে ভাগ — প্রতিটা হারে করযোগ্য মূল্য আর ভ্যাট (মূসক ৬.৩-এর হার ধরে সারাংশ; রিটেলের রসিদ, ২৫ ডিসেম্বর ২০২৬)।
+     *
+     * ⛔ ভ্যাট নতুন করে গোনা নয় — বিলের সারিতে রাখা `tax` আর `amount` থেকেই; হার = ভ্যাট ÷ (মোট − ভ্যাট), এক দশমিকে (১৫, ৭.৫, ৫ …)।
+     * ⓘ ভাগের সুইচ লাগে না — ভ্যাট চালু (`sales.vat_enabled`) আর অন্তত একটা ভ্যাট-ধরা সারি থাকলেই; নাহলে null। বড় হার আগে।
+     *
+     * @return list<array{rate: string, taxable: string, vat: string}>|null
+     */
+    public function vatRates(SalesInvoice $invoice): ?array
+    {
+        if (! (bool) $this->settings->get('sales.vat_enabled', false)) {
+            return null;
+        }
+
+        $rates = [];
+
+        foreach ($invoice->lines()->get(['amount', 'tax']) as $line) {
+            $tax = (string) $line->tax;
+            $taxable = bcsub((string) $line->amount, $tax, 4);
+
+            if (bccomp($tax, '0', 4) === 0 || bccomp($taxable, '0', 4) <= 0) {
+                continue;
+            }
+
+            $rate = Money::round(bcdiv(bcmul($tax, '100', 6), $taxable, 6), 1);
+            $rates[$rate] ??= ['taxable' => '0', 'vat' => '0'];
+            $rates[$rate]['taxable'] = bcadd($rates[$rate]['taxable'], $taxable, 4);
+            $rates[$rate]['vat'] = bcadd($rates[$rate]['vat'], $tax, 4);
+        }
+
+        if ($rates === []) {
+            return null;
+        }
+
+        uksort($rates, fn ($a, $b): int => bccomp((string) $b, (string) $a, 1));
+
+        return array_map(fn ($rate): array => [
+            'rate' => rtrim(rtrim((string) $rate, '0'), '.'),
+            'taxable' => Money::round($rates[$rate]['taxable'], 2),
+            'vat' => Money::round($rates[$rate]['vat'], 2),
+        ], array_keys($rates));
+    }
+
+    /**
      * কাউন্টারের কার্ট — বিল পাকার আগে, বিল বসানোর একই হিসাবে।
      *
      * @param  list<array<string, mixed>>  $lines  product_id, qty, rate, discount (অফার/কুপনসহ সারির ছাড়)

@@ -210,6 +210,22 @@
         @endif
     </table>
 @endif
+{{-- ⭐ ভ্যাটের হার ধরে — প্রতিটা হারে করযোগ্য মূল্য আর ভ্যাট, বিলের রাখা অঙ্ক থেকে ([[BillSplit::vatRates()]]; ২৫ ডিসেম্বর ২০২৬) --}}
+@php $vatRates = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? app(\App\Modules\Sales\Services\BillSplit::class)->vatRates($doc) : null; @endphp
+@if ($vatRates)
+    <div class="rule"></div>
+    <table class="sums" data-vat-rates>
+        @foreach ($vatRates as $vr)
+            <tr data-vat-rate="{{ $vr['rate'] }}"><td>{{ __('sales::counter.vat_rate_row', ['rate' => $vr['rate'], 'taxable' => $paper->money($vr['taxable'])], $st['lang']) }}</td><td class="num">{{ $paper->money($vr['vat']) }}</td></tr>
+        @endforeach
+    </table>
+@endif
+{{-- ⭐ পয়েন্ট — এই বিলে কত পেলেন, কত খরচ করলেন, আর এখন মোট কত (Core-এর চুক্তি দিয়ে, [[SalesOffers::pointsOnPaper()]]) --}}
+@php $billPoints = $doc instanceof \App\Modules\Sales\Models\SalesInvoice && $doc->customer_id ? app(\App\Core\Contracts\SalesOffers::class)->pointsOnPaper(\App\Modules\Sales\Models\SalesInvoice::drillSourceType(), (int) $doc->id) : null; @endphp
+@if ($billPoints && (bccomp($billPoints['earned'], '0', 2) > 0 || bccomp($billPoints['spent'], '0', 2) > 0))
+    @php $pointsNow = app(\App\Core\Contracts\SalesOffers::class)->pointsOf((int) $doc->customer_id)['points'] ?? '0'; @endphp
+    <div class="small" data-bill-points>{{ __('sales::counter.points_line', ['earned' => rtrim(rtrim(bcadd($billPoints['earned'], '0', 2), '0'), '.'), 'spent' => rtrim(rtrim(bcadd($billPoints['spent'], '0', 2), '0'), '.'), 'now' => rtrim(rtrim(bcadd((string) $pointsNow, '0', 2), '0'), '.')], $st['lang']) }}</div>
+@endif
 {{-- ⭐ কোম্পানির বিল — যিনি মাল নিলেন, আর কোম্পানি কত দেবে ([[InvoiceBilledFor]], ১৮ ডিসেম্বর ২০২৬) --}}
 {{-- ⭐ ওষুধের বিল — ডাক্তার আর রোগী ([[InvoiceRx]]) --}}
 @php $rx = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? $doc->rx : null; @endphp

@@ -17,6 +17,7 @@ use App\Modules\Sales\Services\CounterFeatures;
 use App\Modules\Sales\Services\SalesInvoiceService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\View;
 use Tests\TestCase;
 
 /**
@@ -91,6 +92,46 @@ class TheBillSplitsByCategoryWithTheBillsOwnVatTest extends TestCase
         // ⓘ ভাগ ফাঁকা (ভাগের ঘর দেখা যায় না), তবে করযোগ্য মূল্য আর ভ্যাট আসে — নমুনা v2 s1-এর ডানের ঘর
         $this->getJson(route('sales.pos.split', ['lines' => $this->lines]))->assertOk()
             ->assertJsonPath('groups', [])->assertJsonPath('vat', '34.50');
+    }
+
+    /**
+     * ⭐ ভ্যাটের হার ধরে (২৫ ডিসেম্বর ২০২৬) — দুই হারের বিলে দুই সারি, বড় হার আগে; প্রতিটায় করযোগ্য আর ভ্যাট বিলের রাখা অঙ্ক থেকে,
+     * যোগ বিলের ভ্যাট; ভ্যাট বন্ধে কিছুই নয়। ছাপা রসিদে `data-vat-rate` সারি দুটো।
+     */
+    public function test_the_receipt_sums_vat_by_rate_from_the_bills_own_figures(): void
+    {
+        $five = Tax::query()->create(['company_id' => $this->company->id, 'code' => 'SPLIT-VAT5', 'name_en' => 'VAT 5%',
+            'name_bn' => 'ভ্যাট ৫%', 'rate' => '5', 'kind' => 'vat', 'is_inclusive' => false, 'is_active' => true]);
+        Product::query()->whereKey($this->lines[2]['product_id'])->update(['tax_id' => $five->id]);
+
+        Customer::query()->orderBy('id')->firstOrFail()->forceFill(['credit_limit' => '10000000000'])->save();
+        $service = app(SalesInvoiceService::class);
+        $bill = $service->confirm($service->create([
+            'customer_id' => Customer::query()->orderBy('id')->value('id'),
+            'warehouse_id' => Warehouse::query()->where('is_default', true)->value('id'),
+            'trx_date' => now()->toDateString(),
+        ], $this->lines));
+
+        $rates = app(BillSplit::class)->vatRates($bill);
+        $this->assertSame([
+            ['rate' => '15', 'taxable' => '200.00', 'vat' => '30.00'],
+            ['rate' => '5', 'taxable' => '30.00', 'vat' => '1.50'],
+        ], $rates);
+        $this->assertSame(bcadd((string) $bill->lines()->sum('tax'), '0', 2), bcadd($rates[0]['vat'], $rates[1]['vat'], 2), '⛔ হারের ভাগের যোগ বিলের ভ্যাট নয়।');
+
+        // ⓘ রোলের ছাপা PDF — থার্মাল partial-এর তথ্য ধরে আবার HTML-এ আঁকা, সারি দুটো দেখতে
+        $data = null;
+        View::composer('sales::print.partials.invoice-thermal', function ($view) use (&$data): void {
+            $data ??= $view->getData();
+        });
+        $this->get(route('sales.print.invoice', $bill).'?paper=80mm')->assertOk();
+        $this->assertNotNull($data, '⛔ রোলে থার্মাল partial আঁকা হয়নি।');
+        $html = view('sales::print.partials.invoice-thermal', $data)->render();
+        $this->assertStringContainsString('data-vat-rate="15"', $html);
+        $this->assertStringContainsString('data-vat-rate="5"', $html);
+
+        app(SettingsService::class)->set('sales.vat_enabled', false);
+        $this->assertNull(app(BillSplit::class)->vatRates($bill));
     }
 
     public function test_the_counter_route_answers_the_split(): void

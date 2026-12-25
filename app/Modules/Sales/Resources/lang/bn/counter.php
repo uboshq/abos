@@ -374,6 +374,8 @@ return [
     'split_taxable' => 'করযোগ্য মূল্য',
     'split_vat' => 'ভ্যাট',
     'split_exempt' => 'ভ্যাট-মুক্ত',
+    'vat_rate_row' => 'ভ্যাট :rate% (করযোগ্য :taxable)',
+    'points_line' => 'পয়েন্ট: এই বিলে +:earned, খরচ :spent · এখন মোট :now',
     'me_logout' => 'বের হোন',
     'me_lock' => 'লক',
     'me_note' => 'বের হওয়ার আগে শিফট বন্ধ বা হাতবদল (Ctrl+H) করতে বলবে — ড্রয়ারের টাকা কারও নামে না রেখে কেউ যান না।',

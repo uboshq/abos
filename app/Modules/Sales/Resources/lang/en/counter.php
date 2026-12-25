@@ -373,6 +373,8 @@ return [
     'split_taxable' => 'Taxable value',
     'split_vat' => 'VAT',
     'split_exempt' => 'VAT-exempt',
+    'vat_rate_row' => 'VAT :rate% (taxable :taxable)',
+    'points_line' => 'Points: +:earned on this bill, :spent spent · balance :now',
     'me_logout' => 'Sign out',
     'me_lock' => 'Lock',
     'me_note' => 'Before signing out you will be asked to close or hand over the shift (Ctrl+H) — nobody leaves the drawer money in no one\'s name.',

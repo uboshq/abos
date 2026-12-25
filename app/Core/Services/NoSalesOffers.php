@@ -129,7 +129,7 @@ final class NoSalesOffers implements SalesOffers
 
     public function applyBill(int $offerId, array $lines, string $sourceType, int $sourceId, array $sourceLineIds): array
     {
-        throw \Illuminate\Validation\ValidationException::withMessages(['lines' => __('core.offers_off')]);
+        throw ValidationException::withMessages(['lines' => __('core.offers_off')]);
     }
 
     public function earnCashback(array $line, string $sourceType, int $sourceId, int $sourceLineId): string
@@ -162,5 +162,10 @@ final class NoSalesOffers implements SalesOffers
     public function fittedItems(array $promotionIds): array
     {
         return [];
+    }
+
+    public function pointsOnPaper(string $sourceType, int $sourceId): array
+    {
+        return ['earned' => '0', 'spent' => '0'];
     }
 }
