@@ -48,7 +48,7 @@ final class BankLoanReports
             key: self::INSTALMENTS,
             permission: self::KEY,
             title: 'finance::bank_loan_report.instalments_title',
-            filters: ['date_range', 'branch', 'state'],
+            filters: ['date_range', 'branch', 'facility_id', 'state'],
             choices: ['state' => [
                 'paid' => 'finance::bank_loan_report.state_paid', 'overdue' => 'finance::bank_loan_report.state_overdue',
                 'today' => 'finance::bank_loan_report.state_today', 'upcoming' => 'finance::bank_loan_report.state_upcoming',
@@ -63,6 +63,9 @@ final class BankLoanReports
                     }
 
                     $facility = $due['facility'];
+                    if ((int) ($f['facility_id'] ?? 0) > 0 && (int) $facility->id !== (int) $f['facility_id']) {
+                        continue;
+                    }
                     $rows[] = [
                         'branch_id' => $facility->branch_id,
                         'due_on' => $due['due_on'],
@@ -103,7 +106,7 @@ final class BankLoanReports
             key: self::LIMITS,
             permission: self::KEY,
             title: 'finance::bank_loan_report.limits_title',
-            filters: ['branch'],
+            filters: ['branch', 'facility_id'],
             rankBy: 'used',
             query: function (array $f): Builder {
                 $service = app(BankFacilityService::class);
@@ -114,6 +117,9 @@ final class BankLoanReports
                 $rows = [];
 
                 foreach ($facilities as $facility) {
+                    if ((int) ($f['facility_id'] ?? 0) > 0 && (int) $facility->id !== (int) $f['facility_id']) {
+                        continue;
+                    }
                     $used = (string) ($standing[(int) $facility->id]['used'] ?? '0');
                     $power = $facility->drawingPower() ?? (string) $facility->limit_amount;
                     $free = bcsub($power, $used, 4);

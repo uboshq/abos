@@ -134,6 +134,24 @@ final class TheRentScheduleKnowsWhichMonthsWerePaidTest extends TestCase
         $this->assertSame(['Shop Landlord'], array_values(array_unique(array_column($rows, 'counterparty'))));
     }
 
+    /**
+     * ⭐ একটা চুক্তি বাছা (২৫ ডিসেম্বর ২০২৬) — সময়সূচি, অগ্রিম আর চুক্তির তালিকা তিনটাই কেবল সেই চুক্তি দেখায়; শাখা বাছাও তিনটায়।
+     * ⛔ আগে তিনটার ছাঁকনিতে কেবল তারিখ ছিল — দশটা চুক্তির একটা খুঁজতে পুরো তালিকা পড়তে হত।
+     */
+    public function test_one_contract_picked_shows_only_that_contract_on_every_rental_report(): void
+    {
+        $this->assertSame(['Godown Landlord'], array_values(array_unique(array_column($this->schedule(['rental_contract_id' => $this->godown->id]), 'counterparty'))));
+
+        foreach ([RentalReports::SCHEDULE, RentalReports::ADVANCE, RentalReports::CONTRACTS] as $key) {
+            $definition = app(ReportEngine::class)->get($key);
+            $this->assertContains('rental_contract_id', $definition->filters, $key);
+            $this->assertContains('branch', $definition->filters, $key);
+        }
+
+        $contracts = app(ReportEngine::class)->run(RentalReports::CONTRACTS, [...$this->range(), 'rental_contract_id' => $this->shop->id]);
+        $this->assertSame(['Shop Landlord'], array_values(array_unique(array_column(array_map(fn ($r) => (array) $r, $contracts->rows), 'counterparty'))));
+    }
+
     /** ⓘ শুরু শেষের পরে, বা শত বছরের পরিসর — পাতা ভাঙে না, দশ বছরে থামে */
     public function test_odd_ranges_never_break_the_page(): void
     {

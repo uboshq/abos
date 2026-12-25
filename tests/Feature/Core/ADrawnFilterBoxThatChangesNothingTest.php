@@ -119,6 +119,9 @@ final class ADrawnFilterBoxThatChangesNothingTest extends TestCase
         'supplier.principal_commission / month' => 'প্রতিটা প্রিন্সিপালের চক্র PHP-তে গোনা ([[PrincipalCommission::rows()]]); প্রিন্সিপাল না থাকলে সারি নেই',
         'supplier.principal_commission / branch' => 'শাখার দেয়াল প্রিন্সিপালের তালিকায় বসে, সারি PHP-তে জন্মায় — প্রিন্সিপাল না থাকলে কোয়েরি খালি',
         'finance.bank_loan_instalments / date_range' => 'শেষ তারিখ কিস্তির সেবায় "আজ পর্যন্ত" হিসেবে যায়; সারি PHP-তে, ঋণ না থাকলে খালি',
+        // ⓘ একটা ঋণ বাছা (২৫ ডিসেম্বর ২০২৬) — কিস্তি আর সীমার সারি দুটোই PHP-তে গড়া, ঋণ ধরে সেখানেই বাছা
+        'finance.bank_loan_instalments / facility_id' => 'কিস্তির সারি PHP-তে ([[BankFacilityService::instalmentsDue()]]), ঋণ সেখানেই বাছা — ঋণ না থাকলে খালি',
+        'finance.bank_limit_usage / facility_id' => 'সীমার সারি PHP-তে গোনা ([[BankLoanReports::rowsOf()]]), ঋণ সেখানেই বাছা — ঋণ না থাকলে খালি',
         'finance.bank_loan_ledger / date_range' => 'খতিয়ান কেবল একটা সত্যিকারের ঋণ বাছলে গড়ে ওঠে ([[LoanLedgerReports::bankLoan()]]) — বানানো আইডিতে খালি খাতা',
         'finance.bank_loan_ledger / facility_id' => 'ঋণটা ডেটাবেসে খোঁজা হয় — বানানো আইডি না মিললে খালি খাতা, ছাঁকনি থাকুক বা না থাকুক',
         // ⓘ কমিশনের অঙ্কের উৎস-সারি ([[PrincipalLinesReport::lines()]]): প্রতিটা প্রিন্সিপালের UNION PHP-তে গড়ে — প্রিন্সিপাল না থাকলে

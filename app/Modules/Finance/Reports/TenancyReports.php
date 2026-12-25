@@ -46,7 +46,7 @@ final class TenancyReports
             key: self::COLLECTIONS,
             permission: self::KEY,
             title: 'finance::tenancy.collections_title',
-            filters: ['date_range'],
+            filters: ['date_range', 'branch'],
             query: function (array $f): Builder {
                 $pdo = DB::getPdo();
                 $kind = 'CASE m.kind '.implode(' ', array_map(
@@ -108,7 +108,7 @@ final class TenancyReports
             key: self::ARREARS,
             permission: self::KEY,
             title: 'finance::tenancy.arrears_title',
-            filters: ['date_range'],
+            filters: ['date_range', 'branch'],
             asOfDate: true,
             query: function (array $f): Builder {
                 $pdo = DB::getPdo();

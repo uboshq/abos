@@ -98,7 +98,7 @@ final class DepositReports
             key: self::ACCRUED,
             permission: self::KEY,
             title: 'finance::deposit_report.accrued_title',
-            filters: ['date_range'],
+            filters: ['date_range', 'branch'],
             asOfDate: true,
             query: function (array $f): Builder {
                 $pdo = DB::getPdo();
@@ -183,7 +183,7 @@ final class DepositReports
             key: self::INSTALMENTS,
             permission: self::KEY,
             title: 'finance::deposit_report.instalments_title',
-            filters: ['date_range'],
+            filters: ['date_range', 'branch'],
             query: function (array $f): Builder {
                 $pdo = DB::getPdo();
                 $on = $pdo->quote((string) $f['to']);
@@ -270,7 +270,7 @@ final class DepositReports
             key: self::LIENS,
             permission: self::KEY,
             title: 'finance::deposit_report.liens_title',
-            filters: ['date_range'],
+            filters: ['date_range', 'branch'],
             asOfDate: true,
             query: function (array $f): Builder {
                 $pdo = DB::getPdo();

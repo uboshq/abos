@@ -165,7 +165,7 @@ final class RentalReports
             key: self::SCHEDULE,
             permission: self::KEY,
             title: 'finance::rental_report.schedule_title',
-            filters: ['date_range'],
+            filters: ['date_range', 'branch', 'rental_contract_id'],
             query: function (array $f): Builder {
                 $posted = DB::getPdo()->quote(DocumentStatus::CONFIRMED);
                 $waiting = DB::getPdo()->quote(DocumentStatus::DRAFT);
@@ -194,6 +194,7 @@ final class RentalReports
                     ->whereNull('c.deleted_at')
                     ->whereIn('c.status', [RentalContract::ACTIVE, RentalContract::CLOSED])
                     ->tap(ReportEngine::branchWall($f, 'c.branch_id'))
+                    ->when((int) ($f['rental_contract_id'] ?? 0) > 0, fn ($q) => $q->where('c.id', (int) $f['rental_contract_id']))
                     ->selectRaw('mo.m as for_month, c.document_no as document_no, '
                         .DB::getPdo()->quote(RentalContract::drillSourceType()).' as source_type, c.id as source_id, '
                         .'c.counterparty as counterparty, c.subject as subject, '
@@ -244,7 +245,7 @@ final class RentalReports
             key: self::ADVANCE,
             permission: self::KEY,
             title: 'finance::rental_report.advance_title',
-            filters: ['date_range'],
+            filters: ['date_range', 'branch', 'rental_contract_id'],
             query: function (array $f): Builder {
                 $from = DB::getPdo()->quote((string) $f['from']);
                 $net = 'd.given + d.legacy - d.refunded - d.deducted';
@@ -254,6 +255,7 @@ final class RentalReports
                 return DB::query()
                     ->fromSub(self::depositMoves($f)->where('d.trx_date', '<=', $f['to']), 'd')
                     ->join('fin_rental_contracts as c', 'c.id', '=', 'd.contract_id')
+                    ->when((int) ($f['rental_contract_id'] ?? 0) > 0, fn ($q) => $q->where('c.id', (int) $f['rental_contract_id']))
                     ->groupBy('d.contract_id')
                     ->havingRaw('opening_balance <> 0 OR given <> 0 OR deducted <> 0 OR refunded <> 0 OR closing_balance <> 0')
                     ->selectRaw('MIN(c.document_no) as document_no, '.DB::getPdo()->quote(RentalContract::drillSourceType()).' as source_type, '
@@ -395,7 +397,7 @@ final class RentalReports
             key: self::CONTRACTS,
             permission: self::KEY,
             title: 'finance::rental_report.contracts_title',
-            filters: ['date_range'],
+            filters: ['date_range', 'branch', 'rental_contract_id'],
             query: function (array $f): Builder {
                 $pdo = DB::getPdo();
                 $to = $pdo->quote((string) $f['to']);
@@ -417,6 +419,7 @@ final class RentalReports
                     ->where(fn ($q) => $q->where('c.status', RentalContract::ACTIVE)
                         ->orWhereRaw('COALESCE(c.closed_on, c.ends_on) >= ?', [$f['from']]))
                     ->tap(ReportEngine::branchWall($f, 'c.branch_id'))
+                    ->when((int) ($f['rental_contract_id'] ?? 0) > 0, fn ($q) => $q->where('c.id', (int) $f['rental_contract_id']))
                     ->selectRaw('c.document_no as document_no, '.$pdo->quote(RentalContract::drillSourceType()).' as source_type, c.id as source_id, '
                         .'c.counterparty as counterparty, c.subject as subject, c.monthly_rent as monthly_rent, '
                         .'COALESCE(dl.deposit_left, 0) as deposit_left, c.starts_on as starts_on, c.ends_on as ends_on, '
