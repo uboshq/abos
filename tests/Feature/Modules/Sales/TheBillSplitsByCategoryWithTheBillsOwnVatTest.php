@@ -106,11 +106,13 @@ class TheBillSplitsByCategoryWithTheBillsOwnVatTest extends TestCase
 
         Customer::query()->orderBy('id')->firstOrFail()->forceFill(['credit_limit' => '10000000000'])->save();
         $service = app(SalesInvoiceService::class);
+        // ⓘ ছাড় ছাড়া — ছাড়ে অনুমোদন লাগে আর বিল খসড়াই থাকে (খসড়া ছাপা হয় না)
+        $lines = array_map(fn (array $line): array => array_diff_key($line, ['discount' => true]), $this->lines);
         $bill = $service->confirm($service->create([
             'customer_id' => Customer::query()->orderBy('id')->value('id'),
             'warehouse_id' => Warehouse::query()->where('is_default', true)->value('id'),
             'trx_date' => now()->toDateString(),
-        ], $this->lines));
+        ], $lines));
 
         $rates = app(BillSplit::class)->vatRates($bill);
         $this->assertSame([

@@ -56,6 +56,23 @@ final class SalesTrendReports
      * তাই একই সময় আর ছাঁকনিতে সব সারির যোগ = মাস ধরে ধারার যোগ। দায়িত্বপ্রাপ্ত জন কাগজের দিনের — টাকা আসার রিপোর্টের একই নিয়ম।
      * ⓘ যে টাকার গ্রাহক জানা নেই, বা যে ডিলারের দায়িত্বে কেউ নেই — নিজের নামের সারিতে, হারায় না।
      */
+    /**
+     * অঙ্কের দরজা — সেই ডিলারের (বা দায়িত্বপ্রাপ্তের) সেই মাসের বিক্রি বা টাকার কাগজ; মোটের ঘরে বাছা পুরো সময়।
+     *
+     * @return array<string, mixed>
+     */
+    private static function partyDoor(string $slug, string $by): array
+    {
+        $who = $by === 'dealer' ? ['customer_id' => 'customer_id'] : ['salesman_id' => 'person_id'];
+
+        return [
+            'route' => 'sales.report.show',
+            'params' => ['slug' => '='.$slug, 'from' => 'period_from', 'to' => 'period_to', 'branch_id' => '@branch_id', ...$who],
+            'total' => ['slug' => '='.$slug, 'from' => '@from', 'to' => '@to', 'branch_id' => '@branch_id'],
+            'label' => 'sales::sales_trend.drill',
+        ];
+    }
+
     private static function byParty(string $key, string $by): ReportDefinition
     {
         return new ReportDefinition(
@@ -101,7 +118,10 @@ final class SalesTrendReports
 
                 $query = DB::query()->fromSub($sold->unionAll($money), 'x');
                 $netSales = 'SUM(x.net)';
-                $figures = "{$netSales} as net_sales, SUM(x.money) as money_in, "
+                // ⓘ সারির মাস বাছা সময়ের ভেতরে কাটা — অঙ্কে চাপলে সেই মাসের সেই অংশই খোলে
+                $start = "CONCAT(x.month, '-01')";
+                $figures = "GREATEST({$start}, ".$pdo->quote($from).") as period_from, LEAST(LAST_DAY({$start}), ".$pdo->quote($to).') as period_to, '
+                    ."{$netSales} as net_sales, SUM(x.money) as money_in, "
                     ."CASE WHEN {$netSales} > 0 THEN ROUND(SUM(x.money) * 100 / ({$netSales}), 2) END as money_share";
 
                 if ($by === 'dealer') {
@@ -122,8 +142,10 @@ final class SalesTrendReports
             columns: [
                 ['key' => 'party', 'label' => 'sales::sales_trend.'.$by],
                 ['key' => 'month', 'label' => 'sales::sales_trend.month', 'width' => '7rem'],
-                ['key' => 'net_sales', 'label' => 'sales::area_sales.net_sales', 'type' => ReportColumn::MONEY],
-                ['key' => 'money_in', 'label' => 'sales::sales_trend.money_in', 'type' => ReportColumn::MONEY],
+                ['key' => 'net_sales', 'label' => 'sales::area_sales.net_sales', 'type' => ReportColumn::MONEY,
+                    'drill' => self::partyDoor('area-sales-customer', $by)],
+                ['key' => 'money_in', 'label' => 'sales::sales_trend.money_in', 'type' => ReportColumn::MONEY,
+                    'drill' => self::partyDoor(MoneyInReports::SLUG[MoneyInReports::PAPERS], $by)],
                 ['key' => 'money_share', 'label' => 'sales::sales_trend.money_share', 'type' => ReportColumn::PERCENT,
                     'ratio' => ['money_in', 'net_sales'], 'width' => '8rem'],
             ],
