@@ -493,6 +493,19 @@ Route::middleware('auth')->prefix('accounts')->group(function () {
         Route::get('/{voucher}/print', \App\Modules\Accounts\Http\Controllers\TradeVoucherPrintController::class)->whereNumber('voucher')->name('print');
     });
 
+    /*
+     * ⭐ ড্যামেজ পাসের তালিকা — মালিক, ২৫ ডিসেম্বর ২০২৬ ([[DamagePassService]])। ⓘ কোম্পানির সুইচ (`accounts.damage_pass`) বন্ধ থাকলে
+     * মেনু-সারি নেই, ঠিকানাও বন্ধ ([[RefuseSwitchedOffScreens]]); নতুন তালিকা সেবাও থামায়।
+     */
+    Route::prefix('damage-passes')->name('damage_pass.')->group(function () {
+        Route::get('/', \App\Modules\Accounts\Http\Controllers\DamagePassListController::class)->name('index');
+        Route::get('/create', [\App\Modules\Accounts\Http\Controllers\DamagePassController::class, 'create'])->name('create');
+        Route::post('/', [\App\Modules\Accounts\Http\Controllers\DamagePassController::class, 'store'])->name('store');
+        Route::get('/{pass}', [\App\Modules\Accounts\Http\Controllers\DamagePassController::class, 'show'])->whereNumber('pass')->name('show');
+        Route::post('/{pass}/post', [\App\Modules\Accounts\Http\Controllers\DamagePassController::class, 'post'])->whereNumber('pass')->name('post');
+        Route::post('/{pass}/cancel', [\App\Modules\Accounts\Http\Controllers\DamagePassController::class, 'cancel'])->whereNumber('pass')->name('cancel');
+    });
+
     Route::prefix('reconciliations')->name('reconciliation.')->group(function () {
         Route::get('/', [BankReconciliationController::class, 'index'])->name('index');
 

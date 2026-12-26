@@ -108,4 +108,5 @@ return [
     'paper_asset_labels' => 'Paper for asset labels',
     'full_process' => 'Full accounts process (trade vouchers, custody, notes, reconciliation, month close and every report)',
     'stock_free_vouchers' => 'Stock-free sales vouchers and purchase vouchers',
+    'damage_pass' => 'Damage pass list (depot — many parties\' damage at once)',
 ];

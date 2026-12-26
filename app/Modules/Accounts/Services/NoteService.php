@@ -205,7 +205,11 @@ final class NoteService
      * ⓘ দুইটাই ঐ মডিউলের ফেরতের কাগজ যা করে তার হুবহু — কেবল মালের
      * সারিগুলো নেই, কারণ মাল নড়েনি।
      */
-    public function confirm(Note $note): Note
+    /**
+     * @param  bool  $signedOnItsList  ⭐ সই আগেই পড়েছে নোটের তালিকায় — ড্যামেজ পাস (DMP), একটা সইয়ে সব পার্টির নোট
+     *                                ([[DamagePassService::post()]]; মালিক, ২৫ ডিসেম্বর ২০২৬)। ⛔ অন্য কেউ এটা `true` পাঠায় না।
+     */
+    public function confirm(Note $note, bool $signedOnItsList = false): Note
     {
         if (! $note->isDraft()) {
             throw ValidationException::withMessages([
@@ -223,7 +227,7 @@ final class NoteService
         // ⛔ সই চাওয়ার আগেই জায়গা আবার মাপা — খসড়ার পরে অন্য ফেরত বা নোট বসে থাকতে পারে; মালিকের সইয়ের পরে থামা নয়
         $this->assertLinesStillFit($note);
 
-        if ($this->waitsForASignature($note)) {
+        if (! $signedOnItsList && $this->waitsForASignature($note)) {
             return $note;
         }
 

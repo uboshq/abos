@@ -76,13 +76,16 @@ final class AccountsSignature
 
     public const PURCHASE_VOUCHER = 'purchase_voucher';
 
+    /** ⭐ ড্যামেজ পাসের তালিকা — এক সইয়ে সব পার্টির ক্রেডিট নোট (মালিক, ২৫ ডিসেম্বর ২০২৬; [[DamagePassService]]) */
+    public const DAMAGE_PASS = 'damage_pass';
+
     /** শেষ সই পড়লে যে কাজগুলো এই মডিউল নিজে শেষ করে */
     public const ACTIONS = [
         self::NOTE, self::CHEQUE_CLEAR, self::CHEQUE_BOUNCE, self::INTER_COMPANY, self::TILL_OPENING,
         self::FIXED_ASSET_REGISTER, self::FIXED_ASSET_DISPOSE, self::TILL_HANDOVER,
         self::LOAN_DRAW, self::LOAN_INSTALMENT, self::LOAN_REPAY, self::LOAN_INTEREST,
         self::FIXED_ASSET_OPENING, self::FIXED_ASSET_ADDITION, self::FIXED_ASSET_REPAIR, self::FIXED_ASSET_REVALUE, self::FIXED_ASSET_IMPAIR,
-        self::SALES_VOUCHER, self::PURCHASE_VOUCHER,
+        self::SALES_VOUCHER, self::PURCHASE_VOUCHER, self::DAMAGE_PASS,
     ];
 
     public function __construct(private readonly DocumentApproval $approval) {}

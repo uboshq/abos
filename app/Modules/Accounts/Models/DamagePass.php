@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Accounts\Models;
+
+use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
+use App\Core\Concerns\ScopedToUserBranch;
+use App\Core\Contracts\Drillable;
+use App\Core\Support\DocumentStatus;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+/**
+ * ⭐ ড্যামেজ পাসের তালিকা (DMP-…) — মালিক, ২৫ ডিসেম্বর ২০২৬ ([[DamagePassService]])।
+ *
+ * ⓘ কোম্পানির পাস করা এক মাসের ড্যামেজ, অনেক পার্টির — এন্ট্রি একসাথে, পোস্টিং প্রতিটা পার্টির নিজের ক্রেডিট নোটে।
+ * ⓘ নিজে খাতায় কিছু বসায় না; খাতায় বসে সারির নোটগুলো (CN-…)।
+ */
+class DamagePass extends Model implements Drillable
+{
+    use BelongsToCompany;
+    use HasPublicId;
+    use IsAudited;
+    use ScopedToUserBranch;
+    use SoftDeletes;
+
+    public const DOC_TYPE = 'DMP';
+
+    protected $table = 'acc_damage_passes';
+
+    protected $fillable = [
+        'company_id', 'branch_id', 'document_no', 'claim_month', 'pass_ref', 'pass_date', 'trx_date', 'line_count', 'total',
+        'narration', 'status', 'confirmed_by', 'confirmed_at', 'cancel_reason', 'cancelled_by', 'cancelled_at', 'created_by',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'trx_date' => 'date',
+            'pass_date' => 'date',
+            'confirmed_at' => 'datetime',
+            'cancelled_at' => 'datetime',
+            'line_count' => 'integer',
+            'total' => 'decimal:4',
+        ];
+    }
+
+    /** @return HasMany<DamagePassLine, $this> */
+    public function lines(): HasMany
+    {
+        return $this->hasMany(DamagePassLine::class, 'damage_pass_id')->orderBy('line_no');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function isDraft(): bool
+    {
+        return $this->status === DocumentStatus::DRAFT;
+    }
+
+    public function isConfirmed(): bool
+    {
+        return $this->status === DocumentStatus::CONFIRMED;
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->status === DocumentStatus::CANCELLED;
+    }
+
+    public static function drillSourceType(): string
+    {
+        return 'damage_pass';
+    }
+
+    public function drillDocumentNo(): string
+    {
+        return (string) $this->document_no;
+    }
+
+    public function drillLabel(): string
+    {
+        return (string) $this->document_no;
+    }
+
+    public function drillRoute(): array
+    {
+        return ['accounts.damage_pass.show', ['pass' => $this->id]];
+    }
+}

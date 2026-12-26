@@ -42,4 +42,5 @@ return [
     'fixed_asset_impair' => 'Fixed asset impairment',
     'sales_voucher' => 'Sales voucher (no stock)',
     'purchase_voucher' => 'Purchase voucher (no stock)',
+    'damage_pass' => 'Damage pass list',
 ];

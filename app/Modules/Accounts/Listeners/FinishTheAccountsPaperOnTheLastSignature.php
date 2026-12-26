@@ -142,6 +142,13 @@ final class FinishTheAccountsPaperOnTheLastSignature
             return;
         }
 
+        // ⭐ ড্যামেজ পাসের তালিকা — শেষ সইয়ে প্রতিটা সারির ক্রেডিট নোট (মালিক, ২৫ ডিসেম্বর ২০২৬); খসড়া থাকলেই
+        if ($paper instanceof \App\Modules\Accounts\Models\DamagePass && $paper->isDraft()) {
+            app(\App\Modules\Accounts\Services\DamagePassService::class)->post($paper);
+
+            return;
+        }
+
         // ⓘ খসড়া থাকলেই — একই সই দুইবার ঘটনা পাঠালে বা কেউ হাতে আগেই পাকা করলে দ্বিতীয়বার কিছু হয় না
         if ($paper instanceof Note && $paper->isDraft()) {
             app(NoteService::class)->confirm($paper);

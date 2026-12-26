@@ -387,6 +387,9 @@ return [
             ['label' => 'accounts::note.menu_cn', 'icon' => 'challan', 'route' => 'accounts.note.cn.index', 'permission' => 'accounts.note.view', 'needs_setting' => 'accounts.full_process'],
             ['label' => 'accounts::note.menu_cdn', 'icon' => 'challan', 'route' => 'accounts.note.cdn.index', 'permission' => 'accounts.note.view', 'needs_setting' => 'accounts.full_process'],
             ['label' => 'accounts::note.menu_dn', 'icon' => 'challan', 'route' => 'accounts.note.dn.index', 'permission' => 'accounts.note.view', 'needs_setting' => 'accounts.full_process'],
+            // ⭐ ড্যামেজ পাসের তালিকা — ডিপোর ব্যবসার আলাদা কাজ, কোম্পানির সুইচে (ডিফল্ট বন্ধ; মালিক, ২৫ ডিসেম্বর ২০২৬; [[DamagePassService]])
+            ['label' => 'accounts::damage_pass.menu', 'icon' => 'challan', 'route' => 'accounts.damage_pass.index', 'permission' => 'accounts.note.view',
+                'setting' => 'accounts.damage_pass', 'needs_setting' => 'accounts.full_process'],
 
             ['label' => 'accounts::menu.reconciliations', 'icon' => 'check-circle', 'route' => 'accounts.reconciliation.index', 'permission' => 'accounts.reconciliation.view', 'needs_setting' => 'accounts.full_process'],
             // ⓘ স্থায়ী সম্পদের পর্দা আর রিপোর্ট নিজের রেলে — সিস্টেম অ্যাডমিনের ঠিক নিচে ([[FixedAssets/module.php]]; মালিক, ১০ অক্টোবর ২০২৬)
@@ -617,6 +620,8 @@ return [
         'DN' => 'accounts::note.debit_note',
         // ⭐ স্টক ছাড়া বিক্রয় ভাউচার আর ক্রয় ভাউচার — নিজের ক্রম SV-0001, PUV-0001 (নকশা v5, ২৩ নভেম্বর ২০২৬)
         'SV' => 'accounts::trade.doc_sale',
+        // ⭐ ড্যামেজ পাসের তালিকা — নিজের ক্রম DMP-0001; সারির নোটগুলো CN-এর ক্রমেই (২৫ ডিসেম্বর ২০২৬)
+        'DMP' => 'accounts::damage_pass.doc',
         'PUV' => 'accounts::trade.doc_purchase',
         'CHQ' => 'accounts::doc.cheque',
         'RV' => 'accounts::doc.receipt_voucher',
@@ -694,6 +699,8 @@ return [
         'note' => Note::class,
         // ⭐ স্টক ছাড়া ভাউচার — খাতায় দুই নাম, একটাই কাগজ ([[TradeVoucher::sourceType()]])
         'trade_voucher' => TradeVoucher::class,
+        // ⭐ ড্যামেজ পাসের তালিকা — খাতায় নিজে বসে না, সই আর খোঁজার জন্য নাম ([[DamagePass]])
+        'damage_pass' => \App\Modules\Accounts\Models\DamagePass::class,
         'sales_voucher' => SalesVoucherPaper::class,
         'purchase_voucher' => PurchaseVoucherPaper::class,
         'cheque' => Cheque::class,
@@ -789,6 +796,8 @@ return [
         'bank_statement' => BankStatementImporter::class,
         // ⭐ ABOS-এর আগে কেনা সম্পদ — নিজের চাবি (`accounts.asset.import`) আর নিজের সই (স্থায়ী সম্পদ ধাপ ১)
         'fixed_asset_opening' => FixedAssetOpeningImporter::class,
+        // ⭐ কোম্পানির পাঠানো ড্যামেজ পাসের তালিকা — Excel থেকে, খসড়া তালিকায় (পরামর্শ খ, ২৫ ডিসেম্বর ২০২৬)
+        'damage_pass' => \App\Modules\Accounts\Imports\DamagePassImporter::class,
     ],
 
     /*
@@ -844,6 +853,8 @@ return [
         // ⭐ স্টক ছাড়া বিক্রয়/ক্রয় ভাউচার (নকশা v5)
         'sales_voucher' => 'accounts::approval.sales_voucher',
         'purchase_voucher' => 'accounts::approval.purchase_voucher',
+        // ⭐ ড্যামেজ পাসের তালিকা — এক সই, সব পার্টির নোট (২৫ ডিসেম্বর ২০২৬)
+        'damage_pass' => 'accounts::approval.damage_pass',
         'cheque_clear' => 'accounts::approval.cheque_clear',
         'cheque_bounce' => 'accounts::approval.cheque_bounce',
         'inter_company' => 'accounts::approval.inter_company',
@@ -878,7 +889,7 @@ return [
      * মিলিয়ে দেখে। ⛔ একটা টাইপো নীরবে কাগজটাকে bulk-এ
      * ঢুকিয়ে দিত।
      */
-    'moves_money' => ['expense', 'counter_deposit', 'counter_payment', 'transfer', 'receipt', 'payment', 'journal', 'contra', 'year_end', 'note', 'sales_voucher', 'purchase_voucher', 'cheque_clear', 'cheque_bounce', 'inter_company', 'till_opening', 'fixed_asset_register', 'fixed_asset_dispose', 'till_handover', 'loan_draw', 'loan_instalment', 'loan_repay', 'loan_interest', 'fixed_asset_opening', 'fixed_asset_addition', 'fixed_asset_repair', 'fixed_asset_revalue', 'fixed_asset_impair'],
+    'moves_money' => ['expense', 'counter_deposit', 'counter_payment', 'transfer', 'receipt', 'payment', 'journal', 'contra', 'year_end', 'note', 'sales_voucher', 'purchase_voucher', 'cheque_clear', 'cheque_bounce', 'inter_company', 'till_opening', 'fixed_asset_register', 'fixed_asset_dispose', 'till_handover', 'loan_draw', 'loan_instalment', 'loan_repay', 'loan_interest', 'fixed_asset_opening', 'fixed_asset_addition', 'fixed_asset_repair', 'fixed_asset_revalue', 'fixed_asset_impair', 'damage_pass'],
 
     // রিপোর্ট সরবরাহকারী — কোর নিজে থেকে ডেকে নেবে (সেকশন ১৯.৩)।
     // কোর ফাইলে মডিউলের নাম লিখতে হয় না।
@@ -1028,6 +1039,14 @@ return [
         [
             'key' => 'accounts.stock_free_vouchers',
             'label' => 'accounts::settings.stock_free_vouchers',
+            'type' => 'boolean',
+            'default' => false,
+            'group' => 'entry',
+        ],
+        // ⭐ ড্যামেজ পাসের তালিকা — ডিপোর ব্যবসায় কোম্পানির পাস করা মাসের ড্যামেজ, অনেক পার্টি একসাথে (ডিফল্ট বন্ধ; ২৫ ডিসেম্বর ২০২৬)
+        [
+            'key' => 'accounts.damage_pass',
+            'label' => 'accounts::settings.damage_pass',
             'type' => 'boolean',
             'default' => false,
             'group' => 'entry',
