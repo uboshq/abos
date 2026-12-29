@@ -169,7 +169,7 @@
              পাতার যোগফল দেখালে পাতা বদলালেই "মোট" বদলে যেত। --}}
         <x-ui.list-totals :totals="[
             ['value' => __('core.list.rows', ['count' => number_format($totals['rows'])])],
-            ['label' => __('core.list.page_total'), 'value' => \App\Core\Support\Money::format($totals['money'])],
+            ['label' => __('core.list.whole_total'), 'value' => \App\Core\Support\Money::format($totals['money'])],
             ['label' => __('sales::field.collected'), 'value' => \App\Core\Support\Money::format($totals['collected']), 'tone' => 'ok'],
             ['label' => __('sales::field.due'), 'value' => \App\Core\Support\Money::format($totals['due']), 'tone' => 'bad'],
         ]" />

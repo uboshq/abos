@@ -59,6 +59,8 @@
 
 {{-- ── খাতের সারি ──────────────────────────────────────────────────────── --}}
 <table class="lines">
+    {{-- ⓘ thead — লম্বা ভাউচারে প্রতিটা পাতায় কলামের মাথা আবার আসে (নিরীক্ষা ১৮ অক্টোবর, অংশ ৭) --}}
+    <thead>
     <tr>
         <th style="{{ $look->th() }} width: 5.76mm">#</th>
         <th style="{{ $look->th() }}">{{ mb_strtoupper($t('core.print.account')) }}</th>
@@ -66,6 +68,7 @@
         <th class="num" style="{{ $look->th() }} width: 21.6mm">{{ mb_strtoupper($t('core.table.debit')) }}</th>
         <th class="num" style="{{ $look->th() }} width: 21.6mm">{{ mb_strtoupper($t('core.table.credit')) }}</th>
     </tr>
+    </thead>
     @foreach ($voucher['lines'] as $i => $line)
         <tr>
             <td style="{{ $look->td($i) }}" class="muted">{{ $i + 1 }}</td>

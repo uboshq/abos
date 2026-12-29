@@ -36,7 +36,7 @@ final class SalesListsCarryTheirTotalsTest extends TestCase
         $account = (int) DB::table('accounts')->where('company_id', CompanyContext::id())->value('id');
 
         foreach ([
-            'sales.invoice.index' => ['sal_invoices', 'total', ['customer_id' => $customer], __('core.list.page_total')],
+            'sales.invoice.index' => ['sal_invoices', 'total', ['customer_id' => $customer], __('core.list.whole_total')],
             'sales.challan.index' => ['sal_challans', 'total', ['customer_id' => $customer, 'warehouse_id' => $warehouse], __('sales::field.total')],
             'sales.order.index' => ['sal_orders', 'total', ['customer_id' => $customer], __('sales::field.total')],
             'sales.order.track' => ['sal_orders', 'total', ['customer_id' => $customer], __('sales::field.total')],

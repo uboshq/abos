@@ -39,7 +39,7 @@ final class PurchaseListsCarryTheirTotalsTest extends TestCase
             'purchase.order.index' => ['pur_orders', 'total', ['supplier_id' => $supplier], __('purchase::field.total')],
             'purchase.receipt.index' => ['pur_receipts', 'total', ['supplier_id' => $supplier, 'warehouse_id' => $warehouse], __('purchase::field.total')],
             'purchase.return.index' => ['pur_returns', 'total', ['supplier_id' => $supplier, 'warehouse_id' => $warehouse], __('purchase::field.total')],
-            'purchase.payment.index' => ['pur_payments', 'amount', ['supplier_id' => $supplier, 'account_id' => $account], __('core.list.page_total')],
+            'purchase.payment.index' => ['pur_payments', 'amount', ['supplier_id' => $supplier, 'account_id' => $account], __('core.list.whole_total')],
         ] as $list => [$table, $column, $extra, $label]) {
             $this->papers($table, 'ZQG', 51, [$column => '100', ...$extra]);
             $this->papers($table, 'ZQH', 3, [$column => '7', ...$extra]);

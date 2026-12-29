@@ -113,8 +113,25 @@ final class ALongBillFitsOnOneSheetTest extends TestCase
     {
         $pdf = $this->bill(200);
 
-        $this->assertGreaterThan(2, $this->pages($pdf));
+        $pages = $this->pages($pdf);
+        $this->assertGreaterThan(2, $pages);
         $this->assertSame(100, app(PrintScale::class)->used());
+
+        // ⭐ প্রতিটা পাতা বলে সে কততম (নিরীক্ষা ১৮ অক্টোবর, অংশ ৭); এক পাতার বিলে নম্বর নেই
+        $said = $this->text($pdf);
+        foreach (range(1, $pages) as $page) {
+            $this->assertMatchesRegularExpression('/^\s*'.$page.' \/ '.$pages.'\s*$/m', $said, "⛔ পাতা {$page}-এ নম্বর নেই।");
+        }
+        $this->assertDoesNotMatchRegularExpression('/^\s*1 \/ 1\s*$/m', $this->text($this->bill(3)));
+    }
+
+    /** ⛔ দশটা নকশার ভাউচারে সারির ছকে `<thead>` ছিল না — দ্বিতীয় পাতায় কোন ঘরটা ডেবিট তা বোঝা যেত না। */
+    public function test_every_voucher_look_repeats_its_column_heads(): void
+    {
+        foreach (['voucher-look', 'voucher-look-a5'] as $look) {
+            $this->assertMatchesRegularExpression('/<table class="lines">.*?<thead>.*?<th .*?<\/thead>\s*@foreach/s',
+                (string) file_get_contents(resource_path("views/print/partials/{$look}.blade.php")), "⛔ {$look}: পরের পাতায় কলামের মাথা আসবে না।");
+        }
     }
 
     /** ⛔ মাপ কেবল পূর্ণসংখ্যা, ৫০–২০০-এ আটকানো; ভাঙা মান মানে স্বয়ংক্রিয়। */
@@ -206,13 +223,21 @@ final class ALongBillFitsOnOneSheetTest extends TestCase
         $this->assertSame($this->words($plain), $scaledText, '⛔ মাপমতো বসানো পাতার লেখা ১০০%-এর লেখা থেকে আলাদা — বাংলা ভেঙেছে।');
     }
 
-    /** PDF-এর লেখা, শব্দ ধরে সাজানো — পাতার ভাঙন আর ফাঁকা জায়গা বাদ। */
-    private function words(string $pdf): string
+    private function text(string $pdf): string
     {
         $file = tempnam(sys_get_temp_dir(), 'scale').'.pdf';
         file_put_contents($file, $pdf);
         $text = (string) shell_exec('pdftotext -enc UTF-8 '.escapeshellarg($file).' -');
         @unlink($file);
+
+        return $text;
+    }
+
+    /** PDF-এর লেখা, শব্দ ধরে সাজানো — পাতার ভাঙন আর ফাঁকা জায়গা বাদ। */
+    private function words(string $pdf): string
+    {
+        // ⓘ পাতার নম্বর ("1 / 2") কেবল কয়েক পাতার কাগজে থাকে — লেখা বাঁচল কি না তার অংশ নয়
+        $text = (string) preg_replace('/^\s*\d+ \/ \d+\s*$/m', '', $this->text($pdf));
 
         // ⓘ আলাদা শব্দের সেট — বেশি পাতায় টেবিলের মাথা বেশিবার আসে, সেটা ভাঙন নয়
         $words = array_unique(preg_split('/\s+/u', trim($text)) ?: []);

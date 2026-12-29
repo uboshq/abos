@@ -69,7 +69,7 @@
              এখানে কোনো রূপের নাম লেখা নেই। --}}
         <x-ui.list-totals :totals="[
             ['value' => __('core.list.rows', ['count' => number_format($totals['rows'])])],
-            ['label' => __('core.list.page_total'), 'value' => \App\Core\Support\Money::format($totals['money'])],
+            ['label' => __('core.list.whole_total'), 'value' => \App\Core\Support\Money::format($totals['money'])],
         ]" />
     </div>
     </x-ui.filter-layout>

@@ -421,7 +421,7 @@ final class PrintEngine
 
             app(PrintScale::class)->settle($scale, false);
 
-            return $this->placed($pdf, $size, $title, $watermark);
+            return $this->placed($pdf, $size, $title, $watermark, self::numbersItself($html));
         }
 
         $mpdf->SetTitle($title);
@@ -440,7 +440,42 @@ final class PrintEngine
 
         app(PrintScale::class)->settle(PrintScale::NORMAL, $scale === null);
 
+        if (! self::numbersItself($html)) {
+            $this->numberThePages($mpdf, $size);
+        }
+
         return $mpdf->Output('', Destination::STRING_RETURN);
+    }
+
+    /** ⓘ কিছু ছাঁচ (তালিকা, মাস বন্ধ) নিজের মাথায় পাতার নম্বর লেখে — সেখানে আবার নয় */
+    private static function numbersItself(string $html): bool
+    {
+        return str_contains($html, '{PAGENO}');
+    }
+
+    /**
+     * ⭐ একাধিক পাতা হলে প্রতিটার নিচে "2 / 3" — আলাদা হয়ে গেলে বা একটা হারালে বোঝা যায় (নিরীক্ষা ১৮ অক্টোবর, অংশ ৭)।
+     *
+     * ⓘ এক পাতার কাগজে কিছু লেখা হয় না। নম্বরটা কিনারার ভেতরে বসে, তাই কাগজের লেখা এক চুলও সরে না, আর পাতা ভাঙাও বদলায় না।
+     */
+    private function numberThePages(Mpdf $mpdf, PaperSize $size): void
+    {
+        $pages = count($mpdf->pages);
+
+        if ($pages < 2) {
+            return;
+        }
+
+        [$width, $height] = $this->sheet($size);
+
+        for ($page = 1; $page <= $pages; $page++) {
+            $text = $page.' / '.$pages;
+            $mpdf->page = $page;
+            // ⓘ শেষেরটা `true` — প্রতিটা পাতা নিজের হরফ নিজে বলে, নইলে আগের পাতার শেষ হরফ ধরে নিত
+            $mpdf->SetFont('', '', 8, true, true);
+            $mpdf->SetTextColor(90);
+            $mpdf->WriteText(($width - $mpdf->GetStringWidth($text)) / 2, $height - max(2.5, $size->margin / 2), $text);
+        }
     }
 
     /**
@@ -519,7 +554,7 @@ final class PrintEngine
      * ⓘ পাতাটা ছবি নয়, হুবহু PDF-এর লেখা: বাংলা যুক্তাক্ষর, বাছাই করা যায় এমন লেখা, সব থাকে। ⭐ জলছাপ বসে শেষ
      * কাগজে, প্রতিটা পাতায় — [[toPdf()]]-এর একই কারণে, একই হালকা ভাবে।
      */
-    private function placed(string $virtual, PaperSize $size, string $title, ?string $watermark): string
+    private function placed(string $virtual, PaperSize $size, string $title, ?string $watermark, bool $numbered = false): string
     {
         $out = $this->newMpdf($size);
 
@@ -540,6 +575,10 @@ final class PrintEngine
             }
 
             $out->useTemplate($out->importPage($page), 0, 0, ...$this->sheet($size));
+        }
+
+        if (! $numbered) {
+            $this->numberThePages($out, $size);
         }
 
         return $out->Output('', Destination::STRING_RETURN);
