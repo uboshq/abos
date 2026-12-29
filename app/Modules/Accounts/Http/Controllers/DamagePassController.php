@@ -70,7 +70,7 @@ final class DamagePassController extends Controller implements HasMiddleware
             'approver' => app(ApprovalEngine::class)->firstSigner(AccountsSignature::MODULE, AccountsSignature::DAMAGE_PASS, null, class_basename(DamagePass::class)),
             'month' => Carbon::today()->subMonthNoOverflow()->format('Y-m'),
             // ⭐ কোম্পানির Excel — আনার পাতায় এই ধরন আগে থেকে বাছা ([[DamagePassImporter]])
-            'importUrl' => $request->user()?->can('accounts.note.manage') === true ? route('import.index', ['kind' => 'damage_pass']) : null,
+            'importUrl' => $request->user()?->can('system_admin.import.manage') === true ? route('system_admin.import.index', ['kind' => 'damage_pass']) : null,
             'listUrl' => route('accounts.damage_pass.index'),
         ]);
     }

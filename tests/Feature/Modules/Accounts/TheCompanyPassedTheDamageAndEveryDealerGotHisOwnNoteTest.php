@@ -69,7 +69,8 @@ final class TheCompanyPassedTheDamageAndEveryDealerGotHisOwnNoteTest extends Tes
         $this->switchOn();
         $this->assertContains(__('accounts::damage_pass.menu'), $this->menuLabels(), '⛔ সুইচ চালু, তবু মেনুতে সারি নেই।');
         $this->get(route('accounts.damage_pass.index'))->assertOk();
-        $this->get(route('accounts.damage_pass.create'))->assertOk()->assertSee('data-damage-pass-row="14"', false);
+        $this->get(route('accounts.damage_pass.create'))->assertOk()->assertSee('data-damage-pass-row="14"', false)
+            ->assertSee(route('system_admin.import.index', ['kind' => 'damage_pass']), false);
 
         $answer = $this->post(route('accounts.damage_pass.store'), [
             'claim_month' => '2026-11', 'pass_ref' => 'CO-DMG-77', 'pass_date' => now()->toDateString(), 'narration' => 'November damage',
