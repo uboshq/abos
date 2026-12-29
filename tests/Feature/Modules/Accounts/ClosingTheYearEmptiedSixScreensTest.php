@@ -6,10 +6,12 @@ namespace Tests\Feature\Modules\Accounts;
 
 use App\Core\Engines\Posting\PostingEngine;
 use App\Core\Engines\Report\ReportEngine;
+use App\Core\Services\LedgerBalances;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\FinancialYear;
 use App\Models\User;
+use App\Modules\Accounts\Dashboard\AccountsBoard;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Services\AccountsFacts;
 use App\Modules\Accounts\Services\CashTillService;
@@ -17,6 +19,9 @@ use App\Modules\Accounts\Services\GroupLedgerService;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\YearEndService;
 use App\Modules\Finance\Services\BudgetService;
+use App\Modules\Finance\Services\FinanceCharts;
+use App\Modules\Hr\Services\WppfService;
+use App\Modules\Sales\Dashboard\SalesBoard;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -78,6 +83,54 @@ final class ClosingTheYearEmptiedSixScreensTest extends TestCase
         }
     }
 
+    /**
+     * ⭐ তিন ড্যাশবোর্ড আর শ্রমিকের মুনাফা তহবিল — ৩০ ডিসেম্বর ২০২৬ ([[Account::activityBetween()]])।
+     *
+     * ⛔ হিসাব, ফিন্যান্স আর বিক্রয়ের ড্যাশবোর্ড দুই জেরের ফারাক গুনত, তাই বছরের শেষ মাসে বন্ধের দাখিলাও "আয় কমল, খরচ কমল" হয়ে ঢুকত।
+     */
+    public function test_closing_the_year_changes_no_dashboard_of_its_last_month(): void
+    {
+        $this->travelTo(Carbon::parse($this->year->ends_on)->setTime(12, 0));
+        $this->trade(income: '50000', expense: '30000', date: Carbon::parse($this->year->ends_on)->startOfMonth()->addDays(9)->toDateString());
+        app(PostingEngine::class)->post(sourceType: 'test_wppf', sourceId: 1, trxDate: Carbon::today()->toDateString(), lines: [
+            ['account_id' => StandardChart::find(StandardChart::WPPF_EXPENSE)->id, 'debit' => '1000'],
+            ['account_id' => app(CashTillService::class)->ensurePrimaryTill()->account->id, 'credit' => '1000'],
+        ]);
+
+        $before = $this->readTheDashboards();
+        $this->assertSame(0, bccomp($before['accounts']['net'], '19000', 2), 'প্রস্তুতিটাই ভুল — শেষ মাসের লাভ ১৯,০০০ নয়: '.$before['accounts']['net']);
+        $this->assertSame(0, bccomp($before['wppf'], '1000', 2));
+
+        app(YearEndService::class)->close($this->year);
+
+        $this->assertSame($before, $this->readTheDashboards(), '⛔ বছর বন্ধের পরে শেষ মাসের ড্যাশবোর্ড বদলে গেছে — বন্ধের দাখিলা গোনা হচ্ছে।');
+
+        // ⓘ পরের মাসে "গত মাসের লাভ" — বন্ধের দাখিলা ঠিক সেখানেই পড়ে
+        $this->travelTo(Carbon::parse($this->year->ends_on)->addDays(3)->setTime(12, 0));
+        app(LedgerBalances::class)->forget();
+        $this->assertSame(0, bccomp(app(AccountsBoard::class)->pnl()['last_net'], '19000', 2));
+
+        // ⛔ আর উল্টো দিক: সঞ্চিত মুনাফায় লাভটা সত্যিই গেছে — সেখানে দাখিলাটা বাদ পড়ে না
+        $end = Carbon::parse($this->year->ends_on);
+        $this->assertNotSame(0, bccomp(StandardChart::find(StandardChart::RETAINED_EARNINGS)->activityBetween($end, $end), '0', 2));
+    }
+
+    /** @return array{accounts: array<string, string>, bars: mixed, finance: mixed, sales: array<string, string>, wppf: string} */
+    private function readTheDashboards(): array
+    {
+        app(LedgerBalances::class)->forget();
+        $board = app(AccountsBoard::class);
+        $months = app(FinanceCharts::class)->performance()['months'];
+
+        return [
+            'accounts' => $board->pnl(),
+            'bars' => $board->incomeVsExpense(),
+            'finance' => end($months),
+            'sales' => app(SalesBoard::class)->profitLadder(),
+            'wppf' => app(WppfService::class)->figuresFor($this->year)['charged'],
+        ];
+    }
+
     /** @return array<string, string> */
     private function readAll(): array
     {
@@ -110,11 +163,11 @@ final class ClosingTheYearEmptiedSixScreensTest extends TestCase
     }
 
     /** আয় আর খরচ ([[TheClosingEntryWasCountedFourDifferentWaysTest]]-এর ছাঁচ)। */
-    private function trade(string $income, string $expense): void
+    private function trade(string $income, string $expense, ?string $date = null): void
     {
         $cash = app(CashTillService::class)->ensurePrimaryTill()->account;
         // ⓘ বছরের শুরুর দিকে — ভবিষ্যতের তারিখে খাতা লেখে না; বাজেটের শেষ মাসে প্রকৃত তখন শূন্য, আর বন্ধের দাখিলা না চিনলে ঋণাত্মক
-        $date = $this->year->starts_on->copy()->addMonths(3)->toDateString();
+        $date ??= $this->year->starts_on->copy()->addMonths(3)->toDateString();
 
         app(PostingEngine::class)->post(sourceType: 'test_sale', sourceId: 1, trxDate: $date, lines: [
             ['account_id' => $cash->id, 'debit' => $income],

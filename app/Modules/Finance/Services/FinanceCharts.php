@@ -501,7 +501,6 @@ final class FinanceCharts
     {
         $ids = $this->scope->viewBranchIds(auth()->user());
         $branches = $ids === null ? [null] : $ids;
-        $before = $from->copy()->subDay()->toDateString();
         $total = '0';
 
         foreach ($codes as $code) {
@@ -512,7 +511,7 @@ final class FinanceCharts
             }
 
             foreach ($branches as $branch) {
-                $total = bcadd($total, bcsub($account->balanceOn($to->toDateString(), $branch), $account->balanceOn($before, $branch), 4), 4);
+                $total = bcadd($total, $account->activityBetween($from, $to, $branch), 4);
             }
         }
 

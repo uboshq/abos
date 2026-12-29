@@ -771,11 +771,10 @@ final class SalesBoard
         }
 
         $ids = app(DataScope::class)->viewBranchIds(auth()->user());
-        $before = $from->copy()->subDay()->toDateString();
         $total = '0';
 
         foreach ($ids === null ? [null] : $ids as $branch) {
-            $total = bcadd($total, bcsub($account->balanceOn($to->toDateString(), $branch), $account->balanceOn($before, $branch), 4), 4);
+            $total = bcadd($total, $account->activityBetween($from, $to, $branch), 4);
         }
 
         return $total;

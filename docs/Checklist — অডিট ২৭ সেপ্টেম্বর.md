@@ -110,7 +110,7 @@
 
 **§২ টাকার হিসাব**
 - [x] দল-রিপোর্ট `ledger_entries` থেকে (বিক্রয়, ক্রয়, বেতন আর দেখায় শূন্য নয়) · 05bb5c7e · `TheGroupReportCountedOnlyTheVouchersTest` (৪/৪; মিউট্যান্টে ৩টা মরা, ভারসাম্যের দাবি সবুজ) · ⓘ উৎস voucher_lines → ledger_entries; গ্রুপের সংখ্যা = কোম্পানির নিজের খতিয়ান · Accounts+Posting ২৫৩/২৫৩ · লাইভ✓
-- [~] বছর বন্ধের পরে চার পর্দায় `closingSources()` + পাহারা · ছয় পর্দায় বসেছে: 4978c2fe · ClosingTheYearEmptiedSixScreensTest · লাইভ✓ · বাকি: পাহারা (লাভ গোনে এমন প্রতিটা কোয়েরি ফিল্টারটা নেয় কিনা)
+- [~] বছর বন্ধের পরে চার পর্দায় `closingSources()` + পাহারা · ছয় পর্দায় বসেছে: 4978c2fe · ClosingTheYearEmptiedSixScreensTest · লাইভ✓ · ৩০ ডিসেম্বর ২০২৬: তিন ড্যাশবোর্ড, দিন-বন্ধ, দিনের সারাংশ আর WPPF-ও (`Account::activityBetween()`) · বাকি: পাহারা (লাভ গোনে এমন প্রতিটা কোয়েরি ফিল্টারটা নেয় কিনা)
 - [x] লাভ ঘোষণা: সঞ্চিত মুনাফার বেশি নয়, দুইবার নয়, অনুমোদন বাধ্যতামূলক · 25d9fec0 · TheProfitDeclaredWasMoreThanWasEverEarnedTest · সই: 11e65c95 · AProfitWasSharedWithNobodyToSignTest · ঘোষণার বেশি দেওয়া নয়: 772969de · TheProfitWasPaidBeyondWhatWasDeclaredTest · লাইভ✓ · ⓘ প্রবাহ বন্ধ রাখলে সাথে সাথে পোস্ট — কোম্পানির নিজের সুইচ
 - [x] সম্পদ বিক্রির লাভ/ক্ষতির আলাদা খাতা · 4978c2fe (৪৩৫০ লাভ, ৫৩২০ ক্ষতি) · TheAssetSaleGainHidInTheDepreciationTest · লাইভ✓
 - [~] "দুই বছর খোলা" মোড · আগের খোলা বছরের লাভ ব্যালান্স শিটে ধরা, বছর বন্ধ শাখা ধরে: bcc00bd7 · YearEndTest · লাইভ✓ · বাকি: মোডটা নিজে

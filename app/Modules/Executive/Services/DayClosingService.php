@@ -713,6 +713,7 @@ final class DayClosingService
             ->where('a.type', Account::EXPENSE)
             ->whereNotIn('ledger_entries.account_id', $cogs ?: [0])
             ->whereBetween('ledger_entries.trx_date', [$from, $to])
+            ->whereNotIn('ledger_entries.source_type', \App\Modules\Accounts\Services\YearEndService::closingSources()) // ⛔ বছর বন্ধের দাখিলা দিনের খরচ নয়
             ->orderBy('ledger_entries.id')
             ->get(['ledger_entries.account_id', 'ledger_entries.source_type', 'ledger_entries.source_id', 'ledger_entries.narration',
                 'ledger_entries.debit', 'ledger_entries.credit', 'a.code', 'a.name_en', 'a.name_bn'])
@@ -769,6 +770,7 @@ final class DayClosingService
 
         return (string) (ViewedBranch::narrow(LedgerEntry::query(), 'ledger_entries.branch_id')
             ->whereIn('account_id', $ids ?: [0])->whereBetween('trx_date', [$from, $to])
+            ->whereNotIn('source_type', \App\Modules\Accounts\Services\YearEndService::closingSources())
             ->selectRaw('COALESCE(SUM(debit - credit),0) as net')->value('net') ?? '0');
     }
 

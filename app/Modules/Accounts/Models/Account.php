@@ -431,6 +431,47 @@ class Account extends Model implements Drillable, IsAMasterRecord
     }
 
     /**
+     * ⭐ দুই দিনের মধ্যে খাতটা (ও নিচের সব) কত নড়ল, নিজের প্রকৃতিতে — দুই দিনই ভিতরে (৩০ ডিসেম্বর ২০২৬)।
+     *
+     * ⛔ আয় আর খরচের খাতে বছর বন্ধের দাখিলা বাদ ([[YearEndService::closingSources()]])। আগে হিসাব, ফিন্যান্স আর বিক্রয়ের ড্যাশবোর্ড
+     * দুই জেরের ফারাক নিজে গুনত, তিন জায়গায় একই লেখা: বছর বন্ধের পরে শেষ মাসের আয়, খরচ আর লাভ উল্টো বা শূন্য দেখাত
+     * ([[ClosingTheYearEmptiedSixScreensTest]])। ⓘ অন্য খাতে (সঞ্চিত মুনাফা) ওটা সত্যিকারের নড়াচড়া, তাই থাকে।
+     */
+    public function activityBetween(\Carbon\CarbonInterface $from, \Carbon\CarbonInterface $to, ?int $branchId = null): string
+    {
+        [$first, $last] = [$from->toDateString(), $to->toDateString()];
+        $moved = bcsub($this->balanceOn($last, $branchId), $this->balanceOn($from->copy()->subDay()->toDateString(), $branchId), 4);
+
+        if (! in_array($this->type, [self::INCOME, self::EXPENSE], true)) {
+            return $moved;
+        }
+
+        $closing = \App\Modules\Accounts\Services\YearEndService::closingSources();
+
+        // ⓘ বছর বন্ধের দিনগুলো পাতায় একবারই পড়া — বেশিরভাগ মাসে ওই দাখিলা নেই, তখন আর কিছু জিজ্ঞেস করা লাগে না
+        $days = app(LedgerBalances::class)->leaf(0, 'year-close-days', null, fn (): array => LedgerEntry::query()
+            ->whereIn('source_type', $closing)->distinct()->pluck('trx_date')->map(fn ($day): string => substr((string) $day, 0, 10))->all());
+
+        if (array_filter($days, fn (string $day): bool => $day >= $first && $day <= $last) === []) {
+            return $moved;
+        }
+
+        $family = $this->is_group
+            ? AccountLookups::subtree((int) $this->getKey(), ['id', 'parent_id', 'is_group', 'nature'], fn () => $this->gather($this->balancePool()))
+                ->map(fn (self $account): int => (int) $account->getKey())->values()->all()
+            : [(int) $this->getKey()];
+
+        $net = (string) (LedgerEntry::query()
+            ->whereIn('account_id', $family)
+            ->whereIn('source_type', $closing)
+            ->whereBetween('trx_date', [$first, $last])
+            ->when($branchId, fn (Builder $q, int $branch) => $q->where('branch_id', $branch))
+            ->selectRaw('COALESCE(SUM(debit - credit), 0) as net')->value('net') ?? '0');
+
+        return bcsub($moved, $this->groupSigned($net), 4);
+    }
+
+    /**
      * ⭐ দলের জের — পুরো সাবট্রি, তবে গাছ যত গভীরই হোক দুইটা কোয়ারি।
      *
      * ── ⛔ কী ঘটত, ২৯ সেপ্টেম্বর ২০২৬ ───────────────────

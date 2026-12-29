@@ -302,6 +302,7 @@ final class AccountsBoard
         $rows = \App\Models\LedgerEntry::query()->join('accounts', 'accounts.id', '=', 'ledger_entries.account_id')
             ->tap(fn ($q) => \App\Core\Support\ViewedBranch::narrow($q, 'ledger_entries.branch_id'))
             ->where('accounts.type', Account::EXPENSE)->where('ledger_entries.trx_date', '>=', $from)
+            ->whereNotIn('ledger_entries.source_type', \App\Modules\Accounts\Services\YearEndService::closingSources())
             ->when($cogs !== null, fn ($q) => $q->where('accounts.code', 'not like', $cogs->code.'%'))
             ->groupBy('ledger_entries.account_id')
             ->selectRaw('ledger_entries.account_id as id, SUM(ledger_entries.debit - ledger_entries.credit) as v')
@@ -610,6 +611,7 @@ final class AccountsBoard
         return \App\Models\LedgerEntry::query()->join('accounts', 'accounts.id', '=', 'ledger_entries.account_id')
             ->tap(fn ($q) => \App\Core\Support\ViewedBranch::narrow($q, 'ledger_entries.branch_id'))
             ->where('accounts.type', Account::EXPENSE)->whereBetween('ledger_entries.trx_date', [$from->toDateString(), $to->toDateString()])
+            ->whereNotIn('ledger_entries.source_type', \App\Modules\Accounts\Services\YearEndService::closingSources()) // ⛔ বছর বন্ধের দাখিলা খরচ নয়
             ->when($cogs !== null, fn ($q) => $q->where('accounts.code', 'not like', $cogs->code.'%'))
             ->groupBy('ledger_entries.account_id')
             ->selectRaw('ledger_entries.account_id as id, SUM(ledger_entries.debit - ledger_entries.credit) as v')
@@ -640,7 +642,6 @@ final class AccountsBoard
     private static function moved(array $codes, Carbon $from, Carbon $to): string
     {
         $ids = app(\App\Core\Services\DataScope::class)->viewBranchIds(auth()->user());
-        $before = $from->copy()->subDay()->toDateString();
         $total = '0';
 
         foreach ($codes as $code) {
@@ -651,7 +652,7 @@ final class AccountsBoard
             }
 
             foreach ($ids === null ? [null] : $ids as $branch) {
-                $total = bcadd($total, bcsub($account->balanceOn($to->toDateString(), $branch), $account->balanceOn($before, $branch), 4), 4);
+                $total = bcadd($total, $account->activityBetween($from, $to, $branch), 4);
             }
         }
 

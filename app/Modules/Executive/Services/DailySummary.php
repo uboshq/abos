@@ -248,7 +248,8 @@ final class DailySummary
     {
         return (string) (ViewedBranch::narrow(LedgerEntry::query(), 'ledger_entries.branch_id')
             ->join('accounts as a', 'a.id', '=', 'ledger_entries.account_id')
-            ->whereIn('a.code', $codes)->whereDate('ledger_entries.trx_date', $d)
+            ->whereIn('a.code', $codes)->where('ledger_entries.trx_date', $d)
+            ->whereNotIn('ledger_entries.source_type', \App\Modules\Accounts\Services\YearEndService::closingSources()) // ⛔ বছর বন্ধের দাখিলা দিনের খরচ নয়
             ->selectRaw('COALESCE(SUM(ledger_entries.debit - ledger_entries.credit),0) as net')->value('net') ?? '0');
     }
 }
