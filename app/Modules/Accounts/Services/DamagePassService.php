@@ -213,7 +213,7 @@ final class DamagePassService
      */
     public function claimAccount(): Account
     {
-        $account = Account::query()->where('code', StandardChart::DAMAGE_CLAIM)->first();
+        $account = Account::query()->postable()->where('code', StandardChart::DAMAGE_CLAIM)->first();
 
         if (! $account instanceof Account) {
             throw ValidationException::withMessages(['lines' => __('accounts::damage_pass.no_claim_account', ['code' => StandardChart::DAMAGE_CLAIM])]);
@@ -268,7 +268,7 @@ final class DamagePassService
             return null;
         }
 
-        $lists = DamagePass::acrossBranches()
+        $lists = DamagePass::acrossBranches()->withoutGlobalScope(DamagePass::DEALER_WALL)
             ->where('claim_month', trim($month))
             ->where('pass_ref', $ref)
             ->where('status', '!=', DocumentStatus::CANCELLED)
@@ -278,7 +278,7 @@ final class DamagePassService
             return null;
         }
 
-        $lines = DamagePassLine::query()
+        $lines = DamagePassLine::acrossDealers()
             ->whereIn('damage_pass_id', $lists->keys())
             ->where('customer_id', $customerId)
             ->where('amount', $amount)
