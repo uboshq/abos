@@ -115,8 +115,9 @@ class BomController extends Controller
 
     public function edit(Request $request, Bom $bom): View|RedirectResponse
     {
-        if ($this->used($bom) || app(BomChanges::class)->lockedForEdit($bom)) {
-            return redirect()->route('production.bom.show', $bom)->with('notice', __('production::message.bom_in_use'));
+        $blocked = app(BomChanges::class)->editBlockedBy($bom) ?? ($this->used($bom) ? __('production::message.bom_in_use') : null);
+        if ($blocked !== null) {
+            return redirect()->route('production.bom.show', $bom)->with('notice', $blocked);
         }
 
         return view('production::bom.form', [
@@ -128,15 +129,22 @@ class BomController extends Controller
 
     public function update(Request $request, Bom $bom): RedirectResponse
     {
-        // ⛔ সইয়ের অপেক্ষায় থাকা খসড়া বদলায় না — সই যা দেখেছে তা-ই চালু হবে
-        if (app(BomChanges::class)->lockedForEdit($bom)) {
-            throw ValidationException::withMessages(['lines' => __('production::message.eco_waiting_locked')]);
+        // ⛔ সইয়ের অপেক্ষায় থাকা খসড়া বদলায় না, আর ছক চালু থাকলে প্রস্তাব ছাড়া বদল নয় ([[BomChanges::editBlockedBy()]])
+        $changes = app(BomChanges::class);
+        $blocked = $changes->editBlockedBy($bom);
+        if ($blocked !== null) {
+            throw ValidationException::withMessages(['lines' => $blocked]);
         }
         if ($this->used($bom)) {
             throw ValidationException::withMessages(['lines' => __('production::message.bom_in_use')]);
         }
 
-        $this->save($bom, $this->validated($request, $bom));
+        $data = $this->validated($request, $bom);
+        // ⛔ প্রস্তাবের খসড়ায় "চালু" টিক ধরা হয় না — ধরলে সই ছাড়াই নতুন রেসিপি চালু হতো
+        if ($changes->isOpenDraft($bom)) {
+            $data['is_active'] = false;
+        }
+        $this->save($bom, $data);
 
         return redirect()->route('production.bom.show', $bom)->with('saved', __('production::message.bom_saved'));
     }
@@ -176,6 +184,11 @@ class BomController extends Controller
 
     public function toggle(Bom $bom): RedirectResponse
     {
+        $blocked = $bom->is_active ? null : app(BomChanges::class)->turnOnBlockedBy($bom);
+        if ($blocked !== null) {
+            return redirect()->route('production.bom.show', $bom)->withErrors(['bom' => $blocked]);
+        }
+
         $bom->forceFill(['is_active' => ! $bom->is_active])->save();
 
         return redirect()->route('production.bom.show', $bom)

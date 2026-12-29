@@ -127,6 +127,8 @@ return [
     'eco_applied' => ':no applied.',
     'eco_waiting' => ':no sent for signature — it goes live once signed.',
     'eco_cancelled' => ':no cancelled.',
+    'eco_edit_needs_change' => 'BOM changes need approval, so this cannot be changed directly — make a new version and send it.',
+    'eco_turn_on_by_sending' => 'This is the draft of a change order — it goes live only when you send it.',
     'eco_waiting_locked' => 'This version is waiting for a signature — what the signer sees is what goes live, so it cannot be edited now.',
     'bom_not_effective' => 'This version is not in effect on :day — the version for that day is :version.',
     'gantt_lead' => 'One row per open order — its steps in their work centre’s colour on the days they run; the same plan as the capacity calendar.',

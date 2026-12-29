@@ -152,6 +152,42 @@ final class ABomChangeGoesLiveOnItsDayAndOnlyWhenSignedTest extends TestCase
         $this->assertFalse($this->v('ECO-C', 1)->is_active);
     }
 
+    public function test_with_a_signing_flow_no_button_or_tick_goes_around_the_signature(): void
+    {
+        $this->flowOn();
+        $bom = $this->bom('ECO-E');
+        $form = fn (Bom $b, string $yield) => ['product_id' => $b->product_id, 'yield_qty' => $yield, 'is_active' => '1',
+            'lines' => [['product_id' => $b->lines()->value('product_id'), 'kind' => 'input', 'qty' => '3']]];
+
+        // ⛔ চালু BOM সরাসরি বদলায় না — আদেশ না চললেও; বন্ধ করে নিলেও নয়
+        $this->put(route('production.bom.update', $bom), $form($bom, '7'))->assertSessionHasErrors('lines');
+        $this->post(route('production.bom.toggle', $bom))->assertSessionHasNoErrors();
+        $this->put(route('production.bom.update', $bom), $form($bom, '7'))->assertSessionHasErrors('lines');
+        $this->assertSame(0, bccomp('1', (string) $bom->fresh()->yield_qty, 4), '⛔ সই ছাড়াই রেসিপি বদলাল');
+        $this->post(route('production.bom.toggle', $bom))->assertSessionHasNoErrors();
+        $this->assertTrue($bom->fresh()->is_active);
+
+        // ⛔ প্রস্তাবের খসড়া বদলানো যায়, কিন্তু "চালু" টিক বা বোতামে চালু হয় না
+        $this->post(route('production.bom.version', $bom))->assertRedirect();
+        $v2 = $this->v('ECO-E', 2);
+        $this->put(route('production.bom.update', $v2), $form($v2, '4'))->assertSessionHasNoErrors();
+        $this->assertSame(0, bccomp('4', (string) $v2->fresh()->yield_qty, 4));
+        $this->assertFalse($v2->fresh()->is_active, '⛔ টিকেই সই ছাড়া চালু হলো');
+        $this->post(route('production.bom.toggle', $v2))->assertSessionHasErrors('bom');
+        $this->assertFalse($v2->fresh()->is_active, '⛔ বোতামেই সই ছাড়া চালু হলো');
+
+        $change = BomChange::query()->sole();
+        app(BomChanges::class)->submit($change, CarbonImmutable::today()->toDateString());
+        $this->post(route('production.bom.toggle', $v2))->assertSessionHasErrors('bom');
+        app(ApprovalEngine::class)->approve(Approval::query()->where('approvable_type', BomChange::class)->where('approvable_id', $change->id)->sole(),
+            User::query()->where('email', 'accounts@abos.test')->firstOrFail());
+        $this->assertTrue($v2->fresh()->is_active);
+
+        // ⛔ সই হওয়া সংস্করণ চালু থাকতে পুরনোটা বোতামে ফেরে না
+        $this->post(route('production.bom.toggle', $bom))->assertSessionHasErrors('bom');
+        $this->assertFalse($bom->fresh()->is_active);
+    }
+
     public function test_a_sent_back_change_stays_off_and_a_cancelled_draft_goes(): void
     {
         $this->flowOn();

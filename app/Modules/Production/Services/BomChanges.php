@@ -155,6 +155,43 @@ final class BomChanges
         return BomChange::query()->where('bom_id', $bom->id)->where('status', BomChange::WAITING)->exists();
     }
 
+    /**
+     * ⛔ সরাসরি বদলানো কেন আটকা — null মানে বদলানো চলে।
+     *
+     * ⓘ সইয়ের ছক চালু থাকলে সারি বদলায় কেবল খোলা প্রস্তাবের খসড়ায়। বন্ধ করা BOM-ও আটকা: নইলে বন্ধ করে, বদলে, আবার চালু
+     *   করলেই সই এড়ানো যেত। ছক নেই বা বন্ধ = আগের মতোই।
+     */
+    public function editBlockedBy(Bom $bom): ?string
+    {
+        if ($this->lockedForEdit($bom)) {
+            return (string) __('production::message.eco_waiting_locked');
+        }
+
+        return $this->needsSignature() && ! $this->isOpenDraft($bom) ? (string) __('production::message.eco_edit_needs_change') : null;
+    }
+
+    /**
+     * ⛔ বোতাম চেপে চালু করা কেন আটকা — প্রস্তাবের খসড়া চালু হয় কেবল "পাঠান" দিয়ে (ছক থাকলে সইয়ের পরে); আর ছক চালু থাকলে
+     *   একই কোডের অন্য সংস্করণ চালু থাকতে পুরনোটা ফেরানো মানে রেসিপি বদল, সেটাও প্রস্তাবে।
+     */
+    public function turnOnBlockedBy(Bom $bom): ?string
+    {
+        if ($this->isOpenDraft($bom) || $this->lockedForEdit($bom)) {
+            return (string) __('production::message.eco_turn_on_by_sending');
+        }
+
+        $other = $this->needsSignature()
+            && Bom::query()->where('code', $bom->code)->whereKeyNot($bom->id)->where('is_active', true)->exists();
+
+        return $other ? (string) __('production::message.eco_edit_needs_change') : null;
+    }
+
+    /** ⓘ খোলা প্রস্তাবের খসড়া সংস্করণ — বদলানো যায়, কিন্তু নিজে থেকে চালু হয় না */
+    public function isOpenDraft(Bom $bom): bool
+    {
+        return BomChange::query()->where('bom_id', $bom->id)->whereIn('status', [BomChange::DRAFT, BomChange::REJECTED])->exists();
+    }
+
     private function apply(BomChange $change, int $by): void
     {
         $new = Bom::query()->whereKey($change->bom_id)->lockForUpdate()->firstOrFail();
