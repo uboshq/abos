@@ -57,22 +57,7 @@
         </div>
     @endif
 
-    {{-- ভুলের তালিকা — প্রতিবেশী ফর্মগুলোর মতোই হাতে লেখা।
-
-         প্রথম খসড়ায় `<x-ui.errors />` লেখা হয়েছিল, আর ওরকম কোনো
-         কম্পোনেন্ট নেই — পাতাটা ৫০০ দিয়েছিল। এই প্রকল্পে ভুলের ব্লকটা
-         প্রতিটা ফর্ম নিজে লেখে, আর সেটাই এখানকার রীতি। --}}
-    @if ($errors->any())
-        <div role="alert"
-             class="mb-4 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-sm
-                    text-(--color-badge-danger-ink)">
-            <ul class="list-inside list-disc">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
+    <x-ui.errors />
 
     <form method="POST"
           action="{{ $recipe->exists ? route('restaurant.recipe.update', $recipe) : route('restaurant.recipe.store') }}"

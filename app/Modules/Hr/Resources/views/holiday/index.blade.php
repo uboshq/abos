@@ -33,17 +33,7 @@
         </div>
     @endif
 
-    @if ($errors->any())
-        <div role="alert"
-             class="mb-4 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-sm
-                    text-(--color-badge-danger-ink)">
-            <ul class="list-inside list-disc">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
+    <x-ui.errors />
 
     {{-- ⭐ ব্যাখ্যার লাইন নয় — লেখাটা নামের পাশে ⓘ-এ (মালিক, ১৯ নভেম্বর ২০২৬ রাত: "no description line on any screen");
          `data-page-subtitle` লাইনটা কেবল "ABOS" আর "Dynamic"-এ লুকায়, বাকি রূপে আগের মতো ([[ui/page-info]]) --}}

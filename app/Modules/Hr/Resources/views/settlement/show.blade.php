@@ -22,15 +22,7 @@
         </div>
     @endif
 
-    @if ($errors->any())
-        <div role="alert" class="mb-4 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-sm text-(--color-badge-danger-ink)">
-            <ul class="list-inside list-disc">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
+    <x-ui.errors />
 
     <dl class="mb-4 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-4" data-settlement-head>
         <div><dt class="text-(--color-ink-muted)">{{ __('hr::settlement.last_day') }}</dt><dd>{{ \App\Core\Support\DateFormat::format($settlement->last_day) }}</dd></div>

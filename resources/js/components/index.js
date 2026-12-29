@@ -6,7 +6,6 @@ import * as pos from '../pos.js'
 import * as documents from './documents.js'
 import { registerMoneyDisplay } from '../money-display.js'
 import { registerMoneyKeys } from '../money-keys.js'
-import * as collection from './collection.js'
 import { railFit } from '../rail-fit.js'
 // ⓘ কোপাইলটের দ্রুত জিজ্ঞাসা — কেবল কম্পোনেন্টটা; pairsOf/sayOf সাহায্যকারী, x-data নয়
 import { copilotQuick } from './copilot.js'
@@ -32,7 +31,7 @@ import { planLines } from './plan-lines.js'
  * ওটাকে সরাসরি পায়।
  */
 // ⓘ rail-fit.js-এর সাহায্যকারীগুলো (hideOrder, fitRail…) x-data নয় — তাই কেবল কম্পোনেন্টটা
-const modules = [shell, money, forms, screens, pos, documents, collection, { railFit }, { copilotQuick }, { copilotPage }, { modulePicker }, { tradeLines }, { daySheet }, { signaturePad, sharePlace }, { planLines }]
+const modules = [shell, money, forms, screens, pos, documents, { railFit }, { copilotQuick }, { copilotPage }, { modulePicker }, { tradeLines }, { daySheet }, { signaturePad, sharePlace }, { planLines }]
 
 /*
  * ব্রাউজারের কয়েকটা ফাংশন, পর্দা থেকে ডাকার মতো করে।

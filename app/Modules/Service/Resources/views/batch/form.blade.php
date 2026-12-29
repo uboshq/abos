@@ -13,11 +13,7 @@
 
     <form method="POST" action="{{ route('service.batch.store') }}" class="grid gap-4" data-batch-form>
         @csrf
-        @if ($errors->any())
-            <div role="alert" class="rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2.5 text-sm text-(--color-badge-danger-ink)">
-                <ul class="ui-list">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
-            </div>
-        @endif
+        <x-ui.errors />
 
         <section data-boxed class="{{ $box }} grid gap-3 sm:grid-cols-3">
             <x-ui.field name="customer_name" :label="__('service::field.customer_name')" :value="old('customer_name')" required />

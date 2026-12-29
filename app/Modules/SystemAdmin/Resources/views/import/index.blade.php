@@ -12,17 +12,7 @@
         <x-ui.page-header :title="__('core.import.title')" :subtitle="__('core.import.note')" />
     </x-slot:header>
 
-    @if ($errors->any())
-        <div role="alert"
-             class="mb-4 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-sm
-                    text-(--color-badge-danger-ink)">
-            <ul class="list-inside list-disc">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
+    <x-ui.errors />
 
     {{-- ⭐ CRM ষষ্ঠ তালিকা ৫০ — ভুল সারির ফাইল: ঠিক করে আবার পাঠানোর জন্য (একবার নামানো যায়) --}}
     @if (session('import_error_file'))

@@ -16,17 +16,7 @@
                           :subtitle="__('accounts::recon.subtitle')" />
     </x-slot:header>
 
-    @if ($errors->any())
-        <div role="alert"
-             class="mb-4 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-sm
-                    text-(--color-badge-danger-ink)">
-            <ul class="list-inside list-disc">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
+    <x-ui.errors />
 
     <form method="POST" action="{{ route('accounts.reconciliation.store') }}"
           class="grid gap-3 rounded-(--radius-card) border border-(--color-border)

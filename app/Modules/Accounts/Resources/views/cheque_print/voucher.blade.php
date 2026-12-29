@@ -13,15 +13,7 @@
         <x-ui.page-header :title="__('accounts::cheque_print.print').' · '.$paper['no']" />
     </x-slot:header>
 
-    @if ($errors->any())
-        <div role="alert" class="mb-4 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-sm text-(--color-badge-danger-ink)">
-            <ul class="list-inside list-disc">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
+    <x-ui.errors />
 
     <div class="grid gap-4 lg:grid-cols-3">
         <section data-cheque-print-form class="flex flex-col gap-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 lg:col-span-2">

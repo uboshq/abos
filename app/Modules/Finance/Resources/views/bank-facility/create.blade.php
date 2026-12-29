@@ -15,16 +15,7 @@
                           :subtitle="__('finance::menu.bank_facility')" />
     </x-slot:header>
 
-    @if ($errors->any())
-        <div role="alert"
-             class="mb-4 rounded-(--radius-field) bg-badge-danger-bg px-3 py-2 text-sm text-badge-danger-ink">
-            <ul class="list-inside list-disc">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
+    <x-ui.errors />
 
     {{-- নতুন সুবিধা --}}
     <section data-boxed

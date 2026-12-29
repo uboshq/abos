@@ -516,7 +516,7 @@ export function salesReturn (config = {}) {
 
 /*
  * ⓘ পুরনো আদায়-ফর্মের `invoiceCollection` ("লাইন / আরেকটা লাইন", পুরনো বিল আগে) সরানো হলো — a6, ২১ অক্টোবর ২০২৬।
- * টাকা নেওয়ার নকশা ১০০-এর পর্দা নিজের মগজে ([[collectionForm]], collection.js; পুরনো আগে [[fillOldestFirst]], collection-math.js)।
+ * পুরনো বিল আগে বসানোর হিসাব [[fillOldestFirst]]-এ (collection-math.js)।
  * আর কোনো পর্দা এটা ডাকত না, তাই এটা অনাথ হ্যান্ডলার হয়ে থাকত ([[EveryAlpineHandlerIsActuallyWiredTest]])।
  */
 

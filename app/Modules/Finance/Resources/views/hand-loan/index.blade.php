@@ -23,14 +23,7 @@
                                text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</p>
     @endif
 
-    @if ($errors->any())
-        <div role="alert" class="mb-3 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2
-                                 text-sm text-(--color-badge-danger-ink)">
-            <ul class="list-inside list-disc">
-                @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
-            </ul>
-        </div>
-    @endif
+    <x-ui.errors />
 
     {{--
         ⭐ কে কোথায় দাঁড়িয়ে — এখন উপরে, অন্য সব তালিকার মতো (১৯ সেপ্টেম্বর ২০২৬)।

@@ -166,17 +166,7 @@
         </div>
     @endif
 
-    @if ($errors->any())
-        <div role="alert"
-             class="mb-4 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-sm
-                    text-(--color-badge-danger-ink)">
-            <ul class="list-inside list-disc">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
+    <x-ui.errors />
 
     {{-- ⭐ বাতিল বেতনের রানের ব্যাংক ফাইলের লাইন — বিবরণী মিলিয়ে "ব্যাংক এই লাইন দেয়নি" বলার পাতায় যাওয়ার পথ (fe-র সিদ্ধান্ত ২, ২১ অক্টোবর ২০২৬);
          ⓘ HR-এর পাতা, তাই কেবল রুট থাকলে আর বেতনের রান দেখার চাবিতে --}}

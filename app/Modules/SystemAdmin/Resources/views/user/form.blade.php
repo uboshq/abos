@@ -57,17 +57,7 @@
             @endforeach
         </nav>
 
-        @if ($errors->any())
-            <div role="alert"
-                 class="rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-sm
-                        text-(--color-badge-danger-ink)">
-                <ul class="list-inside list-disc">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
+        <x-ui.errors />
 
         {{-- ⭐ প্রতিটা অংশের মাথায় নাম — সিস্টেম পর্দার নকশা, ১০ অক্টোবর ২০২৬ (ধাপ C, ব্যবহারকারীর ফর্ম)। ⓘ রোল আর কোম্পানির
              অংশে নাম আগেই ছিল, কেবল প্রথমটায় নয় — লম্বা পর্দায় চোখ কোথা থেকে শুরু করবে বুঝত না। --}}

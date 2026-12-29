@@ -60,17 +60,7 @@
         </div>
     @endif
 
-    @if ($errors->any())
-        <div role="alert"
-             class="mb-4 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-sm
-                    text-(--color-badge-danger-ink)">
-            <ul class="list-inside list-disc">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
+    <x-ui.errors />
 
     {{-- ভিত্তি মুদ্রা ঠিক না থাকলে হারের কোনো মানে নেই, তাই কাজটা
          এগোনোর আগেই সেটা বলা হয় — ফর্ম দেখিয়ে পরে "কীসের সাপেক্ষে"

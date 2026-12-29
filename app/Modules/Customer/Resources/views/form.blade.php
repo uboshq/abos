@@ -75,17 +75,7 @@
         @csrf
         @unless ($isNew) @method('PUT') @endunless
 
-        @if ($errors->any())
-            <div role="alert"
-                 class="rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-sm
-                        text-(--color-badge-danger-ink)">
-                <ul class="list-inside list-disc">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
+        <x-ui.errors />
 
         {{-- ── ⭐ আন্তর্জাতিক গ্রাহক-কার্ডের সাজ — মালিক, ৬ অক্টোবর ২০২৬: *"এটা ভালো করে আন্তর্জাতিক মান অনুযায়ী সাজিয়ে দাও"* ──
 
