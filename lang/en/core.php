@@ -1871,6 +1871,8 @@ return [
             'report_ready_note' => 'Reports that build themselves and wait to be downloaded.',
             'books_broken' => 'When the nightly check finds the books wrong',
             'books_broken_note' => 'Every night the books are checked. Once a week for the same problem, the same day for a new one. ⛔ Off means nobody hears that the books do not match.',
+            'job_failed' => 'When one of the server\'s own jobs fails',
+            'job_failed_note' => 'The nightly backup, sending news, posting entries: any job that did not finish at its set time. Once a day for the same job. ⛔ Off means nobody hears that the job has stopped.',
             'bad_review' => 'When a beauty guest gives a low rating',
             'bad_review_note' => 'Two stars or fewer after a visit, for the branches you see.',
             'beauty_arrived' => 'When a beauty guest checks in on the tablet',
@@ -2311,6 +2313,10 @@ return [
         'remove' => 'Remove this?',
         'stop' => 'Turn this off?',
         'others' => 'Log out everywhere else? Other browsers and phones will have to log in again.',
+    ],
+    'job_failed' => [
+        'title' => 'A server job did not finish: :job',
+        'body' => 'The scheduled job :job did not finish properly (:time). The reason is in the server log; tell whoever looks after the server.',
     ],
     'books_broken' => [
         'chain' => 'Ledger seal',

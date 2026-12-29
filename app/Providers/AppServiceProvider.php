@@ -388,6 +388,10 @@ class AppServiceProvider extends ServiceProvider
          * ⓘ A chart, till or ledger write empties the read-only page's memories, and posting busts the dashboard figures —
          *   each model carries that itself ([[EmptiesTheReadWindow]], [[BustsDashboardFigures]]); the core names no module.
          */
+        // ⛔ a scheduled job that breaks is told to whoever runs the server, not only written to the log ([[TellWhoRunsTheServer]], 30 Dec 2026)
+        Event::listen(\Illuminate\Console\Events\ScheduledTaskFailed::class,
+            static fn (\Illuminate\Console\Events\ScheduledTaskFailed $event) => app(\App\Core\Services\TellWhoRunsTheServer::class)->failed($event));
+
         Event::listen(TransactionRolledBack::class,
             static fn () => DashboardFigureCache::rolledBack());
 

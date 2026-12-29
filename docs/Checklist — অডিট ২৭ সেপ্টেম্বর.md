@@ -30,7 +30,7 @@
 - [x] ক §২ — `CreditExposure`-এ গ্রাহকের সারিতে তালা (দুই কাউন্টার একসাথে) · d499d7bf · TwoCountersSoldPastTheLimitTest · লাইভ✓
 - [x] ক §২ — ক্রয় ফেরতের নম্বর-চাবি `PRT`, রিকুইজিশন থেকে আলাদা · ca722bdf (রিকুইজিশন `PRQ`-তে) · TheRequisitionTookTheReturnsNumberTest · লাইভ✓
 - [~] ক §১১ — ডিফল্ট ভূমিকা নিজের কাজ পারে: হিসাবরক্ষক মাস বন্ধ ও বেতন পোস্ট, গুদাম মাল গ্রহণ, বিক্রয় ব্যবস্থাপক অর্ডার নিশ্চিত + পাহারা · ব্যবস্থাপক অর্ডার নিশ্চিত, গুদাম ট্রিপ: 4b6d6e41 · TheRolesCouldNotDoTheirOwnJobTest · ক্রয়, মাল গ্রহণ, বিল: a1bbc8a6 · EachRoleCanDoItsOwnWorkTest · লাইভ✓ · বাকি: হিসাবরক্ষকের মাস বন্ধ (`accounts.period.close`) আর বেতন পোস্ট
-- [ ] ক §১১ — পুরনো আদায়ের রুট বন্ধ বা শুধু দেখা
+- [x] ক §১১ — পুরনো আদায়ের রুট বন্ধ বা শুধু দেখা · ৩০ ডিসেম্বর ২০২৬: ২০ নভেম্বরেই হয়েছে (dc0d02669) — নতুন আদায় রসিদের পর্দায়, পুরনোটা শুধু দেখা
 - [ ] ক §১১ — মূল্যতালিকা বিক্রয়ে ব্যবহার
 - [x] ক §২ — কাউন্টারের `finishHeld`-এ চেক-যাচাই (abos-9b-এর ১১০৪ পাহারার সাথে) · 68407e01 · AHeldSaleFinishedWithAChequeInItTest · লাইভ✓
 - [x] সরাসরি বিক্রয়ের পর্দা (খসড়া, চালান নম্বর, Pending, ব্যাংকের ঘর) — কমিট ও deploy · 2acb3803 (খসড়া, Pending, ব্যাংকের ঘর) + 9945470b (নিজের নম্বর; পরে এক বিক্রয় এক নম্বর 1e402eb1) · TheParkedBillWaitsAtTheSameCounterTest, direct-sale.test.js · লাইভ✓
@@ -156,7 +156,7 @@
 - [x] ক §৯ — /health (ডাটাবেস, ডিস্ক, ব্যাকআপের বয়স), হেডার, `.env.production.example` · bb08ab72 · `TheHealthCheckOnlyAskedIfPhpWasAliveTest`, `TheCspSwitchVanishedUnderConfigCacheTest` (১১/১১ মিউট্যান্ট) · লাইভ✓ 004add63
 - [x] ক §৯ — নিরাপত্তা-হেডার অজানা URL-এও (গ্লোবাল) · bb08ab72 · `TheBrowserWasNeverToldWhatNotToShareTest::test_a_url_that_matches_no_route_still_carries_every_header` · লাইভ✓ (৪০৪-এ হেডার)
 - [ ] ক §১.১০ — বাইরের ব্যাকআপ রিপোতে, নিজস্ব client_id, এক ফোল্ডার, এক মেয়াদ, ৩৬ ঘণ্টায় সতর্ক
-- [ ] ক §১.১০ — critical লগ মেইল বা ওয়েবহুকে, আপটাইম মনিটর
+- [~] ক §১.১০ — critical লগ মেইল বা ওয়েবহুকে, আপটাইম মনিটর · ৩০ ডিসেম্বর ২০২৬: `TellWhoRunsTheServer` — নির্ধারিত কাজ ভাঙলে ঘণ্টায় ও চিঠিতে · ABrokenNightJobIsToldNotOnlyLoggedTest; বাকি: আপটাইম মনিটর (বাইরের সেবা লাগে)
 - [ ] ক §১.১০ — cPanel-এর `deploy-live.sh` (CI সবুজ না হলে থামে, ব্যর্থ হলে ফেরত)
 - [~] ক §৯ — RPO/RTO লেখা, মাসিক পুনরুদ্ধার-মহড়া · ৩০ ডিসেম্বর ২০২৬: `infra/README.md`-এ RPO, ধাপ আর মহড়ার ছক; বাকি: প্রথম মহড়া (তবেই RTO)
 - [ ] ক §৬ — CI-তে MariaDB, PHPStan বেসলাইন বাড়লে লাল

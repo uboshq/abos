@@ -80,6 +80,8 @@ final class NotificationKinds
              * মানুষ খোলে **ঠিক ঐ দিনটায়**, যেদিন ওটা লাগে।
              */
             'backup.failed' => 'core.notify.kind.backup_failed',
+            // ⛔ সার্ভারের নির্ধারিত কোনো কাজ ভাঙল — যিনি সার্ভার দেখেন তাঁকে ([[TellWhoRunsTheServer]], ৩০ ডিসেম্বর ২০২৬)
+            'system.job_failed' => 'core.notify.kind.job_failed',
             // ⭐ প্ল্যানের স্টোরেজ 80% — কোম্পানির মালিককে, একবার ([[StorageUsage]], ২০ ডিসেম্বর ২০২৬)
             'storage.near_full' => 'core.notify.kind.storage_near_full',
             // ⭐ অফিসের SMS ফোন বন্ধ — SMS ২ ঘণ্টার বেশি সারিতে ([[SmsWatch]])
@@ -225,6 +227,7 @@ final class NotificationKinds
             $type === 'notification.scheduled' => ['update', 'normal'],
             $type === 'notification.template_test' => ['system', 'low'],
             $type === 'backup.failed' => ['system', 'critical'],
+            $type === 'system.job_failed' => ['system', 'high'],
             $type === 'storage.near_full' => ['system', 'high'],
             default => ['task', 'normal'],
         };
@@ -311,6 +314,9 @@ final class NotificationKinds
          * ব্যাকআপটা ফেরানোর দরকার পড়ে, আর তখন **অনেক দেরি হয়ে গেছে**।
          */
         'backup.failed',
+
+        /* ⛔ একই কারণ: রাতের কাজ ভাঙলে সকালে কিছুই আলাদা দেখায় না */
+        'system.job_failed',
 
         /* ⛔ একই কারণ: পর্দায় কিছুই আলাদা দেখায় না, অথচ খাতা মিলছে না */
         'accounts.books_broken',
