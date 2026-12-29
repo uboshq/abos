@@ -135,7 +135,7 @@
 
 **§৮ ভাষা**
 - [x] PostingException-এর বার্তা অনুবাদ হয় · `PostingException::said()` / `forPeople()` · APostingRefusalSpeaksBanglaTest
-- [ ] FinancePlan-এর লেখা ভাষার চাবিতে, ইংরেজিসহ
+- [x] FinancePlan-এর লেখা ভাষার চাবিতে, ইংরেজিসহ · `finance::plan` · TheFinanceMapSpeaksBothLanguagesTest · ৩০ ডিসেম্বর ২০২৬
 
 **অডিটের ঘরের বাইরে, একই দিনে (২৮ সেপ্টেম্বর)**
 - [x] এক বিলের ফেরত অন্য বিলের জায়গা খেয়ে ফেলত, আর ফেরত বাতিলে স্তরে মাল পড়ে থাকত · 18d5bb00 · উপরের ঘরের সাথে একই কমিট, কারণ একই ফাইল · লাইভ✓

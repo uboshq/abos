@@ -35,15 +35,6 @@ use App\Core\Engines\Map\MapEngine;
 final class FinancePlan
 {
     /**
-     * তেত্রিশ বিভাগ, প্রতিটার লাইনগুলোসহ।
-     *
-     * প্রতিটা লাইন: `[বাংলা নাম, রুট বা নাল, টীকা বা নাল]`
-     *   • রুট থাকা মানে **হয়েছে** — ক্লিক করলে আসল পর্দা।
-     *   • রুট নাল মানে **বাকি** — টীকায় লেখা কেন বা কোথায় আছে।
-     *
-     * @return list<array{no: string, title: string, items: list<array{0: string, 1: ?string, 2: ?string}>}>
-     */
-    /**
      * শেষ কবে হাতে মিলিয়ে দেখা হয়েছে।
      *
      * ── কেন একটা তারিখ লাগে ─────────────────────────────────────────
@@ -62,17 +53,55 @@ final class FinancePlan
      */
     public const RECONCILED_ON = '2026-10-10';
 
-    /** "পরের ধাপ" — এই শব্দে শুরু হওয়া টীকা মানে লাইনটা জেনেশুনে পরে রাখা। */
-    public const LATER = 'পরের ধাপ';
+    /** এই চাবিতে শুরু হওয়া টীকা মানে লাইনটা জেনেশুনে পরে রাখা — লেখাটা `finance::plan.later`, কারণ থাকলে `later:<চাবি>`। */
+    private const LATER = 'later';
 
+    /**
+     * পুরো মানচিত্র, যিনি দেখছেন তাঁর ভাষায় — লেখা `finance::plan`-এ (অডিট ২৭ সেপ্টেম্বর ক §৮; ৩০ ডিসেম্বর ২০২৬)।
+     *
+     * ⛔ আগে লেখাগুলো এই ফাইলেই বাংলায় বসানো ছিল: ইংরেজি পর্দাতেও মানচিত্রটা বাংলাই দেখাত।
+     *
+     * @return list<array{no: string, title: string, items: list<array{0: string, 1: ?string, 2: ?string}>}>
+     */
     public static function sections(): array
+    {
+        return array_map(static fn (array $section): array => [
+            'no' => $section['no'].(isset($section['sub']) ? __('finance::plan.sub.'.$section['sub']) : ''),
+            'title' => (string) __('finance::plan.title.'.$section['title']),
+            'items' => array_map(static fn (array $item): array => [
+                (string) __('finance::plan.line.'.$item[0]), $item[1], self::note($item[2]),
+            ], $section['items']),
+        ], self::plan());
+    }
+
+    private static function note(?string $key): ?string
+    {
+        if ($key === null) {
+            return null;
+        }
+
+        [$first, $why] = array_pad(explode(':', $key, 2), 2, null);
+
+        if ($first !== self::LATER) {
+            return (string) __('finance::plan.note.'.$key);
+        }
+
+        return __('finance::plan.later').($why === null ? '' : ' — '.__('finance::plan.later_note.'.$why));
+    }
+
+    /**
+     * তেত্রিশ বিভাগ, চাবিতে: `[লাইনের চাবি, রুট বা নাল, টীকার চাবি বা নাল]`।
+     *
+     * @return list<array{no: string, sub?: string, title: string, items: list<array{0: string, 1: ?string, 2: ?string}>}>
+     */
+    private static function plan(): array
     {
         return [
             [
-                'no' => '১',
-                'title' => 'ফিন্যান্স ড্যাশবোর্ড',
+                'no' => '1',
+                'title' => 'finance_dashboard',
                 'items' => [
-                    ['হিসাবের ড্যাশবোর্ড', 'accounts.dashboard', null],
+                    ['accounts_dashboard', 'accounts.dashboard', null],
                     /*
                      * ⚠️ লাইনটা আগে শুধু "নগদ ও ব্যাংক" বলত, আর রুটও ঠিক ছিল —
                      * **তাই পাহারা চুপ ছিল**। কিন্তু বর্ণনাটা কম বলত: MFS তৃতীয়
@@ -82,125 +111,125 @@ final class FinancePlan
                      * ⓘ মানচিত্র মরা লিংক ধরে, **অসম্পূর্ণ বর্ণনা ধরে না** — তাই
                      * এটা হাতে মিলিয়ে দেখার জিনিস, আর সেজন্যই উপরে তারিখটা।
                      */
-                    ['নগদ · ব্যাংক · MFS — তিনটা আলাদা অবস্থান', 'module.dashboard:finance', null],
-                    ['টাকার হেফাজত', 'accounts.custody', null],
-                    ['বকেয়ার সংক্ষেপ', 'customer.report.show:due-list', null],
-                    ['দেনার সংক্ষেপ', 'supplier.report.show:payable-list', null],
-                    ['CFO ড্যাশবোর্ড', 'finance.cfo', 'নগদ, প্রাপ্য, দেনা আর তারল্য এক পাতায়'],
+                    ['cash_bank_mfs_three_separate', 'module.dashboard:finance', null],
+                    ['custody_money', 'accounts.custody', null],
+                    ['dues_at_glance', 'customer.report.show:due-list', null],
+                    ['payables_at_glance', 'supplier.report.show:payable-list', null],
+                    ['cfo_dashboard', 'finance.cfo', 'cash_receivables_payables_liquidity_one'],
                     /* ⭐ ২১ সেপ্টেম্বর ২০২৬ — পর্দাটা বানানো হয়ে গেছে। */
-                    ['ঝুঁকির ড্যাশবোর্ড', 'finance.risk', null],
-                    ['বাজেটের অবস্থা', 'finance.budget.actual', 'ফিন্যান্স ড্যাশবোর্ড ও CFO পাতার কার্ড'],
-                    ['ট্রেজারি সংক্ষেপ', null, 'পরের ধাপ — বহু-কোম্পানি হলে'],
-                    ['অপেক্ষমাণ অনুমোদন', 'approval.inbox.index', 'অনুমোদন কেন্দ্র থেকে'],
+                    ['risk_dashboard', 'finance.risk', null],
+                    ['budget_status', 'finance.budget.actual', 'cards_finance_dashboard_cfo_page'],
+                    ['treasury_summary', null, 'later:several_companies'],
+                    ['waiting_approvals', 'approval.inbox.index', 'from_approval_centre'],
                 ],
             ],
             [
-                'no' => '২',
-                'title' => 'ফিন্যান্স কন্ট্রোল সেন্টার',
+                'no' => '2',
+                'title' => 'finance_control_centre',
                 'items' => [
-                    ['হিসাবের সততা যাচাই', 'accounts.integrity', 'খাতা নিজে নিজে মেলে কি না'],
-                    ['ব্যাংক মিলকরণ', 'accounts.reconciliation.index', null],
-                    ['পিরিয়ডের অবস্থা', 'accounts.period.index', null],
-                    ['পোস্টিং মনিটর', 'accounts.control.posting', null],
-                    ['ব্যতিক্রম ও ভুলের সারি', 'governance.error.index', 'ভুলের খাতা — কেউ "দেখেছি" না বলা পর্যন্ত থাকে'],
-                    ['ইন্টিগ্রেশন মনিটর', null, 'পরের ধাপ — ইঞ্জিন Platform Management-এ'],
+                    ['books_integrity_check', 'accounts.integrity', 'whether_ledger_agrees_itself'],
+                    ['bank_reconciliation', 'accounts.reconciliation.index', null],
+                    ['period_status', 'accounts.period.index', null],
+                    ['posting_monitor', 'accounts.control.posting', null],
+                    ['exceptions_error_queue', 'governance.error.index', 'error_book_each_stays_until'],
+                    ['integration_monitor', null, 'later:engine_platform_management'],
                 ],
             ],
             [
-                'no' => '৩',
-                'title' => 'ফিন্যান্স কনফিগারেশন',
+                'no' => '3',
+                'title' => 'finance_configuration',
                 'items' => [
-                    ['হিসাবের ছক', 'accounts.coa.index', null],
-                    ['খাতের মাথা ও দল', 'accounts.coa.index', 'একই পর্দায়'],
-                    ['খরচের কেন্দ্র', 'master_data.cost_center.index', null],
-                    ['অর্থবছর', 'accounts.year_end.index', 'বছর শেষের পর্দায় সব অর্থবছর'],
-                    ['নম্বর সিরিজ', 'master_data.series.index', null],
-                    ['করের ছক', 'master_data.tax.index', null],
-                    ['হিসাবের সেটিংস', 'accounts.settings', null],
-                    ['মুনাফা কেন্দ্র ও সেগমেন্ট', null, 'পরের ধাপ — এখন খরচের কেন্দ্র দিয়ে চলে'],
-                    ['মুদ্রা ও বিনিময় হার', null, 'পরের ধাপ — পর্দা আছে (মাস্টার ডাটা → মুদ্রা), কন্ট্রোল প্যানেলে বহু-মুদ্রার সুইচ চালু করলে খোলে'],
-                    ['স্বয়ংক্রিয় পোস্টিং ম্যাপিং', null, 'পরের ধাপ — খাত এখন কোডে বাঁধা'],
-                    ['অনুমোদনের নিয়ম', 'approval.inbox.index', 'অনুমোদন কেন্দ্র থেকে'],
+                    ['chart_accounts', 'accounts.coa.index', null],
+                    ['account_heads_groups', 'accounts.coa.index', 'same_screen'],
+                    ['cost_centres', 'master_data.cost_center.index', null],
+                    ['financial_year', 'accounts.year_end.index', 'every_financial_year_year_end'],
+                    ['number_series', 'master_data.series.index', null],
+                    ['tax_table', 'master_data.tax.index', null],
+                    ['accounts_settings', 'accounts.settings', null],
+                    ['profit_centres_segments', null, 'later:cost_centres_do_this_for'],
+                    ['currency_exchange_rates', null, 'later:screen_there_master_data_currency'],
+                    ['automatic_posting_map', null, 'later:accounts_are_fixed_code_for'],
+                    ['approval_rules', 'approval.inbox.index', 'from_approval_centre'],
                 ],
             ],
             [
-                'no' => '৪',
-                'title' => 'সাধারণ খতিয়ান (GL)',
+                'no' => '4',
+                'title' => 'general_ledger_gl',
                 'items' => [
-                    ['খতিয়ান', 'accounts.report.show:ledger', null],
-                    ['রেওয়ামিল', 'accounts.report.show:trial-balance', null],
-                    ['দৈনিক খতিয়ান', 'accounts.daybook', null], // ⭐ মালিকের নমুনা v7-এর জার্নাল-খাতা, মেনুর একই পাতা (১৮ নভেম্বর ২০২৬)
-                    ['বছর শেষ', 'accounts.year_end.index', null],
-                    ['পিরিয়ড বন্ধ ও খোলা', 'accounts.period.index', null],
-                    ['খোলা ব্যালেন্স', 'inventory.stock.opening', 'মজুদের খোলা ব্যালেন্স'],
-                    ['খাত বিশ্লেষণ', 'finance.account_analysis.index', 'এক খাতের চলাচল — মাস, পক্ষ, উল্টো খাত ধরে'],
+                    ['ledger', 'accounts.report.show:ledger', null],
+                    ['trial_balance', 'accounts.report.show:trial-balance', null],
+                    ['day_book', 'accounts.daybook', null], // ⭐ মালিকের নমুনা v7-এর জার্নাল-খাতা, মেনুর একই পাতা (১৮ নভেম্বর ২০২৬)
+                    ['year_end', 'accounts.year_end.index', null],
+                    ['period_close_reopen', 'accounts.period.index', null],
+                    ['opening_balance', 'inventory.stock.opening', 'opening_balance_stock'],
+                    ['account_analysis', 'finance.account_analysis.index', 'movement_one_account_by_month'],
                 ],
             ],
             [
-                'no' => '৫',
-                'title' => 'প্রাপ্য (AR)',
+                'no' => '5',
+                'title' => 'receivables_ar',
                 'items' => [
-                    ['গ্রাহকের খতিয়ান', 'customer.index', 'গ্রাহকের পাতায় লেনদেন'],
-                    ['বকেয়ার তালিকা', 'customer.report.show:due-list', null],
-                    ['বকেয়ার বয়স', 'customer.report.show:ageing', null],
-                    ['কে কত দিল', 'customer.report.show:collection', null],
-                    ['কাদের লিমিট নেই', 'customer.report.show:no-limit', null],
-                    ['আদায়ের তালিকা', 'sales.collection.index', null],
-                    ['অগ্রিম আদায়', null, 'পরের ধাপ — কাউন্টারের জমা এখন রসিদ, অগ্রিম খাত নেই'],
+                    ['customer_ledger', 'customer.index', 'transactions_customer_page'],
+                    ['dues_list', 'customer.report.show:due-list', null],
+                    ['dues_ageing', 'customer.report.show:ageing', null],
+                    ['who_paid_how_much', 'customer.report.show:collection', null],
+                    ['customers_no_limit', 'customer.report.show:no-limit', null],
+                    ['collection_list', 'sales.collection.index', null],
+                    ['advance_collection', null, 'later:counter_deposit_receipt_for_now'],
                 ],
             ],
             [
-                'no' => '৬',
-                'title' => 'দেনা (AP)',
+                'no' => '6',
+                'title' => 'payables_ap',
                 'items' => [
-                    ['সরবরাহকারীর খতিয়ান', 'supplier.index', null],
-                    ['দেনার তালিকা', 'supplier.report.show:payable-list', null],
-                    ['দেনার বয়স', 'supplier.report.show:ageing', null],
-                    ['পরিশোধ', 'purchase.payment.index', null],
-                    ['পরিশোধের সময়সূচি', 'purchase.payment_schedule.index', 'ক্রয়ের পাতায় — বিলের শেষ তারিখ ক্রয়ই জানে'],
-                    ['ট্রান্সপোর্ট ও শ্রমিকের খতিয়ান', 'finance.carrier_labour.index', null],
+                    ['supplier_ledger', 'supplier.index', null],
+                    ['payables_list', 'supplier.report.show:payable-list', null],
+                    ['payables_ageing', 'supplier.report.show:ageing', null],
+                    ['payments', 'purchase.payment.index', null],
+                    ['payment_schedule', 'purchase.payment_schedule.index', 'purchase_page_purchase_knows_due'],
+                    ['transport_labour_ledger', 'finance.carrier_labour.index', null],
                 ],
             ],
             [
-                'no' => '৭',
-                'title' => 'ভাউচার',
+                'no' => '7',
+                'title' => 'vouchers',
                 'items' => [
-                    ['আদায় ভাউচার', 'accounts.voucher.index:receipt', null],
-                    ['পরিশোধ ভাউচার', 'accounts.voucher.index:payment', null],
-                    ['জাবেদা ভাউচার', 'accounts.voucher.index:journal', null],
-                    ['কন্ট্রা ভাউচার', 'accounts.voucher.index:contra', null],
-                    ['খরচ ভাউচার', 'accounts.voucher.index:expense', null],
-                    ['খরচের পাতা — সব খরচ এক জায়গায়', 'finance.expense.index', 'সদ্যগুলো, অপেক্ষমাণ, আর খাত ধরে যোগ'],
-                    ['উত্তোলন ভাউচার', 'finance.withdrawal.index', 'উত্তোলনের পর্দা থেকেই বসে'],
+                    ['receipt_voucher', 'accounts.voucher.index:receipt', null],
+                    ['payment_voucher', 'accounts.voucher.index:payment', null],
+                    ['journal_voucher', 'accounts.voucher.index:journal', null],
+                    ['contra_voucher', 'accounts.voucher.index:contra', null],
+                    ['expense_voucher', 'accounts.voucher.index:expense', null],
+                    ['expense_page_every_expense_one', 'finance.expense.index', 'recent_waiting_totals_by_account'],
+                    ['withdrawal_voucher', 'finance.withdrawal.index', 'made_from_withdrawal_screen'],
                     /* ⭐ ২১ সেপ্টেম্বর ২০২৬ — আর টীকাটাও বদলাল।
                        ⓘ আগে লেখা ছিল "এখন ফেরতের কাগজ দিয়ে", কিন্তু ফেরত
                        মানে মাল নড়ে। ⛔ দাম ভুল বসা বা মাল নষ্ট হয়ে ছাড় —
                        এগুলোতে গুদামে কিছুই বদলায় না, আর ফেরতের কাগজ কাটলে
                        স্টক মিথ্যা বলত। */
-                    ['ডেবিট ও ক্রেডিট নোট', 'accounts.note.cn.index', null],
-                    ['ভাউচারের ইতিহাস ও অডিট', 'governance.audit.index', 'অডিট ট্রেইল থেকে'],
+                    ['debit_credit_notes', 'accounts.note.cn.index', null],
+                    ['voucher_history_audit', 'governance.audit.index', 'from_audit_trail'],
                 ],
             ],
             [
-                'no' => '৮',
-                'title' => 'নগদ ব্যবস্থাপনা',
+                'no' => '8',
+                'title' => 'cash_management',
                 'items' => [
-                    ['ক্যাশ বই', 'accounts.report.show:cash-book', null],
-                    ['ক্যাশ টিল', 'accounts.till.index', null],
-                    ['নগদ গণনা', 'accounts.count.index', null],
-                    ['টাকা হস্তান্তর', 'accounts.transfer.index', null],
-                    ['টাকা ও হেফাজত', 'accounts.custody', null],
-                    ['নগদের পূর্বাভাস', 'finance.forecast.cash', '৩০ · ৬০ · ৯০ দিন — প্রাপ্য, দেনা আর কিস্তি ধরে'],
+                    ['cash_book', 'accounts.report.show:cash-book', null],
+                    ['cash_till', 'accounts.till.index', null],
+                    ['cash_count', 'accounts.count.index', null],
+                    ['money_handover', 'accounts.transfer.index', null],
+                    ['money_custody', 'accounts.custody', null],
+                    ['cash_forecast', 'finance.forecast.cash', '30_60_90_days_from'],
                 ],
             ],
             [
-                'no' => '৯',
-                'title' => 'ব্যাংক ব্যবস্থাপনা',
+                'no' => '9',
+                'title' => 'bank_management',
                 'items' => [
-                    ['ব্যাংক বই', 'accounts.report.show:bank-book', null],
-                    ['চেক রেজিস্টার', 'accounts.cheque.index', 'জমা · পাস · ফেরত'],
-                    ['ব্যাংক মিলকরণ', 'accounts.reconciliation.index', null],
-                    ['ব্যাংকে-ব্যাংকে হস্তান্তর', 'accounts.transfer.index', 'কন্ট্রা'],
+                    ['bank_book', 'accounts.report.show:bank-book', null],
+                    ['cheque_register', 'accounts.cheque.index', 'deposited_cleared_returned'],
+                    ['bank_reconciliation', 'accounts.reconciliation.index', null],
+                    ['bank_bank_transfer', 'accounts.transfer.index', 'contra'],
                     /* ⭐ ২১ সেপ্টেম্বর ২০২৬।
                        ⓘ আলাদা রুট নেই — দরজাটা মিলকরণের পর্দার ভিতরে, আর সেটা
                        ইচ্ছাকৃত: সাধারণ ইমপোর্ট পর্দায় যেতে লাগে
@@ -208,54 +237,54 @@ final class FinancePlan
                        ক্ষমতা — অথচ স্টেটমেন্ট তোলা মাসের রোজকার কাজ।
                        ⚠️ এখান থেকে একটাও দাখিলা বইয়ে যায় না: ব্যাংক "SERVICE
                        CHARGE 230" লিখলে সেটা কোন খাতে যাবে ব্যাংক জানে না। */
-                    ['ব্যাংক স্টেটমেন্ট আমদানি', 'accounts.reconciliation.index', 'মিলকরণের পাতা থেকে'],
-                    ['ব্যাংক চার্জ', 'finance.bank_charge.index', null],
-                    ['আর্থিক প্রতিষ্ঠান', 'finance.institution.index', 'ব্যাংক · MFS · বিমা কোম্পানি, আর হিসাবের খাতের সাথে জোড়া'],
-                    ['নতুন প্রতিষ্ঠান', 'finance.institution.create', null],
-                    ['বীমা পলিসি', 'finance.insurance.index', 'পলিসি ও প্রিমিয়াম, মেয়াদ শেষের আগে'],
-                    ['নতুন পলিসি', 'finance.insurance.create', null],
+                    ['bank_statement_import', 'accounts.reconciliation.index', 'from_reconciliation_page'],
+                    ['bank_charges', 'finance.bank_charge.index', null],
+                    ['financial_institutions', 'finance.institution.index', 'banks_mfs_insurance_companies_linked'],
+                    ['new_institution', 'finance.institution.create', null],
+                    ['insurance_policies', 'finance.insurance.index', 'policies_premiums_before_they_expire'],
+                    ['new_policy', 'finance.insurance.create', null],
                 ],
             ],
             [
-                'no' => '১০',
-                'title' => 'আয় ব্যবস্থাপনা',
+                'no' => '10',
+                'title' => 'income_management',
                 'items' => [
-                    ['বিক্রয়ের আয় বিশ্লেষণ', 'sales.report.show:by-product', null],
-                    ['গ্রাহকভিত্তিক আয়', 'sales.report.show:by-customer', null],
-                    ['ব্র্যান্ডভিত্তিক আয়', 'sales.report.show:by-brand', null],
-                    ['আয়ের শ্রেণি', 'accounts.report.show:income-by-head', 'খরচের আয়না — কোন খাতে কত আয়'],
+                    ['sales_income_analysis', 'sales.report.show:by-product', null],
+                    ['income_by_customer', 'sales.report.show:by-customer', null],
+                    ['income_by_brand', 'sales.report.show:by-brand', null],
+                    ['income_by_head', 'accounts.report.show:income-by-head', 'mirror_expenses_how_much_income'],
                     // ৪ সেপ্টেম্বর: পাতাটা আগেই ছিল, লাইনটা "বাকি" রয়ে গিয়েছিল
-                    ['বিক্রয় ছাড়া অন্য আয়', 'finance.income.index', null],
+                    ['income_other_than_sales', 'finance.income.index', null],
                 ],
             ],
             [
-                'no' => '১১',
-                'title' => 'খরচ ব্যবস্থাপনা',
+                'no' => '11',
+                'title' => 'expense_management',
                 'items' => [
-                    ['খরচ ভাউচার', 'accounts.voucher.index:expense', null],
-                    ['খরচের কেন্দ্র', 'master_data.cost_center.index', null],
-                    ['কোন কেন্দ্রে কত', 'accounts.report.show:by-cost-centre', null],
+                    ['expense_voucher', 'accounts.voucher.index:expense', null],
+                    ['cost_centres', 'master_data.cost_center.index', null],
+                    ['how_much_which_centre', 'accounts.report.show:by-cost-centre', null],
                     /*
                      * ৪ সেপ্টেম্বর: শ্রেণিগুলো হিসাব-ছকের সন্তান, আর খরচের পাতা
                      * সেগুলো ধরে ধরেই দেখায়। ⭐ একই দিনে পরিবহনের খাতটা **পাঁচ ভাগে
                      * ভাঙা** হয়েছে (জ্বালানি · গাড়ির ভাড়া · লোডিং · আনলোডিং ·
                      * হাম্মালি), তাই শ্রেণিটা এখন সত্যিই কাজের।
                      */
-                    ['খরচের শ্রেণি — খাত ধরে', 'accounts.report.show:expense-by-head', null],
-                    ['খরচের অনুমোদন', 'approval.inbox.index', 'অনুমোদন কেন্দ্র থেকে'],
+                    ['expense_by_head', 'accounts.report.show:expense-by-head', null],
+                    ['expense_approval', 'approval.inbox.index', 'from_approval_centre'],
                 ],
             ],
             [
-                'no' => '১২',
-                'title' => 'মূলধন ও বিনিয়োগ',
+                'no' => '12',
+                'title' => 'capital_investment',
                 'items' => [
-                    ['মূলধন ও বিনিয়োগ', 'finance.capital.index', '২৯ আগস্ট ২০২৬-এ হয়েছে'],
-                    ['কে কোথায় দাঁড়িয়ে', 'finance.capital.index', 'একই পর্দায়'],
+                    ['capital_investment', 'finance.capital.index', 'done_29_august_2026'],
+                    ['who_stands_where', 'finance.capital.index', 'same_screen'],
                     // ⭐ চলতি মূলধনের পুরো পাতা — কেবল মালিকের চাবি (finance.working_capital.view; মালিক, ১০ নভেম্বর ২০২৬)
-                    ['চলতি মূলধন (অগ্রিম ও জামানত সহ)', 'finance.working_capital', 'কেবল মালিক — আলাদা চাবি'],
-                    ['নতুন মূলধন লেখা', 'finance.capital.create', '১৩ সেপ্টেম্বর ২০২৬ — ফর্মটা তালিকার ভিতর থেকে সরানো হলো'],
+                    ['working_capital_advances_deposits', 'finance.working_capital', 'owner_only_separate_permission'],
+                    ['record_new_capital', 'finance.capital.create', '13_september_2026_form_was'],
                     /* ⭐ ২১ সেপ্টেম্বর ২০২৬ — পর্দাটা বানানো হয়ে গেছে। */
-                    ['বিনিয়োগের রিটার্ন', 'finance.investment.returns', null],
+                    ['return_investment', 'finance.investment.returns', null],
                     /*
                      * ⛔ লাইনটা "পরের ধাপ" বলত, অথচ পর্দাটা তৈরি — ২২ সেপ্টেম্বর ২০২৬।
                      *
@@ -267,31 +296,30 @@ final class FinancePlan
                      * ততদিন মানচিত্র কম বলে গেছে: মালিক পড়তেন "অংশীদারি হলে করা হবে",
                      * অথচ কাজটা করাই আছে।
                      */
-                    ['লাভ ভাগাভাগি', 'finance.profit.index', null],
+                    ['profit_sharing', 'finance.profit.index', null],
                 ],
             ],
             [
-                'no' => '১৩',
-                'title' => 'উত্তোলন ব্যবস্থাপনা',
+                'no' => '13',
+                'title' => 'withdrawal_management',
                 'items' => [
-                    ['মালিক ও অংশীদারের উত্তোলন', 'finance.withdrawal.index', null],
-                    ['উত্তোলনের অনুরোধ ও অনুমোদন', 'finance.withdrawal.index',
-                        'অনুমোদনের প্রবাহ বসানো থাকলে ওখানেই যায়'],
-                    ['উত্তোলনের সীমা', 'finance.withdrawal.index', 'একই পর্দায়, মাসিক'],
-                    ['উত্তোলন বনাম লাভ/মূলধন মিলকরণ', 'finance.capital.index', 'মালিক ও বিনিয়োগকারী ট্যাবে — কে তাঁর পাওনার বেশি তুলেছেন'],
-                    ['ব্যক্তিভিত্তিক উত্তোলন বিবরণী', 'finance.withdrawal.index', null],
-                    ['উত্তোলন লেখা', 'finance.withdrawal.create', null],
+                    ['owner_partner_withdrawals', 'finance.withdrawal.index', null],
+                    ['withdrawal_request_approval', 'finance.withdrawal.index', 'goes_through_approval_flow_when'],
+                    ['withdrawal_limit', 'finance.withdrawal.index', 'same_screen_monthly'],
+                    ['withdrawals_against_profit_capital', 'finance.capital.index', 'owner_investor_tab_who_has'],
+                    ['withdrawal_statement_by_person', 'finance.withdrawal.index', null],
+                    ['record_withdrawal', 'finance.withdrawal.create', null],
                 ],
             ],
             [
-                'no' => '১৪',
-                'title' => 'ঋণ ও লিজ',
+                'no' => '14',
+                'title' => 'loans_leases',
                 'items' => [
-                    ['ঋণের তালিকা', 'accounts.loan.index', null],
-                    ['ঋণ বিতরণ', 'accounts.loan.create', null],
-                    ['কিস্তির সূচি ও পরিশোধ', 'accounts.loan.index', null],
-                    ['সুদের হিসাব', 'accounts.loan.index', null],
-                    ['লিজ', null, 'পরের ধাপ'],
+                    ['loan_list', 'accounts.loan.index', null],
+                    ['loan_disbursement', 'accounts.loan.create', null],
+                    ['instalment_schedule_repayment', 'accounts.loan.index', null],
+                    ['interest_calculation', 'accounts.loan.index', null],
+                    ['lease', null, 'later'],
                 ],
             ],
             /*
@@ -309,13 +337,14 @@ final class FinancePlan
              * লাগে না, আর মেয়াদপূর্তি ও কিস্তির দিন ঋণে নেই।
              */
             [
-                'no' => '১৪ক',
-                'title' => 'সঞ্চয় ও বিনিয়োগ',
+                'no' => '14',
+                'sub' => 'a',
+                'title' => 'savings_investments',
                 'items' => [
-                    ['ব্যাংক আমানত — FD · DPS · মাসিক মুনাফা', 'finance.deposit.index:bank', null],
-                    ['সঞ্চয়পত্র', 'finance.deposit.index:national_savings', null],
-                    ['বন্ড', 'finance.deposit.index:bond', null],
-                    ['কিস্তি · মুনাফা · ভাঙা', 'finance.deposit.index:bank', 'জমার নিজের পাতায়'],
+                    ['bank_deposits_fd_dps_monthly', 'finance.deposit.index:bank', null],
+                    ['savings_certificates', 'finance.deposit.index:national_savings', null],
+                    ['bonds', 'finance.deposit.index:bond', null],
+                    ['instalments_profit_encashment', 'finance.deposit.index:bank', 'deposit_own_page'],
                     /*
                      * ৪ সেপ্টেম্বর: তিন ইস্যুকারী একসাথে — অর্থের ড্যাশবোর্ডের
                      * "জমা" টালিটা এখানেই নামে।
@@ -324,8 +353,8 @@ final class FinancePlan
                      * নামালে সংখ্যা মিলত না। ⓘ দরজা না থাকলে মানুষ জানেন কিছু নেই;
                      * **ভুল দরজা থাকলে তাঁরা ভুল সংখ্যাটাই বিশ্বাস করেন।**
                      */
-                    ['সব জমা — তিন ইস্যুকারী একসাথে', 'finance.deposit.all', null],
-                    ['নতুন আমানত', 'finance.deposit.create:bank', 'ইস্যুকারী ধরে ফর্ম'],
+                    ['all_deposits_three_issuers_together', 'finance.deposit.all', null],
+                    ['new_deposit', 'finance.deposit.create:bank', 'form_for_each_issuer'],
                     /*
                      * ⭐ ২০ সেপ্টেম্বর ২০২৬ — তিনটাই নেমেছে।
                      *
@@ -334,11 +363,11 @@ final class FinancePlan
                      * **খবর পাঠানো** বাকি — পর্দায় গোনা হয়, কিন্তু কেউ না খুললে
                      * কেউ জানে না।
                      */
-                    ['জমার ধরন সেটিংস', 'finance.deposit_kind.index', null],
-                    ['নতুন ধরন যোগ', 'finance.deposit_kind.create', null],
-                    ['মেয়াদ আসছে — ৩০/৬০/৯০ দিন', 'finance.deposit.index:bank', 'জমার তালিকার ট্যাব'],
-                    ['বন্ধকী জমা বনাম ঋণ', 'finance.deposit.index:bank', 'জমার তালিকার ট্যাব'],
-                    ['কোন প্রতিষ্ঠানে কত', 'finance.deposit.index:bank', 'জমার তালিকার ট্যাব'],
+                    ['deposit_kind_settings', 'finance.deposit_kind.index', null],
+                    ['add_new_kind', 'finance.deposit_kind.create', null],
+                    ['maturing_soon_30_60_90', 'finance.deposit.index:bank', 'tab_deposit_list'],
+                    ['pledged_deposits_against_loans', 'finance.deposit.index:bank', 'tab_deposit_list'],
+                    ['how_much_which_institution', 'finance.deposit.index:bank', 'tab_deposit_list'],
                     /*
                      * ⛔ লাইনটা "বাকি" বলত, অথচ খবরটা যায় — ২৩ সেপ্টেম্বর ২০২৬।
                      *
@@ -353,7 +382,7 @@ final class FinancePlan
                      * কথা বলত যা এই কাজটা করে না — আর সেটা "বাকি" লেখার চেয়েও
                      * খারাপ, কারণ ওটা নির্দিষ্ট করে ভুল বলে।
                      */
-                    ['মেয়াদপূর্তির আগাম খবর', 'notifications.settings', 'সূচিতে `abos:money-due`, খবর যায় ঘণ্টায় ও ইমেইলে'],
+                    ['advance_notice_maturity', 'notifications.settings', 'runs_schedule_abos_money_due'],
                 ],
             ],
             /*
@@ -363,20 +392,21 @@ final class FinancePlan
              * hand loan আলাদা মেনু করো মানে পূর্ণাঙ্গ হিসাব আলাদা।"*
              */
             [
-                'no' => '১৪খ',
-                'title' => 'হাতধার',
+                'no' => '14',
+                'sub' => 'b',
+                'title' => 'hand_loans',
                 'items' => [
-                    ['কে পায়, কাকে দিতে হবে', 'finance.hand_loan.index', null],
-                    ['টাকা দেওয়া ও নেওয়া', 'finance.hand_loan.index', 'মানুষটার নিজের পাতায়'],
-                    ['চুকে গেছে চিহ্নিত করা', 'finance.hand_loan.index', null],
-                    ['নতুন হাতধার', 'finance.hand_loan.create', null],
+                    ['who_owed_who_owes', 'finance.hand_loan.index', null],
+                    ['giving_taking_money', 'finance.hand_loan.index', 'person_own_page'],
+                    ['marking_as_settled', 'finance.hand_loan.index', null],
+                    ['new_hand_loan', 'finance.hand_loan.create', null],
                     /* ⭐ ২১ সেপ্টেম্বর ২০২৬ — হয়ে গেছে।
                        ⓘ আলাদা রুট নেই: জোড়াটা হাতধারের নিজের পাতাতেই বসে,
                        কারণ প্রশ্নটা ঐ ধারের — "এই মানুষটা কি আমাদের গ্রাহক
                        বা সরবরাহকারীও?" ⚠️ আলাদা পর্দা হলে কেউ খুঁজত না। */
-                    ['পক্ষের সাথে জোড়া', 'finance.hand_loan.index', 'হাতধারের পাতায়'],
+                    ['link_party', 'finance.hand_loan.index', 'hand_loan_page'],
                     /* ⓘ উপরের §১৪ক-এর একই কারণ — [[DueNotices]] হাতধারের তাগাদাও পাঠায়। */
-                    ['মনে করিয়ে দেওয়া', 'notifications.settings', 'সূচিতে `abos:money-due`, খবর যায় ঘণ্টায় ও ইমেইলে'],
+                    ['reminders', 'notifications.settings', 'runs_schedule_abos_money_due'],
                 ],
             ],
             /*
@@ -390,16 +420,17 @@ final class FinancePlan
              * "ফাইন্যান্সে কী কী আছে" প্রশ্নের উত্তরে সে অদৃশ্য।
              */
             [
-                'no' => '১৪গ',
-                'title' => 'ব্যাংক ঋণ',
+                'no' => '14',
+                'sub' => 'c',
+                'title' => 'bank_loans',
                 'items' => [
-                    ['সুবিধার তালিকা — সীমা ও শর্ত', 'finance.bank_facility.index', null],
-                    ['নতুন সুবিধা খোলা', 'finance.bank_facility.index', 'CC · মেয়াদি · LTR · লিজ · গ্যারান্টি'],
-                    ['নতুন সুবিধার ফর্ম', 'finance.bank_facility.create', null],
-                    ['ড্রয়িং পাওয়ার', 'finance.bank_facility.index', 'CC-তে স্টক ও মার্জিন ধরে'],
-                    ['নবায়নের আগাম খবর', 'finance.bank_facility.index', 'তালিকার উপরে আলাদা করে'],
-                    ['সুবিধা বন্ধ করা', 'finance.bank_facility.index', 'সুবিধার নিজের পাতায়'],
-                    ['ব্যবহৃত অঙ্ক ও বকেয়া', 'finance.bank_facility.index', 'তালিকার কলামে, খতিয়ান থেকে গোনা'],
+                    ['facility_list_limits_terms', 'finance.bank_facility.index', null],
+                    ['open_new_facility', 'finance.bank_facility.index', 'cc_term_ltr_lease_guarantee'],
+                    ['new_facility_form', 'finance.bank_facility.create', null],
+                    ['drawing_power', 'finance.bank_facility.index', 'for_cc_from_stock_margin'],
+                    ['advance_notice_renewal', 'finance.bank_facility.index', 'shown_separately_above_list'],
+                    ['close_facility', 'finance.bank_facility.index', 'facility_own_page'],
+                    ['amount_used_outstanding', 'finance.bank_facility.index', 'column_list_counted_from_ledger'],
                 ],
             ],
             /*
@@ -416,8 +447,9 @@ final class FinancePlan
              * মালিক ভাবেন কাজটা হয়নি — মিথ্যার মতোই ক্ষতিকর।"*
              */
             [
-                'no' => '১৪গ',
-                'title' => 'ভাড়ার চুক্তি',
+                'no' => '14',
+                'sub' => 'd',
+                'title' => 'rental_contracts',
                 'items' => [
                     /*
                      * ⚠️ সবগুলো `index`-এ, `show`-তে নয়।
@@ -430,12 +462,12 @@ final class FinancePlan
                      * *"মানুষটার নিজের পাতায়"*) — কাজটা যে ভিতরের পাতায় হয়,
                      * সেটা **নোটে** বলা হয়, ভাঙা লিংকে নয়।
                      */
-                    ['চুক্তির তালিকা ও মেয়াদ', 'finance.rental.index', null],
-                    ['নতুন ভাড়ার চুক্তি', 'finance.rental.create', null],
-                    ['অগ্রিম ও মাসিক ভাড়া', 'finance.rental.index', 'চুক্তির নিজের পাতায়'],
-                    ['মাসের ভাড়া বসানো', 'finance.rental.index', 'নগদ + অগ্রিম থেকে কাটা'],
-                    ['শর্ত বদল ও অগ্রিম বাড়ানো', 'finance.rental.index', 'চুক্তির নিজের পাতায়'],
-                    ['চুক্তি শেষ ও অগ্রিম ফেরত', 'finance.rental.index', 'চুক্তির নিজের পাতায়'],
+                    ['contract_list_expiry', 'finance.rental.index', null],
+                    ['new_rental_contract', 'finance.rental.create', null],
+                    ['advance_monthly_rent', 'finance.rental.index', 'contract_own_page'],
+                    ['posting_month_rent', 'finance.rental.index', 'cash_deducted_from_advance'],
+                    ['changing_terms_adding_advance', 'finance.rental.index', 'contract_own_page'],
+                    ['ending_contract_returning_advance', 'finance.rental.index', 'contract_own_page'],
                 ],
             ],
             /*
@@ -445,55 +477,56 @@ final class FinancePlan
              * ⓘ উপরের "ভাড়ার চুক্তি"-র হুবহু ছাঁচ: ভিতরের পাতার কাজ তালিকার লিংকে, নোটে কোথায়।
              */
             [
-                'no' => '১৪ঘ',
-                'title' => 'ভাড়া দেওয়া — ভাড়াটের চুক্তি',
+                'no' => '14',
+                'sub' => 'e',
+                'title' => 'letting_out_tenant_contracts',
                 'items' => [
-                    ['ভাড়াটের তালিকা ও মেয়াদ', 'finance.tenancy.index', null],
-                    ['নতুন ভাড়াটের চুক্তি', 'finance.tenancy.create', null],
-                    ['মাসের ভাড়ার দাবি', 'finance.tenancy.index', 'মাসের শুরুতে নিজে বসে'],
-                    ['ভাড়া আদায় ও জামানত', 'finance.tenancy.index', 'চুক্তির নিজের পাতায়'],
-                    ['শর্ত বদল ও চুক্তি শেষ', 'finance.tenancy.index', 'চুক্তির নিজের পাতায়'],
+                    ['tenant_list_expiry', 'finance.tenancy.index', null],
+                    ['new_tenant_contract', 'finance.tenancy.create', null],
+                    ['monthly_rent_demand', 'finance.tenancy.index', 'posts_itself_at_start_month'],
+                    ['rent_collection_deposit', 'finance.tenancy.index', 'contract_own_page'],
+                    ['changing_terms_ending_contract', 'finance.tenancy.index', 'contract_own_page'],
                 ],
             ],
             [
-                'no' => '১৫',
-                'title' => 'স্থায়ী সম্পদ',
+                'no' => '15',
+                'title' => 'fixed_assets',
                 'items' => [
-                    ['সম্পদের তালিকা', 'accounts.asset.index', null],
-                    ['অবচয়', 'accounts.asset.index', null],
-                    ['সম্পদ অবসান', 'accounts.asset.index', null],
+                    ['asset_list', 'accounts.asset.index', null],
+                    ['depreciation', 'accounts.asset.index', null],
+                    ['asset_disposal', 'accounts.asset.index', null],
                     /* ⭐ ২১ সেপ্টেম্বর ২০২৬ — হয়ে গেছে।
                        ⓘ সম্পদের নিজের পাতা থেকেই সরানো যায়, আর সঞ্চিত
                        অবচয়টাও সাথে যায় — নাহলে নতুন শাখায় জিনিসটা
                        নতুনের দামে বসত। */
-                    ['সম্পদ স্থানান্তর', 'accounts.asset.index', 'সম্পদের পাতায়'],
+                    ['asset_transfer', 'accounts.asset.index', 'asset_page'],
                 ],
             ],
             [
-                'no' => '১৬',
-                'title' => 'বাজেট',
+                'no' => '16',
+                'title' => 'budget',
                 'items' => [
-                    ['বাজেট পরিকল্পনা', 'finance.budget.index', 'খাত ও মাস ধরে, ঐচ্ছিক খরচের কেন্দ্রসহ'],
-                    ['নতুন বাজেট', 'finance.budget.create', null],
-                    ['বাজেট বনাম প্রকৃত', 'finance.budget.actual', 'প্রকৃত অঙ্ক খতিয়ান থেকে, দ্বিতীয় কপি নয়'],
-                    ['বিভাগভিত্তিক বাজেট', 'finance.budget.centers', null],
+                    ['budget_planning', 'finance.budget.index', 'by_account_month_optional_cost'],
+                    ['new_budget', 'finance.budget.create', null],
+                    ['budget_against_actual', 'finance.budget.actual', 'actual_figures_come_from_ledger'],
+                    ['budget_by_department', 'finance.budget.centers', null],
                 ],
             ],
             [
-                'no' => '১৭',
-                'title' => 'ব্যয় হিসাব',
+                'no' => '17',
+                'title' => 'cost_accounting',
                 'items' => [
-                    ['কোন কেন্দ্রে কত', 'accounts.report.show:by-cost-centre', null],
-                    ['পণ্যের খরচ', 'inventory.report.show:stock-summary', 'ভারিত গড়'],
+                    ['how_much_which_centre', 'accounts.report.show:by-cost-centre', null],
+                    ['product_cost', 'inventory.report.show:stock-summary', 'weighted_average'],
 
                     // ৪ সেপ্টেম্বর: অর্থের পাতা থেকে সরাসরি — ⚠️ `inventory.cost.view`-এর পিছনে
-                    ['কোন মালে কত টাকা আটকে', 'inventory.stock.movement', null],
-                    ['কোন রুট চলে', 'sales.report.show:by-customer', null],
+                    ['money_tied_up_each_product', 'inventory.stock.movement', null],
+                    ['which_route_pays', 'sales.report.show:by-customer', null],
                 ],
             ],
             [
-                'no' => '১৮',
-                'title' => 'প্রকল্প হিসাব',
+                'no' => '18',
+                'title' => 'project_accounting',
                 'items' => [
                     /* ⭐ ২১ সেপ্টেম্বর ২০২৬।
                        ⚠️ খতিয়ানে আলাদা `project_id` কলাম বসানো হয়নি: প্রতিটা
@@ -504,151 +537,151 @@ final class FinancePlan
                        প্রকল্প আর খরচের কেন্দ্র একই জিনিস। প্রকল্পকে সত্যিই আলাদা
                        মাত্রা বানানো মালিকের সিদ্ধান্ত, আর তার সাথে শিকলের একটা
                        যুগ-বদল লাগবে। */
-                    ['প্রকল্পভিত্তিক খতিয়ান', 'accounts.report.show:project-ledger', null],
+                    ['ledger_by_project', 'accounts.report.show:project-ledger', null],
                 ],
             ],
             [
-                'no' => '১৯',
-                'title' => 'কর ও ভ্যাট',
+                'no' => '19',
+                'title' => 'tax_vat',
                 'items' => [
-                    ['করের ছক', 'master_data.tax.index', null],
-                    ['করের হিসাব ও পোস্টিং', 'accounts.report.show:ledger', 'বিলেই বসে'],
-                    ['মুশক চালান', null, 'পরের ধাপ — NBR-এর ছক মিলিয়ে'],
-                    ['NBR রিপোর্টিং', null, 'পরের ধাপ — NBR-এর ছক মিলিয়ে'],
+                    ['tax_table', 'master_data.tax.index', null],
+                    ['tax_calculation_posting', 'accounts.report.show:ledger', 'posted_bill'],
+                    ['mushak_challan', null, 'later:be_matched_nbr_format'],
+                    ['nbr_reporting', null, 'later:be_matched_nbr_format'],
                 ],
             ],
             [
-                'no' => '২০',
-                'title' => 'ট্রেজারি',
+                'no' => '20',
+                'title' => 'treasury',
                 'items' => [
-                    ['তহবিল পরিকল্পনা', null, 'পরের ধাপ'],
-                    ['উদ্বৃত্ত তহবিলের বিনিয়োগ', null, 'পরের ধাপ'],
+                    ['fund_planning', null, 'later'],
+                    ['investing_surplus_funds', null, 'later'],
                 ],
             ],
             [
-                'no' => '২১',
-                'title' => 'আন্তঃকোম্পানি',
+                'no' => '21',
+                'title' => 'intercompany',
                 'items' => [
-                    ['শাখার মধ্যে স্থানান্তর', 'inventory.transfer.index', 'মালের স্থানান্তর'],
-                    ['আন্তঃকোম্পানি মিলকরণ', null, 'পরের ধাপ — বহু-কোম্পানি হলে'],
+                    ['transfer_between_branches', 'inventory.transfer.index', 'stock_transfer'],
+                    ['intercompany_reconciliation', null, 'later:several_companies'],
                 ],
             ],
             [
-                'no' => '২২',
-                'title' => 'একীভূত বিবরণী',
+                'no' => '22',
+                'title' => 'consolidated_statements',
                 'items' => [
-                    ['গ্রুপের একীভূত হিসাব', null, 'পরের ধাপ — বহু-কোম্পানি হলে'],
+                    ['consolidated_group_accounts', null, 'later:several_companies'],
                 ],
             ],
             [
-                'no' => '২৩',
-                'title' => 'পরিকল্পনা ও বিশ্লেষণ',
+                'no' => '23',
+                'title' => 'planning_analysis',
                 'items' => [
-                    ['পূর্বাভাস ও দৃশ্যকল্প', null, 'পরের ধাপ'],
+                    ['forecasts_scenarios', null, 'later'],
                 ],
             ],
             [
-                'no' => '২৪',
-                'title' => 'মাস ও বছর শেষ',
+                'no' => '24',
+                'title' => 'month_year_end',
                 'items' => [
-                    ['পিরিয়ড বন্ধ', 'accounts.period.index', null],
-                    ['বছর শেষ', 'accounts.year_end.index', null],
-                    ['মাস-শেষের চেকলিস্ট', 'accounts.control.month_end', null],
+                    ['period_close', 'accounts.period.index', null],
+                    ['year_end', 'accounts.year_end.index', null],
+                    ['month_end_checklist', 'accounts.control.month_end', null],
                 ],
             ],
             [
-                'no' => '২৫',
-                'title' => 'ফিন্যান্স গভর্ন্যান্স',
+                'no' => '25',
+                'title' => 'finance_governance',
                 'items' => [
-                    ['অডিট ট্রেইল', 'governance.audit.index', 'পুরনো ও নতুন মানসহ'],
-                    ['কে কী পারে', 'system_admin.role.index', 'রোল ও অনুমতি'],
+                    ['audit_trail', 'governance.audit.index', 'old_new_values'],
+                    ['who_can_do_what', 'system_admin.role.index', 'roles_permissions'],
                     // ৪ সেপ্টেম্বর: কে কী অনুমোদন করেন — অর্থের পাতা থেকে
-                    ['অনুমোদনের ছক', 'approval.flow.index', null],
-                    ['নীতি ব্যবস্থাপনা', null, 'পরের ধাপ'],
+                    ['approval_table', 'approval.flow.index', null],
+                    ['policy_management', null, 'later'],
                 ],
             ],
             [
-                'no' => '২৬',
-                'title' => 'ফিন্যান্স ইন্টিগ্রেশন',
+                'no' => '26',
+                'title' => 'finance_integration',
                 'items' => [
-                    ['বিক্রয় → খাতা', 'accounts.report.show:ledger', 'বিল নিশ্চিত হলেই'],
-                    ['ক্রয় → খাতা', 'accounts.report.show:ledger', 'বিল নিশ্চিত হলেই'],
-                    ['মজুদ → খাতা', 'accounts.report.show:ledger', 'মাল নড়লেই'],
-                    ['ব্যাংক ও কর API', null, 'পরের ধাপ — Platform Management-এ'],
+                    ['sales_ledger', 'accounts.report.show:ledger', 'as_soon_as_bill_confirmed'],
+                    ['purchase_ledger', 'accounts.report.show:ledger', 'as_soon_as_bill_confirmed'],
+                    ['stock_ledger', 'accounts.report.show:ledger', 'as_soon_as_goods_move'],
+                    ['bank_tax_api', null, 'later:platform_management'],
                 ],
             ],
             [
-                'no' => '২৭',
-                'title' => 'AI ফিন্যান্স',
+                'no' => '27',
+                'title' => 'ai_finance',
                 'items' => [
-                    ['OCR, স্মার্ট পোস্টিং, জালিয়াতি ধরা', null, 'পরের ধাপ — মালিক: দুই মাস পরে (নভেম্বর ২০২৬)'],
+                    ['ocr_smart_posting_fraud_detection', null, 'later:owner_after_two_months_november'],
                 ],
             ],
             [
-                'no' => '২৮',
-                'title' => 'কমপ্লায়েন্স ও অডিট',
+                'no' => '28',
+                'title' => 'compliance_audit',
                 'items' => [
-                    ['অডিট ট্রেইল', 'governance.audit.index', null],
-                    ['হিসাবের সততা যাচাই', 'accounts.integrity', null],
-                    ['রপ্তানির লগ', 'governance.export.index', 'কে কী নামিয়েছে'],
-                    ['কাগজ সংরক্ষণ নীতি', 'governance.retention.index', 'কী কতদিন থাকে — কোডে যা ঘটে, তাই'],
+                    ['audit_trail', 'governance.audit.index', null],
+                    ['books_integrity_check', 'accounts.integrity', null],
+                    ['export_log', 'governance.export.index', 'who_downloaded_what'],
+                    ['document_retention_policy', 'governance.retention.index', 'what_kept_how_long_exactly'],
                 ],
             ],
             [
-                'no' => '২৯',
-                'title' => 'রিপোর্ট',
+                'no' => '29',
+                'title' => 'reports',
                 'items' => [
-                    ['দৈনিক খতিয়ান', 'accounts.daybook', null], // ⭐ মালিকের নমুনা v7-এর জার্নাল-খাতা, মেনুর একই পাতা (১৮ নভেম্বর ২০২৬)
-                    ['ক্যাশ বই', 'accounts.report.show:cash-book', null],
-                    ['ব্যাংক বই', 'accounts.report.show:bank-book', null],
-                    ['খতিয়ান', 'accounts.report.show:ledger', null],
-                    ['রেওয়ামিল', 'accounts.report.show:trial-balance', null],
+                    ['day_book', 'accounts.daybook', null], // ⭐ মালিকের নমুনা v7-এর জার্নাল-খাতা, মেনুর একই পাতা (১৮ নভেম্বর ২০২৬)
+                    ['cash_book', 'accounts.report.show:cash-book', null],
+                    ['bank_book', 'accounts.report.show:bank-book', null],
+                    ['ledger', 'accounts.report.show:ledger', null],
+                    ['trial_balance', 'accounts.report.show:trial-balance', null],
                     /*
                      * ⓘ তিনটাই নিজের দরজার নামে — ২ অক্টোবর ২০২৬। ঠিকানা হুবহু আগেরটাই (`/accounts/reports/profit-loss`),
                      * কেবল নামটা বদলাল: স্লাগের সাক্ষী মেনু-সারি, আর মেনু এই তিনটাকে নিজের নামেই ডাকে ([[MapEngine::exists()]])।
                      */
-                    ['লাভ-ক্ষতি', 'accounts.report.final.profit_loss', null],
-                    ['স্থিতিপত্র', 'accounts.balance_sheet', null],
-                    ['নগদ প্রবাহ', 'accounts.report.final.cash_flow', null],
-                    ['আদায়ের তালিকা', 'accounts.report.show:inflow', null],
-                    ['কোন কেন্দ্রে কত', 'accounts.report.show:by-cost-centre', null],
-                    ['উত্তোলনের রিপোর্ট', 'finance.withdrawal.index', 'কে কত নিলেন, মাস ধরে'],
-                    ['বাজেটের রিপোর্ট', 'finance.budget.report', null],
+                    ['profit_loss', 'accounts.report.final.profit_loss', null],
+                    ['balance_sheet', 'accounts.balance_sheet', null],
+                    ['cash_flow', 'accounts.report.final.cash_flow', null],
+                    ['collection_list', 'accounts.report.show:inflow', null],
+                    ['how_much_which_centre', 'accounts.report.show:by-cost-centre', null],
+                    ['withdrawal_report', 'finance.withdrawal.index', 'who_took_how_much_by'],
+                    ['budget_report', 'finance.budget.report', null],
                 ],
             ],
             [
-                'no' => '৩০',
-                'title' => 'অ্যানালিটিক্স',
+                'no' => '30',
+                'title' => 'analytics',
                 'items' => [
-                    ['ফিন্যান্সের মেট্রিক', null, 'পরের ধাপ — ইঞ্জিন Analytics & BI-তে'],
+                    ['finance_metrics', null, 'later:engine_analytics_bi'],
                 ],
             ],
             [
-                'no' => '৩১',
-                'title' => 'পর্যবেক্ষণ',
+                'no' => '31',
+                'title' => 'monitoring',
                 'items' => [
-                    ['হিসাবের সততা যাচাই', 'accounts.integrity', null],
-                    ['ব্যর্থ পোস্টিংয়ের সারি', 'accounts.control.failed', null],
-                    ['পটভূমির কাজ ও সতর্কতা', 'accounts.control.jobs', 'সময়সূচি, সারি, ব্যর্থ কাজ, শেষ ব্যাকআপ'],
+                    ['books_integrity_check', 'accounts.integrity', null],
+                    ['failed_posting_queue', 'accounts.control.failed', null],
+                    ['background_jobs_alerts', 'accounts.control.jobs', 'schedule_queue_failed_jobs_last'],
                 ],
             ],
             [
-                'no' => '৩২',
-                'title' => 'সেটিংস',
+                'no' => '32',
+                'title' => 'settings',
                 'items' => [
-                    ['হিসাবের সেটিংস', 'accounts.settings', null],
-                    ['কন্ট্রোল প্যানেল', 'system_admin.control-panel', 'প্রতিটা ঘরের সুইচ'],
-                    ['বিজ্ঞপ্তির সেটিংস', 'notifications.settings', 'কে কোন খবর পাবেন — নিজের পছন্দ, ঘণ্টার ভিতর থেকেই'],
+                    ['accounts_settings', 'accounts.settings', null],
+                    ['control_panel', 'system_admin.control-panel', 'switch_for_every_field'],
+                    ['notification_settings', 'notifications.settings', 'who_gets_which_notice_your'],
                 ],
             ],
             [
-                'no' => '৩৩',
-                'title' => 'সহায়ক কাজ',
+                'no' => '33',
+                'title' => 'supporting_work',
                 'items' => [
-                    ['আমদানি ও রপ্তানি', 'governance.export.index', null],
-                    ['ব্যালেন্স আবার গোনা', 'accounts.integrity', null],
-                    ['নম্বর সিরিজ মেলানো', 'accounts.control.numbers', '`abos:catch-up-numbers`-এর পর্দা'],
-                    ['ডুপ্লিকেট খোঁজা ও মেরামত', 'accounts.control.duplicates', 'খোঁজা; মেরামত হাতে, জোড়া লাগানো নয়'],
+                    ['import_export', 'governance.export.index', null],
+                    ['recount_balances', 'accounts.integrity', null],
+                    ['realign_number_series', 'accounts.control.numbers', 'screen_for_abos_catch_up'],
+                    ['find_repair_duplicates', 'accounts.control.duplicates', 'it_finds_them_repair_by'],
                 ],
             ],
         ];
@@ -714,6 +747,6 @@ final class FinancePlan
     /** জেনেশুনে পরের ধাপে রাখা লাইন — টীকার শুরু দেখে। */
     public static function isLater(array $item): bool
     {
-        return $item[1] === null && is_string($item[2] ?? null) && str_starts_with($item[2], self::LATER);
+        return $item[1] === null && is_string($item[2] ?? null) && str_starts_with($item[2], (string) __('finance::plan.later'));
     }
 }
