@@ -210,6 +210,7 @@
 | `credit_profile` | CreditControl | CreditProfile |
 | `currency` | MasterData | Currency |
 | `customer` | Customer | Customer |
+| `damage_pass` | Accounts | DamagePass |
 | `delivery_challan` | Sales | DeliveryChallan |
 | `department` | MasterData | Department |
 | `deposit` | Finance | Deposit |
