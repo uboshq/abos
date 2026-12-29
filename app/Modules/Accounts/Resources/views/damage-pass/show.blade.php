@@ -64,37 +64,37 @@
     </dl>
 
     <div class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <table class="w-full text-sm" data-damage-pass-lines>
+        <table class="ui-grid w-full text-sm" data-damage-pass-lines>
             <thead class="bg-(--color-surface-muted) text-left text-xs text-(--color-ink-muted)">
                 <tr>
-                    <th scope="col" class="w-10 px-3 py-2 text-right">#</th>
-                    <th scope="col" class="px-3 py-2">{{ __('accounts::damage_pass.col_party') }}</th>
-                    <th scope="col" class="px-3 py-2">{{ __('accounts::note.point') }}</th>
-                    <th scope="col" class="px-3 py-2">{{ __('accounts::damage_pass.col_product') }}</th>
-                    <th scope="col" class="px-3 py-2 text-right">{{ __('accounts::damage_pass.col_qty') }}</th>
-                    <th scope="col" class="px-3 py-2">{{ __('accounts::damage_pass.col_remark') }}</th>
-                    <th scope="col" class="px-3 py-2 text-right">{{ __('accounts::damage_pass.col_amount') }}</th>
-                    <th scope="col" class="px-3 py-2">{{ __('accounts::damage_pass.col_note') }}</th>
+                    <th scope="col" class="w-10 text-right">#</th>
+                    <th scope="col">{{ __('accounts::damage_pass.col_party') }}</th>
+                    <th scope="col">{{ __('accounts::note.point') }}</th>
+                    <th scope="col">{{ __('accounts::damage_pass.col_product') }}</th>
+                    <th scope="col" class="text-right">{{ __('accounts::damage_pass.col_qty') }}</th>
+                    <th scope="col">{{ __('accounts::damage_pass.col_remark') }}</th>
+                    <th scope="col" class="text-right">{{ __('accounts::damage_pass.col_amount') }}</th>
+                    <th scope="col">{{ __('accounts::damage_pass.col_note') }}</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($pass->lines as $line)
                     @php $key = 'customer:'.$line->customer_id; @endphp
                     <tr class="border-t border-(--color-border)" data-damage-pass-line="{{ $line->line_no }}">
-                        <td class="px-3 py-2 text-right num text-(--color-ink-muted)">{{ $line->line_no }}</td>
-                        <td class="px-3 py-2">
+                        <td class="text-right num text-(--color-ink-muted)">{{ $line->line_no }}</td>
+                        <td>
                             @if (! empty($routes[$key]))
                                 <a href="{{ route($routes[$key][0], $routes[$key][1]) }}" class="text-(--color-brand-600) underline-offset-2 hover:underline">{{ $names[$key] ?? $key }}</a>
                             @else
                                 {{ $names[$key] ?? $key }}
                             @endif
                         </td>
-                        <td class="px-3 py-2">{{ $places[$key] ?? '—' }}</td>
-                        <td class="px-3 py-2">{{ $line->product_id ? ($productNames[(int) $line->product_id] ?? '—') : '—' }}</td>
-                        <td class="px-3 py-2 text-right num">{{ $line->qty !== null ? rtrim(rtrim((string) $line->qty, '0'), '.') : '—' }}</td>
-                        <td class="px-3 py-2">{{ $line->remark ?: '—' }}</td>
-                        <td class="px-3 py-2 text-right num">{{ Money::format($line->amount) }}</td>
-                        <td class="px-3 py-2" data-line-note>
+                        <td>{{ $places[$key] ?? '—' }}</td>
+                        <td>{{ $line->product_id ? ($productNames[(int) $line->product_id] ?? '—') : '—' }}</td>
+                        <td class="text-right num">{{ $line->qty !== null ? rtrim(rtrim((string) $line->qty, '0'), '.') : '—' }}</td>
+                        <td>{{ $line->remark ?: '—' }}</td>
+                        <td class="text-right num">{{ Money::format($line->amount) }}</td>
+                        <td data-line-note>
                             @if ($line->note_id)
                                 <a href="{{ route('accounts.note.show', ['note' => $line->note_id]) }}" class="text-(--color-brand-600) underline-offset-2 hover:underline">{{ $line->note_no }}</a>
                             @else
@@ -106,8 +106,8 @@
             </tbody>
             <tfoot>
                 <tr class="border-t border-(--color-border) font-semibold">
-                    <td colspan="6" class="px-3 py-2 text-right">{{ __('accounts::note_list.col_total') }}</td>
-                    <td class="px-3 py-2 text-right num">{{ Money::format($pass->total) }}</td>
+                    <td colspan="6" class="text-right">{{ __('accounts::note_list.col_total') }}</td>
+                    <td class="text-right num">{{ Money::format($pass->total) }}</td>
                     <td></td>
                 </tr>
             </tfoot>

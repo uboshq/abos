@@ -104,6 +104,7 @@ return [
     'instrument' => 'Instrument',
     'instrument_no' => 'Cheque / reference no',
     'instrument_date' => 'Cheque date',
+    'cost_of_goods_inside' => 'internal, not part of the bill',
     'cost_of_goods' => 'Cost of goods sold',
     'paid' => 'Paid',
     'change' => 'Change',

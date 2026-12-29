@@ -9,6 +9,7 @@ use App\Core\Support\DocumentStatus;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Executive\Services\Alerts;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Sales\Models\DeliveryChallan;
 use App\Modules\Sales\Models\DeliveryEvent;
@@ -77,6 +78,11 @@ final class TheDeliveryPerformanceCountsOnTimeInFullTest extends TestCase
 
         $this->assertSame([$d->id, $c->id], collect($response->viewData('late')->items())->pluck('id')->all(),
             '⛔ দেরির তালিকা ভুল — বা সবচেয়ে পুরনো প্রতিশ্রুতি উপরে নেই।');
+
+        // ⭐ মালিকের সতর্কতা ঠিক এই পাতার দেরিই গোনে, আর এখানেই খোলে (লাইভ অডিট ১৭ নভেম্বর, খ-৯: সতর্কতায় ০, এখানে ৭০)
+        $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        $late = collect(app(Alerts::class)->all($owner, [['id' => $this->company->id, 'name' => 'A', 'only' => null]]))->firstWhere('kind', Alerts::LATE_DELIVERY);
+        $this->assertSame([2, 'sales.delivery_performance.index'], [$late['total'], $late['companies'][0]['route']]);
 
         $html = (string) $response->getContent();
         $this->assertStringContainsString(e(__('sales::delivery_performance.not_yet')), $html, 'পৌঁছায়নি চালানে "এখনো পৌঁছায়নি" লেখা নেই।');

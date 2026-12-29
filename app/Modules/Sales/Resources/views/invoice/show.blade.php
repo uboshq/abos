@@ -282,12 +282,16 @@
                     'sales::field.subtotal' => $invoice->subtotal,
                     'sales::field.discount' => $invoice->discount,
                     'sales::field.tax' => $invoice->tax,
-                    'sales::field.cost_of_goods' => auth()->user()?->can('sales.cost.view')
-                        ? $invoice->cost_of_goods
-                        : null,
                     'sales::field.total' => $invoice->total,
                 ], fn ($value) => $value !== null)" />
             </div>
+            {{-- ⓘ মোটের নিচে আলাদা — মোটের তালিকার ভেতরে থাকলে বিলেরই অংশ মনে হত (লাইভ অডিট ১৭ নভেম্বর, খ-১৪) --}}
+            @can('sales.cost.view')
+                <p class="flex justify-end gap-2 border-t border-dashed border-(--color-border) px-4 py-2 text-xs text-(--color-ink-muted)">
+                    <span>{{ __('sales::field.cost_of_goods') }} ({{ __('sales::field.cost_of_goods_inside') }})</span>
+                    <span class="num">{{ \App\Core\Support\Money::format($invoice->cost_of_goods) }}</span>
+                </p>
+            @endcan
         </section>
 
         {{--

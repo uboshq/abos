@@ -9,6 +9,7 @@ use App\Models\Approval;
 use App\Models\User;
 use App\Modules\Approval\Dashboard\ApprovalDashboard;
 use App\Modules\Governance\Services\CompanylessRows;
+use App\Modules\Sales\Services\DeliveryPerformance;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
@@ -152,7 +153,7 @@ final class Alerts
             self::STOCK_LOW => ['inventory.report.show', ['slug' => 'stock-alerts', 'status' => 'below']],
             self::STOCK_NEGATIVE => ['inventory.report.show', ['slug' => 'stock-alerts', 'status' => 'negative']],
             self::STOCK_DEAD => ['inventory.report.show', ['slug' => 'slow-dead', 'status' => 'dead']],
-            self::LATE_DELIVERY => ['sales.report.show', ['slug' => 'otif', 'from' => $since, 'to' => $today]],
+            self::LATE_DELIVERY => ['sales.delivery_performance.index', ['from' => $since, 'to' => $today]],
             self::FAILED_LOGIN => ['governance.login.index', ['only' => 'failed', 'from' => $since, 'to' => $today]],
             self::BACKDATED => ['governance.report.show', ['slug' => 'backdated', 'from' => Carbon::today()->startOfMonth()->toDateString(), 'to' => $today]],
         };
@@ -211,7 +212,13 @@ final class Alerts
             self::STOCK_LOW, self::STOCK_NEGATIVE => $this->rowsWhere($user, 'inventory.stock_alerts', $filters),
             self::STOCK_DEAD => $this->rowsWhere($user, 'inventory.slow_dead', $filters),
             // ⓘ পোস্ট হওয়ার দিন পেরিয়েছে, অথচ সময়মতো পুরো আসেনি — রিপোর্টের নিজের `due`/`otif` ঘর
-            self::LATE_DELIVERY => $this->rowsWhere($user, 'sales.otif', $filters, fn (array $r) => (int) ($r['due'] ?? 0) === 1 && (int) ($r['otif'] ?? 0) === 0),
+            /*
+             * ⛔ ডেলিভারির পাতার নিজের "দেরি" ([[DeliveryPerformance::late()]]) — আগে গোনা হত কেবল আদেশের লাইন (OTIF), তাই আদেশ
+             * ছাড়া চালান বাদ পড়ত: সতর্কতায় ০, ডেলিভারির পাতায় ৭০ (লাইভ অডিট ১৭ নভেম্বর, খ-৯; ২৯ ডিসেম্বর ২০২৬)।
+             */
+            self::LATE_DELIVERY => $user->can('sales.delivery.view')
+                ? app(DeliveryPerformance::class)->late($filters['from'], $filters['to'])->count()
+                : null,
             self::FAILED_LOGIN => $user->can('governance.login.view')
                 ? app(CompanylessRows::class)->logins($user)->failed()
                     ->whereDate('created_at', '>=', $filters['from'])

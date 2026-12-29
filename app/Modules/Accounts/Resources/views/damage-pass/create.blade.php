@@ -58,33 +58,33 @@
         </div>
 
         <div class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-            <table class="w-full text-sm" data-damage-pass-lines>
+            <table class="ui-lines w-full text-sm" data-damage-pass-lines>
                 <thead class="bg-(--color-surface-muted) text-left text-xs text-(--color-ink-muted)">
                     <tr>
-                        <th scope="col" class="w-10 px-2 py-2 text-right">#</th>
-                        <th scope="col" class="min-w-64 px-2 py-2">{{ __('accounts::damage_pass.col_party') }}</th>
-                        <th scope="col" class="w-36 px-2 py-2 text-right">{{ __('accounts::damage_pass.col_amount') }}</th>
-                        <th scope="col" class="min-w-48 px-2 py-2">{{ __('accounts::damage_pass.col_product') }}</th>
-                        <th scope="col" class="w-28 px-2 py-2 text-right">{{ __('accounts::damage_pass.col_qty') }}</th>
-                        <th scope="col" class="min-w-48 px-2 py-2">{{ __('accounts::damage_pass.col_remark') }}</th>
+                        <th scope="col" class="w-10 text-right">#</th>
+                        <th scope="col" class="min-w-64">{{ __('accounts::damage_pass.col_party') }}</th>
+                        <th scope="col" class="w-36 text-right">{{ __('accounts::damage_pass.col_amount') }}</th>
+                        <th scope="col" class="min-w-48">{{ __('accounts::damage_pass.col_product') }}</th>
+                        <th scope="col" class="w-28 text-right">{{ __('accounts::damage_pass.col_qty') }}</th>
+                        <th scope="col" class="min-w-48">{{ __('accounts::damage_pass.col_remark') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     @for ($i = 0; $i < $rows; $i++)
                         @php $line = is_array($oldLines[$i] ?? null) ? $oldLines[$i] : []; @endphp
                         <tr class="border-t border-(--color-border)" data-damage-pass-row="{{ $i }}">
-                            <td class="px-2 py-1 text-right num text-(--color-ink-muted)">{{ $i + 1 }}</td>
-                            <td class="px-2 py-1">
+                            <td class="text-right num text-(--color-ink-muted)">{{ $i + 1 }}</td>
+                            <td>
                                 <x-ui.party-search name="lines[{{ $i }}][customer_id]" :options="$parties" :selected="$line['customer_id'] ?? null"
                                                    :aria-label="__('accounts::damage_pass.col_party').' '.($i + 1)" clearable />
                                 @error('lines.'.$i.'.customer_id')<span class="text-xs text-(--color-danger)">{{ $message }}</span>@enderror
                             </td>
-                            <td class="px-2 py-1">
+                            <td>
                                 <input type="text" inputmode="decimal" name="lines[{{ $i }}][amount]" value="{{ $line['amount'] ?? '' }}"
                                        class="{{ $cell }} num text-right" aria-label="{{ __('accounts::damage_pass.col_amount').' '.($i + 1) }}">
                                 @error('lines.'.$i.'.amount')<span class="text-xs text-(--color-danger)">{{ $message }}</span>@enderror
                             </td>
-                            <td class="px-2 py-1">
+                            <td>
                                 <select name="lines[{{ $i }}][product_id]" class="{{ $cell }}" aria-label="{{ __('accounts::damage_pass.col_product').' '.($i + 1) }}">
                                     <option value="">—</option>
                                     @foreach ($products as $id => $name)
@@ -92,11 +92,11 @@
                                     @endforeach
                                 </select>
                             </td>
-                            <td class="px-2 py-1">
+                            <td>
                                 <input type="text" inputmode="decimal" name="lines[{{ $i }}][qty]" value="{{ $line['qty'] ?? '' }}"
                                        class="{{ $cell }} num text-right" aria-label="{{ __('accounts::damage_pass.col_qty').' '.($i + 1) }}">
                             </td>
-                            <td class="px-2 py-1">
+                            <td>
                                 <input type="text" name="lines[{{ $i }}][remark]" value="{{ $line['remark'] ?? '' }}" maxlength="255"
                                        class="{{ $cell }}" aria-label="{{ __('accounts::damage_pass.col_remark').' '.($i + 1) }}">
                             </td>

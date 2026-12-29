@@ -19,10 +19,14 @@
     $target = ($sourceType && $sourceId)
         ? $resolver->describe($sourceType, $sourceId)
         : null;
+
+    // ⓘ কাগজের নম্বর হাইফেনে ভেঙে দুই লাইনে যেত (লাইভ অডিট ১৭ নভেম্বর, খ-১৭) — নাম হলে আগের মতোই ভাঙে
+    $shown = trim((string) ($slot->isEmpty() ? ($target['document_no'] ?? '') : $slot));
+    $oneLine = preg_match('/^[A-Z0-9][A-Z0-9\/-]{2,24}$/', $shown) === 1 ? 'whitespace-nowrap' : '';
 @endphp
 
 @if ($target === null)
-    {{ $slot }}
+    @if ($oneLine !== '')<span class="whitespace-nowrap">{{ $slot }}</span>@else{{ $slot }}@endif
 {{-- ⚠️ ঠিকানাটা সত্যিই আছে কি না — একটা মডিউল নেই-এমন রুট ঘোষণা করলে (২ অক্টোবর ২০২৬: ReasonCode →
      master_data.reason.show) গোটা রিপোর্ট ৫০০ দিত; এখন সেই এক ঘর কেবল লেখা হয়ে থাকে --}}
 {{-- ⓘ কোম্পানির বন্ধ পর্দায় লিংক নয় — চাপলে কেবল ৪০৪ পেত ([[RefuseSwitchedOffScreens::refuses()]], মেনুর একই প্রশ্ন; ডেমো হাঁটা,
@@ -30,12 +34,12 @@
 @elseif ($target['resolved'] && $target['route'] && \Illuminate\Support\Facades\Route::has($target['route'][0])
     && ! app(\App\Http\Middleware\RefuseSwitchedOffScreens::class)->refuses($target['route'][0], (array) ($target['route'][1] ?? [])))
     <a href="{{ route($target['route'][0], $target['route'][1] ?? []) }}"
-       {{ $attributes->merge(['class' => 'text-(--color-brand-500) underline-offset-2 hover:underline']) }}
+       {{ $attributes->merge(['class' => trim('text-(--color-brand-500) underline-offset-2 hover:underline '.$oneLine)]) }}
        title="{{ $target['label'] }}">
         {{ $slot->isEmpty() ? $target['document_no'] : $slot }}
     </a>
 @else
-    <span {{ $attributes->merge(['class' => 'text-(--color-ink-muted)']) }}
+    <span {{ $attributes->merge(['class' => trim('text-(--color-ink-muted) '.$oneLine)]) }}
           title="{{ $target['label'] }}">
         {{ $slot->isEmpty() ? ($target['document_no'] ?? '—') : $slot }}
     </span>

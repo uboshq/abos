@@ -57,7 +57,9 @@ final class DailySummary
         return [
             'date' => $day->copy(),
             'company' => \App\Models\Company::query()->find(CompanyContext::id()),
-            'branch_id' => CompanyContext::branchId(),
+            // ⛔ অঙ্কগুলো যে শাখায় দেখা হচ্ছে ([[ViewedBranch]]) তার, কাজের শাখার নয় — আগে "সব শাখা"র অঙ্কের মাথায় এক শাখার নাম
+            // বসত (লাইভ অডিট ১৭ নভেম্বর, খ-১৩)
+            'branch_id' => ViewedBranch::one(),
             'sales' => $sales,
             'fare' => $fare,
             'money' => $money,
@@ -144,7 +146,8 @@ final class DailySummary
     {
         $d = $day->toDateString();
         $prev = $day->copy()->subDay()->toDateString();
-        $branch = CompanyContext::branchId();
+        // ⛔ চলাচল যে শাখার, শুরু আর শেষের জেরও সেই শাখার — আগে জের ছিল কাজের শাখার, তাই "সব শাখা"-তে শুরু + ঢোকা − বেরোনো ≠ শেষ
+        $branch = ViewedBranch::one();
 
         $tills = CashTill::query()->with('holder')->get()->keyBy('account_id');
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Executive;
 
 use App\Core\Support\CompanyContext;
+use App\Models\Branch;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Accounts\Models\Account;
@@ -12,6 +13,7 @@ use App\Modules\Accounts\Services\CashTillService;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Executive\Notifications\DailySummaryMail;
+use App\Modules\Executive\Services\DailySummary;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Sales\Models\DeliveryChallan;
@@ -76,6 +78,26 @@ final class TheDailySummaryTellsTheDayTest extends TestCase
         $this->assertStringContainsString('Daily till', $html, '⛔ কাউন্টার ধরে টাকার ছকে আজকের টিল নেই।');
         // ⓘ পণ্যের নাম পাতার ভাষায় — বাংলা বা ইংরেজি, যেটা আঁকা হয়
         $this->assertMatchesRegularExpression('/data-reorder-row>\s*<td>\s*(?:'.preg_quote(e($product->name('bn')), '/').'|'.preg_quote(e($product->name('en')), '/').')\s*</u', $html, '⛔ সীমার নিচের পণ্য "অর্ডার দিতে হবে"-তে নেই।');
+    }
+
+    /** ⛔ "সব শাখা"-র চলাচলের পাশে এক শাখার জের আর নাম বসত (লাইভ অডিট ১৭ নভেম্বর, খ-১৩)। */
+    public function test_all_branches_means_all_branches_in_the_name_and_in_every_balance(): void
+    {
+        $this->sell();
+        $other = Branch::query()->create(['company_id' => CompanyContext::id(), 'code' => 'ZZ-B', 'name_en' => 'Zed branch']);
+        CompanyContext::set(CompanyContext::id(), $other->id);
+        $this->owner->forceFill(['view_all_branches' => true])->save();
+
+        $day = app(DailySummary::class)->for(Carbon::today());
+
+        $this->assertNull($day['branch_id'], '⛔ সব শাখার অঙ্কের মাথায় এক শাখার নাম।');
+        $this->assertGreaterThan(0, $day['money']['rows']->count());
+        foreach ($day['money']['rows'] as $row) {
+            $this->assertSame(0, bccomp(bcsub(bcadd($row['opening'], $row['in'], 4), $row['out'], 4), $row['closing'], 4), "⛔ {$row['name']}: শুরু + ঢোকা − বেরোনো ≠ শেষ।");
+        }
+
+        $this->owner->forceFill(['view_all_branches' => false])->save();
+        $this->assertSame($other->id, app(DailySummary::class)->for(Carbon::today())['branch_id']);
     }
 
     public function test_the_day_prints_as_an_a4_landscape_pdf(): void
