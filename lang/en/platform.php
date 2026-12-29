@@ -33,7 +33,7 @@ return [
     'types' => [
         'grocery' => 'Grocery / supershop', 'electronics' => 'Electronics', 'mobile' => 'Mobile phones', 'gadget_shop' => 'Gadgets',
         'service_centre' => 'Service centre', 'pharmacy' => 'Pharmacy', 'cosmetics' => 'Cosmetics', 'restaurant' => 'Restaurant',
-        'salon' => 'Salon / parlour', 'wholesale' => 'Wholesaler', 'distributor' => 'Depot / distributor', 'ecommerce' => 'E-commerce',
+        'salon' => 'Salon / parlour', 'wholesale' => 'Wholesaler', 'distributor' => 'Depot / distributor', 'ecommerce' => 'E-commerce', 'crm_only' => 'CRM only (customers and leads)',
         'barber' => 'Barber shop', 'beauty_parlour' => 'Beauty parlour / salon', 'spa' => 'Spa / wellness', 'nail_studio' => 'Nail studio',
         'beauty_clinic' => 'Skin / aesthetic clinic', 'beauty_chain' => 'Beauty chain / franchise',
         'factory' => 'Factory / manufacturing', 'full' => 'Full access (every module)', 'other' => 'Other',

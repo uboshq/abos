@@ -87,6 +87,11 @@ return [
             // ⓘ CRM-এর কার্ড থেকে লিড + বোতামে (মেনু ছাঁটাই, নিয়ম ক, ২২ ডিসেম্বর ২০২৬)
             'settings' => ['inventory.lots_always' => false], 'plus' => ['crm_card']],
 
+        // ⭐ শুধু CRM (CRM চেকলিস্ট, "পণ্য" ভাগ; ২৯ ডিসেম্বর ২০২৬) — লাইসেন্সের 'crm' সংস্করণের ([[config/abos.php]] editions) একই
+        //   তালিকা, এবার প্ল্যাটফর্ম থেকে ভাড়াটেকে দেওয়া যায়। বিক্রি বন্ধ থাকলেও CRM একা চলে; পরে ধরন বদলালে বাকিটা খোলে।
+        'crm_only' => ['family' => 'shop', 'modules' => ['crm', 'customer', 'approval', 'notification', 'messaging', 'mail'], 'pos' => null,
+            'seats' => 5, 'roles' => ['Manager', 'Field Sales'], 'settings' => [], 'plus' => ['crm_card']],
+
         // ⓘ the six beauty kinds of the owner's plan v3.0 - same modules as a salon; the demo opens one of each
         'barber' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 5, 'roles' => $beautyRoles, 'settings' => $beautySettings],
         'beauty_parlour' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 6, 'roles' => $beautyRoles, 'settings' => $beautySettings],

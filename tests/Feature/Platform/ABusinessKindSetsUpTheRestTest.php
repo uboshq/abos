@@ -50,7 +50,7 @@ final class ABusinessKindSetsUpTheRestTest extends TestCase
     public function test_the_list_is_whole(): void
     {
         $this->assertSame(['grocery', 'electronics', 'mobile', 'gadget_shop', 'service_centre', 'pharmacy', 'cosmetics', 'restaurant',
-            'salon', 'wholesale', 'distributor', 'factory', 'ecommerce', 'barber', 'beauty_parlour', 'spa', 'nail_studio', 'beauty_clinic', 'beauty_chain', 'full'],
+            'salon', 'wholesale', 'distributor', 'factory', 'ecommerce', 'crm_only', 'barber', 'beauty_parlour', 'spa', 'nail_studio', 'beauty_clinic', 'beauty_chain', 'full'],
             BusinessKinds::offered());
         // ⓘ each kind brings its own module (CO, 20 Dec 2026)
         foreach (['salon' => 'beauty', 'barber' => 'beauty', 'restaurant' => 'restaurant', 'ecommerce' => 'commerce', 'service_centre' => 'service'] as $kind => $code) {
@@ -185,6 +185,20 @@ final class ABusinessKindSetsUpTheRestTest extends TestCase
         $this->assertTrue($this->setting($company, 'pos.enabled'));
         $this->assertTrue($this->setting($company, 'restaurant.enabled'));
         $this->assertTrue($this->setting($company, 'sales.menu_hidden'), 'the Sales menus stay out of a restaurant\'s way');
+    }
+
+    /** ⭐ শুধু CRM (২৯ ডিসেম্বর ২০২৬) — CRM খোলে, বিক্রি-মজুদ-কাউন্টার বন্ধ; লাইসেন্সের একই সংস্করণের বাইরে কিছু চালু হয় না */
+    public function test_a_crm_only_company_gets_the_crm_and_none_of_the_trade(): void
+    {
+        $company = $this->open('Lead House', 'crm_only');
+
+        foreach (['crm', 'customer'] as $on) {
+            $this->assertTrue($this->setting($company, $on.'.enabled'), "⛔ {$on} is off");
+        }
+        foreach (['sales', 'pos', 'inventory', 'purchase', 'commerce'] as $off) {
+            $this->assertFalse($this->setting($company, $off.'.enabled'), "⛔ {$off} is on in a CRM-only company");
+        }
+        $this->assertSame([], array_diff(BusinessKinds::get('crm_only')['modules'], config('abos.licence.editions.crm')), 'the kind and the licence edition disagree');
     }
 
     public function test_full_access_switches_every_module_on(): void
