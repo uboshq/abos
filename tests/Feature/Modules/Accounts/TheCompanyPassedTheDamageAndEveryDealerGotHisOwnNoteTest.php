@@ -287,7 +287,7 @@ final class TheCompanyPassedTheDamageAndEveryDealerGotHisOwnNoteTest extends Tes
         ]]);
         $own = $passes->create(['claim_month' => '2026-11', 'lines' => [['customer_id' => $this->second->id, 'amount' => '30']]]);
 
-        $salesman = User::query()->where('email', 'salesman@abos.test')->firstOrFail();
+        $salesman = User::query()->where('email', 'sales@abos.test')->firstOrFail();
         DealerBinding::query()->create(['company_id' => $this->company->id, 'user_id' => $salesman->id,
             'customer_id' => $this->second->id, 'starts_on' => now()->subDay()->toDateString()]);
         app(SettingsService::class)->set(DealerScope::SWITCH, true);
