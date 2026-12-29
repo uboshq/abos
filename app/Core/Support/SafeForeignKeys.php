@@ -52,6 +52,45 @@ final class SafeForeignKeys
         }
     }
 
+    /**
+     * ⛔ আগে থেকে থাকা CASCADE key → RESTRICT: মূল সারি মুছলে প্রমাণের সারি (খাতা, মজুদ, দাবি, সই) আর নীরবে যায় না, ডাটাবেস থামায়।
+     *
+     * ⓘ key-টা আগেই ছিল, তাই মডিউল পেরোনো জোড়াও চলে — নতুন কোনো বাঁধন নয়, কেবল নিয়মটা কড়া। মাঝপথে থামলে আবার চালালে বাকিটা শেষ হয়।
+     *
+     * @param  list<array{0: string, 1: string, 2: string}>  $links  [টেবিল, ঘর, মূল টেবিল]
+     */
+    public static function lock(array $links): void
+    {
+        self::rule($links, 'restrict');
+    }
+
+    /** @param  list<array{0: string, 1: string, 2: string}>  $links */
+    public static function unlock(array $links): void
+    {
+        self::rule($links, 'cascade');
+    }
+
+    /** @param  list<array{0: string, 1: string, 2: string}>  $links */
+    private static function rule(array $links, string $rule): void
+    {
+        foreach ($links as [$table, $column, $parent]) {
+            if (! Schema::hasTable($parent) || ! Schema::hasColumn($table, $column)) {
+                continue;
+            }
+
+            foreach (Schema::getForeignKeys($table) as $key) {
+                if ($key['columns'] === [$column] && $key['on_delete'] !== $rule) {
+                    // ⓘ key-এর আসল নাম ধরে — পুরনো টেবিলে নামটা Laravel-এর ধাঁচের না-ও হতে পারে
+                    Schema::table($table, fn (Blueprint $t) => $t->dropForeign($key['name']));
+                }
+            }
+
+            if (! self::has($table, $column)) {
+                Schema::table($table, fn (Blueprint $t) => $t->foreign($column)->references('id')->on($parent)->onDelete($rule));
+            }
+        }
+    }
+
     private static function has(string $table, string $column): bool
     {
         foreach (Schema::getForeignKeys($table) as $key) {

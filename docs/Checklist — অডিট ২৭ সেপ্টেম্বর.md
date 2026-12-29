@@ -119,7 +119,7 @@
 
 **§৪ তথ্যের গাঁথুনি**
 - [ ] `ledger_entries.account_id`-এ বাঁধন (আগে লাইভে অনাথ সারি গোনা)
-- [ ] হিসাবের টেবিলে CASCADE → RESTRICT + পাহারা
+- [x] হিসাবের টেবিলে CASCADE → RESTRICT + পাহারা · `SafeForeignKeys::lock()`, আট মডিউলের মাইগ্রেশন `2028_03_22_*` · AMasterNeverTakesTheBooksWithItTest
 - [x] খতিয়ানের সিলে আলাদা চাবি `LEDGER_SEAL_KEY`, সংস্করণসহ · aadfa516 · TheLedgerSealSharedTheKeyThatOpensTheCookiesTest · মাথার নিজের সিল: 5583a23c · TheBooksCouldBeEditedAndNobodyWouldKnowTest · লাইভ✓ · ⓘ বিবরণ আর কাগজের নম্বর সিলে নেই (রিপোর্টের বাড়তি কথা)
 - [~] ভাড়া আর বেতন-চালানোর অদ্বিতীয় সূচক + তালা · তালা আর আবার পড়া: ভাড়া 11e65c95 · TheSecondClickPostedTheMoneyAgainTest · বেতন-চালান 5765ba5c · TwoPayrollRunsForTheSameMonthTest · লাইভ✓ · বাকি: অদ্বিতীয় সূচক (বেতনে ইচ্ছে করে নেই — বাতিল চালান থাকে)
 - [ ] লাইভে SHOW INDEX-এর স্ক্রিপ্ট (চালাবেন abos-db)
@@ -134,7 +134,7 @@
 - [ ] বড় আমদানি, PDF আর এক্সপোর্ট কিউতে
 
 **§৮ ভাষা**
-- [ ] PostingException-এর বার্তা অনুবাদ হয়
+- [x] PostingException-এর বার্তা অনুবাদ হয় · `PostingException::said()` / `forPeople()` · APostingRefusalSpeaksBanglaTest
 - [ ] FinancePlan-এর লেখা ভাষার চাবিতে, ইংরেজিসহ
 
 **অডিটের ঘরের বাইরে, একই দিনে (২৮ সেপ্টেম্বর)**
