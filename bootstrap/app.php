@@ -334,6 +334,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
             // ⭐ সাপোর্টের "কোম্পানির চোখে দেখা" — কেবল পড়া, মেয়াদ শেষে নিজে থেকে ফেরে
             \App\Http\Middleware\ViewAsIsReadOnly::class,
+
+            // ⭐ ★ দেওয়া দৃশ্যটা সত্যিই শুরুতে খোলে — আগে তারাটা কেউ পড়ত না (অডিট C-05, ৩০ ডিসেম্বর ২০২৬); সব পাহারার পরে
+            \App\Http\Middleware\OpensTheFavouriteView::class,
         ]);
 
         /*

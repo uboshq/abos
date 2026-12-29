@@ -136,6 +136,38 @@ class ASavedViewBringsTheFiltersBackTest extends TestCase
         $this->assertSame('তৃতীয়', $defaults->first());
     }
 
+    /** ⭐ ★ দেওয়া দৃশ্যটাই খোলে — আগে তারাটা কেবল রাখা হত, কেউ পড়ত না (অডিট C-05) */
+    public function test_the_favourite_view_is_what_opens(): void
+    {
+        $bare = route(self::SCREEN);
+        $this->get($bare)->assertOk();
+
+        $view = SavedView::query()->create(['user_id' => $this->user->id, 'screen' => self::SCREEN, 'name' => 'রোজকার', 'query' => 'q=abc']);
+        $this->get($bare)->assertOk();
+
+        $view->makeDefault();
+        $this->get($bare)->assertRedirect($view->url());
+        $this->from(route('dashboard'))->get($bare)->assertRedirect($view->url());
+        $this->get($view->url())->assertOk();
+    }
+
+    /** ⛔ "সব সারি", নিজের ছাঁকনি, কাজ সেরে ফেরা, পাতার ভিতরের ডাক — কোনোটাতেই জোর করে বসে না */
+    public function test_the_favourite_view_never_traps_anyone(): void
+    {
+        $bare = route(self::SCREEN);
+        $view = SavedView::query()->create(['user_id' => $this->user->id, 'screen' => self::SCREEN, 'name' => 'রোজকার', 'query' => 'q=abc']);
+        $view->makeDefault();
+
+        $this->from($view->url())->get($bare)->assertOk();
+        $this->from(route('dashboard'))->get($bare.'?q=xyz')->assertOk();
+        $this->from(route('dashboard'))->get($bare, ['X-Requested-With' => 'XMLHttpRequest'])->assertOk();
+        $this->from(route('dashboard'))->withSession(['saved' => 'রাখা হলো', '_flash' => ['old' => ['saved'], 'new' => []]])->get($bare)->assertOk();
+
+        $other = User::query()->where('id', '!=', $this->user->id)->firstOrFail();
+        $view->forceFill(['user_id' => $other->id])->save();
+        $this->from(route('dashboard'))->get($bare)->assertOk();
+    }
+
     /**
      * অন্যের দৃশ্যে হাত দেওয়া যায় না।
      */
