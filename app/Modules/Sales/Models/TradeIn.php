@@ -179,7 +179,7 @@ class TradeIn extends Model implements Drillable, ShowsItselfForSigning
      * ⛔ বাতিল বা সইয়ের অপেক্ষার কাগজ নয়, আর ছবিটা মোছা হলে সেটাও নয়।
      *
      * @param  list<int>|null  $customers  null = সবাই
-     * @return Collection<int, self> গ্রাহক => কাগজ
+     * @return Collection<int, static> গ্রাহক => কাগজ
      */
     public static function keptNids(?array $customers = null): Collection
     {
@@ -192,7 +192,7 @@ class TradeIn extends Model implements Drillable, ShowsItselfForSigning
 
         return self::acrossBranches()->whereIn('id', $latest->pluck('id'))
             ->get(['id', 'customer_id', 'seller_nid', 'nid_photo_id', 'document_no', 'trx_date'])
-            ->keyBy(fn (self $t) => (int) $t->customer_id);
+            ->toBase()->keyBy(fn (self $t) => (int) $t->customer_id);
     }
 
     /** ⓘ NID-এর শেষ ৪ অঙ্ক — চেনা যায়, পুরো নম্বর পর্দায় ছড়ায় না */

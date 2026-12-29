@@ -149,6 +149,7 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
         'pos.memberships.change' => 'asks to move one customer to another tier (an approval on the customer, company-wide — a customer\'s tier is not a branch\'s); no money',
         'sales.doctor.quick' => 'adds a doctor to the pharmacy list from the counter in one step (a master row, JSON, no _branch); no paper, no money',
         'sales.pos.gift_card' => 'reads a gift card\'s balance and checks its PIN for the counter (JSON); changes nothing but the wrong-PIN count',
+        'sales.pos.seller_check' => 'asks whether one NID sold used phones too often (JSON); POST only so the NID stays out of the URL and the logs — changes nothing',
         'sales.pos.points_otp' => 'sends the customer a one-time code before points are spent (JSON); no paper, no money — spending happens in checkout, the guarded door',
         'sales.pos.points_verify' => 'checks that one-time code (JSON); no paper, no money',
         'service.job.bulk' => 'assigns a technician, moves the status or tags jobs already in hand, each re-read in its own branch under lock; makes no new paper, moves no money',

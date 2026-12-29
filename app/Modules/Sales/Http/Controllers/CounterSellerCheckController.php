@@ -32,7 +32,7 @@ final class CounterSellerCheckController extends Controller implements HasMiddle
 
         $nid = trim((string) ($data['nid'] ?? ''));
         if ($nid === '' && isset($data['customer_id'])) {
-            $nid = (string) (TradeIn::keptNids([(int) $data['customer_id']])->first()?->seller_nid ?? '');
+            $nid = (string) (TradeIn::keptNids([(int) $data['customer_id']])->first()->seller_nid ?? '');
         }
 
         return response()->json(['warning' => $repeats->warning($nid)]);
