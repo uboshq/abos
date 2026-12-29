@@ -151,7 +151,8 @@ final class ThePageAsksForItsDocumentsOnceTest extends TestCase
         return array_map(function (int $i) use ($product, $warehouse, $customers): array {
             $bill = app(DirectSaleService::class)->complete(
                 ['customer_id' => $customers[$i % 2], 'warehouse_id' => $warehouse, 'own_transport' => '1'],
-                [['product_id' => $product, 'qty' => '1', 'rate' => '10', 'free_qty' => '0']],
+                // ⓘ পরিমাণ আলাদা: হুবহু একই বিল পরপর দুবার পাকা হয় না ([[DirectSaleService::refuseARepeatBill()]])
+                [['product_id' => $product, 'qty' => (string) ($i + 1), 'rate' => '10', 'free_qty' => '0']],
             )['invoice'];
 
             return ['source_type' => 'sales_invoice', 'source_id' => (int) $bill->id];
