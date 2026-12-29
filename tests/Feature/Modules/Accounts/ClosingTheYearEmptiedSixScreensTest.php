@@ -20,6 +20,7 @@ use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\YearEndService;
 use App\Modules\Finance\Services\BudgetService;
 use App\Modules\Finance\Services\FinanceCharts;
+use App\Modules\Finance\Services\LoanBox;
 use App\Modules\Hr\Services\WppfService;
 use App\Modules\Sales\Dashboard\SalesBoard;
 use Database\Seeders\DemoSeeder;
@@ -96,10 +97,15 @@ final class ClosingTheYearEmptiedSixScreensTest extends TestCase
             ['account_id' => StandardChart::find(StandardChart::WPPF_EXPENSE)->id, 'debit' => '1000'],
             ['account_id' => app(CashTillService::class)->ensurePrimaryTill()->account->id, 'credit' => '1000'],
         ]);
+        app(PostingEngine::class)->post(sourceType: 'test_interest', sourceId: 1, trxDate: Carbon::today()->toDateString(), lines: [
+            ['account_id' => StandardChart::find(StandardChart::INTEREST_EXPENSE)->id, 'debit' => '500'],
+            ['account_id' => app(CashTillService::class)->ensurePrimaryTill()->account->id, 'credit' => '500'],
+        ]);
 
         $before = $this->readTheDashboards();
-        $this->assertSame(0, bccomp($before['accounts']['net'], '19000', 2), 'প্রস্তুতিটাই ভুল — শেষ মাসের লাভ ১৯,০০০ নয়: '.$before['accounts']['net']);
+        $this->assertSame(0, bccomp($before['accounts']['net'], '18500', 2), 'প্রস্তুতিটাই ভুল — শেষ মাসের লাভ ১৮,৫০০ নয়: '.$before['accounts']['net']);
         $this->assertSame(0, bccomp($before['wppf'], '1000', 2));
+        $this->assertSame(0, bccomp($before['interest'], '500', 2), 'প্রস্তুতিটাই ভুল — ঋণের কার্ডে সুদ নেই।');
 
         app(YearEndService::class)->close($this->year);
 
@@ -108,14 +114,14 @@ final class ClosingTheYearEmptiedSixScreensTest extends TestCase
         // ⓘ পরের মাসে "গত মাসের লাভ" — বন্ধের দাখিলা ঠিক সেখানেই পড়ে
         $this->travelTo(Carbon::parse($this->year->ends_on)->addDays(3)->setTime(12, 0));
         app(LedgerBalances::class)->forget();
-        $this->assertSame(0, bccomp(app(AccountsBoard::class)->pnl()['last_net'], '19000', 2));
+        $this->assertSame(0, bccomp(app(AccountsBoard::class)->pnl()['last_net'], '18500', 2));
 
         // ⛔ আর উল্টো দিক: সঞ্চিত মুনাফায় লাভটা সত্যিই গেছে — সেখানে দাখিলাটা বাদ পড়ে না
         $end = Carbon::parse($this->year->ends_on);
         $this->assertNotSame(0, bccomp(StandardChart::find(StandardChart::RETAINED_EARNINGS)->activityBetween($end, $end), '0', 2));
     }
 
-    /** @return array{accounts: array<string, string>, bars: mixed, finance: mixed, sales: array<string, string>, wppf: string} */
+    /** @return array{accounts: array<string, string>, bars: mixed, finance: mixed, sales: array<string, string>, wppf: string, interest: string} */
     private function readTheDashboards(): array
     {
         app(LedgerBalances::class)->forget();
@@ -128,6 +134,7 @@ final class ClosingTheYearEmptiedSixScreensTest extends TestCase
             'finance' => end($months),
             'sales' => app(SalesBoard::class)->profitLadder(),
             'wppf' => app(WppfService::class)->figuresFor($this->year)['charged'],
+            'interest' => app(LoanBox::class)->on()['interest_month'],
         ];
     }
 

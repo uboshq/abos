@@ -210,7 +210,19 @@ final class LoanBox
     {
         $account = StandardChart::find($code);
 
-        return $account === null ? '0' : bcsub($this->balance($account, $to->toDateString()), $this->balance($account, $from->copy()->subDay()->toDateString()), 4);
+        if ($account === null) {
+            return '0';
+        }
+
+        // ⓘ দুই জেরের ফারাক নয় — বছর বন্ধের দাখিলা তাতে সুদ মুছে দিত ([[Account::activityBetween()]], ৩০ ডিসেম্বর ২০২৬)
+        $ids = $this->scope->viewBranchIds(auth()->user());
+        $total = '0';
+
+        foreach ($ids === null ? [null] : $ids as $branch) {
+            $total = bcadd($total, $account->activityBetween($from, $to, $branch), 4);
+        }
+
+        return $total;
     }
 
     private function digits(string $s): string

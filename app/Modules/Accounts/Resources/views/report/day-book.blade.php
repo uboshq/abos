@@ -81,6 +81,7 @@
                     </tr>
                 </thead>
                 <tbody>
+                    @php(app(\App\Core\Engines\Drill\DrillResolver::class)->expectRows(array_merge([], ...array_column($book['journals'], 'entries'))))
                     @foreach ($book['journals'] as $journal)
                         <tr class="bg-(--color-surface-muted) font-semibold" data-journal="{{ $journal['key'] }}">
                             <td colspan="9">{{ __('accounts::daybook.journal.'.$journal['key']) }}</td>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Engines\Drill;
 
 use App\Core\Contracts\Drillable;
+use App\Core\Engines\Report\ReportColumn;
 use App\Core\Module\ModuleRegistry;
 use Illuminate\Database\Eloquent\Model;
 use RuntimeException;
@@ -40,6 +41,16 @@ final class DrillResolver
      */
     private array $seen = [];
 
+    /**
+     * পাতায় যে কাগজগুলো লাগবে বলে জানা — ধরন => [আইডি => আইডি] ([[expectRows()]])।
+     *
+     * @var array<string, array<int|string, int|string>>
+     */
+    private array $expected = [];
+
+    /** ⓘ এক প্রশ্নে সর্বোচ্চ কত আইডি */
+    private const BATCH = 500;
+
     public function __construct(private readonly ModuleRegistry $registry) {}
 
     /**
@@ -51,6 +62,80 @@ final class DrillResolver
     public function forget(): void
     {
         $this->seen = [];
+        $this->expected = [];
+    }
+
+    /**
+     * ⭐ গোটা পাতার সারি আগে থেকে জানানো — প্রথম লিংকটা চাইলে একই ধরনের সব কাগজ একবারে আসে, সারি প্রতি একটা প্রশ্ন নয়
+     * (২৭ সেপ্টেম্বরের অডিট ক §৫, ৩০ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ এখানে ডাটাবেসে যাওয়া হয় না: লিংক না আঁকলে কিছুই লাগে না। ⓘ রিপোর্টে কোন ঘরে কাগজের ধরন আর আইডি, তা কলাম বলে।
+     *
+     * @param  iterable<mixed>  $rows
+     * @param  iterable<ReportColumn>  $columns
+     */
+    public function expectRows(iterable $rows, iterable $columns = []): void
+    {
+        $pairs = ['source_type|source_id' => ['source_type', 'source_id']];
+
+        foreach ($columns as $column) {
+            $source = $column->drill['source'] ?? null;
+
+            foreach ([[$column->sourceTypeKey, $column->sourceIdKey], [$source['type'] ?? null, $source['id'] ?? null]] as [$type, $id]) {
+                if ($type !== null && $id !== null) {
+                    $pairs[$type.'|'.$id] = [$type, $id];
+                }
+            }
+        }
+
+        foreach ($rows as $row) {
+            $cells = match (true) {
+                $row instanceof Model => $row->getAttributes(),
+                is_array($row) => $row,
+                $row instanceof \stdClass => (array) $row,
+                default => [],
+            };
+
+            foreach ($pairs as [$type, $id]) {
+                if (is_string($cells[$type] ?? null) && is_numeric($cells[$id] ?? null)) {
+                    $this->expected[self::base($cells[$type])][$cells[$id]] = $cells[$id];
+                }
+            }
+        }
+    }
+
+    /** ⓘ "expense_voucher:reversal" → "expense_voucher" — বিপরীত এন্ট্রিও মূল কাগজের */
+    private static function base(string $sourceType): string
+    {
+        return str_contains($sourceType, ':') ? (string) strtok($sourceType, ':') : $sourceType;
+    }
+
+    /**
+     * জানা কাগজগুলো একবারে তোলা — নিয়ম [[resolve()]]-এর একার খোঁজার মতোই (নাগাল, শাখার দেয়াল); না পাওয়াগুলোও মনে থাকে।
+     *
+     * @param  class-string<Model>  $modelClass
+     */
+    private function fetchExpected(string $sourceType, string $modelClass): void
+    {
+        $ids = array_filter($this->expected[$sourceType] ?? [], fn (int|string $id): bool => ! array_key_exists($sourceType.'#'.$id, $this->seen));
+        unset($this->expected[$sourceType]);
+
+        foreach (array_chunk($ids, self::BATCH) as $some) {
+            $found = method_exists($modelClass, 'findManyInReach')
+                ? $modelClass::findManyInReach($some)
+                : $modelClass::query()->whereKey($some)->get();
+
+            // ⓘ লেখায় পক্ষের নাম লাগে (`drillLabel()`) — সম্পর্কও গোটা দলের একবারে
+            $byId = $found->withRelationshipAutoloading()->keyBy(fn (Model $m): string => (string) $m->getKey());
+
+            foreach ($some as $id) {
+                $model = $byId->get((string) $id);
+
+                if ($model === null || $model instanceof Drillable) {
+                    $this->seen[$sourceType.'#'.$id] = $model;
+                }
+            }
+        }
     }
 
     /** @return array<string, class-string> */
@@ -128,9 +213,7 @@ final class DrillResolver
          * একটা উল্টো এন্ট্রি দেখে প্রথম প্রশ্নই হয় "এটা কীসের"। উপসর্গটা
          * ছেঁটে দিলে উত্তরটা এক ক্লিক দূরে থাকে।
          */
-        $sourceType = str_contains($sourceType, ':')
-            ? strtok($sourceType, ':')
-            : $sourceType;
+        $sourceType = self::base($sourceType);
 
         $modelClass = $this->map()[$sourceType] ?? null;
 
@@ -146,6 +229,14 @@ final class DrillResolver
 
         if (array_key_exists($key, $this->seen)) {
             return $this->seen[$key];
+        }
+
+        if (isset($this->expected[$sourceType][$sourceId])) {
+            $this->fetchExpected($sourceType, $modelClass);
+
+            if (array_key_exists($key, $this->seen)) {
+                return $this->seen[$key];
+            }
         }
 
         /*

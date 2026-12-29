@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Models\UserDataScope;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Accounts\Services\YearEndService;
 use App\Modules\Hr\Models\WppfProvision;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -113,7 +114,7 @@ final class WppfService
             ->where('accounts.code', StandardChart::WPPF_EXPENSE)
             ->whereBetween('ledger_entries.trx_date', [$from, $to])
             // ⛔ বছর বন্ধের দাখিলা বাদ, লাভ-ক্ষতির রিপোর্টের মতোই — নইলে বন্ধের পরে তহবিলের খরচ শূন্য পড়ত আর ভিত্তি কমে যেত
-            ->whereNotIn('ledger_entries.source_type', \App\Modules\Accounts\Services\YearEndService::closingSources())
+            ->whereNotIn('ledger_entries.source_type', YearEndService::closingSources())
             ->selectRaw('COALESCE(SUM(ledger_entries.debit - ledger_entries.credit), 0) as net')
             ->value('net') ?? '0');
 

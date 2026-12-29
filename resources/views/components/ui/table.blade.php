@@ -4,6 +4,8 @@
 --}}
 @php
     $items = is_array($rows) ? $rows : iterator_to_array($rows);
+    // ⓘ সারির কাগজের লিংকগুলো গোটা পাতার একবারে ([[DrillResolver::expectRows()]])
+    app(\App\Core\Engines\Drill\DrillResolver::class)->expectRows($items);
 @endphp
 
 {{-- ⓘ "অ্যাকশন ▾ → গ্রাহককে পাঠান" ফিরে আসে এই তালিকাতেই — লিংকটা এখানে, কপি করার বোতামসহ (মালিক, ৮ নভেম্বর ২০২৬) --}}

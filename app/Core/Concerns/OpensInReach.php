@@ -8,6 +8,7 @@ use App\Core\Engines\Approval\PaperSigners;
 use App\Core\Services\DataScope;
 use App\Models\User;
 use App\Models\UserDataScope;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -67,5 +68,19 @@ trait OpensInReach
         }
 
         return $row !== null && static::opensFor(auth()->user(), $row) ? $row : null;
+    }
+
+    /**
+     * [[findInReach()]] — একসাথে অনেকগুলো, এক প্রশ্নে; বিচার প্রতিটা কাগজে আলাদা, একই নিয়মে।
+     *
+     * @param  array<int|string>  $ids
+     * @return Collection<int, static>
+     */
+    public static function findManyInReach(array $ids): Collection
+    {
+        $user = auth()->user();
+        $rows = static::acrossBranches()->whereKey($ids)->get();
+
+        return $user instanceof User ? $rows->filter(fn (Model $row): bool => static::opensFor($user, $row))->values() : $rows;
     }
 }

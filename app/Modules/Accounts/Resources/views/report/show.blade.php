@@ -110,8 +110,10 @@
         ⭐ সংখ্যা সবসময় ডানে — টাকা, পরিমাণ, শতাংশ, জের, আর যে লেখার কলামের প্রতিটা মান কেবল সংখ্যা ("কয়দিন", "কয়জন")
         (মালিকের অডিট, ২৫ নভেম্বর ২০২৬)। ⓘ কোড, নম্বর, ফোন, বছর সংখ্যা হলেও লেখা — বাঁয়ে।
     */
-    $numKeys = \App\Core\Engines\Report\ReportResult::rightAligned($columns, $result->isSplitByBranch()
-        ? array_merge([], ...array_map(fn ($s) => $s->rows, $result->sections)) : $result->rows);
+    $allRows = $result->isSplitByBranch() ? array_merge([], ...array_map(fn ($s) => $s->rows, $result->sections)) : $result->rows;
+    $numKeys = \App\Core\Engines\Report\ReportResult::rightAligned($columns, $allRows);
+    // ⓘ সারির কাগজের লিংকগুলো গোটা পাতার একবারে ([[DrillResolver::expectRows()]])
+    app(\App\Core\Engines\Drill\DrillResolver::class)->expectRows($allRows, $columns);
 
     // ⭐ মাথা সবার আগে — ABOS-এর তিন রূপে মোটের ফিতা আর কথার বাক্স মাথার বারের নিচে, নোটিশ ⓘ-তে (মালিক, ২৪ নভেম্বর ২০২৬)
     $abosHead = \App\Core\Support\AbosHead::on();
