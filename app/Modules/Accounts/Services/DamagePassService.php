@@ -51,8 +51,8 @@ final class DamagePassService
     /**
      * খসড়া তালিকা — খাতায় কিছু যায় না।
      *
-     * @param  array{claim_month: string, pass_ref?: ?string, pass_date?: ?string, trx_date?: ?string, narration?: ?string,
-     *               lines: list<array<string, mixed>>}  $data
+     * @param  array{claim_month?: ?string, pass_ref?: ?string, pass_date?: ?string, trx_date?: ?string, narration?: ?string,
+     *               lines?: list<array<string, mixed>>}  $data
      */
     public function create(array $data): DamagePass
     {
