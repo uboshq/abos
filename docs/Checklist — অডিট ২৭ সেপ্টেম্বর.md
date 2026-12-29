@@ -159,7 +159,7 @@
 - [~] ক §১.১০ — critical লগ মেইল বা ওয়েবহুকে, আপটাইম মনিটর · ৩০ ডিসেম্বর ২০২৬: `TellWhoRunsTheServer` — নির্ধারিত কাজ ভাঙলে ঘণ্টায় ও চিঠিতে · ABrokenNightJobIsToldNotOnlyLoggedTest; বাকি: আপটাইম মনিটর (বাইরের সেবা লাগে)
 - [ ] ক §১.১০ — cPanel-এর `deploy-live.sh` (CI সবুজ না হলে থামে, ব্যর্থ হলে ফেরত)
 - [~] ক §৯ — RPO/RTO লেখা, মাসিক পুনরুদ্ধার-মহড়া · ৩০ ডিসেম্বর ২০২৬: `infra/README.md`-এ RPO, ধাপ আর মহড়ার ছক; বাকি: প্রথম মহড়া (তবেই RTO)
-- [ ] ক §৬ — CI-তে MariaDB, PHPStan বেসলাইন বাড়লে লাল
+- [~] ক §৬ — CI-তে MariaDB, PHPStan বেসলাইন বাড়লে লাল · ৩০ ডিসেম্বর ২০২৬: বেসলাইন বাড়লে লাল — `NoStaticAnalysisDriftTest::test_the_list_of_old_errors_only_gets_shorter` · বাকি: CI-তে MariaDB
 - [~] ক §১০ — ফোনের নিজে-আপডেটের কোড, নয়তো চুক্তি ফেরত · সার্ভারের দিক: 271d754d + 63a86cac (sha256, আকার, https) · লাইভ✓ · বাকি: অ্যাপের কোড
 - [~] ক §১০ — §১০-এর তিন রুট, flutter CI · তিন রুট: 8520617b · `ThePhoneCouldNotPrintWhatItSawTest` (২৭/২৭, ১৮টা মিউট্যান্ট) · বাকি: flutter CI
 
