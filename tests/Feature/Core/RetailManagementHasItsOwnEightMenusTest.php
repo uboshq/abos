@@ -54,7 +54,8 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
 
     /** ⓘ ভিতরের মেনু — একাধিক সারির ভাগ */
     private const INSIDE = [
-        'selling' => ['pos.receipts', 'sales.return.index', 'pos.held_bills', 'pos.layaway', 'pos.preorders', 'pos.gift_cards', 'pos.store_credit', 'customer.report.show', 'pos.installments', 'pos.e_receipts', 'sales.doctor.index', 'inventory.serial.index', 'pos.warranty'],
+        // ⓘ পুরনো পণ্যের বিক্রেতা (পুরনো-পণ্য-বিক্রেতা-পরিকল্পনা, পথ ক, ২৯ ডিসেম্বর ২০২৬) — কেবল ফোন-গ্যাজেটের দোকানে দেখায় (shown_when)
+        'selling' => ['pos.receipts', 'sales.return.index', 'pos.held_bills', 'pos.layaway', 'pos.preorders', 'pos.gift_cards', 'pos.store_credit', 'customer.report.show', 'pos.installments', 'pos.e_receipts', 'sales.used_seller.index', 'sales.doctor.index', 'inventory.serial.index', 'pos.warranty'],
         // ⓘ দোকানের ক্রয় কাউন্টার আর তার বিলের তালিকা (54d456005, মালিক ১৮ ডিসেম্বর ২০২৬) — দুটোই কেবল Managio-তে দেখায় (shown_when)
         'buying' => ['pos.purchase', 'purchase.bill.index'],
         'store_stock' => ['inventory.count.index', 'inventory.transfer.index', 'pos.reorder'],
@@ -166,6 +167,8 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
             'customer.report.show',
             'pos.installments',
             'pos.e_receipts',
+            // ⓘ ২৯ ডিসেম্বর ২০২৬ — কেবল ফোন-গ্যাজেটের দোকানে (shown_when), ডিপোর মেনুতে দেখা যায় না
+            'sales.used_seller.index',
             'sales.doctor.index',
             'inventory.serial.index',
             'pos.warranty',

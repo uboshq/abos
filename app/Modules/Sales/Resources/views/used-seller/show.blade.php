@@ -30,6 +30,8 @@
         </x-slot:actions>
     </x-ui.page-header>
 
+    <x-ui.errors />
+
     <dl data-boxed class="mb-4 grid grid-cols-2 gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm md:grid-cols-6" data-used-seller-facts>
         <div><dt class="text-xs text-(--color-ink-muted)">{{ __('sales::used_seller.phone') }}</dt><dd class="num">{{ $seller->phone ?: '—' }}</dd></div>
         <div><dt class="text-xs text-(--color-ink-muted)">{{ __('sales::used_seller.nid') }}</dt><dd class="num" data-nid>{{ $nids === [] ? '—' : implode(', ', $nids) }}</dd></div>
