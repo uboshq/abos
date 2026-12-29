@@ -183,7 +183,7 @@ final class TheCompanyPassedTheDamageAndEveryDealerGotHisOwnNoteTest extends Tes
         ]));
         $this->assertSame([], $good['failed'] ?? [], json_encode($good));
 
-        $made = DamagePass::query()->with('lines')->orderBy('id')->get()->slice($before)->values();
+        $made = DamagePass::query()->with('lines')->orderBy('id')->skip($before)->take(50)->get();
         $this->assertCount(2, $made, '⛔ (মাস, পাস নম্বর) ধরে দুটো তালিকা হওয়ার কথা।');
         $this->assertSame(['2026-11', '2026-12'], $made->pluck('claim_month')->all());
         $this->assertTrue($made->every(fn (DamagePass $p) => $p->isDraft()), '⛔ Excel থেকে সরাসরি খাতায় উঠল — খসড়া হওয়ার কথা।');

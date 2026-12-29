@@ -18,12 +18,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Carbon;
 
 /**
  * ⭐ ড্যামেজ পাসের তালিকা (DMP-…) — মালিক, ২৫ ডিসেম্বর ২০২৬ ([[DamagePassService]])।
  *
  * ⓘ কোম্পানির পাস করা এক মাসের ড্যামেজ, অনেক পার্টির — এন্ট্রি একসাথে, পোস্টিং প্রতিটা পার্টির নিজের ক্রেডিট নোটে।
  * ⓘ নিজে খাতায় কিছু বসায় না; খাতায় বসে সারির নোটগুলো (CN-…)।
+ *
+ * @property Carbon $trx_date
  */
 class DamagePass extends Model implements Drillable
 {
