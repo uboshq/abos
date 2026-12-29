@@ -76,7 +76,7 @@
 
                     @foreach (['purchase', 'sales', 'pos', 'counter'] as $kind)
                         <td class="text-center" data-label="{{ __('inventory::pack.default_'.$kind) }}">
-                            <input type="radio" name="pack_defaults[{{ $kind }}]"
+                            <input aria-label="{{ __('inventory::pack.default_'.$kind) }}" type="radio" name="pack_defaults[{{ $kind }}]"
                                    x-model="defaults.{{ $kind }}" :value="base" class="size-4">
                         </td>
                     @endforeach
@@ -148,7 +148,7 @@
 
                         @foreach (['purchase', 'sales', 'pos', 'counter'] as $kind)
                             <td class="cell-input text-center" data-label="{{ __('inventory::pack.default_'.$kind) }}">
-                                <input type="radio" name="pack_defaults[{{ $kind }}]"
+                                <input aria-label="{{ __('inventory::pack.default_'.$kind) }}" type="radio" name="pack_defaults[{{ $kind }}]"
                                        x-model="defaults.{{ $kind }}" :value="row.unit_id" class="size-4">
                             </td>
                         @endforeach

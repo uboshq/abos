@@ -116,7 +116,7 @@
 
         <div class="flex flex-wrap items-center gap-2 border-b border-(--color-border)
                     bg-(--color-surface-card) px-4 py-2">
-            <input type="search" x-model="search" placeholder="{{ __('sales::bulk.search') }}"
+            <input aria-label="{{ __('sales::bulk.search') }}" type="search" x-model="search" placeholder="{{ __('sales::bulk.search') }}"
                    class="h-(--spacing-field-compact) min-w-40 flex-1 rounded-(--radius-field) border border-(--color-border)
                           bg-(--color-surface-card) px-2 text-sm">
 

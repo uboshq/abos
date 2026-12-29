@@ -528,7 +528,7 @@
                              class="absolute inset-x-0 top-full z-30 mt-1 rounded-(--radius-card)
                                     border-2 border-(--color-brand-500) bg-(--color-surface-card)
                                     p-1.5 text-(--color-ink) shadow-lg">
-                            <input type="search" x-model="customerTerm"
+                            <input aria-label="{{ __('sales::message.search_customer') }}" type="search" x-model="customerTerm"
                                    x-effect="customerPickerOpen && $focusSoon()"
                                    @keydown.enter.prevent="pickFirstCustomer()"
                                    placeholder="{{ __('sales::message.search_customer') }}"

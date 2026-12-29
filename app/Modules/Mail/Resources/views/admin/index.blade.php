@@ -156,25 +156,25 @@
                     <div class="w"><label class="mx-lbl">{{ __('mail::field.admin.create.kind') }}</label>
                         <div class="mx-seg"><label><input type="radio" name="kind" value="person" checked data-kind> {{ __('mail::field.admin.create.person') }}</label><label><input type="radio" name="kind" value="shared" data-kind> {{ __('mail::field.admin.create.shared') }}</label></div></div>
                     <div data-for="person"><label class="mx-lbl">{{ __('mail::field.admin.create.staff') }}</label>
-                        <select class="mx-in" name="user_id" data-staff><option value="">—</option>
+                        <select aria-label="{{ __('mail::field.admin.create.staff') }}" class="mx-in" name="user_id" data-staff><option value="">—</option>
                             @foreach ($people as $u)<option value="{{ $u->id }}" data-name="{{ $u->name }}">{{ $u->name }}@if ($u->designation) · {{ $u->designation }}@endif</option>@endforeach
                         </select></div>
                     <div><label class="mx-lbl">{{ __('mail::field.admin.create.address') }}</label>
-                        <div style="display:flex;gap:6px;align-items:center"><input class="mx-in" name="local" required pattern="[A-Za-z0-9][A-Za-z0-9._\-]*" style="flex:1;font-weight:700" autocomplete="off"><b>@</b>
-                            <select class="mx-in" name="domain" style="width:200px">@foreach ($domains as $d)<option value="{{ $d }}">{{ $d }}</option>@endforeach</select></div></div>
-                    <div><label class="mx-lbl">{{ __('mail::field.admin.create.display') }}</label><input class="mx-in" name="display_name" maxlength="120" data-display></div>
+                        <div style="display:flex;gap:6px;align-items:center"><input aria-label="{{ __('mail::field.admin.create.address') }}" class="mx-in" name="local" required pattern="[A-Za-z0-9][A-Za-z0-9._\-]*" style="flex:1;font-weight:700" autocomplete="off"><b>@</b>
+                            <select aria-label="{{ __('mail::field.admin.create.address') }}" class="mx-in" name="domain" style="width:200px">@foreach ($domains as $d)<option value="{{ $d }}">{{ $d }}</option>@endforeach</select></div></div>
+                    <div><label class="mx-lbl">{{ __('mail::field.admin.create.display') }}</label><input aria-label="{{ __('mail::field.admin.create.display') }}" class="mx-in" name="display_name" maxlength="120" data-display></div>
                     <div><label class="mx-lbl">{{ __('mail::field.admin.create.quota') }}</label>
                         <div class="mx-seg"><label><input type="radio" name="quota_mb" value="2048"> 2 GB</label><label><input type="radio" name="quota_mb" value="5120" checked> 5 GB</label><label><input type="radio" name="quota_mb" value="10240"> 10 GB</label><label><input type="radio" name="quota_mb" value="20480"> 20 GB</label></div></div>
                     <div class="w" data-for="shared" hidden><label class="mx-lbl">{{ __('mail::field.admin.create.members') }}</label>
                         <div data-member-list></div>
-                        <select class="mx-in" data-add-member style="max-width:320px;margin-top:6px"><option value="">＋ {{ __('mail::field.admin.edit.add_person') }}</option>
+                        <select aria-label="{{ __('mail::field.admin.edit.add_person') }}" class="mx-in" data-add-member style="max-width:320px;margin-top:6px"><option value="">＋ {{ __('mail::field.admin.edit.add_person') }}</option>
                             @foreach ($people as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach</select></div>
                     <div><label class="mx-lbl">{{ __('mail::field.admin.create.password') }} <span class="muted" style="font-weight:400">{{ __('mail::field.admin.create.pass_note') }}</span></label>
                         <label class="mx-radio"><input type="radio" name="deliver" value="messenger" checked><div><b>{{ __('mail::field.admin.create.deliver_messenger') }}</b> <span class="mx-mine">★</span><div class="muted">{{ __('mail::field.admin.create.deliver_messenger_sub') }}</div></div></label>
                         <label class="mx-radio" style="margin-top:8px"><input type="radio" name="deliver" value="screen"><div><b>{{ __('mail::field.admin.create.deliver_screen') }}</b><div class="muted">{{ __('mail::field.admin.create.deliver_screen_sub') }}</div></div></label></div>
                     <div><label class="mx-lbl">{{ __('mail::field.admin.create.more') }}</label>
                         <div class="muted" style="line-height:1.9">☑ {{ __('mail::field.admin.create.auto_add') }}<br>☑ {{ __('mail::field.admin.create.sig') }}</div>
-                        <label class="mx-lbl" style="margin-top:8px">{{ __('mail::field.admin.create.forward') }}</label><input class="mx-in" name="forward_to" type="email" placeholder="name@domain"></div>
+                        <label class="mx-lbl" style="margin-top:8px">{{ __('mail::field.admin.create.forward') }}</label><input aria-label="{{ __('mail::field.admin.edit.forward_to') }}" class="mx-in" name="forward_to" type="email" placeholder="name@domain"></div>
                 </div>
                 <div class="ft"><button type="button" class="mx-btn" data-close>{{ __('mail::field.admin.create.cancel') }}</button><button type="submit" class="mx-btn g">✓ {{ __('mail::field.admin.create.do') }}</button></div>
             </form>
@@ -191,8 +191,8 @@
             <form method="POST" data-pane="general" data-form="update">
                 @csrf @method('PUT')
                 <div class="bd">
-                    <div><label class="mx-lbl">{{ __('mail::field.admin.create.display') }}</label><input class="mx-in" name="display_name" maxlength="120"></div>
-                    <div><label class="mx-lbl">{{ __('mail::field.admin.create.quota') }}</label><input class="mx-in num" name="quota_mb" type="number" min="256" max="102400" step="256" style="max-width:200px"> MB</div>
+                    <div><label class="mx-lbl">{{ __('mail::field.admin.create.display') }}</label><input aria-label="{{ __('mail::field.admin.create.display') }}" class="mx-in" name="display_name" maxlength="120"></div>
+                    <div><label class="mx-lbl">{{ __('mail::field.admin.create.quota') }}</label><input aria-label="{{ __('mail::field.admin.create.quota') }}" class="mx-in num" name="quota_mb" type="number" min="256" max="102400" step="256" style="max-width:200px"> MB</div>
                     <div data-only-shared><label class="mx-lbl">{{ __('mail::field.admin.edit.sender') }}</label>
                         <div class="mx-seg"><label><input type="radio" name="sender_with_person" value="0"> {{ __('mail::field.admin.edit.sender_only') }}</label><label><input type="radio" name="sender_with_person" value="1"> {{ __('mail::field.admin.edit.sender_person') }}</label></div></div>
                     <input type="hidden" name="forward_to">
@@ -204,7 +204,7 @@
                 <div class="bd">
                     <div class="muted">{{ __('mail::field.admin.edit.shared_note') }}</div>
                     <table class="mx-t ui-list"><thead><tr><th>{{ __('mail::field.admin.col_owner') }}</th><th>{{ __('mail::field.admin.create.can_read') }}</th><th>{{ __('mail::field.admin.create.can_send') }}</th><th></th></tr></thead><tbody data-members></tbody></table>
-                    <select class="mx-in" data-add-member style="max-width:320px"><option value="">＋ {{ __('mail::field.admin.edit.add_person') }}</option>
+                    <select aria-label="{{ __('mail::field.admin.edit.add_person') }}" class="mx-in" data-add-member style="max-width:320px"><option value="">＋ {{ __('mail::field.admin.edit.add_person') }}</option>
                         @foreach ($people as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach</select>
                 </div>
                 <div class="ft"><button type="button" class="mx-btn" data-close>{{ __('mail::field.admin.edit.cancel') }}</button><button type="submit" class="mx-btn p">✓ {{ __('mail::field.admin.edit.save') }}</button></div>
@@ -212,7 +212,7 @@
             <form method="POST" data-pane="forward" data-form="update" hidden>
                 @csrf @method('PUT')
                 <div class="bd">
-                    <div><label class="mx-lbl">{{ __('mail::field.admin.edit.forward_to') }}</label><input class="mx-in" name="forward_to" type="email" placeholder="name@domain"><div class="muted" style="font-size:12px">{{ __('mail::field.admin.edit.forward_none') }}</div></div>
+                    <div><label class="mx-lbl">{{ __('mail::field.admin.edit.forward_to') }}</label><input aria-label="{{ __('mail::field.admin.edit.forward_to') }}" class="mx-in" name="forward_to" type="email" placeholder="name@domain"><div class="muted" style="font-size:12px">{{ __('mail::field.admin.edit.forward_none') }}</div></div>
                     <input type="hidden" name="display_name"><input type="hidden" name="quota_mb"><input type="hidden" name="sender_with_person">
                 </div>
                 <div class="ft"><button type="button" class="mx-btn" data-close>{{ __('mail::field.admin.edit.cancel') }}</button><button type="submit" class="mx-btn p">✓ {{ __('mail::field.admin.edit.save') }}</button></div>
@@ -222,8 +222,8 @@
                 <div class="bd">
                     <div class="muted">{{ __('mail::field.ax_auto_hint') }}</div>
                     <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="on" value="1" data-auto-on> <b>{{ __('mail::field.ax_auto_on') }}</b></label>
-                    <div><label class="mx-lbl">{{ __('mail::field.ax_auto_subject') }}</label><input class="mx-in" name="subject" maxlength="200"></div>
-                    <div><label class="mx-lbl">{{ __('mail::field.ax_auto_body') }}</label><textarea class="mx-in" name="body" rows="4" maxlength="5000"></textarea></div>
+                    <div><label class="mx-lbl">{{ __('mail::field.ax_auto_subject') }}</label><input aria-label="{{ __('mail::field.ax_auto_subject') }}" class="mx-in" name="subject" maxlength="200"></div>
+                    <div><label class="mx-lbl">{{ __('mail::field.ax_auto_body') }}</label><textarea aria-label="{{ __('mail::field.ax_auto_body') }}" class="mx-in" name="body" rows="4" maxlength="5000"></textarea></div>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
                         <div><label class="mx-lbl">{{ __('mail::field.ax_auto_start') }}</label><x-ui.date name="start" /></div>
                         <div><label class="mx-lbl">{{ __('mail::field.ax_auto_stop') }}</label><x-ui.date name="stop" /></div>
@@ -256,7 +256,7 @@
                             <select class="mx-in" name="forward_to" style="margin-top:6px"><option value="">— {{ __('mail::field.admin.pause.forward_to') }} —</option>
                                 @foreach ($people as $u)<option value="{{ $u->email }}">{{ $u->name }} ({{ $u->email }})</option>@endforeach</select></div></label>
                         <label class="mx-radio" style="margin-top:8px"><input type="radio" name="mode" value="bounce"><div><b>{{ __('mail::field.admin.pause.bounce') }}</b></div></label></div>
-                    <div><label class="mx-lbl">{{ __('mail::field.admin.pause.reason') }}</label><input class="mx-in" name="reason" maxlength="200" placeholder="{{ __('mail::field.admin.pause.reason_ph') }}"></div>
+                    <div><label class="mx-lbl">{{ __('mail::field.admin.pause.reason') }}</label><input aria-label="{{ __('mail::field.admin.pause.reason_ph') }}" class="mx-in" name="reason" maxlength="200" placeholder="{{ __('mail::field.admin.pause.reason_ph') }}"></div>
                     <div><label class="mx-lbl">{{ __('mail::field.admin.pause.resume') }}</label><x-ui.date name="resume_on" /></div>
                 </div>
                 <div class="ft"><button type="button" class="mx-btn" data-close>{{ __('mail::field.admin.pause.cancel') }}</button><button type="submit" class="mx-btn am">⏸ {{ __('mail::field.admin.pause.do') }}</button></div>
@@ -273,10 +273,10 @@
                     <div class="mx-step"><span class="n num">1</span><div>{{ __('mail::field.admin.delete.step1') }}</div></div>
                     <div class="mx-step"><span class="n num">2</span><div>{{ __('mail::field.admin.delete.step2') }}</div></div>
                     <div class="mx-step"><span class="n num">3</span><div>{{ __('mail::field.admin.delete.step3') }}</div></div>
-                    <div><label class="mx-lbl">{{ __('mail::field.admin.delete.hand') }}</label><select class="mx-in" name="hand_to"><option value="">{{ __('mail::field.admin.delete.hand_none') }}</option>
+                    <div><label class="mx-lbl">{{ __('mail::field.admin.delete.hand') }}</label><select aria-label="{{ __('mail::field.admin.delete.hand') }}" class="mx-in" name="hand_to"><option value="">{{ __('mail::field.admin.delete.hand_none') }}</option>
                         @foreach ($people as $u)<option value="{{ $u->id }}">{{ $u->name }} ({{ $u->email }})</option>@endforeach</select></div>
-                    <div><label class="mx-lbl">{{ __('mail::field.admin.delete.typed') }}</label><input class="mx-in" name="typed" required autocomplete="off" data-typed></div>
-                    <div><label class="mx-lbl">{{ __('mail::field.admin.delete.password') }}</label><input class="mx-in" name="password" type="password" required autocomplete="current-password"></div>
+                    <div><label class="mx-lbl">{{ __('mail::field.admin.delete.typed') }}</label><input aria-label="{{ __('mail::field.admin.delete.typed') }}" class="mx-in" name="typed" required autocomplete="off" data-typed></div>
+                    <div><label class="mx-lbl">{{ __('mail::field.admin.delete.password') }}</label><input aria-label="{{ __('mail::field.admin.delete.password') }}" class="mx-in" name="password" type="password" required autocomplete="current-password"></div>
                     <div class="muted">{{ __('mail::field.admin.delete.who') }}</div>
                 </div>
                 <div class="ft"><button type="button" class="mx-btn" data-close>{{ __('mail::field.admin.delete.cancel') }}</button><button type="submit" class="mx-btn r" data-delete-btn disabled>{{ __('mail::field.admin.delete.do') }}</button></div>

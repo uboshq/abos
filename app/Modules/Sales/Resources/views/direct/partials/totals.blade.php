@@ -91,7 +91,7 @@
                 --}}
                 <x-sales::panel-row :label="__('sales::field.v2_bill_discount') " data-row="disc" tone="l">
                     <span class="flex flex-1 items-center gap-2">
-                        <input type="text" inputmode="decimal" x-model="discountInput"
+                        <input aria-label="{{ __('sales::field.amount_or_pct') }}" type="text" inputmode="decimal" x-model="discountInput"
                                placeholder="{{ __('sales::field.amount_or_pct') }}"
                                class="num h-(--spacing-inline) w-20 rounded-(--radius-field) border border-(--color-border)
                                       bg-(--color-surface-app) px-1 text-end">
@@ -182,7 +182,7 @@
                     <template x-if="vatMode === 'exempt'">
                         <x-sales::panel-row :label="__('sales::field.vat_exempt_reason')" data-row="tax-exempt" tone="s">
                             <span class="flex flex-1 flex-wrap items-center gap-1">
-                                <select name="vat_exempt_reason" required
+                                <select aria-label="{{ __('sales::field.vat_exempt_reason') }}" name="vat_exempt_reason" required
                                         class="h-(--spacing-inline) w-32 rounded-(--radius-field) border
                                                border-(--color-border) bg-(--color-surface-app) px-1">
                                     <option value="">—</option>
@@ -237,7 +237,7 @@
                              ⭐ সার্ভার এক অক্ষরও বদলায়নি: লুকানো ঘরটা
                              সবসময় **টাকা** পাঠায় — ছাড়ের সাথে একই কৌশল। --}}
                         <span class="flex flex-1 items-center gap-2">
-                            <input type="text" inputmode="decimal" x-model="expenseInput"
+                            <input aria-label="{{ __('sales::field.amount_or_pct') }}" type="text" inputmode="decimal" x-model="expenseInput"
                                    placeholder="{{ __('sales::field.amount_or_pct') }}"
                                    class="num h-(--spacing-inline) w-20 rounded-(--radius-field) border
                                           border-(--color-border) bg-(--color-surface-app) px-1 text-end">
@@ -261,7 +261,7 @@
                         জানার একমাত্র সময় এখনই।
                     --}}
                     <template x-if="expenseValue > 0">
-                        <input type="text" name="expense_narration" maxlength="191" required
+                        <input aria-label="{{ __('sales::field.expense_for_placeholder') }}" type="text" name="expense_narration" maxlength="191" required
                                value="{{ old('expense_narration', $resume['fields']['expense_narration'] ?? '') }}"
                                placeholder="{{ __('sales::field.expense_for_placeholder') }}"
                                class="mt-1 h-(--spacing-inline) w-full rounded-(--radius-field) border
@@ -288,14 +288,14 @@
                 @if ($show['rounding'])
                     <x-sales::panel-row :label="__('sales::field.rounding')" data-row="tax" tone="l">
                         <span class="flex flex-1 items-center gap-1">
-                            <select x-model="roundingSign"
+                            <select aria-label="{{ __('sales::field.rounding') }}" x-model="roundingSign"
                                     class="h-(--spacing-inline) w-12 rounded-(--radius-field) border
                                            border-(--color-border) bg-(--color-surface-app) px-1 text-center">
                                 <option value="+">+</option>
                                 <option value="-">−</option>
                             </select>
 
-                            <input type="number" step="0.01" min="0" x-model="roundingInput"
+                            <input aria-label="{{ __('sales::field.rounding') }}" type="number" step="0.01" min="0" x-model="roundingInput"
                                    class="num h-(--spacing-inline) w-16 rounded-(--radius-field) border
                                           border-(--color-border) bg-(--color-surface-app) px-1 text-end">
 

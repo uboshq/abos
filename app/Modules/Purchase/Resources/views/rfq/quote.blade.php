@@ -118,7 +118,7 @@
                                          একশোর নিচে নয়"*। ⚠️ ঘরটা তালাবদ্ধ
                                          করলে ঐ কথাটা কোথাও লেখাই যেত না। --}}
                                     <td class="cell-input" data-label="{{ __('purchase::field.quantity') }}">
-                                        <input type="number" step="0.01" inputmode="decimal"
+                                        <input aria-label="{{ __('purchase::field.quantity') }}" type="number" step="0.01" inputmode="decimal"
                                                name="lines[{{ $i }}][qty]"
                                                value="{{ old('lines.'.$i.'.qty', (string) $line->qty) }}"
                                                class="num h-(--spacing-field-compact) w-full sm:w-24
@@ -127,7 +127,7 @@
                                     </td>
 
                                     <td class="cell-input" data-label="{{ __('purchase::field.rate') }}">
-                                        <input type="number" step="0.01" inputmode="decimal"
+                                        <input aria-label="{{ __('purchase::field.rate') }}" type="number" step="0.01" inputmode="decimal"
                                                name="lines[{{ $i }}][rate]"
                                                value="{{ old('lines.'.$i.'.rate') }}"
                                                class="num h-(--spacing-field-compact) w-full sm:w-24
@@ -136,7 +136,7 @@
                                     </td>
 
                                     <td class="cell-input" data-label="{{ __('purchase::field.discount') }}">
-                                        <input type="number" step="0.01" inputmode="decimal"
+                                        <input aria-label="{{ __('purchase::field.discount') }}" type="number" step="0.01" inputmode="decimal"
                                                name="lines[{{ $i }}][discount]"
                                                value="{{ old('lines.'.$i.'.discount', '0') }}"
                                                class="num h-(--spacing-field-compact) w-full sm:w-24
@@ -145,7 +145,7 @@
                                     </td>
 
                                     <td class="cell-input" data-label="{{ __('purchase::field.tax') }}">
-                                        <input type="number" step="0.01" inputmode="decimal"
+                                        <input aria-label="{{ __('purchase::field.tax') }}" type="number" step="0.01" inputmode="decimal"
                                                name="lines[{{ $i }}][tax]"
                                                value="{{ old('lines.'.$i.'.tax', '0') }}"
                                                class="num h-(--spacing-field-compact) w-full sm:w-24

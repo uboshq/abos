@@ -16,7 +16,7 @@
             </form>
             <form method="POST" action="{{ route('hr.leave.delivery_reject', $waiting->id) }}" class="flex items-center gap-1">
                 @csrf
-                <input type="text" name="remarks" required placeholder="{{ __('hr::field.reason') }}"
+                <input aria-label="{{ __('hr::field.reason') }}" type="text" name="remarks" required placeholder="{{ __('hr::field.reason') }}"
                        class="w-24 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-app) px-1.5 py-1 text-2xs">
                 <button type="submit" class="rounded-(--radius-field) px-2 py-1 text-2xs text-(--color-ink-muted) transition-colors hover:bg-(--color-surface-hover)">
                     {{ __('hr::action.reject') }}

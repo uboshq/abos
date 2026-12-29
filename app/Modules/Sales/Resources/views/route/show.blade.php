@@ -166,7 +166,7 @@
             <form method="POST" action="{{ route('sales.route.target', $route) }}" class="flex flex-wrap items-end gap-2">
                 @csrf
                 <input type="hidden" name="month" value="{{ $month->toDateString() }}">
-                <input type="number" step="0.01" min="0" inputmode="decimal" name="amount"
+                <input aria-label="{{ __('sales::route.target') }}" type="number" step="0.01" min="0" inputmode="decimal" name="amount"
                        value="{{ $target['target'] !== null ? rtrim(rtrim($target['target'], '0'), '.') : '' }}"
                        class="num h-(--spacing-field-compact) w-32 rounded-(--radius-field) border
                               border-(--color-border) bg-(--color-surface-card) px-2 text-end">

@@ -19,7 +19,7 @@
             <form method="POST" action="{{ route('hr.leave.reject', $application->id) }}"
                   class="flex items-center gap-1">
                 @csrf
-                <input type="text" name="remarks" required
+                <input aria-label="{{ __('hr::field.reason') }}" type="text" name="remarks" required
                        placeholder="{{ __('hr::field.reason') }}"
                        class="w-24 rounded-(--radius-field) border border-(--color-border)
                               bg-(--color-surface-app) px-1.5 py-1 text-2xs">

@@ -17,7 +17,7 @@
             <form method="POST" action="{{ route('sales.commission.reject', $claim) }}"
                   class="flex items-center gap-2">
                 @csrf
-                <input type="text" name="decision_reason" required minlength="3"
+                <input aria-label="{{ __('sales::field.commission_reject_reason') }}" type="text" name="decision_reason" required minlength="3"
                        placeholder="{{ __('sales::field.commission_reject_reason') }}"
                        class="h-(--spacing-field) w-48 rounded-(--radius-field) border
                               border-(--color-border) bg-(--color-surface-app) px-2">
@@ -30,7 +30,7 @@
             <form method="POST" action="{{ route('sales.commission.cancel', $claim) }}"
                   class="flex items-center gap-2">
                 @csrf
-                <input type="text" name="decision_reason" required minlength="3"
+                <input aria-label="{{ __('sales::field.commission_cancel_reason') }}" type="text" name="decision_reason" required minlength="3"
                        placeholder="{{ __('sales::field.commission_cancel_reason') }}"
                        class="h-(--spacing-field) w-48 rounded-(--radius-field) border
                               border-(--color-border) bg-(--color-surface-app) px-2">

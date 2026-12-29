@@ -26,10 +26,10 @@
                 @csrf
                 @if ($forced > 0)<div class="mx-card" style="padding:8px 10px;font-size:12px;background:var(--mx-amber-bg);color:var(--mx-amber)">🔒 {{ $S('forced', ['n' => $forced]) }}</div>@endif
                 <div><label class="mx-lbl">{{ $S('new') }}</label>
-                    <select class="mx-in" name="style_new" @disabled($forced > 0)>@foreach ($styles as $n => $name)<option value="{{ $n }}" @selected(($forced ?: $profile->style_new ?: 1) == $n)>{{ $n }} · {{ $name }}</option>@endforeach</select>
+                    <select aria-label="{{ $S('new') }}" class="mx-in" name="style_new" @disabled($forced > 0)>@foreach ($styles as $n => $name)<option value="{{ $n }}" @selected(($forced ?: $profile->style_new ?: 1) == $n)>{{ $n }} · {{ $name }}</option>@endforeach</select>
                     @if ($forced > 0)<input type="hidden" name="style_new" value="{{ $forced }}">@endif</div>
                 <div><label class="mx-lbl">{{ $S('reply') }}</label>
-                    <select class="mx-in" name="style_reply">@foreach ($styles as $n => $name)<option value="{{ $n }}" @selected(($profile->style_reply ?: 10) == $n)>{{ $n }} · {{ $name }}</option>@endforeach</select></div>
+                    <select aria-label="{{ $S('reply') }}" class="mx-in" name="style_reply">@foreach ($styles as $n => $name)<option value="{{ $n }}" @selected(($profile->style_reply ?: 10) == $n)>{{ $n }} · {{ $name }}</option>@endforeach</select></div>
                 <div><label class="mx-lbl">{{ $S('photo') }}</label>
                     <div class="mx-photo">
                         @if ($hasPhoto)<span class="ini" style="background:var(--mx-green)">✓</span>@else<span class="ini">{{ $facts['initials'] }}</span>@endif
@@ -38,20 +38,20 @@
                     </div>
                     @if ($hasPhoto)<label style="font-size:12px;display:flex;gap:6px;margin-top:4px"><input type="checkbox" name="remove_photo" value="1"> {{ $S('photo_remove') }}</label>@endif</div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-                    <div><label class="mx-lbl">{{ $S('title_field') }}</label><input class="mx-in" name="title" maxlength="120" value="{{ old('title', $profile->title) }}" placeholder="{{ $facts['title'] }}"></div>
-                    <div><label class="mx-lbl">{{ $S('phone') }}</label><input class="mx-in num" name="phone" maxlength="40" value="{{ old('phone', $profile->phone) }}" placeholder="{{ $facts['phone'] }}"></div>
+                    <div><label class="mx-lbl">{{ $S('title_field') }}</label><input aria-label="{{ $S('title_field') }}" class="mx-in" name="title" maxlength="120" value="{{ old('title', $profile->title) }}" placeholder="{{ $facts['title'] }}"></div>
+                    <div><label class="mx-lbl">{{ $S('phone') }}</label><input aria-label="{{ $S('phone') }}" class="mx-in num" name="phone" maxlength="40" value="{{ old('phone', $profile->phone) }}" placeholder="{{ $facts['phone'] }}"></div>
                 </div>
                 <div><label class="mx-lbl">{{ $S('links') }}</label>
                     @foreach (\App\Modules\Mail\Models\MailProfile::LINKS as $l)
-                        <input class="mx-in" name="links[{{ $l }}]" maxlength="191" value="{{ old('links.'.$l, $profile->links[$l] ?? '') }}" placeholder="{{ __('mail::field.sign.link_names.'.$l) }}" class="mx-h30" style="margin-bottom:5px">
+                        <input aria-label="{{ __('mail::field.sign.link_names.'.$l) }}" class="mx-in" name="links[{{ $l }}]" maxlength="191" value="{{ old('links.'.$l, $profile->links[$l] ?? '') }}" placeholder="{{ __('mail::field.sign.link_names.'.$l) }}" class="mx-h30" style="margin-bottom:5px">
                     @endforeach
                 </div>
                 <div><label class="mx-lbl">✎ {{ __('mail::field.sx_custom') }}</label>
-                    <textarea class="mx-in" name="custom" rows="3" maxlength="5000" placeholder="{{ __('mail::field.sx_custom_hint') }}">{{ old('custom', strip_tags(str_replace(['<br>', '<br/>', '<br />'], "\n", (string) $profile->custom))) }}</textarea></div>
+                    <textarea aria-label="{{ __('mail::field.sx_custom_hint') }}" class="mx-in" name="custom" rows="3" maxlength="5000" placeholder="{{ __('mail::field.sx_custom_hint') }}">{{ old('custom', strip_tags(str_replace(['<br>', '<br/>', '<br />'], "\n", (string) $profile->custom))) }}</textarea></div>
                 <label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px"><input type="checkbox" name="festival" value="1" @checked($profile->festival !== false)> {{ $S('festival_on') }}</label>
                 @if ($canForce)
                     <div><label class="mx-lbl">🔒 {{ $S('force') }}</label>
-                        <select class="mx-in" name="force"><option value="0">{{ $S('force_none') }}</option>@foreach ($styles as $n => $name)<option value="{{ $n }}" @selected($forced == $n)>{{ $n }} · {{ $name }}</option>@endforeach</select></div>
+                        <select aria-label="{{ $S('force') }}" class="mx-in" name="force"><option value="0">{{ $S('force_none') }}</option>@foreach ($styles as $n => $name)<option value="{{ $n }}" @selected($forced == $n)>{{ $n }} · {{ $name }}</option>@endforeach</select></div>
                 @endif
                 <div class="mx-card mx-softcard">{{ $S('hr_note') }}</div>
                 <div style="margin-top:auto"><button type="submit" class="mx-btn p" style="width:100%;justify-content:center">✓ {{ $S('save') }}</button></div>

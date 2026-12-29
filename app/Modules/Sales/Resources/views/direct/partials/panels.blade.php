@@ -715,7 +715,7 @@
 
     {{-- ⭐ দাম দেখুন (F3) — বিলে না তুলে দাম, মজুদ আর লট; পর্দার নিজের তালিকা থেকেই (af: price_check লাগছে না) --}}
     <div x-show="panel === 'price'" x-cloak class="space-y-2" data-price-check>
-        <input type="search" x-model="priceTerm" x-ref="priceSearch" placeholder="{{ __('sales::field.price_search') }}"
+        <input aria-label="{{ __('sales::field.price_search') }}" type="search" x-model="priceTerm" x-ref="priceSearch" placeholder="{{ __('sales::field.price_search') }}"
                class="h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-app) px-3 text-sm">
         <div class="space-y-1" x-show="! priceProduct">
             <template x-for="p in priceMatches" :key="p.id">

@@ -89,7 +89,7 @@
 
                                 <td class="tight">
                                     {{-- x-model, DOM ঘেঁটে নয় — কারণটা নিচের স্ক্রিপ্টে লেখা --}}
-                                    <input type="number" min="0" step="1" inputmode="numeric"
+                                    <input aria-label="{{ '৳ '.$note }}" type="number" min="0" step="1" inputmode="numeric"
                                            name="counts[{{ $note }}]"
                                            value="{{ old('counts.' . $note) }}"
                                            data-note="{{ $note }}"

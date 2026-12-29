@@ -331,13 +331,13 @@
                         @csrf
                         <h3 class="text-sm font-medium">{{ __('accounts::action.draw_down') }}</h3>
 
-                        <input type="number" name="amount" step="0.01" inputmode="decimal" required
+                        <input aria-label="{{ __('accounts::field.amount') }}" type="number" name="amount" step="0.01" inputmode="decimal" required
                                placeholder="{{ __('accounts::field.amount') }}"
                                class="h-(--spacing-field) w-full rounded-(--radius-field) border
                                       border-(--color-border) bg-(--color-surface-card) px-3 text-end
                                       font-(family-name:--font-numeric)">
 
-                        <select name="into_account_id" required
+                        <select aria-label="{{ __('accounts::field.into_account') }}" name="into_account_id" required
                                 class="h-(--spacing-field) w-full rounded-(--radius-field) border
                                        border-(--color-border) bg-(--color-surface-card) px-3">
                             @foreach ($moneyAccounts as $account)
@@ -358,13 +358,13 @@
                         @csrf
                         <h3 class="text-sm font-medium">{{ __('accounts::action.repay') }}</h3>
 
-                        <input type="number" name="amount" step="0.01" inputmode="decimal" required
+                        <input aria-label="{{ __('accounts::field.amount') }}" type="number" name="amount" step="0.01" inputmode="decimal" required
                                placeholder="{{ __('accounts::field.amount') }}"
                                class="h-(--spacing-field) w-full rounded-(--radius-field) border
                                       border-(--color-border) bg-(--color-surface-card) px-3 text-end
                                       font-(family-name:--font-numeric)">
 
-                        <select name="from_account_id" required
+                        <select aria-label="{{ __('accounts::field.from_account') }}" name="from_account_id" required
                                 class="h-(--spacing-field) w-full rounded-(--radius-field) border
                                        border-(--color-border) bg-(--color-surface-card) px-3">
                             @foreach ($moneyAccounts as $account)
@@ -388,7 +388,7 @@
                             {{ __('accounts::message.cc_interest_note') }}
                         </p>
 
-                        <input type="number" name="amount" step="0.01" inputmode="decimal" required
+                        <input aria-label="{{ __('accounts::field.amount') }}" type="number" name="amount" step="0.01" inputmode="decimal" required
                                placeholder="{{ __('accounts::field.amount') }}"
                                class="h-(--spacing-field) w-full rounded-(--radius-field) border
                                       border-(--color-border) bg-(--color-surface-card) px-3 text-end

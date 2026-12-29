@@ -54,7 +54,7 @@
                        class="num h-(--spacing-field-compact) w-24 rounded-(--radius-field) border
                               border-(--color-border) bg-(--color-surface-app) px-2 text-end">
 
-                <select name="account_id" required
+                <select aria-label="{{ __('accounts::field.from_account') }}" name="account_id" required
                         class="h-(--spacing-field-compact) rounded-(--radius-field) border
                                border-(--color-border) bg-(--color-surface-app) px-2">
                     @foreach ($moneyAccounts as $account)
@@ -71,7 +71,7 @@
             <form method="POST" action="{{ route('sales.claim.reject', $claim) }}"
                   class="flex flex-wrap items-end gap-2">
                 @csrf
-                <input type="text" name="decision_reason" required
+                <input aria-label="{{ __('sales::portal.reason') }}" type="text" name="decision_reason" required
                        placeholder="{{ __('sales::portal.reason') }}"
                        class="h-(--spacing-field-compact) w-40 rounded-(--radius-field) border
                               border-(--color-border) bg-(--color-surface-app) px-2">

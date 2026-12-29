@@ -59,7 +59,7 @@
                     <form method="POST" action="{{ route('customer.credit_block.destroy', $customer) }}" class="flex items-center gap-2">
                         @csrf
                         @method('DELETE')
-                        <input type="text" name="reason" required maxlength="500" placeholder="{{ __('customer::credit_block.clear_reason') }}"
+                        <input aria-label="{{ __('customer::credit_block.clear_reason') }}" type="text" name="reason" required maxlength="500" placeholder="{{ __('customer::credit_block.clear_reason') }}"
                                class="h-(--spacing-field-dense) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm text-(--color-ink)">
                         <x-ui.button type="submit" tone="secondary">{{ __('customer::credit_block.clear') }}</x-ui.button>
                     </form>

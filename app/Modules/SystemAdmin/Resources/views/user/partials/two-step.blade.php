@@ -62,7 +62,7 @@
             {{-- ⓘ কারণের ঘরটা এখানেই, আলাদা পর্দায় নয় — প্রশাসক তালিকা
                  ছেড়ে না গিয়েই লিখতে পারেন, আর ঘরটা খালি রেখে চাপলে
                  সার্ভার থামায়। --}}
-            <input name="reason" type="text" maxlength="500"
+            <input aria-label="{{ __('auth.two_step_reset_needs_reason') }}" name="reason" type="text" maxlength="500"
                    placeholder="{{ __('auth.two_step_reset_needs_reason') }}"
                    class="h-(--spacing-field-compact) w-full rounded-(--radius-field)
                           border border-(--color-border) bg-(--color-surface-app) px-2 text-2xs">

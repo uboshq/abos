@@ -44,7 +44,7 @@
                             </td>
                             <td>{{ $employee->name() }}</td>
                             <td>
-                                <select name="rows[{{ $employee->id }}][status]"
+                                <select aria-label="{{ __('hr::field.attendance_status').' — '.$employee->name() }}" name="rows[{{ $employee->id }}][status]"
                                         class="rounded-(--radius-field) border border-(--color-border)
                                                bg-(--color-surface-app) px-2 py-1.5 text-sm">
                                     <option value="">—</option>
@@ -57,11 +57,11 @@
                                 </select>
                             </td>
                             <td class="text-center">
-                                <input type="checkbox" name="rows[{{ $employee->id }}][is_late]" value="1"
+                                <input aria-label="{{ __('hr::field.is_late').' — '.$employee->name() }}" type="checkbox" name="rows[{{ $employee->id }}][is_late]" value="1"
                                        @checked($late0) class="size-4">
                             </td>
                             <td>
-                                <input type="text" name="rows[{{ $employee->id }}][remarks]"
+                                <input aria-label="{{ __('hr::field.remarks').' — '.$employee->name() }}" type="text" name="rows[{{ $employee->id }}][remarks]"
                                        value="{{ $remarks0 }}"
                                        class="w-full rounded-(--radius-field) border border-(--color-border)
                                               bg-(--color-surface-app) px-2 py-1.5 text-sm">

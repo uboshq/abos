@@ -33,7 +33,7 @@
         <div class="ds-rkv items-center">
             <dt class="text-(--color-ink-muted)">{{ __('sales::field.line_discount') }}</dt>
             <dd class="flex flex-1 items-center gap-1">
-                <input type="text" inputmode="decimal" x-model="entry.discountInput"
+                <input aria-label="{{ __('sales::field.amount_or_pct') }}" type="text" inputmode="decimal" x-model="entry.discountInput"
                        placeholder="{{ __('sales::field.amount_or_pct') }}"
                        class="num h-(--spacing-inline) w-20 rounded-(--radius-field) border
                               border-(--color-border) bg-(--color-surface-card) px-1 text-end">

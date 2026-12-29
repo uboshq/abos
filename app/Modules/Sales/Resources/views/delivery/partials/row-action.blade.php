@@ -95,10 +95,10 @@
                                 @csrf
                                 <input type="hidden" name="stage" value="{{ $to }}">
                                 @if ($to === DeliveryStage::FAILED)
-                                    <input type="text" name="note" maxlength="500" required
+                                    <input aria-label="{{ __('sales::delivery.field.reason_note') }}" type="text" name="note" maxlength="500" required
                                            placeholder="{{ __('sales::delivery.field.reason_note') }}" class="{{ $input }}">
                                 @elseif (in_array($to, DeliveryStage::NEEDS_RECEIVER, true))
-                                    <input type="text" name="receiver_name" maxlength="191" required
+                                    <input aria-label="{{ __('sales::delivery.field.receiver_name') }}" type="text" name="receiver_name" maxlength="191" required
                                            value="{{ $challan->customer?->name() }}" class="{{ $input }}">
                                 @endif
                                 <button type="submit" class="w-full rounded-(--radius-field) border border-(--color-border) px-2 py-1 text-2xs">

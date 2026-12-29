@@ -47,7 +47,7 @@
                                         <option value="{{ $condition }}">{{ __('accounts::asset.ack_'.$condition) }}</option>
                                     @endforeach
                                 </select>
-                                <input type="text" name="note" maxlength="500" placeholder="{{ __('core.table.narration') }}"
+                                <input aria-label="{{ __('core.table.narration') }}" type="text" name="note" maxlength="500" placeholder="{{ __('core.table.narration') }}"
                                        class="h-(--spacing-field) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-app) px-2 text-sm">
                                 <x-ui.button type="submit" tone="primary">{{ __('accounts::asset.ack_action') }}</x-ui.button>
                             </form>

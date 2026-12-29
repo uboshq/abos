@@ -121,7 +121,7 @@
                  class="absolute inset-x-0 top-full z-30 mt-1 rounded-(--radius-card)
                         border-2 border-(--color-brand-500) bg-(--color-surface-card)
                         p-1.5 text-(--color-ink) shadow-lg">
-                <input type="search" x-model="supplierTerm"
+                <input aria-label="{{ __('purchase::message.search_supplier') }}" type="search" x-model="supplierTerm"
                        x-effect="supplierPickerOpen && $focusSoon()"
                        placeholder="{{ __('purchase::message.search_supplier') }}"
                        class="h-(--spacing-field-dense) w-full rounded-(--radius-field)

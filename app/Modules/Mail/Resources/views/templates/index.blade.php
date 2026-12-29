@@ -129,10 +129,10 @@
                 <div class="hd"><span>⬆ {{ __('mail::field.tx_html') }}</span><button type="button" data-close>✕</button></div>
                 <div class="bd">
                     <p class="muted" style="margin:0">{{ __('mail::field.tx_html_hint') }}</p>
-                    <div><label class="mx-lbl">{{ $F('name') }}</label><input class="mx-in" name="name" required maxlength="120"></div>
-                    <div><label class="mx-lbl">{{ $F('category') }}</label><select class="mx-in" name="category">
+                    <div><label class="mx-lbl">{{ $F('name') }}</label><input aria-label="{{ $F('name') }}" class="mx-in" name="name" required maxlength="120"></div>
+                    <div><label class="mx-lbl">{{ $F('category') }}</label><select aria-label="{{ $F('category') }}" class="mx-in" name="category">
                         @foreach (\App\Modules\Mail\Models\MailTemplate::CATEGORIES as $c)<option value="{{ $c }}" @selected(($category ?: 'offer') === $c)>{{ __('mail::field.tpl.cats.'.$c) }}</option>@endforeach</select></div>
-                    <div><label class="mx-lbl">{{ $F('subject') }}</label><input class="mx-in" name="subject" maxlength="255"></div>
+                    <div><label class="mx-lbl">{{ $F('subject') }}</label><input aria-label="{{ $F('subject') }}" class="mx-in" name="subject" maxlength="255"></div>
                     <x-ui.file-input name="html_file" accept=".html,.htm,text/html" :required="true" />
                 </div>
                 <div class="ft"><button type="button" class="mx-btn" data-close>{{ $F('cancel') }}</button><button type="submit" class="mx-btn p">✓ {{ $F('save') }}</button></div>
@@ -147,20 +147,20 @@
                     @csrf @if ($mode === 'edit') @method('PUT') @endif
                     <div class="hd"><span>{{ $mode === 'edit' ? $F('title_edit') : $F('title_new') }}</span><button type="button" data-close>✕</button></div>
                     <div class="bd two">
-                        <div><label class="mx-lbl">{{ $F('name') }}</label><input class="mx-in" name="name" required maxlength="120" value="{{ $t?->name }}"></div>
-                        <div><label class="mx-lbl">{{ $F('category') }}</label><select class="mx-in" name="category">
+                        <div><label class="mx-lbl">{{ $F('name') }}</label><input aria-label="{{ $F('name') }}" class="mx-in" name="name" required maxlength="120" value="{{ $t?->name }}"></div>
+                        <div><label class="mx-lbl">{{ $F('category') }}</label><select aria-label="{{ $F('category') }}" class="mx-in" name="category">
                             @foreach (\App\Modules\Mail\Models\MailTemplate::CATEGORIES as $c)<option value="{{ $c }}" @selected(($t?->category ?? ($category ?: 'collect')) === $c)>{{ __('mail::field.tpl.cats.'.$c) }}</option>@endforeach</select></div>
-                        <div><label class="mx-lbl">{{ $F('locale') }}</label><select class="mx-in" name="locale">
+                        <div><label class="mx-lbl">{{ $F('locale') }}</label><select aria-label="{{ $F('locale') }}" class="mx-in" name="locale">
                             @foreach (trans('mail::field.tpl.form.locales') as $k => $l)<option value="{{ $k }}" @selected(($t?->locale ?? 'bn') === $k)>{{ $l }}</option>@endforeach</select></div>
                         <div><label class="mx-lbl">{{ $F('format') }}</label><div class="mx-seg">
                             <label><input type="radio" name="format" value="designed" @checked(($t?->format ?? 'designed') === 'designed')> {{ __('mail::field.tpl.look.designed') }}</label>
                             <label><input type="radio" name="format" value="plain" @checked($t?->format === 'plain')> {{ __('mail::field.tpl.look.plain') }}</label></div></div>
-                        <div><label class="mx-lbl">{{ $F('colour') }}</label><input class="mx-in" type="color" name="colour" value="{{ $t?->colour ?? \App\Modules\Mail\Models\MailTemplate::COLOUR }}" style="padding:2px;width:80px"></div>
-                        <div><label class="mx-lbl">{{ $F('button') }}</label><input class="mx-in" name="button" maxlength="60" value="{{ $t?->button }}"></div>
-                        <div class="w"><label class="mx-lbl">{{ $F('subject') }}</label><input class="mx-in" name="subject" maxlength="255" value="{{ $t?->subject }}"></div>
+                        <div><label class="mx-lbl">{{ $F('colour') }}</label><input aria-label="{{ $F('colour') }}" class="mx-in" type="color" name="colour" value="{{ $t?->colour ?? \App\Modules\Mail\Models\MailTemplate::COLOUR }}" style="padding:2px;width:80px"></div>
+                        <div><label class="mx-lbl">{{ $F('button') }}</label><input aria-label="{{ $F('button') }}" class="mx-in" name="button" maxlength="60" value="{{ $t?->button }}"></div>
+                        <div class="w"><label class="mx-lbl">{{ $F('subject') }}</label><input aria-label="{{ $F('subject') }}" class="mx-in" name="subject" maxlength="255" value="{{ $t?->subject }}"></div>
                         <div class="w"><label class="mx-lbl">{{ $F('body') }}</label>
                             <div class="var" style="margin-bottom:6px">@foreach ($fields as $f)<button type="button" data-insert="{{ $f }}">{{ $f }}</button>@endforeach</div>
-                            <textarea class="mx-in" name="body" rows="8" required maxlength="20000" data-tpl-body>{{ $t?->body }}</textarea></div>
+                            <textarea aria-label="{{ $F('body') }}" class="mx-in" name="body" rows="8" required maxlength="20000" data-tpl-body>{{ $t?->body }}</textarea></div>
                         <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="attach_paper" value="1" @checked($t?->attach_paper)> {{ $F('attach') }}</label>
                         @if (! $t && $canManage)<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="mine" value="1"> {{ $F('mine_only') }}</label>@endif
                         @if ($canManage && ($t === null || $t->user_id === null))

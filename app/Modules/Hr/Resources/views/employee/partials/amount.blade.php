@@ -4,7 +4,7 @@
 @php
     $current = collect($components)->firstWhere('head.id', $head->id);
 @endphp
-<input type="number" step="0.0001" min="0"
+<input aria-label="{{ $head->name() }}" type="number" step="0.0001" min="0"
        name="amounts[{{ $head->id }}]"
        value="{{ old('amounts.'.$head->id) }}"
        placeholder="{{ $current ? \App\Core\Support\Money::format($current['amount']) : '—' }}"

@@ -55,7 +55,7 @@
         <div class="flex flex-wrap items-center gap-2">
             {{-- ⓘ ঘরটা পড়ার জন্য, লেখার জন্য নয় — কিন্তু বেছে নিয়ে কপি করা যায়,
                  কারণ ক্লিপবোর্ডের অনুমতি সব ব্রাউজারে সমান নয়। --}}
-            <input type="text" readonly value="{{ $link }}" x-on:focus="$el.select()"
+            <input aria-label="{{ __('core.print.link_ready') }}" type="text" readonly value="{{ $link }}" x-on:focus="$el.select()"
                    class="h-(--spacing-field) min-w-0 flex-1 rounded-(--radius-field)
                           border border-(--color-border) bg-(--color-surface-muted) px-3 text-sm">
 

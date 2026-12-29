@@ -85,9 +85,9 @@
                                     <option value="{{ $result }}" @selected($line->result === $result)>{{ __('accounts::asset.verify_'.$result) }}</option>
                                 @endforeach
                             </select>
-                            <input type="text" name="found_location" maxlength="120" value="{{ $line->found_location }}"
+                            <input aria-label="{{ __('accounts::asset.verify_found_at') }}" type="text" name="found_location" maxlength="120" value="{{ $line->found_location }}"
                                    placeholder="{{ __('accounts::asset.verify_found_at') }}" class="{{ $box }}">
-                            <input type="text" name="note" maxlength="500" value="{{ $line->note }}"
+                            <input aria-label="{{ __('core.table.narration') }}" type="text" name="note" maxlength="500" value="{{ $line->note }}"
                                    placeholder="{{ __('core.table.narration') }}" class="{{ $box }} min-w-0 flex-1">
                             <x-ui.file-input id="verify-photo-{{ $line->id }}" name="photo" accept="image/*" aria-label="{{ __('accounts::asset.verify_photo') }}" />
                             <x-ui.button type="submit" tone="secondary">{{ __('core.action.save') }}</x-ui.button>

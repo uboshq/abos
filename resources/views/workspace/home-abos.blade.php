@@ -237,7 +237,7 @@
                         @foreach (\App\Core\Dashboard\HomeLayout::PARTS as $part)
                             @php $unit = in_array($part, ['exceptions', 'happenings'], true) ? 'work' : $part; @endphp
                             <div class="flex items-center gap-2 text-sm">
-                                <input type="checkbox" name="show[{{ $part }}]" value="1" @checked($layout->shows($part)) class="size-4">
+                                <input aria-label="{{ __('home.layout_part_'.$part) }}" type="checkbox" name="show[{{ $part }}]" value="1" @checked($layout->shows($part)) class="size-4">
                                 <span class="min-w-0 flex-1 truncate">{{ __('home.layout_part_'.$part) }}</span>
                                 @if ($part !== 'happenings')
                                     <input type="number" name="position[{{ $unit }}]" min="1" max="{{ count(\App\Core\Dashboard\HomeLayout::UNITS) }}" value="{{ $layout->position($unit) }}"

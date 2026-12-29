@@ -83,7 +83,7 @@
                 <form method="POST" action="{{ route('customer.credit_block.destroy', $customer) }}" class="flex items-center gap-2">
                     @csrf
                     @method('DELETE')
-                    <input type="text" name="reason" required maxlength="500"
+                    <input aria-label="{{ __('customer::credit_block.clear_reason') }}" type="text" name="reason" required maxlength="500"
                            placeholder="{{ __('customer::credit_block.clear_reason') }}"
                            class="h-(--spacing-field-dense) rounded-(--radius-field) border border-(--color-border)
                                   bg-(--color-surface-card) px-2 text-sm text-(--color-ink)">
@@ -174,7 +174,7 @@
                     <form method="POST" action="{{ route('customer.credit_block.store', $customer) }}"
                           class="mt-3 flex flex-wrap items-center gap-2" data-credit-block-form>
                         @csrf
-                        <input type="text" name="reason" required maxlength="500"
+                        <input aria-label="{{ __('customer::credit_block.reason') }}" type="text" name="reason" required maxlength="500"
                                placeholder="{{ __('customer::credit_block.reason') }}"
                                class="h-(--spacing-field-dense) min-w-0 flex-1 rounded-(--radius-field) border
                                       border-(--color-border) bg-(--color-surface-card) px-2 text-sm">

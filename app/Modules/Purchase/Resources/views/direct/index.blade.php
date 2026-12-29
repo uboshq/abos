@@ -501,7 +501,7 @@
                          ⓘ এই অবস্থাটা কল্পনা নয়: আজ কোনো সরবরাহকারী
                          TRANSPORT ধরনে নেই, তাই **প্রথম দিন থেকেই** তালিকা
                          খালি থাকবে। --}}
-                    <select name="carrier_id" x-model="carrierId" x-ref="carrier"
+                    <select aria-label="{{ __('purchase::field.carrier') }}" name="carrier_id" x-model="carrierId" x-ref="carrier"
                             x-show="carriers.length > 0" x-cloak
                             class="h-(--spacing-field-dense) w-full rounded-(--radius-field) border
                                    border-(--color-border) bg-(--color-surface-card) px-2 text-2xs">
@@ -521,7 +521,7 @@
 
                          ⓘ তালিকা থেকে কেউ বাছা হলে ঘরটা লুকায়: দুইটা
                          একসাথে ভরলে কোনটা সত্যি তা কেউ বলতে পারত না। --}}
-                    <input type="text" name="carrier_name" x-model="carrierName"
+                    <input aria-label="{{ __('purchase::field.carrier_name') }}" type="text" name="carrier_name" x-model="carrierName"
                            x-ref="carrierName"
                            x-show="! carrierId" x-cloak
                            placeholder="{{ __('purchase::field.carrier_name') }}"
@@ -529,13 +529,13 @@
                                   border-(--color-border) bg-(--color-surface-card) px-2 text-2xs">
 
                     <div class="flex gap-1">
-                        <input type="number" step="0.01" inputmode="decimal"
+                        <input aria-label="{{ __('purchase::field.transport_cost') }}" type="number" step="0.01" inputmode="decimal"
                                name="transport_cost" x-model="transportCost"
                                placeholder="{{ __('purchase::field.transport_cost') }}"
                                class="num h-(--spacing-field-dense) min-w-0 flex-1 rounded-(--radius-field)
                                       border border-(--color-border) bg-(--color-surface-card)
                                       px-2 text-end text-2xs">
-                        <input type="text" name="vehicle_no" x-model="vehicleNo"
+                        <input aria-label="{{ __('purchase::field.vehicle_no') }}" type="text" name="vehicle_no" x-model="vehicleNo"
                                placeholder="{{ __('purchase::field.vehicle_no') }}"
                                class="h-(--spacing-field-dense) min-w-0 flex-1 rounded-(--radius-field)
                                       border border-(--color-border) bg-(--color-surface-card)
@@ -551,7 +551,7 @@
                            class="num h-(--spacing-field-dense) w-full rounded-(--radius-field) border
                                   border-(--color-border) bg-(--color-surface-card) px-2 text-end text-2xs">
 
-                    <input type="text" name="driver_name" x-model="driverName"
+                    <input aria-label="{{ __('purchase::field.driver_name') }}" type="text" name="driver_name" x-model="driverName"
                            placeholder="{{ __('purchase::field.driver_name') }}"
                            class="h-(--spacing-field-dense) w-full rounded-(--radius-field) border
                                   border-(--color-border) bg-(--color-surface-card) px-2 text-2xs">
@@ -601,13 +601,13 @@
                         {{ __('purchase::field.shipment') }}
                     </div>
 
-                    <input type="text" name="lc_no" maxlength="64" value="{{ old('lc_no') }}"
+                    <input aria-label="{{ __('purchase::field.lc_no') }}" type="text" name="lc_no" maxlength="64" value="{{ old('lc_no') }}"
                            placeholder="{{ __('purchase::field.lc_no') }}"
                            class="h-(--spacing-field-dense) w-full rounded-(--radius-field) border
                                   border-(--color-border) bg-(--color-surface-card) px-2 text-2xs">
 
                     <div class="flex gap-1">
-                        <input type="text" name="be_no" maxlength="64" value="{{ old('be_no') }}"
+                        <input aria-label="{{ __('purchase::field.be_no') }}" type="text" name="be_no" maxlength="64" value="{{ old('be_no') }}"
                                placeholder="{{ __('purchase::field.be_no') }}"
                                class="h-(--spacing-field-dense) min-w-0 flex-1 rounded-(--radius-field)
                                       border border-(--color-border) bg-(--color-surface-card)
@@ -621,13 +621,13 @@
                     </div>
 
                     <div class="flex gap-1">
-                        <input type="text" name="vessel" maxlength="120" value="{{ old('vessel') }}"
+                        <input aria-label="{{ __('purchase::field.vessel') }}" type="text" name="vessel" maxlength="120" value="{{ old('vessel') }}"
                                placeholder="{{ __('purchase::field.vessel') }}"
                                class="h-(--spacing-field-dense) min-w-0 flex-1 rounded-(--radius-field)
                                       border border-(--color-border) bg-(--color-surface-card)
                                       px-2 text-2xs">
 
-                        <input type="text" name="port_of_entry" maxlength="120"
+                        <input aria-label="{{ __('purchase::field.port_of_entry') }}" type="text" name="port_of_entry" maxlength="120"
                                value="{{ old('port_of_entry') }}"
                                placeholder="{{ __('purchase::field.port_of_entry') }}"
                                class="h-(--spacing-field-dense) min-w-0 flex-1 rounded-(--radius-field)
@@ -745,7 +745,7 @@
                                     {{ __('supplier::labour.no_contractor_party') }}
                                 </p>
                             @else
-                                <select name="unload_contractor_id" x-model="unloadContractorId" class="{{ $unloadInput }}">
+                                <select aria-label="{{ __('supplier::labour.contractor') }}" name="unload_contractor_id" x-model="unloadContractorId" class="{{ $unloadInput }}">
                                     <option value="">—</option>
                                     @foreach ($labourContractors as $contractor)
                                         <option value="{{ $contractor['id'] }}">{{ $contractor['label'] }}</option>

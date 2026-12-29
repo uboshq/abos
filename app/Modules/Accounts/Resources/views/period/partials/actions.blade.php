@@ -7,7 +7,7 @@
         <form method="POST" action="{{ route('accounts.period.reopen', $month['lock']) }}"
               class="flex flex-wrap items-center justify-end gap-2">
             @csrf
-            <input type="text" name="reason" required minlength="3"
+            <input aria-label="{{ __('accounts::field.reopen_reason') }}" type="text" name="reason" required minlength="3"
                    placeholder="{{ __('accounts::field.reopen_reason') }}"
                    class="h-(--spacing-field) w-56 rounded-(--radius-field)
                           border border-(--color-border) bg-(--color-surface-app) px-2">

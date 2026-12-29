@@ -29,7 +29,7 @@
                   class="flex items-center gap-1">
                 @csrf
                 @if (! $cheque->bank_account_id)
-                    <select name="bank_account_id" required
+                    <select aria-label="{{ __('accounts::field.deposit_into') }}" name="bank_account_id" required
                             class="h-(--spacing-field) rounded-(--radius-field) border
                                    border-(--color-border) bg-(--color-surface-app) px-2">
                         @foreach ($banks as $bank)
@@ -59,7 +59,7 @@
             @if ($canBounce)
                 <form method="POST" action="{{ $bounceRoute }}" class="flex items-center gap-1">
                     @csrf
-                    <input type="text" name="bounce_reason" required minlength="3"
+                    <input aria-label="{{ __('accounts::field.bounce_reason') }}" type="text" name="bounce_reason" required minlength="3"
                            placeholder="{{ __('accounts::field.bounce_reason') }}"
                            class="h-(--spacing-field) w-44 rounded-(--radius-field) border
                                   border-(--color-border) bg-(--color-surface-app) px-2">

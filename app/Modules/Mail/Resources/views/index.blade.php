@@ -84,12 +84,12 @@
             <div class="h"><span data-compose-title>{{ __('mail::field.compose.title') }}</span>
                 <span><button type="button" data-act="compose-small" title="{{ __('mail::field.compose.small') }}">—</button><button type="button" data-act="compose-wide" title="{{ __('mail::field.compose.wide') }}">⤢</button><button type="button" data-act="compose-close" title="{{ __('mail::field.compose.close') }}">✕</button></span></div>
             <div data-compose-body>
-                <div class="r"><span>{{ __('mail::field.compose.from') }}</span><select name="from" data-from></select></div>
-                <div class="r"><span>{{ __('mail::field.compose.to') }}</span><input name="to" type="text" autocomplete="off" required data-to><span data-to-pill></span>
+                <div class="r"><span>{{ __('mail::field.compose.from') }}</span><select aria-label="{{ __('mail::field.compose.from') }}" name="from" data-from></select></div>
+                <div class="r"><span>{{ __('mail::field.compose.to') }}</span><input aria-label="{{ __('mail::field.compose.to') }}" name="to" type="text" autocomplete="off" required data-to><span data-to-pill></span>
                     <button type="button" class="mx-chip" data-act="show-cc" style="border:0;color:var(--mx-brand)">{{ __('mail::field.compose.cc_bcc') }}</button></div>
-                <div class="r" data-cc-row hidden><span>{{ __('mail::field.compose.cc') }}</span><input name="cc" type="text" autocomplete="off"></div>
-                <div class="r" data-cc-row hidden><span>{{ __('mail::field.compose.bcc') }}</span><input name="bcc" type="text" autocomplete="off"></div>
-                <div class="r"><span>{{ __('mail::field.compose.subject') }}</span><input name="subject" type="text" required maxlength="255" style="font-weight:700">
+                <div class="r" data-cc-row hidden><span>{{ __('mail::field.compose.cc') }}</span><input aria-label="{{ __('mail::field.compose.cc') }}" name="cc" type="text" autocomplete="off"></div>
+                <div class="r" data-cc-row hidden><span>{{ __('mail::field.compose.bcc') }}</span><input aria-label="{{ __('mail::field.compose.bcc') }}" name="bcc" type="text" autocomplete="off"></div>
+                <div class="r"><span>{{ __('mail::field.compose.subject') }}</span><input aria-label="{{ __('mail::field.compose.subject') }}" name="subject" type="text" required maxlength="255" style="font-weight:700">
                     <select data-template style="flex:0 0 auto;max-width:180px;font-weight:400" aria-label="{{ __('mail::field.compose.template') }}"></select></div>
                 <div class="r mx-auto" data-paper-line hidden></div>
                 <div class="r fmt">
@@ -154,21 +154,21 @@
                     @if ($canManage)<label class="mx-chip"><input type="radio" name="kind_pick" value="shared" hidden> {{ __('mail::field.add.shared') }}</label>@endif
                     <label class="mx-chip"><input type="radio" name="kind_pick" value="personal" hidden> {{ __('mail::field.add.mine') }}</label>
                 </div>
-                <div><label class="mx-lbl">{{ __('mail::field.add.email') }}</label><input class="mx-in" name="email" type="email" required autocomplete="off"></div>
-                <div><label class="mx-lbl">{{ __('mail::field.add.password') }}</label><input class="mx-in" name="secret" type="password" required autocomplete="new-password"></div>
+                <div><label class="mx-lbl">{{ __('mail::field.add.email') }}</label><input aria-label="{{ __('mail::field.add.email') }}" class="mx-in" name="email" type="email" required autocomplete="off"></div>
+                <div><label class="mx-lbl">{{ __('mail::field.add.password') }}</label><input aria-label="{{ __('mail::field.add.password') }}" class="mx-in" name="secret" type="password" required autocomplete="new-password"></div>
                 <div data-only="imap" hidden style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-                    <div><label class="mx-lbl">{{ __('mail::field.add.imap_host') }}</label><input class="mx-in" name="imap_host" type="text"></div>
-                    <div><label class="mx-lbl">{{ __('mail::field.add.smtp_host') }}</label><input class="mx-in" name="smtp_host" type="text"></div>
+                    <div><label class="mx-lbl">{{ __('mail::field.add.imap_host') }}</label><input aria-label="{{ __('mail::field.add.imap_host') }}" class="mx-in" name="imap_host" type="text"></div>
+                    <div><label class="mx-lbl">{{ __('mail::field.add.smtp_host') }}</label><input aria-label="{{ __('mail::field.add.smtp_host') }}" class="mx-in" name="smtp_host" type="text"></div>
                 </div>
                 <div><label class="mx-lbl">{{ __('mail::field.add.label') }}</label>
-                    <div class="mx-dots"><input class="mx-in" name="label" type="text" maxlength="80" placeholder="{{ __('mail::field.add.label_ph') }}" style="flex:1">
+                    <div class="mx-dots"><input aria-label="{{ __('mail::field.add.label_ph') }}" class="mx-in" name="label" type="text" maxlength="80" placeholder="{{ __('mail::field.add.label_ph') }}" style="flex:1">
                         @foreach (\App\Modules\Mail\Models\MailAccount::COLOURS as $i => $c)
                             <button type="button" data-colour="{{ $c }}" class="mx-dot-c{{ $i + 1 }} @if ($loop->first) on @endif" aria-label="{{ $c }}"></button>
                         @endforeach
                     </div></div>
                 <div data-only="personal" hidden style="display:grid;grid-template-columns:1fr 150px;gap:10px">
-                    <div><label class="mx-lbl">{{ __('mail::field.add.reason') }}</label><input class="mx-in" name="reason" type="text" maxlength="500"></div>
-                    <div><label class="mx-lbl">{{ __('mail::field.add.months') }}</label><select class="mx-in" name="months">
+                    <div><label class="mx-lbl">{{ __('mail::field.add.reason') }}</label><input aria-label="{{ __('mail::field.add.reason') }}" class="mx-in" name="reason" type="text" maxlength="500"></div>
+                    <div><label class="mx-lbl">{{ __('mail::field.add.months') }}</label><select aria-label="{{ __('mail::field.add.months') }}" class="mx-in" name="months">
                         @foreach ([1, 3, 6, 12, 24] as $m)<option value="{{ $m }}" @selected($m === 6)>{{ __('mail::field.add.months_n', ['n' => $m]) }}</option>@endforeach
                     </select></div>
                 </div>

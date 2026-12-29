@@ -53,7 +53,7 @@
                         <tbody>
                             @foreach ($lines as $line)
                                 <tr data-held-line="{{ $line['employee']->code }}">
-                                    <td><input type="checkbox" name="payslips[]" value="{{ $line['payslip']->id }}" checked></td>
+                                    <td><input aria-label="{{ $line['payslip']->employee?->name() ?? $line['payslip']->id }}" type="checkbox" name="payslips[]" value="{{ $line['payslip']->id }}" checked></td>
                                     <td>{{ $line['employee']->code }} · {{ $line['employee']->name() }}</td>
                                     <td>{{ $line['payslip']->run?->document_no }}</td>
                                     <td>{{ __('hr::kind.'.$line['channel']) }}</td>
@@ -65,7 +65,7 @@
 
                     @can('hr.payroll.manage')
                         <div class="mt-3 flex flex-wrap items-end gap-2">
-                            <select name="account_id" required
+                            <select aria-label="{{ __('accounts::field.from_account') }}" name="account_id" required
                                     class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-app) px-2 py-1.5 text-sm">
                                 @foreach ($accounts[$channel] as $account)
                                     <option value="{{ $account->id }}">{{ $account->code }} — {{ $account->name() }}</option>

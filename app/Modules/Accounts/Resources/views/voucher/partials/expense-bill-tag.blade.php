@@ -88,7 +88,7 @@
                         <tr class="border-b border-(--color-border)"
                             x-show="! onlyUntagged || {{ $bill->already_charged > 0 ? 'false' : 'true' }}">
                             <td>
-                                <input type="checkbox"
+                                <input aria-label="{{ $bill->document_no }}" type="checkbox"
                                        name="bill_shares[{{ $i }}][purchase_bill_id]"
                                        value="{{ $bill->id }}"
                                        @checked($picked)
@@ -162,7 +162,7 @@
                                     ⚠️ `x-model` নয়: তাহলে Alpine ঘরটার মালিক হত আর
                                     সার্ভার থেকে আসা পুরনো মানটা মুছে যেত।
                                 --}}
-                                <input type="number" step="0.01" inputmode="decimal"
+                                <input aria-label="{{ __('accounts::field.amount').' — '.$bill->document_no }}" type="number" step="0.01" inputmode="decimal"
                                        x-ref="share{{ $i }}"
                                        class="num w-28 rounded-(--radius-field) border border-(--color-border) p-1 text-end"
                                        name="bill_shares[{{ $i }}][share_amount]"
