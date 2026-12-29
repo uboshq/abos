@@ -17,8 +17,7 @@ final class Columns
     public static function between(string $label, string $column, bool $bar = true, string $from = 'from', string $to = 'to'): DateRangeFacet
     {
         $facet = (new DateRangeFacet('date', $label, function (Builder $q, ?string $start, ?string $end) use ($column): void {
-            $q->when($start !== null, fn (Builder $w) => $w->whereDate($column, '>=', $start))
-                ->when($end !== null, fn (Builder $w) => $w->whereDate($column, '<=', $end));
+            ListDates::within($q, $column, $start, $end);
         }, fromKey: $from, toKey: $to))->look('sky', '📅');
 
         return $bar ? $facet->onTheBar() : $facet;

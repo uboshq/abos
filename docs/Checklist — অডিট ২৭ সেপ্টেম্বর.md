@@ -129,7 +129,7 @@
 - [~] মেনু-ব্যাজ ৫ মিনিট ক্যাশ + সূচক · ৫ মিনিট ক্যাশ: ea1fcbc0 · ANoticeThatRanAllDayAndNobodyReadItTest · লাইভ✓ · বাকি: সূচক (লাইভের স্কিমা বদল)
 - [ ] ওপেনিং ব্যালেন্স SQL-এ, এক সহায়ক চার পর্দায়
 - [x] শিকল-যাচাই `chunkById` · badddf67 · `OurOwnMigrationBrokeTheSealTest` (লাল ০/২ — reseal-ে ৫০১, verify-ে ১১১৫ সারি বাদ পড়ত — → সবুজ ২/২, পুরো ফাইল ৫/৫) · ⓘ reseal ও verify দুই জায়গাতেই; ক্রম বদলায় নি — আগেই orderBy(id), join নেই · লাইভ✓
-- [~] `whereDate` সরানো + পাহারা · Core, Inventory, Accounts, Finance থেকে সরানো: 2a2daab5 + 46a5ce57 · TheDateFilterHidTheIndexFromMysqlTest, TheDateColumnsKeepTheirIndexTest · লাইভ✓ · বাকি: পুরো রিপোর পাহারা (এখনো ৪৫টা ফাইলে whereDate)
+- [~] `whereDate` সরানো + পাহারা · Core, Inventory, Accounts, Finance থেকে সরানো: 2a2daab5 + 46a5ce57 · TheDateFilterHidTheIndexFromMysqlTest, TheDateColumnsKeepTheirIndexTest · লাইভ✓ · সব তালিকার তারিখের ছাঁকনি সূচক ধরে: `ListDates::within()` · TheListDateFilterKeepsTheIndexAndTheLastDayTest · বাকি: ছোট টেবিলের আলাদা whereDate
 - [ ] DrillResolver-এর N+1
 - [ ] বড় আমদানি, PDF আর এক্সপোর্ট কিউতে
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Core\Engines\Approval\ApprovalEngine;
+use App\Core\ListFilter\ListDates;
 use App\Core\Phone\PhonePaper;
 use App\Core\Phone\PhonePaperRegistry;
 use App\Core\Services\PhoneModules;
@@ -80,7 +81,7 @@ final class PhonePaperApiController extends Controller
                 [$from, $to] = [$to, $from];
             }
 
-            $query->whereDate($dated, '>=', $from)->whereDate($dated, '<=', $to);
+            ListDates::within($query, $dated, $from, $to);
         }
 
         $term = trim((string) ($data['q'] ?? ''));

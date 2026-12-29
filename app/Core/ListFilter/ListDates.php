@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\ListFilter;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Database\Query\Builder as BuilderContract;
 use Illuminate\Http\Request;
 
@@ -18,14 +19,22 @@ final class ListDates
 {
     public static function narrow(BuilderContract $query, Request $request, string $column = 'created_at'): BuilderContract
     {
-        $from = self::day($request->query('from'));
-        $to = self::day($request->query('to'));
+        return self::within($query, $column, self::day($request->query('from')), self::day($request->query('to')));
+    }
 
+    /**
+     * ⭐ দুই দিনের মাঝে (দুই দিনই ভিতরে), সূচক ধরে — `date(কলাম)` নয় (নিরীক্ষা §৫; ৩০ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ শেষ সীমা "পরের দিনের আগে", তাই কলাম `date` হোক বা `datetime`, শেষ দিনের রাত ১১:৫৯-ও ভিতরে — `<= '২০২৬-১২-৩০'` লিখলে
+     * `datetime`-এ শেষ দিনটা পুরো বাদ যেত।
+     */
+    public static function within(BuilderContract $query, string $column, ?string $from, ?string $to): BuilderContract
+    {
         if ($from !== null) {
-            $query->whereDate($column, '>=', $from);
+            $query->where($column, '>=', $from);
         }
         if ($to !== null) {
-            $query->whereDate($column, '<=', $to);
+            $query->where($column, '<', CarbonImmutable::parse($to)->addDay()->toDateString());
         }
 
         return $query;
@@ -34,14 +43,12 @@ final class ListDates
     private static function day(mixed $raw): ?string
     {
         $raw = is_string($raw) ? trim($raw) : '';
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw) === 1) {
-            return $raw;
-        }
         // ⓘ পর্দার ক্যালেন্ডার dd-mm-yyyy লিখতে পারে
         if (preg_match('/^(\d{2})-(\d{2})-(\d{4})$/', $raw, $m) === 1) {
-            return $m[3].'-'.$m[2].'-'.$m[1];
+            $raw = $m[3].'-'.$m[2].'-'.$m[1];
         }
 
-        return null;
+        // ⓘ ৩১ ফেব্রুয়ারির মতো নেই এমন দিনও উপেক্ষা
+        return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $raw, $m) === 1 && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $raw : null;
     }
 }
