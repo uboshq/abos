@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\CreditControl\Assistant\OverdueTool;
 use App\Modules\CreditControl\Dashboard\CreditDashboard;
+use App\Modules\CreditControl\Dashboard\CreditWidgets;
 use App\Modules\CreditControl\Models\CreditProfile;
 use App\Modules\CreditControl\Reports\CreditControlLists;
 use App\Modules\CreditControl\Reports\CreditPositionReports;
@@ -46,6 +47,11 @@ return [
     'depends_on' => ['accounts', 'customer', 'sales'],
 
     'dashboard' => CreditDashboard::class,
+
+    // ⭐ হোমের "এখন কী দেখা দরকার"-এ মেয়াদ পেরোনো পাওনা (অডিট C-08)
+    'widgets' => [
+        CreditWidgets::class,
+    ],
 
     'menu' => [
         'dashboard' => [

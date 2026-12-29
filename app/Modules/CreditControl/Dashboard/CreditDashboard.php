@@ -25,6 +25,7 @@ use App\Modules\Customer\Models\CustomerCreditChange;
 use App\Modules\Customer\Models\CustomerCreditRequest;
 use App\Modules\Customer\Models\DealerBinding;
 use App\Modules\Sales\Services\CreditExposure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -258,6 +259,43 @@ final class CreditDashboard implements ProvidesDashboard
     }
 
     /**
+     * মেয়াদ পেরোনো বিলের বাকি, একা — হোমের ঘরের জন্য ([[CreditWidgets]])। ⓘ [[figures()]]-এর একই গ্রাহক আর একই যোগ, তাই দুই পর্দা এক কথা বলে।
+     */
+    public static function overdue(): string
+    {
+        $customers = self::customers()->get()->keyBy(fn (Customer $c) => (int) $c->id)->all();
+
+        return self::pastTheirDay(app(CreditExposure::class)->openBills($customers));
+    }
+
+    /**
+     * ⛔ নিষ্ক্রিয় হলেও জের থাকলে গোনা — তালিকার একই দরজা ([[CreditPositionReports::activeOrStillOwing()]])
+     *
+     * @return Builder<Customer>
+     */
+    private static function customers(): Builder
+    {
+        return Customer::query()->inViewedBranch()
+            ->tap(fn ($q) => CreditPositionReports::activeOrStillOwing($q, (int) CompanyContext::id()));
+    }
+
+    /** @param  array<int, list<array{id: int, no: string, unpaid: string, due_on: string, days_overdue: int}>>  $open */
+    private static function pastTheirDay(array $open): string
+    {
+        $sum = '0';
+
+        foreach ($open as $bills) {
+            foreach ($bills as $bill) {
+                if ($bill['days_overdue'] > 0) {
+                    $sum = bcadd($sum, $bill['unpaid'], 4);
+                }
+            }
+        }
+
+        return $sum;
+    }
+
+    /**
      * ড্যাশবোর্ডের সব যোগফল — দেখার দেয়ালের ভিতরের সক্রিয় গ্রাহকদের।
      *
      * ⓘ "ব্যবহৃত" যোগে অগ্রিমে থাকা (ঋণাত্মক) গ্রাহক শূন্য ধরা হয় — একজনের অগ্রিম আরেকজনের বাকি কমায় না।
@@ -268,10 +306,7 @@ final class CreditDashboard implements ProvidesDashboard
     {
         $credit = app(CreditExposure::class);
 
-        // ⛔ নিষ্ক্রিয় হলেও জের থাকলে গোনা — তালিকার একই দরজা ([[CreditPositionReports::activeOrStillOwing()]])
-        $customers = Customer::query()->inViewedBranch()
-            ->tap(fn ($q) => CreditPositionReports::activeOrStillOwing($q, (int) \App\Core\Support\CompanyContext::id()))
-            ->withOutstanding()->get()
+        $customers = self::customers()->withOutstanding()->get()
             ->keyBy(fn (Customer $c) => (int) $c->id)->all();
         $positions = $credit->positionsFor($customers);
 
@@ -289,14 +324,13 @@ final class CreditDashboard implements ProvidesDashboard
 
         $ageing = array_fill_keys(array_keys(CreditPositionReports::BUCKETS), '0');
 
-        foreach ($credit->openBills($customers) as $bills) {
+        $open = $credit->openBills($customers);
+        $totals['overdue'] = self::pastTheirDay($open);
+
+        foreach ($open as $bills) {
             foreach ($bills as $bill) {
                 $bucket = CreditPositionReports::bucketOf($bill['days_overdue']);
                 $ageing[$bucket] = bcadd($ageing[$bucket], $bill['unpaid'], 4);
-
-                if ($bill['days_overdue'] > 0) {
-                    $totals['overdue'] = bcadd($totals['overdue'], $bill['unpaid'], 4);
-                }
             }
         }
 
@@ -330,10 +364,15 @@ final class CreditDashboard implements ProvidesDashboard
             label: __('credit_control::dashboard.'.$key),
             value: $value,
             hint: __('credit_control::dashboard.'.$key.'_hint'),
-            href: route('credit_control.report.show', ['slug' => $slug] + self::branch()),
+            href: self::reportUrl($slug),
             tone: $tone,
             permission: 'credit_control.view',
         );
+    }
+
+    public static function reportUrl(string $slug): string
+    {
+        return route('credit_control.report.show', ['slug' => $slug] + self::branch());
     }
 
     /** @return array<string, int> হেডারে একটা শাখা বাছা থাকলে তালিকাও সেই শাখায় খোলে */
