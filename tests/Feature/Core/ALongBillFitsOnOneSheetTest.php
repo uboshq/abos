@@ -117,12 +117,13 @@ final class ALongBillFitsOnOneSheetTest extends TestCase
         $this->assertGreaterThan(2, $pages);
         $this->assertSame(100, app(PrintScale::class)->used());
 
+        // ⓘ `\s?` — poppler-এর pdftotext সরু ফাঁকটা বাদ দিয়ে "1/2" পড়ে, xpdf পড়ে "1 / 2"; ছাপা দুটোতেই এক
         // ⭐ প্রতিটা পাতা বলে সে কততম (নিরীক্ষা ১৮ অক্টোবর, অংশ ৭); এক পাতার বিলে নম্বর নেই
         $said = $this->text($pdf);
         foreach (range(1, $pages) as $page) {
-            $this->assertMatchesRegularExpression('/^\s*'.$page.' \/ '.$pages.'\s*$/m', $said, "⛔ পাতা {$page}-এ নম্বর নেই।");
+            $this->assertMatchesRegularExpression('/^\s*'.$page.'\s?\/\s?'.$pages.'\s*$/m', $said, "⛔ পাতা {$page}-এ নম্বর নেই।");
         }
-        $this->assertDoesNotMatchRegularExpression('/^\s*1 \/ 1\s*$/m', $this->text($this->bill(3)));
+        $this->assertDoesNotMatchRegularExpression('/^\s*1\s?\/\s?1\s*$/m', $this->text($this->bill(3)));
     }
 
     /** ⛔ দশটা নকশার ভাউচারে সারির ছকে `<thead>` ছিল না — দ্বিতীয় পাতায় কোন ঘরটা ডেবিট তা বোঝা যেত না। */
@@ -237,7 +238,7 @@ final class ALongBillFitsOnOneSheetTest extends TestCase
     private function words(string $pdf): string
     {
         // ⓘ পাতার নম্বর ("1 / 2") কেবল কয়েক পাতার কাগজে থাকে — লেখা বাঁচল কি না তার অংশ নয়
-        $text = (string) preg_replace('/^\s*\d+ \/ \d+\s*$/m', '', $this->text($pdf));
+        $text = (string) preg_replace('/^\s*\d+\s?\/\s?\d+\s*$/m', '', $this->text($pdf));
 
         // ⓘ আলাদা শব্দের সেট — বেশি পাতায় টেবিলের মাথা বেশিবার আসে, সেটা ভাঙন নয়
         $words = array_unique(preg_split('/\s+/u', trim($text)) ?: []);

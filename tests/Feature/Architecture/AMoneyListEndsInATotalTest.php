@@ -84,7 +84,6 @@ final class AMoneyListEndsInATotalTest extends TestCase
         'app/Modules/Hr/Resources/views/employee/salary.blade.php',
         'app/Modules/Inventory/Resources/views/product/index.blade.php',
         'app/Modules/Inventory/Resources/views/product/show.blade.php',
-        'app/Modules/Inventory/Resources/views/stock/lot-assign.blade.php',
         'app/Modules/Purchase/Resources/views/bill/show.blade.php',
         'app/Modules/Purchase/Resources/views/order/show.blade.php',
         'app/Modules/Purchase/Resources/views/payment/show.blade.php',
