@@ -73,6 +73,9 @@ $retail = [
                 ['label' => 'pos::menu.credit_sales', 'icon' => 'receipt', 'route' => 'customer.report.show', 'route_params' => ['slug' => 'ageing'], 'permission' => 'customer.report', 'from' => 'customer', 'section' => 'selling'],
                 ['label' => 'pos::menu.installments', 'icon' => 'calendar', 'route' => 'pos.installments', 'permission' => 'pos.view', 'section' => 'selling', 'setting' => 'pos.device_screens'],
                 ['label' => 'pos::menu.e_receipts', 'icon' => 'share', 'route' => 'pos.e_receipts', 'permission' => 'pos.view', 'section' => 'selling'],
+                // ⭐ পুরনো পণ্যের বিক্রেতা — ফোন-গ্যাজেটের দোকানে (মালিক, ২৯ ডিসেম্বর ২০২৬; [[UsedSellerController]])
+                ['label' => 'pos::menu.used_sellers', 'icon' => 'people', 'route' => 'sales.used_seller.index', 'permission' => 'sales.pos', 'from' => 'sales', 'section' => 'selling',
+                    'shown_when' => [\App\Modules\Pos\Support\DeviceScreens::class, 'on']],
                 // ⭐ ফার্মেসির ডাক্তারের তালিকা (মালিক, ১৮ ডিসেম্বর ২০২৬) — কেবল ফার্মেসি-ধরনের দোকানে
                 ['label' => 'pos::menu.doctors', 'icon' => 'list', 'route' => 'sales.doctor.index', 'permission' => 'sales.doctor.view', 'from' => 'sales', 'section' => 'selling',
                     'shown_when' => [\App\Modules\Sales\Models\Doctor::class, 'shownInMenu']],

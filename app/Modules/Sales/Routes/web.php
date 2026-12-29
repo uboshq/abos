@@ -237,6 +237,12 @@ Route::middleware('auth')->prefix('sales')->group(function () {
      * ⭐ আসল DO কাগজের ডেস্ক — "DO Create & List" (মালিক, ২ অক্টোবর ২০২৬; [[DeliveryOrderDeskController]])।
      * ⓘ মেনুর "ডেলিভারি অর্ডার (DO)" ভাঁজ এখানে আসে; উপরের পুরনো `/do` কাউন্টারের চালানের ধাপ।
      */
+    // ⭐ পুরনো পণ্যের বিক্রেতা — কার কাছ থেকে কতবার, কত টাকার (মালিক, ২৯ ডিসেম্বর ২০২৬; [[UsedSellerController]])
+    Route::prefix('used-sellers')->name('used_seller.')->group(function () {
+        Route::get('/', [\App\Modules\Sales\Http\Controllers\UsedSellerController::class, 'index'])->name('index');
+        Route::get('/{seller}', [\App\Modules\Sales\Http\Controllers\UsedSellerController::class, 'show'])->whereNumber('seller')->name('show');
+    });
+
     // ⭐ ফার্মেসির ডাক্তারের তালিকা (মালিক, ১৮ ডিসেম্বর ২০২৬); quick = কাউন্টার থেকে এক ধাপে নতুন ডাক্তার (JSON)
     Route::prefix('doctors')->name('doctor.')->group(function () {
         Route::get('/', [\App\Modules\Sales\Http\Controllers\DoctorController::class, 'index'])->name('index');

@@ -98,4 +98,5 @@ return [
     'emi_plans' => 'EMI প্ল্যান',
     'section_settings' => 'সেটিং',
     'doctors' => 'ডাক্তারের তালিকা',
+    'used_sellers' => 'পুরনো পণ্যের বিক্রেতা',
 ];

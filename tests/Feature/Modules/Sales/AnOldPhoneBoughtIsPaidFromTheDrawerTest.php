@@ -204,6 +204,31 @@ final class AnOldPhoneBoughtIsPaidFromTheDrawerTest extends TestCase
         $this->assertTrue(AuditTrail::query()->forRecord(TradeIn::class, (int) $trade->id)->where('action', 'buy_back_taken')->exists());
     }
 
+    /** ⭐ পুরনো পণ্যের বিক্রেতার তালিকা — কতবার, কত টাকার; বাতিল কাগজ টাকায় নয়, NID পুরো নয় (মালিক, ২৯ ডিসেম্বর ২০২৬) */
+    public function test_the_seller_list_says_how_often_and_how_much_without_the_whole_nid(): void
+    {
+        app(SettingsService::class)->set('sales.buyback_cash_limit', '20000');
+        app(SettingsService::class)->flush();
+        $this->get(route('sales.used_seller.index'))->assertOk()->assertDontSee('data-used-seller="', false);
+
+        $pos = app(PosService::class);
+        $pos->buyBack($this->data('15000'));
+        $second = $pos->buyBack($this->data('4000', ['imei' => '350000111122236']));
+        $gone = $pos->buyBack($this->data('900', ['imei' => '350000111122244']));
+        $gone->forceFill(['status' => TradeIn::CANCELLED])->save();
+
+        $list = $this->get(route('sales.used_seller.index', ['q' => '1990123456789']))->assertOk();
+        $list->assertSee('data-used-seller="'.$this->seller->id.'"', false)->assertSee('19,000.00')->assertDontSee('1990123456789</', false);
+        $this->get(route('sales.used_seller.index', ['times' => 'once']))->assertOk()->assertDontSee('data-used-seller="'.$this->seller->id.'"', false);
+
+        $page = $this->get(route('sales.used_seller.show', ['seller' => $this->seller->id]))->assertOk();
+        $page->assertSee('••••6789')->assertDontSee('1990123456789')->assertSee($second->document_no)->assertSee($gone->document_no);
+        $this->assertMatchesRegularExpression('/data-buys>\s*2\s*</', (string) $page->getContent(), '⛔ বাতিল কেনাও গোনা হলো।');
+
+        $never = Customer::query()->whereKeyNot($this->seller->id)->firstOrFail();
+        $this->get(route('sales.used_seller.show', ['seller' => $never->id]))->assertNotFound();
+    }
+
     public function test_above_the_limit_another_persons_pin_is_needed(): void
     {
         app(SettingsService::class)->set('sales.buyback_cash_limit', '20000');

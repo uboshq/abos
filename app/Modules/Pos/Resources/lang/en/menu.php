@@ -98,4 +98,5 @@ return [
     'emi_plans' => 'EMI plans',
     'section_settings' => 'Settings',
     'doctors' => 'Doctors',
+    'used_sellers' => 'Used goods sellers',
 ];

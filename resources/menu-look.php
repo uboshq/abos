@@ -702,6 +702,7 @@ return [
             'pos::menu.installments' => ['direct', 'calendar-check'],
             'pos::menu.e_receipts' => ['direct', 'send'],
             'pos::menu.serial_lookup' => ['direct', 'scan-barcode'],
+            'pos::menu.used_sellers' => ['direct', 'user-check'],
             'pos::menu.warranty' => ['direct', 'shield-check'],
             // ⭐ ফার্মেসির ডাক্তারের তালিকা (মালিক, ১৮ ডিসেম্বর ২০২৬)
             'pos::menu.doctors' => ['direct', 'heart-pulse'],
