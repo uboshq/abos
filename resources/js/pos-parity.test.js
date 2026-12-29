@@ -30,6 +30,37 @@ const counter = (extra = {}) => {
     return c
 }
 
+describe('one NID selling too often', () => {
+    it('asks the server only when the limit is on, and drops a late answer for another NID', async () => {
+        const asked = []
+        const old = globalThis.fetch
+        let answer
+        globalThis.fetch = (url, o) => { asked.push([url, JSON.parse(o.body)]); return new Promise((r) => { answer = (w) => r({ ok: true, json: async () => ({ warning: w }) }) }) }
+        try {
+            const off = counter({ trade: { kept_nid: {}, guides: {} } })
+            off.trade.nid = '199'
+            await off.checkSeller()
+            expect(asked).toEqual([])
+
+            const c = counter({ trade: { kept_nid: {}, guides: {} }, urls: { sellerCheck: '/seller-check' } })
+            c.trade.nid = '199'
+            let p = c.checkSeller()
+            expect(asked).toEqual([['/seller-check', { nid: '199', customer_id: null }]])
+            answer('careful')
+            await p
+            expect(c.sellerWarn).toBe('careful')
+
+            p = c.checkSeller()
+            c.trade.nid = '200'
+            answer('careful')
+            await p
+            expect(c.sellerWarn).toBe('')
+        } finally {
+            globalThis.fetch = old
+        }
+    })
+})
+
 describe('a seller whose NID is on file', () => {
     it('needs no NID or photo again, until another NID is typed', () => {
         const c = counter({ trade: { kept_nid: { 4: '••••6789' }, sold_before: {}, guides: {} }, startMode: 'buy' })

@@ -118,11 +118,13 @@
         <span>{!! __('sales::counter.swap_id_note') !!}</span>
     </div>
 
+    <p class="pos-alert" role="alert" x-show="sellerWarn !== ''" x-cloak x-text="sellerWarn"></p>
+
     <div class="pos-row2">
         <div class="pos-f3">
             <label for="pos-swap-nid">{{ __('sales::counter.swap_nid') }} <span class="pos-req">*</span></label>
             <div class="pos-in" :class="tradePhotoN > 0 && trade.nid !== '' ? 'is-ok' : ''">
-                <input id="pos-swap-nid" type="text" x-model="trade.nid" inputmode="numeric" autocomplete="off" maxlength="30" class="tabular-nums">
+                <input id="pos-swap-nid" type="text" x-model="trade.nid" @change="checkSeller()" inputmode="numeric" autocomplete="off" maxlength="30" class="tabular-nums">
                 <em x-show="tradePhotoN > 0" x-cloak>{{ __('sales::counter.swap_photo_ok') }}</em>
             </div>
         </div>

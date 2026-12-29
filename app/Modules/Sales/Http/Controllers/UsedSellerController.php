@@ -14,6 +14,7 @@ use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Sales\Models\TradeIn;
+use App\Modules\Sales\Services\SellerRepeats;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -31,7 +32,7 @@ final class UsedSellerController extends Controller implements HasMiddleware
 {
     private const TAKEN = [TradeIn::SPENT, TradeIn::DONE];
 
-    public function __construct(private readonly MenuBuilder $menu) {}
+    public function __construct(private readonly MenuBuilder $menu, private readonly SellerRepeats $repeats) {}
 
     public static function middleware(): array
     {
@@ -58,6 +59,12 @@ final class UsedSellerController extends Controller implements HasMiddleware
                 'once' => ['label' => __('sales::used_seller.once'), 'apply' => fn (Builder $w) => $w->where('bought.buys', 1)],
                 'again' => ['label' => __('sales::used_seller.again'), 'tone' => 'warning', 'apply' => fn (Builder $w) => $w->where('bought.buys', '>', 1)],
             ]))->look('amber', '●'),
+            // ⓘ কেবল সীমা বসানো থাকলে — বন্ধ থাকলে ছাঁকনিও নেই ([[SellerRepeats]])
+            ...($this->repeats->limit() === 0 ? [] : [
+                (new ChoiceFacet('repeat', __('sales::used_seller.repeat'), [
+                    'yes' => ['label' => __('sales::used_seller.repeat_yes'), 'tone' => 'danger', 'apply' => fn (Builder $w) => $this->repeats->onlyRepeated($w)],
+                ]))->look('rose', '●'),
+            ]),
         ]);
         $query = $list();
         $filters->apply($query, $request);

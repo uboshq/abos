@@ -2058,6 +2058,21 @@ return [
             'default' => 7,
             'group' => 'limits',
         ],
+        // ⭐ একই NID থেকে এত বারের বেশি পুরনো ফোন এলে কাউন্টারে লাল সতর্কতা; ০ = বন্ধ ([[SellerRepeats]], ২৯ ডিসেম্বর ২০২৬)
+        [
+            'key' => 'sales.seller_repeat_limit',
+            'label' => 'sales::settings.seller_repeat_limit',
+            'type' => 'number',
+            'default' => 0,
+            'group' => 'limits',
+        ],
+        [
+            'key' => 'sales.seller_repeat_days',
+            'label' => 'sales::settings.seller_repeat_days',
+            'type' => 'number',
+            'default' => 30,
+            'group' => 'limits',
+        ],
         [
             // ⛔ পাইকারি দাম কেবল নামের গ্রাহকে (গভীর অডিট, ২১ ডিসেম্বর ২০২৬; [[PosController::assertWholesaleHasACustomer()]])
             'key' => 'sales.wholesale_needs_customer',

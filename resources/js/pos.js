@@ -868,6 +868,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         clearTrade() {
+            this.sellerWarn = '';
             this.trade = { product_id: '', imei: '', imei2: '', grade_id: '', price: '', nid: '', declared: false, data_wiped: false, neir_checked: false, accessories: '', approver_id: '', approver_pin: '' };
         },
 
@@ -1119,6 +1120,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 this.ptsSent = false;
             }
             this.custId = id;
+            this.checkSeller();
             this.custLimit = Number(custLimits[id] || 0);
         },
 
@@ -3686,6 +3688,32 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         /** Alt+O — মূল বিল খুঁজুন: "আমাদের বিক্রি" বেছে IMEI-র ঘরে */
         originKey() {
             if (this.mode === 'swap') this.setTradeFrom('ours');
+        },
+
+        sellerWarn: '',
+
+        /**
+         * ⭐ একই NID বারবার — NID লিখলে, বা রাখা পরিচয়ের বিক্রেতা বাছলে সার্ভারে জিজ্ঞেস; সীমা বন্ধ থাকলে কোনো ডাক নেই।
+         * ⓘ কেবল সতর্কতা, কেনা থামে না। ⛔ দেরিতে আসা পুরনো উত্তর নতুন মানুষের গায়ে বসে না।
+         */
+        async checkSeller() {
+            this.sellerWarn = '';
+            const nid = String(this.trade.nid || '').trim();
+            const cust = this.tradeWalkin ? '' : String(this.custId);
+            if (!urls.sellerCheck || (nid === '' && (cust === '' || !this.buyNidKept))) return;
+            try {
+                const r = await fetch(urls.sellerCheck, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': urls.csrf || '', 'X-Requested-With': 'XMLHttpRequest' },
+                    body: JSON.stringify({ nid, customer_id: nid === '' ? cust : null }),
+                });
+                if (!r.ok) return;
+                const d = await r.json();
+                const same = nid === String(this.trade.nid || '').trim() && cust === (this.tradeWalkin ? '' : String(this.custId));
+                if (same) this.sellerWarn = (d && d.warning) || '';
+            } catch (e) {
+                this.sellerWarn = '';
+            }
         },
 
         async lookTrade() {

@@ -64,6 +64,6 @@ return [
     'refused' => 'The manager refused :no — buy-back cancelled, no money paid.',
     'sheet' => [
         'doc' => 'Document', 'seller' => 'Seller', 'model' => 'Model · grade', 'price' => 'Price offered', 'asked' => 'Seller asked',
-        'guide' => 'Price guide', 'no_guide' => 'No guide', 'pay' => 'Paid by', 'col_check' => 'Check', 'col_answer' => 'Answer',
+        'guide' => 'Price guide', 'no_guide' => 'No guide', 'pay' => 'Paid by', 'col_check' => 'Check', 'col_answer' => 'Answer', 'repeat' => 'Sells often',
     ],
 ];

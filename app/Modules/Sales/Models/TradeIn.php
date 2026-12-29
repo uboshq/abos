@@ -17,6 +17,7 @@ use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\SerialNumber;
 use App\Modules\Inventory\Models\UsedGrade;
+use App\Modules\Sales\Services\SellerRepeats;
 use App\Modules\Sales\Services\TradeInService;
 use App\Modules\Sales\Support\BuyBackChecks;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -229,6 +230,8 @@ class TradeIn extends Model implements Drillable, ShowsItselfForSigning
                 ['label' => __('sales::trade_in.sheet.asked'), 'value' => $this->asked_price === null ? '' : Money::format((string) $this->asked_price, 2)],
                 ['label' => __('sales::trade_in.sheet.guide'), 'value' => $guide === null ? (string) __('sales::trade_in.sheet.no_guide') : Money::format($guide, 2)],
                 ['label' => __('sales::trade_in.sheet.pay'), 'value' => $this->pay_by === null ? '' : (string) __('sales::trade_in.pay_way.'.$this->pay_by)],
+                // ⓘ একই NID বারবার — সই দেওয়ার আগে ম্যানেজার জানেন
+                ['label' => __('sales::trade_in.sheet.repeat'), 'value' => (string) app(SellerRepeats::class)->warning($this->seller_nid)],
             ], fn (array $f) => trim($f['value']) !== '')),
             'columns' => [
                 ['key' => 'check', 'label' => (string) __('sales::trade_in.sheet.col_check')],

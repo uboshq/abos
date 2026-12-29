@@ -229,6 +229,38 @@ final class AnOldPhoneBoughtIsPaidFromTheDrawerTest extends TestCase
         $this->get(route('sales.used_seller.show', ['seller' => $never->id]))->assertNotFound();
     }
 
+    /** ⭐ ধাপ ৪: একই NID বারবার — শুরুতে বন্ধ; চালু হলে সীমায় পৌঁছালে সতর্ক, নাম বা লেখার ধরন বদলালেও (২৯ ডিসেম্বর ২০২৬) */
+    public function test_one_nid_selling_too_often_warns_the_counter_and_stops_nothing(): void
+    {
+        app(SettingsService::class)->set('sales.buyback_cash_limit', '20000');
+        app(SettingsService::class)->flush();
+        $pos = app(PosService::class);
+        $ask = fn (string $nid) => $this->postJson(route('sales.pos.seller_check'), ['nid' => $nid])->assertOk()->json('warning');
+
+        $pos->buyBack($this->data('1000'));
+        $other = Customer::query()->whereKeyNot([$this->seller->id, (int) app(SettingsService::class)->get('sales.walkin_customer_id', 0)])->firstOrFail();
+        $second = $pos->buyBack(['customer_id' => $other->id] + $this->data('1000', ['imei' => '350000111122236', 'nid' => '1990 123-456789']));
+
+        $this->assertNull($ask('1990123456789'), '⛔ সীমা বন্ধ, তবু সতর্ক করল');
+        $this->get(route('sales.used_seller.index'))->assertOk()->assertDontSee(__('sales::used_seller.repeat_yes'));
+
+        app(SettingsService::class)->set('sales.seller_repeat_limit', '2');
+        app(SettingsService::class)->flush();
+        $this->assertStringContainsString('30', (string) $ask('1990123456789'), '⛔ দুই নামে একই NID — ধরা পড়ল না');
+        $this->assertNull($ask('5550001112'));
+
+        // ⓘ ঠিক সীমায়: তালিকায় "সীমার বেশি" এখনো নয়; তৃতীয়টা কেনা যায় (কেবল সতর্কতা), তারপর দুজনই তালিকায়
+        $repeat = fn () => $this->get(route('sales.used_seller.index', ['repeat' => 'yes']))->assertOk();
+        $repeat()->assertDontSee('data-used-seller="', false);
+        $third = $pos->buyBack($this->data('1000', ['imei' => '350000111122244']));
+        $repeat()->assertSee('data-used-seller="'.$this->seller->id.'"', false)->assertSee('data-used-seller="'.$other->id.'"', false);
+
+        // ⓘ দিনের বাইরে আর বাতিল কাগজ গোনা নয়
+        $third->forceFill(['status' => TradeIn::CANCELLED])->save();
+        $second->forceFill(['trx_date' => now()->subDays(31)->toDateString()])->save();
+        $this->assertNull($ask('1990123456789'), '⛔ বাতিল বা পুরনো কাগজও গোনা হলো');
+    }
+
     public function test_above_the_limit_another_persons_pin_is_needed(): void
     {
         app(SettingsService::class)->set('sales.buyback_cash_limit', '20000');

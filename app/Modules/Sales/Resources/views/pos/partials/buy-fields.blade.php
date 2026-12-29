@@ -24,7 +24,7 @@
         </div>
         <div class="pos-buyrow">
             <label class="pos-buyf"><span>{{ __('sales::counter.buy_nid') }} <i class="pos-req">*</i></span>
-                <input type="text" class="pos-buyin tabular-nums" x-model="trade.nid" :placeholder="buyKeptNid" inputmode="numeric" autocomplete="off" maxlength="30"></label>
+                <input type="text" class="pos-buyin tabular-nums" x-model="trade.nid" :placeholder="buyKeptNid" @change="checkSeller()" inputmode="numeric" autocomplete="off" maxlength="30"></label>
             <label class="pos-buyf"><span>{{ __('sales::counter.buy_address') }}</span>
                 <output class="pos-buyin" x-text="buySellerAddress"></output></label>
         </div>
@@ -39,6 +39,9 @@
                 </label>
             @endforeach
         </div>
+
+        {{-- ⭐ একই NID থেকে অল্প দিনে সীমার বেশি বার — কেবল সতর্কতা ([[SellerRepeats]]) --}}
+        <p class="pos-alert" role="alert" x-show="sellerWarn !== ''" x-cloak x-text="sellerWarn" data-seller-warn></p>
 
         {{-- ⭐ আগের কেনায় রাখা NID আর ছবি — আবার চাইতে হয় না; অন্য NID লিখলে নতুন ছবি লাগে --}}
         <p class="pos-note is-g" role="status" x-show="buyNidKept" x-cloak data-buy-nid-kept>
