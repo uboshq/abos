@@ -74,6 +74,8 @@ final class ThePhoneListsAskedOncePerRowTest extends TestCase
         ]];
 
         $this->write($body, 2);
+        // ⓘ প্রথম ডাকে টেবিলের কলামের নাম একবার পড়া হয় (প্রসেসে একবার, information_schema) — আগে একবার, যাতে গোনা কেবল সারির
+        $this->asked();
         $few = $this->asked();
         $this->write($body, 6);
         $many = $this->asked();
