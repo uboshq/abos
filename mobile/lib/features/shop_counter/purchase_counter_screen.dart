@@ -11,6 +11,7 @@ import '../../core/records/product_record.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/camera_code_screen.dart';
+import '../../core/widgets/dispose_with.dart';
 
 /// ⭐ কেনার কাউন্টার — দোকানে মাল এলে ফোনে বিল (মালিক, ২০ ডিসেম্বর ২০২৬)।
 ///
@@ -125,7 +126,7 @@ class _PurchaseCounterScreenState extends State<PurchaseCounterScreen> {
     final serials = TextEditingController(text: line.serials.join('\n'));
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(builder: (ctx, setInner) => AlertDialog(
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setInner) => DisposeWith(controllers: [qty, rate, sell, serials], child: AlertDialog(
         title: Text(line.name),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -163,7 +164,7 @@ class _PurchaseCounterScreenState extends State<PurchaseCounterScreen> {
               },
               child: Text(l.coCounterSave)),
         ],
-      )),
+      ))),
     );
     if (ok == true && mounted) {
       setState(() {
@@ -177,10 +178,6 @@ class _PurchaseCounterScreenState extends State<PurchaseCounterScreen> {
         }
       });
     }
-    qty.dispose();
-    rate.dispose();
-    sell.dispose();
-    serials.dispose();
   }
 
   Future<void> _save() async {

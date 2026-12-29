@@ -11,6 +11,7 @@ import '../../core/records/money.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../home/nav_bottom_bar.dart' show ActionBottomBar, BarFab;
+import '../../core/widgets/dispose_with.dart';
 import '../../core/widgets/amount_text.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/paged_list.dart';
@@ -326,17 +327,16 @@ class _TransferScreenState extends State<TransferScreen> {
     final c = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => DisposeWith(controllers: [c], child: AlertDialog(
         title: Text(context.l10n.moneyTransferCancelWhy),
         content: TextField(key: const ValueKey('transfer-cancel-reason'), controller: c, autofocus: true),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l10n.moneyTransferKeep)),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(context.l10n.moneyTransferCancelConfirm)),
         ],
-      ),
+      )),
     );
     final text = c.text.trim();
-    c.dispose();
     return ok == true && text.isNotEmpty ? text : null;
   }
 

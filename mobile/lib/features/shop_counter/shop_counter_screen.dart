@@ -15,6 +15,7 @@ import '../../core/records/stock_record.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/camera_code_screen.dart';
+import '../../core/widgets/dispose_with.dart';
 
 /// ⭐ কাউন্টারে বিক্রি — ফোনের নিজের পর্দা (মালিক, ২০ ডিসেম্বর ২০২৬; নমুনা ২ অনুযায়ী সাজানো)।
 ///
@@ -165,7 +166,7 @@ class _ShopCounterScreenState extends State<ShopCounterScreen> {
     final l = context.l10n;
     final saved = await showDialog<List<String>>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => DisposeWith(controllers: [box], child: AlertDialog(
         title: Text(l.coCounterSerialsTitle(line.name)),
         content: TextField(
           controller: box,
@@ -180,9 +181,8 @@ class _ShopCounterScreenState extends State<ShopCounterScreen> {
             child: Text(l.coCounterSave),
           ),
         ],
-      ),
+      )),
     );
-    box.dispose();
     if (saved != null && mounted) {
       setState(() => line.serials
         ..clear()
@@ -201,7 +201,7 @@ class _ShopCounterScreenState extends State<ShopCounterScreen> {
     final saved = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setInner) => AlertDialog(
+        builder: (ctx, setInner) => DisposeWith(controllers: [qtyBox, rateBox, discBox], child: AlertDialog(
           title: Text(line.name),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(
@@ -252,12 +252,9 @@ class _ShopCounterScreenState extends State<ShopCounterScreen> {
               child: Text(l.coCounterSave),
             ),
           ],
-        ),
+        )),
       ),
     );
-    qtyBox.dispose();
-    rateBox.dispose();
-    discBox.dispose();
     if (saved == true && mounted) {
       setState(() {
         if (_billDiscount > _gross - _lineDiscounts) _billDiscount = 0;
@@ -274,7 +271,7 @@ class _ShopCounterScreenState extends State<ShopCounterScreen> {
     final value = await showDialog<double>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setInner) => AlertDialog(
+        builder: (ctx, setInner) => DisposeWith(controllers: [box], child: AlertDialog(
           title: Text(l.coCounterBillDiscount),
           content: TextField(
             controller: box,
@@ -296,10 +293,9 @@ class _ShopCounterScreenState extends State<ShopCounterScreen> {
               child: Text(l.coCounterSave),
             ),
           ],
-        ),
+        )),
       ),
     );
-    box.dispose();
     if (value != null && mounted) setState(() => _billDiscount = value);
   }
 

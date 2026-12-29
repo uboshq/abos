@@ -642,6 +642,17 @@ class SyncEngine {
       if (module != _flushingModule) _flushNext.add(module);
       return;
     }
+    await _flushOne(module);
+    // ⓘ মাঝে যাদের ডাক এসেছিল — একে একে
+    while (_flushNext.isNotEmpty && !_flushing) {
+      final next = _flushNext.first;
+      _flushNext.remove(next);
+      await _flushOne(next);
+    }
+  }
+
+  Future<void> _flushOne(String module) async {
+    if (_queue == null || _owner == null) return;
     _flushing = true;
     _flushingModule = module;
     try {
@@ -758,12 +769,6 @@ class SyncEngine {
     } finally {
       _flushing = false;
       _flushingModule = null;
-    }
-
-    if (_flushNext.isNotEmpty) {
-      final next = _flushNext.first;
-      _flushNext.remove(next);
-      await flush(next);
     }
   }
 
