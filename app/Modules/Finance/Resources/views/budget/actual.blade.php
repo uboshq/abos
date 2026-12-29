@@ -40,7 +40,7 @@
         ? __('finance::budget.month_long.'.$from).' '.$year
         : __('finance::budget.month_long.'.$from).' – '.__('finance::budget.month_long.'.$to).' '.$year);
 
-    // ⭐ ছাঁকনি ডান পাশের প্যানেলে — আগের ঘরগুলো ([[budget/partials/filters]] + [[budget/partials/period]]), একই চাবি;
+    // ⭐ ছাঁকনি ডান পাশের প্যানেলে — আগের ঘরগুলো, একই চাবি;
     //   বছরটা পাতা যা ধরে চলেছে তাই দেখায় (মালিক, ২৩ নভেম্বর ২০২৬; [[Facets]])
     $facetPanel = \App\Core\ListFilter\Facets::panel([
         \App\Core\ListFilter\Facets::number('year', __('finance::budget.year'), 2000, 2100, shown: (string) $year),

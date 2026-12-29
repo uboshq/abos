@@ -312,7 +312,7 @@
              'render' => fn ($e) => \App\Core\Support\Money::drCr($e->net_balance)],
         ];
 
-        // ⭐ ছাঁকনি ডান পাশের প্যানেলে — আগের চার ঘর ([[party-ledger-filters]]), একই চাবি (মালিক, ২৩ নভেম্বর ২০২৬; [[Facets]])
+        // ⭐ ছাঁকনি ডান পাশের প্যানেলে — আগের চার ঘর, একই চাবি (মালিক, ২৩ নভেম্বর ২০২৬; [[Facets]])
         $facetPanel = \App\Core\ListFilter\Facets::panel([
             \App\Core\ListFilter\Facets::dates(__('core.list_filter.date')),
             \App\Core\ListFilter\Facets::pick('kind', __('party_ledger.kind'),

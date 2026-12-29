@@ -29,7 +29,7 @@
                       'render' => fn ($r) => view('finance::budget.partials.edit-link', ['row' => $r, 'year' => $year])];
     }
 
-    // ⭐ ছাঁকনি ডান পাশের প্যানেলে — আগের দুই ঘর ([[budget/partials/filters]]), একই চাবি; বছরটা পাতা যা ধরে চলেছে তাই দেখায়
+    // ⭐ ছাঁকনি ডান পাশের প্যানেলে — আগের দুই ঘর, একই চাবি; বছরটা পাতা যা ধরে চলেছে তাই দেখায়
     //   (মালিক, ২৩ নভেম্বর ২০২৬; [[Facets]])
     $facetPanel = \App\Core\ListFilter\Facets::panel([
         \App\Core\ListFilter\Facets::number('year', __('finance::budget.year'), 2000, 2100, shown: (string) $year),
