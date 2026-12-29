@@ -383,7 +383,8 @@ final class SaleTracking
      */
     public function timeline(DeliveryChallan $challan): array
     {
-        $miles = collect($this->milestones($challan, $challan->salesOrder, $this->passOf($challan)))->keyBy('key');
+        // ⓘ অর্ডারটা লাগে না — সাত ধাপ চালান তৈরি থেকে শুরু ([[TIMELINE]]), "অর্ডার হলো" মাইলফলক এখানে আসে না
+        $miles = collect($this->milestones($challan, null, $this->passOf($challan)))->keyBy('key');
         $t = $challan->transportFacts();
         $driver = trim(implode(' · ', array_filter([$t['driver_name'] ?? null, $t['driver_phone'] ?? null])));
         $arrival = $this->stageEvents($challan)
