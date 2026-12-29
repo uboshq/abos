@@ -179,7 +179,8 @@ class HandLoanMovement extends Model implements Drillable, SettledByAVoucher, \A
 
     public function drillDocumentNo(): string
     {
-        return $this->account?->document_no ?? (string) $this->id;
+        // ⛔ ধারের হিসাবে `document_no` ঘরই নেই — আগে তাই কিস্তির নিজের নম্বর বেরোত, হিসাবেরটা নয়
+        return $this->account?->drillDocumentNo() ?? (string) $this->id;
     }
 
     public function drillLabel(): string

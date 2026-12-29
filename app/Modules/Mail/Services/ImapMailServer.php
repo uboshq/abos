@@ -77,7 +77,8 @@ final class ImapMailServer implements MailServer
 
         try {
             $criteria = $this->criteria($search);
-            $uids = imap_sort($stream, SORTARRIVAL, 1, SE_UID | SE_NOPREFETCH, $criteria, 'UTF-8') ?: [];
+            // ⛔ strict_types-এ `1` নয়, `true` — PHP 8 থেকে ঘরটা bool; `1`-এ ইনবক্সের তালিকা প্রতিবার TypeError দিত (২৯ ডিসেম্বর ২০২৬)
+            $uids = imap_sort($stream, SORTARRIVAL, true, SE_UID | SE_NOPREFETCH, $criteria, 'UTF-8') ?: [];
             $total = count($uids);
             $slice = array_slice($uids, max(0, ($page - 1) * $perPage), $perPage);
 

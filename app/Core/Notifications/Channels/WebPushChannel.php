@@ -10,8 +10,10 @@ use App\Models\Notification;
 use App\Models\NotificationChannel;
 use App\Models\NotificationSubscription;
 use App\Models\User;
+use GuzzleHttp\Client;
 use Minishlink\WebPush\Subscription;
 use Minishlink\WebPush\WebPush;
+use Psr\Http\Client\ClientInterface;
 use Throwable;
 
 /**
@@ -27,6 +29,11 @@ use Throwable;
  */
 final class WebPushChannel implements DeliveryChannel
 {
+    private const TIMEOUT_SECONDS = 15;
+
+    /** ⓘ ক্লায়েন্ট দেওয়া হয় কেবল পরীক্ষায় — নইলে নিচের সময়সীমা দিয়ে নিজেই বানায় */
+    public function __construct(private readonly ?ClientInterface $client = null) {}
+
     public function key(): string
     {
         return NotificationChannel::WEB_PUSH;
@@ -73,7 +80,9 @@ final class WebPushChannel implements DeliveryChannel
                 'subject' => $config->sender_id ?: (string) config('app.url'),
                 'publicKey' => (string) $config->secret('vapid_public'),
                 'privateKey' => (string) $config->secret('vapid_private'),
-            ]], ['TTL' => 86400], 15);
+                // ⛔ লাইব্রেরির ১১ নম্বর সংস্করণে তৃতীয় ঘরটা HTTP ক্লায়েন্ট, সময়সীমার সংখ্যা নয় — `15` দিলে প্রতিটা পুশ TypeError-এ
+                // থেমে "পরে আবার" হয়ে যেত, একটাও ব্রাউজারে পৌঁছাত না (২৯ ডিসেম্বর ২০২৬)। সময়সীমা এখন ক্লায়েন্টেই
+            ]], ['TTL' => 86400], $this->client ?? new Client(['timeout' => self::TIMEOUT_SECONDS, 'allow_redirects' => false]));
 
             foreach ($subscriptions as $subscription) {
                 $push->queueNotification(Subscription::create([

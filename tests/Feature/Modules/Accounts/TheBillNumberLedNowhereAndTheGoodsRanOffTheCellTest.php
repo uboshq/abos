@@ -120,7 +120,7 @@ final class TheBillNumberLedNowhereAndTheGoodsRanOffTheCellTest extends TestCase
         ]));
 
         foreach ($bill->lines as $line) {
-            $name = $line->product?->display_name ?? $line->product?->name_bn ?? '—';
+            $name = $line->product?->name() ?: '—';
 
             $this->assertStringContainsString('<li>'.e($name).'</li>', $row, implode("\n", [
                 'ভাঁজ খুললেও "'.$name.'" মালটা নেই।',

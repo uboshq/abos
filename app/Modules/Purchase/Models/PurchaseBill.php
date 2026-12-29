@@ -283,7 +283,7 @@ class PurchaseBill extends Model implements Drillable, SettlementTerms, \App\Cor
     public function getGoodsNamesAttribute(): array
     {
         return $this->lines
-            ->map(fn ($l) => $l->product?->display_name ?? $l->product?->name_bn ?? '—')
+            ->map(fn ($l) => $l->product?->name() ?: '—')
             ->filter()
             ->values()
             ->all();
