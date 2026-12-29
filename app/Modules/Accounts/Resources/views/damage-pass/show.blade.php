@@ -56,10 +56,10 @@
         <div><dt class="text-xs text-(--color-ink-muted)">{{ __('accounts::damage_pass.col_parties') }}</dt><dd class="num">{{ number_format((int) $pass->line_count) }}</dd></div>
         <div><dt class="text-xs text-(--color-ink-muted)">{{ __('accounts::note_list.col_total') }}</dt><dd class="num font-semibold" data-pass-total>{{ Money::format($pass->total) }}</dd></div>
         @if (filled($pass->narration))
-            <div class="col-span-2 md:col-span-6"><dt class="text-xs text-(--color-ink-muted)">{{ __('accounts::field.narration') }}</dt><dd>{{ $pass->narration }}</dd></div>
+            <div class="col-span-full"><dt class="text-xs text-(--color-ink-muted)">{{ __('accounts::field.narration') }}</dt><dd>{{ $pass->narration }}</dd></div>
         @endif
         @if ($pass->isCancelled() && filled($pass->cancel_reason))
-            <div class="col-span-2 md:col-span-6"><dt class="text-xs text-(--color-ink-muted)">{{ __('accounts::damage_pass.cancel_reason') }}</dt><dd>{{ $pass->cancel_reason }}</dd></div>
+            <div class="col-span-full"><dt class="text-xs text-(--color-ink-muted)">{{ __('accounts::damage_pass.cancel_reason') }}</dt><dd>{{ $pass->cancel_reason }}</dd></div>
         @endif
     </dl>
 
