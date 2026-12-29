@@ -33,7 +33,8 @@ final class DamagePassController extends Controller implements HasMiddleware
     /** ⓘ ফর্মে শুরুর ফাঁকা সারি; "আরও সারি" চাপলে বাড়ে */
     public const ROWS = 15;
 
-    public const MAX_ROWS = 200;
+    /** ⓘ প্রতি সারিতে ৫টা ঘর; PHP এক ফর্মে ১০০০টার বেশি ঘর চুপচাপ ফেলে দেয় (`max_input_vars`) — লম্বা তালিকা Excel-এ */
+    public const MAX_ROWS = 150;
 
     public function __construct(
         private readonly DamagePassService $passes,
@@ -64,7 +65,7 @@ final class DamagePassController extends Controller implements HasMiddleware
             'products' => collect(app(TradeCatalog::class)->products())
                 ->mapWithKeys(fn (array $p) => [(string) $p['id'] => (string) $p['name']])->all(),
             'rows' => $rows,
-            'moreUrl' => $rows < self::MAX_ROWS ? route('accounts.damage_pass.create', ['rows' => min(self::MAX_ROWS, $rows + self::ROWS)]) : null,
+            'canAddRows' => $rows < self::MAX_ROWS,
             'numberPreview' => app(NumberSeriesEngine::class)->upcoming(DamagePass::DOC_TYPE),
             'approver' => app(ApprovalEngine::class)->firstSigner(AccountsSignature::MODULE, AccountsSignature::DAMAGE_PASS, null, class_basename(DamagePass::class)),
             'month' => Carbon::today()->subMonthNoOverflow()->format('Y-m'),
@@ -76,6 +77,14 @@ final class DamagePassController extends Controller implements HasMiddleware
 
     public function store(Request $request): RedirectResponse
     {
+        // ⓘ "আরও সারি" — যা লেখা হয়েছে সব নিয়ে একই ফর্ম, আরও ফাঁকা সারিসহ; কিছু জমা হয় না
+        if ($request->input('submit') === 'more') {
+            $typed = $request->input('lines');
+            $rows = (is_array($typed) ? count($typed) : 0) + self::ROWS;
+
+            return redirect()->route('accounts.damage_pass.create', ['rows' => min(self::MAX_ROWS, $rows)])->withInput();
+        }
+
         $data = $request->validate([
             'claim_month' => ['required', 'string', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
             'pass_ref' => ['nullable', 'string', 'max:64'],

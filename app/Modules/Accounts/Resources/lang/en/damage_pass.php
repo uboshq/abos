@@ -46,6 +46,7 @@ return [
     'line_amount' => 'Row :row: the amount must be more than zero.',
     'line_product' => 'Row :row: the product is not this company\'s.',
     'line_qty' => 'Row :row: the quantity is not right.',
+    'passed_before' => 'This pass was entered before — pass number :ref, amount :amount, list :no.',
     'too_many' => 'At most :max rows on one list.',
     'import_label' => 'Damage pass list (company\'s pass)',
     'import_all_or_nothing' => 'If even one row is wrong, nothing is saved — the company\'s whole pass list goes in together.',

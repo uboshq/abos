@@ -108,8 +108,9 @@
 
         <div class="mt-3 flex items-center gap-3 text-sm text-(--color-ink-muted)">
             <span>{{ __('accounts::damage_pass.blank_rows_skipped') }}</span>
-            @if ($moreUrl)
-                <a href="{{ $moreUrl }}" class="text-(--color-brand-600) underline-offset-2 hover:underline" data-more-rows>{{ __('accounts::damage_pass.more_rows') }}</a>
+            @if ($canAddRows)
+                {{-- ⛔ লিংক নয় — লিংকে গেলে টাইপ করা সারি মুছে যেত; ফর্মটাই যায়, লেখা নিয়ে ফেরে --}}
+                <x-ui.button type="submit" name="submit" value="more" tone="secondary" data-more-rows>{{ __('accounts::damage_pass.more_rows') }}</x-ui.button>
             @endif
         </div>
     </form>

@@ -58,6 +58,7 @@ final class DamagePassService
     {
         $this->assertOn();
         $lines = $this->cleanLines($data['lines'] ?? []);
+        $this->assertNotPassedBefore((string) ($data['claim_month'] ?? ''), (string) ($data['pass_ref'] ?? ''), $lines);
 
         return DB::transaction(function () use ($data, $lines) {
             $documentNo = $this->numbers->next(DamagePass::DOC_TYPE);
@@ -100,6 +101,7 @@ final class DamagePassService
         }
 
         $clean = $this->cleanLines($lines, (int) $pass->line_count);
+        $this->assertNotPassedBefore((string) $pass->claim_month, (string) $pass->pass_ref, $clean);
 
         return DB::transaction(function () use ($pass, $clean) {
             $this->writeLines($pass, $clean, (int) $pass->lines()->max('line_no'));
@@ -252,6 +254,63 @@ final class DamagePassService
         return $id === null ? null : (int) $id;
     }
 
+    /**
+     * ⛔ একই পাস দুবার নয় — একই মাস, একই পাস নম্বর, একই পার্টি, একই পণ্য আর একই টাকা আগে কোনো চালু তালিকায় থাকলে তার নম্বর।
+     *
+     * ⓘ পুরো পাস নম্বর আটকানো হয় না: লম্বা পাস দুই তালিকায় ভাগ করা যায়। বাতিল তালিকা, আর যে সারির নোট উল্টানো হয়েছে, গোনা হয় না —
+     * নইলে ভুল শুধরে আবার তোলা যেত না। পাস নম্বর না লিখলে মেলানোর কিছু নেই। ⓘ শাখার দেয়াল পেরিয়ে দেখা হয়: পাস কোম্পানির।
+     */
+    public function passedBefore(string $month, string $ref, int $customerId, ?int $productId, string $amount): ?string
+    {
+        $ref = trim($ref);
+
+        if ($ref === '' || $customerId === 0) {
+            return null;
+        }
+
+        $lists = DamagePass::acrossBranches()
+            ->where('claim_month', trim($month))
+            ->where('pass_ref', $ref)
+            ->where('status', '!=', DocumentStatus::CANCELLED)
+            ->pluck('document_no', 'id');
+
+        if ($lists->isEmpty()) {
+            return null;
+        }
+
+        $lines = DamagePassLine::query()
+            ->whereIn('damage_pass_id', $lists->keys())
+            ->where('customer_id', $customerId)
+            ->where('amount', $amount)
+            ->when($productId === null, fn ($q) => $q->whereNull('product_id'), fn ($q) => $q->where('product_id', $productId))
+            ->get(['damage_pass_id', 'note_id']);
+
+        $reversed = Note::acrossBranches()
+            ->whereIn('id', $lines->pluck('note_id')->filter())
+            ->where('status', DocumentStatus::CANCELLED)
+            ->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        $live = $lines->first(fn (DamagePassLine $l) => $l->note_id === null || ! in_array((int) $l->note_id, $reversed, true));
+
+        return $live === null ? null : (string) $lists[$live->damage_pass_id];
+    }
+
+    /**
+     * ⓘ লেখা অঙ্ক → সাধারণ দশমিক: বাংলা অঙ্ক, কমা আর ৳ চলে; "1e5", ঋণাত্মক বা ঘরের চেয়ে বড় হলে null।
+     * ⛔ `is_numeric()` নয় — সে "1e5" মানে, আর bcmath সেটায় থেমে যায়।
+     */
+    public static function figure(string $value, int $scale): ?string
+    {
+        $value = strtr(trim($value), ['০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9']);
+        $value = str_replace([',', '৳', ' '], '', $value);
+
+        if (preg_match('/^\d{1,12}(\.\d+)?$/', $value) !== 1) {
+            return null;
+        }
+
+        return bcadd($value, '0.'.str_repeat('0', $scale).'5', $scale);
+    }
+
     public function month(string $value): string
     {
         $value = trim($value);
@@ -267,6 +326,24 @@ final class DamagePassService
     {
         if (! $this->isOn()) {
             throw ValidationException::withMessages(['claim_month' => __('accounts::damage_pass.switched_off')]);
+        }
+    }
+
+    /** @param  list<array{customer_id: int, product_id: ?int, qty: ?string, amount: string, remark: ?string}>  $lines */
+    private function assertNotPassedBefore(string $month, string $ref, array $lines): void
+    {
+        $errors = [];
+
+        foreach ($lines as $line) {
+            $no = $this->passedBefore($month, $ref, $line['customer_id'], $line['product_id'], $line['amount']);
+
+            if ($no !== null) {
+                $errors[] = __('accounts::damage_pass.passed_before', ['no' => $no, 'ref' => trim($ref), 'amount' => $line['amount']]);
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages(['pass_ref' => array_values(array_unique($errors))]);
         }
     }
 
@@ -299,12 +376,14 @@ final class DamagePassService
             }
 
             $row = $i + 1;
+            $money = self::figure($amount, 2);
+            $count = $qty === '' ? null : self::figure($qty, 4);
 
             if ($customer === 0 || ! $accounts->kindMatches(Note::KIND_CUSTOMER, $customer)) {
                 $errors["lines.{$i}.customer_id"] = __('accounts::damage_pass.line_party', ['row' => $row]);
             }
 
-            if (! is_numeric($amount) || bccomp($amount, '0', 4) <= 0) {
+            if ($money === null || bccomp($money, '0', 2) <= 0) {
                 $errors["lines.{$i}.amount"] = __('accounts::damage_pass.line_amount', ['row' => $row]);
             }
 
@@ -312,15 +391,15 @@ final class DamagePassService
                 $errors["lines.{$i}.product_id"] = __('accounts::damage_pass.line_product', ['row' => $row]);
             }
 
-            if ($qty !== '' && (! is_numeric($qty) || bccomp($qty, '0', 4) < 0)) {
+            if ($qty !== '' && $count === null) {
                 $errors["lines.{$i}.qty"] = __('accounts::damage_pass.line_qty', ['row' => $row]);
             }
 
             $clean[] = [
                 'customer_id' => $customer,
                 'product_id' => $product === 0 ? null : $product,
-                'qty' => $qty === '' ? null : $qty,
-                'amount' => is_numeric($amount) ? bcadd($amount, '0', 2) : '0',
+                'qty' => $count,
+                'amount' => $money ?? '0',
                 'remark' => $remark === '' ? null : mb_substr($remark, 0, 255),
             ];
         }

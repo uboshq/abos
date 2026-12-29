@@ -67,9 +67,9 @@ final class DamagePassImporter implements GathersItsRows, ImportNeedsKeys, Refus
             $errors[] = __('accounts::damage_pass.import_no_customer', ['code' => (string) ($row['customer_code'] ?? '')]);
         }
 
-        $amount = $this->number((string) ($row['amount'] ?? ''));
+        $amount = DamagePassService::figure((string) ($row['amount'] ?? ''), 2);
 
-        if ($amount === null || bccomp($amount, '0', 4) <= 0) {
+        if ($amount === null || bccomp($amount, '0', 2) <= 0) {
             $errors[] = __('accounts::damage_pass.import_bad_amount', ['value' => (string) ($row['amount'] ?? '')]);
         }
 
@@ -81,8 +81,20 @@ final class DamagePassImporter implements GathersItsRows, ImportNeedsKeys, Refus
 
         $qty = trim((string) ($row['qty'] ?? ''));
 
-        if ($qty !== '' && $this->number($qty) === null) {
+        if ($qty !== '' && DamagePassService::figure($qty, 4) === null) {
             $errors[] = __('accounts::damage_pass.import_bad_qty', ['value' => $qty]);
+        }
+
+        // ⛔ একই ফাইল দুবার তুললে ডিলারের পাওনা দুবার কমত — সারি ধরেই বলা ([[DamagePassService::passedBefore()]])
+        if ($errors === [] && $amount !== null) {
+            $ref = trim((string) ($row['pass_ref'] ?? ''));
+            $before = $this->passes->passedBefore((string) $row['claim_month'], $ref,
+                (int) $this->passes->customerByCode((string) $row['customer_code']),
+                $product === '' ? null : $this->passes->productByCode($product), $amount);
+
+            if ($before !== null) {
+                $errors[] = __('accounts::damage_pass.passed_before', ['no' => $before, 'ref' => $ref, 'amount' => $amount]);
+            }
         }
 
         return $errors;
@@ -99,9 +111,9 @@ final class DamagePassImporter implements GathersItsRows, ImportNeedsKeys, Refus
         $this->groups[$key] ??= ['claim_month' => $month, 'pass_ref' => $ref === '' ? null : $ref, 'lines' => []];
         $this->groups[$key]['lines'][] = [
             'customer_id' => (int) $this->passes->customerByCode((string) $row['customer_code']),
-            'amount' => (string) $this->number((string) $row['amount']),
+            'amount' => (string) DamagePassService::figure((string) $row['amount'], 2),
             'product_id' => $product === '' ? null : $this->passes->productByCode($product),
-            'qty' => $qty === '' ? null : $this->number($qty),
+            'qty' => $qty === '' ? null : DamagePassService::figure($qty, 4),
             'remark' => trim((string) ($row['remark'] ?? '')) ?: null,
         ];
     }
@@ -119,18 +131,5 @@ final class DamagePassImporter implements GathersItsRows, ImportNeedsKeys, Refus
         }
 
         $this->groups = [];
-    }
-
-    /** ⓘ "১,২৫০.৫০" বা "1,250.50" → "1250.50"; ঋণাত্মক বা ভুল হলে null */
-    private function number(string $value): ?string
-    {
-        $value = strtr(trim($value), ['০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9']);
-        $value = str_replace([',', '৳', ' '], '', $value);
-
-        if ($value === '' || ! is_numeric($value) || bccomp($value, '0', 4) < 0) {
-            return null;
-        }
-
-        return bcadd($value, '0', 4);
     }
 }

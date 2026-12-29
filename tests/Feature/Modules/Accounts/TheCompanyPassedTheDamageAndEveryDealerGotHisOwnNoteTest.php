@@ -17,6 +17,7 @@ use App\Modules\Accounts\Models\DamagePass;
 use App\Modules\Accounts\Models\Note;
 use App\Modules\Accounts\Services\AccountsSignature;
 use App\Modules\Accounts\Services\DamagePassService;
+use App\Modules\Accounts\Services\NoteService;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Services\CustomerService;
@@ -221,6 +222,69 @@ final class TheCompanyPassedTheDamageAndEveryDealerGotHisOwnNoteTest extends Tes
         }
 
         $this->assertSame(0, DamagePass::query()->count());
+    }
+
+    public function test_the_same_pass_is_not_taken_twice_but_a_reversed_or_cancelled_one_can_come_again(): void
+    {
+        $this->switchOn();
+        $passes = app(DamagePassService::class);
+        $entry = ['claim_month' => '2026-11', 'pass_ref' => 'P-9', 'lines' => [['customer_id' => $this->customer->id, 'amount' => '400']]];
+
+        $first = $passes->create($entry);
+        $this->assertRefused(fn () => $passes->create($entry), 'pass_ref');
+
+        $file = [['2026-11', 'P-9', $this->customer->fresh()->code, '400', '', '', '']];
+        $again = app(ImportRunner::class)->run('damage_pass', $this->csv($file));
+        $this->assertNotSame([], $again['failed'] ?? [], '⛔ একই পাস Excel থেকে দ্বিতীয়বার উঠল।');
+        $this->assertSame(1, DamagePass::query()->count());
+
+        // ⓘ একই পাসের বাকি অংশ — অন্য পার্টি — দ্বিতীয় তালিকায় চলে
+        $passes->create(['lines' => [['customer_id' => $this->second->id, 'amount' => '400']]] + $entry);
+
+        $passes->cancel($first, 'typed wrong');
+        $second = $passes->post($passes->create($entry));
+        $this->assertRefused(fn () => $passes->create($entry), 'pass_ref');
+
+        app(NoteService::class)->cancel(Note::query()->findOrFail($second->lines()->firstOrFail()->note_id), 'wrong party');
+        $this->assertTrue($passes->create($entry)->isDraft(), '⛔ নোট উল্টানোর পরেও পাসটা আবার তোলা গেল না।');
+    }
+
+    public function test_an_odd_figure_is_refused_in_words_and_never_breaks_the_page(): void
+    {
+        $this->switchOn();
+
+        foreach (['1e5', '0.001', '-5', 'abc', '9999999999999999'] as $odd) {
+            $this->post(route('accounts.damage_pass.store'), ['claim_month' => '2026-11', 'submit' => 'draft',
+                'lines' => [['customer_id' => $this->customer->id, 'amount' => $odd]]])->assertSessionHasErrors('lines.0.amount');
+        }
+
+        $this->assertSame(0, DamagePass::query()->count());
+        $this->assertSame('1250.50', DamagePassService::figure('১,২৫০.৫০', 2));
+        $this->assertSame('1250.50', DamagePassService::figure('1250.4999999999', 2));
+    }
+
+    public function test_more_rows_keeps_what_was_typed(): void
+    {
+        $this->switchOn();
+
+        $this->followingRedirects()->post(route('accounts.damage_pass.store'), ['claim_month' => '2026-11', 'submit' => 'more',
+            'lines' => array_fill(0, 15, ['customer_id' => '', 'amount' => '', 'remark' => 'typed-before-more'])])
+            ->assertOk()->assertSee('typed-before-more')->assertSee('data-damage-pass-row="29"', false);
+
+        $this->assertSame(0, DamagePass::query()->count(), '⛔ "আরও সারি" চাপতেই তালিকা জমা হলো।');
+    }
+
+    private function assertRefused(callable $act, string $field): void
+    {
+        try {
+            $act();
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey($field, $e->errors());
+
+            return;
+        }
+
+        $this->fail('⛔ একই পাস দ্বিতীয়বার নেওয়া হলো — ডিলারের পাওনা দুবার কমত।');
     }
 
     private function switchOn(): void
