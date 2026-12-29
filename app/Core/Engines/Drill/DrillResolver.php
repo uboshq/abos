@@ -131,7 +131,9 @@ final class DrillResolver
             foreach ($some as $id) {
                 $model = $byId->get((string) $id);
 
-                if ($model === null || $model instanceof Drillable) {
+                if ($model === null) {
+                    $this->seen[$sourceType.'#'.$id] = null;
+                } elseif ($model instanceof Model && $model instanceof Drillable) {
                     $this->seen[$sourceType.'#'.$id] = $model;
                 }
             }

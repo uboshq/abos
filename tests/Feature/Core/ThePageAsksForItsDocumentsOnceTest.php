@@ -6,11 +6,16 @@ namespace Tests\Feature\Core;
 
 use App\Core\Engines\Drill\DrillResolver;
 use App\Core\Engines\Report\ReportColumn;
+use App\Core\Services\DataScope;
 use App\Core\Support\CompanyContext;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\User;
 use App\Models\UserDataScope;
+use App\Modules\Accounts\Models\Account;
+use App\Modules\Accounts\Models\Voucher;
+use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
@@ -98,23 +103,21 @@ final class ThePageAsksForItsDocumentsOnceTest extends TestCase
     /** ⛔ শাখার দেয়াল একসাথে তোলাতেও একই: নাগালের বাইরের কাগজ লিংক পায় না */
     public function test_a_paper_out_of_reach_stays_out_when_fetched_together(): void
     {
-        $here = Branch::query()->where('code', 'NTK')->firstOrFail();
-        $there = Branch::query()->where('code', 'MMS')->firstOrFail();
-        $customers = Customer::acrossBranches()->orderBy('id')->limit(3)->get();
-        $this->assertCount(3, $customers);
-        $customers[0]->forceFill(['branch_id' => $here->id])->saveQuietly();
-        $customers[1]->forceFill(['branch_id' => $there->id])->saveQuietly();
-        $customers[2]->forceFill(['branch_id' => $here->id])->saveQuietly();
+        $here = Branch::query()->withoutGlobalScopes()->where('company_id', $this->company->id)->where('code', 'NTK')->firstOrFail();
+        $there = Branch::query()->withoutGlobalScopes()->where('company_id', $this->company->id)->where('code', 'MMS')->firstOrFail();
+        app(StandardChart::class)->install();
+        $papers = array_map(fn (Branch $b): Voucher => $this->voucherOf($b), [$here, $there, $here]);
 
         $clerk = User::factory()->create(['is_active' => true, 'current_company_id' => $this->company->id, 'current_branch_id' => $here->id]);
         $clerk->companies()->attach($this->company->id, ['is_active' => true]);
         UserDataScope::query()->create(['company_id' => $this->company->id, 'user_id' => $clerk->id,
             'scope_type' => UserDataScope::BRANCH, 'scope_id' => $here->id]);
         CompanyContext::set($this->company->id, $here->id);
+        app(DataScope::class)->forget();
         $this->actingAs($clerk->fresh());
 
         $drill = app(DrillResolver::class);
-        $rows = $customers->map(fn (Customer $c): array => ['source_type' => 'customer', 'source_id' => $c->id])->all();
+        $rows = array_map(fn (Voucher $v): array => ['source_type' => 'voucher', 'source_id' => (int) $v->id], $papers);
         $ask = fn (): array => array_map(fn (array $r): bool => $drill->resolve($r['source_type'], $r['source_id']) !== null, $rows);
 
         $drill->forget();
@@ -122,6 +125,19 @@ final class ThePageAsksForItsDocumentsOnceTest extends TestCase
         $drill->forget();
         $drill->expectRows($rows);
         $this->assertSame([true, false, true], $ask(), '⛔ একসাথে তুললে নাগালের বাইরের কাগজ খুলে গেল।');
+    }
+
+    private function voucherOf(Branch $branch): Voucher
+    {
+        $cash = Account::query()->where('money_kind', Account::CASH)->postable()->firstOrFail();
+        $expense = Account::query()->where('type', Account::EXPENSE)->postable()->firstOrFail();
+        $voucher = app(VoucherService::class)->create(
+            ['type' => Voucher::JOURNAL, 'trx_date' => now()->toDateString(), 'narration' => 'reach test', 'instrument_no' => 'TST-PG-'.random_int(1, 999999)],
+            [['account_id' => $expense->id, 'debit' => '100', 'credit' => '0'], ['account_id' => $cash->id, 'debit' => '0', 'credit' => '100']],
+        );
+        $voucher->forceFill(['branch_id' => $branch->id])->saveQuietly();
+
+        return $voucher;
     }
 
     /** @return list<array{source_type: string, source_id: int}> */
