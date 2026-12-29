@@ -30,7 +30,8 @@ use Tests\TestCase;
 final class EveryLedgerReaderSaysWhetherItShowsOrChecksTest extends TestCase
 {
     // ⓘ `balanceInView()` — দেখার জের, ভেতরে খাতা পড়ে ([[Account::balanceInView()]], অডিট ⛔১১, ৬ অক্টোবর ২০২৬)
-    private const PATTERN = '/LedgerEntry::query|table\(\'ledger_entries|LedgerBalances|->balanceOn\(|->balanceInView\(/';
+    // ⓘ `activityBetween()` — এক সময়ের আয়-খরচ, বছর বন্ধের দাখিলা বাদে; এটাও খাতা পড়ে (৩০ ডিসেম্বর ২০২৬)
+    private const PATTERN = '/LedgerEntry::query|table\(\'ledger_entries|LedgerBalances|->balanceOn\(|->balanceInView\(|->activityBetween\(/';
 
     /** @var array<string, string> দেখায় — দেখার শাখা মানবে (ধাপ খ) */
     private const SHOWS = [
@@ -43,7 +44,7 @@ final class EveryLedgerReaderSaysWhetherItShowsOrChecksTest extends TestCase
         'app/Modules/Accounts/Dashboard/AccountsBoard.php' => 'হিসাবের বোর্ড (মালিকের চূড়ান্ত নমুনা, ১০ নভেম্বর ২০২৬ রাত) — আয়-ব্যয়, জের, খাতের যোগ সবই দেখার শাখা ধরে '
             .'(ViewedBranch::narrow / balanceInView); কেবল "বন্ধ মাসে দেরির সারি" গোটা কোম্পানির — মাস বন্ধ হয় কোম্পানি ধরে',
         'app/Modules/Inventory/Dashboard/InventoryBoard.php' => 'মজুদের বোর্ড — মজুদ খাতের মাসের ধারা, দেখার শাখা ধরে (ViewedBranch::narrow; মালিকের চূড়ান্ত নমুনা, ১০ নভেম্বর ২০২৬)',
-        'app/Modules/Sales/Dashboard/SalesBoard.php' => 'বিক্রয়ের বোর্ড — লাভের সিঁড়ির খরচের খাত, দেখার শাখা ধরে (DataScope::viewBranchIds() প্রতিটা শাখার balanceOn; মালিকের চূড়ান্ত নমুনা)',
+        'app/Modules/Sales/Dashboard/SalesBoard.php' => 'বিক্রয়ের বোর্ড — লাভের সিঁড়ির খরচের খাত, দেখার শাখা ধরে (DataScope::viewBranchIds() প্রতিটা শাখার activityBetween; মালিকের চূড়ান্ত নমুনা)',
         'app/Modules/Accounts/Models/Voucher.php' => 'সইকারীর "অনুমোদন দিলে কী হবে" — টাকার খাতের জের, ভাউচার ফর্মের "খাতে আছে"-র একই হিসাব (Account::balanceInView(); নমুনা v4, ৯ নভেম্বর ২০২৬)',
         'app/Modules/Executive/Services/DailySummary.php' => 'প্রতিদিনের সারাংশ — হেডারে বাছা শাখার দিন (মালিক, ৭ নভেম্বর ২০২৬)',
         'app/Modules/Executive/Services/MonthClose/MonthBooks.php' => 'মাস শেষের হিসাব — লাভ-ক্ষতি, টাকা, পাওনা, দেনা, মজুদ, মূসক; হেডারে বাছা শাখা ধরে (ViewedBranch::narrow; মালিক, ১৭ নভেম্বর ২০২৬)',
