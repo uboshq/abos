@@ -73,6 +73,7 @@ import { watchIdle } from './idle-watch.js'
 import { guardAllBranchesView } from './all-branches-view.js'
 import { pageSkeleton } from './page-skeleton.js'
 import { initClearFixedError } from './clear-fixed-error.js'
+import { focusFirstField } from './first-field.js'
 import { installCounterMode } from './counter-mode.js'
 import { handPrintToFrame, listenForPrintForms, listenForPrintLinks } from './print-frame.js'
 
@@ -369,5 +370,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else initPenDrive()
 initSubmitOnChange()
 initClearFixedError()
+// ⭐ নতুন কিছু বানানোর পাতায় কার্সর প্রথম ঘরে — Alpine পাতা এঁকে শেষ করার পরের ফ্রেমে ([[first-field.js]])
+addEventListener('load', () => requestAnimationFrame(() => focusFirstField()))
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => initCatalogPick())
 else initCatalogPick()
