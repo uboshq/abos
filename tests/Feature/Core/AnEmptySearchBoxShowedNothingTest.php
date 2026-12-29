@@ -270,13 +270,33 @@ final class AnEmptySearchBoxShowedNothingTest extends TestCase
         $this->assertNotContains($url, $this->actionUrls($this->clerk), '⛔ চাবি কাড়ার পরেও কাজটা প্রস্তাবে।');
     }
 
+    /** ⭐ লিখে খুঁজলেও কাজ আসে, শব্দের ক্রম যা-ই হোক — আর একই চাবিতে আসে-যায় (অডিট A-08) */
+    public function test_a_typed_search_finds_the_action_with_its_key_and_loses_it_without(): void
+    {
+        [$create, $permission, $class] = $this->aCreatablePaper();
+        $url = route($create);
+        $name = __('core.search.new_paper', ['paper' => __('core.source.'.$class::drillSourceType())]);
+        $backwards = implode(' ', array_reverse(preg_split('/\s+/u', $name) ?: []));
+
+        $this->assertNotContains($url, $this->typed($name), 'চাবি ছাড়াই কাজটা খোঁজায় এসেছে।');
+
+        $this->grant($permission);
+        $this->assertContains($url, $this->typed($name), 'পুরো নাম লিখেও কাজটা পাওয়া গেল না।');
+        $this->assertContains($url, $this->typed($backwards), 'শব্দের ক্রম বদলালে কাজটা হারায়।');
+        $this->assertNotContains($url, $this->typed($name.' zzqx'), 'মেলে না এমন শব্দ থাকলেও কাজটা এসেছে।');
+        $this->assertSame(1, count(array_keys($this->typed($name), $url, true)), 'একই পাতা ফলে দুইবার।');
+
+        $this->revoke($permission);
+        $this->assertNotContains($url, $this->typed($name), '⛔ চাবি কাড়ার পরেও কাজটা খোঁজায়।');
+    }
+
     // ── সহায়ক ──────────────────────────────────────────────────────────
 
     /**
      * একটা কাগজ, যার পাশে প্যারামিটার-ছাড়া "নতুন" পাতা আছে আর দরজাটা একটা
      * সাধারণ অনুমতি — মাপা ঘোষণা থেকে, হাতে বাছা নয়।
      *
-     * @return array{0: string, 1: string}
+     * @return array{0: string, 1: string, 2: class-string}
      */
     private function aCreatablePaper(): array
     {
@@ -297,7 +317,7 @@ final class AnEmptySearchBoxShowedNothingTest extends TestCase
 
             foreach ($route->gatherMiddleware() as $middleware) {
                 if (is_string($middleware) && str_starts_with($middleware, 'can:') && ! str_contains($middleware, ',')) {
-                    return [$create, substr($middleware, 4)];
+                    return [$create, substr($middleware, 4), $class];
                 }
             }
         }
@@ -360,6 +380,12 @@ final class AnEmptySearchBoxShowedNothingTest extends TestCase
     private function actionUrls(User $user): array
     {
         return array_column($this->start($user)['actions'], 'url');
+    }
+
+    /** @return list<string> */
+    private function typed(string $term): array
+    {
+        return array_column($this->actingAs($this->clerk->fresh())->getJson(route('search', ['q' => $term]))->assertOk()->json('hits'), 'url');
     }
 
     private function grant(string $permission): void

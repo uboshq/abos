@@ -62,7 +62,7 @@
 **খ ধাপ ২ — দ্রুত খোঁজা আর শর্টকাট**
 - [x] A-06 Ctrl+K সত্যিই কাজ করে (P0) · 1fd4806e · components/shell.test.js · লাইভ✓
 - [x] A-07 খোঁজায় তীর আর Enter · 1fd4806e · components/shell.test.js · লাইভ✓
-- [~] A-08 খোঁজায় কাজ ("নতুন বিক্রয়"), অনুমতি মেনে · খালি বাক্সে অনুমতি মেনে "নতুন …" কাজ: dc20fecb · AnEmptySearchBoxShowedNothingTest · লাইভ✓ · বাকি: লিখে খুঁজলে কাজ আসে না, কেবল কাগজ
+- [x] A-08 খোঁজায় কাজ ("নতুন বিক্রয়"), অনুমতি মেনে · খালি বাক্সে অনুমতি মেনে "নতুন …" কাজ: dc20fecb · AnEmptySearchBoxShowedNothingTest · লাইভ✓ · বাকি: লিখে খুঁজলে কাজ আসে না, কেবল কাগজ · ৩০ ডিসেম্বর ২০২৬: লিখে খুঁজলেও আসে — `StartingPoints::actionsMatching()` · একই টেস্ট ফাইল
 - [x] A-09 সাম্প্রতিক খোলা কাগজ · dc20fecb · AnEmptySearchBoxShowedNothingTest, shell.test.js · লাইভ✓
 - [x] C-04 লেখার সাথে সাথে খোঁজা · c6a13a58 · search-as-you-type.test.js, EveryListSearchesAsYouTypeTest · লাইভ✓
 - [x] C-10 তালিকার শর্টকাট সব রূপে · 1fd4806e · list-keys.test.js · লাইভ✓

@@ -73,7 +73,13 @@ class SearchController extends Controller
         }
 
         $hits = $this->search->search($term, $request->user());
-        $all = [...$this->pagesMatching($term, $request->user()), ...array_map(fn (SearchHit $hit): array => [
+        $pages = $this->pagesMatching($term, $request->user());
+        // ⭐ লিখেও কাজ পাওয়া যায়; যে "নতুন" পাতা মেনুর ফলেই আছে তা দ্বিতীয়বার নয় ([[StartingPoints::actionsMatching()]])
+        $actions = $request->user() === null ? [] : array_filter(
+            app(StartingPoints::class)->actionsMatching($request->user(), $term),
+            fn (array $action): bool => ! in_array($action['url'], array_column($pages, 'url'), true),
+        );
+        $all = [...$pages, ...$actions, ...array_map(fn (SearchHit $hit): array => [
             'type' => $hit->type,
             'no' => $hit->documentNo,
             'label' => $hit->label,

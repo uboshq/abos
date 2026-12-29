@@ -51,6 +51,9 @@ final class StartingPoints
     /** খালি বাক্সে সর্বোচ্চ কয়টা কাজ */
     public const ACTIONS = 8;
 
+    /** লিখে খুঁজলে সর্বোচ্চ এতগুলো কাজ — কাগজের ফলও যেন এক পর্দায় থাকে */
+    public const MATCHES = 4;
+
     /**
      * ⓘ মানুষ-প্রতি কোম্পানি-প্রতি কয়টা সারি রাখা হয়।
      *
@@ -266,6 +269,15 @@ final class StartingPoints
      */
     public function actions(User $user, array $recent = []): array
     {
+        return array_slice($this->everyAction($user, $recent), 0, self::ACTIONS);
+    }
+
+    /**
+     * @param  list<array{type: string, no: string, label: string, url: string}>  $recent
+     * @return list<array{type: string, no: string, label: string, url: string}>
+     */
+    private function everyAction(User $user, array $recent = []): array
+    {
         $out = [];
         $seen = [];
 
@@ -306,7 +318,44 @@ final class StartingPoints
             }
         }
 
-        return array_slice([...$out, ...$first, ...$rest], 0, self::ACTIONS);
+        return [...$out, ...$first, ...$rest];
+    }
+
+    /**
+     * ⭐ লিখে খুঁজলেও কাজ — "নতুন গ্রাহক", "বিল নতুন" (অডিট A-08, ৩০ ডিসেম্বর ২০২৬; Fiori, Spotlight)।
+     *
+     * ⛔ আগে কাজ কেবল খালি বাক্সে আসত: তালিকার প্রথম আটটার বাইরের কাজ লিখেও পাওয়া যেত না। ⓘ লেখা প্রতিটা শব্দ
+     * নামে থাকতে হয়, ক্রম যা-ই হোক; অনুমতির দেয়াল [[actions()]]-এরটাই, কারণ তালিকাটাও একই।
+     *
+     * @return list<array{type: string, no: string, label: string, url: string}>
+     */
+    public function actionsMatching(User $user, string $term): array
+    {
+        $words = preg_split('/\s+/u', $this->plain($term), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        if ($words === []) {
+            return [];
+        }
+
+        $hits = array_filter($this->everyAction($user), function (array $action) use ($words): bool {
+            $name = $this->plain($action['label']);
+
+            foreach ($words as $word) {
+                if (! str_contains($name, $word)) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
+
+        return array_slice(array_values($hits), 0, self::MATCHES);
+    }
+
+    /** ছোট হাতের, আর "য়"-এর দুই রূপ এক — ফোনের কিবোর্ড আর অনুবাদের ফাইল আলাদা রূপে লেখে */
+    private function plain(string $text): string
+    {
+        return mb_strtolower(\Normalizer::normalize($text, \Normalizer::FORM_C) ?: $text);
     }
 
     /**
