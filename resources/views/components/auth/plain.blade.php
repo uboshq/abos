@@ -41,6 +41,7 @@
     <meta name="robots" content="noindex, nofollow">
 
     <x-view-transition-quiet />
+    <x-bangla-font />
     @vite(['resources/css/base.css', 'resources/css/app.css', 'resources/js/app.js'])
 </head>
 

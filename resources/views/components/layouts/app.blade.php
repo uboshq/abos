@@ -127,6 +127,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <x-view-transition-quiet />
+    <x-bangla-font />
 
     {{-- ⭐ ১৯২০-এর এক মাপ: পাতা সবসময় ১৯২০ চওড়ায় সাজানো, জানালার মাপে পুরোটা একসাথে বড়-ছোট (zoom) — ব্রাউজারে জুম করলে
          কিছু ভাঙে না, চাপে না, ফাঁকা হয় না। vh/vw এই মাপে আনতে --fit-vh/--fit-vw ([[vite.config.js]] fitUnits)।

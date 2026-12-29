@@ -25,7 +25,7 @@
     @endphp
     <x-ui.empty-state data-list-part="table" :message="$empty"
                       :hint="$filtered ? __('core.empty.filtered_hint') : null"
-                      :action="$filtered ? ['label' => __('core.empty.clear_filters'), 'url' => url()->current()] : null" />
+                      :action="$filtered ? ['label' => __('core.empty.clear_filters'), 'url' => url()->current()] : \App\Core\Support\NewFromEmptyList::action($rows)" />
 @else
     <div class="table-responsive" data-list-part="table">
         <table @class([

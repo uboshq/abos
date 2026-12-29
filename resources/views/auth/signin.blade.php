@@ -45,6 +45,7 @@
         <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
     @endif
     <x-view-transition-quiet />
+    <x-bangla-font />
     @vite(['resources/css/base.css', 'resources/css/app.css', 'resources/css/signin-glass.css', 'resources/js/app.js'])
 </head>
 

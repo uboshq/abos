@@ -186,7 +186,7 @@ final class MapEngine
      *
      * ⓘ মডেলের সাথে বাঁধা চাবি (`can:update,post`) এখানে মাপা যায় না — পর্দা নিজেই দেখে, তাই সেটা বাধা নয়।
      */
-    private function mayOpen(?User $user, string $name): bool
+    public function mayOpen(?User $user, string $name): bool
     {
         if ($user === null) {
             return false;
