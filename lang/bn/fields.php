@@ -1333,7 +1333,7 @@ return [
     'slot_windows' => 'সময়-ঘর',
     'slots_on' => 'ক্রেতা সময় বাছবেন',
     'slug' => 'ঠিকানার শেষ অংশ',
-    'sms' => 'SMS',
+    'sms' => 'এসএমএস',
     'sms_locale' => 'গ্রাহকের SMS-এর ভাষা',
     'smtp_host' => 'SMTP সার্ভার',
     'smtp_port' => 'SMTP পোর্ট',

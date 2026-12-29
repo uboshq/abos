@@ -241,7 +241,8 @@ final class ALongBillFitsOnOneSheetTest extends TestCase
         $text = (string) preg_replace('/^\s*\d+\s?\/\s?\d+\s*$/m', '', $this->text($pdf));
 
         // ⓘ আলাদা শব্দের সেট — বেশি পাতায় টেবিলের মাথা বেশিবার আসে, সেটা ভাঙন নয়
-        $words = array_unique(preg_split('/\s+/u', trim($text)) ?: []);
+        // ⓘ NO_EMPTY — পাতার শেষের form feed `trim()` ফেলে না, তাতে একটা খালি "শব্দ" জমত
+        $words = array_unique(preg_split('/\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY) ?: []);
         sort($words);
 
         return implode(' ', $words);
