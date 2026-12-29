@@ -5,7 +5,7 @@
         ['key' => 'product', 'label' => __('sales::crm.product'),
          'render' => fn ($l) => $l->product?->name() ?: '-'],
         ['key' => 'qty', 'label' => __('sales::crm.qty'), 'numeric' => true, 'width' => '9rem',
-         'render' => fn ($l) => \App\Core\Support\Money::format($l->qty, 4)],
+         'render' => fn ($l) => \App\Core\Support\Money::quantity($l->qty)],
         ['key' => 'value', 'label' => __('sales::crm.line_value'), 'numeric' => true, 'width' => '11rem',
          'render' => fn ($l) => \App\Core\Support\Money::format($l->value)],
     ];

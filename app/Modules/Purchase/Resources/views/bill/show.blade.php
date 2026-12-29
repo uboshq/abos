@@ -141,7 +141,7 @@
                      'render' => fn ($l) => $l->receiptLine?->receipt?->document_no ?: '-'],
                     ['key' => 'qty', 'label' => __('purchase::field.quantity'),
                      'numeric' => true, 'width' => '8rem',
-                     'render' => fn ($l) => \App\Core\Support\Money::format($l->qty)],
+                     'render' => fn ($l) => \App\Core\Support\Money::quantity($l->qty)],
 
                     /*
                      * ⛔ ফ্রি-র পরিমাণ কোথাও দেখা যেত না — ১৮ সেপ্টেম্বর ২০২৬।
@@ -162,7 +162,7 @@
                             'key' => 'free_qty', 'label' => __('purchase::field.free_qty'),
                             'numeric' => true, 'width' => '7rem',
                             'render' => fn ($l) => bccomp((string) $l->free_qty, '0', 4) > 0
-                                ? \App\Core\Support\Money::format($l->free_qty)
+                                ? \App\Core\Support\Money::quantity($l->free_qty)
                                 : '-',
                         ]]
                         : []),

@@ -126,7 +126,7 @@
                      'render' => fn ($l) => $l->product?->unit?->name()],
                     ['key' => 'ordered_qty', 'label' => __('purchase::field.ordered'),
                      'numeric' => true, 'width' => '8rem',
-                     'render' => fn ($l) => \App\Core\Support\Money::format($l->ordered_qty)],
+                     'render' => fn ($l) => \App\Core\Support\Money::quantity($l->ordered_qty)],
                     ['key' => 'received', 'label' => __('purchase::field.received'),
                      'numeric' => true, 'width' => '8rem',
                      'render' => fn ($l) => \App\Core\Support\Money::format($l->receivedQty())],

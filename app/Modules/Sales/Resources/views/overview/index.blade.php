@@ -45,7 +45,7 @@
     $productColumns = [
         ['key' => 'name', 'label' => __('sales::overview.col.product'), 'render' => fn ($r) => $r['name']],
         ['key' => 'qty', 'label' => __('sales::overview.col.qty'), 'numeric' => true, 'width' => '7rem',
-            'render' => fn ($r) => Money::format($r['qty'])],
+            'render' => fn ($r) => Money::quantity($r['qty'])],
         ['key' => 'amount', 'label' => __('sales::overview.col.revenue'), 'numeric' => true, 'width' => '10rem',
             'render' => fn ($r) => Money::format($r['amount'])],
     ];
@@ -85,7 +85,7 @@
 
         return $t === null ? [] : array_filter([
             'count' => $t['count'] === null ? null : (string) $t['count'],
-            'qty' => $t['qty'] === null ? null : Money::format($t['qty']),
+            'qty' => $t['qty'] === null ? null : Money::quantity($t['qty']),
             'amount' => Money::format($t['amount']),
             'share' => $t['count'] === null ? null : $shareCell($t['share']),
         ], fn ($v) => $v !== null);

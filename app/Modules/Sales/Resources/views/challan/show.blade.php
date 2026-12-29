@@ -111,7 +111,7 @@
                      'render' => fn ($l) => $l->product?->unit?->name()],
                     ['key' => 'delivered_qty', 'label' => __('sales::field.delivered'),
                      'numeric' => true, 'width' => '8rem',
-                     'render' => fn ($l) => \App\Core\Support\Money::format($l->delivered_qty)],
+                     'render' => fn ($l) => \App\Core\Support\Money::quantity($l->delivered_qty)],
                     ['key' => 'uninvoiced', 'label' => __('sales::field.uninvoiced'),
                      'numeric' => true, 'width' => '8rem',
                      'render' => fn ($l) => \App\Core\Support\Money::format($l->uninvoicedQty())],

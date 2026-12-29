@@ -72,8 +72,8 @@
                                         <li>
                                             {{ $eventLine->challanLine?->product?->name() }} —
                                             {{ __('sales::delivery.timeline.quantities') }}:
-                                            <span class="num">{{ \App\Core\Support\Money::format($eventLine->delivered_qty) }}</span>
-                                            / <span class="num">{{ \App\Core\Support\Money::format($eventLine->challanLine?->delivered_qty ?? '0') }}</span>
+                                            <span class="num">{{ \App\Core\Support\Money::quantity($eventLine->delivered_qty) }}</span>
+                                            / <span class="num">{{ \App\Core\Support\Money::quantity($eventLine->challanLine?->delivered_qty ?? '0') }}</span>
                                         </li>
                                     @endforeach
                                 </ul>

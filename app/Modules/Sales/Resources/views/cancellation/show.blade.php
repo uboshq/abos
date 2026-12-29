@@ -101,7 +101,7 @@
                     ['key' => 'product_id', 'label' => __('sales::field.product'),
                      'render' => fn ($l) => $l->product?->code . ' - ' . $l->product?->name()],
                     ['key' => 'qty', 'label' => __('sales::field.quantity'), 'numeric' => true, 'width' => '8rem',
-                     'render' => fn ($l) => \App\Core\Support\Money::format($l->qty)],
+                     'render' => fn ($l) => \App\Core\Support\Money::quantity($l->qty)],
                     ['key' => 'rate', 'label' => __('sales::field.rate'), 'numeric' => true, 'width' => '8rem',
                      'render' => fn ($l) => \App\Core\Support\Money::format($l->rate)],
                     ['key' => 'amount', 'label' => __('sales::field.amount'), 'numeric' => true, 'width' => '9rem',

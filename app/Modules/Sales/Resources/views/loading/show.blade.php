@@ -46,11 +46,11 @@
                                 {{-- ⭐ কোন লট থেকে কত — তোলার লোকের জন্য (ধাপ ৪) --}}
                                 @if (($row['lots'] ?? []) !== [])
                                     <div class="text-xs text-(--color-ink-muted)" data-loading-lots>
-                                        @foreach ($row['lots'] as $lot => $qty){{ $lot }}: {{ Money::format($qty) }}@if (! $loop->last) · @endif @endforeach
+                                        @foreach ($row['lots'] as $lot => $qty){{ $lot }}: {{ Money::quantity($qty) }}@if (! $loop->last) · @endif @endforeach
                                     </div>
                                 @endif
                             </td>
-                            <td class="num text-end">{{ Money::format($row['qty']) }} {{ $row['unit'] }}</td>
+                            <td class="num text-end">{{ Money::quantity($row['qty']) }} {{ $row['unit'] }}</td>
                             <td class="num text-end">{{ Money::format($row['free']) }}</td>
                         </tr>
                     @empty
@@ -75,8 +75,8 @@
                         </div>
                         <ul class="mt-1 text-(--color-ink-muted)">
                             @foreach ($challan?->lines ?? [] as $line)
-                                <li>{{ $line->product?->name() }} — {{ Money::format($line->delivered_qty) }}
-                                    @if (bccomp((string) ($line->free_qty ?? '0'), '0', 4) > 0) (+{{ Money::format($line->free_qty) }}) @endif</li>
+                                <li>{{ $line->product?->name() }} — {{ Money::quantity($line->delivered_qty) }}
+                                    @if (bccomp((string) ($line->free_qty ?? '0'), '0', 4) > 0) (+{{ Money::quantity($line->free_qty) }}) @endif</li>
                             @endforeach
                         </ul>
                     </li>

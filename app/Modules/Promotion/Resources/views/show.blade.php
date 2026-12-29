@@ -146,10 +146,10 @@
                 <div class="flex items-center justify-between border-b border-(--color-border) py-2 text-sm">
                     <span>
                         {{ $step->kind->label() }}:
-                        {{ $step->value_from ?? '0' }} — {{ $step->value_to ?? '∞' }}
+                        {{ \App\Core\Support\Money::quantity($step->value_from ?? '0') }} — {{ $step->value_to === null ? '∞' : \App\Core\Support\Money::quantity($step->value_to) }}
                         →
                         @foreach ($step->benefits as $benefit)
-                            {{ $benefit->kind->label() }} {{ $benefit->amount }}{{ $benefit->giftProduct ? ' · '.$benefit->giftProduct->name() : '' }}
+                            {{ $benefit->kind->label() }} {{ \App\Core\Support\Money::quantity($benefit->amount ?? '0') }}{{ $benefit->giftProduct ? ' · '.$benefit->giftProduct->name() : '' }}
                         @endforeach
                     </span>
 

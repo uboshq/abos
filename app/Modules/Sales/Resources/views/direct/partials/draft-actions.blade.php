@@ -86,7 +86,7 @@
                     @foreach ($draft->lines as $line)
                         <tr class="border-b border-(--color-border)">
                             <td>{{ $line->product?->name() }}</td>
-                            <td class="num text-end">{{ \App\Core\Support\Money::format($line->qty) }}</td>
+                            <td class="num text-end">{{ \App\Core\Support\Money::quantity($line->qty) }}</td>
                             <td class="num text-end">{{ \App\Core\Support\Money::format($line->rate) }}</td>
                             <td class="num text-end">{{ \App\Core\Support\Money::format($line->amount) }}</td>
                         </tr>

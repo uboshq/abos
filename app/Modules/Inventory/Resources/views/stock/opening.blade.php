@@ -35,7 +35,7 @@
                  'render' => fn ($r) => app()->getLocale() === 'bn' && $r->warehouse_bn
                      ? $r->warehouse_bn : $r->warehouse_en],
                 ['key' => 'qty', 'label' => __('inventory::field.quantity'), 'numeric' => true, 'width' => '7rem',
-                 'render' => fn ($r) => \App\Core\Support\Money::format($r->qty)],
+                 'render' => fn ($r) => \App\Core\Support\Money::quantity($r->qty)],
                 /*
                  * খোলা মজুদের দর — অন্য নামে ক্রয়মূল্য।
                  *

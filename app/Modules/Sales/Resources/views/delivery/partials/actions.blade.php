@@ -105,7 +105,7 @@
                                         </span>
                                         <span class="tabular w-28 shrink-0 text-end text-(--color-ink-muted)">
                                             {{ __('sales::delivery.field.sent_qty') }}:
-                                            {{ \App\Core\Support\Money::format($line->delivered_qty) }}
+                                            {{ \App\Core\Support\Money::quantity($line->delivered_qty) }}
                                         </span>
                                         <input type="number" name="lines[{{ $line->id }}]" min="0" step="0.0001"
                                                max="{{ $line->delivered_qty }}"

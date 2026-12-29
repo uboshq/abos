@@ -79,8 +79,8 @@
                 @foreach ($pass->challan?->lines ?? [] as $line)
                     <tr class="border-b border-(--color-border) last:border-b-0">
                         <td>{{ $line->product?->name() }}</td>
-                        <td class="num text-end">{{ Money::format($line->delivered_qty) }}</td>
-                        <td class="num text-end">{{ Money::format($line->free_qty ?? 0) }}</td>
+                        <td class="num text-end">{{ Money::quantity($line->delivered_qty) }}</td>
+                        <td class="num text-end">{{ Money::quantity($line->free_qty ?? 0) }}</td>
                     </tr>
                 @endforeach
             </tbody>

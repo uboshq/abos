@@ -127,7 +127,7 @@
                      'render' => fn ($l) => $l->product?->unit?->name()],
                     ['key' => 'ordered_qty', 'label' => __('sales::field.ordered'),
                      'numeric' => true, 'width' => '8rem',
-                     'render' => fn ($l) => \App\Core\Support\Money::format($l->ordered_qty)
+                     'render' => fn ($l) => \App\Core\Support\Money::quantity($l->ordered_qty)
                         . ($l->requested_qty !== null && bccomp((string) $l->requested_qty, (string) $l->ordered_qty, 4) !== 0
                             ? ' · ' . __('sales::order_status.requested', ['qty' => \App\Core\Support\Money::quantity((string) $l->requested_qty)])
                             : '')],

@@ -126,7 +126,7 @@
                      'render' => fn ($l) => $l->product?->unit?->name()],
                     ['key' => 'received_qty', 'label' => __('purchase::field.received'),
                      'numeric' => true, 'width' => '8rem',
-                     'render' => fn ($l) => \App\Core\Support\Money::format($l->received_qty)],
+                     'render' => fn ($l) => \App\Core\Support\Money::quantity($l->received_qty)],
                     ['key' => 'unbilled', 'label' => __('purchase::field.unbilled'),
                      'numeric' => true, 'width' => '8rem',
                      'render' => fn ($l) => \App\Core\Support\Money::format($l->unbilledQty())],

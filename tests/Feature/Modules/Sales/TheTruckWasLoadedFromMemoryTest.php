@@ -65,7 +65,7 @@ final class TheTruckWasLoadedFromMemoryTest extends TestCase
             ->assertOk()
             ->assertSee($a->document_no)->assertSee($b->document_no)
             // ⓘ ৫ + ৩ = ৮ — এক পণ্য, দুই চালান, এক সারিতে যোগফল
-            ->assertSee('8.00');
+            ->assertSeeInOrder(['class="num text-end">8 '], false);
     }
 
     /**

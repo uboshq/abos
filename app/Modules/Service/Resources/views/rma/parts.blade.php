@@ -41,7 +41,7 @@
             <ul class="ui-list text-sm">
                 @foreach ($asks as $ask)
                     <li data-part-ask="{{ $ask->id }}" class="flex flex-wrap items-center gap-2">
-                        <span class="grow"><b>{{ $ask->part_ask }}</b> × {{ $ask->part_qty }}
+                        <span class="grow"><b>{{ $ask->part_ask }}</b> × {{ \App\Core\Support\Money::quantity($ask->part_qty ?? '0') }}
                             · <a class="text-(--color-link) underline" href="{{ route('service.job.show', ['job' => $ask->job_card_id]) }}">{{ $ask->job?->document_no }}</a>
                             · {{ $ask->user?->name ?? '—' }} · {{ $ask->happened_at?->format('d/m H:i') }}</span>
                         @can('service.job.assign')

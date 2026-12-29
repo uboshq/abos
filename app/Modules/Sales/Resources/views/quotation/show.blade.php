@@ -160,7 +160,7 @@
                      'render' => fn ($l) => $l->product?->code . ' - ' . $l->product?->name()],
                     ['key' => 'qty', 'label' => __('sales::field.quantity'),
                      'numeric' => true, 'width' => '8rem',
-                     'render' => fn ($l) => \App\Core\Support\Money::format($l->packedQty('qty'))],
+                     'render' => fn ($l) => \App\Core\Support\Money::quantity($l->packedQty('qty'))],
                     ['key' => 'unit', 'label' => __('sales::field.unit'), 'width' => '6rem',
                      'render' => fn ($l) => $l->packedUnitName()],
                     ['key' => 'rate', 'label' => __('sales::field.rate'),

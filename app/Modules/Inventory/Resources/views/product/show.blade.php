@@ -130,7 +130,8 @@
                                 <span class="text-(--color-ink-muted)"
                                       title="{{ __('core.field.hidden') }}">{{ \App\Core\Security\FieldSecurity::mask() }}</span>
                             @else
-                                {{ \App\Core\Support\Money::format($value) }}
+                                {{-- ⓘ পুনঃ-অর্ডার সীমা টাকা নয়, পরিমাণ --}}
+                                {{ $label === 'inventory::field.reorder_level' ? \App\Core\Support\Money::quantity($value ?? 0) : \App\Core\Support\Money::format($value) }}
                             @endif
                         </dd>
                     </div>

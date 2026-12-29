@@ -97,10 +97,10 @@
                      'render' => fn ($r) => app()->getLocale() === 'bn' && $r->warehouse_bn
                          ? $r->warehouse_bn : $r->warehouse_en],
                     ['key' => 'qty', 'label' => __('inventory::field.quantity'), 'numeric' => true, 'width' => '8rem',
-                     'render' => fn ($r) => \App\Core\Support\Money::format($r->qty)],
+                     'render' => fn ($r) => \App\Core\Support\Money::quantity($r->qty)],
                     ['key' => 'free_qty', 'label' => __('inventory::field.free'),
                      'numeric' => true, 'width' => '8rem',
-                     'render' => fn ($r) => \App\Core\Support\Money::format($r->free_qty)],
+                     'render' => fn ($r) => \App\Core\Support\Money::quantity($r->free_qty)],
                 ]" />
 
             <x-ui.pager :rows="$waiting" />
