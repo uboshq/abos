@@ -51,7 +51,7 @@
                                 @endif
                             </td>
                             <td class="num text-end">{{ Money::quantity($row['qty']) }} {{ $row['unit'] }}</td>
-                            <td class="num text-end">{{ Money::format($row['free']) }}</td>
+                            <td class="num text-end">{{ Money::quantity($row['free']) }}</td>
                         </tr>
                     @empty
                         <tr><td colspan="3" class="py-2 text-(--color-ink-muted)">{{ __('sales::loading.no_lines') }}</td></tr>
