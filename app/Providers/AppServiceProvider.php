@@ -360,6 +360,9 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
+        // ⭐ ভুলের বার্তায় সারির ঘরের নাম আর সারি নম্বর
+        \App\Core\Support\NamesTheRowInARefusal::listen();
+
         // ⭐ কোম্পানির webhook — গ্রাহক, পণ্য, বিল তৈরি হলে (প্ল্যাটফর্ম চালু থাকলে কেবল; ১৬ ডিসেম্বর ২০২৬)
         CompanyHooks::listen();
 

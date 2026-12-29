@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Core;
 
+use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
 
 /**
@@ -46,7 +47,7 @@ class ARefusalThatNamesTheFieldInEnglishTest extends TestCase
      * বার্তাটা আবার অর্ধেক ইংরেজি হয়ে যাওয়া, আর সেটা কেউ টের পাবেন না
      * যতক্ষণ না কোনো ক্রেতা ওই ঘরটা ফাঁকা রাখেন।
      */
-    private const AT_LEAST = 77;
+    private const AT_LEAST = 1454;
 
     public function test_the_list_of_bangla_field_names_only_grows(): void
     {
@@ -88,6 +89,34 @@ class ARefusalThatNamesTheFieldInEnglishTest extends TestCase
             ."অর্ধেক ইংরেজিই থাকবে, শুধু তালিকায় একটা সারি বেড়েছে।\n"
             .'⚠️ সংখ্যা বাড়ানো সহজ; অনুবাদ করা কঠিন — কাঠিন্যটাই এখানে পাহারা।',
         );
+    }
+
+    /** ⛔ একটা নিয়মের বাংলা না থাকলে পুরো বাক্যটাই ইংরেজিতে আসে — ৬৪টার ছিল না (নিরীক্ষা ১৮ অক্টোবর, অংশ ৭)। */
+    public function test_every_rule_of_the_framework_speaks_bangla(): void
+    {
+        $rules = require base_path('vendor/laravel/framework/src/Illuminate/Translation/lang/en/validation.php');
+        $ours = require base_path('lang/bn/validation.php');
+
+        $this->assertGreaterThan(80, count($rules));
+        $this->assertSame([], array_keys(array_diff_key($rules, $ours)));
+    }
+
+    /** ⭐ সারির ঘরে নাম আর সারি নম্বর — কাঁচা ঠিকানা (`lines.1.qty`) নয়। */
+    public function test_a_line_in_a_list_is_named_with_its_row(): void
+    {
+        app()->setLocale('bn');
+        $qty = __('validation.attributes.qty');
+        $said = Validator::make(
+            ['lines' => [['qty' => 1], ['qty' => null]], 'picked' => ['x']],
+            ['lines.*.qty' => 'required', 'picked.*' => 'integer', 'instrument_no' => 'required'],
+        )->errors();
+
+        $this->assertSame($qty.' (সারি 2) দিতেই হবে।', $said->first('lines.1.qty'));
+        $this->assertStringContainsString('(সারি 1)', $said->first('picked.0'));
+        $this->assertStringNotContainsString('instrument', $said->first('instrument_no'));
+
+        // ⓘ পুরো ঠিকানায় নাম লেখা থাকলে সেটাই
+        $this->assertSame('বিশেষ দিতেই হবে।', Validator::make(['lines' => [[]]], ['lines.*.qty' => 'required'], [], ['lines.*.qty' => 'বিশেষ'])->errors()->first());
     }
 
     /**

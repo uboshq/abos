@@ -55,6 +55,15 @@
     $fid = $id ?? \App\Core\Support\FieldId::of((string) $name);
     $key = $errorKey ?? $name;
     $hasError = $errors->has($key);
+    /*
+     * ⭐ ভুল হয়ে ফর্ম ফিরলে ফাঁকা ঘরে যা লেখা ছিল তা ফেরে — প্রায় ৬০০ জায়গায় `old()` লেখা ছিল না, মানুষ আবার সব লিখতেন
+     * (নিরীক্ষা ১৮ অক্টোবর, অংশ ৭; ২৯ ডিসেম্বর ২০২৬)।
+     * ⛔ মান দেওয়া ঘরে নয়: এক পাতায় সারি-প্রতি একটা ফর্ম থাকলে সব সারিতে একজনের লেখা বসে যেত। আর পাসওয়ার্ড কখনো নয়।
+     */
+    if ($value === null && ! $readonly && $type !== 'password' && $errors->any()) {
+        $typed = old(str_replace(['[', ']'], ['.', ''], (string) $name));
+        $value = is_scalar($typed) ? (string) $typed : null;
+    }
     // ⓘ সংখ্যার ঘরে ডাটাবেসের 4 দশমিক নয় — 200000.0000 → 200000, 15.5000 → 15.5; পাঠানো মান একই (অডিট, ২৫ নভেম্বর ২০২৬)
     if (($numeric || $type === 'number') && is_scalar($value) && preg_match('/^-?\d+\.(?:\d*0)$/', (string) $value) === 1) {
         $value = rtrim(rtrim((string) $value, '0'), '.');

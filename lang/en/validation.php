@@ -22,6 +22,9 @@ declare(strict_types=1);
  */
 return [
 
+    // the row in a list of lines: "quantity (row 3)"
+    'field_in_row' => ':name (row :row)',
+
     /*
      * Only the handful whose default wording reads badly beside a Bangla
      * screen or hides what the user must do. Everything else falls through
@@ -160,5 +163,5 @@ return [
         'payment_term' => 'payment term',
         'expense_amount' => 'expense',
         'discount_amount' => 'discount',
-    ],
+    ] + (require __DIR__.'/fields.php'),
 ];
