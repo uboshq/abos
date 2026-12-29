@@ -113,6 +113,12 @@ final class TheFinanceDashboardShowsTheWholeSpecTest extends TestCase
 
         $after = $this->read($bank);
 
+        // ⭐ সংখ্যাটা যে খাত থেকে, দরজাটাও সেই খাতের আজকের খতিয়ানে (লাইভ অডিট ১৭ নভেম্বর, খ-৩)
+        foreach (['today_collection' => StandardChart::RECEIVABLE, 'today_payment' => StandardChart::PAYABLE] as $key => $code) {
+            $this->assertSame(route('accounts.report.show', ['slug' => 'ledger', 'account_id' => StandardChart::find($code)->id,
+                'from' => now()->toDateString(), 'to' => now()->toDateString()]), $this->stat(FinanceDashboard::dashboard(), 'finance::dashboard.'.$key)->href);
+        }
+
         $this->assertSame(0, bccomp(bcsub($after['total_fund'], $before['total_fund'], 2), '2800', 2), '⛔ তহবিল ১,০০০ − ৪০০ + ২,৫০০ − ৩০০ = ২,৮০০ বাড়েনি।');
         $this->assertSame(0, bccomp($after['total_fund'], $this->rawFund(), 2), '⛔ কাগজের পরে তহবিল টাকার খাতের জেরের সাথে মেলে না।');
         $this->assertSame(0, bccomp(bcsub($after['today_collection'], $before['today_collection'], 2), '3500', 2), '⛔ আজকের আদায় ১,০০০ + ২,৫০০ বাড়েনি।');

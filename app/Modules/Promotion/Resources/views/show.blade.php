@@ -155,7 +155,7 @@
 
                     @if ($offer->status === \App\Modules\Promotion\Support\PromotionStatus::DRAFT)
                         @can('promotion.update')
-                            <form method="POST" action="{{ route('promotion.step.destroy', [$offer, $step]) }}">
+                            <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('promotion.step.destroy', [$offer, $step]) }}">
                                 @csrf
                                 @method('DELETE')
                                 <x-ui.button type="submit" tone="danger">{{ __('core.action.delete') }}</x-ui.button>
@@ -203,7 +203,7 @@
 
                     @if ($offer->status === \App\Modules\Promotion\Support\PromotionStatus::DRAFT)
                         @can('promotion.update')
-                            <form method="POST" action="{{ route('promotion.scope.destroy', [$offer, $scope]) }}">
+                            <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('promotion.scope.destroy', [$offer, $scope]) }}">
                                 @csrf
                                 @method('DELETE')
                                 <x-ui.button type="submit" tone="danger">{{ __('core.action.delete') }}</x-ui.button>

@@ -624,7 +624,7 @@ final class FinanceDashboard implements ProvidesDashboard
                 label: __('finance::dashboard.today_collection'),
                 value: Money::format($today['collection']),
                 hint: __('finance::dashboard.today_collection_hint'),
-                href: Route::has('sales.collection.index') ? route('sales.collection.index') : null,
+                href: $facts->todayInTheLedger(StandardChart::RECEIVABLE),
                 permission: 'accounts.view',
                 tone: Stat::GOOD,
             ),
@@ -632,7 +632,7 @@ final class FinanceDashboard implements ProvidesDashboard
                 label: __('finance::dashboard.today_payment'),
                 value: Money::format($today['payment']),
                 hint: __('finance::dashboard.today_payment_hint'),
-                href: Route::has('purchase.payment.index') ? route('purchase.payment.index') : null,
+                href: $facts->todayInTheLedger(StandardChart::PAYABLE),
                 permission: 'accounts.view',
             ),
             new Stat(

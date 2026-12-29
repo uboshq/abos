@@ -15,6 +15,7 @@ use App\Modules\Accounts\Models\Voucher;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Route;
 
 /**
  * হিসাবের সংখ্যাগুলোর সংজ্ঞা — একটাই জায়গা।
@@ -283,6 +284,25 @@ final class AccountsFacts
             'payment' => bcadd((string) ($row->payment ?? 0), '0', 4),
             'expense' => bcadd((string) ($row->expense ?? 0), '0', 4),
         ];
+    }
+
+    /**
+     * ⭐ আজকের আদায় বা পরিশোধের দরজা — সংখ্যাটা যে খাত থেকে গোনা ([[today()]]), সেই খাতের আজকের খতিয়ান।
+     *
+     * ⛔ আগে দরজাটা রসিদের তালিকায় খুলত, অথচ রসিদ ছাড়াও প্রাপ্য কমে (জাবেদা, ফেরত, সমন্বয়) — কার্ডে টাকা, খুলে খালি তালিকা
+     * (লাইভ অডিট ১৭ নভেম্বর, খ-৩; ২৯ ডিসেম্বর ২০২৬)।
+     */
+    public function todayInTheLedger(string $code): ?string
+    {
+        $account = StandardChart::find($code);
+
+        if ($account === null || ! Route::has('accounts.report.show')) {
+            return null;
+        }
+
+        $today = Carbon::today()->toDateString();
+
+        return route('accounts.report.show', ['slug' => 'ledger', 'account_id' => $account->id, 'from' => $today, 'to' => $today]);
     }
 
     /**

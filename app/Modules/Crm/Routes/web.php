@@ -419,7 +419,7 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
 
     /* ⭐ তৃতীয় ফাঁক ১৭ — সুযোগের সারির আয়ের কিস্তি */
     Route::get('/revenue', [RevenueController::class, 'index'])->name('revenue.index');
-    Route::post('/revenue/find', [RevenueController::class, 'find'])->name('revenue.find');
+    Route::get('/revenue/find', [RevenueController::class, 'find'])->name('revenue.find');
     Route::get('/revenue/{deal}', [RevenueController::class, 'show'])->whereNumber('deal')->name('revenue.show');
     Route::post('/revenue/{deal}', [RevenueController::class, 'plan'])->whereNumber('deal')->name('revenue.plan');
     Route::post('/revenue/{deal}/{line}/clear', [RevenueController::class, 'clear'])->whereNumber('deal')->whereNumber('line')->name('revenue.clear');

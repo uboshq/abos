@@ -57,7 +57,9 @@
             "একই রইল", আর এখানে ব্যাপারটা ঠিক উল্টো।
         --}}
         @if ($value === null || $value === '')
-            <span class="text-(--color-ink-muted)">{{ __('core.report.new_in_period') }}</span>
+            {{-- ⛔ "নতুন" কেবল আগের সময়ের সাথে তুলনায়; অনুপাতের ঘরে (পৌঁছানো %, ব্যবহৃত %) খালি মানে হিসাবের কিছু নেই
+                 (লাইভ অডিট ১৭ নভেম্বর, খ-১০) --}}
+            <span class="text-(--color-ink-muted)">{{ in_array($column->key, ['change_percent', 'change', 'ly_net_change'], true) ? __('core.report.new_in_period') : '—' }}</span>
         @else
             {{-- "+" বসানো হয় না: একই ছকে "অবদান %" আর "পরিবর্তন %" দুইটাই
                  বসে, আর অবদানের গায়ে যোগ চিহ্ন অর্থহীন। কমা দেখাতে

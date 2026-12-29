@@ -111,7 +111,7 @@
                     <li class="flex items-center justify-between gap-2 py-2" data-part-row>
                         <span>{{ $text }}</span>
                         @if ($canPart)
-                            <form method="POST" action="{{ route('beauty.service.part.destroy', [$s->public_id, $tab, $row->public_id]) }}">
+                            <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('beauty.service.part.destroy', [$s->public_id, $tab, $row->public_id]) }}">
                                 @csrf @method('DELETE')
                                 <x-ui.button type="submit" icon="trash">{{ __('beauty::master.remove') }}</x-ui.button>
                             </form>

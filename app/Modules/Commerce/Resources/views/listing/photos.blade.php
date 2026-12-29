@@ -31,7 +31,7 @@
                             <img src="{{ route('commerce.listing.photos.show', [$product, $photo->id]) }}" alt="{{ $productName }} · {{ $loop->iteration }}"
                                  loading="lazy" class="size-28 rounded-(--radius-field) border border-(--color-border) object-cover">
                             @if ($canManage)
-                                <form method="POST" action="{{ route('commerce.listing.photos.destroy', [$product, $photo->id]) }}">
+                                <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('commerce.listing.photos.destroy', [$product, $photo->id]) }}">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="text-xs underline">{{ __('commerce::listing_photos.remove') }}</button>

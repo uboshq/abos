@@ -70,7 +70,7 @@
                     </div>
                 </form>
                 @if ($editing && $editing->is_active)
-                    <form method="POST" action="{{ route('commerce.trade.destroy', $editing) }}">
+                    <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('commerce.trade.destroy', $editing) }}">
                         @csrf
                         @method('DELETE')
                         <x-ui.button type="submit" tone="secondary">{{ __('commerce::trade.stop') }}</x-ui.button>

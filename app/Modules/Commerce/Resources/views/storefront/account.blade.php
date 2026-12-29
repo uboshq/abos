@@ -272,7 +272,7 @@
                         {{ $a->name }} · {{ $a->phone }}<br>
                         {{ $a->address }}@if ($a->area), {{ $a->area }}@endif
                     </p>
-                    <form method="POST" action="{{ route('commerce.account.address.destroy', [$shop->public_id, $a->id]) }}">
+                    <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('commerce.account.address.destroy', [$shop->public_id, $a->id]) }}">
                         @csrf
                         @method('DELETE')
                         <x-ui.button type="submit" tone="danger">{{ __('commerce::account.delete') }}</x-ui.button>

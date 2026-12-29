@@ -71,7 +71,7 @@
                         <x-ui.button type="submit" tone="primary">{{ __('commerce::trade_catalog.save') }}</x-ui.button>
                     </form>
                     @if ($editing && $editing->is_active)
-                        <form method="POST" action="{{ route('commerce.trade_catalog.destroy', $editing) }}">
+                        <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('commerce.trade_catalog.destroy', $editing) }}">
                             @csrf
                             @method('DELETE')
                             <x-ui.button type="submit" tone="secondary">{{ __('commerce::trade_catalog.stop') }}</x-ui.button>

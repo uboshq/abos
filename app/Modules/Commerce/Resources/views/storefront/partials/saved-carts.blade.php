@@ -16,7 +16,7 @@
                 <x-ui.field name="name" :id="'saved-cart-name-'.$c->id" :label="__('commerce::saved.rename')" :value="$c->name" maxlength="60" required />
                 <x-ui.button type="submit" tone="secondary">{{ __('commerce::saved.rename') }}</x-ui.button>
             </form>
-            <form method="POST" action="{{ route('commerce.saved.destroy', [$shop->public_id, $c->id]) }}">
+            <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('commerce.saved.destroy', [$shop->public_id, $c->id]) }}">
                 @csrf
                 @method('DELETE')
                 <x-ui.button type="submit" tone="secondary">{{ __('commerce::saved.delete') }}</x-ui.button>

@@ -325,9 +325,13 @@ final class ReportEngine
         $out = $rows->map(function (array $row) use ($report, $total): array {
             $value = (string) ($row[$report->rankBy] ?? '0');
 
-            $row['contribution_percent'] = bccomp($total, '0', 4) === 0
+            /*
+             * ⛔ মোট ঋণাত্মক হলে ভাগের চিহ্ন উল্টে যেত: লোকসানের শাখায় সবচেয়ে লোকসানি পণ্য "৮০%" আর লাভেরটা মাইনাস
+             * (লাইভ অডিট ১৭ নভেম্বর, খ-৭)। তখন "কত অংশ"-এর উত্তর নেই, তাই ঘরটা খালি।
+             */
+            $row['contribution_percent'] = bccomp($total, '0', 4) < 0 ? null : (bccomp($total, '0', 4) === 0
                 ? '0.00'
-                : bcdiv(bcmul($value, '100', 6), $total, 2);
+                : bcdiv(bcmul($value, '100', 6), $total, 2));
 
             return $row;
         });

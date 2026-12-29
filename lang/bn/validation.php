@@ -141,6 +141,7 @@ return [
     'unique' => 'এই :attribute আগে থেকেই আছে।',
     'distinct' => ':attribute-টি দুইবার দেওয়া হয়েছে।',
 
+    'array_keys' => ':attribute-এ কেবল এই ঘরগুলো থাকতে পারে: :values।',
     'gt' => [
         'numeric' => ':attribute :value-এর বেশি হতে হবে।',
         'string' => ':attribute :value অক্ষরের বেশি হতে হবে।',

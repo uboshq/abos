@@ -110,7 +110,7 @@
                     <div style="margin-top:auto;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
                         @if ($canEditSel)
                             <button type="button" class="mx-btn" data-open="dlg-tpl-edit">✎ {{ $T('edit') }}</button>
-                            <form method="POST" action="{{ route('mail.templates.destroy', $sel->public_id) }}">@csrf @method('DELETE')<button type="submit" class="mx-btn">🙈 {{ $T('hide') }}</button></form>
+                            <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('mail.templates.destroy', $sel->public_id) }}">@csrf @method('DELETE')<button type="submit" class="mx-btn">🙈 {{ $T('hide') }}</button></form>
                         @endif
                         <form method="POST" action="{{ route('mail.templates.copy', $sel->public_id) }}">@csrf<button type="submit" class="mx-btn">⧉ {{ $T('copy') }}</button></form>
                         <a class="mx-btn p" href="{{ route('mail.index', ['counter' => 1, 'compose' => 1, 'template' => $sel->public_id]) }}" target="abos-mail">{{ $T('use') }} ➤</a>

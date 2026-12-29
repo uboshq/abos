@@ -12,15 +12,32 @@ use Illuminate\Validation\Validator;
  * ⭐ সারির ঘরে ভুল হলে নাম আর সারি — "পরিমাণ (সারি 3) দিতেই হবে", "lines.2.qty দিতেই হবে" নয়।
  *
  * ⛔ Laravel ঘরের নাম খোঁজে পুরো ঠিকানায় (`lines.*.qty`), তাই `qty`-র বাংলা নাম থাকলেও সারির ঘরে কাঁচা ঠিকানা আসত, আর দশ
- * সারির বিলে কোনটা ভুল তা মানুষকে গুনে বের করতে হত (নিরীক্ষা ১৮ অক্টোবর, অংশ ৭; ২৯ ডিসেম্বর ২০২৬)। ⓘ পুরো ঠিকানায় নাম লেখা
- * থাকলে সেটাই চলে — এটা কেবল তখন, যখন নাম মেলেনি।
+ * সারির বিলে কোনটা ভুল তা মানুষকে গুনে বের করতে হত (নিরীক্ষা ১৮ অক্টোবর, অংশ ৭; ২৯ ডিসেম্বর ২০২৬)। ⓘ পর্দা নিজে
+ * নাম দিলে সেটাই চলে।
  */
 final class NamesTheRowInARefusal
 {
     public static function listen(): void
     {
         Validators::resolver(static function (Translator $translator, array $data, array $rules, array $messages, array $attributes): Validator {
-            $validator = new Validator($translator, $data, $rules, $messages, $attributes);
+            $validator = new class($translator, $data, $rules, $messages, $attributes) extends Validator
+            {
+                /**
+                 * ⛔ তালিকায় `lines.*.qty` লেখা থাকলে Laravel সেটাই ফেরত দিত — সারি ছাড়া, আর ঠিক সবচেয়ে চলতি তিনটা ঘর (পণ্য,
+                 * পরিমাণ, দর) কোন সারির তা বলত না। এখন নামটা [[NamesTheRowInARefusal::of()]] নেয়, সারিসহ।
+                 */
+                protected function getAttributeFromTranslations($name): ?string
+                {
+                    if (preg_match('/(^|\.)(\d+|\*)(\.|$)/', (string) $name) !== 1) {
+                        return parent::getAttributeFromTranslations($name);
+                    }
+
+                    // ⓘ `lines.*.qty` নিয়মের সারি পরে ফরম্যাটারে আসে, যাতে পর্দার নিজের দেওয়া নাম আগে পড়া হয়; সারি নম্বর হাতে লেখা নিয়ম এখানেই
+                    return str_contains((string) $name, '*') || $this->getPrimaryAttribute($name) !== $name
+                        ? null
+                        : NamesTheRowInARefusal::of((string) $name);
+                }
+            };
             $validator->setImplicitAttributesFormatter(static fn (string $attribute): string => self::of($attribute));
 
             return $validator;
@@ -46,7 +63,10 @@ final class NamesTheRowInARefusal
         }
 
         $names = trans('validation.attributes');
-        $name = is_array($names) && is_string($names[$field] ?? null) ? $names[$field] : str_replace('_', ' ', (string) $field);
+        $names = is_array($names) ? $names : [];
+        // ⓘ পুরো ঠিকানার নাম (`lines.*.qty`) আগে, তারপর কেবল ঘরের নাম
+        $name = $names[(string) preg_replace('/\.\d+(?=\.|$)/', '.*', $attribute)] ?? $names[$field] ?? null;
+        $name = is_string($name) ? $name : str_replace('_', ' ', (string) $field);
 
         return $row === null ? $name : __('validation.field_in_row', ['name' => $name, 'row' => $row]);
     }

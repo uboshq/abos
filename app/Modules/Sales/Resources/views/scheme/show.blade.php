@@ -130,7 +130,7 @@
                             <td class="text-end">
                                 @can('sales.scheme.manage')
                                     @unless ($live)
-                                        <form method="POST"
+                                        <form method="POST" data-confirm="{{ __('core.sure.remove') }}"
                                               action="{{ route('sales.scheme.rule.remove', [$scheme, $rule]) }}">
                                             @csrf
                                             @method('DELETE')

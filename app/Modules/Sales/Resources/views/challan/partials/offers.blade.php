@@ -32,7 +32,7 @@
                     </span>
 
                     @if ($offerPanel['editable'])
-                        <form method="POST" action="{{ route('sales.challan.offer.destroy', [$challan, $row['line']->id, $done['offer_id']]) }}">
+                        <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('sales.challan.offer.destroy', [$challan, $row['line']->id, $done['offer_id']]) }}">
                             @csrf
                             @method('DELETE')
                             <x-ui.button type="submit" tone="danger">{{ __('sales::offers.remove') }}</x-ui.button>

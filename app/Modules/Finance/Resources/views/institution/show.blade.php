@@ -122,7 +122,7 @@
                                 </td>
                                 <td class="text-end">
                                     @can('finance.institution.manage')
-                                        <form method="POST"
+                                        <form method="POST" data-confirm="{{ __('core.sure.stop') }}"
                                               action="{{ route('finance.institution.unlink', [$institution, $link['account']->id]) }}">
                                             @csrf
                                             @method('DELETE')

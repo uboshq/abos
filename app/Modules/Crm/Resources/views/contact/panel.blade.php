@@ -41,7 +41,7 @@
                         @if ($canManage)
                             <td class="flex gap-2">
                                 <x-ui.button tone="secondary" :href="route('crm.contact.edit', $contact->id)">{{ __('crm::contact.edit') }}</x-ui.button>
-                                <form method="POST" action="{{ route('crm.contact.destroy', $contact->id) }}">
+                                <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('crm.contact.destroy', $contact->id) }}">
                                     @csrf
                                     @method('DELETE')
                                     <x-ui.button type="submit" tone="danger">{{ __('crm::contact.remove') }}</x-ui.button>

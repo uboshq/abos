@@ -75,7 +75,7 @@ final class ADealLineEarnsOverMonthsTest extends TestCase
         $this->assertSame(['33.3400', '33.3300', '33.3300'], $amounts);
 
         $this->get(route('crm.revenue.index'))->assertOk()->assertSee('OP-RS1')->assertSee('100.00');
-        $this->post(route('crm.revenue.find'), ['document_no' => 'OP-RS1'])->assertRedirect(route('crm.revenue.show', $deal));
+        $this->get(route('crm.revenue.find', ['document_no' => 'OP-RS1']))->assertRedirect(route('crm.revenue.show', $deal));
     }
 
     public function test_a_lost_deal_takes_no_schedule_and_sales_off_hides_the_deal(): void

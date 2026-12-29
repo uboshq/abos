@@ -197,7 +197,7 @@
                             <span class="text-xs text-(--color-ink-muted)">{{ __('beauty::guest.role.'.$m['role']) }} · {{ $m['may_use'] ? __('beauty::guest.may_use') : __('beauty::guest.may_not_use') }}</span></span>
                         @can('beauty.customer.family')
                             @if (filled($m['public_id'] ?? null))
-                                <form method="POST" action="{{ route('beauty.customer.unfamily', [$customer, $m['public_id']]) }}">
+                                <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('beauty.customer.unfamily', [$customer, $m['public_id']]) }}">
                                     @csrf @method('DELETE')
                                     <x-ui.button type="submit">{{ __('beauty::guest.remove') }}</x-ui.button>
                                 </form>

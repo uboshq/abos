@@ -83,7 +83,7 @@
                     </span>
 
                     @if ($mayUpdateDocument || $attachmentEngine->uploaderMayRemove($paper, $document, $viewer))
-                        <form method="POST" action="{{ route('attachment.destroy', $paper) }}">
+                        <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('attachment.destroy', $paper) }}">
                             @csrf
                             @method('DELETE')
                             <button type="submit"

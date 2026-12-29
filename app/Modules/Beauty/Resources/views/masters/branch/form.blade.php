@@ -90,7 +90,7 @@
             @forelse ($closures as $c)
                 <li class="flex items-center justify-between gap-2 py-2" data-closure-row>
                     <span>{{ Carbon::parse((string) $c->date)->format('d/m/Y') }} · {{ $c->reason }}</span>
-                    <form method="POST" action="{{ route('beauty.branch.closure.destroy', [$branch->public_id, $c->public_id]) }}">
+                    <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('beauty.branch.closure.destroy', [$branch->public_id, $c->public_id]) }}">
                         @csrf @method('DELETE') <x-ui.button type="submit" icon="trash">{{ __('beauty::master.remove') }}</x-ui.button>
                     </form>
                 </li>

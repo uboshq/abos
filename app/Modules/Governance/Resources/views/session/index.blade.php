@@ -58,7 +58,7 @@
                 </div>
 
                 @unless ($session->mine)
-                    <form method="POST"
+                    <form method="POST" data-confirm="{{ __('core.sure.stop') }}"
                           action="{{ route('governance.session.destroy', ['id' => $session->id]) }}">
                         @csrf
                         @method('DELETE')
@@ -81,7 +81,7 @@
         </p>
     @endif
 
-    <form method="POST" action="{{ route('governance.session.others') }}" class="mt-4">
+    <form method="POST" data-confirm="{{ __('core.sure.others') }}" action="{{ route('governance.session.others') }}" class="mt-4">
         @csrf
         @method('DELETE')
         <button type="submit"

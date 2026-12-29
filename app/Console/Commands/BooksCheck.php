@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Core\Integrity\IntegrityRegistry;
+use App\Core\Integrity\TellTheOwnersTheBooksBroke;
 use App\Core\Security\LedgerChain;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
@@ -48,6 +49,9 @@ class BooksCheck extends Command
 
     protected $description = 'প্রতিটা কোম্পানির খাতা মেলে কি না দেখে, না মিললে চিৎকার করে';
 
+    /** @var array<string, string> চলতি কোম্পানিতে যা যা মেলেনি — চাবি => নাম */
+    private array $wrong = [];
+
     public function handle(IntegrityRegistry $registry): int
     {
         $companies = Company::query()
@@ -84,6 +88,7 @@ class BooksCheck extends Command
     /** কয়টা যাচাই ভাঙল। */
     private function checkOne(IntegrityRegistry $registry, Company $company): int
     {
+        $this->wrong = [];
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
 
         $broken = 0;
@@ -116,11 +121,13 @@ class BooksCheck extends Command
         } catch (\Throwable $e) {
             $broken++;
             $this->didNotRun($company, 'ledger_chain', $e);
+            $this->wrong['ledger_chain'] = __('core.books_broken.chain');
             $chain = ['ok' => true];
         }
 
         if (! $chain['ok']) {
             $broken++;
+            $this->wrong['ledger_chain'] = __('core.books_broken.chain');
 
             /*
              * তিনটা আলাদা ঘটনা, তিনটা আলাদা বাক্য।
@@ -173,6 +180,7 @@ class BooksCheck extends Command
                 } catch (\Throwable $e) {
                     $broken++;
                     $this->didNotRun($company, $check->key, $e);
+                    $this->wrong[$check->key] = $check->label;
 
                     continue;
                 }
@@ -182,6 +190,7 @@ class BooksCheck extends Command
                 }
 
                 $broken++;
+                $this->wrong[$check->key] = $check->label;
 
                 $message = sprintf(
                     'বইয়ের যাচাই ভেঙেছে — %s · %s · %d টি সারি। %s',
@@ -205,6 +214,13 @@ class BooksCheck extends Command
 
         if ($broken === 0) {
             $this->line("  {$company->code} — মিলেছে।");
+        }
+
+        // ⛔ লগে লেখা যথেষ্ট ছিল না — কেউ লগ পড়েন না ([[TellTheOwnersTheBooksBroke]]); খবর পাঠাতে না পারলেও যাচাই থামে না
+        try {
+            app(TellTheOwnersTheBooksBroke::class)->tell($company, $this->wrong);
+        } catch (\Throwable $e) {
+            report($e);
         }
 
         return $broken;

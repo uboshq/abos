@@ -115,7 +115,7 @@
                                 <td class="text-end">
                                     @can('inventory.warehouse.update')
                                         @if ($place->is_active)
-                                            <form method="POST"
+                                            <form method="POST" data-confirm="{{ __('core.sure.remove') }}"
                                                   action="{{ route('inventory.warehouse.place.destroy', [$warehouse, $place]) }}">
                                                 @csrf
                                                 @method('DELETE')

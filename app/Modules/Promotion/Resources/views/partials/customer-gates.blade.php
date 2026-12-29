@@ -16,7 +16,7 @@
                 </span>
                 @if ($isDraft && $gates->has($kind))
                     @can('promotion.update')
-                        <form method="POST" action="{{ route('promotion.gate.destroy', $offer) }}">
+                        <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('promotion.gate.destroy', $offer) }}">
                             @csrf
                             @method('DELETE')
                             <input type="hidden" name="gate" value="{{ $kind }}">

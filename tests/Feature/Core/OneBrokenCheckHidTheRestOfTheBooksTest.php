@@ -6,9 +6,11 @@ namespace Tests\Feature\Core;
 
 use App\Core\Integrity\IntegrityCheck;
 use App\Core\Integrity\IntegrityRegistry;
+use App\Core\Integrity\TellTheOwnersTheBooksBroke;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
+use App\Models\Notification;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -90,6 +92,32 @@ final class OneBrokenCheckHidTheRestOfTheBooksTest extends TestCase
 
         $this->assertSame(array_values($codes), self::$ranIn,
             'একটা যাচাই ভুলে থামায় পরের যাচাই বা পরের কোম্পানি দেখাই হয়নি।');
+    }
+
+    /** ⛔ একটা কোম্পানির খাতা ৯৩ রাত মেলেনি, কেবল লগে লেখা ছিল — মালিক জানতেন না (লাইভ অডিট ১৭ নভেম্বর, খ-১২)। */
+    public function test_the_owners_are_told_once_a_week_and_only_about_their_own_books(): void
+    {
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        $news = fn (int $companyId) => Notification::query()->withoutGlobalScopes()
+            ->where('type', TellTheOwnersTheBooksBroke::TYPE)->where('company_id', $companyId);
+
+        $this->plantABrokenCheck($company->id);
+        Artisan::call('abos:books-check');
+
+        $first = $news($company->id)->where('user_id', $owner->id)->get();
+        $this->assertCount(1, $first, 'খাতা মেলেনি, অথচ মালিক খবর পাননি।');
+        $this->assertStringContainsString('Boom', (string) $first[0]->body);
+        $this->assertSame(0, Notification::query()->withoutGlobalScopes()->where('type', TellTheOwnersTheBooksBroke::TYPE)
+            ->where('company_id', '!=', $company->id)->count(), 'যাদের খাতা মিলেছে তাদের কাছেও খবর গেছে।');
+
+        // ⓘ একই সপ্তাহে একই গরমিল আবার বলা হয় না, পরের সপ্তাহে হয়
+        Artisan::call('abos:books-check');
+        $this->assertSame(1, $news($company->id)->where('user_id', $owner->id)->count());
+
+        $this->travel(8)->days();
+        Artisan::call('abos:books-check');
+        $this->assertSame(2, $news($company->id)->where('user_id', $owner->id)->count());
     }
 
     public function test_the_page_shows_a_check_that_throws_as_a_red_row(): void

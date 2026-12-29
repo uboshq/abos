@@ -1868,6 +1868,8 @@ return [
             'report_ready' => 'When a scheduled report is ready',
             'visit_hot' => 'A field visit found a hot shop',
             'report_ready_note' => 'Reports that build themselves and wait to be downloaded.',
+            'books_broken' => 'When the nightly check finds the books wrong',
+            'books_broken_note' => 'Every night the books are checked. Once a week for the same problem, the same day for a new one. ⛔ Off means nobody hears that the books do not match.',
             'bad_review' => 'When a beauty guest gives a low rating',
             'bad_review_note' => 'Two stars or fewer after a visit, for the branches you see.',
             'beauty_arrived' => 'When a beauty guest checks in on the tablet',
@@ -2302,5 +2304,16 @@ return [
     'one_branch_page' => [
         'title' => 'This page is for one branch',
         'body' => 'The top bar shows "All branches" right now. Pick one branch there, then open this page again.',
+    ],
+    // asked before a one-press remove or stop
+    'sure' => [
+        'remove' => 'Remove this?',
+        'stop' => 'Turn this off?',
+        'others' => 'Log out everywhere else? Other browsers and phones will have to log in again.',
+    ],
+    'books_broken' => [
+        'chain' => 'Ledger seal',
+        'title' => 'The books of :company do not match',
+        'body' => 'The nightly check found :count problem(s): :checks. The books check page has the details.',
     ],
 ];

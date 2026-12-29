@@ -405,4 +405,26 @@ class NobodyEverHeardItBreakTest extends TestCase
         $this->assertStringNotContainsString('super-secret-value', (string) $all);
         $this->assertStringNotContainsString('hunter2', (string) $all);
     }
+
+    /** ⛔ ডাটাবেজের সব ভুল ফ্রেমওয়ার্কের একই লাইন থেকে ওঠে — আলাদা ভুল এক সারিতে মিশত (লাইভ অডিট ১৭ নভেম্বর, খ-৬)। */
+    public function test_two_different_database_mistakes_are_two_rows(): void
+    {
+        $asks = [
+            fn () => DB::select('select * from a_table_that_is_not_there'),
+            fn () => DB::select('select * from another_table_that_is_not_there'),
+        ];
+
+        foreach ($asks as $ask) {
+            try {
+                $ask();
+                $this->fail('ভুল কোয়েরিটা চলে গেছে।');
+            } catch (QueryException $e) {
+                $this->journal->record($e);
+            }
+        }
+
+        $rows = ErrorEvent::query()->get();
+        $this->assertCount(2, $rows, 'দুইটা আলাদা জায়গার ডাটাবেজ ভুল এক সারিতে মিশেছে।');
+        $this->assertStringContainsString(basename(__FILE__), $rows[0]->file);
+    }
 }

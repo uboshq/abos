@@ -67,7 +67,7 @@
                     </div>
                 </form>
                 @if ($editing)
-                    <form method="POST" action="{{ route('commerce.bundle.destroy', $editing) }}">
+                    <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('commerce.bundle.destroy', $editing) }}">
                         @csrf
                         @method('DELETE')
                         <x-ui.button type="submit" tone="secondary">{{ __('commerce::bundle.delete') }}</x-ui.button>

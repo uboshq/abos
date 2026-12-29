@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules;
 
+use App\Core\Engines\Report\ReportColumn;
 use App\Core\Engines\Report\ReportEngine;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
@@ -15,6 +16,7 @@ use App\Modules\Sales\Services\SalesInvoiceService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use ReflectionMethod;
 use Tests\TestCase;
 
 /**
@@ -133,6 +135,21 @@ class WhoActuallyMattersTest extends TestCase
         $rows = $this->rows();
 
         $this->assertSame([], $rows);
+    }
+
+    /** ⛔ মোট ঋণাত্মক হলে ভাগের চিহ্ন উল্টে যায় — তখন ঘর খালি, মিথ্যা "৮০%" নয় (লাইভ অডিট ১৭ নভেম্বর, খ-৭ ও খ-১০)। */
+    public function test_a_negative_total_gives_no_share_and_an_empty_share_is_not_called_new(): void
+    {
+        $engine = app(ReportEngine::class);
+        $report = $engine->get('sales.by_customer');
+        $rows = (new ReflectionMethod($engine, 'addContribution'))->invoke($engine, $report,
+            collect([[$report->rankBy => '-800'], [$report->rankBy => '300']]), [$report->rankBy => '-500']);
+        $this->assertSame([null, null], collect($rows)->pluck('contribution_percent')->all());
+
+        $cell = fn (string $key): string => view('accounts::report.partials.cell', ['value' => null, 'row' => [],
+            'column' => ReportColumn::fromArray(['key' => $key, 'label' => 'x', 'type' => ReportColumn::PERCENT], 0)])->render();
+        $this->assertStringContainsString('—', $cell('contribution_percent'));
+        $this->assertStringContainsString(__('core.report.new_in_period'), $cell('change_percent'));
     }
 
     // ── Top N ───────────────────────────────────────────────────────

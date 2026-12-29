@@ -158,7 +158,7 @@
                 @if ($self)
                     <div class="absolute end-5 bottom-[18px] flex items-center gap-2">
                         @if ($p['cover_url'])
-                            <form method="POST" action="{{ route('profile.cover.remove') }}">
+                            <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('profile.cover.remove') }}">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="inline-flex items-center gap-1.5 rounded-full bg-black/50 px-3.5 py-[7px] text-sm font-semibold text-white">{{ __('profile.remove_cover') }}</button>
                             </form>

@@ -57,7 +57,6 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
         'crm.forecast.categories.save' => 'company forecast categories; a setting, no paper, no money, no branch',
         'crm.object.define' => 'company custom-record kind design; a setting, no paper, no money, no branch',
         'crm.outlet.settings' => 'company outlet-board settings; a setting, no paper, no money',
-        'crm.revenue.find' => 'searches revenue rows to show; reads only, writes nothing',
         'crm.social.check' => 'tests a social-network connection; reads only, writes nothing',
         'crm.social.connect' => 'company social-network connection; a setting, no paper, no money, no branch',
         'crm.survey.settings' => 'company survey settings; a setting, no paper, no money, no branch',

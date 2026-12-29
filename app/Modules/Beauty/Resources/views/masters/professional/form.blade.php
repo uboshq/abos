@@ -73,7 +73,7 @@
                                 @endif
                             </span>
                             @if ($canEdit)
-                                <form method="POST" action="{{ route('beauty.professional.part.destroy', [$p->public_id, 'skill', $k->public_id]) }}">
+                                <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('beauty.professional.part.destroy', [$p->public_id, 'skill', $k->public_id]) }}">
                                     @csrf @method('DELETE') <x-ui.button type="submit" icon="trash">{{ __('beauty::master.remove') }}</x-ui.button>
                                 </form>
                             @endif
@@ -86,7 +86,7 @@
                         <li class="flex items-center justify-between gap-2 py-2" data-part-row>
                             <span>{{ $branches->firstWhere('id', $m->branch_id)?->name() }} · {{ Carbon::parse((string) $m->from)->format('d/m/Y') }} – {{ $m->to ? Carbon::parse((string) $m->to)->format('d/m/Y') : __('beauty::master.professional.open_ended') }}</span>
                             @if ($canEdit)
-                                <form method="POST" action="{{ route('beauty.professional.part.destroy', [$p->public_id, 'branch', $m->public_id]) }}">
+                                <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('beauty.professional.part.destroy', [$p->public_id, 'branch', $m->public_id]) }}">
                                     @csrf @method('DELETE') <x-ui.button type="submit" icon="trash">{{ __('beauty::master.remove') }}</x-ui.button>
                                 </form>
                             @endif

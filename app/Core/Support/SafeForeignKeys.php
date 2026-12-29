@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Core\Support;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -16,6 +16,9 @@ use Illuminate\Support\Facades\Schema;
  */
 final class SafeForeignKeys
 {
+    /** MySQL ও MariaDB — ER_NO_REFERENCED_ROW_2 */
+    private const ROW_WITHOUT_A_PARENT = 1452;
+
     /**
      * @param  list<array{0: string, 1: string, 2: string}>  $links  [টেবিল, ঘর, মূল টেবিল]
      */
@@ -26,16 +29,16 @@ final class SafeForeignKeys
                 continue;
             }
 
-            $lost = DB::table($table.' as child')->leftJoin($parent.' as parent', 'parent.id', '=', 'child.'.$column)
-                ->whereNotNull('child.'.$column)->whereNull('parent.id')->count();
+            try {
+                // ⓘ সব সারির মালিক আছে কি না ডাটাবেস নিজেই দেখে — না থাকলে key-টাই ফেরায়, টেবিল যেমন ছিল তেমন থাকে
+                Schema::table($table, fn (Blueprint $t) => $t->foreign($column)->references('id')->on($parent)->restrictOnDelete());
+            } catch (QueryException $e) {
+                if ((int) ($e->errorInfo[1] ?? 0) !== self::ROW_WITHOUT_A_PARENT) {
+                    throw $e;
+                }
 
-            if ($lost > 0) {
-                logger()->warning('Foreign key skipped: rows point at nothing.', ['table' => $table, 'column' => $column, 'parent' => $parent, 'rows' => $lost]);
-
-                continue;
+                logger()->warning('Foreign key skipped: rows point at nothing.', ['table' => $table, 'column' => $column, 'parent' => $parent]);
             }
-
-            Schema::table($table, fn (Blueprint $t) => $t->foreign($column)->references('id')->on($parent)->restrictOnDelete());
         }
     }
 

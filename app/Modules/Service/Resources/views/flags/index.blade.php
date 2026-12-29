@@ -22,7 +22,7 @@
                         <x-ui.badge :tone="$r->tone()">{{ __('service::field.flag_is.'.$r->kind) }}</x-ui.badge>
                         <div class="text-xs text-(--color-ink-muted)">{{ $r->created_at?->format('d/m/Y') }}{{ $r->note ? ' · '.$r->note : '' }}</div>
                     </div>
-                    <form method="POST" action="{{ route('service.flags.destroy', ['flag' => $r->id]) }}" class="flex items-end gap-2">
+                    <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('service.flags.destroy', ['flag' => $r->id]) }}" class="flex items-end gap-2">
                         @csrf
                         @method('DELETE')
                         <x-ui.field name="why" :id="'why-'.$r->id" :label="__('service::field.blocked_why_remove')" required />

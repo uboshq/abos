@@ -29,7 +29,7 @@
 
                 @if ($offer->status === \App\Modules\Promotion\Support\PromotionStatus::DRAFT)
                     @can('promotion.update')
-                        <form method="POST" action="{{ route('promotion.combo.destroy', [$offer, $item]) }}">
+                        <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('promotion.combo.destroy', [$offer, $item]) }}">
                             @csrf
                             @method('DELETE')
                             <x-ui.button type="submit" tone="danger">{{ __('promotion::combo.remove_item') }}</x-ui.button>

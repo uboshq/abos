@@ -288,7 +288,7 @@
                     <div class="mt-3 flex flex-wrap gap-2">
                         @foreach (['logo', 'banner'] as $kind)
                             @if ($shop->{'theme_'.$kind.'_id'})
-                                <form method="POST" action="{{ route('commerce.shop.theme.destroy', [$shop, $kind]) }}">
+                                <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('commerce.shop.theme.destroy', [$shop, $kind]) }}">
                                     @csrf
                                     @method('DELETE')
                                     <x-ui.button type="submit" tone="secondary">{{ __('commerce::theme.remove_'.$kind) }}</x-ui.button>
@@ -335,7 +335,7 @@
                             <x-ui.button type="submit" tone="secondary">{{ __($shop->api_key_hint ? 'commerce::shop.api.rotate' : 'commerce::shop.api.make') }}</x-ui.button>
                         </form>
                         @if ($shop->api_key_hint)
-                            <form method="POST" action="{{ route('commerce.shop.api_key_off', $shop) }}">
+                            <form method="POST" data-confirm="{{ __('core.sure.stop') }}" action="{{ route('commerce.shop.api_key_off', $shop) }}">
                                 @csrf
                                 @method('DELETE')
                                 <x-ui.button type="submit" tone="secondary">{{ __('commerce::shop.api.turn_off') }}</x-ui.button>

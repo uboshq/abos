@@ -543,6 +543,6 @@
     {{-- ⓘ আমন্ত্রণের দুই ফর্ম — বোতাম উপরের বাক্সে (`form=`) --}}
     @unless ($isNew || auth()->user()?->is($user))
         <form id="user-invite-make" method="POST" action="{{ route('system_admin.user.invite.make', $user) }}" hidden>@csrf</form>
-        <form id="user-invite-revoke" method="POST" action="{{ route('system_admin.user.invite.revoke', $user) }}" hidden>@csrf @method('DELETE')</form>
+        <form id="user-invite-revoke" method="POST" data-confirm="{{ __('core.sure.stop') }}" action="{{ route('system_admin.user.invite.revoke', $user) }}" hidden>@csrf @method('DELETE')</form>
     @endunless
 </x-layouts.app>

@@ -13,7 +13,7 @@
             · @if ($window->weekdays){{ collect(str_split((string) $window->weekdays))->map(fn ($d) => __('promotion::hours.day.'.$d))->implode(', ') }}@else{{ __('promotion::hours.every_day') }}@endif</p>
         @if ($isDraft)
             @can('promotion.update')
-                <form method="POST" action="{{ route('promotion.hours.destroy', $offer) }}" class="mt-2">
+                <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('promotion.hours.destroy', $offer) }}" class="mt-2">
                     @csrf
                     @method('DELETE')
                     <x-ui.button type="submit" tone="danger">{{ __('promotion::hours.clear') }}</x-ui.button>

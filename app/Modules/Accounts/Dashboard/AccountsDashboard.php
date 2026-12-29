@@ -230,8 +230,8 @@ final class AccountsDashboard implements ProvidesDashboard
                     label: __('accounts::dashboard.today_collection'),
                     value: Money::format($today['collection']),
                     hint: __('accounts::dashboard.today_collection_hint'),
-                    href: route('sales.collection.index'),
-                    permission: 'sales.collection.view',
+                    href: $facts->todayInTheLedger(StandardChart::RECEIVABLE),
+                    permission: 'accounts.report',
                     tone: Stat::GOOD,
                 ),
 
@@ -239,8 +239,8 @@ final class AccountsDashboard implements ProvidesDashboard
                     label: __('accounts::dashboard.today_payment'),
                     value: Money::format($today['payment']),
                     hint: __('accounts::dashboard.today_payment_hint'),
-                    href: route('purchase.payment.index'),
-                    permission: 'purchase.payment.view',
+                    href: $facts->todayInTheLedger(StandardChart::PAYABLE),
+                    permission: 'accounts.report',
                 ),
 
                 /*

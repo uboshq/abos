@@ -35,8 +35,7 @@
             <x-ui.button type="submit">{{ __('crm::revenue.show') }}</x-ui.button>
         </form>
         @can('crm.revenue.manage')
-            <form method="POST" action="{{ route('crm.revenue.find') }}" class="flex items-end gap-2">
-                @csrf
+            <form method="GET" action="{{ route('crm.revenue.find') }}" class="flex items-end gap-2">
                 <x-ui.field name="document_no" :label="__('crm::revenue.deal_no')" :value="old('document_no')" />
                 <x-ui.button type="submit">{{ __('crm::revenue.open_deal') }}</x-ui.button>
             </form>

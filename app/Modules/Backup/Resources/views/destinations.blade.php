@@ -81,7 +81,7 @@
                                         </button>
                                     </form>
 
-                                    <form method="POST"
+                                    <form method="POST" data-confirm="{{ __('core.sure.remove') }}"
                                           action="{{ route('backup.destination.destroy', $destination) }}">
                                         @csrf
                                         @method('DELETE')

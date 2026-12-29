@@ -107,7 +107,7 @@
                             <td>{{ $link['party'] }} <span class="text-2xs text-(--color-ink-muted)">· {{ __('executive::links.type_'.$link['type']) }}</span></td>
                             <td>{{ $link['sister'] }}</td>
                             <td class="text-right">
-                                <form method="POST" action="{{ route('executive.links.destroy', ['link' => $link['id']]) }}">
+                                <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('executive.links.destroy', ['link' => $link['id']]) }}">
                                     @csrf
                                     @method('DELETE')
                                     <x-ui.button type="submit">{{ __('executive::links.remove') }}</x-ui.button>

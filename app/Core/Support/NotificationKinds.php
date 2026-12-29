@@ -39,6 +39,8 @@ final class NotificationKinds
             'approval.reminder' => 'core.notify.kind.approval_reminder',
             'approval.escalated' => 'core.notify.kind.approval_escalated',
             'report_ready' => 'core.notify.kind.report_ready',
+            // ⛔ রাতের যাচাইয়ে খাতা মেলেনি — মালিকের কাছে ([[TellTheOwnersTheBooksBroke]], ২৯ ডিসেম্বর ২০২৬)
+            'accounts.books_broken' => 'core.notify.kind.books_broken',
 
             /*
              * ⭐ তারিখের আগাম খবর — ২১ সেপ্টেম্বর ২০২৬।
@@ -309,6 +311,9 @@ final class NotificationKinds
          * ব্যাকআপটা ফেরানোর দরকার পড়ে, আর তখন **অনেক দেরি হয়ে গেছে**।
          */
         'backup.failed',
+
+        /* ⛔ একই কারণ: পর্দায় কিছুই আলাদা দেখায় না, অথচ খাতা মিলছে না */
+        'accounts.books_broken',
 
         /* ⓘ উল্টো আটকে — মাস না খোলা পর্যন্ত বকেয়াটা পরের মাসে দুইবার গোনা থাকে, আর খবরটা একবারই যায় */
         'accounts.adjusting_reversal_stuck',

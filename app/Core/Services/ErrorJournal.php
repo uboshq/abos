@@ -185,7 +185,8 @@ final class ErrorJournal
 
     private function write(Throwable $e): void
     {
-        $fingerprint = ErrorEvent::fingerprintFor($e::class, $e->getFile(), $e->getLine());
+        [$file, $line] = $this->whereInOurCode($e);
+        $fingerprint = ErrorEvent::fingerprintFor($e::class, $file, $line);
         $company = $this->companyId();
         $now = now();
 
@@ -216,10 +217,10 @@ final class ErrorJournal
             'fingerprint' => $fingerprint,
             'class' => $this->trim($e::class, 191),
             'message' => $this->trim($this->messageOf($e), 2000),
-            'file' => $this->trim((string) $e->getFile(), 500),
-            'line' => $e->getLine(),
+            'file' => $this->trim($file, 500),
+            'line' => $line,
             'route' => $this->trim((string) (request()->route()?->getName() ?? ''), 191) ?: null,
-            'method' => request()->method(),
+            'method' => $this->command() === null ? request()->method() : 'CLI',
 
             /*
              * কেবল পথ, প্রশ্নাংশ নয়।
@@ -227,7 +228,7 @@ final class ErrorJournal
              * `?token=…` বা `?key=…` ঠিকানায় বসতে পারে, আর সেটা খাতায়
              * তুলে রাখা মানে গোপন জিনিস একটা পড়ার-পর্দায় নিয়ে আসা।
              */
-            'path' => $this->trim($this->pathWithoutKeys(), 500),
+            'path' => $this->trim($this->command() ?? $this->pathWithoutKeys(), 500),
 
             'trace' => $this->shortTrace($e),
             'times' => 1,
@@ -283,6 +284,39 @@ final class ErrorJournal
         }
 
         return $this->trim(implode("\n", $lines), 5000);
+    }
+
+    /**
+     * ⛔ ভুলটা আমাদের কোন লাইনে — ফ্রেমওয়ার্কের লাইনে নয় (লাইভ অডিট ১৭ নভেম্বর, খ-৬; ২৯ ডিসেম্বর ২০২৬)।
+     *
+     * ডাটাবেজের প্রতিটা ভুল Laravel-এর একই `Connection.php` লাইন থেকে ওঠে, তাই আলাদা আলাদা পর্দার ভুল এক সারিতে মিশত, আর নতুনটা
+     * পুরনোটার নিচে চাপা পড়ত। ⓘ ট্রেসে আমাদের কিছু না থাকলে আগের মতো ব্যতিক্রমের নিজের জায়গা।
+     *
+     * @return array{0: string, 1: int}
+     */
+    private function whereInOurCode(Throwable $e): array
+    {
+        $vendor = DIRECTORY_SEPARATOR.'vendor'.DIRECTORY_SEPARATOR;
+
+        if (str_contains($e->getFile(), $vendor)) {
+            foreach ($e->getTrace() as $frame) {
+                if (isset($frame['file'], $frame['line']) && ! str_contains($frame['file'], $vendor)) {
+                    return [$frame['file'], $frame['line']];
+                }
+            }
+        }
+
+        return [$e->getFile(), $e->getLine()];
+    }
+
+    /** ⓘ রাতের কাজের ভুলে "পাতা GET /" নয়, কাজটার নাম — `abos:books-check` */
+    private function command(): ?string
+    {
+        if (! app()->runningInConsole() || app()->runningUnitTests()) {
+            return null;
+        }
+
+        return (string) ($_SERVER['argv'][1] ?? 'artisan');
     }
 
     /**

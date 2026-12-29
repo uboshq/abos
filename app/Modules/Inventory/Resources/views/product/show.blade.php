@@ -18,7 +18,7 @@
 
                 @can('delete', $product)
                     @if ($product->is_active)
-                        <form method="POST" action="{{ route('inventory.product.destroy', $product) }}">
+                        <form method="POST" data-confirm="{{ __('core.sure.stop') }}" action="{{ route('inventory.product.destroy', $product) }}">
                             @csrf
                             @method('DELETE')
                             <x-ui.button type="submit" tone="secondary">

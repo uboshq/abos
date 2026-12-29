@@ -115,7 +115,10 @@ class ARefusalThatNamesTheFieldInEnglishTest extends TestCase
         $this->assertStringContainsString('(সারি 1)', $said->first('picked.0'));
         $this->assertStringNotContainsString('instrument', $said->first('instrument_no'));
 
-        // ⓘ পুরো ঠিকানায় নাম লেখা থাকলে সেটাই
+        // ⓘ সারি নম্বর হাতে লেখা নিয়মেও
+        $this->assertSame($qty.' (সারি 1) দিতেই হবে।', Validator::make([], ['lines.0.qty' => 'required'])->errors()->first());
+
+        // ⓘ পর্দা নিজে নাম দিলে সেটাই
         $this->assertSame('বিশেষ দিতেই হবে।', Validator::make(['lines' => [[]]], ['lines.*.qty' => 'required'], [], ['lines.*.qty' => 'বিশেষ'])->errors()->first());
     }
 
