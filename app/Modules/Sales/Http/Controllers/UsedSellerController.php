@@ -43,7 +43,7 @@ final class UsedSellerController extends Controller implements HasMiddleware
     {
         $q = trim(PhoneInput::text($request, 'q', ''));
 
-        $list = fn () => Customer::query()
+        $list = fn () => Customer::query()->inViewedBranch()
             ->joinSub($this->bought(), 'bought', 'bought.customer_id', '=', 'customers.id')
             ->select('customers.*')
             ->addSelect(['bought.buys', 'bought.paid', 'bought.kept', 'bought.last_on'])
@@ -96,7 +96,7 @@ final class UsedSellerController extends Controller implements HasMiddleware
 
         return view('sales::used-seller.show', [
             'menu' => $this->menu->forUser($request->user()),
-            'seller' => Customer::query()->findOrFail($seller),
+            'seller' => Customer::query()->inViewedBranch()->findOrFail($seller),
             'sum' => $this->bought()->where('customer_id', $seller)->first(),
             'nids' => $trades()->whereNotNull('seller_nid')->distinct()->pluck('seller_nid')->map(TradeIn::maskedNid(...))->unique()->values()->all(),
             'trades' => $trades()->with(['modelProduct', 'grade', 'piece', 'invoice'])

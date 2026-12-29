@@ -5,6 +5,8 @@
     use App\Modules\Sales\Models\TradeIn;
     use Illuminate\Support\HtmlString;
 
+    $taken = fn ($t) => in_array($t->status, [TradeIn::SPENT, TradeIn::DONE], true) ? (string) $t->price : null;
+    $grand = ['paid' => (string) ($sum?->paid ?? '0')];
     $columns = [
         ['key' => 'no', 'label' => __('sales::used_seller.paper'), 'render' => fn ($t) => $t->sales_invoice_id !== null
             ? new HtmlString('<a href="'.e(route('sales.invoice.show', ['invoice' => $t->sales_invoice_id])).'" class="font-medium text-(--color-link) hover:underline">'.e($t->drillDocumentNo()).'</a>')
@@ -15,6 +17,8 @@
         ['key' => 'imei', 'label' => 'IMEI', 'render' => fn ($t) => $t->piece?->serial_no ?? '—'],
         ['key' => 'state', 'label' => __('sales::used_seller.state'), 'render' => fn ($t) => __('sales::used_seller.state_'.$t->status)],
         ['key' => 'price', 'label' => __('sales::used_seller.price'), 'numeric' => true, 'render' => fn ($t) => Money::format((string) $t->price, 2)],
+        // ⓘ যোগফল কেবল হয়ে যাওয়া কেনার — বাতিল আর অপেক্ষার কাগজের ঘর খালি, তাই মোট ওপরের "মোট কেনা"-র সমান
+        ['key' => 'paid', 'label' => __('sales::used_seller.paid'), 'numeric' => true, 'total' => 'money', 'raw' => $taken, 'render' => fn ($t) => $taken($t) === null ? '—' : Money::format((string) $taken($t), 2)],
     ];
 @endphp
 <x-layouts.app :menu="$menu">
@@ -36,8 +40,9 @@
     </dl>
 
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.table :empty="__('sales::used_seller.empty')" :rows="$trades" :columns="$columns" :compact="\App\Core\Support\Ui::compact()"
+        <x-ui.table :empty="__('sales::used_seller.empty')" :rows="$trades" :columns="$columns" :compact="\App\Core\Support\Ui::compact()" :grand="$grand"
             :row-attributes="fn ($t) => ['data-trade' => $t->id]" />
+        <x-ui.list-totals :rows="$trades" :grand="$grand" :columns="$columns" />
         <x-ui.pager :rows="$trades" />
     </div>
 </x-layouts.app>
