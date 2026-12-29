@@ -780,7 +780,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         get tradeReady() {
             const t = this.trade;
             const base = t.product_id !== '' && String(t.imei).trim() !== '' && t.grade_id !== '' && (Number(t.price) || 0) > 0
-                && String(t.nid).trim() !== '' && t.declared && t.data_wiped && t.neir_checked;
+                && (String(t.nid).trim() !== '' || this.buyNidKept) && t.declared && t.data_wiped && t.neir_checked;
 
             return base && !this.tradeWalkin && (!this.tradeNeedsPin || (t.approver_id !== '' && String(t.approver_pin).trim() !== ''));
         },
@@ -952,10 +952,26 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return (texts.buySplitTo || ':way').replace(':way', m ? m.label : '');
         },
 
+        /** ⭐ এই বিক্রেতার আগের কেনায় রাখা NID (শেষ ৪ অঙ্ক) — না থাকলে খালি */
+        get buyKeptNid() {
+            const kept = this.tradeWalkin || !trade || !trade.kept_nid ? '' : trade.kept_nid[String(this.custId)];
+
+            return kept || '';
+        },
+
+        /** রাখা পরিচয় চলছে — পুরনো কেনায়, NID-র ঘর খালি রাখলে; অন্য NID লিখলে নতুন ছবি লাগে */
+        get buyNidKept() {
+            return this.mode === 'buy' && this.buyKeptNid !== '' && String(this.trade.nid).trim() === '';
+        },
+
+        get buyIdOk() {
+            return this.buyNidKept || (String(this.trade.nid).trim() !== '' && this.buy.photos.nid);
+        },
+
         /** ধাপের চিপ — d = হয়ে গেছে, c = এখন এটা (নমুনা s4) */
         buyStep(step) {
             const done = {
-                seller: !this.tradeWalkin && String(this.trade.nid).trim() !== '' && this.buy.photos.nid,
+                seller: !this.tradeWalkin && this.buyIdOk,
                 imei: String(this.trade.imei).trim() !== '' && this.trade.product_id !== '' && this.trade.neir_checked,
                 check: this.buyChecksDone,
                 price: this.trade.grade_id !== '' && (Number(this.trade.price) || 0) > 0,
@@ -990,7 +1006,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         /** নমুনা s4 r2 "সদস্য: যাচাই করা আইডি" — কেবল NID নম্বর আর NID-র ছবি পাওয়ার পরে (বিক্রেতার ধাপ হয়ে গেলে); তার আগে "—" */
         get buyIdShown() {
-            return !this.tradeWalkin && String(this.trade.nid).trim() !== '' && this.buy.photos.nid ? (texts.idVerified || '') : '—';
+            return !this.tradeWalkin && this.buyIdOk ? (texts.idVerified || '') : '—';
         },
 
         /** Alt+P — পুরনো কেনায় গ্রেড/দামের ঘর (দামের তালিকার আলাদা পাতা নেই) */
@@ -1015,7 +1031,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         get buyReady() {
-            return this.tradeReady && this.buyChecksDone && this.buy.photos.nid && this.buyPayOk;
+            return this.tradeReady && this.buyChecksDone && this.buyIdOk && this.buyPayOk;
         },
 
         /** ম্যানেজার লাগবে, কিন্তু PIN বাকি — বোতাম ধূসর "অনুমোদন চান" */
@@ -1025,7 +1041,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         /** ⭐ মোবাইলে পাঠানো যায় — PIN ছাড়া বাকি সব ঘর ঠিক (যাচাই, NID-র ছবি, টাকার পথ) */
         get buyPhoneReady() {
-            return this.buyWaitsApproval && this.tradeReady && this.buyChecksDone && this.buy.photos.nid && this.buyPayOk;
+            return this.buyWaitsApproval && this.tradeReady && this.buyChecksDone && this.buyIdOk && this.buyPayOk;
         },
 
         /** ⭐ ম্যানেজারের মোবাইলে পাঠানো — কাগজ অপেক্ষায় বসে, কিছুই নড়ে না; সই এলে "টাকা দিন" */

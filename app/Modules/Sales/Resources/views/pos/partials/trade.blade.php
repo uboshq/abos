@@ -32,6 +32,7 @@
         <input type="hidden" name="trade_in[grade_id]" :value="trade.grade_id">
         <input type="hidden" name="trade_in[price]" :value="trade.price">
         <input type="hidden" name="trade_in[nid]" :value="trade.nid">
+        <input type="hidden" name="trade_in[nid_kept]" :value="buyNidKept ? 1 : 0">
         <input type="hidden" name="trade_in[declared]" :value="trade.declared ? 1 : 0">
         <input type="hidden" name="trade_in[data_wiped]" :value="trade.data_wiped ? 1 : 0">
         <input type="hidden" name="trade_in[neir_checked]" :value="trade.neir_checked ? 1 : 0">

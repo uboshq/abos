@@ -220,6 +220,8 @@ class PosController extends Controller implements HasMiddleware
                     ->where('status', TradeIn::DONE)
                     ->selectRaw('customer_id, COUNT(*) as n, MAX(trx_date) as last')->groupBy('customer_id')->get()
                     ->mapWithKeys(fn ($r) => [(string) $r->customer_id => ['n' => (int) $r->n, 'last' => $r->last !== null ? Carbon::parse($r->last)->format('d-m-Y') : null]]),
+                // ⭐ যাঁদের NID আর ছবি আগের কেনায় রাখা — কেবল শেষ ৪ অঙ্ক; পুরো নম্বর পর্দায় যায় না
+                'kept_nid' => TradeIn::keptNids()->map(fn (TradeIn $t) => TradeIn::maskedNid($t->seller_nid)),
             ],
             /*
              * ⭐ F10 ছাপা / F12 আগের বিল — এই শিফট খোলার পরে এই ক্যাশিয়ারের শেষ পোস্ট হওয়া বিল।
@@ -1472,7 +1474,9 @@ class PosController extends Controller implements HasMiddleware
             'trade_in.imei2' => ['nullable', 'string', 'max:80'],
             'trade_in.grade_id' => ['required', 'integer'],
             'trade_in.price' => ['required', 'regex:/^\d{1,12}(\.\d{1,4})?$/'],
-            'trade_in.nid' => ['required', 'string', 'max:30'],
+            // ⭐ আগে বেচে যাওয়া মানুষের রাখা NID — ঘর খালি, নম্বর সার্ভার বসায় ([[TradeInService::withKeptNid()]])
+            'trade_in.nid' => ['nullable', 'required_unless:trade_in.nid_kept,1', 'string', 'max:30'],
+            'trade_in.nid_kept' => ['nullable', 'boolean'],
             'trade_in.declared' => ['nullable', 'boolean'],
             'trade_in.data_wiped' => ['nullable', 'boolean'],
             'trade_in.neir_checked' => ['nullable', 'boolean'],

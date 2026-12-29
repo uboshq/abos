@@ -235,6 +235,7 @@ final class TradeInService
      */
     public function buyBack(array $in, Customer $seller, int $walkInId, int $warehouseId, int $tillAccountId, ?array $photos = null): TradeIn
     {
+        $in = $this->withKeptNid($in, $seller, $photos);
         $this->assertCanTakeIn($in, $seller, $walkInId);
 
         $price = bcadd((string) $in['price'], '0', 4);
@@ -414,7 +415,36 @@ final class TradeInService
             'pay_by' => $pay['by'],
             'pay_method_id' => $pay['method']?->id,
             'pay_ref' => $pay['ref'],
+            // ⓘ আগের কেনার রাখা ছবি; নতুন ছবি এলে [[keepPhotos()]] সেটা বসায়
+            'nid_photo_id' => $in['kept_nid_photo'] ?? null,
         ])->save();
+    }
+
+    /**
+     * ⭐ পরিচয় একবার (পুরনো-পণ্য-বিক্রেতা-পরিকল্পনা, ধাপ ২; ২৯ ডিসেম্বর ২০২৬) — আগে বেচে যাওয়া মানুষের NID আর ছবি আবার চাইতে হয় না।
+     *
+     * ⓘ কাউন্টার `nid_kept` পাঠায় আর NID-র ঘর খালি রাখে; নম্বর সার্ভারই বসায়, তাই পুরো নম্বর পর্দায় যায় না।
+     *   প্রতিটা কাগজে নিজের NID আর ছবির নির্দেশ থাকে — পুরনো কাগজ একা দাঁড়ায়।
+     * ⛔ NID হাতে লেখা হলে রাখা ছবি চলে না — নতুন নম্বর মানে নতুন ছবি। ⛔ `kept_nid_photo` কখনো ফর্ম থেকে নয়।
+     *
+     * @param  array<string, mixed>  $in
+     * @param  array<string, mixed>|null  $photos
+     * @return array<string, mixed>
+     */
+    private function withKeptNid(array $in, Customer $seller, ?array $photos): array
+    {
+        $in['kept_nid_photo'] = null;
+        if ($photos === null || trim((string) ($in['nid'] ?? '')) !== '' || ! filter_var($in['nid_kept'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            return $in;
+        }
+
+        $kept = TradeIn::keptNids([(int) $seller->id])->get((int) $seller->id);
+        if ($kept !== null) {
+            $in['nid'] = (string) $kept->seller_nid;
+            $in['kept_nid_photo'] = (int) $kept->nid_photo_id;
+        }
+
+        return $in;
     }
 
     /**
@@ -466,7 +496,10 @@ final class TradeInService
     {
         foreach ((array) $photos as $slot => $file) {
             if ($file instanceof UploadedFile && in_array($slot, TradeIn::PHOTOS, true)) {
-                app(AttachmentEngine::class)->store($file, 'sales', TradeIn::drillSourceType(), (int) $trade->id);
+                $kept = app(AttachmentEngine::class)->store($file, 'sales', TradeIn::drillSourceType(), (int) $trade->id);
+                if ($slot === 'nid') {
+                    $trade->forceFill(['nid_photo_id' => $kept->id])->save();
+                }
             }
         }
     }
@@ -491,7 +524,8 @@ final class TradeInService
             $fail('trade_in.checks', 'needs_checks', ['check' => __('sales::trade_in.check.'.$wrong)]);
         }
 
-        if (! (($photos['nid'] ?? null) instanceof UploadedFile)) {
+        // ⓘ আগের কেনার রাখা ছবি চলে — কেবল NID-ও সেই কাগজেরটাই হলে ([[withKeptNid()]])
+        if (! (($photos['nid'] ?? null) instanceof UploadedFile) && ($in['kept_nid_photo'] ?? null) === null) {
             $fail('photos.nid', 'needs_nid_photo');
         }
 

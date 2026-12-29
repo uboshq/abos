@@ -12,13 +12,18 @@ use App\Core\Concerns\ScopedToUserDealers;
 use App\Core\Contracts\Drillable;
 use App\Core\Contracts\ShowsItselfForSigning;
 use App\Core\Support\Money;
+use App\Models\Attachment;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\SerialNumber;
 use App\Modules\Inventory\Models\UsedGrade;
+use App\Modules\Sales\Services\TradeInService;
+use App\Modules\Sales\Support\BuyBackChecks;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 
 /**
  * ⭐ বদলের কাগজ (EX-…) — ক্রেতার পুরনো ফোন, নতুন বিলের একটা অংশ শোধ করে (মালিক, ১১ ডিসেম্বর ২০২৬; NEXUS-এর একই হিসাব)।
@@ -89,6 +94,8 @@ class TradeIn extends Model implements Drillable, ShowsItselfForSigning
         'asked_price', 'checks', 'pay_by', 'pay_method_id', 'pay_ref',
         // ⭐ সইয়ের অপেক্ষায় — IMEI দুটো আর ড্রয়ারের খাতা, পিস তখনো খাতায় নেই ([[WAITING]])
         'held_input',
+        // ⭐ NID-র ছবি কোনটা — একবার তোলা ছবি পরের কেনাতেও ([[keptNids()]])
+        'nid_photo_id',
     ];
 
     protected function casts(): array
@@ -109,17 +116,17 @@ class TradeIn extends Model implements Drillable, ShowsItselfForSigning
      * যাচাইয়ের ঘর সবসময় পর্দার ক্রমে — বদলে ছয়টার ক্রম ([[TradeInService::CHECKS]]), পুরনো কেনায় ১২ প্রশ্নের ক্রম ([[BuyBackChecks::QUESTIONS]])।
      * ⛔ MySQL-এর JSON ঘর চাবিগুলো নিজের মতো সাজায় (ছোট নাম আগে): "screen, body" ফিরত "body, screen" হয়ে (ম্যাক tg18b, ১৮ ডিসেম্বর ২০২৬)।
      *
-     * @return \Illuminate\Database\Eloquent\Casts\Attribute<array<string, mixed>|null, array<string, mixed>|null>
+     * @return Attribute<array<string, mixed>|null, array<string, mixed>|null>
      */
-    protected function checks(): \Illuminate\Database\Eloquent\Casts\Attribute
+    protected function checks(): Attribute
     {
-        return \Illuminate\Database\Eloquent\Casts\Attribute::get(function ($value): ?array {
+        return Attribute::get(function ($value): ?array {
             $checks = is_string($value) ? json_decode($value, true) : $value;
             if (! is_array($checks)) {
                 return null;
             }
-            $swap = \App\Modules\Sales\Services\TradeInService::CHECKS;
-            $buy = array_keys(\App\Modules\Sales\Support\BuyBackChecks::QUESTIONS);
+            $swap = TradeInService::CHECKS;
+            $buy = array_keys(BuyBackChecks::QUESTIONS);
             $order = array_values(array_unique($this->kind === self::KIND_BUY_BACK ? [...$buy, ...$swap] : [...$swap, ...$buy]));
             uksort($checks, fn ($a, $b) => [array_search($a, $order, true) === false ? PHP_INT_MAX : array_search($a, $order, true), $a]
                 <=> [array_search($b, $order, true) === false ? PHP_INT_MAX : array_search($b, $order, true), $b]);
@@ -156,6 +163,43 @@ class TradeIn extends Model implements Drillable, ShowsItselfForSigning
     public function grade(): BelongsTo
     {
         return $this->belongsTo(UsedGrade::class, 'grade_id');
+    }
+
+    /** @return BelongsTo<Attachment, $this> */
+    public function nidPhoto(): BelongsTo
+    {
+        return $this->belongsTo(Attachment::class, 'nid_photo_id');
+    }
+
+    /**
+     * ⭐ বিক্রেতার রাখা পরিচয় — শেষ যে হয়ে যাওয়া কেনার কাগজে NID আর তার ছবি দুটোই আছে (পুরনো-পণ্য-বিক্রেতা-পরিকল্পনা, ধাপ ২)।
+     *
+     * ⓘ শাখার দেয়াল পেরিয়ে — একই মানুষ আরেক শাখায় গেলেও পরিচয় কোম্পানিতে একবারই রাখা; পর্দায় কেবল শেষ ৪ অঙ্ক যায়।
+     * ⛔ বাতিল বা সইয়ের অপেক্ষার কাগজ নয়, আর ছবিটা মোছা হলে সেটাও নয়।
+     *
+     * @param  list<int>|null  $customers  null = সবাই
+     * @return Collection<int, self> গ্রাহক => কাগজ
+     */
+    public static function keptNids(?array $customers = null): Collection
+    {
+        $latest = self::acrossBranches()
+            ->where('kind', self::KIND_BUY_BACK)->where('status', self::DONE)
+            ->whereNotNull('seller_nid')->where('seller_nid', '!=', '')
+            ->whereHas('nidPhoto')
+            ->when($customers !== null, fn ($w) => $w->whereIn('customer_id', $customers))
+            ->groupBy('customer_id')->selectRaw('MAX(id) AS id');
+
+        return self::acrossBranches()->whereIn('id', $latest->pluck('id'))
+            ->get(['id', 'customer_id', 'seller_nid', 'nid_photo_id', 'document_no', 'trx_date'])
+            ->keyBy(fn (self $t) => (int) $t->customer_id);
+    }
+
+    /** ⓘ NID-এর শেষ ৪ অঙ্ক — চেনা যায়, পুরো নম্বর পর্দায় ছড়ায় না */
+    public static function maskedNid(?string $nid): string
+    {
+        $nid = trim((string) $nid);
+
+        return mb_strlen($nid) <= 4 ? str_repeat('•', mb_strlen($nid)) : '••••'.mb_substr($nid, -4);
     }
 
     /** @return BelongsTo<SalesInvoice, $this> */

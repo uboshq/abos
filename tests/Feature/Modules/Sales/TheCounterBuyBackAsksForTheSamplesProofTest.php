@@ -180,7 +180,49 @@ final class TheCounterBuyBackAsksForTheSamplesProofTest extends TestCase
         $this->assertStringContainsString('buyLedgerKey()', (string) $response->getContent(), '⛔ Alt+L বিক্রেতার খাতা খোলে না।');
     }
 
-        private function url(): string
+    /** ⭐ ধাপ ২: পরিচয় একবার — পরের কেনায় NID আর ছবি আগের কাগজ থেকে; পুরো নম্বর পর্দায় যায় না */
+    public function test_a_seller_we_know_is_not_asked_for_the_nid_and_its_photo_again(): void
+    {
+        // ⛔ প্রথমবার কিছুই রাখা নেই — "রাখা আছে" বললেও চলে না
+        $this->post($this->url(), $this->buy(['nid' => '', 'nid_kept' => '1'], []))->assertSessionHasErrors('trade_in.nid');
+        $this->assertNothingBought();
+
+        $this->post($this->url(), $this->buy())->assertSessionHasNoErrors();
+        $first = TradeIn::query()->sole();
+        $this->assertNotNull($first->nid_photo_id, '⛔ কাগজ জানে না কোন ছবিটা NID-র');
+
+        $page = $this->get(route('sales.pos.index', ['counter' => 1, 'mode' => 'buy']))->assertOk();
+        $this->assertSame('••••6789', $page->viewData('trade')['kept_nid'][$this->seller->id] ?? null);
+        $this->assertStringNotContainsString('1990123456789', (string) $page->getContent(), '⛔ পুরো NID পর্দায় গেল');
+
+        // ⛔ NID হাতে লিখলে (নতুন নম্বর) রাখা ছবি চলে না; রাখা ছবির চাবি ফর্ম থেকে পাঠালেও না
+        $this->post($this->url(), $this->buy(['imei' => '350000111133340', 'nid' => '5550001112', 'nid_kept' => '1', 'kept_nid_photo' => $first->nid_photo_id], []))
+            ->assertSessionHasErrors('photos.nid');
+        $this->assertSame(1, TradeIn::query()->count());
+
+        $this->post($this->url(), $this->buy(['imei' => '350000111133340', 'nid' => '', 'nid_kept' => '1'], []))->assertSessionHasNoErrors();
+        $second = TradeIn::query()->latest('id')->firstOrFail();
+        $this->assertNotSame($first->id, $second->id, 'দ্বিতীয় কেনা বসেনি');
+        $this->assertSame(['1990123456789', (int) $first->nid_photo_id], [$second->seller_nid, (int) $second->nid_photo_id], '⛔ দ্বিতীয় কাগজে নিজের NID আর ছবির নির্দেশ নেই');
+    }
+
+    /** ⛔ একজনের রাখা পরিচয় আরেকজনের নামে চলে না; বাতিল কেনার ছবিও নয় */
+    public function test_a_kept_nid_is_only_for_its_own_person_and_only_from_a_finished_purchase(): void
+    {
+        $this->post($this->url(), $this->buy())->assertSessionHasNoErrors();
+        $first = TradeIn::query()->sole();
+
+        $other = $this->seller->replicate(['public_id']);
+        $other->forceFill(['code' => 'KYC-OTHER', 'phone' => '01755000999'])->save();
+        $again = $this->buy(['imei' => '350000111133340', 'nid' => '', 'nid_kept' => '1'], []);
+        $this->post($this->url(), ['customer_id' => $other->id] + $again)->assertSessionHasErrors('trade_in.nid');
+
+        $first->forceFill(['status' => TradeIn::CANCELLED])->save();
+        $this->post($this->url(), $again)->assertSessionHasErrors('trade_in.nid');
+        $this->assertSame(1, TradeIn::query()->count());
+    }
+
+    private function url(): string
     {
         return route('sales.pos.buy_back', ['counter' => 1]);
     }

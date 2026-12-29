@@ -30,6 +30,29 @@ const counter = (extra = {}) => {
     return c
 }
 
+describe('a seller whose NID is on file', () => {
+    it('needs no NID or photo again, until another NID is typed', () => {
+        const c = counter({ trade: { kept_nid: { 4: '••••6789' }, sold_before: {}, guides: {} }, startMode: 'buy' })
+        c.mode = 'buy'
+        c.walkinId = 1
+        c.custId = '7'
+        expect(c.buyIdOk).toBeFalsy()
+        c.custId = '4'
+        expect(c.buyKeptNid).toBe('••••6789')
+        expect(c.buyNidKept).toBe(true)
+        expect(c.buyIdOk).toBe(true)
+        expect(c.buyStep('seller')).toBe('d')
+        c.trade.nid = '5550001112'
+        expect(c.buyNidKept).toBe(false)
+        expect(c.buyIdOk).toBe(false)
+        c.buy.photos.nid = true
+        expect(c.buyIdOk).toBe(true)
+        c.trade.nid = ''
+        c.mode = 'swap'
+        expect(c.buyNidKept).toBe(false)
+    })
+})
+
 describe('counter parity with sample v2', () => {
     it('the new customer phone says 11 digits and new here, or why not', () => {
         const c = counter()

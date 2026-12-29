@@ -91,18 +91,10 @@ final class UsedSellerController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'seller' => Customer::query()->findOrFail($seller),
             'sum' => $this->bought()->where('customer_id', $seller)->first(),
-            'nids' => $trades()->whereNotNull('seller_nid')->distinct()->pluck('seller_nid')->map(self::masked(...))->unique()->values()->all(),
+            'nids' => $trades()->whereNotNull('seller_nid')->distinct()->pluck('seller_nid')->map(TradeIn::maskedNid(...))->unique()->values()->all(),
             'trades' => $trades()->with(['modelProduct', 'grade', 'piece', 'invoice'])
                 ->latest('trx_date')->latest('id')->paginate(PerPage::of())->withQueryString(),
         ]);
-    }
-
-    /** ⓘ NID-এর শেষ ৪ অঙ্ক — চেনা যায়, পুরো নম্বর পর্দায় ছড়ায় না */
-    public static function masked(?string $nid): string
-    {
-        $nid = trim((string) $nid);
-
-        return mb_strlen($nid) <= 4 ? str_repeat('•', mb_strlen($nid)) : '••••'.mb_substr($nid, -4);
     }
 
     /** @return Builder<TradeIn> গ্রাহক ধরে: কতবার, মোট কত, পাওনা হিসেবে রাখা কত, শেষ কবে */

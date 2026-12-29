@@ -24,7 +24,7 @@
         </div>
         <div class="pos-buyrow">
             <label class="pos-buyf"><span>{{ __('sales::counter.buy_nid') }} <i class="pos-req">*</i></span>
-                <input type="text" class="pos-buyin tabular-nums" x-model="trade.nid" inputmode="numeric" autocomplete="off" maxlength="30"></label>
+                <input type="text" class="pos-buyin tabular-nums" x-model="trade.nid" :placeholder="buyKeptNid" inputmode="numeric" autocomplete="off" maxlength="30"></label>
             <label class="pos-buyf"><span>{{ __('sales::counter.buy_address') }}</span>
                 <output class="pos-buyin" x-text="buySellerAddress"></output></label>
         </div>
@@ -39,6 +39,11 @@
                 </label>
             @endforeach
         </div>
+
+        {{-- ⭐ আগের কেনায় রাখা NID আর ছবি — আবার চাইতে হয় না; অন্য NID লিখলে নতুন ছবি লাগে --}}
+        <p class="pos-note is-g" role="status" x-show="buyNidKept" x-cloak data-buy-nid-kept>
+            <x-ui.icon name="check-circle" :size="16" /> <span>{{ __('sales::counter.buy_nid_kept') }}</span>
+        </p>
 
         {{-- ⓘ নমুনা s4: "এই মানুষ আগে ২ বার বিক্রি করেছেন (শেষ: …)" — এই কোম্পানির পুরনো কেনার খাতা থেকে --}}
         <p class="pos-note is-t" role="status" x-show="buySellerNote !== ''" x-cloak>

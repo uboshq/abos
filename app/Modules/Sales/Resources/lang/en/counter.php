@@ -602,6 +602,7 @@ return [
     'buy_otp_soon' => 'Coming soon — sending an OTP to the seller is not built yet',
     'buy_nid' => 'NID / passport',
     'buy_address' => 'Address',
+    'buy_nid_kept' => 'NID and photo are on file from an earlier purchase — not needed again. If the NID changes, take a new photo.',
     'buy_sold_before' => 'This person has sold to us :n time(s) before (last: :date) — see the ledger.',
     'buy_photo_nid' => 'NID — both sides',
     'buy_photo_face' => "Seller's face",
