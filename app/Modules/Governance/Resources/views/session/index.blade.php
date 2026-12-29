@@ -74,26 +74,22 @@
         @endforeach
     </div>
 
-    {{--
-        "বাকি সব জায়গা থেকে বেরোন" — কেবল যখন সত্যিই বাকি কিছু আছে।
-
-        একটাই সেশন থাকলে বোতামটা কিছুই করত না, আর যে বোতাম কিছু করে না
-        সেটা বাকিগুলোর বিশ্বাসও নষ্ট করে।
-    --}}
-    @if ($sessions->count() > 1)
-        <form method="POST" action="{{ route('governance.session.others') }}" class="mt-4">
-            @csrf
-            @method('DELETE')
-            <button type="submit"
-                    class="min-h-(--spacing-touch) rounded-(--radius-field) border
-                           border-(--color-danger) px-4 text-sm text-(--color-danger)
-                           transition-colors hover:bg-(--color-badge-danger-bg)">
-                {{ __('governance::action.end_other_sessions') }}
-            </button>
-        </form>
-    @else
+    {{-- ⓘ বোতামটা সবসময় — ফোন আর "মনে রাখুন" ব্রাউজার এই তালিকায় থাকে না, তাই তালিকা ফাঁকা মানে "আর কোথাও নেই" নয় --}}
+    @if ($sessions->count() <= 1)
         <p class="mt-4 text-2xs text-(--color-ink-muted)">
-            {{ __('governance::message.only_here') }}
+            {{ __($listed ? 'governance::message.only_here' : 'governance::message.sessions_not_listed') }}
         </p>
     @endif
+
+    <form method="POST" action="{{ route('governance.session.others') }}" class="mt-4">
+        @csrf
+        @method('DELETE')
+        <button type="submit"
+                class="min-h-(--spacing-touch) rounded-(--radius-field) border
+                       border-(--color-danger) px-4 text-sm text-(--color-danger)
+                       transition-colors hover:bg-(--color-badge-danger-bg)">
+            {{ __('governance::action.end_other_sessions') }}
+        </button>
+        <p class="mt-2 text-2xs text-(--color-ink-muted)">{{ __('governance::message.end_others_hint') }}</p>
+    </form>
 </x-layouts.app>

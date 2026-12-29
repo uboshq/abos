@@ -94,6 +94,8 @@ class MfaController extends Controller
             return back()->withErrors(['code' => __('auth.code_wrong')]);
         }
 
+        app(AuditEngine::class)->recordAction($request->user(), 'two_step_on');
+
         /*
          * কোডগুলো সেশনে, একবারের জন্য।
          *
@@ -144,6 +146,11 @@ class MfaController extends Controller
 
         if (! Hash::check($data['password'], $request->user()->password)) {
             return back()->withErrors(['password' => __('auth.password_wrong')]);
+        }
+
+        // ⓘ চালু না থাকলে লেখার কিছু নেই
+        if ($this->mfa->isOn($request->user())) {
+            app(AuditEngine::class)->recordAction($request->user(), 'two_step_off');
         }
 
         $this->mfa->turnOff($request->user());

@@ -170,7 +170,8 @@ Route::middleware('auth')->group(function () {
      * তিনটা আলাদা ফর্ম।
      */
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
-        ->name('profile.password');
+        // ⛔ খোলা কম্পিউটারে বসে চলতি পাসওয়ার্ড আন্দাজের দরজা নয় — ইমেইল আর দুই ধাপেও একই (২৯ ডিসেম্বর ২০২৬)
+        ->middleware('throttle:5,1,profile-password')->name('profile.password');
     // ⭐ নিজের কাউন্টার-পিন (মালিক, ১৫ ডিসেম্বর ২০২৬)
     Route::put('/profile/counter-pin', [ProfileController::class, 'updateCounterPin'])
         ->middleware(['can:sales.pos', 'throttle:6,1,web.profile.counter_pin'])->name('profile.counter_pin');
@@ -180,7 +181,7 @@ Route::middleware('auth')->group(function () {
      * ⓘ নিশ্চিতকরণের পথটা নিচে, লগইনের বাইরে।
      */
     Route::post('/profile/email', [ProfileController::class, 'requestEmailChange'])
-        ->name('profile.email.request');
+        ->middleware('throttle:5,1,profile-email')->name('profile.email.request');
 
     Route::get('/appearance', [WorkspaceController::class, 'appearance'])->name('appearance');
     Route::post('/appearance', [WorkspaceController::class, 'saveAppearance'])->name('appearance.save');
@@ -194,8 +195,8 @@ Route::middleware('auth')->group(function () {
      */
     Route::get('/two-step', [MfaController::class, 'show'])->name('mfa');
     Route::post('/two-step', [MfaController::class, 'begin'])->name('mfa.begin');
-    Route::post('/two-step/confirm', [MfaController::class, 'confirm'])->name('mfa.confirm');
-    Route::delete('/two-step', [MfaController::class, 'destroy'])->name('mfa.destroy');
+    Route::post('/two-step/confirm', [MfaController::class, 'confirm'])->middleware('throttle:10,1,mfa-confirm')->name('mfa.confirm');
+    Route::delete('/two-step', [MfaController::class, 'destroy'])->middleware('throttle:5,1,mfa-off')->name('mfa.destroy');
     // ⭐ নতুন আটটা ব্যাকআপ কোড — পাসওয়ার্ড দিয়ে (লগইনের নমুনা ৭ ডিসেম্বর ২০২৬, পর্দা ২৭); ⛔ পাসওয়ার্ড আন্দাজের দরজা নয়
     Route::post('/two-step/codes', [MfaController::class, 'codes'])->middleware('throttle:5,1,mfa-codes')->name('mfa.codes');
 

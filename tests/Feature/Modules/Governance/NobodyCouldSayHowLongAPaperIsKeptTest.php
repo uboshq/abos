@@ -49,6 +49,19 @@ final class NobodyCouldSayHowLongAPaperIsKeptTest extends TestCase
         $this->assertStringNotContainsString('<x-ui.', $html, 'একটা কম্পোনেন্ট লেখা হিসেবে ছাপা হয়েছে।');
     }
 
+    /** ⛔ বিজ্ঞপ্তি "চিরকাল" লেখা ছিল, অথচ রোজকার কাজ মোছে — এখন কোম্পানির সেটিংটাই; ০ দিলে তবেই চিরকাল। */
+    public function test_the_notices_say_the_days_the_company_really_set(): void
+    {
+        $settings = app(\App\Core\Services\SettingsService::class);
+        $notices = fn (): array => collect(app(WhatIsKeptHowLong::class)->all())->firstWhere('key', 'notifications');
+
+        $settings->set('notification.retention_days', 400);
+        $this->assertSame([WhatIsKeptHowLong::DAYS, 400, 'schedule'], [$notices()['kept'], $notices()['days'], $notices()['by']]);
+
+        $settings->set('notification.retention_days', 0);
+        $this->assertSame([WhatIsKeptHowLong::FOREVER, null, 'nobody'], [$notices()['kept'], $notices()['days'], $notices()['by']]);
+    }
+
     /** ⭐ সবচেয়ে দুর্বল জায়গাটা পর্দায় আলাদা করে বলা — খাতা চিরকাল, ব্যাকআপ নয়। */
     public function test_it_says_the_backup_window_out_loud(): void
     {
@@ -80,7 +93,7 @@ final class NobodyCouldSayHowLongAPaperIsKeptTest extends TestCase
         $this->assertGreaterThan(3, $forever->count(), 'চিরকাল থাকা সারির তালিকাটা সন্দেহজনকভাবে ছোট।');
 
         /* ⓘ যে কমান্ডগুলো সারি ছাঁটে — শিডিউলে এগুলোই বসানো আছে। */
-        $pruners = ['abos:backup-due', 'submitted-forms-prune', 'abos:reports-due'];
+        $pruners = ['abos:backup-due', 'submitted-forms-prune', 'abos:reports-due', 'abos:notifications-retention'];
 
         foreach ($forever as $row) {
             $this->assertSame('nobody', $row['by'], $row['key'].': "চিরকাল" বলা হচ্ছে, অথচ কেউ মোছে।');

@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Models\SyncDevice;
 use App\Models\User;
 use Closure;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -108,13 +111,45 @@ final class RefuseInactiveAccounts
     public static function keepThisSession(Request $request, User $user): void
     {
         if ($request->hasSession()) {
-            $request->session()->put(self::FINGERPRINT, self::fingerprintOf($user->getKey(), (string) $user->getAuthPassword()));
+            $request->session()->put(self::FINGERPRINT, self::fingerprintOf($user->getKey(), (string) $user->getAuthPassword(), $user->session_mark));
+        }
+    }
+
+    /**
+     * ⛔ "বাকি সব জায়গা থেকে বেরোন" — সত্যিই সব জায়গা থেকে (নিরীক্ষা ১৮ অক্টোবর, অংশ ৮; ২৯ ডিসেম্বর ২০২৬)।
+     *
+     * আগে কেবল `sessions` টেবিলের সারি মুছত: "মনে রাখুন" কুকি আর ফোনের টোকেন থেকেই যেত, আর সেশন ড্রাইভার `file` হলে
+     * মোছার মতো সারিই থাকে না — অথচ পর্দা বলত "বের করে দেওয়া হয়েছে"। এখন `users.session_mark` ঘোরে, আর সেটা সেশনের
+     * ছাপের ভেতরে ([[fingerprintOf()]]), তাই অন্য প্রতিটা সেশন পরের অনুরোধেই শেষ। **এই** ব্রাউজারটা থাকে, তার "মনে রাখুন"সহ।
+     */
+    public static function signOutEverywhereElse(Request $request, User $user): void
+    {
+        $guard = Auth::guard('web');
+        $remembered = $guard instanceof SessionGuard && $request->cookies->has($guard->getRecallerName());
+
+        self::revokeStandingAccess($user);
+
+        $mark = Str::random(40);
+        User::query()->whereKey($user->getKey())->update(['session_mark' => $mark]);
+        $user->setAttribute('session_mark', $mark);
+        $user->syncOriginalAttribute('session_mark');
+
+        // ⓘ বের হওয়া ফোনে আর ঘণ্টার খবর যায় না — একটা ফোন বাদ দেওয়ার একই নিয়ম ([[MeDevicesController::signOut()]])
+        SyncDevice::query()->withoutGlobalScopes()->where('user_id', $user->getKey())
+            ->update(['push_token' => null, 'push_token_at' => null]);
+
+        self::keepThisSession($request, $user);
+
+        if ($remembered) {
+            Cookie::queue(Cookie::forever($guard->getRecallerName(), implode('|', [
+                $user->getAuthIdentifier(), $user->getRememberToken(), $guard->hashPasswordForCookie((string) $user->getAuthPassword()),
+            ])));
         }
     }
 
     private function checkWeb(Request $request, User $user): ?Response
     {
-        $row = User::query()->whereKey($user->getKey())->first(['id', 'is_active', 'password']);
+        $row = User::query()->whereKey($user->getKey())->first(['id', 'is_active', 'password', 'session_mark']);
 
         if ($row === null || ! $row->is_active) {
             self::revokeStandingAccess($user);
@@ -122,7 +157,7 @@ final class RefuseInactiveAccounts
             return $this->logOut($request, __('auth.dismissed'));
         }
 
-        $now = self::fingerprintOf($row->getKey(), (string) $row->password);
+        $now = self::fingerprintOf($row->getKey(), (string) $row->password, $row->session_mark);
         $seen = $request->session()->get(self::FINGERPRINT);
 
         /*
@@ -163,11 +198,12 @@ final class RefuseInactiveAccounts
     /**
      * @return array{id: int|string, hash: string}
      */
-    private static function fingerprintOf(int|string $id, string $passwordHash): array
+    private static function fingerprintOf(int|string $id, string $passwordHash, ?string $mark): array
     {
         return [
             'id' => $id,
-            'hash' => hash_hmac('sha256', $passwordHash, (string) config('app.key')),
+            // ⓘ চিহ্ন খালি থাকলে ছাপ আগের মতোই — তাই এই বদল নিজে কাউকে বের করে না
+            'hash' => hash_hmac('sha256', $passwordHash.($mark === null ? '' : '|'.$mark), (string) config('app.key')),
         ];
     }
 }

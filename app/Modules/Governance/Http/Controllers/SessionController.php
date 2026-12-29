@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Governance\Http\Controllers;
 
+use App\Core\Engines\Audit\AuditEngine;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\RefuseInactiveAccounts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -68,6 +70,8 @@ class SessionController extends Controller
         return view('governance::session.index', [
             'menu' => $this->menu->forUser($request->user()),
             'sessions' => $sessions,
+            // ⓘ তালিকা কেবল `database` ড্রাইভারে থাকে — অন্য ড্রাইভারে "কেবল এই যন্ত্রেই" বলা মিথ্যা হত
+            'listed' => config('session.driver') === 'database',
         ]);
     }
 
@@ -108,6 +112,10 @@ class SessionController extends Controller
             ->where('user_id', $request->user()->getKey())
             ->where('id', '<>', $request->session()->getId())
             ->delete();
+
+        // ⛔ সারি মোছা যথেষ্ট নয় — "মনে রাখুন" কুকি, ফোন, আর `file` ড্রাইভারের সেশন ([[RefuseInactiveAccounts::signOutEverywhereElse()]])
+        RefuseInactiveAccounts::signOutEverywhereElse($request, $request->user());
+        app(AuditEngine::class)->recordAction($request->user(), 'signed_out_elsewhere');
 
         return back()->with('status', __('governance::message.other_sessions_ended'));
     }

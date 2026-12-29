@@ -12,6 +12,8 @@ use App\Modules\Customer\Models\Customer;
 use App\Modules\Sales\Models\DepositClaim;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Sleep;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
@@ -81,6 +83,26 @@ final class ThePhoneWroteItTwiceTest extends TestCase
             ->postJson('/api/v1/sales/deposit-requests', [...$this->advice(), 'amount' => '0'])->assertStatus(422);
         $this->as($sr)->withHeader('Idempotency-Key', 'phone-key-0003')
             ->postJson('/api/v1/sales/deposit-requests', $this->advice())->assertCreated();
+    }
+
+    /** ⛔ প্রথমটা এখনো লেখা হচ্ছে — আগে ৫০০; এখন "একটু পরে আবার", আর তালা ছাড়লে একই চাবিতেই লেখাটা বসে (২৯ ডিসেম্বর ২০২৬)। */
+    public function test_a_second_tap_while_the_first_is_still_being_saved_is_told_to_wait(): void
+    {
+        $sr = $this->person();
+        $before = DepositClaim::query()->count();
+        Sleep::fake(syncWithCarbon: true);
+
+        $slot = 'phone-write:'.sha1(implode('|', [$this->company->id, $sr->id, 'api/v1/sales/deposit-requests', 'phone-key-0009']));
+        $held = Cache::lock($slot.':lock', 120);
+        $this->assertTrue($held->get());
+
+        $this->as($sr)->withHeader('Idempotency-Key', 'phone-key-0009')->postJson('/api/v1/sales/deposit-requests', $this->advice())
+            ->assertStatus(503)->assertHeader('Retry-After', '5')->assertJson(['message' => __('sync.still_writing')]);
+        $this->assertSame($before, DepositClaim::query()->count());
+
+        $held->release();
+        $this->as($sr)->withHeader('Idempotency-Key', 'phone-key-0009')->postJson('/api/v1/sales/deposit-requests', $this->advice())->assertCreated();
+        $this->assertSame($before + 1, DepositClaim::query()->count());
     }
 
     /** @return array<string, string> */

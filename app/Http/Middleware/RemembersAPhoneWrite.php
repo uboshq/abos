@@ -6,6 +6,7 @@ namespace App\Http\Middleware;
 
 use App\Core\Support\CompanyContext;
 use Closure;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\Response;
@@ -53,25 +54,37 @@ final class RemembersAPhoneWrite
             return $this->replay($seen, $request);
         }
 
-        return Cache::lock($slot.':lock', 30)->block(15, function () use ($slot, $request, $next): Response {
-            // ⓘ তালার অপেক্ষায় থাকতে অন্যজন শেষ করে থাকলে — তার উত্তর
-            if (($seen = Cache::get($slot)) !== null) {
-                return $this->replay($seen, $request);
-            }
+        try {
+            return Cache::lock($slot.':lock', 30)->block(15, fn (): Response => $this->writeOnce($slot, $request, $next));
+        } catch (LockTimeoutException) {
+            /*
+             * প্রথমটা এখনো লেখা হচ্ছে — ৫০০ নয়, "একটু পরে আবার" (নিরীক্ষা, অংশ ৮; ২৯ ডিসেম্বর ২০২৬)।
+             * ⓘ ৪০৯ নয়: ফোনে ৪০৯ মানে "একই চাবি, অন্য লেখা" — শেষ উত্তর; এখানে একই চাবিতে আবার পাঠালেই প্রথমটার উত্তর মেলে।
+             */
+            return response()->json(['message' => __('sync.still_writing')], 503, ['Retry-After' => '5']);
+        }
+    }
 
-            $response = $next($request);
+    /** তালার ভেতরে — আগে লেখা হয়ে থাকলে সেই উত্তর, নাহলে লেখা আর উত্তরটা মনে রাখা */
+    private function writeOnce(string $slot, Request $request, Closure $next): Response
+    {
+        // ⓘ তালার অপেক্ষায় থাকতে অন্যজন শেষ করে থাকলে — তার উত্তর
+        if (($seen = Cache::get($slot)) !== null) {
+            return $this->replay($seen, $request);
+        }
 
-            if ($response->getStatusCode() >= 200 && $response->getStatusCode() < 300) {
-                Cache::put($slot, [
-                    'status' => $response->getStatusCode(),
-                    'body' => (string) $response->getContent(),
-                    'type' => (string) $response->headers->get('Content-Type', 'application/json'),
-                    'sent' => self::fingerprint($request),
-                ], self::TTL_SECONDS);
-            }
+        $response = $next($request);
 
-            return $response;
-        });
+        if ($response->getStatusCode() >= 200 && $response->getStatusCode() < 300) {
+            Cache::put($slot, [
+                'status' => $response->getStatusCode(),
+                'body' => (string) $response->getContent(),
+                'type' => (string) $response->headers->get('Content-Type', 'application/json'),
+                'sent' => self::fingerprint($request),
+            ], self::TTL_SECONDS);
+        }
+
+        return $response;
     }
 
     /** ঘরগুলোর ছাপ — ফাইল বাদে, ক্রম না মেনে; multipart-এর সীমানা প্রতিবার আলাদা, তাই কাঁচা লেখা নয় */

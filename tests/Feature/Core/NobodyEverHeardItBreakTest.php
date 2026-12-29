@@ -13,9 +13,11 @@ use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -370,6 +372,27 @@ class NobodyEverHeardItBreakTest extends TestCase
      * পাসওয়ার্ডের তালিকা হয়ে যেত। ঠিকানার প্রশ্নাংশও নয় — ওখানে
      * টোকেন বা চাবি থাকতে পারে।
      */
+    public function test_the_journal_keeps_neither_the_values_of_a_query_nor_the_key_in_a_link(): void
+    {
+        $key = str_repeat('a1B2', 16);
+        $row = '0190f3c2-7d1e-7a4b-9c55-2f6d8e1b3a47';
+        $this->get('/no-such-door/'.$key.'/'.$row);
+
+        try {
+            DB::select('select no_such_column from users where phone = ?', ['01700000099']);
+            $this->fail('কোয়েরিটা ভাঙার কথা ছিল।');
+        } catch (QueryException $e) {
+            $this->journal->record($e);
+            $this->journal->record($e);
+        }
+
+        $kept = ErrorEvent::query()->firstOrFail();
+        $this->assertSame(2, (int) $kept->times);
+        $this->assertStringNotContainsString('01700000099', (string) $kept->message);
+        $this->assertStringContainsString('no_such_column', (string) $kept->message, 'ভুলটা কী তা-ই হারিয়ে গেছে।');
+        $this->assertSame('/no-such-door/…/'.$row, (string) $kept->path);
+    }
+
     public function test_the_journal_never_keeps_what_was_typed(): void
     {
         $this->get('/?token=super-secret-value&password=hunter2');

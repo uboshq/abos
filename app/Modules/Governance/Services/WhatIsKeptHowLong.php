@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Governance\Services;
 
+use App\Core\Notifications\RetentionService;
+use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -47,7 +49,7 @@ final class WhatIsKeptHowLong
             $this->row('exports', self::FOREVER, null, 'export_log', 'governance.export.index'),
             $this->row('logins', self::FOREVER, null, 'login_history', 'governance.login.index'),
             $this->row('errors', self::FOREVER, null, 'error_events', 'governance.error.index'),
-            $this->row('notifications', self::FOREVER, null, 'notifications', 'notifications.settings'),
+            $this->notifications(),
 
             /*
              * ⭐ এই তিনটাই সত্যিই মোছা হয়, আর তিনটার কারণও আলাদা।
@@ -92,8 +94,22 @@ final class WhatIsKeptHowLong
      * বসে দেখেছেন যে ঐ টেবিল ছাঁটার কোনো কাজ নেই।
      */
     private const NOBODY_PRUNES = [
-        'ledger', 'vouchers', 'audit', 'exports', 'logins', 'errors', 'notifications',
+        'ledger', 'vouchers', 'audit', 'exports', 'logins', 'errors',
     ];
+
+    /**
+     * ⭐ বিজ্ঞপ্তি — মেয়াদ কোম্পানির নিজের সেটিং ([[RetentionService]]); ০ মানে সত্যিই কিছু মোছে না।
+     *
+     * ⛔ আগে এখানে "চিরকাল" লেখা ছিল, অথচ রোজকার কাজটা এক বছরের পুরনো আর্কাইভ মুছে দেয় (নিরীক্ষা, অংশ ৮; ২৯ ডিসেম্বর ২০২৬)।
+     */
+    private function notifications(): array
+    {
+        $days = max(0, (int) app(SettingsService::class)->get('notification.retention_days', 365));
+
+        return $days === 0
+            ? ['by' => 'nobody'] + $this->row('notifications', self::FOREVER, null, 'notifications', 'notifications.settings')
+            : $this->row('notifications', self::DAYS, max(RetentionService::MIN_RETENTION_DAYS, $days), 'notifications', 'notifications.settings');
+    }
 
     private function row(string $key, string $kept, ?int $days, string $table, ?string $route): array
     {

@@ -65,7 +65,7 @@ use Spatie\Permission\Traits\HasRoles;
  * একটা `dd($user)` বা একটা API রেসপন্সেই চাবিটা বেরিয়ে গেলে MFA
  * শেষ — আর ওই ভুলটা ধরা পড়ত না, কারণ সবকিছু কাজ করতেই থাকত।
  */
-#[Hidden(['password', 'remember_token', 'mfa_secret', 'mfa_recovery_codes'])]
+#[Hidden(['password', 'remember_token', 'session_mark', 'mfa_secret', 'mfa_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -232,7 +232,7 @@ class User extends Authenticatable
     public function auditIgnores(): array
     {
         return [
-            'password', 'remember_token',
+            'password', 'remember_token', 'session_mark',
             'last_login_at', 'current_company_id', 'current_branch_id', 'start_all_branches',
             'locale', 'theme', 'ui', 'accent', 'avatar_path',
             // ⓘ মলাট ছবি — ছবির মতোই নাম-দেওয়া ঘটনায় খাতায় ওঠে ([[CoverService]], ২০ নভেম্বর ২০২৬)

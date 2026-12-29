@@ -8,9 +8,11 @@ use App\Core\Support\CompanyContext;
 use App\Models\ErrorEvent;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\RecordsNotFoundException;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Session\TokenMismatchException;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -202,7 +204,7 @@ final class ErrorJournal
             $existing->forceFill([
                 'times' => $existing->times + 1,
                 'last_seen_at' => $now,
-                'message' => $this->trim($e->getMessage(), 2000),
+                'message' => $this->trim($this->messageOf($e), 2000),
             ])->save();
 
             return;
@@ -213,7 +215,7 @@ final class ErrorJournal
             'user_id' => $this->userId(),
             'fingerprint' => $fingerprint,
             'class' => $this->trim($e::class, 191),
-            'message' => $this->trim($e->getMessage(), 2000),
+            'message' => $this->trim($this->messageOf($e), 2000),
             'file' => $this->trim((string) $e->getFile(), 500),
             'line' => $e->getLine(),
             'route' => $this->trim((string) (request()->route()?->getName() ?? ''), 191) ?: null,
@@ -225,7 +227,7 @@ final class ErrorJournal
              * `?token=…` বা `?key=…` ঠিকানায় বসতে পারে, আর সেটা খাতায়
              * তুলে রাখা মানে গোপন জিনিস একটা পড়ার-পর্দায় নিয়ে আসা।
              */
-            'path' => $this->trim('/'.ltrim(request()->path(), '/'), 500),
+            'path' => $this->trim($this->pathWithoutKeys(), 500),
 
             'trace' => $this->shortTrace($e),
             'times' => 1,
@@ -281,6 +283,30 @@ final class ErrorJournal
         }
 
         return $this->trim(implode("\n", $lines), 5000);
+    }
+
+    /**
+     * ⛔ ডাটাবেজের ভুলে কোয়েরিটা `?`-সহ, মানগুলো নয় — ফোন নম্বর, নাম, অঙ্ক খাতার পর্দায় যেত (নিরীক্ষা, অংশ ৮; ২৯ ডিসেম্বর ২০২৬)।
+     */
+    private function messageOf(Throwable $e): string
+    {
+        return $e instanceof QueryException
+            ? ($e->getPrevious()?->getMessage() ?? $e::class).' (SQL: '.$e->getSql().')'
+            : $e->getMessage();
+    }
+
+    /**
+     * ⛔ পাসওয়ার্ড রিসেট, আমন্ত্রণ, ভাগের লিংক — চাবিটা পথের মধ্যেই থাকে। লম্বা এলোমেলো টুকরো `…` হয়; UUID (সারির নম্বর) থাকে।
+     */
+    private function pathWithoutKeys(): string
+    {
+        $parts = array_map(
+            static fn (string $part): string => strlen($part) >= 32 && ! Str::isUuid($part) && preg_match('/^[A-Za-z0-9_\-.|]+$/', $part) === 1 && preg_match('/\d/', $part) === 1
+                ? '…' : $part,
+            explode('/', ltrim(request()->path(), '/')),
+        );
+
+        return '/'.implode('/', $parts);
     }
 
     private function trim(string $value, int $max): string

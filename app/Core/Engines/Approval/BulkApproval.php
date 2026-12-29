@@ -105,8 +105,17 @@ final class BulkApproval
         }
 
         foreach ($review['sign'] as $approval) {
-            $this->engine->approve($approval, $user, $remarks);
-            $done++;
+            try {
+                $this->engine->approve($approval, $user, $remarks);
+                $done++;
+            } catch (\RuntimeException $e) {
+                // ⛔ দেখা আর সইয়ের মাঝখানে অন্য কেউ মীমাংসা করেছেন — বাকিগুলো থামে না; অন্য কারণ হলে চাপা নয়
+                if ($approval->fresh()?->isPending() !== false) {
+                    throw $e;
+                }
+
+                $skipped['not_pending'] = ($skipped['not_pending'] ?? 0) + 1;
+            }
         }
 
         return ['done' => $done, 'skipped' => $skipped];

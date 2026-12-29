@@ -478,6 +478,9 @@ Schedule::command('abos:copilot-meaning')->dailyAt('03:20')->withoutOverlapping(
 // ⭐ বিজ্ঞপ্তি ব্যবস্থাপনা, ধাপ ৪ — আর্কাইভ আর রাখার মেয়াদ। ⓘ ঘণ্টায় একবার, দিনে একবার নয়: ব্যাকআপের শিক্ষা (উপরে) — এক
 //   মিনিট ফসকালে গোটা দিন বাদ যেত; কাজটা বারবার চালালেও একই ফল, আর প্রতিবার সীমিত সারি
 Schedule::command('abos:notifications-retention')->hourlyAt(41)->withoutOverlapping();
+
+// ⓘ মেয়াদ-শেষ ফোনের টোকেন — আর কিছু খোলে না, কেবল জমে (নিরীক্ষা, অংশ ৮; ২৯ ডিসেম্বর ২০২৬)
+Schedule::command('sanctum:prune-expired --hours=168')->dailyAt('03:50')->withoutOverlapping();
 // ⭐ Messenger: a ring nobody answered in 45 s → missed, and the ringing phones are told to stop ([[SweepRingingCalls]])
 Schedule::command('messenger:sweep-calls')->everyMinute()->withoutOverlapping();
 

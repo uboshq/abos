@@ -109,6 +109,23 @@ final class BulkSigningLooksFirstAndKeepsItsRulesTest extends TestCase
         }
     }
 
+    /** ⛔ দেখা আর সইয়ের মাঝখানে অন্য কেউ একটা মীমাংসা করলেন — আগে পুরো কাজ ৫০০; এখন সেটা বাদ, বাকিটা সই (২৯ ডিসেম্বর ২০২৬)। */
+    public function test_a_paper_settled_by_someone_else_midway_is_left_out_and_the_rest_are_signed(): void
+    {
+        $late = $this->waiting('sales', 'discount', '400', $this->clerk);
+        Approval::updated(function (Approval $signed) use ($late): void {
+            if ((int) $signed->id === (int) $this->paper['small']->id) {
+                Approval::query()->whereKey($late->id)->toBase()->update(['status' => Approval::REJECTED]);
+            }
+        });
+
+        $outcome = app(BulkApproval::class)->approve([(int) $this->paper['small']->id, (int) $late->id], $this->signer->fresh());
+
+        $this->assertSame(1, $outcome['done']);
+        $this->assertSame(['not_pending' => 1], $outcome['skipped']);
+        $this->assertSame(Approval::REJECTED, $late->fresh()->status, '⛔ অন্যের "না" মুছে গেছে।');
+    }
+
     public function test_no_limit_row_leaves_everything_out_but_a_super_admin_signs(): void
     {
         ApprovalLimit::query()->where('company_id', $this->company->id)->delete();

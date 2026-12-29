@@ -394,6 +394,9 @@ class ProfileController extends Controller
         RefuseInactiveAccounts::revokeStandingAccess($user);
         RefuseInactiveAccounts::keepThisSession($request, $user);
 
+        // ⓘ পাসওয়ার্ডের ঘর খাতায় কখনো যায় না, তাই ঘটনাটা নামে লেখা — "আমি বদলাইনি" বললে এই সারিটাই উত্তর
+        app(\App\Core\Engines\Audit\AuditEngine::class)->recordAction($user, 'password_changed');
+
         return back()->with('password_saved', true);
     }
 

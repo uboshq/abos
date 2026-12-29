@@ -31,6 +31,9 @@ return [
     'portal_password_set' => 'পোর্টালের পাসওয়ার্ড বসানো',
     'password_set' => 'পাসওয়ার্ড বসানো',
     'password_reset' => 'নিজে পাসওয়ার্ড রিসেট',
+    'password_changed' => 'নিজের পাসওয়ার্ড বদল',
+    'signed_out_elsewhere' => 'বাকি সব জায়গা থেকে বেরোনো',
+    'two_step_on' => 'দুই ধাপ চালু',
     'roles_changed' => 'রোল বদল',
     'role_permissions_changed' => 'রোলের অনুমতি বদল',
     // ⭐ যৌথ রোল আর সময়-বাঁধা সদস্যপদ (রোলের পাতার নমুনা, ২০ নভেম্বর ২০২৬)

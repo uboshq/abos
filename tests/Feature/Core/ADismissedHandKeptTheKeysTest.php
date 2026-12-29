@@ -212,6 +212,71 @@ class ADismissedHandKeptTheKeysTest extends TestCase
         $this->assertGuest('web');
     }
 
+    /* ── "বাকি সব জায়গা থেকে বেরোন" ──────────────────────────────── */
+
+    /**
+     * ⛔ আগে কেবল `sessions`-এর সারি মুছত — কুকি আর ফোন ভেতরেই থাকত, আর `file` ড্রাইভারে কিছুই হত না
+     * (নিরীক্ষা ১৮ অক্টোবর, অংশ ৮; ২৯ ডিসেম্বর ২০২৬)।
+     */
+    public function test_leaving_everywhere_else_closes_the_cookie_the_phone_and_the_other_open_browser(): void
+    {
+        $this->phoneLogin()->assertOk();
+        $this->assertGreaterThan(0, $this->tokensOf($this->sales));
+        $cookie = $this->rememberCookie();
+
+        // ⓘ অন্য ব্রাউজারটা — তার সেশনে বসা ছাপটা তুলে রাখা, পরে ঠিক ওটাই নিয়ে ফেরা
+        $this->freshDevice();
+        $this->actingAs($this->sales->fresh())->get(route('profile'))->assertOk();
+        $elsewhere = session(RefuseInactiveAccounts::FINGERPRINT);
+        $this->assertIsArray($elsewhere);
+
+        // এই ব্রাউজার
+        $this->freshDevice();
+        $this->actingAs($this->sales->fresh())->get(route('profile'))->assertOk();
+        $this->delete(route('governance.session.others'))->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertOpens($this->get(route('profile')), 'এই ব্রাউজার');
+        $this->assertSame(0, $this->tokensOf($this->sales), 'ফোনটা ভেতরেই থেকে গেছে।');
+        $this->assertDatabaseHas('audit_trails', ['action' => 'signed_out_elsewhere', 'auditable_id' => $this->sales->id]);
+
+        $this->freshDevice();
+        $this->withCookie(...$cookie)->get(route('profile'))->assertRedirect(route('login'));
+        $this->assertGuest('web');
+
+        $this->freshDevice();
+        $this->actingAs($this->sales->fresh())->withSession([RefuseInactiveAccounts::FINGERPRINT => $elsewhere])
+            ->get(route('profile'))->assertRedirect(route('login'));
+        $this->assertGuest('web');
+    }
+
+    /** ⭐ যে ব্রাউজারে "মনে রাখুন" ছিল আর যেখান থেকে চাপা হলো, সে নতুন কুকি পায় — নিজের বোতামে নিজে বেরোয় না। */
+    public function test_this_browser_is_still_remembered_after_leaving_everywhere_else(): void
+    {
+        $cookie = $this->rememberCookie();
+        $this->freshDevice();
+        $this->actingAs($this->sales->fresh())->withCookie(...$cookie)->get(route('profile'))->assertOk();
+
+        $fresh = $this->delete(route('governance.session.others'))->assertRedirect()->getCookie($cookie[0]);
+        $this->assertNotNull($fresh, 'নতুন "মনে রাখুন" কুকি আসেনি।');
+        $this->assertNotSame($cookie[1], $fresh->getValue());
+
+        $this->freshDevice();
+        $this->assertOpens($this->withCookie($cookie[0], (string) $fresh->getValue())->get(route('profile')), 'নতুন কুকি');
+    }
+
+    /** ⛔ খোলা কম্পিউটারে বসে চলতি পাসওয়ার্ড আন্দাজ — পাঁচবারের পরে থামে; আর সত্যিকারের বদলটা খাতায় ওঠে। */
+    public function test_the_password_door_stops_a_guesser_and_writes_the_real_change_down(): void
+    {
+        $form = ['password' => 'Kd8-dismissal-rotor-51', 'password_confirmation' => 'Kd8-dismissal-rotor-51'];
+        $this->actingAs($this->sales)->put(route('profile.password'), ['current_password' => 'password'] + $form)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('audit_trails', ['action' => 'password_changed', 'auditable_id' => $this->sales->id]);
+
+        foreach (range(2, 5) as $try) {
+            $this->put(route('profile.password'), ['current_password' => 'guess-'.$try] + $form)->assertRedirect();
+        }
+        $this->put(route('profile.password'), ['current_password' => 'guess-6'] + $form)->assertStatus(429);
+    }
+
     /* ── ⚖️ পাল্টা দাবি: সক্রিয় মানুষের কিছুই বদলায় না ──────────────── */
 
     public function test_an_active_hand_is_not_touched(): void
