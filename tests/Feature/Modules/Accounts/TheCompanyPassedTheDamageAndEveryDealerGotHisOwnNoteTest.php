@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Accounts;
 
 use App\Core\Engines\Approval\ApprovalEngine;
+use App\Core\Services\DealerScope;
 use App\Core\Services\ImportRunner;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
@@ -14,12 +15,14 @@ use App\Models\ApprovalFlowStep;
 use App\Models\LedgerEntry;
 use App\Models\User;
 use App\Modules\Accounts\Models\DamagePass;
+use App\Modules\Accounts\Models\DamagePassLine;
 use App\Modules\Accounts\Models\Note;
 use App\Modules\Accounts\Services\AccountsSignature;
 use App\Modules\Accounts\Services\DamagePassService;
 use App\Modules\Accounts\Services\NoteService;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Customer\Models\DealerBinding;
 use App\Modules\Customer\Services\CustomerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -273,6 +276,30 @@ final class TheCompanyPassedTheDamageAndEveryDealerGotHisOwnNoteTest extends Tes
             ->assertOk()->assertSee('typed-before-more')->assertSee('data-damage-pass-row="29"', false);
 
         $this->assertSame(0, DamagePass::query()->count(), '⛔ "আরও সারি" চাপতেই তালিকা জমা হলো।');
+    }
+
+    public function test_a_salesman_opens_only_a_list_whose_every_dealer_is_his(): void
+    {
+        $this->switchOn();
+        $passes = app(DamagePassService::class);
+        $mixed = $passes->create(['claim_month' => '2026-11', 'lines' => [
+            ['customer_id' => $this->second->id, 'amount' => '10'], ['customer_id' => $this->third->id, 'amount' => '20'],
+        ]]);
+        $own = $passes->create(['claim_month' => '2026-11', 'lines' => [['customer_id' => $this->second->id, 'amount' => '30']]]);
+
+        $salesman = User::query()->where('email', 'salesman@abos.test')->firstOrFail();
+        DealerBinding::query()->create(['company_id' => $this->company->id, 'user_id' => $salesman->id,
+            'customer_id' => $this->second->id, 'starts_on' => now()->subDay()->toDateString()]);
+        app(SettingsService::class)->set(DealerScope::SWITCH, true);
+        app(SettingsService::class)->flush();
+        $this->actingAs($salesman);
+        app(DealerScope::class)->forget();
+        $this->assertTrue(app(DealerScope::class)->walled(), 'বিক্রয়কর্মী দেয়ালের বাইরে — দাবিটা ফাঁকা।');
+
+        $this->assertNull(DamagePass::query()->find($mixed->id), '⛔ অন্যের ডিলারের টাকা বিক্রয়কর্মী দেখলেন।');
+        $this->assertNotNull(DamagePass::query()->find($own->id), '⛔ নিজের ডিলারের তালিকাও হারাল।');
+        $this->assertSame([(int) $this->second->id], DamagePassLine::query()->distinct()->pluck('customer_id')->map(fn ($id) => (int) $id)->all());
+        $this->assertSame(2, $mixed->lines()->count(), '⛔ পোস্ট অর্ধেক সারি দেখত — বাকি ডিলারের নোট হতো না।');
     }
 
     private function assertRefused(callable $act, string $field): void

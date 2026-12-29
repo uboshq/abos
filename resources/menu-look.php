@@ -252,6 +252,7 @@ return [
             'accounts::party_ledger.customer_title' => ['receivable', 'user-round'],
             'accounts::note.menu_cn' => ['receivable', 'file-minus'],
             'accounts::note.menu_cdn' => ['receivable', 'file-plus'],
+            'accounts::damage_pass.menu' => ['receivable', 'package-x'],
             'accounts::menu.inflow' => ['receivable', 'list-checks'],
             'accounts::menu.party_target' => ['receivable', 'target'],
             'accounts::menu.party_target_areas' => ['receivable', 'map-pinned'],

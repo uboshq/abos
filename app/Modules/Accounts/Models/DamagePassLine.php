@@ -7,6 +7,7 @@ namespace App\Modules\Accounts\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Concerns\ScopedToUserDealers;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -18,6 +19,7 @@ class DamagePassLine extends Model
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+    use ScopedToUserDealers;
 
     protected $table = 'acc_damage_pass_lines';
 

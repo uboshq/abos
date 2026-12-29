@@ -8,13 +8,16 @@ use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\ScopedToUserBranch;
+use App\Core\Concerns\ScopedToUserDealers;
 use App\Core\Contracts\Drillable;
 use App\Core\Support\DocumentStatus;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * ⭐ ড্যামেজ পাসের তালিকা (DMP-…) — মালিক, ২৫ ডিসেম্বর ২০২৬ ([[DamagePassService]])।
@@ -28,6 +31,7 @@ class DamagePass extends Model implements Drillable
     use HasPublicId;
     use IsAudited;
     use ScopedToUserBranch;
+    use ScopedToUserDealers;
     use SoftDeletes;
 
     public const DOC_TYPE = 'DMP';
@@ -51,10 +55,30 @@ class DamagePass extends Model implements Drillable
         ];
     }
 
-    /** @return HasMany<DamagePassLine, $this> */
+    /**
+     * ⓘ সারির নিজের ডিলার-দেয়াল এখানে তোলা: পাতাটা খোলে কেবল যাঁর নাগালে তালিকার সব ডিলার, আর পোস্ট সব সারি না দেখলে অর্ধেক
+     * নোট বানিয়ে "পোস্ট হয়েছে" বলত।
+     *
+     * @return HasMany<DamagePassLine, $this>
+     */
     public function lines(): HasMany
     {
-        return $this->hasMany(DamagePassLine::class, 'damage_pass_id')->orderBy('line_no');
+        return $this->hasMany(DamagePassLine::class, 'damage_pass_id')
+            ->withoutGlobalScope(DamagePassLine::DEALER_WALL)->orderBy('line_no');
+    }
+
+    /**
+     * ⛔ ডিলারের দেয়াল — এক কাগজে অনেক ডিলারের টাকা, তাই দেখা যায় কেবল সব সারির ডিলার নিজের হলে ([[ScopedToUserDealers]])।
+     *
+     * @param  Builder<static>  $builder
+     */
+    public function applyDealerWall(Builder $builder, QueryBuilder $dealerIds): void
+    {
+        $builder->where('acc_damage_passes.line_count', '=', fn (QueryBuilder $q) => $q->selectRaw('count(*)')
+            ->from('acc_damage_pass_lines')
+            ->whereColumn('acc_damage_pass_lines.company_id', 'acc_damage_passes.company_id')
+            ->whereColumn('acc_damage_pass_lines.damage_pass_id', 'acc_damage_passes.id')
+            ->whereIn('acc_damage_pass_lines.customer_id', $dealerIds));
     }
 
     /** @return BelongsTo<User, $this> */

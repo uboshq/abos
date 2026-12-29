@@ -134,6 +134,7 @@ return [
         'sales_opportunity' => 'ডিল',
         'crm_ticket' => 'অভিযোগ',
         'trade_voucher' => 'স্টক ছাড়া ভাউচার',
+        'damage_pass' => 'ড্যামেজ পাস',
         'sales_voucher' => 'বিক্রয় ভাউচার',
         'purchase_voucher' => 'ক্রয় ভাউচার',
         'shipment' => 'চালান প্রেরণ',

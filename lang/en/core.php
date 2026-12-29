@@ -121,6 +121,7 @@ return [
         'sales_opportunity' => 'Deal',
         'crm_ticket' => 'Complaint',
         'trade_voucher' => 'Stock-free voucher',
+        'damage_pass' => 'Damage pass',
         'sales_voucher' => 'Sales voucher',
         'purchase_voucher' => 'Purchase voucher',
         'shipment' => 'Shipment',
