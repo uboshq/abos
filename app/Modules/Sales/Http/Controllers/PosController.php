@@ -2268,7 +2268,7 @@ class PosController extends Controller implements HasMiddleware
         $today = SalesInvoice::query()->where('created_by', $user->id)
             // ⓘ বাতিল বিল আজকের হিসাব আর ABV-র গড়ে ঢোকে না (abos-64-এর পর্যালোচনা, ১৮ ডিসেম্বর ২০২৬)
             ->whereIn('status', DocumentStatus::POSTED)->whereNull('cancelled_at')->whereNull('parked_at')
-            ->whereDate('trx_date', now()->toDateString())
+            ->where('trx_date', now()->toDateString())
             ->selectRaw('COUNT(*) as n, COALESCE(SUM(total), 0) as t')->first();
 
         return [

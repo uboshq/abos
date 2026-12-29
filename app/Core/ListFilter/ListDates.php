@@ -31,7 +31,7 @@ final class ListDates
     public static function within(BuilderContract $query, string $column, ?string $from, ?string $to): BuilderContract
     {
         if ($from !== null) {
-            $query->where($column, '>=', $from);
+            $query->where($column, '>=', CarbonImmutable::parse($from)->toDateString());
         }
         if ($to !== null) {
             $query->where($column, '<', CarbonImmutable::parse($to)->addDay()->toDateString());

@@ -211,7 +211,7 @@ class Supplier extends Model implements Drillable, IsAMasterRecord
                 ->forParty(self::drillSourceType(), $this->id)
                 // ⭐ কেবল দেনার খাত — বিল-না-আসা মাল আলাদা ([[goodsNotBilled()]]; ক্রয় ⚠️১২, মালিক, ১০ অক্টোবর ২০২৬)
                 ->whereIn('account_id', self::payableAccountIds())
-                ->when($upto, fn (Builder $q, string $date) => $q->whereDate('trx_date', '<=', $date))
+                ->when($upto, fn (Builder $q, string $date) => $q->where('trx_date', '<=', $date))
                 ->selectRaw('COALESCE(SUM(credit) - SUM(debit), 0) as net')
                 ->value('net') ?? 0;
 

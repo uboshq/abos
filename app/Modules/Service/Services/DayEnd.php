@@ -46,7 +46,7 @@ final class DayEnd
             ->where('vouchers.type', Voucher::RECEIPT)
             ->whereIn('vouchers.status', DocumentStatus::POSTED)
             ->where('vouchers.against_type', SalesInvoice::drillSourceType())
-            ->whereDate('vouchers.trx_date', $from->toDateString())
+            ->where('vouchers.trx_date', $from->toDateString())
             ->where('svc_job_cards.company_id', CompanyContext::id())
             ->get(['vouchers.id', 'vouchers.amount', 'vouchers.instrument', 'svc_job_cards.id as job_id', 'svc_job_cards.technician_id']);
 

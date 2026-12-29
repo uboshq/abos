@@ -210,7 +210,7 @@ final class SalesMetrics implements ProvidesMetrics
             permission: 'sales.pos',
             value: fn () => Money::of(SalesInvoice::query()
                 ->posted()
-                ->whereDate('trx_date', $today)
+                ->where('trx_date', $today)
                 ->where('created_by', auth()->id())
                 ->sum('total')),
         );

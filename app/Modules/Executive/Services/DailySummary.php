@@ -81,8 +81,8 @@ final class DailySummary
     private function sales(string $d): array
     {
         $parts = SalesMetrics::netParts($d, $d);
-        $challans = DeliveryChallan::query()->whereIn('status', DocumentStatus::POSTED)->whereDate('trx_date', $d);
-        $bills = SalesInvoice::query()->posted()->whereDate('trx_date', $d);
+        $challans = DeliveryChallan::query()->whereIn('status', DocumentStatus::POSTED)->where('trx_date', $d);
+        $bills = SalesInvoice::query()->posted()->where('trx_date', $d);
 
         return [
             'delivered' => (string) (clone $challans)->sum('total'),
@@ -98,7 +98,7 @@ final class DailySummary
     private function fare(string $d): array
     {
         $rows = DeliveryChallan::query()->with('carrier')
-            ->whereIn('status', DocumentStatus::POSTED)->whereDate('trx_date', $d)
+            ->whereIn('status', DocumentStatus::POSTED)->where('trx_date', $d)
             ->where(fn ($w) => $w->where('transport_cost', '>', 0)->orWhereIn('vehicle_owner', ['own', 'hired']))
             ->orderBy('id')->get()
             ->map(fn (DeliveryChallan $c) => [
@@ -156,7 +156,7 @@ final class DailySummary
             ->with('keeper')->orderBy('code')->get()
             ->map(function (Account $a) use ($d, $prev, $branch, $tills) {
                 // ⓘ হেডারে বাছা শাখা — দেখার শাখার একই নিয়ম ([[ViewedBranch::narrow()]])
-                $moves = ViewedBranch::narrow(LedgerEntry::query()->where('account_id', $a->id)->whereDate('trx_date', $d), 'ledger_entries.branch_id')
+                $moves = ViewedBranch::narrow(LedgerEntry::query()->where('account_id', $a->id)->where('trx_date', $d), 'ledger_entries.branch_id')
                     ->selectRaw('COALESCE(SUM(debit),0) as dr, COALESCE(SUM(credit),0) as cr')->first();
 
                 return [
@@ -191,7 +191,7 @@ final class DailySummary
     /** @return array<string, mixed> */
     private function purchase(string $d): array
     {
-        $rows = PurchaseReceipt::query()->with('supplier')->whereIn('status', DocumentStatus::POSTED)->whereDate('trx_date', $d)->get()
+        $rows = PurchaseReceipt::query()->with('supplier')->whereIn('status', DocumentStatus::POSTED)->where('trx_date', $d)->get()
             ->groupBy('supplier_id')
             ->map(fn (Collection $g) => [
                 'supplier' => (string) ($g->first()->supplier?->name() ?? '—'),
@@ -200,8 +200,8 @@ final class DailySummary
             ])->values();
 
         $paid = bcadd(
-            (string) Payment::query()->whereIn('status', DocumentStatus::POSTED)->whereDate('trx_date', $d)->sum('amount'),
-            (string) Voucher::query()->posted()->where('type', Voucher::PAYMENT)->where('party_type', 'supplier')->whereDate('trx_date', $d)
+            (string) Payment::query()->whereIn('status', DocumentStatus::POSTED)->where('trx_date', $d)->sum('amount'),
+            (string) Voucher::query()->posted()->where('type', Voucher::PAYMENT)->where('party_type', 'supplier')->where('trx_date', $d)
                 // ⓘ বাহকও সরবরাহকারী — ভাড়ার ভাউচার এখানে নয়, ভাড়ার ঘরে
                 ->where(fn ($w) => $w->whereNull('against_type')->orWhereNotIn('against_type', ['delivery_challan', 'shipment']))
                 ->sum('amount'),

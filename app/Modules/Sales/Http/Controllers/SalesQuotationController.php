@@ -12,6 +12,7 @@ use App\Core\Engines\Print\PaperSize;
 use App\Core\Engines\Print\PrintableDocument;
 use App\Core\Engines\Print\PrintEngine;
 use App\Core\Engines\Print\PrintProfile;
+use App\Core\ListFilter\ListDates;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\DateFormat;
@@ -160,8 +161,7 @@ class SalesQuotationController extends Controller implements HasMiddleware
             $f = $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date']]);
             $picker = SalesQuotation::query()
                 ->search($request->query('q'))
-                ->when($f['from'] ?? null, fn ($w, $d) => $w->whereDate('trx_date', '>=', $d))
-                ->when($f['to'] ?? null, fn ($w, $d) => $w->whereDate('trx_date', '<=', $d))
+                ->tap(fn ($dated) => ListDates::within($dated, 'trx_date', $f['from'] ?? null, $f['to'] ?? null))
                 ->with(['customer.location.parent', 'customer.branch'])
                 ->latest('id')
                 ->limit(50)
@@ -189,8 +189,7 @@ class SalesQuotationController extends Controller implements HasMiddleware
 
         $roots = SalesQuotation::query()
             ->whereNull('root_quotation_id')
-            ->when($f['from'] ?? null, fn ($w, $d) => $w->whereDate('trx_date', '>=', $d))
-            ->when($f['to'] ?? null, fn ($w, $d) => $w->whereDate('trx_date', '<=', $d))
+            ->tap(fn ($dated) => ListDates::within($dated, 'trx_date', $f['from'] ?? null, $f['to'] ?? null))
             ->whereIn('id', SalesQuotation::query()->whereNotNull('root_quotation_id')->select('root_quotation_id'))
             ->search($request->query('q'))
             ->with(['customer.location.parent', 'customer.branch'])

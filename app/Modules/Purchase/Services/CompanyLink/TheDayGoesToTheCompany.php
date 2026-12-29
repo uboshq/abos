@@ -115,21 +115,21 @@ class TheDayGoesToTheCompany
     /** @return \Illuminate\Support\Collection<int, PurchaseBill> */
     private function bills(CompanyLink $link, string $date)
     {
-        return PurchaseBill::query()->where('supplier_id', $link->supplier_id)->whereDate('trx_date', $date)
+        return PurchaseBill::query()->where('supplier_id', $link->supplier_id)->where('trx_date', $date)
             ->whereIn('status', DocumentStatus::POSTED)->with('lines')->orderBy('id')->get();
     }
 
     /** @return \Illuminate\Support\Collection<int, Payment> */
     private function payments(CompanyLink $link, string $date)
     {
-        return Payment::query()->where('supplier_id', $link->supplier_id)->whereDate('trx_date', $date)
+        return Payment::query()->where('supplier_id', $link->supplier_id)->where('trx_date', $date)
             ->whereIn('status', DocumentStatus::POSTED)->orderBy('id')->get(['id']);
     }
 
     /** @return \Illuminate\Support\Collection<int, Voucher> পাকা পরিশোধ ভাউচার — সরবরাহকারী মাথায় বা কোনো সারিতে */
     private function vouchers(CompanyLink $link, string $date)
     {
-        return Voucher::query()->ofType(Voucher::PAYMENT)->posted()->whereDate('trx_date', $date)
+        return Voucher::query()->ofType(Voucher::PAYMENT)->posted()->where('trx_date', $date)
             ->where(fn ($q) => $q->where(fn ($h) => $h->where('party_type', 'supplier')->where('party_id', $link->supplier_id))
                 ->orWhereHas('lines', fn ($l) => $l->where('party_type', 'supplier')->where('party_id', $link->supplier_id)))
             ->orderBy('id')->get(['id']);
@@ -172,10 +172,10 @@ class TheDayGoesToTheCompany
         $codes = $this->matcher->codes($link);
 
         $sold = SalesInvoiceLine::query()->whereIn('product_id', $theirs->keys())
-            ->whereHas('invoice', fn ($q) => $q->whereDate('trx_date', $date)->whereIn('status', DocumentStatus::POSTED))
+            ->whereHas('invoice', fn ($q) => $q->where('trx_date', $date)->whereIn('status', DocumentStatus::POSTED))
             ->get(['product_id', 'qty', 'sales_invoice_id']);
         $back = SalesReturnLine::query()->whereIn('product_id', $theirs->keys())
-            ->whereHas('return', fn ($q) => $q->whereDate('trx_date', $date)->whereIn('status', DocumentStatus::POSTED))
+            ->whereHas('return', fn ($q) => $q->where('trx_date', $date)->whereIn('status', DocumentStatus::POSTED))
             ->get(['product_id', 'qty', 'sales_return_id']);
 
         if ($sold->isEmpty() && $back->isEmpty()) {

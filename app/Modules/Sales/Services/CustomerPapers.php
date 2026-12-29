@@ -138,8 +138,8 @@ final class CustomerPapers
     public function ledgerBetween(string $from, string $to): Collection
     {
         return $this->ledgerRows()
-            ->whereDate('trx_date', '>=', $from)
-            ->whereDate('trx_date', '<=', $to)
+            ->where('trx_date', '>=', $from)
+            ->where('trx_date', '<=', $to)
             ->orderBy('trx_date')->orderBy('id')
             ->get();
     }
@@ -179,7 +179,7 @@ final class CustomerPapers
     public function openingBefore(string $from): string
     {
         return (string) ($this->ledgerRows()
-            ->whereDate('trx_date', '<', $from)
+            ->where('trx_date', '<', $from)
             ->selectRaw('COALESCE(SUM(debit) - SUM(credit), 0) as net')
             ->value('net') ?? '0');
     }

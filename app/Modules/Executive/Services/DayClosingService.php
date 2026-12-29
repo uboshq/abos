@@ -158,7 +158,7 @@ final class DayClosingService
         $fares = $fareRows->keyBy('id');
 
         $rows = DeliveryChallan::query()->with(Customer::placeVia('customer'))
-            ->whereIn('status', DocumentStatus::POSTED)->whereDate('trx_date', $d)->orderBy('id')->get()
+            ->whereIn('status', DocumentStatus::POSTED)->where('trx_date', $d)->orderBy('id')->get()
             ->map(function (DeliveryChallan $c) use ($fares) {
                 $fare = $fares->get($c->id);
                 $amount = $fare ? (string) $fare['amount'] : (is_numeric($c->transport_cost) ? (string) $c->transport_cost : '0');
@@ -189,7 +189,7 @@ final class DayClosingService
     private function salesByParty(string $d): array
     {
         $bills = SalesInvoice::query()->posted()->withCollected()->with(Customer::placeVia('customer'))
-            ->whereDate('trx_date', $d)->orderBy('id')->get();
+            ->where('trx_date', $d)->orderBy('id')->get();
 
         // ⓘ বিলের চালানের ভাড়া — বিলের লাইন → চালানের লাইন → চালান
         $fare = DB::table('sal_invoice_lines as il')
@@ -291,7 +291,7 @@ final class DayClosingService
         // ⓘ বিলে কেবল যেখানে পথ বসানো (সরাসরি কেনা) — মাল-গ্রহণের বিলের পথ খালি, নামানো মাল-গ্রহণেই ধরা
         foreach ([PurchaseReceipt::class, PurchaseBill::class] as $model) {
             $model::query()->with('supplier')
-                ->whereIn('status', DocumentStatus::POSTED)->whereDate('trx_date', $d)
+                ->whereIn('status', DocumentStatus::POSTED)->where('trx_date', $d)
                 ->whereIn('unload_mode', $paid)->where('unload_amount', '>', 0)
                 ->orderBy('id')->get()
                 ->each(function ($p) use (&$rows, $labour) {
@@ -306,7 +306,7 @@ final class DayClosingService
         }
 
         DeliveryChallan::query()->with(Customer::placeVia('customer'))
-            ->whereIn('status', DocumentStatus::POSTED)->whereDate('trx_date', $d)
+            ->whereIn('status', DocumentStatus::POSTED)->where('trx_date', $d)
             ->whereIn('loading_mode', $paid)->where('loading_amount', '>', 0)
             ->orderBy('id')->get()
             ->each(function (DeliveryChallan $c) use (&$rows, $labour) {
@@ -347,7 +347,7 @@ final class DayClosingService
      */
     private function cashCount(string $d, Collection $money): ?array
     {
-        $count = CashCount::query()->whereIn('status', DocumentStatus::POSTED)->whereDate('trx_date', $d)
+        $count = CashCount::query()->whereIn('status', DocumentStatus::POSTED)->where('trx_date', $d)
             ->tap(fn ($q) => ViewedBranch::narrow($q, 'cash_counts.branch_id'))
             ->orderByDesc('id')->first();
 
@@ -525,7 +525,7 @@ final class DayClosingService
     private function vatAndTarget(Carbon $day, array $calendar): array
     {
         $d = $day->toDateString();
-        $bills = SalesInvoice::query()->posted()->whereDate('trx_date', $d);
+        $bills = SalesInvoice::query()->posted()->where('trx_date', $d);
         $returns = DB::table('sal_returns')->where('company_id', CompanyContext::id())
             ->whereIn('status', DocumentStatus::POSTED)->where('trx_date', $d)
             ->tap(fn ($q) => ViewedBranch::narrow($q, 'sal_returns.branch_id'));

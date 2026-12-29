@@ -58,7 +58,7 @@ final class ChallansTodaySummary implements WidgetSummary
     public function data(User $user): array
     {
         $today = fn () => DeliveryChallan::query()
-            ->whereDate('sal_challans.trx_date', Carbon::today()->toDateString())
+            ->where('sal_challans.trx_date', Carbon::today()->toDateString())
             ->whereIn('sal_challans.status', DocumentStatus::POSTED);
 
         // ⓘ ধাপ উপ-প্রশ্নে, join নয় — দুই টেবিলেরই company_id, আর মডেলের দেয়াল অযোগ্য নামে লেখে

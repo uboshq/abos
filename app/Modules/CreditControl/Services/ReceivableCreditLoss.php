@@ -227,7 +227,7 @@ final class ReceivableCreditLoss
         $net = LedgerEntry::query()
             ->where('party_type', Customer::drillSourceType())
             ->where('party_id', $customer->id)
-            ->whereDate('trx_date', '<=', $asOf)
+            ->where('trx_date', '<=', $asOf)
             ->selectRaw('COALESCE(SUM(debit) - SUM(credit), 0) as n')
             ->value('n');
 

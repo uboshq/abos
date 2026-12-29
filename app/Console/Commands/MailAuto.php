@@ -135,6 +135,6 @@ final class MailAuto extends Command
         $cut = now()->subDays(30)->toDateString();
 
         return $customers->get()->filter(fn (Customer $c) => SalesInvoice::query()->where('customer_id', $c->id)->posted()->withCollected()
-            ->whereDate('trx_date', '<=', $cut)->get()->contains(fn ($b) => bccomp((string) $b->dueAmount(), '0', 2) > 0));
+            ->where('trx_date', '<=', $cut)->get()->contains(fn ($b) => bccomp((string) $b->dueAmount(), '0', 2) > 0));
     }
 }

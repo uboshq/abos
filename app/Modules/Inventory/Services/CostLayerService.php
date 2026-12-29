@@ -325,7 +325,7 @@ final class CostLayerService
         $day = $this->date($date);
         $later = CostLayer::query()
             ->whereIn('id', array_map(fn (CostLayerUse $use) => $use->cost_layer_id, $uses))
-            ->whereDate('trx_date', '>', $day)
+            ->where('trx_date', '>', $day)
             ->pluck('trx_date', 'id');
 
         if ($later->isEmpty()) {

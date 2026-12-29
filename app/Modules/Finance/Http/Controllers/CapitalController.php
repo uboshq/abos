@@ -7,6 +7,7 @@ namespace App\Modules\Finance\Http\Controllers;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Engines\Attachment\AttachmentEngine;
 use App\Core\Engines\Attachment\AttachmentException;
+use App\Core\ListFilter\ListDates;
 use App\Core\ListFilter\ListSort;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\Ownership;
@@ -158,8 +159,7 @@ class CapitalController extends Controller implements HasMiddleware
             'grand' => $this->grandTotals($list = CapitalEntry::query()->inViewedBranch()->with(['account', 'person'])
                 ->when($personId, fn ($q, $id) => $q->where('person_id', $id))
                 // ⭐ প্যানেলের ছাঁকনি — তারিখ, কে, কী
-                ->when($day('from'), fn ($q, $d) => $q->whereDate('trx_date', '>=', $d))
-                ->when($day('to'), fn ($q, $d) => $q->whereDate('trx_date', '<=', $d))
+                ->tap(fn ($dated) => ListDates::within($dated, 'trx_date', $day('from'), $day('to')))
                 ->when(in_array($request->query('who'), CapitalEntry::WHO, true), fn ($q) => $q->where('contributor_type', $request->query('who')))
                 ->when(in_array($request->query('type'), CapitalEntry::KINDS, true), fn ($q) => $q->where('entry_type', $request->query('type')))
                 /*

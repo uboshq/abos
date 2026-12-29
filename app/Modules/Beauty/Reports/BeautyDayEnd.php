@@ -49,7 +49,7 @@ final class BeautyDayEnd
             ->selectRaw('kind, COUNT(*) AS n, COALESCE(SUM(net), 0) AS net, COALESCE(SUM(vat), 0) AS vat, COALESCE(SUM(total), 0) AS total')->get();
 
         $expenses = Voucher::acrossBranches()->posted()->where('type', Voucher::EXPENSE)->where('branch_id', $branchId)
-            ->whereDate('trx_date', $day->toDateString())->orderBy('document_no')->get(['id', 'document_no', 'narration', 'amount']);
+            ->where('trx_date', $day->toDateString())->orderBy('document_no')->get(['id', 'document_no', 'narration', 'amount']);
 
         return [
             'service' => $o['service'], 'product' => $o['product'], 'billed' => bcadd($o['service'], $o['product'], 4),
@@ -106,7 +106,7 @@ final class BeautyDayEnd
                 continue;
             }
             $opening = bcadd($till->balance($day->subDay()->toDateString()), '0', 4);
-            $moves = LedgerEntry::query()->where('account_id', $till->account_id)->whereDate('trx_date', $day->toDateString())
+            $moves = LedgerEntry::query()->where('account_id', $till->account_id)->where('trx_date', $day->toDateString())
                 ->selectRaw('COALESCE(SUM(debit), 0) AS d, COALESCE(SUM(credit), 0) AS c')->first();
             $in = bcadd((string) ($moves->d ?? '0'), '0', 4);
             $gone = bcadd((string) ($moves->c ?? '0'), '0', 4);

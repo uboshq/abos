@@ -595,7 +595,7 @@ final class OpeningStockService
             ->where('product_id', $product->id)
             ->where('warehouse_id', '!=', $warehouse->id)
             ->whereNotIn('source_type', [self::SOURCE_TYPE, self::CORRECTED])
-            ->whereDate('trx_date', '>=', $day)
+            ->where('trx_date', '>=', $day)
             ->whereRaw('(floor_change + unplaced_change + free_change + unplaced_free_change) < 0')
             ->exists();
 
@@ -604,7 +604,7 @@ final class OpeningStockService
         }
 
         return ! $moves->where(fn ($q) => $q
-            ->whereDate('trx_date', '<', $day)
+            ->where('trx_date', '<', $day)
             ->orWhereRaw('(floor_change + unplaced_change + free_change + unplaced_free_change) < 0')
             ->orWhere('reserved_change', '!=', 0)
             ->orWhere('free_reserved_change', '!=', 0)

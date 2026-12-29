@@ -276,7 +276,7 @@ final class SalesWidgets implements DashboardWidgets
             ->where('company_id', CompanyContext::id())
             ->whereIn('status', DocumentStatus::POSTED)
             ->whereNull('deleted_at')
-            ->whereDate('trx_date', $day->toDateString())
+            ->where('trx_date', $day->toDateString())
             ->sum($column) ?: '0');
 
         return self::versus($sum($today), $sum($before), $before);

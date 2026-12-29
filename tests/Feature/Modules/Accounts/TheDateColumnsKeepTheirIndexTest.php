@@ -16,6 +16,7 @@ use Closure;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\Finder\Finder;
 use Tests\TestCase;
 
 /**
@@ -44,6 +45,22 @@ class TheDateColumnsKeepTheirIndexTest extends TestCase
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
 
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+    }
+
+    /** ⛔ কাগজের তারিখ (`trx_date`) কোথাও `whereDate`-এ মোড়া নয় — বিল, চালান, খাতা আর মজুদ সবচেয়ে বড় টেবিল (৩০ ডিসেম্বর ২০২৬) */
+    public function test_no_code_wraps_the_paper_date(): void
+    {
+        $wrapped = [];
+
+        foreach (Finder::create()->files()->in(app_path())->name('*.php')->exclude('Migrations') as $file) {
+            foreach (explode("\n", $file->getContents()) as $i => $line) {
+                if (preg_match('/^\s*(\*|\/\/|\/\*)/', $line) !== 1 && preg_match("/[wW]hereDate\('[a-z_.]*trx_date'/", $line) === 1) {
+                    $wrapped[] = str_replace('\\', '/', $file->getRelativePathname()).':'.($i + 1);
+                }
+            }
+        }
+
+        $this->assertSame([], $wrapped, "⛔ `where('trx_date', …)` বা [[ListDates::within()]] লিখুন — `whereDate` সূচক লুকিয়ে ফেলে:\n  ".implode("\n  ", $wrapped));
     }
 
     public function test_the_voucher_list_filters_by_day_without_wrapping_the_column(): void
