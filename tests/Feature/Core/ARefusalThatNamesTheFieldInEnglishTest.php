@@ -47,7 +47,7 @@ class ARefusalThatNamesTheFieldInEnglishTest extends TestCase
      * বার্তাটা আবার অর্ধেক ইংরেজি হয়ে যাওয়া, আর সেটা কেউ টের পাবেন না
      * যতক্ষণ না কোনো ক্রেতা ওই ঘরটা ফাঁকা রাখেন।
      */
-    private const AT_LEAST = 1454;
+    private const AT_LEAST = 1657;
 
     public function test_the_list_of_bangla_field_names_only_grows(): void
     {
@@ -89,6 +89,56 @@ class ARefusalThatNamesTheFieldInEnglishTest extends TestCase
             ."অর্ধেক ইংরেজিই থাকবে, শুধু তালিকায় একটা সারি বেড়েছে।\n"
             .'⚠️ সংখ্যা বাড়ানো সহজ; অনুবাদ করা কঠিন — কাঠিন্যটাই এখানে পাহারা।',
         );
+    }
+
+    /**
+     * যন্ত্রের ঘর — মানুষ এগুলো লেখেন না, তাই বার্তায় আসে না: লুকানো ঘর, অ্যাপের নিজের পাঠানো মান, বোতামের নাম।
+     *
+     * ⛔ মানুষের লেখার ঘর এখানে নয় — সেটার নাম `lang/bn/fields.php`-এ (আর `lang/en`-এও)।
+     */
+    private const MACHINE_FIELDS = [
+        'all', 'android', 'another', 'apply', 'approve', 'awaiting', 'back', 'branch_table', 'checklist_hash', 'client_id', 'cloud', 'cursor',
+        'dark', 'device', 'duration_ms', 'error', 'except', 'fingerprint', 'first', 'ga', 'gb', 'gs', 'handover_checks_hash', 'idempotency_key',
+        'int', 'keys.auth', 'keys.p256dh', 'late', 'lens', 'light', 'lines_given', 'local', 'm3', 'n', 'ocr_confidence', 'ok', 'pack_table',
+        'params', 'passkey_ok', 'piece_tab', 'platform', 'reply_to_id', 'reset', 'resolve', 'resume', 'resume_invoice_id', 'resumed_invoice_id',
+        'route', 'select', 'show', 'stack', 'submit', 'switch', 'then', 'thread', 'ticket', 'times', 'tokens', 'typed', 'ui', 'uid', 'uids',
+        'up_to', 'updated_since', 'verifier', 'wall', 'wame', 'was', 'waveform',
+    ];
+
+    /** ⭐ প্রতিটা ফর্মের প্রতিটা ঘরের বাংলা নাম আছে — ৩০ ডিসেম্বর ২০২৬-এ ২০৩টা ঘরের ছিল না (ক §৮; "online bookable দিতেই হবে")। */
+    public function test_every_field_a_person_fills_has_a_bangla_name(): void
+    {
+        // ⓘ অ্যাপের নিজের তালিকা আর মডিউলের `attributes.php` মিলিয়ে — বার্তা যেখান থেকে পড়ে
+        $names = trans('validation.attributes', [], 'bn');
+        $this->assertIsArray($names);
+
+        $rule = '(?:required|nullable|sometimes|present|bail|integer|string|array|boolean|numeric|date|file|image|email|filled|prohibited|exclude)';
+        $looked = 0;
+        $nameless = [];
+
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path(), \FilesystemIterator::SKIP_DOTS)) as $file) {
+            $code = str_ends_with((string) $file, '.php') ? (string) file_get_contents((string) $file) : '';
+
+            if (preg_match('/validate(WithBag)?\(|function rules\(|Validator::make\(/', $code) !== 1) {
+                continue;
+            }
+
+            preg_match_all("/'([a-z_][a-z0-9_.*]*)'\s*=>\s*(?:\[\s*'{$rule}|'{$rule}[^']*')/", $code, $found);
+
+            foreach (array_unique($found[1]) as $field) {
+                $looked++;
+                $parts = array_values(array_filter(explode('.', $field), fn (string $p): bool => $p !== '*'));
+                // ⓘ সারির ঘরের নাম শেষ অংশে ([[NamesTheRowInARefusal]]); বাকি সব পুরো ঠিকানায়
+                $id = str_contains($field, '*') || ! str_contains($field, '.') ? (string) end($parts) : $field;
+
+                if (! isset($names[$field]) && ! isset($names[(string) end($parts)]) && ! in_array($id, self::MACHINE_FIELDS, true)) {
+                    $nameless[$id] = $id.' — '.str_replace('\\', '/', substr((string) $file, strlen(base_path()) + 1));
+                }
+            }
+        }
+
+        $this->assertGreaterThan(3000, $looked, 'মাত্র '.$looked.'টা ঘর চোখে পড়ল — খোঁজার ছাঁচ ভেঙেছে কি না দেখুন।');
+        $this->assertSame([], array_values($nameless), "⛔ এই ঘরগুলোর বাংলা নাম নেই — `lang/bn/fields.php` আর `lang/en/fields.php`-এ দিন:\n  ".implode("\n  ", $nameless));
     }
 
     /** ⛔ একটা নিয়মের বাংলা না থাকলে পুরো বাক্যটাই ইংরেজিতে আসে — ৬৪টার ছিল না (নিরীক্ষা ১৮ অক্টোবর, অংশ ৭)। */
