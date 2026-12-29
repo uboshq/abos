@@ -92,6 +92,11 @@ class SyncEngine {
   /// on top of a manual flush), which would push the same record twice.
   bool _flushing = false;
 
+  /// এখন কোন মডিউল যাচ্ছে, আর এর মাঝে আর কোনগুলো পাঠাতে বলা হয়েছে। ⛔ আগে একটা মডিউল যাওয়ার সময় অন্যটার ডাক চুপচাপ বাদ পড়ত —
+  /// অর্ডার যাচ্ছে, তখন দেওয়া হাজিরা পরের ১০-১৫ মিনিট ফোনেই বসে থাকত (পূর্ণ নিরীক্ষা §৯ ২১)। এখন লাইনে দাঁড়ায়।
+  String? _flushingModule;
+  final Set<String> _flushNext = {};
+
   /// Local, monotonic within one app run — combined with the wall-clock
   /// microsecond below, enough to keep two changes enqueued in the same
   /// microsecond from colliding, which the microsecond alone cannot promise.
@@ -632,8 +637,13 @@ class SyncEngine {
   /// simply does nothing and leaves the queue intact.
   Future<void> flush(String module) async {
     // ⛔ কেউ না থাকলে কিছু নয় — আর থাকলে কেবল তাঁর সারি ([[_owner]])
-    if (_flushing || _queue == null || _owner == null) return;
+    if (_queue == null || _owner == null) return;
+    if (_flushing) {
+      if (module != _flushingModule) _flushNext.add(module);
+      return;
+    }
     _flushing = true;
+    _flushingModule = module;
     try {
       final deviceId = await TokenStorage.instance.deviceId();
 
@@ -747,6 +757,13 @@ class SyncEngine {
       await _recordFailedAttempt(module, error);
     } finally {
       _flushing = false;
+      _flushingModule = null;
+    }
+
+    if (_flushNext.isNotEmpty) {
+      final next = _flushNext.first;
+      _flushNext.remove(next);
+      await flush(next);
     }
   }
 

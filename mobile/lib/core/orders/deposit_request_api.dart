@@ -147,7 +147,9 @@ class ServerDepositRequestApi implements DepositRequestApi {
     final response = await ApiClient.dio.get<Map<String, dynamic>>('/sales/deposit-requests/accounts');
     return [
       for (final row in (response.data?['accounts'] as List?) ?? const [])
-        if (row is Map) BankChoice((row['id'] as num).toInt(), row['name']?.toString() ?? ''),
+        // ⓘ আইডি ছাড়া বা অক্ষরে এলে একটা সারি বাদ যায়, পুরো তালিকা ভাঙে না (পূর্ণ নিরীক্ষা §৯ ২২)
+        if (row is Map && int.tryParse('${row['id']}') != null)
+          BankChoice(int.parse('${row['id']}'), row['name']?.toString() ?? ''),
     ];
   }
 

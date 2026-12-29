@@ -8,6 +8,7 @@ import '../../core/api_client/network_errors.dart';
 import '../../core/api_client/once_key.dart';
 import '../../core/navigation/recent_papers.dart';
 import '../../core/orders/direct_sale_api.dart';
+import '../../core/orders/qty_rule.dart';
 import '../../core/orders/sales_return_api.dart';
 import '../../core/records/customer_record.dart';
 import '../../core/records/money.dart';
@@ -254,18 +255,6 @@ class _CounterScreenState extends State<CounterScreen> {
   /// মানুষের লেখা পরিমাণ — বাংলা অঙ্ক আর কমাসহ ([[Money.typed]]); খালি ০, পড়া না গেলে −১ (তখন "পরিমাণ দিন")
   double _typedQty(String text) => Money.typed(text) ?? -1;
 
-  /// ⛔ এককটা ভগ্নাংশ না নিলে পূর্ণ সংখ্যা, নিলে তিন দশমিক পর্যন্ত (পূর্ণ নিরীক্ষা §৯ ⚠️১০) — বাধা থাকলে কারণ, নইলে null
-  String? _fractionRefused(ProductRecord? product, double qty) {
-    if (qty <= 0 || qty == qty.roundToDouble()) return null;
-    if (product == null || !product.allowsFraction) {
-      return context.l10n.counterNoFraction(product?.unit ?? context.l10n.counterThisUnit);
-    }
-    if ((qty * 1000 - (qty * 1000).roundToDouble()).abs() > 1e-6) {
-      return context.l10n.counterQtyDecimals('3');
-    }
-    return null;
-  }
-
   void _addOrUpdate() {
     final product = _product;
     final qty = _typedQty(_qty.text);
@@ -282,7 +271,7 @@ class _CounterScreenState extends State<CounterScreen> {
       why = context.l10n.counterPickLot;
     } else if (qty <= 0) {
       why = context.l10n.counterNeedQty;
-    } else if (_fractionRefused(product, qty) ?? _fractionRefused(product, free) case final refused?) {
+    } else if (fractionRefused(context, product, qty) ?? fractionRefused(context, product, free) case final refused?) {
       why = refused;
     } else if (rate <= 0) {
       why = context.l10n.counterNeedRate; // ⓘ শূন্য দর কার্টে ঢোকে না (মালিক)

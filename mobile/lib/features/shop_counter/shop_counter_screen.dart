@@ -5,6 +5,8 @@ import '../../core/api_client/network_errors.dart';
 import '../../core/locale/l10n.dart';
 import '../../core/navigation/recent_papers.dart';
 import '../../core/navigation/top_bar/abos_screen_bar.dart';
+import '../../core/orders/direct_sale_api.dart' show CounterLine;
+import '../../core/orders/qty_rule.dart';
 import '../../core/orders/shop_counter_api.dart';
 import '../../core/records/customer_record.dart';
 import '../../core/records/money.dart';
@@ -188,18 +190,27 @@ class _ShopCounterScreenState extends State<ShopCounterScreen> {
     }
   }
 
-  /// দর আর সারির ছাড় — একসাথে এক জায়গায়। ⛔ ছাড়ের সীমা/অনুমোদন সার্ভারে (ওয়েবের একই)।
+  /// পরিমাণ, দর আর সারির ছাড় — একসাথে এক জায়গায়। ⛔ পরিমাণ একক মেনে ([[fractionRefused]])। ⛔ ছাড়ের সীমা/অনুমোদন সার্ভারে (ওয়েবের একই)।
   Future<void> _editLine(ShopCounterLine line) async {
+    final qtyBox = TextEditingController(text: CounterLine.wire(line.qty));
     final rateBox = TextEditingController(text: line.rate.toStringAsFixed(2));
     final discBox = TextEditingController(text: line.discount > 0 ? line.discount.toStringAsFixed(2) : '');
     final l = context.l10n;
     String? error;
+    String? qtyError;
     final saved = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setInner) => AlertDialog(
           title: Text(line.name),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              key: const Key('shop-counter-qty'),
+              controller: qtyBox,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(labelText: l.counterQty, errorText: qtyError),
+            ),
+            const SizedBox(height: AppSpacing.sm),
             TextField(
               controller: rateBox,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -216,14 +227,24 @@ class _ShopCounterScreenState extends State<ShopCounterScreen> {
             TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.coCounterCancel)),
             FilledButton(
               onPressed: () {
-                final rate = double.tryParse(rateBox.text.trim()) ?? 0;
-                final disc = double.tryParse(discBox.text.trim()) ?? 0;
+                final qty = Money.typed(qtyBox.text) ?? 0;
+                final rate = Money.typed(rateBox.text) ?? 0;
+                final disc = Money.typed(discBox.text) ?? -1;
+                final refused = qty <= 0 ? l.counterNeedQty : fractionRefused(ctx, ProductRecord.byId(line.productId), qty);
+                if (refused != null) {
+                  setInner(() => qtyError = refused);
+                  return;
+                }
                 if (rate <= 0) return;
-                if (disc < 0 || disc > rate * line.qty) {
-                  setInner(() => error = l.coCounterDiscountTooBig);
+                if (disc < 0 || disc > rate * qty) {
+                  setInner(() {
+                    qtyError = null;
+                    error = l.coCounterDiscountTooBig;
+                  });
                   return;
                 }
                 line
+                  ..qty = qty
                   ..rate = rate
                   ..discount = disc;
                 Navigator.pop(ctx, true);
@@ -234,9 +255,14 @@ class _ShopCounterScreenState extends State<ShopCounterScreen> {
         ),
       ),
     );
+    qtyBox.dispose();
     rateBox.dispose();
     discBox.dispose();
-    if (saved == true && mounted) setState(() {});
+    if (saved == true && mounted) {
+      setState(() {
+        if (_billDiscount > _gross - _lineDiscounts) _billDiscount = 0;
+      });
+    }
   }
 
   /// পুরো বিলে ছাড় — পাঠানোর সময় সারিগুলোতে ভাগ হয়ে সারির ছাড়ে যায় (সার্ভারের একই পাহারা খাটে)।
@@ -770,10 +796,18 @@ class _ShopCounterScreenState extends State<ShopCounterScreen> {
             const SizedBox(height: AppSpacing.xs),
             Row(children: [
               _stepButton(Icons.remove, l.coCounterLess, line.qty <= 1 ? null : () => setState(() => line.qty -= 1)),
-              SizedBox(
-                width: 44,
-                child: Text(Money.plain(line.qty),
-                    textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              // ⓘ সংখ্যায় চাপলে লিখে দেওয়া যায় — আড়াই কেজি (2.5) বা ১২০টা একবারে
+              InkWell(
+                key: ValueKey('shop-counter-qty-${line.productId}'),
+                onTap: () => _editLine(line),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                  child: Center(
+                    widthFactor: 1,
+                    child: Text(CounterLine.wire(line.qty),
+                        textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  ),
+                ),
               ),
               _stepButton(Icons.add, l.coCounterMore, () => setState(() => line.qty += 1)),
               const Spacer(),

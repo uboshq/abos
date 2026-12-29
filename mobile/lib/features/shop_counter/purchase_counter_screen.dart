@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../core/api_client/network_errors.dart';
 import '../../core/locale/l10n.dart';
 import '../../core/navigation/top_bar/abos_screen_bar.dart';
+import '../../core/orders/direct_sale_api.dart' show CounterLine;
 import '../../core/orders/purchase_counter_api.dart';
+import '../../core/orders/qty_rule.dart';
 import '../../core/records/money.dart';
 import '../../core/records/product_record.dart';
 import '../../core/theme/app_palette.dart';
@@ -116,15 +118,22 @@ class _PurchaseCounterScreenState extends State<PurchaseCounterScreen> {
 
   Future<void> _editLine(PurchaseCounterLine line) async {
     final l = context.l10n;
+    final qty = TextEditingController(text: CounterLine.wire(line.qty));
+    String? qtyError;
     final rate = TextEditingController(text: line.rate == 0 ? '' : line.rate.toStringAsFixed(2));
     final sell = TextEditingController(text: line.salesPrice == 0 ? '' : line.salesPrice.toStringAsFixed(2));
     final serials = TextEditingController(text: line.serials.join('\n'));
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setInner) => AlertDialog(
         title: Text(line.name),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+                key: const Key('purchase-counter-qty'),
+                controller: qty,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(labelText: l.counterQty, errorText: qtyError)),
             TextField(
                 controller: rate,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -142,12 +151,23 @@ class _PurchaseCounterScreenState extends State<PurchaseCounterScreen> {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.coCounterCancel)),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l.coCounterSave)),
+          FilledButton(
+              onPressed: () {
+                final typed = Money.typed(qty.text) ?? 0;
+                final refused = typed <= 0 ? l.counterNeedQty : fractionRefused(ctx, ProductRecord.byId(line.productId), typed);
+                if (refused != null) {
+                  setInner(() => qtyError = refused);
+                  return;
+                }
+                Navigator.pop(ctx, true);
+              },
+              child: Text(l.coCounterSave)),
         ],
-      ),
+      )),
     );
     if (ok == true && mounted) {
       setState(() {
+        line.qty = Money.typed(qty.text) ?? line.qty;
         line.rate = double.tryParse(rate.text.trim()) ?? line.rate;
         line.salesPrice = double.tryParse(sell.text.trim()) ?? line.salesPrice;
         if (_tracked(line)) {
@@ -157,6 +177,7 @@ class _PurchaseCounterScreenState extends State<PurchaseCounterScreen> {
         }
       });
     }
+    qty.dispose();
     rate.dispose();
     sell.dispose();
     serials.dispose();
