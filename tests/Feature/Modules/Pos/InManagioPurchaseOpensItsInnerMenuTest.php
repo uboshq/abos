@@ -81,12 +81,17 @@ class InManagioPurchaseOpensItsInnerMenuTest extends TestCase
         }
 
         // ⓘ একা সারি কোনো ভাঁজের ভিতরে নয়
-        foreach (['pos.dashboard', 'pos.reports'] as $route) {
+        foreach (['pos.dashboard'] as $route) {
             $href = route($route);
             $rows = $xpath->query('//nav[@data-menu-fold-nav="pos"]//a[@href="'.$href.'"]');
             $this->assertSame(1, $rows->length, "একা সারি নেই: {$route}");
             $this->assertSame(0, $xpath->query('ancestor::*[@data-menu-fold-items]', $rows->item(0))->length, "একা সারি ভাঁজে: {$route}");
         }
+
+        // ⭐ ৩০ ডিসেম্বর ২০২৬ (মালিক): মডিউলের সব রিপোর্ট একটাই "রিপোর্ট" ভাঁজে — রিটেইলের রিপোর্টের পাতাও সেখানে, আর একবারই
+        $reports = $xpath->query('//nav[@data-menu-fold-nav="pos"]//a[@href="'.route('pos.reports').'"]');
+        $this->assertSame(1, $reports->length, 'রিটেইলের রিপোর্টের পাতা মেনুতে ঠিক একবার নেই');
+        $this->assertSame(1, $xpath->query('ancestor::*[@data-menu-fold-items="all-reports"]', $reports->item(0))->length, 'রিটেইলের রিপোর্টের পাতা "রিপোর্ট" ভাঁজে নেই');
 
         // ⓘ ভিতরের সারি নিজের ভাগের ভাঁজে
         foreach (['pos.receipts' => 'sec-selling', 'pos.gift_cards' => 'sec-selling', 'pos.tax_free' => 'sec-compliance'] as $route => $fold) {
