@@ -106,7 +106,7 @@ final class BackupFreshness
 
         return $last === null || $last->gte($now->copy()->subHours(self::OFFSITE_STALE_AFTER_HOURS))
             ? null
-            : (int) abs($last->diffInRealHours($now));
+            : (int) abs($last->diffInHours($now));
     }
 
     /**
