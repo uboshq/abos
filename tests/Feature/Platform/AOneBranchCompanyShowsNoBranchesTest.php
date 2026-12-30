@@ -47,8 +47,8 @@ final class AOneBranchCompanyShowsNoBranchesTest extends TestCase
     {
         $home = (string) $this->actingAs($this->owner)->get(route('system_admin.company.index'))->assertOk()->getContent();
         $this->assertStringNotContainsString('data-shell-branch', $home, '⛔ এক শাখায় বারে শাখার নাম।');
-        $this->assertStringNotContainsString('href="'.route('system_admin.branch.index').'"', $home, '⛔ এক শাখায় মেনুতে "শাখা"।');
-        $this->assertStringNotContainsString('href="'.route('inventory.transfer.index').'"', $home, '⛔ এক শাখায় মেনুতে স্থানান্তর।');
+        $this->assertDoesNotMatchRegularExpression($this->linkTo('system_admin.branch.index'), $home, '⛔ এক শাখায় মেনুতে "শাখা"।');
+        $this->assertDoesNotMatchRegularExpression($this->linkTo('inventory.transfer.index'), $home, '⛔ এক শাখায় মেনুতে স্থানান্তর।');
 
         $this->get(route('system_admin.branch.index'))->assertNotFound();
         $this->get(route('inventory.transfer.index'))->assertNotFound();
@@ -64,10 +64,16 @@ final class AOneBranchCompanyShowsNoBranchesTest extends TestCase
 
         $home = (string) $this->get(route('system_admin.company.index'))->assertOk()->getContent();
         $this->assertStringContainsString('data-shell-branch', $home, '⛔ দুই শাখায়ও বারে শাখা নেই।');
-        $this->assertStringContainsString('href="'.route('system_admin.branch.index').'"', $home, '⛔ দুই শাখায় "শাখা" ফেরেনি।');
+        $this->assertMatchesRegularExpression($this->linkTo('system_admin.branch.index'), $home, '⛔ দুই শাখায় "শাখা" ফেরেনি।');
         $this->get(route('system_admin.branch.index'))->assertOk()->assertSee('TWO');
         $this->get(route('inventory.transfer.index'))->assertOk();
         $this->get(route('sales.report.show', ['slug' => 'branch-sales']))->assertOk();
+    }
+
+    /** মেনুর লিংক — দুই মেনুতে থাকা সারির ঠিকানায় `?_via=<মডিউল>` থাকে (মালিক, ৩০ ডিসেম্বর ২০২৬), দুই রূপই ধরা */
+    private function linkTo(string $route): string
+    {
+        return '~href="'.preg_quote(route($route), '~').'(\?[^"]*)?"~';
     }
 
     public function test_with_no_room_on_the_plan_even_the_new_branch_door_is_closed(): void

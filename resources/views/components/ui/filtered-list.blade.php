@@ -22,7 +22,7 @@
             @endif
         @endforeach
         <x-ui.toolbar :title="$title" :search="$placeholder !== null" :search-placeholder="$placeholder" :facets="$filters" :quiet="$keep"
-            :export="false" :share="false" :print="false" :refresh="false" :density="false" />
+            :export="false" :closes-export="false" :share="false" :print="false" :refresh="false" :density="false" />
     </form>
 
     {{ $slot }}

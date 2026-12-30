@@ -14,6 +14,8 @@
      */
     'columns' => [],
     'export' => true,
+    /** `false` = বোতাম নেই, কিন্তু পাতার নিজের কাগজ বন্ধ নয় — ছাঁকনির বার কেবল ছাঁকে ([[filtered-list]]) */
+    'closesExport' => true,
     'share' => true,
     'print' => true,
     'refresh' => true,
@@ -155,7 +157,7 @@
         ফাইল ঠিকই নামত। সুইচ যদি কেবল আড়াল হয়, তবে সেটা না থাকার
         চেয়ে খারাপ: পর্দা দেখে সবাই ধরে নেয় পথটা বন্ধ।
     */
-    if (! $export) {
+    if (! $export && $closesExport) {
         app(\App\Core\Services\ListExport::class)->refuse();
     }
 @endphp
