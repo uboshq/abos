@@ -129,6 +129,34 @@ final class EveryMasterListSitsInMasterDataTooTest extends TestCase
         $this->assertGreaterThan(25, $checked);
     }
 
+    /** ⛔ তালিকা সোজা খুললে নিজের মডিউলের মেনু; মাস্টার ডাটা থেকে এলে (`_via`) মাস্টার ডাটার — কপিটা নিজের ঘর সাজে না (৩০ ডিসেম্বর ২০২৬) */
+    public function test_a_list_opened_directly_keeps_its_own_modules_menu(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        CompanyContext::set($company->id, $company->defaultBranch()?->id);
+        $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        $this->actingAs($owner);
+
+        foreach (['system_admin.user.index' => 'system_admin', 'notification.templates.index' => 'notification', 'service.tool.index' => 'service'] as $route => $home) {
+            $this->get(route($route))->assertOk();
+            $this->assertSame([$home], $this->litIn($owner), "⛔ {$route}: সোজা খুললে অন্য মডিউলের মেনু");
+
+            $this->get(route($route, ['_via' => 'master_data']))->assertOk();
+            $this->assertSame(['master_data'], $this->litIn($owner), "⛔ {$route}: মাস্টার ডাটা থেকে এলেও মেনু সরে গেছে");
+
+            session()->forget('menu.host');
+        }
+    }
+
+    /** @return list<string> যে টাইলগুলোয় এই পাতার সারি জ্বলছে */
+    private function litIn(User $user): array
+    {
+        return collect(app(MenuBuilder::class)->forUser($user))
+            ->filter(fn (array $m): bool => collect($m['groups'])->flatten(1)->contains(fn (array $r): bool => (bool) ($r['active'] ?? false)))
+            ->pluck('code')->unique()->values()->all();
+    }
+
     /** ⓘ SAP আর Dynamic-এর তালিকাতেও প্রতিটার দল আর আলাদা চিহ্ন */
     public function test_each_collected_list_has_a_place_and_its_own_icon_in_every_look(): void
     {

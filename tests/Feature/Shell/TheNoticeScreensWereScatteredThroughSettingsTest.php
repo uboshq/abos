@@ -168,7 +168,8 @@ final class TheNoticeScreensWereScatteredThroughSettingsTest extends TestCase
         $to = strpos($page, '</nav>', $from);
         $this->assertNotFalse($to, 'বারের `nav` শেষ হয়নি।');
 
-        return substr($page, $from, $to - $from);
+        // ⓘ দুই মডিউলে থাকা সারির ঠিকানায় `_via=<মডিউল>` — কোন মেনু থেকে এলেন; পাতা একই ([[MenuBuilder::keepTheHost()]])
+        return (string) preg_replace('/(?:\?|&amp;)_via=[a-z_]+(?=")/', '', substr($page, $from, $to - $from));
     }
 
     /**

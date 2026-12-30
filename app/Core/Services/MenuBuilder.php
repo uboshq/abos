@@ -447,7 +447,7 @@ final class MenuBuilder
                 }
 
                 $have[$row['url']] = true;
-                $menu[$i]['groups']['master'][] = ['cluster' => null, 'section' => null, 'loose' => false, 'badge' => null] + $row;
+                $menu[$i]['groups']['master'][] = ['cluster' => null, 'section' => null, 'loose' => false, 'badge' => null, 'collected' => true] + $row;
             }
 
             $menu[$i]['groups'] = $this->inFixedOrder($menu[$i]['groups']);
@@ -748,7 +748,7 @@ final class MenuBuilder
         foreach ($menu as $i => $entry) {
             foreach ($entry['groups'] as $group => $rows) {
                 foreach ($rows as $j => $row) {
-                    if (($row['url'] ?? null) !== null && (string) ($row['module'] ?? '') === $routeModule
+                    if (($row['url'] ?? null) !== null && ! ($row['collected'] ?? false) && (string) ($row['module'] ?? '') === $routeModule
                         && isset($litRoutes[(string) $row['route']])) {
                         foreach ($menu as $k => $other) {
                             foreach ($other['groups'] as $g => $otherRows) {
@@ -773,7 +773,8 @@ final class MenuBuilder
         foreach ($menu as $entry) {
             foreach ($entry['groups'] as $rows) {
                 foreach ($rows as $row) {
-                    if (($row['active'] ?? false) && str_starts_with((string) $row['route'], ((string) ($row['module'] ?? '')).'.')) {
+                    // ⛔ মাস্টার ডাটায় বসা কপিতেও মডিউলের নাম আসলটার — ওটা নিজের ঘর নয় (নইলে সিস্টেমের "ব্যবহারকারী" খুললে মাস্টার ডাটার মেনু আসত)
+                    if (($row['active'] ?? false) && ! ($row['collected'] ?? false) && str_starts_with((string) $row['route'], ((string) ($row['module'] ?? '')).'.')) {
                         return (string) $entry['code'];
                     }
                 }
