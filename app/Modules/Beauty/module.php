@@ -14,7 +14,6 @@ declare(strict_types=1);
  */
 $menu = [
     'transactions' => [
-        ['label' => 'beauty::menu.new_booking', 'icon' => 'plus', 'route' => 'beauty.booking.create', 'permission' => 'beauty.appointment.create', 'cta' => true],
         // ⭐ সেলুন কাউন্টার — এক কাউন্টার ইঞ্জিনেরই দরজা, আলাদা কাউন্টার নয় (মালিক, ২২ ডিসেম্বর ২০২৬: "সেলুনের কাউন্টারটা কাউন্টার হিসাবেই রাখো, একটা মেনু সেলুন কাউন্টার")
         ['label' => 'beauty::menu.salon_counter', 'icon' => 'cash', 'route' => 'sales.pos.index', 'route_params' => ['counter' => 1], 'permission' => 'sales.pos',
             'from' => 'sales', 'setting' => 'sales.screen_pos', 'opens' => ['sales.pos.*', 'sales.print.invoice', 'sales.invoice.show', 'sales.doctor.quick']],
@@ -38,39 +37,39 @@ $menu = [
         ['label' => 'beauty::menu.customers', 'icon' => 'customer', 'route' => 'beauty.customer.index', 'permission' => 'beauty.view'],
     ],
     'master' => [
-        ['label' => 'beauty::menu.services', 'icon' => 'list', 'route' => 'beauty.service.index', 'permission' => 'beauty.service.view'],
-        ['label' => 'beauty::menu.professionals', 'icon' => 'people', 'route' => 'beauty.professional.index', 'permission' => 'beauty.professional.view'],
-        ['label' => 'beauty::menu.resources', 'icon' => 'grid', 'route' => 'beauty.resource.index', 'permission' => 'beauty.resource.manage'],
-        ['label' => 'beauty::menu.branches', 'icon' => 'home', 'route' => 'beauty.branch.index', 'permission' => 'beauty.settings'],
+        ['label' => 'beauty::menu.services', 'master_list' => true, 'icon' => 'list', 'route' => 'beauty.service.index', 'permission' => 'beauty.service.view'],
+        ['label' => 'beauty::menu.professionals', 'master_list' => true, 'icon' => 'people', 'route' => 'beauty.professional.index', 'permission' => 'beauty.professional.view'],
+        ['label' => 'beauty::menu.resources', 'master_list' => true, 'icon' => 'grid', 'route' => 'beauty.resource.index', 'permission' => 'beauty.resource.manage'],
+        ['label' => 'beauty::menu.branches', 'master_list' => true, 'icon' => 'home', 'route' => 'beauty.branch.index', 'permission' => 'beauty.settings'],
         // the brand and its online booking address, and the Book Now links (D6) - neither was in the menu before the 19 Dec demo walk
-        ['label' => 'beauty::menu.brands', 'icon' => 'star', 'route' => 'beauty.brand.index', 'permission' => 'beauty.settings'],
+        ['label' => 'beauty::menu.brands', 'master_list' => true, 'icon' => 'star', 'route' => 'beauty.brand.index', 'permission' => 'beauty.settings'],
         ['label' => 'beauty::menu.book_now', 'icon' => 'link', 'route' => 'beauty.book_now', 'permission' => 'beauty.settings'],
         // ⭐ ফ্র্যাঞ্চাইজ (Service Mgt) — চুক্তি, রয়্যালটি, পরিদর্শন
-        ['label' => 'beauty::menu.franchise', 'icon' => 'building', 'route' => 'beauty.franchise.index', 'permission' => 'beauty.franchise.view'],
+        ['label' => 'beauty::menu.franchise', 'master_list' => true, 'icon' => 'building', 'route' => 'beauty.franchise.index', 'permission' => 'beauty.franchise.view'],
         ['label' => 'beauty::menu.redemptions', 'icon' => 'swap', 'route' => 'beauty.franchise.redemptions', 'permission' => 'beauty.franchise.view'],
         ['label' => 'beauty::menu.inspections', 'icon' => 'check', 'route' => 'beauty.franchise.inspections', 'permission' => 'beauty.franchise.view'],
-        ['label' => 'beauty::menu.academy', 'icon' => 'book', 'route' => 'beauty.academy.index', 'permission' => 'beauty.academy.manage'],
+        ['label' => 'beauty::menu.academy', 'master_list' => true, 'icon' => 'book', 'route' => 'beauty.academy.index', 'permission' => 'beauty.academy.manage'],
         ['label' => 'beauty::menu.rota', 'icon' => 'calendar', 'route' => 'beauty.rota.index', 'permission' => 'beauty.rota.view'],
         ['label' => 'beauty::menu.rota_attendance', 'icon' => 'clock', 'route' => 'beauty.rota.attendance', 'permission' => 'beauty.rota.manage', 'needs_module' => 'hr'],
         ['label' => 'beauty::menu.backbar', 'icon' => 'inventory', 'route' => 'beauty.backbar.restock', 'permission' => 'beauty.backbar.restock', 'needs_module' => 'inventory'],
-        ['label' => 'beauty::menu.shop_checklists', 'icon' => 'list', 'route' => 'beauty.shop_check.lists', 'permission' => 'beauty.checklist.manage'],
+        ['label' => 'beauty::menu.shop_checklists', 'master_list' => true, 'icon' => 'list', 'route' => 'beauty.shop_check.lists', 'permission' => 'beauty.checklist.manage'],
         // ⭐ গ্রাহক ধরে রাখা (B4) — মতামত আর হারিয়ে যাওয়া গ্রাহক
         ['label' => 'beauty::menu.reviews', 'icon' => 'star', 'route' => 'beauty.review.index', 'permission' => 'beauty.review.view'],
         ['label' => 'beauty::menu.lapsed', 'icon' => 'megaphone', 'route' => 'beauty.lapsed.index', 'permission' => 'beauty.retention.manage'],
         ['label' => 'beauty::menu.renewals', 'icon' => 'refresh', 'route' => 'beauty.renewal.index', 'permission' => 'beauty.membership.renewals'],
         ['label' => 'beauty::menu.offers', 'icon' => 'promotion', 'route' => 'beauty.offer.index', 'permission' => 'beauty.offer.manage'],
         // ⭐ কর্পোরেট বাকি (পরিকল্পনা ৫৭)
-        ['label' => 'beauty::menu.corporate', 'icon' => 'building', 'route' => 'beauty.corporate.index', 'permission' => 'beauty.corporate.manage'],
+        ['label' => 'beauty::menu.corporate', 'master_list' => true, 'icon' => 'building', 'route' => 'beauty.corporate.index', 'permission' => 'beauty.corporate.manage'],
         // ⭐ হোটেলের স্পা — রুমের চার্জ মেলানো (সারি 95)
         ['label' => 'beauty::menu.room_charges', 'icon' => 'building', 'route' => 'beauty.pms.charges', 'permission' => 'beauty.pms.view'],
         // ⭐ আগাম বিক্রির পরিকল্পনা (CRM-এর ভাগ) — বেচা গ্রাহকের পাতা থেকে
         // plan row 51 - off-peak prices online
-        ['label' => 'beauty::menu.off_peak', 'icon' => 'promotion', 'route' => 'beauty.off_peak', 'permission' => 'beauty.price.manage'],
+        ['label' => 'beauty::menu.off_peak', 'master_list' => true, 'icon' => 'promotion', 'route' => 'beauty.off_peak', 'permission' => 'beauty.price.manage'],
         // ⭐ প্যাকেজ আর সদস্যপদ বানানোর আসল পাতা (মালিক, CO ২০ ডিসেম্বর ২০২৬) — পুরনো এক-পাতার ছক এখানে ফেরে
-        ['label' => 'beauty::menu.package_plans', 'icon' => 'receipt', 'route' => 'beauty.package_plan.index', 'permission' => 'beauty.package.view'],
-        ['label' => 'beauty::menu.membership_plans', 'icon' => 'star', 'route' => 'beauty.membership_plan.index', 'permission' => 'beauty.membership.view'],
+        ['label' => 'beauty::menu.package_plans', 'master_list' => true, 'icon' => 'receipt', 'route' => 'beauty.package_plan.index', 'permission' => 'beauty.package.view'],
+        ['label' => 'beauty::menu.membership_plans', 'master_list' => true, 'icon' => 'star', 'route' => 'beauty.membership_plan.index', 'permission' => 'beauty.membership.view'],
         ['label' => 'beauty::menu.commission', 'icon' => 'wallet', 'route' => 'beauty.commission.index', 'permission' => 'beauty.commission.view_own'],
-        ['label' => 'beauty::menu.commission_plans', 'icon' => 'scale', 'route' => 'beauty.commission.plans', 'permission' => 'beauty.commission.approve'],
+        ['label' => 'beauty::menu.commission_plans', 'master_list' => true, 'icon' => 'scale', 'route' => 'beauty.commission.plans', 'permission' => 'beauty.commission.approve'],
     ],
     'reports' => [
         // ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): রিপোর্টের পাতা আর দিনশেষ মেনুতে; বাকি নয়টা রিপোর্ট সেন্টারে (`center_only`) — আগাম টাকার দুটো সেখানেও কেবল নিজের চাবিতে

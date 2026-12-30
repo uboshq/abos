@@ -38,11 +38,11 @@ return [
      */
     'menu' => [
         'master' => [
-            ['label' => 'commerce::menu.shops', 'icon' => 'building', 'route' => 'commerce.shop.index', 'permission' => 'commerce.view'],
-            ['label' => 'commerce::menu.online_products', 'icon' => 'list', 'route' => 'commerce.listing.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.shops', 'master_list' => true, 'icon' => 'building', 'route' => 'commerce.shop.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.online_products', 'master_list' => true, 'icon' => 'list', 'route' => 'commerce.listing.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.listing_import', 'icon' => 'share', 'route' => 'commerce.listing.import', 'permission' => 'commerce.listing.manage'],
             // ⭐ E3 — কিট
-            ['label' => 'commerce::menu.bundles', 'icon' => 'inventory', 'route' => 'commerce.bundle.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.bundles', 'master_list' => true, 'icon' => 'inventory', 'route' => 'commerce.bundle.index', 'permission' => 'commerce.view'],
             ['from' => 'inventory', 'label' => 'commerce::menu.products', 'icon' => 'inventory', 'route' => 'inventory.product.index',
                 'permission' => 'inventory.product.view', 'opens' => ['inventory.product.*']],
             ['from' => 'master_data', 'label' => 'commerce::menu.categories', 'icon' => 'list', 'route' => 'master_data.product_category.index',
@@ -72,9 +72,9 @@ return [
             ['label' => 'commerce::menu.returns', 'icon' => 'receipt', 'route' => 'commerce.return.index', 'permission' => 'commerce.view'],
             // ⭐ D5ঙ (24 Dec 2026) — সাবস্ক্রিপশন (নিয়মিত অর্ডার)
             // ⭐ D5চ (24 Dec 2026) — ফ্ল্যাশ সেল
-            ['label' => 'commerce::menu.flash_sales', 'icon' => 'star', 'route' => 'commerce.flash.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.flash_sales', 'master_list' => true, 'icon' => 'star', 'route' => 'commerce.flash.index', 'permission' => 'commerce.view'],
             // ⭐ ফ্রি ডেলিভারির নিয়ম (সই হয়ে চালু)
-            ['label' => 'commerce::menu.free_delivery', 'icon' => 'truck', 'route' => 'commerce.free_delivery.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.free_delivery', 'master_list' => true, 'icon' => 'truck', 'route' => 'commerce.free_delivery.index', 'permission' => 'commerce.view'],
             // ⭐ D5ছ (25 Dec 2026) — রেফারাল
             ['label' => 'commerce::menu.referrals', 'icon' => 'customer', 'route' => 'commerce.referral.index', 'permission' => 'commerce.view'],
             // ⭐ D6ঘ (28 Dec 2026) — Daraz/Shopify/WooCommerce জোড়া
@@ -85,7 +85,7 @@ return [
             ['label' => 'commerce::menu.flows', 'icon' => 'refresh', 'route' => 'commerce.flow.index', 'permission' => 'commerce.view'],
             // ⭐ D7 (29 Dec 2026) — কুইক কমার্স: তোলার সারি আর রাইডার; হাব/রাইডার/পাওনা
             ['label' => 'commerce::menu.quick', 'icon' => 'clock', 'route' => 'commerce.quick.index', 'permission' => 'commerce.view'],
-            ['label' => 'commerce::menu.quick_setup', 'icon' => 'settings', 'route' => 'commerce.quick.setup', 'permission' => 'commerce.quick.manage'],
+            ['label' => 'commerce::menu.quick_setup', 'master_list' => true, 'icon' => 'settings', 'route' => 'commerce.quick.setup', 'permission' => 'commerce.quick.manage'],
             ['label' => 'commerce::menu.quick_pay', 'icon' => 'cash', 'route' => 'commerce.quick.pay', 'permission' => 'commerce.quick.manage'],
             // ⭐ D6ঙ (28 Dec 2026) — রিপোর্ট আর লাইভ ভিউ
             // ⭐ E2 — দোকান থেকে চাওয়া দর
@@ -93,10 +93,10 @@ return [
             ['label' => 'commerce::menu.reports', 'report_fold' => true, 'icon' => 'reports', 'route' => 'commerce.report.index', 'permission' => 'commerce.view'],
             // ⭐ D6ক (26 Dec 2026) — রিভিউ ও রেটিং
             ['label' => 'commerce::menu.reviews', 'icon' => 'chat', 'route' => 'commerce.review.index', 'permission' => 'commerce.view'],
-            ['label' => 'commerce::menu.pages', 'icon' => 'book', 'route' => 'commerce.content.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.pages', 'master_list' => true, 'icon' => 'book', 'route' => 'commerce.content.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.trade_people', 'icon' => 'people', 'route' => 'commerce.trade.index', 'permission' => 'commerce.view'],
-            ['label' => 'commerce::menu.trade_catalogs', 'icon' => 'book', 'route' => 'commerce.trade_catalog.index', 'permission' => 'commerce.view'],
-            ['label' => 'commerce::menu.search_words', 'icon' => 'book', 'route' => 'commerce.search_word.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.trade_catalogs', 'master_list' => true, 'icon' => 'book', 'route' => 'commerce.trade_catalog.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.search_words', 'master_list' => true, 'icon' => 'book', 'route' => 'commerce.search_word.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.pick_list', 'icon' => 'receipt', 'route' => 'commerce.order.pick_list', 'permission' => 'commerce.order.manage'],
             ['label' => 'commerce::menu.order_export', 'icon' => 'share', 'route' => 'commerce.order.export', 'permission' => 'commerce.order.manage'],
             ['label' => 'commerce::menu.shop_pauses', 'icon' => 'calendar', 'route' => 'commerce.shop_pause.index', 'permission' => 'commerce.view'],

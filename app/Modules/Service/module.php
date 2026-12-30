@@ -28,7 +28,6 @@ $menu = [
     ],
     'transactions' => [
         // ⭐ জব কার্ড — S2 (জমা নেওয়া, ওয়ারেন্টি যাচাই, স্লিপ আর ট্যাগ, SMS)
-        ['label' => 'service::menu.new_job', 'icon' => 'plus', 'route' => 'service.job.create', 'permission' => 'service.job.create', 'cta' => true],
         ['label' => 'service::menu.jobs', 'icon' => 'list', 'route' => 'service.job.index', 'permission' => 'service.job.view'],
         // ⭐ ফাঁক ১৫ — প্রতিষ্ঠানের অনেক যন্ত্র একসাথে: মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬) — এখন + বোতামে ('repair_batch')
         // ⭐ S3 — বোর্ড আর তিনটা কাজের সারি (জব কার্ডের তালিকাই, ধাপ ধরে ছাঁকা)
@@ -53,20 +52,20 @@ $menu = [
         ['label' => 'service::menu.serial_lookup', 'icon' => 'list', 'route' => 'inventory.serial.index',
             'permission' => 'inventory.serial.view', 'from' => 'inventory',
             'shown_when' => [\App\Modules\Service\Support\ServiceDesk::class, 'opens']],
-        ['label' => 'service::menu.technicians', 'icon' => 'people', 'route' => 'service.technician.index', 'permission' => 'service.job.view'],
-        ['label' => 'service::menu.tools', 'icon' => 'settings', 'route' => 'service.tool.index', 'permission' => 'service.technician.manage'], // ⭐ ফাঁক ১৪৮
+        ['label' => 'service::menu.technicians', 'master_list' => true, 'icon' => 'people', 'route' => 'service.technician.index', 'permission' => 'service.job.view'],
+        ['label' => 'service::menu.tools', 'master_list' => true, 'icon' => 'settings', 'route' => 'service.tool.index', 'permission' => 'service.technician.manage'], // ⭐ ফাঁক ১৪৮
         ['label' => 'service::menu.skills_matrix', 'report_fold' => true, 'icon' => 'people', 'route' => 'service.report.skills', 'permission' => 'service.job.view'], // ⭐ ফাঁক ২৫৬
-        ['label' => 'service::menu.bulletins', 'icon' => 'list', 'route' => 'service.bulletin.index', 'permission' => 'service.technician.manage'], // ⭐ ফাঁক ২৩৪
-        ['label' => 'service::menu.equipment', 'icon' => 'inventory', 'route' => 'service.equipment.index', 'permission' => 'service.job.view'], // ⭐ ফাঁক ২৩৬
+        ['label' => 'service::menu.bulletins', 'master_list' => true, 'icon' => 'list', 'route' => 'service.bulletin.index', 'permission' => 'service.technician.manage'], // ⭐ ফাঁক ২৩৪
+        ['label' => 'service::menu.equipment', 'master_list' => true, 'icon' => 'inventory', 'route' => 'service.equipment.index', 'permission' => 'service.job.view'], // ⭐ ফাঁক ২৩৬
         ['label' => 'service::menu.ewaste', 'icon' => 'settings', 'route' => 'service.ewaste.index', 'permission' => 'service.technician.manage'], // ⭐ ফাঁক ১৫৬
         // ⭐ S5 — সেবার দামের তালিকা
-        ['label' => 'service::menu.price_list', 'icon' => 'wallet', 'route' => 'service.price.index', 'permission' => 'service.job.view'],
-        ['label' => 'service::menu.part_fits', 'icon' => 'wallet', 'route' => 'service.fit.index', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৪১
+        ['label' => 'service::menu.price_list', 'master_list' => true, 'icon' => 'wallet', 'route' => 'service.price.index', 'permission' => 'service.job.view'],
+        ['label' => 'service::menu.part_fits', 'master_list' => true, 'icon' => 'wallet', 'route' => 'service.fit.index', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৪১
         // ⓘ ধাপ S6 (পরে, মালিকের OK নিয়ে) — এন্টারপ্রাইজের জন্য
         // ⭐ S6 — সেবা চুক্তি আর বাড়তি ওয়ারেন্টি
-        ['label' => 'service::menu.contracts', 'icon' => 'book', 'route' => 'service.contract.index', 'permission' => 'service.job.view'],
+        ['label' => 'service::menu.contracts', 'master_list' => true, 'icon' => 'book', 'route' => 'service.contract.index', 'permission' => 'service.job.view'],
         // ⭐ ফাঁক ১০৯ — আগে কেনা সার্ভিস প্যাকেজ
-        ['label' => 'service::menu.packages', 'icon' => 'wallet', 'route' => 'service.package.index', 'permission' => 'service.job.view'],
+        ['label' => 'service::menu.packages', 'master_list' => true, 'icon' => 'wallet', 'route' => 'service.package.index', 'permission' => 'service.job.view'],
         // ⭐ S6 ধাপ ৩ — মাঠের সেবা (দিনের তালিকা; টেকনিশিয়ান নিজেরটা)
         ['label' => 'service::menu.field_service', 'icon' => 'globe', 'route' => 'service.field.index', 'permission' => 'service.job.view'],
         // ⭐ ফাঁক ৬৩ — মাঠের ভিজিটের ক্যালেন্ডার
@@ -110,9 +109,9 @@ $menu = [
     'settings' => [
         // ⭐ S5 — সার্ভিসের নিজের সেটিংস
         ['label' => 'service::menu.settings', 'icon' => 'settings', 'route' => 'service.settings', 'permission' => 'service.settings.manage'],
-        ['label' => 'service::menu.sms_templates', 'icon' => 'chat', 'route' => 'service.sms.templates', 'permission' => 'service.settings.manage'],
+        ['label' => 'service::menu.sms_templates', 'master_list' => true, 'icon' => 'chat', 'route' => 'service.sms.templates', 'permission' => 'service.settings.manage'],
         // ⭐ ফাঁক ৬৭ — যন্ত্রের ধরন ধরে জমার ফর্মের নিজস্ব ঘর
-        ['label' => 'service::menu.job_fields', 'icon' => 'settings', 'route' => 'service.fields', 'permission' => 'service.settings.manage'],
+        ['label' => 'service::menu.job_fields', 'master_list' => true, 'icon' => 'settings', 'route' => 'service.fields', 'permission' => 'service.settings.manage'],
     ],
 ];
 

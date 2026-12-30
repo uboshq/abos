@@ -248,7 +248,7 @@ return [
              * ⓘ জায়গাটা কাজের ক্রমেই: যার কাছে দায়, তার কাছেই আমানত —
              * প্রতিষ্ঠানটা ঠিক দুইয়ের মাঝখানে পড়ে।
              */
-            ['label' => 'finance::institution.title', 'icon' => 'building',
+            ['label' => 'finance::institution.title', 'master_list' => true, 'icon' => 'building',
                 'route' => 'finance.institution.index', 'permission' => 'finance.institution.view'],
 
             /*
@@ -310,7 +310,7 @@ return [
             পর্দা রোজকার কাজের জায়গা নিত।
         */
         'settings' => [
-            ['label' => 'finance::menu.deposit_kinds', 'icon' => 'settings',
+            ['label' => 'finance::menu.deposit_kinds', 'master_list' => true, 'icon' => 'settings',
                 'route' => 'finance.deposit_kind.index', 'permission' => 'finance.deposit.view'],
 
             /*

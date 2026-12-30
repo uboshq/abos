@@ -85,9 +85,9 @@ return [
                 'permission' => 'crm.ticket.view'],
             ['label' => 'crm::deskset.title', 'icon' => 'help', 'route' => 'crm.desk.setup',
                 'permission' => 'crm.desk.manage'],
-            ['label' => 'crm::landing.title', 'icon' => 'documents', 'route' => 'crm.landing.index',
+            ['label' => 'crm::landing.title', 'master_list' => true, 'icon' => 'documents', 'route' => 'crm.landing.index',
                 'permission' => 'crm.campaign.view'],
-            ['label' => 'crm::object.title', 'icon' => 'documents', 'route' => 'crm.object.index',
+            ['label' => 'crm::object.title', 'master_list' => true, 'icon' => 'documents', 'route' => 'crm.object.index',
                 'permission' => 'crm.object.view'],
             ['label' => 'crm::workflow.title', 'icon' => 'reports', 'route' => 'crm.workflow.index',
                 'permission' => 'crm.workflow.view'],
@@ -103,10 +103,10 @@ return [
                 'permission' => 'crm.visit.view_all'],
             ['label' => 'crm::activity.title', 'icon' => 'inbox', 'route' => 'crm.activity.index',
                 'permission' => 'crm.activity.view'],
-            ['label' => 'crm::booking.title', 'icon' => 'inbox', 'route' => 'crm.booking.index',
+            ['label' => 'crm::booking.title', 'master_list' => true, 'icon' => 'inbox', 'route' => 'crm.booking.index',
                 'permission' => 'crm.booking.view'],
             /* ⭐ জ্ঞানভাণ্ডার — ডেস্কের উত্তর, আর গ্রাহকের সাহায্য পোর্টালে */
-            ['label' => 'crm::kb.kb', 'icon' => 'documents', 'route' => 'crm.kb.index',
+            ['label' => 'crm::kb.kb', 'master_list' => true, 'icon' => 'documents', 'route' => 'crm.kb.index',
                 'permission' => 'crm.kb.view'],
             /* ⭐ CSAT আর NPS */
             ['label' => 'crm::survey.title', 'icon' => 'reports', 'route' => 'crm.survey.index',
@@ -133,13 +133,13 @@ return [
             ['label' => 'crm::sharing.title', 'icon' => 'people', 'route' => 'crm.sharing.index',
                 'permission' => 'crm.sharing.manage'],
             /* ⭐ পঞ্চম ফাঁক ৩৩ — দোকানের CRM */
-            ['label' => 'crm::outlet.title', 'icon' => 'people', 'route' => 'crm.outlet.index',
+            ['label' => 'crm::outlet.title', 'master_list' => true, 'icon' => 'people', 'route' => 'crm.outlet.index',
                 'permission' => 'crm.outlet.view'],
             /* ⭐ পঞ্চম ফাঁক ৩২ — আবার কেনার মনে করানো */
             ['label' => 'crm::repurchase.title', 'icon' => 'calendar', 'route' => 'crm.repurchase.index',
                 'permission' => 'crm.repurchase.manage'],
             /* ⭐ তৃতীয় ফাঁক ২০ — পার্টনার আর ডিল রেজিস্ট্রেশন */
-            ['label' => 'crm::partners.title', 'icon' => 'people', 'route' => 'crm.partners.index',
+            ['label' => 'crm::partners.title', 'master_list' => true, 'icon' => 'people', 'route' => 'crm.partners.index',
                 'permission' => 'crm.partners.manage'],
             /* ⭐ তৃতীয় ফাঁক ১৯ — রেকর্ডের নিয়ম */
             ['label' => 'crm::rules.title', 'icon' => 'documents', 'route' => 'crm.rules.index',
@@ -157,11 +157,11 @@ return [
             ['label' => 'crm::goal.title', 'icon' => 'star', 'route' => 'crm.goal.index',
                 'permission' => 'crm.goal.view'],
             /* ⭐ তৃতীয় ফাঁক ১১ — গ্রাহক আর লিডের মানুষেরা */
-            ['label' => 'crm::contact.title', 'icon' => 'people', 'route' => 'crm.contact.index',
+            ['label' => 'crm::contact.title', 'master_list' => true, 'icon' => 'people', 'route' => 'crm.contact.index',
                 'permission' => 'crm.contact.view'],
             /* ⭐ দ্বিতীয় ফাঁক ৯ — ভিজিটিং কার্ড থেকে লিড: মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬) — এখন উপরের + বোতামে ([[config/create_menu.php]] 'crm_card') */
             /* ⭐ দ্বিতীয় ফাঁক ৫ — প্লেবুক */
-            ['label' => 'crm::playbook.title', 'icon' => 'documents', 'route' => 'crm.playbook.index',
+            ['label' => 'crm::playbook.title', 'master_list' => true, 'icon' => 'documents', 'route' => 'crm.playbook.index',
                 'permission' => 'crm.playbook.manage'],
             /* ⭐ দ্বিতীয় ফাঁক ৪ — রেকর্ড থেকে পাঠানো মেইল, খোলা/ক্লিক */
             ['label' => 'crm::email.title', 'icon' => 'mail', 'route' => 'crm.email.index',
@@ -172,9 +172,9 @@ return [
             /* ⭐ C5 — প্রচারণা, গ্রাহকের ভাগ, ওয়েব-ফর্ম (এক চাবিতে) */
             ['label' => 'crm::campaign.campaigns', 'icon' => 'messaging', 'route' => 'crm.campaign.index',
                 'permission' => 'crm.campaign.view'],
-            ['label' => 'crm::segment.segments', 'icon' => 'inbox', 'route' => 'crm.segment.index',
+            ['label' => 'crm::segment.segments', 'master_list' => true, 'icon' => 'inbox', 'route' => 'crm.segment.index',
                 'permission' => 'crm.campaign.view'],
-            ['label' => 'crm::webform.forms', 'icon' => 'mail', 'route' => 'crm.webform.index',
+            ['label' => 'crm::webform.forms', 'master_list' => true, 'icon' => 'mail', 'route' => 'crm.webform.index',
                 'permission' => 'crm.campaign.view'],
         ],
         /* ⭐ সপ্তম তালিকা ২ — CRM-এর রিপোর্টগুলো রিপোর্ট সেন্টারে ([[ReportCenterController]] 'reports' দল পড়ে) */

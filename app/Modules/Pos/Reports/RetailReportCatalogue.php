@@ -88,7 +88,8 @@ final class RetailReportCatalogue
             foreach (array_merge(array_values($module['groups'] ?? []), array_values($module['center'] ?? [])) as $rows) {
                 foreach ($rows as $row) {
                     if (($row['url'] ?? null) !== null) {
-                        $byUrl[$row['url']] = (string) $row['label'];
+                        // ⓘ দুই মডিউলে থাকা সারির ঠিকানায় `_via` লেজ ([[MenuBuilder::keepTheHost()]]) — সেটা ছাড়া মেলানো
+                        $byUrl[preg_replace('/[?&]_via=[a-z_]+$/', '', (string) $row['url'])] = (string) $row['label'];
                     }
                 }
             }

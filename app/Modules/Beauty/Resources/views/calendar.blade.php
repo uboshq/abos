@@ -9,9 +9,17 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::menu.calendar') }}</x-slot:title>
 
-    @can('beauty.rota.manage')
-        <div class="mb-3 flex justify-end"><x-ui.button :href="route('beauty.blocks')" tone="secondary" data-calendar-blocks>{{ __('beauty::desk.block.link') }}</x-ui.button></div>
-    @endcan
+    @canany(['beauty.rota.manage', 'beauty.appointment.create'])
+        <div class="mb-3 flex flex-wrap justify-end gap-2">
+            @can('beauty.rota.manage')
+                <x-ui.button :href="route('beauty.blocks')" tone="secondary" data-calendar-blocks>{{ __('beauty::desk.block.link') }}</x-ui.button>
+            @endcan
+            @can('beauty.appointment.create')
+                {{-- ⭐ "নতুন বুকিং" মেনুর সারি থেকে এখানে আর "+" বোতামে (মালিক, ৩০ ডিসেম্বর ২০২৬) --}}
+                <x-ui.button tone="primary" icon="plus" :href="route('beauty.booking.create')" data-calendar-new>{{ __('beauty::menu.new_booking') }}</x-ui.button>
+            @endcan
+        </div>
+    @endcanany
 
     <x-ui.saved />
     <x-ui.page-header :title="__('beauty::menu.calendar')" :subtitle="$day->translatedFormat('l, j F Y')" />

@@ -231,9 +231,9 @@ return [
         ],
 
         'master' => [
-            ['label' => 'restaurant::menu.tables', 'icon' => 'columns', 'route' => 'restaurant.table.index',
+            ['label' => 'restaurant::menu.tables', 'master_list' => true, 'icon' => 'columns', 'route' => 'restaurant.table.index',
                 'permission' => 'restaurant.view'],
-            ['label' => 'restaurant::menu.menu_cards', 'icon' => 'list', 'route' => 'restaurant.card.index',
+            ['label' => 'restaurant::menu.menu_cards', 'master_list' => true, 'icon' => 'list', 'route' => 'restaurant.card.index',
                 'permission' => 'restaurant.view'],
             /*
              * ⭐ রেসিপি — `planned` ছিল, ১৫ সেপ্টেম্বর ২০২৬-এ আসল হলো।
@@ -242,17 +242,17 @@ return [
              * ঠিকানাটা এখানে আগে থেকেই ঘোষিত ছিল — কেবল পর্দাটা মজুদে
              * চলত। এখন দুইটাই এক জায়গায়।
              */
-            ['label' => 'restaurant::menu.recipes', 'icon' => 'book', 'route' => 'restaurant.recipe.index',
+            ['label' => 'restaurant::menu.recipes', 'master_list' => true, 'icon' => 'book', 'route' => 'restaurant.recipe.index',
                 'permission' => 'restaurant.recipe.view'],
             /*
              * ⭐ কম্বো ও মিল = POS-এর বান্ডেল অফার (এক ইঞ্জিন: [[BillPromotionEngine]]) — "বার্গার + ফ্রাই + কোক ৳৪৫০"
              *   ঠিক একটা বান্ডেল। আলাদা কম্বো-খাতা বানালে কাউন্টারে দুটো দামের নিয়ম লড়ত। POS বন্ধ থাকলে সারিটা লুকায়।
              */
-            ['label' => 'restaurant::menu.combos', 'icon' => 'plus', 'route' => 'pos.bundles',
+            ['label' => 'restaurant::menu.combos', 'master_list' => true, 'icon' => 'plus', 'route' => 'pos.bundles',
                 'permission' => 'pos.view', 'from' => 'pos'],
             ['label' => 'restaurant::menu.guests', 'icon' => 'customer', 'route' => 'restaurant.guest.index',
                 'permission' => 'restaurant.view'],
-            ['label' => 'restaurant::menu.equipment', 'icon' => 'settings', 'route' => 'restaurant.equipment.index',
+            ['label' => 'restaurant::menu.equipment', 'master_list' => true, 'icon' => 'settings', 'route' => 'restaurant.equipment.index',
                 'permission' => 'restaurant.view'],
         ],
 

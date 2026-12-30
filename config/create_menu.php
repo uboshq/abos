@@ -54,6 +54,17 @@ return [
         // ⓘ অফারের মেনু থেকে + বোতামে (মেনু ছাঁটাই, নিয়ম ক — মালিক, ২২ ডিসেম্বর ২০২৬); অফার বিক্রির দলে
         'promotion' => ['route' => 'promotion.create', 'label' => 'promotion::action.new', 'group' => 'sales', 'icon' => 'star',
             'can' => 'promotion.create', 'module' => 'promotion'],
+        // ⭐ তৈরির সারি মেনু থেকে "+"-এ (মালিক, ৩০ ডিসেম্বর ২০২৬: "প্লাস বাটন ক্রিয়েটগুলো প্লাস বাটনে ঢুকবে") — সেলুনের বুকিং, মাঠের চার এন্ট্রি
+        'beauty_booking' => ['route' => 'beauty.booking.create', 'label' => 'beauty::menu.new_booking', 'group' => 'sales', 'icon' => 'calendar',
+            'can' => 'beauty.appointment.create', 'module' => 'beauty'],
+        'si_secondary' => ['route' => 'sales_intel.entries.create', 'params' => ['kind' => 'secondary'], 'label' => 'sales_intel::menu.new_secondary', 'group' => 'sales',
+            'icon' => 'list', 'can' => 'sales_intel.entry.create', 'module' => 'sales_intel'],
+        'si_delivery' => ['route' => 'sales_intel.entries.create', 'params' => ['kind' => 'delivery'], 'label' => 'sales_intel::menu.new_delivery', 'group' => 'sales',
+            'icon' => 'challan', 'can' => 'sales_intel.entry.create', 'module' => 'sales_intel'],
+        'si_return' => ['route' => 'sales_intel.entries.create', 'params' => ['kind' => 'return'], 'label' => 'sales_intel::menu.new_return', 'group' => 'sales',
+            'icon' => 'arrow_down', 'can' => 'sales_intel.entry.create', 'module' => 'sales_intel'],
+        'si_primary' => ['route' => 'sales_intel.entries.create', 'params' => ['kind' => 'primary'], 'label' => 'sales_intel::menu.new_primary', 'group' => 'sales',
+            'icon' => 'truck', 'can' => 'sales_intel.entry.create', 'module' => 'sales_intel'],
         'customer' => ['route' => 'customer.create', 'label' => 'core.create.customer', 'group' => 'sales', 'icon' => 'customer',
             'can' => 'customer.create', 'module' => 'customer'],
         // ⓘ CRM-এর মেনু থেকে + বোতামে (মেনু ছাঁটাই, নিয়ম ক — মালিক, ২২ ডিসেম্বর ২০২৬): ভিজিটিং কার্ড থেকে লিড
@@ -115,7 +126,7 @@ return [
         // a depot: order → challan → bill → collection; order → goods in → bill → payment; and the books
         // ⛔ খালি চালান, খালি বিল আর পুরনো আদায়ের ফর্ম নেই — চালান আর বিল জন্মায় আদেশ/সরাসরি বিক্রি থেকে, টাকা নেওয়া হিসাবের
         //   আদায় ভাউচারে ('receipt'); "সব চালু"-র পরে (9f25a3346) সারি তিনটা আবার দেখা দিয়েছিল (sp1: AnInvoiceHasOnlyTwoDoors …)
-        'depot' => ['direct_sale', 'quotation', 'sales_order', 'deposit_report', 'sales_return', 'promotion', 'customer', 'crm_card',
+        'depot' => ['direct_sale', 'quotation', 'sales_order', 'deposit_report', 'sales_return', 'promotion', 'customer', 'crm_card', 'si_secondary', 'si_delivery', 'si_return', 'si_primary',
             // ⛔ খালি ক্রয় বিল আর ক্রয়ের পেমেন্ট পাতা নেই — বিল জন্মায় মাল গ্রহণে/সরাসরি ক্রয়ে (১৯ সেপ্টেম্বর ২০২৬), টাকা যায় হিসাবের
             //   পেমেন্ট ভাউচারে ('payment'); আমার ২০ ডিসেম্বরের তালিকা দুটোকে আবার খুলে দিয়েছিল (Mac run rt21re)
             'direct_purchase', 'purchase_order', 'goods_receipt', 'purchase_return', 'supplier',

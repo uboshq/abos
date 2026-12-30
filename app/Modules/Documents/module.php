@@ -109,7 +109,7 @@ return [
             // ⓘ মেনু ছাঁটাই, নিয়ম ক: আমার, শেয়ার করা, সাম্প্রতিক, প্রিয় (আর নিচের আর্কাইভ, রিসাইকেল বিন) — একই তালিকার ভাগ, এখন
             //   সেন্টারের ওপরের "দেখা" সারিতে ([[documents::index]] `$viewTabs`); প্রতিটা নিজের পুরনো ঠিকানাতেই খোলে
             // ⭐ সপ্তম ধাপ — ছাঁচ আর সম্পাদক (ABOS-এর ছাপার যন্ত্রে PDF)
-            ['label' => 'documents::menu.templates', 'icon' => 'columns', 'route' => 'documents.templates',
+            ['label' => 'documents::menu.templates', 'master_list' => true, 'icon' => 'columns', 'route' => 'documents.templates',
                 'permission' => 'documents.view'],
             // ⓘ মেনু ছাঁটাই, নিয়ম ক: "নতুন ছাঁচ" (সম্পাদক) — ছাঁচের তালিকার "নতুন" বোতাম
             ['label' => 'documents::menu.expiry', 'icon' => 'calendar', 'route' => 'documents.expiry',

@@ -36,10 +36,10 @@ return [
         ],
         'master' => [
             // ⭐ সম্পদের শ্রেণি — পাঁচ খাত আর ডিফল্ট আয়ু (স্থায়ী সম্পদ ধাপ ১)
-            ['from' => 'accounts', 'label' => 'accounts::menu.asset_categories', 'icon' => 'building', 'route' => 'accounts.asset.category.index', 'permission' => 'accounts.asset.manage'],
+            ['from' => 'accounts', 'label' => 'accounts::menu.asset_categories', 'master_list' => true, 'icon' => 'building', 'route' => 'accounts.asset.category.index', 'permission' => 'accounts.asset.manage'],
         ],
         'transactions' => [
-            ['from' => 'accounts', 'label' => 'accounts::menu.assets', 'icon' => 'building', 'route' => 'accounts.asset.index', 'permission' => 'accounts.asset.view'],
+            ['from' => 'accounts', 'label' => 'accounts::menu.assets', 'master_list' => true, 'icon' => 'building', 'route' => 'accounts.asset.index', 'permission' => 'accounts.asset.view'],
             ['from' => 'accounts', 'label' => 'accounts::menu.asset_verifications', 'icon' => 'building', 'route' => 'accounts.asset.verify.index', 'permission' => 'accounts.asset.view'],
         ],
         // ⓘ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): নিবন্ধন আর অবচয়ের তফসিল মেনুতে; বাকি আটটা `center_only` — রিপোর্ট

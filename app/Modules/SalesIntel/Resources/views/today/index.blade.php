@@ -37,6 +37,7 @@
     <x-slot:title>{{ __('sales_intel::menu.today') }}</x-slot:title>
 
     <div class="space-y-4">
+        @include('sales_intel::partials.new-entry')
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
             <{{ $headingTag }} data-page-title class="text-xl font-bold text-(--color-ink)">
                 {{ __('sales_intel::menu.today') }}

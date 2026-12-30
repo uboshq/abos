@@ -136,7 +136,8 @@ final class ReportFold
     {
         [$code, $title] = self::bucketOf($entry, $group, $row);
         $buckets[$code] ??= ['title' => $title, 'rows' => []];
-        $buckets[$code]['rows'][(string) $row['url']] ??= $row;
+        // ⓘ দুই মডিউলে থাকা সারির ঠিকানায় `_via` লেজ ([[MenuBuilder::keepTheHost()]]) — সেটা ছাড়া মেলানো
+        $buckets[$code]['rows'][(string) preg_replace('/[?&]_via=[a-z_]+$/', '', (string) $row['url'])] ??= $row;
     }
 
     /**

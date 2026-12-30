@@ -376,7 +376,7 @@ return [
             // ⭐ চেক ছাপা — চেকের খাতার পাশে (মালিকের নমুনা, ১০ নভেম্বর ২০২৬): ছাপা চেকের খাতা, শুধু চেক ছাপা (হিসাব ছাড়া), বই ও মাপ
             ['label' => 'accounts::cheque_print.menu_log', 'icon' => 'book', 'route' => 'accounts.cheque.print.log', 'permission' => 'accounts.cheque.view', 'shown_when' => [AccountsProcess::class, 'chequesShown']],
             ['label' => 'accounts::cheque_print.menu', 'icon' => 'challan', 'route' => 'accounts.cheque.print.free', 'permission' => 'accounts.cheque.print_free', 'shown_when' => [AccountsProcess::class, 'chequesShown']],
-            ['label' => 'accounts::cheque_print.menu_setup', 'icon' => 'settings', 'route' => 'accounts.cheque.print.setup', 'permission' => 'accounts.cheque.layout', 'shown_when' => [AccountsProcess::class, 'chequesShown']],
+            ['label' => 'accounts::cheque_print.menu_setup', 'master_list' => true, 'icon' => 'settings', 'route' => 'accounts.cheque.print.setup', 'permission' => 'accounts.cheque.layout', 'shown_when' => [AccountsProcess::class, 'chequesShown']],
             /*
              * ⭐ ডেবিট ও ক্রেডিট নোট — মানচিত্র §৭, ২০ সেপ্টেম্বর ২০২৬।
              *

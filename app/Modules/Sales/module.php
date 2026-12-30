@@ -426,10 +426,10 @@ return [
              * [[PlannedScreenController]]-এর সৎ পাতায় যায়।
              */
             // ⭐ আসল পাতা — মূল্য তালিকা, ২৭ সেপ্টেম্বর ২০২৬ (আগে 'তৈরি হচ্ছে')
-            ['label' => 'sales::planned.pricing_lists', 'cluster' => 'pricing', 'icon' => 'wallet', 'route' => 'sales.price_list.index',
+            ['label' => 'sales::planned.pricing_lists', 'master_list' => true, 'cluster' => 'pricing', 'icon' => 'wallet', 'route' => 'sales.price_list.index',
                 'permission' => 'sales.order.view'],
             // ⭐ আসল পাতা — দর তালিকা: গ্রাহক, ধরন (চ্যানেল/ডিলার স্তর), এলাকা, আর সবার বিশেষ দাম (৫ অক্টোবর ২০২৬; আগে 'তৈরি হচ্ছে')
-            ['label' => 'sales::planned.pricing_customer', 'cluster' => 'pricing', 'icon' => 'wallet', 'route' => 'sales.price_book.index',
+            ['label' => 'sales::planned.pricing_customer', 'master_list' => true, 'cluster' => 'pricing', 'icon' => 'wallet', 'route' => 'sales.price_book.index',
                 'route_params' => ['target' => 'customer'], 'permission' => 'sales.price_list.view'],
             ['label' => 'sales::planned.pricing_dynamic', 'cluster' => 'pricing', 'icon' => 'wallet', 'route' => 'sales.planned',
                 'route_params' => ['screen' => 'pricing_dynamic'], 'permission' => 'sales.order.view'],
@@ -599,7 +599,7 @@ return [
              * দেওয়া হলো। আগে কেবল দ্বিতীয়টা ছিল, তাই "এই হারটা কে ঠিক
              * করল" প্রশ্নের উত্তর ছিল একজন মানুষের স্মৃতি।
              */
-            ['report_group' => 'schemes', 'label' => 'sales::menu.schemes', 'report_fold' => false, 'icon' => 'megaphone', 'route' => 'sales.scheme.index',
+            ['report_group' => 'schemes', 'label' => 'sales::menu.schemes', 'master_list' => true, 'report_fold' => false, 'icon' => 'megaphone', 'route' => 'sales.scheme.index',
                 'permission' => 'sales.scheme.view', 'setting' => 'sales.distribution_screens'],
             // ⓘ menu only, no 'setting': the counter's staff commission row opens this same address ([[DistributionScreens]])
             ['report_group' => 'schemes', 'label' => 'sales::menu.commission', 'report_fold' => false, 'icon' => 'wallet', 'route' => 'sales.commission.index',

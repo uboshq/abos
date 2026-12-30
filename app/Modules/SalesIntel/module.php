@@ -63,24 +63,20 @@ return [
             ['label' => 'sales_intel::menu.board', 'icon' => 'list', 'route' => 'sales_intel.board.index', 'permission' => 'sales_intel.report'],
         ],
         'master' => [
-            ['label' => 'sales_intel::menu.geography', 'icon' => 'globe', 'route' => 'sales_intel.geography.index', 'permission' => 'sales_intel.master.view'],
+            ['label' => 'sales_intel::menu.geography', 'master_list' => true, 'icon' => 'globe', 'route' => 'sales_intel.geography.index', 'permission' => 'sales_intel.master.view'],
             // ⭐ ধাপ ২ — তৈরি (১ ডিসেম্বর ২০২৬)
             // ⓘ আইকন সেগুলোই যা সত্যিই আঁকে (EveryIconNameActuallyDrawsSomethingTest — truck/store/map আঁকে না)
-            ['label' => 'sales_intel::menu.distributors', 'icon' => 'building', 'route' => 'sales_intel.distributors.index', 'permission' => 'sales_intel.master.view'],
-            ['label' => 'sales_intel::menu.outlets', 'icon' => 'customer', 'route' => 'sales_intel.outlets.index', 'permission' => 'sales_intel.master.view'],
-            ['label' => 'sales_intel::menu.routes', 'icon' => 'globe', 'route' => 'sales_intel.routes.index', 'permission' => 'sales_intel.master.view'],
-            ['label' => 'sales_intel::menu.team', 'icon' => 'people', 'route' => 'sales_intel.team.index', 'permission' => 'sales_intel.master.view'],
+            ['label' => 'sales_intel::menu.distributors', 'master_list' => true, 'icon' => 'building', 'route' => 'sales_intel.distributors.index', 'permission' => 'sales_intel.master.view'],
+            ['label' => 'sales_intel::menu.outlets', 'master_list' => true, 'icon' => 'customer', 'route' => 'sales_intel.outlets.index', 'permission' => 'sales_intel.master.view'],
+            ['label' => 'sales_intel::menu.routes', 'master_list' => true, 'icon' => 'globe', 'route' => 'sales_intel.routes.index', 'permission' => 'sales_intel.master.view'],
+            ['label' => 'sales_intel::menu.team', 'master_list' => true, 'icon' => 'people', 'route' => 'sales_intel.team.index', 'permission' => 'sales_intel.master.view'],
             // ⭐ নমুনা v4-এর পর্দা ১৪ — তৈরি (৫ ডিসেম্বর ২০২৬)
-            ['label' => 'sales_intel::menu.products', 'icon' => 'list', 'route' => 'sales_intel.products.index', 'permission' => 'sales_intel.master.view'],
+            ['label' => 'sales_intel::menu.products', 'master_list' => true, 'icon' => 'list', 'route' => 'sales_intel.products.index', 'permission' => 'sales_intel.master.view'],
         ],
         'transactions' => [
             // ⭐ ধাপ ৩ — তৈরি (১ ডিসেম্বর ২০২৬)
-            ['label' => 'sales_intel::menu.ims', 'icon' => 'list', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'secondary'], 'permission' => 'sales_intel.entry.create'],
             // ⭐ নমুনা v3-এর পর্দা ৭ ও ৮ — তৈরি (২ ডিসেম্বর ২০২৬)
-            ['label' => 'sales_intel::menu.delivery', 'icon' => 'challan', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'delivery'], 'permission' => 'sales_intel.entry.create'],
-            ['label' => 'sales_intel::menu.returns', 'icon' => 'list', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'return'], 'permission' => 'sales_intel.entry.create'],
             ['label' => 'sales_intel::menu.collection', 'icon' => 'list', 'route' => 'sales_intel.collections.index', 'permission' => 'sales_intel.view'],
-            ['label' => 'sales_intel::menu.primary', 'icon' => 'list', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'primary'], 'permission' => 'sales_intel.entry.create'],
             // ⭐ নমুনা v4-এর পর্দা ১৫ — তৈরি (৫ ডিসেম্বর ২০২৬)
             ['label' => 'sales_intel::menu.distributor_summary', 'icon' => 'list', 'route' => 'sales_intel.summary.index', 'permission' => 'sales_intel.report'],
             // ⭐ ডিপোর মজুদ — পরিকল্পনার গ-৫ (নমুনা v6-এর পর্দা ২৪, ১০ ডিসেম্বর ২০২৬)
@@ -88,7 +84,7 @@ return [
             // ⭐ নমুনা v4-এর পর্দা ১৬ — তৈরি (৫ ডিসেম্বর ২০২৬)
             ['label' => 'sales_intel::menu.reconcile', 'icon' => 'list', 'route' => 'sales_intel.reconcile.index', 'permission' => 'sales_intel.view'],
             // ⭐ নমুনা v3-এর পর্দা ১০–১১ (abos-82) — ইনসেনটিভের নিয়ম ও হিসাব, বাজেট ও লক্ষ্য
-            ['label' => 'sales_intel::menu.incentive_schemes', 'icon' => 'list', 'route' => 'sales_intel.incentives.index', 'permission' => 'sales_intel.view'],
+            ['label' => 'sales_intel::menu.incentive_schemes', 'master_list' => true, 'icon' => 'list', 'route' => 'sales_intel.incentives.index', 'permission' => 'sales_intel.view'],
             // ⓘ ইনসেনটিভের হিসাব আর বাজেট — মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): ইনসেনটিভ আর লক্ষ্যের তালিকার নিজের ট্যাবে (`?tab=calc`, `?tab=budget`)
             ['label' => 'sales_intel::menu.targets', 'icon' => 'list', 'route' => 'sales_intel.targets.index', 'permission' => 'sales_intel.view'],
             // ⭐ নমুনা v4-এর পর্দা ১৭ — তৈরি (৫ ডিসেম্বর ২০২৬)

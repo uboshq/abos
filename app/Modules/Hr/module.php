@@ -90,9 +90,9 @@ return [
 
         'master' => [
             ['label' => 'hr::menu.employees', 'icon' => 'people', 'route' => 'hr.employee.index', 'permission' => 'hr.employee.view'],
-            ['label' => 'hr::menu.salary_heads', 'icon' => 'wallet', 'route' => 'hr.salary_head.index', 'permission' => 'hr.salary.manage'],
+            ['label' => 'hr::menu.salary_heads', 'master_list' => true, 'icon' => 'wallet', 'route' => 'hr.salary_head.index', 'permission' => 'hr.salary.manage'],
             // ⭐ ছুটির দিনের তালিকা — সরকারি ছুটি আর উৎসব (শ্রম আইন ধারা ১১৮; [[HolidayController]]; a6, ২১ অক্টোবর ২০২৬)
-            ['label' => 'hr::menu.holidays', 'icon' => 'calendar', 'route' => 'hr.holiday.index', 'permission' => 'hr.attendance.view'],
+            ['label' => 'hr::menu.holidays', 'master_list' => true, 'icon' => 'calendar', 'route' => 'hr.holiday.index', 'permission' => 'hr.attendance.view'],
             // ⭐ ভবিষ্য তহবিলের প্রস্তাবিত বদল — আজকের বনাম প্রস্তাবিত হার, তারিখ ধরে বসানো (a6, ২১ অক্টোবর ২০২৬)
             ['label' => 'hr::menu.pf_proposal', 'icon' => 'wallet', 'route' => 'hr.pf.proposal', 'permission' => 'hr.salary.view'],
         ],

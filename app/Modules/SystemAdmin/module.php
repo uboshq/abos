@@ -137,16 +137,16 @@ return [
             // ⭐ আমার প্যাকেজ — প্ল্যান, দাম, পরের বিল, সীমার ব্যবহার, "প্যাকেজ বাড়ান" (CO, মালিকের OK ২০ ডিসেম্বর ২০২৬); কেবল ভাড়ার ইনস্টলে
             ['label' => 'system_admin::menu.package', 'icon' => 'refresh', 'route' => 'system_admin.package', 'section' => 'org', 'loose' => true,
                 'permission' => 'system_admin.settings.manage', 'shown_when' => [PlatformRole::class, 'enabled', []]],
-            ['label' => 'system_admin::menu.companies', 'icon' => 'building', 'route' => 'system_admin.company.index', 'section' => 'org', 'loose' => true, 'platform_moves' => true, 'permission' => 'system_admin.company.manage'],
+            ['label' => 'system_admin::menu.companies', 'master_list' => true, 'icon' => 'building', 'route' => 'system_admin.company.index', 'section' => 'org', 'loose' => true, 'platform_moves' => true, 'permission' => 'system_admin.company.manage'],
             /*
              * ⭐ শাখার নিজের সারি — মালিকের নির্দেশ, ২৭ সেপ্টেম্বর ২০২৬।
              * ⓘ উপরের যুক্তি (শাখা কোম্পানির ভিতরের জিনিস) ঠিক ছিল, কিন্তু শাখা
              * খোলার পথ তখন লুকানো থাকত; মালিক আলাদা মেনু চাইলেন। ⚠️ একই চাবি
              * (`company.manage`) — নতুন চাবি লাইভের পুরনো ভূমিকায় পৌঁছাত না।
              */
-            ['label' => 'system_admin::menu.branches', 'icon' => 'building', 'route' => 'system_admin.branch.index', 'section' => 'org', 'loose' => true, 'permission' => 'system_admin.company.manage'],
-            ['label' => 'system_admin::menu.users', 'icon' => 'people', 'route' => 'system_admin.user.index', 'section' => 'people', 'loose' => true, 'permission' => 'system_admin.user.manage'],
-            ['label' => 'system_admin::menu.roles', 'icon' => 'lock', 'route' => 'system_admin.role.index', 'section' => 'people', 'loose' => true, 'permission' => 'system_admin.role.manage'],
+            ['label' => 'system_admin::menu.branches', 'master_list' => true, 'icon' => 'building', 'route' => 'system_admin.branch.index', 'section' => 'org', 'loose' => true, 'permission' => 'system_admin.company.manage'],
+            ['label' => 'system_admin::menu.users', 'master_list' => true, 'icon' => 'people', 'route' => 'system_admin.user.index', 'section' => 'people', 'loose' => true, 'permission' => 'system_admin.user.manage'],
+            ['label' => 'system_admin::menu.roles', 'master_list' => true, 'icon' => 'lock', 'route' => 'system_admin.role.index', 'section' => 'people', 'loose' => true, 'permission' => 'system_admin.role.manage'],
             // ⭐ দফা ৯ — দুই-ধাপ, ভুল লগইন, চালু ফোন, আপনাআপনি লগআউট এক পাতায়; ব্যবহারকারীর চাবিতেই
             ['label' => 'system_admin::menu.login_security', 'icon' => 'lock', 'route' => 'system_admin.login-security', 'section' => 'people', 'loose' => true, 'permission' => 'system_admin.user.manage'],
             /*
@@ -301,11 +301,11 @@ return [
              * ⭐ তাই ছাঁকনিগুলো তালিকার ভিতরে, আর মেনুতে তিনটা সত্যিকারের
              * আলাদা কাজ: বোর্ড, হিসাব, আর ছাঁচ।
              */
-            ['label' => 'core.notice.categories_title', 'icon' => 'filter', 'route' => 'system_admin.notice.category.index', 'section' => 'comms',
+            ['label' => 'core.notice.categories_title', 'master_list' => true, 'icon' => 'filter', 'route' => 'system_admin.notice.category.index', 'section' => 'comms',
                 'cluster' => 'notice', 'loose' => true,
                 'permission' => 'system_admin.notice.manage'],
 
-            ['label' => 'core.notice.templates_title', 'icon' => 'book', 'route' => 'system_admin.notice.template.index', 'section' => 'comms',
+            ['label' => 'core.notice.templates_title', 'master_list' => true, 'icon' => 'book', 'route' => 'system_admin.notice.template.index', 'section' => 'comms',
                 'cluster' => 'notice', 'loose' => true,
                 'permission' => 'system_admin.notice.manage'],
 
@@ -364,9 +364,9 @@ return [
              * ⓘ ওটা ইচ্ছাকৃতভাবে ছোঁয়া হয়নি: কন্ট্রোলারের চাবি বদলানো
              * মানে কার হাতে ক্ষমতা যাবে সেই সিদ্ধান্ত, আর সেটা মালিকের।
              */
-            ['label' => 'master_data::menu.number_series', 'icon' => 'sort', 'route' => 'master_data.series.index', 'section' => 'control',
+            ['label' => 'master_data::menu.number_series', 'master_list' => true, 'icon' => 'sort', 'route' => 'master_data.series.index', 'section' => 'control',
                 'permission' => 'system_admin.settings.manage'],
-            ['label' => 'core.custom_field.title', 'route' => 'system_admin.custom_field.index', 'section' => 'control', 'permission' => 'system_admin.settings.manage'],
+            ['label' => 'core.custom_field.title', 'master_list' => true, 'route' => 'system_admin.custom_field.index', 'section' => 'control', 'permission' => 'system_admin.settings.manage'],
             /*
              * ⛔ "আমার ব্যাকআপ" দুই সারি, দুই পাতা, একই নাম ছিল (গভীর অডিট, ২১ ডিসেম্বর ২০২৬) — ১৬ ডিসেম্বরের সার্ভারের কপি
              *   (সূচি, ফাইল) আর ২১ ডিসেম্বরের নামানো/পিসের কপি। এখন মেনুতে একটাই সারি ([[OwnBackupController]]); সার্ভারের কপির

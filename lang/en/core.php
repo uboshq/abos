@@ -2199,6 +2199,13 @@ return [
         'setup_watch' => 'Setup & monitoring',
         'si_entry' => 'Field daily entry',
         'si_dist' => 'Distributors',
+        'beauty_lists' => 'Beauty & salon',
+        'food_lists' => 'Restaurant',
+        'factory_lists' => 'Factory',
+        'repair_lists' => 'Service & repair',
+        'online_lists' => 'Online shop',
+        'field_lists' => 'Field sales',
+        'texts' => 'Templates, rules & recipients',
     ],
 
     // ⭐ ছাঁকনি প্যানেল — সব তালিকায় এক ([[filter-layout]], [[FilterSet]]; ১৪ নভেম্বর ২০২৬)

@@ -96,7 +96,7 @@ return [
              * নাম পেলে **চুপ করে কিছুই আঁকে না**, ভাঙে না। ⛔ ফল হত
              * মেনুতে একটা ফাঁকা ঘর — দেখতে সাজানো, অর্থহীন।
              */
-            ['label' => 'promotion::menu.promotions', 'icon' => 'star', 'route' => 'promotion.index',
+            ['label' => 'promotion::menu.promotions', 'master_list' => true, 'icon' => 'star', 'route' => 'promotion.index',
                 'permission' => 'promotion.view'],
 
             // ⓘ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): "নতুন অফার" — অফারের তালিকার "নতুন" বোতাম আর উপরের + বোতাম
@@ -107,7 +107,7 @@ return [
                 'permission' => 'promotion.gift'],
 
             /* ⓘ কুপনের কোড আর ক্রেতার পয়েন্ট — প্রতিটা নিজের চাবিতে */
-            ['label' => 'promotion::coupon_screen.menu', 'icon' => 'receipt', 'route' => 'promotion.coupon.index',
+            ['label' => 'promotion::coupon_screen.menu', 'master_list' => true, 'icon' => 'receipt', 'route' => 'promotion.coupon.index',
                 'permission' => 'promotion.coupon'],
             ['label' => 'promotion::loyalty_screen.title', 'icon' => 'wallet', 'route' => 'promotion.loyalty.index',
                 'permission' => 'promotion.loyalty'],

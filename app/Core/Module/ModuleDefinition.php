@@ -102,7 +102,7 @@ final class ModuleDefinition
          * ওখানে ক্রস-মডিউল ট্যাবের পুরো ব্যবস্থাটা কোনোদিন চলতেই পারেনি।
          * নতুন চাবি যোগ করলে এখানেও যোগ করবেন — এই লাইনটাই ঐ পাহারা।
          *
-         * @var array<string, list<array{label: string, route: string, icon?: string, permission?: string, route_params?: array<string, mixed>, planned?: bool, setting?: string, needs_setting?: string, needs_module?: string, also_closes?: list<string>, from?: string, opens?: list<string>, center_only?: bool, report_group?: string, report_fold?: bool, report_catalogue?: class-string, shown_when?: array{0: class-string, 1: string, 2?: list<mixed>}}>>
+         * @var array<string, list<array{label: string, route: string, icon?: string, permission?: string, route_params?: array<string, mixed>, planned?: bool, setting?: string, needs_setting?: string, needs_module?: string, also_closes?: list<string>, from?: string, opens?: list<string>, center_only?: bool, report_group?: string, report_fold?: bool, master_list?: bool, report_catalogue?: class-string, shown_when?: array{0: class-string, 1: string, 2?: list<mixed>}}>>
          */
         public readonly array $menu,
         /**
@@ -1237,6 +1237,17 @@ final class ModuleDefinition
                 );
             }
             $validated['headless_in'] = array_values($in);
+        }
+
+        /*
+         * ⭐ `collects_lists` — মডিউলটার মেনুতে বাকি মডিউলের `master_list` লেখা সারিগুলোও বসে (মালিক, ৩০ ডিসেম্বর ২০২৬: "100% লিস্ট মাস্টার ডাটায়
+         *   থাকবে, মানে দুই জায়গাতেই কাজ করা যাবে")। ⓘ সারি নিজের মডিউলেই ঘোষিত, চাবি আর সুইচও তার নিজের — এই মডিউল কারও নাম জানে না।
+         */
+        if (isset($nav['collects_lists'])) {
+            if ($nav['collects_lists'] !== true) {
+                throw new InvalidArgumentException("{$path}: nav 'collects_lists' must be true or absent.");
+            }
+            $validated['collects_lists'] = true;
         }
 
         foreach (['merged_label', 'tab', 'dashboard_label'] as $labelKey) {

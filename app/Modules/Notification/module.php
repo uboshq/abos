@@ -100,12 +100,12 @@ return [
             // ⭐ ধাপ ২ — মাধ্যমের সাজানো আর সংযোগ পরীক্ষা
             ['label' => 'notification::menu.channels', 'icon' => 'settings', 'route' => 'notification.channels.index', 'permission' => 'notification.channels'],
             // ⭐ ধাপ ৩ — নিয়ম, টেমপ্লেট, প্রাপক-দল, নীরব সময় ও সারসংক্ষেপ
-            ['label' => 'notification::menu.rules', 'icon' => 'filter', 'route' => 'notification.rules.index', 'permission' => 'notification.rules'],
-            ['label' => 'notification::menu.templates', 'icon' => 'documents', 'route' => 'notification.templates.index', 'permission' => 'notification.templates'],
-            ['label' => 'notification::menu.groups', 'icon' => 'people', 'route' => 'notification.groups.index', 'permission' => 'notification.recipients'],
+            ['label' => 'notification::menu.rules', 'master_list' => true, 'icon' => 'filter', 'route' => 'notification.rules.index', 'permission' => 'notification.rules'],
+            ['label' => 'notification::menu.templates', 'master_list' => true, 'icon' => 'documents', 'route' => 'notification.templates.index', 'permission' => 'notification.templates'],
+            ['label' => 'notification::menu.groups', 'master_list' => true, 'icon' => 'people', 'route' => 'notification.groups.index', 'permission' => 'notification.recipients'],
             ['label' => 'notification::menu.quiet', 'icon' => 'moon', 'route' => 'notification.quiet.index', 'permission' => 'notification.preferences'],
             // ⭐ পার্টিকে WhatsApp — লেখা (বাংলা/English) আর কে কাকে কী পাঠাল (মালিকের "ok", ১০ নভেম্বর ২০২৬)
-            ['label' => 'notification::menu.party_templates', 'icon' => 'documents', 'route' => 'notification.party_templates.index', 'permission' => 'notification.party_templates'],
+            ['label' => 'notification::menu.party_templates', 'master_list' => true, 'icon' => 'documents', 'route' => 'notification.party_templates.index', 'permission' => 'notification.party_templates'],
             ['label' => 'notification::menu.party_messages', 'icon' => 'list', 'route' => 'notification.party_messages.index', 'permission' => 'notification.party_messages'],
             // ⭐ বার্তার পথ — wa.me বোতাম, Meta Cloud API, অফিসের ফোনের সিম; "SMS-এর ফোন" এখন এই পাতার একটা ট্যাব
             //   (ধাপ ৩, মালিকের "ok" ২৩ নভেম্বর ২০২৬, নমুনা HUXqpfhxng8823eEFrvH54 ট্যাব ঘ)

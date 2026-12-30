@@ -77,7 +77,7 @@ $retail = [
                 ['label' => 'pos::menu.used_sellers', 'icon' => 'people', 'route' => 'sales.used_seller.index', 'permission' => 'sales.pos', 'from' => 'sales', 'section' => 'selling',
                     'shown_when' => [\App\Modules\Pos\Support\DeviceScreens::class, 'on']],
                 // ⭐ ফার্মেসির ডাক্তারের তালিকা (মালিক, ১৮ ডিসেম্বর ২০২৬) — কেবল ফার্মেসি-ধরনের দোকানে
-                ['label' => 'pos::menu.doctors', 'icon' => 'list', 'route' => 'sales.doctor.index', 'permission' => 'sales.doctor.view', 'from' => 'sales', 'section' => 'selling',
+                ['label' => 'pos::menu.doctors', 'master_list' => true, 'icon' => 'list', 'route' => 'sales.doctor.index', 'permission' => 'sales.doctor.view', 'from' => 'sales', 'section' => 'selling',
                     'shown_when' => [\App\Modules\Sales\Models\Doctor::class, 'shownInMenu']],
                 ['label' => 'pos::menu.serial_lookup', 'icon' => 'list', 'route' => 'inventory.serial.index', 'permission' => 'inventory.serial.view', 'from' => 'inventory', 'section' => 'selling',
                     'shown_when' => [\App\Modules\Pos\Support\DeviceScreens::class, 'on']],
@@ -125,7 +125,7 @@ $retail = [
                 ['label' => 'pos::menu.cashback', 'icon' => 'wallet', 'route' => 'pos.cashback', 'permission' => 'pos.view', 'section' => 'loyalty', 'needs_setting' => 'pos.more_rewards'],
                 ['label' => 'pos::menu.referrals', 'icon' => 'people', 'route' => 'pos.referrals', 'permission' => 'pos.view', 'section' => 'loyalty', 'needs_setting' => 'pos.more_rewards'],
                 ['label' => 'pos::menu.birthday_rewards', 'icon' => 'calendar', 'route' => 'pos.birthday_rewards', 'permission' => 'pos.view', 'section' => 'loyalty', 'needs_setting' => 'pos.more_rewards'],
-                ['label' => 'pos::menu.bundles', 'icon' => 'inventory', 'route' => 'pos.bundles', 'permission' => 'pos.view', 'section' => 'loyalty', 'needs_setting' => 'pos.more_rewards'],
+                ['label' => 'pos::menu.bundles', 'master_list' => true, 'icon' => 'inventory', 'route' => 'pos.bundles', 'permission' => 'pos.view', 'section' => 'loyalty', 'needs_setting' => 'pos.more_rewards'],
                 ['label' => 'pos::menu.happy_hours', 'icon' => 'clock', 'route' => 'pos.happy_hours', 'permission' => 'pos.view', 'section' => 'loyalty', 'needs_setting' => 'pos.more_rewards'],
                 ['label' => 'pos::menu.special_discounts', 'icon' => 'people', 'route' => 'pos.special_discounts', 'permission' => 'pos.view', 'section' => 'loyalty', 'needs_setting' => 'pos.more_rewards'],
                 ['label' => 'pos::menu.feedback', 'icon' => 'star', 'route' => 'pos.feedback', 'permission' => 'pos.view', 'section' => 'loyalty', 'needs_setting' => 'pos.more_rewards'],
@@ -238,7 +238,7 @@ return [
             ['label' => 'pos::menu.shift', 'icon' => 'clock', 'route' => 'sales.shift.index', 'permission' => 'sales.pos',
                 'from' => 'sales', 'setting' => 'sales.screen_pos'],
             // ⭐ ফার্মেসির ডাক্তারের তালিকা (মালিক, ১৮ ডিসেম্বর ২০২৬) — কেবল ফার্মেসি-ধরনের দোকানে
-            ['label' => 'pos::menu.doctors', 'icon' => 'list', 'route' => 'sales.doctor.index', 'permission' => 'sales.doctor.view', 'from' => 'sales',
+            ['label' => 'pos::menu.doctors', 'master_list' => true, 'icon' => 'list', 'route' => 'sales.doctor.index', 'permission' => 'sales.doctor.view', 'from' => 'sales',
                 'shown_when' => [\App\Modules\Sales\Models\Doctor::class, 'shownInMenu']],
         ],
         'settings' => [['label' => 'pos::menu.kinds', 'icon' => 'list', 'route' => 'pos.kinds', 'permission' => 'pos.settings.manage'], ['label' => 'pos::menu.settings', 'icon' => 'settings', 'route' => 'pos.settings', 'permission' => 'pos.settings.manage']],

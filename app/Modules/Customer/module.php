@@ -147,10 +147,10 @@ return [
             ['label' => 'customer::menu.kinds.FRANCHISE', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'FRANCHISE'],
                 'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['FRANCHISE']]],
             // ⭐ কোন কর্মী কোন ডিলারের — চালুর আগে এই পর্দা (⛔16, 2 অক্টোবর 2026)
-            ['label' => 'customer::binding.menu', 'icon' => 'customer', 'route' => 'customer.binding.index', 'permission' => 'customer.binding.manage',
+            ['label' => 'customer::binding.menu', 'master_list' => true, 'icon' => 'customer', 'route' => 'customer.binding.index', 'permission' => 'customer.binding.manage',
                 'setting' => DealerScreens::SETTING],
             // ⭐ ফিল্ড ফোর্সের গাছ — কে কার নিচে, এলাকা আর ডিপো (মালিক, 12 নভেম্বর 2026)
-            ['label' => 'customer::fieldforce.menu', 'icon' => 'customer', 'route' => 'customer.fieldforce.index', 'permission' => 'customer.binding.manage',
+            ['label' => 'customer::fieldforce.menu', 'master_list' => true, 'icon' => 'customer', 'route' => 'customer.fieldforce.index', 'permission' => 'customer.binding.manage',
                 'setting' => DealerScreens::SETTING],
         ],
         'reports' => [

@@ -32,7 +32,7 @@ return [
             ['label' => 'mail::menu.mail', 'icon' => 'mail', 'route' => 'mail.index', 'permission' => 'mail.use'],
         ],
         'master' => [
-            ['label' => 'mail::menu.templates', 'icon' => 'documents', 'route' => 'mail.templates', 'permission' => 'mail.use'],
+            ['label' => 'mail::menu.templates', 'master_list' => true, 'icon' => 'documents', 'route' => 'mail.templates', 'permission' => 'mail.use'],
             ['label' => 'mail::menu.signature', 'icon' => 'edit', 'route' => 'mail.signature', 'permission' => 'mail.use'],
         ],
         'settings' => [

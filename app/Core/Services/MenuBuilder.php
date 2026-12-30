@@ -53,6 +53,8 @@ final class MenuBuilder
     {
         $merged ??= ! Ui::keepsModulesApart(LookRegistry::lookFor(LookPreview::orChosen($user?->ui)));
         $menu = [];
+        /** @var list<array<string, mixed>> $lists `master_list` লেখা সারি — [[collectTheLists()]] */
+        $lists = [];
 
         /*
          * এই অনুরোধের রুটটা কি নিজেই কোনো মেনু সারি?
@@ -338,6 +340,10 @@ final class MenuBuilder
                         continue;
                     }
 
+                    if (($item['master_list'] ?? false) === true) {
+                        $lists[] = $row;
+                    }
+
                     $visible[] = $row;
 
                     if (! $planned) {
@@ -407,7 +413,47 @@ final class MenuBuilder
             ];
         }
 
-        return $this->keepTheHost($this->inNavOrder($this->settleGuestsIntoTheirHosts($menu)));
+        return $this->keepTheHost($this->inNavOrder($this->settleGuestsIntoTheirHosts($this->collectTheLists($menu, $lists))));
+    }
+
+    /**
+     * ⭐ প্রতিটা মডিউলের মাস্টার তালিকা (`master_list` লেখা সারি) মাস্টার ডাটার মেনুতেও — মালিক, ৩০ ডিসেম্বর ২০২৬: "100% লিস্ট মাস্টার
+     *   ডাটায় থাকবে, মানে দুই জায়গাতেই কাজ করা যাবে"।
+     *
+     * ⓘ সারি আগেই ছাঁকা (চাবি, সুইচ, ব্যবসার ধরন), তাই যা নিজের মডিউলে দেখা যায় না, এখানেও না। ⓘ একই ঠিকানা দুবার নয় — মাস্টার ডাটার
+     *   নিজের লেখা সারি (গ্রাহক, পণ্য, হিসাবের খাত …) আগে।
+     *
+     * @param  list<array<string, mixed>>  $menu
+     * @param  list<array<string, mixed>>  $lists
+     * @return list<array<string, mixed>>
+     */
+    private function collectTheLists(array $menu, array $lists): array
+    {
+        foreach ($menu as $i => $entry) {
+            if (! ($this->registry->get($entry['code'])?->nav['collects_lists'] ?? false)) {
+                continue;
+            }
+
+            $have = [];
+            foreach ($entry['groups'] as $rows) {
+                foreach ($rows as $row) {
+                    $have[(string) $row['url']] = true;
+                }
+            }
+
+            foreach ($lists as $row) {
+                if ($row['url'] === null || isset($have[$row['url']])) {
+                    continue;
+                }
+
+                $have[$row['url']] = true;
+                $menu[$i]['groups']['master'][] = ['cluster' => null, 'section' => null, 'loose' => false, 'badge' => null] + $row;
+            }
+
+            $menu[$i]['groups'] = $this->inFixedOrder($menu[$i]['groups']);
+        }
+
+        return $menu;
     }
 
     /**

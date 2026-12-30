@@ -73,9 +73,9 @@ return [
             ['label' => 'production::menu.job_work', 'icon' => 'send', 'route' => 'production.jobwork.index', 'permission' => 'production.view'],
         ],
         'master' => [
-            ['label' => 'production::menu.boms', 'icon' => 'book', 'route' => 'production.bom.index', 'permission' => 'production.view'],
-            ['label' => 'production::menu.work_centers', 'icon' => 'settings', 'route' => 'production.workcenter.index', 'permission' => 'production.view'],
-            ['label' => 'production::menu.qc_specs', 'icon' => 'check', 'route' => 'production.qcspec.index', 'permission' => 'production.view'],
+            ['label' => 'production::menu.boms', 'master_list' => true, 'icon' => 'book', 'route' => 'production.bom.index', 'permission' => 'production.view'],
+            ['label' => 'production::menu.work_centers', 'master_list' => true, 'icon' => 'settings', 'route' => 'production.workcenter.index', 'permission' => 'production.view'],
+            ['label' => 'production::menu.qc_specs', 'master_list' => true, 'icon' => 'check', 'route' => 'production.qcspec.index', 'permission' => 'production.view'],
             // ⛔ মেনুর সারিতে কেবল মডিউলের নিজের চাবি (ModuleDefinition বুটে থামায়); খরচ দেখার চাবি দরজায় — রুট দুটোই চায়
             ['label' => 'production::menu.cost_whatif', 'icon' => 'swap', 'route' => 'production.cost.whatif', 'permission' => 'production.view'],
         ],

@@ -62,7 +62,7 @@ return [
             'seats' => 8, 'roles' => ['Manager', 'Counter', 'Waiter', 'Kitchen', 'Warehouse', 'Accountant'],
             'settings' => ['inventory.lots_always' => false, 'sales.menu_hidden' => true, 'sales.screen_pos' => true, 'purchase.part_restaurant' => true]],
 
-        'salon' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 6, 'roles' => $beautyRoles, 'settings' => $beautySettings],
+        'salon' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 6, 'roles' => $beautyRoles, 'settings' => $beautySettings, 'plus' => ['beauty_booking']],
 
         'wholesale' => ['family' => 'shop', 'modules' => ['credit_control', ...$shop], 'pos' => ['wholesale'], 'seats' => 8,
             'roles' => ['Manager', 'Counter', 'Warehouse', 'Accountant', 'Delivery'],
@@ -93,13 +93,13 @@ return [
             'seats' => 5, 'roles' => ['Manager', 'Field Sales'], 'settings' => [], 'plus' => ['crm_card']],
 
         // ⓘ the six beauty kinds of the owner's plan v3.0 - same modules as a salon; the demo opens one of each
-        'barber' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 5, 'roles' => $beautyRoles, 'settings' => $beautySettings],
-        'beauty_parlour' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 6, 'roles' => $beautyRoles, 'settings' => $beautySettings],
-        'spa' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['spa'], 'seats' => 6, 'roles' => $beautyRoles, 'settings' => $beautySettings],
-        'nail_studio' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 5, 'roles' => $beautyRoles, 'settings' => $beautySettings],
-        'beauty_clinic' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 8, 'roles' => $beautyRoles, 'settings' => $beautySettings],
+        'barber' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 5, 'roles' => $beautyRoles, 'settings' => $beautySettings, 'plus' => ['beauty_booking']],
+        'beauty_parlour' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 6, 'roles' => $beautyRoles, 'settings' => $beautySettings, 'plus' => ['beauty_booking']],
+        'spa' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['spa'], 'seats' => 6, 'roles' => $beautyRoles, 'settings' => $beautySettings, 'plus' => ['beauty_booking']],
+        'nail_studio' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 5, 'roles' => $beautyRoles, 'settings' => $beautySettings, 'plus' => ['beauty_booking']],
+        'beauty_clinic' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 8, 'roles' => $beautyRoles, 'settings' => $beautySettings, 'plus' => ['beauty_booking']],
         'beauty_chain' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 15,
-            'roles' => [...$beautyRoles, 'Franchise Admin', 'Beauty Auditor'], 'settings' => $beautySettings],
+            'roles' => [...$beautyRoles, 'Franchise Admin', 'Beauty Auditor'], 'settings' => $beautySettings, 'plus' => ['beauty_booking']],
 
         'full' => ['family' => null, 'modules' => null, 'pos' => null, 'seats' => 10, 'roles' => $shopRoles, 'settings' => []],
 

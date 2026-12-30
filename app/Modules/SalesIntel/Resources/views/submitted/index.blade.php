@@ -53,6 +53,7 @@
 
     <x-ui.saved />
 
+    @include('sales_intel::partials.new-entry')
     <x-ui.list-tabs :tabs="$tabs" :label="__('sales_intel::menu.submitted')" />
 
     <x-ui.filter-layout :filters="$filters" form="list-form">
