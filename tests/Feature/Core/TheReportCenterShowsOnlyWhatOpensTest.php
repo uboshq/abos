@@ -126,7 +126,7 @@ final class TheReportCenterShowsOnlyWhatOpensTest extends TestCase
 
         $this->actingAs($clerk->fresh())->get(route('reports.center'))->assertOk()
             ->assertDontSee('data-map-pending', false)
-            ->assertDontSee(__('report_center.plan.quotation_compare'));
+            ->assertDontSee(__('report_center.plan.quotation_award'));
 
         CompanyContext::forCompany($this->company->id, fn () => $clerk->fresh()->assignRole(PermissionSyncer::SUPER_ADMIN_ROLE));
         app(PermissionRegistrar::class)->forgetCachedPermissions();
@@ -134,7 +134,7 @@ final class TheReportCenterShowsOnlyWhatOpensTest extends TestCase
         $this->actingAs($clerk->fresh())->get(route('reports.center'))->assertOk()
             ->assertSee('data-map-pending', false)
             ->assertSee('data-map-tally', false)
-            ->assertSee(__('report_center.plan.quotation_compare'));
+            ->assertSee(__('report_center.plan.quotation_award'));
     }
 
     /** ⛔ কোম্পানিতে মডিউল বন্ধ — তার রিপোর্ট রিপোর্ট সেন্টারেও নেই (সাইডবারের একই উত্তর)। */

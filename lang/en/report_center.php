@@ -68,7 +68,8 @@ return [
         'customer_activity' => 'Customers — new, active/inactive, by area, not bought for long',
         'supplier_activity' => 'Suppliers — new, active/inactive',
         'paper_audit' => 'Audit — who changed or cancelled which paper, back-dating, month reopened',
-        'quotation_compare' => 'RFQs and quotations — who quoted what, and whose was taken',
+        'quotation_compare' => 'RFQs and quotations — who was asked, who quoted what, and who did not answer',
+        'quotation_award' => 'Which quotation was taken — and why, when it was not the lowest',
         'party_vs_ledger' => 'Party ledgers against the general ledger, branch-to-branch balances',
     ],
 ];

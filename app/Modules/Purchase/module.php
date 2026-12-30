@@ -18,6 +18,7 @@ use App\Modules\Purchase\Reports\PaymentDueReport;
 use App\Modules\Purchase\Reports\PurchaseAnalysisReports;
 use App\Modules\Purchase\Reports\PurchaseRegisterReports;
 use App\Modules\Purchase\Reports\PurchaseReports;
+use App\Modules\Purchase\Reports\QuotationCompareReport;
 use App\Modules\Purchase\Reports\ReturnOnCapitalReport;
 use App\Modules\Purchase\Reports\SettlementReport;
 use App\Modules\Purchase\Services\BillLinesForAssets;
@@ -271,6 +272,10 @@ return [
             ['report_group' => 'purchases', 'label' => 'purchase::menu.price_history', 'icon' => 'scale',
                 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'price-history'], 'permission' => 'purchase.report'],
+
+            // ⭐ কোটেশনের তুলনা — কাকে চাওয়া হলো, কে কত দিলেন ([[QuotationCompareReport]])
+            ['report_group' => 'purchases', 'label' => 'purchase::quotes.title', 'icon' => 'scale', 'route' => 'purchase.report.show',
+                'route_params' => ['slug' => 'quotation-compare'], 'permission' => 'purchase.report', 'needs_setting' => 'purchase.full_process'],
 
             ['report_group' => 'purchases', 'label' => 'purchase::menu.by_supplier', 'icon' => 'supplier', 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'by-supplier'], 'permission' => 'purchase.report'],
@@ -616,6 +621,8 @@ return [
         ReturnOnCapitalReport::class,
         // ⭐ পরিশোধের সূচি — রিপোর্ট সেন্টার ধাপ ৪ (২ অক্টোবর ২০২৬)
         PaymentDueReport::class,
+        // ⭐ দর চাওয়া ও কোটেশন (৩০ ডিসেম্বর ২০২৬)
+        QuotationCompareReport::class,
     ],
 
     'dashboard' => PurchaseDashboard::class,

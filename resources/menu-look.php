@@ -819,6 +819,7 @@ return [
             'purchase::analysis.price_title' => ['reports', 'chart-candlestick'],
             'purchase::menu.supplier_performance' => ['reports', 'gauge'],
             'purchase::menu.price_history' => ['reports', 'history'],
+            'purchase::quotes.title' => ['reports', 'file-diff'],
             'purchase::menu.by_supplier' => ['reports', 'truck'],
             'purchase::cost_report.menu' => ['reports', 'container'],
         ],
