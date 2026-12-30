@@ -171,7 +171,7 @@
     {{-- ⛔ `hasErrors` কেবল এই ফর্মের নিজের ফেরত (সাথে পাঠানো সারি, `old('lines')`) — অন্য পাতার ভুল এখানে ফিরলে (যেমন ছাপার
          দরজা) পাঠানো, হয়তো পাকা, কার্টটা আবার পর্দায় বসত (মালিক, ৫ অক্টোবর ২০২৬: "কনফার্মের পরে লিস্ট খালি")।
          `@pageshow.window` — পাঠানো পাতা ব্রাউজারের স্মৃতি থেকে ফিরলে কার্ট মুছে নতুন করে খোলে ([[direct-sale.js]] `onPageShow`)। --}}
-    <form method="POST" action="{{ route('sales.direct.store') }}" data-confirm-overview="{{ route('sales.direct.overview') }}"  data-abos-counter data-final-confirm 
+    <form method="POST" action="{{ route('sales.direct.store') }}" data-no-draft data-confirm-overview="{{ route('sales.direct.overview') }}"  data-abos-counter data-final-confirm 
           x-data="directSale({
               catalogue: @js($products),
               margin: @js($margin),

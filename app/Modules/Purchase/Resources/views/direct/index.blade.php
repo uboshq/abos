@@ -21,7 +21,7 @@
 
     {{-- ⓘ `data-confirm-overview` — নিশ্চিতের আগে সারাংশের পপ-আপ ([[confirm-overview.js]], ৪ অক্টোবর ২০২৬) --}}
     {{-- ⭐ এক কাউন্টার সব রূপে — পুরনো কাউন্টার মুছে ফেলা (মালিক, ৩ ডিসেম্বর ২০২৬: "পুরাতন যত জঞ্জাল আছে এগুলো একটাও রাখবে না"); রূপ কেবল সাজ বদলায় --}}
-    <form method="POST" action="{{ route('purchase.direct.store') }}" data-confirm-overview="{{ route('purchase.direct.overview') }}"  data-abos-purchase data-final-confirm @keydown.window.f2.prevent="depositOpen = ! depositOpen" @keydown.window.f4.prevent="openUnloading()" @keydown.window.f7.prevent="transportOpen = ! transportOpen" 
+    <form method="POST" action="{{ route('purchase.direct.store') }}" data-no-draft data-confirm-overview="{{ route('purchase.direct.overview') }}"  data-abos-purchase data-final-confirm @keydown.window.f2.prevent="depositOpen = ! depositOpen" @keydown.window.f4.prevent="openUnloading()" @keydown.window.f7.prevent="transportOpen = ! transportOpen" 
           x-data="directPurchase({
               catalogue: @js($products),
               vatEnabled: {{ $show['vat'] ? 'true' : 'false' }},
