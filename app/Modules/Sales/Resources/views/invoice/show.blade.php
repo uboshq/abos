@@ -44,6 +44,14 @@
                     </x-ui.button>
                 @endif
 
+                {{-- ⭐ এই বিলের কপি — একই মাল নতুন বিলে, আজকের দরে ([[DirectSaleController::copyFrom()]]; অডিট D-06, ৩০ ডিসেম্বর ২০২৬) --}}
+                @if ($invoice->status === \App\Core\Support\DocumentStatus::CONFIRMED
+                    && auth()->user()?->can('sales.invoice.create') && auth()->user()?->can('sales.challan.create'))
+                    <x-ui.button tone="secondary" :href="route('sales.direct.create', ['copy' => $invoice->id])" data-copy-bill :title="__('sales::copy_bill.hint')">
+                        {{ __('sales::copy_bill.button') }}
+                    </x-ui.button>
+                @endif
+
                 @if ($invoice->status === \App\Core\Support\DocumentStatus::CONFIRMED
                     && bccomp($invoice->dueAmount(), '0', 4) > 0)
                     {{-- ⭐ আদায় এখন হিসাবের রসিদ ভাউচারে (মালিকের নির্দেশ, ১৯ সেপ্টেম্বর ২০২৬) —

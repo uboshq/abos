@@ -48,6 +48,7 @@ use App\Modules\Sales\Services\LastSaleRates;
 use App\Modules\Sales\Services\MarginGuard;
 use App\Modules\Sales\Services\SaleEditor;
 use App\Modules\Sales\Services\SaleNumber;
+use App\Modules\Sales\Services\SalesPrice;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -413,7 +414,9 @@ class DirectSaleController extends Controller implements HasMiddleware
 
             /* ⭐ উৎস থেকে খোলা পর্দা — রাখা খসড়ার একই আকারে ([[sourceScreen()]]), আর মাথার "DO-0012 থেকে" */
             // ⭐ বাতিলের পরে ঠিক বিল (?reissue=) — উৎস-পর্দার একই পথে, নতুন বিক্রি হিসেবে ([[reissueFrom()]])
-            'sourceResume' => $fromSource === null ? $this->reissueFrom($request) : $this->sourceScreen($fromSource['screen'], $warehouse),
+            'sourceResume' => $fromSource === null
+                ? ($this->reissueFrom($request) ?? $this->copyFrom($request, $warehouse))
+                : $this->sourceScreen($fromSource['screen'], $warehouse),
             'counterSource' => $fromSource === null ? $this->sourceOfDraft($request) : $fromSource['banner'],
 
             /*
@@ -1385,6 +1388,68 @@ class DirectSaleController extends Controller implements HasMiddleware
             'stage' => 'source',
             'challanUrl' => null,
         ];
+    }
+
+    /**
+     * ⭐ এই বিলের কপি — `?copy=<নিশ্চিত বিল>` (অডিট D-06, ৩০ ডিসেম্বর ২০২৬): একই মাল, একই পরিমাণ, নতুন বিক্রি।
+     *
+     * ⓘ কেবল মাল, পরিমাণ আর ক্রেতা আসে। ⛔ দর আজকের, এই ক্রেতার ([[SalesPrice]]) — পুরনো দর টানলে মাস পুরনো দামে বিল হত;
+     * ছাড়, ফ্রি আর জমাও আসে না, ওগুলো আজকের নিয়মে নতুন করে। লট আজকের মজুদ থেকে ([[sourceScreen()]])।
+     * ⓘ যে মাল এখন আর বেচা হয় না সেটা বাদ, আর নামটা বলা হয়। কিছুই লেখা হয় না — সংরক্ষণ করলে তবেই নতুন বিল।
+     *
+     * @return array<string, mixed>|null
+     */
+    private function copyFrom(Request $request, ?Warehouse $warehouse): ?array
+    {
+        $id = $request->integer('copy');
+        $user = $request->user();
+
+        if ($id <= 0 || ! $user?->can('sales.invoice.view') || ! $user->can('sales.invoice.create')) {
+            return null;
+        }
+
+        $bill = SalesInvoice::query()->with('lines.product')->where('status', DocumentStatus::CONFIRMED)->find($id);
+
+        if ($bill === null) {
+            return null;
+        }
+
+        // ⓘ দর শূন্যের সারি উপহার — ওটা আজকের অফার ঠিক করবে
+        $wanted = $bill->lines->filter(fn ($l) => $l->product_id !== null && bccomp((string) $l->rate, '0', 4) > 0)
+            ->groupBy('product_id');
+        $products = Product::query()->soldInViewedBranch()->active()->whereIn('id', $wanted->keys()->all())->get();
+        $gone = $wanted->diffKeys($products->keyBy('id'))
+            ->map(fn ($rows) => (string) $rows->first()->product?->name())->filter()->values();
+
+        if ($products->isEmpty()) {
+            session()->now('approval_notice', __('sales::copy_bill.nothing', ['no' => (string) $bill->document_no]));
+
+            return null;
+        }
+
+        $customer = Customer::query()->inViewedBranch()->active()->find($bill->customer_id);
+        $prices = app(SalesPrice::class)->forMany($customer, $products);
+
+        $screen = $this->sourceScreen([
+            'ref' => (string) $bill->document_no,
+            'customer_id' => (int) ($customer->id ?? 0),
+            'warehouse_id' => $warehouse?->id,
+            'lines' => $wanted->intersectByKeys($products->keyBy('id'))->map(fn ($rows, $productId) => [
+                'product_id' => (int) $productId,
+                'qty' => $rows->reduce(fn (string $sum, $l) => bcadd($sum, (string) $l->qty, 4), '0'),
+                'rate' => (string) $prices[(int) $productId]->price,
+                'source_line_id' => 0,
+            ])->values()->all(),
+        ], $warehouse);
+
+        if ($customer === null) {
+            $screen['customerId'] = $screen['screen']['customerId'] = '';
+        }
+
+        session()->now('approval_notice', trim(__('sales::copy_bill.notice', ['no' => (string) $bill->document_no]).' '
+            .($gone->isEmpty() ? '' : __('sales::copy_bill.gone', ['names' => $gone->implode(', ')]))));
+
+        return $screen;
     }
 
     private function resumeFrom(Request $request): ?array
