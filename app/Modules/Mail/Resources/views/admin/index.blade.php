@@ -115,7 +115,7 @@
                         <td>{{ $A('status_'.$r->status) }}</td>
                         <td>
                             @if ($r->isSystem() || $r->status === 'deleting')
-                                <button type="button" class="mx-sw @if ($r->status !== 'active') no @endif" disabled aria-label="{{ $A('col_on') }}"></button>
+                                <button type="button" class="mx-sw {{ $r->status !== 'active' ? 'no' : '' }}" disabled aria-label="{{ $A('col_on') }}"></button>
                             @elseif ($r->status === 'active')
                                 <button type="button" class="mx-sw" data-row-act="pause" aria-label="{{ __('mail::field.admin.menu.pause') }}"></button>
                             @else

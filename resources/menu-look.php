@@ -146,7 +146,7 @@ return [
         'documents' => ['start', 'docs', 'approve', 'keep', 'reports', 'setup'],
         'approval' => ['start', 'inbox', 'reports', 'setup'],
         'governance' => ['start', 'audit', 'control'],
-        'master_data' => ['start', 'company', 'org', 'staff', 'parties', 'crm', 'items', 'price', 'offers', 'general', 'money', 'accounting', 'banking', 'assets', 'food_lists', 'beauty_lists', 'repair_lists', 'factory_lists', 'online_lists', 'field_lists', 'texts', 'forms', 'other'],
+        'master_data' => ['start', 'org', 'company', 'staff', 'parties', 'crm', 'items', 'price', 'offers', 'general', 'money', 'accounting', 'banking', 'assets', 'food_lists', 'beauty_lists', 'repair_lists', 'factory_lists', 'online_lists', 'field_lists', 'texts', 'forms', 'other'],
         'executive' => ['start', 'master', 'reports'],
         // ⭐ সেলস ইন্টেলিজেন্স — শুরু → মূল তালিকা → মাঠের এন্ট্রি → ডিস্ট্রিবিউটর → অনুমোদন → লক্ষ্য → বাজেট → রিপোর্ট → সেটিংস
         'sales_intel' => ['start', 'master', 'si_entry', 'si_dist', 'approve', 'target', 'plan', 'reports', 'setup'],

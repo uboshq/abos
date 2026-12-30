@@ -38,7 +38,7 @@
         ['key' => 'average', 'total' => 'money', 'label' => __('sales_intel::forecast.average'), 'numeric' => true, 'render' => fn ($r) => $money($r['average'])],
         ['key' => 'target', 'total' => 'money', 'label' => __('sales_intel::forecast.target'), 'numeric' => true, 'render' => fn ($r) => $money($r['target'])],
         ['key' => 'percent', 'label' => __('sales_intel::forecast.percent'), 'numeric' => true, 'width' => '8rem',
-         'render' => fn ($r) => new HtmlString('<span class="'.($r['percent'] !== null && bccomp($r['percent'], '100', 4) < 0 ? 'text-(--color-danger)' : '').'">'.e($pct($r['percent'])).'</span>')],
+         'render' => fn ($r) => new HtmlString('<span'.($r['percent'] !== null && bccomp($r['percent'], '100', 4) < 0 ? ' class="text-(--color-danger)"' : '').'>'.e($pct($r['percent'])).'</span>')],
     ];
     $grand = ['so_far' => $total['so_far'], 'pace' => $total['pace'], 'average' => $total['average'], 'target' => $total['target'] ?? '0'];
 @endphp
