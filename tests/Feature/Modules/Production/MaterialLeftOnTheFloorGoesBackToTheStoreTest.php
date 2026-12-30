@@ -77,8 +77,8 @@ final class MaterialLeftOnTheFloorGoesBackToTheStoreTest extends TestCase
             app(CostLayerService::class)->receive(product: $this->flour, qty: $qty, unitCost: $rate, sourceType: 'opening', sourceId: $lot->id, batch: $lot);
             $this->lots[] = $lot;
         }
-        $this->put($this->sugar, '20', '100');
-        $this->put($this->other, '40', '30');
+        $this->stockUp($this->sugar, '20', '100');
+        $this->stockUp($this->other, '40', '30');
 
         // এক কেক = ২ ময়দা + ১ চিনি; ময়দা না থাকলে অন্য ময়দা, ১-এর বদলে ২
         $this->bom = Bom::query()->create(['company_id' => $this->company->id, 'product_id' => $this->cake->id, 'code' => 'BOM-GB', 'version' => 1,
@@ -93,7 +93,7 @@ final class MaterialLeftOnTheFloorGoesBackToTheStoreTest extends TestCase
         return Product::query()->create(['code' => $code, 'name_en' => $code, 'name_bn' => $code, 'unit_id' => $this->unit, 'is_active' => true, 'track_batch' => $lots]);
     }
 
-    private function put(Product $product, string $qty, string $rate): void
+    private function stockUp(Product $product, string $qty, string $rate): void
     {
         app(StockService::class)->move(product: $product, warehouse: $this->warehouse, sourceType: 'opening', sourceId: 1, floor: $qty);
         app(CostLayerService::class)->receive(product: $product, qty: $qty, unitCost: $rate, sourceType: 'opening', sourceId: 1);

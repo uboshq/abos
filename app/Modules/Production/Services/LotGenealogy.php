@@ -148,7 +148,7 @@ final class LotGenealogy
             if (bccomp($off, '0', 4) > 0) {
                 $take = bccomp($off, (string) $lot->qty, 4) > 0 ? (string) $lot->qty : $off;
                 $back[$lot->batch_id] = bcsub($off, $take, 4);
-                $lot->qty = bcsub((string) $lot->qty, $take, 4); // ⓘ কেবল দেখানোর জন্য, save নয়
+                $lot->setAttribute('qty', bcsub((string) $lot->qty, $take, 4)); // ⓘ কেবল দেখানোর জন্য, save নয়
             }
 
             return $lot;

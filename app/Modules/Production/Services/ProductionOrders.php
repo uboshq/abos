@@ -325,7 +325,7 @@ final class ProductionOrders
                 }
 
                 $moves = $order->moves()->where('product_id', $line['product_id'])->whereIn('kind', [ProductionOrderMove::ISSUE, ProductionOrderMove::RETURN])->get();
-                if ($date->toDateString() < $moves->where('kind', ProductionOrderMove::ISSUE)->min(fn (ProductionOrderMove $m) => $m->moved_on->toDateString())) {
+                if ($date->toDateString() < $moves->where('kind', ProductionOrderMove::ISSUE)->min(fn (ProductionOrderMove $m) => Carbon::parse($m->moved_on)->toDateString())) {
                     throw ValidationException::withMessages(['on' => __('production::message.return_before_issue', ['product' => $row['product']->name()])]);
                 }
 
@@ -979,7 +979,7 @@ final class ProductionOrders
         }
 
         // ⭐ বিকল্প কাঁচামাল মূলটার এককে আর মূলটার আদর্শ দরে — দরের ফারাক দামের পার্থক্যে যায়, পরিমাণের পার্থক্যে নয়
-        foreach ($order->bom()->with('inputs')->first()?->inputs ?? [] as $line) {
+        foreach ($order->bom()->with('inputs')->first()->inputs ?? [] as $line) {
             $subId = (int) $line->substitute_product_id;
             if ($subId !== 0 && isset($used[$subId])) {
                 $used[(int) $line->product_id] = bcadd($used[(int) $line->product_id] ?? '0', $line->inMainUnits($used[$subId]), 6);
