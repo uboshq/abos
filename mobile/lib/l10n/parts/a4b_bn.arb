@@ -16,7 +16,7 @@
   "@voucherTypeJournal": {
     "description": "Voucher type name: journal"
   },
-  "voucherTypeContra": "কন্ট্রা ভাউচার",
+  "voucherTypeContra": "স্থানান্তর ভাউচার",
   "@voucherTypeContra": {
     "description": "Voucher type name: contra (cash to bank and back)"
   },
@@ -99,7 +99,7 @@
   "@voucherViewMfsReceipts": {
     "description": "Voucher list filter button: collections into a mobile-money (MFS) account"
   },
-  "voucherViewContras": "কন্ট্রা",
+  "voucherViewContras": "স্থানান্তর",
   "@voucherViewContras": {
     "description": "Voucher list filter button: contra vouchers"
   },

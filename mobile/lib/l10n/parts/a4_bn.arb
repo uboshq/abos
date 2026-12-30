@@ -336,7 +336,7 @@
   "@navScreenPayment": {
     "description": "Menu row and bar crumb: payment voucher"
   },
-  "navScreenContra": "কন্ট্রা",
+  "navScreenContra": "স্থানান্তর",
   "@navScreenContra": {
     "description": "Menu row and bar crumb: contra voucher"
   },

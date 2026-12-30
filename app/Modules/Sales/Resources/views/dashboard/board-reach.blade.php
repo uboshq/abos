@@ -29,7 +29,7 @@
                 </div>
             @endforeach
         </div>
-        <div style="display: flex; gap: 0.875rem; padding: 0 0.375rem; font-size: 0.6875rem; color: var(--color-dash-6b7280)">@foreach ($spread['branches'] as $i => $m)<span style="flex: 1 1 0; text-align: center">{{ $i === count($spread['branches']) - 1 ? __('sales::board.r7.this_month') : $monthShort[$m['month']] }}</span>@endforeach</div>
+        <div style="display: flex; gap: 0.875rem; padding: 0 0.375rem; font-size: 0.75rem; color: var(--color-dash-6b7280)">@foreach ($spread['branches'] as $i => $m)<span style="flex: 1 1 0; text-align: center">{{ $i === count($spread['branches']) - 1 ? __('sales::board.r7.this_month') : $monthShort[$m['month']] }}</span>@endforeach</div>
         <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)">@foreach ($names as $i => $n)<b style="color: {{ $branchInk[$i % count($branchInk)] }}">■</b> {{ $n }} @endforeach</span>
     </section>
 

@@ -39,7 +39,7 @@ return [
     'customers_link' => 'গ্রাহক',
     'suppliers_link' => 'সরবরাহকারী',
     'coa_link' => 'হিসাবের খাত',
-    'tills_link' => 'ক্যাশ টিল',
+    'tills_link' => 'ক্যাশ বাক্স',
     'employees_link' => 'কর্মী',
     'countries' => 'দেশ',
     'hs_codes' => 'HS কোড',

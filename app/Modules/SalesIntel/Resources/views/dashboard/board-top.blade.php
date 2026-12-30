@@ -23,7 +23,7 @@
                 <span class="num" style="font-size: 1.875rem; font-weight: 800; line-height: 1.1">{{ $x['count'] }}</span>
                 @if ($x['value'] !== '')<span class="num" style="font-size: 0.8125rem; font-weight: 700">{{ $x['value'] }}</span>@endif
                 <span style="font-size: 0.75rem; opacity: 0.92; line-height: 1.4">{{ $x['text'] }}</span>
-                <span style="font-size: 0.6875rem; font-weight: 800; background: var(--color-dash-ffffff); color: {{ $p['ink'] }}; border-radius: 0.5rem; padding: 0.1875rem 0.5625rem; width: fit-content; margin-top: 0.125rem">{{ $x['action'] }} →</span>
+                <span style="font-size: 0.75rem; font-weight: 800; background: var(--color-dash-ffffff); color: {{ $p['ink'] }}; border-radius: 0.5rem; padding: 0.1875rem 0.5625rem; width: fit-content; margin-top: 0.125rem">{{ $x['action'] }} →</span>
             </a>
         @endforeach
     </div>

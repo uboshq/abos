@@ -17,7 +17,7 @@
                 <a href="{{ $reorderLink }}" style="font-size: 0.8125rem; font-weight: 700; color: var(--color-dash-ffffff); background: linear-gradient(135deg, var(--color-dash-ef4444), var(--color-dash-f97316)); border-radius: 0.625rem; padding: 0.375rem 0.75rem; text-decoration: none">{{ __('inventory::board.r.draft') }}</a>
             @endif
         </div>
-        <div style="{{ $grid }}; font-size: 0.6875rem; font-weight: 700; color: var(--color-dash-6b7280); padding: 0.25rem">
+        <div style="{{ $grid }}; font-size: 0.75rem; font-weight: 700; color: var(--color-dash-6b7280); padding: 0.25rem">
             <span>{{ __('inventory::board.r.product') }}</span><span style="text-align: right">{{ __('inventory::board.r.have') }}</span><span style="text-align: right">{{ __('inventory::board.r.rate') }}</span><span>{{ __('inventory::board.r.cover') }}</span><span style="text-align: right">{{ __('inventory::board.r.lead') }}</span><span style="text-align: right">{{ __('inventory::board.r.ss') }}</span><span style="text-align: right">{{ __('inventory::board.r.rop') }}</span><span style="text-align: right">{{ __('inventory::board.r.po') }}</span><span style="text-align: right">{{ __('inventory::board.r.sug') }}</span>
         </div>
         @forelse ($reorder['rows'] as $r)
@@ -54,12 +54,12 @@
         <div style="display: flex; height: 1rem; border-radius: 999px; overflow: hidden; gap: 2px">
             <span style="flex: {{ $slow['bands']['0'] }}; background: var(--color-dash-22c55e)"></span><span style="flex: {{ $slow['bands']['15'] }}; background: var(--color-dash-facc15)"></span><span style="flex: {{ $slow['bands']['30'] }}; background: var(--color-dash-f97316)"></span><span style="flex: {{ $slow['bands']['60'] }}; background: var(--color-dash-ef4444)"></span><span style="flex: {{ $slow['bands']['90'] }}; background: var(--color-dash-475569)"></span>
         </div>
-        <span style="font-size: 0.625rem; color: var(--color-dash-4b5563)"><b style="color: var(--color-dash-text-16a34a)">■</b> {{ __('inventory::board.s.b0') }} <b style="color: var(--color-dash-text-ca8a04)">■</b> 15–30 <b style="color: var(--color-dash-text-ea580c)">■</b> 31–60 <b style="color: var(--color-dash-dc2626)">■</b> 61–90 <b style="color: var(--color-dash-475569)">■</b> {{ __('inventory::board.s.b90') }}</span>
+        <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)"><b style="color: var(--color-dash-text-16a34a)">■</b> {{ __('inventory::board.s.b0') }} <b style="color: var(--color-dash-text-ca8a04)">■</b> 15–30 <b style="color: var(--color-dash-text-ea580c)">■</b> 31–60 <b style="color: var(--color-dash-dc2626)">■</b> 61–90 <b style="color: var(--color-dash-475569)">■</b> {{ __('inventory::board.s.b90') }}</span>
         <span style="font-size: 0.8125rem; font-weight: 700">{{ $slow['summary'] }}</span>
         @foreach ($slow['rows'] as $d)
             <div style="display: grid; grid-template-columns: minmax(0, 1fr) 3.375rem 4rem; gap: 0.375rem; font-size: 0.75rem; padding: 0.25rem 0; border-top: 1px solid var(--color-dash-f1f2f7); align-items: center">
-                <span style="min-width: 0">{{ $d['name'] }}@if ($d['warehouse'] !== '') <span style="color: var(--color-dash-6b7280); font-size: 0.625rem">· {{ $d['warehouse'] }}</span>@endif
-                    @if ($d['short']) <span style="font-size: 0.5625rem; font-weight: 700; color: var(--color-dash-ffffff); background: var(--color-dash-e11d48); border-radius: 0.3125rem; padding: 0 0.3125rem">{{ __('inventory::board.s.short') }}</span>@endif</span>
+                <span style="min-width: 0">{{ $d['name'] }}@if ($d['warehouse'] !== '') <span style="color: var(--color-dash-6b7280); font-size: 0.75rem">· {{ $d['warehouse'] }}</span>@endif
+                    @if ($d['short']) <span style="font-size: 0.75rem; font-weight: 700; color: var(--color-dash-ffffff); background: var(--color-dash-e11d48); border-radius: 0.3125rem; padding: 0 0.3125rem">{{ __('inventory::board.s.short') }}</span>@endif</span>
                 <b style="text-align: right; color: {{ $ink($d['tone']) }}">{{ $d['days'] }}</b><b style="text-align: right">{{ $d['value'] }}</b>
             </div>
         @endforeach

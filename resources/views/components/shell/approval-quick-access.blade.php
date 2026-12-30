@@ -34,7 +34,7 @@
         @if ($pending > 0)
             {{-- ⓘ রং থিমের টোকেনে (দফা ১৯) — গাঢ় থিমেও সংখ্যা ৪.৫:১-এর উপরে --}}
             <span class="absolute -end-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-(--color-count-urgent) px-1
-                         text-[10px] font-semibold leading-4 text-(--color-count-ink)" aria-hidden="true">{{ $pending > 99 ? '99+' : $pending }}</span>
+                         text-[12px] font-semibold leading-4 text-(--color-count-ink)" aria-hidden="true">{{ $pending > 99 ? '99+' : $pending }}</span>
         @endif
     </a>
 @endif

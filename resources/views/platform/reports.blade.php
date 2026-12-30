@@ -26,7 +26,7 @@
                 @foreach ($months as $k => $m)
                     <div class="flex h-full flex-1 flex-col items-center justify-end" title="{{ $k }} — {{ number_format((float) $m['billed']) }} / {{ number_format((float) $m['paid']) }}">
                         <div class="relative w-full rounded-t bg-(--color-brand-500)/35" style="height: {{ round((float) $m['billed'] * 100 / $max) }}%"><div class="absolute bottom-0 w-full rounded-t bg-(--color-brand-500)" style="height: {{ (float) $m['billed'] > 0 ? round((float) $m['paid'] * 100 / (float) $m['billed']) : 0 }}%"></div></div>
-                        <span class="mt-1 text-[10px] text-(--color-ink-muted)">{{ substr($k, 5) }}</span>
+                        <span class="mt-1 text-[12px] text-(--color-ink-muted)">{{ substr($k, 5) }}</span>
                     </div>
                 @endforeach
             </div>

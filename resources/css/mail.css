@@ -38,7 +38,7 @@
 .mailx .muted { color: var(--mx-muted); }
 
 /* ── ছোট টুকরো (নমুনার base) ───────────────────────────────────── */
-.mailx .mx-pill { display: inline-flex; align-items: center; gap: 5px; border-radius: 99px; padding: 2px 9px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.mailx .mx-pill { display: inline-flex; align-items: center; gap: 5px; border-radius: 99px; padding: 2px 9px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .mailx .t-green { background: var(--mx-green-bg); color: var(--mx-green-ink); } .mailx .t-red { background: var(--mx-red-bg); color: var(--mx-red); }
 .mailx .t-blue { background: var(--mx-brand-100); color: var(--mx-brand); } .mailx .t-amber { background: var(--mx-amber-bg); color: var(--mx-amber); }
 .mailx .t-violet { background: var(--mx-violet-bg); color: var(--mx-violet); } .mailx .t-teal { background: var(--mx-teal-bg); color: var(--mx-teal); }
@@ -60,7 +60,7 @@
 .mailx .mx-err { margin: 10px; padding: 8px 12px; border-radius: 10px; background: var(--mx-red-bg); color: var(--mx-red); font-size: 12.5px; }
 .mailx .mx-ok { margin: 0 0 12px; padding: 9px 14px; border-radius: 10px; background: var(--mx-green-bg); color: var(--mx-green-ink); font-weight: 600; }
 .mailx .mx-empty { padding: 40px 20px; text-align: center; color: var(--mx-muted); }
-.mailx .mx-mine { background: var(--mx-amber-bg); color: var(--mx-amber); border: 1px dashed #f8a500; border-radius: 99px; padding: 1px 8px; font-size: 10.5px; font-weight: 700; }
+.mailx .mx-mine { background: var(--mx-amber-bg); color: var(--mx-amber); border: 1px dashed #f8a500; border-radius: 99px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
 
 /* ── ইনবক্স (পর্দা ৩) ──────────────────────────────────────────── */
 .mailx.mx-inbox { display: grid; grid-template-columns: 250px minmax(380px, 500px) minmax(0, 1fr) 300px; height: calc(100dvh - 7.4rem); min-height: 34rem;
@@ -75,9 +75,9 @@ body:has([data-counter-strip]) .mailx.mx-inbox { height: calc(100dvh - 40px - 1r
 .mailx .mx-acc i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .mailx .mx-acc > div { flex: 1; min-width: 0; }
 .mailx .mx-acc b { display: block; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mailx .mx-acc small { display: block; color: var(--mx-muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mailx .mx-acc small { display: block; color: var(--mx-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mailx .mx-acc em { font-style: normal; font-weight: 700; font-size: 12px; color: var(--mx-brand); }
-.mailx .mx-sect { font-size: 11px; font-weight: 700; color: var(--mx-faint); letter-spacing: .4px; margin: 12px 4px 2px; }
+.mailx .mx-sect { font-size: 12px; font-weight: 700; color: var(--mx-faint); letter-spacing: .4px; margin: 12px 4px 2px; }
 .mailx .mx-fold { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-radius: 7px; color: var(--mx-ink2); border: 0; background: transparent; width: 100%; text-align: left; }
 .mailx .mx-fold:hover { background: var(--mx-hover); }
 .mailx .mx-fold.on { background: var(--mx-brand); color: #fff; font-weight: 600; }
@@ -96,7 +96,7 @@ body:has([data-counter-strip]) .mailx.mx-inbox { height: calc(100dvh - 40px - 1r
 .mailx .mx-bulk button:disabled { opacity: .45; cursor: default; }
 .mailx .mx-bulk .mx-pg { margin-left: auto; display: flex; gap: 4px; align-items: center; color: var(--mx-muted); }
 .mailx .mx-rows { overflow: auto; flex: 1; min-height: 0; }
-.mailx .mx-day { font-size: 11.5px; font-weight: 800; color: var(--mx-faint); padding: 9px 14px 3px; letter-spacing: .3px; background: var(--mx-soft); border-bottom: 1px solid var(--mx-line2); }
+.mailx .mx-day { font-size: 12px; font-weight: 800; color: var(--mx-faint); padding: 9px 14px 3px; letter-spacing: .3px; background: var(--mx-soft); border-bottom: 1px solid var(--mx-line2); }
 .mailx .mx-m { display: grid; grid-template-columns: 4px 22px minmax(0, 1fr) auto; gap: 0 8px; padding: 11px 14px 11px 0; border-bottom: 1px solid var(--mx-line2); cursor: pointer; position: relative; }
 .mailx .mx-m:hover { background: var(--mx-hover); }
 .mailx .mx-m.sel { background: var(--mx-sel); }
@@ -110,7 +110,7 @@ body:has([data-counter-strip]) .mailx.mx-inbox { height: calc(100dvh - 40px - 1r
 .mailx .mx-m:not(.un) b, .mailx .mx-m:not(.un) .s { font-weight: 500; }
 .mailx .mx-m .time { color: var(--mx-muted); font-size: 12px; text-align: right; }
 .mailx .mx-m .x { grid-column: 3 / 5; display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
-.mailx .mx-m .acc { font-size: 11px; color: var(--mx-muted); }
+.mailx .mx-m .acc { font-size: 12px; color: var(--mx-muted); }
 
 .mailx .mx-read { padding: 18px 26px; overflow: hidden; display: flex; flex-direction: column; gap: 14px; position: relative; background: var(--mx-card); min-height: 0; }
 .mailx .mx-tool { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -124,7 +124,7 @@ body:has([data-counter-strip]) .mailx.mx-inbox { height: calc(100dvh - 40px - 1r
 .mailx .mx-frame { width: 100%; min-height: 120px; border: 0; background: #fff; border-radius: 6px; }
 .mailx .mx-att { display: flex; gap: 10px; flex-wrap: wrap; }
 .mailx .mx-file { border: 1px solid var(--mx-line); border-radius: 8px; padding: 8px 12px; display: flex; gap: 10px; align-items: center; background: var(--mx-soft); text-decoration: none; color: var(--mx-ink); }
-.mailx .mx-file i { width: 30px; height: 36px; border-radius: 4px; background: var(--mx-red-bg); color: var(--mx-red); display: grid; place-items: center; font-style: normal; font-size: 10px; font-weight: 700; }
+.mailx .mx-file i { width: 30px; height: 36px; border-radius: 4px; background: var(--mx-red-bg); color: var(--mx-red); display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 700; }
 .mailx .mx-smart { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .mailx .mx-smart button { border: 1px solid #c7d4ff; background: var(--mx-brand-50); color: var(--mx-brand); border-radius: 99px; padding: 3px 11px; font-size: 12px; font-weight: 600; }
 .mailx .mx-qr { border: 1px solid #cfd6e6; border-radius: 10px; padding: 8px 10px; display: flex; gap: 10px; align-items: flex-end; }
@@ -192,10 +192,10 @@ body:has([data-counter-strip]) .mailx.mx-inbox { height: calc(100dvh - 40px - 1r
 .mailx .mx-sign .s { background: #fff; border: 2px solid var(--mx-line); border-radius: 10px; padding: 6px 10px 8px; min-height: 184px; display: flex; flex-direction: column; gap: 4px; text-align: left; color: #1d2433; }
 .mailx .mx-sign .s.on { border-color: var(--mx-brand); box-shadow: 0 0 0 4px var(--mx-brand-100); }
 .mailx .mx-sign .s.sp { border: 2px solid transparent; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, #f8cb46, #f5121d, #1a3fd0) border-box; }
-.mailx .mx-sign .s .t { font-size: 11.5px; font-weight: 700; color: #5b6688; display: flex; justify-content: space-between; gap: 8px; }
+.mailx .mx-sign .s .t { font-size: 12px; font-weight: 700; color: #5b6688; display: flex; justify-content: space-between; gap: 8px; }
 .mailx .mx-sign .s .p { flex: 1; display: flex; align-items: center; overflow: hidden; }
 .mailx .mx-sign .s .act { display: flex; gap: 6px; }
-.mailx .mx-sign .s .act button { font-size: 11.5px; height: 26px; }
+.mailx .mx-sign .s .act button { font-size: 12px; height: 26px; }
 .mailx .mx-photo { display: flex; align-items: center; gap: 10px; border: 1px solid #cfd6e6; border-radius: 7px; padding: 6px 10px; }
 .mailx .mx-photo img, .mailx .mx-photo .ini { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex: none; background: var(--mx-brand); color: #fff; display: grid; place-items: center; font-weight: 700; }
 
@@ -205,12 +205,12 @@ body:has([data-counter-strip]) .mailx.mx-inbox { height: calc(100dvh - 40px - 1r
 .mailx .mx-tpl .cat a { padding: 8px 10px; border-radius: 7px; display: flex; justify-content: space-between; color: var(--mx-ink2); text-decoration: none; }
 .mailx .mx-tpl .cat a:hover { background: var(--mx-hover); }
 .mailx .mx-tpl .cat a.on { background: var(--mx-brand); color: #fff; font-weight: 700; }
-.mailx .mx-tpl .cat .h { font-size: 11px; font-weight: 700; color: var(--mx-faint); margin: 10px 6px 4px; }
+.mailx .mx-tpl .cat .h { font-size: 12px; font-weight: 700; color: var(--mx-faint); margin: 10px 6px 4px; }
 .mailx .mx-tpl .mid { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; overflow: auto; background: var(--mx-page); max-height: calc(100dvh - 10rem); }
 .mailx .mx-tpl .g { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .mailx .mx-tpl .t { background: var(--mx-card); border: 2px solid var(--mx-line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; text-decoration: none; color: inherit; }
 .mailx .mx-tpl .t.on { border-color: var(--mx-brand); box-shadow: 0 0 0 4px var(--mx-brand-100); }
-.mailx .mx-tpl .th { height: 160px; padding: 8px; font-size: 10px; line-height: 1.4; overflow: hidden; background: #f4f6fb; position: relative; }
+.mailx .mx-tpl .th { height: 160px; padding: 8px; font-size: 12px; line-height: 1.4; overflow: hidden; background: #f4f6fb; position: relative; }
 .mailx .mx-tpl .th > div { transform: scale(.62); transform-origin: 0 0; width: 161%; pointer-events: none; }
 .mailx .mx-tpl .t .f { padding: 8px 10px; border-top: 1px solid var(--mx-line2); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .mailx .mx-tpl .ed { background: var(--mx-card); border-left: 1px solid var(--mx-line); padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; overflow: auto; max-height: calc(100dvh - 10rem); }
@@ -221,7 +221,7 @@ body:has([data-counter-strip]) .mailx.mx-inbox { height: calc(100dvh - 40px - 1r
 
 .mailx .mx-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
 .mailx .mx-kpi { border-radius: 10px; padding: 12px 16px; color: #fff; }
-.mailx .mx-kpi span { font-size: 12px; opacity: .9; } .mailx .mx-kpi strong { display: block; font-size: 26px; margin-top: 2px; } .mailx .mx-kpi small { font-size: 11.5px; opacity: .9; }
+.mailx .mx-kpi span { font-size: 12px; opacity: .9; } .mailx .mx-kpi strong { display: block; font-size: 26px; margin-top: 2px; } .mailx .mx-kpi small { font-size: 12px; opacity: .9; }
 .mailx .mx-doms { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 12px; }
 .mailx .mx-dom { padding: 12px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .mailx .mx-dom b { font-size: 15px; }

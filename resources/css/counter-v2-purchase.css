@@ -41,7 +41,7 @@ form[data-abos-purchase] .pv2-tiles { display: grid; column-gap: 6px; margin: 8p
 form[data-abos-purchase] .pv2-t { min-height: 58px; border-radius: 12px; padding: 6px 12px; color: #fff; box-shadow: 0 3px 8px rgb(15 23 42 / .12);
     display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 600; min-width: 0; overflow: hidden; }
 form[data-abos-purchase] .pv2-t b { font-size: clamp(15px, 1vw, 19px); white-space: nowrap; font-weight: 700; margin-inline-start: 3px; }
-form[data-abos-purchase] .pv2-t small { margin-inline-start: auto; font-size: 11.5px; opacity: .9; }
+form[data-abos-purchase] .pv2-t small { margin-inline-start: auto; font-size: 12px; opacity: .9; }
 form[data-abos-purchase] .pv2-col { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
 form[data-abos-purchase] .pv2-col b { margin: 0; }
 form[data-abos-purchase] .pv2-chip { font-size: 13px !important; background: #fff; color: #92400e; border-radius: 6px; padding: 0 8px; margin-top: 2px !important; }
@@ -52,7 +52,7 @@ form[data-abos-purchase] .pv2-blue { background: linear-gradient(135deg, #1d4ed8
 form[data-abos-purchase] .pv2-magenta { background: linear-gradient(135deg, #86198f, #a21caf); }
 form[data-abos-purchase] .pv2-lot { padding: 4px 8px; }
 form[data-abos-purchase] .pv2-lotin { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, .8fr); gap: 6px; width: 100%; }
-form[data-abos-purchase] .pv2-lotin span { display: block; font-size: 11.5px; font-weight: 700; color: #fff; }
+form[data-abos-purchase] .pv2-lotin span { display: block; font-size: 12px; font-weight: 700; color: #fff; }
 form[data-abos-purchase] .pv2-lotin input, form[data-abos-purchase] .pv2-lotin [data-lot-field] { height: 26px !important; border: 0 !important; border-radius: 6px;
     background: #fff !important; color: #78350f !important; font-size: 12.5px; padding: 0 6px; width: 100%; }
 /* ঘর — জোড়ায় জোড়ায় টাইলের রঙে */
@@ -109,7 +109,7 @@ form[data-abos-purchase] [data-total-owed] * { font-size: 15px !important; }
 form[data-abos-purchase] .pv2-cost { display: grid; gap: 8px; padding: 10px 12px; border-radius: 14px; border: 1px solid #dbe3f0;
     background: linear-gradient(180deg, #faf5ff, #fff); box-shadow: 0 2px 6px rgb(30 58 138 / .08); }
 form[data-abos-purchase] .pv2-ch { font-weight: 700; color: #4c1d95; display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
-form[data-abos-purchase] .pv2-ch small { font-weight: 500; color: #64748b; font-size: 11.5px; }
+form[data-abos-purchase] .pv2-ch small { font-weight: 500; color: #64748b; font-size: 12px; }
 form[data-abos-purchase] .pv2-ct { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 10px; border: 0; border-radius: 12px;
     padding: 8px 12px; text-align: start; color: #fff; box-shadow: 0 3px 8px rgb(15 23 42 / .15); }
 form[data-abos-purchase] .pv2-ct:focus-visible { outline: 2px solid #4c1d95; outline-offset: 2px; }
@@ -117,18 +117,18 @@ form[data-abos-purchase] .pv2-ct-violet { background: linear-gradient(135deg, #5
 form[data-abos-purchase] .pv2-ct-amber { background: linear-gradient(135deg, #92400e, #b45309); }
 form[data-abos-purchase] .pv2-ci { height: 38px; border-radius: 10px; background: rgb(255 255 255 / .22); display: grid; place-items: center; }
 form[data-abos-purchase] .pv2-cn { font-weight: 700; font-size: 14.5px; min-width: 0; }
-form[data-abos-purchase] .pv2-cn small { display: block; font-weight: 500; font-size: 11.5px; opacity: .95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+form[data-abos-purchase] .pv2-cn small { display: block; font-weight: 500; font-size: 12px; opacity: .95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 form[data-abos-purchase] .pv2-cv { text-align: end; font-weight: 800; font-size: 18px; }
 form[data-abos-purchase] .pv2-landed { display: flex; justify-content: space-between; align-items: center; border-radius: 10px; padding: 8px 12px;
     background: linear-gradient(90deg, #ede9fe, #fef3c7); }
 form[data-abos-purchase] .pv2-landed span { font-weight: 700; color: #4c1d95; }
-form[data-abos-purchase] .pv2-landed small { display: block; font-weight: 500; font-size: 11.5px; color: #64748b; }
+form[data-abos-purchase] .pv2-landed small { display: block; font-weight: 500; font-size: 12px; color: #64748b; }
 form[data-abos-purchase] .pv2-landed b { font-size: 19px; color: #4c1d95; }
 /* বোতাম — অর্থের রঙের ঢাল, চিহ্ন আর চাবি; সব মুছুন লাল */
 form[data-abos-purchase] .pur-tot-foot > div:first-child { background: #fff !important; border: 1px solid #dbe3f0 !important; border-radius: 14px !important; padding: 8px 12px !important; gap: 6px !important; }
 form[data-abos-purchase] .pur-tot-foot > div:first-child > button { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 6px;
     min-height: 44px; border-radius: 10px !important; color: #fff !important; font-size: 13.5px !important; font-weight: 700 !important; box-shadow: 0 3px 8px rgb(15 23 42 / .15); }
-form[data-abos-purchase] .pur-tot-foot > div:first-child > button > small { flex-basis: 100%; text-align: center; font-size: 10.5px; opacity: .85; }
+form[data-abos-purchase] .pur-tot-foot > div:first-child > button > small { flex-basis: 100%; text-align: center; font-size: 12px; opacity: .85; }
 form[data-abos-purchase] .pur-tot-foot > div:first-child > button:nth-child(1) { background: linear-gradient(135deg, #065f46, #047857) !important; }
 form[data-abos-purchase] .pur-tot-foot > div:first-child > button:nth-child(2) { background: linear-gradient(135deg, #5b21b6, #6d28d9) !important; }
 form[data-abos-purchase] .pur-tot-foot > div:first-child > button:nth-child(3) { background: linear-gradient(135deg, #92400e, #b45309) !important; }
@@ -158,7 +158,7 @@ form[data-abos-purchase] [data-entry-row] div[style*='grid-template-columns'] > 
 form[data-abos-purchase] [data-entry-row] div[style*='grid-template-columns'] > :last-child > button { flex: 1 1 0; min-width: 0; padding-inline: 6px !important;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 form[data-abos-purchase] .pv2-tiles > .pv2-t { min-width: 0; }
-form[data-abos-purchase] .pv2-col > span { white-space: nowrap; font-size: 11.5px; }
+form[data-abos-purchase] .pv2-col > span { white-space: nowrap; font-size: 12px; }
 form[data-abos-purchase] .pv2-chip { white-space: nowrap; font-size: 12px !important; padding: 0 6px; }
 
 /* ════ রং — নমুনার হুবহু, উজ্জ্বল (মালিক, ২৮ নভেম্বর: "উজ্জ্বল চকচক করবে") ════ */
@@ -219,7 +219,7 @@ form[data-abos-purchase] [data-supplier-credit] .text-\(--color-ink-muted\) { co
    নিচে "সর্বমোট · N পণ্য" সারি, প্রতিটা অঙ্ক নিজের কলামের নিচে (নমুনার পাশে রেখে দেখা, ২৯ নভেম্বর ২০২৬) */
 form[data-abos-purchase] [data-cart-scroll] tbody > tr:first-child > td { font-size: 13.5px; padding-block: 7px !important; }
 form[data-abos-purchase] [data-cart-scroll] tbody > tr:first-child > td.num { color: #0f172a; }
-form[data-abos-purchase] [data-cart-scroll] tbody [data-lot-line] { font-size: 11px; }
+form[data-abos-purchase] [data-cart-scroll] tbody [data-lot-line] { font-size: 12px; }
 form[data-abos-purchase] [data-cart-scroll] tfoot td { position: sticky; bottom: 0; z-index: 2; background: #eef0fb; border-top: 2px solid #123b86;
     font-size: 13.5px; font-weight: 800; color: #0b2a66; padding-block: .6rem; }
 form[data-abos-purchase] [data-cart-scroll] tfoot td:nth-last-child(2) { color: #6d28d9; }
@@ -247,7 +247,7 @@ form[data-abos-purchase] .pv2-many { width: 300px; align-self: center; }
 [data-many-sheet] .pm-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; padding: 12px 20px; background: linear-gradient(90deg, #0f3b57, #0b5f66); color: #fff; }
 [data-many-sheet] .pm-head h2 { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; }
 [data-many-sheet] .pm-sup { background: rgb(255 255 255 / .14); border-radius: 8px; padding: 6px 12px; font-size: 14px; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-[data-many-sheet] .pm-sup small, [data-many-sheet] .pm-stats small { display: block; font-size: 11px; opacity: .85; }
+[data-many-sheet] .pm-sup small, [data-many-sheet] .pm-stats small { display: block; font-size: 12px; opacity: .85; }
 [data-many-sheet] .pm-stats { margin-inline-start: auto; display: flex; gap: 28px; }
 [data-many-sheet] .pm-stats b { font-size: 22px; font-variant-numeric: tabular-nums; }
 [data-many-sheet] .pm-stats .pm-big b { font-size: 26px; }
@@ -262,7 +262,7 @@ form[data-abos-purchase] .pv2-many { width: 300px; align-self: center; }
 [data-many-sheet] .pm-grid table { width: 100%; border-collapse: collapse; font-size: 15px; }
 [data-many-sheet] .pm-grid thead th { position: sticky; top: 0; z-index: 2; background: #0f3b57; color: #fff; font-size: 13px; font-weight: 600; padding: 10px 8px; text-align: end; white-space: nowrap; }
 [data-many-sheet] .pm-grid thead th.pm-opt { background: #2b5876; }
-[data-many-sheet] .pm-grid thead th small { display: block; font-weight: 400; opacity: .85; font-size: 11px; }
+[data-many-sheet] .pm-grid thead th small { display: block; font-weight: 400; opacity: .85; font-size: 12px; }
 [data-many-sheet] .pm-grid :is(th, td).pm-l { text-align: start; }
 [data-many-sheet] .pm-grid tbody td { padding: 7px 8px; border-bottom: 1px solid #dfe4ea; text-align: end; font-variant-numeric: tabular-nums; background: #fff; }
 [data-many-sheet] .pm-grid tbody tr:hover td { background: #eef7f7; }
@@ -276,7 +276,7 @@ form[data-abos-purchase] .pv2-many { width: 300px; align-self: center; }
 [data-many-sheet] .pm-date { width: 150px; margin-inline-start: auto; text-align: start; }
 [data-many-sheet] .pm-in:focus-visible { outline: 2px solid #0f7f86; outline-offset: 0; border-color: #0f7f86; }
 [data-many-sheet] .pm-in.is-changed { border-color: #b45309; background: #fff7ed; }
-[data-many-sheet] .pm-hint { display: block; font-size: 11px; color: #5b6675; margin-top: 2px; }
+[data-many-sheet] .pm-hint { display: block; font-size: 12px; color: #5b6675; margin-top: 2px; }
 [data-many-sheet] .pm-hint.is-up { color: #b4123f; }
 [data-many-sheet] .pm-hint.is-down { color: #0b7a52; }
 [data-many-sheet] .pm-amt { font-weight: 600; }

@@ -13,18 +13,64 @@ use Throwable;
  * <p>ক্রম:
  *   ১. ঠিকানায় `hide` থাকলে সেটাই (ফাঁকা = সব দেখাও) — পাঠানো লিংকে সহকর্মী ঠিক একই কলাম দেখেন, আগের মতোই;
  *   ২. নইলে কোম্পানির রাখা পছন্দ (`list.hidden_columns`: পর্দা → লুকানো কলাম) — মালিক/অ্যাডমিন "সবার জন্য রাখুন" চাপলে;
- *   ৩. নইলে ব্যবসার ধরনের শুরুর নিয়ম ([[DEFAULTS]]) — দোকানে রিজার্ভ/হোল্ড/ফ্রি/বসানো-হয়নি লাগে না।
+ *   ৩. নইলে শুরুর নিয়ম ([[DEFAULTS]]) — চওড়া তালিকায় সর্বোচ্চ [[MOST_SHOWN]] কলাম; দোকানে রিজার্ভ/হোল্ড/ফ্রি/বসানো-হয়নিও নয়।
  * <p>ⓘ সেটিং কোম্পানির ([[SettingsService]] কোম্পানি ধরে), তাই এক কোম্পানির পছন্দ আরেকটায় যায় না।
  */
 final class ListColumns
 {
     public const SETTING = 'list.hidden_columns';
 
-    /** পর্দা → ব্যবসার ধারা → শুরুতে লুকানো কলাম */
+    /** তালিকা খুলে চোখে পড়ে সর্বোচ্চ এতগুলো কলাম (ক্রমিক আর অ্যাকশন বাদে) — মালিক, ৩০ ডিসেম্বর ২০২৬ */
+    public const MOST_SHOWN = 7;
+
+    /**
+     * পর্দা → ব্যবসার ধারা (`*` = সব ধারা) → শুরুতে লুকানো কলাম।
+     *
+     * ⓘ বাছা হয়েছে যা সারিটা চিনতে বা পরের কাজ ঠিক করতে লাগে না: অন্য কলাম থেকে বেরোয় (মার্জিন, শোধ), বা
+     * কেবল বিস্তারিত পাতায় লাগে। ⛔ গ্রাহকের পয়েন্ট আর শাখা কখনো নয় — ও দুটো সব জায়গায় থাকবে (মালিক, ১৯ অক্টোবর ২০২৬)। "কলাম" মেনুতে সব আছে; এক টিকে ফেরে, "সবার জন্য রাখুন" চাপলে স্থায়ী।
+     */
     public const DEFAULTS = [
+        'customer.index' => ['*' => ['area', 'address', 'owner_name']],
+        'supplier.index' => ['*' => ['party_type_id', 'goods_not_billed', 'credit_limit', 'credit_used']],
+        'inventory.product.index' => ['*' => ['brand_id', 'barcode', 'margin', 'markup']],
+        // ⛔ স্টকে `*` ইচ্ছা করে নেই: ফ্রি, হোল্ড, বসানো-হয়নি মালিক আলাদা কলামে চেয়েছেন ([[TheFreeCartonWasInvisibleEverywhereTest]])
         'inventory.stock.index' => [
             'shop' => ['reserved', 'hold', 'free', 'free_available', 'unplaced', 'unplaced_free'],
         ],
+        'purchase.bill.index' => ['*' => ['supplier_bill_no', 'branch_id', 'warehouse_id', 'lines_count', 'paid_total', 'created_by']],
+        'system_admin.user.index' => ['*' => ['code', 'companies', 'email', 'remarks', 'mobile']],
+        'sales.invoice.index' => ['*' => ['due_on']],
+        'sales.challan.index' => ['*' => ['warehouse_id']],
+        'sales.commission.index' => ['*' => ['rate']],
+        'sales.delivery_performance.index' => ['*' => ['order_no']],
+        'sales.transport.index' => ['*' => ['mode', 'driver', 'gate_pass']],
+        'sales.opportunity.index' => ['*' => ['probability']],
+        'finance.bank_facility.index' => ['*' => ['institution', 'drawing', 'interest_left']],
+        'finance.institution.index' => ['*' => ['contact_person']],
+        'finance.insurance.index' => ['*' => ['covers']],
+        'master_data.location.index' => ['*' => ['points', 'responsibility']],
+        'documents.index' => ['*' => ['version', 'confidentiality', 'updated_at']],
+        'accounts.asset.index' => ['*' => ['acquired_on']],
+        'accounts.asset.category.index' => ['*' => ['residual']],
+        'beauty.commission.index' => ['*' => ['engagement', 'rent', 'freelance']],
+        'beauty.membership_plan.index' => ['*' => ['joining_fee', 'service_off', 'product_off', 'branches', 'online']],
+        'beauty.package_plan.index' => ['*' => ['rows', 'value', 'saving', 'branches']],
+        'commerce.order.index' => ['*' => ['phone', 'shop']],
+        'crm.shop_visit.index' => ['*' => ['address', 'surveyor']],
+        'crm.workflow.index' => ['*' => ['waiting', 'skipped']],
+        'service.contract.index' => ['*' => ['kind']],
+        'service.price.index' => ['*' => ['warranty_days']],
+        'service.rma.index' => ['*' => ['rma_case_id']],
+        'service.technician.index' => ['*' => ['bench', 'minutes', 'van_warehouse_id']],
+        'service.job.index' => ['*' => ['intake_kind']],
+        'production.order.index' => ['*' => ['warehouse_id']],
+        'production.jobwork.index' => ['*' => ['sent_note']],
+        'restaurant.online.index' => ['*' => ['fee', 'prep_minutes']],
+        'restaurant.hygiene.index' => ['*' => ['branch']],
+        'sales_intel.distributors.index' => ['*' => ['opening_due']],
+        'sales_intel.team.index' => ['*' => ['phone', 'joined_on']],
+        'sales_intel.summary.index' => ['*' => ['opening', 'return_total']],
+        'sales_intel.submitted.index' => ['*' => ['submitted_at']],
     ];
 
     /** এই অনুরোধের পর্দার চাবি — দৃশ্য সংরক্ষণের একই ([[ScreenAddress::of()]]) */
@@ -80,10 +126,10 @@ final class ListColumns
         try {
             $kind = app(CreateMenu::class)->kind();
         } catch (Throwable) {
-            return [];
+            $kind = '*';
         }
 
-        return $byKind[$kind] ?? [];
+        return $byKind[$kind] ?? $byKind['*'] ?? [];
     }
 
     /** @return list<string> */

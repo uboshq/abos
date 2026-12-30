@@ -42,7 +42,7 @@
         @empty
             <span style="font-size: 0.8125rem; color: var(--color-dash-6b7280)">{{ __('inventory::board.y.ageing_none') }}</span>
         @endforelse
-        <span style="font-size: 0.6875rem; color: var(--color-dash-4b5563)">@foreach ($ageKey as $k => $label)<b style="color: {{ $agePaint[$k] }}">■</b> {{ $label }} @endforeach</span>
+        <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)">@foreach ($ageKey as $k => $label)<b style="color: {{ $agePaint[$k] }}">■</b> {{ $label }} @endforeach</span>
     </section>
 
     <section data-inv-otif style="{{ $card }} gap: 0.375rem; border-top: 0.3125rem solid var(--color-dash-d946ef)">
@@ -60,7 +60,7 @@
                 <text x="336" y="214" text-anchor="end" font-size="10" fill="var(--color-dash-6b7280)">{{ __('inventory::board.y.otif_axis') }}</text>
             </svg>
         @endif
-        <span style="font-size: 0.6875rem; color: var(--color-dash-4b5563)">{{ __('inventory::board.y.otif_note') }}@if ($worst !== null) · {{ __('inventory::board.y.otif_worst', ['name' => $worst['name'], 'pct' => $worst['otif']]) }}@endif</span>
+        <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)">{{ __('inventory::board.y.otif_note') }}@if ($worst !== null) · {{ __('inventory::board.y.otif_worst', ['name' => $worst['name'], 'pct' => $worst['otif']]) }}@endif</span>
     </section>
 
     <section data-inv-daily-flow style="{{ $card }} gap: 0.5rem; border-top: 0.3125rem solid var(--color-dash-22c55e)">
@@ -90,6 +90,6 @@
                 <span style="position: relative; height: 0.875rem; border-radius: 999px; background: var(--color-dash-f1f2f7)">@if ($tone !== null)<span style="position: absolute; left: 0; top: 0; height: 0.875rem; width: {{ min(100, $s['pct']) }}%; background: linear-gradient(90deg, {{ $tone[1] }}, {{ $tone[2] }}); border-radius: 999px"></span>@endif<span style="position: absolute; left: 85%; top: -3px; width: 2px; height: 1.25rem; background: var(--color-dash-111827)"></span></span>
             </div>
         @endforeach
-        <span style="font-size: 0.6875rem; color: var(--color-dash-4b5563)">{{ __('inventory::board.y.space_note') }}</span>
+        <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)">{{ __('inventory::board.y.space_note') }}</span>
     </section>
 </div>

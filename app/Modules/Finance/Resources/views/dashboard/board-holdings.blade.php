@@ -95,7 +95,7 @@
                         $x = 8 + min(84, $f['days'] / 365 * 84);
                         $date = \Illuminate\Support\Carbon::parse($f['date']);
                     @endphp
-                    <div data-fdr style="position: absolute; left: {{ round($x, 1) }}%; top: {{ $i % 2 === 0 ? round((62 - $r) / 16, 3) : 2.5 }}rem; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 0.6875rem; text-align: center" title="{{ $f['name'] }}">
+                    <div data-fdr style="position: absolute; left: {{ round($x, 1) }}%; top: {{ $i % 2 === 0 ? round((62 - $r) / 16, 3) : 2.5 }}rem; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 0.75rem; text-align: center" title="{{ $f['name'] }}">
                         <span style="width: {{ $r / 16 }}rem; height: {{ $r / 16 }}rem; border-radius: 999px; background: {{ $fdrPaint[$i % count($fdrPaint)] }}; border: 3px solid var(--color-dash-ffffff); box-shadow: 0 0 0 2px {{ $fdrPaint[$i % count($fdrPaint)] }}"></span>
                         <b>{{ $short($f['principal']) }}</b><span style="color: var(--color-dash-4b5563)">{{ $date->day }} {{ $monthShort[$date->month] }}</span>
                     </div>
@@ -110,7 +110,7 @@
             <h2 style="margin: 0; font-size: 1rem; font-weight: 700">{{ __('finance::board.r6.owners') }}</h2>
             <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem">
                 @foreach ([['capital', 'linear-gradient(135deg, var(--color-dash-8b5cf6), var(--color-dash-6d28d9))'], ['drawn', 'linear-gradient(135deg, var(--color-dash-f472b6), var(--color-dash-db2777))'], ['shared', 'linear-gradient(135deg, var(--color-dash-f59e0b), var(--color-dash-d97706))']] as [$k, $bg])
-                    <div style="background: {{ $bg }}; color: var(--color-dash-ffffff); border-radius: 0.875rem; padding: 0.625rem 0.75rem; min-width: 0"><span style="font-size: 0.6875rem; opacity: 0.9">{{ __('finance::board.r6.'.$k) }}</span><div style="font-size: 1.0625rem; font-weight: 800; white-space: nowrap">{{ $short($owners[$k]) }}</div></div>
+                    <div style="background: {{ $bg }}; color: var(--color-dash-ffffff); border-radius: 0.875rem; padding: 0.625rem 0.75rem; min-width: 0"><span style="font-size: 0.75rem; opacity: 0.9">{{ __('finance::board.r6.'.$k) }}</span><div style="font-size: 1.0625rem; font-weight: 800; white-space: nowrap">{{ $short($owners[$k]) }}</div></div>
                 @endforeach
             </div>
             <div style="display: flex; align-items: flex-end; gap: 0.5rem; height: 6.875rem; border-bottom: 1px solid var(--color-dash-e5e7f0)">
@@ -118,7 +118,7 @@
                     <div style="flex: 1 1 0; display: flex; gap: 3px; align-items: flex-end; justify-content: center" title="{{ $short($m['in']) }} · {{ $short($m['out']) }}"><span style="width: 0.75rem; height: {{ round((float) $m['in'] / $capPeak * 100) / 16 }}rem; background: var(--color-dash-8b5cf6); border-radius: 4px 4px 0 0"></span><span style="width: 0.75rem; height: {{ round((float) $m['out'] / $capPeak * 100) / 16 }}rem; background: var(--color-dash-f472b6); border-radius: 4px 4px 0 0"></span></div>
                 @endforeach
             </div>
-            <div style="display: flex; gap: 0.5rem; font-size: 0.6875rem; color: var(--color-dash-6b7280)">@foreach ($owners['months'] as $m)<span style="flex: 1 1 0; text-align: center">{{ $monthShort[$m['month']] }}</span>@endforeach</div>
+            <div style="display: flex; gap: 0.5rem; font-size: 0.75rem; color: var(--color-dash-6b7280)">@foreach ($owners['months'] as $m)<span style="flex: 1 1 0; text-align: center">{{ $monthShort[$m['month']] }}</span>@endforeach</div>
             <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)"><b style="color: var(--color-dash-8b5cf6)">■</b> {{ __('finance::board.r6.capital') }} &nbsp; <b style="color: var(--color-dash-f472b6)">■</b> {{ __('finance::board.r6.drawn') }}</span>
         </section>
     @endif

@@ -61,7 +61,7 @@ return [
         'payment_voucher' => 'পরিশোধ ভাউচার',
         'expense_voucher' => 'খরচ ভাউচার',
         'journal_voucher' => 'জাবেদা ভাউচার',
-        'contra_voucher' => 'কন্ট্রা ভাউচার',
+        'contra_voucher' => 'স্থানান্তর ভাউচার',
         'money_transfer' => 'টাকা হস্তান্তর',
         'cash_count' => 'নগদ গণনা',
         'stock_adjustment' => 'মজুদ সমন্বয়',
@@ -100,7 +100,7 @@ return [
          */
         'account' => 'হিসাব খাত',
         'approval' => 'অনুমোদন',
-        'cash_till' => 'ক্যাশ টিল',
+        'cash_till' => 'ক্যাশ বাক্স',
         'cheque' => 'চেক',
         'collection' => 'আদায়',
         'commission_claim' => 'কমিশনের দাবি',

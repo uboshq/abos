@@ -23,7 +23,7 @@
 .cq-btn {
     display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
     min-width: 3.25rem; height: 2.75rem; border-radius: 0.75rem; cursor: pointer; color: #fff; padding: 0 .25rem;
-    font: 700 0.6rem/1 Inter, system-ui, sans-serif; letter-spacing: .02em; flex: none;
+    font: 700 .75rem/1 Inter, system-ui, sans-serif; letter-spacing: .02em; flex: none;
     /* ⓘ মালিক, ১২ নভেম্বর ২০২৬: উপরের বারে কেবল জীবন্ত মগজ — আংটি আর পেছনের বাক্স নেই */
     background: transparent; border: 0;
 }
@@ -33,7 +33,7 @@
  *   ধীরে সরে — নাম আর মগজ এক জিনিস দেখায়।
  */
 .cq-label {
-    font-family: 'Montserrat', 'Inter', system-ui, sans-serif; font-weight: 700; font-size: .66rem; letter-spacing: .06em; line-height: 1;
+    font-family: 'Montserrat', 'Inter', system-ui, sans-serif; font-weight: 700; font-size: .75rem; letter-spacing: .06em; line-height: 1;
     background: linear-gradient(90deg, #7dd3fc, #c084fc, #f472b6, #fbbf24, #7dd3fc); background-size: 300% 100%;
     -webkit-background-clip: text; background-clip: text; color: transparent; animation: cq-label 6s linear infinite;
 }
@@ -96,7 +96,7 @@
 .cq-close { margin-left: auto; display: flex; align-items: center; gap: .4rem; color: var(--color-cq-muted); font-size: .8125rem; }
 .cq-round { width: 2.5rem; height: 2.5rem; border-radius: 999px; border: 1px solid var(--color-cq-line); background: var(--color-cq-chip);
     color: var(--color-cq-ink); cursor: pointer; display: grid; place-items: center; }
-.cq-kbd { font: 600 .6875rem Inter, system-ui, sans-serif; border: 1px solid var(--color-cq-line); border-radius: .35rem; padding: 0 .35rem;
+.cq-kbd { font: 600 .75rem Inter, system-ui, sans-serif; border: 1px solid var(--color-cq-line); border-radius: .35rem; padding: 0 .35rem;
     color: var(--color-cq-muted); }
 
 .cq-hello { font-size: clamp(1.5rem, 4.5vw, 2.5rem); font-weight: 600; line-height: 1.2; margin: .5rem 0 0; text-wrap: balance; }

@@ -123,7 +123,7 @@
                         <text x="60" y="58" text-anchor="middle" font-size="18" font-weight="800" fill="var(--color-dash-111827)">{{ $g['v'] }}</text>
                     </svg>
                     <span style="font-size: 0.75rem; font-weight: 600; text-align: center">{{ __('finance::board.pos.'.$g['key']) }}</span>
-                    <span style="font-size: 0.6875rem; color: {{ $g['ink'] }}; text-align: center">{{ $g['s'] }}</span>
+                    <span style="font-size: 0.75rem; color: {{ $g['ink'] }}; text-align: center">{{ $g['s'] }}</span>
                 </div>
             @endforeach
         </div>

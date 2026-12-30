@@ -39,6 +39,6 @@
         @if ($pin !== null)
             <p class="mt-1 text-sm font-semibold tabular-nums" data-gift-slip-pin>{{ __('pos::gift.pin') }}: {{ $pin }}</p>
         @else
-            <p class="mt-1 text-[9px] text-(--color-ink-muted)">{{ __('pos::gift.print_pin_note') }}</p>
+            <p class="mt-1 text-[12px] text-(--color-ink-muted)">{{ __('pos::gift.print_pin_note') }}</p>
         @endif
     </main>

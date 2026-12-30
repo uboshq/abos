@@ -261,7 +261,8 @@
      */
     $columnKeys = collect($columns)->pluck('key')->filter()->values();
     // ⭐ ঠিকানার `hide`, নইলে কোম্পানির রাখা পছন্দ ([[ListColumns]], মালিক, ২০ ডিসেম্বর ২০২৬)
-    $hiddenColumns = collect(\App\Core\Support\ListColumns::hidden())->values();
+    // ⓘ কেবল এই তালিকায় যেগুলো আছে — নইলে "৭/১০" গোনাটা ভুল হত (শাখা একটাই হলে শাখার কলাম থাকেই না)
+    $hiddenColumns = collect(\App\Core\Support\ListColumns::hidden())->intersect(collect($columns)->pluck('key'))->values();
     $listScreen = \App\Core\Support\ListColumns::screen();
     $mayKeepColumns = $listScreen !== '' && (bool) auth()->user()?->can('system_admin.settings.manage') && \Illuminate\Support\Facades\Route::has('list.columns.save');
 
@@ -676,7 +677,7 @@
                         <x-ui.icon name="columns_fill" class="size-4 shrink-0" />
                         <span class="hidden xl:inline">{{ __('core.toolbar.columns') }}</span>
                         @if ($hiddenColumns->isNotEmpty())
-                            <span class="rounded-full bg-(--color-brand-500) px-1.5 text-[10px] font-semibold text-white">
+                            <span class="rounded-full bg-(--color-brand-500) px-1.5 text-[12px] font-semibold text-white">
                                 {{ $columnKeys->count() - $hiddenColumns->count() }}/{{ $columnKeys->count() }}
                             </span>
                         @endif

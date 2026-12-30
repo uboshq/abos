@@ -40,7 +40,7 @@
                 </div>
             @endforeach
         </div>
-        <div style="display: flex; justify-content: space-between; font-size: 0.6875rem; color: var(--color-dash-6b7280)">@foreach ($ticks as $d)<span>{{ \Illuminate\Support\Carbon::parse($d['date'])->day }} {{ $monthShort[\Illuminate\Support\Carbon::parse($d['date'])->month] }}</span>@endforeach</div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--color-dash-6b7280)">@foreach ($ticks as $d)<span>{{ \Illuminate\Support\Carbon::parse($d['date'])->day }} {{ $monthShort[\Illuminate\Support\Carbon::parse($d['date'])->month] }}</span>@endforeach</div>
     </section>
 
     <section data-acc-bullets style="{{ $card }} gap: 0.625rem; border-top: 0.25rem solid var(--color-dash-ef4444)">
@@ -61,7 +61,7 @@
         @empty
             <span style="font-size: 0.8125rem; color: var(--color-dash-6b7280)">{{ __('accounts::board.r5.bullets_none') }}</span>
         @endforelse
-        <span style="font-size: 0.6875rem; color: var(--color-dash-6b7280)">{{ __('accounts::board.r5.bullets_note', ['d' => \Illuminate\Support\Carbon::today()->day]) }}</span>
+        <span style="font-size: 0.75rem; color: var(--color-dash-6b7280)">{{ __('accounts::board.r5.bullets_note', ['d' => \Illuminate\Support\Carbon::today()->day]) }}</span>
     </section>
 
     <section data-acc-income-expense style="{{ $card }} gap: 0.5rem; border-top: 0.25rem solid var(--color-dash-0ea5e9)">

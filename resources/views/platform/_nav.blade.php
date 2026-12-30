@@ -65,7 +65,7 @@
                 </button>
                 <div x-show="open" x-transition.opacity.duration.120ms
                      class="absolute start-0 top-full z-40 mt-1.5 w-64 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-1.5 shadow-lg" role="menu">
-                    <p class="px-2.5 pt-1 pb-1.5 text-[11px] font-semibold tracking-wide text-(--color-ink-muted) uppercase">{{ __('platform::menu.section_'.$key) }}</p>
+                    <p class="px-2.5 pt-1 pb-1.5 text-[12px] font-semibold tracking-wide text-(--color-ink-muted) uppercase">{{ __('platform::menu.section_'.$key) }}</p>
                     @foreach ($items as [$routeName, $label, $itemIcon])
                         @php $on = request()->routeIs($routeName); @endphp
                         <a href="{{ route($routeName) }}" role="menuitem" @if ($on) aria-current="page" @endif

@@ -28,12 +28,12 @@
         </div>
         <div style="display: flex; align-items: flex-end; gap: 0.5rem; height: 9.375rem; border-bottom: 1px solid var(--color-dash-e5e7f0)">
             @foreach ($r['months'] as $i => $m)
-                <div style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 2px"><span style="font-size: 0.625rem; font-weight: 700; color: var(--color-dash-065f46)">{{ number_format($m['shops']) }}</span><span style="width: 70%; height: {{ max(2, round($m['shops'] / $peak * 120)) / 16 }}rem; background: {{ $i === count($r['months']) - 1 ? 'linear-gradient(180deg, var(--color-dash-a7f3d0), var(--color-dash-34d399))' : 'linear-gradient(180deg, var(--color-dash-34d399), var(--color-dash-059669))' }}; border-radius: 0.375rem 0.375rem 0 0"></span></div>
+                <div style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 2px"><span style="font-size: 0.75rem; font-weight: 700; color: var(--color-dash-065f46)">{{ number_format($m['shops']) }}</span><span style="width: 70%; height: {{ max(2, round($m['shops'] / $peak * 120)) / 16 }}rem; background: {{ $i === count($r['months']) - 1 ? 'linear-gradient(180deg, var(--color-dash-a7f3d0), var(--color-dash-34d399))' : 'linear-gradient(180deg, var(--color-dash-34d399), var(--color-dash-059669))' }}; border-radius: 0.375rem 0.375rem 0 0"></span></div>
             @endforeach
         </div>
-        <div style="display: flex; gap: 0.5rem; font-size: 0.625rem; color: var(--color-dash-6b7280)">@foreach ($r['months'] as $i => $m)<span style="flex: 1 1 0; text-align: center">{{ $i === count($r['months']) - 1 ? __('sales::board.r4.this_month') : $monthShort[$m['month']] }}</span>@endforeach</div>
-        <span style="font-size: 0.6875rem; color: var(--color-dash-4b5563)">{{ __('sales::board.r4.retention_note') }}</span>
-        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.375rem; text-align: center; font-size: 0.6875rem">
+        <div style="display: flex; gap: 0.5rem; font-size: 0.75rem; color: var(--color-dash-6b7280)">@foreach ($r['months'] as $i => $m)<span style="flex: 1 1 0; text-align: center">{{ $i === count($r['months']) - 1 ? __('sales::board.r4.this_month') : $monthShort[$m['month']] }}</span>@endforeach</div>
+        <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)">{{ __('sales::board.r4.retention_note') }}</span>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.375rem; text-align: center; font-size: 0.75rem">
             <span style="background: var(--color-dash-ecfdf5); border-radius: 0.625rem; padding: 0.375rem 0.25rem">{{ __('sales::board.r4.new') }}<b style="display: block; font-size: 1rem; color: var(--color-dash-047857)">{{ $r['new'] }}</b></span>
             <span style="background: var(--color-dash-eff6ff); border-radius: 0.625rem; padding: 0.375rem 0.25rem">{{ __('sales::board.r4.back') }}<b style="display: block; font-size: 1rem; color: var(--color-dash-1d4ed8)">{{ $r['back'] }}</b></span>
             <span style="background: var(--color-dash-fef2f2); border-radius: 0.625rem; padding: 0.375rem 0.25rem">{{ __('sales::board.r4.lost') }}<b style="display: block; font-size: 1rem; color: var(--color-dash-b91c1c)">{{ $r['lost'] }}</b></span>
@@ -48,7 +48,7 @@
         @if ($cei['rows'] === [])
             <span style="font-size: 0.8125rem; color: var(--color-dash-6b7280)">{{ __('sales::board.r4.cei_none') }}</span>
         @else
-            <div style="display: grid; grid-template-columns: 4rem minmax(0, 1fr) 2.5rem 3.375rem; gap: 0.5rem; font-size: 0.625rem; color: var(--color-dash-6b7280)"><span>{{ __('sales::board.r4.sr') }}</span><span>{{ __('sales::board.r4.effectiveness') }}</span><span></span><span style="text-align: right">{{ __('sales::board.r4.dso') }}</span></div>
+            <div style="display: grid; grid-template-columns: 4rem minmax(0, 1fr) 2.5rem 3.375rem; gap: 0.5rem; font-size: 0.75rem; color: var(--color-dash-6b7280)"><span>{{ __('sales::board.r4.sr') }}</span><span>{{ __('sales::board.r4.effectiveness') }}</span><span></span><span style="text-align: right">{{ __('sales::board.r4.dso') }}</span></div>
             @foreach ($cei['rows'] as $c)
                 @php $ink = $c['pct'] >= 85 ? 'var(--color-dash-16a34a)' : ($c['pct'] >= 70 ? 'var(--color-dash-d97706)' : 'var(--color-dash-dc2626)'); $inkText = $c['pct'] >= 85 ? 'var(--color-dash-text-16a34a)' : ($c['pct'] >= 70 ? 'var(--color-dash-text-d97706)' : 'var(--color-dash-dc2626)'); @endphp
                 <div data-cei-row style="display: grid; grid-template-columns: 4rem minmax(0, 1fr) 2.5rem 3.375rem; gap: 0.5rem; align-items: center; font-size: 0.75rem">
@@ -57,7 +57,7 @@
                     <b style="text-align: right; color: {{ $inkText }}">{{ $c['pct'] }}%</b><span style="text-align: right; color: var(--color-dash-4b5563)">{{ $c['dso'] === null ? '—' : __('sales::board.r4.days', ['n' => $c['dso']]) }}</span>
                 </div>
             @endforeach
-            <span style="font-size: 0.6875rem; color: var(--color-dash-6b7280)">{{ __('sales::board.r4.cei_note') }}</span>
+            <span style="font-size: 0.75rem; color: var(--color-dash-6b7280)">{{ __('sales::board.r4.cei_note') }}</span>
         @endif
     </section>
 

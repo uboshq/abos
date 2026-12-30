@@ -55,8 +55,8 @@
             </div>
             @if ($channels['cash_pct'] !== null)
                 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; text-align: center">
-                    <div style="background: var(--color-dash-ecfdf5); border-radius: 0.75rem; padding: 0.5rem 0.25rem"><span style="font-size: 0.6875rem; color: var(--color-dash-4b5563)">{{ __('sales::board.r5.cash') }}</span><b style="display: block; font-size: 1.125rem; color: var(--color-dash-10b981)">{{ $channels['cash_pct'] }}%</b></div>
-                    <div style="background: var(--color-dash-fff7ed); border-radius: 0.75rem; padding: 0.5rem 0.25rem"><span style="font-size: 0.6875rem; color: var(--color-dash-4b5563)">{{ __('sales::board.r5.credit') }}</span><b style="display: block; font-size: 1.125rem; color: var(--color-dash-f97316)">{{ 100 - $channels['cash_pct'] }}%</b></div>
+                    <div style="background: var(--color-dash-ecfdf5); border-radius: 0.75rem; padding: 0.5rem 0.25rem"><span style="font-size: 0.75rem; color: var(--color-dash-4b5563)">{{ __('sales::board.r5.cash') }}</span><b style="display: block; font-size: 1.125rem; color: var(--color-dash-10b981)">{{ $channels['cash_pct'] }}%</b></div>
+                    <div style="background: var(--color-dash-fff7ed); border-radius: 0.75rem; padding: 0.5rem 0.25rem"><span style="font-size: 0.75rem; color: var(--color-dash-4b5563)">{{ __('sales::board.r5.credit') }}</span><b style="display: block; font-size: 1.125rem; color: var(--color-dash-f97316)">{{ 100 - $channels['cash_pct'] }}%</b></div>
                 </div>
             @endif
         @endif
@@ -67,13 +67,13 @@
         @if ($best[2] <= 0)
             <span style="font-size: 0.8125rem; color: var(--color-dash-6b7280)">{{ __('sales::board.r5.heat_none') }}</span>
         @else
-            <div style="display: grid; grid-template-columns: 3.375rem repeat(7, minmax(0, 1fr)); gap: 0.25rem; font-size: 0.6875rem; text-align: center">
+            <div style="display: grid; grid-template-columns: 3.375rem repeat(7, minmax(0, 1fr)); gap: 0.25rem; font-size: 0.75rem; text-align: center">
                 <span></span>@foreach (__('sales::board.r5.hours') as $h)<span style="color: var(--color-dash-6b7280)">{{ $h }}</span>@endforeach
                 @foreach ($grid as $d => $row)
                     <span style="height: 1.625rem; display: flex; align-items: center; justify-content: flex-start; color: var(--color-dash-374151)">{{ __('sales::board.r5.weekdays')[$d] }}</span>
                     @foreach ($row as $n)
                         @php $s = $n / $maxN; @endphp
-                        <span data-heat-cell title="{{ $n }}" style="height: 1.625rem; border-radius: 0.375rem; background: {{ $n === 0 ? 'var(--color-dash-f1f5f9)' : ($s < 0.34 ? 'var(--color-dash-c4b5fd)' : ($s < 0.67 ? 'var(--color-dash-a78bfa)' : 'var(--color-dash-7c3aed)')) }}; color: {{ $s >= 0.34 ? 'var(--color-dash-ffffff)' : 'var(--color-dash-475569)' }}; display: flex; align-items: center; justify-content: center; font-size: 0.6875rem">{{ $n > 0 ? $n : '' }}</span>
+                        <span data-heat-cell title="{{ $n }}" style="height: 1.625rem; border-radius: 0.375rem; background: {{ $n === 0 ? 'var(--color-dash-f1f5f9)' : ($s < 0.34 ? 'var(--color-dash-c4b5fd)' : ($s < 0.67 ? 'var(--color-dash-a78bfa)' : 'var(--color-dash-7c3aed)')) }}; color: {{ $s >= 0.34 ? 'var(--color-dash-ffffff)' : 'var(--color-dash-475569)' }}; display: flex; align-items: center; justify-content: center; font-size: 0.75rem">{{ $n > 0 ? $n : '' }}</span>
                     @endforeach
                 @endforeach
             </div>

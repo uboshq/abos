@@ -62,12 +62,12 @@
             <div data-fund-runway style="{{ $box('var(--color-fin-20-184-166-a28)', 'var(--color-fin-20-184-166-a65)', 'var(--color-fin-5eead4)') }}; padding: 10px 14px">
                 <p style="margin: 0; font-size: 12px; color: var(--color-fin-c7d2fe)">{{ __('finance::fund.runway') }}</p>
                 <p style="margin: 0; font-size: 22px; font-weight: 700">{{ $f['runway_days'] === null ? '—' : __('finance::fund.runway_days', ['n' => $digits((string) $f['runway_days'])]) }}</p>
-                <p style="margin: 0; font-size: 11px; color: var(--color-fin-bbf7d0)">{{ $f['runway_days'] === null ? __('finance::fund.runway_none') : __('finance::fund.runway_hint', ['amount' => $taka($f['daily_out'])]) }}</p>
+                <p style="margin: 0; font-size: 12px; color: var(--color-fin-bbf7d0)">{{ $f['runway_days'] === null ? __('finance::fund.runway_none') : __('finance::fund.runway_hint', ['amount' => $taka($f['daily_out'])]) }}</p>
             </div>
             <div data-fund-flow30 style="{{ $box('var(--color-fin-34-197-94-a28)', 'var(--color-fin-34-197-94-a65)', 'var(--color-fin-86efac)') }}; padding: 10px 14px">
                 <p style="margin: 0; font-size: 12px; color: var(--color-fin-c7d2fe)">{{ __('finance::fund.flow30') }}</p>
                 <p style="margin: 0; font-size: 22px; font-weight: 700">{{ $signed($f['net30']) }}</p>
-                <p style="margin: 0; font-size: 11px; color: var(--color-fin-bbf7d0)">{{ __('finance::fund.flow30_hint', ['in' => '৳'.$lakh($f['in30']), 'out' => '৳'.$lakh($f['out30'])]) }}</p>
+                <p style="margin: 0; font-size: 12px; color: var(--color-fin-bbf7d0)">{{ __('finance::fund.flow30_hint', ['in' => '৳'.$lakh($f['in30']), 'out' => '৳'.$lakh($f['out30'])]) }}</p>
             </div>
         </div>
     </div>
@@ -99,7 +99,7 @@
             <div data-fund-tile="{{ $t['key'] }}" style="{{ $box($t['bg'], $t['edge'], $t['top']) }}">
                 <p style="margin: 0; font-size: 12px; color: var(--color-fin-c7d2fe)">{{ $t['label'] }}</p>
                 <p style="margin: 0; font-size: 19px; font-weight: 700; color: var(--color-fin-ffffff)">{{ $t['value'] }}</p>
-                <p style="margin: 0; font-size: 11px; font-weight: 600; color: {{ $t['tone'] }}">{{ $t['hint'] }}</p>
+                <p style="margin: 0; font-size: 12px; font-weight: 600; color: {{ $t['tone'] }}">{{ $t['hint'] }}</p>
             </div>
         @endforeach
     </div>

@@ -29,13 +29,13 @@
                 @php $c = $dot[$k['key']] ?? 'var(--color-dash-64748b)'; $line = $spark($k['line']); @endphp
                 <a href="{{ $k['href'] }}" data-glance="{{ $k['key'] }}" style="display: grid; grid-template-columns: 0.625rem minmax(7rem, 1fr) 5rem minmax(0, max-content); gap: 0.75rem; align-items: center; padding: 0.625rem 0.25rem; border-top: 1px solid var(--color-dash-f1f2f7); color: var(--color-dash-111827); text-decoration: none">
                     <span style="width: 0.625rem; height: 0.625rem; border-radius: 999px; background: {{ $c }}"></span>
-                    <span style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 0.8125rem; font-weight: 600">{{ __('accounts::board.g.'.$k['key']) }}</span><span style="font-size: 0.6875rem; color: var(--color-dash-6b7280); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ $k['sub'] }}</span></span>
+                    <span style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 0.8125rem; font-weight: 600">{{ __('accounts::board.g.'.$k['key']) }}</span><span style="font-size: 0.75rem; color: var(--color-dash-6b7280); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ $k['sub'] }}</span></span>
                     @if ($line !== '')
                         <svg aria-hidden="true" viewBox="0 0 200 44" preserveAspectRatio="none" style="width: 6rem; height: 1.625rem"><polyline points="{{ $line }}" fill="none" stroke="{{ $c }}" stroke-width="4"></polyline></svg>
                     @else
                         <span></span>
                     @endif
-                    <span style="display: flex; flex-direction: column; align-items: flex-end; min-width: 0"><b style="font-size: 1.0625rem; white-space: nowrap">{{ $k['value'] }}</b>@if ($k['delta'] !== '')<span style="font-size: 0.6875rem; font-weight: 700; color: {{ $ink[$k['key']] ?? $c }}; text-align: right">{{ $k['up'] === null ? '' : ($k['up'] ? '▲ ' : '▼ ') }}{{ $k['delta'] }}</span>@endif</span>
+                    <span style="display: flex; flex-direction: column; align-items: flex-end; min-width: 0"><b style="font-size: 1.0625rem; white-space: nowrap">{{ $k['value'] }}</b>@if ($k['delta'] !== '')<span style="font-size: 0.75rem; font-weight: 700; color: {{ $ink[$k['key']] ?? $c }}; text-align: right">{{ $k['up'] === null ? '' : ($k['up'] ? '▲ ' : '▼ ') }}{{ $k['delta'] }}</span>@endif</span>
                 </a>
             @endforeach
         </div>

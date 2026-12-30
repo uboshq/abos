@@ -694,7 +694,8 @@
        দেখা গেছে tabular ফন্টে বাংলা অঙ্ক ফাঁকা বাক্স হয়ে যায়। */
     --font-numeric: 'Inter', ui-monospace, monospace;
 
-    --text-2xs: 0.6875rem;
+    /* ⓘ পর্দায় সর্বনিম্ন ১২px (মালিক, ৩০ ডিসেম্বর ২০২৬) — আগে ১১px ছিল, পড়তে কষ্ট হত; ছাপার কাগজ নিজের মাপে */
+    --text-2xs: 0.75rem;
     --text-xs: 0.75rem;
     --text-sm: 0.8125rem;
     --text-base: 0.875rem;
@@ -1262,7 +1263,7 @@
     border-radius: 999px;
     background: rgb(var(--accent-600, 8 127 145));
     color: rgb(var(--accent-ink, 255 255 255));
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
 }
 

@@ -49,7 +49,7 @@ final class TheRoleScreenSaidCoaAndTillTest extends TestCase
     {
         $html = $this->page();
 
-        foreach (['হিসাবের ছক', 'ঋণ', 'ক্যাশ টিল'] as $name) {
+        foreach (['হিসাবের ছক', 'ঋণ', 'ক্যাশ বাক্স'] as $name) {
             $this->assertStringContainsString('>'.$name.'</th>', $html, "⛔ ছকে «{$name}» নেই — বাংলা নামটা পড়া হচ্ছে না।");
         }
 

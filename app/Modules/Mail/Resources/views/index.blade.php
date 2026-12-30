@@ -76,7 +76,7 @@
 
         {{-- প্রেরকের কার্ড --}}
         <aside class="mx-ctx" data-ctx>
-            <p class="muted" style="font-size:11.5px;line-height:1.6;margin:0">🔒 {{ __('mail::message.private_note') }}</p>
+            <p class="muted" style="font-size:12px;line-height:1.6;margin:0">🔒 {{ __('mail::message.private_note') }}</p>
         </aside>
 
         {{-- নতুন মেইল / উত্তর — ডান কোণে ভাসমান --}}
@@ -101,7 +101,7 @@
                     <label style="cursor:pointer">🖼 {{ __('mail::field.x_image') }}<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden data-image></label>
                     <label style="cursor:pointer">📎 {{ __('mail::field.compose.file') }}<input type="file" multiple hidden data-files></label>
                     <button type="button" data-act="emoji" title="{{ __('mail::field.x_emoji') }}">😊</button>
-                    <span class="muted" data-file-names style="font-size:11.5px"></span>
+                    <span class="muted" data-file-names style="font-size:12px"></span>
                     <select data-sig style="margin-left:auto;border:0;background:transparent;color:var(--mx-brand)" aria-label="{{ __('mail::field.compose.signature') }}">
                         <option value="new">{{ __('mail::field.compose.sig_new') }}</option>
                         <option value="reply">{{ __('mail::field.compose.sig_reply') }}</option>

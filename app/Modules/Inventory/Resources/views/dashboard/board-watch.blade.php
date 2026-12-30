@@ -37,7 +37,7 @@
 
     <section data-inv-health style="{{ $card }} gap: 0.5rem; border-top: 0.3125rem solid var(--color-dash-8b5cf6)">
         <h2 style="margin: 0; font-size: 1rem; font-weight: 700">{{ __('inventory::board.h.title') }}</h2>
-        <div style="display: grid; grid-template-columns: 4.375rem repeat(6, minmax(0, 1fr)); gap: 0.1875rem; font-size: 0.625rem; text-align: center">
+        <div style="display: grid; grid-template-columns: 4.375rem repeat(6, minmax(0, 1fr)); gap: 0.1875rem; font-size: 0.75rem; text-align: center">
             <span></span>@foreach ($hmCols as $c)<span style="color: var(--color-dash-6b7280); font-weight: 600; line-height: 1.2">{{ $c }}</span>@endforeach
             @foreach ($health as $row)
                 <span style="height: 2.125rem; display: flex; align-items: center; justify-content: flex-start; font-size: 0.75rem; font-weight: 700; color: var(--color-dash-374151); padding: 0 0.25rem">{{ $row['name'] }}</span>
@@ -47,7 +47,7 @@
                 @endforeach
             @endforeach
         </div>
-        <span style="font-size: 0.6875rem; color: var(--color-dash-4b5563)">{{ __('inventory::board.h.note') }}</span>
+        <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)">{{ __('inventory::board.h.note') }}</span>
     </section>
 
     <section data-inv-count style="{{ $card }} gap: 0.5rem; border-top: 0.3125rem solid var(--color-dash-e11d48)">
@@ -60,15 +60,15 @@
             @forelse ($counts['counts'] as $c)
                 @php $neg = bccomp($c['value'], '0', 4) < 0; $h = \App\Core\Support\Money::round(bcdiv(bcmul($absOf($c['value']), '4.5', 4), $maxGap, 6), 3); $h = bccomp($h, '0.25', 4) > 0 ? $h : '0.25'; @endphp
                 <div style="flex: 1 1 0; height: 10.625rem; display: flex; flex-direction: column; justify-content: {{ $neg ? 'flex-start' : 'flex-end' }}; align-items: center">
-                    @unless ($neg)<span style="font-size: 0.625rem; font-weight: 700; color: var(--color-dash-22c55e)">+{{ $short($c['value']) }}</span>@endunless
+                    @unless ($neg)<span style="font-size: 0.75rem; font-weight: 700; color: var(--color-dash-22c55e)">+{{ $short($c['value']) }}</span>@endunless
                     <span style="width: 70%; height: {{ $h }}rem; background: {{ $neg ? 'var(--color-dash-ef4444)' : 'var(--color-dash-22c55e)' }}; border-radius: 0.375rem; margin-top: {{ $neg ? '5.3125rem' : '0' }}; margin-bottom: {{ $neg ? '0' : '5.3125rem' }}"></span>
-                    @if ($neg)<span style="font-size: 0.625rem; font-weight: 700; color: var(--color-dash-ef4444)">{{ $short($c['value']) }}</span>@endif
+                    @if ($neg)<span style="font-size: 0.75rem; font-weight: 700; color: var(--color-dash-ef4444)">{{ $short($c['value']) }}</span>@endif
                 </div>
             @empty
                 <p style="margin: 0; font-size: 0.8125rem; color: var(--color-dash-6b7280)">{{ __('inventory::board.k.none') }}</p>
             @endforelse
         </div>
-        <div style="display: flex; gap: 0.625rem; font-size: 0.6875rem; color: var(--color-dash-6b7280)">@foreach ($counts['counts'] as $c)<span style="flex: 1 1 0; text-align: center">{{ $c['label'] }}</span>@endforeach</div>
+        <div style="display: flex; gap: 0.625rem; font-size: 0.75rem; color: var(--color-dash-6b7280)">@foreach ($counts['counts'] as $c)<span style="flex: 1 1 0; text-align: center">{{ $c['label'] }}</span>@endforeach</div>
         <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)">{{ __('inventory::board.k.note', ['amount' => $short($counts['short']), 'share' => $counts['share']]) }}</span>
     </section>
 </div>

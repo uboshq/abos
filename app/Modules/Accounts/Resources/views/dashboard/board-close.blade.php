@@ -22,7 +22,7 @@
         </div>
         <div style="display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0.375rem 0.75rem; font-size: 0.75rem; align-items: center">
             <span></span>
-            <div style="display: grid; grid-template-columns: repeat({{ $span }}, minmax(0, 1fr)); font-size: 0.625rem; color: var(--color-dash-6b7280); text-align: center">@for ($d = 1; $d <= $span; $d++)<span>{{ $d }}</span>@endfor</div>
+            <div style="display: grid; grid-template-columns: repeat({{ $span }}, minmax(0, 1fr)); font-size: 0.75rem; color: var(--color-dash-6b7280); text-align: center">@for ($d = 1; $d <= $span; $d++)<span>{{ $d }}</span>@endfor</div>
             @foreach ($c['steps'] as $s)
                 @php
                     $state = $s['done'] ? 'done' : ($s['key'] === 'locked' ? 'todo' : 'doing');
@@ -31,7 +31,7 @@
                 @endphp
                 <a href="{{ $s['href'] }}" style="font-weight: 600; color: var(--color-dash-111827); text-decoration: none">{{ __('accounts::board.close.step.'.$s['key']) }}</a>
                 <div data-close-step="{{ $s['key'] }}" data-state="{{ $state }}" style="position: relative; height: 1.375rem; background: repeating-linear-gradient(90deg, var(--color-dash-f8fafc) 0 {{ 100 / $span }}%, var(--color-dash-f1f5f9) {{ 100 / $span }}% {{ 200 / $span }}%); border-radius: 0.375rem">
-                    <span style="position: absolute; top: 3px; height: 1rem; left: {{ $state === 'todo' ? round(($span - 1) / $span * 100, 2) : 0 }}%; width: {{ round($w / $span * 100, 2) }}%; background: {{ $paint }}; border-radius: 0.3125rem; color: var(--color-dash-ffffff); font-size: 0.625rem; font-weight: 700; display: flex; align-items: center; padding-left: 0.375rem; white-space: nowrap; overflow: hidden">{{ $state === 'done' ? '✓' : ($state === 'doing' ? __('accounts::board.r4.pending_n', ['n' => $s['count']]) : __('accounts::board.r4.todo')) }}</span>
+                    <span style="position: absolute; top: 3px; height: 1rem; left: {{ $state === 'todo' ? round(($span - 1) / $span * 100, 2) : 0 }}%; width: {{ round($w / $span * 100, 2) }}%; background: {{ $paint }}; border-radius: 0.3125rem; color: var(--color-dash-ffffff); font-size: 0.75rem; font-weight: 700; display: flex; align-items: center; padding-left: 0.375rem; white-space: nowrap; overflow: hidden">{{ $state === 'done' ? '✓' : ($state === 'doing' ? __('accounts::board.r4.pending_n', ['n' => $s['count']]) : __('accounts::board.r4.todo')) }}</span>
                     <span style="position: absolute; top: -2px; left: {{ round($target / $span * 100, 2) }}%; width: 2px; height: 1.625rem; background: var(--color-dash-ef4444)"></span>
                 </div>
             @endforeach

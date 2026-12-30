@@ -186,7 +186,7 @@
                                         <span data-launcher-waiting="{{ $tile['waiting'] }}"
                                               title="{{ __('core.ui.waiting_signature', ['count' => $tile['waiting']]) }}"
                                               class="absolute -end-[10px] -top-[6px] flex min-w-[20px] items-center justify-center rounded-full
-                                                     border-2 border-(--color-surface-card) bg-(--color-danger) px-[5px] text-[11px]
+                                                     border-2 border-(--color-surface-card) bg-(--color-danger) px-[5px] text-[12px]
                                                      font-semibold leading-[16px] text-white">{{ $tile['waiting'] > 99 ? '99+' : $tile['waiting'] }}</span>
                                     @endif
                                 </span>

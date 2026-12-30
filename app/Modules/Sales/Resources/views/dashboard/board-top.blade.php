@@ -37,12 +37,12 @@
                    style="display: flex; flex-direction: column; gap: 0.25rem; border-radius: 1rem; padding: 0.75rem 0.875rem; background: {{ $p['bg'] }}; color: var(--color-dash-ffffff); box-shadow: 0 0.625rem 1.375rem {{ $p['glow'] }}; text-decoration: none; min-width: 0">
                     <span style="display: flex; justify-content: space-between; align-items: center; gap: 0.375rem">
                         <span style="font-size: 0.75rem; font-weight: 700">{{ __('sales::board.p.'.$x['key']) }}</span>
-                        <span style="flex-shrink: 0; font-size: 0.625rem; font-weight: 800; background: var(--color-dash-255-255-255-a24); border-radius: 999px; padding: 0.0625rem 0.5rem">{{ __('sales::board.sev.'.$x['sev']) }}</span>
+                        <span style="flex-shrink: 0; font-size: 0.75rem; font-weight: 800; background: var(--color-dash-255-255-255-a24); border-radius: 999px; padding: 0.0625rem 0.5rem">{{ __('sales::board.sev.'.$x['sev']) }}</span>
                     </span>
                     <span style="font-size: 1.875rem; font-weight: 800; line-height: 1.1">{{ $x['n'] }}</span>
                     <span style="font-size: 0.75rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ $x['detail'] }}</span>
-                    <span style="font-size: 0.6875rem; opacity: 0.9; line-height: 1.4">{{ $x['note'] !== '' ? $x['note'] : __('sales::board.p.'.$x['key'].'_note') }}</span>
-                    <span style="font-size: 0.6875rem; font-weight: 800; background: var(--color-dash-ffffff); color: {{ $p['ink'] }}; border-radius: 0.5rem; padding: 0.1875rem 0.5625rem; width: fit-content; margin-top: 0.125rem">{{ __('sales::board.p.'.$x['key'].'_go') }} →</span>
+                    <span style="font-size: 0.75rem; opacity: 0.9; line-height: 1.4">{{ $x['note'] !== '' ? $x['note'] : __('sales::board.p.'.$x['key'].'_note') }}</span>
+                    <span style="font-size: 0.75rem; font-weight: 800; background: var(--color-dash-ffffff); color: {{ $p['ink'] }}; border-radius: 0.5rem; padding: 0.1875rem 0.5625rem; width: fit-content; margin-top: 0.125rem">{{ __('sales::board.p.'.$x['key'].'_go') }} →</span>
                 </a>
             @endforeach
         </div>
@@ -52,7 +52,7 @@
         <h2 style="margin: 0; font-size: 1rem; font-weight: 700; color: var(--color-dash-ffffff)">{{ __('sales::board.g.title') }}</h2>
         <div style="display: grid; grid-template-columns: 4.75rem repeat(3, minmax(0, 1fr)); font-size: 0.8125rem; text-align: right">
             <span></span>
-            @foreach (['today', 'month', 'year'] as $c)<span style="font-size: 0.6875rem; color: var(--color-dash-bae6fd); padding-bottom: 0.375rem">{{ __('sales::board.g.'.$c) }}</span>@endforeach
+            @foreach (['today', 'month', 'year'] as $c)<span style="font-size: 0.75rem; color: var(--color-dash-bae6fd); padding-bottom: 0.375rem">{{ __('sales::board.g.'.$c) }}</span>@endforeach
             @foreach (['sales', 'collected', 'rate', 'count'] as $row)
                 <span style="padding: 0.4375rem 0; border-top: 1px solid var(--color-dash-255-255-255-a16); text-align: left; font-weight: 600">{{ __('sales::board.g.'.$row) }}</span>
                 @foreach (['today', 'month', 'year'] as $c)
@@ -63,7 +63,7 @@
         @if ($g['yoy'] !== null)
             <span style="font-size: 0.75rem; font-weight: 800; color: {{ $g['yoy'] >= 0 ? 'var(--color-dash-86efac)' : 'var(--color-dash-fca5a5)' }}; background: var(--color-dash-255-255-255-a12); border-radius: 999px; padding: 3px 0.625rem; width: fit-content">{{ __($g['yoy'] >= 0 ? 'sales::board.g.yoy_up' : 'sales::board.g.yoy_down', ['n' => abs($g['yoy'])]) }}</span>
         @endif
-        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.375rem; font-size: 0.6875rem">
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.375rem; font-size: 0.75rem">
             <a href="{{ \Illuminate\Support\Facades\Route::has('sales.order.index') ? route('sales.order.index') : '#' }}" style="background: linear-gradient(135deg, var(--color-dash-f97316), var(--color-dash-ea580c)); border-radius: 0.75rem; padding: 0.4375rem 0.5625rem; color: var(--color-dash-ffffff); text-decoration: none">{{ __('sales::board.g.undelivered') }}<b style="display: block; font-size: 0.875rem">{{ __('sales::board.g.n_value', ['n' => $g['undelivered'][0], 'value' => $short($g['undelivered'][1])]) }}</b></a>
             <a href="{{ \Illuminate\Support\Facades\Route::has('customer.index') ? route('customer.index') : '#' }}" style="background: linear-gradient(135deg, var(--color-dash-ec4899), var(--color-dash-be185d)); border-radius: 0.75rem; padding: 0.4375rem 0.5625rem; color: var(--color-dash-ffffff); text-decoration: none">{{ __('sales::board.g.shops') }}<b style="display: block; font-size: 0.875rem">{{ number_format($g['shops']) }}</b></a>
             <span style="background: linear-gradient(135deg, var(--color-dash-6366f1), var(--color-dash-4338ca)); border-radius: 0.75rem; padding: 0.4375rem 0.5625rem; color: var(--color-dash-ffffff)">{{ __('sales::board.g.avg') }}<b style="display: block; font-size: 0.875rem">{{ $g['avg'] === null ? '—' : '৳'.number_format((float) $g['avg']) }}</b></span>

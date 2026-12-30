@@ -265,7 +265,7 @@ class AppL10nBn extends AppL10n {
   String get navScreenPayment => 'পেমেন্ট';
 
   @override
-  String get navScreenContra => 'কন্ট্রা';
+  String get navScreenContra => 'স্থানান্তর';
 
   @override
   String get navScreenJournal => 'জার্নাল';
@@ -929,7 +929,7 @@ class AppL10nBn extends AppL10n {
   String get voucherTypeJournal => 'জাবেদা ভাউচার';
 
   @override
-  String get voucherTypeContra => 'কন্ট্রা ভাউচার';
+  String get voucherTypeContra => 'স্থানান্তর ভাউচার';
 
   @override
   String voucherLineFrom(String account) {
@@ -995,7 +995,7 @@ class AppL10nBn extends AppL10n {
   String get voucherViewMfsReceipts => 'MFS রসিদ';
 
   @override
-  String get voucherViewContras => 'কন্ট্রা';
+  String get voucherViewContras => 'স্থানান্তর';
 
   @override
   String get voucherViewJournals => 'জার্নাল';
@@ -8285,7 +8285,7 @@ class AppL10nBn extends AppL10n {
   String get moneyTransferCancel => 'বাতিল';
 
   @override
-  String get moneyTillsLoadFailed => 'টিলের তালিকা আনা গেল না।';
+  String get moneyTillsLoadFailed => 'ক্যাশ বাক্সের তালিকা আনা গেল না।';
 
   @override
   String get moneyTransferMissing => 'কোথা থেকে, কোথায় আর কত — লাগবেই।';
@@ -8297,10 +8297,10 @@ class AppL10nBn extends AppL10n {
   String get moneySendTitle => 'টাকা পাঠান';
 
   @override
-  String get moneyTransferFromTill => 'কোন টিল থেকে';
+  String get moneyTransferFromTill => 'কোন ক্যাশ বাক্স থেকে';
 
   @override
-  String get moneyTransferToLabel => 'কোথায় — টিল বা ব্যাংক';
+  String get moneyTransferToLabel => 'কোথায় — ক্যাশ বাক্স বা ব্যাংক';
 
   @override
   String get moneyTransferReceiverLabel => 'কে নেবেন (ঐচ্ছিক)';
@@ -8336,7 +8336,7 @@ class AppL10nBn extends AppL10n {
   }
 
   @override
-  String get moneyFactTill => 'টিল';
+  String get moneyFactTill => 'ক্যাশ বাক্স';
 
   @override
   String get moneyFactCounted => 'গোনা';
@@ -8373,7 +8373,7 @@ class AppL10nBn extends AppL10n {
   String get moneyCashCountApprove => 'মেনে নিন';
 
   @override
-  String get moneyCashCountPickTill => 'কোন টিল — বাছুন।';
+  String get moneyCashCountPickTill => 'কোন ক্যাশ বাক্স — বাছুন।';
 
   @override
   String get moneyCashCountSaveFailed => 'গোনা বসানো গেল না।';
@@ -8382,7 +8382,7 @@ class AppL10nBn extends AppL10n {
   String get moneyCashCountNewTitle => 'নগদ গুনুন';
 
   @override
-  String get moneyCashCountTillLabel => 'কোন টিল';
+  String get moneyCashCountTillLabel => 'কোন ক্যাশ বাক্স';
 
   @override
   String moneyCashCountTillOption(String name, String balance) {

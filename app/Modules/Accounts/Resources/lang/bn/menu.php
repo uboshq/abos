@@ -9,7 +9,7 @@ return [
     'year_end' => 'বছর সমাপনী',
     'dashboard' => 'হিসাব ড্যাশবোর্ড',
     'chart_of_accounts' => 'হিসাব তালিকা',
-    'cash_tills' => 'ক্যাশ টিল',
+    'cash_tills' => 'ক্যাশ বাক্স',
     /*
      * ⭐ এই পাঁচটার নামে "ভাউচার" আছে ইচ্ছাকৃতভাবে — ১৮ সেপ্টেম্বর ২০২৬।
      *
@@ -34,7 +34,7 @@ return [
     'expense' => 'খরচ',
     'journal' => 'জাবেদা',
     'contra_shop' => 'ব্যাংক জমা ও টাকা স্থানান্তর',
-    'contra' => 'কন্ট্রা',
+    'contra' => 'ব্যাংক জমা ও টাকা স্থানান্তর',
     'money_custody' => 'টাকা ও হেফাজত',
     'money_transfer' => 'টাকা হস্তান্তর',
     'obligations' => 'করণীয়',
@@ -47,7 +47,7 @@ return [
     'ledger' => 'খতিয়ান',
     'trial_balance' => 'রেওয়ামিল',
     'books_check' => 'খাতার যাচাই',
-    'posting_monitor' => 'পোস্টিং মনিটর',
+    'posting_monitor' => 'খাতায় ওঠার অবস্থা',
     'month_end' => 'মাস-শেষের চেকলিস্ট',
     'background_jobs' => 'পটভূমির কাজ',
     'profit_loss' => 'লাভ-ক্ষতি হিসাব',

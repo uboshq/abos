@@ -159,7 +159,7 @@
 .msgr .crow.un .last { color: var(--wa-ink); }
 .msgr .crow.un time { color: var(--wa-unreadTime) !important; font-weight: 700; }
 .msgr .crow .mutei { width: 16px; height: 16px; color: var(--wa-meta); }
-.msgr .badge { min-width: 21px; height: 21px; border-radius: 11px; background: var(--wa-badge); color: #fff; font-weight: 700; font-size: 11.5px; display: grid; place-items: center; padding: 0 6px; flex: none; }
+.msgr .badge { min-width: 21px; height: 21px; border-radius: 11px; background: var(--wa-badge); color: #fff; font-weight: 700; font-size: 12px; display: grid; place-items: center; padding: 0 6px; flex: none; }
 .msgr .ppr { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; color: var(--wa-ink); }
 
 /* ── the chat ── */
@@ -207,7 +207,7 @@
 .msgr .th .bub.tail::before { content: ""; position: absolute; top: 0; left: -8px; width: 8px; height: 13px; background: var(--wa-th); clip-path: polygon(0 0, 100% 0, 100% 100%); }
 .msgr .me .bub.tail::before { content: ""; position: absolute; top: 0; right: -8px; width: 8px; height: 13px; background: var(--wa-me); clip-path: polygon(0 0, 100% 0, 0 100%); }
 .msgr .bub .txt { white-space: pre-wrap; }
-.msgr .mt { float: right; position: relative; top: 5px; display: inline-flex; align-items: center; gap: 3px; margin: 4px 0 0 12px; font-size: 11px; color: var(--wa-meta); white-space: nowrap; }
+.msgr .mt { float: right; position: relative; top: 5px; display: inline-flex; align-items: center; gap: 3px; margin: 4px 0 0 12px; font-size: 12px; color: var(--wa-meta); white-space: nowrap; }
 .msgr .mt svg { width: 17px; height: 12px; }
 .msgr .mt .rd { color: var(--wa-read); }
 .msgr .mt .pend { width: 13px; height: 13px; }
@@ -232,7 +232,7 @@
 .msgr .paper .ptx { line-height: 1.3; min-width: 0; }
 .msgr .paper .ptx b { display: block; font-size: 14.5px; }
 .msgr .paper .ptx small { display: block; font-size: 12.5px; color: var(--wa-meta); }
-.msgr .paper .st { align-self: flex-start; font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #fef3c7; color: #92400e; }
+.msgr .paper .st { align-self: flex-start; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #fef3c7; color: #92400e; }
 .msgr .paper .open { display: block; margin: 0 -10px; padding: 8px 0; border: 0; border-top: 1px solid var(--wa-lineIn); background: none; color: var(--wa-link); font-weight: 700; font-size: 14.5px; text-align: center; }
 .msgr .bub .cap2 { padding: 5px 5px 0; }
 
@@ -253,18 +253,18 @@
 .msgr .voice .wf i.pd { background: var(--wa-green); opacity: 1; }
 .msgr .voice .knob { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--wa-green); }
 .msgr .vfoot { display: flex; align-items: center; justify-content: space-between; padding-left: 92px; margin-top: -2px; }
-.msgr .vfoot .dur { font-size: 11px; color: var(--wa-meta); }
+.msgr .vfoot .dur { font-size: 12px; color: var(--wa-meta); }
 .msgr .vfoot .mt { float: none; top: 0; margin: 0; }
 
 /* file */
 .msgr .file { display: flex; align-items: center; gap: 10px; width: 300px; max-width: 100%; padding: 9px 10px; border-radius: 6px; background: var(--wa-inset); color: inherit; text-decoration: none; }
-.msgr .file .fic { width: 34px; height: 40px; border-radius: 5px; background: #e5484d; color: #fff; display: grid; place-items: end center; padding-bottom: 5px; font-weight: 700; font-size: 9px; flex: none; text-transform: uppercase; }
+.msgr .file .fic { width: 34px; height: 40px; border-radius: 5px; background: #e5484d; color: #fff; display: grid; place-items: end center; padding-bottom: 5px; font-weight: 700; font-size: 12px; flex: none; text-transform: uppercase; }
 .msgr .file .fic.x { background: #16a34a; }
 .msgr .file .fic.w { background: #2563eb; }
 .msgr .file .fic.o { background: #64748b; }
 .msgr .file .ftx { flex: 1; min-width: 0; line-height: 1.3; }
 .msgr .file .ftx b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
-.msgr .file .ftx small { display: block; font-size: 11.5px; color: var(--wa-meta); }
+.msgr .file .ftx small { display: block; font-size: 12px; color: var(--wa-meta); }
 .msgr .file .dl { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--wa-meta); color: var(--wa-meta); flex: none; }
 .msgr .file .dl svg { width: 16px; height: 16px; }
 
@@ -351,7 +351,7 @@
 .msgr .stage { position: relative; z-index: 4; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 16px 0 70px; background: var(--m-bg2); flex: none; }
 .msgr .stage .sf { position: relative; display: flex; align-items: center; gap: 8px; max-width: 260px; padding: 6px 34px 6px 6px; border-radius: 8px; background: var(--m-bg); font-size: 13px; }
 .msgr .stage .sf img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; }
-.msgr .stage .sf .fic { width: 30px; height: 36px; border-radius: 5px; background: #e5484d; color: #fff; display: grid; place-items: end center; padding-bottom: 4px; font-size: 8px; font-weight: 700; text-transform: uppercase; flex: none; }
+.msgr .stage .sf .fic { width: 30px; height: 36px; border-radius: 5px; background: #e5484d; color: #fff; display: grid; place-items: end center; padding-bottom: 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; flex: none; }
 .msgr .stage .sf span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .msgr .stage .sf .hb { position: absolute; right: 2px; top: 50%; width: 28px; height: 28px; margin-top: -14px; }
 .msgr .stage .sf .hb svg { width: 16px; height: 16px; }
@@ -389,7 +389,7 @@
 .msgr .mem .tx { flex: 1; min-width: 0; line-height: 1.25; }
 .msgr .mem b { display: block; font-size: 14.5px; font-weight: 600; }
 .msgr .mem small { font-size: 12.5px; color: var(--wa-meta); }
-.msgr .mem em { font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--m-chipOnInk); background: var(--m-chipOn); border-radius: 6px; padding: 0 7px; white-space: nowrap; }
+.msgr .mem em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--m-chipOnInk); background: var(--m-chipOn); border-radius: 6px; padding: 0 7px; white-space: nowrap; }
 .msgr .shp { width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 0; border: 0; background: none; text-align: left; color: inherit; text-decoration: none; }
 .msgr .shp .pic { width: 34px; height: 34px; }
 .msgr .shp .pic svg { width: 18px; height: 18px; }

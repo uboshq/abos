@@ -33,14 +33,14 @@
         @forelse ($srTargets['rows'] as $i => $s)
             @php $c = $tone($s['pct'], $srTargets['due']); @endphp
             <div data-sr-target style="display: grid; grid-template-columns: 1.375rem minmax(0, 1fr) 2.75rem; gap: 0.5rem; align-items: center; font-size: 0.75rem">
-                <span style="width: 1.25rem; height: 1.25rem; border-radius: 999px; background: {{ $medal[$i] ?? 'var(--color-dash-64748b)' }}; color: var(--color-dash-ffffff); font-size: 0.625rem; font-weight: 800; display: flex; align-items: center; justify-content: center">{{ $i + 1 }}</span>
+                <span style="width: 1.25rem; height: 1.25rem; border-radius: 999px; background: {{ $medal[$i] ?? 'var(--color-dash-64748b)' }}; color: var(--color-dash-ffffff); font-size: 0.75rem; font-weight: 800; display: flex; align-items: center; justify-content: center">{{ $i + 1 }}</span>
                 <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ $s['name'] }}</span><span style="position: relative; display: block; height: 0.5rem; border-radius: 999px; background: var(--color-dash-f1f2f7)"><span style="position: absolute; left: 0; top: 0; height: 0.5rem; width: {{ min(100, $s['pct']) }}%; background: {{ $c }}; border-radius: 999px"></span><span style="position: absolute; left: {{ $srTargets['due'] }}%; top: -2px; width: 2px; height: 0.75rem; background: var(--color-dash-111827)"></span></span></span>
                 <b style="text-align: right; color: {{ $toneText($s['pct'], $srTargets['due']) }}">{{ $s['pct'] }}%</b>
             </div>
         @empty
             <span style="font-size: 0.8125rem; color: var(--color-dash-6b7280)">{{ __('sales::board.r6.targets_none') }}</span>
         @endforelse
-        @if ($srTargets['rows'] !== [])<span style="font-size: 0.6875rem; color: var(--color-dash-6b7280)">{{ __('sales::board.r6.targets_note', ['n' => $srTargets['due']]) }}</span>@endif
+        @if ($srTargets['rows'] !== [])<span style="font-size: 0.75rem; color: var(--color-dash-6b7280)">{{ __('sales::board.r6.targets_note', ['n' => $srTargets['due']]) }}</span>@endif
     </section>
 
     <section data-sales-sr-commission style="{{ $card }} gap: 0.375rem; border-top: 0.25rem solid var(--color-dash-ec4899)">
@@ -49,13 +49,13 @@
             <span style="font-size: 0.8125rem; color: var(--color-dash-6b7280)">{{ __('sales::board.r6.commission_none') }}</span>
         @else
             <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 0.25rem 0.625rem; font-size: 0.75rem; text-align: right">
-                <span style="text-align: left; font-size: 0.6875rem; color: var(--color-dash-6b7280)">{{ __('sales::board.r6.sr') }}</span><span style="font-size: 0.6875rem; color: var(--color-dash-6b7280)">{{ __('sales::board.r6.sales') }}</span><span style="font-size: 0.6875rem; color: var(--color-dash-6b7280)">{{ __('sales::board.r6.rate') }}</span><span style="font-size: 0.6875rem; color: var(--color-dash-6b7280)">{{ __('sales::board.r6.amount') }}</span>
+                <span style="text-align: left; font-size: 0.75rem; color: var(--color-dash-6b7280)">{{ __('sales::board.r6.sr') }}</span><span style="font-size: 0.75rem; color: var(--color-dash-6b7280)">{{ __('sales::board.r6.sales') }}</span><span style="font-size: 0.75rem; color: var(--color-dash-6b7280)">{{ __('sales::board.r6.rate') }}</span><span style="font-size: 0.75rem; color: var(--color-dash-6b7280)">{{ __('sales::board.r6.amount') }}</span>
                 @foreach ($commission['rows'] as $r)
                     <span style="text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.25rem 0; border-top: 1px solid var(--color-dash-f1f2f7)">{{ $r['name'] }}</span><span style="padding: 0.25rem 0; border-top: 1px solid var(--color-dash-f1f2f7)">{{ $short($r['sales']) }}</span><span style="padding: 0.25rem 0; border-top: 1px solid var(--color-dash-f1f2f7)">{{ $r['rate'] === null ? '—' : $r['rate'].'%' }}</span><b style="padding: 0.25rem 0; border-top: 1px solid var(--color-dash-f1f2f7)">{{ $short($r['commission']) }}</b>
                 @endforeach
                 <b style="text-align: left; color: var(--color-dash-be185d); padding-top: 0.25rem; border-top: 2px solid var(--color-dash-f1f2f7)">{{ __('sales::board.r6.total') }}</b><b style="color: var(--color-dash-be185d); padding-top: 0.25rem; border-top: 2px solid var(--color-dash-f1f2f7)">{{ $short($commission['sales']) }}</b><span style="border-top: 2px solid var(--color-dash-f1f2f7)"></span><b style="color: var(--color-dash-be185d); padding-top: 0.25rem; border-top: 2px solid var(--color-dash-f1f2f7)">{{ $short($commission['commission']) }}</b>
             </div>
-            <span style="font-size: 0.6875rem; color: var(--color-dash-4b5563)">{{ __('sales::board.r6.commission_note') }}</span>
+            <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)">{{ __('sales::board.r6.commission_note') }}</span>
         @endif
     </section>
 
@@ -85,7 +85,7 @@
                 <text x="352" y="214" text-anchor="end" font-size="10" fill="var(--color-dash-6b7280)">{{ __('sales::board.r6.size') }}</text>
                 <text x="12" y="105" font-size="10" fill="var(--color-dash-6b7280)" transform="rotate(-90 12 105)">{{ __('sales::board.r6.growth') }}</text>
             </svg>
-            <span style="font-size: 0.6875rem; color: var(--color-dash-4b5563)">{{ __('sales::board.r6.dealers_note') }}</span>
+            <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)">{{ __('sales::board.r6.dealers_note') }}</span>
         @endif
     </section>
 </div>

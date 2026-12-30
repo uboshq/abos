@@ -87,7 +87,7 @@
     $card = 'rounded-[14px] border border-(--color-border) bg-(--color-surface-card) px-5 py-[18px]';
     $btn = 'inline-flex h-[38px] items-center gap-2 rounded-[10px] border border-(--color-border) bg-(--color-surface-card) px-4 text-sm font-semibold text-(--color-ink) hover:bg-(--color-surface-sunken)';
     $btnPri = 'inline-flex h-[38px] items-center gap-2 rounded-[10px] border border-(--color-brand-700) bg-(--color-brand-700) px-4 text-sm font-semibold text-(--color-ink-inverse) hover:opacity-90';
-    $soon = '<i class="ms-0.5 rounded-full bg-(--color-badge-warning-bg) px-1.5 text-[10px] font-bold not-italic leading-4 text-(--color-badge-warning-ink)">'.e(__('profile.soon')).'</i>';
+    $soon = '<i class="ms-0.5 rounded-full bg-(--color-badge-warning-bg) px-1.5 text-[12px] font-bold not-italic leading-4 text-(--color-badge-warning-ink)">'.e(__('profile.soon')).'</i>';
     $row = 'flex items-center gap-3 border-t border-(--color-border) py-[11px] first:border-t-0 first:pt-0';
     $title = $self ? __('profile.title') : ($asOther ? __('profile.as_others_see') : __('profile.their_title'));
 @endphp
@@ -291,7 +291,7 @@
                         ]) as [$icon, $label])
                             <div class="flex items-center gap-2 py-1 text-sm text-(--color-ink-muted)">
                                 {!! $i($icon, 16) !!}{{ __('profile.'.$label) }}
-                                <span class="ms-auto rounded-full border border-(--color-border) bg-(--color-surface-sunken) px-2 text-[11.5px] font-semibold">{{ __('profile.hidden') }}</span>
+                                <span class="ms-auto rounded-full border border-(--color-border) bg-(--color-surface-sunken) px-2 text-[12px] font-semibold">{{ __('profile.hidden') }}</span>
                             </div>
                         @endforeach
                     </section>
@@ -352,7 +352,7 @@
                                         @if ($r['summary'] !== '')
                                             <small class="block text-xs text-(--color-ink-muted)">{{ $r['summary'] }}</small>
                                         @endif
-                                        <time datetime="{{ $r['at'] }}" class="block text-[11.5px] text-(--color-ink-muted)">{{ $r['ago'] }}</time>
+                                        <time datetime="{{ $r['at'] }}" class="block text-[12px] text-(--color-ink-muted)">{{ $r['ago'] }}</time>
                                     </div>
                                 </li>
                             @endforeach

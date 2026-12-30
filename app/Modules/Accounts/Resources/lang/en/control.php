@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'posting_title' => 'Posting monitor',
+    'posting_title' => 'Posting status',
     'posting_note' => 'What reached the books on a day, by document type, and what is stuck in draft.',
     'tab_posted' => 'Posted',
     'tab_stuck' => 'Stuck',

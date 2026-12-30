@@ -63,7 +63,7 @@ return [
         'books_integrity_check' => 'Books integrity check',
         'bank_reconciliation' => 'Bank reconciliation',
         'period_status' => 'Period status',
-        'posting_monitor' => 'Posting monitor',
+        'posting_monitor' => 'Posting status',
         'exceptions_error_queue' => 'Exceptions and error queue',
         'integration_monitor' => 'Integration monitor',
         'chart_accounts' => 'Chart of accounts',

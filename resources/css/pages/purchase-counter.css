@@ -38,7 +38,7 @@
 [data-pcounter] .pc-suphead .pc-pair { display: flex; gap: 6px; }
 [data-pcounter] .pc-suphead > div { padding: 12px 16px; border-inline-end: 1px solid var(--color-border); min-width: 0; }
 [data-pcounter] .pc-suphead > div:last-child { border-inline-end: 0; }
-[data-pcounter] .pc-suphead label { display: block; font-size: 11.5px; color: var(--color-ink-muted); font-weight: 700; margin-bottom: 4px; }
+[data-pcounter] .pc-suphead label { display: block; font-size: 12px; color: var(--color-ink-muted); font-weight: 700; margin-bottom: 4px; }
 [data-pcounter] .pc-suphead select, [data-pcounter] .pc-suphead input { width: 100%; min-height: 36px; border: 1px solid var(--color-border-strong); border-radius: 8px; padding: 0 8px;
     font: inherit; font-weight: 700; font-size: 15px; background: var(--color-surface-card); color: var(--color-ink); }
 [data-pcounter] .pc-suphead .pc-s { font-size: 12.5px; color: var(--color-ink-muted); font-weight: 500; margin-top: 3px; }
@@ -50,7 +50,7 @@
 [data-pcounter] .pc-modes { display: flex; gap: 4px; background: var(--color-surface-muted); border-radius: 10px; padding: 3px; }
 [data-pcounter] .pc-modes button { padding: 6px 12px; border-radius: 8px; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--color-ink-muted); border: 0; background: transparent; cursor: pointer; white-space: nowrap; }
 [data-pcounter] .pc-modes button[aria-pressed='true'] { background: var(--color-surface-card); color: var(--color-brand-700); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
-[data-pcounter] .pc-kbd { font: 600 11.5px/1 "Segoe UI", sans-serif; border: 1px solid var(--color-border-strong); border-radius: 6px; padding: 3px 6px; color: var(--color-ink-muted); background: var(--color-surface-card); }
+[data-pcounter] .pc-kbd { font: 600 12px/1 "Segoe UI", sans-serif; border: 1px solid var(--color-border-strong); border-radius: 6px; padding: 3px 6px; color: var(--color-ink-muted); background: var(--color-surface-card); }
 [data-pcounter] .pc-miss { margin: 0; padding: 6px 12px; border-radius: 10px; background: var(--color-badge-danger-bg); color: var(--color-badge-danger-ink); font-weight: 600; }
 [data-pcounter] .pc-picks { margin: 0; padding: 4px; list-style: none; max-height: 240px; overflow: auto; }
 [data-pcounter] .pc-picks button { width: 100%; text-align: start; display: flex; gap: 10px; align-items: center; padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; font: inherit; cursor: pointer; color: var(--color-ink); }
@@ -117,7 +117,7 @@
     background: var(--color-surface-card); border-top: 1px solid var(--color-border); }
 [data-pcounter] .pc-kb { height: 46px; min-width: 92px; border: 1px solid var(--color-border-strong); background: var(--color-surface-card); border-radius: 10px; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 1px; font: inherit; font-size: 13px; font-weight: 600; color: var(--color-ink); padding: 0 10px; cursor: pointer; text-decoration: none; }
-[data-pcounter] .pc-kb kbd { font: 600 11px/1 "Segoe UI", sans-serif; background: var(--color-surface-muted); color: var(--color-ink-muted); border-radius: 5px; padding: 2px 6px; }
+[data-pcounter] .pc-kb kbd { font: 600 12px/1 "Segoe UI", sans-serif; background: var(--color-surface-muted); color: var(--color-ink-muted); border-radius: 5px; padding: 2px 6px; }
 [data-pcounter] .pc-kb.is-esc { color: var(--color-danger); }
 [data-pcounter] .pc-kb.is-ok { background: var(--color-success); border-color: var(--color-success); color: var(--color-ink-inverse); min-width: 140px; }
 [data-pcounter] .pc-kb:disabled { opacity: .45; cursor: not-allowed; }
@@ -134,7 +134,7 @@
 /* ── সারি: ছবির বোতাম · নাম · ⋮ (নমুনা .pc .ph-b .dots3) ── */
 [data-pcounter] .pc-phb { width: 44px; height: 40px; border: 1px solid var(--color-border-strong); border-radius: 10px; background: var(--color-surface-card); display: flex; flex-direction: column;
     align-items: center; justify-content: center; color: var(--color-brand-700); flex: none; padding: 0; cursor: pointer; font: inherit; }
-[data-pcounter] .pc-phb b { font-size: 11px; line-height: 1; }
+[data-pcounter] .pc-phb b { font-size: 12px; line-height: 1; }
 [data-pcounter] .pc-phb.is-add { border-style: dashed; color: var(--color-ink-muted); }
 [data-pcounter] .pc-dots { width: 34px; height: 30px; border: 1px solid var(--color-border-strong); border-radius: 8px; display: grid; place-items: center; background: var(--color-surface-card);
     color: var(--color-ink-muted); cursor: pointer; font: inherit; font-weight: 700; }
@@ -170,7 +170,7 @@
 [data-pcounter] .pc-imgo { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; border: 0; border-radius: 9px; background: var(--color-warning); color: var(--color-ink-inverse);
     font: inherit; font-weight: 700; font-size: 13.5px; padding: 0 12px; white-space: nowrap; cursor: pointer; }
 [data-pcounter] .pc-imgo.is-ok { background: var(--color-success); }
-[data-pcounter] .pc-imgo kbd { font: 600 11px/1 "Segoe UI", sans-serif; background: rgb(0 0 0 / .2); border-radius: 5px; padding: 3px 6px; }
+[data-pcounter] .pc-imgo kbd { font: 600 12px/1 "Segoe UI", sans-serif; background: rgb(0 0 0 / .2); border-radius: 5px; padding: 3px 6px; }
 [data-pcounter] .pc-cform { display: inline-flex; gap: 6px; align-items: center; }
 [data-pcounter] .pc-cform input[type='text'] { width: 120px; height: 30px; border: 1px solid var(--color-border-strong); border-radius: 8px; padding: 0 8px; font: inherit; }
 [data-pcounter] .pc-cform input[type='color'] { width: 34px; height: 30px; border: 1px solid var(--color-border-strong); border-radius: 8px; padding: 2px; background: var(--color-surface-card); }
@@ -308,7 +308,7 @@
     background: linear-gradient(135deg, #c2410c, #f59e0b); }
 [data-pcounter] .pc-cl.is-carrier { background: var(--color-surface-muted); color: var(--color-ink); }
 [data-pcounter] .pc-cl label { display: flex; flex-direction: column; font-weight: 700; font-size: 14px; line-height: 1.2; }
-[data-pcounter] .pc-cl label small { font-weight: 500; font-size: 11px; opacity: .9; }
+[data-pcounter] .pc-cl label small { font-weight: 500; font-size: 12px; opacity: .9; }
 [data-pcounter] .pc-cl input { width: 140px; min-height: 32px; border: 0; border-radius: 8px; padding: 0 10px; text-align: end; font: inherit; font-weight: 700;
     background: rgb(255 255 255 / .92); color: var(--color-ink); }
 [data-pcounter] .pc-cl.is-carrier input { border: 1px solid var(--color-border-strong); background: var(--color-surface-card); text-align: start; }

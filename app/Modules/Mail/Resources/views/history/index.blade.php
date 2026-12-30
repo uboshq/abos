@@ -36,7 +36,7 @@
                         <td class="num" style="white-space:nowrap">{{ $r->created_at?->format('d-m-Y H:i') }}</td>
                         <td>{{ $r->user?->name ?? $H('system') }}</td>
                         <td><span class="mx-pill t-blue">{{ __('mail::field.history.actions.'.$r->action) !== 'mail::field.history.actions.'.$r->action ? __('mail::field.history.actions.'.$r->action) : $r->action }}</span></td>
-                        <td><b>{{ $r->label ?? '—' }}</b><div class="muted" style="font-size:11px">{{ __('mail::field.history.types.'.($kinds[$r->auditable_type] ?? '')) }}</div></td>
+                        <td><b>{{ $r->label ?? '—' }}</b><div class="muted" style="font-size:12px">{{ __('mail::field.history.types.'.($kinds[$r->auditable_type] ?? '')) }}</div></td>
                         <td class="ch">
                             @if ($r->reason)<div>{{ $r->reason }}</div>@endif
                             @foreach ($r->changes as $c)

@@ -90,7 +90,7 @@
             @if ($budget === [])
                 <span style="font-size: 0.8125rem; color: var(--color-dash-6b7280)">{{ __('finance::board.perf.no_budget') }}</span>
             @else
-                <span style="font-size: 0.6875rem; color: var(--color-dash-6b7280)">{{ __('finance::board.perf.budget_note', ['days' => $performance['day']]) }}</span>
+                <span style="font-size: 0.75rem; color: var(--color-dash-6b7280)">{{ __('finance::board.perf.budget_note', ['days' => $performance['day']]) }}</span>
                 @foreach ($budget as $v)
                     @php
                         $p = $v['pct'] ?? 0;
@@ -107,20 +107,20 @@
                         <b style="text-align: right; color: {{ $cText }}">{{ $v['pct'] === null ? '—' : ($p > 0 ? '+' : '').$p.'%' }}</b>
                     </div>
                 @endforeach
-                <span style="font-size: 0.6875rem; color: var(--color-dash-6b7280)"><b style="color: var(--color-dash-text-16a34a)">{{ __('finance::board.perf.budget_key') }}</b> {{ __('finance::board.perf.favourable') }} · <b style="color: var(--color-dash-dc2626)">{{ __('finance::board.perf.budget_key_bad') }}</b> {{ __('finance::board.perf.adverse_note') }}</span>
+                <span style="font-size: 0.75rem; color: var(--color-dash-6b7280)"><b style="color: var(--color-dash-text-16a34a)">{{ __('finance::board.perf.budget_key') }}</b> {{ __('finance::board.perf.favourable') }} · <b style="color: var(--color-dash-dc2626)">{{ __('finance::board.perf.budget_key_bad') }}</b> {{ __('finance::board.perf.adverse_note') }}</span>
             @endif
         </section>
     @endif
 
     <section data-fin-calendar style="{{ $card }} gap: 0.5rem; border-top: 0.3125rem solid var(--color-dash-e11d48)">
         <h2 style="margin: 0; font-size: 1rem; font-weight: 700">{{ __('finance::board.perf.calendar') }}</h2>
-        <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.25rem; font-size: 0.625rem; text-align: center; color: var(--color-dash-6b7280)">
+        <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.25rem; font-size: 0.75rem; text-align: center; color: var(--color-dash-6b7280)">
             @foreach (__('finance::board.perf.weekdays') as $wd)<span>{{ $wd }}</span>@endforeach
             @foreach ($cal as $d)
-                <span data-cal-day @if ($d['title'] !== '') title="{{ $d['title'] }}" @endif style="height: 2.125rem; border-radius: 0.4375rem; background: {{ $d['bg'] }}; color: {{ $d['ink'] }}; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.5625rem; line-height: 1.1; overflow: hidden"><b style="font-size: 0.6875rem">{{ $d['n'] }}</b>{{ $d['a'] }}</span>
+                <span data-cal-day @if ($d['title'] !== '') title="{{ $d['title'] }}" @endif style="height: 2.125rem; border-radius: 0.4375rem; background: {{ $d['bg'] }}; color: {{ $d['ink'] }}; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.75rem; line-height: 1.1; overflow: hidden"><b style="font-size: 0.75rem">{{ $d['n'] }}</b>{{ $d['a'] }}</span>
             @endforeach
         </div>
-        <div style="display: flex; flex-direction: column; gap: 3px; font-size: 0.6875rem">
+        <div style="display: flex; flex-direction: column; gap: 3px; font-size: 0.75rem">
             @forelse ($biggest as $b)
                 <span><b style="color: var(--color-dash-be123c)">{{ $date($b['day']) }}</b> {{ $b['side'] === 'loans_out' ? __('finance::board.perf.loan').' · ' : '' }}{{ $b['who'] }} {{ $short($b['amount']) }}</span>
             @empty

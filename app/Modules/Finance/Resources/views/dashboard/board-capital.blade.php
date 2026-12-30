@@ -83,12 +83,12 @@
             <div style="display: flex; align-items: flex-end; gap: 0.625rem; height: 11.875rem; background: var(--color-dash-255-255-255-a06); border-radius: 0.875rem; padding: 0.625rem">
                 @foreach ($bars as $b)
                     <div data-wc-step style="flex: 1 1 0; height: 10.625rem; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 0.25rem">
-                        <span style="font-size: 0.6875rem; font-weight: 700">{{ $b['v'] }}</span>
+                        <span style="font-size: 0.75rem; font-weight: 700">{{ $b['v'] }}</span>
                         <span style="width: 100%; height: {{ $b['h'] / 16 }}rem; margin-bottom: {{ $b['mb'] / 16 }}rem; background: {{ $b['c'] }}; border-radius: 0.5rem"></span>
                     </div>
                 @endforeach
             </div>
-            <div style="display: flex; gap: 0.625rem; font-size: 0.6875rem; opacity: 0.9">@foreach ($bars as $b)<span style="flex: 1 1 0; text-align: center">{{ $b['t'] }}</span>@endforeach</div>
+            <div style="display: flex; gap: 0.625rem; font-size: 0.75rem; opacity: 0.9">@foreach ($bars as $b)<span style="flex: 1 1 0; text-align: center">{{ $b['t'] }}</span>@endforeach</div>
             <span style="font-size: 0.75rem; opacity: 0.85">{{ __('finance::board.cap.parts', ['assets' => $short($assets), 'money' => $fmt($wc['money']), 'receivable' => $fmt($wc['receivable']), 'stock' => $fmt($wc['stock']), 'advances' => $fmt($wc['advances']), 'owes' => $short($owesNow), 'unit' => __($unit === 10000000 ? 'finance::board.cap.unit_crore' : 'finance::board.cap.unit_lakh')]) }}</span>
         </section>
     @endif
@@ -127,7 +127,7 @@
                     <div data-covenant style="display: flex; flex-direction: column; gap: 2px; font-size: 0.75rem">
                         <span style="display: flex; justify-content: space-between; gap: 0.375rem"><span>{{ $c['t'] }}</span><b style="color: {{ $inkText }}">{{ $c['show'] }}</b></span>
                         <span style="position: relative; height: 0.625rem; border-radius: 999px; background: var(--color-dash-f1f2f7)"><span style="position: absolute; left: 0; top: 0; height: 0.625rem; width: {{ $w }}%; background: {{ $ink }}; border-radius: 999px"></span><span style="position: absolute; left: {{ $c['lim'] }}%; top: -3px; width: 2px; height: 1rem; background: var(--color-dash-111827)"></span></span>
-                        <span style="font-size: 0.625rem; color: var(--color-dash-6b7280)">{{ $c['rule'] }}</span>
+                        <span style="font-size: 0.75rem; color: var(--color-dash-6b7280)">{{ $c['rule'] }}</span>
                     </div>
                 @endforeach
             </div>
@@ -135,9 +135,9 @@
         <div style="display: flex; align-items: flex-end; gap: 0.625rem; height: 4.375rem; border-bottom: 1px solid var(--color-dash-e5e7f0)">
             @foreach ($instalments as $m)
                 @php $h = (float) $m['instalments'] > 0 ? max(4, round((float) $m['instalments'] / $peakInst * 52)) : 2; @endphp
-                <div style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 2px"><span style="font-size: 0.625rem; font-weight: 700">{{ (float) $m['instalments'] > 0 ? $short($m['instalments']) : '' }}</span><span style="width: 70%; height: {{ $h / 16 }}rem; background: {{ $h === max(4, round($peakInst / $peakInst * 52)) && (float) $m['instalments'] > 0 ? 'var(--color-dash-e11d48)' : 'var(--color-dash-fb7185)' }}; border-radius: 0.375rem 0.375rem 0 0"></span></div>
+                <div style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 2px"><span style="font-size: 0.75rem; font-weight: 700">{{ (float) $m['instalments'] > 0 ? $short($m['instalments']) : '' }}</span><span style="width: 70%; height: {{ $h / 16 }}rem; background: {{ $h === max(4, round($peakInst / $peakInst * 52)) && (float) $m['instalments'] > 0 ? 'var(--color-dash-e11d48)' : 'var(--color-dash-fb7185)' }}; border-radius: 0.375rem 0.375rem 0 0"></span></div>
             @endforeach
         </div>
-        <div style="display: flex; gap: 0.625rem; font-size: 0.6875rem; color: var(--color-dash-6b7280)">@foreach ($instalments as $m)<span style="flex: 1 1 0; text-align: center">{{ $monthShort[(int) substr($m['month'], 5, 2)] }}</span>@endforeach</div>
+        <div style="display: flex; gap: 0.625rem; font-size: 0.75rem; color: var(--color-dash-6b7280)">@foreach ($instalments as $m)<span style="flex: 1 1 0; text-align: center">{{ $monthShort[(int) substr($m['month'], 5, 2)] }}</span>@endforeach</div>
     </section>
 </div>

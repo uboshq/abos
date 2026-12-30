@@ -129,7 +129,7 @@
     height: 1.1rem;
     border-radius: 50%;
     background: color-mix(in srgb, var(--c) 18%, transparent);
-    font-size: 0.65rem;
+    font-size: 0.75rem;
 }
 
 .list-filter-clearall { color: var(--color-danger, #dc2626); font-size: 0.8rem; font-weight: 700; text-decoration: none; }
@@ -253,7 +253,7 @@
 }
 
 .list-filter-n { padding: 0 0.45rem; border-radius: 0.6rem; background: var(--c); color: #fff; font-size: 0.75rem; }
-.list-filter-caret { margin-inline-start: auto; color: var(--color-ink-muted); font-size: 0.7rem; transition: transform 0.15s; }
+.list-filter-caret { margin-inline-start: auto; color: var(--color-ink-muted); font-size: 0.75rem; transition: transform 0.15s; }
 .list-filter-group.is-shut .list-filter-caret { transform: rotate(-90deg); }
 .list-filter-group.is-shut .list-filter-body { display: none; }
 

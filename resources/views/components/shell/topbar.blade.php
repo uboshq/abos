@@ -316,13 +316,13 @@
                 <div id="command-hits" role="listbox" aria-label="{{ __('core.action.search_everything') }}">
                     <div x-show="recentList.length > 0" role="group" aria-labelledby="command-recent-label">
                         <p id="command-recent-label"
-                           style="margin:0;padding:8px 14px 4px;font-size:11px;font-weight:600;color:var(--color-ink-muted)">{{ __('core.search.recent') }}</p>
+                           style="margin:0;padding:8px 14px 4px;font-size:12px;font-weight:600;color:var(--color-ink-muted)">{{ __('core.search.recent') }}</p>
                         <template x-for="(hit, i) in recentList" :key="hit.url">
                             <a :href="hit.url" :id="hitId(i)" role="option" :aria-selected="isActive(i) ? 'true' : 'false'"
                                @mousemove="point(i)"
                                class="hover:bg-(--color-surface-muted) aria-selected:bg-(--color-surface-muted)"
                                style="display:flex;align-items:baseline;gap:10px;padding:10px 14px;border-bottom:1px solid var(--color-border);text-decoration:none">
-                                <span style="flex:none;font-size:11px;color:var(--color-ink-muted)" x-text="hit.type"></span>
+                                <span style="flex:none;font-size:12px;color:var(--color-ink-muted)" x-text="hit.type"></span>
                                 <span style="flex:none;font-size:12px;color:var(--color-ink-muted)" x-text="hit.no"></span>
                                 <span style="flex:1;font-size:13px;color:var(--color-ink-body)" x-text="hit.label"></span>
                             </a>
@@ -331,13 +331,13 @@
 
                     <div x-show="actionList.length > 0" role="group" aria-labelledby="command-actions-label">
                         <p id="command-actions-label"
-                           style="margin:0;padding:8px 14px 4px;font-size:11px;font-weight:600;color:var(--color-ink-muted)">{{ __('core.search.actions') }}</p>
+                           style="margin:0;padding:8px 14px 4px;font-size:12px;font-weight:600;color:var(--color-ink-muted)">{{ __('core.search.actions') }}</p>
                         <template x-for="(act, j) in actionList" :key="act.url">
                             <a :href="act.url" :id="actionId(j)" role="option" :aria-selected="isActionActive(j) ? 'true' : 'false'"
                                @mousemove="pointAction(j)"
                                class="hover:bg-(--color-surface-muted) aria-selected:bg-(--color-surface-muted)"
                                style="display:flex;align-items:baseline;gap:10px;padding:10px 14px;border-bottom:1px solid var(--color-border);text-decoration:none">
-                                <span style="flex:none;font-size:11px;color:var(--color-ink-muted)" x-text="act.type"></span>
+                                <span style="flex:none;font-size:12px;color:var(--color-ink-muted)" x-text="act.type"></span>
                                 <span style="flex:1;font-size:13px;color:var(--color-ink-body)" x-text="act.label"></span>
                             </a>
                         </template>
@@ -348,7 +348,7 @@
                            @mousemove="point(i)"
                            class="hover:bg-(--color-surface-muted) aria-selected:bg-(--color-surface-muted)"
                            style="display:flex;align-items:baseline;gap:10px;padding:10px 14px;border-bottom:1px solid var(--color-border);text-decoration:none">
-                            <span style="flex:none;font-size:11px;color:var(--color-ink-muted)" x-text="hit.type"></span>
+                            <span style="flex:none;font-size:12px;color:var(--color-ink-muted)" x-text="hit.type"></span>
                             <span style="flex:none;font-size:12px;color:var(--color-ink-muted)" x-text="hit.no"></span>
                             <span style="flex:1;font-size:13px;color:var(--color-ink-body)" x-text="hit.label"></span>
                         </a>

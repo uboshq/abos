@@ -508,12 +508,12 @@ void main() {
   // ── ⭐ প্রতিটা ধরন আলাদা — মালিক, ১৭ অক্টোবর ২০২৬: "receipt app e cash, mfs, bank, payment, contra, journal, expense
   // egulo alada alada asena eta tik korobe" ──
   group('each kind on its own (owner, 17 Oct 2026)', () {
-    testWidgets('the buttons read সব · নগদ · MFS · ব্যাংক রসিদ · পেমেন্ট · কন্ট্রা · জার্নাল · খরচ; MFS asks receipt+mfs',
+    testWidgets('the buttons read সব · নগদ · MFS · ব্যাংক রসিদ · পেমেন্ট · স্থানান্তর · জার্নাল · খরচ; MFS asks receipt+mfs',
         (tester) async {
       final api = _FakeVouchers();
       await _pump(tester, VoucherListScreen(api: api, newChangeId: _key, branches: () async => const []));
 
-      const labels = ['সব', 'নগদ রসিদ', 'MFS রসিদ', 'ব্যাংক রসিদ', 'পেমেন্ট', 'কন্ট্রা', 'জার্নাল', 'খরচ'];
+      const labels = ['সব', 'নগদ রসিদ', 'MFS রসিদ', 'ব্যাংক রসিদ', 'পেমেন্ট', 'স্থানান্তর', 'জার্নাল', 'খরচ'];
       for (final label in labels) {
         expect(find.widgetWithText(ChoiceChip, label), findsOneWidget, reason: 'বোতাম "$label" নেই');
       }
@@ -543,7 +543,7 @@ void main() {
       ('mfs-receipt', 'MFS রসিদ', 'receipt', 'mfs'),
       ('bank-receipt', 'ব্যাংক রসিদ', 'receipt', 'bank'),
       ('payment', 'পেমেন্ট', 'payment', null),
-      ('contra', 'কন্ট্রা', 'contra', null),
+      ('contra', 'স্থানান্তর', 'contra', null),
       ('journal', 'জার্নাল', 'journal', null),
       ('expense', 'খরচ', 'expense', null),
     ]) {
@@ -676,7 +676,7 @@ void main() {
         'vouchers/mfs-receipt': 'MFS রসিদ',
         'vouchers/bank-receipt': 'ব্যাংক রসিদ',
         'vouchers/payment': 'পেমেন্ট',
-        'vouchers/contra': 'কন্ট্রা',
+        'vouchers/contra': 'স্থানান্তর',
         'vouchers/journal': 'জার্নাল',
         'vouchers/expense': 'খরচ',
       };

@@ -21,7 +21,7 @@
     .ds-lot-face { display: flex; align-items: center; gap: .4rem; width: 100%; min-width: 0; height: var(--spacing-field-dense);
                    padding: 0 1.6rem 0 .35rem; border: 1.5px solid var(--color-brand-500); border-radius: var(--radius-field);
                    box-shadow: inset 4px 0 0 var(--color-brand-500); background: var(--color-surface-app);
-                   font-size: .7rem; white-space: nowrap; overflow: hidden; }
+                   font-size: .75rem; white-space: nowrap; overflow: hidden; }
     .ds-lot-face .dot { color: var(--color-ink-muted); }
     .ds-lot-face::after { content: ''; position: absolute; right: .6rem; width: .4rem; height: .4rem;
                           border-right: 2px solid var(--color-brand-500); border-bottom: 2px solid var(--color-brand-500);
@@ -29,12 +29,12 @@
     .ds-lot select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
     .ds-lot select:focus-visible + .ds-lot-face, .ds-lot:focus-within .ds-lot-face { outline: 2px solid var(--color-brand-500); outline-offset: 1px; }
     .ds-lot-tag { border-radius: var(--radius-field); background: var(--color-brand-600);
-                  color: var(--color-brand-ink); padding: .05rem .4rem; font-size: .6rem; font-weight: 700; }
+                  color: var(--color-brand-ink); padding: .05rem .4rem; font-size: .75rem; font-weight: 700; }
     /* ⭐ নমুনা ৩-এর ৮টা বোতাম — হালকা জমিন, রঙিন কিনারা, নিচে শর্টকাট (রং থিমের টোকেন থেকে) */
     .ds-b8 { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 2.3rem;
              border-radius: var(--radius-field); border: 1.5px solid var(--b8-ink); background: var(--b8-bg);
-             color: var(--b8-ink); font-size: .68rem; font-weight: 800; line-height: 1.1; text-align: center; padding: .15rem .1rem; }
-    .ds-b8 small { font-size: .52rem; font-weight: 700; opacity: .8; margin-top: .1rem; }
+             color: var(--b8-ink); font-size: .75rem; font-weight: 800; line-height: 1.1; text-align: center; padding: .15rem .1rem; }
+    .ds-b8 small { font-size: .75rem; font-weight: 700; opacity: .8; margin-top: .1rem; }
     .ds-b8.is-on { box-shadow: 0 0 0 2px var(--b8-ink); }
     /* ⭐ লাইনের ভিতরের বোতাম — "দাম দেখুন" মন্তব্যের লাইনে (মালিক, ৪ অক্টোবর ২০২৬) */
     .ds-b8-inline { padding: .15rem .6rem; min-height: 1.9rem; }
@@ -49,7 +49,7 @@
     .ds-b8-danger { --b8-bg: var(--color-badge-danger-bg); --b8-ink: var(--color-badge-danger-ink); }
     /* পপ-আপ */
     .ds-dialog { width: 100%; max-width: 46rem; max-height: calc(100dvh - 3rem); overflow-y: auto; }
-    .ds-kbd { font-size: .55rem; font-weight: 700; color: var(--color-ink-muted); border: 1px solid var(--color-border);
+    .ds-kbd { font-size: .75rem; font-weight: 700; color: var(--color-ink-muted); border: 1px solid var(--color-border);
               border-bottom-width: 2px; border-radius: .3rem; padding: 0 .35rem; }
     .ds-rkv-plain { display: flex; justify-content: space-between; gap: .5rem; padding: .15rem 0; border-bottom: 1px dotted var(--color-border); }
     /* ⭐ নিচের চারটা কার্ড — আগের নকশার মতো (মালিক, ৪ অক্টোবর ২০২৬) */
@@ -58,8 +58,8 @@
     .ds-paper > label > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ds-card { display: block; text-align: start; border-radius: var(--radius-card); border: 1px solid var(--b8-ink);
                border-left: 6px solid var(--color-brand-gold); background: var(--b8-bg); padding: .4rem .7rem; min-width: 0; }
-    .ds-card-h { display: flex; justify-content: space-between; font-weight: 800; font-size: .72rem; color: var(--b8-ink); }
-    .ds-card-r { display: flex; justify-content: space-between; gap: .5rem; font-size: .65rem; color: var(--color-ink); margin-top: .15rem; }
+    .ds-card-h { display: flex; justify-content: space-between; font-weight: 800; font-size: .75rem; color: var(--b8-ink); }
+    .ds-card-r { display: flex; justify-content: space-between; gap: .5rem; font-size: .75rem; color: var(--color-ink); margin-top: .15rem; }
     .ds-card-r > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     /* ⭐ বিলের মোট — ক্রেতার সাথে জোড়া, তবু আলাদা: উপরে সোনালি দাগ, মাথায় নিজের জমিন (মালিক) */
     .ds-side > aside { border-top: 4px solid var(--color-brand-gold) !important; }
@@ -140,7 +140,7 @@
     body > div .ds-cost-pop { position: fixed; left: 50%; top: 18vh; transform: translateX(-50%); z-index: 71; width: min(30rem, 92vw);
         max-height: 70vh; overflow-y: auto; background: #fff; color: #1f2a3d; border-radius: 16px; box-shadow: 0 24px 70px rgb(0 0 0 / .35); padding: 1rem 1.2rem; }
     body > div .ds-cost-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; border-bottom: 1px solid #e3e8f0; padding-bottom: .6rem; margin-bottom: .4rem; }
-    body > div .ds-cost-k { font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #0b8a9a; }
+    body > div .ds-cost-k { font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #0b8a9a; }
     body > div .ds-cost-n { font-size: 1.05rem; font-weight: 800; color: #0b3b5c; }
     body > div .ds-cost-x { font-size: 1.6rem; line-height: 1; color: #5b6b82; padding: 0 .3rem; border-radius: 8px; }
     body > div .ds-cost-msg { padding: .6rem 0; color: #5b6b82; font-size: .85rem; }
@@ -193,10 +193,10 @@
         grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1.25fr) minmax(0, 1.3fr) minmax(0, 1.4fr) !important; }
     form[data-abos-counter] .ds-stockrow { display: grid; row-gap: .4rem; margin-top: .5rem; }
     form[data-abos-counter] .ds-sb { min-width: 0; border-radius: 12px; border: 1px solid var(--sb-ink); background: var(--sb-bg); padding: .3rem .6rem; color: var(--sb-ink); }
-    form[data-abos-counter] .ds-sb-l { display: block; font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+    form[data-abos-counter] .ds-sb-l { display: block; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
     form[data-abos-counter] .ds-sb-v { display: flex; align-items: baseline; gap: .35rem; white-space: nowrap; overflow: hidden; }
     form[data-abos-counter] .ds-sb-v b { font-size: 1.15rem; }
-    form[data-abos-counter] .ds-sb-v small { font-size: .7rem; }
+    form[data-abos-counter] .ds-sb-v small { font-size: .75rem; }
     form[data-abos-counter] .ds-sb-v .ds-sb-pack { color: #4b5a70; overflow: hidden; text-overflow: ellipsis; }
     form[data-abos-counter] .ds-sb-blue { --sb-bg: #dbeafe; --sb-ink: #1d4ed8; }
     form[data-abos-counter] .ds-sb-green { --sb-bg: #dcfce7; --sb-ink: #15803d; }
@@ -270,14 +270,14 @@
     form[data-abos-counter] .ds-tot-card [data-row='bal'] > span:first-child { color: #991b1b !important; }
     form[data-abos-counter] .ds-tot-card [data-row='bal'] .num { color: #b91c1c !important; }
     /* 📊 বাকির সীমার দাগ — কতটা ব্যবহার হলো; ৭০%-এর নিচে সবুজ, ৯০% পর্যন্ত হলুদ, তার উপরে লাল */
-    form[data-abos-counter] .ds-cbar { margin-top: .3rem; padding: .3rem .6rem; border: 1px solid #e2e8f0; border-radius: 10px; font-size: .72rem; }
+    form[data-abos-counter] .ds-cbar { margin-top: .3rem; padding: .3rem .6rem; border: 1px solid #e2e8f0; border-radius: 10px; font-size: .75rem; }
     form[data-abos-counter] .ds-cbar-l { display: flex; justify-content: space-between; gap: .5rem; color: #475569; }
     form[data-abos-counter] .ds-cbar-t { height: 6px; margin-top: .25rem; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
     form[data-abos-counter] .ds-cbar-t > i { display: block; height: 100%; border-radius: inherit; background: #15803d; transition: width .2s ease-out; }
     form[data-abos-counter] .ds-cbar-t > i.is-warn { background: #d97706; }
     form[data-abos-counter] .ds-cbar-t > i.is-over { background: #b91c1c; }
     @media (prefers-reduced-motion: reduce) { form[data-abos-counter] .ds-cbar-t > i { transition: none; } }
-    form[data-abos-counter] .ds-dep-sub { background: #fff; padding: 0 1rem .3rem !important; margin-top: -.2rem !important; font-size: .68rem; color: #5b6b82; }
+    form[data-abos-counter] .ds-dep-sub { background: #fff; padding: 0 1rem .3rem !important; margin-top: -.2rem !important; font-size: .75rem; color: #5b6b82; }
     form[data-abos-counter] .ds-out { background: #fff; padding: .2rem .75rem .3rem !important; }
     form[data-abos-counter] .ds-out > div { border-radius: 12px !important; padding: .22rem .9rem !important; border: 1px solid #e3e8f0; }
     form[data-abos-counter] .ds-out > [data-sign='adv'] { background: #ecfdf3 !important; border-color: #a7e3bf; color: #15803d !important; }
@@ -286,7 +286,7 @@
     form[data-abos-counter] .ds-credit { background: #fff; padding: .15rem .75rem .2rem !important; }
     form[data-abos-counter] .ds-limit { border: 1px dashed #c3cede; border-radius: 10px; padding: .2rem .9rem; }
     form[data-abos-counter] .ds-details { border-top: 1px solid #e3e8f0; padding: .3rem 1rem .2rem; }
-    form[data-abos-counter] .ds-sec-h { display: flex; width: 100%; justify-content: space-between; font-size: .68rem; font-weight: 800; letter-spacing: .1em;
+    form[data-abos-counter] .ds-sec-h { display: flex; width: 100%; justify-content: space-between; font-size: .75rem; font-weight: 800; letter-spacing: .1em;
         text-transform: uppercase; color: #0b8a9a; margin-bottom: .15rem; }
     form[data-abos-counter] .ds-sec-h > span:last-child { letter-spacing: 0; text-transform: none; font-weight: 700; }
     form[data-abos-counter] .ds-tr { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); gap: 0 .5rem; font-size: .75rem; line-height: 1.35; }
@@ -295,7 +295,7 @@
     form[data-abos-counter] .ds-fare { display: flex; justify-content: space-between; align-items: center; margin-top: .2rem; padding: .2rem .65rem;
         border-radius: 10px; background: #e6f8fb; font-size: .78rem; }
     form[data-abos-counter] .ds-fare b { font-size: .95rem; }
-    form[data-abos-counter] .ds-who-pays { margin-inline-start: .35rem; font-size: .66rem; font-weight: 700; font-style: normal; border-radius: 999px;
+    form[data-abos-counter] .ds-who-pays { margin-inline-start: .35rem; font-size: .75rem; font-weight: 700; font-style: normal; border-radius: 999px;
         padding: .05rem .5rem; background: #fff; border: 1px solid #e3e8f0; color: #5b6b82; }
     form[data-abos-counter] .ds-veh-none { font-size: .75rem; color: #5b6b82; }
     /* ⭐ ডেলিভারি আর মন্তব্য — নিজের নিজের রঙের গোল ঘরে, আলাদা চোখে পড়ে (মালিক, ২৬ নভেম্বর ২০২৬) */

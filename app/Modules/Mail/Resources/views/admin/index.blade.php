@@ -94,7 +94,7 @@
                             @elseif ($r->kind === 'shared') {{ $A('people_see', ['n' => $members->count()]) }}
                             @else {{ $r->user?->name ?? ($r->display_name ?: '—') }}@if ($r->user?->designation) · {{ $r->user->designation }}@endif
                             @endif
-                            @if ($r->status === 'paused' && $r->pause_reason)<div class="muted" style="font-size:11.5px">{{ $A('paused_since', ['reason' => $r->pause_reason]) }}</div>@endif
+                            @if ($r->status === 'paused' && $r->pause_reason)<div class="muted" style="font-size:12px">{{ $A('paused_since', ['reason' => $r->pause_reason]) }}</div>@endif
                         </td>
                         <td>
                             @if ($r->status === 'deleting')<span class="mx-pill t-red">{{ $A('deleting_until', ['date' => $r->delete_on?->format('d-m-Y')]) }}</span>
@@ -118,7 +118,7 @@
                                 <form method="POST" action="{{ route('mail.addresses.resume', $r->public_id) }}" style="display:inline">@csrf<button type="submit" class="mx-sw no" aria-label="{{ __('mail::field.admin.menu.resume') }}"></button></form>
                             @endif
                         </td>
-                        <td>@if ($r->isSystem())<span class="muted" style="font-size:11px">{{ $A('never_delete') }}</span>@else<button type="button" class="mx-dots-btn" data-row-act="menu" aria-label="⋯">⋯</button>@endif</td>
+                        <td>@if ($r->isSystem())<span class="muted" style="font-size:12px">{{ $A('never_delete') }}</span>@else<button type="button" class="mx-dots-btn" data-row-act="menu" aria-label="⋯">⋯</button>@endif</td>
                     </tr>
                 @empty
                     <tr><td colspan="9" class="mx-empty">{{ __('mail::field.history.none') }}</td></tr>

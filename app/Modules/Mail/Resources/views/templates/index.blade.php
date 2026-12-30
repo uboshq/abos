@@ -54,8 +54,8 @@
                         @php $t = $row['t']; @endphp
                         <a class="t @if ($sel && $sel->id === $t->id) on @endif" href="{{ $q(['t' => $t->public_id]) }}">
                             <div class="th"><div>{!! $row['html'] !!}</div></div>
-                            <div class="f"><div style="min-width:0"><b style="font-size:13px">{{ $t->name }}</b><div class="muted" style="font-size:11px">{{ __('mail::field.tpl.cats.'.$t->category) }} · {{ $t->user_id ? $T('mine_tag') : $T('company_tag') }}</div></div>
-                                <span class="muted num" style="font-size:11px;white-space:nowrap">{{ $T('times', ['count' => $t->used]) }}</span></div>
+                            <div class="f"><div style="min-width:0"><b style="font-size:13px">{{ $t->name }}</b><div class="muted" style="font-size:12px">{{ __('mail::field.tpl.cats.'.$t->category) }} · {{ $t->user_id ? $T('mine_tag') : $T('company_tag') }}</div></div>
+                                <span class="muted num" style="font-size:12px;white-space:nowrap">{{ $T('times', ['count' => $t->used]) }}</span></div>
                         </a>
                     @empty
                         <p class="mx-empty">{{ __('mail::field.history.none') }}</p>
@@ -71,7 +71,7 @@
                         @foreach ($festivals as $f)
                             <form class="mx-fest-row" method="POST" action="{{ route('mail.festivals.update', $f->id) }}">
                                 @csrf
-                                <span><span style="font-size:18px">{{ $f->mark }}</span> <b>{{ $f->name }}</b> <span class="muted" style="font-size:11.5px">{{ $f->when }}@if ($f->quiet) · {{ $T('quiet') }}@endif</span></span>
+                                <span><span style="font-size:18px">{{ $f->mark }}</span> <b>{{ $f->name }}</b> <span class="muted" style="font-size:12px">{{ $f->when }}@if ($f->quiet) · {{ $T('quiet') }}@endif</span></span>
                                 <x-ui.date name="on_date" :value="$f->on_date?->format('Y-m-d')" :readonly="! $canManage" />
                                 <label style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" name="active" value="1" @checked($f->active) @disabled(! $canManage)> {{ $T('fest_active') }}</label>
                                 @if ($canManage)<button type="submit" class="mx-btn mx-h28">{{ $T('fest_save') }}</button>@endif

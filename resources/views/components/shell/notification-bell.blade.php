@@ -82,7 +82,7 @@
         <span x-show="hasCount()" x-text="count" @if ($total === 0) x-cloak @endif data-notify-count
               @class([
                   'absolute -end-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full px-1',
-                  'text-[10px] font-semibold leading-4',
+                  'text-[12px] font-semibold leading-4',
                   'bg-(--color-count-urgent) text-(--color-count-ink)' => $urgent,
                   'bg-(--color-count-info) text-(--color-count-info-ink)' => ! $urgent,
               ])>{{ $total }}</span>

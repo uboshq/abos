@@ -18,7 +18,7 @@ return [
     'vs_yesterday' => 'গতকাল :amount',
     'fare_due_short' => 'বাকি :amount',
     'suppliers' => ':count সরবরাহকারী',
-    'tills' => ':count টিল',
+    'tills' => ':count ক্যাশ বাক্স',
     'products' => ':count পণ্য',
     'below_level' => 'সীমার নিচে',
     's_sales' => 'ক. বিক্রি ও ডেলিভারি',

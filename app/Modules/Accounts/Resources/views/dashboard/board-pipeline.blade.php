@@ -80,7 +80,7 @@
             <h2 style="margin: 0; font-size: 1rem; font-weight: 700">{{ __('accounts::board.r6.calendar', ['month' => __('accounts::board.months')[$today->month]]) }}</h2>
             <span style="font-size: 0.75rem; color: var(--color-dash-6b7280)">{{ __('accounts::board.r6.calendar_note') }}</span>
         </div>
-        <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.375rem; font-size: 0.6875rem; color: var(--color-dash-6b7280); text-align: center">
+        <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.375rem; font-size: 0.75rem; color: var(--color-dash-6b7280); text-align: center">
             @foreach (__('accounts::board.r6.weekdays') as $w)<span>{{ $w }}</span>@endforeach
             @foreach ($cal as $d)
                 <span @if ($d['n'] > 0) title="{{ $d['n'] }}" @endif style="height: 2.25rem; border-radius: 0.5rem; background: {{ $d['bg'] }}; color: {{ $d['ink'] }}; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 600">{{ $d['t'] }}</span>

@@ -336,7 +336,7 @@
   "@navScreenPayment": {
     "description": "Menu row and bar crumb: payment voucher"
   },
-  "navScreenContra": "কন্ট্রা",
+  "navScreenContra": "স্থানান্তর",
   "@navScreenContra": {
     "description": "Menu row and bar crumb: contra voucher"
   },
@@ -1219,7 +1219,7 @@
   "@voucherTypeJournal": {
     "description": "Voucher type name: journal"
   },
-  "voucherTypeContra": "কন্ট্রা ভাউচার",
+  "voucherTypeContra": "স্থানান্তর ভাউচার",
   "@voucherTypeContra": {
     "description": "Voucher type name: contra (cash to bank and back)"
   },
@@ -1302,7 +1302,7 @@
   "@voucherViewMfsReceipts": {
     "description": "Voucher list filter button: collections into a mobile-money (MFS) account"
   },
-  "voucherViewContras": "কন্ট্রা",
+  "voucherViewContras": "স্থানান্তর",
   "@voucherViewContras": {
     "description": "Voucher list filter button: contra vouchers"
   },
@@ -11326,7 +11326,7 @@
   "@moneyTransferCancel": {
     "description": "Money handover detail: button that cancels the handover"
   },
-  "moneyTillsLoadFailed": "টিলের তালিকা আনা গেল না।",
+  "moneyTillsLoadFailed": "ক্যাশ বাক্সের তালিকা আনা গেল না।",
   "@moneyTillsLoadFailed": {
     "description": "Money screens: error when the list of cash tills could not be loaded"
   },
@@ -11342,11 +11342,11 @@
   "@moneySendTitle": {
     "description": "Send handover: screen title"
   },
-  "moneyTransferFromTill": "কোন টিল থেকে",
+  "moneyTransferFromTill": "কোন ক্যাশ বাক্স থেকে",
   "@moneyTransferFromTill": {
     "description": "Send handover: field label, source cash till"
   },
-  "moneyTransferToLabel": "কোথায় — টিল বা ব্যাংক",
+  "moneyTransferToLabel": "কোথায় — ক্যাশ বাক্স বা ব্যাংক",
   "@moneyTransferToLabel": {
     "description": "Send handover: field label, destination till or bank"
   },
@@ -11392,7 +11392,7 @@
       }
     }
   },
-  "moneyFactTill": "টিল",
+  "moneyFactTill": "ক্যাশ বাক্স",
   "@moneyFactTill": {
     "description": "Cash count detail: cash till"
   },
@@ -11446,7 +11446,7 @@
   "@moneyCashCountApprove": {
     "description": "Cash count detail: button, accept the count"
   },
-  "moneyCashCountPickTill": "কোন টিল — বাছুন।",
+  "moneyCashCountPickTill": "কোন ক্যাশ বাক্স — বাছুন।",
   "@moneyCashCountPickTill": {
     "description": "New cash count: validation, choose a till"
   },
@@ -11458,7 +11458,7 @@
   "@moneyCashCountNewTitle": {
     "description": "New cash count: screen title"
   },
-  "moneyCashCountTillLabel": "কোন টিল",
+  "moneyCashCountTillLabel": "কোন ক্যাশ বাক্স",
   "@moneyCashCountTillLabel": {
     "description": "New cash count: till field label"
   },

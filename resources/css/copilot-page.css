@@ -104,8 +104,8 @@
 .cpp-bar { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .cpp-bar-track { flex: 1; display: flex; align-items: flex-end; border-bottom: 1px solid var(--color-border); }
 .cpp-bar-fill { position: relative; display: block; width: 100%; max-width: 46px; margin: 0 auto; border-radius: 5px 5px 0 0; background: linear-gradient(0deg, var(--cpp-g2), var(--cpp-g1)); }
-.cpp-bar-fill b { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding-bottom: 3px; font-size: .68rem; font-weight: 700; color: var(--color-ink); white-space: nowrap; }
-.cpp-bar small { font-size: .72rem; color: var(--color-ink-muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cpp-bar-fill b { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding-bottom: 3px; font-size: .75rem; font-weight: 700; color: var(--color-ink); white-space: nowrap; }
+.cpp-bar small { font-size: .75rem; color: var(--color-ink-muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* sources */
 .cpp-src { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

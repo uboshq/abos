@@ -49,20 +49,20 @@
                 <a href="{{ route('notifications.open', $note) }}" class="min-w-0 flex-1">
                     <span class="block font-medium">
                         @if ($note->isCritical())
-                            <span class="me-1 rounded-full bg-(--color-count-urgent) px-1.5 text-[10px] text-(--color-count-ink)" data-critical>{{ __('core.notify.critical_mark') }}</span>
+                            <span class="me-1 rounded-full bg-(--color-count-urgent) px-1.5 text-[12px] text-(--color-count-ink)" data-critical>{{ __('core.notify.critical_mark') }}</span>
                         @endif
                         {{ $note->title }}
                     </span>
                     @if ($note->body)
                         <span class="block text-2xs text-(--color-ink-muted)">{{ $note->body }}</span>
                     @endif
-                    <span class="block text-[10px] text-(--color-ink-muted)">
+                    <span class="block text-[12px] text-(--color-ink-muted)">
                         {{ \App\Core\Support\NotificationKinds::sourceLabel($note->module) }}
                         · {{ __('core.notify.priority.'.$note->priority) }}
                         · {{ $note->created_at?->diffForHumans() }}
                     </span>
                 </a>
-                <span class="flex shrink-0 flex-col items-end gap-0.5 text-[10px]">
+                <span class="flex shrink-0 flex-col items-end gap-0.5 text-[12px]">
                     <form method="POST" action="{{ route('notifications.read', $note) }}">
                         @csrf
                         <button type="submit" class="inline-flex min-h-6 min-w-6 items-center justify-end px-1 text-(--color-brand-500) hover:underline">{{ __('core.notify.action.read') }}</button>

@@ -68,7 +68,7 @@
                 </svg>
                 <span style="font-size: 0.75rem; font-weight: 700; color: var(--color-dash-b45309)">{{ __('finance::board.r7.uses') }}</span>
                 <div style="display: flex; height: 2.75rem; border-radius: 0.75rem; overflow: hidden; gap: 2px; background: var(--color-dash-f1f2f7)">
-                    @foreach ($flows['uses'] as $i => $u)<span title="{{ $u['name'] }} · {{ $short($u['value']) }}" style="flex: {{ round((float) $u['value'] / max(1, (float) $flows['out']) * 100, 2) }}; min-width: 0; background: {{ $usePaint[$i % count($usePaint)] }}; color: var(--color-dash-ffffff); font-size: 0.6875rem; font-weight: 700; display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden">{{ $short($u['value']) }}</span>@endforeach
+                    @foreach ($flows['uses'] as $i => $u)<span title="{{ $u['name'] }} · {{ $short($u['value']) }}" style="flex: {{ round((float) $u['value'] / max(1, (float) $flows['out']) * 100, 2) }}; min-width: 0; background: {{ $usePaint[$i % count($usePaint)] }}; color: var(--color-dash-ffffff); font-size: 0.75rem; font-weight: 700; display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden">{{ $short($u['value']) }}</span>@endforeach
                 </div>
                 <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.375rem 0.75rem; font-size: 0.75rem">
                     @foreach ($flows['uses'] as $i => $u)<span style="display: flex; justify-content: space-between; gap: 0.375rem; min-width: 0"><span style="display: flex; align-items: center; gap: 0.375rem; min-width: 0"><span style="flex: none; width: 0.625rem; height: 0.625rem; border-radius: 3px; background: {{ $usePaint[$i % count($usePaint)] }}"></span><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ $u['name'] }}</span></span><b style="white-space: nowrap">{{ $short($u['value']) }}</b></span>@endforeach
@@ -80,7 +80,7 @@
     <section data-fin-fund-trend style="grid-column: span {{ $flows === null ? 3 : 1 }}; {{ $card }} gap: 0.5rem; border-top: 0.3125rem solid var(--color-dash-3b82f6)">
         <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem">
             <h2 style="margin: 0; font-size: 1rem; font-weight: 700">{{ __('finance::board.r7.trend') }}</h2>
-            @if ($trend['peak_now'] && count($points) > 1 && $hi > $lo)<span style="font-size: 0.6875rem; font-weight: 700; color: var(--color-dash-ffffff); background: var(--color-dash-text-3b82f6); border-radius: 999px; padding: 2px 0.5rem">{{ __('finance::board.r7.peak') }}</span>@endif
+            @if ($trend['peak_now'] && count($points) > 1 && $hi > $lo)<span style="font-size: 0.75rem; font-weight: 700; color: var(--color-dash-ffffff); background: var(--color-dash-text-3b82f6); border-radius: 999px; padding: 2px 0.5rem">{{ __('finance::board.r7.peak') }}</span>@endif
         </div>
         <svg role="img" aria-label="{{ __('finance::board.r7.trend_label') }}" viewBox="0 0 360 230" style="width: 100%; height: 14.375rem">
             <defs><linearGradient id="finFundFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--color-dash-3b82f6)" stop-opacity="0.5"></stop><stop offset="1" stop-color="var(--color-dash-3b82f6)" stop-opacity="0"></stop></linearGradient></defs>

@@ -21,7 +21,7 @@
                 ? new \Illuminate\Support\HtmlString('<a class="text-(--color-link) hover:underline" href="'.e(route('platform.company.show', $e->company)).'">'.e($e->company->name()).'</a>') : '—'],
             ['key' => 'what', 'label' => __('platform.activity.what'), 'render' => fn ($e) => new \Illuminate\Support\HtmlString(
                 '<span class="'.($e->major ? 'font-semibold text-(--color-danger)' : '').'">'.e($label((string) $e->action)).'</span>'
-                .($e->major ? '<span class="ms-1 rounded-full bg-(--color-danger) px-1.5 text-[10px] text-white">'.e(__('platform.activity.major')).'</span>' : '')
+                .($e->major ? '<span class="ms-1 rounded-full bg-(--color-danger) px-1.5 text-[12px] text-white">'.e(__('platform.activity.major')).'</span>' : '')
                 .($e->field ? '<span class="block text-xs text-(--color-ink-muted)">'.e($e->field).'</span>' : ''))],
             ['key' => 'change', 'label' => __('platform.activity.change'), 'wrap' => true,
                 'render' => fn ($e) => \Illuminate\Support\Str::limit((string) $e->before, 80).' → '.\Illuminate\Support\Str::limit((string) $e->after, 80)],

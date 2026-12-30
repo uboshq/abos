@@ -83,13 +83,13 @@
             @foreach ([[$assetsCol, __('accounts::board.st.assets_total', ['value' => $short($bs['total'])])], [$claimsCol, __('accounts::board.st.claims_total', ['value' => $short($claimsTotal)])]] as [$parts, $label])
                 <div style="display: flex; flex-direction: column; align-items: stretch; gap: 0.25rem">
                     <div style="display: flex; flex-direction: column-reverse; height: 15rem; border-radius: 0.625rem; overflow: hidden; gap: 2px">
-                        @foreach ($parts as $b)<span style="height: {{ $b['h'] / 16 }}rem; flex: none; background: {{ $b['c'] }}; color: var(--color-dash-ffffff); font-size: 0.6875rem; font-weight: 700; display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden">{{ $b['s'] }}</span>@endforeach
+                        @foreach ($parts as $b)<span style="height: {{ $b['h'] / 16 }}rem; flex: none; background: {{ $b['c'] }}; color: var(--color-dash-ffffff); font-size: 0.75rem; font-weight: 700; display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden">{{ $b['s'] }}</span>@endforeach
                     </div>
                     <b style="text-align: center; font-size: 0.8125rem">{{ $label }}</b>
                 </div>
             @endforeach
         </div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 3px 0.75rem; font-size: 0.6875rem">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 3px 0.75rem; font-size: 0.75rem">
             @foreach (array_keys($aPaint) as $i => $k)
                 @php $ck = array_keys($cPaint)[$i] ?? null; @endphp
                 <span style="display: flex; justify-content: space-between; gap: 0.25rem"><span style="display: flex; align-items: center; gap: 0.3125rem"><span style="width: 0.5625rem; height: 0.5625rem; border-radius: 3px; background: {{ $aPaint[$k] }}"></span>{{ __('accounts::board.st.a.'.$k) }}</span><b>{{ $fig($bs['assets'][$k]) }}</b></span>
@@ -119,10 +119,10 @@
                 };
             @endphp
             <div data-tb-check="{{ $r['key'] }}" style="display: grid; grid-template-columns: 1.125rem minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; font-size: 0.8125rem; padding: 0.3125rem 0; border-top: 1px solid var(--color-dash-f1f2f7)">
-                <span style="width: 1rem; height: 1rem; border-radius: 999px; background: {{ $c }}; color: var(--color-dash-ffffff); font-size: 0.625rem; font-weight: 800; display: flex; align-items: center; justify-content: center">{{ $ok ? '✓' : '!' }}</span>
+                <span style="width: 1rem; height: 1rem; border-radius: 999px; background: {{ $c }}; color: var(--color-dash-ffffff); font-size: 0.75rem; font-weight: 800; display: flex; align-items: center; justify-content: center">{{ $ok ? '✓' : '!' }}</span>
                 <span>{{ __('accounts::board.st.checks.'.$r['key']) }}</span><b style="color: {{ $c }}">{{ $text }}</b>
             </div>
         @endforeach
-        <span style="font-size: 0.6875rem; color: var(--color-dash-6b7280)">{{ __('accounts::board.st.last_run', ['time' => $tb['at']]) }}</span>
+        <span style="font-size: 0.75rem; color: var(--color-dash-6b7280)">{{ __('accounts::board.st.last_run', ['time' => $tb['at']]) }}</span>
     </section>
 </div>

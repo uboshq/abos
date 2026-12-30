@@ -164,14 +164,14 @@
                 @endif
                 @if (isset($item['head']))
                     {{-- ⓘ মেনুর মাথা: কোন কাগজ, কোন অবস্থায় — নমুনার মতো --}}
-                    <div class="mb-1 flex items-center justify-between gap-2 border-b border-(--color-border) px-2.5 pt-1.5 pb-2 text-[11px] text-(--color-ink-muted)" data-row-actions-head>
+                    <div class="mb-1 flex items-center justify-between gap-2 border-b border-(--color-border) px-2.5 pt-1.5 pb-2 text-[12px] text-(--color-ink-muted)" data-row-actions-head>
                         <b class="text-xs text-(--color-ink)">{{ $item['head'] }}</b>
                         @isset($item['state'])<span>{{ $item['state'] }}</span>@endisset
                     </div>
                     @continue
                 @endif
                 @if (isset($item['group']))
-                    <div class="px-2.5 pt-2 pb-0.5 text-[11px] font-semibold text-(--color-ink-muted)" data-row-actions-group>{{ $item['group'] }}</div>
+                    <div class="px-2.5 pt-2 pb-0.5 text-[12px] font-semibold text-(--color-ink-muted)" data-row-actions-group>{{ $item['group'] }}</div>
                     @continue
                 @endif
                 @php
@@ -198,7 +198,7 @@
                         @isset($item['icon']){{ \App\View\IconMemo::render((string) $item['icon'], 15) }}@endisset
                         <span class="flex min-w-0 flex-col">
                             <span>{{ $item['label'] }}</span>
-                            <span class="text-[11px] leading-snug" data-row-action-why>{{ $off }}</span>
+                            <span class="text-[12px] leading-snug" data-row-action-why>{{ $off }}</span>
                         </span>
                     </div>
                 @elseif (isset($item['share']))
@@ -214,8 +214,8 @@
                        @if ($item['opens'] ?? false) data-row-view @endif>
                         @isset($item['icon']){{ \App\View\IconMemo::render((string) $item['icon'], 15) }}@endisset
                         <span class="min-w-0">{{ $item['label'] }}</span>
-                        @isset($item['hint'])<span class="ms-auto ps-3 text-[11px] text-(--color-ink-muted)">{{ $item['hint'] }}</span>@endisset
-                        @isset($item['key'])<kbd class="ms-auto rounded border border-(--color-border) px-1 font-sans text-[10px] text-(--color-ink-muted)">{{ $item['key'] }}</kbd>@endisset
+                        @isset($item['hint'])<span class="ms-auto ps-3 text-[12px] text-(--color-ink-muted)">{{ $item['hint'] }}</span>@endisset
+                        @isset($item['key'])<kbd class="ms-auto rounded border border-(--color-border) px-1 font-sans text-[12px] text-(--color-ink-muted)">{{ $item['key'] }}</kbd>@endisset
                     </a>
                 @else
                     <form method="POST" action="{{ $item['url'] }}"
@@ -234,8 +234,8 @@
                                 @if ($iconTone !== '')<x-ui.icon :name="$item['icon']" :size="15" :class="$iconTone" />@else{{ \App\View\IconMemo::render((string) $item['icon'], 15) }}@endif
                             @endisset
                             <span class="min-w-0">{{ $item['label'] }}</span>
-                            @isset($item['hint'])<span class="ms-auto ps-3 text-[11px] text-(--color-ink-muted)">{{ $item['hint'] }}</span>@endisset
-                            @isset($item['key'])<kbd class="ms-auto rounded border border-(--color-border) px-1 font-sans text-[10px] text-(--color-ink-muted)">{{ $item['key'] }}</kbd>@endisset
+                            @isset($item['hint'])<span class="ms-auto ps-3 text-[12px] text-(--color-ink-muted)">{{ $item['hint'] }}</span>@endisset
+                            @isset($item['key'])<kbd class="ms-auto rounded border border-(--color-border) px-1 font-sans text-[12px] text-(--color-ink-muted)">{{ $item['key'] }}</kbd>@endisset
                         </button>
                     </form>
                 @endif

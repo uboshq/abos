@@ -484,7 +484,7 @@ html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] a[data-menu-c
 :root[data-ui='navy'] nav[data-rail] [data-rail-label] {
     position: static !important; width: 100% !important; height: auto !important; overflow: visible !important;
     clip: auto !important; white-space: normal !important;
-    font-size: 11px !important; line-height: 1.15 !important; font-weight: 600 !important; text-align: center;
+    font-size: 12px !important; line-height: 1.15 !important; font-weight: 600 !important; text-align: center;
 }
 html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-label] { color: #e6edf7 !important; }
 html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-module] > a:hover [data-rail-label],

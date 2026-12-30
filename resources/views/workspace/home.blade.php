@@ -411,7 +411,7 @@
                                     @php $drawn += $share; @endphp
                                 @endforeach
                                 <text x="60" y="58" text-anchor="middle" class="num" style="fill: var(--color-ink); font-weight: 600; font-size: 15px">{{ $centre }}</text>
-                                <text x="60" y="74" text-anchor="middle" style="fill: var(--color-ink-muted); font-size: 11px">{{ $centreUnit }}</text>
+                                <text x="60" y="74" text-anchor="middle" style="fill: var(--color-ink-muted); font-size: 12px">{{ $centreUnit }}</text>
                             </svg>
                             <div data-money-parts class="grid min-w-0 flex-1 gap-1.5 text-sm">
                                 @foreach ($position->parts as $partLabel => $partValue)

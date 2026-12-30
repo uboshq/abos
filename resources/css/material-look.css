@@ -185,7 +185,7 @@
 /* ৫ কোম্পানির চিপ — ৩২dp, কোণ ৮dp, outline-variant পাড়; ২৪dp লোগো, নাম on-surface, শাখা on-surface-variant, শেষে ▾ */
 :root[data-ui='material'] header[data-topbar] [data-shell-start] { gap: 0 !important; min-width: 0; height: 32px; padding: 0 8px 0 4px; border: 1px solid var(--m3-outline-v); border-radius: 8px; }
 :root[data-ui='material'] header[data-topbar] [data-shell-start]:hover { background: var(--m3-hover); }
-:root[data-ui='material'] header[data-topbar] [data-shell-start] [data-company-initials] { width: 24px !important; height: 24px !important; border-radius: 999px !important; font-size: 10px !important; }
+:root[data-ui='material'] header[data-topbar] [data-shell-start] [data-company-initials] { width: 24px !important; height: 24px !important; border-radius: 999px !important; font-size: 12px !important; }
 :root[data-ui='material'] header[data-topbar] [data-shell-start] :is(img) { max-height: 24px; border-radius: 999px; }
 :root[data-ui='material'] header[data-topbar] [data-company-branch] > button {
     min-height: 30px !important; height: 30px; padding: 0 0 0 8px !important; background: transparent !important; border: 0 !important; box-shadow: none !important;
@@ -457,7 +457,7 @@
 @media (min-width: 768px) { :root[data-ui='material'] header[data-topbar] [data-shell-search] { max-width: 520px !important; } }
 /* গ. কোম্পানি আর শাখা — বড়, চোখে পড়ে: ৪০px চিপ, নাম ১৬px, শাখা ১৫px; শাখা ১০২৪px পর্যন্ত দেখা যায় */
 :root[data-ui='material'] header[data-topbar] [data-shell-start] { height: 40px !important; padding: 0 10px 0 6px !important; border-radius: 10px !important; }
-:root[data-ui='material'] header[data-topbar] [data-shell-start] [data-company-initials] { width: 28px !important; height: 28px !important; font-size: 11px !important; }
+:root[data-ui='material'] header[data-topbar] [data-shell-start] [data-company-initials] { width: 28px !important; height: 28px !important; font-size: 12px !important; }
 :root[data-ui='material'] header[data-topbar] [data-shell-start] :is(img) { max-height: 28px; }
 :root[data-ui='material'] header[data-topbar] [data-company-branch] > button { min-height: 38px !important; height: 38px; }
 :root[data-ui='material'] header[data-topbar] [data-company-branch] > button > span:first-child > span:first-child { font: 500 16px/22px var(--m3-font) !important; }

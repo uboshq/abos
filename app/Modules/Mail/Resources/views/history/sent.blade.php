@@ -31,7 +31,7 @@
                         <td class="num" style="white-space:nowrap">{{ $r->sent_at?->format('d-m-Y H:i') }}</td>
                         <td>{{ $r->sender?->name ?? $H('system') }}@if ($r->auto) <span class="mx-pill t-grey">{{ $H('auto') }}</span>@endif</td>
                         <td>{{ $r->from_email }}</td>
-                        <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis">{{ $r->to }}@if ($r->cc)<div class="muted" style="font-size:11px">cc: {{ $r->cc }}</div>@endif</td>
+                        <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis">{{ $r->to }}@if ($r->cc)<div class="muted" style="font-size:12px">cc: {{ $r->cc }}</div>@endif</td>
                         <td>{{ $r->subject }}</td>
                         <td>@if ($r->paper_type)<span class="mx-pill t-teal">{{ __('mail::field.papers.'.$r->paper_type) }}{{ $r->paper_no ? ' · '.$r->paper_no : '' }}</span>@endif</td>
                         <td class="num">{{ $r->files ?: '' }}</td>

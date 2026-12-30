@@ -29,12 +29,12 @@
                    style="display: flex; flex-direction: column; gap: 0.25rem; border-radius: 1rem; padding: 0.75rem 0.875rem; background: {{ $p['bg'] }}; color: var(--color-dash-ffffff); box-shadow: 0 0.625rem 1.375rem {{ $p['glow'] }}; text-decoration: none">
                     <span style="display: flex; justify-content: space-between; align-items: center; gap: 0.375rem">
                         <span style="font-size: 0.75rem; font-weight: 700">{{ $x['label'] }}</span>
-                        <span style="flex-shrink: 0; font-size: 0.625rem; font-weight: 800; background: var(--color-dash-255-255-255-a24); border-radius: 999px; padding: 0.0625rem 0.5rem">{{ $p['sev'] }}</span>
+                        <span style="flex-shrink: 0; font-size: 0.75rem; font-weight: 800; background: var(--color-dash-255-255-255-a24); border-radius: 999px; padding: 0.0625rem 0.5rem">{{ $p['sev'] }}</span>
                     </span>
                     <span style="font-size: 1.875rem; font-weight: 800; line-height: 1.1">{{ $x['count'] }}</span>
                     <span style="font-size: 0.75rem; font-weight: 700">{{ $x['value'] }}</span>
-                    <span style="font-size: 0.6875rem; opacity: 0.9; line-height: 1.4">{{ $x['text'] }}</span>
-                    <span style="font-size: 0.6875rem; font-weight: 800; background: var(--color-dash-ffffff); color: {{ $p['ink'] }}; border-radius: 0.5rem; padding: 0.1875rem 0.5625rem; width: fit-content; margin-top: 0.125rem">{{ $x['action'] }} →</span>
+                    <span style="font-size: 0.75rem; opacity: 0.9; line-height: 1.4">{{ $x['text'] }}</span>
+                    <span style="font-size: 0.75rem; font-weight: 800; background: var(--color-dash-ffffff); color: {{ $p['ink'] }}; border-radius: 0.5rem; padding: 0.1875rem 0.5625rem; width: fit-content; margin-top: 0.125rem">{{ $x['action'] }} →</span>
                 </a>
             @endforeach
         </div>

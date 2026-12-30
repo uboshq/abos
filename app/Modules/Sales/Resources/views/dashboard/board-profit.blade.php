@@ -60,12 +60,12 @@
             @foreach ($bars as $b)
                 <div data-ladder-step style="flex: 1 1 0; height: 14.375rem; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px">
                     <span style="font-size: 0.75rem; font-weight: 800; color: {{ $b['c'] }}; white-space: nowrap">{{ $b['v'] }}</span>
-                    <span style="font-size: 0.625rem; color: var(--color-dash-6b7280)">{{ $b['pc'] }}</span>
+                    <span style="font-size: 0.75rem; color: var(--color-dash-6b7280)">{{ $b['pc'] }}</span>
                     <span style="width: 100%; height: {{ $b['h'] / 16 }}rem; margin-bottom: {{ $b['mb'] / 16 }}rem; background: linear-gradient(180deg, {{ $b['bg'][0] }}, {{ $b['bg'][1] }}); border-radius: 0.5rem"></span>
                 </div>
             @endforeach
         </div>
-        <div style="display: flex; gap: 0.75rem; padding: 0 0.25rem; font-size: 0.6875rem; color: var(--color-dash-374151); font-weight: 600">@foreach ($bars as $b)<span style="flex: 1 1 0; text-align: center">{{ $b['t'] }}</span>@endforeach</div>
+        <div style="display: flex; gap: 0.75rem; padding: 0 0.25rem; font-size: 0.75rem; color: var(--color-dash-374151); font-weight: 600">@foreach ($bars as $b)<span style="flex: 1 1 0; text-align: center">{{ $b['t'] }}</span>@endforeach</div>
         <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; font-size: 0.75rem">
             <span style="background: var(--color-dash-fff7ed); border-radius: 0.625rem; padding: 0.375rem 0.5rem">{{ __('sales::board.r2.vehicle') }}<b style="display: block; font-size: 0.875rem; color: var(--color-dash-c2410c)">{{ $short($l['vehicle']) }}</b></span>
             <span style="background: var(--color-dash-fff7ed); border-radius: 0.625rem; padding: 0.375rem 0.5rem">{{ __('sales::board.r2.labour') }}<b style="display: block; font-size: 0.875rem; color: var(--color-dash-c2410c)">{{ $short($l['labour']) }}</b></span>
@@ -97,13 +97,13 @@
 
     <section data-sales-products style="{{ $card }} gap: 0.375rem; border-top: 0.3125rem solid var(--color-dash-f59e0b)">
         <h2 style="margin: 0; font-size: 1rem; font-weight: 700">{{ __('sales::board.r2.products') }}</h2>
-        <span style="font-size: 0.6875rem; font-weight: 700; color: var(--color-dash-047857)">{{ __('sales::board.r2.best') }}</span>
+        <span style="font-size: 0.75rem; font-weight: 700; color: var(--color-dash-047857)">{{ __('sales::board.r2.best') }}</span>
         @forelse ($products['top'] as $p)
             <div data-product-best style="display: grid; grid-template-columns: minmax(0, 1fr) 5.625rem 3.25rem; gap: 0.5rem; align-items: center; font-size: 0.75rem"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ $p['name'] }}</span><span style="display: block; height: 0.625rem; border-radius: 999px; background: var(--color-dash-f1f2f7)"><span style="display: block; height: 0.625rem; width: {{ round((float) $p['value'] / $topMax * 100) }}%; background: linear-gradient(90deg, var(--color-dash-34d399), var(--color-dash-059669)); border-radius: 999px"></span></span><b style="text-align: right">{{ $short($p['value']) }}</b></div>
         @empty
             <span style="font-size: 0.75rem; color: var(--color-dash-6b7280)">{{ __('sales::board.r2.no_products') }}</span>
         @endforelse
-        <span style="font-size: 0.6875rem; font-weight: 700; color: var(--color-dash-b91c1c); margin-top: 0.25rem">{{ __('sales::board.r2.worst') }}</span>
+        <span style="font-size: 0.75rem; font-weight: 700; color: var(--color-dash-b91c1c); margin-top: 0.25rem">{{ __('sales::board.r2.worst') }}</span>
         @forelse ($products['falling'] as $p)
             <div data-product-worst style="display: grid; grid-template-columns: minmax(0, 1fr) 5.625rem 3.25rem; gap: 0.5rem; align-items: center; font-size: 0.75rem"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ $p['name'] }}</span><span style="display: flex; justify-content: flex-end; height: 0.625rem; border-radius: 999px; background: var(--color-dash-f1f2f7)"><span style="display: block; height: 0.625rem; width: {{ min(100, abs($p['pct'])) }}%; background: linear-gradient(90deg, var(--color-dash-fca5a5), var(--color-dash-dc2626)); border-radius: 999px"></span></span><b style="text-align: right; color: var(--color-dash-dc2626)">{{ $p['pct'] }}%</b></div>
         @empty

@@ -143,10 +143,10 @@
                             @foreach (\App\Modules\Finance\Services\WorkingCapital::SPANS as $n)
                                 @php $on = $w['span'] === $n; @endphp
                                 <a href="{{ $url(['wc_span' => $n, 'wc_date' => $w['date']]) }}" data-wc-span="{{ $n }}" @if ($on) aria-current="true" @endif
-                                   style="font-size: 11px; font-weight: 700; min-height: 26px; display: inline-flex; align-items: center; padding: 0 8px; border-radius: 999px; text-decoration: none; border: 1px solid var(--color-fin-fde047); background: {{ $on ? 'var(--color-fin-fde047)' : 'transparent' }}; color: {{ $on ? 'var(--color-fin-3b0764)' : 'var(--color-fin-fef9c3)' }}">{{ __('finance::working_capital.avg_months', ['n' => $digits((string) $n)]) }}</a>
+                                   style="font-size: 12px; font-weight: 700; min-height: 26px; display: inline-flex; align-items: center; padding: 0 8px; border-radius: 999px; text-decoration: none; border: 1px solid var(--color-fin-fde047); background: {{ $on ? 'var(--color-fin-fde047)' : 'transparent' }}; color: {{ $on ? 'var(--color-fin-3b0764)' : 'var(--color-fin-fef9c3)' }}">{{ __('finance::working_capital.avg_months', ['n' => $digits((string) $n)]) }}</a>
                             @endforeach
                         </span>
-                        <span style="font-size: 11px; color: var(--color-fin-ddd6fe)">{{ bccomp($w['avg_sales'], '0', 4) > 0 ? __('finance::working_capital.avg_sales', ['amount' => $lakh($w['avg_sales'])]) : __('finance::working_capital.no_sales') }}</span>
+                        <span style="font-size: 12px; color: var(--color-fin-ddd6fe)">{{ bccomp($w['avg_sales'], '0', 4) > 0 ? __('finance::working_capital.avg_sales', ['amount' => $lakh($w['avg_sales'])]) : __('finance::working_capital.no_sales') }}</span>
                     </div>
                 </div>
 

@@ -76,7 +76,7 @@
                 <div style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 0.1875rem"><span style="font-size: 0.75rem; font-weight: 800; color: {{ $coverPaint[$i] }}">{{ $c['n'] }}</span><span style="width: 100%; height: {{ max(0.25, round($c['n'] / $maxN * 9.5, 3)) }}rem; background: {{ $coverPaint[$i] }}; border-radius: 0.5rem 0.5rem 0 0"></span></div>
             @endforeach
         </div>
-        <div style="display: flex; gap: 0.5rem; padding: 0 0.25rem; font-size: 0.625rem; color: var(--color-dash-6b7280)">
+        <div style="display: flex; gap: 0.5rem; padding: 0 0.25rem; font-size: 0.75rem; color: var(--color-dash-6b7280)">
             @foreach ($cover['buckets'] as $c)<span style="flex: 1 1 0; text-align: center">{{ __('inventory::board.days', ['n' => $c['label']]) }}</span>@endforeach
         </div>
         <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)">{{ __('inventory::board.c.note', ['total' => $cover['total'], 'short' => $cover['short'], 'long' => $cover['long']]) }}</span>
@@ -84,17 +84,17 @@
 
     <section data-inv-abc style="{{ $card }} gap: 0.5rem; border-top: 0.3125rem solid var(--color-dash-7c3aed)">
         <h2 style="margin: 0; font-size: 1rem; font-weight: 700">{{ __('inventory::board.x.title') }}</h2>
-        <span style="font-size: 0.6875rem; color: var(--color-dash-6b7280)">{{ __('inventory::board.x.sub') }}</span>
-        <div style="display: grid; grid-template-columns: 3.125rem repeat(3, minmax(0, 1fr)); gap: 0.3125rem; text-align: center; font-size: 0.6875rem">
+        <span style="font-size: 0.75rem; color: var(--color-dash-6b7280)">{{ __('inventory::board.x.sub') }}</span>
+        <div style="display: grid; grid-template-columns: 3.125rem repeat(3, minmax(0, 1fr)); gap: 0.3125rem; text-align: center; font-size: 0.75rem">
             <span></span><span style="color: var(--color-dash-6b7280); font-weight: 700">{{ __('inventory::board.x.x') }}</span><span style="color: var(--color-dash-6b7280); font-weight: 700">{{ __('inventory::board.x.y') }}</span><span style="color: var(--color-dash-6b7280); font-weight: 700">{{ __('inventory::board.x.z') }}</span>
             @foreach (['A', 'B', 'C'] as $a)
                 <span style="height: 3.375rem; display: flex; align-items: center; justify-content: center; font-size: 1.125rem; font-weight: 700">{{ $a }}</span>
                 @foreach (['X', 'Y', 'Z'] as $i => $x)
                     @php $cell = $abc[$a.$x]; @endphp
-                    <span data-inv-abc-cell="{{ $a.$x }}" style="height: 3.375rem; border-radius: 0.625rem; background: {{ $abcPaint[$a][$i] }}; color: {{ $a === 'C' && $i > 0 ? 'var(--color-dash-111827)' : (in_array($a.$x, ['AZ', 'BY', 'BZ', 'CX'], true) ? 'var(--color-dash-tile-ink)' : 'var(--color-dash-ffffff)') }}; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700"><b style="font-size: 0.8125rem">{{ $a.$x }} · {{ $cell['n'] }}</b><span style="font-size: 0.625rem">{{ __('inventory::board.x.share', ['p' => $cell['share']]) }}</span></span>
+                    <span data-inv-abc-cell="{{ $a.$x }}" style="height: 3.375rem; border-radius: 0.625rem; background: {{ $abcPaint[$a][$i] }}; color: {{ $a === 'C' && $i > 0 ? 'var(--color-dash-111827)' : (in_array($a.$x, ['AZ', 'BY', 'BZ', 'CX'], true) ? 'var(--color-dash-tile-ink)' : 'var(--color-dash-ffffff)') }}; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700"><b style="font-size: 0.8125rem">{{ $a.$x }} · {{ $cell['n'] }}</b><span style="font-size: 0.75rem">{{ __('inventory::board.x.share', ['p' => $cell['share']]) }}</span></span>
                 @endforeach
             @endforeach
         </div>
-        <span style="font-size: 0.6875rem; color: var(--color-dash-4b5563)">{{ __('inventory::board.x.rule') }}</span>
+        <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)">{{ __('inventory::board.x.rule') }}</span>
     </section>
 </div>

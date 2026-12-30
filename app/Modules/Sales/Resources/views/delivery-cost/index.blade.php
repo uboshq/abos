@@ -142,7 +142,7 @@
                                 <span class="num text-end" @if ($bar['over']) style="color:var(--color-badge-warning-ink);font-weight:700" @endif>{{ $bar['percent'] }}%</span>
                             </div>
                         @endforeach
-                        <div aria-hidden="true" style="display:grid;grid-template-columns:minmax(0,7.5rem) minmax(0,1fr) 3.5rem;gap:8px;font-size:11px;color:var(--color-ink-muted)">
+                        <div aria-hidden="true" style="display:grid;grid-template-columns:minmax(0,7.5rem) minmax(0,1fr) 3.5rem;gap:8px;font-size:12px;color:var(--color-ink-muted)">
                             <span></span>
                             <span class="num" style="display:flex;justify-content:space-between">
                                 @foreach ($chart['ticks'] as $tick)<span>{{ $tick }}%</span>@endforeach

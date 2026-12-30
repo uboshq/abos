@@ -81,7 +81,7 @@ return [
         'accounts.period' => 'মাসের তালা',
         'accounts.reconciliation' => 'ব্যাংক মিলকরণ',
         'accounts.report' => 'হিসাবের রিপোর্ট',
-        'accounts.till' => 'ক্যাশ টিল',
+        'accounts.till' => 'ক্যাশ বাক্স',
         'accounts.transfer' => 'টাকা হস্তান্তর',
         'accounts.voucher' => 'ভাউচার',
 

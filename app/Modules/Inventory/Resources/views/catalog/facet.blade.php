@@ -13,7 +13,7 @@
 <details @if ($open || $on > 0) open @endif class="group border-b border-(--color-border)" data-catalog-facet="{{ $key }}">
     <summary class="flex cursor-pointer list-none items-center gap-2 px-1 py-2.5 text-sm font-semibold">
         <span>{{ $title }}</span>
-        @if ($on > 0)<span class="rounded-full bg-(--color-brand-600) px-1.5 text-[10px] text-white">{{ $on }}</span>@endif
+        @if ($on > 0)<span class="rounded-full bg-(--color-brand-600) px-1.5 text-[12px] text-white">{{ $on }}</span>@endif
         <span class="ms-auto text-lg leading-none text-(--color-ink-muted) group-open:hidden" aria-hidden="true">+</span>
         <span class="ms-auto hidden text-lg leading-none text-(--color-ink-muted) group-open:inline" aria-hidden="true">−</span>
     </summary>
