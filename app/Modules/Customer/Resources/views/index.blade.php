@@ -142,13 +142,7 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('customer::menu.customers') }}</x-slot:title>
 
-    @if (session('saved'))
-        <div role="status"
-             class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm
-                    text-(--color-badge-success-ink)">
-            {{ session('saved') }}
-        </div>
-    @endif
+    <x-ui.saved />
 
     {{-- ⭐ রঙিন কার্ড, তালিকা আর ডান পাশের ছাঁকনি — সব তালিকায় এক ছাঁচ (মালিক, ১৪ নভেম্বর ২০২৬; [[filter-layout]], [[CustomerListFilters::set()]]) --}}
     <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('customer::filter.noun')">

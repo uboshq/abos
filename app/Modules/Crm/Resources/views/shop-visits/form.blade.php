@@ -20,9 +20,7 @@
         <x-ui.page-header :title="$editing ? __('crm::shop_visit.edit').' · '.$visit->document_no : ($paper ? __('crm::shop_visit.new_paper') : __('crm::shop_visit.new'))" :subtitle="$editing ? __('crm::shop_visit.edit_note') : __('crm::shop_visit.form_note')" />
     </x-slot:header>
 
-    @if (session('status'))
-        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('status') }}</div>
-    @endif
+    <x-ui.saved from="status" />
     <x-ui.errors />
 
     <form method="POST" action="{{ $editing ? route('crm.shop_visit.update', $visit->public_id) : route('crm.shop_visit.store') }}" enctype="multipart/form-data" class="grid gap-4"

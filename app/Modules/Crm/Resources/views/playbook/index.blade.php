@@ -16,13 +16,7 @@
         <x-ui.page-header :title="__('crm::playbook.title')" :subtitle="__('crm::playbook.title_note')" />
     </x-slot:header>
 
-    @if (session('saved'))
-        <div role="status"
-             class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm
-                    text-(--color-badge-success-ink)">
-            {{ session('saved') }}
-        </div>
-    @endif
+    <x-ui.saved />
 
     <section data-boxed class="mb-4 grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-3">
         <div>

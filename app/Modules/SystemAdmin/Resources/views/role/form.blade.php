@@ -90,12 +90,7 @@
             'url' => $saved ? route('system_admin.role.compare', ['a' => $role->id]) : route('system_admin.role.compare'), 'active' => false],
     ]))" />
 
-    @if (session('saved'))
-        <div role="status"
-             class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">
-            {{ session('saved') }}
-        </div>
-    @endif
+    <x-ui.saved />
 
     {{-- ⭐ চিকন কার্ড — দফা ২ ("উপরের বড় বক্স পাঁচটা — চিকন, এক লাইনে, অন্য পাতার মতো")। ⓘ "যে রোলে কেউ নেই" আর
          "দায়িত্বের সংঘাত" চাপলে বাঁয়ের তালিকা কেবল সেগুলো; আবার চাপলে সব। --}}

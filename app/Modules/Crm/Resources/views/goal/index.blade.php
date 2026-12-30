@@ -10,9 +10,7 @@
         <x-ui.page-header :title="__('crm::goal.title') . ' · ' . $month->format('M Y')" :subtitle="__('crm::goal.title_note')" />
     </x-slot:header>
 
-    @if (session('saved'))
-        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-    @endif
+    <x-ui.saved />
     <x-ui.errors />
 
     <form method="GET" action="{{ route('crm.goal.index') }}" id="list-form" class="mb-4 flex flex-wrap items-end gap-2">

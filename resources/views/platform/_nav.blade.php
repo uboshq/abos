@@ -81,9 +81,7 @@
         @endif
     @endforeach
 </nav>
-@if (session('saved'))
-    <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-@endif
+<x-ui.saved />
 @if (session('invite'))
     <div role="status" data-platform-invite class="mb-4 rounded-(--radius-field) border border-(--color-border) bg-(--color-badge-info-bg) px-3 py-2 text-sm text-(--color-badge-info-ink)">
         <p class="font-medium">{{ __('platform.invite_title') }}</p>

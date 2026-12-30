@@ -22,9 +22,7 @@
     </x-slot:header>
 
     <x-ui.errors />
-    @if (session('saved'))
-        <p class="mb-3 text-sm" role="status">{{ session('saved') }}</p>
-    @endif
+    <x-ui.saved />
     @if (session('door_link'))
         <section data-boxed data-door-link class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-1 font-semibold">{{ __('crm::partners.door_link') }}</h2>

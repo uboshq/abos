@@ -29,9 +29,7 @@
                       :more="auth()->user()?->can('beauty.pms.manage') ? [['label' => __('beauty::pms.open_settings'), 'url' => route('beauty.pms.settings', ['branch' => $branch]), 'icon' => 'settings']] : []" />
 
     <p class="mb-2 text-sm text-(--color-ink-muted)">{{ __('beauty::pms.hint') }}</p>
-    @if (session('status'))
-        <div role="status" class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('status') }}</div>
-    @endif
+    <x-ui.saved from="status" />
     @if ($link === null || ! $link->enabled)
         <p class="mb-2 text-sm text-(--color-ink-muted)" data-pms-off>{{ __('beauty::pms.off_here') }}</p>
     @endif

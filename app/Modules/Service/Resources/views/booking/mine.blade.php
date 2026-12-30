@@ -3,9 +3,7 @@
     use App\Modules\Service\Models\Booking;
 @endphp
 <x-auth.plain :title="__('service::field.book_mine_title')" :lead="($company?->name() ?? '').' · '.$booking->name">
-    @if (session('saved'))
-        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2.5 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-    @endif
+    <x-ui.saved />
     <dl class="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
         <dt class="text-(--color-ink-muted)">{{ __('service::field.booking_state') }}</dt><dd>{{ __('service::field.booking_state_is.'.$booking->state) }}</dd>
         <dt class="text-(--color-ink-muted)">{{ __('service::field.problem') }}</dt><dd>{{ $booking->problem }}</dd>

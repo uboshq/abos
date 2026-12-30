@@ -36,13 +36,7 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('accounts::menu.chart_of_accounts') }}</x-slot:title>
 
-    @if (session('saved'))
-        <div role="status"
-             class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm
-                    text-(--color-badge-success-ink)">
-            {{ session('saved') }}
-        </div>
-    @endif
+    <x-ui.saved />
 
     {{-- ⭐ রঙিন মাথা — নাম, কয়টা খাত, "নতুন খাত" ([[money.page]]; মালিক, ৭ নভেম্বর ২০২৬: "হিসাব তালিকা ti colorfull koro") —
          টাকার পাতাগুলোর একই সাজ: রঙিন পট্টি, টুলবারের সারি হালকা রঙে, ছকের মাথা গাঢ় রঙে, প্রতিটা সারির বাঁয়ে রঙের দাগ। --}}

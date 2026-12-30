@@ -9,7 +9,7 @@
     <x-slot:header>
         <x-ui.page-header :title="__('beauty::menu.off_peak').($branch ? ' · '.$branch->name() : '')" />
     </x-slot:header>
-    @if (session('status')) <p class="mb-3 text-sm text-(--color-success)" role="status">{{ session('status') }}</p> @endif
+    <x-ui.saved from="status" />
     <x-ui.errors />
 
     <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">

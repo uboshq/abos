@@ -12,9 +12,7 @@
     @if (request()->boolean('print'))<span hidden data-print-on-load></span>@endif
 
     <x-ui.errors />
-    @if (session('saved'))
-        <p class="mb-3 text-sm" role="status">{{ session('saved') }}</p>
-    @endif
+    <x-ui.saved />
     <p class="mb-3 text-sm"><a class="text-(--color-link) underline" href="{{ route('sales.opportunity.show', $deal['id']) }}">{{ __('crm::revenue.to_deal') }}</a>
         · <x-ui.badge :tone="$deal['state'] === 'won' ? 'success' : ($deal['state'] === 'lost' ? 'danger' : 'pending')">{{ __('crm::revenue.states.' . $deal['state']) }}</x-ui.badge></p>
 

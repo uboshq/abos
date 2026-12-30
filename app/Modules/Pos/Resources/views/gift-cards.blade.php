@@ -32,9 +32,7 @@
 
     <div class="space-y-4" data-gift-cards="{{ $kind }}">
         <x-ui.errors />
-        @if (session('status'))
-            <p class="rounded-(--radius-card) border border-(--color-success) bg-(--color-surface-card) p-3 text-sm font-semibold text-(--color-success)" role="status">{{ session('status') }}</p>
-        @endif
+        <x-ui.saved from="status" flush />
 
         @if (is_array($bulkCards) && $bulkCards !== [])
             <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-gift-bulk-list>

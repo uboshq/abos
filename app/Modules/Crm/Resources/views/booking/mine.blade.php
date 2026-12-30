@@ -1,8 +1,6 @@
 {{-- ⭐ গ্রাহকের নিজের সাক্ষাৎ — নিশ্চিত, বা বাতিল ([[BookingPublicController::mine()]]) --}}
 <x-auth.plain :title="$page->title" :lead="$company?->name() ?? ''">
-    @if (session('saved'))
-        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2.5 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-    @endif
+    <x-ui.saved />
 
     <x-ui.errors />
 

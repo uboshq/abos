@@ -19,9 +19,7 @@
 @endphp
 
 <x-auth.plain :title="__('sales_intel::connect.consent.title')" :lead="__('sales_intel::connect.consent.lead', ['company' => $company])">
-    @if (session('saved'))
-        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2.5 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-    @endif
+    <x-ui.saved />
 
     <p class="mb-3 flex items-center gap-2 text-sm">
         <span class="text-(--color-ink-muted)">{{ __('sales_intel::connect.consent.now') }}</span>

@@ -7,9 +7,7 @@
     <x-slot:title>{{ $order->document_no }}</x-slot:title>
 
     <x-ui.errors />
-    @if (session('saved'))
-        <p class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)" role="status">{{ session('saved') }}</p>
-    @endif
+    <x-ui.saved />
 
     <section data-boxed class="mb-4 grid gap-1 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm" data-do-head>
         <p class="text-lg font-semibold">{{ $order->document_no }}</p>

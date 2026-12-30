@@ -45,9 +45,7 @@
     <x-ui.page-header :title="__('beauty::desk.class.title')" />
     <x-ui.errors />
 
-    @if (session('saved'))
-        <div role="status" class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-    @endif
+    <x-ui.saved />
 
     @can('beauty.appointment.create')
         <section id="class-new" data-boxed data-class-new class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

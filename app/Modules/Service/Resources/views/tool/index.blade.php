@@ -4,11 +4,7 @@
 
     <x-ui.page-header :title="__('service::menu.tools')" :subtitle="__('service::field.tools_hint')" />
 
-    @if (session('saved'))
-        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">
-            {{ session('saved') }}
-        </div>
-    @endif
+    <x-ui.saved />
 
     <form method="POST" action="{{ route('service.tool.store') }}" data-tool-add class="mb-4 grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-4">
         @csrf

@@ -18,9 +18,7 @@
     <div class="space-y-3" data-rest-counter>
         <x-ui.errors />
         @include('restaurant::partials.no-branch')
-        @if (session('status'))
-            <p class="rounded-(--radius-card) border border-(--color-success) bg-(--color-surface-card) p-3 text-sm font-semibold text-(--color-success)" role="status">{{ session('status') }}</p>
-        @endif
+        <x-ui.saved from="status" flush />
 
         <div class="grid gap-3 lg:grid-cols-[17rem_minmax(0,1fr)_22rem]">
             {{-- ── বাঁয়ে: টেবিলের ছক আর টেবিল-ছাড়া চলতি অর্ডার ── --}}

@@ -22,7 +22,7 @@
 
     <x-ui.page-header :title="$s->exists ? $s->code.' · '.$s->name_en : __('beauty::master.service.new')"
         :subtitle="$price !== null ? __('beauty::master.service.price_here').': ৳'.Money::format($price) : null" />
-    @if (session('status')) <p class="mb-3 text-sm text-(--color-success)" role="status">{{ session('status') }}</p> @endif
+    <x-ui.saved from="status" />
 
     <form method="POST" data-service-form action="{{ $s->exists ? route('beauty.service.update', $s->public_id) : route('beauty.service.store') }}">
         @csrf

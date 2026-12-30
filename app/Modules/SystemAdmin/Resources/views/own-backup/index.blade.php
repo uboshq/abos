@@ -9,11 +9,7 @@
         <x-ui.page-header :title="__('system_admin::own_backup.title')" :subtitle="__('system_admin::own_backup.intro')" />
     </x-slot:header>
 
-    @if (session('saved'))
-        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">
-            {{ session('saved') }}
-        </div>
-    @endif
+    <x-ui.saved />
 
     <div class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) px-4 py-3 text-sm" data-own-backup-last>
         <span class="text-(--color-ink-muted)">{{ __('system_admin::own_backup.last') }}:</span>

@@ -11,7 +11,7 @@
             {{-- ⓘ বুকিংয়ের লাইন নিজে বসে — বদলানো যায় না; দাম বুকিংয়ের ([[BeautyCheckout::billBooking()]]) --}}
             <section data-boxed data-checkout-booking-lines class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 <h2 class="mb-2 text-sm font-semibold">{{ __('beauty::foh.checkout.services') }}</h2>
-                @if (session('status')) <p class="mb-2 text-sm text-(--color-success)" role="status">{{ session('status') }}</p> @endif
+                <x-ui.saved from="status" />
                 @include('beauty::foh._receipt-link')
                 {{-- ⓘ দলের বুকিং — বিল সবার একসাথে, নাকি একজন অতিথির (বাকিরা পরে নিজের বিলে) --}}
                 @if (count($guests ?? []) > 1)

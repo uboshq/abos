@@ -36,9 +36,7 @@
     <div class="space-y-4" data-rest-delivery>
         <x-ui.errors />
         @include('restaurant::partials.no-branch')
-        @if (session('status'))
-            <p class="rounded-(--radius-card) border border-(--color-success) bg-(--color-surface-card) p-3 text-sm font-semibold text-(--color-success)" role="status">{{ session('status') }}</p>
-        @endif
+        <x-ui.saved from="status" flush />
 
         <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('restaurant::lists.noun')">
         <div data-boxed data-delivery-list class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">

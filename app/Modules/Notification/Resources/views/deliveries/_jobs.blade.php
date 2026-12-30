@@ -22,10 +22,7 @@
 
 <p data-page-subtitle class="text-sm text-(--color-ink-muted)">{{ $note }}</p>
 
-@if (session('saved'))
-    <p role="status" class="rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2
-                            text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</p>
-@endif
+<x-ui.saved flush />
 @if (session('failed'))
     <p role="alert" class="rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2
                            text-sm text-(--color-badge-danger-ink)">{{ session('failed') }}</p>

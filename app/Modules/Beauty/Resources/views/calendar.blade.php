@@ -13,9 +13,7 @@
         <div class="mb-3 flex justify-end"><x-ui.button :href="route('beauty.blocks')" tone="secondary" data-calendar-blocks>{{ __('beauty::desk.block.link') }}</x-ui.button></div>
     @endcan
 
-    @if (session('saved'))
-        <div role="status" class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-    @endif
+    <x-ui.saved />
     <x-ui.page-header :title="__('beauty::menu.calendar')" :subtitle="$day->translatedFormat('l, j F Y')" />
     <x-ui.errors />
 

@@ -13,9 +13,7 @@
 
         <x-ui.errors />
         @include('restaurant::partials.no-branch')
-        @if (session('status'))
-            <p class="rounded-(--radius-card) border border-(--color-success) bg-(--color-surface-card) p-3 text-sm font-semibold text-(--color-success)" role="status">{{ session('status') }}</p>
-        @endif
+        <x-ui.saved from="status" flush />
 
         <div class="grid gap-4 lg:grid-cols-3">
             <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 lg:col-span-2" data-service-floor>

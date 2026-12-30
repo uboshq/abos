@@ -102,10 +102,7 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('finance::menu.withdrawal') }}</x-slot:title>
 
-    @if (session('saved'))
-        <p role="alert" class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2
-                               text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</p>
-    @endif
+    <x-ui.saved />
 
     <x-ui.errors />
 

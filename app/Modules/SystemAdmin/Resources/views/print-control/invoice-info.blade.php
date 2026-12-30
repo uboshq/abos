@@ -17,13 +17,7 @@
                           :subtitle="__('system_admin::settings.print_note')" />
     </x-slot:header>
 
-    @if (session('saved'))
-        <div role="status"
-             class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm
-                    text-(--color-badge-success-ink)">
-            {{ session('saved') }}
-        </div>
-    @endif
+    <x-ui.saved />
 
     {{-- ⭐ বাঁয়ে দলবদ্ধ তালিকা আর খোঁজা, ডানে পর্দা — ট্যাবের সারির বদলে (সিস্টেম পর্দার নকশা §১, ১০ অক্টোবর ২০২৬) --}}
     @component('system_admin::control-panel.partials.side', ['tab' => $tab])

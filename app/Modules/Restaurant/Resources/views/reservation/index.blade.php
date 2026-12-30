@@ -26,9 +26,7 @@
     <div class="space-y-4" data-rest-bookings>
         <x-ui.errors />
         @include('restaurant::partials.no-branch')
-        @if (session('status'))
-            <p class="rounded-(--radius-card) border border-(--color-success) bg-(--color-surface-card) p-3 text-sm font-semibold text-(--color-success)" role="status">{{ session('status') }}</p>
-        @endif
+        <x-ui.saved from="status" flush />
 
         @if ($canManage)
             <form method="POST" action="{{ route('restaurant.reservation.store') }}" class="grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-4" data-booking-new>

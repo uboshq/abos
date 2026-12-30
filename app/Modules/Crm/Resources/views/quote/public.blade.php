@@ -2,9 +2,7 @@
     ⭐ C7 — গ্রাহকের কোটেশন-পাতা ([[QuoteAnswerController]])। ⛔ কেবল কাগজটা: ভেতরের টীকা, খরচ, লাভ দেখানো হয় না।
 --}}
 <x-auth.plain :title="__('crm::quote.page_title')" :lead="($company?->name() ?? '') . ' · ' . $quotation->document_no">
-    @if (session('saved'))
-        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2.5 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-    @endif
+    <x-ui.saved />
 
     <x-ui.errors />
 

@@ -7,9 +7,7 @@
     </x-slot:header>
 
     <x-ui.errors />
-    @if (session('saved'))
-        <p class="mb-3 text-sm" role="status">{{ session('saved') }}</p>
-    @endif
+    <x-ui.saved />
 
     <form method="GET" action="{{ route('crm.handover.index') }}" class="mb-4 flex flex-wrap items-end gap-2">
         <x-ui.select name="from" id="handover-from-pick" :label="__('crm::handover.from')" :options="['' => __('crm::handover.pick')] + $people" :selected="$from" />

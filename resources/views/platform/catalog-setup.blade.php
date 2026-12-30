@@ -10,7 +10,7 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('platform.cs.title') }}</x-slot:title>
     @include('platform._nav')
-    @if (session('saved'))<div role="status" class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>@endif
+    <x-ui.saved />
     @if ($errors->any())<div role="alert" class="mb-3 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-sm text-(--color-badge-danger-ink)">@foreach ($errors->all() as $err)<p>{{ $err }}</p>@endforeach</div>@endif
 
     {{-- ── নতুন/সম্পাদনার প্যানেল ── --}}

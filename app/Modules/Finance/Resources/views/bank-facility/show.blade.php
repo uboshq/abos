@@ -15,12 +15,7 @@
             :subtitle="__('finance::field.facility_' . $facility->kind) . ' · ' . $facility->drillDocumentNo()" />
     </x-slot:header>
 
-    @if (session('saved'))
-        <div role="status"
-             class="mb-4 rounded-(--radius-field) bg-badge-success-bg px-3 py-2 text-sm text-badge-success-ink">
-            {{ session('saved') }}
-        </div>
-    @endif
+    <x-ui.saved />
 
     {{-- ⭐ কেন কাজটা হলো না — নাহলে অস্বীকারটা নীরব থাকে।
 

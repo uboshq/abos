@@ -108,13 +108,7 @@
     {{-- ⭐ চালানের ধাপের ট্যাব — আগে আলাদা "DO" পাতায় ছিল; আসল DO-র এখন নিজের ডেস্ক (৩ অক্টোবর ২০২৬, [[DeliveryOrderTabs]]) --}}
     @include('sales::do.partials.tabs', ['active' => ($tab ?? '') ?: 'all'])
 
-    @if (session('saved'))
-        <div role="status"
-             class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm
-                    text-(--color-badge-success-ink)">
-            {{ session('saved') }}
-        </div>
-    @endif
+    <x-ui.saved />
 
     {{-- ⭐ রঙিন কার্ড, তালিকা আর ডান পাশের ছাঁকনি — সব তালিকায় এক ছাঁচ ([[filter-layout]], [[ChallanListFilters]]; ১৫ নভেম্বর ২০২৬) --}}
     <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('sales::filter.challan_noun')">

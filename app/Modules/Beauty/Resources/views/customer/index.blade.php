@@ -31,7 +31,7 @@
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::guest.title') }}</x-slot:title>
-    @if (session('status')) <p class="mb-3 text-sm text-(--color-success)" role="status">{{ session('status') }}</p> @endif
+    <x-ui.saved from="status" />
 
     <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::guest.title')">
     <div data-boxed data-guest-list class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">

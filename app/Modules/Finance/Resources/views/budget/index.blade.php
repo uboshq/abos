@@ -45,10 +45,7 @@
         @include('finance::budget.partials.header')
     </x-slot:header>
 
-    @if (session('saved'))
-        <p role="alert" class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2
-                               text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</p>
-    @endif
+    <x-ui.saved />
 
     @include('finance::budget.partials.tabs')
     <x-ui.filter-layout :filters="$facetPanel" form="list-form">

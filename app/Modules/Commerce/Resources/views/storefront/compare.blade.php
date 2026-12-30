@@ -4,9 +4,7 @@
 @section('page')
     <section data-boxed aria-labelledby="compare-h" class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 id="compare-h" class="font-semibold">{{ __('commerce::checkout.compare.title') }}</h2>
-        @if (session('saved'))
-            <p role="status" class="text-sm">{{ session('saved') }}</p>
-        @endif
+        <x-ui.saved flush />
         @if ($lines === [])
             <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::checkout.compare.empty') }}</p>
         @else

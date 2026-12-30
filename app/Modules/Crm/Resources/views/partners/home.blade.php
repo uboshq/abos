@@ -1,9 +1,7 @@
 {{-- ⭐ CRM তৃতীয় ফাঁক ২০ — পার্টনারের নিজের পাতা: ডিল রেজিস্টার আর নিজের রেজিস্ট্রেশনের অবস্থা ([[PartnerPortalController::home()]]) --}}
 {{-- ⓘ কোন মিল পাওয়া গেছে (অন্য পার্টনার, লিড, গ্রাহক) পার্টনার দেখেন না — অন্যের তথ্য; দেখেন কেবল অবস্থা আর কর্মীর নোট --}}
 <x-auth.plain :title="__('crm::partners.welcome', ['name' => $partner->name])" :lead="$company?->name() ?? ''">
-    @if (session('saved'))
-        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2.5 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-    @endif
+    <x-ui.saved />
 
     <x-ui.errors />
 

@@ -18,7 +18,7 @@
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::menu.replies') }}</x-slot:title>
-    @if (session('status')) <p class="mb-3 text-sm text-(--color-success)" role="status">{{ session('status') }}</p> @endif
+    <x-ui.saved from="status" />
     {{-- owner order 19 Dec: the full list frame - filter panel, toolbar, table with the row menu, totals, pager --}}
     <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::booking.two_way.noun')">
         <form id="list-form" method="GET" class="contents" data-replies-list>

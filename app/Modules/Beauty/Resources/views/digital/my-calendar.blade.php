@@ -8,7 +8,7 @@
     @if ($me === null)
         <p data-not-a-professional class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">{{ __('beauty::foh.my_day.not_linked') }}</p>
     @else
-        @if (session('status')) <p class="mb-3 text-sm text-(--color-success)" role="status">{{ session('status') }}</p> @endif
+        <x-ui.saved from="status" />
         <section data-boxed data-my-calendar class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
             @if ($url)
                 <x-ui.field name="calendar_url" id="calendar-url" :label="__('beauty::booking.staff_calendar.your_link')" :value="$url" readonly

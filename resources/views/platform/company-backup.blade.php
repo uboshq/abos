@@ -7,7 +7,7 @@
 @endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('platform.cbk.title') }}</x-slot:title>
-    @if (session('saved'))<div role="status" class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>@endif
+    <x-ui.saved />
     @if ($errors->any())<div role="alert" class="mb-3 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-sm text-(--color-badge-danger-ink)">{{ $errors->first() }}</div>@endif
 
     <div data-boxed class="mb-4 flex min-h-(--spacing-field) items-center gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) px-3">

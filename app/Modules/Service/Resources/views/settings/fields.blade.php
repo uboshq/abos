@@ -4,9 +4,7 @@
 
     <x-ui.page-header :title="__('service::field.cf_title')" :subtitle="__('service::field.cf_hint')" />
 
-    @if (session('saved'))
-        <div role="status" class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-    @endif
+    <x-ui.saved />
 
     <form method="POST" action="{{ route('service.fields.store') }}" data-boxed data-job-field-add
           class="mb-4 max-w-screen-lg space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

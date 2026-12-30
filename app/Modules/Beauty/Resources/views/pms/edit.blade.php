@@ -3,9 +3,7 @@
     <x-slot:title>{{ __('beauty::pms.settings') }}</x-slot:title>
     <x-ui.page-header :title="__('beauty::pms.settings')" :subtitle="$branches[$branch] ?? ''" />
     <x-ui.errors />
-    @if (session('status'))
-        <div role="status" class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('status') }}</div>
-    @endif
+    <x-ui.saved from="status" />
 
     <form method="GET" class="mb-4 flex flex-wrap items-end gap-2" data-pms-branch>
         <div class="w-64"><x-ui.select name="branch" id="pms-branch-pick" :label="__('beauty::pms.branch')" :options="$branches" :selected="$branch" /></div>

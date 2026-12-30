@@ -39,11 +39,7 @@
     <x-slot:title>{{ __('documents::menu.inbox') }}</x-slot:title>
 
     <div data-page-kind="approval" data-inbox-board-page data-doc-inbox>
-        @if (session('saved'))
-            <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">
-                {{ session('saved') }}
-            </div>
-        @endif
+        <x-ui.saved />
         <x-ui.errors />
 
         <x-ui.filter-layout :filters="$facets" form="list-form">

@@ -81,13 +81,7 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('sales::menu.orders') }}</x-slot:title>
 
-    @if (session('saved'))
-        <div role="status"
-             class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm
-                    text-(--color-badge-success-ink)">
-            {{ session('saved') }}
-        </div>
-    @endif
+    <x-ui.saved />
 
     {{-- ⭐ এক তালিকা, পাঁচটা ট্যাব — আগে মেনুর পাঁচটা সারি (নকশার পর্যালোচনা, ধাপ ৭-এর ২, ১ অক্টোবর ২০২৬) --}}
     <x-ui.list-tabs :tabs="$tabs" :label="__('sales::order_tabs.label')" />

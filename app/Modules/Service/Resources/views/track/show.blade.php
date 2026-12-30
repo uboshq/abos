@@ -14,9 +14,7 @@
 @endphp
 <x-auth.plain :title="__('service::field.track_title')" :lead="($company?->name() ?? '').' · '.$job->document_no">
     <x-ui.errors />
-    @if (session('saved'))
-        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2.5 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-    @endif
+    <x-ui.saved />
 
     <p class="text-sm"><b>{{ $job->deviceName() }}</b></p>
     <p class="mt-1 text-sm">{{ __('service::field.status') }}: <x-ui.badge tone="info">{{ __('service::field.state_is.'.$job->status) }}</x-ui.badge></p>

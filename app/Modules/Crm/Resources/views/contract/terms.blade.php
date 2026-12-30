@@ -13,13 +13,7 @@
         <x-ui.page-header :title="__('crm::desk.terms') . ' · ' . $title" :subtitle="__('crm::desk.terms_note')" />
     </x-slot:header>
 
-    @if (session('saved'))
-        <div role="status"
-             class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm
-                    text-(--color-badge-success-ink)">
-            {{ session('saved') }}
-        </div>
-    @endif
+    <x-ui.saved />
 
     <x-ui.errors />
 

@@ -12,9 +12,7 @@
 
     <div class="space-y-4" data-crm-onboarding>
         <x-ui.errors />
-        @if (session('status'))
-            <p class="rounded-(--radius-card) border border-(--color-success) bg-(--color-surface-card) p-3 text-sm font-semibold text-(--color-success)" role="status">{{ session('status') }}</p>
-        @endif
+        <x-ui.saved from="status" flush />
 
         <p class="text-sm" data-onboarding-sums>{{ __('crm::onboarding.sums', $sums) }}</p>
 

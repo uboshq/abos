@@ -4,11 +4,7 @@
 
     <x-ui.page-header :title="__('service::field.flags_title')" :subtitle="__('service::field.flags_hint')" />
 
-    @if (session('saved'))
-        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">
-            {{ session('saved') }}
-        </div>
-    @endif
+    <x-ui.saved />
 
     {{-- ⓘ খোঁজা শেয়ার্ড টুলবারের ঘরে (ToolbarTest; look19, ১৯ ডিসেম্বর ২০২৬) — `q` একই, টুলবার পাতার GET ফর্মের ভেতরে (টাইপ করলে ফর্মটাই জমা) --}}
     <div class="mb-3"><form method="GET" action="{{ route('service.flags.index') }}"><x-ui.toolbar :search-placeholder="__('service::field.customer_phone')" :filter="false" :export="false" :share="false" :print="false" :refresh="false" :density="false" /></form></div>

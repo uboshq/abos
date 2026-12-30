@@ -14,9 +14,7 @@
     </x-slot:header>
 
     <x-ui.errors />
-    @if (session('status'))
-        <p class="mb-3 rounded-(--radius-card) border border-(--color-success) bg-(--color-surface-card) p-3 text-sm font-semibold text-(--color-success)" role="status">{{ session('status') }}</p>
-    @endif
+    <x-ui.saved from="status" />
 
     <form method="POST" data-table-form action="{{ $t->exists ? route('restaurant.table.update', $t->id) : route('restaurant.table.store') }}">
         @csrf

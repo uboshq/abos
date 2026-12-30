@@ -80,9 +80,7 @@
     <x-slot:title>{{ __('sales::deposit.title') }}</x-slot:title>
 
     <x-ui.errors />
-    @if (session('status'))
-        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('status') }}</div>
-    @endif
+    <x-ui.saved from="status" />
 
     <div class="mb-4">
         <h1 data-page-title class="text-lg font-semibold">{{ __('sales::deposit.title') }}<x-ui.page-info :text="__('sales::deposit.subtitle', ['days' => $days])" /></h1>

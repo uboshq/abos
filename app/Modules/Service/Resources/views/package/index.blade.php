@@ -38,9 +38,7 @@
         <x-ui.page-header :title="__('service::field.packages')" :subtitle="__('service::field.packages_note')" />
     </x-slot:header>
 
-    @if (session('saved'))
-        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-    @endif
+    <x-ui.saved />
     <x-ui.errors />
 
     @can('service.package.sell')

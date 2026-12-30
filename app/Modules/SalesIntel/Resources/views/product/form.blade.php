@@ -38,9 +38,7 @@
             </div>
         </div>
 
-        @if (session('saved'))
-            <div role="status" class="rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-        @endif
+        <x-ui.saved flush />
         <x-ui.errors />
 
         <dl data-boxed class="grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-3 lg:grid-cols-6">

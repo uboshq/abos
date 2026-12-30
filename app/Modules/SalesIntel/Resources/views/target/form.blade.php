@@ -23,9 +23,7 @@
         <x-ui.page-header :title="__('sales_intel::target.form_title', ['v' => $plan->version, 'month' => \Illuminate\Support\Carbon::create($plan->year, $month, 1)->locale(app()->getLocale())->translatedFormat('F'), 'year' => $plan->year])" />
     </x-slot:header>
 
-    @if (session('saved'))
-        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-    @endif
+    <x-ui.saved />
     @if ($locked)
         <p class="mb-4 rounded-(--radius-field) bg-(--color-badge-warning-bg) px-3 py-2 text-sm text-(--color-badge-warning-ink)">{{ __('sales_intel::target.locked', ['v' => $plan->version]) }}</p>
     @endif

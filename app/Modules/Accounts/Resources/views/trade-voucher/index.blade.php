@@ -57,10 +57,7 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $title }}</x-slot:title>
 
-    @if (session('saved'))
-        <p role="status" class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2
-                                text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</p>
-    @endif
+    <x-ui.saved />
 
     <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('accounts::note_list.noun_voucher')">
     <div data-boxed data-trade-voucher-list="{{ $kind }}"

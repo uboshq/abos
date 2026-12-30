@@ -25,9 +25,7 @@
     <div class="space-y-4" data-rest-wastage>
         <x-ui.errors />
         @include('restaurant::partials.no-branch')
-        @if (session('status'))
-            <p class="rounded-(--radius-card) border border-(--color-success) bg-(--color-surface-card) p-3 text-sm font-semibold text-(--color-success)" role="status">{{ session('status') }}</p>
-        @endif
+        <x-ui.saved from="status" flush />
 
         @if ($canManage)
             @if ($reasons->isEmpty())

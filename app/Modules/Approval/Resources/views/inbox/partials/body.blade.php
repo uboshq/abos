@@ -1,11 +1,6 @@
 {{-- ⓘ the inbox body — drawn inside the coloured money head ([[money.page]]) in every look, and without it on the board
      (rose, navy, blue — owner, 24 Nov 2026: no big orange ribbon). Variables come from [[index.blade.php]]. --}}
-    @if (session('saved'))
-        <div role="status"
-             class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">
-            {{ session('saved') }}
-        </div>
-    @endif
+    <x-ui.saved />
 
     <x-ui.errors />
 

@@ -36,9 +36,7 @@
 
     <div class="space-y-4" data-emi-plans>
         <x-ui.errors />
-        @if (session('saved'))
-            <p class="rounded-(--radius-card) border border-(--color-success) bg-(--color-surface-card) p-3 text-sm font-semibold text-(--color-success)" role="status">{{ session('saved') }}</p>
-        @endif
+        <x-ui.saved flush />
 
         <section id="emi-add" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-3 text-base font-semibold">{{ __('pos::emi.add') }}</h2>

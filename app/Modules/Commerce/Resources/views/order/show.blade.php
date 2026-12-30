@@ -31,11 +31,7 @@
     </x-slot:header>
 
     <div class="max-w-screen-2xl space-y-4">
-        @if (session('saved'))
-            <div role="status" class="rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">
-                {{ session('saved') }}
-            </div>
-        @endif
+        <x-ui.saved flush />
 
         @if (session('warning'))
             <p role="status" class="rounded-(--radius-field) bg-(--color-badge-warning-bg) px-3 py-2 text-sm text-(--color-badge-warning-ink)">{{ session('warning') }}</p>

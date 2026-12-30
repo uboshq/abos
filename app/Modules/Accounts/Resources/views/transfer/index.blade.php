@@ -34,13 +34,7 @@
             </x-ui.button>
         </x-slot:actions>
 
-    @if (session('saved'))
-        <div role="status"
-             class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm
-                    text-(--color-badge-success-ink)">
-            {{ session('saved') }}
-        </div>
-    @endif
+    <x-ui.saved />
 
     @if ($awaiting->isNotEmpty())
         <section class="mb-4 rounded-(--radius-card) border border-(--color-brand-500)

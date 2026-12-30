@@ -22,9 +22,7 @@
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::menu.bookings') }}</x-slot:title>
-    @if (session('saved'))
-        <div role="status" class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2.5 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-    @endif
+    <x-ui.saved />
     @if ($link)
         <p class="mb-3 text-sm">{{ __('service::field.booking_link') }}: <a class="font-medium text-(--color-link) hover:underline" href="{{ $link }}">{{ $link }}</a></p>
     @else

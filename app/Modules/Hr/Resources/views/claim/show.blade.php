@@ -13,11 +13,7 @@
                           :subtitle="__('hr::claim.state_'.$claim->status)" />
     </x-slot:header>
 
-    @if (session('saved'))
-        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">
-            {{ session('saved') }}
-        </div>
-    @endif
+    <x-ui.saved />
 
     {{-- ⚠️ একই রসিদ/স্লিপ আগে অন্য কাগজে এসেছে — সতর্কতা আর লিংক, আটকানো নয় ([[SeenBefore]], ২০ নভেম্বর ২০২৬) --}}
     @if (session('warning'))

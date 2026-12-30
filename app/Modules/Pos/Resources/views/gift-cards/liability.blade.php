@@ -15,9 +15,7 @@
 
     <div class="space-y-4" data-gift-liability-report>
         <x-ui.errors />
-        @if (session('status'))
-            <p class="rounded-(--radius-card) border border-(--color-success) bg-(--color-surface-card) p-3 text-sm font-semibold text-(--color-success)" role="status">{{ session('status') }}</p>
-        @endif
+        <x-ui.saved from="status" flush />
         <a href="{{ route('pos.gift_cards') }}" class="text-sm font-medium text-(--color-link) hover:underline">← {{ __('pos::gift.back') }}</a>
 
         <section class="grid gap-4 md:grid-cols-3">

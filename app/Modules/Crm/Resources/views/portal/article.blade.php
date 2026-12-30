@@ -1,8 +1,6 @@
 {{-- ⭐ পোর্টালে একটা সাহায্যের লেখা আর "কাজে লাগল?" ([[PortalSupportController::article()]]) --}}
 <x-sales::portal.layout :customer="$customer" :title="$article->title">
-    @if (session('saved'))
-        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-    @endif
+    <x-ui.saved />
     <h1 class="mb-3 text-lg font-semibold">{{ $article->title }}</h1>
     <div class="whitespace-pre-line text-sm">{{ $article->body }}</div>
     <form method="POST" action="{{ route('crm.portal.article.vote', $article->id) }}" class="mt-4 flex items-center gap-2 text-sm">

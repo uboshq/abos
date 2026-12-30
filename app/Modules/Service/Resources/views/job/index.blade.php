@@ -39,11 +39,7 @@
     @error('branch')
         <div role="alert" data-queue-pick-branch class="mb-3 rounded-(--radius-field) bg-(--color-badge-warning-bg) px-3 py-2.5 text-sm text-(--color-badge-warning-ink)">{{ $message }}</div>
     @enderror
-    @if (session('saved'))
-        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">
-            {{ session('saved') }}
-        </div>
-    @endif
+    <x-ui.saved />
 
     {{-- ⭐ ফাঁক ১০২ — ট্যাগের বারকোড স্ক্যান করলেই কাজ খোলে --}}
     <form method="GET" action="{{ route('service.job.scan') }}" data-job-scan class="mb-3 flex max-w-md items-end gap-2">

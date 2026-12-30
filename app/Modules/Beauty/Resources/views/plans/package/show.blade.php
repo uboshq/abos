@@ -26,9 +26,7 @@
         ['label' => __('beauty::plan.act.history'), 'url' => route('beauty.package_plan.history', $plan), 'icon' => 'clock'],
     ]))" :title="$plan->name_en" :subtitle="$plan->name_bn" />
     @if (request()->boolean('print'))<span hidden data-print-on-load></span>@endif
-    @if (session('saved'))
-        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-    @endif
+    <x-ui.saved />
     <x-ui.errors />
 
     <div class="mb-4 flex flex-wrap items-center gap-2" data-plan-actions>

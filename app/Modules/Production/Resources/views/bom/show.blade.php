@@ -27,11 +27,7 @@
     {{-- ⓘ ভেঙে ফেরত (unbuild) আর ECO-র ফর্ম এখানেই — না হলে আটকানোর কারণ কেউ দেখত না --}}
     <x-ui.errors />
 
-    @if (session('saved'))
-        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">
-            {{ session('saved') }}
-        </div>
-    @endif
+    <x-ui.saved />
     @if (session('notice'))
         <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-warning-bg) px-3 py-2 text-sm text-(--color-badge-warning-ink)">
             {{ session('notice') }}

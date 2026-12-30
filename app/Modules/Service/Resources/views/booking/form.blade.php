@@ -5,9 +5,7 @@
     $here ??= null;
 @endphp
 <x-auth.plain :title="$here ? __('service::field.self_intake_title') : __('service::field.book_title')" :lead="($company?->name() ?? '').' · '.($here ? __('service::field.self_intake_lead') : __('service::field.book_lead'))">
-    @if (session('saved'))
-        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2.5 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-    @endif
+    <x-ui.saved />
     <form method="POST" action="{{ $here ? route('service.book.here.store', ['company' => $code, 'branch' => $here]) : route('service.book.store', ['company' => $code]) }}" class="grid gap-3">
         @csrf
         {{-- ⓘ ফাঁদ-ঘর: মানুষ দেখেন না, যন্ত্র ভরে --}}

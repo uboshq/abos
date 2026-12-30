@@ -36,7 +36,7 @@
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::menu.group') }}</x-slot:title>
-    @if (session('status')) <p class="mb-3 text-sm text-(--color-success)" role="status">{{ session('status') }}</p> @endif
+    <x-ui.saved from="status" />
     <x-ui.errors />
 
     <section id="group-add" data-boxed data-group-add class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">

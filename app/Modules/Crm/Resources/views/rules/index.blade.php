@@ -19,9 +19,7 @@
     </x-slot:header>
 
     <x-ui.errors />
-    @if (session('saved'))
-        <p class="mb-3 text-sm" role="status">{{ session('saved') }}</p>
-    @endif
+    <x-ui.saved />
 
     <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 font-semibold">{{ __('crm::rules.new') }}</h2>

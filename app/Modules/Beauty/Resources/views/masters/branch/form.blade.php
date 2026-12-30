@@ -10,7 +10,7 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $branch->name() }}</x-slot:title>
     <x-ui.page-header :title="__('beauty::master.branch.title').' · '.$branch->name()" />
-    @if (session('status')) <p class="mb-3 text-sm text-(--color-success)" role="status">{{ session('status') }}</p> @endif
+    <x-ui.saved from="status" />
     <x-ui.errors />
 
     <form method="POST" action="{{ route('beauty.branch.update', $branch->public_id) }}" data-branch-form>

@@ -7,9 +7,7 @@
     </x-slot:header>
 
     <x-ui.errors />
-    @if (session('saved'))
-        <p class="mb-2 text-sm" role="status">{{ session('saved') }}</p>
-    @endif
+    <x-ui.saved />
     @if (session('skipped'))
         <ul data-bulk-skipped class="mb-3 text-xs">
             @foreach (session('skipped') as $no => $why)

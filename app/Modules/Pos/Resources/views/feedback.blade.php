@@ -38,9 +38,7 @@
 
     <div class="space-y-4" data-pos-feedback>
         <x-ui.errors />
-        @if (session('status'))
-            <p class="rounded-(--radius-card) border border-(--color-success) bg-(--color-surface-card) p-3 text-sm font-semibold text-(--color-success)" role="status">{{ session('status') }}</p>
-        @endif
+        <x-ui.saved from="status" flush />
 
         <section class="grid gap-3 sm:grid-cols-6" aria-label="{{ __('pos::feedback.summary') }}">
             <div class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:col-span-1">

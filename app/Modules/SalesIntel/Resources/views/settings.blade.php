@@ -32,9 +32,7 @@
             <div class="ms-auto"><x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button></div>
         </div>
 
-        @if (session('saved'))
-            <div role="status" class="rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-        @endif
+        <x-ui.saved flush />
         <x-ui.errors />
 
         <div class="grid gap-4 lg:grid-cols-2">

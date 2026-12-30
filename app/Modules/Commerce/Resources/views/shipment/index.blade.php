@@ -52,9 +52,7 @@
     <x-slot:title>{{ __('commerce::shipment.list_title') }}</x-slot:title>
 
     <div class="max-w-screen-2xl space-y-4">
-        @if (session('saved'))
-            <div role="status" class="rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-        @endif
+        <x-ui.saved flush />
 
         {{-- ⓘ খোঁজা (কনসাইনমেন্ট) শেয়ার্ড টুলবারের ঘরে (ToolbarTest; look19, ১৯ ডিসেম্বর ২০২৬) — `q` একই, টুলবার পাতার GET ফর্মের ভেতরে (টাইপ করলে ফর্মটাই জমা) --}}
         @can('commerce.payment.reconcile')

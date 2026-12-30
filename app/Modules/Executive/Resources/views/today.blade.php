@@ -89,11 +89,7 @@
             </form>
         </div>
 
-        @if (session('saved'))
-            <div role="status" class="rounded-(--radius-card) bg-(--color-badge-success-bg) px-4 py-2 text-sm text-(--color-badge-success-ink)">
-                {{ session('saved') }}
-            </div>
-        @endif
+        <x-ui.saved flush />
 
         @if ($board['companies'] === [])
             <x-ui.empty-state :message="__('executive::today.no_company')" />

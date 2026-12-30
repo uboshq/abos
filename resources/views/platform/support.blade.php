@@ -4,7 +4,7 @@
     <x-slot:title>{{ __('platform.ticket.support') }}</x-slot:title>
     <h1 data-page-title class="mb-1 text-xl font-semibold">{{ __('platform.ticket.support') }}</h1>
     <p class="mb-4 text-sm text-(--color-ink-muted)">{{ __('platform.ticket.support_note') }}</p>
-    @if (session('saved'))<div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>@endif
+    <x-ui.saved />
     <div class="grid gap-4 lg:grid-cols-3">
         <section class="{{ $card }}" data-support-list>
             <a href="{{ route('platform.support') }}" class="mb-3 block text-sm font-semibold text-(--color-link)">+ {{ __('platform.ticket.new') }}</a>

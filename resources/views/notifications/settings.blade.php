@@ -16,10 +16,7 @@
                           :subtitle="__('core.notify.settings_note')" />
     </x-slot:header>
 
-    @if (session('saved'))
-        <p role="status" class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2
-                                text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</p>
-    @endif
+    <x-ui.saved />
 
     <form method="POST" action="{{ route('notifications.settings.update') }}"
           data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border)

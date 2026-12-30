@@ -120,13 +120,7 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('sales::transport_board.title') }}</x-slot:title>
 
-    @if (session('saved'))
-        <div role="status"
-             class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm
-                    text-(--color-badge-success-ink)">
-            {{ session('saved') }}
-        </div>
-    @endif
+    <x-ui.saved />
 
     {{-- তিন ট্যাব — ছাঁকনি ট্যাব বদলালেও থেকে যায়; সংখ্যা একই ছাঁকনিতে গোনা --}}
     <nav data-transport-tabs class="mb-3 flex flex-wrap gap-1 border-b border-(--color-border) text-sm"

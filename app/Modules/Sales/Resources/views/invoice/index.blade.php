@@ -118,13 +118,7 @@
 <x-layouts.app :menu="$menu" :process-band="$processBand ?? []">
     <x-slot:title>{{ __('sales::menu.invoices') }}</x-slot:title>
 
-    @if (session('saved'))
-        <div role="status"
-             class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm
-                    text-(--color-badge-success-ink)">
-            {{ session('saved') }}
-        </div>
-    @endif
+    <x-ui.saved />
 
     {{-- ⭐ রঙিন কার্ড, তালিকা আর ডান পাশের ছাঁকনি — সব তালিকায় এক ছাঁচ ([[filter-layout]], [[InvoiceListFilters]]; ১৫ নভেম্বর ২০২৬) --}}
     <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('sales::filter.noun')">

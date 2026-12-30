@@ -1,8 +1,5 @@
 {{-- ⓘ সংরক্ষণ বা ভুলের ছোট বার্তা — ধাপ ৩-এর সব ফর্মে একই --}}
-@if (session('saved'))
-    <p role="status" class="rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2
-                            text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</p>
-@endif
+<x-ui.saved flush />
 @if (session('failed'))
     <p role="alert" class="rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2
                            text-sm text-(--color-badge-danger-ink)">{{ session('failed') }}</p>

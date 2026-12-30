@@ -1,9 +1,7 @@
 {{-- ⭐ C7 — পোর্টালে একটা অভিযোগ; ⛔ ভেতরের টীকা দেখানো হয় না ([[PortalSupportController::show()]]) --}}
 <x-sales::portal.layout :customer="$customer" :title="$ticket->ticket_no">
     <x-ui.errors />
-    @if (session('saved'))
-        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-    @endif
+    <x-ui.saved />
     <h1 class="text-lg font-semibold">{{ $ticket->ticket_no }} · {{ $ticket->subject }}</h1>
     <p class="mb-3 text-xs text-(--color-ink-muted)">{{ __('crm::portal.status.' . $ticket->status) }}</p>
     @if ($ticket->description)

@@ -11,10 +11,7 @@
         {{-- ⭐ ব্যাখ্যা নামের পাশে ⓘ-এ, লাইনটা "ABOS"/"Dynamic"-এ লুকায় ([[ui/page-info]]; মালিক, ১৯ নভেম্বর ২০২৬ রাত) --}}
         <p data-page-subtitle class="text-sm text-(--color-ink-muted)">{{ __('notification::channel.note') }}</p>
 
-        @if (session('saved'))
-            <p role="status" class="rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2
-                                    text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</p>
-        @endif
+        <x-ui.saved flush />
 
         <div class="overflow-x-auto">
             <table class="ui-grid">

@@ -20,9 +20,7 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('sales::doctor.title') }}</x-slot:title>
 
-    @if (session('status'))
-        <p class="mb-3 rounded-(--radius-card) border border-(--color-success) bg-(--color-surface-card) p-3 text-sm font-semibold text-(--color-success)" role="status">{{ session('status') }}</p>
-    @endif
+    <x-ui.saved from="status" />
 
     <div data-boxed data-doctor-list class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <x-ui.toolbar :title="__('sales::doctor.title')" :count="(string) $doctors->total()" :columns="$columns" :search-placeholder="__('sales::doctor.search')">

@@ -30,9 +30,7 @@
 
     <x-ui.errors />
 
-    @if (session('saved'))
-        <p role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</p>
-    @endif
+    <x-ui.saved />
 
     <div data-boxed data-payment-proposal-page class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <p class="border-b border-(--color-border) px-4 py-2 text-sm text-(--color-ink-muted)">

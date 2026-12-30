@@ -205,13 +205,7 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('inventory::menu.products') }}</x-slot:title>
 
-    @if (session('saved'))
-        <div role="status"
-             class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm
-                    text-(--color-badge-success-ink)">
-            {{ session('saved') }}
-        </div>
-    @endif
+    <x-ui.saved />
 
     {{-- ⭐ নতুন দোকানের শুরুর প্যাক (মালিক, ১৩ ডিসেম্বর ২০২৬; নমুনা পর্দা ৩) — পণ্য একটাও নেই, আর প্ল্যাটফর্মে প্রকাশিত মডেল আছে --}}
     @can('create', \App\Modules\Inventory\Models\Product::class)

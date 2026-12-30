@@ -7,9 +7,7 @@
     </x-slot:header>
 
     <x-ui.errors />
-    @if (session('saved'))
-        <p class="mb-3 text-sm" role="status">{{ session('saved') }}</p>
-    @endif
+    <x-ui.saved />
 
     @if (! $on)
         <x-ui.empty-state :message="__('crm::outlet.sales_off')" />

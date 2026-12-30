@@ -40,6 +40,7 @@
 
             {{-- ⛔ কেন কাজটা হলো না — পাতার নিজের বাক্স না থাকলে এখানে, থাকলে চুপ ([[ui.errors]]; fe, ২৪ অক্টোবর ২০২৬) --}}
             <x-ui.errors :shown="$slot" />
+            <x-ui.saved :shown="($header ?? '').$slot" />
 
             {{ $slot }}
         </div>
@@ -59,6 +60,7 @@
             @endisset
             {{-- ⛔ a reason without a field reaches the list part too ([[ui.errors]]; AReasonWithNoFieldStillReachesThePageTest) --}}
             <x-ui.errors :shown="$slot" />
+            <x-ui.saved :shown="($header ?? '').$slot" />
             {{ $slot }}
         </main>
         <div data-list-foot-totals>@stack('list-totals')</div>
@@ -584,6 +586,10 @@
                     {{-- ⛔ কেন কাজটা হলো না — একবারই, সব পাতায় ([[ui.errors]]; fe, ২৪ অক্টোবর ২০২৬)। ⓘ slot আগে আঁকা: পাতার নিজের
                          বাক্স থাকলে সেটাই দেখায় আর এটা চুপ; না থাকলে (বিলের তালিকা, চালানের ভাড়া …) এটাই — ঘরহীন কারণ আর হারায় না --}}
                     <x-ui.errors :shown="$slot" />
+                    {{-- ⭐ কাজটা হয়েছে — পাতা নিজে না বললে এখানে ([[ui.saved]]; অডিট A-10); কাউন্টারের নিজের জায়গা আছে --}}
+                    @unless ($counter)
+                        <x-ui.saved :shown="($header ?? '').$slot" />
+                    @endunless
 
                     {{ $slot }}
                 </div>

@@ -4,9 +4,7 @@
 
     <x-ui.page-header :title="__('service::field.sms_templates')" :subtitle="__('service::field.sms_templates_hint')" />
 
-    @if (session('saved'))
-        <div role="status" class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-    @endif
+    <x-ui.saved />
     @foreach ((array) session('setting_waits', []) as $wait)
         <div role="status" class="mb-3 rounded-(--radius-field) bg-(--color-badge-pending-bg) px-3 py-2 text-sm text-(--color-badge-pending-ink)">{{ $wait }}</div>
     @endforeach

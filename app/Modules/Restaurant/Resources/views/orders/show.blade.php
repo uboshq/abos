@@ -35,9 +35,7 @@
         @if ($order->delivery_address)<p class="text-sm">{{ __('restaurant::orders.address') }}: {{ $order->delivery_address }}</p>@endif
 
         <x-ui.errors />
-        @if (session('status'))
-            <p class="rounded-(--radius-card) border border-(--color-success) bg-(--color-surface-card) p-3 text-sm font-semibold text-(--color-success)" role="status">{{ session('status') }}</p>
-        @endif
+        <x-ui.saved from="status" flush />
 
         @if ($open && $canManage)
             <form method="POST" action="{{ route('restaurant.order.line.add', $order->id) }}" class="grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-6" data-order-add>

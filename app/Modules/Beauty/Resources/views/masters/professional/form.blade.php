@@ -14,7 +14,7 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $p->exists ? $p->display_name : __('beauty::master.professional.new') }}</x-slot:title>
     <x-ui.page-header :title="$p->exists ? $p->display_name : __('beauty::master.professional.new')" />
-    @if (session('status')) <p class="mb-3 text-sm text-(--color-success)" role="status">{{ session('status') }}</p> @endif
+    <x-ui.saved from="status" />
 
     <form method="POST" data-professional-form action="{{ $p->exists ? route('beauty.professional.update', $p->public_id) : route('beauty.professional.store') }}">
         @csrf

@@ -24,9 +24,7 @@
     </x-slot:header>
 
     <x-ui.errors />
-    @if (session('saved'))
-        <p class="mb-3 text-sm" role="status">{{ session('saved') }}</p>
-    @endif
+    <x-ui.saved />
 
 
     <p data-registrations-totals class="mb-2 text-sm">{{ __('crm::partners.reg_totals', $totals) }}</p>

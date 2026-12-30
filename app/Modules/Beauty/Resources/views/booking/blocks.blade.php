@@ -24,9 +24,7 @@
 
     <x-ui.page-header :title="__('beauty::desk.block.title')" />
 
-    @if (session('saved'))
-        <div role="status" class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
-    @endif
+    <x-ui.saved />
 
     <section id="blocks-new" data-boxed data-blocks-new class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-1 font-semibold">{{ __('beauty::desk.block.new') }}</h2>
