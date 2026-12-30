@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Models\Bulletin;
 use Illuminate\Http\RedirectResponse;
@@ -25,9 +28,20 @@ final class BulletinController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
+        $term = trim(PhoneInput::text($request, 'q', ''));
+        $filters = Columns::set([
+            Columns::is('state', (string) __('service::field.status'), 'is_active', ['1' => (string) __('service::field.active'), '0' => (string) __('service::field.bulletin_is_off')]),
+            Columns::is('make', (string) __('service::field.brand'), 'brand', Bulletin::query()->whereNotNull('brand')->where('brand', '!=', '')->distinct()->orderBy('brand')->pluck('brand', 'brand')->all()),
+        ]);
+        $list = Bulletin::query()->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('title', 'like', '%'.$term.'%')
+            ->orWhere('model_match', 'like', '%'.$term.'%')->orWhere('brand', 'like', '%'.$term.'%')->orWhere('body', 'like', '%'.$term.'%')));
+        $whole = clone $list;
+        $filters->apply($list, $request);
+
         return view('service::bulletin.index', [
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'menu' => $this->menu->forUser($request->user()),
-            'bulletins' => Bulletin::query()->orderByDesc('is_active')->latest('id')->paginate(\App\Core\Support\PerPage::of()),
+            'bulletins' => $list->orderByDesc('is_active')->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
         ]);
     }
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Purchase\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -192,14 +194,21 @@ final class CompanyLinkController implements HasMiddleware
     {
         $tab = in_array($request->query('tab'), self::LOG_TABS, true) ? PhoneInput::text($request, 'tab') : 'all';
         $base = LinkSend::query()->where('link_id', $link->id);
+        $filters = Columns::set([
+            Columns::between(__('core.list_filter.date'), 'for_date'),
+            Columns::is('kind', (string) __('purchase::company_link.col.what'), 'kind', (clone $base)->distinct()->pluck('kind')->mapWithKeys(fn ($k) => [(string) $k => (string) __('purchase::company_link.kind.'.$k)])->all()),
+        ]);
+        $list = (clone $base)->when($tab === 'refused', fn ($q) => $q->where('status', '!=', 'sent'));
+        $whole = clone $list;
+        $filters->apply($list, $request);
 
         return view('purchase::company_link.log', [
             'menu' => $this->menu->forUser($request->user()),
             'link' => $link->load('supplier:id,code,name_en,name_bn'),
             'tab' => $tab,
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'counts' => ['all' => (clone $base)->count(), 'refused' => (clone $base)->where('status', '!=', 'sent')->count()],
-            'sends' => (clone $base)->when($tab === 'refused', fn ($q) => $q->where('status', '!=', 'sent'))
-                ->orderByDesc('for_date')->orderByDesc('id')->paginate(PerPage::of())->withQueryString(),
+            'sends' => $list->orderByDesc('for_date')->orderByDesc('id')->paginate(PerPage::of())->withQueryString(),
         ]);
     }
 

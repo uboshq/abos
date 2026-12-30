@@ -1,4 +1,11 @@
 {{-- ⭐ CRM চতুর্থ ফাঁক ২২ — স্পিড-টু-লিড ([[SpeedToLeadController]]) --}}
+@php
+    // ⭐ ছাঁকনি — পাতার আগের চাবিতেই, এখন সব তালিকার একই প্যানেলে (মালিক, ৩০ ডিসেম্বর ২০২৬: "তালিকার পাশে ফিল্টার বার … সব জায়গায়")
+    $filters = \App\Core\ListFilter\Facets::panel([
+        \App\Core\ListFilter\Facets::dates(__('core.list_filter.date')),
+        \App\Core\ListFilter\Facets::pick('owner', __('crm::speed.owner'), $people, __('crm::speed.everyone')),
+    ], shown: ['from' => $from->toDateString(), 'to' => $to->toDateString()]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::speed.title') }}</x-slot:title>
 
@@ -8,15 +15,10 @@
 
     <x-ui.errors />
 
-    <form method="GET" action="{{ route('crm.speed.index') }}" id="list-form" class="mb-4 flex flex-wrap items-end gap-3">
-
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <form method="GET" action="{{ route('crm.speed.index') }}" id="list-form" class="contents">
         {{-- ⓘ ABOS-এর বার (ba3, 20 Dec 2026) — এই ছাঁকনির ফর্মেই, তাই কলাম আর ঘনত্ব বদলালেও বাছা মাস/ধরন থাকে --}}
-
-        <div class="basis-full"><x-ui.toolbar :title="__('crm::speed.title')" :search="false" :filter="false" :share="false" :print="false" /></div>
-        <x-ui.field name="from" id="speed-from" type="date" :label="__('crm::speed.from')" :value="$from->toDateString()" />
-        <x-ui.field name="to" id="speed-to" type="date" :label="__('crm::speed.to')" :value="$to->toDateString()" />
-        <x-ui.select name="owner" id="speed-owner" :label="__('crm::speed.owner')" :options="['' => __('crm::speed.everyone')] + $people" :selected="$owner" />
-        <x-ui.button type="submit" tone="primary">{{ __('crm::speed.show') }}</x-ui.button>
+        <x-ui.toolbar :title="__('crm::speed.title')" :search="false" :facets="$filters" :share="false" :print="false" />
     </form>
 
     <p data-speed-totals class="mb-4 text-sm">{{ __('crm::speed.totals', [
@@ -53,4 +55,5 @@
         <div class="mt-3"><x-ui.pager :rows="$waiting" /></div>
         <x-ui.list-totals :rows="$waiting" />
     </section>
+    </x-ui.filter-layout>
 </x-layouts.app>

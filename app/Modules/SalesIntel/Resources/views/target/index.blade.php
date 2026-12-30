@@ -50,10 +50,14 @@
 
     <x-ui.list-tabs :tabs="$tabs" :label="__('sales_intel::target.title')" />
 
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    {{-- ⓘ ফর্মটা আলাদা — বারের ডানে নিজের POST ফর্ম আছে, ফর্মের ভেতরে ফর্ম চলে না --}}
+    <form id="list-form" method="GET" class="contents"><input type="hidden" name="tab" value="{{ $tab }}"></form>
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <x-ui.toolbar :title="__('sales_intel::target.title')"
             :count="$plan ? __('sales_intel::target.version_chip', ['v' => $plan->version, 'status' => __('sales_intel::target.status.'.$plan->status)]) : null"
             :columns="$tab === 'month' ? $monthColumns : ($tab === 'budget' ? $budgetColumns : $versionColumns)"
+            :facets="$filters" :search="false"
             :quiet="['tab', 'year', 'month', 'v']"
             view>
             <x-slot:actions>
@@ -90,6 +94,7 @@
             @include('sales_intel::target.partials.versions', ['columns' => $versionColumns])
         @endif
     </div>
+    </x-ui.filter-layout>
 
     @if ($plan && $canDecide)
         {{-- ⓘ GM/CEO-র সিদ্ধান্ত — ইঞ্জিনের ছক না থাকলে এখানে; একটা মন্তব্যের ঘর, তিন বোতাম --}}

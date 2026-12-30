@@ -158,9 +158,7 @@ final class EveryReportSitsInTheReportsFoldTest extends TestCase
         $menu = app(MenuBuilder::class)->forUser(auth()->user());
         $pos = collect($menu)->firstWhere('code', 'pos');
 
-        if ($pos === null) {
-            $this->markTestSkipped('এই সংস্করণে রিটেইল মডিউল নেই।');
-        }
+        $this->assertNotNull($pos, '⛔ মালিকের মেনুতে রিটেইল মডিউল নেই।');
 
         $urls = collect(ReportFold::of($pos, $menu)['sections'] ?? [])->pluck('rows')->flatten(1)->pluck('url')->all();
         $this->assertContains(route('sales.report.show', ['slug' => 'by-product']), $urls);

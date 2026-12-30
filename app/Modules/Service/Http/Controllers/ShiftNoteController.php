@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Controllers;
 
+use App\Core\ListFilter\ChoiceFacet;
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\ShiftNote;
 use App\Modules\Service\Models\Technician;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -35,13 +40,24 @@ final class ShiftNoteController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $notes = ShiftNote::query()->inViewedBranch()->with(['writer', 'receiver', 'reader'])
-            ->latest('id')->paginate(30);
+        $term = trim(PhoneInput::text($request, 'q', ''));
+        $filters = Columns::set([
+            Columns::between(__('core.list_filter.date'), 'created_at'),
+            (new ChoiceFacet('state', (string) __('service::field.status'), [
+                'unread' => ['label' => (string) __('service::field.shift_unread'), 'tone' => 'amber', 'apply' => fn (Builder $q) => $q->whereNull('read_at')],
+                'read' => ['label' => (string) __('service::field.shift_read'), 'tone' => 'green', 'apply' => fn (Builder $q) => $q->whereNotNull('read_at')],
+            ]))->look('amber', '●'),
+        ]);
+        $list = ShiftNote::query()->inViewedBranch()->when($term !== '', fn ($q) => $q->where('note', 'like', '%'.$term.'%'));
+        $whole = clone $list;
+        $filters->apply($list, $request);
+        $notes = $list->with(['writer', 'receiver', 'reader'])->latest('id')->paginate(30)->withQueryString();
         $jobIds = $notes->getCollection()->flatMap(fn (ShiftNote $n) => (array) $n->job_ids)->unique()->all();
 
         return view('service::shift.index', [
             'menu' => $this->menu->forUser($request->user()),
             'notes' => $notes,
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'jobs' => JobCard::query()->whereKey($jobIds)->get(['id', 'document_no', 'status'])->keyBy('id'),
             'mine' => $this->openJobs((int) $request->user()->id)->count(),
             'people' => $this->people(),

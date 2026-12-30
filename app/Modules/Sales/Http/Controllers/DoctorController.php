@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Http\Controllers;
 
+use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -48,6 +49,7 @@ class DoctorController extends Controller implements HasMiddleware
         return view('sales::doctor.index', [
             'menu' => $this->menu->forUser($request->user()),
             'doctors' => $doctors,
+            'filters' => Facets::panel([Facets::flag('inactive', (string) __('sales::doctor.show_inactive'))], $request),
             'inactive' => $all,
             'canManage' => (bool) $request->user()?->can('sales.doctor.manage'),
         ]);

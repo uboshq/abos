@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Services;
 
+use App\Core\ListFilter\FilterSet;
 use App\Core\Services\PartyRegistry;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
@@ -224,16 +225,25 @@ final class PrintQueue
      *
      * @return LengthAwarePaginator<int, PrintJob>
      */
-    public function pending(?string $term = null)
+    public function pending(?string $term = null, ?FilterSet $filters = null)
     {
         $term = trim((string) $term);
 
-        return PrintJob::query()
-            ->waiting()
-            ->when($term !== '', fn ($q) => $q->where('document_no', 'like', "%{$term}%"))
+        return $this->waitingFor($term)
+            ->tap(fn ($q) => $filters?->apply($q, request()))
             ->orderBy('id')
             ->paginate(\App\Core\Support\PerPage::of())
             ->withQueryString();
+    }
+
+    /**
+     * ⓘ ছাঁকনির আগের তালিকা — প্যানেলের গোনাও এটা থেকেই ([[PrintQueueController]])।
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<PrintJob>
+     */
+    public function waitingFor(string $term): \Illuminate\Database\Eloquent\Builder
+    {
+        return PrintJob::query()->waiting()->when($term !== '', fn ($q) => $q->where('document_no', 'like', "%{$term}%"));
     }
 
     /**

@@ -39,6 +39,7 @@
 
         @if ($tab !== 'twice')
             <div data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+                <x-ui.filtered-list :filters="$filters" :keep="['tab']" :placeholder="__('sales_intel::field.distributor')">
                 <table class="ui-list w-full">
                     <thead>
                         <tr>
@@ -82,6 +83,7 @@
                 </table>
                 <x-ui.pager :rows="$keys" />
                 <x-ui.list-totals :rows="$keys" />
+                </x-ui.filtered-list>
             </div>
         @else
             @forelse ($pairs as $p)

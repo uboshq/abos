@@ -15,6 +15,8 @@ return [
         'draft' => 'খসড়া', 'submitted' => 'অনুমোদনের অপেক্ষায়', 'approved' => 'অনুমোদিত', 'returned' => 'সংশোধনে ফেরত', 'rejected' => 'প্রত্যাখ্যাত',
     ],
     'kind' => ['lifting' => 'লিফটিং', 'secondary' => 'সেকেন্ডারি'],
+    'filter_year' => 'বছর',
+    'filter_month' => 'মাস',
     'col_kind' => 'ধরন',
     'col_who' => 'কার',
     'col_territory' => 'টেরিটরি',

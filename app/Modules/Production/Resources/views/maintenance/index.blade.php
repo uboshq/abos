@@ -137,6 +137,7 @@
 
     <section data-boxed class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-3 font-semibold">{{ __('production::section.recent_downtime') }}</h2>
+        <x-ui.filtered-list :filters="$filters">
         @if ($recent->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('production::message.down_none') }}</p>
         @else
@@ -163,5 +164,6 @@
             <x-ui.pager :rows="$recent" />
             <x-ui.list-totals :rows="$recent" />
         @endif
+        </x-ui.filtered-list>
     </section>
 </x-layouts.app>

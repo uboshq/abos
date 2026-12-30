@@ -55,8 +55,11 @@
 
     <x-ui.list-tabs :tabs="$tabs" :label="__('sales_intel::incentive.title')" />
 
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    {{-- ⓘ ফর্মটা আলাদা — বারের ডানে নিজের POST ফর্ম আছে, ফর্মের ভেতরে ফর্ম চলে না --}}
+    <form id="list-form" method="GET" class="contents"><input type="hidden" name="tab" value="{{ $tab }}"></form>
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('sales_intel::incentive.title')" :columns="$tab === 'calc' ? $payoutColumns : $ruleColumns" :quiet="['tab', 'month']" view>
+        <x-ui.toolbar :title="__('sales_intel::incentive.title')" :columns="$tab === 'calc' ? $payoutColumns : $ruleColumns" :facets="$filters" :search="false" :quiet="['tab', 'month']" view>
             <x-slot:actions>
                 @can('sales_intel.incentive.manage')
                     @if ($tab === 'calc')
@@ -87,4 +90,5 @@
             </p>
         @endif
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

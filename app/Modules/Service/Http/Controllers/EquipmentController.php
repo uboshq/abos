@@ -6,6 +6,7 @@ namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Engines\Print\PaperSize;
 use App\Core\Engines\Print\PrintEngine;
+use App\Core\ListFilter\Facets;
 use App\Core\Services\ExportJournal;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
@@ -57,6 +58,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'due' => $due,
             'days' => $days,
             'contracts' => $this->contracts(),
+            'filters' => Facets::panel([Facets::flag('due', (string) __('service::field.equipment_due_only', ['d' => $days]))], $request),
             'equipment' => $this->filtered($term, $due, $days)->with('contract')->withCount('jobs')->withMax('jobs', 'received_at')
                 ->paginate(PerPage::of())->withQueryString(),
         ]);

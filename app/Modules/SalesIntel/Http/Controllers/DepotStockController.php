@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\SalesIntel\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\FilterSet;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
+use App\Modules\SalesIntel\Models\Distributor;
 use App\Modules\SalesIntel\Models\StockCount;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -57,6 +62,15 @@ final class DepotStockController implements HasMiddleware
             ->orWhere('inv_products.name_en', 'like', "%{$term}%")
             ->orWhere('inv_products.name_bn', 'like', "%{$term}%")));
 
+        // ⭐ ছাঁকনি — দিনটা আগের চাবিতেই (`on`), সাথে ডিপো
+        $filters = Columns::set([
+            Facets::day('on', (string) __('sales_intel::stock.pick_day')),
+            Columns::is('dealer', (string) __('sales_intel::field.distributor'), 'si_stock_counts.distributor_id',
+                Distributor::query()->orderBy('code')->get()->mapWithKeys(fn (Distributor $d) => [$d->id => $d->code.' · '.$d->name])->all()),
+        ]);
+        $whole = clone $query;
+        $filters->apply($query, $request);
+
         $rows = $query->orderBy('si_distributors.name')->orderBy('inv_products.code')->orderBy('si_stock_counts.id')
             ->paginate(PerPage::of())->withQueryString();
 
@@ -64,6 +78,7 @@ final class DepotStockController implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $rows,
             'on' => $on,
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'q' => $term,
         ]);
     }

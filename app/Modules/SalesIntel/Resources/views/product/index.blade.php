@@ -36,6 +36,7 @@
 
     <x-ui.list-tabs :tabs="$tabs" :label="__('sales_intel::menu.products')" />
 
+    <x-ui.filter-layout :filters="$filters" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <form id="list-form" method="GET" class="contents">
             <x-ui.toolbar :title="__('sales_intel::menu.products')" :info="__('sales_intel::product.info')"
@@ -43,7 +44,7 @@
                 :columns="$columns"
                 :search-placeholder="__('sales_intel::product.search')"
                 :sort="\App\Core\ListFilter\ListSort::labels(['name_az', 'code', 'newest'])"
-                :filter="false"
+                :facets="$filters"
                 :quiet="['tab']"
                 view>
                 <x-slot:actions>
@@ -87,6 +88,7 @@
         <x-ui.pager :rows="$rows" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" />
     </div>
+    </x-ui.filter-layout>
 
     {{-- ⭐ নমুনা v7 — নতুন পণ্য (শুধু সেলস ইন্টেলিজেন্স সংস্করণে, মজুদের দরজা বন্ধ থাকলে; নইলে বোতামটা মজুদের পাতা খোলে) --}}
     @if ($newProduct !== null && ! isset($newProduct['link']))

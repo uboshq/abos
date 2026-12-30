@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -32,9 +34,18 @@ final class BlockedDeviceController extends Controller implements HasMiddleware
     {
         $q = BlockedDevice::normal(PhoneInput::text($request, 'q', ''));
 
+        $filters = Columns::set([
+            Columns::between(__('core.list_filter.date'), 'created_at'),
+            Columns::is('reason', (string) __('service::field.blocked_reason'), 'reason', (array) __('service::field.blocked_reason_is')),
+        ]);
+        $list = BlockedDevice::query()->when($q !== '', fn ($w) => $w->where('code', 'like', '%'.$q.'%'));
+        $whole = clone $list;
+        $filters->apply($list, $request);
+
         return view('service::blocked.index', [
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'menu' => $this->menu->forUser($request->user()),
-            'rows' => BlockedDevice::query()->when($q !== '', fn ($w) => $w->where('code', 'like', '%'.$q.'%'))->latest('id')->paginate(PerPage::of())->withQueryString(),
+            'rows' => $list->latest('id')->paginate(PerPage::of())->withQueryString(),
         ]);
     }
 

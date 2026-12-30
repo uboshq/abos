@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Services\DealAlerts;
@@ -82,10 +83,26 @@ class DealStageController extends Controller implements HasMiddleware
     public function stuck(Request $request): View
     {
         $rows = $this->alerts->stuck($this->alerts->visibleTo($request->user()))->sortByDesc('days')->values();
+        // ⭐ ছাঁকনি — কেন আটকে, কোন ধাপে, কার (মালিক, ৩০ ডিসেম্বর ২০২৬); সারি মুহূর্তে গোনা, তাই ছাঁকা সংগ্রহেই — মোটও ছাঁকা সারির
+        $filters = Facets::panel([
+            Facets::pick('why', (string) __('crm::alert.why'), ['stale' => (string) __('crm::alert.stale'), 'no_next_step' => (string) __('crm::alert.no_next_step')]),
+            Facets::pick('stage', (string) __('crm::stage.stage'), $rows->pluck('deal.stage')->filter()->unique('id')
+                ->mapWithKeys(fn ($s) => [(int) $s->id => (string) ($s->name_bn ?: $s->name_en)])->all()),
+            Facets::pick('salesperson', (string) __('crm::alert.salesperson'), $rows->pluck('deal.salesperson')->filter()->unique('id')
+                ->mapWithKeys(fn ($p) => [(int) $p->id => (string) $p->name])->all()),
+        ], $request);
+        $why = in_array($request->query('why'), ['stale', 'no_next_step'], true) ? (string) $request->query('why') : null;
+        $stage = $request->integer('stage');
+        $salesperson = $request->integer('salesperson');
+        $rows = $rows->when($why, fn ($c) => $c->where($why, true))
+            ->when($stage > 0, fn ($c) => $c->filter(fn ($r) => (int) $r['deal']->stage_id === $stage))
+            ->when($salesperson > 0, fn ($c) => $c->filter(fn ($r) => (int) $r['deal']->salesperson?->id === $salesperson))
+            ->values();
         $perPage = 25;
         $page = LengthAwarePaginator::resolveCurrentPage();
 
         return view('crm::deal_stage.stuck', [
+            'filters' => $filters,
             'menu' => $this->menu->forUser($request->user()),
             'rows' => new LengthAwarePaginator($rows->forPage($page, $perPage)->values(), $rows->count(), $perPage, $page,
                 ['path' => $request->url(), 'query' => $request->query()]),

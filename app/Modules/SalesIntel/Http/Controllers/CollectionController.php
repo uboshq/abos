@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\SalesIntel\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -51,6 +53,16 @@ final class CollectionController implements HasMiddleware
             ->when(trim(PhoneInput::text($request, 'q')) ?: null, fn ($q, $term) => $q->where(fn ($w) => $w->where('reference', 'like', "%{$term}%")
                 ->orWhereHas('distributor', fn ($d) => $d->where('name', 'like', "%{$term}%"))));
 
+        // ⭐ ছাঁকনি ট্যাবের আগে — ট্যাবের গোনা আর যোগ যা দেখা যাচ্ছে তারই
+        $distributors = Distributor::query()->where('is_active', true)->orderBy('code')->get()->mapWithKeys(fn (Distributor $d) => [$d->id => $d->code.' · '.$d->name])->all();
+        $filters = Columns::set([
+            Columns::between(__('core.list_filter.date'), 'entry_date'),
+            Columns::is('way', (string) __('sales_intel::field.method'), 'method', (array) __('sales_intel::message.method')),
+            Columns::is('dealer', (string) __('sales_intel::field.distributor'), 'distributor_id', $distributors),
+        ]);
+        $whole = (clone $base)->when($tab !== 'all', fn ($q) => $q->where('match_status', $tab));
+        $filters->apply($base, $request);
+
         $sum = fn (?string $status) => (string) (clone $base)->when($status, fn ($q) => $q->where('match_status', $status))->sum('net_amount');
         $count = fn (?string $status) => (clone $base)->when($status, fn ($q) => $q->where('match_status', $status))->count();
 
@@ -61,7 +73,8 @@ final class CollectionController implements HasMiddleware
                 ->latest('entry_date')->latest('id')->paginate(PerPage::of())->withQueryString(),
             'counts' => ['all' => $count(null), 'claimed' => $count('claimed'), 'matched' => $count('matched'), 'unmatched' => $count('unmatched')],
             'sums' => ['all' => $sum(null), 'claimed' => $sum('claimed'), 'matched' => $sum('matched'), 'unmatched' => $sum('unmatched')],
-            'distributors' => Distributor::query()->where('is_active', true)->orderBy('code')->get()->mapWithKeys(fn (Distributor $d) => [$d->id => $d->code.' · '.$d->name])->all(),
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
+            'distributors' => $distributors,
             'srs' => TeamMember::query()->where('position', 'sr')->where('is_active', true)->orderBy('name')->get()->mapWithKeys(fn (TeamMember $m) => [$m->id => $m->name.' ('.$m->code.')'])->all(),
         ]);
     }

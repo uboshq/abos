@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Controllers;
 
+use App\Core\ListFilter\ChoiceFacet;
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Models\Technician;
 use App\Modules\Service\Models\Tool;
 use App\Modules\Service\Models\ToolLoan;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -33,9 +38,20 @@ final class ToolController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
+        $term = trim(PhoneInput::text($request, 'q', ''));
+        $filters = Columns::set([(new ChoiceFacet('state', (string) __('service::field.status'), [
+            'free' => ['label' => (string) __('service::field.tool_free'), 'tone' => 'green', 'apply' => fn (Builder $q) => $q->where('is_active', true)->whereDoesntHave('openLoan')],
+            'out' => ['label' => (string) __('service::field.tool_out'), 'tone' => 'amber', 'apply' => fn (Builder $q) => $q->whereHas('openLoan')],
+            'off' => ['label' => (string) __('service::field.bulletin_is_off'), 'tone' => 'slate', 'apply' => fn (Builder $q) => $q->where('is_active', false)],
+        ]))->look('teal', '●')]);
+        $list = Tool::query()->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('code', 'like', '%'.$term.'%')->orWhere('name', 'like', '%'.$term.'%')));
+        $whole = clone $list;
+        $filters->apply($list, $request);
+
         return view('service::tool.index', [
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'menu' => $this->menu->forUser($request->user()),
-            'tools' => Tool::query()->with(['openLoan.technician.user'])->orderByDesc('is_active')->orderBy('code')->paginate(\App\Core\Support\PerPage::of()),
+            'tools' => $list->with(['openLoan.technician.user'])->orderByDesc('is_active')->orderBy('code')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'technicians' => Technician::query()->with('user')->where('is_active', true)->get()->mapWithKeys(fn (Technician $t) => [$t->id => $t->name()])->all(),
         ]);
     }

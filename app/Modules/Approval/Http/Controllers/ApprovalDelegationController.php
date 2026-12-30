@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Approval\Http\Controllers;
 
 use App\Core\Engines\Approval\DelegationService;
+use App\Core\ListFilter\ChoiceFacet;
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
@@ -14,6 +17,7 @@ use App\Models\ApprovalDelegation;
 use App\Models\User;
 use App\Modules\Approval\Services\ApprovalFacts;
 use App\Modules\Approval\Services\ApprovalFlowService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -51,8 +55,19 @@ final class ApprovalDelegationController extends Controller implements HasMiddle
         $today = now()->toDateString();
 
         // ⓘ নকশার ক্রম: চালু → আসছে → শেষ; প্রতিটার ভিতরে নতুন আগে
-        $given = ApprovalDelegation::query()
-            ->where('from_user_id', $user->id)
+        // ⭐ ছাঁকনি — অবস্থা ([[ApprovalDelegation::stateOn()]]-এর একই তিন শর্ত, কোয়েরিতে) আর কাকে
+        $mine = ApprovalDelegation::query()->where('from_user_id', $user->id);
+        $filters = Columns::set([
+            (new ChoiceFacet('state', (string) __('approval::field.status'), [
+                ApprovalDelegation::LIVE => ['label' => (string) __('approval::status.delegation_live'), 'tone' => 'green', 'apply' => fn (Builder $q) => $q->whereNull('revoked_at')->where('starts_on', '<=', $today)->where('ends_on', '>=', $today)],
+                ApprovalDelegation::COMING => ['label' => (string) __('approval::status.delegation_coming'), 'tone' => 'amber', 'apply' => fn (Builder $q) => $q->whereNull('revoked_at')->where('starts_on', '>', $today)->where('ends_on', '>=', $today)],
+                ApprovalDelegation::ENDED => ['label' => (string) __('approval::status.delegation_ended'), 'tone' => 'slate', 'apply' => fn (Builder $q) => $q->where(fn (Builder $w) => $w->whereNotNull('revoked_at')->orWhere('ends_on', '<', $today))],
+            ]))->look('green', '●'),
+            Columns::is('to', (string) __('approval::field.delegate_to'), 'to_user_id', User::query()->whereIn('id', (clone $mine)->distinct()->pluck('to_user_id'))->orderBy('name')->pluck('name', 'id')->all()),
+        ]);
+        $whole = clone $mine;
+        $filters->apply($mine, $request);
+        $given = $mine
             ->with('to')
             ->orderByRaw('(revoked_at is null and ends_on >= ?) desc', [$today])
             ->orderByRaw('(starts_on <= ?) desc', [$today])
@@ -74,6 +89,7 @@ final class ApprovalDelegationController extends Controller implements HasMiddle
         return view('approval::delegation.index', [
             'menu' => $this->menu->forUser($user),
             'given' => $given,
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'actedFor' => $acted,
             // ⓘ কাগজের নম্বর — দেয়াল পেরিয়ে, কারণ এগুলো আমারই হয়ে সিদ্ধান্ত হওয়া কাগজ ([[ApprovalFacts::VIEW_WALLS]])
             'facts' => app(ApprovalFacts::class)->of(collect($acted)->flatten(1)->pluck('approval')->unique('id'), true),

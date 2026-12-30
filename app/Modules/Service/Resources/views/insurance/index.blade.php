@@ -15,7 +15,8 @@
         @endforeach
     </div>
 
-    <section data-boxed data-insurance-list class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+<x-ui.filtered-list :filters="$filters" :placeholder="__('service::field.job_search')">
+        <section data-boxed data-insurance-list class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <ul class="divide-y divide-(--color-border) text-sm">
             @forelse ($claims as $c)
                 <li class="flex flex-wrap items-center justify-between gap-2 py-2" data-insurance-row="{{ $c->id }}">
@@ -35,4 +36,5 @@
         <x-ui.list-totals :rows="$claims" />
         <div class="mt-3">{{ $claims->links() }}</div>
     </section>
+    </x-ui.filtered-list>
 </x-layouts.app>

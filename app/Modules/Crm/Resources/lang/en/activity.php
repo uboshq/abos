@@ -37,6 +37,7 @@ return [
     'happened' => 'Already happened (write what came of it)',
     'on_lead' => 'Steps and calls',
     'add' => 'Add',
+    'filter_kind' => 'Kind',
     'kind' => ['meeting' => 'Meeting', 'call' => 'Call', 'todo' => 'To-do', 'visit' => 'Visit'],
     'status' => ['open' => 'Open', 'done' => 'Done', 'cancelled' => 'Cancelled'],
     'feed' => 'My day in my own calendar',

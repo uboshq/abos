@@ -34,7 +34,8 @@
         @endif
     </form>
 
-    <section data-boxed data-ewaste-lots class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+<x-ui.filtered-list :filters="$filters" :placeholder="__('service::field.ewaste_search')">
+        <section data-boxed data-ewaste-lots class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <ul class="divide-y divide-(--color-border) text-sm">
             @forelse ($lots as $lot)
                 <li class="flex flex-wrap items-center justify-between gap-2 py-2" data-ewaste-lot="{{ $lot->id }}">
@@ -48,4 +49,5 @@
         <x-ui.list-totals :rows="$lots" />
         <div class="mt-3">{{ $lots->links() }}</div>
     </section>
+    </x-ui.filtered-list>
 </x-layouts.app>

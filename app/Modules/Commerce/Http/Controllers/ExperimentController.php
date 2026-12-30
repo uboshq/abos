@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\Experiment;
 use App\Modules\Commerce\Models\Storefront;
@@ -37,12 +40,22 @@ final class ExperimentController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $shops = Storefront::query()->inViewedBranch()->orderBy('code')->get();
-        $rows = Experiment::query()->with('storefront')->whereIn('storefront_id', $shops->pluck('id'))
+        $term = trim(PhoneInput::text($request, 'q', ''));
+        $filters = Columns::set([
+            Columns::is('state', (string) __('commerce::experiment.filter_state'), 'status', (array) __('commerce::experiment.status')),
+            Columns::is('kind', (string) __('commerce::experiment.filter_kind'), 'kind', (array) __('commerce::experiment.kind')),
+            $shops->count() > 1 ? Columns::is('shop', (string) __('commerce::experiment.shop'), 'storefront_id', $shops->mapWithKeys(fn ($s) => [$s->id => $s->code.' · '.$s->name_en])->all()) : null,
+        ]);
+        $list = Experiment::query()->whereIn('storefront_id', $shops->pluck('id'))->when($term !== '', fn ($q) => $q->where('name', 'like', '%'.$term.'%'));
+        $whole = clone $list;
+        $filters->apply($list, $request);
+        $rows = $list->with('storefront')
             ->orderByRaw("CASE status WHEN 'running' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END")->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('commerce::experiment.index', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $rows,
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'results' => $rows->getCollection()->mapWithKeys(fn (Experiment $e) => [$e->id => $this->experiments->results($e)])->all(),
             'shops' => $shops->mapWithKeys(fn ($s) => [$s->id => $s->code.' · '.$s->name_en])->all(),
         ]);

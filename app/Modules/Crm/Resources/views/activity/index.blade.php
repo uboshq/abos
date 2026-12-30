@@ -13,16 +13,11 @@
 
     <x-ui.errors />
 
-    @if ($all)
-        <form method="GET" action="{{ route('crm.activity.index') }}" class="mb-4 flex flex-wrap items-end gap-2">
-            <x-ui.select name="who" :label="__('crm::activity.whose')" :options="$team" :selected="$who" />
-            <x-ui.button type="submit" tone="secondary">{{ __('crm::activity.show') }}</x-ui.button>
-        </form>
-    @endif
-
+    <x-ui.filtered-list :filters="$filters">
     @include('crm::activity.table', ['heading' => __('crm::activity.due'), 'list' => $due])
     @include('crm::activity.table', ['heading' => __('crm::activity.coming'), 'list' => $coming])
     @include('crm::activity.table', ['heading' => __('crm::activity.done_today'), 'list' => $done])
+    </x-ui.filtered-list>
 
     <section data-boxed data-calendar class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-1 text-sm font-semibold">{{ __('crm::activity.feed') }}</h2>

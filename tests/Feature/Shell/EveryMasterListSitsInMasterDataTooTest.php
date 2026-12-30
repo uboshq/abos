@@ -50,6 +50,9 @@ final class EveryMasterListSitsInMasterDataTooTest extends TestCase
         'service.part_returns' => 'a matching screen', 'service.books' => 'a matching screen', 'service.costs' => 'costs to post', 'service.van_shrinkage' => 'a shortage list',
         'service.loose_ends' => 'a follow-up list', 'service.month_end' => 'a month-end check', 'service.booking.index' => 'requests', 'service.pickup.index' => 'pickups',
         'service.estimate.index' => 'estimates',
+        'pos.feedback' => 'what buyers said', 'pos.mushak_63' => 'tax papers', 'pos.efd_link' => 'one connection', 'pos.tax_free' => 'sales papers',
+        'pos.void_audit' => 'a watch list', 'pos.manager_override' => 'a watch list', 'pos.cash_variance' => 'a watch list', 'pos.loss_prevention' => 'a watch list',
+        'pos.settings' => 'one settings form', 'pos.display' => 'a screen for the buyer',
         'system_admin.company.profile' => 'one settings form', 'system_admin.package' => 'one page', 'system_admin.login-security' => 'one settings form',
         'system_admin.ownership.show' => 'one task',
     ];

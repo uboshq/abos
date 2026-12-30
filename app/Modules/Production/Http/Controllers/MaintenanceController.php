@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Production\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -32,13 +34,25 @@ class MaintenanceController extends Controller
 
     public function index(Request $request): View
     {
+        // ⭐ বন্ধ থাকার খাতার ছাঁকনি; তারিখ না দিলে আগের মতো গত ৩০ দিন
+        $centers = WorkCenter::query()->active()->where('kind', '!=', WorkCenter::OUTSIDE)->orderBy('code')->get();
+        $filters = Columns::set([
+            Columns::between(__('core.list_filter.date'), 'starts_at'),
+            Columns::is('kind', (string) __('production::field.down_kind'), 'kind', collect(Downtime::KINDS)->mapWithKeys(fn (string $k) => [$k => (string) __('production::field.down_kind_'.$k)])->all()),
+            Columns::is('center', (string) __('production::field.work_center'), 'work_center_id', $centers->mapWithKeys(fn (WorkCenter $c) => [$c->id => $c->code.' · '.$c->name()])->all()),
+        ]);
+        $recent = Downtime::query()->when(! $request->filled('from') && ! $request->filled('to'), fn ($q) => $q->where('starts_at', '>=', now()->subDays(30)));
+        $whole = clone $recent;
+        $filters->apply($recent, $request);
+
         return view('production::maintenance.index', [
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'menu' => $this->menu->forUser($request->user()),
             'plans' => $this->maintenance->schedule(),
             'open' => Downtime::query()->with('workCenter')->whereNull('ends_at')->where('kind', Downtime::BREAKDOWN)->orderBy('starts_at')->get(),
             // ⓘ গত ৩০ দিনের বন্ধ থাকা পাতায় ভাগ — আগে শেষ ৫০টায় কাটা, তার আগেরগুলো কেউ দেখত না (২৪ ডিসেম্বর ২০২৬)
-            'recent' => Downtime::query()->with('workCenter')->where('starts_at', '>=', now()->subDays(30))->orderByDesc('starts_at')->orderByDesc('id')->paginate(PerPage::of())->withQueryString(),
-            'centers' => WorkCenter::query()->active()->where('kind', '!=', WorkCenter::OUTSIDE)->orderBy('code')->get(),
+            'recent' => $recent->with('workCenter')->orderByDesc('starts_at')->orderByDesc('id')->paginate(PerPage::of())->withQueryString(),
+            'centers' => $centers,
         ]);
     }
 

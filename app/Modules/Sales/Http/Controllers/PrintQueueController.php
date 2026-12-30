@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
@@ -47,11 +49,17 @@ class PrintQueueController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $jobs = $this->queue->pending(PhoneInput::text($request, 'q'));
+        $term = trim(PhoneInput::text($request, 'q'));
+        $filters = Columns::set([
+            Columns::between(__('core.list_filter.date'), 'created_at'),
+            Columns::is('state', (string) __('sales::field.status'), 'status', [PrintJob::WAITING => (string) __('sales::message.print_waiting'), PrintJob::FAILED => (string) __('sales::message.print_failed')]),
+        ]);
+        $jobs = $this->queue->pending($term, $filters);
 
         return view('sales::print_queue.index', [
             'menu' => app(MenuBuilder::class)->forUser($request->user()),
             'jobs' => $jobs,
+            'filters' => Panel::of($filters, fn () => $this->queue->waitingFor($term), $request),
             // ⭐ নম্বরের পাশে গ্রাহক আর পয়েন্ট — গোটা পাতার একবারে ([[PrintQueue::partiesOf()]]; মালিক, ১৯ অক্টোবর ২০২৬)
             'parties' => $this->queue->partiesOf($jobs->items()),
         ]);

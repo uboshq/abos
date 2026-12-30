@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
@@ -56,7 +57,8 @@ final class ActivityController extends Controller implements HasMiddleware
         $team = $all ? $this->people() : collect([(int) $user->id => $user->name]);
         $who = $all && $team->has((int) $request->query('who')) ? (int) $request->query('who') : (int) $user->id;
         $today = CarbonImmutable::today();
-        $mine = fn () => Activity::query()->where('owner_user_id', $who);
+        $kind = in_array($request->query('kind'), Activities::KINDS, true) ? (string) $request->query('kind') : null;
+        $mine = fn () => Activity::query()->where('owner_user_id', $who)->when($kind, fn ($q) => $q->where('kind', $kind));
 
         $due = $mine()->where('status', 'open')->where('due_at', '<=', $today->endOfDay())->orderBy('due_at')->orderBy('id')->limit(200)->get();
         $coming = $mine()->where('status', 'open')->whereBetween('due_at', [$today->addDay()->startOfDay(), $today->addDays(7)->endOfDay()])
@@ -70,6 +72,11 @@ final class ActivityController extends Controller implements HasMiddleware
             'coming' => $coming,
             'done' => $done,
             'who' => $who,
+            // ⭐ ছাঁকনি — কার দিন (আগের চাবি `who`, কেবল দলের কাজ দেখার চাবিতে) আর কাজের ধরন
+            'filters' => Facets::panel([
+                $all ? Facets::one('who', (string) __('crm::activity.whose'), $team->all(), (string) $who) : null,
+                Facets::pick('kind', (string) __('crm::activity.filter_kind'), collect(Activities::KINDS)->mapWithKeys(fn (string $k) => [$k => (string) __('crm::activity.kind.'.$k)])->all()),
+            ], $request),
             'team' => $team->all(),
             'all' => $all,
             'leads' => Lead::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->whereKey($rows->pluck('lead_id')->filter()->unique()->all())->get()->keyBy('id'),

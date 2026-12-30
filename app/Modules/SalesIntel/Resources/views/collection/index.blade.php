@@ -49,12 +49,13 @@
             </form>
         @endif
 
+        <x-ui.filter-layout :filters="$filters" form="list-form">
         <div data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             {{-- ⓘ খোঁজা শেয়ার্ড টুলবারে (ToolbarTest); ট্যাব ঠিকানায় থাকে। হাতে লেখা ছক, তাই কলাম-বাছাই আর রপ্তানি নেই — মোট নিচের পট্টিতে --}}
             <form id="list-form" method="GET" class="contents">
                 <input type="hidden" name="tab" value="{{ $tab }}">
                 <x-ui.toolbar :search-placeholder="__('sales_intel::message.collection_search')"
-                    :filter="false" :export="false" :share="false" :view="false" />
+                    :facets="$filters" :quiet="['tab', 'add']" :export="false" :share="false" :view="false" />
             </form>
             <table class="ui-grid w-full text-sm">
                 <thead class="bg-(--color-surface-sunken) text-xs text-(--color-ink-muted)"><tr>
@@ -117,5 +118,6 @@
         </div>
         <x-ui.pager :rows="$rows" />
         <x-ui.list-totals :rows="$rows" />
+        </x-ui.filter-layout>
     </div>
 </x-layouts.app>

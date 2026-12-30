@@ -15,7 +15,7 @@
     </form>
 
     {{-- ⓘ খোঁজা শেয়ার্ড টুলবারের ঘরে (ToolbarTest; look19, ১৯ ডিসেম্বর ২০২৬) — `q` একই, টুলবার পাতার GET ফর্মের ভেতরে (টাইপ করলে ফর্মটাই জমা) --}}
-    <div class="mb-3"><form method="GET" action="{{ route('service.blocked.index') }}"><x-ui.toolbar :search-placeholder="__('service::field.blocked_code')" :filter="false" :export="false" :share="false" :print="false" :refresh="false" :density="false" /></form></div>
+    <x-ui.filtered-list :filters="$filters" :placeholder="__('service::field.blocked_code')">
 
     <section data-boxed data-blocked-list class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <ul class="divide-y divide-(--color-border) text-sm">
@@ -40,4 +40,5 @@
         <x-ui.list-totals :rows="$rows" />
         <div class="mt-3">{{ $rows->links() }}</div>
     </section>
+    </x-ui.filtered-list>
 </x-layouts.app>

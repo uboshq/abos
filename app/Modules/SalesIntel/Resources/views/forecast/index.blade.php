@@ -43,6 +43,13 @@
     $grand = ['so_far' => $total['so_far'], 'pace' => $total['pace'], 'average' => $total['average'], 'target' => $total['target'] ?? '0'];
 @endphp
 
+@php
+    // ⭐ ছাঁকনি — স্তর আর কোন এলাকার নিচে, আগের চাবিতেই (মালিক, ৩০ ডিসেম্বর ২০২৬)
+    $filters = \App\Core\ListFilter\Facets::panel([
+        \App\Core\ListFilter\Facets::one('level', __('sales_intel::forecast.level'), collect(\App\Modules\SalesIntel\Services\ForecastBoard::LEVELS)->mapWithKeys(fn ($l) => [$l => __('sales_intel::geo.level_'.$l)])->all(), (string) $level),
+        \App\Core\ListFilter\Facets::pick('under', __('sales_intel::forecast.under'), collect($parents)->all(), __('sales_intel::forecast.everywhere')),
+    ]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('sales_intel::menu.forecast') }}</x-slot:title>
 
@@ -56,19 +63,12 @@
 
         @include('sales_intel::partials.kpis', ['items' => $kpis])
 
+        <x-ui.filter-layout :filters="$filters" form="list-form">
+        <form id="list-form" method="GET" class="contents" data-forecast-pick>@if ($kind !== 'secondary')<input type="hidden" name="tab" value="{{ $kind }}">@endif</form>
         <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             <x-ui.toolbar :title="__('sales_intel::menu.forecast')" :info="__('sales_intel::forecast.info')"
                 :count="trans_choice('sales_intel::forecast.count', $rows->total(), ['count' => $rows->total()])"
-                :columns="$columns" :search="false" :filter="false" :quiet="['tab', 'level', 'under']">
-                <x-slot:actions>
-                    <form method="GET" class="flex flex-wrap items-end gap-2" data-forecast-pick>
-                        @if ($kind !== 'secondary')<input type="hidden" name="tab" value="{{ $kind }}">@endif
-                        <x-ui.select name="level" :label="__('sales_intel::forecast.level')" :options="collect(\App\Modules\SalesIntel\Services\ForecastBoard::LEVELS)->mapWithKeys(fn ($l) => [$l => __('sales_intel::geo.level_'.$l)])->all()" :selected="$level" />
-                        <x-ui.select name="under" :label="__('sales_intel::forecast.under')" :options="$parents" :selected="$under" :placeholder="__('sales_intel::forecast.everywhere')" />
-                        <x-ui.button type="submit" tone="secondary">{{ __('sales_intel::forecast.show') }}</x-ui.button>
-                    </form>
-                </x-slot:actions>
-            </x-ui.toolbar>
+                :columns="$columns" :search="false" :facets="$filters" :quiet="['tab', 'level', 'under']" />
 
             <x-ui.table :rows="$rows" :columns="$columns" :grand="$grand"
                 :view-url="fn ($r) => $r['geo_id'] === 0 ? null : route('sales_intel.report.show', ['slug' => 'entries', 'si_kind' => $kind, 'from' => $from, 'to' => $to, 'si_geo_id' => $r['geo_id']])"
@@ -77,5 +77,6 @@
             <x-ui.pager :rows="$rows" />
             <x-ui.list-totals :rows="$rows" :grand="$grand" :columns="$columns" />
         </div>
+        </x-ui.filter-layout>
     </div>
 </x-layouts.app>

@@ -14,7 +14,8 @@
         <div class="flex items-end"><x-ui.button type="submit">{{ __('service::field.tool_add') }}</x-ui.button></div>
     </form>
 
-    <section data-boxed data-tool-list class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+<x-ui.filtered-list :filters="$filters" :placeholder="__('service::field.tool_search')">
+        <section data-boxed data-tool-list class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <ul class="divide-y divide-(--color-border) text-sm">
             @forelse ($tools as $t)
                 <li class="flex flex-wrap items-center justify-between gap-2 py-2" data-tool="{{ $t->code }}">
@@ -49,4 +50,5 @@
         <x-ui.list-totals :rows="$tools" />
         <div class="mt-3">{{ $tools->links() }}</div>
     </section>
+    </x-ui.filtered-list>
 </x-layouts.app>

@@ -10,6 +10,12 @@
          'render' => fn ($r) => view('crm::crosssell.ideas', ['row' => $r, 'categories' => $categories, 'canTask' => $canTask])],
     ];
 @endphp
+@php
+    // ⭐ ছাঁকনি — পাতার আগের চাবিতেই, এখন সব তালিকার একই প্যানেলে (মালিক, ৩০ ডিসেম্বর ২০২৬: "তালিকার পাশে ফিল্টার বার … সব জায়গায়")
+    $filters = \App\Core\ListFilter\Facets::panel([
+        \App\Core\ListFilter\Facets::pick('category', __('crm::crosssell.category'), collect($categories)->map(fn ($c) => $c['name'].' ('.$c['buyers'].')')->all(), __('crm::crosssell.every_category')),
+    ]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::crosssell.title') }}</x-slot:title>
 
@@ -29,15 +35,10 @@
             <div><p class="text-xs text-(--color-ink-muted)">{{ __('crm::crosssell.ideas') }}</p><p class="font-semibold tabular-nums">{{ $totals['ideas'] }}</p></div>
         </section>
 
-        <form method="GET" action="{{ route('crm.crosssell.index') }}" id="list-form" class="mb-4 flex flex-wrap items-end gap-2">
-
+        <x-ui.filter-layout :filters="$filters" form="list-form">
+        <form method="GET" action="{{ route('crm.crosssell.index') }}" id="list-form" class="contents">
             {{-- ⓘ ABOS-এর বার (ba3, 20 Dec 2026) — এই ছাঁকনির ফর্মেই, তাই কলাম আর ঘনত্ব বদলালেও বাছা মাস/ধরন থাকে --}}
-
-            <div class="basis-full"><x-ui.toolbar :title="__('crm::crosssell.title')" :columns="$columns" :search="false" :filter="false" :share="false" :print="false" /></div>
-            <x-ui.select name="category" :label="__('crm::crosssell.category')"
-                :options="['' => __('crm::crosssell.every_category')] + collect($categories)->map(fn ($c) => $c['name'] . ' (' . $c['buyers'] . ')')->all()"
-                :selected="$category" />
-            <x-ui.button type="submit" tone="secondary">{{ __('crm::crosssell.show') }}</x-ui.button>
+            <x-ui.toolbar :title="__('crm::crosssell.title')" :columns="$columns" :search="false" :facets="$filters" :share="false" :print="false" />
         </form>
 
         <section data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
@@ -47,5 +48,6 @@
             <div class="mt-3"><x-ui.pager :rows="$rows" /></div>
             <x-ui.list-totals :rows="$rows" />
         </section>
+    </x-ui.filter-layout>
     @endif
 </x-layouts.app>

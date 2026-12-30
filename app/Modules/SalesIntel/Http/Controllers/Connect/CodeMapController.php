@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\SalesIntel\Http\Controllers\Connect;
 
+use App\Core\ListFilter\ChoiceFacet;
+use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -14,6 +17,7 @@ use App\Modules\SalesIntel\Models\Connect\WaitingEntry;
 use App\Modules\SalesIntel\Services\Connect\CodeBook;
 use App\Modules\SalesIntel\Services\Connect\CodeSheet;
 use App\Modules\SalesIntel\Services\Connect\WaitingEntries;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,19 +67,32 @@ final class CodeMapController implements HasMiddleware
         $term = trim(PhoneInput::text($request, 'q')) ?: null;
         $rows = null;
         $choices = [];
+        // ⭐ ছাঁকনি — কোডের ট্যাবে অবস্থা; অপেক্ষার ট্যাবে অবস্থা, ধরন আর তারিখ (মালিক, ৩০ ডিসেম্বর ২০২৬)
+        $filters = $tab === 'waiting'
+            ? Columns::set([
+                Columns::is('state', (string) __('sales_intel::connect.codes.w_status'), 'status', self::words('sales_intel::connect.codes.w_state', ['waiting', 'landed', 'dropped'])),
+                Columns::between((string) __('sales_intel::connect.codes.w_date'), 'entry_date'),
+            ])
+            : Columns::set([new ChoiceFacet('state', (string) __('sales_intel::field.status'), [
+                'mapped' => ['label' => (string) __('sales_intel::connect.codes.state.mapped'), 'apply' => fn (Builder $q) => $q->whereNotNull('our_id')],
+                'suggested' => ['label' => (string) __('sales_intel::connect.codes.state.suggested'), 'apply' => fn (Builder $q) => $q->whereNull('our_id')->whereNotNull('suggested_id')],
+                'manual' => ['label' => (string) __('sales_intel::connect.codes.state.manual'), 'apply' => fn (Builder $q) => $q->whereNull('our_id')->whereNull('suggested_id')],
+            ])]);
+        $whole = $tab === 'waiting'
+            ? WaitingEntry::query()->where('api_key_id', $key?->id)->when($term, fn ($q, $t) => $q->where('idempotency_key', 'like', "%{$t}%"))
+            : CodeMap::query()->where('api_key_id', $key?->id)->where('kind', $tab)
+                ->when($term, fn ($q, $t) => $q->where(fn ($w) => $w->where('their_code', 'like', "%{$t}%")->orWhere('hint_name', 'like', "%{$t}%")));
+        $list = clone $whole;
+        $filters->apply($list, $request);
         if ($key !== null && $tab !== 'waiting') {
             // ⓘ মূল ক্রম: যা বাকি আগে (হাতে বাছুন, তারপর প্রস্তাব, শেষে মেলানো); বারের ক্রম বাছলে সেটা
-            $rows = CodeMap::query()->where('api_key_id', $key->id)->where('kind', $tab)
-                ->when($term, fn ($q, $t) => $q->where(fn ($w) => $w->where('their_code', 'like', "%{$t}%")->orWhere('hint_name', 'like', "%{$t}%")))
-                ->orderByRaw('our_id is not null')->orderByRaw('suggested_id is null')->orderBy('their_code')
+            $rows = $list->orderByRaw('our_id is not null')->orderByRaw('suggested_id is null')->orderBy('their_code')
                 ->when($request->filled('sort'), fn ($q) => ListSort::apply($q, $request, ['code' => ['their_code', 'asc'], 'newest' => ['id', 'desc']]))
                 ->paginate(PerPage::of())->withQueryString();
             $choices = $this->choices($key, $tab);
         }
         $waitingRows = $key !== null && $tab === 'waiting'
-            ? WaitingEntry::query()->where('api_key_id', $key->id)
-                ->when($term, fn ($q, $t) => $q->where('idempotency_key', 'like', "%{$t}%"))
-                ->orderByRaw("status <> 'waiting'")->latest('id')
+            ? $list->orderByRaw("status <> 'waiting'")->latest('id')
                 ->when($request->filled('sort'), fn ($q) => ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]))
                 ->paginate(PerPage::of())->withQueryString()
             : null;
@@ -83,6 +100,7 @@ final class CodeMapController implements HasMiddleware
         return view('sales_intel::connect.codes.index', [
             'menu' => $this->menu->forUser($request->user()),
             'keys' => $keys,
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'key' => $key,
             'tab' => $tab,
             'counts' => $counts,
@@ -92,6 +110,15 @@ final class CodeMapController implements HasMiddleware
             'waitingRows' => $waitingRows,
             'q' => $term,
         ]);
+    }
+
+    /**
+     * @param  list<string>  $keys
+     * @return array<string, string>
+     */
+    private static function words(string $lang, array $keys): array
+    {
+        return array_combine($keys, array_map(fn (string $k): string => (string) __($lang.'.'.$k), $keys));
     }
 
     public function map(Request $request, CodeMap $code): RedirectResponse

@@ -8,6 +8,7 @@ return [
     'title_note' => 'Calls, meetings, visits, emails and deals done this month against each person’s goal — counted from what was really done.',
     'show' => 'Show',
     'your_place' => 'You are :rank of :of this month.',
+    'month' => 'Month',
     'person' => 'Person',
     'overall' => 'Overall',
     'total' => 'Total',

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Models\EwasteLot;
@@ -36,10 +39,17 @@ final class EwasteController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
+        $term = trim(PhoneInput::text($request, 'q', ''));
+        $filters = Columns::set([Columns::between(__('core.list_filter.date'), 'handed_on')]);
+        $lots = EwasteLot::query()->inViewedBranch()->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('recycler', 'like', '%'.$term.'%')->orWhere('certificate_no', 'like', '%'.$term.'%')));
+        $whole = clone $lots;
+        $filters->apply($lots, $request);
+
         return view('service::ewaste.index', [
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'menu' => $this->menu->forUser($request->user()),
             'pending' => $this->pending()->with('jobCard:id,document_no')->orderBy('id')->limit(500)->get(),
-            'lots' => EwasteLot::query()->inViewedBranch()->withCount('lines')->latest('handed_on')->latest('id')->paginate(30),
+            'lots' => $lots->withCount('lines')->latest('handed_on')->latest('id')->paginate(30)->withQueryString(),
         ]);
     }
 

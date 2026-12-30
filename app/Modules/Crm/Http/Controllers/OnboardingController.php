@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\ChoiceFacet;
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\PhoneInput;
 use App\Modules\Crm\Models\Onboarding;
 use App\Modules\Crm\Services\Onboardings;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -29,7 +34,19 @@ final class OnboardingController implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $rows = Onboarding::query()->with('visit:id,public_id,document_no,phone,whatsapp,offered_price')
+        $term = trim(PhoneInput::text($request, 'q', ''));
+        $steps = [];
+        foreach (array_keys(Onboarding::STEPS) as $step) {
+            $steps[(string) $step] = (string) __('crm::onboarding.step_'.$step);
+        }
+        $filters = Columns::set([
+            Columns::is('step', (string) __('crm::onboarding.filter_step'), 'step', $steps),
+            Columns::between(__('core.list_filter.date'), 'agreed_at'),
+        ]);
+        $list = Onboarding::query()->when($term !== '', fn ($q) => $q->where('shop_name', 'like', '%'.$term.'%'));
+        $whole = clone $list;
+        $filters->apply($list, $request);
+        $rows = $list->with('visit:id,public_id,document_no,phone,whatsapp,offered_price')
             ->orderByRaw('CASE WHEN step >= ? THEN 1 ELSE 0 END', [Onboarding::LAST])->orderBy('agreed_at')->paginate(PerPage::of())->withQueryString();
         $stuck = $this->onboardings->stuckDays();
 
@@ -45,6 +62,7 @@ final class OnboardingController implements HasMiddleware
         return view('crm::onboarding.index', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $rows,
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'stuck' => $stuck,
             'sums' => [
                 'all' => Onboarding::query()->count(),

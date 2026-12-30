@@ -42,6 +42,7 @@ return [
     'col_voucher' => 'Voucher',
     'col_who' => 'Who, when',
     'col_state' => 'State',
+    'log_search' => 'Payee or cheque number',
     'state_printed' => 'Printed',
     'state_spoiled' => 'Spoiled leaf',
     'state_free' => 'Off the books',

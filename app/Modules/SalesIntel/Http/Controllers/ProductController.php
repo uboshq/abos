@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\SalesIntel\Http\Controllers;
 
 use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -12,6 +13,7 @@ use App\Core\Support\ViewedBranch;
 use App\Http\Middleware\RefuseSwitchedOffScreens;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Services\ProductService;
+use App\Modules\Inventory\Support\ProductListFilters;
 use App\Modules\MasterData\Models\Brand;
 use App\Modules\MasterData\Models\ProductCategory;
 use App\Modules\MasterData\Models\Unit;
@@ -65,7 +67,12 @@ final class ProductController implements HasMiddleware
             $counts[$t] = $this->tab(clone $base, $t)->count();
         }
 
-        $list = $this->tab(clone $base, $tab)
+        // ⭐ ছাঁকনি — পণ্যের তালিকার একই ভাগ; মজুদ, দাম আর কর এই পাতার নয় (দর নিজের ছকে, ট্যাব "দর নেই" আলাদা)
+        $whole = fn (): Builder => $this->tab(clone $base, $tab);
+        $filters = ProductListFilters::set($whole, false, ['sale', 'stock', 'kind', 'missing', 'tax', 'warehouse', 'status', 'inactive']);
+        $list = $whole();
+        $filters->apply($list, $request);
+        $list
             ->tap(fn ($q) => ListSort::apply($q, $request, ['name_az' => ['name_bn', 'asc'], 'code' => ['code', 'asc'], 'newest' => ['id', 'desc']], 'inv_products.id'));
         $rows = $list->paginate(PerPage::of())->withQueryString();
         $ids = $rows->getCollection()->pluck('id')->map(fn ($id) => (int) $id)->all();
@@ -77,6 +84,7 @@ final class ProductController implements HasMiddleware
             'rows' => $rows,
             'prices' => $this->prices->current($ids),
             'cartons' => $this->prices->cartons($ids),
+            'filters' => Panel::of($filters, $whole, $request),
             'q' => $term,
             'newProduct' => $this->newProductForm($request),
         ]);

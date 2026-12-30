@@ -1,5 +1,9 @@
 {{-- ⭐ CRM চতুর্থ ফাঁক ২৯ — সম্ভাব্য দ্বিগুণ ([[DuplicateReportController]], [[PossibleDuplicates]]) --}}
 @inject('fieldGuard', 'App\Modules\Crm\Services\FieldGuard')
+@php
+    // ⭐ ছাঁকনি — ধরন আগের চাবিতেই (`kind`), এখন সব তালিকার একই প্যানেলে (মালিক, ৩০ ডিসেম্বর ২০২৬); উপরের তিন লিংকও থাকে
+    $filters = \App\Core\ListFilter\Facets::panel([\App\Core\ListFilter\Facets::one('kind', __('crm::duplicates.title'), collect(\App\Modules\Crm\Services\PossibleDuplicates::KINDS)->mapWithKeys(fn ($k) => [$k => __('crm::duplicates.kinds.'.$k)])->all(), $kind)]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::duplicates.title') }}</x-slot:title>
 
@@ -15,6 +19,7 @@
             <a href="{{ route('crm.duplicates.index', ['kind' => $k]) }}" @class(['underline', 'font-semibold' => $kind === $k])>{{ __('crm::duplicates.kinds.' . $k) }}</a>
         @endforeach
     </nav>
+    <x-ui.filtered-list :filters="$filters">
 
     <p data-duplicates-totals class="mb-1 text-sm">{{ __('crm::duplicates.totals', $totals) }}</p>
     @if ($kind === 'leads')
@@ -56,4 +61,5 @@
         <x-ui.pager :rows="$groups" />
         <x-ui.list-totals :rows="$groups" />
     @endif
+    </x-ui.filtered-list>
 </x-layouts.app>

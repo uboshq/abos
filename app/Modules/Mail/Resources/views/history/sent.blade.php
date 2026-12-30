@@ -3,6 +3,13 @@
     ⛔ মেইলের লেখা নেই।
 --}}
 @php $H = fn (string $k, array $r = []) => __('mail::field.history.'.$k, $r); @endphp
+@php
+    // ⭐ ছাঁকনি — আগের চাবিতেই, সব তালিকার প্যানেলে (মালিক, ৩০ ডিসেম্বর ২০২৬)
+    $filters = \App\Core\ListFilter\Facets::panel([
+        \App\Core\ListFilter\Facets::dates(__('core.list_filter.date')),
+        \App\Core\ListFilter\Facets::flag('paper', $H('only_papers'), 'yes'),
+    ]);
+@endphp
 <x-layouts.app :menu="$menu ?? []">
     <x-slot:title>{{ $H('sent_title') }}</x-slot:title>
     @push('scripts')
@@ -10,16 +17,11 @@
     @endpush
 
     <div class="mailx mx-page" data-mail-history>
-        <form class="mx-card" style="overflow:hidden" method="GET" action="{{ route('mail.sent') }}">
-            <x-ui.toolbar :title="$H('sent_title')" :subtitle="$H('sent_info')" :search-placeholder="$H('search')" :filter="false" :export="false" :print="false" :share="false" :quiet="['from', 'to', 'paper']">
+        <x-ui.filter-layout :filters="$filters" form="list-form">
+        <form id="list-form" class="mx-card" style="overflow:hidden" method="GET" action="{{ route('mail.sent') }}">
+            <x-ui.toolbar :title="$H('sent_title')" :subtitle="$H('sent_info')" :search-placeholder="$H('search')" :facets="$filters" :export="false" :print="false" :share="false" :quiet="['from', 'to', 'paper']">
                 <x-slot:actions><a class="mx-btn" href="{{ route('mail.history') }}">🕘 {{ $H('title') }}</a></x-slot:actions>
             </x-ui.toolbar>
-            <div class="mx-filter" style="padding:10px 14px">
-            <label>{{ $H('from') }}<x-ui.date name="from" :value="$from" /></label>
-            <label>{{ $H('to') }}<x-ui.date name="to" :value="$to" /></label>
-            <label class="mx-h32" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" name="paper" value="yes" @checked($paper)> {{ $H('only_papers') }}</label>
-            <button type="submit" class="mx-btn p">{{ $H('show') }}</button>
-            </div>
         </form>
 
         <div class="mx-card" style="overflow:auto">
@@ -45,5 +47,6 @@
         {{-- ⓘ ঘরের যোগফলের পট্টি — টাকা নেই, তাই কেবল কয়টা সারি (পুরো ছাঁকা তালিকা); পেজারের ঠিক উপরে, অন্য তালিকার মতো --}}
         <x-ui.list-totals :rows="$rows" />
         <x-ui.pager :rows="$rows" />
+        </x-ui.filter-layout>
     </div>
 </x-layouts.app>

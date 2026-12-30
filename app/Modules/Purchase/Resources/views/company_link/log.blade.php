@@ -39,6 +39,7 @@
 
         @include('purchase::company_link._flash')
 
+        <x-ui.filtered-list :filters="$filters" :keep="['tab']">
         <div data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             <table class="ui-list w-full">
                 <thead>
@@ -100,5 +101,6 @@
 
         <x-ui.pager :rows="$sends" />
         <x-ui.list-totals :rows="$sends" />
+        </x-ui.filtered-list>
     </div>
 </x-layouts.app>

@@ -4,7 +4,8 @@
 
     <x-ui.page-header :title="__('service::menu.contacts_due')" :subtitle="__('service::field.contacts_due_hint')" />
 
-    <section data-boxed data-contacts-due class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+<x-ui.filtered-list :filters="$filters" :placeholder="__('service::field.job_search')">
+        <section data-boxed data-contacts-due class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <ul class="divide-y divide-(--color-border) text-sm">
             @forelse ($rows as $r)
                 <li class="flex flex-wrap items-center justify-between gap-2 py-2" data-contact-due="{{ $r->job_card_id }}">
@@ -22,4 +23,5 @@
         <x-ui.list-totals :rows="$rows" />
         <div class="mt-3">{{ $rows->links() }}</div>
     </section>
+    </x-ui.filtered-list>
 </x-layouts.app>

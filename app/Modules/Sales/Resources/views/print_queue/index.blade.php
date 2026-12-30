@@ -60,14 +60,15 @@
          অবস্থাতেও নিচের "সব বেরিয়ে গেছে" বার্তাটা উঠত — আর এই পর্দায়
          ওটাই সবচেয়ে খারাপ মিথ্যা, কারণ মানুষ এখানে আসেনই এটা জানতে
          যে কিছু আটকে আছে কি না। --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         {{-- ⭐ শিরোনাম আর খোঁজা — বাকি তালিকার মতো এক বাক্সে, সারি খালি থাকলেও।
              মালিক, ১৯ সেপ্টেম্বর ২০২৬: *"সব মডিউলেই একই অবস্থা, সব ঠিক করো"*। --}}
-        <form method="GET" class="contents">
+        <form id="list-form" method="GET" class="contents">
             <x-ui.toolbar :title="__('sales::menu.print_queue')"
                 :subtitle="__('sales::message.print_queue_note')"
                 :columns="$columns"
-                :search-placeholder="__('sales::message.print_queue_search')" />
+                :search-placeholder="__('sales::message.print_queue_search')" :facets="$filters" />
         </form>
 
         {{-- ⓘ খোঁজা চালু থাকলে শূন্য মানে "মেলেনি", "সব বেরিয়ে গেছে" নয় —
@@ -88,4 +89,5 @@
         @endif
         <x-ui.list-totals :rows="$jobs" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

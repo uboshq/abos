@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\SalesIntel\Http\Controllers;
 
+use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -63,6 +64,11 @@ final class ReviewController implements HasMiddleware
                 'done' => $done->paginate(PerPage::of())->withQueryString(),
                 default => $waiting->paginate(PerPage::of())->withQueryString(),
             },
+            // ⭐ ছাঁকনি — দিন আর ধরন আগের চাবিতেই (`date`, `kind`), এখন প্যানেলে
+            'filters' => Facets::panel([
+                Facets::day('date', (string) __('sales_intel::field.date'), $date->toDateString()),
+                Facets::pick('kind', (string) __('sales_intel::field.kind'), collect(Entry::KINDS)->mapWithKeys(fn (string $k) => [$k => (string) __('sales_intel::message.entry_kind.'.$k)])->all(), (string) __('sales_intel::message.all_kinds')),
+            ], $request),
             'waitingTotal' => (string) (clone $waiting)->sum('net_amount'),
         ]);
     }

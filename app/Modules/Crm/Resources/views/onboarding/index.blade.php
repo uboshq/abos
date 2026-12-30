@@ -16,6 +16,7 @@
 
         <p class="text-sm" data-onboarding-sums>{{ __('crm::onboarding.sums', $sums) }}</p>
 
+        <x-ui.filtered-list :filters="$filters" :placeholder="__('crm::onboarding.search')">
         @if ($rows->isEmpty())
             <p class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm text-(--color-ink-muted)">{{ __('crm::onboarding.none') }}</p>
         @endif
@@ -61,5 +62,6 @@
         </div>
         <x-ui.pager :rows="$rows" />
         <x-ui.list-totals :rows="$rows" />
+        </x-ui.filtered-list>
     </div>
 </x-layouts.app>

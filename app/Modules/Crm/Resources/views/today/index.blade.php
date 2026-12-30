@@ -12,6 +12,12 @@
             : __('crm::today.why_'.$w['code'], ['n' => $w['n'] ?? '']))->join(' · ')).'</span>')],
     ];
 @endphp
+@php
+    // ⭐ ছাঁকনি — পাতার আগের চাবিতেই, এখন সব তালিকার একই প্যানেলে (মালিক, ৩০ ডিসেম্বর ২০২৬: "তালিকার পাশে ফিল্টার বার … সব জায়গায়")
+    $filters = \App\Core\ListFilter\Facets::panel([
+        ! $all ? null : \App\Core\ListFilter\Facets::one('who', __('crm::today.who'), $team, (string) $who),
+    ]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::today.title') }}</x-slot:title>
 
@@ -19,14 +25,11 @@
         <x-ui.page-header :title="__('crm::today.title')" :subtitle="__('crm::today.title_note')" />
     </x-slot:header>
 
-    @if ($all)
-        <form method="GET" action="{{ route('crm.today.index') }}" id="list-form" class="mb-4 flex flex-wrap items-end gap-3">
+        <x-ui.filter-layout :filters="$filters" form="list-form">
+        <form method="GET" action="{{ route('crm.today.index') }}" id="list-form" class="contents">
             {{-- ⓘ ABOS-এর বার (ba3, 20 Dec 2026) — এই ছাঁকনির ফর্মেই, তাই কলাম আর ঘনত্ব বদলালেও বাছা মাস/ধরন থাকে --}}
-            <div class="basis-full"><x-ui.toolbar :title="__('crm::today.title')" :columns="$columns" :search="false" :filter="false" :share="false" :print="false" /></div>
-            <x-ui.select name="who" id="today-who" :label="__('crm::today.who')" :options="$team" :selected="$who" />
-            <x-ui.button type="submit" tone="primary">{{ __('crm::today.show') }}</x-ui.button>
+            <x-ui.toolbar :title="__('crm::today.title')" :columns="$columns" :search="false" :facets="$filters" :share="false" :print="false" />
         </form>
-    @endif
 
     <p data-today-totals class="mb-4 text-sm">{{ __('crm::today.totals', $counts) }}</p>
 
@@ -36,4 +39,5 @@
     </section>
     <div class="mt-3"><x-ui.pager :rows="$rows" /></div>
     <x-ui.list-totals :rows="$rows" />
+    </x-ui.filter-layout>
 </x-layouts.app>

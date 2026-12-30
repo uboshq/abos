@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
@@ -65,8 +66,11 @@ class PipelineInspectionController extends Controller implements HasMiddleware
             'totals' => $found['totals'],
             'from' => $from,
             'to' => $to,
-            'owner' => $owner,
-            'people' => $people,
+            // ⭐ ছাঁকনি — সময় আর কার ডিল (আগের চাবি `from`, `to`, `owner`); না বাছলে শেষ সাত দিন, সবার
+            'filters' => Facets::panel([
+                Facets::dates((string) __('core.list_filter.date')),
+                Facets::pick('owner', (string) __('crm::pipeline.owner'), $people, (string) __('crm::pipeline.everyone')),
+            ], $request, shown: ['from' => $from->toDateString(), 'to' => $to->toDateString()]),
         ]);
     }
 

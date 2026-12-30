@@ -3,6 +3,13 @@
     কে, কখন, কী করলেন, আগে → পরে। খোঁজা যায়; মোছা যায় না। ⛔ মেইলের লেখা বা কে কোন মেইল পড়লেন — এখানে নেই।
 --}}
 @php $H = fn (string $k, array $r = []) => __('mail::field.history.'.$k, $r); @endphp
+@php
+    // ⭐ ছাঁকনি — আগের চাবিতেই, সব তালিকার প্যানেলে (মালিক, ৩০ ডিসেম্বর ২০২৬)
+    $filters = \App\Core\ListFilter\Facets::panel([
+        \App\Core\ListFilter\Facets::dates(__('core.list_filter.date')),
+        \App\Core\ListFilter\Facets::pick('type', $H('col_what'), collect(trans('mail::field.history.types'))->except([''])->all(), trans('mail::field.history.types')['']),
+    ]);
+@endphp
 <x-layouts.app :menu="$menu ?? []">
     <x-slot:title>{{ $H('title') }}</x-slot:title>
     @push('scripts')
@@ -10,21 +17,11 @@
     @endpush
 
     <div class="mailx mx-page" data-mail-history>
-        <form class="mx-card" style="overflow:hidden" method="GET" action="{{ route('mail.history') }}">
-            <x-ui.toolbar :title="$H('title')" :subtitle="$H('info')" :search-placeholder="$H('search')" :filter="false" :export="false" :print="false" :share="false" :quiet="['type', 'from', 'to']">
+        <x-ui.filter-layout :filters="$filters" form="list-form">
+        <form id="list-form" class="mx-card" style="overflow:hidden" method="GET" action="{{ route('mail.history') }}">
+            <x-ui.toolbar :title="$H('title')" :subtitle="$H('info')" :search-placeholder="$H('search')" :facets="$filters" :export="false" :print="false" :share="false" :quiet="['type', 'from', 'to']">
                 <x-slot:actions><a class="mx-btn" href="{{ route('mail.sent') }}">📤 {{ $H('sent_title') }}</a></x-slot:actions>
             </x-ui.toolbar>
-            <div class="mx-filter" style="padding:10px 14px">
-            <label>&nbsp;<span style="display:flex;gap:6px;flex-wrap:wrap">
-                @foreach (trans('mail::field.history.types') as $k => $label)
-                    <a class="mx-chip @if ($type === $k) on @endif" href="{{ route('mail.history', array_filter(['type' => $k ?: null, 'q' => $q ?: null, 'from' => $from, 'to' => $to])) }}">{{ $label }}</a>
-                @endforeach
-            </span></label>
-            <input type="hidden" name="type" value="{{ $type }}">
-            <label>{{ $H('from') }}<x-ui.date name="from" :value="$from" /></label>
-            <label>{{ $H('to') }}<x-ui.date name="to" :value="$to" /></label>
-            <button type="submit" class="mx-btn p">{{ $H('show') }}</button>
-            </div>
         </form>
 
         <div class="mx-card" style="overflow:auto">
@@ -54,5 +51,6 @@
         {{-- ⓘ ঘরের যোগফলের পট্টি — টাকা নেই, তাই কেবল কয়টা সারি (পুরো ছাঁকা তালিকা); পেজারের ঠিক উপরে, অন্য তালিকার মতো --}}
         <x-ui.list-totals :rows="$rows" />
         <x-ui.pager :rows="$rows" />
+        </x-ui.filter-layout>
     </div>
 </x-layouts.app>

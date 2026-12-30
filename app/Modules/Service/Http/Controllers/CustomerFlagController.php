@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -38,9 +40,18 @@ final class CustomerFlagController extends Controller implements HasMiddleware
     {
         $q = CustomerFlag::normal(PhoneInput::text($request, 'q', ''));
 
+        $filters = Columns::set([
+            Columns::between(__('core.list_filter.date'), 'created_at'),
+            Columns::is('kind', (string) __('service::field.flag_kind'), 'kind', (array) __('service::field.flag_is')),
+        ]);
+        $list = CustomerFlag::query()->when($q !== '', fn ($w) => $w->where('phone', 'like', '%'.$q.'%'));
+        $whole = clone $list;
+        $filters->apply($list, $request);
+
         return view('service::flags.index', [
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'menu' => $this->menu->forUser($request->user()),
-            'rows' => CustomerFlag::query()->when($q !== '', fn ($w) => $w->where('phone', 'like', '%'.$q.'%'))->latest('id')->paginate(PerPage::of())->withQueryString(),
+            'rows' => $list->latest('id')->paginate(PerPage::of())->withQueryString(),
         ]);
     }
 

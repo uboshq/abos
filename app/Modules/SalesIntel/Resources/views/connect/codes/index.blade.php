@@ -132,10 +132,11 @@
         </div>
 
         <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <x-ui.filter-layout :filters="$filters" form="list-form">
             <form id="list-form" method="GET" class="contents">
                 <input type="hidden" name="key" value="{{ $key->id }}">
                 <input type="hidden" name="tab" value="{{ $tab }}">
-                <x-ui.toolbar :title="__('sales_intel::connect.codes.tab.'.$tab)" :filter="false"
+                <x-ui.toolbar :title="__('sales_intel::connect.codes.tab.'.$tab)" :facets="$filters" :quiet="['key', 'tab']"
                     :columns="$tab === 'waiting' ? $waitColumns : $codeColumns"
                     :search-placeholder="__($tab === 'waiting' ? 'sales_intel::connect.codes.w_search' : 'sales_intel::connect.codes.search')"
                     :sort="\App\Core\ListFilter\ListSort::labels($tab === 'waiting' ? ['newest', 'oldest'] : ['code', 'newest'])" />
@@ -177,6 +178,7 @@
                 <x-ui.pager :rows="$rows" />
                 <x-ui.list-totals :rows="$rows" />
             @endif
+            </x-ui.filter-layout>
         </div>
     @endif
 </x-layouts.app>

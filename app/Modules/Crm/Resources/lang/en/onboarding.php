@@ -4,6 +4,8 @@ return [
     'title' => 'Onboarding queue',
     'lead' => 'Every shop that agreed, in five steps — red after :days days or more on one step',
     'sums' => 'All :all · live :live · stuck (red) :red',
+    'filter_step' => 'Step',
+    'search' => 'Shop name',
     'none' => 'No shop has agreed yet — press "Agreed" on a shop survey\'s proposal page to bring it here.',
     'step_1' => 'Agreed',
     'step_2' => 'Paid',

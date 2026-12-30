@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -46,9 +49,23 @@ final class InsuranceClaimController extends Controller implements HasMiddleware
         $all = InsuranceClaim::query()->whereIn('job_card_id', $jobs);
         $state = in_array($request->query('state'), InsuranceClaim::STATES, true) ? PhoneInput::text($request, 'state') : null;
 
+        // ⭐ ছাঁকনি — অবস্থা আগের চাবিতেই (`state`, উপরের কার্ডও সেটাই), সাথে জমার তারিখ আর বিমা কোম্পানি
+        $term = trim(PhoneInput::text($request, 'q', ''));
+        $filters = Columns::set([
+            Columns::between(__('core.list_filter.date'), 'filed_on'),
+            Facets::pick('state', (string) __('service::field.insurance_state'), (array) __('service::field.insurance_state_is')),
+            Columns::is('insurer', (string) __('service::field.insurance_insurer'), 'insurer', (clone $all)->distinct()->orderBy('insurer')->pluck('insurer', 'insurer')->filter()->all()),
+        ]);
+        $list = (clone $all)->when($state, fn ($q) => $q->where('state', $state))
+            ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('policy_no', 'like', '%'.$term.'%')
+                ->orWhereHas('job', fn ($j) => $j->where(fn ($o) => $o->where('document_no', 'like', '%'.$term.'%')->orWhere('customer_name', 'like', '%'.$term.'%')))));
+        $whole = clone $list;
+        $filters->apply($list, $request);
+
         return view('service::insurance.index', [
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'menu' => $this->menu->forUser($request->user()),
-            'claims' => (clone $all)->with('job:id,document_no,customer_name')->when($state, fn ($q) => $q->where('state', $state))
+            'claims' => $list->with('job:id,document_no,customer_name')
                 ->latest('filed_on')->latest('id')->paginate(PerPage::of())->withQueryString(),
             'totals' => (clone $all)->selectRaw('state, COUNT(*) AS n, SUM(claimed_amount) AS claimed, SUM(COALESCE(approved_amount, 0)) AS approved')
                 ->groupBy('state')->get()->keyBy('state'),

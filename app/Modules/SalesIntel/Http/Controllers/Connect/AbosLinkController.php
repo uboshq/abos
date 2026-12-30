@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\SalesIntel\Http\Controllers\Connect;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Modules\SalesIntel\Models\Connect\ApiCall;
 use App\Modules\SalesIntel\Models\Connect\ApiKey;
+use App\Modules\SalesIntel\Models\Distributor;
 use App\Modules\SalesIntel\Models\Entry;
 use App\Modules\SalesIntel\Services\EntryService;
 use Illuminate\Http\RedirectResponse;
@@ -46,8 +49,19 @@ final class AbosLinkController
         // ⓘ সংযুক্ত = চাবিটা অন্তত একবার ব্যবহার হয়েছে; অপেক্ষায় = দেওয়া হয়েছে, তাঁর ABOS এখনো ডাকেনি। পাতায় ভাগ, গোনা ডাটাবেজে
         $base = ApiKey::query()->where('kind', 'abos')->whereNull('revoked_at');
         $counts = ['linked' => (clone $base)->whereNotNull('last_used_at')->count(), 'waiting' => (clone $base)->whereNull('last_used_at')->count()];
-        $keys = (clone $base)->when($tab === 'waiting', fn ($q) => $q->whereNull('last_used_at'), fn ($q) => $q->whereNotNull('last_used_at'))
-            ->with('distributor:id,code,name')->orderBy('name')->paginate(PerPage::of())->withQueryString();
+        // ⭐ ছাঁকনি — ডিস্ট্রিবিউটর আর শেষ কবে এসেছে (মালিক, ৩০ ডিসেম্বর ২০২৬); খোঁজা নাম বা কোডে
+        $term = trim(PhoneInput::text($request, 'q'));
+        $filters = Columns::set(array_values(array_filter([
+            $tab === 'waiting' ? null : Columns::between((string) __('sales_intel::connect.field.last_arrived'), 'last_used_at'),
+            Columns::is('distributor', (string) __('sales_intel::field.distributor'), 'distributor_id', Distributor::query()
+                ->whereIn('id', (clone $base)->whereNotNull('distributor_id')->select('distributor_id'))->orderBy('name')
+                ->get(['id', 'code', 'name'])->mapWithKeys(fn (Distributor $d) => [(int) $d->id => $d->code.' · '.$d->name])->all()),
+        ])));
+        $whole = (clone $base)->when($tab === 'waiting', fn ($q) => $q->whereNull('last_used_at'), fn ($q) => $q->whereNotNull('last_used_at'))
+            ->when($term !== '', fn ($q) => $q->whereHas('distributor', fn ($d) => $d->where(fn ($w) => $w->where('name', 'like', "%{$term}%")->orWhere('code', 'like', "%{$term}%"))));
+        $list = clone $whole;
+        $filters->apply($list, $request);
+        $keys = $list->with('distributor:id,code,name')->orderBy('name')->paginate(PerPage::of())->withQueryString();
         $pairs = $this->pairs();
 
         $today = now()->startOfDay();
@@ -65,6 +79,7 @@ final class AbosLinkController
             'tab' => $tab,
             'counts' => $counts + ['twice' => count($pairs)],
             'keys' => $keys,
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'pairs' => $pairs,
             'arrived' => $arrived,
             'products' => $products,

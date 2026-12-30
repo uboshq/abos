@@ -16,6 +16,12 @@
          'total' => 'money', 'raw' => fn ($r) => $r['total']],
     ];
 @endphp
+@php
+    // ⭐ ছাঁকনি — পাতার আগের চাবিতেই, এখন সব তালিকার একই প্যানেলে (মালিক, ৩০ ডিসেম্বর ২০২৬: "তালিকার পাশে ফিল্টার বার … সব জায়গায়")
+    $filters = \App\Core\ListFilter\Facets::panel([
+        \App\Core\ListFilter\Facets::month('from', __('crm::revenue.from'), $from->format('Y-m')),
+    ]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::revenue.title') }}</x-slot:title>
 
@@ -25,14 +31,11 @@
 
     <x-ui.errors />
 
+    <x-ui.filter-layout :filters="$filters" form="list-form">
     <div class="mb-4 flex flex-wrap items-end gap-4">
-        <form method="GET" action="{{ route('crm.revenue.index') }}" id="list-form" class="flex flex-wrap items-end gap-2">
+        <form method="GET" action="{{ route('crm.revenue.index') }}" id="list-form" class="contents">
             {{-- ⓘ ABOS-এর বার (ba3, 20 Dec 2026) — এই ছাঁকনির ফর্মেই, তাই কলাম আর ঘনত্ব বদলালেও বাছা মাস/ধরন থাকে --}}
-            <div class="basis-full"><x-ui.toolbar :title="__('crm::revenue.title')" :columns="$columns" :search="false" :filter="false" :share="false" :print="false" /></div>
-            <label class="flex flex-col gap-1 text-sm">{{ __('crm::revenue.from') }}
-                <x-ui.month name="from" :value="$from->format('Y-m')" :ahead="36" />
-            </label>
-            <x-ui.button type="submit">{{ __('crm::revenue.show') }}</x-ui.button>
+            <div class="basis-full"><x-ui.toolbar :title="__('crm::revenue.title')" :columns="$columns" :search="false" :facets="$filters" :share="false" :print="false" /></div>
         </form>
         @can('crm.revenue.manage')
             <form method="GET" action="{{ route('crm.revenue.find') }}" class="flex items-end gap-2">
@@ -60,4 +63,5 @@
         <div class="mt-3"><x-ui.pager :rows="$rows" /></div>
         <x-ui.list-totals :rows="$rows" />
     @endif
+    </x-ui.filter-layout>
 </x-layouts.app>

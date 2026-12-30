@@ -26,21 +26,7 @@
                     </a>
                 @endforeach
             </nav>
-            <form method="GET" class="ms-auto flex items-center gap-2">
-                <input type="hidden" name="tab" value="{{ $tab }}">
-                <label class="sr-only" for="review-date">{{ __('sales_intel::field.date') }}</label>
-                {{-- ⓘ ABOS-এর নিজের তারিখের ঘর (dd-mm-yyyy) — ব্রাউজারের কাঁচা ঘর নয় (গেট, ২ ডিসেম্বর ২০২৬) --}}
-                <x-ui.date id="review-date" name="date" :value="$date->toDateString()" />
-
-                <label class="sr-only" for="review-kind">{{ __('sales_intel::field.kind') }}</label>
-                <select id="review-kind" name="kind" class="h-(--spacing-field) rounded-(--radius-field) border border-(--color-border) px-2">
-                    <option value="">{{ __('sales_intel::message.all_kinds') }}</option>
-                    @foreach (\App\Modules\SalesIntel\Models\Entry::KINDS as $k)
-                        <option value="{{ $k }}" @selected(request('kind') === $k)>{{ __('sales_intel::message.entry_kind.'.$k) }}</option>
-                    @endforeach
-                </select>
-                <x-ui.button type="submit" tone="secondary">{{ __('sales_intel::action.show') }}</x-ui.button>
-            </form>
+            <span class="ms-auto"></span>
             @if ($tab === 'waiting' && $counts['waiting'] > 0)
                 <x-ui.button type="submit" tone="primary" form="approve-many">{{ __('sales_intel::action.approve_picked') }}</x-ui.button>
             @endif
@@ -49,6 +35,7 @@
         <x-ui.saved flush />
         <x-ui.errors />
 
+        <x-ui.filtered-list :filters="$filters" :keep="['tab']">
         <div data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             @if ($tab === 'missing')
                 <table class="ui-grid w-full text-sm">
@@ -139,5 +126,6 @@
 
         <x-ui.pager :rows="$rows" />
         <x-ui.list-totals :rows="$rows" />
+        </x-ui.filtered-list>
     </div>
 </x-layouts.app>

@@ -42,6 +42,7 @@ return [
     'col_voucher' => 'ভাউচার',
     'col_who' => 'কে, কখন',
     'col_state' => 'অবস্থা',
+    'log_search' => 'কার নামে বা চেকের নম্বর',
     'state_printed' => 'ছাপা',
     'state_spoiled' => 'নষ্ট পাতা',
     'state_free' => 'হিসাব ছাড়া',

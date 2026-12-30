@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Finance\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
+use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\ListDates;
 use App\Core\Services\MenuBuilder;
 use App\Modules\Finance\Models\CapitalEntry;
 use App\Modules\Finance\Models\ProfitShare;
@@ -181,7 +183,10 @@ final class ProfitDistributionController implements HasMiddleware
              */
             'outstanding' => $this->distribution->outstanding(),
             // ⭐ সর্বমোট — সব পাতার বণ্টন মিলে ([[GrandTotals]]); পাতা ভাঙার আগে, কারণ paginate() কোয়েরিতে সীমা বসায়
+            // ⭐ আগের বণ্টনের ছাঁকনি — তারিখ ধরে (মালিক, ৩০ ডিসেম্বর ২০২৬); মোটও ছাঁকা সারিরই
+            'filters' => Facets::panel([Facets::dates((string) __('core.list_filter.date'))], $request),
             'grand' => $this->grandTotals($list = ProfitShare::query()->inViewedBranch()
+                ->tap(fn ($q) => ListDates::narrow($q, $request, 'trx_date'))
                 ->posted()
                 ->with('person')
                 ->orderByDesc('trx_date')

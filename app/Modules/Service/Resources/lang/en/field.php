@@ -1407,4 +1407,15 @@ return [
     'decline_code' => 'Reason if no',
     'decline_is' => ['price' => 'Price too high', 'time' => 'Takes too long', 'not_worth' => 'Not worth repairing', 'buy_new' => 'Will buy new', 'elsewhere' => 'Repairing elsewhere', 'other' => 'Other'],
     'kpi_declines' => 'Why quotes were declined',
+    // ⭐ তালিকার ছাঁকনি (মালিক, ৩০ ডিসেম্বর ২০২৬)
+    'tool_out' => 'With a technician',
+    'tool_search' => 'Code or tool name',
+    'bulletin_search' => 'Title, model or text',
+    'ewaste_search' => 'Recycler or certificate no',
+    'job_search' => 'Job no, name or phone',
+    'contact_when' => 'When',
+    'contact_late' => 'Overdue',
+    'contact_later_today' => 'Later today',
+    'shift_read' => 'Read',
+    'shift_search' => 'Words in the note',
 ];

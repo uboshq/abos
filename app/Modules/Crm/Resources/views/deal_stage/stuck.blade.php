@@ -29,6 +29,7 @@
     </section>
 
     <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <x-ui.filtered-list :filters="$filters">
         {{-- ⓘ আটকে থাকা ডিল — মুহূর্তে গোনা রিপোর্ট (StuckDeals), ⋮ থেকে সুযোগ খোলা --}}
         <x-ui.table :rows="$rows" :empty="__('crm::alert.none')" :row-attributes="fn ($r) => ['data-stuck-deal' => $r['deal']->document_no]"
                     :view-url="fn ($r) => route('sales.opportunity.show', $r['deal']->id)" :columns="[
@@ -41,5 +42,6 @@
         ]" />
         <div class="mt-3">{{ $rows->links() }}</div>
         <x-ui.list-totals :rows="$rows" />
+        </x-ui.filtered-list>
     </section>
 </x-layouts.app>

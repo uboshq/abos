@@ -31,10 +31,12 @@
 
     <x-ui.errors />
 
+    <x-ui.filtered-list :filters="$filters" :placeholder="__('accounts::cheque_print.log_search')">
     <div data-cheque-log>
         <x-ui.table :rows="$prints" :grand="$grand ?? []" :columns="$columns" :empty="__('accounts::cheque_print.log_none')" />
     </div>
 
     <div class="mt-3"><x-ui.pager :rows="$prints" /></div>
     <x-ui.list-totals :rows="$prints" :grand="$grand ?? []" :columns="$columns" />
+    </x-ui.filtered-list>
 </x-layouts.app>

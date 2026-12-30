@@ -3,6 +3,12 @@
     $ym = $month->format('Y-m');
     $metrics = \App\Modules\Crm\Services\ActivityGoals::METRICS;
 @endphp
+@php
+    // ⭐ ছাঁকনি — পাতার আগের চাবিতেই, এখন সব তালিকার একই প্যানেলে (মালিক, ৩০ ডিসেম্বর ২০২৬: "তালিকার পাশে ফিল্টার বার … সব জায়গায়")
+    $filters = \App\Core\ListFilter\Facets::panel([
+        \App\Core\ListFilter\Facets::month('month', __('crm::goal.month'), $ym),
+    ]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::goal.title') }}</x-slot:title>
 
@@ -13,13 +19,10 @@
     <x-ui.saved />
     <x-ui.errors />
 
-    <form method="GET" action="{{ route('crm.goal.index') }}" id="list-form" class="mb-4 flex flex-wrap items-end gap-2">
-
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <form method="GET" action="{{ route('crm.goal.index') }}" id="list-form" class="contents">
         {{-- ⓘ ABOS-এর বার (ba3, 20 Dec 2026) — এই ছাঁকনির ফর্মেই, তাই কলাম আর ঘনত্ব বদলালেও বাছা মাস/ধরন থাকে --}}
-
-        <div class="basis-full"><x-ui.toolbar :title="__('crm::goal.title')" :search="false" :filter="false" :share="false" :print="false" /></div>
-        <x-ui.month name="month" :value="$ym" />
-        <x-ui.button type="submit" tone="secondary">{{ __('crm::goal.show') }}</x-ui.button>
+        <x-ui.toolbar :title="__('crm::goal.title')" :search="false" :facets="$filters" :share="false" :print="false" />
     </form>
 
     @if (! $canManage && $place['rank'] !== null)
@@ -60,4 +63,5 @@
             </form>
         </section>
     @endif
+    </x-ui.filter-layout>
 </x-layouts.app>

@@ -18,7 +18,8 @@
         <div><x-ui.button type="submit">{{ __('service::field.bulletin_add') }}</x-ui.button></div>
     </form>
 
-    <section data-boxed data-bulletin-list class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+<x-ui.filtered-list :filters="$filters" :placeholder="__('service::field.bulletin_search')">
+        <section data-boxed data-bulletin-list class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <ul class="divide-y divide-(--color-border) text-sm">
             @forelse ($bulletins as $b)
                 <li class="flex flex-wrap items-start justify-between gap-2 py-2" data-bulletin="{{ $b->id }}">
@@ -40,4 +41,5 @@
         <x-ui.list-totals :rows="$bulletins" />
         <div class="mt-3">{{ $bulletins->links() }}</div>
     </section>
+    </x-ui.filtered-list>
 </x-layouts.app>

@@ -13,6 +13,7 @@
 
         <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::experiment.note', ['n' => \App\Modules\Commerce\Services\Experiments::MIN_VISITORS]) }}</p>
 
+        <x-ui.filtered-list :filters="$filters" :placeholder="__('commerce::experiment.search')">
         @forelse ($rows as $e)
             @php($r = $results[$e->id])
             <section data-boxed aria-labelledby="exp-{{ $e->id }}" class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
@@ -64,6 +65,7 @@
         @endforelse
         <x-ui.pager :rows="$rows" />
         <x-ui.list-totals :rows="$rows" />
+        </x-ui.filtered-list>
 
         @if ($canManage && $shops !== [])
             <form method="POST" action="{{ route('commerce.experiment.store') }}" data-boxed aria-labelledby="new-h"

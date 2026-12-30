@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\SalesIntel\Http\Controllers;
 
+use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
@@ -57,6 +58,12 @@ final class TargetController implements HasMiddleware
             : $this->plans->latest($year);
 
         $all = collect($plan === null ? [] : $this->monthRows($plan, $year, $month));
+        $kinds = $all->pluck('kind')->unique()->mapWithKeys(fn ($k) => [(string) $k => (string) __('sales_intel::target.kind.'.$k)])->all();
+        // ⭐ ছাঁকনি — বছর আর মাস আগের চাবিতেই; মাসের ট্যাবে ধরনও
+        $kind = PhoneInput::text($request, 'kind');
+        $all = $all->when($tab === 'month' && isset($kinds[$kind]), fn ($rows) => $rows->where('kind', $kind)->values());
+        $months = collect(range(1, 12))->mapWithKeys(fn (int $m) => [$m => Carbon::create($year, $m, 1)->locale(app()->getLocale())->translatedFormat('F')])->all();
+
         $per = PerPage::of();
         $current = LengthAwarePaginator::resolveCurrentPage();
         $budgets = BudgetLine::query()->where('plan_id', $plan->id ?? 0)->where('month', $month);
@@ -70,6 +77,11 @@ final class TargetController implements HasMiddleware
                 'pace' => Money::sumOf($all, fn ($r) => $r['pace'] ?? '0')],
             'budgets' => (clone $budgets)->with(['geoUnit', 'product'])->orderBy('id')->paginate($per)->withQueryString(),
             'budgetTotal' => Money::of((string) (clone $budgets)->sum('amount')),
+            'filters' => Facets::panel([
+                Facets::number('year', (string) __('sales_intel::target.filter_year'), 2020, 2100, '', (string) $year),
+                Facets::one('month', (string) __('sales_intel::target.filter_month'), $months, (string) $month),
+                $tab === 'month' && $kinds !== [] ? Facets::pick('kind', (string) __('sales_intel::target.col_kind'), $kinds) : null,
+            ], $request),
             'versions' => TargetPlan::query()->where('year', $year)->with('decider:id,name')->orderByDesc('version')->get(),
             'canDecide' => $plan !== null && $plan->status === 'submitted' && $this->user($request)->can('sales_intel.target.approve')
                 && (int) $plan->getAttribute('updated_by') !== (int) $this->user($request)->id,

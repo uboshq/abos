@@ -22,8 +22,10 @@
 
     <x-ui.saved from="status" />
 
+    <x-ui.filter-layout :filters="$filters" form="list-form">
     <div data-boxed data-doctor-list class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('sales::doctor.title')" :count="(string) $doctors->total()" :columns="$columns" :search-placeholder="__('sales::doctor.search')">
+        <form id="list-form" method="GET" class="contents">
+        <x-ui.toolbar :title="__('sales::doctor.title')" :count="(string) $doctors->total()" :columns="$columns" :search-placeholder="__('sales::doctor.search')" :facets="$filters">
             <x-slot:actions>
                 <x-ui.button tone="secondary" :href="route('sales.doctor.index', array_filter(['q' => request('q'), 'inactive' => $inactive ? null : 1]))"
                              aria-pressed="{{ $inactive ? 'true' : 'false' }}" data-doctor-inactive>
@@ -34,8 +36,10 @@
                 @endif
             </x-slot:actions>
         </x-ui.toolbar>
+        </form>
         <x-ui.table :empty="__('sales::doctor.empty')" :rows="$doctors" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
         <x-ui.list-totals :rows="$doctors" />
         <x-ui.pager :rows="$doctors" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

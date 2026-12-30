@@ -55,6 +55,13 @@
     );
 @endphp
 
+@php
+    // ⭐ ছাঁকনি — উপরের কার্ডের একই চাবিতে, সব তালিকার প্যানেলে (মালিক, ৩০ ডিসেম্বর ২০২৬)
+    $filters = \App\Core\ListFilter\Facets::panel([
+        \App\Core\ListFilter\Facets::one('type', __('inventory::analysis.title'), collect($types)->mapWithKeys(fn ($t) => [$t => __('inventory::analysis.'.$t)])->all(), $type),
+        \App\Core\ListFilter\Facets::one('days', __('inventory::analysis.window'), collect($windows)->mapWithKeys(fn ($w) => [$w => trans_choice('inventory::analysis.days', $w, ['count' => $w])])->all(), (string) $days),
+    ]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('inventory::analysis.title') }}</x-slot:title>
 
@@ -95,7 +102,9 @@
         </div>
 
         {{-- তালিকা --}}
-        <div class="mt-5 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <div class="mt-5"></div>
+        <x-ui.filtered-list :filters="$filters">
+        <div class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             @if ($products->isEmpty())
                 <p class="p-8 text-center text-(--color-ink-muted)">
                     {{ __('inventory::analysis.empty') }}
@@ -149,5 +158,6 @@
                 </table>
             @endif
         </div>
+        </x-ui.filtered-list>
     </div>
 </x-layouts.app>

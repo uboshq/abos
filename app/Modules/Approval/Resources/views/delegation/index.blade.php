@@ -149,6 +149,7 @@
         {{-- ── আমি দিয়েছি ─────────────────────────────────────── --}}
         <section class="min-w-0" data-delegation-given>
             <h2 class="mb-2 font-semibold">{{ __('approval::field.delegation_given') }}</h2>
+            <x-ui.filtered-list :filters="$filters">
 
             <div class="space-y-2">
                 @forelse ($given as $row)
@@ -242,6 +243,7 @@
 
             <x-ui.pager :rows="$given" />
             <x-ui.list-totals :rows="$given" />
+            </x-ui.filtered-list>
         </section>
 
         {{-- ── আমাকে দেওয়া ───────────────────────────────────── --}}

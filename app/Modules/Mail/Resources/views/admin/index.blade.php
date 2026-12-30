@@ -10,6 +10,10 @@
     $pct = $kpi['quota_gb'] > 0 ? (int) round($kpi['used_gb'] / $kpi['quota_gb'] * 100) : 0;
     $peopleJson = $people->map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'designation' => (string) ($u->designation ?? ''), 'email' => $u->email])->values();
 @endphp
+@php
+    // ⭐ ছাঁকনি — উপরের চিপের একই চাবিতে (`show`), সব তালিকার প্যানেলে (মালিক, ৩০ ডিসেম্বর ২০২৬)
+    $filters = \App\Core\ListFilter\Facets::panel([\App\Core\ListFilter\Facets::one('show', $A('col_status'), collect(['all', 'active', 'paused', 'shared'])->mapWithKeys(fn ($c) => [$c => __('mail::field.admin.chips.'.$c, ['n' => $counts[$c]])])->all(), $chip)]);
+@endphp
 <x-layouts.app :menu="$menu ?? []">
     <x-slot:title>{{ $A('title') }}</x-slot:title>
     @push('scripts')
@@ -53,9 +57,9 @@
             </div>
         @endif
 
-        <form method="GET" action="{{ route('mail.addresses') }}" class="mx-card" style="overflow:hidden">
-            <input type="hidden" name="show" value="{{ $chip }}">
-            <x-ui.toolbar :title="$A('title')" :subtitle="$A('info')" :search-placeholder="$A('search')" :filter="false" :export="false" :print="false" :share="false" :quiet="['show']">
+        <x-ui.filter-layout :filters="$filters" form="list-form">
+        <form id="list-form" method="GET" action="{{ route('mail.addresses') }}" class="mx-card" style="overflow:hidden">
+            <x-ui.toolbar :title="$A('title')" :subtitle="$A('info')" :search-placeholder="$A('search')" :facets="$filters" :export="false" :print="false" :share="false" :quiet="['show']">
                 <x-slot:actions>
                     @foreach (['all', 'active', 'paused', 'shared'] as $c)
                         <a class="mx-chip @if ($chip === $c) on @endif" href="{{ route('mail.addresses', ['show' => $c, 'q' => $q ?: null]) }}">{{ __('mail::field.admin.chips.'.$c, ['n' => $counts[$c]]) }}</a>
@@ -129,6 +133,7 @@
         {{-- ⭐ ৫০টা করে পাতা (মালিক, ২৮ নভেম্বর ২০২৬, সিদ্ধান্ত ১-খ) --}}
         <x-ui.list-totals :rows="$rows" />
         <x-ui.pager :rows="$rows" />
+        </x-ui.filter-layout>
 
         {{-- ⋯ মেনু (পর্দা ১০) --}}
         <div class="mx-menu" data-row-menu hidden>

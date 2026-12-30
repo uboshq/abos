@@ -14,6 +14,8 @@ return [
         'draft' => 'Draft', 'submitted' => 'Waiting for approval', 'approved' => 'Approved', 'returned' => 'Sent back for changes', 'rejected' => 'Rejected',
     ],
     'kind' => ['lifting' => 'Lifting', 'secondary' => 'Secondary'],
+    'filter_year' => 'Year',
+    'filter_month' => 'Month',
     'col_kind' => 'Kind',
     'col_who' => 'For',
     'col_territory' => 'Territory',

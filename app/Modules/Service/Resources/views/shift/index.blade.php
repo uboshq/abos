@@ -20,7 +20,8 @@
         </div>
     </form>
 
-    <section data-boxed data-shift-list class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+<x-ui.filtered-list :filters="$filters" :placeholder="__('service::field.shift_search')">
+        <section data-boxed data-shift-list class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <ul class="divide-y divide-(--color-border) text-sm">
             @forelse ($notes as $n)
                 <li class="grid gap-1 py-2" data-shift-note="{{ $n->id }}">
@@ -57,4 +58,5 @@
         <x-ui.list-totals :rows="$notes" />
         <div class="mt-3">{{ $notes->links() }}</div>
     </section>
+    </x-ui.filtered-list>
 </x-layouts.app>

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\SalesIntel\Http\Controllers;
 
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
@@ -56,10 +59,23 @@ final class IncentiveController implements HasMiddleware
             ->when($tab === 'active', $active)
             ->when($tab === 'ended', fn ($q) => $q->where(fn ($w) => $w->where('is_active', false)->orWhere('ends_on', '<', $today)))
             ->orderByDesc('starts_on')->orderBy('name');
+        $paid = IncentivePayout::query()->with('rule')
+            ->where('period_from', $month->toDateString())->where('period_to', $month->copy()->endOfMonth()->toDateString());
 
-        $payouts = $tab !== 'calc' ? null : IncentivePayout::query()->with('rule')
-            ->where('period_from', $month->toDateString())->where('period_to', $month->copy()->endOfMonth()->toDateString())
-            ->orderByDesc('paid')->paginate(PerPage::of())->withQueryString();
+        // ⭐ ছাঁকনি — নিয়মের ট্যাবে ধরন আর হিসাবের ভিত্তি, হিসাবের ট্যাবে মাস (আগের চাবি `month`) আর কে পাবে
+        $names = fn (string $key, array $values): array => array_combine($values, array_map(fn (string $v): string => (string) __('sales_intel::incentive.'.$key.'.'.$v), $values));
+        $filters = Columns::set($tab === 'calc' ? [
+            Facets::month('month', (string) __('sales_intel::incentive.col_period'), $month->format('Y-m')),
+            Columns::is('payee', (string) __('sales_intel::incentive.col_payee'), 'payee_type', $names('payee', IncentiveRule::PAYEES)),
+        ] : [
+            Columns::is('type', (string) __('sales_intel::incentive.col_type'), 'type', $names('type', IncentiveRule::TYPES)),
+            Columns::is('base', (string) __('sales_intel::incentive.col_base'), 'base', $names('base', IncentiveRule::BASES)),
+        ]);
+        $whole = $tab === 'calc' ? clone $paid : clone $rules;
+        $filters->apply($tab === 'calc' ? $paid : $rules, $request);
+
+        $payoutTotal = $tab === 'calc' ? (string) (clone $paid)->sum('paid') : '0';
+        $payouts = $tab !== 'calc' ? null : $paid->orderByDesc('paid')->paginate(PerPage::of())->withQueryString();
 
         return view('sales_intel::incentive.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -71,8 +87,8 @@ final class IncentiveController implements HasMiddleware
                 'ended' => IncentiveRule::query()->where(fn ($w) => $w->where('is_active', false)->orWhere('ends_on', '<', $today))->count(),
             ],
             'payouts' => $payouts,
-            'payoutTotal' => $payouts === null ? '0' : (string) IncentivePayout::query()->where('period_from', $month->toDateString())
-                ->where('period_to', $month->copy()->endOfMonth()->toDateString())->sum('paid'),
+            'payoutTotal' => $payoutTotal,
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'names' => $payouts === null ? [] : $this->payeeNames(collect($payouts->items())),
         ]);
     }

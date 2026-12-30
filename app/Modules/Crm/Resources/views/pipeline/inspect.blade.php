@@ -9,13 +9,6 @@
 
     <x-ui.errors />
 
-    <form method="GET" action="{{ route('crm.pipeline.inspect') }}" class="mb-4 flex flex-wrap items-end gap-3">
-        <x-ui.field name="from" id="pipe-from" type="date" :label="__('crm::pipeline.from')" :value="$from->toDateString()" />
-        <x-ui.field name="to" id="pipe-to" type="date" :label="__('crm::pipeline.to')" :value="$to->toDateString()" />
-        <x-ui.select name="owner" id="pipe-owner" :label="__('crm::pipeline.owner')" :options="['' => __('crm::pipeline.everyone')] + $people" :selected="$owner" />
-        <x-ui.button type="submit" tone="primary">{{ __('crm::pipeline.show') }}</x-ui.button>
-    </form>
-
     <p data-pipeline-totals class="mb-4 text-sm">
         {{ __('crm::pipeline.totals', [
             'open' => $totals['open'],
@@ -31,6 +24,7 @@
 
     <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 font-semibold">{{ __('crm::pipeline.changes') }}</h2>
+        <x-ui.filtered-list :filters="$filters">
         {{-- ⓘ সময়ের ভেতরে বদলানো ডিল — মুহূর্তে গোনা রিপোর্ট (PipelineInspection), ⋮ থেকে সুযোগ খোলা --}}
         {{-- ⓘ শেষ সারি: সময়ের সব বদলানো ডিলের (সব পাতার) মূল্যের নিট বদল — PipelineInspection-এর গোনা, মূল্য-দেখার পাহারা মেনে --}}
         <x-ui.table :rows="$rows" :empty="__('crm::pipeline.no_changes')" :row-attributes="fn ($d) => ['data-deal' => $d['document_no']]"
@@ -44,6 +38,7 @@
         ]" />
         <div class="mt-3"><x-ui.pager :rows="$rows" /></div>
         <x-ui.list-totals :rows="$rows" />
+        </x-ui.filtered-list>
     </section>
 
     <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

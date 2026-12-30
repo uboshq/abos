@@ -1,4 +1,14 @@
 {{-- ⭐ CRM চতুর্থ ফাঁক ২৪ — লিড আর সুযোগ একসাথে বদলানো ([[BulkChangeController]]) --}}
+@php
+    // ⭐ ছাঁকনি — পাতার আগের চাবিতেই (`f_…`), এখন সব তালিকার একই প্যানেলে (মালিক, ৩০ ডিসেম্বর ২০২৬)
+    $filters = \App\Core\ListFilter\Facets::panel([
+        \App\Core\ListFilter\Facets::text('f_q', __('crm::bulk.search')),
+        \App\Core\ListFilter\Facets::pick('f_owner_id', __('crm::bulk.owner_now'), $people, __('crm::bulk.anyone')),
+        $tab !== 'leads' ? null : \App\Core\ListFilter\Facets::pick('f_status', __('crm::bulk.status'), $choices['statuses'], __('crm::bulk.any')),
+        $tab !== 'leads' ? null : \App\Core\ListFilter\Facets::pick('f_source', __('crm::bulk.source'), $choices['sources'], __('crm::bulk.any')),
+        $tab === 'leads' ? null : \App\Core\ListFilter\Facets::pick('f_stage_id', __('crm::bulk.stage'), $choices['stages'], __('crm::bulk.any')),
+    ]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::bulk.title') }}</x-slot:title>
 
@@ -21,18 +31,7 @@
         <a href="{{ route('crm.bulk.index', ['tab' => 'deals']) }}" @class(['underline', 'font-semibold' => $tab === 'deals'])>{{ __('crm::bulk.deals') }}</a>
     </nav>
 
-    <form method="GET" action="{{ route('crm.bulk.index') }}" class="mb-4 flex flex-wrap items-end gap-3">
-        <input type="hidden" name="tab" value="{{ $tab }}">
-        <x-ui.field name="f_q" id="bulk-q" :label="__('crm::bulk.search')" :value="$filter['q']" />
-        <x-ui.select name="f_owner_id" id="bulk-f-owner" :label="__('crm::bulk.owner_now')" :options="['' => __('crm::bulk.anyone')] + $people" :selected="$filter['owner_id']" />
-        @if ($tab === 'leads')
-            <x-ui.select name="f_status" id="bulk-f-status" :label="__('crm::bulk.status')" :options="['' => __('crm::bulk.any')] + $choices['statuses']" :selected="$filter['status']" />
-            <x-ui.select name="f_source" id="bulk-f-source" :label="__('crm::bulk.source')" :options="['' => __('crm::bulk.any')] + $choices['sources']" :selected="$filter['source']" />
-        @else
-            <x-ui.select name="f_stage_id" id="bulk-f-stage" :label="__('crm::bulk.stage')" :options="['' => __('crm::bulk.any')] + $choices['stages']" :selected="$filter['stage_id']" />
-        @endif
-        <x-ui.button type="submit">{{ __('crm::bulk.find') }}</x-ui.button>
-    </form>
+    <x-ui.filtered-list :filters="$filters" :keep="['tab']">
 
     <form method="POST" action="{{ route('crm.bulk.apply') }}">
         @csrf
@@ -95,4 +94,5 @@
             @endif
         </section>
     </form>
+    </x-ui.filtered-list>
 </x-layouts.app>

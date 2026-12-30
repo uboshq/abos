@@ -13,6 +13,12 @@
          'render' => fn ($r) => collect($r['missing'])->map(fn ($f) => __('crm::quality.fields.'.$f))->implode(', ') ?: '—'],
     ];
 @endphp
+@php
+    // ⭐ ছাঁকনি — পাতার আগের চাবিতেই, এখন সব তালিকার একই প্যানেলে (মালিক, ৩০ ডিসেম্বর ২০২৬: "তালিকার পাশে ফিল্টার বার … সব জায়গায়")
+    $filters = \App\Core\ListFilter\Facets::panel([
+        $object !== 'leads' ? null : \App\Core\ListFilter\Facets::pick('owner', __('crm::quality.owner'), $people, __('crm::quality.everyone')),
+    ]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::quality.title') }}</x-slot:title>
 
@@ -26,15 +32,12 @@
         @endforeach
     </nav>
 
-    @if ($object === 'leads')
-        <form method="GET" action="{{ route('crm.quality.index') }}" id="list-form" class="mb-4 flex flex-wrap items-end gap-3">
+        <x-ui.filter-layout :filters="$filters" form="list-form">
+        <form method="GET" action="{{ route('crm.quality.index') }}" id="list-form" class="contents">
+            <input type="hidden" name="object" value="{{ $object }}">
             {{-- ⓘ ABOS-এর বার (ba3, 20 Dec 2026) — এই ছাঁকনির ফর্মেই, তাই কলাম আর ঘনত্ব বদলালেও বাছা মাস/ধরন থাকে --}}
-            <div class="basis-full"><x-ui.toolbar :title="__('crm::quality.title')" :columns="$columns" :search="false" :filter="false" :share="false" :print="false" /></div>
-            <input type="hidden" name="object" value="leads">
-            <x-ui.select name="owner" id="quality-owner" :label="__('crm::quality.owner')" :options="['' => __('crm::quality.everyone')] + $people" :selected="$owner" />
-            <x-ui.button type="submit">{{ __('crm::quality.show') }}</x-ui.button>
+            <x-ui.toolbar :title="__('crm::quality.title')" :columns="$columns" :search="false" :facets="$filters" :share="false" :print="false" />
         </form>
-    @endif
 
     <p data-quality-totals class="mb-4 text-sm">{{ __('crm::quality.totals', ['n' => $found['total'], 'avg' => $found['average'] ?? '—']) }}</p>
 
@@ -69,4 +72,5 @@
             @endforelse
         </section>
     @endif
+    </x-ui.filter-layout>
 </x-layouts.app>

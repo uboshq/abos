@@ -244,6 +244,7 @@
                      class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 <h2 class="mb-3 font-semibold">{{ __('finance::field.past_distributions') }}</h2>
 
+                <x-ui.filtered-list :filters="$filters">
                 <x-ui.table :rows="$history" :columns="$historyColumns"
                             :grand="$grand ?? []"
                             :view-url="fn ($r) => $r->voucher_id ? route('accounts.voucher.show', $r->voucher_id) : null"
@@ -251,6 +252,7 @@
 
                 <x-ui.pager :rows="$history" />
                 <x-ui.list-totals :rows="$history" :grand="$grand ?? []" :columns="$historyColumns" />
+                </x-ui.filtered-list>
             </section>
         </div>
     </div>

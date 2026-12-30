@@ -24,15 +24,14 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('sales_intel::menu.stock') }}</x-slot:title>
 
+    <x-ui.filter-layout :filters="$filters" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <form id="list-form" method="GET" class="contents">
             <x-ui.toolbar :title="__('sales_intel::menu.stock')" :info="__('sales_intel::stock.info')"
                 :count="$on ? __('sales_intel::stock.on_day', ['date' => $on->format('d-m-Y')]) : __('sales_intel::stock.last_day')"
                 :columns="$columns"
-                :search-placeholder="__('sales_intel::stock.search')" />
-            <div class="flex flex-wrap items-end gap-2 border-t border-(--color-border) px-4 py-2">
-                <x-ui.field name="on" type="date" :label="__('sales_intel::stock.pick_day')" :value="$on?->toDateString()" max="{{ now()->toDateString() }}" />
-                <x-ui.button type="submit" tone="secondary">{{ __('sales_intel::stock.show') }}</x-ui.button>
+                :search-placeholder="__('sales_intel::stock.search')" :facets="$filters" />
+            <div class="flex flex-wrap items-end gap-2 px-4">
                 @if ($on)
                     <a href="{{ route('sales_intel.stock.index') }}" class="text-sm text-(--color-link) underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">{{ __('sales_intel::stock.back_to_last') }}</a>
                 @endif
@@ -48,4 +47,5 @@
         <x-ui.pager :rows="$rows" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

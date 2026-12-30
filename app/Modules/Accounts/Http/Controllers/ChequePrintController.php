@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\Cheque;
@@ -254,9 +257,19 @@ class ChequePrintController extends Controller implements HasMiddleware
             // ⛔ হিসাব ছাড়া চেক কেবল যাঁর সেই চাবি আছে, তিনিই দেখেন
             ->when(! $mayFree, fn ($q) => $q->where('off_books', false))
             ->with(['book', 'voucher', 'printer'])
-            ->latest('id');
+            ->when(($term = trim(PhoneInput::text($request, 'q', ''))) !== '', fn ($q) => $q->where(fn ($w) => $w->where('payee', 'like', '%'.$term.'%')
+                ->orWhere('cheque_no', ctype_digit($term) ? (int) $term : -1)));
+        $filters = Columns::set([
+            Columns::between(__('core.list_filter.date'), 'created_at'),
+            Columns::is('state', (string) __('accounts::cheque_print.col_state'), 'status', [ChequePrint::PRINTED => (string) __('accounts::cheque_print.state_printed'), ChequePrint::SPOILED => (string) __('accounts::cheque_print.state_spoiled')]),
+            $mayFree ? Columns::is('free', (string) __('accounts::cheque_print.col_voucher'), 'off_books', ['1' => (string) __('accounts::cheque_print.state_free')]) : null,
+        ]);
+        $whole = clone $query;
+        $filters->apply($query, $request);
+        $query->latest('id');
 
         return view('accounts::cheque_print.log', [
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'menu' => $this->menu->forUser($request->user()),
             'prints' => (clone $query)->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'grand' => $this->grandTotals($query->where('status', ChequePrint::PRINTED), ['amount' => 't.amount']),
