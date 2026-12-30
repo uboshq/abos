@@ -369,3 +369,64 @@ jobs:
           DB_DATABASE: abos_test
           DB_USERNAME: root
           DB_PASSWORD: ""
+
+  # ── লাইভের ডাটাবেজ MariaDB, উপরের গেট MySQL (৩০ ডিসেম্বর ২০২৬) ──────────
+  #
+  # দুই সাইটই MariaDB 11.4-এ চলে, অথচ সব পরীক্ষা হত MySQL 8.4-এ। দুইটা প্রায়
+  # এক, কিন্তু মাইগ্রেশনে (সূচক, বাঁধন, JSON, ডিফল্ট মান) আর তালায় তফাত আছে,
+  # আর সেটা এতদিন ধরা পড়ত কেবল লাইভে বসানোর দিন।
+  #
+  # ⓘ পুরো সুইট নয়: শূন্য থেকে মাইগ্রেশন, উল্টো পথ, আর যেখানে ইঞ্জিনের তফাত
+  # সত্যিই লাগে — খাতা, নম্বর, স্টক, বেতন। বাকিটা উপরের গেট দেখে।
+  live-database:
+    runs-on: ubuntu-latest
+
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: abos_test
+      DB_USERNAME: root
+      DB_PASSWORD: ""
+
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "yes"
+          MARIADB_DATABASE: abos_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: bcmath, mbstring, pdo_mysql, gd, zip, intl
+          coverage: none
+
+      - name: Composer
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: An application key
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Migrate from nothing on MariaDB
+        run: php artisan migrate:fresh --seed --force --no-interaction
+
+      - name: Migrations run backwards on MariaDB
+        run: php artisan migrate:rollback --step=5 --force --no-interaction
+
+      - name: Books, numbers, stock and payroll on MariaDB
+        run: php artisan test tests/Feature/Core tests/Feature/Modules/Accounts tests/Feature/Modules/Inventory tests/Feature/Modules/Hr
