@@ -22,6 +22,7 @@ use App\Modules\Accounts\Models\CashTill;
 use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Accounts\Services\MonthEndChecklist;
 use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Accounts\Support\VatBooks;
 use App\Modules\CreditControl\Services\ReceivableCreditLoss;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Finance\Models\Budget;
@@ -954,9 +955,10 @@ final class MonthClosePack
     {
         $from = $p->from->toDateString();
         $to = $p->to->toDateString();
-        [$bill, $back] = $this->salesVat($from, $to);
-        $output = bcsub($bill, $back, 4);
-        $input = $this->books->movement($this->books->subtree([StandardChart::INPUT_VAT_RECOVERABLE]), $from, $to)['debit'];
+        // ⛔ ক্রয়-বিলের রেয়াত ২১২০-এর ডেবিটে বসে, ১১৩৯-এ নয় — আগে বাদ পড়ত, "দিতে হবে" বেশি দেখাত ([[VatBooks]], ৩০ ডিসেম্বর ২০২৬)
+        ['output' => $output, 'input' => $input] = VatBooks::between(
+            (int) CompanyContext::id(), fn ($q) => ViewedBranch::narrow($q, 'le.branch_id'), $from, $to,
+        );
 
         return [
             'output' => $output,

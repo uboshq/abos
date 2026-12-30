@@ -263,6 +263,10 @@ return [
             ['report_group' => 'analysis', 'label' => 'accounts::expense.title', 'icon' => 'reports', 'route' => 'accounts.report.show',
                 'route_params' => ['slug' => 'expense-analysis'], 'permission' => 'accounts.report', 'needs_setting' => 'accounts.full_process'],
 
+            // ⭐ ভ্যাট সারাংশ — মাস ধরে ([[VatSummaryReport]])
+            ['report_group' => 'analysis', 'center_only' => true, 'label' => 'accounts::vat_summary.title', 'icon' => 'reports', 'route' => 'accounts.report.show',
+                'route_params' => ['slug' => 'vat-summary'], 'permission' => 'accounts.report'],
+
             /*
              * কোন কেন্দ্রে কত — "কোন রুট লাভজনক" প্রশ্নের কাগজ।
              *

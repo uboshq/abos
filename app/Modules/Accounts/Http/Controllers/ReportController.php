@@ -126,6 +126,8 @@ class ReportController extends Controller implements HasMiddleware
         'party-target-areas' => 'sales.party_target_areas',
         // ⭐ খরচের বিশ্লেষণ — কোন খাতে হঠাৎ বাড়ল (২ অক্টোবর ২০২৬)
         'expense-analysis' => ExpenseAnalysisReport::KEY,
+        // ⭐ ভ্যাট সারাংশ — মাস ধরে বিক্রির ভ্যাট, রেয়াত, জমা আর বাকি
+        'vat-summary' => \App\Modules\Accounts\Reports\VatSummaryReport::KEY,
         // ⭐ শাখা পাশাপাশি — বিক্রি, লাভ, টাকা, পাওনা, দেনা, মজুদ (২ অক্টোবর ২০২৬)
         'branches' => BranchesSideBySideReport::KEY,
 
