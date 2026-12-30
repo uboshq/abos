@@ -56,6 +56,11 @@ class PipelineInspectionController extends Controller implements HasMiddleware
         $rows = new LengthAwarePaginator(array_slice($found['deals'], ($page - 1) * 25, 25), count($found['deals']), 25, $page,
             ['path' => $request->url(), 'query' => $request->query()]);
 
+        // ⓘ ঘরে সেই সময়টাই, যেটা সত্যি গোনা হয়েছে — বেশি চাইলে পাতা তিন মাসে থামে ([[MOST_DAYS]]), চাওয়া তারিখ দেখালে সংখ্যা আর পর্দা দুই কথা বলত
+        $counted = $request->duplicate();
+        $counted->query->set('from', $from->toDateString());
+        $counted->query->set('to', $to->toDateString());
+
         return view('crm::pipeline.inspect', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $rows,
@@ -70,7 +75,7 @@ class PipelineInspectionController extends Controller implements HasMiddleware
             'filters' => Facets::panel([
                 Facets::dates((string) __('core.list_filter.date')),
                 Facets::pick('owner', (string) __('crm::pipeline.owner'), $people, (string) __('crm::pipeline.everyone')),
-            ], $request, shown: ['from' => $from->toDateString(), 'to' => $to->toDateString()]),
+            ], $counted),
         ]);
     }
 
