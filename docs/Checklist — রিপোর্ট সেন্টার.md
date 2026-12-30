@@ -51,9 +51,9 @@
 
 ## ২. পরে (শেষ ছোঁয়া)
 - [x] লক্ষ্য বনাম অর্জন (লক্ষ্য বসানোর পাতা আগে) · target-sales (EverySalesReportOpensPrintsAndChartsTest)
-- [ ] বাজেট (বাজেট বসানো আগে), পূর্বাভাস (নিজস্ব হিসাবে)
+- [x] বাজেট (বাজেট বসানো আগে), পূর্বাভাস (নিজস্ব হিসাবে) · finance.budget.index, finance.forecast.cash, sales_intel.forecast (TheMonthsPlanNowMeetsTheBooksTest, TheForecastIsTwoPlainSumsBesideTheTargetTest)
 - [x] প্রমোশন ও অফার (ট্রেড প্রমোশন চালু হলে) · PromotionReports (EveryReportStandsBehindTheBranchWallTest)
-- [ ] কাগজপত্র, সম্পদ, Governance, Integration/API, CRM-এর যোগাযোগ/অভিযোগ/লিড
+- [~] কাগজপত্র, সম্পদ, Governance, Integration/API, CRM-এর যোগাযোগ/অভিযোগ/লিড · ৩০ ডিসেম্বর মিলিয়ে দেখা: DocumentReports, সম্পদের ১০টা রিপোর্ট, AuditReports, CRM-এর পাতাগুলো আছে; Integration-এর পাঠানোর খাতা `platform/integrations`-এ, রিপোর্ট সেন্টারে নয়
 - [ ] RFQ/কোটেশন/চুক্তি, সরবরাহকারীর পারফরম্যান্স, ফেরতের হার — ⓘ ৩০ ডিসেম্বর: কোটেশনের তুলনা হলো (`purchase.quotation_compare`); চুক্তি বনাম কেনা (`purchase.contract_use`); ফেরতের হার বিক্রয়ে আগে থেকেই, ক্রয় বিশ্লেষণে "ফেরত %"; বাকি কেবল "কোন কোটেশন নেওয়া হলো" (কোথাও লেখা হয় না)
 - [x] VAT সারাংশ · VatSummaryReport (TheVatSummaryAgreesWithTheBooksTest)
 
