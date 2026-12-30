@@ -86,10 +86,17 @@ final class TheSystemMenuStandsInSectionsTest extends TestCase
             'system_admin::branch_module.title' => 'modules',
             'system_admin::notice.title' => 'comms',
             'core.import.title' => 'data',
-            'core.notice.report_register' => 'comms',
-            'core.notice.report_signatures' => 'comms',
         ] as $label => $section) {
             $this->assertSame($section, $under[__($label)] ?? null, '⛔ "'.__($label)."\" নিজের ভাগ \"{$section}\"-এর নিচে নেই।");
+        }
+
+        // ⭐ নোটিশের দুই রিপোর্ট এখন মডিউলের এক ভাঁজ করা "রিপোর্ট"-এ, "যোগাযোগ" ভাগে নয় (মালিক, ৩০ ডিসেম্বর ২০২৬; [[ReportFold]])
+        $fold = [];
+        foreach ((new DOMXPath($dom))->query('.//a[@data-menu-fold-row="all-reports"]', $nav) as $row) {
+            $fold[] = trim($row->textContent);
+        }
+        foreach (['core.notice.report_register', 'core.notice.report_signatures'] as $label) {
+            $this->assertSame(1, count(array_keys($fold, __($label), true)), '⛔ "'.__($label).'" রিপোর্টের ভাঁজে একবার নেই।');
         }
     }
 
