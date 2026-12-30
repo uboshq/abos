@@ -38,6 +38,7 @@ use App\Modules\Sales\Http\Requests\DirectSaleRules;
 use App\Modules\Sales\Models\DeliveryChallan;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesInvoiceCancellation;
+use App\Modules\Sales\Models\SalesInvoiceLine;
 use App\Modules\Sales\Services\CounterDepositWait;
 use App\Modules\Sales\Services\CounterSaleSources;
 use App\Modules\Sales\Services\CreditExposure;
@@ -1415,7 +1416,9 @@ class DirectSaleController extends Controller implements HasMiddleware
         }
 
         // ⓘ দর শূন্যের সারি উপহার — ওটা আজকের অফার ঠিক করবে
-        $wanted = $bill->lines->filter(fn ($l) => $l->product_id !== null && bccomp((string) $l->rate, '0', 4) > 0)
+        /** @var Collection<int, SalesInvoiceLine> $lines */
+        $lines = $bill->lines;
+        $wanted = $lines->filter(fn ($l) => $l->product_id !== null && bccomp((string) $l->rate, '0', 4) > 0)
             ->groupBy('product_id');
         $products = Product::query()->soldInViewedBranch()->active()->whereIn('id', $wanted->keys()->all())->get();
         $gone = $wanted->diffKeys($products->keyBy('id'))
