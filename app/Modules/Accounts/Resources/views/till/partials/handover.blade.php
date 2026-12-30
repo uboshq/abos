@@ -51,9 +51,9 @@
                             @can('update', $till)
                                 <form method="POST" action="{{ route('accounts.till.handover.cancel', [$till, $h]) }}" class="inline">
                                     @csrf
-                                    <button type="submit" class="ms-2 text-xs text-(--color-danger) underline-offset-2 hover:underline">
+                                    <x-ui.button size="link" tone="danger" type="submit" class="ms-2 text-xs underline-offset-2">
                                         {{ __('accounts::custody.handover_cancel') }}
-                                    </button>
+                                    </x-ui.button>
                                 </form>
                             @endcan
                         @endif

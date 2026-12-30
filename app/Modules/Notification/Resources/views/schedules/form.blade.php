@@ -78,7 +78,7 @@
             @endif
 
             <div class="md:col-span-2">
-                <button type="submit" class="rounded-(--radius-field) bg-(--color-brand-500) px-3 py-1.5 text-sm text-white">{{ __('notification::schedule.save') }}</button>
+                <x-ui.button size="sm" tone="primary" type="submit">{{ __('notification::schedule.save') }}</x-ui.button>
             </div>
         </form>
     </div>

@@ -7,11 +7,9 @@
         <form method="POST" data-confirm="{{ __('core.sure.remove') }}" action="{{ route('hr.holiday.destroy', $holiday->id) }}">
             @csrf
             @method('DELETE')
-            <button type="submit"
-                    class="rounded-(--radius-field) px-2 py-1 text-2xs text-(--color-ink-muted)
-                           transition-colors hover:bg-(--color-surface-hover)">
+            <x-ui.button size="sm" tone="ghost" type="submit" class="text-2xs transition-colors">
                 {{ __('hr::action.delete') }}
-            </button>
+            </x-ui.button>
         </form>
     </div>
 @endcan

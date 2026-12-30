@@ -89,16 +89,16 @@
                                 <div class="flex items-center gap-2" x-data="shareMenu({ url: @js($webhookUrl) })">
                                     <input type="text" readonly value="{{ $webhookUrl }}" aria-label="{{ __('notification::party_roads.cloud.webhook') }}"
                                            class="{{ $field }} min-w-0 flex-1 bg-(--color-surface-muted) font-mono text-2xs">
-                                    <button type="button" @click="copy()" class="shrink-0 text-2xs text-(--color-link) hover:underline">
+                                    <x-ui.button size="link" type="button" @click="copy()" class="shrink-0 text-2xs">
                                         <span x-show="! copied">{{ __('notification::party_roads.cloud.copy') }}</span><span x-show="copied" x-cloak>{{ __('notification::party_roads.cloud.copied') }}</span>
-                                    </button>
+                                    </x-ui.button>
                                 </div>
                                 <div class="flex items-center gap-2" x-data="shareMenu({ url: @js($verifyToken) })">
                                     <input type="text" readonly value="{{ $verifyToken }}" aria-label="verify token"
                                            class="{{ $field }} min-w-0 flex-1 bg-(--color-surface-muted) font-mono text-2xs">
-                                    <button type="button" @click="copy()" class="shrink-0 text-2xs text-(--color-link) hover:underline">
+                                    <x-ui.button size="link" type="button" @click="copy()" class="shrink-0 text-2xs">
                                         <span x-show="! copied">{{ __('notification::party_roads.cloud.copy') }}</span><span x-show="copied" x-cloak>{{ __('notification::party_roads.cloud.copied') }}</span>
-                                    </button>
+                                    </x-ui.button>
                                 </div>
                             @else
                                 <span class="text-sm font-normal text-(--color-ink)">{{ __('notification::party_roads.cloud.webhook_after_save') }}</span>

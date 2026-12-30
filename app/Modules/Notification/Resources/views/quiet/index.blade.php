@@ -30,7 +30,7 @@
                         <input type="time" name="quiet_end" value="{{ old('quiet_end', $quietEnd) }}" class="{{ $field }}">
                     </label>
                 </div>
-                <button type="submit" class="rounded-(--radius-field) bg-(--color-brand-500) px-3 py-1.5 text-sm text-white">{{ __('notification::quiet.save') }}</button>
+                <x-ui.button size="sm" tone="primary" type="submit">{{ __('notification::quiet.save') }}</x-ui.button>
             </form>
 
             <div class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">

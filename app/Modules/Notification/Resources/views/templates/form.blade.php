@@ -93,7 +93,7 @@
                 <input type="text" name="note" maxlength="191" value="{{ old('note') }}" class="{{ $field }}">
             </label>
 
-            <button type="submit" class="rounded-(--radius-field) bg-(--color-brand-500) px-3 py-1.5 text-sm text-white">{{ __('notification::template.save') }}</button>
+            <x-ui.button size="sm" tone="primary" type="submit">{{ __('notification::template.save') }}</x-ui.button>
         </form>
 
         @if ($version !== null)
@@ -112,7 +112,7 @@
                     <form method="POST" action="{{ route('notification.templates.test', $template) }}">
                         @csrf
                         <input type="hidden" name="version_id" value="{{ $version->id }}">
-                        <button type="submit" class="rounded-(--radius-field) border border-(--color-border) px-3 py-1.5 text-sm">{{ __('notification::template.test') }}</button>
+                        <x-ui.button size="sm" type="submit">{{ __('notification::template.test') }}</x-ui.button>
                     </form>
                     @if ($ownVersion && (int) $template->published_version_id !== (int) $version->id)
                         <p class="self-center text-2xs text-(--color-ink-muted)" data-own-version>{{ __('notification::template.own_version') }}</p>
@@ -121,7 +121,7 @@
                         <form method="POST" action="{{ route('notification.templates.publish', $template) }}">
                             @csrf
                             <input type="hidden" name="version_id" value="{{ $version->id }}">
-                            <button type="submit" class="rounded-(--radius-field) bg-(--color-brand-500) px-3 py-1.5 text-sm text-white">{{ __('notification::template.publish', ['version' => $version->version]) }}</button>
+                            <x-ui.button size="sm" tone="primary" type="submit">{{ __('notification::template.publish', ['version' => $version->version]) }}</x-ui.button>
                         </form>
                     @endif
                 </div>

@@ -316,7 +316,7 @@
                                 @csrf
                                 <input type="hidden" name="technician_id" value="{{ $h->technician_id }}">
                                 <input type="hidden" name="run" value="remove">
-                                <button type="submit" class="text-xs font-medium text-(--color-link) hover:underline">{{ __('service::field.helper_remove') }}</button>
+                                <x-ui.button size="link" type="submit" class="text-xs font-medium">{{ __('service::field.helper_remove') }}</x-ui.button>
                             </form>
                         @endcan
                     </div>

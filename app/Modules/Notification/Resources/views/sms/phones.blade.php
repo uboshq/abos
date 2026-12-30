@@ -108,7 +108,7 @@
                                             </form>
                                             <form method="POST" action="{{ route('notification.sms_phones.token', $phone) }}" class="mt-2">
                                                 @csrf
-                                                <button type="submit" class="text-2xs text-(--color-link) hover:underline">{{ __('notification::sms.new_token') }}</button>
+                                                <x-ui.button size="link" type="submit" class="text-2xs">{{ __('notification::sms.new_token') }}</x-ui.button>
                                             </form>
                                         </details>
                                     </td>

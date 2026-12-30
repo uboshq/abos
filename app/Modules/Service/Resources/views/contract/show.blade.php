@@ -83,8 +83,8 @@
                                 <form method="POST" action="{{ route('service.contract.visit', ['visit' => $v->id]) }}" class="flex flex-wrap items-center gap-1">
                                     @csrf
                                     <x-ui.field cell name="note" :id="'visit-note-'.$v->id" :label="__('service::field.note')" :placeholder="__('service::field.note')" class="w-32 text-xs" />
-                                    <button type="submit" name="state" value="done" class="text-xs font-medium text-(--color-link) hover:underline">{{ __('service::field.visit_state_is.done') }}</button>
-                                    <button type="submit" name="state" value="skipped" class="text-xs font-medium text-(--color-link) hover:underline">{{ __('service::field.visit_state_is.skipped') }}</button>
+                                    <x-ui.button size="link" type="submit" name="state" value="done" class="text-xs font-medium">{{ __('service::field.visit_state_is.done') }}</x-ui.button>
+                                    <x-ui.button size="link" type="submit" name="state" value="skipped" class="text-xs font-medium">{{ __('service::field.visit_state_is.skipped') }}</x-ui.button>
                                 </form>
                             @endcan
                         @endif

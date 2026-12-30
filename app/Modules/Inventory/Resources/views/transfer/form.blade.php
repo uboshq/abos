@@ -91,11 +91,9 @@
                                     </td>
 
                                     <td class="cell-input text-end">
-                                        <button type="button" @click="remove(i)"
-                                                class="rounded-(--radius-field) px-2 py-1 text-(--color-ink-muted)
-                                                       hover:bg-(--color-surface-hover)">
+                                        <x-ui.button size="sm" tone="ghost" type="button" @click="remove(i)">
                                             &times;<span class="sr-only">{{ __('inventory::action.remove_line') }}</span>
-                                        </button>
+                                        </x-ui.button>
                                     </td>
                                 </tr>
                             </template>
@@ -103,11 +101,9 @@
                     </table>
                 </div>
 
-                <button type="button" data-row-add @click="add()"
-                        class="mt-2 rounded-(--radius-field) border border-(--color-border) px-3 py-1.5 text-sm
-                               transition-colors hover:bg-(--color-surface-hover)">
+                <x-ui.button size="sm" type="button" data-row-add @click="add()" class="mt-2 transition-colors hover:bg-(--color-surface-hover)">
                     + {{ __('inventory::action.add_line') }}
-                </button>
+                </x-ui.button>
             </div>
         </section>
 

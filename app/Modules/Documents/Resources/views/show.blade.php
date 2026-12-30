@@ -258,9 +258,9 @@
                                             <form method="POST" action="{{ route('documents.version.restore', [$document, $version]) }}"
                                                   data-confirm="{{ __('documents::message.restore_confirm', ['version' => 'v'.$version->label()]) }}">
                                                 @csrf
-                                                <button type="submit" class="text-(--color-link) hover:underline">
+                                                <x-ui.button size="link" type="submit">
                                                     {{ __('documents::action.restore_version') }}
-                                                </button>
+                                                </x-ui.button>
                                             </form>
                                         @endcan
                                     @endif
@@ -479,7 +479,7 @@
                                 <td class="text-end">
                                     <form method="POST" action="{{ route('documents.signature.verify', [$document, $signature]) }}">
                                         @csrf
-                                        <button type="submit" class="text-(--color-link) hover:underline">{{ __('documents::action.verify') }}</button>
+                                        <x-ui.button size="link" type="submit">{{ __('documents::action.verify') }}</x-ui.button>
                                     </form>
                                 </td>
                             </tr>
@@ -565,7 +565,7 @@
                               data-confirm="{{ __('documents::message.unlink_confirm') }}">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="text-(--color-danger) hover:underline">{{ __('documents::action.remove') }}</button>
+                            <x-ui.button size="link" tone="danger" type="submit">{{ __('documents::action.remove') }}</x-ui.button>
                         </form>
                     @endcan
                 </li>
@@ -596,7 +596,7 @@
                                     @csrf
                                     <input type="hidden" name="source_type" value="{{ $candidate['type'] }}">
                                     <input type="hidden" name="source_id" value="{{ $candidate['id'] }}">
-                                    <button type="submit" class="text-(--color-link) hover:underline">{{ __('documents::action.link') }}</button>
+                                    <x-ui.button size="link" type="submit">{{ __('documents::action.link') }}</x-ui.button>
                                 </form>
                             </li>
                         @empty
@@ -643,7 +643,7 @@
                                           data-confirm="{{ __('documents::message.access_remove_confirm') }}">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="text-(--color-danger) hover:underline">{{ __('documents::action.remove') }}</button>
+                                        <x-ui.button size="link" tone="danger" type="submit">{{ __('documents::action.remove') }}</x-ui.button>
                                     </form>
                                 </td>
                             </tr>

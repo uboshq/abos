@@ -14,7 +14,7 @@
         <form method="POST" action="{{ route('sales_intel.reconcile.ours', $line) }}" class="inline">
             @csrf
             <input type="hidden" name="ours" value="1">
-            <button type="submit" class="ms-1 text-2xs text-(--color-link) hover:underline">{{ __('sales_intel::reconcile.reopen') }}</button>
+            <x-ui.button size="link" type="submit" class="ms-1 text-2xs">{{ __('sales_intel::reconcile.reopen') }}</x-ui.button>
         </form>
     @endif
 @elseif (! $canMatch)
@@ -49,7 +49,7 @@
             <form method="POST" action="{{ route('sales_intel.reconcile.ours', $line) }}" class="mt-2">
                 @csrf
                 <input type="hidden" name="ours" value="0">
-                <button type="submit" class="text-2xs text-(--color-link) hover:underline">{{ __('sales_intel::reconcile.mark_not_ours') }}</button>
+                <x-ui.button size="link" type="submit" class="text-2xs">{{ __('sales_intel::reconcile.mark_not_ours') }}</x-ui.button>
             </form>
         </div>
     </details>

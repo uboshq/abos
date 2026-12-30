@@ -64,9 +64,9 @@
                                 <td class="text-end">
                                     <form method="POST" action="{{ route('documents.admin.toggle', [$kind, $row->id]) }}">
                                         @csrf
-                                        <button type="submit" class="text-(--color-link) hover:underline">
+                                        <x-ui.button size="link" type="submit">
                                             {{ $row->is_active ? __('documents::action.turn_off') : __('documents::action.turn_on') }}
-                                        </button>
+                                        </x-ui.button>
                                     </form>
                                 </td>
                             </tr>
@@ -144,9 +144,9 @@
                             <td class="text-end">
                                 <form method="POST" action="{{ route('documents.admin.toggle', ['fields', $field->id]) }}">
                                     @csrf
-                                    <button type="submit" class="text-(--color-link) hover:underline">
+                                    <x-ui.button size="link" type="submit">
                                         {{ $field->is_active ? __('documents::action.turn_off') : __('documents::action.turn_on') }}
-                                    </button>
+                                    </x-ui.button>
                                 </form>
                             </td>
                         </tr>
@@ -210,9 +210,9 @@
                             <td class="text-end">
                                 <form method="POST" action="{{ route('documents.admin.toggle', [$rule->kind, $rule->id]) }}">
                                     @csrf
-                                    <button type="submit" class="text-(--color-link) hover:underline">
+                                    <x-ui.button size="link" type="submit">
                                         {{ $rule->is_active ? __('documents::action.turn_off') : __('documents::action.turn_on') }}
-                                    </button>
+                                    </x-ui.button>
                                 </form>
                             </td>
                         </tr>
@@ -271,9 +271,9 @@
                             <td class="text-end">
                                 <form method="POST" action="{{ route('documents.admin.toggle', ['retention', $policy->id]) }}">
                                     @csrf
-                                    <button type="submit" class="text-(--color-link) hover:underline">
+                                    <x-ui.button size="link" type="submit">
                                         {{ $policy->is_active ? __('documents::action.turn_off') : __('documents::action.turn_on') }}
-                                    </button>
+                                    </x-ui.button>
                                 </form>
                             </td>
                         </tr>

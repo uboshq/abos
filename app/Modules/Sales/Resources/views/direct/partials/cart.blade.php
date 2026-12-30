@@ -154,18 +154,14 @@
                                                  নাম ও অপারেটর চলে, আর কিছু না চললে সে **চুপচাপ বাঁধাই
                                                  ছেড়ে দেয়** — কনসোলে কিছু আসে না, শুধু ঘরটা খালি থাকে।
                                                  ⓘ পাশের `✕` বোতামটাও তাই করে। --}}
-                                            <button type="button" @click="editLine(i)" data-edit-line x-show="! viewOnly"
+                                            <x-ui.button size="sm" tone="ghost" type="button" @click="editLine(i)" data-edit-line x-show="! viewOnly"
                                                     aria-label="{{ __('sales::action.edit_line') }}"
-                                                    title="{{ __('sales::action.edit_line') }}"
-                                                    class="rounded-(--radius-field) px-2 py-1 text-(--color-ink-muted)
-                                                           hover:bg-(--color-surface-hover)">
+                                                    title="{{ __('sales::action.edit_line') }}">
                                                 <x-ui.icon name="edit" class="size-4" />
-                                            </button>
+                                            </x-ui.button>
 
-                                            <button type="button" @click="dropLine(i)"
-                                                    aria-label="{{ __('sales::action.remove_line') }}"
-                                                    class="rounded-(--radius-field) px-2 py-1 text-(--color-ink-muted)
-                                                           hover:bg-(--color-surface-hover)">&times;</button>
+                                            <x-ui.button size="sm" tone="ghost" type="button" @click="dropLine(i)"
+                                                    aria-label="{{ __('sales::action.remove_line') }}">&times;</x-ui.button>
                                         </span>
                                     </td>
                                 </tr>
@@ -229,10 +225,8 @@
                                             x-text="gift.remarks"></td>
 
                                         <td class="cell-input text-end">
-                                            <button type="button" @click="removeGift(i, g)"
-                                                    aria-label="{{ __('sales::action.remove_line') }}"
-                                                    class="rounded-(--radius-field) px-2 py-1 text-(--color-ink-muted)
-                                                           hover:bg-(--color-surface-hover)">&times;</button>
+                                            <x-ui.button size="sm" tone="ghost" type="button" @click="removeGift(i, g)"
+                                                    aria-label="{{ __('sales::action.remove_line') }}">&times;</x-ui.button>
                                         </td>
                                     </tr>
                                 </template>

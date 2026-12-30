@@ -39,7 +39,7 @@
                 @endforeach
             </div>
 
-            <button type="submit" class="rounded-(--radius-field) bg-(--color-brand-500) px-3 py-1.5 text-sm text-white">{{ __('notification::group.save') }}</button>
+            <x-ui.button size="sm" tone="primary" type="submit">{{ __('notification::group.save') }}</x-ui.button>
         </form>
 
         @if ($group->exists)

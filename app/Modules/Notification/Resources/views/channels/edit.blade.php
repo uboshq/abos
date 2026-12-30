@@ -98,7 +98,7 @@
                 </p>
             @endif
 
-            <button type="submit" class="rounded-(--radius-field) bg-(--color-brand-500) px-3 py-1.5 text-sm text-white">{{ __('notification::channel.save') }}</button>
+            <x-ui.button size="sm" tone="primary" type="submit">{{ __('notification::channel.save') }}</x-ui.button>
         </form>
 
         @if ($channel === 'web_push')
@@ -107,9 +107,9 @@
                 @csrf
                 @if ($hasSecret('vapid_private'))
                     <p class="text-sm">{{ __('notification::channel.vapid_ready') }}</p>
-                    <button type="submit" class="rounded-(--radius-field) border border-(--color-border) px-3 py-1.5 text-sm">{{ __('notification::channel.vapid_again') }}</button>
+                    <x-ui.button size="sm" type="submit">{{ __('notification::channel.vapid_again') }}</x-ui.button>
                 @else
-                    <button type="submit" class="rounded-(--radius-field) border border-(--color-border) px-3 py-1.5 text-sm">{{ __('notification::channel.vapid') }}</button>
+                    <x-ui.button size="sm" type="submit">{{ __('notification::channel.vapid') }}</x-ui.button>
                 @endif
             </form>
         @endif
@@ -126,7 +126,7 @@
                     {{ __('notification::channel.never') }}
                 @endif
             </p>
-            <button type="submit" class="rounded-(--radius-field) border border-(--color-border) px-3 py-1.5 text-sm">{{ __('notification::channel.test') }}</button>
+            <x-ui.button size="sm" type="submit">{{ __('notification::channel.test') }}</x-ui.button>
         </form>
     </div>
 </x-layouts.app>

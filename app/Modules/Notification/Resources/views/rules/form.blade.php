@@ -147,7 +147,7 @@
                 </label>
             </div>
 
-            <button type="submit" class="rounded-(--radius-field) bg-(--color-brand-500) px-3 py-1.5 text-sm text-white">{{ __('notification::rule.save') }}</button>
+            <x-ui.button size="sm" tone="primary" type="submit">{{ __('notification::rule.save') }}</x-ui.button>
         </form>
 
         @if ($rule->exists)
@@ -182,7 +182,7 @@
                         </label>
                     @endforeach
                 </div>
-                <button type="submit" class="rounded-(--radius-field) border border-(--color-border) px-3 py-1.5 text-sm">{{ __('notification::rule.test') }}</button>
+                <x-ui.button size="sm" type="submit">{{ __('notification::rule.test') }}</x-ui.button>
 
                 @if ($tested)
                     <div data-rule-test="{{ $matches ? 'match' : 'no-match' }}" class="space-y-2 border-t border-(--color-border) pt-3 text-sm">

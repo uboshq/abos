@@ -51,16 +51,14 @@
                                          (মালিক, ১৮ ডিসেম্বর ২০২৬: "পর্দা দখল না করে পপআপে"); পপআপ ব্রাউজারের নিজের popover — কোনো JS নেই --}}
                                     @php($barNow = (string) $field['value'])
                                     <div class="flex flex-wrap items-center gap-2" data-pos-bar-field>
-                                        <button type="button" popovertarget="pos-bar-pop" id="{{ $field['field'] }}"
-                                                class="inline-flex items-center gap-2 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-1.5 text-sm font-medium hover:bg-(--color-surface-hover)">
+                                        <x-ui.button size="sm" type="button" popovertarget="pos-bar-pop" id="{{ $field['field'] }}" class="inline-flex items-center gap-2 bg-(--color-surface-card) font-medium hover:bg-(--color-surface-hover)">
                                             <span class="inline-block size-5 rounded border border-(--color-border)" @if (str_starts_with($barNow, '#')) style="background: {{ $barNow }}" @endif></span>
                                             {{ str_starts_with($barNow, '#') ? __('pos::settings.bar_btn') : __('pos::settings.bar_look') }}
-                                        </button>
-                                        <button type="button" popovertarget="pos-bar-any"
-                                                class="inline-flex items-center gap-2 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-1.5 text-sm font-medium hover:bg-(--color-surface-hover)">
+                                        </x-ui.button>
+                                        <x-ui.button size="sm" type="button" popovertarget="pos-bar-any" class="inline-flex items-center gap-2 bg-(--color-surface-card) font-medium hover:bg-(--color-surface-hover)">
                                             <span class="inline-block size-5 rounded" style="background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red)"></span>
                                             {{ __('pos::settings.bar_any') }}
-                                        </button>
+                                        </x-ui.button>
                                         {{-- ⭐ "অন্য রং" — নিজেদের বড় পপআপ, মাঝখানে: পুরো রংচক্র ৩৬ × ৯, আর রঙের কোড লিখে দেওয়ার ঘর --}}
                                         <div id="pos-bar-any" popover class="m-auto w-[min(96vw,1100px)] rounded-2xl border border-(--color-border) bg-(--color-surface-card) p-5 shadow-2xl backdrop:bg-black/40">
                                             <div class="mb-4 flex items-center justify-between gap-3">

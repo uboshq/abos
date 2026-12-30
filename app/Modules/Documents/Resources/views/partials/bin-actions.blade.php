@@ -3,7 +3,7 @@
     @can('restore', $document)
         <form method="POST" action="{{ route('documents.bin.restore', $document->id) }}">
             @csrf
-            <button type="submit" class="text-(--color-link) hover:underline">{{ __('documents::action.restore_from_bin') }}</button>
+            <x-ui.button size="link" type="submit">{{ __('documents::action.restore_from_bin') }}</x-ui.button>
         </form>
     @endcan
 
@@ -12,7 +12,7 @@
               data-confirm="{{ __('documents::message.purge_confirm') }}">
             @csrf
             @method('DELETE')
-            <button type="submit" class="text-(--color-danger) hover:underline">{{ __('documents::action.purge') }}</button>
+            <x-ui.button size="link" tone="danger" type="submit">{{ __('documents::action.purge') }}</x-ui.button>
         </form>
     @endcan
 </div>

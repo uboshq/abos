@@ -6,5 +6,5 @@
         <x-ui.field cell type="number" :name="$name" :id="$name.'-'.$row->id" :value="$row->{$name} === null ? '' : \App\Modules\Commerce\Services\OrderLimits::show($row->{$name})"
                     min="0" step="any" inputmode="decimal" :label="$label" :placeholder="$label" class="w-16 text-end tabular-nums" />
     @endforeach
-    <button type="submit" class="text-sm text-(--color-link) underline-offset-2 hover:underline">{{ __('commerce::limits.save') }}</button>
+    <x-ui.button size="link" type="submit" class="text-sm underline-offset-2">{{ __('commerce::limits.save') }}</x-ui.button>
 </form>

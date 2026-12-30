@@ -1,4 +1,4 @@
-@props(['tone' => 'secondary', 'href' => null, 'icon' => null])
+@props(['tone' => 'secondary', 'href' => null, 'icon' => null, 'size' => 'md'])
 
 {{--
     বাটন — সেকশন ১৪.৭-এর সংশোধিত রঙে।
@@ -23,6 +23,14 @@
         . 'px-4 text-sm font-medium transition-colors ' . ($tones[$tone] ?? $tones['secondary']);
 
     /*
+     * ⭐ ছোট মাপ — সারির ভিতরের বোতাম, লেখা-বোতাম (link) আর চিহ্ন-বোতাম (icon); ৩০ ডিসেম্বর ২০২৬।
+     * ⓘ এগুলো পাতায় পাতায় হাতে লেখা ছিল; ঘরগুলো হুবহু সেই লেখার, তাই চেহারা এক বিন্দুও বদলায়নি ([[ASmallButtonIsWrittenOnceTest]])।
+     * ⛔ ছোট বোতাম পাতার প্রধান কাজ নয় — তাই `is-primary` আর কীবোর্ডের `N`-এর নোঙর এদের নেই।
+     */
+    $small = \App\Core\Support\SmallButtons::CLASSES[$size][$tone] ?? null;
+    $classes = $small ?? $classes;
+
+    /*
      * পাতার প্রধান কাজটা কোনটা — কীবোর্ডের `N` এই নোঙরটাই খোঁজে।
      *
      * ── কেন এখানে, পর্দায় নয় ────────────────────────────────────────
@@ -37,7 +45,7 @@
      * ⚠️ একাধিক থাকলে JS প্রথমটা নেয়। ⓘ তালিকার পর্দায় প্রধান বোতাম
      * একটাই — দুইটা থাকলে সেটা নকশারই প্রশ্ন, কীবোর্ডের নয়।
      */
-    $anchor = $tone === 'primary' ? ['data-page-primary' => true] : [];
+    $anchor = $tone === 'primary' && $small === null ? ['data-page-primary' => true] : [];
 @endphp
 
 {{-- আইকনটা এখন সেটের একটা নাম (`plus`), লেখা নয়।

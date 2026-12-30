@@ -30,7 +30,7 @@
                         <td>{{ collect($k->scopes)->map(fn ($s) => __('platform.int.scope_'.$s))->join(', ') }}</td>
                         <td class="text-xs">{{ $k->revoked_at ? __('platform.int.revoked_at', ['t' => $k->revoked_at->format('d M Y')]) : ($k->last_used_at?->diffForHumans() ?? '—') }}</td>
                         <td class="text-end">@unless ($k->revoked_at)
-                            <form method="POST" action="{{ route('platform.int.keys.revoke', $k) }}">@csrf<button type="submit" class="text-xs text-(--color-danger) hover:underline">{{ __('platform.int.revoke') }}</button></form>
+                            <form method="POST" action="{{ route('platform.int.keys.revoke', $k) }}">@csrf<x-ui.button size="link" tone="danger" type="submit" class="text-xs">{{ __('platform.int.revoke') }}</x-ui.button></form>
                         @endunless</td>
                     </tr>
                 @empty<tr><td colspan="4" class="text-(--color-ink-muted)">{{ __('platform.dash.none') }}</td></tr>@endforelse
@@ -56,9 +56,9 @@
                     <span class="min-w-0"><span class="block truncate font-mono text-xs">{{ $h->url }}</span>
                         <span class="text-xs text-(--color-ink-muted)">{{ implode(', ', $h->events) }} · {{ $h->is_active ? __('platform.int.on') : __('platform.int.off') }}@if ($h->last_status) · HTTP {{ $h->last_status }}@endif @if ($h->fails) · {{ __('platform.int.fails', ['n' => $h->fails]) }}@endif</span></span>
                     <span class="flex shrink-0 gap-2 text-xs">
-                        <form method="POST" action="{{ route('platform.int.hooks.test', $h) }}">@csrf<button type="submit" class="text-(--color-link) hover:underline">{{ __('platform.int.test') }}</button></form>
-                        <form method="POST" action="{{ route('platform.int.hooks.toggle', $h) }}">@csrf<button type="submit" class="text-(--color-link) hover:underline">{{ $h->is_active ? __('platform.int.turn_off') : __('platform.int.turn_on') }}</button></form>
-                        <form method="POST" action="{{ route('platform.int.hooks.remove', $h) }}">@csrf<button type="submit" class="text-(--color-danger) hover:underline">{{ __('platform.int.remove') }}</button></form>
+                        <form method="POST" action="{{ route('platform.int.hooks.test', $h) }}">@csrf<x-ui.button size="link" type="submit">{{ __('platform.int.test') }}</x-ui.button></form>
+                        <form method="POST" action="{{ route('platform.int.hooks.toggle', $h) }}">@csrf<x-ui.button size="link" type="submit">{{ $h->is_active ? __('platform.int.turn_off') : __('platform.int.turn_on') }}</x-ui.button></form>
+                        <form method="POST" action="{{ route('platform.int.hooks.remove', $h) }}">@csrf<x-ui.button size="link" tone="danger" type="submit">{{ __('platform.int.remove') }}</x-ui.button></form>
                     </span>
                 </div>
             @empty<p class="text-sm text-(--color-ink-muted)">{{ __('platform.dash.none') }}</p>@endforelse

@@ -23,11 +23,9 @@
                        placeholder="{{ __('hr::field.reason') }}"
                        class="w-24 rounded-(--radius-field) border border-(--color-border)
                               bg-(--color-surface-app) px-1.5 py-1 text-2xs">
-                <button type="submit"
-                        class="rounded-(--radius-field) px-2 py-1 text-2xs text-(--color-ink-muted)
-                               transition-colors hover:bg-(--color-surface-hover)">
+                <x-ui.button size="sm" tone="ghost" type="submit" class="text-2xs transition-colors">
                     {{ __('hr::action.reject') }}
-                </button>
+                </x-ui.button>
             </form>
         </span>
     @elseif ($signer->fallsToHr(auth()->user(), $application))
@@ -42,11 +40,9 @@
     @can('hr.leave.manage')
         <form method="POST" action="{{ route('hr.leave.cancel', $application->id) }}" class="text-end">
             @csrf
-            <button type="submit"
-                    class="rounded-(--radius-field) px-2 py-1 text-2xs text-(--color-ink-muted)
-                           transition-colors hover:bg-(--color-surface-hover)">
+            <x-ui.button size="sm" tone="ghost" type="submit" class="text-2xs transition-colors">
                 {{ __('hr::action.withdraw') }}
-            </button>
+            </x-ui.button>
         </form>
     @endcan
 @endif
