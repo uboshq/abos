@@ -27,7 +27,7 @@
      */
     'stock' => [],
     'showBreakdown' => false,
-    // ⭐ দর তালিকার ঠিকানা — দিলে পণ্য বাছার সময় খালি দর এই গ্রাহকের দামে ভরে (আদেশ, উদ্ধৃতি; ৫ অক্টোবর ২০২৬)
+    // ⭐ দর তালিকার ঠিকানা — দিলে পণ্য বাছার সময় খালি দর এই গ্রাহকের দামে ভরে (আদেশ, উদ্ধৃতি; ৫ অক্টোবর ২০২৬; চালান আর বিল ৩০ ডিসেম্বর)
     'pricesUrl' => null,
 ])
 @php
@@ -81,7 +81,8 @@
                  pricesUrl: @js((string) $pricesUrl),
                  inclusive: @js($inclusive),
                })"
-     @bulk-applied.window="absorb($event.detail.rows)">
+     @bulk-applied.window="absorb($event.detail.rows)"
+     @change.window="customerPicked($event)">
 
     <div class="table-responsive">
         <table class="ui-lines table-cards w-full text-sm">

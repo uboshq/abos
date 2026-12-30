@@ -39,12 +39,17 @@ export function salesLineEditor (config = {}) {
 
         /*
          * ⭐ পণ্য বাছলে প্যাক, আর দর খালি থাকলে এই গ্রাহকের দর তালিকার দাম (দর তালিকা, ৫ অক্টোবর ২০২৬; [[SalesPrice]])।
-         * ⓘ দর আসে কেবল যে পর্দা `pricesUrl` পাঠায় (আদেশ, উদ্ধৃতি); গ্রাহক ফর্মের `customer_id` থেকে। ⛔ লেখা দর ছোঁয়া হয় না।
+         * ⓘ দর আসে কেবল যে পর্দা `pricesUrl` পাঠায় (আদেশ, উদ্ধৃতি, চালান, বিল); গ্রাহক ফর্মের `customer_id` থেকে। ⛔ লেখা দর ছোঁয়া হয় না।
+         * ⭐ গ্রাহক পরে বাছলে বা বদলালেও ([[customerPicked()]]) — খালি দর ভরে, আর আগের গ্রাহকের যে দর আমরাই বসিয়েছিলাম সেটা নতুন
+         *   গ্রাহকের হয় (৩০ ডিসেম্বর ২০২৬; আগে এক ডিলারের দর আরেক ডিলারের কাগজে থেকে যেত)। `row.filled` = আমাদের বসানো দর, জমা পড়ে না।
          */
         pricesUrl: config.pricesUrl || '',
         priceBook: {},
         productChosen(row) {
             row.unit_id = this.defaultUnit(row.product_id);
+
+            // ⓘ আগের পণ্যের দর আমরাই বসিয়ে থাকলে সেটাও যায়, নাহলে নতুন পণ্যে পুরনো পণ্যের দর থেকে যেত
+            if (row.filled !== undefined && String(row.rate ?? '') === row.filled) row.rate = '';
 
             return this.fillRate(row);
         },
@@ -57,9 +62,27 @@ export function salesLineEditor (config = {}) {
 
             if (! this.priceBook[customerId]) this.priceBook[customerId] = await fetchPrices(this.pricesUrl, customerId) ?? {};
 
+            // ⓘ উত্তর আসতে আসতে গ্রাহক বদলে গেলে এই দর আর তাঁর নয়
+            if (customerId !== String(this.$root?.closest?.('form')?.elements?.customer_id?.value ?? '')) return;
+
             const price = this.priceBook[customerId][String(row.product_id)];
 
-            if (price && String(row.rate ?? '') === '') row.rate = String(price.rate);
+            // ⛔ দাম বসানো হয়নি (০) এমন পণ্যে শূন্য বসে না — ঘর খালি থাকে, মানুষ লেখেন; নাহলে শূন্য দরে বিল হয়ে যেত
+            if (price && parseFloat(price.rate) > 0 && String(row.rate ?? '') === '') {
+                row.rate = String(price.rate);
+                row.filled = row.rate;
+            }
+        },
+        customerPicked(event) {
+            const form = this.$root?.closest?.('form');
+
+            if (! this.pricesUrl || ! form || event?.target !== form.elements?.customer_id || event.target.value === '') return;
+
+            this.rows.forEach((row) => {
+                if (row.filled !== undefined && String(row.rate ?? '') === row.filled) row.rate = '';
+            });
+
+            return Promise.all(this.rows.map((row) => this.fillRate(row)));
         },
         add() {
             this.rows.push({

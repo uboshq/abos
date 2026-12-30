@@ -197,6 +197,7 @@
                                   qty-field="delivered_qty"
                                   :link-field="$orderLines->isNotEmpty() ? 'sales_order_line_id' : null"
                                   :link-options="$orderLines"
+                                  :prices-url="route('sales.price_list.quote')"
                                   :show-discount="false" />
         </section>
 

@@ -87,6 +87,7 @@
                                   qty-field="qty"
                                   :link-field="$challanLines->isNotEmpty() ? 'delivery_challan_line_id' : null"
                                   :link-options="$challanLines"
+                                  :prices-url="route('sales.price_list.quote')"
                                   :show-discount="true" />
         </section>
 

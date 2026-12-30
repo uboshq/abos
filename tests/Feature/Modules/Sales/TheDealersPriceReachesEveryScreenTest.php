@@ -161,6 +161,20 @@ final class TheDealersPriceReachesEveryScreenTest extends TestCase
             ->assertJsonPath('prices.'.$this->product->id.'.rate', '100.0000');
     }
 
+    /** ⭐ চার কাগজের ফর্মই দরের ঠিকানা পায় — চালান আর বিলে দর হাতে খুঁজে লিখতে হত (৩০ ডিসেম্বর ২০২৬)। */
+    public function test_every_paper_form_asks_for_the_dealers_price(): void
+    {
+        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        $address = trim((string) json_encode(route('sales.price_list.quote')), '"');
+
+        foreach (['order', 'quotation', 'challan', 'invoice'] as $paper) {
+            $html = (string) $this->get(route("sales.{$paper}.create"))->assertOk()->getContent();
+
+            $this->assertStringContainsString("pricesUrl: '".$address."'", html_entity_decode($html, ENT_QUOTES), "⛔ {$paper}: সারি এই গ্রাহকের দর জানে না।");
+            $this->assertStringContainsString('customerPicked($event)', $html, "⛔ {$paper}: গ্রাহক পরে বাছলে দর বদলায় না।");
+        }
+    }
+
     /** ⭐ ফোনের "দাম দেখুন" গ্রাহক দিলে ডিলারের দর। */
     public function test_the_phone_price_check_names_the_customer_price(): void
     {
