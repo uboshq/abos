@@ -9,9 +9,9 @@
     "src": "../ff-vt/node_modules/livekit-client/dist/livekit-client.esm.mjs",
     "isDynamicEntry": true
   },
-  "_mail-C8KU_Iux.css": {
-    "file": "assets/mail-C8KU_Iux.css",
-    "src": "_mail-C8KU_Iux.css"
+  "_mail-CULbSD-r.css": {
+    "file": "assets/mail-CULbSD-r.css",
+    "src": "_mail-CULbSD-r.css"
   },
   "_preload-helper-BPf9s95w.js": {
     "file": "assets/preload-helper-BPf9s95w.js",
@@ -22,7 +22,7 @@
     "name": "print-frame"
   },
   "resources/css/abos-look.css": {
-    "file": "assets/abos-look-DKoJRoRH.css",
+    "file": "assets/abos-look-3BWgeafw.css",
     "name": "abos-look",
     "names": [
       "abos-look.css"
@@ -31,7 +31,7 @@
     "isEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-BFABEB0y.css",
+    "file": "assets/app-CXGQwCsC.css",
     "name": "app",
     "names": [
       "app.css"
@@ -40,7 +40,7 @@
     "isEntry": true
   },
   "resources/css/base.css": {
-    "file": "assets/base-CctPiaiP.css",
+    "file": "assets/base-DX0URqVn.css",
     "name": "base",
     "names": [
       "base.css"
@@ -58,7 +58,7 @@
     "isEntry": true
   },
   "resources/css/copilot-page.css": {
-    "file": "assets/copilot-page-DWejODg3.css",
+    "file": "assets/copilot-page-BO70Q7fy.css",
     "name": "copilot-page",
     "names": [
       "copilot-page.css"
@@ -85,7 +85,7 @@
     "isEntry": true
   },
   "resources/css/glass-look.css": {
-    "file": "assets/glass-look-DKRx76Cd.css",
+    "file": "assets/glass-look-5K80OU7v.css",
     "name": "glass-look",
     "names": [
       "glass-look.css"
@@ -94,7 +94,7 @@
     "isEntry": true
   },
   "resources/css/material-look.css": {
-    "file": "assets/material-look-BXOY-EOA.css",
+    "file": "assets/material-look-D6sE0YT1.css",
     "name": "material-look",
     "names": [
       "material-look.css"
@@ -106,7 +106,7 @@
     ]
   },
   "resources/css/navy-look.css": {
-    "file": "assets/navy-look-CbKlnDRl.css",
+    "file": "assets/navy-look-Cp4v9gbC.css",
     "name": "navy-look",
     "names": [
       "navy-look.css"
@@ -115,7 +115,7 @@
     "isEntry": true
   },
   "resources/css/pages/counter.css": {
-    "file": "assets/counter-CxoaosW3.css",
+    "file": "assets/counter-BjZUJWNr.css",
     "name": "counter",
     "names": [
       "counter.css"
@@ -133,7 +133,7 @@
     "isEntry": true
   },
   "resources/css/pages/pos.css": {
-    "file": "assets/pos-Bf8xoknO.css",
+    "file": "assets/pos-DXdTHZ2u.css",
     "name": "pos",
     "names": [
       "pos.css"
@@ -151,7 +151,7 @@
     "isEntry": true
   },
   "resources/css/pages/purchase-counter.css": {
-    "file": "assets/purchase-counter-C9-8k58J.css",
+    "file": "assets/purchase-counter-R66rJ3r4.css",
     "name": "purchase-counter",
     "names": [
       "purchase-counter.css"
@@ -160,7 +160,7 @@
     "isEntry": true
   },
   "resources/css/signin-glass.css": {
-    "file": "assets/signin-glass-Bl3xjsnv.css",
+    "file": "assets/signin-glass-BLuHkcne.css",
     "name": "signin-glass",
     "names": [
       "signin-glass.css"
@@ -178,7 +178,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-8W_CPRVi.js",
+    "file": "assets/app-XL13G9Nl.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -202,12 +202,12 @@
     ]
   },
   "resources/js/mail-admin.js": {
-    "file": "assets/mail-admin-KWhDJspV.js",
+    "file": "assets/mail-admin-B_reCzzq.js",
     "name": "mail-admin",
     "src": "resources/js/mail-admin.js",
     "isEntry": true,
     "css": [
-      "assets/mail-C8KU_Iux.css"
+      "assets/mail-CULbSD-r.css"
     ]
   },
   "resources/js/mail-badge.js": {
@@ -217,12 +217,12 @@
     "isEntry": true
   },
   "resources/js/mail-page.js": {
-    "file": "assets/mail-page-DyTPFFuo.js",
+    "file": "assets/mail-page-JrhNpq8U.js",
     "name": "mail-page",
     "src": "resources/js/mail-page.js",
     "isEntry": true,
     "css": [
-      "assets/mail-C8KU_Iux.css"
+      "assets/mail-CULbSD-r.css"
     ]
   },
   "resources/js/meeting-page.js": {
@@ -259,12 +259,12 @@
     ]
   },
   "resources/js/messenger-page.js": {
-    "file": "assets/messenger-page-fybJOKrU.js",
+    "file": "assets/messenger-page-BEI_Z7Qf.js",
     "name": "messenger-page",
     "src": "resources/js/messenger-page.js",
     "isEntry": true,
     "css": [
-      "assets/messenger-page-D1Y_wLnj.css"
+      "assets/messenger-page-u0KrWpbK.css"
     ]
   },
   "resources/js/messenger-share.js": {
