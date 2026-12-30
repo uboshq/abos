@@ -1418,7 +1418,7 @@ class DirectSaleController extends Controller implements HasMiddleware
         // ⓘ দর শূন্যের সারি উপহার — ওটা আজকের অফার ঠিক করবে
         /** @var Collection<int, SalesInvoiceLine> $lines */
         $lines = $bill->lines;
-        $wanted = $lines->filter(fn ($l) => $l->product_id !== null && bccomp((string) $l->rate, '0', 4) > 0)
+        $wanted = $lines->filter(fn ($l) => bccomp((string) $l->rate, '0', 4) > 0)
             ->groupBy('product_id');
         $products = Product::query()->soldInViewedBranch()->active()->whereIn('id', $wanted->keys()->all())->get();
         $gone = $wanted->diffKeys($products->keyBy('id'))
