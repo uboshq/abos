@@ -39,6 +39,8 @@ class SalesReportController extends Controller implements HasMiddleware
         'uninvoiced' => 'sales.uninvoiced',
         'by-customer' => 'sales.by_customer',
         'by-sale-kind' => 'sales.by_sale_kind', // ⭐ খুচরা আর পাইকারি আলাদা ([[SaleKindReports]], ২১ ডিসেম্বর ২০২৬)
+        // ⭐ যেকোনো ভাগ × দিন/সপ্তাহ/মাস/বছর (রিপোর্ট সেন্টার ধাপ ৩; [[SalesAnalysisReport]])
+        'analysis' => \App\Modules\Sales\Reports\SalesAnalysisReport::KEY,
         'by-product' => 'sales.by_product',
         'by-brand' => 'sales.by_brand',
         'by-channel' => 'sales.by_channel',

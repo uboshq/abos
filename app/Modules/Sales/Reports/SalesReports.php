@@ -11,7 +11,9 @@ use App\Core\Support\DocumentStatus;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Sales\Metrics\SalesMetrics;
 use App\Modules\Sales\Models\DeliveryChallan;
+use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesOrder;
+use App\Modules\Sales\Models\SalesReturn;
 use App\Modules\Sales\Reports\Filters\SalesFilters;
 use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Query\Builder;
@@ -519,7 +521,9 @@ final class SalesReports
             ->tap(fn ($q) => SalesFilters::who($q, $f, 'i.customer_id'))
             ->tap(fn ($q) => SalesFilters::what($q, $f, 'il.product_id'))
             ->selectRaw('il.product_id as product_id, il.qty as qty, il.discount as discount, '
-                .LineNetSale::sql().' as revenue, 0 as returned, il.qty * il.unit_cost as cost');
+                .LineNetSale::sql().' as revenue, 0 as returned, il.qty * il.unit_cost as cost, '
+                // ⓘ কোন কাগজ, কার, কবে — বিক্রয় বিশ্লেষণ এই সারিই অন্য ভাগে সাজায় ([[SalesAnalysisReport]])
+                .self::paperOf('i', SalesInvoice::drillSourceType()));
 
         $returns = DB::table('sal_return_lines as rl')
             ->join('sal_returns as r', 'r.id', '=', 'rl.sales_return_id')
@@ -532,9 +536,17 @@ final class SalesReports
             ->tap(fn ($q) => SalesFilters::who($q, $f, 'r.customer_id'))
             ->tap(fn ($q) => SalesFilters::what($q, $f, 'rl.product_id'))
             ->selectRaw('rl.product_id as product_id, 0 - rl.qty as qty, 0 as discount, 0 as revenue, rl.amount as returned, '
-                .'0 - COALESCE(r.cost_of_goods * rl.amount / NULLIF(r.subtotal, 0), 0) as cost');
+                .'0 - COALESCE(r.cost_of_goods * rl.amount / NULLIF(r.subtotal, 0), 0) as cost, '
+                .self::paperOf('r', SalesReturn::drillSourceType()));
 
         return $bills->unionAll($returns);
+    }
+
+    /** সারির কাগজ — ধরন, নম্বর, তারিখ, গ্রাহক, শাখা আর কাগজে লেখা দায়িত্বপ্রাপ্ত জন; বিল আর ফেরত একই ক্রমে */
+    private static function paperOf(string $t, string $type): string
+    {
+        return DB::getPdo()->quote($type)." as paper_type, {$t}.id as paper_id, {$t}.document_no as document_no, {$t}.trx_date as trx_date, "
+            ."{$t}.customer_id as customer_id, {$t}.branch_id as branch_id, {$t}.sales_person_id as seller_id";
     }
 
     private static function customerName(): Expression

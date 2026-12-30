@@ -110,6 +110,7 @@ use App\Modules\Sales\Reports\ReturnRateReports;
 use App\Modules\Sales\Reports\RouteReports;
 use App\Modules\Sales\Reports\SaleKindReports;
 use App\Modules\Sales\Reports\SalesChannelReports;
+use App\Modules\Sales\Reports\SalesAnalysisReport;
 use App\Modules\Sales\Reports\SalesForceReports;
 use App\Modules\Sales\Reports\SalesOrderBookReports;
 use App\Modules\Sales\Reports\SalespersonReports;
@@ -479,6 +480,10 @@ return [
              */
             ['report_group' => 'products', 'center_only' => true, 'label' => 'sales::menu.by_brand', 'icon' => 'star', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'by-brand'], 'permission' => 'sales.report'],
+
+            // ⭐ বিক্রয় বিশ্লেষণ — যেকোনো ভাগ আর সময় ধরে (রিপোর্ট সেন্টার ধাপ ৩; [[SalesAnalysisReport]])
+            ['report_group' => 'sales', 'center_only' => true, 'label' => 'sales::analysis.title', 'icon' => 'scale', 'route' => 'sales.report.show',
+                'route_params' => ['slug' => 'analysis'], 'permission' => 'sales.report'],
 
             /* ⭐ মাসওয়ারি বিক্রয় — মালিক, ১ অক্টোবর ২০২৬ ([[MonthlySalesReport]]) */
             ['report_group' => 'sales', 'center_only' => true, 'label' => 'sales::monthly.title', 'icon' => 'calendar', 'route' => 'sales.report.show',
@@ -1077,6 +1082,7 @@ return [
         // ⭐ আন্তর্জাতিক মানের বিশ্লেষণ — লক্ষ্য বনাম বিক্রয়, গ্রাহকের ABC, নতুন/ঘুমন্ত/হারানো, আদায়ের দক্ষতা ও DSO; পণ্যের ABC; বিক্রির ধারা
         CustomerInsightReports::class,
         ProductInsightReports::class,
+        SalesAnalysisReport::class,
         SalesTrendReports::class,
         // ⭐ স্কিম ও ছাড়ের খরচ, ফেরতের হার, বিক্রয়কর্মীর কাজ, এলাকা ধরে বাকির বয়স, দৈনিক সারাংশ (রিপোর্ট ১০–১৫; দামের প্রাপ্তি পণ্যের ফাইলে)
         SchemeCostReports::class,

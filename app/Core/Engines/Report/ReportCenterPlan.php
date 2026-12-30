@@ -23,7 +23,7 @@ namespace App\Core\Engines\Report;
 final class ReportCenterPlan
 {
     /** শেষ কবে চেকলিস্টের সাথে হাতে মিলিয়ে দেখা হয়েছে — পুরনো তারিখ নিজেই বলে তালিকাটা কতটা বিশ্বাস করা যায় */
-    public const RECONCILED_ON = '2026-10-02';
+    public const RECONCILED_ON = '2026-12-30';
 
     /**
      * @return list<array{key: string, module: ?string, route: string, step: int}> `module` নাল মানে সব মডিউল জুড়ে
@@ -48,13 +48,14 @@ final class ReportCenterPlan
 
             // ── ধাপ ৫ — মানুষ ও নিরাপত্তা
             // ⓘ হাজিরার সারাংশ আর বেতনশিট তৈরি — HR-এর মেনু থেকেই ওঠে ([[HrReports]], ঘাটতির তালিকা #১৬; a6, ২১ অক্টোবর ২০২৬)
-            ['key' => 'security', 'module' => 'governance', 'route' => 'governance.report.show:security', 'step' => 5],
-            ['key' => 'backup_runs', 'module' => 'backup', 'route' => 'backup.report.show:runs', 'step' => 5],
-            ['key' => 'customer_activity', 'module' => 'customer', 'route' => 'customer.report.show:activity', 'step' => 5],
-            ['key' => 'supplier_activity', 'module' => 'supplier', 'route' => 'supplier.report.show:activity', 'step' => 5],
+            // ⓘ পাতা আগে থেকেই ছিল, ঠিকানা মেলেনি (৩০ ডিসেম্বর ২০২৬): ঢোকার খাতা, ব্যাকআপের পাতা, নতুন ও ঘুমন্ত গ্রাহক, সরবরাহকারীর তালিকার অবস্থা-ছাঁকনি
+            ['key' => 'security', 'module' => 'governance', 'route' => 'governance.login.index', 'step' => 5],
+            ['key' => 'backup_runs', 'module' => 'backup', 'route' => 'backup.index', 'step' => 5],
+            ['key' => 'customer_activity', 'module' => 'sales', 'route' => 'sales.report.show:customers-new', 'step' => 5],
+            ['key' => 'supplier_activity', 'module' => 'supplier', 'route' => 'supplier.index', 'step' => 5],
 
             // ── ধাপ ৬ — খাতা ও নিরীক্ষা
-            ['key' => 'paper_audit', 'module' => 'governance', 'route' => 'governance.report.show:paper-audit', 'step' => 6],
+            ['key' => 'paper_audit', 'module' => 'governance', 'route' => 'governance.report.show:changes', 'step' => 6],
             // ⓘ খাতা মেলানো — গ্রাহক ও সরবরাহকারী মডিউলে বানানো হচ্ছে (`ledger-check`, ২ অক্টোবর ২০২৬); মেনুতে উঠলেই লাইনটা সরে
             ['key' => 'party_vs_ledger', 'module' => 'customer', 'route' => 'customer.report.show:ledger-check', 'step' => 6],
         ];
