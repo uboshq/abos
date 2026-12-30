@@ -64,8 +64,8 @@ final class ThePurchaseAnalysisAddsUpByWhatYouAskTest extends TestCase
 
         $row = collect($this->report('purchase.analysis', $range))->firstWhere('dim_key', (string) $this->supplierId);
         $this->assertNotNull($row, 'সরবরাহকারীর সারি নেই।');
-        $this->assertSame(['20', '2200', '2', '240', '1960', '110'], $this->nums($row,
-            ['bought_qty', 'bought_value', 'returned_qty', 'returned_value', 'net_value', 'avg_rate']), 'বিশ্লেষণের অঙ্ক ভুল।');
+        $this->assertSame(['20', '2200', '2', '240', '11', '1960', '110'], $this->nums($row,
+            ['bought_qty', 'bought_value', 'returned_qty', 'returned_value', 'returned_pct', 'net_value', 'avg_rate']), 'বিশ্লেষণের অঙ্ক ভুল।');
 
         $byProduct = collect($this->report('purchase.analysis', [...$range, 'group_by' => 'product']))
             ->firstWhere('dim_key', (string) $this->product->id);

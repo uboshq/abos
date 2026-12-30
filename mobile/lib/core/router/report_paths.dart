@@ -146,6 +146,7 @@ class ReportPaths {
     '/promotions/reports/utilization': 'promotion.utilization',
     '/purchase/reports/analysis': 'purchase.analysis',
     '/purchase/reports/by-supplier': 'purchase.by_supplier',
+    '/purchase/reports/contract-use': 'purchase.contract_use',
     '/purchase/reports/match-exceptions': 'purchase.match_exceptions',
     '/purchase/reports/payment-due': 'purchase.payment_due',
     '/purchase/reports/pending-orders': 'purchase.pending_orders',

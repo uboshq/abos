@@ -14,6 +14,7 @@ use App\Modules\Purchase\Models\PurchaseBill;
 use App\Modules\Purchase\Models\PurchaseOrder;
 use App\Modules\Purchase\Models\PurchaseReceipt;
 use App\Modules\Purchase\Models\PurchaseReturn;
+use App\Modules\Purchase\Reports\ContractUseReport;
 use App\Modules\Purchase\Reports\PaymentDueReport;
 use App\Modules\Purchase\Reports\PurchaseAnalysisReports;
 use App\Modules\Purchase\Reports\PurchaseRegisterReports;
@@ -276,6 +277,10 @@ return [
             // ⭐ কোটেশনের তুলনা — কাকে চাওয়া হলো, কে কত দিলেন ([[QuotationCompareReport]])
             ['report_group' => 'purchases', 'label' => 'purchase::quotes.title', 'icon' => 'scale', 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'quotation-compare'], 'permission' => 'purchase.report', 'needs_setting' => 'purchase.full_process'],
+
+            // ⭐ চুক্তির দর আর সীমা বনাম বিলের কেনা ([[ContractUseReport]])
+            ['report_group' => 'purchases', 'label' => 'purchase::contract_use.title', 'icon' => 'handover', 'route' => 'purchase.report.show',
+                'route_params' => ['slug' => 'contract-use'], 'permission' => 'purchase.report', 'needs_setting' => 'purchase.full_process'],
 
             ['report_group' => 'purchases', 'label' => 'purchase::menu.by_supplier', 'icon' => 'supplier', 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'by-supplier'], 'permission' => 'purchase.report'],
@@ -623,6 +628,8 @@ return [
         PaymentDueReport::class,
         // ⭐ দর চাওয়া ও কোটেশন (৩০ ডিসেম্বর ২০২৬)
         QuotationCompareReport::class,
+        // ⭐ চুক্তি বনাম কেনা (৩০ ডিসেম্বর ২০২৬)
+        ContractUseReport::class,
     ],
 
     'dashboard' => PurchaseDashboard::class,

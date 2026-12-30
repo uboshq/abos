@@ -10,6 +10,7 @@ return [
     'discount' => 'Discount',
     'returned_qty' => 'Qty returned',
     'returned_value' => 'Amount returned',
+    'returned_pct' => 'Returned %',
     'net_value' => 'Net purchase',
     'avg_rate' => 'Average rate',
     'last_rate' => 'Last rate',

@@ -50,6 +50,8 @@ class PurchaseReportController extends Controller implements HasMiddleware
         'price-analysis' => ['key' => 'purchase.price_analysis', 'permission' => 'purchase.report'],
         // ⭐ দর চাওয়া ও কোটেশন ([[QuotationCompareReport]])
         'quotation-compare' => ['key' => 'purchase.quotation_compare', 'permission' => 'purchase.report'],
+        // ⭐ চুক্তি বনাম কেনা ([[ContractUseReport]])
+        'contract-use' => ['key' => 'purchase.contract_use', 'permission' => 'purchase.report'],
         'uninvoiced' => ['key' => 'purchase.uninvoiced', 'permission' => 'purchase.report'],
         'by-supplier' => ['key' => 'purchase.by_supplier', 'permission' => 'purchase.report'],
 

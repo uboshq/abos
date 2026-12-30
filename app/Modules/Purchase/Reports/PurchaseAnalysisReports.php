@@ -63,6 +63,7 @@ final class PurchaseAnalysisReports
                     ->selectRaw('SUM(CASE WHEN x.sign > 0 THEN x.discount ELSE 0 END) as discount')
                     ->selectRaw('SUM(CASE WHEN x.sign < 0 THEN x.qty ELSE 0 END) as returned_qty')
                     ->selectRaw('SUM(CASE WHEN x.sign < 0 THEN x.value ELSE 0 END) as returned_value')
+                    ->selectRaw('ROUND(SUM(CASE WHEN x.sign < 0 THEN x.value ELSE 0 END) * 100 / NULLIF(SUM(CASE WHEN x.sign > 0 THEN x.value ELSE 0 END), 0), 2) as returned_pct')
                     ->selectRaw('SUM(x.sign * x.value) as net_value')
                     ->selectRaw('CASE WHEN SUM(CASE WHEN x.sign > 0 THEN x.qty ELSE 0 END) > 0
                         THEN SUM(CASE WHEN x.sign > 0 THEN x.value ELSE 0 END) / SUM(CASE WHEN x.sign > 0 THEN x.qty ELSE 0 END) END as avg_rate');
@@ -74,6 +75,8 @@ final class PurchaseAnalysisReports
                 ['key' => 'discount', 'label' => 'purchase::analysis.discount', 'type' => ReportColumn::MONEY],
                 ['key' => 'returned_qty', 'label' => 'purchase::analysis.returned_qty', 'type' => ReportColumn::QUANTITY],
                 ['key' => 'returned_value', 'label' => 'purchase::analysis.returned_value', 'type' => ReportColumn::MONEY],
+                // ⭐ ফেরতের হার — কেনা টাকার কত শতাংশ ফেরত গেছে; মোটের সারিতে দুই মোট থেকে (রিপোর্ট সেন্টার, ৩০ ডিসেম্বর ২০২৬)
+                ['key' => 'returned_pct', 'label' => 'purchase::analysis.returned_pct', 'type' => ReportColumn::PERCENT, 'ratio' => ['returned_value', 'bought_value']],
                 ['key' => 'net_value', 'label' => 'purchase::analysis.net_value', 'type' => ReportColumn::MONEY],
                 ['key' => 'avg_rate', 'label' => 'purchase::analysis.avg_rate', 'type' => ReportColumn::MONEY, 'total' => false],
             ],

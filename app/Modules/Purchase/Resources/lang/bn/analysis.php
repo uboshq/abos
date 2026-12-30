@@ -10,6 +10,7 @@ return [
     'discount' => 'ছাড়',
     'returned_qty' => 'ফেরত পরিমাণ',
     'returned_value' => 'ফেরত টাকা',
+    'returned_pct' => 'ফেরত %',
     'net_value' => 'নিট কেনা',
     'avg_rate' => 'গড় দর',
     'last_rate' => 'শেষ দর',

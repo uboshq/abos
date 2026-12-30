@@ -448,6 +448,7 @@ return [
             'purchase::menu.supplier_performance' => ['reports', 'gauge'],
             'purchase::menu.price_history' => ['reports', 'history'],
             'purchase::quotes.title' => ['reports', 'file-diff'],
+            'purchase::contract_use.title' => ['reports', 'file-check'],
             'purchase::menu.by_supplier' => ['reports', 'truck'],
             // ⓘ ক্রয়ের খরচ — ইনভয়েস/GRN ধরে আনা-নামানোর খরচ (২১ নভেম্বর ২০২৬)
             'purchase::cost_report.menu' => ['reports', 'container'],
