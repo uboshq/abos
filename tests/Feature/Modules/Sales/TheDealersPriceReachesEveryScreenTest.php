@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Sales;
 
 use App\Core\Services\SettingsService;
+use App\Core\Support\AlpineLiteral;
 use App\Core\Support\CompanyContext;
+use App\Http\Controllers\Api\AuthController;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Customer\Models\Customer;
@@ -14,14 +16,16 @@ use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\MasterData\Models\PriceList;
 use App\Modules\Sales\Models\PriceListItem;
 use App\Modules\Sales\Models\PricingRule;
+use App\Modules\Sales\Models\SalesOrderLine;
 use App\Modules\Sales\Services\DeliveryOrderService;
 use App\Modules\Sales\Services\DirectSaleOptions;
 use App\Modules\Sales\Services\SalesInvoiceService;
-use App\Modules\Sales\Services\SalesQuotationService;
 use App\Modules\Sales\Services\SalesPrice;
+use App\Modules\Sales\Services\SalesQuotationService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -118,14 +122,14 @@ final class TheDealersPriceReachesEveryScreenTest extends TestCase
     /** ⭐ ফোনের বিক্রয় আদেশ ডিলারের দামে। */
     public function test_the_phone_order_takes_the_dealers_price(): void
     {
-        \Laravel\Sanctum\Sanctum::actingAs($this->staff(['sales.order.view', 'sales.order.create']), [\App\Http\Controllers\Api\AuthController::APP]);
+        Sanctum::actingAs($this->staff(['sales.order.view', 'sales.order.create']), [AuthController::APP]);
 
         $made = $this->postJson('/api/v1/sales/orders', [
             'customer' => (string) $this->dealer->public_id,
             'lines' => [['product' => (string) $this->product->public_id, 'qty' => '3']],
         ])->assertCreated();
 
-        $line = \App\Modules\Sales\Models\SalesOrderLine::query()->latest('id')->firstOrFail();
+        $line = SalesOrderLine::query()->latest('id')->firstOrFail();
         $this->assertSame('80.0000', bcadd((string) $line->rate, '0', 4), '⛔ ফোনের আদেশ পণ্যের দাম নিল। '.$made->getContent());
     }
 
@@ -166,7 +170,7 @@ final class TheDealersPriceReachesEveryScreenTest extends TestCase
     {
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         // ⓘ পাতায় যেভাবে বসে ঠিক সেভাবে — `@js` এখানে [[AlpineLiteral]], Laravel-এর নিজেরটা নয়
-        $address = html_entity_decode((string) \App\Core\Support\AlpineLiteral::from(route('sales.price_list.quote')), ENT_QUOTES);
+        $address = html_entity_decode((string) AlpineLiteral::from(route('sales.price_list.quote')), ENT_QUOTES);
 
         foreach (['order', 'quotation', 'challan', 'invoice'] as $paper) {
             $html = (string) $this->get(route("sales.{$paper}.create"))->assertOk()->getContent();
@@ -179,7 +183,7 @@ final class TheDealersPriceReachesEveryScreenTest extends TestCase
     /** ⭐ ফোনের "দাম দেখুন" গ্রাহক দিলে ডিলারের দর। */
     public function test_the_phone_price_check_names_the_customer_price(): void
     {
-        \Laravel\Sanctum\Sanctum::actingAs($this->staff(['sales.challan.create', 'sales.invoice.create']), [\App\Http\Controllers\Api\AuthController::APP]);
+        Sanctum::actingAs($this->staff(['sales.challan.create', 'sales.invoice.create']), [AuthController::APP]);
 
         $this->getJson('/api/v1/sales/direct/price/'.$this->product->public_id.'?customer='.$this->dealer->public_id)
             ->assertOk()
