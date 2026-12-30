@@ -263,6 +263,9 @@ return [
          * ⭐ কাউন্টারের রসিদের কাগজ — রিটেইল সেটিং (নমুনা ২, পর্দা ৬)। ⓘ আগে কাউন্টার সবসময় 80mm ধরে নিত; এখন দোকান বাছে
          * 58mm রোল, A5 বা A4। ⓘ সব POS সেটিং `owned_by` এই পর্দা — সেটিংসের পাতা আঁকে না, এক ঘর দুই পাতা থেকে বদলায় না।
          */
+        // ⭐ বিক্রির পর রসিদ নিজে থেকে ছাপা — বন্ধ করলে কেবল চাইলে ছাপে (৩০ ডিসেম্বর ২০২৬)
+        ['key' => 'pos.receipt.auto', 'label' => 'pos::settings.receipt_auto', 'type' => 'boolean',
+            'default' => true, 'group' => 'receipt', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
         ['key' => 'pos.receipt.paper', 'label' => 'pos::settings.receipt_paper', 'type' => 'choice',
             // ⭐ ছোট থেকে বড় সব রোল — ৩৮mm থেকে ১১২mm (মালিক, ১৩ ডিসেম্বর ২০২৬), তারপর A5 আর A4
             'options' => [...PaperSize::receiptRolls(), PaperSize::A5, PaperSize::A4],

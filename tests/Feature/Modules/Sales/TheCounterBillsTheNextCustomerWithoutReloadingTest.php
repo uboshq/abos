@@ -94,6 +94,19 @@ final class TheCounterBillsTheNextCustomerWithoutReloadingTest extends TestCase
         $this->assertSame(2, SalesInvoice::query()->whereIn('idempotency_key', ['fast-1', 'fast-2'])->count());
     }
 
+    /** ⭐ রসিদ নিজে থেকে ছাপা বন্ধ — ছাপার জানালা খোলে না, কিন্তু "আবার ছাপা" যায় */
+    public function test_the_shop_can_stop_the_receipt_from_printing_by_itself(): void
+    {
+        app(SettingsService::class)->set('pos.receipt.auto', false);
+
+        $answer = $this->sell('1000', 'quiet-1', $this->freshOnce())->assertOk()->assertJsonPath('ok', true);
+        $this->assertNull($answer->json('print_url'), '⛔ বন্ধ থাকলেও রসিদ ছাপতে যায়।');
+        $this->assertStringContainsString('/print/', (string) $answer->json('last.print'), '⛔ শেষ বিল আবার ছাপা যায় না।');
+
+        $this->sell('1000', 'quiet-2', $this->freshOnce(), [])->assertRedirect();
+        $this->assertNull(session('print_url'));
+    }
+
     public function test_the_same_once_again_lands_on_the_counter_and_makes_no_second_bill(): void
     {
         $once = $this->freshOnce();

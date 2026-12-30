@@ -91,6 +91,8 @@ class TheRetailSettingsKeepTheCounterDevicesTest extends TestCase
 
         $this->actingAs($keeper)->put(route('pos.settings.update'), ['settings' => [
             'pos.receipt.paper' => '58mm',
+            // ⓘ পর্দা টিকটাও পাঠায় — না পাঠালে "বন্ধ"
+            'pos.receipt.auto' => '1',
             'pos.shift.drawer_limit' => '60,000',
             // ⓘ বদলায়নি — সারি বসবে না
             'pos.scale.prefix' => '2',

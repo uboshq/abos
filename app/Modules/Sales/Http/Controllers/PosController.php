@@ -709,6 +709,8 @@ class PosController extends Controller implements HasMiddleware
             'change' => Money::format($result['change']),
         ]);
         $printUrl = route('sales.print.invoice', ['invoice' => $result['invoice']->id, 'paper' => $this->receiptPaper()]);
+        // ⭐ রসিদ নিজে থেকে ছাপা — ডিফল্টে চালু; বন্ধ থাকলে কেবল হাতে ছাপা, "শেষ বিল আবার ছাপা"-র ঠিকানা থাকে (৩০ ডিসেম্বর ২০২৬)
+        $printsItself = (bool) $this->settings->get('pos.receipt.auto', true);
         $paid = $this->displayPaid($result['invoice'], $data, (string) $result['change']);
         $giftSlip = $this->giftSlipUrl($result['invoice']);
 
@@ -728,7 +730,7 @@ class PosController extends Controller implements HasMiddleware
             return response()->json([
                 'ok' => true,
                 'saved' => $saved,
-                'print_url' => $printUrl,
+                'print_url' => $printsItself ? $printUrl : null,
                 'display_paid' => $paid,
                 'gift_slip_url' => $giftSlip,
                 'last' => ['no' => (string) $invoice->document_no, 'print' => $printUrl, 'show' => route('sales.invoice.show', $invoice)],
@@ -741,7 +743,7 @@ class PosController extends Controller implements HasMiddleware
         return redirect()
             ->route('sales.pos.index', $this->stay())
             ->with('saved', $saved)
-            ->with('print_url', $printUrl)
+            ->with('print_url', $printsItself ? $printUrl : null)
             ->with('display_paid', $paid)
             ->with('gift_slip_url', $giftSlip);
     }

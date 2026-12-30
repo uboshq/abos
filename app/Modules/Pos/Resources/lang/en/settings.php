@@ -18,6 +18,7 @@ return [
     'scale_port' => 'Scale connected through',
     'scale_baud' => 'Scale speed (baud)',
     'port_is' => ['none' => 'None', 'serial' => 'Serial/USB (Web Serial)'],
+    'receipt_auto' => 'Print the receipt by itself after a sale',
     'receipt_paper' => 'Counter receipt paper',
     'device_screens' => 'Device-shop screens (IMEI / serial lookup, warranty, EMI, instalments)',
     'more_rewards' => 'More reward schemes (stamp cards, cashback, referrals, birthdays, memberships…)',
