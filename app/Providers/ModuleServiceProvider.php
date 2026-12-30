@@ -61,6 +61,7 @@ use App\Core\Contracts\SalesOffers;
 use App\Core\Contracts\SalesOrderFreight;
 use App\Core\Contracts\SalesOrderHolds;
 use App\Core\Contracts\SalesQuotas;
+use App\Core\Contracts\SellersOwed;
 use App\Core\Contracts\SetsUpABusinessKind;
 use App\Core\Contracts\ShapesANewCompany;
 use App\Core\Contracts\SignaturesWaitingElsewhere;
@@ -125,6 +126,7 @@ use App\Core\Services\NoSalesOffers;
 use App\Core\Services\NoSalesOrderFreight;
 use App\Core\Services\NoSalesOrderHolds;
 use App\Core\Services\NoSalesQuotas;
+use App\Core\Services\NoSellersOwed;
 use App\Core\Services\NoShapingOfANewCompany;
 use App\Core\Services\NoShopKinds;
 use App\Core\Services\NoSignaturesWaitingElsewhere;
@@ -253,6 +255,8 @@ class ModuleServiceProvider extends ServiceProvider
 
         // ⓘ বিক্রয় বন্ধ থাকলে রসিদে বাছার মতো খোলা বিল নেই ([[PartyOpenBills]], অডিট ম১)
         $this->app->bind(PartyOpenBills::class, NoPartyOpenBills::class);
+        // ⓘ বিক্রয় বন্ধ থাকলে কোনো বিক্রেতার টাকা রাখা নেই ([[SellersOwed]])
+        $this->app->bind(SellersOwed::class, NoSellersOwed::class);
 
         // ⓘ সেবা মডিউল না থাকলে কারো সেবা-চুক্তি নেই — CRM-এর অভিযোগ কোম্পানির নিজের ঘণ্টায় চলে ([[CustomerServiceContracts]])
         $this->app->bind(CustomerServiceContracts::class, NoCustomerServiceContracts::class);

@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Sales;
 
 use App\Core\Engines\Attachment\AttachmentEngine;
+use App\Core\Engines\Report\ReportEngine;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\Voucher;
+use App\Modules\Accounts\Services\BalanceSheetService;
 use App\Modules\Accounts\Services\CashTillService;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Customer\Models\Customer;
@@ -25,6 +27,7 @@ use App\Modules\Sales\Support\BuyBackChecks;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\PutsMoneyInTheTill;
 use Tests\TestCase;
@@ -166,6 +169,53 @@ final class TheCounterBuyBackAsksForTheSamplesProofTest extends TestCase
         $this->assertSame('credit', $trade->pay_by);
         $this->assertNull($trade->voucher_id, '⛔ পাওনা হিসেবে রাখা, তবু টাকার ভাউচার বসল');
         $this->assertNotNull(SerialNumber::query()->numbered(self::OLD1)->first(), 'ফোনটা মজুদে ঢোকেনি');
+    }
+
+    /**
+     * ⭐ রাখা টাকা স্থিতিপত্রে নিজের লাইনে, "গ্রাহকের অগ্রিম"-এ মেশানো নয় — পাতা আর রিপোর্ট দুটোতেই একই অঙ্ক।
+     * ⓘ ভাঙার উপায়: [[PartyAdvances::of()]]-এ `sellers` সবসময় শূন্য দিলে, বা দুই লাইনের একটা থেকে অঙ্কটা বাদ না দিলে লাল।
+     */
+    public function test_money_kept_for_a_seller_is_shown_apart_from_customer_advances(): void
+    {
+        $before = app(BalanceSheetService::class)->build();
+        $advanceBefore = $this->sheetLine($before, 'customer_advance');
+        $this->assertSame(0, bccomp($this->sheetLine($before, 'seller_due'), '0', 4));
+        $creditBefore = $this->sellerCredit();
+
+        $this->post($this->url(), $this->buy(['pay_by' => 'credit']))->assertSessionHasNoErrors();
+
+        // ⓘ মানুষটার আগে বাকি থাকলে রাখা টাকা আগে সেটায় কাটে — লাইনে কেবল যা এখনো তাঁর পাওনা
+        $credit = $this->sellerCredit();
+        $owed = bccomp($credit, '15000', 4) > 0 ? '15000' : (bccomp($credit, '0', 4) > 0 ? $credit : '0');
+        $this->assertSame(1, bccomp($owed, '0', 4), 'প্রস্তুতি ভুল: এই মানুষের কাছে আমাদেরই পাওনা বেশি, আগে '.$creditBefore.', এখন '.$credit);
+
+        $sheet = app(BalanceSheetService::class)->build();
+        $this->assertSame(0, bccomp($this->sheetLine($sheet, 'seller_due'), $owed, 4), '⛔ বিক্রেতার রাখা টাকা নিজের লাইনে নেই');
+        $this->assertSame(0, bccomp($this->sheetLine($sheet, 'customer_advance'), $advanceBefore, 4), '⛔ বিক্রেতার টাকা এখনো গ্রাহকের অগ্রিমে মেশানো');
+        $this->assertSame($before['agrees'], $sheet['agrees'], '⛔ আলাদা করায় স্থিতিপত্র আর মেলে না');
+
+        $rows = collect(app(ReportEngine::class)->run('accounts.balance_sheet', ['to' => now()->toDateString()], 1, 1000)->rows);
+        $this->assertSame(0, bccomp((string) ($rows->firstWhere('account_name', __('accounts::field.seller_due'))['credit'] ?? '0'), $owed, 2), '⛔ রিপোর্টে বিক্রেতার লাইন নেই');
+    }
+
+    /** @param  array<string, mixed>  $sheet */
+    private function sheetLine(array $sheet, string $key): string
+    {
+        foreach ($sheet['liabilities'] as $group) {
+            foreach ($group['lines'] as $line) {
+                if (($line['label'] ?? null) === __('accounts::field.'.$key)) {
+                    return (string) $line['amount'];
+                }
+            }
+        }
+
+        return '0';
+    }
+
+    private function sellerCredit(): string
+    {
+        return (string) DB::table('ledger_entries')->where('party_type', 'customer')->where('party_id', $this->seller->id)
+            ->where('account_id', StandardChart::find(StandardChart::RECEIVABLE)->id)->selectRaw('COALESCE(SUM(credit) - SUM(debit), 0) as c')->value('c');
     }
 
     public function test_the_screen_knows_how_often_the_seller_sold_to_us_and_offers_the_ledger(): void

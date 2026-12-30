@@ -9,6 +9,7 @@ use App\Core\Engines\Report\ReportDefinition;
 use App\Core\Engines\Report\ReportEngine;
 use App\Models\FinancialYear;
 use App\Modules\Accounts\Models\Account;
+use App\Modules\Accounts\Services\PartyAdvances;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\YearEndService;
 use Illuminate\Contracts\Database\Query\Expression;
@@ -999,58 +1000,40 @@ final class CoreReports
                 continue;
             }
 
-            $amount = self::partyAdvances($f, (int) $accountId, $creditSide);
+            $found = app(PartyAdvances::class)->of((int) $f['company_id'], (int) $accountId, (string) $f['to'],
+                fn ($q, string $column) => ReportEngine::branchWall($f, $column)($q), $creditSide);
+            $amount = $found['total'];
 
             if (bccomp($amount, '0', 4) === 0) {
                 continue;
             }
 
             // ⓘ গ্রাহকের অগ্রিম: পাওনায় ডেবিট (খাতটা মোট দেখায়), অগ্রিমে ক্রেডিট; সরবরাহকারীর অগ্রিম ঠিক উল্টো
-            [$onParty, $onAdvance] = $creditSide ? [[$amount, '0'], ['0', $amount]] : [['0', $amount], [$amount, '0']];
+            $onParty = $creditSide ? [$amount, '0'] : ['0', $amount];
             $lines->unionAll(DB::query()->selectRaw('?, ?, ?, NULL', [(int) $accountId, ...$onParty]));
-            $lines->unionAll(DB::query()->selectRaw('NULL, ?, ?, ?', [...$onAdvance, $label]));
+
+            // ⓘ পুরনো পণ্যের বিক্রেতার রাখা টাকা নিজের লাইনে, বাকিটা অগ্রিমের লাইনে — দুটোর যোগ `$amount` ([[PartyAdvances]])
+            foreach ([$label => bcsub($amount, $found['sellers'], 4), 'seller_due' => $found['sellers']] as $line => $part) {
+                if (bccomp($part, '0', 4) > 0) {
+                    $lines->unionAll(DB::query()->selectRaw('NULL, ?, ?, ?', [...($creditSide ? ['0', $part] : [$part, '0']), $line]));
+                }
+            }
         }
 
         $name = app()->getLocale() === 'bn' ? "COALESCE(NULLIF(accounts.name_bn, ''), accounts.name_en)" : 'accounts.name_en';
-        $advance = "CASE t.advance WHEN 'customer_advance' THEN ? ELSE ? END";
-        $labels = [__('accounts::field.customer_advance'), __('accounts::field.supplier_advance')];
+        $advance = "CASE t.advance WHEN 'customer_advance' THEN ? WHEN 'seller_due' THEN ? ELSE ? END";
+        $labels = [__('accounts::field.customer_advance'), __('accounts::field.seller_due'), __('accounts::field.supplier_advance')];
 
         return DB::query()->fromSub($lines, 't')
             ->leftJoin('accounts', 'accounts.id', '=', 't.account_id')
             ->where(fn ($q) => $q->whereIn('accounts.type', $types)->orWhereNotNull('t.advance'))
             ->groupBy('t.account_id', 't.advance', 'accounts.code', 'accounts.name_en', 'accounts.name_bn', 'accounts.type')
             // ⓘ অগ্রিমের লাইন ছকে তার নিজের জায়গায় — গ্রাহকের অগ্রিম ২১৫০, সরবরাহকারীর অগ্রিম ১১৩০-এর পাশে
-            ->orderByRaw("COALESCE(accounts.code, CASE t.advance WHEN 'customer_advance' THEN '2150' ELSE '1130' END)")
+            ->orderByRaw("COALESCE(accounts.code, CASE t.advance WHEN 'supplier_advance' THEN '1130' ELSE '2150' END)")
             ->selectRaw('t.account_id')
-            ->selectRaw("COALESCE(accounts.type, CASE t.advance WHEN 'customer_advance' THEN '".Account::LIABILITY."' ELSE '".Account::ASSET."' END) as type")
+            ->selectRaw("COALESCE(accounts.type, CASE t.advance WHEN 'supplier_advance' THEN '".Account::ASSET."' ELSE '".Account::LIABILITY."' END) as type")
             ->selectRaw("CASE WHEN t.advance IS NULL THEN COALESCE(CONCAT(accounts.code, ' — ', {$name}), CONCAT('#', t.account_id)) ELSE {$advance} END as account_name", $labels)
             ->selectRaw('SUM(t.debit) as debit, SUM(t.credit) as credit, SUM(t.debit) - SUM(t.credit) as net');
-    }
-
-    /** পক্ষ ধরে জের, একটা দিকের যোগ — [[BalanceSheetService]]-এর `partyAdvances()`-এর একই হিসাব, রিপোর্টের ছাঁকনিতে */
-    private static function partyAdvances(array $f, int $accountId, bool $creditSide): string
-    {
-        $nets = DB::table('ledger_entries')
-            ->where('ledger_entries.company_id', $f['company_id'])
-            ->where('ledger_entries.account_id', $accountId)
-            ->whereNotNull('ledger_entries.party_id')
-            ->where('ledger_entries.trx_date', '<=', $f['to'])
-            ->tap(ReportEngine::branchWall($f, 'ledger_entries.branch_id'))
-            ->groupBy('ledger_entries.party_type', 'ledger_entries.party_id')
-            ->selectRaw('SUM(ledger_entries.debit) - SUM(ledger_entries.credit) as net')
-            ->pluck('net');
-
-        $sum = '0';
-
-        foreach ($nets as $net) {
-            $net = (string) $net;
-
-            if ($creditSide ? bccomp($net, '0', 4) < 0 : bccomp($net, '0', 4) > 0) {
-                $sum = bcadd($sum, $creditSide ? bcmul($net, '-1', 4) : $net, 4);
-            }
-        }
-
-        return $sum;
     }
 
     /**

@@ -263,7 +263,11 @@ final class YearEndService
             $year->setRawAttributes($locked->getAttributes(), true);
             $this->assertCanClose($year);
 
-            $proposed = [...$this->nextYearFor($year), ...array_filter($next)];
+            // ⓘ পরের বছর আগেই খোলা থাকলে ([[openNext()]]) সেটাই — ফর্মের নাম-তারিখ তখন আর লাগে না
+            $after = $this->yearAfter($year);
+            $proposed = $after !== null
+                ? ['name' => $after->name, 'starts_on' => $after->starts_on->toDateString(), 'ends_on' => $after->ends_on->toDateString()]
+                : [...$this->nextYearFor($year), ...array_filter($next)];
 
             $this->assertNoOverlap($year, $proposed);
 
@@ -343,7 +347,7 @@ final class YearEndService
                 'closed_by' => auth()->id(),
             ])->save();
 
-            $newYear->forceFill(['is_current' => true])->save();
+            $this->settleCurrent($newYear);
 
             /*
              * ⛔ বছর বন্ধের সই একবারই খাটে — হিসাবের নিরীক্ষা, ১৩ অক্টোবর ২০২৬ ([[ASignatureIsSpentOnceTest]])। ⓘ আবার খোলায়
@@ -357,6 +361,110 @@ final class YearEndService
 
             return $newYear->fresh();
         });
+    }
+
+    /** পরের বছর হাতে খোলা যায় এত দিন আগে থেকে */
+    public const OPEN_AHEAD_DAYS = 90;
+
+    /** হাতে না খুললে এত দিন আগে নিজে খোলে ([[rollForward()]]) */
+    public const AUTO_OPEN_DAYS = 7;
+
+    /**
+     * ⭐ পুরনো বছর বন্ধ না করেই পরেরটা খোলা — দুই বছর একসাথে খোলা (৩০ ডিসেম্বর ২০২৬; বড় ERP-র সাধারণ নিয়ম)।
+     *
+     * ⛔ আগে নতুন বছর খুলত কেবল [[close()]]-এ। নিরীক্ষা আর সমন্বয় শেষ হতে মাসখানেক লাগে, আর ততদিন নতুন বছরে কিছুই কাটা যেত না।
+     * ⓘ দুটোই খোলা থাকলে কাগজ বসে নিজের তারিখের বছরে; পুরনো মাসে নতুন কাগজ ঠেকায় মাস বন্ধের তালা, আগের মতোই।
+     * ⓘ খাতায় কোনো দাখিলা বসে না।
+     */
+    public function openNext(): FinancialYear
+    {
+        return DB::transaction(function (): FinancialYear {
+            // ⓘ শেষ বছরের সারিতে তালা — দুইজন একসাথে চাপলেও একটাই নতুন বছর
+            $last = FinancialYear::query()->orderByDesc('ends_on')->lockForUpdate()->firstOrFail();
+            $opensFrom = Carbon::parse($last->ends_on)->subDays(self::OPEN_AHEAD_DAYS);
+
+            if (Carbon::today()->lt($opensFrom)) {
+                throw ValidationException::withMessages([
+                    'year' => __('accounts::validation.year_too_early', ['name' => $last->name, 'date' => DateFormat::format($opensFrom)]),
+                ]);
+            }
+
+            $new = FinancialYear::create([...$this->nextYearFor($last), 'is_closed' => false, 'is_current' => false]);
+
+            $this->series->provision($new);
+            $this->carryNextNumbers($last, $new);
+            $this->settleCurrent($last);
+
+            return $new->fresh();
+        });
+    }
+
+    /**
+     * রোজ রাতে — পরের বছর কাছে এলে খোলে, আর আজকের বছরটাকে "চলতি" করে ([[\App\Console\Commands\YearRoll]])।
+     *
+     * @return list<FinancialYear> এবার যেগুলো খুলল
+     */
+    public function rollForward(): array
+    {
+        $opened = [];
+
+        // ⓘ বহুদিন বন্ধ থাকা সাইটেও এক রাতে সর্বোচ্চ তিন বছর — ভুল তারিখের ঘড়ি যেন শত বছর না বানায়
+        for ($i = 0; $i < 3; $i++) {
+            $last = FinancialYear::query()->orderByDesc('ends_on')->first();
+
+            if ($last === null || Carbon::today()->addDays(self::AUTO_OPEN_DAYS)->lte(Carbon::parse($last->ends_on))) {
+                break;
+            }
+
+            $opened[] = $this->openNext();
+        }
+
+        $this->settleCurrent(null);
+
+        return $opened;
+    }
+
+    /** শেষ বছরটার পরে খোলার সময় এসেছে কি না — পর্দার বোতামের জন্য */
+    public function canOpenNext(): bool
+    {
+        $last = FinancialYear::query()->orderByDesc('ends_on')->first();
+
+        return $last !== null && Carbon::today()->gte(Carbon::parse($last->ends_on)->subDays(self::OPEN_AHEAD_DAYS));
+    }
+
+    /** এর পর কোন বছর বন্ধ হবে — খোলা বছরের সবচেয়ে পুরনোটা, নইলে null */
+    public function yearToClose(): ?FinancialYear
+    {
+        return FinancialYear::query()->where('is_closed', false)->orderBy('starts_on')->first();
+    }
+
+    /** ঠিক পরের দিন থেকে যে বছর শুরু, আগেই খোলা থাকলে */
+    public function yearAfter(FinancialYear $year): ?FinancialYear
+    {
+        return FinancialYear::query()
+            ->where('starts_on', Carbon::parse($year->ends_on)->addDay()->toDateString())
+            ->first();
+    }
+
+    /**
+     * "চলতি" চিহ্ন একটাই, আর সেটা আজকের তারিখের খোলা বছরে। তেমন বছর না থাকলে `$otherwise`; সেটাও না দিলে যেমন আছে।
+     *
+     * ⛔ আগে বন্ধ করলেই পরের বছরটা চলতি হত: তিন বছর খোলা থাকা কোম্পানিতে সবচেয়ে পুরনোটা বন্ধ করলে গত বছর "চলতি" হয়ে যেত।
+     */
+    private function settleCurrent(?FinancialYear $otherwise): void
+    {
+        $today = FinancialYear::forDate(Carbon::today());
+        $current = $today !== null && ! $today->is_closed ? $today : $otherwise;
+
+        if ($current === null) {
+            return;
+        }
+
+        FinancialYear::query()->where('is_current', true)->whereKeyNot($current->getKey())->update(['is_current' => false]);
+
+        if (! $current->is_current) {
+            $current->forceFill(['is_current' => true])->save();
+        }
     }
 
     /** এই মানুষটা বন্ধ বছর খুলতে পারেন কি না — পর্দায় বোতাম দেখানোর জন্য। */
@@ -443,8 +551,6 @@ final class YearEndService
                 ->where('source_id', $year->id)
                 ->exists();
 
-            FinancialYear::query()->where('is_current', true)->update(['is_current' => false]);
-
             /*
              * ⚠️ তালাটা আগে খোলা, তারপর উল্টো দাখিলা — ক্রমটা উল্টালে কাজই হয় না।
              *
@@ -459,10 +565,12 @@ final class YearEndService
              */
             $year->forceFill([
                 'is_closed' => false,
-                'is_current' => true,
                 'closed_at' => null,
                 'closed_by' => null,
             ])->save();
+
+            // ⓘ আজকের তারিখ অন্য খোলা বছরে পড়লে "চলতি" সেটাই থাকে — গত বছর সমন্বয়ে খুললে আজকের কাজ পেছনে যায় না
+            $this->settleCurrent($year);
 
             if ($hasClosingRows) {
                 // ⭐ উল্টো দাখিলা যে সমাপনী উল্টায় তার নম্বরই বহন করে — সমাপনীর পাতায় দুটো পাশাপাশি (৩ঙ)
@@ -501,6 +609,18 @@ final class YearEndService
         if ($year->is_closed) {
             throw ValidationException::withMessages([
                 'year' => __('accounts::validation.year_already_closed'),
+            ]);
+        }
+
+        /*
+         * ⛔ পুরনোটা আগে — দুই বছর একসাথে খোলা থাকতে পারে, তাই ক্রমটা এখন আলাদা করে দেখতে হয়। ⓘ আগের বছরের সমাপনী পরে বসলে
+         * এই বছরের সমাপনীতে লেখা সঞ্চিত মুনাফার ভিত্তি বদলে যেত, আর [[reopen()]] "শেষ বন্ধ বছর" ভুল চিনত।
+         */
+        $older = $this->yearToClose();
+
+        if ($older !== null && $older->isNot($year) && $older->starts_on->lt($year->starts_on)) {
+            throw ValidationException::withMessages([
+                'year' => __('accounts::validation.year_older_open', ['name' => $older->name]),
             ]);
         }
 

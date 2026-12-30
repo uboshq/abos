@@ -20,6 +20,7 @@ use App\Core\Contracts\PipelineBulk;
 use App\Core\Contracts\PipelineFacts;
 use App\Core\Contracts\SalesHandover;
 use App\Core\Contracts\SalesQuotas;
+use App\Core\Contracts\SellersOwed;
 use App\Core\Contracts\StockDemand;
 use App\Core\Engines\Print\PaperSize;
 use App\Core\Events\ApprovalDecided;
@@ -139,6 +140,7 @@ use App\Modules\Sales\Services\SalesPartyOpenBills;
 use App\Modules\Sales\Services\SalesPipelineBulk;
 use App\Modules\Sales\Services\SalesPipelineFacts;
 use App\Modules\Sales\Services\SalesResponsibility;
+use App\Modules\Sales\Services\SalesSellersOwed;
 use App\Modules\Sales\Services\SalesStockDemand;
 use App\Modules\Sales\Services\SalesTargetQuotas;
 use App\Modules\Sales\Support\DistributionScreens;
@@ -242,6 +244,8 @@ return [
         HomeSalesFilters::class => SalesHomeFilters::class,
         // ⓘ রসিদের "কোন বিলের বিপরীতে" — গ্রাহকের খোলা বিল, বিলের নিজের বাকিতে (Accounts-Finance অডিট ম১)
         PartyOpenBills::class => SalesPartyOpenBills::class,
+        // ⓘ স্থিতিপত্রে পুরনো পণ্যের বিক্রেতার রাখা টাকা অগ্রিম থেকে আলাদা ([[SellersOwed]])
+        SellersOwed::class => SalesSellersOwed::class,
 
         // ⛔ কুপন কেবল পাকা কাগজের সত্যিকারের সারিতে — প্রমোশন বিক্রয়কে চেনে না, চুক্তি চেনে (গভীর অডিট, ২৯ সেপ্টেম্বর ২০২৬)
         CouponPapers::class => SalesCouponPapers::class,

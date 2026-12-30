@@ -90,8 +90,12 @@ final class BalanceSheetService
          */
         $receivable = $accounts->firstWhere('code', StandardChart::RECEIVABLE);
         $payable = $accounts->firstWhere('code', StandardChart::PAYABLE);
-        $customerAdvance = $receivable === null ? '0' : $this->partyAdvances((int) $receivable->id, $asOf, $branchId, creditSide: true);
-        $supplierAdvance = $payable === null ? '0' : $this->partyAdvances((int) $payable->id, $asOf, $branchId, creditSide: false);
+        $none = ['total' => '0', 'sellers' => '0'];
+        $advances = app(PartyAdvances::class);
+        $companyId = (int) CompanyContext::id();
+        $fromCustomers = $receivable === null ? $none : $advances->of($companyId, (int) $receivable->id, $asOf, $this->scope, creditSide: true);
+        $customerAdvance = $fromCustomers['total'];
+        $supplierAdvance = ($payable === null ? $none : $advances->of($companyId, (int) $payable->id, $asOf, $this->scope, creditSide: false))['total'];
 
         if ($receivable !== null) {
             $balances[$receivable->id] = bcadd($balances[$receivable->id] ?? '0', $customerAdvance, 4);
@@ -105,7 +109,9 @@ final class BalanceSheetService
         $liabilities = $this->side($accounts, $balances, Account::LIABILITY);
 
         $assets = $this->withAdvance($assets, $accounts, $receivable, $payable, $supplierAdvance, __('accounts::field.supplier_advance'));
-        $liabilities = $this->withAdvance($liabilities, $accounts, $payable, $receivable, $customerAdvance, __('accounts::field.customer_advance'));
+        // ⓘ অগ্রিম মানে মাল দিতে হবে, পুরনো পণ্যের বিক্রেতার রাখা টাকা মানে টাকা দিতে হবে — দুই লাইনে, যোগফল আগেরটাই
+        $liabilities = $this->withAdvance($liabilities, $accounts, $payable, $receivable, bcsub($customerAdvance, $fromCustomers['sellers'], 4), __('accounts::field.customer_advance'));
+        $liabilities = $this->withAdvance($liabilities, $accounts, $payable, $receivable, $fromCustomers['sellers'], __('accounts::field.seller_due'));
         $equity = $this->side($accounts, $balances, Account::EQUITY);
 
         /*
@@ -354,34 +360,6 @@ final class BalanceSheetService
     private function signed(string $net, bool $creditSide): string
     {
         return $creditSide ? bcmul($net, '-1', 4) : $net;
-    }
-
-    /**
-     * এক খাতে পক্ষ ধরে উল্টো দিকের জেরের যোগফল — পাওনায় Cr জেরের গ্রাহক, দেনায় Dr জেরের সরবরাহকারী (ধনাত্মক অঙ্কে)।
-     */
-    private function partyAdvances(int $accountId, string $asOf, ?int $branchId, bool $creditSide): string
-    {
-        $nets = DB::table('ledger_entries')
-            ->where('company_id', CompanyContext::id())
-            ->where('account_id', $accountId)
-            ->whereNotNull('party_id')
-            ->where('trx_date', '<=', $asOf)
-            ->tap(fn ($q) => ($this->scope)($q, 'branch_id'))
-            ->groupBy('party_type', 'party_id')
-            ->selectRaw('SUM(debit) - SUM(credit) as net')
-            ->pluck('net');
-
-        $sum = '0';
-
-        foreach ($nets as $net) {
-            $net = (string) $net;
-
-            if ($creditSide ? bccomp($net, '0', 4) < 0 : bccomp($net, '0', 4) > 0) {
-                $sum = bcadd($sum, $creditSide ? bcmul($net, '-1', 4) : $net, 4);
-            }
-        }
-
-        return $sum;
     }
 
     /**

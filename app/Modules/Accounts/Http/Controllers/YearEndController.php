@@ -37,7 +37,7 @@ class YearEndController extends Controller implements HasMiddleware
         return [
             new Middleware('can:accounts.report.final'),
             // ⛔ দেখা এক চাবি, বন্ধ আরেক — অডিট হিসাব ⚠️৭ (৬ অক্টোবর ২০২৬)
-            new Middleware('can:accounts.year.close', only: ['close']),
+            new Middleware('can:accounts.year.close', only: ['close', 'openNext']),
         ];
     }
 
@@ -52,7 +52,8 @@ class YearEndController extends Controller implements HasMiddleware
      */
     public function index(Request $request): View
     {
-        $current = FinancialYear::query()->where('is_current', true)->first();
+        // ⓘ দুই বছর খোলা থাকলে বন্ধ হয় পুরনোটাই আগে ([[YearEndService::yearToClose()]])
+        $current = $this->yearEnd->yearToClose();
 
         return view('accounts::year-end.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -60,6 +61,9 @@ class YearEndController extends Controller implements HasMiddleware
             // চলতি বছর না থাকলে দেখানোর কিছুই নেই, আর preview() ডাকলে
             // ব্যতিক্রম পড়ত
             'preview' => $current !== null ? $this->yearEnd->preview($current) : null,
+            'after' => $current !== null ? $this->yearEnd->yearAfter($current) : null,
+            'canOpenNext' => $this->yearEnd->canOpenNext(),
+            'autoOpenDays' => YearEndService::AUTO_OPEN_DAYS,
             'years' => FinancialYear::query()->orderByDesc('starts_on')->get(),
 
             /*
@@ -72,6 +76,15 @@ class YearEndController extends Controller implements HasMiddleware
             // ⭐ সমাপনী ভাউচারের নম্বর — বছর ধরে, পাতার লিঙ্কের জন্য (৩ঙ)
             'closingNos' => $this->yearEnd->closingNumbers(),
         ]);
+    }
+
+    /** ⭐ পুরনো বছর বন্ধ না করেই পরেরটা খোলা ([[YearEndService::openNext()]]) */
+    public function openNext(): RedirectResponse
+    {
+        $new = $this->yearEnd->openNext();
+
+        return redirect()->route('accounts.year_end.index')
+            ->with('saved', __('accounts::message.year_next_opened', ['name' => $new->name]));
     }
 
     public function close(Request $request, FinancialYear $year): RedirectResponse

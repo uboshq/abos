@@ -92,6 +92,7 @@ final class NumberSeriesEngine
              * ⛔ কোম্পানি-ব্যাপী একটা সুইচ বসালে দুইটা নিয়ন্ত্রণ একই
              * প্রশ্নের দুই উত্তর দিত।
              */
+            $this->lockOpenYearsTogether($companyId, $docType);
             $series = $this->lockSeries($companyId, $docType, $branchId, $financialYear?->id);
 
             if ($this->countsByDay($series)) {
@@ -99,11 +100,17 @@ final class NumberSeriesEngine
                 $sequence = $this->nextOfTheDay($series, $branchId, $financialYear, $date);
                 $documentNo = $this->format($series, $sequence, $branchId, $financialYear, $date);
             } else {
-                $sequence = $series->next_number;
+                $twins = $this->sameNumbersInOtherOpenYears($series);
+                $sequence = max((int) $series->next_number, (int) $twins->max('next_number'));
                 $documentNo = $this->format($series, $sequence, $branchId, $financialYear, $date);
 
                 $series->next_number = $sequence + 1;
                 $series->save();
+
+                // ⓘ অন্য খোলা বছরের গুনতিও এগোয় — তার পর্দায় আগে থেকে ভরা নম্বরটাও তাহলে ঠিক থাকে ([[preview()]])
+                if ($twins->isNotEmpty()) {
+                    NumberSeries::query()->whereKey($twins->modelKeys())->update(['next_number' => $sequence + 1]);
+                }
             }
 
             IssuedNumber::create([
@@ -119,6 +126,51 @@ final class NumberSeriesEngine
 
             return $documentNo;
         });
+    }
+
+    /**
+     * ⭐ দুই বছর একসাথে খোলা থাকলে (৩০ ডিসেম্বর ২০২৬) একই ধরনের সব খোলা বছরের সারি একবারে, id-র ক্রমে তালা।
+     *
+     * ⛔ নম্বরে বছর না থাকলে (`INV-0101`) দুই বছরের দুই সারি একই নম্বর দিত: জুলাইয়ে জুনের তারিখের একটা কাগজ আর আজকের কাগজ।
+     * ⓘ ক্রমে তালা না নিলে দুই বছরের দুই কাগজ একে অন্যের সারির জন্য দাঁড়িয়ে থাকত। এক বছর খোলা থাকলে কিছুই হয় না।
+     */
+    private function lockOpenYearsTogether(int $companyId, string $docType): void
+    {
+        $ids = NumberSeries::query()
+            ->where('company_id', $companyId)
+            ->where('doc_type', $docType)
+            ->whereIn('financial_year_id', FinancialYear::query()->where('is_closed', false)->select('id'))
+            ->orderBy('id')
+            ->pluck('financial_year_id', 'id');
+
+        if ($ids->unique()->count() > 1) {
+            NumberSeries::query()->whereKey($ids->keys()->all())->orderBy('id')->lockForUpdate()->get(['id']);
+        }
+    }
+
+    /**
+     * অন্য খোলা বছরের যে সারি হুবহু একই চেহারার নম্বর দেয় — বছরওয়ালা ছকে (`INV-2027-0001`) কেউ নেই, ওগুলো নিজের মতো ১ থেকে।
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, NumberSeries>
+     */
+    private function sameNumbersInOtherOpenYears(NumberSeries $series): \Illuminate\Database\Eloquent\Collection
+    {
+        if ($series->financial_year_id === null || NumberSeriesProvisioner::resetsWith((string) $series->format)) {
+            return new \Illuminate\Database\Eloquent\Collection;
+        }
+
+        return NumberSeries::query()
+            ->where('company_id', $series->company_id)
+            ->where('doc_type', $series->doc_type)
+            ->where('branch_id', $series->branch_id)
+            ->where('financial_year_id', '!=', $series->financial_year_id)
+            ->whereIn('financial_year_id', FinancialYear::query()->where('is_closed', false)->select('id'))
+            ->lockForUpdate()
+            ->get()
+            ->filter(fn (NumberSeries $other) => $other->format === $series->format
+                && (string) $other->prefix === (string) $series->prefix
+                && (string) $other->suffix === (string) $series->suffix)
+            ->values();
     }
 
     /**

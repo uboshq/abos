@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 return [
+    'open_next_year' => 'Open the next year',
     'close_year' => 'Close the year',
     'new_account' => 'New account',
     'edit_account' => 'Edit account',

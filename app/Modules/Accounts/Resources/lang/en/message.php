@@ -58,6 +58,9 @@ return [
     'income_expense_zeroed' => 'income and expense accounts',
     'carry_forward_note' => 'No separate entry carries assets, liabilities and equity forward — the ledger here is continuous, so those balances stay as they were. Posting one would double every figure.',
     'confirm_hint' => 'Guards against a mis-click — the name must match exactly.',
+    'year_next_opened' => ':name is open. The earlier year is open too — each paper goes into the year of its own date.',
+    'year_after_is_open' => 'The next year, :name, is already open, so only the old one will be closed here.',
+    'two_years_open_note' => 'You can work in the next year without closing the old one. The next year opens by itself :days days before the last one ends. When several years are open, the oldest is closed first.',
     'year_closed' => ':closed is closed, :opened is open.',
 
     'no_entries' => 'No transactions on this account yet.',

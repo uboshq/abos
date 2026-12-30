@@ -90,6 +90,12 @@
                       class="space-y-3">
                     @csrf
 
+                    @if ($after !== null)
+                        {{-- দুই বছর একসাথে খোলা: পরেরটা আগেই আছে, তাই নাম-তারিখ চাওয়ার কিছু নেই --}}
+                        <p class="text-sm text-(--color-ink-muted)">
+                            {{ __('accounts::message.year_after_is_open', ['name' => $after->name]) }}
+                        </p>
+                    @else
                     <x-ui.field name="name" :label="__('accounts::field.year_name')"
                                 :value="old('name', $preview['next']['name'])" />
 
@@ -98,6 +104,7 @@
 
                     <x-ui.field name="ends_on" type="date" :label="__('accounts::field.ends_on')"
                                 :value="old('ends_on', $preview['next']['ends_on'])" />
+                    @endif
 
                     {{-- নামটা হাতে লিখে নিশ্চিত করা।
 
@@ -130,6 +137,21 @@
         <h2 class="border-b border-(--color-border) bg-(--color-section-head) px-4 py-3 font-semibold">
             {{ __('accounts::field.financial_years') }}
         </h2>
+
+        {{-- ⭐ পুরনো বছর খোলা রেখেই পরেরটা — বোতাম আসে শেষ বছর ফুরোনোর ৯০ দিন আগে থেকে --}}
+        <div class="flex flex-wrap items-center gap-3 border-b border-(--color-border) px-4 py-3">
+            <p class="min-w-0 flex-1 text-sm text-(--color-ink-muted)">
+                {{ __('accounts::message.two_years_open_note', ['days' => $autoOpenDays]) }}
+            </p>
+            @if ($canOpenNext)
+                @can('accounts.year.close')
+                    <form method="POST" action="{{ route('accounts.year_end.open_next') }}">
+                        @csrf
+                        <x-ui.button type="submit" tone="secondary">{{ __('accounts::action.open_next_year') }}</x-ui.button>
+                    </form>
+                @endcan
+            @endif
+        </div>
 
         <x-ui.table
             :empty="__('accounts::message.no_current_year')"

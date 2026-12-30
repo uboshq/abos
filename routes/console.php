@@ -123,6 +123,11 @@ Schedule::command('service:packages-expire')
     ->dailyAt('00:20')
     ->withoutOverlapping();
 
+// ⭐ পরের অর্থবছর শুরুর ক'দিন আগে খোলা, আর আজকের বছরকে চলতি করা — সব রাতের কাজের আগে ([[YearRoll]])
+Schedule::command('accounts:year-roll')
+    ->dailyAt('00:02')
+    ->withoutOverlapping();
+
 // ⭐ মেয়াদ পেরোনো গিফট কার্ডের বাকি আয়ে — প্রতি রাতে, হাতে বোতাম চাপার অপেক্ষা নয় (IFRS 15; [[PosGiftBreakage]])
 Schedule::command('pos:gift-breakage')
     ->dailyAt('00:22')

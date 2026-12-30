@@ -361,6 +361,7 @@ Route::middleware('auth')->prefix('accounts')->group(function () {
      */
     Route::prefix('year-end')->name('year_end.')->group(function () {
         Route::get('/', [YearEndController::class, 'index'])->name('index');
+        Route::post('/open-next', [YearEndController::class, 'openNext'])->name('open_next');
         Route::post('/{year}/close', [YearEndController::class, 'close'])
             ->whereNumber('year')->name('close');
 
