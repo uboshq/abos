@@ -100,7 +100,8 @@ final class TheLandlordsNoticeCameInTimeTest extends TestCase
         $early = array_map(fn (Carbon $m) => $m->toDateString(), app(RentalDues::class)->overdueMonths($this->owing, $this->month(0)->addDays(3)));
         $this->assertSame([$this->month(-1)->toDateString()], $early, '⛔ ভাড়ার দিনের আগেই বকেয়া বলল');
 
-        // ⓘ ভাউচার ছাড়া পুরনো মাসের সারি — করা মাস
+        // ⓘ ভাউচার ছাড়া পুরনো মাসের সারি — করা মাস। বাতিল ভাউচারের সারিটা আগে যায়, ঠিক যেমন বাতিলের সময় হয় ([[UndoThePaperOfACancelledVoucher]])
+        $this->owing->adjustments()->whereDate('for_month', $this->month(-1)->toDateString())->get()->each->delete();
         $this->adjust($this->owing, $this->month(-1), null);
         $this->assertSame([$this->month(0)->toDateString()],
             array_map(fn (Carbon $m) => $m->toDateString(), app(RentalDues::class)->overdueMonths($this->owing->fresh())));
