@@ -68,7 +68,7 @@ return [
             ['label' => 'production::menu.capacity', 'icon' => 'calendar', 'route' => 'production.capacity.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.schedule', 'icon' => 'list', 'route' => 'production.capacity.schedule', 'permission' => 'production.view'],
             ['label' => 'production::menu.maintenance', 'icon' => 'settings', 'route' => 'production.maintenance.index', 'permission' => 'production.view'],
-            ['label' => 'production::menu.oee', 'icon' => 'reports', 'route' => 'production.maintenance.oee', 'permission' => 'production.view'],
+            ['label' => 'production::menu.oee', 'report_fold' => true, 'icon' => 'reports', 'route' => 'production.maintenance.oee', 'permission' => 'production.view'],
             ['label' => 'production::menu.qc', 'icon' => 'check', 'route' => 'production.qc.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.job_work', 'icon' => 'send', 'route' => 'production.jobwork.index', 'permission' => 'production.view'],
         ],
@@ -77,7 +77,7 @@ return [
             ['label' => 'production::menu.work_centers', 'master_list' => true, 'icon' => 'settings', 'route' => 'production.workcenter.index', 'permission' => 'production.view'],
             ['label' => 'production::menu.qc_specs', 'master_list' => true, 'icon' => 'check', 'route' => 'production.qcspec.index', 'permission' => 'production.view'],
             // ⛔ মেনুর সারিতে কেবল মডিউলের নিজের চাবি (ModuleDefinition বুটে থামায়); খরচ দেখার চাবি দরজায় — রুট দুটোই চায়
-            ['label' => 'production::menu.cost_whatif', 'icon' => 'swap', 'route' => 'production.cost.whatif', 'permission' => 'production.view'],
+            ['label' => 'production::menu.cost_whatif', 'report_fold' => true, 'icon' => 'swap', 'route' => 'production.cost.whatif', 'permission' => 'production.view'],
         ],
         // ⭐ রিপোর্ট — মেনুতে একটাই সারি (রিপোর্ট সেন্টার); পাঁচটা রিপোর্ট কেবল সেন্টারে (`center_only`, নিয়ম ক)
         'reports' => [
