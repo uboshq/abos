@@ -113,7 +113,7 @@ final class ModuleDefinition
          * ব্যাকএন্ডের কিছুই বদলায় না: রুট, অনুমতি, ড্যাশবোর্ড, ইমপোর্ট
          * সবই যার যার মডিউলেই থাকে ([[MenuBuilder::forUser()]])।
          *
-         * @var array{section: string, order: int, under?: string, collects_lists?: bool}
+         * @var array{section: string, order: int, under?: string, panel_sections?: list<string>, lone_rows_plain?: bool, merged_only?: bool, headless_in?: list<string>, collects_lists?: bool, merged_label?: string, tab?: string, dashboard_label?: string}
          */
         public readonly array $nav,
         /** @var list<string> */
@@ -1123,7 +1123,7 @@ final class ModuleDefinition
      * [[MenuBuilder]] মডিউলটাকে **আগের মতো নিজের টাইলেই** রাখে, যাতে
      * একটা টাইপোর দাম কখনোই "পর্দাগুলো আর কোথাও থেকে খোলা যায় না" না হয়।
      *
-     * @return array{section: string, order: int, under?: string, collects_lists?: bool}
+     * @return array{section: string, order: int, under?: string, panel_sections?: list<string>, lone_rows_plain?: bool, merged_only?: bool, headless_in?: list<string>, collects_lists?: bool, merged_label?: string, tab?: string, dashboard_label?: string}
      */
     private static function validateNav(mixed $nav, string $path, string $code): array
     {
