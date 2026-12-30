@@ -131,7 +131,7 @@
 - [x] শিকল-যাচাই `chunkById` · badddf67 · `OurOwnMigrationBrokeTheSealTest` (লাল ০/২ — reseal-ে ৫০১, verify-ে ১১১৫ সারি বাদ পড়ত — → সবুজ ২/২, পুরো ফাইল ৫/৫) · ⓘ reseal ও verify দুই জায়গাতেই; ক্রম বদলায় নি — আগেই orderBy(id), join নেই · লাইভ✓
 - [x] `whereDate` সরানো + পাহারা · Core, Inventory, Accounts, Finance থেকে সরানো: 2a2daab5 + 46a5ce57 · TheDateFilterHidTheIndexFromMysqlTest, TheDateColumnsKeepTheirIndexTest · লাইভ✓ · সব তালিকার তারিখের ছাঁকনি সূচক ধরে: `ListDates::within()` · TheListDateFilterKeepsTheIndexAndTheLastDayTest · বাকি: ছোট টেবিলের আলাদা whereDate · ৩০ ডিসেম্বর ২০২৬: সব মডিউলের `trx_date` (৪১ জায়গা) + পাহারা `test_no_code_wraps_the_paper_date`; ছোট টেবিলের অন্য তারিখ থাকল
 - [x] DrillResolver-এর N+1 · `DrillResolver::expectRows()` · ThePageAsksForItsDocumentsOnceTest
-- [~] বড় আমদানি, PDF আর এক্সপোর্ট কিউতে · ৩০ ডিসেম্বর ২০২৬: তিনটারই সীমা আছে (আমদানি ২,০০০ সারি, কাগজ ৫,০০০, ফাইল ২০০ পাতা) আর সীমা পেরোলে বলা হয়; ফাইলেরটা আগে নীরবে কাটত, এখন শেষ সারিতে লেখা, সর্বমোট বাদ · ALongExportSaysWhereItStoppedTest · বাকি: কিউতে বানিয়ে পরে নামানো
+- [~] বড় আমদানি, PDF আর এক্সপোর্ট কিউতে · ৩০ ডিসেম্বর ২০২৬: তিনটারই সীমা আছে (আমদানি ২,০০০ সারি, কাগজ ৫,০০০, ফাইল ২০০ পাতা) আর সীমা পেরোলে বলা হয়; ফাইলেরটা আগে নীরবে কাটত, এখন শেষ সারিতে লেখা, সর্বমোট বাদ · ALongExportSaysWhereItStoppedTest · বাকি: কিউতে বানিয়ে পরে নামানো — ৩০ ডিসেম্বর ২০২৬ লাইভে মাপা: আদির মজুদ চলাচল প্রায় ৮২,০০০ আর খতিয়ান ৬১,০০০ সারি, তাই গোটা খাতা একবারে নামালে ১০,০০০-এর সীমা লাগে, আর ফাইলে সেটা লেখা থাকে; তারিখ ধরে নামালে লাগে না। কিউয়ের কাজ ব্যবহারকারীর কোম্পানি-শাখা-চাবি ধরে চলতে হবে, তাই আলাদা ব্যাচে
 
 **§৮ ভাষা**
 - [x] PostingException-এর বার্তা অনুবাদ হয় · `PostingException::said()` / `forPeople()` · APostingRefusalSpeaksBanglaTest
