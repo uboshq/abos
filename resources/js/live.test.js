@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import Alpine from '@alpinejs/csp'
 import morph from '@alpinejs/morph'
-import { EVERY_MS, isFresh, isTouched, placeFresh, rememberTyping } from './live.js'
+import { EVERY_MS, isFresh, isSafeToPlace, isTouched, placeFresh, rememberTyping } from './live.js'
 
 Alpine.plugin(morph)
 
@@ -166,6 +166,15 @@ it('an untouched entry form still takes the new page', () => {
     expect(document.querySelector('#limit').textContent).toBe('২,০০০')
 })
 
+it('a button pressed in an entry form counts as work, in a search form it does not', () => {
+    document.body.innerHTML = '<form method="POST" id="p"><button type="button">ফেরত আনুন</button></form><form method="GET" id="g"><button type="button">খুঁজুন</button></form>'
+    rememberTyping(document)
+    document.querySelectorAll('button').forEach((b) => b.click())
+
+    expect(document.querySelector('#p').dataset.liveTouched).toBe('1')
+    expect(document.querySelector('#g').dataset.liveTouched).toBeUndefined()
+})
+
 describe('isTouched', () => {
     it('is true for a box with focus or one changed by hand, never for plain text', () => {
         const doc = page('<input id="a"><input id="b"><span id="c">x</span>')
@@ -175,5 +184,55 @@ describe('isTouched', () => {
         expect(isTouched(doc.querySelector('#a'), doc)).toBe(false)
         expect(isTouched(b, doc)).toBe(true)
         expect(isTouched(doc.querySelector('#c'), doc)).toBe(false)
+    })
+})
+
+// ⛔ ৩০ ডিসেম্বর ২০২৬, আসল ব্রাউজারে: খসড়ার ফিতা থাকলে রিফ্রেশে কাউন্টারের কার্ট আর গ্রাহক মুছে যেত — আসল morph দিয়েই পরীক্ষা
+describe('a form being worked on survives whatever the browser put beside it', () => {
+    const FORM = (total) => `<form method="POST"><b id="cart">${total}</b></form>`
+    const open = (inner) => {
+        document.body.innerHTML = `<main id="main"><div>${inner}</div><p id="due">১,০০০</p></main>`
+        const form = document.querySelector('form')
+        form.dataset.liveTouched = '1'
+        return form
+    }
+    const fresh = () => page(`<main id="main"><div>${FORM('0')}</div><p id="due">৫,০০০</p></main>`)
+
+    it('keeps the form and the draft strip, and still brings the new figures', () => {
+        const form = open(`<div data-draft-bar>আগের লেখা</div>${FORM('7,100')}`)
+
+        expect(placeFresh(document, fresh(), Alpine.morph)).toBe(1)
+
+        expect(document.querySelector('form')).toBe(form)
+        expect(document.querySelectorAll('form')).toHaveLength(1)
+        expect(document.querySelector('#cart').textContent).toBe('7,100')
+        expect(form.previousElementSibling.hasAttribute('data-draft-bar')).toBe(true)
+        expect(document.querySelector('#due').textContent).toBe('৫,০০০')
+    })
+
+    it('leaves the part alone when something unknown has moved the form', () => {
+        const form = open(`<div class="note">x</div>${FORM('7,100')}`)
+
+        expect(placeFresh(document, fresh(), Alpine.morph)).toBe(0)
+
+        expect(document.querySelector('form')).toBe(form)
+        expect(document.querySelector('#cart').textContent).toBe('7,100')
+    })
+
+    it('an untouched form beside the same thing holds nothing back', () => {
+        const form = open(`<div class="note">x</div>${FORM('7,100')}`)
+        delete form.dataset.liveTouched
+
+        expect(isSafeToPlace(document.querySelector('main'), fresh().querySelector('main'))).toBe(true)
+    })
+
+    it('rows Alpine itself drew do not count as a shift', () => {
+        const form = open(`<template></template><i>১</i><i>২</i>${FORM('7,100')}`)
+        const rows = document.querySelectorAll('i')
+        document.querySelector('template')._x_lastRenderedEl = rows[1]
+        const next = page(`<main id="main"><div><template></template>${FORM('0')}</div><p id="due">৫,০০০</p></main>`)
+
+        expect(isSafeToPlace(document.querySelector('main'), next.querySelector('main'))).toBe(true)
+        expect(document.querySelector('form')).toBe(form)
     })
 })

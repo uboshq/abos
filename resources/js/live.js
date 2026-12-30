@@ -74,6 +74,60 @@ export function rememberTyping (doc = document) {
     }
     doc.addEventListener('input', mark, true)
     doc.addEventListener('change', mark, true)
+    // ⓘ লেখা ছাড়াও কাজ হয় — "খসড়া ফেরত আনুন", পণ্যের বোতাম: জমার ফর্মে চাপ মানেই কাজ চলছে (৩০ ডিসেম্বর ২০২৬)
+    doc.addEventListener('click', (event) => {
+        const form = event.target && typeof event.target.closest === 'function' ? event.target.closest('form') : null
+        if (form && form.dataset && String(form.getAttribute('method') || 'get').toLowerCase() === 'post') form.dataset.liveTouched = '1'
+    }, true)
+}
+
+/**
+ * নতুন পাতায় এই উপাদানের ঠিক জোড়াটা — বসানোর সময় morph যেভাবে মেলাবে, সেভাবেই (ভাইদের ক্রম ধরে)।
+ *
+ * ⛔ morph ক্রম ধরে মেলায়। ব্রাউজারে কিছু বসে থাকলে (খসড়ার ফিতা, ভুলের বার্তা) পরের সবাই এক ঘর সরে যায়, আর ফর্মটা
+ * "অন্য জিনিস" ধরে **পুরো বদলে** যায় — তখন `updating`-এর পাহারা ডাকাই হয় না। ৩০ ডিসেম্বর ২০২৬, আসল ব্রাউজারে মাপা:
+ * কাউন্টারের কার্ট আর গ্রাহক দশ সেকেন্ডে মুছে যেত।
+ *
+ * @returns {Element|null|undefined} জোড়া; মিল না থাকলে null; Alpine-এর বসানো অংশ (x-if/x-for) হলে undefined — morph ওতে হাত দেয় না
+ */
+export function twinOf (el, region, to) {
+    if (el === region) return to
+    const parent = el.parentNode
+    if (!parent) return null
+    const twin = twinOf(parent, region, to)
+    if (!twin) return twin
+
+    let other = twin.firstChild
+    for (let node = parent.firstChild; node; node = node.nextSibling) {
+        if (!other || other.nodeName !== node.nodeName) return null
+        if (node === el) return other
+        const last = node._x_lastRenderedEl
+        if (last && last !== node) {
+            for (let made = node.nextSibling; made; made = made.nextSibling) {
+                if (made === el) return undefined
+                if (made === last) break
+            }
+            node = last
+        }
+        other = other.nextSibling
+    }
+    return null
+}
+
+/** কাজ চলা ফর্ম, খোলা পপ-আপ আর হাতে লেখা ঘর — সবার জোড়া ঠিক আছে তো? একটাও না মিললে অংশটা এবার বসানো নয় */
+export function isSafeToPlace (region, to) {
+    return Array.from(region.querySelectorAll('form, dialog, [data-live-touched]'))
+        .filter((el) => isWorkingForm(el) || isOpenDialog(el) || el.matches('input[data-live-touched], select[data-live-touched], textarea[data-live-touched]'))
+        // ⓘ কাজ চলা ফর্মের ভিতরে কেউ হাত দেয় না — ফর্মটা মিললেই যথেষ্ট
+        .filter((el) => !isWorkingForm(el.parentElement?.closest('form')))
+        .every((el) => twinOf(el, region, to) !== null)
+}
+
+/** খসড়ার ফিতা ([[form-draft.js]]) কেবল ব্রাউজারের — বসানোর সময়টুকু সরিয়ে রাখা, তারপর নিজের ফর্মের আগে ফেরত */
+function liftDraftBars (region) {
+    const bars = Array.from(region.querySelectorAll('[data-draft-bar]')).map((bar) => [bar, bar.nextElementSibling])
+    bars.forEach(([bar]) => bar.remove())
+    return () => bars.forEach(([bar, form]) => { if (form?.isConnected) form.before(bar) })
 }
 
 /**
@@ -103,13 +157,21 @@ export function placeFresh (doc, fresh, morph) {
             // যায়" (মালিক, ২৩ নভেম্বর ২০২৬)। এমন অংশ `data-live-off` বলে, তাই হাত দেওয়া হয় না।
             if (el.matches('[data-live-off]') || el.querySelector('[data-live-off]')) return
 
-            morph(el, to, {
-                updating (from, toEl, childrenOnly, skip) {
-                    if (isTouched(from, doc) || isOpenDialog(from) || isWorkingForm(from)) skip()
-                    keepFoldAsIs(from, toEl)
-                },
-            })
-            placed++
+            const putBarsBack = liftDraftBars(el)
+            try {
+                // ⛔ লেখা হারানোর চেয়ে পুরনো সংখ্যা ভালো — মিল না থাকলে এই অংশ পরের বারের জন্য থাকে
+                if (!isSafeToPlace(el, to)) return
+
+                morph(el, to, {
+                    updating (from, toEl, childrenOnly, skip) {
+                        if (isTouched(from, doc) || isOpenDialog(from) || isWorkingForm(from)) skip()
+                        keepFoldAsIs(from, toEl)
+                    },
+                })
+                placed++
+            } finally {
+                putBarsBack()
+            }
         })
     }
 
