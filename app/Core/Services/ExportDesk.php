@@ -96,7 +96,7 @@ final class ExportDesk
         $query = $request->query->all();
         unset($query[$export->pageName()], $query['per_page']);
         $url = $request->getSchemeAndHttpHost().$request->getPathInfo().'?'.http_build_query($query);
-        $sees = ['branch_id' => CompanyContext::branchId(), 'all_branches' => (bool) ($user->view_all_branches ?? true)];
+        $sees = ['seen_branch_id' => CompanyContext::branchId(), 'all_branches' => (bool) ($user->view_all_branches ?? true)];
 
         $same = ExportFile::query()->where('user_id', $user->getKey())->whereIn('status', ExportFile::OPEN)
             ->where('url', $url)->where($sees)->first();
@@ -180,7 +180,7 @@ final class ExportDesk
     {
         $user->forceFill([
             'current_company_id' => $file->company_id,
-            'current_branch_id' => $file->branch_id,
+            'current_branch_id' => $file->seen_branch_id,
             'view_all_branches' => $file->all_branches,
         ])->syncOriginal();
 

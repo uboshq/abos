@@ -152,9 +152,10 @@ Route::middleware('auth')->group(function () {
         ->where('token', '[0-9a-f-]{36}')->middleware('throttle:120,1,form-draft')->name('form_draft.state');
 
     // ⭐ পেছনে তৈরি তালিকার ফাইল — কেবল নিজের ([[ExportFileController]])
-    Route::get('/me/exports', [\App\Http\Controllers\ExportFileController::class, 'index'])->name('me.exports');
+    Route::get('/me/exports', [\App\Http\Controllers\ExportFileController::class, 'index'])
+        ->middleware('can:system_admin.list.export')->name('me.exports');
     Route::get('/me/exports/{file}/download', [\App\Http\Controllers\ExportFileController::class, 'download'])
-        ->whereUuid('file')->name('me.exports.download');
+        ->whereUuid('file')->middleware('can:system_admin.list.export')->name('me.exports.download');
 
     Route::get('/me', [\App\Http\Controllers\ProfilePageController::class, 'me'])->name('me.profile');
     Route::delete('/me/devices/{device}', [\App\Http\Controllers\ProfilePageController::class, 'forgetDevice'])

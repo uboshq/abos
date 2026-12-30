@@ -129,12 +129,15 @@ final class TwoFinancialYearsCanBeOpenTogetherTest extends TestCase
     public function test_the_screen_opens_the_next_year_only_near_the_end(): void
     {
         $this->travelTo($this->year->ends_on->copy()->subDays(YearEndService::OPEN_AHEAD_DAYS + 5));
-        $this->post(route('accounts.year_end.open_next'))->assertSessionHasErrors('year');
-        $this->get(route('accounts.year_end.index'))->assertOk()->assertDontSee(route('accounts.year_end.open_next'));
+        $this->post(route('accounts.year_end.open_next', $this->year))->assertSessionHasErrors('year');
+        $this->get(route('accounts.year_end.index'))->assertOk()->assertDontSee(route('accounts.year_end.open_next', $this->year));
 
         $this->travelTo($this->year->ends_on->copy()->subDays(10));
-        $this->get(route('accounts.year_end.index'))->assertOk()->assertSee(route('accounts.year_end.open_next'));
-        $this->post(route('accounts.year_end.open_next'))->assertSessionHasNoErrors();
+        $this->get(route('accounts.year_end.index'))->assertOk()->assertSee(route('accounts.year_end.open_next', $this->year));
+        $this->post(route('accounts.year_end.open_next', $this->year))->assertSessionHasNoErrors();
+
+        // ⛔ পুরনো পর্দা থেকে দ্বিতীয় চাপ আরেকটা বছর খোলে না
+        $this->post(route('accounts.year_end.open_next', $this->year))->assertSessionHasErrors('year');
 
         $next = $this->laterYears()->sole();
         $this->get(route('accounts.year_end.index'))->assertOk()

@@ -6,7 +6,6 @@ namespace Tests\Feature\Core;
 
 use App\Core\Security\MfaService;
 use App\Core\Security\Totp;
-use App\Core\Services\PermissionSyncer;
 use App\Core\Support\CompanyContext;
 use App\Models\AuditTrail;
 use App\Models\Company;
@@ -51,12 +50,13 @@ final class TwoStepCouldOnlyBeAskedOfTheSuperAdminTest extends TestCase
 
         $this->admin = User::query()->where('email', 'owner@abos.test')->firstOrFail();
 
+        // ⓘ বিক্রয়কর্মী — খাতার চাবি নেই; হিসাবরক্ষকের দুই ধাপ লাগে (`abos.two_step_keys`, ৩০ ডিসেম্বর ২০২৬)
         $clerk = User::query()
             ->where('email', '!=', $this->admin->email)
             ->get()
-            ->first(fn (User $u) => ! $u->hasRole(PermissionSyncer::SUPER_ADMIN_ROLE));
+            ->first(fn (User $u) => $u->hasRole('salesman'));
 
-        $this->assertNotNull($clerk, 'ডেমোতে সুপার অ্যাডমিন ছাড়া আর কেউ নেই।');
+        $this->assertNotNull($clerk, 'ডেমোতে বিক্রয়কর্মী নেই।');
 
         $this->clerk = $clerk;
 

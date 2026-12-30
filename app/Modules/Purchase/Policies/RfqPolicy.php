@@ -64,6 +64,6 @@ class RfqPolicy
     public function award(User $user, Rfq $document): bool
     {
         return $user->can('purchase.rfq.award')
-            && in_array($document->status, [DocumentStatus::CONFIRMED, DocumentStatus::CLOSED], true);
+            && in_array($document->status, DocumentStatus::POSTED, true);
     }
 }

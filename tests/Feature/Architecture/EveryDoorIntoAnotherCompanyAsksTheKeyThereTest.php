@@ -29,6 +29,8 @@ final class EveryDoorIntoAnotherCompanyAsksTheKeyThereTest extends TestCase
      * @var array<string, string|null>
      */
     private const DOORS = [
+        'app/Core/Services/ExportDesk.php' => 'work()/fail()/prune(): বড় তালিকার ফাইল পেছনে তৈরি — কিউ আর রাতের ক্রন; কেবল ফাইলের নিজের কোম্পানিতে (company_id), যিনি '
+            .'চেয়েছেন তাঁর canAccessCompany() দেখে, আর তালিকার পাতা অ্যাপের পুরো দরজা দিয়ে তাঁর নিজের চাবিতেই খোলে (৩০ ডিসেম্বর ২০২৬)',
         'app/Modules/Crm/Services/WebForms.php' => 'submit(): a website form answer - no person, no login; the form\'s own secret token picks its company (form->company_id), the guest door must be open there (suspended company, closed branch or CRM off = refused); it only writes that form\'s own entry, returns nothing of the company',
         'app/Modules/Crm/Services/SiteTracker.php' => 'beat()/widget(): website visit tracking - no person, no login; the widget\'s own token and an Origin from its own site list pick the company (widget->company_id), and the visitor\'s consent is required; it only writes that widget\'s own page-view rows, reads nothing back',
         'app/Modules/Crm/Services/ServiceContracts.php' => 'dayWork(): রাতের ক্রন — মানুষ নেই, প্রতিটা কোম্পানির নিজের চুক্তি; শেষের কাছে আসা চুক্তিতে সেই কোম্পানির CRM-মালিকের নামে একটা নবায়নের কাজ, কিছু ফেরায় না (২২ ডিসেম্বর ২০২৬)',

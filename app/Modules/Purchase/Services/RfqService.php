@@ -341,7 +341,7 @@ final class RfqService
         return DB::transaction(function () use ($rfq, $quotationId, $reason): Rfq {
             $locked = Rfq::acrossBranches()->whereKey($rfq->id)->lockForUpdate()->firstOrFail();
 
-            if (! in_array($locked->status, [DocumentStatus::CONFIRMED, DocumentStatus::CLOSED], true)) {
+            if (! in_array($locked->status, DocumentStatus::POSTED, true)) {
                 throw ValidationException::withMessages(['quotation_id' => __('purchase::quotes.award_not_open')]);
             }
 

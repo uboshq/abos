@@ -62,7 +62,7 @@ class YearEndController extends Controller implements HasMiddleware
             // ব্যতিক্রম পড়ত
             'preview' => $current !== null ? $this->yearEnd->preview($current) : null,
             'after' => $current !== null ? $this->yearEnd->yearAfter($current) : null,
-            'canOpenNext' => $this->yearEnd->canOpenNext(),
+            'openableAfter' => $this->yearEnd->openableAfter(),
             'autoOpenDays' => YearEndService::AUTO_OPEN_DAYS,
             'years' => FinancialYear::query()->orderByDesc('starts_on')->get(),
 
@@ -79,9 +79,9 @@ class YearEndController extends Controller implements HasMiddleware
     }
 
     /** ⭐ পুরনো বছর বন্ধ না করেই পরেরটা খোলা ([[YearEndService::openNext()]]) */
-    public function openNext(): RedirectResponse
+    public function openNext(FinancialYear $year): RedirectResponse
     {
-        $new = $this->yearEnd->openNext();
+        $new = $this->yearEnd->openNext($year);
 
         return redirect()->route('accounts.year_end.index')
             ->with('saved', __('accounts::message.year_next_opened', ['name' => $new->name]));

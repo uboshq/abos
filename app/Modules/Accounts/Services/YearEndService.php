@@ -376,12 +376,19 @@ final class YearEndService
      * ⓘ দুটোই খোলা থাকলে কাগজ বসে নিজের তারিখের বছরে; পুরনো মাসে নতুন কাগজ ঠেকায় মাস বন্ধের তালা, আগের মতোই।
      * ⓘ খাতায় কোনো দাখিলা বসে না।
      */
-    public function openNext(): FinancialYear
+    public function openNext(?FinancialYear $after = null): FinancialYear
     {
-        return DB::transaction(function (): FinancialYear {
+        return DB::transaction(function () use ($after): FinancialYear {
             // ⓘ শেষ বছরের সারিতে তালা — দুইজন একসাথে চাপলেও একটাই নতুন বছর
             $last = FinancialYear::query()->orderByDesc('ends_on')->lockForUpdate()->firstOrFail();
             $opensFrom = Carbon::parse($last->ends_on)->subDays(self::OPEN_AHEAD_DAYS);
+
+            // ⓘ পুরনো পর্দা থেকে দ্বিতীয় চাপ — যে বছরের পরেরটা চাওয়া, সেটা আগেই খোলা
+            if ($after !== null && ! $after->is($last)) {
+                throw ValidationException::withMessages([
+                    'year' => __('accounts::validation.year_next_exists', ['name' => $after->name]),
+                ]);
+            }
 
             if (Carbon::today()->lt($opensFrom)) {
                 throw ValidationException::withMessages([
@@ -424,12 +431,12 @@ final class YearEndService
         return $opened;
     }
 
-    /** শেষ বছরটার পরে খোলার সময় এসেছে কি না — পর্দার বোতামের জন্য */
-    public function canOpenNext(): bool
+    /** যে বছরের পরেরটা এখন খোলা যায় — সময় না এলে null; পর্দার বোতামের জন্য */
+    public function openableAfter(): ?FinancialYear
     {
         $last = FinancialYear::query()->orderByDesc('ends_on')->first();
 
-        return $last !== null && Carbon::today()->gte(Carbon::parse($last->ends_on)->subDays(self::OPEN_AHEAD_DAYS));
+        return $last !== null && Carbon::today()->gte(Carbon::parse($last->ends_on)->subDays(self::OPEN_AHEAD_DAYS)) ? $last : null;
     }
 
     /** এর পর কোন বছর বন্ধ হবে — খোলা বছরের সবচেয়ে পুরনোটা, নইলে null */

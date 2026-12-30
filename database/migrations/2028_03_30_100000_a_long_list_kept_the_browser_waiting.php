@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * ⭐ বড় তালিকার ফাইল পেছনে তৈরি হয় — কে কোন তালিকা চাইলেন, কতদূর হলো, ফাইলটা কোথায় ([[ExportDesk]]; ৩০ ডিসেম্বর ২০২৬)।
  *
- * ⓘ `branch_id` আর `all_branches` চাওয়ার মুহূর্তের দেখা — পরে শাখা বদলালেও ফাইলে সেই তালিকাই ওঠে। ⓘ কে কী নামালেন তার স্থায়ী
+ * ⓘ `seen_branch_id` আর `all_branches` চাওয়ার মুহূর্তের দেখা — পরে শাখা বদলালেও ফাইলে সেই তালিকাই ওঠে। ⓘ কে কী নামালেন তার স্থায়ী
  *   খাতা আলাদা (`export_log`); এই সারি আর ফাইল সাত দিন পরে মোছে।
  */
 return new class extends Migration
@@ -24,7 +24,7 @@ return new class extends Migration
             $table->id();
             $table->publicId();
             $table->unsignedBigInteger('company_id');
-            $table->unsignedBigInteger('branch_id')->nullable();
+            $table->unsignedBigInteger('seen_branch_id')->nullable();
             $table->boolean('all_branches')->default(true);
             $table->unsignedBigInteger('user_id');
             $table->text('url');
@@ -50,7 +50,7 @@ return new class extends Migration
             $table->index(['company_id', 'user_id', 'status'], 'expfile_owner_idx');
             $table->index('created_at', 'expfile_age_idx');
             $table->foreign('company_id', 'expfile_company_fk')->references('id')->on('companies')->cascadeOnDelete();
-            $table->foreign('branch_id', 'expfile_branch_fk')->references('id')->on('branches')->nullOnDelete();
+            $table->foreign('seen_branch_id', 'expfile_branch_fk')->references('id')->on('branches')->nullOnDelete();
             $table->foreign('user_id', 'expfile_user_fk')->references('id')->on('users')->cascadeOnDelete();
         });
     }

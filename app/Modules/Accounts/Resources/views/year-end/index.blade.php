@@ -143,9 +143,9 @@
             <p class="min-w-0 flex-1 text-sm text-(--color-ink-muted)">
                 {{ __('accounts::message.two_years_open_note', ['days' => $autoOpenDays]) }}
             </p>
-            @if ($canOpenNext)
+            @if ($openableAfter)
                 @can('accounts.year.close')
-                    <form method="POST" action="{{ route('accounts.year_end.open_next') }}">
+                    <form method="POST" action="{{ route('accounts.year_end.open_next', $openableAfter) }}">
                         @csrf
                         <x-ui.button type="submit" tone="secondary">{{ __('accounts::action.open_next_year') }}</x-ui.button>
                     </form>

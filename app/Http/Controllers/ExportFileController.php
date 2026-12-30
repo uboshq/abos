@@ -34,8 +34,8 @@ final class ExportFileController extends Controller
     {
         $row = ExportFile::query()->where('user_id', $request->user()->getKey())->wherePublicId($file)->firstOrFail();
 
-        abort_unless($request->user()->can('system_admin.list.export')
-            && ($row->permission === null || $request->user()->can($row->permission)), 403);
+        // ⓘ "তালিকা নামানো"-র চাবি দরজাতেই (routes/web.php); এখানে ওই তালিকার নিজেরটা
+        abort_unless($row->permission === null || $request->user()->can($row->permission), 403);
         abort_unless($row->isReady() && Storage::disk('local')->exists((string) $row->file_path), 404);
 
         return Storage::disk('local')->download((string) $row->file_path, (string) $row->file_name, [

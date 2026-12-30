@@ -47,7 +47,9 @@
         <x-ui.saved flush />
 
         {{-- ⓘ পেছনে তৈরি বড় তালিকার ফাইল ([[ExportDesk]]) --}}
-        <p class="text-sm"><a href="{{ route('me.exports') }}" class="text-(--color-link) hover:underline">{{ __('core.export.mine') }}</a></p>
+        @can('system_admin.list.export')
+            <p class="text-sm"><a href="{{ route('me.exports') }}" class="text-(--color-link) hover:underline">{{ __('core.export.mine') }}</a></p>
+        @endcan
 
         @if ($rows->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('core.notify.empty') }}</p>

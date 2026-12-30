@@ -6,9 +6,9 @@ namespace Tests\Feature\Core;
 
 use App\Core\Security\MfaService;
 use App\Core\Security\Totp;
-use App\Core\Support\QrCode;
 use App\Core\Services\PermissionSyncer;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\QrCode;
 use App\Models\AuditTrail;
 use App\Models\Company;
 use App\Models\User;
@@ -124,7 +124,6 @@ final class TheSuperAdminCouldSkipTheSecondDoorTest extends TestCase
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         $person = User::factory()->create(['current_company_id' => $company->id]);
         $person->companies()->attach($company->id, ['is_active' => true]);
-        $person->branches()->attach($company->defaultBranch()->id, ['company_id' => $company->id]);
 
         $this->actingAs($person->fresh())->get(route('dashboard'))->assertOk();
 
@@ -161,12 +160,13 @@ final class TheSuperAdminCouldSkipTheSecondDoorTest extends TestCase
          * তিনি কাজ করতে পারতেন না, আর ব্যবস্থাটা একদিনেই বন্ধ হত।
          * ⭐ তাঁদের জন্য এটা ঐচ্ছিকই থাকে।
          */
+        // ⓘ বিক্রয়কর্মী — খাতার চাবি নেই; হিসাবরক্ষকের দুই ধাপ লাগে (`abos.two_step_keys`, ৩০ ডিসেম্বর ২০২৬)
         $clerk = User::query()
             ->where('email', '!=', $this->admin->email)
             ->get()
-            ->first(fn (User $u) => ! $u->hasRole(PermissionSyncer::SUPER_ADMIN_ROLE));
+            ->first(fn (User $u) => $u->hasRole('salesman'));
 
-        $this->assertNotNull($clerk, 'ডেমোতে সুপার অ্যাডমিন ছাড়া আর কেউ নেই।');
+        $this->assertNotNull($clerk, 'ডেমোতে বিক্রয়কর্মী নেই।');
 
         /*
          * ⚠️ দাবিটা *"পাতাটা খোলে"* নয়, *"বসানোর পর্দায় পাঠানো হয় না"*।

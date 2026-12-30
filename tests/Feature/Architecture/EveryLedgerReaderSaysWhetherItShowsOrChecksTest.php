@@ -35,6 +35,8 @@ final class EveryLedgerReaderSaysWhetherItShowsOrChecksTest extends TestCase
 
     /** @var array<string, string> দেখায় — দেখার শাখা মানবে (ধাপ খ) */
     private const SHOWS = [
+        'app/Modules/Accounts/Services/PartyAdvances.php' => 'স্থিতিপত্রের অগ্রিম আর পুরনো পণ্যের বিক্রেতার পাওনা — কেবল দেখানো; শাখা ধরে যে ছাঁকে '
+            .'সে-ই নিজের দেয়াল হাতে দেয় ($branches: BalanceSheetService, CoreReports; ৩০ ডিসেম্বর ২০২৬)',
         'app/Modules/Pos/Http/Controllers/GiftCardController.php' => 'গিফট কার্ডের দায়ের পাতা (CO/মালিক, ২০ ডিসেম্বর ২০২৬) — খাতায় 2151-এর জের '
             .'কার্ডগুলোর বাকির পাশে, কেবল দেখানো: balanceInView() দিয়ে দেখার শাখা ধরে, কার্ডগুলোও inViewedBranch()',
         'app/Modules/Accounts/Http/Controllers/VoucherController.php' => 'জার্নালের "পোস্টের আগে ও পরে জের" (মালিকের ok, ২ ডিসেম্বর ২০২৬) — '

@@ -37,7 +37,7 @@ class ExportFile extends Model
     public const KEPT_DAYS = 7;
 
     protected $fillable = [
-        'company_id', 'branch_id', 'all_branches', 'user_id', 'url', 'route', 'title', 'format', 'permission', 'status', 'reason',
+        'company_id', 'seen_branch_id', 'all_branches', 'user_id', 'url', 'route', 'title', 'format', 'permission', 'status', 'reason',
         'pages_done', 'pages_total', 'row_count', 'state', 'file_name', 'file_path', 'bytes', 'ip_address', 'user_agent',
         'finished_at', 'expires_at',
     ];

@@ -142,8 +142,6 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
      * @var list<string>
      */
     private const NOT_EXCUSES = [
-        // ⓘ চাহিদা, ছাড় নয়: এই রিপোর্টগুলোয় এই ছাঁকনিগুলো **থাকতেই হবে** (৩০ ডিসেম্বর ২০২৬)
-        'TheReportsNarrowByWhoAndWhatTheyShowTest::DEMANDED',
         // ⓘ নিয়মের সীমা, ছাড় নয়: মূল সারির নিজের সেটিংস (ঠিকানা, পছন্দ, দামের তালিকার সারি) সাথে যাওয়াই ঠিক আচরণ; টাকা, মজুদ বা
         //   অনুমোদনের টেবিল এখানে বসে না, আর তালিকার বাইরের প্রতিটা নতুন CASCADE লাল হয় (৩০ ডিসেম্বর ২০২৬)
         'AMasterNeverTakesTheBooksWithItTest::SETTINGS_ONLY',

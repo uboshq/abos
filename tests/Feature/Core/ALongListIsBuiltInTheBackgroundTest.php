@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /**
@@ -176,7 +177,12 @@ final class ALongListIsBuiltInTheBackgroundTest extends TestCase
             ->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->firstOrFail();
         $other->forceFill(['current_company_id' => CompanyContext::id()])->save();
 
-        $this->actingAs($other)->get(route('me.exports.download', $file->public_id))->assertNotFound();
+        // ⓘ তালিকা নামানোর চাবি আছে, তবু অন্যের ফাইল নেই — আর চাবি না থাকলে পাতাটাই নয়
+        $this->actingAs($other)->get(route('me.exports'))->assertForbidden();
+        $other->givePermissionTo('system_admin.list.export');
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->actingAs($other->fresh())->get(route('me.exports'))->assertOk()->assertDontSee($file->public_id);
+        $this->actingAs($other->fresh())->get(route('me.exports.download', $file->public_id))->assertNotFound();
     }
 
     public function test_the_file_leaves_after_seven_days(): void
@@ -198,7 +204,7 @@ final class ALongListIsBuiltInTheBackgroundTest extends TestCase
     public function test_a_real_list_can_be_built_the_same_way(): void
     {
         $file = ExportFile::query()->create([
-            'company_id' => CompanyContext::id(), 'branch_id' => $this->owner->current_branch_id, 'all_branches' => true,
+            'company_id' => CompanyContext::id(), 'seen_branch_id' => $this->owner->current_branch_id, 'all_branches' => true,
             'user_id' => $this->owner->id, 'url' => route('customer.index', ['export' => 'csv']), 'route' => 'customer.index', 'title' => 'Customers',
             'format' => 'csv', 'status' => ExportFile::WAITING, 'state' => ['page_name' => 'page'], 'file_name' => 'customers.csv',
         ]);
