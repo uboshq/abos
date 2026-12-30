@@ -83,6 +83,7 @@
 
         <x-ui.table
             :empty="$q ? __('core.empty.no_results') : __('sales::shipment.empty')"
+            :view-url="fn ($d) => route('sales.shipment.show', $d)"
             :rows="$shipments"
             :compact="\App\Core\Support\Ui::compact()"
             :columns="$columns" />

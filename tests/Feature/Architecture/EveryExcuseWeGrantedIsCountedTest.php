@@ -147,6 +147,8 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
         'AMasterNeverTakesTheBooksWithItTest::SETTINGS_ONLY',
         // ⓘ চাহিদা, ছাড় নয়: কে চেয়েছেন, কে অনুমোদন দিয়েছেন — এই চাবিগুলো **থাকতেই হবে**, আর মানুষের সারির সাথে মুছে যাওয়া চলবে না (৩০ ডিসেম্বর ২০২৬)
         'AMasterNeverTakesTheBooksWithItTest::WHO_DID_IT',
+        // ⓘ চাহিদা, ছাড় নয়: এই তালিকাগুলোর সারিতে মেনু **থাকতেই হবে** (৩০ ডিসেম্বর ২০২৬)
+        'EveryPaperRowOffersItsMenuTest::LISTS',
         // ⓘ চাহিদা, ছাড় নয়: কোম্পানি চেনার আগের api দরজা (লগইন, টোকেন নবায়ন, পাসকি, অ্যাপের সংস্করণ/ক্র্যাশ, কল-সার্ভারের খবর) — লগইনের
         //   আগে কোনো কোম্পানিই থাকে না, তাই এটা নিয়মের সীমা, পাশ কাটানো নয়; তালিকার বাইরের প্রতিটা অতিথি দরজায় পাহারা লাগে (২২ ডিসেম্বর ২০২৬)
         'EveryGuestApiDoorIsGuardedTest::NO_COMPANY',

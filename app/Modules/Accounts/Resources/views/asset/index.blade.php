@@ -142,6 +142,7 @@
         </form>
 
         <x-ui.table :rows="$assets"
+                    :view-url="fn ($a) => route('accounts.asset.show', $a)"
                     :grand="$grand ?? []"
                     :columns="$columns"
                     :compact="\App\Core\Support\Ui::compact()"

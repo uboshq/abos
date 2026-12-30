@@ -144,6 +144,7 @@
         <x-ui.table
             :compact="\App\Core\Support\Ui::compact()"
             :empty="$q ? __('core.empty.no_results') : __('accounts::message.no_vouchers')"
+            :view-url="$isDocumentTab ? null : fn ($v) => auth()->user()?->can('view', $v) ? route('accounts.voucher.show', $v) : null"
             :rows="$vouchers"
             :grand="$grand ?? []"
             :columns="$columns" />

@@ -49,6 +49,7 @@
 
         <x-ui.table
             :empty="$q ? __('core.empty.no_results') : __('hr::message.no_employees')"
+            :view-url="fn ($e) => auth()->user()?->can('view', $e) ? route('hr.employee.show', $e) : null"
             :rows="$employees"
             :columns="$columns" />
     </div>
