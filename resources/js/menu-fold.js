@@ -104,6 +104,39 @@ function apply (nav, heads, saved) {
 }
 
 /**
+ * ⭐ খোলা পাতার সারিটা মেনুর চোখের সামনে — এক ভাঁজে ৮৫টা রিপোর্ট পর্যন্ত থাকে (মালিকের "রিপোর্ট" এক ভাঁজে, ৩০ ডিসেম্বর ২০২৬),
+ *   নিচেরটায় থাকলে কোথায় আছেন দেখা যেত না।
+ * ⓘ কেবল মেনুর নিজের স্ক্রল-ঘর সরে (`scrollIntoView` নয় — সেটা পাতাও সরাত); সারি আগে থেকেই দেখা গেলে কিছুই নড়ে না।
+ */
+export function showCurrentRow (nav) {
+    const row = nav.querySelector('[data-menu-fold-row][aria-current="page"]')
+
+    if (! row || row.hidden) {
+        return false
+    }
+
+    let box = nav
+    while (box && ! ['auto', 'scroll'].includes(getComputedStyle(box).overflowY)) {
+        box = box.parentElement
+    }
+
+    if (! box || box === document.body || box === document.documentElement) {
+        return false
+    }
+
+    const at = row.getBoundingClientRect()
+    const seen = box.getBoundingClientRect()
+
+    if (at.top >= seen.top && at.bottom <= seen.bottom) {
+        return false
+    }
+
+    box.scrollTop += at.top - seen.top - (box.clientHeight - at.height) / 2
+
+    return true
+}
+
+/**
  * পাতার প্রতিটা ভাঁজ-করা মেনু জাগায়; কতগুলো জাগল তা ফেরায়।
  *
  * @param {Document|HTMLElement} root
@@ -130,6 +163,7 @@ export function foldMenuGroups (root = document, { store = defaultStore(), ui } 
         const heads = [...nav.querySelectorAll('[data-menu-fold]')]
 
         apply(nav, heads, readSaved(store, module))
+        showCurrentRow(nav)
 
         nav.addEventListener('click', event => {
             const head = event.target.closest?.('[data-menu-fold]')

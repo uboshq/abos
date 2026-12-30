@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest'
-import { foldMenuGroups, groupToOpen, readSaved, STORE_PREFIX } from './menu-fold.js'
+import { foldMenuGroups, groupToOpen, readSaved, showCurrentRow, STORE_PREFIX } from './menu-fold.js'
 
 /* ⭐ বাঁয়ের মেনুর দল ভাঁজ করা — তিন ABOS রূপে (মালিক, ২০ নভেম্বর ২০২৬)
    ⭐ ২১ নভেম্বর ২০২৬ (মালিকের নমুনা "বাঁয়ের মেনু — ভাঁজ"): প্রতিটা দল নিজের ঘরে (মাথা + সারির ঘর), মাথায় তীর ›,
@@ -219,6 +219,27 @@ describe('foldMenuGroups', () => {
             head('reports-1').click()
             expect(document.body.innerHTML).toBe(before)
         }
+    })
+
+    it('brings the open page\'s row into the menu\'s own view, and leaves a row already seen alone', () => {
+        const place = (el, top, height) => { el.getBoundingClientRect = () => ({ top, bottom: top + height, height }) }
+        const nav = () => document.querySelector('[data-menu-fold-nav]')
+
+        salesMenu()
+        nav().style.overflowY = 'auto'
+        Object.defineProperty(nav(), 'clientHeight', { value: 400 })
+        place(nav(), 100, 400)
+        place(rows('orders-1')[1], 1300, 40)
+        expect(showCurrentRow(nav())).toBe(true)
+        expect(nav().scrollTop).toBe(1300 - 100 - (400 - 40) / 2)
+
+        nav().scrollTop = 0
+        place(rows('orders-1')[1], 300, 40)
+        expect(showCurrentRow(nav())).toBe(false)
+        expect(nav().scrollTop).toBe(0)
+
+        salesMenu('rose', { here: false })
+        expect(showCurrentRow(nav())).toBe(false)
     })
 
     it('wakes a menu only once', () => {
