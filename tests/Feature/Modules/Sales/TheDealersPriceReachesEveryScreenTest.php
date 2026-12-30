@@ -165,12 +165,13 @@ final class TheDealersPriceReachesEveryScreenTest extends TestCase
     public function test_every_paper_form_asks_for_the_dealers_price(): void
     {
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
-        $address = trim((string) json_encode(route('sales.price_list.quote')), '"');
+        // ⓘ পাতায় যেভাবে বসে ঠিক সেভাবে — `@js` এখানে [[AlpineLiteral]], Laravel-এর নিজেরটা নয়
+        $address = html_entity_decode((string) \App\Core\Support\AlpineLiteral::from(route('sales.price_list.quote')), ENT_QUOTES);
 
         foreach (['order', 'quotation', 'challan', 'invoice'] as $paper) {
             $html = (string) $this->get(route("sales.{$paper}.create"))->assertOk()->getContent();
 
-            $this->assertStringContainsString("pricesUrl: '".$address."'", html_entity_decode($html, ENT_QUOTES), "⛔ {$paper}: সারি এই গ্রাহকের দর জানে না।");
+            $this->assertStringContainsString('pricesUrl: '.$address, html_entity_decode($html, ENT_QUOTES), "⛔ {$paper}: সারি এই গ্রাহকের দর জানে না।");
             $this->assertStringContainsString('customerPicked($event)', $html, "⛔ {$paper}: গ্রাহক পরে বাছলে দর বদলায় না।");
         }
     }
