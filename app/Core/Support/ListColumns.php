@@ -49,7 +49,8 @@ final class ListColumns
         'finance.bank_facility.index' => ['*' => ['institution', 'drawing', 'interest_left']],
         'finance.institution.index' => ['*' => ['contact_person']],
         'finance.insurance.index' => ['*' => ['covers']],
-        'master_data.location.index' => ['*' => ['points', 'responsibility']],
+        // ⓘ স্তরের তালিকায় (জেলা, এলাকা, পয়েন্ট…) উপরের প্রতিটা স্তর নিজের কলামে, তাই চওড়া; সব মিলিয়ে যে তালিকা সেটা ছয় কলামেরই
+        'master_data.location.level' => ['*' => ['assigned_to']],
         'documents.index' => ['*' => ['version', 'confidentiality', 'updated_at']],
         'accounts.asset.index' => ['*' => ['acquired_on']],
         'accounts.asset.category.index' => ['*' => ['residual']],

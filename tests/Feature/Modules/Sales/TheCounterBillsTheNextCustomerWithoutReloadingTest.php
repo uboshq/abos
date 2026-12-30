@@ -103,7 +103,8 @@ final class TheCounterBillsTheNextCustomerWithoutReloadingTest extends TestCase
         $this->assertNull($answer->json('print_url'), '⛔ বন্ধ থাকলেও রসিদ ছাপতে যায়।');
         $this->assertStringContainsString('/print/', (string) $answer->json('last.print'), '⛔ শেষ বিল আবার ছাপা যায় না।');
 
-        $this->sell('1000', 'quiet-2', $this->freshOnce(), [])->assertRedirect();
+        // ⓘ আগের পথ (হেডার ছাড়া) — `withHeaders()` হেডার জমিয়ে রাখে, তাই আগে মোছা
+        $this->flushHeaders()->sell('1000', 'quiet-2', $this->freshOnce(), [])->assertRedirect();
         $this->assertNull(session('print_url'));
     }
 

@@ -30,6 +30,8 @@ final class EverySalesDoorAsksForItsOwnKeyTest extends TestCase
         'sales.price_book.items.destroy' => 'can:sales.price_list.manage',
         'sales.quotation.approve' => 'can:advance,quotation',
         'sales.quotation.reject' => 'can:advance,quotation',
+        'sales.challan.cancel' => 'can:sales.challan.cancel',
+        'sales.collection.cheque_bounce' => 'can:sales.collection.cancel',
         'sales.challan.edit' => 'can:update,challan',
         'sales.challan.offer.destroy' => 'can:promotion.apply',
         'sales.claim.match.unmatch' => 'can:sales.claim.match',

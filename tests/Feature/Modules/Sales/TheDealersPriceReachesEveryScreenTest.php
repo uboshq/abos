@@ -13,10 +13,12 @@ use App\Models\User;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Inventory\Services\StockService;
 use App\Modules\MasterData\Models\PriceList;
 use App\Modules\Sales\Models\PriceListItem;
 use App\Modules\Sales\Models\PricingRule;
 use App\Modules\Sales\Models\SalesOrderLine;
+use App\Modules\Sales\Services\DeliveryChallanService;
 use App\Modules\Sales\Services\DeliveryOrderService;
 use App\Modules\Sales\Services\DirectSaleOptions;
 use App\Modules\Sales\Services\SalesInvoiceService;
@@ -172,8 +174,16 @@ final class TheDealersPriceReachesEveryScreenTest extends TestCase
         // ⓘ পাতায় যেভাবে বসে ঠিক সেভাবে — `@js` এখানে [[AlpineLiteral]], Laravel-এর নিজেরটা নয়
         $address = html_entity_decode((string) AlpineLiteral::from(route('sales.price_list.quote')), ENT_QUOTES);
 
-        foreach (['order', 'quotation', 'challan', 'invoice'] as $paper) {
-            $html = (string) $this->get(route("sales.{$paper}.create"))->assertOk()->getContent();
+        // ⓘ বিল খোলে কেবল একটা চালান থেকে (মালিক, ২১ সেপ্টেম্বর ২০২৬)
+        $this->product->forceFill(['track_batch' => false])->save();
+        app(StockService::class)->move($this->product, $this->warehouse, StockService::ADJUSTMENT, 1, floor: '5');
+        $challans = app(DeliveryChallanService::class);
+        $challan = $challans->confirm($challans->create([
+            'customer_id' => $this->dealer->id, 'warehouse_id' => $this->warehouse->id, 'trx_date' => now()->toDateString(), 'own_transport' => true,
+        ], [['product_id' => $this->product->id, 'delivered_qty' => '1', 'rate' => '80']]));
+
+        foreach (['order' => [], 'quotation' => [], 'challan' => [], 'invoice' => ['delivery_challan_id' => $challan->id]] as $paper => $from) {
+            $html = (string) $this->get(route("sales.{$paper}.create", $from))->assertOk()->getContent();
 
             $this->assertStringContainsString('pricesUrl: '.$address, html_entity_decode($html, ENT_QUOTES), "⛔ {$paper}: সারি এই গ্রাহকের দর জানে না।");
             $this->assertStringContainsString('customerPicked($event)', $html, "⛔ {$paper}: গ্রাহক পরে বাছলে দর বদলায় না।");
