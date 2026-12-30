@@ -741,6 +741,22 @@ class ListExport
         return true;
     }
 
+    /**
+     * ⭐ সব পাতা টানা যায়নি — ফাইল এখানেই থামল, আর সেটা ফাইলের গায়েই লেখা ([[cutNoteRow()]]; ৩০ ডিসেম্বর ২০২৬)।
+     *
+     * ⛔ আগে ২০০ পাতার বেশি তালিকা নীরবে কাটা পড়ত: ফাইলে ১০,০০০ সারি, নিচে গোটা তালিকার সর্বমোট — দুইটা মিলত না,
+     *   আর কেউ জানত না কেন। ⓘ সর্বমোট তাই বাদ, [[capRows()]]-এর মতোই।
+     */
+    public function stopShort(): void
+    {
+        if ($this->table === null) {
+            return;
+        }
+
+        $this->footer = null;
+        $this->cutAt = count($this->table['values']);
+    }
+
     /** কাটা হলে কত সারিতে, নইলে null ([[capRows()]]) */
     public function cutAt(): ?int
     {

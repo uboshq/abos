@@ -70,7 +70,7 @@ class ExportListing
         $content = $response->getContent();
 
         $this->gatherEveryPage($request, $next, $rule['max_rows'] ?? null);
-        $capped = $rule !== null && $this->export->capRows((int) $rule['max_rows']) ? (int) $rule['max_rows'] : null;
+        $capped = $rule !== null && $this->export->capRows((int) $rule['max_rows']) ? (int) $rule['max_rows'] : $this->export->cutAt();
 
         $format = $this->export->format();
 
@@ -148,11 +148,13 @@ class ExportListing
      * পরপর জোড়া লাগে ([[ListExport::capture()]])। একশো কন্ট্রোলারে হাত দিতে হয় না।
      *
      * ⚠️ সীমা [[self::MAX_PAGES]] পাতা — একটা ভুল ছাঁকনিতে গোটা খাতা টেনে সার্ভার আটকে
-     * দেওয়া যাবে না। সীমা পেরোলে খাতায় সারির সংখ্যাটাই সত্যি বলে।
+     * দেওয়া যাবে না। ⭐ সীমা পেরোলে, বা মাঝের কোনো পাতা না এলে, ফাইলের শেষ সারিতেই লেখা থাকে কোথায় থামল
+     * ([[ListExport::stopShort()]]) — নীরবে কাটা ফাইল পুরোটা বলে ধরা পড়ত।
      */
     private function gatherEveryPage(Request $request, Closure $next, ?int $maxRows = null): void
     {
-        $pages = min($this->export->lastPage(), self::MAX_PAGES);
+        $whole = $this->export->lastPage();
+        $pages = min($whole, self::MAX_PAGES);
         /* ⓘ সারির সীমা থাকলে যত পাতায় সীমা ভরে, তার বেশি নয় — একটা পাতা বাড়তি, যাতে "কাটা হলো" জানা যায় */
         $perPage = $this->export->rowCount();
         if ($maxRows !== null && $perPage > 0) {
@@ -167,6 +169,7 @@ class ExportListing
         $asked = $request->query->all()[$name] ?? null;
 
         $this->export->restartFromTheFirstPage();
+        $read = 0;
 
         try {
             for ($page = 1; $page <= $pages; $page++) {
@@ -181,9 +184,17 @@ class ExportListing
                 }
 
                 $again->getContent();
+                $read++;
             }
         } finally {
             $asked === null ? $request->query->remove($name) : $request->query->set($name, $asked);
+        }
+
+        // ⓘ বাছা সারির ফাইল: বাছা সবগুলো পাওয়া গেলে বাকি পাতা না পড়াটা কাটা নয়
+        $picked = $this->export->picked();
+
+        if ($read < $whole && ($picked === null || $this->export->rowCount() < count($picked))) {
+            $this->export->stopShort();
         }
     }
 }
