@@ -6,6 +6,7 @@ namespace App\Modules\Accounts\Reports;
 
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Accounts\Services\YearEndService;
 use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -52,6 +53,8 @@ final class VatBooks
             ->join('accounts as a', 'a.id', '=', 'le.account_id')
             ->leftJoin('accounts as pa', 'pa.id', '=', 'a.parent_id')
             ->where('le.company_id', $company)
+            // ⓘ বছর বন্ধের দাখিলা আয়ের খাত ছোঁয়, কিন্তু সেটা বিক্রি নয় — ভ্যাটের কোনো ভাগেই তার জায়গা নেই
+            ->whereNotIn('le.source_type', YearEndService::closingSources())
             ->where(fn ($q) => $q->whereIn('a.code', self::CODES)->orWhereIn('pa.code', self::CODES))
             ->tap($wall)
             ->selectRaw("le.trx_date as trx_date, le.credit - le.debit as owed, {$kind} as kind");
