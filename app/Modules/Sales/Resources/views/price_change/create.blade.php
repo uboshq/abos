@@ -8,6 +8,7 @@
 @endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $t('title') }}</x-slot:title>
+    <x-page-js name="counter" />
     <x-page-css name="price-change" />
 
     <div data-pch

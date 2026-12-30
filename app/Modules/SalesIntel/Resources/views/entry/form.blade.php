@@ -24,6 +24,7 @@
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $title }}</x-slot:title>
+    <x-page-js name="counter" />
 
     <form method="POST" action="{{ $isNew ? route('sales_intel.entries.store', $kind) : route('sales_intel.entries.update', $entry) }}"
           x-data="siEntry" data-si-entry='@json($state)' data-si-entry-form class="space-y-4">

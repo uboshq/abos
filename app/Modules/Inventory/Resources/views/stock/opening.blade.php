@@ -10,6 +10,7 @@
 --}}
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('inventory::menu.opening') }}</x-slot:title>
+    <x-page-js name="counter" />
 
     {{-- ⭐ দর লুকানো থাকলে মূল্যও — অডিট ম১২, ৫ অক্টোবর ২০২৬। ⛔ আগে দর ঢাকা অথচ মূল্য খোলা: মূল্য ÷ পরিমাণ = দর, পাহারাটা অলংকার। --}}
     @php $showCost = \App\Core\Security\FieldSecurity::visible(\App\Modules\Inventory\Models\StockMovement::class, 'unit_cost'); @endphp

@@ -35,6 +35,7 @@
 
 <x-layouts.app :menu="$menu" :fit1920="true">
     <x-slot:title>{{ __('sales::menu.direct') }}</x-slot:title>
+    <x-page-js name="counter" />
 
     {{-- ⓘ সংরক্ষণ আর ত্রুটির বার্তা এখান থেকে সরে "খসড়া রাখুন / নিশ্চিত
          করুন" বোতামের নিচে গেছে — মালিকের ছবি, ২৬ সেপ্টেম্বর ২০২৬

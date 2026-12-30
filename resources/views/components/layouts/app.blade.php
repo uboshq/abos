@@ -185,6 +185,8 @@
         <x-page-css name="counter" />
     @endif
     @stack('page-css')
+    {{-- ⭐ পাতার নিজের JS app.js-এর আগে — মডিউল লেখার ক্রমে চলে, তাই Alpine চালু হওয়ার আগেই নামগুলো বসে ([[x-page-js]]; D-01) --}}
+    @stack('page-js')
     @vite([\App\Core\Support\PageCss::BODY, 'resources/js/app.js'])
     {{-- ⓘ স্টাইলশিটের পরে — `:root:root` (০,৩,০) এমনিতেই জেতে, ক্রমটা কেবল বাড়তি নিশ্চয়তা --}}
     @if (\App\Core\Support\LookPreview::style(auth()->user()?->theme ?? 'light') === null)

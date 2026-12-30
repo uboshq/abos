@@ -40,15 +40,9 @@ import { signinPassword, signinDigits, signinCountdown, signinNewPassword, signi
 import { signinPasskey, passkeyAdd } from './signin-passkey.js'
 import { signinQr } from './signin-qr.js'
 import { copyField } from './copy-field.js'
-import directSale from './counter/direct-sale.js'
-import directPurchase from './counter/direct-purchase.js'
-import purchaseCounter from './counter/purchase-counter.js'
-import openingCart from './counter/opening-cart.js'
 import { initPenDrive } from './pen-drive-backup.js'
 import { initSubmitOnChange } from './submit-on-change.js'
 import { initCatalogPick } from './catalog-pick.js'
-import priceChange from './counter/price-change.js'
-import siEntry from './sales-intel/entry.js'
 import { registerComponents } from './components/index.js'
 import { installFieldNames } from './name-bare-fields.js'
 import { foldRowActs } from './fold-row-acts.js'
@@ -173,20 +167,7 @@ document.addEventListener('alpine:init', () => {
     // ⭐ ক্রেতার দিকের ডিসপ্লে (নমুনা "ওকে", ১২ ডিসেম্বর ২০২৬; [[customer-display.js]])
     Alpine.data('customerDisplay', customerDisplay)
 
-    /*
-     * ⭐ কাউন্টারের বিক্রয় — ১৮ সেপ্টেম্বর ২০২৬, নিরীক্ষার ধাপ ৪.১।
-     *
-     * ⛔ যুক্তিটা ব্লেডের ভিতরে ১,৪৫৩ লাইন ছিল, আর তাতে একটাও পরীক্ষা
-     * লেখা যেত না — অথচ ওখানেই দর, ছাড় ও খসড়ার হিসাব।
-     */
-    Alpine.data('directSale', directSale)
-    Alpine.data('directPurchase', directPurchase)
-    Alpine.data('purchaseCounter', purchaseCounter)
-    // ⭐ খোলা মজুদের কার্ট — সার্চ, ফ্রি, দাম, Enter = পরের ঘর (মালিক, ৬ অক্টোবর ২০২৬)
-    Alpine.data('openingCart', openingCart)
-    Alpine.data('priceChange', priceChange)
-    // ⭐ সেলস ইন্টেলিজেন্সের এন্ট্রি — কার্টন + পিস, পণ্য ধরে / মোট টাকায় (মালিক "ok", ১ ডিসেম্বর ২০২৬)
-    Alpine.data('siEntry', siEntry)
+    // ⓘ কাউন্টারের কম্পোনেন্ট (POS, সরাসরি বিক্রয় ও ক্রয় …) এখন নিজের ফাইলে, কেবল নিজের পাতায় — [[counter-app.js]] (D-01)
 
     /*
      * ⭐ ডকুমেন্টের স্ক্যান ও OCR — ব্রাউজারে, নিজের সার্ভারের ফাইলে (ডকুমেন্ট পরিকল্পনা §৭; ৯ অক্টোবর ২০২৬)।

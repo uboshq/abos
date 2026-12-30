@@ -27,7 +27,7 @@ export default defineConfig({
                 'resources/css/abos-look.css', 'resources/css/glass-look.css', 'resources/css/material-look.css', 'resources/css/blue-look.css', 'resources/css/navy-look.css', 'resources/css/fiori-look.css', 'resources/css/dynamic-look.css',
                 'resources/css/pages/counter.css', 'resources/css/copilot-page.css', 'resources/css/trade-voucher.css', 'resources/css/pages/journal.css', 'resources/css/signin-glass.css', 'resources/css/pages/pos.css', 'resources/css/pages/purchase-counter.css', 'resources/css/pages/price-change.css',
                 'resources/css/app.css',
-                'resources/js/app.js', 'resources/js/messenger-page.js', 'resources/js/meeting-page.js', 'resources/js/mail-page.js', 'resources/js/mail-admin.js', 'resources/js/mail-badge.js'],
+                'resources/js/app.js', 'resources/js/counter-app.js', 'resources/js/messenger-page.js', 'resources/js/meeting-page.js', 'resources/js/mail-page.js', 'resources/js/mail-admin.js', 'resources/js/mail-badge.js'],
             refresh: true,
             // ফন্ট প্লাগিন সরানো হয়েছে: এটা Bunny থেকে Instrument Sans নামাত,
             // যা আমাদের ব্র্যান্ড ফন্ট নয় এবং বাংলা অক্ষরও নেই। Poppins ও

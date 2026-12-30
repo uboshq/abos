@@ -17,6 +17,7 @@
 --}}
 <x-layouts.app :menu="$menu" :fit1920="true">
     <x-slot:title>{{ __('purchase::menu.direct') }}</x-slot:title>
+    <x-page-js name="counter" />
 
     {{-- ⓘ `data-confirm-overview` — নিশ্চিতের আগে সারাংশের পপ-আপ ([[confirm-overview.js]], ৪ অক্টোবর ২০২৬) --}}
     {{-- ⭐ এক কাউন্টার সব রূপে — পুরনো কাউন্টার মুছে ফেলা (মালিক, ৩ ডিসেম্বর ২০২৬: "পুরাতন যত জঞ্জাল আছে এগুলো একটাও রাখবে না"); রূপ কেবল সাজ বদলায় --}}

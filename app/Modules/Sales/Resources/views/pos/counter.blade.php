@@ -20,6 +20,7 @@
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('sales::counter.sale_strip', ['till' => $tillName]) }}</x-slot:title>
+    <x-page-js name="counter" />
     <x-page-css name="pos" />
 
     @include('sales::pos.partials.display-hook')
