@@ -65,7 +65,8 @@ final class ListColumns
         'service.technician.index' => ['*' => ['bench', 'minutes', 'van_warehouse_id']],
         'service.job.index' => ['*' => ['intake_kind']],
         'production.order.index' => ['*' => ['warehouse_id']],
-        'production.jobwork.index' => ['*' => ['sent_note']],
+        // ⓘ কী মাল গেছে সেটাই এই তালিকার কথা, তাই নোট থাকে; তৈরি পণ্য আদেশের নম্বরেই চেনা
+        'production.jobwork.index' => ['*' => ['product']],
         'restaurant.online.index' => ['*' => ['fee', 'prep_minutes']],
         'restaurant.hygiene.index' => ['*' => ['branch']],
         'sales_intel.distributors.index' => ['*' => ['opening_due']],

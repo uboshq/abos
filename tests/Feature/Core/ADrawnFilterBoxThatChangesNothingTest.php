@@ -97,6 +97,9 @@ final class ADrawnFilterBoxThatChangesNothingTest extends TestCase
         'work_center_id' => ['work_center_id' => 987634],
         // ⓘ স্থায়ী সম্পদের শ্রেণি — সম্পদের দশটা রিপোর্ট ([[AssetCategoryFilter]], ২৪ ডিসেম্বর ২০২৬)
         'asset_category_id' => ['asset_category_id' => 987633],
+        // ⓘ বিভাগ আর কর্মচারী — HR ও খরচের রিপোর্ট (৩০ ডিসেম্বর ২০২৬)
+        'department_id' => ['department_id' => 987632],
+        'employee_id' => ['employee_id' => 987631],
 
         /*
          * ⭐ নোটিফিকেশন রিপোর্টের ছাঁকনি — ১২ অক্টোবর ২০২৬। ⓘ মডিউল, গুরুত্ব, মাধ্যম আর অবস্থার আইডি একটা স্থির তালিকার ক্রম (১ থেকে,
