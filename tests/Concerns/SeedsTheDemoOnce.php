@@ -76,11 +76,21 @@ trait SeedsTheDemoOnce
             return;
         }
 
+        if ($this->everyMigrationFileHasRun()) {
+            RefreshDatabaseState::$migrated = true;
+        }
+    }
+
+    /**
+     * ⓘ চালানো মাইগ্রেশনের তালিকা হুবহু মাইগ্রেশন-ফাইলের তালিকা কি না — আগে-বানানো স্কিমা মানার একমাত্র শর্ত।
+     */
+    private function everyMigrationFileHasRun(): bool
+    {
         try {
             $migrator = $this->app['migrator'];
 
             if (! $migrator->repositoryExists()) {
-                return;
+                return false;
             }
 
             $files = array_keys($migrator->getMigrationFiles(array_merge([$this->app->databasePath('migrations')], $migrator->paths())));
@@ -88,16 +98,63 @@ trait SeedsTheDemoOnce
             sort($files);
             sort($ran);
         } catch (\Throwable) {
-            return;
+            return false;
         }
 
         if ($files === $ran) {
-            RefreshDatabaseState::$migrated = true;
-
-            return;
+            return true;
         }
 
         fwrite(STDERR, "\n⚠️ আগে-বসানো স্কিমা মেলে না (ফাইল ".count($files).', চালানো '.count($ran)."), migrate:fresh চলছে।\n");
+
+        return false;
+    }
+
+    /**
+     * ⭐ রানের মাঝের `migrate:fresh`-ও আগে-বানানো কপি থেকে (৩০ ডিসেম্বর ২০২৬)।
+     *
+     * ⛔ "দুইজন একসাথে" পরীক্ষা আসল কমিট করে, তাই নিজে একবার আর পরের পরীক্ষা আরেকবার গোড়া থেকে বানায় — প্রতিবার ~২ মিনিট,
+     *   ২০টার বেশি ফাইলে। ⓘ ABOS_TEST_SCHEMA_DUMP = একই কোডের migrate:fresh-এর mysqldump (treerun2.sh)।
+     * ⓘ ফল একই: ডাটাবেজ পুরো ফেলে নতুন, একই স্কিমা আর মাইগ্রেশনের নিজের বসানো সারি। তালিকা না মিললে বা বসানো না গেলে
+     *   false — তখন আসল migrate:fresh চলে।
+     */
+    private function loadTheSchemaDump(): bool
+    {
+        $dump = (string) getenv('ABOS_TEST_SCHEMA_DUMP');
+        $name = (string) config('database.default');
+        $settings = (array) config("database.connections.{$name}");
+        $database = (string) ($settings['database'] ?? '');
+
+        if ($dump === '' || ! is_file($dump) || ($settings['driver'] ?? '') !== 'mysql' || ! str_starts_with($database, 'abos_test')) {
+            return false;
+        }
+
+        $this->refuseToTouchRealData();
+
+        $db = DB::connection($name);
+        $db->unprepared("DROP DATABASE IF EXISTS `{$database}`");
+        $db->unprepared("CREATE DATABASE `{$database}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+        $db->unprepared("USE `{$database}`");
+
+        $client = proc_open(
+            ['mysql', '-h'.$settings['host'], '-P'.$settings['port'], '-u'.$settings['username'], $database],
+            [0 => ['file', $dump, 'r'], 1 => ['file', '/dev/null', 'w'], 2 => STDERR],
+            $pipes,
+            null,
+            ['MYSQL_PWD' => (string) $settings['password']] + getenv(),
+        );
+
+        return is_resource($client) && proc_close($client) === 0 && $this->everyMigrationFileHasRun();
+    }
+
+    public function artisan($command, $parameters = [])
+    {
+        // ⓘ কেবল খালি `migrate:fresh` — --seed বা অন্য কিছু চাইলে আসলটাই
+        if ($command === 'migrate:fresh' && array_filter($parameters) === [] && $this->loadTheSchemaDump()) {
+            return 0;
+        }
+
+        return parent::artisan($command, $parameters);
     }
 
     /**
