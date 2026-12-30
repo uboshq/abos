@@ -15,15 +15,7 @@
         </div>
     @endif
 
-    @if ($errors->any())
-        <div role="alert"
-             class="mb-4 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-sm
-                    text-(--color-badge-danger-ink)">
-            @foreach ($errors->all() as $error)
-                <p>{{ $error }}</p>
-            @endforeach
-        </div>
-    @endif
+    <x-ui.errors />
 
     <div data-boxed class="mb-5 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) px-4 py-4">
         <p class="text-2xs uppercase tracking-wide text-(--color-ink-muted)">{{ __('sales::scan.your_due') }}</p>

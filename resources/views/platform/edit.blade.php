@@ -13,7 +13,7 @@
 
     <h1 data-page-title class="mb-4 text-xl font-semibold">{{ __('platform.edit.title') }} — {{ $company->name() }} <span class="text-sm font-normal text-(--color-ink-muted)">{{ $company->code }}</span></h1>
 
-    @if ($errors->any())<div class="mb-4 rounded-(--radius-card) border border-(--color-danger) p-3 text-sm text-(--color-danger)" role="alert">@foreach ($errors->all() as $err)<p>{{ $err }}</p>@endforeach</div>@endif
+    <x-ui.errors />
 
     <form method="POST" action="{{ route('platform.company.update', $company) }}" data-platform-company-edit>
         @csrf

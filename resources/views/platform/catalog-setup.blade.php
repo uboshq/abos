@@ -11,7 +11,7 @@
     <x-slot:title>{{ __('platform.cs.title') }}</x-slot:title>
     @include('platform._nav')
     <x-ui.saved />
-    @if ($errors->any())<div role="alert" class="mb-3 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-sm text-(--color-badge-danger-ink)">@foreach ($errors->all() as $err)<p>{{ $err }}</p>@endforeach</div>@endif
+    <x-ui.errors />
 
     {{-- ── নতুন/সম্পাদনার প্যানেল ── --}}
     @if ($canEdit)

@@ -7,7 +7,7 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('platform.two.title') }}</x-slot:title>
     @include('platform._nav')
-    @if ($errors->any())<div class="mb-4 rounded-(--radius-card) border border-(--color-danger) p-3 text-sm text-(--color-danger)" role="alert">@foreach ($errors->all() as $err)<p>{{ $err }}</p>@endforeach</div>@endif
+    <x-ui.errors />
     @php
         $canLife = auth()->user()->can('platform.lifecycle');
         $twoColumns = [

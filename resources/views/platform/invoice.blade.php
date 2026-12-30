@@ -22,7 +22,7 @@
             <form method="POST" action="{{ route('platform.billing.notify', $invoice) }}">@csrf<x-ui.button tone="secondary" type="submit" data-platform-bill-notify>{{ __('platform.bill.notify') }}</x-ui.button></form>
         @endif
     </div>
-    @if ($errors->any())<div class="mb-4 rounded-(--radius-card) border border-(--color-danger) p-3 text-sm text-(--color-danger)" role="alert">@foreach ($errors->all() as $err)<p>{{ $err }}</p>@endforeach</div>@endif
+    <x-ui.errors />
 
     <div class="grid gap-4 lg:grid-cols-3">
         <section class="{{ $card }} lg:col-span-2" data-platform-bill-lines>

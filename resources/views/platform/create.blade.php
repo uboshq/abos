@@ -12,7 +12,7 @@
     <x-slot:title>{{ __('platform.new_company') }}</x-slot:title>
     @include('platform._nav')
     <p class="mb-4 text-sm text-(--color-ink-muted)">{{ __('platform.open_note') }}</p>
-    @if ($errors->any())<div class="mb-4 rounded-(--radius-card) border border-(--color-danger) p-3 text-sm text-(--color-danger)" role="alert">@foreach ($errors->all() as $err)<p>{{ $err }}</p>@endforeach</div>@endif
+    <x-ui.errors />
 
     <form method="POST" action="{{ route('platform.company.store') }}" class="grid max-w-6xl gap-4 lg:grid-cols-2" data-platform-new>
         @csrf
