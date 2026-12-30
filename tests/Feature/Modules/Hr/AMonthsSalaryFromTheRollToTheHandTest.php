@@ -125,7 +125,9 @@ final class AMonthsSalaryFromTheRollToTheHandTest extends TestCase
         $this->assertAmount('59000', (clone $entries)->sum('credit'), 'জাবেদা মেলে না');
 
         // ── ৫. ব্যাংক ফাইল — কেবল ব্যাংকের কর্মী, তাঁর নিট; পেস্লিপ খোলে
-        $file = (string) $this->as($maker)->get(route('hr.payroll.bank_file', $run))->assertOk()->getContent();
+        // ⓘ হিসাব নম্বর পরিচয়ের তথ্য: বেতনের চাবি একা যথেষ্ট নয়, `hr.identity.view`-ও লাগে
+        $this->as($maker)->get(route('hr.payroll.bank_file', $run))->assertForbidden();
+        $file = (string) $this->as($this->payrollClerk('hr.identity.view'))->get(route('hr.payroll.bank_file', $run))->assertOk()->getContent();
         $this->assertStringContainsString('1234567890', $file);
         $this->assertStringContainsString('43500.00', $file);
         $this->assertStringNotContainsString('E2E-CASH', $file, '⛔ নগদের কর্মী ব্যাংক ফাইলে');
@@ -164,10 +166,10 @@ final class AMonthsSalaryFromTheRollToTheHandTest extends TestCase
         app(SalaryStructureService::class)->set($employee, SalaryHead::query()->where('code', $head)->firstOrFail(), '2026-01-15', $value);
     }
 
-    private function payrollClerk(): User
+    private function payrollClerk(string ...$more): User
     {
         return $this->secondHandIn((int) $this->company->id,
-            'approval.decide', 'hr.employee.view', 'hr.payroll.view', 'hr.payroll.manage', 'hr.salary.view');
+            'approval.decide', 'hr.employee.view', 'hr.payroll.view', 'hr.payroll.manage', 'hr.salary.view', ...$more);
     }
 
     private function as(User $user): static
