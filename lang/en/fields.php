@@ -510,6 +510,7 @@ return [
     'festival' => 'festival',
     'field' => 'field',
     'fields' => 'fields',
+    'networks' => 'office addresses',
     'filed_on' => 'filed on',
     'files' => 'files',
     'filter' => 'filter',

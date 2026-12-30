@@ -512,6 +512,7 @@ return [
     'festival' => 'উৎসব',
     'field' => 'ঘর',
     'fields' => 'ঘর',
+    'networks' => 'অফিসের ঠিকানা',
     'filed_on' => 'জমার দিন',
     'files' => 'ফাইল',
     'filter' => 'ছাঁকনি',

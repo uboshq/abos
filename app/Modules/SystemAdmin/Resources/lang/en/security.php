@@ -28,6 +28,7 @@ return [
     'reason_wrong_code' => 'Wrong code',
     'reason_locked' => 'Locked after many tries',
     'reason_handoff_refused' => 'Phone hand-off refused',
+    'reason_outside_office' => 'From outside the office network',
 
     // ⓘ এক সারির বারের পাতা (২৫ নভেম্বর ২০২৬)
     'tab_failed' => 'Wrong logins',
@@ -102,4 +103,19 @@ return [
     'ways_idle' => 'Minutes without work before signing out',
     'ways_password' => 'Password — always open',
     'ways_password_note' => 'Cannot be turned off, so nobody is locked out if a phone is lost',
+
+    // The office network - 30 Dec 2026 ([[OfficeNetwork]])
+    'ways_networks' => 'Work only from the office network',
+    'networks_off' => 'Off · people can work from anywhere',
+    'networks_on' => '{1} On · :count address|[2,*] On · :count addresses',
+    'networks_title' => 'Office network',
+    'networks_lead' => 'Write the office internet address (IP) here and this company can be worked in only from that network, on computers and phones alike. Leave it empty and everybody can work from anywhere.',
+    'networks_who' => 'Field staff are on mobile data, so give their role the permission "Work from anywhere" before you turn this on. The owner and the admin always have it.',
+    'networks_field' => 'Addresses, one on a line',
+    'networks_hint' => 'You are now at :ip. Example: 203.0.113.7 or 203.0.113.0/24. If the office address changes from time to time, first get a fixed address (static IP) from your internet provider.',
+    'networks_bad' => 'Not a correct address, or far too wide a range: :list',
+    'networks_many' => 'At most :most addresses can be listed.',
+    'networks_shuts_you' => 'You are now at :ip, which is not on the list. Saving it would shut you out, so nothing was saved.',
+    'networks_saved' => '{1} Office network on, :count address.|[2,*] Office network on, :count addresses.',
+    'networks_off_saved' => 'Office network limit is off; people can work from anywhere.',
 ];

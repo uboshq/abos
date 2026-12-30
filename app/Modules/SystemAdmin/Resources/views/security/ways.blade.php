@@ -7,6 +7,7 @@
 
     @param bool $passkey  @param bool $qr  @param bool $appPin  @param bool $rememberDefault  @param bool $mayRemember
     @param int  $idleMinutes  @param int $lockTries  @param int $lockMinutes
+    @param list<string> $networks  @param string $myIp
     @param \Illuminate\Support\Collection<string, \App\Models\SsoApp> $apps  @param array<string, bool> $appsReady  @param string $backUrl
 --}}
 @php
@@ -23,6 +24,9 @@
         ['key' => 'remember_default', 'kind' => $mayRemember ? 'switch' : 'owner', 'on' => $rememberDefault,
             'note' => __('system_admin::security.ways_remember_note').($mayRemember ? '' : ' · '.__('system_admin::security.ways_owner_only'))],
         ['key' => 'lock', 'kind' => 'fixed', 'note' => __('system_admin::security.ways_lock_note', ['tries' => $lockTries, 'minutes' => $lockMinutes])],
+        // ⭐ office network ([[OfficeNetwork]]) - the state here, the addresses in their own form below
+        ['key' => 'networks', 'kind' => 'link', 'href' => '#office-network', 'link' => __('system_admin::security.change'), 'note' => $networks === []
+            ? __('system_admin::security.networks_off') : trans_choice('system_admin::security.networks_on', count($networks), ['count' => count($networks)])],
         ['key' => 'idle', 'kind' => 'link', 'note' => $idleMinutes > 0
             ? __('system_admin::security.minutes', ['n' => $idleMinutes]) : __('system_admin::security.never'),
             'href' => route('system_admin.control-panel', ['find' => __('system_admin::settings.auto_logout_minutes')]), 'link' => __('system_admin::security.change')],
@@ -104,6 +108,28 @@
             @endforeach
         </div>
     </form>
+
+    {{-- ⭐ The office network ([[OfficeNetwork]]) - scroll-mt as below: the row's link jumps here under the sticky bars --}}
+    <section id="office-network" class="mt-6 scroll-mt-28" aria-labelledby="networks-title">
+        <h2 id="networks-title" class="text-base font-semibold text-(--color-ink)">{{ __('system_admin::security.networks_title') }}</h2>
+        <p class="mt-1 text-sm text-(--color-ink-muted)">{{ __('system_admin::security.networks_lead') }}</p>
+        <p class="mt-1 text-sm text-(--color-ink-muted)">{{ __('system_admin::security.networks_who') }}</p>
+
+        <form method="POST" action="{{ route('system_admin.login-ways.networks') }}" data-office-network
+              class="mt-3 space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) px-4 py-3">
+            @csrf
+            @method('PUT')
+            <div>
+                <label for="networks" class="mb-1 block text-sm font-medium">{{ __('system_admin::security.networks_field') }}</label>
+                <textarea name="networks" id="networks" rows="4" spellcheck="false" translate="no" autocomplete="off"
+                          aria-describedby="networks-hint{{ $errors->has('networks') ? ' networks-error' : '' }}" @if ($errors->has('networks')) aria-invalid="true" @endif
+                          class="w-full rounded-(--radius-field) border bg-(--color-surface-card) px-3 py-1.5 font-mono text-xs {{ $errors->has('networks') ? 'border-(--color-danger)' : 'border-(--color-border)' }}">{{ old('networks', implode("\n", $networks)) }}</textarea>
+                <p id="networks-hint" class="mt-1 text-2xs text-(--color-ink-muted)">{{ __('system_admin::security.networks_hint', ['ip' => $myIp]) }}</p>
+                @error('networks')<p id="networks-error" class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p>@enderror
+            </div>
+            <x-ui.button tone="primary" type="submit">{{ __('system_admin::security.ways_save') }}</x-ui.button>
+        </form>
+    </section>
 
     {{--
         ⭐ কোম্পানির নিজের Google / Microsoft / অফিসের SSO অ্যাপ (নমুনা, পর্দা ২৮; [[SingleSignOn]])। ⓘ প্রতিটা নিজের ফর্মে

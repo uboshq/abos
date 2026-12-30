@@ -28,6 +28,7 @@ return [
     'why_wrong_code' => 'দুই ধাপের কোড ভুল',
     'why_locked' => 'বারবার ভুলের পর তালা',
     'why_handoff_refused' => 'অ্যাপের ভিতরের ওয়েবের চাবি ফেরানো হয়েছে',
+    'why_outside_office' => 'অফিসের নেটের বাইরে থেকে',
     'why_sso_not_linked' => 'Google/Microsoft/SSO-র অ্যাকাউন্ট কারও সাথে জোড়া নেই',
     'why_sso_refused' => 'Google/Microsoft/SSO-র ফেরা প্রমাণিত হয়নি',
     'why_sso_off' => 'এই কোম্পানিতে উপায়টা বন্ধ',

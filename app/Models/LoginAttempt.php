@@ -63,6 +63,9 @@ class LoginAttempt extends Model
      */
     public const HANDOFF_REFUSED = 'handoff_refused';
 
+    /** Signed in rightly, but from outside the company's office network ([[OfficeNetwork]]) - never counts towards the lock. */
+    public const OUTSIDE_OFFICE = 'outside_office';
+
     /**
      * ⭐ Google / Microsoft / অফিসের SSO-র অ্যাকাউন্ট কারও সাথে জোড়া নেই ([[SingleSignOn]], ৮ ডিসেম্বর ২০২৬)।
      * ⓘ পরিচয় (`google:` + subject-এর ছাপ) — ইমেইল নয়, কারণ সেটা কোনো ব্যবহারকারীর নাও হতে পারে। তালায় গোনা হয় না: আন্দাজ

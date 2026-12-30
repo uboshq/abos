@@ -39,10 +39,29 @@
 
         {{-- ⓘ শুরুর পাতাটা রুটের নামে নয়, `/` — ত্রুটির সময় রুটের তালিকাও
              ভাঙা থাকতে পারে, আর তখন `route()` নিজেই আরেকটা ত্রুটি দিত। --}}
+        @isset($others)
+            {{-- ⓘ `/` would only bring the same refusal back ([[OfficeNetwork]]) --}}
+            @foreach ($others as $other)
+                <form method="POST" action="{{ route('company.switch') }}" style="margin:0 0 .75rem">
+                    @csrf
+                    <input type="hidden" name="company_id" value="{{ $other->id }}">
+                    <button type="submit" style="min-height:44px;padding:0 1.25rem;border-radius:8px;border:1px solid #1565c0;background:#fff;color:#1565c0;font:inherit;font-size:.9rem;cursor:pointer">
+                        {{ __('auth.office_only.other_company', ['name' => $other->name()]) }}
+                    </button>
+                </form>
+            @endforeach
+            <form method="POST" action="{{ route('logout') }}" style="margin:0">
+                @csrf
+                <button type="submit" style="min-height:44px;padding:0 1.25rem;border-radius:8px;border:0;background:#1565c0;color:#fff;font:inherit;font-size:.9rem;cursor:pointer">
+                    {{ __('auth.office_only.leave') }}
+                </button>
+            </form>
+        @else
         <a href="/" style="display:inline-block;min-height:44px;line-height:44px;padding:0 1.25rem;
                            border-radius:8px;background:#1565c0;color:#fff;text-decoration:none;font-size:.9rem">
             {{ __('core.error.go_home') }}
         </a>
+        @endisset
     </main>
 
 </body>

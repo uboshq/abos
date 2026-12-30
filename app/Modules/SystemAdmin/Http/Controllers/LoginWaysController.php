@@ -7,6 +7,7 @@ namespace App\Modules\SystemAdmin\Http\Controllers;
 use App\Core\Security\IdleClock;
 use App\Core\Security\LoginLock;
 use App\Core\Security\LoginWays;
+use App\Core\Security\OfficeNetwork;
 use App\Core\Security\SingleSignOn;
 use App\Core\Support\CompanyContext;
 use App\Models\SsoApp;
@@ -17,6 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -66,6 +68,8 @@ final class LoginWaysController extends Controller implements HasMiddleware
             'rememberDefault' => (bool) $this->settings->get(LoginWays::REMEMBER_DEFAULT, false),
             'mayRemember' => $this->settings->mayChange(LoginWays::REMEMBER_DEFAULT, $user),
             'idleMinutes' => $idle->companyMax(),
+            'networks' => app(OfficeNetwork::class)->here(),
+            'myIp' => (string) $request->ip(),
             'lockTries' => LoginLock::TRIES,
             'lockMinutes' => LoginLock::MINUTES,
         ]);
@@ -104,6 +108,35 @@ final class LoginWaysController extends Controller implements HasMiddleware
 
         return redirect()->route('system_admin.login-ways')
             ->with('status', trans_choice('system_admin::security.ways_saved', $changed, ['count' => $changed]));
+    }
+
+    /**
+     * ⭐ The office network ([[OfficeNetwork]]) - its own form, so saving a switch above never empties the list.
+     *
+     * ⛔ A list that would shut out the very person saving it is refused: they would lose this page, and with it the way back.
+     */
+    public function saveNetworks(Request $request): RedirectResponse
+    {
+        $request->validate(['networks' => ['nullable', 'string', 'max:5000']]);
+
+        ['good' => $good, 'bad' => $bad] = OfficeNetwork::read((string) $request->input('networks'));
+
+        if ($bad !== []) {
+            throw ValidationException::withMessages(['networks' => __('system_admin::security.networks_bad', ['list' => implode(', ', array_slice($bad, 0, 5))])]);
+        }
+
+        if (count($good) > OfficeNetwork::MOST) {
+            throw ValidationException::withMessages(['networks' => __('system_admin::security.networks_many', ['most' => OfficeNetwork::MOST])]);
+        }
+
+        if ($good !== [] && ! OfficeNetwork::holds($good, $request->ip()) && ! $request->user()->can(OfficeNetwork::KEY)) {
+            throw ValidationException::withMessages(['networks' => __('system_admin::security.networks_shuts_you', ['ip' => (string) $request->ip()])]);
+        }
+
+        $this->settings->set(OfficeNetwork::NETWORKS, implode("\n", $good));
+
+        return redirect()->route('system_admin.login-ways')
+            ->with('status', $good === [] ? __('system_admin::security.networks_off_saved') : trans_choice('system_admin::security.networks_saved', count($good), ['count' => count($good)]));
     }
 
     /**

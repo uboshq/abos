@@ -190,6 +190,11 @@ class ResolveCompanyContext
             config(['abos.dashboards_v2' => true]);
         }
 
+        // ⭐ the company's own office network, web and phone ([[OfficeNetwork]]) - an empty list holds nobody
+        if (($outside = app(\App\Core\Security\OfficeNetwork::class)->refusal($request, $user)) !== null) {
+            return $outside;
+        }
+
         return $next($request);
     }
 }

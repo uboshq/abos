@@ -396,6 +396,7 @@ Route::middleware('auth')->prefix('system')->group(function () {
     // ⭐ লগইনের উপায় — কোম্পানির নীতি (লগইনের নমুনা ৭ ডিসেম্বর ২০২৬, পর্দা ২৮; [[LoginWays]])
     Route::get('/login-security/ways', [\App\Modules\SystemAdmin\Http\Controllers\LoginWaysController::class, 'show'])->name('login-ways');
     Route::put('/login-security/ways', [\App\Modules\SystemAdmin\Http\Controllers\LoginWaysController::class, 'update'])->name('login-ways.update');
+    Route::put('/login-security/ways/networks', [\App\Modules\SystemAdmin\Http\Controllers\LoginWaysController::class, 'saveNetworks'])->name('login-ways.networks');
     // ⭐ কোম্পানির নিজের Google / Microsoft / SSO অ্যাপ (নমুনা, পর্দা ২৮; [[SingleSignOn]]) — একই পাতার চাবি (`settings.manage`)
     Route::put('/login-security/ways/sso/{provider}', [\App\Modules\SystemAdmin\Http\Controllers\LoginWaysController::class, 'saveSso'])
         ->whereIn('provider', \App\Models\SsoApp::PROVIDERS)

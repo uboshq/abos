@@ -158,6 +158,7 @@ return [
         'system_admin.company' => 'Company',
         'system_admin.import' => 'Import',
         'system_admin.look' => 'Look & theme',
+        'system_admin.login' => 'Where people log in',
         'system_admin.ownership' => 'Ownership transfer',
         'system_admin.reports' => 'Report schedule',
         'system_admin.list' => 'Downloading lists and reports (Excel, CSV, PDF, print)',
@@ -393,6 +394,7 @@ return [
         'run' => 'Run',
         'schedule' => 'Schedule',
         'transfer' => 'Transfer',
+        'anywhere' => 'Work from anywhere',
         'convert' => 'Convert to order',
 
         /* ⭐ the ones that had no name — System screens design, 10 Oct 2026 ([[RoleController::subjectLabel()]]) */

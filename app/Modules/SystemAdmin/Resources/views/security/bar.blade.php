@@ -6,7 +6,7 @@
     $step = fn ($row) => \App\Modules\SystemAdmin\Http\Controllers\LoginSecurityController::twoStepOf($row);
     $when = fn ($at) => $at ? \App\Core\Support\DateFormat::spoken(\Illuminate\Support\Carbon::parse($at)) : '—';
     $on = $everyone->where('two_step', true)->count();
-    $reasons = ['unknown', 'password', 'inactive', 'wrong_code', 'locked', 'handoff_refused'];
+    $reasons = ['unknown', 'password', 'inactive', 'wrong_code', 'locked', 'handoff_refused', 'outside_office'];
 
     $tabs = [
         ['key' => 'people', 'label' => __('system_admin::security.people'), 'count' => $everyone->count(), 'url' => route('system_admin.login-security'), 'active' => $tab === 'people'],

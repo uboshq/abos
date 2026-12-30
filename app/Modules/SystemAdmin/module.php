@@ -10,6 +10,7 @@ use App\Core\Engines\Print\PrintFormat;
 use App\Core\Engines\Print\PrintProfile;
 use App\Core\Platform\PlatformRole;
 use App\Core\Security\LoginWays;
+use App\Core\Security\OfficeNetwork;
 use App\Core\Services\Ownership;
 use App\Core\Support\BarName;
 use App\Core\Support\DateFormat;
@@ -457,6 +458,9 @@ return [
         'system_admin.notice.manage',
         'system_admin.role.manage',
         'system_admin.settings.manage',
+        // ⭐ work from outside the office network, when the company has written one ([[OfficeNetwork]]) - in no role template: whoever
+        //   goes out selling gets it by hand, the owner and the business admin hold every key anyway
+        'system_admin.login.anywhere',
         /*
          * রূপের নিজের অনুমতি, সাধারণ সেটিংসের সাথে নয়।
          *
@@ -840,6 +844,15 @@ return [
             'label' => 'system_admin::settings.login_app_pin',
             'type' => 'boolean',
             'default' => true,
+            'group' => 'general',
+            'owned_by' => 'system_admin.login-ways',
+        ],
+        // ⭐ office network, one address on a line; empty = from anywhere ([[OfficeNetwork]]) - checked and saved on its own page
+        [
+            'key' => OfficeNetwork::NETWORKS,
+            'label' => 'system_admin::settings.login_networks',
+            'type' => 'string',
+            'default' => '',
             'group' => 'general',
             'owned_by' => 'system_admin.login-ways',
         ],

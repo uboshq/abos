@@ -28,6 +28,7 @@ return [
     'why_wrong_code' => 'Two-step code wrong',
     'why_locked' => 'Locked after repeated failures',
     'why_handoff_refused' => 'In-app web key refused',
+    'why_outside_office' => 'From outside the office network',
     'why_sso_not_linked' => 'Google/Microsoft/SSO account not linked to anyone',
     'why_sso_refused' => 'Google/Microsoft/SSO return could not be proven',
     'why_sso_off' => 'This way is off in this company',

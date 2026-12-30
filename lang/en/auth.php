@@ -449,4 +449,12 @@ return [
     ],
     // ⭐ এক দোকানের নিজের ঠিকানা ([[HostCompany]], ১৪ ডিসেম্বর ২০২৬)
     'not_this_business' => 'This address belongs to one business only, and your account is not part of it. Please sign in at your own business\'s address.',
+
+    // Outside the office network ([[OfficeNetwork]], 30 Dec 2026)
+    'office_only' => [
+        'title' => 'This company is worked in only from the office network',
+        'body' => 'You are outside the office network now. Open it again at the office. If you need to work from outside, ask your administrator.',
+        'other_company' => 'Go to :name',
+        'leave' => 'Log out',
+    ],
 ];

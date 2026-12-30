@@ -185,6 +185,7 @@ return [
         'system_admin.company' => 'কোম্পানি',
         'system_admin.import' => 'আমদানি',
         'system_admin.look' => 'চেহারা ও থিম',
+        'system_admin.login' => 'লগইনের জায়গা',
         'system_admin.ownership' => 'মালিকানা হস্তান্তর',
         'system_admin.reports' => 'রিপোর্টের সময়সূচি',
         'system_admin.list' => 'তালিকা ও রিপোর্ট নামানো (Excel, CSV, PDF, প্রিন্ট)',
@@ -424,6 +425,7 @@ return [
         'schedule' => 'সময়সূচি',
         'convert' => 'আদেশে রূপান্তর',
         'transfer' => 'হস্তান্তর',
+        'anywhere' => 'যেকোনো জায়গা থেকে ঢোকা',
 
         /* ⭐ যেগুলোর নাম ছিল না — সিস্টেম পর্দার নকশা, ১০ অক্টোবর ২০২৬ ([[RoleController::subjectLabel()]]) */
         'group' => 'গ্রুপের রিপোর্ট',

@@ -393,7 +393,7 @@ final class GovernanceDashboard implements ProvidesDashboard
             return [];
         }
 
-        $known = [LoginAttempt::WRONG_PASSWORD, LoginAttempt::UNKNOWN, LoginAttempt::NEEDS_CODE, LoginAttempt::WRONG_CODE, LoginAttempt::LOCKED, LoginAttempt::INACTIVE];
+        $known = [LoginAttempt::WRONG_PASSWORD, LoginAttempt::UNKNOWN, LoginAttempt::NEEDS_CODE, LoginAttempt::WRONG_CODE, LoginAttempt::LOCKED, LoginAttempt::INACTIVE, LoginAttempt::OUTSIDE_OFFICE];
 
         return [new Listing(
             label: __('governance::dashboard.latest_logins'),
