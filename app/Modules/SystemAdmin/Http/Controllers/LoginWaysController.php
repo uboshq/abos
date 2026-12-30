@@ -117,9 +117,9 @@ final class LoginWaysController extends Controller implements HasMiddleware
      */
     public function saveNetworks(Request $request): RedirectResponse
     {
-        $request->validate(['networks' => ['nullable', 'string', 'max:5000']]);
+        $data = $request->validate(['networks' => ['nullable', 'string', 'max:5000']]);
 
-        ['good' => $good, 'bad' => $bad] = OfficeNetwork::read((string) $request->input('networks'));
+        ['good' => $good, 'bad' => $bad] = OfficeNetwork::read((string) ($data['networks'] ?? ''));
 
         if ($bad !== []) {
             throw ValidationException::withMessages(['networks' => __('system_admin::security.networks_bad', ['list' => implode(', ', array_slice($bad, 0, 5))])]);
