@@ -11,6 +11,7 @@ use App\Jobs\BuildExportFile;
 use App\Models\ExportFile;
 use App\Models\User;
 use Closure;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as PlainResponse;
@@ -206,15 +207,25 @@ final class ExportDesk
         try {
             app(Kernel::class)->handle($request);
 
-            return $this->outcome;
+            return $this->said();
         } finally {
             $this->file = null;
-            $was instanceof User ? $guard->setUser($was) : $guard->forgetUser();
+            if ($was instanceof User) {
+                $guard->setUser($was);
+            } elseif ($guard instanceof SessionGuard) {
+                $guard->forgetUser();
+            }
             config(['session.driver' => $before['session']]);
             app()->setLocale($before['locale']);
             app()->instance('request', $before['request']);
             Facade::clearResolvedInstance('request');
         }
+    }
+
+    /** ভেতরের অনুরোধ যা বলে গেল — `handle()`-এর ভেতর থেকে বসে ([[gather()]]) */
+    private function said(): ?string
+    {
+        return $this->outcome;
     }
 
     /** টুকরোর শুরু — আগে যতদূর হয়েছে সেখান থেকে ([[ExportListing]] পাতা আঁকার আগে ডাকে) */
