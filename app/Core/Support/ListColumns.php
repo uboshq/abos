@@ -58,7 +58,8 @@ final class ListColumns
         'accounts.asset.category.index' => ['*' => ['residual']],
         'beauty.commission.index' => ['*' => ['engagement', 'rent', 'freelance']],
         'beauty.membership_plan.index' => ['*' => ['joining_fee', 'service_off', 'product_off', 'branches', 'online']],
-        'beauty.package_plan.index' => ['*' => ['rows', 'value', 'saving', 'branches']],
+        // ⓘ মূল্যমান, দাম আর সাশ্রয় পাশাপাশি থাকে — প্যাকেজ বেচার কথাটাই সেটা
+        'beauty.package_plan.index' => ['*' => ['rows', 'validity', 'branches', 'online']],
         'commerce.order.index' => ['*' => ['phone', 'shop']],
         'crm.shop_visit.index' => ['*' => ['address', 'surveyor']],
         'crm.workflow.index' => ['*' => ['waiting', 'skipped']],

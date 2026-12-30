@@ -136,7 +136,8 @@ final class EveryCustomerReportSaysWhoAndWhereTest extends TestCase
     {
         $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
 
-        $list = $this->actingAs($owner)->get(route('customer.index'))->assertOk();
+        // ⓘ তালিকা খোলে সাত কলামে, বাকি তিনটা "কলাম" মেনুতে ([[ListColumns::DEFAULTS]], ৩০ ডিসেম্বর ২০২৬); মালিকের ক্রম পুরো তালিকায় মাপা
+        $list = $this->actingAs($owner)->get(route('customer.index', ['hide' => '']))->assertOk();
         $list->assertSeeInOrder([
             __('customer::field.code'), __('customer::field.name'),
             __('master_data::level.point'), __('master_data::level.territory'),
