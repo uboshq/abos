@@ -319,6 +319,7 @@ return [
             'accounts::expense.title' => ['reports_close', 'chart-pie'],
             'accounts::menu.expense_by_head' => ['reports_close', 'trending-down'],
             'accounts::menu.income_by_head' => ['reports_close', 'trending-up'],
+            'accounts::vat_summary.title' => ['reports_close', 'badge-percent'],
             'accounts::menu.books_check' => ['reports_close', 'badge-check'],
             'accounts::menu.posting_monitor' => ['reports_close', 'activity'],
             'accounts::menu.month_end' => ['reports_close', 'clipboard-check'],
@@ -1231,6 +1232,7 @@ return [
             'sales::sales_force.menu' => ['reports', 'bike'],
             'sales::due_ageing.menu' => ['reports', 'turtle'],
             'sales::daily_summary.menu' => ['reports', 'logs'],
+            'sales::analysis.title' => ['reports', 'list-tree'],
             'sales::route.title' => ['reports', 'map-pinned'],
         ],
         'supplier' => [
