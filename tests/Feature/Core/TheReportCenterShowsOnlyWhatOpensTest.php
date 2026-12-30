@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Core;
 
+use App\Core\Engines\Map\MapEngine;
+use App\Core\Engines\Report\ReportCenterPlan;
 use App\Core\Services\PermissionSyncer;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
@@ -120,6 +122,13 @@ final class TheReportCenterShowsOnlyWhatOpensTest extends TestCase
     /** ⛔ একই মানুষ: অ্যাডমিন নন — "বাকি" দেখেন না; সুপার অ্যাডমিন হলে দেখেন, অগ্রগতিসহ। */
     public function test_pending_reports_show_only_to_the_super_admin(): void
     {
+        /*
+         * ⓘ মালিকের তালিকার শেষ রিপোর্টটাও ৩০ ডিসেম্বর ২০২৬-এ তৈরি, তাই সত্যিকারের "বাকি" লাইন আর নেই। নিয়মটা তবু খাটে
+         *   (পরের কোনো পরিকল্পিত রিপোর্টে) — তাই এখানে একটা রিপোর্টের ঠিকানা সরিয়ে লাইনটাকে "বাকি" করা হয়।
+         */
+        $route = app('router')->getRoutes()->getByName('purchase.report.show');
+        $route->where($route->parameterNames()[0], 'analysis');
+
         $clerk = $this->member();
         $clerk->givePermissionTo('sales.report');
         app(PermissionRegistrar::class)->forgetCachedPermissions();
@@ -135,6 +144,15 @@ final class TheReportCenterShowsOnlyWhatOpensTest extends TestCase
             ->assertSee('data-map-pending', false)
             ->assertSee('data-map-tally', false)
             ->assertSee(__('report_center.plan.quotation_award'));
+    }
+
+    /** ⭐ মালিকের তালিকার প্রতিটা রিপোর্ট তৈরি — একটারও ঠিকানা হারালে এখানেই ধরা পড়ে। */
+    public function test_every_report_on_the_owners_list_is_built(): void
+    {
+        $map = app(MapEngine::class);
+        $missing = array_filter(ReportCenterPlan::pending(), fn (array $line) => ! $map->exists($line['route']));
+
+        $this->assertSame([], array_column($missing, 'key'), '⛔ মালিকের তালিকার এই রিপোর্টগুলোর ঠিকানা নেই।');
     }
 
     /** ⛔ কোম্পানিতে মডিউল বন্ধ — তার রিপোর্ট রিপোর্ট সেন্টারেও নেই (সাইডবারের একই উত্তর)। */
