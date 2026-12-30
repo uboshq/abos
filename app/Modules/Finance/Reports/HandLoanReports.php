@@ -105,7 +105,9 @@ final class HandLoanReports
             ->selectRaw('le.party_id as person_id, le.trx_date as trx_date, le.debit as debit, le.credit as credit, le.id + 1000000000 as id, '
                 .'NULL as return_on');
 
-        return DB::query()->fromSub($moves->unionAll($loose), 'u');
+        return DB::query()->fromSub($moves->unionAll($loose), 'u')
+            // ⭐ একজনকে বাছলে কেবল তাঁর — বাকি, বয়স, চলাচল, ফেরতের তারিখ সবখানে (৩০ ডিসেম্বর ২০২৬)
+            ->when(! empty($f['person_id']), fn ($q) => $q->where('u.person_id', (int) $f['person_id']));
     }
 
     /**
@@ -136,7 +138,8 @@ final class HandLoanReports
                 $head = StandardChart::find(StandardChart::HAND_LOAN);
                 $heads = $head === null ? [0] : ($head->selfAndDescendants()->modelKeys() ?: [0]);
 
-                $list = self::rows($f)
+                // ⓘ মেলানোর রিপোর্ট সবাইকে নিয়ে — একজনকে বাদ দিলে খাতার সাথে মিলত না
+                $list = self::rows(['person_id' => null] + $f)
                     ->where('u.trx_date', '<=', $f['to'])
                     ->selectRaw('u.person_id as person_id, u.debit - u.credit as list_amount, 0 as books_amount');
 
@@ -193,7 +196,7 @@ final class HandLoanReports
             key: $key,
             permission: self::KEY,
             title: $side > 0 ? 'finance::hand_loan_report.receivable_title' : 'finance::hand_loan_report.payable_title',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'person_id'],
             asOfDate: true,
             rankBy: 'balance',
             query: function (array $f) use ($side): Builder {
@@ -241,7 +244,7 @@ final class HandLoanReports
             key: $key,
             permission: self::KEY,
             title: $side > 0 ? 'finance::hand_loan_report.age_receivable_title' : 'finance::hand_loan_report.age_payable_title',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'person_id'],
             asOfDate: true,
             rankBy: 'balance',
             query: function (array $f) use ($side, $b1, $b2, $b3): Builder {
@@ -325,7 +328,7 @@ final class HandLoanReports
             key: self::ACTIVITY,
             permission: self::KEY,
             title: 'finance::hand_loan_report.activity_title',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'person_id'],
             query: function (array $f): Builder {
                 $pdo = DB::getPdo();
                 $from = $pdo->quote((string) $f['from']);
@@ -368,7 +371,7 @@ final class HandLoanReports
             key: self::SCHEDULE,
             permission: self::KEY,
             title: 'finance::hand_loan_report.schedule_title',
-            filters: ['date_range', 'branch', 'state'],
+            filters: ['date_range', 'branch', 'person_id', 'state'],
             choices: ['state' => array_combine(self::STATES, array_map(fn (string $s) => 'finance::hand_loan_report.state_'.$s, self::STATES))],
             asOfDate: true,
             query: function (array $f): Builder {

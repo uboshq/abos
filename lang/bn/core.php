@@ -761,6 +761,8 @@ return [
             'salesman_id' => 'বিক্রয়কর্মী',
             // ⭐ ফোনের রিপোর্ট-পর্দার বাছাই (১৭ অক্টোবর ২০২৬)
             'person_id' => 'মানুষ',
+            'department_id' => 'বিভাগ',
+            'employee_id' => 'কর্মী',
             'facility_id' => 'ব্যাংক ঋণ',
             'rental_contract_id' => 'ভাড়ার চুক্তি',
             'batch_id' => 'লট',

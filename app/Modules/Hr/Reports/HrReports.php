@@ -64,7 +64,7 @@ final class HrReports
             key: 'hr.provident_fund',
             permission: 'hr.salary.view',
             title: 'hr::menu.report_provident_fund',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'department_id', 'employee_id'],
             query: function (array $f): Builder {
                 // ⓘ ভেতরের প্রশ্নটা বেতনের স্লিপের সারির মডেল থেকে — কোম্পানির দেয়াল সেখানেই ([[ProvidentFund::contributions()]])
                 $inner = app(ProvidentFund::class)->contributions();
@@ -123,7 +123,7 @@ final class HrReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — হাজিরার পাতার চাবি ([[AttendanceController]])
             permission: 'hr.attendance.view',
             title: 'hr::menu.report_attendance',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'department_id', 'employee_id'],
             query: function (array $f): Builder {
                 $days = AttendanceService::rowsBetween($f['from'], $f['to'])->toBase()
                     ->groupBy('hr_attendance.employee_id')
@@ -185,7 +185,7 @@ final class HrReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — বেতনের রানের পাতার চাবি ([[PayrollController]])
             permission: 'hr.payroll.view',
             title: 'hr::menu.report_payroll',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'department_id', 'employee_id'],
             query: fn (array $f): Builder => Payslip::query()->toBase()
                 ->join('hr_payroll_runs as r', 'r.id', '=', 'hr_payslips.payroll_run_id')
                 ->join('hr_employees', 'hr_employees.id', '=', 'hr_payslips.employee_id')
@@ -197,6 +197,7 @@ final class HrReports
                 ->whereNull('r.deleted_at')
                 ->whereBetween('r.month', [Carbon::parse($f['from'])->startOfMonth()->toDateString(), $f['to']])
                 ->tap(ReportEngine::branchWall($f, 'hr_employees.branch_id'))
+                ->tap(self::chosen($f))
                 ->orderBy('r.month')
                 ->orderBy('hr_employees.code')
                 ->select([
@@ -249,7 +250,7 @@ final class HrReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — কর্মীর তালিকার চাবি ([[EmployeeController]])
             permission: 'hr.employee.view',
             title: 'hr::menu.report_headcount',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'department_id'],
             query: fn (array $f): Builder => self::staff($f)
                 ->tap(self::employedBetween($f['from'], $f['to']))
                 ->leftJoin('branches as b', 'b.id', '=', 'hr_employees.branch_id')
@@ -293,7 +294,7 @@ final class HrReports
             // ⛔ ওয়েবের দরজা যে চাবি দেখে, সেটাই — ছুটির পাতার চাবি ([[LeaveController]])
             permission: 'hr.leave.view',
             title: 'hr::menu.report_leave_balance',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'department_id', 'employee_id'],
             asOfDate: true,
             query: function (array $f): Builder {
                 $asOf = Carbon::parse($f['to']);
@@ -373,7 +374,22 @@ final class HrReports
     {
         return Employee::query()->toBase()
             ->leftJoin('mdm_departments as d', 'd.id', '=', 'hr_employees.department_id')
-            ->tap(ReportEngine::branchWall($f, 'hr_employees.branch_id'));
+            ->tap(ReportEngine::branchWall($f, 'hr_employees.branch_id'))
+            ->tap(self::chosen($f));
+    }
+
+    /**
+     * বাছা বিভাগ আর কর্মী — পাঁচ রিপোর্টে একই ([[EmployeeFilter]], [[DepartmentFilter]])।
+     *
+     * @param  array<string, mixed>  $f
+     * @return \Closure(Builder): void
+     */
+    private static function chosen(array $f): \Closure
+    {
+        return function (Builder $query) use ($f): void {
+            $query->when(! empty($f['department_id']), fn ($q) => $q->where('hr_employees.department_id', (int) $f['department_id']))
+                ->when(! empty($f['employee_id']), fn ($q) => $q->where('hr_employees.id', (int) $f['employee_id']));
+        };
     }
 
     /**

@@ -45,7 +45,8 @@ final class DocumentReports
     {
         $user = auth()->user();
 
-        $query = Document::query()->where('dms_documents.company_id', $f['company_id']);
+        $query = Document::query()->where('dms_documents.company_id', $f['company_id'])
+            ->when(! empty($f['department_id']), fn ($q) => $q->where('dms_documents.department_id', (int) $f['department_id']));
 
         /*
          * ⛔ পরিচয় না থাকলে কিছুই নয় — ড্যাশবোর্ডের মতো (১১ অক্টোবর ২০২৬, documents রিভিউ ⚠️৬)। ⓘ আগে লগইন ছাড়া (কনসোল,
@@ -87,7 +88,7 @@ final class DocumentReports
             key: 'documents.register',
             permission: self::PERMISSION,
             title: 'documents::report.register',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'department_id'],
             query: fn (array $f) => self::created(self::documents($f), $f)
                 ->leftJoin('users as o', 'o.id', '=', 'dms_documents.owner_id')
                 ->leftJoin('dms_document_versions as v', 'v.id', '=', 'dms_documents.current_version_id')
@@ -119,7 +120,7 @@ final class DocumentReports
             key: 'documents.summary',
             permission: self::PERMISSION,
             title: 'documents::report.summary',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'department_id'],
             query: fn (array $f) => self::created(self::documents($f), $f)
                 // ⓘ নাম রিপোর্ট চালানোর সময় গড়া — বুটে নয়: তখন ডেটাবেস নেই, ভাষাও পরে ঠিক হয়
                 ->selectRaw(self::words('dms_documents.status', 'status', DocumentCatalog::STATUSES).' as status_label')
@@ -139,7 +140,7 @@ final class DocumentReports
             key: 'documents.by_type',
             permission: self::PERMISSION,
             title: 'documents::report.by_type',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'department_id'],
             query: fn (array $f) => self::counted(self::created(self::documents($f), $f), 'dms_documents.doc_type', 'doc_type'),
             columns: self::countColumns('doc_type', 'documents::field.doc_type'),
         );
@@ -153,7 +154,7 @@ final class DocumentReports
             key: 'documents.by_department',
             permission: self::PERMISSION,
             title: 'documents::report.by_department',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'department_id'],
             query: fn (array $f) => self::counted(
                 self::created(self::documents($f), $f)->leftJoin('mdm_departments as d', 'd.id', '=', 'dms_documents.department_id'),
                 ['d.id', 'd.name_en', 'd.name_bn'],
@@ -171,7 +172,7 @@ final class DocumentReports
             key: 'documents.by_branch',
             permission: self::PERMISSION,
             title: 'documents::report.by_branch',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'department_id'],
             query: fn (array $f) => self::counted(
                 self::created(self::documents($f), $f)->leftJoin('branches as b', 'b.id', '=', 'dms_documents.branch_id'),
                 ['b.id', 'b.name_en', 'b.name_bn'],
@@ -188,7 +189,7 @@ final class DocumentReports
             key: 'documents.by_owner',
             permission: self::PERMISSION,
             title: 'documents::report.by_owner',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'department_id'],
             query: fn (array $f) => self::counted(
                 self::created(self::documents($f), $f)->leftJoin('users as o', 'o.id', '=', 'dms_documents.owner_id'),
                 ['o.id', 'o.name'],
@@ -207,7 +208,7 @@ final class DocumentReports
             key: 'documents.activity',
             permission: self::PERMISSION,
             title: 'documents::report.activity',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'department_id'],
             query: fn (array $f) => self::audit($f)
                 ->select('a.action')
                 ->selectRaw('COUNT(*) as events')
@@ -231,7 +232,7 @@ final class DocumentReports
             key: 'documents.access_history',
             permission: self::PERMISSION,
             title: 'documents::report.access_history',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'department_id'],
             query: fn (array $f) => self::audit($f)
                 ->whereIn('a.action', ['document_downloaded', 'document_printed', 'document_shared', 'deleted',
                     'document_restored', 'document_purged', 'document_viewed', 'document_previewed'])
@@ -256,7 +257,7 @@ final class DocumentReports
             key: 'documents.approvals',
             permission: self::PERMISSION,
             title: 'documents::report.approvals',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'department_id'],
             query: fn (array $f) => self::documents($f)
                 ->join('approvals as ap', function ($j) {
                     $j->on('ap.approvable_id', '=', 'dms_documents.id')
@@ -286,7 +287,7 @@ final class DocumentReports
             key: 'documents.signatures',
             permission: self::PERMISSION,
             title: 'documents::report.signatures',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'department_id'],
             query: fn (array $f) => self::documents($f)
                 ->join('dms_signatures as s', 's.document_id', '=', 'dms_documents.id')
                 ->join('dms_document_versions as v', 'v.id', '=', 's.version_id')
@@ -314,7 +315,7 @@ final class DocumentReports
             key: 'documents.expiry',
             permission: self::PERMISSION,
             title: 'documents::report.expiry',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'department_id'],
             query: fn (array $f) => self::documents($f)
                 ->whereNull('dms_documents.deleted_at')
                 ->whereBetween('dms_documents.expiry_date', [$f['from'], $f['to']])
@@ -340,7 +341,7 @@ final class DocumentReports
             key: 'documents.archive',
             permission: self::PERMISSION,
             title: 'documents::report.archive',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'department_id'],
             query: fn (array $f) => self::documents($f)
                 ->whereNotNull('dms_documents.archived_at')
                 ->whereBetween('dms_documents.archived_at', [$f['from'].' 00:00:00', $f['to'].' 23:59:59'])
@@ -363,7 +364,7 @@ final class DocumentReports
             key: 'documents.versions',
             permission: self::PERMISSION,
             title: 'documents::report.versions',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'department_id'],
             query: fn (array $f) => self::documents($f)
                 ->join('dms_document_versions as v', 'v.document_id', '=', 'dms_documents.id')
                 ->whereBetween('v.created_at', [$f['from'].' 00:00:00', $f['to'].' 23:59:59'])
@@ -388,7 +389,7 @@ final class DocumentReports
             key: 'documents.storage',
             permission: self::PERMISSION,
             title: 'documents::report.storage',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'department_id'],
             query: fn (array $f) => DB::query()->fromSub(
                 self::created(self::documents($f), $f)
                     ->join('dms_document_versions as v', 'v.document_id', '=', 'dms_documents.id')

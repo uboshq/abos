@@ -448,6 +448,20 @@ final class PromotionReports
     }
 
     /**
+     * বাছা গুদাম, পণ্য, ব্র্যান্ড, শ্রেণি — উপহারের দুই রিপোর্টে একই; সারিতে `w` আর `pr` লাগে (৩০ ডিসেম্বর ২০২৬)।
+     *
+     * @param  array<string, mixed>  $f
+     */
+    private static function giftChoice(array $f): \Closure
+    {
+        return function ($query) use ($f): void {
+            foreach (['warehouse_id' => 'w.id', 'product_id' => 'pr.id', 'brand_id' => 'pr.brand_id', 'category_id' => 'pr.category_id'] as $filter => $column) {
+                $query->when(! empty($f[$filter]), fn ($q) => $q->where($column, (int) $f[$filter]));
+            }
+        };
+    }
+
+    /**
      * ⭐ প্রতিটা উপহার — কে পেলেন, কোন গুদাম থেকে, মালিকের কত খরচ।
      *
      * ⛔ খরচ **জমে থাকা** একক-খরচে (`unit_cost`) — বিক্রয়মূল্যে নয়, আজকের
@@ -462,7 +476,7 @@ final class PromotionReports
         return new ReportDefinition(
             key: 'promotion.gifts',
             title: 'promotion::report.title_gifts',
-            filters: ['date_range'],
+            filters: ['date_range', 'warehouse_id', 'product_id', 'brand_id', 'category_id', 'customer_id'],
             permission: self::PERMISSION,
             query: function (array $f) {
                 $reversed = self::quote(__('promotion::report.bill_reversed'));
@@ -475,7 +489,9 @@ final class PromotionReports
                     ->join('inv_warehouses as w', 'w.id', '=', 'gi.warehouse_id')
                     // ⛔ উপহার বেরোয় গুদাম থেকে, আর গুদামের শাখা আছে — শাখার দেয়াল ওখানেই (অডিট ২৭ সেপ্টেম্বর, §৩)
                     ->tap(ReportEngine::branchWall($f, 'w.branch_id'))
+                    ->tap(self::giftChoice($f))
                     ->leftJoin('customers as c', 'c.id', '=', 'pa.customer_id')
+                    ->when(! empty($f['customer_id']), fn ($q) => $q->where('pa.customer_id', (int) $f['customer_id']))
                     ->where('gi.company_id', $f['company_id'])
                     ->whereBetween('gi.issued_at', self::day($f))
                     ->orderByDesc('gi.issued_at')
@@ -533,7 +549,7 @@ final class PromotionReports
         return new ReportDefinition(
             key: 'promotion.gift_stock',
             title: 'promotion::report.title_gift_stock',
-            filters: ['date_range'],
+            filters: ['date_range', 'warehouse_id', 'product_id', 'brand_id', 'category_id'],
             groupBy: 'stock_key',
             rankBy: 'cost',
             permission: self::PERMISSION,
@@ -542,6 +558,7 @@ final class PromotionReports
                 ->join('inv_warehouses as w', 'w.id', '=', 'gi.warehouse_id')
                 // ⛔ উপহার বেরোয় গুদাম থেকে, আর গুদামের শাখা আছে — শাখার দেয়াল ওখানেই (অডিট ২৭ সেপ্টেম্বর, §৩)
                 ->tap(ReportEngine::branchWall($f, 'w.branch_id'))
+                ->tap(self::giftChoice($f))
                 ->where('gi.company_id', $f['company_id'])
                 ->whereBetween('gi.issued_at', self::day($f))
                 ->groupBy('gi.product_id', 'gi.warehouse_id', 'pr.code', 'pr.name_en', 'pr.name_bn',

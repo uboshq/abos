@@ -6,12 +6,12 @@
 > ⛔ মেনুতে "শীঘ্রই আসছে" জাতীয় খালি সারি নয় — যা তৈরি, কেবল সেটাই দেখায়।
 
 ## ০. পূর্বশর্ত
-- [ ] শাখার দেয়াল — এক শাখা বাছলে অন্য শাখার কিছুই নয় (লাইভ-হাঁটায় ০ ফাঁস)
+- [ ] শাখার দেয়াল — কোডে প্রতিটা রিপোর্টে বসানো · EveryReportStandsBehindTheBranchWallTest; বাকি কেবল লাইভ-হাঁটা (০ ফাঁস)
 
 ## ১. এখনই (প্রয়োজনীয়)
 
 ### ধাপ ১ — ইঞ্জিনের ভিত
-- [ ] সব রিপোর্টে একই ছাঁকনি: তারিখ, শাখা, গুদাম, পক্ষ, পণ্য, ব্র্যান্ড, ক্যাটাগরি, বিক্রয়কর্মী, এরিয়া/রুট, অবস্থা
+- [x] সব রিপোর্টে একই ছাঁকনি: তারিখ, শাখা, গুদাম, পক্ষ, পণ্য, ব্র্যান্ড, ক্যাটাগরি, বিক্রয়কর্মী, এরিয়া/রুট, অবস্থা — যে রিপোর্টের সারিতে যেটা আছে · ADrawnFilterBoxThatChangesNothingTest, TheReportsNarrowByWhoAndWhatTheyShowTest
 - [x] ছাঁকনি সংরক্ষণ / প্রিয় · ASavedViewBringsTheFiltersBackTest
 - [x] রিপোর্ট সেন্টারের কাঠামো — মডিউল ধরে ভাগ, কেবল তৈরি রিপোর্ট · TheReportCenterShowsOnlyWhatOpensTest
 - [x] মানচিত্রের ইঞ্জিন (মালিক, ১ অক্টোবর: "ফিন্যান্স মানচিত্রের মতো সব জায়গায়") — একটাই ইঞ্জিন; তৈরি হলে নিজে থেকে লিংক, নইলে "বাকি" (কেবল মালিক/অ্যাডমিন দেখেন); প্রথম মানচিত্র রিপোর্ট সেন্টার, তারপর ফিন্যান্স ইঞ্জিনে, বাকি মডিউল পরে · OneMapEngineDrawsEveryMapTest
@@ -54,7 +54,7 @@
 - [x] বাজেট (বাজেট বসানো আগে), পূর্বাভাস (নিজস্ব হিসাবে) · finance.budget.index, finance.forecast.cash, sales_intel.forecast (TheMonthsPlanNowMeetsTheBooksTest, TheForecastIsTwoPlainSumsBesideTheTargetTest)
 - [x] প্রমোশন ও অফার (ট্রেড প্রমোশন চালু হলে) · PromotionReports (EveryReportStandsBehindTheBranchWallTest)
 - [~] কাগজপত্র, সম্পদ, Governance, Integration/API, CRM-এর যোগাযোগ/অভিযোগ/লিড · ৩০ ডিসেম্বর মিলিয়ে দেখা: DocumentReports, সম্পদের ১০টা রিপোর্ট, AuditReports, CRM-এর পাতাগুলো আছে; Integration-এর পাঠানোর খাতা `platform/integrations`-এ, রিপোর্ট সেন্টারে নয়
-- [ ] RFQ/কোটেশন/চুক্তি, সরবরাহকারীর পারফরম্যান্স, ফেরতের হার — ⓘ ৩০ ডিসেম্বর: কোটেশনের তুলনা হলো (`purchase.quotation_compare`); চুক্তি বনাম কেনা (`purchase.contract_use`); ফেরতের হার বিক্রয়ে আগে থেকেই, ক্রয় বিশ্লেষণে "ফেরত %"; বাকি কেবল "কোন কোটেশন নেওয়া হলো" (কোথাও লেখা হয় না)
+- [x] RFQ/কোটেশন/চুক্তি, সরবরাহকারীর পারফরম্যান্স, ফেরতের হার — ⓘ ৩০ ডিসেম্বর: কোটেশনের তুলনা হলো (`purchase.quotation_compare`); চুক্তি বনাম কেনা (`purchase.contract_use`); ফেরতের হার বিক্রয়ে আগে থেকেই, ক্রয় বিশ্লেষণে "ফেরত %"; "কোন কোটেশন নেওয়া হলো" — `purchase.quotation_awards`
 - [x] VAT সারাংশ · VatSummaryReport (TheVatSummaryAgreesWithTheBooksTest)
 
 ## ৩. অন্য ক্রেতাদের জন্য (চাহিদা এলে)

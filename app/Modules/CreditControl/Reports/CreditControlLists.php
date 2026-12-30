@@ -13,6 +13,7 @@ use App\Modules\CreditControl\Services\CreditRisk;
 use App\Modules\Customer\Models\CustomerCreditRequest;
 use App\Modules\Customer\Models\DealerBinding;
 use App\Modules\Sales\Models\CreditDecision;
+use App\Modules\Sales\Reports\Filters\SalesFilters;
 use App\Modules\Sales\Services\CreditExposure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
@@ -77,7 +78,7 @@ final class CreditControlLists
             key: self::AGEING,
             permission: 'credit_control.view',
             title: 'credit_control::lists.ageing_title',
-            filters: ['branch', 'salesman_id'],
+            filters: ['branch', ...SalesFilters::WHO],
             query: function (array $f) use ($buckets): Builder {
                 $sums = array_fill_keys($buckets, []);
 
@@ -118,7 +119,7 @@ final class CreditControlLists
             key: self::HIGH_RISK,
             permission: 'credit_control.view',
             title: 'credit_control::lists.high_risk_title',
-            filters: ['branch', 'salesman_id'],
+            filters: ['branch', ...SalesFilters::WHO],
             query: function (array $f): Builder {
                 $customers = CreditPositionReports::customers($f);
                 $risk = app(CreditRisk::class);
@@ -155,7 +156,7 @@ final class CreditControlLists
             key: self::BEHAVIOUR,
             permission: 'credit_control.view',
             title: 'credit_control::lists.behaviour_title',
-            filters: ['branch', 'salesman_id'],
+            filters: ['branch', ...SalesFilters::WHO],
             query: function (array $f) use ($fields): Builder {
                 $customers = CreditPositionReports::customers($f);
                 $risk = app(CreditRisk::class);
@@ -189,7 +190,7 @@ final class CreditControlLists
             key: $key,
             permission: 'credit_control.view',
             title: $title,
-            filters: ['date_range', 'branch', 'salesman_id'],
+            filters: ['date_range', 'branch', ...SalesFilters::WHO],
             query: function (array $f) use ($result): Builder {
                 $pdo = DB::getPdo();
                 $stage = 'CASE d.stage';
@@ -233,7 +234,7 @@ final class CreditControlLists
             key: self::CHANGES,
             permission: 'credit_control.view',
             title: 'credit_control::lists.changes_title',
-            filters: ['date_range', 'branch', 'salesman_id'],
+            filters: ['date_range', 'branch', ...SalesFilters::WHO],
             query: function (array $f): Builder {
                 $pdo = DB::getPdo();
                 $what = 'CASE c.field';
@@ -270,7 +271,7 @@ final class CreditControlLists
             key: self::REQUESTS,
             permission: 'credit_control.view',
             title: 'credit_control::lists.requests_title',
-            filters: ['date_range', 'branch', 'salesman_id'],
+            filters: ['date_range', 'branch', ...SalesFilters::WHO],
             query: function (array $f): Builder {
                 $pdo = DB::getPdo();
                 $label = fn (string $s) => $pdo->quote((string) __('customer::credit_request.status_'.$s));
@@ -315,7 +316,7 @@ final class CreditControlLists
             key: self::TEMPORARY,
             permission: 'credit_control.view',
             title: 'credit_control::lists.temporary_title',
-            filters: ['branch', 'salesman_id'],
+            filters: ['branch', ...SalesFilters::WHO],
             query: function (array $f): Builder {
                 $today = Carbon::today()->toDateString();
 
@@ -348,7 +349,7 @@ final class CreditControlLists
             key: self::RISK_TREND,
             permission: 'credit_control.view',
             title: 'credit_control::lists.trend_title',
-            filters: ['date_range', 'branch', 'salesman_id'],
+            filters: ['date_range', 'branch', ...SalesFilters::WHO],
             splitByBranch: false,
             query: function (array $f): Builder {
                 $query = DB::table('credit_risk_snapshots as s')
@@ -357,8 +358,7 @@ final class CreditControlLists
                     ->where('customers.company_id', $f['company_id'])
                     ->tap(ReportEngine::branchWall($f, 'customers.branch_id'))
                     ->tap(ReportEngine::dealerWall($f, 'customers.id'))
-                    ->when(! empty($f['salesman_id']), fn ($q) => $q->whereIn('customers.id', DealerBinding::query()
-                        ->current()->where('user_id', (int) $f['salesman_id'])->select('customer_id')))
+                    ->tap(CreditPositionReports::salesmanWall($f))
                     ->whereBetween('s.taken_on', [$f['from'], $f['to']])
                     ->groupBy('s.taken_on')
                     ->select('s.taken_on');
@@ -411,7 +411,7 @@ final class CreditControlLists
             key: $key,
             permission: 'credit_control.view',
             title: $title,
-            filters: ['branch', 'salesman_id'],
+            filters: ['branch', ...SalesFilters::WHO],
             // ⓘ নিজেই দল ধরে — শাখায় আবার ভাগ করলে একই অঙ্ক দুইবার দেখাত
             splitByBranch: false,
             query: function (array $f) use ($groupOf, $names, $none): Builder {
@@ -481,8 +481,7 @@ final class CreditControlLists
             ->where('customers.company_id', $f['company_id'])
             ->tap(ReportEngine::branchWall($f, 'customers.branch_id'))
             ->tap(ReportEngine::dealerWall($f, 'customers.id'))
-            ->when(! empty($f['salesman_id']), fn ($q) => $q->whereIn('customers.id', DealerBinding::query()
-                ->current()->where('user_id', (int) $f['salesman_id'])->select('customer_id')))
+            ->tap(CreditPositionReports::salesmanWall($f))
             ->select(['customers.id', 'customers.code as customer_code'])
             ->selectRaw(CreditPositionReports::name().' as customer_name')
             ->selectRaw("'".CreditPositionReports::PROFILE."' as party_type_literal");

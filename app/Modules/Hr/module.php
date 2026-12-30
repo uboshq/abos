@@ -529,6 +529,10 @@ return [
     'dashboard' => HrDashboard::class,
 
     // ⭐ রিপোর্ট ইঞ্জিন boot-এ নিবন্ধন করে — হাজিরা, বেতনশিট, কর্মী সংখ্যা, ছুটির জের ([[HrReports]])
+    'report_filters' => [
+        'employee_id' => \App\Modules\Hr\Reports\Filters\EmployeeFilter::class,
+    ],
+
     'reports' => [
         HrReports::class,
     ],

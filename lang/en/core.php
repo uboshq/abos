@@ -665,6 +665,8 @@ return [
             'customer_id' => 'Shop',
             'salesman_id' => 'Salesman',
             'person_id' => 'Person',
+            'department_id' => 'Department',
+            'employee_id' => 'Employee',
             'facility_id' => 'Bank loan',
             'rental_contract_id' => 'Rental contract',
             'batch_id' => 'Lot',

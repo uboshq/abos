@@ -81,7 +81,7 @@ final class ReturnRateReports
             key: self::PRODUCT,
             permission: 'sales.report',
             title: 'sales::return_rate.title_product',
-            filters: ['date_range', 'branch'],
+            filters: ['date_range', 'branch', 'brand_id', 'category_id'],
             groupBy: 'product_id',
             rankBy: 'returned',
             query: fn (array $f): Builder => DB::query()->fromSub(ProductInsightReports::rows($f), 'n')

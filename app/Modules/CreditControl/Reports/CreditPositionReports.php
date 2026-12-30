@@ -11,6 +11,7 @@ use App\Models\Approval;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\CustomerCreditRequest;
 use App\Modules\Customer\Models\DealerBinding;
+use App\Modules\Sales\Reports\Filters\SalesFilters;
 use App\Modules\Sales\Services\CreditExposure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -100,8 +101,7 @@ final class CreditPositionReports
             ->tap(fn ($q) => self::activeOrStillOwing($q, (int) $f['company_id']))
             ->tap(ReportEngine::branchWall($f, 'customers.branch_id'))
             ->tap(ReportEngine::dealerWall($f, 'customers.id')) // ⛔১৬ — বিক্রয়কর্মী কেবল নিজের ডিলার
-            ->when(! empty($f['salesman_id']), fn ($q) => $q->whereIn('customers.id', DealerBinding::query()
-                ->current()->where('user_id', (int) $f['salesman_id'])->select('customer_id')))
+            ->tap(self::salesmanWall($f))
             ->withOutstanding()
             ->get()
             ->keyBy(fn (Customer $c) => (int) $c->id)
@@ -114,7 +114,7 @@ final class CreditPositionReports
             key: $key,
             permission: 'credit_control.view',
             title: $title,
-            filters: ['branch', 'salesman_id'],
+            filters: ['branch', ...SalesFilters::WHO],
             query: function (array $f) use ($state): Builder {
                 $credit = app(CreditExposure::class);
                 $customers = self::customers($f);
@@ -171,7 +171,7 @@ final class CreditPositionReports
             key: self::OVERDUE_BILLS,
             permission: 'credit_control.view',
             title: 'credit_control::report.overdue_bills_title',
-            filters: ['branch', 'salesman_id'],
+            filters: ['branch', ...SalesFilters::WHO],
             query: function (array $f): Builder {
                 $unpaid = [];
                 $days = [];
@@ -226,7 +226,7 @@ final class CreditPositionReports
             key: self::PENDING_REQUESTS,
             permission: 'credit_control.view',
             title: 'credit_control::report.pending_requests_title',
-            filters: ['branch', 'salesman_id'],
+            filters: ['branch', ...SalesFilters::WHO],
             // ⓘ দুই পথের অনুরোধ — গ্রাহকের ফর্মে সরাসরি বাড়ানো (কাগজ গ্রাহক নিজে), আর বাকির পাতার অনুরোধ (কাগজ
             // [[CustomerCreditRequest]], ধাপ ২.৫); গ্রাহক আর চাওয়া সীমা যার যার ঘর থেকে
             query: fn (array $f): Builder => DB::table('approvals as a')
@@ -243,6 +243,7 @@ final class CreditPositionReports
                 ->whereIn('customers.id', array_keys(self::customers($f)) ?: [0])
                 ->tap(ReportEngine::branchWall($f, 'customers.branch_id'))
                 ->tap(ReportEngine::dealerWall($f, 'customers.id'))
+                ->tap(self::salesmanWall($f))
                 ->select(['a.id as approval_id', 'customers.id', 'customers.code as customer_code'])
                 ->selectRaw(self::name().' as customer_name')
                 ->selectRaw("'".self::PROFILE."' as party_type_literal")
@@ -294,8 +295,10 @@ final class CreditPositionReports
      */
     public static function salesmanWall(array $f): \Closure
     {
-        return fn ($q) => $q->when(! empty($f['salesman_id']), fn ($q) => $q->whereIn('customers.id', DealerBinding::query()
-            ->current()->where('user_id', (int) $f['salesman_id'])->select('customer_id')));
+        // ⭐ গ্রাহক আর এলাকা — বিক্রির রিপোর্টের একই বাছাই ([[SalesFilters::who()]]); বিক্রয়কর্মী এখানে আজকের বাঁধন ধরে (৩০ ডিসেম্বর ২০২৬)
+        return fn ($q) => SalesFilters::who($q, ['customer_id' => $f['customer_id'] ?? null, 'location_id' => $f['location_id'] ?? null], 'customers.id')
+            ->when(! empty($f['salesman_id']), fn ($q) => $q->whereIn('customers.id', DealerBinding::query()
+                ->current()->where('user_id', (int) $f['salesman_id'])->select('customer_id')));
     }
 
     /**
