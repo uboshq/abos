@@ -38,7 +38,8 @@ final class ListColumns
         'inventory.stock.index' => [
             'shop' => ['reserved', 'hold', 'free', 'free_available', 'unplaced', 'unplaced_free'],
         ],
-        'purchase.bill.index' => ['*' => ['supplier_bill_no', 'branch_id', 'warehouse_id', 'lines_count', 'paid_total', 'created_by']],
+        // ⓘ সরবরাহকারীর নিজের নম্বর থাকে — মালিক আলাদা কলামে চেয়েছেন (১ অক্টোবর ২০২৬)
+        'purchase.bill.index' => ['*' => ['due_on', 'branch_id', 'warehouse_id', 'lines_count', 'paid_total', 'created_by']],
         'system_admin.user.index' => ['*' => ['code', 'companies', 'email', 'remarks', 'mobile']],
         'sales.invoice.index' => ['*' => ['due_on']],
         'sales.challan.index' => ['*' => ['warehouse_id']],
@@ -46,7 +47,8 @@ final class ListColumns
         'sales.delivery_performance.index' => ['*' => ['order_no']],
         'sales.transport.index' => ['*' => ['mode', 'driver', 'gate_pass']],
         'sales.opportunity.index' => ['*' => ['probability']],
-        'finance.bank_facility.index' => ['*' => ['institution', 'drawing', 'interest_left']],
+        // ⓘ প্রতিষ্ঠান থাকে — তালিকা থেকে তার পাতায় যাওয়ার একমাত্র পথ (নিরীক্ষা চ১)
+        'finance.bank_facility.index' => ['*' => ['kind', 'drawing', 'interest_left']],
         'finance.institution.index' => ['*' => ['contact_person']],
         'finance.insurance.index' => ['*' => ['covers']],
         // ⓘ স্তরের তালিকায় (জেলা, এলাকা, পয়েন্ট…) উপরের প্রতিটা স্তর নিজের কলামে, তাই চওড়া; সব মিলিয়ে যে তালিকা সেটা ছয় কলামেরই
@@ -73,7 +75,8 @@ final class ListColumns
         'sales_intel.distributors.index' => ['*' => ['opening_due']],
         'sales_intel.team.index' => ['*' => ['phone', 'joined_on']],
         'sales_intel.summary.index' => ['*' => ['opening', 'return_total']],
-        'sales_intel.submitted.index' => ['*' => ['submitted_at']],
+        // ⓘ কখন জমা দিয়েছি থাকে (নমুনা v4, পর্দা ১৮); উৎস নিজের তালিকায় প্রায় সবসময় একই
+        'sales_intel.submitted.index' => ['*' => ['source']],
     ];
 
     /** এই অনুরোধের পর্দার চাবি — দৃশ্য সংরক্ষণের একই ([[ScreenAddress::of()]]) */

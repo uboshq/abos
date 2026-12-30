@@ -55,12 +55,23 @@ final class TheBillListShowsTheSuppliersOwnNumberTest extends TestCase
     public function test_the_columns_stand_in_the_owners_order(): void
     {
         $this->bill('619');
-        $html = (string) $this->get(route('purchase.bill.index'))->assertOk()->getContent();
+        $html = (string) $this->get(route('purchase.bill.index', ['hide' => '']))->assertOk()->getContent();
 
         $this->assertSame([...$this->pick(), ...$this->labels([
             'date', 'inv_number', 'supp_inv_no', 'supplier', 'branch', 'warehouse', 'items',
             'due_on', 'total', 'bill_paid', 'bill_due', 'state', 'created_by',
         ]), (string) __('core.table.action_menu')], $this->headers($html), 'কলামগুলো মালিকের ক্রমে নেই।');
+    }
+
+    /** ⭐ তালিকা খোলে সাত কলামে (৩০ ডিসেম্বর ২০২৬) — সরবরাহকারীর নিজের নম্বর তার একটা, ক্রম একই */
+    public function test_the_list_opens_with_seven_and_the_suppliers_number_is_one_of_them(): void
+    {
+        $this->bill('619');
+        $html = (string) $this->get(route('purchase.bill.index'))->assertOk()->getContent();
+
+        $this->assertSame([...$this->pick(), ...$this->labels([
+            'date', 'inv_number', 'supp_inv_no', 'supplier', 'total', 'bill_due', 'state',
+        ]), (string) __('core.table.action_menu')], $this->headers($html), 'খোলার সময়ের কলামগুলো ঠিক নেই।');
     }
 
     /** ⭐ হেডারে একটা শাখা বাছা — শাখার কলাম নেই, বাকিগুলো একই ক্রমে */
@@ -69,7 +80,7 @@ final class TheBillListShowsTheSuppliersOwnNumberTest extends TestCase
         $this->bill('619');
         $this->owner->forceFill(['view_all_branches' => false, 'current_branch_id' => CompanyContext::branchId()])->save();
 
-        $html = (string) $this->actingAs($this->owner->fresh())->get(route('purchase.bill.index'))->assertOk()->getContent();
+        $html = (string) $this->actingAs($this->owner->fresh())->get(route('purchase.bill.index', ['hide' => '']))->assertOk()->getContent();
 
         $this->assertSame([...$this->pick(), ...$this->labels([
             'date', 'inv_number', 'supp_inv_no', 'supplier', 'warehouse', 'items',
@@ -82,7 +93,7 @@ final class TheBillListShowsTheSuppliersOwnNumberTest extends TestCase
         $numbered = $this->bill('619', lines: 2);
         $blank = $this->bill(null);
 
-        $html = (string) $this->get(route('purchase.bill.index'))->assertOk()->getContent();
+        $html = (string) $this->get(route('purchase.bill.index', ['hide' => '']))->assertOk()->getContent();
 
         $row = $this->row($html, $numbered->document_no);
         $this->assertSame('619', $row[__('purchase::field.supp_inv_no')], 'সরবরাহকারীর নম্বর ৬১৯ সারিতে নেই।');
@@ -111,7 +122,7 @@ final class TheBillListShowsTheSuppliersOwnNumberTest extends TestCase
         $this->post(route('purchase.payment.confirm', $payment))->assertSessionHasNoErrors();
         $this->assertSame(0, bccomp($bill->fresh()->paidAmount(), '700', 4), 'দৃশ্যটাই বানানো যায়নি — ৭০০ খাতায় বসেনি।');
 
-        $row = $this->row((string) $this->get(route('purchase.bill.index'))->assertOk()->getContent(), $bill->document_no);
+        $row = $this->row((string) $this->get(route('purchase.bill.index', ['hide' => '']))->assertOk()->getContent(), $bill->document_no);
 
         $this->assertSame($this->text(Money::format('700')), $row[__('purchase::field.bill_paid')], 'পরিশোধিত ৭০০ দেখায় না।');
         $this->assertSame($this->text(Money::format('1300')), $row[__('purchase::field.bill_due')], 'বাকি ১,৩০০ দেখায় না।');

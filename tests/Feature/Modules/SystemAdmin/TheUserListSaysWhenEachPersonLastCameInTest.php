@@ -138,10 +138,10 @@ final class TheUserListSaysWhenEachPersonLastCameInTest extends TestCase
         return (string) $this->get(route('system_admin.user.index'))->assertOk()->getContent();
     }
 
-    /** একজনের সারি — `<tr>` থেকে `</tr>`, তাঁর ইমেইল ধরে। */
+    /** একজনের সারি — `<tr>` থেকে `</tr>`, তাঁর সম্পাদনার ঠিকানা ধরে (ইমেইলের কলাম শুরুতে "কলাম" মেনুতে)। */
     private function rowOf(string $html, User $user): string
     {
-        $at = strpos($html, 'mailto:'.$user->email);
+        $at = strpos($html, route('system_admin.user.edit', $user->id));
         $this->assertNotFalse($at, "⛔ তালিকায় {$user->email}-এর সারিই নেই।");
 
         $start = strrpos(substr($html, 0, $at), '<tr');

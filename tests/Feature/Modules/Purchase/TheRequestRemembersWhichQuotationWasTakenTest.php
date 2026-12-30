@@ -119,7 +119,6 @@ final class TheRequestRemembersWhichQuotationWasTakenTest extends TestCase
     {
         $buyer = User::factory()->create(['current_company_id' => $this->company->id]);
         $buyer->companies()->attach($this->company->id, ['is_active' => true]);
-        $buyer->branches()->attach($this->company->defaultBranch()->id, ['company_id' => $this->company->id]);
         CompanyContext::forCompany($this->company->id, fn () => $buyer->givePermissionTo('purchase.rfq.view', 'purchase.rfq.create', 'purchase.quotation.create'));
         $this->actingAs($buyer->fresh());
 

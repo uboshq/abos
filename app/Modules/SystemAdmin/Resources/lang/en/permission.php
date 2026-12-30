@@ -360,6 +360,8 @@ return [
         'manage' => 'Manage',
         'report' => 'Report',
         'approve' => 'Approve',
+        // ⓘ purchase.rfq.award (30 Dec 2026)
+        'award' => 'Choose the quotation',
         'override' => 'Override',
         // ⓘ ২৩ ডিসেম্বর ২০২৬ — প্রোডাকশন স্যুটের মেঝের পর্দা (production.floor)
         'floor' => 'Shop floor',
