@@ -39,6 +39,7 @@ use Symfony\Component\HttpFoundation\Response;
  * `php artisan abos:two-step-reset` — তিনটাই নিরীক্ষার খাতায় দাগ রাখে।
  *
  * ── ⓘ কেন কেবল সুপার অ্যাডমিন ────────────────────────────────────────
+ * ⭐ ৩০ ডিসেম্বর ২০২৬ থেকে হিসাব বিভাগও (`abos.two_step_keys`) — খাতা আর ব্যাংকের ফাইল তাঁদের হাতে; নিচের কারণটা বাকি সবার জন্য।
  * ⛔ সবার জন্য বাধ্যতামূলক করলে যে গুদাম-কর্মীর ফোনেই অ্যাপ নেই, তিনি
  * কাজ করতে পারতেন না — আর ব্যবস্থাটা একদিনেই বন্ধ হয়ে যেত। ⭐ তাঁদের
  * জন্য এটা ঐচ্ছিকই থাকে, ঠিক আগের মতো।
@@ -121,7 +122,12 @@ final class SuperAdminMustHaveTwoSteps
             return true;
         }
 
+        if (! (bool) config('abos.super_admin_two_step', true)) {
+            return false;
+        }
+
+        // ⭐ সুপার অ্যাডমিন, আর হিসাব বিভাগ: যাঁর হাতে খাতা বা ব্যাংকের টাকা (`abos.two_step_keys`, মালিক ৩০ ডিসেম্বর ২০২৬)
         return $user->hasRole(PermissionSyncer::SUPER_ADMIN_ROLE)
-            && (bool) config('abos.super_admin_two_step', true);
+            || $user->canAny((array) config('abos.two_step_keys', []));
     }
 }

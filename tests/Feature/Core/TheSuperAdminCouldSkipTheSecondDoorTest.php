@@ -118,6 +118,23 @@ final class TheSuperAdminCouldSkipTheSecondDoorTest extends TestCase
         $this->actingAs($this->admin->fresh())->get(route('inventory.stock.index'))->assertRedirect(route('mfa'));
     }
 
+    /** ⭐ হিসাব বিভাগও (৩০ ডিসেম্বর ২০২৬) — একই মানুষ: চাবি ছাড়া খোলা, খাতার চাবি পেলে বসানোর পাতায়, সুইচ বন্ধ হলে আবার খোলা */
+    public function test_whoever_can_write_the_books_needs_the_second_door_too(): void
+    {
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        $person = User::factory()->create(['current_company_id' => $company->id]);
+        $person->companies()->attach($company->id, ['is_active' => true]);
+        $person->branches()->attach($company->defaultBranch()->id, ['company_id' => $company->id]);
+
+        $this->actingAs($person->fresh())->get(route('dashboard'))->assertOk();
+
+        CompanyContext::forCompany($company->id, fn () => $person->givePermissionTo('accounts.voucher.create'));
+        $this->actingAs($person->fresh())->get(route('dashboard'))->assertRedirect(route('mfa'));
+
+        config(['abos.super_admin_two_step' => false]);
+        $this->actingAs($person->fresh())->get(route('dashboard'))->assertOk();
+    }
+
     public function test_the_setup_page_itself_stays_open_or_nobody_could_ever_start(): void
     {
         /*

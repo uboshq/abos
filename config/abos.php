@@ -186,6 +186,10 @@ return [
     /* সুপার অ্যাডমিনের দুই ধাপ — চালু; কোনো সার্ভারে চালুর দিন পেছাতে কেবল .env ([[SuperAdminMustHaveTwoSteps]]) */
     'super_admin_two_step' => (bool) env('ABOS_SUPER_ADMIN_TWO_STEP', true),
 
+    /* ⭐ যাঁর হাতে খাতা বা ব্যাংকের টাকা, তাঁরও দুই ধাপ — মালিক, ৩০ ডিসেম্বর ২০২৬ (আন্তর্জাতিক মান, পরামর্শ অনুযায়ী)। এই চাবির যেকোনো
+       একটা থাকলেই। ⓘ একই সুইচে চলে: উপরেরটা বন্ধ থাকলে এটাও বন্ধ, তাই মালিক ফোন হাতে নিয়ে একবারেই চালু করেন। */
+    'two_step_keys' => ['accounts.voucher.create', 'accounts.voucher.bank_file', 'accounts.period.close', 'accounts.year.close'],
+
     'ledger_seal' => [
         'key' => env('LEDGER_SEAL_KEY', ''),
     ],
