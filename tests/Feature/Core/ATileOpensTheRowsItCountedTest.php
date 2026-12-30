@@ -100,7 +100,7 @@ final class ATileOpensTheRowsItCountedTest extends TestCase
     public function test_stock_tiles_open_their_own_rows(): void
     {
         $empty = Product::query()->active()->orderBy('id')->firstOrFail()->replicate(['public_id']);
-        $empty->forceFill(['code' => 'C01-EMPTY', 'name_en' => 'C01 Empty', 'name_bn' => 'C01 Empty', 'reorder_level' => '5'])->save();
+        $empty->forceFill(['code' => 'C01-EMPTY', 'name_en' => 'C01 Empty', 'name_bn' => 'C01 Empty', 'barcode' => null, 'reorder_level' => '5'])->save();
 
         $board = InventoryDashboard::dashboard();
         $this->assertRows($board, __('inventory::overview.below_reorder'), 'products');

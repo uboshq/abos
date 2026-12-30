@@ -104,7 +104,7 @@ final class ThePurchaseDashboardCountsOnlyWhatWasReallyPaidTest extends TestCase
         $this->post(route('purchase.return.confirm', $return))->assertSessionHasNoErrors();
 
         // ── সবচেয়ে বড় দেনা: বাকি দেখায়, বাকি ধরে সাজায় ──
-        $list = collect(PurchaseDashboard::dashboard()->listings)->first(fn ($l) => $l->href === route('purchase.bill.index'));
+        $list = collect(PurchaseDashboard::dashboard()->listings)->first(fn ($l) => $l->href === route('purchase.bill.index', ['due' => 1]));
         $due = collect($list->columns)->firstWhere('key', 'amount')['render'];
         $mine = $list->rows->first(fn (PurchaseBill $b) => (int) $b->id === (int) $bill->id);
         $this->assertNotNull($mine, 'বিলটা বড় দেনার তালিকায় নেই — দাবি অন্ধ।');
@@ -163,7 +163,7 @@ final class ThePurchaseDashboardCountsOnlyWhatWasReallyPaidTest extends TestCase
         );
         $this->post(route('purchase.return.confirm', $return))->assertSessionHasNoErrors();
 
-        $list = collect(PurchaseDashboard::dashboard()->listings)->first(fn ($l) => $l->href === route('purchase.bill.index'));
+        $list = collect(PurchaseDashboard::dashboard()->listings)->first(fn ($l) => $l->href === route('purchase.bill.index', ['due' => 1]));
         $ids = $list->rows->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
         $this->assertContains((int) $x->id, $ids, 'X দেনার তালিকায় নেই — দাবি অন্ধ।');
         $this->assertContains((int) $y->id, $ids, 'Y দেনার তালিকায় নেই — দাবি অন্ধ।');

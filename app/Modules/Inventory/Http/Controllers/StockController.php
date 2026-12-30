@@ -116,7 +116,8 @@ class StockController extends Controller implements HasMiddleware
     {
         $warehouse = $this->chosenWarehouse($request);
         // ⭐ ড্যাশবোর্ডের ঘর থেকে: সীমার নিচে, শূন্য, ঋণাত্মক (C-01, ৩০ ডিসেম্বর ২০২৬) — তখন শূন্য মালের পণ্যও তালিকায় থাকে
-        $level = in_array($request->query('level'), ['reorder', 'out', 'negative'], true) ? (string) $request->query('level') : '';
+        $asked = $request->query('level');
+        $level = is_string($asked) && in_array($asked, ['reorder', 'out', 'negative'], true) ? $asked : '';
         $stock = $level === '' ? $this->chosenStockFilter($request) : 'all';
 
         /*
