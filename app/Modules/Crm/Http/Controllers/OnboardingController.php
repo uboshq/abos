@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
-use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
@@ -12,7 +11,6 @@ use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Modules\Crm\Models\Onboarding;
 use App\Modules\Crm\Services\Onboardings;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;

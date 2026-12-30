@@ -6,7 +6,6 @@ namespace App\Modules\SalesIntel\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Facets;
-use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;

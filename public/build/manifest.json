@@ -1,14 +1,4 @@
 {
-  "../ff-vt/node_modules/@fontsource-variable/material-symbols-outlined/files/material-symbols-outlined-latin-wght-normal.woff2": {
-    "file": "assets/material-symbols-outlined-latin-wght-normal-BsBqAFWm.woff2",
-    "src": "../ff-vt/node_modules/@fontsource-variable/material-symbols-outlined/files/material-symbols-outlined-latin-wght-normal.woff2"
-  },
-  "../ff-vt/node_modules/livekit-client/dist/livekit-client.esm.mjs": {
-    "file": "assets/livekit-client.esm-Cc589mEs.js",
-    "name": "livekit-client.esm",
-    "src": "../ff-vt/node_modules/livekit-client/dist/livekit-client.esm.mjs",
-    "isDynamicEntry": true
-  },
   "_mail-CULbSD-r.css": {
     "file": "assets/mail-CULbSD-r.css",
     "src": "_mail-CULbSD-r.css"
@@ -21,6 +11,16 @@
     "file": "assets/print-frame-Cc1DxSGq.js",
     "name": "print-frame"
   },
+  "node_modules/@fontsource-variable/material-symbols-outlined/files/material-symbols-outlined-latin-wght-normal.woff2": {
+    "file": "assets/material-symbols-outlined-latin-wght-normal-BsBqAFWm.woff2",
+    "src": "node_modules/@fontsource-variable/material-symbols-outlined/files/material-symbols-outlined-latin-wght-normal.woff2"
+  },
+  "node_modules/livekit-client/dist/livekit-client.esm.mjs": {
+    "file": "assets/livekit-client.esm-Cc589mEs.js",
+    "name": "livekit-client.esm",
+    "src": "node_modules/livekit-client/dist/livekit-client.esm.mjs",
+    "isDynamicEntry": true
+  },
   "resources/css/abos-look.css": {
     "file": "assets/abos-look-3BWgeafw.css",
     "name": "abos-look",
@@ -31,7 +31,7 @@
     "isEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-CXGQwCsC.css",
+    "file": "assets/app-DqA_iq8T.css",
     "name": "app",
     "names": [
       "app.css"
@@ -106,7 +106,7 @@
     ]
   },
   "resources/css/navy-look.css": {
-    "file": "assets/navy-look-Cp4v9gbC.css",
+    "file": "assets/navy-look-wlHIIFnG.css",
     "name": "navy-look",
     "names": [
       "navy-look.css"
@@ -178,7 +178,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-XL13G9Nl.js",
+    "file": "assets/app-CLIqzG8u.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -234,7 +234,7 @@
       "_preload-helper-BPf9s95w.js"
     ],
     "dynamicImports": [
-      "../ff-vt/node_modules/livekit-client/dist/livekit-client.esm.mjs"
+      "node_modules/livekit-client/dist/livekit-client.esm.mjs"
     ]
   },
   "resources/js/messenger-call.js": {
@@ -246,7 +246,7 @@
       "_preload-helper-BPf9s95w.js"
     ],
     "dynamicImports": [
-      "../ff-vt/node_modules/livekit-client/dist/livekit-client.esm.mjs"
+      "node_modules/livekit-client/dist/livekit-client.esm.mjs"
     ]
   },
   "resources/js/messenger-meeting.js": {
