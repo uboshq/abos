@@ -161,7 +161,7 @@
 - [~] ক §৯ — RPO/RTO লেখা, মাসিক পুনরুদ্ধার-মহড়া · ৩০ ডিসেম্বর ২০২৬: `infra/README.md`-এ RPO, ধাপ আর মহড়ার ছক; বাকি: প্রথম মহড়া (তবেই RTO)
 - [x] ক §৬ — CI-তে MariaDB, PHPStan বেসলাইন বাড়লে লাল · ৩০ ডিসেম্বর ২০২৬: বেসলাইন বাড়লে লাল — `NoStaticAnalysisDriftTest::test_the_list_of_old_errors_only_gets_shorter` · বাকি: CI-তে MariaDB · ৩০ ডিসেম্বর ২০২৬: CI-তে `live-database` ধাপ, MariaDB 11.4 — মাইগ্রেশন দুই দিকে, খাতা, মজুদ, বেতনের পরীক্ষা (প্রথম দৌড় main-এ গেলে)
 - [~] ক §১০ — ফোনের নিজে-আপডেটের কোড, নয়তো চুক্তি ফেরত · সার্ভারের দিক: 271d754d + 63a86cac (sha256, আকার, https) · লাইভ✓ · বাকি: অ্যাপের কোড
-- [~] ক §১০ — §১০-এর তিন রুট, flutter CI · তিন রুট: 8520617b · `ThePhoneCouldNotPrintWhatItSawTest` (২৭/২৭, ১৮টা মিউট্যান্ট) · বাকি: flutter CI
+- [x] ক §১০ — §১০-এর তিন রুট, flutter CI · তিন রুট: 8520617b · `ThePhoneCouldNotPrintWhatItSawTest` (২৭/২৭, ১৮টা মিউট্যান্ট) · বাকি: flutter CI · ৩০ ডিসেম্বর ২০২৬: CI-তে `phone-app` ধাপ — কোড-চেক আর ২৫৪টা টেস্ট ফাইল, ছবি-মেলানো বাদে (প্রথম দৌড় main-এ গেলে)
 
 ## abos-ca (অনুমোদন ও প্রোমোশন)
 
