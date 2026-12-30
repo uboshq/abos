@@ -138,7 +138,7 @@ final class EveryMasterListSitsInMasterDataTooTest extends TestCase
         $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $this->actingAs($owner);
 
-        foreach (['system_admin.user.index' => 'system_admin', 'notification.templates.index' => 'notification', 'service.tool.index' => 'service'] as $route => $home) {
+        foreach (['system_admin.user.index' => 'system_admin', 'notification.templates.index' => 'notification', 'finance.institution.index' => 'accounts'] as $route => $home) {
             $this->get(route($route))->assertOk();
             $this->assertSame([$home], $this->litIn($owner), "⛔ {$route}: সোজা খুললে অন্য মডিউলের মেনু");
 
