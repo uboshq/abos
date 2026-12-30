@@ -63,7 +63,7 @@ final class ApprovalDelegationController extends Controller implements HasMiddle
                 ApprovalDelegation::COMING => ['label' => (string) __('approval::status.delegation_coming'), 'tone' => 'amber', 'apply' => fn (Builder $q) => $q->whereNull('revoked_at')->where('starts_on', '>', $today)->where('ends_on', '>=', $today)],
                 ApprovalDelegation::ENDED => ['label' => (string) __('approval::status.delegation_ended'), 'tone' => 'slate', 'apply' => fn (Builder $q) => $q->where(fn (Builder $w) => $w->whereNotNull('revoked_at')->orWhere('ends_on', '<', $today))],
             ]))->look('green', '●'),
-            Columns::is('to', (string) __('approval::field.delegate_to'), 'to_user_id', User::query()->whereIn('id', (clone $mine)->distinct()->pluck('to_user_id'))->orderBy('name')->pluck('name', 'id')->all()),
+            Columns::is('to', (string) __('approval::field.delegate_to'), 'to_user_id', User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->whereIn('id', (clone $mine)->distinct()->pluck('to_user_id'))->orderBy('name')->pluck('name', 'id')->all()),
         ]);
         $whole = clone $mine;
         $filters->apply($mine, $request);
