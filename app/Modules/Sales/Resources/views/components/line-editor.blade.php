@@ -265,7 +265,7 @@
         </table>
     </div>
 
-    <button type="button" @click="add()"
+    <button type="button" data-row-add @click="add()"
             class="mt-2 rounded-(--radius-field) border border-(--color-border) px-3 py-1.5 text-sm
                    transition-colors hover:bg-(--color-surface-hover)">
         + {{ __('sales::action.add_line') }}
