@@ -17,6 +17,10 @@
     "file": "assets/preload-helper-BPf9s95w.js",
     "name": "preload-helper"
   },
+  "_print-frame-Cc1DxSGq.js": {
+    "file": "assets/print-frame-Cc1DxSGq.js",
+    "name": "print-frame"
+  },
   "resources/css/abos-look.css": {
     "file": "assets/abos-look-DKoJRoRH.css",
     "name": "abos-look",
@@ -36,7 +40,7 @@
     "isEntry": true
   },
   "resources/css/base.css": {
-    "file": "assets/base-DXxk3083.css",
+    "file": "assets/base-CctPiaiP.css",
     "name": "base",
     "names": [
       "base.css"
@@ -174,17 +178,27 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-DIk7RhLS.js",
+    "file": "assets/app-C98y7P7i.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "imports": [
+      "_print-frame-Cc1DxSGq.js",
       "_preload-helper-BPf9s95w.js"
     ],
     "dynamicImports": [
       "resources/js/messenger-call.js",
       "resources/js/messenger-share.js",
       "resources/js/messenger-meeting.js"
+    ]
+  },
+  "resources/js/counter-app.js": {
+    "file": "assets/counter-app-CBAsGPT3.js",
+    "name": "counter-app",
+    "src": "resources/js/counter-app.js",
+    "isEntry": true,
+    "imports": [
+      "_print-frame-Cc1DxSGq.js"
     ]
   },
   "resources/js/mail-admin.js": {
