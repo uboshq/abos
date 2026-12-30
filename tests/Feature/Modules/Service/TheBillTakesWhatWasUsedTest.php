@@ -73,7 +73,9 @@ final class TheBillTakesWhatWasUsedTest extends TestCase
             ->assertSessionHasErrors('used.'.$this->screen->id);
         $this->assertNull($this->screen->fresh()->used_qty);
 
+        $this->get(route('service.job.show', ['job' => $this->job->id]))->assertOk()->assertDontSee('data-used-locked', false);
         $this->job->forceFill(['parts_issued_at' => now()])->save();
+        $this->get(route('service.job.show', ['job' => $this->job->id]))->assertOk()->assertSee(__('service::field.used_locked'));
         $this->post(route('service.job.used', ['job' => $this->job->id]), ['used' => [$this->screen->id => '1']])->assertSessionHasErrors('used');
         $this->assertNull($this->screen->fresh()->used_qty, '⛔ মাল কাটা হয়ে যাওয়ার পরেও লাগা সংখ্যা বদলেছে।');
     }

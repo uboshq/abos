@@ -133,6 +133,9 @@ final class AShopBringsModelsFromTheCatalogTest extends TestCase
         $this->assertTrue(Product::query()->where('name_en', 'realme C67')->whereNull('variant_of_id')->exists(), 'সংস্করণ ছাড়া মডেল একটা পণ্য');
         $this->assertSame(1, Brand::query()->where('name_en', 'Samsung')->count());
 
+        $this->get(route('inventory.product.catalog.preview', ['models' => [$this->a15->id, $this->c67->id]]))->assertOk()
+            ->assertSee(__('inventory::catalog.nothing_new'));
+
         $before = Product::query()->count();
         $this->post(route('inventory.product.catalog.store'), ['models' => [$this->a15->id, $this->c67->id], 'price' => 'mrp'])->assertRedirect();
         $this->assertSame($before, Product::query()->count(), '⛔ আবার আনলে পণ্য দ্বিগুণ হলো');
