@@ -45,11 +45,9 @@
             class="grid size-(--spacing-touch) place-items-center rounded-(--radius-field)
                    bg-(--color-brand-500) text-white
                    transition-colors hover:brightness-110">
-        <svg viewBox="0 0 24 24" aria-hidden="true" class="size-6 shrink-0 fill-current">
-            <path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5Z"/>
-        </svg>
+        <x-ui.icon name="plus_fill" class="size-6 shrink-0" />
         {{-- ⚠️ শেষের লুকানো তীরটা রাখা — কয়েকটা রূপ "শেষ svg" লুকায় (navy-look `svg:last-child`); তীর না থাকলে ＋ নিজেই শেষ হয়ে লুকিয়ে যেত --}}
-        <svg viewBox="0 0 24 24" aria-hidden="true" class="hidden"><path d="M7 10l5 5 5-5H7Z"/></svg>
+        <x-ui.icon name="caret_fill" class="hidden" />
     </button>
 
     <div x-show="open" x-cloak x-transition.opacity

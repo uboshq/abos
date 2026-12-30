@@ -54,7 +54,7 @@
                     class="bottom-nav-item"
                     aria-label="{{ __('core.action.create') }}">
                 <span class="bottom-nav-create" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" class="size-6 fill-current"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5Z"/></svg>
+                    <x-ui.icon name="plus_fill" class="size-6" />
                 </span>
             </button>
         @endif
@@ -109,9 +109,7 @@
                 @endif
                 class="bottom-nav-item">
             <span class="bottom-nav-pill">
-                <svg viewBox="0 0 24 24" class="size-(--spacing-icon) fill-current" aria-hidden="true">
-                    <path d="M4 6h16v2H4V6Zm0 5h16v2H4v-2Zm0 5h16v2H4v-2Z"/>
-                </svg>
+                <x-ui.icon name="list_fill" class="size-(--spacing-icon)" />
             </span>
             <span>{{ __('core.action.more') }}</span>
         </button>

@@ -488,10 +488,7 @@
                             লেখাটা পড়া না গেলে থাকা-না-থাকার প্রশ্নই ওঠে না।
                         --}}
                         <span class="truncate">{{ $chipText($key, $value) }}</span>
-                        <svg viewBox="0 0 24 24" class="size-3 shrink-0 fill-current opacity-60"
-                             aria-hidden="true">
-                            <path d="m12 10.6 5.3-5.3 1.4 1.4-5.3 5.3 5.3 5.3-1.4 1.4-5.3-5.3-5.3 5.3-1.4-1.4 5.3-5.3-5.3-5.3 1.4-1.4z"/>
-                        </svg>
+                        <x-ui.icon name="x_fill" class="size-3 shrink-0 opacity-60" />
                     </a>
                 @endforeach
             </span>
@@ -540,9 +537,7 @@
                             => $filterMode !== 'chips',
                     ])>
                 @if ($filterMode !== 'chips')
-                    <svg viewBox="0 0 24 24" aria-hidden="true" class="size-4 shrink-0 fill-current">
-                        <path d="M3 5h18v2l-7 7v5l-4 2v-7L3 7V5Z"/>
-                    </svg>
+                    <x-ui.icon name="filter_fill" class="size-4 shrink-0" />
                 @endif
                 {{ $filterMode === 'chips' ? __('core.toolbar.add_filter') : __('core.toolbar.filter') }}
             </button>
@@ -574,11 +569,7 @@
                        class="h-(--spacing-field-compact) w-full rounded-(--radius-field) border border-(--color-border)
                               bg-(--color-surface-app) ps-8 pe-3 text-sm" data-quick-find
                        @unless ($report) data-live-search="{{ $searched }}" @endunless @if (request()->has('q')) autofocus @endif>
-                <svg viewBox="0 0 24 24" aria-hidden="true"
-                     class="pointer-events-none absolute start-2 top-1/2 size-4 -translate-y-1/2
-                            fill-(--color-ink-muted)">
-                    <path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2Zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z"/>
-                </svg>
+                <x-ui.icon name="search_fill" class="pointer-events-none absolute start-2 top-1/2 size-4 -translate-y-1/2 text-(--color-ink-muted)" />
 
                 {{--
                     ⛔ খোঁজার ঘরে Enter চাপলে ঘনত্ব বদলে যেত — ২১ সেপ্টেম্বর ২০২৬।
@@ -682,9 +673,7 @@
                             class="flex min-h-(--spacing-touch) items-center gap-1.5 rounded-(--radius-field) px-2
                                    text-sm text-(--color-ink-muted) transition-colors
                                    hover:bg-(--color-surface-hover) hover:text-(--color-ink)">
-                        <svg viewBox="0 0 24 24" aria-hidden="true" class="size-4 shrink-0 fill-current">
-                            <path d="M3 4h4v16H3V4Zm6 0h6v16H9V4Zm8 0h4v16h-4V4Z"/>
-                        </svg>
+                        <x-ui.icon name="columns_fill" class="size-4 shrink-0" />
                         <span class="hidden xl:inline">{{ __('core.toolbar.columns') }}</span>
                         @if ($hiddenColumns->isNotEmpty())
                             <span class="rounded-full bg-(--color-brand-500) px-1.5 text-[10px] font-semibold text-white">
@@ -744,9 +733,7 @@
                    class="flex min-h-(--spacing-touch) items-center gap-1.5 rounded-(--radius-field) px-2
                           text-sm text-(--color-ink-muted) transition-colors
                           hover:bg-(--color-surface-hover) hover:text-(--color-ink)">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" class="size-4 shrink-0 fill-current">
-                        <path d="M7 3h10v4H7V3ZM5 9h14a2 2 0 0 1 2 2v6h-4v4H7v-4H3v-6a2 2 0 0 1 2-2Zm4 8h6v4H9v-4Z"/>
-                    </svg>
+                    <x-ui.icon name="printer_fill" class="size-4 shrink-0" />
                     <span class="hidden xl:inline">{{ __('core.action.print_view') }}</span>
                 </a>
             @endif
@@ -760,9 +747,7 @@
                             class="flex min-h-(--spacing-touch) items-center gap-1.5 rounded-(--radius-field) px-2
                                    text-sm text-(--color-ink-muted) transition-colors
                                    hover:bg-(--color-surface-hover) hover:text-(--color-ink)">
-                        <svg viewBox="0 0 24 24" aria-hidden="true" class="size-4 shrink-0 fill-current">
-                            <path d="M12 3v10l3.5-3.5L17 11l-5 5-5-5 1.5-1.5L12 13V3ZM5 18h14v2H5v-2Z"/>
-                        </svg>
+                        <x-ui.icon name="download_fill" class="size-4 shrink-0" />
                         <span class="hidden xl:inline">{{ __('core.toolbar.download') }}</span>
                         <span aria-hidden="true">▾</span>
                     </button>

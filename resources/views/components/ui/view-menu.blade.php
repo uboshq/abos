@@ -238,9 +238,7 @@
                                        text-(--color-ink-muted) opacity-0 transition
                                        group-hover:opacity-100 hover:text-(--color-danger-hover)
                                        focus:opacity-100">
-                            <svg viewBox="0 0 24 24" aria-hidden="true" class="size-3.5 fill-current">
-                                <path d="m12 10.6 5.3-5.3 1.4 1.4-5.3 5.3 5.3 5.3-1.4 1.4-5.3-5.3-5.3 5.3-1.4-1.4 5.3-5.3-5.3-5.3 1.4-1.4z"/>
-                            </svg>
+                            <x-ui.icon name="x_fill" class="size-3.5" />
                         </button>
                     </span>
                 </div>
@@ -313,9 +311,7 @@
                     @click="startNaming()"
                     class="flex min-h-(--spacing-touch) w-full items-center gap-2 px-3 text-start text-sm
                            text-(--color-ink-body) hover:bg-(--color-surface-hover)">
-                <svg viewBox="0 0 24 24" aria-hidden="true" class="size-4 shrink-0 fill-current">
-                    <path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5Z"/>
-                </svg>
+                <x-ui.icon name="plus_fill" class="size-4 shrink-0" />
                 {{ __('core.view.save_current') }}
             </button>
         </div>

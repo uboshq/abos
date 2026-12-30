@@ -142,9 +142,7 @@
                 <label class="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-full border border-(--color-border)
                               bg-(--color-surface-card) px-4 text-(--color-ink-muted)
                               focus-within:border-(--color-brand-500) md:min-h-[40px] md:px-3">
-                    <svg viewBox="0 0 24 24" class="size-[18px] shrink-0 fill-current" aria-hidden="true">
-                        <path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2Zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z"/>
-                    </svg>
+                    <x-ui.icon name="search_fill" class="size-[18px] shrink-0" />
                     <input type="search" x-ref="q" x-model="q" data-launcher-search
                            autocomplete="off" enterkeyhint="go"
                            @keydown.down.prevent="first()"
@@ -162,9 +160,7 @@
                                hover:bg-(--color-surface-hover)
                                focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-brand-500)"
                         aria-label="{{ __('core.action.close') }} (Esc)">
-                    <svg viewBox="0 0 24 24" class="size-[20px] fill-current" aria-hidden="true">
-                        <path d="m12 10.6 5.3-5.3 1.4 1.4-5.3 5.3 5.3 5.3-1.4 1.4-5.3-5.3-5.3 5.3-1.4-1.4 5.3-5.3-5.3-5.3 1.4-1.4z"/>
-                    </svg>
+                    <x-ui.icon name="x_fill" class="size-[20px]" />
                 </button>
             </div>
 

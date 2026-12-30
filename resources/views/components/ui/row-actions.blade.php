@@ -124,14 +124,10 @@
                 ])
                 @if ($label) data-row-actions-button @endif>
             @if ($label)
-                <svg viewBox="0 0 24 24" aria-hidden="true" class="size-5 shrink-0 fill-current">
-                    <path d="M6 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4Zm6 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4Zm6 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z"/>
-                </svg>
+                <x-ui.icon name="more_fill" class="size-5 shrink-0" />
             @else
                 {{-- তিনটা বিন্দু, আড়াআড়ি (⋯) — মালিকের বাছাই, ১৬ নভেম্বর ২০২৬; খাড়া ⋮ আর নয় --}}
-                <svg viewBox="0 0 24 24" aria-hidden="true" class="size-5 shrink-0 fill-current">
-                    <path d="M6 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4Zm6 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4Zm6 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z"/>
-                </svg>
+                <x-ui.icon name="more_fill" class="size-5 shrink-0" />
             @endif
         </button>
 

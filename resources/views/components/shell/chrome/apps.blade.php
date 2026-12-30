@@ -80,10 +80,7 @@
         <div class="mx-auto max-w-lg">
             <label class="flex items-center gap-2 rounded-(--radius-field) border
                           border-(--color-border) bg-(--color-surface-muted) px-3 py-2">
-                <svg viewBox="0 0 24 24" class="size-(--spacing-icon) shrink-0 fill-current
-                                                text-(--color-ink-muted)" aria-hidden="true">
-                    <path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2Zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z"/>
-                </svg>
+                <x-ui.icon name="search_fill" class="size-(--spacing-icon) shrink-0 text-(--color-ink-muted)" />
                 <input type="text" data-launcher-search x-ref="q" x-model="q"
                        placeholder="{{ __('core.ui.launcher_search') }}"
                        class="w-full bg-transparent text-sm outline-none">
@@ -158,9 +155,7 @@
                        place-items-center rounded-(--radius-field) text-(--color-ink-muted)
                        hover:bg-(--color-surface-hover)"
                 aria-label="{{ __('core.action.close') }}">
-            <svg viewBox="0 0 24 24" class="size-5 fill-current" aria-hidden="true">
-                <path d="m12 10.6 5.3-5.3 1.4 1.4-5.3 5.3 5.3 5.3-1.4 1.4-5.3-5.3-5.3 5.3-1.4-1.4 5.3-5.3-5.3-5.3 1.4-1.4z"/>
-            </svg>
+            <x-ui.icon name="x_fill" class="size-5" />
         </button>
     </div>
 @endif

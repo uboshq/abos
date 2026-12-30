@@ -118,7 +118,7 @@
                       style="background: var(--color-topbar-pill-bg); border: 1px solid var(--color-topbar-pill-border); color: var(--color-topbar-pill-ink); --branch-colour: {{ $branchColour }};">
                     <span class="size-1.5 rounded-full" data-branch-dot style="background: var(--color-topbar-pill-dot);" aria-hidden="true"></span><span data-shell-branch-name class="truncate"{!! ($viewAll || ! $branch) ? ' data-all-branches' : '' !!}>{{ $branchLabel }}</span>
                     @if ($canSwitch)
-                        <svg viewBox="0 0 24 24" data-branch-chev class="hidden size-4 shrink-0 fill-current" aria-hidden="true"><path d="M7 10l5 5 5-5H7Z"/></svg>
+                        <x-ui.icon name="caret_fill" data-branch-chev class="hidden size-4 shrink-0" />
                     @endif
                 </span>
             @endif
@@ -178,10 +178,7 @@
                             <span class="min-w-0 flex-1 truncate">{{ $option->name() }}</span>
 
                             @if ($option->id === $company->id)
-                                <svg viewBox="0 0 24 24" class="size-4 shrink-0 fill-(--color-brand-500)"
-                                     aria-hidden="true">
-                                    <path d="m9 16.2-3.5-3.5-1.4 1.4L9 19 20 8l-1.4-1.4L9 16.2Z"/>
-                                </svg>
+                                <x-ui.icon name="check_fill" class="size-4 shrink-0 text-(--color-brand-500)" />
                             @endif
                         </button>
                     </form>
@@ -238,10 +235,7 @@
                             <span class="min-w-0 flex-1 truncate" data-branch-option style="--branch-colour: {{ $option->colour() }}">{{ $option->name() }}</span>
 
                             @if (! $viewAll && $option->id === $branch?->id)
-                                <svg viewBox="0 0 24 24" class="size-4 shrink-0 fill-(--color-brand-500)"
-                                     aria-hidden="true">
-                                    <path d="m9 16.2-3.5-3.5-1.4 1.4L9 19 20 8l-1.4-1.4L9 16.2Z"/>
-                                </svg>
+                                <x-ui.icon name="check_fill" class="size-4 shrink-0 text-(--color-brand-500)" />
                             @endif
                         </button>
                     </form>

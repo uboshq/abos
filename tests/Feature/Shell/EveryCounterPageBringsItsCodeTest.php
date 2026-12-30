@@ -110,7 +110,7 @@ final class EveryCounterPageBringsItsCodeTest extends TestCase
             $this->assertStringNotContainsString('Function(', $built, 'the browser would have to evaluate text');
         }
 
-        $this->assertLessThan(480_000, filesize(public_path('build/'.$manifest['resources/js/app.js']['file'])), 'the shared script grew back');
+        $this->assertLessThan(400_000, filesize(public_path('build/'.$manifest['resources/js/app.js']['file'])), 'the shared script grew back');
     }
 
     /** @return array<string, array<string, mixed>> */

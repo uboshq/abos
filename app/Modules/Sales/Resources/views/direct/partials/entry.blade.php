@@ -72,14 +72,8 @@
                                     class="grid size-[44px] shrink-0 place-items-center rounded-(--radius-card)
                                            border-2 transition-colors">
                                 <span class="sr-only">{{ __('sales::message.type_or_pick') }}</span>
-                                <svg viewBox="0 0 24 24" aria-hidden="true" class="size-[20px] fill-current"
-                                     x-show="! pickerOpen">
-                                    <path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2Zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z"/>
-                                </svg>
-                                <svg viewBox="0 0 24 24" aria-hidden="true" class="size-[20px] fill-current"
-                                     x-show="pickerOpen" x-cloak>
-                                    <path d="m12 10.6 5.3-5.3 1.4 1.4-5.3 5.3 5.3 5.3-1.4 1.4-5.3-5.3-5.3 5.3-1.4-1.4 5.3-5.3-5.3-5.3 1.4-1.4z"/>
-                                </svg>
+                                <x-ui.icon name="search_fill" class="size-[20px]" x-show="! pickerOpen" />
+                                <x-ui.icon name="x_fill" class="size-[20px]" x-show="pickerOpen" x-cloak />
                             </button>
 
                             <div class="min-w-0 flex-1">

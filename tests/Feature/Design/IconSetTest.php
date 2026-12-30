@@ -106,6 +106,46 @@ class IconSetTest extends TestCase
     }
 
     /**
+     * ⭐ ভরাট চিহ্নগুলোও সেট থেকে আসে, পাতায় পাতায় হাতে লেখা নয় (A-02, ৩০ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ একই খোঁজার চিহ্ন আটটা ফাইলে নকল করা ছিল — একটা বদলালে বাকি সাতটা পুরনো থাকত।
+     */
+    public function test_no_page_writes_out_a_drawing_the_set_already_has(): void
+    {
+        $names = ['search_fill', 'x_fill', 'printer_fill', 'plus_fill', 'caret_fill', 'more_fill',
+            'list_fill', 'filter_fill', 'columns_fill', 'download_fill', 'check_fill'];
+        $drawings = [];
+
+        foreach ($names as $name) {
+            $svg = Blade::render('<x-ui.icon name="'.$name.'" />');
+
+            $this->assertStringContainsString('fill="currentColor"', $svg, "{$name}: কালি নেয় না");
+            $this->assertStringContainsString('aria-hidden="true"', $svg, "{$name}: স্ক্রিন রিডারে পড়া হবে");
+            $this->assertSame(1, preg_match('/<path d="([^"]+)"/', $svg, $m), "{$name}: কিছুই আঁকা হয়নি");
+            $drawings[$name] = $m[1];
+        }
+
+        $copies = [];
+
+        foreach ($this->blades() as $path) {
+            if (str_ends_with(str_replace('\\', '/', $path), 'components/ui/icon.blade.php')) {
+                continue;
+            }
+
+            $code = (string) file_get_contents($path);
+
+            foreach ($drawings as $name => $d) {
+                // ⓘ একা আঁকা হলে তবেই নকল; দুই আঁকার এক চিহ্নে (খোলা/বন্ধ) অংশ হিসেবে থাকতে পারে
+                if (preg_match('~<svg[^>]*>\s*<path d="'.preg_quote($d, '~').'"\s*/>\s*</svg>~', $code) === 1) {
+                    $copies[] = basename($path)." → {$name}";
+                }
+            }
+        }
+
+        $this->assertSame([], $copies, 'হাতে লেখা নকল — <x-ui.icon name="…" /> দিন: '.implode(', ', $copies));
+    }
+
+    /**
      * অচেনা নাম মানে চুপ থাকা, ভাঙা নয়।
      *
      * একটা মেনু সারিতে ভুল নামের জন্য গোটা পাতা নামিয়ে দেওয়ার কোনো

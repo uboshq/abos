@@ -271,9 +271,7 @@
                 aria-label="{{ __('core.action.search_everything') }}"
                 class="flex size-(--spacing-touch) shrink-0 items-center justify-center rounded-(--radius-field)
                        text-(--color-topbar-ink) hover:bg-(--color-topbar-hover) sm:hidden">
-            <svg viewBox="0 0 24 24" class="size-(--spacing-icon) fill-current" aria-hidden="true">
-                <path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2Zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z"/>
-            </svg>
+            <x-ui.icon name="search_fill" class="size-(--spacing-icon)" />
         </button>
 
         <label data-search-field
@@ -281,9 +279,7 @@
                       border border-(--color-topbar-border) bg-(--color-topbar-field) px-3
                       text-(--color-topbar-ink-muted) transition-colors focus-within:border-(--color-topbar-ink-muted)
                       hover:border-(--color-topbar-ink-muted)">
-            <svg viewBox="0 0 24 24" class="size-(--spacing-icon) shrink-0 fill-current" aria-hidden="true">
-                <path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2Zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z"/>
-            </svg>
+            <x-ui.icon name="search_fill" class="size-(--spacing-icon) shrink-0" />
             <input x-ref="box" x-model="q" type="search" autocomplete="off" enterkeyhint="search"
                    @focus="show()" @input="ask()"
                    @keydown.down.prevent="next()"

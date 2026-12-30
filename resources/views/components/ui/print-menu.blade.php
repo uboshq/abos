@@ -31,9 +31,7 @@
             class="flex min-h-(--spacing-touch) items-center gap-1.5 rounded-(--radius-field)
                    border border-(--color-border) px-3 text-sm transition-colors
                    hover:bg-(--color-surface-hover)">
-        <svg viewBox="0 0 24 24" aria-hidden="true" class="size-4 shrink-0 fill-current">
-            <path d="M7 3h10v4H7V3ZM5 9h14a2 2 0 0 1 2 2v6h-4v4H7v-4H3v-6a2 2 0 0 1 2-2Zm4 8h6v4H9v-4Z"/>
-        </svg>
+        <x-ui.icon name="printer_fill" class="size-4 shrink-0" />
         {{ __('core.print.print') }}
     </button>
 
