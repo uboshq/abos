@@ -18,6 +18,7 @@ return [
         's4' => 'Step 4 · control',
         's5' => 'Step 5 · people and security',
         's6' => 'Step 6 · books and audit',
+        's7' => 'Later · finishing touches',
     ],
     'favourites' => 'My favourite reports',
     'no_favourites' => 'No favourites yet. Set the filters on any report and choose "Save this view" from its title menu — it will appear here.',
@@ -67,6 +68,7 @@ return [
         'customer_activity' => 'Customers — new, active/inactive, by area, not bought for long',
         'supplier_activity' => 'Suppliers — new, active/inactive',
         'paper_audit' => 'Audit — who changed or cancelled which paper, back-dating, month reopened',
+        'quotation_compare' => 'RFQs and quotations — who quoted what, and whose was taken',
         'party_vs_ledger' => 'Party ledgers against the general ledger, branch-to-branch balances',
     ],
 ];

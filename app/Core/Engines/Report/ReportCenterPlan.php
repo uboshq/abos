@@ -43,7 +43,7 @@ final class ReportCenterPlan
             // ⓘ আদায়ের সূচি ([[CollectionDueReport]], 8a2ca208) আর পরিশোধের সূচি ([[PaymentDueReport]], a90983a1)
             ['key' => 'receivable_calendar', 'module' => 'sales', 'route' => 'sales.report.show:collection-due', 'step' => 4],
             ['key' => 'payable_calendar', 'module' => 'purchase', 'route' => 'purchase.report.show:payment-due', 'step' => 4],
-            ['key' => 'cash_position', 'module' => 'accounts', 'route' => 'accounts.report.show:cash-position', 'step' => 4],
+            ['key' => 'cash_position', 'module' => 'accounts', 'route' => 'accounts.custody', 'step' => 4],
             ['key' => 'expense_analysis', 'module' => 'accounts', 'route' => 'accounts.report.show:expense-analysis', 'step' => 4],
 
             // ── ধাপ ৫ — মানুষ ও নিরাপত্তা
@@ -58,6 +58,9 @@ final class ReportCenterPlan
             ['key' => 'paper_audit', 'module' => 'governance', 'route' => 'governance.report.show:changes', 'step' => 6],
             // ⓘ খাতা মেলানো — গ্রাহক ও সরবরাহকারী মডিউলে বানানো হচ্ছে (`ledger-check`, ২ অক্টোবর ২০২৬); মেনুতে উঠলেই লাইনটা সরে
             ['key' => 'party_vs_ledger', 'module' => 'customer', 'route' => 'customer.report.show:ledger-check', 'step' => 6],
+
+            // ── পরে (শেষ ছোঁয়া)
+            ['key' => 'quotation_compare', 'module' => 'purchase', 'route' => 'purchase.report.show:quotation-compare', 'step' => 7],
         ];
     }
 }

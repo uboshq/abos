@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Accounts\Support;
+namespace App\Modules\Accounts\Reports;
 
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Services\StandardChart;
@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\DB;
  *   · কাগজটা ক্রয়ের, বা তাতে সরবরাহকারী আছেন → রেয়াত (সরবরাহকারীর নোটও)
  *   · ১১৩৯-এর সারি → রেয়াত; তবে একই কাগজে ২১২০-ও থাকলে সেটা দুই খাতের সমন্বয়
  *   · ২১২০-এর বাকি সারি: গ্রাহক বা আয় ছাড়া ভাউচার আর শুরুর জের → জমা ও সমন্বয়; নইলে বিক্রির
+ * ⓘ শাখার দেয়াল ডাকার জায়গা দেয় (`$wall`, বাধ্যতামূলক) — রিপোর্টে [[ReportEngine::branchWall()]], মাস বন্ধে [[ViewedBranch::narrow()]]।
  * ⓘ তিন ভাগের যোগ সবসময় খাতার দুই খাতের জেরের সমান: জের = বিক্রির − রেয়াত − জমা।
  */
 final class VatBooks

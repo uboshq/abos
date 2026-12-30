@@ -12,13 +12,13 @@
 
 ### ধাপ ১ — ইঞ্জিনের ভিত
 - [ ] সব রিপোর্টে একই ছাঁকনি: তারিখ, শাখা, গুদাম, পক্ষ, পণ্য, ব্র্যান্ড, ক্যাটাগরি, বিক্রয়কর্মী, এরিয়া/রুট, অবস্থা
-- [ ] ছাঁকনি সংরক্ষণ / প্রিয়
-- [ ] রিপোর্ট সেন্টারের কাঠামো — মডিউল ধরে ভাগ, কেবল তৈরি রিপোর্ট
-- [ ] মানচিত্রের ইঞ্জিন (মালিক, ১ অক্টোবর: "ফিন্যান্স মানচিত্রের মতো সব জায়গায়") — একটাই ইঞ্জিন; তৈরি হলে নিজে থেকে লিংক, নইলে "বাকি" (কেবল মালিক/অ্যাডমিন দেখেন); প্রথম মানচিত্র রিপোর্ট সেন্টার, তারপর ফিন্যান্স ইঞ্জিনে, বাকি মডিউল পরে
+- [x] ছাঁকনি সংরক্ষণ / প্রিয় · ASavedViewBringsTheFiltersBackTest
+- [x] রিপোর্ট সেন্টারের কাঠামো — মডিউল ধরে ভাগ, কেবল তৈরি রিপোর্ট · TheReportCenterShowsOnlyWhatOpensTest
+- [x] মানচিত্রের ইঞ্জিন (মালিক, ১ অক্টোবর: "ফিন্যান্স মানচিত্রের মতো সব জায়গায়") — একটাই ইঞ্জিন; তৈরি হলে নিজে থেকে লিংক, নইলে "বাকি" (কেবল মালিক/অ্যাডমিন দেখেন); প্রথম মানচিত্র রিপোর্ট সেন্টার, তারপর ফিন্যান্স ইঞ্জিনে, বাকি মডিউল পরে · OneMapEngineDrawsEveryMapTest
 
 ### ধাপ ২ — মালিকের পাতা
-- [ ] নির্বাহী পাতা: শাখা পাশাপাশি — বিক্রি, লাভ, টাকা, পাওনা, দেনা, মজুদের মূল্য ("সব শাখা"-তে)
-- [ ] শাখাভিত্তিক লাভ-ক্ষতি
+- [x] নির্বাহী পাতা: শাখা পাশাপাশি — বিক্রি, লাভ, টাকা, পাওনা, দেনা, মজুদের মূল্য ("সব শাখা"-তে) · BranchesSideBySideReport (TheBranchesSideBySideSalesAreNetTest)
+- [x] শাখাভিত্তিক লাভ-ক্ষতি · একই রিপোর্ট
 
 ### ধাপ ৩ — বিশ্লেষণ ইঞ্জিন (একই ধাঁচে)
 - [x] বিক্রয় বিশ্লেষণ: কাস্টমার/পণ্য/ব্র্যান্ড/ক্যাটাগরি/বিক্রয়কর্মী/এরিয়া/রুট/শাখা × দিন/সপ্তাহ/মাস/বছর × পরিমাণ/টাকা/ছাড়/ফেরত/লাভ; বৃদ্ধি %; সেরা/দুর্বল ১০ · SalesAnalysisReport (TheSalesAnalysisAddsUpByWhatYouAskTest)
@@ -27,21 +27,21 @@
 - [x] মালের চলাচল: ঢোকা/বেরোনো/স্থানান্তর/সমন্বয় · 21f273da · TheStockPositionAndMovementAddUpTest
 
 ### ধাপ ৪ — নিয়ন্ত্রণ
-- [ ] পাওনার বয়স (০–৩০/৩১–৬০/৬১–৯০/৯০+), আজ/সপ্তাহ/মাসের পাওনা, বাকির সীমার ব্যবহার
-- [ ] দেনার বয়স, আজ/সপ্তাহ/মাসের দেনা
-- [ ] টাকার অবস্থা: ক্যাশ/ব্যাংক, চেকের খাতা, আগামী তারিখের চেক, ফেরত চেক
+- [x] পাওনার বয়স (০–৩০/৩১–৬০/৬১–৯০/৯০+), আজ/সপ্তাহ/মাসের পাওনা, বাকির সীমার ব্যবহার · TheAgeingChartIsTheAgeingReportTest, TheCollectionsDueSayWhoToVisitTest, TheCreditReportsTellWhoOwesWhatTest
+- [x] দেনার বয়স, আজ/সপ্তাহ/মাসের দেনা · TheSupplierAgeingSaysItsOwnTotalTest, ThePaymentsDueSayWhomToPayTest
+- [x] টাকার অবস্থা: ক্যাশ/ব্যাংক, চেকের খাতা, আগামী তারিখের চেক, ফেরত চেক · টাকা কার হাতে (accounts.custody) আর চেকের খাতা (TheChequeRegisterSaysWhatIsDueTest)
 - [x] মজুদের সতর্কতা: সীমার নিচে, শূন্য/মাইনাস, বেশি জমা · 39ef48d6 · TheStockAlertsNameWhatNeedsAttentionTest
-- [ ] লট ও মেয়াদ: মেয়াদ শেষ / শেষের পথে, লটের গতিপথ
+- [x] লট ও মেয়াদ: মেয়াদ শেষ / শেষের পথে, লটের গতিপথ · TheExpiryListSpeaksBengaliTest, TheReportFiltersOnlyTheWebCouldAskTest
 - [x] ধীর ও অচল মাল, বছরে কতবার ঘোরে · 39ef48d6 · TheIdleStockIsNamedSlowOrDeadTest
-- [ ] অনুমোদনের বাকি: কত দিন, কার কাছে আটকে, কে কত দ্রুত
-- [ ] খরচের বিশ্লেষণ: খাত/শাখা/মাস, অস্বাভাবিক বড় খরচ
+- [x] অনুমোদনের বাকি: কত দিন, কার কাছে আটকে, কে কত দ্রুত · TheApprovalReportsSayWhoIsWaitingTest
+- [x] খরচের বিশ্লেষণ: খাত/শাখা/মাস, অস্বাভাবিক বড় খরচ · TheExpenseThatJumpedIsNamedTest
 
 ### ধাপ ৫ — মানুষ ও নিরাপত্তা
-- [ ] হাজিরা (দৈনিক/মাসিক/দেরি/অনুপস্থিত), ছুটির জের
-- [ ] বেতনের খাতা, কাটা/বোনাস, শাখা ধরে বেতনের খরচ
-- [ ] নিরাপত্তা: ঢোকা, ব্যর্থ চেষ্টা, অনুমতি/ভূমিকা বদল, মোছা/বদলানো
-- [ ] ব্যাকআপ: সফল/ব্যর্থ, শেষ কবে Drive/ম্যাক মিনিতে, ফেরত-পরীক্ষা
-- [ ] কাস্টমার/সরবরাহকারী: নতুন, সক্রিয়/নিষ্ক্রিয়, এরিয়া/রুট ধরে, অনেকদিন কেনেননি
+- [x] হাজিরা (দৈনিক/মাসিক/দেরি/অনুপস্থিত), ছুটির জের · TheHrReportsCountWhatTheHrScreensCountTest
+- [x] বেতনের খাতা, কাটা/বোনাস, শাখা ধরে বেতনের খরচ · TheHrReportsCountWhatTheHrScreensCountTest
+- [x] নিরাপত্তা: ঢোকা, ব্যর্থ চেষ্টা, অনুমতি/ভূমিকা বদল, মোছা/বদলানো · ঢোকার খাতা আর নিরীক্ষার "বদল ও বাতিল" (ALogWithNoCompanyWasEveryonesTest, TheAuditRegisterNamesWhoChangedWhatTest)
+- [x] ব্যাকআপ: সফল/ব্যর্থ, শেষ কবে Drive/ম্যাক মিনিতে, ফেরত-পরীক্ষা · ব্যাকআপের পাতা (AnOldWipeCopyReadAsTheNewestBackupTest)
+- [x] কাস্টমার/সরবরাহকারী: নতুন, সক্রিয়/নিষ্ক্রিয়, এরিয়া/রুট ধরে, অনেকদিন কেনেননি · TheSalesAnalysisReportsAgreeWithEachOtherTest, ATileOpensTheRowsItCountedTest
 
 ### ধাপ ৬ — খাতা ও নিরীক্ষা
 - [x] কাগজের খাতা: বিক্রয় (ইনভয়েস/অর্ডার/সরাসরি/ফেরত), ক্রয় (আদেশ/গ্রহণ/বিল/ফেরত) — অবস্থা, বয়স, আদেশ→গ্রহণ→বিলের মিল · ক্রয়ের অর্ধেক 6206e8f9 (ThePurchaseRegisterShowsEachPaperAndHowFarItGotTest); বিক্রয়ের অর্ধেক — SalesRegisterReports (TheSalesRegisterShowsEachPaperAndHowFarItGotTest)
@@ -50,9 +50,9 @@
 - [x] পার্টির খাতা বনাম মূল খাতা, শাখা-শাখা দেনা-পাওনা · গ্রাহক ও সরবরাহকারীর LedgerCheckReports, BranchDuesReports (TheLedgersAgreeWithTheirControlAndBranchesSettleTest)
 
 ## ২. পরে (শেষ ছোঁয়া)
-- [ ] লক্ষ্য বনাম অর্জন (লক্ষ্য বসানোর পাতা আগে)
+- [x] লক্ষ্য বনাম অর্জন (লক্ষ্য বসানোর পাতা আগে) · target-sales (EverySalesReportOpensPrintsAndChartsTest)
 - [ ] বাজেট (বাজেট বসানো আগে), পূর্বাভাস (নিজস্ব হিসাবে)
-- [ ] প্রমোশন ও অফার (ট্রেড প্রমোশন চালু হলে)
+- [x] প্রমোশন ও অফার (ট্রেড প্রমোশন চালু হলে) · PromotionReports (EveryReportStandsBehindTheBranchWallTest)
 - [ ] কাগজপত্র, সম্পদ, Governance, Integration/API, CRM-এর যোগাযোগ/অভিযোগ/লিড
 - [ ] RFQ/কোটেশন/চুক্তি, সরবরাহকারীর পারফরম্যান্স, ফেরতের হার
 - [x] VAT সারাংশ · VatSummaryReport (TheVatSummaryAgreesWithTheBooksTest)
