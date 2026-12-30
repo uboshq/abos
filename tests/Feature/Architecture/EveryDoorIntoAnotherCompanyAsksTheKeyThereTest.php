@@ -106,6 +106,8 @@ final class EveryDoorIntoAnotherCompanyAsksTheKeyThereTest extends TestCase
         // ⭐ নিট সম্পদ বিবরণী (ড্যা-৮, ২৫ অক্টোবর; মূল লাইনে ৮ নভেম্বর ২০২৬)
         'app/Modules/Accounts/Services/NetWorthStatement.php' => 'কেবল মালিক — প্রতিটা কোম্পানিতে ঢোকার আগে সেখানে Ownership::isOwnerIn() জিজ্ঞেস করে (mayView); যেখানে মালিক নন, সেটা যোগে আসে না, কেবল নাম ধরে "দেখা যাচ্ছে না"',
         'app/Core/Services/Ownership.php' => 'মালিকের সুপার ক্ষমতা সব কোম্পানিতে (ABOS_OWNER_EMAILS)',
+        'app/Core/Services/TellWhoRunsTheServer.php' => 'tell(): a scheduled job of the server failed - the scheduler calls it, no person\'s key; it enters only the '
+            .'recipient\'s own current company, to write that one recipient\'s own notice (platform admin, or who may see the whole database), and reads nothing of the company',
         'app/Core/Services/PermissionSyncer.php' => 'চাবির তালিকা সব কোম্পানিতে মেলানো — ডিপ্লয়/কনসোল',
         // ⭐ সময়-বাঁধা রোল (রোলের পাতার নমুনা, মালিক "ok", ২০ নভেম্বর ২০২৬)
         'app/Core/Services/RoleTerms.php' => 'লগইনের মুহূর্তে (expireFor) কেবল লগইন করা মানুষটার নিজের মেয়াদ পেরোনো রোল তোলে, প্রতিটা সারির নিজের কোম্পানিতে — '
