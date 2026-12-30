@@ -13,6 +13,8 @@
                 'qty' => (string) $line->qty,
                 'scrap_percent' => (string) $line->scrap_percent,
                 'cost_share' => (string) $line->cost_share,
+                'substitute_product_id' => (string) $line->substitute_product_id,
+                'substitute_ratio' => (string) ($line->substitute_ratio ?? '1'),
             ];
         })->values()->all()
         : []);
@@ -127,6 +129,16 @@
                                 <x-ui.select cell name="bom_line_product" error-key="lines" :label="__('production::field.line_product')" placeholder="—"
                                              :options="$productOptions"
                                              x-bind:id="'bl-' + i + '-product'" x-bind:name="'lines[' + i + '][product_id]'" x-model="line.product_id" required class="min-w-[12rem]" />
+                                {{-- ⭐ বিকল্প কাঁচামাল — মূলটা না থাকলে যেটা দেওয়া যায়, আর মূল ১ এককের বদলে কত একক (৩০ ডিসেম্বর ২০২৬) --}}
+                                <div x-show="line.kind === 'input'" class="mt-1 grid grid-cols-[minmax(8rem,2fr)_6rem] gap-2" data-bom-substitute>
+                                    <x-ui.select cell name="bom_line_substitute" error-key="lines" :label="__('production::field.substitute')" :placeholder="__('production::field.substitute_none')"
+                                                 :options="$productOptions"
+                                                 x-bind:id="'bl-' + i + '-substitute'" x-bind:name="'lines[' + i + '][substitute_product_id]'" x-model="line.substitute_product_id" />
+                                    <div x-show="line.substitute_product_id">
+                                        <x-ui.field cell numeric type="number" name="bom_line_ratio" error-key="lines" :label="__('production::field.substitute_ratio')"
+                                                    x-bind:id="'bl-' + i + '-ratio'" x-bind:name="'lines[' + i + '][substitute_ratio]'" x-model="line.substitute_ratio" step="0.0001" min="0.0001" :title="__('production::field.substitute_ratio')" />
+                                    </div>
+                                </div>
                             </div>
                             <div role="cell">
                                 <x-ui.select cell name="bom_line_kind" error-key="lines" :label="__('production::field.kind')" :options="$kinds"

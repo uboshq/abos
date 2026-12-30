@@ -173,4 +173,12 @@ return [
     'oee_lead' => 'Overall equipment effectiveness per work centre: time × speed × quality.',
     'oee_note' => 'Time = (planned clock − breakdowns) ÷ planned clock, planned clock leaving out off days, closed days and booked service. Speed = ideal minutes (BOM step minutes for the good and scrapped units) ÷ minutes logged on the floor, capped at 100%. Quality = good ÷ (good + scrap).',
     'step_scrapped' => 'Scrap recorded on :no.',
+    'nothing_returned' => 'No quantity to return was entered.',
+    'return_too_much' => ':product — :left is on the floor; no more than that can come back.',
+    'return_before_issue' => ':product cannot come back before the day it was issued.',
+    'posting_return' => 'Production :no — materials returned',
+    'step_given_back' => 'Materials of :no went back to the store.',
+    'give_back_note' => 'Send materials left on the floor back to the store — by lot, at the average cost they were issued at. The order cost falls by the same amount.',
+    'release_short' => 'Short in the store: :items. The order is released; issue when the material arrives, or issue the substitute if the BOM has one.',
+    'substitute_taken' => 'A substitute cannot be on another line of this BOM, the substitute of another line, or the finished product itself.',
 ];

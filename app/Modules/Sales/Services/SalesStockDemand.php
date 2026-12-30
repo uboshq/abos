@@ -25,6 +25,7 @@ final class SalesStockDemand implements StockDemand
 
         SalesOrderLine::query()
             ->whereHas('order', fn ($q) => $q->open())
+            ->with('order:id,deliver_on')
             ->withSum(['challanLines as delivered_sum' => fn ($q) => $q->whereHas('challan', fn ($c) => $c->where('status', '<>', DocumentStatus::CANCELLED))], 'delivered_qty')
             ->get(['id', 'sales_order_id', 'product_id', 'ordered_qty', 'rejected_qty', 'rate'])
             ->each(function (SalesOrderLine $line) use (&$out): void {
@@ -35,10 +36,14 @@ final class SalesStockDemand implements StockDemand
                 }
 
                 $id = (int) $line->product_id;
-                $out[$id] ??= ['qty' => '0', 'value' => '0', 'lines' => 0];
+                $out[$id] ??= ['qty' => '0', 'value' => '0', 'lines' => 0, 'due_on' => null];
                 $out[$id]['qty'] = bcadd($out[$id]['qty'], $left, 4);
                 $out[$id]['value'] = bcadd($out[$id]['value'], bcmul($left, (string) $line->rate, 4), 4);
                 $out[$id]['lines']++;
+                $due = $line->order?->deliver_on?->toDateString();
+                if ($due !== null && ($out[$id]['due_on'] === null || $due < $out[$id]['due_on'])) {
+                    $out[$id]['due_on'] = $due;
+                }
             });
 
         return $out;

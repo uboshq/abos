@@ -137,12 +137,13 @@
             @csrf
             <div class="overflow-x-auto">
                 <div role="table" aria-label="{{ __('production::section.needs') }}" data-needs
-                     class="grid min-w-[40rem] {{ $canIssue ? 'grid-cols-[minmax(12rem,2fr)_8rem_8rem_8rem_9rem]' : 'grid-cols-[minmax(12rem,2fr)_8rem_8rem_8rem]' }} items-center gap-x-3 gap-y-2 text-sm">
+                     class="grid min-w-[40rem] {{ $canIssue ? 'grid-cols-[minmax(12rem,2fr)_8rem_8rem_8rem_8rem_9rem]' : 'grid-cols-[minmax(12rem,2fr)_8rem_8rem_8rem_8rem]' }} items-center gap-x-3 gap-y-2 text-sm">
                     <div role="row" class="contents text-2xs uppercase text-(--color-ink-muted)">
                         <div role="columnheader">{{ __('production::field.line_product') }}</div>
                         <div role="columnheader" class="text-end">{{ __('production::field.need') }}</div>
                         <div role="columnheader" class="text-end">{{ __('production::field.issued') }}</div>
                         <div role="columnheader" class="text-end">{{ __('production::field.left') }}</div>
+                        <div role="columnheader" class="text-end">{{ __('production::field.in_store') }}</div>
                         @if ($canIssue)
                             <div role="columnheader" class="text-end">{{ __('production::field.issue_now') }}</div>
                         @endif
@@ -153,6 +154,10 @@
                             <div role="cell" class="num text-end">{{ $qty($need['need']) }} {{ $need['product']?->unit?->name() }}</div>
                             <div role="cell" class="num text-end">{{ $qty($need['issued']) }}</div>
                             <div role="cell" class="num text-end {{ bccomp($need['left'], '0', 4) > 0 ? 'text-(--color-danger)' : 'text-(--color-ink-muted)' }}">{{ $qty($need['left']) }}</div>
+                            @php $at = ($stock ?? [])[(int) $need['product']?->id] ?? null; $isShort = $at !== null && bccomp($at['short'], '0', 4) > 0; @endphp
+                            <div role="cell" @class(['num text-end', 'text-(--color-danger)' => $isShort]) @if ($isShort) data-short="{{ $need['product']?->code }}" @endif>
+                                {{ $at === null ? '—' : $qty($at['on_hand']) }}@if ($isShort)<span class="block text-xs">{{ __('production::field.short_by', ['n' => $qty($at['short'])]) }}</span>@endif
+                            </div>
                             @if ($canIssue)
                                 <div role="cell">
                                     <x-ui.field cell numeric type="number" :name="'lines['.$need['product']?->id.']'" :id="'issue-'.$need['product']?->id" error-key="lines" :label="__('production::field.issue_now')"
@@ -160,6 +165,22 @@
                                 </div>
                             @endif
                         </div>
+                        {{-- ⭐ বিকল্প কাঁচামাল — BOM-এর সারিতে বসানো থাকলে; দিলে মূলটার "বাকি" অনুপাত ধরে কমে --}}
+                        @if ($need['substitute'] && ($canIssue || bccomp($need['sub_issued'], '0', 4) > 0))
+                            <div role="row" class="contents" data-substitute="{{ $need['substitute']->code }}">
+                                <div role="cell" class="ps-4 text-(--color-ink-muted)">{{ __('production::field.substitute_line', ['name' => $need['substitute']->name(), 'ratio' => $qty($need['ratio'])]) }}</div>
+                                <div role="cell"></div>
+                                <div role="cell" class="num text-end">{{ $qty($need['sub_issued']) }}</div>
+                                <div role="cell"></div>
+                                <div role="cell"></div>
+                                @if ($canIssue)
+                                    <div role="cell">
+                                        <x-ui.field cell numeric type="number" :name="'lines['.$need['substitute']->id.']'" :id="'issue-'.$need['substitute']->id" error-key="lines" :label="__('production::field.issue_now')"
+                                                    step="0.0001" min="0" />
+                                    </div>
+                                @endif
+                            </div>
+                        @endif
                     @endforeach
                 </div>
             </div>
@@ -172,6 +193,44 @@
             @endif
         </form>
     </section>
+
+    {{-- ⭐ কাঁচামাল ফেরত — মেঝেতে যা আছে, লট ধরে; যে দরে বেরিয়েছিল সেই গড়ে গুদামে ([[ProductionOrders::returnMaterials()]]) --}}
+    @if ($can && ($onTheFloor ?? []) !== [])
+        <section id="give-back" data-boxed data-give-back class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-1 font-semibold">{{ __('production::section.give_back') }}</h2>
+            <p class="mb-3 max-w-(--spacing-prose-max) text-sm text-(--color-ink-muted)">{{ __('production::message.give_back_note') }}</p>
+            <form method="POST" action="{{ route('production.order.giveback', $order) }}">
+                @csrf
+                <div class="overflow-x-auto">
+                    <div role="table" aria-label="{{ __('production::section.give_back') }}"
+                         class="grid min-w-[36rem] grid-cols-[minmax(12rem,2fr)_minmax(8rem,1fr)_8rem_9rem] items-center gap-x-3 gap-y-2 text-sm">
+                        <div role="row" class="contents text-2xs uppercase text-(--color-ink-muted)">
+                            <div role="columnheader">{{ __('production::field.line_product') }}</div>
+                            <div role="columnheader">{{ __('production::field.lot') }}</div>
+                            <div role="columnheader" class="text-end">{{ __('production::field.on_floor') }}</div>
+                            <div role="columnheader" class="text-end">{{ __('production::field.give_back_now') }}</div>
+                        </div>
+                        @foreach ($onTheFloor as $row)
+                            <div role="row" class="contents">
+                                <div role="cell">{{ $row['product']->name() }}</div>
+                                <div role="cell">{{ $row['batch']?->batch_no ?? '—' }}</div>
+                                <div role="cell" class="num text-end">{{ $qty($row['qty']) }} {{ $row['product']->unit?->name() }}</div>
+                                <div role="cell">
+                                    <x-ui.field cell numeric type="number" :name="'back['.$row['product']->id.']['.($row['batch']?->id ?? 0).']'" :id="'back-'.$row['product']->id.'-'.($row['batch']?->id ?? 0)" error-key="back"
+                                                :label="__('production::field.give_back_now')" step="0.0001" min="0" :max="$qty($row['qty'])" />
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="mt-3 flex flex-wrap items-end justify-end gap-3">
+                    <x-ui.field name="note" id="back-note" :label="__('production::field.note')" maxlength="200" />
+                    <x-ui.field name="on" id="back-on" type="date" :label="__('production::field.moved_on')" :value="now()->toDateString()" />
+                    <x-ui.button type="submit" tone="secondary" icon="arrow_down">{{ __('production::action.give_back') }}</x-ui.button>
+                </div>
+            </form>
+        </section>
+    @endif
 
     {{-- ⭐ প্রক্রিয়ার মাঝে পরিদর্শন — BOM-এর ধাপে বসানো ছক ধরে মাপ; সীমার বাইরে একটাও = নিজে থেকে ফেল, আর তৈরি মাল আটকায় ([[InProcessChecks]]) --}}
     @if (($points ?? []) !== [])

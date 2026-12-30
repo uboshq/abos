@@ -13,10 +13,12 @@ use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\Money;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Core\Support\PlainNumber;
 use App\Http\Controllers\Controller;
+use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\QualityInspection;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Production\Models\Bom;
@@ -131,11 +133,16 @@ class ProductionOrderController extends Controller
     {
         $order->load(['product.unit', 'warehouse', 'bom.lines.product.unit', 'bom.steps.workCenter', 'moves.product', 'times.workCenter', 'jobWorks.workCenter']);
         $centers = WorkCenter::query()->active()->orderBy('code')->get();
+        $needs = $this->needRows($order);
 
         return view('production::order.show', [
             'menu' => $this->menu->forUser($request->user()),
             'order' => $order,
-            'needs' => $this->needRows($order),
+            'needs' => $needs,
+            // ⭐ গুদামে আছে কি না — কাঁচামাল দেওয়া যখনও সামনে; আর মেঝেতে যা আছে (ফেরতের ঘর)
+            'stock' => in_array($order->status, [ProductionOrder::PLANNED, ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS], true)
+                ? $this->orders->availability($order, $needs) : [],
+            'onTheFloor' => in_array($order->status, [ProductionOrder::IN_PROGRESS, ProductionOrder::DONE], true) ? $this->orders->onTheFloor($order) : [],
             'releaseWaiting' => $this->orders->releaseWaiting($order),
             // ⭐ প্রক্রিয়ার মাঝে পরিদর্শন — বিন্দু, শেষ রায়, আর এই আদেশের সব পরিদর্শন
             'points' => app(InProcessChecks::class)->points($order),
@@ -172,7 +179,15 @@ class ProductionOrderController extends Controller
         $order = $this->orders->release($order);
 
         // ⓘ ছক চালু = সইয়ের জন্য গেল, এখনো পরিকল্পিত
-        return $this->back($order, $order->status === ProductionOrder::PLANNED ? 'release_asked' : 'released');
+        $back = $this->back($order, $order->status === ProductionOrder::PLANNED ? 'release_asked' : 'released');
+
+        // ⭐ ছাড়ার সময়েই বলা — গুদামে কোন কাঁচামাল কম (মেঝেতে গিয়ে জানার আগে)
+        $rows = $this->needRows($order);
+        $stock = $this->orders->availability($order, $rows);
+        $short = collect($rows)->filter(fn (array $r) => bccomp($stock[(int) $r['product']->id]['short'], '0', 4) > 0)
+            ->map(fn (array $r) => $r['product']->name().' '.Money::quantity($stock[(int) $r['product']->id]['short'], 3));
+
+        return $short->isEmpty() ? $back : $back->with('notice', __('production::message.release_short', ['items' => $short->implode(', ')]));
     }
 
     /** কাঁচামাল দেওয়া — খালি ঘর মানে BOM যতটা বলে ততটা; দিলে কেবল যে সারিতে সংখ্যা লেখা */
@@ -184,7 +199,8 @@ class ProductionOrderController extends Controller
             'on' => ['nullable', 'date'],
         ]);
 
-        $allowed = collect($this->orders->needs($order))->map(fn (array $n) => (int) $n['line']->product_id)->all();
+        $allowed = collect($this->orders->needs($order))
+            ->flatMap(fn (array $n) => array_filter([(int) $n['line']->product_id, (int) $n['line']->substitute_product_id]))->all();
         $lines = collect($data['lines'] ?? [])
             ->filter(fn ($qty) => $qty !== null && $qty !== '')
             ->mapWithKeys(fn ($qty, $productId) => [(int) $productId => (string) $qty])
@@ -202,6 +218,31 @@ class ProductionOrderController extends Controller
         $this->orders->issue($order, $lines, $data['on'] ?? null);
 
         return $this->back($order, 'issued');
+    }
+
+    /** ⭐ মেঝেতে বেঁচে যাওয়া কাঁচামাল গুদামে — ঘরগুলো পণ্য আর লট ধরে (`back[পণ্য][লট]`, লট নেই মানে ০) */
+    public function giveBack(Request $request, ProductionOrder $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'back' => ['required', 'array', 'max:200'],
+            'back.*' => ['array', 'max:200'],
+            'back.*.*' => ['nullable', 'numeric', PlainNumber::RULE, 'min:0', 'max:999999999'],
+            'note' => ['nullable', 'string', 'max:200'],
+            'on' => ['nullable', 'date', 'before_or_equal:today'],
+        ]);
+
+        $lines = [];
+        foreach ($data['back'] as $productId => $lots) {
+            foreach ($lots as $batchId => $qty) {
+                if ($qty !== null && $qty !== '') {
+                    $lines[] = ['product_id' => (int) $productId, 'batch_id' => (int) $batchId ?: null, 'qty' => (string) $qty];
+                }
+            }
+        }
+
+        $this->orders->returnMaterials($order, $lines, $data['note'] ?? null, $data['on'] ?? null);
+
+        return $this->back($order, 'given_back');
     }
 
     /** শ্রম আর মেশিনের সময় লেখা — কাজের জায়গার হারে চলতি কাজে (ধাপ ৪) */
@@ -325,7 +366,7 @@ class ProductionOrderController extends Controller
     /**
      * BOM যা বলে বনাম যা দেওয়া হয়েছে — প্রতিটা কাঁচামালে।
      *
-     * @return list<array{product: mixed, need: string, issued: string, left: string}>
+     * @return list<array{product: mixed, need: string, issued: string, left: string, substitute: ?Product, ratio: string, sub_issued: string}>
      */
     private function needRows(ProductionOrder $order): array
     {

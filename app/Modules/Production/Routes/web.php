@@ -128,6 +128,7 @@ Route::middleware('auth')->prefix('production')->group(function () {
         Route::middleware(['can:production.order.manage', 'throttle:60,1,production-order-step'])->group(function () {
             Route::post('/{order}/release', [ProductionOrderController::class, 'release'])->whereNumber('order')->name('release');
             Route::post('/{order}/issue', [ProductionOrderController::class, 'issue'])->whereNumber('order')->name('issue');
+            Route::post('/{order}/give-back', [ProductionOrderController::class, 'giveBack'])->whereNumber('order')->name('giveback');
             Route::post('/{order}/time', [ProductionOrderController::class, 'time'])->whereNumber('order')->name('time');
             Route::post('/{order}/check', [ProductionOrderController::class, 'check'])->whereNumber('order')->name('check');
             Route::post('/{order}/scrap', [ProductionOrderController::class, 'scrap'])->whereNumber('order')->name('scrap');

@@ -121,6 +121,15 @@ final class ShopFloor
             return $code !== '' && (strcasecmp((string) $p->barcode, $code) === 0 || strcasecmp((string) $p->code, $code) === 0);
         });
 
+        // ⭐ বিকল্প কাঁচামালের কোড — বাকিটা তার নিজের এককে (বাকি × অনুপাত)
+        if ($row === null) {
+            $row = collect($this->orders->materialRows($order))
+                ->filter(fn (array $r): bool => $r['substitute'] !== null && $code !== ''
+                    && (strcasecmp((string) $r['substitute']->barcode, $code) === 0 || strcasecmp((string) $r['substitute']->code, $code) === 0))
+                ->map(fn (array $r): array => ['product' => $r['substitute'], 'left' => bcmul($r['left'], $r['ratio'], 4)])
+                ->first();
+        }
+
         if ($row === null) {
             throw ValidationException::withMessages(['code' => __('production::message.scan_not_in_bom', ['code' => $code])]);
         }

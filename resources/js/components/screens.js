@@ -517,7 +517,9 @@ export function bomForm({ lines = [], steps = [] } = {}) {
         },
 
         addLine() {
-            this.lines.push({ product_id: '', kind: 'input', qty: '', scrap_percent: '0', key: this.nextKey() });
+            this.lines.push({
+                product_id: '', kind: 'input', qty: '', scrap_percent: '0', substitute_product_id: '', substitute_ratio: '1', key: this.nextKey(),
+            });
         },
 
         removeLine(i) {

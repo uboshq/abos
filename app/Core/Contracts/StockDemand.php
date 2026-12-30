@@ -14,9 +14,9 @@ namespace App\Core\Contracts;
 interface StockDemand
 {
     /**
-     * খোলা (চালু) বিক্রয় আদেশে যা দেওয়া বাকি — পণ্য ধরে।
+     * খোলা (চালু) বিক্রয় আদেশে যা দেওয়া বাকি — পণ্য ধরে; `due_on` — সবচেয়ে আগের দেওয়ার দিন (কোনো আদেশে দিন না লেখা থাকলে null)।
      *
-     * @return array<int, array{qty: string, value: string, lines: int}>
+     * @return array<int, array{qty: string, value: string, lines: int, due_on?: ?string}>
      */
     public function openByProduct(): array;
 

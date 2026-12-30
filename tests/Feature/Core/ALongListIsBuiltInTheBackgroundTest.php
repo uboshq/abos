@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Modules\Customer\Models\Customer;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -56,7 +57,7 @@ final class ALongListIsBuiltInTheBackgroundTest extends TestCase
         Route::middleware(['web', 'auth'])->get('/long-list', function () {
             $page = max(1, (int) request()->query('page', '1'));
 
-            return view('longlist::long-list', ['rows' => new \Illuminate\Pagination\LengthAwarePaginator(
+            return view('longlist::long-list', ['rows' => new LengthAwarePaginator(
                 [['no' => 'row-'.$page.'-', 'amount' => '1,250.00', 'branch' => (string) CompanyContext::branchId()]], self::$total, 1, $page,
             )]);
         })->name('test.long_list');

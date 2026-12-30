@@ -243,6 +243,9 @@ class BomController extends Controller
             'lines.*.scrap_percent' => ['nullable', 'numeric', PlainNumber::RULE, 'min:0', 'lt:100'],
             // ⭐ সহ-পণ্যের খরচের ভাগ % — কেবল উপজাত সারিতে; কাঁচামালে শূন্য রাখা হয়
             'lines.*.cost_share' => ['nullable', 'numeric', PlainNumber::RULE, 'min:0', 'lt:100'],
+            // ⭐ বিকল্প কাঁচামাল আর অনুপাত (৩০ ডিসেম্বর ২০২৬) — কেবল কাঁচামালের সারিতে; নিয়ম [[assertSubstitutes()]]-এ
+            'lines.*.substitute_product_id' => ['nullable', 'integer', $product],
+            'lines.*.substitute_ratio' => ['nullable', 'numeric', PlainNumber::RULE, 'min:0.0001', 'max:99999'],
             // ⭐ ধাপ (ধাপ ৪) — কাজের জায়গা, এক ফলনে কত মিনিট, প্রস্তুতির মিনিট; না দিলে শ্রম-মেশিনের আদর্শ শূন্য
             'steps' => ['nullable', 'array', 'max:50'],
             'steps.*.work_center_id' => ['required', 'integer', Rule::exists('prd_work_centers', 'id')->where('company_id', $company)->whereNull('deleted_at')],
@@ -257,6 +260,27 @@ class BomController extends Controller
             'lines.*.product_id.not_in' => __('production::message.bom_self'),
             'lines.*.product_id.distinct' => __('production::message.bom_twice'),
         ]);
+    }
+
+    /**
+     * ⛔ বিকল্প একটা সারিরই — একই পণ্য অন্য সারিতে, দুই সারির বিকল্প বা তৈরি পণ্য নিজে হলে দেওয়া মালটা কোন সারির, বলা যেত না।
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function assertSubstitutes(array $data): void
+    {
+        $taken = array_map(intval(...), [$data['product_id'], ...array_column($data['lines'], 'product_id')]);
+
+        foreach ($data['lines'] as $line) {
+            $id = $line['kind'] === BomLine::INPUT ? (int) ($line['substitute_product_id'] ?? 0) : 0;
+            if ($id === 0) {
+                continue;
+            }
+            if (in_array($id, $taken, true)) {
+                throw ValidationException::withMessages(['lines' => __('production::message.substitute_taken')]);
+            }
+            $taken[] = $id;
+        }
     }
 
     /** @param array<string, mixed> $data */
@@ -279,6 +303,8 @@ class BomController extends Controller
         if (bccomp($co, '100', 2) >= 0) {
             throw ValidationException::withMessages(['lines' => __('production::message.co_share_too_big')]);
         }
+
+        $this->assertSubstitutes($data);
 
         return DB::transaction(function () use ($bom, $data): Bom {
             $bom->fill([
@@ -306,6 +332,8 @@ class BomController extends Controller
                     'qty' => $line['qty'],
                     'scrap_percent' => $line['kind'] === BomLine::INPUT ? ($line['scrap_percent'] ?? '0') : '0',
                     'cost_share' => $line['kind'] === BomLine::BY_PRODUCT ? ($line['cost_share'] ?? '0') : '0',
+                    'substitute_product_id' => $line['kind'] === BomLine::INPUT ? (($line['substitute_product_id'] ?? null) ?: null) : null,
+                    'substitute_ratio' => $line['kind'] === BomLine::INPUT ? (($line['substitute_ratio'] ?? null) ?: '1') : '1',
                     'sort' => $i,
                 ]);
             }

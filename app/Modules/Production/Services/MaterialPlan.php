@@ -13,6 +13,7 @@ use App\Modules\Production\Models\Bom;
 use App\Modules\Production\Models\BomLine;
 use App\Modules\Production\Models\ProductionOrder;
 use App\Modules\Production\Models\ProductionOrderMove;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
@@ -24,6 +25,10 @@ use Illuminate\Support\Collection;
  *   যোগান  = হাতে মজুদ + খোলা উৎপাদন আদেশে যা আসা বাকি (তৈরি মালে) + খোলা ক্রয় আদেশে যা আসা বাকি ([[StockSupply]])
  *   নিট    = চাহিদা + ন্যূনতম মজুদ (reorder_level) − যোগান; শূন্যের নিচে হলে শূন্য
  *   চালু BOM থাকলে নিট "বানাতে হবে", না থাকলে "কিনতে হবে"।
+ *
+ * ⭐ কবে (৩০ ডিসেম্বর ২০২৬; SAP MRP-এর requirement date আর planned release date): সবচেয়ে আগের দেওয়ার দিন (বিক্রির আদেশ) বা
+ *   আদেশের দিন (উৎপাদন) থেকে স্তরে স্তরে পেছনে — পণ্যের "সরবরাহে দিন" (lead_days) বাদ দিলে শুরু বা অর্ডারের শেষ দিন।
+ *   দিন জানা না থাকলে (কেবল ন্যূনতম মজুদ) ফাঁকা — মানে এখনই।
  *
  * ⓘ কয়েক স্তর: আধা-তৈরি মালের নিজের BOM — প্রতিটা পণ্য তার সবচেয়ে নিচের স্তরে একবারই হিসাব হয় (low-level code),
  *   তাই ওপরের সব চাহিদা জমা হওয়ার পরেই তার নিট বের হয়। ⛔ চক্র (ক-এ খ, খ-এ ক) হলে স্তর ২০-এ থামে।
@@ -57,7 +62,7 @@ final class MaterialPlan
         foreach ($this->proposals->proposedByProduct() as $id => $qty) {
             $onOrder[$id] = ['qty' => bcadd((string) ($onOrder[$id]['qty'] ?? '0'), (string) $qty, 6), 'expected_on' => $onOrder[$id]['expected_on'] ?? null];
         }
-        [$inProduction, $stillToIssue] = $this->openOrders();
+        [$inProduction, $stillToIssue, $needBy] = $this->openOrders();
         // ⓘ বন্ধ করা BOM-এ চলা খোলা আদেশের কাঁচামাল — কাঁচামালের স্তরে (১) আনা, নাহলে বাকিটা চোখের আড়ালে থাকত
         foreach (array_keys($stillToIssue) as $id) {
             $levels[$id] ??= 1;
@@ -67,6 +72,7 @@ final class MaterialPlan
         $gross = [];
         foreach (array_keys($levels) as $id) {
             $gross[$id] = (string) ($sales[$id]['qty'] ?? '0');
+            $needBy[$id] = self::earlier($needBy[$id] ?? null, $sales[$id]['due_on'] ?? null);
         }
         foreach ($stillToIssue as $id => $qty) {
             $gross[$id] = bcadd($gross[$id] ?? '0', $qty, 6);
@@ -92,7 +98,11 @@ final class MaterialPlan
                 $net = bcsub($need, bcadd($onHand, $coming, 6), 6);
                 $net = bccomp($net, '0', 6) > 0 ? $net : '0';
 
-                $row = ['product' => $product, 'demand' => $gross[$id] ?? '0', 'min' => $min, 'on_hand' => $onHand, 'coming' => $coming, 'net' => $net];
+                // কবে লাগবে, আর তার জন্য কবের মধ্যে শুরু বা অর্ডার
+                $due = bccomp($net, '0', 6) > 0 ? ($needBy[$id] ?? null) : null;
+                $startBy = $due === null ? null : CarbonImmutable::parse($due)->subDays((int) ($product->lead_days ?? 0))->toDateString();
+
+                $row = ['need_by' => $due, 'start_by' => $startBy, 'late' => $startBy !== null && $startBy < now()->toDateString(), 'product' => $product, 'demand' => $gross[$id] ?? '0', 'min' => $min, 'on_hand' => $onHand, 'coming' => $coming, 'net' => $net];
 
                 if ($bom !== null) {
                     $make[] = $row + ['bom' => $bom, 'sales' => (string) ($sales[$id]['qty'] ?? '0')];
@@ -105,6 +115,7 @@ final class MaterialPlan
                             }
                             $cid = (int) $line->product_id;
                             $gross[$cid] = bcadd($gross[$cid] ?? '0', bcmul($line->grossQty(), $factor, 6), 6);
+                            $needBy[$cid] = self::earlier($needBy[$cid] ?? null, $startBy);
                         }
                     }
 
@@ -175,12 +186,13 @@ final class MaterialPlan
     /**
      * খোলা উৎপাদন আদেশ — তৈরি মালে কত আসা বাকি, আর কাঁচামালে কত দেওয়া বাকি।
      *
-     * @return array{0: array<int, string>, 1: array<int, string>}
+     * @return array{0: array<int, string>, 1: array<int, string>, 2: array<int, ?string>} তৃতীয়টা: কাঁচামাল সবচেয়ে আগে কবে লাগবে
      */
     private function openOrders(): array
     {
         $coming = [];
         $toIssue = [];
+        $needBy = [];
 
         $open = ProductionOrder::query()
             ->whereIn('status', [ProductionOrder::PLANNED, ProductionOrder::RELEASED, ProductionOrder::IN_PROGRESS])
@@ -202,12 +214,23 @@ final class MaterialPlan
             foreach ($this->orders->needs($order) as $need) {
                 $id = (int) $need['line']->product_id;
                 $rest = bcsub($need['qty'], $issued[$id] ?? '0', 6);
-                if (bccomp($rest, '0', 6) > 0) {
+                // ⓘ বিকল্প যা গেছে তা মূলটার এককে — নাহলে দেওয়া হয়ে যাওয়া মাল আবার কেনার তালিকায় উঠত
+                $subId = (int) $need['line']->substitute_product_id;
+                if ($subId !== 0) {
+                    $rest = bcsub($rest, $need['line']->inMainUnits($issued[$subId] ?? '0'), 6);
+                }
+                if (bccomp($rest, '0', 4) > 0) {
                     $toIssue[$id] = bcadd($toIssue[$id] ?? '0', $rest, 6);
+                    $needBy[$id] = self::earlier($needBy[$id] ?? null, $order->planned_on?->toDateString());
                 }
             }
         }
 
-        return [$coming, $toIssue];
+        return [$coming, $toIssue, $needBy];
+    }
+
+    private static function earlier(?string $a, ?string $b): ?string
+    {
+        return $a === null || ($b !== null && $b < $a) ? $b : $a;
     }
 }

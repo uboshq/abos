@@ -26,6 +26,9 @@ class ProductionOrderLot extends Model
 
     public const OUT = 'out';
 
+    /** ⭐ মেঝে থেকে গুদামে ফেরা কাঁচামালের লট — বংশলতিকায় `in` থেকে বাদ যায় ([[LotGenealogy::inputs()]]) */
+    public const BACK = 'ret';
+
     protected $table = 'prd_order_lots';
 
     protected $fillable = ['order_id', 'move_id', 'direction', 'product_id', 'batch_id', 'qty'];

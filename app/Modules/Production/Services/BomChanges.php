@@ -61,7 +61,8 @@ final class BomChanges
 
             foreach ($from->lines as $line) {
                 BomLine::query()->create(['bom_id' => $copy->id, 'product_id' => $line->product_id, 'kind' => $line->kind,
-                    'qty' => $line->qty, 'scrap_percent' => $line->scrap_percent, 'sort' => $line->sort, 'cost_share' => $line->cost_share]);
+                    'qty' => $line->qty, 'scrap_percent' => $line->scrap_percent, 'sort' => $line->sort, 'cost_share' => $line->cost_share,
+                    'substitute_product_id' => $line->substitute_product_id, 'substitute_ratio' => $line->substitute_ratio ?? '1']);
             }
 
             foreach ($from->steps as $step) {

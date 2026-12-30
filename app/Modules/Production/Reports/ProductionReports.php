@@ -111,13 +111,15 @@ final class ProductionReports
                     ->join('prd_bom_lines as bl', fn ($j) => $j->on('bl.bom_id', '=', 'b.id')->where('bl.kind', BomLine::INPUT))
                     ->join('inv_products as m', 'm.id', '=', 'bl.product_id')
                     ->leftJoinSub($used, 'u', fn ($j) => $j->on('u.order_id', '=', 'o.id')->on('u.product_id', '=', 'bl.product_id'))
+                    // ⭐ বিকল্প যা গেছে তা মূল কাঁচামালের এককে — নাহলে বিকল্প দেওয়া আদেশে মূলটা "কম লেগেছে" দেখাত
+                    ->leftJoinSub($used, 'us', fn ($j) => $j->on('us.order_id', '=', 'o.id')->on('us.product_id', '=', 'bl.substitute_product_id'))
                     ->groupBy('bl.product_id', 'm.code', 'm.name_en', 'm.name_bn')
                     ->orderBy('m.code')
                     ->select(['bl.product_id as material_id', self::productName('m', 'material_name')])
                     ->selectRaw('SUM(bl.qty * (1 + bl.scrap_percent / 100) * o.made_qty / NULLIF(b.yield_qty, 0)) as standard_qty')
-                    ->selectRaw('SUM(COALESCE(u.actual_qty, 0)) as actual_qty')
-                    ->selectRaw('SUM(COALESCE(u.actual_qty, 0)) - SUM(bl.qty * (1 + bl.scrap_percent / 100) * o.made_qty / NULLIF(b.yield_qty, 0)) as excess_qty')
-                    ->selectRaw('ROUND((SUM(COALESCE(u.actual_qty, 0)) - SUM(bl.qty * (1 + bl.scrap_percent / 100) * o.made_qty / NULLIF(b.yield_qty, 0)))'
+                    ->selectRaw('SUM(COALESCE(u.actual_qty, 0) + COALESCE(us.actual_qty, 0) / COALESCE(NULLIF(bl.substitute_ratio, 0), 1)) as actual_qty')
+                    ->selectRaw('SUM(COALESCE(u.actual_qty, 0) + COALESCE(us.actual_qty, 0) / COALESCE(NULLIF(bl.substitute_ratio, 0), 1)) - SUM(bl.qty * (1 + bl.scrap_percent / 100) * o.made_qty / NULLIF(b.yield_qty, 0)) as excess_qty')
+                    ->selectRaw('ROUND((SUM(COALESCE(u.actual_qty, 0) + COALESCE(us.actual_qty, 0) / COALESCE(NULLIF(bl.substitute_ratio, 0), 1)) - SUM(bl.qty * (1 + bl.scrap_percent / 100) * o.made_qty / NULLIF(b.yield_qty, 0)))'
                         .' / NULLIF(SUM(bl.qty * (1 + bl.scrap_percent / 100) * o.made_qty / NULLIF(b.yield_qty, 0)), 0) * 100, 2) as excess_pct');
             },
             columns: [

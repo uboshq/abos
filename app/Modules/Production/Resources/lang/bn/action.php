@@ -46,4 +46,5 @@ return [
     'log_breakdown' => 'বিকল লিখুন',
     'new_mp' => 'ছক বসান',
     'record_scrap' => 'নষ্ট লিখুন',
+    'give_back' => 'গুদামে ফেরান',
 ];

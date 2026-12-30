@@ -30,7 +30,9 @@ class BomLine extends Model
 
     protected $table = 'prd_bom_lines';
 
-    protected $fillable = ['bom_id', 'product_id', 'kind', 'qty', 'scrap_percent', 'sort', 'cost_share'];
+    protected $fillable = ['bom_id', 'product_id', 'kind', 'qty', 'scrap_percent', 'sort', 'cost_share',
+        // ⭐ বিকল্প কাঁচামাল আর অনুপাত — মূল ১ এককের বদলে কত একক (৩০ ডিসেম্বর ২০২৬)
+        'substitute_product_id', 'substitute_ratio'];
 
     /** ⓘ নিজের company_id নেই — দেয়াল কাগজের (bom); সরাসরি কোয়েরিও অন্য কোম্পানির সারি পায় না */
     protected function companyParent(): string
@@ -40,7 +42,7 @@ class BomLine extends Model
 
     protected function casts(): array
     {
-        return ['qty' => 'decimal:4', 'scrap_percent' => 'decimal:2', 'sort' => 'integer', 'cost_share' => 'decimal:2'];
+        return ['qty' => 'decimal:4', 'scrap_percent' => 'decimal:2', 'sort' => 'integer', 'cost_share' => 'decimal:2', 'substitute_ratio' => 'decimal:4'];
     }
 
     /** @return BelongsTo<Bom, $this> */
@@ -53,6 +55,20 @@ class BomLine extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    /** @return BelongsTo<Product, $this> */
+    public function substitute(): BelongsTo
+    {
+        return $this->belongsTo(Product::class, 'substitute_product_id');
+    }
+
+    /** বিকল্পের পরিমাণ মূল কাঁচামালের এককে — বিকল্প ÷ অনুপাত */
+    public function inMainUnits(string $substituteQty): string
+    {
+        $ratio = (string) ($this->substitute_ratio ?? '1');
+
+        return bcdiv($substituteQty, bccomp($ratio, '0', 4) > 0 ? $ratio : '1', 6);
     }
 
     /** অপচয় ধরে এক BOM-এ আসলে কত লাগে: qty × (1 + scrap% ÷ 100) */

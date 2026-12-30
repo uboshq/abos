@@ -208,7 +208,7 @@ final class AProductionOrderRunsFromItsScreensTest extends TestCase
             'production.order.receive' => 'production.order.manage', 'production.order.close' => 'production.order.manage',
             'production.order.cancel' => 'production.order.manage',
             'production.mrp.index' => 'production.view', 'production.mrp.make' => 'production.order.manage', 'production.mrp.buy' => 'production.order.manage',
-            'production.order.time' => 'production.order.manage',
+            'production.order.time' => 'production.order.manage', 'production.order.giveback' => 'production.order.manage',
             'production.order.jobout' => 'production.order.manage',
             'production.report.show' => 'production.report',
             'production.qc.index' => 'production.view',

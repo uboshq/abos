@@ -84,7 +84,9 @@
                 </div>
                 @foreach ($bom->lines as $line)
                     <div role="row" class="contents">
-                        <div role="cell">{{ $line->product?->name() }}</div>
+                        <div role="cell">{{ $line->product?->name() }}
+                            @if ($line->substitute)<span class="block text-xs text-(--color-ink-muted)" data-bom-substitute>{{ __('production::field.substitute_line', ['name' => $line->substitute->name(), 'ratio' => $qty($line->substitute_ratio)]) }}</span>@endif
+                        </div>
                         <div role="cell">{{ __('production::field.kind_'.$line->kind) }}</div>
                         <div role="cell" class="num text-end">{{ $qty($line->qty) }} {{ $line->product?->unit?->name() }}</div>
                         <div role="cell" class="num text-end">{{ $qty($line->scrap_percent) }}%</div>

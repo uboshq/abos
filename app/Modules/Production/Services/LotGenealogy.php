@@ -67,7 +67,7 @@ final class LotGenealogy
             $order = $made->order;
             $inputs = [];
 
-            foreach ($order->lots()->where('direction', ProductionOrderLot::IN)->with(['batch.product', 'product'])->orderBy('id')->get() as $in) {
+            foreach ($this->inputs($order) as $in) {
                 $inputs[] = [
                     'lot' => $in,
                     'tree' => $in->batch === null || isset($seen[$in->batch_id]) ? null : $this->back($in->batch, $depth + 1, $seen),
@@ -97,6 +97,11 @@ final class LotGenealogy
         foreach ($this->lots($batch, ProductionOrderLot::IN)->groupBy('order_id') as $ins) {
             $order = $ins->first()->order;
             $outputs = [];
+            // ⭐ পুরোটা গুদামে ফিরে গেলে এই আদেশে লটটা খরচই হয়নি — ফেরত ডাকার তালিকায় আদেশটা ভুল হত
+            $used = $this->inputs($order)->where('batch_id', $batch->id)->reduce(fn (string $s, ProductionOrderLot $l) => bcadd($s, (string) $l->qty, 4), '0');
+            if (bccomp($used, '0', 4) <= 0) {
+                continue;
+            }
 
             foreach ($order->lots()->where('direction', ProductionOrderLot::OUT)->with(['batch.product', 'product'])->orderBy('id')->get() as $out) {
                 $outputs[] = [
@@ -105,7 +110,7 @@ final class LotGenealogy
                 ];
             }
 
-            $node['used_in'][] = ['order' => $order, 'qty' => $ins->reduce(fn (string $s, ProductionOrderLot $l) => bcadd($s, (string) $l->qty, 4), '0'),
+            $node['used_in'][] = ['order' => $order, 'qty' => $used,
                 'outputs' => $outputs];
         }
 
@@ -128,6 +133,29 @@ final class LotGenealogy
     }
 
     /**
+     * আদেশে সত্যিই খরচ হওয়া কাঁচামালের লট — দেওয়া − গুদামে ফেরা ([[ProductionOrders::returnMaterials()]]); শেষে দেওয়া সারি থেকে আগে বাদ।
+     *
+     * @return Collection<int, ProductionOrderLot>
+     */
+    private function inputs(ProductionOrder $order): Collection
+    {
+        $rows = $order->lots()->whereIn('direction', [ProductionOrderLot::IN, ProductionOrderLot::BACK])->with(['batch.product', 'product'])->orderBy('id')->get();
+        $back = $rows->where('direction', ProductionOrderLot::BACK)->groupBy('batch_id')
+            ->map(fn ($lots) => $lots->reduce(fn (string $s, ProductionOrderLot $l) => bcadd($s, (string) $l->qty, 4), '0'))->all();
+
+        return $rows->where('direction', ProductionOrderLot::IN)->reverse()->map(function (ProductionOrderLot $lot) use (&$back): ProductionOrderLot {
+            $off = $back[$lot->batch_id] ?? '0';
+            if (bccomp($off, '0', 4) > 0) {
+                $take = bccomp($off, (string) $lot->qty, 4) > 0 ? (string) $lot->qty : $off;
+                $back[$lot->batch_id] = bcsub($off, $take, 4);
+                $lot->qty = bcsub((string) $lot->qty, $take, 4); // ⓘ কেবল দেখানোর জন্য, save নয়
+            }
+
+            return $lot;
+        })->filter(fn (ProductionOrderLot $lot): bool => bccomp((string) $lot->qty, '0', 4) > 0)->reverse()->values();
+    }
+
+    /**
      * লট ছাড়া কাঁচামাল — লট না-ধরা পণ্য (লবণ, পানি): গাছে নাম আর পরিমাণ থাকে, লট "—", যাতে তালিকা অসম্পূর্ণ না দেখায়।
      *
      * @return list<array{product: mixed, qty: string}>
@@ -136,11 +164,13 @@ final class LotGenealogy
     {
         $lotted = $order->lots()->where('direction', ProductionOrderLot::IN)->pluck('product_id')->all();
 
-        return $order->moves()->where('kind', ProductionOrderMove::ISSUE)
+        return $order->moves()->whereIn('kind', [ProductionOrderMove::ISSUE, ProductionOrderMove::RETURN])
             ->whereNotIn('product_id', $lotted === [] ? [0] : $lotted)
             ->with('product')->get()
             ->groupBy('product_id')
-            ->map(fn ($moves) => ['product' => $moves->first()->product, 'qty' => $moves->reduce(fn (string $s, $m) => bcadd($s, (string) $m->qty, 4), '0')])
+            ->map(fn ($moves) => ['product' => $moves->first()->product, 'qty' => $moves->reduce(fn (string $s, $m) => $m->kind === ProductionOrderMove::RETURN
+                ? bcsub($s, (string) $m->qty, 4) : bcadd($s, (string) $m->qty, 4), '0')])
+            ->filter(fn (array $row): bool => bccomp($row['qty'], '0', 4) > 0)
             ->values()->all();
     }
 

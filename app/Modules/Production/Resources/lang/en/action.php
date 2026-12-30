@@ -46,4 +46,5 @@ return [
     'log_breakdown' => 'Log breakdown',
     'new_mp' => 'Add plan',
     'record_scrap' => 'Record scrap',
+    'give_back' => 'Return to store',
 ];

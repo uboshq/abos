@@ -76,16 +76,19 @@ class MaterialPlanController extends Controller
         $pr = DB::transaction(function () use ($proposals): array {
             $this->lockTheCompany();
             $lines = [];
+            $neededBy = null;
             foreach ($this->plan->run()['buy'] as $r) {
                 if (bccomp($r['net'], '0', 4) > 0) {
                     $lines[] = ['product_id' => (int) $r['product']->id, 'qty' => self::up($r['net'])];
+                    // ⭐ চাহিদাপত্রে সবচেয়ে আগের দরকারের দিন — ক্রয় জানে কোনটা আগে
+                    $neededBy = $r['need_by'] !== null && ($neededBy === null || $r['need_by'] < $neededBy) ? $r['need_by'] : $neededBy;
                 }
             }
             if ($lines === []) {
                 throw ValidationException::withMessages(['buy' => __('production::message.mrp_nothing_to_buy')]);
             }
 
-            return $proposals->propose($lines, __('production::message.mrp_purpose'));
+            return $proposals->propose($lines, __('production::message.mrp_purpose'), $neededBy);
         });
         $back = redirect()->route('production.mrp.index')->with('saved', __('production::message.mrp_proposed', ['no' => $pr['no']]));
 

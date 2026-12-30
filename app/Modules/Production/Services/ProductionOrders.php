@@ -172,7 +172,7 @@ final class ProductionOrders
      */
     public function needs(ProductionOrder $order, ?string $forQty = null): array
     {
-        $bom = $order->bom()->with('inputs.product')->firstOrFail();
+        $bom = $order->bom()->with(['inputs.product', 'inputs.substitute'])->firstOrFail();
         $factor = bcdiv($forQty ?? (string) $order->planned_qty, (string) $bom->yield_qty, 8);
 
         return $bom->inputs
@@ -246,6 +246,153 @@ final class ProductionOrders
 
             return $order->fresh();
         });
+    }
+
+    /**
+     * মেঝেতে কোন কাঁচামাল কত আছে — দেওয়া − ফেরত, লট ধরে (লট না-ধরা পণ্যে `batch` null)। ফেরতের ঘরগুলো এখান থেকেই।
+     *
+     * @return list<array{product: Product, batch: ?Batch, qty: string}>
+     */
+    public function onTheFloor(ProductionOrder $order): array
+    {
+        $net = [];
+        foreach ($order->moves()->with('product')->whereIn('kind', [ProductionOrderMove::ISSUE, ProductionOrderMove::RETURN])->orderBy('id')->get() as $move) {
+            $id = (int) $move->product_id;
+            $net[$id] ??= ['product' => $move->product, 'qty' => '0', 'lots' => []];
+            $net[$id]['qty'] = bcadd($net[$id]['qty'], $move->kind === ProductionOrderMove::RETURN ? bcmul((string) $move->qty, '-1', 4) : (string) $move->qty, 4);
+        }
+
+        foreach ($order->lots()->with('batch')->whereIn('direction', [ProductionOrderLot::IN, ProductionOrderLot::BACK])->orderBy('id')->get() as $lot) {
+            $id = (int) $lot->product_id;
+            if (! isset($net[$id]) || $lot->batch === null) {
+                continue;
+            }
+            $net[$id]['lots'][$lot->batch_id] ??= ['batch' => $lot->batch, 'qty' => '0'];
+            $net[$id]['lots'][$lot->batch_id]['qty'] = bcadd($net[$id]['lots'][$lot->batch_id]['qty'],
+                $lot->direction === ProductionOrderLot::BACK ? bcmul((string) $lot->qty, '-1', 4) : (string) $lot->qty, 4);
+        }
+
+        $rows = [];
+        foreach ($net as $row) {
+            $plain = $row['qty'];
+            foreach ($row['lots'] as $lot) {
+                $plain = bcsub($plain, $lot['qty'], 4);
+                if (bccomp($lot['qty'], '0', 4) > 0) {
+                    $rows[] = ['product' => $row['product'], 'batch' => $lot['batch'], 'qty' => $lot['qty']];
+                }
+            }
+            if (bccomp($plain, '0', 4) > 0) {
+                $rows[] = ['product' => $row['product'], 'batch' => null, 'qty' => $plain];
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * ⭐ কাঁচামাল ফেরত — মেঝেতে যা বেঁচে গেল তা গুদামে, চলতি কাজ থেকে (Dr ১১২০ / Cr ১১২২), যে দরে বেরিয়েছিল তার গড়ে
+     *   (৩০ ডিসেম্বর ২০২৬; SAP-এর movement 262, D365-এর negative picking list)। ⓘ মাথার নথি আর রিপোর্ট শুরু থেকেই ফেরত ধরত,
+     *   কিন্তু ফেরত লেখার পথ ছিল না — বাড়তি মাল গুদামে ফিরলেও খাতায় ফিরত না, বন্ধে ক্ষতি হয়ে যেত।
+     * ⛔ মেঝেতে ওই লটের যতটা আছে তার বেশি নয়, আর দেওয়ার দিনের আগে নয়। সবটা ফিরলে (কিছু বানানো হয়নি) আদেশ আবার "ছাড়া" —
+     *   তখন বাতিলও করা যায়।
+     *
+     * @param  list<array{product_id: int, batch_id: ?int, qty: string}>  $lines
+     */
+    public function returnMaterials(ProductionOrder $order, array $lines, ?string $note = null, ?string $on = null): ProductionOrder
+    {
+        $lines = array_values(array_filter($lines, fn (array $l): bool => bccomp($l['qty'], '0', 4) > 0));
+        if ($lines === []) {
+            throw ValidationException::withMessages(['back' => __('production::message.nothing_returned')]);
+        }
+
+        $date = Carbon::parse($on ?? now());
+
+        return DB::transaction(function () use ($order, $lines, $note, $date): ProductionOrder {
+            $order = $this->locked($order);
+            $this->assertStatus($order, [ProductionOrder::IN_PROGRESS, ProductionOrder::DONE]);
+            $warehouse = $this->warehouse($order);
+            $total = '0';
+
+            foreach ($lines as $line) {
+                $row = collect($this->onTheFloor($order))->first(fn (array $r): bool => (int) $r['product']->id === $line['product_id']
+                    && ($r['batch'] === null ? null : (int) $r['batch']->id) === $line['batch_id']);
+
+                if ($row === null || bccomp($line['qty'], $row['qty'], 4) > 0) {
+                    throw ValidationException::withMessages(['back' => __('production::message.return_too_much', [
+                        'product' => $row['product'] ?? null ? $row['product']->name() : '#'.$line['product_id'],
+                        'left' => rtrim(rtrim($row['qty'] ?? '0', '0'), '.') ?: '0',
+                    ])]);
+                }
+
+                $moves = $order->moves()->where('product_id', $line['product_id'])->whereIn('kind', [ProductionOrderMove::ISSUE, ProductionOrderMove::RETURN])->get();
+                if ($date->toDateString() < $moves->where('kind', ProductionOrderMove::ISSUE)->min(fn (ProductionOrderMove $m) => $m->moved_on->toDateString())) {
+                    throw ValidationException::withMessages(['on' => __('production::message.return_before_issue', ['product' => $row['product']->name()])]);
+                }
+
+                // যে দরে বেরিয়েছিল তার গড় — সবটা ফিরলে বাকি সবটা, যাতে পয়সা চলতি কাজে না থেকে যায়
+                $net = fn (string $field): string => $moves->reduce(fn (string $s, ProductionOrderMove $m) => $m->kind === ProductionOrderMove::RETURN
+                    ? bcsub($s, (string) $m->{$field}, 4) : bcadd($s, (string) $m->{$field}, 4), '0');
+                $left = $net('qty');
+                $cost = bccomp($line['qty'], $left, 4) === 0 ? $net('cost') : bcdiv(bcmul($net('cost'), $line['qty'], 8), $left, 4);
+
+                $this->stock->move(product: $row['product'], warehouse: $warehouse, sourceType: ProductionOrder::STOCK_SOURCE, sourceId: $order->id,
+                    floor: $line['qty'], date: $date, documentNo: $order->document_no, batch: $row['batch']);
+                foreach (self::layers($cost, $line['qty']) as [$layerQty, $layerCost]) {
+                    $this->costs->receive(product: $row['product'], qty: $layerQty, unitCost: $layerCost, sourceType: ProductionOrder::STOCK_SOURCE,
+                        sourceId: $order->id, documentNo: $order->document_no, date: $date, batch: $row['batch']);
+                }
+
+                $move = ProductionOrderMove::query()->create(['order_id' => $order->id, 'product_id' => $line['product_id'], 'kind' => ProductionOrderMove::RETURN,
+                    'qty' => $line['qty'], 'cost' => $cost, 'moved_on' => $date->toDateString(),
+                    'note' => $note === null ? null : mb_substr(trim($note), 0, 200), 'created_by' => auth()->id()]);
+                if ($row['batch'] !== null) {
+                    ProductionOrderLot::query()->create(['order_id' => $order->id, 'move_id' => $move->id, 'direction' => ProductionOrderLot::BACK,
+                        'product_id' => $line['product_id'], 'batch_id' => $row['batch']->id, 'qty' => $line['qty']]);
+                }
+                if (bccomp($cost, '0', 4) > 0) {
+                    $this->post($order, (int) $move->id, $date, StandardChart::INVENTORY, StandardChart::WORK_IN_PROGRESS, $cost, 'return');
+                }
+                $total = bcadd($total, $cost, 4);
+            }
+
+            $order->forceFill(['material_cost' => bcsub((string) $order->material_cost, $total, 4)])->save();
+
+            if ($this->onTheFloor($order) === [] && $this->nothingElseHappened($order)) {
+                $order->forceFill(['status' => ProductionOrder::RELEASED])->save();
+            }
+
+            return $order->fresh();
+        });
+    }
+
+    /** কাঁচামাল দেওয়া-ফেরত ছাড়া আদেশে আর কিছু হয়নি — গ্রহণ, নষ্ট, সময়, বাইরের কাজ, কিছুই না */
+    private function nothingElseHappened(ProductionOrder $order): bool
+    {
+        return bccomp((string) $order->made_qty, '0', 4) === 0
+            && bccomp((string) $order->material_cost, '0', 4) === 0
+            && bccomp((string) $order->conversion_cost, '0', 4) === 0
+            && ! $order->moves()->whereNotIn('kind', [ProductionOrderMove::ISSUE, ProductionOrderMove::RETURN])->exists()
+            && ! $order->jobWorks()->exists();
+    }
+
+    /**
+     * ⭐ গুদামে আছে কি না — এখনো দেওয়া বাকি যা, আদেশের গুদামে তা না থাকলে কত কম (SAP-এর material availability check)।
+     *   ⓘ আটকায় না, বলে: মাল পথে থাকতে পারে, আর বিকল্পও থাকতে পারে।
+     *
+     * @param  list<array{product: mixed, left: string}>  $rows
+     * @return array<int, array{on_hand: string, short: string}>
+     */
+    public function availability(ProductionOrder $order, array $rows): array
+    {
+        $warehouse = $this->warehouse($order);
+        $out = [];
+        foreach ($rows as $row) {
+            $onHand = $this->stock->availableQty($row['product'], $warehouse);
+            $short = bcsub($row['left'], $onHand, 4);
+            $out[(int) $row['product']->id] = ['on_hand' => $onHand, 'short' => bccomp($short, '0', 4) > 0 ? $short : '0'];
+        }
+
+        return $out;
     }
 
     /**
@@ -831,6 +978,15 @@ final class ProductionOrders
             $used[(int) $move->product_id] = bcadd($used[(int) $move->product_id] ?? '0', bcmul((string) $move->qty, $sign, 4), 4);
         }
 
+        // ⭐ বিকল্প কাঁচামাল মূলটার এককে আর মূলটার আদর্শ দরে — দরের ফারাক দামের পার্থক্যে যায়, পরিমাণের পার্থক্যে নয়
+        foreach ($order->bom()->with('inputs')->first()?->inputs ?? [] as $line) {
+            $subId = (int) $line->substitute_product_id;
+            if ($subId !== 0 && isset($used[$subId])) {
+                $used[(int) $line->product_id] = bcadd($used[(int) $line->product_id] ?? '0', $line->inMainUnits($used[$subId]), 6);
+                unset($used[$subId]);
+            }
+        }
+
         $qty = '0';
         $atStandardRate = '0';
         foreach ($used + array_fill_keys(array_keys($standard['materials']), '0') as $id => $_) {
@@ -972,7 +1128,7 @@ final class ProductionOrders
     /**
      * BOM যা বলে বনাম যা দেওয়া হয়েছে — প্রতিটা কাঁচামালে (আদেশের পাতা আর মেঝের পর্দা একই হিসাব পড়ে)।
      *
-     * @return list<array{product: mixed, need: string, issued: string, left: string}>
+     * @return list<array{product: mixed, need: string, issued: string, left: string, substitute: ?Product, ratio: string, sub_issued: string}>
      */
     public function materialRows(ProductionOrder $order): array
     {
@@ -982,10 +1138,14 @@ final class ProductionOrders
                 ? bcsub($sum, (string) $m->qty, 4) : bcadd($sum, (string) $m->qty, 4), '0'));
 
         return collect($this->needs($order))->map(function (array $n) use ($issued): array {
-            $got = (string) ($issued[$n['line']->product_id] ?? '0');
-            $left = bcsub($n['qty'], $got, 4);
+            $line = $n['line'];
+            $got = (string) ($issued[$line->product_id] ?? '0');
+            // ⭐ বিকল্প যা গেছে তা মূল কাঁচামালের এককে ধরে বাকি — নাহলে বিকল্প দেওয়ার পরেও পুরোটা "বাকি" দেখাত, আর দুবার যেত
+            $sub = $line->substitute_product_id === null ? '0' : (string) ($issued[$line->substitute_product_id] ?? '0');
+            $left = bcadd(bcsub(bcsub($n['qty'], $got, 6), $line->inMainUnits($sub), 6), '0.00004', 4);
 
-            return ['product' => $n['line']->product, 'need' => $n['qty'], 'issued' => $got, 'left' => bccomp($left, '0', 4) > 0 ? $left : '0'];
+            return ['product' => $line->product, 'need' => $n['qty'], 'issued' => $got, 'left' => bccomp($left, '0', 4) > 0 ? $left : '0',
+                'substitute' => $line->substitute_product_id === null ? null : $line->substitute, 'ratio' => (string) ($line->substitute_ratio ?? '1'), 'sub_issued' => $sub];
         })->values()->all();
     }
 

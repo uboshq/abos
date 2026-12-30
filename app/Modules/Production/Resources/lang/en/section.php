@@ -31,4 +31,5 @@ return [
     'log_breakdown' => 'Log a breakdown',
     'new_mp' => 'New service plan',
     'recent_downtime' => 'Downtime, last 30 days',
+    'give_back' => 'Return materials',
 ];

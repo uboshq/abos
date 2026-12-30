@@ -8,6 +8,11 @@
     $qty = fn ($v) => \App\Core\Support\Money::quantity((string) $v, 3);
     $unit = fn ($r) => (string) $r['product']->unit?->code;
 
+    $by = fn ($r) => bccomp((string) $r['net'], '0', 4) <= 0 ? '' : new \Illuminate\Support\HtmlString(
+        $r['start_by'] === null
+            ? e(__('production::field.mrp_now'))
+            : '<span '.($r['late'] ? 'class="text-(--color-danger)" data-mrp-late' : '').'>'.e(\App\Core\Support\DateFormat::format($r['start_by'])).($r['late'] ? ' · '.e(__('production::field.mrp_late')) : '').'</span>');
+
     $makeColumns = [
         ['key' => 'item', 'label' => __('production::field.product'), 'width' => '16rem', 'render' => fn ($r) => $r['product']->name()],
         ['key' => 'bom', 'label' => __('production::field.bom'), 'width' => '8rem', 'render' => fn ($r) => $r['bom']->code.' v'.$r['bom']->version],
@@ -17,6 +22,7 @@
         ['key' => 'on_hand', 'label' => __('production::field.mrp_on_hand'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($r) => $qty($r['on_hand'])],
         ['key' => 'coming', 'label' => __('production::field.mrp_coming'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($r) => $qty($r['coming'])],
         ['key' => 'net', 'label' => __('production::field.mrp_to_make'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($r) => $qty($r['net']).' '.$unit($r)],
+        ['key' => 'start_by', 'label' => __('production::field.mrp_start_by'), 'width' => '9rem', 'render' => $by],
     ];
 
     $buyColumns = [
@@ -26,6 +32,7 @@
         ['key' => 'on_hand', 'label' => __('production::field.mrp_on_hand'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($r) => $qty($r['on_hand'])],
         ['key' => 'coming', 'label' => __('production::field.mrp_on_order'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($r) => $qty($r['coming'])],
         ['key' => 'net', 'label' => __('production::field.mrp_to_buy'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($r) => $qty($r['net']).' '.$unit($r)],
+        ['key' => 'start_by', 'label' => __('production::field.mrp_order_by'), 'width' => '9rem', 'render' => $by],
         ['key' => 'rate', 'label' => __('production::field.mrp_rate'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($r) => $money($r['rate'])],
         ['key' => 'cost', 'label' => __('production::field.mrp_cost'), 'numeric' => true, 'width' => '8rem', 'total' => 'money', 'render' => fn ($r) => $money($r['cost'])],
     ];
