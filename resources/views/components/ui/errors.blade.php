@@ -51,6 +51,16 @@
         fn ($message) => $pageText === null || ! preg_match(
             '/>\s?'.preg_quote(trim((string) preg_replace('/\s+/u', ' ', e($message))), '/').'\s?</u', $pageText)));
 @endphp
+{{-- ⭐ সারির ভুল সারির পাশেও — অনুরোধে একবার ([[RowErrors]], `row-errors.js`; অডিট B-11, ৩০ ডিসেম্বর ২০২৬) --}}
+@if (isset($errors) && $errors->any() && ! request()->attributes->get('ui.errors.rows', false))
+    @php
+        request()->attributes->set('ui.errors.rows', true);
+        $rowErrors = \App\Core\Support\RowErrors::of($errors->getBag('default'), request()->hasSession() ? (array) old() : []);
+    @endphp
+    @if ($rowErrors !== [])
+        <div hidden data-row-errors="{{ json_encode($rowErrors, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) }}"></div>
+    @endif
+@endif
 @if ($errorsToShow !== [])
     @php(request()->attributes->set('ui.errors.drawn', true))
     <div role="alert"

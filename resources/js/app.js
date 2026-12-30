@@ -74,6 +74,7 @@ import { guardAllBranchesView } from './all-branches-view.js'
 import { pageSkeleton } from './page-skeleton.js'
 import { initClearFixedError } from './clear-fixed-error.js'
 import { focusFirstField } from './first-field.js'
+import { showRowErrors } from './row-errors.js'
 import { installCounterMode } from './counter-mode.js'
 import { handPrintToFrame, listenForPrintForms, listenForPrintLinks } from './print-frame.js'
 
@@ -372,5 +373,7 @@ initSubmitOnChange()
 initClearFixedError()
 // ⭐ নতুন কিছু বানানোর পাতায় কার্সর প্রথম ঘরে — Alpine পাতা এঁকে শেষ করার পরের ফ্রেমে ([[first-field.js]])
 addEventListener('load', () => requestAnimationFrame(() => focusFirstField()))
+// ⭐ সারির ভুল ঠিক সেই ঘরের নিচে — সারিগুলো Alpine আঁকার পরে ([[row-errors.js]])
+addEventListener('load', () => requestAnimationFrame(() => showRowErrors()))
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => initCatalogPick())
 else initCatalogPick()
