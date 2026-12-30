@@ -170,6 +170,10 @@
                                                 · {{ __('purchase::field.quote_expired') }}
                                             </span>
                                         @endif
+
+                                        @if ((int) $rfq->awarded_quotation_id === (int) $row['quotation']->id)
+                                            <x-ui.badge tone="success">{{ __('purchase::quotes.taken') }}</x-ui.badge>
+                                        @endif
                                     </td>
 
                                     <td class="num text-end" data-label="{{ __('purchase::field.goods_total') }}">
@@ -197,6 +201,38 @@
                 </div>
             @endif
         </section>
+
+        {{-- ── কার দর নেওয়া হলো ── ⛔ ছকটা কাউকে বাছে না; মানুষ বাছেন, আর কারণটা কাগজে থাকে ([[RfqService::award()]]) --}}
+        @if ($rfq->awardedQuotation)
+            <section data-boxed data-rfq-award
+                     class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+                <h2 class="mb-1 font-semibold">{{ __('purchase::quotes.taken') }}: {{ $rfq->awardedQuotation->supplier?->name() ?? '—' }}</h2>
+                <p class="text-(--color-ink-muted)">
+                    {{ __('purchase::quotes.awarded_on') }}: {{ \App\Core\Support\DateFormat::format($rfq->awarded_at) }}
+                    · {{ __('purchase::quotes.awarded_by') }}: {{ $rfq->awarder?->name ?? '—' }}
+                </p>
+                @if ($rfq->award_reason)
+                    <p class="mt-1">{{ __('purchase::quotes.award_reason') }}: {{ $rfq->award_reason }}</p>
+                @endif
+            </section>
+        @endif
+
+        @if ($comparison !== [])
+            @can('award', $rfq)
+                <form method="POST" action="{{ route('purchase.rfq.award', $rfq) }}" data-boxed data-rfq-award-form
+                      class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                    @csrf
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <x-ui.select name="quotation_id" :label="__('purchase::quotes.award_which')" placeholder="-" required
+                                     :options="collect($comparison)->reject(fn ($row) => $row['expired'])->mapWithKeys(fn ($row) => [$row['quotation']->id => ($row['supplier']?->name() ?? '—').' · '.\App\Core\Support\Money::format($row['total'])])"
+                                     :selected="old('quotation_id', $rfq->awarded_quotation_id)" />
+                        <x-ui.field name="award_reason" :label="__('purchase::quotes.award_reason')" :value="old('award_reason')" maxlength="500" />
+                    </div>
+                    <p class="text-xs text-(--color-ink-muted)">{{ __('purchase::quotes.award_hint') }}</p>
+                    <x-ui.button type="submit" tone="primary">{{ $rfq->awarded_quotation_id ? __('purchase::quotes.award_change') : __('purchase::quotes.award') }}</x-ui.button>
+                </form>
+            @endcan
+        @endif
 
         {{-- ── কে জবাব দেননি ─────────────────────────────────────────
              ⭐ এটাই তাগাদার তালিকা। ⛔ এটা ছাড়া RFQ কেবল একটা পাঠানো

@@ -57,4 +57,13 @@ class RfqPolicy
         return $user->can('purchase.quotation.create')
             && $document->status === DocumentStatus::CONFIRMED;
     }
+
+    /**
+     * ⭐ কার দর নেওয়া হলো — নিজের চাবি: যিনি দর টোকেন তিনিই বিজয়ী বাছবেন, এমন যেন না হয়।
+     */
+    public function award(User $user, Rfq $document): bool
+    {
+        return $user->can('purchase.rfq.award')
+            && in_array($document->status, [DocumentStatus::CONFIRMED, DocumentStatus::CLOSED], true);
+    }
 }

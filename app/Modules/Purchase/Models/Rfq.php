@@ -37,6 +37,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property \Illuminate\Support\Carbon $trx_date
  * @property \Illuminate\Support\Carbon|null $respond_by
  * @property \Illuminate\Support\Carbon|null $cancelled_at
+ * @property \Illuminate\Support\Carbon|null $awarded_at
  */
 class Rfq extends Model
 {
@@ -53,6 +54,7 @@ class Rfq extends Model
         'company_id', 'branch_id', 'document_no', 'trx_date', 'respond_by',
         'warehouse_id', 'purchase_requisition_id', 'terms', 'narration',
         'status', 'created_by', 'cancelled_by', 'cancelled_at', 'cancel_reason',
+        'awarded_quotation_id', 'awarded_by', 'awarded_at', 'award_reason',
     ];
 
     protected function casts(): array
@@ -61,6 +63,7 @@ class Rfq extends Model
             'trx_date' => 'date',
             'respond_by' => 'date',
             'cancelled_at' => 'datetime',
+            'awarded_at' => 'datetime',
         ];
     }
 
@@ -109,6 +112,22 @@ class Rfq extends Model
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
+    }
+
+    /**
+     * ⭐ যে দরটা নেওয়া হলো ([[RfqService::award()]])।
+     *
+     * @return BelongsTo<Quotation, $this>
+     */
+    public function awardedQuotation(): BelongsTo
+    {
+        return $this->belongsTo(Quotation::class, 'awarded_quotation_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function awarder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'awarded_by');
     }
 
     /** @return BelongsTo<User, $this> */

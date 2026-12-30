@@ -152,6 +152,7 @@ class ReportPaths {
     '/purchase/reports/pending-orders': 'purchase.pending_orders',
     '/purchase/reports/price-analysis': 'purchase.price_analysis',
     '/purchase/reports/price-history': 'purchase.price_history',
+    '/purchase/reports/quotation-awards': 'purchase.quotation_awards',
     '/purchase/reports/quotation-compare': 'purchase.quotation_compare',
     '/purchase/reports/register': 'purchase.register',
     '/purchase/reports/return-on-capital': 'purchase.return_on_capital',

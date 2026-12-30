@@ -53,6 +53,7 @@ class RfqController extends Controller implements HasMiddleware
             ...static::resourcePermissions(Rfq::class, 'rfq'),
             new Middleware('can:send,rfq', only: ['send']),
             new Middleware('can:quote,rfq', only: ['quote', 'storeQuote']),
+            new Middleware('can:award,rfq', only: ['award']),
         ];
     }
 
@@ -135,7 +136,7 @@ class RfqController extends Controller implements HasMiddleware
      */
     public function show(Request $request, Rfq $rfq): View
     {
-        $rfq->load(['lines.product.unit', 'suppliers', 'quotations.lines', 'quotations.supplier', 'warehouse']);
+        $rfq->load(['lines.product.unit', 'suppliers', 'quotations.lines', 'quotations.supplier', 'warehouse', 'awardedQuotation.supplier', 'awarder']);
 
         return view('purchase::rfq.show', [
             'menu' => $this->menu->forUser($request->user()),
@@ -157,6 +158,21 @@ class RfqController extends Controller implements HasMiddleware
         return redirect()
             ->route('purchase.rfq.show', $rfq)
             ->with('saved', __('purchase::message.rfq_sent'));
+    }
+
+    /** ⭐ কার দর নেওয়া হলো ([[RfqService::award()]]) */
+    public function award(Request $request, Rfq $rfq): RedirectResponse
+    {
+        $data = $request->validate([
+            'quotation_id' => ['required', 'integer'],
+            'award_reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $this->rfqs->award($rfq, (int) $data['quotation_id'], $data['award_reason'] ?? null);
+
+        return redirect()
+            ->route('purchase.rfq.show', $rfq)
+            ->with('saved', __('purchase::quotes.award_saved'));
     }
 
     /**

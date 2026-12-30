@@ -19,6 +19,7 @@ use App\Modules\Purchase\Reports\PaymentDueReport;
 use App\Modules\Purchase\Reports\PurchaseAnalysisReports;
 use App\Modules\Purchase\Reports\PurchaseRegisterReports;
 use App\Modules\Purchase\Reports\PurchaseReports;
+use App\Modules\Purchase\Reports\QuotationAwardReport;
 use App\Modules\Purchase\Reports\QuotationCompareReport;
 use App\Modules\Purchase\Reports\ReturnOnCapitalReport;
 use App\Modules\Purchase\Reports\SettlementReport;
@@ -278,6 +279,10 @@ return [
             ['report_group' => 'purchases', 'label' => 'purchase::quotes.title', 'icon' => 'scale', 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'quotation-compare'], 'permission' => 'purchase.report', 'needs_setting' => 'purchase.full_process'],
 
+            // ⭐ কার দর নেওয়া হলো, আর সবচেয়ে কমটা না নিলে কেন ([[QuotationAwardReport]])
+            ['report_group' => 'purchases', 'label' => 'purchase::quotes.awards_title', 'icon' => 'check', 'route' => 'purchase.report.show',
+                'route_params' => ['slug' => 'quotation-awards'], 'permission' => 'purchase.report', 'needs_setting' => 'purchase.full_process'],
+
             // ⭐ চুক্তির দর আর সীমা বনাম বিলের কেনা ([[ContractUseReport]])
             ['report_group' => 'purchases', 'label' => 'purchase::contract_use.title', 'icon' => 'handover', 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'contract-use'], 'permission' => 'purchase.report', 'needs_setting' => 'purchase.full_process'],
@@ -371,6 +376,7 @@ return [
 
         'purchase.rfq.view',
         'purchase.rfq.create',
+        'purchase.rfq.award',
         'purchase.quotation.create',
 
         'purchase.order.view',
@@ -493,7 +499,7 @@ return [
              * কথা বলতে বাধ্য হতেন — ওটা তাঁর কাজ নয়, আর তাঁর দর
              * জানারও কথা নয়।
              */
-            'purchase.rfq.view', 'purchase.rfq.create',
+            'purchase.rfq.view', 'purchase.rfq.create', 'purchase.rfq.award',
 
             /*
              * ⛔ চুক্তি লেখা আর চালু করা দুইটা আলাদা চাবি, আর দুইটাই
@@ -628,6 +634,7 @@ return [
         PaymentDueReport::class,
         // ⭐ দর চাওয়া ও কোটেশন (৩০ ডিসেম্বর ২০২৬)
         QuotationCompareReport::class,
+        QuotationAwardReport::class,
         // ⭐ চুক্তি বনাম কেনা (৩০ ডিসেম্বর ২০২৬)
         ContractUseReport::class,
     ],

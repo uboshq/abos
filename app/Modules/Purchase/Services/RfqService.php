@@ -328,6 +328,55 @@ final class RfqService
     }
 
     /**
+     * ⭐ কার দর নেওয়া হলো — সিদ্ধান্তটা মানুষের, প্রমাণটা কাগজে (৩০ ডিসেম্বর ২০২৬)।
+     *
+     * ⛔ সবচেয়ে কমটা না নিলে, আর আগের বাছাই বদলালে, কারণ লিখতে হয় — নিরীক্ষকের প্রথম প্রশ্ন ওটাই। মেয়াদ পেরোনো দর নেওয়া যায় না:
+     *   সরবরাহকারী ওটা আর দিতে বাধ্য নন; আগে নতুন দর নিতে হয়।
+     * ⓘ বাছলেই দরপত্র বন্ধ — তাগাদার তালিকা থেকে সরে, নতুন দর আর বসে না। আগের বাছাই অডিটের খাতায় থাকে।
+     */
+    public function award(Rfq $rfq, int $quotationId, ?string $reason): Rfq
+    {
+        $reason = trim((string) $reason);
+
+        return DB::transaction(function () use ($rfq, $quotationId, $reason): Rfq {
+            $locked = Rfq::acrossBranches()->whereKey($rfq->id)->lockForUpdate()->firstOrFail();
+
+            if (! in_array($locked->status, [DocumentStatus::CONFIRMED, DocumentStatus::CLOSED], true)) {
+                throw ValidationException::withMessages(['quotation_id' => __('purchase::quotes.award_not_open')]);
+            }
+
+            $row = collect($this->compare($locked))
+                ->first(fn (array $r): bool => (int) $r['quotation']->id === $quotationId && $r['quotation']->status !== DocumentStatus::CANCELLED);
+
+            if ($row === null) {
+                throw ValidationException::withMessages(['quotation_id' => __('purchase::quotes.award_not_here')]);
+            }
+
+            if ((int) $locked->awarded_quotation_id === $quotationId) {
+                return $locked;
+            }
+
+            if ($row['expired']) {
+                throw ValidationException::withMessages(['quotation_id' => __('purchase::quotes.award_expired')]);
+            }
+
+            if (mb_strlen($reason) < 3 && (! $row['lowest'] || $locked->awarded_quotation_id !== null)) {
+                throw ValidationException::withMessages(['award_reason' => __('purchase::quotes.award_needs_reason')]);
+            }
+
+            $locked->update([
+                'awarded_quotation_id' => $quotationId,
+                'awarded_by' => auth()->id(),
+                'awarded_at' => now(),
+                'award_reason' => $reason === '' ? null : $reason,
+                'status' => DocumentStatus::CLOSED,
+            ]);
+
+            return $locked;
+        });
+    }
+
+    /**
      * অনুমোদিত চাহিদা থেকে RFQ — সারিগুলো নিয়ে।
      *
      * ⓘ আন্দাজি দর আসে না, ⚠️ কারণ RFQ-র পুরো কথাই হলো দর **জিজ্ঞেস

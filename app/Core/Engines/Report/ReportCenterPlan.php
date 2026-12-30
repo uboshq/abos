@@ -61,7 +61,7 @@ final class ReportCenterPlan
 
             // ── পরে (শেষ ছোঁয়া)
             ['key' => 'quotation_compare', 'module' => 'purchase', 'route' => 'purchase.report.show:quotation-compare', 'step' => 7],
-            // ⓘ কোন কোটেশন নেওয়া হলো তা আজ কোথাও লেখা হয় না — আগে সেটা রাখার ঘর, তারপর রিপোর্ট
+            // ⓘ দরপত্রের পাতায় এখন লেখা হয় কার দর নেওয়া হলো ([[RfqService::award()]], ৩০ ডিসেম্বর ২০২৬)
             ['key' => 'quotation_award', 'module' => 'purchase', 'route' => 'purchase.report.show:quotation-awards', 'step' => 7],
         ];
     }

@@ -145,6 +145,8 @@ Route::middleware('auth')->prefix('purchase')->group(function () {
             ->whereNumber('rfq')->name('quote');
         Route::post('/{rfq}/quote', [RfqController::class, 'storeQuote'])
             ->whereNumber('rfq')->name('quote.store');
+        Route::post('/{rfq}/award', [RfqController::class, 'award'])
+            ->whereNumber('rfq')->name('award');
     });
 
     /*
