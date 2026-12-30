@@ -279,7 +279,12 @@ final class EveryReportFigureOpensItsSourceTest extends TestCase
         if ($controller !== null && $slug !== null && (new \ReflectionClass($controller))->hasConstant('SLUGS')) {
             $slugs = (new \ReflectionClassConstant($controller, 'SLUGS'))->getValue();
             $this->assertArrayHasKey($slug, $slugs, "⛔ drill-এর পাতা '{$slug}' দরজায় নেই — লিংক ৪০৪ দিত");
-            foreach (app(ReportEngine::class)->get($slugs[$slug])->permissions() as $permission) {
+            // ⓘ ক্রয়ের দরজায় প্রতি ঠিকানার নিজের চাবিও লেখা — তখন সেটাও মিলতে হবে ([[PurchaseReportController::SLUGS]])
+            $page = is_array($slugs[$slug]) ? $slugs[$slug] : ['key' => $slugs[$slug]];
+            if (isset($page['permission'])) {
+                $keys[] = $page['permission'];
+            }
+            foreach (app(ReportEngine::class)->get($page['key'])->permissions() as $permission) {
                 $keys[] = $permission;
             }
         }
