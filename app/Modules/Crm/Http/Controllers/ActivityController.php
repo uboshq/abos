@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Http\Controllers;
 use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Crm\Models\Activity;
@@ -57,7 +58,7 @@ final class ActivityController extends Controller implements HasMiddleware
         $team = $all ? $this->people() : collect([(int) $user->id => $user->name]);
         $who = $all && $team->has((int) $request->query('who')) ? (int) $request->query('who') : (int) $user->id;
         $today = CarbonImmutable::today();
-        $kind = in_array($request->query('kind'), Activities::KINDS, true) ? (string) $request->query('kind') : null;
+        $kind = in_array($request->query('kind'), Activities::KINDS, true) ? PhoneInput::text($request, 'kind') : null;
         $mine = fn () => Activity::query()->where('owner_user_id', $who)->when($kind, fn ($q) => $q->where('kind', $kind));
 
         $due = $mine()->where('status', 'open')->where('due_at', '<=', $today->endOfDay())->orderBy('due_at')->orderBy('id')->limit(200)->get();

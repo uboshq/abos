@@ -17,8 +17,8 @@
 <x-ui.filter-layout :filters="$filters" form="list-form">
     <form id="list-form" method="GET" class="contents">
         @foreach ($keep as $key)
-            @if (is_scalar(request()->query($key)) && (string) request()->query($key) !== '')
-                <input type="hidden" name="{{ $key }}" value="{{ request()->query($key) }}">
+            @if (\App\Core\Support\PhoneInput::text(request(), $key) !== '')
+                <input type="hidden" name="{{ $key }}" value="{{ \App\Core\Support\PhoneInput::text(request(), $key) }}">
             @endif
         @endforeach
         <x-ui.toolbar :title="$title" :search="$placeholder !== null" :search-placeholder="$placeholder" :facets="$filters" :quiet="$keep"

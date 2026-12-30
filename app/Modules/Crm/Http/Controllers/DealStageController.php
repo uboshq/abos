@@ -6,6 +6,7 @@ namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Services\DealAlerts;
 use App\Modules\Crm\Services\StageGates;
@@ -91,7 +92,7 @@ class DealStageController extends Controller implements HasMiddleware
             Facets::pick('salesperson', (string) __('crm::alert.salesperson'), $rows->pluck('deal.salesperson')->filter()->unique('id')
                 ->mapWithKeys(fn ($p) => [(int) $p->id => (string) $p->name])->all()),
         ], $request);
-        $why = in_array($request->query('why'), ['stale', 'no_next_step'], true) ? (string) $request->query('why') : null;
+        $why = in_array($request->query('why'), ['stale', 'no_next_step'], true) ? PhoneInput::text($request, 'why') : null;
         $stage = $request->integer('stage');
         $salesperson = $request->integer('salesperson');
         $rows = $rows->when($why, fn ($c) => $c->where($why, true))
