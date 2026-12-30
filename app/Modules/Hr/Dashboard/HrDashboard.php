@@ -84,7 +84,7 @@ final class HrDashboard implements ProvidesDashboard
                         ->where('work_date', $today)
                         ->where('status', 'present')->count(),
                     hint: __('hr::dashboard.present_hint'),
-                    href: route('hr.attendance.index'),
+                    href: route('hr.attendance.index', ['date' => $today]),
                     tone: Stat::GOOD,
                 ),
                 /*
@@ -109,7 +109,7 @@ final class HrDashboard implements ProvidesDashboard
                     label: __('hr::dashboard.pending_leave'),
                     value: (string) self::leaveInView()->where('status', 'pending')->count(),
                     hint: __('hr::dashboard.pending_leave_hint'),
-                    href: route('hr.leave.index'),
+                    href: route('hr.leave.index', ['pending' => 1]),
                     tone: Stat::WARN,
                     // ⛔ ছুটির চাবি ছাড়া ঢাকা — ec, Hr লাইন-নিরীক্ষা, ১৪ অক্টোবর ২০২৬ (ⓘ২০; [[ThePendingLeaveCountWentOverTheBranchWallTest]])
                     permission: 'hr.leave.view',
@@ -144,7 +144,7 @@ final class HrDashboard implements ProvidesDashboard
                     rows: self::leaveInView()->where('status', 'pending')
                         ->with('employee')->latest('id')->limit(8)->get(),
                     empty: __('hr::dashboard.no_pending_leave'),
-                    href: route('hr.leave.index'),
+                    href: route('hr.leave.index', ['pending' => 1]),
                 ),
             ])],
 

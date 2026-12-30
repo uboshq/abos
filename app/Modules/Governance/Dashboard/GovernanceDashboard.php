@@ -50,7 +50,7 @@ final class GovernanceDashboard implements ProvidesDashboard
                     label: __('governance::dashboard.changes_today'),
                     value: (string) AuditTrail::query()->whereDate('created_at', $today)->count(),
                     hint: __('governance::dashboard.changes_hint'),
-                    href: route('governance.audit.index'),
+                    href: route('governance.audit.index', ['from' => Carbon::today()->toDateString(), 'to' => Carbon::today()->toDateString()]),
                 ),
                 new Stat(
                     label: __('governance::dashboard.changes_total'),

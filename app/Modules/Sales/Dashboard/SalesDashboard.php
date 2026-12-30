@@ -150,14 +150,14 @@ final class SalesDashboard implements ProvidesDashboard
                     label: $month->label,
                     value: Money::format($month->value()),
                     hint: __('sales::dashboard.month_hint'),
-                    href: route('sales.invoice.index'),
+                    href: route('sales.invoice.index', ['from' => Carbon::today()->startOfMonth()->toDateString(), 'to' => Carbon::today()->toDateString()]),
                 ),
 
                 new Stat(
                     label: $collectedToday->label,
                     value: Money::format($collectedToday->value()),
                     hint: __('sales::dashboard.collected_hint'),
-                    href: route('sales.collection.index'),
+                    href: route('sales.collection.index', ['from' => Carbon::today()->toDateString(), 'to' => Carbon::today()->toDateString()]),
                     tone: Stat::GOOD,
                 ),
 

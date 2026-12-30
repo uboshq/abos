@@ -19,6 +19,7 @@ use App\Modules\Inventory\Models\StockCount;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\PackConversion;
 use App\Modules\Inventory\Services\StockCountService;
+use App\Modules\Inventory\Services\StockFacts;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\Inventory\Support\ProductListFilters;
 use App\Modules\MasterData\Models\ReasonCode;
@@ -114,7 +115,9 @@ class StockController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $warehouse = $this->chosenWarehouse($request);
-        $stock = $this->chosenStockFilter($request);
+        // ⭐ ড্যাশবোর্ডের ঘর থেকে: সীমার নিচে, শূন্য, ঋণাত্মক (C-01, ৩০ ডিসেম্বর ২০২৬) — তখন শূন্য মালের পণ্যও তালিকায় থাকে
+        $level = in_array($request->query('level'), ['reorder', 'out', 'negative'], true) ? (string) $request->query('level') : '';
+        $stock = $level === '' ? $this->chosenStockFilter($request) : 'all';
 
         /*
          * চারটা অবস্থা কোয়েরির ভেতরেই, সারি প্রতি একটা করে নয়।
@@ -154,6 +157,7 @@ class StockController extends Controller implements HasMiddleware
              * তালিকার বাইরে — সেগুলো নিয়ে কারও কিছু করার নেই।
              */
             ->tap(fn (EloquentBuilder $q) => $this->applyStockFilter($q, $stock, $warehouse))
+            ->tap(fn (EloquentBuilder $q) => app(StockFacts::class)->atLevel($q, $level))
             ->with('unit')
             ->select('inv_products.*')
             ->selectSub($this->sumOf('floor_change', $warehouse), 'floor_total')
@@ -231,7 +235,8 @@ class StockController extends Controller implements HasMiddleware
          *   (মালিক, ২১ ডিসেম্বর ২০২৬; [[ProductListFilters]])। তালিকার নিজের ভাগ (স্টক, দাম, গুদাম) আগের মতো, তাই ওগুলো বাদ।
          */
         $productBase = fn () => Product::query()->soldInViewedBranch()->search($request->query('q'))
-            ->tap(fn (EloquentBuilder $q) => $this->applyStockFilter($q, $stock, $warehouse));
+            ->tap(fn (EloquentBuilder $q) => $this->applyStockFilter($q, $stock, $warehouse))
+            ->tap(fn (EloquentBuilder $q) => app(StockFacts::class)->atLevel($q, $level));
         $productSet = ProductListFilters::set($productBase, false, ['sale', 'cost', 'stock', 'warehouse', 'added', 'status', 'inactive']);
         $productSet->apply($query, $request);
 

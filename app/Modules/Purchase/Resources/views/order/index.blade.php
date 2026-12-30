@@ -59,6 +59,11 @@
     // ⭐ ছাঁকনি ডান পাশের প্যানেলে — আগের ঘরগুলো, একই চাবি (মালিক, ২৩ নভেম্বর ২০২৬; [[Facets]])
     $facetPanel = \App\Core\ListFilter\Facets::panel([
         \App\Core\ListFilter\Facets::dates(__('core.list_filter.date')),
+        \App\Core\ListFilter\Facets::pick('stage', __('purchase::field.state'), [
+            \App\Core\Support\DocumentStatus::DRAFT => __('core.status.draft'),
+            \App\Core\Support\DocumentStatus::CONFIRMED => __('core.status.confirmed'),
+            \App\Core\Support\DocumentStatus::CLOSED => __('core.status.closed'),
+        ]),
         \App\Core\ListFilter\Facets::flag('cancelled', __('purchase::action.show_cancelled')),
     ]);
 @endphp

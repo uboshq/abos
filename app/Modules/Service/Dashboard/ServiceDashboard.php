@@ -48,7 +48,7 @@ final class ServiceDashboard implements ProvidesDashboard
                 new Stat(label: __('service::dashboard.ready'), value: (string) JobCard::query()->where('status', JobCard::READY)->count(),
                     hint: __('service::dashboard.ready_hint'), href: $list(JobCard::READY), permission: 'service.job.view'),
                 new Stat(label: __('service::dashboard.today'), value: (string) JobCard::query()->whereDate('received_at', $today)->count(),
-                    hint: __('service::dashboard.today_hint'), href: route('service.job.index'), permission: 'service.job.view'),
+                    hint: __('service::dashboard.today_hint'), href: $list('today'), permission: 'service.job.view'),
             ],
             panels: self::panels(),
         );

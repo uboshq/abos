@@ -17,6 +17,7 @@ use App\Core\Support\ProcessBand;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\Purchase\Dashboard\PurchaseCharts;
 use App\Modules\Purchase\Http\Requests\PurchaseBillRequest;
 use App\Modules\Purchase\Models\PurchaseBill;
 use App\Modules\Purchase\Models\PurchaseOrder;
@@ -71,6 +72,10 @@ class PurchaseBillController extends Controller implements HasMiddleware
         if ($channel !== '') {
             $query->where('entry_channel', $channel);
         }
+
+        // ⭐ ড্যাশবোর্ডের "প্রদেয়" আর "অনুমোদনের অপেক্ষায়" ঘর ঠিক ঐ বিলগুলোতেই নামে (C-01, ৩০ ডিসেম্বর ২০২৬) — শর্ত ঘরের নিজেরটাই
+        $query->when($request->boolean('due'), fn ($q) => $q->whereIn('status', DocumentStatus::POSTED)->stillOwed())
+            ->when($request->boolean('awaiting'), fn ($q) => $q->whereIn('pur_bills.id', PurchaseCharts::awaiting()->select('approvable_id')));
 
         // ধাপের পটির হিসাব অবস্থার ছাঁকনির আগে — কারণটা
         // [[ProcessBand::forStatuses()]]-এ লেখা

@@ -56,7 +56,7 @@ final class SupplierCharts
             value: Money::format($bought),
             hint: __('supplier::dashboard.bought_this_month_hint'),
             // ⓘ ক্রয়ের পাতা — মডিউলটা না থাকলে পথও নেই, তখন সংখ্যাটা কোথাও নিয়ে যায় না
-            href: \Illuminate\Support\Facades\Route::has('purchase.bill.index') ? route('purchase.bill.index') : null,
+            href: \Illuminate\Support\Facades\Route::has('purchase.bill.index') ? route('purchase.bill.index', ['from' => Carbon::today()->startOfMonth()->toDateString(), 'to' => Carbon::today()->toDateString()]) : null,
             permission: 'purchase.bill.view',
         )];
     }

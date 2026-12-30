@@ -388,6 +388,11 @@
             'zero' => __('inventory::message.stock_zero'),
             'all' => __('inventory::message.stock_all'),
         ], (string) $stock),
+        \App\Core\ListFilter\Facets::pick('level', __('inventory::menu.stock'), [
+            'reorder' => __('inventory::overview.below_reorder'),
+            'out' => __('inventory::overview.out_of_stock'),
+            'negative' => __('inventory::dashboard.negative_stock'),
+        ]),
         $maySeeCost ? \App\Core\ListFilter\Facets::one('cost', __('inventory::field.purchase_price'), [
             'show' => __('inventory::message.cost_show'),
             'hide' => __('inventory::message.cost_hide'),
@@ -401,7 +406,7 @@
         $facetPanel['sections'] = array_merge($facetPanel['sections'], $productFilters['sections']);
         $facetPanel['chips'] = array_merge($facetPanel['chips'], $productFilters['chips']);
         $facetPanel['count'] = (int) $facetPanel['count'] + (int) $productFilters['count'];
-        $facetPanel['clear'] = request()->fullUrlWithoutQuery(array_merge(['stock', 'cost', 'warehouse_id', 'page'], $productFilterKeys ?? []));
+        $facetPanel['clear'] = request()->fullUrlWithoutQuery(array_merge(['stock', 'level', 'cost', 'warehouse_id', 'page'], $productFilterKeys ?? []));
     }
 @endphp
 

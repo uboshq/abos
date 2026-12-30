@@ -62,14 +62,14 @@ final class CustomerTradeCharts
                 label: __('customer::dashboard.sales_month'),
                 value: Money::format($bills['net'] ?? $bills['total']),
                 hint: __('customer::dashboard.sales_month_hint', ['count' => $bills['count']]),
-                href: route('customer.index'),
+                href: route('customer.index', ['status' => 'all', 'rank' => 'top', 'rank_by' => 'sales', 'sales_from' => self::monthStart(), 'sales_to' => self::today()]),
                 tone: Stat::GOOD,
             ),
             new Stat(
                 label: __('customer::dashboard.average_order'),
                 value: Money::format($average),
                 hint: __('customer::dashboard.average_order_hint'),
-                href: route('customer.index'),
+                href: route('customer.index', ['status' => 'all', 'rank' => 'top', 'rank_by' => 'sales', 'sales_from' => self::monthStart(), 'sales_to' => self::today()]),
             ),
             // ⚠️ মেয়াদ পেরোনো বাকি বাড়া খারাপ খবর — `BAD`, যাতে তীরের রং উল্টো না পড়ে
             new Stat(
@@ -151,7 +151,7 @@ final class CustomerTradeCharts
             ],
             rows: $rows,
             empty: __('customer::dashboard.top_buyers_none'),
-            href: route('customer.index'),
+            href: route('customer.index', ['status' => 'all', 'rank' => 'top', 'rank_by' => 'sales', 'sales_from' => self::monthStart(), 'sales_to' => self::today()]),
             // ⭐ যোগের সারি — এই পাঁচজনের নিট কেনা আর বকেয়া, bcmath (মালিক: প্রতিটা তালিকায় মোট)
             total: $rows->isEmpty() ? null : [
                 'name' => __('customer::dashboard.top_buyers_total'),

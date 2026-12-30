@@ -55,7 +55,7 @@ final class CustomerDashboard implements ProvidesDashboard
                     label: __('customer::dashboard.total'),
                     value: (string) Customer::query()->inViewedBranch()->count(),
                     hint: __('customer::dashboard.total_hint'),
-                    href: route('customer.index'),
+                    href: route('customer.index', ['status' => 'all']),
                 ),
                 new Stat(
                     label: __('customer::dashboard.active'),
@@ -68,14 +68,14 @@ final class CustomerDashboard implements ProvidesDashboard
                     label: __('customer::dashboard.inactive'),
                     value: (string) Customer::query()->inViewedBranch()->where('is_active', false)->count(),
                     hint: __('customer::dashboard.inactive_hint'),
-                    href: route('customer.index'),
+                    href: route('customer.index', ['status' => 'inactive']),
                     tone: Stat::WARN,
                 ),
                 new Stat(
                     label: __('customer::dashboard.new_this_month'),
                     value: (string) Customer::query()->inViewedBranch()->where('created_at', '>=', $month)->count(),
                     hint: __('customer::dashboard.new_hint'),
-                    href: route('customer.index'),
+                    href: route('customer.index', ['status' => 'all', 'created_from' => $month]),
                 ),
                 // ⭐ নতুন ড্যাশবোর্ডে বিক্রি, গড় বিল আর মেয়াদ পেরোনো বাকি — বিক্রয়ের চুক্তি দিয়ে ([[CustomerTradeCharts]], ৫ অক্টোবর ২০২৬)
                 ...CustomerTradeCharts::stats(),

@@ -190,7 +190,7 @@ final class AccountsDashboard implements ProvidesDashboard
                     label: __('accounts::dashboard.bank_balance'),
                     value: Money::format($facts->bankBalance()),
                     hint: __('accounts::dashboard.bank_balance_hint'),
-                    href: route('accounts.coa.index'),
+                    href: auth()->user()?->can('accounts.report') ? route('accounts.report.show', ['slug' => 'bank-book']) : route('accounts.coa.index'),
                     // ⛔ ব্যাংকের জের — চূড়ান্ত রিপোর্টের চাবি (অডিট ম১৩/ম১৮, ১০ অক্টোবর ২০২৬)
                     permission: 'accounts.report.final',
                 ),
@@ -199,7 +199,7 @@ final class AccountsDashboard implements ProvidesDashboard
                     label: __('accounts::dashboard.receivable'),
                     value: Money::format($facts->receivable()),
                     hint: __('accounts::dashboard.receivable_hint'),
-                    href: route('accounts.coa.index'),
+                    href: AccountsFacts::ledgerDoor(StandardChart::RECEIVABLE),
                 ),
 
                 /*
@@ -210,7 +210,7 @@ final class AccountsDashboard implements ProvidesDashboard
                     label: __('accounts::dashboard.payable'),
                     value: Money::format($facts->payable()),
                     hint: __('accounts::dashboard.payable_hint'),
-                    href: route('accounts.coa.index'),
+                    href: AccountsFacts::ledgerDoor(StandardChart::PAYABLE),
                     tone: Stat::BAD,
                 ),
 
@@ -396,7 +396,7 @@ final class AccountsDashboard implements ProvidesDashboard
                     ],
                     rows: MoneyTransfer::query()->pending()->latest('id')->limit(8)->get(),
                     empty: __('accounts::dashboard.no_transfers_waiting'),
-                    href: route('accounts.transfer.index'),
+                    href: route('accounts.transfer.index', ['status' => DocumentStatus::DRAFT]),
                 ),
             ],
 

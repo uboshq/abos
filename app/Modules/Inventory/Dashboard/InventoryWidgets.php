@@ -70,7 +70,7 @@ final class InventoryWidgets implements DashboardWidgets
                 group: 'todo',
                 label: __('inventory::dashboard.below_reorder'),
                 value: (string) self::belowReorder(),
-                href: route('inventory.stock.index', ['sort' => 'available']),
+                href: route('inventory.stock.index', ['level' => 'reorder', 'sort' => 'available']),
                 permission: 'inventory.stock.view',
                 tone: 'warn',
                 sort: 80,

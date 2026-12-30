@@ -158,7 +158,7 @@ final class InventoryDashboard implements ProvidesDashboard
                     label: __('inventory::overview.below_reorder'),
                     value: (string) $facts->belowReorder(),
                     hint: __('inventory::overview.below_reorder_hint'),
-                    href: route('inventory.stock.index', ['sort' => 'available']),
+                    href: route('inventory.stock.index', ['level' => 'reorder', 'sort' => 'available']),
                     tone: Stat::WARN,
                 ),
 
@@ -207,7 +207,7 @@ final class InventoryDashboard implements ProvidesDashboard
                     label: __('inventory::overview.out_of_stock'),
                     value: (string) $facts->outOfStock(),
                     hint: __('inventory::overview.out_of_stock_hint'),
-                    href: route('inventory.stock.index', ['sort' => 'available']),
+                    href: route('inventory.stock.index', ['level' => 'out', 'sort' => 'available']),
                     tone: Stat::BAD,
                 ),
                 ...self::wholeSpecStats(),
@@ -288,7 +288,7 @@ final class InventoryDashboard implements ProvidesDashboard
                     ],
                     rows: $facts->lowStock(),
                     empty: __('inventory::overview.nothing_low'),
-                    href: route('inventory.stock.index', ['sort' => 'available']),
+                    href: route('inventory.stock.index', ['level' => 'reorder', 'sort' => 'available']),
                 ),
 
                 new Listing(
@@ -491,7 +491,7 @@ final class InventoryDashboard implements ProvidesDashboard
                 label: __('inventory::dashboard.negative_stock'),
                 value: (string) $negative,
                 hint: __('inventory::dashboard.negative_stock_hint'),
-                href: route('inventory.stock.index', ['sort' => 'available']),
+                href: route('inventory.stock.index', ['level' => 'negative', 'sort' => 'available']),
                 tone: $negative > 0 ? Stat::BAD : Stat::NEUTRAL,
             ),
 
@@ -543,12 +543,18 @@ final class InventoryDashboard implements ProvidesDashboard
      */
     public static function negativeStock(): int
     {
-        $combos = self::movements()
+        $combos = self::negativeCombos();
+
+        return DB::query()->fromSub($combos, 'n')->count();
+    }
+
+    /** ⓘ ঋণাত্মক পণ্য × গুদামের জোড়া — উপরের গোনা আর মজুদের তালিকার "ঋণাত্মক" ছাঁকনি একই প্রশ্ন (C-01, ৩০ ডিসেম্বর ২০২৬) */
+    public static function negativeCombos(): QueryBuilder
+    {
+        return self::movements()
             ->select('product_id', 'warehouse_id')
             ->groupBy('product_id', 'warehouse_id')
             ->havingRaw('SUM(floor_change) < 0 OR SUM(unplaced_change) < 0 OR SUM(free_change) < 0 OR SUM(unplaced_free_change) < 0');
-
-        return DB::query()->fromSub($combos, 'n')->count();
     }
 
     /**

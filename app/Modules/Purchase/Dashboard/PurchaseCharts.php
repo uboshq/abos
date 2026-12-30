@@ -64,7 +64,7 @@ final class PurchaseCharts
                 label: __('purchase::dashboard.returns_this_month'),
                 value: Money::format((string) ($returns->amount ?? '0')),
                 hint: __('purchase::dashboard.returns_hint', ['count' => (int) ($returns->n ?? 0)]),
-                href: route('purchase.return.index'),
+                href: route('purchase.return.index', ['from' => $from, 'to' => $to]),
                 tone: Stat::WARN,
                 permission: 'purchase.return.view',
             ),
@@ -72,7 +72,7 @@ final class PurchaseCharts
                 label: __('purchase::dashboard.awaiting_approval'),
                 value: (string) $waiting,
                 hint: __('purchase::dashboard.awaiting_approval_hint'),
-                href: route('purchase.bill.index'),
+                href: route('purchase.bill.index', ['awaiting' => 1]),
                 tone: $waiting > 0 ? Stat::WARN : Stat::GOOD,
                 permission: 'purchase.bill.view',
             ),
@@ -123,7 +123,7 @@ final class PurchaseCharts
      *
      * @return Builder<Approval>
      */
-    private static function awaiting(): Builder
+    public static function awaiting(): Builder
     {
         return Approval::query()->pending()
             ->where('module', 'purchase')
@@ -148,7 +148,7 @@ final class PurchaseCharts
             ],
             rows: self::awaiting()->with('approvable.supplier')->orderBy('requested_at')->orderBy('id')->limit(8)->get(),
             empty: __('purchase::dashboard.nothing_awaiting'),
-            href: route('purchase.bill.index'),
+            href: route('purchase.bill.index', ['awaiting' => 1]),
         );
     }
 

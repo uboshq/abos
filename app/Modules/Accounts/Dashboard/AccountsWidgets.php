@@ -7,12 +7,14 @@ namespace App\Modules\Accounts\Dashboard;
 use App\Core\Contracts\DashboardWidgets;
 use App\Core\Dashboard\Widget;
 use App\Core\Services\DataScope;
+use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
 use App\Models\LedgerEntry;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\CashTill;
 use App\Modules\Accounts\Models\MoneyTransfer;
 use App\Modules\Accounts\Models\Voucher;
+use App\Modules\Accounts\Services\AccountsFacts;
 use App\Modules\Accounts\Services\StandardChart;
 use Illuminate\Contracts\Database\Query\Builder;
 
@@ -80,7 +82,7 @@ final class AccountsWidgets implements DashboardWidgets
                 group: 'month',
                 label: __('core.accounting.receivable'),
                 value: Money::format(self::receivable()),
-                href: route('accounts.coa.index'),
+                href: AccountsFacts::ledgerDoor(StandardChart::RECEIVABLE),
                 permission: 'accounts.view',
                 tone: 'money',
                 sort: 30,
@@ -90,7 +92,7 @@ final class AccountsWidgets implements DashboardWidgets
                 group: 'month',
                 label: __('core.accounting.payable'),
                 value: Money::format(self::balanceOf(StandardChart::PAYABLE)),
-                href: route('accounts.coa.index'),
+                href: AccountsFacts::ledgerDoor(StandardChart::PAYABLE),
                 permission: 'accounts.view',
                 tone: 'money',
                 sort: 40,
@@ -123,7 +125,7 @@ final class AccountsWidgets implements DashboardWidgets
                 group: 'todo',
                 label: __('accounts::dashboard.pending_transfers'),
                 value: (string) self::inView(MoneyTransfer::query()->pending(), 'money_transfers.branch_id')->count(),
-                href: route('accounts.transfer.index'),
+                href: route('accounts.transfer.index', ['status' => DocumentStatus::DRAFT]),
                 permission: 'accounts.transfer.create',
                 tone: 'warn',
                 sort: 50,

@@ -43,6 +43,7 @@ return [
 
     'payable' => 'Payable',
     'payable_all_branches' => 'Payable, all branches',
+    'created_on' => 'Added on',
     'state' => 'Status',
 
     // Ageing buckets, in days

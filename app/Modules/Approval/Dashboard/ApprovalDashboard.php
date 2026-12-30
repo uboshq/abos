@@ -13,6 +13,7 @@ use App\Core\Engines\Dashboard\DashboardDefinition;
 use App\Core\Engines\Dashboard\Listing;
 use App\Core\Engines\Dashboard\Stat;
 use App\Core\Engines\Dashboard\Tile;
+use App\Core\Engines\Report\ReportEngine;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Services\DataScope;
 use App\Core\Support\Money;
@@ -87,14 +88,14 @@ final class ApprovalDashboard implements ProvidesDashboard
                     label: __('approval::dashboard.approved'),
                     value: (string) self::seen()->where('status', Approval::APPROVED)->count(),
                     hint: __('approval::dashboard.approved_hint'),
-                    href: route('approval.inbox.index'),
+                    href: self::decidedDoor('approved', ReportEngine::ALL_TIME),
                     tone: Stat::GOOD,
                 ),
                 new Stat(
                     label: __('approval::dashboard.rejected'),
                     value: (string) self::seen()->where('status', Approval::REJECTED)->count(),
                     hint: __('approval::dashboard.rejected_hint'),
-                    href: route('approval.inbox.index'),
+                    href: self::decidedDoor('rejected', ReportEngine::ALL_TIME),
                     tone: Stat::BAD,
                 ),
                 ...self::decisionsAndDelays(),
@@ -497,14 +498,14 @@ final class ApprovalDashboard implements ProvidesDashboard
                 label: __('approval::dashboard.approved_today'),
                 value: $decidedToday(Approval::APPROVED),
                 hint: __('approval::dashboard.approved_today_hint'),
-                href: route('approval.inbox.index'),
+                href: self::decidedDoor('approved', $today->toDateString()),
                 tone: Stat::GOOD,
             ),
             new Stat(
                 label: __('approval::dashboard.rejected_today'),
                 value: $decidedToday(Approval::REJECTED),
                 hint: __('approval::dashboard.rejected_today_hint'),
-                href: route('approval.inbox.index'),
+                href: self::decidedDoor('rejected', $today->toDateString()),
                 tone: Stat::BAD,
             ),
             new Stat(
@@ -516,7 +517,7 @@ final class ApprovalDashboard implements ProvidesDashboard
                 label: __('approval::dashboard.overdue'),
                 value: (string) $overdue,
                 hint: __('approval::dashboard.overdue_hint'),
-                href: route('approval.inbox.index'),
+                href: route('approval.inbox.index', ['late' => 1]),
                 tone: $overdue > 0 ? Stat::BAD : Stat::NEUTRAL,
             ),
             new Stat(
@@ -589,5 +590,17 @@ final class ApprovalDashboard implements ProvidesDashboard
             hint: __('approval::dashboard.my_queue_hint', ['count' => (int) $rows->sum('n')]),
             chart: 'hbars',
         )];
+    }
+
+    /**
+     * ⭐ সিদ্ধান্ত হওয়া অনুরোধের দরজা — অনুমোদিত বা প্রত্যাখ্যাতের রিপোর্ট, ঘরের নিজের সময়ে (C-01, ৩০ ডিসেম্বর ২০২৬)।
+     *
+     * ⛔ আগে চার ঘরই ইনবক্সে নামত, অথচ ইনবক্সে কেবল অপেক্ষার কাগজ। ⓘ রিপোর্টের চাবি না থাকলে ইনবক্সই।
+     */
+    private static function decidedDoor(string $slug, string $from): string
+    {
+        return auth()->user()?->can('approval.report')
+            ? route('approval.report.show', ['slug' => $slug, 'from' => $from, 'to' => Carbon::today()->toDateString()])
+            : route('approval.inbox.index');
     }
 }

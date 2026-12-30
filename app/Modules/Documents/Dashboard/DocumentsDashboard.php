@@ -283,7 +283,7 @@ final class DocumentsDashboard implements ProvidesDashboard
             new Stat(label: __('documents::dashboard.doc_expired'),
                 value: $count(fn ($q) => $q->notArchived()->whereNotNull('dms_documents.expiry_date')
                     ->whereDate('dms_documents.expiry_date', '<', $today->toDateString())),
-                hint: __('documents::dashboard.doc_expired_hint'), href: route('documents.expiry'), tone: Stat::BAD),
+                hint: __('documents::dashboard.doc_expired_hint'), href: route('documents.expiry', ['expiry' => 'expired']), tone: Stat::BAD),
             new Stat(label: __('documents::dashboard.doc_archived'), value: $count(fn ($q) => $q->onlyArchived()),
                 hint: __('documents::dashboard.doc_archived_hint'), href: route('documents.archived')),
             new Stat(label: __('documents::dashboard.doc_storage'), value: self::size($bytes),

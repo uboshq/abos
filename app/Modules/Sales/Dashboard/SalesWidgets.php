@@ -124,7 +124,7 @@ final class SalesWidgets implements DashboardWidgets
                 group: 'todo',
                 label: __('sales::dashboard.draft_invoices'),
                 value: (string) SalesInvoice::query()->where('status', DocumentStatus::DRAFT)->count(),
-                href: route('sales.invoice.index', ['sort' => 'oldest']),
+                href: route('sales.invoice.index', ['stage' => DocumentStatus::DRAFT, 'sort' => 'oldest']),
                 permission: 'sales.invoice.view',
                 tone: 'warn',
 

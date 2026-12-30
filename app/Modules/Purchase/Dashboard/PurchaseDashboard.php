@@ -104,7 +104,7 @@ final class PurchaseDashboard implements ProvidesDashboard
                     label: __('purchase::dashboard.payable'),
                     value: Money::format($payable),
                     hint: __('purchase::dashboard.payable_hint'),
-                    href: route('purchase.bill.index'),
+                    href: route('purchase.bill.index', ['due' => 1]),
                     tone: Stat::BAD,
                 ),
 
@@ -112,7 +112,7 @@ final class PurchaseDashboard implements ProvidesDashboard
                     label: __('purchase::dashboard.bought_this_month'),
                     value: Money::format($bought),
                     hint: __('purchase::dashboard.bought_hint'),
-                    href: route('purchase.bill.index'),
+                    href: route('purchase.bill.index', ['from' => Carbon::today()->startOfMonth()->toDateString(), 'to' => Carbon::today()->toDateString()]),
                 ),
 
                 new Stat(
@@ -120,7 +120,7 @@ final class PurchaseDashboard implements ProvidesDashboard
                     // ⛔ কেবল খাতায় ওঠা পরিশোধ, সাথে বিলের বিপরীতে পরিশোধ-ভাউচার (কাউন্টার) — অডিট ⚠️১৪, ৬ অক্টোবর ২০২৬ ([[paidFrom()]])
                     value: Money::format($paid),
                     hint: __('purchase::dashboard.paid_hint'),
-                    href: route('purchase.payment.index'),
+                    href: route('purchase.payment.index', ['from' => Carbon::today()->startOfMonth()->toDateString(), 'to' => Carbon::today()->toDateString()]),
                     tone: Stat::GOOD,
                 ),
 
@@ -134,7 +134,7 @@ final class PurchaseDashboard implements ProvidesDashboard
                     label: __('purchase::dashboard.open_orders'),
                     value: (string) PurchaseOrder::query()->where('status', DocumentStatus::CONFIRMED)->count(),
                     hint: __('purchase::dashboard.open_orders_hint'),
-                    href: route('purchase.order.index'),
+                    href: route('purchase.order.index', ['stage' => DocumentStatus::CONFIRMED]),
                     tone: Stat::WARN,
                 ),
 
@@ -158,7 +158,7 @@ final class PurchaseDashboard implements ProvidesDashboard
                     ],
                     rows: self::biggestPayable(),
                     empty: __('purchase::dashboard.nothing_payable'),
-                    href: route('purchase.bill.index'),
+                    href: route('purchase.bill.index', ['due' => 1]),
                 ),
                 ...self::goodsNotYetIn(),
                 ...PurchaseCharts::listings(),
@@ -396,7 +396,7 @@ final class PurchaseDashboard implements ProvidesDashboard
                 ->orderByRaw('expected_on IS NULL')->orderBy('expected_on')->orderBy('trx_date')
                 ->limit(8)->get(),
             empty: __('purchase::dashboard.all_goods_in'),
-            href: route('purchase.order.index'),
+            href: route('purchase.order.index', ['stage' => DocumentStatus::CONFIRMED]),
         )];
     }
 

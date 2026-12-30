@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Accounts\Services;
 
+use App\Core\Engines\Report\ReportEngine;
 use App\Core\Services\DataScope;
 use App\Core\Services\LedgerBalances;
 use App\Core\Support\DocumentStatus;
@@ -284,6 +285,20 @@ final class AccountsFacts
             'payment' => bcadd((string) ($row->payment ?? 0), '0', 4),
             'expense' => bcadd((string) ($row->expense ?? 0), '0', 4),
         ];
+    }
+
+    /**
+     * ⭐ একটা খাতের জেরের দরজা — সেই খাতের খতিয়ান, শুরু থেকে; শেষ জেরটাই কার্ডের সংখ্যা (C-01, ৩০ ডিসেম্বর ২০২৬)।
+     *
+     * ⛔ আগে প্রাপ্য আর প্রদেয়ের কার্ড পুরো হিসাব খাতের তালিকায় খুলত। ⓘ রিপোর্টের চাবি না থাকলে আগের মতো তালিকাতেই — বন্ধ দরজা নয়।
+     */
+    public static function ledgerDoor(string $code): string
+    {
+        $account = StandardChart::find($code);
+
+        return $account !== null && Route::has('accounts.report.show') && auth()->user()?->can('accounts.report')
+            ? route('accounts.report.show', ['slug' => 'ledger', 'account_id' => $account->id, 'from' => ReportEngine::ALL_TIME])
+            : route('accounts.coa.index');
     }
 
     /**

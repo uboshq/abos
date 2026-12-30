@@ -57,7 +57,9 @@ class PurchaseOrderController extends Controller implements HasMiddleware
             // বাতিলগুলো লুকানো থাকে, কিন্তু মোছা হয় না (নিয়ম ৫) — দেখতে
             // চাইলে টিক দিলেই আসে
             ->when(! $request->boolean('cancelled'),
-                fn ($q) => $q->where('status', '<>', DocumentStatus::CANCELLED));
+                fn ($q) => $q->where('status', '<>', DocumentStatus::CANCELLED))
+            // ⭐ ড্যাশবোর্ডের "খোলা ক্রয়াদেশ" ঠিক ঐ আদেশগুলোতেই নামে (C-01, ৩০ ডিসেম্বর ২০২৬)
+            ->when(in_array($request->query('stage'), DocumentStatus::ALL, true), fn ($q) => $q->where('status', $request->query('stage')));
 
         $dates = $this->applyDateRange($query, $request);
 

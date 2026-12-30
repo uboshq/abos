@@ -62,7 +62,7 @@ final class SupplierDashboard implements ProvidesDashboard
                     label: __('supplier::dashboard.total'),
                     value: (string) $total,
                     hint: __('supplier::dashboard.total_hint'),
-                    href: route('supplier.index'),
+                    href: route('supplier.index', ['inactive' => 1]),
                 ),
                 new Stat(
                     label: __('supplier::dashboard.active'),
@@ -75,14 +75,14 @@ final class SupplierDashboard implements ProvidesDashboard
                     label: __('supplier::dashboard.inactive'),
                     value: (string) $inactive,
                     hint: __('supplier::dashboard.inactive_hint'),
-                    href: route('supplier.index'),
+                    href: route('supplier.index', ['status' => 'inactive']),
                     tone: Stat::WARN,
                 ),
                 new Stat(
                     label: __('supplier::dashboard.new_this_month'),
                     value: (string) $new,
                     hint: __('supplier::dashboard.new_hint'),
-                    href: route('supplier.index'),
+                    href: route('supplier.index', ['inactive' => 1, 'created_from' => $month]),
                 ),
 
                 // ⭐ এ মাসে কেনা — মালিকের নকশা, ৬ অক্টোবর ২০২৬ ([[SupplierCharts]])

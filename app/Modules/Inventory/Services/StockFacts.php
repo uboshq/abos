@@ -11,9 +11,11 @@ use App\Core\Support\Money;
 use App\Core\Support\ViewedBranch;
 use App\Models\LedgerEntry;
 use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Inventory\Dashboard\InventoryDashboard;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\StockMovement;
 use App\Modules\Inventory\Models\Warehouse;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -242,10 +244,7 @@ final class StockFacts
      */
     public function outOfStock(): int
     {
-        return Product::query()
-            ->active()
-            ->whereRaw($this->availableSql().' <= 0')
-            ->count();
+        return $this->atLevel(Product::query(), 'out')->count();
     }
 
     /**
@@ -762,10 +761,23 @@ final class StockFacts
     private function belowReorderQuery()
     {
         // ⭐ শাখায় বিক্রি হওয়া পণ্যই — হোমের উইজেটের সাথে এক প্রশ্ন (Inventory অডিট ম২৮; [[InventoryWidgets::belowReorder()]])
-        return Product::query()->soldInViewedBranch()
-            ->active()
-            ->where('reorder_level', '>', 0)
-            ->whereRaw($this->availableSql().' <= inv_products.reorder_level');
+        return $this->atLevel(Product::query()->soldInViewedBranch(), 'reorder');
+    }
+
+    /**
+     * ⭐ মজুদের তালিকা যাতে ঠিক ড্যাশবোর্ডের ঘরের সারিগুলোতেই নামে — ঘরের নিজের শর্ত (C-01, ৩০ ডিসেম্বর ২০২৬)।
+     *
+     * @param  Builder<Product>  $query
+     * @return Builder<Product>
+     */
+    public function atLevel(Builder $query, string $level): Builder
+    {
+        return match ($level) {
+            'reorder' => $query->active()->where('reorder_level', '>', 0)->whereRaw($this->availableSql().' <= inv_products.reorder_level'),
+            'out' => $query->active()->whereRaw($this->availableSql().' <= 0'),
+            'negative' => $query->whereIn('inv_products.id', DB::query()->fromSub(InventoryDashboard::negativeCombos(), 'n')->select('n.product_id')),
+            default => $query,
+        };
     }
 
     /**

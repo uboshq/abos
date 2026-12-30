@@ -7,6 +7,8 @@ namespace App\Modules\Supplier\Http\Controllers;
 use App\Core\Concerns\AuthorizesResource;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\DateRangeFacet;
+use App\Core\ListFilter\ListDates;
 use App\Core\Services\CustomFieldService;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
@@ -126,7 +128,11 @@ class SupplierController extends Controller implements HasMiddleware
             // ⭐ মেনুর ধরন-সারি (`?kind=GENERAL`, ১৬ ডিসেম্বর ২০২৬) — কোড ধরে, এই কোম্পানির ধরনের তালিকা থেকে
             ->when($request->filled('kind'), fn ($q) => $q->whereIn('party_type_id', PartyType::query()->where('code', PhoneInput::text($request, 'kind'))->select('id')))
             ->search($request->query('q'))
-            ->when(! $request->boolean('inactive'), fn ($q) => $q->active())
+            // ⭐ ড্যাশবোর্ডের "নিষ্ক্রিয়" আর "এই মাসে নতুন" ঘর ঠিক ঐ সারিগুলোতেই নামে (C-01, ৩০ ডিসেম্বর ২০২৬)
+            ->when($request->query('status') === 'inactive',
+                fn ($q) => $q->where('suppliers.is_active', false),
+                fn ($q) => $q->when(! $request->boolean('inactive'), fn ($q) => $q->active()))
+            ->tap(fn ($q) => ListDates::within($q, 'suppliers.created_at', DateRangeFacet::day($request->query('created_from')), DateRangeFacet::day($request->query('created_to'))))
             ->with(['partyType', 'paymentTerm'])
             // প্রদেয় সারির সাথেই আসে, নাহলে ৫০ সারিতে ৫০টা কোয়েরি
             // ⭐ হেডারে বাছা শাখায় (৩০ সেপ্টেম্বর ২০২৬) — [[Supplier::scopeWithPayableInView()]]

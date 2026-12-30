@@ -122,6 +122,8 @@
     // ⭐ ছাঁকনি ডান পাশের প্যানেলে — আগের ঘরগুলো, একই চাবি (মালিক, ২৩ নভেম্বর ২০২৬; [[Facets]])
     $facetPanel = \App\Core\ListFilter\Facets::panel([
         \App\Core\ListFilter\Facets::dates(__('core.list_filter.date')),
+        \App\Core\ListFilter\Facets::flag('due', __('purchase::dashboard.payable')),
+        \App\Core\ListFilter\Facets::flag('awaiting', __('purchase::dashboard.awaiting_approval')),
         \App\Core\ListFilter\Facets::flag('cancelled', __('purchase::action.show_cancelled')),
     ]);
 @endphp

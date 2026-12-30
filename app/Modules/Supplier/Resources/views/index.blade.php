@@ -142,7 +142,9 @@
 
     // ⭐ ছাঁকনি ডান পাশের প্যানেলে — আগের দুই ঘর, একই চাবি (মালিক, ২৩ নভেম্বর ২০২৬; [[Facets]])
     $facetPanel = \App\Core\ListFilter\Facets::panel([
+        \App\Core\ListFilter\Facets::pick('status', __('supplier::field.state'), ['inactive' => __('supplier::dashboard.inactive')]),
         \App\Core\ListFilter\Facets::flag('inactive', __('supplier::action.show_inactive')),
+        \App\Core\ListFilter\Facets::dates(__('supplier::field.created_on'), 'created_from', 'created_to', bar: false, key: 'created'),
         \App\Core\ListFilter\Facets::pick('credit', __('supplier::credit_request.filter'),
             collect(['over_or_near', 'over', 'near'])->mapWithKeys(fn ($v) => [$v => __('supplier::credit_request.filter_'.$v)])->all(),
             __('supplier::credit_request.filter_all')),

@@ -103,6 +103,7 @@ class JobCardController extends Controller implements HasMiddleware
         return JobCard::query()
             ->when($state === 'open', fn ($q) => $q->whereIn('status', JobCard::OPEN_STATES))
             ->when($state === 'late', fn ($q) => $q->late()) // ⭐ ফাঁক ২৭
+            ->when($state === 'today', fn ($q) => $q->whereDate('received_at', today()->toDateString())) // ⭐ C-01 — ড্যাশবোর্ডের "আজ নেওয়া"
             ->when(PhoneInput::text($request, 'label') !== '', fn ($q) => $q->whereJsonContains('labels', PhoneInput::text($request, 'label'))) // ⭐ ফাঁক ১৫৩
             ->when(in_array($state, JobCard::STATES, true), fn ($q) => $q->where('status', $state))
             ->when(PhoneInput::text($request, 'q') !== '', function ($q) use ($request) {
