@@ -84,8 +84,8 @@ final class TheVatSummaryAgreesWithTheBooksTest extends TestCase
         $this->assertMoved($before, ['output' => (string) $sold->tax, 'input' => (string) $bought->tax, 'settled' => '0']);
 
         // a claimable expense's VAT on 1139, then a deposit to the treasury
-        $this->voucher('expense_voucher', 990001, [[StandardChart::INPUT_VAT_RECOVERABLE, '15', '0'], [StandardChart::CASH_IN_HAND, '0', '15']]);
-        $this->voucher('payment_voucher', 990002, [[StandardChart::VAT_PAYABLE, '40', '0'], [StandardChart::CASH_IN_HAND, '0', '40']]);
+        $this->voucher('expense_voucher', 990001, [[StandardChart::INPUT_VAT_RECOVERABLE, '15', '0'], [StandardChart::OWNER_CAPITAL, '0', '15']]);
+        $this->voucher('payment_voucher', 990002, [[StandardChart::VAT_PAYABLE, '40', '0'], [StandardChart::OWNER_CAPITAL, '0', '40']]);
         $this->assertMoved($before, ['output' => (string) $sold->tax, 'input' => bcadd((string) $bought->tax, '15', 4), 'settled' => '40']);
 
         // the two accounts set off against each other change neither side of the return
@@ -100,7 +100,7 @@ final class TheVatSummaryAgreesWithTheBooksTest extends TestCase
     public function test_what_was_owed_before_the_period_is_carried(): void
     {
         $sold = $this->sell(now()->subDays(3)->toDateString());
-        $this->voucher('payment_voucher', 990004, [[StandardChart::VAT_PAYABLE, '1', '0'], [StandardChart::CASH_IN_HAND, '0', '1']]);
+        $this->voucher('payment_voucher', 990004, [[StandardChart::VAT_PAYABLE, '1', '0'], [StandardChart::OWNER_CAPITAL, '0', '1']]);
 
         $row = $this->lastRow(now()->toDateString());
         $this->assertSame(0, bccomp((string) $row['output'], '0', 4), 'the earlier sale is counted inside the period');
