@@ -61,7 +61,9 @@ final class TargetController implements HasMiddleware
         $kinds = $all->pluck('kind')->unique()->mapWithKeys(fn ($k) => [(string) $k => (string) __('sales_intel::target.kind.'.$k)])->all();
         // ⭐ ছাঁকনি — বছর আর মাস আগের চাবিতেই; মাসের ট্যাবে ধরনও
         $kind = PhoneInput::text($request, 'kind');
-        $all = $all->when($tab === 'month' && isset($kinds[$kind]), fn ($rows) => $rows->where('kind', $kind)->values());
+        if ($tab === 'month' && isset($kinds[$kind])) {
+            $all = $all->where('kind', $kind)->values();
+        }
         $months = collect(range(1, 12))->mapWithKeys(fn (int $m) => [$m => Carbon::create($year, $m, 1)->locale(app()->getLocale())->translatedFormat('F')])->all();
 
         $per = PerPage::of();
