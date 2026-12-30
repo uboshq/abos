@@ -62,7 +62,7 @@
             <x-ui.toolbar :title="$A('title')" :subtitle="$A('info')" :search-placeholder="$A('search')" :facets="$filters" :export="false" :print="false" :share="false" :quiet="['show']">
                 <x-slot:actions>
                     @foreach (['all', 'active', 'paused', 'shared'] as $c)
-                        <a class="mx-chip @if ($chip === $c) on @endif" href="{{ route('mail.addresses', ['show' => $c, 'q' => $q ?: null]) }}">{{ __('mail::field.admin.chips.'.$c, ['n' => $counts[$c]]) }}</a>
+                        <a class="mx-chip {{ $chip === $c ? 'on' : '' }}" href="{{ route('mail.addresses', ['show' => $c, 'q' => $q ?: null]) }}">{{ __('mail::field.admin.chips.'.$c, ['n' => $counts[$c]]) }}</a>
                     @endforeach
                     <a class="mx-btn" href="{{ route('mail.history', ['type' => 'address']) }}">🕘 {{ $A('history') }}</a>
                     <button type="button" class="mx-btn" data-open="dlg-domain">🗺️ {{ $A('domain_add') }}</button>
