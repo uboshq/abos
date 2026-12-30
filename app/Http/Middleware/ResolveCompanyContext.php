@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Core\Platform\HostCompany;
+use App\Core\Security\OfficeNetwork;
 use App\Core\Services\DataScope;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
@@ -191,7 +192,7 @@ class ResolveCompanyContext
         }
 
         // ⭐ the company's own office network, web and phone ([[OfficeNetwork]]) - an empty list holds nobody
-        if (($outside = app(\App\Core\Security\OfficeNetwork::class)->refusal($request, $user)) !== null) {
+        if (($outside = app(OfficeNetwork::class)->refusal($request, $user)) !== null) {
             return $outside;
         }
 
