@@ -12,7 +12,10 @@ const page = (rows, attr = 'data-row-add') => {
     added = 0
     document.querySelector('button').addEventListener('click', () => {
         added++
-        document.querySelector('tbody').insertAdjacentHTML('beforeend', row(9, ''))
+        // ⓘ happy-dom লেখা থেকে একা `<tr>` বানায় না, তাই গোটা টেবিল থেকে তোলা
+        const shelf = document.createElement('div')
+        shelf.innerHTML = `<table><tbody>${row(9, '')}</tbody></table>`
+        document.querySelector('tbody').append(shelf.querySelector('tr'))
     })
 }
 const enter = (id, more = {}) => {
