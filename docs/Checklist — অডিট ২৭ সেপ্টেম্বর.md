@@ -121,7 +121,7 @@
 - [x] `ledger_entries.account_id`-এ বাঁধন — বসানো হয়নি, ইচ্ছা করে: কোর কোনো মডিউলের টেবিল চেনে না (`2026_11_26_110000`)। পোস্টিং ইঞ্জিন খাত যাচাই করে, `voucher_lines.account_id` RESTRICT · লাইভে মালিকহীন সারি ০ (Adi ৬২,৪৮২, Managio ১,০৪২ সারি; ৩০ ডিসেম্বর ২০২৬)
 - [x] হিসাবের টেবিলে CASCADE → RESTRICT + পাহারা · `SafeForeignKeys::lock()`, আট মডিউলের মাইগ্রেশন `2028_03_22_*` · AMasterNeverTakesTheBooksWithItTest
 - [x] খতিয়ানের সিলে আলাদা চাবি `LEDGER_SEAL_KEY`, সংস্করণসহ · aadfa516 · TheLedgerSealSharedTheKeyThatOpensTheCookiesTest · মাথার নিজের সিল: 5583a23c · TheBooksCouldBeEditedAndNobodyWouldKnowTest · লাইভ✓ · ⓘ বিবরণ আর কাগজের নম্বর সিলে নেই (রিপোর্টের বাড়তি কথা)
-- [~] ভাড়া আর বেতন-চালানোর অদ্বিতীয় সূচক + তালা · তালা আর আবার পড়া: ভাড়া 11e65c95 · TheSecondClickPostedTheMoneyAgainTest · বেতন-চালান 5765ba5c · TwoPayrollRunsForTheSameMonthTest · লাইভ✓ · বাকি: অদ্বিতীয় সূচক (বেতনে ইচ্ছে করে নেই — বাতিল চালান থাকে)
+- [x] ভাড়া আর বেতন-চালানোর অদ্বিতীয় সূচক + তালা · তালা আর আবার পড়া: ভাড়া 11e65c95 · TheSecondClickPostedTheMoneyAgainTest · বেতন-চালান 5765ba5c · TwoPayrollRunsForTheSameMonthTest · লাইভ✓ · ৩০ ডিসেম্বর ২০২৬: ভাড়ার সূচক `live_month` (আগেরটায় `deleted_at` থাকায় কিছুই আটকাত না) · বেতনে ইচ্ছে করে নেই — বাতিল চালান থাকে
 - [x] লাইভে SHOW INDEX-এর স্ক্রিপ্ট (চালাবেন abos-db) · ৩০ ডিসেম্বর ২০২৬: দুই লাইভ সাইট পড়ে মেলানো — ৭৯৯ টেবিলের সব সূচক শূন্য থেকে বানানো ডাটাবেজের সাথে হুবহু এক
 
 **§৫ গতি**

@@ -25,7 +25,9 @@ use App\Modules\Finance\Services\WithdrawalService;
 use App\Modules\MasterData\Models\Person;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Database\Events\TransactionBeginning;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
 use Tests\Concerns\PutsMoneyInTheTill;
@@ -182,6 +184,38 @@ final class TheSecondClickPostedTheMoneyAgainTest extends TestCase
         // ⓘ মঞ্চের অন্য ক্লিক আমাদের লেনদেনের ভিতরেই চলে, তাই আমাদেরটা থামলে সেটাও ফেরে (০) — আসল দুই
         // অনুরোধে সেটা ১; দাবিটা কেবল "দুইবার নয়"
         $this->assertLessThan(2, $contract->adjustments()->count(), '⛔ একই মাস দুইবার বসেছে — ভাড়া দুইবার খরচে, জামানত দুইবার কাটা।');
+    }
+
+    /**
+     * ⛔ কোডের তালা এড়িয়ে কেউ সারিটা লিখলেও (নতুন পথ, আমদানি, হাতের কোয়েরি) ডাটাবেজ থামায়। ⓘ আগের চাবিতে `deleted_at` ছিল,
+     * আর NULL ≠ NULL — চালু দুই সারি পাশাপাশি বসত। বাতিল হয়ে মোছা মাস আবার দেওয়া যায়।
+     */
+    public function test_the_database_itself_refuses_a_second_row_for_the_month(): void
+    {
+        $contract = $this->rental();
+        $row = fn () => $contract->adjustments()->create([
+            'company_id' => $this->company->id,
+            'for_month' => now()->startOfMonth()->toDateString(),
+            'rent' => '1000', 'paid_cash' => '1000', 'from_deposit' => '0',
+        ]);
+
+        $first = $row();
+        $refused = false;
+
+        try {
+            DB::transaction($row);
+        } catch (UniqueConstraintViolationException) {
+            $refused = true;
+        }
+
+        $this->assertTrue($refused, '⛔ একই চুক্তির একই মাসের দ্বিতীয় চালু সারি ডাটাবেজ নিয়ে নিয়েছে।');
+
+        $first->delete();
+        $row()->delete();
+        $row();
+
+        $this->assertSame(1, $contract->adjustments()->count(), '⛔ বাতিল করা মাস আবার দেওয়া যাচ্ছে না।');
+        $this->assertSame(3, $contract->adjustments()->withTrashed()->count());
     }
 
     public function test_a_withdrawal_is_posted_once(): void
