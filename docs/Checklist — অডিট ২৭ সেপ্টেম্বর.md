@@ -122,11 +122,11 @@
 - [x] হিসাবের টেবিলে CASCADE → RESTRICT + পাহারা · `SafeForeignKeys::lock()`, আট মডিউলের মাইগ্রেশন `2028_03_22_*` · AMasterNeverTakesTheBooksWithItTest
 - [x] খতিয়ানের সিলে আলাদা চাবি `LEDGER_SEAL_KEY`, সংস্করণসহ · aadfa516 · TheLedgerSealSharedTheKeyThatOpensTheCookiesTest · মাথার নিজের সিল: 5583a23c · TheBooksCouldBeEditedAndNobodyWouldKnowTest · লাইভ✓ · ⓘ বিবরণ আর কাগজের নম্বর সিলে নেই (রিপোর্টের বাড়তি কথা)
 - [~] ভাড়া আর বেতন-চালানোর অদ্বিতীয় সূচক + তালা · তালা আর আবার পড়া: ভাড়া 11e65c95 · TheSecondClickPostedTheMoneyAgainTest · বেতন-চালান 5765ba5c · TwoPayrollRunsForTheSameMonthTest · লাইভ✓ · বাকি: অদ্বিতীয় সূচক (বেতনে ইচ্ছে করে নেই — বাতিল চালান থাকে)
-- [ ] লাইভে SHOW INDEX-এর স্ক্রিপ্ট (চালাবেন abos-db)
+- [x] লাইভে SHOW INDEX-এর স্ক্রিপ্ট (চালাবেন abos-db) · ৩০ ডিসেম্বর ২০২৬: দুই লাইভ সাইট পড়ে মেলানো — ৭৯৯ টেবিলের সব সূচক শূন্য থেকে বানানো ডাটাবেজের সাথে হুবহু এক
 
 **§৫ গতি**
 - [x] নগদ পূর্বাভাসে কেবল বকেয়া থাকা কাগজ · 4978c2fe · TheForecastLoadedEveryPaidBillTest · লাইভ✓
-- [~] মেনু-ব্যাজ ৫ মিনিট ক্যাশ + সূচক · ৫ মিনিট ক্যাশ: ea1fcbc0 · ANoticeThatRanAllDayAndNobodyReadItTest · লাইভ✓ · বাকি: সূচক (লাইভের স্কিমা বদল)
+- [x] মেনু-ব্যাজ ৫ মিনিট ক্যাশ + সূচক · ৫ মিনিট ক্যাশ: ea1fcbc0 · ANoticeThatRanAllDayAndNobodyReadItTest · লাইভ✓ · বাকি: সূচক (লাইভের স্কিমা বদল) · ৩০ ডিসেম্বর ২০২৬: সূচক লাগে না — লাইভে মাপা: ৮২,১৯৭ চলাচলে সবচেয়ে ধীর গোনা ৬৪ মিলিসেকেন্ড, তাও পাঁচ মিনিটে একবার
 - [x] ওপেনিং ব্যালেন্স SQL-এ — সব পর্দা একটা SUM-এ গোনে, সারি তুলে নয় (মিলিয়ে দেখা ৩০ ডিসেম্বর ২০২৬); আলাদা সহায়ক লাগেনি
 - [x] শিকল-যাচাই `chunkById` · badddf67 · `OurOwnMigrationBrokeTheSealTest` (লাল ০/২ — reseal-ে ৫০১, verify-ে ১১১৫ সারি বাদ পড়ত — → সবুজ ২/২, পুরো ফাইল ৫/৫) · ⓘ reseal ও verify দুই জায়গাতেই; ক্রম বদলায় নি — আগেই orderBy(id), join নেই · লাইভ✓
 - [x] `whereDate` সরানো + পাহারা · Core, Inventory, Accounts, Finance থেকে সরানো: 2a2daab5 + 46a5ce57 · TheDateFilterHidTheIndexFromMysqlTest, TheDateColumnsKeepTheirIndexTest · লাইভ✓ · সব তালিকার তারিখের ছাঁকনি সূচক ধরে: `ListDates::within()` · TheListDateFilterKeepsTheIndexAndTheLastDayTest · বাকি: ছোট টেবিলের আলাদা whereDate · ৩০ ডিসেম্বর ২০২৬: সব মডিউলের `trx_date` (৪১ জায়গা) + পাহারা `test_no_code_wraps_the_paper_date`; ছোট টেবিলের অন্য তারিখ থাকল
