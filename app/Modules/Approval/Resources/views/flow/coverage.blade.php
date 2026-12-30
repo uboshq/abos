@@ -23,6 +23,8 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('approval::menu.coverage') }}</x-slot:title>
 
+    @include('approval::partials.rule-tabs')
+
     <div data-boxed class="mb-3 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <form method="GET" class="contents">
             {{-- ⓘ খোঁজা বন্ধ: সারিগুলো কোডে বাঁধা, আর কন্ট্রোলার `q` পড়ে না।

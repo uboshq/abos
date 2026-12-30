@@ -158,6 +158,26 @@ final class TheScreenSaysWhereApprovalIsMissingTest extends TestCase
         return (int) $this->response()->viewData('covered');
     }
 
+    /**
+     * ⛔ মেনু ১৩টা থেকে ৫টায় নামানোর দিন (২১ অক্টোবর ২০২৬) এই পাতার সারিটা সরেছিল, আর কোনো ট্যাবেও আসেনি —
+     * পাতাটা চলত, কিন্তু ঠিকানা মুখস্থ না থাকলে কেউ পৌঁছাতে পারত না।
+     */
+    public function test_the_page_is_reached_from_the_rules_and_leads_back(): void
+    {
+        foreach (['approval.flow.index', 'approval.limit.index', 'approval.exception.index'] as $door) {
+            $this->assertMatchesRegularExpression(
+                '~<a href="'.preg_quote(route('approval.flow.coverage'), '~').'" data-tab="coverage"~',
+                (string) $this->get(route($door))->assertOk()->getContent(),
+                "⛔ {$door} থেকে \"কোথায় অনুমোদন লাগে\" পাতায় যাওয়ার ট্যাব নেই।",
+            );
+        }
+
+        $page = $this->page();
+
+        $this->assertMatchesRegularExpression('~data-tab="coverage"\s+aria-current="page"~', $page);
+        $this->assertDoesNotMatchRegularExpression('~data-tab="flows"\s+aria-current="page"~', $page, '⛔ দুইটা ট্যাব একসাথে জ্বলছে।');
+    }
+
     private function total(): int
     {
         return (int) $this->response()->viewData('total');
