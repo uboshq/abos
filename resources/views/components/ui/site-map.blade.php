@@ -100,7 +100,13 @@
             </h2>
 
             <ul class="divide-y divide-(--color-border)">
+                @php $inGroup = null; @endphp
                 @foreach ($section['items'] as $item)
+                    {{-- ⭐ মডিউলের ভিতরের ছোট ভাগ (বিক্রয় › গ্রাহক ও আদায় …) — মালিক, ৩০ ডিসেম্বর ২০২৬: "ইন্টারন্যাশনাল স্ট্যান্ডার্ড মানের সাজানো" --}}
+                    @if (($item['group'] ?? null) !== null && $item['group'] !== $inGroup)
+                        <li class="bg-(--color-surface-sunken) px-3 py-1 text-2xs font-semibold text-(--color-ink-muted)" data-map-group>{{ $item['group'] }}</li>
+                    @endif
+                    @php $inGroup = $item['group'] ?? null; @endphp
                     {{-- ⓘ সরু পর্দায় নাম আর টীকা দুই লাইনে — মালিকের ফোন ডান দিক কাটে --}}
                     <li class="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-3 py-1.5 text-sm" data-map-item>
                         {{-- হয়েছে হলে লিংক, বাকি হলে সাদামাটা লেখা — ⛔ যা "হয়েছে" বলা হয় তা ক্লিকে সত্যিই খোলে --}}

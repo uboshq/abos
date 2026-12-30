@@ -151,6 +151,13 @@ return [
         'Accountant' => ['sales_intel.view', 'sales_intel.collection.match', 'sales_intel.report'],
     ],
 
+    // ⭐ মেনুতে সারি নেই এমন রিপোর্ট — ভাঁজ করা "রিপোর্ট" আর রিপোর্ট সেন্টারে ওঠে (মালিক, ৩০ ডিসেম্বর ২০২৬; [[ReportFold]])
+    'report_lists' => [
+        ['route' => 'sales_intel.report.show', 'permission' => 'sales_intel.report', 'slugs' => [
+            'entries' => 'sales_intel::report.entries',
+        ]],
+    ],
+
     // ⭐ রিপোর্টের সংজ্ঞা — ReportEngine এখান থেকে নিবন্ধন করে (নমুনা v3-এর পর্দা ১২)
     'reports' => [SalesIntelReports::class],
 

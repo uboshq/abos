@@ -39,6 +39,15 @@ describe('report-finder', () => {
         expect(document.querySelector('[data-report-none]').hidden).toBe(true)
     })
 
+    it('the small group names inside a module leave while searching and come back', () => {
+        const ul = document.querySelector('[data-map-section="sales.sales"] ul')
+        ul.insertAdjacentHTML('afterbegin', '<li data-map-group>মাস ধরে</li>')
+        filterReports(document, 'চ্যানেল')
+        expect(document.querySelector('[data-map-group]').hidden).toBe(true)
+        filterReports(document, '')
+        expect(document.querySelector('[data-map-group]').hidden).toBe(false)
+    })
+
     it('a group name shows the whole group', () => {
         filterReports(document, 'গ্রাহক')
         expect(shownLinks()).toEqual(['/a', '/money'])

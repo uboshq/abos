@@ -152,6 +152,17 @@ return [
         'Manager' => ['approval.decide', 'approval.view'],
     ],
 
+    // ⭐ মেনুতে সারি নেই এমন রিপোর্ট — ভাঁজ করা "রিপোর্ট" আর রিপোর্ট সেন্টারে ওঠে (মালিক, ৩০ ডিসেম্বর ২০২৬; [[ReportFold]])
+    'report_lists' => [
+        ['route' => 'approval.report.show', 'permission' => 'approval.report', 'slugs' => [
+            'bottleneck' => 'approval::menu.report_bottleneck',
+            'why-rejected' => 'approval::menu.report_why_rejected',
+            'approved' => 'approval::menu.report_approved',
+            'rejected' => 'approval::menu.report_rejected',
+            'by-user' => 'approval::menu.report_by_user',
+        ]],
+    ],
+
     // Report engine এগুলো boot-এ নিবন্ধন করে, তাই রিপোর্ট যোগ করতে
     // কোনো কোর ফাইলে নাম লিখতে হয় না (সেকশন ১৯.৭)।
     'reports' => [

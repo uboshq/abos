@@ -70,7 +70,7 @@ $retail = [
                 ['label' => 'pos::menu.gift_cards', 'icon' => 'wallet', 'route' => 'pos.gift_cards', 'permission' => 'pos.view', 'section' => 'selling',
                     'shown_when' => [\App\Modules\Pos\Support\MoreRewards::class, 'on']],
                 ['label' => 'pos::menu.store_credit', 'icon' => 'wallet', 'route' => 'pos.store_credit', 'permission' => 'pos.view', 'section' => 'selling'],
-                ['label' => 'pos::menu.credit_sales', 'icon' => 'receipt', 'route' => 'customer.report.show', 'route_params' => ['slug' => 'ageing'], 'permission' => 'customer.report', 'from' => 'customer', 'section' => 'selling'],
+                ['label' => 'pos::menu.credit_sales', 'report_fold' => true, 'icon' => 'receipt', 'route' => 'customer.report.show', 'route_params' => ['slug' => 'ageing'], 'permission' => 'customer.report', 'from' => 'customer', 'section' => 'selling'],
                 ['label' => 'pos::menu.installments', 'icon' => 'calendar', 'route' => 'pos.installments', 'permission' => 'pos.view', 'section' => 'selling', 'setting' => 'pos.device_screens'],
                 ['label' => 'pos::menu.e_receipts', 'icon' => 'share', 'route' => 'pos.e_receipts', 'permission' => 'pos.view', 'section' => 'selling'],
                 // ⭐ পুরনো পণ্যের বিক্রেতা — ফোন-গ্যাজেটের দোকানে (মালিক, ২৯ ডিসেম্বর ২০২৬; [[UsedSellerController]])
@@ -114,7 +114,7 @@ $retail = [
                 // ⓘ একই পর্দা, অন্য ভাগে (কেবল "আরও পুরস্কার" বন্ধ থাকলে) — নিজের সুইচ পেতে ছোট একটা `via` (পর্দা এটা পড়ে না);
                 //   নইলে দুই সারির একই সুইচ হত (Mac run rt21x, ২১ ডিসেম্বর ২০২৬; [[EveryMenuRowHasItsOwnSwitchTest]])
                 // ⓘ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): গিফট কার্ডের দ্বিতীয় সারি সরল — "বিক্রি" দলের সারিটাই থাকে
-                ['label' => 'pos::menu.offer_report', 'icon' => 'reports', 'route' => 'promotion.report.show', 'route_params' => ['slug' => 'discounts'],
+                ['label' => 'pos::menu.offer_report', 'report_fold' => true, 'icon' => 'reports', 'route' => 'promotion.report.show', 'route_params' => ['slug' => 'discounts'],
                     'permission' => 'promotion.report', 'from' => 'promotion', 'section' => 'loyalty', 'shown_when' => [\App\Modules\Pos\Support\MoreRewards::class, 'off'],
                     // ⓘ মেনু ছাঁটাই, নিয়ম ক: রিপোর্ট সেন্টারে থাকে, মেনুতে নয় (মালিক, ২২ ডিসেম্বর ২০২৬)
                     'center_only' => true],
@@ -154,7 +154,7 @@ $retail = [
                 ['label' => 'pos::menu.customer_display', 'icon' => 'dashboard', 'route' => 'pos.display', 'permission' => 'pos.view', 'section' => 'devices'],
             ],
             'reports' => [
-                ['label' => 'pos::menu.reports', 'icon' => 'reports', 'route' => 'pos.reports', 'permission' => 'pos.view', 'section' => 'reports'],
+                ['label' => 'pos::menu.reports', 'report_catalogue' => \App\Modules\Pos\Reports\RetailReportCatalogue::class, 'icon' => 'reports', 'route' => 'pos.reports', 'permission' => 'pos.view', 'section' => 'reports'],
             ],
             'settings' => [
                 // ⭐ ব্যবসার ধরন আর EMI প্ল্যান — "শীঘ্রই" থেকে আসল পাতা (মালিক, ১৭ ডিসেম্বর ২০২৬)

@@ -102,7 +102,7 @@ final class ModuleDefinition
          * ওখানে ক্রস-মডিউল ট্যাবের পুরো ব্যবস্থাটা কোনোদিন চলতেই পারেনি।
          * নতুন চাবি যোগ করলে এখানেও যোগ করবেন — এই লাইনটাই ঐ পাহারা।
          *
-         * @var array<string, list<array{label: string, route: string, icon?: string, permission?: string, route_params?: array<string, mixed>, planned?: bool, setting?: string, needs_setting?: string, needs_module?: string, also_closes?: list<string>, from?: string, opens?: list<string>, center_only?: bool, report_group?: string, shown_when?: array{0: class-string, 1: string, 2?: list<mixed>}}>>
+         * @var array<string, list<array{label: string, route: string, icon?: string, permission?: string, route_params?: array<string, mixed>, planned?: bool, setting?: string, needs_setting?: string, needs_module?: string, also_closes?: list<string>, from?: string, opens?: list<string>, center_only?: bool, report_group?: string, report_fold?: bool, report_catalogue?: class-string, shown_when?: array{0: class-string, 1: string, 2?: list<mixed>}}>>
          */
         public readonly array $menu,
         /**
@@ -195,6 +195,13 @@ final class ModuleDefinition
          * @var list<class-string>
          */
         public readonly array $reports,
+
+        /**
+         * ⭐ মেনুতে সারি নেই এমন রিপোর্ট — মেনুর ভাঁজ করা "রিপোর্ট" আর রিপোর্ট সেন্টার দুটোই দেখায় (মালিক, ৩০ ডিসেম্বর ২০২৬)।
+         *
+         * @var list<array{route: string, permission: string, report_group?: string, slugs: array<string, string>}>
+         */
+        public readonly array $reportLists,
 
         /**
          * হোম পর্দার উইজেট সরবরাহকারীরা — DashboardWidgets বাস্তবায়ন করে।
@@ -852,6 +859,7 @@ final class ModuleDefinition
             duplicates: self::validateDuplicates($raw['duplicates'] ?? [], $path),
             settings: array_values($raw['settings'] ?? []),
             reports: self::validateReports($raw['reports'] ?? [], $path),
+            reportLists: self::validateReportLists($raw['report_lists'] ?? [], array_values($raw['permissions'] ?? []), $path),
             widgets: self::validateWidgets($raw['widgets'] ?? [], $raw['permissions'] ?? [], $path),
             metrics: self::validateMetrics($raw['metrics'] ?? [], $path),
             dashboard: self::validateDashboard($raw['dashboard'] ?? null, $path),
@@ -2031,6 +2039,42 @@ final class ModuleDefinition
         }
 
         return array_values($reports);
+    }
+
+    /**
+     * `report_lists` ঠিকমতো লেখা কি না — বুট-টাইমে; অর্ধেক লেখা তালিকা মানে নীরবে হারানো রিপোর্ট।
+     *
+     * @param  array<mixed>  $lists
+     * @param  list<string>  $permissions  মডিউলের নিজের চাবি — বানান ভুল হলে এখানেই ধরা
+     * @return list<array{route: string, permission: string, report_group?: string, slugs: array<string, string>}>
+     */
+    private static function validateReportLists(array $lists, array $permissions, string $path): array
+    {
+        $out = [];
+
+        foreach ($lists as $list) {
+            if (! is_array($list) || ! is_string($list['route'] ?? null) || ! is_string($list['permission'] ?? null)
+                || ! is_array($list['slugs'] ?? null) || $list['slugs'] === []) {
+                throw new InvalidArgumentException("{$path}: each report_lists entry needs route, permission and slugs (slug => label key).");
+            }
+
+            if (! in_array($list['permission'], $permissions, true)) {
+                throw new InvalidArgumentException("{$path}: report_lists names an unknown permission '{$list['permission']}'.");
+            }
+
+            $slugs = [];
+            foreach ($list['slugs'] as $slug => $label) {
+                $slugs[(string) $slug] = (string) $label;
+            }
+
+            $entry = ['route' => $list['route'], 'permission' => $list['permission'], 'slugs' => $slugs];
+            if (is_string($list['report_group'] ?? null)) {
+                $entry['report_group'] = $list['report_group'];
+            }
+            $out[] = $entry;
+        }
+
+        return $out;
     }
 
     /**

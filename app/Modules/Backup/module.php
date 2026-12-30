@@ -98,7 +98,7 @@ return [
         ],
 
         'reports' => [
-            ['label' => 'backup::menu.verifications', 'icon' => 'check-circle', 'route' => 'backup.verification.index',
+            ['label' => 'backup::menu.verifications', 'report_fold' => false, 'icon' => 'check-circle', 'route' => 'backup.verification.index',
                 'permission' => 'backup.view'],
         ],
 

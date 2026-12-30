@@ -90,7 +90,7 @@ return [
             // ⭐ D6ঙ (28 Dec 2026) — রিপোর্ট আর লাইভ ভিউ
             // ⭐ E2 — দোকান থেকে চাওয়া দর
             ['label' => 'commerce::menu.quotes', 'icon' => 'book', 'route' => 'commerce.quote.index', 'permission' => 'commerce.view'],
-            ['label' => 'commerce::menu.reports', 'icon' => 'reports', 'route' => 'commerce.report.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.reports', 'report_fold' => true, 'icon' => 'reports', 'route' => 'commerce.report.index', 'permission' => 'commerce.view'],
             // ⭐ D6ক (26 Dec 2026) — রিভিউ ও রেটিং
             ['label' => 'commerce::menu.reviews', 'icon' => 'chat', 'route' => 'commerce.review.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.pages', 'icon' => 'book', 'route' => 'commerce.content.index', 'permission' => 'commerce.view'],

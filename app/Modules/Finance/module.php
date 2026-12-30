@@ -712,6 +712,50 @@ return [
         'rental_contract_id' => \App\Modules\Finance\Reports\Filters\RentalContractFilter::class,
     ],
 
+    // ⭐ মেনুতে সারি নেই এমন রিপোর্ট — ভাঁজ করা "রিপোর্ট" আর রিপোর্ট সেন্টারে ওঠে (মালিক, ৩০ ডিসেম্বর ২০২৬; [[ReportFold]])
+    'report_lists' => [
+        ['route' => 'finance.capital.report.show', 'permission' => 'finance.capital.view', 'report_group' => 'capital', 'slugs' => [
+            'changes' => 'finance::capital_report.changes_title',
+            'ledger' => 'finance::capital_report.ledger_title',
+            'return' => 'finance::capital_report.return_title',
+            'reconcile' => 'finance::capital_report.reconcile_title',
+        ]],
+        ['route' => 'finance.deposit.report.show', 'permission' => 'finance.deposit.view', 'report_group' => 'deposits', 'slugs' => [
+            'accrued' => 'finance::deposit_report.accrued_title',
+            'instalments' => 'finance::deposit_report.instalments_title',
+            'liens' => 'finance::deposit_report.liens_title',
+        ]],
+        ['route' => 'finance.report.show', 'permission' => 'finance.hand_loan.view', 'report_group' => 'loans', 'slugs' => [
+            'hand-loan-book' => 'finance::loan_ledger.hand_loan_title',
+            'hand-loan-receivable' => 'finance::hand_loan_report.receivable_title',
+            'hand-loan-payable' => 'finance::hand_loan_report.payable_title',
+            'hand-loan-receivable-age' => 'finance::hand_loan_report.age_receivable_title',
+            'hand-loan-payable-age' => 'finance::hand_loan_report.age_payable_title',
+            'hand-loan-schedule' => 'finance::hand_loan_report.schedule_title',
+            'hand-loan-activity' => 'finance::hand_loan_report.activity_title',
+            'hand-loan-reconcile' => 'finance::hand_loan_report.reconcile_title',
+        ]],
+        ['route' => 'finance.report.show', 'permission' => 'finance.bank_facility.view', 'report_group' => 'loans', 'slugs' => [
+            'bank-loan-book' => 'finance::loan_ledger.bank_loan_title',
+            'bank-loan-instalments' => 'finance::bank_loan_report.instalments_title',
+            'bank-limit-usage' => 'finance::bank_loan_report.limits_title',
+        ]],
+        ['route' => 'finance.rental.report.show', 'permission' => 'finance.rental.view', 'report_group' => 'rent', 'slugs' => [
+            'schedule' => 'finance::rental_report.schedule_title',
+            'advance' => 'finance::rental_report.advance_title',
+            'deposit-book' => 'finance::rental_report.book_title',
+            'contracts' => 'finance::rental_report.contracts_title',
+        ]],
+        ['route' => 'finance.tenancy.report.show', 'permission' => 'finance.rental.view', 'report_group' => 'rent', 'slugs' => [
+            'collections' => 'finance::tenancy.collections_title',
+            'arrears' => 'finance::tenancy.arrears_title',
+        ]],
+        ['route' => 'finance.report.show', 'permission' => 'finance.insurance.view', 'report_group' => 'insurance', 'slugs' => [
+            'insurance-premiums' => 'finance::insurance.premiums_title',
+            'insurance-claims' => 'finance::insurance_claim.register_title',
+        ]],
+    ],
+
     'reports' => [
         LoanLedgerReports::class,
         // ⭐ হাতধারের রিপোর্ট ৩–৭ — অর্থ-মডিউলের পরিকল্পনা, ৫ অক্টোবর ২০২৬

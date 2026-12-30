@@ -136,7 +136,7 @@ return [
             ['label' => 'hr::menu.report_gratuity', 'icon' => 'wallet', 'route' => 'hr.gratuity.report', 'permission' => 'hr.salary.view',
                 'center_only' => true],
             // ⭐ চূড়ান্ত পাওনা — চাকরি ছাড়া কর্মীর এক কাগজ, মালিকের অনুমোদনে (মালিক, ২১ অক্টোবর ২০২৬; [[FinalSettlements]])
-            ['label' => 'hr::menu.final_settlements', 'icon' => 'wallet', 'route' => 'hr.final_settlement.index', 'permission' => 'hr.salary.view'],
+            ['label' => 'hr::menu.final_settlements', 'report_fold' => false, 'icon' => 'wallet', 'route' => 'hr.final_settlement.index', 'permission' => 'hr.salary.view'],
             /*
              * ⭐ শ্রমিকের মুনাফায় অংশগ্রহণ তহবিল (WPPF) — শ্রম আইন ২০০৬, অধ্যায় ১৫ (a6, ২১ অক্টোবর ২০২৬; [[WppfService]])।
              * ⛔ সারিটা কোম্পানির সুইচে (`hr.wppf.enabled`, ডিফল্টে বন্ধ) — বন্ধে সারিও নেই, দরজাও ৪০৪ ([[WppfController]])।

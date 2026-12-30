@@ -20,6 +20,7 @@ use App\Models\NoticeTemplate;
 use App\Models\SettingChange;
 use App\Modules\SystemAdmin\Dashboard\NoticeWidgets;
 use App\Modules\SystemAdmin\Dashboard\SystemAdminDashboard;
+use App\Modules\SystemAdmin\Imports\UserImporter;
 use App\Modules\SystemAdmin\Reports\NoticeReports;
 use App\Modules\SystemAdmin\Support\BusinessKindSetup;
 use App\Modules\SystemAdmin\Support\PlatformModules;
@@ -190,9 +191,9 @@ return [
          */
         'reports' => [
             /* নোটিশের দুইটা রিপোর্ট — স্পেক, ধারা ২৯ */
-            ['label' => 'core.notice.report_register', 'icon' => 'list', 'route' => 'system_admin.report.show', 'section' => 'comms',
+            ['label' => 'core.notice.report_register', 'report_fold' => true, 'icon' => 'list', 'route' => 'system_admin.report.show', 'section' => 'comms',
                 'route_params' => ['slug' => 'notice-register'], 'permission' => 'system_admin.notice.analytics'],
-            ['label' => 'core.notice.report_signatures', 'icon' => 'check_circle', 'route' => 'system_admin.report.show', 'section' => 'comms',
+            ['label' => 'core.notice.report_signatures', 'report_fold' => true, 'icon' => 'check_circle', 'route' => 'system_admin.report.show', 'section' => 'comms',
                 'route_params' => ['slug' => 'notice-signatures'], 'permission' => 'system_admin.notice.analytics'],
 
             ['label' => 'system_admin::menu.report_schedules', 'icon' => 'calendar', 'route' => 'system_admin.reports.schedule.index', 'section' => 'comms',
@@ -584,7 +585,7 @@ return [
 
     // ⭐ many users from one file ([[UserImporter]]) - the user screen's own rules, no passwords in the file
     'imports' => [
-        'users' => \App\Modules\SystemAdmin\Imports\UserImporter::class,
+        'users' => UserImporter::class,
     ],
 
     'reports' => [

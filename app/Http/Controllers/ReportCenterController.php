@@ -6,7 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Core\Engines\Map\MapEngine;
 use App\Core\Engines\Report\ReportCenterPlan;
-use App\Core\Module\ModuleRegistry;
+use App\Core\Navigation\ReportFold;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\ScreenAddress;
 use App\Models\SavedView;
@@ -39,16 +39,12 @@ use Illuminate\View\View;
  */
 final class ReportCenterController extends Controller
 {
-    /** মেনুর কোন দলে রিপোর্ট থাকে — [[ModuleDefinition::MENU_GROUPS]]-এর একটা */
-    private const GROUP = 'reports';
-
     /** কোনো মডিউলের নয় এমন বাকি লাইনের ভাগ */
     private const ACROSS = 'across';
 
     public function __construct(
         private readonly MenuBuilder $menu,
         private readonly MapEngine $maps,
-        private readonly ModuleRegistry $modules,
     ) {}
 
     public function show(Request $request): View
@@ -79,7 +75,7 @@ final class ReportCenterController extends Controller
         $module = $this->moduleOf($menu, $request->query('module'));
 
         if ($module !== null) {
-            [$sections, $reports] = $this->sections([$module], true);
+            [$sections, $reports] = $this->sections([$module], true, $menu);
             $map = $this->maps->draw($sections, $user);
         }
 
@@ -131,9 +127,10 @@ final class ReportCenterController extends Controller
      *   মডিউল-প্রতি এক ভাগ।
      *
      * @param  list<array<string, mixed>>  $menu
+     * @param  list<array<string, mixed>>|null  $all  পুরো মেনু — এক মডিউলের পাতায় সাজানো তালিকার জন্য
      * @return array{0: list<array<string, mixed>>, 1: array<string, string>} ভাগগুলো, আর লিংক → রিপোর্টের নাম
      */
-    private function sections(array $menu, bool $split = false): array
+    private function sections(array $menu, bool $split = false, ?array $all = null): array
     {
         $plan = [];
 
@@ -151,11 +148,14 @@ final class ReportCenterController extends Controller
             // ⓘ মেনুর রিপোর্টের সারি আর শুধু-রিপোর্ট-সেন্টারের সারি ([[MenuBuilder]] `center`) — দুটোই এখানে
             foreach (array_merge_recursive($module['groups'], $module['center'] ?? []) as $group => $rows) {
                 // ⓘ অতিথি মডিউলের দলের চাবি `অতিথি:দল` ([[MenuBuilder::settleGuestsIntoTheirHosts()]])
-                if ($group !== self::GROUP && ! str_ends_with((string) $group, ':'.self::GROUP)) {
-                    continue;
-                }
+                $ofReports = ReportFold::inReportsGroup((string) $group);
 
                 foreach ($rows as $row) {
+                    // ⓘ অন্য দলে লেখা রিপোর্ট নিজে বলে (`report_fold`) — মেনুর ভাঁজের একই নিয়ম ([[ReportFold]])
+                    if (! $ofReports && ! ReportFold::isReport($row, (string) $group)) {
+                        continue;
+                    }
+
                     // ⛔ "শীঘ্রই" সারি নয় — কেবল যা খোলে
                     if (($row['url'] ?? null) === null || ($row['planned'] ?? false)) {
                         continue;
@@ -166,10 +166,19 @@ final class ReportCenterController extends Controller
                         continue;
                     }
 
-                    [$key, $title] = $split ? $this->bucketOf($module, (string) $group, $row) : [(string) $module['code'], ''];
-                    $buckets[$key] ??= ['title' => $title, 'items' => []];
-                    $buckets[$key]['items'][] = ['label' => $row['label'], 'url' => $row['url']];
+                    [$key, $title] = ReportFold::bucketOf($module, (string) $group, $row);
+                    $home = $split ? $key : (string) $module['code'];
+                    $buckets[$home] ??= ['title' => $title, 'items' => []];
+                    // ⓘ সব মডিউলের পাতায় মডিউল এক ভাগ, ভিতরে ছোট ভাগের নাম (`group`) — আন্তর্জাতিক ধারা: এলাকা › ভাগ › রিপোর্ট
+                    $buckets[$home]['items'][] = ['label' => $row['label'], 'url' => $row['url'], 'group' => $split || $key === $home ? null : $title];
                     $reports[$row['url']] = $row['label'];
+                }
+            }
+
+            // ⭐ অন্য মডিউলের রিপোর্ট নিজের ভাগে সাজানো তালিকা (রিটেইল) — কেবল মডিউলের নিজের পাতায়; সব মডিউলের পাতায় ওগুলো নিজের ঘরেই আছে
+            if ($split) {
+                foreach (ReportFold::fromCatalogue(ReportFold::catalogueOf($module), $all ?? $menu) as $key => $bucket) {
+                    $buckets[$module['code'].'.'.$key] = ['title' => $bucket['title'], 'items' => $bucket['rows']];
                 }
             }
 
@@ -181,7 +190,7 @@ final class ReportCenterController extends Controller
 
             foreach ($buckets as $key => $bucket) {
                 if ($bucket['items'] !== []) {
-                    $sections[] = ['title' => $bucket['title'], 'code' => $key, 'items' => $bucket['items']];
+                    $sections[] = ['title' => $bucket['title'], 'code' => $key, 'items' => $split ? $bucket['items'] : $this->groupedTogether($bucket['items'])];
                 }
             }
         }
@@ -204,28 +213,20 @@ final class ReportCenterController extends Controller
     }
 
     /**
-     * একটা সারি মডিউলের পাতার কোন ভাগে — অতিথির সারি অতিথির নামে, নিজের সারি তার `report_group`-এ।
+     * একই ছোট ভাগের রিপোর্ট পাশাপাশি — ভাগগুলো প্রথম যেখানে আসে সেই ক্রমে; ভাগ-না-বলা সারি আগে।
      *
-     * @param  array<string, mixed>  $module
-     * @param  array<string, mixed>  $row
-     * @return array{0: string, 1: string} ভাগের চাবি, শিরোনাম
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
      */
-    private function bucketOf(array $module, string $group, array $row): array
+    private function groupedTogether(array $items): array
     {
-        if ($group !== self::GROUP) {
-            $guest = strstr($group, ':', true);
-            $definition = $guest === false ? null : $this->modules->get($guest);
+        $byGroup = ['' => []];
 
-            return [$module['code'].'.'.$guest, $definition?->label() ?? (string) $module['label']];
+        foreach ($items as $item) {
+            $byGroup[$item['group'] ?? ''][] = $item;
         }
 
-        $name = $row['report_group'] ?? null;
-
-        if (! is_string($name) || $name === '') {
-            return [(string) $module['code'], (string) $module['label']];
-        }
-
-        return [$module['code'].'.'.$name, __('report_center.groups.'.$name)];
+        return array_merge(...array_values($byGroup));
     }
 
     /**

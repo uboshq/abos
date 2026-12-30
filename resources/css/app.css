@@ -2457,6 +2457,16 @@ form[data-page-kind="contra"] input:not([type="checkbox"]):not([type="radio"]):n
     background: var(--fold-deep, rgb(0 0 0 / 0.11));
 }
 
+/* ভাঁজ করা "রিপোর্ট"-এর ভিতরের ভাগের নাম (মালিক, ৩০ ডিসেম্বর ২০২৬) */
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) [data-site-map] .menu-fold-items > .menu-fold-sub {
+    margin: 0;
+    padding: 9px 12px 3px 46px;
+    color: var(--fold-item-ink, rgb(255 255 255 / 0.9));
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
 :root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) [data-site-map] .menu-fold-items:not(:has(> a[data-menu-fold-row]:not([hidden]))) {
     display: none;
 }

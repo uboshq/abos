@@ -264,6 +264,9 @@ final class MenuBuilder
                         // ⭐ মডিউলের রিপোর্ট-তালিকার কোন ভাগে (মালিক, ২৪ ডিসেম্বর ২০২৬: "রিপোর্টে ক্লিক করলে … ভাগ করে … সার্চ করে বাছা
                         //   যায়") — `report_center.groups.<নাম>`; না দিলে মডিউলের নামের এক ভাগ ([[ReportCenterController]])
                         'report_group' => $item['report_group'] ?? null,
+                        // ⭐ মেনুর ভাঁজ করা "রিপোর্ট"-এ আসে কি না, আর অন্য মডিউলের রিপোর্ট সাজানো তালিকা ([[ReportFold]]; মালিক, ৩০ ডিসেম্বর ২০২৬)
+                        'report_fold' => $item['report_fold'] ?? null,
+                        'report_catalogue' => $item['report_catalogue'] ?? null,
 
                         /*
                          * ⭐ সারিটা বারে বসবে, ভাঁজের ভিতরে নয় — ২৪ সেপ্টেম্বর ২০২৬।
@@ -353,6 +356,11 @@ final class MenuBuilder
 
             if ($groups === []) {
                 continue;
+            }
+
+            $listed = $this->listedReports($user, $module, $exact);
+            if ($listed !== []) {
+                $center['reports'] = [...($center['reports'] ?? []), ...$listed];
             }
 
             $menu[] = [
@@ -1039,6 +1047,45 @@ final class MenuBuilder
         }
 
         return true;
+    }
+
+    /**
+     * ⭐ মেনুর সারি ছাড়া রিপোর্টগুলো — মডিউলের `report_lists` (মালিক, ৩০ ডিসেম্বর ২০২৬: "রিপোর্ট সেন্টারে সকল ধরনের রিপোর্টই থাকবে")।
+     *
+     * ⛔ আগে অর্থের ২৬টা, ডকুমেন্টের ১৪টা আর অনুমোদনের ৫টা রিপোর্ট কেবল নিজের পাতার ভিতরের ট্যাবে ছিল — রিপোর্ট সেন্টারেও না, মেনুতেও না।
+     * ⓘ দলের সুইচ (`menu.<মডিউল>.reports`) এখানেও খাটে; চাবি রিপোর্টের নিজের।
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function listedReports(?User $user, ModuleDefinition $module, bool $exact): array
+    {
+        $rows = [];
+
+        foreach ($module->reportLists as $list) {
+            if (! Route::has($list['route']) || ! $this->allowed($user, $list['permission'])
+                || ! $this->switches->itemIsOn($this->settings, $module, 'reports', ['route' => $list['route']])) {
+                continue;
+            }
+
+            $onIt = $this->onThisScreen($list['route'], $exact);
+
+            foreach ($list['slugs'] as $slug => $label) {
+                $rows[] = [
+                    'label' => __($label),
+                    'key' => $label,
+                    'icon' => 'reports',
+                    'report_group' => $list['report_group'] ?? null,
+                    'module' => $module->code,
+                    'route' => $list['route'],
+                    'url' => route($list['route'], ['slug' => $slug]),
+                    'planned' => false,
+                    'active' => $onIt && $this->paramsMatch(['slug' => $slug]),
+                    'badge' => null,
+                ];
+            }
+        }
+
+        return $rows;
     }
 
     /**

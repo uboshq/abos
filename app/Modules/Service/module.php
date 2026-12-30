@@ -55,7 +55,7 @@ $menu = [
             'shown_when' => [\App\Modules\Service\Support\ServiceDesk::class, 'opens']],
         ['label' => 'service::menu.technicians', 'icon' => 'people', 'route' => 'service.technician.index', 'permission' => 'service.job.view'],
         ['label' => 'service::menu.tools', 'icon' => 'settings', 'route' => 'service.tool.index', 'permission' => 'service.technician.manage'], // ⭐ ফাঁক ১৪৮
-        ['label' => 'service::menu.skills_matrix', 'icon' => 'people', 'route' => 'service.report.skills', 'permission' => 'service.job.view'], // ⭐ ফাঁক ২৫৬
+        ['label' => 'service::menu.skills_matrix', 'report_fold' => true, 'icon' => 'people', 'route' => 'service.report.skills', 'permission' => 'service.job.view'], // ⭐ ফাঁক ২৫৬
         ['label' => 'service::menu.bulletins', 'icon' => 'list', 'route' => 'service.bulletin.index', 'permission' => 'service.technician.manage'], // ⭐ ফাঁক ২৩৪
         ['label' => 'service::menu.equipment', 'icon' => 'inventory', 'route' => 'service.equipment.index', 'permission' => 'service.job.view'], // ⭐ ফাঁক ২৩৬
         ['label' => 'service::menu.ewaste', 'icon' => 'settings', 'route' => 'service.ewaste.index', 'permission' => 'service.technician.manage'], // ⭐ ফাঁক ১৫৬
@@ -102,9 +102,9 @@ $menu = [
         ['center_only' => true, 'label' => 'service::menu.tech_trend', 'icon' => 'reports', 'route' => 'service.report.tech_trend', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১৬৬
         ['center_only' => true, 'label' => 'service::menu.timesheet', 'icon' => 'reports', 'route' => 'service.report.timesheet', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১০৬
         ['center_only' => true, 'label' => 'service::menu.commission', 'icon' => 'reports', 'route' => 'service.report.commission', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১৩৩
-        ['label' => 'service::menu.flags', 'icon' => 'settings', 'route' => 'service.flags.index', 'permission' => 'service.settings.manage'], // ⭐ ফাঁক ১২৪
-        ['label' => 'service::menu.blocked', 'icon' => 'settings', 'route' => 'service.blocked.index', 'permission' => 'service.settings.manage'], // ⭐ ফাঁক ১১২
-        ['label' => 'service::menu.recalls', 'icon' => 'reports', 'route' => 'service.recall.index', 'permission' => 'service.recall.send'], // ⭐ ফাঁক ১০৮
+        ['label' => 'service::menu.flags', 'report_fold' => false, 'icon' => 'settings', 'route' => 'service.flags.index', 'permission' => 'service.settings.manage'], // ⭐ ফাঁক ১২৪
+        ['label' => 'service::menu.blocked', 'report_fold' => false, 'icon' => 'settings', 'route' => 'service.blocked.index', 'permission' => 'service.settings.manage'], // ⭐ ফাঁক ১১২
+        ['label' => 'service::menu.recalls', 'report_fold' => false, 'icon' => 'reports', 'route' => 'service.recall.index', 'permission' => 'service.recall.send'], // ⭐ ফাঁক ১০৮
         ['center_only' => true, 'label' => 'service::menu.csat', 'icon' => 'reports', 'route' => 'service.report.csat', 'permission' => 'service.report.view'], // ⭐ ফাঁক ৯৯
     ],
     'settings' => [

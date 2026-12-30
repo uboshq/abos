@@ -59,7 +59,7 @@ return [
             ['label' => 'notification::menu.audit', 'icon' => 'book', 'route' => 'notification.audit.index', 'permission' => 'notification.audit'],
             // ⭐ ধাপ ২ — প্রতিটা চেষ্টা, আর মাধ্যমের স্বাস্থ্য
             ['label' => 'notification::menu.logs', 'icon' => 'list', 'route' => 'notification.deliveries.logs', 'permission' => 'notification.deliveries'],
-            ['label' => 'notification::menu.health', 'icon' => 'check-circle', 'route' => 'notification.deliveries.health', 'permission' => 'notification.deliveries'],
+            ['label' => 'notification::menu.health', 'report_fold' => false, 'icon' => 'check-circle', 'route' => 'notification.deliveries.health', 'permission' => 'notification.deliveries'],
             // ⭐ ধাপ ৪ — স্পেক §১৭-এর ১৭টা রিপোর্ট ([[NotificationReports]])
             ['label' => 'notification::report.menu.summary', 'icon' => 'reports', 'route' => 'notification.report.show',
                 'route_params' => ['slug' => 'summary'], 'permission' => 'notification.reports'],

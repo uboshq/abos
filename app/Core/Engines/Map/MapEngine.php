@@ -139,7 +139,7 @@ final class MapEngine
 
     /**
      * @param  array<int|string, mixed>  $node
-     * @return array{label: string, url: ?string, note: ?string, done: bool, route: ?string, vouched: bool}
+     * @return array{label: string, url: ?string, note: ?string, done: bool, route: ?string, vouched: bool, address: ?string, group: ?string}
      */
     private function line(array $node): array
     {
@@ -150,7 +150,7 @@ final class MapEngine
         /* ⓘ ডাকার জন নিজেই লিংকটা এনেছেন, আগেই ছেঁকে — মেনুর সারি */
         if (isset($node['url']) && is_string($node['url']) && $node['url'] !== '') {
             return ['label' => (string) $node['label'], 'url' => $node['url'], 'note' => $node['note'] ?? null,
-                'done' => true, 'route' => null, 'vouched' => true, 'address' => null];
+                'done' => true, 'route' => null, 'vouched' => true, 'address' => null, 'group' => $node['group'] ?? null];
         }
 
         $address = isset($node['route']) && is_string($node['route']) ? $node['route'] : null;
@@ -164,6 +164,8 @@ final class MapEngine
             'route' => $address === null ? null : ScreenAddress::split($address)[0],
             'vouched' => false,
             'address' => $address,
+            // ⓘ ভাগের ভিতরের ছোট ভাগ — রিপোর্ট সেন্টার দেয় ([[ReportCenterController]]); না দিলে নাল
+            'group' => $node['group'] ?? null,
         ];
     }
 

@@ -224,12 +224,12 @@ return [
             //   সমতল তালিকা `/accounts/reports/day-book` ঠিকানায় থাকে
             ['report_group' => 'books', 'label' => 'accounts::menu.day_book', 'icon' => 'calendar', 'route' => 'accounts.daybook', 'permission' => 'accounts.report'],
             // ⭐ দিন শেষের হিসাব — মালিকের অনুমোদিত নমুনা v7 ([[DayClosingController]])
-            ['report_group' => 'books', 'label' => 'accounts::menu.day_closing', 'icon' => 'check-circle', 'route' => 'executive.dayclose', 'permission' => 'accounts.day_close.view'],
+            ['report_group' => 'books', 'label' => 'accounts::menu.day_closing', 'report_fold' => false, 'icon' => 'check-circle', 'route' => 'executive.dayclose', 'permission' => 'accounts.day_close.view'],
             /*
              * ⭐ মাস শেষের হিসাব — দিন-খাতার পাশে (মালিক, ১৭ নভেম্বর ২০২৬: নমুনা "Ok", "Sob ok")। ⓘ পাতাটা মালিকের কেন্দ্রের
              * ([[MonthCloseController]]) — বিক্রয়, মজুদ, ক্রয়, বেতন একসাথে পড়ে, আর হিসাব কারও উপর দাঁড়ায় না; দরজা এখানে।
              */
-            ['report_group' => 'statements', 'label' => 'accounts::menu.month_close', 'icon' => 'calendar', 'route' => 'executive.month_close', 'permission' => 'accounts.report.month_close', 'needs_setting' => 'accounts.full_process'],
+            ['report_group' => 'statements', 'label' => 'accounts::menu.month_close', 'report_fold' => false, 'icon' => 'calendar', 'route' => 'executive.month_close', 'permission' => 'accounts.report.month_close', 'needs_setting' => 'accounts.full_process'],
             // ⭐ মেনু ছাঁটাই, নিয়ম ক (মালিক, ২২ ডিসেম্বর ২০২৬): ১৪টা রিপোর্ট রিপোর্ট সেন্টারে (`center_only`); রোজের বই, খতিয়ান আর আর্থিক বিবরণী মেনুতে
             ['label' => 'accounts::menu.all_reports', 'icon' => 'reports', 'route' => 'reports.center', 'route_params' => ['module' => 'accounts'], 'permission' => 'accounts.report'],
             ['report_group' => 'books', 'label' => 'accounts::menu.cash_book', 'icon' => 'cash', 'route' => 'accounts.report.show', 'route_params' => ['slug' => 'cash-book'], 'permission' => 'accounts.report'],
@@ -339,8 +339,8 @@ return [
              * নম্বর সিরিজের পাতা আর ফিন্যান্স মানচিত্র থেকে যাওয়া যায়।
              */
             ['report_group' => 'checks', 'label' => 'accounts::menu.posting_monitor', 'cluster' => 'control', 'icon' => 'refresh', 'route' => 'accounts.control.posting', 'permission' => 'accounts.report', 'needs_setting' => 'accounts.full_process'],
-            ['report_group' => 'checks', 'label' => 'accounts::menu.month_end', 'cluster' => 'control', 'icon' => 'calendar', 'route' => 'accounts.control.month_end', 'permission' => 'accounts.report'],
-            ['report_group' => 'checks', 'label' => 'accounts::menu.background_jobs', 'cluster' => 'control', 'icon' => 'clock', 'route' => 'accounts.control.jobs', 'permission' => 'accounts.report', 'needs_setting' => 'accounts.full_process'],
+            ['report_group' => 'checks', 'label' => 'accounts::menu.month_end', 'report_fold' => false, 'cluster' => 'control', 'icon' => 'calendar', 'route' => 'accounts.control.month_end', 'permission' => 'accounts.report'],
+            ['report_group' => 'checks', 'label' => 'accounts::menu.background_jobs', 'report_fold' => false, 'cluster' => 'control', 'icon' => 'clock', 'route' => 'accounts.control.jobs', 'permission' => 'accounts.report', 'needs_setting' => 'accounts.full_process'],
             ['report_group' => 'statements', 'label' => 'accounts::menu.profit_loss', 'icon' => 'star', 'route' => 'accounts.report.final.profit_loss', 'permission' => 'accounts.report.final'],
             // ⭐ শাখা পাশাপাশি — নির্বাহী পাতা আর শাখাভিত্তিক লাভ-ক্ষতি (রিপোর্ট সেন্টার ধাপ ২, ২ অক্টোবর ২০২৬)
             ['center_only' => true, 'report_group' => 'money', 'label' => 'accounts::branches.title', 'icon' => 'building', 'route' => 'accounts.report.show',

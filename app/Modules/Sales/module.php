@@ -574,13 +574,13 @@ return [
              * এখানে কোনো কাগজ তৈরি হয় না; মাসে একবার সংখ্যা বসে আর
              * বাকি দিনগুলো দেখা হয় — সেটা প্রতিবেদনের স্বভাব।
              */
-            ['report_group' => 'team', 'label' => 'sales::target.title', 'icon' => 'scale', 'route' => 'sales.target.index',
+            ['report_group' => 'team', 'label' => 'sales::target.title', 'report_fold' => false, 'icon' => 'scale', 'route' => 'sales.target.index',
                 'permission' => 'sales.target.view'],
             // ⭐ ডিলারের মাসিক আদায়ের লক্ষ্য — বিলের "টার্গেট রিমাইন্ডার" (মালিক, ৩ অক্টোবর ২০২৬)
-            ['report_group' => 'team', 'label' => 'sales::customer_target.title', 'icon' => 'scale', 'route' => 'sales.customer_target.index',
+            ['report_group' => 'team', 'label' => 'sales::customer_target.title', 'report_fold' => false, 'icon' => 'scale', 'route' => 'sales.customer_target.index',
                 'permission' => 'sales.customer_target.view', 'setting' => 'sales.distribution_screens'],
             // ⭐ পণ্যের মাসিক বিক্রির লক্ষ্য — পণ্য ধরে লক্ষ্য বনাম বিক্রয়ের জন্য (মালিক, ২৩ নভেম্বর ২০২৬); চাবি লক্ষ্যমাত্রার
-            ['report_group' => 'team', 'label' => 'sales::product_target.title', 'icon' => 'scale', 'route' => 'sales.product_target.index',
+            ['report_group' => 'team', 'label' => 'sales::product_target.title', 'report_fold' => false, 'icon' => 'scale', 'route' => 'sales.product_target.index',
                 'permission' => 'sales.target.view'],
 
             /* রুটের খাতা — লক্ষ্যমাত্রার পাশে: দুইটাই মাস ধরে দেখা হয় (NEXUS §২৭) */
@@ -599,15 +599,15 @@ return [
              * দেওয়া হলো। আগে কেবল দ্বিতীয়টা ছিল, তাই "এই হারটা কে ঠিক
              * করল" প্রশ্নের উত্তর ছিল একজন মানুষের স্মৃতি।
              */
-            ['report_group' => 'schemes', 'label' => 'sales::menu.schemes', 'icon' => 'megaphone', 'route' => 'sales.scheme.index',
+            ['report_group' => 'schemes', 'label' => 'sales::menu.schemes', 'report_fold' => false, 'icon' => 'megaphone', 'route' => 'sales.scheme.index',
                 'permission' => 'sales.scheme.view', 'setting' => 'sales.distribution_screens'],
             // ⓘ menu only, no 'setting': the counter's staff commission row opens this same address ([[DistributionScreens]])
-            ['report_group' => 'schemes', 'label' => 'sales::menu.commission', 'icon' => 'wallet', 'route' => 'sales.commission.index',
+            ['report_group' => 'schemes', 'label' => 'sales::menu.commission', 'report_fold' => false, 'icon' => 'wallet', 'route' => 'sales.commission.index',
                 'permission' => 'sales.commission.view', 'shown_when' => [DistributionScreens::class, 'on', []]],
-            ['report_group' => 'schemes', 'label' => 'sales::menu.deposit_claims', 'icon' => 'attachment', 'route' => 'sales.claim.index',
+            ['report_group' => 'schemes', 'label' => 'sales::menu.deposit_claims', 'report_fold' => false, 'icon' => 'attachment', 'route' => 'sales.claim.index',
                 'permission' => 'sales.claim.view', 'setting' => 'sales.distribution_screens'],
             // ⭐ ব্যাংক স্টেটমেন্টে মেলানো (ধাপ গ, ১৮ নভেম্বর ২০২৬)
-            ['report_group' => 'schemes', 'label' => 'sales::menu.deposit_match', 'icon' => 'attachment', 'route' => 'sales.claim.match.index',
+            ['report_group' => 'schemes', 'label' => 'sales::menu.deposit_match', 'report_fold' => false, 'icon' => 'attachment', 'route' => 'sales.claim.match.index',
                 'permission' => 'sales.claim.match', 'setting' => 'sales.distribution_screens'],
         ],
     ],
@@ -1051,6 +1051,32 @@ return [
      */
     'report_filters' => [
         'salesman_id' => SalesmanFilter::class,
+    ],
+
+    // ⭐ মেনুতে সারি নেই এমন রিপোর্ট — ভাঁজ করা "রিপোর্ট" আর রিপোর্ট সেন্টারে ওঠে (মালিক, ৩০ ডিসেম্বর ২০২৬; [[ReportFold]])
+    'report_lists' => [
+        ['route' => 'sales.report.show', 'permission' => 'sales.report', 'report_group' => 'sales', 'slugs' => [
+            'by-sale-kind' => 'sales::sale_kind.report_title',
+            'sales-trend-dealer' => 'sales::sales_trend.title_dealer',
+        ]],
+        ['route' => 'sales.report.show', 'permission' => 'sales.report', 'report_group' => 'orders', 'slugs' => [
+            'otif' => 'sales::otif.title',
+            'challan-status' => 'sales::challan_status.title',
+        ]],
+        ['route' => 'sales.report.show', 'permission' => 'sales.report', 'report_group' => 'customers', 'slugs' => [
+            'credit-use' => 'sales::credit.use_title',
+            'blocked-customers' => 'sales::credit.blocked_title',
+            'risky-customers' => 'sales::credit.risk_title',
+            'limit-history' => 'sales::credit.history_title',
+            'customers-idle-30' => 'sales::customer_insight.idle_title_30',
+            'customers-idle-60' => 'sales::customer_insight.idle_title_60',
+            'customers-idle-90' => 'sales::customer_insight.idle_title_90',
+        ]],
+        ['route' => 'sales.report.show', 'permission' => 'sales.report', 'report_group' => 'team', 'slugs' => [
+            'target-sales-salesperson' => 'sales::customer_insight.target_title_person',
+            'target-sales-product' => 'sales::product_target.report_title',
+            'discount-by-salesperson' => 'sales::scheme_cost.title_discounts',
+        ]],
     ],
 
     'reports' => [

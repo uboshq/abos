@@ -721,7 +721,11 @@
                          দেখতেন আর ভাবতেন মেনুটা ভেঙে গেছে — অথচ শুধু
                          তার লেখা শব্দটার সাথে কিছু মেলেনি। --}}
                     @php
-                        $labels = collect($activeModule['groups'])->flatten(1)
+                        // ⭐ সব রিপোর্ট এক ভাঁজে, মেনুর শেষে ([[ReportFold]]; মালিক, ৩০ ডিসেম্বর ২০২৬) — কেবল তিন ABOS রূপে
+                        $foldLookOn = \App\Core\Support\Ui::foldsMenuGroups(\App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)));
+                        $fold = $foldLookOn ? \App\Core\Navigation\ReportFold::of($activeModule, $menu) : null;
+                        $panelGroups = $fold['groups'] ?? $activeModule['groups'];
+                        $labels = collect($panelGroups)->flatten(1)->concat(collect($fold['sections'] ?? [])->pluck('rows')->flatten(1))
                             ->pluck('label')->map(fn ($l) => mb_strtolower($l))->values();
                     @endphp
 
@@ -735,7 +739,6 @@
                          পাতা অকারণে লম্বা হত (রসিদে ১,৭০০px), স্টিকি সাইডবার পাতার সাথে সরে যেত আর মেনু নিচের বারের তলায় যেত (fe, ২২ অক্টোবর ২০২৬) --}}
                     @php
                         /* ⭐ দল ভাঁজ করা — কেবল তিন ABOS রূপে ([[Ui::foldsMenuGroups()]]; মালিক, ২০ নভেম্বর ২০২৬); বাকি রূপে আগের মাথা */
-                        $foldLookOn = \App\Core\Support\Ui::foldsMenuGroups(\App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)));
                         $foldGroups = ($activeModule['panel_sections'] ?? []) === [] && $foldLookOn;
                         /* ⭐ ভাগে সাজানো মডিউলও (সিস্টেম ও প্রশাসন) ভাঁজ হয় — প্রতিটা ভাগ এক দল (মালিক, ২৩ নভেম্বর ২০২৬: "মেনু এবং সাবমেনু
                            গুলা ফোল্ড হয়ে থাকার কথা, হচ্ছে না") */
@@ -752,7 +755,7 @@
                              * ভাগ না বলা সারি সবার শেষে। ভাগ না দিলে আগের মতো এক তালিকা।
                              */
                             $panelSections = $activeModule['panel_sections'] ?? [];
-                            $panelRows = collect($activeModule['groups'])->flatten(1)->values();
+                            $panelRows = collect($panelGroups)->flatten(1)->values();
                             if ($panelSections !== []) {
                                 $rank = array_flip($panelSections);
                                 $rowOrder = \App\Core\Navigation\MenuLook::rowOrder((string) $activeModule['code']);
@@ -845,7 +848,7 @@
                                             <span class="menu-fold-icon" data-menu-fold-tile="{{ $look['colour'] }}"
                                                   style="background: {{ $look['colour'] }}" aria-hidden="true"><x-ui.licon :name="$look['kind_icon']" :size="15" /></span>
                                         @endif
-                                        <span class="menu-fold-name">{{ $look['name'] }}</span>
+                                        <span class="menu-fold-name">{{ $fold !== null && $look['kind'] === 'reports_close' ? __('report_center.closing') : $look['name'] }}</span>
                                         <svg class="menu-fold-chev" data-menu-fold-chev width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                                     </button>
                                     <div class="menu-fold-items" data-menu-fold-items="{{ $foldKey }}">
@@ -966,6 +969,7 @@
                                 </div>
                             </div>
                         @endif
+                        @includeWhen($fold !== null, 'components.shell.partials.report-fold')
                     </nav>
 
                     {{-- রূপের নিজের নিচের অংশ — D365-এর এলাকা বদলের

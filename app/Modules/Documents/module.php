@@ -290,6 +290,26 @@ return [
      * ⭐ রেকর্ডের পাতায় জোড়া কাগজ (§১৫; চতুর্থ ধাপ) — কোরের চুক্তি, যাতে গ্রাহক বা ক্রয়ের পাতা DOC-এর
      * কোনো ক্লাস না চেনে ([[x-ui.linked-documents]])।
      */
+    // ⭐ মেনুতে সারি নেই এমন রিপোর্ট — ভাঁজ করা "রিপোর্ট" আর রিপোর্ট সেন্টারে ওঠে (মালিক, ৩০ ডিসেম্বর ২০২৬; [[ReportFold]])
+    'report_lists' => [
+        ['route' => 'documents.report.show', 'permission' => 'documents.report', 'slugs' => [
+            'register' => 'documents::report.register',
+            'summary' => 'documents::report.summary',
+            'by-type' => 'documents::report.by_type',
+            'by-department' => 'documents::report.by_department',
+            'by-branch' => 'documents::report.by_branch',
+            'by-owner' => 'documents::report.by_owner',
+            'activity' => 'documents::report.activity',
+            'access-history' => 'documents::report.access_history',
+            'approvals' => 'documents::report.approvals',
+            'signatures' => 'documents::report.signatures',
+            'expiry' => 'documents::report.expiry',
+            'archive' => 'documents::report.archive',
+            'versions' => 'documents::report.versions',
+            'storage' => 'documents::report.storage',
+        ]],
+    ],
+
     /*
      * ⭐ রিপোর্ট (§১৭; সপ্তম ধাপ) — ABOS-এর রিপোর্ট ইঞ্জিনে; পাতা ABOS-এর এক রিপোর্টের পাতা।
      */

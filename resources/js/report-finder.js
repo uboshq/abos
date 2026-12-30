@@ -31,6 +31,8 @@ export function filterReports (scope, term) {
             item.hidden = !ok
             if (ok) inSection++
         })
+        // ⓘ খোঁজার সময় ভিতরের ছোট ভাগের নাম নয় — নিচে একটাও না মিললে নামটা একা ঝুলত
+        section.querySelectorAll('[data-map-group]').forEach((g) => { g.hidden = term.trim() !== '' && !whole })
         section.hidden = inSection === 0
         shown += inSection
     })
@@ -85,7 +87,8 @@ export function reportPanel (root = document) {
         const a = event.target.closest?.('a[href]')
         if (!isModuleReportsLink(a)) return
         // ⓘ পাতার ভিতরের মডিউল-চিপ আর প্যানেলের "পুরো পাতায়" — পাতাই খোলে
-        if (a.closest('[data-report-modules], [data-report-panel]')) return
+        // ⓘ আর মেনুর ভাঁজের "সব রিপোর্ট এক পাতায়" (তালিকাটা ভাঁজেই খোলা, তাই পুরো পাতাই চাওয়া)
+        if (a.closest('[data-report-modules], [data-report-panel], [data-report-fold]')) return
         event.preventDefault()
 
         const href = a.getAttribute('href')

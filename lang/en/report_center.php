@@ -33,6 +33,10 @@ return [
     'search' => 'Find a report',
     'search_hint' => 'Type a report name — e.g. month, customer, due',
     'no_match' => 'No report by that name. Try another word, or see "All modules".',
+    // The one folded "Reports" entry in every module's menu (owner, 30 Dec 2026)
+    'fold' => 'Reports',
+    'fold_all' => 'All reports on one page',
+    'closing' => 'Month & year close',
     'groups' => [
         'sales' => 'Sales',
         'customers' => 'Customers & collection',
@@ -51,6 +55,11 @@ return [
         'purchases' => 'Purchases',
         'receiving' => 'Orders & receiving',
         'payables' => 'Payables & settlement',
+        'capital' => 'Capital & ownership',
+        'deposits' => 'Deposits & DPS',
+        'loans' => 'Loans',
+        'rent' => 'Rent',
+        'insurance' => 'Insurance',
     ],
 
     'plan' => [

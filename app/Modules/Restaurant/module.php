@@ -267,7 +267,7 @@ return [
                 'route_params' => ['slug' => 'food-cost'], 'permission' => 'restaurant.report'],
             ['label' => 'restaurant::menu.analytics', 'icon' => 'reports', 'route' => 'restaurant.analytics.index',
                 'permission' => 'restaurant.report'],
-            ['label' => 'restaurant::menu.hygiene', 'icon' => 'check-circle', 'route' => 'restaurant.hygiene.index',
+            ['label' => 'restaurant::menu.hygiene', 'report_fold' => false, 'icon' => 'check-circle', 'route' => 'restaurant.hygiene.index',
                 'permission' => 'restaurant.view'],
         ],
 

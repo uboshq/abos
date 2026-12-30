@@ -78,7 +78,7 @@ return [
              * কাগজ সংরক্ষণ নীতি — রপ্তানির লগের পাশে, কারণ দুইটাই একই
              * প্রশ্নের দুই দিক: কী বেরিয়ে গেল, আর কী কতদিন থাকে।
              */
-            ['label' => 'governance::menu.retention', 'icon' => 'book', 'route' => 'governance.retention.index', 'permission' => 'governance.audit.view'],
+            ['label' => 'governance::menu.retention', 'report_fold' => false, 'icon' => 'book', 'route' => 'governance.retention.index', 'permission' => 'governance.audit.view'],
             ['label' => 'governance::menu.login_history', 'icon' => 'clock', 'route' => 'governance.login.index', 'permission' => 'governance.login.view'],
 
             /*
@@ -88,7 +88,7 @@ return [
              * কে ঢুকেছে। চতুর্থটা বলে **কী ভেঙেছে** — আর এতদিন সেই
              * প্রশ্নটার কোনো উত্তরই কোথাও ছিল না।
              */
-            ['label' => 'governance::menu.error_log', 'icon' => 'alert-triangle', 'route' => 'governance.error.index', 'permission' => 'governance.error.view'],
+            ['label' => 'governance::menu.error_log', 'report_fold' => false, 'icon' => 'alert-triangle', 'route' => 'governance.error.index', 'permission' => 'governance.error.view'],
         ],
     ],
 

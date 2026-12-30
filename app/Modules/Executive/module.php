@@ -60,10 +60,10 @@ return [
         ],
 
         'reports' => [
-            ['label' => 'executive::menu.daily_summary', 'icon' => 'calendar', 'route' => 'executive.daily_summary', 'permission' => 'executive.view'],
+            ['label' => 'executive::menu.daily_summary', 'report_fold' => false, 'icon' => 'calendar', 'route' => 'executive.daily_summary', 'permission' => 'executive.view'],
             ['label' => 'executive::menu.compare', 'icon' => 'scale', 'route' => 'executive.compare', 'permission' => 'executive.view'],
             ['label' => 'executive::menu.analysis', 'icon' => 'reports', 'route' => 'executive.analysis', 'permission' => 'executive.view'],
-            ['label' => 'executive::menu.alerts', 'icon' => 'alert-triangle', 'route' => 'executive.alerts', 'permission' => 'executive.view'],
+            ['label' => 'executive::menu.alerts', 'report_fold' => false, 'icon' => 'alert-triangle', 'route' => 'executive.alerts', 'permission' => 'executive.view'],
             ['label' => 'executive::menu.history', 'icon' => 'clock', 'route' => 'executive.history', 'permission' => 'executive.view'],
             ['label' => 'executive::menu.reports', 'icon' => 'book', 'route' => 'executive.reports', 'permission' => 'executive.view'],
             ['label' => 'executive::analysis.profit_by_customer', 'icon' => 'customer', 'route' => 'executive.report.show',
