@@ -345,6 +345,9 @@
             <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 <h2 class="mb-2 text-sm font-semibold">{{ __('commerce::social.title') }}</h2>
                 <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('commerce::social.note') }}</p>
+                @unless ($canManage)
+                    <p data-social-look-only class="mb-3 text-sm text-(--color-ink-muted)">{{ __('commerce::social.look_only') }}</p>
+                @endunless
                 <div class="grid gap-4 md:grid-cols-2">
                     @foreach (\App\Modules\Commerce\Models\SocialChannel::KINDS as $kind)
                         @php($row = $socials->get($kind))

@@ -101,6 +101,7 @@ return [
     'delivery_rejected' => 'Actual delivery date rejected — nothing changed.',
     'delivery_waiting' => 'Delivery :date — pending approval (leave would end :to)',
     'delivery_signed' => 'Actual delivery :actual approved: leave end moved :old → :new.',
+    'weekly_off_company_locked' => 'Only someone with every branch can change this row.',
     'weekly_off_company_row' => 'Company default',
     // ⭐ ভবিষ্য তহবিল — BLA ধারা ২৬৪ (a6, ২১ অক্টোবর ২০২৬; [[ProvidentFund]])
     'pf_rate_applied' => 'Provident fund rate :from% to :to% — from :date.',

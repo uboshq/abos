@@ -110,6 +110,9 @@
                             <x-ui.button type="submit">{{ __('hr::action.save') }}</x-ui.button>
                         @endif
                     </form>
+                    @unless ($mayAllBranches)
+                        <p data-weekly-off-locked class="text-sm text-(--color-ink-muted)">{{ __('hr::message.weekly_off_company_locked') }}</p>
+                    @endunless
 
                     @foreach ($branches as $branch)
                         <form method="POST" action="{{ route('hr.holiday.weekly_off.store') }}" class="flex items-center gap-2">

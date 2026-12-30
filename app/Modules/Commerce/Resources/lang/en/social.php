@@ -5,6 +5,7 @@ declare(strict_types=1);
 // ⭐ D6গ — Facebook/Instagram/TikTok ([[SocialEvents]])
 return [
     'title' => 'Facebook, Instagram and TikTok',
+    'look_only' => 'Changing these needs the right to manage the shop; you can only look.',
     'note' => 'They take the product list from the feed address above. With the pixel ID and server key here, each web order is reported to them from the server, so they know which ad brought it. The buyer\'s phone is sent only as a hash; no name or address.',
     'kind' => [
         'meta' => 'Meta (Facebook + Instagram)',

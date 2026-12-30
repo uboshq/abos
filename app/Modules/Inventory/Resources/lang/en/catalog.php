@@ -42,6 +42,7 @@ return [
     'price_mrp_note' => 'Change it later in the price list or with a price change, as usual.',
     'price_blank' => 'Leave the price blank',
     'price_blank_note' => 'Set it yourself at the first purchase.',
+    'nothing_new' => 'Nothing new to bring: the chosen models are already in your shop.',
     'not_from_catalog' => 'Cost, stock and IMEI never come from the catalog — they come from your purchases. A model already in your shop (brought before, or the same name) is not added again.',
     'back' => 'Go back',
     'bring' => 'Add :count products',

@@ -59,6 +59,10 @@
 
         <p class="mt-4 rounded-(--radius-field) bg-(--color-badge-warning-bg) px-3 py-2 text-sm text-(--color-badge-warning-ink)">{{ __('inventory::catalog.not_from_catalog') }}</p>
 
+        @if ($sum['items'] === 0 && $sum['already'] > 0)
+            <p data-catalog-nothing class="mt-3 text-end text-sm text-(--color-ink-muted)" role="status">{{ __('inventory::catalog.nothing_new') }}</p>
+        @endif
+
         <div class="mt-4 flex justify-end gap-2">
             <x-ui.button tone="secondary" :href="route('inventory.product.catalog.index')">{{ __('inventory::catalog.back') }}</x-ui.button>
             <x-ui.button tone="primary" type="submit" :disabled="$sum['items'] === 0">{{ __('inventory::catalog.bring', ['count' => $sum['items']]) }}</x-ui.button>

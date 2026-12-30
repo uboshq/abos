@@ -107,6 +107,10 @@ final class EachBranchKeepsItsOwnWeeklyOffTest extends TestCase
             ->assertSessionHasNoErrors();
         $this->assertSame('sunday', BranchSetting::query()->where('branch_id', $this->dhaka->id)->value('value'));
 
+        // ⭐ কোম্পানির সারি তাঁর জন্য বন্ধ, আর পাতা সেটার কারণ বলে — আগে চুপচাপ ধূসর ছিল (৩০ ডিসেম্বর ২০২৬)
+        $this->actingAs($limited)->get(route('hr.holiday.index'))->assertOk()->assertSee(__('hr::message.weekly_off_company_locked'));
+        $this->actingAs($this->person(null))->get(route('hr.holiday.index'))->assertOk()->assertDontSee('data-weekly-off-locked', false);
+
         $viewer = $this->person(null, ['hr.attendance.view']);
         $this->actingAs($viewer)->post(route('hr.holiday.weekly_off.store'), ['branch_id' => $this->dhaka->id, 'weekly_off' => 'none'])
             ->assertForbidden();

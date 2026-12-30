@@ -3,6 +3,10 @@
 @if ($partLines->isNotEmpty() && in_array($job->status, [\App\Modules\Service\Models\JobCard::IN_REPAIR, \App\Modules\Service\Models\JobCard::QC, \App\Modules\Service\Models\JobCard::READY, \App\Modules\Service\Models\JobCard::DELIVERED], true))
 <section data-parts-used class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
     <h2 class="mb-2 font-semibold">{{ __('service::field.parts_used') }}</h2>
+    {{-- ⓘ ঘরগুলো বন্ধ থাকলে কারণটা পাশেই (৩০ ডিসেম্বর ২০২৬) — আগে চুপচাপ ধূসর হত --}}
+    @if ($job->sales_invoice_id !== null || $job->parts_issued_at !== null)
+        <p data-used-locked class="mb-2 text-sm text-(--color-ink-muted)">{{ __('service::field.used_locked') }}</p>
+    @endif
     <form method="POST" action="{{ route('service.job.used', ['job' => $job->id]) }}" class="grid gap-2">
         @csrf
         <ul class="ui-list text-sm">

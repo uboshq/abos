@@ -101,6 +101,7 @@ return [
     'delivery_rejected' => 'প্রসবের আসল দিন প্রত্যাখ্যাত — কিছুই বদলায়নি।',
     'delivery_waiting' => 'প্রসব :date — অনুমোদনের অপেক্ষায় (ছুটি শেষ হবে :to)',
     'delivery_signed' => 'প্রসবের আসল দিন :actual অনুমোদিত: ছুটির শেষ দিন :old → :new।',
+    'weekly_off_company_locked' => 'সব শাখার অধিকার না থাকলে এই সারিটা কেবল দেখা যায়।',
     'weekly_off_company_row' => 'কোম্পানির ডিফল্ট',
     // ⭐ ভবিষ্য তহবিল — BLA ধারা ২৬৪ (a6, ২১ অক্টোবর ২০২৬; [[ProvidentFund]])
     'pf_rate_applied' => 'ভবিষ্য তহবিলের হার :from% থেকে :to% — :date থেকে।',

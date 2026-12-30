@@ -391,6 +391,7 @@ return [
     'parts_used' => 'Parts: quoted vs actually used',
     'quoted_qty' => 'Quoted',
     'used_qty' => 'Actually used',
+    'used_locked' => 'The parts have left stock or the bill is made, so the used quantity can no longer change.',
     'used_differs' => 'Fewer used',
     'save_used' => 'Save',
     'batch_devices' => 'Devices',
