@@ -582,6 +582,11 @@ return [
         ['model' => ModulePackage::class, 'name' => ['name_en', 'name_bn']],
     ],
 
+    // ⭐ many users from one file ([[UserImporter]]) - the user screen's own rules, no passwords in the file
+    'imports' => [
+        'users' => \App\Modules\SystemAdmin\Imports\UserImporter::class,
+    ],
+
     'reports' => [
         NoticeReports::class,
     ],

@@ -62,6 +62,9 @@ use Spatie\Permission\PermissionRegistrar;
  */
 class UserController extends Controller implements HasMiddleware
 {
+    /** Set by our own code only ([[\App\Modules\SystemAdmin\Imports\UserImporter]]) - a browser cannot write request attributes. */
+    public const MADE_HERE = 'password_made_here';
+
     public function __construct(
         private readonly MenuBuilder $menu,
         private readonly AuditEngine $audit,
@@ -202,13 +205,38 @@ class UserController extends Controller implements HasMiddleware
 
     public function store(Request $request): RedirectResponse
     {
-        $reach = $this->companiesWithinReach($request);
-        $data = $this->validated($request, null, $reach);
+        $user = $this->add($request);
+
+        return redirect()
+            ->route('system_admin.user.index')
+            ->with('saved', __('system_admin::message.user_created', ['name' => $user->name]));
+    }
+
+    /**
+     * Every rule a new person must pass, nothing written - this screen and the file of many users
+     * ([[\App\Modules\SystemAdmin\Imports\UserImporter]]) ask the same ones.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws ValidationException
+     */
+    public function vet(Request $request): array
+    {
+        $data = $this->validated($request, null, $this->companiesWithinReach($request));
 
         $this->assertRolesWithinReach($request, new User, $data);
         $this->assertOwnershipRules(new User, $data);
 
-        $user = DB::transaction(function () use ($data, $reach, $request) {
+        return $data;
+    }
+
+    /** The one way a new person is written. */
+    public function add(Request $request): User
+    {
+        $data = $this->vet($request);
+        $reach = $this->companiesWithinReach($request);
+
+        return DB::transaction(function () use ($data, $reach, $request) {
             $user = User::create([
                 'name' => $data['name'],
                 'email' => $data['email'],
@@ -240,10 +268,6 @@ class UserController extends Controller implements HasMiddleware
 
             return $user;
         });
-
-        return redirect()
-            ->route('system_admin.user.index')
-            ->with('saved', __('system_admin::message.user_created', ['name' => $user->name]));
     }
 
     public function edit(Request $request, User $user): View
@@ -1202,7 +1226,10 @@ class UserController extends Controller implements HasMiddleware
                  * ⚠️ একই নিয়ম পাঁচটা দরজায় — [[AnEightLetterPasswordWasEnoughTest]]
                  * প্রতিটায় আলাদা করে প্রমাণ করে।
                  */
-                Password::min(8)->letters()->numbers()->uncompromised(),
+                // ⓘ a random one made here for a file of many users is in no list of leaked passwords - 300 outside calls for nothing
+                $request->attributes->get(self::MADE_HERE) === true
+                    ? Password::min(8)->letters()->numbers()
+                    : Password::min(8)->letters()->numbers()->uncompromised(),
                 // ⭐ মেঝে ৮ (মালিক, ১৬ ডিসেম্বর ২০২৬); সুপার অ্যাডমিন/প্ল্যাটফর্মের লোক ১২ — [[LongerForTopRoles]]
                 LongerForTopRoles::for($user),
 
