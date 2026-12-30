@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Services;
 
 use App\Core\Contracts\SellersOwed;
+use App\Core\Support\ViewedBranch;
 use Closure;
 use Illuminate\Support\Facades\DB;
 
@@ -23,11 +24,13 @@ final class PartyAdvances
     public function __construct(private readonly SellersOwed $sellers) {}
 
     /**
-     * @param  Closure(mixed, string): mixed  $branches
+     * @param  (Closure(mixed, string): mixed)|null  $branches  না দিলে হেডারে বাছা শাখা ([[ViewedBranch::narrow()]]) — দেয়ালহীন ডাক বলে কিছু নেই
      * @return array{total: string, sellers: string}
      */
-    public function of(int $companyId, int $accountId, string $asOf, Closure $branches, bool $creditSide): array
+    public function of(int $companyId, int $accountId, string $asOf, bool $creditSide, ?Closure $branches = null): array
     {
+        $branches ??= fn ($q, string $column) => ViewedBranch::narrow($q, $column);
+
         $rows = DB::table('ledger_entries')
             ->where('ledger_entries.company_id', $companyId)
             ->where('ledger_entries.account_id', $accountId)

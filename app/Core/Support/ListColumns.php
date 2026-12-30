@@ -74,7 +74,8 @@ final class ListColumns
         'restaurant.hygiene.index' => ['*' => ['branch']],
         'sales_intel.distributors.index' => ['*' => ['opening_due']],
         'sales_intel.team.index' => ['*' => ['phone', 'joined_on']],
-        'sales_intel.summary.index' => ['*' => ['opening', 'return_total']],
+        // ⓘ পাঁচ রকম অঙ্কই থাকে (বিক্রি, সরবরাহ, ফেরত, আদায়) — এই পাতার কথাই সেটা
+        'sales_intel.summary.index' => ['*' => ['opening', 'achieved']],
         // ⓘ কখন জমা দিয়েছি থাকে (নমুনা v4, পর্দা ১৮); উৎস নিজের তালিকায় প্রায় সবসময় একই
         'sales_intel.submitted.index' => ['*' => ['source']],
     ];

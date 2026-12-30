@@ -93,9 +93,10 @@ final class BalanceSheetService
         $none = ['total' => '0', 'sellers' => '0'];
         $advances = app(PartyAdvances::class);
         $companyId = (int) CompanyContext::id();
-        $fromCustomers = $receivable === null ? $none : $advances->of($companyId, (int) $receivable->id, $asOf, $this->scope, creditSide: true);
+        $wall = $explicit === null ? null : $this->scope; // ⓘ শাখা না বললে ওটা নিজেই দেখার শাখা নেয়
+        $fromCustomers = $receivable === null ? $none : $advances->of($companyId, (int) $receivable->id, $asOf, creditSide: true, branches: $wall);
         $customerAdvance = $fromCustomers['total'];
-        $supplierAdvance = ($payable === null ? $none : $advances->of($companyId, (int) $payable->id, $asOf, $this->scope, creditSide: false))['total'];
+        $supplierAdvance = ($payable === null ? $none : $advances->of($companyId, (int) $payable->id, $asOf, creditSide: false, branches: $wall))['total'];
 
         if ($receivable !== null) {
             $balances[$receivable->id] = bcadd($balances[$receivable->id] ?? '0', $customerAdvance, 4);

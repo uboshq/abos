@@ -1000,8 +1000,8 @@ final class CoreReports
                 continue;
             }
 
-            $found = app(PartyAdvances::class)->of((int) $f['company_id'], (int) $accountId, (string) $f['to'],
-                fn ($q, string $column) => ReportEngine::branchWall($f, $column)($q), $creditSide);
+            $found = app(PartyAdvances::class)->of((int) $f['company_id'], (int) $accountId, (string) $f['to'], $creditSide,
+                fn ($q, string $column) => ReportEngine::branchWall($f, $column)($q));
             $amount = $found['total'];
 
             if (bccomp($amount, '0', 4) === 0) {
