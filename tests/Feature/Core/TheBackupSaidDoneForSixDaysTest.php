@@ -217,6 +217,36 @@ class TheBackupSaidDoneForSixDaysTest extends TestCase
     }
 
     /**
+     * ⭐ ডাম্প টাটকা, কিন্তু বাইরের কপি থেমে গেছে — ৩৬ ঘণ্টার দুই পাশ, আর রসিদ না থাকলে চুপ (অডিট ক §১.১০, ৩০ ডিসেম্বর ২০২৬)।
+     */
+    public function test_a_stopped_outside_copy_fails_the_guard_after_thirty_six_hours(): void
+    {
+        $dir = $this->scratch('offsite-'.uniqid());
+        mkdir($dir, 0775, true);
+        config(['abos.backup.path' => $dir]);
+        file_put_contents($dir.DIRECTORY_SEPARATOR.'abos-probe.sql.gz', str_repeat('x', 4096));
+        $receipt = storage_path('app/backup-offsite.json');
+        $write = fn (int $hours) => file_put_contents($receipt, json_encode(['at' => now()->subHours($hours)->toIso8601String(), 'where' => 'office Mac']));
+
+        try {
+            @unlink($receipt);
+            $this->artisan('abos:backup-fresh')->assertSuccessful();
+
+            $write(35);
+            $this->artisan('abos:backup-fresh')->assertSuccessful();
+
+            $write(37);
+            $this->artisan('abos:backup-fresh')
+                ->expectsOutputToContain(__('core.notice.backup_offsite_stale', ['hours' => 37, 'limit' => 36]))
+                ->assertFailed();
+        } finally {
+            @unlink($receipt);
+            @unlink($dir.DIRECTORY_SEPARATOR.'abos-probe.sql.gz');
+            @rmdir($dir);
+        }
+    }
+
+    /**
      * ⓘ সক্ষমতা যাচাইটা সৎ — যা আছে তাই বলে।
      */
     public function test_the_shell_check_answers_about_this_machine(): void

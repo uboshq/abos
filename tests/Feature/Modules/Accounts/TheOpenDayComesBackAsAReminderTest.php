@@ -202,12 +202,13 @@ final class TheOpenDayComesBackAsAReminderTest extends TestCase
         $this->get(route('accounts.voucher.list'))->assertSee('data-popup-news', false);
     }
 
-    /** ⭐ অফিসের ম্যাকের রসিদ দ্বিতীয় কপি — টাটকা হলে "একই ডিস্কে" আর আসে না, দুই দিনের পুরনো হলে "কপি থেমে গেছে" */
+    /** ⭐ অফিসের ম্যাকের রসিদ দ্বিতীয় কপি — টাটকা হলে "একই ডিস্কে" আর আসে না, ৩৬ ঘণ্টা পেরোলে "কপি থেমে গেছে" */
     public function test_the_office_mac_receipt_counts_as_the_second_copy_until_it_goes_stale(): void
     {
         config(['abos.backup.mirror' => null]);
         $receipt = storage_path('app/backup-offsite.json');
         $words = fn () => array_column(app(StatusNotices::class)->all(), 'text');
+        $stopped = strtok(__('core.notice.backup_offsite_stale'), '—');
 
         /*
          * ⚠️ নিজের একটা টাটকা ডাম্প — মেশিনের আসল ব্যাকআপ ফোল্ডারের উপর ভরসা নয়। ⓘ ফোল্ডার খালি হলে "ব্যাকআপ নেই" বার্তাটা
@@ -224,14 +225,14 @@ final class TheOpenDayComesBackAsAReminderTest extends TestCase
             @unlink($receipt);
             $this->assertContains(__('core.notice.backup_no_mirror'), $words(), '⛔ রসিদ না থাকলেও "একই ডিস্কে" বলছে না');
 
-            file_put_contents($receipt, json_encode(['at' => now()->subHours(5)->toIso8601String(), 'where' => 'office Mac']));
+            file_put_contents($receipt, json_encode(['at' => now()->subHours(35)->toIso8601String(), 'where' => 'office Mac']));
             StatusNotices::forget((int) $this->company->id, (int) $this->owner->id);
             $this->assertNotContains(__('core.notice.backup_no_mirror'), $words(), '⛔ ম্যাকের টাটকা কপির পরেও "একই ডিস্কে" বলছে');
-            $this->assertNotContains(__('core.notice.backup_mirror_stale'), $words());
+            $this->assertStringNotContainsString($stopped, implode(' | ', $words()), '⛔ ৩৫ ঘণ্টায় বলার কথা নয়');
 
-            file_put_contents($receipt, json_encode(['at' => now()->subDays(3)->toIso8601String(), 'where' => 'office Mac']));
+            file_put_contents($receipt, json_encode(['at' => now()->subHours(37)->toIso8601String(), 'where' => 'office Mac']));
             StatusNotices::forget((int) $this->company->id, (int) $this->owner->id);
-            $this->assertContains(__('core.notice.backup_mirror_stale'), $words(), '⛔ ম্যাকের কপি তিন দিন থেমে, অথচ চুপ');
+            $this->assertContains(__('core.notice.backup_offsite_stale', ['hours' => 37, 'limit' => 36]), $words(), '⛔ ম্যাকের কপি থেমে, অথচ চুপ');
         } finally {
             @unlink($receipt);
             @unlink($dump);

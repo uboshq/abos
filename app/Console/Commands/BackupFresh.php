@@ -39,9 +39,13 @@ class BackupFresh extends Command
 
     public function handle(BackupFreshness $freshness): int
     {
-        $complaint = $freshness->complaint();
+        $late = $freshness->offsiteHoursLate();
 
-        if ($complaint === null) {
+        // ⭐ বাইরের কপিও — ডাম্প রোজ হয়, অথচ অফিসে পৌঁছানো থেমে গেছে, এটাও সমান বিপদ
+        $complaint = implode(' ', array_filter([$freshness->complaint(), $late === null ? null
+            : __('core.notice.backup_offsite_stale', ['hours' => $late, 'limit' => BackupFreshness::OFFSITE_STALE_AFTER_HOURS])]));
+
+        if ($complaint === '') {
             $hours = $freshness->hoursOld();
 
             $this->info(sprintf(

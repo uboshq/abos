@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Services;
 
 use App\Core\Engines\Approval\ApprovalEngine;
+use App\Core\Services\Backup\BackupFreshness;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Models\Notice;
@@ -504,7 +505,7 @@ final class StatusNotices
         if ($backups->mirrorPath() === null) {
             /*
              * ⭐ সফটওয়্যারের নিজের দ্বিতীয় গন্তব্য নেই — কিন্তু অফিসের ম্যাক বাইরে থেকে কপি নেয় ([[BackupService::offsiteAt()]];
-             * মালিক, ১৯ নভেম্বর ২০২৬)। রসিদ টাটকা (দুই দিনের মধ্যে) হলে দ্বিতীয় কপি আছে — চুপ; পুরনো হলে "কপি থেমে গেছে";
+             * মালিক, ১৯ নভেম্বর ২০২৬)। রসিদ টাটকা (৩৬ ঘণ্টার মধ্যে) হলে দ্বিতীয় কপি আছে — চুপ; পুরনো হলে "কপি থেমে গেছে";
              * কোনোদিন রসিদ না এলে আগের মতো "একই ডিস্কে"।
              */
             $offsite = $backups->offsiteAt();
@@ -517,9 +518,10 @@ final class StatusNotices
                 ];
             }
 
-            return $offsite->lt(now()->subDays(2))
-                ? ['text' => __('core.notice.backup_mirror_stale'), 'url' => null, 'tone' => 'danger']
-                : null;
+            $late = app(BackupFreshness::class)->offsiteHoursLate();
+
+            return $late === null ? null : ['text' => __('core.notice.backup_offsite_stale',
+                ['hours' => $late, 'limit' => BackupFreshness::OFFSITE_STALE_AFTER_HOURS]), 'url' => null, 'tone' => 'danger'];
         }
 
         /*

@@ -155,7 +155,7 @@
 - [x] ক §৩ — কোম্পানিহীন লগ কেবল সুপার অ্যাডমিন দেখেন · e7ab9b90 · ALogWithNoCompanyWasEveryonesTest · লাইভ✓
 - [x] ক §৯ — /health (ডাটাবেস, ডিস্ক, ব্যাকআপের বয়স), হেডার, `.env.production.example` · bb08ab72 · `TheHealthCheckOnlyAskedIfPhpWasAliveTest`, `TheCspSwitchVanishedUnderConfigCacheTest` (১১/১১ মিউট্যান্ট) · লাইভ✓ 004add63
 - [x] ক §৯ — নিরাপত্তা-হেডার অজানা URL-এও (গ্লোবাল) · bb08ab72 · `TheBrowserWasNeverToldWhatNotToShareTest::test_a_url_that_matches_no_route_still_carries_every_header` · লাইভ✓ (৪০৪-এ হেডার)
-- [ ] ক §১.১০ — বাইরের ব্যাকআপ রিপোতে, নিজস্ব client_id, এক ফোল্ডার, এক মেয়াদ, ৩৬ ঘণ্টায় সতর্ক
+- [~] ক §১.১০ — বাইরের ব্যাকআপ রিপোতে, নিজস্ব client_id, এক ফোল্ডার, এক মেয়াদ, ৩৬ ঘণ্টায় সতর্ক · ৩০ ডিসেম্বর ২০২৬: ৩৬ ঘণ্টায় সতর্ক হলো (পর্দায় আর `abos:backup-fresh`-এ); বাকি: Google Drive-এর নিজস্ব client_id (মালিকের Google অ্যাকাউন্ট লাগে), এক ফোল্ডার ও এক মেয়াদ
 - [~] ক §১.১০ — critical লগ মেইল বা ওয়েবহুকে, আপটাইম মনিটর · ৩০ ডিসেম্বর ২০২৬: `TellWhoRunsTheServer` — নির্ধারিত কাজ ভাঙলে ঘণ্টায় ও চিঠিতে · ABrokenNightJobIsToldNotOnlyLoggedTest; বাকি: আপটাইম মনিটর (বাইরের সেবা লাগে)
 - [ ] ক §১.১০ — cPanel-এর `deploy-live.sh` (CI সবুজ না হলে থামে, ব্যর্থ হলে ফেরত)
 - [~] ক §৯ — RPO/RTO লেখা, মাসিক পুনরুদ্ধার-মহড়া · ৩০ ডিসেম্বর ২০২৬: `infra/README.md`-এ RPO, ধাপ আর মহড়ার ছক; বাকি: প্রথম মহড়া (তবেই RTO)

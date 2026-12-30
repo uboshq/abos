@@ -1175,6 +1175,7 @@ return [
         'title' => 'Needs attention',
         'none' => 'Nothing needs attention.',
         'backup_no_mirror' => 'Backups and the books sit on one disk — lose it and you lose both. Set a second destination.',
+        'backup_offsite_stale' => 'The outside copy has stopped — the last one is :hours hours old, the limit is :limit. Check that the office computer is on.',
         'backup_mirror_stale' => 'Nothing has reached the second destination for two days — the copy has stopped.',
         'expiring_batches' => '{1} One lot expires within :days days|[2,*] :count lots expire within :days days',
         'backup_stale' => 'No backup for over two days — nothing could be recovered if the disk fails.',

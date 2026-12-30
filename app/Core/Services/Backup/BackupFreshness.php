@@ -47,6 +47,13 @@ final class BackupFreshness
     public const STALE_AFTER_HOURS = 48;
 
     /**
+     * বাইরের কপির রসিদ কত ঘণ্টা পুরনো হলে চিৎকার (২৭ সেপ্টেম্বরের অডিট ক §১.১০, ৩০ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ কপি রোজ রাতে যায়: ৩৬ মানে একটা রাত বাদ পড়ার পরের দুপুরেই জানা, ভালো দিনে কখনো নয়।
+     */
+    public const OFFSITE_STALE_AFTER_HOURS = 36;
+
+    /**
      * ⓘ এর চেয়ে ছোট ফাইল ব্যাকআপ নয় — ১৬২ টেবিলের একটা gzip ডাম্প
      * কখনোই এত ছোট হতে পারে না। ⚠️ সংখ্যাটা উদার রাখা: উদ্দেশ্য "খালি
      * বা কাটা পড়া" ধরা, আকার নিয়ে বিচার করা নয়।
@@ -85,6 +92,21 @@ final class BackupFreshness
         }
 
         return $last->lt(($now ?? Carbon::now())->copy()->subHours(self::STALE_AFTER_HOURS));
+    }
+
+    /**
+     * বাইরের কপি থেমে গেলে কত ঘণ্টা — টাটকা হলে, বা কোনোদিন রসিদ না এলে `null`
+     *
+     * ⓘ রসিদ না থাকা আলাদা কথা ("দ্বিতীয় গন্তব্যই নেই"), সেটা [[StatusNotices]] বলে — এখানে বললে কপি না-বসানো যন্ত্রে রোজ মিছে ঘণ্টা বাজত।
+     */
+    public function offsiteHoursLate(?Carbon $now = null): ?int
+    {
+        $last = $this->backups->offsiteAt();
+        $now ??= Carbon::now();
+
+        return $last === null || $last->gte($now->copy()->subHours(self::OFFSITE_STALE_AFTER_HOURS))
+            ? null
+            : (int) abs($last->diffInRealHours($now));
     }
 
     /**
