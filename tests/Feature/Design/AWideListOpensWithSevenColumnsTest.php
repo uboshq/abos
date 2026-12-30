@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Design;
 
+use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\ListColumns;
 use App\Models\Company;
@@ -55,6 +56,20 @@ final class AWideListOpensWithSevenColumnsTest extends TestCase
             [, $none] = $this->columnsOf((string) $this->get(route($screen, ['hide' => '']))->assertOk()->getContent());
             $this->assertSame([], $none, "⛔ {$screen}: সব কলাম চাইলেও কিছু লুকানো রইল");
         }
+    }
+
+    /** ⛔ সাত কলাম পর্দার নিয়ম, ফাইলের নয় — Excel/CSV-এ সব কলাম; কোম্পানি নিজে লুকালে তবেই নেই */
+    public function test_a_file_carries_every_column_unless_the_company_hid_it(): void
+    {
+        $header = fn (): string => explode("\n", (string) $this->get(route('supplier.index', ['export' => 'csv']))->assertOk()->getContent())[0];
+        $hidden = ListColumns::DEFAULTS['supplier.index']['*'];
+        $this->assertNotSame([], $hidden);
+
+        $whole = substr_count($header(), ',');
+        ListColumns::save('supplier.index', $hidden);
+        app(SettingsService::class)->flush();
+
+        $this->assertGreaterThan(substr_count($header(), ','), $whole, '⛔ শুরুতে লুকানো কলাম ফাইল থেকেও চুপচাপ বাদ।');
     }
 
     /** @return array{0: list<string>, 1: list<string>} "কলাম" মেনুর টিক দেওয়া আর না-দেওয়া */

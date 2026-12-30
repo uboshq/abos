@@ -244,7 +244,7 @@ class ListExport
                 break;
             }
         }
-        $counted = $this->table !== null ? count(array_filter($this->kinds, fn (string $k): bool => $k === 'row')) : 0;
+        $counted = $this->countedBefore + ($this->table !== null ? count(array_filter($this->kinds, fn (string $k): bool => $k === 'row')) : 0);
 
         $values = [];
         $kinds = [];
@@ -275,6 +275,7 @@ class ListExport
 
         if ($rows instanceof LengthAwarePaginator) {
             $this->paged($rows->lastPage(), $rows->getPageName());
+            $this->listTotal = $rows->total();
         }
 
         $columns = array_map(
@@ -370,6 +371,9 @@ class ListExport
         $this->meta = [];
         $this->kinds = [];
         $this->droppedAt = [];
+        $this->countedBefore = 0;
+        $this->listTotal = null;
+        $this->note = null;
 
         // অস্বীকারটাও প্রতি অনুরোধে নতুন — নাহলে একটা রপ্তানি-বিহীন
         // পর্দা দেখার পর পরের পর্দার রপ্তানিও নীরবে বন্ধ থাকত
@@ -758,6 +762,142 @@ class ListExport
     }
 
     /** কাটা হলে কত সারিতে, নইলে null ([[capRows()]]) */
+    /*
+     * ── ⭐ টুকরো করে — পেছনে তৈরি ফাইল ([[ExportDesk]], ৩০ ডিসেম্বর ২০২৬) ─────────────────
+     * সারিগুলো মেমরিতে জমে না: প্রতিটা পাতার পরে তুলে নেওয়া হয়, আর শেষে একটা একটা করে ফাইলে লেখা হয়।
+     */
+
+    /** আগের টুকরোগুলোয় কয়টা সারি গোনা হয়েছে — ক্রমিক সেখান থেকে চলে */
+    private int $countedBefore = 0;
+
+    /** তালিকার মোট সারি, শেষ আঁকা পাতা থেকে — পাতাহীন তালিকায় null */
+    private ?int $listTotal = null;
+
+    private ?string $note = null;
+
+    public function listTotal(): ?int
+    {
+        return $this->listTotal;
+    }
+
+    /**
+     * আগের টুকরো যেখানে থেমেছিল সেখান থেকে।
+     *
+     * @param  list<array{key: string, label: string}>  $columns
+     */
+    public function resume(array $columns, int $counted): void
+    {
+        $this->table = ['columns' => $columns, 'values' => [], 'total' => null];
+        $this->kinds = [];
+        $this->countedBefore = $counted;
+    }
+
+    /** @return list<list<string>> জমা সারিগুলো তুলে নেয়; কলাম আর গোনা থাকে */
+    public function drain(): array
+    {
+        $values = $this->table['values'] ?? [];
+
+        if ($this->table !== null) {
+            $this->countedBefore += count(array_filter($this->kinds, fn (string $k): bool => $k === 'row'));
+            $this->table['values'] = [];
+            $this->kinds = [];
+        }
+
+        return $values;
+    }
+
+    /** @return array{columns: list<array{key: string, label: string}>, numeric: list<string>, footer: list<string>|null, counted: int} */
+    public function frame(): array
+    {
+        return [
+            'columns' => $this->table['columns'] ?? [],
+            'numeric' => $this->numeric,
+            'footer' => $this->footer,
+            'counted' => $this->countedBefore,
+        ];
+    }
+
+    /**
+     * ফাইল লেখা, এক সারি করে — csv আর xlsx, একই ঘর একই পাহারা (সূত্র-গার্ড, সংখ্যা, শেষের সর্বমোট বা কাটার কথা)।
+     *
+     * @param  array<string, mixed>  $frame  [[frame()]], আর `cut` — কত সারিতে কাটা
+     * @param  iterable<list<string>>  $rows
+     */
+    public function writeFile(string $path, string $format, array $frame, iterable $rows, ?string $note = null): void
+    {
+        $this->reset();
+        $this->table = ['columns' => $frame['columns'], 'values' => [], 'total' => null];
+        $this->numeric = $frame['numeric'] ?? [];
+        $this->cutAt = $frame['cut'] ?? null;
+        $this->footer = $this->cutAt === null ? ($frame['footer'] ?? null) : null;
+        $this->note = $note;
+
+        $xlsx = $format === 'xlsx';
+        $target = $xlsx ? $path.'.sheet' : $path;
+        $handle = fopen($target, 'wb');
+
+        if ($handle === false) {
+            throw new \RuntimeException('The export file could not be opened for writing.');
+        }
+
+        $r = 1;
+        $write = function (array $values, bool $body) use ($handle, $xlsx, &$r): void {
+            $text = $xlsx ? $this->xlsxRow($r, $values, $body) : $this->line($body ? $this->plainRow($values) : $values);
+            $r++;
+
+            // ⛔ ডিস্ক ভরা থাকলে আধখানা ফাইল "তৈরি" নয়
+            if (fwrite($handle, $text) !== strlen($text)) {
+                throw new \RuntimeException('The export file could not be written in full.');
+            }
+        };
+
+        try {
+            fwrite($handle, $xlsx ? self::SHEET_OPEN : "\xEF\xBB\xBF");
+            $write(array_column($this->table['columns'], 'label'), false);
+
+            foreach ($rows as $row) {
+                $write($row, true);
+            }
+            if ($this->footer !== null) {
+                $write($this->footer, true);
+            }
+            if (($last = $this->cutNoteRow()) !== null) {
+                $write($last, false);
+            }
+            if ($xlsx) {
+                fwrite($handle, self::SHEET_CLOSE);
+            }
+        } finally {
+            fclose($handle);
+        }
+
+        if (! $xlsx) {
+            return;
+        }
+
+        $zip = new \ZipArchive;
+
+        if ($zip->open($path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            throw new \RuntimeException('The Excel file could not be opened for writing.');
+        }
+
+        foreach ($this->xlsxParts('') as $name => $body) {
+            $body === '' ? $zip->addFile($target, $name) : $zip->addFromString($name, $body);
+        }
+
+        $closed = $zip->close();
+        @unlink($target);
+
+        if (! $closed) {
+            throw new \RuntimeException('The Excel file could not be written in full.');
+        }
+    }
+
+    private const SHEET_OPEN = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+
+    private const SHEET_CLOSE = '</sheetData></worksheet>';
+
     public function cutAt(): ?int
     {
         return $this->cutAt;
@@ -766,6 +906,9 @@ class ListExport
     /** ⓘ কাটা ফাইলের শেষ সারির লেখা — প্রথম ঘরে কথাটা, বাকি ঘর খালি; না কাটলে null */
     private function cutNoteRow(): ?array
     {
+        if ($this->table !== null && $this->cutAt === null && $this->note !== null) {
+            return [$this->note];
+        }
         if ($this->cutAt === null || $this->table === null) {
             return null;
         }

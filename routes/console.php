@@ -485,6 +485,8 @@ Schedule::command('abos:copilot-meaning')->dailyAt('03:20')->withoutOverlapping(
 Schedule::command('abos:notifications-retention')->hourlyAt(41)->withoutOverlapping();
 
 // ⓘ মেয়াদ-শেষ ফোনের টোকেন — আর কিছু খোলে না, কেবল জমে (নিরীক্ষা, অংশ ৮; ২৯ ডিসেম্বর ২০২৬)
+// ⭐ পেছনে তৈরি তালিকার ফাইল — সাত দিন পরে মোছে ([[ExportDesk]])
+Schedule::command('abos:exports-prune')->dailyAt('03:55')->withoutOverlapping();
 Schedule::command('sanctum:prune-expired --hours=168')->dailyAt('03:50')->withoutOverlapping();
 // ⭐ Messenger: a ring nobody answered in 45 s → missed, and the ringing phones are told to stop ([[SweepRingingCalls]])
 Schedule::command('messenger:sweep-calls')->everyMinute()->withoutOverlapping();

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Support;
 
+use App\Core\Services\ListExport;
 use App\Core\Services\SettingsService;
 use Throwable;
 
@@ -88,7 +89,12 @@ final class ListColumns
 
         $screen ??= self::screen();
 
-        return $screen === '' ? [] : (self::saved($screen) ?? self::kindDefault($screen));
+        if ($screen === '') {
+            return [];
+        }
+
+        // ⛔ ফাইলে সব কলাম — শুরুর সাতটা কেবল পর্দার জায়গার জন্য; নইলে Excel-এ তথ্য চুপচাপ কম যেত। কোম্পানি নিজে যা লুকিয়েছে সেটা ফাইলেও নেই
+        return self::saved($screen) ?? (app(ListExport::class)->wanted() ? [] : self::kindDefault($screen));
     }
 
     /** কোম্পানির রাখা পছন্দ — না থাকলে null (তখন শুরুর নিয়ম) */

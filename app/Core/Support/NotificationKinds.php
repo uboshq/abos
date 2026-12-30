@@ -39,6 +39,7 @@ final class NotificationKinds
             'approval.reminder' => 'core.notify.kind.approval_reminder',
             'approval.escalated' => 'core.notify.kind.approval_escalated',
             'report_ready' => 'core.notify.kind.report_ready',
+            'export.ready' => 'core.notify.kind.export_ready',
             // ⛔ রাতের যাচাইয়ে খাতা মেলেনি — মালিকের কাছে ([[TellTheOwnersTheBooksBroke]], ২৯ ডিসেম্বর ২০২৬)
             'accounts.books_broken' => 'core.notify.kind.books_broken',
 
@@ -223,7 +224,7 @@ final class NotificationKinds
             $type === 'hr.payment_change_waiting' => ['approval', 'high'],
             $type === 'hr.payment_change_told' => ['system', 'high'],
             in_array($type, ['sales.order_credit_held', 'sales.signed_challan_stuck', 'sales.signed_sale_stuck', 'finance.rent_overdue', 'customer.cheque_bounce_block', 'customer.limit_request_waiting', 'accounts.staff_cash_held'], true) => ['task', 'high'],
-            $type === 'sales.delivery_stage', $type === 'report_ready' => ['update', 'low'],
+            $type === 'sales.delivery_stage', $type === 'report_ready', $type === 'export.ready' => ['update', 'low'],
             $type === 'notification.scheduled' => ['update', 'normal'],
             $type === 'notification.template_test' => ['system', 'low'],
             $type === 'backup.failed' => ['system', 'critical'],

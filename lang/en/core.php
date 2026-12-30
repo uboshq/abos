@@ -707,6 +707,22 @@ return [
 
     'export' => [
         'someone_gone' => 'A removed user',
+        'mine' => 'My downloaded files',
+        'lead' => 'Files of large lists are built here. You are notified when one is ready; a file is kept for :days days.',
+        'ordered' => 'This list is large, so its file is being built in the background. You will be notified when it is ready — you can leave this page and carry on.',
+        'none' => 'No files yet. A large list you download as CSV or Excel will appear here.',
+        'get' => 'Download',
+        'list_moved' => 'The list kept changing while this file was being built — a row may appear twice or be missing. Download it again at a quieter time.',
+        'ready_title' => 'File ready: :list',
+        'ready_body' => ':rows rows. Download it within :days days.',
+        'failed_title' => 'File not built: :list',
+        'col' => ['asked' => 'Asked at', 'list' => 'List', 'format' => 'Type', 'rows' => 'Rows', 'state' => 'Status', 'download' => 'File'],
+        'state' => ['waiting' => 'Waiting', 'running' => 'Being built — :percent%', 'ready' => 'Ready — kept until :day'],
+        'reason' => [
+            'closed' => 'Not built — you may no longer see or download this list, or the page did not open.',
+            'empty' => 'Not built — the list has no rows.',
+            'broken' => 'Not built — it stopped partway. Please download it again.',
+        ],
         'no_list_here' => 'This screen has no list to download right now — there is no table here, or the list is empty. Nothing was downloaded.',
     ],
 
@@ -1868,6 +1884,8 @@ return [
             'approval_waiting_note' => 'The moment the counter or anyone asks — tap on the phone to sign. Turning this off leaves the customer at the counter waiting.',
             'approval_escalated_note' => 'Someone else ran past their time and the paper came to you. Turning this off means a stuck request reaches nobody.',
             'report_ready' => 'When a scheduled report is ready',
+            'export_ready' => 'When a large list I asked for is ready',
+            'export_ready_note' => 'Large lists are built in the background. ⛔ If this is off, you have to look in "My downloaded files" yourself.',
             'visit_hot' => 'A field visit found a hot shop',
             'report_ready_note' => 'Reports that build themselves and wait to be downloaded.',
             'books_broken' => 'When the nightly check finds the books wrong',

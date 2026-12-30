@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Core\Contracts\ExportRules;
+use App\Core\Services\ExportDesk;
 use App\Core\Services\ExportJournal;
 use App\Core\Services\ListExport;
 use App\Core\Services\ListPaper;
@@ -33,6 +34,7 @@ class ExportListing
     public function __construct(
         private readonly ListExport $export,
         private readonly ExportJournal $log,
+        private readonly ExportDesk $desk,
     ) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -47,6 +49,11 @@ class ExportListing
         }
         /* ⓘ মডিউলের সারির সীমা ([[ExportRules]]) */
         $rule = $this->export->wanted() ? app(ExportRules::class)->for($request) : null;
+
+        // ⭐ কিউয়ের টুকরো — আগে যতদূর হয়েছে সেখান থেকে ([[ExportDesk]])
+        if ($this->desk->working()) {
+            $this->desk->resume($request, $this->export);
+        }
 
         /** @var Response $response */
         $response = $next($request);
@@ -68,6 +75,17 @@ class ExportListing
 
         // ভিউটা এখানেই রেন্ডার হয়, আর তাতেই টেবিলটা জমা পড়ে
         $content = $response->getContent();
+
+        if ($this->desk->working()) {
+            return $this->desk->gather($request, $next, $this->export, $rule['max_rows'] ?? null);
+        }
+
+        // ⭐ লম্বা তালিকা পেছনে — পর্দা সঙ্গে সঙ্গে ফেরে, ফাইল হলে বিজ্ঞপ্তি
+        if ($this->desk->wants($request, $this->export, $rule['max_rows'] ?? null)) {
+            $this->desk->order($request, $this->export, $rule['permission'] ?? null);
+
+            return redirect()->route('me.exports')->with('saved', __('core.export.ordered'));
+        }
 
         $this->gatherEveryPage($request, $next, $rule['max_rows'] ?? null);
         $capped = $rule !== null && $this->export->capRows((int) $rule['max_rows']) ? (int) $rule['max_rows'] : $this->export->cutAt();

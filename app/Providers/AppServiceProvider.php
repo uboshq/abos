@@ -237,6 +237,8 @@ class AppServiceProvider extends ServiceProvider
          * থাকা চলবে না।
          */
         $this->app->scoped(ListExport::class);
+        // ⓘ কিউয়ের টুকরো আর তার ভিতরের পাতা একই জনকে চেনে — তাই এক প্রসঙ্গে একটাই
+        $this->app->scoped(\App\Core\Services\ExportDesk::class);
 
         /*
          * ⭐ ছাপার মাপ % — অনুরোধ-প্রতি একটা ([[PrintScale]]): ইঞ্জিন যা বসায়, উত্তরের মাথা আর ছাপার ইতিহাস তা-ই
