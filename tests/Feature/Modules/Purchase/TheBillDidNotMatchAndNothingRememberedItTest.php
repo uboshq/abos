@@ -108,6 +108,15 @@ final class TheBillDidNotMatchAndNothingRememberedItTest extends TestCase
     {
         $bill = $this->billFromAReceipt();
 
+        /*
+         * ⓘ নিশ্চিত করার পরে ব্রাউজার যে পাতায় ফেরে, আগে সেটা — "বিল … তৈরি হয়েছে" বার্তাটা ওখানেই একবার দেখানো হয়
+         *   ([[x-ui.saved]], ৩০ ডিসেম্বর ২০২৬)। না খুললে বার্তাটা নিচের পাতায় বসত, আর তালিকা ছাড়াই নম্বরটা পাওয়া যেত।
+         */
+        $this->actingAs($this->owner)
+            ->get(route('purchase.receipt.show', $bill->lines()->firstOrFail()->receiptLine->purchase_receipt_id))
+            ->assertOk()
+            ->assertSee($bill->document_no);
+
         $html = (string) $this->actingAs($this->owner)
             ->get(route('purchase.report.show', ['slug' => 'match-exceptions']))
             ->assertOk()
