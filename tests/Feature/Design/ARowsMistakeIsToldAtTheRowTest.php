@@ -39,7 +39,9 @@ final class ARowsMistakeIsToldAtTheRowTest extends TestCase
         $this->app['request']->setLaravelSession($this->app['session.store']);
         $bag = (new ViewErrorBag)->put('default', new MessageBag(['lines.0.qty' => ['পরিমাণ "দিন"']]));
 
-        $html = Blade::render('<x-ui.errors /><x-ui.errors />', ['errors' => $bag]);
+        // ⓘ কম্পোনেন্ট কেবল ভাগ করা `$errors` দেখে — আসল পাতায় ShareErrorsFromSession সেটাই করে
+        $this->app['view']->share('errors', $bag);
+        $html = Blade::render('<x-ui.errors /><x-ui.errors />');
 
         $this->assertSame(1, substr_count($html, 'data-row-errors='));
         $this->assertStringContainsString('role="alert"', $html);
