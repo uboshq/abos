@@ -64,6 +64,7 @@ return [
     'batch_repriced' => 'The printed price on lot :batch has been changed. Past sales are untouched.',
     'batch_expiry_corrected' => 'The expiry on lot :batch has been corrected.',
     'opening_needs_qty' => 'The quantity must be greater than zero.',
+    'opening_value_too_large' => 'Quantity times rate comes to an impossibly large amount — check whether a barcode or a wrong number went into the rate.',
     'opening_needs_cost' => 'Opening stock needs a rate. Goods at zero cost are not an asset on the balance sheet, yet selling them would show the whole price as profit.',
     'opening_already_done' => 'Opening stock for :product at :warehouse was already entered (:date, :qty). Opening stock is entered once per product — to change it, use Edit on that row of the opening stock list; if goods have already moved, use Count & Adjust.',
     'opening_too_late' => ':product has already moved at :warehouse, so the moment for opening stock has passed. FIFO draws layers in the order they were laid down — entering it now would put the opening goods at the back of the queue and quietly distort the profit. Use Count & Adjust instead.',

@@ -181,6 +181,7 @@ return [
         'party_in_other_branch' => 'This party belongs to the ":branch" branch — its transactions cannot be written in ":here".',
         'both_sides' => 'Line :line carries both a debit and a credit — split it into two lines.',
         'zero_line' => 'Line :line is zero on both sides.',
+        'too_large' => 'The amount on line :line is too large for the books — check the quantity and the rate. Nothing was written.',
         'already_posted' => 'This paper is already in the books — reverse it before posting again.',
         'nothing_to_reverse' => 'Nothing to reverse — this paper never reached the books.',
         'unbalanced_amounts' => 'Debit :debit and credit :credit do not match (difference :difference) — nothing was written.',

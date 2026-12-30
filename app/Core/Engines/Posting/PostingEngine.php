@@ -36,6 +36,9 @@ final class PostingEngine
     /** ⓘ বছর বন্ধের দাখিলার উৎস — মাসের তালা আর পেছনের সীমা পেরোয় (হিসাব ⚠️৯; [[YearEndService::CLOSE_SOURCE]] একই নাম) */
     public const YEAR_CLOSE = 'year_close';
 
+    /** ⓘ খাতার ঘরে সবচেয়ে বড় যে অঙ্ক ধরে — `ledger_entries.debit/credit` decimal(18,4) */
+    public const LARGEST_AMOUNT = '99999999999999.9999';
+
     public function __construct(
         private readonly OpenPeriod $period,
     ) {}
@@ -128,6 +131,15 @@ final class PostingEngine
 
                 if (bccomp($credit, '0', 4) < 0) {
                     [$debit, $credit] = [bcadd($debit, bcmul($credit, '-1', 4), 4), '0.0000'];
+                }
+
+                // ⛔ ঘরে ধরে না এমন অঙ্ক — আগে ডাটাবেসের ইংরেজি ত্রুটিতে পর্দা ভাঙত (Managio, ৩০ ডিসেম্বর ২০২৬: দরের ঘরে বারকোড)
+                if (bccomp($debit, self::LARGEST_AMOUNT, 4) > 0 || bccomp($credit, self::LARGEST_AMOUNT, 4) > 0) {
+                    throw PostingException::said(
+                        "Line {$index} of {$sourceType}#{$sourceId} is larger than the books can hold.",
+                        'core.posting.too_large',
+                        ['line' => $index + 1],
+                    );
                 }
 
                 // একই লাইনে ডেবিট ও ক্রেডিট দুটোই থাকলে সেটা আসলে দুইটা লাইন।

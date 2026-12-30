@@ -64,6 +64,30 @@ final class APostingRefusalSpeaksBanglaTest extends TestCase
         $this->assertSame($refusal->forPeople(), session('errors')?->first('posting'), '⛔ পর্দা ইংরেজি কারণ পেল');
     }
 
+    /** ⛔ খাতার ঘরে ধরে না এমন অঙ্ক — যেকোনো কাগজে একটা বাংলা "না", ডাটাবেসের ত্রুটি নয় */
+    public function test_an_amount_the_books_cannot_hold_is_refused_in_bangla(): void
+    {
+        $this->seed(DemoSeeder::class);
+        app()->setLocale('bn');
+
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        CompanyContext::set($company->id, $company->defaultBranch()?->id);
+        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        app(StandardChart::class)->install();
+
+        $big = '100000000000000';
+
+        try {
+            app(PostingEngine::class)->post(sourceType: 'journal_voucher', sourceId: random_int(1, 9_999_999), trxDate: now()->toDateString(), lines: [
+                ['account_id' => StandardChart::find(StandardChart::SALARY_PAYABLE)->id, 'debit' => $big],
+                ['account_id' => StandardChart::find(StandardChart::SALARY_PAYABLE)->id, 'credit' => $big],
+            ]);
+            $this->fail('⛔ খাতার ঘরের চেয়ে বড় অঙ্ক থামেনি');
+        } catch (PostingException $e) {
+            $this->assertSame(__('core.posting.too_large', ['line' => 1]), $e->forPeople());
+        }
+    }
+
     public function test_an_unnamed_refusal_still_leads_in_bangla(): void
     {
         app()->setLocale('bn');

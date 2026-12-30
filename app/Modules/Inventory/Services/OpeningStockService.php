@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Services;
 
+use App\Core\Engines\Posting\PostingEngine;
 use App\Modules\Accounts\Services\OpeningBalanceService;
 use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Product;
@@ -715,6 +716,15 @@ final class OpeningStockService
         if (bccomp($qty, '0', 4) <= 0) {
             throw ValidationException::withMessages([
                 'qty' => __('inventory::message.opening_needs_qty'),
+            ]);
+        }
+
+        // ⛔ খাতার ঘরে ধরে না এমন মূল্য সারির দরের ঘরেই থামে (Managio, ৩০ ডিসেম্বর ২০২৬) — পরিমাণ একা বড় হলেও
+        if (bccomp($unitCost, PostingEngine::LARGEST_AMOUNT, 4) > 0
+            || bccomp($qty, PostingEngine::LARGEST_AMOUNT, 4) > 0
+            || bccomp(bcmul($qty, $unitCost, 4), PostingEngine::LARGEST_AMOUNT, 4) > 0) {
+            throw ValidationException::withMessages([
+                'unit_cost' => __('inventory::message.opening_value_too_large'),
             ]);
         }
 

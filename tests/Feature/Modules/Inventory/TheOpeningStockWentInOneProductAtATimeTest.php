@@ -98,6 +98,24 @@ final class TheOpeningStockWentInOneProductAtATimeTest extends TestCase
         $this->assertSame($before, LedgerEntry::query()->where('source_type', 'opening_stock')->count(), '⛔ খাতায় দাখিলা বসল।');
     }
 
+    /** ⛔ দরের ঘরে বারকোড — আগে ডাটাবেসের ত্রুটিতে পর্দা ভাঙত, এখন সেই সারির দরের ঘর লাল (Managio, ৩০ ডিসেম্বর ২০২৬) */
+    public function test_a_barcode_in_the_rate_is_told_at_its_row_and_nothing_goes_in(): void
+    {
+        $a = $this->product('CART-BIG');
+        $this->product('CART-FINE');
+
+        $this->post(route('inventory.stock.opening.cart'), [
+            'warehouse_id' => $this->store->id,
+            'rows' => [
+                ['product' => 'CART-FINE', 'qty' => '5', 'unit_cost' => '10', 'batch_no' => 'F-1'],
+                ['product' => 'CART-BIG', 'qty' => '500', 'unit_cost' => '8318607149700', 'batch_no' => 'B-1'],
+            ],
+        ])->assertSessionHasErrors(['rows.1.unit_cost' => __('inventory::message.opening_value_too_large')]);
+
+        $this->assertSame(0, StockMovement::query()->where('warehouse_id', $this->store->id)->count(), '⛔ ভুল দরের সারি থাকতেও মাল বসল।');
+        $this->assertNotNull($a->fresh());
+    }
+
     private function product(string $code): Product
     {
         return Product::query()->create(['code' => $code, 'name_en' => $code, 'name_bn' => $code, 'is_active' => true,
