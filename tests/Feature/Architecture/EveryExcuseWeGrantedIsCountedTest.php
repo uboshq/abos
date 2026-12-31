@@ -142,6 +142,8 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
      * @var list<string>
      */
     private const NOT_EXCUSES = [
+        // ⓘ ছাড় নয়, পরীক্ষার ইনপুট: প্রতিটা ট্যাব এই ছাঁকনিগুলো বসিয়ে খোলা হয় — কোনো পাতা এখানে নাম লিখিয়ে বাদ পড়ে না (৩১ ডিসেম্বর ২০২৬)
+        'EveryTabOfAListOpensWithAndWithoutFiltersTest::FILTERS',
         // ⓘ চাহিদা, ছাড় নয়: নিজের আঁকা ছাঁকনির ঘরটা পাতার GET ফর্মে **থাকতেই হবে**, পাহারাটা সেটাই দেখে (৩০ ডিসেম্বর ২০২৬)
         'EveryListPageHasTheFilterBarTest::DRAWS_ITS_OWN',
         // ⓘ গঠনগত, `NOT_REALLY_A_LIST`-এর মতো: ভরার ছক, সুইচ, সেটিং, গ্যালারি — খুঁজে দেখার তালিকা নয়
