@@ -7,8 +7,8 @@
     "file": "assets/preload-helper-BPf9s95w.js",
     "name": "preload-helper"
   },
-  "_print-frame-Cc1DxSGq.js": {
-    "file": "assets/print-frame-Cc1DxSGq.js",
+  "_print-frame-CrnyPiXc.js": {
+    "file": "assets/print-frame-CrnyPiXc.js",
     "name": "print-frame"
   },
   "node_modules/@fontsource-variable/material-symbols-outlined/files/material-symbols-outlined-latin-wght-normal.woff2": {
@@ -178,12 +178,12 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-BhZr5YUo.js",
+    "file": "assets/app-BK0KcCfR.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "imports": [
-      "_print-frame-Cc1DxSGq.js",
+      "_print-frame-CrnyPiXc.js",
       "_preload-helper-BPf9s95w.js"
     ],
     "dynamicImports": [
@@ -193,12 +193,12 @@
     ]
   },
   "resources/js/counter-app.js": {
-    "file": "assets/counter-app-CYfTx8Of.js",
+    "file": "assets/counter-app-BJKP3Whh.js",
     "name": "counter-app",
     "src": "resources/js/counter-app.js",
     "isEntry": true,
     "imports": [
-      "_print-frame-Cc1DxSGq.js"
+      "_print-frame-CrnyPiXc.js"
     ]
   },
   "resources/js/mail-admin.js": {
