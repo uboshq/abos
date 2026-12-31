@@ -514,7 +514,6 @@ return [
     'bs_disc_edit' => 'Line discount and reason',
     'bs_charge' => 'Charges',
     'bs_vat' => 'VAT',
-    'bs_charge_soon' => 'Adding charges is coming soon',
     'bs_gift_ph' => 'Card number',
     'bs_gift_check' => 'Check and apply',
     'bs_gift_note' => 'Card had ৳:had · took ৳:took · left on card ৳:rest',

@@ -516,7 +516,6 @@ return [
     'bs_disc_edit' => 'সারির ছাড় আর কারণ',
     'bs_charge' => 'খরচ',
     'bs_vat' => 'ভ্যাট',
-    'bs_charge_soon' => 'খরচ যোগের হিসাব শিগগির চালু হবে',
     'bs_gift_ph' => 'কার্ডের নম্বর',
     'bs_gift_check' => 'যাচাই করে কাটুন',
     'bs_gift_note' => 'কার্ডে ছিল ৳:had · কাটা হলো ৳:took · বাকি থাকবে ৳:rest',

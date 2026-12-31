@@ -81,7 +81,6 @@ return [
         'in_account' => 'In the account ৳',
         'short' => 'less than this payment and its charge',
         'payee_bank' => "Payee's bank (from the supplier record — not changed here)",
-        'payee_bank_soon' => "The supplier record's bank details will show here once two people have verified them.",
         'open_bills' => 'Open bills and debit notes',
         'due_order' => 'By due date',
         'col' => [

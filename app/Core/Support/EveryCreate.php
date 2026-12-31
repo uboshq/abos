@@ -114,7 +114,7 @@ final class EveryCreate
             foreach ($this->registry->all() as $module) {
                 foreach ($module->menu as $rows) {
                     foreach ($rows as $row) {
-                        if ($row['route'] === $list) {
+                        if (data_get($row, 'route') === $list) {
                             return (string) $row['label'];
                         }
                     }
