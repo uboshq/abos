@@ -14,6 +14,7 @@ return [
     'open_counter' => 'Open counter',
     'buy_now' => 'Go to purchase counter',
     'closed' => 'Closed',
+    'reorder_gone' => 'Out of stock only',
     'open_by' => 'Open — :name (since :since)',
     'move' => ['pickup' => 'Cash pickup', 'bank_deposit' => 'Bank deposit'],
     'search' => 'IMEI / serial / customer',

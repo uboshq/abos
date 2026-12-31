@@ -87,6 +87,14 @@ final class Standard
         return array_values(array_filter($facets));
     }
 
+    /**
+     * যে তালিকার সারি কোয়েরি নয়, হিসাব (যেমন কম মজুদ) — কন্ট্রোলার নিজে ছাঁকে, প্যানেল ঘরটা আঁকে।
+     */
+    public static function offer(?Facet ...$facets): void
+    {
+        request()->attributes->set(self::BAG, [...self::remembered(), ...array_values(array_filter($facets))]);
+    }
+
     /** @return list<Facet>  এই অনুরোধে [[on()]] যা বসিয়েছে — [[Facets::panel()]] এগুলো পর্দার ঘরের পাশে আঁকে */
     public static function remembered(): array
     {

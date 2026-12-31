@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Concerns\AuthorizesResource;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\Actor;
 use App\Http\Controllers\Controller;
@@ -31,6 +32,7 @@ class LoanerController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $loaners = Loaner::query()->inViewedBranch()->with(['branch', 'issues' => fn ($q) => $q->whereNull('returned_at')->with('job')])
+            ->tap(Standard::on(dates: 'created_at', picks: ['status' => [__('service::field.status'), 'status', 'service::field.loaner_is.']], branch: 'branch_id', by: 'created_by'))
             ->orderByRaw("case status when 'out' then 0 when 'available' then 1 else 2 end")->orderBy('name')->get();
 
         return view('service::loaner.index', ['menu' => $this->menu->forUser($request->user()), 'loaners' => $loaners]);

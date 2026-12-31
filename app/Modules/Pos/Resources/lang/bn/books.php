@@ -15,6 +15,7 @@ return [
     'open_counter' => 'কাউন্টার খুলুন',
     'buy_now' => 'ক্রয় কাউন্টারে যান',
     'closed' => 'বন্ধ',
+    'reorder_gone' => 'একদম শেষ — আছে শূন্য',
     'open_by' => 'খোলা — :name (:since থেকে)',
     'move' => ['pickup' => 'ড্রয়ার থেকে তোলা', 'bank_deposit' => 'ব্যাংকে জমা'],
     'search' => 'IMEI / সিরিয়াল / গ্রাহক',

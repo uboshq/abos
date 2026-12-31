@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Controllers;
 
+use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\ListDates;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
@@ -38,10 +41,13 @@ final class CostBookingController extends Controller implements HasMiddleware
     public function __invoke(Request $request): View
     {
         $user = $request->user();
+        Standard::offer(Facets::dates((string) __('service::field.costs_when')));
 
         return view('service::costs', [
             'menu' => $this->menu->forUser($user),
-            'sublets' => self::sublets()->get(), 'payouts' => self::payouts()->get(),
+            // ⭐ দুই ভাগেই তারিখ — কাজ ফেরত আসার দিন, আর কমিশনের সময়ের শেষ দিন
+            'sublets' => ListDates::narrow(self::sublets(), $request, 'svc_job_sublets.returned_at')->get(),
+            'payouts' => ListDates::narrow(self::payouts(), $request, 'svc_commission_payouts.period_to')->get(),
             'canBook' => $user->can('accounts.voucher.create'),
             'moneyAccounts' => Account::query()->whereIn('money_kind', Account::MONEY_KINDS)->where('is_group', false)->where('is_active', true)
                 ->orderBy('code')->get()->mapWithKeys(fn (Account $a) => [$a->id => $a->code.' · '.$a->name()])->all(),

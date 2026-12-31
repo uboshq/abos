@@ -14,7 +14,11 @@
 
     @unless ($abosHead)
     <x-slot:header>
-        <x-ui.page-header :title="__('sales::quotation.revisions.title')" :subtitle="__('sales::quotation.revisions.note')" />
+        <x-ui.page-header :title="__('sales::quotation.revisions.title')" :subtitle="__('sales::quotation.revisions.note')">
+            @can('create', \App\Modules\Sales\Models\SalesQuotation::class)
+                <x-slot:actions><x-ui.button tone="primary" icon="plus" :href="route('sales.quotation.create')">{{ __('sales::quotation.action.new') }}</x-ui.button></x-slot:actions>
+            @endcan
+        </x-ui.page-header>
     </x-slot:header>
     @endunless
 

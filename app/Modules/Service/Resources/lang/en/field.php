@@ -175,6 +175,7 @@ return [
     'jobs' => 'Jobs',
     'need' => 'Needed',
     'have' => 'In stock',
+    'parts_short_only' => 'Short only',
     'to_purchase' => 'Purchase requisitions',
     // ⭐ S4 — billing and handover
     'billing' => 'Bill and handover',

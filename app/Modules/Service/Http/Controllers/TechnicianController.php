@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Concerns\AuthorizesResource;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\Actor;
 use App\Http\Controllers\Controller;
@@ -38,6 +39,7 @@ class TechnicianController extends Controller implements HasMiddleware
         $technicians = Technician::query()->inViewedBranch()->with(['user', 'branch'])
             ->withCount(['jobs as open_jobs' => fn ($q) => $q->whereIn('status', JobCard::OPEN_STATES)])
             ->withSum(['jobs as minutes' => fn ($q) => $q->where('received_at', '>=', now()->subDays(30))], 'work_minutes')
+            ->tap(Standard::on(picks: ['grade' => [__('service::field.grade'), 'grade', 'service::field.grade_is.']], active: 'is_active', branch: 'branch_id'))
             ->orderByDesc('is_active')->orderBy('id')->get();
 
         return view('service::technician.index', [

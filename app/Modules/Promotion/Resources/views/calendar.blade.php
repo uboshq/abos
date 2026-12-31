@@ -27,6 +27,9 @@
                 <x-ui.button :href="route('promotion.calendar', ['month' => $sheet['next']])">
                     {{ __('promotion::calendar.next') }}
                 </x-ui.button>
+                @can('promotion.create')
+                    <x-ui.button tone="primary" icon="plus" :href="route('promotion.create')">{{ __('promotion::action.new') }}</x-ui.button>
+                @endcan
             </x-slot:actions>
         </x-ui.page-header>
     </x-slot:header>

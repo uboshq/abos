@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Security\PublicAddress;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -44,7 +45,8 @@ final class MarketplaceController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'links' => MarketplaceLink::query()->with(['storefront', 'customer', ...Customer::placeVia('customer')])->whereIn('storefront_id', Storefront::viewedIds())->orderBy('name')->get(),
             'recent' => MarketplaceOrder::query()->with(['link', 'onlineOrder.salesOrder'])
-                ->whereIn('link_id', MarketplaceLink::query()->whereIn('storefront_id', Storefront::viewedIds())->select('id'))->latest('id')->limit(50)->get(),
+                ->whereIn('link_id', MarketplaceLink::query()->whereIn('storefront_id', Storefront::viewedIds())->select('id'))
+                ->tap(Standard::on(dates: 'created_at', of: ['link_id']))->latest('id')->limit(50)->get(),
             'shops' => Storefront::query()->inViewedBranch()->orderBy('code')->get()->mapWithKeys(fn ($s) => [$s->id => $s->code.' · '.$s->name()])->all(),
             'edit' => $request->filled('link') ? MarketplaceLink::query()->find((int) $request->query('link')) : null,
         ]);

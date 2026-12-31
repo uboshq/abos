@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Pos\Http\Controllers;
 
 use App\Core\Engines\Print\PaperSize;
+use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
@@ -188,6 +190,7 @@ final class RetailBooksController
     public function held(Request $request): View
     {
         $rows = SalesInvoice::query()->with('customer')->whereNotNull('parked_at')->where('status', DocumentStatus::DRAFT)
+            ->tap(Standard::on(dates: 'parked_at', of: ['customer_id'], by: 'created_by', dateLabel: __('pos::books.col.held_at')))
             ->oldest('parked_at')->limit(self::LIMIT)->get()
             ->map(fn (SalesInvoice $i) => [
                 $i->document_no,
@@ -291,7 +294,7 @@ final class RetailBooksController
     public function registers(Request $request): View
     {
         $open = CounterShift::query()->open()->with('user')->get()->keyBy('cash_till_id');
-        $rows = CashTill::query()->with('branch')->orderBy('code')->get()
+        $rows = CashTill::query()->with('branch')->tap(Standard::on(active: 'is_active', branch: 'branch_id', by: 'created_by'))->orderBy('code')->get()
             ->map(fn (CashTill $t) => [
                 $t->code,
                 $t->name(),
@@ -308,7 +311,10 @@ final class RetailBooksController
     /** রিঅর্ডার — সীমার নিচে নামা পণ্য আর কত আনতে হবে ([[StockFacts::belowReorderRows()]]) */
     public function reorder(Request $request): View
     {
+        // ⓘ সারি হিসাব থেকে আসে, কোয়েরি থেকে নয় — ঘরটা এখানেই ছাঁকে
+        Standard::offer(Facets::flag('gone', (string) __('pos::books.reorder_gone')));
         $rows = app(StockFacts::class)->belowReorderRows(self::LIMIT)
+            ->when($request->boolean('gone'), fn ($all) => $all->filter(fn (array $r) => bccomp($r['available'], '0', 4) <= 0)->values())
             ->map(fn (array $r) => [
                 $r['name'],
                 ['text' => $this->qty($r['available']).' '.$r['unit'], 'num' => true, 'tone' => bccomp($r['available'], '0', 4) <= 0 ? 'bad' : 'warn'],
@@ -386,6 +392,7 @@ final class RetailBooksController
         $q = trim(PhoneInput::posted($request, 'q', ''));
         $today = Carbon::today();
         $rows = SerialNumber::query()->with('product')->whereNotNull('warranty_to')
+            ->tap(Standard::on(dates: 'issued_on', of: ['product_id'], dateLabel: __('pos::books.col.sold_on')))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('serial_no', 'like', '%'.$q.'%')
                 ->orWhereHas('identifiers', fn ($i) => $i->where('value', 'like', '%'.$q.'%'))
                 ->orWhere('sold_to', 'like', '%'.$q.'%')))

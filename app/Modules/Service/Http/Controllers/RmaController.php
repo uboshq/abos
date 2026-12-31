@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
+use App\Core\ListFilter\Facets;
 use App\Core\ListFilter\ListDates;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
@@ -183,12 +184,14 @@ class RmaController extends Controller implements HasMiddleware
 
             return ['product' => $product, 'need' => $need, 'have' => $have, 'short' => bccomp($need, $have, 4) > 0,
                 'jobs' => $group->pluck('job_card_id')->unique()->count()];
-        })->sortByDesc('short')->values();
+        })->sortByDesc('short')->when($request->boolean('short'), fn ($all) => $all->where('short', true))->values();
+        Standard::offer(Facets::flag('short', (string) __('service::field.parts_short_only')));
 
         // ⭐ ফাঁক ১৮ — টেকনিশিয়ানের চাওয়া, এখনো দেওয়া হয়নি (দেখা যায় এমন কাজেরই — শাখার দেয়াল কাজের)
         $asks = JobEvent::query()->with(['job', 'user'])
             ->whereNotNull('part_ask')->whereNull('part_done_at')
             ->whereIn('job_card_id', JobCard::query()->select('id'))
+            ->tap(Standard::on(dates: 'happened_at'))
             ->orderBy('happened_at')->limit(200)->get();
 
         return view('service::rma.parts', ['menu' => $this->menu->forUser($request->user()), 'rows' => $rows, 'asks' => $asks]);

@@ -6,6 +6,7 @@ namespace Tests\Feature\Architecture;
 
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\EveryCreate;
 use App\Models\Company;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
@@ -58,6 +59,8 @@ final class EveryPagedListIsNarrowedByItsOwnColumnsTest extends TestCase
             }
         });
 
+        $creates = EveryCreate::pages();
+        $noCreate = [];
         $dated = [];
         $empty = [];
         $undated = [];
@@ -81,6 +84,11 @@ final class EveryPagedListIsNarrowedByItsOwnColumnsTest extends TestCase
                 continue;
             }
             $html = (string) $response->getContent();
+            // ⭐ "প্লাস বাটন ক্রিয়েটগুলো প্লাস বাটনে" (৩০–৩১ ডিসেম্বর ২০২৬) — তালিকার নিজের মাথায়ও "＋ নতুন"
+            $create = preg_replace('/\.index$/', '.create', $name);
+            if ($create !== $name && isset($creates[$create]) && $response->isOk() && ! str_contains($html, 'href="'.e(route($create)))) {
+                $noCreate[] = $name;
+            }
             if ($paged === null || ! str_contains($html, 'data-filter-layout')) {
                 continue;
             }
@@ -98,6 +106,7 @@ final class EveryPagedListIsNarrowedByItsOwnColumnsTest extends TestCase
 
         $this->assertGreaterThan(200, $seen, '⛔ তালিকাই প্রায় পাওয়া যায়নি — খোঁজটা অন্ধ।');
         $this->assertSame([], $broken, '⛔ এই পাতাগুলো খোলে না।');
+        $this->assertSame([], $noCreate, '⛔ তৈরির পাতা আছে, অথচ তালিকার মাথায় "＋ নতুন" নেই।');
         $this->assertSame([], $empty, '⛔ এই তালিকার ছাঁকনির প্যানেল ফাঁকা।');
         $this->assertSame([], $undated, '⛔ টেবিলে তারিখ আছে, অথচ তালিকা তারিখে ছাঁকা যায় না — ->tap(Standard::on(dates: …))।');
     }

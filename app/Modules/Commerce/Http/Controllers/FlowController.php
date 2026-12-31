@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
@@ -42,7 +43,8 @@ final class FlowController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             // ⓘ সব দোকানের নিয়ম (storefront_id null) সব শাখায় দেখা যায়
             'flows' => Flow::query()->with('storefront')->where(fn ($q) => $q->whereNull('storefront_id')->orWhereIn('storefront_id', Storefront::viewedIds()))->orderBy('name')->get(),
-            'runs' => FlowRun::query()->with(['flow', 'order.salesOrder'])->whereIn('online_order_id', OnlineOrder::viewedIds())->latest('id')->limit(50)->get(),
+            'runs' => FlowRun::query()->with(['flow', 'order.salesOrder'])->whereIn('online_order_id', OnlineOrder::viewedIds())
+                ->tap(Standard::on(dates: 'created_at', picks: ['status' => [__('core.list_filter.status'), 'status', 'commerce::flow.status.']], of: ['flow_id']))->latest('id')->limit(50)->get(),
         ]);
     }
 

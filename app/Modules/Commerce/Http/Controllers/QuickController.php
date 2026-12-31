@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
@@ -179,7 +180,8 @@ final class QuickController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $this->quick->paySheet(),
             'riders' => Rider::query()->get()->keyBy('id'),
-            'recent' => RiderRun::query()->with(['rider', 'order.salesOrder'])->whereNotNull('settled_at')->latest('settled_at')->limit(50)->get(),
+            'recent' => RiderRun::query()->with(['rider', 'order.salesOrder'])->whereNotNull('settled_at')
+                ->tap(Standard::on(dates: 'settled_at', of: ['rider_id']))->latest('settled_at')->limit(50)->get(),
         ]);
     }
 
