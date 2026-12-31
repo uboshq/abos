@@ -9,7 +9,8 @@
     use Illuminate\Support\HtmlString;
 
     $facets = $from !== null ? [\App\Core\ListFilter\Facets::dates(__('pos::books.dates'))] : [];
-    $filters = \App\Core\ListFilter\Panel::plain(new \App\Core\ListFilter\FilterSet($facets), request());
+    // ⭐ কোয়েরিতে বসা সাধারণ ঘরও আঁকা হয় ([[Facets::panel()]]) — মূসক-৬.৩-এর প্যানেল ফাঁকা ছিল (৩১ ডিসেম্বর ২০২৬)
+    $filters = \App\Core\ListFilter\Facets::panel($facets, request());
     $cellOf = function (mixed $cell): array {
         return is_array($cell) ? $cell : ['text' => $cell];
     };
@@ -63,7 +64,7 @@
     <div data-boxed data-retail-book="{{ $page }}" class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <form id="list-form" method="GET" class="contents" data-book-range>
             <x-ui.toolbar :title="__('pos::menu.'.$page)" :count="(string) (($pager ?? null) !== null ? $pager->total() : $rows->count())" :columns="$tableColumns"
-                :search="$search !== null" :search-placeholder="__('pos::books.search')" :filter="$from !== null" :facets="$filters">
+                :search="$search !== null" :search-placeholder="__('pos::books.search')" :filter="$filters['sections'] !== []" :facets="$filters">
                 @if ($action !== null)
                     <x-slot:actions>
                         <x-ui.button :href="$action['href']" tone="primary" icon="plus" data-book-action>{{ $action['text'] }}</x-ui.button>

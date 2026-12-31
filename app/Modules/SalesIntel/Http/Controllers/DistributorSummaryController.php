@@ -6,8 +6,10 @@ namespace App\Modules\SalesIntel\Http\Controllers;
 
 use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Facets;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\DateFormat;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
 use App\Modules\SalesIntel\Models\GeoUnit;
@@ -45,12 +47,20 @@ final class DistributorSummaryController implements HasMiddleware
     {
         $tab = in_array($request->query('tab'), self::TABS, true) ? PhoneInput::text($request, 'tab') : 'month';
         [$from, $to] = self::period($tab);
+        // ⭐ যেকোনো মাস (মালিক, ৩১ ডিসেম্বর ২০২৬: তালিকায় ছাঁকনি) — বাছলে ট্যাবের বদলে সেই মাসের হিসাব; মাস এখনো চললে আজ পর্যন্ত
+        $month = DateFormat::plainMonth($request->query('month'));
+        if ($month !== null) {
+            $tab = 'picked';
+            $from = Carbon::parse($month.'-01')->startOfDay();
+            $to = $from->copy()->endOfMonth()->startOfDay();
+            $to = $from->isSameMonth(now()) ? now()->startOfDay() : $to;
+        }
         $term = trim(PhoneInput::text($request, 'q')) ?: null;
 
         $query = $this->book->query($from, $to)
             ->when($term, fn ($q) => $q->where(fn ($w) => $w->where('si_distributors.name', 'like', "%{$term}%")->orWhere('si_distributors.code', 'like', "%{$term}%")));
 
-        $filters = Columns::set([$this->areaFacet()]);
+        $filters = Columns::set([$this->areaFacet(), Facets::month('month', __('sales_intel::report.month'))]);
         $whole = clone $query;
         $filters->apply($query, $request);
 

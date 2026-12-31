@@ -88,6 +88,10 @@ final class TheReceiptsAndMushakListClosedBillsTest extends TestCase
         $this->assertContains($this->confirmed->document_no, $nos);
         $this->assertContains($this->closed->document_no, $nos, '⛔ বন্ধ বিল মূসক-৬.৩-এর তালিকায় নেই — where(POSTED) ফিরে এসেছে?');
         $this->assertNotContains($this->draft->document_no, $nos, '⛔ খসড়া বিল মূসক-৬.৩-এর তালিকায় এল।');
+
+        // ⭐ তারিখের ছাঁকনি পাতায় আছে আর সত্যিই ছাঁকে (৩১ ডিসেম্বর ২০২৬)
+        $old = $this->get(route('pos.mushak_63', ['to' => '2000-01-01']))->assertOk()->assertSee('data-filter-section', false);
+        $this->assertCount(0, $old->viewData('rows'), '⛔ ২০০০ সাল পর্যন্ত চাইলেও আজকের বিল রইল।');
     }
 
     /**

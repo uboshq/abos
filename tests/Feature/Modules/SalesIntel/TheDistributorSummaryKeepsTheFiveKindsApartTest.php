@@ -128,6 +128,10 @@ final class TheDistributorSummaryKeepsTheFiveKindsApartTest extends TestCase
         $this->assertSame(0, bccomp((string) $nov[$this->rahman->id]->getAttribute('opening'), '120000', 4));
         $this->assertSame(0, bccomp((string) $nov[$this->rahman->id]->getAttribute('due'), '125000', 4), '⛔ গত মাসের শেষ বকেয়া এ মাসের শুরুর বকেয়ার সমান নয়।');
 
+        // ⭐ যেকোনো মাস বাছলে সেই মাসেরই হিসাব, ট্যাব যা-ই থাক (৩১ ডিসেম্বর ২০২৬)
+        $picked = collect($this->get(route('sales_intel.summary.index', ['month' => '2026-11', 'tab' => 'year']))->assertOk()->viewData('rows')->items())->keyBy('id');
+        $this->assertSame(0, bccomp((string) $picked[$this->rahman->id]->getAttribute('due'), '125000', 4), '⛔ বাছা মাসের হিসাব নয়।');
+
         // ⓘ বছর: ১ জানুয়ারি থেকে — শুরুর বকেয়া মাস্টারেরটাই, লক্ষ্য নভেম্বর+ডিসেম্বর
         $year = collect($this->get(route('sales_intel.summary.index', ['tab' => 'year']))->assertOk()->viewData('rows')->items())->keyBy('id');
         $this->assertSame(0, bccomp((string) $year[$this->rahman->id]->getAttribute('primary_total'), '126659.20', 4));

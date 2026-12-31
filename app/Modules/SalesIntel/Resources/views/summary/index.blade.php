@@ -17,9 +17,9 @@
         : new HtmlString('<a class="text-(--color-link) underline-offset-2 hover:underline" href="'.e(route('sales_intel.report.show', ['slug' => 'entries', 'si_kind' => $kind, 'from' => $f, 'to' => $t, 'si_distributor_id' => $d->id])).'">'.e($money($d->{$key})).'</a>');
     $monthName = fn ($d) => $d->locale(app()->getLocale())->translatedFormat('F Y');
     $tabs = [
-        ['key' => 'month', 'label' => $monthName(now()), 'url' => request()->fullUrlWithQuery(['tab' => null, 'page' => null]), 'active' => $tab === 'month'],
-        ['key' => 'last', 'label' => now()->subMonthNoOverflow()->locale(app()->getLocale())->translatedFormat('F'), 'url' => request()->fullUrlWithQuery(['tab' => 'last', 'page' => null]), 'active' => $tab === 'last'],
-        ['key' => 'year', 'label' => __('sales_intel::summary.tab_year'), 'url' => request()->fullUrlWithQuery(['tab' => 'year', 'page' => null]), 'active' => $tab === 'year'],
+        ['key' => 'month', 'label' => $monthName(now()), 'url' => request()->fullUrlWithQuery(['tab' => null, 'page' => null, 'month' => null]), 'active' => $tab === 'month'],
+        ['key' => 'last', 'label' => now()->subMonthNoOverflow()->locale(app()->getLocale())->translatedFormat('F'), 'url' => request()->fullUrlWithQuery(['tab' => 'last', 'page' => null, 'month' => null]), 'active' => $tab === 'last'],
+        ['key' => 'year', 'label' => __('sales_intel::summary.tab_year'), 'url' => request()->fullUrlWithQuery(['tab' => 'year', 'page' => null, 'month' => null]), 'active' => $tab === 'year'],
     ];
     $columns = [
         ['key' => 'name', 'label' => __('sales_intel::field.distributor'),

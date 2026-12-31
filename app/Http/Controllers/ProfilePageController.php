@@ -87,7 +87,7 @@ final class ProfilePageController extends Controller
      */
     private function talk(User $viewer, User $owner): array
     {
-        $open = (int) $viewer->getKey() !== (int) $owner->getKey() && MessengerDoor::open($viewer) && $owner->can('messaging.use');
+        $open = (int) $viewer->getKey() !== (int) $owner->getKey() && (bool) $owner->is_active && MessengerDoor::open($viewer) && $owner->can('messaging.use');
 
         return [
             'message' => $open ? route('messaging.index', ['p' => $owner->public_id]) : null,

@@ -33,7 +33,7 @@ final class MushakController
         $bills = SalesInvoice::query()->with('customer')->whereIn('status', DocumentStatus::POSTED)
             ->when($q !== '', fn ($w) => $w->where('document_no', 'like', '%'.$q.'%'))
             ->latest('id')
-            ->tap(Standard::on(branch: 'branch_id', of: ['customer_id', 'warehouse_id'], by: 'created_by'))->paginate(PerPage::of())->withQueryString();
+            ->tap(Standard::on(dates: 'trx_date', branch: 'branch_id', of: ['customer_id', 'warehouse_id'], by: 'created_by'))->paginate(PerPage::of())->withQueryString();
 
         return view('pos::book', [
             'menu' => $this->menu->forUser($request->user()),
