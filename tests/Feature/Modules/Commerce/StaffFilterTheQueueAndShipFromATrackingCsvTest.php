@@ -8,7 +8,6 @@ use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Branch;
 use App\Models\Company;
-use App\Models\SmsOutbox;
 use App\Models\User;
 use App\Modules\Commerce\Models\CourierAccount;
 use App\Modules\Commerce\Models\DeliveryZone;
@@ -18,7 +17,6 @@ use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Services\OnlineOrders;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
-use App\Modules\Commerce\Support\ShipmentStatus;
 use App\Modules\Commerce\Support\StorefrontStatus;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
@@ -115,8 +113,11 @@ final class StaffFilterTheQueueAndShipFromATrackingCsvTest extends TestCase
             ->assertSessionHas('bulk_failed', fn (array $f) => count($f) === 1);
         $this->assertSame(OnlineOrderStatus::READY, $b->fresh()->status);
 
-        // ⓘ ছাঁকনি — কুরিয়ার আর এলাকা
-        $this->get(route('commerce.order.delivery', ['courier' => (string) $steadfast->id]))->assertOk()->assertSee('Queue Anis')->assertDontSee('Queue Bably');
-        $this->get(route('commerce.order.delivery', ['zone' => (string) $dhk->id]))->assertOk()->assertSee('Queue Bably')->assertDontSee('Queue Anis');
+        // ⓘ ছাঁকনি — কুরিয়ার আর এলাকা; মেলানো হয় তালিকার সারি, গোটা পাতা নয় — ছাঁকনির প্যানেলে সব ক্রেতার নাম বাছাই হিসেবে থাকে
+        $rowsAre = fn (string ...$names) => fn ($orders) => $orders->pluck('ship_name')->sort()->values()->all() === $names;
+        $this->get(route('commerce.order.delivery', ['courier' => (string) $steadfast->id]))->assertOk()
+            ->assertSee('Queue Anis')->assertViewHas('orders', $rowsAre('Queue Anis'));
+        $this->get(route('commerce.order.delivery', ['zone' => (string) $dhk->id]))->assertOk()
+            ->assertSee('Queue Bably')->assertViewHas('orders', $rowsAre('Queue Bably'));
     }
 }
