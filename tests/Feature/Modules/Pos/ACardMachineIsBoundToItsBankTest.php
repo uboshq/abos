@@ -96,7 +96,7 @@ final class ACardMachineIsBoundToItsBankTest extends TestCase
         $this->get($page)->assertOk()->assertDontSee($secret)->assertSee((string) $machine->public_id);
         $this->get(route('pos.card_machines'))->assertOk()->assertDontSee($secret);
 
-        $door = route('api.card-terminals.next', ['company' => $this->company->public_id, 'terminal' => $machine->public_id]);
+        $door = route('api.sales.api.card-terminals.next', ['company' => $this->company->public_id, 'terminal' => $machine->public_id]);
         $sign = fn (string $key): array => ['X-ABOS-Timestamp' => (string) time(), 'X-ABOS-Signature' => 'sha256='.hash_hmac('sha256', time().'.', $key)];
         $this->getJson($door, $sign($secret))->assertSuccessful();
 

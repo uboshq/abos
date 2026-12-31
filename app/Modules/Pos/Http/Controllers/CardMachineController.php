@@ -134,6 +134,6 @@ final class CardMachineController implements HasMiddleware
         }
         $where = ['company' => (string) Company::query()->whereKey(CompanyContext::id())->value('public_id'), 'terminal' => (string) $machine->public_id];
 
-        return ['next' => route('api.card-terminals.next', $where), 'result' => route('api.card-terminals.result', $where)];
+        return ['next' => route('api.sales.api.card-terminals.next', $where), 'result' => route('api.sales.api.card-terminals.result', $where)];
     }
 }
