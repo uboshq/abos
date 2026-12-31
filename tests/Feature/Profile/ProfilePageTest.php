@@ -85,7 +85,7 @@ final class ProfilePageTest extends TestCase
         $this->actingAs($this->me)->get('/people/'.$this->me->public_id)->assertRedirect(route('me.profile'));
     }
 
-    /** ⭐ সহকর্মীর পাতায় "বার্তা" তাঁর কথোপকথন খোলে, "কল" কেবল LiveKit বসানো থাকলে; বার্তার অনুমতি না থাকলে কোনোটাই নয় */
+    /** ⭐ সহকর্মীর পাতায় "বার্তা" তাঁর কথোপকথন খোলে, "কল" কেবল LiveKit বসানো থাকলে; নিষ্ক্রিয় মানুষকে কোনোটাই নয় */
     public function test_a_colleagues_page_offers_a_message_and_a_call_only_when_they_work(): void
     {
         $page = '/people/'.$this->colleague->public_id;
@@ -102,9 +102,10 @@ final class ProfilePageTest extends TestCase
         config(['services.livekit.url' => 'wss://rtc.example.test', 'services.livekit.key' => 'k', 'services.livekit.secret' => 's']);
         $this->get($page)->assertOk()->assertSee('data-me-call', false)->assertSee("person_id: '".$this->colleague->id."'", false);
 
-        $plain = User::factory()->create(['is_active' => true, 'current_company_id' => $this->me->current_company_id]);
-        $plain->companies()->attach($this->me->current_company_id, ['is_active' => true]);
-        $this->actingAs($plain)->get($page)->assertOk()->assertDontSee('data-me-message', false)->assertDontSee('data-me-call', false);
+        // ⓘ বার্তা সবার জন্য (মালিক, ২৪ নভেম্বর ২০২৬) — কেবল নিষ্ক্রিয় মানুষের জন্য নয়, তাঁর চাবি থাকলেও
+        $this->colleague->givePermissionTo('messaging.use');
+        $this->colleague->forceFill(['is_active' => false])->save();
+        $this->get($page)->assertDontSee('data-me-message', false)->assertDontSee('data-me-call', false);
     }
 
     public function test_someone_outside_the_company_gets_404_on_the_web_and_the_api(): void
