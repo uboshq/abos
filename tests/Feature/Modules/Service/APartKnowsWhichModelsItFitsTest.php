@@ -47,6 +47,10 @@ final class APartKnowsWhichModelsItFitsTest extends TestCase
         $this->assertSame([(int) $screen->id, (int) $battery->id], array_map('intval', $found), 'model first, then brand-wide; not S21');
         $this->assertTrue(PartFit::forDevice('Nokia', 'A52')->isEmpty());
 
+        // ⛔ যন্ত্রাংশের নামে খুঁজলে ৫০০ আসত — পণ্যের `name` নামে কলামই নেই (৩১ ডিসেম্বর ২০২৬)
+        $this->get(route('service.fit.index', ['q' => $screen->name_en]))->assertOk()
+            ->assertViewHas('rows', fn ($rows) => $rows->pluck('product_id')->map(intval(...))->contains((int) $screen->id));
+
         $fit = PartFit::query()->where('model', 'S21')->sole();
         $this->delete(route('service.fit.destroy', ['fit' => $fit->id]))->assertRedirect();
         $this->assertSame(2, PartFit::query()->count());

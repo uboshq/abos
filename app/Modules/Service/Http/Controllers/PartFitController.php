@@ -37,7 +37,7 @@ final class PartFitController extends Controller implements HasMiddleware
         $q = trim(PhoneInput::text($request, 'q', ''));
         $rows = PartFit::query()->with('product')
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('brand', 'like', '%'.$q.'%')->orWhere('model', 'like', '%'.$q.'%')
-                ->orWhereHas('product', fn ($p) => $p->where('code', 'like', '%'.$q.'%')->orWhere('name', 'like', '%'.$q.'%'))))
+                ->orWhereHas('product', fn ($p) => $p->where('code', 'like', '%'.$q.'%')->orWhere('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%'))))
             ->orderBy('brand')->orderBy('model')
             ->tap(Standard::on(dates: 'created_at', of: ['product_id'], by: 'created_by'))->paginate(PerPage::of())->withQueryString();
 

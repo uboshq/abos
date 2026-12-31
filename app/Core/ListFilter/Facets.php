@@ -282,6 +282,29 @@ final class Facets
      */
     public static function partyRows(string $type, array $names): array
     {
+        $known = self::knownParties($type);
+        $rows = [];
+
+        foreach ($names as $id => $name) {
+            $o = $known[(int) $id] ?? null;
+            $rows[] = [
+                'id' => (int) $id,
+                'label' => (string) $name,
+                'hint' => (string) ($o['hint'] ?? ''),
+                'find' => mb_strtolower((string) ($o['find'] ?? $name).' '.$name),
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * বাছাইয়ের তালিকায় যত পক্ষ আছে, id ধরে — নাম, পয়েন্ট আর শাখা একবারেই পড়া।
+     *
+     * @return array<int, array{id: int, label: string, hint?: string, find?: string}>
+     */
+    public static function knownParties(string $type): array
+    {
         // ⓘ এক অনুরোধে একবার — রিপোর্টের পাতায় দোকান আর সরবরাহকারী দুই ঘর একই তালিকা চাইলে দুইবার সব পক্ষ পড়া নয়
         $groups = app()->bound('facets.party_groups') ? app('facets.party_groups') : null;
 
@@ -300,19 +323,7 @@ final class Facets
             }
         }
 
-        $rows = [];
-
-        foreach ($names as $id => $name) {
-            $o = $known[(int) $id] ?? null;
-            $rows[] = [
-                'id' => (int) $id,
-                'label' => (string) $name,
-                'hint' => (string) ($o['hint'] ?? ''),
-                'find' => mb_strtolower((string) ($o['find'] ?? $name).' '.$name),
-            ];
-        }
-
-        return $rows;
+        return $known;
     }
 
     /** টাকার পরিসর — কেবল যে পাতা আগে থেকেই `<key>_min` / `<key>_max` পাঠাত */

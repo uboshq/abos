@@ -134,11 +134,18 @@ final class Standard
             return null;
         }
 
-        $names = $model->newQueryWithoutScopes()->whereKey($ids)->get()
-            ->mapWithKeys(fn (Model $m) => [(string) $m->getKey() => self::nameOf($m)])->sort()->all();
-
         // ⭐ দোকান আর সরবরাহকারী সবসময় লিখে খোঁজা — নামের পাশে শাখা আর পয়েন্ট, একই নামের দুই দোকান আলাদা চেনা যায়
         $isParty = in_array($party, ['customer', 'supplier'], true);
+        // ⓘ পক্ষের নাম বাছাইয়ের তালিকাতেই আছে — আবার পড়া হয় কেবল যারা সেখানে নেই (বন্ধ দোকান, অন্য শাখার)
+        $names = $isParty ? array_map(fn (array $o) => $o['label'], array_intersect_key(Facets::knownParties($party), array_flip($ids))) : [];
+        $missing = array_values(array_diff($ids, array_keys($names)));
+
+        if ($missing !== []) {
+            $names += $model->newQueryWithoutScopes()->whereKey($missing)->get()
+                ->mapWithKeys(fn (Model $m) => [(int) $m->getKey() => self::nameOf($m)])->all();
+        }
+
+        asort($names);
 
         if (! $isParty && count($names) <= Facets::RADIO_UP_TO) {
             return self::choices($key, $label, $column, $names)->look('teal', '◈');
