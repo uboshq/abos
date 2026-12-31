@@ -61,7 +61,6 @@ final class EveryListPageHasTheFilterBarTest extends TestCase
         'Finance/Resources/views/insurance/claim.blade.php' => 'an entry sheet or a form',
         'Hr/Resources/views/employee/salary.blade.php' => 'an entry sheet or a form',
         'Inventory/Resources/views/catalog/preview.blade.php' => 'an entry sheet or a form',
-        'Inventory/Resources/views/warehouse/places.blade.php' => 'an entry sheet or a form',
         'Purchase/Resources/views/company_link/index.blade.php' => 'an entry sheet or a form',
         'Purchase/Resources/views/company_link/products.blade.php' => 'an entry sheet or a form',
         'Purchase/Resources/views/counter/index.blade.php' => 'an entry sheet or a form',
@@ -94,9 +93,6 @@ final class EveryListPageHasTheFilterBarTest extends TestCase
         'Notification/Resources/views/deliveries/health.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
         'SalesIntel/Resources/views/board/index.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
         'SalesIntel/Resources/views/connect/docs.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
-        'SystemAdmin/Resources/views/notice/analytics.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
-        'Sales/Resources/views/price_book/history.blade.php' => 'the past of one record',
-        'Sales/Resources/views/price_list/history.blade.php' => 'the past of one record',
     ];
 
     public function test_a_table_without_pages_also_has_a_filter_or_a_named_reason(): void

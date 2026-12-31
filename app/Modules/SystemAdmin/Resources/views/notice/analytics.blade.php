@@ -28,6 +28,7 @@
         @endforeach
     </div>
 
+    <x-ui.filtered-list :filters="$filters" :placeholder="__('core.action.search')">
     <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <div class="border-b border-(--color-border) px-4 py-3">
             <h2 class="font-semibold">{{ __('core.notice.waiting_on_signatures') }}</h2>
@@ -50,4 +51,5 @@
                  'render' => fn ($r) => $numbers->reachOf($r)['rate'].'%'],
             ]" />
     </section>
+    </x-ui.filtered-list>
 </x-layouts.app>

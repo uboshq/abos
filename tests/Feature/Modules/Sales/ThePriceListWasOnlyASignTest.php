@@ -85,6 +85,11 @@ final class ThePriceListWasOnlyASignTest extends TestCase
         $this->assertSame([$before, $after, $this->clerk->name],
             [bcadd((string) $last->old, '0', 4), bcadd((string) $last->new, '0', 4), $last->user],
             '⛔ ইতিহাস ভুল বলছে কে, আগে কত, পরে কত।');
+
+        // ⭐ ছাঁকনি সত্যিই ছাঁকে — কে আর কবে (৩১ ডিসেম্বর ২০২৬)
+        $rows = fn (array $ask) => $this->get(route('sales.price_list.history', [$this->product, ...$ask]))->assertOk()->viewData('rows');
+        $this->assertSame([$this->clerk->name], $rows(['who' => $this->clerk->name, 'from' => now()->toDateString()])->pluck('user')->unique()->values()->all());
+        $this->assertCount(0, $rows(['from' => now()->addDay()->toDateString()]), '⛔ আগামীকাল থেকে চাইলেও আজকের বদল রইল।');
     }
 
     /** ⛔ সংখ্যা নয় বা ঋণাত্মক দাম বসে না। */

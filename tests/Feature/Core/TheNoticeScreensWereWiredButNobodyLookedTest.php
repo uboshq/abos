@@ -73,6 +73,18 @@ final class TheNoticeScreensWereWiredButNobodyLookedTest extends TestCase
             'হিসাবের পাতাটা খুলল, কিন্তু সই-অপেক্ষায় থাকা নোটিশটা ওখানে নেই।');
     }
 
+    /** ⭐ ছাঁকনি সত্যিই ছাঁকে — গুরুত্ব, লেখা আর তারিখ; মিললে থাকে, না মিললে যায় (৩১ ডিসেম্বর ২০২৬)। */
+    public function test_the_waiting_list_is_really_filtered(): void
+    {
+        $notice = $this->published(ack: true);
+        $seen = fn (array $ask): bool => $this->get(route('system_admin.notice.analytics', $ask))->assertOk()->viewData('waiting')->contains('id', $notice->id);
+
+        $this->assertTrue($seen(['priority' => 'important', 'q' => 'নতুন', 'from' => now()->toDateString()]));
+        $this->assertFalse($seen(['priority' => 'low']), '⛔ অন্য গুরুত্ব বাছলেও নোটিশটা রইল।');
+        $this->assertFalse($seen(['q' => 'এমন লেখা নেই']), '⛔ না-মেলা লেখাতেও নোটিশটা রইল।');
+        $this->assertFalse($seen(['to' => now()->subDay()->toDateString()]), '⛔ গতকাল পর্যন্ত চাইলেও আজকের নোটিশ রইল।');
+    }
+
     /**
      * ⭐ টেমপ্লেটের পর্দা খোলে, আর ছাঁচটা তালিকায় আসে।
      */

@@ -199,6 +199,20 @@ class TheCartonWasInTheGodownButNobodyKnewWhichRackTest extends TestCase
         );
     }
 
+    /** ⭐ জায়গার তালিকা সত্যিই ছাঁকে — কোড, স্তর, অবস্থা; "কার নিচে" ঘরে তবু গোটা গাছ (৩১ ডিসেম্বর ২০২৬)। */
+    public function test_the_list_of_places_is_really_filtered(): void
+    {
+        $shelf = $this->aShelf();
+        $see = fn (array $ask) => $this->actingAs($this->owner)->get(route('inventory.warehouse.place.index', [$this->warehouse, ...$ask]))->assertOk();
+        $has = fn (array $ask): bool => $see($ask)->viewData('shown')->contains('id', $shelf->id);
+
+        $this->assertTrue($has(['q' => mb_strtolower($shelf->code), 'depth' => '3', 'state' => 'active']));
+        $this->assertFalse($has(['depth' => '1']), '⛔ কেবল ব্লক চাইলেও শেলফ রইল।');
+        $this->assertFalse($has(['state' => 'inactive']), '⛔ নিষ্ক্রিয় চাইলেও সক্রিয় শেলফ রইল।');
+        $this->assertFalse($has(['q' => 'এমন কোড নেই']), '⛔ না-মেলা কোডেও শেলফ রইল।');
+        $this->assertTrue($see(['depth' => '1'])->viewData('places')->contains('id', $shelf->id), '⛔ ছাঁকলে "কার নিচে" ঘরের গাছও কেটে গেল।');
+    }
+
     /** ⛔ শেলফের নিচে আর কিছু বসে না — আজকের পর্দা তিনটাই আঁকে। */
     public function test_the_tree_stops_at_three_steps(): void
     {

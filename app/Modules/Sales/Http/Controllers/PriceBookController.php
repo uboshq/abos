@@ -16,6 +16,7 @@ use App\Modules\MasterData\Models\PriceList;
 use App\Modules\Sales\Models\PriceListItem;
 use App\Modules\Sales\Services\PriceBookService;
 use App\Modules\Sales\Services\SalesPrice;
+use App\Modules\Sales\Support\PriceHistoryFilter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -144,8 +145,7 @@ final class PriceBookController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'list' => $list,
             'product' => $product,
-            'rows' => $this->book->history($list, $product),
-        ]);
+        ] + PriceHistoryFilter::on($this->book->history($list, $product), $request, __('sales::price_book.who')));
     }
 
     private function target(mixed $value): string

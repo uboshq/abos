@@ -69,6 +69,7 @@
              বসানোর পর্দায় ঘরগুলো আসেই না। বাক্যটা সেটাই বলে। --}}
         <x-ui.empty-state :message="__('inventory::message.no_places')" />
     @else
+        <x-ui.filtered-list :filters="$filters" :placeholder="__('inventory::field.code').', '.__('inventory::field.name')">
         <section data-boxed
                  class="overflow-hidden rounded-(--radius-card) border border-(--color-border)
                         bg-(--color-surface-card)">
@@ -85,7 +86,7 @@
                     </thead>
 
                     <tbody>
-                        @foreach ($places as $place)
+                        @foreach ($shown as $place)
                             <tr class="border-t border-(--color-border)"
                                 @class(['opacity-60' => ! $place->is_active])>
                                 {{-- ইন্ডেন্ট গভীরতা ধরে — গাছটা চোখে পড়ে,
@@ -120,5 +121,6 @@
                 </table>
             </div>
         </section>
+        </x-ui.filtered-list>
     @endif
 </x-layouts.app>

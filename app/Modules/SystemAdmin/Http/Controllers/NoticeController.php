@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\SystemAdmin\Http\Controllers;
 
+use App\Core\ListFilter\Facets;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\NoticeAcknowledgement;
@@ -179,10 +180,28 @@ class NoticeController extends Controller
     {
         $numbers = app(NoticeAnalytics::class);
 
+        // ⭐ কোন নোটিশ আটকে আছে — খোঁজা, গুরুত্ব, প্রকাশের তারিখ (মালিক, ৩১ ডিসেম্বর ২০২৬); উপরের গোনা পুরোটারই
+        $q = mb_strtolower(trim(PhoneInput::text($request, 'q')));
+        $level = NoticePriority::tryFrom(PhoneInput::text($request, 'priority'));
+        $from = DateFormat::plainDay($request->query('from'));
+        $to = DateFormat::plainDay($request->query('to'));
+        $waiting = $numbers->waitingOnSignatures()->filter(function (Notice $n) use ($q, $level, $from, $to): bool {
+            $day = $n->published_at?->toDateString();
+
+            return ($q === '' || str_contains(mb_strtolower($n->document_no.' '.$n->title), $q))
+                && ($level === null || $n->priority === $level)
+                && ($from === null || ($day !== null && $day >= $from))
+                && ($to === null || ($day !== null && $day <= $to));
+        })->values();
+
         return view('system_admin::notice.analytics', [
             'menu' => $this->menu->forUser($request->user()),
             'byStatus' => $numbers->byStatus(),
-            'waiting' => $numbers->waitingOnSignatures(),
+            'waiting' => $waiting,
+            'filters' => Facets::panel([
+                Facets::dates(__('core.list_filter.date')),
+                Facets::pick('priority', __('core.notice.priority_label'), array_combine(array_column(NoticePriority::cases(), 'value'), array_map(fn (NoticePriority $p): string => $p->label(), NoticePriority::cases()))),
+            ], $request),
             'numbers' => $numbers,
         ]);
     }

@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\MasterData\Models\ProductCategory;
 use App\Modules\Sales\Services\SalePriceBook;
+use App\Modules\Sales\Support\PriceHistoryFilter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -68,7 +69,6 @@ final class PriceListController extends Controller implements HasMiddleware
         return view('sales::price_list.history', [
             'menu' => $this->menu->forUser($request->user()),
             'product' => $product,
-            'rows' => $this->book->history($product),
-        ]);
+        ] + PriceHistoryFilter::on($this->book->history($product), $request, __('sales::price_list.who')));
     }
 }

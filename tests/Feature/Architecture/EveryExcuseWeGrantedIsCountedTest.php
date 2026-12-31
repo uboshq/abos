@@ -146,6 +146,9 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
         'EveryListPageHasTheFilterBarTest::DRAWS_ITS_OWN',
         // ⓘ গঠনগত, `NOT_REALLY_A_LIST`-এর মতো: ভরার ছক, সুইচ, সেটিং, গ্যালারি — খুঁজে দেখার তালিকা নয়
         'EveryListPageHasTheFilterBarTest::NOT_A_LIST',
+        // ⓘ একই সীমা, পাতা-ভাগ ছাড়া ছকে: ভরার ফর্ম, সেটিংয়ের সুইচ, এক নজরের হিসাব — খুঁজে দেখার তালিকা নয় (৩১ ডিসেম্বর ২০২৬; যেগুলো
+        //   সত্যিই তালিকা ছিল — দামের দুই ইতিহাস, গুদামের জায়গা, সই-অপেক্ষার নোটিশ — সেগুলোয় ছাঁকনি বসেছে)। বার বসলে নামটা নামাতেই হয়।
+        'EveryListPageHasTheFilterBarTest::TABLE_NOT_A_LIST',
         // ⓘ নিয়মের সীমা, ছাড় নয়: মূল সারির নিজের সেটিংস (ঠিকানা, পছন্দ, দামের তালিকার সারি) সাথে যাওয়াই ঠিক আচরণ; টাকা, মজুদ বা
         //   অনুমোদনের টেবিল এখানে বসে না, আর তালিকার বাইরের প্রতিটা নতুন CASCADE লাল হয় (৩০ ডিসেম্বর ২০২৬)
         'AMasterNeverTakesTheBooksWithItTest::SETTINGS_ONLY',

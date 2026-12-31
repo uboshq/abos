@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Http\Controllers;
 
+use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\StorageLocation;
 use App\Modules\Inventory\Models\Warehouse;
@@ -56,19 +58,30 @@ class StorageLocationController extends Controller implements HasMiddleware
      */
     public function index(Request $request, Warehouse $warehouse): View
     {
+        /*
+         * ⓘ গোটা গাছটা একবারে — গুদামে পাঁচশো শেলফ থাকলেও এটা
+         * একটা কোয়েরি। ⛔ স্তর ধরে আলাদা করে আনলে তিনটা কোয়েরি
+         * হত, আর গভীরতা বাড়ালে চারটা।
+         */
+        $places = StorageLocation::query()->where('warehouse_id', $warehouse->id)->inWalkingOrder()->get();
+
+        // ⭐ খোঁজা, স্তর, অবস্থা (মালিক, ৩১ ডিসেম্বর ২০২৬) — ছাঁকা কেবল নিচের তালিকায়; উপরের "কার নিচে" ঘরে গোটা গাছ থাকে
+        $q = mb_strtolower(trim(PhoneInput::text($request, 'q')));
+        $depth = PhoneInput::text($request, 'depth');
+        $state = PhoneInput::text($request, 'state');
+        $shown = $places->filter(fn (StorageLocation $p): bool => ($q === '' || str_contains(mb_strtolower($p->code.' '.$p->name_en.' '.$p->name_bn), $q))
+            && (! in_array($depth, ['1', '2', '3'], true) || (int) $p->depth === (int) $depth)
+            && (! in_array($state, ['active', 'inactive'], true) || (bool) $p->is_active === ($state === 'active')));
+
         return view('inventory::warehouse.places', [
             'menu' => $this->menu->forUser($request->user()),
             'warehouse' => $warehouse,
-
-            /*
-             * ⓘ গোটা গাছটা একবারে — গুদামে পাঁচশো শেলফ থাকলেও এটা
-             * একটা কোয়েরি। ⛔ স্তর ধরে আলাদা করে আনলে তিনটা কোয়েরি
-             * হত, আর গভীরতা বাড়ালে চারটা।
-             */
-            'places' => StorageLocation::query()
-                ->where('warehouse_id', $warehouse->id)
-                ->inWalkingOrder()
-                ->get(),
+            'places' => $places,
+            'shown' => $shown,
+            'filters' => Facets::panel([
+                Facets::pick('depth', __('core.list_filter.kind'), ['1' => __('inventory::field.depth_1'), '2' => __('inventory::field.depth_2'), '3' => __('inventory::field.depth_3')]),
+                Facets::pick('state', __('core.list_filter.status'), ['active' => __('inventory::state.active'), 'inactive' => __('inventory::state.inactive')]),
+            ], $request),
         ]);
     }
 

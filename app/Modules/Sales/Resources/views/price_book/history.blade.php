@@ -29,7 +29,9 @@
         </x-ui.page-header>
     </x-slot:header>
 
+    <x-ui.filtered-list :filters="$filters">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <x-ui.table :rows="$rows" :columns="$columns" :empty="__('sales::price_book.no_history')" />
     </div>
+    </x-ui.filtered-list>
 </x-layouts.app>

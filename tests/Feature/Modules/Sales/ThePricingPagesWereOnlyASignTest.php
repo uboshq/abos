@@ -140,6 +140,8 @@ final class ThePricingPagesWereOnlyASignTest extends TestCase
         $this->assertNotNull($change, '⛔ দর বদলাল, অথচ ইতিহাসে কিছু নেই।');
         $this->assertSame(['88.0000', '86.5000', $manager->name],
             [bcadd((string) $change->old, '0', 4), bcadd((string) $change->new, '0', 4), $change->user]);
+        $this->assertCount(0, $this->get(route('sales.price_book.history', [$list, $this->product, 'to' => now()->subDay()->toDateString()]))->assertOk()->viewData('rows'),
+            '⛔ গতকাল পর্যন্ত চাইলেও আজকের বদল রইল।');
 
         $this->actingAs($manager)->get(route('sales.price_book.show', $list))->assertOk()
             ->assertSee('data-price-grid', false)
