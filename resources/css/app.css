@@ -3310,10 +3310,10 @@ html:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) .toolbar-view labe
 
 /* ⭐ "সংরক্ষণ" থাকা বার (কন্ট্রোল প্যানেল, মডিউলের পর্দা) — বোতামটা একা নিচের সারির বাঁয়ে পড়ত (৩১ ডিসেম্বর ২০২৬): ল্যাপটপে সারির গোনা জায়গা ছাড়ে, তবু না আঁটলে ডান প্রান্তে */
 @media (min-width: 1024px) {
-    html:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) .toolbar-view .cmd-actions:has(button[type='submit']) { margin-inline-start: auto; }
+    html:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) .toolbar-view .cmd-actions:has(button[form='board-form']) { margin-inline-start: auto; }
 }
 @media (min-width: 1024px) and (max-width: 1535px) {
-    html:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) .toolbar-view:has(.cmd-actions button[type='submit']) [data-record-count] { display: none; }
+    html:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) .toolbar-view:has(.cmd-actions button[form='board-form']) [data-record-count] { display: none; }
 }
 
 /* ⭐ মডিউলের আড়াআড়ি সারির ড্রপডাউন (যেমন "প্রতিবেদন") তালিকার টুলবারের নিচে চাপা পড়ত — দুটোই z-20, টুলবার পরে আসে বলে উপরে
