@@ -194,7 +194,7 @@ final class OrderController implements HasMiddleware
 
         return match ($refund->status) {
             OnlineRefund::PENDING => __('commerce::payment.refund_asked', ['amount' => $amount]),
-            OnlineRefund::AWAITING_REF => __('commerce::payment.refund_awaiting_ref', ['amount' => $amount]),
+            OnlineRefund::AWAITING_REF => $refund->waitingWords(),
             default => __('commerce::payment.refunded', ['amount' => $amount, 'ref' => $refund->ref])
                 .($refund->books_note !== null ? ' '.__('commerce::payment.not_booked', ['why' => $refund->books_note]) : ''),
         };

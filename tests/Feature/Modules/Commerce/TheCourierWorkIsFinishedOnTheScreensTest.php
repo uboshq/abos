@@ -16,6 +16,7 @@ use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\Shipment;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
+use App\Modules\Commerce\Services\OnlineOrders;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
 use App\Modules\Commerce\Support\ShipmentStatus;
 use App\Modules\Commerce\Support\StorefrontStatus;
@@ -60,6 +61,8 @@ final class TheCourierWorkIsFinishedOnTheScreensTest extends TestCase
 
     private ?\Closure $create = null;
 
+    private ?\Closure $pathaoAnswer = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -99,7 +102,7 @@ final class TheCourierWorkIsFinishedOnTheScreensTest extends TestCase
             '*/aladdin/api/v1/issue-token' => Http::response(['access_token' => 'PT', 'expires_in' => 3600]),
             '*/aladdin/api/v1/stores*' => Http::response(['data' => ['data' => [['store_id' => 55, 'store_name' => 'Main']], 'last_page' => 1]]),
             '*/aladdin/api/v1/city-list' => Http::response(['data' => ['data' => [['city_id' => 2, 'city_name' => 'Mymensingh'], ['city_id' => 1, 'city_name' => 'Dhaka'], ['city_id' => 'x']]]]),
-            '*/aladdin/api/v1/orders' => Http::response(['code' => 200, 'data' => ['consignment_id' => 'PA1', 'delivery_fee' => 60]]),
+            '*/aladdin/api/v1/orders' => fn () => ($this->pathaoAnswer ?? fn () => Http::response(['code' => 200, 'data' => ['consignment_id' => 'PA1', 'delivery_fee' => 60]]))(),
             '*/aladdin/api/v1/orders/PA1/cancel' => fn () => $this->cancelOk ? Http::response(['code' => 200, 'message' => 'Order cancelled']) : Http::response(['code' => 422, 'message' => 'Already picked'], 422),
         ]);
 
@@ -229,6 +232,46 @@ final class TheCourierWorkIsFinishedOnTheScreensTest extends TestCase
 
         $parcels[0]->update(['status' => ShipmentStatus::CANCELLED]);
         $this->get(route('commerce.shipment.labels.print', ['ids' => [$parcels[0]->public_id]]))->assertNotFound();
+    }
+
+    public function test_a_server_error_with_words_is_not_a_no(): void
+    {
+        foreach (['steadfast' => $this->steadfast, 'pathao' => $this->pathao()] as $name => $account) {
+            $order = $this->readyCodOrder();
+            $this->create = fn () => Http::response(['status' => 500, 'message' => 'Server Error'], 500);
+            $this->pathaoAnswer = fn () => Http::response(['code' => 500, 'message' => 'Server Error'], 500);
+            $this->ship($order, ['courier_id' => $account->id])->assertSessionHasErrors(['courier' => __('commerce::shipment.refuse.unsure')]);
+            $this->assertNotNull($order->fresh()?->ship_unsure_at, $name.': the parcel may be booked');
+        }
+    }
+
+    public function test_the_mark_is_there_before_the_courier_is_asked_and_goes_with_the_answer(): void
+    {
+        $order = $this->readyCodOrder();
+        $during = null;
+        $this->create = function () use ($order, &$during) {
+            $during = $order->fresh()?->ship_unsure_invoice;
+
+            return Http::response(['status' => 200, 'consignment' => ['consignment_id' => 7001, 'tracking_code' => 'SFTRK1', 'status' => 'in_review']]);
+        };
+        $this->ship($order)->assertSessionHasNoErrors();
+        $this->assertNotNull($during, 'a server that dies here must still leave the mark');
+        $this->assertNull($order->fresh()?->ship_unsure_at);
+    }
+
+    public function test_a_parcel_we_could_not_write_down_tells_its_number(): void
+    {
+        $order = $this->readyCodOrder();
+        $this->create = function () use ($order) {
+            // another person cancels the order while the courier is answering
+            app(OnlineOrders::class)->cancel($order->fresh() ?? $order, 'buyer called');
+
+            return Http::response(['status' => 200, 'consignment' => ['consignment_id' => 7777, 'tracking_code' => 'SFTRK7', 'status' => 'in_review']]);
+        };
+        $said = $this->ship($order)->assertSessionHasErrors('courier')->getSession()?->get('errors')->first('courier');
+        $this->assertStringContainsString('7777', (string) $said);
+        $this->assertSame(0, Shipment::query()->count());
+        $this->assertNotNull($order->fresh()?->ship_unsure_at);
     }
 
     private function pathao(): CourierAccount

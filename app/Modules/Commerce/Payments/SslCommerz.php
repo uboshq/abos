@@ -129,12 +129,13 @@ final class SslCommerz implements Gateway
     private function query(PaymentGateway $account, string $tranId): ?array
     {
         try {
-            $answer = Http::timeout(20)->get($this->base($account).'/validator/api/merchantTransIDvalidationAPI.php', [
+            $response = Http::timeout(20)->get($this->base($account).'/validator/api/merchantTransIDvalidationAPI.php', [
                 'tran_id' => $tranId,
                 'store_id' => $account->secret('store_id'),
                 'store_passwd' => $account->secret('store_password'),
                 'format' => 'json',
-            ])->json();
+            ]);
+            $answer = $response->serverError() ? null : $response->json();
         } catch (Throwable) {
             return null;
         }
@@ -147,18 +148,19 @@ final class SslCommerz implements Gateway
         $tranId = (string) $payment->tran_id;
 
         try {
-            $check = Http::timeout(20)->get($this->base($account).'/validator/api/validationserverAPI.php', [
+            $response = Http::timeout(20)->get($this->base($account).'/validator/api/validationserverAPI.php', [
                 'val_id' => $valId,
                 'store_id' => $account->secret('store_id'),
                 'store_passwd' => $account->secret('store_password'),
                 'format' => 'json',
-            ])->json();
+            ]);
+            $check = $response->serverError() ? null : $response->json();
         } catch (Throwable) {
             $check = null;
         }
 
-        // ⛔ validator চুপ — টাকা হয়তো এসেছে, তাই "ব্যর্থ" নয়; পরে আবার জিজ্ঞেস
-        if (! is_array($check)) {
+        // ⛔ validator চুপ, বা অবস্থা না বলে কেবল গোলমালের লেখা — টাকা হয়তো এসেছে, তাই "ব্যর্থ" নয়; পরে আবার জিজ্ঞেস
+        if (! is_array($check) || blank($check['status'] ?? null)) {
             return Verified::wait($tranId, 'validator_down');
         }
 
@@ -181,21 +183,27 @@ final class SslCommerz implements Gateway
         }
 
         try {
-            $answer = Http::timeout(20)->get($this->base($account).'/validator/api/merchantTransIDvalidationAPI.php', [
+            $response = Http::timeout(20)->get($this->base($account).'/validator/api/merchantTransIDvalidationAPI.php', [
                 'bank_tran_id' => $bankTranId,
                 'refund_amount' => Money::round($amount, 2),
                 'refund_remarks' => mb_substr($reason, 0, 250),
                 'store_id' => $account->secret('store_id'),
                 'store_passwd' => $account->secret('store_password'),
                 'format' => 'json',
-            ])->json();
+            ]);
+            $answer = $response->serverError() ? null : $response->json();
         } catch (Throwable) {
-            return null;
+            $answer = null;
         }
 
-        return is_array($answer) && ($answer['APIConnect'] ?? '') === 'DONE' && in_array($answer['status'] ?? '', ['success', 'processing'], true)
-            ? (string) ($answer['refund_ref_id'] ?? '') ?: null
-            : null;
+        $taken = is_array($answer) && ($answer['APIConnect'] ?? '') === 'DONE' && in_array($answer['status'] ?? '', ['success', 'processing'], true);
+
+        // ⛔ উত্তর নেই, বা "নিয়েছি" কিন্তু নম্বর নেই — টাকা হয়তো ফিরছে
+        if (! is_array($answer) || blank($answer['APIConnect'] ?? null) || ($taken && blank($answer['refund_ref_id'] ?? null))) {
+            throw new RefundUnsure('sslcommerz');
+        }
+
+        return $taken ? (string) $answer['refund_ref_id'] : null;
     }
 
     /** @param array<string, mixed> $input */

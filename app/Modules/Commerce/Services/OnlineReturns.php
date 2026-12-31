@@ -282,7 +282,7 @@ final class OnlineReturns
      */
     public function refund(OnlineReturn $row, ?string $manualRef): OnlineRefund
     {
-        $lock = Cache::lock('commerce.rma.refund.'.$row->id, 60);
+        $lock = Cache::lock('commerce.rma.refund.'.$row->id, 180);
 
         if (! $lock->get()) {
             throw ValidationException::withMessages(['refund' => __('commerce::return.refuse.busy')]);

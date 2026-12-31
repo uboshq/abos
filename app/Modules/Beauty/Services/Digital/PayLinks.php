@@ -212,7 +212,7 @@ final class PayLinks
                 'currency' => (string) $fresh->currency,
                 'status' => WebPayment::STARTED,
                 // under 30 letters and digits only (SSLCommerz)
-                'tran_id' => 'B'.now()->format('ymd').Str::upper(Str::random(14)),
+                'tran_id' => 'B'.now()->format('ymd').Str::upper(Str::random(13)),
             ]);
         });
 

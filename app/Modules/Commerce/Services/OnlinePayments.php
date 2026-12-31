@@ -21,6 +21,7 @@ use App\Modules\Commerce\Models\Shipment;
 use App\Modules\Commerce\Payments\Bkash;
 use App\Modules\Commerce\Payments\Gateway;
 use App\Modules\Commerce\Payments\Nagad;
+use App\Modules\Commerce\Payments\RefundUnsure;
 use App\Modules\Commerce\Payments\SslCommerz;
 use App\Modules\Commerce\Payments\Verified;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
@@ -135,8 +136,8 @@ final class OnlinePayments
                 'amount' => $amount,
                 'currency' => 'BDT',
                 'status' => PaymentStatus::STARTED,
-                // ⓘ ৩০ অক্ষরের কম, কেবল অক্ষর-অঙ্ক (SSLCommerz-এর সীমা)
-                'tran_id' => 'C'.now()->format('ymd').Str::upper(Str::random(14)),
+                // ⓘ ২০ অক্ষর, কেবল অক্ষর-অঙ্ক — SSLCommerz-এর সীমা ৩০; নগদের সীমা লেখা পাওয়া যায়নি, "সংযোগ পরীক্ষা"-ও ২০-ই পাঠায়
+                'tran_id' => 'C'.now()->format('ymd').Str::upper(Str::random(13)),
             ]);
         });
 
@@ -423,7 +424,10 @@ final class OnlinePayments
 
         try {
             $account = PaymentGateway::query()->findOrFail($payment->gateway_id);
-            $ref = $this->driver($payment->gateway)->refund($account, $payment, $amount, $reason);
+            // ⛔ পোর্টালের নম্বর দেওয়া মানে টাকা সেখানেই ফেরত গেছে — গেটওয়েকে আবার বললে ক্রেতা দুবার পেতেন
+            $ref = $manualRef === null ? $this->driver($payment->gateway)->refund($account, $payment, $amount, $reason) : null;
+        } catch (RefundUnsure $e) {
+            return $this->unsure($row, $e);
         } catch (Throwable $e) {
             $row->forceFill(['status' => OnlineRefund::REJECTED, 'decided_at' => now(), 'books_note' => mb_substr('gateway: '.$e->getMessage(), 0, 255)])->save();
 
@@ -439,6 +443,18 @@ final class OnlinePayments
         }
 
         return $this->finish($row, $payment, $amount, $reason, $ref, $byGateway);
+    }
+
+    /**
+     * ⛔ ফেরত পাঠানো হয়েছে, উত্তর আসেনি — "হয়নি" নয়: জায়গা ধরা থাকে, তাই আবার চাপলে দ্বিতীয় ফেরত যায় না; কর্মী পোর্টালে
+     *    দেখে (না গেলে সেখানেই দিয়ে) নম্বর লেখেন ([[recordRef()]])।
+     */
+    private function unsure(OnlineRefund $row, RefundUnsure $e): OnlineRefund
+    {
+        report($e);
+        $row->forceFill(['status' => OnlineRefund::AWAITING_REF, 'decided_at' => now(), 'books_note' => OnlineRefund::NO_ANSWER])->save();
+
+        return $row;
     }
 
     /** ⓘ শেষ সই বা "না" — [[ApplyTheSignedRefund]] থেকে */
@@ -474,6 +490,11 @@ final class OnlinePayments
     {
         $ref = mb_substr(trim($ref), 0, 120);
 
+        // ⓘ পাঠানোর মাঝপথে সার্ভার থেমে গেলে সারি "পাঠানো হচ্ছে"-তেই আটকে থাকত — তখনো পথ এটাই: পোর্টালে দেখে নম্বর
+        if ($row->isStuck()) {
+            $row->forceFill(['status' => OnlineRefund::AWAITING_REF, 'books_note' => OnlineRefund::NO_ANSWER])->save();
+        }
+
         // ⛔ টাকা-২ (CO রিভিউ ৪) — নম্বর দুবার জমা পড়লে ফেরত দুবার গোনা হয় না: সারিটা একজনই নেয়
         if ($row->status !== OnlineRefund::AWAITING_REF || $ref === '' || ! $this->claim($row, OnlineRefund::AWAITING_REF)) {
             throw ValidationException::withMessages(['refund_ref' => __('commerce::payment.refuse.refund_ref')]);
@@ -500,7 +521,11 @@ final class OnlinePayments
         $ref = null;
 
         try {
-            $ref = $this->driver($payment->gateway)->refund(PaymentGateway::query()->findOrFail($payment->gateway_id), $payment, (string) $row->amount, (string) $row->reason);
+            $account = PaymentGateway::query()->findOrFail($payment->gateway_id);
+            // ⛔ নম্বর আগে দেওয়া থাকলে টাকা পোর্টালেই ফেরত গেছে — গেটওয়েকে আবার নয়
+            $ref = $row->ref === null ? $this->driver($payment->gateway)->refund($account, $payment, (string) $row->amount, (string) $row->reason) : null;
+        } catch (RefundUnsure $e) {
+            return $this->unsure($row, $e);
         } catch (Throwable $e) {
             report($e);
             $row->forceFill(['books_note' => mb_substr('gateway: '.$e->getMessage(), 0, 255)])->save();
@@ -552,7 +577,7 @@ final class OnlinePayments
             $stillPaid = OnlinePayment::query()->where('online_order_id', $order->id)->where('status', PaymentStatus::PAID->value)->exists();
             $order->update(['payment_state' => $stillPaid && bccomp($this->due($order), '0', 4) <= 0 ? 'paid' : ($stillPaid ? 'unpaid' : 'refunded')]);
 
-            $values = ['ref' => $ref, 'by_gateway' => $byGateway, 'status' => OnlineRefund::DONE, 'decided_at' => now()];
+            $values = ['ref' => $ref, 'by_gateway' => $byGateway, 'status' => OnlineRefund::DONE, 'decided_at' => now(), 'books_note' => null];
 
             if ($row !== null) {
                 $row->forceFill($values)->save();

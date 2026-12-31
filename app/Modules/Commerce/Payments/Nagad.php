@@ -97,17 +97,18 @@ final class Nagad implements Gateway
     private function ask(PaymentGateway $account, OnlinePayment $payment, string $ref): Verified
     {
         try {
-            $answer = Http::timeout(30)->acceptJson()->withHeaders($this->headers())
-                ->get($this->base($account).'/verify/payment/'.rawurlencode($ref))->json();
+            $response = Http::timeout(30)->acceptJson()->withHeaders($this->headers())
+                ->get($this->base($account).'/verify/payment/'.rawurlencode($ref));
+            $answer = $response->serverError() ? null : $response->json();
         } catch (Throwable) {
             $answer = null;
         }
 
         $answer = is_array($answer) ? $answer : [];
 
-        // ⛔ নগদ চুপ — টাকা হয়তো কেটেছে, তাই "ব্যর্থ" নয়; পরে আবার জিজ্ঞেস
-        if ($answer === []) {
-            return Verified::wait($payment->tran_id, 'nagad:no_answer');
+        // ⛔ নগদ চুপ, বা পেমেন্টের অবস্থা না বলে কেবল গোলমালের লেখা — টাকা হয়তো কেটেছে, তাই "ব্যর্থ" নয়; পরে আবার জিজ্ঞেস
+        if (blank($answer['status'] ?? null) && blank($answer['statusCode'] ?? null)) {
+            return Verified::wait($payment->tran_id, 'nagad:no_answer', $answer);
         }
 
         if (($answer['status'] ?? '') !== 'Success'

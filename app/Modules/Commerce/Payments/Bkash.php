@@ -70,8 +70,8 @@ final class Bkash implements Gateway
         }
 
         // ⛔ execute আর query দুটোই চুপ — টাকা হয়তো কেটেছে, তাই "ব্যর্থ" নয়; পরে আবার জিজ্ঞেস
-        if ($answer === []) {
-            return Verified::wait($payment->tran_id, 'bkash:no_answer');
+        if (! self::answered($answer)) {
+            return Verified::wait($payment->tran_id, 'bkash:no_answer', $answer);
         }
 
         return $this->read($payment, $paymentId, $answer);
@@ -91,11 +91,23 @@ final class Bkash implements Gateway
 
         $answer = $this->call($account, '/tokenized/checkout/payment/status', ['paymentID' => $paymentId], false);
 
-        if ($answer === [] || ($answer['transactionStatus'] ?? '') === 'Initiated') {
+        if (! self::answered($answer) || ($answer['transactionStatus'] ?? '') === 'Initiated') {
             return Verified::wait($payment->tran_id, 'bkash:'.($answer['transactionStatus'] ?? 'no_answer'), $answer);
         }
 
         return $this->read($payment, $paymentId, $answer);
+    }
+
+    /**
+     * ⓘ bKash কি আসলেই এই পেমেন্টের কথা বলল — নাকি কেবল গোলমালের উত্তর (টোকেন, ভিড়, "System Error" 9999, রক্ষণাবেক্ষণ 503)?
+     *
+     * @param  array<string, mixed>  $answer
+     */
+    private static function answered(array $answer): bool
+    {
+        $code = (string) ($answer['statusCode'] ?? $answer['errorCode'] ?? '');
+
+        return filled($answer['transactionStatus'] ?? null) || ($code !== '' && ! in_array($code, ['503', '9999'], true));
     }
 
     /** @param array<string, mixed> $answer */
@@ -126,6 +138,9 @@ final class Bkash implements Gateway
 
     public function refund(PaymentGateway $account, OnlinePayment $payment, string $amount, string $reason): ?string
     {
+        // ⓘ টোকেন আগে — না পেলে ফেরত পাঠানোই হয়নি, তাই সেটা "নিশ্চিত নয়" নয়
+        $this->token($account);
+
         $answer = $this->call($account, '/tokenized/checkout/payment/refund', [
             'paymentID' => (string) $payment->session_ref,
             'trxID' => (string) $payment->gateway_ref,
@@ -134,7 +149,13 @@ final class Bkash implements Gateway
             'reason' => mb_substr($reason, 0, 255),
         ], false);
 
-        return ($answer['transactionStatus'] ?? '') === 'Completed' ? ((string) ($answer['refundTrxID'] ?? '') ?: null) : null;
+        $done = ($answer['transactionStatus'] ?? '') === 'Completed';
+
+        if (! self::answered($answer) || ($done && blank($answer['refundTrxID'] ?? null))) {
+            throw new RefundUnsure('bkash');
+        }
+
+        return $done ? (string) $answer['refundTrxID'] : null;
     }
 
     /**
@@ -144,10 +165,12 @@ final class Bkash implements Gateway
     private function call(PaymentGateway $account, string $path, array $body, bool $mustAnswer = true): array
     {
         try {
-            $answer = Http::timeout(30)->acceptJson()->withHeaders([
+            $response = Http::timeout(30)->acceptJson()->withHeaders([
                 'Authorization' => $this->token($account),
                 'X-APP-Key' => $account->secret('app_key'),
-            ])->post($this->base($account).$path, $body)->json();
+            ])->post($this->base($account).$path, $body);
+            // ⓘ 5xx-এর সাথে লেখা এলেও সেটা উত্তর নয় — কাজটা হয়েছে কি না বলা যায় না
+            $answer = $response->serverError() ? null : $response->json();
         } catch (Throwable) {
             $answer = null;
         }
