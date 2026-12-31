@@ -95,6 +95,9 @@
         ]]);
     }
 
+    // ⓘ নিশ্চিত বিল গেট পাসের আগে সম্পাদনা হয় — কোনটা, এক প্রশ্নে পুরো পাতার ([[SaleEditor::rowAnswers()]])
+    $edits = app(\App\Modules\Sales\Services\SaleEditor::class)->rowAnswers($invoices->items());
+
     /*
      * ⭐ একসাথে কাজ — সারির টিক-বাক্স আর বার (তালিকার একসাথে কাজ, ধাপ ২; মালিক, ১৯ নভেম্বর ২০২৬; [[SalesBulkController]])।
      * ⛔ কেবল তিন ABOS রূপে ([[BulkRun::showsHere()]]) — SAP আর Dynamic-এ একটা পিক্সেলও বদলায় না।
@@ -139,7 +142,7 @@
 
         <x-ui.table
             :grand="['total' => $totals['money']]"
-            :row-menu="fn ($d) => view('sales::invoice.partials.row-menu', ['invoice' => $d])"
+            :row-menu="fn ($d) => view('sales::invoice.partials.row-menu', ['invoice' => $d, 'edits' => $edits])"
             :empty="$q ? __('core.empty.no_results') : __('sales::message.no_invoices')"
             :rows="$invoices"
             :compact="\App\Core\Support\Ui::compact()"

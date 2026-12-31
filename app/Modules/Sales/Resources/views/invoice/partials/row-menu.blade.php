@@ -72,7 +72,11 @@
             'tone' => 'success', 'hint' => __('core.row_menu.confirm_hint'), 'off' => $open ? null : __('core.row_menu.why_month_closed')];
     }
 
-    if ($user?->can('sales.invoice.create')) {
+    if ($isConfirmed && array_key_exists($invoice->id, $edits ?? []) && $user?->can('sales.invoice.create') && $user->can('sales.challan.create')) {
+        /* ⭐ নিশ্চিত বিক্রি গেট পাসের আগে সম্পাদনা — বিলের পাতার "✎ বিক্রি সম্পাদনা"-র একই দরজা (মালিক, ৩১ ডিসেম্বর ২০২৬) */
+        $items[] = ['label' => __('sales::field.edit_sale'), 'icon' => 'edit', 'url' => route('sales.direct.create', ['edit' => $invoice->id]), 'peek' => false,
+            'off' => $open ? $edits[$invoice->id] : __('core.row_menu.why_month_closed')];
+    } elseif ($user?->can('sales.invoice.create')) {
         $items[] = ['label' => __('core.row_menu.edit'), 'icon' => 'edit', 'url' => route('sales.invoice.edit', $invoice), 'peek' => false,
             'off' => match (true) {
                 $isCancelled => __('core.row_menu.why_cancelled'),

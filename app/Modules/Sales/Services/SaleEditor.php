@@ -11,6 +11,7 @@ use App\Modules\Sales\Models\DeliveryChallan;
 use App\Modules\Sales\Models\GatePass;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesInvoiceCancellation;
+use App\Modules\Sales\Models\SalesInvoiceLine;
 use App\Modules\Sales\Models\SalesReturn;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -115,6 +116,46 @@ final class SaleEditor
         }
 
         return $challan;
+    }
+
+    /**
+     * তালিকার এক পাতার নিশ্চিত বিল — কোনটা এখন সম্পাদনা হয়, না হলে কেন নয় (মালিক, ৩১ ডিসেম্বর ২০২৬: INV-0730 গেট পাসের আগেই ছিল,
+     * অথচ তালিকার মেনু প্রতিটা নিশ্চিত বিলে "সম্পাদনা" ধূসর রাখত)।
+     *
+     * ⓘ একই নিয়ম [[assertEditable()]]-এর, কিন্তু গোটা পাতার জন্য একবারে — সারিপ্রতি প্রশ্ন তালিকা ধীর করত। দেয়াল ওখানেই; এটা কেবল দরজার
+     * চেহারা, আর দুটোর উত্তর এক কি না পাহারা দেয় [[AConfirmedSaleCouldNotBeCorrectedTest]]। মাসের তালা মেনু নিজে দেখে।
+     *
+     * @param  iterable<SalesInvoice>  $invoices
+     * @return array<int, string|null> বিলের id => কারণ, বা null (সম্পাদনা চলে); এখানে নেই মানে কাউন্টারের নিশ্চিত বিল নয়
+     */
+    public function rowAnswers(iterable $invoices): array
+    {
+        $bills = collect($invoices)->where('status', DocumentStatus::CONFIRMED)->pluck('document_no', 'id');
+
+        if ($bills->isEmpty()) {
+            return [];
+        }
+
+        $counter = SalesInvoice::query()->whereKey($bills->keys())->whereNotNull('counter_screen')->pluck('id')->all();
+        $challans = SalesInvoiceLine::query()->whereIn('sales_invoice_id', $counter)
+            ->join('sal_challan_lines as cl', 'cl.id', '=', 'sal_invoice_lines.delivery_challan_line_id')
+            ->distinct()->get(['sal_invoice_lines.sales_invoice_id as bill', 'cl.delivery_challan_id as challan'])
+            ->groupBy('bill')->filter(fn ($rows) => $rows->count() === 1)->map(fn ($rows) => (int) $rows->first()->getAttribute('challan'));
+        $confirmed = DeliveryChallan::query()->whereKey($challans->values())->where('status', DocumentStatus::CONFIRMED)->pluck('id')->flip();
+        $passed = GatePass::query()->whereIn('delivery_challan_id', $challans->values())->where('status', '<>', GatePass::CANCELLED)->pluck('delivery_challan_id')->flip();
+        $returned = SalesReturn::query()->whereIn('sales_invoice_id', $counter)->where('status', '<>', DocumentStatus::CANCELLED)->pluck('sales_invoice_id')->flip();
+        $noted = Note::query()->where('direction', Note::CREDIT)->whereIn('against_no', $bills->only($counter)->values())
+            ->where('status', '<>', DocumentStatus::CANCELLED)->pluck('against_no')->flip();
+        $cancelling = SalesInvoiceCancellation::query()->whereIn('sales_invoice_id', $counter)
+            ->whereIn('status', [DocumentStatus::DRAFT, SalesInvoiceCancellation::AWAITING])->pluck('document_no', 'sales_invoice_id');
+
+        return $challans->filter(fn (int $challan) => $confirmed->has($challan))
+            ->map(fn (int $challan, int $bill): ?string => match (true) {
+                $passed->has($challan) => (string) __('sales::validation.edit_after_gate_pass', ['no' => $bills[$bill]]),
+                $returned->has($bill), $noted->has($bills[$bill]) => (string) __('sales::validation.edit_after_return', ['no' => $bills[$bill]]),
+                $cancelling->has($bill) => (string) __('sales::validation.edit_while_cancelling', ['no' => $bills[$bill], 'cxl' => $cancelling[$bill]]),
+                default => null,
+            })->all();
     }
 
     /**

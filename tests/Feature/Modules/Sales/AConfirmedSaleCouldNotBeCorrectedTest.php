@@ -144,6 +144,44 @@ final class AConfirmedSaleCouldNotBeCorrectedTest extends TestCase
     }
 
     /**
+     * ⭐ বিলের তালিকার মেনুও একই কথা বলে — মালিক, ৩১ ডিসেম্বর ২০২৬ (INV-0730: গেট পাস হয়নি, তবু মেনুতে "সম্পাদনা" ধূসর ছিল)।
+     * ⓘ গেট পাসের আগে দরজা খোলা; পরে, ফেরতের পরে বন্ধ আর আসল কারণ লেখা। ⛔ তালিকার উত্তর আর দেয়ালের উত্তর সবসময় এক।
+     */
+    public function test_the_invoice_list_opens_the_edit_until_the_gate_pass(): void
+    {
+        $open = $this->sell('2');
+        $gone = $this->sell('3');
+        $back = $this->sell('4');
+        app(DeliveryStageService::class)->move($this->challanOf($gone), DeliveryStage::DISPATCHED);
+        app(SalesReturnService::class)->create([
+            'customer_id' => $back->customer_id, 'warehouse_id' => $this->warehouse->id, 'sales_invoice_id' => $back->id,
+            'reason_code_id' => ReasonCode::query()->inContext(ReasonCode::SALES_RETURN)->value('id'), 'trx_date' => now()->toDateString(),
+        ], [['product_id' => $this->biscuit->id, 'sales_invoice_line_id' => $back->lines()->value('id'), 'qty' => '1']]);
+
+        $answers = app(SaleEditor::class)->rowAnswers([$open, $gone, $back]);
+        $this->assertCount(3, $answers);
+
+        foreach ([$open, $gone, $back] as $sale) {
+            try {
+                app(SaleEditor::class)->assertEditable($sale);
+                $wall = null;
+            } catch (ValidationException $e) {
+                $wall = $e->errors()['edit'][0];
+            }
+
+            $this->assertSame($wall, $answers[$sale->id], '⛔ তালিকা আর দেয়াল দুই কথা বলছে: '.$sale->document_no);
+        }
+
+        $html = (string) $this->get(route('sales.invoice.index'))->assertOk()->getContent();
+        $door = fn (SalesInvoice $sale) => 'href="'.e(route('sales.direct.create', ['edit' => $sale->id])).'"';
+
+        $this->assertStringContainsString($door($open), $html, '⛔ গেট পাসের আগের নিশ্চিত বিলে তালিকা থেকে সম্পাদনা খোলে না।');
+        $this->assertStringNotContainsString($door($gone), $html, '⛔ গেট পাসের পরেও তালিকায় সম্পাদনার দরজা।');
+        $this->assertStringNotContainsString($door($back), $html, '⛔ ফেরতের পরেও তালিকায় সম্পাদনার দরজা।');
+        $this->assertStringContainsString(e(__('sales::validation.edit_after_gate_pass', ['no' => $gone->document_no])), $html, '⛔ ধূসর সম্পাদনায় আসল কারণ লেখা নেই।');
+    }
+
+    /**
      * ⭐ পেন্ডিং থেকে খোলা "ডেলিভারির অপেক্ষায়" ব্যানারেও ✎ — গেট পাসের আগে আছে, পরে নেই; একই ব্যবহারকারী, একই বিল
      * (মালিক, ৪ অক্টোবর ২০২৬, 63-এর মাধ্যমে: তিনি "হালনাগাদ করুন" চাপছিলেন আর কিছুই হচ্ছিল না)।
      */
