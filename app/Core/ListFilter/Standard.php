@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\ListFilter;
 
+use App\Core\Services\PartyRegistry;
 use App\Core\Support\ViewedBranch;
 use App\Models\Branch;
 use App\Models\User;
@@ -135,7 +136,8 @@ final class Standard
         }
 
         // ⭐ দোকান আর সরবরাহকারী সবসময় লিখে খোঁজা — নামের পাশে শাখা আর পয়েন্ট, একই নামের দুই দোকান আলাদা চেনা যায়
-        $isParty = in_array($party, ['customer', 'supplier'], true);
+        // ⛔ ধরনের নাম কোরে লেখা নয় — ঘোষিত পক্ষ ([[PartyRegistry]]) আর যার মডেল নিজে শাখার তালিকা দেয় (কর্মীর দেয় না, তাঁর ঘর আগের মতো)
+        $isParty = app(PartyRegistry::class)->knows($party) && method_exists($model, 'scopeInViewedBranch');
         // ⓘ পক্ষের নাম বাছাইয়ের তালিকাতেই আছে — আবার পড়া হয় কেবল যারা সেখানে নেই (বন্ধ দোকান, অন্য শাখার)
         $names = $isParty ? array_map(fn (array $o) => $o['label'], array_intersect_key(Facets::knownParties($party), array_flip($ids))) : [];
         $missing = array_values(array_diff($ids, array_keys($names)));
