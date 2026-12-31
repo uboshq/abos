@@ -1,5 +1,9 @@
 # What's new
 
+## 1.7.2 — 31-12-2026
+
+- "+ New brand" and "+ New category" in the product form, and a new colour or photo in the purchase counter, save again; they are no longer stopped as "an older page".
+
 ## 1.7.1 — 31-12-2026
 
 - When the gateway's answer to a refund is lost, the money cannot go back twice: the system asks you to look in the portal and enter the number.
