@@ -347,7 +347,7 @@ final class ShopSalesReports
                         .$quote(Product::drillSourceType()).' as source_type, m.product_id as source_id, m.old_price, m.new_price, '
                         .'CASE WHEN m.old_price > 0 THEN ROUND((m.new_price - m.old_price) * 100 / m.old_price, 2) END as price_change, m.days_after, '
                         .'ROUND(m.qty_before, 2) as qty_before, ROUND(m.qty_after, 2) as qty_after, '
-                        .'CASE WHEN m.qty_before > 0 THEN ROUND((m.qty_after - m.qty_before) * 100 / m.qty_before, 2) END as qty_change, '
+                        .'CASE WHEN m.qty_before > 0 THEN ROUND((m.qty_after - m.qty_before) * 100 / m.qty_before, 2) END as qty_growth, '
                         .'ROUND(m.sales_before, 2) as sales_before, ROUND(m.sales_after, 2) as sales_after, '
                         .'ROUND(m.profit_before, 2) as profit_before, ROUND(m.profit_after, 2) as profit_after');
             },
@@ -361,7 +361,7 @@ final class ShopSalesReports
                 ['key' => 'days_after', 'label' => 'sales::shop_report.days_after', 'type' => ReportColumn::QUANTITY, 'total' => false],
                 ['key' => 'qty_before', 'label' => 'sales::shop_report.qty_before', 'type' => ReportColumn::QUANTITY, 'total' => false],
                 ['key' => 'qty_after', 'label' => 'sales::shop_report.qty_after', 'type' => ReportColumn::QUANTITY, 'total' => false],
-                ['key' => 'qty_change', 'label' => 'sales::shop_report.qty_change', 'type' => ReportColumn::PERCENT],
+                ['key' => 'qty_growth', 'label' => 'sales::shop_report.qty_change', 'type' => ReportColumn::PERCENT],
                 $money('sales_before'),
                 $money('sales_after'),
                 $money('profit_before', ['permission' => self::COST]),
