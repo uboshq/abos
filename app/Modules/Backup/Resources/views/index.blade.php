@@ -139,6 +139,7 @@
                 </p>
             @endif
 
+            <x-ui.filtered-list :filters="$filters">
             <div class="overflow-x-auto">
                 <table class="ui-list w-full text-sm">
                     <thead>
@@ -150,7 +151,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach ($files as $file)
+                        @foreach ($shown as $file)
                             <tr class="border-b border-(--color-border)/50">
                                 <td class="font-mono text-2xs">{{ $file['name'] }}</td>
                                 <td class="num text-end text-2xs">
@@ -166,9 +167,13 @@
                                 </td>
                             </tr>
                         @endforeach
+                        @if ($shown->isEmpty())
+                            <tr><td colspan="3" class="py-3 text-center text-(--color-ink-muted)">{{ __('core.empty.no_results') }}</td></tr>
+                        @endif
                     </tbody>
                 </table>
             </div>
+            </x-ui.filtered-list>
         @endif
     </section>
 

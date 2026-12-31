@@ -128,20 +128,8 @@
     @endif
 
     {{-- ⭐ যেকোনো দিনের বন্ধ শিফট, কাউন্টার ধরে (মালিক, ২১ ডিসেম্বর ২০২৬) --}}
-    <form method="GET" class="mt-6 flex flex-wrap items-end gap-2" data-shift-day>
-        <div class="text-sm"><span class="block">{{ __('sales::message.shift_day') }}</span>
-            <x-ui.date name="day" :value="$day ?? now()->toDateString()" class="mt-1 block" aria-label="{{ __('sales::message.shift_day') }}" />
-        </div>
-        <label class="text-sm">{{ __('sales::message.shift_till') }}
-            <select name="till" class="mt-1 block rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1">
-                <option value="">{{ __('sales::message.shift_all_tills') }}</option>
-                @foreach (($allTills ?? collect()) as $t)
-                    <option value="{{ $t->id }}" @selected(($tillPick ?? null) === (int) $t->id)>{{ $t->name() }}</option>
-                @endforeach
-            </select>
-        </label>
-        <x-ui.button type="submit" tone="secondary">{{ __('core.list_filter.show') }}</x-ui.button>
-    </form>
+    <div class="mt-6" data-shift-day>
+    <x-ui.filtered-list :filters="$filters">
     @if ($closed->isEmpty() && (($day ?? now()->toDateString()) !== now()->toDateString() || ($tillPick ?? null) !== null))
         <p class="mt-3 text-sm text-(--color-ink-muted)">{{ __('core.empty.no_results') }}</p>
     @endif
@@ -161,4 +149,6 @@
                     :empty="request()->except(['page', 'per_page']) !== [] ? __('core.empty.no_results') : __('core.empty.nothing_here')" />
         </div>
     @endif
+    </x-ui.filtered-list>
+    </div>
 </x-layouts.app>

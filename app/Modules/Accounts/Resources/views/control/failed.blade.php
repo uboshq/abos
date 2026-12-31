@@ -15,15 +15,19 @@
         ['key' => 'last_seen_at', 'label' => __('accounts::control.last_seen'), 'width' => '11rem',
          'render' => fn ($e) => \App\Core\Support\DateFormat::formatWithTime($e->last_seen_at)],
     ];
+    // ⓘ কবে শেষ দেখা গেছে — ছাঁকনি কোয়েরিতেই বসে ([[Standard]])
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
 @endphp
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('accounts::control.failed_title') }}</x-slot:title>
 
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
         <x-ui.toolbar :title="__('accounts::control.failed_title')"
                       :subtitle="__('accounts::control.failed_note')"
-                      :search="false" :filter="false" :density="false"
+                      :search="false" :facets="$facetPanel" :density="false"
                       :export="false" :share="false">
             @can('governance.error.view')
                 <x-slot:actions>
@@ -33,6 +37,7 @@
                 </x-slot:actions>
             @endcan
         </x-ui.toolbar>
+        </form>
 
         @include('accounts::control.partials.posting-tabs', [
             'active' => 'failed',
@@ -41,4 +46,5 @@
 
         <x-ui.table :rows="$failures" :columns="$columns" :empty="__('accounts::control.no_failures')" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

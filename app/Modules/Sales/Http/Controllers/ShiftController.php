@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Http\Controllers;
 
+use App\Core\ListFilter\Facets;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PhoneInput;
@@ -80,7 +81,11 @@ class ShiftController extends Controller implements HasMiddleware
             // আজকের বন্ধ হওয়া শিফটগুলো — মালিকের চোখে দিনের ছবি; ⭐ যেকোনো দিনের আর এক কাউন্টারের (মালিক, ২১ ডিসেম্বর ২০২৬)
             'day' => $day = (preg_match('/^\d{4}-\d{2}-\d{2}$/', PhoneInput::text($request, 'day')) === 1 ? PhoneInput::text($request, 'day') : now()->toDateString()),
             'tillPick' => $tillPick = (ctype_digit(PhoneInput::text($request, 'till')) ? (int) $request->query('till') : null),
-            'allTills' => CashTill::query()->orderBy('code')->get(),
+            // ⭐ যেকোনো দিনের বন্ধ শিফট, কাউন্টার ধরে — একই চাবি (`day`, `till`), এখন সব তালিকার মতো ডান পাশের প্যানেলে
+            'filters' => Facets::panel([
+                Facets::day('day', (string) __('sales::message.shift_day'), $day),
+                Facets::pick('till', (string) __('sales::message.shift_till'), CashTill::query()->orderBy('code')->get()->mapWithKeys(fn (CashTill $t) => [$t->id => $t->name()])->all(), (string) __('sales::message.shift_all_tills')),
+            ], $request),
             'closed' => CounterShift::query()
                 ->whereDate('opened_at', $day)
                 ->when($tillPick !== null, fn ($q) => $q->where('cash_till_id', $tillPick))

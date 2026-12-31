@@ -7,6 +7,10 @@ namespace App\Modules\Sales\Http\Controllers;
 use App\Core\Engines\Print\PaperSize;
 use App\Core\Engines\Print\PrintableDocument;
 use App\Core\Engines\Print\PrintEngine;
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListDates;
+use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\DateFormat;
 use App\Core\Support\Money;
@@ -63,18 +67,25 @@ class DepositMatchController extends Controller implements HasMiddleware
         $suggested = array_values(array_filter($this->matches->suggestions(), fn (array $p) => ! in_array((int) $p['claim']->id, $inGroups, true)));
         $suggestedIds = array_map(fn (array $p) => (int) $p['claim']->id, $suggested);
 
+        /* ⭐ ছাঁকনি তিন তালিকাতেই — তারিখ আর গ্রাহক (মালিক, ৩১ ডিসেম্বর ২০২৬: "প্রত্যেকটা তালিকাতে … ফিল্টারের বারটা দাও")।
+           ⓘ প্রস্তাবের তালিকা পুরোটাই থাকে — ওটা কাজ, খোঁজার তালিকা নয়। */
+        $filters = Columns::set(Standard::facets(DepositClaim::query()->inViewedBranch()->open(), dates: 'claimed_on', of: ['customer_id']));
+
         $matched = DepositClaim::query()->inViewedBranch()->open()->whereNotNull('statement_line_id')
+            ->tap(fn ($q) => $filters->apply($q, $request))
             ->with(['customer.location.parent', 'customer.branch', 'statementLine.bankAccount', 'matcher', 'collection', 'voucher'])
             ->orderBy('claimed_on')->orderBy('id')->limit(200)->get();
 
         $waiting = $this->matches->waitingClaims()
+            ->tap(fn ($q) => $filters->apply($q, $request))
             ->with(['customer.location.parent', 'customer.branch', 'bankAccount'])
             ->orderBy('claimed_on')->orderBy('id')->limit(200)->get();
 
-        $lines = $this->linesInView()->with('bankAccount')->orderBy('trx_date')->orderBy('id')->limit(200)->get();
+        $lines = $this->linesInView()->with('bankAccount')->tap(fn ($q) => ListDates::narrow($q, $request, 'trx_date'))->orderBy('trx_date')->orderBy('id')->limit(200)->get();
 
         return view('sales::claim.match', [
             'menu' => $this->menu->forUser($request->user()),
+            'filters' => Panel::plain($filters, $request),
             'suggested' => $suggested,
             'groups' => $groups,
             // ⓘ ভাগের সারি — এক সারিতে কয়টা খবর (খোলা বা খাতায়); দুই বা বেশি হলে "ভাগের সারি" চিহ্ন আর চার্জের ঘর শূন্য

@@ -2264,7 +2264,7 @@ return [
         'status' => 'Status',
         'kind' => 'Type',
         'created_on' => 'Added on',
-        'of' => ['customer' => 'Customer', 'supplier' => 'Supplier', 'warehouse' => 'Warehouse', 'product' => 'Product', 'employee' => 'Employee', 'technician' => 'Technician', 'storefront' => 'Online shop'],
+        'of' => ['customer' => 'Customer', 'supplier' => 'Supplier', 'warehouse' => 'Warehouse', 'product' => 'Product', 'employee' => 'Employee', 'technician' => 'Technician', 'storefront' => 'Online shop', 'role' => 'Role'],
         'date' => 'Date',
         'custom' => 'Pick dates…',
         'preset' => [

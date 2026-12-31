@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Backup\Http\Controllers;
 
 use App\Core\Engines\Audit\AuditEngine;
+use App\Core\ListFilter\Facets;
 use App\Core\Security\WholeDatabaseAccess;
 use App\Core\Services\BackupService;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\DateFormat;
 use App\Http\Controllers\Controller;
 use App\Modules\Backup\Models\BackupDestination;
 use App\Modules\Backup\Models\BackupRun;
@@ -60,6 +62,30 @@ class BackupController extends Controller
     {
         $files = $this->backups->all();
 
+        $listed = collect($files)
+            ->map(fn (string $path) => [
+                'name' => basename($path),
+                'bytes' => is_file($path) ? (int) filesize($path) : 0,
+
+                /*
+                 * ⚠️ ঘড়িটা স্পষ্ট করে বলা — `createFromTimestamp()`
+                 * কিছু না বললে **UTC** ধরে, অ্যাপের ঘড়ি নয়।
+                 *
+                 * আগে এই ভুলে ২৬ আগস্ট ভোর ০২:৩০-এর ডাম্প পর্দায়
+                 * "২৫/০৮ ০৮:৩০ PM" দেখাত — ছয় ঘণ্টা আগে, আর
+                 * ফাইলের নামের সাথেও মিলত না।
+                 */
+                'at' => is_file($path)
+                    ? Carbon::createFromTimestamp(filemtime($path), config('app.timezone'))
+                    : null,
+            ])
+            // ⛔ নতুনটা আগে সময় ধরে, নাম ধরে নয় — `abos-BEFORE-WIPE-…`-এর মতো নাম "সবচেয়ে নতুন" হয়ে বসত, আর পুরনো-ব্যাকআপের সতর্কতা ও
+            // ফেরানোর কমান্ড সেই পুরনো ফাইলের দিকে যেত ([[BackupService::all()]] এই কারণেই সময় ধরে সাজায়; ১৪ অক্টোবর ২০২৬)
+            ->sortByDesc(fn (array $f) => sprintf('%012d|%s', $f['at']?->timestamp ?? 0, $f['name']))
+            ->values();
+        $from = DateFormat::plainDay($request->query('from'));
+        $to = DateFormat::plainDay($request->query('to'));
+
         return view('backup::index', [
             'menu' => $this->menu->forUser($request->user()),
 
@@ -70,27 +96,12 @@ class BackupController extends Controller
              * নতুনটা আগে — প্রশ্নটা প্রায় সবসময় "শেষটা কবে", "প্রথমটা
              * কবে" নয়।
              */
-            'files' => collect($files)
-                ->map(fn (string $path) => [
-                    'name' => basename($path),
-                    'bytes' => is_file($path) ? (int) filesize($path) : 0,
+            'files' => $listed,
 
-                    /*
-                     * ⚠️ ঘড়িটা স্পষ্ট করে বলা — `createFromTimestamp()`
-                     * কিছু না বললে **UTC** ধরে, অ্যাপের ঘড়ি নয়।
-                     *
-                     * আগে এই ভুলে ২৬ আগস্ট ভোর ০২:৩০-এর ডাম্প পর্দায়
-                     * "২৫/০৮ ০৮:৩০ PM" দেখাত — ছয় ঘণ্টা আগে, আর
-                     * ফাইলের নামের সাথেও মিলত না।
-                     */
-                    'at' => is_file($path)
-                        ? Carbon::createFromTimestamp(filemtime($path), config('app.timezone'))
-                        : null,
-                ])
-                // ⛔ নতুনটা আগে সময় ধরে, নাম ধরে নয় — `abos-BEFORE-WIPE-…`-এর মতো নাম "সবচেয়ে নতুন" হয়ে বসত, আর পুরনো-ব্যাকআপের সতর্কতা ও
-                // ফেরানোর কমান্ড সেই পুরনো ফাইলের দিকে যেত ([[BackupService::all()]] এই কারণেই সময় ধরে সাজায়; ১৪ অক্টোবর ২০২৬)
-                ->sortByDesc(fn (array $f) => sprintf('%012d|%s', $f['at']?->timestamp ?? 0, $f['name']))
-                ->values(),
+            // ⭐ তারিখে ছাঁকা তালিকা (মালিক, ৩১ ডিসেম্বর ২০২৬) — ⛔ উপরের "শেষ ব্যাকআপ" আর ফেরানোর নির্দেশ সবসময় পুরো তালিকা থেকে (`files`)
+            'shown' => $listed->filter(fn (array $f) => ($from === null || ($f['at'] !== null && $f['at']->toDateString() >= $from))
+                && ($to === null || ($f['at'] !== null && $f['at']->toDateString() <= $to)))->values(),
+            'filters' => Facets::panel([Facets::dates((string) __('core.list_filter.date'))], $request),
 
             'runs' => BackupRun::query()
                 ->latest('started_at')

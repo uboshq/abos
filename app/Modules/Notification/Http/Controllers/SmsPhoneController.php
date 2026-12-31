@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Notification\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SmsOutboxService;
 use App\Http\Controllers\Controller;
@@ -37,7 +38,9 @@ class SmsPhoneController extends Controller
             'menu' => $this->menu->forUser($request->user()),
             'phones' => SmsGatewayPhone::query()->orderByDesc('is_active')->orderBy('name')->get(),
             'summary' => $this->outbox->summary(),
-            'recent' => SmsOutbox::query()->with('gatewayPhone')->latest('id')->limit(self::RECENT)->get(),
+            'recent' => SmsOutbox::query()->with('gatewayPhone')
+                ->tap(Standard::on(dates: 'created_at', dateLabel: __('notification::sms.when'), picks: ['status' => [__('notification::sms.state'), 'status', 'notification::sms.statuses.'], 'source' => [__('notification::sms.source'), 'source', 'notification::sms.sources.']]))
+                ->latest('id')->limit(self::RECENT)->get(),
             'token' => session('sms_phone_token'),
         ]);
     }

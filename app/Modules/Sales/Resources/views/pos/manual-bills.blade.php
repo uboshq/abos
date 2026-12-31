@@ -10,6 +10,7 @@
         </div>
         <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('sales::counter.mb_list_sub') }}</p>
 
+        <x-ui.filtered-list :filters="\App\Core\ListFilter\Facets::panel([])">
         @if ($bills->isEmpty())
             <p class="rounded-lg border border-(--color-border) p-6 text-center text-(--color-ink-muted)">{{ __('sales::counter.mb_none') }}</p>
         @else
@@ -38,5 +39,6 @@
                 </tbody>
             </table>
         @endif
+        </x-ui.filtered-list>
     </div>
 </x-layouts.app>

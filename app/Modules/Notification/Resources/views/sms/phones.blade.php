@@ -143,6 +143,7 @@
         <section class="space-y-2" aria-labelledby="sms-recent-h">
             <h2 id="sms-recent-h" class="text-sm font-semibold">{{ __('notification::sms.recent') }}</h2>
 
+            <x-ui.filtered-list :filters="\App\Core\ListFilter\Facets::panel([])">
             @if ($recent->isEmpty())
                 @if (\App\Core\Support\AbosHead::on())
                     <x-ui.empty-state :message="__('notification::sms.recent_empty')" />
@@ -182,6 +183,7 @@
                     </table>
                 </div>
             @endif
+            </x-ui.filtered-list>
         </section>
     </div>
 </x-layouts.app>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Approval\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
@@ -58,6 +59,7 @@ final class ApprovalLimitController extends Controller implements HasMiddleware
              */
             'limits' => ApprovalLimit::query()
                 ->with(['role', 'branch'])
+                ->tap(Standard::on(dates: 'created_at', branch: 'branch_id', of: ['role_id']))
                 ->get()
                 ->sortByDesc(fn (ApprovalLimit $l) => $l->weight())
                 ->values(),

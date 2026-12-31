@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Accounts\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\NumberSeriesCatchUp;
 use App\Core\Support\CompanyContext;
@@ -136,7 +137,7 @@ class FinanceControlController extends Controller implements HasMiddleware
     {
         return view('accounts::control.failed', [
             'menu' => $this->menu->forUser($request->user()),
-            'failures' => $this->failedQuery()->orderByDesc('last_seen_at')->limit(200)->get(),
+            'failures' => $this->failedQuery()->tap(Standard::on(dates: 'last_seen_at', dateLabel: __('accounts::control.last_seen')))->orderByDesc('last_seen_at')->limit(200)->get(),
         ]);
     }
 

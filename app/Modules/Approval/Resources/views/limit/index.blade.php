@@ -91,6 +91,7 @@
         <div data-boxed
              class="min-w-0 overflow-hidden rounded-(--radius-card) border border-(--color-border)
                     bg-(--color-surface-card)">
+            <x-ui.filtered-list :filters="\App\Core\ListFilter\Facets::panel([])">
             <x-ui.table
                 :empty="__('approval::message.no_limits')"
                 :rows="$limits"
@@ -116,6 +117,7 @@
                     ['key' => 'off', 'label' => '', 'width' => '6rem',
                      'render' => fn ($l) => view('approval::limit.partials.remove', ['limit' => $l])],
                 ]" />
+            </x-ui.filtered-list>
         </div>
     </div>
     </x-money.page>

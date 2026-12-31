@@ -22,6 +22,7 @@
     <x-ui.errors />
 
     {{-- ⓘ গুদামে একটাও পিস না থাকলে এটাই সঠিক বার্তা: আগে পিস ঢোকাতে হবে। --}}
+    <x-ui.filtered-list :filters="\App\Core\ListFilter\Facets::panel([])">
     @if ($inStock->isEmpty())
         <x-ui.empty-state :message="__('inventory::message.serial_none_in_stock')" />
     @else
@@ -107,4 +108,5 @@
             </div>
         </form>
     @endif
+    </x-ui.filtered-list>
 </x-layouts.app>

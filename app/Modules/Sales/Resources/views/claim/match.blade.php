@@ -139,6 +139,7 @@
                     :empty="__('sales::deposit.suggested_empty')" />
     </section>
 
+    <x-ui.filtered-list :filters="$filters">
     {{-- ৩. ব্যাংকে মিলেছে — অনুমোদন দিন --}}
     <section class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)" data-matched>
         <h2 class="border-b border-(--color-border) px-3 py-2 font-semibold">{{ __('sales::deposit.matched_title') }}</h2>
@@ -159,4 +160,5 @@
         <x-ui.table :rows="$lines" :grand="$linesGrand" :columns="$lineColumns" :compact="\App\Core\Support\Ui::compact()"
                     :empty="__('sales::deposit.lines_empty')" />
     </section>
+    </x-ui.filtered-list>
 </x-layouts.app>

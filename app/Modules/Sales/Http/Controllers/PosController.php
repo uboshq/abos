@@ -13,6 +13,7 @@ use App\Core\Contracts\SalesOffers;
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Engines\Attachment\AttachmentEngine;
 use App\Core\Engines\Print\PaperSize;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\AllBranchesView;
 use App\Core\Services\FormIsNotSubmittedTwice;
 use App\Core\Services\MenuBuilder;
@@ -811,6 +812,7 @@ class PosController extends Controller implements HasMiddleware
     public function manualBills(Request $request): \Illuminate\Contracts\View\View
     {
         $bills = SalesInvoice::query()->whereNotNull('manual_no')->with(['customer', 'creator', ...Customer::placeVia('customer')])
+            ->tap(Standard::on(dates: 'trx_date', of: ['customer_id'], by: 'created_by'))
             ->latest('id')->limit(300)->get();
 
         return view('sales::pos.manual-bills', ['bills' => $bills, 'menu' => $this->menu->forUser($request->user())]);

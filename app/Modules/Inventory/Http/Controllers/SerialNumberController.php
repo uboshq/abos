@@ -189,6 +189,7 @@ class SerialNumberController extends Controller implements HasMiddleware
             'inStock' => SerialNumber::query()
                 ->where('status', SerialNumber::IN_STOCK)
                 ->with('product')
+                ->tap(Standard::on(dates: 'received_on', of: ['warehouse_id', 'product_id']))
                 ->orderBy('serial_no')
                 ->limit(500)
                 ->get(),
