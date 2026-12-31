@@ -59,7 +59,10 @@ final class TheShopReportsSplitTheSameSalesTest extends TestCase
             [['product_id' => $this->product, 'qty' => $qty, 'rate' => '10', 'free_qty' => '0']],
         );
         $bill = SalesInvoice::query()->where('id', '>', $before)->latest('id')->firstOrFail();
-        DB::table('sal_invoices')->where('id', $bill->id)->update(array_filter(['created_at' => $writtenAt, 'created_by' => $by]));
+        $written = array_filter(['created_at' => $writtenAt, 'created_by' => $by]);
+        if ($written !== []) {
+            DB::table('sal_invoices')->where('id', $bill->id)->update($written);
+        }
 
         return $bill->refresh();
     }

@@ -11,10 +11,11 @@ import directPurchase from './counter/direct-purchase.js'
 import purchaseCounter from './counter/purchase-counter.js'
 import openingCart from './counter/opening-cart.js'
 import priceChange from './counter/price-change.js'
+import counterLock from './counter/lock.js'
 import siEntry from './sales-intel/entry.js'
 import { pos } from './pos.js'
 
-export const COUNTER_PARTS = { directSale, directPurchase, purchaseCounter, openingCart, priceChange, siEntry, pos }
+export const COUNTER_PARTS = { directSale, directPurchase, purchaseCounter, openingCart, priceChange, counterLock, siEntry, pos }
 
 document.addEventListener('alpine:init', () => {
     for (const [name, part] of Object.entries(COUNTER_PARTS)) window.Alpine.data(name, part)

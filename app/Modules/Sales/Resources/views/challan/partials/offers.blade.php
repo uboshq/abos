@@ -12,7 +12,7 @@
     <h2 class="mb-1 font-semibold">{{ __('sales::offers.title') }}</h2>
 
     @if ($offerPanel['counter'])
-        <p class="mb-3 text-xs text-(--color-ink-muted)">{{ __('sales::offers.counter_soon') }}</p>
+        <p class="mb-3 text-xs text-(--color-ink-muted)">{{ __('sales::offers.counter_reads') }}</p>
     @elseif (! $offerPanel['editable'])
         <p class="mb-3 text-xs text-(--color-ink-muted)">{{ __('sales::offers.read_only') }}</p>
     @else

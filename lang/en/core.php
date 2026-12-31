@@ -448,6 +448,7 @@ return [
         'how_to_renew' => 'Contact your supplier to renew, then enter the new code below.',
     ],
 
+    'screen_locked' => 'The screen is locked. Open it at the counter with your own PIN.',
     'counter' => [
         'mode' => 'Counter mode',
         'billing_by' => 'Billing: :name',

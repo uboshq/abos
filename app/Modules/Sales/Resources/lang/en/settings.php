@@ -212,5 +212,6 @@ return [
         'loose' => 'Medicine: strip/loose sale',
         'refill' => 'Medicine: refill reminder SMS',
     ],
+    'buy_seller_otp' => 'Buying a used phone needs a code on the seller\'s mobile',
     'points_otp' => 'Points redemption needs a code on the customer\'s mobile',
 ];

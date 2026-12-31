@@ -6,14 +6,6 @@ use App\Core\Engines\Print\PaperSize;
 use App\Modules\MasterData\Support\PartyKinds;
 use App\Modules\Pos\Models\BusinessKind;
 
-$soon = fn (string $page): array => [
-    'label' => 'pos::menu.'.$page,
-    'icon' => 'list',
-    'route' => 'pos.soon',
-    'route_params' => ['page' => $page],
-    'permission' => 'pos.view',
-];
-
 /*
  * ⭐ POS কাউন্টার ও শিল্প-প্যাক (মালিক, ৪ ডিসেম্বর ২০২৬: "আমরা একটা ফজ মডিউল করব … সব ফজ একই টাইপের হবে … ক্যাটাগরিটা আলাদা করে
  * ওপেন হবে"; পরিকল্পনা E:\ABOS\মালিকের-ফাইল\ABOS — POS কাউন্টার ও শিল্প-প্যাক · হালনাগাদ পরিকল্পনা)।
@@ -160,6 +152,7 @@ $retail = [
                 // ⭐ ব্যবসার ধরন আর EMI প্ল্যান — "শীঘ্রই" থেকে আসল পাতা (মালিক, ১৭ ডিসেম্বর ২০২৬)
                 ['label' => 'pos::menu.kinds', 'icon' => 'list', 'route' => 'pos.kinds', 'permission' => 'pos.settings.manage', 'section' => 'settings'],
                 ['label' => 'pos::menu.emi_plans', 'master_list' => true, 'icon' => 'wallet', 'route' => 'pos.emi_plans', 'permission' => 'pos.settings.manage', 'section' => 'settings', 'setting' => 'pos.device_screens'],
+                ['label' => 'pos::menu.card_machines', 'master_list' => true, 'icon' => 'wallet', 'route' => 'pos.card_machines', 'permission' => 'pos.settings.manage', 'section' => 'settings'],
                 ['label' => 'pos::menu.settings', 'icon' => 'settings', 'route' => 'pos.settings', 'permission' => 'pos.settings.manage',
                     'section' => 'settings'],
             ],

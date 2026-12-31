@@ -44,6 +44,8 @@ final class MessengerPageController extends Controller implements HasMiddleware
         return view('messaging::index', [
             'menu' => app(MenuBuilder::class)->forUser($request->user()),
             'open' => is_string($request->query('t')) ? $request->query('t') : null,
+            // ⭐ প্রোফাইলের "বার্তা" বোতাম — কথোপকথনটা পাতা খুলে JS বানায় (GET কিছু লেখে না); কথা বলার অনুমতি সেই দরজাতেই
+            'person' => is_string($request->query('p')) ? User::findByPublicId($request->query('p'))?->id : null,
             // ⓘ calls_off: LIVEKIT_URL / KEY / SECRET empty → the page draws no call button
             'callsOn' => app(LiveKitToken::class)->configured(),
             'meetingsOn' => $this->meetings->isOn(),

@@ -22,8 +22,7 @@ use Illuminate\View\View;
  *
  * ⓘ ঘরগুলো POS মডিউলের ঘোষিত সেটিং, আর `owned_by` => এই পর্দা — তাই সেটিংসের পাতা এগুলো আর আঁকে না, হাতে পাঠালে ফেরায়
  * ([[OwnedSettings]]); এক ঘর দুই পাতা থেকে বদলায় না। বসানো হয় [[SettingsWriter]] দিয়ে — সেটিংসের পাতার একই নিয়ম।
- * ⓘ যন্ত্র যা এখনো তৈরি হয়নি (লেবেল প্রিন্টার, ব্যাংকের কার্ড মেশিন ECR, কাস্টমার ডিসপ্লে) "আসছে" দাগে — ঘর নয়, কারণ
- * যে সুইচ কিছুই চালায় না সেটা মিথ্যা কথা।
+ * ⓘ ব্যাংকের কার্ড মেশিন (ECR) একাধিক হয়, তাই নিজের তালিকায় ([[CardMachineController]]); এখানে কেবল দরজা।
  */
 final class RetailSettingsController implements HasMiddleware
 {
@@ -98,9 +97,6 @@ final class RetailSettingsController implements HasMiddleware
         return sprintf('#%02x%02x%02x', (int) round(($r + $m) * 255), (int) round(($g + $m) * 255), (int) round(($b + $m) * 255));
     }
 
-    /** ⓘ তৈরি হয়নি — কেবল নাম আর "আসছে" */
-    public const PLANNED = ['ecr'];
-
     public function __construct(
         private readonly MenuBuilder $menu,
         private readonly SettingsService $settings,
@@ -133,7 +129,6 @@ final class RetailSettingsController implements HasMiddleware
         return view('pos::settings', [
             'menu' => $this->menu->forUser($request->user()),
             'sections' => $sections,
-            'planned' => self::PLANNED,
             'strongColours' => self::STRONG_COLOURS,
             'allColours' => self::allColours(),
         ]);

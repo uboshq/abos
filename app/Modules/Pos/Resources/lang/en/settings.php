@@ -49,7 +49,6 @@ return [
         'title' => 'Retail settings',
         'lead' => 'Counter printer, receipt, drawer and scale — changes apply from the next bill.',
         'save' => 'Save',
-        'coming' => 'Coming',
         'scanner' => 'Barcode scanners work like a keyboard — no setting needed; they type straight into the counter scan box.',
         'display_open' => 'Open the display',
         'display_how' => 'Open this address on the second monitor, tablet or TV browser with the same login — this counter\'s bill shows at once.',
@@ -63,9 +62,6 @@ return [
             'labels' => 'Barcode labels',
             'display' => 'Customer-facing display',
             'more' => 'More devices',
-        ],
-        'planned' => [
-            'ecr' => 'Bank card machine (ECR)',
         ],
     ],
 ];

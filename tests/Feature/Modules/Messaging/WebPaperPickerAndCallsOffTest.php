@@ -99,8 +99,6 @@ final class WebPaperPickerAndCallsOffTest extends TestCase
 
         $this->assertStringNotContainsString('data-act="call-video"', $html, '⛔ calls_off, yet a video-call button');
         $this->assertStringNotContainsString('data-act="call-voice"', $html, '⛔ calls_off, yet a voice-call button');
-        // ⓘ the badge's markup, not its words — the words ride along in data-words for the page script anyway
-        $this->assertStringNotContainsString('class="soon2"', $html, '⛔ calls_off, yet the group-call badge');
         $this->assertStringContainsString('data-calls="0"', $html);
     }
 
@@ -113,7 +111,7 @@ final class WebPaperPickerAndCallsOffTest extends TestCase
 
         $this->assertStringContainsString('data-act="call-video"', $html);
         $this->assertStringContainsString('data-act="call-voice"', $html);
-        $this->assertStringContainsString('class="soon2"', $html, 'the group-call badge of the sample');
+        $this->assertStringNotContainsString('class="soon2"', $html, '⛔ a "soon" badge is back (owner, 31 Dec 2026)');
         $this->assertStringContainsString('data-calls="1"', $html);
     }
 

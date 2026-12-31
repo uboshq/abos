@@ -164,6 +164,9 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         // ⭐ পয়েন্ট ভাঙানোর সম্মতি — গ্রাহকের মোবাইলে কোড, তারপর মেলানো ([[PointsOtp]]); ধীর, কোড আন্দাজ ঠেকাতে
         Route::post('/points-otp', [PosController::class, 'pointsOtp'])->middleware('throttle:6,1,pos-points-otp')->name('points_otp');
         Route::post('/points-verify', [PosController::class, 'pointsVerify'])->middleware('throttle:20,1,pos-points-verify')->name('points_verify');
+        // ⭐ পর্দা-লক (Ctrl+L) — সেশনে তালা বসে আর নিজের কাউন্টার-পিনে ওঠে ([[CounterLockController]]); পিন আন্দাজ ঠেকাতে ধীর
+        Route::put('/screen-lock', [\App\Modules\Sales\Http\Controllers\CounterLockController::class, 'lock'])->middleware('throttle:30,1,pos-screen-lock')->name('lock');
+        Route::delete('/screen-lock', [\App\Modules\Sales\Http\Controllers\CounterLockController::class, 'unlock'])->middleware('throttle:20,1,pos-screen-unlock')->name('unlock');
         Route::post('/buy-back', [PosController::class, 'buyBack'])->middleware('throttle:30,1,pos-buy-back')->name('buy_back');
         // ⭐ পুরনো কেনা ম্যানেজারের মোবাইলে — কাউন্টার অবস্থা দেখে (কেবল পড়া), সই এলে শেষ করে
         Route::get('/buy-back/{trade}/approval', [PosController::class, 'buyApprovalState'])

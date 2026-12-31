@@ -21,7 +21,6 @@ return [
     'typing_many' => ':count জন লিখছেন…',
     'group_head' => ':count জন সদস্য · :online জন অনলাইন',
     'group_people' => 'গ্রুপ · :count জন',
-    'group_calls_soon' => 'দ্বিতীয় ধাপ — গ্রুপ কল শীঘ্রই',
     'video_call' => 'ভিডিও কল',
     'voice_call' => 'কল',
     'group_video' => 'গ্রুপ ভিডিও',

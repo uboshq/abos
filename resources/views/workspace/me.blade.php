@@ -87,7 +87,6 @@
     $card = 'rounded-[14px] border border-(--color-border) bg-(--color-surface-card) px-5 py-[18px]';
     $btn = 'inline-flex h-[38px] items-center gap-2 rounded-[10px] border border-(--color-border) bg-(--color-surface-card) px-4 text-sm font-semibold text-(--color-ink) hover:bg-(--color-surface-sunken)';
     $btnPri = 'inline-flex h-[38px] items-center gap-2 rounded-[10px] border border-(--color-brand-700) bg-(--color-brand-700) px-4 text-sm font-semibold text-(--color-ink-inverse) hover:opacity-90';
-    $soon = '<i class="ms-0.5 rounded-full bg-(--color-badge-warning-bg) px-1.5 text-[12px] font-bold not-italic leading-4 text-(--color-badge-warning-ink)">'.e(__('profile.soon')).'</i>';
     $row = 'flex items-center gap-3 border-t border-(--color-border) py-[11px] first:border-t-0 first:pt-0';
     $title = $self ? __('profile.title') : ($asOther ? __('profile.as_others_see') : __('profile.their_title'));
 @endphp
@@ -202,13 +201,13 @@
                     @if ($self)
                         <a href="{{ route('profile') }}" class="{{ $btnPri }}">{!! $i('pencil', 17) !!}{{ __('profile.edit') }}</a>
                     @endif
-                    {{-- ⓘ মেসেঞ্জার আর কল তৈরি না হওয়া পর্যন্ত "শীঘ্রই আসছে" (নমুনার ঘ-৫) --}}
-                    <button type="button" disabled title="{{ __('profile.soon_long') }}" class="{{ $self ? $btn : $btnPri }} cursor-not-allowed" data-me-soon>
-                        {!! $i('chat', 17) !!}{{ __('profile.message') }}{!! $soon !!}
-                    </button>
-                    <button type="button" disabled title="{{ __('profile.soon_long') }}" class="{{ $btn }} cursor-not-allowed" data-me-soon>
-                        {!! $i('phone', 17) !!}{{ __('profile.call') }}{!! $soon !!}
-                    </button>
+                    {{-- ⭐ বার্তা আর কল — যাকে দেখছেন তাঁকেই; নিজের পাতায় নেই, আর যার বার্তার অনুমতি নেই বা কল বসানো নেই তারও নেই ([[ProfilePageController]]) --}}
+                    @if ($talk['message'] !== null)
+                        <a href="{{ $talk['message'] }}" class="{{ $btnPri }}" data-me-message>{!! $i('chat', 17) !!}{{ __('profile.message') }}</a>
+                    @endif
+                    @if ($talk['call'] !== null)
+                        <button type="button" x-data @click="$dispatch('messenger:call', { person_id: '{{ $talk['call'] }}', video: false })" class="{{ $btn }}" data-me-call>{!! $i('phone', 17) !!}{{ __('profile.call') }}</button>
+                    @endif
                 </div>
             </div>
         </section>

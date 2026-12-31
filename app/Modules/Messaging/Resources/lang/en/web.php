@@ -21,7 +21,6 @@ return [
     'typing_many' => ':count people are typing…',
     'group_head' => ':count members · :online online',
     'group_people' => 'Group · :count people',
-    'group_calls_soon' => 'Phase 2 — group calls soon',
     'video_call' => 'Video call',
     'voice_call' => 'Call',
     'group_video' => 'Group video',

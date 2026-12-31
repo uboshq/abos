@@ -451,6 +451,10 @@ export function start(root) {
         $$('[data-group-only]').forEach((x) => {
             x.hidden = !group
         })
+        // ⓘ গ্রুপের কল মিটিংয়ের ব্যবস্থায় চলে — সেটা বন্ধ থাকলে গ্রুপে কলের বোতাম নেই
+        $$('[data-act="call-video"], [data-act="call-voice"]').forEach((x) => {
+            x.hidden = group && root.dataset.meetings !== '1'
+        })
         // ⓘ no call buttons at all when LiveKit is not set up (calls_off) — the view leaves them out
         $('[data-act="call-video"]')?.setAttribute('aria-label', group ? w('group_video') : w('video_call'))
         $('[data-act="call-voice"]')?.setAttribute('aria-label', group ? w('group_call') : w('voice_call'))
@@ -473,6 +477,22 @@ export function start(root) {
     }
 
     /* ════════════════ opening a thread ════════════════ */
+    /** ⭐ একজনের সাথে কথোপকথন — থাকলে সেটাই, না থাকলে নতুন; "নতুন বার্তা" আর প্রোফাইলের বোতাম দুটোই এই পথে */
+    async function openPerson(id, done = () => {}) {
+        try {
+            const d = await api('POST', R.direct, { person: Number(id) })
+            done()
+            await loadList()
+            if (d?.data && !S.threads.find((x) => x.id === d.data.id)) {
+                S.threads.unshift(d.data)
+                renderList()
+            }
+            if (d?.data) openThread(d.data.id)
+        } catch (e) {
+            toast(e.message)
+        }
+    }
+
     async function openThread(tid) {
         if (!tid) return
         if (S.cur && S.cur.id === tid) {
@@ -1576,18 +1596,7 @@ export function start(root) {
             multi: false,
             withThreads: false,
             onPick: async (key) => {
-                try {
-                    const d = await api('POST', R.direct, { person: Number(key.split(':')[1]) })
-                    closeDialog()
-                    await loadList()
-                    if (d?.data && !S.threads.find((x) => x.id === d.data.id)) {
-                        S.threads.unshift(d.data)
-                        renderList()
-                    }
-                    if (d?.data) openThread(d.data.id)
-                } catch (e) {
-                    toast(e.message)
-                }
+                await openPerson(key.split(':')[1], closeDialog)
             },
         })
     }
@@ -1767,10 +1776,8 @@ export function start(root) {
             window.dispatchEvent(new CustomEvent('messenger:meeting', { detail: { thread: String(S.cur.id), video: !!video } }))
             return
         }
-        if (S.cur.kind === 'group' || !S.cur.person) {
-            toast(w('group_calls_soon'))
-            return
-        }
+        // ⓘ গ্রুপ-কলের সুইচ বন্ধ থাকলে বোতামই থাকে না ([[renderHead]])
+        if (S.cur.kind === 'group' || !S.cur.person) return
         root.dispatchEvent(new CustomEvent('messenger:call', { bubbles: true, composed: true, detail: { person_id: String(S.cur.person.id), video: !!video } }))
     }
 
@@ -1973,6 +1980,7 @@ export function start(root) {
     updateSend()
     loadList().then(() => {
         if (root.dataset.open) openThread(root.dataset.open)
+        else if (root.dataset.person) openPerson(root.dataset.person)
         calls.refresh(true)
     })
     scheduleList()

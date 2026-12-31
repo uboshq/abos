@@ -135,14 +135,10 @@
 
             <section data-retail-settings-section="more" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 <h2 class="mb-3 text-base font-semibold">{{ __('pos::settings.page.section.more') }}</h2>
-                <ul class="divide-y divide-dashed divide-(--color-border) text-sm">
-                    @foreach ($planned as $device)
-                        <li data-retail-settings-planned="{{ $device }}" class="flex items-center gap-2 py-1.5">
-                            <span class="text-(--color-ink-muted)">{{ __('pos::settings.page.planned.'.$device) }}</span>
-                            <span class="ms-auto rounded-full bg-(--color-badge-info-bg) px-2 text-2xs font-semibold text-(--color-badge-info-ink)">{{ __('pos::settings.page.coming') }}</span>
-                        </li>
-                    @endforeach
-                </ul>
+                <p class="text-sm">
+                    <a href="{{ route('pos.card_machines') }}" data-retail-card-machines class="font-medium text-(--color-link) underline">{{ __('pos::card_machine.title') }}</a>
+                    <span class="block text-xs text-(--color-ink-muted)">{{ __('pos::card_machine.lead') }}</span>
+                </p>
             </section>
         </div>
     </form>

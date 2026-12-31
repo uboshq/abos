@@ -61,7 +61,7 @@ class TheRetailSettingsKeepTheCounterDevicesTest extends TestCase
         $this->assertSame(0, $this->rows());
     }
 
-    public function test_the_page_shows_every_device_card_and_the_coming_ones(): void
+    public function test_the_page_shows_every_device_card_and_none_is_only_promised(): void
     {
         $html = (string) $this->actingAs($this->person(['pos.view', 'pos.settings.manage']))
             ->get(route('pos.settings'))->assertOk()->getContent();
@@ -69,13 +69,9 @@ class TheRetailSettingsKeepTheCounterDevicesTest extends TestCase
         foreach (['start', 'receipt', 'look', 'labels', 'drawer', 'scale', 'display', 'more'] as $section) {
             $this->assertStringContainsString('data-retail-settings-section="'.$section.'"', $html);
         }
-        foreach (['ecr'] as $device) {
-            $this->assertStringContainsString('data-retail-settings-planned="'.$device.'"', $html);
-        }
-        // ⓘ লেবেল প্রিন্টার তৈরি (১২ ডিসেম্বর ২০২৬) — "আসছে" নয়, আসল ঘর
-        $this->assertStringNotContainsString('data-retail-settings-planned="labels"', $html);
-        // ⓘ ক্রেতার ডিসপ্লে তৈরি (১২ ডিসেম্বর ২০২৬) — ঘর আর "ডিসপ্লে খুলুন" লিংক
-        $this->assertStringNotContainsString('data-retail-settings-planned="display"', $html);
+        // ⭐ কার্ড মেশিনও তৈরি (৩১ ডিসেম্বর ২০২৬) — কোনো যন্ত্র আর "আসছে" দাগে নেই, মেশিনের তালিকার দরজা আছে
+        $this->assertStringNotContainsString('data-retail-settings-planned', $html);
+        $this->assertStringContainsString('href="'.route('pos.card_machines').'"', $html);
         $this->assertStringContainsString('href="'.route('pos.display').'"', $html);
         $this->assertStringContainsString('name="settings[pos.display.paid_seconds]"', $html);
         $this->assertMatchesRegularExpression('/type="checkbox"[^>]*name="settings\[pos\.label\.price\]"/', $html);

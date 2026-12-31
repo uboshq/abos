@@ -131,10 +131,7 @@ final class TheQuotationAndOrderMenusSitAfterTheDashboardTest extends TestCase
         $this->assertStringContainsString(e(__('core.menu.billing_documents')), $html, '⛔ "Billing Documents" ভাঁজ নেই।');
 
         /* ⓘ নতুন DO এখন তালিকার পাতার বোতামে, মেনুতে নয় — তাই সেটা নিচে আলাদা মাপা */
-        foreach (PlannedScreenController::SCREENS as $screen) {
-            $this->assertStringContainsString(e(route('sales.planned', ['screen' => $screen])), $html,
-                "⛔ '{$screen}' সারিটা মেনুতে নেই।");
-        }
+        $this->assertStringNotContainsString('/sales/planned/', $html, '⛔ মেনুতে আবার "তৈরি হচ্ছে" ঠিকানার সারি।');
     }
 
     /** ⭐ "DO Create & List" — নতুন DO-র বোতাম DO তালিকার পাতার ভিতরে (মালিক, ২ অক্টোবর ২০২৬) */
@@ -145,15 +142,12 @@ final class TheQuotationAndOrderMenusSitAfterTheDashboardTest extends TestCase
             ->assertSee(__('sales::delivery_order.new'));
     }
 
-    public function test_every_row_opens_and_says_it_is_being_built(): void
+    /** ⭐ মালিক, ৩১ ডিসেম্বর ২০২৬: "তৈরি হচ্ছে" পাতা একটাও নয় — শেষ সারি "গতিশীল দাম" এখন অফারে নামে, যেখানে পরিমাণে আর সময়ে দাম বদলায় */
+    public function test_nothing_is_only_being_built_and_the_dynamic_price_address_lands_on_the_offers(): void
     {
-        foreach (PlannedScreenController::SCREENS as $screen) {
-            $this->get(route('sales.planned', ['screen' => $screen]))
-                ->assertOk()
-                ->assertSee(__('sales::planned.'.$screen))
-                ->assertSee(__('sales::planned.being_built'))
-                ->assertSee(__('sales::planned.about_'.$screen));
-        }
+        $this->assertSame([], PlannedScreenController::SCREENS);
+        $this->get(route('sales.planned', ['screen' => 'pricing_dynamic']))->assertRedirect(route('promotion.index'));
+        $this->get(route('promotion.index'))->assertOk();
     }
 
     public function test_a_name_off_the_list_is_not_a_screen_and_the_key_guards_the_door(): void

@@ -96,6 +96,7 @@ return [
     'section_control' => 'নজরদারি',
     'open_counter' => 'POS কাউন্টার খুলুন',
     'emi_plans' => 'EMI প্ল্যান',
+    'card_machines' => 'কার্ড মেশিন',
     'section_settings' => 'সেটিং',
     'doctors' => 'ডাক্তারের তালিকা',
     'used_sellers' => 'পুরনো পণ্যের বিক্রেতা',

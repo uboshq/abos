@@ -7,7 +7,7 @@ return [
     'title' => 'Offers',
     'hint' => 'The offers that fit each line are shown. Nothing changes until you press Apply; an applied discount goes to the bill.',
     'read_only' => 'The challan is no longer a draft — offers can be seen, not applied or taken off.',
-    'counter_soon' => 'A counter challan — offers will be applied at the counter (coming soon). Shown here for reading only.',
+    'counter_reads' => 'A counter challan — offers are applied at the counter, on the offer chip of the line. Shown here for reading only.',
     'discount' => 'discount',
     'apply' => 'Apply',
     'remove' => 'Take off',

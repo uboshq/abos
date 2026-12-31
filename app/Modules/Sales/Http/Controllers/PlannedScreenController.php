@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Http\Controllers;
 
-use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use Illuminate\View\View;
+use Illuminate\Support\Facades\Route;
 
 /**
  * মেনুতে আগে বসানো, কোড পরে — উদ্ধৃতি ও বিক্রয় আদেশের পর্দাগুলো।
@@ -25,18 +24,8 @@ use Illuminate\View\View;
  */
 final class PlannedScreenController extends Controller implements HasMiddleware
 {
-    /** @var list<string> */
-    public const SCREENS = [
-        // ⓘ 'quotation_new', 'quotation_list', 'quotation_compare', 'quotation_revision' নিজের পাতায় সরেছে ([[MOVED]], ৪ অক্টোবর ২০২৬)
-        // ⓘ 'order_new' আর 'order_list' নিজের রুটে সরেছে — পুরনো আদেশের পাতা (২৮ সেপ্টেম্বর ২০২৬)
-        // ⓘ 'order_pending', 'order_partial', 'order_back', 'order_history' — এখন অর্ডার তালিকার ট্যাব ([[FOLDED]])
-        // ⓘ 'loading_sheet' নিজের পাতায় সরেছে ([[LoadingSheetController]], ২৯ সেপ্টেম্বর ২০২৬)
-        // ⓘ 'do_new' নিজের পাতায় সরেছে — DO ডেস্কের বোতাম ([[DeliveryOrderDeskController]], ৩ অক্টোবর ২০২৬); আংশিক আর ব্যাক DO — মালিক, ২ অক্টোবর ২০২৬
-        // ⓘ 'transport_assign' নিজের পাতায় সরেছে ([[TransportAssignmentController]], ৩ অক্টোবর ২০২৬)
-        // ⓘ 'do_partial' আর 'do_back' DO ডেস্কের ট্যাবে সরেছে ([[DeliveryOrderDeskController]], ৩ অক্টোবর ২০২৬)
-        // ⓘ 'pricing_customer', 'pricing_channel', 'pricing_territory', 'pricing_special' দর তালিকার পাতায় সরেছে ([[PRICE_BOOK]], ৫ অক্টোবর ২০২৬)
-        'pricing_dynamic',
-    ];
+    /** ⓘ "তৈরি হচ্ছে" পাতা আর একটাও নেই (মালিক, ৩১ ডিসেম্বর ২০২৬) — এই দরজা কেবল পুরনো ঠিকানা আসল পাতায় নামায় @var list<string> */
+    public const SCREENS = [];
 
     /**
      * ⭐ পুরনো ঠিকানা → দর তালিকার পাতা — ৫ অক্টোবর ২০২৬ থেকে চার সারি আসল পাতা ([[PriceBookController]])।
@@ -83,14 +72,12 @@ final class PlannedScreenController extends Controller implements HasMiddleware
         'quotation_revision' => 'sales.quotation.revisions',
     ];
 
-    public function __construct(private readonly MenuBuilder $menu) {}
-
     public static function middleware(): array
     {
         return [new Middleware('can:sales.order.view')];
     }
 
-    public function show(Request $request, string $screen): View|RedirectResponse
+    public function show(Request $request, string $screen): RedirectResponse
     {
         if (isset(self::FOLDED[$screen])) {
             return redirect()->route('sales.order.index', ['tab' => self::FOLDED[$screen]]);
@@ -104,11 +91,11 @@ final class PlannedScreenController extends Controller implements HasMiddleware
             return redirect()->route('sales.price_book.index', ['target' => self::PRICE_BOOK[$screen]]);
         }
 
-        abort_unless(in_array($screen, self::SCREENS, true), 404);
+        // ⓘ "গতিশীল দাম" — পরিমাণে বদলানো দাম অফারে, সময়ে বদলানো দাম হ্যাপি আওয়ারে; দুটোই প্রচারের মডিউলে, সেটা বন্ধ থাকলে দামের তালিকা
+        if ($screen === 'pricing_dynamic') {
+            return redirect()->route(Route::has('promotion.index') && $request->user()?->can('promotion.view') ? 'promotion.index' : 'sales.price_list.index');
+        }
 
-        return view('sales::planned.show', [
-            'menu' => $this->menu->forUser($request->user()),
-            'screen' => $screen,
-        ]);
+        abort(404);
     }
 }

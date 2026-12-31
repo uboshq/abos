@@ -114,6 +114,7 @@
             </table>
         </div>
 
+        @if ($screens !== [])
         <h2 class="mb-2 text-sm font-semibold text-(--color-ink)">{{ __('documents::page.screens_heading') }}</h2>
 
         <ul data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
@@ -129,6 +130,7 @@
                 </li>
             @endforeach
         </ul>
+        @endif
     </div>
     <span data-doc-page-end></span>
 </x-layouts.app>

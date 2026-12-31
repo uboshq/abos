@@ -16,8 +16,6 @@ return [
     'edit' => 'Edit profile',
     'message' => 'Message',
     'call' => 'Call',
-    'soon' => 'Soon',
-    'soon_long' => 'Coming soon',
 
     'about' => 'About',
     'phone' => 'Phone',

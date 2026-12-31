@@ -431,8 +431,6 @@ return [
             // ⭐ আসল পাতা — দর তালিকা: গ্রাহক, ধরন (চ্যানেল/ডিলার স্তর), এলাকা, আর সবার বিশেষ দাম (৫ অক্টোবর ২০২৬; আগে 'তৈরি হচ্ছে')
             ['label' => 'sales::planned.pricing_customer', 'master_list' => true, 'cluster' => 'pricing', 'icon' => 'wallet', 'route' => 'sales.price_book.index',
                 'route_params' => ['target' => 'customer'], 'permission' => 'sales.price_list.view'],
-            ['label' => 'sales::planned.pricing_dynamic', 'cluster' => 'pricing', 'icon' => 'wallet', 'route' => 'sales.planned',
-                'route_params' => ['screen' => 'pricing_dynamic'], 'permission' => 'sales.order.view'],
 
             /*
              * ⛔ কাউন্টার আর শিফট এখানে নেই — মালিক, ২৪ ডিসেম্বর ২০২৬: "রিটেইল ম্যানেজমেন্ট আলাদা মডিউল, সেলস আলাদা, ব্যাকএন্ডে
@@ -2331,6 +2329,8 @@ return [
         ['key' => 'sales.pos_salesperson', 'label' => 'sales::settings.pos_salesperson', 'type' => 'select',
             'options' => ['off', 'optional', 'required'], 'option_label' => 'sales::settings.pos_salesperson_is.',
             'default' => 'off', 'group' => 'entry'],
+        // ⭐ পুরনো ফোন কেনায় বিক্রেতার মোবাইলের কোড — শুরুতে বন্ধ, SMS-এর খরচ দোকানের ([[SellerOtp]]; মালিক, ৩১ ডিসেম্বর ২০২৬)
+        ['key' => 'sales.buy_seller_otp', 'label' => 'sales::settings.buy_seller_otp', 'type' => 'boolean', 'default' => false, 'group' => 'entry'],
         // ⭐ পয়েন্ট ভাঙাতে গ্রাহকের মোবাইলের কোড — দোকান চাইলে চালু করে; শুরুতে বন্ধ, ক্যাশিয়ারই ভাঙান (মালিক, ১৯ ডিসেম্বর ২০২৬)
         ['key' => 'sales.points_otp', 'label' => 'sales::settings.points_otp', 'type' => 'boolean', 'default' => false, 'group' => 'entry'],
         [

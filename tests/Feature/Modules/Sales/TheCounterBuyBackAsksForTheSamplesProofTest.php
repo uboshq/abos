@@ -9,6 +9,7 @@ use App\Core\Engines\Report\ReportEngine;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
+use App\Models\SmsOutbox;
 use App\Models\User;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\Voucher;
@@ -108,6 +109,34 @@ final class TheCounterBuyBackAsksForTheSamplesProofTest extends TestCase
         $this->post($this->url(), $this->buy([], ['front' => UploadedFile::fake()->image('front.jpg', 400, 800)]))->assertSessionHasErrors('photos.nid');
 
         $this->assertNothingBought();
+    }
+
+    /**
+     * ⭐ বিক্রেতার মোবাইলের কোড (মালিক, ৩১ ডিসেম্বর ২০২৬) — সুইচ চালু থাকলে কোড না মিললে কেনা নেই; পয়েন্টের কোড এখানে চলে না।
+     */
+    public function test_with_the_switch_on_the_seller_proves_the_mobile_before_the_phone_is_bought(): void
+    {
+        app(SettingsService::class)->set('sales.buy_seller_otp', true);
+        $this->seller->forceFill(['phone' => '01711000222', 'email' => null])->save();
+        $this->post($this->url(), $this->buy())->assertSessionHasErrors('trade_in.otp');
+        $this->assertNothingBought();
+
+        $ask = ['customer_id' => $this->seller->id, 'purpose' => 'seller'];
+        $this->postJson(route('sales.pos.points_otp'), $ask + ['phone' => '01999000222'])->assertStatus(422);
+        $this->postJson(route('sales.pos.points_otp'), $ask + ['phone' => '01711000222'])->assertOk()->assertJson(['ok' => true]);
+        $sms = SmsOutbox::query()->where('source', 'seller_otp')->sole();
+        $this->assertSame('01711000222', $sms->phone);
+        $this->assertSame(1, preg_match('/\d{6}/', (string) $sms->body, $code));
+        $this->assertStringNotContainsString($code[0], $sms->shownBody(), '⛔ SMS-ফোনের পাতায় বিক্রেতার কোড খোলা');
+
+        // ⛔ একই কোড পয়েন্টের দরজায় নয়, ভুল কোডও নয়
+        $this->postJson(route('sales.pos.points_verify'), ['customer_id' => $this->seller->id, 'code' => $code[0]])->assertJson(['ok' => false]);
+        $this->postJson(route('sales.pos.points_verify'), $ask + ['code' => $code[0] === '000000' ? '111111' : '000000'])->assertJson(['ok' => false]);
+        $this->post($this->url(), $this->buy())->assertSessionHasErrors('trade_in.otp');
+
+        $this->postJson(route('sales.pos.points_verify'), $ask + ['code' => $code[0]])->assertOk()->assertJson(['ok' => true]);
+        $this->post($this->url(), $this->buy())->assertSessionHasNoErrors();
+        $this->assertSame(1, TradeIn::query()->count());
     }
 
     public function test_the_walk_in_customer_is_still_refused_first(): void

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 // মেনুতে আগে বসানো পর্দা — [[PlannedScreenController]]
 return [
-    'being_built' => 'This screen is being built. It sits in the menu first and will open here once ready.',
     'quotation_new' => 'New Quotation',
     'quotation_list' => 'Quotation List',
     'quotation_compare' => 'Quotation Comparison',
@@ -49,6 +48,4 @@ return [
     'about_pricing_territory' => 'Separate prices by area or territory.',
     'pricing_special' => 'Special Price',
     'about_pricing_special' => 'A special price for a period or an agreement.',
-    'pricing_dynamic' => 'Dynamic Pricing',
-    'about_pricing_dynamic' => 'Prices that change by quantity, stock or time.',
 ];

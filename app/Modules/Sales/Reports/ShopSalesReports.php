@@ -90,14 +90,15 @@ final class ShopSalesReports
             ->leftJoin('sal_invoices as bi', fn ($j) => $j->on('bi.id', '=', 'g.paper_id')->whereRaw('g.paper_type = '.$quote(SalesInvoice::drillSourceType())))
             ->leftJoin('sal_returns as br', fn ($j) => $j->on('br.id', '=', 'g.paper_id')->whereRaw('g.paper_type = '.$quote(SalesReturn::drillSourceType())))
             ->selectRaw('g.*, CASE WHEN bi.id IS NULL THEN 0 ELSE 1 END as is_bill, COALESCE(bi.created_at, br.created_at) as made_at, '
-                .'COALESCE(bi.created_by, br.created_by) as biller_id');
+                .'COALESCE(bi.created_by, br.created_by) as biller_id, HOUR(COALESCE(bi.created_at, br.created_at)) as at_hour, '
+                .'DAYOFWEEK(COALESCE(bi.created_at, br.created_at)) as at_day');
 
         $hour = array_key_exists((string) ($f['hour'] ?? ''), self::hours()) ? (int) substr((string) $f['hour'], 1) : null;
         $day = in_array($f['weekday'] ?? null, self::WEEK, true) ? (int) substr((string) $f['weekday'], 1) : null;
 
         return DB::query()->fromSub($named, 'p')
-            ->when($hour !== null, fn (Builder $q) => $q->whereRaw('HOUR(p.made_at) = ?', [$hour]))
-            ->when($day !== null, fn (Builder $q) => $q->whereRaw('DAYOFWEEK(p.made_at) = ?', [$day]))
+            ->when($hour !== null, fn (Builder $q) => $q->where('p.at_hour', $hour))
+            ->when($day !== null, fn (Builder $q) => $q->where('p.at_day', $day))
             ->when(! empty($f['biller_id']), fn (Builder $q) => $q->where('p.biller_id', (int) $f['biller_id']));
     }
 
@@ -194,10 +195,10 @@ final class ShopSalesReports
             choices: ['weekday' => self::days()],
             groupBy: 'hour_key',
             query: fn (array $f): Builder => self::papers($f)
-                ->groupByRaw('HOUR(p.made_at)')
-                ->orderByRaw('HOUR(p.made_at)')
-                ->selectRaw("CONCAT('h', LPAD(HOUR(p.made_at), 2, '0')) as hour_key, "
-                    ."CONCAT(LPAD(HOUR(p.made_at), 2, '0'), ':00 – ', LPAD(MOD(HOUR(p.made_at) + 1, 24), 2, '0'), ':00') as hour_label, "
+                ->groupBy('p.at_hour')
+                ->orderBy('p.at_hour')
+                ->selectRaw("CONCAT('h', LPAD(p.at_hour, 2, '0')) as hour_key, "
+                    ."CONCAT(LPAD(p.at_hour, 2, '0'), ':00 – ', LPAD(MOD(p.at_hour + 1, 24), 2, '0'), ':00') as hour_label, "
                     .'SUM(p.is_bill) as bills, '.self::sums()),
             columns: [
                 ['key' => 'hour_label', 'label' => 'sales::shop_report.hour'],
@@ -226,11 +227,11 @@ final class ShopSalesReports
             filters: ['date_range', 'branch', ...SalesFilters::WHO, 'biller_id'],
             groupBy: 'hour_key',
             query: fn (array $f): Builder => self::papers($f)
-                ->groupByRaw('HOUR(p.made_at)')
-                ->orderByRaw('HOUR(p.made_at)')
-                ->selectRaw("CONCAT('h', LPAD(HOUR(p.made_at), 2, '0')) as hour_key, "
-                    ."CONCAT(LPAD(HOUR(p.made_at), 2, '0'), ':00 – ', LPAD(MOD(HOUR(p.made_at) + 1, 24), 2, '0'), ':00') as hour_label, "
-                    .implode(', ', array_map(fn (string $d): string => 'SUM(CASE WHEN DAYOFWEEK(p.made_at) = '.substr($d, 1)." THEN p.sold - p.returned ELSE 0 END) as {$d}", self::WEEK))
+                ->groupBy('p.at_hour')
+                ->orderBy('p.at_hour')
+                ->selectRaw("CONCAT('h', LPAD(p.at_hour, 2, '0')) as hour_key, "
+                    ."CONCAT(LPAD(p.at_hour, 2, '0'), ':00 – ', LPAD(MOD(p.at_hour + 1, 24), 2, '0'), ':00') as hour_label, "
+                    .implode(', ', array_map(fn (string $d): string => 'SUM(CASE WHEN p.at_day = '.substr($d, 1)." THEN p.sold - p.returned ELSE 0 END) as {$d}", self::WEEK))
                     .', '.self::NET.' as net_sales'),
             columns: [
                 ['key' => 'hour_label', 'label' => 'sales::shop_report.hour'],

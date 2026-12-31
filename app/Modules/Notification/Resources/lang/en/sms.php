@@ -47,6 +47,7 @@ return [
         'notification' => 'Notification',
         'party' => 'Party message',
         'points_otp' => 'Points code',
+        'seller_otp' => 'Phone seller code',
         'beauty_booking' => 'Salon booking',
         'beauty_booking_code' => 'Salon booking code',
         'booking_reminder' => 'Booking reminder',

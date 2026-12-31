@@ -47,6 +47,7 @@ return [
         'notification' => 'বিজ্ঞপ্তি',
         'party' => 'পার্টিকে বার্তা',
         'points_otp' => 'পয়েন্টের কোড',
+        'seller_otp' => 'ফোন বিক্রেতার কোড',
         'beauty_booking' => 'সেলুনের বুকিং',
         'beauty_booking_code' => 'বুকিংয়ের কোড',
         'booking_reminder' => 'বুকিংয়ের মনে করানো',

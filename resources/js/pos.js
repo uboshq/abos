@@ -891,6 +891,45 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.buy.checks[key] = answer;
         },
 
+        /** ⭐ বিক্রেতার মোবাইলের কোড ([[SellerOtp]]) — কেনার নিয়ম সার্ভারে; বিক্রেতা বদলালে আগের যাচাই খাটে না */
+        buyOtp: { code: '', sent: false, for: '', busy: false, msg: '' },
+
+        get buyOtpOk() {
+            return this.buyOtp.for !== '' && this.buyOtp.for === String(this.custId || '');
+        },
+
+        async buyOtpAsk(url, body) {
+            if (! url || this.buyOtp.busy) return null;
+            const who = String(this.custId || '');
+            this.buyOtp.busy = true;
+            this.buyOtp.msg = '';
+            let answer = null;
+            try {
+                answer = await this.ptsPost(url, Object.assign({ purpose: 'seller' }, body));
+            } catch (e) {
+                answer = { ok: false, message: texts.giftFail || '' };
+            }
+            this.buyOtp.busy = false;
+            // ⓘ উত্তর আসার আগে বিক্রেতা বদলালে উত্তরটা নতুনজনের নয়
+            if (who !== String(this.custId || '')) return null;
+            this.buyOtp.msg = answer.message || '';
+
+            return answer;
+        },
+
+        async buyOtpSend() {
+            const answer = await this.buyOtpAsk(urls.pointsOtp, { phone: String(this.custPhone || '').trim() });
+            if (answer && answer.ok) {
+                this.buyOtp.sent = true;
+                this.buyOtp.code = '';
+            }
+        },
+
+        async buyOtpCheck() {
+            const answer = await this.buyOtpAsk(urls.pointsVerify, { code: String(this.buyOtp.code || '').trim() });
+            if (answer && answer.ok) this.buyOtp.for = String(this.custId || '');
+        },
+
         pickPhoto(slot, event) {
             this.buy.photos[slot] = !!(event && event.target && event.target.files && event.target.files.length > 0);
         },
@@ -1118,6 +1157,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 this.ptsFor = '';
                 this.ptsOtp = '';
                 this.ptsSent = false;
+                Object.assign(this.buyOtp, { code: '', sent: false, for: '', msg: '' });
             }
             this.custId = id;
             this.checkSeller();

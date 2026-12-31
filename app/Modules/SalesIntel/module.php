@@ -22,20 +22,9 @@ use App\Modules\SalesIntel\Reports\SalesIntelReports;
  * "FMCG_Sales_Intelligence_Plan" + "Developer_Blueprint")। "এক কোড, দুই পণ্য": ABOS-এর ভিতরে মডিউল, পরে লাইসেন্স দিয়ে
  * একা বা ABOS-এর সাথে বিক্রি। প্রথমে পাইলট।
  *
- * ⓘ এখন কেবল কাঠামো — প্রতিটা মেনু একটা "শীঘ্রই আসছে" পাতায় খোলে (মালিক: "প্রত্যেকটা মেনু দিয়ে দিবা এবং শীঘ্রই আসছে
- * লেখকে দেবা")। আসল কাজ কাউন্টার শেষ হওয়ার পরে, ধাপে ধাপে; প্রতিটা পর্দা নমুনা → মালিকের ok → কোড।
- *
  * ⓘ পদের গাছ (সব কোম্পানিতে একই, মালিক): SR → Area Manager → RSM → DSM/DDSM → National Sales Manager → GM → CEO।
  * ⓘ IMS = In-Market Sales (ডিস্ট্রিবিউটর → দোকান); পণ্য ধরে বা কেবল টাকায় — দুটোই চলবে।
  */
-$soon = fn (string $page, string $label): array => [
-    'label' => 'sales_intel::menu.'.$label,
-    'icon' => 'list',
-    'route' => 'sales_intel.soon',
-    'route_params' => ['page' => $page],
-    'permission' => 'sales_intel.view',
-];
-
 return [
     'code' => 'sales_intel',
 

@@ -54,6 +54,7 @@ use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesInvoiceLine;
 use App\Modules\Sales\Models\TradeIn;
 use App\Modules\Sales\Models\TradeInGuide;
+use App\Modules\Sales\Services\CounterCode;
 use App\Modules\Sales\Services\CounterApproval;
 use App\Modules\Sales\Services\CounterFeatures;
 use App\Modules\Sales\Services\CounterOffers;
@@ -62,6 +63,7 @@ use App\Modules\Sales\Services\CounterRefunds;
 use App\Modules\Sales\Services\CounterRx;
 use App\Modules\Sales\Services\HeldCounterSaleFinisher;
 use App\Modules\Sales\Services\PointsOtp;
+use App\Modules\Sales\Services\SellerOtp;
 use App\Modules\Sales\Services\PosService;
 use App\Modules\Sales\Services\SalesPrice;
 use App\Modules\Sales\Services\ScaleBarcode;
@@ -1732,25 +1734,34 @@ class PosController extends Controller implements HasMiddleware
         return response()->json(app(CounterGiftCards::class)->counterBalance(PhoneInput::posted($request, 'code', ''), PhoneInput::posted($request, 'pin', '')));
     }
 
-    /** ⭐ পয়েন্ট ভাঙানোর কোড পাঠানো — গ্রাহকের খাতার নম্বরে ([[PointsOtp]]) */
-    public function pointsOtp(Request $request, PointsOtp $otp): JsonResponse
+    /** ⓘ এক দরজা, দুই কাজ: গ্রাহকের পয়েন্ট ভাঙানো ([[PointsOtp]]) বা পুরনো ফোনের বিক্রেতা ([[SellerOtp]]) — কোডের চাবি আলাদা */
+    private function counterCode(Request $request): CounterCode
+    {
+        return PhoneInput::posted($request, 'purpose', '') === 'seller' ? app(SellerOtp::class) : app(PointsOtp::class);
+    }
+
+    /** ⭐ কোড পাঠানো — গ্রাহকের খাতার নম্বরে ([[CounterCode]]) */
+    public function pointsOtp(Request $request): JsonResponse
     {
         $data = $request->validate(['customer_id' => ['required', 'integer'], 'phone' => ['required', 'string', 'max:20']]);
         // ⛔ কেবল এই শাখার গ্রাহক — অন্য শাখার খাতার নম্বরে কোড যায় না (লাইভ-পূর্ব রিভিউ, ২০ ডিসেম্বর ২০২৬)
         $customer = Customer::query()->inViewedBranch()->findOrFail((int) $data['customer_id']);
-        $otp->send($customer, (int) $request->user()->id, (string) $data['phone']);
+        $code = $this->counterCode($request);
+        $code->send($customer, (int) $request->user()->id, (string) $data['phone']);
 
-        return response()->json(['ok' => true, 'message' => __('sales::counter.pts_otp_sent')]);
+        return response()->json(['ok' => true, 'message' => __($code instanceof SellerOtp ? 'sales::counter.buy_otp_sent' : 'sales::counter.pts_otp_sent')]);
     }
 
-    /** ⭐ কোড মেলানো — মিললে ৩০ মিনিট এই ক্যাশিয়ার এই গ্রাহকের পয়েন্ট ভাঙাতে পারেন */
-    public function pointsVerify(Request $request, PointsOtp $otp): JsonResponse
+    /** ⭐ কোড মেলানো — মিললে ৩০ মিনিট এই ক্যাশিয়ার এই গ্রাহকের কাজটা করতে পারেন */
+    public function pointsVerify(Request $request): JsonResponse
     {
         $data = $request->validate(['customer_id' => ['required', 'integer'], 'code' => ['required', 'string', 'max:6']]);
         $customer = Customer::query()->inViewedBranch()->findOrFail((int) $data['customer_id']);
-        $ok = $otp->verify($customer, (int) $request->user()->id, (string) $data['code']);
+        $code = $this->counterCode($request);
+        $ok = $code->verify($customer, (int) $request->user()->id, (string) $data['code']);
+        $good = $code instanceof SellerOtp ? 'sales::counter.buy_otp_ok' : 'sales::counter.pts_otp_ok';
 
-        return response()->json(['ok' => $ok, 'message' => __($ok ? 'sales::counter.pts_otp_ok' : 'sales::counter.pts_otp_bad')]);
+        return response()->json(['ok' => $ok, 'message' => __($ok ? $good : 'sales::counter.pts_otp_bad')]);
     }
 
     /**

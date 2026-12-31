@@ -96,6 +96,7 @@ return [
     'section_control' => 'Controls',
     'open_counter' => 'Open POS register',
     'emi_plans' => 'EMI plans',
+    'card_machines' => 'Card machines',
     'section_settings' => 'Settings',
     'doctors' => 'Doctors',
     'used_sellers' => 'Used goods sellers',

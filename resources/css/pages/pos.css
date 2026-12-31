@@ -854,7 +854,9 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-buyin.is-ok { border-color: #86c99b; background: #f6fcf8; }
 [data-pos-sale] .pos-buyin.is-focus, [data-pos-sale] .pos-buyin:focus { border-color: var(--color-brand-500); box-shadow: 0 0 0 3px var(--color-brand-100, #e3f2ec); outline: 0; }
 [data-pos-sale] .pos-buyotp { margin-inline-start: auto; font-size: 12.5px; font-weight: 600; border: 1px dashed var(--color-border-strong); border-radius: 999px;
-    padding: 2px 10px; background: transparent; color: var(--color-ink-muted); cursor: not-allowed; white-space: nowrap; }
+    padding: 2px 10px; background: transparent; color: var(--color-ink); cursor: pointer; white-space: nowrap; }
+[data-pos-sale] .pos-buyotp:disabled { color: var(--color-ink-muted); cursor: not-allowed; }
+[data-pos-sale] .pos-buyotp.is-ok { border-style: solid; color: var(--color-badge-success-ink); background: var(--color-badge-success-bg); cursor: default; }
 [data-pos-sale] .pos-photo { position: relative; min-height: 86px; border: 1.5px dashed var(--color-border-strong); border-radius: var(--pos-r-s); display: grid;
     place-items: center; align-content: center; gap: 4px; color: var(--color-ink-muted); font-size: 13.5px; background: #fafcff; text-align: center; cursor: pointer; padding: 8px; }
 [data-pos-sale] .pos-photo:focus-within { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }

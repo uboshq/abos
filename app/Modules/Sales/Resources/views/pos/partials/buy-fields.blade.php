@@ -3,7 +3,7 @@
     ১ · কে বিক্রি করছেন (নাম, মোবাইল + OTP, NID, ছবি) · ২ · যন্ত্রটা কী (IMEI, মডেল, NEIR) · ৩ · অবস্থার যাচাই ও দাম (১২টা প্রশ্ন, গ্রেড, ফোনের ছবি)।
     ⓘ লেখার ঘর Alpine-এর `trade` আর `buy`-এ; জমা #pos-buyform দিয়ে — ছবির ঘর form="pos-buyform" দিয়ে সেই ফর্মের।
     ⛔ নিয়ম সার্ভারে ([[TradeInService::assertCanTakeIn()]], [[TradeInService::assertBuyBackEvidence()]]) — এখানে কেবল আগেভাগে দেখানো।
-    ⓘ OTP পাঠানোর ব্যবস্থা কোডে নেই — বোতাম নেভানো, "শীঘ্রই"; জাল OTP নয়।
+    ⭐ OTP — দোকান সেটিং-এ চালু করলে তবেই ঘরটা আসে; কোড যায় বিক্রেতার খাতার নম্বরে ([[SellerOtp]])।
 --}}
 @php($checkList = \App\Modules\Sales\Support\BuyBackChecks::QUESTIONS)
 <div class="pos-buygrid">
@@ -19,9 +19,21 @@
                 <output class="pos-buyin" :class="tradeWalkin ? '' : 'is-ok'" x-text="tradeWalkin ? '—' : custName"></output></label>
             <label class="pos-buyf"><span>{{ __('sales::counter.buy_mobile') }} <i class="pos-req">*</i></span>
                 <span class="pos-buyin tabular-nums"><span x-text="custPhone || '—'"></span>
-                    <button type="button" class="pos-buyotp" aria-disabled="true" title="{{ __('sales::counter.buy_otp_soon') }}">{{ __('sales::counter.buy_otp') }} · {{ __('sales::counter.k_soon') }}</button>
+                    <template x-if="features.seller_otp && ! buyOtpOk">
+                        <button type="button" class="pos-buyotp" @click.prevent="buyOtpSend()" :disabled="buyOtp.busy || tradeWalkin || ! custPhone" data-buy-otp-send
+                                x-text="buyOtp.sent ? @js(__('sales::counter.buy_otp_again')) : @js(__('sales::counter.buy_otp'))"></button>
+                    </template>
+                    <template x-if="features.seller_otp && buyOtpOk"><b class="pos-buyotp is-ok">✓ {{ __('sales::counter.buy_otp_done') }}</b></template>
                 </span></label>
         </div>
+        <template x-if="features.seller_otp && ! tradeWalkin && (buyOtp.sent || buyOtp.msg !== '') && ! buyOtpOk">
+            <div class="pos-buyrow" data-buy-otp>
+                <label class="pos-buyf" x-show="buyOtp.sent"><span>{{ __('sales::counter.buy_otp_code') }} <i class="pos-req">*</i></span>
+                    <span class="pos-buyin tabular-nums"><input type="text" x-model="buyOtp.code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" @keydown.enter.prevent="buyOtpCheck()">
+                        <button type="button" class="pos-buyotp" @click.prevent="buyOtpCheck()" :disabled="buyOtp.busy">{{ __('sales::counter.bs_pts_verify') }}</button></span></label>
+                <p class="pos-hint" role="status" x-show="buyOtp.msg !== ''" x-text="buyOtp.msg"></p>
+            </div>
+        </template>
         <div class="pos-buyrow">
             <label class="pos-buyf"><span>{{ __('sales::counter.buy_nid') }} <i class="pos-req">*</i></span>
                 <input type="text" class="pos-buyin tabular-nums" x-model="trade.nid" :placeholder="buyKeptNid" @change="checkSeller()" inputmode="numeric" autocomplete="off" maxlength="30"></label>

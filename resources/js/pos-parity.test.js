@@ -61,6 +61,42 @@ describe('one NID selling too often', () => {
     })
 })
 
+describe("the code on the seller's mobile", () => {
+    it('is asked for this seller only, and a late answer never verifies the next one', async () => {
+        const asked = []
+        const old = globalThis.fetch
+        let answer
+        globalThis.fetch = (url, o) => { asked.push([url, JSON.parse(o.body)]); return new Promise((r) => { answer = (j) => r({ ok: true, json: async () => j }) }) }
+        try {
+            const c = counter({ trade: { kept_nid: {}, guides: {} }, features: { seller_otp: true }, urls: { pointsOtp: '/otp', pointsVerify: '/verify' } })
+            c.custId = '4'
+            c.custPhone = '01819-556677'
+            let p = c.buyOtpSend()
+            expect(asked[0][0]).toBe('/otp')
+            expect(asked[0][1]).toMatchObject({ purpose: 'seller', customer_id: '4', phone: '01819-556677' })
+            answer({ ok: true, message: 'sent' })
+            await p
+            expect([c.buyOtp.sent, c.buyOtp.msg, c.buyOtpOk]).toEqual([true, 'sent', false])
+
+            c.buyOtp.code = '123456'
+            p = c.buyOtpCheck()
+            expect(asked[1][1]).toMatchObject({ purpose: 'seller', code: '123456' })
+            c.custId = '5'
+            answer({ ok: true })
+            await p
+            expect(c.buyOtpOk).toBe(false)
+
+            c.custId = '4'
+            p = c.buyOtpCheck()
+            answer({ ok: true })
+            await p
+            expect(c.buyOtpOk).toBe(true)
+        } finally {
+            globalThis.fetch = old
+        }
+    })
+})
+
 describe('a seller whose NID is on file', () => {
     it('needs no NID or photo again, until another NID is typed', () => {
         const c = counter({ trade: { kept_nid: { 4: '••••6789' }, sold_before: {}, guides: {} }, startMode: 'buy' })

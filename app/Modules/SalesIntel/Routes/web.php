@@ -19,7 +19,6 @@ use App\Modules\SalesIntel\Http\Controllers\ReviewController;
 use App\Modules\SalesIntel\Http\Controllers\SalesIntelReportController;
 use App\Modules\SalesIntel\Http\Controllers\SettingsPageController;
 use App\Modules\SalesIntel\Http\Controllers\SalesRouteController;
-use App\Modules\SalesIntel\Http\Controllers\SoonController;
 use App\Modules\SalesIntel\Http\Controllers\TodayController;
 use App\Modules\SalesIntel\Http\Controllers\ReconcileController;
 use App\Modules\SalesIntel\Http\Controllers\SubmittedController;
@@ -29,8 +28,6 @@ use Illuminate\Support\Facades\Route;
 
 /*
  * ⭐ সেলস ইন্টেলিজেন্স (মালিক, ২৮ নভেম্বর ২০২৬; কাজ শুরু ১ ডিসেম্বর, নমুনা v2 "ok")।
- * ⓘ তৈরি পাতাগুলো আগে, তারপর বাকিগুলোর "শীঘ্রই আসছে" পাতা — নইলে `{page}` তৈরি পাতাকেও ধরে ফেলত।
- * ⓘ `{page}` কেবল জানা পাতাগুলোর একটা ([[SoonController::PAGES]]) — অজানা হলে 404।
  */
 Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->group(function () {
     // ⭐ ধাপ ২ — ডিস্ট্রিবিউটর (অনুমতি controller-এ: দেখা master.view, বদল master.manage)
@@ -146,7 +143,6 @@ Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->grou
         require __DIR__.'/connect.php';
     }
 
-    Route::get('/{page}', SoonController::class)->where('page', '[a-z0-9-]+')->name('soon');
 });
 
 /*

@@ -74,7 +74,7 @@ class SmsOutbox extends Model
     }
 
     /** ⛔ যে লেখায় গোপন কোড থাকে — পাতায় অঙ্কগুলো ঢাকা; ফোনে (গেটওয়ে) আসল লেখাই যায় */
-    public const SECRET_SOURCES = ['points_otp'];
+    public const SECRET_SOURCES = ['points_otp', 'seller_otp', 'beauty_booking_code'];
 
     /** ⭐ পাতায় দেখানোর লেখা — গোপন কোডের বার্তায় ৪+ অঙ্কের সারি "••••••" (লাইভ-পূর্ব রিভিউ, ২০ ডিসেম্বর ২০২৬) */
     public function shownBody(): string

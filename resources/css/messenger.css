@@ -178,8 +178,6 @@
 .msgr .hb { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 0; background: none; padding: 0; color: var(--wa-ico); flex: none; }
 .msgr .hb svg { width: 22px; height: 22px; }
 .msgr .hb:hover, .msgr .hb.on { background: rgba(11, 20, 26, .1); }
-.msgr .soon2 { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: #fef3c7; color: #92400e; white-space: nowrap; }
-.msgr .soon2 svg { width: 13px; height: 13px; }
 .msgr .km { position: absolute; right: 14px; top: 56px; z-index: 10; min-width: 230px; background: var(--m-pop); color: var(--wa-ink); border-radius: 10px; box-shadow: var(--m-shadow); padding: 8px 0; }
 .msgr .km button { width: 100%; display: flex; align-items: center; gap: 13px; padding: 10px 20px; font-size: 14.5px; white-space: nowrap; border: 0; background: none; text-align: left; }
 .msgr .km button:hover { background: var(--m-sel); }
@@ -484,7 +482,6 @@
     .msgr .wh .back { display: grid; }
     .msgr .mr { max-width: 85%; }
     .msgr .msgs { padding: 8px 3% 12px; }
-    .msgr .soon2 { display: none; }
     .msgr .rbar, .msgr .stage { padding-left: 16px; }
 }
 @media (max-width: 899px) {

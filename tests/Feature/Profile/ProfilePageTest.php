@@ -12,6 +12,8 @@ use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /**
@@ -52,7 +54,8 @@ final class ProfilePageTest extends TestCase
         $page->assertSee($this->me->name)
             ->assertSee('01711234567')
             ->assertSee(__('profile.edit'))
-            ->assertSee(__('profile.soon'));
+            // ⓘ নিজেকে বার্তা বা কল নয় — আর "শীঘ্রই" নেভানো বোতামও নয় (মালিক, ৩১ ডিসেম্বর ২০২৬)
+            ->assertDontSee('data-me-message', false)->assertDontSee('data-me-call', false)->assertDontSee('data-me-soon', false);
 
         // ⛔ বিবরণের লাইন নয় (মালিক, ১৯ নভেম্বর ২০২৬ রাত) — মাথায় কেবল নাম আর বোতাম
         $page->assertDontSee('data-page-subtitle', false);
@@ -80,6 +83,28 @@ final class ProfilePageTest extends TestCase
 
         // ⓘ "?as=other" ছাড়া নিজের লিংক নিজের পাতায় ফেরে
         $this->actingAs($this->me)->get('/people/'.$this->me->public_id)->assertRedirect(route('me.profile'));
+    }
+
+    /** ⭐ সহকর্মীর পাতায় "বার্তা" তাঁর কথোপকথন খোলে, "কল" কেবল LiveKit বসানো থাকলে; বার্তার অনুমতি না থাকলে কোনোটাই নয় */
+    public function test_a_colleagues_page_offers_a_message_and_a_call_only_when_they_work(): void
+    {
+        $page = '/people/'.$this->colleague->public_id;
+        config(['services.livekit.url' => '', 'services.livekit.key' => '', 'services.livekit.secret' => '']);
+        Permission::findOrCreate('messaging.use', 'web');
+        $this->me->givePermissionTo('messaging.use');
+        $this->colleague->givePermissionTo('messaging.use');
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $link = route('messaging.index', ['p' => $this->colleague->public_id]);
+        $this->actingAs($this->me->fresh())->get($page)->assertOk()->assertSee('href="'.e($link).'"', false)->assertDontSee('data-me-call', false);
+        $this->get($link)->assertOk()->assertSee('data-person="'.$this->colleague->id.'"', false);
+
+        config(['services.livekit.url' => 'wss://rtc.example.test', 'services.livekit.key' => 'k', 'services.livekit.secret' => 's']);
+        $this->get($page)->assertOk()->assertSee('data-me-call', false)->assertSee("person_id: '".$this->colleague->id."'", false);
+
+        $plain = User::factory()->create(['is_active' => true, 'current_company_id' => $this->me->current_company_id]);
+        $plain->companies()->attach($this->me->current_company_id, ['is_active' => true]);
+        $this->actingAs($plain)->get($page)->assertOk()->assertDontSee('data-me-message', false)->assertDontSee('data-me-call', false);
     }
 
     public function test_someone_outside_the_company_gets_404_on_the_web_and_the_api(): void

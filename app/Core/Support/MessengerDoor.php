@@ -22,4 +22,10 @@ final class MessengerDoor
             && AbosHead::on($user)
             && $user->can('messaging.use');
     }
+
+    /** ⓘ কল কেবল অফিসের LiveKit বসানো থাকলে (.env) — নইলে কলের বোতামই নেই */
+    public static function callsOn(): bool
+    {
+        return filled(config('services.livekit.url')) && filled(config('services.livekit.key')) && filled(config('services.livekit.secret'));
+    }
 }

@@ -37,7 +37,7 @@
                      sellerLedger: @js(\Illuminate\Support\Facades\Route::has('customer.show') && auth()->user()?->can('customer.view') ? route('customer.show', ['customer' => '__ID__']) : '') },
              devices: @js($devices), custPhones: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => (string) $c->phone])), emiPlans: @js($emiPlans ?? []),
              custLimits: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => $c->effectiveCreditLimit()])), trade: @js($trade),
-             cardTerminals: @js($cardTerminals ?? []), qrMethodIds: @js($qrMethodIds ?? []), features: @js(($features ?? []) + ['points_otp' => app(\App\Modules\Sales\Services\PointsOtp::class)->on(), 'gift_card_product' => app(\App\Core\Contracts\CounterGiftCards::class)->cardProductId(), 'allow_negative' => (bool) app(\App\Core\Services\SettingsService::class)->get('sales.allow_negative_stock', false)]),
+             cardTerminals: @js($cardTerminals ?? []), qrMethodIds: @js($qrMethodIds ?? []), features: @js(($features ?? []) + ['points_otp' => app(\App\Modules\Sales\Services\PointsOtp::class)->on(), 'seller_otp' => app(\App\Modules\Sales\Services\SellerOtp::class)->on(), 'gift_card_product' => app(\App\Core\Contracts\CounterGiftCards::class)->cardProductId(), 'allow_negative' => (bool) app(\App\Core\Services\SettingsService::class)->get('sales.allow_negative_stock', false)]),
              cartBack: @js($errors->any() ? (string) old('idempotency_key', '') : ''),
              resumedCharge: @js($resumedCharge ?? '0'),
              oldDelivery: { address: @js((string) old('delivery_address', '')), phone: @js((string) old('delivery_phone', '')) },
@@ -741,11 +741,10 @@
 
         {{-- ── নিচে: চাবির সারি — নমুনার ক্রম, নাম আর রং (s1 বিক্রি · s3 বদল · s4 পুরনো কেনা; CO, ১৮ ডিসেম্বর ২০২৬).
              ⓘ নমুনার বাইরের চাবিগুলো (F2, F11, Ctrl+P, Alt+T, Alt+B, F7, Ctrl+D, Alt+W) মোছা হয়নি — "আরও ▾"-এ, কি-বোর্ডে আগের মতোই চলে।
-             ⓘ যে কাজের পাতা এখনো নেই, তার বোতাম নিভে থাকে, টুলটিপে "শীঘ্রই" ── --}}
+             ⓘ যে খাতা দেখার অনুমতি নেই, তার বোতামও নেই ── --}}
         @php
             $pieceBook = \Illuminate\Support\Facades\Route::has('inventory.serial.index') && auth()->user()?->can('inventory.serial.view') ? route('inventory.serial.index') : null;
             $claimBook = \Illuminate\Support\Facades\Route::has('pos.warranty') && auth()->user()?->can('pos.view') ? route('pos.warranty') : null;
-            $soon = __('sales::counter.k_soon');
         @endphp
         @include('sales::pos.partials.bill-asks')
         <nav class="pos-keys" aria-label="{{ __('sales::counter.keys') }}">
@@ -769,13 +768,9 @@
             <button type="button" class="pos-kb is-pk" @click="openPieces()" :disabled="! hasTracked">{{ __('sales::counter.k_pieces') }}<kbd>Alt+I</kbd></button>
             @if ($pieceBook)
                 <button type="button" class="pos-kb is-pk" @click="openPieceBook(@js($pieceBook), 'serial')" title="{{ __('sales::counter.k_history_hint') }}">{{ __('sales::counter.k_history') }}<kbd>Alt+H</kbd></button>
-            @else
-                <button type="button" class="pos-kb is-pk is-off" aria-disabled="true" title="{{ $soon }}">{{ __('sales::counter.k_history') }}<kbd>Alt+H</kbd></button>
             @endif
             @if ($claimBook)
                 <button type="button" class="pos-kb is-pk" @click="openPieceBook(@js($claimBook), 'q')" title="{{ __('sales::counter.k_claim_hint') }}">{{ __('sales::counter.k_claim') }}<kbd>Alt+R</kbd></button>
-            @else
-                <button type="button" class="pos-kb is-pk is-off" aria-disabled="true" title="{{ $soon }}">{{ __('sales::counter.k_claim') }}<kbd>Alt+R</kbd></button>
             @endif
             <button type="button" class="pos-kb is-pk" @click="emiKey()" :disabled="! hasEmi || lines.length === 0"
                     :title="hasEmi ? @js(__('sales::counter.k_emi_hint')) : @js(__('sales::counter.emi_none'))">{{ __('sales::counter.k_emi') }}<kbd>Alt+E</kbd></button>
@@ -972,4 +967,6 @@
             </form>
         </div>
     </div>
+
+    @include('sales::pos.partials.lock')
 </x-layouts.app>

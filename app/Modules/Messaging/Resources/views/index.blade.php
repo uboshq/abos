@@ -49,6 +49,7 @@
          data-routes="{{ json_encode($msgrRoutes, JSON_UNESCAPED_SLASHES) }}"
          data-me="{{ json_encode($msgrMe, JSON_UNESCAPED_UNICODE) }}"
          data-open="{{ $open ?? '' }}"
+         data-person="{{ $person ?? '' }}"
          data-calls="{{ ($callsOn ?? false) ? '1' : '0' }}"
          data-meetings="{{ ($meetingsOn ?? false) ? '1' : '0' }}"
          data-locale="{{ app()->getLocale() }}"
@@ -109,7 +110,6 @@
                 {{-- ⓘ calls only when the office LiveKit is set up (LIVEKIT_URL/KEY/SECRET in .env) — otherwise no call button
                      and no group-call badge at all (calls_off, [[LiveKitToken::configured()]]) --}}
                 @if ($callsOn ?? false)
-                    @unless ($meetingsOn ?? false)<span class="soon2" data-group-only hidden><svg aria-hidden="true"><use href="#mg-clock"/></svg>{{ __('messaging::web.group_calls_soon') }}</span>@endunless
                     <button type="button" class="hb" data-act="call-video" aria-label="{{ __('messaging::web.video_call') }}" title="{{ __('messaging::web.video_call') }}"><svg><use href="#mg-video"/></svg></button>
                     <button type="button" class="hb" data-act="call-voice" aria-label="{{ __('messaging::web.voice_call') }}" title="{{ __('messaging::web.voice_call') }}"><svg><use href="#mg-phone"/></svg></button>
                 @endif

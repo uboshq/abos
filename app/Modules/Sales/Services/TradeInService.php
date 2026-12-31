@@ -237,6 +237,10 @@ final class TradeInService
     {
         $in = $this->withKeptNid($in, $seller, $photos);
         $this->assertCanTakeIn($in, $seller, $walkInId);
+        // ⭐ বিক্রেতার মোবাইলের কোড — দোকান চালু করলে তবেই; সই চাওয়ার আগেই, যাতে ম্যানেজারের কাছে অযাচাই বিক্রেতা না যায় ([[SellerOtp]])
+        if ($photos !== null) {
+            app(SellerOtp::class)->assertAgreed($seller, (int) auth()->id());
+        }
 
         $price = bcadd((string) $in['price'], '0', 4);
         $limit = (string) (app(SettingsService::class)->get('sales.buyback_cash_limit', 0) ?: '0');

@@ -230,6 +230,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // কোম্পানির সেটিং; বাকি সব কাজের আগে, যাতে মেয়াদ-পেরোনো সেশন কিছুই না ছোঁয়
             \App\Http\Middleware\LogsOutWhenIdle::class,
 
+            // ⭐ কাউন্টারের লক (Ctrl+L) — তালা থাকলে এই লগইনের কোনো পাতা বা লেখা চলে না ([[ScreenLock]]); বেরোনোর ঘড়ির পরে, বাকি কাজের আগে
+            \App\Http\Middleware\ScreenLock::class,
+
             // ⭐ লগইনের পরে একবার — "কতক্ষণ কিছু না করলে বেরিয়ে যাবেন?" (মালিক, ৮ ডিসেম্বর ২০২৬); ঘড়ির পরে, যাতে মেয়াদ-পেরোনো সেশন আগে বের হয়
             \App\Http\Middleware\AsksForIdleMinutesOnce::class,
 

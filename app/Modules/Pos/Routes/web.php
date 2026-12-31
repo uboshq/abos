@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Modules\Pos\Http\Controllers\SoonController;
 use App\Modules\Purchase\Http\Controllers\DirectPurchaseController;
 use Illuminate\Support\Facades\Route;
 
@@ -139,5 +138,11 @@ Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(functi
     Route::post('/efd-link/devices/{device}/toggle', [\App\Modules\Pos\Http\Controllers\EfdController::class, 'toggle'])->whereNumber('device')->name('efd_link.toggle');
     Route::post('/efd-link/sends/{send}/retry', [\App\Modules\Pos\Http\Controllers\EfdController::class, 'retry'])->whereNumber('send')->name('efd_link.retry');
     Route::post('/efd-link/sends/{send}/record', [\App\Modules\Pos\Http\Controllers\EfdController::class, 'record'])->whereNumber('send')->name('efd_link.record');
-    Route::get('/{page}', SoonController::class)->where('page', '[a-z0-9-]+')->name('soon');
+    // ⭐ কার্ড মেশিন (ECR) — চাবি pos.settings.manage কন্ট্রোলারে (মালিক, ৩১ ডিসেম্বর ২০২৬)
+    Route::get('/card-machines', [\App\Modules\Pos\Http\Controllers\CardMachineController::class, 'index'])->name('card_machines');
+    Route::post('/card-machines', [\App\Modules\Pos\Http\Controllers\CardMachineController::class, 'store'])->name('card_machines.store');
+    Route::get('/card-machines/{machine}/edit', [\App\Modules\Pos\Http\Controllers\CardMachineController::class, 'edit'])->whereNumber('machine')->name('card_machines.edit');
+    Route::put('/card-machines/{machine}', [\App\Modules\Pos\Http\Controllers\CardMachineController::class, 'update'])->whereNumber('machine')->name('card_machines.update');
+    Route::post('/card-machines/{machine}/toggle', [\App\Modules\Pos\Http\Controllers\CardMachineController::class, 'toggle'])->whereNumber('machine')
+        ->middleware('throttle:30,1,pos-machine-toggle')->name('card_machines.toggle');
 });

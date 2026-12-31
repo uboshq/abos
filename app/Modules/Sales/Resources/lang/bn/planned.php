@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 // মেনুতে আগে বসানো পর্দা — [[PlannedScreenController]]
 return [
-    'being_built' => 'এই পর্দাটা তৈরি হচ্ছে — মেনুতে আগে বসানো হয়েছে, কাজ শেষ হলে এখানেই খুলবে।',
     'quotation_new' => 'নতুন উদ্ধৃতি',
     'quotation_list' => 'উদ্ধৃতির তালিকা',
     'quotation_compare' => 'উদ্ধৃতির তুলনা',
@@ -50,6 +49,4 @@ return [
     'about_pricing_territory' => 'এলাকা বা অঞ্চল ধরে আলাদা দাম।',
     'pricing_special' => 'বিশেষ দাম',
     'about_pricing_special' => 'নির্দিষ্ট সময় বা নির্দিষ্ট চুক্তির জন্য বিশেষ দাম।',
-    'pricing_dynamic' => 'গতিশীল দাম',
-    'about_pricing_dynamic' => 'পরিমাণ, মজুদ বা সময় অনুযায়ী নিজে থেকে বদলানো দাম।',
 ];

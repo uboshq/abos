@@ -69,7 +69,7 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
         'control' => ['pos.void_audit', 'pos.manager_override', 'pos.cash_variance', 'pos.loss_prevention'],
         'staff' => ['pos.cashiers', 'sales.commission.index', 'sales.target.index'],
         'devices' => ['pos.registers', 'pos.settings', 'pos.display'],
-        'settings' => ['pos.kinds', 'pos.emi_plans', 'pos.settings'],
+        'settings' => ['pos.kinds', 'pos.emi_plans', 'pos.card_machines', 'pos.settings'],
     ];
 
     private function posIn(string $edition): ModuleDefinition
@@ -218,6 +218,7 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
             'pos.reports',
             'pos.kinds',
             'pos.emi_plans',
+            'pos.card_machines',
             'pos.settings',
         ], $routes);
         $this->assertSame($this->routes($this->posIn('managio')), $routes);
@@ -249,14 +250,14 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
         $person = User::factory()->create(['current_company_id' => $company->id]);
         $person->companies()->attach($company->id);
 
-        $this->actingAs($person)->get(route('pos.soon', ['page' => 'counter']))->assertForbidden();
+        $this->actingAs($person)->get(route('pos.receipts'))->assertForbidden();
         $this->actingAs($person)->get(route('pos.dashboard'))->assertForbidden();
         $this->actingAs($person)->get(route('pos.reports'))->assertForbidden();
 
         $person->givePermissionTo('pos.view');
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        $this->actingAs($person->fresh())->get(route('pos.soon', ['page' => 'counter']))->assertOk();
+        $this->actingAs($person->fresh())->get(route('pos.receipts'))->assertOk();
         // ⛔ কাউন্টার দেখার চাবিতে সেটিং বদলানো যায় না — আলাদা চাবি pos.settings.manage
         $this->actingAs($person->fresh())->get(route('pos.settings'))->assertForbidden();
         $this->actingAs($person->fresh())->get(route('pos.dashboard'))->assertOk();

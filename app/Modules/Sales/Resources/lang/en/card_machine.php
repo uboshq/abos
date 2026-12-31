@@ -25,4 +25,9 @@ return [
     'charge_used' => 'Approval code :code has already been used on another bill.',
     'charge_other_method' => 'This card transaction belongs to another account\'s machine.',
     'charge_other_amount' => 'The machine approved ৳:charge, but this part is ৳:part — they must be equal.',
+    'name_needed' => 'Give the machine a name (at most 60 characters).',
+    'name_taken' => 'A machine with this name already exists.',
+    'method_locked' => 'This machine already has card payments, so its bank card cannot change. Add a new machine.',
+    'ref_long' => 'The terminal ID can have at most 40 characters.',
+    'charge_running' => 'A card payment is still running on this machine. Turn it off once it is finished or cancelled.',
 ];

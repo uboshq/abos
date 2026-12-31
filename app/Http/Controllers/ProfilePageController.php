@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\ProfileFacts;
+use App\Core\Support\MessengerDoor;
 use App\Http\Controllers\Api\MeDevicesController;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -73,9 +74,25 @@ final class ProfilePageController extends Controller
             'menu' => $this->menu->forUser($viewer),
             'profile' => $profile,
             'asOther' => $asOther,
+            'talk' => $this->talk($viewer, $owner),
             'devices' => $self ? app(MeDevicesController::class)->listFor($owner) : [],
             'security' => $self ? $this->security($owner) : null,
         ]);
+    }
+
+    /**
+     * ⭐ "বার্তা" আর "কল" — অন্যের পাতায়, দুজনেরই বার্তার অনুমতি থাকলে (মালিক, ৩১ ডিসেম্বর ২০২৬; আগে নেভানো "শীঘ্রই")।
+     *
+     * @return array{message: ?string, call: ?string}
+     */
+    private function talk(User $viewer, User $owner): array
+    {
+        $open = (int) $viewer->getKey() !== (int) $owner->getKey() && MessengerDoor::open($viewer) && $owner->can('messaging.use');
+
+        return [
+            'message' => $open ? route('messaging.index', ['p' => $owner->public_id]) : null,
+            'call' => $open && MessengerDoor::callsOn() ? (string) $owner->getKey() : null,
+        ];
     }
 
     /** @return array{password_url: ?string, two_step: bool, two_step_url: ?string, sessions_url: ?string, devices_url: ?string} */

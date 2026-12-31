@@ -112,7 +112,7 @@ const THREADS = [
     { id: 'G1', kind: 'group', title: 'বিক্রয় দল', subtitle: 'গ্রুপ · 5 জন', person: null, last: null, last_at: null, unread: 0, muted: false, member_count: 5 },
 ]
 
-function mountPage () {
+function mountPage (set = {}) {
     document.body.innerHTML = bladeToHtml('app/Modules/Messaging/Resources/views/index.blade.php')
     const root = document.querySelector('[data-msgr]')
     root.dataset.words = JSON.stringify(PAGE_WORDS)
@@ -121,6 +121,7 @@ function mountPage () {
     root.dataset.open = ''
     root.dataset.locale = 'bn'
     root.dataset.csrf = 't0k3n'
+    Object.assign(root.dataset, set)
 
     const sent = []
     globalThis.fetch = vi.fn(async (url, opts = {}) => {
@@ -135,6 +136,7 @@ function mountPage () {
             const body = JSON.parse(opts.body)
             return reply({ data: { id: '12', client_id: body.client_id, kind: 'text', text: body.text, mine: true, at: new Date().toISOString(), state: 'sent', reply_to: null } }, 201)
         }
+        if (u === '/messages/x/direct') return reply({ data: THREADS[0] })
         if (u === '/messages/x/threads/T1') return reply({ data: { ...THREADS[0], members: [RAKIB] } })
         if (u.startsWith('/messages/x/papers/find')) return reply({ data: [{ type: 'SalesInvoice', id: 'P1', no: 'INV-0042', title: 'বিক্রয় চালান', amount: '৳1,200', party: 'রহিম ট্রেডার্স' }] })
         if (u === '/messages/x/papers') return reply({ data: { sent: 1, thread_ids: ['T1'] } }, 201)
@@ -170,6 +172,20 @@ describe('ক — বার্তার পাতা (WhatsApp ওয়েব�
         const send = root.querySelector('[data-act="send"]')
         expect(send.hidden).toBe(false)
         expect(send.classList.contains('mic')).toBe(true)
+    })
+
+    it('প্রোফাইলের "বার্তা" — পাতা খুলেই ঐ মানুষের কথোপকথন; গ্রুপ-কল বন্ধ থাকলে গ্রুপে কলের বোতাম নেই, মানুষে আছে', async () => {
+        const { root, sent } = mountPage({ person: '7', meetings: '0' })
+        await flush()
+        await flush()
+        expect(sent.find((x) => x.url === '/messages/x/direct')?.body).toBe(JSON.stringify({ person: 7 }))
+        expect(root.querySelector('[data-head-title]').textContent).toBe('রাকিব হাসান')
+        const voice = root.querySelector('[data-act="call-voice"]')
+        expect(voice.hidden).toBe(false)
+
+        root.querySelectorAll('.crow')[1].click()
+        await flush()
+        expect(voice.hidden).toBe(true)
     })
 
     it('"বলে লিখুন" — ব্রাউজারে Web Speech না থাকলে লুকানো', () => {
