@@ -6,10 +6,10 @@
     তাই ঘরটা কেবল দেখানো হয়।
 --}}
 <x-layouts.app :menu="$menu">
-    <x-slot:title>{{ $branch->exists ? $branch->code : __('system_admin::menu.branches') }}</x-slot:title>
+    <x-slot:title>{{ $branch->exists ? $branch->code : __('system_admin::action.new_branch') }}</x-slot:title>
 
     <x-slot:header>
-        <x-ui.page-header :title="$branch->exists ? $branch->code.' · '.$branch->name() : __('system_admin::menu.branches')" />
+        <x-ui.page-header :title="$branch->exists ? $branch->code.' · '.$branch->name() : __('system_admin::action.new_branch')" />
     </x-slot:header>
 
     {{-- ⭐ দফা ১৩: শেষ বদল আর বদলের ইতিহাস --}}

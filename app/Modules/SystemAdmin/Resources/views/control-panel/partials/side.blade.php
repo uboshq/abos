@@ -29,7 +29,15 @@
         </form>
         @endif
 
-        <nav aria-label="{{ __('system_admin::menu.control_panel') }}" class="space-y-3">
+        {{-- ⭐ ফোনে বিষয়ের তালিকা ভাঁজ করা — আগে তেরো সারি পেরিয়ে তবে পর্দার আসল ঘর আসত (৩১ ডিসেম্বর ২০২৬); চওড়া পর্দায় আগের মতো খোলা --}}
+        <label class="flex min-h-(--spacing-touch) cursor-pointer items-center justify-between rounded-(--radius-field) border border-(--color-border)
+                      bg-(--color-surface-card) px-3 text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--color-brand-500) lg:hidden">
+            <span>{{ collect($panel->groups())->flatMap(fn ($g) => $g['tabs'])->firstWhere('key', $tab)['label'] ?? __('system_admin::control.col_subject') }}</span>
+            <input type="checkbox" class="sr-only" data-control-unfold aria-label="{{ __('system_admin::control.col_subject') }}">
+            <x-ui.icon name="columns" :size="16" />
+        </label>
+
+        <nav aria-label="{{ __('system_admin::menu.control_panel') }}" data-control-nav class="space-y-3 max-lg:mt-2">
             @foreach ($panel->groups() as $group)
                 <div>
                     <p class="mb-1 px-2 text-2xs font-semibold uppercase tracking-wide text-(--color-ink-muted)">{{ $group['label'] }}</p>

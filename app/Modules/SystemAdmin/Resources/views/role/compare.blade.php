@@ -15,15 +15,8 @@
     <form method="GET" action="{{ route('system_admin.role.compare') }}" data-role-compare-form
           class="mb-4 flex flex-wrap items-end gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         @foreach (['a' => $a, 'b' => $b] as $key => $chosen)
-            <label class="grid min-w-0 flex-1 gap-1 text-sm sm:max-w-xs">
-                <span class="text-xs font-semibold text-(--color-ink-muted)">{{ $key === 'a' ? '1' : '2' }}</span>
-                <select name="{{ $key }}" class="min-h-(--spacing-touch) rounded-(--radius-field) border-(--color-border) text-sm">
-                    <option value="">{{ __('system_admin::permission.compare_pick') }}</option>
-                    @foreach ($roles as $r)
-                        <option value="{{ $r->id }}" @selected($chosen?->id === $r->id)>{{ $nameOf($r) }}</option>
-                    @endforeach
-                </select>
-            </label>
+            <x-ui.select :name="$key" :label="__('system_admin::permission.compare_'.($key === 'a' ? 'first' : 'second'))" class="min-w-0 flex-1 sm:max-w-xs"
+                         :options="$roles->mapWithKeys(fn ($r) => [$r->id => $nameOf($r)])" :placeholder="__('system_admin::permission.compare_pick')" :selected="$chosen?->id" />
         @endforeach
         <x-ui.button type="submit" tone="primary">{{ __('system_admin::permission.compare_show') }}</x-ui.button>
     </form>

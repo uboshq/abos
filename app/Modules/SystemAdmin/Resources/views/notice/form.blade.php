@@ -34,12 +34,12 @@
                         required maxlength="160" />
 
             <label class="block">
-                <span class="mb-1 block text-2xs uppercase tracking-wide text-(--color-ink-muted)">
+                <span class="mb-1 block text-sm font-medium">
                     {{ __('system_admin::notice.body') }}
                 </span>
                 <textarea name="body" rows="6" maxlength="4000"
                           class="w-full rounded-(--radius-field) border border-(--color-border)
-                                 bg-(--color-surface-app) px-2 py-1.5 text-sm"
+                                 bg-(--color-surface-card) px-2 py-1.5 text-sm"
                 >{{ old('body', $notice->body) }}</textarea>
             </label>
 

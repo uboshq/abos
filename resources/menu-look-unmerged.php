@@ -469,6 +469,7 @@ return [
             'pos::menu.markdowns' => ['offers', 'trending-down'],
             'pos::menu.cashiers' => ['staff', 'lock'],
             'pos::menu.registers' => ['money', 'door-open'],
+            'pos::menu.card_machines' => ['money', 'scan-text'],
             'pos::menu.emi_plans' => ['money', 'calendar-cog'],
         ],
         'notification' => [

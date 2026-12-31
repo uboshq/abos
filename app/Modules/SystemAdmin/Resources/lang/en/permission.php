@@ -7,6 +7,8 @@ declare(strict_types=1);
  * See the Bengali file for why this exists.
  */
 return [
+    'compare_first' => 'First role',
+    'compare_second' => 'Second role',
     'subjects' => [
         // ⓘ ২২ ডিসেম্বর ২০২৬ — বিউটি, অনলাইন, সার্ভিস, টাকা ফেরতের নতুন অনুমতির নাম (TheRoleScreenSaidCoaAndTillTest)
         'beauty' => 'Beauty & wellness (whole module)',

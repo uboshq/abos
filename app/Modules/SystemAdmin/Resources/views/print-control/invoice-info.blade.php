@@ -14,14 +14,15 @@
 
     <x-slot:header>
         <x-ui.page-header :title="__('system_admin::settings.print_title')"
-                          :subtitle="__('system_admin::settings.print_note')" />
+                          :subtitle="__('system_admin::settings.print_note')" data-print-head>
+            <x-slot:actions>@include('system_admin::print-control.partials.papers', ['current' => 'invoice_info', 'inHead' => true])</x-slot:actions>
+        </x-ui.page-header>
     </x-slot:header>
 
     <x-ui.saved />
 
     {{-- ⭐ বাঁয়ে দলবদ্ধ তালিকা আর খোঁজা, ডানে পর্দা — ট্যাবের সারির বদলে (সিস্টেম পর্দার নকশা §১, ১০ অক্টোবর ২০২৬) --}}
     @component('system_admin::control-panel.partials.side', ['tab' => $tab])
-    @include('system_admin::print-control.partials.papers', ['current' => 'invoice_info'])
 
     {{-- ── কোন শাখার — প্রতিটার নিজের ঠিকানা ────────────────────────────── --}}
     <nav aria-label="{{ __('system_admin::settings.invoice_info_for') }}" data-branch-picker

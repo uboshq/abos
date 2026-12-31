@@ -73,7 +73,7 @@
         $rows[] = ['name' => '', 'light' => '', 'dark' => ''];
     @endphp
 
-    <div class="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div @class(['grid gap-4', 'xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' => $skin->exists])>
         <form method="POST"
               action="{{ $skin->exists ? route('system_admin.look.update', $skin) : route('system_admin.look.store') }}"
               class="space-y-4">
@@ -124,21 +124,21 @@
                                    placeholder="{{ __('core.look.token_name') }}"
                                    aria-label="{{ __('core.look.token_name') }}"
                                    class="w-full rounded-(--radius-field) border border-(--color-border)
-                                          bg-(--color-surface-app) px-2 py-1.5 font-mono text-sm">
+                                          bg-(--color-surface-card) px-2 py-1.5 font-mono text-sm">
 
                             <input type="text" name="tokens[{{ $i }}][light]"
                                    value="{{ $row['light'] }}"
                                    placeholder="{{ __('core.appearance.light') }}"
                                    aria-label="{{ __('core.appearance.light') }}"
                                    class="w-full rounded-(--radius-field) border border-(--color-border)
-                                          bg-(--color-surface-app) px-2 py-1.5 font-mono text-sm">
+                                          bg-(--color-surface-card) px-2 py-1.5 font-mono text-sm">
 
                             <input type="text" name="tokens[{{ $i }}][dark]"
                                    value="{{ $row['dark'] }}"
                                    placeholder="{{ __('core.appearance.dark') }}"
                                    aria-label="{{ __('core.appearance.dark') }}"
                                    class="w-full rounded-(--radius-field) border border-(--color-border)
-                                          bg-(--color-surface-app) px-2 py-1.5 font-mono text-sm">
+                                          bg-(--color-surface-card) px-2 py-1.5 font-mono text-sm">
                         </div>
                     @endforeach
 
@@ -151,21 +151,21 @@
                                    placeholder="{{ __('core.look.token_name') }}"
                                    aria-label="{{ __('core.look.token_name') }}"
                                    class="w-full rounded-(--radius-field) border border-(--color-border)
-                                          bg-(--color-surface-app) px-2 py-1.5 font-mono text-sm">
+                                          bg-(--color-surface-card) px-2 py-1.5 font-mono text-sm">
 
                             <input type="text"
                                    :name="'tokens[' + ({{ count($rows) }} + n - 1) + '][light]'"
                                    placeholder="{{ __('core.appearance.light') }}"
                                    aria-label="{{ __('core.appearance.light') }}"
                                    class="w-full rounded-(--radius-field) border border-(--color-border)
-                                          bg-(--color-surface-app) px-2 py-1.5 font-mono text-sm">
+                                          bg-(--color-surface-card) px-2 py-1.5 font-mono text-sm">
 
                             <input type="text"
                                    :name="'tokens[' + ({{ count($rows) }} + n - 1) + '][dark]'"
                                    placeholder="{{ __('core.appearance.dark') }}"
                                    aria-label="{{ __('core.appearance.dark') }}"
                                    class="w-full rounded-(--radius-field) border border-(--color-border)
-                                          bg-(--color-surface-app) px-2 py-1.5 font-mono text-sm">
+                                          bg-(--color-surface-card) px-2 py-1.5 font-mono text-sm">
                         </div>
                     </template>
                 </div>
@@ -176,7 +176,7 @@
                 </button>
             </section>
 
-            <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
+            <x-ui.form-actions :cancel="route('system_admin.look.index')" />
         </form>
 
         <div class="space-y-4">

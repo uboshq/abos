@@ -63,11 +63,11 @@
         @else
             <form method="POST" action="{{ route('system_admin.ownership.update') }}"
                   class="rounded-(--radius-card) border border-(--color-danger)
-                         bg-(--color-badge-danger-bg) p-4 space-y-3">
+                         bg-(--color-surface-card) p-4 space-y-3">
                 @csrf
                 @method('PUT')
 
-                <label for="user_id" class="block text-sm text-(--color-badge-danger-ink)">
+                <label for="user_id" class="mb-1 block text-sm font-medium">
                     {{ __('system_admin::field.new_owner') }}
                 </label>
 
@@ -88,7 +88,7 @@
 
                 {{-- পাসওয়ার্ড — খোলা রেখে যাওয়া একটা স্ক্রিনই নইলে যথেষ্ট
                      হত পুরো প্রতিষ্ঠানটা হাতবদল করতে --}}
-                <label for="password" class="block text-sm text-(--color-badge-danger-ink)">
+                <label for="password" class="mb-1 block text-sm font-medium">
                     {{ __('auth.confirm_with_password') }}
                 </label>
 

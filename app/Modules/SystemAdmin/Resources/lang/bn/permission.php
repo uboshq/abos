@@ -20,6 +20,8 @@ declare(strict_types=1);
  * অনুমতি যোগ হলে পর্দা ভাঙে না, কেবল নামটা এখানে বসাতে হয়।
  */
 return [
+    'compare_first' => 'প্রথম রোল',
+    'compare_second' => 'দ্বিতীয় রোল',
     'subjects' => [
         // ⓘ ২২ ডিসেম্বর ২০২৬ — বিউটি, অনলাইন, সার্ভিস, টাকা ফেরতের নতুন অনুমতির নাম (TheRoleScreenSaidCoaAndTillTest)
         'beauty' => 'বিউটি ও ওয়েলনেস (পুরো মডিউল)',

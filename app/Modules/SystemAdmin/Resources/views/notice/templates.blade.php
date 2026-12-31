@@ -65,10 +65,10 @@
                 <x-ui.field name="summary" :label="__('core.notice.summary_label')" maxlength="300" />
 
                 <div>
-                    <label for="body" class="mb-1 block text-sm">{{ __('core.notice.body_label') }}</label>
+                    <label for="body" class="mb-1 block text-sm font-medium">{{ __('core.notice.body_label') }}</label>
                     <textarea name="body" id="body" rows="5" maxlength="4000"
                               class="w-full rounded-(--radius-field) border border-(--color-border)
-                                     bg-(--color-surface-app) px-3 py-2 text-sm">{{ old('body') }}</textarea>
+                                     bg-(--color-surface-card) px-3 py-2 text-sm">{{ old('body') }}</textarea>
                 </div>
 
                 <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>

@@ -30,7 +30,7 @@
         @foreach ($groups as $group)
             <section data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
                 <h2 class="border-b border-(--color-border) bg-(--color-section-head) px-4 py-2 text-sm font-semibold">{{ $group['label'] }}</h2>
-                <div class="grid gap-x-4 px-4 py-2 sm:grid-cols-2 xl:grid-cols-3">
+                <div class="grid gap-x-10 px-4 py-2 sm:grid-cols-2 xl:grid-cols-3">
                     @foreach ($group['codes'] as $code)
                         <div class="flex items-center gap-3 py-2 text-sm">
                             <span class="flex-1">{{ $board->label($code) }}</span>

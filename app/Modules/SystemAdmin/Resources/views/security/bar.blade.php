@@ -83,16 +83,16 @@
                 ['phones', __('system_admin::security.phones'), (string) $everyone->sum('phones'), ...$cardLooks['phones']],
                 ['logout', __('system_admin::security.auto_logout'), $logoutMinutes > 0 ? __('system_admin::security.minutes', ['n' => $logoutMinutes]) : __('system_admin::security.never'), ...$cardLooks['logout']],
             ] as [$key, $label, $value, $a, $b, $icon])
-                <div class="list-card" data-security-card="{{ $key }}" style="--a: {{ $a }}; --b: {{ $b }}">
+                {{-- ⓘ শেষ টাইলটা নিজেই লিংক — ভেতরে আলাদা "বদলান" বসলে সংখ্যার উপর পড়ত (৩১ ডিসেম্বর ২০২৬) --}}
+                <{{ $key === 'logout' ? 'a' : 'div' }} class="list-card" data-security-card="{{ $key }}"
+                     @if ($key === 'logout') data-security-logout href="{{ route('system_admin.control-panel', ['find' => __('system_admin::settings.auto_logout_minutes')]) }}" title="{{ __('system_admin::security.change') }}" @endif
+                     style="--a: {{ $a }}; --b: {{ $b }}">
                     <span class="list-card-icon" aria-hidden="true"><x-ui.icon :name="$icon" :size="14" /></span>
                     <span class="min-w-0">
                         <span class="list-card-label">{{ $label }}</span>
                         <span class="list-card-value num">{{ $value }}</span>
                     </span>
-                    @if ($key === 'logout')
-                        <a data-security-logout href="{{ route('system_admin.control-panel', ['find' => __('system_admin::settings.auto_logout_minutes')]) }}" class="ms-auto text-xs font-semibold underline">{{ __('system_admin::security.change') }}</a>
-                    @endif
-                </div>
+                </{{ $key === 'logout' ? 'a' : 'div' }}>
             @endforeach
         </div>
 

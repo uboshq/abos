@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 /** System Administration-এর বোতামের লেখা। */
 return [
+    'new_branch' => 'New branch',
+    'new_company' => 'New company',
     'new_user' => 'New user',
     'new_role' => 'New role',
     'remove_logo' => 'Remove the logo',

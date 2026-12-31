@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\SystemAdmin\Http\Controllers;
 
+use App\Core\Engines\Print\PaperSize;
 use App\Core\ListFilter\Facets;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Services\ListExport;
@@ -170,7 +171,7 @@ class ControlPanelController extends Controller implements HasMiddleware
                 continue;
             }
 
-            $rows[] = [...$row, 'value' => $this->settings->get($key)];
+            $rows[] = [...$row, 'value' => $this->settings->get($key), 'choices' => $this->choices($definition)];
         }
 
         $rows = collect($rows);
@@ -206,6 +207,43 @@ class ControlPanelController extends Controller implements HasMiddleware
         ]);
     }
 
+    /**
+     * বাছাইয়ের ঘরের মান => পর্দার নাম। ⓘ নাম ঘোষণার `option_label` থেকে, না থাকলে কাগজের মাপের নিজের নাম ([[PaperSize]]);
+     * আগে এই পর্দায় "served" বা "on_expiry" কাঁচা বসত (৩১ ডিসেম্বর ২০২৬)।
+     *
+     * @param  array<string, mixed>  $definition
+     * @return array<string, string>|null
+     */
+    private function choices(array $definition): ?array
+    {
+        if (empty($definition['options'])) {
+            return null;
+        }
+
+        $options = is_callable($definition['options']) ? call_user_func($definition['options']) : $definition['options'];
+
+        if (! array_is_list($options)) {
+            return array_map(fn ($name): string => is_string($name) ? (string) __($name) : (string) $name, $options);
+        }
+
+        $named = [];
+        foreach ($options as $option) {
+            $option = (string) $option;
+            if (isset($definition['option_label'])) {
+                $named[$option] = (string) __($definition['option_label'].$option);
+
+                continue;
+            }
+            try {
+                $named[$option] = PaperSize::of($option)->label();
+            } catch (\InvalidArgumentException) {
+                $named[$option] = $option;
+            }
+        }
+
+        return $named;
+    }
+
     /** নামানো ফাইলে এখন যা দেখা যাচ্ছে — বিষয়, মডিউল, নিয়ন্ত্রণ, মান, শেষ বদল */
     private function offerAsAFile(Collection $rows): void
     {
@@ -224,7 +262,7 @@ class ControlPanelController extends Controller implements HasMiddleware
             'setting' => $r['text'],
             'level' => implode(', ', array_filter([$r['per_branch'] ? __('system_admin::control.level_branch') : null,
                 $r['signed'] ? __('system_admin::control.level_signed') : null, $r['product'] ? __('system_admin::control.level_product') : null])),
-            'value' => is_bool($r['value']) ? __('system_admin::control.value_'.($r['value'] ? 'on' : 'off')) : (is_scalar($r['value']) ? (string) $r['value'] : ''),
+            'value' => is_bool($r['value']) ? __('system_admin::control.value_'.($r['value'] ? 'on' : 'off')) : (is_scalar($r['value']) ? (string) ($r['choices'][(string) $r['value']] ?? $r['value']) : ''),
             default => $r['changed'] !== null ? DateFormat::spoken($r['changed']) : '',
         });
     }

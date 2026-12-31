@@ -419,6 +419,7 @@ a.role-item:hover { background: var(--color-surface-hover); }
 }
 
 @media (max-width: 640px) {
-    .role-cards { grid-template-columns: 1fr; }
+    .role-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .role-cards > :last-child { grid-column: 1 / -1; }
     .role-legend { margin-left: 0; }
 }

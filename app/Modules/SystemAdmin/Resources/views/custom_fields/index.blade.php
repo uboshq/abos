@@ -92,7 +92,7 @@
                     <span class="mb-1 block text-sm font-medium">{{ __('core.custom_field.options') }}</span>
                     <textarea name="options" rows="3"
                               class="w-full rounded-(--radius-field) border border-(--color-border)
-                                     bg-(--color-surface-app) px-2 py-1.5 text-sm">{{ old('options') }}</textarea>
+                                     bg-(--color-surface-card) px-2 py-1.5 text-sm">{{ old('options') }}</textarea>
                     <span class="mt-1 block text-2xs text-(--color-ink-muted)">
                         {{ __('core.custom_field.options_hint') }}
                     </span>
@@ -167,7 +167,7 @@
                                     </span>
                                     <textarea name="options" rows="2"
                                               class="w-full rounded-(--radius-field) border border-(--color-border)
-                                                     bg-(--color-surface-app) px-2 py-1.5 text-sm">{{ implode("\n", $field->optionList()) }}</textarea>
+                                                     bg-(--color-surface-card) px-2 py-1.5 text-sm">{{ implode("\n", $field->optionList()) }}</textarea>
                                 </label>
                             @endif
                         </form>

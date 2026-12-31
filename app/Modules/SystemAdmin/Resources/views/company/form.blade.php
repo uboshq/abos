@@ -19,11 +19,11 @@
 @endphp
 
 <x-layouts.app :menu="$menu">
-    <x-slot:title>{{ $isNew ? __('core.action.create') : $company->name() }}</x-slot:title>
+    <x-slot:title>{{ $isNew ? __('system_admin::action.new_company') : $company->name() }}</x-slot:title>
 
     <x-slot:header>
         <x-ui.page-header
-            :title="$isNew ? __('core.action.create') : $company->name()"
+            :title="$isNew ? __('system_admin::action.new_company') : $company->name()"
             :subtitle="__('system_admin::menu.companies')" />
     </x-slot:header>
 
@@ -69,8 +69,7 @@
                                 :hint="__('system_admin::message.code_needs_confirm', ['code' => $company->code])" />
 
                     <x-ui.field name="code_confirm" :label="__('system_admin::field.confirm_old_code', ['code' => $company->code])"
-                                :value="old('code_confirm')"
-                                :hint="__('system_admin::message.code_locked')" />
+                                :value="old('code_confirm')" />
                 @else
                     {{-- ⓘ লুকানো নয়, তালাবদ্ধ: কোডটা দেখা যায়, আর কেন বদলানো
                          যায় না সেটাও লেখা থাকে। --}}

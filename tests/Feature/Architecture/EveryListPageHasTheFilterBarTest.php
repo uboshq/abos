@@ -91,6 +91,7 @@ final class EveryListPageHasTheFilterBarTest extends TestCase
         'Documents/Resources/views/dashboard.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
         'Executive/Resources/views/alerts.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
         'Executive/Resources/views/daily-summary.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
+        'Finance/Resources/views/forecast/cash.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
         'Notification/Resources/views/deliveries/health.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
         'SalesIntel/Resources/views/board/index.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
         'SalesIntel/Resources/views/connect/docs.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',

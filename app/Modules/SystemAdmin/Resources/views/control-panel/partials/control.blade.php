@@ -1,7 +1,7 @@
 {{-- ⭐ এক সেটিংয়ের ঘর — পুরনো ট্যাবের হুবহু একই নাম, মান আর নিয়ম (বন্ধ ঘর `scope[]` বহন করে না, সাদা তালিকায় মান যায় নম্বর নয়) --}}
 @php
     $locked = $setting['type'] === 'boolean' && ! $settings->mayChange($setting['key'], auth()->user());
-    $choices = empty($setting['options']) ? null : (is_callable($setting['options']) ? call_user_func($setting['options']) : $setting['options']);
+    $choices = $setting['choices'] ?? null;
     $label = $setting['text'];
 @endphp
 @unless ($locked)
@@ -15,8 +15,8 @@
 @elseif ($choices !== null)
     <select form="board-form" name="settings[{{ $setting['key'] }}]" aria-label="{{ $label }}"
             class="h-(--spacing-field-compact) w-full max-w-56 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm">
-        @foreach ($choices as $key => $sample)
-            <option value="{{ array_is_list($choices) ? $sample : $key }}" @selected((string) $setting['value'] === (string) (array_is_list($choices) ? $sample : $key))>{{ is_string($sample) ? __($sample) : $sample }}</option>
+        @foreach ($choices as $value => $name)
+            <option value="{{ $value }}" @selected((string) $setting['value'] === (string) $value)>{{ $name }}</option>
         @endforeach
     </select>
 @else

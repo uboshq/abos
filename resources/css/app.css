@@ -3840,6 +3840,14 @@ main#main section[data-sales-target] :is(h2, h3, p, span, b, strong, small, div,
     }
 }
 
+/* ⓘ ফোনে তালিকার সারি নিজেই একটা কার্ড — ঘরে ঘরে পালা-রং বসলে কার্ডের মাঝখানে ভাঙা দাগ পড়ে; তাই রং কার্ডের, ঘরের নয় (৩১ ডিসেম্বর ২০২৬) */
+@media screen and (max-width: 767px) {
+    :root:not([data-theme='dark']) table.table-cards > tbody > tr:nth-child(n) > td:nth-child(n) {
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+}
+
 /* ⭐ খসড়ার বার — "না-জমা লেখা রাখা আছে · ফেরত আনুন · মুছুন" ([[form-draft.js]]; গভীর অডিট, ২১ ডিসেম্বর ২০২৬) */
 .form-draft-bar {
     display: flex;
@@ -3895,4 +3903,19 @@ dialog[data-report-panel][open] {
 
 dialog[data-report-panel]::backdrop {
     background: var(--color-ask-backdrop);
+}
+
+/* ⭐ কন্ট্রোল প্যানেল আর ছাপার বাঁয়ের তালিকা — ফোনে ভাঁজ করা, টিকে খোলে (৩১ ডিসেম্বর ২০২৬; control-panel/partials/side.blade.php) */
+@media (max-width: 1023px) {
+    [data-control-frame] > aside:not(:has([data-control-unfold]:checked)) [data-control-nav] { display: none; }
+}
+
+/* ⓘ সরু পর্দায় কার্ডের নাম সংখ্যাকে ঠেলে বাইরে বের করত — নাম ছোট হয়, সংখ্যা পুরো থাকে */
+@media (max-width: 1535px) {
+    :root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) .list-card-label {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
 }
