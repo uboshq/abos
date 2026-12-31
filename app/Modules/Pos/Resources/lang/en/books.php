@@ -50,7 +50,7 @@ return [
         'cancelled_at' => 'Cancelled at', 'by' => 'By', 'reason' => 'Reason', 'till' => 'Counter', 'cashier' => 'Cashier',
         'shift' => 'Shift', 'expected' => 'Expected', 'counted' => 'Counted', 'difference' => 'Variance', 'when' => 'When',
         'kind' => 'Kind', 'amount' => 'Amount', 'reference' => 'Slip / reference', 'witness' => 'Witness', 'shifts' => 'Shifts',
-        'open_now' => 'Open now', 'last_shift' => 'Last shift', 'code' => 'Code', 'name' => 'Name', 'branch' => 'Branch',
+        'hours' => 'Time worked (hours:minutes)', 'open_now' => 'Open now', 'last_shift' => 'Last shift', 'code' => 'Code', 'name' => 'Name', 'branch' => 'Branch',
         'state' => 'State', 'limit' => 'Cash limit', 'product' => 'Product', 'have' => 'On hand', 'level' => 'Level', 'to_order' => 'To order',
         'document' => 'Document', 'line_voids' => 'Line voids', 'no_sale' => 'No-sale opens', 'cancels' => 'Cancelled bills', 'short' => 'Cash short',
         'serial' => 'IMEI / serial', 'sold_on' => 'Sold on', 'warranty_to' => 'Warranty until',

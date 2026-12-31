@@ -9,24 +9,23 @@ use Illuminate\Support\Facades\Route;
 /**
  * ⭐ রিটেইল রিপোর্টের তালিকা — মালিক, ১২ ডিসেম্বর ২০২৬ (নমুনা ২, পর্দা ৫: "রিপোর্টের জন্য … পৃথিবীতে যত টাইপের রিপোর্ট আছে সব")।
  *
- * দোকানের চোখে ১২ ভাগ। প্রতিটা সারি হয় **আগে থেকে তৈরি** রিপোর্ট (রুট + slug), নয়তো **আসছে** (কেবল নাম)।
- * ⛔ তৈরি সারির নাম, চাবি আর সুইচ এখানে লেখা নয় — ব্যবহারকারীর নিজের মেনু ([[MenuBuilder::forUser()]]) থেকে ঠিকানা মিলিয়ে নেওয়া হয়,
+ * দোকানের চোখে ১২ ভাগ। ⛔ প্রতিটা সারি খোলা যায় এমন পাতা (রুট + slug) — "আসছে" বলে কিছু নেই (মালিক, ৩১ ডিসেম্বর ২০২৬)।
+ * ⛔ সারির নাম, চাবি আর সুইচ এখানে লেখা নয় — ব্যবহারকারীর নিজের মেনু ([[MenuBuilder::forUser()]]) থেকে ঠিকানা মিলিয়ে নেওয়া হয়,
  *   তাই সাইডবার যা দেখায় না, এখানেও দেখায় না (চাবি নেই, মডিউল বন্ধ); রিপোর্ট সেন্টারের একই নীতি ([[ReportCenterController]])।
- * ⓘ "আসছে" সারি সবাই দেখেন না — কেবল যাঁর রিপোর্ট সেন্টারে মালিকের তালিকা দেখার অধিকার আছে (মালিক/অ্যাডমিন), পরিকল্পনা বলে।
  */
 final class RetailReportCatalogue
 {
     /**
-     * ভাগ => সারি; সারি = [রুট, slug|null] (তৈরি) বা ['plan' => চাবি] (আসছে)।
+     * ভাগ => সারি; সারি = [রুট, slug|null]।
      *
-     * @var array<string, list<array{0?: string, 1?: ?string, plan?: string}>>
+     * @var array<string, list<array{0: string, 1: ?string}>>
      */
     public const GROUPS = [
         'sales' => [
-            ['sales.report.show', 'daily-summary'], ['plan' => 'by_hour'], ['sales.report.show', 'by-product'], ['plan' => 'by_category'],
+            ['sales.report.show', 'daily-summary'], ['sales.report.show', 'by-hour'], ['sales.report.show', 'by-product'], ['sales.report.show', 'by-category'],
             ['sales.report.show', 'by-brand'], ['sales.report.show', 'by-biller'], ['sales.report.show', 'money-in'],
-            ['sales.report.show', 'branch-sales'], ['plan' => 'weekday_hour'], ['sales.report.show', 'monthly'], ['sales.report.show', 'sales-trend'],
-            ['sales.report.show', 'register'], ['sales.return.report.show', 'by-reason'], ['plan' => 'voids'], ['sales.report.show', 'scheme-cost'],
+            ['sales.report.show', 'branch-sales'], ['sales.report.show', 'weekday-hour'], ['sales.report.show', 'monthly'], ['sales.report.show', 'sales-trend'],
+            ['sales.report.show', 'register'], ['sales.return.report.show', 'by-reason'], ['pos.void_audit', null], ['sales.report.show', 'scheme-cost'],
             // ⓘ পণ্যের ABC বিক্রির রিপোর্টের চাবিতে খোলে — স্টক ভাগে থাকলে শুধু-বিক্রির কর্মীও স্টক ভাগ দেখতেন
             ['sales.report.show', 'product-abc'],
         ],
@@ -39,22 +38,22 @@ final class RetailReportCatalogue
         'customers' => [
             ['customer.report.show', 'due-list'], ['customer.report.show', 'ageing'], ['accounts.report.show', 'customer-ledger'],
             ['customer.report.show', 'collection'], ['sales.report.show', 'customers-new'], ['sales.report.show', 'customer-abc'],
-            ['plan' => 'rfm'], ['plan' => 'lapsed'], ['plan' => 'points'], ['plan' => 'birthdays'],
+            ['sales.report.show', 'customers-rfm'], ['sales.report.show', 'customers-idle-30'], ['promotion.points.liability', null], ['pos.birthday_rewards', null],
         ],
         'profit' => [
-            ['sales.margin.report.show', 'margin'], ['plan' => 'profit_by_bill'], ['plan' => 'profit_by_cashier'], ['plan' => 'price_change_effect'],
-            ['sales.report.show', 'price-realisation'], ['accounts.report.final.profit_loss', null], ['plan' => 'year_on_year'],
+            ['sales.margin.report.show', 'margin'], ['sales.report.show', 'bill-profit'], ['sales.report.show', 'cashier-profit'], ['sales.report.show', 'price-change-effect'],
+            ['sales.report.show', 'price-realisation'], ['accounts.report.final.profit_loss', null], ['executive.compare', null],
         ],
         'purchase' => [
             ['purchase.report.show', 'register'], ['purchase.report.show', 'by-supplier'], ['purchase.report.show', 'price-history'],
             ['purchase.report.show', 'pending-orders'], ['purchase.report.show', 'uninvoiced'], ['purchase.cost_report.index', null],
         ],
         'serials' => [
-            ['inventory.serial.index', null], ['inventory.report.show', 'lot-trace'], ['plan' => 'warranty'], ['plan' => 'exchange_buyback'], ['plan' => 'emi_due'],
+            ['inventory.serial.index', null], ['inventory.report.show', 'lot-trace'], ['pos.warranty', null], ['sales.report.show', 'exchange-buyback'], ['pos.installments', null],
         ],
         'cash' => [
             ['sales.shift.index', null], ['sales.report.show', 'deposit-register'], ['accounts.report.show', 'cash-book'],
-            ['accounts.report.show', 'bank-book'], ['plan' => 'drawer_difference'], ['plan' => 'card_mfs_match'], ['plan' => 'bangla_qr'],
+            ['accounts.report.show', 'bank-book'], ['pos.cash_variance', null], ['pos.card_settle', null],
         ],
         'suppliers' => [
             ['supplier.report.show', 'payable-list'], ['supplier.report.show', 'ageing'], ['supplier.report.show', 'payment-schedule'],
@@ -64,23 +63,23 @@ final class RetailReportCatalogue
             ['accounts.daybook', null], ['accounts.report.show', 'expense-by-head'], ['accounts.report.show', 'trial-balance'], ['accounts.balance_sheet', null],
         ],
         'staff' => [
-            ['sales.report.show', 'by-salesperson'], ['sales.report.show', 'salesperson-productivity'], ['plan' => 'cashier_hours'], ['plan' => 'commission'],
+            ['sales.report.show', 'by-salesperson'], ['sales.report.show', 'salesperson-productivity'], ['pos.cashiers', null], ['sales.commission.index', null],
         ],
         'audit' => [
-            ['accounts.report.show', 'owner-self-approved'], ['plan' => 'odd_discounts'], ['plan' => 'price_change_history'], ['plan' => 'drawer_opens'],
+            ['accounts.report.show', 'owner-self-approved'], ['pos.loss_prevention', null], ['sales.price_change.index', null], ['pos.cash_in_out', null],
         ],
         'own' => [
-            ['reports.center', null], ['plan' => 'pick_columns'], ['plan' => 'scheduled'],
+            ['reports.center', null], ['crm.builder.index', null], ['system_admin.reports.schedule.index', null],
         ],
     ];
 
     /**
-     * ব্যবহারকারীর জন্য ভাগগুলো — তৈরি সারি তাঁর মেনুতে থাকলে তবেই (নাম মেনুর), আসছে সারি কেবল `$plans` হলে।
+     * ব্যবহারকারীর জন্য ভাগগুলো — সারি তাঁর মেনুতে থাকলে তবেই, নামও মেনুর।
      *
      * @param  list<array<string, mixed>>  $menu  [[MenuBuilder::forUser()]]-এর ফল
-     * @return list<array{key: string, title: string, items: list<array{label: string, url: ?string}>}>
+     * @return list<array{key: string, title: string, items: list<array{label: string, url: string}>}>
      */
-    public static function forMenu(array $menu, bool $plans, string $search = ''): array
+    public static function forMenu(array $menu, string $search = ''): array
     {
         $byUrl = [];
         foreach ($menu as $module) {
@@ -101,15 +100,7 @@ final class RetailReportCatalogue
         foreach (self::GROUPS as $key => $rows) {
             $items = [];
             foreach ($rows as $row) {
-                if (isset($row['plan'])) {
-                    if ($plans) {
-                        $items[] = ['label' => (string) __('pos::reports.plan.'.$row['plan']), 'url' => null];
-                    }
-
-                    continue;
-                }
-
-                [$route, $slug] = [$row[0], $row[1] ?? null];
+                [$route, $slug] = $row;
                 if (! Route::has($route)) {
                     continue;
                 }

@@ -51,7 +51,7 @@ return [
         'cancelled_at' => 'কখন বাতিল', 'by' => 'কে', 'reason' => 'কারণ', 'till' => 'কাউন্টার', 'cashier' => 'ক্যাশিয়ার',
         'shift' => 'শিফট', 'expected' => 'হিসাবমতো', 'counted' => 'গোনা', 'difference' => 'গরমিল', 'when' => 'কখন',
         'kind' => 'ধরন', 'amount' => 'অঙ্ক', 'reference' => 'স্লিপ/সূত্র', 'witness' => 'সাক্ষী', 'shifts' => 'শিফট',
-        'open_now' => 'এখন খোলা', 'last_shift' => 'শেষ শিফট', 'code' => 'কোড', 'name' => 'নাম', 'branch' => 'শাখা',
+        'hours' => 'কাজের সময় (ঘণ্টা:মিনিট)', 'open_now' => 'এখন খোলা', 'last_shift' => 'শেষ শিফট', 'code' => 'কোড', 'name' => 'নাম', 'branch' => 'শাখা',
         'state' => 'অবস্থা', 'limit' => 'নগদের সীমা', 'product' => 'পণ্য', 'have' => 'আছে', 'level' => 'সীমা', 'to_order' => 'আনতে হবে',
         'document' => 'কাগজ', 'line_voids' => 'সারি বাতিল', 'no_sale' => 'বিক্রি ছাড়া ড্রয়ার', 'cancels' => 'বিল বাতিল', 'short' => 'ক্যাশে কম',
         'serial' => 'IMEI / সিরিয়াল', 'sold_on' => 'বিক্রির দিন', 'warranty_to' => 'ওয়ারেন্টি পর্যন্ত',

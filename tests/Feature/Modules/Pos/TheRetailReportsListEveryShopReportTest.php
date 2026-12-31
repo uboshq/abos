@@ -58,17 +58,18 @@ class TheRetailReportsListEveryShopReportTest extends TestCase
                     $known[$row['route'].'|'.($row['route_params']['slug'] ?? '')] = true;
                 }
             }
+            foreach ($module->reportLists as $list) {
+                foreach (array_keys($list['slugs']) as $slug) {
+                    $known[$list['route'].'|'.$slug] = true;
+                }
+            }
         }
         $known['reports.center|'] = true;
 
         $missing = [];
         foreach (RetailReportCatalogue::GROUPS as $group => $rows) {
             foreach ($rows as $row) {
-                if (isset($row['plan'])) {
-                    $this->assertNotSame('pos::reports.plan.'.$row['plan'], __('pos::reports.plan.'.$row['plan']), "নাম নেই: {$row['plan']}");
-
-                    continue;
-                }
+                $this->assertArrayNotHasKey('plan', $row, "⛔ {$group}: \"আসছে\" সারি — তৈরি করো বা তুলে দাও (মালিক, ৩১ ডিসেম্বর ২০২৬)");
                 $key = $row[0].'|'.($row[1] ?? '');
                 if (! Route::has($row[0]) || ! isset($known[$key])) {
                     $missing[] = "{$group}: {$key}";
@@ -79,17 +80,17 @@ class TheRetailReportsListEveryShopReportTest extends TestCase
         $this->assertSame([], $missing);
     }
 
-    public function test_a_sales_clerk_sees_only_the_sales_reports_they_may_open_and_nothing_coming(): void
+    public function test_a_sales_clerk_sees_only_the_sales_reports_they_may_open(): void
     {
         $html = (string) $this->actingAs($this->person(['pos.view', 'sales.report']))->get(route('pos.reports'))->assertOk()->getContent();
 
         $this->assertStringContainsString('data-report-group="sales"', $html);
         $this->assertStringNotContainsString('data-report-group="stock"', $html);
-        $this->assertStringNotContainsString('data-report-planned', $html);
         $this->assertStringContainsString(route('sales.report.show', ['slug' => 'by-product']), $html);
     }
 
-    public function test_the_owner_also_sees_what_is_coming(): void
+    /** ⭐ মালিক, ৩১ ডিসেম্বর ২০২৬: "লাইভে কোনো পর্দা এখনো কামিং সুন কিনা" — মালিকের পাতায় প্রতিটা সারি লিংক, আর লিংকটা সত্যিই খোলে */
+    public function test_the_owner_finds_nothing_coming_and_every_row_opens(): void
     {
         $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $owner->givePermissionTo(Permission::findOrCreate('pos.view', 'web'));
@@ -97,8 +98,16 @@ class TheRetailReportsListEveryShopReportTest extends TestCase
 
         $html = (string) $this->actingAs($owner->fresh())->get(route('pos.reports'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-report-planned', $html);
-        $this->assertStringContainsString(e(__('pos::reports.plan.rfm')), $html);
+        $this->assertStringNotContainsString('data-report-planned', $html);
+        foreach (['by-hour', 'by-category', 'weekday-hour', 'bill-profit', 'cashier-profit', 'price-change-effect', 'exchange-buyback', 'customers-rfm'] as $slug) {
+            $this->assertStringContainsString(route('sales.report.show', ['slug' => $slug]), $html, "⛔ {$slug} মালিকের তালিকায় নেই");
+        }
+
+        preg_match_all('/<a href="([^"]+)" data-report-link/', $html, $links);
+        $this->assertGreaterThan(50, count($links[1]));
+        foreach (array_unique($links[1]) as $url) {
+            $this->get(html_entity_decode($url))->assertOk();
+        }
     }
 
     public function test_the_search_keeps_only_matching_reports(): void

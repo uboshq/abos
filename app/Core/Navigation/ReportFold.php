@@ -172,7 +172,7 @@ final class ReportFold
         }
 
         $out = [];
-        foreach ($catalogue::forMenu($menu, false) as $group) {
+        foreach ($catalogue::forMenu($menu) as $group) {
             $rows = [];
             foreach ($group['items'] as $item) {
                 if (($item['url'] ?? null) !== null && strtok((string) $item['url'], '?') !== route(self::CENTER)) {

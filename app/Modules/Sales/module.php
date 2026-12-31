@@ -485,6 +485,10 @@ return [
             ['report_group' => 'products', 'center_only' => true, 'label' => 'sales::menu.by_brand', 'icon' => 'star', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'by-brand'], 'permission' => 'sales.report'],
 
+            // ⭐ দাম বদলের ইতিহাস — কাগজগুলোর তালিকা; কেবল + বোতামের পাতা থেকে খোলা যেত (মালিক, ৩১ ডিসেম্বর ২০২৬)
+            ['report_group' => 'products', 'center_only' => true, 'label' => 'sales::price_change.papers', 'icon' => 'clock', 'route' => 'sales.price_change.index',
+                'permission' => 'sales.price_change.view'],
+
             // ⭐ বিক্রয় বিশ্লেষণ — যেকোনো ভাগ আর সময় ধরে (রিপোর্ট সেন্টার ধাপ ৩; [[SalesAnalysisReport]])
             ['report_group' => 'sales', 'center_only' => true, 'label' => 'sales::analysis.title', 'icon' => 'scale', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'analysis'], 'permission' => 'sales.report'],
@@ -1051,6 +1055,8 @@ return [
      */
     'report_filters' => [
         'salesman_id' => SalesmanFilter::class,
+        // ⓘ কাগজ যিনি লিখেছেন — কাউন্টারের ক্যাশিয়ার (৩১ ডিসেম্বর ২০২৬; [[ShopSalesReports]])
+        'biller_id' => \App\Modules\Sales\Reports\Filters\BillerFilter::class,
     ],
 
     // ⭐ মেনুতে সারি নেই এমন রিপোর্ট — ভাঁজ করা "রিপোর্ট" আর রিপোর্ট সেন্টারে ওঠে (মালিক, ৩০ ডিসেম্বর ২০২৬; [[ReportFold]])
@@ -1058,6 +1064,9 @@ return [
         ['route' => 'sales.report.show', 'permission' => 'sales.report', 'report_group' => 'sales', 'slugs' => [
             'by-sale-kind' => 'sales::sale_kind.report_title',
             'sales-trend-dealer' => 'sales::sales_trend.title_dealer',
+            'by-hour' => 'sales::shop_report.hour_title',
+            'weekday-hour' => 'sales::shop_report.weekday_title',
+            'bill-profit' => 'sales::shop_report.bill_title',
         ]],
         ['route' => 'sales.report.show', 'permission' => 'sales.report', 'report_group' => 'orders', 'slugs' => [
             'otif' => 'sales::otif.title',
@@ -1071,11 +1080,18 @@ return [
             'customers-idle-30' => 'sales::customer_insight.idle_title_30',
             'customers-idle-60' => 'sales::customer_insight.idle_title_60',
             'customers-idle-90' => 'sales::customer_insight.idle_title_90',
+            'customers-rfm' => 'sales::shop_report.rfm_title',
+        ]],
+        ['route' => 'sales.report.show', 'permission' => 'sales.report', 'report_group' => 'products', 'slugs' => [
+            'by-category' => 'sales::shop_report.category_title',
+            'price-change-effect' => 'sales::shop_report.price_title',
+            'exchange-buyback' => 'sales::shop_report.exchange_title',
         ]],
         ['route' => 'sales.report.show', 'permission' => 'sales.report', 'report_group' => 'team', 'slugs' => [
             'target-sales-salesperson' => 'sales::customer_insight.target_title_person',
             'target-sales-product' => 'sales::product_target.report_title',
             'discount-by-salesperson' => 'sales::scheme_cost.title_discounts',
+            'cashier-profit' => 'sales::shop_report.cashier_title',
         ]],
     ],
 
@@ -1099,6 +1115,8 @@ return [
         SalespersonReports::class,
         // ⭐ কে কত বিল করেছেন — কাজের হিসাব (মালিক, ২৩ নভেম্বর ২০২৬)
         BillerReports::class,
+        // ⭐ দোকানের বিক্রি — ক্যাটাগরি, ঘণ্টা, বার × ঘণ্টা, বিল আর ক্যাশিয়ার ধরে লাভ, দাম বদলের প্রভাব, এক্সচেঞ্জ (মালিক, ৩১ ডিসেম্বর ২০২৬)
+        \App\Modules\Sales\Reports\ShopSalesReports::class,
         // ⭐ আদায়ের লক্ষ্য বনাম অর্জন (পরিকল্পনা সংস্করণ ২ §৯ ঙ)
         CollectionTargetReports::class,
         // ⭐ পক্ষভিত্তিক লক্ষ্য বনাম আদায় — মালিক, ১৪ অক্টোবর ২০২৬ ([[PartyTargetReport]])

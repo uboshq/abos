@@ -271,17 +271,20 @@ final class RetailBooksController
             ->groupBy('user_id')->map(function ($shifts) {
                 $diff = $shifts->whereNotNull('closed_at')->reduce(fn (string $sum, CounterShift $s) => bcadd($sum,
                     bcsub((string) ($s->closing_counted ?? '0'), (string) ($s->closing_expected ?? '0'), 4), 4), '0');
+                // ⓘ খোলা থেকে বন্ধ; এখনো খোলা শিফট এই মুহূর্ত পর্যন্ত (মালিক, ৩১ ডিসেম্বর ২০২৬)
+                $minutes = (int) $shifts->sum(fn (CounterShift $s) => $s->opened_at === null ? 0 : (int) abs($s->opened_at->diffInMinutes($s->closed_at ?? now())));
 
                 return [
                     $shifts->first()->user?->name,
                     ['text' => (string) $shifts->count(), 'num' => true],
+                    ['text' => sprintf('%d:%02d', intdiv($minutes, 60), $minutes % 60), 'num' => true],
                     ['text' => (string) $shifts->whereNull('closed_at')->count(), 'num' => true],
                     $shifts->max('opened_at')?->format('d-m-Y H:i'),
                     ['text' => $this->money($diff), 'num' => true, 'tone' => bccomp($diff, '0', 4) === 0 ? 'ok' : 'bad'],
                 ];
             })->values();
 
-        return $this->page($request, 'cashiers', ['cashier', 'shifts', 'open_now', 'last_shift', 'difference'], $rows, $from, $to);
+        return $this->page($request, 'cashiers', ['cashier', 'shifts', 'hours', 'open_now', 'last_shift', 'difference'], $rows, $from, $to);
     }
 
     /** কাউন্টার ও রেজিস্টার — প্রতিটা ক্যাশ ড্রয়ার, এখন খোলা কিনা, কে চালাচ্ছেন */

@@ -39,7 +39,7 @@ final class EverySalesReportOpensPrintsAndChartsTest extends TestCase
     private const OURS = ['sales.money_in_', 'sales.area_sales_', 'sales.branch_sales', 'sales.target_sales_', 'sales.trend_',
         'sales.product_abc', 'sales.customer_abc', 'sales.customers_', 'sales.collection_efficiency_', 'sales.scheme_cost',
         'sales.discount_by_person', 'sales.price_realisation', 'sales.return_rate_', 'sales.salesperson_productivity', 'sales.due_ageing_',
-        'sales.daily_summary'];
+        'sales.daily_summary', 'sales.shop_'];
 
     private Company $company;
 

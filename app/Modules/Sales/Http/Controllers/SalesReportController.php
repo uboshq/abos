@@ -56,6 +56,15 @@ class SalesReportController extends Controller implements HasMiddleware
         'by-salesperson' => \App\Modules\Sales\Reports\SalespersonReports::KEY,
         // ⭐ কে কত বিল করেছেন — কাজের হিসাব, বিক্রি নয় (মালিক, ২৩ নভেম্বর ২০২৬; [[BillerReports]])
         'by-biller' => \App\Modules\Sales\Reports\BillerReports::KEY,
+        // ⭐ দোকানের রিপোর্ট — রিটেইলের তালিকায় যেগুলো "আসছে" ছিল (মালিক, ৩১ ডিসেম্বর ২০২৬; [[ShopSalesReports]])
+        'by-category' => \App\Modules\Sales\Reports\ShopSalesReports::CATEGORY,
+        'by-hour' => \App\Modules\Sales\Reports\ShopSalesReports::HOUR,
+        'weekday-hour' => \App\Modules\Sales\Reports\ShopSalesReports::WEEKDAY_HOUR,
+        'bill-profit' => \App\Modules\Sales\Reports\ShopSalesReports::BILL_PROFIT,
+        'cashier-profit' => \App\Modules\Sales\Reports\ShopSalesReports::CASHIER_PROFIT,
+        'price-change-effect' => \App\Modules\Sales\Reports\ShopSalesReports::PRICE_EFFECT,
+        'exchange-buyback' => \App\Modules\Sales\Reports\ShopSalesReports::EXCHANGE,
+        'customers-rfm' => \App\Modules\Sales\Reports\CustomerInsightReports::RFM,
         // ⭐ প্রতিদিনের জমার খাতা (জমার খবর ধাপ গ, ১৮ নভেম্বর ২০২৬; [[DepositRegisterReport]])
         'deposit-register' => \App\Modules\Sales\Reports\DepositRegisterReport::KEY,
         // ⭐ টাকা আসা — আসল টাকা, রূপগুলো পাতার ট্যাবে ([[MoneyInReports]]; মালিক, ২৩ নভেম্বর ২০২৬)
@@ -171,6 +180,7 @@ class SalesReportController extends Controller implements HasMiddleware
             'customers-idle-30' => 'sales::customer_insight.tab_idle_30',
             'customers-idle-60' => 'sales::customer_insight.tab_idle_60',
             'customers-idle-90' => 'sales::customer_insight.tab_idle_90',
+            'customers-rfm' => 'sales::customer_insight.tab_rfm',
         ],
         [
             'collection-efficiency' => 'sales::area_sales.tab_area',

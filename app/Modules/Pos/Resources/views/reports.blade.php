@@ -1,6 +1,6 @@
 {{--
     ⭐ রিটেইল রিপোর্ট — মালিক, ১২ ডিসেম্বর ২০২৬ (নমুনা ২, পর্দা ৫: "পৃথিবীতে যত টাইপের রিপোর্ট আছে সব")।
-    দোকানের চোখে ভাগ, প্রতিটা ভাগ একটা কার্ড; তৈরি রিপোর্ট লিংক, "আসছে" কেবল নাম আর দাগ (কেবল মালিক দেখেন)।
+    দোকানের চোখে ভাগ, প্রতিটা ভাগ একটা কার্ড; প্রতিটা সারি খোলে।
 --}}
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('pos::reports.title') }}</x-slot:title>
@@ -30,12 +30,7 @@
                         <ul class="divide-y divide-dashed divide-(--color-border) text-sm">
                             @foreach ($group['items'] as $item)
                                 <li class="flex items-center gap-2 py-1.5">
-                                    @if ($item['url'] !== null)
-                                        <a href="{{ $item['url'] }}" data-report-link class="text-(--color-brand-700) hover:underline">{{ $item['label'] }}</a>
-                                    @else
-                                        <span data-report-planned class="text-(--color-ink-muted)">{{ $item['label'] }}</span>
-                                        <span class="ms-auto rounded-full bg-(--color-badge-info-bg) px-2 text-2xs font-semibold text-(--color-badge-info-ink)">{{ __('pos::reports.coming') }}</span>
-                                    @endif
+                                    <a href="{{ $item['url'] }}" data-report-link class="text-(--color-brand-700) hover:underline">{{ $item['label'] }}</a>
                                 </li>
                             @endforeach
                         </ul>

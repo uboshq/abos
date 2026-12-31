@@ -36,6 +36,9 @@ final class CustomerInsightReports
 
     public const NEW = 'sales.customers_new';
 
+    /** ⭐ কত আগে, কত ঘন, কত টাকা (মালিক, ৩১ ডিসেম্বর ২০২৬) */
+    public const RFM = 'sales.customers_rfm';
+
     public const EFFICIENCY_BRANCH = 'sales.collection_efficiency_branch';
 
     /** ABC-র সীমা — নিট বিক্রির জমা অংশ (%) */
@@ -84,6 +87,7 @@ final class CustomerInsightReports
         $engine->register(self::efficiencyByBranch());
         $engine->register(self::abc());
         $engine->register(self::newCustomers());
+        $engine->register(self::rfm());
 
         foreach (self::IDLE as $at => $days) {
             $engine->register(self::idle($days, self::IDLE[$at + 1] ?? null));
@@ -468,6 +472,51 @@ final class CustomerInsightReports
                 ['key' => 'first_bill', 'label' => 'sales::customer_insight.first_bill', 'type' => ReportColumn::DATE, 'width' => '7rem'],
                 ['key' => 'bills', 'label' => 'sales::area_sales.bills', 'type' => ReportColumn::QUANTITY, 'width' => '5rem'],
                 ['key' => 'net_sales', 'label' => 'sales::area_sales.net_sales', 'type' => ReportColumn::MONEY, 'drill' => $door],
+                ['key' => 'due', 'label' => 'sales::area_sales.due', 'type' => ReportColumn::MONEY, 'drill' => $door],
+            ],
+        );
+    }
+
+    /** ⭐ RFM — কত দিন আগে, কত ঘন, কত টাকা; প্রতি মাপে 1–5, আর তিনটা মিলে গ্রাহকের দল */
+    private static function rfm(): ReportDefinition
+    {
+        $door = self::door(null);
+
+        return new ReportDefinition(
+            key: self::RFM,
+            permission: 'sales.report',
+            title: 'sales::shop_report.rfm_title',
+            filters: self::FILTERS,
+            splitByBranch: false,
+            // ⓘ এক মাসে "কত ঘন" কিছু বলে না — অর্থবছর ধরে খোলে
+            defaultPeriod: ReportDefinition::PERIOD_FISCAL_YEAR,
+            query: function (array $f): Builder {
+                // ⓘ সময়ের ভেতরে যাঁরা কিনেছেন; প্রতি মাপে পাঁচ ভাগ — 5 সবচেয়ে ভালো
+                $scored = self::history($f)->where('c.bills', '>', 0)
+                    ->selectRaw(self::who().', c.customer_id, c.idle_days, c.bills, c.net_sales, c.due, '
+                        .'NTILE(5) OVER (ORDER BY c.idle_days DESC, c.customer_id) as r, '
+                        .'NTILE(5) OVER (ORDER BY c.bills, c.customer_id) as f, '
+                        .'NTILE(5) OVER (ORDER BY c.net_sales, c.customer_id) as m');
+                $name = fn (string $segment): string => DB::getPdo()->quote((string) __('sales::shop_report.segment_'.$segment));
+
+                return DB::query()->fromSub($scored, 's')
+                    ->orderByRaw('s.r + s.f + s.m DESC')->orderByDesc('s.net_sales')->orderBy('s.customer_id')
+                    ->selectRaw('s.customer, s.source_type, s.source_id, s.point, s.person, s.idle_days, s.bills, s.net_sales, s.due, '
+                        ."CONCAT(s.r, '-', s.f, '-', s.m) as score, "
+                        .'CASE WHEN s.r >= 4 AND s.f >= 4 THEN '.$name('champion')
+                        .' WHEN s.r >= 3 AND s.f >= 3 THEN '.$name('loyal')
+                        .' WHEN s.r >= 4 THEN '.$name('new')
+                        .' WHEN s.r <= 2 AND s.f >= 3 THEN '.$name('risk')
+                        .' WHEN s.r <= 2 THEN '.$name('lost')
+                        .' ELSE '.$name('middle').' END as segment');
+            },
+            columns: [
+                ...self::whoColumns(),
+                ['key' => 'idle_days', 'label' => 'sales::shop_report.recency', 'type' => ReportColumn::QUANTITY, 'total' => false, 'width' => '7rem'],
+                ['key' => 'bills', 'label' => 'sales::area_sales.bills', 'type' => ReportColumn::QUANTITY, 'width' => '5rem'],
+                ['key' => 'net_sales', 'label' => 'sales::area_sales.net_sales', 'type' => ReportColumn::MONEY, 'drill' => $door],
+                ['key' => 'score', 'label' => 'sales::shop_report.score', 'width' => '6rem'],
+                ['key' => 'segment', 'label' => 'sales::shop_report.segment', 'width' => '9rem'],
                 ['key' => 'due', 'label' => 'sales::area_sales.due', 'type' => ReportColumn::MONEY, 'drill' => $door],
             ],
         );

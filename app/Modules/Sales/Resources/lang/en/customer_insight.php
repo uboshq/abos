@@ -31,6 +31,7 @@ return [
     'tab_idle_30' => 'Over 30 days',
     'tab_idle_60' => 'Over 60 days',
     'tab_idle_90' => 'Over 90 days (lost)',
+    'tab_rfm' => 'RFM',
 
     'target' => 'Target',
     'achieved' => 'Achieved',

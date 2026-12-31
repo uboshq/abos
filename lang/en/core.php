@@ -648,6 +648,9 @@ return [
         'filter_not_allowed' => ':filter — that choice is not on the list, or is outside what you may see. Pick from the list.',
         // Names of a report's own choice fields — in the right-hand panel ([[ReportChoices]])
         'choice' => [
+            'hour' => 'Hour',
+            'weekday' => 'Weekday',
+            'trade_kind' => 'Kind',
             'kind' => 'Money channel',
             'reason' => 'Why it is not counted',
             'direction' => 'Direction',
@@ -665,6 +668,7 @@ return [
             'supplier_id' => 'Supplier',
             'customer_id' => 'Shop',
             'salesman_id' => 'Salesman',
+            'biller_id' => 'Billed by',
             'person_id' => 'Person',
             'department_id' => 'Department',
             'employee_id' => 'Employee',

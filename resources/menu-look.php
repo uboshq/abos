@@ -1321,6 +1321,7 @@ return [
             'sales::route.report_title' => ['reports', 'milestone'],
             'sales::salesperson_report.title' => ['reports', 'id-card'],
             'sales::biller_report.title' => ['reports', 'clipboard-pen-line'],
+            'sales::price_change.papers' => ['reports', 'sticky-note'],
             'sales::order_dispatch.title' => ['reports', 'alarm-clock'],
             'sales::money_in.menu' => ['reports', 'import'],
             'sales::area_sales.menu' => ['reports', 'globe'],

@@ -69,6 +69,11 @@ final class ADrawnFilterBoxThatChangesNothingTest extends TestCase
         'supplier_id' => ['supplier_id' => 987645],
         'person_id' => ['person_id' => 987644],
         'salesman_id' => ['salesman_id' => 987643],
+        // ⓘ দোকানের রিপোর্ট ([[ShopSalesReports]], ৩১ ডিসেম্বর ২০২৬)
+        'biller_id' => ['biller_id' => 987630],
+        'hour' => ['hour' => 'h09'],
+        'weekday' => ['weekday' => 'd6'],
+        'trade_kind' => ['trade_kind' => 'buy_back'],
         'rental_contract_id' => ['rental_contract_id' => 987642],
         'location_id' => ['location_id' => 987641],
         'facility_id' => ['facility_id' => 987640],
