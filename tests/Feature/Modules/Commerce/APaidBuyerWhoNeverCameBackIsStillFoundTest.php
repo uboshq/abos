@@ -28,6 +28,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\Concerns\HasABankLeaf;
+use Tests\TestCase;
 
 /**
  * Money the gateway took is never lost with its answer (31 Dec 2026): a silent gateway does not make a try "failed", our own

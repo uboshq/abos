@@ -26,8 +26,10 @@ final class PaymentRecheckSteps
     public const WAITING = 'waiting: ';
 
     /**
-     * @param  Builder<Model>  $query
-     * @return Builder<Model>
+     * @template T of Model
+     *
+     * @param  Builder<T>  $query
+     * @return Builder<T>
      */
     public static function due(Builder $query): Builder
     {
@@ -39,7 +41,11 @@ final class PaymentRecheckSteps
             });
     }
 
-    /** @param Builder<Model> $row the one row, by its key */
+    /**
+     * @template T of Model
+     *
+     * @param  Builder<T>  $row  the one row, by its key
+     */
     public static function claim(Builder $row, int $done): bool
     {
         return $row->where('rechecks', $done)->update(['rechecks' => $done + 1, 'rechecked_at' => now()]) === 1;
