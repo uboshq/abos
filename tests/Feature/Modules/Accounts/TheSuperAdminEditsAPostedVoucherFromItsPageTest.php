@@ -173,6 +173,31 @@ final class TheSuperAdminEditsAPostedVoucherFromItsPageTest extends TestCase
         }
     }
 
+    /**
+     * ⭐ তালিকার মেনুও পাতার কথাই বলে — সুইচ বন্ধে দরজা নেই, চালুতে আছে; বাঁধা ভাউচারে নেই, আসল কারণ লেখা; সুপার অ্যাডমিন না হলে নেই
+     * (মালিক, ৩১ ডিসেম্বর ২০২৬)।
+     */
+    public function test_the_list_menu_follows_the_same_rule_as_the_page(): void
+    {
+        $free = $this->journal('500');
+        $bound = $this->journal('600');
+        $bound->forceFill(['origin' => Voucher::ORIGIN_COUNTER])->save();
+        $list = fn (): string => (string) $this->get(route('accounts.voucher.index', Voucher::JOURNAL))->assertOk()->getContent();
+        $door = fn (Voucher $v): string => 'href="'.e(route('accounts.voucher.revise', $v)).'"';
+
+        $this->switch(false);
+        $this->assertStringNotContainsString($door($free), $list(), '⛔ সুইচ বন্ধ, তবু তালিকায় সম্পাদনার দরজা।');
+
+        $this->switch(true);
+        $html = $list();
+        $this->assertStringContainsString($door($free), $html, '⛔ সুইচ চালু, পাতায় সম্পাদনা চলে, অথচ তালিকার মেনুতে নেই।');
+        $this->assertStringNotContainsString($door($bound), $html, '⛔ কাউন্টারের ভাউচারে তালিকা থেকে সম্পাদনার দরজা — চাপলে ৪০৩।');
+        $this->assertStringContainsString(e(__('accounts::revision.from_counter', ['no' => $bound->document_no])), $html, '⛔ ধূসর সম্পাদনায় আসল কারণ লেখা নেই।');
+
+        $this->actingAs($this->accountant);
+        $this->assertStringNotContainsString($door($free), $list(), '⛔ সুপার অ্যাডমিন নন, তবু তালিকায় সম্পাদনার দরজা।');
+    }
+
     /** ⓘ পাঁচ ধরনেই ফর্ম খোলে, কারণের ঘরসহ */
     public function test_all_five_kinds_open_the_revision_form(): void
     {

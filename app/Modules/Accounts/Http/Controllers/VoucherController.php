@@ -211,7 +211,47 @@ class VoucherController extends Controller implements HasMiddleware
                 ->where('document_type', (new Voucher)->getMorphClass())
                 ->whereIn('document_id', $vouchers->getCollection()->modelKeys())
                 ->distinct()->pluck('document_id')->map(fn ($id) => (int) $id)->all(),
+
+            'revisions' => $this->revisionDoors($request->user(), $vouchers->getCollection()),
         ]);
+    }
+
+    /**
+     * তালিকার মেনুতে পোস্ট হওয়া ভাউচারের "সম্পাদনা" — পাতার বোতামের একই নিয়মে ([[assertMayRevise()]]; মালিক, ৩১ ডিসেম্বর ২০২৬: মেনু ধূসর
+     * রাখত, অথচ পাতা থেকে সম্পাদনা চলত)।
+     *
+     * ⓘ সুইচ বন্ধ বা মানুষটি সুপার অ্যাডমিন না হলে খালি — তখন মেনু আগের মতোই ধূসর, বাড়তি প্রশ্নও নেই।
+     *
+     * @param  Collection<int, Voucher>  $vouchers
+     * @return array<int, string|null> ভাউচারের id => কেন নয়, বা null (সম্পাদনা চলে)
+     */
+    private function revisionDoors(?User $user, Collection $vouchers): array
+    {
+        $posted = $vouchers->filter(fn (Voucher $v) => $v->isPostedForRevision());
+        $rule = app(PostedEdit::class);
+        $doors = [];
+
+        if ($user === null || $posted->isEmpty()) {
+            return [];
+        }
+
+        try {
+            $rule->assertSwitchedOn($posted->first());
+            $rule->assertSuperAdmin($posted->first(), $user);
+        } catch (ValidationException) {
+            return [];
+        }
+
+        foreach ($posted as $voucher) {
+            try {
+                $rule->assertMay($voucher, $user);
+                $doors[(int) $voucher->id] = $this->vouchers->whyNotRevisable($voucher);
+            } catch (ValidationException $e) {
+                $doors[(int) $voucher->id] = (string) collect($e->errors())->flatten()->first();
+            }
+        }
+
+        return $doors;
     }
 
     /**

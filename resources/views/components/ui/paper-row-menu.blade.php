@@ -10,6 +10,7 @@
     'work' => [],
     'confirmable' => false,
     'editable' => false,
+    'whyNotEdit' => null,
     'cancellable' => false,
     'cancelLabel' => null,
     /* ⓘ অনুমোদনে পাঠানো খসড়া আর "খসড়া" নয় — বাতিলের নাম তখন সাধারণ "বাতিল করুন" (ভাউচার; ADraftAndAPaperAwaitingASignatureLookedTheSameTest) */
@@ -26,7 +27,7 @@
     @param $show        কাগজের পাতা
     @param $state       অবস্থার লেখা (মাথায়)
     @param $module      ইতিহাসের ছাঁকনি (governance.audit.index?module=)
-    @param $edit        সম্পাদনার ঠিকানা; $editable মিথ্যা হলে ধূসর, কারণসহ
+    @param $edit        সম্পাদনার ঠিকানা; $editable মিথ্যা হলে ধূসর, কারণসহ ($whyNotEdit থাকলে কাগজের নিজের কারণ)
     @param $prints      [[label, url, key?], …] — নতুন ট্যাবে
     @param $pdf         PDF-এর ঠিকানা (`?download=1`)
     @param $share       ['route' =>, 'param' =>, 'type' =>] — "গ্রাহককে পাঠান" ([[PaperTrail::DOCUMENT_ROUTES]]-এর ধরন)
@@ -92,7 +93,7 @@
         $items[] = ['label' => __('core.row_menu.edit'), 'icon' => 'edit', 'url' => $edit, 'peek' => false,
             'off' => $editable
                 ? ($readOnlyView ? __('core.all_branches.hint') : ($waitsForSignature ? __('core.approval_hold.hint') : null))
-                : ($isCancelled ? __('core.row_menu.why_cancelled') : ($isDraft ? __('core.row_menu.why_no_key') : __('core.row_menu.why_posted')))];
+                : ($whyNotEdit ?? ($isCancelled ? __('core.row_menu.why_cancelled') : ($isDraft ? __('core.row_menu.why_no_key') : __('core.row_menu.why_posted'))))];
     }
     foreach ($work as $row) {
         $items[] = $row;
