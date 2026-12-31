@@ -1,5 +1,13 @@
 # What's new
 
+## 1.7.1 — 31-12-2026
+
+- When the gateway's answer to a refund is lost, the money cannot go back twice: the system asks you to look in the portal and enter the number.
+- With a portal refund number entered, the gateway is not asked to refund again.
+- A gateway's own fault no longer shows the buyer "failed"; the payment waits.
+- A fault at the courier's server no longer makes two parcels of the same goods; a parcel that could not be saved here shows its number.
+- A refused refund for returned goods can be asked again.
+
 ## 1.7.0 — 31-12-2026
 
 - Online payments: if a buyer pays and closes the page, the system asks the gateway itself and books the money once; salon pay links too.
