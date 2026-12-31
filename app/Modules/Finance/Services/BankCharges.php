@@ -76,7 +76,7 @@ final class BankCharges
             'amount_high' => [$amount, 'desc'],
             'amount_low' => [$amount, 'asc'],
         ], 'ledger_entries.id')
-                ->tap(Standard::on(branch: 'branch_id', by: 'created_by'))
+            ->tap(Standard::on(branch: 'branch_id', by: 'created_by'))
             ->paginate($perPage)
             ->withQueryString();
     }

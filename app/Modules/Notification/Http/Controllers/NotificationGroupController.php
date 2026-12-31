@@ -35,7 +35,7 @@ class NotificationGroupController extends Controller
             ->when($f['state'] ?? null, fn ($q, $s) => $q->where('is_active', $s === 'active'))
             ->when(in_array($request->query('sort'), ['newest', 'oldest'], true), fn ($q) => $q->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc'))
             ->orderBy('name')
-                ->tap(Standard::on(dates: 'created_at'))->paginate(\App\Core\Support\PerPage::of(self::PER_PAGE))->withQueryString();
+            ->tap(Standard::on(dates: 'created_at'))->paginate(\App\Core\Support\PerPage::of(self::PER_PAGE))->withQueryString();
 
         return view('notification::groups.index', [
             'menu' => $this->menu->forUser($request->user()),

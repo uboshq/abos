@@ -113,7 +113,7 @@ final class OrderTracking
     public function rows(?string $term, string $stage, ?int $customerId = null, ?\Closure $also = null): LengthAwarePaginator
     {
         return $this->query($term, $stage, $customerId, $also)
-                ->tap(Standard::on(of: ['customer_id', 'warehouse_id'], by: 'created_by'))->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+            ->tap(Standard::on(of: ['customer_id', 'warehouse_id'], by: 'created_by'))->paginate(\App\Core\Support\PerPage::of())->withQueryString();
     }
 
     /**

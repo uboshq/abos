@@ -102,6 +102,7 @@ use App\Modules\Sales\Reports\DailySummaryReports;
 use App\Modules\Sales\Reports\DeliveryReports;
 use App\Modules\Sales\Reports\DepositRegisterReport;
 use App\Modules\Sales\Reports\DueAgeingReports;
+use App\Modules\Sales\Reports\Filters\BillerFilter;
 use App\Modules\Sales\Reports\Filters\SalesmanFilter;
 use App\Modules\Sales\Reports\MarginReport;
 use App\Modules\Sales\Reports\MoneyInReports;
@@ -120,6 +121,7 @@ use App\Modules\Sales\Reports\SalesReports;
 use App\Modules\Sales\Reports\SalesReturnReasonReports;
 use App\Modules\Sales\Reports\SalesTrendReports;
 use App\Modules\Sales\Reports\SchemeCostReports;
+use App\Modules\Sales\Reports\ShopSalesReports;
 use App\Modules\Sales\Services\CounterFeatures;
 use App\Modules\Sales\Services\CounterSaleBundle;
 use App\Modules\Sales\Services\CreditExposure;
@@ -1054,7 +1056,7 @@ return [
     'report_filters' => [
         'salesman_id' => SalesmanFilter::class,
         // ⓘ কাগজ যিনি লিখেছেন — কাউন্টারের ক্যাশিয়ার (৩১ ডিসেম্বর ২০২৬; [[ShopSalesReports]])
-        'biller_id' => \App\Modules\Sales\Reports\Filters\BillerFilter::class,
+        'biller_id' => BillerFilter::class,
     ],
 
     // ⭐ মেনুতে সারি নেই এমন রিপোর্ট — ভাঁজ করা "রিপোর্ট" আর রিপোর্ট সেন্টারে ওঠে (মালিক, ৩০ ডিসেম্বর ২০২৬; [[ReportFold]])
@@ -1114,7 +1116,7 @@ return [
         // ⭐ কে কত বিল করেছেন — কাজের হিসাব (মালিক, ২৩ নভেম্বর ২০২৬)
         BillerReports::class,
         // ⭐ দোকানের বিক্রি — ক্যাটাগরি, ঘণ্টা, বার × ঘণ্টা, বিল আর ক্যাশিয়ার ধরে লাভ, দাম বদলের প্রভাব, এক্সচেঞ্জ (মালিক, ৩১ ডিসেম্বর ২০২৬)
-        \App\Modules\Sales\Reports\ShopSalesReports::class,
+        ShopSalesReports::class,
         // ⭐ আদায়ের লক্ষ্য বনাম অর্জন (পরিকল্পনা সংস্করণ ২ §৯ ঙ)
         CollectionTargetReports::class,
         // ⭐ পক্ষভিত্তিক লক্ষ্য বনাম আদায় — মালিক, ১৪ অক্টোবর ২০২৬ ([[PartyTargetReport]])

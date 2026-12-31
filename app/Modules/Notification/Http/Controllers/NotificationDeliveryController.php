@@ -156,7 +156,7 @@ class NotificationDeliveryController extends Controller
             ->whereIn('status', isset($f['status']) ? [$f['status']] : $statuses)
             ->when($f['channel'] ?? null, fn ($q, $c) => $q->where('channel', $c))
             ->orderByDesc('id')
-                ->tap(Standard::on(dates: 'created_at', by: 'user_id'))
+            ->tap(Standard::on(dates: 'created_at', by: 'user_id'))
             ->paginate(\App\Core\Support\PerPage::of(self::PER_PAGE))->withQueryString();
 
         return view($view, [

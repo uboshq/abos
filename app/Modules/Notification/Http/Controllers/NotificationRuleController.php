@@ -51,7 +51,7 @@ class NotificationRuleController extends Controller
             ->when($f['q'] ?? null, fn ($q, $s) => $q->where('name', 'like', '%'.addcslashes($s, '%_\\').'%'))
             ->when($request->query('sort') === 'name', fn ($q) => $q->orderBy('name'))
             ->orderBy('module')->orderBy('event')->orderBy('id')
-                ->tap(Standard::on(dates: 'created_at', branch: 'branch_id', by: 'created_by'))
+            ->tap(Standard::on(dates: 'created_at', branch: 'branch_id', by: 'created_by'))
             ->paginate(\App\Core\Support\PerPage::of(self::PER_PAGE))->withQueryString();
 
         return view('notification::rules.index', [

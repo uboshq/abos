@@ -63,7 +63,7 @@ class ErrorLogController extends Controller implements HasMiddleware
             ->when($request->query('only') !== 'all', fn (Builder $q) => $q->open())
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
             ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, ['newest' => ['last_seen_at', 'desc'], 'oldest' => ['last_seen_at', 'asc']]))
-                ->tap(Standard::on(by: 'user_id'))
+            ->tap(Standard::on(by: 'user_id'))
             ->paginate(\App\Core\Support\PerPage::of())
             ->withQueryString();
 

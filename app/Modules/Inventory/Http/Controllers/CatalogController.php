@@ -88,7 +88,7 @@ final class CatalogController extends Controller
 
         $models = $this->filtered($brands, $groups, $categories, $q, $onlyNew, $prices, $forms, $origin, $classes, $more)
             ->with(['brand', 'category', 'versions.colours'])
-                ->tap(Standard::on(dates: 'created_at'))
+            ->tap(Standard::on(dates: 'created_at'))
             ->paginate(PerPage::of())->withQueryString();
 
         /*

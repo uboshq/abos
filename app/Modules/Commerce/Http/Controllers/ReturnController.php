@@ -44,7 +44,7 @@ final class ReturnController extends Controller implements HasMiddleware
         $rows = OnlineReturn::query()->with(['order.salesOrder', 'salesReturn'])->whereIn('online_order_id', OnlineOrder::viewedIds())
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->latest('id')
-                ->tap(Standard::on(dates: 'created_at'))->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+            ->tap(Standard::on(dates: 'created_at'))->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         $products = \App\Modules\Inventory\Models\Product::query()
             ->whereKey($rows->getCollection()->flatMap(fn (OnlineReturn $r) => array_column($r->lines, 'product_id'))->unique()->all())

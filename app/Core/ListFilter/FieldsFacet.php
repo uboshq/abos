@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
  * ⓘ ঘরের ধরন: select · number · date · text (লেখা, যেমন "রেফারেন্স") · find (লিখে-খোঁজা, নিচে নামের তালিকা — datalist;
  *   রিপোর্টের গুদাম/পণ্য/দোকান: লেখা যায় "কোড · নাম", সার্ভার নম্বরে বদলায়)।
  *
- * @phpstan-type Field array{key: string, label: string, type: 'select'|'number'|'date'|'month'|'text'|'find'|'party', options?: array<string, string>|list<array{id: int, label: string, hint?: string, find?: string}>, placeholder?: string, min?: int, max?: int}
+ * @phpstan-type Field array{key: string, label: string, type: 'select'|'number'|'date'|'month'|'text'|'find'|'party', options?: array<string, string>|list<array{id: int, label: string, hint?: string, find?: string}>, placeholder?: string, default?: string|null, min?: int, max?: int}
  */
 final class FieldsFacet extends Facet
 {
