@@ -19,13 +19,12 @@ use Illuminate\Support\Collection;
 final class PriceHistoryFilter
 {
     /**
-     * @template T of object
-     *
-     * @param  Collection<int, T>  $rows  `when` (তারিখ-সময় বা null) আর `user` (নাম বা null) থাকা সারি
-     * @return array{rows: Collection<int, T>, filters: array<string, mixed>}
+     * @param  iterable<int, object>  $rows  `when` (তারিখ-সময় বা null) আর `user` (নাম বা null) থাকা সারি
+     * @return array{rows: Collection<int, object>, filters: array<string, mixed>}
      */
-    public static function on(Collection $rows, Request $request, string $who): array
+    public static function on(iterable $rows, Request $request, string $who): array
     {
+        $rows = Collection::make($rows);
         $names = $rows->map(fn (object $row): string => (string) data_get($row, 'user'))->filter()->unique()->sort()->values()->all();
         $from = DateFormat::plainDay($request->query('from'));
         $to = DateFormat::plainDay($request->query('to'));

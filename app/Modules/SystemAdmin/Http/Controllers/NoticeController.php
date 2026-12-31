@@ -25,6 +25,7 @@ use App\Models\NoticeRole;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -186,10 +187,10 @@ class NoticeController extends Controller
         $from = DateFormat::plainDay($request->query('from'));
         $to = DateFormat::plainDay($request->query('to'));
         $waiting = $numbers->waitingOnSignatures()->filter(function (Notice $n) use ($q, $level, $from, $to): bool {
-            $day = $n->published_at?->toDateString();
+            $day = Carbon::make($n->getAttribute('published_at'))?->toDateString();
 
             return ($q === '' || str_contains(mb_strtolower($n->document_no.' '.$n->title), $q))
-                && ($level === null || $n->priority === $level)
+                && ($level === null || $n->getAttribute('priority') === $level)
                 && ($from === null || ($day !== null && $day >= $from))
                 && ($to === null || ($day !== null && $day <= $to));
         })->values();
