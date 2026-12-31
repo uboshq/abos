@@ -694,7 +694,7 @@ return [
             'pos::menu.cashiers' => ['staff', 'lock'],
             'pos::menu.registers' => ['money', 'door-open'],
             'pos::menu.emi_plans' => ['money', 'calendar-cog'],
-            'pos::menu.card_machines' => ['money', 'credit-card'],
+            'pos::menu.card_machines' => ['money', 'scan-text'],
         ],
         /*
          * ⭐ বিজ্ঞপ্তি — তিন ভাগে, এই ক্রমে (মালিক, ২৩ নভেম্বর ২০২৬: "মডিউল মেলানোর প্রস্তাবটা এইভাবেই করো"): আমার নোটিশ (কেন্দ্র, আর্কাইভ,
@@ -859,7 +859,7 @@ return [
             'pos::menu.reports' => ['direct', 'chart-column'],
             'pos::menu.kinds' => ['direct', 'layers'],
             'pos::menu.emi_plans' => ['direct', 'calendar-clock'],
-            'pos::menu.card_machines' => ['direct', 'credit-card'],
+            'pos::menu.card_machines' => ['direct', 'scan-text'],
             'pos::menu.settings' => ['direct', 'settings'],
             'purchase::menu.store_direct' => ['direct', 'shopping-bag'],
         ],

@@ -70,7 +70,8 @@ final class EveryPagedListIsNarrowedByItsOwnColumnsTest extends TestCase
         foreach (Route::getRoutes() as $route) {
             $name = (string) $route->getName();
             if ($name === '' || ! in_array('GET', $route->methods(), true) || $route->parameterNames() !== [] || str_starts_with($route->uri(), 'api')
-                || preg_match('/logout|export|download|pdf|\.csv|print|callback|webhook|sso|oauth|saml|\.stream|mfa|two|sanctum|storage|\.create$|\.reports?\.|^health$/i', $name.' '.$route->uri()) === 1) {
+                || preg_match('/logout|export|download|pdf|\.csv|print|callback|webhook|sso|oauth|saml|\.stream|mfa|two|sanctum|storage|\.create$|\.reports?\./i', $name.' '.$route->uri()) === 1
+                || $name === 'health') { // ⓘ যন্ত্রের খবর — পরীক্ষার যন্ত্রে সারি থেমে থাকলে ৫০৩-ই তার ঠিক উত্তর
                 continue;
             }
             $paged = null;
