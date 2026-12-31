@@ -60,9 +60,9 @@ final class EveryCommerceListFollowsTheHeaderBranchTest extends TestCase
             $this->assertStringContainsString($needle, $code, "⛔ {$controller}-এর তালিকা হেডারের শাখা মানে না");
         }
 
-        // ⓘ ShipmentController-এর বকেয়া COD-এর সারাংশও
+        // ⓘ ShipmentController-এর তিন জায়গা: তালিকা, বকেয়া COD-এর সারাংশ, লেবেল ছাপা (৩১ ডিসেম্বর ২০২৬)
         $ship = (string) file_get_contents(app_path('Modules/Commerce/Http/Controllers/ShipmentController.php'));
-        $this->assertSame(2, substr_count($ship, 'OnlineOrder::viewedIds()'), '⛔ কুরিয়ারের বকেয়া COD-এর সারাংশ শাখা মানে না');
+        $this->assertSame(3, substr_count($ship, 'OnlineOrder::viewedIds()'), '⛔ কুরিয়ারের তালিকা, বকেয়া COD-এর সারাংশ বা লেবেল শাখা মানে না');
     }
 
     public function test_no_index_screen_is_left_out(): void
