@@ -37,19 +37,21 @@ final class EveryCreate
         foreach (self::pages() as $name => $route) {
             $code = strstr($name, '.', true) ?: $name;
             $module = $this->registry->get($code);
-            $label = $this->label($name);
+            $entries = $this->entries($name);
 
-            if ($module === null || $label === null || ! $this->opensFor($user, $route) || $this->switches->refuses($name)) {
+            if ($module === null || $entries === [] || ! $this->opensFor($user, $route) || $this->switches->refuses($name)) {
                 continue;
             }
 
-            $url = route($name);
-            if (in_array($url, $except, true)) {
-                continue;
-            }
+            foreach ($entries as [$label, $params]) {
+                $url = route($name, $params);
+                if (in_array($url, $except, true)) {
+                    continue;
+                }
 
-            $modules[$code] ??= ['code' => $code, 'label' => $module->label(), 'rows' => []];
-            $modules[$code]['rows'][] = ['label' => (string) __($label), 'url' => $url];
+                $modules[$code] ??= ['code' => $code, 'label' => $module->label(), 'rows' => []];
+                $modules[$code]['rows'][] = ['label' => (string) __($label), 'url' => $url];
+            }
         }
 
         $order = array_flip(array_map(fn ($m): string => $m->code, array_values($this->registry->all())));
@@ -80,8 +82,26 @@ final class EveryCreate
         return $out;
     }
 
-    /** অনুবাদের চাবি — তালিকার মেনু-সারির নাম, নইলে নিজের ঘোষিত নাম; দুটোর কোনোটাই না থাকলে `null` */
-    public function label(string $name): ?string
+    /**
+     * পাতার সারিগুলো — সাধারণত একটা; এক পাতার কয়েকটা রূপ (পাঁচ ভাউচার, চার এন্ট্রি) থাকলে বাছাই করা সারির মতোই প্রতিটা আলাদা।
+     *
+     * @return list<array{0: string, 1: array<string, mixed>}> অনুবাদের চাবি আর ঠিকানার অংশ
+     */
+    public function entries(string $name): array
+    {
+        $chosen = array_values(array_filter((array) config('create_menu.rows', []), fn (array $row): bool => $row['route'] === $name));
+
+        if ($chosen !== []) {
+            return array_map(fn (array $row): array => [(string) $row['label'], (array) ($row['params'] ?? [])], $chosen);
+        }
+
+        $label = $this->label($name);
+
+        return $label === null ? [] : [[$label, []]];
+    }
+
+    /** অনুবাদের চাবি — নিজের ঘোষিত নাম, নইলে তালিকার মেনু-সারির; দুটোর কোনোটাই না থাকলে `null` */
+    private function label(string $name): ?string
     {
         $own = config('create_menu.labels', [])[$name] ?? null;
         if (is_string($own)) {

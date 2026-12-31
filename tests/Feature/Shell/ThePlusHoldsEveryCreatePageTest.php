@@ -28,9 +28,11 @@ final class ThePlusHoldsEveryCreatePageTest extends TestCase
 
         $nameless = [];
         foreach (array_keys($pages) as $name) {
-            $label = app(EveryCreate::class)->label($name);
-            if ($label === null || __($label, [], 'bn') === $label || __($label, [], 'en') === $label) {
-                $nameless[] = $name;
+            $entries = app(EveryCreate::class)->entries($name);
+            foreach ($entries === [] ? [['', []]] : $entries as [$label]) {
+                if ($label === '' || __($label, [], 'bn') === $label || __($label, [], 'en') === $label) {
+                    $nameless[] = $name.' '.$label;
+                }
             }
         }
 

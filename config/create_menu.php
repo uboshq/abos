@@ -140,7 +140,6 @@ return [
         'purchase.bill.create' => 'a bill is born from goods received or a direct purchase (owner, 19 Sep 2026)',
         'purchase.payment.create' => 'money goes out by a payment voucher',
         'accounts.note.create' => 'an old address that only forwards to the credit or debit note page',
-        'accounts.voucher.create' => 'one page for five vouchers - each kind has its own row above',
         'sales.portal.claim.create' => 'the customer portal, not the office',
         'sales.portal.do.create' => 'the customer portal, not the office',
         'sales.portal.order.create' => 'the customer portal, not the office',
