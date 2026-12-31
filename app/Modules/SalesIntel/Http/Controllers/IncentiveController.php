@@ -73,7 +73,10 @@ final class IncentiveController implements HasMiddleware
             Columns::is('base', (string) __('sales_intel::incentive.col_base'), 'base', $names('base', IncentiveRule::BASES)),
         ]);
         $whole = $tab === 'calc' ? clone $paid : clone $rules;
-        $filters = $filters->plus(Standard::facets(clone $whole, dates: 'starts_on', active: 'is_active', of: ['product_id'], by: 'created_by'));
+        // ⛔ দুই ট্যাব দুই টেবিল — নিয়মের ঘর (পণ্য, চালু/বন্ধ) হিসাবের সারিতে নেই; একসাথে লিখলে হিসাবের ট্যাব ৫০০ দিত (৩১ ডিসেম্বর ২০২৬)
+        $filters = $filters->plus($tab === 'calc'
+            ? Standard::facets(clone $paid, of: ['rule_id'], by: 'calculated_by')
+            : Standard::facets(clone $rules, dates: 'starts_on', active: 'is_active', of: ['product_id'], by: 'created_by'));
         $filters->apply($tab === 'calc' ? $paid : $rules, $request);
 
         $payoutTotal = $tab === 'calc' ? (string) (clone $paid)->sum('paid') : '0';

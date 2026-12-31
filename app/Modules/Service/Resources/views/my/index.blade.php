@@ -117,7 +117,7 @@
                             @csrf
                             <input type="hidden" name="when" value="{{ $when }}">
                             <label class="text-xs font-semibold" for="photo-{{ $job->id }}-{{ $when }}">{{ __('service::field.photo_'.$when) }}</label>
-                            <input id="photo-{{ $job->id }}-{{ $when }}" type="file" name="photo" accept="image/*" capture="environment" required class="w-full text-xs">
+                            <x-ui.file-input :id="'photo-'.$job->id.'-'.$when" name="photo" accept="image/*" capture="environment" required />
                             <button type="submit" class="{{ $big }} border border-(--color-border)">{{ __('service::field.take_photo') }}</button>
                         </form>
                     @endforeach

@@ -50,7 +50,6 @@ final class AFileIsChosenInBengaliTest extends TestCase
         'Modules/Sales/Resources/views/pos/partials/buy-fields.blade.php',
         'Modules/Sales/Resources/views/pos/partials/trade-swap.blade.php',
         'Modules/SystemAdmin/Resources/views/looks/index.blade.php',
-        'Modules/SystemAdmin/Resources/views/print-control/invoice-info.blade.php',
         'components/ui/attachments.blade.php',
         'components/ui/file-input.blade.php',
         'workspace/profile.blade.php',
