@@ -25,7 +25,7 @@ describe('quickAdd', () => {
     })
 
     it('puts the new row into the select, chosen, and closes', async () => {
-        document.body.innerHTML = '<select id="brand_id"><option value="">-</option></select>'
+        document.body.innerHTML = '<input type="hidden" name="_branch" value="B-1"><select id="brand_id"><option value="">-</option></select>'
         const changed = vi.fn()
         document.getElementById('brand_id').addEventListener('change', changed)
         vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, json: async () => ({ id: 42, name: 'Walton' }) })
@@ -41,7 +41,7 @@ describe('quickAdd', () => {
         expect(changed).toHaveBeenCalledOnce()
         expect(add.open).toBe(false)
         expect(add.nameEn).toBe('')
-        expect(JSON.parse(globalThis.fetch.mock.calls[0][1].body)).toEqual({ name_en: 'Walton', name_bn: '' })
+        expect(JSON.parse(globalThis.fetch.mock.calls[0][1].body)).toEqual({ _branch: 'B-1', name_en: 'Walton', name_bn: '' })
     })
 
     it('shows the server\'s own reason and keeps the box open', async () => {
