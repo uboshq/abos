@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\CustomFieldService;
 use App\Core\Services\DataScope;
 use App\Core\Services\ListExport;
@@ -73,6 +74,7 @@ final class CustomObjectController extends Controller implements HasMiddleware
                 collect(CustomObject::LINKS)->mapWithKeys(fn ($l) => [$l => __('crm::object.links.'.$l)])->all()),
         ]);
         $query = $list();
+        $filters = $filters->plus(Standard::facets($list(), dates: 'created_at', active: 'is_active', by: 'created_by'));
         $filters->apply($query, $request);
 
         return view('crm::object.index', [

@@ -6,6 +6,7 @@ namespace App\Modules\SystemAdmin\Http\Controllers;
 
 use App\Core\Engines\Duplication\DuplicationEngine;
 use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\Standard;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -50,6 +51,7 @@ class ModulePackageController extends Controller implements HasMiddleware
             ->when($request->query('state') === 'unused', fn ($query) => $query->doesntHave('branches'))
             ->when($request->query('sort') === 'branches', fn ($query) => $query->orderByDesc('branches_count'))
             ->orderBy('name_en')->orderBy('id')
+            ->tap(Standard::on(dates: 'created_at', by: 'created_by'))
             ->paginate(PerPage::of())->withQueryString();
 
         return view('system_admin::module-board.packages', [

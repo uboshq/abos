@@ -8,6 +8,7 @@ use App\Core\Concerns\GrandTotals;
 use App\Core\Engines\Enrolment\EnrolmentEngine;
 use App\Core\Engines\Enrolment\EnrolmentRefused;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -91,6 +92,7 @@ final class AcademyController extends Controller implements HasMiddleware
         $q = trim(PhoneInput::text($request, 'q', ''));
         $base = fn () => Course::query()->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('name', 'like', '%'.$q.'%')->orWhere('code', 'like', '%'.$q.'%')));
         $rows = $base();
+        $set = $set->plus(Standard::facets($base(), dates: 'created_at'));
         $set->apply($rows, $request);
         $sort = BeautyLists::sort($rows, $request, ['name' => fn ($w) => $w->orderBy('name'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
 

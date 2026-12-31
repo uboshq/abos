@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Documents\Http\Controllers;
 
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -245,7 +246,8 @@ final class DocumentController extends Controller
             'content' => $request->query('content'),
         ];
 
-        $query = $this->finder->query($user, $view, $filters);
+        $query = $this->finder->query($user, $view, $filters)
+            ->tap(Standard::on(dates: 'document_date', by: 'created_by'));
 
         /* ⓘ সাম্প্রতিক আর মেয়াদের ক্রম নিজেই ঠিক; বাকিগুলোয় বাছা ক্রম */
         $sort = match ($view) {

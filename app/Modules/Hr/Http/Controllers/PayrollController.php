@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Hr\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -91,7 +92,8 @@ class PayrollController extends Controller implements HasMiddleware
                 fn ($q) => $q->whereDate('month', '>=', PhoneInput::text($request, 'month').'-01')
                     ->whereDate('month', '<=', Carbon::parse(PhoneInput::moment(PhoneInput::text($request, 'month').'-01') ?? 'now')->endOfMonth()->toDateString()))
             ->orderBy('month', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
-            ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc');
+            ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
+            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], branch: 'branch_id', by: 'created_by'));
 
         return view('hr::payroll.index', [
             'menu' => $this->menu->forUser($request->user()),

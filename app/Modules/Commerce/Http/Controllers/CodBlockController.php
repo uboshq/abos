@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\CodBlock;
@@ -41,7 +42,8 @@ final class CodBlockController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'rows' => CodBlock::query()->with(['customer', ...Customer::placeVia('customer')])
                 ->whereHas('customer', fn ($q) => $q->inViewedBranch())
-                ->orderByDesc('is_active')->latest('id')->paginate(\App\Core\Support\PerPage::of()),
+                ->orderByDesc('is_active')->latest('id')
+                ->tap(Standard::on(dates: 'created_at', active: 'is_active', of: ['customer_id'], by: 'created_by'))->paginate(\App\Core\Support\PerPage::of()),
             'canManage' => $request->user()?->can('commerce.order.manage') ?? false,
         ]);
     }

@@ -9,6 +9,7 @@ use App\Core\Concerns\SortsLists;
 use App\Core\ListFilter\Facets;
 use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\PerPage;
@@ -91,6 +92,7 @@ class RecipeController extends Controller implements HasMiddleware
                     ->orWhere('code', 'like', $term));
             });
         $query = $base()->with(['product', 'lines']);
+        $set = $set->plus(Standard::facets($base(), dates: 'created_at', of: ['product_id']));
         $set->apply($query, $request);
 
         $sort = $this->applySort($query, $request, [

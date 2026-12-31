@@ -6,6 +6,7 @@ namespace App\Modules\Beauty\Http\Controllers\Masters;
 
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -40,6 +41,7 @@ final class BrandController extends Controller
             ->tap(fn ($w) => ListSort::apply($w, $request, BrandListFilters::SORTS));
         $filters = BrandListFilters::set();
         $whole = clone $list;
+        $filters = $filters->plus(Standard::facets(clone $whole, dates: 'created_at'));
         $filters->apply($list, $request);
         $rows = $list->paginate(PerPage::of())->withQueryString();
 

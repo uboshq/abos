@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -49,6 +50,7 @@ class ChatWidgetController extends Controller implements HasMiddleware
             Columns::is('active', __('crm::chat.state'), 'is_active', ['1' => __('crm::chat.on'), '0' => __('crm::chat.off')]),
         ]);
         $query = $list()->with('branch');
+        $filters = $filters->plus(Standard::facets($list(), dates: 'created_at', branch: 'branch_id', by: 'created_by'));
         $filters->apply($query, $request);
 
         return view('crm::chat.index', [

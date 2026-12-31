@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Notification\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Notifications\NotificationVariables;
 use App\Core\Notifications\RecipientChoices;
 use App\Core\Notifications\RecipientResolver;
@@ -50,6 +51,7 @@ class NotificationRuleController extends Controller
             ->when($f['q'] ?? null, fn ($q, $s) => $q->where('name', 'like', '%'.addcslashes($s, '%_\\').'%'))
             ->when($request->query('sort') === 'name', fn ($q) => $q->orderBy('name'))
             ->orderBy('module')->orderBy('event')->orderBy('id')
+                ->tap(Standard::on(dates: 'created_at', branch: 'branch_id', by: 'created_by'))
             ->paginate(\App\Core\Support\PerPage::of(self::PER_PAGE))->withQueryString();
 
         return view('notification::rules.index', [

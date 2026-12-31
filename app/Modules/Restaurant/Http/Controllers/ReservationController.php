@@ -7,6 +7,7 @@ namespace App\Modules\Restaurant\Http\Controllers;
 use App\Core\ListFilter\Facets;
 use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -55,6 +56,7 @@ final class ReservationController implements HasMiddleware
         $base = fn () => TableBooking::query()->where('branch_id', $branchId)->whereDate('starts_at', $day->toDateString())
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('guest_name', 'like', '%'.$q.'%')->orWhere('guest_phone', 'like', '%'.$q.'%')));
         $query = $base()->with(['table', 'order']);
+        $set = $set->plus(Standard::facets($base(), branch: 'branch_id', by: 'created_by'));
         $set->apply($query, $request);
         $sort = RestaurantLists::sort($query, $request, ['time' => fn ($w) => $w->orderBy('starts_at'), 'recent' => fn ($w) => $w->orderByDesc('starts_at')]);
 

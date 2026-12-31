@@ -45,6 +45,18 @@ final class FilterSet
         $this->cards = array_slice($cards, 0, 4);
     }
 
+    /**
+     * ⭐ একই সেট, আরও কয়েকটা অংশসহ — তালিকার নিজের ঘরের পরে সাধারণ ঘর ([[Standard::facets()]])। ⓘ একই চাবি আগে থেকে থাকলে নিজেরটাই থাকে।
+     *
+     * @param  list<Facet>  $more
+     */
+    public function plus(array $more): self
+    {
+        $taken = $this->facets === [] ? [] : $this->keys();
+
+        return new self([...$this->facets, ...array_values(array_filter($more, fn (Facet $f) => array_intersect($f->keys(), $taken) === []))], $this->cards);
+    }
+
     /** কোয়েরিতে সব চালু অংশ বসানো (ডিফল্ট মানসহ) */
     public function apply(Builder $query, Request $request): void
     {

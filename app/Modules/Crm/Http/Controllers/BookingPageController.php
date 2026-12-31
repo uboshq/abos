@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -58,6 +59,7 @@ final class BookingPageController extends Controller implements HasMiddleware
             Columns::is('active', __('crm::booking.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
         ]);
         $query = $list();
+        $filters = $filters->plus(Standard::facets($list(), dates: 'created_at', branch: 'branch_id', by: 'created_by'));
         $filters->apply($query, $request);
         $pages = ListSort::apply($query, $request, ['name_az' => [['is_active', 'desc'], ['title', 'asc']], 'newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']])
             ->paginate(PerPage::of())->withQueryString();

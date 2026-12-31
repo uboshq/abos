@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Services;
 
+use App\Core\ListFilter\Standard;
 use App\Models\AuditFieldChange;
 use App\Models\AuditTrail;
 use App\Modules\Customer\Models\Customer;
@@ -40,7 +41,8 @@ final class PriceBookService
      */
     public function lists(string $target, ?string $q, ?bool $active = null, mixed $sort = null): LengthAwarePaginator
     {
-        $query = PriceList::query();
+        $query = PriceList::query()
+            ->tap(Standard::on(dates: 'created_at', by: 'created_by'));
 
         match ($target) {
             SalesPrice::CUSTOMER => $query->whereNotNull('customer_id'),

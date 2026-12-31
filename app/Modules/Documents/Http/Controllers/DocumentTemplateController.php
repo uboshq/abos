@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Documents\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\Actor;
 use App\Core\Support\CompanyContext;
@@ -41,7 +42,8 @@ final class DocumentTemplateController extends Controller
                 ->when(trim(str(PhoneInput::posted($request, 'q'))->value()), fn ($q, $s) => $q->where(fn ($w) => $w->where('title', 'like', '%'.addcslashes($s, '%_\\').'%')->orWhere('code', 'like', '%'.addcslashes($s, '%_\\').'%')))
                 ->when(str(PhoneInput::posted($request, 'doc_type'))->value(), fn ($q, $v) => $q->where('doc_type', $v))
                 ->when(str(PhoneInput::posted($request, 'folder'))->value(), fn ($q, $v) => $q->where('folder', $v))
-                ->orderBy($request->query('sort') === 'code' ? 'code' : 'title')->orderBy('id')->paginate(PerPage::of())->withQueryString(),
+                ->orderBy($request->query('sort') === 'code' ? 'code' : 'title')->orderBy('id')
+                ->tap(Standard::on(dates: 'created_at', active: 'is_active', by: 'created_by'))->paginate(PerPage::of())->withQueryString(),
             'choices' => $this->choices,
         ]);
     }

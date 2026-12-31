@@ -6,6 +6,7 @@ namespace App\Modules\SystemAdmin\Http\Controllers;
 
 use App\Core\Engines\Audit\AuditEngine;
 use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Standard;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Platform\PlatformLimits;
 use App\Core\Security\InviteLinks;
@@ -163,6 +164,7 @@ class UserController extends Controller implements HasMiddleware
                 })
                 // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
                 ->tap(fn ($q) => ListSort::apply($q, $request, ['name_az' => ['name', 'asc'], 'name_za' => ['name', 'desc'], 'newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]))
+                ->tap(Standard::on(dates: 'created_at'))
                 ->paginate(PerPage::of())
                 // ⓘ পাতা বদলালে খোঁজা আর ঘনত্ব হারায় না
                 ->withQueryString(),

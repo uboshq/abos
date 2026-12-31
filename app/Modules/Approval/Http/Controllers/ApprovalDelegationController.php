@@ -8,6 +8,7 @@ use App\Core\Engines\Approval\DelegationService;
 use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
@@ -66,6 +67,7 @@ final class ApprovalDelegationController extends Controller implements HasMiddle
             Columns::is('to', (string) __('approval::field.delegate_to'), 'to_user_id', User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->whereIn('id', (clone $mine)->distinct()->pluck('to_user_id'))->orderBy('name')->pluck('name', 'id')->all()),
         ]);
         $whole = clone $mine;
+        $filters = $filters->plus(Standard::facets(clone $whole, by: 'created_by'));
         $filters->apply($mine, $request);
         $given = $mine
             ->with('to')

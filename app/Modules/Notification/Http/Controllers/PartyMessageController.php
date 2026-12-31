@@ -9,6 +9,7 @@ use App\Core\ListFilter\DateRangeFacet;
 use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PaperTrail;
@@ -129,6 +130,7 @@ class PartyMessageController extends Controller
 
         // ⓘ লেখাটা পুরো — Cloud পাঠাতে পারে কি না তার প্রশ্ন লেখার নিজের ঘর পড়ে ([[WhatsAppCloud::canSend()]])
         $query = $base()->with(['sender:id,name', 'template']);
+        $filters = $filters->plus(Standard::facets($base(), picks: ['status' => [__('core.list_filter.status'), 'status', 'notification::party_log.states.']], branch: 'branch_id'));
         $filters->apply($query, $request);
 
         if (self::TABS[$tab] !== []) {

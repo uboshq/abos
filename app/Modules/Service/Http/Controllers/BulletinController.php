@@ -6,6 +6,7 @@ namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
@@ -36,6 +37,7 @@ final class BulletinController extends Controller implements HasMiddleware
         $list = Bulletin::query()->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('title', 'like', '%'.$term.'%')
             ->orWhere('model_match', 'like', '%'.$term.'%')->orWhere('brand', 'like', '%'.$term.'%')->orWhere('body', 'like', '%'.$term.'%')));
         $whole = clone $list;
+        $filters = $filters->plus(Standard::facets(clone $whole, dates: 'created_at', by: 'created_by'));
         $filters->apply($list, $request);
 
         return view('service::bulletin.index', [

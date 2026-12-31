@@ -6,6 +6,7 @@ namespace App\Modules\Inventory\Http\Controllers;
 
 use App\Core\Concerns\AuthorizesResource;
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\ViewedBranch;
@@ -55,7 +56,8 @@ class WarehouseController extends Controller implements HasMiddleware
         $query = Warehouse::query()
             ->search($request->query('q'))
             ->when(! $request->boolean('inactive'), fn ($q) => $q->active())
-            ->with('branch');
+            ->with('branch')
+            ->tap(Standard::on(dates: 'created_at', branch: 'branch_id', by: 'created_by'));
 
         $sort = $this->applySort($query, $request, [
             // প্রধান গুদাম আগে — বেশিরভাগ কাজ ওটাতেই, তাই তালিকার

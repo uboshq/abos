@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Hr\Http\Controllers;
 
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Standard;
 use App\Core\Security\FieldSecurity;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
@@ -72,7 +73,8 @@ class EmployeeController extends Controller implements HasMiddleware
     {
         $query = Employee::query()
             ->search($request->query('q'))
-            ->with(['department', 'designation', 'employmentType']);
+            ->with(['department', 'designation', 'employmentType'])
+            ->tap(Standard::on(dates: 'created_at', active: 'is_active', branch: 'branch_id', by: 'created_by'));
 
         /*
          * ⓘ শাখায় সীমিত ব্যবহারকারী কেবল নিজের শাখার কর্মী দেখেন — ঠিক

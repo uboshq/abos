@@ -8,6 +8,7 @@ use App\Core\Concerns\GrandTotals;
 use App\Core\Engines\Attachment\AttachmentEngine;
 use App\Core\Engines\Attachment\AttachmentException;
 use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
@@ -143,7 +144,8 @@ class BankFacilityController extends Controller implements HasMiddleware
      */
     private function facilityList(string $tab, string $term, Request $request): LengthAwarePaginator
     {
-        return $this->facilityQuery($tab, $term, $request)->paginate(PerPage::of())->withQueryString();
+        return $this->facilityQuery($tab, $term, $request)
+            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], branch: 'branch_id', by: 'created_by'))->paginate(PerPage::of())->withQueryString();
     }
 
     /** ⓘ তালিকার কোয়েরি, পাতা ভাঙার আগে — সর্বমোটও ঠিক এটাই যোগ করে ([[GrandTotals]]) */

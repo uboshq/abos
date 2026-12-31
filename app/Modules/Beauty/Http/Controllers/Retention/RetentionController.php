@@ -7,6 +7,7 @@ namespace App\Modules\Beauty\Http\Controllers\Retention;
 use App\Core\Engines\Retention\RetentionEngine;
 use App\Core\Concerns\SortsLists;
 use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Models\Branch;
@@ -41,7 +42,8 @@ final class RetentionController extends Controller
             ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('comment', 'like', '%'.$term.'%')
                 ->orWhereHas('customer', fn ($c) => $c->where(fn ($c) => $c->where('name_en', 'like', '%'.$term.'%')
                     ->orWhere('name_bn', 'like', '%'.$term.'%')->orWhere('phone', 'like', '%'.$term.'%')))));
-        $query = (clone $base)->with([]);
+        $query = (clone $base)->with([])
+            ->tap(Standard::on(dates: 'created_at', branch: 'branch_id', of: ['customer_id']));
         $sort = $this->applySort($query, $request, [
             'latest' => fn ($q) => $q->orderByDesc('answered_at')->orderByDesc('id'),
             'worst' => fn ($q) => $q->orderBy('rating')->orderByDesc('answered_at'),

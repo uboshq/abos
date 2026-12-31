@@ -6,6 +6,7 @@ namespace App\Modules\Accounts\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
 use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -73,7 +74,8 @@ final class ComplianceObligationController extends Controller implements HasMidd
                 'due_soon' => $tab === 'done' ? ['done_at', 'desc'] : ['due_on', 'asc'],
                 'newest' => ['id', 'desc'],
                 'oldest' => ['id', 'asc'],
-            ]));
+            ]))
+            ->tap(Standard::on(branch: 'branch_id'));
 
         $rows = (clone $query)->with('doneBy')->paginate(PerPage::of())->withQueryString();
 

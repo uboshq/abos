@@ -6,6 +6,7 @@ namespace App\Modules\Accounts\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SourceParties;
 use App\Core\Support\PerPage;
@@ -142,7 +143,8 @@ class VoucherListController extends Controller implements HasMiddleware
         $query = $this->scoped(Voucher::query(), $tab)
             ->search($request->query('q'))
             ->where('trx_date', '>=', $from)
-            ->where('trx_date', '<=', $to);
+            ->where('trx_date', '<=', $to)
+            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], branch: 'branch_id', by: 'created_by'));
 
         $sort = $this->applySort($query, $request, [
             'latest' => fn ($q) => $q->orderByDesc('trx_date')->orderByDesc('id'),

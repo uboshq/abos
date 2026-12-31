@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -84,7 +85,8 @@ class InboxController extends Controller implements HasMiddleware
             ->tap(fn ($q) => ListSort::apply($q, $request, [
                 'newest' => ['last_message_at', 'desc'], /* ⓘ অপেক্ষায় নেই (null) এমনগুলো শেষে — MySQL-এ null আগে বসে */
                 'waiting_long' => [[DB::raw('waiting_since IS NULL'), 'asc'], ['waiting_since', 'asc']], 'oldest' => ['id', 'asc'],
-            ]));
+            ]))
+            ->tap(Standard::on(dates: 'created_at', branch: 'branch_id'));
 
         $conversations = $query->paginate(PerPage::of())->withQueryString();
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Notification\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\NotificationAudit;
@@ -56,7 +57,8 @@ class NotificationCenterController extends Controller
             ->when($f['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', $d.' 00:00:00'))
             ->when($f['to'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', $d.' 23:59:59'))
             ->when($f['q'] ?? null, fn ($q, $term) => $q->where(fn ($w) => $w->where('title', 'like', '%'.$term.'%')
-                ->orWhere('body', 'like', '%'.$term.'%')->orWhere('type', 'like', '%'.$term.'%')));
+                ->orWhere('body', 'like', '%'.$term.'%')->orWhere('type', 'like', '%'.$term.'%')))
+            ->tap(Standard::on(branch: 'branch_id'));
 
         match ($f['sort'] ?? 'newest') {
             'oldest' => $query->orderBy('id'),

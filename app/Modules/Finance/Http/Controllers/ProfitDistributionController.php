@@ -7,6 +7,7 @@ namespace App\Modules\Finance\Http\Controllers;
 use App\Core\Concerns\GrandTotals;
 use App\Core\ListFilter\Facets;
 use App\Core\ListFilter\ListDates;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Modules\Finance\Models\CapitalEntry;
 use App\Modules\Finance\Models\ProfitShare;
@@ -189,6 +190,7 @@ final class ProfitDistributionController implements HasMiddleware
                 ->tap(fn ($q) => ListDates::narrow($q, $request, 'trx_date'))
                 ->posted()
                 ->with('person')
+                ->tap(Standard::on(branch: 'branch_id', by: 'created_by'))
                 ->orderByDesc('trx_date')
                 ->orderByDesc('id')
                 /*

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Hr\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\BranchSettings;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
@@ -172,6 +173,7 @@ class HolidayController extends Controller implements HasMiddleware
             ->when($find !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes($find, '%_\\').'%'))
             ->orderBy('holiday_date', $request->query('sort') === 'newest' ? 'desc' : 'asc')
             ->orderBy('id')
+            ->tap(Standard::on(branch: 'branch_id', by: 'created_by'))
             ->paginate(PerPage::of())
             ->withQueryString();
 

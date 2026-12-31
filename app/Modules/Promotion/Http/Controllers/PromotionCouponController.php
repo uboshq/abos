@@ -6,6 +6,7 @@ namespace App\Modules\Promotion\Http\Controllers;
 
 use App\Core\Contracts\CouponPapers;
 use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\AbosHead;
 use App\Core\Support\PerPage;
@@ -121,6 +122,7 @@ final class PromotionCouponController extends Controller implements HasMiddlewar
             ->when($search !== '', fn ($q) => $q->where('code', 'like', '%'.addcslashes($search, '%_\\').'%'))
             ->when($request->query('sort') === 'code', fn ($q) => $q->orderBy('code'))
             ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
+            ->tap(Standard::on(dates: 'valid_from', of: ['customer_id']))
             ->paginate(PerPage::of())
             ->withQueryString();
 

@@ -8,6 +8,7 @@ use App\Core\Concerns\SortsLists;
 use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -46,6 +47,7 @@ class ProductionInspectionController extends Controller
             });
 
         $query = $base()->with('product');
+        $set = $set->plus(Standard::facets($base(), dates: 'inspected_on', branch: 'branch_id', of: ['warehouse_id', 'product_id'], by: 'created_by'));
         $set->apply($query, $request);
         $sort = $this->applySort($query, $request, [
             'recent' => fn ($q) => $q->orderByDesc('id'),

@@ -6,6 +6,7 @@ namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
 use App\Core\ListFilter\ListDates;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\NotificationService;
 use App\Core\Support\CompanyContext;
@@ -56,7 +57,8 @@ class RmaController extends Controller implements HasMiddleware
     {
         $jobs = JobCard::query()->with('rma')->whereNotNull('rma_case_id')
             ->when(! $request->boolean('all'), fn ($q) => $q->where('status', JobCard::SENT_TO_BRAND))
-            ->orderByRaw('expected_back_on is null')->orderBy('expected_back_on')->tap(fn ($w) => ListDates::narrow($w, $request))->paginate(PerPage::of())->withQueryString();
+            ->orderByRaw('expected_back_on is null')->orderBy('expected_back_on')->tap(fn ($w) => ListDates::narrow($w, $request))
+            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'service::field.state_is.']], branch: 'branch_id', of: ['customer_id', 'technician_id'], by: 'created_by'))->paginate(PerPage::of())->withQueryString();
 
         return view('service::rma.index', ['menu' => $this->menu->forUser($request->user()), 'jobs' => $jobs]);
     }
@@ -67,7 +69,8 @@ class RmaController extends Controller implements HasMiddleware
         $state = $request->query->has('state') ? PhoneInput::text($request, 'state') : 'open';
         $jobs = ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereIn('intake_kind', [JobCard::OWN_REPAIR, JobCard::OWN_RMA])
             ->when(in_array($state, JobCard::CLAIM_STATES, true), fn ($q) => $q->where('claim_state', $state))
-            ->with('claimVoucher.lines')->orderByDesc('id');
+            ->with('claimVoucher.lines')->orderByDesc('id')
+            ->tap(Standard::on(dates: 'created_at', branch: 'branch_id', of: ['customer_id', 'technician_id'], by: 'created_by'));
         $grand = $this->grandTotals($jobs, ['claim_amount' => 't.claim_amount']);
         $jobs = $jobs->paginate(PerPage::of())->withQueryString();
 

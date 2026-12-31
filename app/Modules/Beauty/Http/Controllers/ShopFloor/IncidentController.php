@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Http\Controllers\ShopFloor;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -42,6 +43,7 @@ final class IncidentController extends Controller
         $set = \App\Modules\Beauty\Support\BeautyListFilters::incidents($branches);
         $base = fn () => Incident::query()->whereIn('branch_id', array_keys($branches) ?: [0]);
         $query = $base()->with(['customer', ...\App\Modules\Customer\Models\Customer::placeVia('customer'), 'professional', 'reporter']);
+        $set = $set->plus(Standard::facets($base(), of: ['customer_id']));
         $set->apply($query, $request);
         $one = fn (string $key, array $known) => is_string($request->query($key)) && in_array($request->query($key), $known, true) ? $request->query($key) : null;
         $sort = \App\Modules\Beauty\Support\BeautyLists::sort($query, $request, [

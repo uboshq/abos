@@ -8,6 +8,7 @@ use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -70,6 +71,7 @@ class CampaignController extends Controller implements HasMiddleware
             Columns::is('status', __('crm::campaign.status_label'), 'status', collect(self::STATUSES)->mapWithKeys(fn ($s) => [$s => __('crm::campaign.status.'.$s)])->all()),
         ]);
         $query = $base();
+        $filters = $filters->plus(Standard::facets($base(), dates: 'created_at', branch: 'branch_id', by: 'created_by'));
         $filters->apply($query, $request);
         $campaigns = ListSort::apply($query, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc'], 'name_az' => ['name', 'asc']])
             ->paginate(PerPage::of())->withQueryString();

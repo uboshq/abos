@@ -8,6 +8,7 @@ use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -59,6 +60,7 @@ final class EmiPlanController implements HasMiddleware
             ]))->look('teal', '●'),
         ]);
         $query = $list();
+        $filters = $filters->plus(Standard::facets($list(), dates: 'created_at', by: 'created_by'));
         $filters->apply($query, $request);
         ListSort::apply($query, $request, [
             // ⓘ চাবিগুলো সাজানোর সাধারণ তালিকার ([[ListSort::KEYS]]) — "কোড" = কার্ড ধরে, মেয়াদের ক্রমে; "অঙ্ক" = দোকানের চার্জ

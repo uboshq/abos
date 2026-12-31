@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Services;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Support\DocumentStatus;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Support\SalesOrderStatus;
@@ -111,7 +112,8 @@ final class OrderTracking
      */
     public function rows(?string $term, string $stage, ?int $customerId = null, ?\Closure $also = null): LengthAwarePaginator
     {
-        return $this->query($term, $stage, $customerId, $also)->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        return $this->query($term, $stage, $customerId, $also)
+                ->tap(Standard::on(of: ['customer_id', 'warehouse_id'], by: 'created_by'))->paginate(\App\Core\Support\PerPage::of())->withQueryString();
     }
 
     /**

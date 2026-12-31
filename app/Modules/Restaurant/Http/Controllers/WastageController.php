@@ -7,6 +7,7 @@ namespace App\Modules\Restaurant\Http\Controllers;
 use App\Core\ListFilter\Facets;
 use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -60,6 +61,7 @@ final class WastageController implements HasMiddleware
             ->whereBetween('trx_date', [$from->toDateString(), $to->toDateString()])
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('waste_no', 'like', '%'.$q.'%')->orWhereHas('product', fn ($p) => $p->where('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%')->orWhere('code', 'like', '%'.$q.'%'))));
         $rows = $base()->with(['product', 'reason', 'creator']);
+        $set = $set->plus(Standard::facets($base(), branch: 'branch_id', of: ['warehouse_id', 'product_id'], by: 'created_by'));
         $set->apply($rows, $request);
         $sorted = clone $rows;
         $sort = RestaurantLists::sort($sorted, $request, ['recent' => fn ($w) => $w->latest('id'), 'oldest' => fn ($w) => $w->oldest('id'), 'amount' => fn ($w) => $w->orderByDesc('cost')]);

@@ -10,6 +10,7 @@ use App\Core\Engines\Attachment\AttachmentException;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
 use App\Core\Support\PerPage;
@@ -164,6 +165,7 @@ class RentalContractController extends Controller implements HasMiddleware
             Columns::between(__('finance::field.rental_ends_on'), 'ends_on', bar: false),
         ]);
         $base = fn () => RentalContract::query()->inViewedBranch()->when($tab === 'running', fn ($q) => $q->active(), fn ($q) => $q->where('status', RentalContract::CLOSED));
+        $filters = $filters->plus(Standard::facets($base(), picks: ['status' => [__('core.list_filter.status'), 'status', 'finance::state.']], branch: 'branch_id', by: 'created_by'));
         $filters->apply($query, $request);
 
         /*

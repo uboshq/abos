@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Approval\Http\Controllers;
 
 use App\Core\Engines\Approval\ApprovalEngine;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -115,6 +116,7 @@ class ApprovalFlowController extends Controller implements HasMiddleware
             })
             ->orderBy('module')
             ->orderBy('action')
+            ->tap(Standard::on(dates: 'created_at'))
             ->paginate(20)
             // ⓘ পাতা বদলালে খোঁজাটা হারায় না
             ->withQueryString();

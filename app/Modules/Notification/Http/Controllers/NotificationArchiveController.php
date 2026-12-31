@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Notification\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
@@ -55,6 +56,7 @@ class NotificationArchiveController extends Controller
             ->when($f['to'] ?? null, fn ($q, $d) => $q->where('notification_events.created_at', '<=', $d.' 23:59:59'))
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
             ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, ['newest' => ['notification_events.id', 'desc'], 'oldest' => ['notification_events.id', 'asc']], 'notification_events.id'))
+                ->tap(Standard::on(branch: 'branch_id'))
             ->paginate(\App\Core\Support\PerPage::of(self::PER_PAGE))->withQueryString();
 
         $settings = app(SettingsService::class);

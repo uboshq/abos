@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Notifications\ChannelRegistry;
 use App\Core\Notifications\PreferenceBook;
 use App\Core\Notifications\PreferenceWriter;
@@ -198,7 +199,8 @@ class NotificationController extends Controller
             ->when($f['priority'] ?? null, fn ($q, $p) => $q->where('priority', $p))
             ->when($f['module'] ?? null, fn ($q, $m) => $q->where('module', $m))
             ->when($f['q'] ?? null, fn ($q, $term) => $q->where(fn ($w) => $w->where('title', 'like', '%'.$term.'%')
-                ->orWhere('body', 'like', '%'.$term.'%')));
+                ->orWhere('body', 'like', '%'.$term.'%')))
+            ->tap(Standard::on(dates: 'created_at', branch: 'branch_id'));
 
         match ($f['sort'] ?? 'newest') {
             'oldest' => $query->orderBy('id'),

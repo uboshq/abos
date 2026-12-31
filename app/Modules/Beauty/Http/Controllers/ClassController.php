@@ -9,6 +9,7 @@ use App\Core\Engines\Booking\BookingFlow;
 use App\Core\Engines\Booking\SlotTaken;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -51,6 +52,7 @@ final class ClassController extends Controller
         $list = ClassSession::query()->where('branch_id', $branchId)->tap(fn ($w) => ListSort::apply($w, $request, ClassListFilters::SORTS));
         $filters = ClassListFilters::set($tz);
         $whole = clone $list;
+        $filters = $filters->plus(Standard::facets(clone $whole, branch: 'branch_id', by: 'created_by'));
         $filters->apply($list, $request);
         $rows = $list->paginate(PerPage::of())->withQueryString();
         $picked = is_string($request->query('pick')) ? ClassSession::query()->where('branch_id', $branchId)->where('public_id', $request->query('pick'))->first() : null;

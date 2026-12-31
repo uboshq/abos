@@ -6,6 +6,7 @@ namespace App\Modules\Purchase\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
 use App\Core\Engines\Approval\ApprovalEngine;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\DateFormat;
 use App\Core\Support\DocumentStatus;
@@ -130,7 +131,8 @@ class PaymentScheduleController extends Controller implements HasMiddleware
             ->when(DateFormat::plainDay($request->query('to')), fn ($q, $d) => $q->whereRaw(self::WHEN.' <= ?', [$d]))
             ->when($request->query('sort') === 'largest', fn ($q) => $q->orderByDesc('pur_bills.total'))
             ->orderByRaw(self::WHEN)
-            ->orderBy('pur_bills.id');
+            ->orderBy('pur_bills.id')
+            ->tap(Standard::on(branch: 'branch_id', of: ['supplier_id', 'warehouse_id'], by: 'created_by'));
 
         // ⭐ সর্বমোট — ট্যাবের সব পাতা মিলে, বিলের তালিকার হুবহু হিসাবে ([[GrandTotals]])
         $grand = $this->grandTotals($list, ['total' => 't.total', 'amount' => 'GREATEST(t.total - t.ait_amount - t.vds_amount - COALESCE(t.paid_total, 0) - COALESCE(t.voucher_paid_total, 0) - COALESCE(t.returned_total, 0), 0)']);

@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -55,6 +56,7 @@ class PartnerController extends Controller implements HasMiddleware
             Columns::is('active', __('crm::partners.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
         ]);
         $query = $list()->with(['branch', 'owner'])->withCount(['registrations as pending_count' => fn ($q) => $q->where('status', DealRegistration::PENDING)]);
+        $filters = $filters->plus(Standard::facets($list(), dates: 'created_at', branch: 'branch_id', by: 'created_by'));
         $filters->apply($query, $request);
 
         return view('crm::partners.index', [
@@ -112,6 +114,7 @@ class PartnerController extends Controller implements HasMiddleware
                 collect(DealRegistration::STATUSES)->mapWithKeys(fn ($s) => [$s => __('crm::partners.status.'.$s)])->all()),
         ]);
         $base = $all();
+        $filters = $filters->plus(Standard::facets($all(), dates: 'created_at', branch: 'branch_id'));
         $filters->apply($base, $request);
 
         return view('crm::partners.registrations', [

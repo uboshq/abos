@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\DuplicateGuard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -46,7 +47,8 @@ final class TradeMemberController extends Controller implements HasMiddleware
         return view('commerce::trade.index', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => TradeMember::query()->with(['customer', ...\App\Modules\Customer\Models\Customer::placeVia('customer')])->whereIn('branch_id', $branches)
-                ->orderBy('customer_id')->orderByDesc('role')->orderBy('name')->paginate(\App\Core\Support\PerPage::of()),
+                ->orderBy('customer_id')->orderByDesc('role')->orderBy('name')
+                ->tap(Standard::on(dates: 'created_at', active: 'is_active', branch: 'branch_id', of: ['customer_id'], by: 'created_by'))->paginate(\App\Core\Support\PerPage::of()),
             'editing' => $editing,
             'canManage' => $request->user()?->can('commerce.shop.manage') ?? false,
         ]);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -43,6 +44,7 @@ class WinBackController extends Controller implements HasMiddleware
             \App\Core\ListFilter\Columns::is('active', __('crm::winback.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
         ]);
         $query = $list();
+        $filters = $filters->plus(Standard::facets($list(), dates: 'created_at', branch: 'branch_id', by: 'created_by'));
         $filters->apply($query, $request);
 
         return view('crm::winback.index', [

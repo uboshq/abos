@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Documents\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
@@ -51,6 +52,7 @@ final class DocumentAuditController extends Controller
             ->when(str(PhoneInput::posted($request, 'q'))->trim()->value(), fn ($q, $s) => $q->where(fn ($w) => $w->where('document_no', 'like', '%'.addcslashes($s, '%_\\').'%')->orWhere('label', 'like', '%'.addcslashes($s, '%_\\').'%')))
             ->with('user')
             ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
+            ->tap(Standard::on(branch: 'branch_id'))
             ->paginate(PerPage::of())
             ->withQueryString();
 

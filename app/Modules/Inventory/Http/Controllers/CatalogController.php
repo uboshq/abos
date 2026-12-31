@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Platform\Catalog\CatalogBrand;
 use App\Core\Platform\Catalog\CatalogCategory;
 use App\Core\Platform\Catalog\CatalogModel;
@@ -87,6 +88,7 @@ final class CatalogController extends Controller
 
         $models = $this->filtered($brands, $groups, $categories, $q, $onlyNew, $prices, $forms, $origin, $classes, $more)
             ->with(['brand', 'category', 'versions.colours'])
+                ->tap(Standard::on(dates: 'created_at'))
             ->paginate(PerPage::of())->withQueryString();
 
         /*

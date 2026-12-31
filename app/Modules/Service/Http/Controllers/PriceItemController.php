@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Concerns\AuthorizesResource;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\Actor;
 use App\Core\Support\PerPage;
@@ -42,6 +43,7 @@ class PriceItemController extends Controller implements HasMiddleware
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('name', 'like', "%{$q}%")->orWhere('model', 'like', "%{$q}%")
                 ->orWhere('brand', 'like', "%{$q}%")->orWhere('fault', 'like', "%{$q}%")))
             ->orderByDesc('is_active')->orderBy('brand')->orderBy('model')->orderBy('name')
+            ->tap(Standard::on(dates: 'created_at', active: 'is_active', by: 'created_by'))
             ->paginate(PerPage::of())->withQueryString();
 
         return view('service::price.index', ['menu' => $this->menu->forUser($request->user()), 'items' => $items]);

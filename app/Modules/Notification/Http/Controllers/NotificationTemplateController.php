@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Notification\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Notifications\NotificationVariables;
 use App\Core\Notifications\TemplateStudio;
 use App\Core\Services\MenuBuilder;
@@ -52,6 +53,7 @@ class NotificationTemplateController extends Controller
             ->when($f['q'] ?? null, fn ($q, $s) => $q->where(fn ($w) => $w->where('name', 'like', '%'.addcslashes($s, '%_\\').'%')
                 ->orWhere('code', 'like', '%'.addcslashes($s, '%_\\').'%')))
             ->orderBy($request->query('sort') === 'code' ? 'code' : 'name')
+                ->tap(Standard::on(dates: 'created_at', active: 'is_active'))
             ->paginate(\App\Core\Support\PerPage::of(self::PER_PAGE))->withQueryString();
 
         return view('notification::templates.index', [

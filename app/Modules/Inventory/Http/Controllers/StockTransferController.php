@@ -7,6 +7,7 @@ namespace App\Modules\Inventory\Http\Controllers;
 use App\Core\Concerns\AuthorizesResource;
 use App\Core\Concerns\FiltersByDate;
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\DocumentStatus;
 use App\Http\Controllers\Controller;
@@ -59,7 +60,8 @@ class StockTransferController extends Controller implements HasMiddleware
             ->search($request->query('q'))
             ->with(['fromWarehouse', 'toWarehouse'])
             ->when(! $request->boolean('cancelled'),
-                fn ($q) => $q->where('status', '<>', DocumentStatus::CANCELLED));
+                fn ($q) => $q->where('status', '<>', DocumentStatus::CANCELLED))
+            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], branch: 'branch_id', by: 'created_by'));
 
         $dates = $this->applyDateRange($query, $request);
 

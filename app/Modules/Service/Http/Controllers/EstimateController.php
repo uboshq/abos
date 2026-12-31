@@ -8,6 +8,7 @@ use App\Core\Concerns\GrandTotals;
 use App\Core\Engines\Print\PaperSize;
 use App\Core\Engines\Print\PrintEngine;
 use App\Core\ListFilter\ListDates;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
@@ -57,7 +58,8 @@ class EstimateController extends Controller implements HasMiddleware
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('document_no', 'like', '%'.$q.'%')
                 ->orWhere('customer_name', 'like', '%'.$q.'%')->orWhere('customer_phone', 'like', '%'.$q.'%')))
             ->tap(fn ($w) => ListDates::narrow($w, $request))
-            ->orderByDesc('id');
+            ->orderByDesc('id')
+            ->tap(Standard::on(branch: 'branch_id', by: 'created_by'));
 
         return view('service::estimate.index', [
             'menu' => $this->menu->forUser($request->user()),

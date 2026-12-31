@@ -7,6 +7,7 @@ namespace App\Modules\Service\Http\Controllers;
 use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
@@ -71,6 +72,7 @@ final class JobContactController extends Controller implements HasMiddleware
             Columns::is('outcome', (string) __('service::field.contact_outcome'), 'outcome', (array) __('service::field.contact_outcome_is')),
         ]);
         $whole = clone $list;
+        $filters = $filters->plus(Standard::facets(clone $whole, dates: 'created_at', by: 'created_by'));
         $filters->apply($list, $request);
         $rows = $list->orderBy('next_at')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 

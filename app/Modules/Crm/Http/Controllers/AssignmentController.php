@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -50,6 +51,7 @@ class AssignmentController extends Controller implements HasMiddleware
             \App\Core\ListFilter\Columns::is('method', __('crm::assignment.method'), 'method', $this->choices()['methods']),
         ]);
         $query = $list()->withCount('members');
+        $filters = $filters->plus(Standard::facets($list(), dates: 'created_at'));
         $filters->apply($query, $request);
         $rules = $query->orderBy('sort_order')->orderBy('name')->paginate(PerPage::of())->withQueryString();
 

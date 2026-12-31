@@ -6,6 +6,7 @@ namespace App\Modules\Hr\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -55,7 +56,8 @@ final class FinalSettlementController extends Controller implements HasMiddlewar
             ->when(is_string($request->query('status')) && $request->query('status') !== '', fn ($q) => $q->where('status', $request->query('status')))
             ->when(is_string($request->query('separation')) && $request->query('separation') !== '', fn ($q) => $q->where('separation', $request->query('separation')))
             ->when($this->day($request, 'from'), fn ($q, string $day) => $q->whereDate('last_day', '>=', $day))
-            ->when($this->day($request, 'to'), fn ($q, string $day) => $q->whereDate('last_day', '<=', $day));
+            ->when($this->day($request, 'to'), fn ($q, string $day) => $q->whereDate('last_day', '<=', $day))
+            ->tap(Standard::on(branch: 'branch_id', of: ['employee_id']));
         $sort = $this->applySort($query, $request, [
             'recent' => fn ($q) => $q->latest('id'),
             'oldest' => fn ($q) => $q->oldest('id'),

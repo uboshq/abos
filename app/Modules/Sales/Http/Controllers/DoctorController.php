@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -44,7 +45,8 @@ class DoctorController extends Controller implements HasMiddleware
             ->when(! $all, fn ($w) => $w->where('is_active', true))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('name', 'like', "%{$q}%")
                 ->orWhere('phone', 'like', "%{$q}%")->orWhere('bmdc_no', 'like', "%{$q}%")))
-            ->orderBy('name')->paginate(PerPage::of())->withQueryString();
+            ->orderBy('name')
+            ->tap(Standard::on(dates: 'created_at', by: 'created_by'))->paginate(PerPage::of())->withQueryString();
 
         return view('sales::doctor.index', [
             'menu' => $this->menu->forUser($request->user()),

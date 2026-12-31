@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\FreeDeliveryRule;
@@ -35,7 +36,8 @@ final class FreeDeliveryController extends Controller implements HasMiddleware
     {
         return view('commerce::free_delivery.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'rows' => FreeDeliveryRule::query()->with('storefront')->whereIn('storefront_id', Storefront::viewedIds())->latest('id')->paginate(30),
+            'rows' => FreeDeliveryRule::query()->with('storefront')->whereIn('storefront_id', Storefront::viewedIds())->latest('id')
+                ->tap(Standard::on(dates: 'created_at', picks: ['status' => [__('core.list_filter.status'), 'status', 'commerce::free_delivery.status.']], of: ['storefront_id'], by: 'created_by'))->paginate(30),
             'shops' => Storefront::query()->whereIn('id', Storefront::viewedIds())->orderBy('code')->get(),
         ]);
     }

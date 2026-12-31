@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Finance\Http\Controllers;
 
 use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -68,6 +69,7 @@ class InstitutionController extends Controller implements HasMiddleware
             'newest' => ['created_at', 'desc'],
             'oldest' => ['created_at', 'asc'],
         ])
+            ->tap(Standard::on(dates: 'created_at', by: 'created_by'))
             ->paginate(PerPage::of())
             ->withQueryString();
 

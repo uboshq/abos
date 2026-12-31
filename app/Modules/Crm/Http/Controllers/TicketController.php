@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\CustomFieldService;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
@@ -81,7 +82,8 @@ class TicketController extends Controller implements HasMiddleware
             ->when(in_array($priority, TicketDesk::PRIORITIES, true), fn ($q) => $q->where('priority', $priority))
             ->tap(fn ($q) => ListSort::apply($q, $request, [
                 'due_soon' => ['resolve_due', 'asc'], 'newest' => ['id', 'desc'], 'oldest' => ['id', 'asc'],
-            ]));
+            ]))
+            ->tap(Standard::on(dates: 'created_at', branch: 'branch_id', by: 'created_by'));
 
         $tickets = $query->paginate(PerPage::of())->withQueryString();
 

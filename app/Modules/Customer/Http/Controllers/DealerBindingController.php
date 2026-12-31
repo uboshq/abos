@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Customer\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\DealerScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\AbosHead;
@@ -70,6 +71,7 @@ final class DealerBindingController extends Controller implements HasMiddleware
             ->orderBy('user_id')
             ->orderByDesc('starts_on')
             ->orderByDesc('id')
+            ->tap(Standard::on(dates: 'starts_on', of: ['customer_id']))
             ->paginate(PerPage::of())
             ->withQueryString();
 

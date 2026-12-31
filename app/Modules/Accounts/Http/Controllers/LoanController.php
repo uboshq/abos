@@ -8,6 +8,7 @@ use App\Core\Concerns\GrandTotals;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -79,6 +80,7 @@ class LoanController extends Controller implements HasMiddleware
         ]);
         $whole = clone $list;
         $base = fn () => clone $whole;
+        $filters = $filters->plus(Standard::facets($base(), picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], branch: 'branch_id', by: 'created_by'));
         $filters->apply($list, $request);
 
         /*

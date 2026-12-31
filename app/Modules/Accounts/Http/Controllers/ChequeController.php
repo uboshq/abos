@@ -6,6 +6,7 @@ namespace App\Modules\Accounts\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
 use App\Core\Support\CompanyContext;
@@ -72,7 +73,8 @@ class ChequeController extends Controller implements HasMiddleware
                     ->orWhere('bank_name', 'like', "%{$term}%")
                     ->orWhere('document_no', 'like', "%{$term}%")
                     ->orWhere('narration', 'like', "%{$term}%")
-            ));
+            ))
+            ->tap(Standard::on(dates: 'cheque_date', branch: 'branch_id', by: 'created_by'));
 
         $sort = $this->applySort($query, $request, $this->sorts());
 

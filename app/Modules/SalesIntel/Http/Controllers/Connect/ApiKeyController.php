@@ -7,6 +7,7 @@ namespace App\Modules\SalesIntel\Http\Controllers\Connect;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Security\PublicAddress;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -53,6 +54,7 @@ final class ApiKeyController implements HasMiddleware
             Columns::is('distributor', __('sales_intel::field.distributor'), 'distributor_id', self::distributors()),
         ]);
         $whole = clone $list;
+        $filters = $filters->plus(Standard::facets(clone $whole, dates: 'created_at', by: 'created_by'));
         $filters->apply($list, $request);
         $keys = $list->paginate(PerPage::of())->withQueryString();
         $counts = ApiCall::query()->where('created_at', '>=', $today)

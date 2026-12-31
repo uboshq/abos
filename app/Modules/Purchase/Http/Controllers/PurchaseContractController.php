@@ -8,6 +8,7 @@ use App\Core\Concerns\AuthorizesResource;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
@@ -81,6 +82,7 @@ class PurchaseContractController extends Controller implements HasMiddleware
             Columns::is('supplier', __('purchase::field.supplier'), 'supplier_id', Supplier::query()->inViewedBranch()->whereIn('id', PurchaseContract::query()->select('supplier_id'))->get()->mapWithKeys(fn ($x) => [$x->id => $x->name()])->all()),
         ]);
         $base = fn () => PurchaseContract::query();
+        $filters = $filters->plus(Standard::facets($base(), branch: 'branch_id', of: ['supplier_id'], by: 'created_by'));
         $filters->apply($query, $request);
 
         return view('purchase::contract.index', [

@@ -6,6 +6,7 @@ namespace App\Modules\SalesIntel\Http\Controllers\Connect;
 
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -60,6 +61,7 @@ final class AbosLinkController
         $whole = (clone $base)->when($tab === 'waiting', fn ($q) => $q->whereNull('last_used_at'), fn ($q) => $q->whereNotNull('last_used_at'))
             ->when($term !== '', fn ($q) => $q->whereHas('distributor', fn ($d) => $d->where(fn ($w) => $w->where('name', 'like', "%{$term}%")->orWhere('code', 'like', "%{$term}%"))));
         $list = clone $whole;
+        $filters = $filters->plus(Standard::facets(clone $whole, picks: ['kind' => [__('core.list_filter.kind'), 'kind', 'sales_intel::message.entry_kind.']], by: 'created_by'));
         $filters->apply($list, $request);
         $keys = $list->with('distributor:id,code,name')->orderBy('name')->paginate(PerPage::of())->withQueryString();
         $pairs = $this->pairs();

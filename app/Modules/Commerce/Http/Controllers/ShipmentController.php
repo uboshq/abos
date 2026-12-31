@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\CourierAccount;
@@ -46,7 +47,8 @@ final class ShipmentController extends Controller implements HasMiddleware
             ->when($filters['courier'] ?? null, fn ($q, $v) => $q->where('courier', $v))
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->when($filters['q'] ?? null, fn ($q, $v) => $q->where(fn ($w) => $w->where('consignment_id', 'like', '%'.$v.'%')->orWhere('tracking_code', 'like', '%'.$v.'%')))
-;
+
+            ->tap(Standard::on(dates: 'created_at', by: 'created_by'));
 
         // ⭐ সর্বমোট — ছাঁকা তালিকার COD (বাতিল পার্সেল বাদ) আর উঠে আসা টাকা ([[GrandTotals]]; ba1 লাল, CO 20 Dec 2026)
         $grand = $this->grandTotals(clone $list, [

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\Referral;
@@ -34,7 +35,8 @@ final class ReferralController extends Controller implements HasMiddleware
         $filters = $request->validate(['status' => ['nullable', Rule::in([Referral::PENDING, Referral::REWARDED, Referral::VOID])]]);
 
         $list = Referral::query()->whereIn('storefront_id', Storefront::viewedIds())
-                ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v));
+                ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
+            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'commerce::referral.status.']], of: ['customer_id']));
 
         // ⭐ সর্বমোট — ছাঁকা তালিকার পুরস্কার, বাতিল বাদ ([[GrandTotals]]; ba1 লাল, CO 20 Dec 2026)
         $grand = $this->grandTotals(clone $list, ['amount' => "CASE WHEN t.status <> '".Referral::VOID."' THEN COALESCE(t.amount, 0) ELSE 0 END"]);

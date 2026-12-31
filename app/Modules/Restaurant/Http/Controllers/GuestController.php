@@ -6,6 +6,7 @@ namespace App\Modules\Restaurant\Http\Controllers;
 
 use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\Actor;
 use App\Core\Support\PerPage;
@@ -50,6 +51,7 @@ class GuestController extends Controller implements HasMiddleware
             ->when($q !== '', fn ($b) => $b->whereHas('customer', fn ($c) => $c->where(fn ($w) => $w
                 ->where('name_en', 'like', "%{$q}%")->orWhere('name_bn', 'like', "%{$q}%")->orWhere('phone', 'like', "%{$q}%"))));
         $query = $base()->with('customer');
+        $set = $set->plus(Standard::facets($base(), dates: 'created_at', of: ['customer_id'], by: 'created_by'));
         $set->apply($query, $request);
         $sort = RestaurantLists::sort($query, $request, ['recent' => fn ($b) => $b->latest('updated_at'), 'oldest' => fn ($b) => $b->oldest('updated_at')]);
         $guests = $query->paginate(PerPage::of())->withQueryString();

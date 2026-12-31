@@ -9,6 +9,7 @@ use App\Core\Engines\Waitlist\WaitlistEngine;
 use App\Core\Engines\Waitlist\WaitlistRefused;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -51,6 +52,7 @@ final class WaitlistController extends Controller
         // ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026) — অবস্থার ছাঁকনি আগে থেকে "অপেক্ষায়" ([[WaitlistListFilters]])
         $filters = WaitlistListFilters::set($tz);
         $whole = clone $list;
+        $filters = $filters->plus(Standard::facets(clone $whole, branch: 'branch_id', of: ['customer_id'], by: 'created_by'));
         $filters->apply($list, $request);
         $rows = $list->paginate(PerPage::of())->withQueryString();
         $offers = WaitlistOffer::query()->whereIn('waitlist_id', $rows->pluck('id'))->orderByDesc('id')->get()->unique('waitlist_id')->keyBy('waitlist_id');

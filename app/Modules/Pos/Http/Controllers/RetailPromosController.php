@@ -6,6 +6,7 @@ namespace App\Modules\Pos\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -111,6 +112,7 @@ final class RetailPromosController extends Controller implements HasMiddleware
             ->when($q !== '', fn (Builder $w) => $w->where(fn (Builder $x) => $x->where('code', 'like', '%'.$q.'%')
                 ->orWhere('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%')));
         $list = $base()->with('creator');
+        $set = $set->plus(Standard::facets($base(), dates: 'starts_on', by: 'created_by'));
         $set->apply($list, $request);
         $rows = $list->orderByDesc('starts_on')->orderByDesc('id')
             ->paginate(PerPage::of())->withQueryString();

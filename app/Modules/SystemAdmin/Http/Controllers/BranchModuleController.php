@@ -6,6 +6,7 @@ namespace App\Modules\SystemAdmin\Http\Controllers;
 
 use App\Core\Concerns\SortsLists;
 use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -75,7 +76,8 @@ class BranchModuleController extends Controller implements HasMiddleware
         return CompanyContext::forCompany((int) $company->id, function () use ($request, $menu, $companies, $company): View {
             $q = is_string($request->query('q')) ? trim(PhoneInput::text($request, 'q')) : '';
             $state = is_string($request->query('state')) ? $request->query('state') : '';
-            $query = $this->board->branches($q, $state, Branch::typesFrom($request->query('type')));
+            $query = $this->board->branches($q, $state, Branch::typesFrom($request->query('type')))
+                ->tap(Standard::on(dates: 'created_at'));
             $allowed = (clone $query)->pluck('id')->map(fn ($id) => (int) $id)->all();
 
             if ($request->query('sort') === 'off') {

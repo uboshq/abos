@@ -7,6 +7,7 @@ namespace App\Modules\SalesIntel\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -68,6 +69,7 @@ final class TeamMemberController implements HasMiddleware
             Columns::is('active', __('sales_intel::field.status'), 'is_active', ['1' => __('sales_intel::message.active'), '0' => __('sales_intel::message.inactive')]),
         ]);
         $whole = clone $list;
+        $filters = $filters->plus(Standard::facets(clone $whole, dates: 'created_at', by: 'user_id'));
         $filters->apply($list, $request);
 
         // ⓘ নিচের পট্টি — পদ ধরে কতজন (গোটা দলের, ছাঁকনির পরে)

@@ -9,6 +9,7 @@ use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\Money;
 use App\Core\Support\PerPage;
@@ -148,6 +149,7 @@ class SalesOrderController extends Controller implements HasMiddleware
 
         // ⓘ ট্যাবের গোনা খোঁজা আর সব ছাঁকনি মানে — নাহলে ট্যাব বলত "১২০" আর খুললে দেখাত "৩"
         $countBase = SalesOrder::query()->search($request->query('q'));
+        $filters = $filters->plus(Standard::facets($base(), of: ['customer_id', 'warehouse_id'], by: 'created_by'));
         $filters->apply($countBase, $request);
         $counts = $tracking->listCounts($countBase);
 

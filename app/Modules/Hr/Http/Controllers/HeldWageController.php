@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Hr\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -62,7 +63,8 @@ class HeldWageController extends Controller implements HasMiddleware
                 ->when(is_string($request->query('q')) && trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->whereHas('voucher',
                     fn ($v) => $v->where('document_no', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')))
                 ->when(in_array($request->query('channel'), ['bank', 'mfs'], true), fn ($q) => $q->where('channel', $request->query('channel')))
-                ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc')->paginate(PerPage::of())->withQueryString(),
+                ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
+                ->tap(Standard::on(dates: 'created_at', by: 'created_by'))->paginate(PerPage::of())->withQueryString(),
         ]);
     }
 

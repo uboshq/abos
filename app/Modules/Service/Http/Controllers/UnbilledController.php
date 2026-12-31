@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
@@ -33,7 +34,8 @@ final class UnbilledController extends Controller implements HasMiddleware
         $query = ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')
             ->whereIn('intake_kind', [JobCard::OWN_PAID, JobCard::OUTSIDE])->whereNull('goodwill_at')->whereNull('sales_invoice_id')
             ->whereIn('status', [JobCard::QC, JobCard::READY, JobCard::DELIVERED])
-            ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [JobCard::DELIVERED])->orderBy('stage_since');
+            ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [JobCard::DELIVERED])->orderBy('stage_since')
+            ->tap(Standard::on(dates: 'created_at', picks: ['status' => [__('core.list_filter.status'), 'status', 'service::field.state_is.']], branch: 'branch_id', of: ['customer_id', 'technician_id'], by: 'created_by'));
         $jobs = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
         $amounts = [];
         foreach ($jobs as $job) {

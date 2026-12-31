@@ -11,6 +11,7 @@ use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Facets;
 use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
@@ -82,6 +83,7 @@ class ProductionOrderController extends Controller
             ->when($request->query('to'), fn (Builder $q, $to) => $q->where('planned_on', '<=', CarbonImmutable::parse((string) $to)->toDateString()));
 
         $query = $base()->with(['product', 'warehouse', 'bom']);
+        $set = $set->plus(Standard::facets($base(), branch: 'branch_id', of: ['warehouse_id', 'product_id'], by: 'created_by'));
         $set->apply($query, $request);
 
         $sort = $this->applySort($query, $request, [

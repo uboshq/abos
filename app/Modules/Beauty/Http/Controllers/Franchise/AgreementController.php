@@ -8,6 +8,7 @@ use App\Core\Concerns\GrandTotals;
 use App\Core\Engines\Settlement\SettlementEngine;
 use App\Core\Engines\Settlement\SettlementRefused;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -57,6 +58,7 @@ final class AgreementController extends Controller implements HasMiddleware
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('document_no', 'like', '%'.$q.'%')
                 ->orWhereHas('franchisee', fn ($c) => $c->where('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%'))));
         $rows = $base()->with('franchisee');
+        $set = $set->plus(Standard::facets($base(), by: 'created_by'));
         $set->apply($rows, $request);
         $sort = BeautyLists::sort($rows, $request, [
             'recent' => fn ($w) => $w->orderByDesc('id'),

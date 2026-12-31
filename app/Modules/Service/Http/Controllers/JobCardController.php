@@ -10,6 +10,7 @@ use App\Core\Engines\Attachment\AttachmentEngine;
 use App\Core\Engines\Drill\DrillResolver;
 use App\Core\Engines\Print\PaperSize;
 use App\Core\Engines\Print\PrintEngine;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\ExportJournal;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
@@ -119,7 +120,8 @@ class JobCardController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $query = $this->filtered($request);
+        $query = $this->filtered($request)
+            ->tap(Standard::on(dates: 'created_at', branch: 'branch_id', of: ['customer_id', 'technician_id'], by: 'created_by'));
 
         $sort = $this->applySort($query, $request, [
             'recent' => fn ($q) => $q->orderByDesc('id'),

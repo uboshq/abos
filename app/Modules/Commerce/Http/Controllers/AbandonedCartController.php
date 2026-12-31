@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -44,7 +45,8 @@ final class AbandonedCartController extends Controller implements HasMiddleware
 
         $rows = Cart::query()->with(['storefront', 'customer'])->whereIn('storefront_id', $shopIds)->where('status', $status)
             ->when($status === Cart::OPEN, fn ($q) => $q->where('updated_at', '<=', now()->subMinutes(self::QUIET_MINUTES)))
-            ->latest('updated_at')->latest('id')->paginate(PerPage::of())->withQueryString();
+            ->latest('updated_at')->latest('id')
+            ->tap(Standard::on(dates: 'created_at', of: ['customer_id', 'storefront_id']))->paginate(PerPage::of())->withQueryString();
 
         $recent = Cart::query()->whereIn('storefront_id', $shopIds)->where('created_at', '>=', now()->subDays(30))
             ->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n);

@@ -8,6 +8,7 @@ use App\Core\Contracts\SalesOffers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
@@ -67,6 +68,7 @@ final class ShopController implements HasMiddleware
                 ->mapWithKeys(fn (StorefrontStatus $s) => [$s->value => __('commerce::shop.status.'.$s->value)])->all()),
         ]);
         $whole = clone $list;
+        $filters = $filters->plus(Standard::facets(clone $whole, dates: 'created_at', branch: 'branch_id', by: 'created_by'));
         $filters->apply($list, $request);
 
         return view('commerce::shop.index', [

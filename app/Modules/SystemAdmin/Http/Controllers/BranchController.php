@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\SystemAdmin\Http\Controllers;
 
 use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -74,6 +75,7 @@ final class BranchController extends Controller implements HasMiddleware
             })
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
             ->tap(fn ($q) => ListSort::apply($q, $request, ['code' => [['company_id', 'asc'], ['is_default', 'desc'], ['code', 'asc']], 'name_az' => ['name_en', 'asc'], 'name_za' => ['name_en', 'desc'], 'newest' => ['id', 'desc']]))
+            ->tap(Standard::on(dates: 'created_at', active: 'is_active'))
             ->paginate(PerPage::of())
             ->withQueryString();
 

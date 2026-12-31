@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\SystemAdmin\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\NoticeLifecycle;
 use App\Core\Support\CompanyContext;
@@ -50,7 +51,8 @@ final class NoticeTemplateController extends Controller implements HasMiddleware
                     ->orWhere('name_en', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')
                     ->orWhere('name_bn', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')))
                 ->when(NoticePriority::tryFrom(PhoneInput::text($request, 'priority')), fn ($q, $p) => $q->where('priority', $p->value))
-                ->orderBy($request->query('sort') === 'name' ? 'name_en' : 'code')->paginate(PerPage::of())->withQueryString(),
+                ->orderBy($request->query('sort') === 'name' ? 'name_en' : 'code')
+                ->tap(Standard::on(dates: 'created_at', active: 'is_active', by: 'created_by'))->paginate(PerPage::of())->withQueryString(),
             'priorities' => collect(NoticePriority::cases())
                 ->mapWithKeys(fn (NoticePriority $p) => [$p->value => $p->label()]),
         ]);

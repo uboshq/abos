@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
 use App\Core\Support\CompanyContext;
@@ -58,6 +59,7 @@ class SegmentController extends Controller implements HasMiddleware
             ->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
         $filters = Columns::set([]);
         $query = $base();
+        $filters = $filters->plus(Standard::facets($base(), dates: 'created_at', picks: ['kind' => [__('core.list_filter.kind'), 'kind', 'crm::segment.kinds.']], by: 'created_by'));
         $filters->apply($query, $request);
         $segments = ListSort::apply($query, $request, ['name_az' => ['name', 'asc'], 'name_za' => ['name', 'desc'], 'newest' => ['id', 'desc']])
             ->paginate(PerPage::of())->withQueryString();

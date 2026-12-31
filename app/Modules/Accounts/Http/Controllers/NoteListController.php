@@ -10,6 +10,7 @@ use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\DateRangeFacet;
 use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
 use App\Core\Support\DocumentStatus;
@@ -60,6 +61,7 @@ final class NoteListController extends Controller implements HasMiddleware
         $base = fn () => $this->listed($request, $type);
         $filters = $this->filters($base, $type);
         $query = $base();
+        $filters = $filters->plus(Standard::facets($base(), branch: 'branch_id', by: 'created_by'));
         $filters->apply($query, $request);
 
         $this->applySort($query, $request, $this->sorts($query));

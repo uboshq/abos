@@ -6,6 +6,7 @@ namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PhoneInput;
@@ -48,6 +49,7 @@ final class ExperimentController extends Controller implements HasMiddleware
         ]);
         $list = Experiment::query()->whereIn('storefront_id', $shops->pluck('id'))->when($term !== '', fn ($q) => $q->where('name', 'like', '%'.$term.'%'));
         $whole = clone $list;
+        $filters = $filters->plus(Standard::facets(clone $whole, dates: 'created_at', of: ['storefront_id'], by: 'created_by'));
         $filters->apply($list, $request);
         $rows = $list->with('storefront')
             ->orderByRaw("CASE status WHEN 'running' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END")->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString();

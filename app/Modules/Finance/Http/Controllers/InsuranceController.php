@@ -6,6 +6,7 @@ namespace App\Modules\Finance\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
 use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -74,6 +75,7 @@ class InsuranceController extends Controller implements HasMiddleware
                     'amount_high' => ['sum_insured', 'desc'],
                     'amount_low' => ['sum_insured', 'asc'],
                 ]))
+                ->tap(Standard::on(active: 'is_active', branch: 'branch_id', by: 'created_by'))
                 ->paginate(PerPage::of())
                 ->withQueryString(),
         ]);

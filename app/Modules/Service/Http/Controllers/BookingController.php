@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
@@ -112,7 +113,8 @@ class BookingController extends Controller implements HasMiddleware
         $state = in_array($request->query('state'), Booking::STATES, true) ? PhoneInput::text($request, 'state') : Booking::NEW;
         // ⭐ ফাঁক ৫৭ — দোকানে দাঁড়িয়ে থাকা গ্রাহক আগে
         $bookings = Booking::query()->inViewedBranch()->with('job')->where('state', $state)
-            ->orderByRaw('CASE WHEN walk_in = ? AND preferred_on = ? THEN 0 ELSE 1 END', [true, now()->toDateString()])->latest()->paginate(PerPage::of())->withQueryString();
+            ->orderByRaw('CASE WHEN walk_in = ? AND preferred_on = ? THEN 0 ELSE 1 END', [true, now()->toDateString()])->latest()
+            ->tap(Standard::on(dates: 'created_at', branch: 'branch_id'))->paginate(PerPage::of())->withQueryString();
         $code = strtolower((string) Company::query()->find(CompanyContext::id())?->code);
         $branch = CompanyContext::branchId() === null ? null : Branch::query()->find(CompanyContext::branchId());
         $here = (bool) app(SettingsService::class)->get('service.self_intake', false) && $branch !== null && preg_match('/^[A-Za-z0-9_-]{1,30}$/', (string) $branch->code) === 1

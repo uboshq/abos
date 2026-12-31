@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Finance\Services;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Support\ViewedBranch;
 use App\Models\LedgerEntry;
 use App\Modules\Accounts\Models\Account;
@@ -75,6 +76,7 @@ final class BankCharges
             'amount_high' => [$amount, 'desc'],
             'amount_low' => [$amount, 'asc'],
         ], 'ledger_entries.id')
+                ->tap(Standard::on(branch: 'branch_id', by: 'created_by'))
             ->paginate($perPage)
             ->withQueryString();
     }

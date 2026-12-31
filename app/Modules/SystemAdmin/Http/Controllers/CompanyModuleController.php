@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\SystemAdmin\Http\Controllers;
 
 use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -53,6 +54,7 @@ class CompanyModuleController extends Controller implements HasMiddleware
         $order = $shown->pluck('id')->map(fn ($id) => (int) $id)->all();
         $rows = Company::query()->whereKey($order)
             ->when($order !== [], fn ($w) => $w->orderByRaw('FIELD(id, '.implode(', ', $order).')'))
+            ->tap(Standard::on(dates: 'created_at'))
             ->paginate(PerPage::of())->withQueryString();
 
         $ids = ModuleBoard::picked($request->query('pick', []), $shown->pluck('id')->map(fn ($id) => (int) $id)->all());

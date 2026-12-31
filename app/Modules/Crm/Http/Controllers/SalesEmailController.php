@@ -8,6 +8,7 @@ use App\Core\Contracts\CustomerMailbox;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -59,6 +60,7 @@ class SalesEmailController extends Controller implements HasMiddleware
         $list = fn () => (clone $base)->when(trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('subject', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'));
         $filters = Columns::set([]);
         $query = $list()->with('sender');
+        $filters = $filters->plus(Standard::facets($list(), dates: 'created_at', by: 'user_id'));
         $filters->apply($query, $request);
 
         $sent = (clone $base)->count();
@@ -144,6 +146,7 @@ class SalesEmailController extends Controller implements HasMiddleware
             fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')->orWhere('subject', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%')));
         $filters = Columns::set([]);
         $query = $list();
+        $filters = $filters->plus(Standard::facets($list(), dates: 'created_at', active: 'is_active', by: 'created_by'));
         $filters->apply($query, $request);
 
         return view('crm::email.templates', [

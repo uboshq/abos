@@ -6,6 +6,7 @@ namespace App\Modules\Accounts\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
@@ -64,6 +65,7 @@ class MoneyTransferController extends Controller implements HasMiddleware
             \App\Core\ListFilter\Columns::is('from_till', __('accounts::field.moved_from'), 'from_till_id', \App\Modules\Accounts\Models\CashTill::query()->orderBy('code')->get()->mapWithKeys(fn ($t) => [$t->id => $t->name()])->all()),
         ]);
         $base = fn () => MoneyTransfer::query()->search($request->query('q'));
+        $filters = $filters->plus(Standard::facets($base(), branch: 'branch_id', by: 'created_by'));
         $filters->apply($query, $request);
 
         $sort = $this->applySort($query, $request, $this->sorts());

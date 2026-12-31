@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -58,6 +59,7 @@ class WebFormController extends Controller implements HasMiddleware
             Columns::is('active', __('crm::webform.active'), 'is_active', ['1' => __('crm::webform.active'), '0' => __('crm::webform.closed')]),
         ]);
         $query = $base();
+        $filters = $filters->plus(Standard::facets($base(), dates: 'created_at', branch: 'branch_id'));
         $filters->apply($query, $request);
         $forms = ListSort::apply($query, $request, ['name_az' => [['is_active', 'desc'], ['name', 'asc']], 'newest' => ['id', 'desc']])
             ->paginate(PerPage::of())->withQueryString();

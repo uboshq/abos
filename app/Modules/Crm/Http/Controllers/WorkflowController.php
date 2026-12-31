@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -64,6 +65,7 @@ final class WorkflowController extends Controller implements HasMiddleware
             Columns::is('active', __('crm::workflow.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
         ]);
         $query = $list();
+        $filters = $filters->plus(Standard::facets($list(), dates: 'created_at', by: 'created_by'));
         $filters->apply($query, $request);
         $rules = ListSort::apply($query, $request, ['code' => [['trigger', 'asc'], ['sort_order', 'asc'], ['id', 'asc']], 'name_az' => ['name', 'asc'], 'newest' => ['id', 'desc']])
             ->paginate(PerPage::of())->withQueryString();

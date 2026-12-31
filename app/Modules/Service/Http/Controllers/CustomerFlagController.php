@@ -6,6 +6,7 @@ namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -46,6 +47,7 @@ final class CustomerFlagController extends Controller implements HasMiddleware
         ]);
         $list = CustomerFlag::query()->when($q !== '', fn ($w) => $w->where('phone', 'like', '%'.$q.'%'));
         $whole = clone $list;
+        $filters = $filters->plus(Standard::facets(clone $whole, by: 'created_by'));
         $filters->apply($list, $request);
 
         return view('service::flags.index', [

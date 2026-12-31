@@ -8,6 +8,7 @@ use App\Core\Concerns\GrandTotals;
 use App\Core\Engines\Settlement\SettlementEngine;
 use App\Core\Engines\Settlement\SettlementRefused;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -70,6 +71,7 @@ final class FranchiseOpsController extends Controller implements HasMiddleware
         $base = fn () => CrossRedemption::query()
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('reference', 'like', '%'.$q.'%')->orWhere('statement_no', 'like', '%'.$q.'%')));
         $rows = $base()->with('toCompany');
+        $set = $set->plus(Standard::facets($base(), picks: ['kind' => [__('core.list_filter.kind'), 'kind', 'beauty::franchise.xr.kind.']], by: 'created_by'));
         $set->apply($rows, $request);
         $sort = BeautyLists::sort($rows, $request, [
             'recent' => fn ($w) => $w->orderByDesc('redeemed_at')->orderByDesc('id'),

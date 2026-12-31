@@ -8,6 +8,7 @@ use App\Core\Engines\Attachment\AttachmentEngine;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListDates;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
@@ -75,6 +76,7 @@ final class ShopVisitController extends Controller implements HasMiddleware
         ])));
         // ⓘ তারিখ — পুরোনো `from`/`to` চাবি, পাতার ওপরের ঘরে ([[ListDates]])
         $query = ListDates::narrow($list(), $request, 'visited_at');
+        $filters = $filters->plus(Standard::facets($list(), dates: 'created_at', branch: 'branch_id', by: 'created_by'));
         $filters->apply($query, $request);
         if (filled($q = trim(PhoneInput::text($request, 'q', '')))) {
             $digits = (string) preg_replace('/\D+/', '', $q);

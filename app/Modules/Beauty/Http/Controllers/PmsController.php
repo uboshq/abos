@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Beauty\Http\Controllers;
 
 use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\Standard;
 use App\Core\Security\PublicAddress;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
@@ -46,7 +47,8 @@ final class PmsController extends Controller
         $day = (string) ($data['day'] ?? BranchClock::today($branch)->toDateString());
         $states = array_values($data['state'] ?? []);
 
-        $base = RoomCharge::query()->where('branch_id', $branch)->whereIn('state', RoomCharge::LISTED)->whereDate('created_at', $day);
+        $base = RoomCharge::query()->where('branch_id', $branch)->whereIn('state', RoomCharge::LISTED)->whereDate('created_at', $day)
+            ->tap(Standard::on(by: 'created_by'));
         $counts = (clone $base)->selectRaw('state, COUNT(*) as n, SUM(amount) as amount')->groupBy('state')->get()->keyBy('state');
         $rows = (clone $base)->when($states !== [], fn ($q) => $q->whereIn('state', $states))
             ->orderByRaw("FIELD(state, 'failed', 'retrying', 'sent', 'accepted')")->orderBy('id')

@@ -9,6 +9,7 @@ use App\Core\Engines\Attachment\AttachmentEngine;
 use App\Core\Engines\Attachment\AttachmentException;
 use App\Core\Concerns\FiltersByDate;
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
@@ -75,7 +76,8 @@ class QualityInspectionController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $query = QualityInspection::query()
-            ->with(['product', 'warehouse', 'inspector']);
+            ->with(['product', 'warehouse', 'inspector'])
+            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], branch: 'branch_id', of: ['warehouse_id', 'product_id'], by: 'created_by'));
 
         $dates = $this->applyDateRange($query, $request, 'inspected_on');
 

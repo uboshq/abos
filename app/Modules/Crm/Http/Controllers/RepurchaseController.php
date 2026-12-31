@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -45,6 +46,7 @@ class RepurchaseController extends Controller implements HasMiddleware
             \App\Core\ListFilter\Columns::is('active', __('crm::repurchase.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
         ]);
         $query = $list()->with(['category', 'owner']);
+        $filters = $filters->plus(Standard::facets($list(), dates: 'created_at', branch: 'branch_id', by: 'created_by'));
         $filters->apply($query, $request);
         $rules = \App\Core\ListFilter\ListSort::apply($query, $request, ['oldest' => ['id', 'asc'], 'newest' => ['id', 'desc']])
             ->paginate(PerPage::of())->withQueryString();

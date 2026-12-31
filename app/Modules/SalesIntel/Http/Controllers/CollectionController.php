@@ -6,6 +6,7 @@ namespace App\Modules\SalesIntel\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -61,6 +62,7 @@ final class CollectionController implements HasMiddleware
             Columns::is('dealer', (string) __('sales_intel::field.distributor'), 'distributor_id', $distributors),
         ]);
         $whole = (clone $base)->when($tab !== 'all', fn ($q) => $q->where('match_status', $tab));
+        $filters = $filters->plus(Standard::facets(clone $whole, picks: ['status' => [__('core.list_filter.status'), 'status', 'sales_intel::message.status.']], by: 'created_by'));
         $filters->apply($base, $request);
 
         $sum = fn (?string $status) => (string) (clone $base)->when($status, fn ($q) => $q->where('match_status', $status))->sum('net_amount');

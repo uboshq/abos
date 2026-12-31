@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -44,6 +45,7 @@ class VisitController extends Controller implements HasMiddleware
                 ChatWidget::query()->where('company_id', CompanyContext::id())->orderBy('name')->pluck('name', 'id')->all()),
         ]);
         $query = $list()->with('widget');
+        $filters = $filters->plus(Standard::facets($list(), dates: 'created_at', branch: 'branch_id'));
         $filters->apply($query, $request);
 
         return view('crm::visits.index', [

@@ -10,6 +10,7 @@ use App\Core\Concerns\SortsLists;
 use App\Core\ListFilter\Facets;
 use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\PerPage;
@@ -79,6 +80,7 @@ class ProductionController extends Controller implements HasMiddleware
                         ->orWhere('name_bn', 'like', $term)));
             });
         $query = $base()->with(['product', 'warehouse']);
+        $set = $set->plus(Standard::facets($base(), branch: 'branch_id', of: ['warehouse_id', 'product_id'], by: 'created_by'));
         $set->apply($query, $request);
         $dates = [$request->query('from'), $request->query('to')];
 

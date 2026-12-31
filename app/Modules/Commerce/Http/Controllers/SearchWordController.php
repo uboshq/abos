@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\SearchWord;
@@ -41,7 +42,8 @@ final class SearchWordController extends Controller implements HasMiddleware
         return view('commerce::search_words.index', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => SearchWord::query()->with('storefront')->whereIn('storefront_id', $shops->pluck('id'))->where('is_active', true)
-                ->orderBy('storefront_id')->orderBy('words')->paginate(\App\Core\Support\PerPage::of()),
+                ->orderBy('storefront_id')->orderBy('words')
+                ->tap(Standard::on(dates: 'created_at', active: 'is_active', of: ['storefront_id'], by: 'created_by'))->paginate(\App\Core\Support\PerPage::of()),
             'shops' => $shops,
             'canManage' => $request->user()?->can('commerce.shop.manage') ?? false,
         ]);

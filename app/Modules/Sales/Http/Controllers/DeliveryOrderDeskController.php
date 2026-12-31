@@ -8,6 +8,7 @@ use App\Core\Concerns\FiltersByDate;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
 use App\Core\Engines\Approval\ApprovalEngine;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -82,7 +83,8 @@ class DeliveryOrderDeskController extends Controller implements HasMiddleware
             ->when($term !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $w
                 ->where('document_no', 'like', '%'.$term.'%')
                 // ⭐ গ্রাহকের নিজের খোঁজার নিয়ম — নাম, মোবাইল, ঠিকানা, পয়েন্ট (মালিক, ২৩ নভেম্বর ২০২৬; [[PartySearch]])
-                ->orWhereHas('customer', fn (Builder $c) => $c->search($term))));
+                ->orWhereHas('customer', fn (Builder $c) => $c->search($term))))
+            ->tap(Standard::on(branch: 'branch_id', of: ['customer_id', 'warehouse_id'], by: 'created_by'));
 
         $dates = $this->applyDateRange($query, $request);
 

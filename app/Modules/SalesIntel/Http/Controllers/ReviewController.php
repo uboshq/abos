@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\SalesIntel\Http\Controllers;
 
 use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -48,7 +49,8 @@ final class ReviewController implements HasMiddleware
         $base = Entry::query()->with(['distributor', 'sr'])
             ->when($request->filled('kind'), fn ($q) => $q->where('kind', PhoneInput::text($request, 'kind')));
 
-        $waiting = (clone $base)->where('status', 'submitted')->orderBy('submitted_at');
+        $waiting = (clone $base)->where('status', 'submitted')->orderBy('submitted_at')
+            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'sales_intel::message.status.']], by: 'created_by'));
         $done = (clone $base)->whereIn('status', ['approved', 'returned', 'rejected'])->whereDate('entry_date', $date)->latest('decided_at');
 
         $reported = Entry::query()->where('kind', 'secondary')->whereDate('entry_date', $date)->where('status', '!=', 'draft')->whereNotNull('sr_member_id')->pluck('sr_member_id');

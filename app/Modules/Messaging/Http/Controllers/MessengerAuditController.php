@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Messaging\Http\Controllers;
 
 use App\Core\Engines\Audit\AuditEngine;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PhoneInput;
@@ -61,6 +62,7 @@ final class MessengerAuditController extends Controller implements HasMiddleware
             })
             ->when(in_array($request->query('kind'), ['direct', 'group'], true), fn ($query) => $query->where('kind', $request->query('kind')))
             ->orderBy('last_at', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
+            ->tap(Standard::on(dates: 'created_at', by: 'created_by'))
             ->paginate(30)
             ->withQueryString();
 

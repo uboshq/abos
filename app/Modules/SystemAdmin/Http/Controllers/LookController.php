@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\SystemAdmin\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\LookSkinService;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\LookFile;
@@ -60,7 +61,8 @@ class LookController extends Controller implements HasMiddleware
                 ->when(is_string($request->query('q')) && trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'))
                 ->when(is_string($request->query('parent')) && $request->query('parent') !== '', fn ($q) => $q->where('parent', $request->query('parent')))
                 ->when($request->query('sort') === 'newest', fn ($q) => $q->orderByDesc('id'))
-                ->orderBy('name')->orderBy('id')->paginate(PerPage::of())->withQueryString(),
+                ->orderBy('name')->orderBy('id')
+                ->tap(Standard::on(dates: 'created_at', by: 'created_by'))->paginate(PerPage::of())->withQueryString(),
             'parents' => $this->parentChoices(new LookSkin),
             'previewing' => LookPreview::skin(),
         ]);

@@ -6,6 +6,7 @@ namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Concerns\AuthorizesResource;
 use App\Core\Concerns\GrandTotals;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyMessages;
 use App\Core\Services\SettingsService;
@@ -55,7 +56,8 @@ class ContractController extends Controller implements HasMiddleware
                 ->whereDate('ends_on', '<=', today()->addDays($days > 0 ? $days : 30)))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('document_no', 'like', "%{$q}%")->orWhere('title', 'like', "%{$q}%")
                 ->orWhereHas('items', fn ($i) => $i->where('code', 'like', "%{$q}%"))))
-            ->when($ending, fn ($w) => $w->orderBy('ends_on'), fn ($w) => $w->orderByDesc('id'));
+            ->when($ending, fn ($w) => $w->orderBy('ends_on'), fn ($w) => $w->orderByDesc('id'))
+            ->tap(Standard::on(dates: 'starts_on', picks: ['status' => [__('core.list_filter.status'), 'status', 'service::field.contract_state_is.'], 'kind' => [__('core.list_filter.kind'), 'kind', 'service::field.contract_kind_is.']], branch: 'branch_id', of: ['customer_id'], by: 'created_by'));
         $grand = $this->grandTotals($contracts, ['price' => 't.price']);
         $contracts = $contracts->paginate(PerPage::of())->withQueryString();
 
@@ -65,7 +67,8 @@ class ContractController extends Controller implements HasMiddleware
     public function visits(Request $request): View
     {
         $visits = ContractVisit::query()->with(['contract.customer', ...Customer::placeVia('contract.customer')])->where('state', ContractVisit::DUE)
-            ->whereDate('due_on', '<=', today()->addDays(14))->orderBy('due_on')->paginate(PerPage::of());
+            ->whereDate('due_on', '<=', today()->addDays(14))->orderBy('due_on')
+            ->tap(Standard::on(dates: 'created_at', picks: ['state' => [__('core.list_filter.status'), 'state', 'service::field.visit_state_is.']]))->paginate(PerPage::of());
 
         return view('service::contract.visits', ['menu' => $this->menu->forUser($request->user()), 'visits' => $visits]);
     }

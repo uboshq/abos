@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -52,6 +53,7 @@ class CannedReplyController extends Controller implements HasMiddleware
             Columns::is('active', __('crm::inbox.active'), 'is_active', ['1' => __('core.state.active'), '0' => __('core.state.inactive')]),
         ]);
         $query = $base();
+        $filters = $filters->plus(Standard::facets($base(), dates: 'created_at'));
         $filters->apply($query, $request);
         $replies = ListSort::apply($query, $request, ['code' => ['shortcut', 'asc'], 'name_az' => ['title', 'asc'], 'newest' => ['id', 'desc']])
             ->paginate(PerPage::of())->withQueryString();

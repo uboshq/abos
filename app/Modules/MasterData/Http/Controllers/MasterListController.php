@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\MasterData\Http\Controllers;
 
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\PlainNumber;
@@ -626,7 +627,8 @@ class MasterListController extends Controller implements HasMiddleware
 
         $query = $model::query()
             ->search($request->query('q'))
-            ->when(! $request->boolean('inactive'), fn ($q) => $q->active());
+            ->when(! $request->boolean('inactive'), fn ($q) => $q->active())
+            ->tap(Standard::on(dates: 'created_at', by: 'created_by'));
 
         $sort = $this->applySort($query, $request, $this->sorts($model));
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -63,7 +64,8 @@ class SchemeController extends Controller implements HasMiddleware
                 fn ($w) => $w->where('code', 'like', '%'.PhoneInput::text($request, 'q').'%')
                     ->orWhere('name', 'like', '%'.PhoneInput::text($request, 'q').'%'),
             ))
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->query('status')));
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->query('status')))
+            ->tap(Standard::on(dates: 'valid_from', branch: 'branch_id', by: 'created_by'));
 
         $sort = $this->applySort($query, $request, $this->sorts());
 

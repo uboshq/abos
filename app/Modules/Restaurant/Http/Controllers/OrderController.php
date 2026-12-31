@@ -6,6 +6,7 @@ namespace App\Modules\Restaurant\Http\Controllers;
 
 use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
@@ -65,6 +66,7 @@ final class OrderController implements HasMiddleware
         $base = fn () => RestOrder::query()->where('branch_id', $branchId)
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('order_no', 'like', '%'.$q.'%')->orWhere('guest_name', 'like', '%'.$q.'%')->orWhere('guest_phone', 'like', '%'.$q.'%')));
         $query = $base()->with(['table', 'lines', 'waiter']);
+        $set = $set->plus(Standard::facets($base(), branch: 'branch_id', of: ['customer_id']));
         $set->apply($query, $request);
         $sort = RestaurantLists::sort($query, $request, [
             'recent' => fn ($w) => $w->latest('id'),

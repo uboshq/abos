@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\Question;
@@ -41,6 +42,7 @@ final class QuestionController extends Controller implements HasMiddleware
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->orderByRaw("CASE status WHEN 'pending' THEN 0 ELSE 1 END")->latest('id')
             ->tap(fn ($w) => \App\Core\ListFilter\ListDates::narrow($w, $request))
+                ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'commerce::question.status.']], of: ['customer_id', 'product_id', 'storefront_id']))
             ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('commerce::question.index', [

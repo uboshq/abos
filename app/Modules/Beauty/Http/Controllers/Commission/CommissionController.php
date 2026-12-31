@@ -8,6 +8,7 @@ use App\Core\Concerns\GrandTotals;
 use App\Core\Engines\Commission\CommissionEngine;
 use App\Core\Engines\Commission\CommissionRefused;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -156,6 +157,7 @@ final class CommissionController extends Controller implements HasMiddleware
         $q = trim(PhoneInput::text($request, 'q', ''));
         $base = fn () => Professional::query()->where('active', true)->when($q !== '', fn ($w) => $w->where('display_name', 'like', '%'.$q.'%'));
         $people = $base();
+        $set = $set->plus(Standard::facets($base(), dates: 'created_at', active: 'active'));
         $set->apply($people, $request);
         $sort = BeautyLists::sort($people, $request, ['name' => fn ($w) => $w->orderBy('display_name'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
 

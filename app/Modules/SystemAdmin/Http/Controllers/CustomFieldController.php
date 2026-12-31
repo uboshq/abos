@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\SystemAdmin\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\CustomFieldService;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -57,6 +58,7 @@ class CustomFieldController extends Controller implements HasMiddleware
                 ->orderBy('entity')
                 ->orderBy('sort')
                 ->orderBy('id')
+                ->tap(Standard::on(dates: 'created_at'))
                 ->paginate(PerPage::of())->withQueryString(),
         ]);
     }

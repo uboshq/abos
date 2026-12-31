@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\QuoteRequest;
@@ -31,7 +32,8 @@ final class QuoteController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $list = QuoteRequest::query()->inViewedBranch();
+        $list = QuoteRequest::query()->inViewedBranch()
+            ->tap(Standard::on(of: ['customer_id', 'storefront_id']));
 
         /*
          * ⭐ সর্বমোট — প্রতিটা চাওয়ার সর্বশেষ সংস্করণের উদ্ধৃতির মোট, সারির মতোই ([[QuoteRequests::latest()]]; ba1 লাল, CO 20 Dec 2026)।

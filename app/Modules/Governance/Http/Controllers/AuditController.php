@@ -7,6 +7,7 @@ namespace App\Modules\Governance\Http\Controllers;
 use App\Core\Concerns\FiltersByDate;
 use App\Core\Concerns\SortsLists;
 use App\Core\Engines\Audit\TimeMachine;
+use App\Core\ListFilter\Standard;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Security\FieldSecurity;
 use App\Core\Services\MenuBuilder;
@@ -71,7 +72,8 @@ class AuditController extends Controller implements HasMiddleware
                 $q->where(fn (Builder $inner) => $inner
                     ->where('document_no', 'like', $like)
                     ->orWhere('label', 'like', $like));
-            });
+            })
+            ->tap(Standard::on(branch: 'branch_id'));
 
         $sort = $this->applySort($query, $request, $this->sorts());
 

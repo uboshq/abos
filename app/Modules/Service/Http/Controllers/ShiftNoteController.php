@@ -7,6 +7,7 @@ namespace App\Modules\Service\Http\Controllers;
 use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PhoneInput;
@@ -50,6 +51,7 @@ final class ShiftNoteController extends Controller implements HasMiddleware
         ]);
         $list = ShiftNote::query()->inViewedBranch()->when($term !== '', fn ($q) => $q->where('note', 'like', '%'.$term.'%'));
         $whole = clone $list;
+        $filters = $filters->plus(Standard::facets(clone $whole, branch: 'branch_id', by: 'created_by'));
         $filters->apply($list, $request);
         $notes = $list->with(['writer', 'receiver', 'reader'])->latest('id')->paginate(30)->withQueryString();
         $jobIds = $notes->getCollection()->flatMap(fn (ShiftNote $n) => (array) $n->job_ids)->unique()->all();

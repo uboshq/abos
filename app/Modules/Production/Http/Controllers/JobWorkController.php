@@ -8,6 +8,7 @@ use App\Core\Concerns\SortsLists;
 use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -53,6 +54,7 @@ class JobWorkController extends Controller
             });
 
         $query = $base()->with(['order.product', 'workCenter']);
+        $set = $set->plus(Standard::facets($base(), dates: 'sent_on', by: 'created_by'));
         $set->apply($query, $request);
         $sort = $this->applySort($query, $request, [
             'sent' => fn ($q) => $q->orderBy('sent_on')->orderBy('id'),

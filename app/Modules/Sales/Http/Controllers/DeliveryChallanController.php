@@ -9,6 +9,7 @@ use App\Core\Concerns\FiltersByDate;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\DocumentStatus;
@@ -84,6 +85,7 @@ class DeliveryChallanController extends Controller implements HasMiddleware
 
         // ধাপের পটির হিসাব অবস্থার ছাঁকনি ছাড়া, বাকি সব ছাঁকনিসহ — কারণটা [[ProcessBand::forStatuses()]]-এ লেখা
         $bandBase = $base();
+        $filters = $filters->plus(Standard::facets($base(), of: ['customer_id', 'warehouse_id'], by: 'created_by'));
         $filters->applyExcept($bandBase, $request, 'stage');
         $filters->apply($query, $request);
         $stage = InvoiceListFilters::singleStage($request);

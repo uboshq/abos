@@ -9,6 +9,7 @@ use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
 use App\Core\ListFilter\DateRangeFacet;
 use App\Core\ListFilter\ListDates;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\CustomFieldService;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
@@ -138,7 +139,8 @@ class SupplierController extends Controller implements HasMiddleware
             // ⭐ হেডারে বাছা শাখায় (৩০ সেপ্টেম্বর ২০২৬) — [[Supplier::scopeWithPayableInView()]]
             ->withPayableInView()
             // ⭐ বিল-না-আসা মাল — দেনার পাশে আলাদা ঘরে (ক্রয় ⚠️১২, মালিক, ১০ অক্টোবর ২০২৬)
-            ->withGoodsNotBilledInView();
+            ->withGoodsNotBilledInView()
+            ->tap(Standard::on(dates: 'created_at', branch: 'branch_id', by: 'created_by'));
 
         /*
          * ⭐ বাকির দেয়ালের তিন ঘর — সীমা · সীমায় গোনা বাকি · অবশিষ্ট, আর "সীমা পেরোনো / সীমার কাছে" ছাঁকনি (মালিক, ১৮ নভেম্বর ২০২৬)।

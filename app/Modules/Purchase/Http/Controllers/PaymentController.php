@@ -10,6 +10,7 @@ use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Engines\Approval\HeldForApproval;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
 use App\Core\Services\SettingsService;
@@ -75,7 +76,8 @@ class PaymentController extends Controller implements HasMiddleware
             ->with(['supplier', 'account'])
             // বাতিলগুলো লুকানো, মোছা নয় (নিয়ম ৫)
             ->when(! $request->boolean('cancelled'),
-                fn ($q) => $q->where('status', '<>', DocumentStatus::CANCELLED));
+                fn ($q) => $q->where('status', '<>', DocumentStatus::CANCELLED))
+            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], branch: 'branch_id', of: ['supplier_id'], by: 'created_by'));
 
         $dates = $this->applyDateRange($query, $request);
 

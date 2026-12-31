@@ -7,6 +7,7 @@ namespace App\Modules\Accounts\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
@@ -60,6 +61,7 @@ class AssetVerificationController extends Controller implements HasMiddleware
             Columns::is('branch', __('accounts::asset.branch'), 'branch_id', Branch::query()->orderBy('code')->get()->mapWithKeys(fn ($b) => [$b->id => $b->name()])->all()),
         ]);
         $query = $base();
+        $filters = $filters->plus(Standard::facets($base(), by: 'created_by'));
         $filters->apply($query, $request);
 
         return view('accounts::asset.verify.index', [

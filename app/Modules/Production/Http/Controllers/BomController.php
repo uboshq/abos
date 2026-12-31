@@ -8,6 +8,7 @@ use App\Core\Concerns\SortsLists;
 use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -65,6 +66,7 @@ class BomController extends Controller
             });
 
         $query = $base()->with('product')->withCount(['lines as input_count' => fn (Builder $q) => $q->where('kind', BomLine::INPUT)]);
+        $set = $set->plus(Standard::facets($base(), dates: 'created_at', of: ['product_id'], by: 'created_by'));
         $set->apply($query, $request);
 
         $sort = $this->applySort($query, $request, [

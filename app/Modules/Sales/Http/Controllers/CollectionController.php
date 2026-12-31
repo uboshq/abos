@@ -8,6 +8,7 @@ use App\Core\Concerns\AuthorizesResource;
 use App\Core\Concerns\FiltersByDate;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\DealerScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PermissionSyncer;
@@ -67,7 +68,8 @@ class CollectionController extends Controller implements HasMiddleware
             ->with(['customer.location.parent', 'customer.branch', 'account'])
             // বাতিলগুলো লুকানো, মোছা নয় (নিয়ম ৫)
             ->when(! $request->boolean('cancelled'),
-                fn ($q) => $q->where('status', '<>', DocumentStatus::CANCELLED));
+                fn ($q) => $q->where('status', '<>', DocumentStatus::CANCELLED))
+            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], branch: 'branch_id', of: ['customer_id'], by: 'created_by'));
 
         // ধাপের পটির হিসাব অবস্থার ছাঁকনির আগে — কারণটা
         // [[ProcessBand::forStatuses()]]-এ লেখা

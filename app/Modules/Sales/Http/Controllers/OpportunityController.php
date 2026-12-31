@@ -6,6 +6,7 @@ namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
 use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\CustomFieldService;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -75,7 +76,8 @@ class OpportunityController extends Controller implements HasMiddleware
             // ⭐ ৪৯ — নিজস্ব ঘরে ছাঁকা
             ->tap(fn ($q) => app(CustomFieldService::class)->filter($q, Opportunity::drillSourceType(), (array) $request->query('cf', [])))
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
-            ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]));
+            ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]))
+            ->tap(Standard::on(dates: 'created_at', of: ['customer_id'], by: 'created_by'));
 
         return view('sales::crm.opportunity.index', [
             'menu' => $this->menu->forUser($user),

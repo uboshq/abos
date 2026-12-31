@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -37,7 +38,8 @@ final class PartFitController extends Controller implements HasMiddleware
         $rows = PartFit::query()->with('product')
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('brand', 'like', '%'.$q.'%')->orWhere('model', 'like', '%'.$q.'%')
                 ->orWhereHas('product', fn ($p) => $p->where('code', 'like', '%'.$q.'%')->orWhere('name', 'like', '%'.$q.'%'))))
-            ->orderBy('brand')->orderBy('model')->paginate(PerPage::of())->withQueryString();
+            ->orderBy('brand')->orderBy('model')
+            ->tap(Standard::on(dates: 'created_at', of: ['product_id'], by: 'created_by'))->paginate(PerPage::of())->withQueryString();
 
         return view('service::partfit.index', ['menu' => $this->menu->forUser($request->user()), 'rows' => $rows, 'q' => $q]);
     }

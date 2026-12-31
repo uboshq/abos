@@ -9,6 +9,7 @@ use App\Core\Engines\Report\ReportEngine;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PartyRegistry;
 use App\Core\Support\PerPage;
@@ -82,6 +83,7 @@ class TenancyController extends Controller implements HasMiddleware
             Columns::between(__('finance::tenancy.ends_on'), 'ends_on', bar: false),
         ]);
         $base = fn () => Tenancy::query()->inViewedBranch()->where('status', $tab === 'closed' ? Tenancy::CLOSED : Tenancy::ACTIVE);
+        $filters = $filters->plus(Standard::facets($base(), picks: ['status' => [__('core.list_filter.status'), 'status', 'finance::state.']], branch: 'branch_id', by: 'created_by'));
         $filters->apply($query, $request);
 
         return view('finance::tenancy.index', [

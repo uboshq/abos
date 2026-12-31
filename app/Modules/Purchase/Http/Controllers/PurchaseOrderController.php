@@ -8,6 +8,7 @@ use App\Core\Concerns\AuthorizesResource;
 use App\Core\Concerns\FiltersByDate;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
@@ -59,7 +60,8 @@ class PurchaseOrderController extends Controller implements HasMiddleware
             ->when(! $request->boolean('cancelled'),
                 fn ($q) => $q->where('status', '<>', DocumentStatus::CANCELLED))
             // ⭐ ড্যাশবোর্ডের "খোলা ক্রয়াদেশ" ঠিক ঐ আদেশগুলোতেই নামে (C-01, ৩০ ডিসেম্বর ২০২৬)
-            ->when(in_array($request->query('stage'), DocumentStatus::ALL, true), fn ($q) => $q->where('status', $request->query('stage')));
+            ->when(in_array($request->query('stage'), DocumentStatus::ALL, true), fn ($q) => $q->where('status', $request->query('stage')))
+            ->tap(Standard::on(branch: 'branch_id', of: ['supplier_id', 'warehouse_id'], by: 'created_by'));
 
         $dates = $this->applyDateRange($query, $request);
 

@@ -6,6 +6,7 @@ namespace App\Modules\Restaurant\Http\Controllers;
 
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -53,6 +54,7 @@ final class TableController implements HasMiddleware
         ListSort::apply($list, $request, RestaurantListFilters::TABLE_SORTS);
         $filters = RestaurantListFilters::tables($all->pluck('area')->filter()->unique()->sort()->values()->all());
         $whole = clone $list;
+        $filters = $filters->plus(Standard::facets(clone $whole, dates: 'created_at', branch: 'branch_id'));
         $filters->apply($list, $request);
 
         return view('restaurant::tables.index', [

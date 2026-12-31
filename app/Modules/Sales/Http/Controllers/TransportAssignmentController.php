@@ -7,6 +7,7 @@ namespace App\Modules\Sales\Http\Controllers;
 use App\Core\Concerns\FiltersByDate;
 use App\Core\Concerns\GrandTotals;
 use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\DocumentStatus;
@@ -89,7 +90,8 @@ final class TransportAssignmentController extends Controller implements HasMiddl
         $query = self::inTab(clone $base, $tab)
             ->with(['customer.location.parent', 'customer.branch', 'vehicle'])
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
-            ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['sal_challans.trx_date', 'desc'], 'oldest' => ['sal_challans.trx_date', 'asc']], 'sal_challans.id'));
+            ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['sal_challans.trx_date', 'desc'], 'oldest' => ['sal_challans.trx_date', 'asc']], 'sal_challans.id'))
+            ->tap(Standard::on(branch: 'branch_id', of: ['warehouse_id'], by: 'created_by'));
 
         $grand = $this->grandTotals($query, ['transport_cost' => 't.transport_cost']);
         $challans = $query->paginate(PerPage::of())->withQueryString();

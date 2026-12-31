@@ -7,6 +7,7 @@ namespace App\Modules\SystemAdmin\Http\Controllers;
 use App\Core\Engines\Image\ImageEngine;
 use App\Core\Engines\Image\SafeSvg;
 use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Standard;
 use App\Core\Platform\Models\PlatformEvent;
 use App\Core\Platform\PlatformLimits;
 use App\Core\Platform\PlatformRole;
@@ -128,6 +129,7 @@ class CompanyController extends Controller implements HasMiddleware
                 })
                 // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
                 ->tap(fn ($q) => ListSort::apply($q, $request, ['name_az' => ['name_en', 'asc'], 'name_za' => ['name_en', 'desc'], 'code' => ['code', 'asc'], 'newest' => ['id', 'desc']]))
+                ->tap(Standard::on(dates: 'created_at'))
                 ->paginate(PerPage::of())->withQueryString(),
         ]);
     }

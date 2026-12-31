@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\FlashSale;
@@ -37,7 +38,8 @@ final class FlashSaleController extends Controller implements HasMiddleware
     {
         return view('commerce::flash.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'rows' => FlashSale::query()->with(['storefront', 'lines.product'])->whereIn('storefront_id', Storefront::viewedIds())->latest('id')->paginate(30),
+            'rows' => FlashSale::query()->with(['storefront', 'lines.product'])->whereIn('storefront_id', Storefront::viewedIds())->latest('id')
+                ->tap(Standard::on(dates: 'created_at', picks: ['status' => [__('core.list_filter.status'), 'status', 'commerce::flash.phase.']], of: ['storefront_id'], by: 'created_by'))->paginate(30),
         ]);
     }
 

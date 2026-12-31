@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -64,6 +65,7 @@ final class KnowledgeController extends Controller implements HasMiddleware
             $manage ? Columns::is('status', __('crm::kb.status_label'), 'status', collect(self::STATUSES)->mapWithKeys(fn ($s) => [$s => __('crm::kb.status.'.$s)])->all()) : null,
         ])));
         $query = $base();
+        $filters = $filters->plus(Standard::facets($base(), dates: 'created_at', by: 'created_by'));
         $filters->apply($query, $request);
         $articles = ListSort::apply($query->reorder(), $request, ['newest' => ['helpful', 'desc'], 'name_az' => ['title', 'asc'], 'oldest' => ['id', 'asc']])
             ->paginate(PerPage::of())->withQueryString();

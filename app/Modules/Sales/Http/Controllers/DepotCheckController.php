@@ -8,6 +8,7 @@ use App\Core\Concerns\GrandTotals;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -66,6 +67,8 @@ final class DepotCheckController extends Controller implements HasMiddleware
         $query = self::deliveryOrders($q);
         $held = self::heldOrders($q);
 
+        $filters = $filters->plus(Standard::facets($base(), picks: ['status' => [__('core.list_filter.status'), 'status', 'sales::delivery_order.status.']], of: ['customer_id', 'warehouse_id'], by: 'created_by'));
+        $filters = $filters->plus(Standard::facets($base(), picks: ['status' => [__('core.list_filter.status'), 'status', 'sales::delivery_order.status.']], of: ['customer_id', 'warehouse_id'], by: 'created_by'));
         if ($query !== null) {
             $filters->apply($query, $request);
         }

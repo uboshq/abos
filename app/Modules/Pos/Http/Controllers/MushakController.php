@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Pos\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
@@ -31,7 +32,8 @@ final class MushakController
         $q = trim(PhoneInput::posted($request, 'q', ''));
         $bills = SalesInvoice::query()->with('customer')->whereIn('status', DocumentStatus::POSTED)
             ->when($q !== '', fn ($w) => $w->where('document_no', 'like', '%'.$q.'%'))
-            ->latest('id')->paginate(PerPage::of())->withQueryString();
+            ->latest('id')
+            ->tap(Standard::on(branch: 'branch_id', of: ['customer_id', 'warehouse_id'], by: 'created_by'))->paginate(PerPage::of())->withQueryString();
 
         return view('pos::book', [
             'menu' => $this->menu->forUser($request->user()),

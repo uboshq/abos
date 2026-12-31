@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -62,6 +63,7 @@ class ContactController extends Controller implements HasMiddleware
         ]);
         // ⓘ গ্রাহকের নামের পাশে পয়েন্ট আর শাখা — গোটা পাতার জন্য একবারে ([[Customer::placeVia()]])
         $query = (clone $base)->with(['customer', ...Customer::placeVia('customer'), 'lead']);
+        $filters = $filters->plus(Standard::facets(clone $base, dates: 'created_at', branch: 'branch_id', of: ['customer_id'], by: 'created_by'));
         $filters->apply($query, $request);
 
         return view('crm::contact.index', [

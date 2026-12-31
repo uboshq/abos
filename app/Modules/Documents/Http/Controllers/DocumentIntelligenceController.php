@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Documents\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\PhoneInput;
@@ -93,6 +94,7 @@ final class DocumentIntelligenceController extends Controller
                     ->when(str(PhoneInput::posted($request, 'doc_type'))->value(), fn ($w, $t) => $w->where('dms_documents.doc_type', $t))
                     ->when($request->query('sort') === 'name', fn ($w) => $w->orderBy('dms_documents.name'))
                     ->orderByDesc('dms_documents.updated_at')
+                    ->tap(Standard::on(dates: 'document_date', picks: ['status' => [__('core.list_filter.status'), 'status', 'documents::catalog.status.']], branch: 'branch_id', by: 'created_by'))
                     ->paginate(20)
                     ->withQueryString()
                 : null,

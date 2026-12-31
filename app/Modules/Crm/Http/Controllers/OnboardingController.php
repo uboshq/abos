@@ -6,6 +6,7 @@ namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -43,6 +44,7 @@ final class OnboardingController implements HasMiddleware
         ]);
         $list = Onboarding::query()->when($term !== '', fn ($q) => $q->where('shop_name', 'like', '%'.$term.'%'));
         $whole = clone $list;
+        $filters = $filters->plus(Standard::facets(clone $whole, by: 'created_by'));
         $filters->apply($list, $request);
         $rows = $list->with('visit:id,public_id,document_no,phone,whatsapp,offered_price')
             ->orderByRaw('CASE WHEN step >= ? THEN 1 ELSE 0 END', [Onboarding::LAST])->orderBy('agreed_at')->paginate(PerPage::of())->withQueryString();

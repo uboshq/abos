@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Hr\Http\Controllers;
 
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
@@ -39,7 +40,8 @@ class SalaryHeadController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $query = SalaryHead::query()
-            ->when(! $request->boolean('inactive'), fn ($q) => $q->active());
+            ->when(! $request->boolean('inactive'), fn ($q) => $q->active())
+            ->tap(Standard::on(dates: 'created_at', picks: ['kind' => [__('core.list_filter.kind'), 'kind', 'hr::kind.']], by: 'created_by'));
 
         $sort = $this->applySort($query, $request, $this->sorts());
 

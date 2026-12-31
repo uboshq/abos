@@ -6,6 +6,7 @@ namespace App\Modules\Beauty\Http\Controllers;
 
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -41,6 +42,7 @@ final class ProfessionalBlockController extends Controller
         // ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026) — আগে কেবল আসছে-গুলো, 200-তে থামা; এখন ছাঁকনি আর পাতা ([[BlockListFilters]])
         $filters = BlockListFilters::set($tz);
         $whole = clone $list;
+        $filters = $filters->plus(Standard::facets(clone $whole, by: 'created_by'));
         $filters->apply($list, $request);
         $rows = $list->paginate(PerPage::of())->withQueryString();
         $names = Professional::query()->whereIn('id', $rows->pluck('professional_id'))->pluck('display_name', 'id');

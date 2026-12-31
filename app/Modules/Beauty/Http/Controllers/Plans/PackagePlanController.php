@@ -6,6 +6,7 @@ namespace App\Modules\Beauty\Http\Controllers\Plans;
 
 use App\Core\Concerns\SortsLists;
 use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -66,7 +67,8 @@ final class PackagePlanController extends Controller implements HasMiddleware
             ->when($request->filled('branch_id'), fn ($q) => $q->where(fn ($w) => $w->whereNull('branches')
                 ->orWhereJsonLength('branches', 0)->orWhereJsonContains('branches', (int) $request->query('branch_id'))))
             ->when($request->filled('service'), fn ($q) => $q->whereNotNull('lines->'.(int) $request->query('service')))
-            ->withCount(['sold as sold_count' => fn ($q) => $q]);
+            ->withCount(['sold as sold_count' => fn ($q) => $q])
+            ->tap(Standard::on(dates: 'created_at'));
         $sort = $this->applySort($query, $request, $this->sorts());
         // the whole filtered list's packages sold (every page) - the price column is a price list, it is not added up
         $grand = ['sold' => (int) (clone $query)->reorder()->get(['id'])->sum('sold_count')];

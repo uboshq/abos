@@ -8,6 +8,7 @@ use App\Core\Concerns\AuthorizesResource;
 use App\Core\Concerns\FiltersByDate;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\PerPage;
@@ -62,7 +63,8 @@ class PurchaseBillController extends Controller implements HasMiddleware
             ->search($request->query('q'))
             ->with('supplier')
             ->when(! $request->boolean('cancelled'),
-                fn ($q) => $q->where('status', '<>', DocumentStatus::CANCELLED));
+                fn ($q) => $q->where('status', '<>', DocumentStatus::CANCELLED))
+            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], branch: 'branch_id', of: ['supplier_id', 'warehouse_id'], by: 'created_by'));
 
         /*
          * ⭐ দুই কাউন্টারের নিজের তালিকা (মালিক, ১৬ ডিসেম্বর ২০২৬): `?channel=store_counter` — রিটেইলের "সরাসরি ক্রয়",

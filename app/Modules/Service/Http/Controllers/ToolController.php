@@ -7,6 +7,7 @@ namespace App\Modules\Service\Http\Controllers;
 use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PhoneInput;
 use App\Http\Controllers\Controller;
@@ -46,6 +47,7 @@ final class ToolController extends Controller implements HasMiddleware
         ]))->look('teal', '●')]);
         $list = Tool::query()->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('code', 'like', '%'.$term.'%')->orWhere('name', 'like', '%'.$term.'%')));
         $whole = clone $list;
+        $filters = $filters->plus(Standard::facets(clone $whole, dates: 'created_at', by: 'created_by'));
         $filters->apply($list, $request);
 
         return view('service::tool.index', [

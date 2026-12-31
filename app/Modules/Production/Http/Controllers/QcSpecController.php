@@ -8,6 +8,7 @@ use App\Core\Concerns\SortsLists;
 use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -55,6 +56,7 @@ class QcSpecController extends Controller
         });
 
         $query = $base()->with('product')->withCount('lines');
+        $set = $set->plus(Standard::facets($base(), dates: 'created_at', of: ['product_id'], by: 'created_by'));
         $set->apply($query, $request);
         $sort = $this->applySort($query, $request, [
             'code' => fn ($q) => $q->orderBy('code'),

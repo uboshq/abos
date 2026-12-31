@@ -10,6 +10,7 @@ use App\Core\Engines\Attachment\AttachmentException;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -87,6 +88,8 @@ class WithdrawalController extends Controller implements HasMiddleware
             Columns::is('person', __('finance::field.who'), 'person_id', Person::query()
                 ->whereIn('id', Withdrawal::query()->select('person_id'))->get()->mapWithKeys(fn ($p) => [$p->id => $p->name()])->all()),
         ]);
+
+        $filters = $filters->plus(Standard::facets(Withdrawal::query()->inViewedBranch(), picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], branch: 'branch_id', by: 'created_by'));
 
         return view('finance::withdrawal.index', [
             'rowsPanel' => Panel::of($filters, fn () => Withdrawal::query()->inViewedBranch(), $request),

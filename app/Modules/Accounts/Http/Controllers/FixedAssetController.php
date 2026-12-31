@@ -7,6 +7,7 @@ namespace App\Modules\Accounts\Http\Controllers;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Contracts\CapitalisesABillLine;
 use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\OpenPeriod;
@@ -81,7 +82,8 @@ class FixedAssetController extends Controller implements HasMiddleware
             ))
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
             ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['acquired_on', 'desc'], 'oldest' => ['acquired_on', 'asc'],
-                'amount_high' => ['cost', 'desc'], 'amount_low' => ['cost', 'asc'], 'code' => ['code', 'asc']]));
+                'amount_high' => ['cost', 'desc'], 'amount_low' => ['cost', 'asc'], 'code' => ['code', 'asc']]))
+            ->tap(Standard::on(dates: 'created_at', branch: 'branch_id', by: 'created_by'));
 
         return view('accounts::asset.index', [
             'menu' => $this->menu->forUser($request->user()),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Http\Controllers\ShopFloor;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -103,6 +104,7 @@ final class ShopCheckController extends Controller
         $set = \App\Modules\Beauty\Support\BeautyListFilters::checklists();
         $base = fn () => ShopChecklist::query();
         $query = $base();
+        $set = $set->plus(Standard::facets($base(), dates: 'created_at'));
         $set->apply($query, $request);
         $sort = \App\Modules\Beauty\Support\BeautyLists::sort($query, $request, [
             'name' => fn ($q) => $q->orderBy('kind')->orderBy('name'),

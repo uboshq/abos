@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DateFormat;
@@ -612,7 +613,8 @@ class OpeningStockController extends Controller implements HasMiddleware
             ])
             ->when($request->query('sort') === 'oldest', fn ($q) => $q->orderBy('inv_stock_movements.id'))
             ->when($request->query('sort') === 'name', fn ($q) => $q->orderBy('inv_products.name_en'))
-            ->orderByDesc('inv_stock_movements.id');
+            ->orderByDesc('inv_stock_movements.id')
+            ->tap(Standard::on(branch: 'branch_id', of: ['product_id'], by: 'created_by'));
 
         return $query->paginate(PerPage::of())
             ->withQueryString();

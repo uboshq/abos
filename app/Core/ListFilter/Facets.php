@@ -45,7 +45,21 @@ final class Facets
             }
         }
 
-        return Panel::plain(new FilterSet(array_values(array_filter($facets))), $request);
+        /*
+         * ⭐ কোয়েরিতে বসা সাধারণ ঘরগুলো ([[Standard::on()]]) পর্দার ঘরের পরে — একই চাবি পর্দায় থাকলে পর্দারটাই থাকে, আর তারিখের ঘর
+         *   পর্দার নিজের থাকলে দ্বিতীয়টা নয়।
+         */
+        $facets = array_values(array_filter($facets));
+        $taken = array_merge([], ...array_map(fn (Facet $f) => $f->keys(), $facets));
+
+        foreach (Standard::remembered() as $facet) {
+            if (array_intersect($facet->keys(), $taken) === []) {
+                $facets[] = $facet;
+                $taken = [...$taken, ...$facet->keys()];
+            }
+        }
+
+        return Panel::plain(new FilterSet($facets), $request);
     }
 
     /**

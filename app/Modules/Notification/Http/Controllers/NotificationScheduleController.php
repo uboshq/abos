@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Notification\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Notifications\RecipientChoices;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\NotificationAudit;
@@ -43,6 +44,7 @@ class NotificationScheduleController extends Controller
             ->when($f['recurrence'] ?? null, fn ($q, $r) => $q->where('recurrence', $r))
             ->when($request->query('sort') === 'name', fn ($q) => $q->orderBy('name'))
             ->orderByDesc('is_active')->orderBy('next_run_at')
+                ->tap(Standard::on(dates: 'created_at', by: 'created_by'))
             ->paginate(\App\Core\Support\PerPage::of(self::PER_PAGE))->withQueryString();
 
         return view('notification::schedules.index', [

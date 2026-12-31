@@ -7,6 +7,7 @@ namespace App\Modules\Accounts\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\ImportRunner;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -79,6 +80,7 @@ class BankReconciliationController extends Controller implements HasMiddleware
             Columns::is('status', __('accounts::field.state'), 'status', [BankReconciliation::DRAFT => __('accounts::recon.draft'), BankReconciliation::CONFIRMED => __('accounts::recon.confirmed')]),
         ]);
         $query = $base();
+        $filters = $filters->plus(Standard::facets($base(), branch: 'branch_id', by: 'created_by'));
         $filters->apply($query, $request);
 
         return view('accounts::reconciliation.index', [

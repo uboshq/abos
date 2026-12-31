@@ -8,6 +8,7 @@ use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -55,6 +56,7 @@ final class PersonalDataController extends Controller implements HasMiddleware
             Columns::is('status', __('crm::privacy.status_label'), 'status', (array) __('crm::privacy.status')),
         ]);
         $query = $base();
+        $filters = $filters->plus(Standard::facets($base(), dates: 'created_at', branch: 'branch_id', by: 'created_by'));
         $filters->apply($query, $request);
         $requests = ListSort::apply($query, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']])
             ->paginate(PerPage::of())->withQueryString();

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Backup\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Security\WholeDatabaseAccess;
 use App\Core\Services\BackupService;
 use App\Core\Services\MenuBuilder;
@@ -73,6 +74,7 @@ class RecoveryController extends Controller
             ->when($f['to'] ?? null, fn ($q, $d) => $q->whereDate('started_at', '<=', $d))
             ->orderBy('started_at', ($f['sort'] ?? null) === 'oldest' ? 'asc' : 'desc')
             ->orderBy('id', ($f['sort'] ?? null) === 'oldest' ? 'asc' : 'desc')
+                ->tap(Standard::on(by: 'user_id'))
             ->paginate(\App\Core\Support\PerPage::of())
             ->withQueryString();
 

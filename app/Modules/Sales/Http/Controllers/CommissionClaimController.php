@@ -8,6 +8,7 @@ use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -77,6 +78,7 @@ class CommissionClaimController extends Controller implements HasMiddleware
             Columns::is('supplier', __('supplier::menu.party'), 'supplier_id', Supplier::query()->inViewedBranch()->whereIn('id', CommissionClaim::query()->select('supplier_id'))->get()->mapWithKeys(fn ($x) => [$x->id => $x->name()])->all()),
         ]);
         $base = fn () => CommissionClaim::query();
+        $filters = $filters->plus(Standard::facets($base(), branch: 'branch_id', of: ['customer_id', 'supplier_id'], by: 'created_by'));
         $filters->apply($query, $request);
 
         $sort = $this->applySort($query, $request, $this->sorts());

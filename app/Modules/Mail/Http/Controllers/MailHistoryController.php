@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Mail\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -59,6 +60,7 @@ final class MailHistoryController extends Controller implements HasMiddleware
                 ->orWhereHas('changes', fn (Builder $c) => $c->where('old_value', 'like', '%'.$q.'%')->orWhere('new_value', 'like', '%'.$q.'%'))))
             ->with(['user:id,name', 'changes'])
             ->latest('id')
+            ->tap(Standard::on(branch: 'branch_id', by: 'user_id'))
             ->paginate(PerPage::of())
             ->withQueryString();
 

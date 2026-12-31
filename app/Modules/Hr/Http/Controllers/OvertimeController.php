@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Hr\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -57,7 +58,8 @@ class OvertimeController extends Controller implements HasMiddleware
             ? OvertimeSheet::query()->where(fn ($q) => $q
                 ->whereIn('hr_overtime_sheets.id', app(BranchReach::class)->throughEmployeeInView(OvertimeSheet::query(), $user)->select('hr_overtime_sheets.id'))
                 ->when($team !== [], fn ($w) => $w->orWhereIn('hr_overtime_sheets.employee_id', $team)))
-            : OvertimeSheet::query()->whereIn('hr_overtime_sheets.employee_id', $team);
+            : OvertimeSheet::query()->whereIn('hr_overtime_sheets.employee_id', $team)
+                ->tap(Standard::on(of: ['employee_id'], by: 'created_by'));
 
         $sheets = $query
             ->with(['employee', 'signer'])

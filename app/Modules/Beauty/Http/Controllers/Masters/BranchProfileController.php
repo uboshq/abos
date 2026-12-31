@@ -6,6 +6,7 @@ namespace App\Modules\Beauty\Http\Controllers\Masters;
 
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -49,6 +50,7 @@ final class BranchProfileController extends Controller
         // ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026) — ছাঁকনি নিজের শ্রেণিতে ([[BranchListFilters]])
         $filters = BranchListFilters::set();
         $whole = clone $list;
+        $filters = $filters->plus(Standard::facets(clone $whole, dates: 'created_at', picks: ['type' => [__('core.list_filter.kind'), 'type', 'core.branch_type.']]));
         $filters->apply($list, $request);
         $branches = $list->paginate(PerPage::of())->withQueryString();
 

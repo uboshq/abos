@@ -7,6 +7,7 @@ namespace App\Modules\Accounts\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
@@ -59,6 +60,7 @@ class InterCompanyController extends Controller implements HasMiddleware
                 ->whereIn('id', InterCompanyTransfer::query()->select('counter_company_id'))->get()->mapWithKeys(fn ($c) => [$c->id => $c->name()])->all()),
         ]);
         $rows = $base();
+        $filters = $filters->plus(Standard::facets($base(), picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], by: 'created_by'));
         $filters->apply($rows, $request);
         $rows = $rows
             ->with(['counterCompany', 'creator'])

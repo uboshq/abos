@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -47,6 +48,7 @@ class GatePassController extends Controller implements HasMiddleware
             ->with(['challan.customer.location.parent', 'challan.customer.branch', 'issuer'])
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
             ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['issued_at', 'desc'], 'oldest' => ['issued_at', 'asc']]))
+            ->tap(Standard::on(dates: 'created_at', picks: ['status' => [__('core.list_filter.status'), 'status', 'sales::gate_pass.status.']], branch: 'branch_id'))
             ->paginate(PerPage::of())
             ->withQueryString();
 

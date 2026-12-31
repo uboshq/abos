@@ -7,6 +7,7 @@ namespace App\Modules\Finance\Http\Controllers;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Engines\Attachment\AttachmentEngine;
 use App\Core\Engines\Attachment\AttachmentException;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -128,6 +129,7 @@ class DepositController extends Controller implements HasMiddleware
                 ->orderByRaw('matures_on IS NULL')
                 ->orderBy('matures_on')
                 ->orderByDesc('id')
+                ->tap(Standard::on(dates: 'created_at', branch: 'branch_id', by: 'created_by'))
                 ->paginate(PerPage::of())
                 ->withQueryString(),
         ]);

@@ -7,6 +7,7 @@ namespace App\Modules\Beauty\Http\Controllers\Digital;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -46,6 +47,7 @@ final class RepliesController extends Controller
                 ->mapWithKeys(fn ($o) => [$o => __('beauty::booking.two_way.outcome.'.$o)])->all()) : null,
         ]);
         $query = $base();
+        $filters = $filters->plus(Standard::facets($base(), of: ['customer_id']));
         $filters->apply($query, $request);
         $rows = $query
             ->tap(fn ($q) => ListSort::apply($q, $request, self::SORTS))

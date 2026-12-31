@@ -9,6 +9,7 @@ use App\Core\Concerns\FiltersByDate;
 use App\Core\Concerns\SortsLists;
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\PerPage;
@@ -72,6 +73,7 @@ class SalesInvoiceController extends Controller implements HasMiddleware
          * খসড়া ৩১ আর বাকি সব শূন্য, অর্থাৎ পটিটা তার নিজের কাজটাই করত না: কোথায় কতটা জমে আছে সেটা দেখানো।
          */
         $bandBase = $base();
+        $filters = $filters->plus(Standard::facets($base(), of: ['customer_id', 'warehouse_id'], by: 'created_by'));
         $filters->applyExcept($bandBase, $request, 'stage');
         $filters->apply($query, $request);
         $stage = InvoiceListFilters::singleStage($request);

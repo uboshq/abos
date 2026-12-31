@@ -13,6 +13,7 @@ use App\Core\Engines\Print\PrintableDocument;
 use App\Core\Engines\Print\PrintEngine;
 use App\Core\Engines\Print\PrintProfile;
 use App\Core\ListFilter\ListDates;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\DateFormat;
@@ -89,7 +90,8 @@ class SalesQuotationController extends Controller implements HasMiddleware
             $counts[$key] = (clone $base)->inTab($key)->count();
         }
 
-        $query = (clone $base)->with(['customer.location.parent', 'customer.branch', 'order'])->inTab($tab);
+        $query = (clone $base)->with(['customer.location.parent', 'customer.branch', 'order'])->inTab($tab)
+            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'sales::quotation.status.']], branch: 'branch_id', of: ['customer_id'], by: 'created_by'));
 
         $sort = $this->applySort($query, $request, [
             'recent' => fn ($q) => $q->orderByDesc('trx_date')->orderByDesc('id'),
@@ -194,6 +196,7 @@ class SalesQuotationController extends Controller implements HasMiddleware
             ->search($request->query('q'))
             ->with(['customer.location.parent', 'customer.branch'])
             ->latest('id')
+            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'sales::quotation.status.']], branch: 'branch_id', of: ['customer_id'], by: 'created_by'))
             ->paginate(PerPage::of())
             ->withQueryString();
 

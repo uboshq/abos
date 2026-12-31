@@ -7,6 +7,7 @@ namespace App\Modules\SalesIntel\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Facets;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
@@ -72,6 +73,7 @@ final class IncentiveController implements HasMiddleware
             Columns::is('base', (string) __('sales_intel::incentive.col_base'), 'base', $names('base', IncentiveRule::BASES)),
         ]);
         $whole = $tab === 'calc' ? clone $paid : clone $rules;
+        $filters = $filters->plus(Standard::facets(clone $whole, dates: 'starts_on', active: 'is_active', of: ['product_id'], by: 'created_by'));
         $filters->apply($tab === 'calc' ? $paid : $rules, $request);
 
         $payoutTotal = $tab === 'calc' ? (string) (clone $paid)->sum('paid') : '0';

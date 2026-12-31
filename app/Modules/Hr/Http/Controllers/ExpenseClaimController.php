@@ -7,6 +7,7 @@ namespace App\Modules\Hr\Http\Controllers;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Engines\Approval\PaperSigningFacts;
 use App\Core\ListFilter\ListDates;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -64,7 +65,8 @@ class ExpenseClaimController extends Controller implements HasMiddleware
             ->when(is_string($request->query('q')) && trim(PhoneInput::text($request, 'q')) !== '', fn ($q) => $q->where('document_no', 'like', '%'.addcslashes(trim(PhoneInput::text($request, 'q')), '%_\\').'%'))
             // ⭐ খরচের তারিখ থেকে–পর্যন্ত (মালিক, ২১ ডিসেম্বর ২০২৬)
             ->tap(fn ($q) => ListDates::narrow($q, $request, 'spent_on'))
-            ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc');
+            ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
+            ->tap(Standard::on(branch: 'branch_id', of: ['employee_id']));
 
         $employee = $this->claims->employeeOf($request->user());
 

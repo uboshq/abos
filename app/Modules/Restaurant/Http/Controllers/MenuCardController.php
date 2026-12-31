@@ -6,6 +6,7 @@ namespace App\Modules\Restaurant\Http\Controllers;
 
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -56,6 +57,7 @@ final class MenuCardController implements HasMiddleware
         ListSort::apply($list, $request, RestaurantListFilters::CARD_SORTS);
         $filters = RestaurantListFilters::cards();
         $whole = clone $list;
+        $filters = $filters->plus(Standard::facets(clone $whole, dates: 'created_at'));
         $filters->apply($list, $request);
         $rows = $list->paginate(PerPage::of())->withQueryString();
         $now = now();

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Inventory\Http\Controllers;
 
 use App\Core\Concerns\SortsLists;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -62,7 +63,8 @@ class SerialNumberController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $query = SerialNumber::query()->inReach()->with(['product', 'warehouse', 'batch']);
+        $query = SerialNumber::query()->inReach()->with(['product', 'warehouse', 'batch'])
+            ->tap(Standard::on(dates: 'created_at', of: ['warehouse_id', 'product_id'], by: 'created_by'));
 
         /*
          * ⭐ নম্বর ধরে খোঁজা — ⚠️ বড়-ছোট হরফ ও ফাঁকা জায়গা বাদ দিয়ে

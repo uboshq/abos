@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -49,7 +50,8 @@ final class PackageController extends Controller implements HasMiddleware
     {
         $customer = $request->integer('customer') > 0 ? Customer::query()->inViewedBranch()->find($request->integer('customer')) : null;
 
-        $sold = PackageSale::query()->when($customer !== null, fn ($q) => $q->where('customer_id', $customer->id));
+        $sold = PackageSale::query()->when($customer !== null, fn ($q) => $q->where('customer_id', $customer->id))
+            ->tap(Standard::on(dates: 'created_at', picks: ['status' => [__('core.list_filter.status'), 'status', 'service::field.package_state_is.']], branch: 'branch_id', of: ['customer_id']));
         // ⭐ সর্বমোট — ছাঁকা বিক্রির দাম, বাতিল বাদ ([[GrandTotals]]; ba1 লাল, CO 20 Dec 2026)
         $grand = $this->grandTotals(clone $sold, ['price' => "CASE WHEN t.status <> 'cancelled' THEN t.price ELSE 0 END"]);
 

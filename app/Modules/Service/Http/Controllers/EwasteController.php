@@ -6,6 +6,7 @@ namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PhoneInput;
@@ -43,6 +44,7 @@ final class EwasteController extends Controller implements HasMiddleware
         $filters = Columns::set([Columns::between(__('core.list_filter.date'), 'handed_on')]);
         $lots = EwasteLot::query()->inViewedBranch()->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('recycler', 'like', '%'.$term.'%')->orWhere('certificate_no', 'like', '%'.$term.'%')));
         $whole = clone $lots;
+        $filters = $filters->plus(Standard::facets(clone $whole, branch: 'branch_id', by: 'created_by'));
         $filters->apply($lots, $request);
 
         return view('service::ewaste.index', [

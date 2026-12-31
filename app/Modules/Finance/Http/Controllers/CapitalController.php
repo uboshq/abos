@@ -9,6 +9,7 @@ use App\Core\Engines\Attachment\AttachmentEngine;
 use App\Core\Engines\Attachment\AttachmentException;
 use App\Core\ListFilter\ListDates;
 use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\Ownership;
 use App\Core\Support\CompanyContext;
@@ -177,7 +178,8 @@ class CapitalController extends Controller implements HasMiddleware
                 ))
                 // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
                 ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['trx_date', 'desc'], 'oldest' => ['trx_date', 'asc'],
-                    'amount_high' => ['amount', 'desc'], 'amount_low' => ['amount', 'asc']])), ['amount' => 't.amount']),
+                    'amount_high' => ['amount', 'desc'], 'amount_low' => ['amount', 'asc']]))
+                ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'finance::state.']], branch: 'branch_id', by: 'created_by')), ['amount' => 't.amount']),
             'entries' => $list->paginate(PerPage::of())->withQueryString(),
             /*
              * ⓘ মুনাফাটা স্থিতিপত্র থেকে — **একটাই উৎস**।

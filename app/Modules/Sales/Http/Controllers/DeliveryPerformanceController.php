@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Modules\Sales\Services\DeliveryPerformance;
@@ -44,7 +45,8 @@ final class DeliveryPerformanceController extends Controller implements HasMiddl
             'menu' => $this->menu->forUser($request->user()),
             'dates' => ['from' => $from, 'to' => $to],
             'summary' => $this->performance->summary($from, $to),
-            'late' => $this->performance->late($from, $to)->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'late' => $this->performance->late($from, $to)
+                ->tap(Standard::on(branch: 'branch_id', of: ['customer_id', 'warehouse_id'], by: 'created_by'))->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
         ]);
     }
 

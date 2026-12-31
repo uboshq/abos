@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\SystemAdmin\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\NoticeAcknowledgement;
 use App\Core\Services\NoticeAnalytics;
@@ -80,6 +81,7 @@ class NoticeController extends Controller
                     ->when(NoticeStatus::tryFrom(PhoneInput::text($request, 'status')), fn ($q, $s) => $q->where('status', $s->value))
                     ->when(NoticePriority::tryFrom(PhoneInput::text($request, 'priority')), fn ($q, $p) => $q->where('priority', $p->value))
                     ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
+                    ->tap(Standard::on(dates: 'starts_on', by: 'created_by'))
                     ->paginate(PerPage::of())->withQueryString()
                 : null,
 

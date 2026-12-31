@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Promotion\Http\Controllers;
 
 use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -320,6 +321,7 @@ final class PromotionController extends Controller implements HasMiddleware
             })
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
             ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['starts_on', 'desc'], 'oldest' => ['starts_on', 'asc'], 'due_soon' => ['ends_on', 'asc'], 'name_az' => ['name_en', 'asc']]))
+            ->tap(Standard::on(dates: 'starts_on', by: 'created_by'))
             ->paginate(PerPage::of())
             ->withQueryString();
 

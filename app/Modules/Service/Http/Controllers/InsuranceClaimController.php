@@ -7,6 +7,7 @@ namespace App\Modules\Service\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Facets;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -60,6 +61,7 @@ final class InsuranceClaimController extends Controller implements HasMiddleware
             ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('policy_no', 'like', '%'.$term.'%')
                 ->orWhereHas('job', fn ($j) => $j->where(fn ($o) => $o->where('document_no', 'like', '%'.$term.'%')->orWhere('customer_name', 'like', '%'.$term.'%')))));
         $whole = clone $list;
+        $filters = $filters->plus(Standard::facets(clone $whole, by: 'created_by'));
         $filters->apply($list, $request);
 
         return view('service::insurance.index', [

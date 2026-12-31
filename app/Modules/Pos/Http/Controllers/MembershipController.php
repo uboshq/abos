@@ -8,6 +8,7 @@ use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -67,6 +68,7 @@ final class MembershipController implements HasMiddleware
             ]))->look('teal', '●'),
         ]);
         $query = $list();
+        $filters = $filters->plus(Standard::facets($list(), dates: 'created_at', of: ['customer_id']));
         $filters->apply($query, $request);
         ListSort::apply($query, $request, [
             'amount_high' => [['spend_12m', 'desc'], ['id', 'desc']],

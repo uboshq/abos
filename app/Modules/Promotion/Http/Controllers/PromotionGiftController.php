@@ -6,6 +6,7 @@ namespace App\Modules\Promotion\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
@@ -85,6 +86,7 @@ final class PromotionGiftController extends Controller implements HasMiddleware
         $filters = Columns::set([Columns::between(__('core.list_filter.date'), 'created_at')]);
         $base = fn () => clone $rows;
         $panel = Panel::of($filters, $base, $request);
+        $filters = $filters->plus(Standard::facets($base(), branch: 'branch_id'));
         $filters->apply($rows, $request);
         $rows = $rows->paginate(PerPage::of())->withQueryString();
 

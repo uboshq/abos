@@ -6,6 +6,7 @@ namespace App\Modules\Restaurant\Http\Controllers;
 
 use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -54,6 +55,7 @@ final class DeliveryController implements HasMiddleware
             ->whereIn('kind', [RestOrder::DELIVERY, RestOrder::TAKEAWAY])->where('status', '!=', RestOrder::CANCELLED)
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('order_no', 'like', '%'.$q.'%')->orWhere('guest_name', 'like', '%'.$q.'%')->orWhere('guest_phone', 'like', '%'.$q.'%')));
         $query = $base()->with(['lines', 'invoice']);
+        $set = $set->plus(Standard::facets($base(), dates: 'created_at', branch: 'branch_id', of: ['customer_id']));
         $set->apply($query, $request);
         $sort = RestaurantLists::sort($query, $request, ['oldest' => fn ($w) => $w->orderBy('id'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
         $grand = RestOrder::grandOf($query);

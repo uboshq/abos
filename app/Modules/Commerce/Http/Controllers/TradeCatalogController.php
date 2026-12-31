@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\Storefront;
@@ -48,7 +49,8 @@ final class TradeCatalogController extends Controller implements HasMiddleware
         return view('commerce::trade.catalogs', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => TradeCatalog::query()->with(['storefront', 'priceList', 'customer', ...Customer::placeVia('customer')])->withCount('items')
-                ->whereIn('storefront_id', $shops->pluck('id'))->orderBy('storefront_id')->orderBy('customer_id')->paginate(\App\Core\Support\PerPage::of()),
+                ->whereIn('storefront_id', $shops->pluck('id'))->orderBy('storefront_id')->orderBy('customer_id')
+                ->tap(Standard::on(dates: 'created_at', active: 'is_active', of: ['customer_id', 'storefront_id'], by: 'created_by'))->paginate(\App\Core\Support\PerPage::of()),
             'shops' => $shops,
             'lists' => PriceList::query()->where('is_active', true)->orderBy('code')->get(),
             'editing' => $editing,

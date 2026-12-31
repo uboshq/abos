@@ -6,6 +6,7 @@ namespace App\Modules\Production\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -43,6 +44,7 @@ class MaintenanceController extends Controller
         ]);
         $recent = Downtime::query()->when(! $request->filled('from') && ! $request->filled('to'), fn ($q) => $q->where('starts_at', '>=', now()->subDays(30)));
         $whole = clone $recent;
+        $filters = $filters->plus(Standard::facets(clone $whole, by: 'created_by'));
         $filters->apply($recent, $request);
 
         return view('production::maintenance.index', [

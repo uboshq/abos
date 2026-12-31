@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -47,6 +48,7 @@ class HealthController extends Controller implements HasMiddleware
         ]);
         // ⓘ গ্রাহকের নামের পাশে পয়েন্ট আর শাখা — গোটা পাতার জন্য একবারে ([[Customer::placeVia()]])
         $query = $list()->with(['customer', ...Customer::placeVia('customer')]);
+        $filters = $filters->plus(Standard::facets($list(), dates: 'created_at', branch: 'branch_id', of: ['customer_id']));
         $filters->apply($query, $request);
 
         return view('crm::health.index', [

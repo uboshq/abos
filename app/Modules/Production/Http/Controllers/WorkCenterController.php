@@ -8,6 +8,7 @@ use App\Core\Concerns\SortsLists;
 use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -50,6 +51,7 @@ class WorkCenterController extends Controller
         });
 
         $query = $base();
+        $set = $set->plus(Standard::facets($base(), dates: 'created_at', by: 'created_by'));
         $set->apply($query, $request);
         $sort = $this->applySort($query, $request, [
             'code' => fn ($q) => $q->orderBy('code'),

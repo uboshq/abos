@@ -7,6 +7,7 @@ namespace App\Modules\SalesIntel\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -60,6 +61,7 @@ final class SubmittedController implements HasMiddleware
 
         $list = (clone $mine)->where('status', self::TABS[$tab])->with(['distributor', 'sr.boss']);
         $whole = clone $list;
+        $filters = $filters->plus(Standard::facets(clone $whole, dates: 'entry_date', picks: ['status' => [__('core.list_filter.status'), 'status', 'sales_intel::message.status.']], by: 'created_by'));
         $filters->apply($list, $request);
         $total = (string) (clone $list)->sum('net_amount');
         $list->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => [['entry_date', 'desc'], ['id', 'desc']], 'oldest' => [['entry_date', 'asc'], ['id', 'asc']], 'amount_high' => ['net_amount', 'desc']]));

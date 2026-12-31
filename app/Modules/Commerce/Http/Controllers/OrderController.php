@@ -9,6 +9,7 @@ use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
@@ -260,6 +261,7 @@ final class OrderController implements HasMiddleware
             $only === Fulfilment::PICKUP ? null : $this->courierFacet(),
         ]);
         $whole = clone $list;
+        $filters = $filters->plus(Standard::facets(clone $whole, dates: 'created_at', of: ['customer_id', 'warehouse_id', 'storefront_id'], by: 'created_by'));
         $filters->apply($list, $request);
 
         /*

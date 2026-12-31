@@ -7,6 +7,7 @@ namespace App\Modules\Accounts\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Core\Support\PhoneInput;
@@ -52,6 +53,7 @@ class AssetCategoryController extends Controller implements HasMiddleware
             Columns::is('active', __('accounts::field.state'), 'is_active', ['1' => __('core.state.active'), '0' => __('core.state.inactive')]),
         ]);
         $query = $base();
+        $filters = $filters->plus(Standard::facets($base(), dates: 'created_at', by: 'created_by'));
         $filters->apply($query, $request);
 
         return view('accounts::asset.category.index', [

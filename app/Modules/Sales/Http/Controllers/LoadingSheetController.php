@@ -7,6 +7,7 @@ namespace App\Modules\Sales\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\PerPage;
@@ -63,6 +64,7 @@ class LoadingSheetController extends Controller implements HasMiddleware
             Columns::is('vehicle', __('sales::field.vehicle_no'), 'vehicle_no', Shipment::query()->where('status', DocumentStatus::DRAFT)->distinct()->pluck('vehicle_no')->filter()->mapWithKeys(fn ($v) => [$v => $v])->all()),
         ]);
         $trips = $base();
+        $filters = $filters->plus(Standard::facets($base(), picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], branch: 'branch_id', of: ['warehouse_id'], by: 'created_by'));
         $filters->apply($trips, $request);
         $trips = $trips->withCount('lines')
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম

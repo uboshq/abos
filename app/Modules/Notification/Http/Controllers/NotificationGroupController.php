@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Notification\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Notifications\RecipientChoices;
 use App\Core\Notifications\RecipientResolver;
 use App\Core\Services\MenuBuilder;
@@ -33,7 +34,8 @@ class NotificationGroupController extends Controller
             ->when($f['q'] ?? null, fn ($q, $s) => $q->where('name', 'like', '%'.addcslashes($s, '%_\\').'%'))
             ->when($f['state'] ?? null, fn ($q, $s) => $q->where('is_active', $s === 'active'))
             ->when(in_array($request->query('sort'), ['newest', 'oldest'], true), fn ($q) => $q->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc'))
-            ->orderBy('name')->paginate(\App\Core\Support\PerPage::of(self::PER_PAGE))->withQueryString();
+            ->orderBy('name')
+                ->tap(Standard::on(dates: 'created_at'))->paginate(\App\Core\Support\PerPage::of(self::PER_PAGE))->withQueryString();
 
         return view('notification::groups.index', [
             'menu' => $this->menu->forUser($request->user()),

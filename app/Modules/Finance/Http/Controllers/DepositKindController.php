@@ -6,6 +6,7 @@ namespace App\Modules\Finance\Http\Controllers;
 
 use App\Core\Engines\Duplication\DuplicationEngine;
 use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -74,6 +75,7 @@ class DepositKindController extends Controller implements HasMiddleware
                 'name_az' => ['name_en', 'asc'],
                 'newest' => ['id', 'desc'],
             ]))
+            ->tap(Standard::on(dates: 'created_at'))
             ->paginate(PerPage::of())
             ->withQueryString();
 

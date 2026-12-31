@@ -7,6 +7,7 @@ namespace App\Modules\Hr\Http\Controllers;
 use App\Core\Concerns\SortsLists;
 use App\Core\Engines\Duplication\DuplicationEngine;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -64,7 +65,8 @@ class LeaveController extends Controller implements HasMiddleware
             ->with(['employee', 'leaveType', 'decider'])
             ->when($request->boolean('pending'), fn ($q) => $q->pending())
             // ⭐ কর্মীর নাম, কোড বা মোবাইলে খোঁজা — কর্মীর তালিকার একই খোঁজা ([[Employee::scopeSearch()]]); নাগালের দেয়াল ওপরেই
-            ->when(is_string($request->query('q')) && filled($request->query('q')), fn ($q) => $q->whereHas('employee', fn ($e) => $e->search($request->query('q'))));
+            ->when(is_string($request->query('q')) && filled($request->query('q')), fn ($q) => $q->whereHas('employee', fn ($e) => $e->search($request->query('q'))))
+            ->tap(Standard::on(dates: 'created_at', picks: ['status' => [__('core.list_filter.status'), 'status', 'hr::kind.']], of: ['employee_id'], by: 'created_by'));
 
         $sort = $this->applySort($query, $request, $this->sorts());
 

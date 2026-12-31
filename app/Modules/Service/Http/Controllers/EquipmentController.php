@@ -7,6 +7,7 @@ namespace App\Modules\Service\Http\Controllers;
 use App\Core\Engines\Print\PaperSize;
 use App\Core\Engines\Print\PrintEngine;
 use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\ExportJournal;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
@@ -58,9 +59,11 @@ final class EquipmentController extends Controller implements HasMiddleware
             'due' => $due,
             'days' => $days,
             'contracts' => $this->contracts(),
-            'filters' => Facets::panel([Facets::flag('due', (string) __('service::field.equipment_due_only', ['d' => $days]))], $request),
+            // ⓘ আগে তালিকা, পরে প্যানেল — সাধারণ ঘরগুলো তালিকার কোয়েরি থেকেই আসে ([[Standard]])
             'equipment' => $this->filtered($term, $due, $days)->with('contract')->withCount('jobs')->withMax('jobs', 'received_at')
+                ->tap(Standard::on(dates: 'created_at', active: 'is_active', by: 'created_by'))
                 ->paginate(PerPage::of())->withQueryString(),
+            'filters' => Facets::panel([Facets::flag('due', (string) __('service::field.equipment_due_only', ['d' => $days]))], $request),
         ]);
     }
 

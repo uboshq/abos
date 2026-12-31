@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Http\Controllers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -59,6 +60,7 @@ final class SurveyController extends Controller implements HasMiddleware
             Columns::is('kind', __('crm::survey.kind'), 'kind', ['csat' => 'CSAT', 'nps' => 'NPS']),
         ]);
         $low = $lowOf();
+        $filters = $filters->plus(Standard::facets($lowOf(), dates: 'created_at', branch: 'branch_id'));
         $filters->apply($low, $request);
 
         return view('crm::survey.index', [

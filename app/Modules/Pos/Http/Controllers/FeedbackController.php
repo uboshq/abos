@@ -8,6 +8,7 @@ use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -54,6 +55,7 @@ final class FeedbackController extends Controller
             ]))->look('teal', '●'),
         ]);
         $query = $list();
+        $filters = $filters->plus(Standard::facets($list(), dates: 'created_at', branch: 'branch_id', of: ['customer_id'], by: 'created_by'));
         $filters->apply($query, $request);
         ListSort::apply($query, $request, [
             'newest' => ['id', 'desc'],

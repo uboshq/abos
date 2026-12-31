@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\Money;
 use App\Http\Controllers\Controller;
@@ -42,7 +43,8 @@ final class ReturnController extends Controller implements HasMiddleware
 
         $rows = OnlineReturn::query()->with(['order.salesOrder', 'salesReturn'])->whereIn('online_order_id', OnlineOrder::viewedIds())
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
-            ->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+            ->latest('id')
+                ->tap(Standard::on(dates: 'created_at'))->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         $products = \App\Modules\Inventory\Models\Product::query()
             ->whereKey($rows->getCollection()->flatMap(fn (OnlineReturn $r) => array_column($r->lines, 'product_id'))->unique()->all())

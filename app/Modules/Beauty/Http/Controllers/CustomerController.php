@@ -9,6 +9,7 @@ use App\Core\Engines\Booking\BookingFlow;
 use App\Core\Engines\Prepaid\Holding;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -62,6 +63,7 @@ final class CustomerController extends Controller
         // ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026) — ছাঁকনি নিজের শ্রেণিতে ([[GuestListFilters]])
         $filters = GuestListFilters::set();
         $whole = clone $list;
+        $filters = $filters->plus(Standard::facets(clone $whole, by: 'created_by'));
         $filters->apply($list, $request);
         $rows = $list->select('customers.*')->selectSub($visits, 'beauty_visits')
             ->paginate(PerPage::of())->withQueryString();
