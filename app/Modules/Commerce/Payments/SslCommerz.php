@@ -164,7 +164,7 @@ final class SslCommerz implements Gateway
             return Verified::wait($tranId, 'validator_down');
         }
 
-        $status = (string) ($check['status'] ?? '');
+        $status = (string) $check['status'];
 
         if (! in_array($status, ['VALID', 'VALIDATED'], true) || (string) ($check['tran_id'] ?? '') !== $payment->tran_id) {
             return Verified::no($tranId, 'validator:'.$status, $check);
