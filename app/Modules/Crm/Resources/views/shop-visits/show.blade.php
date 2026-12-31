@@ -37,7 +37,7 @@
     <div class="grid gap-4 lg:grid-cols-[2fr_1fr]" data-shop-visit-show="{{ $visit->public_id }}">
         <div class="grid content-start gap-4">
             <section class="{{ $box }}">
-                <h2 class="mb-3 font-semibold">১ · {{ __('crm::shop_visit.s1') }}</h2>
+                <h2 class="mb-3 font-semibold">1 · {{ __('crm::shop_visit.s1') }}</h2>
                 <dl class="{{ $dl }}">
                     <dt class="text-(--color-ink-muted)">{{ __('crm::shop_visit.shop_name') }}</dt><dd>{{ $visit->shop_name }}</dd>
                     <dt class="text-(--color-ink-muted)">{{ __('crm::shop_visit.owner_name') }}</dt><dd>{{ $dash($visit->owner_name) }}</dd>
@@ -51,7 +51,7 @@
             </section>
 
             <section class="{{ $box }}">
-                <h2 class="mb-3 font-semibold">২–৪ · {{ __('crm::shop_visit.answers_h') }}</h2>
+                <h2 class="mb-3 font-semibold">2–4 · {{ __('crm::shop_visit.answers_h') }}</h2>
                 @if (empty($visit->answers))
                     <p class="text-sm text-(--color-ink-muted)">—</p>
                 @else
@@ -77,7 +77,7 @@
             </section>
 
             <section class="{{ $box }}">
-                <h2 class="mb-3 font-semibold">৫ · {{ __('crm::shop_visit.s5') }}</h2>
+                <h2 class="mb-3 font-semibold">5 · {{ __('crm::shop_visit.s5') }}</h2>
                 <dl class="{{ $dl }}">
                     <dt class="text-(--color-ink-muted)">{{ __('crm::shop_visit.package') }}</dt>
                     <dd>{{ collect((array) $visit->package)->map(fn ($p) => __('crm::shop_visit.pkg_'.$p))->implode(' · ') ?: '—' }}</dd>
@@ -89,7 +89,7 @@
             </section>
 
             <section class="{{ $box }}">
-                <h2 class="mb-3 font-semibold">৬ · {{ __('crm::shop_visit.s6') }}</h2>
+                <h2 class="mb-3 font-semibold">6 · {{ __('crm::shop_visit.s6') }}</h2>
                 <dl class="{{ $dl }}">
                     <dt class="text-(--color-ink-muted)">{{ __('crm::shop_visit.leaflet_given') }}</dt><dd>{{ $visit->leaflet_given ? __('crm::shop_visit.yes') : __('crm::shop_visit.no_') }}</dd>
                     <dt class="text-(--color-ink-muted)">{{ __('crm::shop_visit.demo_shown') }}</dt><dd>{{ $visit->demo_shown ? __('crm::shop_visit.yes') : __('crm::shop_visit.no_') }}</dd>

@@ -6,7 +6,7 @@ declare(strict_types=1);
 return [
     'title' => 'আবার কেনার মনে করানো',
     'title_note' => 'কোন পণ্য কত দিনে শেষ হয় — সময় হলে কর্মীর হাতে ফোনের কাজ',
-    'totals' => 'নিয়ম :rules · চালু :active · গত ৩০ দিনে মনে করানো :reminded',
+    'totals' => 'নিয়ম :rules · চালু :active · গত 30 দিনে মনে করানো :reminded',
     'none' => 'এখনো কোনো নিয়ম নেই।',
     'category' => 'পণ্যের শ্রেণি',
     'days' => 'কত দিন পরে',

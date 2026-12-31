@@ -22,7 +22,7 @@ return [
     'f' => [
         'day' => 'দিন', 'branch' => 'শাখা', 'checklist' => 'চেকলিস্ট', 'kind' => 'ধরন', 'done' => 'হয়েছে', 'items' => 'মোট',
         'missed' => 'বাকি', 'by' => 'কে', 'name' => 'নাম', 'item_count' => 'প্রশ্ন', 'active' => 'চালু',
-        'items_help' => 'প্রতি লাইনে একটা কাজ (সর্বোচ্চ ৪০)',
+        'items_help' => 'প্রতি লাইনে একটা কাজ (সর্বোচ্চ 40)',
         'occurred_at' => 'কখন', 'severity' => 'গুরুত্ব', 'customer_id' => 'গ্রাহক নং', 'professional' => 'কর্মী',
         'summary' => 'কী ঘটল', 'action_taken' => 'কী করা হলো', 'state' => 'অবস্থা', 'reported_by' => 'লিখেছেন',
     ],

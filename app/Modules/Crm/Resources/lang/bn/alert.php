@@ -16,7 +16,7 @@ return [
     'days' => 'ধাপে দিন',
     'why' => 'কেন',
     'stale_for' => 'এই ধাপে :days দিন',
-    'stale_days' => 'কত দিন পর সতর্ক (০ = কখনো না)',
+    'stale_days' => 'কত দিন পর সতর্ক (0 = কখনো না)',
     'needs_next_step' => 'পরের কাজ জরুরি',
     'notice_body' => 'ধাপ: :stage · এই ধাপে :days দিন',
     'notice_title' => [

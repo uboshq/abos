@@ -47,7 +47,7 @@ return [
     'stage_bad' => 'এই কোম্পানির একটা ধাপ বাছুন',
     'kind_bad' => 'অচেনা প্রশ্নের ধরন',
     'choices_needed' => 'এই প্রশ্নে অন্তত দুটো পছন্দ দিন: :question',
-    'questions_needed' => '১ থেকে :max টা প্রশ্ন লিখুন',
+    'questions_needed' => '1 থেকে :max টা প্রশ্ন লিখুন',
     'not_for_deal' => 'এই প্লেবুক ডিলের এখনকার ধাপের নয়',
     'required' => 'জরুরি প্রশ্নের উত্তর দিন: :question',
     'answer_bad' => 'এই প্রশ্নের উত্তর ঠিক নয়: :question',

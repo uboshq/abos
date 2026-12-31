@@ -56,7 +56,7 @@ return [
     'f_barcode' => 'বারকোড',
     'barcode_always' => 'বারকোড আর নম্বর সবসময় থাকে — না থাকলে স্ক্যান হয় না।',
     'preview' => 'নমুনা',
-    'preview_sheet' => 'A4 শীট — এক সারিতে ৩টা',
+    'preview_sheet' => 'A4 শীট — এক সারিতে 3টা',
     'select_all' => 'সব বাছুন',
     'select_none' => 'সব বাদ',
     'only_chosen' => 'শুধু বাছাগুলো দেখাও',

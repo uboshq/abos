@@ -52,7 +52,7 @@ return [
     'unchecked' => 'এখনো যাচাই হয়নি',
     // ⭐ ১৯ ডিসেম্বর — LinkedIn, X, Google Business
     'networks' => ['facebook' => 'ফেসবুক পেজ', 'linkedin' => 'LinkedIn পেজ', 'x' => 'X (টুইটার)', 'google_business' => 'Google Business'],
-    'network_limits' => 'লেখার সীমা: ফেসবুক ৫০০০, LinkedIn ৩০০০, Google ১৫০০, X ২৮০ (লিংক ২৩ ধরে)',
+    'network_limits' => 'লেখার সীমা: ফেসবুক 5000, LinkedIn 3000, Google 1500, X 280 (লিংক 23 ধরে)',
     'not_joined' => 'জোড়া নেই',
     'open_on' => ':network-এ খুলুন',
     'conn_title_on' => ':network জোড়া',

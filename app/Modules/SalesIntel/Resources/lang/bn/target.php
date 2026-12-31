@@ -35,7 +35,7 @@ return [
     'col_decided' => 'সিদ্ধান্ত',
     'col_note' => 'বার্তা',
     'import' => 'Excel থেকে আনুন',
-    'import_hint' => 'Excel-এ "CSV হিসেবে সংরক্ষণ" করে দিন। চার কলাম: ধরন (lifting/secondary), কোড (ডিস্ট্রিবিউটর বা SR), মাস (১–১২), টাকা।',
+    'import_hint' => 'Excel-এ "CSV হিসেবে সংরক্ষণ" করে দিন। চার কলাম: ধরন (lifting/secondary), কোড (ডিস্ট্রিবিউটর বা SR), মাস (1–12), টাকা।',
     'new_version' => 'নতুন সংস্করণ',
     'edit_month' => 'এই মাস লিখুন',
     'submit' => 'অনুমোদনে পাঠান',

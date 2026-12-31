@@ -77,11 +77,11 @@
                     @endif
                 </div>
 
-                <label class="block text-sm">
+                {{-- ⓘ `change` ঘর থেকে উপরে ভেসে আসে, তাই উপরের ছবিটা বাছার সাথে সাথে বদলায় --}}
+                <div class="text-sm" @change="pick($event)">
                     <span class="mb-1 block">{{ __('system_admin::settings.invoice_logo_upload') }}</span>
-                    <input type="file" name="invoice_logo" accept="image/png,image/jpeg,image/webp" class="block w-full text-sm"
-                           @change="pick($event)">
-                </label>
+                    <x-ui.file-input name="invoice_logo" accept="image/png,image/jpeg,image/webp" />
+                </div>
                 @error('invoice_logo')
                     <span class="mt-1 block text-xs text-(--color-danger)">{{ $message }}</span>
                 @enderror

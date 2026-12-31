@@ -7,7 +7,7 @@ return [
     'lines' => 'সারি',
     'lines_count' => ':filled টা সারি ভরা, :empty টা খালি',
     'add_row' => 'সারি',
-    'add_five' => '৫ সারি',
+    'add_five' => '5 সারি',
     'empty_rows_drop' => 'খালি সারি সেভের সময় নিজে বাদ পড়বে',
     'fill_difference' => 'পার্থক্য শেষ সারিতে বসাও',
     'row_actions' => 'সারির কাজ',

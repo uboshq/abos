@@ -30,6 +30,6 @@ return [
     'mp_plans' => 'সার্ভিসের ছক',
     'log_breakdown' => 'বিকল লিখুন',
     'new_mp' => 'নতুন সার্ভিসের ছক',
-    'recent_downtime' => 'বন্ধের সময়, গত ৩০ দিন',
+    'recent_downtime' => 'বন্ধের সময়, গত 30 দিন',
     'give_back' => 'কাঁচামাল ফেরত',
 ];

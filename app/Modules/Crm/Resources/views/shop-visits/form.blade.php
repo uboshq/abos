@@ -49,7 +49,7 @@
 
         {{-- ১ · দোকান ও মালিক --}}
         <section class="{{ $box }}">
-            <h2 class="{{ $h }}">১ · {{ __('crm::shop_visit.s1') }}</h2>
+            <h2 class="{{ $h }}">1 · {{ __('crm::shop_visit.s1') }}</h2>
             <div class="grid gap-3 sm:grid-cols-2">
                 <x-ui.field name="shop_name" required maxlength="150" :value="$old('shop_name', request('shop'))" :label="__('crm::shop_visit.shop_name')" />
                 <x-ui.field name="owner_name" maxlength="120" :value="$old('owner_name')" :label="__('crm::shop_visit.owner_name')" />
@@ -70,7 +70,7 @@
 
         {{-- ২–৪ · প্রশ্ন — কোম্পানির প্লেবুক থেকে --}}
         <section class="{{ $box }}" data-visit-questions>
-            <h2 class="{{ $h }}">২–৪ · {{ __('crm::shop_visit.s234') }}</h2>
+            <h2 class="{{ $h }}">2–4 · {{ __('crm::shop_visit.s234') }}</h2>
             @if ($playbook === null || $playbook->questions->isEmpty())
                 <p class="text-sm text-(--color-ink-muted)">{{ __('crm::shop_visit.no_playbook') }}</p>
                 @can('crm.playbook.manage')
@@ -119,7 +119,7 @@
 
         {{-- ৫ · কী প্রস্তাব দেওয়া যায় --}}
         <section class="{{ $box }}">
-            <h2 class="{{ $h }}">৫ · {{ __('crm::shop_visit.s5') }}</h2>
+            <h2 class="{{ $h }}">5 · {{ __('crm::shop_visit.s5') }}</h2>
             <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach (\App\Modules\Crm\Models\ShopVisit::PACKAGES as $p)
                     <label class="{{ $tick }}"><input type="checkbox" name="package[]" value="{{ $p }}" @checked(in_array($p, (array) old('package', $editing ? (array) $visit->package : []), true))> {{ __('crm::shop_visit.pkg_'.$p) }}</label>
@@ -135,7 +135,7 @@
 
         {{-- ৬ · ফলাফল ও পরের ধাপ --}}
         <section class="{{ $box }}">
-            <h2 class="{{ $h }}">৬ · {{ __('crm::shop_visit.s6') }}</h2>
+            <h2 class="{{ $h }}">6 · {{ __('crm::shop_visit.s6') }}</h2>
             <fieldset class="grid grid-cols-3 gap-2 sm:max-w-md">
                 <legend class="mb-1 text-sm font-semibold">{{ __('crm::shop_visit.interest') }} <span class="text-(--color-danger)">*</span></legend>
                 @foreach (\App\Modules\Crm\Models\ShopVisit::INTEREST as $i)

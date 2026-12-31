@@ -17,7 +17,7 @@
     <form method="POST" action="{{ route('platform.company.store') }}" class="grid max-w-6xl gap-4 lg:grid-cols-2" data-platform-new>
         @csrf
         <section class="{{ $card }} space-y-3">
-            <h2 class="{{ $step }}"><span class="{{ $num }}">১</span>{{ __('platform.wiz.business') }}</h2>
+            <h2 class="{{ $step }}"><span class="{{ $num }}">1</span>{{ __('platform.wiz.business') }}</h2>
             <label class="block"><span class="{{ $label }}">{{ __('platform.business_name') }} *</span>
                 <input name="business_name" required maxlength="160" value="{{ old('business_name') }}" class="{{ $field }}"></label>
             {!! $in('name_bn', __('platform.edit.name_bn')) !!}
@@ -36,21 +36,21 @@
         </section>
 
         <section class="{{ $card }} space-y-3">
-            <h2 class="{{ $step }}"><span class="{{ $num }}">২</span>{{ __('platform.edit.legal') }}</h2>
+            <h2 class="{{ $step }}"><span class="{{ $num }}">2</span>{{ __('platform.edit.legal') }}</h2>
             {!! $in('bin', __('platform.edit.bin'), 'text', false, 32) !!}
             {!! $in('tin', __('platform.edit.tin'), 'text', false, 32) !!}
             {!! $in('trade_licence', __('platform.edit.trade_licence'), 'text', false, 64) !!}
         </section>
 
         <section class="{{ $card }} space-y-3">
-            <h2 class="{{ $step }}"><span class="{{ $num }}">৩</span>{{ __('platform.edit.contact') }}</h2>
+            <h2 class="{{ $step }}"><span class="{{ $num }}">3</span>{{ __('platform.edit.contact') }}</h2>
             {!! $in('address_bn', __('platform.edit.address_bn'), 'text', false, 500) !!}
             {!! $in('district', __('platform.edit.district'), 'text', false, 60) !!}
             <div class="grid gap-3 sm:grid-cols-2">{!! $in('company_phone', __('platform.edit.phone'), 'tel', false, 25) !!}{!! $in('company_email', __('platform.edit.email'), 'email') !!}</div>
         </section>
 
         <section class="{{ $card }} space-y-3">
-            <h2 class="{{ $step }}"><span class="{{ $num }}">৪</span>{{ __('platform.wiz.plan_billing') }}</h2>
+            <h2 class="{{ $step }}"><span class="{{ $num }}">4</span>{{ __('platform.wiz.plan_billing') }}</h2>
             <label class="block"><span class="{{ $label }}">{{ __('platform.plan') }} *</span>
                 <select name="plan_id" class="{{ $field }}">@foreach ($plans as $p)<option value="{{ $p->id }}" @selected((int) old('plan_id') === $p->id)>{{ $p->name() }} — ৳{{ \App\Core\Support\Money::format($p->monthly_price, 0) }}{{ __('platform.per_month') }} · {{ __('platform.plan_limits_short', ['users' => $p->max_users, 'branches' => $p->max_branches, 'companies' => $p->max_companies ?? '∞']) }}</option>@endforeach</select></label>
             {{-- ⓘ প্ল্যানই সীমা ঠিক করে — মানুষ, শাখা, কোম্পানি; এক শাখার প্ল্যানে শাখার প্রশ্ন নেই, প্রধান শাখা নিজেই খোলে ([[PlatformDesk::open()]]) --}}
@@ -66,7 +66,7 @@
         </section>
 
         <section class="{{ $card }} space-y-3">
-            <h2 class="{{ $step }}"><span class="{{ $num }}">৫</span>{{ __('platform.wiz.super_admin') }}</h2>
+            <h2 class="{{ $step }}"><span class="{{ $num }}">5</span>{{ __('platform.wiz.super_admin') }}</h2>
             <label class="block"><span class="{{ $label }}">{{ __('platform.admin_name') }} *</span>
                 <input name="admin_name" required maxlength="120" value="{{ old('admin_name') }}" class="{{ $field }}"></label>
             <label class="block"><span class="{{ $label }}">{{ __('platform.email') }} *</span>
@@ -76,7 +76,7 @@
         </section>
 
         <section class="{{ $card }} space-y-3">
-            <h2 class="{{ $step }}"><span class="{{ $num }}">৬</span>{{ __('platform.wiz.after') }}</h2>
+            <h2 class="{{ $step }}"><span class="{{ $num }}">6</span>{{ __('platform.wiz.after') }}</h2>
             <p class="text-sm text-(--color-ink-muted)">{{ __('platform.wiz.after_note') }}</p>
             <div class="flex justify-end gap-2 pt-2">
                 <x-ui.button tone="secondary" :href="route('platform.index')">{{ __('platform.cancel') }}</x-ui.button>

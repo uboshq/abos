@@ -124,7 +124,7 @@
                 'pricing_pct' => $p->pricing_pct !== null ? (string) $p->pricing_pct : null,
                 // ⭐ নম্বর-ধরা পণ্য — সারির "IMEI / সিরিয়াল" বোতাম কেবল এতে পিস নেয়
                 'serial' => (bool) $p->track_serial,
-                // ⭐ নম্বরের ধরন — স্ক্যানের টিক এ থেকে আগে বাছা (IMEI-১/২ বা কেবল সিরিয়াল)
+                // ⭐ নম্বরের ধরন — স্ক্যানের টিক এ থেকে আগে বাছা (IMEI-1/২ বা কেবল সিরিয়াল)
                 'kind' => $p->usesSerialOnly() ? 'serial' : 'imei',
                 // ⭐ গুদাম → আগে বসানো খোলা মজুদ — বাছার সাথে সাথে পপআপ (মালিক, ২৩ ডিসেম্বর ২০২৬)
                 'opened' => (object) ($opened[$p->id] ?? []),
@@ -313,7 +313,7 @@
                     </div>
                 </dialog>
 
-                {{-- ⭐ স্ক্যানের প্যানেল — স্ক্যানার নিজেই Enter চাপে: IMEI-১ → IMEI-২ → সিরিয়াল → পিস যোগ; রং থেকে যায় পরের পিসেও --}}
+                {{-- ⭐ স্ক্যানের প্যানেল — স্ক্যানার নিজেই Enter চাপে: IMEI-1 → IMEI-2 → সিরিয়াল → পিস যোগ; রং থেকে যায় পরের পিসেও --}}
                 {{-- ⓘ ব্রাউজারের নিজের <dialog> — সবকিছুর উপরে (top layer); আগে fixed div বাঁয়ের মেনুর নিচে ঢুকে "ঠিক আছে" ঢাকত --}}
                 <dialog data-scan-panel aria-labelledby="scan-title" x-on:close="closePieces()"
                         class="m-auto w-[min(56rem,calc(100vw-2rem))] max-h-[90vh] overflow-y-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-0 text-(--color-ink) shadow-xl backdrop:bg-black/40">
@@ -328,13 +328,13 @@
                         </div>
                         <div class="mb-3 flex flex-wrap gap-4 text-sm">
                             <span class="text-(--color-ink-muted)">{{ __('inventory::message.opening_pieces_scan_what') }}</span>
-                            <label class="inline-flex items-center gap-1"><input type="checkbox" x-model="scan.useImei1"> IMEI-১</label>
-                            <label class="inline-flex items-center gap-1"><input type="checkbox" x-model="scan.useImei2"> IMEI-২</label>
+                            <label class="inline-flex items-center gap-1"><input type="checkbox" x-model="scan.useImei1"> IMEI-1</label>
+                            <label class="inline-flex items-center gap-1"><input type="checkbox" x-model="scan.useImei2"> IMEI-2</label>
                             <label class="inline-flex items-center gap-1"><input type="checkbox" x-model="scan.useSerial"> {{ __('inventory::message.opening_pieces_serial') }}</label>
                         </div>
                         <div class="grid items-end gap-2 sm:grid-cols-5">
-                            <label class="text-xs" x-show="scan.useImei1">IMEI-১<input x-model="scan.imei1" data-scan-field="imei1" x-on:keydown.enter="scanEnter($event, 'imei1')" autocomplete="off" spellcheck="false" inputmode="numeric" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 font-mono text-sm"></label>
-                            <label class="text-xs" x-show="scan.useImei2">IMEI-২<input x-model="scan.imei2" data-scan-field="imei2" x-on:keydown.enter="scanEnter($event, 'imei2')" autocomplete="off" spellcheck="false" inputmode="numeric" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 font-mono text-sm"></label>
+                            <label class="text-xs" x-show="scan.useImei1">IMEI-1<input x-model="scan.imei1" data-scan-field="imei1" x-on:keydown.enter="scanEnter($event, 'imei1')" autocomplete="off" spellcheck="false" inputmode="numeric" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 font-mono text-sm"></label>
+                            <label class="text-xs" x-show="scan.useImei2">IMEI-2<input x-model="scan.imei2" data-scan-field="imei2" x-on:keydown.enter="scanEnter($event, 'imei2')" autocomplete="off" spellcheck="false" inputmode="numeric" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 font-mono text-sm"></label>
                             <label class="text-xs" x-show="scan.useSerial">{{ __('inventory::message.opening_pieces_serial') }}<input x-model="scan.serial" data-scan-field="serial" x-on:keydown.enter="scanEnter($event, 'serial')" autocomplete="off" spellcheck="false" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 font-mono text-sm"></label>
                             <label class="text-xs">{{ __('inventory::message.opening_pieces_color') }}<input x-model="scan.color" data-scan-field="color" x-on:keydown.enter="scanEnter($event, 'color')" autocomplete="off" list="opening-piece-colors" placeholder="{{ __('inventory::message.opening_pieces_color_hint') }}" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm"></label>
                             <button type="button" x-on:click="addPiece()" data-scan-add class="inline-flex h-(--spacing-field) items-center justify-center gap-1 rounded-(--radius-field) bg-(--color-brand-600) px-4 text-sm font-semibold text-white hover:bg-(--color-brand-700)"><x-ui.icon name="plus" :size="16" />{{ __('inventory::message.opening_pieces_add') }}</button>
@@ -343,7 +343,7 @@
                         <p x-show="scan.error" x-cloak role="alert" class="mt-2 text-sm font-medium text-(--color-badge-danger-ink)" x-text="scan.error"></p>
                         <div class="mt-3 max-h-80 overflow-y-auto rounded-(--radius-field) border border-(--color-border)">
                             <table class="ui-list w-full text-sm">
-                                <thead><tr class="border-b border-(--color-border) text-left text-(--color-ink-muted)"><th class="w-10">#</th><th>IMEI-১</th><th>IMEI-২</th><th>{{ __('inventory::message.opening_pieces_serial') }}</th><th>{{ __('inventory::message.opening_pieces_color') }}</th><th class="w-10"></th></tr></thead>
+                                <thead><tr class="border-b border-(--color-border) text-left text-(--color-ink-muted)"><th class="w-10">#</th><th>IMEI-1</th><th>IMEI-2</th><th>{{ __('inventory::message.opening_pieces_serial') }}</th><th>{{ __('inventory::message.opening_pieces_color') }}</th><th class="w-10"></th></tr></thead>
                                 <tbody>
                                     <template x-for="(pc, k) in scanPieces" :key="k">
                                         <tr data-scan-piece class="border-b border-(--color-border)/60">
