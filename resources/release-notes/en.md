@@ -1,5 +1,13 @@
 # What's new
 
+## 1.7.0 — 31-12-2026
+
+- Online payments: if a buyer pays and closes the page, the system asks the gateway itself and books the money once; salon pay links too.
+- A "Check connection" button for payment gateways and couriers tells at once whether the keys work.
+- When a courier refuses a booking, its own reason is shown; when its answer is lost, the same goods are not booked twice.
+- Parcel status comes by itself; an order whose parcel was cancelled can be sent again.
+- Pick city, zone and area by name; send up to 25 orders to a courier at once; print parcel labels.
+
 ## 1.6.0 — 31-12-2026
 
 - The "+" button on top holds every "new" action: the current module first, the rest by module, with a search box. Each person sees only what they may do.
