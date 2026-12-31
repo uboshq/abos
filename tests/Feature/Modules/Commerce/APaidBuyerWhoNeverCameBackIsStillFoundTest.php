@@ -103,7 +103,9 @@ final class APaidBuyerWhoNeverCameBackIsStillFoundTest extends TestCase
         $this->assertSame('paid', $order->fresh()?->payment_state);
         $this->assertSame(1, Voucher::query()->where('against_id', $order->sales_order_id)->where('type', Voucher::RECEIPT)->count());
         // the sweep only asks - it never takes money the buyer did not finish
-        Http::assertSentCount(6);
+        $sent = fn (string $path): int => Http::recorded(fn ($r) => str_contains($r->url(), $path))->count();
+        $this->assertSame(1, $sent('/checkout/execute'), 'only the buyer\'s own return executes');
+        $this->assertSame(2, $sent('/checkout/payment/status'), 'at the return, and once by the sweep');
     }
 
     public function test_the_sweep_never_executes_a_payment_the_buyer_left_open(): void
@@ -197,8 +199,12 @@ final class APaidBuyerWhoNeverCameBackIsStillFoundTest extends TestCase
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         $ok = true;
         Http::fake([
-            '*/token/grant' => fn () => $ok ? Http::response(['id_token' => 'T1']) : Http::response(['statusCode' => '2001', 'statusMessage' => 'Invalid App Key'], 401),
-            'sandbox.sslcommerz.com/validator/*' => fn () => $ok ? Http::response(['APIConnect' => 'DONE', 'no_of_trans_found' => 0]) : Http::response('down', 503),
+            '*/token/grant' => function () use (&$ok) {
+                return $ok ? Http::response(['id_token' => 'T1']) : Http::response(['statusCode' => '2001', 'statusMessage' => 'Invalid App Key'], 401);
+            },
+            'sandbox.sslcommerz.com/validator/*' => function () use (&$ok) {
+                return $ok ? Http::response(['APIConnect' => 'DONE', 'no_of_trans_found' => 0]) : Http::response('down', 503);
+            },
         ]);
         $page = route('commerce.gateway.index');
 
