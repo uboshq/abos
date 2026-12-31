@@ -45,6 +45,77 @@ final class EveryListPageHasTheFilterBarTest extends TestCase
         'SalesIntel/Resources/views/connect/hub.blade.php' => 'connection cards',
     ];
 
+    /**
+     * পাতা-ভাগ নেই এমন ছক, ছাঁকার কিছু নেই — প্রতিটার কারণ সহ (৩১ ডিসেম্বর ২০২৬)। ⓘ যে পাতার মাথায় নিজের সময় বা শাখা বাছার GET ফর্ম
+     *   আছে (নির্বাহী পর্দা, পূর্বাভাস, সেবার রিপোর্ট), তার নাম এখানে লাগে না — ওটাই তার ছাঁকনি।
+     *
+     * @var array<string, string>
+     */
+    private const TABLE_NOT_A_LIST = [
+        'Accounts/Resources/views/damage-pass/create.blade.php' => 'an entry sheet or a form',
+        'Accounts/Resources/views/voucher/bulk-review.blade.php' => 'an entry sheet or a form',
+        'Accounts/Resources/views/voucher/journal-form.blade.php' => 'an entry sheet or a form',
+        'Accounts/Resources/views/year-end/closing.blade.php' => 'an entry sheet or a form',
+        'Approval/Resources/views/inbox/bulk-review.blade.php' => 'an entry sheet or a form',
+        'Commerce/Resources/views/order/edit-lines.blade.php' => 'an entry sheet or a form',
+        'Finance/Resources/views/insurance/claim.blade.php' => 'an entry sheet or a form',
+        'Hr/Resources/views/employee/salary.blade.php' => 'an entry sheet or a form',
+        'Inventory/Resources/views/catalog/preview.blade.php' => 'an entry sheet or a form',
+        'Inventory/Resources/views/warehouse/places.blade.php' => 'an entry sheet or a form',
+        'Purchase/Resources/views/company_link/index.blade.php' => 'an entry sheet or a form',
+        'Purchase/Resources/views/company_link/products.blade.php' => 'an entry sheet or a form',
+        'Purchase/Resources/views/counter/index.blade.php' => 'an entry sheet or a form',
+        'Purchase/Resources/views/direct/index.blade.php' => 'an entry sheet or a form',
+        'Purchase/Resources/views/payment-schedule/proposal.blade.php' => 'an entry sheet or a form',
+        'Purchase/Resources/views/rfq/quote.blade.php' => 'an entry sheet or a form',
+        'Sales/Resources/views/counter/close.blade.php' => 'an entry sheet or a form',
+        'Sales/Resources/views/counter/open.blade.php' => 'an entry sheet or a form',
+        'Sales/Resources/views/pos/counter.blade.php' => 'an entry sheet or a form',
+        'Sales/Resources/views/price_change/create.blade.php' => 'an entry sheet or a form',
+        'SalesIntel/Resources/views/connect/import/index.blade.php' => 'an entry sheet or a form',
+        'SalesIntel/Resources/views/connect/import/sales.blade.php' => 'an entry sheet or a form',
+        'Service/Resources/views/price/import.blade.php' => 'an entry sheet or a form',
+        'SystemAdmin/Resources/views/module-board/preview.blade.php' => 'an entry sheet or a form',
+        'Crm/Resources/views/contract/terms.blade.php' => 'settings: every row is a switch or a rule on the page',
+        'Crm/Resources/views/deal_stage/rules.blade.php' => 'settings: every row is a switch or a rule on the page',
+        'Crm/Resources/views/desk/setup.blade.php' => 'settings: every row is a switch or a rule on the page',
+        'Documents/Resources/views/admin.blade.php' => 'settings: every row is a switch or a rule on the page',
+        'Notification/Resources/views/channels/index.blade.php' => 'settings: every row is a switch or a rule on the page',
+        'SystemAdmin/Resources/views/role/matrix.blade.php' => 'settings: every row is a switch or a rule on the page',
+        'Accounts/Resources/views/control/jobs.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
+        'Accounts/Resources/views/control/numbers.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
+        'Accounts/Resources/views/integrity/index.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
+        'Accounts/Resources/views/year-end/index.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
+        'Assistant/Resources/views/chat.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
+        'CreditControl/Resources/views/profile.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
+        'Documents/Resources/views/dashboard.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
+        'Executive/Resources/views/alerts.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
+        'Executive/Resources/views/daily-summary.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
+        'Notification/Resources/views/deliveries/health.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
+        'SalesIntel/Resources/views/board/index.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
+        'SalesIntel/Resources/views/connect/docs.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
+        'SystemAdmin/Resources/views/notice/analytics.blade.php' => 'one figure per row, all of them on the screen: a check, a board or a page of advice',
+        'Sales/Resources/views/price_book/history.blade.php' => 'the past of one record',
+        'Sales/Resources/views/price_list/history.blade.php' => 'the past of one record',
+    ];
+
+    public function test_a_table_without_pages_also_has_a_filter_or_a_named_reason(): void
+    {
+        $bare = [];
+        foreach ($this->appPages() as $page => $src) {
+            if (preg_match('/<x-ui\.table[\s>]|<table[\s>]/', $src) === 1 && ! $this->isPaged($src) && ! $this->hasBar($src)
+                && preg_match('/<form\b[^>]*method="GET"/', $src) !== 1) {
+                $bare[] = $page;
+            }
+        }
+        sort($bare);
+        $named = array_keys(self::TABLE_NOT_A_LIST);
+        sort($named);
+
+        $this->assertSame([], array_values(array_diff($bare, $named)), '⛔ এই তালিকাগুলোয় ছাঁকনির বার নেই — <x-ui.filtered-list> বসান।');
+        $this->assertSame([], array_values(array_diff($named, $bare)), 'ⓘ এগুলোয় বার বসেছে বা আর ছক নেই — নামটা নামান।');
+    }
+
     public function test_every_paged_list_has_the_filter_bar(): void
     {
         $pages = $this->listPages();
@@ -77,8 +148,19 @@ final class EveryListPageHasTheFilterBarTest extends TestCase
         $this->assertTrue($this->hasBar('<x-ui.filtered-list :filters="$f">'));
     }
 
-    /** @return array<string, string> মডিউলের পথ => উৎস */
+    private function isPaged(string $src): bool
+    {
+        return str_contains($src, '<x-ui.pager') || str_contains($src, '->links(');
+    }
+
+    /** @return array<string, string> পাতায়-ভাগ তালিকা: মডিউলের পথ => উৎস */
     private function listPages(): array
+    {
+        return array_filter($this->appPages(), $this->isPaged(...));
+    }
+
+    /** @return array<string, string> সব পাতা (এক রেকর্ডের পাতা বাদে): মডিউলের পথ => উৎস */
+    private function appPages(): array
     {
         $root = str_replace('\\', '/', app_path('Modules')).'/';
         $found = [];
@@ -91,7 +173,7 @@ final class EveryListPageHasTheFilterBarTest extends TestCase
                 continue;
             }
             $src = $this->code((string) file_get_contents($file->getPathname()));
-            if (str_contains($src, '<x-layouts.app') && (str_contains($src, '<x-ui.pager') || str_contains($src, '->links('))) {
+            if (str_contains($src, '<x-layouts.app')) {
                 $found[substr(str_replace('\\', '/', $file->getPathname()), strlen($root))] = $src;
             }
         }
