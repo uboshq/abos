@@ -22,6 +22,14 @@ export async function fetchPlaces(url, get = fetch) {
     }
 }
 
+function option(text, value, selected = false) {
+    const o = document.createElement('option')
+    o.value = value
+    o.textContent = text
+    o.selected = selected
+    return o
+}
+
 function wire(box, get) {
     const form = box.closest('form')
     const body = box.querySelector('[data-places-body]')
@@ -54,9 +62,9 @@ function wire(box, get) {
         const select = document.createElement('select')
         select.className = 'mt-1 block min-h-(--spacing-touch) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2'
         select.dataset.placesLevel = level
-        select.append(new Option(box.dataset.pick, ''))
+        select.append(option(box.dataset.pick, ''))
         const field = form.querySelector(`[name="${level}_ref"]`)
-        for (const p of places) select.append(new Option(p.name, String(p.id), false, String(p.id) === field?.value))
+        for (const p of places) select.append(option(p.name, String(p.id), String(p.id) === field?.value))
         label.append(select)
         body.append(label)
 
