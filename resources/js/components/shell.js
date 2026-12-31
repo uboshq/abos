@@ -1598,8 +1598,53 @@ export function noticeTicker () {
 export function createMenu () {
     return {
         open: false,
+        q: '',
+        // ⭐ বাকি সব তৈরির পাতা, মডিউল ধরে — প্রথমবার খুললে আনা (মালিক, ৩১ ডিসেম্বর ২০২৬)
+        modules: [],
+        failed: false,
+        loaded: false,
         openSoon () {
-            setTimeout(() => { this.open = true })
+            setTimeout(() => this.show())
+        },
+        toggle () {
+            if (this.open) this.open = false
+            else this.show()
+        },
+        closeOutside (event) {
+            // ⓘ বোতামটা নিজেই খোলে-বন্ধ করে — তার চাপ এখানেও গুনলে একই চাপে বন্ধ হয়ে আবার খুলত
+            if (! this.$root.querySelector('button')?.contains(event.target)) this.open = false
+        },
+        show () {
+            this.open = true
+            this.q = ''
+            return this.load()
+        },
+        async load () {
+            if (this.loaded) return
+            this.loaded = true
+            this.failed = false
+            try {
+                const res = await fetch(this.$root.dataset.createUrl, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+                if (! res.ok) throw new Error(String(res.status))
+                this.modules = (await res.json()).modules ?? []
+            } catch {
+                this.loaded = false
+                this.failed = true
+            }
+        },
+        shows (label) {
+            const words = this.q.trim().toLowerCase().split(/\s+/).filter(Boolean)
+            const name = String(label).toLowerCase()
+            return words.every((word) => name.includes(word))
+        },
+        // ⓘ মডিউলের নাম লিখলে তার সব সারি নয় — সারির নামেই খোঁজা, তাই খালি শিরোনাম পড়ে থাকে না
+        moduleShows (module) {
+            return module.rows.some((row) => this.shows(row.label))
+        },
+        get nothingFound () {
+            if (this.q.trim() === '' || this.failed) return false
+            return ! this.modules.some((module) => this.moduleShows(module))
+                && ! [...this.$root.querySelectorAll('[data-create-name]')].some((row) => this.shows(row.dataset.createName))
         },
     }
 }

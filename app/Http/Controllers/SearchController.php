@@ -9,6 +9,8 @@ use App\Core\Engines\Search\SearchEngine;
 use App\Core\Engines\Search\SearchHit;
 use App\Core\Engines\Search\StartingPoints;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\CreateMenu;
+use App\Core\Support\EveryCreate;
 use App\Core\Support\PhoneInput;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -40,6 +42,16 @@ class SearchController extends Controller
 
     public function __invoke(Request $request): JsonResponse
     {
+        // ⭐ "+" বোতামের বাকি তালিকা — চাপলে তবেই আসে, প্রতিটা পাতায় নয় ([[EveryCreate]]; মালিক, ৩১ ডিসেম্বর ২০২৬)
+        if ($request->boolean('create')) {
+            $user = $request->user();
+            $chosen = app(CreateMenu::class)->groups($user)->flatten(1)->pluck('href')->all();
+
+            return response()->json([
+                'modules' => $user === null ? [] : app(EveryCreate::class)->forUser($user, PhoneInput::text($request, 'here', ''), $chosen),
+            ]);
+        }
+
         $term = trim(PhoneInput::text($request, 'q', ''));
 
         /*

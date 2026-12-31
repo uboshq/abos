@@ -119,6 +119,36 @@ return [
             'can' => 'accounts.day_close.close', 'module' => 'accounts'],
     ],
 
+    /*
+     * ⭐ Below the chosen rows the "+" lists every other create page of every module, read from the routes
+     *   ([[\App\Core\Support\EveryCreate]]; owner, 31 Dec 2026). A page takes its name from its list's menu row; these have no such row.
+     */
+    'labels' => [
+        'accounts.asset.category.create' => 'accounts::asset.category_new',
+        'accounts.asset.create' => 'accounts::action.new_asset',
+        'crm.canned.create' => 'crm::inbox.new_canned',
+        'finance.withdrawal.create' => 'finance::field.record_a_withdrawal',
+        'sales.opportunity.create' => 'sales::crm.new_opportunity',
+        'sales.scheme.create' => 'sales::action.new_scheme',
+    ],
+
+    // create pages that are never offered, each with its reason
+    'closed' => [
+        'sales.challan.create' => 'a challan is born from an order or a direct sale (owner, 19 Sep 2026)',
+        'sales.invoice.create' => 'a bill is born from a challan or a direct sale (owner, 19 Sep 2026)',
+        'sales.collection.create' => 'money comes in by a receipt voucher',
+        'purchase.bill.create' => 'a bill is born from goods received or a direct purchase (owner, 19 Sep 2026)',
+        'purchase.payment.create' => 'money goes out by a payment voucher',
+        'accounts.note.create' => 'an old address that only forwards to the credit or debit note page',
+        'accounts.voucher.create' => 'one page for five vouchers - each kind has its own row above',
+        'sales.portal.claim.create' => 'the customer portal, not the office',
+        'sales.portal.do.create' => 'the customer portal, not the office',
+        'sales.portal.order.create' => 'the customer portal, not the office',
+        'crm.portal.create' => 'the customer portal, not the office',
+        'platform.catalog.create' => 'the platform operator\'s own site',
+        'platform.company.create' => 'the platform operator\'s own site',
+    ],
+
     'lists' => [
         // a shop: sell at the counter, buy at the counter, take back, count stock, pay the day's costs
         'shop' => ['pos', 'sales_return', 'price_change', 'endless_aisle', 'promotion', 'customer', 'purchase_counter', 'supplier', 'product', 'stock_adjust', 'expense', 'receipt', 'day_close'],

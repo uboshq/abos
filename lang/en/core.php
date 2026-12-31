@@ -1139,6 +1139,11 @@ return [
     ],
 
     'create' => [
+        // ⭐ "+"-এর নিচের অংশ — বাকি সব তৈরির পাতা ([[EveryCreate]], ৩১ ডিসেম্বর ২০২৬)
+        'everything' => 'Everything you can create',
+        'find' => 'Type what to create',
+        'none_found' => 'Nothing by that name',
+        'not_loaded' => 'The list could not be loaded — press again.',
         'nothing_yet' => 'Nothing to create yet — the modules that make records are not installed.',
 
         /*
