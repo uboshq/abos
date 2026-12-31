@@ -8,6 +8,7 @@ use App\Modules\Commerce\Models\CourierAccount;
 use App\Core\Support\Money;
 use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\Shipment;
+use App\Modules\Commerce\Support\ConnectionCheck;
 use App\Modules\Commerce\Support\ShipmentStatus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
@@ -62,7 +63,7 @@ final class Redx implements Courier
         $id = (string) ($answer['tracking_id'] ?? '');
 
         if ($id === '') {
-            throw ValidationException::withMessages(['courier' => __('commerce::shipment.refuse.courier_said_no')]);
+            throw Refusal::of($account, $answer);
         }
 
         return new Booked($id, $id, null, $answer);
@@ -77,6 +78,48 @@ final class Redx implements Courier
         $fee = isset($parcel['charge']) && is_numeric($parcel['charge']) ? (string) $parcel['charge'] : null;
 
         return new Tracked(self::WORDS[$word] ?? null, $said !== '' ? $said : null, $fee, $parcel);
+    }
+
+    /** ⓘ এলাকার তালিকা চাওয়া — টোকেন ভুল হলে RedX এখানেই না বলে */
+    public function check(CourierAccount $account): ConnectionCheck
+    {
+        $answer = $this->call($account, 'get', '/areas', [], false);
+
+        return is_array($answer['areas'] ?? null) && $answer['areas'] !== [] ? ConnectionCheck::works()
+            : ConnectionCheck::fails($answer === [] ? null : Refusal::words($account, $answer));
+    }
+
+    /** ⓘ আমাদের নম্বরে খোঁজার পথ RedX-এর API-তে নেই — কর্মী পোর্টালে দেখেন */
+    public function has(CourierAccount $account, string $invoice): ?bool
+    {
+        return null;
+    }
+
+    public function cancel(CourierAccount $account, Shipment $shipment): bool
+    {
+        $answer = $this->call($account, 'patch', '/parcels', [
+            'entity_type' => 'parcel-tracking-id',
+            'entity_id' => $shipment->consignment_id,
+            'update_details' => ['property_name' => 'status', 'new_value' => 'cancelled', 'reason' => 'Cancelled by merchant'],
+        ], false);
+
+        if (($answer['success'] ?? false) !== true) {
+            throw Refusal::of($account, $answer);
+        }
+
+        return true;
+    }
+
+    /** ⓘ RedX-এ কেবল এলাকা (শহর বা জোন নেই) — জেলার নাম পাশে, একই নামের এলাকা চেনার জন্য */
+    public function places(CourierAccount $account, string $level, ?int $parent): array
+    {
+        if ($level !== 'area') {
+            return [];
+        }
+
+        $answer = $this->call($account, 'get', '/areas', [], false);
+
+        return Places::list(is_array($answer['areas'] ?? null) ? $answer['areas'] : [], 'id', 'name', 'district_name');
     }
 
     public function hookConsignment(CourierAccount $account, array $input, array $headers): ?string
@@ -96,14 +139,25 @@ final class Redx implements Courier
 
         try {
             $request = Http::timeout(30)->acceptJson()->withHeaders(['API-ACCESS-TOKEN' => 'Bearer '.$account->secret('access_token')]);
-            $answer = ($verb === 'get' ? $request->get($base.$path) : $request->post($base.$path, $body))->json();
+            $response = match ($verb) {
+                'get' => $request->get($base.$path),
+                'patch' => $request->patch($base.$path, $body),
+                default => $request->post($base.$path, $body),
+            };
+            $answer = $response->json();
+
+            // ⓘ লেখা ছাড়া 4xx (ভুল চাবি, নেই এমন নম্বর) — কুরিয়ার উত্তর দিয়েছে, তাই "উত্তর নেই" নয়
+            if (! is_array($answer) && $response->clientError()) {
+                $answer = ['status' => $response->status(), 'message' => 'HTTP '.$response->status()];
+            }
         } catch (Throwable) {
             $answer = null;
         }
 
         if (! is_array($answer)) {
             if ($mustAnswer) {
-                throw ValidationException::withMessages(['courier' => __('commerce::shipment.refuse.courier_down')]);
+                // ⛔ অনুরোধ গেছে, উত্তর নেই — পার্সেল হয়তো হয়ে গেছে
+                throw BookingUnsure::withMessages(['courier' => __('commerce::shipment.refuse.unsure')]);
             }
 
             return [];

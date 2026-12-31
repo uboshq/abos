@@ -6,6 +6,7 @@ namespace App\Modules\Commerce\Services;
 
 use App\Core\Contracts\CustomerConsent;
 use App\Core\Services\SmsOutboxService;
+use App\Core\Support\PaymentRecheckSteps;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OnlinePayment;
 use App\Modules\Commerce\Models\OrderGiftCard;
@@ -190,7 +191,9 @@ final class UnpaidOrderCancels
             // ⛔ টাকা এসেছে, ফেরত হয়েছে, বা গেটওয়েতে খোলা (সদ্য শুরু) চেষ্টা
             ->whereNotIn('id', OnlinePayment::query()->select('online_order_id')->where(fn (Builder $q) => $q
                 ->whereIn('status', [PaymentStatus::PAID->value, PaymentStatus::REFUNDED->value])
-                ->orWhere(fn (Builder $s) => $s->where('status', PaymentStatus::STARTED->value)->where('created_at', '>', now()->subMinutes(self::STALE_MINUTES)))))
+                ->orWhere(fn (Builder $s) => $s->where('status', PaymentStatus::STARTED->value)->where('created_at', '>', now()->subMinutes(self::STALE_MINUTES)))
+                // ⛔ গেটওয়ের উত্তর হারিয়েছে — টাকা হয়তো কেটেছে, আবার জিজ্ঞেস শেষ না হওয়া পর্যন্ত বাতিল নয়
+                ->orWhere(fn (Builder $w) => $w->where('status', PaymentStatus::STARTED->value)->where('failed_reason', 'like', PaymentRecheckSteps::WAITING.'%'))))
             // ⛔ গিফট কার্ড বা স্টোর ক্রেডিট বসানো, ফেরত যায়নি
             ->whereNotIn('id', OrderGiftCard::query()->select('online_order_id')->whereNull('restore_move_id'));
     }

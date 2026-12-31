@@ -105,6 +105,9 @@
             </tfoot>
         </table>
 
+        @if (($waiting ?? false) && $order->payment_state === 'unpaid')
+            <p role="status" class="rounded-(--radius-field) bg-(--color-badge-warning-bg) px-3 py-2 text-(--color-badge-warning-ink)" data-payment-waiting>{{ __('commerce::payment.waiting') }}</p>
+        @endif
         @if ($order->status->isOpen() && $order->payment_state === 'unpaid')
             <div class="space-y-2 border-t border-(--color-border) pt-3">
                 <p class="font-medium">{{ __('commerce::checkout.pay_how') }}</p>

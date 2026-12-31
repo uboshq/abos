@@ -855,8 +855,10 @@ final class StorefrontController extends Controller
             'shop' => $this->shop($request),
             'order' => $order->load(['salesOrder.lines.product']),
             'due' => $due,
+            // ⭐ টাকা হয়তো কেটেছে, গেটওয়ের উত্তর আসেনি — ক্রেতা যেন আবার না দেন (৩১ ডিসেম্বর ২০২৬)
+            'waiting' => $waiting = $this->payments->isWaiting($order),
             // ⓘ চালু গেটওয়ে — কেবল অর্ডার খোলা আর বাকি থাকলে
-            'gateways' => $order->status->isOpen() && bccomp($due, '0', 4) > 0
+            'gateways' => ! $waiting && $order->status->isOpen() && bccomp($due, '0', 4) > 0
                 ? PaymentGateway::query()->where('is_active', true)->whereIn('gateway', OnlinePayments::DRIVERS)->orderBy('gateway')->pluck('gateway')->all()
                 : [],
             // ⭐ D5ক — ফেরত চাওয়ার ঘর, কেবল সীমার ভিতরে; আগের অনুরোধ আর তাদের অবস্থা

@@ -10,6 +10,7 @@ return [
     'gateway' => ['sslcommerz' => 'Card / mobile banking (SSLCommerz)', 'bkash' => 'bKash', 'nagad' => 'Nagad'],
     'note' => 'You pay on the payment company\'s own page; we never see your card or PIN.',
     'paid_note' => 'Paid. Thank you - a receipt SMS follows.',
+    'waiting_note' => 'Your payment is being checked. If money was taken, do not pay again — open this page again shortly.',
     'not_paid_note' => 'The payment did not go through. Nothing was taken; you can try again from the link.',
     'closed_note' => 'This link is closed or has expired.',
     'deposit_note' => 'A deposit of :amount holds this booking. Pay it before the hold ends and the booking is confirmed.',

@@ -36,8 +36,17 @@
                         @endif
                         <label class="flex items-center gap-2"><input type="checkbox" name="is_active" value="1" class="size-4" @checked($row?->is_active ?? true)> {{ __('commerce::payment.on') }}</label>
                     </div>
-                    <x-ui.button type="submit" tone="primary">{{ __('commerce::payment.save') }}</x-ui.button>
+                    @include('commerce::partials.connection', ['of' => $gateway])
+                    <div class="flex flex-wrap gap-2">
+                        <x-ui.button type="submit" tone="primary">{{ __('commerce::payment.save') }}</x-ui.button>
+                        @if ($row !== null)
+                            <x-ui.button type="submit" tone="secondary" form="check-{{ $gateway }}">{{ __('commerce::payment.connection.check') }}</x-ui.button>
+                        @endif
+                    </div>
                 </form>
+                @if ($row !== null)
+                    <form method="POST" action="{{ route('commerce.gateway.check', $gateway) }}" id="check-{{ $gateway }}" class="hidden">@csrf</form>
+                @endif
             @endforeach
         </div>
     </div>

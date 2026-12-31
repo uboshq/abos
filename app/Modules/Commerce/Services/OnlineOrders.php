@@ -356,6 +356,12 @@ final class OnlineOrders
         return $moved;
     }
 
+    /** ⭐ কুরিয়ারে পার্সেল বাতিল, মাল আমাদের কাছেই — আবার পাঠানোর জন্য "তৈরি" ([[Shipments::takeBack()]]) */
+    public function backToReady(OnlineOrder $order): OnlineOrder
+    {
+        return $this->move($order, OnlineOrderStatus::HANDED_OVER, OnlineOrderStatus::READY, ['handed_over_at' => null]);
+    }
+
     public function cancel(OnlineOrder $order, string $reason): OnlineOrder
     {
         return DB::transaction(function () use ($order, $reason) {

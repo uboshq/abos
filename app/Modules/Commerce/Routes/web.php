@@ -153,16 +153,27 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::post('/payments/settle/compare', [PaymentController::class, 'compare'])->name('payment.compare');
     Route::post('/payments/settle', [PaymentController::class, 'submit'])->name('payment.submit');
 
+    Route::post('/gateways/{gateway}/check', [GatewayController::class, 'check'])->whereIn('gateway', OnlinePayments::DRIVERS)
+        ->middleware('throttle:10,1,commerce.gateway.check')->name('gateway.check');
+
     // ⭐ D4 (20 Dec 2026) — কুরিয়ার আর জোন (চাবি `commerce.shop.manage`), পার্সেল (চাবি `commerce.shipment.manage`) কন্ট্রোলারে
     Route::get('/couriers', [CourierController::class, 'index'])->name('courier.index');
     Route::put('/couriers/{courier}', [CourierController::class, 'save'])->whereIn('courier', CourierAccount::COURIERS)->name('courier.save');
+    Route::post('/couriers/{courier}/check', [CourierController::class, 'check'])->whereIn('courier', CourierAccount::OUTSIDE)
+        ->middleware('throttle:10,1,commerce.courier.check')->name('courier.check');
+    Route::get('/couriers/{courier}/places', [CourierController::class, 'places'])->whereIn('courier', CourierAccount::OUTSIDE)
+        ->middleware('throttle:60,1,commerce.courier.places')->name('courier.places');
     // Gap 80: a shop's own keys at a courier
     Route::put('/couriers/{courier}/shops/{storefront}', [CourierController::class, 'saveShopKeys'])->whereIn('courier', CourierAccount::OUTSIDE)
         ->whereNumber('storefront')->name('courier.shop_keys');
     Route::post('/zones', [CourierController::class, 'saveZone'])->name('zone.store');
     Route::put('/zones/{zone}', [CourierController::class, 'saveZone'])->name('zone.update');
     Route::get('/shipments', [ShipmentController::class, 'index'])->name('shipment.index');
+    Route::get('/shipments/labels', [ShipmentController::class, 'labels'])->middleware('throttle:20,1,commerce.shipment.labels')->name('shipment.labels.print');
     Route::post('/orders/{order}/ship', [ShipmentController::class, 'book'])->name('shipment.book');
+    Route::post('/orders/{order}/ship/record', [ShipmentController::class, 'record'])->name('shipment.record');
+    Route::post('/shipments/{shipment}/cancel', [ShipmentController::class, 'cancel'])->name('shipment.cancel');
+    Route::post('/shipments/{shipment}/take-back', [ShipmentController::class, 'takeBack'])->name('shipment.take_back');
     Route::post('/shipments/{shipment}/check', [ShipmentController::class, 'refresh'])->name('shipment.check');
     Route::post('/shipments/{shipment}/collected', [ShipmentController::class, 'collected'])->name('shipment.collected');
     Route::post('/shipments/{shipment}/book', [ShipmentController::class, 'bookCod'])->name('shipment.book_cod');

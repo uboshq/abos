@@ -33,6 +33,8 @@
                 @else
                     <p data-state="{{ $appointment->state }}">{{ __('beauty::booking.state.'.$appointment->state) }}</p>
                 @endif
+            @elseif ($last->status === \App\Modules\Beauty\Models\WebPayment::STARTED)
+                <p role="status" class="rounded-(--radius-field) bg-(--color-badge-warning-bg) px-3 py-2 text-(--color-badge-warning-ink)" data-payment-waiting>{{ __('beauty::pay.waiting_note') }}</p>
             @else
                 <p class="rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-(--color-badge-danger-ink)" data-not-paid>{{ __('beauty::pay.not_paid_note') }}</p>
             @endif

@@ -6,6 +6,7 @@ namespace App\Modules\Commerce\Services;
 
 use App\Core\Contracts\OnlineMoneyBooks;
 use App\Core\Support\CompanyContext;
+use App\Modules\Commerce\Couriers\BookingUnsure;
 use App\Modules\Commerce\Couriers\Courier;
 use App\Modules\Commerce\Couriers\OwnRiders;
 use App\Modules\Commerce\Couriers\Pathao;
@@ -41,6 +42,10 @@ use Throwable;
  */
 final class Shipments
 {
+    public const ASK_EVERY_HOURS = 3;
+
+    public const ASK_DAYS = 60;
+
     public function __construct(
         private readonly OnlineOrders $orders,
         private readonly OnlinePayments $payments,
@@ -60,7 +65,7 @@ final class Shipments
         };
     }
 
-    public function book(OnlineOrder $order, CourierAccount $account, ?DeliveryZone $zone, int $weightGrams, ?string $note): Shipment
+    public function book(OnlineOrder $order, CourierAccount $account, ?DeliveryZone $zone, int $weightGrams, ?string $note, bool $notThere = false): Shipment
     {
         // ⓘ একই অর্ডারে দুই ক্লিক — কুরিয়ারে দুটো পার্সেল যেন না হয়
         $lock = Cache::lock('commerce.ship.'.$order->id, 60);
@@ -72,6 +77,7 @@ final class Shipments
         try {
             $order = OnlineOrder::query()->with('salesOrder')->findOrFail($order->id);
             $this->assertShippable($order, $account);
+            $this->settleUnsure($order, $notThere);
 
             $cod = $order->pay_mode === OnlineOrder::COD ? $this->payments->due($order) : '0';
             $tries = Shipment::query()->where('online_order_id', $order->id)->count();
@@ -79,16 +85,23 @@ final class Shipments
 
             // ⓘ কুরিয়ারের সাথে কথা লেনদেনের বাইরে — নেটওয়ার্কের দেরিতে সারি আটকে থাকে না
             // Gap 80: the shop's own keys at this courier, if it has them
-            $booked = $this->driver($account->courier)->book($account->forShop((int) $order->storefront_id), [
-                'invoice' => $invoice,
-                'name' => (string) ($order->ship_name ?: ($order->customer?->name() ?? '-')),
-                'phone' => (string) $order->ship_phone,
-                'address' => trim((string) $order->ship_address.($order->ship_area ? ', '.$order->ship_area : '')),
-                'cod' => $cod,
-                'weight_grams' => max(1, $weightGrams),
-                'note' => $note,
-                'items' => (int) $order->salesOrder?->lines()->count(),
-            ], $zone);
+            try {
+                $booked = $this->driver($account->courier)->book($account->forShop((int) $order->storefront_id), [
+                    'invoice' => $invoice,
+                    'name' => (string) ($order->ship_name ?: ($order->customer?->name() ?? '-')),
+                    'phone' => (string) $order->ship_phone,
+                    'address' => trim((string) $order->ship_address.($order->ship_area ? ', '.$order->ship_area : '')),
+                    'cod' => $cod,
+                    'weight_grams' => max(1, $weightGrams),
+                    'note' => $note,
+                    'items' => (int) $order->salesOrder?->lines()->count(),
+                ], $zone);
+            } catch (BookingUnsure $e) {
+                // ⛔ পার্সেল হয়তো হয়ে গেছে — দাগ থাকে, পরের বুকিং আগে মেলায়
+                $order->forceFill(['ship_unsure_at' => now(), 'ship_unsure_courier_id' => $account->id, 'ship_unsure_invoice' => $invoice])->save();
+
+                throw $e;
+            }
 
             return DB::transaction(function () use ($order, $account, $zone, $weightGrams, $cod, $booked) {
                 $shipment = Shipment::query()->create([
@@ -107,6 +120,7 @@ final class Shipments
                 ]);
 
                 $this->event($shipment, ShipmentStatus::BOOKED, null, 'book', $booked->raw);
+                $this->clearUnsure($order);
 
                 // ⓘ কুরিয়ারের হাতে = অর্ডার "হাতে দেওয়া" — অর্ডারের নিজের পথে (আগাম টাকা না এলে সেখানেই আটকায়)
                 $this->orders->handOver($order);
@@ -155,6 +169,7 @@ final class Shipments
                 ]);
 
                 $this->event($shipment, ShipmentStatus::BOOKED, null, 'csv', []);
+                $this->clearUnsure($order);
                 $this->orders->handOver($order);
 
                 return $shipment;
@@ -162,6 +177,103 @@ final class Shipments
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * ⭐ আগের বুকিংয়ের উত্তর হারিয়েছিল — আবার পাঠানোর আগে মেলানো (৩১ ডিসেম্বর ২০২৬)।
+     * ⓘ কুরিয়ার বলতে পারলে তার কথাই; না পারলে কর্মী পোর্টালে দেখে "নেই" বলেন। ⛔ কুরিয়ার "আছে" বললে কর্মীর কথাতেও আবার পাঠানো নয়।
+     */
+    private function settleUnsure(OnlineOrder $order, bool $notThere): void
+    {
+        if ($order->ship_unsure_at === null) {
+            return;
+        }
+
+        $account = CourierAccount::query()->find($order->ship_unsure_courier_id);
+        $there = $account === null ? null
+            : $this->driver($account->courier)->has($account->forShop((int) $order->storefront_id), (string) $order->ship_unsure_invoice);
+
+        if ($there === false || ($there === null && $notThere)) {
+            $this->clearUnsure($order);
+
+            return;
+        }
+
+        throw ValidationException::withMessages(['courier' => __($there === true ? 'commerce::shipment.refuse.already_there' : 'commerce::shipment.refuse.look_first',
+            ['no' => (string) $order->ship_unsure_invoice])]);
+    }
+
+    private function clearUnsure(OnlineOrder $order): void
+    {
+        if ($order->ship_unsure_at !== null) {
+            $order->forceFill(['ship_unsure_at' => null, 'ship_unsure_courier_id' => null, 'ship_unsure_invoice' => null])->save();
+        }
+    }
+
+    /**
+     * ⭐ খবর হারালেও ধাপ আসে — চলতি পার্সেলগুলো নিয়মিত কুরিয়ারের সার্ভারে জিজ্ঞেস (৩১ ডিসেম্বর ২০২৬); নিয়ম [[refresh()]]-এরই।
+     * ⓘ শেষ দেখার [[ASK_EVERY_HOURS]] ঘণ্টা পরে আবার; [[ASK_DAYS]] দিনের পুরনো পার্সেল নয়; নিজের রাইডারের ধাপ তাঁর যাত্রা থেকে।
+     *
+     * @return array{0: int, 1: int} কতগুলো জিজ্ঞেস হলো, কতগুলোর ধাপ বদলাল
+     */
+    public function refreshDue(int $limit = 150): array
+    {
+        $open = array_values(array_filter(ShipmentStatus::cases(), fn (ShipmentStatus $s) => ! $s->isFinal()));
+        $rows = Shipment::query()->whereIn('courier', CourierAccount::OUTSIDE)
+            ->whereIn('status', array_map(fn (ShipmentStatus $s) => $s->value, $open))
+            ->where('created_at', '>', now()->subDays(self::ASK_DAYS))
+            ->whereRaw('COALESCE(checked_at, created_at) <= ?', [now()->subHours(self::ASK_EVERY_HOURS)])
+            ->orderByRaw('COALESCE(checked_at, created_at)')->limit($limit)->get();
+        $asked = 0;
+        $moved = 0;
+
+        foreach ($rows as $row) {
+            try {
+                $moved += $this->refresh($row, 'auto')->status !== $row->status ? 1 : 0;
+                $asked++;
+            } catch (Throwable $e) {
+                // ⓘ একটার ভুলে বাকিগুলো থামে না
+                report($e);
+            }
+        }
+
+        return [$asked, $moved];
+    }
+
+    /**
+     * ⭐ কুরিয়ার এখনো তোলেনি এমন পার্সেল বাতিল — কুরিয়ারের কাছে, তারপর আমাদের কাছে; অর্ডার আবার "তৈরি", অন্য কুরিয়ারে পাঠানো যায়।
+     * ⛔ কুরিয়ার "না" বললে এখানেও কিছুই বদলায় না।
+     */
+    public function cancel(Shipment $shipment): Shipment
+    {
+        if ($shipment->status !== ShipmentStatus::BOOKED) {
+            throw ValidationException::withMessages(['courier' => __('commerce::shipment.refuse.already_moving')]);
+        }
+
+        $sid = $shipment->order()->value('storefront_id');
+        $account = CourierAccount::query()->findOrFail($shipment->courier_id)->forShop($sid !== null ? (int) $sid : null);
+
+        if (! $this->driver($shipment->courier)->cancel($account, $shipment)) {
+            throw ValidationException::withMessages(['courier' => __('commerce::shipment.refuse.cancel_in_portal', ['courier' => __('commerce::shipment.courier.'.$shipment->courier)])]);
+        }
+
+        $fresh = $this->apply($shipment, new Tracked(ShipmentStatus::CANCELLED, null), 'cancel');
+        $this->takeBack($fresh);
+
+        return $fresh;
+    }
+
+    /** ⭐ বাতিল হওয়া পার্সেলের মাল আবার আমাদের কাছে — অর্ডার "হাতে দেওয়া" থেকে "তৈরি"; ⛔ আগে এমন অর্ডার আর কখনো পাঠানো যেত না */
+    public function takeBack(Shipment $shipment): OnlineOrder
+    {
+        $order = OnlineOrder::query()->findOrFail($shipment->online_order_id);
+        $live = Shipment::query()->where('online_order_id', $order->id)->where('status', '!=', ShipmentStatus::CANCELLED->value)->exists();
+
+        if ($shipment->status !== ShipmentStatus::CANCELLED || $live) {
+            throw ValidationException::withMessages(['courier' => __('commerce::shipment.refuse.not_cancelled')]);
+        }
+
+        return $this->orders->backToReady($order);
     }
 
     /** ⓘ কুরিয়ারের সার্ভারে ধাপ জিজ্ঞেস — webhook আর কর্মীর "দেখো" দুটোই এখানে */

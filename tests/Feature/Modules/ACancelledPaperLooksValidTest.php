@@ -257,6 +257,7 @@ class ACancelledPaperLooksValidTest extends TestCase
             // ⓘ ২২ ডিসেম্বর ২০২৬ (rest2 রান) — নতুন দশটা কাগজ
             'beauty.today.print' => 'সেলুনের আজকের দিনের তালিকা (বুকিং আর সারি) — ডকুমেন্ট নয়, যে মুহূর্তে ছাপা সেই মুহূর্তের ছবি',
             'commerce.order.pick_list.print' => 'গুদামের তোলার তালিকা আর প্যাকিং স্লিপ — কেবল PLACED অনলাইন অর্ডার থেকে (PickListController::orders), বাতিল অর্ডার তালিকায় ঢোকেই না',
+            'commerce.shipment.labels.print' => 'পার্সেলের গায়ের লেবেল — বাতিল পার্সেল ছাপাই হয় না (ShipmentController::labels, 404; TheCourierWorkIsFinishedOnTheScreensTest)',
             'pos.gift_cards.print' => 'গিফট কার্ড — কেবল চালু কার্ড ছাপা হয় (GiftCard::printable()); বন্ধ/আটকানো/শূন্য/মেয়াদ শেষ কার্ডে 409, বোতামও নেই (AGiftCardLivesItsWholeLifeOnItsOwnPageTest::test_a_card_that_is_not_live_does_not_print)',
             'service.estimate.print' => 'দোকানে আসার আগের দামের আন্দাজ — Estimate-এর কোনো অবস্থাই নেই, বাতিল হয় না; যন্ত্র এলে জব কার্ড খোলে',
             'service.job.quote.print' => 'কাজের কোটেশন — বাতিল কাজে 404, পাতায় পথও নেই (TheCustomerTakesTheQuoteOnPaperTest)',

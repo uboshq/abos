@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
+use App\Core\Engines\Print\PrintEngine;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
@@ -16,6 +17,7 @@ use App\Modules\Commerce\Services\Shipments;
 use App\Modules\Commerce\Support\ShipmentStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Validation\Rule;
@@ -27,6 +29,11 @@ use Illuminate\View\View;
 final class ShipmentController extends Controller implements HasMiddleware
 {
     use GrandTotals;
+
+    public const MAX_LABELS = 100;
+
+    /** ⓘ কুরিয়ারের পার্সেলের চলতি দুই স্টিকার ([[PaperSize::LABEL_SIZES]]) */
+    public const LABEL_PAPERS = ['label-100x150', 'label-100x100'];
 
     public function __construct(private readonly MenuBuilder $menu, private readonly Shipments $shipments) {}
 
@@ -78,13 +85,62 @@ final class ShipmentController extends Controller implements HasMiddleware
             'zone_id' => ['nullable', 'integer'],
             'weight_grams' => ['required', 'integer', 'min:1', 'max:100000'],
             'note' => ['nullable', 'string', 'max:200'],
+            // ⭐ আগের বুকিংয়ের উত্তর হারিয়েছিল — কর্মী কুরিয়ারের পোর্টালে দেখেছেন, পার্সেলটা নেই
+            'not_there' => ['nullable', 'boolean'],
         ]);
 
         $account = CourierAccount::query()->findOrFail($data['courier_id']);
         $zone = isset($data['zone_id']) ? DeliveryZone::query()->findOrFail($data['zone_id']) : null;
-        $shipment = $this->shipments->book($order, $account, $zone, (int) $data['weight_grams'], $data['note'] ?? null);
+        $shipment = $this->shipments->book($order, $account, $zone, (int) $data['weight_grams'], $data['note'] ?? null, $request->boolean('not_there'));
 
         return back()->with('saved', __('commerce::shipment.booked', ['courier' => __('commerce::shipment.courier.'.$shipment->courier), 'no' => $shipment->consignment_id]));
+    }
+
+    /** ⭐ কুরিয়ারের পোর্টালে আছে এমন পার্সেল — নম্বর লিখে অর্ডারের সাথে জোড়া; কুরিয়ারকে আবার ডাকা নয় ([[Shipments::recordBooked()]]) */
+    public function record(Request $request, OnlineOrder $order): RedirectResponse
+    {
+        $data = $request->validate(['courier_id' => ['required', 'integer'], 'tracking' => ['required', 'string', 'max:80', 'regex:/^[A-Za-z0-9_-]+$/']]);
+        $shipment = $this->shipments->recordBooked($order, CourierAccount::query()->findOrFail($data['courier_id']), $data['tracking']);
+
+        return back()->with('saved', __('commerce::shipment.booked', ['courier' => __('commerce::shipment.courier.'.$shipment->courier), 'no' => $shipment->consignment_id]));
+    }
+
+    public function cancel(Shipment $shipment): RedirectResponse
+    {
+        $this->shipments->cancel($shipment);
+
+        return back()->with('saved', __('commerce::shipment.cancelled'));
+    }
+
+    /** ⭐ কুরিয়ারের দিকে বাতিল হওয়া পার্সেলের মাল আবার আমাদের কাছে — অর্ডার আবার পাঠানোর জন্য তৈরি */
+    public function takeBack(Shipment $shipment): RedirectResponse
+    {
+        $this->shipments->takeBack($shipment);
+
+        return back()->with('saved', __('commerce::shipment.taken_back'));
+    }
+
+    /**
+     * ⭐ পার্সেলের গায়ের লেবেল — এক পার্সেল এক স্টিকার: পার্সেল নম্বরের বারকোড, প্রাপক, ফোন, ঠিকানা, কত টাকা তুলবে।
+     * ⛔ বাতিল পার্সেলের লেবেল ছাপা হয় না; কেবল দেখা শাখার পার্সেল।
+     */
+    public function labels(Request $request, PrintEngine $print): Response
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:'.self::MAX_LABELS],
+            'ids.*' => ['required', 'string', 'uuid', 'distinct'],
+            'paper' => ['nullable', Rule::in(self::LABEL_PAPERS)],
+        ]);
+
+        $rows = Shipment::query()->whereIn('online_order_id', OnlineOrder::viewedIds())->whereIn('public_id', $data['ids'])
+            ->where('status', '!=', ShipmentStatus::CANCELLED->value)->with(['order.salesOrder', 'order.storefront'])->orderBy('id')->get();
+        abort_if($rows->isEmpty(), 404);
+
+        $pdf = $print->render(template: 'commerce::shipment.labels', data: ['title' => __('commerce::shipment.labels'), 'rows' => $rows],
+            paper: $data['paper'] ?? self::LABEL_PAPERS[0]);
+
+        return response($pdf, 200, ['Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="parcel-labels-'.now()->format('Ymd-Hi').'.pdf"']);
     }
 
     public function refresh(Shipment $shipment): RedirectResponse

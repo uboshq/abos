@@ -7,6 +7,7 @@ namespace App\Modules\Commerce\Payments;
 use App\Modules\Commerce\Models\OnlinePayment;
 use App\Core\Support\Money;
 use App\Modules\Commerce\Models\PaymentGateway;
+use App\Modules\Commerce\Support\ConnectionCheck;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
@@ -19,7 +20,7 @@ use Throwable;
  *    → আমাদের সার্ভার থেকে execute (টাকা কাটা), সমস্যা হলে query।
  * ⛔ ফেরার ঠিকানায় সই নেই — তাই ব্রাউজারের `status=success` কিছুই প্রমাণ করে না; প্রমাণ কেবল আমাদের চাবিতে bKash-এর সার্ভারের
  *    উত্তর: transactionStatus = Completed, একই paymentID, একই merchantInvoiceNumber (= আমাদের tran_id), একই অঙ্ক।
- * ⓘ টোকেন ৫০ মিনিট cache-এ (bKash-এর মেয়াদ ১ ঘণ্টা) — কোম্পানি আর পরিবেশ ধরে আলাদা চাবিতে।
+ * ⓘ টোকেন ৫০ মিনিট cache-এ (bKash-এর মেয়াদ ১ ঘণ্টা) — কোম্পানি পরিবেশ আর চাবি ধরে আলাদা — চাবি বদলালে পুরনো টোকেন আর চলে না।
  */
 final class Bkash implements Gateway
 {
@@ -68,6 +69,38 @@ final class Bkash implements Gateway
             $answer = $this->call($account, '/tokenized/checkout/payment/status', ['paymentID' => $paymentId], false);
         }
 
+        // ⛔ execute আর query দুটোই চুপ — টাকা হয়তো কেটেছে, তাই "ব্যর্থ" নয়; পরে আবার জিজ্ঞেস
+        if ($answer === []) {
+            return Verified::wait($payment->tran_id, 'bkash:no_answer');
+        }
+
+        return $this->read($payment, $paymentId, $answer);
+    }
+
+    /**
+     * ⛔ কেবল query, execute নয়: ক্রেতা ফেরেননি মানে তিনি শেষ করেননি — তাঁর অজান্তে পরে টাকা কাটা হয় না।
+     * ⓘ যা ধরা পড়ে: execute হয়েছে কিন্তু উত্তর আমাদের কাছে পৌঁছায়নি।
+     */
+    public function recheck(PaymentGateway $account, OnlinePayment $payment): Verified
+    {
+        $paymentId = (string) $payment->session_ref;
+
+        if ($paymentId === '') {
+            return Verified::no($payment->tran_id, 'never_opened');
+        }
+
+        $answer = $this->call($account, '/tokenized/checkout/payment/status', ['paymentID' => $paymentId], false);
+
+        if ($answer === [] || ($answer['transactionStatus'] ?? '') === 'Initiated') {
+            return Verified::wait($payment->tran_id, 'bkash:'.($answer['transactionStatus'] ?? 'no_answer'), $answer);
+        }
+
+        return $this->read($payment, $paymentId, $answer);
+    }
+
+    /** @param array<string, mixed> $answer */
+    private function read(OnlinePayment $payment, string $paymentId, array $answer): Verified
+    {
         if (($answer['transactionStatus'] ?? '') !== 'Completed'
             || (string) ($answer['paymentID'] ?? '') !== $paymentId
             || (string) ($answer['merchantInvoiceNumber'] ?? '') !== $payment->tran_id
@@ -76,6 +109,19 @@ final class Bkash implements Gateway
         }
 
         return new Verified(true, $payment->tran_id, (string) $answer['trxID'], (string) ($answer['amount'] ?? ''), (string) ($answer['currency'] ?? ''), $answer);
+    }
+
+    /** ⓘ নতুন করে টোকেন চাওয়া (রাখা টোকেন নয়) — চারটা চাবিই এখানে লাগে */
+    public function check(PaymentGateway $account): ConnectionCheck
+    {
+        try {
+            $answer = $this->grant($account);
+        } catch (Throwable) {
+            return ConnectionCheck::fails(null);
+        }
+
+        return filled($answer['id_token'] ?? null) ? ConnectionCheck::works()
+            : ConnectionCheck::fails((string) ($answer['statusMessage'] ?? $answer['errorMessage'] ?? $answer['message'] ?? ''));
     }
 
     public function refund(PaymentGateway $account, OnlinePayment $payment, string $amount, string $reason): ?string
@@ -119,16 +165,11 @@ final class Bkash implements Gateway
 
     private function token(PaymentGateway $account): string
     {
-        $key = 'commerce.bkash.token.'.$account->company_id.'.'.($account->sandbox ? 's' : 'l');
+        $key = 'commerce.bkash.token.'.$account->company_id.'.'.($account->sandbox ? 's' : 'l').'.'
+            .substr(hash('sha256', implode('|', array_map($account->secret(...), ['username', 'password', 'app_key', 'app_secret']))), 0, 16);
 
         return (string) Cache::remember($key, now()->addMinutes(50), function () use ($account) {
-            $token = (string) (Http::timeout(30)->acceptJson()->withHeaders([
-                'username' => $account->secret('username'),
-                'password' => $account->secret('password'),
-            ])->post($this->base($account).'/tokenized/checkout/token/grant', [
-                'app_key' => $account->secret('app_key'),
-                'app_secret' => $account->secret('app_secret'),
-            ])->json('id_token') ?? '');
+            $token = (string) ($this->grant($account)['id_token'] ?? '');
 
             if ($token === '') {
                 throw ValidationException::withMessages(['gateway' => __('commerce::payment.refuse.gateway_down')]);
@@ -136,6 +177,20 @@ final class Bkash implements Gateway
 
             return $token;
         });
+    }
+
+    /** @return array<string, mixed> */
+    private function grant(PaymentGateway $account): array
+    {
+        $answer = Http::timeout(30)->acceptJson()->withHeaders([
+            'username' => $account->secret('username'),
+            'password' => $account->secret('password'),
+        ])->post($this->base($account).'/tokenized/checkout/token/grant', [
+            'app_key' => $account->secret('app_key'),
+            'app_secret' => $account->secret('app_secret'),
+        ])->json();
+
+        return is_array($answer) ? $answer : [];
     }
 
     private function base(PaymentGateway $account): string

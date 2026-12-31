@@ -19,11 +19,19 @@ final class Verified
         public readonly ?string $currency,
         public readonly array $raw = [],
         public readonly ?string $reason = null,
+        /** ⓘ গেটওয়ে উত্তর দেয়নি বা এখনো খোলা — কিছুই ঠিক হয়নি, তাই "ব্যর্থ"-ও নয়; পরে আবার জিজ্ঞেস ([[OnlinePayments::recheckDue()]]) */
+        public readonly bool $pending = false,
     ) {}
 
     /** @param array<string, mixed> $raw */
     public static function no(string $tranId, string $reason, array $raw = []): self
     {
         return new self(false, $tranId, null, null, null, $raw, $reason);
+    }
+
+    /** @param array<string, mixed> $raw */
+    public static function wait(string $tranId, string $reason, array $raw = []): self
+    {
+        return new self(false, $tranId, null, null, null, $raw, $reason, true);
     }
 }

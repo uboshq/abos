@@ -40,6 +40,16 @@
          'render' => fn ($s) => bccomp(Money::of($s->collected), '0', 4) > 0 ? Money::format($s->collected, 2) : ''],
         ['key' => 'books', 'label' => __('commerce::payment.books'), 'width' => '10rem', 'render' => fn ($s) => $s->cod_voucher_id ? __('commerce::payment.in_books') : ($s->books_note ?? '')],
     ];
+    // ⭐ বাছাই করা পার্সেলের লেবেল একসাথে; ⓘ বাতিল পার্সেলে ঘর নেই, সার্ভারও বাদ দেয়
+    $canLabel = auth()->user()?->can('commerce.shipment.manage') ?? false;
+    if ($canLabel) {
+        array_unshift($columns, ['key' => 'pick', 'label' => __('commerce::order_bulk.pick'), 'width' => '3rem',
+            'render' => fn ($s) => $s->status !== \App\Modules\Commerce\Support\ShipmentStatus::CANCELLED
+                ? new HtmlString('<label class="flex min-h-(--spacing-touch) items-center justify-center">'
+                    .'<input type="checkbox" name="ids[]" value="'.e($s->public_id).'" form="shipment-labels" class="size-4">'
+                    .'<span class="sr-only">'.e(__('commerce::order_bulk.pick').' '.$s->consignment_id).'</span></label>')
+                : '']);
+    }
     $facetPanel = \App\Core\ListFilter\Facets::panel([
         \App\Core\ListFilter\Facets::pick('courier', __('commerce::shipment.courier_label'),
             collect(\App\Modules\Commerce\Models\CourierAccount::COURIERS)->mapWithKeys(fn ($c) => [$c => __('commerce::shipment.courier.'.$c)])->all(), '—'),
@@ -71,6 +81,15 @@
             <form id="list-form" method="GET" class="contents">
                 <x-ui.toolbar :facets="$facetPanel" :title="__('commerce::shipment.list_title')" :count="(string) $rows->total()" :columns="$columns" />
             </form>
+            @if ($canLabel && $rows->isNotEmpty())
+                <form method="GET" action="{{ route('commerce.shipment.labels.print') }}" target="_blank" id="shipment-labels" data-bulk-form
+                      data-count-label="{{ __('core.bulk.count') }}" data-all-label="{{ __('core.bulk.all') }}"
+                      class="flex flex-wrap items-end gap-3 border-b border-(--color-border) px-3 py-2">
+                    <x-ui.select name="paper" id="label-paper" :label="__('commerce::shipment.label_paper')"
+                                 :options="collect(\App\Modules\Commerce\Http\Controllers\ShipmentController::LABEL_PAPERS)->mapWithKeys(fn ($p) => [$p => str_replace(['label-', 'x'], ['', ' × '], $p).' mm'])->all()" selected="label-100x150" />
+                    <x-ui.button type="submit" tone="secondary">{{ __('commerce::shipment.labels') }}</x-ui.button>
+                </form>
+            @endif
             <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::shipment.none')" :rows="$rows" :grand="$grand ?? []" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
             <x-ui.list-totals :rows="$rows" />
             <x-ui.pager :rows="$rows" />

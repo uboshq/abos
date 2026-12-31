@@ -52,8 +52,17 @@
                             <label class="flex items-center gap-2"><input type="checkbox" name="new_hook" value="1" class="size-4"> {{ __('commerce::shipment.new_hook') }}</label>
                         @endif
                     </div>
-                    <x-ui.button type="submit" tone="primary">{{ __('commerce::payment.save') }}</x-ui.button>
+                    @include('commerce::partials.connection', ['of' => $courier])
+                    <div class="flex flex-wrap gap-2">
+                        <x-ui.button type="submit" tone="primary">{{ __('commerce::payment.save') }}</x-ui.button>
+                        @if ($row !== null && $courier !== 'own')
+                            <x-ui.button type="submit" tone="secondary" form="check-{{ $courier }}">{{ __('commerce::payment.connection.check') }}</x-ui.button>
+                        @endif
+                    </div>
                 </form>
+                @if ($row !== null && $courier !== 'own')
+                    <form method="POST" action="{{ route('commerce.courier.check', $courier) }}" id="check-{{ $courier }}" class="hidden">@csrf</form>
+                @endif
             @endforeach
         </div>
 

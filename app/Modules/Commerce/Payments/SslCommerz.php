@@ -7,6 +7,7 @@ namespace App\Modules\Commerce\Payments;
 use App\Modules\Commerce\Models\OnlinePayment;
 use App\Core\Support\Money;
 use App\Modules\Commerce\Models\PaymentGateway;
+use App\Modules\Commerce\Support\ConnectionCheck;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -82,6 +83,69 @@ final class SslCommerz implements Gateway
             return Verified::no($tranId, (string) ($input['status'] ?? 'no_val_id'));
         }
 
+        return $this->validated($account, $payment, $valId);
+    }
+
+    /**
+     * ⓘ IPN হারালে — আমাদের `tran_id` দিয়ে গেটওয়ের কাছে চেষ্টাগুলোর তালিকা; সফলটা পেলে তার `val_id` আবার validator-এ।
+     * ⛔ তালিকার কথাতেই টাকা নয়: অঙ্ক, মুদ্রা আর tran_id মেলে validator-এর উত্তরে, IPN-এর মতোই।
+     */
+    public function recheck(PaymentGateway $account, OnlinePayment $payment): Verified
+    {
+        $tranId = (string) $payment->tran_id;
+
+        $answer = $this->query($account, $tranId);
+
+        if (! is_array($answer) || ($answer['APIConnect'] ?? '') !== 'DONE') {
+            return Verified::wait($tranId, 'query:'.(is_array($answer) && is_string($answer['APIConnect'] ?? null) ? $answer['APIConnect'] : 'no_answer'));
+        }
+
+        $tries = array_filter(is_array($answer['element'] ?? null) ? $answer['element'] : [], 'is_array');
+
+        foreach ($tries as $try) {
+            if (in_array($try['status'] ?? '', ['VALID', 'VALIDATED'], true) && ($try['tran_id'] ?? '') === $tranId && filled($try['val_id'] ?? null)) {
+                return $this->validated($account, $payment, (string) $try['val_id']);
+            }
+        }
+
+        // ⓘ কোনো চেষ্টা নেই বা কোনোটা এখনো চলছে — ক্রেতা হয়তো এখনো গেটওয়ের পাতায়
+        $said = array_map(fn (array $try) => (string) ($try['status'] ?? ''), $tries);
+
+        return $said === [] || in_array('PENDING', $said, true)
+            ? Verified::wait($tranId, 'query:'.($said === [] ? 'none' : 'PENDING'))
+            : Verified::no($tranId, 'query:'.end($said));
+    }
+
+    /** ⓘ এমন নম্বর জিজ্ঞেস যা নেই — চাবি ঠিক হলে "DONE", ভুল হলে গেটওয়ের না */
+    public function check(PaymentGateway $account): ConnectionCheck
+    {
+        $answer = $this->query($account, 'CHK'.now()->format('ymdHis'));
+        $said = is_string($answer['APIConnect'] ?? null) ? $answer['APIConnect'] : null;
+
+        return $said === 'DONE' ? ConnectionCheck::works() : ConnectionCheck::fails($answer === null ? null : (string) $said);
+    }
+
+    /** @return array<string, mixed>|null */
+    private function query(PaymentGateway $account, string $tranId): ?array
+    {
+        try {
+            $answer = Http::timeout(20)->get($this->base($account).'/validator/api/merchantTransIDvalidationAPI.php', [
+                'tran_id' => $tranId,
+                'store_id' => $account->secret('store_id'),
+                'store_passwd' => $account->secret('store_password'),
+                'format' => 'json',
+            ])->json();
+        } catch (Throwable) {
+            return null;
+        }
+
+        return is_array($answer) ? $answer : null;
+    }
+
+    private function validated(PaymentGateway $account, OnlinePayment $payment, string $valId): Verified
+    {
+        $tranId = (string) $payment->tran_id;
+
         try {
             $check = Http::timeout(20)->get($this->base($account).'/validator/api/validationserverAPI.php', [
                 'val_id' => $valId,
@@ -90,10 +154,14 @@ final class SslCommerz implements Gateway
                 'format' => 'json',
             ])->json();
         } catch (Throwable) {
-            return Verified::no($tranId, 'validator_down');
+            $check = null;
         }
 
-        $check = is_array($check) ? $check : [];
+        // ⛔ validator চুপ — টাকা হয়তো এসেছে, তাই "ব্যর্থ" নয়; পরে আবার জিজ্ঞেস
+        if (! is_array($check)) {
+            return Verified::wait($tranId, 'validator_down');
+        }
+
         $status = (string) ($check['status'] ?? '');
 
         if (! in_array($status, ['VALID', 'VALIDATED'], true) || (string) ($check['tran_id'] ?? '') !== $payment->tran_id) {

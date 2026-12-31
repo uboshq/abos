@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Beauty;
 
 use App\Core\Contracts\OnlinePaymentGateways;
+use App\Core\Contracts\OnlinePaymentRecheck;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Branch;
@@ -158,6 +159,58 @@ final class AWebDepositIsPaidOnceAtTheGatewayAndConfirmsTheBookingTest extends T
         $this->post('/api/beauty/pay/B000000AAAAAAAAAAAAAA/ipn', ['status' => 'VALID'])->assertNotFound();
         $this->get('/book-pay/'.str_repeat('x', 40))->assertNotFound();
         $this->get('/book-pay/short')->assertNotFound();
+    }
+
+    public function test_a_guest_who_paid_and_never_came_back_is_found_by_the_sweep_once(): void
+    {
+        $gateway = new class implements OnlinePaymentGateways, OnlinePaymentRecheck
+        {
+            public bool $up = false;
+
+            public function choices(): array
+            {
+                return AWebDepositIsPaidOnceAtTheGatewayAndConfirmsTheBookingTest::$choices;
+            }
+
+            public function start(int $gatewayId, array $attempt, array $buyer, array $urls): array
+            {
+                return ['redirect' => 'https://gateway.test/pay/'.$attempt['tran_id'], 'session_ref' => 'S-'.$attempt['tran_id']];
+            }
+
+            public function verify(int $gatewayId, array $attempt, array $input): array
+            {
+                return $this->recheck($gatewayId, $attempt);
+            }
+
+            public function recheck(int $gatewayId, array $attempt): array
+            {
+                return ['ok' => $this->up, 'gateway_ref' => $this->up ? 'LATE-1' : null, 'amount' => $this->up ? $attempt['amount'] : null,
+                    'currency' => $this->up ? $attempt['currency'] : null, 'reason' => $this->up ? null : 'no_answer', 'raw' => [], 'pending' => ! $this->up];
+            }
+
+            public function moneyAccount(int $gatewayId): ?array
+            {
+                return null;
+            }
+        };
+        $this->app->instance(OnlinePaymentGateways::class, $gateway);
+        $this->app->instance(OnlinePaymentRecheck::class, $gateway);
+
+        [$booking, $page] = $this->bookAndProve('01719800031');
+        preg_match('#/book-pay/([A-Za-z0-9]{40})#', (string) $this->get($page)->getContent(), $m);
+        $try = $this->startTry($m[1]);
+        $this->get(route('api.beauty.pay.return', $try->tran_id))->assertRedirect();
+        $this->assertSame(WebPayment::STARTED, $try->fresh()?->status, 'no answer is not a failure');
+        $this->get(route('beauty.public.pay.done', $try->tran_id))->assertOk()->assertSee(__('beauty::pay.waiting_note'));
+
+        $gateway->up = true;
+        $this->travel(11)->minutes();
+        $this->artisan('payments:recheck')->expectsOutput('asked: 1, paid: 1')->assertSuccessful();
+        $this->artisan('payments:recheck')->expectsOutput('asked: 0, paid: 0')->assertSuccessful();
+
+        $this->assertSame(WebPayment::PAID, $try->fresh()?->status);
+        $this->assertSame('200.0000', (string) $booking->fresh()?->deposit_paid, 'counted once');
+        $this->assertSame('confirmed', $booking->fresh()?->state);
     }
 
     public function test_no_gateway_means_no_deposit_and_staff_send_a_balance_link(): void

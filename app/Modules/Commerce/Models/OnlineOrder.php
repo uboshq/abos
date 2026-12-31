@@ -124,6 +124,8 @@ class OnlineOrder extends Model
             'expected_on' => 'date',
             'terms_accepted_at' => 'datetime',
             'unpaid_reminded_at' => 'datetime',
+            // ⭐ বুকিংয়ের উত্তর হারিয়েছে ([[Shipments::settleUnsure()]])
+            'ship_unsure_at' => 'datetime',
             // ⭐ E7 — উপহার ([[GiftOptions]])
             'is_gift' => 'boolean',
             'gift_wrap' => 'boolean',

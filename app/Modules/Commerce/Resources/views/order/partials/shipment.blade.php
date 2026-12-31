@@ -32,6 +32,21 @@
                                 <x-ui.button type="submit" tone="secondary">{{ __('commerce::shipment.check') }}</x-ui.button>
                             </form>
                         @endunless
+                        @if ($s->status->value === 'booked' && in_array($s->courier, ['pathao', 'redx'], true))
+                            <form method="POST" action="{{ route('commerce.shipment.cancel', $s) }}" data-confirm="{{ __('commerce::shipment.cancel_sure') }}">
+                                @csrf
+                                <x-ui.button type="submit" tone="secondary">{{ __('commerce::shipment.cancel') }}</x-ui.button>
+                            </form>
+                        @endif
+                        @if ($s->status->value === 'cancelled' && $order->status->value === 'handed_over' && $loop->first)
+                            <form method="POST" action="{{ route('commerce.shipment.take_back', $s) }}">
+                                @csrf
+                                <x-ui.button type="submit" tone="secondary">{{ __('commerce::shipment.take_back') }}</x-ui.button>
+                            </form>
+                        @endif
+                        @if ($s->status->value !== 'cancelled')
+                            <x-ui.button :href="route('commerce.shipment.labels.print', ['ids' => [$s->public_id]])" target="_blank" rel="noopener" tone="secondary">{{ __('commerce::shipment.label') }}</x-ui.button>
+                        @endif
                         @if ($s->cod_voucher_id === null && bccomp(\App\Core\Support\Money::of($s->collected), '0', 4) > 0)
                             <form method="POST" action="{{ route('commerce.shipment.book_cod', $s) }}">
                                 @csrf
@@ -72,9 +87,24 @@
                                  :options="$zones->mapWithKeys(fn ($z) => [$z->id => $z->name.' · '.\App\Core\Support\Money::format($z->charge, 2)])->all()" :selected="$guessedZone?->id" />
                     <x-ui.field name="weight_grams" type="number" min="1" max="100000" :label="__('commerce::shipment.weight')" value="500" required />
                     <x-ui.field name="note" :label="__('commerce::shipment.note')" maxlength="200" />
+                    @if ($order->ship_unsure_at !== null)
+                        {{-- ⛔ আগের বুকিংয়ের উত্তর আসেনি — পার্সেল হয়তো হয়ে গেছে; আগে মেলানো ([[Shipments::settleUnsure()]]) --}}
+                        <div role="alert" data-ship-unsure class="space-y-1 rounded-(--radius-field) bg-(--color-badge-warning-bg) px-3 py-2 text-(--color-badge-warning-ink)">
+                            <p>{{ __('commerce::shipment.unsure_note', ['no' => $order->ship_unsure_invoice, 'at' => $order->ship_unsure_at->format('d M H:i')]) }}</p>
+                            <label class="flex items-center gap-2"><input type="checkbox" name="not_there" value="1" class="size-4"> {{ __('commerce::shipment.not_there') }}</label>
+                        </div>
+                    @endif
                     <p class="text-xs text-(--color-ink-muted)">{{ $order->pay_mode === 'cod' ? __('commerce::shipment.cod_from_due') : __('commerce::shipment.prepaid_no_cod') }}</p>
                     <x-ui.button type="submit" tone="primary">{{ __('commerce::shipment.book') }}</x-ui.button>
                 </form>
+                @if ($order->ship_unsure_at !== null)
+                    <form method="POST" action="{{ route('commerce.shipment.record', $order) }}" class="space-y-2 border-t border-(--color-border) pt-2">
+                        @csrf
+                        <input type="hidden" name="courier_id" value="{{ $order->ship_unsure_courier_id }}">
+                        <x-ui.field name="tracking" id="ship-tracking" :label="__('commerce::shipment.record_no')" maxlength="80" required />
+                        <x-ui.button type="submit" tone="secondary">{{ __('commerce::shipment.record') }}</x-ui.button>
+                    </form>
+                @endif
             @endif
         @endif
     </div>

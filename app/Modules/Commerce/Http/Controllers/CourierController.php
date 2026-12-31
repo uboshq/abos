@@ -12,12 +12,15 @@ use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\ShopCourierKey;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\ZoneRate;
+use App\Modules\Commerce\Services\Shipments;
 use App\Modules\MasterData\Models\PaymentMethod;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -90,6 +93,42 @@ final class CourierController extends Controller implements HasMiddleware
         ]);
 
         return back()->with('saved', __('commerce::shipment.courier_saved'));
+    }
+
+    /** ⭐ সংযোগ পরীক্ষা — সংরক্ষিত চাবিতে কুরিয়ারকে জিজ্ঞেস; কোনো পার্সেল ছাড়া, কিছুই বদলায় না */
+    public function check(Shipments $shipments, string $courier): RedirectResponse
+    {
+        $account = CourierAccount::query()->where('courier', $courier)->firstOrFail();
+
+        return back()->with('connection', ['of' => $courier] + $shipments->driver($courier)->check($account)->toArray());
+    }
+
+    /**
+     * ⭐ কুরিয়ারের শহর/জোন/এলাকার তালিকা (JSON) — জোনের পাতায় নাম দেখে বাছা ([[courier-places.js]])।
+     * ⓘ তালিকা খুব কম বদলায়, তাই এক দিন রাখা; ফাঁকা উত্তর রাখা হয় না।
+     */
+    public function places(Request $request, Shipments $shipments, string $courier): JsonResponse
+    {
+        $data = $request->validate(['level' => ['required', Rule::in(['city', 'zone', 'area'])], 'parent' => ['nullable', 'integer', 'min:1']]);
+        $account = CourierAccount::query()->where('courier', $courier)->first();
+
+        if ($account === null) {
+            return response()->json(['places' => []]);
+        }
+
+        $parent = isset($data['parent']) ? (int) $data['parent'] : null;
+        $key = implode('.', ['commerce.places', $account->company_id, $courier, $account->sandbox ? 's' : 'l', $data['level'], $parent ?? 0]);
+        $places = Cache::get($key);
+
+        if (! is_array($places)) {
+            $places = rescue(fn () => $shipments->driver($courier)->places($account, $data['level'], $parent), [], false);
+
+            if ($places !== []) {
+                Cache::put($key, $places, now()->addDay());
+            }
+        }
+
+        return response()->json(['places' => $places]);
     }
 
     /**

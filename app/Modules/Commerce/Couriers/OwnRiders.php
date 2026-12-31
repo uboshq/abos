@@ -8,6 +8,7 @@ use App\Modules\Commerce\Models\CourierAccount;
 use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\RiderRun;
 use App\Modules\Commerce\Models\Shipment;
+use App\Modules\Commerce\Support\ConnectionCheck;
 use App\Modules\Commerce\Support\ShipmentStatus;
 use Closure;
 use Illuminate\Support\Str;
@@ -62,6 +63,27 @@ final class OwnRiders implements Courier
         };
 
         return new Tracked($status, $run?->note, null, ['run' => $run?->id, 'status' => $run?->status]);
+    }
+
+    public function check(CourierAccount $account): ConnectionCheck
+    {
+        return ConnectionCheck::works();
+    }
+
+    public function has(CourierAccount $account, string $invoice): ?bool
+    {
+        return false;
+    }
+
+    /** ⓘ রাইডারের যাত্রা বাতিল তাঁর নিজের পর্দায় ([[QuickCommerce::step()]]) */
+    public function cancel(CourierAccount $account, Shipment $shipment): bool
+    {
+        return false;
+    }
+
+    public function places(CourierAccount $account, string $level, ?int $parent): array
+    {
+        return [];
     }
 
     public function hookConsignment(CourierAccount $account, array $input, array $headers): ?string

@@ -7,6 +7,7 @@ namespace App\Modules\Commerce\Payments;
 use App\Modules\Commerce\Models\OnlinePayment;
 use App\Core\Support\Money;
 use App\Modules\Commerce\Models\PaymentGateway;
+use App\Modules\Commerce\Support\ConnectionCheck;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -36,16 +37,7 @@ final class Nagad implements Gateway
     public function start(PaymentGateway $account, OnlinePayment $payment, array $buyer, array $urls): StartedPayment
     {
         $merchant = (string) $account->secret('merchant_id');
-        $now = now('Asia/Dhaka')->format('YmdHis');
-        $challenge = Str::lower(Str::random(40));
-
-        $init = $this->post($account, '/check-out/initialize/'.$merchant.'/'.$payment->tran_id, [
-            'accountNumber' => '',
-            'dateTime' => $now,
-            ...$this->seal($account, ['merchantId' => $merchant, 'datetime' => $now, 'orderId' => $payment->tran_id, 'challenge' => $challenge]),
-        ]);
-
-        $opened = $this->open($account, $init);
+        $opened = $this->open($account, $this->initialize($account, (string) $payment->tran_id));
         $ref = (string) ($opened['paymentReferenceId'] ?? '');
         $theirChallenge = (string) ($opened['challenge'] ?? '');
 
@@ -82,6 +74,28 @@ final class Nagad implements Gateway
             return Verified::no($payment->tran_id, 'payment_ref');
         }
 
+        return $this->ask($account, $payment, $ref);
+    }
+
+    /** ⓘ ক্রেতা নগদে টাকা দিয়ে ব্রাউজার বন্ধ করলে — একই verify, আমাদের রাখা নম্বরে */
+    public function recheck(PaymentGateway $account, OnlinePayment $payment): Verified
+    {
+        $ref = (string) $payment->session_ref;
+
+        if ($ref === '') {
+            return Verified::no($payment->tran_id, 'never_opened');
+        }
+
+        $verified = $this->ask($account, $payment, $ref);
+
+        // ⓘ বাতিল বা ব্যর্থ ছাড়া অন্য সব ধাপ মানে নগদের দিকে এখনো খোলা
+        return $verified->ok || $verified->pending || preg_match('/abort|cancel|fail|reject|expire/i', (string) $verified->reason) === 1
+            ? $verified
+            : Verified::wait($payment->tran_id, (string) $verified->reason, $verified->raw);
+    }
+
+    private function ask(PaymentGateway $account, OnlinePayment $payment, string $ref): Verified
+    {
         try {
             $answer = Http::timeout(30)->acceptJson()->withHeaders($this->headers())
                 ->get($this->base($account).'/verify/payment/'.rawurlencode($ref))->json();
@@ -90,6 +104,11 @@ final class Nagad implements Gateway
         }
 
         $answer = is_array($answer) ? $answer : [];
+
+        // ⛔ নগদ চুপ — টাকা হয়তো কেটেছে, তাই "ব্যর্থ" নয়; পরে আবার জিজ্ঞেস
+        if ($answer === []) {
+            return Verified::wait($payment->tran_id, 'nagad:no_answer');
+        }
 
         if (($answer['status'] ?? '') !== 'Success'
             || (string) ($answer['paymentRefId'] ?? '') !== $ref
@@ -100,6 +119,38 @@ final class Nagad implements Gateway
         }
 
         return new Verified(true, $payment->tran_id, (string) $answer['issuerPaymentRefNo'], (string) ($answer['amount'] ?? ''), 'BDT', $answer);
+    }
+
+    /**
+     * ⓘ কেবল প্রথম ধাপ (initialize) — অঙ্ক যায় না, তাই টাকা কাটা অসম্ভব; আমাদের চাবি, Nagad-এর চাবি আর merchant ID তিনটাই মেলে।
+     */
+    public function check(PaymentGateway $account): ConnectionCheck
+    {
+        try {
+            $answer = $this->initialize($account, 'CHK'.now()->format('ymdHis').Str::upper(Str::random(5)));
+        } catch (ValidationException $e) {
+            // ⓘ চাবি পড়াই যায়নি (আমাদের দিকে), বা Nagad চুপ
+            return ConnectionCheck::fails((string) collect($e->errors())->flatten()->first());
+        }
+
+        try {
+            return filled($this->open($account, $answer)['paymentReferenceId'] ?? null) ? ConnectionCheck::works() : ConnectionCheck::fails('');
+        } catch (ValidationException) {
+            return ConnectionCheck::fails((string) ($answer['message'] ?? $answer['reason'] ?? __('commerce::payment.refuse.bad_keys')));
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function initialize(PaymentGateway $account, string $orderId): array
+    {
+        $merchant = (string) $account->secret('merchant_id');
+        $now = now('Asia/Dhaka')->format('YmdHis');
+
+        return $this->post($account, '/check-out/initialize/'.$merchant.'/'.$orderId, [
+            'accountNumber' => '',
+            'dateTime' => $now,
+            ...$this->seal($account, ['merchantId' => $merchant, 'datetime' => $now, 'orderId' => $orderId, 'challenge' => Str::lower(Str::random(40))]),
+        ]);
     }
 
     public function refund(PaymentGateway $account, OnlinePayment $payment, string $amount, string $reason): ?string

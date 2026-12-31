@@ -40,7 +40,8 @@ interface OnlinePaymentGateways
      *
      * @param  array{tran_id: string, amount: string, currency: string, session_ref: ?string, gateway_ref: ?string}  $attempt
      * @param  array<string, mixed>  $input  the return or IPN request fields
-     * @return array{ok: bool, gateway_ref: ?string, amount: ?string, currency: ?string, reason: ?string, raw: array<string, mixed>}
+     * @return array{ok: bool, gateway_ref: ?string, amount: ?string, currency: ?string, reason: ?string, raw: array<string, mixed>, pending?: bool}
+     *                                                                                                                                               pending = the gateway did not answer: nothing is decided, ask again later ([[OnlinePaymentRecheck]])
      */
     public function verify(int $gatewayId, array $attempt, array $input): array;
 

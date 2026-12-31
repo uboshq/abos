@@ -10,6 +10,7 @@ use App\Core\Module\ModuleRegistry;
 use App\Core\Services\MenuSwitches;
 use App\Core\Services\SettingsService;
 use App\Core\Support\Money;
+use App\Core\Support\PaymentRecheckSteps;
 use App\Models\Approval;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OnlinePayment;
@@ -27,6 +28,7 @@ use App\Modules\Commerce\Support\PaymentStatus;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Models\SalesOrderLine;
 use App\Modules\Sales\Services\CardClearing;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -169,6 +171,75 @@ final class OnlinePayments
         // ⓘ গেটওয়ের সাথে কথা তালার বাইরে — নেটওয়ার্কের দেরিতে সারি আটকে থাকে না
         $verified = $this->driver($payment->gateway)->verify($account, $payment, $input);
 
+        return $verified->pending ? $this->keepWaiting($payment, $verified) : $this->settle($payment, $verified);
+    }
+
+    /**
+     * ⭐ ক্রেতা টাকা দিয়ে ফেরেননি, বা উত্তর হারিয়েছে — সময় হওয়া চেষ্টাগুলো গেটওয়েতে আবার জিজ্ঞেস ([[PaymentRecheckSteps]])।
+     * ⓘ "ব্যর্থ"-গুলোও: নকল ফেরা বা হারানো উত্তরে ব্যর্থ লেখা চেষ্টায় সত্যি টাকা থাকতে পারে। ⛔ অঙ্ক না মেলা আর দ্বিতীয়বার বসা
+     *    চেষ্টা নয় — সেগুলো কর্মী মেলান।
+     *
+     * @return array{0: int, 1: int} কতগুলো জিজ্ঞেস হলো, কতগুলোয় টাকা পাওয়া গেল
+     */
+    public function recheckDue(int $limit = 100): array
+    {
+        $rows = PaymentRecheckSteps::due(OnlinePayment::query())
+            ->whereIn('status', [PaymentStatus::STARTED->value, PaymentStatus::FAILED->value])
+            ->where(fn (Builder $q) => $q->whereNull('failed_reason')->orWhere(fn (Builder $w) => $w
+                ->where('failed_reason', 'not like', 'amount_mismatch%')->where('failed_reason', 'not like', 'duplicate%')))
+            ->orderBy('id')->limit($limit)->get();
+        $asked = 0;
+        $paid = 0;
+
+        foreach ($rows as $row) {
+            $step = (int) $row->rechecks;
+
+            if (! PaymentRecheckSteps::claim(OnlinePayment::query()->whereKey($row->id), $step)) {
+                continue;
+            }
+
+            $asked++;
+
+            try {
+                $paid += $this->recheck($row, PaymentRecheckSteps::isLast($step))->status === PaymentStatus::PAID ? 1 : 0;
+            } catch (Throwable $e) {
+                // ⓘ একটার ভুলে বাকিগুলো থামে না
+                report($e);
+            }
+        }
+
+        return [$asked, $paid];
+    }
+
+    public function recheck(OnlinePayment $payment, bool $last = false): OnlinePayment
+    {
+        $account = PaymentGateway::query()->findOrFail($payment->gateway_id);
+        $verified = $this->driver($payment->gateway)->recheck($account, $payment);
+
+        // ⓘ শেষবারেও গেটওয়ে কিছু বলেনি — চেষ্টা আর খোলা থাকে না, কারণ লেখা থাকে
+        return $verified->pending && ! $last ? $this->keepWaiting($payment, $verified) : $this->settle($payment, $verified);
+    }
+
+    /** ⓘ এখনো ঠিক হয়নি — অবস্থা বদলায় না; উত্তর হারালে দাগ থাকে, যাতে ক্রেতা দুবার টাকা না দেন আর অর্ডার নিজে বাতিল না হয় */
+    private function keepWaiting(OnlinePayment $payment, Verified $verified): OnlinePayment
+    {
+        if (str_ends_with((string) $verified->reason, 'no_answer') || $verified->reason === 'validator_down') {
+            OnlinePayment::query()->whereKey($payment->id)->where('status', PaymentStatus::STARTED->value)
+                ->update(['failed_reason' => PaymentRecheckSteps::WAITING.$verified->reason]);
+        }
+
+        return $payment->fresh() ?? $payment;
+    }
+
+    /** ⓘ গত দুই ঘণ্টার কোনো চেষ্টার উত্তর হারিয়েছে — ততক্ষণে তিনবার জিজ্ঞেস হয়ে যায়; তারপর ক্রেতা আবার দিতে পারেন */
+    public function isWaiting(OnlineOrder $order): bool
+    {
+        return OnlinePayment::query()->where('online_order_id', $order->id)->where('status', PaymentStatus::STARTED->value)
+            ->where('failed_reason', 'like', PaymentRecheckSteps::WAITING.'%')->where('created_at', '>', now()->subHours(2)->subMinutes(10))->exists();
+    }
+
+    private function settle(OnlinePayment $payment, Verified $verified): OnlinePayment
+    {
         $done = DB::transaction(function () use ($payment, $verified) {
             $fresh = OnlinePayment::query()->lockForUpdate()->findOrFail($payment->id);
 

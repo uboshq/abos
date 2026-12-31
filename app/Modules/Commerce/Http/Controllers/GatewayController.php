@@ -83,6 +83,15 @@ final class GatewayController extends Controller implements HasMiddleware
         return back()->with('saved', __('commerce::payment.saved'));
     }
 
+    /** ⭐ সংযোগ পরীক্ষা — সংরক্ষিত চাবিতে গেটওয়েকে জিজ্ঞেস; টাকা বা অর্ডার ছাড়া, কিছুই বদলায় না */
+    public function check(OnlinePayments $payments, string $gateway): RedirectResponse
+    {
+        abort_unless(in_array($gateway, OnlinePayments::DRIVERS, true), 404);
+        $account = PaymentGateway::query()->where('gateway', $gateway)->firstOrFail();
+
+        return back()->with('connection', ['of' => $gateway] + $payments->driver($gateway)->check($account)->toArray());
+    }
+
     /** @return \Illuminate\Support\Collection<int, PaymentMethod> */
     private function methods(): \Illuminate\Support\Collection
     {

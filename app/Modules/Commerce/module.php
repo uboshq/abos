@@ -207,6 +207,7 @@ return [
         \App\Core\Contracts\SalesOrderHolds::class => \App\Modules\Commerce\Services\OnlineOrderSalesHolds::class,
         // the gateway engine lent to other modules (Beauty deposits and pay links, 19 Dec 2026)
         \App\Core\Contracts\OnlinePaymentGateways::class => \App\Modules\Commerce\Services\CommerceGatewaysForOthers::class,
+        \App\Core\Contracts\OnlinePaymentRecheck::class => \App\Modules\Commerce\Services\CommerceGatewaysForOthers::class,
     ],
 
     'listeners' => [

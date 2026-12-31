@@ -124,6 +124,14 @@
                 @csrf
                 <x-ui.button type="submit" name="action" value="ready" tone="secondary">{{ __('commerce::order_bulk.ready') }}</x-ui.button>
                 <x-ui.button type="submit" name="action" value="hand_over" tone="secondary">{{ __('commerce::order_bulk.hand_over') }}</x-ui.button>
+                {{-- ⭐ বাছাইগুলো একসাথে কুরিয়ারে (৩১ ডিসেম্বর ২০২৬) — জোন প্রতিটার এলাকা থেকে, COD সার্ভারের হিসাবে --}}
+                @if (($importCouriers ?? []) !== [] && (auth()->user()?->can('commerce.shipment.manage') ?? false))
+                    <span class="flex flex-wrap items-end gap-2" data-bulk-ship>
+                        <x-ui.select name="courier_id" id="bulk-courier" :label="__('commerce::shipment.courier_label')" :options="$importCouriers" />
+                        <x-ui.field name="weight_grams" id="bulk-weight" type="number" min="1" max="100000" :label="__('commerce::shipment.weight')" value="500" />
+                        <x-ui.button type="submit" name="action" value="ship" tone="secondary">{{ __('commerce::order_bulk.ship', ['max' => \App\Modules\Commerce\Http\Controllers\OrderBulkController::MAX_SHIP]) }}</x-ui.button>
+                    </span>
+                @endif
                 <span class="text-2xs text-(--color-ink-muted)">{{ __('commerce::order_bulk.hint', ['max' => \App\Modules\Commerce\Http\Controllers\OrderBulkController::MAX]) }}</span>
             </form>
         @endif

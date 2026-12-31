@@ -1,5 +1,6 @@
 // ⛔ প্রথমে, Alpine-এর আগে — নইলে Alpine `window.fence` পড়ে Chrome-এর সতর্কতা তোলে (quiet-fence.js)
 import './quiet-fence.js'
+import { initCourierPlaces } from './courier-places.js'
 import { watchGoSelects } from './components/go-select.js'
 import { accentPicker } from './accent-ramp.js'
 import Alpine from '@alpinejs/csp'
@@ -348,6 +349,8 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else watchBarName()
 // ⭐ `select[data-go]` বদলালেই নিজের ফর্ম জমা ([[go-select.js]]) — পাতাজুড়ে একটাই শ্রোতা
 watchGoSelects(document)
+// ⭐ কুরিয়ারের শহর/জোন/এলাকা নাম দেখে বাছা ([[courier-places.js]])
+initCourierPlaces()
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => initPenDrive())
 else initPenDrive()

@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Services;
 
 use App\Core\Contracts\OnlinePaymentGateways;
+use App\Core\Contracts\OnlinePaymentRecheck;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Services\MenuSwitches;
 use App\Core\Services\SettingsService;
 use App\Modules\Commerce\Models\OnlinePayment;
 use App\Modules\Commerce\Models\PaymentGateway;
+use App\Modules\Commerce\Payments\Verified;
 use App\Modules\Sales\Services\CardClearing;
 use Illuminate\Validation\ValidationException;
 
@@ -20,7 +22,7 @@ use Illuminate\Validation\ValidationException;
  * this class. The caller keeps its own payment rows - the driver gets a throw-away OnlinePayment that is never saved.
  * Commerce switched off for the company = no gateway offered.
  */
-final class CommerceGatewaysForOthers implements OnlinePaymentGateways
+final class CommerceGatewaysForOthers implements OnlinePaymentGateways, OnlinePaymentRecheck
 {
     public function __construct(
         private readonly OnlinePayments $payments,
@@ -52,6 +54,19 @@ final class CommerceGatewaysForOthers implements OnlinePaymentGateways
         $account = $this->account($gatewayId, activeOnly: false);
         $verified = $this->payments->driver((string) $account->gateway)->verify($account, $this->attempt($account, $attempt), $input);
 
+        return $this->told($verified);
+    }
+
+    public function recheck(int $gatewayId, array $attempt): array
+    {
+        $account = $this->account($gatewayId, activeOnly: false);
+
+        return $this->told($this->payments->driver((string) $account->gateway)->recheck($account, $this->attempt($account, $attempt)));
+    }
+
+    /** @return array{ok: bool, gateway_ref: ?string, amount: ?string, currency: ?string, reason: ?string, raw: array<string, mixed>, pending: bool} */
+    private function told(Verified $verified): array
+    {
         return [
             'ok' => $verified->ok,
             'gateway_ref' => $verified->gatewayRef,
@@ -59,6 +74,7 @@ final class CommerceGatewaysForOthers implements OnlinePaymentGateways
             'currency' => $verified->currency,
             'reason' => $verified->reason,
             'raw' => $this->payments->clean($verified->raw),
+            'pending' => $verified->pending,
         ];
     }
 

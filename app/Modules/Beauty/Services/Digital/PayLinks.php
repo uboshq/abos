@@ -6,11 +6,13 @@ namespace App\Modules\Beauty\Services\Digital;
 
 use App\Core\Contracts\OnlineMoneyBooks;
 use App\Core\Contracts\OnlinePaymentGateways;
+use App\Core\Contracts\OnlinePaymentRecheck;
 use App\Core\Engines\Booking\BookingFlow;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Services\MenuSwitches;
 use App\Core\Services\SettingsService;
 use App\Core\Services\SmsOutboxService;
+use App\Core\Support\PaymentRecheckSteps;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\BranchProfile;
 use App\Modules\Beauty\Models\PayLink;
@@ -18,6 +20,7 @@ use App\Modules\Beauty\Models\SlotHold;
 use App\Modules\Beauty\Models\WebOrder;
 use App\Modules\Beauty\Models\WebPayment;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -255,11 +258,72 @@ final class PayLinks
         }
 
         // the gateway is asked outside the lock - a slow network does not hold the row
-        $answer = $this->gateways->verify((int) $payment->gateway_id, [
+        $answer = $this->gateways->verify((int) $payment->gateway_id, $this->attemptOf($payment), $input);
+
+        // the gateway did not answer: the money may be taken, so the try stays open and is asked about later
+        return ($answer['pending'] ?? false) ? $this->keepWaiting($payment, $answer) : $this->settle($payment, $answer);
+    }
+
+    /**
+     * The guest paid and never came back, or the gateway's answer was lost: ask the gateway's server again
+     * ([[PaymentRecheckSteps]]). Failed tries too (a forged return can fail a try whose money is real); not the ones staff
+     * must settle by hand (another amount, a gateway number already booked).
+     *
+     * @return array{0: int, 1: int} asked, found paid
+     */
+    public function recheckDue(int $limit = 100): array
+    {
+        $rows = PaymentRecheckSteps::due(WebPayment::query())->whereIn('status', [WebPayment::STARTED, WebPayment::FAILED])
+            ->where(fn (Builder $q) => $q->whereNull('failed_reason')->orWhere(fn (Builder $w) => $w
+                ->where('failed_reason', 'not like', 'amount_mismatch%')->where('failed_reason', 'not like', 'duplicate%')))
+            ->orderBy('id')->limit($limit)->get();
+        $asked = 0;
+        $paid = 0;
+
+        foreach ($rows as $row) {
+            $step = (int) $row->rechecks;
+
+            if (! PaymentRecheckSteps::claim(WebPayment::query()->whereKey($row->id), $step)) {
+                continue;
+            }
+
+            $asked++;
+
+            try {
+                $answer = app(OnlinePaymentRecheck::class)->recheck((int) $row->gateway_id, $this->attemptOf($row));
+                $after = $answer['pending'] && ! PaymentRecheckSteps::isLast($step) ? $this->keepWaiting($row, $answer) : $this->settle($row, $answer);
+                $paid += $after->status === WebPayment::PAID ? 1 : 0;
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
+        return [$asked, $paid];
+    }
+
+    /** @return array{tran_id: string, amount: string, currency: string, session_ref: ?string, gateway_ref: ?string} */
+    private function attemptOf(WebPayment $payment): array
+    {
+        return [
             'tran_id' => (string) $payment->tran_id, 'amount' => (string) $payment->amount, 'currency' => (string) $payment->currency,
             'session_ref' => $payment->session_ref, 'gateway_ref' => $payment->gateway_ref,
-        ], $input);
+        ];
+    }
 
+    /** @param array{reason: ?string} $answer */
+    private function keepWaiting(WebPayment $payment, array $answer): WebPayment
+    {
+        if (str_ends_with((string) $answer['reason'], 'no_answer') || $answer['reason'] === 'validator_down') {
+            WebPayment::query()->whereKey($payment->id)->where('status', WebPayment::STARTED)
+                ->update(['failed_reason' => PaymentRecheckSteps::WAITING.$answer['reason']]);
+        }
+
+        return $payment->fresh() ?? $payment;
+    }
+
+    /** @param array{ok: bool, gateway_ref: ?string, amount: ?string, currency: ?string, reason: ?string, raw: array<string, mixed>, pending?: bool} $answer */
+    private function settle(WebPayment $payment, array $answer): WebPayment
+    {
         [$fresh, $newlyPaid] = DB::transaction(function () use ($payment, $answer): array {
             $fresh = WebPayment::query()->lockForUpdate()->findOrFail($payment->id);
 

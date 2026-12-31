@@ -8,6 +8,7 @@ use App\Core\Support\Money;
 use App\Modules\Commerce\Models\CourierAccount;
 use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\Shipment;
+use App\Modules\Commerce\Support\ConnectionCheck;
 use App\Modules\Commerce\Support\ShipmentStatus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
@@ -56,7 +57,7 @@ final class Steadfast implements Courier
         $cons = $answer['consignment'] ?? null;
 
         if ((int) ($answer['status'] ?? 0) !== 200 || ! is_array($cons) || blank($cons['consignment_id'] ?? null)) {
-            throw ValidationException::withMessages(['courier' => __('commerce::shipment.refuse.courier_said_no')]);
+            throw Refusal::of($account, $answer);
         }
 
         return new Booked((string) $cons['consignment_id'], isset($cons['tracking_code']) ? (string) $cons['tracking_code'] : null, null, $cons);
@@ -68,6 +69,39 @@ final class Steadfast implements Courier
         $word = (string) ($answer['delivery_status'] ?? '');
 
         return new Tracked(self::WORDS[$word] ?? null, $word !== '' ? $word : null, null, $answer);
+    }
+
+    /** ⓘ ব্যালান্স জিজ্ঞেস — Steadfast-এর কাছে সবচেয়ে হালকা প্রশ্ন, দুটো চাবিই লাগে */
+    public function check(CourierAccount $account): ConnectionCheck
+    {
+        $answer = $this->call($account, 'get', '/get_balance', [], false);
+
+        return (int) ($answer['status'] ?? 0) === 200 && array_key_exists('current_balance', $answer)
+            ? ConnectionCheck::works(__('commerce::shipment.balance', ['amount' => Money::format((string) $answer['current_balance'], 2)]))
+            : ConnectionCheck::fails($answer === [] ? null : Refusal::words($account, $answer));
+    }
+
+    public function has(CourierAccount $account, string $invoice): ?bool
+    {
+        $answer = $this->call($account, 'get', '/status_by_invoice/'.rawurlencode($invoice), [], false);
+
+        return match (true) {
+            filled($answer['delivery_status'] ?? null) => true,
+            (int) ($answer['status'] ?? 0) === 404 => false,
+            default => null,
+        };
+    }
+
+    /** ⓘ Steadfast-এর API-তে বাতিল নেই (কাগজে কেবল ফেরতের অনুরোধ) — তার পোর্টালে */
+    public function cancel(CourierAccount $account, Shipment $shipment): bool
+    {
+        return false;
+    }
+
+    /** ⓘ Steadfast ঠিকানা থেকেই এলাকা বোঝে — নম্বর লাগে না */
+    public function places(CourierAccount $account, string $level, ?int $parent): array
+    {
+        return [];
     }
 
     public function hookConsignment(CourierAccount $account, array $input, array $headers): ?string
@@ -94,14 +128,21 @@ final class Steadfast implements Courier
                 'Api-Key' => $account->secret('api_key'),
                 'Secret-Key' => $account->secret('secret_key'),
             ]);
-            $answer = ($verb === 'get' ? $request->get(self::BASE.$path) : $request->post(self::BASE.$path, $body))->json();
+            $response = $verb === 'get' ? $request->get(self::BASE.$path) : $request->post(self::BASE.$path, $body);
+            $answer = $response->json();
+
+            // ⓘ লেখা ছাড়া 4xx (ভুল চাবি, নেই এমন নম্বর) — কুরিয়ার উত্তর দিয়েছে, তাই "উত্তর নেই" নয়
+            if (! is_array($answer) && $response->clientError()) {
+                $answer = ['status' => $response->status(), 'message' => 'HTTP '.$response->status()];
+            }
         } catch (Throwable) {
             $answer = null;
         }
 
         if (! is_array($answer)) {
             if ($mustAnswer) {
-                throw ValidationException::withMessages(['courier' => __('commerce::shipment.refuse.courier_down')]);
+                // ⛔ অনুরোধ গেছে, উত্তর নেই — পার্সেল হয়তো হয়ে গেছে
+                throw BookingUnsure::withMessages(['courier' => __('commerce::shipment.refuse.unsure')]);
             }
 
             return [];

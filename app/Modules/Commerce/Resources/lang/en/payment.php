@@ -30,6 +30,13 @@ return [
     'keep_hint' => 'Leave blank to keep the saved key.',
     'save' => 'Save',
     'saved' => 'Gateway saved.',
+    'connection' => [
+        'check' => 'Check connection',
+        'ok' => 'Connected — the keys work.',
+        'no' => 'The keys were not accepted.',
+        'silent' => 'No answer — try again shortly.',
+    ],
+    'waiting' => 'Your payment is being checked. If money was taken, do not pay again — the order will turn paid by itself.',
     'pay_now' => 'Pay online now — :amount',
     'or' => 'or',
     'book' => 'Put in the books',
