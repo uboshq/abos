@@ -234,7 +234,7 @@ final class PayLinks
     /** The try for a gateway's transaction number, any company */
     public function forTran(string $tran): ?WebPayment
     {
-        if (preg_match('/^B[0-9]{6}[A-Z0-9]{14}$/', $tran) !== 1) {
+        if (preg_match('/^B[0-9]{6}[A-Z0-9]{13,14}$/', $tran) !== 1) {
             return null;
         }
 

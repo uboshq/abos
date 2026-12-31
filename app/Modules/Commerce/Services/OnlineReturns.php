@@ -291,7 +291,8 @@ final class OnlineReturns
         try {
             $fresh = OnlineReturn::query()->with('salesReturn')->findOrFail($row->id);
 
-            if ($fresh->online_refund_id !== null) {
+            // ⓘ প্রত্যাখ্যাত ফেরতে টাকা যায়নি — আবার চাওয়া যায়
+            if ($fresh->online_refund_id !== null && $fresh->refund?->status !== OnlineRefund::REJECTED) {
                 throw ValidationException::withMessages(['refund' => __('commerce::return.refuse.already_refunded')]);
             }
 

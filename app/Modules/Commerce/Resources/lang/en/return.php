@@ -41,7 +41,8 @@ return [
     'narration' => 'Online order :no — return :rma',
     'refund' => 'Give the money back',
     'refunded' => 'Refund of :amount sent through online refunds (waits for signing if that is on).',
-    'money_back' => 'Money on its way back',
+    'money_back_done' => 'Money given back',
+    'write_number' => 'Enter the number on the order page',
     // ⭐ E3 ফাঁক — পুরো কিট ফেরত
     'whole_kit' => 'Whole kit: :name (up to :max)',
     'kit_note' => 'kit returned: :kits',
