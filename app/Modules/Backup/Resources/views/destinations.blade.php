@@ -47,7 +47,7 @@
                                 <div class="min-w-0">
                                     <p class="truncate font-medium">{{ $destination->name }}</p>
                                     <p class="text-2xs text-(--color-ink-muted)">
-                                        {{ $destination->driver }} · {{ $destination->kind }}
+                                        {{ __('backup::screen.driver_'.$destination->driver) }} · {{ __('backup::screen.kind_'.$destination->kind) }}
                                     </p>
                                 </div>
 
@@ -101,37 +101,18 @@
         <section data-boxed
                  class="rounded-(--radius-card) border border-(--color-border)
                         bg-(--color-surface-card) p-4">
-            <h2 class="mb-2 font-semibold">{{ __('core.action.create') }}</h2>
+            <h2 class="mb-2 font-semibold">{{ __('backup::screen.new_destination') }}</h2>
 
             <form method="POST" action="{{ route('backup.destination.store') }}" class="space-y-3">
                 @csrf
 
                 <x-ui.field name="name" :label="__('core.table.name')" :value="old('name')" required />
 
-                <label class="block">
-                    <span class="mb-1 block text-2xs font-semibold uppercase tracking-wide
-                                 text-(--color-ink-muted)">{{ __('backup::menu.destinations') }}</span>
-                    <select name="driver"
-                            class="h-(--spacing-field) w-full rounded-(--radius-field) border
-                                   border-(--color-border) bg-(--color-surface-app) px-2 text-sm">
-                        @foreach ($drivers as $driver)
-                            <option value="{{ $driver }}">{{ $driver }}</option>
-                        @endforeach
-                    </select>
-                </label>
+                <x-ui.select name="driver" :label="__('backup::screen.driver')" :selected="old('driver')"
+                             :options="collect($drivers)->mapWithKeys(fn ($d) => [$d => __('backup::screen.driver_'.$d)])" />
 
-                <label class="block">
-                    <span class="mb-1 block text-2xs font-semibold uppercase tracking-wide
-                                 text-(--color-ink-muted)">{{ __('core.table.type') }}</span>
-                    <select name="kind"
-                            class="h-(--spacing-field) w-full rounded-(--radius-field) border
-                                   border-(--color-border) bg-(--color-surface-app) px-2 text-sm">
-                        <option value="secondary">secondary</option>
-                        <option value="offline">offline</option>
-                        <option value="offsite">offsite</option>
-                        <option value="primary">primary</option>
-                    </select>
-                </label>
+                <x-ui.select name="kind" :label="__('core.table.type')" :selected="old('kind', 'secondary')"
+                             :options="collect(['secondary', 'offline', 'offsite', 'primary'])->mapWithKeys(fn ($k) => [$k => __('backup::screen.kind_'.$k)])" />
 
                 {{--
                     সার্ভার যে ড্রাইভগুলো দেখতে পায়।
@@ -144,7 +125,7 @@
                     <div>
                         <p class="mb-1 text-2xs font-semibold uppercase tracking-wide
                                   text-(--color-ink-muted)">
-                            {{ __('backup::menu.destinations') }}
+                            {{ __('backup::screen.drives_seen') }}
                         </p>
                         <ul class="space-y-1 text-2xs">
                             @foreach ($drives as $drive)

@@ -36,7 +36,7 @@ final class Standard
      * @param  list<string>  $of  যার-যার কলাম (`customer_id`, `warehouse_id` …) — নাম আসে মডেলের একই নামের সম্পর্ক থেকে, তাই কোর কোনো মডিউলের নাম জানে না
      * @param  array<string, array{0: string, 1: string, 2: array<int|string, string>|string}>  $picks  চাবি => [নাম, কলাম, মান => নাম, বা অনুবাদের গোড়া] — অবস্থা, ধরন…; গোড়া
      *                                                                                                  দিলে ঘরে কেবল সেই মান যা এই তালিকায় আছে (বাতিল লুকানো তালিকায় "বাতিল" ঘর নেই)
-     * @return Closure(Builder<Model>): Builder<Model>
+     * @return Closure(Builder<covariant Model>): Builder<covariant Model>
      */
     public static function on(?string $dates = null, ?string $by = null, ?string $active = null, ?string $branch = null, array $of = [], array $picks = [], ?string $dateLabel = null): Closure
     {

@@ -19,9 +19,7 @@ use App\Modules\Documents\Http\Controllers\DocumentSignatureController;
 use App\Modules\Documents\Http\Controllers\DocumentTemplateController;
 use App\Modules\Documents\Http\Controllers\DocumentVersionController;
 use App\Modules\Documents\Http\Controllers\DocumentWorkflowController;
-use App\Modules\Documents\Http\Controllers\PlanController;
 use App\Modules\Documents\Services\DocumentAdministration;
-use App\Modules\Documents\Support\DocumentPlan;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -39,7 +37,8 @@ use Illuminate\Support\Facades\Route;
  * আসল পর্দার ঠিকানা (center, mine, recent, upload) ঐ তালিকায় আর নেই।
  */
 Route::middleware(['auth', 'can:documents.view'])->prefix('documents')->group(function () {
-    Route::get('/', [PlanController::class, 'dashboard'])->name('dashboard');
+    // ⓘ পুরনো ঠিকানা (পরিকল্পনার পাতা ছিল) — এখন আসল ড্যাশবোর্ডে যায় (৩১ ডিসেম্বর ২০২৬)
+    Route::redirect('/', '/dashboard/documents')->name('dashboard');
 
     Route::get('/center', [DocumentController::class, 'index'])->name('index');
     Route::get('/mine', [DocumentController::class, 'mine'])->name('mine');
@@ -185,11 +184,4 @@ Route::middleware(['auth', 'can:documents.view'])->prefix('documents')->group(fu
             ->whereNumber('version')->scopeBindings()
             ->middleware('can:restoreVersion,document')->name('version.restore');
     });
-
-    // ⓘ সব পর্দা আসল হয়ে গেলে (১ ডিসেম্বর ২০২৬, ইনবক্স আর প্রিয়) তালিকা খালি — তখন এই দরজাই নেই, ফাঁকা নামে কিছু খোলে না
-    if (DocumentPlan::screenSlugs() !== []) {
-        Route::get('/{screen}', [PlanController::class, 'show'])
-            ->whereIn('screen', DocumentPlan::screenSlugs())
-            ->name('screen');
-    }
 });

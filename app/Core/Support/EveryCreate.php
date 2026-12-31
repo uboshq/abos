@@ -70,7 +70,7 @@ final class EveryCreate
         $closed = (array) config('create_menu.closed', []);
         $out = [];
 
-        foreach (Route::getRoutes() as $route) {
+        foreach (Route::getRoutes()->getRoutes() as $route) {
             $name = (string) $route->getName();
 
             if (str_ends_with($name, '.create') && in_array('GET', $route->methods(), true) && $route->parameterNames() === []
@@ -114,7 +114,7 @@ final class EveryCreate
             foreach ($this->registry->all() as $module) {
                 foreach ($module->menu as $rows) {
                     foreach ($rows as $row) {
-                        if (($row['route'] ?? null) === $list) {
+                        if ($row['route'] === $list) {
                             return (string) $row['label'];
                         }
                     }

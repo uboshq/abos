@@ -70,4 +70,15 @@ return [
     'step_4' => 'Run php artisan migrate --force — any table added after the dump will be created.',
     'step_5' => 'Log in as the owner and check today\'s ledger and cash balance — transactions after the dump time must be entered again.',
     'days_old' => ':days days ago',
+
+    // ── গন্তব্য ──────────────────────────────────────────────────────
+    'driver' => 'Where to keep it',
+    'driver_local' => 'Folder or drive',
+    'kind_secondary' => 'Second copy',
+    'kind_offline' => 'Offline copy (pen drive)',
+    'kind_offsite' => 'Off-site copy',
+    'kind_primary' => 'Primary',
+    'drives_seen' => 'Drives the server can see',
+    'new_destination' => 'New destination',
+    'no_runs' => 'No nightly backup here.',
 ];

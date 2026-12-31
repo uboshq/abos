@@ -417,7 +417,7 @@ final class RetailBooksController
 
     /**
      * @param  list<string>  $columns
-     * @param  Collection<int, list<mixed>>  $rows
+     * @param  Collection<int, covariant array<int, mixed>>  $rows
      * @param  array{href: string, text: string}|null  $action
      */
     private function page(Request $request, string $page, array $columns, $rows, ?string $from = null, ?string $to = null, ?array $action = null, ?string $search = null): View

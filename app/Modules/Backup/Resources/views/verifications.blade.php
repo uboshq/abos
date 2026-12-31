@@ -117,6 +117,8 @@
 
             <x-ui.pager :rows="$runs" />
         </section>
+    @else
+        <x-ui.empty-state :message="__('backup::screen.no_runs')" />
     @endif
 
     {{-- ⓘ খালি হলেও "০টি সারি" — যে রাতগুলো নেই, সেটাও একটা উত্তর --}}
