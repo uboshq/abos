@@ -1,5 +1,19 @@
 # What's new
 
+## 1.6.0 — 31-12-2026
+
+- The "+" button on top holds every "new" action: the current module first, the rest by module, with a search box. Each person sees only what they may do.
+- A filter bar beside the lists: date, branch, status, customer or supplier, who entered it — whichever fits that list.
+- One folded "Reports" entry in each module's menu; the report centre holds the reports of every module in order.
+- Master data gathers the main lists of every module; they still open from their own module too.
+- New shop reports: by category, by hour, by weekday and hour, profit by bill and by cashier, and the effect of a price change.
+- Counter: Ctrl+L locks the screen; a card machine can be tied to its own bank; when buying a used phone, a code sent to the seller's mobile can be checked (switched on in the settings, off at first).
+- Retail and office sales now use the same counter; saving a bill is faster than before.
+- The System and administration pages are laid out afresh, on the phone too.
+- Sign-in can be limited to the office network; many users can be brought in from one file.
+- New modules, where a business has them on: Production, CRM, Service, Beauty & salon, Restaurant, Digital commerce.
+- Many security and accounting fixes.
+
 ## 1.5.6 — 14-12-2026
 
 - POS: gadget-shop sale, exchange and buy-back on one screen; the customer display shows the right amount.
