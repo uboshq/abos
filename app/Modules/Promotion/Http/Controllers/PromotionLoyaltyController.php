@@ -95,6 +95,7 @@ final class PromotionLoyaltyController extends Controller implements HasMiddlewa
         $base = fn () => $this->visibleCustomers($request->user())->search($request->query('q'))->whereIn('id', $holders);
         $filters = \App\Core\ListFilter\Columns::set([
             \App\Core\ListFilter\Columns::is('branch', __('core.company.branch'), 'branch_id', \App\Models\Branch::query()->orderBy('code')->get()->mapWithKeys(fn ($b) => [$b->id => $b->name()])->all()),
+            \App\Core\ListFilter\Columns::between(__('core.list_filter.created_on'), 'customers.created_at', bar: false),
         ]);
         $rows = $base();
         $filters->apply($rows, $request);

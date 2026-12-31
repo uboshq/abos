@@ -19,6 +19,7 @@ use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
+use App\Core\ListFilter\Standard;
 use App\Core\Panels\FactRegistry;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\NotificationService;
@@ -298,6 +299,8 @@ class ApprovalInboxController extends Controller implements HasMiddleware
             $branch,
             $band,
         );
+        // ⭐ কবে চাওয়া হয়েছে — চিপের সংখ্যা আর মোটও এর পরে গোনা (মালিক, ৩১ ডিসেম্বর ২০২৬; [[Standard]])
+        $filtered = $filtered->tap(Standard::on(dates: 'created_at', dateLabel: (string) __('core.list_filter.date')));
 
         /*
          * কাজ ধরে চিপ — §২.২।

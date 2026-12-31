@@ -36,7 +36,7 @@ final class SalesLeadFacts implements LeadFacts
 
     public function quality(User $user, ?int $ownerId, int $perPage, string $pageName): array
     {
-        return \App\Core\Support\FieldFill::of($this->open($user, $ownerId), self::QUALITY_FIELDS, ['document_no', 'name', 'owner_user_id'], $perPage, $pageName);
+        return \App\Core\Support\FieldFill::of($this->open($user, $ownerId)->tap(\App\Core\ListFilter\Standard::on(dates: 'created_at')), self::QUALITY_FIELDS, ['document_no', 'name', 'owner_user_id'], $perPage, $pageName);
     }
 
     public function quietOpenLeads(User $user, string $before, ?int $ownerId = null): array

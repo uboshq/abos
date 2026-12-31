@@ -245,7 +245,7 @@ return [
         'kinds' => ['terms' => 'শর্তাবলি', 'privacy' => 'গোপনীয়তা নীতি', 'dpa' => 'তথ্য-প্রক্রিয়া চুক্তি (DPA)', 'sla' => 'সেবার মান চুক্তি (SLA)'],
     ],
     'print' => [
-        'print' => 'ছাপুন', 'bill_button' => 'ছাপার বিল', 'bill_heading' => 'কর চালানপত্র / বিল', 'bill_sub' => 'মূসক-৬.৩ ধাঁচ', 'buyer' => 'ক্রেতা',
+        'print' => 'ছাপুন', 'bill_button' => 'ছাপার বিল', 'bill_heading' => 'কর চালানপত্র / বিল', 'bill_sub' => 'মূসক-6.3 ধাঁচ', 'buyer' => 'ক্রেতা',
         'prepared_by' => 'প্রস্তুতকারী', 'authorised' => 'অনুমোদিত স্বাক্ষর', 'receipt_heading' => 'টাকা পাওয়ার রসিদ', 'received_from' => 'যার কাছ থেকে', 'receipt_no' => 'রসিদ নম্বর', 'left_due' => 'বাকি বকেয়া',
     ],
     'staff_fails' => 'শেষ 30 দিনে :n বার ভুল চেষ্টা',

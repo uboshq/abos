@@ -151,9 +151,9 @@ final class BeautyListFilters
     }
 
     /** @param array<int, string> $branches */
-    public static function backbar(array $branches, int $branch): FilterSet
+    public static function backbar(Request $r, array $branches, int $branch): array
     {
-        return new FilterSet([Facets::one('branch', __('beauty::lists.branch'), $branches, (string) $branch)]);
+        return Facets::panel([Facets::one('branch', __('beauty::lists.branch'), $branches, (string) $branch)], $r);
     }
 
     /** @param array<int, string> $branches */

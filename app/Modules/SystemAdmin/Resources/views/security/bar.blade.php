@@ -18,6 +18,7 @@
             ['on' => __('system_admin::security.on'), 'required' => __('system_admin::security.required_not_set'), 'off' => __('system_admin::security.off')]),
         \App\Core\ListFilter\Facets::pick('state', __('system_admin::security.state'),
             ['active' => __('system_admin::security.active'), 'inactive' => __('system_admin::security.inactive')]),
+        \App\Core\ListFilter\Facets::dates(__('system_admin::security.last_in')),
     ] : [
         \App\Core\ListFilter\Facets::pick('reason', __('system_admin::security.reason'),
             collect($reasons)->mapWithKeys(fn ($r) => [$r => __('system_admin::security.reason_'.$r)])->all()),

@@ -67,7 +67,7 @@ final class ApprovalDelegationController extends Controller implements HasMiddle
             Columns::is('to', (string) __('approval::field.delegate_to'), 'to_user_id', User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->whereIn('id', (clone $mine)->distinct()->pluck('to_user_id'))->orderBy('name')->pluck('name', 'id')->all()),
         ]);
         $whole = clone $mine;
-        $filters = $filters->plus(Standard::facets(clone $whole, by: 'created_by'));
+        $filters = $filters->plus(Standard::facets(clone $whole, dates: 'starts_on', by: 'created_by', dateLabel: (string) __('approval::field.starts_on')));
         $filters->apply($mine, $request);
         $given = $mine
             ->with('to')

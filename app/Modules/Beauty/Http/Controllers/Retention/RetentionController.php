@@ -77,6 +77,7 @@ final class RetentionController extends Controller
         $data = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'branch_id' => ['nullable', 'integer']]);
         $term = trim((string) ($data['q'] ?? ''));
         $query = $lapsed->query($band)
+            ->tap(Standard::on(dates: 'created_at'))
             ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('customers.name_en', 'like', '%'.$term.'%')
                 ->orWhere('customers.name_bn', 'like', '%'.$term.'%')->orWhere('customers.phone', 'like', '%'.$term.'%')))
             ->when(isset($data['branch_id']), fn ($q) => $q->where('customers.branch_id', (int) $data['branch_id']));

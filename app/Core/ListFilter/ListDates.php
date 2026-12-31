@@ -40,6 +40,16 @@ final class ListDates
         return $query;
     }
 
+    /**
+     * ঠিকানার দুই দিন (Y-m-d) — যে তালিকার সারি কোয়েরি নয়, হিসাব (যেমন কার শেষ লগইন কবে), সে নিজে ছাঁকে।
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    public static function range(Request $request): array
+    {
+        return [self::day($request->query('from')), self::day($request->query('to'))];
+    }
+
     private static function day(mixed $raw): ?string
     {
         $raw = is_string($raw) ? trim($raw) : '';

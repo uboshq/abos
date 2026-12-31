@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Http\Controllers\Backbar;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -48,7 +49,8 @@ final class BackbarRestockController extends Controller
         [$main, $backbar] = $this->pair($branch);
 
         $need = ServiceRecipe::query()->selectRaw('product_id, MAX(qty) as per_service')->groupBy('product_id')->pluck('per_service', 'product_id');
-        $products = Product::query()->whereIn('id', $need->keys()->all() ?: [0]);
+        $products = Product::query()->whereIn('id', $need->keys()->all() ?: [0])
+            ->tap(Standard::on(dates: 'created_at'));
         $sort = \App\Modules\Beauty\Support\BeautyLists::sort($products, $request, ['name' => fn ($q) => $q->orderBy('name_en'), 'recent' => fn ($q) => $q->orderByDesc('id')]);
         $rows = $products->paginate(PerPage::of())->withQueryString();
         $rows->getCollection()->transform(function (Product $p) use ($stock, $main, $backbar, $need) {
@@ -63,7 +65,7 @@ final class BackbarRestockController extends Controller
         return view('beauty::backbar.restock', [
             'menu' => $this->menu->forUser($request->user()),
             'branches' => $branches, 'branch' => $branch, 'main' => $main, 'backbar' => $backbar, 'rows' => $rows, 'sort' => $sort,
-            'filters' => \App\Core\ListFilter\Panel::plain(\App\Modules\Beauty\Support\BeautyListFilters::backbar($branches, $branch), $request),
+            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::backbar($request, $branches, $branch),
         ]);
     }
 

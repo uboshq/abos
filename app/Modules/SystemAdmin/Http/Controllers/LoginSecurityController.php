@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\SystemAdmin\Http\Controllers;
 
+use App\Core\ListFilter\ListDates;
 use App\Core\Security\IdleClock;
 use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
@@ -124,10 +125,15 @@ final class LoginSecurityController extends Controller implements HasMiddleware
         $step = str(PhoneInput::posted($request, 'two_step'))->value();
         $state = str(PhoneInput::posted($request, 'state'))->value();
 
+        [$from, $to] = ListDates::range($request);
+
         $rows = $rows
             ->filter(fn (array $r): bool => $find === '' || str_contains(mb_strtolower($r['user']->name.' '.$r['user']->email), $find))
             ->filter(fn (array $r): bool => $step === '' || self::twoStepOf($r) === $step)
-            ->filter(fn (array $r): bool => ! in_array($state, ['active', 'inactive'], true) || (bool) $r['user']->is_active === ($state === 'active'));
+            ->filter(fn (array $r): bool => ! in_array($state, ['active', 'inactive'], true) || (bool) $r['user']->is_active === ($state === 'active'))
+            // ⭐ শেষ লগইন কোন দিনের মধ্যে — কখনো না ঢোকা মানুষ পরিসর দিলে আসেন না
+            ->filter(fn (array $r): bool => ($from === null && $to === null)
+                || ($r['last_in'] !== null && ($from === null || substr((string) $r['last_in'], 0, 10) >= $from) && ($to === null || substr((string) $r['last_in'], 0, 10) <= $to)));
 
         return match ($request->query('sort')) {
             'last_in' => $rows->sortByDesc(fn (array $r): string => (string) $r['last_in']),

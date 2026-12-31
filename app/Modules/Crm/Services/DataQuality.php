@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Services;
 
 use App\Core\Contracts\LeadFacts;
+use App\Core\ListFilter\Standard;
 use App\Core\Support\FieldFill;
 use App\Models\User;
 use App\Modules\Crm\Models\Activity;
@@ -35,9 +36,9 @@ final class DataQuality
     public function of(string $object, User $user, ?int $ownerId = null): array
     {
         return match ($object) {
-            'customers' => [...FieldFill::of(Customer::query()->inViewedBranch()->where('customers.is_active', true),
+            'customers' => [...FieldFill::of(Customer::query()->inViewedBranch()->where('customers.is_active', true)->tap(Standard::on(dates: 'created_at')),
                 self::CUSTOMER_FIELDS, ['code', 'name_en', 'name_bn']), 'fields' => self::CUSTOMER_FIELDS],
-            'contacts' => [...FieldFill::of(Contact::query(), self::CONTACT_FIELDS, ['name', 'customer_id', 'lead_id']), 'fields' => self::CONTACT_FIELDS],
+            'contacts' => [...FieldFill::of(Contact::query()->tap(Standard::on(dates: 'created_at')), self::CONTACT_FIELDS, ['name', 'customer_id', 'lead_id']), 'fields' => self::CONTACT_FIELDS],
             default => [...$this->leads->quality($user, $ownerId, 25, 'page'), 'fields' => LeadFacts::QUALITY_FIELDS],
         };
     }

@@ -55,6 +55,7 @@ final class UsedSellerController extends Controller implements HasMiddleware
             });
 
         $filters = Columns::set([
+            Columns::between(__('sales::used_seller.last_on'), 'bought.last_on'),
             (new ChoiceFacet('times', __('sales::used_seller.times'), [
                 'once' => ['label' => __('sales::used_seller.once'), 'apply' => fn (Builder $w) => $w->where('bought.buys', 1)],
                 'again' => ['label' => __('sales::used_seller.again'), 'tone' => 'warning', 'apply' => fn (Builder $w) => $w->where('bought.buys', '>', 1)],

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Executive\Http\Controllers;
 
+use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
@@ -68,6 +69,7 @@ final class LinksController extends Controller implements HasMiddleware
             ->when(in_array($request->query('kind'), ['customer', 'supplier'], true), fn ($q) => $request->query('kind') === 'customer'
                 ? $q->where('party_type', SisterLink::CUSTOMER)
                 : $q->where('party_type', '!=', SisterLink::CUSTOMER))
+            ->tap(Standard::on(dates: 'created_at'))
             ->orderBy('company_id')
             ->orderBy('id')
             ->paginate(\App\Core\Support\PerPage::of())

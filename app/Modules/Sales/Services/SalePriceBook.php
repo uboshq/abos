@@ -47,6 +47,8 @@ final class SalePriceBook
                     ->orWhere('name_en', 'like', $like)
                     ->orWhere('name_bn', 'like', $like));
             })
+            // ⭐ কবে যোগ হওয়া পণ্য — নতুন মালের দাম এক টানে দেখা (মালিক, ৩১ ডিসেম্বর ২০২৬)
+            ->tap(\App\Core\ListFilter\Standard::on(dates: 'created_at'))
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
             ->tap(fn ($w) => \App\Core\ListFilter\ListSort::apply($w, $sort, ['name_az' => ['name_en', 'asc'], 'name_za' => ['name_en', 'desc'], 'code' => ['code', 'asc'], 'amount_high' => ['sale_price', 'desc'], 'amount_low' => ['sale_price', 'asc']]))
             ->paginate(\App\Core\Support\PerPage::of())
