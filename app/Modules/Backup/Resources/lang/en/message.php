@@ -22,4 +22,6 @@ return [
     'failed_detail_hidden' => 'the backup was not made — only a super admin sees the details',
     // Verification failed: 14 Oct 2026
     'verification_failed' => 'The backup was taken but could not be restored in the check. Nothing can be restored from this copy. Take it again and look at the reason.',
+    'lock_on' => 'The lock on outside copies is on. Key mark: :mark',
+    'lock_keep_the_key' => 'Put this line in .env, and keep the key outside the server too (not beside the backups). Lose it and the locked copies never open again.',
 ];

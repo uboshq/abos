@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Services;
 
 use App\Core\Services\Backup\BackupLock;
+use App\Core\Services\Backup\BackupSeal;
 use App\Core\Services\Backup\PdoDumper;
 use App\Core\Services\Backup\PdoLoader;
 use App\Core\Services\Backup\ShellAvailability;
@@ -395,7 +396,8 @@ final class BackupService
             return null;
         }
 
-        $files = glob(rtrim($mirror, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'abos-*.sql.gz') ?: [];
+        $files = glob(rtrim($mirror, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'abos-*.sql.gz*') ?: [];
+        $files = array_values(array_filter($files, fn (string $f): bool => preg_match('/\.sql\.gz(\.lock)?$/', $f) === 1));
 
         sort($files);
 
@@ -632,6 +634,20 @@ final class BackupService
     /** gzip খোলা, একই কারণে টুকরো টুকরো করে। */
     private function decompress(string $source, string $target): void
     {
+        // ⭐ তালা দেওয়া কপি (পেনড্রাইভ বা অন্য মেশিন থেকে ফেরানো) — আগে তালা খোলা, পাশের একটা অস্থায়ী ফাইলে ([[BackupSeal]])
+        if (BackupSeal::isSealed($source)) {
+            $opened = $target.'.gz';
+
+            try {
+                app(BackupSeal::class)->unseal($source, $opened);
+                $this->decompress($opened, $target);
+            } finally {
+                @unlink($opened);
+            }
+
+            return;
+        }
+
         $in = gzopen($source, 'rb');
 
         if ($in === false) {
@@ -768,6 +784,15 @@ final class BackupService
         }
 
         $target = rtrim((string) $mirror, '/\\').DIRECTORY_SEPARATOR.basename($file);
+
+        // ⭐ চাবি বসানো থাকলে সার্ভারের বাইরের কপিতে তালা ([[BackupSeal]])
+        $seal = app(BackupSeal::class);
+
+        if ($seal->isOn()) {
+            $seal->seal($file, $target.BackupSeal::SUFFIX);
+
+            return $target.BackupSeal::SUFFIX;
+        }
 
         if (! @copy($file, $target)) {
             throw new RuntimeException("দ্বিতীয় গন্তব্যে কপি করা গেল না: {$target}");

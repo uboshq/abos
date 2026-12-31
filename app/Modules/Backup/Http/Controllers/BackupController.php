@@ -7,6 +7,7 @@ namespace App\Modules\Backup\Http\Controllers;
 use App\Core\Engines\Audit\AuditEngine;
 use App\Core\ListFilter\Facets;
 use App\Core\Security\WholeDatabaseAccess;
+use App\Core\Services\Backup\BackupSeal;
 use App\Core\Services\BackupService;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\DateFormat;
@@ -17,6 +18,7 @@ use App\Modules\Backup\Services\BackupRunner;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
@@ -226,6 +228,23 @@ class BackupController extends Controller
             'backup.downloaded',
             $wanted,
         );
+
+        // ⭐ চাবি বসানো থাকলে যা বাইরে যায় তা তালা দেওয়া ([[BackupSeal]]); চাবি ভুল হলে খোলা ফাইলও যায় না
+        $seal = app(BackupSeal::class);
+
+        if ($seal->isOn()) {
+            $locked = (string) tempnam(sys_get_temp_dir(), 'abos-lock');
+
+            try {
+                $seal->seal($path, $locked);
+            } catch (Throwable $e) {
+                @unlink($locked);
+
+                throw ValidationException::withMessages(['backup' => $e->getMessage()]);
+            }
+
+            return response()->download($locked, $wanted.BackupSeal::SUFFIX)->deleteFileAfterSend();
+        }
 
         return response()->download($path);
     }

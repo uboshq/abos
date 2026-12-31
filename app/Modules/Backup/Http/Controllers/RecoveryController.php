@@ -6,6 +6,7 @@ namespace App\Modules\Backup\Http\Controllers;
 
 use App\Core\ListFilter\Standard;
 use App\Core\Security\WholeDatabaseAccess;
+use App\Core\Services\Backup\BackupSeal;
 use App\Core\Services\BackupService;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
@@ -51,6 +52,7 @@ class RecoveryController extends Controller
             'keepDays' => (int) config('abos.backup.keep_days'),
             'directory' => (string) config('abos.backup.path'),
             'mirror' => $this->backups->mirrorPath(),
+            'lockMark' => $this->lockMark(),
             'destinations' => BackupDestination::query()->orderBy('name')->get(),
         ]);
     }
@@ -133,8 +135,25 @@ class RecoveryController extends Controller
             'lastPassed' => $lastPassed,
             'mirror' => $this->backups->mirrorPath(),
             'mirroredAt' => $this->backups->mirroredAt(),
+            'lockMark' => $this->lockMark(),
             'destinations' => BackupDestination::query()->where('is_active', true)->orderBy('name')->get(),
         ]);
+    }
+
+    /** ⓘ বাইরের কপির তালা: null = বন্ধ, '' = চাবিটা ভুল গড়নের, নয়তো চাবির চিহ্ন */
+    private function lockMark(): ?string
+    {
+        $seal = app(BackupSeal::class);
+
+        if (! $seal->isOn()) {
+            return null;
+        }
+
+        try {
+            return $seal->keyMark();
+        } catch (\Throwable) {
+            return '';
+        }
     }
 
     /**

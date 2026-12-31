@@ -75,5 +75,8 @@
                 <li>{{ __('backup::screen.'.$step) }}</li>
             @endforeach
         </ol>
+        @if ($lockMark)
+            <p class="mt-3 rounded-(--radius-field) bg-(--color-surface-sunken) px-3 py-2 text-sm" data-dr-lock>{{ __('backup::screen.lock_needs_key', ['mark' => $lockMark]) }}</p>
+        @endif
     </section>
 </x-layouts.app>

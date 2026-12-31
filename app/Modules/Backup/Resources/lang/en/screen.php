@@ -9,7 +9,7 @@ return [
     // ── Policy ───────────────────────────────────────────────────────
     'policy_title' => 'Backup policy',
     'policy_subtitle' => 'What actually runs — read from the server settings',
-    'policy_why_read_only' => 'These values live in the server settings (ABOS_BACKUP_AT, ABOS_BACKUP_KEEP_DAYS, ABOS_BACKUP_MIRROR). There are no edit boxes here, because the nightly backup reads them from there — a box on this screen would say "saved" while nothing changed. To change them, ask whoever looks after the server.',
+    'policy_why_read_only' => 'These values live in the server settings (ABOS_BACKUP_AT, ABOS_BACKUP_KEEP_DAYS, ABOS_BACKUP_MIRROR, ABOS_BACKUP_KEY). There are no edit boxes here, because the nightly backup reads them from there — a box on this screen would say "saved" while nothing changed. To change them, ask whoever looks after the server.',
     'every_night_at' => 'Every night at',
     'kept_for' => 'Kept for',
     'folder' => 'Stored in',
@@ -81,4 +81,8 @@ return [
     'drives_seen' => 'Drives the server can see',
     'new_destination' => 'New destination',
     'no_runs' => 'No nightly backup here.',
+    'lock' => 'Lock on outside copies',
+    'lock_off' => 'Off — anyone who gets a copy from a pen drive, the cloud or another machine can open it.',
+    'lock_on' => 'On, key mark :mark — copies this system sends outside the server do not open without the key. The server\'s own copies stay open.',
+    'lock_needs_key' => 'The copies this system sends outside are locked (key mark :mark). Before restoring one on a new server, set that key as ABOS_BACKUP_KEY in .env; without it the copy does not open.',
 ];

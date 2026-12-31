@@ -6,6 +6,7 @@ namespace App\Modules\Backup\Services;
 
 use App\Core\Engines\Backup\DestinationFactory;
 use App\Core\Security\WholeDatabaseAccess;
+use App\Core\Services\Backup\BackupSeal;
 use App\Core\Services\BackupService;
 use App\Core\Services\NotificationService;
 use App\Core\Support\CompanyContext;
@@ -48,6 +49,7 @@ final class BackupRunner
         private readonly BackupService $backups,
         private readonly DestinationFactory $factory,
         private readonly NotificationService $notify,
+        private readonly BackupSeal $seal,
     ) {}
 
     /**
@@ -370,6 +372,10 @@ final class BackupRunner
             ->where('is_active', true)
             ->get();
 
+        // ⭐ চাবি বসানো থাকলে যা বাইরে যায় তা তালা দেওয়া ([[BackupSeal]]); একবার বানিয়ে সব গন্তব্যে, শেষে মোছা
+        $locked = $this->seal->isOn() ? $file.BackupSeal::SUFFIX : null;
+        $sealed = false;
+
         foreach ($destinations as $destination) {
             try {
                 $driver = $this->factory->make($destination->driver, $destination->config ?? []);
@@ -387,11 +393,19 @@ final class BackupRunner
                  * থাকে — দেখতে ব্যাকআপের মতোই, আকারও প্রায় ঠিক, আর
                  * ফেরে না।
                  */
-                if (! $health->hasRoomFor((int) filesize($file))) {
+                // ⛔ তালা দেওয়া না গেলে খোলা কপি যায় না — গন্তব্যটাই ব্যর্থ, কারণসহ
+                if ($locked !== null && ! $sealed) {
+                    $this->seal->seal($file, $locked);
+                    $sealed = true;
+                }
+
+                $out = $locked ?? $file;
+
+                if (! $health->hasRoomFor((int) filesize($out))) {
                     throw new \RuntimeException('backup::health.no_room');
                 }
 
-                $driver->put($file, basename($file));
+                $driver->put($out, basename($out));
 
                 $destination->forceFill([
                     'last_checked_at' => now(),
@@ -412,6 +426,10 @@ final class BackupRunner
                     'reason' => mb_substr($e->getMessage(), 0, 200),
                 ];
             }
+        }
+
+        if ($sealed && $locked !== null) {
+            @unlink($locked);
         }
 
         return [$ok, $failed];

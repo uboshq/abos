@@ -40,6 +40,16 @@
                     <dd class="font-medium text-(--color-badge-danger-ink)">{{ __('backup::screen.no_second_copy') }}</dd>
                 @endif
             </div>
+            <div class="sm:col-span-2" data-backup-lock="{{ $lockMark === null ? 'off' : ($lockMark === '' ? 'bad' : 'on') }}">
+                <dt class="text-2xs text-(--color-ink-muted)">{{ __('backup::screen.lock') }}</dt>
+                @if ($lockMark === null)
+                    <dd class="font-medium">{{ __('backup::screen.lock_off') }}</dd>
+                @elseif ($lockMark === '')
+                    <dd class="font-medium text-(--color-badge-danger-ink)">{{ __('backup::error.bad_key') }}</dd>
+                @else
+                    <dd class="font-medium">{{ __('backup::screen.lock_on', ['mark' => $lockMark]) }}</dd>
+                @endif
+            </div>
         </dl>
 
         <p class="mt-4 max-w-(--spacing-prose-max) rounded-(--radius-field) bg-(--color-surface-sunken) px-3 py-2 text-sm text-(--color-ink-muted)">
