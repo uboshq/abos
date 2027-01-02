@@ -52,6 +52,7 @@ final class NoticeCategoryController extends Controller implements HasMiddleware
                 ->when(NoticePriority::tryFrom(PhoneInput::text($request, 'priority')), fn ($q, $p) => $q->where('default_priority', $p->value))
                 ->orderBy($request->query('sort') === 'name' ? 'name_en' : 'code')
                 ->tap(Standard::on(dates: 'created_at', active: 'is_active', by: 'created_by'))->paginate(PerPage::of())->withQueryString(),
+            'editing' => ctype_digit(PhoneInput::text($request, 'edit')) ? NoticeCategory::query()->findOrFail((int) PhoneInput::text($request, 'edit')) : null,
             'priorities' => collect(NoticePriority::cases())
                 ->mapWithKeys(fn (NoticePriority $p) => [$p->value => $p->label()]),
         ]);
@@ -93,6 +94,30 @@ final class NoticeCategoryController extends Controller implements HasMiddleware
             'is_active' => true,
             'created_by' => $request->user()?->id,
         ]);
+
+        return back()->with('saved', __('core.notice.category_saved'));
+    }
+
+    /** ⭐ ধরন শুধরানো — আগে বানানোর পর আর বদলানো যেত না (২ জানুয়ারি ২০২৭); ⓘ কোড বদলায় না, ওটাই পরিচয় */
+    public function update(Request $request, int $category): RedirectResponse
+    {
+        $row = NoticeCategory::query()->findOrFail($category);
+        $data = $request->validate([
+            'name_en' => ['required', 'string', 'max:120'],
+            'name_bn' => ['nullable', 'string', 'max:120'],
+            'default_priority' => ['nullable', 'string', Rule::in(array_column(NoticePriority::cases(), 'value'))],
+            'needs_approval' => ['nullable', 'boolean'],
+        ]);
+        $row->fill([...$data, 'needs_approval' => $request->boolean('needs_approval')])->save();
+
+        return redirect()->route('system_admin.notice.category.index')->with('saved', __('core.notice.category_saved'));
+    }
+
+    /** বন্ধ বা আবার চালু — ⓘ বন্ধ ধরন নতুন নোটিশে বাছা যায় না, পুরনো নোটিশে থেকে যায় */
+    public function switchState(int $category): RedirectResponse
+    {
+        $row = NoticeCategory::query()->findOrFail($category);
+        $row->forceFill(['is_active' => ! $row->is_active])->save();
 
         return back()->with('saved', __('core.notice.category_saved'));
     }

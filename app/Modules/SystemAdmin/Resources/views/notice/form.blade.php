@@ -74,7 +74,7 @@
                                   `\\` লিখলে ফাইলে `\` পড়ে, কিন্তু raw স্ট্রিংয়ে
                                   দুইটাই টিকে যায় — আর আউটপুটে সেটা দেখা যায় না।
                                   ⓘ তাই ক্লাসের নাম বসানো প্যাচ python দিয়ে নয়। --}}
-                             :options="\App\Models\NoticeCategory::query()->orderBy('code')->get()
+                             :options="\App\Models\NoticeCategory::query()->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $notice->notice_category_id))->orderBy('code')->get()
                                  ->mapWithKeys(fn ($c) => [$c->id => $c->code.' - '.$c->name()])"
                              placeholder="-"
                              :value="old('notice_category_id', $notice->notice_category_id)" />

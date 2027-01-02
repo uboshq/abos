@@ -27,6 +27,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -47,7 +48,7 @@ class LeaveController extends Controller implements HasMiddleware
             // ⓘ তালিকার দরজা নীতিতে ([[LeaveApplicationPolicy::viewAny()]]) — চাবি, বা দল থাকা ব্যবস্থাপক; মেনুর সারিও তাই
             new Middleware('can:viewAny,'.LeaveApplication::class, only: ['index']),
             new Middleware('can:hr.leave.view', only: ['create', 'types']),
-            new Middleware('can:hr.leave.manage', only: ['store', 'cancel', 'storeType', 'installTypes']),
+            new Middleware('can:hr.leave.manage', only: ['store', 'cancel', 'storeType', 'updateType', 'switchType', 'installTypes']),
             // ⓘ চাবি দরজায়; "কার ছুটি" — কর্মীর নিজের ব্যবস্থাপক বা HR — সেবায় ([[LeaveSigner]], ঘাটতির তালিকা #১৫)
             new Middleware('can:hr.leave.approve', only: ['approve', 'reject', 'recordDelivery', 'signDelivery', 'rejectDelivery']),
         ];
@@ -245,6 +246,9 @@ class LeaveController extends Controller implements HasMiddleware
         return view('hr::leave.types', [
             'menu' => $this->menu->forUser($request->user()),
             'types' => $types,
+            'editing' => $editing = $request->user()->can('hr.leave.manage') && ctype_digit(PhoneInput::text($request, 'edit'))
+                ? $this->ownType((int) PhoneInput::text($request, 'edit')) : null,
+            'paidLocked' => $editing !== null && $this->typeIsUsed($editing),
             // ⭐ কোনো প্রমিত ধরন বাকি থাকলেই — নতুন প্রমিত ধরন (মাতৃত্বকালীন) চলতি কোম্পানিতেও পৌঁছায় ([[LeaveTypeDefaults]], a6, ২১ অক্টোবর ২০২৬)
             'canInstallDefaults' => app(LeaveTypeDefaults::class)->anyMissing(),
         ]);
@@ -281,6 +285,55 @@ class LeaveController extends Controller implements HasMiddleware
         ]);
 
         return back()->with('saved', __('hr::message.leave_type_created'));
+    }
+
+    /**
+     * ⭐ ধরন শুধরানো — নাম, বছরের দিন; আগে ভুল লেখা ধরন শুধরানোর কোনো পথই ছিল না (২ জানুয়ারি ২০২৭)।
+     *
+     * ⛔ কোড বদলায় না — অর্জিত আর মাতৃত্বকালীন ছুটির নিয়ম কোড ধরে চলে ([[LeaveType::EARNED]])।
+     * ⛔ আবেদন হয়ে গেলে "বেতনসহ" বদলায় না: বেতনের হিসাব সেটা ধরন থেকেই পড়ে, তাই বদলালে পুরনো ছুটির বেতন কাটা উল্টে যেত।
+     */
+    public function updateType(Request $request, int $type): RedirectResponse
+    {
+        $row = $this->ownType($type);
+        $data = $request->validate([
+            'name_en' => ['required', 'string', 'max:120'],
+            'name_bn' => ['nullable', 'string', 'max:120'],
+            // ⓘ মাতৃত্বকালীন ছুটি আইনের দিনের কম নয়
+            'days_per_year' => ['required', 'numeric', 'min:'.($row->isMaternity() ? LeaveType::MATERNITY_DAYS : 0), 'max:365'],
+            'is_paid' => ['nullable', 'boolean'],
+        ]);
+        $paid = $request->boolean('is_paid');
+
+        if ($paid !== $row->is_paid && $this->typeIsUsed($row)) {
+            throw ValidationException::withMessages(['is_paid' => __('hr::validation.leave_type_paid_locked')]);
+        }
+
+        app(DuplicationEngine::class)->check(LeaveType::class, $data, (int) $row->id);
+        $row->fill([...$data, 'is_paid' => $paid])->save();
+
+        return redirect()->route('hr.leave_type.index')->with('saved', __('hr::message.leave_type_updated'));
+    }
+
+    /** বন্ধ বা আবার চালু — ⓘ বন্ধ ধরনে নতুন আবেদন হয় না, পুরনো আবেদন আর হিসাব যেমন ছিল তেমনই */
+    public function switchType(int $type): RedirectResponse
+    {
+        $row = $this->ownType($type);
+        $row->forceFill(['is_active' => ! $row->is_active])->save();
+
+        return back()->with('saved', __($row->is_active ? 'hr::message.leave_type_opened' : 'hr::message.leave_type_closed'));
+    }
+
+    /** ⛔ কেবল এই কোম্পানির নিজের ধরন — ভাগ করা তালিকার অন্য কোম্পানির ধরন দেখা যায়, বদলানো যায় না */
+    private function ownType(int $type): LeaveType
+    {
+        return LeaveType::query()->where('company_id', CompanyContext::id())->findOrFail($type);
+    }
+
+    private function typeIsUsed(LeaveType $type): bool
+    {
+        // ⓘ দেয়াল ছাড়া গোনা — অন্য শাখার বা অন্য কোম্পানির আবেদনও এই ধরনের
+        return LeaveApplication::query()->withoutGlobalScopes()->where('leave_type_id', $type->id)->exists();
     }
 
     /**

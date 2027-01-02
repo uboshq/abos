@@ -16,7 +16,10 @@
              : ($t->hasNoYearlyLimit() ? '—' : rtrim(rtrim((string) $t->days_per_year, '0'), '.'))],
         ['key' => 'paid', 'label' => __('hr::field.is_paid'), 'width' => '7rem',
          'render' => fn ($t) => $t->is_paid ? '✓' : '—'],
+        ['key' => 'state', 'label' => __('core.table.status'), 'width' => '7rem',
+         'render' => fn ($t) => \App\Core\Support\RowMenu::activeState($t)],
     ];
+    $canManage = auth()->user()?->can('hr.leave.manage') ?? false;
     // ⭐ এক সারির মাথা কেবল তিন ABOS রূপে ([[AbosHead]]); বাকি রূপ আগের মতো
     $abosHead = \App\Core\Support\AbosHead::on();
     $facetPanel = ! $abosHead ? null : \App\Core\ListFilter\Facets::panel([
@@ -66,36 +69,47 @@
             <x-ui.table
                 :empty="__('hr::message.no_leave_types')"
                 :rows="$types"
+                :row-menu="fn ($t) => view('hr::leave.partials.type-actions', ['row' => $t, 'canManage' => $canManage && (int) $t->company_id === \App\Core\Support\CompanyContext::id()])"
                 :columns="$columns" />
         </div>
 
         @can('hr.leave.manage')
-            <form method="POST" action="{{ route('hr.leave_type.store') }}"
+            <form method="POST" action="{{ $editing ? route('hr.leave_type.update', $editing->id) : route('hr.leave_type.store') }}" data-leave-type-form
                   class="rounded-(--radius-card) border border-(--color-border)
                          bg-(--color-surface-card) p-4">
                 @csrf
+                @if ($editing) @method('PUT') @endif
 
-                <h2 class="mb-3 font-semibold">{{ __('hr::action.add_type') }}</h2>
+                <h2 class="mb-3 font-semibold">{{ $editing ? __('core.action.edit').': '.$editing->code : __('hr::action.add_type') }}</h2>
 
                 <div class="space-y-3">
-                    <x-ui.field name="code" :label="__('hr::field.code')" :value="old('code')"
-                                :placeholder="__('core.create.code_auto')" />
-                    <x-ui.field name="name_en" :label="__('hr::field.leave_type_name_en')" :value="old('name_en')" required />
-                    <x-ui.field name="name_bn" :label="__('hr::field.leave_type_name_bn')" :value="old('name_bn')" />
+                    @unless ($editing)
+                        <x-ui.field name="code" :label="__('hr::field.code')" :value="old('code')"
+                                    :placeholder="__('core.create.code_auto')" />
+                    @endunless
+                    <x-ui.field name="name_en" :label="__('hr::field.leave_type_name_en')" :value="old('name_en', $editing?->name_en)" required />
+                    <x-ui.field name="name_bn" :label="__('hr::field.leave_type_name_bn')" :value="old('name_bn', $editing?->name_bn)" />
                     <x-ui.field name="days_per_year" type="number" step="0.5" min="0"
                                 :label="__('hr::field.days_per_year')"
-                                :value="old('days_per_year', 0)" required />
+                                :value="old('days_per_year', $editing ? (string) $editing->days_per_year : 0)" required />
 
                     {{-- বিনা বেতনের ছুটিতে এই ঘরটা খালি থাকে, আর তখন
                          অনুপস্থিতির মতোই বেতন কাটে। --}}
                     <label class="flex items-center gap-2 text-sm">
-                        <input type="checkbox" name="is_paid" value="1" @checked(old('is_paid', true))
-                               class="size-4">
+                        @if ($paidLocked && $editing->is_paid) <input type="hidden" name="is_paid" value="1"> @endif
+                        <input type="checkbox" name="is_paid" value="1" @checked($editing ? $editing->is_paid : old('is_paid', true))
+                               @disabled($paidLocked) class="size-4">
                         {{ __('hr::field.is_paid') }}
                     </label>
+                    @if ($paidLocked)
+                        <p class="text-xs text-(--color-ink-muted)">{{ __('hr::validation.leave_type_paid_locked') }}</p>
+                    @endif
                 </div>
 
                 <x-ui.button class="mt-3" type="submit" tone="primary">{{ __('hr::action.save') }}</x-ui.button>
+                @if ($editing)
+                    <x-ui.button class="mt-3" :href="route('hr.leave_type.index')">{{ __('core.action.cancel') }}</x-ui.button>
+                @endif
             </form>
         @endcan
     </div>

@@ -236,6 +236,10 @@ Route::middleware('auth')->prefix('system')->group(function () {
             ->name('notice.category.index');
         Route::post('/notices/categories', [NoticeCategoryController::class, 'store'])
             ->name('notice.category.store');
+        Route::put('/notices/categories/{category}', [NoticeCategoryController::class, 'update'])
+            ->whereNumber('category')->name('notice.category.update');
+        Route::post('/notices/categories/{category}/state', [NoticeCategoryController::class, 'switchState'])
+            ->whereNumber('category')->name('notice.category.state');
 
         Route::get('/notices/templates', [NoticeTemplateController::class, 'index'])
             ->name('notice.template.index');

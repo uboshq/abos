@@ -152,6 +152,8 @@ Route::middleware('auth')->prefix('hr')->group(function () {
         Route::get('/', [LeaveController::class, 'types'])->name('index');
         Route::post('/', [LeaveController::class, 'storeType'])->name('store');
         Route::post('/install-defaults', [LeaveController::class, 'installTypes'])->name('install');
+        Route::put('/{type}', [LeaveController::class, 'updateType'])->whereNumber('type')->name('update');
+        Route::post('/{type}/state', [LeaveController::class, 'switchType'])->whereNumber('type')->name('state');
     });
 
     /*
