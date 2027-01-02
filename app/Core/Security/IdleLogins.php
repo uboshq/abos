@@ -141,12 +141,13 @@ final class IdleLogins
                 ->where('company_id', $companyId)->where('user_id', $user->id)->where('is_active', true)
                 ->update(['is_active' => false, 'idle_warned_on' => null, 'updated_at' => now()]);
 
-            if ($shut === 0) {
-                return false;
-            }
-
             $elsewhere = DB::table('company_user')->where('company_id', '!=', $companyId)
                 ->where('user_id', $user->id)->where('is_active', true)->exists();
+
+            // ⓘ কোনো কোম্পানিতেই নেই অথচ লগইন খোলা — সেটাও বন্ধ হয়; অন্য কোম্পানির লোক এখান থেকে নয়
+            if ($shut === 0 && ($elsewhere || ! $user->is_active)) {
+                return false;
+            }
 
             if (! $elsewhere && $user->is_active) {
                 $user->forceFill(['is_active' => false])->save();
