@@ -10,4 +10,9 @@ final class ListAuditShard0Test extends ListAuditWalk
     {
         return 0;
     }
+
+    protected function kinds(): array
+    {
+        return [['ecommerce', 'DEMOSHOPBD'], ['factory', 'DEMOFACTORY'], ['main', 'DEMOUNIVER']];
+    }
 }

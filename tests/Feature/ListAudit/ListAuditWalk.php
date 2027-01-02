@@ -25,6 +25,41 @@ abstract class ListAuditWalk extends TestCase
 
     abstract protected function shard(): int;
 
+    /** @return list<array{0: string, 1: string}> demo business kind and its company code */
+    abstract protected function kinds(): array;
+
+    /** @var array<string, bool> */
+    private array $filled = [];
+
+    public function test_measure_with_demo_data(): void
+    {
+        $this->seed(DemoSeeder::class);
+        config(['abos.demo_site' => true]);
+        foreach ($this->kinds() as [$kind, $code]) {
+            try {
+                $exit = \Illuminate\Support\Facades\Artisan::call('demo:business', ['kind' => $kind, '--demo' => true]);
+            } catch (\Throwable $e) {
+                $exit = mb_substr($e->getMessage(), 0, 300);
+            }
+            fwrite(STDOUT, "\nDEMOFILL {$kind} {$exit}\n");
+            $company = Company::query()->where('code', $code)->first();
+            if ($company === null) {
+                continue;
+            }
+            $company->forceFill(['business_kinds' => ['full']])->save();
+            CompanyContext::set($company->id, $company->defaultBranch()?->id);
+            foreach (['restaurant.enabled', 'service.enabled', 'beauty.enabled', 'commerce.enabled', 'production.enabled', 'pos.enabled', 'sales.screen_pos'] as $key) {
+                app(SettingsService::class)->set($key, true);
+            }
+            $ids = \Illuminate\Support\Facades\DB::table('company_user')->where('company_id', $company->id)->orderBy('id')->pluck('user_id');
+            $user = User::query()->whereKey($ids)->get()->first(fn (User $u): bool => $u->hasRole(\App\Core\Services\PermissionSyncer::SUPER_ADMIN_ROLE)) ?? User::query()->whereKey($ids)->firstOrFail();
+            $user->forceFill(['current_company_id' => $company->id])->save();
+            $this->actingAs($user);
+            $this->walk($kind);
+        }
+        $this->assertNotSame([], $this->filled);
+    }
+
     public function test_measure(): void
     {
         $this->seed(DemoSeeder::class);
@@ -35,6 +70,11 @@ abstract class ListAuditWalk extends TestCase
             app(SettingsService::class)->set($key, true);
         }
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        $this->assertGreaterThan(50, $this->walk(''));
+    }
+
+    private function walk(string $kind): int
+    {
         $seen = 0;
         $i = 0;
 
@@ -44,7 +84,7 @@ abstract class ListAuditWalk extends TestCase
                 || preg_match('/logout|export|download|pdf|\.csv|print|callback|webhook|sso|oauth|saml|\.stream|sanctum|storage|^health/i', $name.' '.$route->uri()) === 1) {
                 continue;
             }
-            if ($i++ % 3 !== $this->shard()) {
+            if (($kind === '' && $i++ % 3 !== $this->shard()) || isset($this->filled[$name])) {
                 continue;
             }
             $response = $this->get(route($name));
@@ -67,6 +107,15 @@ abstract class ListAuditWalk extends TestCase
             }
             $x = $this->dom($html);
             $seen++;
+            $rows = $x->query('(//table)[1]/tbody/tr')->length;
+            if ($kind !== '') {
+                if ($rows === 0) {
+                    continue;
+                }
+                if ($rows >= 4) {
+                    $this->filled[$name] = true;
+                }
+            }
             $sorts = [];
             foreach ($x->query('//select[@name="sort"]/option') as $o) {
                 $sorts[] = $o instanceof DOMElement ? $o->getAttribute('value') : '';
@@ -88,14 +137,15 @@ abstract class ListAuditWalk extends TestCase
                 $sections[] = $s instanceof DOMElement ? $s->getAttribute('data-filter-section') : '';
             }
             fwrite(STDOUT, "\nLISTAUDIT ".json_encode([
-                'r' => $name, 'v' => $view, 'bar' => str_contains($html, 'data-filter-layout'), 'sec' => array_values(array_unique($sections)),
+                'r' => $name, 'k' => $kind, 'v' => $view, 'bar' => str_contains($html, 'data-filter-layout'), 'sec' => array_values(array_unique($sections)),
                 'sort' => $sorts, 'orders' => $orders, 'heads' => $heads, 'tables' => $x->query('//table')->length,
                 'rows' => $x->query('(//table)[1]/tbody/tr')->length, 'menu' => $x->query('//*[@data-row-menu]')->length > 0,
                 'rowbtn' => $x->query('//table/tbody/tr//button | //table/tbody/tr//form')->length, 'rowlink' => $x->query('//table/tbody/tr//a')->length,
                 'pager' => str_contains($html, 'name="per_page"') || str_contains($html, 'rel="next"'), 'search' => $x->query('//input[@name="q"]')->length > 0,
             ], JSON_UNESCAPED_UNICODE)."\n");
         }
-        $this->assertGreaterThan(50, $seen);
+
+        return $seen;
     }
 
     private function dom(string $html): DOMXPath
