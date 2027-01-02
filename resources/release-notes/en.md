@@ -1,5 +1,9 @@
 # What's new
 
+## 1.7.3 — 02-01-2027
+
+- Backup copies this system sends off the server, or lets you download, can be locked: they do not open without the key. It starts when a key is set and is off at first; the backup policy page shows the state.
+
 ## 1.7.2 — 31-12-2026
 
 - "+ New brand" and "+ New category" in the product form, and a new colour or photo in the purchase counter, save again; they are no longer stopped as "an older page".
