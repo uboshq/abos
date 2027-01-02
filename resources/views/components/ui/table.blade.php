@@ -66,7 +66,11 @@
                             সাথে লড়ে না।
                         --}}
                         {{-- ⭐ কলাম হিসেবে দেওয়া অ্যাকশনও (পণ্যের তালিকা) একই মাথা — `data-row-menu`, ডান ধারে (মালিক, ১৬ নভেম্বর ২০২৬: নাম কেবল মাথায়) --}}
-                        @php $isMenu = in_array($column['key'] ?? null, ['actions', 'action'], true); @endphp
+                        @php
+                            $isMenu = in_array($column['key'] ?? null, ['actions', 'action'], true);
+                            // ⭐ কলামের মাথায় চাপ দিলে সাজে — বারে যে সাজানো আছে কেবল তা-ই ([[HeaderSort]], ২ জানুয়ারি ২০২৭)
+                            $sorting = \App\Core\ListFilter\HeaderSort::link((string) ($column['key'] ?? ''), array_map(strval(...), array_column($normalised, 'key')));
+                        @endphp
                         <th @class([
                                 'text-end num' => $column['numeric'],
                                 'text-end' => $isMenu && ! $column['numeric'],
@@ -74,8 +78,13 @@
                             ])
                             @if ($column['width']) style="width: {{ $column['width'] }}" @endif
                             @if ($isMenu) data-row-menu @endif
+                            @if ($sorting['now'] ?? null) aria-sort="{{ $sorting['now'] }}" @endif
                             scope="col">
-                            {{ $column['label'] }}
+                            @if ($sorting)
+                                <a href="{{ $sorting['url'] }}" data-head-sort title="{{ __('core.list_sort.by_column', ['name' => $column['label']]) }}">{{ $column['label'] }}<span aria-hidden="true" class="print-hide"> {{ ['descending' => '↓', 'ascending' => '↑'][$sorting['now']] ?? '⇅' }}</span></a>
+                            @else
+                                {{ $column['label'] }}
+                            @endif
                         </th>
                     @endforeach
                     {{-- ⭐ শুধু চোখ দেওয়া তালিকাও এখন "অ্যাকশন ▾" — মালিক, ৯ নভেম্বর ২০২৬ ("Abos er sokol list sob skin dekhe deke update koro") --}}

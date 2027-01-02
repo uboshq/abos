@@ -170,6 +170,8 @@
      * (১১ অক্টোবর ২০২৬; রুট-তালিকা ভাগের টুলবারে আসার পর [[ARouteHadDealersButNoBooksTest]] ধরল)।
      */
     $searched = is_string(request('q')) ? request('q') : '';
+    // ⭐ পাতা নিজে সাজানো না দিলে তালিকার তারিখ আর টাকা থেকে — [[HeaderSort]] (২ জানুয়ারি ২০২৭)
+    $sort = $report ? $sort : \App\Core\ListFilter\HeaderSort::forBar($sort);
     $currentSort = is_string(request('sort')) ? request('sort') : '';
     $currentView = request('view') === 'grid' ? 'grid' : 'list';
     $isCompact = \App\Core\Support\Ui::compact();

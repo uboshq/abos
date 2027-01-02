@@ -46,6 +46,7 @@ final class Standard
             $facets = self::facets($query, $dates, $by, $active, $branch, $of, $picks, $dateLabel, $money);
             (new FilterSet($facets))->apply($query, request());
             request()->attributes->set(self::BAG, [...self::remembered(), ...$facets]);
+            HeaderSort::offer($query, $dates, $money);
 
             return $query;
         };

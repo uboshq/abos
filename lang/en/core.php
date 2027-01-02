@@ -44,7 +44,7 @@ return [
         'view_source' => 'View source',
     ],
 
-    'list_sort' => ['newest' => 'Newest first', 'oldest' => 'Oldest first', 'amount_high' => 'Largest amount first', 'amount_low' => 'Smallest amount first',
+    'list_sort' => ['usual' => 'Usual order', 'by_column' => 'Sort by :name', 'newest' => 'Newest first', 'oldest' => 'Oldest first', 'amount_high' => 'Largest amount first', 'amount_low' => 'Smallest amount first',
         'name_az' => 'Name A → Z', 'name_za' => 'Name Z → A', 'code' => 'By code', 'due_soon' => 'Due soonest first', 'waiting_long' => 'Waiting longest first'],
     'source' => [
         'voucher' => 'Voucher',
