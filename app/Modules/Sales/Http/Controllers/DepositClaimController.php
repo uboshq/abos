@@ -80,7 +80,7 @@ class DepositClaimController extends Controller implements HasMiddleware
         ]);
         $whole = clone $query;
         $base = fn () => clone $whole;
-        $filters = $filters->plus(Standard::facets($base(), branch: 'branch_id', of: ['customer_id']));
+        $filters = $filters->plus(Standard::facets($base(), branch: 'branch_id', of: ['customer_id'], money: 'amount'));
         $filters->apply($query, $request);
 
         return view('sales::claim.index', [

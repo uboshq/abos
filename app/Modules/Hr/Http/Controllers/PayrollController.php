@@ -93,7 +93,7 @@ class PayrollController extends Controller implements HasMiddleware
                     ->whereDate('month', '<=', Carbon::parse(PhoneInput::moment(PhoneInput::text($request, 'month').'-01') ?? 'now')->endOfMonth()->toDateString()))
             ->orderBy('month', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
             ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
-            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], branch: 'branch_id', by: 'created_by'));
+            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], branch: 'branch_id', by: 'created_by', money: 'net_total'));
 
         return view('hr::payroll.index', [
             'menu' => $this->menu->forUser($request->user()),

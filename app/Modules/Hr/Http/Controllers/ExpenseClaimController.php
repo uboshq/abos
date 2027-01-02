@@ -66,7 +66,7 @@ class ExpenseClaimController extends Controller implements HasMiddleware
             // ⭐ খরচের তারিখ থেকে–পর্যন্ত (মালিক, ২১ ডিসেম্বর ২০২৬)
             ->tap(fn ($q) => ListDates::narrow($q, $request, 'spent_on'))
             ->orderBy('id', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
-            ->tap(Standard::on(branch: 'branch_id', of: ['employee_id']));
+            ->tap(Standard::on(branch: 'branch_id', of: ['employee_id'], money: 'amount'));
 
         $employee = $this->claims->employeeOf($request->user());
 

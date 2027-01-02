@@ -67,7 +67,7 @@ final class DepotCheckController extends Controller implements HasMiddleware
         $query = self::deliveryOrders($q);
         $held = self::heldOrders($q);
 
-        $filters = $filters->plus(Standard::facets($base(), picks: ['status' => [__('core.list_filter.status'), 'status', 'sales::delivery_order.status.']], of: ['customer_id', 'warehouse_id'], by: 'created_by'));
+        $filters = $filters->plus(Standard::facets($base(), picks: ['status' => [__('core.list_filter.status'), 'status', 'sales::delivery_order.status.']], of: ['customer_id', 'warehouse_id'], by: 'created_by', money: 'total'));
         if ($query !== null) {
             $filters->apply($query, $request);
         }

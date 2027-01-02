@@ -75,7 +75,7 @@ final class ComplianceObligationController extends Controller implements HasMidd
                 'newest' => ['id', 'desc'],
                 'oldest' => ['id', 'asc'],
             ]))
-            ->tap(Standard::on(branch: 'branch_id'));
+            ->tap(Standard::on(branch: 'branch_id', money: 'amount'));
 
         $rows = (clone $query)->with('doneBy')->paginate(PerPage::of())->withQueryString();
 

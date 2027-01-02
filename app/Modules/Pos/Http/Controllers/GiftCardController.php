@@ -68,7 +68,7 @@ final class GiftCardController extends Controller
             (new ChoiceFacet('state', __('pos::gift.state_label'), self::stateOptions()))->look('teal', '●'),
         ]);
         $query = $list();
-        $filters = $filters->plus(Standard::facets($list(), dates: 'created_at', picks: ['kind' => [__('core.list_filter.kind'), 'kind', 'pos::gift.kind.']], branch: 'branch_id', of: ['customer_id'], by: 'created_by'));
+        $filters = $filters->plus(Standard::facets($list(), dates: 'created_at', picks: ['kind' => [__('core.list_filter.kind'), 'kind', 'pos::gift.kind.']], branch: 'branch_id', of: ['customer_id'], by: 'created_by', money: 'balance'));
         $filters->apply($query, $request);
         ListSort::apply($query, $request, [
             'newest' => ['id', 'desc'],

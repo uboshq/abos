@@ -74,7 +74,7 @@ class ChequeController extends Controller implements HasMiddleware
                     ->orWhere('document_no', 'like', "%{$term}%")
                     ->orWhere('narration', 'like', "%{$term}%")
             ))
-            ->tap(Standard::on(dates: 'cheque_date', branch: 'branch_id', by: 'created_by'));
+            ->tap(Standard::on(dates: 'cheque_date', branch: 'branch_id', by: 'created_by', money: 'amount'));
 
         $sort = $this->applySort($query, $request, $this->sorts());
 

@@ -24,7 +24,7 @@ final class EveryTabOfAListOpensWithAndWithoutFiltersTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const FILTERS = ['from' => '2026-01-01', 'to' => '2026-12-31', 'is_on' => 'yes', 'entered_by' => '1', 'q' => 'a'];
+    private const FILTERS = ['from' => '2026-01-01', 'to' => '2026-12-31', 'is_on' => 'yes', 'entered_by' => '1', 'q' => 'a', 'money_min' => '1', 'money_max' => '5,000'];
 
     /** ⓘ ট্যাব নয় — সাজানো, পাতা, ভাষা, নামানো */
     private const NOT_A_TAB = '/^(sort|page|per_page|from|to|q|locale|lang|export|format|print|_.*)$/';

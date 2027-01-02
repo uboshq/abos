@@ -59,7 +59,7 @@ class EstimateController extends Controller implements HasMiddleware
                 ->orWhere('customer_name', 'like', '%'.$q.'%')->orWhere('customer_phone', 'like', '%'.$q.'%')))
             ->tap(fn ($w) => ListDates::narrow($w, $request))
             ->orderByDesc('id')
-            ->tap(Standard::on(branch: 'branch_id', by: 'created_by'));
+            ->tap(Standard::on(branch: 'branch_id', by: 'created_by', money: 'total'));
 
         return view('service::estimate.index', [
             'menu' => $this->menu->forUser($request->user()),

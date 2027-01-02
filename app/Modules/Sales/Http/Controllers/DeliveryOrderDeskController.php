@@ -84,7 +84,7 @@ class DeliveryOrderDeskController extends Controller implements HasMiddleware
                 ->where('document_no', 'like', '%'.$term.'%')
                 // ⭐ গ্রাহকের নিজের খোঁজার নিয়ম — নাম, মোবাইল, ঠিকানা, পয়েন্ট (মালিক, ২৩ নভেম্বর ২০২৬; [[PartySearch]])
                 ->orWhereHas('customer', fn (Builder $c) => $c->search($term))))
-            ->tap(Standard::on(branch: 'branch_id', of: ['customer_id', 'warehouse_id'], by: 'created_by'));
+            ->tap(Standard::on(branch: 'branch_id', of: ['customer_id', 'warehouse_id'], by: 'created_by', money: 'total'));
 
         $dates = $this->applyDateRange($query, $request);
 

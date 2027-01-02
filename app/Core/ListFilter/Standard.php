@@ -37,12 +37,13 @@ final class Standard
      * @param  list<string>  $of  যার-যার কলাম (`customer_id`, `warehouse_id` …) — নাম আসে মডেলের একই নামের সম্পর্ক থেকে, তাই কোর কোনো মডিউলের নাম জানে না
      * @param  array<string, array{0: string, 1: string, 2: array<int|string, string>|string}>  $picks  চাবি => [নাম, কলাম, মান => নাম, বা অনুবাদের গোড়া] — অবস্থা, ধরন…; গোড়া
      *                                                                                                  দিলে ঘরে কেবল সেই মান যা এই তালিকায় আছে (বাতিল লুকানো তালিকায় "বাতিল" ঘর নেই)
+     * @param  ?string  $money  টাকার কলাম — "কত থেকে কত" (মালিক, ২ জানুয়ারি ২০২৭); ⛔ কেবল যে অঙ্ক তালিকাটা নিজেই দেখায়, লুকানো অঙ্ক ছেঁকে আন্দাজ করা যেত
      * @return Closure(Builder<covariant Model>): Builder<covariant Model>
      */
-    public static function on(?string $dates = null, ?string $by = null, ?string $active = null, ?string $branch = null, array $of = [], array $picks = [], ?string $dateLabel = null): Closure
+    public static function on(?string $dates = null, ?string $by = null, ?string $active = null, ?string $branch = null, array $of = [], array $picks = [], ?string $dateLabel = null, ?string $money = null): Closure
     {
-        return function (Builder $query) use ($dates, $by, $active, $branch, $of, $picks, $dateLabel): Builder {
-            $facets = self::facets($query, $dates, $by, $active, $branch, $of, $picks, $dateLabel);
+        return function (Builder $query) use ($dates, $by, $active, $branch, $of, $picks, $dateLabel, $money): Builder {
+            $facets = self::facets($query, $dates, $by, $active, $branch, $of, $picks, $dateLabel, $money);
             (new FilterSet($facets))->apply($query, request());
             request()->attributes->set(self::BAG, [...self::remembered(), ...$facets]);
 
@@ -56,7 +57,7 @@ final class Standard
      * @param  array<string, array{0: string, 1: string, 2: array<int|string, string>|string}>  $picks
      * @return list<Facet>
      */
-    public static function facets(Builder $query, ?string $dates = null, ?string $by = null, ?string $active = null, ?string $branch = null, array $of = [], array $picks = [], ?string $dateLabel = null): array
+    public static function facets(Builder $query, ?string $dates = null, ?string $by = null, ?string $active = null, ?string $branch = null, array $of = [], array $picks = [], ?string $dateLabel = null, ?string $money = null): array
     {
         $at = fn (string $column): string => $query->getModel()->qualifyColumn($column);
         $facets = [];
@@ -69,6 +70,9 @@ final class Standard
         }
         foreach ($picks as $key => [$label, $column, $options]) {
             $facets[] = is_string($options) ? self::values($query, $key, $label, $at($column), $options) : Columns::is($key, $label, $at($column), $options);
+        }
+        if ($money !== null) {
+            $facets[] = Columns::money($at($money));
         }
         if ($active !== null) {
             $facets[] = self::active($at($active));

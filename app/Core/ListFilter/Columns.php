@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\ListFilter;
 
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -37,6 +38,19 @@ final class Columns
         }
 
         return (new ChoiceFacet($key, $label, $choices))->look('violet', '●');
+    }
+
+    /** ⭐ টাকার পরিসর, কলাম ধরে — "কমপক্ষে / সর্বোচ্চ" (`?money_min=500&money_max=5000`; মালিক, ২ জানুয়ারি ২০২৭) */
+    public static function money(string|Expression $column, ?string $label = null, string $key = 'money'): RangeFacet
+    {
+        return (new RangeFacet($key, $label ?? __('core.list_filter.amount'), function (Builder $q, ?string $min, ?string $max) use ($column): void {
+            if ($min !== null) {
+                $q->where($column, '>=', $min);
+            }
+            if ($max !== null) {
+                $q->where($column, '<=', $max);
+            }
+        }))->look('amber', '⇕');
     }
 
     /** @param  list<Facet|null>  $facets  ⓘ null বাদ */

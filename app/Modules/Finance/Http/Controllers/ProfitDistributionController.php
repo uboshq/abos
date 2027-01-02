@@ -190,7 +190,7 @@ final class ProfitDistributionController implements HasMiddleware
                 ->tap(fn ($q) => ListDates::narrow($q, $request, 'trx_date'))
                 ->posted()
                 ->with('person')
-                ->tap(Standard::on(branch: 'branch_id', by: 'created_by'))
+                ->tap(Standard::on(branch: 'branch_id', by: 'created_by', money: 'amount'))
                 ->orderByDesc('trx_date')
                 ->orderByDesc('id')
                 /*

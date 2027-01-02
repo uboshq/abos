@@ -144,7 +144,7 @@ class VoucherListController extends Controller implements HasMiddleware
             ->search($request->query('q'))
             ->where('trx_date', '>=', $from)
             ->where('trx_date', '<=', $to)
-            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], branch: 'branch_id', by: 'created_by'));
+            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], branch: 'branch_id', by: 'created_by', money: 'amount'));
 
         $sort = $this->applySort($query, $request, [
             'latest' => fn ($q) => $q->orderByDesc('trx_date')->orderByDesc('id'),

@@ -91,7 +91,7 @@ class SalesQuotationController extends Controller implements HasMiddleware
         }
 
         $query = (clone $base)->with(['customer.location.parent', 'customer.branch', 'order'])->inTab($tab)
-            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'sales::quotation.status.']], branch: 'branch_id', of: ['customer_id'], by: 'created_by'));
+            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'sales::quotation.status.']], branch: 'branch_id', of: ['customer_id'], by: 'created_by', money: 'total'));
 
         $sort = $this->applySort($query, $request, [
             'recent' => fn ($q) => $q->orderByDesc('trx_date')->orderByDesc('id'),
@@ -196,7 +196,7 @@ class SalesQuotationController extends Controller implements HasMiddleware
             ->search($request->query('q'))
             ->with(['customer.location.parent', 'customer.branch'])
             ->latest('id')
-            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'sales::quotation.status.']], branch: 'branch_id', of: ['customer_id'], by: 'created_by'))
+            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'sales::quotation.status.']], branch: 'branch_id', of: ['customer_id'], by: 'created_by', money: 'total'))
             ->paginate(PerPage::of())
             ->withQueryString();
 

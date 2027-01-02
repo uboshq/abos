@@ -58,7 +58,7 @@ class SalesReturnController extends Controller implements HasMiddleware
             ->with(['customer.location.parent', 'customer.branch', 'warehouse'])
             ->when(! $request->boolean('cancelled'),
                 fn ($q) => $q->where('status', '<>', DocumentStatus::CANCELLED))
-            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], branch: 'branch_id', of: ['customer_id', 'warehouse_id'], by: 'created_by'));
+            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], branch: 'branch_id', of: ['customer_id', 'warehouse_id'], by: 'created_by', money: 'total'));
 
         $dates = $this->applyDateRange($query, $request);
 

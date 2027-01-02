@@ -70,6 +70,27 @@ final class AStandardFilterIsDrawnOnlyWhereItFiltersTest extends TestCase
         $this->assertSame([$one->id], Customer::query()->tap(Standard::on(active: 'is_active'))->pluck('id')->all());
     }
 
+    /** ⭐ টাকা কত থেকে কত — দুই মাথাই ধরা, একটা দিলেও চলে, আর বাজে লেখা কিছু বদলায় না (২ জানুয়ারি ২০২৭) */
+    public function test_an_amount_range_narrows_the_list(): void
+    {
+        [$low, $mid, $high] = Customer::query()->orderBy('id')->limit(3)->pluck('id')->all();
+        Customer::query()->update(['credit_limit' => 0]);
+        foreach ([$low => '499.99', $mid => '500', $high => '5000.01'] as $id => $limit) {
+            Customer::query()->whereKey($id)->update(['credit_limit' => $limit]);
+        }
+        $listed = fn (): array => Customer::query()->tap(Standard::on(money: 'credit_limit'))->orderBy('id')->pluck('id')->all();
+
+        $this->ask(['money_min' => '500', 'money_max' => '5,000']);
+        $this->assertSame([$mid], $listed());
+        $this->assertSame(['money'], array_column(Facets::panel([])['sections'], 'key'));
+
+        $this->ask(['money_min' => '500']);
+        $this->assertSame([$mid, $high], $listed());
+
+        $this->ask(['money_min' => '1e5']);
+        $this->assertCount(Customer::query()->count(), $listed());
+    }
+
     /** ⛔ তালিকায় নেই এমন নাম ঘরে নেই, আর ঠিকানায় লেখা অচেনা নম্বর কিছু বদলায় না */
     public function test_only_names_from_the_list_itself_are_offered(): void
     {

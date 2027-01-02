@@ -7,6 +7,7 @@ namespace App\Modules\Accounts\Http\Controllers;
 use App\Core\Concerns\GrandTotals;
 use App\Core\Concerns\SortsLists;
 use App\Core\ListFilter\ChoiceFacet;
+use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\DateRangeFacet;
 use App\Core\ListFilter\FilterSet;
 use App\Core\ListFilter\Panel;
@@ -61,7 +62,11 @@ final class NoteListController extends Controller implements HasMiddleware
         $base = fn () => $this->listed($request, $type);
         $filters = $this->filters($base, $type);
         $query = $base();
-        $filters = $filters->plus(Standard::facets($base(), branch: 'branch_id', by: 'created_by'));
+        $filters = $filters->plus([
+            ...Standard::facets($base(), branch: 'branch_id', by: 'created_by'),
+            // ⓘ তালিকার টাকার ঘরে যা দেখা যায় ঠিক তা-ই — নোটের মোট আর ফেরত মিলে
+            Columns::money(DB::raw('acc_notes.total + acc_notes.returned_total')),
+        ]);
         $filters->apply($query, $request);
 
         $this->applySort($query, $request, $this->sorts($query));

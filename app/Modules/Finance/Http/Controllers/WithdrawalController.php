@@ -89,7 +89,7 @@ class WithdrawalController extends Controller implements HasMiddleware
                 ->whereIn('id', Withdrawal::query()->select('person_id'))->get()->mapWithKeys(fn ($p) => [$p->id => $p->name()])->all()),
         ]);
 
-        $filters = $filters->plus(Standard::facets(Withdrawal::query()->inViewedBranch(), picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], branch: 'branch_id', by: 'created_by'));
+        $filters = $filters->plus(Standard::facets(Withdrawal::query()->inViewedBranch(), picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], branch: 'branch_id', by: 'created_by', money: 'amount'));
 
         return view('finance::withdrawal.index', [
             'rowsPanel' => Panel::of($filters, fn () => Withdrawal::query()->inViewedBranch(), $request),

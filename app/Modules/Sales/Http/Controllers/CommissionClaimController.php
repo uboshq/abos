@@ -78,7 +78,7 @@ class CommissionClaimController extends Controller implements HasMiddleware
             Columns::is('supplier', __('supplier::menu.party'), 'supplier_id', Supplier::query()->inViewedBranch()->whereIn('id', CommissionClaim::query()->select('supplier_id'))->get()->mapWithKeys(fn ($x) => [$x->id => $x->name()])->all()),
         ]);
         $base = fn () => CommissionClaim::query();
-        $filters = $filters->plus(Standard::facets($base(), branch: 'branch_id', of: ['customer_id', 'supplier_id'], by: 'created_by'));
+        $filters = $filters->plus(Standard::facets($base(), branch: 'branch_id', of: ['customer_id', 'supplier_id'], by: 'created_by', money: 'amount'));
         $filters->apply($query, $request);
 
         $sort = $this->applySort($query, $request, $this->sorts());

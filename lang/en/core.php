@@ -2243,6 +2243,7 @@ return [
         'cut_by_rule' => 'Only the first :n rows — this list leaves in at most that many per file; narrow it with a filter for the rest. No grand total is given.',
     ],
     'list_filter' => [
+        'amount' => 'Amount',
         'title' => 'Filters',
         'clear' => 'Clear all',
         'close' => 'Close',

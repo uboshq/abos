@@ -60,7 +60,7 @@ class InterCompanyController extends Controller implements HasMiddleware
                 ->whereIn('id', InterCompanyTransfer::query()->select('counter_company_id'))->get()->mapWithKeys(fn ($c) => [$c->id => $c->name()])->all()),
         ]);
         $rows = $base();
-        $filters = $filters->plus(Standard::facets($base(), picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], by: 'created_by'));
+        $filters = $filters->plus(Standard::facets($base(), picks: ['status' => [__('core.list_filter.status'), 'status', 'core.status.']], by: 'created_by', money: 'amount'));
         $filters->apply($rows, $request);
         $rows = $rows
             ->with(['counterCompany', 'creator'])

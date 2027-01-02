@@ -132,7 +132,7 @@ class PaymentScheduleController extends Controller implements HasMiddleware
             ->when($request->query('sort') === 'largest', fn ($q) => $q->orderByDesc('pur_bills.total'))
             ->orderByRaw(self::WHEN)
             ->orderBy('pur_bills.id')
-            ->tap(Standard::on(branch: 'branch_id', of: ['supplier_id', 'warehouse_id'], by: 'created_by'));
+            ->tap(Standard::on(branch: 'branch_id', of: ['supplier_id', 'warehouse_id'], by: 'created_by', money: 'total'));
 
         // ⭐ সর্বমোট — ট্যাবের সব পাতা মিলে, বিলের তালিকার হুবহু হিসাবে ([[GrandTotals]])
         $grand = $this->grandTotals($list, ['total' => 't.total', 'amount' => 'GREATEST(t.total - t.ait_amount - t.vds_amount - COALESCE(t.paid_total, 0) - COALESCE(t.voucher_paid_total, 0) - COALESCE(t.returned_total, 0), 0)']);

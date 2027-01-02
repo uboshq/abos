@@ -48,7 +48,7 @@ final class PmsController extends Controller
         $states = array_values($data['state'] ?? []);
 
         $base = RoomCharge::query()->where('branch_id', $branch)->whereIn('state', RoomCharge::LISTED)->whereDate('created_at', $day)
-            ->tap(Standard::on(by: 'created_by'));
+            ->tap(Standard::on(by: 'created_by', money: 'amount'));
         $counts = (clone $base)->selectRaw('state, COUNT(*) as n, SUM(amount) as amount')->groupBy('state')->get()->keyBy('state');
         $rows = (clone $base)->when($states !== [], fn ($q) => $q->whereIn('state', $states))
             ->orderByRaw("FIELD(state, 'failed', 'retrying', 'sent', 'accepted')")->orderBy('id')

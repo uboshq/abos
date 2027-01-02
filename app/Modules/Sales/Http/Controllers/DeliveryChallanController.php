@@ -85,7 +85,7 @@ class DeliveryChallanController extends Controller implements HasMiddleware
 
         // ধাপের পটির হিসাব অবস্থার ছাঁকনি ছাড়া, বাকি সব ছাঁকনিসহ — কারণটা [[ProcessBand::forStatuses()]]-এ লেখা
         $bandBase = $base();
-        $filters = $filters->plus(Standard::facets($base(), of: ['customer_id', 'warehouse_id'], by: 'created_by'));
+        $filters = $filters->plus(Standard::facets($base(), of: ['customer_id', 'warehouse_id'], by: 'created_by', money: 'total'));
         $filters->applyExcept($bandBase, $request, 'stage');
         $filters->apply($query, $request);
         $stage = InvoiceListFilters::singleStage($request);

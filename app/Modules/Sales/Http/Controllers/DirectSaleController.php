@@ -1061,7 +1061,7 @@ class DirectSaleController extends Controller implements HasMiddleware
             ->with(['customer.location.parent', 'customer.branch', 'lines.challanLine.challan', 'lines.product'])
             ->when($q !== '', fn ($query) => $query->search($q))
             ->tap(fn ($dated) => ListDates::within($dated, 'trx_date', $f['from'] ?? null, $f['to'] ?? null))
-            ->tap(Standard::on(branch: 'branch_id', of: ['customer_id', 'warehouse_id'], by: 'created_by'))
+            ->tap(Standard::on(branch: 'branch_id', of: ['customer_id', 'warehouse_id'], by: 'created_by', money: 'total'))
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
             ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc'], 'amount_high' => ['total', 'desc'], 'amount_low' => ['total', 'asc']]));
 
