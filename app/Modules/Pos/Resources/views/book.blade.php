@@ -18,6 +18,8 @@
     foreach ($columns as $i => $column) {
         $tableColumns[] = [
             'key' => 'c'.$i,
+            // ⓘ মাথায় চাপ দিলে সাজে — কোয়েরির যে কলামে সাজানো দেওয়া আছে ([[HeaderSort]])
+            'sort' => ['when' => 'created_at', 'held_at' => 'parked_at'][$column] ?? $column,
             'label' => $column === '' ? '' : __('pos::books.col.'.$column),
             'numeric' => (bool) ($cellOf($rows->first()[$i] ?? '')['num'] ?? false),
             'render' => function ($row) use ($i, $cellOf) {

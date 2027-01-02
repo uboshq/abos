@@ -58,15 +58,16 @@
         @endif
 
         <x-ui.filter-layout :filters="$facetPanel" form="list-form">
-        <form id="list-form" method="GET" class="contents"></form>
         @if ($totals->isNotEmpty())
             <div data-boxed data-payment-totals class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-                <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::payment.gateway_label')" :count="(string) $totals->count()" :columns="$totalColumns" />
+                <x-ui.toolbar :facets="$facetPanel" :search="false" :find="false" :title="__('commerce::payment.gateway_label')" :count="(string) $totals->count()" :columns="$totalColumns" />
                 <x-ui.table :row-menu="$totalMenu" :rows="$totals" :totals="$gatewayTotals" :totals-label="__('core.table.grand_total')" :compact="\App\Core\Support\Ui::compact()" :columns="$totalColumns" />
             </div>
         @endif
         <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-            <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::payment.list_title')" :count="(string) $payments->total()" :columns="$columns" />
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::payment.list_title')" :count="(string) $payments->total()" :columns="$columns" />
+            </form>
             <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::payment.none')" :rows="$payments" :grand="$grand ?? []" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
             <x-ui.list-totals :rows="$payments" />
             <x-ui.pager :rows="$payments" />

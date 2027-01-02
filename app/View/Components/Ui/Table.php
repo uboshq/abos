@@ -139,6 +139,8 @@ class Table extends Component
             $this->normalised[] = [
                 'key' => $column['key'],
                 'label' => $column['label'],
+                // ⓘ মাথায় চাপ দিলে কোন কলামে সাজে ([[HeaderSort::link()]]) — না দিলে কলামের নিজের চাবি
+                'sort' => $column['sort'] ?? $column['key'],
                 'numeric' => (bool) ($column['numeric'] ?? false),
                 'width' => $column['width'] ?? null,
                 // ঘরের ভেতরে লিংক বা ব্যাজ বসানোর একমাত্র পথ।

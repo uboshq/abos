@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
+use App\Core\ListFilter\FindBox;
+use App\Core\ListFilter\HeaderSort;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\Money;
 use App\Http\Controllers\Controller;
@@ -61,7 +63,9 @@ final class PaymentController extends Controller implements HasMiddleware
             ->when($filters['gateway'] ?? null, fn ($q, $g) => $q->where('gateway', $g))
             ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->when($filters['from'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
-            ->when($filters['to'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '<=', $d));
+            ->when($filters['to'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '<=', $d))
+            // ⓘ মোটের আগে — উপরের মোট আর নিচের তালিকা একই খোঁজার
+            ->tap(fn ($q) => FindBox::offer($q, ['tran_id', 'gateway_ref', 'order.salesOrder']));
 
         // ⓘ গেটওয়ে ধরে মোট — পাওয়া (ফেরতসহ), ফেরত, নিট, আর খাতায় না-ওঠা কয়টা
         $totals = (clone $query)->whereIn('status', [PaymentStatus::PAID->value, PaymentStatus::REFUNDED->value])
@@ -79,7 +83,7 @@ final class PaymentController extends Controller implements HasMiddleware
             'filters' => $filters,
             'totals' => $totals,
             'grand' => $grand,
-            'payments' => $query->with('order.salesOrder')->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'payments' => $query->with('order.salesOrder')->latest('id')->tap(fn ($q) => HeaderSort::offer($q, 'created_at', 'amount'))->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'canReconcile' => $request->user()?->can('commerce.payment.reconcile') ?? false,
         ]);
     }

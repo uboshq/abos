@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Services;
 
+use App\Core\ListFilter\FindBox;
 use App\Core\Support\CompanyContext;
 use App\Modules\Commerce\Couriers\OwnRiders;
 use App\Modules\Commerce\Models\CourierAccount;
@@ -68,6 +69,7 @@ final class QuickCommerce
         return OnlineOrder::query()->with(['hub', 'salesOrder.lines.product', 'customer'])
             ->whereIn('hub_id', $this->hubIds($hubId))
             ->whereIn('status', [OnlineOrderStatus::PLACED->value, OnlineOrderStatus::READY->value])
+            ->tap(fn ($q) => FindBox::offer($q, ['salesOrder', 'customer', 'hub']))
             ->orderBy('promised_at')->orderBy('id')->limit(200)->get();
     }
 

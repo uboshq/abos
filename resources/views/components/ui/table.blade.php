@@ -69,7 +69,7 @@
                         @php
                             $isMenu = in_array($column['key'] ?? null, ['actions', 'action'], true);
                             // ⭐ কলামের মাথায় চাপ দিলে সাজে — বারে যে সাজানো আছে কেবল তা-ই ([[HeaderSort]], ২ জানুয়ারি ২০২৭)
-                            $sorting = \App\Core\ListFilter\HeaderSort::link((string) ($column['key'] ?? ''), array_map(strval(...), array_column($normalised, 'key')));
+                            $sorting = \App\Core\ListFilter\HeaderSort::link((string) ($column['sort'] ?? ''), array_map(strval(...), array_column($normalised, 'key')));
                         @endphp
                         <th @class([
                                 'text-end num' => $column['numeric'],

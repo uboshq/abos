@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\ListFilter\FindBox;
 use App\Core\ListFilter\Standard;
 use App\Core\Security\PublicAddress;
 use App\Core\Services\MenuBuilder;
@@ -43,7 +44,7 @@ final class MarketplaceController extends Controller implements HasMiddleware
     {
         return view('commerce::marketplace.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'links' => MarketplaceLink::query()->with(['storefront', 'customer', ...Customer::placeVia('customer')])->whereIn('storefront_id', Storefront::viewedIds())->orderBy('name')->get(),
+            'links' => MarketplaceLink::query()->with(['storefront', 'customer', ...Customer::placeVia('customer')])->whereIn('storefront_id', Storefront::viewedIds())->tap(fn ($q) => FindBox::offer($q, ['name', 'storefront', 'customer']))->orderBy('name')->get(),
             'recent' => MarketplaceOrder::query()->with(['link', 'onlineOrder.salesOrder'])
                 ->whereIn('link_id', MarketplaceLink::query()->whereIn('storefront_id', Storefront::viewedIds())->select('id'))
                 ->tap(Standard::on(dates: 'created_at', of: ['link_id']))->latest('id')->limit(50)->get(),

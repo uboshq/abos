@@ -104,4 +104,22 @@ final class TheReceiptsAndMushakListClosedBillsTest extends TestCase
         $this->get(route('pos.mushak_63.show', $this->closed->id))->assertOk();
         $this->get(route('pos.mushak_63.show', $this->draft->id))->assertNotFound();
     }
+
+    /**
+     * ⭐ খুচরার বইয়েও খোঁজা আর কলামের মাথায় সাজানো (মালিক, ২ জানুয়ারি ২০২৭: *"প্রত্যেকটা তালিকাতে … সার্চ দিবা"*)।
+     *
+     * ভাঙার উপায়: [[RetailBooksController::bar()]] তুলে দিলে, বা ছাঁচের `sort` চাবি সরালে লাল।
+     */
+    public function test_the_receipts_are_searched_by_number_and_sorted_from_the_column_heads(): void
+    {
+        $no = fn ($page): array => collect($page->viewData('rows'))->map(fn (array $row) => (string) $row[0]['text'])->values()->all();
+
+        $found = $this->get(route('pos.receipts', ['q' => $this->closed->document_no]))->assertOk()->assertSee('name="q"', false);
+        $this->assertSame([$this->closed->document_no], $no($found), '⛔ নম্বর খুঁজলে কেবল সেই রসিদ আসার কথা।');
+
+        $this->confirmed->forceFill(['trx_date' => now()->subDays(3)->toDateString()])->saveQuietly();
+        $oldest = $this->get(route('pos.receipts', ['sort' => 'std_oldest']))->assertOk()
+            ->assertSee('aria-sort="ascending"', false)->assertSee('sort=std_high', false);
+        $this->assertSame($this->confirmed->document_no, $no($oldest)[0], '⛔ পুরনো আগে চাইলে তিন দিন আগের রসিদ সবার উপরে থাকার কথা।');
+    }
 }

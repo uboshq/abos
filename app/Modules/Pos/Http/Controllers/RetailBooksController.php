@@ -6,6 +6,8 @@ namespace App\Modules\Pos\Http\Controllers;
 
 use App\Core\Engines\Print\PaperSize;
 use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\FindBox;
+use App\Core\ListFilter\HeaderSort;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
@@ -29,6 +31,9 @@ use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Models\ShiftMovement;
 use App\Modules\Sales\Services\CounterVat;
 use App\Modules\Sales\Support\SalesOrderStatus;
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -62,7 +67,7 @@ final class RetailBooksController
             ->whereBetween('trx_date', [$from, $to])
             ->when($kind === InvoiceExtra::WHOLESALE, fn ($q) => $q->whereExists($wholesale))
             ->when($kind === 'retail', fn ($q) => $q->whereNotExists($wholesale))
-            ->latest('id')->limit(self::LIMIT)->get()
+            ->latest('id')->tap($this->bar('trx_date', 'total', ['document_no', 'customer']))->limit(self::LIMIT)->get()
             ->map(fn (SalesInvoice $i) => [
                 ['text' => $i->document_no, 'href' => route('sales.invoice.show', $i)],
                 $i->trx_date?->format('d-m-Y'),
@@ -83,7 +88,7 @@ final class RetailBooksController
     {
         [$from, $to] = $this->range($request);
         $bills = SalesInvoice::query()->with('customer')->whereIn('status', DocumentStatus::POSTED)
-            ->whereBetween('trx_date', [$from, $to])->latest('id')->limit(self::LIMIT)->get();
+            ->whereBetween('trx_date', [$from, $to])->latest('id')->tap($this->bar('trx_date', 'total', ['document_no', 'customer']))->limit(self::LIMIT)->get();
         $sent = PartyMessage::query()->where('document_type', 'sales_invoice')->whereIn('document_id', $bills->pluck('id'))
             ->orderBy('id')->get(['document_id', 'channel', 'status', 'phone', 'created_at'])->groupBy('document_id');
         $rows = $bills->map(function (SalesInvoice $i) use ($sent) {
@@ -112,7 +117,7 @@ final class RetailBooksController
         [$from, $to] = $this->range($request);
         $rows = CounterEmi::query()->with(['invoice.customer', 'plan'])
             ->whereHas('invoice', fn ($q) => $q->whereBetween('trx_date', [$from, $to])->whereIn('status', DocumentStatus::POSTED)->whereNull('cancelled_at'))
-            ->latest('id')->limit(self::LIMIT)->get()
+            ->latest('id')->tap($this->bar(null, 'amount', ['invoice', 'invoice.customer']))->limit(self::LIMIT)->get()
             ->map(fn ($e) => [
                 ['text' => $e->invoice?->document_no ?? '—', 'href' => $e->invoice ? route('sales.invoice.show', $e->invoice) : null],
                 $e->invoice?->trx_date?->format('d-m-Y'),
@@ -138,7 +143,7 @@ final class RetailBooksController
         $paper = CounterVat::REASONS_WITH_PAPER;
         $rows = SalesInvoice::query()->with('customer')
             ->whereNotNull('vat_exempt_reason')->whereNull('cancelled_at')
-            ->whereBetween('trx_date', [$from, $to])->latest('id')->limit(self::LIMIT)->get()
+            ->whereBetween('trx_date', [$from, $to])->latest('id')->tap($this->bar('trx_date', 'total', ['document_no', 'customer', 'vat_exempt_ref']))->limit(self::LIMIT)->get()
             ->map(fn ($i) => [
                 ['text' => $i->document_no ?? '—', 'href' => route('sales.invoice.show', $i)],
                 $i->trx_date?->format('d-m-Y'),
@@ -167,7 +172,7 @@ final class RetailBooksController
     {
         [$from, $to] = $this->range($request);
         $orders = SalesOrder::query()->with('customer')->where('source', $source)
-            ->whereBetween('trx_date', [$from, $to])->latest('id')->limit(self::LIMIT)->get();
+            ->whereBetween('trx_date', [$from, $to])->latest('id')->tap($this->bar('trx_date', 'total', ['document_no', 'customer']))->limit(self::LIMIT)->get();
         $rows = $orders->map(function ($o) {
             $owed = $o->customer?->outstanding() ?? '0';
             $advance = bccomp($owed, '0', 4) < 0 ? bcsub('0', $owed, 4) : '0';
@@ -190,7 +195,7 @@ final class RetailBooksController
     public function held(Request $request): View
     {
         $rows = SalesInvoice::query()->with('customer')->whereNotNull('parked_at')->where('status', DocumentStatus::DRAFT)
-            ->tap(Standard::on(dates: 'parked_at', of: ['customer_id'], by: 'created_by', dateLabel: __('pos::books.col.held_at')))
+            ->tap(Standard::on(dates: 'parked_at', of: ['customer_id'], by: 'created_by', dateLabel: __('pos::books.col.held_at'), money: 'total', find: ['document_no', 'customer']))
             ->oldest('parked_at')->limit(self::LIMIT)->get()
             ->map(fn (SalesInvoice $i) => [
                 $i->document_no,
@@ -209,7 +214,7 @@ final class RetailBooksController
         $this->control($request);
         [$from, $to] = $this->range($request);
         $bills = SalesInvoice::query()->with('customer')->whereNotNull('cancelled_at')
-            ->whereBetween('cancelled_at', [$from.' 00:00:00', $to.' 23:59:59'])->latest('cancelled_at')->limit(self::LIMIT)->get();
+            ->whereBetween('cancelled_at', [$from.' 00:00:00', $to.' 23:59:59'])->latest('cancelled_at')->tap($this->bar('cancelled_at', 'total', ['document_no', 'cancel_reason']))->limit(self::LIMIT)->get();
         $names = $this->names($bills->pluck('cancelled_by'));
         $rows = $bills->map(fn (SalesInvoice $i) => [
             ['text' => $i->document_no, 'href' => route('sales.invoice.show', $i)],
@@ -228,7 +233,7 @@ final class RetailBooksController
         $this->control($request);
         [$from, $to] = $this->range($request);
         $rows = CounterShift::query()->with(['till', 'user'])->whereNotNull('closed_at')
-            ->whereBetween('closed_at', [$from.' 00:00:00', $to.' 23:59:59'])->latest('closed_at')->limit(self::LIMIT)->get()
+            ->whereBetween('closed_at', [$from.' 00:00:00', $to.' 23:59:59'])->latest('closed_at')->tap($this->bar('closed_at', null, ['till', 'user']))->limit(self::LIMIT)->get()
             ->map(function (CounterShift $s) {
                 $diff = bcsub((string) ($s->closing_counted ?? '0'), (string) ($s->closing_expected ?? '0'), 4);
 
@@ -250,7 +255,7 @@ final class RetailBooksController
     {
         [$from, $to] = $this->range($request);
         $moves = ShiftMovement::query()->with(['shift.till', 'witness'])
-            ->whereBetween('created_at', [$from.' 00:00:00', $to.' 23:59:59'])->latest('id')->limit(self::LIMIT)->get();
+            ->whereBetween('created_at', [$from.' 00:00:00', $to.' 23:59:59'])->latest('id')->tap($this->bar('created_at', 'amount', ['reference', 'shift.till']))->limit(self::LIMIT)->get();
         $names = $this->names($moves->pluck('created_by'));
         $rows = $moves->map(fn (ShiftMovement $m) => [
             $m->created_at?->format('d-m-Y H:i'),
@@ -294,7 +299,7 @@ final class RetailBooksController
     public function registers(Request $request): View
     {
         $open = CounterShift::query()->open()->with('user')->get()->keyBy('cash_till_id');
-        $rows = CashTill::query()->with('branch')->tap(Standard::on(active: 'is_active', branch: 'branch_id', by: 'created_by'))->orderBy('code')->get()
+        $rows = CashTill::query()->with('branch')->tap(Standard::on(active: 'is_active', branch: 'branch_id', by: 'created_by', find: ['code', 'name_en', 'name_bn']))->orderBy('code')->get()
             ->map(fn (CashTill $t) => [
                 $t->code,
                 $t->name(),
@@ -335,7 +340,7 @@ final class RetailBooksController
         $this->control($request);
         [$from, $to] = $this->range($request);
         $events = AuditTrail::query()->whereIn('action', self::SENSITIVE)
-            ->whereBetween('created_at', [$from.' 00:00:00', $to.' 23:59:59'])->latest('id')->limit(self::LIMIT)->get();
+            ->whereBetween('created_at', [$from.' 00:00:00', $to.' 23:59:59'])->latest('id')->tap($this->bar('created_at', null, ['document_no', 'label', 'reason']))->limit(self::LIMIT)->get();
         $names = $this->names($events->pluck('user_id'));
         $rows = $events->map(fn (AuditTrail $e) => [
             $e->created_at?->format('d-m-Y H:i'),
@@ -433,6 +438,20 @@ final class RetailBooksController
             'limit' => self::LIMIT,
             'search' => $search,
         ]);
+    }
+
+    /**
+     * খোঁজা আর সাজানো — সারির সীমার **আগে** কোয়েরিতে বসে, তাই পুরনো বা বড় বিলও মেলে, কেবল শেষ কয়েকশোর ভিতরে নয়।
+     *
+     * @param  list<string>  $find
+     * @return Closure(Builder<covariant Model>): void
+     */
+    private function bar(?string $date, ?string $money, array $find): Closure
+    {
+        return function (Builder $query) use ($date, $money, $find): void {
+            HeaderSort::offer($query, $date, $money);
+            FindBox::offer($query, $find);
+        };
     }
 
     /** @return array{0: string, 1: string} ⓘ না দিলে গত ৩০ দিন */
