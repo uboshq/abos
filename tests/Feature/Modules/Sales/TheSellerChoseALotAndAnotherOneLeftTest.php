@@ -73,8 +73,8 @@ final class TheSellerChoseALotAndAnotherOneLeftTest extends TestCase
          * কোনো দাবিই কিছু প্রমাণ করত না: FEFO আর "বাছাই" দুইটাই তখন
          * একই লট বেছে নিত, আর জোড়টা ছুটে গেলেও সবুজ থাকত।
          */
-        $this->older = $this->lot('LOT-OLD', '2027-01-01');
-        $this->newer = $this->lot('LOT-NEW', '2028-01-01');
+        $this->older = $this->lot('LOT-OLD', now()->addYear()->toDateString());
+        $this->newer = $this->lot('LOT-NEW', now()->addYears(2)->toDateString());
     }
 
     private function lot(string $no, string $expiry): Batch
