@@ -206,6 +206,8 @@ return [
     ],
     'cf' => [
         'title' => 'নগদ প্রবাহের বিবরণী (পরোক্ষ পদ্ধতি)',
+        'lease_moved' => 'ইজারার ভাড়া — নিচে অর্থায়নে দেখানো',
+        'lease_paid' => 'ইজারার ভাড়া পরিশোধ (IFRS 16)',
         'title_en' => 'STATEMENT OF CASH FLOWS',
         'operating' => 'পরিচালন কার্যক্রম',
         'investing' => 'বিনিয়োগ কার্যক্রম',

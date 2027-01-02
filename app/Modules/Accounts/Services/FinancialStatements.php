@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Accounts\Services;
 
+use App\Core\Contracts\LeaseCash;
 use App\Core\Engines\Report\ReportEngine;
 use App\Core\Services\DataScope;
 use App\Core\Support\CompanyContext;
@@ -637,6 +638,16 @@ final class FinancialStatements
         $indirect = array_slice($lines, 2, 6);
         $operating = (string) ($lines[8]['value'] ?? '0');
         $direct = (string) ($lines[9]['value'] ?? $operatingDirect);
+        // ⭐ ইজারার ভাড়ায় যাওয়া টাকা পরিচালনার নয়, অর্থায়নের (IFRS 16.50) — যোগফল একই থাকে, কেবল ভাগ বদলায়
+        $lease = app(LeaseCash::class)->cashPaid($from, $to, $branchId);
+
+        if (bccomp($lease, '0', 2) > 0) {
+            $indirect[] = ['label' => (string) __('accounts::fs.cf.lease_moved'), 'value' => $lease];
+            $financing[] = ['label' => (string) __('accounts::fs.cf.lease_paid'), 'value' => bcmul($lease, '-1', 4)];
+            $operating = bcadd($operating, $lease, 4);
+            $direct = bcadd($direct, $lease, 4);
+        }
+
         $change = bcadd(bcadd($operating, $sum($investing), 4), $sum($financing), 4);
 
         return [

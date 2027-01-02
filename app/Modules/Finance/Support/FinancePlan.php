@@ -319,7 +319,7 @@ final class FinancePlan
                     ['loan_disbursement', 'accounts.loan.create', null],
                     ['instalment_schedule_repayment', 'accounts.loan.index', null],
                     ['interest_calculation', 'accounts.loan.index', null],
-                    ['lease', null, 'later'],
+                    ['lease', 'finance.lease.index', null],
                 ],
             ],
             /*

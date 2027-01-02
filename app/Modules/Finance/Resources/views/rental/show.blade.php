@@ -52,6 +52,11 @@
         </p>
     @endif
 
+    {{-- ⭐ ইজারা (IFRS 16) — চালু থাকলে এই চুক্তির সম্পদ ও দায়ের পাতা --}}
+    @if (app(\App\Modules\Finance\Services\LeaseService::class)->isOn())
+        <p class="mb-4 text-sm"><a href="{{ route('finance.lease.show', $contract) }}" data-lease-link class="text-(--color-brand-500) underline-offset-2 hover:underline">{{ __('finance::lease.open') }}</a></p>
+    @endif
+
     <section data-boxed
              class="mb-4 grid gap-3 rounded-(--radius-card) border border-(--color-border)
                     bg-(--color-surface-card) p-4 sm:grid-cols-2 lg:grid-cols-4">

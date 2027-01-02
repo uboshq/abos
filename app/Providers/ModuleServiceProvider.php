@@ -222,6 +222,8 @@ class ModuleServiceProvider extends ServiceProvider
         // ⭐ কমার্সের টাকার খাতা আর গিফট কার্ড — হিসাব বা খুচরা বিক্রি না থাকলে নেই (রিভিউ, ১৯ ডিসেম্বর ২০২৬)
         $this->app->bind(OnlineMoneyBooks::class, NoOnlineMoneyBooks::class);
         $this->app->bind(OnlineGiftCards::class, NoOnlineGiftCards::class);
+        // ⓘ অর্থ মডিউল বন্ধ থাকলে ইজারার ভাড়া নেই — নগদ প্রবাহ আগের মতো (IFRS 16)
+        $this->app->bind(\App\Core\Contracts\LeaseCash::class, \App\Core\Services\NoLeaseCash::class);
         // Online payment gateways for other modules (Beauty deposits / pay links) - none without Commerce
         $this->app->bind(OnlinePaymentGateways::class, NoOnlinePaymentGateways::class);
         $this->app->bind(OnlinePaymentRecheck::class, NoOnlinePaymentRecheck::class);

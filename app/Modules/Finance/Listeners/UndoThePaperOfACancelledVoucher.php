@@ -15,6 +15,8 @@ use App\Modules\Finance\Models\DepositMovement;
 use App\Modules\Finance\Models\InsuranceClaim;
 use App\Modules\Finance\Models\InsurancePrepayment;
 use App\Modules\Finance\Models\InterestAccrual;
+use App\Modules\Finance\Models\Lease;
+use App\Modules\Finance\Models\LeaseMonth;
 use App\Modules\Finance\Models\ProfitShare;
 use App\Modules\Finance\Models\RentalAccrual;
 use App\Modules\Finance\Models\RentalAdjustment;
@@ -115,6 +117,8 @@ final class UndoThePaperOfACancelledVoucher
 
         $this->undoTheMonthEnd($voucherId);
         $this->undoTheClaimStep($voucherId);
+        // ⓘ ইজারার মাস আবার খোলা — পরের চালে বসে
+        LeaseMonth::query()->where('voucher_id', $voucherId)->update(['voucher_id' => null]);
     }
 
     /**
@@ -179,12 +183,44 @@ final class UndoThePaperOfACancelledVoucher
             ->exists();
     }
 
+    /**
+     * ⛔ ইজারা (IFRS 16): ধরা, বদল আর শেষের জাবেদা একা বাতিল হয় না; মাসের জাবেদা কেবল সবশেষেরটা, চালু ইজারায়। আর যে মাস ইজারার হিসাবে
+     * বসেছে তার ভাড়ার ভাউচারও নয় — ভাড়া খরচ থেকে আগেই সরানো, তাই খরচ ঋণাত্মক হত।
+     */
+    private function leaseThatNeedsIt(Voucher $voucher): ?string
+    {
+        $id = (int) $voucher->id;
+
+        if ($voucher->against_type === Lease::drillSourceType()) {
+            $lease = Lease::acrossBranches()->find((int) $voucher->against_id);
+            $last = $lease === null ? null : LeaseMonth::query()->where('lease_id', $lease->id)->whereNotNull('voucher_id')->orderByDesc('for_month')->first();
+
+            return $lease === null || ($lease->isActive() && (int) $last?->voucher_id === $id) ? null : $lease->drillDocumentNo();
+        }
+
+        $accrual = RentalAccrual::query()->where('voucher_id', $id)->first();
+        $rent = $accrual ?? RentalAdjustment::query()->where('voucher_id', $id)->first();
+
+        // ⓘ প্রদেয় বসানো মাসের পরিশোধ খরচ নড়ায় না, তাই সেটা আগের মতোই বাতিল হয়
+        if ($rent === null || ($accrual === null && RentalAccrual::query()->where('rental_contract_id', $rent->rental_contract_id)
+            ->whereDate('for_month', $rent->for_month->toDateString())->exists())) {
+            return null;
+        }
+
+        $lease = Lease::acrossBranches()->where('rental_contract_id', $rent->rental_contract_id)
+            ->whereHas('months', fn ($m) => $m->whereNotNull('voucher_id')->whereDate('for_month', $rent->for_month->toDateString()))->first();
+
+        return $lease?->drillDocumentNo();
+    }
+
     private function refuseWhatCannotUndoItself(Voucher $voucher): void
     {
         $id = (int) $voucher->id;
-        $paper = null;
+        $paper = $this->leaseThatNeedsIt($voucher);
 
-        if (($movement = DepositMovement::query()->where('voucher_id', $id)->with(['deposit' => fn ($q) => $q->withoutGlobalScope('user-branch')])->first()) !== null) {
+        if ($paper !== null) {
+            // ⓘ নিচের বার্তাই খাটে
+        } elseif (($movement = DepositMovement::query()->where('voucher_id', $id)->with(['deposit' => fn ($q) => $q->withoutGlobalScope('user-branch')])->first()) !== null) {
             $paper = (string) $movement->deposit?->document_no;
         } elseif (($accrual = RentalAccrual::query()->where('voucher_id', $id)->first()) !== null) {
             $paid = RentalAdjustment::query()->where('rental_contract_id', $accrual->rental_contract_id)

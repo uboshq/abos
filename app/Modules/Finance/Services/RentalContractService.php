@@ -549,6 +549,11 @@ class RentalContractService
             $left = $contract->depositLeft();
             $this->assertClosingDay($contract, $on);
 
+            // ⛔ ইজারা (IFRS 16) চালু থাকলে আগে সেটা শেষ — নইলে সম্পদ আর দায় চুক্তি ছাড়াই খাতায় থেকে যেত
+            if (\App\Modules\Finance\Models\Lease::acrossBranches()->active()->where('rental_contract_id', $contract->id)->exists()) {
+                throw ValidationException::withMessages(['closed_on' => __('finance::lease.refuse.end_lease_first')]);
+            }
+
             // ⛔ বসানো অথচ না-দেওয়া মাস থাকলে নয় — ২১৪১-এর দায় চুক্তির সাথে হারাত (পুরো-ERP পুনঃঅডিট, ৯ অক্টোবর ২০২৬)
             $this->assertNothingOwed($contract);
 

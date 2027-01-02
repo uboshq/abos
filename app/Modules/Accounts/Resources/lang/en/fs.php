@@ -204,6 +204,8 @@ return [
     ],
     'cf' => [
         'title' => 'Statement of Cash Flows (indirect method)',
+        'lease_moved' => 'Lease rent, shown under financing below',
+        'lease_paid' => 'Lease rent paid (IFRS 16)',
         'title_en' => 'STATEMENT OF CASH FLOWS',
         'operating' => 'Operating activities',
         'investing' => 'Investing activities',

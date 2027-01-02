@@ -276,6 +276,16 @@ Route::middleware('auth')->prefix('finance')->group(function () {
      * ⭐ ভাড়াটে — আমরা যখন জায়গা ভাড়া দিই (মালিকের সিদ্ধান্ত প্র৩, ৬ অক্টোবর ২০২৬; [[TenancyController]])।
      * ⓘ `reports/` আর `charges` `{tenancy}`-এর আগে, আর `{tenancy}` সংখ্যায় বাঁধা।
      */
+    // ⭐ ইজারা (IFRS 16) — ভাড়ার চুক্তি সম্পদ ও দায় হিসেবে ([[LeaseController]], ২ জানুয়ারি ২০২৭)
+    Route::prefix('leases')->name('lease.')->group(function () {
+        Route::get('/', [\App\Modules\Finance\Http\Controllers\LeaseController::class, 'index'])->name('index');
+        Route::post('/months', [\App\Modules\Finance\Http\Controllers\LeaseController::class, 'run'])->name('run');
+        Route::get('/{contract}', [\App\Modules\Finance\Http\Controllers\LeaseController::class, 'show'])->whereNumber('contract')->name('show');
+        Route::post('/{contract}', [\App\Modules\Finance\Http\Controllers\LeaseController::class, 'recognise'])->whereNumber('contract')->name('recognise');
+        Route::post('/{contract}/measure', [\App\Modules\Finance\Http\Controllers\LeaseController::class, 'remeasure'])->whereNumber('contract')->name('remeasure');
+        Route::post('/{contract}/end', [\App\Modules\Finance\Http\Controllers\LeaseController::class, 'end'])->whereNumber('contract')->name('end');
+    });
+
     Route::prefix('tenancies')->name('tenancy.')->group(function () {
         Route::get('/', [\App\Modules\Finance\Http\Controllers\TenancyController::class, 'index'])->name('index');
         Route::get('/create', [\App\Modules\Finance\Http\Controllers\TenancyController::class, 'create'])->name('create');

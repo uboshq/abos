@@ -333,6 +333,8 @@ return [
      */
     'bindings' => [
         KnowsWhereAPersonsMoneyBelongs::class => CapitalContributors::class,
+        // ⭐ ইজারার ভাড়ায় যাওয়া টাকা — নগদ প্রবাহে অর্থায়নের ভাগে (IFRS 16)
+        \App\Core\Contracts\LeaseCash::class => \App\Modules\Finance\Services\LeaseService::class,
     ],
 
     'permissions' => [
@@ -698,6 +700,8 @@ return [
         'deposit' => Deposit::class,
         'hand_loan' => HandLoanAccount::class,
         'rental_contract' => RentalContract::class,
+        // ⭐ ইজারা (IFRS 16) — জাবেদা থেকে ইজারার পাতায় ফেরা
+        'finance_lease' => \App\Modules\Finance\Models\Lease::class,
         // ⭐ ভাড়াটের চুক্তি — তার ভাউচার থেকে চুক্তিতে ফেরা, আর চুক্তিপত্র তোলা (প্র৩)
         'tenancy' => Tenancy::class,
     ],
@@ -820,6 +824,14 @@ return [
             'label' => 'finance::settings.enabled',
             'type' => 'boolean',
             'default' => true, // ⭐ এক সফটওয়্যার, সবখানে সব চালু — কেবল কোনো কোম্পানির নিজের সুইচ বন্ধ করে (মালিক, ২২ ডিসেম্বর ২০২৬)
+            'group' => 'capital',
+        ],
+        // ⭐ ইজারা (IFRS 16) — শুরুতে বন্ধ: হিসাবের নীতি কোম্পানি নিজে বাছে ([[LeaseService]], ২ জানুয়ারি ২০২৭)
+        [
+            'key' => 'finance.lease_ifrs16',
+            'label' => 'finance::lease.switch',
+            'type' => 'boolean',
+            'default' => false,
             'group' => 'capital',
         ],
     ],

@@ -546,6 +546,13 @@ final class StandardChart implements ProvisionsCompany
      */
     public const ACCUMULATED_DEPRECIATION = '1290';
 
+    /** ⭐ ইজারা (IFRS 16) — ভাড়ার জায়গা ব্যবহারের অধিকার, তার সঞ্চিত অবচয়, আর ইজারার দায় ([[\App\Modules\Finance\Services\LeaseService]], ২ জানুয়ারি ২০২৭) */
+    public const RIGHT_OF_USE_ASSET = '1280';
+
+    public const RIGHT_OF_USE_DEPRECIATION = '1285';
+
+    public const LEASE_LIABILITY = '2212';
+
     /** অবচয় খরচ — বছরের লাভ-লোকসানে। */
     public const DEPRECIATION_EXPENSE = '5212';
 
@@ -873,6 +880,7 @@ final class StandardChart implements ProvisionsCompany
         self::LOSS_ALLOWANCE, self::IMPAIRMENT_LOSS,
         self::COMMISSION_CLAIM, self::COMMISSION_WRITTEN_OFF,
         self::ASSET_DISPOSAL_GAIN, self::ASSET_DISPOSAL_LOSS, self::FREIGHT_INCOME,
+        self::RIGHT_OF_USE_ASSET, self::RIGHT_OF_USE_DEPRECIATION,
     ];
 
     public function __construct(private readonly AccountService $accounts) {}
@@ -1394,6 +1402,10 @@ final class StandardChart implements ProvisionsCompany
             ['1202', 'Vehicles', 'যানবাহন', $A, '1200', false, []],
             ['1203', 'Equipment & Machinery', 'যন্ত্রপাতি', $A, '1200', false, []],
             ['1204', 'Computer & Accessories', 'কম্পিউটার ও সরঞ্জাম', $A, '1200', false, []],
+
+            // ⭐ ইজারা (IFRS 16) — মূল্য আর সঞ্চিত অবচয় আলাদা, কেনা সম্পদের সাথে মেশে না
+            ['1280', 'Right-of-use Assets (Leases)', 'ব্যবহারাধিকার সম্পদ (ইজারা)', $A, '1200', false, []],
+            ['1285', 'Accumulated Depreciation — Right-of-use Assets', 'সঞ্চিত অবচয় — ব্যবহারাধিকার সম্পদ', $A, '1200', false, ['nature' => Account::CREDIT]],
 
             // সম্পদ, তবু ক্রেডিট প্রকৃতির — সম্পদের বিপরীত খাত। এটাই সেই
             // ব্যতিক্রম যার জন্য nature আলাদা কলাম, ধরন থেকে বের করা নয়।

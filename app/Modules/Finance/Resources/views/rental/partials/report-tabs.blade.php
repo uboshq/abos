@@ -14,4 +14,9 @@
             {{ __($reportLabel) }}
         </a>
     @endforeach
+    {{-- ⭐ ইজারা (IFRS 16) — কোম্পানি চালু করলে তবেই --}}
+    @if (app(\App\Modules\Finance\Services\LeaseService::class)->isOn())
+        <a href="{{ route('finance.lease.index') }}" data-lease-link
+           class="inline-flex min-h-(--spacing-touch) items-center rounded-(--radius-field) border border-(--color-border) px-2.5 text-(--color-ink-muted) hover:text-(--color-ink)">{{ __('finance::lease.open') }}</a>
+    @endif
 </nav>
