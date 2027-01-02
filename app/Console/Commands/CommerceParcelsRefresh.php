@@ -10,6 +10,7 @@ use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Modules\Commerce\Services\Shipments;
+use App\Modules\Sales\Services\ChallanParcels;
 use Illuminate\Console\Command;
 
 /** ⭐ চলতি পার্সেলের ধাপ কুরিয়ারের সার্ভার থেকে, নিজে থেকে ([[Shipments::refreshDue()]]) — webhook হারালেও COD খাতায় ওঠে */
@@ -32,9 +33,12 @@ final class CommerceParcelsRefresh extends Command
         foreach (Company::query()->where('is_active', true)->pluck('id') as $companyId) {
             CompanyContext::forCompany((int) $companyId, function () use ($switches, $module, &$asked, &$moved): void {
                 if ($switches->moduleIsOn(app(SettingsService::class), $module)) {
-                    [$a, $m] = app(Shipments::class)->refreshDue();
-                    $asked += $a;
-                    $moved += $m;
+                    // ⓘ দোকানের পার্সেল, তারপর সাধারণ চালানের ([[ChallanParcels]])
+                    foreach ([Shipments::class, ChallanParcels::class] as $parcels) {
+                        [$a, $m] = app($parcels)->refreshDue();
+                        $asked += $a;
+                        $moved += $m;
+                    }
                 }
             });
         }

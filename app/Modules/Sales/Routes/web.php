@@ -11,6 +11,7 @@ use App\Modules\Sales\Http\Controllers\CommissionClaimController;
 use App\Modules\Sales\Http\Controllers\DeliveryChallanController;
 use App\Modules\Sales\Http\Controllers\DepositClaimController;
 use App\Modules\Sales\Http\Controllers\DirectSaleController;
+use App\Modules\Sales\Http\Controllers\ChallanParcelController;
 use App\Modules\Sales\Http\Controllers\InvoicePayController;
 use App\Modules\Sales\Http\Controllers\InvoiceSampleController;
 use App\Modules\Sales\Http\Controllers\LeadController;
@@ -693,6 +694,15 @@ Route::middleware('auth')->prefix('sales')->group(function () {
     // ⭐ "মাল কীভাবে যাবে" — নিশ্চিতের পরে, ছাপার আগে; ঠিকানার শেষে নম্বর, তাই তালিকা থেকে পপআপে খোলে
     Route::get('/transport/invoice/{invoice}', [\App\Modules\Sales\Http\Controllers\ChallanTransportController::class, 'forInvoice'])
         ->whereNumber('invoice')->name('invoice.transport');
+    // ⭐ চালানের মাল কুরিয়ারে ([[ChallanParcels]], ২ জানুয়ারি ২০২৭)
+    Route::prefix('challans/{challan}/parcels')->whereNumber(['challan', 'parcel'])->name('challan.parcel.')->group(function () {
+        Route::post('/', [ChallanParcelController::class, 'book'])->name('book');
+        Route::post('/{parcel}/check', [ChallanParcelController::class, 'check'])->name('check');
+        Route::post('/{parcel}/cancel', [ChallanParcelController::class, 'cancel'])->name('cancel');
+        Route::post('/{parcel}/number', [ChallanParcelController::class, 'record'])->name('record');
+        Route::post('/{parcel}/collected', [ChallanParcelController::class, 'collected'])->name('collected');
+    });
+
     Route::get('/transport/challan/{challan}', [\App\Modules\Sales\Http\Controllers\ChallanTransportController::class, 'forChallan'])
         ->whereNumber('challan')->name('challan.transport');
     Route::put('/transport/challan/{challan}', [\App\Modules\Sales\Http\Controllers\ChallanTransportController::class, 'update'])

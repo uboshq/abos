@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers\Api;
 
+use App\Core\Events\CourierSpoke;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Services\MenuSwitches;
 use App\Core\Services\SettingsService;
@@ -52,7 +53,10 @@ final class CourierHookController extends Controller
         }
 
         if ($consignment !== null && $account->is_active) {
-            $this->shipments->heard($account, $consignment);
+            // ⓘ দোকানের পার্সেল না হলে অন্য মডিউলের (সাধারণ চালান) — যার, সে শোনে
+            if ($this->shipments->heard($account, $consignment) === null) {
+                event(CourierSpoke::about((int) $account->company_id, (int) $account->id, $consignment));
+            }
         }
 
         $answer = response('OK', $courier === 'pathao' ? 202 : 200);

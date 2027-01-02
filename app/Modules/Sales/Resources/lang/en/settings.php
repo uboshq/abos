@@ -31,6 +31,7 @@ return [
     'menu_hidden' => 'Hide the Sales menu (the counter still works)',
     'screen_pos' => 'Show the Counter (POS) screen',
     'online_pay' => 'Take payment for ordinary bills online (bKash, Nagad, card)',
+    'courier' => 'Send ordinary challans by courier (Pathao, Steadfast, RedX)',
     'screen_direct' => 'Show the Direct Sales screen',
     'screen_orders' => 'Show the Sales Orders screen',
     'screen_challans' => 'Show the Delivery Challans screen',

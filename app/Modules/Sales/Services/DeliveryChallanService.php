@@ -633,6 +633,8 @@ final class DeliveryChallanService
         $challan->loadMissing(['lines.product', 'lines.orderLine.order', 'warehouse']);
 
         $this->assertNotInvoiced($challan);
+        // ⛔ মাল কুরিয়ারের হাতে থাকতে চালান বাতিল নয় — মজুদ ফিরত অথচ মাল পথে ([[ChallanParcels]])
+        app(ChallanParcels::class)->assertNothingOut($challan);
 
         $date = $onDate === null ? now() : Carbon::parse($onDate);
 
