@@ -223,7 +223,7 @@ final class DeferredTaxService
 
     /**
      * @param  list<string>  $codes
-     * @return array<string, string> Dr − Cr, দুই দশমিকে
+     * @return array<int|string, string> কোড => Dr − Cr, দুই দশমিকে (ⓘ কেবল অঙ্কের কোড PHP পূর্ণসংখ্যার চাবি বানায়)
      */
     private function balances(string $asOf, array $codes): array
     {

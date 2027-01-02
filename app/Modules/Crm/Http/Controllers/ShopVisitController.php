@@ -132,7 +132,7 @@ final class ShopVisitController extends Controller implements HasMiddleware
 
         return view('crm::shop-visits.index', [
             'menu' => $this->menu->forUser($user),
-            'rows' => $query->tap(fn ($q) => HeaderSort::offer($q, 'visited_at', null))->latest('visited_at')->paginate(PerPage::of())->withQueryString(),
+            'rows' => $query->tap(fn (\Illuminate\Database\Eloquent\Builder $q) => HeaderSort::offer($q, 'visited_at', null))->latest('visited_at')->paginate(PerPage::of())->withQueryString(),
             'filters' => Panel::of($filters, $list, $request),
             'tiles' => $tiles,
             'board' => $board,

@@ -132,7 +132,7 @@ class Lease extends Model implements Drillable
 
     public function drillDocumentNo(): string
     {
-        return $this->contract?->document_no ?? '#'.$this->id;
+        return $this->contract->document_no ?? '#'.$this->id;
     }
 
     public function drillLabel(): string

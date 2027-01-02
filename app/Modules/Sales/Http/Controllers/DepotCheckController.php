@@ -89,7 +89,7 @@ final class DepotCheckController extends Controller implements HasMiddleware
             // ⓘ সর্বমোট — গোটা ছাঁকা তালিকার, সব পাতার ([[GrandTotals]])
             'grand' => $query === null ? [] : $this->grandTotals($query, ['total' => 't.total']),
             'ready' => $ready,
-            'filters' => $byOrders || $doFilters === null
+            'filters' => $byOrders
                 ? Panel::of($heldFilters, fn () => self::heldOrders($q), $request)
                 : Panel::of($doFilters, fn () => self::deliveryOrders($q) ?? self::heldOrders($q), $request),
 

@@ -62,7 +62,7 @@ final class WhatOurCompaniesSellEachOtherIsNotTheGroupsTest extends TestCase
 
         $this->assertNull($group['eliminated']);
         $this->assertSameMoney($this->rows($group, 'income'), $group['total']['income']);
-        $this->get(route('accounts.report.group'))->assertOk()->assertSee(__('accounts::message.group_not_consolidated'));
+        $this->get(route('accounts.group_report'))->assertOk()->assertSee(__('accounts::message.group_not_consolidated'));
     }
 
     public function test_the_sale_and_the_due_come_off_and_the_profit_stays_when_the_goods_are_gone(): void
@@ -78,7 +78,7 @@ final class WhatOurCompaniesSellEachOtherIsNotTheGroupsTest extends TestCase
         $this->assertSameMoney($this->rows($group, 'profit'), $group['total']['profit']);
         $this->assertSameMoney(bcsub($this->rows($group, 'income'), '4500', 4), $group['total']['income']);
 
-        $this->get(route('accounts.report.group'))->assertOk()
+        $this->get(route('accounts.group_report'))->assertOk()
             ->assertSee(__('accounts::message.group_eliminated'))->assertSee(__('accounts::message.group_consolidated'));
     }
 

@@ -9,6 +9,7 @@ use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Models\Company;
+use App\Models\FinancialYear;
 use App\Models\LedgerEntry;
 use App\Models\User;
 use App\Modules\Accounts\Models\Account;
@@ -56,6 +57,11 @@ final class TheBooksAndTheTaxManDisagreeForAWhileTest extends TestCase
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         app(StandardChart::class)->install();
         Carbon::setTestNow('2027-07-20 10:00:00');
+
+        foreach (['2026-07-01' => self::YEAR_END, '2027-07-01' => '2028-06-30'] as $from => $to) {
+            FinancialYear::forDate($to) ?? FinancialYear::query()->create([
+                'company_id' => $company->id, 'name' => substr($from, 0, 4).'-'.substr($to, 0, 4), 'starts_on' => $from, 'ends_on' => $to]);
+        }
 
         $assets = app(FixedAssetService::class);
         $this->generator = $assets->register([
