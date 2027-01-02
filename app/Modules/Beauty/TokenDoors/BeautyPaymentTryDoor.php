@@ -28,7 +28,7 @@ final class BeautyPaymentTryDoor implements OpensByToken
 
     public function shape(): string
     {
-        return '/^B[0-9]{6}[A-Z0-9]{14}$/';
+        return '/^B[0-9]{6}[A-Z0-9]{13,14}$/';
     }
 
     public function reason(): string

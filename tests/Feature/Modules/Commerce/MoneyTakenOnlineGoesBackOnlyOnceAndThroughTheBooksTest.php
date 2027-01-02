@@ -27,6 +27,7 @@ use App\Modules\Sales\Models\CardSettlement;
 use App\Modules\Sales\Models\PriceListItem;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Spatie\Permission\Models\Permission;
@@ -181,6 +182,75 @@ final class MoneyTakenOnlineGoesBackOnlyOnceAndThroughTheBooksTest extends TestC
         $doc = CardSettlement::query()->with('lines')->firstOrFail();
         $this->assertSame((int) $payment->receipt_voucher_id, (int) $doc->lines->first()?->receipt_id);
         $this->assertSame(0, bccomp((string) $doc->fee, '1.5', 2));
+    }
+
+    /** ⛔ গেটওয়ে ফেরত নিয়ে চুপ — "হয়নি" নয়: আবার চাপলে দ্বিতীয় ফেরত যায় না, পোর্টালের নম্বরে শেষ হয় */
+    public function test_a_lost_refund_answer_is_not_a_no_and_cannot_pay_back_twice(): void
+    {
+        foreach ([Http::response('', 504), Http::response(['message' => 'Internal error'], 500), Http::response(['statusCode' => '9999', 'statusMessage' => 'System Error'])] as $i => $silence) {
+            [$order, $payment] = $this->paid('bkash');
+            $calls = 0;
+            Http::swap(new Factory);
+            Http::fake([
+                'tokenized.sandbox.bka.sh/*/token/grant' => Http::response(['id_token' => 'T1']),
+                'tokenized.sandbox.bka.sh/*/payment/refund' => function () use (&$calls, $silence) {
+                    $calls++;
+
+                    return $silence;
+                },
+            ]);
+
+            $this->post(route('commerce.payment.refund', $payment), ['amount' => (string) $payment->amount, 'reason' => 'broken'])->assertSessionHasNoErrors();
+            $refund = OnlineRefund::query()->latest('id')->firstOrFail();
+            $this->assertSame(OnlineRefund::AWAITING_REF, $refund->status, 'case '.$i);
+            $this->assertNull($refund->voucher_id);
+            $this->get(route('commerce.order.show', $order))->assertOk()->assertSee($refund->waitingWords());
+            $this->assertStringContainsString(__('commerce::payment.refund_unsure', ['amount' => \App\Core\Support\Money::format((string) $refund->amount, 2)]), $refund->waitingWords());
+
+            $this->post(route('commerce.payment.refund', $payment), ['amount' => (string) $payment->amount, 'reason' => 'again'])->assertSessionHasErrors('amount');
+            $this->assertSame(1, $calls, 'the gateway was told twice');
+
+            $this->post(route('commerce.refund.ref', $refund), ['refund_ref' => 'PORTAL-'.$i])->assertSessionHasNoErrors();
+            $this->assertSame(OnlineRefund::DONE, $refund->fresh()?->status);
+            $this->assertNull($refund->fresh()?->books_note);
+            $this->assertNotNull($refund->fresh()?->voucher_id);
+            $payment->fresh()?->update(['gateway_ref' => 'OLD-'.$i, 'tran_id' => 'OLD'.$i]);
+        }
+    }
+
+    public function test_a_clear_no_from_the_gateway_still_leaves_the_money_free_to_refund(): void
+    {
+        [, $payment] = $this->paid('bkash');
+        Http::fake([
+            'tokenized.sandbox.bka.sh/*/token/grant' => Http::response(['id_token' => 'T1']),
+            'tokenized.sandbox.bka.sh/*/payment/refund' => Http::response(['statusCode' => '2023', 'statusMessage' => 'Insufficient Balance']),
+        ]);
+        $this->post(route('commerce.payment.refund', $payment), ['amount' => '10', 'reason' => 'x'])->assertSessionHasErrors('refund_ref');
+        $this->assertSame(OnlineRefund::REJECTED, OnlineRefund::query()->sole()->status);
+    }
+
+    /** ⛔ পোর্টালের নম্বর দেওয়া মানে টাকা সেখানেই গেছে */
+    public function test_with_a_portal_number_the_gateway_is_not_asked_to_refund_again(): void
+    {
+        [, $payment] = $this->paid('bkash');
+        Http::fake();
+        $this->post(route('commerce.payment.refund', $payment), ['amount' => '10', 'reason' => 'x', 'refund_ref' => 'BKP-1'])->assertSessionHasNoErrors();
+        Http::assertNothingSent();
+        $refund = OnlineRefund::query()->sole();
+        $this->assertFalse($refund->by_gateway);
+        $this->assertSame('BKP-1', $refund->ref);
+    }
+
+    /** ⓘ পাঠানোর মাঝপথে সার্ভার থামলে টাকার জায়গা চিরকাল আটকে থাকত */
+    public function test_a_refund_that_stopped_half_way_can_be_finished_with_the_portal_number(): void
+    {
+        [, $payment] = $this->paid('bkash');
+        $row = OnlineRefund::query()->create(['company_id' => $payment->company_id, 'online_payment_id' => $payment->id, 'amount' => '10',
+            'by_gateway' => false, 'reason' => 'x', 'status' => OnlineRefund::SENDING]);
+        $this->post(route('commerce.refund.ref', $row), ['refund_ref' => 'P-1'])->assertSessionHasErrors('refund_ref');
+        $this->travel(OnlineRefund::STUCK_MINUTES + 1)->minutes();
+        $this->post(route('commerce.refund.ref', $row), ['refund_ref' => 'P-1'])->assertSessionHasNoErrors();
+        $this->assertSame(OnlineRefund::DONE, $row->fresh()?->status);
     }
 
     /** @return array{0: OnlineOrder, 1: OnlinePayment} */

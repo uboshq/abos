@@ -25,6 +25,7 @@ use App\Modules\MasterData\Models\PriceList;
 use App\Modules\Sales\Models\PriceListItem;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\Concerns\HasABankLeaf;
@@ -218,6 +219,27 @@ final class APaidBuyerWhoNeverCameBackIsStillFoundTest extends TestCase
         $this->from($page)->followingRedirects()->post(route('commerce.gateway.check', 'sslcommerz'))->assertOk()
             ->assertSee(__('commerce::payment.connection.silent'))->assertDontSee(self::STORE_PASS);
         $this->assertSame(0, OnlinePayment::query()->count());
+    }
+
+    public function test_an_error_with_words_at_the_return_is_not_called_failed(): void
+    {
+        foreach ([[['message' => 'Internal error'], 500], [['message' => 'The incoming token has expired'], 401], [['statusCode' => '9999', 'statusMessage' => 'System Error'], 200]] as [$body, $code]) {
+            Queue::fake();
+            Http::swap(new Factory);
+            Http::fake([
+                '*/token/grant' => Http::response(['id_token' => 'T1']),
+                '*/checkout/create' => Http::response(['paymentID' => 'PID1', 'bkashURL' => 'https://sandbox.payment.bkash.com/?paymentId=PID1']),
+                '*/checkout/execute' => Http::response($body, $code),
+                '*/checkout/payment/status' => Http::response($body, $code),
+            ]);
+            $order = $this->order();
+            $this->post(route('commerce.pay.start', [$order->pay_token, 'bkash']))->assertRedirect();
+            $payment = OnlinePayment::query()->latest('id')->firstOrFail();
+            $this->assertSame(20, strlen($payment->tran_id));
+            $this->get(route('api.commerce.pay.return', $payment->tran_id).'?paymentID=PID1&status=success')->assertRedirect();
+            $this->assertSame(PaymentStatus::STARTED, $payment->fresh()?->status, 'HTTP '.$code);
+            $this->get(route('commerce.pay.show', $order->pay_token))->assertOk()->assertSee('data-payment-waiting', false);
+        }
     }
 
     /** @return array{0: OnlineOrder, 1: OnlinePayment, 2: string} */

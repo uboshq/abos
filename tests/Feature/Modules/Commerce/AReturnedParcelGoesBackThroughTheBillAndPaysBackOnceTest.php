@@ -140,9 +140,17 @@ final class AReturnedParcelGoesBackThroughTheBillAndPaysBackOnceTest extends Tes
         $this->assertSame(1, $refundCalls, 'গেটওয়েকে দুবার ফেরত বলা হলো');
         $this->assertSame(1, OnlineRefund::query()->count());
         $refund = OnlineRefund::query()->firstOrFail();
+        $this->get(route('commerce.return.index'))->assertOk()->assertSee(__('commerce::return.money_back_done'));
         $this->assertSame((int) $refund->id, (int) $row->fresh()?->online_refund_id);
         $this->assertSame((int) $payment->id, (int) $refund->online_payment_id);
         $this->assertSame(0, bccomp((string) $confirmed->total, (string) $refund->amount, 2), 'ফেরতের টাকা বিক্রয় ফেরতের মোট নয়');
+
+        // ৬) অনুমোদনে "না" হলে টাকা যায়নি — পাতা "ফেরতের পথে" বলে না, আবার চাওয়া যায়
+        $payment->fresh()?->update(['refunded_amount' => '0', 'status' => PaymentStatus::PAID]);
+        $refund->update(['status' => OnlineRefund::REJECTED]);
+        $this->get(route('commerce.return.index'))->assertOk()->assertSee(route('commerce.return.refund', $row), false);
+        $this->post(route('commerce.return.refund', $row))->assertSessionHasNoErrors();
+        $this->assertSame(2, $refundCalls);
     }
 
     /** @return array{0: OnlineOrder, 1: OnlinePayment} */

@@ -9,6 +9,7 @@
  * কারণ ব্লেডে ওগুলো Alpine-এর `with`-এর ভিতরে ছিল আর এখানে সাধারণ JS।
  */
 
+import { branchStamp } from '../branch-stamp.js'
 import { taka } from './money.js'
 import { formUrl, PART_HEADER, PART_VALUE, placeParts } from '../list-swap.js'
 
@@ -1782,7 +1783,7 @@ export function quickAdd ({ url, target, csrf, failed = '', required = '', field
                     method: 'POST',
                     headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
                     // ⓘ দ্বিতীয় ঘরের নাম ডাকার জায়গা বলে — ব্র্যান্ডে `name_bn`, কাউন্টারের নতুন গ্রাহকে `phone` (১৫ ডিসেম্বর ২০২৬)
-                    body: JSON.stringify({ [fields[0]]: this.nameEn.trim(), [fields[1]]: this.nameBn.trim() }),
+                    body: JSON.stringify({ _branch: branchStamp(), [fields[0]]: this.nameEn.trim(), [fields[1]]: this.nameBn.trim() }),
                 })
                 const data = await response.json().catch(() => ({}))
 

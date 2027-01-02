@@ -135,6 +135,8 @@ return [
         'courier_said_why' => 'The courier did not take the parcel. It said: :why',
         'unsure' => 'No answer from the courier — the parcel may already be booked. Check before sending again.',
         'already_there' => 'The parcel from the last try (:no) is with the courier. Copy its parcel number from the portal — do not book again.',
+        'booked_not_written' => 'The courier took the parcel (number :no), but it could not be saved here: :why Enter the number on the order, or cancel the parcel in the courier portal.',
+        'our_side' => 'Something went wrong on our side.',
         'look_first' => 'The last try got no answer. Look for :no in the courier portal: if it is there, enter its parcel number; if not, tick "not there" and book again.',
         'already_moving' => 'The courier has already collected or finished this parcel — it cannot be cancelled now.',
         'cancel_in_portal' => 'A :courier parcel is cancelled from its own portal.',

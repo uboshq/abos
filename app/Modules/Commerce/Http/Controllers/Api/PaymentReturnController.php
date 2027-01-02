@@ -51,7 +51,7 @@ final class PaymentReturnController extends Controller
 
     private function find(string $tran): OnlinePayment
     {
-        abort_unless(preg_match('/^C[0-9]{6}[A-Z0-9]{14}$/', $tran) === 1, 404);
+        abort_unless(preg_match('/^C[0-9]{6}[A-Z0-9]{13,14}$/', $tran) === 1, 404);
 
         $payment = OnlinePayment::acrossAllCompanies()->where('tran_id', $tran)->first();
         abort_if($payment === null, 404);

@@ -212,7 +212,7 @@ final class PayLinks
                 'currency' => (string) $fresh->currency,
                 'status' => WebPayment::STARTED,
                 // under 30 letters and digits only (SSLCommerz)
-                'tran_id' => 'B'.now()->format('ymd').Str::upper(Str::random(14)),
+                'tran_id' => 'B'.now()->format('ymd').Str::upper(Str::random(13)),
             ]);
         });
 
@@ -234,7 +234,7 @@ final class PayLinks
     /** The try for a gateway's transaction number, any company */
     public function forTran(string $tran): ?WebPayment
     {
-        if (preg_match('/^B[0-9]{6}[A-Z0-9]{14}$/', $tran) !== 1) {
+        if (preg_match('/^B[0-9]{6}[A-Z0-9]{13,14}$/', $tran) !== 1) {
             return null;
         }
 

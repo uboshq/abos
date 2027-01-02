@@ -268,9 +268,9 @@
                                     @endif
                                     @foreach ($p->refunds->whereIn('status', ['pending', 'awaiting_ref', 'sending']) as $r)
                                         <span class="block text-xs text-(--color-badge-warning-ink)">
-                                            {{ $r->status === 'sending' ? __('commerce::payment.refund_sending', ['amount' => \App\Core\Support\Money::format($r->amount, 2)]) : ($r->status === 'pending' ? __('commerce::payment.refund_waiting', ['amount' => \App\Core\Support\Money::format($r->amount, 2)]) : __('commerce::payment.refund_awaiting_ref', ['amount' => \App\Core\Support\Money::format($r->amount, 2)])) }}
+                                            {{ $r->waitingWords() }}
                                         </span>
-                                        @if ($r->status === 'awaiting_ref' && $canRefund)
+                                        @if ($r->needsPortalNumber() && $canRefund)
                                             <form method="POST" action="{{ route('commerce.refund.ref', $r) }}" class="mt-1 flex flex-wrap items-end gap-2">
                                                 @csrf
                                                 <x-ui.field name="refund_ref" :label="__('commerce::payment.refund_ref')" required maxlength="120" />

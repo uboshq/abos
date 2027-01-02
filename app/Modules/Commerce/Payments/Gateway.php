@@ -33,6 +33,6 @@ interface Gateway
     /** ⭐ চাবি কাজ করে কি না — গেটওয়েকে জিজ্ঞেস, কোনো টাকা বা অর্ডার ছাড়া (৩১ ডিসেম্বর ২০২৬) */
     public function check(PaymentGateway $account): ConnectionCheck;
 
-    /** ⓘ ফেরত — সফল হলে গেটওয়ের ফেরতের নম্বর */
+    /** ⓘ ফেরত — সফল হলে গেটওয়ের ফেরতের নম্বর; `null` = গেটওয়ে ফেরত দেয়নি। ⛔ পাঠিয়ে উত্তর না এলে [[RefundUnsure]], `null` নয় */
     public function refund(PaymentGateway $account, OnlinePayment $payment, string $amount, string $reason): ?string;
 }

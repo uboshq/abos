@@ -129,10 +129,11 @@ final class Steadfast implements Courier
                 'Secret-Key' => $account->secret('secret_key'),
             ]);
             $response = $verb === 'get' ? $request->get(self::BASE.$path) : $request->post(self::BASE.$path, $body);
-            $answer = $response->json();
+            // ⓘ 5xx-এর সাথে লেখা এলেও সেটা "না" নয় — পার্সেল হয়েছে কি না বলা যায় না
+            $answer = $response->serverError() || $response->requestTimeout() ? null : $response->json();
 
             // ⓘ লেখা ছাড়া 4xx (ভুল চাবি, নেই এমন নম্বর) — কুরিয়ার উত্তর দিয়েছে, তাই "উত্তর নেই" নয়
-            if (! is_array($answer) && $response->clientError()) {
+            if (! is_array($answer) && $response->clientError() && ! $response->requestTimeout()) {
                 $answer = ['status' => $response->status(), 'message' => 'HTTP '.$response->status()];
             }
         } catch (Throwable) {

@@ -41,7 +41,7 @@ final class ReturnController extends Controller implements HasMiddleware
             'status' => ['nullable', Rule::in([OnlineReturn::REQUESTED, OnlineReturn::APPROVED, OnlineReturn::RECEIVED, OnlineReturn::REJECTED])],
         ]);
 
-        $rows = OnlineReturn::query()->with(['order.salesOrder', 'salesReturn'])->whereIn('online_order_id', OnlineOrder::viewedIds())
+        $rows = OnlineReturn::query()->with(['order.salesOrder', 'salesReturn', 'refund'])->whereIn('online_order_id', OnlineOrder::viewedIds())
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->latest('id')
             ->tap(Standard::on(dates: 'created_at'))->paginate(\App\Core\Support\PerPage::of())->withQueryString();
@@ -111,7 +111,8 @@ final class ReturnController extends Controller implements HasMiddleware
         $data = $request->validate(['refund_ref' => ['nullable', 'string', 'max:120']]);
         $refund = $this->returns->refund($return, $data['refund_ref'] ?? null);
 
-        return back()->with('saved', __('commerce::return.refunded', ['amount' => Money::format($refund->amount, 2)]));
+        return back()->with('saved', $refund->needsPortalNumber() ? $refund->waitingWords()
+            : __('commerce::return.refunded', ['amount' => Money::format($refund->amount, 2)]));
     }
 
     /**

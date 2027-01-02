@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Pos;
 
+use App\Core\Services\FormBranchPin;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\User;
@@ -75,6 +76,21 @@ class TheProductFormAddsABrandWithoutLeavingTest extends TestCase
             ->postJson(route('master_data.product_category.store'), ['name_en' => 'Chargers'])->assertStatus(422);
 
         $this->assertSame(1, ProductCategory::query()->where('name_en', 'Chargers')->count());
+    }
+
+    /** ⛔ মালিকের ছবি, 31 Dec 2026: "+ New brand" লাইভে থামত — ছাড়ের জানালা শেষ, আর ছোট ঘরটা শাখার ছাপ পাঠাত না */
+    public function test_with_the_branch_guard_strict_the_page_has_the_stamp_and_a_stamped_row_lands(): void
+    {
+        config(['abos.edition' => 'managio', 'abos.branch_pin.grace_until' => '']);
+        $this->actingAs($this->owner());
+        $html = (string) $this->get(route('inventory.product.create'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/name="'.FormBranchPin::FIELD.'" value="([^"]+)"/', $html);
+        preg_match('/name="'.FormBranchPin::FIELD.'" value="([^"]+)"/', $html, $found);
+
+        foreach (['master_data.brand.store' => 'Excel', 'master_data.product_category.store' => 'Fast chargers'] as $door => $name) {
+            $this->withHeaders($this->jsonHeaders())->postJson(route($door), ['name_en' => $name])->assertStatus(409);
+            $this->withHeaders($this->jsonHeaders())->postJson(route($door), [FormBranchPin::FIELD => $found[1], 'name_en' => $name, 'name_bn' => ''])->assertCreated();
+        }
     }
 
     public function test_without_the_master_list_key_nothing_is_added(): void

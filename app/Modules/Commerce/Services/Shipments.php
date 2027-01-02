@@ -67,8 +67,8 @@ final class Shipments
 
     public function book(OnlineOrder $order, CourierAccount $account, ?DeliveryZone $zone, int $weightGrams, ?string $note, bool $notThere = false): Shipment
     {
-        // ⓘ একই অর্ডারে দুই ক্লিক — কুরিয়ারে দুটো পার্সেল যেন না হয়
-        $lock = Cache::lock('commerce.ship.'.$order->id, 60);
+        // ⓘ একই অর্ডারে দুই ক্লিক — কুরিয়ারে দুটো পার্সেল যেন না হয়; মেলানো, টোকেন আর বুকিং মিলে দেড় মিনিটও লাগতে পারে
+        $lock = Cache::lock('commerce.ship.'.$order->id, 180);
 
         if (! $lock->get()) {
             throw ValidationException::withMessages(['courier' => __('commerce::shipment.refuse.busy')]);
@@ -84,6 +84,11 @@ final class Shipments
             $invoice = (string) $order->salesOrder?->document_no.($tries > 0 ? '-'.($tries + 1) : '');
 
             // ⓘ কুরিয়ারের সাথে কথা লেনদেনের বাইরে — নেটওয়ার্কের দেরিতে সারি আটকে থাকে না
+            // ⛔ দাগ পাঠানোর আগেই — সার্ভার মাঝপথে থামলে বা পার্সেল লেখা না গেলেও পরের বুকিং আগে মেলায়; পরিষ্কার "না" এলে উঠে যায়
+            if (in_array($account->courier, CourierAccount::OUTSIDE, true)) {
+                $order->forceFill(['ship_unsure_at' => now(), 'ship_unsure_courier_id' => $account->id, 'ship_unsure_invoice' => $invoice])->saveQuietly();
+            }
+
             // Gap 80: the shop's own keys at this courier, if it has them
             try {
                 $booked = $this->driver($account->courier)->book($account->forShop((int) $order->storefront_id), [
@@ -96,14 +101,16 @@ final class Shipments
                     'note' => $note,
                     'items' => (int) $order->salesOrder?->lines()->count(),
                 ], $zone);
-            } catch (BookingUnsure $e) {
-                // ⛔ পার্সেল হয়তো হয়ে গেছে — দাগ থাকে, পরের বুকিং আগে মেলায়
-                $order->forceFill(['ship_unsure_at' => now(), 'ship_unsure_courier_id' => $account->id, 'ship_unsure_invoice' => $invoice])->save();
+            } catch (ValidationException $e) {
+                // ⛔ [[BookingUnsure]] — পার্সেল হয়তো হয়ে গেছে, দাগ থাকে
+                if (! $e instanceof BookingUnsure) {
+                    $this->clearUnsure($order, quietly: true);
+                }
 
                 throw $e;
             }
 
-            return DB::transaction(function () use ($order, $account, $zone, $weightGrams, $cod, $booked) {
+            return $this->write(fn () => DB::transaction(function () use ($order, $account, $zone, $weightGrams, $cod, $booked) {
                 $shipment = Shipment::query()->create([
                     'company_id' => CompanyContext::id(),
                     'online_order_id' => $order->id,
@@ -120,15 +127,36 @@ final class Shipments
                 ]);
 
                 $this->event($shipment, ShipmentStatus::BOOKED, null, 'book', $booked->raw);
-                $this->clearUnsure($order);
+                $this->clearUnsure($order, quietly: true);
 
                 // ⓘ কুরিয়ারের হাতে = অর্ডার "হাতে দেওয়া" — অর্ডারের নিজের পথে (আগাম টাকা না এলে সেখানেই আটকায়)
                 $this->orders->handOver($order);
 
                 return $shipment;
-            });
+            }), $account, $booked->consignmentId);
         } finally {
             $lock->release();
+        }
+    }
+
+    /**
+     * ⛔ কুরিয়ার পার্সেল নিয়েছে কিন্তু এখানে লেখা গেল না (যেমন ঠিক তখন অর্ডার বাতিল হলো) — পার্সেলের নম্বর কর্মীকে বলা হয়, হারায় না।
+     *
+     * @param  \Closure(): Shipment  $write
+     */
+    private function write(\Closure $write, CourierAccount $account, string $consignment): Shipment
+    {
+        try {
+            return $write();
+        } catch (Throwable $e) {
+            report($e);
+
+            if (! in_array($account->courier, CourierAccount::OUTSIDE, true)) {
+                throw $e;
+            }
+
+            throw ValidationException::withMessages(['courier' => __('commerce::shipment.refuse.booked_not_written', [
+                'no' => $consignment, 'why' => $e instanceof ValidationException ? (string) collect($e->errors())->flatten()->first() : __('commerce::shipment.refuse.our_side')])]);
         }
     }
 
@@ -203,10 +231,11 @@ final class Shipments
             ['no' => (string) $order->ship_unsure_invoice])]);
     }
 
-    private function clearUnsure(OnlineOrder $order): void
+    private function clearUnsure(OnlineOrder $order, bool $quietly = false): void
     {
         if ($order->ship_unsure_at !== null) {
-            $order->forceFill(['ship_unsure_at' => null, 'ship_unsure_courier_id' => null, 'ship_unsure_invoice' => null])->save();
+            $order->forceFill(['ship_unsure_at' => null, 'ship_unsure_courier_id' => null, 'ship_unsure_invoice' => null]);
+            $quietly ? $order->saveQuietly() : $order->save();
         }
     }
 

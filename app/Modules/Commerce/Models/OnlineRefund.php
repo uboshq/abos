@@ -11,6 +11,7 @@ use App\Core\Contracts\ShowsItselfForSigning;
 use App\Core\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * অনলাইনে নেওয়া টাকার একটা ফেরত (D3-২, 17 Dec 2026) — [[OnlinePayments::refund()]]।
@@ -19,6 +20,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $ref
  * @property string $status
  * @property bool $by_gateway
+ * @property string|null $books_note
+ * @property Carbon|null $updated_at
  */
 class OnlineRefund extends Model implements ShowsItselfForSigning
 {
@@ -39,6 +42,11 @@ class OnlineRefund extends Model implements ShowsItselfForSigning
 
     public const REJECTED = 'rejected';
 
+    /** ⓘ `books_note`-এ: গেটওয়ে উত্তর দেয়নি, টাকা হয়তো ফেরত গেছে — আগে পোর্টালে দেখা */
+    public const NO_ANSWER = 'gateway: no answer';
+
+    public const STUCK_MINUTES = 10;
+
     protected $table = 'commerce_refunds';
 
     protected $fillable = ['company_id', 'online_payment_id', 'amount', 'ref', 'by_gateway', 'reason', 'status', 'approval_id', 'decided_at', 'voucher_id', 'books_note', 'created_by'];
@@ -46,6 +54,30 @@ class OnlineRefund extends Model implements ShowsItselfForSigning
     protected function casts(): array
     {
         return ['amount' => 'decimal:4', 'by_gateway' => 'boolean', 'decided_at' => 'datetime'];
+    }
+
+    /** ⓘ পাঠানোর মাঝপথে থেমে যাওয়া — একটা উত্তর এত মিনিট লাগে না */
+    public function isStuck(): bool
+    {
+        return $this->status === self::SENDING && $this->updated_at !== null && $this->updated_at->lt(now()->subMinutes(self::STUCK_MINUTES));
+    }
+
+    public function needsPortalNumber(): bool
+    {
+        return $this->status === self::AWAITING_REF || $this->isStuck();
+    }
+
+    /** ⓘ পর্দার কথা — উত্তর না এলে "গেটওয়ে দেয়নি" বলা ভুল, আগে দেখতে বলা */
+    public function waitingWords(): string
+    {
+        $amount = ['amount' => Money::format((string) $this->amount, 2)];
+
+        return (string) match (true) {
+            $this->isStuck(), $this->status === self::AWAITING_REF && $this->books_note === self::NO_ANSWER => __('commerce::payment.refund_unsure', $amount),
+            $this->status === self::AWAITING_REF => __('commerce::payment.refund_awaiting_ref', $amount),
+            $this->status === self::SENDING => __('commerce::payment.refund_sending', $amount),
+            default => __('commerce::payment.refund_waiting', $amount),
+        };
     }
 
     /** @return BelongsTo<OnlinePayment, $this> */

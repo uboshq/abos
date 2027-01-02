@@ -73,7 +73,7 @@ Route::group(['middleware' => ['throttle:60,1,beauty.public.pay'], RefuseSwitche
         ->middleware(TokenDoor::for(BeautyPayLinkDoor::class))->name('public.pay');
     Route::post('/book-pay/{token}', [PayPageController::class, 'start'])->where('token', '[A-Za-z0-9]{40}')
         ->middleware(['throttle:10,1,beauty.public.pay.start', TokenDoor::for(BeautyPayLinkDoor::class)])->name('public.pay.start');
-    Route::get('/book-pay/done/{tran}', [PayPageController::class, 'done'])->where('tran', 'B[0-9]{6}[A-Z0-9]{14}')
+    Route::get('/book-pay/done/{tran}', [PayPageController::class, 'done'])->where('tran', 'B[0-9]{6}[A-Z0-9]{13,14}')
         ->middleware(TokenDoor::for(BeautyPaymentTryDoor::class))->name('public.pay.done');
 });
 

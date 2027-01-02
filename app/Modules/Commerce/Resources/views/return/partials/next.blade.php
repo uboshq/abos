@@ -3,8 +3,11 @@
     @if (Route::has('sales.return.show'))
         <a href="{{ route('sales.return.show', $r->salesReturn) }}" class="underline">{{ $r->salesReturn->document_no }}</a>
     @endif
-    @if ($r->online_refund_id)
-        <span class="block text-xs">{{ __('commerce::return.money_back') }}</span>
+    @if ($r->refund && $r->refund->status !== 'rejected')
+        <span class="block text-xs">{{ $r->refund->status === 'done' ? __('commerce::return.money_back_done') : $r->refund->waitingWords() }}</span>
+        @if ($r->refund->needsPortalNumber())
+            <a href="{{ route('commerce.order.show', $r->order) }}" class="text-xs underline">{{ __('commerce::return.write_number') }}</a>
+        @endif
     @elseif (auth()->user()?->can('commerce.payment.refund'))
         <form method="POST" action="{{ route('commerce.return.refund', $r) }}" class="space-y-2">
             @csrf

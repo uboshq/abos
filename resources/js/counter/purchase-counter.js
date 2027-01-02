@@ -8,6 +8,7 @@
  */
 
 /** ⓘ IMEI — 15 অঙ্ক, শেষ অঙ্ক Luhn (GSMA TS.06); সার্ভারেও একই ([[Imei::valid]]) — এখানে কেবল আগাম ✓/✗ */
+import { branchStamp } from '../branch-stamp.js'
 import { nearest } from '../fuzzy.js'
 
 export function imeiOk(value) {
@@ -356,7 +357,7 @@ export default function purchaseCounter({ catalogue, extras, packs, urls, texts,
                 const r = await fetch(urls.colourStore.replace('__ID__', line.modelId), {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': urls.csrf },
-                    body: JSON.stringify({ label: this.cf.label, swatch: this.cf.swatch }),
+                    body: JSON.stringify({ _branch: branchStamp(), label: this.cf.label, swatch: this.cf.swatch }),
                 })
                 const j = await r.json().catch(() => ({}))
                 if (!r.ok) {
@@ -747,6 +748,7 @@ export default function purchaseCounter({ catalogue, extras, packs, urls, texts,
             for (const f of files) {
                 const fd = new FormData()
                 fd.append('image', f)
+                fd.append('_branch', branchStamp())
                 this.gal.busy = true
                 const r = await fetch(urls.photoStore.replace('__ID__', this.gal.tab), {
                     method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': urls.csrf }, body: fd,

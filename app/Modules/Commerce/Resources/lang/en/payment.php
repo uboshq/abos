@@ -48,7 +48,7 @@ return [
     'refund_amount' => 'Refund amount',
     'refund_reason' => 'Reason for refund',
     'refund_ref' => 'Refund number (from the portal)',
-    'refund_ref_hint' => 'If the gateway cannot refund by itself (e.g. Nagad), refund in its merchant portal and enter the number here.',
+    'refund_ref_hint' => 'If you already refunded in the merchant portal (e.g. Nagad), enter its number — with a number, the gateway is not asked to refund again.',
     'refunded' => 'Refunded — :amount, number :ref.',
     'refunded_so_far' => 'Refunded so far :amount · :ref',
     'refund_narration' => 'Online order :no · :gateway refund :ref',
@@ -92,6 +92,7 @@ return [
     'overpaid' => 'Paid :amount more than was due — refund the extra to the buyer',
     'refund_sending' => 'Refund of :amount is being sent to the gateway',
     'refund_awaiting_ref' => 'Approved; the gateway did not refund by itself — refund in the portal and enter the number (:amount)',
+    'refund_unsure' => 'The refund of :amount was sent but the gateway did not answer — the money may already have gone back. Look in the merchant portal first: if it went, enter its number; if not, refund there and enter that number.',
     'refund_asked' => 'Refund sent for approval — :amount.',
     'save_ref' => 'Save number',
     'gateway' => [
