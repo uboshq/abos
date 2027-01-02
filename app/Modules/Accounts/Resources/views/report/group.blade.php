@@ -142,12 +142,15 @@
                 :totals-label="__('accounts::message.group_total')"
                 :empty="__('accounts::message.group_no_companies')" />
 
-    {{-- ── ⚠️ যা এই পাতাটা করে না, আর সেটা লেখা থাকা দরকার ──────────────
-         কোম্পানিগুলোর পারস্পরিক লেনদেন এখানে **বাদ দেওয়া হয় না**।
-         ⓘ ADI যদি TCL-কে টাকা দেয়, দুইটা কোম্পানিতেই সেটা বসে, আর
-         যোগফলে দুইবার গোনা হয়। ⛔ সত্যিকারের consolidation-এ ওগুলো কাটা
-         পড়ে, আর সেটা আন্তঃকোম্পানি লেনদেনের কাজ — যা এখনো নেই।
-         তাই সীমাটা পাতাতেই লেখা থাকে, মন্তব্যে লুকানো নয়। --}}
+    {{-- ⭐ ভাই-কোম্পানির চলতি হিসাব দুই পাশে মেলে কি না ([[GroupLedgerService::build()]], ২ জানুয়ারি ২০২৭) --}}
+    @if (! $group['single'] && bccomp($group['between'], '0', 2) !== 0)
+        <p role="alert" data-sisters-differ class="mt-3 rounded-(--radius-field) bg-(--color-badge-warning-bg) px-3 py-2 text-sm text-(--color-badge-warning-ink)">
+            {{ __('accounts::message.group_sisters_differ', ['amount' => \App\Core\Support\Money::format($group['between'], 2)]) }}
+        </p>
+    @endif
+
+    {{-- ⓘ ভাই-কোম্পানির পর্দায় লেখা টাকা একই খাতে এক পাশে ডেবিট, অন্য পাশে ক্রেডিট — মোটে নিজেই কাটে। ⛔ এক কোম্পানি আরেককে
+         মাল বেচলে সেই বিক্রি আর ক্রয় কাটা হয় না; সীমাটা পাতাতেই লেখা, মন্তব্যে লুকানো নয়। --}}
     <p class="mt-3 text-sm text-(--color-ink-muted)">
         {{ __('accounts::message.group_not_consolidated') }}
     </p>

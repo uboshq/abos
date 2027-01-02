@@ -13,6 +13,7 @@ use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\InterCompanyTransfer;
 use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Accounts\Services\AccountsReversalService;
+use App\Modules\Accounts\Services\GroupLedgerService;
 use App\Modules\Accounts\Services\InterCompanyService;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\VoucherService;
@@ -112,6 +113,30 @@ final class AnInterCompanyTransferIsUndoneOnBothSidesOrNotAtAllTest extends Test
         $this->assertSame(DocumentStatus::CANCELLED, $transfer->fresh()->status);
         $this->assertTrue($this->cancelled($this->beta, (int) $transfer->in_voucher_id), '⛔ শাখা বাছা থাকায় পাওয়ার কোম্পানির দিক উল্টায়নি — অথচ কাগজ "বাতিল"।');
         $this->assertSame(0, bccomp($this->control($this->beta), '0', 4), '⛔ ওদের চলতি হিসাব শূন্যে ফেরেনি।');
+    }
+
+    /** ⭐ গ্রুপের মোটে ভাই-কোম্পানির টাকা নিজেই কাটে; এক পাশ হাতে লেখা হলে পাতা পার্থক্যটা বলে (২ জানুয়ারি ২০২৭; [[GroupLedgerService::build()]]) */
+    public function test_the_group_total_cancels_the_transfer_and_the_page_tells_a_one_sided_entry(): void
+    {
+        $this->owner->companies()->syncWithoutDetaching([$this->beta->id => ['is_active' => true]]);
+        $before = app(GroupLedgerService::class)->build($this->owner);
+        $this->assertSame(0, bccomp($before['between'], '0', 4));
+
+        $this->record();
+        $after = app(GroupLedgerService::class)->build($this->owner);
+        $this->assertSame(0, bccomp($before['total']['asset'], $after['total']['asset'], 4), '⛔ ভাই-কোম্পানিকে দেওয়া টাকায় গ্রুপের সম্পদ বদলে গেল।');
+        $this->assertSame(0, bccomp($after['between'], '0', 4), '⛔ দুই পাশ লেখা, তবু চলতি হিসাব মেলে না।');
+        $this->get(route('accounts.group_report'))->assertOk()->assertDontSee('data-sisters-differ', false);
+
+        // এক পাশ হাতে লেখা
+        $vouchers = app(VoucherService::class);
+        $vouchers->post($vouchers->create(
+            ['type' => Voucher::JOURNAL, 'trx_date' => now()->toDateString(), 'narration' => 'one side only'],
+            [['account_id' => StandardChart::accountFor(StandardChart::INTER_COMPANY)->id, 'debit' => '300', 'credit' => '0'],
+                ['account_id' => $this->money($this->alpha)->id, 'debit' => '0', 'credit' => '300']],
+        ));
+        $this->assertSame(0, bccomp(app(GroupLedgerService::class)->build($this->owner)['between'], '300', 4));
+        $this->get(route('accounts.group_report'))->assertOk()->assertSee('data-sisters-differ', false);
     }
 
     public function test_a_reason_is_needed_and_a_second_reversal_is_refused(): void

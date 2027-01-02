@@ -52,7 +52,8 @@ final class GroupLedgerService
      *     total: array<string, string>,
      *     from: string,
      *     to: string,
-     *     single: bool
+     *     single: bool,
+     *     between: string
      * }
      */
     public function build(User $user, ?string $from = null, ?string $to = null): array
@@ -80,6 +81,7 @@ final class GroupLedgerService
                 'from' => $from,
                 'to' => $to,
                 'single' => false,
+                'between' => '0',
             ];
         }
 
@@ -87,6 +89,7 @@ final class GroupLedgerService
 
         $companies = [];
         $total = $this->zeroes();
+        $between = '0';
 
         foreach ($mine as $id => $name) {
             $row = ['id' => $id, 'name' => $name] + $this->zeroes();
@@ -98,6 +101,7 @@ final class GroupLedgerService
 
             $row['profit'] = bcsub($row[Account::INCOME], $row[Account::EXPENSE], self::SCALE);
             $companies[] = $row;
+            $between = bcadd($between, $sums[$id]['between'] ?? '0', self::SCALE);
         }
 
         $total['profit'] = bcsub($total[Account::INCOME], $total[Account::EXPENSE], self::SCALE);
@@ -112,6 +116,11 @@ final class GroupLedgerService
              * নামে একটা পাতা একটামাত্র সারি দেখাত আর মনে হত কিছু হারিয়েছে।
              */
             'single' => count($companies) === 1,
+            /*
+             * ⭐ ভাই-কোম্পানির চলতি হিসাবের যোগফল — একজনের ডেবিট, অন্যজনের ক্রেডিট, তাই শূন্য হওয়ার কথা (২ জানুয়ারি ২০২৭)।
+             * ⓘ শূন্য না হলে মোটে ওই টাকা কাটা যায়নি: এক পাশ হাতে লেখা, নয়তো অন্য কোম্পানিটা এই তালিকায় নেই।
+             */
+            'between' => $between,
         ];
     }
 
@@ -232,12 +241,14 @@ final class GroupLedgerService
                 DB::raw('SUM(ledger_entries.debit) as debit'),
                 DB::raw('SUM(ledger_entries.credit) as credit'),
             ])
+            ->selectRaw('SUM(CASE WHEN accounts.code = ? THEN ledger_entries.debit - ledger_entries.credit ELSE 0 END) as between_sisters', [StandardChart::INTER_COMPANY])
             ->get();
 
         $out = [];
 
         foreach ($rows as $row) {
             $type = (string) $row->type;
+            $out[(int) $row->company_id]['between'] = bcadd($out[(int) $row->company_id]['between'] ?? '0', (string) $row->between_sisters, self::SCALE);
 
             /*
              * ⛔ চিহ্ন যে ধরনের ঘরে যোগ হচ্ছে তার স্বাভাবিক দিকে, খাতের নিজের প্রকৃতিতে নয় — Accounts লাইন-ধরে নিরীক্ষা, ১৩ অক্টোবর ২০২৬
