@@ -297,7 +297,7 @@ final class CashForecast
     {
         $end = ($today ?? now())->copy()->startOfMonth()->subDay();
         $from = $end->copy()->startOfMonth()->subMonthsNoOverflow(2);
-        $noCash = Account::query()->whereIn('code', [StandardChart::DEPRECIATION_EXPENSE, StandardChart::IMPAIRMENT_LOSS])->pluck('id')
+        $noCash = Account::query()->postable()->whereIn('code', [StandardChart::DEPRECIATION_EXPENSE, StandardChart::IMPAIRMENT_LOSS])->pluck('id')
             ->merge(AssetCategory::query()->pluck('expense_account_id'))->filter()->map(fn ($id) => (int) $id)->all();
         $sum = '0';
 

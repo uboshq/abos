@@ -41,7 +41,7 @@
             @endforeach
         </section>
         <p class="mb-4 text-sm text-(--color-ink-muted)">
-            {{ __('finance::lease.terms_line', ['rate' => (float) $lease->annual_rate, 'pays' => $payOptions[$lease->pays_at] ?? '', 'from' => $lease->starts_on->translatedFormat('F Y')]) }}
+            {{ __('finance::lease.terms_line', ['rate' => rtrim(rtrim((string) $lease->annual_rate, '0'), '.'), 'pays' => $payOptions[$lease->pays_at] ?? '', 'from' => $lease->starts_on->translatedFormat('F Y')]) }}
             @if ($lease->voucher)
                 <a href="{{ route('accounts.voucher.show', $lease->voucher) }}" class="text-(--color-brand-500) underline-offset-2 hover:underline">{{ $lease->voucher->document_no }}</a>
             @endif
@@ -53,8 +53,8 @@
             <section data-boxed class="{{ $box }}">
                 <h2 class="mb-1 font-semibold">{{ __('finance::lease.start_title') }}</h2>
                 <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('finance::lease.start_note') }}</p>
-                @if ((float) $contract->increase_percent > 0)
-                    <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('finance::lease.increase_note', ['percent' => (float) $contract->increase_percent]) }}</p>
+                @if (bccomp((string) $contract->increase_percent, '0', 4) > 0)
+                    <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('finance::lease.increase_note', ['percent' => rtrim(rtrim((string) $contract->increase_percent, '0'), '.')]) }}</p>
                 @endif
                 <form method="GET" data-lease-look class="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <label class="grid gap-1">
@@ -100,7 +100,7 @@
                     <form method="POST" action="{{ route('finance.lease.remeasure', $contract) }}" data-lease-remeasure class="grid gap-3">
                         @csrf
                         <x-ui.month name="from" required :value="($next?->for_month ?? now())->format('Y-m')" :aria-label="__('finance::lease.from')" class="{{ $monthClass }}" />
-                        <x-ui.field name="annual_rate" type="number" step="0.0001" min="0" max="100" required :label="__('finance::lease.rate')" :value="old('annual_rate', (float) $lease->annual_rate)" />
+                        <x-ui.field name="annual_rate" type="number" step="0.0001" min="0" max="100" required :label="__('finance::lease.rate')" :value="old('annual_rate', rtrim(rtrim((string) $lease->annual_rate, '0'), '.'))" />
                         <x-ui.button type="submit" tone="secondary">{{ __('finance::lease.remeasure') }}</x-ui.button>
                     </form>
                 </section>
