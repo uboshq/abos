@@ -65,6 +65,22 @@ final class ChallanParcels
             && ! ($challan->sales_order_id !== null && $this->couriers->shipsOrderItself((int) $challan->sales_order_id));
     }
 
+    /**
+     * কুরিয়ারের ফর্মে আগে-ভরা প্রাপক — চালানের গ্রাহক আর মাল যাওয়ার ঠিকানা; মানুষ বদলাতে পারেন।
+     *
+     * @return array{name: string, phone: string, address: string, zone: ?int}
+     */
+    public function receiverFor(DeliveryChallan $challan): array
+    {
+        $customer = $challan->customer;
+
+        return [
+            'name' => (string) $customer?->name(), 'phone' => (string) $customer?->phone,
+            'address' => (string) ($challan->ship_to ?: $customer?->address()),
+            'zone' => $this->couriers->zoneFor($customer?->location?->name()),
+        ];
+    }
+
     /** @return Collection<int, SalesInvoice> যে বিলের বাকি কুরিয়ার তুলতে পারে */
     public function billsToCollect(DeliveryChallan $challan): Collection
     {
