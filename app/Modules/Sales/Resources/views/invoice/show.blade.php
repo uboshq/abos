@@ -69,6 +69,13 @@
                             {{ __('sales::action.collect_against') }}
                         </x-ui.button>
                     @endcan
+                    {{-- ⭐ অনলাইনে পরিশোধের লিংক — কোম্পানির সুইচ আর গেটওয়ে থাকলে তবেই ([[InvoicePayLinks]], ২ জানুয়ারি ২০২৭) --}}
+                    @if (auth()->user()?->can('sales.collection.create') && app(\App\Modules\Sales\Services\InvoicePayLinks::class)->offeredFor($invoice))
+                        <form method="POST" action="{{ route('sales.invoice.pay_link', $invoice) }}">
+                            @csrf
+                            <x-ui.button type="submit" tone="secondary" data-pay-link :title="__('sales::online_pay.hint')">{{ __('sales::online_pay.button') }}</x-ui.button>
+                        </form>
+                    @endif
                 @endif
                 {{-- ⛔ খসড়া ছাপা হয় না — মালিকের নির্দেশ, ২৫ সেপ্টেম্বর ২০২৬:
                      *"খসড়া print hobe na"*।

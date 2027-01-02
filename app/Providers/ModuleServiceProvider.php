@@ -41,6 +41,7 @@ use App\Core\Contracts\OnlineMoneyBooks;
 use App\Core\Contracts\OnlinePaymentGateways;
 use App\Core\Contracts\OnlinePaymentRecheck;
 use App\Core\Contracts\OrderLinePricedElsewhere;
+use App\Core\Contracts\ParcelCouriers;
 use App\Core\Contracts\PartyCreditLimit;
 use App\Core\Contracts\PartyOpenBills;
 use App\Core\Contracts\PartyTaxIds;
@@ -107,6 +108,7 @@ use App\Core\Services\NoOnlineMoneyBooks;
 use App\Core\Services\NoOnlinePaymentGateways;
 use App\Core\Services\NoOnlinePaymentRecheck;
 use App\Core\Services\NoOrderLinePricedElsewhere;
+use App\Core\Services\NoParcelCouriers;
 use App\Core\Services\NoPartyCreditLimit;
 use App\Core\Services\NoPartyOpenBills;
 use App\Core\Services\NoPartyTaxIds;
@@ -227,6 +229,8 @@ class ModuleServiceProvider extends ServiceProvider
         // Online payment gateways for other modules (Beauty deposits / pay links) - none without Commerce
         $this->app->bind(OnlinePaymentGateways::class, NoOnlinePaymentGateways::class);
         $this->app->bind(OnlinePaymentRecheck::class, NoOnlinePaymentRecheck::class);
+        // Couriers for other modules (ordinary challans) - none without Commerce
+        $this->app->bind(ParcelCouriers::class, NoParcelCouriers::class);
         // Gift cards issued from a customer's advance (Beauty online sale) - none without the gift card module
         $this->app->bind(GiftCardIssuer::class, NoGiftCardIssuer::class);
 

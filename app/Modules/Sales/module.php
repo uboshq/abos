@@ -1212,6 +1212,8 @@ return [
     'listeners' => [
         // ⭐ গ্রাহকের খাতা বদলালে বিলের অটো বাকি আবার গোনা (মালিক, ২৫ নভেম্বর ২০২৬; [[AutoDues]])
         PartyBooked::class => [SpreadTheBalanceOverTheBills::class],
+        // ⭐ কুরিয়ারের খবর চালানের পার্সেলের হলে ([[ChallanParcels]], ২ জানুয়ারি ২০২৭)
+        \App\Core\Events\CourierSpoke::class => [\App\Modules\Sales\Listeners\AskWhereTheParcelIs::class],
         /*
          * ⭐ ডেলিভারি অর্ডারের হিসাব আর মাল — বিক্রয়ের কাজের ধারা, ধাপ গ + ঘ (৩ অক্টোবর ২০২৬)।
          * সুপারভাইজারের শেষ অনুমোদনে মাল আটকানো আর হিসাবের যাচাই; বাতিলে ছাড়; টাকা এলে আটকে থাকা DO আবার।
@@ -1394,6 +1396,22 @@ return [
     ],
 
     'settings' => [
+        // ⭐ সাধারণ বিলের অনলাইন পরিশোধ — কোম্পানির সুইচ, শুরুতে বন্ধ (মালিকের "গ", ২ জানুয়ারি ২০২৭; [[InvoicePayLinks]])
+        [
+            'key' => 'sales.online_pay',
+            'label' => 'sales::settings.online_pay',
+            'type' => 'boolean',
+            'default' => false,
+            'group' => 'entry',
+        ],
+        // ⭐ সাধারণ চালানের মাল কুরিয়ারে — কোম্পানির সুইচ, শুরুতে বন্ধ ([[ChallanParcels]], ২ জানুয়ারি ২০২৭)
+        [
+            'key' => 'sales.courier',
+            'label' => 'sales::settings.courier',
+            'type' => 'boolean',
+            'default' => false,
+            'group' => 'entry',
+        ],
         /*
          * ⭐ কোন কাগজে ছাপা হবে — মালিকের সিদ্ধান্ত, যন্ত্রের নয়।
          *

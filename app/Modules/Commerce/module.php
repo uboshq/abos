@@ -208,6 +208,8 @@ return [
         // the gateway engine lent to other modules (Beauty deposits and pay links, 19 Dec 2026)
         \App\Core\Contracts\OnlinePaymentGateways::class => \App\Modules\Commerce\Services\CommerceGatewaysForOthers::class,
         \App\Core\Contracts\OnlinePaymentRecheck::class => \App\Modules\Commerce\Services\CommerceGatewaysForOthers::class,
+        // the courier engine lent to other modules (ordinary challans, 2 Jan 2027)
+        \App\Core\Contracts\ParcelCouriers::class => \App\Modules\Commerce\Services\CommerceCouriersForOthers::class,
     ],
 
     'listeners' => [

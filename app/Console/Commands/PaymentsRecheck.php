@@ -11,11 +11,12 @@ use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Modules\Beauty\Services\Digital\PayLinks;
 use App\Modules\Commerce\Services\OnlinePayments;
+use App\Modules\Sales\Services\InvoicePayLinks;
 use Illuminate\Console\Command;
 
 /**
  * Online payments that never got their final answer are asked about again at the gateway (31 Dec 2026): the shop's
- * ([[OnlinePayments::recheckDue()]]) and the salon's pay links ([[PayLinks::recheckDue()]]). Money found is booked by the
+ * ([[OnlinePayments::recheckDue()]]), the salon's pay links ([[PayLinks::recheckDue()]]) and the sales bills' ([[InvoicePayLinks::recheckDue()]]). Money found is booked by the
  * same road as a return or an IPN, once. A company without gateway keys or with the module off is not touched.
  */
 final class PaymentsRecheck extends Command
@@ -31,7 +32,7 @@ final class PaymentsRecheck extends Command
 
         foreach (Company::query()->where('is_active', true)->pluck('id') as $companyId) {
             CompanyContext::forCompany((int) $companyId, function () use ($modules, $switches, &$asked, &$paid): void {
-                foreach (['commerce' => OnlinePayments::class, 'beauty' => PayLinks::class] as $code => $service) {
+                foreach (['commerce' => OnlinePayments::class, 'beauty' => PayLinks::class, 'sales' => InvoicePayLinks::class] as $code => $service) {
                     $module = $modules->get($code);
 
                     if ($module === null || ! $switches->moduleIsOn(app(SettingsService::class), $module)) {
