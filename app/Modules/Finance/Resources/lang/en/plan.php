@@ -233,6 +233,9 @@ return [
     ],
 
     'note' => [
+        'money_everywhere_on_one_board' => 'Cash, bank and MFS, where and how much, on one board',
+        'both_books_written_together' => 'Both companies are written together, so the two sides always agree',
+        'every_company_and_the_total' => 'Every company side by side, with the total. Money between the companies cancels out, goods sold between them not yet',
         'cash_receivables_payables_liquidity_one' => 'Cash, receivables, payables and liquidity on one page',
         'cards_finance_dashboard_cfo_page' => 'Cards on the finance dashboard and the CFO page',
         'from_approval_centre' => 'From the approval centre',
@@ -295,7 +298,6 @@ return [
     ],
 
     'later_note' => [
-        'several_companies' => 'with several companies',
         'engine_platform_management' => 'the engine is in Platform Management',
         'cost_centres_do_this_for' => 'cost centres do this for now',
         'screen_there_master_data_currency' => 'the screen is there (Master Data → Currency); it opens when the multi-currency switch is turned on in the control panel',
@@ -304,6 +306,5 @@ return [
         'be_matched_nbr_format' => 'to be matched with the NBR format',
         'platform_management' => 'in Platform Management',
         'owner_after_two_months_november' => 'owner: after two months (November 2026)',
-        'engine_analytics_bi' => 'the engine is in Analytics & BI',
     ],
 ];

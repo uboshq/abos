@@ -233,6 +233,9 @@ return [
     ],
 
     'note' => [
+        'money_everywhere_on_one_board' => 'নগদ, ব্যাংক আর MFS কোথায় কত, এক বোর্ডে',
+        'both_books_written_together' => 'দুই কোম্পানির খাতায় একসাথে লেখা হয়, তাই দুই পাশ সবসময় মেলে',
+        'every_company_and_the_total' => 'প্রতিটা কোম্পানি পাশাপাশি, সাথে মোট। ভাই-কোম্পানির মধ্যে টাকা কাটা যায়, মাল বেচাকেনা এখনো নয়',
         'cash_receivables_payables_liquidity_one' => 'নগদ, প্রাপ্য, দেনা আর তারল্য এক পাতায়',
         'cards_finance_dashboard_cfo_page' => 'ফিন্যান্স ড্যাশবোর্ড ও CFO পাতার কার্ড',
         'from_approval_centre' => 'অনুমোদন কেন্দ্র থেকে',
@@ -295,7 +298,6 @@ return [
     ],
 
     'later_note' => [
-        'several_companies' => 'বহু-কোম্পানি হলে',
         'engine_platform_management' => 'ইঞ্জিন Platform Management-এ',
         'cost_centres_do_this_for' => 'এখন খরচের কেন্দ্র দিয়ে চলে',
         'screen_there_master_data_currency' => 'পর্দা আছে (মাস্টার ডাটা → মুদ্রা), কন্ট্রোল প্যানেলে বহু-মুদ্রার সুইচ চালু করলে খোলে',
@@ -304,6 +306,5 @@ return [
         'be_matched_nbr_format' => 'NBR-এর ছক মিলিয়ে',
         'platform_management' => 'Platform Management-এ',
         'owner_after_two_months_november' => 'মালিক: দুই মাস পরে (নভেম্বর 2026)',
-        'engine_analytics_bi' => 'ইঞ্জিন Analytics & BI-তে',
     ],
 ];

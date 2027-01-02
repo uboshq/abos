@@ -48,6 +48,8 @@ final class MailTemplateController extends Controller implements HasMiddleware
         $category = PhoneInput::text($request, 'cat', 'collect');
         $whose = PhoneInput::text($request, 'whose', '');
         $look = PhoneInput::text($request, 'look', 'all');
+        $find = trim(PhoneInput::text($request, 'q'));
+        $like = '%'.addcslashes($find, '\\%_').'%';
 
         $all = MailTemplate::query()->seenBy($user)->orderBy('name')->get();
         /*
@@ -55,7 +57,10 @@ final class MailTemplateController extends Controller implements HasMiddleware
          * চোখের তালিকা একই ছাঁকনিতে সার্ভারে ভাগ হয় — প্রতিটা ছাঁচ আঁকা (render) কেবল এই পাতার ৫০টার, সবগুলোর নয়।
          */
         $list = MailTemplate::query()->seenBy($user)
-            ->when($whose === 'company', fn ($b) => $b->whereNull('user_id'), fn ($b) => $whose === 'mine' ? $b->where('user_id', $user->id) : $b->where('category', $category))
+            // ⭐ খুঁজলে সব ভাগে — ছাঁচটা কোন ভাগে সেটা মনে না থাকলেও পাওয়া যায় (২ জানুয়ারি ২০২৭)
+            ->when($find !== '', fn ($b) => $b->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('subject', 'like', $like)))
+            ->when($whose === 'company', fn ($b) => $b->whereNull('user_id'), fn ($b) => $whose === 'mine' ? $b->where('user_id', $user->id)
+                : $b->when($find === '', fn ($c) => $c->where('category', $category)))
             ->when($look === 'designed', fn ($b) => $b->where('format', 'designed'))
             ->when($look === 'plain', fn ($b) => $b->where('format', 'plain'))
             ->when($look === 'bn', fn ($b) => $b->whereIn('locale', ['bn', 'both']))
@@ -79,6 +84,7 @@ final class MailTemplateController extends Controller implements HasMiddleware
             'category' => $whose !== '' ? '' : $category,
             'whose' => $whose,
             'look' => $look,
+            'find' => $find,
             'list' => $list->getCollection()->map(fn (MailTemplate $t) => ['t' => $t] + $this->templates->render($t, $values, $company)),
             'pages' => $list,
             'selected' => $selected,

@@ -536,6 +536,11 @@ final class TheMailWorksAsTheOwnerApprovedTest extends TestCase
         $this->assertSame('html', $t->format);
         $this->assertStringNotContainsString('<script', $t->body);
         $this->get('/mail/templates?look=bn')->assertOk();
+
+        // ⭐ ছাঁচ খোঁজা — ভাগ না জেনেও পাওয়া যায়, আর না মিললে তালিকা খালি (২ জানুয়ারি ২০২৭)
+        $card = 't='.$t->public_id;
+        $this->get('/mail/templates?cat=collect&q='.urlencode('নিজের নক'))->assertOk()->assertSee($card, false);
+        $this->get('/mail/templates?cat=offer&q=zzznothing')->assertOk()->assertDontSee($card, false);
     }
 
     // ── সাহায্যকারী ─────────────────────────────────────────────────

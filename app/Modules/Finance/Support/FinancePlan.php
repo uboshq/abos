@@ -51,7 +51,7 @@ final class FinancePlan
      * তাই একটা তারিখ — **ছয় মাসের পুরনো তারিখ নিজেই বলে দেবে মানচিত্র
      * কতটা বিশ্বাস করা যায়**। পর্দার মাথায় দেখা যায়, কেবল মন্তব্যে নয়।
      */
-    public const RECONCILED_ON = '2026-10-10';
+    public const RECONCILED_ON = '2027-01-02';
 
     /** এই চাবিতে শুরু হওয়া টীকা মানে লাইনটা জেনেশুনে পরে রাখা — লেখাটা `finance::plan.later`, কারণ থাকলে `later:<চাবি>`। */
     private const LATER = 'later';
@@ -119,7 +119,7 @@ final class FinancePlan
                     /* ⭐ ২১ সেপ্টেম্বর ২০২৬ — পর্দাটা বানানো হয়ে গেছে। */
                     ['risk_dashboard', 'finance.risk', null],
                     ['budget_status', 'finance.budget.actual', 'cards_finance_dashboard_cfo_page'],
-                    ['treasury_summary', null, 'later:several_companies'],
+                    ['treasury_summary', 'module.dashboard:finance', 'money_everywhere_on_one_board'],
                     ['waiting_approvals', 'approval.inbox.index', 'from_approval_centre'],
                 ],
             ],
@@ -554,7 +554,7 @@ final class FinancePlan
                 'no' => '20',
                 'title' => 'treasury',
                 'items' => [
-                    ['fund_planning', null, 'later'],
+                    ['fund_planning', 'finance.forecast.cash', '30_60_90_days_from'],
                     ['investing_surplus_funds', null, 'later'],
                 ],
             ],
@@ -563,14 +563,14 @@ final class FinancePlan
                 'title' => 'intercompany',
                 'items' => [
                     ['transfer_between_branches', 'inventory.transfer.index', 'stock_transfer'],
-                    ['intercompany_reconciliation', null, 'later:several_companies'],
+                    ['intercompany_reconciliation', 'accounts.inter_company.index', 'both_books_written_together'],
                 ],
             ],
             [
                 'no' => '22',
                 'title' => 'consolidated_statements',
                 'items' => [
-                    ['consolidated_group_accounts', null, 'later:several_companies'],
+                    ['consolidated_group_accounts', 'accounts.group_report', 'every_company_and_the_total'],
                 ],
             ],
             [
@@ -653,7 +653,7 @@ final class FinancePlan
                 'no' => '30',
                 'title' => 'analytics',
                 'items' => [
-                    ['finance_metrics', null, 'later:engine_analytics_bi'],
+                    ['finance_metrics', 'finance.cfo', 'cash_receivables_payables_liquidity_one'],
                 ],
             ],
             [

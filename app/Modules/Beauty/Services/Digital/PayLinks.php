@@ -410,7 +410,7 @@ final class PayLinks
                     throw ValidationException::withMessages(['gateway' => __('beauty::pay.refuse.no_money_account')]);
                 }
 
-                $this->books->assertMoneyAccount($money['account_id']);
+                // ⓘ the account is already checked by the gateway engine ([[OnlinePaymentGateways::moneyAccount()]])
                 $voucher = $this->books->receipt([
                     'trx_date' => ($fresh->paid_at ?? now())->toDateString(),
                     'branch_id' => $link->branch_id,

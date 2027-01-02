@@ -12,7 +12,7 @@
     $canEditSel = $sel && ($sel->user_id === auth()->id() || ($sel->user_id === null && $canManage));
     $auto = (array) ($sel?->auto ?? []);
     $q = fn (array $extra) => route('mail.templates', array_filter(array_merge(['cat' => $category ?: null, 'whose' => $whose ?: null, 'look' => $look !== 'all' ? $look : null,
-        'customer' => $customer?->id], $extra), fn ($v) => $v !== null && $v !== ''));
+        'q' => $find, 'customer' => $customer?->id], $extra), fn ($v) => $v !== null && $v !== ''));
 @endphp
 <x-layouts.app :menu="$menu ?? []">
     <x-slot:title>{{ $T('title') }}</x-slot:title>
@@ -45,6 +45,12 @@
                     @foreach (['all', 'bn', 'en', 'designed', 'plain'] as $l)
                         <a class="mx-chip @if ($look === $l) on @endif" href="{{ $q(['look' => $l === 'all' ? null : $l]) }}">{{ in_array($l, ['bn', 'en'], true) ? __('mail::field.tx_'.$l) : __('mail::field.tpl.look.'.$l) }}</a>
                     @endforeach
+                    <form method="GET" action="{{ route('mail.templates') }}" role="search" class="contents">
+                        @foreach (array_filter(['cat' => $category, 'whose' => $whose, 'look' => $look !== 'all' ? $look : '']) as $k => $v)
+                            <input type="hidden" name="{{ $k }}" value="{{ $v }}">
+                        @endforeach
+                        <label class="mx-q"><x-ui.icon name="search" :size="16" /> <input type="search" name="q" value="{{ $find }}" maxlength="100" autocomplete="off" placeholder="{{ $T('search') }}" aria-label="{{ $T('search') }}"></label>
+                    </form>
                     <span style="flex:1"></span>
                     <button type="button" class="mx-btn" data-open="dlg-tpl-html">⬆ {{ __('mail::field.tx_html') }}</button>
                     <button type="button" class="mx-btn p" data-open="dlg-tpl-new">＋ {{ $T('new') }}</button>
