@@ -31,7 +31,7 @@
         <form id="list-form" method="GET" class="contents">
             <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['name_az', 'newest'])" :title="__('crm::webform.forms')"
                           :info="\App\Core\Support\AbosHead::on() ? __('crm::webform.forms_note') : null"
-                          :columns="$columns" :search="false"
+                          :columns="$columns"
                           :share="false" :print="false">
                 <x-slot:actions>
                     @can('crm.campaign.manage')
