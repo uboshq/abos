@@ -1,5 +1,13 @@
 # What's new
 
+## 1.9.0 — 03-01-2027
+
+- Long rentals can be shown in the books as a lease (IFRS 16): the asset, the liability, and each month's interest and depreciation. Off at first; it is turned on in the finance settings.
+- Deferred tax (IAS 12): at the year end the difference between book and tax values is drafted as a journal. It is off while the tax rate is 0.
+- The cash forecast shows 13 weeks in three scenarios (good, expected, bad): the week when cash is lowest and how much to arrange.
+- The group report takes trade between your own companies, their dues and the profit in goods still in stock off the total.
+- New report: which paper posts to which account.
+
 ## 1.8.0 — 03-01-2027
 
 - Many more lists have a search box, sorting and a filter by amount; pressing a column head sorts too.
