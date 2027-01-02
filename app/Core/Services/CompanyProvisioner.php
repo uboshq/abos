@@ -151,7 +151,7 @@ final class CompanyProvisioner
             app(Ownership::class)->assertMayBecomeOwner($user, $company->id);
         }
 
-        $user->companies()->syncWithoutDetaching([$company->id]);
+        $user->enterCompanies([$company->id]);
 
         CompanyContext::forCompany($company->id, function () use ($user, $role) {
             /*

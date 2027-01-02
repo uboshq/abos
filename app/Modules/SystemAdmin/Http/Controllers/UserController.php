@@ -562,7 +562,7 @@ class UserController extends Controller implements HasMiddleware
             app(PlatformLimits::class)->assertRoom($joining, 'users', 'companies');
         }
 
-        $user->companies()->syncWithoutDetaching($companies);
+        $user->enterCompanies($companies);
 
         // ⭐ ৮০% পেরোলে একবার জানান ([[PlatformLimits::noticeIfNear()]])
         foreach ($joiningAll as $joining) {

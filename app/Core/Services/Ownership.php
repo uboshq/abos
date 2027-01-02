@@ -337,7 +337,7 @@ final class Ownership
         }
 
         DB::transaction(function () use ($from, $to, $companyId) {
-            $to->companies()->syncWithoutDetaching([$companyId]);
+            $to->enterCompanies([$companyId]);
 
             CompanyContext::forCompany($companyId, function () use ($from, $to) {
                 $to->assignRole($this->role());

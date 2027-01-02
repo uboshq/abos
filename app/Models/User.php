@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 /*
  * টোকেন — মোবাইল অ্যাপের জন্য, ২ সেপ্টেম্বর ২০২৬।
@@ -461,6 +462,24 @@ class User extends Authenticatable
             ->withPivot(['default_branch_id', 'is_active'])
             ->wherePivot('is_active', true)
             ->withTimestamps();
+    }
+
+    /**
+     * ⭐ কোম্পানিতে ঢোকানো — নতুন সারি, বা আগে বন্ধ করা সারিটা আবার খোলা।
+     *
+     * ⛔ [[companies()]] কেবল খোলা সারি দেখে; বন্ধ সারির মানুষকে (চাকরি ছেড়েছিলেন, অচল লগইন) সোজা `syncWithoutDetaching()`
+     *   দিলে একই সারি দ্বিতীয়বার বসাতে গিয়ে ৫০০ হতো — ২ জানুয়ারি ২০২৭।
+     *
+     * @param  array<int, int|array<string, mixed>>  $companies  আইডির তালিকা, বা আইডি => পিভটের ঘর
+     */
+    public function enterCompanies(array $companies): void
+    {
+        $ids = array_map('intval', is_array(reset($companies)) ? array_keys($companies) : array_values($companies));
+
+        DB::table('company_user')->where('user_id', $this->getKey())->whereIn('company_id', $ids)->where('is_active', false)
+            ->update(['is_active' => true, 'updated_at' => now()]);
+
+        $this->companies()->syncWithoutDetaching($companies);
     }
 
     /** @return BelongsTo<Company, $this> */
