@@ -465,6 +465,19 @@ class User extends Authenticatable
     }
 
     /**
+     * যে কোম্পানিতে প্রবেশ বন্ধ করা হয়েছে (চাকরি ছেড়েছেন, অচল লগইন) — ঢোকার অধিকার নয়, কেবল প্রশাসক যেন তাঁকে খুঁজে আবার খুলতে পারেন।
+     *
+     * @return BelongsToMany<Company, $this>
+     */
+    public function closedCompanies(): BelongsToMany
+    {
+        return $this->belongsToMany(Company::class)
+            ->withPivot(['default_branch_id', 'is_active'])
+            ->wherePivot('is_active', false)
+            ->withTimestamps();
+    }
+
+    /**
      * ⭐ কোম্পানিতে ঢোকানো — নতুন সারি, বা আগে বন্ধ করা সারিটা আবার খোলা।
      *
      * ⛔ [[companies()]] কেবল খোলা সারি দেখে; বন্ধ সারির মানুষকে (চাকরি ছেড়েছিলেন, অচল লগইন) সোজা `syncWithoutDetaching()`

@@ -113,7 +113,7 @@ class UserController extends Controller implements HasMiddleware
                     ->where('model_has_roles.model_type', (new User)->getMorphClass())
                     ->whereIn('model_has_roles.company_id', $seen)
                     ->select('model_has_roles.model_id')))
-                ->with(['roles', 'currentBranch', 'companies'])
+                ->with(['roles', 'currentBranch', 'companies', 'closedCompanies'])
 
                 /*
                  * ⛔ চলতি কোম্পানির ব্যবহারকারীরাই — ৬ সেপ্টেম্বর ২০২৬।
@@ -142,9 +142,10 @@ class UserController extends Controller implements HasMiddleware
                  * SAP/D365/Odoo-তে ব্যবহারকারী-প্রশাসন কোম্পানি-জুড়ে)। ⛔ তবু কেবল **তাঁর নিজের** কোম্পানিগুলো — অন্য কারো নয়;
                  * বাকিরা আগের মতো চলতি কোম্পানির মানুষই দেখেন।
                  */
-                ->whereHas('companies', fn ($q) => $request->user()?->hasRole('super_admin')
-                    ? $q->whereIn('companies.id', $request->user()->companies()->pluck('companies.id'))
-                    : $q->whereKey(CompanyContext::id()))
+                // ⓘ এই কোম্পানিতে বন্ধ করা মানুষও তালিকায় থাকেন, নাহলে আবার খোলার পথ থাকত না (২ জানুয়ারি ২০২৭)
+                ->where(fn ($in) => $in
+                    ->whereHas('companies', fn ($q) => $q->whereIn('companies.id', $seen))
+                    ->orWhereHas('closedCompanies', fn ($q) => $q->whereIn('companies.id', $seen)))
 
                 /*
                  * টুলবারের খোঁজা — নাম বা ইমেইল, ১৯ সেপ্টেম্বর ২০২৬।
@@ -186,7 +187,9 @@ class UserController extends Controller implements HasMiddleware
     private function mustBeInThisCompany(User $user): void
     {
         abort_unless(
-            $user->companies()->whereKey(CompanyContext::id())->exists(),
+            // ⓘ বন্ধ করা মানুষও এই কোম্পানিরই — নাহলে প্রশাসক তাঁকে আর কখনো খুলতে পারতেন না (২ জানুয়ারি ২০২৭)
+            $user->companies()->whereKey(CompanyContext::id())->exists()
+                || $user->closedCompanies()->whereKey(CompanyContext::id())->exists(),
             404,
         );
     }

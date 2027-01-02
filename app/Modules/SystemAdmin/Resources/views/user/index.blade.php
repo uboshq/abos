@@ -89,7 +89,7 @@
             'key' => 'companies',
             'width' => '12rem',
             'label' => __('core.company.company'),
-            'render' => fn ($u) => $u->companies->map(fn ($c) => $c->code)->implode(', ') ?: '—',
+            'render' => fn ($u) => $u->companies->map(fn ($c) => $c->code)->merge($u->closedCompanies->map(fn ($c) => $c->code.' ('.__('system_admin::message.member_inactive').')'))->implode(', ') ?: '—',
         ],
         [
             'key' => 'branch',
