@@ -58,7 +58,7 @@ final class IdleLogins
     {
         $today = Carbon::today()->toDateString();
 
-        if (! array_key_exists('last_seen_on', $user->getAttributes()) || $user->last_seen_on?->toDateString() === $today) {
+        if (! array_key_exists('last_seen_on', $user->getAttributes()) || Carbon::make($user->last_seen_on)?->toDateString() === $today) {
             return;
         }
 
