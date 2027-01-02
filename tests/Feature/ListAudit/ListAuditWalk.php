@@ -58,6 +58,10 @@ abstract class ListAuditWalk extends TestCase
             $original = $response->baseResponse->original ?? null;
             $view = $original instanceof View ? $original->name() : '';
             $html = (string) $response->getContent();
+            $plain = preg_replace('/<(script|style|template)\b.*?<\/\1>/su', ' ', $html);
+            if (preg_match_all('/.{0,60}(?:শীঘ্রই|শীঘ্র|আসছে|coming soon|Coming soon|পরের ধাপ|not built|এখনো তৈরি হয়নি|এখনো বাকি).{0,60}/u', strip_tags((string) $plain), $soon) > 0) {
+                fwrite(STDOUT, "\nSOONAUDIT ".json_encode(['r' => $name, 'n' => count($soon[0]), 'text' => array_slice(array_map('trim', $soon[0]), 0, 40)], JSON_UNESCAPED_UNICODE)."\n");
+            }
             if (! str_contains($html, '<table') && ! str_contains($html, 'data-filter-layout')) {
                 continue;
             }
