@@ -8,6 +8,7 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\RowMenu;
 use App\Models\Branch;
 use App\Models\Company;
+use App\Models\NotificationRecipientGroup;
 use App\Models\User;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\MasterData\Models\Location;
@@ -113,6 +114,18 @@ final class EveryRegisterListWearsTheActionsMenuTest extends TestCase
         $this->assertSame(['e', 'off', 'gone', 'on'], array_column($work, 'label'), '⛔ দেখার লিংকটা কাজের ভাগে দুবার এসেছে।');
         $this->assertSame(['edit', 'pause', 'trash', 'check-circle'], array_column($work, 'icon'),
             '⛔ কাজের চিহ্ন ভুল — নিষ্ক্রিয় করা বিরতি, পাকা মোছা ঝুড়ি, সক্রিয় করা টিক।');
+    }
+
+    /** ⭐ যে তালিকায় কেবল নামটাই লিংক ছিল, তাতেও এখন একই মেনু (মালিক, ২ জানুয়ারি ২০২৭: *"তালিকাতে কোন জায়গাতে অ্যাকশন বাটনগুলো হয় নাই"*) */
+    public function test_a_list_whose_name_was_the_only_link_has_the_menu_too(): void
+    {
+        $group = NotificationRecipientGroup::query()->create(['name' => 'Night desk', 'is_active' => true, 'members' => []]);
+        $edit = route('notification.groups.edit', $group);
+
+        $html = $this->get(route('notification.groups.index'))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<td[^>]*data-row-menu-generic[^>]*>(?:(?!<\/td>).)*'.preg_quote(e($edit), '/').'/su', $html,
+            '⛔ দলের সারিতে অ্যাকশনের মেনু নেই, বা মেনু দলটা খোলে না।');
     }
 
     public function test_nothing_to_do_means_no_button_not_a_bare_head(): void

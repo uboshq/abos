@@ -55,8 +55,6 @@
             ['key' => 'period', 'label' => __('system_admin::notice.period'), 'render' => fn ($row) => $row->starts_on === null && $row->ends_on === null
                 ? __('system_admin::notice.always')
                 : ($row->starts_on ? \App\Core\Support\DateFormat::spokenDate($row->starts_on) : '—').' → '.($row->ends_on ? \App\Core\Support\DateFormat::spokenDate($row->ends_on) : '—')],
-            ['key' => 'view', 'label' => '', 'width' => '6rem', 'render' => fn ($row) => new \Illuminate\Support\HtmlString(
-                '<a href="'.e(route('system_admin.notice.show', $row->id)).'" class="text-(--color-link) hover:underline">'.e(__('core.action.view')).'</a>')],
         ];
     @endphp
 
@@ -76,7 +74,7 @@
             </x-ui.toolbar>
         </form>
         {{-- ⭐ পুরো বার — সাধারণ টেবিল, কলাম বাছাই (মালিক, ২৪ নভেম্বর ২০২৬; ২৭ নভেম্বর); সারির লেখা আগের টেবিলের হুবহু --}}
-        <x-ui.table :rows="$rows" :columns="$columns" :empty="$canManage ? __('system_admin::notice.none') : __('system_admin::notice.none_for_you')" />
+        <x-ui.table :view-url="fn ($n) => route('system_admin.notice.show', $n->id)" :rows="$rows" :columns="$columns" :empty="$canManage ? __('system_admin::notice.none') : __('system_admin::notice.none_for_you')" />
         @if ($canManage)
             <x-ui.pager :rows="$notices" />
         @endif

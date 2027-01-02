@@ -56,7 +56,7 @@
                           :columns="$columns" />
         </form>
 
-        <x-ui.table :rows="$campaigns" :columns="$columns" :empty="__('accounts::asset.verify_empty')" />
+        <x-ui.table :view-url="fn ($c) => route('accounts.asset.verify.show', $c)" :rows="$campaigns" :columns="$columns" :empty="__('accounts::asset.verify_empty')" />
     </div>
     </x-ui.filter-layout>
 

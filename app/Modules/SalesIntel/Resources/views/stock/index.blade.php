@@ -38,7 +38,7 @@
             </div>
         </form>
 
-        <x-ui.table
+        <x-ui.table :view-url="fn ($s) => route('sales_intel.distributors.show', $s->distributor_id)"
             :rows="$rows"
             :columns="$columns"
             :compact="\App\Core\Support\Ui::compact()"

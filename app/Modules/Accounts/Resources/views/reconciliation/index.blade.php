@@ -76,7 +76,7 @@
             </x-ui.toolbar>
         </form>
 
-        <x-ui.table :rows="$reconciliations"
+        <x-ui.table :view-url="fn ($r) => route('accounts.reconciliation.show', $r)" :rows="$reconciliations"
                     :columns="$columns"
                     :compact="\App\Core\Support\Ui::compact()"
                     :empty="$q ? __('core.empty.no_results') : __('accounts::recon.empty')" />

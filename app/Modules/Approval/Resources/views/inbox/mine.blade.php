@@ -78,7 +78,7 @@
             <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest'])" />
         </form>
 
-        <x-ui.table
+        <x-ui.table :view-url="fn ($a) => route('approval.inbox.show', $a->id)"
             :empty="request('q') ? __('core.empty.no_results') : $emptyText"
             :rows="$approvals"
             :compact="\App\Core\Support\Ui::compact()"
@@ -94,8 +94,6 @@
 
                 ['key' => 'why', 'label' => __('approval::field.reason_code'),
                  'render' => fn ($a) => $why[$a->id] ?? '—'],
-                ['key' => 'open', 'label' => '', 'width' => '7rem',
-                 'render' => fn ($a) => view('approval::inbox.partials.open', ['approval' => $a])],
             ]" />
 
         <x-ui.pager :rows="$approvals" />

@@ -35,7 +35,7 @@
             </x-ui.toolbar>
         </form>
 
-        <x-ui.table :compact="\App\Core\Support\Ui::compact()"
+        <x-ui.table :view-url="fn ($r) => route('sales_intel.routes.edit', $r)" :compact="\App\Core\Support\Ui::compact()"
             :empty="$q ? __('core.empty.no_results') : __('sales_intel::message.no_routes')"
             :rows="$routes" :columns="$columns" />
         <x-ui.pager :rows="$routes" />

@@ -60,7 +60,7 @@
             @endif
         @else
             @if ($abosHead)
-            <x-ui.table :rows="$rows" :columns="$columns" :row-attributes="fn ($r) => ['data-rule' => $r->id]" />
+            <x-ui.table :view-url="fn ($r) => route('notification.rules.edit', $r)" :rows="$rows" :columns="$columns" :row-attributes="fn ($r) => ['data-rule' => $r->id]" />
             @else
             <div class="overflow-x-auto">
                 <table class="ui-grid">

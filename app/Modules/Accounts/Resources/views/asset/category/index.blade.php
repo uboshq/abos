@@ -42,7 +42,7 @@
             </x-ui.toolbar>
         </form>
 
-        <x-ui.table :rows="$categories" :columns="$columns" :empty="__('accounts::asset.category_empty')" />
+        <x-ui.table :view-url="fn ($c) => route('accounts.asset.category.edit', $c)" :rows="$categories" :columns="$columns" :empty="__('accounts::asset.category_empty')" />
     </div>
     </x-ui.filter-layout>
 

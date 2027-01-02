@@ -80,7 +80,7 @@
         @else
             @if ($abosHead)
                 <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-                    <x-ui.table :rows="$rows" :columns="$columns" />
+                    <x-ui.table :view-url="fn ($c) => $c->promotion_id ? route('promotion.show', $c->promotion_id) : null" :rows="$rows" :columns="$columns" />
                 </div>
             @else
             <div class="overflow-x-auto">

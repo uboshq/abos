@@ -51,7 +51,7 @@
             @endif
         @else
             @if ($abosHead)
-            <x-ui.table :rows="$rows" :columns="$columns" :row-attributes="fn ($r) => ['data-group' => $r->id]" />
+            <x-ui.table :view-url="fn ($r) => route('notification.groups.edit', $r)" :rows="$rows" :columns="$columns" :row-attributes="fn ($r) => ['data-group' => $r->id]" />
             @else
             <div class="overflow-x-auto">
                 <table class="ui-grid">
