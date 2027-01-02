@@ -94,8 +94,8 @@ final class TheChosenLotLeavesWithItsOwnCostTest extends TestCase
         ]);
         $this->product->forceFill(['track_batch' => true])->save();
 
-        $this->older = $this->lot('LOT-OLD', '2027-01-01', '3000');
-        $this->newer = $this->lot('LOT-NEW', '2028-01-01', '3800');
+        $this->older = $this->lot('LOT-OLD', now()->addYear()->toDateString(), '3000');
+        $this->newer = $this->lot('LOT-NEW', now()->addYears(2)->toDateString(), '3800');
     }
 
     /**
