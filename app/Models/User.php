@@ -156,6 +156,8 @@ class User extends Authenticatable
             // ⓘ ঘন সারি — নিজের সেটিং ([[Ui::compact()]])
             'compact_rows' => 'boolean',
             'last_login_at' => 'datetime',
+            // ⓘ শেষ কোন দিন কাজ করেছেন, ওয়েব বা ফোন ([[IdleLogins]], ২ জানুয়ারি ২০২৭)
+            'last_seen_on' => 'date',
             // ⓘ "আঙুল বা মুখ চালু করবেন?" — "আর জিজ্ঞেস করবেন না" কবে ([[PasskeyController]]; লগইনের নমুনা ৭ ডিসেম্বর ২০২৬, পর্দা ১৪)
             'passkey_offer_off_at' => 'datetime',
             // ⓘ নিষ্ক্রিয় থাকলে কত মিনিটে বেরিয়ে যাওয়া — নিজের বাছাই, খালি = এখনো বাছেননি ([[IdleClock::minutesFor()]], ৮ ডিসেম্বর ২০২৬)
@@ -233,7 +235,7 @@ class User extends Authenticatable
     {
         return [
             'password', 'remember_token', 'session_mark',
-            'last_login_at', 'current_company_id', 'current_branch_id', 'start_all_branches',
+            'last_login_at', 'last_seen_on', 'current_company_id', 'current_branch_id', 'start_all_branches',
             'locale', 'theme', 'ui', 'accent', 'avatar_path',
             // ⓘ মলাট ছবি — ছবির মতোই নাম-দেওয়া ঘটনায় খাতায় ওঠে ([[CoverService]], ২০ নভেম্বর ২০২৬)
             'cover_path',

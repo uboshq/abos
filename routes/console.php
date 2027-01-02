@@ -403,6 +403,11 @@ Schedule::command('abos:role-terms')
     ->dailyAt('00:05')
     ->withoutOverlapping();
 
+// ⭐ অচল লগইন — আগে খবর, তারপর বন্ধ; কেবল যে কোম্পানিতে নিয়মটা চালু ([[IdleLogins]]; মালিক, ২ জানুয়ারি ২০২৭)
+Schedule::command('abos:idle-logins')
+    ->dailyAt('00:25')
+    ->withoutOverlapping();
+
 Schedule::command('abos:reports-due')
     ->everyFifteenMinutes()
     ->withoutOverlapping()

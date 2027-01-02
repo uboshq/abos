@@ -129,6 +129,8 @@ final class NotificationKinds
             'credit_control.temporary_limit_ending' => 'core.notify.kind.temporary_limit_ending',
             // ⭐ সময়-বাঁধা রোল কাল শেষ — ঐ মানুষ আর মালিক ([[RoleTerms]], রোলের পাতার নমুনা, ২০ নভেম্বর ২০২৬)
             'system_admin.role_ending' => 'core.notify.kind.role_ending',
+            // ⭐ অনেক দিন না আসা মানুষের লগইন বন্ধ হওয়ার আগে আর পরে — ঐ মানুষ আর মালিক ([[IdleLogins]], ২ জানুয়ারি ২০২৭)
+            'system_admin.idle_login' => 'core.notify.kind.idle_login',
             // ⭐ সরবরাহকারীর ব্যাংক তথ্যের বদল দ্বিতীয় সইয়ের অপেক্ষায় — সইকারীদের, যিনি চাইলেন তাঁকে নয় (নকশা দফা #৬, ২১ অক্টোবর ২০২৬)
             'supplier.bank_change_waiting' => 'core.notify.kind.bank_change_waiting',
             // ⭐ জরুরি সেটিংয়ের বদল দ্বিতীয় হাতের অপেক্ষায় — যিনি চাইলেন তাঁকে নয় (কন্ট্রোল প্যানেলের পরিকল্পনা, দফা ৭)

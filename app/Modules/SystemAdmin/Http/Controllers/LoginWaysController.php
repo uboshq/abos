@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\SystemAdmin\Http\Controllers;
 
 use App\Core\Security\IdleClock;
+use App\Core\Security\IdleLogins;
 use App\Core\Security\LoginLock;
 use App\Core\Security\LoginWays;
 use App\Core\Security\OfficeNetwork;
@@ -69,6 +70,11 @@ final class LoginWaysController extends Controller implements HasMiddleware
             'mayRemember' => $this->settings->mayChange(LoginWays::REMEMBER_DEFAULT, $user),
             'idleMinutes' => $idle->companyMax(),
             'networks' => app(OfficeNetwork::class)->here(),
+            'idleLogin' => (bool) $this->settings->get(IdleLogins::ON, false) ? [
+                'warn' => (int) $this->settings->get(IdleLogins::WARN_DAYS, IdleLogins::WARN_DEFAULT),
+                'close' => (int) $this->settings->get(IdleLogins::CLOSE_DAYS, IdleLogins::CLOSE_DEFAULT),
+                'never' => (int) $this->settings->get(IdleLogins::NEVER_DAYS, IdleLogins::NEVER_DEFAULT),
+            ] : null,
             'myIp' => (string) $request->ip(),
             'lockTries' => LoginLock::TRIES,
             'lockMinutes' => LoginLock::MINUTES,

@@ -171,4 +171,13 @@ return [
     'login_networks' => 'Work only from the office network',
     'login_remember_default' => '"Remember me" ticked from the start on the sign-in page',
     'login_remember_default_hint' => 'Whether the remember-name box is already ticked in a new browser.',
+    // ⭐ unused logins — 2 January 2027 ([[IdleLogins]])
+    'idle_login_on' => 'Close a login by itself when nobody has used it for long',
+    'idle_login_on_hint' => 'The person and the owner are told first, at least 7 days before. An owner\'s login is never closed, and nobody is deleted.',
+    'idle_login_warn' => 'Days without use before the notice',
+    'idle_login_warn_hint' => 'Counted from the last day of work on the web or in the phone app.',
+    'idle_login_close' => 'Days without use before the login closes',
+    'idle_login_close_hint' => 'Counted from the last day of work on the web or in the phone app. An administrator can open it again later.',
+    'idle_login_never' => 'Days before a login that was never used closes',
+    'idle_login_never_hint' => 'Counted from the day the user was made.',
 ];

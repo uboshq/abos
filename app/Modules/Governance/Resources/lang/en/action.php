@@ -202,6 +202,7 @@ return [
     'pf_rate_asked' => 'Provident fund rate asked',
     'pf_enrolled' => 'Joined the provident fund',
     'pf_enrol_asked' => 'Joining the provident fund asked',
+    'idle_login_closed' => 'Unused login closed',
     'leaver_login_closed' => 'Login closed on leaving',
     // ⭐ the payroll signer role, for one company's Managers ([[GrantPayrollSigners]], owner, 21 Oct 2026)
     'payroll_signer_made' => 'Payroll approver role made',

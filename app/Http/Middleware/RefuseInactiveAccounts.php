@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Core\Security\IdleLogins;
 use App\Models\SyncDevice;
 use App\Models\User;
 use Closure;
@@ -63,6 +64,10 @@ final class RefuseInactiveAccounts
                 return $refusal;
             }
 
+            if ($user instanceof User) {
+                IdleLogins::seen($user);
+            }
+
             return $next($request);
         }
 
@@ -72,6 +77,10 @@ final class RefuseInactiveAccounts
             self::revokeStandingAccess($user);
 
             return response()->json(['message' => __('auth.dismissed')], 401);
+        }
+
+        if ($user instanceof User) {
+            IdleLogins::seen($user);
         }
 
         return $next($request);

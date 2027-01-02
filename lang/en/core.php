@@ -1933,6 +1933,7 @@ return [
             'payment_change_told' => 'When someone asks to change my salary account, and when it is applied or refused',
             'temporary_limit_ending' => 'When a temporary credit limit ends within three days',
             'role_ending' => 'When a time-bound role ends tomorrow',
+            'idle_login' => 'When a login nobody uses is about to be closed, and when it is',
             'deposit_maturing_soon' => 'When a deposit matures within seven days or is past maturity',
             'dps_instalment_due' => 'When a DPS instalment is overdue',
             'bank_instalment_due' => 'When a bank loan instalment falls due',

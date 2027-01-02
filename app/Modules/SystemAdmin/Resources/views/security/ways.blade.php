@@ -7,6 +7,7 @@
 
     @param bool $passkey  @param bool $qr  @param bool $appPin  @param bool $rememberDefault  @param bool $mayRemember
     @param int  $idleMinutes  @param int $lockTries  @param int $lockMinutes
+    @param array{warn: int, close: int, never: int}|null $idleLogin
     @param list<string> $networks  @param string $myIp
     @param \Illuminate\Support\Collection<string, \App\Models\SsoApp> $apps  @param array<string, bool> $appsReady  @param string $backUrl
 --}}
@@ -30,6 +31,9 @@
         ['key' => 'idle', 'kind' => 'link', 'note' => $idleMinutes > 0
             ? __('system_admin::security.minutes', ['n' => $idleMinutes]) : __('system_admin::security.never'),
             'href' => route('system_admin.control-panel', ['find' => __('system_admin::settings.auto_logout_minutes')]), 'link' => __('system_admin::security.change')],
+        // ⭐ অচল লগইন ([[IdleLogins]]) — অবস্থা এখানে, বদল কন্ট্রোল প্যানেলে
+        ['key' => 'idle_login', 'kind' => 'link', 'note' => $idleLogin === null ? __('system_admin::security.idle_login_off') : __('system_admin::security.idle_login_state', $idleLogin),
+            'href' => route('system_admin.control-panel', ['find' => __('system_admin::settings.idle_login_on')]), 'link' => __('system_admin::security.change')],
         ['key' => 'password', 'kind' => 'fixed', 'note' => __('system_admin::security.ways_password_note')],
     ];
 @endphp

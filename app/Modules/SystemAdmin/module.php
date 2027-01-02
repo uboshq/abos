@@ -9,6 +9,7 @@ use App\Core\Engines\Image\ImageEngine;
 use App\Core\Engines\Print\PrintFormat;
 use App\Core\Engines\Print\PrintProfile;
 use App\Core\Platform\PlatformRole;
+use App\Core\Security\IdleLogins;
 use App\Core\Security\LoginWays;
 use App\Core\Security\OfficeNetwork;
 use App\Core\Services\Ownership;
@@ -872,6 +873,35 @@ return [
             // ⓘ ঘরটা নাম লেখার আগেই দেখা যায় — তখন কোম্পানি জানা নেই, তাই গোটা ব্যবস্থার
             'scope' => 'product',
             'owned_by' => 'system_admin.login-ways',
+        ],
+        // ⭐ অচল লগইন — কোম্পানি ধরে, শুরুতে বন্ধ (মালিক, ২ জানুয়ারি ২০২৭; [[IdleLogins]])
+        [
+            'key' => IdleLogins::ON,
+            'label' => 'system_admin::settings.idle_login_on',
+            'type' => 'boolean',
+            'default' => false,
+            'group' => 'general',
+        ],
+        [
+            'key' => IdleLogins::WARN_DAYS,
+            'label' => 'system_admin::settings.idle_login_warn',
+            'type' => 'integer',
+            'default' => IdleLogins::WARN_DEFAULT,
+            'group' => 'general',
+        ],
+        [
+            'key' => IdleLogins::CLOSE_DAYS,
+            'label' => 'system_admin::settings.idle_login_close',
+            'type' => 'integer',
+            'default' => IdleLogins::CLOSE_DEFAULT,
+            'group' => 'general',
+        ],
+        [
+            'key' => IdleLogins::NEVER_DAYS,
+            'label' => 'system_admin::settings.idle_login_never',
+            'type' => 'integer',
+            'default' => IdleLogins::NEVER_DEFAULT,
+            'group' => 'general',
         ],
         [
             /*

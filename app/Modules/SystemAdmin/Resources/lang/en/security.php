@@ -118,4 +118,17 @@ return [
     'networks_shuts_you' => 'You are now at :ip, which is not on the list. Saving it would shut you out, so nothing was saved.',
     'networks_saved' => '{1} Office network on, :count address.|[2,*] Office network on, :count addresses.',
     'networks_off_saved' => 'Office network limit is off; people can work from anywhere.',
+
+    // ⭐ unused logins — 2 January 2027 ([[IdleLogins]])
+    'ways_idle_login' => 'Close logins nobody uses',
+    'idle_login_off' => 'Off',
+    'idle_login_state' => 'On · notice after :warn days, closed after :close · never used: :never days',
+    'idle_warn_title' => 'The login of :name closes on :date',
+    'idle_not_in' => 'No work for :count days.',
+    'idle_never_in' => 'Never signed in.',
+    'idle_warn_body' => 'If it is still needed, signing in once keeps it open.',
+    'idle_closed_title' => 'The login of :name is closed',
+    'idle_closed_reason' => 'No work for :count days, closed by the rule.',
+    'idle_closed_by_owner' => 'Closed by the owner\'s decision; the login was not in use.',
+    'idle_closed_body' => 'The name stays on old papers. It can be opened again from the user page.',
 ];
