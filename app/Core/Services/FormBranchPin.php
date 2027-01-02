@@ -140,7 +140,8 @@ final class FormBranchPin
         'executive.dayclose.close',           // ⭐ দেখা দিনটা বন্ধ — গোনা নগদ আর ফারাক সেই শাখার দিনে; অন্য ট্যাবে শাখা বদলালে ভুল শাখার দিন বন্ধ হত (fc20)
         'executive.dayclose.reopen',          // ⭐ বন্ধ দিন খোলা, কারণসহ — একই কারণে খোলার শাখার ছাপ লাগে (fc20)
         'sales.pos.buy_back',                 // ⭐ কাউন্টারে পুরনো ফোন কেনা — পিস মজুদে, নগদ বা দেনা, ভাউচার (গ্যাজেট কাউন্টার, ১১ ডিসেম্বর ২০২৬)
-        'accounts.asset.deferred_tax.draft',  // বিলম্বিত করের জাবেদা (IAS 12) — ভাউচারের খসড়া
+        'accounts.asset.deferred_tax.draft',
+        'finance.lease.run',  // বিলম্বিত করের জাবেদা (IAS 12) — ভাউচারের খসড়া
         'credit_control.loss.provision',      // সম্ভাব্য ক্ষতির ভাতার জাবেদা — ভাউচার
         'credit_control.loss.write_off',      // অনাদায়ী পাওনা বাদ — ভাউচারের খসড়া
         'purchase.payment_schedule.propose',  // সরবরাহকারীর পরিশোধের প্রস্তাব — পরিশোধের খসড়া

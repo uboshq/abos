@@ -112,7 +112,6 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
         'finance.capital.owner' => 'a setting',
         'finance.deposit.accrue' => 'monthly run; each deposit posts in its own branch',
         'finance.insurance.prepay' => 'monthly run; each policy posts in its own branch',
-        'finance.lease.run' => 'month-end run; each lease posts in its own branch',
         'finance.profit.capitalise' => 'company decision, always the head branch (ProfitDistribution::companyBranch)',
         'finance.profit.declare' => 'company decision, always the head branch (ProfitDistribution::companyBranch)',
         'finance.profit.preview' => 'preview, writes nothing',
