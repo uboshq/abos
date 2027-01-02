@@ -1,5 +1,10 @@
 # What's new
 
+## 1.7.4 — 02-01-2027
+
+- While you work at a counter, a receipt, a voucher or any form, the page no longer refreshes itself, so the cart, the customer and the typed amounts stay. Only the bottom bar and the counts at the top are updated.
+- Adding a product, checking amounts or staying on a page no longer counts as new information; open pages refresh only after something was really saved.
+
 ## 1.7.3 — 02-01-2027
 
 - Backup copies this system sends off the server, or lets you download, can be locked: they do not open without the key. It starts when a key is set and is off at first; the backup policy page shows the state.

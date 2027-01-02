@@ -31,7 +31,7 @@
     <x-page-css name="purchase-counter" />
 
     <div data-pcounter
-         x-data="purchaseCounter({
+         data-live-still x-data="purchaseCounter({
              catalogue: @js($products),
              extras: @js($extras),
              packs: @js($packs),

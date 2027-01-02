@@ -12,7 +12,7 @@
     <x-page-css name="price-change" />
 
     <div data-pch
-         x-data="priceChange({
+         data-live-still x-data="priceChange({
              products: @js($products),
              max: @js($max),
              draftKey: @js($draftKey),
