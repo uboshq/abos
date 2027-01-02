@@ -4,7 +4,7 @@
     $items = \App\Modules\SystemAdmin\Support\UserRowAccess::canChange($user)
         ? [['label' => __('core.action.edit'), 'url' => route('system_admin.user.edit', $user)]]
         : [['label' => __('core.action.edit'), 'url' => route('system_admin.user.edit', $user),
-            'off' => $user->companies->contains('id', \App\Core\Support\CompanyContext::id())
+            'off' => \App\Modules\SystemAdmin\Support\UserRowAccess::belongsHere($user)
                 ? __('system_admin::field.user_edit_owner_only')
                 : __('system_admin::field.user_edit_in', ['company' => $user->companies->map(fn ($c) => $c->code)->implode(', ')])]];
     // ⓘ সারি-প্রতি পুরো নীতি (UserPolicy::update) নয় — সেটা প্রতিটা কোম্পানির ভূমিকা পড়ে (a1, ২৩ ডিসেম্বর ২০২৬); কেবল আগে-তোলা

@@ -22,6 +22,26 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class NudgePhonesAfterWrite
 {
+    /**
+     * ⛔ POST, কিন্তু কিছু লেখে না — হিসাবের নমুনা, জমার আগের সারাংশ, "আছি", ক্রেতার পর্দা, মাপ।
+     *
+     * ২ জানুয়ারি ২০২৭, live: কাউন্টারে পণ্য তুললেই ক্রেতার পর্দার ডাক, রসিদে অঙ্ক লিখলেই নমুনা-হিসাব, আর মিনিটে একবার "আছি" —
+     * প্রতিটা "নতুন তথ্য" বলে গোনা হত, তাই কাজ করলেই দশ সেকেন্ডে সবার খোলা পাতা নতুন হত (আর ফোনও জাগত)।
+     * ⓘ রুটের নামের শেষাংশ ধরে — কোর কোনো মডিউলের নাম জানে না; নতুন নমুনা-রুট একই নামে রাখলে নিজে থেকেই বাদ।
+     */
+    public const WRITES_NOTHING = [
+        'idle.alive',
+        '*.simulate',
+        '*.overview',
+        '*.overview_new',
+        '*.preview',
+        '*.bulk_preview',
+        '*.timing',
+        '*.display.push',
+        '*.typing',
+        '*.seller_check',
+    ];
+
     public function __construct(
         private readonly SyncNudge $nudge,
         private readonly LiveStamp $stamps,
@@ -33,6 +53,7 @@ final class NudgePhonesAfterWrite
 
         if (! in_array($request->getMethod(), ['GET', 'HEAD', 'OPTIONS'], true)
             && $response->getStatusCode() < 400
+            && ! $request->routeIs(...self::WRITES_NOTHING)
             && ($company = CompanyContext::id()) !== null) {
             // ⓘ ওয়েবের খোলা পাতার জন্য সময়-চিহ্ন ([[LiveStamp]]), তারপর ফোনের নীরব ডাক
             $this->stamps->bump($company);

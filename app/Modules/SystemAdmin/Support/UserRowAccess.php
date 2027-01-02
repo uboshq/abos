@@ -23,7 +23,7 @@ final class UserRowAccess
     {
         $company = CompanyContext::id();
 
-        if ($company === null || ! $target->companies->contains('id', $company)) {
+        if ($company === null || ! self::belongsHere($target)) {
             return false;
         }
 
@@ -47,6 +47,20 @@ final class UserRowAccess
         }
 
         return ! $target->roles->contains('name', PermissionSyncer::SUPER_ADMIN_ROLE);
+    }
+
+    /**
+     * মানুষটা চলতি কোম্পানির কি না — লগইন এখানে বন্ধ করা থাকলেও (চাকরি ছেড়েছেন, অচল লগইন)।
+     *
+     * ⛔ কেবল খোলা সদস্যপদ দেখলে বন্ধ মানুষের সারিতে "অন্য কোম্পানিতে যান" লেখা আসত, কোম্পানির নাম ছাড়া, আর আবার খোলার পথ
+     *   থাকত না (২ জানুয়ারি ২০২৭) — সম্পাদনার দরজা ([[UserController]]) কিন্তু তাঁকে খুলতে দেয়।
+     */
+    public static function belongsHere(User $target): bool
+    {
+        $company = CompanyContext::id();
+
+        return $company !== null
+            && ($target->companies->contains('id', $company) || $target->closedCompanies->contains('id', $company));
     }
 
     /** এই কোম্পানিতে মানুষটার কোনো ক্ষমতা আছে কি — ভূমিকা, নিজের নামের অনুমতি, বা দেওয়া ব্যতিক্রম; কোম্পানি-প্রতি অনুরোধে একবার */

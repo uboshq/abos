@@ -149,7 +149,7 @@
             @endif
 
             <form method="POST" action="{{ route('inventory.stock.opening.cart') }}"
-                  x-data="openingCart({ products: @js($catalogue), rows: @js((object) $seed), count: @js($cartRows), texts: @js($cartTexts) })">
+                  data-live-still x-data="openingCart({ products: @js($catalogue), rows: @js((object) $seed), count: @js($cartRows), texts: @js($cartTexts) })">
                 @csrf
 
                 <div class="mb-3 grid gap-3 sm:grid-cols-3">

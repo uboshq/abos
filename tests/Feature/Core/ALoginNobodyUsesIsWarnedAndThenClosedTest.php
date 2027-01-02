@@ -164,7 +164,9 @@ final class ALoginNobodyUsesIsWarnedAndThenClosedTest extends TestCase
         $this->assertFalse($named->fresh()->is_active);
 
         CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);
-        $this->actingAs($this->owner)->get(route('system_admin.user.index', ['status' => 'inactive']))->assertOk()->assertSee($named->email);
+        $this->actingAs($this->owner)->get(route('system_admin.user.index', ['status' => 'inactive']))->assertOk()->assertSee($named->name)
+            // ⓘ আবার খোলার পথ সারিতেই — আগে "অন্য কোম্পানিতে যান" লেখা আসত
+            ->assertSee('href="'.route('system_admin.user.edit', $named).'"', false)->assertDontSee('data-user-elsewhere', false);
         $this->get(route('system_admin.user.edit', $named))->assertOk();
         $this->put(route('system_admin.user.update', $named), [
             'name' => $named->name, 'email' => $named->email, 'login_id' => $named->login_id, 'locale' => 'bn', 'is_active' => '1',
