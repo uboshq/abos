@@ -2,7 +2,7 @@
     'search' => true,
     'searchPlaceholder' => null,
     /** `false` = এই বারের তালিকা খোঁজা হয় না — এক পাতায় দুই তালিকা থাকলে ঘরটা কেবল যেটা খোঁজে তার বারে ([[FindBox]]) */
-    'find' => true,
+    'searched' => true,
     'filter' => true,
     'sort' => [],
     'view' => false,
@@ -175,7 +175,7 @@
     // ⭐ পাতা নিজে সাজানো না দিলে তালিকার তারিখ আর টাকা থেকে — [[HeaderSort]] (২ জানুয়ারি ২০২৭)
     $sort = $report ? $sort : \App\Core\ListFilter\HeaderSort::forBar($sort);
     // ⭐ তালিকার কোয়েরি খুঁজতে জানলে ঘরটা নিজেই আসে — [[FindBox]]
-    $search = \App\Core\ListFilter\FindBox::forBar($search, $find && $facets !== null);
+    $search = \App\Core\ListFilter\FindBox::forBar($search, $searched && $facets !== null);
     $currentSort = is_string(request('sort')) ? request('sort') : '';
     $currentView = request('view') === 'grid' ? 'grid' : 'list';
     $isCompact = \App\Core\Support\Ui::compact();

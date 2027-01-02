@@ -54,7 +54,7 @@
         </div>
 
         <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-            <x-ui.toolbar :facets="$facetPanel" :search="false" :find="false" :title="__('commerce::flow.recent')" :count="(string) $runs->count()" :columns="$runColumns" />
+            <x-ui.toolbar :facets="$facetPanel" :search="false" :searched="false" :title="__('commerce::flow.recent')" :count="(string) $runs->count()" :columns="$runColumns" />
             <x-ui.table :row-menu="$runMenu" :empty="__('commerce::flow.none')" :rows="$runs" :compact="\App\Core\Support\Ui::compact()" :columns="$runColumns" />
             <x-ui.list-totals :rows="$runs" />
         </div>

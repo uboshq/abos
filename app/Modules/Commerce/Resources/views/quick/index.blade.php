@@ -76,7 +76,7 @@
         </div>
 
         <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-            <x-ui.toolbar :facets="$facetPanel" :search="false" :find="false" :title="__('commerce::quick.road')" :count="(string) $road->count()" :columns="$roadColumns" />
+            <x-ui.toolbar :facets="$facetPanel" :search="false" :searched="false" :title="__('commerce::quick.road')" :count="(string) $road->count()" :columns="$roadColumns" />
             <x-ui.table :row-menu="$roadMenu" :empty="__('commerce::quick.road_empty')" :rows="$road" :grand="$roadGrand" :compact="\App\Core\Support\Ui::compact()" :columns="$roadColumns" />
             <x-ui.list-totals :rows="$road" />
         </div>

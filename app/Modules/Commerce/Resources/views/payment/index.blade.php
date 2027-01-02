@@ -60,7 +60,7 @@
         <x-ui.filter-layout :filters="$facetPanel" form="list-form">
         @if ($totals->isNotEmpty())
             <div data-boxed data-payment-totals class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-                <x-ui.toolbar :facets="$facetPanel" :search="false" :find="false" :title="__('commerce::payment.gateway_label')" :count="(string) $totals->count()" :columns="$totalColumns" />
+                <x-ui.toolbar :facets="$facetPanel" :search="false" :searched="false" :title="__('commerce::payment.gateway_label')" :count="(string) $totals->count()" :columns="$totalColumns" />
                 <x-ui.table :row-menu="$totalMenu" :rows="$totals" :totals="$gatewayTotals" :totals-label="__('core.table.grand_total')" :compact="\App\Core\Support\Ui::compact()" :columns="$totalColumns" />
             </div>
         @endif

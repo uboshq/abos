@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Notification\Http\Controllers;
 
+use App\Core\ListFilter\FindBox;
 use App\Core\ListFilter\Standard;
 use App\Core\Notifications\ChannelRegistry;
 use App\Core\Notifications\DeliveryService;
@@ -69,6 +70,7 @@ class NotificationDeliveryController extends Controller
             ->when($f['to'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', $d.' 23:59:59'))
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
             ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]))
+            ->tap(fn ($q) => FindBox::offer($q, ['job.user', 'provider', 'error']))
             ->paginate(\App\Core\Support\PerPage::of(self::PER_PAGE))->withQueryString();
 
         return view('notification::deliveries.logs', [
@@ -156,7 +158,7 @@ class NotificationDeliveryController extends Controller
             ->whereIn('status', isset($f['status']) ? [$f['status']] : $statuses)
             ->when($f['channel'] ?? null, fn ($q, $c) => $q->where('channel', $c))
             ->orderByDesc('id')
-            ->tap(Standard::on(dates: 'created_at', by: 'user_id'))
+            ->tap(Standard::on(dates: 'created_at', by: 'user_id', find: ['user', 'notification']))
             ->paginate(\App\Core\Support\PerPage::of(self::PER_PAGE))->withQueryString();
 
         return view($view, [

@@ -96,7 +96,7 @@
         @endif
 
         <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-            <x-ui.toolbar :facets="$facetPanel" :search="false" :find="false" :title="__('commerce::marketplace.recent')" :count="(string) $recent->count()" :columns="$recentColumns" />
+            <x-ui.toolbar :facets="$facetPanel" :search="false" :searched="false" :title="__('commerce::marketplace.recent')" :count="(string) $recent->count()" :columns="$recentColumns" />
             <x-ui.table :row-menu="$recentMenu" :empty="__('commerce::marketplace.none_orders')" :rows="$recent" :compact="\App\Core\Support\Ui::compact()" :columns="$recentColumns" />
             <x-ui.list-totals :rows="$recent" />
         </div>

@@ -114,7 +114,8 @@ final class TheReceiptsAndMushakListClosedBillsTest extends TestCase
     {
         $no = fn ($page): array => collect($page->viewData('rows'))->map(fn (array $row) => (string) $row[0]['text'])->values()->all();
 
-        $found = $this->get(route('pos.receipts', ['q' => $this->closed->document_no]))->assertOk()->assertSee('name="q"', false);
+        $found = $this->get(route('pos.receipts', ['q' => $this->closed->document_no]))->assertOk()->assertSee('name="q"', false)
+            ->assertDontSee('data-bar-find', false); // ⓘ পাতার নিজের খোঁজার খোপ (slot) না দিলে খালি খোপ আঁকা হয় না
         $this->assertSame([$this->closed->document_no], $no($found), '⛔ নম্বর খুঁজলে কেবল সেই রসিদ আসার কথা।');
 
         $this->confirmed->forceFill(['trx_date' => now()->subDays(3)->toDateString()])->saveQuietly();
