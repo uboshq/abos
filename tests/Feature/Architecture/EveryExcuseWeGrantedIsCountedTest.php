@@ -142,6 +142,8 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
      * @var list<string>
      */
     private const NOT_EXCUSES = [
+        // ⓘ চাহিদা, ছাড় নয়: প্রতিটা দরজার স্ক্রিপ্টে `_branch` **থাকতেই হবে**, পাহারাটা সেটাই দেখে (২ জানুয়ারি ২০২৭)
+        'AScriptThatPostsANewRecordSendsItsBranchTest::POSTED_BY',
         // ⓘ ছাড় নয়, পরীক্ষার ইনপুট: প্রতিটা ট্যাব এই ছাঁকনিগুলো বসিয়ে খোলা হয় — কোনো পাতা এখানে নাম লিখিয়ে বাদ পড়ে না (৩১ ডিসেম্বর ২০২৬)
         'EveryTabOfAListOpensWithAndWithoutFiltersTest::FILTERS',
         // ⓘ চাহিদা, ছাড় নয়: নিজের আঁকা ছাঁকনির ঘরটা পাতার GET ফর্মে **থাকতেই হবে**, পাহারাটা সেটাই দেখে (৩০ ডিসেম্বর ২০২৬)
