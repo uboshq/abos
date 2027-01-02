@@ -89,6 +89,8 @@ final class EveryListIsSortedFromItsBarAndItsColumnHeadsTest extends TestCase
 
     public function test_the_real_page_draws_the_links(): void
     {
+        // ⓘ সার্ভিস ঐচ্ছিক মডিউল — বন্ধ থাকলে পাতাটা নিজেই ৪০৪
+        app(\App\Core\Services\SettingsService::class)->set('service.enabled', true);
         $this->get(route('sales.collection.index'))->assertOk();
         $this->get(route('customer.index'))->assertOk();
         $this->get(route('service.estimate.index', ['sort' => 'std_high', 'money_min' => '1']))->assertOk()->assertSee('std_low', false);
