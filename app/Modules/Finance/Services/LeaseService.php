@@ -277,7 +277,7 @@ final class LeaseService implements LeaseCash
             ->where('e.company_id', CompanyContext::id())->where('v.company_id', CompanyContext::id())
             ->whereIn('e.source_type', [$source, $source.':reversal'])
             ->where('v.against_type', Lease::drillSourceType())
-            ->whereDate('e.trx_date', '<=', $on)
+            ->where('e.trx_date', '<=', $on)
             ->whereIn('a.code', [StandardChart::RIGHT_OF_USE_ASSET, StandardChart::RIGHT_OF_USE_DEPRECIATION, StandardChart::LEASE_LIABILITY])
             ->groupBy('a.code')->selectRaw('a.code, SUM(e.debit - e.credit) as net')->pluck('net', 'code');
         $net = fn (string $code): string => bcadd((string) ($rows[$code] ?? '0'), '0', 2);

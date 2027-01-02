@@ -228,7 +228,7 @@ final class DeferredTaxService
     private function balances(string $asOf, array $codes): array
     {
         $net = DB::table('ledger_entries as e')->join('accounts as a', 'a.id', '=', 'e.account_id')
-            ->where('e.company_id', CompanyContext::id())->whereIn('a.code', $codes)->whereDate('e.trx_date', '<=', $asOf)
+            ->where('e.company_id', CompanyContext::id())->whereIn('a.code', $codes)->where('e.trx_date', '<=', $asOf)
             ->groupBy('a.code')->selectRaw('a.code, SUM(e.debit - e.credit) as net')->pluck('net', 'code');
         $found = [];
 
