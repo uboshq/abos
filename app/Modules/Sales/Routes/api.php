@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Middleware\RefuseModulesOffOnThePhone;
+use App\Http\Middleware\RefuseSwitchedOffScreens;
 use App\Http\Middleware\ResolveCompanyContext;
+use App\Http\Middleware\TokenDoor;
 use App\Modules\Sales\Http\Controllers\CardTerminalCallbackController;
 use App\Modules\Sales\Http\Controllers\DepositRequestController;
+use App\Modules\Sales\Http\Controllers\InvoicePayController;
 use App\Modules\Sales\Http\Controllers\OrderStandingController;
 use App\Modules\Sales\Http\Controllers\QrScanController;
 use App\Modules\Sales\Http\Controllers\SaleTrackingController;
+use App\Modules\Sales\Services\InvoicePayLinks;
+use App\Modules\Sales\TokenDoors\InvoicePaymentTryDoor;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -169,4 +174,12 @@ Route::group([\App\Http\Middleware\RefuseSwitchedOffScreens::PICKS_ITS_COMPANY =
             Route::get('/next', [CardTerminalCallbackController::class, 'next'])->name('api.card-terminals.next');
             Route::post('/result', [CardTerminalCallbackController::class, 'report'])->name('api.card-terminals.result');
         });
+});
+
+// ⭐ গেটওয়ের ফেরা আর জানানো — গেটওয়ের সাইট থেকে, তাই সেশন বা CSRF নেই; প্রমাণ গেটওয়ের সার্ভার নিজে ([[InvoicePayLinks::complete()]])
+Route::group([RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
+    Route::match(['get', 'post'], 'sales/bill-pay/{tran}/return', [InvoicePayController::class, 'back'])->where('tran', InvoicePayLinks::TRAN_SHAPE)
+        ->middleware(['throttle:60,1,sales.api.bill_pay.return', TokenDoor::for(InvoicePaymentTryDoor::class)])->name('bill_pay.return');
+    Route::post('sales/bill-pay/{tran}/ipn', [InvoicePayController::class, 'ipn'])->where('tran', InvoicePayLinks::TRAN_SHAPE)
+        ->middleware(['throttle:600,1,sales.api.bill_pay.ipn', TokenDoor::for(InvoicePaymentTryDoor::class)])->name('bill_pay.ipn');
 });

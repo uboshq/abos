@@ -3,12 +3,15 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\EnsurePortalStillOpen;
+use App\Http\Middleware\RefuseSwitchedOffScreens;
+use App\Http\Middleware\TokenDoor;
 use App\Modules\Sales\Http\Controllers\ChallanSampleController;
 use App\Modules\Sales\Http\Controllers\CollectionController;
 use App\Modules\Sales\Http\Controllers\CommissionClaimController;
 use App\Modules\Sales\Http\Controllers\DeliveryChallanController;
 use App\Modules\Sales\Http\Controllers\DepositClaimController;
 use App\Modules\Sales\Http\Controllers\DirectSaleController;
+use App\Modules\Sales\Http\Controllers\InvoicePayController;
 use App\Modules\Sales\Http\Controllers\InvoiceSampleController;
 use App\Modules\Sales\Http\Controllers\LeadController;
 use App\Modules\Sales\Http\Controllers\LotTraceController;
@@ -36,6 +39,9 @@ use App\Modules\Sales\Http\Controllers\SalesTargetController;
 use App\Modules\Sales\Http\Controllers\SchemeController;
 use App\Modules\Sales\Http\Controllers\ShiftController;
 use App\Modules\Sales\Http\Controllers\ShipmentController;
+use App\Modules\Sales\Services\InvoicePayLinks;
+use App\Modules\Sales\TokenDoors\InvoicePayLinkDoor;
+use App\Modules\Sales\TokenDoors\InvoicePaymentTryDoor;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -56,7 +62,20 @@ Route::get('/scan/{publicId}', [DeliveryScanController::class, 'open'])->where('
 /* ⭐ সই-করা QR — ছাপা কাগজের নতুন QR এখানে আসে, তারপর উপরের দরজায় (১ অক্টোবর ২০২৬, [[QrScanController]]) */
 Route::get('/q/{token}', [\App\Modules\Sales\Http\Controllers\QrScanController::class, 'open'])->where('token', '[A-Za-z0-9_-]{38}')->name('qr');
 
+// ⭐ বিলের অনলাইন পরিশোধ — গ্রাহক, লগইন ছাড়া; টোকেনের দরজা কোম্পানি বসায় ([[InvoicePayController]], ২ জানুয়ারি ২০২৭)
+Route::group(['middleware' => ['throttle:60,1,sales.bill_pay'], RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
+    Route::get('/bill-pay/{token}', [InvoicePayController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')
+        ->middleware(TokenDoor::for(InvoicePayLinkDoor::class))->name('bill_pay');
+    Route::post('/bill-pay/{token}', [InvoicePayController::class, 'start'])->where('token', '[A-Za-z0-9]{40}')
+        ->middleware(['throttle:10,1,sales.bill_pay.start', TokenDoor::for(InvoicePayLinkDoor::class)])->name('bill_pay.start');
+    Route::get('/bill-pay/done/{tran}', [InvoicePayController::class, 'done'])->where('tran', InvoicePayLinks::TRAN_SHAPE)
+        ->middleware(TokenDoor::for(InvoicePaymentTryDoor::class))->name('bill_pay.done');
+});
+
 Route::middleware('auth')->prefix('sales')->group(function () {
+    Route::post('/invoices/{invoice}/pay-link', [InvoicePayController::class, 'make'])->whereNumber('invoice')
+        ->middleware(['can:sales.collection.create', 'throttle:30,1,sales.invoice.pay_link'])->name('invoice.pay_link');
+
 
     // ⭐ মজুদ ধরে রাখা — মজুদের তালিকার সারির মেনু থেকে পপআপে (মালিক, MRG, ২০ ডিসেম্বর ২০২৬; [[CustomerHoldController]])
     Route::prefix('customer-holds')->name('customer_hold.')->group(function () {

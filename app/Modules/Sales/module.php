@@ -1394,6 +1394,14 @@ return [
     ],
 
     'settings' => [
+        // ⭐ সাধারণ বিলের অনলাইন পরিশোধ — কোম্পানির সুইচ, শুরুতে বন্ধ (মালিকের "গ", ২ জানুয়ারি ২০২৭; [[InvoicePayLinks]])
+        [
+            'key' => 'sales.online_pay',
+            'label' => 'sales::settings.online_pay',
+            'type' => 'boolean',
+            'default' => false,
+            'group' => 'entry',
+        ],
         /*
          * ⭐ কোন কাগজে ছাপা হবে — মালিকের সিদ্ধান্ত, যন্ত্রের নয়।
          *
