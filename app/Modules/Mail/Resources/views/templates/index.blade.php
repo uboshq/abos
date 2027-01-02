@@ -41,16 +41,17 @@
             </nav>
 
             <div class="mid">
+                <form method="GET" action="{{ route('mail.templates') }}" role="search">
+                    @foreach (array_filter(['cat' => $category, 'whose' => $whose, 'look' => $look !== 'all' ? $look : '']) as $k => $v)
+                        <input type="hidden" name="{{ $k }}" value="{{ $v }}">
+                    @endforeach
+                    <x-ui.toolbar :search-placeholder="$T('search')" :filter="false" :density="false" :export="false" :closes-export="false" :share="false" :print="false" :refresh="false"
+                                  :quiet="['cat', 'whose', 'look', 'customer', 't', 'page']" />
+                </form>
                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
                     @foreach (['all', 'bn', 'en', 'designed', 'plain'] as $l)
                         <a class="mx-chip @if ($look === $l) on @endif" href="{{ $q(['look' => $l === 'all' ? null : $l]) }}">{{ in_array($l, ['bn', 'en'], true) ? __('mail::field.tx_'.$l) : __('mail::field.tpl.look.'.$l) }}</a>
                     @endforeach
-                    <form method="GET" action="{{ route('mail.templates') }}" role="search" class="contents">
-                        @foreach (array_filter(['cat' => $category, 'whose' => $whose, 'look' => $look !== 'all' ? $look : '']) as $k => $v)
-                            <input type="hidden" name="{{ $k }}" value="{{ $v }}">
-                        @endforeach
-                        <label class="mx-q"><x-ui.icon name="search" :size="16" /> <input type="search" name="q" value="{{ $find }}" maxlength="100" autocomplete="off" placeholder="{{ $T('search') }}" aria-label="{{ $T('search') }}"></label>
-                    </form>
                     <span style="flex:1"></span>
                     <button type="button" class="mx-btn" data-open="dlg-tpl-html">⬆ {{ __('mail::field.tx_html') }}</button>
                     <button type="button" class="mx-btn p" data-open="dlg-tpl-new">＋ {{ $T('new') }}</button>
