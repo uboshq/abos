@@ -121,7 +121,7 @@ abstract class ListAuditWalk extends TestCase
                 $sorts[] = $o instanceof DOMElement ? $o->getAttribute('value') : '';
             }
             $orders = [];
-            foreach (array_slice($sorts, 0, 10) as $s) {
+            foreach (array_slice($sorts, 0, 0) as $s) {
                 if ($s === '') {
                     continue;
                 }
@@ -137,7 +137,7 @@ abstract class ListAuditWalk extends TestCase
                 $sections[] = $s instanceof DOMElement ? $s->getAttribute('data-filter-section') : '';
             }
             fwrite(STDOUT, "\nLISTAUDIT ".json_encode([
-                'r' => $name, 'k' => $kind, 'v' => $view, 'bar' => str_contains($html, 'data-filter-layout'), 'sec' => array_values(array_unique($sections)),
+                'r' => $name, 'title' => trim((string) $x->query('//title')->item(0)?->textContent), 'h1' => trim((string) preg_replace('/\s+/u', ' ', (string) $x->query('//h1')->item(0)?->textContent)), 'k' => $kind, 'v' => $view, 'bar' => str_contains($html, 'data-filter-layout'), 'sec' => array_values(array_unique($sections)),
                 'sort' => $sorts, 'orders' => $orders, 'heads' => $heads, 'tables' => $x->query('//table')->length,
                 'rows' => $x->query('(//table)[1]/tbody/tr')->length, 'menu' => $x->query('//*[@data-row-menu]')->length > 0,
                 'rowbtn' => $x->query('//table/tbody/tr//button | //table/tbody/tr//form')->length, 'rowlink' => $x->query('//table/tbody/tr//a')->length,
