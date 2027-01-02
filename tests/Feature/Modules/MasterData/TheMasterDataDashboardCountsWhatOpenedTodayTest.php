@@ -60,7 +60,7 @@ final class TheMasterDataDashboardCountsWhatOpenedTodayTest extends TestCase
 
         $panel = collect(MasterDataDashboard::dashboard()->panels)->first(fn ($p) => $p->label === __('master_data::dashboard.new_month'));
         $this->assertSame('columns', $panel->chart);
-        $this->assertMatchesRegularExpression('/২০২৬|2026/u', (string) $panel->range, 'চার্টে "কবে থেকে কবে" নেই।');
+        $this->assertStringContainsString((string) now()->year, (string) $panel->range, 'চার্টে "কবে থেকে কবে" নেই।');
     }
 
     private function stat(): ?Stat
