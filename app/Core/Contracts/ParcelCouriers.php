@@ -40,7 +40,7 @@ interface ParcelCouriers
     public function track(int $courierId, string $consignment, ?string $tracking): array;
 
     /** false = এই কুরিয়ারে কেবল তার পোর্টালে বাতিল হয়; কুরিয়ার "না" বললে ValidationException */
-    public function cancel(int $courierId, string $consignment, ?string $tracking): bool;
+    public function askToCancel(int $courierId, string $consignment, ?string $tracking): bool;
 
     /** @return array{account_id: int, instrument: string}|null কুরিয়ারের তোলা টাকা কোন খাতে বসে — খাতটা এখানেই যাচাই করা, টাকা নিতে না পারলে ValidationException */
     public function moneyAccount(int $courierId): ?array;

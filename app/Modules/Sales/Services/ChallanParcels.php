@@ -176,7 +176,7 @@ final class ChallanParcels
             throw ValidationException::withMessages(['courier_id' => __('sales::parcel.refuse.already_moving')]);
         }
 
-        if (! $this->couriers->cancel($parcel->courier_id, (string) $parcel->consignment_id, $parcel->tracking_code)) {
+        if (! $this->couriers->askToCancel($parcel->courier_id, (string) $parcel->consignment_id, $parcel->tracking_code)) {
             throw ValidationException::withMessages(['courier_id' => __('sales::parcel.refuse.cancel_in_portal')]);
         }
 

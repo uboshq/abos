@@ -93,7 +93,7 @@ final class CommerceCouriersForOthers implements ParcelCouriers
         return ['status' => $tracked->status?->value, 'said' => $tracked->said, 'fee' => $tracked->fee];
     }
 
-    public function cancel(int $courierId, string $consignment, ?string $tracking): bool
+    public function askToCancel(int $courierId, string $consignment, ?string $tracking): bool
     {
         $account = $this->account($courierId);
 
