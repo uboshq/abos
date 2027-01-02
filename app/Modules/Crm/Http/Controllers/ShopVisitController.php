@@ -130,9 +130,11 @@ final class ShopVisitController extends Controller implements HasMiddleware
             ->groupBy('surveyed_by')->get()->map(fn ($r) => ['name' => $surveyors[$r->surveyed_by] ?? User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->whereKey($r->surveyed_by)->value('name'),
                 'id' => (int) $r->surveyed_by, 'week' => (int) $r->week, 'today' => (int) $r->today, 'hot' => (int) $r->hot])->sortByDesc('week')->values() : collect();
 
+        HeaderSort::offer($query, 'visited_at', null);
+
         return view('crm::shop-visits.index', [
             'menu' => $this->menu->forUser($user),
-            'rows' => $query->tap(fn (\Illuminate\Database\Eloquent\Builder $q) => HeaderSort::offer($q, 'visited_at', null))->latest('visited_at')->paginate(PerPage::of())->withQueryString(),
+            'rows' => $query->latest('visited_at')->paginate(PerPage::of())->withQueryString(),
             'filters' => Panel::of($filters, $list, $request),
             'tiles' => $tiles,
             'board' => $board,
