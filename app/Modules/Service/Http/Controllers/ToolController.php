@@ -6,6 +6,7 @@ namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\HeaderSort;
 use App\Core\ListFilter\Panel;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
@@ -53,7 +54,7 @@ final class ToolController extends Controller implements HasMiddleware
         return view('service::tool.index', [
             'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'menu' => $this->menu->forUser($request->user()),
-            'tools' => $list->with(['openLoan.technician.user'])->orderByDesc('is_active')->orderBy('code')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'tools' => $list->with(['openLoan.technician.user'])->tap(fn ($q) => HeaderSort::offer($q, 'created_at', null))->orderByDesc('is_active')->orderBy('code')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'technicians' => Technician::query()->with('user')->where('is_active', true)->get()->mapWithKeys(fn (Technician $t) => [$t->id => $t->name()])->all(),
         ]);
     }

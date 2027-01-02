@@ -6,6 +6,7 @@ namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Engines\Attachment\AttachmentEngine;
 use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\HeaderSort;
 use App\Core\ListFilter\ListDates;
 use App\Core\ListFilter\Panel;
 use App\Core\ListFilter\Standard;
@@ -131,7 +132,7 @@ final class ShopVisitController extends Controller implements HasMiddleware
 
         return view('crm::shop-visits.index', [
             'menu' => $this->menu->forUser($user),
-            'rows' => $query->latest('visited_at')->paginate(PerPage::of())->withQueryString(),
+            'rows' => $query->tap(fn ($q) => HeaderSort::offer($q, 'visited_at', null))->latest('visited_at')->paginate(PerPage::of())->withQueryString(),
             'filters' => Panel::of($filters, $list, $request),
             'tiles' => $tiles,
             'board' => $board,

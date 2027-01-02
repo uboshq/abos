@@ -6,6 +6,7 @@ namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\HeaderSort;
 use App\Core\ListFilter\Panel;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
@@ -53,7 +54,7 @@ final class ShiftNoteController extends Controller implements HasMiddleware
         $whole = clone $list;
         $filters = $filters->plus(Standard::facets(clone $whole, branch: 'branch_id', by: 'created_by'));
         $filters->apply($list, $request);
-        $notes = $list->with(['writer', 'receiver', 'reader'])->latest('id')->paginate(30)->withQueryString();
+        $notes = $list->with(['writer', 'receiver', 'reader'])->tap(fn ($q) => HeaderSort::offer($q, 'created_at', null))->latest('id')->paginate(30)->withQueryString();
         $jobIds = $notes->getCollection()->flatMap(fn (ShiftNote $n) => (array) $n->job_ids)->unique()->all();
 
         return view('service::shift.index', [

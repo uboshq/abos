@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\HeaderSort;
 use App\Core\ListFilter\Panel;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
@@ -52,7 +53,7 @@ final class ExperimentController extends Controller implements HasMiddleware
         $filters = $filters->plus(Standard::facets(clone $whole, dates: 'created_at', of: ['storefront_id'], by: 'created_by'));
         $filters->apply($list, $request);
         $rows = $list->with('storefront')
-            ->orderByRaw("CASE status WHEN 'running' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END")->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+            ->tap(fn ($q) => HeaderSort::offer($q, 'created_at', null))->orderByRaw("CASE status WHEN 'running' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END")->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('commerce::experiment.index', [
             'menu' => $this->menu->forUser($request->user()),

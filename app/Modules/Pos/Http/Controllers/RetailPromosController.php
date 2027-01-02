@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Pos\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\HeaderSort;
 use App\Core\ListFilter\Panel;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
@@ -114,7 +115,7 @@ final class RetailPromosController extends Controller implements HasMiddleware
         $list = $base()->with('creator');
         $set = $set->plus(Standard::facets($base(), dates: 'starts_on', by: 'created_by'));
         $set->apply($list, $request);
-        $rows = $list->orderByDesc('starts_on')->orderByDesc('id')
+        $rows = $list->tap(fn ($q) => HeaderSort::offer($q, 'starts_on', null))->orderByDesc('starts_on')->orderByDesc('id')
             ->paginate(PerPage::of())->withQueryString();
 
         return view('pos::promos', [

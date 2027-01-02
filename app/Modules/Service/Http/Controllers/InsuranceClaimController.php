@@ -6,6 +6,7 @@ namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\HeaderSort;
 use App\Core\ListFilter\Panel;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
@@ -68,7 +69,7 @@ final class InsuranceClaimController extends Controller implements HasMiddleware
             'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'menu' => $this->menu->forUser($request->user()),
             'claims' => $list->with('job:id,document_no,customer_name')
-                ->latest('filed_on')->latest('id')->paginate(PerPage::of())->withQueryString(),
+                ->tap(fn ($q) => HeaderSort::offer($q, 'filed_on', null))->latest('filed_on')->latest('id')->paginate(PerPage::of())->withQueryString(),
             'totals' => (clone $all)->selectRaw('state, COUNT(*) AS n, SUM(claimed_amount) AS claimed, SUM(COALESCE(approved_amount, 0)) AS approved')
                 ->groupBy('state')->get()->keyBy('state'),
             'state' => $state,

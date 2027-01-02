@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\HeaderSort;
 use App\Core\ListFilter\Panel;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
@@ -43,7 +44,7 @@ final class BulletinController extends Controller implements HasMiddleware
         return view('service::bulletin.index', [
             'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'menu' => $this->menu->forUser($request->user()),
-            'bulletins' => $list->orderByDesc('is_active')->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'bulletins' => $list->tap(fn ($q) => HeaderSort::offer($q, 'created_at', null))->orderByDesc('is_active')->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
         ]);
     }
 

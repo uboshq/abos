@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\HeaderSort;
 use App\Core\ListFilter\Panel;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
@@ -51,7 +52,7 @@ final class EwasteController extends Controller implements HasMiddleware
             'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'menu' => $this->menu->forUser($request->user()),
             'pending' => $this->pending()->with('jobCard:id,document_no')->orderBy('id')->limit(500)->get(),
-            'lots' => $lots->withCount('lines')->latest('handed_on')->latest('id')->paginate(30)->withQueryString(),
+            'lots' => $lots->withCount('lines')->tap(fn ($q) => HeaderSort::offer($q, 'handed_on', null))->latest('handed_on')->latest('id')->paginate(30)->withQueryString(),
         ]);
     }
 

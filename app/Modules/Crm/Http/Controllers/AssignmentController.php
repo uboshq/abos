@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\HeaderSort;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -53,7 +54,7 @@ class AssignmentController extends Controller implements HasMiddleware
         $query = $list()->withCount('members');
         $filters = $filters->plus(Standard::facets($list(), dates: 'created_at'));
         $filters->apply($query, $request);
-        $rules = $query->orderBy('sort_order')->orderBy('name')->paginate(PerPage::of())->withQueryString();
+        $rules = $query->tap(fn ($q) => HeaderSort::offer($q, 'created_at', null))->orderBy('sort_order')->orderBy('name')->paginate(PerPage::of())->withQueryString();
 
         return view('crm::assignment.index', [
             'menu' => $this->menu->forUser($request->user()),

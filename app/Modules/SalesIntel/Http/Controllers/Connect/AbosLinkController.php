@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\SalesIntel\Http\Controllers\Connect;
 
 use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\HeaderSort;
 use App\Core\ListFilter\Panel;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
@@ -63,7 +64,7 @@ final class AbosLinkController
         $list = clone $whole;
         $filters = $filters->plus(Standard::facets(clone $whole, picks: ['kind' => [__('core.list_filter.kind'), 'kind', 'sales_intel::message.entry_kind.']], by: 'created_by'));
         $filters->apply($list, $request);
-        $keys = $list->with('distributor:id,code,name')->orderBy('name')->paginate(PerPage::of())->withQueryString();
+        $keys = $list->with('distributor:id,code,name')->tap(fn ($q) => HeaderSort::offer($q, 'last_used_at', null))->orderBy('name')->paginate(PerPage::of())->withQueryString();
         $pairs = $this->pairs();
 
         $today = now()->startOfDay();

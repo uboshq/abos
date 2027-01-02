@@ -7,6 +7,7 @@ namespace App\Modules\Approval\Http\Controllers;
 use App\Core\Engines\Approval\DelegationService;
 use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\HeaderSort;
 use App\Core\ListFilter\Panel;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
@@ -71,7 +72,7 @@ final class ApprovalDelegationController extends Controller implements HasMiddle
         $filters->apply($mine, $request);
         $given = $mine
             ->with('to')
-            ->orderByRaw('(revoked_at is null and ends_on >= ?) desc', [$today])
+            ->tap(fn ($q) => HeaderSort::offer($q, 'starts_on', null))->orderByRaw('(revoked_at is null and ends_on >= ?) desc', [$today])
             ->orderByRaw('(starts_on <= ?) desc', [$today])
             ->orderByDesc('starts_on')
             ->orderByDesc('id')

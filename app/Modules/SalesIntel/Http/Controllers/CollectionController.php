@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\SalesIntel\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\HeaderSort;
 use App\Core\ListFilter\Panel;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
@@ -72,7 +73,7 @@ final class CollectionController implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'tab' => $tab,
             'rows' => (clone $base)->with('distributor')->when($tab !== 'all', fn ($q) => $q->where('match_status', $tab))
-                ->latest('entry_date')->latest('id')->paginate(PerPage::of())->withQueryString(),
+                ->tap(fn ($q) => HeaderSort::offer($q, 'entry_date', null))->latest('entry_date')->latest('id')->paginate(PerPage::of())->withQueryString(),
             'counts' => ['all' => $count(null), 'claimed' => $count('claimed'), 'matched' => $count('matched'), 'unmatched' => $count('unmatched')],
             'sums' => ['all' => $sum(null), 'claimed' => $sum('claimed'), 'matched' => $sum('matched'), 'unmatched' => $sum('unmatched')],
             'filters' => Panel::of($filters, fn () => clone $whole, $request),

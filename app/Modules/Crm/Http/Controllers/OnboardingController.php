@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\HeaderSort;
 use App\Core\ListFilter\Panel;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
@@ -47,7 +48,7 @@ final class OnboardingController implements HasMiddleware
         $filters = $filters->plus(Standard::facets(clone $whole, by: 'created_by'));
         $filters->apply($list, $request);
         $rows = $list->with('visit:id,public_id,document_no,phone,whatsapp,offered_price')
-            ->orderByRaw('CASE WHEN step >= ? THEN 1 ELSE 0 END', [Onboarding::LAST])->orderBy('agreed_at')->paginate(PerPage::of())->withQueryString();
+            ->tap(fn ($q) => HeaderSort::offer($q, 'agreed_at', null))->orderByRaw('CASE WHEN step >= ? THEN 1 ELSE 0 END', [Onboarding::LAST])->orderBy('agreed_at')->paginate(PerPage::of())->withQueryString();
         $stuck = $this->onboardings->stuckDays();
 
         // ⓘ উপরের যোগফল গোটা সারির — পাতার নয় (তালিকা এখন পাতায় ভাগ; TheListThatGrowsForeverAndThePageThatNeverEndsTest)।

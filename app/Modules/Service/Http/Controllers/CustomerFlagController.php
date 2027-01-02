@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\HeaderSort;
 use App\Core\ListFilter\Panel;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
@@ -53,7 +54,7 @@ final class CustomerFlagController extends Controller implements HasMiddleware
         return view('service::flags.index', [
             'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'menu' => $this->menu->forUser($request->user()),
-            'rows' => $list->latest('id')->paginate(PerPage::of())->withQueryString(),
+            'rows' => $list->tap(fn ($q) => HeaderSort::offer($q, 'created_at', null))->latest('id')->paginate(PerPage::of())->withQueryString(),
         ]);
     }
 

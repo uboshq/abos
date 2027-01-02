@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Promotion\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\HeaderSort;
 use App\Core\ListFilter\Panel;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\DataScope;
@@ -88,6 +89,7 @@ final class PromotionGiftController extends Controller implements HasMiddleware
         $panel = Panel::of($filters, $base, $request);
         $filters = $filters->plus(Standard::facets($base(), branch: 'branch_id'));
         $filters->apply($rows, $request);
+        HeaderSort::offer($rows, 'created_at', null);
         $rows = $rows->paginate(PerPage::of())->withQueryString();
 
         /*

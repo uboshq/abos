@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Promotion\Http\Controllers;
 
+use App\Core\ListFilter\HeaderSort;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
@@ -102,7 +103,7 @@ final class PromotionLoyaltyController extends Controller implements HasMiddlewa
         $rows = $rows
             // ⭐ নামের পাশে পয়েন্ট আর শাখা — মালিক, ১৯ অক্টোবর ২০২৬; গোটা পাতার এক প্রশ্নে ([[Customer::PLACE]])
             ->with(Customer::PLACE)
-            ->orderBy('code')
+            ->tap(fn ($q) => HeaderSort::offer($q, 'created_at', null))->orderBy('code')
             ->paginate(\App\Core\Support\PerPage::of())
             ->withQueryString();
 
