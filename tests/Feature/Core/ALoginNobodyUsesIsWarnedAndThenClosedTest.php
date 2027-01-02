@@ -181,6 +181,20 @@ final class ALoginNobodyUsesIsWarnedAndThenClosedTest extends TestCase
         $this->assertNull($this->pivot($named)->idle_warned_on, '⛔ আজ খোলা লগইন আজই আবার অচল।');
     }
 
+    /** ⓘ লাইভে একজন ছিলেন: কোনো কোম্পানিতেই নেই, অথচ লগইন খোলা — কমান্ড "not closed" বলত (২ জানুয়ারি ২০২৭) */
+    public function test_a_login_that_belongs_to_no_company_can_be_closed_but_not_another_companys(): void
+    {
+        $nowhere = $this->member(madeDaysAgo: 100);
+        $nowhere->companies()->detach();
+        $elsewhere = $this->member(madeDaysAgo: 100);
+        $elsewhere->companies()->sync([Company::query()->where('id', '<>', $this->company->id)->firstOrFail()->id => ['is_active' => true]]);
+
+        $this->artisan('abos:idle-logins', ['--company' => 'TDEPOT', '--close' => [$nowhere->id, $elsewhere->id]])->assertSuccessful();
+
+        $this->assertFalse($nowhere->fresh()->is_active);
+        $this->assertTrue($elsewhere->fresh()->is_active, '⛔ অন্য কোম্পানির লোকের লগইন এখান থেকে বন্ধ।');
+    }
+
     public function test_the_sign_in_page_says_whether_the_rule_is_on(): void
     {
         $this->actingAs($this->owner)->get(route('system_admin.login-ways'))->assertOk()
