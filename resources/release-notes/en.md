@@ -1,5 +1,13 @@
 # What's new
 
+## 1.8.0 — 03-01-2027
+
+- Many more lists have a search box, sorting and a filter by amount; pressing a column head sorts too.
+- Lists where the name was the only link now have the row menu.
+- Leave types and notice categories can be corrected, closed and opened again.
+- An ordinary sales bill can be paid online by a link, and the goods of an ordinary challan can go by courier; when the courier collects the money, the receipt of the bill is written by itself. Both are off at first and are turned on in the sales settings.
+- A login that belongs to no company can now be closed.
+
 ## 1.7.5 — 02-01-2027
 
 - A person whose login was closed (left the job, or has not signed in for long) stays in the user list, and an administrator can open it again.
