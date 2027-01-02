@@ -299,9 +299,7 @@ return [
 
     'later_note' => [
         'engine_platform_management' => 'ইঞ্জিন Platform Management-এ',
-        'cost_centres_do_this_for' => 'এখন খরচের কেন্দ্র দিয়ে চলে',
         'screen_there_master_data_currency' => 'পর্দা আছে (মাস্টার ডাটা → মুদ্রা), কন্ট্রোল প্যানেলে বহু-মুদ্রার সুইচ চালু করলে খোলে',
-        'accounts_are_fixed_code_for' => 'খাত এখন কোডে বাঁধা',
         'counter_deposit_receipt_for_now' => 'কাউন্টারের জমা এখন রসিদ, অগ্রিম খাত নেই',
         'be_matched_nbr_format' => 'NBR-এর ছক মিলিয়ে',
         'platform_management' => 'Platform Management-এ',

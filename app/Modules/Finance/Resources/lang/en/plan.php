@@ -299,9 +299,7 @@ return [
 
     'later_note' => [
         'engine_platform_management' => 'the engine is in Platform Management',
-        'cost_centres_do_this_for' => 'cost centres do this for now',
         'screen_there_master_data_currency' => 'the screen is there (Master Data → Currency); it opens when the multi-currency switch is turned on in the control panel',
-        'accounts_are_fixed_code_for' => 'accounts are fixed in the code for now',
         'counter_deposit_receipt_for_now' => 'a counter deposit is a receipt for now; there is no advance account',
         'be_matched_nbr_format' => 'to be matched with the NBR format',
         'platform_management' => 'in Platform Management',

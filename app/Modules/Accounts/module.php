@@ -341,6 +341,8 @@ return [
             ['report_group' => 'checks', 'label' => 'accounts::menu.posting_monitor', 'cluster' => 'control', 'icon' => 'refresh', 'route' => 'accounts.control.posting', 'permission' => 'accounts.report', 'needs_setting' => 'accounts.full_process'],
             ['report_group' => 'checks', 'label' => 'accounts::menu.month_end', 'report_fold' => false, 'cluster' => 'control', 'icon' => 'calendar', 'route' => 'accounts.control.month_end', 'permission' => 'accounts.report'],
             ['report_group' => 'checks', 'label' => 'accounts::menu.background_jobs', 'report_fold' => false, 'cluster' => 'control', 'icon' => 'clock', 'route' => 'accounts.control.jobs', 'permission' => 'accounts.report', 'needs_setting' => 'accounts.full_process'],
+            ['center_only' => true, 'report_group' => 'checks', 'label' => 'accounts::posting_map.title', 'icon' => 'book', 'route' => 'accounts.report.show',
+                'route_params' => ['slug' => 'posting-map'], 'permission' => 'accounts.report', 'needs_setting' => 'accounts.full_process'],
             ['report_group' => 'statements', 'label' => 'accounts::menu.profit_loss', 'icon' => 'star', 'route' => 'accounts.report.final.profit_loss', 'permission' => 'accounts.report.final'],
             // ⭐ শাখা পাশাপাশি — নির্বাহী পাতা আর শাখাভিত্তিক লাভ-ক্ষতি (রিপোর্ট সেন্টার ধাপ ২, ২ অক্টোবর ২০২৬)
             ['center_only' => true, 'report_group' => 'money', 'label' => 'accounts::branches.title', 'icon' => 'building', 'route' => 'accounts.report.show',

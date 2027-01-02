@@ -130,6 +130,8 @@ class ReportController extends Controller implements HasMiddleware
         'vat-summary' => \App\Modules\Accounts\Reports\VatSummaryReport::KEY,
         // ⭐ শাখা পাশাপাশি — বিক্রি, লাভ, টাকা, পাওনা, দেনা, মজুদ (২ অক্টোবর ২০২৬)
         'branches' => BranchesSideBySideReport::KEY,
+        // ⭐ কোন কাগজ কোন খাতে বসে (২ জানুয়ারি ২০২৭)
+        'posting-map' => \App\Modules\Accounts\Reports\PostingMapReport::KEY,
 
         // ⭐ স্থায়ী সম্পদের দশটা কাগজ — স্থায়ী সম্পদ ধাপ ৫ ([[FixedAssetReports]])
         'asset-register' => FixedAssetReports::REGISTER,
