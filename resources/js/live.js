@@ -65,12 +65,40 @@ export function isWorkingForm (el) {
         && el.dataset?.liveTouched === '1'
 }
 
+/**
+ * ⭐ এই পাতায় কাজ চলছে — তাহলে পাতার মূল অংশে কিছুই বসে না, কেবল নিচের বার আর টপবারের সংখ্যা নতুন হয় (মালিক, ২ জানুয়ারি ২০২৭:
+ * "রিফ্রেশ হইলে যে জায়গাটাতে রিফ্রেশ হওয়ার দরকার ওইটা হবে, বাকি পুরা পেজ রিফ্রেশ হওয়ার তো কোনো মানে হয় না")।
+ *
+ * ⛔ আগে কেবল হাত দেওয়া জমার ফর্মটা বাঁচত, তার চারপাশ বসত। কাউন্টারের কার্ট, পরিশোধ আর বাছা গ্রাহক থাকে ফর্মের বাইরের মোড়কে
+ *   (`x-data="pos(পণ্য, মজুদ, …)"`); মজুদ বা চাবি বদলালে মোড়কের লেখা বদলায়, আর morph সেটা বসালে Alpine মোড়কটা নতুন করে
+ *   খোলে — কার্ট আর লেখা টাকা শেষ।
+ * ⓘ কাউন্টার ([data-live-still], [data-counter-wrap]) শুরু থেকেই; বাকি পাতা হাত দেওয়া মাত্র, পাতা ছাড়া পর্যন্ত।
+ */
+export function isBeingWorkedOn (region, doc = document) {
+    if (!region || region.id !== 'main') return false
+    if (region.closest('[data-counter-wrap]') || region.querySelector('[data-live-still], [data-no-draft]')) return true
+    if (region.dataset.liveWorking === '1') return true
+    const at = doc.activeElement
+    if (at && at !== region && region.contains(at) && /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName) && isPost(at.closest('form'))) return true
+    return Array.from(region.querySelectorAll('form')).some(isWorkingForm)
+}
+
+function isPost (form) {
+    return !!form && String(form.getAttribute('method') || 'get').toLowerCase() === 'post'
+}
+
 /** হাতে লেখা ঘর চিহ্নিত — একবার লিখলেই, যতক্ষণ পাতা খোলা; সাথে তার ফর্মটাও ([[isWorkingForm]]) */
 export function rememberTyping (doc = document) {
     const mark = (event) => {
         if (event.target && event.target.dataset) event.target.dataset.liveTouched = '1'
         const form = event.target && typeof event.target.closest === 'function' ? event.target.closest('form') : null
         if (form && form.dataset) form.dataset.liveTouched = '1'
+        // ⓘ ফর্মের বাইরের ঘরও (কার্টের পরিমাণ, টিক দেওয়া সারি) কাজ; কেবল খোঁজার (GET) ফর্ম নয়
+        if (!form || isPost(form)) markWorking(event.target)
+    }
+    const markWorking = (el) => {
+        const main = el && typeof el.closest === 'function' ? el.closest('main#main') : null
+        if (main) main.dataset.liveWorking = '1'
     }
     doc.addEventListener('input', mark, true)
     doc.addEventListener('change', mark, true)
@@ -156,6 +184,9 @@ export function placeFresh (doc, fresh, morph) {
             // ⛔ নিজের তথ্য নিজে আনে এমন পাতা (বার্তা) — সার্ভারের খালি খোলস বসালে খোলা কথোপকথন মুছে যেত, পর্দা "নাই হয়ে
             // যায়" (মালিক, ২৩ নভেম্বর ২০২৬)। এমন অংশ `data-live-off` বলে, তাই হাত দেওয়া হয় না।
             if (el.matches('[data-live-off]') || el.querySelector('[data-live-off]')) return
+
+            // ⛔ মানুষ এই পাতায় কাজ করছেন — তাঁর পাতা তাঁর, সার্ভারের নয়
+            if (isBeingWorkedOn(el, doc)) return
 
             const putBarsBack = liftDraftBars(el)
             try {

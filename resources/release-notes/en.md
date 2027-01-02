@@ -1,11 +1,16 @@
 # What's new
 
-## 1.7.4 — 02-01-2027
+## 1.7.5 — 02-01-2027
 
 - A person whose login was closed (left the job, or has not signed in for long) stays in the user list, and an administrator can open it again.
 - A rule for unused logins: after a long time without a sign-in the person is warned first, then the login is closed. Off at first; it is turned on from the sign-in rules page.
 - A number too large to store no longer shows an error page; the form comes back with what was typed and the reason.
 - Security updates.
+
+## 1.7.4 — 02-01-2027
+
+- While you work at a counter, a receipt, a voucher or any form, the page no longer refreshes itself, so the cart, the customer and the typed amounts stay. Only the bottom bar and the counts at the top are updated.
+- Adding a product, checking amounts or staying on a page no longer counts as new information; open pages refresh only after something was really saved.
 
 ## 1.7.3 — 02-01-2027
 
