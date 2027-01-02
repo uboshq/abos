@@ -46,7 +46,7 @@ final class DeliveryPerformanceController extends Controller implements HasMiddl
             'dates' => ['from' => $from, 'to' => $to],
             'summary' => $this->performance->summary($from, $to),
             'late' => $this->performance->late($from, $to)
-                ->tap(Standard::on(branch: 'branch_id', of: ['customer_id', 'warehouse_id'], by: 'created_by'))->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+                ->tap(Standard::on(branch: 'branch_id', of: ['customer_id', 'warehouse_id'], by: 'created_by', find: ['document_no', 'customer']))->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
         ]);
     }
 

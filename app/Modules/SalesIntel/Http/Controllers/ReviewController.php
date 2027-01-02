@@ -50,7 +50,7 @@ final class ReviewController implements HasMiddleware
             ->when($request->filled('kind'), fn ($q) => $q->where('kind', PhoneInput::text($request, 'kind')));
 
         $waiting = (clone $base)->where('status', 'submitted')->orderBy('submitted_at')
-            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'sales_intel::message.status.']], by: 'created_by'));
+            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'sales_intel::message.status.']], by: 'created_by', find: ['reference', 'distributor', 'sr']));
         $done = (clone $base)->whereIn('status', ['approved', 'returned', 'rejected'])->whereDate('entry_date', $date)->latest('decided_at');
 
         $reported = Entry::query()->where('kind', 'secondary')->whereDate('entry_date', $date)->where('status', '!=', 'draft')->whereNotNull('sr_member_id')->pluck('sr_member_id');

@@ -46,7 +46,7 @@ final class AbandonedCartController extends Controller implements HasMiddleware
         $rows = Cart::query()->with(['storefront', 'customer'])->whereIn('storefront_id', $shopIds)->where('status', $status)
             ->when($status === Cart::OPEN, fn ($q) => $q->where('updated_at', '<=', now()->subMinutes(self::QUIET_MINUTES)))
             ->latest('updated_at')->latest('id')
-            ->tap(Standard::on(dates: 'created_at', of: ['customer_id', 'storefront_id']))->paginate(PerPage::of())->withQueryString();
+            ->tap(Standard::on(dates: 'created_at', of: ['customer_id', 'storefront_id'], find: ['name', 'phone', 'customer', 'storefront']))->paginate(PerPage::of())->withQueryString();
 
         $recent = Cart::query()->whereIn('storefront_id', $shopIds)->where('created_at', '>=', now()->subDays(30))
             ->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n);

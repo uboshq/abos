@@ -41,7 +41,7 @@ class SalaryHeadController extends Controller implements HasMiddleware
     {
         $query = SalaryHead::query()
             ->when(! $request->boolean('inactive'), fn ($q) => $q->active())
-            ->tap(Standard::on(dates: 'created_at', picks: ['kind' => [__('core.list_filter.kind'), 'kind', 'hr::kind.']], by: 'created_by'));
+            ->tap(Standard::on(dates: 'created_at', picks: ['kind' => [__('core.list_filter.kind'), 'kind', 'hr::kind.']], by: 'created_by', find: ['code', 'name_en', 'name_bn']));
 
         $sort = $this->applySort($query, $request, $this->sorts());
 

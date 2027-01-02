@@ -39,7 +39,7 @@ class SmsPhoneController extends Controller
             'phones' => SmsGatewayPhone::query()->orderByDesc('is_active')->orderBy('name')->get(),
             'summary' => $this->outbox->summary(),
             'recent' => SmsOutbox::query()->with('gatewayPhone')
-                ->tap(Standard::on(dates: 'created_at', dateLabel: __('notification::sms.when'), picks: ['status' => [__('notification::sms.state'), 'status', 'notification::sms.statuses.'], 'source' => [__('notification::sms.source'), 'source', 'notification::sms.sources.']]))
+                ->tap(Standard::on(dates: 'created_at', dateLabel: __('notification::sms.when'), picks: ['status' => [__('notification::sms.state'), 'status', 'notification::sms.statuses.'], 'source' => [__('notification::sms.source'), 'source', 'notification::sms.sources.']], find: ['phone', 'body']))
                 ->latest('id')->limit(self::RECENT)->get(),
             'token' => session('sms_phone_token'),
         ]);

@@ -43,7 +43,7 @@ final class ShopPauseController extends Controller implements HasMiddleware
         return view('commerce::shop_pause.index', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => ShopPause::query()->with('storefront')->whereIn('storefront_id', $shops->pluck('id'))->latest('id')
-                ->tap(Standard::on(dates: 'created_at', active: 'is_active', of: ['storefront_id'], by: 'created_by'))->paginate(\App\Core\Support\PerPage::of()),
+                ->tap(Standard::on(dates: 'created_at', active: 'is_active', of: ['storefront_id'], by: 'created_by', find: ['message_en', 'message_bn', 'storefront']))->paginate(\App\Core\Support\PerPage::of()),
             'shops' => $shops,
             'canManage' => $request->user()?->can('commerce.shop.manage') ?? false,
         ]);

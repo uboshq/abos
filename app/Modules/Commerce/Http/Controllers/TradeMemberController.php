@@ -48,7 +48,7 @@ final class TradeMemberController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'rows' => TradeMember::query()->with(['customer', ...\App\Modules\Customer\Models\Customer::placeVia('customer')])->whereIn('branch_id', $branches)
                 ->orderBy('customer_id')->orderByDesc('role')->orderBy('name')
-                ->tap(Standard::on(dates: 'created_at', active: 'is_active', branch: 'branch_id', of: ['customer_id'], by: 'created_by'))->paginate(\App\Core\Support\PerPage::of()),
+                ->tap(Standard::on(dates: 'created_at', active: 'is_active', branch: 'branch_id', of: ['customer_id'], by: 'created_by', find: ['name', 'phone', 'customer']))->paginate(\App\Core\Support\PerPage::of()),
             'editing' => $editing,
             'canManage' => $request->user()?->can('commerce.shop.manage') ?? false,
         ]);

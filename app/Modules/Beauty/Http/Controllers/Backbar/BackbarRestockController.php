@@ -50,7 +50,7 @@ final class BackbarRestockController extends Controller
 
         $need = ServiceRecipe::query()->selectRaw('product_id, MAX(qty) as per_service')->groupBy('product_id')->pluck('per_service', 'product_id');
         $products = Product::query()->whereIn('id', $need->keys()->all() ?: [0])
-            ->tap(Standard::on(dates: 'created_at'));
+            ->tap(Standard::on(dates: 'created_at', find: ['code', 'name_en', 'name_bn']));
         $sort = \App\Modules\Beauty\Support\BeautyLists::sort($products, $request, ['name' => fn ($q) => $q->orderBy('name_en'), 'recent' => fn ($q) => $q->orderByDesc('id')]);
         $rows = $products->paginate(PerPage::of())->withQueryString();
         $rows->getCollection()->transform(function (Product $p) use ($stock, $main, $backbar, $need) {

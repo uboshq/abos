@@ -137,7 +137,7 @@ class FinanceControlController extends Controller implements HasMiddleware
     {
         return view('accounts::control.failed', [
             'menu' => $this->menu->forUser($request->user()),
-            'failures' => $this->failedQuery()->tap(Standard::on(dates: 'last_seen_at', dateLabel: __('accounts::control.last_seen')))->orderByDesc('last_seen_at')->limit(200)->get(),
+            'failures' => $this->failedQuery()->tap(Standard::on(dates: 'last_seen_at', dateLabel: __('accounts::control.last_seen'), find: ['class', 'message']))->orderByDesc('last_seen_at')->limit(200)->get(),
         ]);
     }
 

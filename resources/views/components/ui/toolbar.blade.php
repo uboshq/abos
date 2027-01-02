@@ -172,6 +172,8 @@
     $searched = is_string(request('q')) ? request('q') : '';
     // ⭐ পাতা নিজে সাজানো না দিলে তালিকার তারিখ আর টাকা থেকে — [[HeaderSort]] (২ জানুয়ারি ২০২৭)
     $sort = $report ? $sort : \App\Core\ListFilter\HeaderSort::forBar($sort);
+    // ⭐ তালিকার কোয়েরি খুঁজতে জানলে ঘরটা নিজেই আসে — [[FindBox]]
+    $search = \App\Core\ListFilter\FindBox::forBar($search, $facets !== null);
     $currentSort = is_string(request('sort')) ? request('sort') : '';
     $currentView = request('view') === 'grid' ? 'grid' : 'list';
     $isCompact = \App\Core\Support\Ui::compact();

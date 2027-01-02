@@ -58,7 +58,8 @@ final class EveryTabOfAListOpensWithAndWithoutFiltersTest extends TestCase
                 continue;
             }
 
-            foreach ($this->tabs($html, route($name)) as $tab) {
+            // ⓘ প্রথমটা ট্যাব ছাড়া পাতা — তাতেও ছাঁকনি, খোঁজা আর সাজানো বসে
+            foreach ([[], ...$this->tabs($html, route($name))] as $tab) {
                 foreach ([$tab, $tab + self::FILTERS, $tab + ['sort' => 'std_high']] as $query) {
                     $status = $this->get(route($name, $query))->getStatusCode();
                     $opened++;

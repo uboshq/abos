@@ -46,7 +46,7 @@ final class ContentPageController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'rows' => ContentPage::query()->with('storefront')->whereIn('storefront_id', Storefront::viewedIds())
                 ->orderBy('storefront_id')->orderBy('sort')->orderBy('id')
-                ->tap(Standard::on(dates: 'created_at', of: ['storefront_id'], by: 'created_by'))->paginate(\App\Core\Support\PerPage::of()),
+                ->tap(Standard::on(dates: 'created_at', of: ['storefront_id'], by: 'created_by', find: ['title_en', 'title_bn', 'slug', 'storefront']))->paginate(\App\Core\Support\PerPage::of()),
             'shops' => Storefront::query()->inViewedBranch()->orderBy('code')->get()->mapWithKeys(fn ($s) => [$s->id => $s->code.' · '.$s->name_en])->all(),
             'editing' => $editing,
             'codes' => $editing ? Product::query()->whereIn('id', (array) ($editing->products ?? []))->pluck('code', 'id')->all() : [],

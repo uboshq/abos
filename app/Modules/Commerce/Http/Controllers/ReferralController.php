@@ -36,7 +36,7 @@ final class ReferralController extends Controller implements HasMiddleware
 
         $list = Referral::query()->whereIn('storefront_id', Storefront::viewedIds())
                 ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
-            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'commerce::referral.status.']], of: ['customer_id'], money: 'amount'));
+            ->tap(Standard::on(picks: ['status' => [__('core.list_filter.status'), 'status', 'commerce::referral.status.']], of: ['customer_id'], money: 'amount', find: ['referrer', 'customer', 'order.salesOrder']));
 
         // ⭐ সর্বমোট — ছাঁকা তালিকার পুরস্কার, বাতিল বাদ ([[GrandTotals]]; ba1 লাল, CO 20 Dec 2026)
         $grand = $this->grandTotals(clone $list, ['amount' => "CASE WHEN t.status <> '".Referral::VOID."' THEN COALESCE(t.amount, 0) ELSE 0 END"]);

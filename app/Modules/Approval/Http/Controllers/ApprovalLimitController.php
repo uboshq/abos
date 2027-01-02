@@ -59,7 +59,7 @@ final class ApprovalLimitController extends Controller implements HasMiddleware
              */
             'limits' => ApprovalLimit::query()
                 ->with(['role', 'branch'])
-                ->tap(Standard::on(dates: 'created_at', branch: 'branch_id', of: ['role_id']))
+                ->tap(Standard::on(dates: 'created_at', branch: 'branch_id', of: ['role_id'], find: ['role']))
                 ->get()
                 ->sortByDesc(fn (ApprovalLimit $l) => $l->weight())
                 ->values(),

@@ -38,15 +38,17 @@ final class Standard
      * @param  array<string, array{0: string, 1: string, 2: array<int|string, string>|string}>  $picks  চাবি => [নাম, কলাম, মান => নাম, বা অনুবাদের গোড়া] — অবস্থা, ধরন…; গোড়া
      *                                                                                                  দিলে ঘরে কেবল সেই মান যা এই তালিকায় আছে (বাতিল লুকানো তালিকায় "বাতিল" ঘর নেই)
      * @param  ?string  $money  টাকার কলাম — "কত থেকে কত" (মালিক, ২ জানুয়ারি ২০২৭); ⛔ কেবল যে অঙ্ক তালিকাটা নিজেই দেখায়, লুকানো অঙ্ক ছেঁকে আন্দাজ করা যেত
+     * @param  list<string>  $find  খোঁজার কলাম বা সম্পর্ক — [[FindBox]]; ⛔ পাতা নিজে `q` পড়লে এটা নয়, দুবার খোঁজা হতো
      * @return Closure(Builder<covariant Model>): Builder<covariant Model>
      */
-    public static function on(?string $dates = null, ?string $by = null, ?string $active = null, ?string $branch = null, array $of = [], array $picks = [], ?string $dateLabel = null, ?string $money = null): Closure
+    public static function on(?string $dates = null, ?string $by = null, ?string $active = null, ?string $branch = null, array $of = [], array $picks = [], ?string $dateLabel = null, ?string $money = null, array $find = []): Closure
     {
-        return function (Builder $query) use ($dates, $by, $active, $branch, $of, $picks, $dateLabel, $money): Builder {
+        return function (Builder $query) use ($dates, $by, $active, $branch, $of, $picks, $dateLabel, $money, $find): Builder {
             $facets = self::facets($query, $dates, $by, $active, $branch, $of, $picks, $dateLabel, $money);
             (new FilterSet($facets))->apply($query, request());
             request()->attributes->set(self::BAG, [...self::remembered(), ...$facets]);
             HeaderSort::offer($query, $dates, $money);
+            FindBox::offer($query, $find);
 
             return $query;
         };

@@ -33,7 +33,7 @@ final class QuoteController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $list = QuoteRequest::query()->inViewedBranch()
-            ->tap(Standard::on(of: ['customer_id', 'storefront_id']));
+            ->tap(Standard::on(of: ['customer_id', 'storefront_id'], find: ['note', 'customer', 'storefront', 'quotation']));
 
         /*
          * ⭐ সর্বমোট — প্রতিটা চাওয়ার সর্বশেষ সংস্করণের উদ্ধৃতির মোট, সারির মতোই ([[QuoteRequests::latest()]]; ba1 লাল, CO 20 Dec 2026)।
