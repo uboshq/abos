@@ -33,8 +33,9 @@ final class InvoicePayLinkDoor implements OpensByToken
 
     public function open(string $token): ?TokenDoorKey
     {
-        $link = app(InvoicePayLinks::class)->forToken($token);
+        $links = app(InvoicePayLinks::class);
+        $link = $links->forToken($token);
 
-        return $link === null || ! $link->isOpen() ? null : new TokenDoorKey($link->company_id, $link->branch_id, $link);
+        return $link === null || ! $link->isOpen() ? null : new TokenDoorKey($link->company_id, $links->invoiceOf($link)->branch_id, $link);
     }
 }

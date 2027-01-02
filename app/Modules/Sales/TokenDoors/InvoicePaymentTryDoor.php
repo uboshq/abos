@@ -34,9 +34,10 @@ final class InvoicePaymentTryDoor implements OpensByToken
 
     public function open(string $token): ?TokenDoorKey
     {
-        $payment = app(InvoicePayLinks::class)->forTran($token);
-        $branch = $payment === null ? null : InvoicePayLink::acrossAllCompanies()->whereKey($payment->pay_link_id)->value('branch_id');
+        $links = app(InvoicePayLinks::class);
+        $payment = $links->forTran($token);
+        $link = $payment === null ? null : InvoicePayLink::acrossAllCompanies()->find($payment->pay_link_id);
 
-        return $payment === null || $branch === null ? null : new TokenDoorKey($payment->company_id, (int) $branch, $payment);
+        return $payment === null || $link === null ? null : new TokenDoorKey($payment->company_id, $links->invoiceOf($link)->branch_id, $payment);
     }
 }

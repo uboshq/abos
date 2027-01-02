@@ -21,7 +21,6 @@ return new class extends Migration
                 $t->id();
                 $t->uuid('public_id')->unique();
                 $t->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
-                $t->foreignId('branch_id')->constrained('branches')->cascadeOnDelete();
                 $t->foreignId('sales_invoice_id')->constrained('sal_invoices')->cascadeOnDelete();
                 $t->char('token_hash', 64)->unique();
                 $t->timestamp('expires_at');

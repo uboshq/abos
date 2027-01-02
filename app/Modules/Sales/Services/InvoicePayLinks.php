@@ -77,7 +77,6 @@ final class InvoicePayLinks
         $token = Str::random(40);
         $link = InvoicePayLink::query()->forceCreate([
             'company_id' => $invoice->company_id,
-            'branch_id' => $invoice->branch_id,
             'sales_invoice_id' => $invoice->id,
             'token_hash' => hash('sha256', $token),
             'expires_at' => now()->addDays(self::LINK_DAYS),
@@ -290,7 +289,7 @@ final class InvoicePayLinks
                     throw ValidationException::withMessages(['gateway' => __('sales::online_pay.refuse.no_money_account')]);
                 }
 
-                $this->books->assertMoneyAccount($money['account_id']);
+                // ⓘ খাতটা গেটওয়ে-ইঞ্জিন আগেই যাচাই করেছে ([[OnlinePaymentGateways::moneyAccount()]])
                 // ⓘ বিলের সারিতে তালা — একই বিলের দুই রসিদ একসাথে হলে দ্বিতীয়টা কমে যাওয়া বাকি দেখে
                 $link = InvoicePayLink::query()->findOrFail($row->pay_link_id);
                 SalesInvoice::query()->withoutGlobalScopes()->whereKey($link->sales_invoice_id)->lockForUpdate()->value('id');

@@ -14,10 +14,10 @@ use Illuminate\Support\Carbon;
 
 /**
  * একটা বিলের অনলাইনে পরিশোধের লিংক (২ জানুয়ারি ২০২৭; [[\App\Modules\Sales\Services\InvoicePayLinks]])।
+ * ⓘ শাখা এখানে লেখা নেই — বিলের শাখাই লিংকের শাখা, আর বিল শাখার দেয়ালের ভেতরে।
  *
  * @property int $id
  * @property int $company_id
- * @property int $branch_id
  * @property int $sales_invoice_id
  * @property Carbon $expires_at
  * @property Carbon|null $cancelled_at

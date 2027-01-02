@@ -104,13 +104,9 @@ final class CommerceCouriersForOthers implements ParcelCouriers
     {
         $method = CourierAccount::query()->with('paymentMethod')->find($courierId)?->paymentMethod;
 
-        if ($method === null) {
-            return null;
-        }
+        $account = app(CardClearing::class)->landingFor($method);
 
-        $account = app(CardClearing::class)->accountFor($method) ?? (int) $method->account_id;
-
-        return $account > 0 ? ['account_id' => $account, 'instrument' => (string) $method->code] : null;
+        return $account === null ? null : ['account_id' => $account, 'instrument' => (string) $method?->code];
     }
 
     private function account(int $courierId, bool $activeOnly = false): CourierAccount

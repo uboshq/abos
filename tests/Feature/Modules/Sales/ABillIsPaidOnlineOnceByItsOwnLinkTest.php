@@ -11,6 +11,7 @@ use App\Models\Company;
 use App\Models\User;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\Voucher;
+use App\Modules\Accounts\Services\AccountService;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Services\CustomerService;
 use App\Modules\Inventory\Models\Product;
@@ -115,6 +116,8 @@ final class ABillIsPaidOnlineOnceByItsOwnLinkTest extends TestCase
 
     public function test_the_verified_payment_books_one_receipt_against_the_bill(): void
     {
+        // the real engine names a clearing account for card and MFS money; the receipt must take it
+        self::$money = ['account_id' => (int) app(AccountService::class)->clearingFor(1, 'SSL')->id, 'instrument' => null];
         $bill = $this->bill();
         $due = bcadd($bill->dueAmount(), '0', 2);
         $token = $this->link($bill);

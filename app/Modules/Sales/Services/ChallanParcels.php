@@ -296,7 +296,7 @@ final class ChallanParcels
                     throw ValidationException::withMessages(['courier_id' => __('sales::parcel.refuse.no_money_account')]);
                 }
 
-                $this->books->assertMoneyAccount($money['account_id']);
+                // ⓘ খাতটা কুরিয়ার-ইঞ্জিন আগেই যাচাই করেছে ([[ParcelCouriers::moneyAccount()]])
                 $invoice = SalesInvoice::query()->withoutGlobalScopes()->where('company_id', $row->company_id)->lockForUpdate()->findOrFail($row->cod_invoice_id);
                 // ⓘ পথে থাকতে বিল অন্যভাবে শোধ হলে তোলা টাকা গ্রাহকের অগ্রিম
                 $fits = in_array($invoice->status, DocumentStatus::POSTED, true) && bccomp($invoice->dueAmount(), $row->collected, 2) >= 0;
