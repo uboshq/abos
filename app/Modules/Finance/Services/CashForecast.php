@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Finance\Services;
 
 use App\Core\Support\DocumentStatus;
+use App\Modules\Accounts\Models\Account;
+use App\Modules\Accounts\Models\AssetCategory;
 use App\Modules\Accounts\Models\Loan;
 use App\Modules\Accounts\Models\LoanInstalment;
 use App\Modules\Accounts\Services\AccountsFacts;
+use App\Modules\Accounts\Services\FinancialStatements;
+use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Purchase\Models\PurchaseBill;
 use App\Modules\Sales\Models\SalesInvoice;
 use Illuminate\Support\Carbon;
@@ -33,6 +37,17 @@ final class CashForecast
 {
     /** ঝুড়ি: এখনই (মেয়াদোত্তীর্ণ সহ), তারপর দিনের সীমা। */
     public const BUCKETS = ['now' => 0, 'd30' => 30, 'd60' => 60, 'd90' => 90];
+
+    /*
+     * ⭐ দৃশ্যপটের শুরুর অনুমান — পাতায় বদলানো যায়, খাতায় কিছু লেখে না (২ জানুয়ারি ২০২৭)।
+     *   on_time: মেয়াদ না-পেরোনো পাওনার কত % আসবে · overdue: মেয়াদ-পেরোনো পাওনার কত % · late: কত দিন দেরিতে
+     *   cost: নিয়মিত মাসিক খরচ কত % বাড়বে (বিয়োগ হলে কমবে)
+     */
+    public const SCENARIOS = [
+        'best' => ['on_time' => '100', 'overdue' => '80', 'late' => 0, 'cost' => '0'],
+        'base' => ['on_time' => '95', 'overdue' => '50', 'late' => 7, 'cost' => '0'],
+        'worst' => ['on_time' => '80', 'overdue' => '20', 'late' => 30, 'cost' => '10'],
+    ];
 
     public function __construct(private readonly AccountsFacts $facts) {}
 
@@ -200,6 +215,97 @@ final class CashForecast
         }
 
         return ['opening' => $opening, 'weeks' => array_values($rows)];
+    }
+
+    /**
+     * ⭐ তিন দৃশ্যপট পাশাপাশি — একই কাগজ ([[dues()]]), তিন রকম অনুমান; সপ্তাহ ধরে হাতে কত, আর সবচেয়ে টানের সপ্তাহ।
+     *
+     * ⓘ যা দিতে হবে (সরবরাহকারী, কিস্তি) তিনটাতেই পুরো আর সময়মতো — দেরি ধরলে টানটা লুকিয়ে যেত। ভাগ আর দেরি কেবল গ্রাহকের পাওনায়।
+     * ⓘ নিয়মিত খরচ আর নতুন নগদ বিক্রি মাসের অঙ্ক থেকে সপ্তাহে ভাগ (× 12 ÷ 52)।
+     *
+     * @param  array<string, array{on_time: string, overdue: string, late: int, cost: string}>  $assumptions
+     * @return array{opening: string, scenarios: array<string, array{weeks: list<array{from: string, to: string, in: string, out: string, closing: string}>, lowest: array{to: string, closing: string}, needed: string}>}
+     */
+    public function scenarios(array $assumptions, string $monthlyCosts = '0', string $monthlySales = '0', int $weeks = 13, ?Carbon $today = null): array
+    {
+        $today = ($today ?? now())->copy()->startOfDay();
+        $money = $this->facts->moneyPositions();
+        $opening = bcadd(bcadd($money['cash'], $money['bank'], 4), $money['mfs'], 4);
+        $dues = $this->dues($today, $weeks * 7 - 1);
+        $weekly = fn (string $month): string => bcdiv(bcmul($month, '12', 8), '52', 4);
+        $found = [];
+
+        foreach ($assumptions as $name => $a) {
+            $costs = $weekly(bcdiv(bcmul($monthlyCosts, bcadd('100', $a['cost'], 4), 8), '100', 8));
+            $rows = [];
+
+            for ($i = 0; $i < $weeks; $i++) {
+                $rows[$i] = [
+                    'from' => $today->copy()->addDays($i * 7)->toDateString(), 'to' => $today->copy()->addDays($i * 7 + 6)->toDateString(),
+                    'in' => $weekly($monthlySales), 'out' => $costs, 'closing' => '0',
+                ];
+            }
+
+            foreach ($dues as $item) {
+                if (bccomp($item['amount'], '0', 4) <= 0) {
+                    continue;
+                }
+
+                $overdue = $item['due'] === null || $item['due'] < $today->toDateString();
+                $at = $overdue ? $today->copy() : Carbon::parse($item['due']);
+                $amount = $item['amount'];
+
+                if ($item['side'] === 'receivables') {
+                    $at = $at->addDays($a['late']);
+                    $amount = bcdiv(bcmul($amount, $overdue ? $a['overdue'] : $a['on_time'], 8), '100', 4);
+                }
+
+                $i = intdiv((int) $today->diffInDays($at), 7);
+
+                if (isset($rows[$i])) {
+                    $way = in_array($item['side'], ['receivables', 'loans_in'], true) ? 'in' : 'out';
+                    $rows[$i][$way] = bcadd($rows[$i][$way], $amount, 4);
+                }
+            }
+
+            $running = $opening;
+            $lowest = ['to' => $today->toDateString(), 'closing' => $opening];
+
+            foreach ($rows as $i => $row) {
+                $running = bcadd($running, bcsub($row['in'], $row['out'], 4), 4);
+                $rows[$i]['closing'] = $running;
+
+                if (bccomp($running, $lowest['closing'], 4) < 0) {
+                    $lowest = ['to' => $row['to'], 'closing' => $running];
+                }
+            }
+
+            $found[$name] = [
+                'weeks' => array_values($rows), 'lowest' => $lowest,
+                'needed' => bccomp($lowest['closing'], '0', 4) < 0 ? ltrim($lowest['closing'], '-') : '0',
+            ];
+        }
+
+        return ['opening' => $opening, 'scenarios' => $found];
+    }
+
+    /**
+     * গত তিন পুরো মাসের গড় নিয়মিত খরচ (বেতন, ভাড়া …) — প্রস্তাব, পাতায় বদলানো যায়। ⓘ টাকা যায় না এমন খরচ বাদ: অবচয়, পাওনার
+     * ক্ষতির ভাতা; সুদ আর কর পরিচালন খরচে পড়ে না।
+     */
+    public function usualMonthlyCosts(?Carbon $today = null): string
+    {
+        $end = ($today ?? now())->copy()->startOfMonth()->subDay();
+        $from = $end->copy()->startOfMonth()->subMonthsNoOverflow(2);
+        $noCash = Account::query()->whereIn('code', [StandardChart::DEPRECIATION_EXPENSE, StandardChart::IMPAIRMENT_LOSS])->pluck('id')
+            ->merge(AssetCategory::query()->pluck('expense_account_id'))->filter()->map(fn ($id) => (int) $id)->all();
+        $sum = '0';
+
+        foreach (app(FinancialStatements::class)->profitOrLoss($from->toDateString(), $end->toDateString())['sections']['operating_expenses'] as $line) {
+            $sum = in_array((int) $line['account_id'], $noCash, true) ? $sum : bcsub($sum, $line['now'], 4);
+        }
+
+        return bccomp($sum, '0', 4) > 0 ? bcdiv($sum, '3', 2) : '0';
     }
 
     /**

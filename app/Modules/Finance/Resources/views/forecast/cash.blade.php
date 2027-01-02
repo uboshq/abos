@@ -32,6 +32,8 @@
         <x-ui.page-header :title="__('finance::forecast.title')" :subtitle="__('finance::forecast.note')" />
     </x-slot:header>
 
+    <p class="mb-3 text-sm"><a href="{{ route('finance.forecast.scenarios') }}" data-scenarios-link class="text-(--color-brand-500) underline-offset-2 hover:underline">{{ __('finance::forecast.scenarios') }}</a></p>
+
     <section data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border)
                     bg-(--color-surface-card)">
         <h2 class="flex flex-wrap items-baseline justify-between gap-2 border-b border-(--color-border)

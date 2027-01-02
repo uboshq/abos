@@ -577,7 +577,7 @@ final class FinancePlan
                 'no' => '23',
                 'title' => 'planning_analysis',
                 'items' => [
-                    ['forecasts_scenarios', null, 'later'],
+                    ['forecasts_scenarios', 'finance.forecast.scenarios', null],
                 ],
             ],
             [

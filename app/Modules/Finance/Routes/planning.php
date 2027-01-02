@@ -28,6 +28,7 @@ Route::middleware('auth')->prefix('finance')->group(function () {
     });
 
     Route::get('/cash-forecast', [ForecastController::class, 'cash'])->name('forecast.cash');
+    Route::get('/cash-forecast/scenarios', [ForecastController::class, 'scenarios'])->name('forecast.scenarios');
 
     // ⭐ চলতি মূলধনের পুরো পাতা — কেবল মালিকের চাবিতে (মালিক, 10 নভেম্বর 2026 সন্ধ্যা)
     Route::get('/working-capital', [\App\Modules\Finance\Http\Controllers\WorkingCapitalController::class, 'show'])->name('working_capital');
