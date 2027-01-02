@@ -108,7 +108,7 @@ final class TheBooksAndTheTaxManDisagreeForAWhileTest extends TestCase
         $this->assertMoney('-6000', $pl['totals']['income_tax']['now'], 'under profit before tax, not among operating costs');
         $sheet = app(FinancialStatements::class)->position(self::YEAR_END);
         $this->assertTrue($sheet['agrees']);
-        $this->assertMoney('6000', collect($sheet['liabilities']['non_current'])->firstWhere('label', $this->name(StandardChart::DEFERRED_TAX_LIABILITY))['now']);
+        $this->assertMoney('6000', collect($sheet['liabilities']['non_current'])->firstWhere('label', $this->accountName(StandardChart::DEFERRED_TAX_LIABILITY))['now']);
     }
 
     public function test_an_allowance_lowers_it_and_an_asset_waits_for_the_companys_own_yes(): void
@@ -130,7 +130,7 @@ final class TheBooksAndTheTaxManDisagreeForAWhileTest extends TestCase
         $this->assertMoney('-4000', $this->net(StandardChart::DEFERRED_TAX_EXPENSE));
         $sheet = app(FinancialStatements::class)->position(self::YEAR_END);
         $this->assertTrue($sheet['agrees']);
-        $this->assertMoney('4000', collect($sheet['assets']['non_current'])->firstWhere('label', $this->name(StandardChart::DEFERRED_TAX_ASSET))['now'], 'never a current asset');
+        $this->assertMoney('4000', collect($sheet['assets']['non_current'])->firstWhere('label', $this->accountName(StandardChart::DEFERRED_TAX_ASSET))['now'], 'never a current asset');
     }
 
     public function test_unused_losses_are_counted_as_written(): void
@@ -220,7 +220,7 @@ final class TheBooksAndTheTaxManDisagreeForAWhileTest extends TestCase
         ])->id;
     }
 
-    private function name(string $code): string
+    private function accountName(string $code): string
     {
         return StandardChart::accountFor($code)->name();
     }

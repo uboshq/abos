@@ -92,7 +92,7 @@
     \App\Core\Support\ReportPaper::describe(
         (string) __('accounts::menu.group_report'),
         \App\Core\Support\DateFormat::format($group['from']).' – '.\App\Core\Support\DateFormat::format($group['to']),
-        [(string) __('accounts::message.group_not_consolidated')],
+        [(string) __($group['eliminated'] === null ? 'accounts::message.group_not_consolidated' : 'accounts::message.group_consolidated')],
     );
 @endphp
 
@@ -136,7 +136,12 @@
         </p>
     @endif
 
-    <x-ui.table :rows="$group['companies']"
+    {{-- ⭐ নিজেদের কেনাবেচা বাদ — নিজের সারিতে, যাতে সারিগুলোর যোগ আর মোট মেলে (IFRS 10) --}}
+    @php
+        $rows = $group['eliminated'] === null ? $group['companies']
+            : [...$group['companies'], ['id' => 0, 'name' => __('accounts::message.group_eliminated')] + $group['eliminated']];
+    @endphp
+    <x-ui.table :rows="$rows"
                 :columns="$columns"
                 :totals="$totals"
                 :totals-label="__('accounts::message.group_total')"
@@ -149,9 +154,9 @@
         </p>
     @endif
 
-    {{-- ⓘ ভাই-কোম্পানির পর্দায় লেখা টাকা একই খাতে এক পাশে ডেবিট, অন্য পাশে ক্রেডিট — মোটে নিজেই কাটে। ⛔ এক কোম্পানি আরেককে
-         মাল বেচলে সেই বিক্রি আর ক্রয় কাটা হয় না; সীমাটা পাতাতেই লেখা, মন্তব্যে লুকানো নয়। --}}
-    <p class="mt-3 text-sm text-(--color-ink-muted)">
-        {{ __('accounts::message.group_not_consolidated') }}
+    {{-- ⓘ ভাই-কোম্পানির পর্দায় লেখা টাকা একই খাতে এক পাশে ডেবিট, অন্য পাশে ক্রেডিট — মোটে নিজেই কাটে। কেনাবেচা কাটে কেবল জোড়া
+         দেওয়া থাকলে; কোনটা হয়েছে পাতাতেই লেখা। --}}
+    <p data-group-note class="mt-3 text-sm text-(--color-ink-muted)">
+        {{ $group['single'] || $group['companies'] === [] ? '' : __($group['eliminated'] === null ? 'accounts::message.group_not_consolidated' : 'accounts::message.group_consolidated') }}
     </p>
 </x-layouts.app>

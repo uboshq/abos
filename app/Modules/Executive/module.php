@@ -52,6 +52,8 @@ return [
      */
     'bindings' => [
         \App\Core\Contracts\HomeBoard::class => \App\Modules\Executive\Services\HomeBoard::class,
+        // ⭐ দলের হিসাব থেকে নিজেদের কেনাবেচা বাদ (IFRS 10)
+        \App\Core\Contracts\SisterTrades::class => \App\Modules\Executive\Services\SisterTradesFromLinks::class,
     ],
 
     'menu' => [

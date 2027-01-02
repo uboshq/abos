@@ -286,6 +286,8 @@ class ModuleServiceProvider extends ServiceProvider
 
         // ⓘ Executive বন্ধ থাকলে হোমের গোটা-ব্যবসার বোর্ডে কিছুই নেই — হোম আগের অংশগুলো নিয়েই থাকে ([[HomeBoard]])
         $this->app->bind(HomeBoard::class, NoHomeBoard::class);
+        // ⓘ জোড়া রাখার মডিউল বন্ধ থাকলে দলের মোট থেকে কিছু বাদ যায় না ([[\App\Core\Contracts\SisterTrades]])
+        $this->app->bind(\App\Core\Contracts\SisterTrades::class, \App\Core\Services\NoSisterTrades::class);
 
         // ⓘ অফারের মডিউল বন্ধ থাকলে বিক্রয়ের কাগজে অফারের প্যানেল আঁকা হয় না ([[SalesOffers]])
         $this->app->bind(SalesOffers::class, NoSalesOffers::class);

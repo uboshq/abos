@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Accounts\Services;
 
+use App\Core\Contracts\SisterTrades;
 use App\Core\Services\DataScope;
 use App\Core\Support\CompanyContext;
 use App\Models\User;
 use App\Models\UserDataScope;
 use App\Modules\Accounts\Models\Account;
+use App\Modules\Accounts\Models\Voucher;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -44,6 +46,8 @@ final class GroupLedgerService
     /** ⓘ `decimal(18,4)` — তাই চারটা ঘর, কম নয়। */
     private const SCALE = 4;
 
+    public function __construct(private readonly SisterTrades $sisters) {}
+
     /**
      * ব্যবহারকারীর প্রতিটা কোম্পানির ছবি, আর নিচে গ্রুপের যোগফল।
      *
@@ -53,7 +57,8 @@ final class GroupLedgerService
      *     from: string,
      *     to: string,
      *     single: bool,
-     *     between: string
+     *     between: string,
+     *     eliminated: array<string, string>|null
      * }
      */
     public function build(User $user, ?string $from = null, ?string $to = null): array
@@ -82,10 +87,12 @@ final class GroupLedgerService
                 'to' => $to,
                 'single' => false,
                 'between' => '0',
+                'eliminated' => null,
             ];
         }
 
-        $sums = $this->sumsByCompanyAndType($this->branchReach($user, array_keys($mine)), $from, $to);
+        $reach = $this->branchReach($user, array_keys($mine));
+        $sums = $this->sumsByCompanyAndType($reach, $from, $to);
 
         $companies = [];
         $total = $this->zeroes();
@@ -105,6 +112,11 @@ final class GroupLedgerService
         }
 
         $total['profit'] = bcsub($total[Account::INCOME], $total[Account::EXPENSE], self::SCALE);
+        $eliminated = $this->eliminate($reach, $from, $to);
+
+        foreach ($eliminated === null ? [] : array_keys($total) as $key) {
+            $total[$key] = bcadd($total[$key], $eliminated[$key], self::SCALE);
+        }
 
         return [
             'companies' => $companies,
@@ -121,7 +133,75 @@ final class GroupLedgerService
              * ⓘ শূন্য না হলে মোটে ওই টাকা কাটা যায়নি: এক পাশ হাতে লেখা, নয়তো অন্য কোম্পানিটা এই তালিকায় নেই।
              */
             'between' => $between,
+            'eliminated' => $eliminated,
         ];
+    }
+
+    /**
+     * ⭐ নিজেদের কেনাবেচা বাদ — IFRS 10.B86 (২ জানুয়ারি ২০২৭)। যোগ করার মতো (ঋণাত্মক) অঙ্ক, হিসাবের ধরন ধরে।
+     *
+     *   আয়: বোনকে করা বিক্রি (S) বাদ · খরচ: S − U বাদ · সম্পদ: বোনের কাছে পাওনা আর U বাদ · দায়: বোনকে দেনা বাদ
+     *   U = বোনের কাছ থেকে কেনা যে মাল এখনো গুদামে তাতে ধরা লাভ; সময়ের শুরু আর শেষের তফাত, কারণ পাতাটা একটা সময়ের।
+     *
+     * ⓘ `null` = কিছু বাদ যায়নি: জোড়া নেই, বা মানুষটা কোনো কোম্পানির সব শাখা দেখেন না — তখন অর্ধেক বাদ দিলে মোটটাই মিথ্যা হত।
+     *
+     * @param  array<int, list<int>|null>  $reach
+     * @return array<string, string>|null
+     */
+    private function eliminate(array $reach, string $from, string $to): ?array
+    {
+        $companies = array_keys($reach);
+        $links = array_filter($reach, fn (?array $branches) => $branches !== null) === [] ? $this->sisters->links($companies) : [];
+
+        if ($links === []) {
+            return null;
+        }
+
+        $sales = $owed = $owing = '0';
+
+        foreach ($links as $link) {
+            $party = fn (string $table) => DB::table($table)->where($table.'.company_id', $link['company'])
+                ->where($table.'.party_type', $link['party_type'])->where($table.'.party_id', $link['party_id'])
+                ->whereBetween($table.'.trx_date', [$from, $to]);
+            $net = (string) ($party('ledger_entries')->selectRaw('COALESCE(SUM(ledger_entries.debit - ledger_entries.credit), 0) as n')->value('n') ?? '0');
+
+            if (! $link['sells']) {
+                $owing = bcsub($owing, $net, self::SCALE);
+
+                continue;
+            }
+
+            $owed = bcadd($owed, $net, self::SCALE);
+
+            // ⓘ বিলের আয়ের সারিতে পক্ষ লেখা থাকে না, পাওনার সারিতে থাকে — তাই কাগজ ধরে। ভাউচার নয়: এক জাবেদায় অনেক পক্ষ থাকতে পারে
+            $papers = $party('ledger_entries')->whereNotIn('ledger_entries.source_type', $this->voucherSources())
+                ->select(['ledger_entries.source_type', 'ledger_entries.source_id'])->distinct();
+            $sales = bcadd($sales, (string) (DB::table('ledger_entries as e')
+                ->join('accounts as a', 'a.id', '=', 'e.account_id')
+                ->joinSub($papers, 'p', fn ($j) => $j->on('p.source_type', '=', 'e.source_type')->on('p.source_id', '=', 'e.source_id'))
+                ->where('e.company_id', $link['company'])->where('a.type', Account::INCOME)->whereBetween('e.trx_date', [$from, $to])
+                ->selectRaw('COALESCE(SUM(e.credit - e.debit), 0) as n')->value('n') ?? '0'), self::SCALE);
+        }
+
+        $unsold = bcsub($this->sisters->unrealisedProfit($companies, $to),
+            $this->sisters->unrealisedProfit($companies, Carbon::parse($from)->subDay()->toDateString()), self::SCALE);
+        $minus = fn (string $amount): string => bcmul($amount, '-1', self::SCALE);
+
+        return [
+            Account::INCOME => $minus($sales),
+            Account::EXPENSE => $minus(bcsub($sales, $unsold, self::SCALE)),
+            Account::ASSET => $minus(bcadd($owed, $unsold, self::SCALE)),
+            Account::LIABILITY => $minus($owing),
+            'profit' => $minus($unsold),
+        ] + $this->zeroes();
+    }
+
+    /** @return list<string> */
+    private function voucherSources(): array
+    {
+        $own = array_values(Voucher::SOURCE_TYPES);
+
+        return [...$own, ...array_map(fn (string $type) => $type.':reversal', $own)];
     }
 
     /**
