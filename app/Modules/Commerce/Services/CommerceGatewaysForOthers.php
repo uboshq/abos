@@ -82,13 +82,9 @@ final class CommerceGatewaysForOthers implements OnlinePaymentGateways, OnlinePa
     {
         $method = PaymentGateway::query()->with('paymentMethod')->find($gatewayId)?->paymentMethod;
 
-        if ($method === null) {
-            return null;
-        }
+        $account = app(CardClearing::class)->landingFor($method);
 
-        $account = app(CardClearing::class)->accountFor($method) ?? (int) $method->account_id;
-
-        return $account > 0 ? ['account_id' => $account, 'instrument' => (string) $method->code] : null;
+        return $account === null ? null : ['account_id' => $account, 'instrument' => (string) $method?->code];
     }
 
     private function account(int $gatewayId, bool $activeOnly = true): PaymentGateway

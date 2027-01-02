@@ -63,16 +63,23 @@ final class DepotCheckController extends Controller implements HasMiddleware
             Columns::is('depot', __('sales::filter.depot'), 'branch_id',
                 Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [$b->id => $b->name()])->all()),
         ]);
-        $base = fn () => self::deliveryOrders($q) ?? self::heldOrders($q);
         $query = self::deliveryOrders($q);
         $held = self::heldOrders($q);
 
-        $filters = $filters->plus(Standard::facets($base(), picks: ['status' => [__('core.list_filter.status'), 'status', 'sales::delivery_order.status.']], of: ['customer_id', 'warehouse_id'], by: 'created_by', money: 'total'));
-        if ($query !== null) {
-            $filters->apply($query, $request);
-        }
+        /*
+         * ⛔ দুই তালিকা দুই টেবিলের — প্রতিটার ঘর নিজের কলামে বসে (এক সেট দুটোতে বসালে অন্য টেবিলের কলাম খুঁজে পাতা ভাঙত)।
+         * ⓘ চাবির নাম এক, তাই একবার বাছলে দুই তালিকাই ছাঁকা হয়। অবস্থার ঘর কেবল DO-র; সেটা বাছলে আদেশের তালিকা খালি।
+         */
+        $common = ['of' => ['customer_id', 'warehouse_id'], 'by' => 'created_by', 'money' => 'total'];
+        $heldFilters = $filters->plus(Standard::facets(self::heldOrders($q), ...$common));
+        $doFilters = $query === null ? null
+            : $filters->plus(Standard::facets($query, ...$common, picks: ['status' => [__('core.list_filter.status'), 'status', 'sales::delivery_order.status.']]));
+        // ⓘ প্যানেলের নাম আর গোনা যে তালিকায় সারি আছে তার — খোলা DO না থাকলে আদেশের
+        $byOrders = $query === null || $doFilters === null || (clone $query)->doesntExist();
+        $doFilters?->apply($query, $request);
 
-        $filters->apply($held, $request);
+        $heldFilters->apply($held, $request);
+        $held->when(! $byOrders && $request->filled('status'), fn ($w) => $w->whereRaw('1 = 0'));
 
         return view('sales::depot_check.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -82,7 +89,9 @@ final class DepotCheckController extends Controller implements HasMiddleware
             // ⓘ সর্বমোট — গোটা ছাঁকা তালিকার, সব পাতার ([[GrandTotals]])
             'grand' => $query === null ? [] : $this->grandTotals($query, ['total' => 't.total']),
             'ready' => $ready,
-            'filters' => Panel::of($filters, $base, $request),
+            'filters' => $byOrders || $doFilters === null
+                ? Panel::of($heldFilters, fn () => self::heldOrders($q), $request)
+                : Panel::of($doFilters, fn () => self::deliveryOrders($q) ?? self::heldOrders($q), $request),
 
             /*
              * ⭐ বিক্রয় আদেশও — নতুন ধারার সংরক্ষিত আদেশ, যার চালান এখনো পুরো হয়নি (নকশা "DO বিক্রয় আদেশে মেশানো", ধাপ ৬)।

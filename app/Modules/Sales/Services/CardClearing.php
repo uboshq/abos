@@ -54,4 +54,23 @@ final class CardClearing
 
         return (int) $this->accounts->clearingFor((int) $method->id, (string) $method->name_en, $method->name_bn)->id;
     }
+
+    /**
+     * অনলাইনে বা কুরিয়ারে আসা টাকা কোন খাতে বসবে — clearing, নইলে পদ্ধতির নিজের খাত; যেটাই হোক এখানেই যাচাই করা।
+     *
+     * ⛔ ফেরানো খাত ডাকনেওয়ালা আবার "টাকার খাত কি না" দেখবে না — clearing খাত ইচ্ছা করেই টাকার খাত নয়, তাই সেই দেখায় রসিদ আটকে যেত
+     *   (ধরা ২ জানুয়ারি ২০২৭: বিউটির অনলাইন অগ্রিম টাকা পেত, রসিদ পেত না)।
+     */
+    public function landingFor(?PaymentMethod $method): ?int
+    {
+        $clearing = $this->accountFor($method);
+
+        if ($clearing !== null || $method === null || blank($method->account_id)) {
+            return $clearing;
+        }
+
+        $this->money->assert((int) $method->account_id, false, 'payment_method_id');
+
+        return (int) $method->account_id;
+    }
 }

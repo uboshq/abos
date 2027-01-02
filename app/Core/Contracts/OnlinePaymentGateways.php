@@ -47,6 +47,8 @@ interface OnlinePaymentGateways
 
     /**
      * Where the money lands in the books for this gateway (the counter's card/MFS clearing account or the method's account).
+     * The account is already checked here (ValidationException when it cannot take money): the caller posts to it as it is -
+     * a clearing account is on purpose not a "money account", so asking that again would refuse every receipt.
      *
      * @return array{account_id: int, instrument: string}|null
      */
