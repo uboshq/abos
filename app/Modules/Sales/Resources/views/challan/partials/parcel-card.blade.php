@@ -63,7 +63,7 @@
         @if ($offer)
             @php
                 $couriers = app(\App\Core\Contracts\ParcelCouriers::class);
-                $customer = $challan->customer;
+                $to = $parcels->receiverFor($challan);
                 $waiting = $rows->firstWhere('status', \App\Modules\Sales\Models\ChallanParcel::SENDING);
             @endphp
             <form method="POST" action="{{ route('sales.challan.parcel.book', $challan) }}" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-parcel-book>
@@ -71,10 +71,10 @@
                 <x-ui.select name="courier_id" :label="__('sales::parcel.courier_label')" required
                              :options="collect($couriers->choices())->mapWithKeys(fn ($c) => [$c['id'] => $c['name']])->all()" :selected="old('courier_id')" />
                 <x-ui.select name="zone_id" :label="__('sales::parcel.zone_label')" placeholder="—" :options="$couriers->zones()"
-                             :selected="old('zone_id', $couriers->zoneFor($customer?->location?->name()))" />
-                <x-ui.field name="parcel_name" :label="__('sales::parcel.name')" :value="old('parcel_name', $customer?->name())" maxlength="100" required />
-                <x-ui.field name="parcel_phone" type="tel" inputmode="tel" :label="__('sales::parcel.phone')" :value="old('parcel_phone', $customer?->phone)" maxlength="20" required />
-                <x-ui.field name="parcel_address" :label="__('sales::parcel.address')" :value="old('parcel_address', $challan->ship_to ?: $customer?->address())" maxlength="220" required class="sm:col-span-2" />
+                             :selected="old('zone_id', $to['zone'])" />
+                <x-ui.field name="parcel_name" :label="__('sales::parcel.name')" :value="old('parcel_name', $to['name'])" maxlength="100" required />
+                <x-ui.field name="parcel_phone" type="tel" inputmode="tel" :label="__('sales::parcel.phone')" :value="old('parcel_phone', $to['phone'])" maxlength="20" required />
+                <x-ui.field name="parcel_address" :label="__('sales::parcel.address')" :value="old('parcel_address', $to['address'])" maxlength="220" required class="sm:col-span-2" />
                 <x-ui.field name="weight_grams" type="number" min="1" max="100000" :label="__('sales::parcel.weight')" :value="old('weight_grams', '500')" required />
                 <x-ui.select name="cod_invoice_id" :label="__('sales::parcel.cod_label')" :placeholder="__('sales::parcel.cod_none')"
                              :options="$parcels->billsToCollect($challan)->mapWithKeys(fn ($i) => [$i->id => $i->document_no.' · '.\App\Core\Support\Money::format($i->dueAmount(), 2)])->all()" :selected="old('cod_invoice_id')" />
