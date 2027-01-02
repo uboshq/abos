@@ -100,6 +100,7 @@ final class FixedAssetDashboard
                 new Tile(label: __('accounts::menu.assets'), href: route('accounts.asset.index'), permission: 'accounts.asset.view'),
                 new Tile(label: __('accounts::menu.asset_verifications'), href: route('accounts.asset.verify.index'), permission: 'accounts.asset.view'),
                 new Tile(label: __('accounts::asset_report.tax_page'), href: route('accounts.asset.tax'), permission: 'accounts.asset.manage'),
+                new Tile(label: __('accounts::deferred_tax.title'), href: route('accounts.asset.deferred_tax'), permission: 'accounts.report'),
                 new Tile(label: __('accounts::menu.books_check'), href: route('accounts.integrity'), permission: 'accounts.report'),
             ],
             // ⭐ গ্রাফের বোর্ড — যে সংখ্যা-চার্ট-তালিকা গ্রাফে এল, পাতায় আর আলাদা নয় ([[DashboardDefinition::forPage()]])

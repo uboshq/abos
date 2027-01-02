@@ -570,6 +570,9 @@ Route::middleware('auth')->prefix('accounts')->group(function () {
         Route::get('/dashboard', [AssetOverviewController::class, 'dashboard'])->name('dashboard');
         Route::get('/tax', [AssetOverviewController::class, 'tax'])->name('tax');
         Route::post('/tax', [AssetOverviewController::class, 'taxRun'])->name('tax.run');
+        // ⭐ বিলম্বিত কর (IAS 12)
+        Route::get('/deferred-tax', [\App\Modules\Accounts\Http\Controllers\DeferredTaxController::class, 'show'])->name('deferred_tax');
+        Route::post('/deferred-tax', [\App\Modules\Accounts\Http\Controllers\DeferredTaxController::class, 'draft'])->name('deferred_tax.draft');
         Route::prefix('verify')->name('verify.')->group(function () {
             Route::get('/', [AssetVerificationController::class, 'index'])->name('index');
             Route::post('/', [AssetVerificationController::class, 'store'])->name('store');

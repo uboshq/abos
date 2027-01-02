@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 return [
     'opening_to_capital' => 'Opening balances (customer dues, opening stock, account balances) go to the owner capital — off sends them to retained earnings',
+    'deferred_tax_rate' => 'Income tax rate for deferred tax (%) — 0 turns it off (check the rate with your accountant)',
+    'deferred_tax_asset' => 'Book a deferred tax asset — turn on only if future taxable profit is probable (IAS 12.24)',
     'ait_deposit_day' => 'Withheld income tax (AIT) treasury deposit due — day of the next month (check the legal deadline with your accountant)',
     'vds_deposit_day' => 'Withheld VAT (VDS) treasury deposit due — day of the next month (check the legal deadline with your accountant)',
     'mushak_66_issue_days' => 'Mushak-6.6 certificate to the supplier due — within how many days of the withholding (check the legal deadline with your accountant)',

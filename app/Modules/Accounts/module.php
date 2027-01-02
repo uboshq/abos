@@ -1109,6 +1109,23 @@ return [
             'default' => 3,
             'group' => 'general',
         ],
+        // ⭐ বিলম্বিত কর (IAS 12) — করের হার কোম্পানি বসায়; শূন্য মানে বন্ধ ([[DeferredTaxService]], ২ জানুয়ারি ২০২৭)
+        [
+            'key' => 'accounts.tax.deferred_rate',
+            'super_admin_only' => true,
+            'label' => 'accounts::settings.deferred_tax_rate',
+            'type' => 'number',
+            'default' => 0,
+            'group' => 'general',
+        ],
+        [
+            'key' => 'accounts.tax.deferred_asset',
+            'super_admin_only' => true,
+            'label' => 'accounts::settings.deferred_tax_asset',
+            'type' => 'boolean',
+            'default' => false,
+            'group' => 'general',
+        ],
         [
             'key' => 'accounts.cash_ceiling_enabled',
             'label' => 'accounts::settings.cash_ceiling_enabled',

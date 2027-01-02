@@ -267,6 +267,27 @@ final class LeaseService implements LeaseCash
         return bcadd((string) ($sum ?: '0'), '0', 4);
     }
 
+    /** @return array{asset: string, liability: string}  কেবল ইজারার ভাউচারের সারি — একই খাতে অন্য লিজ ঋণ থাকলে সেটা নয় */
+    public function carryingOn(string $on): array
+    {
+        $source = Voucher::SOURCE_TYPES[Voucher::JOURNAL];
+        $rows = DB::table('ledger_entries as e')
+            ->join('accounts as a', 'a.id', '=', 'e.account_id')
+            ->join('vouchers as v', 'v.id', '=', 'e.source_id')
+            ->where('e.company_id', CompanyContext::id())->where('v.company_id', CompanyContext::id())
+            ->whereIn('e.source_type', [$source, $source.':reversal'])
+            ->where('v.against_type', Lease::drillSourceType())
+            ->whereDate('e.trx_date', '<=', $on)
+            ->whereIn('a.code', [StandardChart::RIGHT_OF_USE_ASSET, StandardChart::RIGHT_OF_USE_DEPRECIATION, StandardChart::LEASE_LIABILITY])
+            ->groupBy('a.code')->selectRaw('a.code, SUM(e.debit - e.credit) as net')->pluck('net', 'code');
+        $net = fn (string $code): string => bcadd((string) ($rows[$code] ?? '0'), '0', 2);
+
+        return [
+            'asset' => bcadd($net(StandardChart::RIGHT_OF_USE_ASSET), $net(StandardChart::RIGHT_OF_USE_DEPRECIATION), 2),
+            'liability' => bcmul($net(StandardChart::LEASE_LIABILITY), '-1', 2),
+        ];
+    }
+
     private function bookNext(Lease $lease, Carbon $until): bool
     {
         return DB::transaction(function () use ($lease, $until): bool {

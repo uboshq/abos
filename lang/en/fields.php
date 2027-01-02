@@ -1417,6 +1417,7 @@ return [
     'targets' => 'targets',
     'tax' => 'tax',
     'tax_amount' => 'tax amount',
+    'tax_losses' => 'unused tax losses',
     'tax_method' => 'tax method',
     'tax_rate' => 'tax rate',
     'tds_amount' => 'tds amount',

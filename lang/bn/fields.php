@@ -1419,6 +1419,7 @@ return [
     'targets' => 'লক্ষ্য',
     'tax' => 'কর',
     'tax_amount' => 'করের অঙ্ক',
+    'tax_losses' => 'অব্যবহৃত করের লোকসান',
     'tax_method' => 'করের পদ্ধতি',
     'tax_rate' => 'করের হার',
     'tds_amount' => 'উৎসে কর',

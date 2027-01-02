@@ -498,6 +498,15 @@ final class StandardChart implements ProvisionsCompany
 
     public const INCOME_TAX_EXPENSE = '5500';
 
+    /** ⭐ বিলম্বিত কর (IAS 12) — সম্পদ, দায়, খরচ, আর পুনর্মূল্যায়নের উদ্বৃত্তের করের অংশ ([[DeferredTaxService]], ২ জানুয়ারি ২০২৭) */
+    public const DEFERRED_TAX_ASSET = '1300';
+
+    public const DEFERRED_TAX_LIABILITY = '2230';
+
+    public const DEFERRED_TAX_ON_SURPLUS = '3350';
+
+    public const DEFERRED_TAX_EXPENSE = '5510';
+
     /*
      * ⭐ উৎসে কাটা ভ্যাট পাওনা — গ্রাহক বিল থেকে যে ভ্যাট (VDS) কেটে রাখেন, মূসক-৬.৬ সনদ না আসা পর্যন্ত চলতি সম্পদ (fe-র D2,
      * ২১ অক্টোবর ২০২৬; টাকা নেওয়া, দফা ৫)। গ্রাহকের পাওনা কমে পুরো অঙ্কে ([[CollectionService]])।
@@ -881,6 +890,7 @@ final class StandardChart implements ProvisionsCompany
         self::COMMISSION_CLAIM, self::COMMISSION_WRITTEN_OFF,
         self::ASSET_DISPOSAL_GAIN, self::ASSET_DISPOSAL_LOSS, self::FREIGHT_INCOME,
         self::RIGHT_OF_USE_ASSET, self::RIGHT_OF_USE_DEPRECIATION,
+        self::DEFERRED_TAX_ASSET, self::DEFERRED_TAX_LIABILITY, self::DEFERRED_TAX_ON_SURPLUS, self::DEFERRED_TAX_EXPENSE,
     ];
 
     public function __construct(private readonly AccountService $accounts) {}
@@ -1410,6 +1420,8 @@ final class StandardChart implements ProvisionsCompany
             // সম্পদ, তবু ক্রেডিট প্রকৃতির — সম্পদের বিপরীত খাত। এটাই সেই
             // ব্যতিক্রম যার জন্য nature আলাদা কলাম, ধরন থেকে বের করা নয়।
             ['1290', 'Accumulated Depreciation', 'সঞ্চিত অবচয়', $A, '1200', false, ['nature' => Account::CREDIT]],
+            // ⭐ বিলম্বিত করের সম্পদ — কখনো চলতি নয় (IAS 1.56), তাই চলতি সম্পদের দলে নয়
+            ['1300', 'Deferred Tax Asset', 'বিলম্বিত করের সম্পদ', $A, '1000', false, []],
 
             // ── দায় ──────────────────────────────────────────────────
             ['2000', 'Liabilities', 'দায়', $L, null, true, []],
@@ -1533,6 +1545,7 @@ final class StandardChart implements ProvisionsCompany
             ['2200', 'Long Term Liabilities', 'দীর্ঘমেয়াদি দায়', $L, '2000', true, []],
             ['2210', 'Bank Loan', 'ব্যাংক ঋণ', $L, '2200', false, []],
             ['2220', 'Other Loan', 'অন্যান্য ঋণ', $L, '2200', false, []],
+            ['2230', 'Deferred Tax Liability', 'বিলম্বিত করের দায়', $L, '2200', false, []],
 
             /*
              * ── মেয়াদি ঋণ ও লিজ, ১৫ সেপ্টেম্বর ২০২৬ ──────────────────
@@ -1612,6 +1625,8 @@ final class StandardChart implements ProvisionsCompany
             ['3210', 'Profit Share', 'মুনাফার ভাগ', $E, '3000', false, ['nature' => Account::DEBIT]],
 
             ['3300', 'Retained Earnings', 'সঞ্চিত মুনাফা', $E, '3000', false, []],
+            // ⓘ উদ্বৃত্ত নিজে কোম্পানির বাছা খাতে; করের অংশটা তার পাশে বিপরীত খাতে (IAS 12.61A)
+            ['3350', 'Deferred Tax on Revaluation Surplus', 'পুনর্মূল্যায়ন উদ্বৃত্তের বিলম্বিত কর', $E, '3000', false, ['nature' => Account::DEBIT]],
 
             // ── আয় ───────────────────────────────────────────────────
             ['4000', 'Income', 'আয়', $I, null, true, []],
@@ -1769,6 +1784,7 @@ final class StandardChart implements ProvisionsCompany
             ['5400', 'Bad Debt', 'অনাদায়ী পাওনা', $X, '5000', false, []],
             // ⭐ আয়কর খরচ — IAS 12 (১৭ নভেম্বর ২০২৬; [[INCOME_TAX_EXPENSE]])
             ['5500', 'Income Tax Expense', 'আয়কর খরচ', $X, '5000', false, []],
+            ['5510', 'Deferred Tax Expense', 'বিলম্বিত কর খরচ', $X, '5000', false, []],
         ];
     }
 }

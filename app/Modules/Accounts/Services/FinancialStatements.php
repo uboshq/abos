@@ -73,10 +73,19 @@ final class FinancialStatements
         $assets = ['non_current' => [], 'current' => [], 'other' => []];
         foreach ($this->pairGroups($now['assets'], $then['assets']) as $g) {
             $section = match ((string) $g['head']->code) {
-                StandardChart::FIXED_ASSETS => 'non_current',
+                StandardChart::FIXED_ASSETS, StandardChart::DEFERRED_TAX_ASSET => 'non_current',
                 '1100' => 'current',
                 default => 'other',
             };
+
+            // ⓘ বিলম্বিত করের সম্পদ অচলতি, কিন্তু স্থায়ী সম্পদ নয় — নিজের লাইনে; জের না থাকলে লাইনও নেই (IAS 1.54(o), 1.56)
+            if ((string) $g['head']->code === StandardChart::DEFERRED_TAX_ASSET) {
+                if (bccomp($g['now'], '0', 4) !== 0 || bccomp($g['then'], '0', 4) !== 0) {
+                    $assets[$section][] = $this->line($g['head']->name(), $g['now'], $g['then']);
+                }
+
+                continue;
+            }
 
             if ($section === 'non_current') {
                 $assets[$section][] = $this->line(__('accounts::fs.bs.ppe'), $g['now'], $g['then'], self::NOTE_PPE, 'ppe');
@@ -508,7 +517,7 @@ final class FinancialStatements
         $revenue = $in(StandardChart::NET_SALES);
         $cost = $in([StandardChart::COST_OF_GOODS_SOLD, StandardChart::PURCHASE_PRICE_VARIANCE]);
         $finance = $in([StandardChart::INTEREST_EXPENSE, StandardChart::EARLY_BREAK_PENALTY]);
-        $tax = $in([StandardChart::INCOME_TAX_EXPENSE]);
+        $tax = $in([StandardChart::INCOME_TAX_EXPENSE, StandardChart::DEFERRED_TAX_EXPENSE]);
         // ⓘ শ্রমিকের মুনাফায় অংশ (শ্রম আইন ২০০৬, অধ্যায় ১৫) — নিজের সারি, করপূর্ব মুনাফার ঠিক উপরে
         $wppf = $in([StandardChart::WPPF_EXPENSE]);
 
@@ -595,7 +604,9 @@ final class FinancialStatements
             ->join('accounts', 'accounts.id', '=', 'ledger_entries.account_id')
             ->where('ledger_entries.company_id', CompanyContext::id())
             ->where('accounts.type', Account::EQUITY)
-            ->whereIn('ledger_entries.source_type', [$source, $source.':reversal'])
+            // ⓘ পুনর্মূল্যায়নের করের অংশও এখানেই (IAS 12.61A) — উদ্বৃত্ত কর বাদে দেখায়
+            ->where(fn ($q) => $q->whereIn('ledger_entries.source_type', [$source, $source.':reversal'])
+                ->orWhere('accounts.code', StandardChart::DEFERRED_TAX_ON_SURPLUS))
             ->tap(fn ($q) => ($this->scope)($q, 'ledger_entries.branch_id'))
             ->selectRaw('SUM(CASE WHEN ledger_entries.trx_date BETWEEN ? AND ? THEN ledger_entries.credit - ledger_entries.debit ELSE 0 END) as now_net', [$from, $to])
             ->selectRaw('SUM(CASE WHEN ledger_entries.trx_date BETWEEN ? AND ? THEN ledger_entries.credit - ledger_entries.debit ELSE 0 END) as then_net', [$priorFrom, $priorTo])

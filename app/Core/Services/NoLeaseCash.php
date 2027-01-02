@@ -12,4 +12,9 @@ final class NoLeaseCash implements LeaseCash
     {
         return '0';
     }
+
+    public function carryingOn(string $on): array
+    {
+        return ['asset' => '0', 'liability' => '0'];
+    }
 }
