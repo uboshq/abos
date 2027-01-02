@@ -48,6 +48,7 @@ final class WhichPaperPostsToWhichAccountTest extends TestCase
         $this->assertSame(0, bccomp('500', (string) $rows->sum('debit'), 4));
 
         $this->get(route('accounts.report.show', ['slug' => 'posting-map']))->assertOk()
-            ->assertSee(__('accounts::posting_map.title'))->assertSee(SourceName::of('sales_invoice:map-test'));
+            ->assertSee(__('accounts::posting_map.title'))->assertSee(SourceName::of('sales_invoice:map-test'))
+            ->assertSee('account_id='.StandardChart::find(StandardChart::SALES)->id, false);
     }
 }

@@ -23,6 +23,13 @@ final class PostingMapReport
 
     public static function definition(): ReportDefinition
     {
+        // ⓘ অঙ্কে চাপলে ঐ খাতের ঐ সময়ের খতিয়ান — একই চাবি (`accounts.report`)
+        $ledger = [
+            'route' => 'accounts.report.show',
+            'params' => ['slug' => '=ledger', 'account_id' => 'account_id', 'from' => '@from', 'to' => '@to', 'branch_id' => '@branch_id'],
+            'label' => 'accounts::statement.tb.drill',
+        ];
+
         return new ReportDefinition(
             key: self::KEY,
             permission: 'accounts.report',
@@ -37,8 +44,8 @@ final class PostingMapReport
                 ['key' => 'account_name', 'label' => 'accounts::posting_map.account', 'type' => ReportColumn::TEXT],
                 // ⓘ যোগ নয়: এক কাগজ কয়েক খাতে বসে, তাই সারিগুলোর যোগ কাগজের সংখ্যা নয়
                 ['key' => 'papers', 'label' => 'accounts::posting_map.papers', 'type' => ReportColumn::TEXT],
-                ['key' => 'debit', 'label' => 'accounts::posting_map.debit', 'type' => ReportColumn::MONEY],
-                ['key' => 'credit', 'label' => 'accounts::posting_map.credit', 'type' => ReportColumn::MONEY],
+                ['key' => 'debit', 'label' => 'accounts::posting_map.debit', 'type' => ReportColumn::MONEY, 'drill' => $ledger],
+                ['key' => 'credit', 'label' => 'accounts::posting_map.credit', 'type' => ReportColumn::MONEY, 'drill' => $ledger],
             ],
         );
     }
@@ -58,6 +65,7 @@ final class PostingMapReport
             ->orderBy('le.source_type')->orderBy('a.code')
             ->select([
                 DB::raw(self::paperName($rows()->distinct()->pluck('le.source_type')->all()).' as paper'),
+                'a.id as account_id',
                 'a.code as account_code',
                 DB::raw("{$name} as account_name"),
                 DB::raw('COUNT(DISTINCT le.source_id) as papers'),
