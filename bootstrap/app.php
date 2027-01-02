@@ -540,6 +540,27 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         /*
+         * ⭐ ঘরে ধরে না এমন বড় সংখ্যা — ৫০০ নয়, ফর্মে ফেরত (২ জানুয়ারি ২০২৭)।
+         *
+         * ⛔ লাইভে (Managio, ৩০ ডিসেম্বর ২০২৬) প্রারম্ভিক মজুদে খুব বড় পরিমাণ লিখে মানুষ "আমাদের দিকে কিছু ভেঙেছে" পেয়েছিলেন।
+         * ⓘ ঘরে ঘরে সীমা বসালেও পরিমাণ × দর সীমা পেরোতে পারে, তাই ডেটাবেসের নিজের "ধরে না" (SQLSTATE 22003) এখানে এক জায়গায়।
+         * ⓘ কেবল যা লেখে (POST/PUT/PATCH/DELETE); পাতা খোলার ভুল ফেরত পাঠালে একই পাতায় ঘুরত। ত্রুটির খাতায় আগের মতোই ওঠে।
+         */
+        $exceptions->render(function (\Illuminate\Database\QueryException $e, Request $request) {
+            if ((string) $e->getCode() !== '22003' || $request->isMethodSafe()) {
+                return null;
+            }
+
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json(['message' => __('core.error.number_too_big')], 422);
+            }
+
+            return back()
+                ->withInput()
+                ->withErrors(['number' => __('core.error.number_too_big')]);
+        });
+
+        /*
          * ভ্যালিডেশন ব্যর্থ হলে ইনপুট সেশনে ফ্ল্যাশ হয় — পাসওয়ার্ড ছাড়া।
          *
          * Laravel নিজে থেকে `password` ও `password_confirmation` বাদ

@@ -2013,6 +2013,7 @@ return [
 
     /* Error page wording — see lang/bn/core.php. */
     'error' => [
+        'number_too_big' => 'One of the numbers is too large to be stored. Check the quantity, rate and amount boxes and try again.',
         'title_403' => 'This screen is not yours to open',
         'body_403' => 'Your account does not have permission for this page. Ask whoever grants permissions if you need it.',
         'title_404' => 'Nothing lives at this address',
