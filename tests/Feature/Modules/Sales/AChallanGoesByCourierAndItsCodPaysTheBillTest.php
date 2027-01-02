@@ -191,6 +191,7 @@ final class AChallanGoesByCourierAndItsCodPaysTheBillTest extends TestCase
     {
         $challan = $this->challan();
         $bill = $this->bill($challan);
+        $before = $bill->dueAmount();
         $this->ship($challan, ['cod_invoice_id' => $bill->id])->assertSessionHasNoErrors();
         $parcel = ChallanParcel::query()->sole();
 
@@ -206,7 +207,7 @@ final class AChallanGoesByCourierAndItsCodPaysTheBillTest extends TestCase
         $this->post($path, ['collected' => '50'])->assertSessionHasNoErrors();
         $this->post($path, ['collected' => '50'])->assertSessionHasErrors('collected');
         $this->assertNotNull($parcel->fresh()?->cod_voucher_id, (string) $parcel->fresh()?->books_note);
-        $this->assertSame(0, bccomp(bcsub($bill->dueAmount(), '50', 2), SalesInvoice::query()->findOrFail($bill->id)->dueAmount(), 2));
+        $this->assertSame(0, bccomp(bcsub($before, '50', 2), SalesInvoice::query()->findOrFail($bill->id)->dueAmount(), 2));
     }
 
     /** @param array<string, mixed> $more */
