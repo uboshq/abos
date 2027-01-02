@@ -219,18 +219,16 @@ final class AChallanGoesByCourierAndItsCodPaysTheBillTest extends TestCase
         $parcel = ChallanParcel::query()->sole();
         $path = route('sales.challan.parcel.cancel', [$challan, $parcel->id]);
 
-        // Steadfast takes no cancel by API: staff do it in the portal, and our row does not claim otherwise
+        $couriers = Mockery::mock(ParcelCouriers::class);
+        $couriers->shouldReceive('askToCancel')->twice()->andReturn(false, true);
+        $this->app->instance(ParcelCouriers::class, $couriers);
+
+        // the courier refuses (Steadfast takes no cancel by API): our row does not claim otherwise
         $this->post($path)->assertSessionHasErrors('courier_id');
         $this->assertSame(ChallanParcel::BOOKED, $parcel->fresh()?->status);
 
-        // a courier that agrees
-        $real = app(ParcelCouriers::class);
-        $agrees = Mockery::mock(ParcelCouriers::class);
-        $agrees->shouldReceive('askToCancel')->once()->andReturn(true);
-        $this->app->instance(ParcelCouriers::class, $agrees);
         $this->post($path)->assertSessionHasNoErrors();
         $this->assertSame(ChallanParcel::CANCELLED, $parcel->fresh()?->status);
-        $this->app->instance(ParcelCouriers::class, $real);
 
         // already cancelled: the courier is not asked again
         $this->post($path)->assertSessionHasErrors('courier_id');
