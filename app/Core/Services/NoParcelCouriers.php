@@ -45,7 +45,7 @@ final class NoParcelCouriers implements ParcelCouriers
         return ['status' => null, 'said' => null, 'fee' => null];
     }
 
-    public function cancel(int $courierId, string $consignment, ?string $tracking): bool
+    public function askToCancel(int $courierId, string $consignment, ?string $tracking): bool
     {
         return false;
     }

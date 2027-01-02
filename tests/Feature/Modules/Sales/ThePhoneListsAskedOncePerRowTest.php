@@ -124,6 +124,8 @@ final class ThePhoneListsAskedOncePerRowTest extends TestCase
         $carrier = Supplier::query()->firstOrFail();
         $this->dispatched($carrier);
         $this->phone($this->owner);
+        // ⓘ দিনের প্রথম ডাকে একবার "আজ এসেছেন" লেখা হয় ([[IdleLogins::seen()]]) — আগে সেরে নেওয়া, যাতে গোনা কেবল তালিকার
+        $this->getJson('/api/v1/sales/deliveries')->assertOk();
         $few = $this->tally('/api/v1/sales/deliveries', 'rows');
         $this->dispatched($carrier);
         $this->dispatched($carrier);

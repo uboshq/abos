@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Sales;
 
+use App\Core\Contracts\ParcelCouriers;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
@@ -28,6 +29,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
+use Mockery;
 use Tests\Concerns\HasABankLeaf;
 use Tests\TestCase;
 
@@ -208,6 +210,34 @@ final class AChallanGoesByCourierAndItsCodPaysTheBillTest extends TestCase
         $this->post($path, ['collected' => '50'])->assertSessionHasErrors('collected');
         $this->assertNotNull($parcel->fresh()?->cod_voucher_id, (string) $parcel->fresh()?->books_note);
         $this->assertSame(0, bccomp(bcsub($before, '50', 2), SalesInvoice::query()->findOrFail($bill->id)->dueAmount(), 2));
+    }
+
+    public function test_a_parcel_is_cancelled_only_when_the_courier_agrees_and_before_it_moves(): void
+    {
+        $challan = $this->challan();
+        $this->ship($challan)->assertSessionHasNoErrors();
+        $parcel = ChallanParcel::query()->sole();
+        $path = route('sales.challan.parcel.cancel', [$challan, $parcel->id]);
+
+        // Steadfast takes no cancel by API: staff do it in the portal, and our row does not claim otherwise
+        $this->post($path)->assertSessionHasErrors('courier_id');
+        $this->assertSame(ChallanParcel::BOOKED, $parcel->fresh()?->status);
+
+        // a courier that agrees
+        $real = app(ParcelCouriers::class);
+        $agrees = Mockery::mock(ParcelCouriers::class);
+        $agrees->shouldReceive('askToCancel')->once()->andReturn(true);
+        $this->app->instance(ParcelCouriers::class, $agrees);
+        $this->post($path)->assertSessionHasNoErrors();
+        $this->assertSame(ChallanParcel::CANCELLED, $parcel->fresh()?->status);
+        $this->app->instance(ParcelCouriers::class, $real);
+
+        // already cancelled: the courier is not asked again
+        $this->post($path)->assertSessionHasErrors('courier_id');
+
+        $clerk = User::factory()->create(['current_company_id' => $this->company->id, 'current_branch_id' => null, 'is_active' => true]);
+        $clerk->companies()->attach($this->company->id, ['is_active' => true]);
+        $this->actingAs($clerk)->post($path)->assertForbidden();
     }
 
     /** @param array<string, mixed> $more */
