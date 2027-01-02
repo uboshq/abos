@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\FindBox;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
@@ -51,7 +52,7 @@ class WinBackController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
             'rules' => \App\Core\ListFilter\ListSort::apply($query, $request, ['oldest' => ['id', 'asc'], 'newest' => ['id', 'desc']])
-                ->paginate(PerPage::of())->withQueryString(),
+                ->tap(fn ($q) => FindBox::offer($q, ['reason']))->paginate(PerPage::of())->withQueryString(),
             'totals' => [
                 'rules' => WinBackRule::query()->inViewedBranch()->count(),
                 'active' => WinBackRule::query()->inViewedBranch()->where('is_active', true)->count(),

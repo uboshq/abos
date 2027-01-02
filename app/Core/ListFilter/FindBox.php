@@ -8,6 +8,7 @@ use App\Core\Support\PhoneInput;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use LogicException;
 
 /**
  * ⭐ সব তালিকায় খোঁজার ঘর — [[Standard::on()]]-এ `find: ['document_no', 'customer']` দিলেই বারে ঘর আসে আর কোয়েরিতে খোঁজা বসে
@@ -23,7 +24,7 @@ final class FindBox
     private const OFFERED = 'list_find.offered';
 
     /** সম্পর্কের যে কলামগুলোতে খোঁজা হয় — যেগুলো সেই টেবিলে আছে */
-    private const NAMES = ['code', 'name', 'name_en', 'name_bn', 'title', 'title_en', 'title_bn', 'phone', 'document_no'];
+    private const NAMES = ['code', 'name', 'name_en', 'name_bn', 'title', 'title_en', 'title_bn', 'display_name', 'phone', 'document_no'];
 
     /**
      * @param  Builder<covariant Model>  $query
@@ -56,6 +57,12 @@ final class FindBox
                 }
 
                 $columns = array_intersect(self::NAMES, $related->getConnection()->getSchemaBuilder()->getColumnListing($related->getTable()));
+
+                // ⛔ নামের কলাম না থাকলে শর্তটা খালি থাকত, আর সম্পর্ক আছে এমন প্রতিটা সারিই "মিলত"
+                if ($columns === []) {
+                    throw new LogicException($related->getTable().' — খোঁজার মতো নামের কলাম নেই ('.$name.')');
+                }
+
                 $any->orWhereHas($name, fn (Builder $q) => $q->where(function (Builder $in) use ($columns, $related, $like): void {
                     foreach ($columns as $column) {
                         $in->orWhere($related->qualifyColumn($column), 'like', $like);

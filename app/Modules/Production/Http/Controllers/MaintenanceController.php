@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Production\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\FindBox;
 use App\Core\ListFilter\HeaderSort;
 use App\Core\ListFilter\Panel;
 use App\Core\ListFilter\Standard;
@@ -54,7 +55,7 @@ class MaintenanceController extends Controller
             'plans' => $this->maintenance->schedule(),
             'open' => Downtime::query()->with('workCenter')->whereNull('ends_at')->where('kind', Downtime::BREAKDOWN)->orderBy('starts_at')->get(),
             // ⓘ গত ৩০ দিনের বন্ধ থাকা পাতায় ভাগ — আগে শেষ ৫০টায় কাটা, তার আগেরগুলো কেউ দেখত না (২৪ ডিসেম্বর ২০২৬)
-            'recent' => $recent->with('workCenter')->tap(fn ($q) => HeaderSort::offer($q, 'starts_at', null))->orderByDesc('starts_at')->orderByDesc('id')->paginate(PerPage::of())->withQueryString(),
+            'recent' => $recent->with('workCenter')->tap(fn ($q) => HeaderSort::offer($q, 'starts_at', null))->orderByDesc('starts_at')->orderByDesc('id')->tap(fn ($q) => FindBox::offer($q, ['reason', 'workCenter']))->paginate(PerPage::of())->withQueryString(),
             'centers' => $centers,
         ]);
     }

@@ -6,6 +6,7 @@ namespace App\Modules\SalesIntel\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\Facets;
+use App\Core\ListFilter\FindBox;
 use App\Core\ListFilter\Panel;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
@@ -80,13 +81,13 @@ final class IncentiveController implements HasMiddleware
         $filters->apply($tab === 'calc' ? $paid : $rules, $request);
 
         $payoutTotal = $tab === 'calc' ? (string) (clone $paid)->sum('paid') : '0';
-        $payouts = $tab !== 'calc' ? null : $paid->orderByDesc('paid')->paginate(PerPage::of())->withQueryString();
+        $payouts = $tab !== 'calc' ? null : $paid->orderByDesc('paid')->tap(fn ($q) => FindBox::offer($q, ['rule']))->paginate(PerPage::of())->withQueryString();
 
         return view('sales_intel::incentive.index', [
             'menu' => $this->menu->forUser($request->user()),
             'tab' => $tab,
             'month' => $month,
-            'rules' => $tab === 'calc' ? null : $rules->paginate(PerPage::of())->withQueryString(),
+            'rules' => $tab === 'calc' ? null : $rules->tap(fn ($q) => FindBox::offer($q, ['name', 'product']))->paginate(PerPage::of())->withQueryString(),
             'counts' => [
                 'active' => IncentiveRule::query()->tap($active)->count(),
                 'ended' => IncentiveRule::query()->where(fn ($w) => $w->where('is_active', false)->orWhere('ends_on', '<', $today))->count(),

@@ -81,7 +81,7 @@ final class AcademyController extends Controller implements HasMiddleware
 
         return view('beauty::academy.index', ['menu' => $this->menu->forUser($request->user()), 'state' => $state, 'sort' => $sort,
             'filters' => Panel::of($set, $base, $request),
-            'rows' => $rows->paginate(PerPage::of())->withQueryString(), 'courses' => Course::query()->where('active', true)->orderBy('name')->pluck('name', 'id')->all(),
+            'rows' => $rows->tap(fn ($q) => \App\Core\ListFilter\FindBox::offer($q, ['name', 'course']))->paginate(PerPage::of())->withQueryString(), 'courses' => Course::query()->where('active', true)->orderBy('name')->pluck('name', 'id')->all(),
             'branches' => Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all(),
             'trainers' => Professional::query()->where('active', true)->orderBy('display_name')->pluck('display_name', 'id')->all()]);
     }

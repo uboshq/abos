@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Http\Controllers\ShopFloor;
 
+use App\Core\ListFilter\FindBox;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
@@ -110,7 +111,7 @@ final class ShopCheckController extends Controller
             'name' => fn ($q) => $q->orderBy('kind')->orderBy('name'),
             'recent' => fn ($q) => $q->orderByDesc('id'),
         ]);
-        $rows = $query->paginate(PerPage::of())->withQueryString();
+        $rows = $query->tap(fn ($q) => FindBox::offer($q, ['name']))->paginate(PerPage::of())->withQueryString();
 
         return view('beauty::shop-floor.lists', ['menu' => $this->menu->forUser($request->user()), 'rows' => $rows, 'sort' => $sort,
             'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request)]);

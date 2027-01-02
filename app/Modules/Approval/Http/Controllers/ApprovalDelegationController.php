@@ -7,6 +7,7 @@ namespace App\Modules\Approval\Http\Controllers;
 use App\Core\Engines\Approval\DelegationService;
 use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\FindBox;
 use App\Core\ListFilter\HeaderSort;
 use App\Core\ListFilter\Panel;
 use App\Core\ListFilter\Standard;
@@ -76,7 +77,7 @@ final class ApprovalDelegationController extends Controller implements HasMiddle
             ->orderByRaw('(starts_on <= ?) desc', [$today])
             ->orderByDesc('starts_on')
             ->orderByDesc('id')
-            ->paginate(20)
+            ->tap(fn ($q) => FindBox::offer($q, ['to']))->paginate(20)
             ->withQueryString();
         $acted = $this->actedFor($given->getCollection(), (int) $user->id);
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Http\Controllers\ShopFloor;
 
+use App\Core\ListFilter\FindBox;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
@@ -51,7 +52,7 @@ final class IncidentController extends Controller
             'recent' => fn ($q) => $q->orderByDesc('occurred_at'),
             'oldest' => fn ($q) => $q->orderBy('occurred_at'),
         ]);
-        $rows = $query->paginate(PerPage::of())->withQueryString();
+        $rows = $query->tap(fn ($q) => FindBox::offer($q, ['summary', 'action_taken', 'customer', 'professional']))->paginate(PerPage::of())->withQueryString();
 
         return view('beauty::shop-floor.incidents', [
             'menu' => $this->menu->forUser($request->user()),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Hr\Http\Controllers;
 
+use App\Core\ListFilter\FindBox;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Http\Controllers\Controller;
@@ -155,7 +156,7 @@ class AttendanceController extends Controller implements HasMiddleware
         $rows = $this->reach()->employeesInView(Employee::query(), $request->user())
             ->onPayrollFor($month->copy()->endOfMonth())
             ->orderBy('code')
-            ->paginate(\App\Core\Support\PerPage::of())
+            ->tap(fn ($q) => FindBox::offer($q, ['code', 'name_en', 'name_bn']))->paginate(\App\Core\Support\PerPage::of())
             ->withQueryString()
             ->through(fn (Employee $employee) => [
                 'employee' => $employee,

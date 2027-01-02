@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\FindBox;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\ListFilter\Standard;
@@ -55,7 +56,7 @@ class HealthController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'filters' => Panel::of($filters, $list, $request),
             'rows' => ListSort::apply($query, $request, ['amount_low' => [['score', 'asc'], ['customer_id', 'asc']], 'amount_high' => ['score', 'desc']])
-                ->paginate(PerPage::of())->withQueryString(),
+                ->tap(fn ($q) => FindBox::offer($q, ['customer']))->paginate(PerPage::of())->withQueryString(),
             'totals' => collect(CustomerHealth::BANDS)->mapWithKeys(fn ($b) => [$b => (clone $base)->where('band', $b)->count()])->all(),
             'average' => (int) (clone $base)->selectRaw('ROUND(AVG(score)) as a')->value('a'),
             'band' => $band,

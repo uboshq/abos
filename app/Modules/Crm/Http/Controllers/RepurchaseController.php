@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\ListFilter\FindBox;
 use App\Core\ListFilter\Standard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
@@ -49,7 +50,7 @@ class RepurchaseController extends Controller implements HasMiddleware
         $filters = $filters->plus(Standard::facets($list(), dates: 'created_at', branch: 'branch_id', by: 'created_by'));
         $filters->apply($query, $request);
         $rules = \App\Core\ListFilter\ListSort::apply($query, $request, ['oldest' => ['id', 'asc'], 'newest' => ['id', 'desc']])
-            ->paginate(PerPage::of())->withQueryString();
+            ->tap(fn ($q) => FindBox::offer($q, ['category', 'owner']))->paginate(PerPage::of())->withQueryString();
         $since = CarbonImmutable::now()->subDays(30);
 
         return view('crm::repurchase.index', [

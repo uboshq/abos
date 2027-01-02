@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Notification\Http\Controllers;
 
+use App\Core\ListFilter\FindBox;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Models\NotificationAuditLog;
@@ -38,7 +39,7 @@ class NotificationAuditController extends Controller
             ->when($f['to'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', $d.' 23:59:59'))
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
             ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]))
-            ->paginate(\App\Core\Support\PerPage::of(self::PER_PAGE))
+            ->tap(fn ($q) => FindBox::offer($q, ['action', 'actor']))->paginate(\App\Core\Support\PerPage::of(self::PER_PAGE))
             ->withQueryString();
 
         return view('notification::audit.index', [
